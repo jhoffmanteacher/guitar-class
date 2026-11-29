@@ -9,11 +9,15 @@ Reviews the week's `Review: Fast` commits (CLAUDE.md, "Fast by default").
 Runs unattended, Fridays at 11:00 PM Pacific, from a scheduled cloud session.
 - **Don't ask Jonathan anything** (no AskUserQuestion, no `/effort`
   request). Decide, act, and report.
-- **Every reviewer this check spawns is Opus at `xhigh`** (Jonathan,
-  2026-11-09): pass `model: 'opus'` and `effort: 'xhigh'` on each Agent call,
-  `site-reviewer` and `site-reviewer-deep` alike. Since 2026-11-20 their own files
-  are Opus too (`high` and `xhigh`); the Friday check keeps `xhigh` for both. A
-  Fable review runs only when Jonathan names one.
+- **Who does what** (Jonathan, 2026-11-29: Opus and Sonnet agents, medium or high effort; replaces the
+  2026-11-09 "Opus at `xhigh`"). Pass `model` and `effort` on every Agent call:
+  - **Opus, `high`**: every reviewer (`site-reviewer` and `site-reviewer-deep` alike), every fixer
+    (`site-fixer`), and anything that needs a judgment call.
+  - **Sonnet, `medium`** (`site-runner`): the mechanical jobs. Reading GitHub's runs and annotations (step 1b), the
+    smoke walk and the `--only <area>` search for the commit behind an error (steps 1b and 4), the full
+    `node tools/checks.mjs` re-check (step 4) and `replay-takes.mjs` (step 5b). The runner reports numbers and
+    pasted summary lines; the lead reads them and makes every decision.
+  - Never `xhigh` or `max`. A Fable review runs only when Jonathan names one.
 
 ## 1. Find the range
 

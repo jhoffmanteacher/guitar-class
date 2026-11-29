@@ -309,7 +309,7 @@ The chat may run on Fable to plan; agents execute. **Every spawn names its `mode
 | Review (ordinary) | `site-reviewer` | opus | high |
 | Review: danger zone, 50+ strings, any sweep | `site-reviewer-deep` | opus | xhigh |
 | Read-only audit of one area (a sweep's auditor) | `site-auditor` | opus | high |
-| Friday check | (skill `friday-check`) | opus | xhigh |
+| Friday check | (skill `friday-check`): reviewers and fixers opus, runs sonnet | opus / sonnet | high / medium |
 | Run-a-tool-and-report (a tool or a proof, its numbers), a search or a file copy | `site-runner` | sonnet | low |
 | The rest of the list: an inventory with counts, moving files, screenshots from a written list, a rebase or a re-pin, test cases from a list someone else settled, one scripted wording change in many places (only when no student sees the text; otherwise Opus) | `site-runner` | sonnet | medium |
 
