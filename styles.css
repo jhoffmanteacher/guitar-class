@@ -4050,6 +4050,8 @@ span.tab-count-held{margin-left:var(--sp-4)}
 .pc-sheet-hit{position:absolute;border:0;padding:0;margin:0;background:transparent;border-radius:4px;cursor:pointer}
 .pc-sheet-hit:hover{background:rgba(24,95,165,0.10)}
 .pc-sheet-hit:focus-visible{outline:2px solid #185fa5;outline-offset:1px}
+/* MEMORY FADE on a lyric sheet (app/fade.js): a hidden chord name is a blank paper box over it, a faint frame where it was. */
+.pc-sheet-hit.fade-hid,.pc-sheet-hit.fade-hid:hover{background:#fff;box-shadow:inset 0 0 0 1px #c9c9c9}
 .pc-sheet-line{position:absolute;left:0;right:0;pointer-events:none}
 /* Never a transition: pcFollow reads where the line is right after pcSheetMark
    moves it. The reduce-motion rule (*{transition-duration:0.01ms}) made every

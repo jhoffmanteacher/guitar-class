@@ -18,6 +18,8 @@ see `WORKFLOW.md` and the git commit log.
   card say "your notes (chords) in time with the drums" (some riff notes fall between beats); the Neil Young version
   of All Along the Watchtower says to pluck when each note lights up; the bass-note card says to let each root ring
   until you pluck the next one.
+- **Sweet Child O' Mine — Memory Fade** now uses the lyrics-and-chords sheet (the same one as the Speed Ladder):
+  the chord names over the words fade a little more each time through.
 - **Module 5's original solo:** you make up 2 bars and play them twice, so there are only 8 numbers to remember.
 - **Lyrics view on the whole-song power-chord cards** (Watchtower, "the cure", Sweet Child): the direction line tells
   you to change chords on the word under each chord again.
