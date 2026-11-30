@@ -750,8 +750,29 @@ async function runCases(consoleSrc){
     const nSf = (src.match(/teacherSongFilesMount\(\)/g) || []).length, nBs = (src.match(/teacherBuiltSongsMount\(\)/g) || []).length;
     ok(nSf >= 1 && nBs === nSf, `built: every Manage paint that mounts Song files mounts Built songs too (${nBs} of ${nSf})`);
     ok(/No built songs yet/.test(c.bblock._html) && c.F.st.writes.length === 0, 'built: an empty list says so, and opening Manage writes nothing');
-    c.run(`teacherBsPicked.json = { name: 'a.json' }; teacherBsPicked.mp3 = { name: 'a.mp3' }; teacherBsPicked.pdf = { name: 'a.pdf' }; teacherBsPaint()`);
-    ok(c.run('teacherBsPicked.json === null && teacherBsPicked.mp3 === null && teacherBsPicked.pdf === null') && /data-tbs-act="import" disabled/.test(c.bblock._html), 'built: a repaint (its pickers drawn empty) lets go of the files picked before it, and Import is off');
+    const held = () => c.run('[teacherBsPicked.json, teacherBsPicked.mp3, teacherBsPicked.pdf].map(f => f ? f.name : "-").join(" ")');
+    const take = names => c.run(`teacherBsTakeFiles(${JSON.stringify(names)}.map(name => ({ name })))`);
+    const importOff = () => /data-tbs-act="import" disabled/.test(c.bblock._html);
+    take(['a.pdf', 'A.MP3', 'a.json']);
+    c.run('teacherBsPaint()');
+    ok(held() === 'a.json A.MP3 a.pdf' && !importOff() && ['a.json', 'A.MP3', 'a.pdf'].every(n => c.bblock._html.includes(`✓ ${n}`)),
+      'drop: three files at once are sorted by their ending; the box names all three, still after a repaint, and Import is on');
+    take(['b.mp3', 'c.mp3', 'b.json']);
+    ok(held() === 'a.json A.MP3 a.pdf' && /more than one .mp3/.test(c.bblock._html), 'drop: two mp3s at once take nothing and say why');
+    take(['b.json', 'b.mp3', 'notes.txt']);
+    ok(held() === 'b.json b.mp3 -' && /Left out[^<]*notes.txt/.test(c.bblock._html), 'drop: a new song file and mp3 replace the whole set (the old pdf goes); another kind of file is left out and named');
+    take(['b.pdf']);
+    ok(held() === 'b.json b.mp3 b.pdf', 'drop: one more file adds to what is held');
+    c.run('teacherBsClearPicked(); teacherBsPaint()');
+    ok(held() === '- - -' && importOff() && !c.bblock._html.includes('b.mp3'), 'drop: Clear lets go of all three and Import is off');
+    take(['<img>.json']);
+    ok(c.bblock._html.includes('&lt;img&gt;.json') && !c.bblock._html.includes('<img>'), 'drop: a file name is drawn escaped');
+    c.run('teacherBsClearPicked()');
+    const prevented = c.run(`(() => { let n = 0; const zone = { classList: { toggle(){} }, contains: () => false };
+      const ev = files => ({ target: { closest: () => zone }, dataTransfer: { types: ['Files'], files }, preventDefault(){ n++; } });
+      teacherBsDragOver(ev([])); teacherBsDrop(ev([{ name: 'd.json' }, { name: 'd.mp3' }])); return n; })()`);
+    ok(prevented === 2 && held() === 'd.json d.mp3 -', 'drop: a drag over the box and the drop are taken by the page (no file opens in the tab), and the files are held');
+    c.run('teacherBsClearPicked()');
   }
   done(c);
 
@@ -930,7 +951,7 @@ async function runCases(consoleSrc){
   await managed(c);
   {
     const refusals = [
-      ['a song file that names a sheet the store lacks, no .pdf', [jsonOf(importFile(BID, sdoc)), fileOf(SONG, 125.5), null], /names a lyrics sheet \(sheet-[a-z0-9-]+\) that is not in the database\. Pick its \.pdf/],
+      ['a song file that names a sheet the store lacks, no .pdf', [jsonOf(importFile(BID, sdoc)), fileOf(SONG, 125.5), null], /names a lyrics sheet \(sheet-[a-z0-9-]+\) that is not in the database\. Add its .pdf too/],
       ['a .pdf for a song file that names none', [jsonOf(importFile(BID, bdoc)), fileOf(SONG, 125.5), pdfOf(PDFB)], /the song file names no lyrics sheet/],
       ['a .pdf of another size', [jsonOf(importFile(BID, sdoc)), fileOf(SONG, 125.5), pdfOf(PDFB.subarray(0, 2000))], /the \.pdf is 2,000 bytes/],
       ['a .pdf of other bytes', [jsonOf(importFile(BID, sdoc)), fileOf(SONG, 125.5), pdfOf((() => { const x = PDFB.slice(); x[100] ^= 1; return x; })())], /the \.pdf's SHA-256 [^ ]+ is not the song file's lyrics sheet/],
@@ -1038,7 +1059,10 @@ if(BREAKS){
     ['a title drawn unescaped', "<td>${escHtml(String(d.title == null ? '—' : d.title))}</td>", "<td>${String(d.title == null ? '—' : d.title)}</td>"],
     ['Import before the rules are published', "  if(teacherBsDenied){ teacherBsRefuse(", "  if(false){ teacherBsRefuse("],
     ['a refused list read stops every Delete', "  catch(e){ if(e && e.code === 'permission-denied') return []; throw e; }", "  catch(e){ throw e; }"],
-    ['a repaint keeps files the pickers no longer show', "  if(!teacherBsBusy) teacherBsPicked.json = teacherBsPicked.mp3 = teacherBsPicked.pdf = null;\n", ""],
+    ['the box does not show what it holds', "<div class=\"tbs-held\">${teacherBsHeldHtml()}</div>", ""],
+    ['two files of one kind taken', "  if(twice.length){", "  if(false){"],
+    ['a new set keeps the old pdf', "if(got.json.length && got.mp3.length) teacherBsClearPicked();", ""],
+    ['a drop left to the browser', "  e.preventDefault();\n  if(z.classList) z.classList.toggle('tbs-drop-over', false);\n  teacherBsTakeFiles", "  if(z.classList) z.classList.toggle('tbs-drop-over', false);\n  teacherBsTakeFiles"],
     ['the stored song not checked in the list', "  const why = builtSongCheck(id, s.doc);", "  const why = [];"],
     // A LYRICS SHEET (2026-11-18)
     ['a song\'s lyrics sheet not counted as in use', "    else if(d && d.song && d.song.sheet && d.song.sheet.id === audioId) out.push(", "    else if(false) out.push("],

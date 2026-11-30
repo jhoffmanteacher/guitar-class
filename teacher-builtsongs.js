@@ -9,7 +9,8 @@
    validator's verdict TODAY (builtSongCheck, the same function every student page runs: "passes", or the first
    reason it is refused and how many more), and Import.
 
-   IMPORT. Jonathan picks the song file (.json: { id, v, title, artist, audio, song }) and its .mp3. Checked
+   IMPORT. Jonathan drops (or picks) the song file (.json: { id, v, title, artist, audio, song }), its .mp3 and its
+   sheet, all at once, on one box (teacherBsTakeFiles sorts them by their ending; the box names what it holds). Checked
    first, before anything is written (a refused file writes nothing and says why in one line):
      - the .json reads as one object with exactly those six fields, at most 1 MB;
      - builtSongCheck(id, doc) passes; its audio id is not on SONG_FILES (the tracked list wins); no other built
@@ -25,7 +26,7 @@
         server's time } and builtSongsMeta/list with songs[id] a new EDIT number (what tells every page to fetch the
         song again; teacherBsNextVer: never one used before), every other entry kept, updatedAt the server's time; both
         land or neither does.
-   A LYRICS SHEET (song.sheet, 2026-11-18): a song file that names one takes its .pdf as an optional third pick (the
+   A LYRICS SHEET (song.sheet, 2026-11-18): a song file that names one takes its .pdf in the same drop (optional; the
    builder's Export gives it). Checked before anything is written: the pdf's size and SHA-256 are song.sheet's, its id is
    not on SONG_FILES nor another song's with other bytes; with no pdf picked the store must already hold that sheet,
    ready and matching, or the import is refused in one line ("pick its .pdf"); a pdf picked for a song file that names
@@ -135,10 +136,12 @@ function teacherBsBlockHtml(){
   const lines = [teacherBsReadErr, teacherBsProgress, teacherBsNote].filter(Boolean);
   if(lines.length) html += `<div class="tg-note" role="status">${lines.map(l => `<b>${escHtml(l)}</b>`).join('<br>')}</div>`;
   html += `<div class="tg-note">Play Along songs kept in the class database: every student sees them under Songs → More Play Along songs, with no code push. Import takes a song file (.json) and its .mp3 that Claude prepared; importing the same song again replaces it. The Song builder publishes, unpublishes and deletes them; Hidden in the Songs view takes one off students' pages.</div>
-      <div class="tg-note"><label>Song file (.json): <input type="file" accept=".json,application/json" data-tbs-file="json"${off}></label>
-        <label>Its .mp3: <input type="file" accept=".mp3,audio/mpeg" data-tbs-file="mp3"${off}></label>
-        <label>Its lyrics sheet (.pdf, only if the song file names one): <input type="file" accept=".pdf,application/pdf" data-tbs-file="pdf"${off}></label>
-        <button type="button" class="tg-seg-btn" data-tbs-act="import"${busy || !teacherBsPicked.json || !teacherBsPicked.mp3 ? ' disabled' : ''}>Import</button></div>`;
+      <div class="tbs-drop" data-tbs-drop>
+        <div class="tbs-drop-msg">Drop the song's files here, all at once: the song file (.json), its .mp3, and its lyrics sheet (.pdf) if it has one.</div>
+        <input type="file" multiple accept=".json,.mp3,.pdf,application/json,audio/mpeg,application/pdf" data-tbs-file="all" aria-label="Pick the song's files"${off}>
+        <div class="tbs-held">${teacherBsHeldHtml()}</div>
+        <button type="button" class="tg-seg-btn" data-tbs-act="import"${busy || !teacherBsPicked.json || !teacherBsPicked.mp3 ? ' disabled' : ''}>Import</button>
+        <button type="button" class="tg-seg-btn" data-tbs-act="clear"${busy || !(teacherBsPicked.json || teacherBsPicked.mp3 || teacherBsPicked.pdf) ? ' disabled' : ''}>Clear</button></div>`;
   if(!teacherBsSongs) return html;
   if(!ids.length) return html + '<div class="t-loading">No built songs yet.</div>';
   return html + `<div class="tg-grid-wrap"><table class="tg-table"><thead><tr><th>Title</th><th>Artist</th><th>Length</th><th>Lyrics</th><th>Edit</th><th>Id</th><th>Check</th></tr></thead>`
@@ -148,15 +151,67 @@ function teacherBsPaint(){
   if(teacherView !== 'manage') return;
   const el = document.getElementById('t-builtsongs-block');
   if(!el) return;
-  /* A repaint draws the two file pickers empty, so the files picked before it are let go too: Import never takes
-     files the screen no longer shows (during an import its files are already read). */
-  if(!teacherBsBusy) teacherBsPicked.json = teacherBsPicked.mp3 = teacherBsPicked.pdf = null;
   el.innerHTML = teacherBsBlockHtml();
   if(!el.dataset.bound){
     el.dataset.bound = '1';
     el.addEventListener('click', teacherBsClick);
     el.addEventListener('change', teacherBsChange);
+    el.addEventListener('dragenter', teacherBsDragOver);
+    el.addEventListener('dragover', teacherBsDragOver);
+    el.addEventListener('dragleave', teacherBsDragLeave);
+    el.addEventListener('drop', teacherBsDrop);
   }
+}
+/* ── The files held for Import (one drop or pick takes them all) ──
+   The box always names what it holds, and a repaint draws the names again: Import never takes a file the screen does
+   not show. */
+function teacherBsKind(f){
+  const m = /\.(json|mp3|pdf)$/i.exec(String((f && f.name) || ''));
+  return m ? m[1].toLowerCase() : '';
+}
+function teacherBsHeldHtml(){
+  return [['json', 'Song file'], ['mp3', 'Audio'], ['pdf', 'Lyrics sheet']].map(([k, label]) => {
+    const f = teacherBsPicked[k];
+    return `<div>${label}: ${f ? `<b>✓ ${escHtml(String(f.name || ''))}</b>` : k === 'pdf' ? 'none' : 'not added yet'}</div>`;
+  }).join('');
+}
+function teacherBsClearPicked(){ teacherBsPicked.json = teacherBsPicked.mp3 = teacherBsPicked.pdf = null; }
+/* Dropped or picked files, sorted by their ending. Two of one kind: none is taken (which song's?). A song file and an
+   mp3 together are a new set and replace everything held; anything less adds to it or replaces its own kind. */
+function teacherBsTakeFiles(files){
+  if(teacherView !== 'manage' || teacherBsBusy || !files.length) return;
+  const got = { json: [], mp3: [], pdf: [] }, other = [];
+  for(const f of files){ const k = teacherBsKind(f); if(k) got[k].push(f); else other.push(String((f && f.name) || '?')); }
+  const twice = Object.keys(got).filter(k => got[k].length > 1);
+  if(twice.length){
+    teacherBsNote = `Nothing was added: more than one .${twice.join(' and more than one .')} at once. Drop one song's files only.`;
+    teacherBsPaint();
+    return;
+  }
+  if(got.json.length && got.mp3.length) teacherBsClearPicked();
+  for(const k of Object.keys(got)) if(got[k].length) teacherBsPicked[k] = got[k][0];
+  teacherBsNote = other.length ? `Left out (not .json, .mp3 or .pdf): ${other.slice(0, 4).join(', ')}${other.length > 4 ? ' and more' : ''}.` : '';
+  teacherBsPaint();
+}
+function teacherBsZoneOf(e){ return e && e.target && e.target.closest ? e.target.closest('[data-tbs-drop]') : null; }
+/* While files are over the box (or dropped on it) the page takes them, so the browser does not open one in this tab. */
+function teacherBsDragOver(e){
+  const z = teacherSfIsFileDrag(e) && teacherBsZoneOf(e);
+  if(!z) return;
+  e.preventDefault();
+  if(z.classList) z.classList.toggle('tbs-drop-over', true);
+}
+function teacherBsDragLeave(e){
+  const z = teacherBsZoneOf(e);
+  if(!z || (e.relatedTarget && z.contains && z.contains(e.relatedTarget))) return;   // moved onto a child of the box
+  if(z.classList) z.classList.toggle('tbs-drop-over', false);
+}
+function teacherBsDrop(e){
+  const z = teacherSfIsFileDrag(e) && teacherBsZoneOf(e);
+  if(!z) return;
+  e.preventDefault();
+  if(z.classList) z.classList.toggle('tbs-drop-over', false);
+  teacherBsTakeFiles(Array.from(e.dataTransfer.files || []));
 }
 /* Called by renderTeacherManage after it draws: paints from memory, and reads again when that is over 15 s old. */
 function teacherBuiltSongsMount(){
@@ -202,16 +257,13 @@ function teacherBsClick(e){
   if(!b || b.disabled || teacherBsBusy) return;
   const act = b.dataset.tbsAct;
   if(act === 'refresh'){ teacherBsNote = ''; teacherBsLoad(); return; }
+  if(act === 'clear'){ teacherBsClearPicked(); teacherBsNote = ''; teacherBsPaint(); return; }
   if(act === 'import') teacherBsImport(teacherBsPicked.json, teacherBsPicked.mp3, teacherBsPicked.pdf);
 }
 function teacherBsChange(e){
   const inp = e.target && e.target.closest ? e.target.closest('[data-tbs-file]') : null;
   if(!inp || teacherView !== 'manage') return;
-  const k = inp.dataset.tbsFile;
-  teacherBsPicked[k === 'mp3' || k === 'pdf' ? k : 'json'] = (inp.files && inp.files[0]) || null;
-  teacherBsNote = '';
-  const btn = document.querySelector('#t-builtsongs-block [data-tbs-act="import"]');
-  if(btn) btn.disabled = !!teacherBsBusy || !teacherBsPicked.json || !teacherBsPicked.mp3;
+  teacherBsTakeFiles(Array.from(inp.files || []));
 }
 function teacherBsStart(){ teacherBsBusy = 'import'; teacherBsOpGen++; teacherBsNote = ''; teacherBsProgress = ''; teacherBsPaint(); }
 function teacherBsEnd(note){
@@ -250,7 +302,7 @@ async function teacherBsImport(jsonFile, mp3File, pdfFile){
   if(mp3File.size !== a.bytes){ teacherBsRefuse(`the .mp3 is ${Number(mp3File.size).toLocaleString('en-US')} bytes; the song file says ${a.bytes.toLocaleString('en-US')}. Is it the .mp3 that came with it?`); return; }
   /* Its lyrics sheet (see the header): the pdf picked must be song.sheet's; none picked, the store must hold it. */
   const sh = doc.song.sheet && typeof doc.song.sheet === 'object' ? doc.song.sheet : null;
-  if(pdfFile && !sh){ teacherBsRefuse('a .pdf was picked, but the song file names no lyrics sheet. Leave the .pdf out, or pick the song file that names it.'); return; }
+  if(pdfFile && !sh){ teacherBsRefuse('a .pdf was picked, but the song file names no lyrics sheet. Press Clear and add the files without it, or add the song file that names it.'); return; }
   if(sh){
     if(typeof SONG_FILES !== 'undefined' && Object.prototype.hasOwnProperty.call(SONG_FILES, sh.id)){ teacherBsRefuse(`its lyrics sheet id ${sh.id} is on the site's list of song files.`); return; }
     if(teacherBsSongs) for(const [oid, o] of teacherBsSongs){
@@ -284,7 +336,7 @@ async function teacherBsImport(jsonFile, mp3File, pdfFile){
     if(sh){
       const ss = await db.collection('songFiles').doc(sh.id).get();
       sheetStored = teacherSfHeadMatches(ss.exists ? ss.data() || {} : null, sentry);
-      if(!sheetStored && !pbuf){ teacherBsEnd(`Nothing was imported: the song file names a lyrics sheet (${sh.id}) that is not in the database. Pick its .pdf as the third file.`); return; }
+      if(!sheetStored && !pbuf){ teacherBsEnd(`Nothing was imported: the song file names a lyrics sheet (${sh.id}) that is not in the database. Add its .pdf too.`); return; }
     }
     const hs = await db.collection('songFiles').doc(a.id).get();
     const h = hs.exists ? hs.data() || {} : null;

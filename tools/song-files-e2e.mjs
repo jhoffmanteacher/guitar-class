@@ -192,7 +192,7 @@ async function main(){
     const hasView = await waitFor(`!!document.querySelector(${JSON.stringify(CONSOLE.view)})`, 8000);
     check('the console shows Manage → Song files', hasView);
     await waitFor(`!!document.querySelector(${JSON.stringify(CONSOLE.toggle)})`, 8000);
-    await js(`document.querySelector(${JSON.stringify(CONSOLE.toggle)}).click(), true`);
+    await js(`(document.querySelector(${JSON.stringify(CONSOLE.input)}) || document.querySelector(${JSON.stringify(CONSOLE.toggle)}).click(), true)`);   // already open: a click would close it
     await waitFor(`!!document.querySelector(${JSON.stringify(CONSOLE.input)})`, 8000);
     const inputSel = CONSOLE.input;
     const { root } = await page.send('DOM.getDocument', { depth: -1 });
@@ -308,15 +308,13 @@ async function main(){
       await js(`showTeacherApp(currentUser).catch(e => { window.__showErr = e.message; })`);
       await sleep(800);
       await js(`setTeacherView('manage')`);
-      check('the console shows Manage → Built songs', await waitFor(`!!document.querySelector('#t-builtsongs-block [data-tbs-file="json"]')`, 8000));
+      check('the console shows Manage → Built songs', await waitFor(`!!document.querySelector('#t-builtsongs-block [data-tbs-file="all"]')`, 8000));
       const pickAndImport = async (jsonPath, mp3Path) => {
+        // One input takes both files at once; setting its files fires the change the console listens for.
         const { root } = await page.send('DOM.getDocument', { depth: -1 });
-        for (const [sel, f] of [['#t-builtsongs-block input[data-tbs-file="json"]', jsonPath], ['#t-builtsongs-block input[data-tbs-file="mp3"]', mp3Path]]) {
-          const { nodeId } = await page.send('DOM.querySelector', { nodeId: root.nodeId, selector: sel });
-          await page.send('DOM.setFileInputFiles', { nodeId, files: [f] });
-        }
+        const { nodeId } = await page.send('DOM.querySelector', { nodeId: root.nodeId, selector: '#t-builtsongs-block input[data-tbs-file="all"]' });
+        await page.send('DOM.setFileInputFiles', { nodeId, files: [jsonPath, mp3Path] });
         await sleep(300);
-        await js(`(() => { for (const i of document.querySelectorAll('#t-builtsongs-block input[data-tbs-file]')) i.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
         await js(`(() => { const b = document.querySelector('#t-builtsongs-block [data-tbs-act="import"]'); if (b) b.click(); return !!b; })()`);
       };
       for (const [i, x] of songs.entries()) {
