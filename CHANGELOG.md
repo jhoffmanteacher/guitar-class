@@ -16,6 +16,11 @@ see `WORKFLOW.md` and the git commit log.
 - **Spot the Mistake keeps your place** if the page redraws mid-game (for example, switching language), and Next
   always shows the next round.
 - Spanish: the replay button now reads "Otra vez (1 más)" instead of "quedan 1".
+- **A site update no longer reloads the page in the middle of Echo, Spot the Mistake or a Record mine take.** It
+  waits until you finish, as it already did for the other games.
+- **Sweet Child O' Mine Speed Ladder:** after Play the model or Record mine, the Got it / Practice again question
+  comes back where you were, instead of starting the ladder over at 90.
+- Echo and Spot the Mistake no longer play a line twice when you press Stop and Start quickly.
 
 ## 2026-11-28 — Record yourself and compare on two song cards
 
