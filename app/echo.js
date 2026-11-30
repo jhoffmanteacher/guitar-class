@@ -26,6 +26,7 @@
                 rhythm guitar turned down), so the student plays it back with the band.
    Then it stops and asks: "Got it" (a green dot, and the next phrase plays), "Again", "Next phrase" (no dot). After
    the last phrase: how many were got, which parts of which song the record phrases were (the reveal), Start over.
+   A dot clicked on the score retries that one phrase (st.retry); its Got it or Finish brings the score back.
 
    A made-up phrase is scheduled whole on the AudioContext clock (every click and strum; each strum damps the one
    before it, as playSequence does). A record phrase is two <audio> elements, each seeked to its own window
@@ -101,7 +102,8 @@ function renderEcho(drill, key){
   /* A rebuild (language switch, a card redrawn) keeps the place, the dots and the speed; a playing phrase stops. */
   const keep = prev && prev.M && prev.M.n === M.n;
   echoes[key] = { key, drill, M, phase: keep && (prev.phase === 'done' || prev.phase === 'ask') ? prev.phase : 'setup',
-                  idx: keep ? Math.min(prev.idx, M.n - 1) : 0, got: keep ? prev.got.slice() : Array(M.n).fill(false), slow: prev ? prev.slow : true };
+                  idx: keep ? Math.min(prev.idx, M.n - 1) : 0, got: keep ? prev.got.slice() : Array(M.n).fill(false), slow: prev ? prev.slow : true,
+                  retry: !!(keep && prev.retry) };
   return `<div class="sdr echor" id="echor-${escAttr(key)}" onclick="echoDown(event)">${echoScreenHtml(key)}</div>`;
 }
 function echoScreenHtml(key){
@@ -145,7 +147,7 @@ function echoSetupHtml(key){
       echoBoardHtml(st) +
       `<div class="echo-row">` + echoSpeedHtml(st) +
       `<div class="sdr-actions"><button type="button" class="sdr-start" data-echo-start="1">&#x25B6; ${escHtml(t('echo.start'))}</button>` +
-      (st.idx < st.M.n - 1 ? `<button type="button" class="sdr-btn2" data-echo-next="1">${escHtml(t('echo.next'))}</button>` : '') + `</div></div>` +
+      (st.retry || st.idx < st.M.n - 1 ? `<button type="button" class="sdr-btn2" data-echo-next="1">${escHtml(t(st.retry ? 'echo.finish' : 'echo.next'))}</button>` : '') + `</div></div>` +
       echoDotsHtml(st, false) +
     `</div>`;
 }
@@ -159,7 +161,7 @@ function echoPlayHtml(key){
     `</div>`;
 }
 function echoAskHtml(key){
-  const st = echoes[key], last = st.idx >= st.M.n - 1;
+  const st = echoes[key], last = st.retry || st.idx >= st.M.n - 1;   // a retry from the score goes back to it
   return echoHeadHtml(st) +
     `<div class="sdr-body">` +
       `<div class="pc-ask echo-ask"><p class="pc-ask-msg">${escHtml(t('echo.ask'))}</p><div class="pc-ask-btns">` +
@@ -208,14 +210,19 @@ function echoDown(ev){
   if(el.hasAttribute('data-echo-slow')){ st.slow = el.getAttribute('data-echo-slow') === '1'; return echoRepaint(key); }
   if(el.hasAttribute('data-echo-got')){ st.got[st.idx] = true; return echoAdvance(key, true); }
   if(el.hasAttribute('data-echo-next')) return echoAdvance(key, st.phase === 'ask');
-  if(el.hasAttribute('data-echo-go')){ const i = parseInt(el.getAttribute('data-echo-go'), 10); if(i >= 0 && i < st.M.n){ st.idx = i; st.phase = 'setup'; echoRepaint(key); } return; }
-  if(el.hasAttribute('data-echo-over')){ st.got = Array(st.M.n).fill(false); st.idx = 0; st.phase = 'setup'; return echoRepaint(key); }
+  if(el.hasAttribute('data-echo-go')){
+    const i = parseInt(el.getAttribute('data-echo-go'), 10);
+    /* A dot on the score is a retry of that one phrase: its Got it or Finish brings the score back (echoAdvance). */
+    if(i >= 0 && i < st.M.n){ if(st.phase === 'done') st.retry = true; st.idx = i; st.phase = 'setup'; echoRepaint(key); }
+    return;
+  }
+  if(el.hasAttribute('data-echo-over')){ st.got = Array(st.M.n).fill(false); st.idx = 0; st.phase = 'setup'; st.retry = false; return echoRepaint(key); }
 }
 /* The next phrase: played at once from the prompt (the hands are on the guitar), shown from the setup screen.
-   Past the last phrase: the score. */
+   Past the last phrase, or after a retry picked from the score's dots: the score. */
 function echoAdvance(key, play){
   const st = echoes[key];
-  if(st.idx >= st.M.n - 1){ st.phase = 'done'; return echoRepaint(key); }
+  if(st.retry || st.idx >= st.M.n - 1){ st.retry = false; st.phase = 'done'; return echoRepaint(key); }
   st.idx++;
   if(play) return echoStart(key);
   st.phase = 'setup';

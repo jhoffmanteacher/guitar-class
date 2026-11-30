@@ -129,12 +129,18 @@ function spotLine(M, wrong){
 }
 
 function renderSpot(drill, key){
-  const prev = spots[key];
+  const prev = spots[key], cut = !!(prev && prev.playing);
   if(prev) spotStop(key);
   const M = spotModel(drill);
   if(!M) return '';
-  spots[key] = { key, drill, M, phase: 'setup', idx: 0, res: [], streak: 0, best: 0, prevPos: -1, wrong: null,
-                 left: SPOT_REPLAYS, playing: false, answer: null, part: '', timers: [], clicks: [], voices: [] };
+  /* A rebuild (language switch, a card redrawn) keeps the place, the dots and the streak, as Echo does. A line it cut
+     short waits for a tap with its replay given back, as spotStopAll leaves it. */
+  const keep = prev && prev.M && prev.M.rounds === M.rounds &&
+    JSON.stringify(prev.M.items.map(it => it.midi)) === JSON.stringify(M.items.map(it => it.midi));
+  spots[key] = keep
+    ? Object.assign({}, prev, { drill, M, timers: [], clicks: [], voices: [], left: cut && prev.phase === 'round' && !prev.answer ? Math.min(SPOT_REPLAYS, prev.left + 1) : prev.left })
+    : { key, drill, M, phase: 'setup', idx: 0, res: [], streak: 0, best: 0, prevPos: -1, wrong: null,
+        left: SPOT_REPLAYS, playing: false, answer: null, part: '', timers: [], clicks: [], voices: [] };
   return `<div class="sdr spotr" id="spotr-${escAttr(key)}" onclick="spotDown(event)">${spotScreenHtml(key)}</div>`;
 }
 function spotScreenHtml(key){
@@ -287,13 +293,14 @@ function spotNext(key){
 }
 function spotReplay(key){
   const st = spots[key];
-  if(!st || st.phase !== 'round' || st.answer || st.playing || st.left <= 0) return;
+  if(!st || st.phase !== 'round' || st.answer || st.playing || st.left <= 0 || window.coachMicLive) return;
   st.left--;
   spotPlay(st);
 }
 /* The line with this round's mistake: a bar of count-in, then the notes, each damping the one before. */
 function spotPlay(st){
-  if(window.coachMicLive) return;              // never play into a live mic (as pcStart, chcStart, echoStart)
+  /* Never play into a live mic (as pcStart, chcStart, echoStart); the round is still drawn, so it can be answered. */
+  if(window.coachMicLive) return spotRepaint(st.key);
   stopAllDemoAudio();                          // the tab player, snippets, a practice card, other drills, the metronome
   spotStop(st.key);
   if(typeof coachInterrupt === 'function') coachInterrupt(t('coach.interrupt.micLost'));
