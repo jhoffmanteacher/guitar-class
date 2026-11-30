@@ -327,6 +327,9 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
     the ladder?
   - Spot the Mistake with the Coach's mic live: Start and Next do nothing and Finish is blocked, with no message (a new
     EN + ES line would say why). Lasts only while another card's mic round runs.
+  - The update reload's new holds (Echo mid-game, a kept take) have no test in stop-loop / update-reload-loop (BUSY_WHY
+    has no line for them), and a throw inside `busyReason` would stop the update reload for the page's life (no
+    catch around it in `app/start.js`; older).
   - No check guards today's Echo / Spot / Song builder / Spanish fixes (reverting all five leaves checks green).
   - Small, for whoever next touches the file: `teacher-manage.js` ~404, the flat-station branch has no `keepTyped`
     exception (0 flat stations today) and the comment at ~364 says it does; check 1ff has a Spanish "escrib… abajo"
