@@ -1819,6 +1819,9 @@ async function releaseDayWalk(page, run, events, stats, base) {
   };
   await fresh('first');
   if (!(await run('release:present', `typeof pcReleaseDay === 'function' && CLASS_ACTIVITIES.some(a => a.id === '${ID}')`, 10))) return;
+  /* Switched off 2026-11-29 (PC_RELEASE_DAY_SLOW false): dated today the card opens on Normal with Loop and Build off,
+     exactly as on any other day. */
+  const relOn = await run('release:switch', `typeof PC_RELEASE_DAY_SLOW === 'undefined' || PC_RELEASE_DAY_SLOW === true`, 10);
   const lang0 = await run('release:lang', 'getLang()', 10);
   const fail = (w, text) => events.push({ step: 'release:' + w, kind: 'release-day', text });
   const state = `(() => { const root = document.querySelector('.ca-card[open][data-id="${ID}"] .pc'); const r = root && root.querySelector('.pc-speed-range');
@@ -1835,6 +1838,12 @@ async function releaseDayWalk(page, run, events, stats, base) {
   await page.send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 657, deviceScaleFactor: 1, mobile: false });
   try {
     const s0 = await openOn('today', 'today');
+    if (!relOn) {
+      if (!s0 || !s0.open || s0.speed !== '3' || s0.slow !== '' || s0.loop !== ':shown/false' || s0.build !== ':shown/false' || s0.hold !== 'hidden/false') fail('off', `release day is switched off: ${ID} dated today should open on Normal with Loop and Build off: ${JSON.stringify(s0)}`);
+      else stats.releaseDay = (stats.releaseDay || 0) + 1;
+      await run('release:done', `(caCloseOpen(), activityDates = Object.assign({}, activityDates), delete activityDates['${ID}'], renderClassActivities(), 1)`, 300);
+      return;
+    }
     if (!isRelease(s0)) { fail('today', `${ID} dated today should open with Loop and Build up speed on, on its bottom stop (0), Stay shown: ${JSON.stringify(s0)}`); return; }
     // Normal by hand: the slider's own change path (pcSetSpeedTo), as a tap on its last stop.
     await run('release:normal', `(() => { const r = document.querySelector('.ca-card[open][data-id="${ID}"] .pc .pc-speed-range'); r.value = '3'; pcSpeedShow(r); r.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`, 300);

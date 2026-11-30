@@ -304,6 +304,9 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
 - [~] **`tools/smoke.mjs` finds functions not defined after a page reload** (2026-11-02 on the Mac; 4 times on
   GitHub since 2026-11-14): W25, under "For Windows".
 - [ ] **ca-43 Note Call through a real guitar and a Chromebook mic:** not recorded as done (2026-10-31).
+- [ ] **Speed-up activities (Jonathan, 2026-11-29):** song cards open at Normal on release day too
+  (`PC_RELEASE_DAY_SLOW` false); speed-up practice gets its own activities, like ca-54 (the Sweet Child Speed Ladder).
+  Which songs and sections next: his call.
 - [ ] **Friday check 2026-11-30 (one-off run): open findings for Jonathan.** Fixed ones are in that run's
   `Review: Friday check` commits.
   - Record mine's hard cap (`PC_REC_MAX_SECS = 75`, `app/cards-rec.js`, the work order's number) cuts ca-18's

@@ -310,7 +310,12 @@ function pcShowsBuild(a, L){
   if(!c || !L || L.sections.length < 2 || L.rounds || !(L.tr && (L.tr.srcSlow || pcOneFile(L.tr)))) return false;
   return (!!c.sheet && typeof pcSheetHtml === 'function') || !c.fade;   // pcTabHtml / pcSheetHtml draw the switches on these
 }
+/* SWITCHED OFF (Jonathan, 2026-11-29: "I actually want those to open at normal speed and for us to build specific
+   speed up activities"). Every card opens at Normal on its release day too. Kept, not deleted: true brings it back
+   (checks.mjs 1fj pins false). */
+const PC_RELEASE_DAY_SLOW = false;
 function pcReleaseDay(a, L, preview){
+  if(!PC_RELEASE_DAY_SLOW) return false;
   if(preview || !a || a.library === true || typeof caDate !== 'function' || typeof caTodayStr !== 'function') return false;
   if(typeof caIsLibraryCard === 'function' && caIsLibraryCard(a)) return false;
   const d = caDate(a);

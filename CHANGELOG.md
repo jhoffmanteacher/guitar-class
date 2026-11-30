@@ -8,8 +8,9 @@ see `WORKFLOW.md` and the git commit log.
 
 ## 2026-11-30 — Fixes from the weekly check
 
-- **On the day a new song card opens, Play now runs the whole card and speeds up each time through.** Before, it
-  looped only the Intro and never moved on. Tap a section to practise just that part, as before.
+- **Song cards open at normal speed again on the day they're posted**, like every other day. (For two days they
+  opened slow with Build up speed on, and Play looped only the Intro.) Speed-up practice will get its own activities,
+  like the Sweet Child O' Mine Speed Ladder.
 - **Echo: clicking a grey dot on the score retries just that phrase**, then brings you back to the score instead of
   making you play every phrase after it. The dots are also easier to click.
 - **Spot the Mistake keeps your place** if the page redraws mid-game (for example, switching language), and Next

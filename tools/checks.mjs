@@ -12116,7 +12116,7 @@ function checkSpeedLadder(ctx, i18nTable) {
    (pcLoopReset, app/cards-loop.js). Every other day it is drawn byte for byte as with no date at all (Normal, switches
    off), and never on a library card, ca-54's rounds or the console preview. RUN, not read: every view:'card' entry is
    drawn with its date set to today, to yesterday and to nothing. The real browser walk is tools/smoke.mjs. */
-const FJ_RELEASE_CARDS = 18, FJ_ASSERTS = 144;
+const FJ_RELEASE_CARDS = 0, FJ_ASSERTS = 91;   // 2026-11-29: release day switched off (PC_RELEASE_DAY_SLOW false): every card draws as undated; was 18 cards, 144
 function checkReleaseDay(ctx) {
   head('1fj. Release day: a class card dated today opens with Build up speed on, on its bottom stop; every other day as before');
   let bad = 0, asserts = 0, on = 0;
@@ -12130,6 +12130,9 @@ function checkReleaseDay(ctx) {
   run('window.__fjDates = activityDates; window.__fjToday = caTodayStr; activityDates = {}; caTodayStr = () => ' + JSON.stringify(TODAY));
   try {
     const cards = run('(window.CLASS_ACTIVITIES || []).filter(a => a && a.view === "card" && a.card)');
+    /* Switched off 2026-11-29 (Jonathan: cards open at Normal; speed-up practice gets its own activities). */
+    const RELEASE_ON = run('PC_RELEASE_DAY_SLOW');
+    is(RELEASE_ON === false, `PC_RELEASE_DAY_SLOW is ${RELEASE_ON}, pinned false (Jonathan, 2026-11-29: every card opens at Normal on its release day too)`);
     const draw = (id, date, preview) => {
       run('activityDates = ' + (date ? JSON.stringify({ [id]: date }) : '{}'));
       return String(run('caCardBodyHtml(CLASS_ACTIVITIES.find(x => x.id === ' + JSON.stringify(id) + ')' + (preview ? ', { preview: true }' : '') + ')'));
@@ -12141,6 +12144,7 @@ function checkReleaseDay(ctx) {
       is(draw(a.id, TODAY, true) === draw(a.id, null, true), `${a.id}: the console preview must not change on its release day`);
       const lib = a.library === true || !!run('caIsLibraryCard(CLASS_ACTIVITIES.find(x => x.id === ' + JSON.stringify(a.id) + '))');
       const hasBuild = /data-loop-sw="build"/.test(none) && !/data-loop-sw="build"[^>]* hidden/.test(none);
+      if (!RELEASE_ON) { is(today === none, `${a.id}: release day is switched off (PC_RELEASE_DAY_SLOW), so dated today it must draw byte for byte as undated (Normal, switches off)`); continue; }
       if (lib || !hasBuild || a.card.rounds) { is(today === none, `${a.id}: ${lib ? 'a library card' : a.card.rounds ? 'a rounds card (its own startStop)' : 'a card with no Build up speed switch'} must not change on its release day`); continue; }
       on++;
       const r = rootOf(today);
@@ -12186,11 +12190,11 @@ function checkReleaseDay(ctx) {
       is(!!ends && ends[3] > 1 && ends[0] === ends[1] && ends[2] < ends[1], `release day on ca-13: the whole-card lap must end at the card's end (got ${ends && ends[0]} of ${ends && ends[1]} bars; the Intro lap ends at ${ends && ends[2]})`);
       run('delete window.__fjRel; delete window.__fjPlain');
     }
-    is(on === FJ_RELEASE_CARDS, `${on} cards start slow on their release day, pinned ${FJ_RELEASE_CARDS} (the class cards with a Build up speed switch) — update the pin with the change`);
+    is(on === FJ_RELEASE_CARDS, `${on} cards start slow on their release day, pinned ${FJ_RELEASE_CARDS} (0 while PC_RELEASE_DAY_SLOW is off; the class cards with a Build up speed switch when on) — update the pin with the change`);
   } catch (e) { flag('drawing the cards threw: ' + e.message); }
   finally { run('activityDates = window.__fjDates; caTodayStr = window.__fjToday; delete window.__fjDates; delete window.__fjToday'); }
   if (asserts !== FJ_ASSERTS) flag(`ran ${asserts} assertions, pinned ${FJ_ASSERTS} — a branch stopped running (or update the pin with the change)`);
-  if (!bad) ok(`1fj: ${asserts} assertions on the real code — ${on} class cards dated today open with Loop and Build up speed on, on their bottom stop; dated yesterday every card draws byte for byte as undated (Normal); library cards, ca-54, one-section cards and the console preview never change; a closed release-day card opens that way again`);
+  if (!bad) ok(`1fj: ${asserts} assertions on the real code — release day ${run('PC_RELEASE_DAY_SLOW') ? 'on' : 'switched off (PC_RELEASE_DAY_SLOW false): every card dated today draws as undated, at Normal'}; ${on} class cards dated today open with Loop and Build up speed on, on their bottom stop; dated yesterday every card draws byte for byte as undated (Normal); library cards, ca-54, one-section cards and the console preview never change; a closed release-day card opens that way again`);
 }
 /* 1ft. RECORD AND COMPARE (card.recordCompare; Jonathan, 2026-11-27, WORK-ORDER-spot-record-wording Part 3). Record
    mine / Play mine / Play the model on a practice card: one passage, recorded in memory only, played back on the device.
