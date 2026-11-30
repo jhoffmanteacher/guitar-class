@@ -43,7 +43,9 @@ ear. This is chord *timing*, not BPM:
   note (`A A G G F F G G`, Jonathan 2026-10-15)**; **ca-40, the teacher-only
   power-chord card, plays one 2-beat strum per chord (`A5 G5 F5 G5`, each
   `beats: 2`) — it is ca-26's loop in power chords. Don't "fix" either to
-  this rhythm.** The ca-29 verse exception of 2026-10-18 (verses had G5 on
+  this rhythm.** **ca-58, the teacher-only strum-pattern card (Jonathan, 2026-11-30), plays his
+  teaching strum in BOTH bars: down on 1 and 2, then up-down-up on G5 from the "+" after 3
+  (`A5 A5 · · G5 G5 G5 | F5 F5 · · G5 G5 G5`); don't "fix" it either.** The ca-29 verse exception of 2026-10-18 (verses had G5 on
   beat 3, everything else the book rhythm) is retired — one rhythm now.
   **The Neil Young track is BACK as the second recording (2026-10-30)** on
   ca-26, ca-29 and ca-40 (`recordingVersions`, Jimi the default). Measured off

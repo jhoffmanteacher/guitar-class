@@ -333,8 +333,8 @@ const CLOCK_PINS = {
    ca-38; ca-30 and ca-44; ca-33 and ca-45), so comparing cards cannot see a change made to that one definition:
    this can, for the song it covers. */
 const SETTLED_RHYTHMS = [
-  { track: 'all-along-the-watchtower', except: ['ca-26', 'ca-40'], pattern: 'AAAAGGGGFFF..GGG',
-    source: "skill song-facts, the record's rhythm, confirmed by Jonathan's ear 2026-10-26: bar 1 A A A A G G G G (G lands ON beat 3), bar 2 F F F · · G G G (G on the + after 3); ca-26 and ca-40 are exceptions on purpose" },
+  { track: 'all-along-the-watchtower', except: ['ca-26', 'ca-40', 'ca-58'], pattern: 'AAAAGGGGFFF..GGG',
+    source: "skill song-facts, the record's rhythm, confirmed by Jonathan's ear 2026-10-26: bar 1 A A A A G G G G (G lands ON beat 3), bar 2 F F F · · G G G (G on the + after 3); ca-26, ca-40 and ca-58 (Jonathan's strum pattern, 2026-11-30) are exceptions on purpose" },
 ];
 
 /* KNOWN FAULTS of the site, found by this tool and LISTED for Jonathan, not fixed (the work order: a fault in the
