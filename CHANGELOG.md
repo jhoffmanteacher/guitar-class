@@ -6,6 +6,12 @@ For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
 
+## 2026-11-30 — Record mine is longer; the Speed Ladder keeps your place
+
+- **Record mine records up to 90 seconds** (was 75), so "the cure" 2 Verses fits at the slowest speed.
+- **Sweet Child O' Mine Speed Ladder:** press Play the model or Record mine in the middle of the ladder and the
+  "That was N BPM" question comes back for the speed you were on, so you keep climbing instead of starting at 90.
+
 ## 2026-11-30 — Fixes from the weekly check
 
 - **Song cards open at normal speed again on the day they're posted**, like every other day. (For two days they

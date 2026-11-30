@@ -309,9 +309,6 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
   Which songs and sections next: his call.
 - [ ] **Friday check 2026-11-30 (one-off run): open findings for Jonathan.** Fixed ones are in that run's
   `Review: Friday check` commits.
-  - Record mine's hard cap (`PC_REC_MAX_SECS = 75`, `app/cards-rec.js`, the work order's number) cuts ca-18's
-    "2 Verses" one bar short at Slowest (16 bars = 80 s), though the hint says it records it once. Raise it to 90?
-  - Echo (ca-55) intro says "short" phrases, but phrase 12 is the whole 8-bar verse. Reword, or split it?
   - The Saw chase band (`7f719aad`) adds about 60 px under every Reveal on the stage; no 1366×657 shot of it with the
     switch on has been looked at yet.
   - The sign-in read's redraw (`app/save.js` `progressLoadRetryBusy`, the save path, so a reviewed change) does not
@@ -322,9 +319,6 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
     skill files still describe it as live, and `shapes/01-song-part-card.md` ~49 asks to raise a pin that is now 0.
   - Song builder power row (`teacher-sb-chart.js` ~625): still the wrong spot in 1 of 6 imported cases (teacher only;
     no such song today).
-  - Speed ladder (ca-54), for Jonathan: a speed picked by hand while "Got it / Practice again" shows, then Play the
-    model, loses the question; Play the model pressed mid-lap still loses the place. Keep, or make the model part of
-    the ladder?
   - Spot the Mistake with the Coach's mic live: Start and Next do nothing and Finish is blocked, with no message (a new
     EN + ES line would say why). Lasts only while another card's mic round runs.
   - The update reload's new holds (Echo mid-game, a kept take) have no test in stop-loop / update-reload-loop (BUSY_WHY

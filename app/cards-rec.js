@@ -25,7 +25,7 @@
    grades: this records and plays back. Not in the console (preview or teacher mode): no row is drawn there.
    Card audio (THE SPARE in app/cards.js): Record mine and Play the model are the card's own pcStart with a recPass,
    so st.audio, st.spare and st.leaving are all pcStop's; a recPass play never makes a spare. */
-const PC_REC_MAX_SECS = 75;
+const PC_REC_MAX_SECS = 90;   // Jonathan, 2026-11-30: 90 (was 75, which cut "the cure" 2 Verses — 16 bars, 80 s at Slowest — one bar short)
 /* The take being made (one at a time, site-wide): { root, asking, stream, recorder, chunks, pass, recording, t0,
    cap, secs, keep }. The finished take: { root, url, secs, label }. The take playing back: { root, el }. */
 let pcRecLive = null, pcRecTake = null, pcRecPlayer = null;
