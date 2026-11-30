@@ -12204,7 +12204,7 @@ function checkReleaseDay(ctx) {
      pcRecPlayMine / pcRecModel, Play mine disabled until a take, the red label hidden, one hint line naming the
      passage) on the pinned cards' student card only; never in the preview; no raw pc.rec* key;
    - the passage (pcRecPass): ca-18 before any tap is the Chorus (window bars 20..28), a tap picks Intro (..4) or the
-     2 Verses with both reps (..20); ca-54 is one time through its round, Verse + Chorus (..24); the cap is 75 s;
+     2 Verses with both reps (..20); ca-54 is one time through its round, Verse + Chorus (..24); the cap is 90 s (75 until 2026-11-30);
    - the four files of both cards play with no private-song wait (a recording pass never falls back to a plain play);
    - app/cards-rec.js (comments left out) has no fetch, XHR, beacon, socket, Firebase / Firestore, localStorage,
      sessionStorage, IndexedDB, Cache Storage, download attribute or <a> link: nothing of a take is saved or sent.
@@ -12223,7 +12223,7 @@ function checkRecordCompare(ctx, i18nTable) {
   try {
     const on = JSON.parse(run('JSON.stringify((window.CLASS_ACTIVITIES || []).filter(a => a && a.card && "recordCompare" in a.card).map(a => [a.id, a.card.recordCompare]))'));
     is(J(on) === J(FT_CARDS.map(id => [id, true])), `card.recordCompare is on ${J(on)}, pinned true on ${J(FT_CARDS)} only — a recorder on another card is Jonathan's decision`);
-    is(run('PC_REC_MAX_SECS') === 75, `PC_REC_MAX_SECS is ${run('PC_REC_MAX_SECS')}, pinned 75 (the work order's hard cap)`);
+    is(run('PC_REC_MAX_SECS') === 90, `PC_REC_MAX_SECS is ${run('PC_REC_MAX_SECS')}, pinned 90 (Jonathan, 2026-11-30; 75 cut ca-18 2 Verses short at Slowest)`);
     const ids = JSON.parse(run('JSON.stringify((window.CLASS_ACTIVITIES || []).filter(a => a && a.view === "card" && a.card).map(a => a.id))'));
     for (const lang of ['en', 'es']) {
       run(`setLang(${J(lang)})`);
@@ -12268,7 +12268,7 @@ function checkRecordCompare(ctx, i18nTable) {
   for (const k of ['pc.recGroup', 'pc.recMine', 'pc.recPlayMine', 'pc.recModel', 'pc.recLive', 'pc.recHint', 'pc.recHintPick'])
     is(!!(i18nTable && i18nTable[k] && i18nTable[k].en && i18nTable[k].es), `i18n.js ${k} must have English and Spanish`);
   if (asserts !== FT_ASSERTS) flag(`ran ${asserts} assertions, pinned ${FT_ASSERTS} — a branch stopped running (or update the pin with the change)`);
-  if (!bad) ok(`1ft: ${asserts} assertions on the real code — recordCompare on ${FT_CARDS.join(' and ')} only; the row drawn on their student cards EN + ES and on no other card or preview; ca-18 records the Chorus (bars 20-28) before a tap, the section tapped after; ca-54 one time through verse + chorus (24 bars); cap 75 s; no private-song wait; app/cards-rec.js has none of ${SENDS.length} ways to save or send`);
+  if (!bad) ok(`1ft: ${asserts} assertions on the real code — recordCompare on ${FT_CARDS.join(' and ')} only; the row drawn on their student cards EN + ES and on no other card or preview; ca-18 records the Chorus (bars 20-28) before a tap, the section tapped after; ca-54 one time through verse + chorus (24 bars); cap 90 s; no private-song wait; app/cards-rec.js has none of ${SENDS.length} ways to save or send`);
 }
 /* 1fm. MEMORY FADE (ca-56, app/fade.js; Jonathan, 2026-11-26: "a memory fade activity for sweet child of mine").
    card.fade is on the pinned cards alone (FM_CARDS: a new fade card is a decision). ca-56 plays ca-33's Verse 1 and

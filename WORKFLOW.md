@@ -298,6 +298,23 @@ Only what is still open. The Friday check writes its open findings here (skill `
 before 2026-11-19, with the decisions that bind (the stopped-game headline, the grid step cap, the count-in, the
 top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-history-to-2026-11-18.md`, section 2.
 
+- [ ] **Monday 2026-11-30 Fable review, open MINORs** (details were in the session scratchpad; re-derive from the code):
+  - `app/start.js` `busyReason` has no line for a Live In-Class Game round (chord-change presses, the console's playing
+    song, the hilo pair): an update reload can cut a live round. Add the lines and their stop-loop / update-reload-loop copies.
+  - `live-hilo.js` ~221: a piano download that never settles blocks "Play the notes"; race it 4 s against the backup tone.
+    `lqTeacherOpenHilo` opened while a question is open overwrites the open round's pair.
+  - `live-saw.js` ~102: on a chord-change Reveal the saw's denominator still counts students who dismissed the invite
+    (Jonathan's 11-23 and 11-24 rules disagree on that screen). Needs Jonathan.
+  - `live-changes.js` ~577: a console reload mid-song scores the round against the whole section. Needs a design.
+  - `teacher-sb-chart.js` 272/280: "none above fret 10" ignores a capo.
+  - `teacher-manage.js:442`, `teacher-core.js:1101` (+8 elsewhere): plain `.get()` where the roster fix used the offline-safe read.
+  - `app/cards.js` ~810 (dormant): pcStart's song-file wait retries without `keepBuild` / `recPass`.
+  - Fold handlers in `app/activities-list.js` skip `caStopRoundsIn`: Echo and Spot may play on behind a closed fold (read only).
+  - Echo phrase-12 dots sit under the fixed Focus bar at 1366x657 (the page scrolls).
+  - Lyrics view of ca-29/30/33 no longer shows the line on how to read the sheet (product note for Jonathan).
+  - Lesson wording calls for Jonathan: module-9 "Try writing a few numbers as TAB", module-4 Review "Write a few sentences",
+    Module 5 solo's 16 numbers, check 1ff's reach, tabs/luna.html Fmaj7 naming, Module 8 video ES "con el maestro".
+
 - [ ] **Watchtower's 8 recordings are still public files.** They wait for a private player on the Journey page, which
   is NOT built: two review rounds found majors in it (harness and findings in
   `Claude outputs/private-audio-step1/step2-journey-harness/`). The 18 practice-card files moved on 2026-11-17.
@@ -309,9 +326,6 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
   Which songs and sections next: his call.
 - [ ] **Friday check 2026-11-30 (one-off run): open findings for Jonathan.** Fixed ones are in that run's
   `Review: Friday check` commits.
-  - Record mine's hard cap (`PC_REC_MAX_SECS = 75`, `app/cards-rec.js`, the work order's number) cuts ca-18's
-    "2 Verses" one bar short at Slowest (16 bars = 80 s), though the hint says it records it once. Raise it to 90?
-  - Echo (ca-55) intro says "short" phrases, but phrase 12 is the whole 8-bar verse. Reword, or split it?
   - The Saw chase band (`7f719aad`) adds about 60 px under every Reveal on the stage; no 1366×657 shot of it with the
     switch on has been looked at yet.
   - The sign-in read's redraw (`app/save.js` `progressLoadRetryBusy`, the save path, so a reviewed change) does not
@@ -322,9 +336,6 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
     skill files still describe it as live, and `shapes/01-song-part-card.md` ~49 asks to raise a pin that is now 0.
   - Song builder power row (`teacher-sb-chart.js` ~625): still the wrong spot in 1 of 6 imported cases (teacher only;
     no such song today).
-  - Speed ladder (ca-54), for Jonathan: a speed picked by hand while "Got it / Practice again" shows, then Play the
-    model, loses the question; Play the model pressed mid-lap still loses the place. Keep, or make the model part of
-    the ladder?
   - Spot the Mistake with the Coach's mic live: Start and Next do nothing and Finish is blocked, with no message (a new
     EN + ES line would say why). Lasts only while another card's mic round runs.
   - The update reload's new holds (Echo mid-game, a kept take) have no test in stop-loop / update-reload-loop (BUSY_WHY

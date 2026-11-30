@@ -104,7 +104,7 @@ function lqSawPercent(s, quiz){
     known = false;
   }
   right = Math.max(0, Math.min(right, denom));
-  return { known, right, denom, shown: denom > 0 ? Math.round(100 * right / denom) : 0 };
+  return { known, right, denom, shown: denom > 0 ? Math.floor(100 * right / denom) : 0 };
 }
 
 /* ── The chase's state (this tab, this game) ── */

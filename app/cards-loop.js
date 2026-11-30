@@ -171,16 +171,23 @@ function pcLadderAskHide(root){
 }
 // The stop is over: stop the song and ask. The prompt says the tempo just played and what each button does.
 function pcLadderAsk(st){
-  const root = st.root, L = st.L, stop = st.build.stop, last = stop >= pcBuildStops(root).length - 1, bpm = pcStopBpm(root, L, stop);
+  const root = st.root, stop = st.build.stop;
   pcStop();
+  const el = pcLadderAskShow(root, st.L, stop);
+  const first = el && el.querySelector('.pc-ask-got');
+  if(first) try { first.focus(); } catch(e) {}
+}
+/* The prompt for `stop`, shown (pcLadderAsk; and Record mine / Play the model pressed while the ladder plays,
+   pcRecLadderHold in app/cards-rec.js). Returns it, or null on a card without one. */
+function pcLadderAskShow(root, L, stop){
   const el = root.querySelector('.pc-ask');
-  if(!el) return;
+  if(!el) return null;
+  const last = stop >= pcBuildStops(root).length - 1, bpm = pcStopBpm(root, L, stop);
   el.dataset.stop = String(stop);
   el.dataset.last = last ? '1' : '';
   el.querySelector('.pc-ask-msg').textContent = t(last ? 'pc.askLast' : 'pc.askNext', {bpm});
   el.hidden = false;
-  const first = el.querySelector('.pc-ask-got');
-  if(first) try { first.focus(); } catch(e) {}
+  return el;
 }
 // Got it (again = false): the next stop up, or, at the top, done. Practice again (again = true): this stop once more.
 function pcLadderGo(btn, again){

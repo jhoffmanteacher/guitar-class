@@ -35,8 +35,9 @@ line before Start.
   the finish line and what it should sound like"): the main numbered check
   (the last non-Level-up one) in its own count and words, then a few words
   about the sound or the band, never fingers or hands, e.g. ca-10 "Play the
-  riff four times with the band without stopping, each note landing with the
-  drums." No button names unless the step needs one (Spanish in «», 1bc).
+  riff four times with the band without stopping, your notes in time with the
+  drums." (Not "each note landing with the drums": 3 of the riff's 7 notes fall
+  between beats. The sound half must be true of the card's own notes.) No button names unless the step needs one (Spanish in «», 1bc).
   1cs reads it (`CAP_2C`, one sentence, verb first; `CARD_DIRECTIONS` pins
   40 strings). A card without it falls back to the generic keys
   (`ca.cardDirections`, `ca.cardChordDirections`, `ca.cardStrumDirections`,
