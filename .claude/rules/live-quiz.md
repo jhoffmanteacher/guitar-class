@@ -101,8 +101,10 @@ projected stage (`?teacher=true` → **Live quiz**), its control strip and Previ
   goal % beside Questions (default 70, `gc-lq-sawgoal`).
   - **Nothing about it is ever written to `liveQuiz/current`** or any doc: no `lqWrite` / `lqPreviewWrite` in the file
     (the sim spies on both). The percent is worked out on the console at Reveal: mc / fret / pcname `lqRightCount(s).n`
-    over `lqRoster(s).length`, changes `tally.caught` over (changes x roster); EVERYONE in the game counts, a student who
-    did not answer is wrong. Compared unrounded, as whole numbers (exactly the goal counts as making it).
+    over `lqRoster(s).length`; EVERYONE in the game counts, a student who did not answer is wrong. Changes:
+    `tally.caught` over `tally.changes`, the Reveal's own denominator, so a student who closed the invite counts in
+    neither number (Jonathan, 2026-11-30). Compared unrounded, as whole numbers (exactly the goal counts as making it);
+    the caption floors the percent so it never shows the goal while below it.
   - **A new question type needs a rule in `lqSawPercent()`**, next to the `lqType()` branch list above; without one the
     chase draws but does not move, and `tools/live-saw-sim.mjs` fails (it walks every quiz in `LIVE_QUIZZES`).
   - Gap 0 to 5, a game starts at 3; hit +1 (max 5), miss -1, 0 = catch then back to 3, the ukulele stays for the game.

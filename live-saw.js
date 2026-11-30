@@ -99,7 +99,9 @@ function lqSawPercent(s, quiz){
   if(type === 'mc' || type === 'fret' || type === 'pcname'){
     right = lqRightCount(s).n; denom = roster;
   } else if(type === 'changes' && typeof lqCcCounted === 'function'){
-    right = Number((s.tally || {}).caught) || 0; denom = lqCcCounted(s.cc).length * roster;
+    /* Only students who sent a result (the Reveal's own "% caught" denominator): a student who closed the invite sends
+       nothing and is left out here too, so the band and the Reveal agree (Jonathan, 2026-11-30). */
+    right = Number((s.tally || {}).caught) || 0; denom = Number((s.tally || {}).changes) || 0;
   } else {
     known = false;
   }
