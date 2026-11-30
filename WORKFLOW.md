@@ -322,6 +322,11 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
     skill files still describe it as live, and `shapes/01-song-part-card.md` ~49 asks to raise a pin that is now 0.
   - Song builder power row (`teacher-sb-chart.js` ~625): still the wrong spot in 1 of 6 imported cases (teacher only;
     no such song today).
+  - Speed ladder (ca-54), for Jonathan: a speed picked by hand while "Got it / Practice again" shows, then Play the
+    model, loses the question; Play the model pressed mid-lap still loses the place. Keep, or make the model part of
+    the ladder?
+  - Spot the Mistake with the Coach's mic live: Start and Next do nothing and Finish is blocked, with no message (a new
+    EN + ES line would say why). Lasts only while another card's mic round runs.
   - No check guards today's Echo / Spot / Song builder / Spanish fixes (reverting all five leaves checks green).
   - Small, for whoever next touches the file: `teacher-manage.js` ~404, the flat-station branch has no `keepTyped`
     exception (0 flat stations today) and the comment at ~364 says it does; check 1ff has a Spanish "escrib… abajo"
