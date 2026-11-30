@@ -12,6 +12,8 @@ see `WORKFLOW.md` and the git commit log.
   card say "your notes (chords) in time with the drums" (some riff notes fall between beats); the Neil Young version
   of All Along the Watchtower says to pluck when each note lights up; the bass-note card says to let each root ring
   until you pluck the next one.
+- **No more writing tasks in Module 4's review or Module 9:** the Module 4 review no longer asks for a few written
+  sentences, and Module 9's TAB step asks you to play a TAB line and check its spacing instead of writing one.
 - **Echo:** the last phrase's button now reads "Got it — see my score", so it isn't confused with the Got it at the
   bottom of the page.
 - **Lessons no longer ask you to write or log things where there's nowhere to write:** Module 1 (the rail label, a
