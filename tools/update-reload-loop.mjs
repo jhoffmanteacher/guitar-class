@@ -567,6 +567,9 @@ const placeDeepLink = (needPlay) => async (c) => {
   const tried = [];
   for (const id of ids.slice(0, 25)) {
     c.step(`deep link: #class-activities/${id}`);
+    /* The playing case takes a card drawing no sheet (`!a.card.sheet` above). A card with a lyrics view opens on its
+       sheet (2026-11-30), so its own view is picked here; the pick is saved, so the reload draws it too. */
+    if (needPlay) await c.js(`(() => { const a = CLASS_ACTIVITIES.find(x => x.id === '${id}'); if (typeof caCardViewList === 'function' && caCardViewList(a).length) { caCardViewModes['${id}'] = caCardViewOwn(caCardViewHost(a)); caCardViewSave(); } return true; })()`);
     await c.js(`location.hash = '#class-activities/${id}'`);
     if (!await c.until('deep link: card open', `!!document.querySelector('.ca-card[open][data-id="${id}"]')`, 8000)) { tried.push(id + ' (no card)'); continue; }
     await sleep(800);
