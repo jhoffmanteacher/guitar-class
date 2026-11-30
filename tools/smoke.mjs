@@ -233,6 +233,11 @@ const pageLoaded = async (page, ms = 30000) => {
 // Network and browser-policy noise that says nothing about our code.
 const NOISE = /firebase|firestore|googleapis|gstatic|google\.com|youtube|ytimg|net::ERR|Failed to fetch|ERR_|auth\/|identitytoolkit|favicon|Content Security|websocket|WebChannel|Missing or insufficient|offline|Could not reach|NotAllowedError|play\(\) request|AbortError|NotSupportedError|The play\(\)/i;
 
+/* A card that opens on its lyric sheet draws it at once, and the browser then reports "ResizeObserver loop completed
+   with undelivered notifications": app/boot.js only warns on it ("nothing threw and nothing is broken"). Dropped on the
+   steps that open such a card (2026-11-30), and only in the app's own warning form. */
+const sheetOpenNoise = e => /^(today:open|song-tiles:click-|chord-grid:sheet)/.test(e.step || '') && /\[guitar-class\] ResizeObserver loop/.test(e.text || '');
+
 /* Chord-grid practice cards (card.chordGrid, 2026-10-26). checks.mjs 1bv renders
    them and executes pcLocate; this runs the real pcFrame / pcPaint /
    pcSheetStrip against a fake clock in a real browser, because the cursor is
@@ -3685,7 +3690,7 @@ async function walk(base, chromePort, label) {
   if (ON['tuning-sim']) await tw('tuningSimWalk', () => tuningSimWalk(page, run, events, stats, base));
   if (ON.a11y && label === 'this checkout') await tw('a11yWalk', () => a11yWalk(page, run, events, stats, base));   // last: it reloads the page
   await page.close();
-  return { label, stats, errors: events.filter(e => !NOISE.test(e.text || '')) };
+  return { label, stats, errors: events.filter(e => !NOISE.test(e.text || '') && !sheetOpenNoise(e)) };
 }
 
 /* --self-test (2026-11-16): Node only, no Chrome, about 5 s. The real walk functions on a MADE-UP page whose newer

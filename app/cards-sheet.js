@@ -445,9 +445,7 @@ function pcSheetScan(){
     if(typeof ResizeObserver === 'function'){
       if(!pcSheetRO) pcSheetRO = new ResizeObserver(entries => entries.forEach(en => {
         const p = en.target, w = Math.round(en.contentRect.width);
-        /* Drawn a tick later: drawing resizes the watched column, and doing that inside the observer's own pass makes
-           the browser report "ResizeObserver loop completed with undelivered notifications". */
-        if(w > 0 && w !== p._sheetW){ p._sheetW = w; setTimeout(() => pcSheetDraw(p), 0); }
+        if(w > 0 && w !== p._sheetW){ p._sheetW = w; pcSheetDraw(p); }
       }));
       pcSheetRO.observe(paper.parentElement);   // the sheet column, not the paper (the paper takes its width from the drawing)
       paper.parentElement._sheetPaper = paper;
