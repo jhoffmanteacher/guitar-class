@@ -137,7 +137,7 @@ Moved from CLAUDE.md "Where the code lives" (2026-11-26).
 - `teacher-songfiles.js` (Song files: Upload, List, Verify, Delete): the console's only writer of the `songFiles`
   store, and Jonathan's click only. Song files are left out of the backup on purpose. `node
   tools/song-files-console-sim.mjs`.
-- `teacher-builtsongs.js` (Built songs: the list with today's verdict, and Import of a .json and its .mp3 prepared with
+- `teacher-builtsongs.js` (Built songs: the list with today's verdict, and Import of a .json, its .mp3 and any sheet .pdf (one drop or pick takes them all) prepared with
   `tools/new-playalong.mjs`: the audio through the Song files writer, then `builtSongs/{id}`, then the list). Song
   files names a built song's audio and refuses to delete it. `node tools/song-files-console-sim.mjs`.
 - `teacher-sb-*.js` (the Song builder: drafts in `songDrafts/{id}`, the levelled 192k copy (`vendor/lamejs`, console

@@ -1433,9 +1433,10 @@ body.rail-collapsed .rail-tools .tool-popup{
 /* Manage → Song files: the drop zone for many .mp3 files (teacher-songfiles.js, W21) */
 /* Manage → Song files and Built songs: their action buttons look like buttons (Jonathan, 2026-11-17: they read as plain text beside the usage line). Same outline as the Students rows' (.tsr-actions). */
 #t-songfiles-block .tg-seg-btn,#t-builtsongs-block .tg-seg-btn{border:1px solid var(--border2);border-radius:16px}
-#t-songfiles-block .tsf-drop{border:2px dashed var(--border2);border-radius:var(--radius);background:var(--bg2);padding:var(--sp-18) var(--sp-16);margin:0 var(--sp-2) var(--sp-12);text-align:center;font-size:var(--fs-13);color:var(--text2);transition:background .12s,border-color .12s}
-#t-songfiles-block .tsf-drop-msg{font-size:var(--fs-15);font-weight:600;color:var(--text);margin-bottom:var(--sp-8)}
-#t-songfiles-block .tsf-drop-over{border-color:var(--purple-accent);background:var(--purple-bg);border-style:solid}
+#t-songfiles-block .tsf-drop,#t-builtsongs-block .tbs-drop{border:2px dashed var(--border2);border-radius:var(--radius);background:var(--bg2);padding:var(--sp-18) var(--sp-16);margin:0 var(--sp-2) var(--sp-12);text-align:center;font-size:var(--fs-13);color:var(--text2);transition:background .12s,border-color .12s}
+#t-songfiles-block .tsf-drop-msg,#t-builtsongs-block .tbs-drop-msg{font-size:var(--fs-15);font-weight:600;color:var(--text);margin-bottom:var(--sp-8)}
+#t-builtsongs-block .tbs-held{margin:var(--sp-8) 0;overflow-wrap:anywhere}
+#t-songfiles-block .tsf-drop-over,#t-builtsongs-block .tbs-drop-over{border-color:var(--purple-accent);background:var(--purple-bg);border-style:solid}
 #t-songfiles-block .tsf-drop-busy{opacity:.75}
 #t-songfiles-block .tsf-refused{margin:var(--sp-6) 0 0;padding-left:var(--sp-20)}
 /* Done | Not done roll on an activity's console page (teacherDoneRollHtml). */
