@@ -303,8 +303,6 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
     song, the hilo pair): an update reload can cut a live round. Add the lines and their stop-loop / update-reload-loop copies.
   - `live-hilo.js` ~221: a piano download that never settles blocks "Play the notes"; race it 4 s against the backup tone.
     `lqTeacherOpenHilo` opened while a question is open overwrites the open round's pair.
-  - `live-saw.js` ~102: on a chord-change Reveal the saw's denominator still counts students who dismissed the invite
-    (Jonathan's 11-23 and 11-24 rules disagree on that screen). Needs Jonathan.
   - `live-changes.js` ~577: a console reload mid-song scores the round against the whole section. Needs a design.
   - `teacher-sb-chart.js` 272/280: "none above fret 10" ignores a capo.
   - `teacher-manage.js:442`, `teacher-core.js:1101` (+8 elsewhere): plain `.get()` where the roster fix used the offline-safe read.

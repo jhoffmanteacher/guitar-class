@@ -121,6 +121,19 @@ for (const id of ids) {
 ok(walked === ids.length && ids.length >= 8, `walked every game in LIVE_QUIZZES (${walked} of ${ids.length}; 8 today)`);
 ok(['mc', 'fret', 'pcname', 'changes'].every(t => shapes.has(t)), `all four Reveal shapes were walked (${[...shapes].join(', ')})`);
 
+/* ── Hear the chord change: a student who closed the invite sends nothing and counts in neither number (Jonathan,
+   2026-11-30): 20 saw the lobby, 15 played and sent results catching 13 of 16 changes each on average, 5 dismissed. ── */
+{
+  const ccId = ids.find(id => P0.G(`lqType(LIVE_QUIZZES[${JSON.stringify(id)}])`) === 'changes');
+  ok(!!ccId, 'a chord-change game exists to test the dismissed-invite case');
+  if (ccId) {
+    const { s } = revealFor(P0, ccId, 'cc-dismiss', 0, 20, 0);
+    s.tally = { caught: 195, changes: 240, extra: 0, players: 15 };   // 15 players x 16 changes; 195 caught = 81%
+    const p = pct(P0, s, ccId);
+    ok(p.denom === 240 && p.shown === 81, `chord change: the band uses the Reveal's own denominator, 5 dismissed left out (${p.right} of ${p.denom}, ${p.shown}%)`);
+  }
+}
+
 /* ── The line ── */
 {
   const P = load(makeStore(), makeStore());
