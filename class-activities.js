@@ -7892,7 +7892,7 @@ window.CLASS_ACTIVITIES = [
     if(!host || (l && !sheet)) return;
     // Tab: the card's own sections (none given here) drawn note by note, its own caption: its power chords as tab.
     host.card.otherViews = { tab: take(host.card, ['caption', 'caption_es']) };
-    if(sheet) host.card.otherViews.lyrics = take(sheet.card, ['caption', 'caption_es', 'sheet', 'sheetChords', 'sheetColumns', 'sheetNamedAgain']);
+    if(sheet) host.card.otherViews.lyrics = take(sheet.card, ['caption', 'caption_es', 'sheet', 'sheetChords', 'sheetColumns', 'sheetNamedAgain', 'directions', 'directions_es']);   // its directions say how to read the sheet (Jonathan, 2026-11-30)
   });
 })();
 

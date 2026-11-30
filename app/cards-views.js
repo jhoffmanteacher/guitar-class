@@ -80,6 +80,8 @@ function caCardViewCard(card, name){
   Object.keys(card).forEach(k => { if(!CA_CARD_VIEW_FIELDS.includes(k)) out[k] = card[k]; });
   CA_CARD_VIEW_FIELDS.forEach(k => { if(k in v) out[k] = v[k]; });
   if(!out.sections) out.sections = card.sections;
+  /* A view may carry its own direction line (the Lyrics view: how to read the sheet, Jonathan 2026-11-30); else the card's. */
+  ['directions', 'directions_es'].forEach(k => { if(k in v) out[k] = v[k]; });
   if(name === 'chords') out.chordGrid = true;
   return out;
 }
