@@ -316,6 +316,13 @@ function pcReleaseDay(a, L, preview){
   const d = caDate(a);
   return !!d && d === caTodayStr() && pcShowsBuild(a, L);
 }
+/* RELEASE DAY's lap (Friday check 2026-11-30): Play from the top laps the WHOLE card, first section to last, one
+   stop faster each time, as its direction line says ("Play the whole song..."). Before, the lap was section 0
+   alone, so Play looped the Intro and never moved on. A section tapped (pcFromSection) or Record mine (recPass)
+   keeps its own lap. */
+function pcReleaseLapsAll(root, fromTop, si, recPass){
+  return !!root && root.dataset.release === '1' && fromTop && si === 0 && !recPass;
+}
 // The card's data-slow / data-rate on its bottom stop (RELEASE DAY), as pcBuildShow(root, 0) would set them.
 function pcBottomStopAttrs(c, tr){
   if(c.slowest || pcOneFile(tr)) return pcOneFile(tr) ? ` data-slow="" data-rate="${PC_ONE_FILE_RATES[0]}"` : ` data-slow="1" data-rate="${pcSlowestRate(c)}"`;
@@ -750,6 +757,7 @@ function pcToggle(btn){
   const a = pcActivity(root), L = a && pcLayout(a);
   if(pcOneRound(L)){ pcRoundStart(root, 0, L); return; }   // a one-round card: Play is the ladder, from its bottom stop
   const rd = pcRoundNow(a, root);
+  root.dataset.fromTop = '1';          // RELEASE DAY: Play from the top laps the whole card (pcStart's loopTo)
   pcStart(root, rd ? rd.from : 0);
 }
 function pcFromSection(btn, si){
@@ -777,6 +785,8 @@ function pcRoundStart(root, ri, L0, keepBuild){
    pcSparePark, pcSpareReady, pcLoopEndBars), and a speed or Guitar switch while it plays stops it (pcRetrack).
    Every other play passes nothing and is unchanged. */
 function pcStart(root, si, rep, keepBuild, recPass){
+  const fromTop = !!root && root.dataset.fromTop === '1';   // set by Play (pcToggle) for this one start; any other start clears it
+  if(root) delete root.dataset.fromTop;
   if(window.coachMicLive) return;      // same guard as snipToggle: never play into a live mic
   if(typeof stopAllDemoAudio === 'function') stopAllDemoAudio();   // includes pcStop()
   const a = pcActivity(root);
@@ -792,7 +802,7 @@ function pcStart(root, si, rep, keepBuild, recPass){
   const src = snippetSrc(L.tr, slow, guitar);
   if(recPass){ recPass.slow = slow; recPass.rate = pcRate(root); }
   // A private song not on this page yet: "Loading the song… 40%", then this press again (SONG FILES).
-  if(songFileNeedsLoad(src)){ songFileWaitThen(root, src, () => pcStart(root, si, rep), pcWaitUi(root)); return; }
+  if(songFileNeedsLoad(src)){ songFileWaitThen(root, src, () => { if(fromTop) root.dataset.fromTop = '1'; pcStart(root, si, rep); }, pcWaitUi(root)); return; }
   const audio = new Audio();
   audio.preload = 'auto';
   audio.loop = false;                  // the window is looped (or stopped) by hand, in pcFrame
@@ -803,7 +813,7 @@ function pcStart(root, si, rep, keepBuild, recPass){
      section's start. */
   const fromRep = Math.max(0, Math.min(L.sections[si].reps - 1, rep | 0));
   const st = { root, L, audio, win: pcWindow(L, slow, guitar), loopFrom: si, fromRep, wholeSong: !!a.card.wholeSong, sheet: !!a.card.sheet && typeof pcSheetHtml === 'function', raf: 0, timers: [], lastBeat: -1, counting: true, si: -1, seq: -1, rep: -1, beat: -1, key: '', row: null,
-               loopSi: root.dataset.loop === '1' ? si : -1, loopTo: rd ? rd.to : si, build, laps: 0, recPass: recPass || null,
+               loopSi: root.dataset.loop === '1' ? si : -1, loopTo: rd ? rd.to : pcReleaseLapsAll(root, fromTop, si, recPass) ? L.sections.length - 1 : si, build, laps: 0, recPass: recPass || null,
                passFrom: L.sections[si].fromBar + fromRep * L.sections[si].bars - L.firstBar };   // where this pass began, in window bars (THE LEAD)
   pcState = st;
   if(typeof fadeStarted === 'function') fadeStarted(st);   // MEMORY FADE (app/fade.js): the loop on, or the last time through ending at its end

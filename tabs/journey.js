@@ -1258,7 +1258,7 @@ window.addEventListener('online', function(){ if(dirty) flushSave(false); });
 
 /* ── Activity gate (Today-first work order, Phase 1) ──
    A bookmarked Journey page sits behind the same gate as the main site — see
-   caIsVisible/caBlockers in app/activities-2.js, which this deliberately does NOT share:
+   caIsVisible in app/activities-2.js and caBlockers in app/activities-list.js, which this deliberately does NOT share:
    app/boot.js's own `activityDates`/`hiddenActivityIds`/`activityClears` globals
    are populated only by loadClassConfig(), the main app's boot path, which
    this page never runs. class-activities.js (a plain data array, no
@@ -1318,11 +1318,11 @@ function journeyBoardAfter(b, a, cfg){
   return (Number(pb.pos) || 0) > (Number(pa.pos) || 0);
 }
 /* The activity gate no longer locks Journey pages (Jonathan, 2026-10-07).
-   Kept as a switch, like CA_GATE_LOCKS in app/activities-2.js — true restores it. */
+   Kept as a switch, like CA_GATE_LOCKS in app/activities-list.js — true restores it. */
 var JOURNEY_GATE_LOCKS = false;
 /* Optional: the console's flag (true / false), else the default — Optional
    when the data says `optional: true` or the card is given to individual
-   students. Mirrors caIsOptional in app/activities-2.js. */
+   students. Mirrors caIsOptional in app/activities-list.js. */
 function journeyOptional(a, cfg){
   var f = ((cfg && cfg.optionalActivities) || {})[a.id];
   if(f === true) return true;
@@ -1334,7 +1334,7 @@ function journeyOptional(a, cfg){
 function journeyBlockers(cfg, classActivities, uid, ownPeriod){
   var clears = ((cfg && cfg.activityClears) || {})[uid] || {};
   // CAS students: every activity is optional, so nothing blocks — mirrors
-  // caStudentIsCAS() in app/activities-2.js. Effective period = override || own answer.
+  // caStudentIsCAS() in app/activities-list.js. Effective period = override || own answer.
   if((((cfg && cfg.periodOverrides) || {})[uid] || ownPeriod || '') === 'CAS') return [];
   // Optional activities (console switch) never block — mirrors caBlockers.
   return (window.CLASS_ACTIVITIES || []).filter(function(a){
@@ -1482,7 +1482,7 @@ window.addEventListener('load', function(){
       // is undefined only if that tag is ever removed, which journeyBlockers
       // treats as "nothing to block on" ([] default).
       if(typeof TEACHER_EMAIL !== 'undefined' && user.email === TEACHER_EMAIL) return;
-      // Switched off 2026-10-07 — mirrors CA_GATE_LOCKS in app/activities-2.js.
+      // Switched off 2026-10-07 — mirrors CA_GATE_LOCKS in app/activities-list.js.
       if(!JOURNEY_GATE_LOCKS) return;
       var classActivities = (data && data.classActivities) || {};
       return fbDb.collection('config').doc('class').get().then(function(cfgDoc){

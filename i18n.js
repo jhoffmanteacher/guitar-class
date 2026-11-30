@@ -1348,7 +1348,7 @@
     'spot.countIn':      { en: 'Count in', es: 'Cuenta' },
     'spot.listen':       { en: 'Listen', es: 'Escucha' },
     'spot.pick':         { en: 'Where did it go wrong?', es: '¿Dónde estuvo el error?' },
-    'spot.replay':       { en: 'Play again ({n} left)', es: 'Otra vez (quedan {n})' },
+    'spot.replay':       { en: 'Play again ({n} left)', es: 'Otra vez ({n} más)' },
     'spot.next':         { en: 'Next round', es: 'Siguiente ronda' },
     'spot.finish':       { en: 'See your score', es: 'Ver tu resultado' },
     'spot.colNote':      { en: 'Note {n}, {name}', es: 'Nota {n}, {name}' },

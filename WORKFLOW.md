@@ -304,6 +304,17 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
 - [~] **`tools/smoke.mjs` finds functions not defined after a page reload** (2026-11-02 on the Mac; 4 times on
   GitHub since 2026-11-14): W25, under "For Windows".
 - [ ] **ca-43 Note Call through a real guitar and a Chromebook mic:** not recorded as done (2026-10-31).
+- [ ] **Friday check 2026-11-30 (one-off run): open findings for Jonathan.** Fixed ones are in that run's
+  `Review: Friday check` commits.
+  - Record mine's hard cap (`PC_REC_MAX_SECS = 75`, `app/cards-rec.js`, the work order's number) cuts ca-18's
+    "2 Verses" one bar short at Slowest (16 bars = 80 s), though the hint says it records it once. Raise it to 90?
+  - Echo (ca-55) intro says "short" phrases, but phrase 12 is the whole 8-bar verse. Reword, or split it?
+  - The Saw chase band (`7f719aad`) adds about 60 px under every Reveal on the stage; no 1366×657 shot of it with the
+    switch on has been looked at yet.
+  - Small, for whoever next touches the file: `teacher-manage.js` ~404, the flat-station branch has no `keepTyped`
+    exception (0 flat stations today) and the comment at ~364 says it does; check 1ff has a Spanish "escrib… abajo"
+    pattern but no English "write … below" (16 such steps, all hidden today); Echo does not wait for a `private:`
+    song file (ca-33's track is public).
 - [ ] **Friday check 2026-11-23: open findings (MINOR; fixed ones are in `3bda5bc`, `e8f8aec`).** Jonathan settled the
   three product calls 2026-11-23; the whole list is written up as a work order for another machine:
   `docs/work-orders/WORK-ORDER-friday-findings-2026-11-23.md` (5 parts). Do not start these by hand. Details:

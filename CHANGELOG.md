@@ -6,6 +6,16 @@ For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
 
+## 2026-11-30 — Fixes from the weekly check
+
+- **On the day a new song card opens, Play now runs the whole card and speeds up each time through.** Before, it
+  looped only the Intro and never moved on. Tap a section to practise just that part, as before.
+- **Echo: clicking a grey dot on the score retries just that phrase**, then brings you back to the score instead of
+  making you play every phrase after it. The dots are also easier to click.
+- **Spot the Mistake keeps your place** if the page redraws mid-game (for example, switching language), and Next
+  always shows the next round.
+- Spanish: the replay button now reads "Otra vez (1 más)" instead of "quedan 1".
+
 ## 2026-11-28 — Record yourself and compare on two song cards
 
 - **On "the cure" (Intro, Verse and Chorus) and the Sweet Child O' Mine Speed Ladder you can now record yourself and

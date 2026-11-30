@@ -12116,7 +12116,7 @@ function checkSpeedLadder(ctx, i18nTable) {
    (pcLoopReset, app/cards-loop.js). Every other day it is drawn byte for byte as with no date at all (Normal, switches
    off), and never on a library card, ca-54's rounds or the console preview. RUN, not read: every view:'card' entry is
    drawn with its date set to today, to yesterday and to nothing. The real browser walk is tools/smoke.mjs. */
-const FJ_RELEASE_CARDS = 18, FJ_ASSERTS = 140;
+const FJ_RELEASE_CARDS = 18, FJ_ASSERTS = 144;
 function checkReleaseDay(ctx) {
   head('1fj. Release day: a class card dated today opens with Build up speed on, on its bottom stop; every other day as before');
   let bad = 0, asserts = 0, on = 0;
@@ -12170,6 +12170,22 @@ function checkReleaseDay(ctx) {
       return JSON.stringify(out);
     })()`);
     is(reset === JSON.stringify([['1', '1', '1', '0.8', '0', 'true'], ['', '', '', '1', '3', 'unset']]), `pcLoopReset: a closed release-day card must come back with Loop and Build on at the bottom stop, any other card untouched; got ${reset}`);
+    /* Play on a release-day card laps the WHOLE card (Friday check 2026-11-30: it looped the Intro alone, 18 of 18
+       cards). pcReleaseLapsAll picks the lap pcStart writes as st.loopTo; pcLoopEndBars (app/cards-loop.js) ends it. */
+    if (run('typeof pcReleaseLapsAll') !== 'function' || run('typeof pcLoopEndBars') !== 'function') flag('pcReleaseLapsAll() or pcLoopEndBars() not found (renamed? update 1fj)');
+    else {
+      const rel = { dataset: { release: '1' } }, plain = { dataset: { release: '' } };
+      run('window.__fjRel = ' + JSON.stringify(rel) + '; window.__fjPlain = ' + JSON.stringify(plain));
+      is(run('pcReleaseLapsAll(__fjRel, true, 0, null)') === true, 'release day: Play from the top must lap the whole card');
+      is(run('pcReleaseLapsAll(__fjRel, false, 0, null)') === false && run('pcReleaseLapsAll(__fjRel, true, 1, null)') === false, 'release day: a section tapped must keep its own lap');
+      is(run('pcReleaseLapsAll(__fjRel, true, 0, { endBars: 4 })') === false && run('pcReleaseLapsAll(__fjPlain, true, 0, null)') === false, 'Record mine, and every other day, must keep the one-section lap');
+      const id = cards.find(a => a.id === 'ca-13') ? 'ca-13' : null;
+      const ends = id && JSON.parse(run(`(() => { const L = pcLayout(CLASS_ACTIVITIES.find(x => x.id === ${JSON.stringify(id)}));
+        const st = (to) => ({ L, loopSi: 0, loopTo: to, recPass: null });
+        return JSON.stringify([pcLoopEndBars(st(L.sections.length - 1)), L.totalBars, pcLoopEndBars(st(0)), L.sections.length]); })()`));
+      is(!!ends && ends[3] > 1 && ends[0] === ends[1] && ends[2] < ends[1], `release day on ca-13: the whole-card lap must end at the card's end (got ${ends && ends[0]} of ${ends && ends[1]} bars; the Intro lap ends at ${ends && ends[2]})`);
+      run('delete window.__fjRel; delete window.__fjPlain');
+    }
     is(on === FJ_RELEASE_CARDS, `${on} cards start slow on their release day, pinned ${FJ_RELEASE_CARDS} (the class cards with a Build up speed switch) — update the pin with the change`);
   } catch (e) { flag('drawing the cards threw: ' + e.message); }
   finally { run('activityDates = window.__fjDates; caTodayStr = window.__fjToday; delete window.__fjDates; delete window.__fjToday'); }
