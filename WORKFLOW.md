@@ -312,8 +312,8 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
   - Fold handlers in `app/activities-list.js` skip `caStopRoundsIn`: Echo and Spot may play on behind a closed fold (read only).
   - Echo phrase-12 dots sit under the fixed Focus bar at 1366x657 (the page scrolls).
   - Lyrics view of ca-29/30/33 no longer shows the line on how to read the sheet (product note for Jonathan).
-  - Lesson wording calls for Jonathan: module-9 "Try writing a few numbers as TAB", module-4 Review "Write a few sentences",
-    Module 5 solo's 16 numbers, check 1ff's reach, tabs/luna.html Fmaj7 naming, Module 8 video ES "con el maestro".
+  - Lesson wording calls for Jonathan: Module 5 solo's 16 numbers, check 1ff's reach, tabs/luna.html Fmaj7 naming,
+    Module 8 video ES "con el maestro". (The Module 4 / Module 9 writing tasks were removed, 2026-11-30.)
 
 - [ ] **Watchtower's 8 recordings are still public files.** They wait for a private player on the Journey page, which
   is NOT built: two review rounds found majors in it (harness and findings in

@@ -1736,14 +1736,12 @@ MODULE_REVIEWS[4] = {
   assessItems: [
     'Run the chord deck (Set 3) for three chords at random and play them in an 8-bar progression at 70 BPM with clean changes in time',
     'Play one core song from memory for someone (or straight through on your own) — "Let It Be", "Luna", or "the cure" — with clean tone and smooth chord changes',
-    'Name the chords on an unlabelled chord chart',
-    'Write a few sentences (not graded) on what you can play now that you could not play when you started this class'
+    'Name the chords on an unlabelled chord chart'
   ],
   assessItems_es: [
     'Corre la baraja de acordes (Unidad 3) para elegir tres acordes al azar y tócalos en una progresión de 8 compases a 70 BPM con cambios limpios a tiempo',
     'Toca de memoria una canción principal para alguien (o de principio a fin tú solo) — "Let It Be", "Luna", o "the cure" — con tono limpio y cambios de acorde suaves',
-    'Nombra los acordes en un diagrama de acordes sin etiquetar',
-    'Escribe unas oraciones (no calificadas) sobre lo que puedes tocar ahora y no podías cuando empezaste esta clase'
+    'Nombra los acordes en un diagrama de acordes sin etiquetar'
   ],
   forward: 'In <strong>Module 5</strong> you learn pentatonic scales (five-note scales) and play your first solos over these same songs. Then <strong>Module 6</strong> brings these chords back with new strum patterns.',
   forward_es: 'En el <strong>Módulo 5</strong> aprendes escalas pentatónicas (escalas de cinco notas) y tocas tus primeros solos sobre estas mismas canciones. Después, el <strong>Módulo 6</strong> trae de vuelta estos acordes con patrones de rasgueo nuevos.',
