@@ -1323,7 +1323,7 @@
     'echo.yourTurn':     { en: 'Your turn', es: 'Tu turno' },
     'echo.ask':          { en: 'Did yours match what you heard?', es: '¿Sonó igual que lo que escuchaste?' },
     'echo.got':          { en: 'Got it — next phrase', es: 'Lo tengo — siguiente frase' },
-    'echo.gotLast':      { en: 'Got it', es: 'Lo tengo' },
+    'echo.gotLast':      { en: 'Got it — see my score', es: 'Lo tengo — ver mi resultado' },
     'echo.again':        { en: 'Again', es: 'Otra vez' },
     'echo.next':         { en: 'Next phrase', es: 'Siguiente frase' },
     'echo.finish':       { en: 'Finish', es: 'Terminar' },

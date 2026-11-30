@@ -116,11 +116,6 @@ and moves progress keys, so it needs a one-time move, and `rule-zero-proof.mjs`'
 "sections are fixed in every regime" rule (checks.mjs 1dl) refuses it until that
 move is designed with Jonathan. That is expected; don't read it as a new bug.
 
-**Module 1 "Write your guitar goal" label (Friday check 2026-11-30).** The step's text now says "Say your guitar goal
-out loud" (typed answers off, 2026-11-28), but its label still reads "Write your guitar goal" / "Escribe tu meta con
-la guitarra" (`module-1.js` ~190). Labels count as structure in a frozen module (1dl), so it waits: "Say your guitar
-goal" / "Di tu meta con la guitarra".
-
 ### Also for the summer (not locked, timed for next year)
 **Move the Finger Gym Reach up to 5th/7th position.** Today it stretches from
 fret 1 to fret 5/6 at the nut (`ca-2` "The Reach," `ca-6` "The wide Reach"),

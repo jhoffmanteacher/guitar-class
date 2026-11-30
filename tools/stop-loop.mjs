@@ -1230,6 +1230,9 @@ const STARTS = [
   /* Record and compare (ca-18, app/cards-rec.js, 2026-11-27): Record mine asks for the mic, plays the Chorus from a
      count-in and records from the band's first bar; Play the model plays the same passage with no recorder. */
   { id: 'rec@card', place: PLACE.card('ca-18'), press: inCard('ca-18', '[onclick^="pcRecRecord"]'), running: any('!!pcState || !!pcRecLive'), window: [100, 9000] },
+  { id: 'mine@card', place: PLACE.card('ca-18'), press: inCard('ca-18', '[onclick^="pcRecRecord"]'),
+    then: async (page, log) => { for (let i = 0; i < 6000 && !page.run('!!pcRecTake'); i++) await runFor(page, 20); log('take made: ' + page.run('!!pcRecTake')); const c = page.doc.querySelector('.pc[data-id="ca-18"] [onclick^="pcRecPlayMine"]'); if (c) { ALS.run('start', () => c.click()); log('pressed Play mine; pcRecPlayer ' + page.run('!!pcRecPlayer')); } },
+    running: any('!!pcRecPlayer'), window: [50, 1500] },
   { id: 'model@card', place: PLACE.card('ca-18'), press: inCard('ca-18', '[onclick^="pcRecModel"]'), running: any('!!pcState'), window: [100, 4000] },
   { id: 'memory-fade@card', place: PLACE.card('ca-56'), press: inCard('ca-56', '[onclick^="pcToggle"]'), running: any('!!pcState'), window: [100, 4000] },   // the memory fade (app/fade.js, 2026-11-26)
   /* ca-34's band is a private song file (app/songfiles.js): the snippet start finds every tier already loaded on this page
@@ -1324,6 +1327,8 @@ const SURVIVORS = [
     reason: 'app/activities-list.js visibilitychange, same comment: "A Card Deck round is the same kind (no clock, sound or mic) and is left as is." The round waits, dealt, for the student to come back (2026-11-25: kept as written; the lead may ask Jonathan).' },
   { start: /^ear@/, leave: /^hide$/, kind: /^(left-running|retry-busy|update-waits)$/,
     reason: 'app/activities-list.js visibilitychange, same comment: "An Ear Spark round\'s queued notes stop (they would play to a hidden tab); the round stays dealt, and its Play again button plays them from the start." Only the round\'s state survives: its notes, queued or ringing, must still stop (erStop).' },
+  { start: /^mine@card$/, leave: /^hide$/, kind: /^update-waits$/,
+    reason: 'app/start.js busyReason (Friday check 2026-11-30): a take still on an open, on-screen card (pcRecSeen) holds the update, "the kept take on an open card": a hidden tab keeps the student\'s recording, so the update waits for it on purpose. Bounded by SW_RELOAD_MAX_WAIT.' },
   { start: /^(spot|echo-record)@card$/, leave: /^(hide|language)$/, kind: /^update-waits$/,
     reason: 'app/start.js busyReason (Friday check 2026-11-30): "an Echo game part-way ... on screen; a Spot game part-way on screen (its rounds are on screen only) ... A game or take in a closed card holds nothing. Bounded by SW_RELOAD_MAX_WAIT." A hidden tab and a language switch keep the game (Spot and Echo keep their place on a rebuild), so the update waits for it on purpose.' },
 ];

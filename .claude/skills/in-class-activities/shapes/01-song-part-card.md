@@ -45,7 +45,7 @@ tap dots (`caTickKeys(card)` is `[]`, `guide/practice-cards.md` "Checks").
 numbered check (the last non-Level-up one) in its own count and words, then how it should sound, never about fingers.
 `ca-18`: "Play from the intro to the end of the chorus with the band without stopping, each pluck on the beat." / "Toca
 desde la intro hasta el final del coro con la banda sin detenerte, cada pulsación en el tiempo." `ca-10`: "Play the riff
-four times with the band without stopping, each note landing with the drums." Raise 1cs's `CARD_DIRECTIONS` pin by 2,
+four times with the band without stopping, your notes in time with the drums." Raise 1cs's `CARD_DIRECTIONS` pin by 2,
 and 1fj's `FJ_RELEASE_CARDS` by 1 if the card has section buttons (it then starts slow on its release day).
 
 **Ask Jonathan:** which song and which parts; the string and frets of each note, and how many plucks per bar (the

@@ -1469,8 +1469,8 @@ window.CLASS_ACTIVITIES = [
       slowest: true,    // four-way speed control (Slow added 2026-10-09): Slowest (80) / Slower (100) / Slow (~112) / Normal (123) — Jonathan, 2026-09-29
       caption:    'The riff · A string · 2 bars',
       caption_es: 'El riff · cuerda La · 2 compases',
-      directions:    'Play the riff four times with the band without stopping, each note landing with the drums.',
-      directions_es: 'Toca el riff cuatro veces con la banda sin detenerte, cada nota junto con la batería.',
+      directions:    'Play the riff four times with the band without stopping, your notes in time with the drums.',
+      directions_es: 'Toca el riff cuatro veces con la banda sin detenerte, tus notas a tiempo con la batería.',
       sections: [
         {
           label: 'The riff', label_es: 'El riff',
@@ -3156,8 +3156,8 @@ window.CLASS_ACTIVITIES = [
       slowest: true,    // Slowest (80) / Slower (100) / Slow (~112) / Normal (123)
       caption:    'The whole song in order · the riff and G – A',
       caption_es: 'La canción completa en orden · el riff y G – A',
-      directions:    'Play the whole song with the band without stopping, each note landing with the drums.',
-      directions_es: 'Toca toda la canción con la banda sin detenerte, cada nota junto con la batería.',
+      directions:    'Play the whole song with the band without stopping, your notes in time with the drums.',
+      directions_es: 'Toca toda la canción con la banda sin detenerte, tus notas a tiempo con la batería.',
       sections: [
         {
           label: 'Intro', label_es: 'Intro',
@@ -3703,8 +3703,8 @@ window.CLASS_ACTIVITIES = [
       slowest: true,    // four-way speed control (Slow added 2026-10-09): Slowest (80) / Slower (100) / Slow (112) / Normal (125) — the student picks
       caption:    'The whole song in order · 1 pluck per bar (3 in the C D G bar of Solo 2 and the Outro, 2 in the G A bar of the Ending), let it ring',
       caption_es: 'La canción completa en orden · 1 pulsación por compás (3 en el compás de C D G del Solo 2 y del Final, 2 en el compás de G A del Cierre), déjala sonar',
-      directions:    'Play the whole song with the band without stopping, each root ringing until the band changes chord.',
-      directions_es: 'Toca toda la canción con la banda sin detenerte, cada raíz sonando hasta que la banda cambia de acorde.',
+      directions:    'Play the whole song with the band without stopping, each root ringing until you pluck the next one.',
+      directions_es: 'Toca toda la canción con la banda sin detenerte, cada raíz sonando hasta que toques la siguiente.',
       sections: [
         {
           label: 'Intro', label_es: 'Intro',
@@ -4473,8 +4473,8 @@ window.CLASS_ACTIVITIES = [
       slowest: true,    // four-way speed control (Slow added 2026-10-09): Slowest / Slower / Slow / Normal — the student picks
       caption:    'The whole song in power chords · the riff and G5 – A5',
       caption_es: 'La canción completa con acordes de potencia · el riff y G5 – A5',
-      directions:    'Play the whole song with the band without stopping, each chord landing with the drums.',
-      directions_es: 'Toca toda la canción con la banda sin detenerte, cada acorde junto con la batería.',
+      directions:    'Play the whole song with the band without stopping, your chords in time with the drums.',
+      directions_es: 'Toca toda la canción con la banda sin detenerte, tus acordes a tiempo con la batería.',
       sections: [
         {
           label: 'Intro', label_es: 'Intro',
@@ -7984,6 +7984,8 @@ window.CLASS_ACTIVITIES = [
   neil('ca-26', {
     caption:    'The whole song in order · pluck each note when it lights up · the notes change where Neil Young changes chord',
     caption_es: 'La canción completa en orden · toca cada nota cuando se ilumine · las notas cambian donde Neil Young cambia de acorde',
+    directions:    'Play the whole song with the band without stopping, each pluck right when its note lights up.',
+    directions_es: 'Toca toda la canción con la banda sin detenerte, cada pulsación justo cuando su nota se ilumine.',
     sections: sections(single, [9])
   });
   const cap29 = {

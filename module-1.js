@@ -24,8 +24,8 @@ SETS.push(
 
     stations: {
       b: {
-        title: 'Computer station — Watch · Listen · Write',
-        title_es: 'Estación de computadora — Mira · Escucha · Escribe',
+        title: 'Computer station — Watch · Listen · Describe',
+        title_es: 'Estación de computadora — Mira · Escucha · Describe',
         sections: [
           {
             title: 'Watch the lesson videos',
@@ -50,7 +50,7 @@ SETS.push(
           {
             label: 'Watch: caring for your guitar', label_es: 'Mira: cuidado de la guitarra',
             text: 'Watch: <a href="https://youtu.be/PyWZYHy17As?t=26" target="_blank">Caring for Your Acoustic Guitar – Marty Music</a> (you only need the first ~3 minutes — cleaning, humidity, and basic care; after that it\'s a string-changing demo you won\'t need yet). While you watch, note two things that can damage a guitar and how to avoid each. You\'ve got it when: you can name two ways to keep a guitar safe.',
-            text_es: 'Mira: <a href="https://youtu.be/PyWZYHy17As?t=26" target="_blank">Caring for Your Acoustic Guitar – Marty Music</a> (solo necesitas los primeros ~3 minutos — limpieza, humedad y cuidados básicos; después de eso es una demostración de cambio de cuerdas que todavía no necesitas). Mientras miras, anota dos cosas que pueden dañar una guitarra y cómo evitar cada una. Lo tienes cuando: puedes nombrar dos maneras de mantener segura una guitarra.',
+            text_es: 'Mira: <a href="https://youtu.be/PyWZYHy17As?t=26" target="_blank">Caring for Your Acoustic Guitar – Marty Music</a> (solo necesitas los primeros ~3 minutos — limpieza, humedad y cuidados básicos; después de eso es una demostración de cambio de cuerdas que todavía no necesitas). Mientras miras, fíjate en dos cosas que pueden dañar una guitarra y cómo evitar cada una. Lo tienes cuando: puedes nombrar dos maneras de mantener segura una guitarra.',
             hint: 'Notice how he handles and stores the guitar. You\'ll practice the safe set-down further down this set.',
             hint_es: 'Fíjate en cómo él manipula y guarda la guitarra. Vas a practicar cómo dejarla con cuidado más adelante en esta unidad.',
             response: { type: 'mc', prompt: 'Three of these are safe — one can actually damage an acoustic guitar. Which one?',
@@ -81,8 +81,8 @@ SETS.push(
             label: 'Find your song on YouTube', label_es: 'Busca tu canción en YouTube',
             text: '<ol><li>Find a YouTube clip of your song — the one that means something to you (any song you love with guitar in it works).</li><li>As you listen, follow the guitar only — ignore the singing and drums for 30 seconds and track what the guitar is doing.</li></ol>You\'ve got it when: you can describe the guitar\'s job in the song in one sentence.',
             text_es: '<ol><li>Busca en YouTube un clip de tu canción — la que significa algo para ti (sirve cualquier canción que ames que tenga guitarra).</li><li>Mientras escuchas, sigue solo la guitarra — ignora la voz y la batería durante 30 segundos y fíjate en qué está haciendo la guitarra.</li></ol>Lo tienes cuando: puedes describir en una oración el papel de la guitarra en la canción.',
-            hint: 'Two words you need for the options below. Strumming is when the pick sweeps across several strings at once and they ring together. A melody is single notes, one at a time — the part of a song you hum along to. Plenty of songs have both, so pick whichever the guitar is doing MOST of.',
-            hint_es: 'Dos palabras que necesitas para las opciones de abajo. Rasguear es cuando la púa barre varias cuerdas a la vez y suenan juntas. Una melodía son notas individuales, una a la vez — la parte de la canción que tararearías. Muchas canciones tienen las dos cosas, así que elige lo que la guitarra hace la MAYOR parte del tiempo.',
+            hint: 'Two words you need for the options above. Strumming is when the pick sweeps across several strings at once and they ring together. A melody is single notes, one at a time — the part of a song you hum along to. Plenty of songs have both, so pick whichever the guitar is doing MOST of.',
+            hint_es: 'Dos palabras que necesitas para las opciones de arriba. Rasguear es cuando la púa barre varias cuerdas a la vez y suenan juntas. Una melodía son notas individuales, una a la vez — la parte de la canción que tararearías. Muchas canciones tienen las dos cosas, así que elige lo que la guitarra hace la MAYOR parte del tiempo.',
             levelUp: 'Listen a second time and try to tap along with just the guitar\'s rhythm, ignoring everything else.',
             levelUp_es: 'Escucha una segunda vez e intenta llevar el ritmo solo con el de la guitarra, ignorando todo lo demás.',
             skills: [2, 3],
@@ -329,8 +329,8 @@ SETS.push(
             label: 'Watch: parts of the guitar', label_es: 'Mira: las partes de la guitarra',
             text: 'Watch: <a href="https://www.youtube.com/watch?v=lWnbBIs6-P4&t=16" target="_blank">Parts of Acoustic Guitar (Beginner Lesson #2) – Guitar Goddess (0:16–4:00)</a>. As she names each part, point to it on your own guitar and say the name out loud. You\'ve got it when: you can point to and name at least 5 parts without the video.',
             text_es: 'Mira: <a href="https://www.youtube.com/watch?v=lWnbBIs6-P4&t=16" target="_blank">Parts of Acoustic Guitar (Beginner Lesson #2) – Guitar Goddess (0:16–4:00)</a>. Mientras ella nombra cada parte, señálala en tu propia guitarra y di el nombre en voz alta. Lo tienes cuando: puedes señalar y nombrar al menos 5 partes sin el video.',
-            hint: 'Write down 5 parts you can now name from memory.',
-            hint_es: 'Anota 5 partes que ahora puedas nombrar de memoria.',
+            hint: 'Name 5 parts from memory, out loud.',
+            hint_es: 'Nombra 5 partes de memoria, en voz alta.',
             skills: [1],
             response: { type: 'mc', prompt: 'Which of these is NOT a part of the guitar?',
               prompt_es: '¿Cuál de estas NO es una parte de la guitarra?',
@@ -538,14 +538,14 @@ SETS.push(
             steps: [
           {
             label: 'Challenge 1 — Tune-Up Under 2 Minutes', label_es: 'Reto 1 — Afinación en menos de 2 minutos',
-            text: '<ol><li>Get all 6 strings to green on the tuner.</li><li>Time yourself. Try to do it in under 2 minutes.</li></ol>You\'ve got it when: all 6 strings green in under 2 minutes. Log your time so you can try for a faster time next session.',
-            text_es: '<ol><li>Pon las 6 cuerdas en verde en el afinador.</li><li>Cronométrate. Intenta lograrlo en menos de 2 minutos.</li></ol>Lo tienes cuando: las 6 cuerdas en verde en menos de 2 minutos. Anota tu tiempo para intentar superarlo en la próxima sesión.',
+            text: '<ol><li>Get all 6 strings to green on the tuner.</li><li>Time yourself. Try to do it in under 2 minutes.</li></ol>You\'ve got it when: all 6 strings green in under 2 minutes. Remember your time so you can try for a faster time next session.',
+            text_es: '<ol><li>Pon las 6 cuerdas en verde en el afinador.</li><li>Cronométrate. Intenta lograrlo en menos de 2 minutos.</li></ol>Lo tienes cuando: las 6 cuerdas en verde en menos de 2 minutos. Recuerda tu tiempo para intentar superarlo en la próxima sesión.',
             hint: 'Tune low to high: E A D G B e. Say each target letter before you pluck, and check the letter before you trust the needle — a green G on the A string is not done. Use the play button to hear the target pitches.',
             hint_es: 'Afina de grave a aguda: E A D G B e. Di cada letra meta antes de pulsar, y revisa la letra antes de confiar en la aguja — un G verde en la cuerda La no está lista. Usa el botón de reproducir para escuchar los tonos objetivo.',
             stuck: 'Tune just one string to green and leave it, then the next. Hit the play button to hear each target pitch first so your ear knows where it\'s headed.',
             stuck_es: 'Afina solo una cuerda hasta que quede en verde y déjala, luego la siguiente. Presiona el botón de reproducir primero para escuchar cada tono objetivo y que tu oído sepa hacia dónde va.',
-            levelUp: 'Log this session\'s time and try to make your time 15 seconds faster next session.',
-            levelUp_es: 'Anota el tiempo de esta sesión e intenta que sea 15 segundos más rápido la próxima vez.',
+            levelUp: 'Remember this session\'s time and try to make your time 15 seconds faster next session.',
+            levelUp_es: 'Recuerda el tiempo de esta sesión e intenta que sea 15 segundos más rápido la próxima vez.',
             skills: [5],
             playSeq: { label: 'Hear all 6 strings in tune', label_es: 'Escucha las 6 cuerdas afinadas', bpm: 50, notes: [40, 45, 50, 55, 59, 64] }
           }
@@ -557,8 +557,8 @@ SETS.push(
             steps: [
           {
             label: 'Challenge 2 — One Minute, Perfect Notes', label_es: 'Reto 2 — Un minuto, notas perfectas',
-            text: '<ol><li>For one minute, cycle through the open strings low to high (E A D G B e), saying each name out loud as you pluck.</li><li>When the minute\'s up, play one last full pass and count how many of the 6 ring perfectly clean — no buzz, no muting.</li><li>Log your score out of 6 and try for a higher score next time.</li></ol>You\'ve got it when: all 6 ring clean on that final pass.',
-            text_es: '<ol><li>Durante un minuto, recorre las cuerdas al aire de grave a aguda (E A D G B e), diciendo cada nombre en voz alta al pulsarla.</li><li>Cuando se acabe el minuto, toca una última vuelta completa y cuenta cuántas de las 6 suenan perfectamente limpias — sin zumbido, sin apagarse.</li><li>Anota tu puntaje sobre 6 e intenta superarlo la próxima vez.</li></ol>Lo tienes cuando: las 6 suenan limpias en esa última vuelta.',
+            text: '<ol><li>For one minute, cycle through the open strings low to high (E A D G B e), saying each name out loud as you pluck.</li><li>When the minute\'s up, play one last full pass and count how many of the 6 ring perfectly clean — no buzz, no muting.</li><li>Remember your score out of 6 and try for a higher score next time.</li></ol>You\'ve got it when: all 6 ring clean on that final pass.',
+            text_es: '<ol><li>Durante un minuto, recorre las cuerdas al aire de grave a aguda (E A D G B e), diciendo cada nombre en voz alta al pulsarla.</li><li>Cuando se acabe el minuto, toca una última vuelta completa y cuenta cuántas de las 6 suenan perfectamente limpias — sin zumbido, sin apagarse.</li><li>Recuerda tu puntaje sobre 6 e intenta superarlo la próxima vez.</li></ol>Lo tienes cuando: las 6 suenan limpias en esa última vuelta.',
             hint: 'These are open strings — press nothing. Let each string ring fully before moving to the next.',
             hint_es: 'Estas son cuerdas al aire — no presiones nada. Deja que cada cuerda suene por completo antes de pasar a la siguiente.',
             stuck: 'Slow way down — one string every few seconds. Lift any finger that\'s touching a string and let each one ring fully before the next.',

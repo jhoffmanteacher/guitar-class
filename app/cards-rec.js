@@ -20,8 +20,8 @@
    At the passage's end the card's top comes back on screen (caCardViewReveal), with the three buttons.
    ONE TAKE, IN MEMORY ONLY: a new take replaces the old one. The take is dropped when its card closes (pcLoopReset ->
    pcRecReset), the page leaves (pagehide, or the In-Class screen closing: stopCardAudio -> pcRecStopAll finds the
-   card out of sight). A card drawn again (a language switch) stops the play (pcStop) but keeps the take; the update
-   reload waits for it while its card is open (app/start.js busyReason). A take stopped by the tab going out of sight
+   card out of sight). A card drawn again (a language switch) stops the play (pcStop) and leaves the take on the old
+   card: the new card's Play mine stays off, the update reload does not wait for it, and the next stopCardAudio drops it. A take stopped by the tab going out of sight
    is thrown away (as Module Review's is). NOTHING IS SAVED OR SENT: no download link, no upload, no Firestore, no
    localStorage / sessionStorage / IndexedDB, no fetch (checks.mjs 1ft reads this file for them). Nothing listens or
    grades: this records and plays back. Not in the console (preview or teacher mode): no row is drawn there.

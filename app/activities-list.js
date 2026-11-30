@@ -267,6 +267,7 @@ function renderClassActivities(){
   // a card pulled out some other way; this is the one path we know about.)
   snipStop();
   pcStop();   // a practice card's song, same reason (pcFrame has the same backstop)
+  if (typeof pcRecStopPlayer === 'function') pcRecStopPlayer();   // a Record card's "Play mine" take: its <audio> is never on the page
   /* …and a Play tab line in one of them: its Stop button and cursor would be on the old, detached card (another card
      opened by a deep link redraws the list under it). */
   stopPlaySeqIn(bodyEl);
@@ -610,6 +611,7 @@ function caOnModFoldToggle(details){
   caModFoldOpen[details.dataset.foldKey] = details.open;
   if(!details.open && snipState && details.contains(snipState.card)) snipStop();
   if(!details.open && pcState && details.contains(pcState.root)) pcStop();
+  if(!details.open && typeof pcRecPlayer !== 'undefined' && pcRecPlayer && details.contains(pcRecPlayer.root)) pcRecStopPlayer();   // "Play mine" (its <audio> is off the page)
   if(!details.open) songFileCancelWaitIn(details);     // a song still loading in it (SONG FILES)
 }
 /* ── "Unfinished activities" — every pending card except the Today hero,
@@ -621,6 +623,7 @@ function caOnTodoToggle(details){
   caTodoOpen = details.open;
   if(!details.open && snipState && details.contains(snipState.card)) snipStop();
   if(!details.open && pcState && details.contains(pcState.root)) pcStop();
+  if(!details.open && typeof pcRecPlayer !== 'undefined' && pcRecPlayer && details.contains(pcRecPlayer.root)) pcRecStopPlayer();   // "Play mine" (its <audio> is off the page)
   if(!details.open) songFileCancelWaitIn(details);     // a song still loading in it (SONG FILES)
 }
 function caTodoGroupHtml(bodyHtml, count, openInside){
@@ -654,6 +657,7 @@ function caOnFinishedToggle(details){
   caFinishedOpen = details.open;
   if(!details.open && snipState && details.contains(snipState.card)) snipStop();
   if(!details.open && pcState && details.contains(pcState.root)) pcStop();
+  if(!details.open && typeof pcRecPlayer !== 'undefined' && pcRecPlayer && details.contains(pcRecPlayer.root)) pcRecStopPlayer();   // "Play mine" (its <audio> is off the page)
   if(!details.open) songFileCancelWaitIn(details);     // a song still loading in it (SONG FILES)
 }
 

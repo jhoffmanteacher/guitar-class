@@ -6,6 +6,18 @@ For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
 
+## 2026-11-30 — Clearer directions on some song cards and lessons
+
+- **Some song cards' one-line directions now match what you actually play:** Seven Nation Army and its power-chord
+  card say "your notes (chords) in time with the drums" (some riff notes fall between beats); the Neil Young version
+  of All Along the Watchtower says to pluck when each note lights up; the bass-note card says to let each root ring
+  until you pluck the next one.
+- **Echo:** the last phrase's button now reads "Got it — see my score", so it isn't confused with the Got it at the
+  bottom of the page.
+- **Lessons no longer ask you to write or log things where there's nowhere to write:** Module 1 (the rail label, a
+  hint, the tuning and open-string timers) and the Module 5 solo now say to say it, name it or remember it. A Module 1
+  hint now points to the options above it, not below.
+
 ## 2026-11-30 — Record mine is longer; the Speed Ladder keeps your place
 
 - **Record mine records up to 90 seconds** (was 75), so "the cure" 2 Verses fits at the slowest speed.

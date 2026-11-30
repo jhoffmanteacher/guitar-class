@@ -298,6 +298,23 @@ Only what is still open. The Friday check writes its open findings here (skill `
 before 2026-11-19, with the decisions that bind (the stopped-game headline, the grid step cap, the count-in, the
 top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-history-to-2026-11-18.md`, section 2.
 
+- [ ] **Monday 2026-11-30 Fable review, open MINORs** (details were in the session scratchpad; re-derive from the code):
+  - `app/start.js` `busyReason` has no line for a Live In-Class Game round (chord-change presses, the console's playing
+    song, the hilo pair): an update reload can cut a live round. Add the lines and their stop-loop / update-reload-loop copies.
+  - `live-hilo.js` ~221: a piano download that never settles blocks "Play the notes"; race it 4 s against the backup tone.
+    `lqTeacherOpenHilo` opened while a question is open overwrites the open round's pair.
+  - `live-saw.js` ~102: on a chord-change Reveal the saw's denominator still counts students who dismissed the invite
+    (Jonathan's 11-23 and 11-24 rules disagree on that screen). Needs Jonathan.
+  - `live-changes.js` ~577: a console reload mid-song scores the round against the whole section. Needs a design.
+  - `teacher-sb-chart.js` 272/280: "none above fret 10" ignores a capo.
+  - `teacher-manage.js:442`, `teacher-core.js:1101` (+8 elsewhere): plain `.get()` where the roster fix used the offline-safe read.
+  - `app/cards.js` ~810 (dormant): pcStart's song-file wait retries without `keepBuild` / `recPass`.
+  - Fold handlers in `app/activities-list.js` skip `caStopRoundsIn`: Echo and Spot may play on behind a closed fold (read only).
+  - Echo phrase-12 dots sit under the fixed Focus bar at 1366x657 (the page scrolls).
+  - Lyrics view of ca-29/30/33 no longer shows the line on how to read the sheet (product note for Jonathan).
+  - Lesson wording calls for Jonathan: module-9 "Try writing a few numbers as TAB", module-4 Review "Write a few sentences",
+    Module 5 solo's 16 numbers, check 1ff's reach, tabs/luna.html Fmaj7 naming, Module 8 video ES "con el maestro".
+
 - [ ] **Watchtower's 8 recordings are still public files.** They wait for a private player on the Journey page, which
   is NOT built: two review rounds found majors in it (harness and findings in
   `Claude outputs/private-audio-step1/step2-journey-harness/`). The 18 practice-card files moved on 2026-11-17.
