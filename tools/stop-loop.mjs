@@ -1324,6 +1324,8 @@ const SURVIVORS = [
     reason: 'app/activities-list.js visibilitychange, same comment: "A Card Deck round is the same kind (no clock, sound or mic) and is left as is." The round waits, dealt, for the student to come back (2026-11-25: kept as written; the lead may ask Jonathan).' },
   { start: /^ear@/, leave: /^hide$/, kind: /^(left-running|retry-busy|update-waits)$/,
     reason: 'app/activities-list.js visibilitychange, same comment: "An Ear Spark round\'s queued notes stop (they would play to a hidden tab); the round stays dealt, and its Play again button plays them from the start." Only the round\'s state survives: its notes, queued or ringing, must still stop (erStop).' },
+  { start: /^(spot|echo-record)@card$/, leave: /^(hide|language)$/, kind: /^update-waits$/,
+    reason: 'app/start.js busyReason (Friday check 2026-11-30): "an Echo game part-way ... on screen; a Spot game part-way on screen (its rounds are on screen only) ... A game or take in a closed card holds nothing. Bounded by SW_RELOAD_MAX_WAIT." A hidden tab and a language switch keep the game (Spot and Echo keep their place on a rebuild), so the update waits for it on purpose.' },
 ];
 /* KNOWN: open findings of the 2026-11-25 sweep this tool reaches. A failing schedule that matches one is counted under its
    id and still FAILS the run (exit 1): the loop is red on main until the fix lands, then the entry goes. `product` marks a

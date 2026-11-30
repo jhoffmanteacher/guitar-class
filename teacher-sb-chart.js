@@ -621,7 +621,8 @@ function sbPowerRowsHtml(d, off){
     const pn = c.q === '5' ? n : bsPowerName(n);
     if(seen[pn]) return;
     seen[pn] = 1;
-    const imp = ch.shapes && bsOwn(ch.shapes, n) && bsIsObj(ch.shapes[n]) ? ch.shapes[n].power : null, sh = sbShapeOf(n);
+    const own = ch.shapes && bsOwn(ch.shapes, n) && bsIsObj(ch.shapes[n]) ? ch.shapes[n] : null, sh = sbShapeOf(n);
+    const imp = own ? (own.power || (c.q === '5' ? own.full : null) || null) : null;   // a Full-only 5 chord: its .full IS the power shape (Friday check 2026-11-30)
     const have = imp || (sh && sh.power), now = sbPowerShapeFor(n, have, ch.powerAt), at = sbSpotOf(c.pc, now);
     const moved = sbFretsTooHigh(have) && !(ch.powerAt && bsOwn(ch.powerAt, pn))
       ? `<span class="sb-hint" style="margin:0">Was at fret ${Math.min(...have.frets.filter(f => typeof f === 'number'))}: moved under fret ${SB_POWER_MAX_FRET + 1}.</span>` : '';

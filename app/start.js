@@ -130,6 +130,16 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         // demand): a reload cuts it off between two kinds of data. And one that stopped, until its result is closed: a
         // reload drops the "failed at …" the teacher is reading (review R3 minor 6). Both within SW_RELOAD_MAX_WAIT.
         if (typeof trm !== 'undefined' && trm && (trm.phase === 'running' || (trm.phase === 'done' && trm.result && !trm.result.ok))) return 'delete';
+        // Echo, Spot the mistake and Record mine (app/echo.js, app/drills-spot.js, app/cards-rec.js, earlier parts read
+        // when this runs; Friday check 2026-11-30): an Echo phrase playing, or an Echo game part-way (its "Got it?" or
+        // a later phrase's setup) on screen; a Spot game part-way on screen (its rounds are on screen only); a Record
+        // mine take being asked for, made or played back, or kept on a card still open (in memory only). A game or
+        // take in a closed card holds nothing. Bounded by SW_RELOAD_MAX_WAIT like the rest.
+        const gcOnScreen = b => !!b && b.isConnected && !b.closest('details:not([open]), [hidden], [inert]') && b.getClientRects().length > 0;
+        if (typeof echoLive !== 'undefined' && echoLive) return 'drill';
+        if (typeof spots !== 'undefined' && typeof spotBox === 'function' && anyValue(spots, s => s.phase === 'round' && gcOnScreen(spotBox(s.key)))) return 'drill';
+        if (typeof echoes !== 'undefined' && typeof echoBox === 'function' && anyValue(echoes, s => (s.phase === 'ask' || (s.phase === 'setup' && (s.idx > 0 || s.got.some(Boolean)))) && gcOnScreen(echoBox(s.key)))) return 'drill';
+        if (typeof pcRecLive !== 'undefined' && (pcRecLive || pcRecPlayer || (pcRecTake && typeof pcRecSeen === 'function' && pcRecSeen(pcRecTake.root)))) return 'recording';
         return null;
       };
       /* While this tab waits, the new worker holds only the shell. Ask it for

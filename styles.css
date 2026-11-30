@@ -5164,8 +5164,12 @@ body.games-open{overflow:hidden}
 .echo-row .sdr-actions{margin-top:0}
 .echo-ask{justify-content:center;text-align:left;margin-top:0}
 .echo-reveal{font-size:var(--fs-16);font-weight:600;color:var(--purple-text);margin:var(--sp-6) 0}
-.echo-dots{margin-top:var(--sp-10);margin-bottom:0}
-.echo-dot{padding:0;cursor:pointer}
+/* The score's dots are buttons ("Click a grey dot"): each 10px dot gets an invisible 24x24 hit area (WCAG 2.5.8).
+   (inset is from the 8px padding box inside the 1px border.) The 14px gap makes the 24px areas meet without
+   overlapping, so a click on a dot never lands on its neighbour. */
+.echo-dots{margin-top:var(--sp-10);margin-bottom:0;gap:14px}
+.echo-dot{padding:0;cursor:pointer;position:relative;flex:none}
+.echo-dot::after{content:'';position:absolute;inset:-8px}
 .echo-dot:focus-visible{outline:2px solid var(--blue-text);outline-offset:2px}
 .echor .nc-foot .echo-dots{margin-top:0}
 /* ── Spot the mistake (step.drill 'spot', app/drills-spot.js; ca-57) — a card's line on a six-string tab, one column a

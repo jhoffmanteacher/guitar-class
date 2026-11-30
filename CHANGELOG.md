@@ -6,6 +6,22 @@ For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
 
+## 2026-11-30 — Fixes from the weekly check
+
+- **Song cards open at normal speed again on the day they're posted**, like every other day. (For two days they
+  opened slow with Build up speed on, and Play looped only the Intro.) Speed-up practice will get its own activities,
+  like the Sweet Child O' Mine Speed Ladder.
+- **Echo: clicking a grey dot on the score retries just that phrase**, then brings you back to the score instead of
+  making you play every phrase after it. The dots are also easier to click.
+- **Spot the Mistake keeps your place** if the page redraws mid-game (for example, switching language), and Next
+  always shows the next round.
+- Spanish: the replay button now reads "Otra vez (1 más)" instead of "quedan 1".
+- **A site update no longer reloads the page in the middle of Echo, Spot the Mistake or a Record mine take.** It
+  waits until you finish, as it already did for the other games.
+- **Sweet Child O' Mine Speed Ladder:** after Play the model or Record mine, the Got it / Practice again question
+  comes back where you were, instead of starting the ladder over at 90.
+- Echo and Spot the Mistake no longer play a line twice when you press Stop and Start quickly.
+
 ## 2026-11-28 — Record yourself and compare on two song cards
 
 - **On "the cure" (Intro, Verse and Chorus) and the Sweet Child O' Mine Speed Ladder you can now record yourself and

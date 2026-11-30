@@ -304,6 +304,37 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
 - [~] **`tools/smoke.mjs` finds functions not defined after a page reload** (2026-11-02 on the Mac; 4 times on
   GitHub since 2026-11-14): W25, under "For Windows".
 - [ ] **ca-43 Note Call through a real guitar and a Chromebook mic:** not recorded as done (2026-10-31).
+- [ ] **Speed-up activities (Jonathan, 2026-11-29):** song cards open at Normal on release day too
+  (`PC_RELEASE_DAY_SLOW` false); speed-up practice gets its own activities, like ca-54 (the Sweet Child Speed Ladder).
+  Which songs and sections next: his call.
+- [ ] **Friday check 2026-11-30 (one-off run): open findings for Jonathan.** Fixed ones are in that run's
+  `Review: Friday check` commits.
+  - Record mine's hard cap (`PC_REC_MAX_SECS = 75`, `app/cards-rec.js`, the work order's number) cuts ca-18's
+    "2 Verses" one bar short at Slowest (16 bars = 80 s), though the hint says it records it once. Raise it to 90?
+  - Echo (ca-55) intro says "short" phrases, but phrase 12 is the whole 8-bar verse. Reword, or split it?
+  - The Saw chase band (`7f719aad`) adds about 60 px under every Reveal on the stage; no 1366×657 shot of it with the
+    switch on has been looked at yet.
+  - The sign-in read's redraw (`app/save.js` `progressLoadRetryBusy`, the save path, so a reviewed change) does not
+    wait for Echo, Spot the Mistake or Record mine; the update reload now does (`app/start.js`). The update reload
+    also does not wait for a Name the power chord round (older).
+  - Release day is switched off (`PC_RELEASE_DAY_SLOW`). If it is ever turned back on: 3 of 4 restarts (a private
+    song finishing loading, Build's next lap, the key shortcuts) fall back to the Intro-only lap, 9 comments and 2
+    skill files still describe it as live, and `shapes/01-song-part-card.md` ~49 asks to raise a pin that is now 0.
+  - Song builder power row (`teacher-sb-chart.js` ~625): still the wrong spot in 1 of 6 imported cases (teacher only;
+    no such song today).
+  - Speed ladder (ca-54), for Jonathan: a speed picked by hand while "Got it / Practice again" shows, then Play the
+    model, loses the question; Play the model pressed mid-lap still loses the place. Keep, or make the model part of
+    the ladder?
+  - Spot the Mistake with the Coach's mic live: Start and Next do nothing and Finish is blocked, with no message (a new
+    EN + ES line would say why). Lasts only while another card's mic round runs.
+  - The update reload's new holds (Echo mid-game, a kept take) have no test in stop-loop / update-reload-loop (BUSY_WHY
+    has no line for them), and a throw inside `busyReason` would stop the update reload for the page's life (no
+    catch around it in `app/start.js`; older).
+  - No check guards today's Echo / Spot / Song builder / Spanish fixes (reverting all five leaves checks green).
+  - Small, for whoever next touches the file: `teacher-manage.js` ~404, the flat-station branch has no `keepTyped`
+    exception (0 flat stations today) and the comment at ~364 says it does; check 1ff has a Spanish "escrib… abajo"
+    pattern but no English "write … below" (16 such steps, all hidden today); Echo does not wait for a `private:`
+    song file (ca-33's track is public).
 - [ ] **Friday check 2026-11-23: open findings (MINOR; fixed ones are in `3bda5bc`, `e8f8aec`).** Jonathan settled the
   three product calls 2026-11-23; the whole list is written up as a work order for another machine:
   `docs/work-orders/WORK-ORDER-friday-findings-2026-11-23.md` (5 parts). Do not start these by hand. Details:
