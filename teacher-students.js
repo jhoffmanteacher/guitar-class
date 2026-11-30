@@ -154,7 +154,7 @@ function teacherStudentCountHtml(tally, universe){
 const TEACHER_PM_CONCURRENCY=10;
 const TEACHER_PM_READ_MS=20000;   // one student's weeks read that has not answered by then fails the whole read (Refresh retries)
 const TEACHER_PM_PERIODS={'4':true,'7':true,'CAS':true};
-let teacherPmSort='week';      // 'week' | 'today' | 'all' | 'name' — This week is the default (pinned in checks.mjs 1cg)
+let teacherPmSort='week';      // 'week' | 'today' | 'last' | 'all' | 'name' — This week is the default (pinned in checks.mjs 1cg)
 let teacherPmData=null;        // { at, day, weeks: { uid: { 'YYYY-Www': seconds } }, today: { uid: seconds } } — the last good read (day = the date today's seconds are for)
 let teacherPmLoading=false;
 let teacherPmError='';         // '' | 'denied' (rules not published) | 'failed'
@@ -306,7 +306,7 @@ function renderTeacherMinutes(force){
   const when = teacherPmLoading ? (teacherPmData ? `Practice minutes as of ${at} · refreshing…` : 'Loading practice minutes…')
     : teacherPmError ? (teacherPmData ? `Could not refresh — showing practice minutes as of ${at}` : teacherPmError==='failed' ? 'Could not load practice minutes.' : '')
     : teacherPmData ? `Practice minutes as of ${at}` : '';
-  const head=`<div class="pm-t-bar"><span class="tg-class-lbl">Sort</span><div class="tg-seg">${seg('today','Today')}${seg('week','This week')}${seg('all','All time')}${seg('name','Name')}</div>`+
+  const head=`<div class="pm-t-bar"><span class="tg-class-lbl">Sort</span><div class="tg-seg">${seg('today','Today')}${seg('week','This week')}${seg('last','Last week')}${seg('all','All time')}${seg('name','Name')}</div>`+
     `<button type="button" class="tg-seg-btn pm-t-refresh" data-pm-refresh ${teacherPmLoading?'disabled':''}>Refresh</button><span class="pm-t-when" data-pm-when>${escHtml(when)}</span></div>`;
   /* This week's goal: the engine's settings with the goals set from this console. The box is for the CURRENT week (the one a student
      is in now), shown whenever the class settings were read; the table works every week out with the same tc, so a week with its own
@@ -329,7 +329,7 @@ function renderTeacherMinutes(force){
   // Exact values only: '04' or ' 4' (typed by the student) is its own group after CAS, never interleaved with Period 4.
   const perRank=s=>{ const p=perOf(s); return p==='4'?4 : p==='7'?7 : p==='CAS'?8 : !p?Infinity : 9; };
   const perCmp=(a,b)=>(perRank(a)-perRank(b)) || (perOf(a)<perOf(b)?-1:perOf(a)>perOf(b)?1:0);
-  const key=s=>teacherPmSort==='all' ? rows[s.uid].all : teacherPmSort==='today' ? (rows[s.uid].today===null ? -1 : rows[s.uid].today) : rows[s.uid].week;
+  const key=s=>teacherPmSort==='all' ? rows[s.uid].all : teacherPmSort==='last' ? rows[s.uid].last : teacherPmSort==='today' ? (rows[s.uid].today===null ? -1 : rows[s.uid].today) : rows[s.uid].week;
   const list=shown.slice().sort((a,b)=>perCmp(a,b) || (teacherPmSort==='name' ? 0 : key(b)-key(a)) || byName(a,b));
   const perLabel=p=>!p?'No period':p==='CAS'?'CAS':'Period '+p;
   const perCount=Object.create(null); list.forEach(s=>{ const k=perOf(s); perCount[k]=(perCount[k]||0)+1; });
@@ -348,7 +348,7 @@ function renderTeacherMinutes(force){
     `<div class="tr-meta" style="margin-top:10px">Today: minutes on ${escHtml(teacherPmTodayLabel(teacherPmData.day))}, as of the time above. This week: minutes / goal (Monday to Sunday). The goal this week: ${escHtml(teacherPmGoalPhrase(c, tableWeek, PM.calc))}. ✓ = goal hit; "break" = a week off, no goal. Class rank counts every student with at least 1 minute, whatever the period filter shows. Top 5 is inside the student's period, this week; "—" = under ${Math.round(+c.top5MinMinutes||0)} minutes this week. Students do not see a class rank (since Nov 13): their My progress compares this week with their own last week and best week.</div>`;
 }
 function teacherSetMinutesSort(v){
-  if(v!=='week' && v!=='today' && v!=='all' && v!=='name') return;
+  if(v!=='week' && v!=='today' && v!=='last' && v!=='all' && v!=='name') return;
   teacherPmSort=v;
   if(teacherView==='minutes') renderTeacherMinutes();
 }

@@ -2391,6 +2391,17 @@ console.log('22. the Practice minutes view as drawn (teacher.js renderTeacherMin
     tdSame.env.students[1].period = '4';   // the same array the view holds
     tdSame.api.render();
     check('Today sort, one period: Ben (15 min today) above Ana (2 min today)', tdSame.box.innerHTML.indexOf('data-pm-uid="u2"') >= 0 && tdSame.box.innerHTML.indexOf('data-pm-uid="u2"') < tdSame.box.innerHTML.indexOf('data-pm-uid="u1"'));
+    /* Last week (2026-11-30, Jonathan: "add a 'last week' practice minutes sort"): the Last week column's seconds (the week before the
+       read's own week) order each period, most first. Ana leads THIS week, Ben leads LAST week, both in Period 4. */
+    const lw = view({ sort: 'last', weeks: { u1: { [W]: 1200, '2026-W46': 300 }, u2: { [W]: 900, '2026-W46': 2400 } } });
+    lw.env.students[1].period = '4';
+    lw.api.render();
+    const lwOn = /<button class="tg-seg-btn on" data-pm-sort="last">Last week<\/button>/.test(lw.box.innerHTML);
+    check('Last week sort: the "Last week" button is on, and in one period Ben (40 min last week) is above Ana (5 min last week)', lwOn && /<th>Last week<\/th>/.test(lw.box.innerHTML) && lw.box.innerHTML.indexOf('data-pm-uid="u2"') >= 0 && lw.box.innerHTML.indexOf('data-pm-uid="u2"') < lw.box.innerHTML.indexOf('data-pm-uid="u1"'), lwOn);
+    const lwWeek = view({ sort: 'week', weeks: { u1: { [W]: 1200, '2026-W46': 300 }, u2: { [W]: 900, '2026-W46': 2400 } } });
+    lwWeek.env.students[1].period = '4';
+    lwWeek.api.render();
+    check('…and the same students under This week: Ana (20 min this week) above Ben', lwWeek.box.innerHTML.indexOf('data-pm-uid="u1"') >= 0 && lwWeek.box.innerHTML.indexOf('data-pm-uid="u1"') < lwWeek.box.innerHTML.indexOf('data-pm-uid="u2"'));
     const tdNone = view(); let tdErr = ''; try { tdNone.api.render(); } catch (e) { tdErr = e.message; }
     check('a read without today\'s numbers: the Today cells read "—", nothing throws', !tdErr && /<td class="pm-t-num">—<\/td><td class="pm-t-num">10 \/ 60 min/.test(tdNone.box.innerHTML), tdErr);
     const failed = view({ readOk: false }); failed.api.render();

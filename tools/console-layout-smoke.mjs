@@ -722,6 +722,12 @@ async function main() {
         if (!td.on || td.cell !== '15 min' || !td.first || td.head !== 'Today' || td.others !== 0 || td.sideways > 0) fail('pm-today', 'Today sort/column: ' + JSON.stringify(td));
         else stats.pmToday = true;
         await shot('07b-minutes-today-sort-1366x657');
+        // Last week (2026-11-30): the button turns on, the Last week column is the 5th, the page does not scroll sideways.
+        await js(`document.querySelector('[data-pm-sort="last"]').click()`);
+        const lw = await js(`(() => { const on = document.querySelector('[data-pm-sort="last"]'); const heads = [...document.querySelectorAll('.pm-t-table thead th')].map(x => x.textContent);
+          return { on: !!(on && on.classList.contains('on')), label: on ? on.textContent : null, head: heads[4], rows: document.querySelectorAll('tr[data-pm-uid]').length, sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth }; })()`);
+        if (!lw.on || lw.label !== 'Last week' || lw.head !== 'Last week' || !lw.rows || lw.sideways > 0) fail('pm-last', 'Last week sort: ' + JSON.stringify(lw));
+        await shot('07c-minutes-last-week-sort-1366x657');
         await js(`document.querySelector('[data-pm-sort="week"]').click()`);
         await js(`(() => { __store.delete('minutes/stub-uid-03/days/2026-11-18'); __store.delete('minutes/stub-uid-03/days/2026-11-17'); return true; })()`);
         await typeGoal('30');
