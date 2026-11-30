@@ -15,6 +15,8 @@
    THE PASSAGE: on a card with section buttons, the section tapped last (pcRecPick), all its reps; before any tap the
    card's LAST section (ca-18: Chorus). On a rounds card (ca-54), one time through the round (sections from..to) at
    the stop the speed control shows (a Build up speed play keeps that stop: no lap is played, so nothing climbs).
+   The ladder keeps its place: pressed while the ladder plays, it stops and asks first (pcRecLadderHold), and the
+   "Got it / Practice again" prompt open when the pass starts is back when it ends (pcRecAskBack).
    At the passage's end the card's top comes back on screen (caCardViewReveal), with the three buttons.
    ONE TAKE, IN MEMORY ONLY: a new take replaces the old one. The take is dropped when its card closes (pcLoopReset ->
    pcRecReset), the page leaves (pagehide, or the In-Class screen closing: stopCardAudio -> pcRecStopAll finds the
@@ -64,24 +66,41 @@ function pcRecStopNow(root){
 function pcRecPlayPass(root, rec){
   const a = pcActivity(root), L = a && pcLayout(a);
   if(!L) return null;
+  pcRecLadderHold(root);
   const p = pcRecPass(root, a, L);
   const keep = root.dataset.loop === '1' && root.dataset.build === '1' ? { stop: pcRecStopNow(root), laps: 0 } : undefined;
   /* ask: the ladder's "Got it / Practice again" prompt (app/cards-loop.js) open now, at that stop. pcStart hides it;
-     the pass gives it back when it stops (pcRecAskBack), so the ladder keeps its place. */
+     the pass gives it back when it stops (pcRecAskBack), so the ladder keeps its place. build: Build up speed was on
+     when the pass started. */
   const askEl = root.querySelector('.pc-ask');
-  const pass = { endBars: p.endBars, rec: !!rec, label: p.label, ask: askEl && !askEl.hidden ? askEl.dataset.stop : null };
+  const pass = { endBars: p.endBars, rec: !!rec, label: p.label, ask: askEl && !askEl.hidden ? askEl.dataset.stop : null, build: pcLoopFlag(root, 'build') };
   pcStart(root, p.from, 0, keep, pass);
   if(pcState && pcState.recPass === pass) return pass;
   if(typeof songFileWaitingFor === 'function' && songFileWaitingFor(root)) songFileCancelWait();   // never a plain play instead
-  pcRecAskBack(root, pass.ask);
+  pcRecAskBack(root, pass);
   return null;
 }
-/* The ladder's prompt back as it was (its words and data-last are still there), unless Build is off: a speed picked by
-   hand ended the ladder. A play that replaced the pass hides it again itself (pcStart). */
-function pcRecAskBack(root, stop){
-  if(stop == null || !root || !root.isConnected || !pcLoopFlag(root, 'build')) return;
+/* The ladder's prompt back as it was when the pass started (its words and data-last are still there), whatever Build
+   is now, except when Build was on then and is off now: a speed picked by hand DURING the pass ended the ladder. A
+   speed picked before the pass, with the prompt still on screen, leaves the prompt as it was (its Got it still works).
+   A play that replaced the pass hides it again itself (pcStart). */
+function pcRecAskBack(root, pass){
+  const stop = pass.ask;
+  if(stop == null || !root || !root.isConnected || (pass.build && !pcLoopFlag(root, 'build'))) return;
   const el = root.querySelector('.pc-ask');
   if(el && el.hidden){ el.dataset.stop = stop; el.hidden = false; }
+}
+/* Record mine or Play the model pressed while this card's speed ladder PLAYS (pcLadderPause): the ladder stops at the
+   stop playing and shows its prompt for that stop, as the end of a time through does (pcLadderAskShow; the focus stays
+   on the button pressed). The pass then finds the prompt open and gives it back when it ends, so Got it moves up and
+   Practice again plays that stop again, instead of Play starting the ladder from the bottom. Not with a live mic:
+   pcStart plays nothing then, so the ladder plays on. */
+function pcRecLadderHold(root){
+  const st = pcState;
+  if(window.coachMicLive || !st || st.root !== root || st.recPass || !pcLadderPause(st)) return;
+  const stop = st.build.stop;
+  pcStop();
+  pcLadderAskShow(root, st.L, stop);
 }
 function pcRecRowHtml(a, L, preview){
   if(!pcRecOn(a) || preview || pcRecTeacher()) return '';
@@ -177,7 +196,7 @@ function pcRecStopPlayer(){
 /* pcStop's hook (app/cards.js): a Record mine or Play the model pass has stopped, by its end or by any way out. */
 function pcRecPassStopped(st){
   const p = st.recPass;
-  pcRecAskBack(st.root, p.ask);
+  pcRecAskBack(st.root, p);
   /* At the passage's end (or the cap) the page has followed the song down: the buttons come back on screen, under the
      sticky bar (caCardViewReveal, app/cards-views.js), so Play mine is one press away. */
   if(p.done && typeof caCardViewReveal === 'function' && pcRecSeen(st.root)) caCardViewReveal(st.root);
@@ -209,6 +228,7 @@ function pcRecRecord(btn){
   }
   if(window.coachMicLive) return;   // same guard as pcStart: the Coach has the mic
   if(!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function' || typeof MediaRecorder !== 'function'){ pcRecPaint(root, t('rec.noSupport')); return; }
+  pcRecLadderHold(root);            // the ladder playing stops and asks first, so its place survives the mic question
   stopCardAudio();                  // the model or a take playing back stops (Play mine)
   if(pcRecLive) pcRecFinish(pcRecLive, false);   // another card's take in the making (one at a time)
   // One mic owner at a time, as Module Review's recorder does (app/review.js startRec).
