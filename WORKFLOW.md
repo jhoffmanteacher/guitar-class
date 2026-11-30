@@ -314,6 +314,15 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
   - Echo (ca-55) intro says "short" phrases, but phrase 12 is the whole 8-bar verse. Reword, or split it?
   - The Saw chase band (`7f719aad`) adds about 60 px under every Reveal on the stage; no 1366×657 shot of it with the
     switch on has been looked at yet.
+  - The sign-in read's redraw (`app/save.js` `progressLoadRetryBusy`, the save path, so a reviewed change) does not
+    wait for Echo, Spot the Mistake or Record mine; the update reload now does (`app/start.js`). The update reload
+    also does not wait for a Name the power chord round (older).
+  - Release day is switched off (`PC_RELEASE_DAY_SLOW`). If it is ever turned back on: 3 of 4 restarts (a private
+    song finishing loading, Build's next lap, the key shortcuts) fall back to the Intro-only lap, 9 comments and 2
+    skill files still describe it as live, and `shapes/01-song-part-card.md` ~49 asks to raise a pin that is now 0.
+  - Song builder power row (`teacher-sb-chart.js` ~625): still the wrong spot in 1 of 6 imported cases (teacher only;
+    no such song today).
+  - No check guards today's Echo / Spot / Song builder / Spanish fixes (reverting all five leaves checks green).
   - Small, for whoever next touches the file: `teacher-manage.js` ~404, the flat-station branch has no `keepTyped`
     exception (0 flat stations today) and the comment at ~364 says it does; check 1ff has a Spanish "escrib… abajo"
     pattern but no English "write … below" (16 such steps, all hidden today); Echo does not wait for a `private:`
