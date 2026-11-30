@@ -130,6 +130,13 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         // demand): a reload cuts it off between two kinds of data. And one that stopped, until its result is closed: a
         // reload drops the "failed at …" the teacher is reading (review R3 minor 6). Both within SW_RELOAD_MAX_WAIT.
         if (typeof trm !== 'undefined' && trm && (trm.phase === 'running' || (trm.phase === 'done' && trm.result && !trm.result.ok))) return 'delete';
+        // Echo, Spot the mistake and Record mine (app/echo.js, app/drills-spot.js, app/cards-rec.js, later parts read
+        // when this runs; Friday check 2026-11-30): an Echo phrase playing; a Spot game part-way with its box on the
+        // page (its rounds are on screen only); a Record mine take being asked for, made, played back or not heard yet
+        // (in memory only). Bounded by SW_RELOAD_MAX_WAIT like the rest.
+        if (typeof echoLive !== 'undefined' && echoLive) return 'drill';
+        if (typeof spots !== 'undefined' && typeof spotBox === 'function' && anyValue(spots, s => s.phase === 'round' && (b => !!b && b.isConnected && b.getClientRects().length > 0)(spotBox(s.key)))) return 'drill';
+        if (typeof pcRecLive !== 'undefined' && (pcRecLive || pcRecPlayer || pcRecTake)) return 'recording';
         return null;
       };
       /* While this tab waits, the new worker holds only the shell. Ask it for
