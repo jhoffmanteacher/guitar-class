@@ -13878,7 +13878,7 @@ function checkCardViews(ctx, i18nTable) {
   const EXPECT = { 'ca-29': { own: 'chords', list: ['chords', 'tab', 'lyrics'], tabOwn: true, rec: { neil: { own: 'chords', list: ['chords', 'tab'], tabOwn: true } } },
     'ca-30': { own: 'chords', list: ['chords', 'tab', 'lyrics'], tabOwn: true }, 'ca-32': { own: 'chords', list: ['chords', 'tab'], tabOwn: true }, 'ca-33': { own: 'chords', list: ['chords', 'tab', 'lyrics'], tabOwn: true },
     'ca-54': { own: 'lyrics', list: ['chords', 'tab', 'lyrics'], tabOwn: true } };   // 2026-11-24: the speed ladder's own view is its lyric sheet
-  const VIEW_KEYS = { tab: ['counts'], chords: ['everyStrum', 'restWord'], lyrics: ['sheet', 'sheetChords', 'sheetColumns', 'sheetNamedAgain'] };
+  const VIEW_KEYS = { tab: ['counts'], chords: ['everyStrum', 'restWord'], lyrics: ['sheet', 'sheetChords', 'sheetColumns', 'sheetNamedAgain', 'directions', 'directions_es'] };   // directions: the Lyrics view says how to read the sheet (Jonathan, 2026-11-30)
   const COMMON = ['caption', 'caption_es', 'sections'];
   const LABEL = { chords: 'ca.viewChords', tab: 'ca.viewTab', lyrics: 'ca.viewLyrics' };
   let bad = 0, renders = 0, located = 0, swOff = 0, labelled = 0, follows = 0;
@@ -13895,6 +13895,8 @@ function checkCardViews(ctx, i18nTable) {
   for (const a of withViews) {
     const w0 = a.id, c0 = a.card;
     if (!c0.otherViews || typeof c0.otherViews !== 'object' || Array.isArray(c0.otherViews) || !Object.keys(c0.otherViews).length) { flag(`${w0}: card.otherViews must be a non-empty map of views (tab / chords / lyrics)`); continue; }
+    if (c0.otherViews && c0.otherViews.lyrics && ownOf(c0) !== 'lyrics' && !(c0.otherViews.lyrics.directions && c0.otherViews.lyrics.directions_es))
+      flag(`${w0}: its Lyrics view needs its own directions / directions_es, the line that says how to read the sheet (Jonathan, 2026-11-30)`);
     for (const f of ['keyVersions', 'chordVersions', 'bassNotes'])
       if (a[f]) flag(`${w0}: otherViews cannot go with ${f} — caView would lay two things over one card`);
     /* RECORDINGS (app/cards-views.js, 2026-11-18): each recording has its own views over its own sections. The card's
