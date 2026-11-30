@@ -1,5 +1,5 @@
 /* ══ MEMORY FADE — a play-along whose chord names leave, time by time (Jonathan, 2026-11-26; ca-56) ══════════════
-   A practice card with `card.fade` ({ passes: N }, 2 to 8, default FADE_PASSES) on a chord grid. Play plays the card's
+   A practice card with `card.fade` ({ passes: N }, 2 to 8, default FADE_PASSES) on a chord grid or a lyric sheet (THE LYRIC SHEET, below). Play plays the card's
    sections with the record on a loop (the card's own lap: THE SPARE in app/cards.js, ONE time through = every
    section in order, all their reps; the card draws no section buttons); after each time through more chord names are hidden, until the last time through shows
    none, and after the last the song stops by itself. Nothing here plays, times or loops anything: the player does,
@@ -53,6 +53,7 @@ function fadeApply(root){
   const show = bar.dataset.show === '1', done = bar.dataset.done === '1';
   const order = [];
   root.querySelectorAll('.pc-tab .tab-chord-btn').forEach(b => { const s = b.dataset.seq; if(!order.includes(s)) order.push(s); });
+  const sheet = fadeSheetApply(root, p, n, show);   // THE LYRIC SHEET: its names, by the same change numbers
   order.forEach((s, i) => {
     const hide = !show && !fadeKept(i, p, n);
     root.querySelectorAll(`.pc-tab .tab-chord-btn[data-seq="${s}"]`).forEach(b => {
@@ -67,8 +68,45 @@ function fadeApply(root){
   const btn = bar.querySelector('.fade-show');
   if(btn){
     btn.setAttribute('aria-pressed', show ? 'true' : 'false');
-    btn.disabled = !order.some((s, i) => !fadeKept(i, p, n));   // nothing hidden on this time through: nothing to show
+    btn.disabled = !(order.length ? order : sheet).some((s, i) => !fadeKept(i, p, n));   // nothing hidden on this time through: nothing to show
   }
+}
+/* THE LYRIC SHEET (Jonathan, 2026-11-30: "can ca-56 use the chords over lyrics chart for memory fade instead of the
+   tab?"; it reads ca-54's verse-and-chorus sheet). The sheet names every chord change of every lap (14 names on that
+   sheet); each name takes the number of its change in the card's chord grid (fadeSheetGroups: the section's own
+   changes, counted the way the grid draws them, so lap 2 of the verse hides what lap 1 hides), and the rule above
+   hides it. A hidden name is its .pc-sheet-hit button (pcSheetDraw: one per name, over it) drawn as a blank paper box
+   (styles.css .pc-sheet-hit.fade-hid); the dot, the pill and "This bar" are never touched. The buttons come after
+   pdf.js draws, so pcSheetDraw calls fadeApply once they are there. Returns the change numbers (an array as long as
+   the grid's changes), or [] with no sheet drawn. */
+function fadeSheetGroups(L, map){
+  const off = [], local = [];
+  let total = 0;
+  L.sections.forEach((S, si) => {
+    let prev = null, c = -1;
+    local[si] = S.notes.map(nt => { if(!nt.rest && nt.note !== prev){ c++; prev = nt.note; } return Math.max(0, c); });
+    off[si] = total; total += c + 1;
+  });
+  const group = [];
+  L.sections.forEach((S, si) => (map.tok[si] || []).forEach(row => row.forEach((ti, ni) => {
+    if(ti >= 0 && group[ti] === undefined && !S.notes[ni].rest) group[ti] = off[si] + local[si][ni];
+  })));
+  return { group, total };
+}
+function fadeSheetApply(root, p, n, show){
+  const paper = root.querySelector('.pc-sheet-paper'), sh = paper && paper._sheet;
+  if(!sh || !sh.ok || !sh.map || !sh.map.tok) return [];
+  const a = typeof pcActivity === 'function' ? pcActivity(root) : null, L = a && pcLayout(a);
+  if(!L) return [];
+  const { group, total } = fadeSheetGroups(L, sh.map);
+  paper.querySelectorAll('.pc-sheet-hit').forEach(b => {
+    const g = group[Number(b.dataset.tok)];
+    const hide = g !== undefined && !show && !fadeKept(g, p, n);
+    b.classList.toggle('fade-hid', hide);
+    if(hide){ b.setAttribute('aria-hidden', 'true'); b.setAttribute('tabindex', '-1'); } else { b.removeAttribute('aria-hidden'); b.removeAttribute('tabindex'); }   // its label names the chord
+    if(g !== undefined) b.dataset.fade = String(g);
+  });
+  return Array.from({ length: total }, (x, i) => i);
 }
 /* pcStart, right after the player's state is made: the loop is on, or, on the last time through, off so the song
    stops at the end of the card (the whole-song stop in pcFrame). After a finished run Play starts at time 1. */

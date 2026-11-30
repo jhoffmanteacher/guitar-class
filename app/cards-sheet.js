@@ -398,7 +398,7 @@ function pcSheetHtml(a, L, preview){
   const c = a.card;
   const many = L.sections.length > 1;
   const oneRound = typeof pcOneRound === 'function' && pcOneRound(L);   // a one-round card (ca-54) has no chips and no hint: Play starts the ladder
-  const chips = many && !oneRound
+  const chips = many && !oneRound && !c.fade   /* a memory fade plays every section through (app/fade.js): nothing to tap */
     ? `<div class="pc-secs">` + pcSecButtonsHtml(L, preview) + pcLoopHtml(L, preview) + `</div>`
     : '';
   // A 6/8 track counts its bar 1-6, as the chord grid and the click do (COUNT IN SIX, app/cards.js).
@@ -408,7 +408,7 @@ function pcSheetHtml(a, L, preview){
   return `<div class="pc-sheet" data-sheet="${escAttr(c.sheet)}">`
     + (title ? `<p class="pc-sheet-title">${escHtml(title)}</p>` : '')
     + `<p class="pc-status" aria-live="polite"></p>`
-    + (oneRound ? '' : `<p class="pc-hint">${escHtml(t(L.rounds ? 'ca.roundHint' : 'ca.sheetTapHint'))}</p>`) + chips
+    + (oneRound || c.fade ? '' : `<p class="pc-hint">${escHtml(t(L.rounds ? 'ca.roundHint' : 'ca.sheetTapHint'))}</p>`) + chips
     + `<div class="pc-sheet-bar"><span class="pc-sheet-where">${escHtml(pcSheetWhere(L, 0, 0))}</span>`
     +   `<span class="pc-strip" aria-hidden="true"><span class="pc-strip-label">${escHtml(t('ca.sheetThisBar'))}</span>${cells}</span></div>`
     + `<div class="pc-sheet-paper"><p class="pc-sheet-msg">${escHtml(t('ca.sheetLoading'))}</p></div>`
@@ -535,13 +535,14 @@ async function pcSheetDraw(paperOrCol){
   const html = model.toks.map((T, i) => {
     const at = map.start[i];
     if(!at) return '';   // a name the loose read skipped (R2: the chord boxes' labels) starts nothing
-    return `<button type="button" class="pc-sheet-hit" style="${box(T, 2, 1.5)}" onclick="pcSheetStartAt(this,${i})" aria-label="${escAttr(t('ca.sheetStartAt', {chord: T.name, section: pcSheetWhere(L, at.si, at.rep)}))}"></button>`;
+    return `<button type="button" class="pc-sheet-hit" data-tok="${i}" style="${box(T, 2, 1.5)}" onclick="pcSheetStartAt(this,${i})" aria-label="${escAttr(t('ca.sheetStartAt', {chord: T.name, section: pcSheetWhere(L, at.si, at.rep)}))}"></button>`;
   }).join('');
   // The line being played, then the line the follow looks ahead to (THE SHEET'S LOOK-AHEAD); both invisible.
   paper.insertAdjacentHTML('beforeend', html + '<span class="pc-sheet-line" aria-hidden="true"></span><span class="pc-sheet-line pc-sheet-ahead" aria-hidden="true"></span>');
   ['pc-sheet-pill', 'pc-sheet-ghost', 'pc-sheet-dot'].forEach(cls => {
     if(!paper.querySelector('.' + cls)){ const el = document.createElement('span'); el.className = cls; el.setAttribute('aria-hidden', 'true'); paper.appendChild(el); }
   });
+  if(typeof fadeApply === 'function') fadeApply(root);   // MEMORY FADE (app/fade.js): the names hidden on this time through
   const st = pcState && pcState.root === root ? pcState : null;
   /* Where the mark goes once the sheet is drawn. Playing: the chord being played. In a count-in (a section tap, then
      Lyrics pressed before the song came in; W23 R1-4): the first chord of the lap it counts in to, as pcStart's own

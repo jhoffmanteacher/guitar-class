@@ -6,12 +6,20 @@ For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
 
+## 2026-11-30 — Songs with a lyrics sheet open on the lyrics
+
+- **A song card with a lyrics sheet now opens on Lyrics:** All Along the Watchtower, "the cure", Sweet Child O' Mine
+  and any other song that has a sheet. Press **Chords** (or **Tab**) to switch; your pick is remembered on that
+  Chromebook.
+
 ## 2026-11-30 — Clearer directions on some song cards and lessons
 
 - **Some song cards' one-line directions now match what you actually play:** Seven Nation Army and its power-chord
   card say "your notes (chords) in time with the drums" (some riff notes fall between beats); the Neil Young version
   of All Along the Watchtower says to pluck when each note lights up; the bass-note card says to let each root ring
   until you pluck the next one.
+- **Sweet Child O' Mine — Memory Fade** now uses the lyrics-and-chords sheet (the same one as the Speed Ladder):
+  the chord names over the words fade a little more each time through.
 - **Module 5's original solo:** you make up 2 bars and play them twice, so there are only 8 numbers to remember.
 - **Lyrics view on the whole-song power-chord cards** (Watchtower, "the cure", Sweet Child): the direction line tells
   you to change chords on the word under each chord again.

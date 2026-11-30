@@ -12280,9 +12280,11 @@ function checkRecordCompare(ctx, i18nTable) {
    through, the last time through ending the loop, and pcFrame's end on that last time through landing in fadeSongEnd
    (the done line). A page WITHOUT app/fade.js still draws the card with no fade bar and loops it (the hooks are
    guarded). The browser walk (the cursor against the beat map on blank bars) is tools/playalong-loop.mjs (R18). */
-const FM_CARDS = ['ca-56'], FM_ASSERTS = 60;
+const FM_CARDS = ['ca-56'], FM_ASSERTS = 61;   // 2026-11-30: +1, the sheet names' change numbers
 // Hidden chord changes (0-based, drawing order) on each time through of ca-56 (verse D5 C5 G5 D5, chorus A5 C5 D5): the rule in app/fade.js.
 const FM_PLAN = [[], [1, 3, 5], [1, 2, 3, 5, 6], [0, 1, 2, 3, 4, 5, 6]];
+// Since 2026-11-30 the card is ca-54's lyric sheet: its 14 names (both laps of each section) take these change numbers (fadeSheetGroups).
+const FM_SHEET = 'sheets/sweet-child-o-mine-verse-chorus.pdf', FM_GROUPS = [0, 1, 2, 3, 0, 1, 2, 3, 4, 5, 6, 4, 5, 6];
 async function checkMemoryFade(ctx, i18nTable) {
   head('1fm. Memory fade (ca-56): the names fade time by time, the cursor and count untouched, Show it, the end');
   let bad = 0, asserts = 0;
@@ -12301,12 +12303,16 @@ async function checkMemoryFade(ctx, i18nTable) {
   const own = ['Verse 1', 'Chorus 1'].map(l => host.card.sections.find(x => x.label === l)), S = card.card.sections || [];
   is(S.length === 2 && own.every((v, i) => v && S[i] && S[i].notes === v.notes && S[i].fromBar === v.fromBar && S[i].bars === v.bars && S[i].reps === v.reps && S[i].label === v.label), 'ca-56 plays ca-33\'s Verse 1 then Chorus 1: the same notes arrays, fromBar, bars, reps and labels');
   is(![card.card.caption, card.card.caption_es, ...S.flatMap(x => [x.caption, x.caption_es]), card.intro, card.intro_es].some(x => /\b[A-G][#b]?5\b/.test(String(x || ''))), 'ca-56: a caption or the intro names a chord (the card is hiding them)');
-  is(card.card.chordGrid === true && fadeIds.length === 1 && run('fadePassesOf(window.CLASS_ACTIVITIES.find(a => a.id === "ca-56").card)') === 4, 'ca-56: a chord grid, four times through');
+  const ladder = acts.find(a => a.id === 'ca-54');
+  is(card.card.sheet === FM_SHEET && ladder && ladder.card.sheet === FM_SHEET && card.card.sheetChords === ladder.card.sheetChords && !card.card.chordGrid && fadeIds.length === 1 && run('fadePassesOf(window.CLASS_ACTIVITIES.find(a => a.id === "ca-56").card)') === 4, 'ca-56: ca-54\'s verse-and-chorus lyric sheet (no grid), four times through');
   is(run('[fadePassesOf({ fade: {} }), fadePassesOf({ fade: { passes: 1 } }), fadePassesOf({ fade: { passes: 9 } }), fadePassesOf({ fade: { passes: 2.5 } }), fadePassesOf({}), fadePassesOf({ fade: { passes: 3 } })].join()') === '4,0,0,0,0,3', 'fadePassesOf: the default is 4, a count outside 2..8 or not whole is no fade');
   const saveLang = run('getLang()');
   const parse = html => { const doc = new MDocument(); doc.body.innerHTML = html; return { doc, root: doc.body.querySelector('.pc') }; };
-  const hiddenIdx = root => { const order = []; root.querySelectorAll('.pc-tab .tab-chord-btn').forEach(b => { if (!order.includes(b.dataset.seq)) order.push(b.dataset.seq); }); return order.map((s, i) => root.querySelector(`.pc-tab .tab-chord-btn[data-seq="${s}"]`).classList.contains('fade-hid') ? i : -1).filter(i => i >= 0); };
-  const fretsHid = root => root.querySelectorAll('.pc-tab .tab-cell .tab-fret.fade-hid').length;
+  /* The sheet's name buttons as pcSheetDraw makes them once pdf.js has drawn (one per name, data-tok in order); the
+     map is the real pcSheetMap. tools/sheet-align-test.mjs proves the real PDF has these 14 names in this order. */
+  const withHits = html => html.replace('<div class="pc-sheet-paper">', '<div class="pc-sheet-paper">' + FM_GROUPS.map((g, i) => `<button type="button" class="pc-sheet-hit" data-tok="${i}" aria-label="x"></button>`).join(''));
+  const hiddenIdx = root => { const h = new Set(); root.querySelectorAll('.pc-sheet-hit.fade-hid').forEach(b => h.add(Number(b.dataset.fade))); return [...h].sort((x, y) => x - y); };
+  const fretsHid = root => root.querySelectorAll('.pc-sheet-hit.fade-hid').length;
   let rendered = 0;
   try {
     for (const lang of ['en', 'es']) {
@@ -12328,13 +12334,15 @@ async function checkMemoryFade(ctx, i18nTable) {
     // The real logic on the drawn card (English).
     run('setLang("en")');
     ctx.__fmCard = card;
-    const { doc, root } = parse(String(run('caCardBodyHtml(window.__fmCard)')));
+    const { doc, root } = parse(withHits(String(run('caCardBodyHtml(window.__fmCard)'))));
     ctx.__fmRoot = root;
-    const beats0 = root.querySelectorAll('.pc-tab [data-beat]').length, counts0 = root.querySelectorAll('.pc-tab .tab-count').map ? root.querySelectorAll('.pc-tab .tab-count').length : 0;
-    const names = []; root.querySelectorAll('.pc-tab .tab-chord-btn').forEach(x => names.push(x.textContent.replace(/\s+/g, '')));
-    is(names.join(' ') === 'D5 C5 G5 D5 A5 C5 D5', `the grid names [${names.join(' ')}], want D5 C5 G5 D5 A5 C5 D5 (the verse's four changes, the chorus's three)`);
+    run(`(() => { const L = pcLayout(caView(window.__fmCard)), m = pcSheetMap(L); window.__fmRoot.querySelector('.pc-sheet-paper')._sheet = { ok: true, map: m, model: { toks: m.start } }; })()`);
+    const beats0 = root.querySelectorAll('.pc-sheet .pc-strip-cell').length, counts0 = root.querySelectorAll('.pc-sheet-bar').length;
+    is(run('pcSheetMap(pcLayout(caView(window.__fmCard))).start.map(x => x.name).join(" ")') === 'D5 C5 G5 D5 D5 C5 G5 D5 A5 C5 D5 A5 C5 D5', `the sheet's names, by the card: ${run('pcSheetMap(pcLayout(caView(window.__fmCard))).start.map(x => x.name).join(" ")')} (the verse twice, D5 named again, the chorus twice)`);
     run(`window.__fmSt = { root: window.__fmRoot, L: pcLayout(caView(window.__fmCard)), loopFrom: 0, loopSi: -1, loopTo: 0, wholeSong: false, laps: 0, build: null, counting: false };`);
     run('fadeStarted(window.__fmSt)');
+    const fades = []; root.querySelectorAll('.pc-sheet-hit').forEach(b => fades.push(Number(b.dataset.fade)));
+    is(JSON.stringify(fades) === JSON.stringify(FM_GROUPS), `each sheet name takes its grid change number: [${fades}], pinned [${FM_GROUPS}] (lap 2 hides what lap 1 hides)`);
     is(run('window.__fmSt.loopTo') === 1 && run('pcLoopEndBars(window.__fmSt)') === run('window.__fmSt.L.totalBars') && root.querySelectorAll('.pc-sec, .pc-loop-sw').length === 0, 'one time through is the verse and the chorus: the loop ends at the card\'s end, and no section buttons or Loop switches are drawn');
     is(run('window.__fmSt.loopSi') === 0 && run('window.__fmSt.wholeSong') === false, 'fadeStarted on time 1: the loop is on (loopSi 0), the song does not stop at its end');
     /* The real pcStart calls it (a stand-in <audio> that never loads, so nothing plays): the loop on at time 1; at time 4
@@ -12349,15 +12357,15 @@ async function checkMemoryFade(ctx, i18nTable) {
       if (p > 1) run('pcLoopLapDone(window.__fmSt, null)');
       const h = hiddenIdx(root);
       is(JSON.stringify(h) === JSON.stringify(FM_PLAN[p - 1]), `time ${p}: changes [${h}] are blank, pinned [${FM_PLAN[p - 1]}]`);
-      const want = FM_PLAN[p - 1].length * 3;   // each power chord's three frets
-      is(fretsHid(root) === want, `time ${p}: ${fretsHid(root)} fret cells blank, want ${want} (three frets for each blank name)`);
+      const want = FM_GROUPS.filter(g => FM_PLAN[p - 1].includes(g)).length;   // every name of a hidden change, on both laps
+      is(fretsHid(root) === want && root.querySelectorAll('.pc-sheet-hit.fade-hid[aria-hidden="true"][tabindex="-1"]').length === want, `time ${p}: ${fretsHid(root)} sheet names blank, want ${want} (every name of each blank change, out of the tab order)`);
       is(root.querySelector('.fade-pass').textContent === `Time ${p} of 4`, `time ${p}: the counter reads "${root.querySelector('.fade-pass').textContent}"`);
-      is(root.querySelectorAll('.pc-tab [data-beat]').length === beats0 && root.querySelectorAll('.pc-tab [data-beat].fade-hid').length === 0 && root.querySelectorAll('.pc-tab .tab-count.fade-hid').length === 0, `time ${p}: a beat cell or the count row was touched`);
+      is(root.querySelectorAll('.pc-sheet .pc-strip-cell').length === beats0 && root.querySelectorAll('.pc-sheet-bar .fade-hid, .pc-sheet-bar.fade-hid').length === 0, `time ${p}: "This bar" (the count) was touched`);
       if (p === 2) {
         const btn = root.querySelector('.fade-show');
         is(!btn.hasAttribute('disabled'), 'time 2: Show it is enabled (names are hidden)');
         run('fadeShowIt(window.__fmRoot.querySelector(".fade-show"))');
-        is(hiddenIdx(root).length === 0 && fretsHid(root) === 0 && btn.getAttribute('aria-pressed') === 'true', 'Show it: every name and fret back, the button pressed');
+        is(hiddenIdx(root).length === 0 && fretsHid(root) === 0 && btn.getAttribute('aria-pressed') === 'true', 'Show it: every name back, the button pressed');
         run('pcLoopLapDone(window.__fmSt, null)'); p++;
         is(JSON.stringify(hiddenIdx(root)) === JSON.stringify(FM_PLAN[2]) && btn.getAttribute('aria-pressed') === 'false', 'Show it lasts one time through: time 3 hides again and the button is off');
         is(root.querySelector('.fade-pass').textContent === 'Time 3 of 4', 'after Show it the counter still moves on (no penalty)');
@@ -13627,6 +13635,13 @@ function checkSinceLastVisit(ctx) {
      recording row "Recording" (no other card does), and caSetRecordingMode lets the views follow the recording
      (caCardViewsFollowRecording; 1er runs it and checks the views in each recording).
    Pinned: 3 cards, 1 group, 2 recordings each. */
+/* A check about a card's chords or tab draws every card in its OWN view. A card with a lyrics view OPENS on that one
+   (app/cards-views.js caCardViewDefault), which 1er pins; here each such card has its own view picked, then let go. */
+function inOwnViews(ctx, fn) {
+  if (!ctx) return fn();
+  vm.runInContext('(window.CLASS_ACTIVITIES || []).forEach(a => { if (a && caCardViewList(a).length) caCardViewModes[a.id] = caCardViewOwn(caCardViewHost(a)); })', ctx);
+  try { return fn(); } finally { vm.runInContext('Object.keys(caCardViewModes).forEach(k => delete caCardViewModes[k])', ctx); }
+}
 function checkRecordingVersions(ctx) {
   head('1cc. Recording versions: a card that plays another recording');
   // strum: the Neil versions of ca-29 and ca-40 draw a strum on every eighth, each with its chord name (16 x 8 sections); titled: ca-40's Neil version has its own title and intro
@@ -13855,7 +13870,8 @@ function checkRecordingVersions(ctx) {
    - the render, EN and ES, student and console preview: nothing stored, each view stored, junk stored -> one
      switch, the views in order (Chords, Tab, Lyrics) with their i18n labels, ONE pressed button, and it is the view
      drawn (a sheet, a chord grid on beats, a tab on notes), with one section button per section; nothing stored
-     opens on the card's own view (pinned: EXPECT) and caView() hands back the card itself, unchanged;
+     opens on the lyrics view when the card has one, else on the card's own view (pinned: EXPECT), where caView()
+     hands back the card itself, unchanged;
    - no card without the field draws a switch;
    - nothing is saved: app/cards-views.js (comments stripped) names no progress write, sessionStorage or Firestore,
      writes one localStorage key, and its press neither stops the song nor redraws the page (no stopCardAudio, pcStop,
@@ -14019,13 +14035,15 @@ function checkCardViews(ctx, i18nTable) {
         if (hostOwn !== exp.own) flag(`${tag}: its own view is ${hostOwn}, pinned ${exp.own} — the default is the card's own view`);
         const allViews = [...new Set([exp, ...Object.values(EXPECT[a.id].rec || {})].flatMap(e => e.list))];
         for (const stored of [null, 'junk', ...allViews]) {
-          const shown = stored && exp.list.includes(stored) ? stored : exp.own;
+          // What a card opens on (Jonathan, 2026-11-30): its lyric sheet when it has one, else its own view.
+          const opens = exp.list.includes('lyrics') ? 'lyrics' : exp.own;
+          const shown = stored && exp.list.includes(stored) ? stored : opens;
           for (const preview of [false, true]) {
             const where = `${tag} [${stored === null ? 'nothing stored' : stored}] (${lang}${preview ? ', console' : ''})`;
             let html, same;
             try {
               html = String(run(`(() => { ${stored === null ? 'delete caCardViewModes[window.__eqCard.id]' : 'caCardViewModes[window.__eqCard.id] = ' + J(stored)}; try { return caCardBodyHtml(window.__eqCard${preview ? ', { preview: true }' : ''}); } finally { delete caCardViewModes[window.__eqCard.id]; } })()`));
-              same = stored === null && mainRec ? run('caView(window.__eqCard) === window.__eqCard') : true;
+              same = stored === null && mainRec && opens === exp.own ? run('caView(window.__eqCard) === window.__eqCard') : true;
             } catch (e) { flag(`${where}: rendering threw ${e.message}`); continue; }
             /* Both switches on one card (RECORDINGS): each row named, "Recording" in the recording switch and "Show the
                song as" in the view switch (i18n, this language); no name on a card with one switch. */
@@ -16524,7 +16542,7 @@ const CHORD_GRID_BASS_CARDS = ['ca-35'];   // practice cards with an alternating
 const CHORD_GRID_BASS_START = { 'ca-35': 'on' };   // how each opens (Jonathan, 2026-10-27: start on Alternating bass) — a decision, not a default
 const CHORD_GRID_BASS_MARKS = 160;          // bass notes drawn, every bass card x chord view, bass on — see BASS NOTES in 1bv
 const CHORD_GRID_HELD_LABELS = 54;   // rows (both views) that open on a held "(Chord)" — see the column-0 check below
-const CHORD_GRID_CARDS = ['ca-29', 'ca-30', 'ca-32', 'ca-33', 'ca-35', 'ca-36', 'ca-37', 'ca-39', 'ca-40', 'ca-41', 'ca-42', 'ca-51', 'ca-56'];   // ca-56 (2026-11-26): the memory fade, ca-33's verse on a grid
+const CHORD_GRID_CARDS = ['ca-29', 'ca-30', 'ca-32', 'ca-33', 'ca-35', 'ca-36', 'ca-37', 'ca-39', 'ca-40', 'ca-41', 'ca-42', 'ca-51'];   // ca-56 (2026-11-26 to 2026-11-30) left: its memory fade is on ca-54's lyric sheet now
 function checkChordGridCards(ctx) {
   head('1bv. Chord-grid practice cards');
   let bad = 0;
@@ -23941,7 +23959,7 @@ const SONG_FILES_CLOSE_PIN = 6;
    count is pinned (SHEET_ALIGN_PIN) so a deleted case fails here; `node tools/sheet-align-test.mjs --breaks` turns
    18 broken copies of pcSheetAlign red, one at a time. The source pin: pcSheetDraw uses pcSheetAlign only where
    card.sheetRead is 'loose', and the view switch carries sheetRead (CA_CARD_VIEW_FIELDS). */
-const SHEET_ALIGN_PIN = 43;   // 2026-11-24: +1, ca-54's sheet (the four coded sheet cards)
+const SHEET_ALIGN_PIN = 44;   // 2026-11-30: +1, ca-56's sheet (the memory fade on ca-54's sheet). 2026-11-24: +1, ca-54's sheet (the four coded sheet cards)
 function checkSheetAlign() {
   head('1ev. Lyric sheets: the loose read (pcSheetAlign) is run on made-up chord lines and on the four coded sheets');
   let bad = 0;
@@ -23953,7 +23971,7 @@ function checkSheetAlign() {
     for (const l of ((r.stdout || '') + (r.stderr || '')).trim().split('\n').filter(l => /✗|Error/.test(l)).slice(0, 8)) console.log(`${C.dim}      ${l}${C.reset}`);
   } else {
     if (+m[1] !== SHEET_ALIGN_PIN || +m[2] !== 0) fail(`sheet-align-test ran ${m[1]} cases (${m[2]} failed); pinned at ${SHEET_ALIGN_PIN}. If you changed the test on purpose, re-pin SHEET_ALIGN_PIN (never lower it to hide a deleted case)`);
-    if (+m[3] !== 4 || +m[4] !== 4) fail(`${m[3]} of ${m[4]} coded sheet cards read the same through the loose read (expected 4 of 4)`);
+    if (+m[3] !== 5 || +m[4] !== 5) fail(`${m[3]} of ${m[4]} coded sheet cards read the same through the loose read (expected 5 of 5)`);
   }
   const read = f => { try { return readFileSync(join(ROOT, f), 'utf8'); } catch { return ''; } };
   const draw = jsFunctionBody(stripJsComments(read('app/cards-sheet.js')), 'pcSheetDraw') || '';
@@ -24296,7 +24314,7 @@ async function checkPlantAFault() {
    looping counts 10 minutes after the last input; no input ever counts nothing; clicks alone keep 2 minutes), section 12's metronome and mic
    cases follow it, section 18 pins the strip's TRUE total ("140/60", "140/140", the ring full at the goal), section 22 the console's
    "385 / 40 min", and a new section 23 runs the gap before the rules paste (nothing lost; since the paste, 2026-11-15, the keepalive sends a day past 1200 s at once). */
-const PM_SIM_PIN = 407;
+const PM_SIM_PIN = 409;
 /* ════════════════════════════════════════════════════════════════════
    1dc. STUDENT DATA NEVER GOES TO CLAUDE (Jonathan, 2026-11-13: "I am allowed to
         store data in google/firestore but not in claude"; "let's block student
@@ -25298,8 +25316,8 @@ function checkNeverRules(sets) {
   checkJourneyGuitarToggle();
   checkPracticeCards(rcCtx);
   checkSheetCards();
-  checkChordGridCards(rcCtx);
-  checkRecordingVersions(rcCtx);
+  inOwnViews(rcCtx, () => checkChordGridCards(rcCtx));
+  inOwnViews(rcCtx, () => checkRecordingVersions(rcCtx));
   checkCardViews(rcCtx, i18nTable);
   checkNoteCallPower(rcCtx);
   checkChordCall(rcCtx);

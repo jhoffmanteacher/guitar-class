@@ -337,7 +337,7 @@ async function runCases(files){
       setLang('es'); out.esSheet = caCardBodyHtml(a).includes('data-sheet="private:'); setLang('en');
       delete caCardViewModes[id];
       return out; })()`);
-    ok(r.has && r.list === 'chords,lyrics' && r.own === 'chords' && r.buttons === 2 && r.chordsFirst, `sheet: merged, the card offers Chords / Lyrics, opens on Chords (${r.list}, ${r.buttons} buttons)`);
+    ok(r.has && r.list === 'chords,lyrics' && r.own === 'lyrics' && r.buttons === 2 && r.chordsFirst, `sheet: merged, the card offers Chords / Lyrics, opens on Lyrics (${r.list}, ${r.buttons} buttons)`);
     ok(r.entry && r.entry.file === d1.song.sheet.id + '.pdf' && r.entry.bytes === 123456 && r.entry.sha256 === sha && r.audio && r.audio.sha256 === d1.audio.sha256, 'sheet: the merge hands the pdf\'s entry to app/songfiles.js beside the audio\'s');
     ok(r.viewSheet === 'private:' + d1.song.sheet.id && r.viewRead === 'loose' && r.viewCols === 1 && r.sameSecs && r.sheetHtml && r.esSheet, 'sheet: in Lyrics the card draws the private sheet, read loose, over the same sections (EN and ES)');
     /* The sheet's id is checked as the audio's is: not on SONG_FILES, not another song's file with other bytes. */

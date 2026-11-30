@@ -309,8 +309,8 @@
                                            // name is tab (note by note), chords
                                            // (the chord grid) or lyrics (a sheet);
                                            // the card's own view (sheet -> lyrics,
-                                           // chordGrid -> chords, else tab) is the
-                                           // default and is not listed. Each view
+                                           // chordGrid -> chords, else tab) is not
+                                           // listed. A card with a lyrics view opens on it, any other on its own. Each view
                                            // holds what that view needs: caption +
                                            // _es, sections (left out = the card's
                                            // own), and for chords everyStrum /
@@ -7764,18 +7764,22 @@ window.CLASS_ACTIVITIES = [
      no section buttons and no Loop switches. Four times through: every name, every other name, the first name only, no names;
      the cursor and the count keep moving over the blank boxes, and "Show it" brings the names back for the rest of
      that time through. After the fourth the song stops. Nothing is stored. Unplaced: on no board until Jonathan
-     places it. */
+     places it. 2026-11-30 (Jonathan: "can ca-56 use the chords over lyrics chart for memory fade instead of the tab?"):
+     the names fade on ca-54's verse-and-chorus lyric sheet now, not on a chord grid (fade.js THE LYRIC SHEET). */
   {
     id:    'ca-56',
-    view:  'card',    // one screen: Play song + chord grid — see CARD above
+    view:  'card',    // one screen: Play song + lyric sheet — see CARD above
     title:    'Sweet Child O\' Mine — Memory Fade',
     title_es: 'Sweet Child O\' Mine — De memoria',
     intro:    'Play the verse and chorus four times as the chord names fade, until you know them by heart.',
     intro_es: 'Toca la estrofa y el coro cuatro veces mientras se borran los acordes, hasta tocarlos de memoria.',
     card: {
       track: 'sweet-child-o-mine',
-      chordGrid: true,  // chord grid: each chord once, cursor on the beats only — see CARD above
       slowest: true,    // four-way speed control: Slowest / Slower / Slow / Normal
+      sheet: 'sheets/sweet-child-o-mine-verse-chorus.pdf',   // ca-54's sheet, the same verse and chorus (Jonathan, 2026-11-30: the chords-over-lyrics chart, not the grid)
+      sheetColumns: 1,     // one column, read line by line
+      sheetNamedAgain: ['Verse 1'],   // the second lap opens on the sheet's D5, though it is still ringing (as ca-54)
+      sheetChords: 14,     // chord names on the sheet = 13 chord changes + 1 D5 named again (checks.mjs 1bf2)
       fade: { passes: 4 },   // MEMORY FADE (app/fade.js): four times through, the names fading
       caption:    'The verse and chorus from memory',
       caption_es: 'La estrofa y el coro de memoria',

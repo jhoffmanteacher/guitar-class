@@ -649,9 +649,13 @@ const PAGE_SRC = String.raw`(() => {
     /* R18: a fade card's time (its bar's data-pass, show, done), the chord names written blank (their data-seq) and the
        blank frets. Before the speed control's part, which the judge reads off the end. */
     if (R.fade){
-      const hid = []; R.fadeBtns = R.fadeBtns || R.pages[0].closest('.pc').querySelectorAll('.pc-tab .tab-chord-btn');
-      for (let i = 0; i < R.fadeBtns.length; i++){ const b = R.fadeBtns[i]; if (b.classList.contains('fade-hid') && hid.indexOf(b.dataset.seq) < 0) hid.push(b.dataset.seq); }
-      const fr = R.pages[0].closest('.pc').querySelectorAll('.pc-tab .tab-fret.fade-hid').length;
+      const hid = [], fcard = R.fade.closest('.pc');
+      /* On a lyric sheet (2026-11-30, ca-56): the name buttons, each with its change number (data-fade); "frets" is
+         the count of blank names. The buttons come once pdf.js has drawn, so they are read every step. */
+      if (R.sheet) R.fadeBtns = fcard.querySelectorAll('.pc-sheet-hit');
+      else R.fadeBtns = R.fadeBtns || fcard.querySelectorAll('.pc-tab .tab-chord-btn');
+      for (let i = 0; i < R.fadeBtns.length; i++){ const b = R.fadeBtns[i], k = R.sheet ? b.dataset.fade : b.dataset.seq; if (b.classList.contains('fade-hid') && hid.indexOf(k) < 0) hid.push(k); }
+      const fr = R.sheet ? fcard.querySelectorAll('.pc-sheet-hit.fade-hid').length : fcard.querySelectorAll('.pc-tab .tab-fret.fade-hid').length;
       misc += '~F' + R.fade.dataset.pass + '|' + (R.fade.dataset.show || '0') + '|' + (R.fade.dataset.done || '0') + '|' + hid.sort(function(x, y){ return x - y; }).join(',') + '|' + fr;
     }
     /* LOOP THIS PART / BUILD UP SPEED walks only: the speed control as the student sees it (the slider's value and
@@ -1087,7 +1091,9 @@ function buildChart(view, meter) {
     fade = c.fade.passes === undefined ? 4 : c.fade.passes;
     fadeChanges = [];
     let off = 0;
-    secs.forEach(S => { S.events.forEach(ev => { if (!ev.rest) fadeChanges.push({ seq: off + ev.ni, frets: Object.keys(ev.frets).length }); }); off += S.notes.length; });
+    /* A lyric sheet (ca-56 since 2026-11-30): change i is its number (data-fade), and it is named once a lap (reps). */
+    if (c.sheet) secs.forEach(S => { S.events.forEach(ev => { if (!ev.rest) fadeChanges.push({ seq: fadeChanges.length, frets: S.reps }); }); });
+    else secs.forEach(S => { S.events.forEach(ev => { if (!ev.rest) fadeChanges.push({ seq: off + ev.ni, frets: Object.keys(ev.frets).length }); }); off += S.notes.length; });
   }
   return { secs, firstBar, endBar, totalBars: endBar - firstBar, place, problems, tok, changes, fade, fadeChanges, wholeSong: !!c.wholeSong, sheet: !!c.sheet, counts: !!c.counts, everyStrum: !!c.everyStrum, restWord: c.restWord !== false };
 }

@@ -308,7 +308,7 @@ const PC_START_NORMAL = true;
 function pcShowsBuild(a, L){
   const c = a && a.card;
   if(!c || !L || L.sections.length < 2 || L.rounds || !(L.tr && (L.tr.srcSlow || pcOneFile(L.tr)))) return false;
-  return (!!c.sheet && typeof pcSheetHtml === 'function') || !c.fade;   // pcTabHtml / pcSheetHtml draw the switches on these
+  return !c.fade;   // pcTabHtml / pcSheetHtml draw the switches on these; a memory fade (a grid or a sheet) plays every section through
 }
 /* SWITCHED OFF (Jonathan, 2026-11-29: "I actually want those to open at normal speed and for us to build specific
    speed up activities"). Every card opens at Normal on its release day too. Kept, not deleted: true brings it back
