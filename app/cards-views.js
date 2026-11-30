@@ -6,13 +6,14 @@
    Metronome, the section buttons, Loop this part, Build up speed, full screen, and the place in the song.
      THE VIEWS   A view's name says what it draws: `tab` note by note, `chords` the chord grid (CHORD GRID,
                  app/cards.js), `lyrics` the PDF sheet (LYRIC SHEET, app/cards-sheet.js). The card's own view is its kind today
-                 (caCardViewOwn) and is the default; `otherViews` lists the others with what each needs. A view is a
+                 (caCardViewOwn); `otherViews` lists the others with what each needs. A card with a lyrics view OPENS on it
+                 (caCardViewDefault; Jonathan, 2026-11-30), any other card on its own view. A view is a
                  VIRTUAL CARD (caCardViewCard): the card with its display fields (VIEW_FIELDS) swapped for the
                  view's. Its sections are the card's own, section for section (label, fromBar, bars, reps; 1er), so
                  pcLayout gives the same window and pcLocate the same section, lap and beat at every moment.
      THE CHOICE  Remembered per card on this device (`localStorage.caCardViews`, { id: view }), like the Full /
                  Power switch (caChordModes): a per-viewer convenience, never written to progress/{uid}. Storage that
-                 throws or comes back empty opens the card on its own view.
+                 throws or comes back empty opens the card on the view it opens on (above).
      THE SWITCH  caView() (app/activities.js) lays the chosen view over the card, so every reader (the player, the
                  sheet, the console) sees it. A press does NOT redraw the page or stop the song (the other switches
                  do: they change the track or the notes). caSetCardView swaps three things in place from a fresh
@@ -28,12 +29,13 @@
                  version's card.otherViews are that recording's (Neil: Tab, his own power chords; no lyric sheet
                  follows his form), never inherited from the card. caCardViewHost is the card of the recording
                  shown, with its views; everything below reads it, so the switch offers only what that recording
-                 has. A recording press keeps the stored view where the new recording has it, else the card's own
-                 (caCardViewsFollowRecording). The two rows of buttons sit on one line, each with its visible name
+                 has. A recording press keeps the stored view where the new recording has it, else the one
+                 that recording opens on (caCardViewsFollowRecording). The two rows of buttons sit on one line, each with its visible name
                  (CSS .ca-switch-label). Never with the key / chord / bass versions (1er).
    Built songs (app/builtsongs.js) hold no tab. One with a chord sheet (song.sheet, 2026-11-18) gets
    otherViews.lyrics: its pdf in the private song-file store ('private:<id>'), read loose (sheetRead 'loose',
-   pcSheetAlign in app/cards-sheet.js), one column unless the doc says two. Its own view is Chords. */
+   pcSheetAlign in app/cards-sheet.js), one column unless the doc says two. Its own view is Chords; it opens on
+   Lyrics. */
 const CA_CARD_VIEWS_KEY = 'caCardViews';
 const CA_CARD_VIEW_NAMES = ['chords', 'tab', 'lyrics'];   // the switch's order
 const CA_CARD_VIEW_LABELS = { chords: 'ca.viewChords', tab: 'ca.viewTab', lyrics: 'ca.viewLyrics' };
@@ -61,12 +63,17 @@ function caCardViewList(a){
   const host = caCardViewHost(a), own = caCardViewOwn(host);
   return CA_CARD_VIEW_NAMES.filter(n => n === own || Object.prototype.hasOwnProperty.call(host.otherViews, n));
 }
-// The view to draw: the stored choice when this card has it, else the card's own.
+// The view a card opens on: its lyric sheet when it has one (Jonathan, 2026-11-30), else its own. Its own too on a
+// page that did not get app/cards-sheet.js, which cannot draw a sheet.
+function caCardViewDefault(a){
+  return caCardViewList(a).includes('lyrics') && typeof pcSheetHtml === 'function' ? 'lyrics' : caCardViewOwn(caCardViewHost(a));
+}
+// The view to draw: the stored choice when this card has it, else the one it opens on.
 function caCardViewMode(a){
   const list = caCardViewList(a);
   if(!list.length) return null;
   const v = caCardViewModes[a.id];
-  return list.includes(v) ? v : caCardViewOwn(caCardViewHost(a));
+  return list.includes(v) ? v : caCardViewDefault(a);
 }
 // The view caView() lays over the card, or null for the card's own (nothing to do).
 function caCardViewPick(a){
@@ -107,7 +114,8 @@ function caSwitchLabelHtml(a, key){
 }
 function caCardViewSave(){ try { localStorage.setItem(CA_CARD_VIEWS_KEY, JSON.stringify(caCardViewModes)); } catch(e) {} }
 /* A recording press (caSetRecordingMode, after the new recording is stored): every card of the song keeps its stored
-   view where that recording has it, else goes back to its own (Chords on ca-29: Neil has no Lyrics). */
+   view where that recording has it, else drops it and opens as that recording does (Chords on ca-29: Neil has no
+   Lyrics). */
 function caCardViewsFollowRecording(group){
   let changed = false;
   (window.CLASS_ACTIVITIES || []).forEach(a => {

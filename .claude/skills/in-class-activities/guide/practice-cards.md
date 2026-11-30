@@ -169,7 +169,7 @@ A Jimi Hendrix / Neil Young switch at the top of the card, Jimi the default.
   `otherViews` are Jimi's, `recordingVersions.neil.card.otherViews` Neil's,
   never inherited; RECORDINGS in `app/cards-views.js`). Jimi: Chords, Tab,
   Lyrics (ca-38); Neil: Chords, Tab. A recording press keeps a view the new
-  recording has, else the card's own (`caCardViewsFollowRecording`). Both rows
+  recording has, else the one that recording opens on (`caCardViewsFollowRecording`). Both rows
   sit on one line, each named ("Recording", "Show the song as"). checks.mjs
   1er / 1cc. A version's track decides
   whether the Guitar switch shows (`snippetHasFull`). ca-38 has none (its PDF
@@ -180,7 +180,8 @@ A Jimi Hendrix / Neil Young switch at the top of the card, Jimi the default.
 
 **Card views — `card.otherViews`** (Chords / Tab / Lyrics switch, 2026-11-17;
 ca-29, ca-30, ca-32, ca-33; `app/cards-views.js`, checks.mjs 1er, playalong-loop
-R17). The views of one card, swapped in place while the song plays. On these
+R17). The views of one card, swapped in place while the song plays. A card
+with a lyrics view OPENS on it (a built song with a sheet too; Jonathan, 2026-11-30), until the student picks another. On these
 power-chord cards Tab is the card's OWN power chords written as tab (no
 sections of its own, so it cannot drift; Jonathan, 2026-11-18), Lyrics a sheet
 card's PDF over the card's sections. After a press into Chords or Tab the

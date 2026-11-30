@@ -309,8 +309,8 @@
                                            // name is tab (note by note), chords
                                            // (the chord grid) or lyrics (a sheet);
                                            // the card's own view (sheet -> lyrics,
-                                           // chordGrid -> chords, else tab) is the
-                                           // default and is not listed. Each view
+                                           // chordGrid -> chords, else tab) is not
+                                           // listed. A card with a lyrics view opens on it, any other on its own. Each view
                                            // holds what that view needs: caption +
                                            // _es, sections (left out = the card's
                                            // own), and for chords everyStrum /

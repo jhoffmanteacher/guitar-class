@@ -6,6 +6,12 @@ For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
 
+## 2026-11-30 — Songs with a lyrics sheet open on the lyrics
+
+- **A song card with a lyrics sheet now opens on Lyrics:** All Along the Watchtower, "the cure", Sweet Child O' Mine
+  and any other song that has a sheet. Press **Chords** (or **Tab**) to switch; your pick is remembered on that
+  Chromebook.
+
 ## 2026-11-30 — Clearer directions on some song cards and lessons
 
 - **Some song cards' one-line directions now match what you actually play:** Seven Nation Army and its power-chord

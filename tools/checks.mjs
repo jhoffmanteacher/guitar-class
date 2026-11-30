@@ -13627,6 +13627,13 @@ function checkSinceLastVisit(ctx) {
      recording row "Recording" (no other card does), and caSetRecordingMode lets the views follow the recording
      (caCardViewsFollowRecording; 1er runs it and checks the views in each recording).
    Pinned: 3 cards, 1 group, 2 recordings each. */
+/* A check about a card's chords or tab draws every card in its OWN view. A card with a lyrics view OPENS on that one
+   (app/cards-views.js caCardViewDefault), which 1er pins; here each such card has its own view picked, then let go. */
+function inOwnViews(ctx, fn) {
+  if (!ctx) return fn();
+  vm.runInContext('(window.CLASS_ACTIVITIES || []).forEach(a => { if (a && caCardViewList(a).length) caCardViewModes[a.id] = caCardViewOwn(caCardViewHost(a)); })', ctx);
+  try { return fn(); } finally { vm.runInContext('Object.keys(caCardViewModes).forEach(k => delete caCardViewModes[k])', ctx); }
+}
 function checkRecordingVersions(ctx) {
   head('1cc. Recording versions: a card that plays another recording');
   // strum: the Neil versions of ca-29 and ca-40 draw a strum on every eighth, each with its chord name (16 x 8 sections); titled: ca-40's Neil version has its own title and intro
@@ -13855,7 +13862,8 @@ function checkRecordingVersions(ctx) {
    - the render, EN and ES, student and console preview: nothing stored, each view stored, junk stored -> one
      switch, the views in order (Chords, Tab, Lyrics) with their i18n labels, ONE pressed button, and it is the view
      drawn (a sheet, a chord grid on beats, a tab on notes), with one section button per section; nothing stored
-     opens on the card's own view (pinned: EXPECT) and caView() hands back the card itself, unchanged;
+     opens on the lyrics view when the card has one, else on the card's own view (pinned: EXPECT), where caView()
+     hands back the card itself, unchanged;
    - no card without the field draws a switch;
    - nothing is saved: app/cards-views.js (comments stripped) names no progress write, sessionStorage or Firestore,
      writes one localStorage key, and its press neither stops the song nor redraws the page (no stopCardAudio, pcStop,
@@ -14019,13 +14027,15 @@ function checkCardViews(ctx, i18nTable) {
         if (hostOwn !== exp.own) flag(`${tag}: its own view is ${hostOwn}, pinned ${exp.own} — the default is the card's own view`);
         const allViews = [...new Set([exp, ...Object.values(EXPECT[a.id].rec || {})].flatMap(e => e.list))];
         for (const stored of [null, 'junk', ...allViews]) {
-          const shown = stored && exp.list.includes(stored) ? stored : exp.own;
+          // What a card opens on (Jonathan, 2026-11-30): its lyric sheet when it has one, else its own view.
+          const opens = exp.list.includes('lyrics') ? 'lyrics' : exp.own;
+          const shown = stored && exp.list.includes(stored) ? stored : opens;
           for (const preview of [false, true]) {
             const where = `${tag} [${stored === null ? 'nothing stored' : stored}] (${lang}${preview ? ', console' : ''})`;
             let html, same;
             try {
               html = String(run(`(() => { ${stored === null ? 'delete caCardViewModes[window.__eqCard.id]' : 'caCardViewModes[window.__eqCard.id] = ' + J(stored)}; try { return caCardBodyHtml(window.__eqCard${preview ? ', { preview: true }' : ''}); } finally { delete caCardViewModes[window.__eqCard.id]; } })()`));
-              same = stored === null && mainRec ? run('caView(window.__eqCard) === window.__eqCard') : true;
+              same = stored === null && mainRec && opens === exp.own ? run('caView(window.__eqCard) === window.__eqCard') : true;
             } catch (e) { flag(`${where}: rendering threw ${e.message}`); continue; }
             /* Both switches on one card (RECORDINGS): each row named, "Recording" in the recording switch and "Show the
                song as" in the view switch (i18n, this language); no name on a card with one switch. */
@@ -25298,8 +25308,8 @@ function checkNeverRules(sets) {
   checkJourneyGuitarToggle();
   checkPracticeCards(rcCtx);
   checkSheetCards();
-  checkChordGridCards(rcCtx);
-  checkRecordingVersions(rcCtx);
+  inOwnViews(rcCtx, () => checkChordGridCards(rcCtx));
+  inOwnViews(rcCtx, () => checkRecordingVersions(rcCtx));
   checkCardViews(rcCtx, i18nTable);
   checkNoteCallPower(rcCtx);
   checkChordCall(rcCtx);
