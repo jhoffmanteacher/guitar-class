@@ -65,11 +65,22 @@ function pcRecPlayPass(root, rec){
   if(!L) return null;
   const p = pcRecPass(root, a, L);
   const keep = root.dataset.loop === '1' && root.dataset.build === '1' ? { stop: pcRecStopNow(root), laps: 0 } : undefined;
-  const pass = { endBars: p.endBars, rec: !!rec, label: p.label };
+  /* ask: the ladder's "Got it / Practice again" prompt (app/cards-loop.js) open now, at that stop. pcStart hides it;
+     the pass gives it back when it stops (pcRecAskBack), so the ladder keeps its place. */
+  const askEl = root.querySelector('.pc-ask');
+  const pass = { endBars: p.endBars, rec: !!rec, label: p.label, ask: askEl && !askEl.hidden ? askEl.dataset.stop : null };
   pcStart(root, p.from, 0, keep, pass);
   if(pcState && pcState.recPass === pass) return pass;
   if(typeof songFileWaitingFor === 'function' && songFileWaitingFor(root)) songFileCancelWait();   // never a plain play instead
+  pcRecAskBack(root, pass.ask);
   return null;
+}
+/* The ladder's prompt back as it was (its words and data-last are still there), unless Build is off: a speed picked by
+   hand ended the ladder. A play that replaced the pass hides it again itself (pcStart). */
+function pcRecAskBack(root, stop){
+  if(stop == null || !root || !root.isConnected || !pcLoopFlag(root, 'build')) return;
+  const el = root.querySelector('.pc-ask');
+  if(el && el.hidden){ el.dataset.stop = stop; el.hidden = false; }
 }
 function pcRecRowHtml(a, L, preview){
   if(!pcRecOn(a) || preview || pcRecTeacher()) return '';
@@ -165,6 +176,7 @@ function pcRecStopPlayer(){
 /* pcStop's hook (app/cards.js): a Record mine or Play the model pass has stopped, by its end or by any way out. */
 function pcRecPassStopped(st){
   const p = st.recPass;
+  pcRecAskBack(st.root, p.ask);
   /* At the passage's end (or the cap) the page has followed the song down: the buttons come back on screen, under the
      sticky bar (caCardViewReveal, app/cards-views.js), so Play mine is one press away. */
   if(p.done && typeof caCardViewReveal === 'function' && pcRecSeen(st.root)) caCardViewReveal(st.root);

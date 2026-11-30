@@ -208,7 +208,7 @@ function echoDown(ev){
   if(st.phase === 'play') return;   // nothing else acts while a phrase plays (Stop is its way out)
   if(el.hasAttribute('data-echo-start') || el.hasAttribute('data-echo-again')) return echoStart(key);
   if(el.hasAttribute('data-echo-slow')){ st.slow = el.getAttribute('data-echo-slow') === '1'; return echoRepaint(key); }
-  if(el.hasAttribute('data-echo-got')){ st.got[st.idx] = true; return echoAdvance(key, true); }
+  if(el.hasAttribute('data-echo-got')){ if(st.phase !== 'ask') return; st.got[st.idx] = true; return echoAdvance(key, true); }   // Got it answers the prompt only
   if(el.hasAttribute('data-echo-next')) return echoAdvance(key, st.phase === 'ask');
   if(el.hasAttribute('data-echo-go')){
     const i = parseInt(el.getAttribute('data-echo-go'), 10);
@@ -219,12 +219,13 @@ function echoDown(ev){
   if(el.hasAttribute('data-echo-over')){ st.got = Array(st.M.n).fill(false); st.idx = 0; st.phase = 'setup'; st.retry = false; return echoRepaint(key); }
 }
 /* The next phrase: played at once from the prompt (the hands are on the guitar), shown from the setup screen.
-   Past the last phrase, or after a retry picked from the score's dots: the score. */
+   Past the last phrase, or after a retry picked from the score's dots: the score. With a mic live nothing plays
+   (echoStart), so the next phrase waits on its setup screen: never the old prompt, whose Got it would mark it. */
 function echoAdvance(key, play){
   const st = echoes[key];
   if(st.retry || st.idx >= st.M.n - 1){ st.retry = false; st.phase = 'done'; return echoRepaint(key); }
   st.idx++;
-  if(play) return echoStart(key);
+  if(play && !window.coachMicLive) return echoStart(key);
   st.phase = 'setup';
   echoRepaint(key);
 }
@@ -249,9 +250,12 @@ function echoStart(key){
 function echoStartMadeUp(st){
   const P = st.P;
   const midis = P.strum.bars.map(b => P.strum.chords[b].midi.map(Number));
+  /* tok: this start's own. A Stop then Start while the notes still load is a new start (same P), so the first load's
+     callback does nothing (it would schedule the phrase twice). */
+  const tok = st.tok = {};
   let go = synth => {
     go = () => {};
-    if(echoes[st.key] !== st || st.phase !== 'play' || st.P !== P) return;
+    if(echoes[st.key] !== st || st.phase !== 'play' || st.P !== P || st.tok !== tok) return;
     echoSchedule(st, synth);
   };
   if(guitarNotesReadyFor(midis)) return go(false);

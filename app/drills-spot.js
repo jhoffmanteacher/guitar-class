@@ -271,7 +271,7 @@ function spotDown(ev){
 /* Start (or Go again): ten fresh rounds, the first one playing at once. */
 function spotBegin(key){
   const st = spots[key];
-  if(!st) return;
+  if(!st || window.coachMicLive) return;       // a live mic: no round starts, as Play does nothing (spotPlay)
   spotStop(key);
   Object.assign(st, { phase: 'round', idx: 0, res: [], streak: 0, best: 0, prevPos: -1 });
   spotNewRound(st);
@@ -285,7 +285,7 @@ function spotNewRound(st){
 }
 function spotNext(key){
   const st = spots[key];
-  if(!st || st.phase !== 'round' || !st.answer) return;
+  if(!st || st.phase !== 'round' || !st.answer || window.coachMicLive) return;   // a live mic: the answered round stays (spotBegin)
   spotStop(key);
   if(st.idx >= st.M.rounds - 1){ st.phase = 'done'; return spotRepaint(key); }
   st.idx++;
@@ -299,19 +299,23 @@ function spotReplay(key){
 }
 /* The line with this round's mistake: a bar of count-in, then the notes, each damping the one before. */
 function spotPlay(st){
-  /* Never play into a live mic (as pcStart, chcStart, echoStart); the round is still drawn, so it can be answered. */
-  if(window.coachMicLive) return spotRepaint(st.key);
+  /* Never play into a live mic (as pcStart, chcStart, echoStart). spotBegin and spotNext start no round while it is
+     live, so no round is drawn that nobody heard. */
+  if(window.coachMicLive) return;
   stopAllDemoAudio();                          // the tab player, snippets, a practice card, other drills, the metronome
   spotStop(st.key);
   if(typeof coachInterrupt === 'function') coachInterrupt(t('coach.interrupt.micLost'));
   try { getAudioCtx().resume(); } catch(e){}
   const line = spotLine(st.M, st.wrong);
   const midis = line.filter(x => x.midi.length).map(x => x.midi);
+  /* tok: this press's own. A Stop then Start (or Play again) while the notes still load starts a new press, so the
+     first load's callback does nothing (it would schedule a second line). */
+  const tok = st.tok = {};
   Object.assign(st, { playing: true, part: 'count', lineAt: Infinity });
   spotRepaint(st.key);
   let go = synth => {
     go = () => {};
-    if(spots[st.key] !== st || !st.playing) return;
+    if(spots[st.key] !== st || !st.playing || st.tok !== tok) return;
     spotSchedule(st, line, synth);
   };
   if(guitarNotesReadyFor(midis)) return go(false);
