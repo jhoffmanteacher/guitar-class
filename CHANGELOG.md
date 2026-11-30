@@ -6,6 +6,12 @@ For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
 
+## 2026-11-30 — Watchtower Strum Pattern on the Songs page
+
+- **New on the Songs page, under More Play Along songs: Watchtower Strum Pattern.** Strum All Along the Watchtower
+  with the band in power chords: down, down on A5 and F5, then up, down, up on G5. Open it any time and pick your
+  speed.
+
 ## 2026-11-30 — Songs with a lyrics sheet open on the lyrics
 
 - **A song card with a lyrics sheet now opens on Lyrics:** All Along the Watchtower, "the cure", Sweet Child O' Mine

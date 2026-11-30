@@ -12564,7 +12564,7 @@ function checkCardKeysAndTickPop(ctx, sets, i18nTable) {
    More Play Along songs), and the card counts no ticks (caTickKeys = [], so
    no "n of m", no nudge). A Focus ladder still ends in "Got it — next step"
    and Mark complete. Pinned card counts. */
-const NO_CHECKLIST_CARDS = 42, NO_CHECKLIST_EXTRA = 12;   // 2026-11-26: +2, ca-56, the memory fade (EN + ES). 2026-11-24: +2, ca-54 (EN + ES)
+const NO_CHECKLIST_CARDS = 42, NO_CHECKLIST_EXTRA = 14;   // 2026-11-30: extra +2, ca-58 on the Songs page (EN + ES). 2026-11-26: +2, ca-56, the memory fade (EN + ES). 2026-11-24: +2, ca-54 (EN + ES)
 function checkNoChecklist(ctx) {
   head('1ct. Practice cards have no checklist, only Mark complete; extra songs have neither');
   let bad = 0, cards = 0, extra = 0;
@@ -17252,6 +17252,10 @@ function checkSongLibrary() {
   else if (!/a\.journey/.test(fn[1]) || !/wholeSong/.test(fn[1])) flag('1bq: caIsSongCard() no longer refuses journey / wholeSong cards');
   else if (!/if\(!caIsSongCard\(a\)\) return false;/.test(lfn[1])) flag('1bq: caIsLibraryCard() no longer goes through caIsSongCard() — a console move could put a Core song in the library');
   if (!/filter\(a => a && a\.id && !caIsLibraryCard\(a, o\.songLibrary\)\)/.test(appSrc)) flag('1bq: caBoardOrder no longer skips library cards — they would land back on the Class activities board');
+  /* The one exception, Jonathan's call (2026-11-30: "put it in the songs part of the website so students can access
+     it whenever"): ca-58, the Watchtower strum pattern, a strum drill on the Core song's track, not its play-along.
+     Still refused if it gains a journey, wholeSong or a sheet (caIsSongCard would drop it silently). */
+  const CORE_LIBRARY_OK = ['ca-58'];
   let lib = 0;
   for (const a of activities) {
     if (!a || a.library === undefined) continue;
@@ -17263,13 +17267,14 @@ function checkSongLibrary() {
     if (a.journey !== undefined) why.push(`journey "${a.journey}"`);
     if (a.card && a.card.wholeSong) why.push('card.wholeSong');
     if (a.card && a.card.sheet) why.push('card.sheet');
+    const okCore = CORE_LIBRARY_OK.includes(a.id);
     const t = core.find(id => track === id || track.startsWith(id + '-'));
-    if (t) why.push(`track "${track}"`);
+    if (t && !okCore) why.push(`track "${track}"`);
     const w = coreWords.find(cw => fold(a.title).includes(cw));
-    if (w) why.push(`title names "${w}"`);
+    if (w && !okCore) why.push(`title names "${w}"`);
     if (why.length) flag(`${a.id}: a Core song's card is marked \`library\` (${why.join(', ')}) — Core songs keep their class activities and stay out of the library`);
   }
-  if (!bad) ok(`${lib} movable song${lib === 1 ? '' : 's'}, none of them a Core song; the board skips the ones on the Songs page`);
+  if (!bad) ok(`${lib} movable song${lib === 1 ? '' : 's'}, none of them a Core song but ${CORE_LIBRARY_OK.join(', ')} (Jonathan's exception); the board skips the ones on the Songs page`);
 }
 
 /* 1bn. PLAY-ALONG FIRST: WHOLE-SONG CARDS ARE FINDABLE AND NO PAGE IS BLOCKED

@@ -417,8 +417,8 @@
    Speed Ladder" (2026-11-24); `ca-55` is "Echo — Power Chord
    Strums" (2026-11-26); `ca-56` is "Sweet Child O' Mine —
    Memory Fade" (2026-11-26); `ca-57` is "Spot the
-   Mistake" (2026-11-28); `ca-58` is "All Along the Watchtower —
-   Strum Pattern" (2026-11-30); the next new activity is `ca-59`.
+   Mistake" (2026-11-28); `ca-58` is "Watchtower Strum Pattern"
+   (2026-11-30); the next new activity is `ca-59`.
 
    ORDER AND MODULE PLACEMENT LIVE ON THE CONSOLE BOARD, NOT IN THIS FILE
    (2026-09-16). config/class.activityBoard — { id -> { module, pos } },
@@ -6483,19 +6483,22 @@ window.CLASS_ACTIVITIES = [
      the record's F bar is close, but its A bar plays G5 right on beat 3 (skill song-facts) — Jonathan's call.
      The rest is `{ rest: true, beats: 1 }` like ca-29's bar 2, drawn empty (restWord: false); no sheet, so
      pcSheetMap's rest-counts-as-a-change trap does not apply. No Neil version: this rhythm is set on Jimi's bars.
-     TEACHER-ONLY like ca-40 (1bn: ca-29 is Layer 3's whole-song card, so this one names no journey); the console's
-     "Move to Class activities" button puts it on the board. */
+     ON THE SONGS PAGE (Jonathan, 2026-11-30: "can you put it in the songs part of the website so students can access
+     it whenever"): `library: true`, on the More Play Along songs list for everyone — the ONE Core-song card there, an
+     exception to his 2026-10-20 rule (checks.mjs 1bq, CORE_LIBRARY_OK). So it names no journey and is not
+     `wholeSong` (caIsSongCard refuses both): the song loops back to the intro until Stop. Its title has no " — ",
+     so the list's button reads the whole title. It started teacher-only, like ca-40, the same day. */
   {
     id:    'ca-58',
     view:  'card',    // one screen: Play song + chord grid + checks — see CARD above
-    teacherOnly: true,   // console's "Teacher view songs" tab only, until moved to Class activities — see TEACHER ONLY above
-    title:    'All Along the Watchtower — Strum Pattern',
-    title_es: 'All Along the Watchtower — Patrón de rasgueo',
+    library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY above
+    added: '2026-11-30',    // the Songs page's "Date added" — see LIBRARY above
+    title:    'Watchtower Strum Pattern',
+    title_es: 'Patrón de rasgueo de Watchtower',
     intro:    'Strum the Watchtower power chords with the band: down, down on A5 and F5, then up-down-up on G5.',
     intro_es: 'Rasguea los acordes de Watchtower con la banda: abajo-abajo en A5 y F5, arriba-abajo-arriba en G5.',
     card: {
-      wholeSong: true,  // stops at the end of the song instead of looping
-      track: 'all-along-the-watchtower',
+      track: 'all-along-the-watchtower',   // no wholeSong: a library card loops (caIsSongCard refuses wholeSong)
       chordGrid: true,  // chord grid: cursor on the beats — see CARD above
       everyStrum: true, // every strum gets its own chord name, like ca-29
       restWord: false,  // the gap before G5 is left empty, no "Stop" word, like ca-29
