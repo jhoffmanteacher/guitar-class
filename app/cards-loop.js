@@ -159,11 +159,61 @@ function pcStopBpm(root, L, i){
 /* THE LADDER STOPS AND ASKS (above). pcLadderPause: this play is a ladder's and Build is still climbing (a speed
    picked by hand took Build off: then it is a plain loop and never asks). */
 function pcLadderPause(st){ return !!(st && st.L.rounds && st.build && st.loopSi >= 0 && st.root.querySelector('.pc-ask')); }
+/* THE POP-UP AND THE STAIRCASE (Jonathan, 2026-12-01: "make the build up speed activity more clearly about building up
+   speed ... prompt through pop-ups ... a slightly different look than the other play along activities"; then: "no
+   exclamation points ... it won't know how the student is doing to provide praise since it's not listening"). On a
+   ONE-round card (ca-54, pcOneRound) the prompt is a pop-up centred on the screen (styles.css, .pc[data-ladder]
+   .pc-ask) whose title names the next speed (pc.askHeadNext; pc.askHeadTop at the top), no praise, and the speed slider gives way to a
+   staircase of the four tempos (pcLadderRungsHtml, in the player row): the stop playing is lit, the stops a "Got it"
+   cleared are green with a check, the top one carries a flag; a tap on a step plays the ladder from there
+   (pcLadderRung). Got it at the top turns every step green and the status line says so (pc.ladderDone). The cleared
+   steps (data-ladder-top) are on the card only: nothing is stored,
+   and closing the card clears them (pcLoopReset). A rounds card with more than one round keeps the bar under the
+   player as before. */
 function pcLadderAskHtml(L){
   if(!(L && L.rounds)) return '';
-  return `<div class="pc-ask" role="status" aria-live="polite" hidden><p class="pc-ask-msg"></p>`
+  return `<div class="pc-ask" role="status" aria-live="polite" hidden><div class="pc-ask-box"><p class="pc-ask-head"></p><p class="pc-ask-msg"></p>`
     + `<div class="pc-ask-btns"><button type="button" class="pc-ask-btn pc-ask-got" onclick="pcLadderGo(this,false)">${escHtml(t('pc.askGot'))}</button>`
-    + `<button type="button" class="pc-ask-btn pc-ask-again" onclick="pcLadderGo(this,true)">${escHtml(t('pc.askAgain'))}</button></div></div>`;
+    + `<button type="button" class="pc-ask-btn pc-ask-again" onclick="pcLadderGo(this,true)">${escHtml(t('pc.askAgain'))}</button></div></div></div>`;
+}
+/* The staircase's BPMs, bottom stop first, worked out as pcStopBpm does from the stops pcSpeed3Html draws (checks.mjs
+   1fc compares the two on the rendered card). */
+function pcLadderBpms(c, tr){
+  const one = pcOneFile(tr);
+  const rates = one ? PC_ONE_FILE_RATES : [pcSlowestRate(c), 1, pcSlowRate(tr), 1];
+  const files = one ? [tr.trackBpm, tr.trackBpm, tr.trackBpm, tr.trackBpm] : [tr.trackBpmSlow, tr.trackBpmSlow, tr.trackBpm, tr.trackBpm];
+  return rates.map((r, i) => Math.floor(files[i] * r + 1e-6));
+}
+function pcLadderRungsHtml(a, L){
+  if(!pcOneRound(L)) return '';
+  const bpms = pcLadderBpms(a.card, L.tr), start = pcStartsSlowest(a.card, L.tr) ? 0 : 3;
+  return `<span class="pc-rungs" role="group" aria-label="${escAttr(t('pc.ladderAria'))}"><span class="pc-rungs-lab" aria-hidden="true">BPM</span>`
+    + bpms.map((bpm, i) => {
+      const top = i === bpms.length - 1;
+      return `<button type="button" class="pc-rung${i === start ? ' now' : ''}" style="--i:${i}" data-rung="${i}" aria-label="${escAttr(t(top ? 'pc.rungTopAria' : 'pc.rungAria', {bpm}))}" onclick="pcLadderRung(this,${i})">`
+        + `<span class="pc-rung-bpm">${bpm}</span>${top ? '<span class="pc-rung-flag" aria-hidden="true">&#x1F3C1;</span>' : ''}<span class="pc-rung-ok" aria-hidden="true">&#x2713;</span></button>`;
+    }).join('')
+    + `</span>`;
+}
+/* The staircase shows the stop on the speed control (now) and the stops cleared (done). Called by pcBuildShow and
+   pcSpeedShow (app/cards.js), so it follows every way the speed changes. */
+function pcLadderPaint(root){
+  const rungs = root && root.querySelectorAll('.pc-rung');
+  if(!rungs || !rungs.length) return;
+  const r = root.querySelector('.pc-speed-range'), now = r ? parseInt(r.value, 10) || 0 : -1;
+  const top = parseInt(root.dataset.ladderTop, 10), done = top >= 0 ? top : -1;
+  rungs.forEach((b, i) => {
+    b.classList.toggle('now', i === now);
+    b.classList.toggle('done', i <= done);
+    if(i === now) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+  });
+  root.classList.toggle('pc-ladder-top', done >= rungs.length - 1);
+}
+// A tap on a step: the ladder from that tempo, from a count-in.
+function pcLadderRung(btn, i){
+  const root = btn.closest('.pc');
+  if(!root) return;
+  pcRoundStart(root, 0, null, { stop: i, laps: 0 });
 }
 function pcLadderAskHide(root){
   const el = root && root.querySelector('.pc-ask');
@@ -185,6 +235,8 @@ function pcLadderAskShow(root, L, stop){
   const last = stop >= pcBuildStops(root).length - 1, bpm = pcStopBpm(root, L, stop);
   el.dataset.stop = String(stop);
   el.dataset.last = last ? '1' : '';
+  const head = el.querySelector('.pc-ask-head');
+  if(head) head.textContent = last ? t('pc.askHeadTop', {bpm}) : t('pc.askHeadNext', {next: pcStopBpm(root, L, stop + 1)});
   el.querySelector('.pc-ask-msg').textContent = t(last ? 'pc.askLast' : 'pc.askNext', {bpm});
   el.hidden = false;
   return el;
@@ -194,7 +246,14 @@ function pcLadderGo(btn, again){
   const root = btn.closest('.pc'), el = root && root.querySelector('.pc-ask');
   if(!el || el.hidden) return;
   const stop = parseInt(el.dataset.stop, 10) || 0;
-  if(!again && el.dataset.last === '1'){ pcLadderAskHide(root); const p = root.querySelector('.pc-play'); if(p) try { p.focus(); } catch(e) {} return; }
+  if(!again) root.dataset.ladderTop = String(Math.max(stop, parseInt(root.dataset.ladderTop, 10) >= 0 ? parseInt(root.dataset.ladderTop, 10) : -1));   // THE STAIRCASE: this step is cleared
+  if(!again && el.dataset.last === '1'){
+    pcLadderAskHide(root);
+    pcLadderPaint(root);
+    if(root.querySelector('.pc-rung')) pcStatus(root, escHtml(t('pc.ladderDone', {bpm: pcStopBpm(root, pcLayout(pcActivity(root)), stop)})));
+    const p = root.querySelector('.pc-play'); if(p) try { p.focus(); } catch(e) {}
+    return;
+  }
   pcRoundStart(root, parseInt(root.dataset.round, 10) || 0, null, { stop: again ? stop : stop + 1, laps: 0 });
 }
 function pcLoopStatus(st){
@@ -275,6 +334,7 @@ function pcLoopReset(scope){
     if(root.dataset.loop || root.dataset.build){ pcLoopSet(root, 'loop', false); pcLoopSet(root, 'build', false); }
     if(root.dataset.release === '1'){ pcLoopSet(root, 'loop', true); pcLoopSet(root, 'build', true); pcBuildShow(root, 0); }
     pcLadderAskHide(root);
+    if(root.dataset.ladderTop){ root.dataset.ladderTop = ''; pcLadderPaint(root); }   // THE STAIRCASE: no step cleared when a card opens
     if(typeof fadeReset === 'function') fadeReset(root);   // MEMORY FADE (app/fade.js): back to time 1
     if(typeof pcRecReset === 'function') pcRecReset(root);   // RECORD AND COMPARE (app/cards-rec.js): the take is gone when the card closes
     if(root.dataset.round){ root.dataset.round = ''; root.querySelectorAll('.pc-round.cur').forEach(b => b.classList.remove('cur')); }   // ROUNDS: no round is picked when a card opens

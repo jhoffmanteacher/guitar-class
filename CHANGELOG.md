@@ -6,6 +6,14 @@ For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
 
+## 2026-12-01 — The Sweet Child speed ladder looks like a climb
+
+- **Sweet Child O' Mine — Speed Ladder has its own look.** The speed slider is now a staircase of tempos, 90, 100,
+  112 and 125 BPM. The step you are on lights up, the steps you have cleared turn green with a check, and 125 has a
+  flag for record speed. Tap a step to play from that speed.
+- **A pop-up after each time through.** It names the next speed and asks: when you feel you've got it, click Got
+  it to go faster; if not, Practice again. Finishing at 125 turns the whole staircase green.
+
 ## 2026-12-01 — The saw chase keeps its distance between games
 
 - **Live In-Class Games: the saw no longer starts over each game.** The guitar player stays exactly as far ahead

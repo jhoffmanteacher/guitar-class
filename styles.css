@@ -3980,6 +3980,40 @@ span.tab-count-held{margin-left:var(--sp-4)}
 .pc-ask-got{background:var(--brand);color:var(--brand-text);border-color:var(--brand)}
 .pc-ask-got:hover{background:var(--brand-hover)}
 .pc-ask-btn:focus-visible{outline:2px solid var(--blue-text);outline-offset:2px}
+.pc-ask-box{display:contents}
+.pc-ask-head{display:none}
+/* THE SPEED LADDER'S OWN LOOK (ca-54, Jonathan 2026-12-01: "a slightly different look than the other play along
+   activities"; app/cards-loop.js THE POP-UP AND THE STAIRCASE). An amber player row with an amber Play button; the
+   staircase of tempos stands in for the speed slider (the slider stays in the page, hidden: the keys, the take-over
+   rule and the tools still read it); the prompt is a pop-up centred on the screen over a dimmed page. */
+.pc[data-ladder] .pc-player{background:var(--amber-bg);border:1.5px solid var(--amber-text);border-radius:var(--radius);padding:var(--sp-8) var(--sp-12)}
+.pc[data-ladder] .pc-play{background:var(--amber-text);color:var(--amber-bg)}
+.pc[data-ladder] .pc-play:hover{filter:brightness(1.12)}
+.pc[data-ladder] .pc-speed4{display:none}
+.pc-rungs{display:inline-flex;align-items:flex-end;gap:var(--sp-6);height:52px}
+.pc-rungs-lab{align-self:center;font-size:var(--fs-12);font-weight:700;letter-spacing:.04em;color:var(--amber-text)}
+.pc-rung{position:relative;font-family:inherit;min-width:54px;height:calc(26px + var(--i) * 8px);padding:0 var(--sp-6);border:1.5px dashed var(--amber-text);border-radius:8px 8px 4px 4px;background:var(--bg);color:var(--amber-text);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:2px;font-size:var(--fs-15);font-weight:800;line-height:1;transition:transform .15s}
+.pc-rung:hover{transform:translateY(-2px)}
+.pc-rung:focus-visible{outline:2px solid var(--blue-text);outline-offset:2px}
+.pc-rung-flag{font-size:var(--fs-13)}
+.pc-rung-ok{display:none;font-size:var(--fs-13)}
+.pc-rung.done{border-style:solid;border-color:var(--green-text);background:var(--green-bg);color:var(--green-text)}
+.pc-rung.done .pc-rung-ok{display:inline}
+.pc-rung.now{border-style:solid;border-color:var(--amber-text);background:var(--amber-text);color:var(--amber-bg);box-shadow:0 2px 8px rgba(0,0,0,.25);animation:pcRungUp .45s ease-out}
+.pc-rung.now.done{border-color:var(--green-text);background:var(--green-text);color:var(--green-bg)}
+@keyframes pcRungUp{0%{transform:translateY(6px) scale(.9)}60%{transform:translateY(-4px) scale(1.06)}100%{transform:none}}
+.pc-ladder-top .pc-rung{border-style:solid;border-color:var(--green-text);background:var(--green-bg);color:var(--green-text)}
+.pc[data-ladder] .pc-ask{position:fixed;inset:0;z-index:var(--z-overlay);margin:0;padding:var(--sp-16);border:0;border-radius:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}
+.pc[data-ladder] .pc-ask[hidden]{display:none}
+.pc[data-ladder] .pc-ask-box{display:flex;flex-direction:column;align-items:center;gap:var(--sp-12);width:min(520px,100%);padding:var(--sp-24) var(--sp-24) var(--sp-20);border:3px solid var(--amber-text);border-radius:18px;background:var(--bg);box-shadow:0 10px 36px rgba(0,0,0,.35);text-align:center;animation:pcAskPop .25s ease-out}
+.pc[data-ladder] .pc-ask-head{display:block;margin:0;font-size:var(--fs-24);font-weight:800;line-height:1.2;color:var(--amber-text)}
+.pc[data-ladder] .pc-ask-msg{flex:none;font-size:var(--fs-16);color:var(--text)}
+.pc[data-ladder] .pc-ask-btns{justify-content:center;gap:var(--sp-12)}
+.pc[data-ladder] .pc-ask-btn{font-size:var(--fs-16);min-height:48px;padding:var(--sp-8) var(--sp-20);border-color:var(--amber-text)}
+.pc[data-ladder] .pc-ask-got{background:var(--amber-text);color:var(--amber-bg);border-color:var(--amber-text)}
+.pc[data-ladder] .pc-ask-got:hover{filter:brightness(1.12)}
+@keyframes pcAskPop{0%{transform:scale(.85);opacity:0}100%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.pc-rung,.pc-rung.now,.pc[data-ladder] .pc-ask-box{animation:none;transition:none}}
 /* RECORD AND COMPARE (card.recordCompare, ca-18 and ca-54; app/cards-rec.js, 2026-11-27): one row of three buttons
    under the player, the red "Recording" label beside them while a take records, and one small line under them. */
 .pc-rec{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-8);margin:var(--sp-8) 0 0}

@@ -12006,7 +12006,7 @@ async function checkSongHelp(ctx, i18nTable) {
    code is run, not read: the card is drawn in both languages and the real pcLoopNext / pcLoopEndBars / pcLoopStatus
    run on a fake card element built from what was drawn, so the stop ticks, the BPM each stop plays and the laps a
    stop lasts come out of the real functions. Another slowest card is drawn beside it and must be unchanged. */
-const FC_CARD = 'ca-54', FC_ASSERTS = 59;
+const FC_CARD = 'ca-54', FC_ASSERTS = 70;
 function checkSpeedLadder(ctx, i18nTable) {
   head('1fc. The speed ladder (ca-54): one round, bottom stop 90, opens there, stops and asks after each stop; no other card has these settings');
   let bad = 0, asserts = 0;
@@ -12053,6 +12053,11 @@ function checkSpeedLadder(ctx, i18nTable) {
         is(!/pc-loop/.test(html), `${w}: no Loop / Build / Stay switch is drawn`);
         const ask = (/<div class="pc-ask"[^>]*>[\s\S]*?<\/div><\/div>/.exec(html) || [''])[0];
         is(/ hidden>/.test(ask) && (ask.match(/<button type="button" class="pc-ask-btn/g) || []).length === 2 && />(Got it|Lo tengo)<\/button>/.test(ask) && />(Practice again|Practicar otra vez)<\/button>/.test(ask), `${w}: the prompt is drawn hidden with its two buttons, Got it and Practice again: ${ask}`);
+        /* THE STAIRCASE AND THE POP-UP (2026-12-01, app/cards-loop.js): the card element says data-ladder (styles.css hides the
+           slider behind the staircase and pops the prompt up), the staircase reads the same tempos pcStopBpm names, the first
+           step is lit, the top step has the flag, and the prompt has its title line. */
+        const rungs = [...html.matchAll(/<button type="button" class="pc-rung( now)?" style="--i:(\d)" data-rung="\d"[^>]*>(?:<span class="pc-rung-bpm">(\d+)<\/span>)(<span class="pc-rung-flag")?/g)].map(m => (m[1] ? '*' : '') + m[3] + (m[4] ? 'F' : ''));
+        is(/ data-ladder="1"/.test(root) && rungs.join(' ') === '*90 100 112 125F' && /<p class="pc-ask-head"><\/p>/.test(ask), `${w}: data-ladder on the card, the staircase reads ${rungs.join(' ')} (want *90 100 112 125F: the first lit, the flag on top) and the prompt has its title line`);
       }
     }
     // 3. Another slowest card is untouched.
@@ -12061,6 +12066,7 @@ function checkSpeedLadder(ctx, i18nTable) {
     const oroot = (/<div class="pc"[^>]*>/.exec(oh) || [''])[0];
     is(/ data-slow="" data-rate="1"/.test(oroot) && !/data-build-laps/.test(oroot), `ca-33: still opens on Normal with the usual build: ${oroot}`);
     is(/data-speed="slowest" data-rate="0.8"/.test(oh) && /value="3"/.test(oh) && !/pc-round/.test(oh), 'ca-33: its bottom stop is still 0.8 and it still opens on Normal');
+    is(!/data-ladder/.test(oroot) && !/pc-rung/.test(oh) && !/pc-ask/.test(oh), 'ca-33: no staircase, no data-ladder and no prompt (the speed ladder\'s look is ca-54\'s alone)');
     // 4. The real stop logic, on a fake card element made of what was drawn (English).
     run('setLang("en")');
     ctx.__fcCard = card;
@@ -12103,7 +12109,7 @@ function checkSpeedLadder(ctx, i18nTable) {
     const paused = (stop, build) => run(`(() => { const st = window.__fcMk(0, ${stop}, 0); const q = st.root.querySelector; st.root.querySelector = sel => sel === '.pc-ask' ? window.__fcAsk : q.call(st.root, sel); ${build ? '' : 'st.build = null;'} return [pcLadderPause(st), pcLoopNext(st) === null]; })()`);
     is(JSON.stringify([0, 1, 2, 3].map(x => paused(x, true))) === JSON.stringify([[true, true], [true, true], [true, true], [true, true]]) && paused(1, false)[0] === false, 'a ladder with its prompt on the card pauses at every stop and never climbs by itself; with Build off (a hand-picked speed) it never pauses');
     is(JSON.stringify([0, 1, 2, 3].map(x => run(`pcStopBpm(window.__fcMk(0, ${x}, 0).root, window.__fcMk(0, ${x}, 0).L, ${x})`))) === '[90,100,112,125]', 'the prompt names the tempo just played: 90 100 112 125');
-    for (const k of ['pc.roundAt', 'ca.roundHint', 'ca.roundDirections', 'pc.askGot', 'pc.askAgain', 'pc.askNext', 'pc.askLast']) { const e = i18nTable && i18nTable[k]; is(!!(e && e.en && e.es), `${k} is missing in English or Spanish`); }
+    for (const k of ['pc.roundAt', 'ca.roundHint', 'ca.roundDirections', 'pc.askGot', 'pc.askAgain', 'pc.askNext', 'pc.askLast', 'pc.askHeadNext', 'pc.askHeadTop', 'pc.ladderDone', 'pc.ladderAria', 'pc.rungAria', 'pc.rungTopAria']) { const e = i18nTable && i18nTable[k]; is(!!(e && e.en && e.es), `${k} is missing in English or Spanish`); }
     is(rendered === 4, `rendered ${rendered} of 4 ladder cards`);
   } catch (e) { flag('running the ladder threw: ' + e.message); }
   finally { run('setLang(' + JSON.stringify(saveLang) + ')'); run('pcState = null'); for (const k of ['__fcCard', '__fcOther', '__fcTicks', '__fcStatus', '__fcMk', '__fcAsk']) delete ctx[k]; }

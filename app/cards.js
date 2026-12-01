@@ -411,6 +411,7 @@ function pcPlayerHtml(a, L, preview){
     + `<button type="button" class="pc-play"${pcKeyTitle('pc.keys.play', preview)} onclick="pcToggle(this)">${pcPlayBtnHtml(false)}</button>`
     + `<button type="button" class="snip-toggle pc-metro" aria-pressed="false" onclick="pcSetMetro(this)">&#x1F3B5; ${escHtml(t('tools.metronome'))}</button>`
     + ((a.card.slowest || pcOneFile(L.tr)) ? pcSpeed3Html(L.tr, preview, a.card, L.release) : pcSpeedSwitchHtml(preview, L.release))   // one file: always the four stops; L.release: RELEASE DAY
+    + (typeof pcLadderRungsHtml === 'function' ? pcLadderRungsHtml(a, L) : '')   /* THE STAIRCASE (ca-54, app/cards-loop.js): the slider hides behind it (styles.css .pc[data-ladder]) */
     /* The Guitar switch: only where a full mix exists, ON by default. */
     + (hasFull ? pcGuitarSwitchHtml() : '')
     + `</div>`;
@@ -555,7 +556,7 @@ function caCardBodyHtml(a, opts){
   const sheet = !!a.card.sheet && typeof pcSheetHtml === 'function';   /* the sheet is app/cards-sheet.js, a later part: a page with the new cards.js without it draws the tab (W24 review R1-1) */
   if(sheet) setTimeout(pcSheetScan, 0);
   L.release = pcReleaseDay(a, L, preview);   // RELEASE DAY: Build up speed on, the bottom stop (pcLoopHtml, pcPlayerHtml read it)
-  return `<div class="pc" data-id="${escAttr(a.id)}"${L.release ? pcBottomStopAttrs(a.card, L.tr) + ' data-loop="1" data-build="1" data-release="1"' : pcStartsSlowest(a.card, L.tr) ? ` data-slow="1" data-rate="${pcSlowestRate(a.card)}"` : PC_START_NORMAL ? ' data-slow="" data-rate="1"' : pcOneFile(L.tr) ? ` data-slow="" data-rate="${PC_ONE_FILE_RATES[1]}"` : ' data-slow="1"'}${a.card.buildLaps >= 1 ? ` data-build-laps="${Math.floor(a.card.buildLaps)}"` : ''}${snippetHasFull(L.tr) ? ' data-guitar="1"' : ''}${preview ? ' data-preview="1"' : ''}>`
+  return `<div class="pc" data-id="${escAttr(a.id)}"${L.release ? pcBottomStopAttrs(a.card, L.tr) + ' data-loop="1" data-build="1" data-release="1"' : pcStartsSlowest(a.card, L.tr) ? ` data-slow="1" data-rate="${pcSlowestRate(a.card)}"` : PC_START_NORMAL ? ' data-slow="" data-rate="1"' : pcOneFile(L.tr) ? ` data-slow="" data-rate="${PC_ONE_FILE_RATES[1]}"` : ' data-slow="1"'}${a.card.buildLaps >= 1 ? ` data-build-laps="${Math.floor(a.card.buildLaps)}"` : ''}${snippetHasFull(L.tr) ? ' data-guitar="1"' : ''}${preview ? ' data-preview="1"' : ''}${pcOneRound(L) && typeof pcLadderRungsHtml === 'function' ? ' data-ladder="1"' : ''}>`
     + caRecordingSwitchHtml(a) + caKeySwitchHtml(a) + caChordSwitchHtml(a) + caBassSwitchHtml(a) + (typeof caViewSwitchHtml === 'function' ? caViewSwitchHtml(a) : '')   /* Chords / Tab / Lyrics: app/cards-views.js, a later part; guarded so a page that has the new cards.js without it still draws the card (W23 review R1-1) */
     + `<p class="pc-dir">${escHtml((typeof fadeDirections === 'function' && fadeDirections(a)) || tf(a.card, 'directions') || t(L.rounds ? 'ca.roundDirections' : sheet ? 'ca.sheetDirections' : L.sections.some(S => S.grid) ? (L.sections.every(S => S.grid) ? (L.sections.every(S => S.every) ? 'ca.cardStrumDirections' : 'ca.cardChordDirections') : 'ca.cardChordMixedDirections') : 'ca.cardDirections'))}`
     + (caBassMode(a) === 'on' && tf(a, 'bassDirections') ? ' ' + escHtml(tf(a, 'bassDirections')) : '')   // alternating bass — see BASS NOTES
@@ -1232,6 +1233,7 @@ function pcSpeedShow(range){
   ticks.forEach(tk => tk.classList.toggle('on', tk === tick));
   wrap.querySelectorAll('.pc-speed-x').forEach((x, j) => x.classList.toggle('on', j === i));
   range.setAttribute('aria-valuetext', tick.dataset.label);
+  if(typeof pcLadderPaint === 'function') pcLadderPaint(range.closest('.pc'));   // the speed ladder's staircase (app/cards-loop.js) follows the slider
   return tick;
 }
 function pcSetSpeedTo(range){
