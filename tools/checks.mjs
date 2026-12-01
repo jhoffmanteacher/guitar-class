@@ -24040,8 +24040,8 @@ function checkSongFilesLoader() {
    not on the list, one over 36,000,000 bytes (not even read) and one whose
    length cannot be read write nothing; one upload at a time; Verify reads the
    song back, fails on a flipped byte and a missing piece, counts the month
-   once, and the month's limit refuses it without a read; Delete needs the
-   exact typed id and deletes only that song's docs; leaving Manage mid-upload
+   once, and the month's limit refuses it without a read; Delete asks one
+   OK / Cancel pop-up and deletes only that song's docs; leaving Manage mid-upload
    stops the writes (the head stays 'uploading'); a stale read never paints;
    every store value escaped, no inline handler. Its count of cases is pinned
    so deleting one to get green fails here. `--breaks` plants faults in
@@ -24049,7 +24049,7 @@ function checkSongFilesLoader() {
    not run here. Since 2026-11-14 it also runs Manage → Built songs' Import
    (teacher-builtsongs.js) against the rules' BUILT SONGS shape.
    ════════════════════════════════════════════════════════════════════ */
-const SONG_FILES_CONSOLE_SIM_PIN = 131;   // 125 -> 131 (2026-11-30): Built songs one drop box (6). 115 -> 125 (2026-11-18, lyrics sheets P4): Import's optional .pdf (2), its refusals (4), Song files' sheet row and Delete refusal (2), the Lyrics column (2); 109 -> 115 (2026-11-17, private song audio step 2a): AWAITING SWITCH, 6 cases (an awaiting upload accepted, a file not on the list refused, Verify all over a mix); 88 -> 109 (W21, 2026-11-17): many files at once and the drop zone (21 cases); 57 -> 84 (2026-11-14, Song builder Part a2): Manage → Built songs' Import (27 cases); -> 88 (review round 1: before the rules are published, Delete as on main and Import refused; an Import during Delete's check); 52 -> 57 (review round 1, 2026-11-14): the paste-2 line, a Verify text escaped, a read during a write, a re-upload asked first (2)
+const SONG_FILES_CONSOLE_SIM_PIN = 130;   // 131 -> 130 (2026-12-01): Delete is an OK / Cancel pop-up, no typed id; the wrong-id and Cancel cases became one. 125 -> 131 (2026-11-30): Built songs one drop box (6). 115 -> 125 (2026-11-18, lyrics sheets P4): Import's optional .pdf (2), its refusals (4), Song files' sheet row and Delete refusal (2), the Lyrics column (2); 109 -> 115 (2026-11-17, private song audio step 2a): AWAITING SWITCH, 6 cases (an awaiting upload accepted, a file not on the list refused, Verify all over a mix); 88 -> 109 (W21, 2026-11-17): many files at once and the drop zone (21 cases); 57 -> 84 (2026-11-14, Song builder Part a2): Manage → Built songs' Import (27 cases); -> 88 (review round 1: before the rules are published, Delete as on main and Import refused; an Import during Delete's check); 52 -> 57 (review round 1, 2026-11-14): the paste-2 line, a Verify text escaped, a read during a write, a re-upload asked first (2)
 function checkSongFilesConsole() {
   head('1dy. Song files in the console: upload, verify, delete and the escaping are run against the rules\' shape');
   const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'song-files-console-sim.mjs')], { encoding: 'utf8', timeout: 120000 });

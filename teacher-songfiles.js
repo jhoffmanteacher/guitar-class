@@ -631,9 +631,8 @@ async function teacherSfDelete(id){
     if(users.length){ teacherSfNote = `Nothing was deleted: the built song "${users[0].title}"${users.length > 1 ? ` and ${users.length - 1} more` : ''} ${users[0].sheet ? `uses ${id} as its lyrics sheet. Remove the sheet on the song's Song builder page, or delete that song,` : `plays ${id}. Delete or re-import that song`} first.`; teacherSfPaint(); return; }
     if(teacherSfOtherBusy()) return;   // an Import or another action began during the read (review R1-5)
   }
-  const typed = prompt(`Delete the song file "${id}" from the database? Its pieces and its entry go; the site cannot play it until it is uploaded again. Type its id to delete it:`, '');
-  if(typed === null) return;
-  if(String(typed).trim() !== id){ teacherSfNote = `Nothing was deleted: what you typed is not "${id}".`; teacherSfPaint(); return; }
+  /* A plain OK / Cancel (Jonathan, 2026-12-01: "just a confirmation pop up instead of typing the ID"). */
+  if(!confirm(`Delete the song file "${id}" from the database? Its pieces and its entry go; the site cannot play it until it is uploaded again.`)) return;
   teacherSfStart('delete');
   teacherSfProgress = `Deleting ${id}…`; teacherSfPaint();
   try{

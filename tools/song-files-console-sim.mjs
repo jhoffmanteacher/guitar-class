@@ -217,7 +217,7 @@ function makeConsole(consoleSrc){
   els['t-grid-container'] = mkEl('t-grid-container');
   els['t-songfiles-block'] = mkEl('t-songfiles-block');
   els['t-builtsongs-block'] = mkEl('t-builtsongs-block');
-  const env = { promptAnswer: null, confirmAnswer: true, prompts: [], durations: new Map(), urlN: 0, audioMade: 0, win: [] };
+  const env = { promptAnswer: null, confirmAnswer: true, prompts: [], confirms: [], durations: new Map(), urlN: 0, audioMade: 0, win: [] };
   class Audio {
     constructor(){ this.l = {}; env.audioMade++; }
     addEventListener(t, f){ this.l[t] = f; }
@@ -236,7 +236,7 @@ function makeConsole(consoleSrc){
     document: { getElementById: id => (id === 't-songfiles-block' || id === 't-builtsongs-block') ? (els['t-grid-container']._html.includes(`id="${id}"`) ? els[id] : null) : (els[id] || null),
       querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, createElement: () => ({ addEventListener() {}, setAttribute() {}, appendChild() {}, style: {} }),
       body: { appendChild() {} }, documentElement: { style: {} } },
-    prompt: q => { env.prompts.push(q); return env.promptAnswer; }, confirm: () => env.confirmAnswer, alert() {},
+    prompt: q => { env.prompts.push(q); return env.promptAnswer; }, confirm: q => { env.confirms.push(q); return env.confirmAnswer; }, alert() {},
     scrollY: 0, scrollTo() {},
     firebase: { firestore: { Blob: FakeBytes, FieldValue: { serverTimestamp: () => TS, increment: n => ({ __inc: n }), delete: () => ({ __del: true }) } } },
   };
@@ -438,13 +438,10 @@ async function runCases(consoleSrc){
   await uploaded(c);
   {
     const w0 = c.F.st.writes.length;
-    c.env.promptAnswer = 'test-son';
+    c.env.confirmAnswer = false; c.env.confirms.length = 0; c.env.prompts.length = 0;
     await c.run('teacherSfDelete')('test-song'); await settle();
-    ok(c.F.st.writes.length === w0 && c.F.S.has('songFiles/test-song') && /Nothing was deleted/.test(c.block._html), `delete: a typed id that is not the song's deletes nothing (${c.F.st.writes.length - w0} writes)`);
-    c.env.promptAnswer = null;
-    await c.run('teacherSfDelete')('test-song'); await settle();
-    ok(c.F.st.writes.length === w0 && c.F.S.has('songFiles/test-song'), 'delete: Cancel deletes nothing');
-    c.env.promptAnswer = 'test-song';
+    ok(c.F.st.writes.length === w0 && c.F.S.has('songFiles/test-song') && c.env.confirms.length === 1 && c.env.prompts.length === 0 && /Delete the song file "test-song"/.test(c.env.confirms[0]), `delete: one OK / Cancel pop-up naming the song (no typed id); Cancel deletes nothing (${c.F.st.writes.length - w0} writes, ${c.env.confirms.length} pop-ups)`);
+    c.env.confirmAnswer = true;
     // through the delegated listener, as a click on the row's button
     const btn = { disabled: false, dataset: { tsfAct: 'delete', tsfId: 'test-song' } };
     for(const fn of c.block.listeners.click || []) fn({ target: { closest: sel => sel === '[data-tsf-act]' ? btn : null } });
@@ -881,13 +878,13 @@ async function runCases(consoleSrc){
   c = makeConsole(consoleSrc); register(c); seedOther(c);
   await uploaded(c);
   {
-    c.env.promptAnswer = 'test-song'; c.env.prompts.length = 0;
+    c.env.confirms.length = 0;
     const n0 = c.F.st.writes.length;
     const pd = c.run('teacherSfDelete')('test-song');
     c.run(`teacherBsBusy = 'import'`);
     await pd; await settle(150);
     c.run(`teacherBsBusy = ''`);
-    ok(c.F.st.writes.length === n0 && c.F.S.has('songFiles/test-song') && c.env.prompts.length === 0, `an Import that starts during Delete's check stops the Delete before it asks (${c.F.st.writes.length - n0} writes, ${c.env.prompts.length} prompts)`);
+    ok(c.F.st.writes.length === n0 && c.F.S.has('songFiles/test-song') && c.env.confirms.length === 0, `an Import that starts during Delete's check stops the Delete before it asks (${c.F.st.writes.length - n0} writes, ${c.env.confirms.length} pop-ups)`);
   }
   done(c);
 
@@ -908,7 +905,7 @@ async function runCases(consoleSrc){
     ok(c.F.st.writes.length === n0 && c.F.S.has('songFiles/' + BAID) && /Nothing was deleted: the built song &quot;Test &lt;b&gt;bold|Nothing was deleted: the built song "Test &lt;b&gt;bold/.test(c.block._html), `song files: Delete of a built song's audio is refused and names the song (${c.F.st.writes.length - n0} writes)`);
     c.F.S.set('builtSongsMeta/list', { songs: {}, updatedAt: TS });
     await c.run('teacherSfDelete')(BAID); await settle(150);
-    ok(!c.F.S.has('songFiles/' + BAID), 'song files: once no song on the list uses it, the typed id deletes it');
+    ok(!c.F.S.has('songFiles/' + BAID), 'song files: once no song on the list uses it, OK deletes it');
     c.F.S.set('builtSongs/sb-brokenstore', { v: 1, title: 'Test broken', artist: '', audio: Object.assign({}, bdoc.audio, { centsOff: 30 }), song: bdoc.song, savedAt: TS });
     c.F.S.set('builtSongsMeta/list', { songs: { 'sb-brokenstore': 1 }, updatedAt: TS });
     await c.run('teacherBsLoad()'); await settle(80);
@@ -1001,7 +998,7 @@ if(BREAKS){
     ['the file name not escaped', "`<td>${escHtml(String(src.file == null ? '—' : src.file))}</td>`", "`<td>${String(src.file == null ? '—' : src.file)}</td>`"],
     ['the id not escaped in data-tsf-id', 'data-tsf-id="${escAttr(id)}"', 'data-tsf-id="${id}"'],
     ['Verify not counted', 'try{ await songFileCount(db, songFileCost(entry.bytes)); }', 'try{ }'],
-    ['Delete without the typed id', "if(String(typed).trim() !== id){", 'if(false){'],
+    ['Delete without asking first', "if(!confirm(`Delete the song file", "if(false && !confirm(`Delete the song file"],
     ['Delete takes every song', "const ref = db.collection('songFiles').doc(id);\n    const batch = db.batch();", "const ref = db.collection('songFiles').doc(id);\n    const batch = db.batch(); batch.delete(db.collection('songFiles').doc('other-song'));"],
     ['leaving Manage does not stop the upload', "const stopped = () => teacherView !== 'manage';", 'const stopped = () => false;'],
     ['an older read paints over a newer one', "if(gen !== teacherSfReadGen) return;                        // a newer read owns the section\n", ''],
