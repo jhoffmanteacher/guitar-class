@@ -683,6 +683,7 @@
     'ca.fadeDirections':       { en: 'Play with the band {n} times through as the chord names fade, and keep your place on the beat.',
                                  es: 'Toca con la banda {n} veces mientras se borran los acordes y sigue el pulso sin perderte.' },
     'fade.pass':               { en: 'Time {n} of {total}', es: 'Vez {n} de {total}' },
+    'fade.climb':              { en: 'Fewer chord names at each speed.', es: 'Menos nombres de acordes en cada velocidad.' },
     'fade.show':               { en: 'Show it', es: 'Mostrar' },
     'fade.showTitle':          { en: 'Show the chord names again until the next time through.', es: 'Muestra los acordes otra vez hasta la próxima vez.' },
     'fade.done':               { en: 'Done: you played it from memory. Press Play song to start again.', es: 'Listo: la tocaste de memoria. Presiona «Tocar la canción» para empezar otra vez.' },

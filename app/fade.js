@@ -32,12 +32,28 @@ function fadePassesOf(c){
 }
 // Change i (0-based) shows on time p of n.
 function fadeKept(i, p, n){ return p < n && i % Math.pow(2, p - 1) === 0; }
+/* FADE AS YOU CLIMB (Jonathan, 2026-12-01, picked on a decision card: "Fade as you climb"; ca-54, the speed ladder).
+   A card with `card.fadeClimb: true` (and NOT card.fade) gets the same bar, the same names hidden by the same rule, but
+   the time through is the LADDER'S STEP, not a lap: step i of 4 (90, 100, 112, 125 on ca-54) is time i + 1, so every
+   name shows at 90, half at 100, about a quarter at 112 and none at 125. Practice again plays the same step, so the
+   same names. The bar has data-climb="1": fadeStarted / fadeLapDone / fadeSongEnd leave it alone (the ladder loops,
+   stops and asks; this only says which names show), and pcLadderPaint (app/cards-loop.js) sets data-pass from the
+   speed control on every speed change (fadeClimbTo). Show it works as on ca-56; the counter is one fixed line. */
+function fadeClimbOf(c){ return !!(c && c.fadeClimb === true && !c.fade); }
+function fadeClimbTo(root, stop){
+  const bar = fadeBar(root);
+  if(!bar || bar.dataset.climb !== '1') return;
+  const p = String(Math.max(1, Math.min(parseInt(bar.dataset.passes, 10) || FADE_PASSES, stop + 1)));
+  if(bar.dataset.pass !== p){ bar.dataset.pass = p; bar.dataset.show = ''; }
+  fadeApply(root);
+}
 /* The bar under the player: the counter and Show it. '' on any other card. */
 function fadeBarHtml(a, preview){
-  const n = fadePassesOf(a && a.card);
+  const climb = fadeClimbOf(a && a.card);
+  const n = climb ? 4 : fadePassesOf(a && a.card);
   if(!n) return '';
-  return `<div class="fade-bar" data-pass="1" data-passes="${n}" data-show="" data-done="">`
-    + `<span class="fade-pass" aria-live="polite">${escHtml(t('fade.pass', {n: 1, total: n}))}</span>`
+  return `<div class="fade-bar" data-pass="1" data-passes="${n}" data-show="" data-done=""${climb ? ' data-climb="1"' : ''}>`
+    + `<span class="fade-pass" aria-live="polite">${escHtml(climb ? t('fade.climb') : t('fade.pass', {n: 1, total: n}))}</span>`
     + `<button type="button" class="fade-show" aria-pressed="false" title="${escAttr(t('fade.showTitle'))}" disabled onclick="fadeShowIt(this)">${escHtml(t('fade.show'))}</button>`
     + `</div>`;
 }
@@ -63,7 +79,7 @@ function fadeApply(root){
     root.querySelectorAll(`.pc-tab .tab-cell[data-seq="${s}"] .tab-fret`).forEach(f => f.classList.toggle('fade-hid', hide));
   });
   const txt = bar.querySelector('.fade-pass');
-  if(txt) txt.textContent = done ? t('fade.done') : t('fade.pass', {n: p, total: n});
+  if(txt) txt.textContent = bar.dataset.climb === '1' ? t('fade.climb') : done ? t('fade.done') : t('fade.pass', {n: p, total: n});
   bar.classList.toggle('fade-done', done);
   const btn = bar.querySelector('.fade-show');
   if(btn){
@@ -112,7 +128,7 @@ function fadeSheetApply(root, p, n, show){
    stops at the end of the card (the whole-song stop in pcFrame). After a finished run Play starts at time 1. */
 function fadeStarted(st){
   const bar = fadeBar(st && st.root);
-  if(!bar) return;
+  if(!bar || bar.dataset.climb === '1') return;   // FADE AS YOU CLIMB: the ladder's step sets the names, not the lap
   if(bar.dataset.done === '1'){ bar.dataset.pass = '1'; bar.dataset.done = ''; bar.dataset.show = ''; }
   const n = parseInt(bar.dataset.passes, 10) || FADE_PASSES, p = parseInt(bar.dataset.pass, 10) || 1;
   st.loopTo = st.L.sections.length - 1;   // one time through is every section of the card, in order
@@ -123,7 +139,7 @@ function fadeStarted(st){
 /* pcLoopLapDone: one time through is over. The next time hides more; the last one stops at its end. */
 function fadeLapDone(st){
   const bar = fadeBar(st && st.root);
-  if(!bar) return;
+  if(!bar || bar.dataset.climb === '1') return;   // FADE AS YOU CLIMB: the ladder's step sets the names, not the lap
   const n = parseInt(bar.dataset.passes, 10) || FADE_PASSES;
   const p = Math.min(n, (parseInt(bar.dataset.pass, 10) || 1) + 1);
   bar.dataset.pass = String(p);
@@ -137,7 +153,7 @@ function fadeLapDone(st){
 /* pcFrame, at the end of the last time through (after pcStop): say it is done. true = handled. */
 function fadeSongEnd(st){
   const bar = fadeBar(st && st.root);
-  if(!bar) return false;
+  if(!bar || bar.dataset.climb === '1') return false;
   bar.dataset.done = '1';
   bar.dataset.show = '';
   fadeApply(st.root);

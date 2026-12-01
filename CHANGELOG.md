@@ -6,6 +6,12 @@ For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
 
+## 2026-12-01 — "Sweet Child" — Speed Up and Memorize It
+
+- **The speed ladder is now "Sweet Child" — Speed Up and Memorize It.** The chord names on the lyric sheet fade as
+  you climb: every name at 90 BPM, half at 100, about a quarter at 112 and none at 125. Practice again keeps the
+  same names; Show it brings them all back for that time through.
+
 ## 2026-12-01 — The Sweet Child speed ladder looks like a climb
 
 - **Sweet Child O' Mine — Speed Ladder has its own look.** The speed slider is now a staircase of tempos, 90, 100,

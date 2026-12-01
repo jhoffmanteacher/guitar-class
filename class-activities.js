@@ -7911,12 +7911,13 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-54',
     view:  'card',    // one screen: Play song + sheet + checks — see CARD above
-    title:    'Sweet Child O\' Mine — Speed Ladder',
-    title_es: 'Sweet Child O\' Mine — Escalera de velocidad',
-    intro:    'Climb to record speed on the verse and chorus together.',
-    intro_es: 'Sube a la velocidad de la grabación en la estrofa y el coro juntos.',
+    title:    '"Sweet Child" — Speed Up and Memorize It',   // Jonathan, 2026-12-01 (was "Sweet Child O' Mine — Speed Ladder")
+    title_es: '"Sweet Child" — Acelera y memorízala',
+    intro:    'Climb to record speed on the verse and chorus as the chord names fade.',
+    intro_es: 'Sube a la velocidad de la grabación en la estrofa y el coro mientras se borran los acordes.',
     card: {
       track: 'sweet-child-o-mine',
+      fadeClimb: true,     // FADE AS YOU CLIMB (app/fade.js; Jonathan, 2026-12-01): every name at 90, half at 100, about a quarter at 112, none at 125
       recordCompare: true,   // Record mine / Play mine / Play the model (Jonathan, 2026-11-27): one time through the round at the stop shown
       slowest: true,       // four-way speed control: Slowest / Slower / Slow / Normal
       slowestRate: 0.9,    // this card's bottom stop: the slow file (100) at 0.9 = 90 (the site's usual is 0.8 = 80)

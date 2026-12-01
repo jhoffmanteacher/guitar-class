@@ -208,6 +208,7 @@ function pcLadderPaint(root){
     if(i === now) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
   });
   root.classList.toggle('pc-ladder-top', done >= rungs.length - 1);
+  if(now >= 0 && typeof fadeClimbTo === 'function') fadeClimbTo(root, now);   // FADE AS YOU CLIMB (app/fade.js): fewer chord names each step up
 }
 // A tap on a step: the ladder from that tempo, from a count-in.
 function pcLadderRung(btn, i){
