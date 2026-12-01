@@ -14,7 +14,7 @@
      - once per round: the same Reveal painted 5 times moves the gap once; a second VM (a console reload) reading the
        same storage does not apply it again and draws the end position with no animation; a repaint inside the
        animation carries it on (a negative delay) and one after it draws none;
-     - a new sessionId starts at 3, guitar;
+     - a new sessionId keeps the gap and ukulele the last game ended at (only an empty device starts at 3, guitar);
      - the switch: off by default with empty storage, then the stage HTML is byte-for-byte lqStageRevealBodyHtml()'s,
        nothing moves and nothing is stored; turning it on while a Reveal shows marks that Reveal done with no move;
      - the band is on the Reveal only: lobby, question and ended stage HTML never carry it;
@@ -138,7 +138,7 @@ ok(['mc', 'fret', 'pcname', 'changes'].every(t => shapes.has(t)), `all four Reve
 {
   const P = load(makeStore(), makeStore());
   P.run('lqTSawOn = true;', 'on');
-  const at = (right, goal) => { const sid = 'line-' + right + '-' + goal; P.box.__sid = sid; const { s } = revealFor(P, 'string-id', sid, 0, 1000, right); P.run(`lqTSawGoal = ${goal};`, 'goal'); stageHtml(P, s, 'string-id'); return P.G(`lqSawState({ sessionId: ${JSON.stringify(sid)} })`); };
+  const at = (right, goal) => { P.run("localStorage.removeItem('gc-lq-sawchase-state');", 'fresh'); const sid = 'line-' + right + '-' + goal; P.box.__sid = sid; const { s } = revealFor(P, 'string-id', sid, 0, 1000, right); P.run(`lqTSawGoal = ${goal};`, 'goal'); stageHtml(P, s, 'string-id'); return P.G(`lqSawState({ sessionId: ${JSON.stringify(sid)} })`); };
   let st = at(699, 70); ok(st.gap === 2 && st.moves[0].k === 'gain', `699 of 1000 (69.9%) at goal 70: the saw gains (gap ${st.gap}, ${st.moves[0].k})`);
   st = at(700, 70); ok(st.gap === 4 && st.moves[0].k === 'pull', `700 of 1000 (exactly 70%) at goal 70: the guitar pulls ahead (gap ${st.gap}, ${st.moves[0].k})`);
   st = at(700, 75); ok(st.moves[0].k === 'gain', `700 of 1000 at goal 75: the saw gains (${st.moves[0].k})`);
@@ -197,13 +197,16 @@ ok(['mc', 'fret', 'pcname', 'changes'].every(t => shapes.has(t)), `all four Reve
   const r1 = revealFor(Q, 'string-id', 'once', 1, 10, 9).s;
   const h1 = stageHtml(Q, r1, 'string-id');
   ok(state(Q).gap === 3 && /lq-saw-a-pull/.test(h1), `the next round (90%) moves it once, a pull (gap ${state(Q).gap})`);
-  // A new game starts fresh.
+  // A new game KEEPS the distance the last game ended at (Jonathan, 2026-12-01): 3, then a pull to 4.
   Q.box.__sid = 'other-game';
   const r2 = revealFor(Q, 'string-id', 'other-game', 0, 10, 9).s;
   stageHtml(Q, r2, 'string-id');
   const fresh = Q.G('lqSawState({ sessionId: "other-game" })');
-  ok(fresh.gap === 4 && fresh.uke === false && fresh.doneQ.length === 1, `a new sessionId starts at 3 with the guitar, then moves once (gap ${fresh.gap})`);
-  // A catch, then the ukulele in the picture.
+  ok(fresh.gap === 4 && fresh.uke === false && fresh.doneQ.length === 1, `a new sessionId keeps the last game's gap (3) and guitar, then moves once (gap ${fresh.gap})`);
+  // A new game carries 4 into the next; going from 4: one miss to 3, then the old 3-from-start catch test.
+  { const carried = Q.G('lqSawState({ sessionId: "carry-check" })'); ok(carried.gap === 4 && carried.doneQ.length === 0, `a brand-new game starts at the gap the last one ended at (gap ${carried.gap})`); }
+  // A catch, then the ukulele in the picture (from a clean device: starts at 3).
+  local.removeItem('gc-lq-sawchase-state');
   Q.box.__sid = 'catchy';
   let last = '';
   for (let q = 0; q < 3; q++) { const rv = revealFor(Q, 'string-id', 'catchy', q, 10, 0).s; last = stageHtml(Q, rv, 'string-id'); }
@@ -226,7 +229,7 @@ ok(['mc', 'fret', 'pcname', 'changes'].every(t => shapes.has(t)), `all four Reve
     const fh = stageHtml(P, f, 'fret-lowE');
     ok(!fh.includes('lq-saw') && !fh.includes('lq-st-boardcol'), 'switch off: a fret Reveal has neither the band nor its column wrapper');
   }
-  ok(session.getItem('gc-lq-sawchase-state') === null, 'switch off: nothing is stored and nothing moves');
+  ok(local.getItem('gc-lq-sawchase-state') === null && session.getItem('gc-lq-sawchase-state') === null, 'switch off: nothing is stored and nothing moves');
   const p = P.G('lqSawGoalInputHtml()'); ok(p === '', 'the goal box is hidden while the switch is off');
   ok(/id="lq-sawchase"/.test(P.G('lqSawSwitchHtml()')) && !/ checked/.test(P.G('lqSawSwitchHtml()')), 'the switch checkbox is drawn unticked');
   // Turn it on while a Reveal is showing: that round is done without a move.

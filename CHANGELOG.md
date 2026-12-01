@@ -6,6 +6,12 @@ For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
 
+## 2026-12-01 — The saw chase keeps its distance between games
+
+- **Live In-Class Games: the saw no longer starts over each game.** The guitar player stays exactly as far ahead
+  of the saw as at the end of the last game. A round that meets the class goal still pulls ahead; one below it
+  lets the saw gain.
+
 ## 2026-11-30 — Watchtower Strum Pattern on the Songs page
 
 - **New on the Songs page, under More Play Along songs: Watchtower Strum Pattern.** Strum All Along the Watchtower

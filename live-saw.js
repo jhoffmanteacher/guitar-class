@@ -35,8 +35,9 @@
    - A round with nobody in the game moves nothing; neither does a round revealed while the switch was off (turning
      the switch on while a Reveal is showing marks that Reveal done without a move).
    - Each round's move is applied ONCE, the first time its Reveal is painted with the switch on. The state is kept
-     in sessionStorage (`gc-lq-sawchase-state`), so a console reload neither replays nor re-applies a round. A new
-     sessionId (a new game, or Preview, which has its own) starts again at 3, guitar.
+     in localStorage (`gc-lq-sawchase-state`), so a console reload neither replays nor re-applies a round. A new
+     sessionId (a new game, or Preview, which has its own) KEEPS the gap and ukulele the last game ended at
+     (Jonathan, 2026-12-01: progress carries between games); only the very first game starts at 3, guitar.
 
    ── The trap: lqPaintStage() rebuilds the stage's innerHTML on EVERY snapshot ──
    A late answer doc or score write repaints a Reveal that is on screen, and an animation started inside that HTML
@@ -113,14 +114,16 @@ function lqSawPercent(s, quiz){
 function lqSawState(s){
   const sid = String(s && s.sessionId != null ? s.sessionId : '');
   let st = null;
-  try { st = JSON.parse(sessionStorage.getItem(LQ_SAW_KEY_STATE)); } catch(e){ st = null; }
+  try { st = JSON.parse(localStorage.getItem(LQ_SAW_KEY_STATE)); } catch(e){ st = null; }
   if(!st || st.sessionId !== sid || !Array.isArray(st.doneQ) || !st.moves || typeof st.moves !== 'object'){
-    st = { sessionId: sid, gap: LQ_SAW_START, uke: false, doneQ: [], moves: {} };
+    // A new game keeps the distance (and the ukulele) the last game ended at (Jonathan, 2026-12-01).
+    const g = st && Number.isFinite(Number(st.gap)) ? Math.max(1, Math.min(LQ_SAW_MAX, Math.round(Number(st.gap)))) : LQ_SAW_START;
+    st = { sessionId: sid, gap: g, uke: !!(st && st.uke), doneQ: [], moves: {} };
     lqSawSave(st);
   }
   return st;
 }
-function lqSawSave(st){ try { sessionStorage.setItem(LQ_SAW_KEY_STATE, JSON.stringify(st)); } catch(e){} }
+function lqSawSave(st){ try { localStorage.setItem(LQ_SAW_KEY_STATE, JSON.stringify(st)); } catch(e){} }
 
 /* One round's move, applied to `st` (changes it). Returns the move record kept for the caption and the animation. */
 function lqSawMove(st, p, goal){
