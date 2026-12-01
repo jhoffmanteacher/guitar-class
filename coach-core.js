@@ -751,7 +751,7 @@ function coachReleaseMicIfIdle(){
     const active = (coach && (coach.phase === 'countin' || coach.phase === 'listening')) ||
                    (typeof scMicActive === 'function' && scMicActive()) ||   // the strum-pattern check (coach-strumcheck.js)
                    fretRunning || (cc && cc.micOn) || (sr && sr.micOn) || (rn && rn.micOn) ||
-                   (typeof nr !== 'undefined' && nr && nr.micOn) || psgRunning ||
+                   (nr && nr.micOn) || psgRunning ||
                    (typeof ncMicActive === 'function' && ncMicActive());   // Note Call (app.js)
     if (!active) coachMicOff();
   }, 0);
@@ -1806,30 +1806,7 @@ function gamesHideStop(){
   /* Same gap as in gamesStopMic(): a tab hidden while the later arcade files are still loading. The game state
      read below (fretRunning, cc…) is declared in those files; no game can be running yet (review R1-2). */
   if (typeof bcStop !== 'function') return;
-  /* DELIBERATE BRIDGE, remove after 2026-12-01 (todo.md lists it): `typeof nr` here and in coachReleaseMicIfIdle()
-     is a second net for a page opened before the 2026-11-16 split, which loads coach-noterunner.js itself. */
   const micHeld = fretRunning || psgRunning || (cc && cc.micOn) || (sr && sr.micOn) ||
-                  (rn && rn.micOn) || (typeof nr !== 'undefined' && nr && nr.micOn) || window.coachMicLive;
+                  (rn && rn.micOn) || (nr && nr.micOn) || window.coachMicLive;
   if (micHeld) gamesStopMic();
-}
-
-/* DELIBERATE BRIDGE, remove after 2026-12-01 (todo.md lists it): a page opened before the 2026-11-18
-   splits still holds an old part list in app/boot.js, which never names coach-score.js (and, before the first
-   split that day, coach-recordings.js), so coach-core.js asks for each missing one here, in the new list's order,
-   one after the other. It also writes them into that list (a later ensureCoachJs() waits for them, and fetches one
-   again if it failed) and makes the part the old list's loader asks for next wait for all of them, so that loader
-   runs the parts in the new order and fails with its own "could not load" message if a new part does not arrive.
-   ONE block for both parts: two blocks would each make the same next part wait, and only the first would hold it.
-   A page with the new list skips this block. Same shape as the 2026-11-16 bridges (coach-chords.js). */
-if (typeof COACH_JS_PARTS !== 'undefined' && COACH_JS_PARTS.indexOf('coach-core.js') >= 0 && typeof loadScriptOnce === 'function'){
-  const missing = ['coach-score.js', 'coach-recordings.js'].filter(p => COACH_JS_PARTS.indexOf(p) < 0);
-  if (missing.length){
-    const at = COACH_JS_PARTS.indexOf('coach-core.js') + 1, next = COACH_JS_PARTS[at];
-    COACH_JS_PARTS.splice(at, 0, ...missing);
-    const part = missing.reduce((p, src) => p.then(() => loadScriptOnce(src)), Promise.resolve());
-    if (next && typeof _lazyScripts !== 'undefined' && !_lazyScripts[next]){
-      _lazyScripts[next] = part.then(() => { delete _lazyScripts[next]; return loadScriptOnce(next); },
-                                     e => { delete _lazyScripts[next]; throw e; });
-    } else part.catch(() => {});
-  }
 }

@@ -119,18 +119,6 @@ Three of the four parts that were over 2,000 lines were split on 2026-11-16 (`te
   (`--compare` identical), `node tools/slow-load.mjs`, `tools/old-page-loop.mjs` (parked on `origin/win/w22`, not on main: on 2026-11-18 a browser test with the old list stood in), the full `node tools/checks.mjs`
   and the three mic-sim commands in `CLAUDE.md`. It touches load order: Always Reviewed. Check `tools/mic-sim/`
   and `checks.mjs` for text they pin in the section before moving it.
-- **Remove the 2026-11-16 and 2026-11-18 split bridges on or after 2026-12-01** (the 2026-11-18 one is the block at the end
-  of `coach-core.js` that loads `coach-score.js` and `coach-recordings.js` for an old page; keep the `typeof micRecAbort`
-  guard in `coachMicOff()` (`coach-score.js`) and the `typeof coachMicOff` guard in `coachClose()` even after the bridge
-  goes: coach-core.js can run before the later parts load). A page opened
-  before the two coach splits keeps the old 8-name `COACH_JS_PARTS` and never asks for `coach-chordcards.js` or
-  `coach-noterunner.js`. The bridge: the 15-line block at the end of `coach-chords.js` and of `coach-runner.js`,
-  and the `typeof` guards kept as a second net (`cbStop` / `nrStop` / `cdStop` in `gamesStopMic`; the Chord Blitz,
-  Note Runner, Finger Gym and Chord Detective chips in `gamesRenderHub`, `coach-hub.js`; `typeof nr` in
-  `gamesHideStop` and `coachReleaseMicIfIdle`, `coach-core.js`). `grep -n "DELIBERATE BRIDGE" coach-*.js` finds
-  the comment over each (6 since 2026-11-18). Remove them all in one commit, put each guarded line back as it was before the bridge
-  (the parent of the commit "Arcade: a page opened before the coach splits loads the two new parts itself"), and
-  keep the `checks.mjs` pin on the part order.
 
 ## Small things, none urgent
 
