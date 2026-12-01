@@ -103,6 +103,7 @@ How Windows works (Jonathan, 2026-11-19: "shift work to windows"):
   never to main (the Always-Reviewed review and the merge stay with the Mac). If it cannot, or nobody has written
   down the answer by 2026-12-01: Windows does it as before.
   Windows: scheduled https://claude.ai/code/routines/trig_01QaU4ym5Rto8GuhJG8MZacF for 2026-12-01 7:00 AM Pacific (Opus, pushes `ci-try/w27` only).
+  Cloud: built on ci-try/w27 (51f795eb); golden identical (1661 of 1661 files), slow-load 20 of 20 loads 0 errors, coach-take-save 9 of 9, checks pass; waiting for the Mac's review and merge.
 - [ ] **W28 — when nothing else is open: the most misleading old-name comments.** `todo.md` → "Small things" →
   "Comments that still say `app.js` / `coach.js` / `teacher.js`": in `index.html`, `tuner.js`, `guitar-diagrams.js`,
   `config-main.js`, `tabs/journey.js`, `live-quiz.js` and `fab-tools.js`, make each comment name the part
