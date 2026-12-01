@@ -92,7 +92,7 @@ How Windows works (Jonathan, 2026-11-19: "shift work to windows"):
   read; 982194ea is in both). Runs with a new signature: 0 of 35. One a11y job was red (1bac1557, 2026-11-26): a
   setup error, "the screen is not the sign-in screen", fixed by the next push 4d798297; not a finding. With the earlier
   68, 0 new signatures in 102 runs since 2026-11-19; the both-language scan above lists 0 findings.
-- [ ] **W27 — on or after 2026-12-01: remove the split bridges.** The spec is `todo.md` → "Remove the 2026-11-16
+- [x] **W27 — on or after 2026-12-01: remove the split bridges.** The spec is `todo.md` → "Remove the 2026-11-16
   and 2026-11-18 split bridges" (`grep -n "DELIBERATE BRIDGE" coach-*.js` finds 6; keep the two `typeof` guards it
   names). One commit. It touches load order: Always Reviewed (`site-reviewer`, Opus at high this week), with a golden
   snapshot before and after (`--compare` identical), `node tools/slow-load.mjs`,
@@ -103,7 +103,8 @@ How Windows works (Jonathan, 2026-11-19: "shift work to windows"):
   never to main (the Always-Reviewed review and the merge stay with the Mac). If it cannot, or nobody has written
   down the answer by 2026-12-01: Windows does it as before.
   Windows: scheduled https://claude.ai/code/routines/trig_01QaU4ym5Rto8GuhJG8MZacF for 2026-12-01 7:00 AM Pacific (Opus, pushes `ci-try/w27` only).
-  Cloud: built on ci-try/w27 (51f795eb); golden identical (1661 of 1661 files), slow-load 20 of 20 loads 0 errors, coach-take-save 9 of 9, checks pass; waiting for the Mac's review and merge.
+  Cloud: built on ci-try/w27 (51f795eb); golden identical (1661 of 1661 files), slow-load 20 of 20 loads 0 errors, coach-take-save 9 of 9, checks pass.
+  DONE 2026-12-01 (cloud, Jonathan approved the merge from the cloud): `ef2643ad` on main, Review: Reviewed (site-reviewer, 1 round; 0 BLOCKER, 0 MAJOR); `DELIBERATE BRIDGE` now finds 0 of the 6.
 - [ ] **W28 — when nothing else is open: the most misleading old-name comments.** `todo.md` → "Small things" →
   "Comments that still say `app.js` / `coach.js` / `teacher.js`": in `index.html`, `tuner.js`, `guitar-diagrams.js`,
   `config-main.js`, `tabs/journey.js`, `live-quiz.js` and `fab-tools.js`, make each comment name the part
@@ -241,7 +242,7 @@ beat; the first build was 3/4 from 1.133 s, which was a fade-in). Things to know
 - b. DONE 2026-11-27 (see the top of "Where things stand"): switch on the accessibility scan's ratchet after a week of 0 new
   signatures (W26 counts them), then one `site-reviewer` round. The Friday check also runs that night, 11 PM Pacific
   (`trig_016m5HTbmhxb2oEqDaefQurB`).
-- c. On or after 2026-12-01: remove the split bridges (W27).
+- c. DONE 2026-12-01: removed the split bridges (W27).
 - d. Whenever Jonathan decides: a Fable review (he names it; CLAUDE.md "Opusplan") of this week's Fast changes. Suggested
   targets: the live "Hear the chord change" game (friday-findings Part 5, `live-changes.js`, `6be9381a`) and the
   full-screen exit in the shared nav (Part 4, `syncExploreNav()` in `app/shell.js`, `18950838` + `f009eeb8`).
