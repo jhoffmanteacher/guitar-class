@@ -255,7 +255,7 @@ async function runCases(files){
       ok(r.lib && r.libMoved && r.song && !r.vis && !r.board && r.mark === '' && r.shape === JSON.stringify([true, true, false, false, false, false, '']),
         `merge ${g.key}: on the Songs list, never moved by songLibrary, never visible on In-Class Activities, never on the board, no Mark complete, library + optional only`);
       ok(r.entry && r.entry.bytes === d.audio.bytes && r.entry.sha256 === d.audio.sha256 && r.end <= d.audio.durationSec + 0.05, `merge ${g.key}: its audio entry is the doc's, and the card's window ends inside the file (${r.end.toFixed(2)} of ${d.audio.durationSec} s)`);
-      ok(lib.includes(`songsLibraryOpen(&quot;${id}&quot;)`) && lib.includes(escapeHtml(`"${d.title}"`)), `merge ${g.key}: a row on Songs → More Play Along songs`);
+      ok(lib.includes(`songsLibraryOpen(&quot;${id}&quot;)`) && lib.includes(`<div class="sh-tile-name">${escapeHtml(d.title)}`), `merge ${g.key}: a song card on Songs → More Play Along songs`);
       for (const lang of ['en', 'es']) {
         p.run(`setLang(${JSON.stringify(lang)})`);
         const h = p.run(`caCardBodyHtml(CLASS_ACTIVITIES.find(a => a.id === ${JSON.stringify(id)}))`);

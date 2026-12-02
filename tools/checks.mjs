@@ -14254,7 +14254,11 @@ function checkRosterSkipsTrainerStub() {
      (and still open the card); a Core song row writes nothing;
    - teacherFetchStudents keeps only whole counts 1..1000 per song from a
      student-written map (strings, negatives, NaN, huge numbers, a non-object).
-   Pinned: every library song (1 button each), 3 non-counted sign-ins, 8 doctored values. */
+   - the song cards (2026-12-02): one card and one Play Along per song, every library card opened by exactly one
+     button (a card's small link, a Core tile's link included), the default sort Title and language All, each of
+     the four sorts drawn in its order, the language buttons' counts, and a two-letter songLang on every card
+     with `library`.
+   Pinned: every library card (1 button each), 3 non-counted sign-ins, 8 doctored values. */
 /* 1eu. THE LEFT MENU IS SLIM WHERE IT HAS NOTHING TO SHOW (Look 1, Part 5,
    Jonathan, 2026-11-17). A student who never pressed the arrow (no
    railCollapsed saved) gets the slim strip off Modules and the wide menu on
@@ -14520,13 +14524,36 @@ async function checkSongPopularity(ctx) {
         /* No HTML parser here: take each row's onclick attributes out of the
            markup and un-escape them the way the browser does before running. */
         const unAttr = v => v.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-        /* One button per song since Look 1, Part 3 (2026-11-17: "one wrapping row of buttons"); a row had two before. */
-        songsLibraryHtml().split(/(?=<button type="button" class="sh-lib-btn)/).slice(1).forEach(r => {
-          const handlers = [...r.matchAll(/onclick="([^"]*)"/g)].map(m => unAttr(m[1]));
-          const res = handlers.map(h => { log.length = 0; opened.length = 0; new Function(h)(); return { log: log.slice(), opened: opened.slice() }; });
-          out.rows.push({ n: handlers.length, res });
-        });
+        /* Song cards since 2026-12-02 (mockup A): every handler that opens a library card, on the cards (the Play Along
+           button, a second card of the same song as a small link) and on the Core tiles (a card with coreTile, ca-58).
+           Each one is clicked through its own onclick; together they must open every library card exactly once. */
+        out.defaults = { sort: songsLibSort, lang: songsLibLang };
         const lib = (window.CLASS_ACTIVITIES || []).filter(caIsLibrarySong);
+        const markup = songsLibraryHtml() + [...new Set(lib.map(a => a.coreTile).filter(Boolean))].map(songsCoreTileLinksHtml).join('');
+        out.cards = (songsLibraryHtml().match(/class="sh-tile sh-lib-card"/g) || []).length;
+        out.mains = (songsLibraryHtml().match(/class="song-vid-btn sh-play-btn sh-lib-play/g) || []).length;
+        out.songs = songsLibSongs().length;
+        [...markup.matchAll(/onclick="([^"]*songsLibraryOpen[^"]*)"/g)].forEach(m => {
+          const h = unAttr(m[1]);
+          log.length = 0; opened.length = 0; new Function(h)();
+          out.rows.push({ n: 1, res: [{ log: log.slice(), opened: opened.slice() }] });
+        });
+        /* The sort and language buttons, run for real: each order is checked on the songs it drew. */
+        const order = () => songsLibSongs();
+        out.sorts = {};
+        for (const k of SONGS_LIB_SORTS) {
+          songsLibSort = k;
+          const html = songsLibraryHtml(), all = order();
+          const drawn = [...html.matchAll(/<div class="sh-tile-name">([^<]*)/g)].map(m => m[1].trim());
+          out.sorts[k] = drawn.map(n => all.find(x => escHtml(x.title) === n)).map(x => x && { t: x.title, a: x.artist, d: x.added, c: x.chords.length });
+          out.sorts[k + ':pressed'] = (html.match(/aria-pressed="true" onclick="songsLibSetSort\\(&quot;([a-z]+)&quot;\\)/) || [])[1] || '';
+        }
+        songsLibSort = 'title';
+        out.langs = {};
+        for (const k of ['all', 'es', 'en']) { songsLibLang = k; out.langs[k] = (songsLibraryHtml().match(/class="sh-tile sh-lib-card"/g) || []).length; }
+        songsLibLang = 'all';
+        out.langOf = Object.fromEntries(order().map(x => [x.title, x.lang]));
+        out.noLang = (window.CLASS_ACTIVITIES || []).filter(a => (a.library === true || a.library === false) && !(typeof a.songLang === 'string' && /^[a-z]{2}$/.test(a.songLang))).map(a => a.id);
         for (const [k, user, prev] of [['teacher', { uid: 't', email: TEACHER_EMAIL }, null], ['bypass', { uid: 'd', email: 'dev@x' }, true], ['signed out', null, false]]) {
           currentUser = user; isGatePreviewer = prev === null ? keep.gp : () => prev;
           log.length = 0; opened.length = 0;
@@ -14540,10 +14567,21 @@ async function checkSongPopularity(ctx) {
     rows = JSON.parse(rows);
   } catch (e) { flag('1ch could not run songsLibraryHtml/songsLibraryOpen: ' + e.message); return; }
   if (!rows.lib.length) flag('no library song to test (every card with library: true hidden or retired?)');
-  if (rows.rows.length !== rows.lib.length) flag(`songsLibraryHtml drew ${rows.rows.length} rows for ${rows.lib.length} library songs`);
+  if (rows.rows.length !== rows.lib.length) flag(`the Songs page has ${rows.rows.length} buttons that open a library card for ${rows.lib.length} library cards (want one each)`);
+  if (rows.cards !== rows.songs || rows.mains !== rows.songs) flag(`songsLibraryHtml drew ${rows.cards} song cards with ${rows.mains} Play Along buttons for ${rows.songs} songs (want one card and one button per song)`);
+  if (rows.defaults.sort !== 'title' || rows.defaults.lang !== 'all') flag(`the song cards open on sort "${rows.defaults.sort}", language "${rows.defaults.lang}" (want "title" and "all")`);
+  if (rows.noLang.length) flag(`cards with \`library\` and no two-letter songLang: ${rows.noLang.join(', ')} (class-activities.js, LIBRARY)`);
+  const cmpB = (x, y) => x.localeCompare(y, undefined, { sensitivity: 'base' });
+  const inOrder = (k, ok2) => { const l = rows.sorts[k]; if (l.some(x => !x) || l.length !== rows.songs) { flag(`sort ${k}: drew ${l.length} cards, some not matched to a song`); return; } for (let i = 1; i < l.length; i++) if (!ok2(l[i - 1], l[i])) { flag(`sort ${k}: "${l[i - 1].t}" before "${l[i].t}" is out of order`); return; } };
+  inOrder('title', (a, b) => cmpB(a.t, b.t) <= 0);
+  inOrder('artist', (a, b) => (!a.a - !b.a) < 0 || ((!a.a === !b.a) && (cmpB(a.a, b.a) < 0 || (cmpB(a.a, b.a) === 0 && cmpB(a.t, b.t) <= 0))));
+  inOrder('added', (a, b) => a.d > b.d || (a.d === b.d && cmpB(a.t, b.t) <= 0));
+  inOrder('chords', (a, b) => (!a.c - !b.c) < 0 || ((!a.c === !b.c) && (a.c < b.c || (a.c === b.c && cmpB(a.t, b.t) <= 0))));
+  for (const k of ['title', 'artist', 'added', 'chords']) if (rows.sorts[k + ':pressed'] !== k) flag(`sort ${k}: the pressed button is "${rows.sorts[k + ':pressed']}"`);
+  const nLang = l => Object.values(rows.langOf).filter(x => x === l).length;
+  if (rows.langs.all !== rows.songs || rows.langs.es !== nLang('es') || rows.langs.en !== nLang('en')) flag(`language buttons drew ${JSON.stringify(rows.langs)} cards for ${JSON.stringify(rows.langOf)}`);
   rows.rows.forEach((r, i) => {
-    const id = rows.lib[i];
-    if (r.n !== 1) flag(`library song ${i + 1} has ${r.n} buttons (want one: ▶ and its name)`);
+    if (r.n !== 1) flag(`library button ${i + 1} has ${r.n} handlers`);
     r.res.forEach((x, j) => {
       const w = x.log[0];
       const okWrite = x.log.length === 1 && w.c === 'progress' && w.id === 'stu-1' && w.merge && w.data && w.data.songOpens && Object.keys(w.data.songOpens).length === 1 && w.data.songOpens[x.opened[0]] && w.data.songOpens[x.opened[0]].__inc === 1 && Object.keys(w.data).sort().join() === 'email,name,songOpens' && w.data.email === 'stu@x.test';
@@ -14653,7 +14691,7 @@ async function checkSongPopularity(ctx) {
       if (mode === 'set rejects' && !v.caught) flag('set rejects: the write promise has no .catch — a refused write raises the global error banner');
     }
   }
-  if (bad === 0) ok(`${rows.rows.length} library songs rendered, ${rows.rows.length} buttons clicked (one per song) \u2014 each writes one songOpens increment(1) merge to the student's own progress doc and opens its card; the teacher, the dev bypass and a signed-out visitor write nothing; ${core.clicks} Core Play Along clicks write nothing; the console keeps 4 of 8 doctored counts (3, "5"\u21925, 2.9\u21922, 1e9\u21921000); the console Songs view draws 3 exact count lines (an archived student left out); the card opens in 4 failure modes`);
+  if (bad === 0) ok(`${rows.lib.length} library cards as ${rows.songs} song cards (${rows.langs.es} Spanish, ${rows.langs.en} English), opening on Title and All; 4 sorts drawn in order; ${rows.rows.length} buttons clicked (one per library card, Core tile links included) \u2014 each writes one songOpens increment(1) merge to the student's own progress doc and opens its card; the teacher, the dev bypass and a signed-out visitor write nothing; ${core.clicks} Core Play Along clicks write nothing; the console keeps 4 of 8 doctored counts (3, "5"\u21925, 2.9\u21922, 1e9\u21921000); the console Songs view draws 3 exact count lines (an archived student left out); the card opens in 4 failure modes`);
 }
 /* 1fu. USAGE COUNTS (Jonathan, 2026-11-27, "build this part"). A deliberate
    open of a tool adds 1 to toolOpens[<id>] in the student's OWN progress doc

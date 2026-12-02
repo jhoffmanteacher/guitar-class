@@ -412,32 +412,129 @@ async function renderSongsHub(){
   if(typeof srLoad === 'function') srLoad();
 }
 /* "More Play Along songs" — the song library (see caIsLibrarySong), between
-   the Core songs and the Choice menu. One row per library card: the song's
-   name (the card title up to its " — ") and a Play Along link to the card,
-   A–Z. No cards, no section.
+   the Core songs and the Choice menu. Song cards (Jonathan, 2026-12-02, mockup A of three; it replaces the one
+   wrapping row of buttons of Look 1, Part 3, 2026-11-17): one card per SONG, like the Core tiles above it: a colour
+   block with the number of chords (decoration, aria-hidden), the title, the artist, the chords, ONE Play Along
+   button, "Done" once the card is done, "New" for a song added in the last SONGS_LIB_NEW_DAYS days.
+   - One song, two cards (Las Mañanitas: the chord ladder ca-34 and the Play Along ca-35): one card. Its main
+     button opens the card with a practice card (`card`), the other is a small link under it ("Chord practice" for a
+     card without one, else the part of its title after " — "). Grouped by the song's name, the title up to " — ".
+   - A card with `coreTile: '<journey slug>'` (ca-58, Watchtower Strum Pattern: not a song) is not on this list: it is
+     a small link on that Core song's tile (songsCoreTileLinksHtml, called by songsCoreActsHtml).
+   - Its own sort buttons (songsLibSort: Title, Artist, Date added (newest first), Fewest chords) and language buttons
+     (songsLibLang: All, Spanish, English; shown only when both are on the list). Kept while the page is open, never
+     stored: a reload opens on Title and All (checks.mjs 1ch pins the default).
+   Every click still goes through songsLibraryOpen (the song-open count).
    This is NOT the "Play Along with the TAB/Chords" list removed 2026-10-05
    (every part card, Core songs included); Core songs still open only from
-   their own rows, and only `library: true` cards are listed here. */
+   their own tiles, and only `library: true` cards are listed here. */
+const SONGS_LIB_SORTS = ['title', 'artist', 'added', 'chords'];
+const SONGS_LIB_NEW_DAYS = 7;
+let songsLibSort = 'title';
+let songsLibLang = 'all';
+function songsLibSetSort(k){ if(SONGS_LIB_SORTS.includes(k)) songsLibSort = k; songsLibRepaint(); }
+function songsLibSetLang(k){ songsLibLang = (k === 'es' || k === 'en') ? k : 'all'; songsLibRepaint(); }
+function songsLibRepaint(){
+  const lib = document.querySelector('#songs-screen .sh-lib-slot');
+  if(lib) lib.innerHTML = songsLibraryHtml();
+}
+const SONGS_LIB_CHORD_RE = /^[A-G][#b]?(m|5|7|m7|maj7|sus2|sus4|dim|aug|6|9|add9)?$/;
+/* The chords a card plays, in the order they first sound: every note of its sections with a chord name and three or
+   more strings (a power chord: two or more). Single notes and two-note bass moves (B/E) are not chords. */
+function songsLibChords(a){
+  const out = [];
+  ((a.card && a.card.sections) || []).forEach(s => (s.notes || []).forEach(n => {
+    const nm = n && typeof n.note === 'string' ? n.note : '';
+    const k = n && Array.isArray(n.frets) ? n.frets.length : 0;
+    if(SONGS_LIB_CHORD_RE.test(nm) && (k >= 3 || (k >= 2 && /5$/.test(nm))) && !out.includes(nm)) out.push(nm);
+  }));
+  return out;
+}
+/* A song's language: `songLang` on a coded card ('es', 'en', or another code: All only). A built song has none, so it
+   is read from its words: Hangul in the title or artist is Korean; Spanish letters (á é í ó ú ñ ¿ ¡) in the title or
+   artist, or more Spanish than English small words in its lyrics, is Spanish; anything else is English. */
+const SONGS_LIB_ES_WORDS = new Set(['que', 'el', 'la', 'los', 'las', 'de', 'mi', 'tu', 'y', 'en', 'un', 'una', 'yo', 'me', 'te', 'se', 'por', 'con', 'para', 'es', 'no', 'lo', 'mas', 'del']);
+const SONGS_LIB_EN_WORDS = new Set(['the', 'and', 'you', 'i', 'to', 'my', 'me', 'in', 'it', 'of', 'is', 'on', 'your', 'a', 'we', 'be', 'all', 'with', 'for', 'that', 'no']);
+function songsLibLangOf(a, title, artist){
+  if(typeof a.songLang === 'string' && a.songLang) return a.songLang;
+  const words = title + ' ' + artist;
+  if(/[ᄀ-ᇿ㄰-㆏가-힯]/.test(words)) return 'ko';
+  if(/[áéíóúñ¿¡]/i.test(words)) return 'es';
+  let es = 0, en = 0;
+  ((a.card && a.card.sections) || []).forEach(s => (s.rowLabels || []).forEach(l => String(l || '').toLowerCase().split(/[^a-záéíóúüñ']+/).forEach(w => {
+    if(SONGS_LIB_ES_WORDS.has(w)) es++;
+    if(SONGS_LIB_EN_WORDS.has(w)) en++;
+  })));
+  return es > en ? 'es' : 'en';
+}
+/* The library's songs, one entry per song: { main, extras, title, artist, chords, added, lang, done }. */
+function songsLibSongs(){
+  const cards = (window.CLASS_ACTIVITIES || []).filter(a => caIsLibrarySong(a) && !a.coreTile);
+  const groups = new Map();
+  cards.forEach(a => {
+    const full = caTitle(a), cut = full.indexOf(' — ');
+    const short = cut > 0 ? full.slice(0, cut) : full;
+    if(!groups.has(short)) groups.set(short, []);
+    groups.get(short).push({ a, part: cut > 0 ? full.slice(cut + 3) : '' });
+  });
+  return [...groups.entries()].map(([short, list]) => {
+    const main = (list.find(x => x.a.card) || list[0]);
+    const m = /^["“](.+?)["”](?:\s+-\s+(.+))?$/.exec(short);
+    const title = m ? m[1] : short, artist = m && m[2] ? m[2] : '';
+    return {
+      main: main.a, title, artist,
+      extras: list.filter(x => x !== main).map(x => ({ a: x.a, label: x.a.card ? (x.part || title) : t('hub.libChordPractice') })),
+      chords: songsLibChords(main.a),
+      added: songAddedOf(main.a) || SONG_ADDED_DEFAULT,
+      isNew: !!songAddedOf(main.a) && (Date.now() - new Date(songAddedOf(main.a) + 'T00:00:00').getTime()) < SONGS_LIB_NEW_DAYS * 864e5,
+      lang: songsLibLangOf(main.a, title, artist),
+      done: classActivities[main.a.id] === true,
+    };
+  });
+}
 function songsLibraryHtml(){
-  const cards = (window.CLASS_ACTIVITIES || []).filter(caIsLibrarySong);
-  if(!cards.length) return '';
-  const short = a => caTitle(a).split(' — ')[0];
-  // Two cards for one song (Las Mañanitas has a chord ladder and a Play
-  // Along) show their full titles, so the rows can be told apart.
-  const name = a => cards.filter(b => short(b) === short(a)).length > 1 ? caTitle(a) : short(a);
-  /* A-Z; with the sort bar on "Date added", newest first, then A-Z (2026-11-23: the built songs and the coded
-     Play Along songs live here, not in the Choice menu the sort bar heads). */
-  const day = a => songAddedOf(a) || SONG_ADDED_DEFAULT;
-  cards.sort((x, y) => (songsSortKey === 'added' && day(y).localeCompare(day(x))) || name(x).localeCompare(name(y)));
-  /* One wrapping row of buttons, one per song, in this order (Look 1, Part 3,
-     2026-11-17): ▶ and the song's name, ✓ once done. Until then each song was
-     a row with its name and a Play Along button, both opening the card. The
-     click still goes through songsLibraryOpen (the song-open count). */
-  const btns = cards.map(a => {
-    const done = classActivities[a.id] === true;
-    return `<button type="button" class="sh-lib-btn${done ? ' done' : ''}" onclick="songsLibraryOpen(${jsonAttrArg(a.id)})"><span class="svb-play" aria-hidden="true">&#x25B6;</span>${escHtml(name(a))}${done ? ` <svg class="sh-play-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${escAttr(t('hub.playAlongDone'))}"><path d="M5 12.5l4.5 4.5L19 7"/></svg>` : ''}</button>`;
-  }).join('');
-  return `<div class="sh-sec-title" role="heading" aria-level="3">${t('hub.libraryTitle')}</div><div class="sh-lib-row">${btns}</div>`;
+  const all = songsLibSongs();
+  if(!all.length) return '';
+  const hasBoth = all.some(s => s.lang === 'es') && all.some(s => s.lang === 'en');
+  const lang = hasBoth ? songsLibLang : 'all';
+  const cmp = (x, y) => x.localeCompare(y, undefined, { sensitivity: 'base' });
+  const byTitle = (x, y) => cmp(x.title, y.title);
+  const SORTS = {
+    title:  byTitle,
+    artist: (x, y) => (!x.artist - !y.artist) || cmp(x.artist, y.artist) || byTitle(x, y),
+    added:  (x, y) => cmp(y.added, x.added) || byTitle(x, y),
+    chords: (x, y) => (!x.chords.length - !y.chords.length) || (x.chords.length - y.chords.length) || byTitle(x, y),
+  };
+  const sortKey = SORTS[songsLibSort] ? songsLibSort : 'title';
+  /* A song's colour stays with it whatever the sort or language: its place in the A-Z list of all of them, so two
+     songs side by side in A-Z never share one (the Core tiles' six colours). */
+  const colour = new Map([...all].sort(byTitle).map((x, i) => [x, i % 6]));
+  const songs = all.filter(s => lang === 'all' || s.lang === lang).sort(SORTS[sortKey]);
+  const seg = (fn, key, cur, label) => `<button type="button" class="sh-lib-btn sh-sort-btn" aria-pressed="${key === cur}" onclick="${fn}(${jsonAttrArg(key)})">${label}</button>`;
+  const sortBar = `<div class="sh-sort-row" role="group" aria-label="${escAttr(t('hub.sortBy'))}"><span class="sh-sort-label">${t('hub.sortBy')}</span>${SONGS_LIB_SORTS.map(k => seg('songsLibSetSort', k, sortKey, t('hub.sort.' + k))).join('')}</div>`;
+  const langBar = hasBoth ? `<div class="sh-sort-row" role="group" aria-label="${escAttr(t('hub.libLang'))}">${['all', 'es', 'en'].map(k => seg('songsLibSetLang', k, lang, t('hub.libLang.' + k))).join('')}</div>` : '';
+  const check = `<svg class="sh-play-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>`;
+  const card = s => {
+    const n = s.chords.length;
+    const pic = n ? `<b>${n}</b><small>${t(n === 1 ? 'hub.libChordWord' : 'hub.libChordsWord')}</small>` : SH_NOTE_SVG;
+    const chords = n ? `<div class="sh-lib-chords">${s.chords.map(c => `<span>${escHtml(c)}</span>`).join('')}</div>` : '';
+    const extras = s.extras.map(x => `<button type="button" class="sh-tile-link" onclick="songsLibraryOpen(${jsonAttrArg(x.a.id)})">${escHtml(x.label)}</button>`).join('');
+    return `<div class="sh-tile sh-lib-card"><span class="sh-tile-pic sh-lib-pic sh-c${colour.get(s)}" aria-hidden="true">${pic}</span><div class="sh-tile-body">`
+      + `<div class="sh-tile-name">${escHtml(s.title)}${s.isNew ? ` <span class="sh-lib-new">${t('hub.libNew')}</span>` : ''}</div>`
+      + (s.artist ? `<div class="sh-tile-artist">${escHtml(s.artist)}</div>` : '') + chords
+      + `<div class="sh-lib-acts"><button type="button" class="song-vid-btn sh-play-btn sh-lib-play${s.done ? ' done' : ''}" onclick="songsLibraryOpen(${jsonAttrArg(s.main.id)})"><span class="svb-play" aria-hidden="true">&#x25B6;</span>${t('hub.playAlong')}</button>`
+      + (s.done ? `<span class="sh-lib-done">${check}${t('hub.playAlongDone')}</span>` : '') + `</div>`
+      + (extras ? `<div class="sh-tile-links">${extras}</div>` : '') + `</div></div>`;
+  };
+  return `<div class="sh-lib-head"><div class="sh-sec-title" role="heading" aria-level="3">${t('hub.libraryTitle')}</div><div class="sh-lib-tools">${sortBar}${langBar}</div></div>`
+    + `<div class="sh-lib-grid">${songs.map(card).join('')}</div>`;
+}
+/* The small links a Core tile carries for library cards with `coreTile` = its Journey slug (ca-58, Watchtower Strum
+   Pattern, on the Watchtower tile): the card's `tileLink` / `tileLink_es` words, through songsLibraryOpen. */
+function songsCoreTileLinksHtml(slug){
+  if(!slug) return '';
+  return (window.CLASS_ACTIVITIES || []).filter(a => a.coreTile === slug && caIsLibrarySong(a))
+    .map(a => `<button type="button" class="sh-tile-link" onclick="songsLibraryOpen(${jsonAttrArg(a.id)})">${escHtml(tf(a, 'tileLink') || caTitle(a))}</button>`).join('');
 }
 
 /* Songs-hub difficulty group open/close (header button). */
@@ -505,7 +602,7 @@ function songsCoreActsHtml(sg, idx){
   const journey = cls => sg.journeyUrl ? `<button type="button" class="${cls}" onclick="songsHubVid(${idx},'journey')" title="${escAttr(t('songs.oneSongLayers'))}">${cls.includes('sh-tile-link') ? '' : SH_JOURNEY_SVG + ' '}${t('songs.songJourney')}</button>` : '';
   const main = play || journey('song-vid-btn journey sh-tile-main');
   const links = (sg.backingUrl ? `<button type="button" class="sh-tile-link" onclick="songsHubVid(${idx},'backing')">${t('hub.backingSolos')}${sg.backingKey ? ` (${escHtml(sg.backingKey)})` : ''}</button>` : '')
-    + (play ? journey('sh-tile-link') : '');
+    + (play ? journey('sh-tile-link') : '') + songsCoreTileLinksHtml(songJourneySlug(sg));
   return main + (links ? `<div class="sh-tile-links">${links}</div>` : '');
 }
 function songsHubOpenCard(id){
