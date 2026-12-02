@@ -5,6 +5,13 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-02 — More Play Along songs are cards
+
+- **Each song under "More Play Along songs" is now a card**, like the Core songs above it. A card shows the title, the artist, the chords the song uses and a Play Along button. "New" marks a song added in the last week, and "Done" shows once you have finished it.
+- **Sort the songs by Title, Artist, Date added or Fewest chords.** Pick All, Spanish or English to see only the songs in that language.
+- **Las Mañanitas is one card.** Play Along opens the song; Chord practice under it opens the A, E7 and D practice.
+- **Watchtower Strum Pattern moved to the All Along the Watchtower card** in Core songs, as the link "Strum pattern."
+
 ## 2026-12-02 — "Let It Be" on the Songs page
 
 - **"Let It Be" (The Beatles) is on the Songs page under "More Play Along songs."** It plays with the real recording for the whole song: C, G, Am and F, two beats a chord. It opens on Power chords, and it has a slower speed if you need it.

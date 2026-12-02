@@ -161,7 +161,9 @@ function teacherActivityPlace(id){
     const off=teacherActivityDeleted(id,cfg)?'deleted':teacherActivityArchived(id,cfg)?'archived':(cfg.hiddenActivities||{})[id]===true?'Hidden':'';
     return (off
       ? `A Songs-page song, ${off} \u2014 no student sees it.`
-      : 'A Songs-page song \u2014 every student can open it from the Songs page, under More Play Along songs.')+noGate;
+      : a.coreTile
+        ? 'A Songs-page card \u2014 every student can open it from the Songs page, as a small link on a Core song tile.'
+        : 'A Songs-page song \u2014 every student can open it from the Songs page, under More Play Along songs.')+noGate;
   }
   if(a && caIsTeacherSong(a, cfg.classSongs||{}))
     return 'A Teacher view songs card \u2014 no student sees it until you use Move to Class activities.'+noGate;
