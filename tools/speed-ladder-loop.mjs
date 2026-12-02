@@ -13,7 +13,7 @@
    (the audio plays in real time).
 
      node tools/speed-ladder-loop.mjs                    measure this checkout (CHROME=<Chrome for Testing>)
-     node tools/speed-ladder-loop.mjs --shots <dir>      also save screenshots at 1366x657 (opened, playing, the prompt, the three views, Spanish)
+     node tools/speed-ladder-loop.mjs --shots <dir>      also save screenshots at 1366x657 (opened, playing, the prompt, Spanish)
      node tools/speed-ladder-loop.mjs --fast             90, Practice again, Got it to 100: two and a half minutes
 
    Silent: Chrome is started with --mute-audio, so nothing plays out loud; the audio clock still runs in real time.
@@ -205,14 +205,8 @@ async function main() {
   await E('pcStop()'); await sleep(300);
 
   if (SHOTS) {
-    // The other views and Spanish, stopped, on the first stop; the cut sheet alone.
+    // Spanish, stopped, on the first stop (the card is the lyric sheet only since 2026-12-01: no Chords / Tab views).
     await E('pcStop()');
-    await E(`caSetCardView('${ID}', 'chords', document.querySelector('.ca-card[open][data-id="${ID}"] .ca-view-switch [data-view="chords"]'))`); await sleep(800);
-    await shot('04-chords-view');
-    await E(`caSetCardView('${ID}', 'tab', document.querySelector('.ca-card[open][data-id="${ID}"] .ca-view-switch [data-view="tab"]'))`); await sleep(800);
-    await shot('05-tab-view');
-    await E(`caSetCardView('${ID}', 'lyrics', document.querySelector('.ca-card[open][data-id="${ID}"] .ca-view-switch [data-view="lyrics"]'))`); await sleep(2500);
-    await shot('06-lyrics-view');
     await E(`(setLang('es'), renderClassActivities(), caFocusActivity('${ID}'), true)`); await sleep(2800);
     await shot('07-spanish');
     await E(`(setLang('en'), renderClassActivities(), caFocusActivity('${ID}'), true)`); await sleep(1500);
