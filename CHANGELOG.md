@@ -5,6 +5,9 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-02 — "Let It Be" on the Songs page
+
+- **"Let It Be" (The Beatles) is on the Songs page under "More Play Along songs."** It plays with the real recording for the whole song: C, G, Am and F, two beats a chord. It opens on Power chords, and it has a slower speed if you need it.
 
 ## 2026-12-01 — Three new Play Along songs: "La Bamba", "House of the Rising Sun" and "De Colores"
 

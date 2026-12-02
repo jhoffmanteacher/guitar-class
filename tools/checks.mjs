@@ -12595,7 +12595,7 @@ function checkCardKeysAndTickPop(ctx, sets, i18nTable) {
    More Play Along songs), and the card counts no ticks (caTickKeys = [], so
    no "n of m", no nudge). A Focus ladder still ends in "Got it — next step"
    and Mark complete. Pinned card counts. */
-const NO_CHECKLIST_CARDS = 42, NO_CHECKLIST_EXTRA = 20;   // 2026-12-01: extra +6, ca-59..ca-61 on the Songs page (EN + ES); cards +2, ca-62 (Let It Be, a class activity: Core songs stay out of the library). 2026-12-01: -2, ca-56 deleted (EN + ES). 2026-11-30: extra +2, ca-58 on the Songs page (EN + ES). 2026-11-26: +2, ca-56, the memory fade (EN + ES). 2026-11-24: +2, ca-54 (EN + ES)
+const NO_CHECKLIST_CARDS = 40, NO_CHECKLIST_EXTRA = 22;   // 2026-12-02: ca-62 (Let It Be) moved to the Songs page: cards -2, extra +2. 2026-12-01: extra +6, ca-59..ca-61 on the Songs page (EN + ES); cards +2, ca-62. 2026-12-01: -2, ca-56 deleted (EN + ES). 2026-11-30: extra +2, ca-58 on the Songs page (EN + ES). 2026-11-26: +2, ca-56, the memory fade (EN + ES). 2026-11-24: +2, ca-54 (EN + ES)
 function checkNoChecklist(ctx) {
   head('1ct. Practice cards have no checklist, only Mark complete; extra songs have neither');
   let bad = 0, cards = 0, extra = 0;
@@ -17286,7 +17286,9 @@ function checkSongLibrary() {
   /* The one exception, Jonathan's call (2026-11-30: "put it in the songs part of the website so students can access
      it whenever"): ca-58, the Watchtower strum pattern, a strum drill on the Core song's track, not its play-along.
      Still refused if it gains a journey, wholeSong or a sheet (caIsSongCard would drop it silently). */
-  const CORE_LIBRARY_OK = ['ca-58'];
+  /* And ca-62, the "Let It Be" play-along (Jonathan, 2026-12-02, decision card: "Songs page, like the others"). It has no
+     journey, wholeSong or sheet, so the Journey page's song links are unchanged. */
+  const CORE_LIBRARY_OK = ['ca-58', 'ca-62'];
   let lib = 0;
   for (const a of activities) {
     if (!a || a.library === undefined) continue;

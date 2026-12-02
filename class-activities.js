@@ -8497,7 +8497,8 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-62',
     view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    // No `library`: Let It Be is a Core song, and Core songs stay out of the library (checks.mjs 1bq). It waits on the board's Built list until Jonathan places it.
+    library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY above. A Core song: Jonathan's exception (2026-12-02), checks.mjs 1bq CORE_LIBRARY_OK
+    added: '2026-12-02',    // the Songs page's "Date added" — see LIBRARY above
     optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
     chordStart: 'power',   // opens on Power chords until the student picks — see CHORD VERSIONS above
     chordVersions: {
