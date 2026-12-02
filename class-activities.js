@@ -8811,14 +8811,9 @@ window.CLASS_ACTIVITIES = [
   });
 })();
 
-/* ca-54 (Sweet Child O' Mine — Speed Ladder): its own view is the lyric sheet; Chords (the chord grid) and Tab (its own
-   power chords note by note) are its other views, both on the card's own two sections (1er). */
-(function(){
-  const a = window.CLASS_ACTIVITIES.find(x => x.id === 'ca-54');
-  if(!a) return;
-  const cap = { caption: 'The verse and chorus in power chords', caption_es: 'La estrofa y el coro con acordes de potencia' };
-  a.card.otherViews = { chords: { ...cap }, tab: { ...cap } };
-})();
+/* ca-54 ("Sweet Child" — Speed Up and Memorize It): the lyric sheet ONLY (Jonathan, 2026-12-01: "Remove chords and tab
+   views and only keep lyrics sheet"; it had Chords and Tab as otherViews since 2026-11-24, which showed every chord name
+   the card fades). No view switch. */
 
 /* All Along the Watchtower — the Neil Young version of ca-26, ca-29 and ca-40
    (Jonathan, 2026-10-30: "a toggle switch to switch between the Neil Young

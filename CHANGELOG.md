@@ -18,6 +18,7 @@ see `WORKFLOW.md` and the git commit log.
   you climb: every name at 90 BPM, half at 100, about a quarter at 112 and none at 125. Practice again keeps the
   same names; Show it brings them all back for that time through.
 - **The separate Sweet Child Memory Fade activity is gone.** Its fading chord names are part of this one now.
+- **It shows the lyric sheet only.** The Chords and Tab views are gone, so the chord names you are memorizing stay hidden.
 
 ## 2026-12-01 — The Sweet Child speed ladder looks like a climb
 

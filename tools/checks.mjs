@@ -13923,8 +13923,7 @@ function checkCardViews(ctx, i18nTable) {
   // tabOwn: the Tab view is the card's own power chords written as tab (Jonathan, 2026-11-18, W23 question 3): no sections of its own, every note a chord shape, every fret drawn.
   // rec: a card with the Jimi / Neil switch too (Jonathan, 2026-11-18, W23 question 1): each other recording's own views.
   const EXPECT = { 'ca-29': { own: 'chords', list: ['chords', 'tab', 'lyrics'], tabOwn: true, rec: { neil: { own: 'chords', list: ['chords', 'tab'], tabOwn: true } } },
-    'ca-30': { own: 'chords', list: ['chords', 'tab', 'lyrics'], tabOwn: true }, 'ca-32': { own: 'chords', list: ['chords', 'tab'], tabOwn: true }, 'ca-33': { own: 'chords', list: ['chords', 'tab', 'lyrics'], tabOwn: true },
-    'ca-54': { own: 'lyrics', list: ['chords', 'tab', 'lyrics'], tabOwn: true } };   // 2026-11-24: the speed ladder's own view is its lyric sheet
+    'ca-30': { own: 'chords', list: ['chords', 'tab', 'lyrics'], tabOwn: true }, 'ca-32': { own: 'chords', list: ['chords', 'tab'], tabOwn: true }, 'ca-33': { own: 'chords', list: ['chords', 'tab', 'lyrics'], tabOwn: true } };   // 2026-12-01: ca-54 (lyrics, chords, tab since 2026-11-24) is the lyric sheet only
   const VIEW_KEYS = { tab: ['counts'], chords: ['everyStrum', 'restWord'], lyrics: ['sheet', 'sheetChords', 'sheetColumns', 'sheetNamedAgain', 'directions', 'directions_es'] };   // directions: the Lyrics view says how to read the sheet (Jonathan, 2026-11-30)
   const COMMON = ['caption', 'caption_es', 'sections'];
   const LABEL = { chords: 'ca.viewChords', tab: 'ca.viewTab', lyrics: 'ca.viewLyrics' };
