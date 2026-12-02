@@ -11699,7 +11699,7 @@ const DB_PAGE_TEST_SRC = String.raw`(function(){
    caOnToggle resets the switches when a card closes (pcLoopReset), so every opening starts off. Every string the
    part uses is in i18n.js in English and Spanish. The behaviour itself (laps on the bar line, the steps) is
    tools/playalong-loop.mjs's (R15) and the smoke's. */
-const EB_CARDS_WITH = 25, EB_CARDS_WITHOUT = 4;   // 2026-11-30: +1, ca-58 (the Watchtower strum pattern, ca-40's sections).  2026-11-26: ca-56 (the memory fade) draws no section buttons and no switches. 2026-11-24: ca-54 (the speed ladder, ONE round) draws no section buttons and no switches (1fc)
+const EB_CARDS_WITH = 25, EB_CARDS_WITHOUT = 3;   // 2026-12-01: -1, ca-56 deleted. 2026-11-30: +1, ca-58 (the Watchtower strum pattern, ca-40's sections).  2026-11-26: ca-56 (the memory fade) draws no section buttons and no switches. 2026-11-24: ca-54 (the speed ladder, ONE round) draws no section buttons and no switches (1fc)
 const EB_STRINGS = ['pc.loop', 'pc.build', 'pc.buildTitle', 'pc.hold', 'pc.holdTitle', 'pc.looping', 'pc.lapOf', 'pc.lapAt', 'pc.keys.loop'];
 function checkLoopSpeed(ctx, i18nTable) {
   head('1eb. Loop this part / Build up speed: only on cards with section buttons, off by default, nothing stored');
@@ -12122,7 +12122,7 @@ function checkSpeedLadder(ctx, i18nTable) {
    (pcLoopReset, app/cards-loop.js). Every other day it is drawn byte for byte as with no date at all (Normal, switches
    off), and never on a library card, ca-54's rounds or the console preview. RUN, not read: every view:'card' entry is
    drawn with its date set to today, to yesterday and to nothing. The real browser walk is tools/smoke.mjs. */
-const FJ_RELEASE_CARDS = 0, FJ_ASSERTS = 94;   // 2026-11-30: +3, ca-58 drawn today / yesterday / undated.  2026-11-29: release day switched off (PC_RELEASE_DAY_SLOW false): every card draws as undated; was 18 cards, 144
+const FJ_RELEASE_CARDS = 0, FJ_ASSERTS = 91;   // 2026-12-01: -3, ca-56 deleted (folded into ca-54). 2026-11-30: +3, ca-58 drawn today / yesterday / undated.  2026-11-29: release day switched off (PC_RELEASE_DAY_SLOW false): every card draws as undated; was 18 cards, 144
 function checkReleaseDay(ctx) {
   head('1fj. Release day: a class card dated today opens with Build up speed on, on its bottom stop; every other day as before');
   let bad = 0, asserts = 0, on = 0;
@@ -12215,7 +12215,7 @@ function checkReleaseDay(ctx) {
    - app/cards-rec.js (comments left out) has no fetch, XHR, beacon, socket, Firebase / Firestore, localStorage,
      sessionStorage, IndexedDB, Cache Storage, download attribute or <a> link: nothing of a take is saved or sent.
    The browser walks: tools/smoke.mjs recordCompareWalk, tools/stop-loop.mjs rec@card / model@card. */
-const FT_CARDS = ['ca-18', 'ca-54'], FT_ASSERTS = 162;   // 2026-11-30: +4, ca-58 drawn EN + ES, student and preview
+const FT_CARDS = ['ca-18', 'ca-54'], FT_ASSERTS = 158;   // 2026-12-01: -4, ca-56 deleted (folded into ca-54). 2026-11-30: +4, ca-58 drawn EN + ES, student and preview
 function checkRecordCompare(ctx, i18nTable) {
   head('1ft. Record and compare: Record mine / Play mine / Play the model on ca-18 and ca-54 only; one passage; nothing saved or sent');
   let bad = 0, asserts = 0;
@@ -12276,9 +12276,12 @@ function checkRecordCompare(ctx, i18nTable) {
   if (asserts !== FT_ASSERTS) flag(`ran ${asserts} assertions, pinned ${FT_ASSERTS} — a branch stopped running (or update the pin with the change)`);
   if (!bad) ok(`1ft: ${asserts} assertions on the real code — recordCompare on ${FT_CARDS.join(' and ')} only; the row drawn on their student cards EN + ES and on no other card or preview; ca-18 records the Chorus (bars 20-28) before a tap, the section tapped after; ca-54 one time through verse + chorus (24 bars); cap 90 s; no private-song wait; app/cards-rec.js has none of ${SENDS.length} ways to save or send`);
 }
-/* 1fm. MEMORY FADE (ca-56, app/fade.js; Jonathan, 2026-11-26: "a memory fade activity for sweet child of mine").
-   card.fade is on the pinned cards alone (FM_CARDS: a new fade card is a decision). ca-56 plays ca-33's Verse 1 and
-   Chorus 1 (the same notes arrays, bars and laps) under captions of its own that names no chord. RUN, not read: the card is drawn
+/* 1fm. MEMORY FADE (app/fade.js; Jonathan, 2026-11-26: "a memory fade activity for sweet child of mine").
+   card.fade is on the pinned cards alone (FM_CARDS: a new fade card is a decision). Since 2026-12-01 no card has it: ca-56,
+   the one fade card, was deleted before any student saw it and folded into ca-54 as FADE AS YOU CLIMB (card.fadeClimb).
+   So the lap fade is run on a TEST COPY of ca-54 (ca-fm-test: its sheet and ca-33's Verse 1 and Chorus 1, with
+   card.fade and without the ladder), put in CLASS_ACTIVITIES for the run and taken out after; and ca-54's climb is run
+   too (the step sets the time: FM_PLAN by stop, Practice again keeps it, the lap hooks leave it alone). RUN, not read: the card is drawn
    in the 0b render context (EN + ES, student and console preview) and parsed into tools/sim-dom.mjs, where the REAL
    fadeStarted / pcLoopLapDone (its fade hook) / fadeShowIt / fadeReset run on it: what opens (time 1 of 4, every name
    shown, Show it off and disabled, the loop on), which chord changes are blank on each time through (pinned FM_PLAN),
@@ -12286,13 +12289,13 @@ function checkRecordCompare(ctx, i18nTable) {
    through, the last time through ending the loop, and pcFrame's end on that last time through landing in fadeSongEnd
    (the done line). A page WITHOUT app/fade.js still draws the card with no fade bar and loops it (the hooks are
    guarded). The browser walk (the cursor against the beat map on blank bars) is tools/playalong-loop.mjs (R18). */
-const FM_CARDS = ['ca-56'], FM_ASSERTS = 61;   // 2026-11-30: +1, the sheet names' change numbers
-// Hidden chord changes (0-based, drawing order) on each time through of ca-56 (verse D5 C5 G5 D5, chorus A5 C5 D5): the rule in app/fade.js.
+const FM_CARDS = [], FM_ASSERTS = 67;   // 2026-12-01: +6, ca-56 gone, the test copy, ca-54's climb (four)   // 2026-11-30: +1, the sheet names' change numbers
+// Hidden chord changes (0-based, drawing order) on each time through of the test copy (and on each step of ca-54's climb) (verse D5 C5 G5 D5, chorus A5 C5 D5): the rule in app/fade.js.
 const FM_PLAN = [[], [1, 3, 5], [1, 2, 3, 5, 6], [0, 1, 2, 3, 4, 5, 6]];
 // Since 2026-11-30 the card is ca-54's lyric sheet: its 14 names (both laps of each section) take these change numbers (fadeSheetGroups).
 const FM_SHEET = 'sheets/sweet-child-o-mine-verse-chorus.pdf', FM_GROUPS = [0, 1, 2, 3, 0, 1, 2, 3, 4, 5, 6, 4, 5, 6];
 async function checkMemoryFade(ctx, i18nTable) {
-  head('1fm. Memory fade (ca-56): the names fade time by time, the cursor and count untouched, Show it, the end');
+  head('1fm. Memory fade (a test copy; ca-54 fades as it climbs): the names fade time by time, the cursor and count untouched, Show it, the end');
   let bad = 0, asserts = 0;
   const flag = m => { err('1fm: ' + m); problems++; bad++; };
   if (!ctx) { flag('cannot run — the 0b render context is unavailable'); return; }
@@ -12304,13 +12307,18 @@ async function checkMemoryFade(ctx, i18nTable) {
   const acts = run('(window.CLASS_ACTIVITIES || []).filter(a => a && a.card)');
   const fadeIds = acts.filter(a => a.card.fade !== undefined).map(a => a.id);
   is(JSON.stringify(fadeIds) === JSON.stringify(FM_CARDS), `card.fade is on [${fadeIds.join(', ')}], pinned [${FM_CARDS.join(', ')}] (a new fade card is a decision: pin it here)`);
-  const card = acts.find(a => a.id === 'ca-56'), host = acts.find(a => a.id === 'ca-33');
-  if (!card || !host) { flag('ca-56 or ca-33 not found'); return; }
+  const ladder = acts.find(a => a.id === 'ca-54'), host = acts.find(a => a.id === 'ca-33');
+  if (!ladder || !host) { flag('ca-54 or ca-33 not found'); return; }
+  is(!acts.some(a => a.id === 'ca-56') && ladder.card.fadeClimb === true && acts.filter(a => a.card.fadeClimb !== undefined).length === 1, 'ca-56 is gone (deleted 2026-12-01) and card.fadeClimb is on ca-54 alone');
+  /* The test copy: ca-54 without the ladder, with card.fade (four times through), in the list while the check runs. */
+  run(`(() => { const L = window.CLASS_ACTIVITIES.find(a => a.id === 'ca-54'); const c = Object.assign({}, L.card, { fade: { passes: 4 } });
+    for (const k of ['fadeClimb', 'rounds', 'startStop', 'slowestRate', 'buildLaps', 'recordCompare']) delete c[k];
+    window.__fmTest = Object.assign({}, L, { id: 'ca-fm-test', title: 'test', card: c }); window.CLASS_ACTIVITIES.push(window.__fmTest); })()`);
+  const card = run('window.__fmTest');
   const own = ['Verse 1', 'Chorus 1'].map(l => host.card.sections.find(x => x.label === l)), S = card.card.sections || [];
-  is(S.length === 2 && own.every((v, i) => v && S[i] && S[i].notes === v.notes && S[i].fromBar === v.fromBar && S[i].bars === v.bars && S[i].reps === v.reps && S[i].label === v.label), 'ca-56 plays ca-33\'s Verse 1 then Chorus 1: the same notes arrays, fromBar, bars, reps and labels');
-  is(![card.card.caption, card.card.caption_es, ...S.flatMap(x => [x.caption, x.caption_es]), card.intro, card.intro_es].some(x => /\b[A-G][#b]?5\b/.test(String(x || ''))), 'ca-56: a caption or the intro names a chord (the card is hiding them)');
-  const ladder = acts.find(a => a.id === 'ca-54');
-  is(card.card.sheet === FM_SHEET && ladder && ladder.card.sheet === FM_SHEET && card.card.sheetChords === ladder.card.sheetChords && !card.card.chordGrid && fadeIds.length === 1 && run('fadePassesOf(window.CLASS_ACTIVITIES.find(a => a.id === "ca-56").card)') === 4, 'ca-56: ca-54\'s verse-and-chorus lyric sheet (no grid), four times through');
+  is(S.length === 2 && own.every((v, i) => v && S[i] && S[i].notes === v.notes && S[i].fromBar === v.fromBar && S[i].bars === v.bars && S[i].reps === v.reps && S[i].label === v.label), 'the test copy plays ca-33\'s Verse 1 then Chorus 1: the same notes arrays, fromBar, bars, reps and labels');
+  is(![card.card.caption, card.card.caption_es, ladder.intro, ladder.intro_es].some(x => /\b[A-G][#b]?5\b/.test(String(x || ''))), 'ca-54: its caption or intro names a chord (the card is hiding them)');
+  is(card.card.sheet === FM_SHEET && ladder.card.sheet === FM_SHEET && !card.card.chordGrid && fadeIds.length === 0 && run('fadePassesOf(window.__fmTest.card)') === 4 && run('fadePassesOf(window.CLASS_ACTIVITIES.find(a => a.id === "ca-54").card)') === 0, 'the test copy: ca-54\'s verse-and-chorus lyric sheet (no grid), four times through; ca-54 itself has no card.fade');
   is(run('[fadePassesOf({ fade: {} }), fadePassesOf({ fade: { passes: 1 } }), fadePassesOf({ fade: { passes: 9 } }), fadePassesOf({ fade: { passes: 2.5 } }), fadePassesOf({}), fadePassesOf({ fade: { passes: 3 } })].join()') === '4,0,0,0,0,3', 'fadePassesOf: the default is 4, a count outside 2..8 or not whole is no fade');
   const saveLang = run('getLang()');
   const parse = html => { const doc = new MDocument(); doc.body.innerHTML = html; return { doc, root: doc.body.querySelector('.pc') }; };
@@ -12327,7 +12335,7 @@ async function checkMemoryFade(ctx, i18nTable) {
         ctx.__fmCard = card;
         const html = String(run('caCardBodyHtml(window.__fmCard' + (preview ? ', { preview: true }' : '') + ')'));
         rendered++;
-        const w = `ca-56 (${lang}${preview ? ', console preview' : ''})`;
+        const w = `the test copy (${lang}${preview ? ', console preview' : ''})`;
         const { root } = parse(html);
         const bars = root ? root.querySelectorAll('.fade-bar') : [];
         const b = bars[0], btn = b && b.querySelector('.fade-show');
@@ -12397,6 +12405,23 @@ async function checkMemoryFade(ctx, i18nTable) {
     is(bar.dataset.pass === '3' && JSON.stringify(hiddenIdx(root)) === JSON.stringify(FM_PLAN[2]), 'Play after a Stop goes on at the time the student was on');
     run('pcLoopReset({ querySelectorAll: sel => sel === ".pc" ? [window.__fmRoot] : [] })');
     is(bar.dataset.pass === '1' && hiddenIdx(root).length === 0, 'closing the card (pcLoopReset) goes back to time 1');
+    /* FADE AS YOU CLIMB (ca-54, 2026-12-01): the bar says data-climb and its one line; each step of the ladder is that time
+       through (fadeClimbTo, as pcLadderPaint calls it); the lap hooks leave it alone; Show it lasts until the step changes. */
+    ctx.__fmLad = ladder;
+    const lad = parse(withHits(String(run('caCardBodyHtml(window.__fmLad)')))).root;
+    ctx.__fmLRoot = lad;
+    run(`(() => { const L = pcLayout(caView(window.__fmLad)), m = pcSheetMap(L); window.__fmLRoot.querySelector('.pc-sheet-paper')._sheet = { ok: true, map: m, model: { toks: m.start } }; })()`);
+    const lbar = lad.querySelector('.fade-bar');
+    is(!!lbar && lbar.dataset.climb === '1' && lbar.dataset.passes === '4' && lad.querySelector('.fade-pass').textContent === run('t("fade.climb")') && lad.querySelector('.pc-dir').textContent === run('t("ca.roundDirections")'), 'ca-54: a climb bar (data-climb, four steps, the fade.climb line) and the ladder\'s own directions line');
+    const climbHid = []; for (let st = 0; st < 4; st++) { run(`fadeClimbTo(window.__fmLRoot, ${st})`); climbHid.push(hiddenIdx(lad)); }
+    is(JSON.stringify(climbHid) === JSON.stringify(FM_PLAN), `ca-54: steps 90 / 100 / 112 / 125 blank changes ${JSON.stringify(climbHid)}, pinned ${JSON.stringify(FM_PLAN)}`);
+    run('fadeClimbTo(window.__fmLRoot, 1)'); run('fadeShowIt(window.__fmLRoot.querySelector(".fade-show"))'); run('fadeClimbTo(window.__fmLRoot, 1)');
+    const keptShow = hiddenIdx(lad).length === 0;
+    run('fadeClimbTo(window.__fmLRoot, 2)');
+    is(keptShow && JSON.stringify(hiddenIdx(lad)) === JSON.stringify(FM_PLAN[2]), 'ca-54: Show it holds while the step stays (Practice again) and the next step hides again');
+    run(`window.__fmLSt = { root: window.__fmLRoot, L: pcLayout(caView(window.__fmLad)), loopFrom: 0, loopSi: 0, loopTo: 1, wholeSong: false, laps: 0, build: { stop: 2, laps: 0 }, counting: false };`);
+    run('fadeStarted(window.__fmLSt)'); run('fadeLapDone(window.__fmLSt)');
+    is(lbar.dataset.pass === '3' && run('window.__fmLSt.loopSi') === 0 && run('window.__fmLSt.wholeSong') === false && run('fadeSongEnd(window.__fmLSt)') === false && lad.querySelector('.fade-pass').textContent === run('t("fade.climb")'), 'ca-54: fadeStarted / fadeLapDone / fadeSongEnd leave a climb alone (the step, the loop and the line unchanged)');
     // Another card is untouched by the hooks.
     const other = acts.find(a => a.id === 'ca-33');
     ctx.__fmOther = other;
@@ -12408,19 +12433,19 @@ async function checkMemoryFade(ctx, i18nTable) {
     run('fadeStarted(window.__fmOSt)');
     is(run('window.__fmOSt.loopSi') === -1 && run('window.__fmOSt.wholeSong') === true, 'fadeStarted on another card changes nothing');
     is(run('fadeSongEnd(window.__fmOSt)') === false, 'fadeSongEnd on another card is not handled (the usual end line shows)');
-    for (const k of ['ca.fadeDirections', 'fade.pass', 'fade.show', 'fade.showTitle', 'fade.done']) { const e = i18nTable && i18nTable[k]; is(!!(e && e.en && e.es), `${k} is missing in English or Spanish`); }
+    for (const k of ['ca.fadeDirections', 'fade.pass', 'fade.show', 'fade.showTitle', 'fade.done', 'fade.climb']) { const e = i18nTable && i18nTable[k]; is(!!(e && e.en && e.es), `${k} is missing in English or Spanish`); }
     is(rendered === 4 && counts0 > 0 && beats0 > 0, `rendered ${rendered} of 4 fade cards, ${beats0} beat cells, ${counts0} count cells`);
     is((doc.selectorProblems || []).length === 0, `sim-dom could not read a selector: ${(doc.selectorProblems || []).join(', ')}`);
   } catch (e) { flag('running the fade threw: ' + (e && e.stack || e)); }
-  finally { run('setLang(' + JSON.stringify(saveLang) + ')'); run('pcState = null'); for (const k of ['__fmCard', '__fmRoot', '__fmSt', '__fmLog', '__fmOther', '__fmORoot', '__fmOSt']) delete ctx[k]; }
-  // A page without app/fade.js (a failed load) still draws ca-56 and loops it: every hook is guarded.
+  finally { run('setLang(' + JSON.stringify(saveLang) + ')'); run('pcState = null'); run('window.CLASS_ACTIVITIES = window.CLASS_ACTIVITIES.filter(a => a.id !== "ca-fm-test"); delete window.__fmTest'); for (const k of ['__fmCard', '__fmRoot', '__fmSt', '__fmLog', '__fmOther', '__fmORoot', '__fmOSt', '__fmLad', '__fmLRoot', '__fmLSt']) delete ctx[k]; }
+  // A page without app/fade.js (a failed load) still draws ca-54 with no fade bar: every hook is guarded.
   try {
     const P = appPage(ROOT, { without: ['app/fade.js'] });
-    const r = P.run(`(() => { const a = window.CLASS_ACTIVITIES.find(x => x.id === 'ca-56'); const h = caCardBodyHtml(a); return { h: String(h), fade: typeof fadeStarted }; })()`);
-    is(r.fade === 'undefined' && /<div class="pc" data-id="ca-56"/.test(r.h) && !/fade-bar/.test(r.h), 'a page without app/fade.js draws ca-56 as a plain card (no fade bar)');
+    const r = P.run(`(() => { const a = window.CLASS_ACTIVITIES.find(x => x.id === 'ca-54'); const h = caCardBodyHtml(a); return { h: String(h), fade: typeof fadeStarted }; })()`);
+    is(r.fade === 'undefined' && /<div class="pc" data-id="ca-54"/.test(r.h) && !/fade-bar/.test(r.h), 'a page without app/fade.js draws ca-54 with no fade bar');
   } catch (e) { asserts++; flag('a page without app/fade.js: ' + e.message); }
   if (asserts !== FM_ASSERTS) flag(`ran ${asserts} assertions, pinned ${FM_ASSERTS} — a branch stopped running (or update the pin with the change)`);
-  if (!bad) ok(`1fm: ${asserts} assertions on the real code — card.fade on ${FM_CARDS.join(', ')} alone, ca-33's Verse 1 and Chorus 1 as one time through, under captions naming no chord; drawn EN + ES (student and preview) on time 1 of 4, Show it off; times 1-4 blank changes ${FM_PLAN.map(x => '[' + x + ']').join(' ')} with their frets, the beat cells and count row untouched; Show it for one time through; the last time through stops the loop and ends in the done line; Play after the end or a Stop, and closing the card, behave; a page without app/fade.js still draws the card`);
+  if (!bad) ok(`1fm: ${asserts} assertions on the real code — card.fade on no card (ca-56 deleted), card.fadeClimb on ca-54 alone, a test copy ca-33's Verse 1 and Chorus 1 as one time through, under captions naming no chord; drawn EN + ES (student and preview) on time 1 of 4, Show it off; times 1-4 blank changes ${FM_PLAN.map(x => '[' + x + ']').join(' ')} with their frets, the beat cells and count row untouched; Show it for one time through; the last time through stops the loop and ends in the done line; Play after the end or a Stop, and closing the card, behave; a page without app/fade.js still draws the card`);
 }
 function checkCardKeysAndTickPop(ctx, sets, i18nTable) {
   head('1db. Practice-card keys (Space/K, arrows, < >) and the tick pop on a check-off');
@@ -12570,7 +12595,7 @@ function checkCardKeysAndTickPop(ctx, sets, i18nTable) {
    More Play Along songs), and the card counts no ticks (caTickKeys = [], so
    no "n of m", no nudge). A Focus ladder still ends in "Got it — next step"
    and Mark complete. Pinned card counts. */
-const NO_CHECKLIST_CARDS = 42, NO_CHECKLIST_EXTRA = 14;   // 2026-11-30: extra +2, ca-58 on the Songs page (EN + ES). 2026-11-26: +2, ca-56, the memory fade (EN + ES). 2026-11-24: +2, ca-54 (EN + ES)
+const NO_CHECKLIST_CARDS = 40, NO_CHECKLIST_EXTRA = 14;   // 2026-12-01: -2, ca-56 deleted (EN + ES). 2026-11-30: extra +2, ca-58 on the Songs page (EN + ES). 2026-11-26: +2, ca-56, the memory fade (EN + ES). 2026-11-24: +2, ca-54 (EN + ES)
 function checkNoChecklist(ctx) {
   head('1ct. Practice cards have no checklist, only Mark complete; extra songs have neither');
   let bad = 0, cards = 0, extra = 0;
@@ -12805,7 +12830,7 @@ const CAP_2A = 105, CAP_2C = 110;
    should sound), is the .pc-dir line, so it takes the card lines' cap (CAP_2C) and is one sentence. CARD_DIRECTIONS pins
    how many are read: 2026-11-27, 40, the 20 class cards (EN + ES). */
 const CARD_DIRECTIONS = 42;   // 2026-11-30: +2, ca-58's directions (EN + ES)
-const ONE_LINE_2A = 440, ONE_LINE_2C = 46, DRILL_SCREENS = 144;   // 2026-11-30: 2A +8, ca-58: its intro and three check texts (EN + ES). 2026-11-28: 2C +4, screens +4, ca-57 (Spot the mistake): spot.introNotes and spot.introChords, and its two drill screens (EN + ES). 2026-11-26: 2A +6, 2C +2, ca-56 (the memory fade): its intro and two check texts, and ca.fadeDirections (EN + ES). 2026-11-26: +2, +2, +2, ca-55 (Echo): its intro, the echo.intro line and its one drill screen (EN + ES). 2026-11-24: +6, ca-54's intro and two check texts (EN + ES; it had three checks until the same day). 2026-11-17: -2, ca-53's A5 step removed (EN + ES). 2026-11-16: +8, ca-53's intro and three step texts (EN + ES), the chorus strum pattern. 2026-11-14: +2, ca-52's one step text (EN + ES)
+const ONE_LINE_2A = 434, ONE_LINE_2C = 46, DRILL_SCREENS = 144;   // 2026-12-01: 2A -6, ca-56 deleted (its intro and two check texts, EN + ES). 2026-11-30: 2A +8, ca-58: its intro and three check texts (EN + ES). 2026-11-28: 2C +4, screens +4, ca-57 (Spot the mistake): spot.introNotes and spot.introChords, and its two drill screens (EN + ES). 2026-11-26: 2A +6, 2C +2, ca-56 (the memory fade): its intro and two check texts, and ca.fadeDirections (EN + ES). 2026-11-26: +2, +2, +2, ca-55 (Echo): its intro, the echo.intro line and its one drill screen (EN + ES). 2026-11-24: +6, ca-54's intro and two check texts (EN + ES; it had three checks until the same day). 2026-11-17: -2, ca-53's A5 step removed (EN + ES). 2026-11-16: +8, ca-53's intro and three step texts (EN + ES), the chorus strum pattern. 2026-11-14: +2, ca-52's one step text (EN + ES)
 // Each drill's line before Start, and a practice card's own directions line (.pc-dir; Jonathan, 2026-11-10: shorten those too).
 const DRILL_DIRECTION_KEYS = ['drill.intro', 'deck.introOne', 'deck.introTwo', 'nc.intro', 'nc.introCoach', 'nc.introAnswer', 'ncp.intro', 'ncp.introCoach',
   'ncp.introAnswer', 'chc.introFollow', 'chc.introCall', 'pwn.introName', 'pwn.introFret', 'pwn.introBoth', 'echo.intro', 'spot.introNotes', 'spot.introChords',
@@ -23970,7 +23995,7 @@ const SONG_FILES_CLOSE_PIN = 6;
    count is pinned (SHEET_ALIGN_PIN) so a deleted case fails here; `node tools/sheet-align-test.mjs --breaks` turns
    18 broken copies of pcSheetAlign red, one at a time. The source pin: pcSheetDraw uses pcSheetAlign only where
    card.sheetRead is 'loose', and the view switch carries sheetRead (CA_CARD_VIEW_FIELDS). */
-const SHEET_ALIGN_PIN = 44;   // 2026-11-30: +1, ca-56's sheet (the memory fade on ca-54's sheet). 2026-11-24: +1, ca-54's sheet (the four coded sheet cards)
+const SHEET_ALIGN_PIN = 43;   // 2026-12-01: -1, ca-56 deleted with its card (folded into ca-54; Jonathan: "remove the leftover activity"), not a lost case. 2026-11-30: +1, ca-56's sheet (the memory fade on ca-54's sheet). 2026-11-24: +1, ca-54's sheet (the four coded sheet cards)
 function checkSheetAlign() {
   head('1ev. Lyric sheets: the loose read (pcSheetAlign) is run on made-up chord lines and on the four coded sheets');
   let bad = 0;
@@ -23982,7 +24007,7 @@ function checkSheetAlign() {
     for (const l of ((r.stdout || '') + (r.stderr || '')).trim().split('\n').filter(l => /✗|Error/.test(l)).slice(0, 8)) console.log(`${C.dim}      ${l}${C.reset}`);
   } else {
     if (+m[1] !== SHEET_ALIGN_PIN || +m[2] !== 0) fail(`sheet-align-test ran ${m[1]} cases (${m[2]} failed); pinned at ${SHEET_ALIGN_PIN}. If you changed the test on purpose, re-pin SHEET_ALIGN_PIN (never lower it to hide a deleted case)`);
-    if (+m[3] !== 5 || +m[4] !== 5) fail(`${m[3]} of ${m[4]} coded sheet cards read the same through the loose read (expected 5 of 5)`);
+    if (+m[3] !== 4 || +m[4] !== 4) fail(`${m[3]} of ${m[4]} coded sheet cards read the same through the loose read (expected 4 of 4; ca-56 deleted 2026-12-01)`);
   }
   const read = f => { try { return readFileSync(join(ROOT, f), 'utf8'); } catch { return ''; } };
   const draw = jsFunctionBody(stripJsComments(read('app/cards-sheet.js')), 'pcSheetDraw') || '';

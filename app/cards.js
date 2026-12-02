@@ -563,7 +563,7 @@ function caCardBodyHtml(a, opts){
     + `</p>`
     + pcPlayerHtml(a, L, preview) + pcLadderAskHtml(L)
     + (typeof pcRecRowHtml === 'function' ? pcRecRowHtml(a, L, preview) : '')   /* RECORD AND COMPARE (card.recordCompare, ca-18 and ca-54): app/cards-rec.js, a later part; '' on every other card */
-    + (typeof fadeBarHtml === 'function' ? fadeBarHtml(a, preview) : '')   /* MEMORY FADE (ca-56): app/fade.js, a later part; '' on every other card */
+    + (typeof fadeBarHtml === 'function' ? fadeBarHtml(a, preview) : '')   /* MEMORY FADE (card.fade; ca-54's card.fadeClimb): app/fade.js, a later part; '' on every other card */
     + (sheet ? pcSheetHtml(a, L, preview) : pcTabHtml(a, L, preview)) + pcChecksHtml(a, preview) + pcHelpHtml(a, preview)
     + `</div>`;
 }

@@ -679,7 +679,7 @@
                                  es: 'Graba «{part}» una vez a la velocidad que se ve y se detiene.' },
     'pc.recHintPick':          { en: 'Records “{part}” once at the speed shown, then stops; tap a section to pick another.',
                                  es: 'Graba «{part}» una vez a la velocidad que se ve y se detiene; pulsa una sección para elegir otra.' },
-    // Memory fade (card.fade, ca-56, app/fade.js; 2026-11-26): the directions line, the pass counter, Show it, the end.
+    // Memory fade (card.fade, app/fade.js; 2026-11-26, was ca-56, deleted 2026-12-01; fade.climb is ca-54's): the directions line, the pass counter, Show it, the end.
     'ca.fadeDirections':       { en: 'Play with the band {n} times through as the chord names fade, and keep your place on the beat.',
                                  es: 'Toca con la banda {n} veces mientras se borran los acordes y sigue el pulso sin perderte.' },
     'fade.pass':               { en: 'Time {n} of {total}', es: 'Vez {n} de {total}' },

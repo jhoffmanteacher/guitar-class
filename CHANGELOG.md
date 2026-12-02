@@ -11,6 +11,7 @@ see `WORKFLOW.md` and the git commit log.
 - **The speed ladder is now "Sweet Child" — Speed Up and Memorize It.** The chord names on the lyric sheet fade as
   you climb: every name at 90 BPM, half at 100, about a quarter at 112 and none at 125. Practice again keeps the
   same names; Show it brings them all back for that time through.
+- **The separate Sweet Child Memory Fade activity is gone.** Its fading chord names are part of this one now.
 
 ## 2026-12-01 — The Sweet Child speed ladder looks like a climb
 

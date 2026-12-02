@@ -65,7 +65,7 @@
 
    WHAT A START IS ("--list" prints them with their ways out): a tab's Play line on a set and on a card; Shuffle,
    Card Deck, Ear Spark, Find-the-Note (mid-round, and answered to the end then the language switch then Start again);
-   Note Call, Call the chord, Name the power chord, Echo (a made-up phrase and a record phrase); a practice card, a whole-song card, the ca-54 speed card, the ca-56 memory fade; a
+   Note Call, Call the chord, Name the power chord, Echo (a made-up phrase and a record phrase); a practice card, a whole-song card, the ca-54 speed card (ca-56, the memory fade, deleted 2026-12-01); a
    backing-track snippet and a private song still loading; the Module Review recorder; the floating Metronome, Timer
    and Tuner; the Listening Coach (open, Start, count-in, listening, with consented recording), and the Coach past its
    30 s recording cap; on the console, "Hear the chord change" in Preview and in a real game, left during the song's
@@ -1234,7 +1234,6 @@ const STARTS = [
     then: async (page, log) => { for (let i = 0; i < 6000 && !page.run('!!pcRecTake'); i++) await runFor(page, 20); log('take made: ' + page.run('!!pcRecTake')); const c = page.doc.querySelector('.pc[data-id="ca-18"] [onclick^="pcRecPlayMine"]'); if (c) { ALS.run('start', () => c.click()); log('pressed Play mine; pcRecPlayer ' + page.run('!!pcRecPlayer')); } },
     running: any('!!pcRecPlayer'), window: [50, 1500] },
   { id: 'model@card', place: PLACE.card('ca-18'), press: inCard('ca-18', '[onclick^="pcRecModel"]'), running: any('!!pcState'), window: [100, 4000] },
-  { id: 'memory-fade@card', place: PLACE.card('ca-56'), press: inCard('ca-56', '[onclick^="pcToggle"]'), running: any('!!pcState'), window: [100, 4000] },   // the memory fade (app/fade.js, 2026-11-26)
   /* ca-34's band is a private song file (app/songfiles.js): the snippet start finds every tier already loaded on this page
      (sfUrls, as after an earlier press); song-loading@card presses Play with nothing loaded and a download that never ends. */
   { id: 'snippet@card', place: PLACE.card('ca-34'), setup: SONG_LOADED('ca-34'), press: inCard('ca-34', '[onclick^="snipToggle"]'), running: any('!!snipState'), window: [100, 4000] },

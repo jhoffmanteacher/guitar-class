@@ -130,7 +130,7 @@
          lags the main element's place by exactly the gap its rate shows the page closing (twinFollow's gain, 0.5),
          within 4 ms. The lap and Build up speed walks also run with Guitar on where a track has a full mix (the
          full mixes' own offsets through a lap edge, the spare and every Build step; review R1-2, 2026-11-16).
-     R18 MEMORY FADE (card.fade, ca-56, 2026-11-26; app/fade.js): the card loops its sections as one, and one time
+     R18 MEMORY FADE (card.fade, app/fade.js; was ca-56, 2026-11-26; no card has card.fade since ca-56 was deleted 2026-12-01, so R18 walks nothing until one does): the card loops its sections as one, and one time
          through is every section in order (all their reps); it draws no section buttons. Time p of N (from 1; N = fade.passes, 4 when not given) shows the chord
          change i (0-based, in the order of the chart, over the whole card) when p < N and i is a multiple of 2^(p-1);
          every other change's name is blank, and so are its frets; "Show it" shows them all until the next time

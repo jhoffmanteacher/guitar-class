@@ -208,8 +208,7 @@
                                            // generic line (ca.cardDirections and
                                            // its chord / strum / sheet twins).
                                            // Every class card has one but ca-54
-                                           // (its rounds line) and ca-56 (Memory
-                                           // Fade); no library card does.
+                                           // (its rounds line); no library card does.
        recordCompare: true,                // optional (Jonathan, 2026-11-27; ca-18 and ca-54
                                            // ONLY, checks.mjs 1ft): a row of three
                                            // buttons under the player, Record mine /
@@ -413,10 +412,11 @@
    (2026-11-05); `ca-50` is "Call the Chord: "the cure"" (2026-11-05);
    `ca-51` is the "Perdón Mamá" play-along card (2026-11-09);
    `ca-52` is "Strum Pattern check" (2026-11-14); `ca-53` is "Strum
-   Pattern — The Chorus" (2026-11-16); `ca-54` is "Sweet Child O' Mine —
-   Speed Ladder" (2026-11-24); `ca-55` is "Echo — Power Chord
-   Strums" (2026-11-26); `ca-56` is "Sweet Child O' Mine —
-   Memory Fade" (2026-11-26); `ca-57` is "Spot the
+   Pattern — The Chorus" (2026-11-16); `ca-54` is ""Sweet Child" — Speed
+   Up and Memorize It" (2026-11-24; renamed 2026-12-01); `ca-55` is "Echo — Power Chord
+   Strums" (2026-11-26); `ca-56` was "Sweet Child O' Mine —
+   Memory Fade" (2026-11-26; deleted 2026-12-01 before any student saw it, folded into ca-54: never reuse
+   the id); `ca-57` is "Spot the
    Mistake" (2026-11-28); `ca-58` is "Watchtower Strum Pattern"
    (2026-11-30); the next new activity is `ca-59`.
 
@@ -7946,49 +7946,6 @@ window.CLASS_ACTIVITIES = [
     // No help ladder: a practice card is its checks and nothing else (Jonathan, 2026-10-07).
     steps: [],
   },
-  /* ca-56 — Sweet Child O' Mine — Memory Fade (Jonathan, 2026-11-26: "a memory fade activity for sweet child of
-     mine"). MEMORY FADE (`card.fade`, app/fade.js): the play-along card loops the verse and chorus with the record, and after
-     each time through more chord names leave the chord grid, until the last time through shows none. The material
-     is ca-33's Verse 1 and Chorus 1 (bars 25-48: D5 D5 C5 C5 G5 G5 D5 D5 twice, then A5 C5 D5 D5 twice, power
-     chords): the Unit 3 assessment's verse and chorus. The chorus was added the same day (Jonathan: "add chorus to
-     ca-56 too"; he picked "verse into chorus"). The captions are this card's own, joined after the array (the shared
-     ones name the chords). ONE time through = the verse then the chorus without stopping (24 bars): so the card draws
-     no section buttons and no Loop switches. Four times through: every name, every other name, the first name only, no names;
-     the cursor and the count keep moving over the blank boxes, and "Show it" brings the names back for the rest of
-     that time through. After the fourth the song stops. Nothing is stored. Unplaced: on no board until Jonathan
-     places it. 2026-11-30 (Jonathan: "can ca-56 use the chords over lyrics chart for memory fade instead of the tab?"):
-     the names fade on ca-54's verse-and-chorus lyric sheet now, not on a chord grid (fade.js THE LYRIC SHEET). */
-  {
-    id:    'ca-56',
-    view:  'card',    // one screen: Play song + lyric sheet — see CARD above
-    title:    'Sweet Child O\' Mine — Memory Fade',
-    title_es: 'Sweet Child O\' Mine — De memoria',
-    intro:    'Play the verse and chorus four times as the chord names fade, until you know them by heart.',
-    intro_es: 'Toca la estrofa y el coro cuatro veces mientras se borran los acordes, hasta tocarlos de memoria.',
-    card: {
-      track: 'sweet-child-o-mine',
-      slowest: true,    // four-way speed control: Slowest / Slower / Slow / Normal
-      sheet: 'sheets/sweet-child-o-mine-verse-chorus.pdf',   // ca-54's sheet, the same verse and chorus (Jonathan, 2026-11-30: the chords-over-lyrics chart, not the grid)
-      sheetColumns: 1,     // one column, read line by line
-      sheetNamedAgain: ['Verse 1'],   // the second lap opens on the sheet's D5, though it is still ringing (as ca-54)
-      sheetChords: 14,     // chord names on the sheet = 13 chord changes + 1 D5 named again (checks.mjs 1bf2)
-      fade: { passes: 4 },   // MEMORY FADE (app/fade.js): four times through, the names fading
-      caption:    'The verse and chorus from memory',
-      caption_es: 'La estrofa y el coro de memoria',
-      sections: null,   // ca-33's Verse 1 and Chorus 1, with their own captions — joined after the array, below
-      checks: [
-        { label: 'From memory', label_es: 'De memoria',
-          text:    'Play the verse and chorus four times through, the last time with no chord names.',
-          text_es: 'Toca la estrofa y el coro cuatro veces, la última sin nombres de acordes.' },
-        { levelUp: true,
-          card: 'ca-33',    // its button opens the whole-song card in power chords
-          text:    'Play the whole song on the Whole Song card.',
-          text_es: 'Toca la canción completa en la tarjeta de La canción completa.' }
-      ]
-    },
-    // No help ladder: a practice card is its checks and nothing else (Jonathan, 2026-10-07).
-    steps: [],
-  },
   /* ca-57 — Spot the Mistake (Jonathan, 2026-11-27, WORK-ORDER-spot-record-wording Part 2; skill in-class-activities
      shapes/15-spot-the-mistake.md, which was proposal P3). A listening drill with a real score and no mic: the site plays
      a line from a practice card with ONE thing wrong and the student taps where. It works with no guitar in hand.
@@ -8037,19 +7994,6 @@ window.CLASS_ACTIVITIES = [
   const list = window.CLASS_ACTIVITIES;
   const from = list.find(a => a.id === 'ca-33'), to = list.find(a => a.id === 'ca-54');
   if(from && to) to.card.sections = ['Verse 1', 'Chorus 1'].map(l => from.card.sections.find(sec => sec.label === l)).filter(Boolean);
-})();
-
-/* ca-56 (the memory fade) plays ca-33's Verse 1 and Chorus 1: their bars and notes arrays are ca-33's own (not copies),
-   so it cannot drift; only the captions are its own, because ca-33's name the chords the card is hiding. */
-(function(){
-  const list = window.CLASS_ACTIVITIES;
-  const from = list.find(a => a.id === 'ca-33'), to = list.find(a => a.id === 'ca-56');
-  const own = [['Verse 1', 'Verse — 2 laps', 'Estrofa — 2 vueltas'], ['Chorus 1', 'Chorus — 2 laps', 'Coro — 2 vueltas']];
-  const secs = own.map(([label, caption, caption_es]) => {
-    const sec = from && from.card.sections.find(x => x.label === label);
-    return sec && { ...sec, caption, caption_es };
-  }).filter(Boolean);
-  if(to && secs.length === own.length) to.card.sections = secs;
 })();
 
 /* CARD VIEWS (Jonathan, 2026-11-17: "chords/tab switch"; see otherViews in the

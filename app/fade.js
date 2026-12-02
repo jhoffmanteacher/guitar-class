@@ -1,4 +1,4 @@
-/* ══ MEMORY FADE — a play-along whose chord names leave, time by time (Jonathan, 2026-11-26; ca-56) ══════════════
+/* ══ MEMORY FADE — a play-along whose chord names leave, time by time (Jonathan, 2026-11-26; was ca-56, deleted 2026-12-01: ca-54 fades as it climbs, below) ══════════════
    A practice card with `card.fade` ({ passes: N }, 2 to 8, default FADE_PASSES) on a chord grid or a lyric sheet (THE LYRIC SHEET, below). Play plays the card's
    sections with the record on a loop (the card's own lap: THE SPARE in app/cards.js, ONE time through = every
    section in order, all their reps; the card draws no section buttons); after each time through more chord names are hidden, until the last time through shows
