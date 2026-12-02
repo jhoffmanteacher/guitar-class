@@ -11699,7 +11699,7 @@ const DB_PAGE_TEST_SRC = String.raw`(function(){
    caOnToggle resets the switches when a card closes (pcLoopReset), so every opening starts off. Every string the
    part uses is in i18n.js in English and Spanish. The behaviour itself (laps on the bar line, the steps) is
    tools/playalong-loop.mjs's (R15) and the smoke's. */
-const EB_CARDS_WITH = 25, EB_CARDS_WITHOUT = 3;   // 2026-12-01: -1, ca-56 deleted. 2026-11-30: +1, ca-58 (the Watchtower strum pattern, ca-40's sections).  2026-11-26: ca-56 (the memory fade) draws no section buttons and no switches. 2026-11-24: ca-54 (the speed ladder, ONE round) draws no section buttons and no switches (1fc)
+const EB_CARDS_WITH = 29, EB_CARDS_WITHOUT = 3;   // 2026-12-01: +4, ca-59..ca-62 (four new Play Along cards, each with section buttons).  2026-12-01: -1, ca-56 deleted. 2026-11-30: +1, ca-58 (the Watchtower strum pattern, ca-40's sections).  2026-11-26: ca-56 (the memory fade) draws no section buttons and no switches. 2026-11-24: ca-54 (the speed ladder, ONE round) draws no section buttons and no switches (1fc)
 const EB_STRINGS = ['pc.loop', 'pc.build', 'pc.buildTitle', 'pc.hold', 'pc.holdTitle', 'pc.looping', 'pc.lapOf', 'pc.lapAt', 'pc.keys.loop'];
 function checkLoopSpeed(ctx, i18nTable) {
   head('1eb. Loop this part / Build up speed: only on cards with section buttons, off by default, nothing stored');
@@ -12122,7 +12122,7 @@ function checkSpeedLadder(ctx, i18nTable) {
    (pcLoopReset, app/cards-loop.js). Every other day it is drawn byte for byte as with no date at all (Normal, switches
    off), and never on a library card, ca-54's rounds or the console preview. RUN, not read: every view:'card' entry is
    drawn with its date set to today, to yesterday and to nothing. The real browser walk is tools/smoke.mjs. */
-const FJ_RELEASE_CARDS = 0, FJ_ASSERTS = 91;   // 2026-12-01: -3, ca-56 deleted (folded into ca-54). 2026-11-30: +3, ca-58 drawn today / yesterday / undated.  2026-11-29: release day switched off (PC_RELEASE_DAY_SLOW false): every card draws as undated; was 18 cards, 144
+const FJ_RELEASE_CARDS = 0, FJ_ASSERTS = 103;   // 2026-12-01: +12, ca-59..ca-62 (four new Play Along cards) drawn today / yesterday / undated.  2026-12-01: -3, ca-56 deleted (folded into ca-54). 2026-11-30: +3, ca-58 drawn today / yesterday / undated.  2026-11-29: release day switched off (PC_RELEASE_DAY_SLOW false): every card draws as undated; was 18 cards, 144
 function checkReleaseDay(ctx) {
   head('1fj. Release day: a class card dated today opens with Build up speed on, on its bottom stop; every other day as before');
   let bad = 0, asserts = 0, on = 0;
@@ -12215,7 +12215,7 @@ function checkReleaseDay(ctx) {
    - app/cards-rec.js (comments left out) has no fetch, XHR, beacon, socket, Firebase / Firestore, localStorage,
      sessionStorage, IndexedDB, Cache Storage, download attribute or <a> link: nothing of a take is saved or sent.
    The browser walks: tools/smoke.mjs recordCompareWalk, tools/stop-loop.mjs rec@card / model@card. */
-const FT_CARDS = ['ca-18', 'ca-54'], FT_ASSERTS = 158;   // 2026-12-01: -4, ca-56 deleted (folded into ca-54). 2026-11-30: +4, ca-58 drawn EN + ES, student and preview
+const FT_CARDS = ['ca-18', 'ca-54'], FT_ASSERTS = 174;   // 2026-12-01: +16, ca-59..ca-62 drawn EN + ES, student and preview.  2026-12-01: -4, ca-56 deleted (folded into ca-54). 2026-11-30: +4, ca-58 drawn EN + ES, student and preview
 function checkRecordCompare(ctx, i18nTable) {
   head('1ft. Record and compare: Record mine / Play mine / Play the model on ca-18 and ca-54 only; one passage; nothing saved or sent');
   let bad = 0, asserts = 0;
@@ -12595,7 +12595,7 @@ function checkCardKeysAndTickPop(ctx, sets, i18nTable) {
    More Play Along songs), and the card counts no ticks (caTickKeys = [], so
    no "n of m", no nudge). A Focus ladder still ends in "Got it — next step"
    and Mark complete. Pinned card counts. */
-const NO_CHECKLIST_CARDS = 40, NO_CHECKLIST_EXTRA = 14;   // 2026-12-01: -2, ca-56 deleted (EN + ES). 2026-11-30: extra +2, ca-58 on the Songs page (EN + ES). 2026-11-26: +2, ca-56, the memory fade (EN + ES). 2026-11-24: +2, ca-54 (EN + ES)
+const NO_CHECKLIST_CARDS = 42, NO_CHECKLIST_EXTRA = 20;   // 2026-12-01: extra +6, ca-59..ca-61 on the Songs page (EN + ES); cards +2, ca-62 (Let It Be, a class activity: Core songs stay out of the library). 2026-12-01: -2, ca-56 deleted (EN + ES). 2026-11-30: extra +2, ca-58 on the Songs page (EN + ES). 2026-11-26: +2, ca-56, the memory fade (EN + ES). 2026-11-24: +2, ca-54 (EN + ES)
 function checkNoChecklist(ctx) {
   head('1ct. Practice cards have no checklist, only Mark complete; extra songs have neither');
   let bad = 0, cards = 0, extra = 0;
@@ -12830,7 +12830,7 @@ const CAP_2A = 105, CAP_2C = 110;
    should sound), is the .pc-dir line, so it takes the card lines' cap (CAP_2C) and is one sentence. CARD_DIRECTIONS pins
    how many are read: 2026-11-27, 40, the 20 class cards (EN + ES). */
 const CARD_DIRECTIONS = 42;   // 2026-11-30: +2, ca-58's directions (EN + ES)
-const ONE_LINE_2A = 434, ONE_LINE_2C = 46, DRILL_SCREENS = 144;   // 2026-12-01: 2A -6, ca-56 deleted (its intro and two check texts, EN + ES). 2026-11-30: 2A +8, ca-58: its intro and three check texts (EN + ES). 2026-11-28: 2C +4, screens +4, ca-57 (Spot the mistake): spot.introNotes and spot.introChords, and its two drill screens (EN + ES). 2026-11-26: 2A +6, 2C +2, ca-56 (the memory fade): its intro and two check texts, and ca.fadeDirections (EN + ES). 2026-11-26: +2, +2, +2, ca-55 (Echo): its intro, the echo.intro line and its one drill screen (EN + ES). 2026-11-24: +6, ca-54's intro and two check texts (EN + ES; it had three checks until the same day). 2026-11-17: -2, ca-53's A5 step removed (EN + ES). 2026-11-16: +8, ca-53's intro and three step texts (EN + ES), the chorus strum pattern. 2026-11-14: +2, ca-52's one step text (EN + ES)
+const ONE_LINE_2A = 474, ONE_LINE_2C = 46, DRILL_SCREENS = 144;   // 2026-12-01: 2A -6, ca-56 deleted (its intro and two check texts, EN + ES). 2026-11-30: 2A +8, ca-58: its intro and three check texts (EN + ES). 2026-11-28: 2C +4, screens +4, ca-57 (Spot the mistake): spot.introNotes and spot.introChords, and its two drill screens (EN + ES). 2026-11-26: 2A +6, 2C +2, ca-56 (the memory fade): its intro and two check texts, and ca.fadeDirections (EN + ES). 2026-11-26: +2, +2, +2, ca-55 (Echo): its intro, the echo.intro line and its one drill screen (EN + ES). 2026-11-24: +6, ca-54's intro and two check texts (EN + ES; it had three checks until the same day). 2026-11-17: -2, ca-53's A5 step removed (EN + ES). 2026-11-16: +8, ca-53's intro and three step texts (EN + ES), the chorus strum pattern. 2026-11-14: +2, ca-52's one step text (EN + ES)
 // Each drill's line before Start, and a practice card's own directions line (.pc-dir; Jonathan, 2026-11-10: shorten those too).
 const DRILL_DIRECTION_KEYS = ['drill.intro', 'deck.introOne', 'deck.introTwo', 'nc.intro', 'nc.introCoach', 'nc.introAnswer', 'ncp.intro', 'ncp.introCoach',
   'ncp.introAnswer', 'chc.introFollow', 'chc.introCall', 'pwn.introName', 'pwn.introFret', 'pwn.introBoth', 'echo.intro', 'spot.introNotes', 'spot.introChords',
@@ -16572,8 +16572,8 @@ function checkSheetCards() {
 const CHORD_GRID_BASS_CARDS = ['ca-35'];   // practice cards with an alternating-bass switch (bassNotes) — see BASS NOTES in 1bv
 const CHORD_GRID_BASS_START = { 'ca-35': 'on' };   // how each opens (Jonathan, 2026-10-27: start on Alternating bass) — a decision, not a default
 const CHORD_GRID_BASS_MARKS = 160;          // bass notes drawn, every bass card x chord view, bass on — see BASS NOTES in 1bv
-const CHORD_GRID_HELD_LABELS = 54;   // rows (both views) that open on a held "(Chord)" — see the column-0 check below
-const CHORD_GRID_CARDS = ['ca-29', 'ca-30', 'ca-32', 'ca-33', 'ca-35', 'ca-36', 'ca-37', 'ca-39', 'ca-40', 'ca-41', 'ca-42', 'ca-51', 'ca-58'];   // 2026-11-30: ca-58 (the Watchtower strum pattern) on, like ca-40. ca-56 (2026-11-26 to 2026-11-30) left: its memory fade is on ca-54's lyric sheet now
+const CHORD_GRID_HELD_LABELS = 92;   // 54 -> 92 (2026-12-01): the four new cards ca-59..ca-62, mostly "De Colores" (ca-61), whose verse holds D for six bars and A for eight, so its rows open mid-chord.  rows (both views) that open on a held "(Chord)" — see the column-0 check below
+const CHORD_GRID_CARDS = ['ca-29', 'ca-30', 'ca-32', 'ca-33', 'ca-35', 'ca-36', 'ca-37', 'ca-39', 'ca-40', 'ca-41', 'ca-42', 'ca-51', 'ca-58', 'ca-59', 'ca-60', 'ca-61', 'ca-62'];   // 2026-11-30: ca-58 (the Watchtower strum pattern) on, like ca-40. ca-56 (2026-11-26 to 2026-11-30) left: its memory fade is on ca-54's lyric sheet now
 function checkChordGridCards(ctx) {
   head('1bv. Chord-grid practice cards');
   let bad = 0;

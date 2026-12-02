@@ -22,7 +22,7 @@
    progress-saving behave exactly as before.
    ════════════════════════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'guitar-class-2026-12-01-befb13fa58';
+const CACHE_VERSION = 'guitar-class-2026-12-02-631542c28b';
 
 /* BACKING-TRACK AUDIO (2026-10-30 rewrite). Every track lives in ONE cache that
    never changes name, AUDIO_CACHE, apart from the shell's CACHE_VERSION: a routine
@@ -112,12 +112,19 @@ const AUDIO_HASHES = {
   "audio/peso-pluma-junior-h-luna-backing-Am-100bpm-440hz-rhythm-down.mp3": '4f5d7e1781',
   "audio/peso-pluma-junior-h-luna-backing-Am-128bpm-440hz-full.mp3": '4732b2ae44',
   "audio/peso-pluma-junior-h-luna-backing-Am-128bpm-440hz-rhythm-down.mp3": '435680b033',
+  "audio/the-beatles-let-it-be-backing-C-59bpm-440hz-rhythm-down.mp3": '11be4155d5',
   "audio/the-beatles-let-it-be-backing-C-71bpm-440hz-rhythm-down-metronome.mp3": '84ffefdc74',
   "audio/the-beatles-let-it-be-backing-C-71bpm-440hz-rhythm-down.mp3": '96b85c295e',
   "audio/the-white-stripes-seven-nation-army-backing-Em-100bpm-440hz-full.mp3": 'ca3cc0d04f',
   "audio/the-white-stripes-seven-nation-army-backing-Em-100bpm-440hz-rhythm-down.mp3": '038aac571a',
   "audio/the-white-stripes-seven-nation-army-backing-Em-123bpm-440hz-full.mp3": '587dc9e575',
   "audio/the-white-stripes-seven-nation-army-backing-Em-123bpm-440hz-rhythm-down.mp3": 'a85849de96',
+  "audio/traditional-de-colores-backing-D-110bpm-440hz-full.mp3": 'd3e25f075a',
+  "audio/traditional-de-colores-backing-D-132bpm-440hz-full.mp3": '686c2d10d5',
+  "audio/traditional-house-of-the-rising-sun-backing-Am-45bpm-440hz-full.mp3": '91875ae1bc',
+  "audio/traditional-house-of-the-rising-sun-backing-Am-54bpm-440hz-full.mp3": '03779c68c7',
+  "audio/traditional-la-bamba-backing-C-100bpm-440hz-full.mp3": '766fc4361d',
+  "audio/traditional-la-bamba-backing-C-120bpm-440hz-full.mp3": '9307846baa',
 };
 /* AUDIO_HASHES:END */
 const SCOPE = new URL('./', self.location.href).href;

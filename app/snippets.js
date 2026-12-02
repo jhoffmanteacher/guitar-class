@@ -700,6 +700,89 @@ const SNIPPET_TRACKS = {
     anchorVerified: true,
     defaultSlow: true,
   },
+  /* La Bamba — Traditional (2026-12-01). No rhythm-down mix, so `src` IS the full mix and there is no Guitar
+     toggle. A BACKING TRACK CLAUDE MADE, not a record
+     (Jonathan, 2026-12-01: public-domain songs with a made-up band). Rendered by a script from the site's
+     recorded guitar notes (audio/guitar-note-*.mp3) with a synthesized bass, drums; each tier rendered at its
+     own tempo (no time-stretch), so the grid is exact: bar 1 is at 0.600 s and every bar is the same length.
+     tools/playalong-measure.py reads it as a STEADY grid within 1 ms, tuning within 3 cents. Public files in
+     audio/: the song and this audio are free to share. Strum pattern on the guitar: D D U U D U every bar. */
+  'la-bamba': {
+    src:     'audio/traditional-la-bamba-backing-C-120bpm-440hz-full.mp3',
+    srcSlow: 'audio/traditional-la-bamba-backing-C-100bpm-440hz-full.mp3',
+    trackBpm: 120, trackBpmSlow: 100,
+    feltBpm: 120,
+    beatsPerBar: 4,
+    durationSec: 140,
+    anchor: 0.600,
+    anchorVerified: true,
+    defaultSlow: true,
+  },
+  /* House of the Rising Sun — Traditional (2026-12-01). No
+     rhythm-down mix, so `src` IS the full mix and there is no Guitar toggle. A BACKING TRACK CLAUDE MADE, not a
+     record (Jonathan, 2026-12-01: public-domain songs with a made-up band). Rendered by a script from the
+     site's recorded guitar notes (audio/guitar-note-*.mp3) with a synthesized bass, drums and an organ; each
+     tier rendered at its own tempo (no time-stretch), so the grid is exact: bar 1 is at 0.600 s and every bar
+     is the same length. tools/playalong-measure.py reads it as a STEADY grid within 1 ms, tuning within 3
+     cents. Public files in audio/: the song and this audio are free to share. 6/8, counted in two big beats a
+     bar (54 a minute); the guitar picks one chord a bar: the bass note, then up the chord and back down, six
+     eighths. */
+  'house-of-the-rising-sun': {
+    src:     'audio/traditional-house-of-the-rising-sun-backing-Am-54bpm-440hz-full.mp3',
+    srcSlow: 'audio/traditional-house-of-the-rising-sun-backing-Am-45bpm-440hz-full.mp3',
+    trackBpm: 54, trackBpmSlow: 45,
+    feltBpm: 54,
+    beatsPerBar: 2,
+    countSix: true,                     // chord grid counts the bar 1-6 — see COUNT IN SIX
+    durationSec: 166,
+    anchor: 0.600,
+    anchorVerified: true,
+    defaultSlow: true,
+  },
+  /* De Colores — Traditional (2026-12-01). No rhythm-down mix, so `src` IS the full mix and there is no Guitar
+     toggle. A BACKING TRACK CLAUDE MADE, not a record
+     (Jonathan, 2026-12-01: public-domain songs with a made-up band). Rendered by a script from the site's
+     recorded guitar notes (audio/guitar-note-*.mp3) with a synthesized bass, drums; each tier rendered at its
+     own tempo (no time-stretch), so the grid is exact: bar 1 is at 0.600 s and every bar is the same length.
+     tools/playalong-measure.py reads it as a STEADY grid within 1 ms, tuning within 3 cents. Public files in
+     audio/: the song and this audio are free to share. A waltz in 3/4: bass on beat 1, two strums on beats 2
+     and 3. */
+  'de-colores': {
+    src:     'audio/traditional-de-colores-backing-D-132bpm-440hz-full.mp3',
+    srcSlow: 'audio/traditional-de-colores-backing-D-110bpm-440hz-full.mp3',
+    trackBpm: 132, trackBpmSlow: 110,
+    feltBpm: 132,
+    beatsPerBar: 3,
+    durationSec: 175,
+    anchor: 0.600,
+    anchorVerified: true,
+    defaultSlow: true,
+  },
+  /* Let It Be — The Beatles (Play Along card ca-62, 2026-12-01). No Guitar toggle (no full mix). The Song Journey page's rhythm-down mix (a Moises
+     export Jonathan made in 2026; no full mix). A LIVE BAND: bar lengths run 3.10 to 4.26 s, so the bars follow
+     the beat map below, measured with tools/beat-map.py from the one metronome export (downbeat click 0, the
+     first piano C). The slow tier (59) is rubberband 71/59 of the same file, pitch held, made 2026-12-01. */
+  'let-it-be': {
+    src:     'audio/the-beatles-let-it-be-backing-C-71bpm-440hz-rhythm-down.mp3',
+    srcSlow: 'audio/the-beatles-let-it-be-backing-C-59bpm-440hz-rhythm-down.mp3',
+    trackBpm: 71, trackBpmSlow: 59,
+    feltBpm: 71,
+    beatsPerBar: 4,
+    durationSec: 243,
+    anchor: 0.631,
+    anchorVerified: true,
+    defaultSlow: true,
+    barTimes: [
+      0.631, 3.970, 7.268, 10.528, 13.868, 17.088, 20.188, 23.308, 26.529, 29.728,
+      32.869, 36.069, 39.330, 42.648, 45.970, 49.209, 52.509, 55.731, 58.970, 62.232,
+      65.530, 68.833, 72.193, 75.570, 78.949, 82.370, 85.708, 89.033, 92.331, 95.668,
+      99.029, 102.331, 105.691, 109.129, 112.733, 116.149, 119.630, 123.072, 126.529, 129.930,
+      133.389, 136.853, 140.311, 143.733, 147.191, 150.754, 154.309, 157.830, 161.414, 164.891,
+      168.371, 171.830, 175.349, 178.831, 182.270, 185.730, 189.151, 192.631, 196.152, 199.630,
+      203.052, 206.552, 210.073, 213.531, 216.975, 220.475, 223.953, 227.474, 231.030, 234.670,
+      238.931,
+    ],
+  },
 };
 /* Does this track have a full mix at all? Both tiers or neither — the toggle
    has to survive the Slow button. */

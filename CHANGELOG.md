@@ -6,6 +6,12 @@ For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
 
+## 2026-12-01 — Three new Play Along songs: "La Bamba", "House of the Rising Sun" and "De Colores"
+
+- **Three new songs are on the Songs page under "More Play Along songs."** Each one plays the whole song, from the intro to the last chord.
+- **They are old folk songs.** They play with a simple backing band made for the site, not a famous recording, and the band has no singing. "La Bamba" uses C, F and G. "House of the Rising Sun" uses Am, C, D, F and E, one chord a bar, counted in two big beats. "De Colores" uses D, A and G, three beats a bar.
+- **Pick Power chords or Full chords at the top of each card.** Each one opens on Power chords. It has the same speed slider, Metronome and section buttons as the other Play Along songs.
+
 ## 2026-12-01 — "Sweet Child" — Speed Up and Memorize It
 
 - **The speed ladder is now "Sweet Child" — Speed Up and Memorize It.** The chord names on the lyric sheet fade as

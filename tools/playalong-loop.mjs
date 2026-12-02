@@ -307,6 +307,10 @@ const METER = {
   'all-along-the-watchtower': '4/4', 'all-along-the-watchtower-neil': '4/4', 'las-mananitas': '3/4',
   'madrecita-querida': '4/4', 'madrecita-querida-f': '4/4', 'arsenal-efectivo': '6/8', 'ella': '6/8',
   'perdon-mama': '6/8', 'smells-like-teen-spirit': '4/4', 'vuelve-a-la-vida': '3/4',
+  'la-bamba': '4/4',
+  'house-of-the-rising-sun': '6/8',
+  'de-colores': '3/4',
+  'let-it-be': '4/4',
 };
 /* CLOCK PINS (see the header). `node tools/playalong-loop.mjs --pins` prints these lines for the site it reads. */
 const CLOCK_PINS = {
@@ -324,6 +328,10 @@ const CLOCK_PINS = {
   'perdon-mama': '72a393e21c24',
   'smells-like-teen-spirit': '47950b2b9841',
   'vuelve-a-la-vida': '9e79dcc92e8e',
+  'la-bamba': '877c55721036',   // 2026-12-01: a track Claude rendered on an exact grid (bar 1 at 0.600 s); tools/playalong-measure.py and tools/beat-audit.py agree; not yet by ear (?snipcal=1)
+  'house-of-the-rising-sun': 'a7f07f8d51db',   // 2026-12-01: a track Claude rendered on an exact grid (bar 1 at 0.600 s); tools/playalong-measure.py and tools/beat-audit.py agree; not yet by ear (?snipcal=1)
+  'de-colores': 'e3b181b69742',   // 2026-12-01: a track Claude rendered on an exact grid (bar 1 at 0.600 s); tools/playalong-measure.py and tools/beat-audit.py agree; not yet by ear (?snipcal=1)
+  'let-it-be': '75a7d67aed2a',   // 2026-12-01: the beat map from tools/beat-map.py (the Journey page's metronome export, downbeat click 0, 70 whole bars); not yet by ear (?snipcal=1)
 };
 
 /* SETTLED RHYTHMS: rulings from skill song-facts that the expected answer has built in. A chart that departs from one
