@@ -8816,7 +8816,7 @@ const TYPED_VISIBLE_FLOOR = 20;   // steps with a short response the ladder show
 const TYPED_TEXT_RE = [
   // "the box" alone is also the pentatonic shape, and lower-case "abajo," a down-strum: neither is matched.
   /\btyp(?:e|ed|es|ing)\b(?! of\b)/i, /\bbox (?:below|above)\b/i, /\bwhat you (?:wrote|typed)\b/i,
-  /(?:^|[.:]\s*)Below,\s/, /\(or type\b/i,
+  /(?:^|[.:]\s*)Below,\s/, /\(or type\b/i, /\bwrit(?:e|es|ing)\b[^.]{0,80}\bbelow\b/i,
   /\ben el (?:cuadro|recuadro)\b/i, /\bcuadro de (?:abajo|arriba)\b/i, /\bescrib\w*\b[^.]{0,80}\babajo\b/i, /\banót\w*/i,
   /(?:^|[.:]\s*)Abajo,\s/, /\blo que (?:escribiste|tecleaste)\b/i, /\bteclea\w*/i, /\(o escribe\b/i,
 ];
