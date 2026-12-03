@@ -7576,7 +7576,7 @@ function checkTitleHeadings() {
           ['Completed: an older module holding a Level up swap', 'done', 4, [], null, { from: 'b4', to: 'z' }, true],
           ['Unfinished: an older module when the open card and the swap are in other modules', 'todo', 4, [], 'a5', { from: 'a3', to: 'z' }, false]];
         for (const [what, foldName, num, toggles, openId, swap, want] of cases) {
-          const c = vm.createContext({ caOpenId: openId, caOpenRec: null, caModFoldOpen: {}, caFinishedOpen: false, snipState: null, pcState: null, songFileCancelWaitIn() {},
+          const c = vm.createContext({ caOpenId: openId, caOpenRec: null, caModFoldOpen: {}, caFinishedOpen: false, snipState: null, pcState: null, songFileCancelWaitIn() {}, caFoldClosed() {},
             escAttr: x => String(x).replace(/"/g, '&quot;'), escHtml: x => String(x), t: k => k, tf: (o, f) => o[f], caIsVisible: () => true, classActivities: {}, caActivityCardHtml: a => `<CARD ${a.id}/>`, caKindRowHtml: a => `<CARD ${a.id}/>` });
           vm.runInContext(prelude, c);
           for (const [tFold, tNum, tOpen] of toggles) {
