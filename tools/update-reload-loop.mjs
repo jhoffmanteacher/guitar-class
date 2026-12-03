@@ -76,17 +76,25 @@
    The cases that must NOT happen:
      - busy means wait: a Shuffle drill mid-round, a practice card playing, an
        exit check part-way, a recording (one case each), and in busy-others the
-       other ten things the wait reads, one after another, each held 3.2 s
+       other 21 things the wait reads, one after another, each held 3.2 s
        (two of the page's 1.5 s checks): the Firestore boot after a sign-in,
        the Google sign-in popup, a live mic, a recording starting, a Deck drill,
-       an Ear drill, a Note Call round, a Call the chord round, a card waiting
-       for its private song (sfWait) and a private file still downloading
-       (sfInflight; both 2026-11-19). All set through the page's real state
-       objects, as busyReason() reads them.
+       an Ear drill, a Name the power chord round, a Note Call round, a Call
+       the chord round, a card waiting for its private song (sfWait) and a
+       private file still downloading (sfInflight; both 2026-11-19); an Echo
+       phrase playing, an Echo game and a Spot game part-way on screen, a
+       Record mine take being made, played back or kept on an open card; a
+       Live game question open on the student's game screen, a chord-change
+       round with a press not sent, the console's chord-change song and its
+       Higher or lower pair (2026-12-03). All set through the page's real
+       state objects, as busyReason() reads them (a game on screen: a made-up
+       box with its id).
      - the 5-minute cap, from both sides, on a fake page clock (busy-cap): at
        4:50 after the takeover the page is still waiting (held 4 s), at 5:01 it
        reloads with the drill still mid-round. A cap anywhere from 4:54 to 5:01
-       passes. That the sign-in popup has NO cap is not tested.
+       passes. That the sign-in popup has NO cap is not tested. busy-throw-cap
+       (2026-12-03): the same with a busy test that THROWS (a drill whose
+       phase cannot be read): held at 6 s and 4:50, reloaded at 5:01.
      - the person wins, before the restore lands: a real pointer press, key or
        wheel after the reload and before the restore starts (the restore is
        held back by delaying the module change it waits for, in the test page
@@ -710,6 +718,17 @@ const CYCLE = [
      load in flight (a lyric sheet too). Each stands in for one; the page cannot load a real one here (no network). */
   ['a card waiting for its private song (sfWait)', `(sfWait = { host: null, token: {}, ui: null, restart() {}, load: null }, true)`, `(sfWait = null, true)`],
   ['a private file still downloading (sfInflight)', `(sfInflight.set('gc-test', { promise: new Promise(() => {}), listeners: new Set(), waiters: 0, direct: 1 }), true)`, `(sfInflight.delete('gc-test'), true)`],
+  /* Echo, Spot the mistake and Record mine (Friday check 2026-11-30 holds, tested 2026-12-03; cardGamesBusy in app/save.js).
+     A game counts only on screen, so each stands in with a made-up box of its own id at the end of the page. */
+  ['an Echo phrase playing (echoLive)', `(echoLive = 'gc-test', true)`, `(echoLive = null, true)`],
+  ['an Echo game at "Got it?" on screen (echoes[k].phase = ask)', `(() => { const d = document.createElement('div'); d.id = 'echor-gc-test'; d.textContent = 'Echo'; document.body.appendChild(d); echoes['gc-test'] = { key: 'gc-test', phase: 'ask', idx: 0, got: [] }; return true; })()`,
+    `(delete echoes['gc-test'], document.getElementById('echor-gc-test')?.remove(), true)`],
+  ['a Spot the mistake game part-way on screen (spots[k].phase = round)', `(() => { const d = document.createElement('div'); d.id = 'spotr-gc-test'; d.textContent = 'Spot'; document.body.appendChild(d); spots['gc-test'] = { key: 'gc-test', phase: 'round' }; return true; })()`,
+    `(delete spots['gc-test'], document.getElementById('spotr-gc-test')?.remove(), true)`],
+  ['a Record mine take being made (pcRecLive)', `(pcRecLive = { root: null }, true)`, `(pcRecLive = null, true)`],
+  ['a Record mine take playing back (pcRecPlayer)', `(pcRecPlayer = { root: null, el: null }, true)`, `(pcRecPlayer = null, true)`],
+  ['a Record mine take kept on an open card (pcRecTake)', `(() => { const d = document.createElement('div'); d.id = 'gc-test-take'; document.body.appendChild(d); pcRecTake = { root: d }; return true; })()`,
+    `(pcRecTake = null, document.getElementById('gc-test-take')?.remove(), true)`],
   /* A Live In-Class Game round (2026-12-03): the session the student's listener would hold (lqSession, a made-up game,
      never written anywhere), a question open on the game screen and not answered; a "Hear the chord change" round with
      one press not yet sent (lqCcRound); and the console's two (lqTSession + lqTCc, its song; lqTSession + lqHlRound, a
