@@ -18236,7 +18236,7 @@ function checkSiteMadeClick() {
    unnoticed. The audio checks (1ak, 1be, 1bk, the key versions, 1bu) take
    a private path through audioInfo() above.
    ════════════════════════════════════════════════════════════════════ */
-const SONG_FILES_PIN = 19;   // entries on the SONG_FILES list (app/songfiles.js); none switched in Step 1; 0 -> 18 (2026-11-17, step 2a): the 18 practice-card files, all awaitingSwitch
+const SONG_FILES_PIN = 27;   // entries on the SONG_FILES list (app/songfiles.js); none switched in Step 1; 0 -> 18 (2026-11-17, step 2a): the 18 practice-card files, all awaitingSwitch; 19 -> 27 (2026-12-02): the 8 Watchtower files, awaitingSwitch until the Journey page can play a private song
 function checkSongFiles() {
   head('1dz. Song files: the private list');
   let bad = 0;

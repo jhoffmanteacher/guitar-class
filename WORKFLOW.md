@@ -315,8 +315,8 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
   - Lesson wording calls for Jonathan: Module 5 solo's 16 numbers, check 1ff's reach, tabs/luna.html Fmaj7 naming,
     Module 8 video ES "con el maestro". (The Module 4 / Module 9 writing tasks were removed, 2026-11-30.)
 
-- [ ] **Watchtower's 8 recordings are still public files.** They wait for a private player on the Journey page, which
-  is NOT built: two review rounds found majors in it (harness and findings in
+- [ ] **Watchtower's 8 recordings are still public files.** On the SONG_FILES list as awaitingSwitch since 2026-12-02
+  (so Jonathan can upload and Verify them). They wait for a private player on the Journey page, which is NOT built: two review rounds found majors in it (harness and findings in
   `Claude outputs/private-audio-step1/step2-journey-harness/`). The 18 practice-card files moved on 2026-11-17.
 - [~] **`tools/smoke.mjs` finds functions not defined after a page reload** (2026-11-02 on the Mac; 4 times on
   GitHub since 2026-11-14): W25, under "For Windows".
