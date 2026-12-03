@@ -15935,6 +15935,9 @@ function checkChordCall(ctx) {
      no raw echo.* key, the strum board drawn with one lit cell per strum; the prompt's dots in its speed row; the cue shows Count in, Listen and Your
      turn; the last screen names the record phrases' sections and the song;
    - stopCardAudio() takes a playing phrase back to its setup screen and clears echoLive;
+   - the Friday check 2026-11-30 fixes, through echoDown: a grey dot on the score retries that phrase and comes back to
+     the score; with the Coach's mic live Got it marks the phrase and shows the next setup, and off the prompt marks
+     nothing; Stop then Start while the notes load schedules one phrase; the score dots keep their 24x24 hit areas;
    - every echo.* string a screen shows exists in English and Spanish and none defined is unused (pinned count). */
 function checkEcho(ctx) {
   head('1fi. Echo (ca-55): the ladder, the record phrases, every screen, the stop');
@@ -16031,6 +16034,52 @@ function checkEcho(ctx) {
         st.phase = 'play'; echoLive = key;
         stopCardAudio();
         R.stopped = st.phase === 'setup' && echoLive === null;
+        /* The Friday check 2026-11-30 fixes (4a1eb93, 14ca48c), through the drill's own click handler (echoDown). */
+        const press = (attr, val) => echoDown({ currentTarget: { id: 'echor-' + key },
+          target: { closest: () => ({ disabled: false, hasAttribute: a => a === attr, getAttribute: a => a === attr ? String(val) : null }) } });
+        // A grey dot on the score retries that one phrase: its setup offers Finish, and Finish (or its Got it) is the score again.
+        st.got = st.got.map((g, i) => i !== 4); st.phase = 'done'; st.retry = false;
+        press('data-echo-go', 4);
+        R.retry = st.phase === 'setup' && st.idx === 4 && st.retry === true && echoScreenHtml(key).includes(escHtml(t('echo.finish')));
+        press('data-echo-next', 1);
+        R.retry = R.retry && st.phase === 'done' && st.retry === false && st.got[4] === false;
+        press('data-echo-go', 4); st.phase = 'ask';
+        press('data-echo-got', 1);
+        R.retry = R.retry && st.phase === 'done' && st.got[4] === true && echoLive === null;
+        // The Coach's mic live: Got it marks the phrase and shows the next one's setup (nothing plays); Got it off the prompt marks nothing.
+        window.coachMicLive = true;
+        try {
+          st.got = st.got.map(() => false); st.idx = 2; st.phase = 'ask'; st.retry = false;
+          press('data-echo-got', 1);
+          R.micGot = st.got[2] === true && st.idx === 3 && st.phase === 'setup' && echoLive === null;
+          press('data-echo-got', 1);
+          R.micGot = R.micGot && st.got[3] === false && st.idx === 3 && st.phase === 'setup';
+        } finally { window.coachMicLive = false; }
+        /* One phrase a press (14ca48c): Stop, then Start, while the guitar notes still load: the first start's load arriving
+           late schedules nothing. The real echoStart, with the note loader, the scheduler and the audio clock stubbed. */
+        {
+          const realReady = guitarNotesReadyFor, realLoad = loadGuitarNotesFor, realSched = echoSchedule, realCtx = getAudioCtx;
+          const realRaf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : undefined;
+          const loads = []; let sched = 0;
+          guitarNotesReadyFor = () => false;
+          loadGuitarNotesFor = () => ({ then(f){ loads.push(f); } });
+          echoSchedule = () => { sched++; };
+          getAudioCtx = () => ({ currentTime: 0, resume(){} });
+          requestAnimationFrame = () => 0;
+          try {
+            st.idx = 0; st.phase = 'setup';
+            press('data-echo-start', 1);
+            press('data-echo-stop', 1);
+            press('data-echo-start', 1);
+            loads.forEach(f => f());
+            R.onePhrase = loads.length === 2 && sched === 1;
+            R.phrases = sched;
+          } finally {
+            guitarNotesReadyFor = realReady; loadGuitarNotesFor = realLoad; echoSchedule = realSched; getAudioCtx = realCtx;
+            if(realRaf) requestAnimationFrame = realRaf;
+            echoStop(key);
+          }
+        }
         delete echoes[key];
         return JSON.stringify(R);
       })()`));
@@ -16043,7 +16092,16 @@ function checkEcho(ctx) {
       if (!r.song || !plain.includes(r.song) || r.labels.some(l => !plain.includes(l))) flag(lang + ': the last screen does not name ' + J(r.labels) + ' of "' + r.song + '"');
       if (!/sdr-verdict mid/.test(r.done) || !/sdr-verdict good/.test(r.doneAll)) flag(lang + ': the last screen does not tell some phrases from all of them');
       if (!r.stopped) flag(lang + ': stopCardAudio() left the phrase playing (echoStopAll not reached)');
+      if (!r.retry) flag(lang + ': a grey dot on the score must retry only that phrase, its setup offering Finish, and Finish or Got it must bring the score back (Friday check 2026-11-30)');
+      if (!r.micGot) flag(lang + ': with the Coach\'s mic live, Got it must mark the phrase and show the next one\'s setup (nothing plays), and Got it off the prompt must mark nothing (Friday check 2026-11-30)');
+      if (!r.onePhrase) flag(lang + `: Stop then Start while the notes load scheduled the phrase ${r.phrases} time(s), want 1 (a stale load must do nothing: st.tok)`);
     }
+    /* The score's dots are buttons with a 24x24 hit area that meets its neighbour's without overlapping (Friday check
+       2026-11-30, 4a1eb93): a 10px dot + an 8px ::after inset a side, and a 14px gap. */
+    const css = readFileSync(join(ROOT, 'styles.css'), 'utf8');
+    const dotAfter = /\.echo-dot::after\{([^}]*)\}/.exec(css), dotsGap = /\.echo-dots\{([^}]*)\}/.exec(css);
+    if (!dotAfter || !/position:absolute/.test(dotAfter[1]) || !/inset:-8px/.test(dotAfter[1]) || !dotsGap || !/gap:14px/.test(dotsGap[1]))
+      flag('styles.css: the score dots\' 24x24 hit areas are gone (.echo-dot::after{position:absolute;inset:-8px} and .echo-dots{gap:14px}): ' + J([dotAfter && dotAfter[1], dotsGap && dotsGap[1]]));
   } catch (e) { flag('threw: ' + (e && e.message)); }
   finally { ctx.t = origT; ctx.document.getElementById = origGet; try { run('setLang("en")'); } catch { /* best effort */ } }
   const I18N = loadI18nTable();
@@ -16056,7 +16114,7 @@ function checkEcho(ctx) {
   }
   for (const k of defined) if (!used.has(k)) flag('i18n ' + k + ' is defined but no Echo screen shows it');
   if (defined.length !== EXPECT.keys) flag(defined.length + ' echo.* keys, pinned at ' + EXPECT.keys);
-  if (bad === 0) ok(`1fi: ca-55's ${stats.phrases} phrases pass echoModel (${EXPECT.made} made-up, ${EXPECT.record.length} on the record, chords = the card's); ${stats.refused} of ${bads.length} bad phrases refused; ${stats.screens} screens rendered EN + ES with every strum on the board; the cue, the reveal and the stop hold; ${EXPECT.keys} echo.* strings`);
+  if (bad === 0) ok(`1fi: ca-55's ${stats.phrases} phrases pass echoModel (${EXPECT.made} made-up, ${EXPECT.record.length} on the record, chords = the card's); ${stats.refused} of ${bads.length} bad phrases refused; ${stats.screens} screens rendered EN + ES with every strum on the board; the cue, the reveal and the stop hold; the score's retry, Got it with a live mic, one phrase a press and the dots' hit areas hold; ${EXPECT.keys} echo.* strings`);
 }
 
 /* 1fs. SPOT THE MISTAKE (step.drill 'spot', ca-57; Jonathan, 2026-11-27, WORK-ORDER-spot-record-wording Part 2). The site
@@ -16076,7 +16134,8 @@ function checkEcho(ctx) {
      setup screen has the tab and no tap targets, a waiting round one tap target a position;
    - stopCardAudio() stops a playing line (spotStopAll reached);
    - the Friday check 2026-11-30 fixes: with the Coach's mic live, Start, Play again and Next play nothing, start no
-     round, spend no replay and say why (spot.micOn), and the last See your score still goes on;
+     round, spend no replay and say why (spot.micOn), and the last See your score still goes on; Stop then Start while
+     the notes load plays one line; a rebuild keeps the round, the dots and the streak; spot.replay ES agrees with n;
    - every spot.* string a screen shows exists in English and Spanish and none defined is unused (pinned count). */
 function checkSpot(ctx) {
   head('1fs. Spot the mistake (ca-57): the two drills, the rule for the mistake, 8 of 10, two replays, every screen');
@@ -16209,10 +16268,36 @@ function checkSpot(ctx) {
             R.micGone = !spotScreenHtml(key).includes(micLine);
           } finally { window.coachMicLive = false; }
           spotPlay = realPlay; spotReveal = realReveal; getAudioCtx = realCtx;
+          /* One line a press (Friday check 2026-11-30, 14ca48c): Stop, then Start, while the guitar notes still load: the
+             first press's load arriving late schedules nothing, so the line plays once, not twice. The real spotPlay, with
+             the note loader and the scheduler stubbed (the loader's callbacks run when this says). */
+          {
+            const realReady = guitarNotesReadyFor, realLoad = loadGuitarNotesFor, realSched = spotSchedule;
+            const loads = []; let sched = 0;
+            guitarNotesReadyFor = () => false;
+            loadGuitarNotesFor = () => ({ then(f){ loads.push(f); } });
+            spotSchedule = () => { sched++; };
+            getAudioCtx = () => ({ currentTime: 0, resume(){} });
+            try {
+              Object.assign(st, { phase: 'setup', mic: false });
+              spotBegin(key);
+              spotQuit(key);
+              spotBegin(key);
+              loads.forEach(f => f());
+              R.oneLine = loads.length === 2 && sched === 1;
+              R.lines = sched;
+            } finally { guitarNotesReadyFor = realReady; loadGuitarNotesFor = realLoad; spotSchedule = realSched; getAudioCtx = realCtx; spotStop(key); }
+          }
           // The stop: a playing line, then stopCardAudio().
           st.phase = 'round'; st.answer = null; st.playing = true;
           stopCardAudio();
           R.stopped = st.playing === false;
+          /* A rebuild of the step (a language switch mid-drill; Friday check 2026-11-30, 4a1eb93) keeps the round, the dots
+             and the streak; a line it cut short gives its replay back and waits for a tap. */
+          Object.assign(st, { phase: 'round', idx: 3, res: ['hit', 'miss', 'hit'], streak: 1, best: 2, answer: null, left: 1, playing: true });
+          renderSpot(${J(x.d)}, key);
+          const s2 = spots[key];
+          R.rebuild = s2 !== st && s2.phase === 'round' && s2.idx === 3 && JSON.stringify(s2.res) === '["hit","miss","hit"]' && s2.streak === 1 && s2.best === 2 && s2.left === 2 && !s2.playing && s2.wrong === st.wrong;
           delete spots[key];
           return JSON.stringify(R);
           } finally { spotPlay = realPlay; spotReveal = realReveal; getAudioCtx = realCtx; }
@@ -16235,7 +16320,9 @@ function checkSpot(ctx) {
         if (!r.micStart || !r.micReplay || !r.micNext || !r.micAgain) flag(`${w}: with the Coach's mic live, Start / Play again / Next / Go again must play nothing, start no round, spend no replay and show spot.micOn: ${J({ start: r.micStart, replay: r.micReplay, next: r.micNext, again: r.micAgain })}`);
         if (!r.micFinish) flag(`${w}: with the Coach's mic live, the last round's "See your score" must still show the score (it plays nothing)`);
         if (!r.micQuiet || !r.micGone) flag(`${w}: the spot.micOn note shows when no press was refused or when the mic is off: ${J({ beforePress: r.micQuiet, afterMicOff: r.micGone })}`);
-        stats.asserts += 6;
+        if (!r.oneLine) flag(`${w}: Stop then Start while the notes load scheduled the line ${r.lines} time(s), want 1 (a stale load must do nothing: st.tok)`);
+        if (!r.rebuild) flag(`${w}: a rebuild of the step mid-drill does not keep the round, the dots and the streak, or does not give a cut line's replay back`);
+        stats.asserts += 8;
       });
     }
     if (C.share * EXPECT.rounds !== EXPECT.pass || C.replays !== EXPECT.replays || C.rounds !== EXPECT.rounds) flag(`SPOT_PASS_SHARE ${C.share}, SPOT_REPLAYS ${C.replays}, SPOT_ROUNDS ${C.rounds}: pinned 8 of 10 and 2 replays (Jonathan, 2026-11-27)`);
@@ -16250,8 +16337,14 @@ function checkSpot(ctx) {
     else if (I18N[k].es === I18N[k].en && !SAME_OK.has(k)) flag('i18n ' + k + ': the Spanish is just the English');
   }
   for (const k of defined) if (!used.has(k)) flag('i18n ' + k + ' is defined but no Spot the mistake screen shows it');
+  /* The replay count agrees with its number in Spanish (Friday check 2026-11-30, 8d4f378: "quedan 1" at 1). */
+  try {
+    run('setLang("es")');
+    const one = String(run('t("spot.replay", { n: 1 })')), two = String(run('t("spot.replay", { n: 2 })')), none = String(run('t("spot.replay", { n: 0 })'));
+    if (/\bquedan 1\b|\b1 quedan\b|\bqueda [02]\b|\b[02] queda\b/.test(one + ' | ' + two + ' | ' + none)) flag(`spot.replay ES: the count does not agree with its number: "${one}", "${two}", "${none}"`);
+  } finally { run('setLang("en")'); }
   if (defined.length !== EXPECT.keys) flag(defined.length + ' spot.* keys, pinned at ' + EXPECT.keys);
-  if (bad === 0) ok(`1fs: ca-57's two spot drills as pinned (${EXPECT.items.join(' and ')} positions at ${EXPECT.bpm.join(' / ')} BPM); ${stats.refused} of 4 bad drills refused; pass line ${EXPECT.pass} of ${EXPECT.rounds}, ${EXPECT.replays} replays a round; ${stats.picks} seeded rounds change exactly one position by the rule; ${stats.screens} screens rendered EN + ES; the early tap, the right and wrong taps, the score and the stop hold; with a live mic nothing plays and the note says why; ${EXPECT.keys} spot.* strings`);
+  if (bad === 0) ok(`1fs: ca-57's two spot drills as pinned (${EXPECT.items.join(' and ')} positions at ${EXPECT.bpm.join(' / ')} BPM); ${stats.refused} of 4 bad drills refused; pass line ${EXPECT.pass} of ${EXPECT.rounds}, ${EXPECT.replays} replays a round; ${stats.picks} seeded rounds change exactly one position by the rule; ${stats.screens} screens rendered EN + ES; the early tap, the right and wrong taps, the score and the stop hold; with a live mic nothing plays and the note says why; one line a press; a rebuild keeps the place; ${EXPECT.keys} spot.* strings`);
 }
 
 /* 1co. NAME THE POWER CHORD (step.drill 'pcname', ca-49, work order 2026-11-05).
