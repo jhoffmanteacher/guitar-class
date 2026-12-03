@@ -1353,8 +1353,16 @@ async function strumWalk(page, run, events, stats) {
              arrow at 1.3 s at 60 BPM (the second is due at 1.5 s): correct, and it failed this step on 2026-11-16.
              So while only the FIRST arrow is lit, look again for up to 2.4 s more (a whole bar at 60 BPM is 4 s;
              no pattern's second strum is later than that). Anything else lit, or nothing, fails at once as before. */
-          for (let i = 0; i < 12 && lit && lit.length === 1 && lit[0] === 0; i++) { await sleep(200); lit = await litNow(); }
-          if (!lit || lit.length !== 1 || !(lit[0] >= 1 && lit[0] < hits)) fail(w, 'after 1.3 to 3.7 s of ▶ Play strum the lit arrows are ' + JSON.stringify(lit) + ', expected one, past the first');
+          /* 2026-12-03: a one-strum-a-bar pattern ('D.......', the Unit 4 chord-switching steps) has its second strum a
+             whole bar after the first: 4 s at 60 BPM, past that 3.7 s. So the wait is worked out from the step: the
+             eighths from the first strum to the second (into the next bar when the pattern has one strum) at the
+             slider's tempo, plus one second, and never less than the 2.4 s above. */
+          const litBpm = (await run('strum:lit-bpm:' + w, `(() => { const r = document.querySelector('.ca-card[open] .ca-step[data-idx="${st.i}"] .tab--strum input[type="range"]'); return r ? +r.value : 0; })()`, 10)) || 60;
+          const hitAt = [...String(st.pattern)].map((c, k) => (c === 'D' || c === 'U') ? k : -1).filter(k => k >= 0);
+          const gapEighths = hitAt.length > 1 ? hitAt[1] - hitAt[0] : 8;
+          const litPolls = Math.max(12, Math.ceil((gapEighths * 30 / litBpm + 1 - 1.3) / 0.2));
+          for (let i = 0; i < litPolls && lit && lit.length === 1 && lit[0] === 0; i++) { await sleep(200); lit = await litNow(); }
+          if (!lit || lit.length !== 1 || !(lit[0] >= 1 && lit[0] < hits)) fail(w, 'after 1.3 to ' + (1.3 + litPolls * 0.2).toFixed(1) + ' s of ▶ Play strum the lit arrows are ' + JSON.stringify(lit) + ', expected one, past the first');
           await run('strum:stop:' + w, `document.querySelector('.ca-card[open] .ca-step[data-idx="${st.i}"] .tab--strum .play-seq-btn').click()`, 300);
           const idle = await run('strum:idle:' + w, `(() => { const b = document.querySelector('.ca-card[open] .ca-step[data-idx="${st.i}"] .tab--strum .play-seq-btn'); return !b.classList.contains('playing') && b.textContent.includes(t('strum.play')); })()`, 10);
           if (!idle) fail(w, 'Stop did not put ▶ Play strum back');
@@ -1370,6 +1378,10 @@ async function strumWalk(page, run, events, stats) {
           const gset = rec ? [...new Set(rec.gains)].sort((x, y) => y - x) : [];
           if (!rec || rec.metro !== false) fail(w, '▶ Play strum left the Metronome running under its own clicks');
           if (!rec || rec.clicks.length < 2 || rec.clicks.some(a => a !== rec.clicks[0])) fail(w, '▶ Play strum clicks were ' + JSON.stringify(rec && rec.clicks) + ' (count-in/gain; pcClick has no accent since 2026-11-25), expected at least two clicks, all the same, in the first 1.8 s');
+          /* 2026-12-03: a pattern with no up strum ('D.......', 'D.D.D.D.': the Unit 4 chord cards) has nothing quieter to
+             compare with: there every strum heard must be the same loudness (one gain). A pattern with an up strum keeps
+             the old rule unchanged. */
+          else if (!String(st.pattern).includes('U')) { if (gset.length !== 1) fail(w, 'an all-down pattern played strums at ' + JSON.stringify(rec.gains) + ', expected every down strum at one loudness'); }
           else if (gset.length !== 2 || Math.abs(gset[0] / gset[1] - 1.25 / 0.8) > 0.02 || rec.gains[0] !== gset[0]) fail(w, 'down/up strum loudness was ' + JSON.stringify(rec.gains) + ', expected a louder first (down) strum and quieter up strums, ratio 1.56');
           /* ▶ Play clicks opens the site's Metronome at the card's slider tempo (60 by default), in 4/4, running (2026-11-04, tempo 2026-11-06). The meter is parked
              in 6/8 first (setMetroMeter(6); no buttons since 2026-11-25) so "put back to one click per beat" is tested. */
