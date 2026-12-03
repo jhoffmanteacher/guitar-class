@@ -319,12 +319,30 @@ function progressLoadRetryNoteChange(){
 function progressLoadRetryOnline(){
   if(_loadRetry && !_loadRetry.reading) progressLoadRetryNow();
 }
+/* Echo, Spot the mistake and Record mine (app/echo.js, app/drills-spot.js, app/cards-rec.js: LATER parts than this
+   one, so each name is looked up when this runs, behind typeof). Busy: an Echo phrase playing, or an Echo game
+   part-way (its "Got it?" or a later phrase's setup) on screen; a Spot game part-way on screen (its rounds are on
+   screen only); a Record mine take being asked for, made or played back, or kept on a card still open (in memory
+   only). A game or take in a closed card holds nothing. Returns the reason ('drill' / 'recording') or null.
+   One copy for both waits (Friday check 2026-11-30): the update reload's busyReason (app/start.js) and the sign-in
+   read's redraw (progressLoadRetryBusy, below). */
+function cardGamesBusy(){
+  const anyValue = (obj, fn) => Object.keys(obj || {}).some(k => obj[k] && fn(obj[k]));
+  const onScreen = b => !!b && b.isConnected && !b.closest('details:not([open]), [hidden], [inert]') && b.getClientRects().length > 0;
+  if(typeof echoLive !== 'undefined' && echoLive) return 'drill';
+  if(typeof spots !== 'undefined' && typeof spotBox === 'function' && anyValue(spots, s => s.phase === 'round' && onScreen(spotBox(s.key)))) return 'drill';
+  if(typeof echoes !== 'undefined' && typeof echoBox === 'function' && anyValue(echoes, s => (s.phase === 'ask' || (s.phase === 'setup' && (s.idx > 0 || s.got.some(Boolean)))) && onScreen(echoBox(s.key)))) return 'drill';
+  if(typeof pcRecLive !== 'undefined' && (pcRecLive || pcRecPlayer || (pcRecTake && typeof pcRecSeen === 'function' && pcRecSeen(pcRecTake.root)))) return 'recording';
+  return null;
+}
 /* Would the redraw cut something off? The update reload's busyReason (app/start.js, the service worker block)
-   minus the sign-in, plus what the redraw itself stops: an exit check part-way (its picks are in memory, and a
-   one-try check started on the empty state must not be filed over a stored score), a drill round (Name the power
-   chord too: stopCardAudio quits it), a take recording, the mic listening (a Coach check's card sits inside the step
-   it was opened from, coach-core.js coachOpen, and rebuildModuleContentPanels replaces every set panel's HTML), a
-   practice card, a backing-track snippet or a tab line playing (rebuildModuleContentPanels stops card audio).
+   minus the sign-in and the Live In-Class Games, plus what the redraw itself stops: an exit check part-way (its picks
+   are in memory, and a one-try check started on the empty state must not be filed over a stored score), a drill round
+   (Name the power chord too: stopCardAudio quits it), a take recording, the mic listening (a Coach check's card sits
+   inside the step it was opened from, coach-core.js coachOpen, and rebuildModuleContentPanels replaces every set
+   panel's HTML), a practice card, a backing-track snippet or a tab line playing (rebuildModuleContentPanels stops card
+   audio), and Echo, Spot the mistake or Record mine part-way (cardGamesBusy, above: redrawAllViews draws the open
+   In class page again, and a card drawn again stops its play and leaves a kept take behind on the old card).
    Not here, because the redraw does not touch them: the tuner and the metronome (fab-tools.js), Live In-Class Games
    (live-quiz.js), the song request form (its own overlay), and a text box: every box in the set panels saves on
    input (onResponseChange, saveReflection, savePerformance), so its first keystroke is a change and stops the retry. */
@@ -332,6 +350,7 @@ function progressLoadRetryBusy(){
   const anyValue = (obj, fn) => Object.keys(obj || {}).some(k => obj[k] && fn(obj[k]));
   try{
     if(Object.keys(ecRuns).length || pcState || snipState || playSeqState || ncLive || chcLive || window.coachMicLive) return true;
+    if(cardGamesBusy()) return true;
     if(anyValue(recState, s => s.starting || s.recording)) return true;
     return anyValue(shuffleDrills, s => s.phase === 'play') || anyValue(deckDrills, s => s.phase === 'run') || anyValue(earDrills, s => s.phase === 'run')
       || anyValue(powerNames, s => s.phase === 'play');
