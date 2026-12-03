@@ -13363,7 +13363,8 @@ function checkKeepToday(ctx) {
   /* Cut from the declaration to the next top-level one (jsFunctionBody stops early inside the board's template literals). */
   const fnText = name => { const i = tch.indexOf('function ' + name + '('); if (i < 0) return ''; const j = tch.indexOf('\nfunction ', i + 1); return tch.slice(i, j < 0 ? tch.length : j); };
   const settings = stripJsComments(fnText('teacherActivitySettingsHtml'));
-  const board = stripJsComments(fnText('renderTeacherActivities'));
+  // The board's assigned card was split out of renderTeacherActivities() (2026-12-03, todo.md 2d).
+  const board = stripJsComments(fnText('teacherBoardAssignedCardHtml'));
   want(/row\('Release', kit\.publishBlock\(a\)/.test(settings), 'the Settings tab no longer draws publishBlock in its Release row');
   want(/publishBlock\(a\)\+`<div class="t-board-ctl">/.test(board), 'the board\'s assigned card no longer draws publishBlock');
   want(/closest\('\[data-set-activity-keep-today\]'\);\s*if\(keepBox\)\{ teacherSetActivityKeepToday\(keepBox\.dataset\.id, keepBox\.checked\); return; \}/.test(tchCode),

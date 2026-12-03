@@ -181,6 +181,54 @@ async function showTeacherApp(user){
      stand. Applied after it, the restore put the teacher back on the old
      view a few seconds after they had picked a new one (review R1-1). */
   const resumed=teacherResumeApply(typeof swResumeTake==='function' ? swResumeTake(user, true) : null);
+  teacherBuildChrome();
+  // Students-view clicks (a roster row, the skills grid's name cell, the
+  // detail page's back link) go through data-uid + one delegated listener
+  // instead of building onclick="…('uid')" strings, so a Firestore uid is
+  // never interpolated into an inline JS string literal. Bound to the
+  // stable outer shell, not #t-grid-container — that element's innerHTML
+  // gets replaced on every render, but the shell doesn't, so the guard
+  // here is obviously correct rather than subtly correct.
+  const shell=document.getElementById('teacher-app');
+  if(shell && !shell.dataset.delegated) teacherBindShell(shell);
+  // The teacher grid spans every set, so load all module data first. Sequential
+  // keeps SETS in module order so the week tabs render 1→8 left to right.
+  // A module that fails to load silently shrinks the skill universe and
+  // inflates every percentage below, so failures are logged and surfaced
+  // rather than swallowed.
+  const moduleLoadErrors=[];
+  for(const m of MODULE_MANIFEST){
+    try{ await loadModuleData(m.num); }
+    catch(e){ console.warn(`Teacher dashboard: failed to load skill data for Module ${m.num}`, e); moduleLoadErrors.push(m.num); }
+  }
+  showTeacherLoadWarning(moduleLoadErrors);
+  renderTeacherSetTabs();
+  const firstSet=SETS.find(w=>!w.locked&&w.skills&&w.skills.length>0);
+  if(firstSet){ teacherSetId=firstSet.id; activateTeacherSetTab(firstSet.id); }
+  // The skills grid's set from before an update reload: only now do the sets exist to check it against.
+  const resumedSet=resumed && typeof resumed.set==='string' && SETS.find(w=>w.id===resumed.set && !w.locked && w.skills && w.skills.length>0);
+  if(resumedSet){ teacherSetId=resumedSet.id; renderTeacherSetTabs(); }
+  /* Mark the view the console is on in the sidebar: Class activities, the one
+     restored above, or one clicked while the modules loaded. An activity
+     opened from Songs or a student's page keeps THAT item lit
+     (openActivityDetail does the same). */
+  applyTeacherViewChrome(teacherView==='activities' && teacherActivityScreen()==='detail' ? (activityDetailFrom==='songs' ? 'songs' : 'students') : teacherView);
+  const firstPaint=loadAllStudents();
+  /* The scroll position from before an update reload. Its 8 seconds start
+     only now that the roster is on screen (the module files and the roster
+     can take longer than that on their own: review R2-4); the watcher has
+     been running since the top, so a click or scroll during the load has
+     already cancelled it. */
+  if(resumed && resumed.watch){
+    const y=Number(resumed.y)||0, w=resumed.watch;
+    Promise.resolve(firstPaint).catch(()=>{}).then(()=>{ if(y>0 && !w.touched) swResumeScroll(()=>window, ()=>y, w, null); else w.off(); });
+  }
+}
+
+/* showTeacherApp()'s pieces (split out of it 2026-12-03, todo.md "The clean-ups
+   after the cut", 2d). The console's chrome, built once: the sidebar, the
+   top bar's period filter and Refresh, the skills grid's extra legend rows. */
+function teacherBuildChrome(){
   /* The sidebar (Layout A, 2026-11-08) — one button per view, grouped, built
      from TEACHER_NAV. It replaced the row of view buttons that used to sit
      above the content (index.html's static three plus ten injected here).
@@ -217,302 +265,282 @@ async function showTeacherApp(user){
   if(legend && !legend.querySelector('[data-leg="coach-override"]')){
     legend.insertAdjacentHTML('beforeend', `<div class="t-leg" data-leg="coach-override" title="Marked without a passing Listening Coach check or a qualifying deck run — for Coach skills usually a mic or room issue, not a sign the student can't play it."><span class="tck yes" style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border:2px dashed var(--text3)">${TCK_CHECK_SVG}</span> Marked without a Coach pass / deck run</div>`);
   }
-  // Students-view clicks (a roster row, the skills grid's name cell, the
-  // detail page's back link) go through data-uid + one delegated listener
-  // instead of building onclick="…('uid')" strings, so a Firestore uid is
-  // never interpolated into an inline JS string literal. Bound to the
-  // stable outer shell, not #t-grid-container — that element's innerHTML
-  // gets replaced on every render, but the shell doesn't, so the guard
-  // here is obviously correct rather than subtly correct.
-  const shell=document.getElementById('teacher-app');
-  if(shell && !shell.dataset.delegated){
-    shell.dataset.delegated='1';
-    shell.addEventListener('click', e=>{
-      // The units tree under Class activities: a row shows that unit, the arrow folds the tree.
-      const sideUnit=e.target.closest('#t-side [data-side-unit]');
-      if(sideUnit){ teacherOpenUnitFromSide(sideUnit.dataset.sideUnit); return; }
-      if(e.target.closest('#t-side [data-side-fold]')){ teacherToggleSideTree(); return; }
-      const navBtn=e.target.closest('#t-side [data-view]');
-      if(navBtn){ setTeacherView(navBtn.dataset.view); return; }
-      // ── Class activities: the list + tabbed detail ──
-      // An open More menu closes on any click outside it, and after a pick
-      // inside it (the item's own handler below still runs).
-      document.querySelectorAll('#teacher-app details[data-ta-more][open]').forEach(d=>{
-        if(!d.contains(e.target) || e.target.closest('.ta-more-item')) d.open=false;
-      });
-      const taPick=e.target.closest('[data-ta-pick]');
-      if(taPick){ teacherPickActivity(taPick.dataset.id); return; }
-      const taFilter=e.target.closest('[data-ta-filter]');
-      if(taFilter){ teacherSetActivityFilter(taFilter.dataset.taFilter); return; }
-      const taUnit=e.target.closest('[data-ta-unit]');
-      if(taUnit){ teacherToggleUnit(taUnit.dataset.taUnit); return; }
-      const taTab=e.target.closest('[data-ta-tab]');
-      if(taTab){ teacherSetDetailTab(taTab.dataset.taTab); return; }
-      if(e.target.closest('[data-ta-board-open]')){ teacherOpenArrangeBoard(); return; }
-      if(e.target.closest('[data-ta-board-back]')){ teacherCloseArrangeBoard(); return; }
-      const taGoto=e.target.closest('[data-ta-goto-view]');
-      if(taGoto){ setTeacherView(taGoto.dataset.taGotoView); return; }
-      const taRename=e.target.closest('[data-ta-rename]');
-      if(taRename){ activityEditId=taRename.dataset.id; teacherSetDetailTab('settings'); teacherRenderRenameView(); return; }
-      if(e.target.closest('[data-refresh-students]')){ teacherRefreshStudents({manual:true}); teacherRefreshReportsBadge(); return; }
-      if(e.target.closest('[data-back-to-students]')){ backToStudentsRoster(); return; }
-      const pmSort=e.target.closest('[data-pm-sort]');
-      if(pmSort){ teacherSetMinutesSort(pmSort.dataset.pmSort); return; }
-      if(e.target.closest('[data-pm-refresh]')){ if(!teacherPmLoading){ teacherPmError=''; teacherLoadMinutes(); } return; }
-      const games=e.target.closest('[data-set-games]');
-      if(games){ teacherSetStudentGames(games.dataset.uid, games.dataset.state); return; }
-      if(e.target.closest('[data-toggle-archived]')){ teacherToggleShowArchived(); return; }
-      if(e.target.closest('[data-open-all-through]')){ teacherOpenAllThrough(); return; }
-      const manageSort=e.target.closest('[data-manage-sort]');
-      if(manageSort){ teacherSetManageSort(manageSort.dataset.manageSort, manageSort.dataset.value); return; }
-      const paused=e.target.closest('[data-set-paused]');
-      if(paused){ teacherSetStudentPaused(paused.dataset.uid, paused.dataset.state); return; }
-      const archived=e.target.closest('[data-set-archived]');
-      if(archived){ teacherSetStudentArchived(archived.dataset.uid, archived.dataset.state); return; }
-      // Manage's More… : Start over · Delete this student's data (teacher-remove.js)
-      const removeOne=e.target.closest('[data-remove-one]');
-      if(removeOne){ teacherRemoveOpen(removeOne.dataset.uid); return; }
-      const stuFilter=e.target.closest('[data-stu-filter]');
-      if(stuFilter){ teacherSetStudentFilter(stuFilter.dataset.stuFilter); return; }
-      const periodFilter=e.target.closest('[data-set-period-filter]');
-      if(periodFilter){ teacherSetPeriodFilter(periodFilter.dataset.period); return; }
-      const period=e.target.closest('[data-set-period]');
-      if(period){ teacherSetStudentPeriod(period.dataset.uid, period.dataset.value); return; }
-      const actHidden=e.target.closest('[data-set-activity-hidden]');
-      if(actHidden){ teacherSetActivityHidden(actHidden.dataset.id, actHidden.dataset.state); return; }
-      // Sits inside the section heading, which is the fold toggle — matched
-      // here, ahead of data-board-fold below, so it doesn't also fold.
-      const modHidden=e.target.closest('[data-set-module-hidden]');
-      if(modHidden){ teacherSetModuleHidden(modHidden.dataset.module, modHidden.dataset.state); return; }
-      const tvsPick=e.target.closest('[data-tvs-pick]');
-      if(tvsPick){ teacherViewSongPick(tvsPick.dataset.id); return; }
-      const tvsShare=e.target.closest('[data-tvs-share]');
-      if(tvsShare){ teacherSetClassSong(tvsShare.dataset.id, tvsShare.dataset.state==='class'); return; }
-      const songPlace=e.target.closest('[data-set-song-place]');
-      if(songPlace){ teacherSetSongPlace(songPlace.dataset.id, songPlace.dataset.state); return; }
-      const actOpt=e.target.closest('[data-set-activity-optional]');
-      if(actOpt){ teacherSetActivityOptional(actOpt.dataset.id, actOpt.dataset.state); return; }
-      const actPlay=e.target.closest('[data-set-activity-playalong]');
-      if(actPlay){ teacherSetActivityPlayAlong(actPlay.dataset.id, actPlay.dataset.state); return; }
-      const actWhole=e.target.closest('[data-activity-whole-class]');
-      if(actWhole){ teacherSetActivityWholeClass(actWhole.dataset.id); return; }
-      const actPin=e.target.closest('[data-set-activity-pin]');
-      if(actPin){ teacherSetActivityPin(actPin.dataset.id, actPin.dataset.state); return; }
-      const actArch=e.target.closest('[data-set-activity-archived]');
-      if(actArch){ teacherSetActivityArchived(actArch.dataset.id, actArch.dataset.state); return; }
-      const actDel=e.target.closest('[data-delete-activity]');
-      if(actDel){ teacherDeleteActivity(actDel.dataset.id); return; }
-      const actClear=e.target.closest('[data-set-activity-clear]');
-      if(actClear){ teacherSetActivityClear(actClear.dataset.uid, actClear.dataset.id, actClear.dataset.state); return; }
-      const focusToggle=e.target.closest('[data-ta-focus-toggle]');
-      if(focusToggle){ taFocusPreviewOn[focusToggle.dataset.id]=!taFocusPreviewOn[focusToggle.dataset.id]; renderTeacherActivityDetail(focusToggle.dataset.id); return; }
-      const focusGo=e.target.closest('[data-ta-focus-go]');
-      if(focusGo){ taFocusPreviewIdx[focusGo.dataset.id]=Number(focusGo.dataset.idx); renderTeacherActivityDetail(focusGo.dataset.id); return; }
-      const focusPath=e.target.closest('[data-ta-focus-path]');
-      if(focusPath){ taFocusPreviewPath[focusPath.dataset.id]=focusPath.dataset.key; taFocusPreviewIdx[focusPath.dataset.id]=0; renderTeacherActivityDetail(focusPath.dataset.id); return; }
-      const clearAll=e.target.closest('[data-clear-all-blockers]');
-      if(clearAll){ teacherClearAllBlockers(clearAll.dataset.uid); return; }
-      // ── The activity board (renderTeacherActivities) ──
-      const pub=e.target.closest('[data-publish-activity]');
-      // Publish now / Unpublish both go through the ordinary date writer —
-      // the date IS the publish switch, these are just its two shortcuts.
-      if(pub){ teacherSetActivityDate(pub.dataset.id, pub.dataset.state==='now' ? dayStr(new Date()) : ''); return; }
-      const unassign=e.target.closest('[data-unassign-activity]');
-      if(unassign){ teacherUnassignActivity(unassign.dataset.id); return; }
-      const bump=e.target.closest('[data-board-bump]');
-      if(bump){ teacherBoardBump(bump.dataset.id, bump.dataset.dir); return; }
-      const fold=e.target.closest('[data-board-fold]');
-      if(fold){ teacherBoardFold(fold.dataset.module); return; }
-      if(e.target.closest('[data-board-flip]')){ teacherBoardFlipDir(); return; }
-      // The sort select is a live input on the board's own chrome — swallow
-      // the click so it can't fall through to anything behind it.
-      if(e.target.closest('[data-board-sort]')) return;
-      // Rename controls sit INSIDE the title line, which is itself the
-      // data-open-activity link — so they have to be matched before it, or
-      // clicking the pencil would navigate away instead of opening the editor.
-      // Also inside the title line, so it's matched before the open-detail
-      // link below for the same reason the rename controls are.
-      const actLink=e.target.closest('[data-copy-activity-link]');
-      if(actLink){ teacherCopyActivityLink(actLink.dataset.id, actLink); return; }
-      const actRename=e.target.closest('[data-rename-activity]');
-      if(actRename){ activityEditId=actRename.dataset.id; teacherRenderRenameView(); return; }
-      if(e.target.closest('[data-rename-cancel]')){ activityEditId=null; teacherRenderRenameView(); return; }
-      const actSave=e.target.closest('[data-rename-save]');
-      if(actSave){ teacherSaveActivityTitle(actSave.dataset.id); return; }
-      const actReset=e.target.closest('[data-rename-reset]');
-      if(actReset){ teacherSetActivityTitle(actReset.dataset.id, ''); return; }
-      // The # box and the Move-to select are live inputs sitting on the same
-      // card as the open-detail title — swallow the click so aiming at one
-      // doesn't navigate to the detail page out from under the cursor. Their
-      // writes happen on 'change', below.
-      if(e.target.closest('[data-board-number]') || e.target.closest('[data-move-activity]')) return;
-      const openAct=e.target.closest('[data-open-activity]');
-      if(openAct){ openActivityDetail(openAct.dataset.id); return; }
-      if(e.target.closest('[data-back-to-activities]')){ backToActivitiesList(); return; }
-      const open=e.target.closest('[data-open-student]');
-      if(open) openStudentDetail(open.dataset.uid);
-    });
-    // Same delegation pattern as the click listener above, on the same stable
-    // shell — the date <input> in renderTeacherActivities re-renders often,
-    // this listener doesn't need to.
-    shell.addEventListener('change', e=>{
-      // A release date typed from the keyboard waits for blur or Enter (see
-      // teacherCommitActivityDate); a pick from the calendar has no keystroke
-      // behind it and saves at once, as it always did.
-      const actDate=e.target.closest('[data-set-activity-date]');
-      if(actDate){ if(!actDate.dataset.typing) teacherCommitActivityDate(actDate); return; }
-      const actNum=e.target.closest('[data-board-number]');
-      if(actNum){ teacherMoveActivityToNumber(actNum.dataset.id, actNum.value); return; }
-      // "Assign to…" / "Move to…" — both append at the end of the section
-      // they name, same as dropping a card on a section's empty space.
-      const moveSel=e.target.closest('[data-move-activity]');
-      if(moveSel && moveSel.value!==''){ teacherMoveActivity(moveSel.dataset.id, Number(moveSel.value), null); return; }
-      const sortSel=e.target.closest('[data-board-sort]');
-      if(sortSel){ teacherBoardSetSort(sortSel.value); return; }
-      const openSel=e.target.closest('[data-set-open-through]');
-      if(openSel){ teacherSetStudentOpenThrough(openSel.dataset.uid, openSel.value); return; }
-      // Practice minutes: "This week's goal (minutes)" saves when Enter blurs the box or it is left.
-      const pmGoal=e.target.closest('[data-pm-goal]');
-      if(pmGoal){ if(pmGoal.isConnected) teacherSetPmWeekGoal(pmGoal.dataset.week, pmGoal.value); return; }   // a box a repaint removed saves nothing, like the release-date box
-      const whoBox=e.target.closest('[data-set-activity-student]');
-      if(whoBox){ teacherSetActivityStudent(whoBox.dataset.id, whoBox.dataset.uid, whoBox.checked); return; }
-      // "Keep in Today's activities", beside the release date (teacherActivityCtlKit's publishBlock).
-      const keepBox=e.target.closest('[data-set-activity-keep-today]');
-      if(keepBox){ teacherSetActivityKeepToday(keepBox.dataset.id, keepBox.checked); return; }
-    });
-    // The Class activities list's search box: repaint the rows on every key.
-    shell.addEventListener('input', e=>{
-      const q=e.target && typeof e.target.closest==='function' && e.target.closest('[data-ta-search]');
-      if(q){ activityListQuery=q.value; teacherPaintActivityList(true); }
-    });
-    /* An <details> in the board remembers whether it was open across the
-       next re-render — the board repaints on every write, and an Archived
-       list that snapped shut each time would be unusable. `toggle` doesn't
-       bubble, hence the capture phase. */
-    shell.addEventListener('toggle', e=>{
-      if(!e.target || typeof e.target.closest!=='function') return;
-      // Matched on the target itself, before the Archived check: a done list
-      // inside an archived card sits INSIDE a [data-board-arch] details, so
-      // closest() from it would find the archive fold instead.
-      if(e.target.matches('[data-board-done]')){ boardDoneOpen[e.target.dataset.key]=!!e.target.open; return; }
-      if(e.target.matches('[data-board-who]')){
-        const id=e.target.dataset.id;
-        boardWhoOpen[id]=!!e.target.open;
-        // A closed picker is drawn without its student list — fill it now.
-        const slot=e.target.open && e.target.querySelector('[data-who-boxes]');
-        const a=slot && !slot.childElementCount && (window.CLASS_ACTIVITIES||[]).find(x=>x.id===id);
-        if(a) slot.innerHTML=teacherWhoListHtml(a, teacherClassConfig);
-        return;
-      }
-      if(e.target.matches('[data-board-help]')){ boardHelpOpen=!!e.target.open; return; }
-      const arch=e.target.closest('[data-board-arch]');
-      if(arch) teacherBoardArchToggle(arch.dataset.module, arch.open);
-    }, true);
-    /* Leaving a release-date box saves what was typed in it (focusout, not
-       blur — blur doesn't bubble to this listener). Moving between the
-       box's own month/day/year fields stays inside the box and fires
-       nothing. A box removed by a repaint is skipped: its half-typed value
-       is gone from the screen, and saving it unseen is the bug this fixes. */
-    shell.addEventListener('focusout', e=>{
-      const dateBox=e.target && typeof e.target.closest==='function' && e.target.closest('[data-set-activity-date]');
-      if(dateBox && dateBox.isConnected) teacherCommitActivityDate(dateBox);
-    });
-    /* Coming back to this tab: re-read student progress (on the views that
-       redraw cheaply) and the new-reports count, and start or stop the
-       once-a-minute timer — it doesn't run while the tab is hidden. Bound
-       here, inside the run-once block, so a second showTeacherApp can't
-       add a second listener. */
-    document.addEventListener('visibilitychange', ()=>{
-      teacherSyncAutoRefresh();
-      if(document.hidden) return;
-      if(Date.now()-teacherStudentsAt > 15000) teacherRefreshStudents();
-      teacherRefreshReportsBadge();
-      // Practice minutes left on screen overnight: repainting runs its day check (a read from an earlier day reads again).
-      if(teacherView==='minutes') renderTeacherMinutes();
-    });
-    /* Drag and drop for the board. Bound to the same stable shell for the
-       same reason as the click listener — the board's innerHTML is replaced
-       on every render, so per-card listeners would have to be re-bound. */
-    shell.addEventListener('dragstart', teacherBoardDragStart);
-    shell.addEventListener('dragover',  teacherBoardDragOver);
-    shell.addEventListener('dragenter', teacherBoardDragOver);
-    shell.addEventListener('drop',      teacherBoardDrop);
-    shell.addEventListener('dragend',   teacherBoardDragEnd);
-    // ...and the dragend that never arrives — see teacherBoardStaleDragCheck.
-    document.addEventListener('mousemove', teacherBoardStaleDragCheck, {capture:true, passive:true});
-    document.addEventListener('mousedown', teacherBoardStaleDragCheck, true);
-    // Enter saves, Escape backs out — the rename box is a one-line field in a
-    // table cell, not a form, so there's no submit event to lean on.
-    shell.addEventListener('keydown', e=>{
-      // The detail's tab strip: Left / Right / Home / End move between tabs.
-      const tabKey=e.target.closest && e.target.closest('[data-ta-tab]');
-      if(tabKey && ['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){
-        e.preventDefault();
-        const i=TA_TABS.indexOf(tabKey.dataset.taTab), n=TA_TABS.length;
-        const j=e.key==='Home'?0:e.key==='End'?n-1:(i+(e.key==='ArrowRight'?1:n-1))%n;
-        teacherSetDetailTab(TA_TABS[j], true);
-        return;
-      }
-      if(e.key==='Escape'){ const m=document.querySelector('#teacher-app details[data-ta-more][open]'); if(m){ m.open=false; const sm=m.querySelector('summary'); if(sm) sm.focus(); return; } }
-      // Release date: Enter saves, Escape puts the saved date back, and any
-      // key that edits the value marks the box as being typed in, so the
-      // per-keystroke 'change' events above don't save half a date.
-      const dateBox=e.target.closest('[data-set-activity-date]');
-      if(dateBox){
-        if(e.key==='Enter'){ e.preventDefault(); teacherCommitActivityDate(dateBox); }
-        else if(e.key==='Escape'){ dateBox.value=teacherSavedActivityDate(dateBox.dataset.id); delete dateBox.dataset.typing; }
-        else if(/^\d$/.test(e.key) || ['Backspace','Delete','ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key)) dateBox.dataset.typing='1';
-        return;
-      }
-      // The Practice minutes goal box: Enter blurs it (which fires the 'change' above), Escape puts the saved value back.
-      const pmGoalBox=e.target.closest('[data-pm-goal]');
-      if(pmGoalBox){
-        if(e.key==='Enter'){ e.preventDefault(); pmGoalBox.blur(); }
-        else if(e.key==='Escape'){ e.preventDefault(); pmGoalBox.value=pmGoalBox.defaultValue; pmGoalBox.blur(); }
-        return;
-      }
-      // A number box isn't in a form either, so Enter has nothing to submit —
-      // blur it, which fires the 'change' the writer above listens for.
-      const numBox=e.target.closest('.t-board-num');
-      if(numBox){ if(e.key==='Enter'){ e.preventDefault(); numBox.blur(); } return; }
-      const box=e.target.closest('.t-act-title-edit');
-      if(!box) return;
-      if(e.key==='Enter'){ e.preventDefault(); teacherSaveActivityTitle(box.dataset.id); }
-      else if(e.key==='Escape'){ e.preventDefault(); activityEditId=null; teacherRenderRenameView(); }
-    });
+}
+
+/* The delegated listeners on the stable console shell, bound once
+   (showTeacherApp guards with shell.dataset.delegated). Each handler is a
+   named function below. */
+function teacherBindShell(shell){
+  shell.dataset.delegated='1';
+  shell.addEventListener('click', teacherShellClick);
+  // Same delegation pattern as the click listener above, on the same stable
+  // shell — the date <input> in renderTeacherActivities re-renders often,
+  // this listener doesn't need to.
+  shell.addEventListener('change', teacherShellChange);
+  // The Class activities list's search box: repaint the rows on every key.
+  shell.addEventListener('input', teacherShellInput);
+  /* An <details> in the board remembers whether it was open across the
+     next re-render — the board repaints on every write, and an Archived
+     list that snapped shut each time would be unusable. `toggle` doesn't
+     bubble, hence the capture phase. */
+  shell.addEventListener('toggle', teacherShellToggle, true);
+  /* Leaving a release-date box saves what was typed in it (focusout, not
+     blur — blur doesn't bubble to this listener). Moving between the
+     box's own month/day/year fields stays inside the box and fires
+     nothing. A box removed by a repaint is skipped: its half-typed value
+     is gone from the screen, and saving it unseen is the bug this fixes. */
+  shell.addEventListener('focusout', teacherShellFocusOut);
+  /* Coming back to this tab: re-read student progress (on the views that
+     redraw cheaply) and the new-reports count, and start or stop the
+     once-a-minute timer — it doesn't run while the tab is hidden. Bound
+     here, inside the run-once block, so a second showTeacherApp can't
+     add a second listener. */
+  document.addEventListener('visibilitychange', teacherOnVisibilityChange);
+  /* Drag and drop for the board. Bound to the same stable shell for the
+     same reason as the click listener — the board's innerHTML is replaced
+     on every render, so per-card listeners would have to be re-bound. */
+  shell.addEventListener('dragstart', teacherBoardDragStart);
+  shell.addEventListener('dragover',  teacherBoardDragOver);
+  shell.addEventListener('dragenter', teacherBoardDragOver);
+  shell.addEventListener('drop',      teacherBoardDrop);
+  shell.addEventListener('dragend',   teacherBoardDragEnd);
+  // ...and the dragend that never arrives — see teacherBoardStaleDragCheck.
+  document.addEventListener('mousemove', teacherBoardStaleDragCheck, {capture:true, passive:true});
+  document.addEventListener('mousedown', teacherBoardStaleDragCheck, true);
+  // Enter saves, Escape backs out — the rename box is a one-line field in a
+  // table cell, not a form, so there's no submit event to lean on.
+  shell.addEventListener('keydown', teacherShellKeydown);
+}
+
+/* A click anywhere on the console shell. */
+function teacherShellClick(e){
+  // The units tree under Class activities: a row shows that unit, the arrow folds the tree.
+  const sideUnit=e.target.closest('#t-side [data-side-unit]');
+  if(sideUnit){ teacherOpenUnitFromSide(sideUnit.dataset.sideUnit); return; }
+  if(e.target.closest('#t-side [data-side-fold]')){ teacherToggleSideTree(); return; }
+  const navBtn=e.target.closest('#t-side [data-view]');
+  if(navBtn){ setTeacherView(navBtn.dataset.view); return; }
+  // ── Class activities: the list + tabbed detail ──
+  // An open More menu closes on any click outside it, and after a pick
+  // inside it (the item's own handler below still runs).
+  document.querySelectorAll('#teacher-app details[data-ta-more][open]').forEach(d=>{
+    if(!d.contains(e.target) || e.target.closest('.ta-more-item')) d.open=false;
+  });
+  const taPick=e.target.closest('[data-ta-pick]');
+  if(taPick){ teacherPickActivity(taPick.dataset.id); return; }
+  const taFilter=e.target.closest('[data-ta-filter]');
+  if(taFilter){ teacherSetActivityFilter(taFilter.dataset.taFilter); return; }
+  const taUnit=e.target.closest('[data-ta-unit]');
+  if(taUnit){ teacherToggleUnit(taUnit.dataset.taUnit); return; }
+  const taTab=e.target.closest('[data-ta-tab]');
+  if(taTab){ teacherSetDetailTab(taTab.dataset.taTab); return; }
+  if(e.target.closest('[data-ta-board-open]')){ teacherOpenArrangeBoard(); return; }
+  if(e.target.closest('[data-ta-board-back]')){ teacherCloseArrangeBoard(); return; }
+  const taGoto=e.target.closest('[data-ta-goto-view]');
+  if(taGoto){ setTeacherView(taGoto.dataset.taGotoView); return; }
+  const taRename=e.target.closest('[data-ta-rename]');
+  if(taRename){ activityEditId=taRename.dataset.id; teacherSetDetailTab('settings'); teacherRenderRenameView(); return; }
+  if(e.target.closest('[data-refresh-students]')){ teacherRefreshStudents({manual:true}); teacherRefreshReportsBadge(); return; }
+  if(e.target.closest('[data-back-to-students]')){ backToStudentsRoster(); return; }
+  const pmSort=e.target.closest('[data-pm-sort]');
+  if(pmSort){ teacherSetMinutesSort(pmSort.dataset.pmSort); return; }
+  if(e.target.closest('[data-pm-refresh]')){ if(!teacherPmLoading){ teacherPmError=''; teacherLoadMinutes(); } return; }
+  const games=e.target.closest('[data-set-games]');
+  if(games){ teacherSetStudentGames(games.dataset.uid, games.dataset.state); return; }
+  if(e.target.closest('[data-toggle-archived]')){ teacherToggleShowArchived(); return; }
+  if(e.target.closest('[data-open-all-through]')){ teacherOpenAllThrough(); return; }
+  const manageSort=e.target.closest('[data-manage-sort]');
+  if(manageSort){ teacherSetManageSort(manageSort.dataset.manageSort, manageSort.dataset.value); return; }
+  const paused=e.target.closest('[data-set-paused]');
+  if(paused){ teacherSetStudentPaused(paused.dataset.uid, paused.dataset.state); return; }
+  const archived=e.target.closest('[data-set-archived]');
+  if(archived){ teacherSetStudentArchived(archived.dataset.uid, archived.dataset.state); return; }
+  // Manage's More… : Start over · Delete this student's data (teacher-remove.js)
+  const removeOne=e.target.closest('[data-remove-one]');
+  if(removeOne){ teacherRemoveOpen(removeOne.dataset.uid); return; }
+  const stuFilter=e.target.closest('[data-stu-filter]');
+  if(stuFilter){ teacherSetStudentFilter(stuFilter.dataset.stuFilter); return; }
+  const periodFilter=e.target.closest('[data-set-period-filter]');
+  if(periodFilter){ teacherSetPeriodFilter(periodFilter.dataset.period); return; }
+  const period=e.target.closest('[data-set-period]');
+  if(period){ teacherSetStudentPeriod(period.dataset.uid, period.dataset.value); return; }
+  const actHidden=e.target.closest('[data-set-activity-hidden]');
+  if(actHidden){ teacherSetActivityHidden(actHidden.dataset.id, actHidden.dataset.state); return; }
+  // Sits inside the section heading, which is the fold toggle — matched
+  // here, ahead of data-board-fold below, so it doesn't also fold.
+  const modHidden=e.target.closest('[data-set-module-hidden]');
+  if(modHidden){ teacherSetModuleHidden(modHidden.dataset.module, modHidden.dataset.state); return; }
+  const tvsPick=e.target.closest('[data-tvs-pick]');
+  if(tvsPick){ teacherViewSongPick(tvsPick.dataset.id); return; }
+  const tvsShare=e.target.closest('[data-tvs-share]');
+  if(tvsShare){ teacherSetClassSong(tvsShare.dataset.id, tvsShare.dataset.state==='class'); return; }
+  const songPlace=e.target.closest('[data-set-song-place]');
+  if(songPlace){ teacherSetSongPlace(songPlace.dataset.id, songPlace.dataset.state); return; }
+  const actOpt=e.target.closest('[data-set-activity-optional]');
+  if(actOpt){ teacherSetActivityOptional(actOpt.dataset.id, actOpt.dataset.state); return; }
+  const actPlay=e.target.closest('[data-set-activity-playalong]');
+  if(actPlay){ teacherSetActivityPlayAlong(actPlay.dataset.id, actPlay.dataset.state); return; }
+  const actWhole=e.target.closest('[data-activity-whole-class]');
+  if(actWhole){ teacherSetActivityWholeClass(actWhole.dataset.id); return; }
+  const actPin=e.target.closest('[data-set-activity-pin]');
+  if(actPin){ teacherSetActivityPin(actPin.dataset.id, actPin.dataset.state); return; }
+  const actArch=e.target.closest('[data-set-activity-archived]');
+  if(actArch){ teacherSetActivityArchived(actArch.dataset.id, actArch.dataset.state); return; }
+  const actDel=e.target.closest('[data-delete-activity]');
+  if(actDel){ teacherDeleteActivity(actDel.dataset.id); return; }
+  const actClear=e.target.closest('[data-set-activity-clear]');
+  if(actClear){ teacherSetActivityClear(actClear.dataset.uid, actClear.dataset.id, actClear.dataset.state); return; }
+  const focusToggle=e.target.closest('[data-ta-focus-toggle]');
+  if(focusToggle){ taFocusPreviewOn[focusToggle.dataset.id]=!taFocusPreviewOn[focusToggle.dataset.id]; renderTeacherActivityDetail(focusToggle.dataset.id); return; }
+  const focusGo=e.target.closest('[data-ta-focus-go]');
+  if(focusGo){ taFocusPreviewIdx[focusGo.dataset.id]=Number(focusGo.dataset.idx); renderTeacherActivityDetail(focusGo.dataset.id); return; }
+  const focusPath=e.target.closest('[data-ta-focus-path]');
+  if(focusPath){ taFocusPreviewPath[focusPath.dataset.id]=focusPath.dataset.key; taFocusPreviewIdx[focusPath.dataset.id]=0; renderTeacherActivityDetail(focusPath.dataset.id); return; }
+  const clearAll=e.target.closest('[data-clear-all-blockers]');
+  if(clearAll){ teacherClearAllBlockers(clearAll.dataset.uid); return; }
+  // ── The activity board (renderTeacherActivities) ──
+  const pub=e.target.closest('[data-publish-activity]');
+  // Publish now / Unpublish both go through the ordinary date writer —
+  // the date IS the publish switch, these are just its two shortcuts.
+  if(pub){ teacherSetActivityDate(pub.dataset.id, pub.dataset.state==='now' ? dayStr(new Date()) : ''); return; }
+  const unassign=e.target.closest('[data-unassign-activity]');
+  if(unassign){ teacherUnassignActivity(unassign.dataset.id); return; }
+  const bump=e.target.closest('[data-board-bump]');
+  if(bump){ teacherBoardBump(bump.dataset.id, bump.dataset.dir); return; }
+  const fold=e.target.closest('[data-board-fold]');
+  if(fold){ teacherBoardFold(fold.dataset.module); return; }
+  if(e.target.closest('[data-board-flip]')){ teacherBoardFlipDir(); return; }
+  // The sort select is a live input on the board's own chrome — swallow
+  // the click so it can't fall through to anything behind it.
+  if(e.target.closest('[data-board-sort]')) return;
+  // Rename controls sit INSIDE the title line, which is itself the
+  // data-open-activity link — so they have to be matched before it, or
+  // clicking the pencil would navigate away instead of opening the editor.
+  // Also inside the title line, so it's matched before the open-detail
+  // link below for the same reason the rename controls are.
+  const actLink=e.target.closest('[data-copy-activity-link]');
+  if(actLink){ teacherCopyActivityLink(actLink.dataset.id, actLink); return; }
+  const actRename=e.target.closest('[data-rename-activity]');
+  if(actRename){ activityEditId=actRename.dataset.id; teacherRenderRenameView(); return; }
+  if(e.target.closest('[data-rename-cancel]')){ activityEditId=null; teacherRenderRenameView(); return; }
+  const actSave=e.target.closest('[data-rename-save]');
+  if(actSave){ teacherSaveActivityTitle(actSave.dataset.id); return; }
+  const actReset=e.target.closest('[data-rename-reset]');
+  if(actReset){ teacherSetActivityTitle(actReset.dataset.id, ''); return; }
+  // The # box and the Move-to select are live inputs sitting on the same
+  // card as the open-detail title — swallow the click so aiming at one
+  // doesn't navigate to the detail page out from under the cursor. Their
+  // writes happen on 'change', below.
+  if(e.target.closest('[data-board-number]') || e.target.closest('[data-move-activity]')) return;
+  const openAct=e.target.closest('[data-open-activity]');
+  if(openAct){ openActivityDetail(openAct.dataset.id); return; }
+  if(e.target.closest('[data-back-to-activities]')){ backToActivitiesList(); return; }
+  const open=e.target.closest('[data-open-student]');
+  if(open) openStudentDetail(open.dataset.uid);
+}
+
+/* A change on the console shell (selects, date and number boxes, checkboxes). */
+function teacherShellChange(e){
+  // A release date typed from the keyboard waits for blur or Enter (see
+  // teacherCommitActivityDate); a pick from the calendar has no keystroke
+  // behind it and saves at once, as it always did.
+  const actDate=e.target.closest('[data-set-activity-date]');
+  if(actDate){ if(!actDate.dataset.typing) teacherCommitActivityDate(actDate); return; }
+  const actNum=e.target.closest('[data-board-number]');
+  if(actNum){ teacherMoveActivityToNumber(actNum.dataset.id, actNum.value); return; }
+  // "Assign to…" / "Move to…" — both append at the end of the section
+  // they name, same as dropping a card on a section's empty space.
+  const moveSel=e.target.closest('[data-move-activity]');
+  if(moveSel && moveSel.value!==''){ teacherMoveActivity(moveSel.dataset.id, Number(moveSel.value), null); return; }
+  const sortSel=e.target.closest('[data-board-sort]');
+  if(sortSel){ teacherBoardSetSort(sortSel.value); return; }
+  const openSel=e.target.closest('[data-set-open-through]');
+  if(openSel){ teacherSetStudentOpenThrough(openSel.dataset.uid, openSel.value); return; }
+  // Practice minutes: "This week's goal (minutes)" saves when Enter blurs the box or it is left.
+  const pmGoal=e.target.closest('[data-pm-goal]');
+  if(pmGoal){ if(pmGoal.isConnected) teacherSetPmWeekGoal(pmGoal.dataset.week, pmGoal.value); return; }   // a box a repaint removed saves nothing, like the release-date box
+  const whoBox=e.target.closest('[data-set-activity-student]');
+  if(whoBox){ teacherSetActivityStudent(whoBox.dataset.id, whoBox.dataset.uid, whoBox.checked); return; }
+  // "Keep in Today's activities", beside the release date (teacherActivityCtlKit's publishBlock).
+  const keepBox=e.target.closest('[data-set-activity-keep-today]');
+  if(keepBox){ teacherSetActivityKeepToday(keepBox.dataset.id, keepBox.checked); return; }
+}
+
+function teacherShellInput(e){
+  const q=e.target && typeof e.target.closest==='function' && e.target.closest('[data-ta-search]');
+  if(q){ activityListQuery=q.value; teacherPaintActivityList(true); }
+}
+
+function teacherShellToggle(e){
+  if(!e.target || typeof e.target.closest!=='function') return;
+  // Matched on the target itself, before the Archived check: a done list
+  // inside an archived card sits INSIDE a [data-board-arch] details, so
+  // closest() from it would find the archive fold instead.
+  if(e.target.matches('[data-board-done]')){ boardDoneOpen[e.target.dataset.key]=!!e.target.open; return; }
+  if(e.target.matches('[data-board-who]')){
+    const id=e.target.dataset.id;
+    boardWhoOpen[id]=!!e.target.open;
+    // A closed picker is drawn without its student list — fill it now.
+    const slot=e.target.open && e.target.querySelector('[data-who-boxes]');
+    const a=slot && !slot.childElementCount && (window.CLASS_ACTIVITIES||[]).find(x=>x.id===id);
+    if(a) slot.innerHTML=teacherWhoListHtml(a, teacherClassConfig);
+    return;
   }
-  // The teacher grid spans every set, so load all module data first. Sequential
-  // keeps SETS in module order so the week tabs render 1→8 left to right.
-  // A module that fails to load silently shrinks the skill universe and
-  // inflates every percentage below, so failures are logged and surfaced
-  // rather than swallowed.
-  const moduleLoadErrors=[];
-  for(const m of MODULE_MANIFEST){
-    try{ await loadModuleData(m.num); }
-    catch(e){ console.warn(`Teacher dashboard: failed to load skill data for Module ${m.num}`, e); moduleLoadErrors.push(m.num); }
+  if(e.target.matches('[data-board-help]')){ boardHelpOpen=!!e.target.open; return; }
+  const arch=e.target.closest('[data-board-arch]');
+  if(arch) teacherBoardArchToggle(arch.dataset.module, arch.open);
+}
+
+function teacherShellFocusOut(e){
+  const dateBox=e.target && typeof e.target.closest==='function' && e.target.closest('[data-set-activity-date]');
+  if(dateBox && dateBox.isConnected) teacherCommitActivityDate(dateBox);
+}
+
+function teacherOnVisibilityChange(){
+  teacherSyncAutoRefresh();
+  if(document.hidden) return;
+  if(Date.now()-teacherStudentsAt > 15000) teacherRefreshStudents();
+  teacherRefreshReportsBadge();
+  // Practice minutes left on screen overnight: repainting runs its day check (a read from an earlier day reads again).
+  if(teacherView==='minutes') renderTeacherMinutes();
+}
+
+function teacherShellKeydown(e){
+  // The detail's tab strip: Left / Right / Home / End move between tabs.
+  const tabKey=e.target.closest && e.target.closest('[data-ta-tab]');
+  if(tabKey && ['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){
+    e.preventDefault();
+    const i=TA_TABS.indexOf(tabKey.dataset.taTab), n=TA_TABS.length;
+    const j=e.key==='Home'?0:e.key==='End'?n-1:(i+(e.key==='ArrowRight'?1:n-1))%n;
+    teacherSetDetailTab(TA_TABS[j], true);
+    return;
   }
-  showTeacherLoadWarning(moduleLoadErrors);
-  renderTeacherSetTabs();
-  const firstSet=SETS.find(w=>!w.locked&&w.skills&&w.skills.length>0);
-  if(firstSet){ teacherSetId=firstSet.id; activateTeacherSetTab(firstSet.id); }
-  // The skills grid's set from before an update reload: only now do the sets exist to check it against.
-  const resumedSet=resumed && typeof resumed.set==='string' && SETS.find(w=>w.id===resumed.set && !w.locked && w.skills && w.skills.length>0);
-  if(resumedSet){ teacherSetId=resumedSet.id; renderTeacherSetTabs(); }
-  /* Mark the view the console is on in the sidebar: Class activities, the one
-     restored above, or one clicked while the modules loaded. An activity
-     opened from Songs or a student's page keeps THAT item lit
-     (openActivityDetail does the same). */
-  applyTeacherViewChrome(teacherView==='activities' && teacherActivityScreen()==='detail' ? (activityDetailFrom==='songs' ? 'songs' : 'students') : teacherView);
-  const firstPaint=loadAllStudents();
-  /* The scroll position from before an update reload. Its 8 seconds start
-     only now that the roster is on screen (the module files and the roster
-     can take longer than that on their own: review R2-4); the watcher has
-     been running since the top, so a click or scroll during the load has
-     already cancelled it. */
-  if(resumed && resumed.watch){
-    const y=Number(resumed.y)||0, w=resumed.watch;
-    Promise.resolve(firstPaint).catch(()=>{}).then(()=>{ if(y>0 && !w.touched) swResumeScroll(()=>window, ()=>y, w, null); else w.off(); });
+  if(e.key==='Escape'){ const m=document.querySelector('#teacher-app details[data-ta-more][open]'); if(m){ m.open=false; const sm=m.querySelector('summary'); if(sm) sm.focus(); return; } }
+  // Release date: Enter saves, Escape puts the saved date back, and any
+  // key that edits the value marks the box as being typed in, so the
+  // per-keystroke 'change' events above don't save half a date.
+  const dateBox=e.target.closest('[data-set-activity-date]');
+  if(dateBox){
+    if(e.key==='Enter'){ e.preventDefault(); teacherCommitActivityDate(dateBox); }
+    else if(e.key==='Escape'){ dateBox.value=teacherSavedActivityDate(dateBox.dataset.id); delete dateBox.dataset.typing; }
+    else if(/^\d$/.test(e.key) || ['Backspace','Delete','ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key)) dateBox.dataset.typing='1';
+    return;
   }
+  // The Practice minutes goal box: Enter blurs it (which fires the 'change' above), Escape puts the saved value back.
+  const pmGoalBox=e.target.closest('[data-pm-goal]');
+  if(pmGoalBox){
+    if(e.key==='Enter'){ e.preventDefault(); pmGoalBox.blur(); }
+    else if(e.key==='Escape'){ e.preventDefault(); pmGoalBox.value=pmGoalBox.defaultValue; pmGoalBox.blur(); }
+    return;
+  }
+  // A number box isn't in a form either, so Enter has nothing to submit —
+  // blur it, which fires the 'change' the writer above listens for.
+  const numBox=e.target.closest('.t-board-num');
+  if(numBox){ if(e.key==='Enter'){ e.preventDefault(); numBox.blur(); } return; }
+  const box=e.target.closest('.t-act-title-edit');
+  if(!box) return;
+  if(e.key==='Enter'){ e.preventDefault(); teacherSaveActivityTitle(box.dataset.id); }
+  else if(e.key==='Escape'){ e.preventDefault(); activityEditId=null; teacherRenderRenameView(); }
 }
 /* ── Back where you were after an update (2026-11-09) ─────────────────────
    app.js writes a note just before the site reloads itself for a new version
