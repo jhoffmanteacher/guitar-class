@@ -344,11 +344,13 @@ function cardGamesBusy(redraw){
 /* Would the redraw cut something off? The update reload's busyReason (app/start.js, the service worker block)
    minus the sign-in and the Live In-Class Games, plus what the redraw itself stops: an exit check part-way (its picks
    are in memory, and a one-try check started on the empty state must not be filed over a stored score), a drill round
-   (Name the power chord too: stopCardAudio quits it), a take recording, the mic listening (a Coach check's card sits
-   inside the step it was opened from, coach-core.js coachOpen, and rebuildModuleContentPanels replaces every set
-   panel's HTML), a practice card, a backing-track snippet or a tab line playing (rebuildModuleContentPanels stops card
-   audio), and an Echo phrase or a Spot line playing or a Record mine take recorded or played back (cardGamesBusy(true),
-   above: redrawAllViews draws the open In class page again, and a card drawn again stops its play).
+   (Name the power chord too, a round of ten: stopCardAudio quits it; not its play-along, !s.answer, which never ends
+   and has no score, so holding for it would keep the late load out while the card stays open; review R2-2), a take
+   recording, the mic listening (a Coach check's card sits inside the step it was opened from, coach-core.js coachOpen,
+   and rebuildModuleContentPanels replaces every set panel's HTML), a practice card, a backing-track snippet or a tab
+   line playing (rebuildModuleContentPanels stops card audio), and an Echo phrase or a Spot line playing or a Record
+   mine take recorded or played back (cardGamesBusy(true), above: redrawAllViews draws the open In class page again,
+   and a card drawn again stops its play).
    Not here, because the redraw does not touch them: the tuner and the metronome (fab-tools.js), Live In-Class Games
    (live-quiz.js), the song request form (its own overlay), and a text box: every box in the set panels saves on
    input (onResponseChange, saveReflection, savePerformance), so its first keystroke is a change and stops the retry. */
@@ -359,7 +361,7 @@ function progressLoadRetryBusy(){
     if(cardGamesBusy(true)) return true;
     if(anyValue(recState, s => s.starting || s.recording)) return true;
     return anyValue(shuffleDrills, s => s.phase === 'play') || anyValue(deckDrills, s => s.phase === 'run') || anyValue(earDrills, s => s.phase === 'run')
-      || anyValue(powerNames, s => s.phase === 'play');
+      || anyValue(powerNames, s => s.phase === 'play' && !s.answer);
   }catch(e){ return true; }
 }
 /* Would progressStartOverAtSignIn have acted on this doc? (Its own tests, without its side effects.) */
