@@ -134,7 +134,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         if (typeof trm !== 'undefined' && trm && (trm.phase === 'running' || (trm.phase === 'done' && trm.result && !trm.result.ok))) return 'delete';
         // Echo, Spot the mistake and Record mine part-way (Friday check 2026-11-30): an Echo phrase playing or an Echo
         // game on screen, a Spot game on screen, a Record mine take made, played or kept on an open card. The tests are
-        // cardGamesBusy's (app/save.js), shared with the sign-in read's redraw. Bounded by SW_RELOAD_MAX_WAIT like the rest.
+        // cardGamesBusy's (app/save.js; the sign-in read's redraw asks it a narrower question). Bounded by SW_RELOAD_MAX_WAIT.
         const cardGame = cardGamesBusy();
         if (cardGame) return cardGame;
         // A Live In-Class Game round (live-quiz.js, live-changes.js, live-hilo.js: later files, index.html only, so

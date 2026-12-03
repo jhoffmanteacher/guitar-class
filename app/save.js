@@ -320,19 +320,25 @@ function progressLoadRetryOnline(){
   if(_loadRetry && !_loadRetry.reading) progressLoadRetryNow();
 }
 /* Echo, Spot the mistake and Record mine (app/echo.js, app/drills-spot.js, app/cards-rec.js: LATER parts than this
-   one, so each name is looked up when this runs, behind typeof). Busy: an Echo phrase playing, or an Echo game
-   part-way (its "Got it?" or a later phrase's setup) on screen; a Spot game part-way on screen (its rounds are on
-   screen only); a Record mine take being asked for, made or played back, or kept on a card still open (in memory
-   only). A game or take in a closed card holds nothing. Returns the reason ('drill' / 'recording') or null.
-   One copy for both waits (Friday check 2026-11-30): the update reload's busyReason (app/start.js) and the sign-in
-   read's redraw (progressLoadRetryBusy, below). */
-function cardGamesBusy(){
+   one, so each name is looked up when this runs, behind typeof). Returns the reason ('drill' / 'recording') or null.
+   For the update reload (busyReason, app/start.js), which loses everything in memory: an Echo phrase playing, or an
+   Echo game part-way (its "Got it?" or a later phrase's setup) on screen; a Spot game part-way on screen (its rounds
+   are on screen only); a Record mine take being asked for, made or played back, or kept on a card still open (in
+   memory only). A game or take in a closed card holds nothing.
+   For the sign-in read's redraw (`redraw`, progressLoadRetryBusy below; review 2026-12-03 R1-2), only what a card
+   drawn again cuts off: an Echo phrase or a Spot line PLAYING, a take being RECORDED or PLAYED BACK. A game part-way
+   keeps its place, dots and score on a rebuild (echo.js, drills-spot.js renderSpot), so it does not hold the late
+   load; nor does a kept take: the redraw leaves it on the old card (cards-rec.js: "the new card's Play mine stays
+   off"), but holding the late load for it as long as the card stays open lost the student's next saves. */
+function cardGamesBusy(redraw){
   const anyValue = (obj, fn) => Object.keys(obj || {}).some(k => obj[k] && fn(obj[k]));
   const onScreen = b => !!b && b.isConnected && !b.closest('details:not([open]), [hidden], [inert]') && b.getClientRects().length > 0;
   if(typeof echoLive !== 'undefined' && echoLive) return 'drill';
+  if(typeof pcRecLive !== 'undefined' && (pcRecLive || pcRecPlayer)) return 'recording';
+  if(redraw) return typeof spots !== 'undefined' && anyValue(spots, s => s.playing) ? 'drill' : null;
   if(typeof spots !== 'undefined' && typeof spotBox === 'function' && anyValue(spots, s => s.phase === 'round' && onScreen(spotBox(s.key)))) return 'drill';
   if(typeof echoes !== 'undefined' && typeof echoBox === 'function' && anyValue(echoes, s => (s.phase === 'ask' || (s.phase === 'setup' && (s.idx > 0 || s.got.some(Boolean)))) && onScreen(echoBox(s.key)))) return 'drill';
-  if(typeof pcRecLive !== 'undefined' && (pcRecLive || pcRecPlayer || (pcRecTake && typeof pcRecSeen === 'function' && pcRecSeen(pcRecTake.root)))) return 'recording';
+  if(typeof pcRecLive !== 'undefined' && pcRecTake && typeof pcRecSeen === 'function' && pcRecSeen(pcRecTake.root)) return 'recording';
   return null;
 }
 /* Would the redraw cut something off? The update reload's busyReason (app/start.js, the service worker block)
@@ -341,8 +347,8 @@ function cardGamesBusy(){
    (Name the power chord too: stopCardAudio quits it), a take recording, the mic listening (a Coach check's card sits
    inside the step it was opened from, coach-core.js coachOpen, and rebuildModuleContentPanels replaces every set
    panel's HTML), a practice card, a backing-track snippet or a tab line playing (rebuildModuleContentPanels stops card
-   audio), and Echo, Spot the mistake or Record mine part-way (cardGamesBusy, above: redrawAllViews draws the open
-   In class page again, and a card drawn again stops its play and leaves a kept take behind on the old card).
+   audio), and an Echo phrase or a Spot line playing or a Record mine take recorded or played back (cardGamesBusy(true),
+   above: redrawAllViews draws the open In class page again, and a card drawn again stops its play).
    Not here, because the redraw does not touch them: the tuner and the metronome (fab-tools.js), Live In-Class Games
    (live-quiz.js), the song request form (its own overlay), and a text box: every box in the set panels saves on
    input (onResponseChange, saveReflection, savePerformance), so its first keystroke is a change and stops the retry. */
@@ -350,7 +356,7 @@ function progressLoadRetryBusy(){
   const anyValue = (obj, fn) => Object.keys(obj || {}).some(k => obj[k] && fn(obj[k]));
   try{
     if(Object.keys(ecRuns).length || pcState || snipState || playSeqState || ncLive || chcLive || window.coachMicLive) return true;
-    if(cardGamesBusy()) return true;
+    if(cardGamesBusy(true)) return true;
     if(anyValue(recState, s => s.starting || s.recording)) return true;
     return anyValue(shuffleDrills, s => s.phase === 'play') || anyValue(deckDrills, s => s.phase === 'run') || anyValue(earDrills, s => s.phase === 'run')
       || anyValue(powerNames, s => s.phase === 'play');

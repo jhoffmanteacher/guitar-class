@@ -227,9 +227,10 @@
      are sent from the real values; a change first stops it at once; 'online' retries at once; an exit check part-way
      defers it; a sign-out stops it (another student signed in on the same page never gets the first one's doc).
      L6 the Wi-Fi back during the last automatic save retry (the old R10-online-retry); L7 a retried read that comes back
-     after Firebase signed another student in but before the page heard it is not applied; L8 each of the fifteen "busy"
+     after Firebase signed another student in but before the page heard it is not applied; L8 each of the sixteen "busy"
      states (progressLoadRetryBusy; Echo, Spot and Record mine since 2026-12-03) holds the load back until it ends, with
-     progressLoadRetryBusy() itself true while it runs and false after, and an Echo game in a closed card holds nothing. L9-L15 (2026-11-17, the review of fix/load-retry):
+     progressLoadRetryBusy() itself true while it runs and false after; and three things the redraw keeps (an Echo or
+     Spot game part-way, a kept Record mine take) do not hold it: the late load applies and a rep made after it lands. L9-L15 (2026-11-17, the review of fix/load-retry):
      a partial doc answered from the cache is never applied (L9 a songs row, L10 a place save, queued offline; L9u,
      2026-11-27, the usage counts: toolOpens increment()s sent by the hide flush, by the 30 s batch timer and by a hide
      again, one merge-write each, every one landing on the stored count); every
@@ -2110,13 +2111,13 @@ async function loadRetryChecks(out, fail){
          card mid-take; a Name the power chord round is quit by stopCardAudio (pwnStopAll). */
       ['the mic listening (a Coach check, a mic game)', 'window.coachMicLive = true', 'window.coachMicLive = false'],
       ['a Name the power chord round', 'powerNames.__t = { phase: "play" }', 'delete powerNames.__t'],
-      /* 2026-12-03 (Friday check 2026-11-30 finding): Echo, Spot the mistake and Record mine (cardGamesBusy, app/save.js).
-         redrawAllViews draws the open In class page again, and a card drawn again stops its play and leaves a kept take
-         on the old card. A game counts only on screen: the game's box stands in, appended to the page with the three
-         things cardGamesBusy's on-screen test reads (this tool's DOM has no layout). */
-      ['an Echo game part-way on screen (at "Got it?")', L8_BOX('echor-__t') + 'echoes.__t = { key: "__t", phase: "ask", idx: 0, got: [] }', 'delete echoes.__t; document.getElementById("echor-__t").remove()'],
-      ['a Spot the mistake round on screen', L8_BOX('spotr-__t') + 'spots.__t = { key: "__t", phase: "round" }', 'delete spots.__t; document.getElementById("spotr-__t").remove()'],
-      ['a Record mine take being made', 'pcRecLive = { root: null }', 'pcRecLive = null']];
+      /* 2026-12-03 (Friday check 2026-11-30 finding; narrowed by review R1-2 the same day): what a card drawn again
+         cuts off (cardGamesBusy(true), app/save.js): redrawAllViews draws the open In class page again, and a playing
+         Echo phrase or Spot line stops, as does a take being recorded or played back. */
+      ['an Echo phrase playing', 'echoLive = "__t"', 'echoLive = null'],
+      ['a Spot the mistake line playing', 'spots.__t = { key: "__t", phase: "round", playing: true }', 'delete spots.__t'],
+      ['a Record mine take being made', 'pcRecLive = { root: null }', 'pcRecLive = null'],
+      ['a Record mine take playing back', 'pcRecPlayer = { root: null, el: null }', 'pcRecPlayer = null']];
     let bad = 0;
     for (const [what, on, off] of BUSY){
       let mid = null, end = null, busyOn = null, busyOff = null;
@@ -2132,18 +2133,30 @@ async function loadRetryChecks(out, fail){
       if (busyOn !== true || busyOff !== false || mid !== true || !end || end.failed !== false || end.skills !== JSON.stringify(START.skills)){ bad++; fail(`directed L8 busy, ${what}: the doc should wait while it runs and load after (progressLoadRetryBusy() ${busyOn} while it runs, ${busyOff} after it ends; at 12 s failed=${mid}; at 24 s ${JSON.stringify(end)})`); }
       for (const f of tab.faults) fail(`directed L8 busy, ${what}: site code ${f} (R12)`);
     }
-    /* The idle control: the same Echo game, part-way, in a CLOSED card (its box inside a closed <details>) holds nothing. */
-    {
-      let busyClosed = null, mid = null;
-      const { tab } = await directedRun('L8 idle: an Echo game in a closed card', START, [{ phase: 'refused', until: T0 + 3000 }], [
-        { at: 1500, what: '(an Echo game part-way, its card closed)', code: L8_BOX('echor-__t', true) + 'echoes.__t = { key: "__t", phase: "ask", idx: 0, got: [] }' },
-        { at: 12000, what: '(asks the busy test, reads the page)', probe: t => { busyClosed = t.run('progressLoadRetryBusy()'); mid = t.run('progressLoadFailed'); } }
-      ], 14000);
+    /* NOT busy for the redraw (review R1-2, 2026-12-03): what a rebuild keeps (an Echo or Spot game part-way: its place,
+       dots and score) and a Record mine take kept on an open card. Each is on screen (a stand-in box with the three
+       things the on-screen test reads; this tool's DOM has no layout), so the update reload WOULD wait for it. The
+       student then ticks an activity step and logs a rep while it lasts: the late load must have applied first, so the
+       rep lands on the stored count. While these held the redraw, the tick stopped the retry for good and the rep was
+       never written (reps stayed 47 on 430a404). */
+    const IDLE = [
+      ['an Echo game part-way on screen (at "Got it?")', L8_BOX('echor-__t') + 'echoes.__t = { key: "__t", phase: "ask", idx: 0, got: [] }'],
+      ['a Spot the mistake round on screen, between lines', L8_BOX('spotr-__t') + 'spots.__t = { key: "__t", phase: "round", playing: false }'],
+      ['a Record mine take kept on an open card', L8_BOX('rec-__t') + 'pcRecTake = { root: document.getElementById("rec-__t"), url: "blob:x", secs: 5, label: "Chorus" }']];
+    for (const [what, on] of IDLE){
+      let busy = null, held = null, mid = null, stored = null;
+      ({ stored } = await directedRun('L8 not busy: ' + what, START, [{ phase: 'refused', until: T0 + 3000 }], [
+        { at: 1500, what: `(${what})`, code: on },
+        { at: 2000, what: '(asks the busy tests)', probe: t => { busy = t.run('progressLoadRetryBusy()'); held = !!t.run('cardGamesBusy()'); } },
+        { at: 12000, what: '(reads the page)', probe: t => { mid = t.run('progressLoadFailed'); } },
+        { at: 12500, what: '(ticks an activity step)', code: 'onCaStepChange("ca-20:c1", true)' },
+        { at: 13000, what: '(logs a rep)', code: 'logPracticeRep("m6w1-s1")' }
+      ], 30000));
       out.checks += 1;
-      if (busyClosed !== false || mid !== false){ bad++; fail(`directed L8 idle, an Echo game in a closed card: progressLoadRetryBusy() must be false and the doc loaded (busy ${busyClosed}, at 12 s failed=${mid})`); }
-      for (const f of tab.faults) fail(`directed L8 idle: site code ${f} (R12)`);
+      const reps = stored && stored.practiceLog && stored.practiceLog['m6w1-s1'] && stored.practiceLog['m6w1-s1'].reps;
+      if (busy !== false || held !== true || mid !== false || reps !== START.practiceLog['m6w1-s1'].reps + 1){ bad++; fail(`directed L8 not busy, ${what}: the redraw must not wait for it, and the rep after the late load must land (progressLoadRetryBusy() ${busy}, the update reload's test ${held}; at 12 s failed=${mid}; stored reps ${reps}, START ${START.practiceLog['m6w1-s1'].reps})`); }
     }
-    out.busyN = BUSY.length + 1 - bad; out.busyAll = BUSY.length + 1;
+    out.busyN = BUSY.length + IDLE.length - bad; out.busyAll = BUSY.length + IDLE.length;
   }
   /* L11 EVERY KIND OF CHANGE STOPS THE RETRY (review of fix/load-retry R1-2, 2026-11-17). One run per field of the
      change snapshot (progressWorkSnapshot): the sign-in read is refused (the doc would come back at ~7 s), the student
