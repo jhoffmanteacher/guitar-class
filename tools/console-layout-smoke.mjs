@@ -249,6 +249,8 @@ const STUB = String.raw`(() => {
   store.set('config/class', { configVersion: 1, gamesEnabled: true, gameOverrides: {}, activityBoard: board, activityBoardSeeded: true,
     activityDates: dates, hiddenActivities: has('ca-22') ? { 'ca-22': true } : {}, optionalActivities: has('ca-23') ? { 'ca-23': true } : {},
     archivedActivities: has('ca-30') ? { 'ca-30': true } : {}, activityPins: ['ca-25', 'ca-46'].filter(has), activityStudents: who,
+    // Two cards kept in Today: the list's Kept in Today filter shows exactly these.
+    keepTodayActivities: Object.fromEntries(['ca-24', 'ca-46'].filter(has).map(id => [id, true])),
     // One archived student: off every count, the list's and the board's alike.
     archived: { 'stub-uid-05': true } });
   const clone = v => v === undefined ? v : JSON.parse(JSON.stringify(v));
@@ -799,7 +801,7 @@ async function main() {
 
     // ── Filters, folds, search ──
     const filters = await js(`[...document.querySelectorAll('[data-ta-filter]')].map(b => b.dataset.taFilter)`);
-    if (JSON.stringify(filters) !== JSON.stringify(['units', 'week', 'pins', 'undated', 'all'])) fail('filters', 'filter buttons are ' + JSON.stringify(filters));
+    if (JSON.stringify(filters) !== JSON.stringify(['units', 'week', 'pins', 'kept', 'undated', 'all'])) fail('filters', 'filter buttons are ' + JSON.stringify(filters));
     const defFilter = await js(`document.querySelector('[data-ta-filter][aria-pressed="true"]')?.dataset.taFilter`);
     if (defFilter !== 'units') fail('filters', 'the default filter is ' + defFilter);
     const units = await js(`(() => { const h = [...document.querySelectorAll('[data-ta-unit]')]; return h.map(x => ({ key: x.dataset.taUnit, open: x.getAttribute('aria-expanded') === 'true', text: x.innerText.replace(/\\s+/g, ' ').trim() })); })()`);
@@ -812,6 +814,11 @@ async function main() {
       if (r.on !== f) fail('filter:' + f, 'pressed is ' + r.on);
       if (f !== 'units' && r.heads) fail('filter:' + f, 'a flat filter shows ' + r.heads + ' unit headings');
       if (f === 'pins' && r.rows !== 2) fail('filter:pins', r.rows + ' rows, the stub pins 2');
+      if (f === 'kept' && r.rows !== 2) fail('filter:kept', r.rows + ' rows, the stub keeps 2 in Today');
+      if (f === 'pins' || f === 'kept') {
+        const n = await js(`document.querySelector('[data-ta-filter-n="${f}"]')?.textContent`);
+        if (n !== '2') fail('filter:' + f, 'the button counts ' + JSON.stringify(n) + ', expected "2"');
+      }
       if (f === 'all' && r.rows < 30) fail('filter:all', 'only ' + r.rows + ' rows');
       const e = errsSince(n0); if (e.length) fail('filter:' + f, 'page error: ' + e[0]);
       stats.filters++;
@@ -967,6 +974,28 @@ async function main() {
         const e = errsSince(n0); if (e.length) fail('write:' + name, 'page error: ' + e[0]);
         stats.writes++;
       }
+      /* The Pinned checkbox (Settings tab, 2026-12-03): a tick pins, the box and the list's Pinned count follow at once,
+         an untick unpins. Screenshots of the ticked Settings tab and of the Pinned and Kept in Today lists. */
+      for (const [name, on] of [['pin-box', true], ['unpin-box', false]]) {
+        const n0 = pageErrors.length;
+        const found = await js(`(() => { const b = document.querySelector('[data-ta-pane="settings"] input[data-set-activity-pin-box][data-id="ca-18"]'); if (!b || b.checked === ${on}) return false; b.click(); return true; })()`);
+        if (!found) { fail('write:' + name, 'no ' + (on ? 'clear' : 'ticked') + ' Pinned box on ca-18'); continue; }
+        await sleep(350);
+        const r = await js(`({ pinned: (__store.get('config/class').activityPins || []).includes('ca-18'), box: document.querySelector('[data-ta-pane="settings"] input[data-set-activity-pin-box][data-id="ca-18"]')?.checked,
+          n: document.querySelector('[data-ta-filter-n="pins"]')?.textContent, alerts: (window.__alerts || []).length })`);
+        if (r.pinned !== on) fail('write:' + name, 'config/class in the stub ' + (on ? 'does not pin' : 'still pins') + ' ca-18');
+        if (r.box !== on) fail('write:' + name, 'the box reads ' + r.box + ' after the write');
+        if (r.n !== (on ? '3' : '2')) fail('write:' + name, 'the Pinned filter counts ' + JSON.stringify(r.n));
+        if (r.alerts) fail('write:' + name, 'an alert: ' + await js(`window.__alerts.join(' | ')`));
+        const e = errsSince(n0); if (e.length) fail('write:' + name, 'page error: ' + e[0]);
+        if (on) await shot('17-settings-pinned-box-ticked-1366');
+        stats.writes++;
+      }
+      for (const f of ['pins', 'kept']) {
+        await js(`document.querySelector('[data-ta-filter="${f}"]').click()`); await sleep(150);
+        await shot('18-list-filter-' + f + '-1366');
+      }
+      await js(`document.querySelector('[data-ta-filter="all"]').click()`); await sleep(120);
     }
 
     // ── The list's counts are the board's (doneSummary), under All and under P4 ──

@@ -464,6 +464,9 @@ function teacherShellChange(e){
   // "Keep in Today's activities", beside the release date (teacherActivityCtlKit's publishBlock).
   const keepBox=e.target.closest('[data-set-activity-keep-today]');
   if(keepBox){ teacherSetActivityKeepToday(keepBox.dataset.id, keepBox.checked); return; }
+  // "Pinned to Keep practicing", the same write as the header's Pin button (teacherActivityCtlKit's pinBtn).
+  const pinBox=e.target.closest('[data-set-activity-pin-box]');
+  if(pinBox){ teacherSetActivityPin(pinBox.dataset.id, pinBox.checked?'on':'off'); return; }
 }
 
 function teacherShellInput(e){

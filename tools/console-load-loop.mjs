@@ -1177,7 +1177,7 @@ const WRITE_CLICK = ['[data-set-games]', '[data-open-all-through]', '[data-set-p
   '[data-set-module-hidden]', '[data-tvs-share]', '[data-set-song-place]', '[data-set-activity-optional]', '[data-set-activity-playalong]', '[data-activity-whole-class]',
   '[data-set-activity-pin]', '[data-set-activity-archived]', '[data-delete-activity]', '[data-set-activity-clear]', '[data-clear-all-blockers]', '[data-publish-activity]',
   '[data-unassign-activity]', '[data-board-bump]', '[data-access-set]', '[data-access-decide]', '[data-access-allow-cas]', '[data-access-del]', 'button[onclick*="teacherSetClassGames"]', '[data-rename-reset]', '[data-lqg-remove]', '[data-lqg-bump]', '[data-lqg-restore]'];
-const WRITE_CHANGE = ['select[data-move-activity]', 'input[data-set-activity-date]', 'select[data-set-open-through]', 'input[data-set-activity-student]', 'input[data-set-activity-keep-today]', 'input[data-board-number]'];
+const WRITE_CHANGE = ['select[data-move-activity]', 'input[data-set-activity-date]', 'select[data-set-open-through]', 'input[data-set-activity-student]', 'input[data-set-activity-keep-today]', 'input[data-set-activity-pin-box]', 'input[data-board-number]'];
 const WRITE_SEL = WRITE_CLICK.concat(WRITE_CHANGE).join(', ');
 // Controls worked out from the roster (R3-2): none of them may be on screen while the roster has failed to load.
 const ROSTER_CTRL = '[data-set-games][data-uid], [data-open-all-through], [data-set-paused], [data-set-archived], [data-set-period], [data-set-open-through], [data-set-activity-clear], [data-clear-all-blockers], [data-set-activity-student], [data-remove-one], [data-access-set], [data-access-allow-cas]';

@@ -995,6 +995,8 @@ async function teacherSetActivityPin(id, state){
     if(cur.includes(id)) return;
     if(cur.length>=TEACHER_PINS_MAX){
       alert('Keep practicing holds '+TEACHER_PINS_MAX+' cards at most. Unpin one first.');
+      // The Pinned checkbox already shows a tick: draw it clear again.
+      if(teacherView==='activities') renderTeacherActivities({cached:true});
       return;
     }
     next = cur.concat(id);

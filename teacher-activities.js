@@ -385,12 +385,15 @@ function teacherActivityCtlKit(cfg, activities){
   // one click away for students at the top of In-Class Activities, with
   // or without a release date. Exit checks are never pinnable. See
   // teacherSetActivityPin.
+  /* A checkbox, like Keep in Today's activities beside the date (Jonathan,
+     2026-12-03: "make pinned a checkbox like today's activities"). Ticking
+     it is the Pin button's write (teacherSetActivityPin 'on' / 'off'); a
+     tick past TEACHER_PINS_MAX is refused there and the box repaints clear. */
   const pinBtn=a=>{
     if(a.kind==='check') return '';
     const at=pins.indexOf(a.id);
-    return `<div class="tg-seg">`
-      +`<button class="tg-seg-btn ${at<0?'on':''}" data-set-activity-pin data-id="${escAttr(a.id)}" data-state="off" title="Not on the Keep practicing row at the top of students' In-Class Activities page">Not pinned</button>`
-      +`<button class="tg-seg-btn ${at>=0?'on':''}" data-set-activity-pin data-id="${escAttr(a.id)}" data-state="on" title="On the Keep practicing row at the top of students' In-Class Activities page — no release date needed. It never blocks and never counts as one of today's activities. ${TEACHER_PINS_MAX} at most.">${at>=0?`Pinned ${at+1} of ${TEACHER_PINS_MAX}`:'Pin'}</button></div>`;
+    return `<label class="t-board-keep" title="Ticked: the card sits on the Keep practicing row at the top of students' In-Class Activities page — no release date needed. It never blocks and never counts as one of today's activities. ${TEACHER_PINS_MAX} at most.">`
+      +`<input type="checkbox" data-set-activity-pin-box data-id="${escAttr(a.id)}"${at>=0?' checked':''}> Pinned to Keep practicing${at>=0?` (${at+1} of ${TEACHER_PINS_MAX})`:''}</label>`;
   };
   /* Who: the whole class (the default), or only the students ticked here
      — config/class.activityStudents, id -> { uid -> true }. Students
@@ -782,7 +785,7 @@ function teacherBoardPinsHtml(cfg, kit, allActivities){
       +` <button class="tg-seg-btn" data-set-activity-pin data-id="${escAttr(id)}" data-state="off" aria-label="Unpin ${escAttr(a?teacherActivityTitle(a,cfg):id)}">Unpin</button></span>`;
   }).join('');
   return `<div class="tg-note t-pins-note"><strong>Keep practicing row (${pins.length} of ${TEACHER_PINS_MAX}):</strong> `
-    +(pins.length?chips:`empty — students see no row. Use <strong>Pin</strong> on an assigned card to add one.`)
+    +(pins.length?chips:`empty — students see no row. Tick <strong>Pinned to Keep practicing</strong> on an assigned card to add one.`)
     +`</div>`;
 }
 
@@ -792,7 +795,7 @@ function teacherBoardHelpHtml(){
     +`<div class="tg-note">A card shows to students only when all four are true: it is <strong>assigned</strong> to a unit here, its <strong>release date</strong> has arrived, it is not <strong>Hidden</strong>, and it is not <strong>Archived</strong>. Publish now dates it today; scheduling a later day holds it until then; Unpublish clears the date. A card's date stays editable once it's live, so you can move it to another day without unpublishing first — type a future day and it goes back to Scheduled. Use Hidden to pull back something already live, then un-hide any time — the date and the Hidden switch are independent, either one hides. <strong>Hide all</strong> on a unit's heading sets every card in it to Hidden at once (<strong>Show all</strong> undoes it); after that, any one card can still be set back to Visible on its own.<br><br>`
     +`<strong>Required / Optional</strong> decides whether a live card sends students to In-Class Activities when they sign in. Neither one locks any part of the site. Until a student finishes a Required card (the default) or you clear it for them, In-Class Activities opens first when they sign in, Today's activity shows it ahead of Optional cards, and the console marks them Pending. An Optional card still shows, tagged “Optional”, and students can still do it and mark it done, but it never opens first and never counts as Pending. Switch it either way at any time.<br><br>`
     +`<strong>Archive</strong> takes a card off students' In-Class Activities page for good but keeps its place in its unit, its date and its name, so Restore puts it back exactly where it was (unpinned, if it was pinned). Archived cards hold no #number, so the ones after them count down by one. <strong>Delete</strong> also clears the date, rename and per-student gate clears, and takes the card off the board entirely — it comes back in Built, blank, to be placed and published from scratch. Neither one removes the activity from the site's code (only an update does) and neither touches what students have already finished, so the Done counts survive both.<br><br>`
-    +`<strong>Pin</strong> puts an assigned card on the <strong>Keep practicing</strong> row at the top of students' In-Class Activities page, up to ${TEACHER_PINS_MAX} cards, in the order you pinned them — for a card you reuse on many days, so you don't have to re-date it. A pin needs no release date. It never blocks the site and never counts as one of today's activities, and a pinned card stays on the row on the days it is also one of today's activities. Hidden, Archive and Delete still win (Archive and Delete also unpin, and Restore does not pin it again). Students' Done marks are untouched.<br><br>`
+    +`<strong>Pinned to Keep practicing</strong> (a checkbox) puts an assigned card on the <strong>Keep practicing</strong> row at the top of students' In-Class Activities page, up to ${TEACHER_PINS_MAX} cards, in the order you pinned them — for a card you reuse on many days, so you don't have to re-date it. A pin needs no release date. It never blocks the site and never counts as one of today's activities, and a pinned card stays on the row on the days it is also one of today's activities. Hidden, Archive and Delete still win (Archive and Delete also unpin, and Restore does not pin it again). Students' Done marks are untouched.<br><br>`
     +`<strong>Un-assign</strong> sends a card back to Built without clearing anything. The &#x270E; renames an activity for everyone, in both languages, until the Spanish twin ships. Copy link gives you a URL that opens the site straight to that one activity, card already open — paste it into Classroom. Type over a <strong>#number</strong> to move a card to that position; a number inside a title, like Finger Gym 2, is part of the name and stays put.</div></details>`;
 }
 function teacherBoardFold(module){
@@ -806,8 +809,9 @@ function teacherBoardFlipDir(){ boardSortDir = boardSortDir==='desc' ? 'asc' : '
 function teacherBoardArchToggle(key, open){ boardArchOpen[key]=!!open; }
 
 /* ── Class activities: the list + tabbed detail (Layout A, 2026-11-08) ────
-   The screen the tab opens on. LEFT, the list: a search box, five filters
-   (Units — the default — / This week / Keep practicing / Not dated / All)
+   The screen the tab opens on. LEFT, the list: a search box, six filters
+   (Units — the default — / This week / Pinned / Kept in Today / Not dated /
+   All)
    and one row per card with its #N, date, title and a done bar. RIGHT, the
    picked activity: a header, then three tabs — Preview (the default; what
    renderTeacherActivityDetail always drew), Students (the roll and the
@@ -821,12 +825,15 @@ function teacherBoardArchToggle(key, open){ boardArchOpen[key]=!!open; }
    keeps playing. "Unit" is the classroom name for a module (Unit N =
    Module N, always); this part of the console says Unit, everything else
    says Module. Reordering stays on the board ("Arrange board"). */
-let activityListFilter='units';      // 'units' | 'week' | 'pins' | 'undated' | 'all'
+let activityListFilter='units';      // 'units' | 'week' | 'pins' | 'kept' | 'undated' | 'all'
 let activityListQuery='';            // the search box
 let activityUnitOpen={};             // unit key -> true/false; unset = only the newest unit is open
 let activityListJump=null;           // a group key: the next list paint scrolls to that unit's heading, then clears this
 let activityDetailTab='preview';     // the tab the next activity opens on: the last one used
-const TA_FILTERS=[['units','Units'],['week','This week'],['pins','Keep practicing'],['undated','Not dated'],['all','All']];
+/* Pinned and Kept in Today (Jonathan, 2026-12-03: "a button to sort by pinned activities and stay in today's
+   activities so i can pull them up and manage those quickly"): each carries its count (teacherPaintFilterCounts). */
+const TA_FILTERS=[['units','Units'],['week','This week'],['pins','Pinned'],['kept','Kept in Today'],['undated','Not dated'],['all','All']];
+const TA_FILTER_COUNTED=['pins','kept'];
 const TA_TABS=['preview','students','settings'];
 // The cards this list (and the board) holds: not a Songs-page song, not a teacher-only card.
 function teacherActivityListActivities(cfg){
@@ -875,13 +882,13 @@ function teacherActivityListModel(cfg){
   const acts=teacherActivityListActivities(cfg);
   const view=teacherBoardView(cfg);
   const dates=cfg.activityDates||{}, hidden=cfg.hiddenActivities||{};
-  const pins=teacherActivityPins(cfg);
+  const pins=teacherActivityPins(cfg), keep=cfg.keepTodayActivities||{};
   const rows={};
   acts.forEach(a=>{
     const unit=teacherActivityUnit(a.id, view);
     rows[a.id]={a, id:a.id, title:teacherActivityTitle(a,cfg), num:view.number[a.id]||null, unit, assigned:unit!==null,
       date:dates[a.id]||'', hidden:hidden[a.id]===true, optional:teacherActivityOptional(a.id,cfg),
-      archived:teacherActivityArchived(a.id,cfg), deleted:teacherActivityDeleted(a.id,cfg), pin:pins.indexOf(a.id),
+      archived:teacherActivityArchived(a.id,cfg), deleted:teacherActivityDeleted(a.id,cfg), pin:pins.indexOf(a.id), kept:keep[a.id]===true,
       isCheck:a.kind==='check', assignedCounts:unit!==null};
   });
   // Units, newest first: each placed unit's live cards newest first (the
@@ -901,6 +908,8 @@ function teacherActivityFilterIds(model, filter){
   const all=[].concat(...model.groups.map(g=>g.ids));
   const R=model.rows;
   if(filter==='pins') return model.pins.filter(id=>R[id]);
+  // Ticked "Keep in Today's activities", newest date first, undated last.
+  if(filter==='kept') return all.filter(id=>R[id].kept).sort((x,y)=>(R[y].date||'').localeCompare(R[x].date||'') || ((R[y].num||0)-(R[x].num||0)));
   if(filter==='undated') return all.filter(id=>R[id].assigned && !R[id].archived && !R[id].deleted && !R[id].date);
   if(filter==='week'){
     // Monday to Sunday of this week.
@@ -929,6 +938,7 @@ function teacherActivityRowHtml(r){
   if(r.optional && r.assigned) tags.push(['Optional','']);
   if(r.date && r.date>today && r.assigned) tags.push(['Scheduled','sched']);
   if(r.pin>=0 && r.date) tags.push(['Pinned','']);
+  if(r.kept) tags.push(['Kept in Today','']);
   const num=r.isCheck ? '<span class="ta-row-num ta-row-check">Check</span>' : `<span class="ta-row-num">${r.num?'#'+r.num:'—'}</span>`;
   const when=r.date ? teacherShortDate(r.date) : (r.pin>=0 ? 'Pinned' : 'No date');
   let bar='';
@@ -977,7 +987,7 @@ function teacherActivityListBodyHtml(cfg, model){
     return html || `<div class="ta-list-empty">${q?'Nothing matches that search.':'No activities yet.'}</div>`;
   }
   const ids=teacherActivityFilterIds(model, activityListFilter).filter(id=>teacherActivityMatches(R[id], q));
-  const empty={week:'Nothing is dated this week.', pins:'Nothing is pinned. Use Pin to Keep practicing on an activity.', undated:'Every assigned activity has a date.', all:'No activities yet.'}[activityListFilter];
+  const empty={week:'Nothing is dated this week.', pins:'Nothing is pinned. Tick Pinned to Keep practicing on an activity\u2019s Settings tab.', kept:'Nothing is kept in Today. Tick Keep in Today\u2019s activities beside an activity\u2019s release date.', undated:'Every assigned activity has a date.', all:'No activities yet.'}[activityListFilter];
   return ids.length ? ids.map(id=>teacherActivityRowHtml(R[id])).join('') : `<div class="ta-list-empty">${q?'Nothing matches that search.':empty}</div>`;
 }
 function teacherActivityListHeadHtml(){
@@ -985,7 +995,7 @@ function teacherActivityListHeadHtml(){
     +`<div class="ta-list-top"><span class="ta-list-title" role="heading" aria-level="3">Class activities</span>`
     +`<button type="button" class="tg-seg-btn ta-board-btn" data-ta-board-open title="The full board: drag cards into units, renumber, assign, archive">Arrange board</button></div>`
     +`<input type="search" class="ta-search" data-ta-search placeholder="Search title or #number" aria-label="Search activities by title or #number" value="${escAttr(activityListQuery)}" autocomplete="off" spellcheck="false">`
-    +`<div class="ta-filters" role="group" aria-label="Show">${TA_FILTERS.map(([k,l])=>`<button type="button" class="ta-filter" data-ta-filter="${k}" aria-pressed="${k===activityListFilter}">${l}</button>`).join('')}</div>`
+    +`<div class="ta-filters" role="group" aria-label="Show">${TA_FILTERS.map(([k,l])=>`<button type="button" class="ta-filter" data-ta-filter="${k}" aria-pressed="${k===activityListFilter}">${l}${TA_FILTER_COUNTED.includes(k)?` <span class="ta-filter-n" data-ta-filter-n="${k}"></span>`:''}</button>`).join('')}</div>`
     +`</div>`;
 }
 /* Repaint the list's rows only (the head with the search box stays, so it
@@ -1001,6 +1011,7 @@ function teacherPaintActivityList(top){
   body.innerHTML=teacherActivityListBodyHtml(teacherClassConfig, model);
   body.scrollTop=top?0:y;
   document.querySelectorAll('#t-grid-container [data-ta-filter]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.taFilter===activityListFilter)));
+  teacherPaintFilterCounts(model);
   teacherPaintSideTree(model);
   /* A click on the sidebar tree: bring that unit's heading to the top of
      the list. Returns true when it did, so the caller does not scroll the
@@ -1032,6 +1043,15 @@ function teacherOpenUnitFromSide(key){
     return;
   }
   setTeacherView('activities');
+}
+/* The counts on Pinned and Kept in Today: repainted with the rows, so a
+   tick on the Settings tab moves them at once. The head itself is never
+   redrawn here (the search box keeps focus). */
+function teacherPaintFilterCounts(model){
+  TA_FILTER_COUNTED.forEach(k=>{
+    const el=document.querySelector(`#t-grid-container [data-ta-filter-n="${k}"]`);
+    if(el) el.textContent=String(teacherActivityFilterIds(model, k).length);
+  });
 }
 function teacherSetActivityFilter(f){
   if(!TA_FILTERS.some(([k])=>k===f)) return;
@@ -1309,6 +1329,23 @@ function teacherReadConfigAndRoster(){
 }
 /* The Class activities screens other than the board: the split, and the
    detail alone. Same `cached` contract as the board (see its comment). */
+/* A settings read the teacher did not wait on (the view's own read after a retry, a write's follow-up read) that lands
+   while a box on the split or the detail is being typed in (a release date half typed, a Move-to list open): the copy
+   is already the new one, so the screen is repainted from it once that box is let go, never over it (teacherRefreshBlocker,
+   as a roster that lands then waits: review M5; console-load-loop R2-busy). Its own timer, so a roster draw already
+   waiting (teacherRedrawWhenFree) is not dropped. Returns true when the paint was held. */
+let teacherReadPaintWait=null;
+function teacherHoldReadPaint(screen){
+  if(!teacherRefreshBlocker()) return false;
+  if(teacherReadPaintWait) clearTimeout(teacherReadPaintWait);
+  const tick=()=>{
+    if(teacherRefreshBlocker()){ teacherReadPaintWait=setTimeout(tick, 1000); return; }
+    teacherReadPaintWait=null;
+    if(teacherView==='activities' && teacherActivityScreen()===screen) renderTeacherActivities({cached:true});
+  };
+  teacherReadPaintWait=setTimeout(tick, 1000);
+  return true;
+}
 function teacherRenderActivityScreen(screen, opts){
   const cached = !!(opts && opts.cached) && teacherClassConfigLoaded;
   const box=document.getElementById('t-grid-container');
@@ -1316,7 +1353,7 @@ function teacherRenderActivityScreen(screen, opts){
     // Drawn whole the first time, else repainted; after a failed read ({}) kept as it is (teacherSoftRepaintDetail, review R1-5, R4).
     teacherSoftRepaintDetail();
     teacherPaintSideTree();
-    if(!cached) teacherReadConfigAndRoster().then(cfg=>{ if(cfg && teacherView==='activities' && teacherActivityScreen()==='detail'){ teacherSoftRepaintDetail(); teacherPaintSideTree(); } });
+    if(!cached) teacherReadConfigAndRoster().then(cfg=>{ if(cfg && teacherView==='activities' && teacherActivityScreen()==='detail' && !teacherHoldReadPaint('detail')){ teacherSoftRepaintDetail(); teacherPaintSideTree(); } });
     return;
   }
   if(!(window.CLASS_ACTIVITIES||[]).length){
@@ -1327,6 +1364,7 @@ function teacherRenderActivityScreen(screen, opts){
   (cached ? Promise.resolve(teacherClassConfig) : teacherReadConfigAndRoster()).then(async cfg=>{
     if(teacherView!=='activities' || teacherActivityScreen()!=='split') return;   // switched away mid-flight
     if(!cfg) return;
+    if(!cached && box.querySelector('[data-ta-split]') && teacherHoldReadPaint('split')) return;
     // First ever paint on a class with no board yet: the same one-time
     // placement the board runs (teacherMigrateActivityBoard), then paint.
     if(!cfg.activityBoardSeeded && !boardMigrating){

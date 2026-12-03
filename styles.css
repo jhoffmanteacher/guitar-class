@@ -1989,7 +1989,7 @@ body.rail-collapsed .rail-tools .tool-popup{
 .t-board-hidden-on{color:var(--amber-text)}
 .t-board-sched{color:var(--text3)}
 /* "Keep in Today's activities", beside the release date (teacher.js publishBlock, 2026-11-16). */
-.t-board-keep{display:inline-flex;align-items:center;gap:5px;color:var(--text2);cursor:pointer;white-space:nowrap}
+.t-board-keep{display:inline-flex;align-items:center;gap:5px;color:var(--text2);cursor:pointer;white-space:nowrap;font-size:var(--fs-13)}
 .t-board-keep input{margin:0;cursor:pointer}
 
 /* The sort bar. Deliberately quiet — it changes nothing but this screen,
@@ -2011,6 +2011,7 @@ body.rail-collapsed .rail-tools .tool-popup{
 .ta-filters{display:flex;flex-wrap:wrap;gap:var(--sp-4)}
 .ta-filter{font:inherit;font-size:var(--fs-12);padding:3px 9px;border:1px solid var(--border2);border-radius:14px;background:transparent;color:var(--text2);cursor:pointer}
 .ta-filter[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.ta-filter-n{opacity:.7;font-variant-numeric:tabular-nums}
 .ta-list-body{overflow-y:auto;min-height:0;flex:1 1 auto;padding:var(--sp-4) 0 var(--sp-8)}
 .ta-list-empty{font-size:var(--fs-13);color:var(--text2);padding:var(--sp-14) var(--sp-12)}
 .ta-unit-head{display:flex;align-items:center;gap:7px;width:100%;text-align:left;font:inherit;font-size:var(--fs-13);font-weight:700;color:var(--text);
