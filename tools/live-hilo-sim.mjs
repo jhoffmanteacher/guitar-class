@@ -18,7 +18,10 @@
        patch (the doc is public), the pair is in memory before the write, Reveal marks 'higher' / 'lower' from it
        and scores through the real lqScoreRound (1000 each, no name in the public scores), a round the console has no
        pair for does nothing at Reveal and the strip falls back to the mark buttons, a game that Cancel / End / Clear
-       closed while the piano loaded stays closed, and a second press while one is opening does nothing;
+       closed while the piano loaded stays closed, a second press while one is opening does nothing, a press while a
+       question is open (or one another console opened during the load) writes nothing and keeps that round's pair,
+       and a piano download that never settles opens the question after 4 s with the backup tone (once: the next
+       press does not wait again);
      - the strip: lobby and "next" show the four level chips and Play the notes, an open question shows Play again
        and Reveal, and nothing in them names a note or an answer.
    Prints one summary line with denominators. */
@@ -262,6 +265,50 @@ const NO_NAME = 'Test Student 0';
     ok(written.length === 0 && G('lqHlRound') === null, `a game closed (${from} -> ${closed}) while the piano loads stays closed (${written.length} writes)`);
   }
   run(`lqHlLoad = () => Promise.resolve(true);`, 'fastload');
+
+  // A press while a question is open (a strip not yet repainted) does nothing: the open round keeps its pair.
+  written.length = 0;
+  run(`lqTSession = Object.assign({}, lqTSession, { state: 'question', qIndex: 2 }); lqHlRound = { key: lqTSession.sessionId + '#2', a: 60, b: 67 };`, 'open-q');
+  await G('lqTeacherOpenHilo()');
+  ok(written.length === 0 && G('lqHlRound && lqHlRound.key') === 'lq-t1#2' && G('lqHlRound.a') === 60 && G('lqHlRound.b') === 67, `Play the notes while question 3 is open writes nothing and keeps its pair (${written.length} writes, ${JSON.stringify(G('lqHlRound'))})`);
+  // A question another console opened while the piano loaded: nothing written, that round's pair (if any) kept.
+  for (const kept of [null, { key: 'lq-t1#3', a: 50, b: 55 }]) {
+    written.length = 0;
+    run(`lqTSession = Object.assign({}, lqTSession, { state: 'reveal', qIndex: 2 }); lqHlRound = null;
+      var __loaded; lqHlLoad = () => new Promise(res => { __loaded = res; });`, 'slowload2');
+    const p = G('lqTeacherOpenHilo()');
+    run(`lqTSession = Object.assign({}, lqTSession, { state: 'question', qIndex: 3 }); lqHlRound = ${JSON.stringify(kept)}; __loaded(true);`, 'moved-on');
+    await p;
+    ok(written.length === 0 && JSON.stringify(G('lqHlRound')) === JSON.stringify(kept), `a question opened elsewhere while the piano loaded: nothing written, the round's pair left as it was (${JSON.stringify(kept)} -> ${JSON.stringify(G('lqHlRound'))})`);
+  }
+  run(`lqHlLoad = () => Promise.resolve(true);`, 'fastload2');
+
+  // A piano download that never settles: after LQ_HL_LOAD_WAIT the question opens and the backup tone plays; the next
+  // press does not wait again while that load is still out.
+  {
+    const timers = [];
+    const realST = box.setTimeout, realCT = box.clearTimeout;
+    box.setTimeout = (f, ms) => { timers.push({ f, ms }); return timers.length; };
+    box.clearTimeout = noop;
+    written.length = 0; audio.oscs.length = 0; audio.sources.length = 0;
+    run(`lqTSession = Object.assign({}, lqTSession, { state: 'reveal', qIndex: 2 }); lqHlRound = null; lqHlBuffers = null; lqHlLoadSlow = false;
+      lqHlLoad = () => { lqHlLoading = lqHlLoading || new Promise(() => {}); return lqHlLoading; };`, 'stuckload');
+    const p = G('lqTeacherOpenHilo()');
+    await Promise.resolve(); await Promise.resolve();
+    const before = written.length, wait = timers.find(t => t.ms === 4000);
+    if (wait) wait.f();
+    await p;
+    ok(before === 0 && !!wait && written.length === 1 && written[0].patch.qIndex === 3 && audio.oscs.length === 10 && G('lqHlRound && lqHlRound.key') === 'lq-t1#3',
+      `a piano load that never settles: nothing before 4 s, then question 4 opens with the backup tone (${before} writes before, timer ${wait ? wait.ms : 'none'}, ${written.length} after, ${audio.oscs.length} partials)`);
+    ok(/slow to load/.test(G('lqHlStatusHtml()')), 'the strip says the piano is slow and the backup sound plays');
+    written.length = 0; timers.length = 0;
+    run(`lqTSession = Object.assign({}, lqTSession, { state: 'reveal', qIndex: 3 });`, 'stuck2');
+    await G('lqTeacherOpenHilo()');
+    ok(written.length === 1 && !timers.some(t => t.ms === 4000), `the next press opens at once, without a second 4 s wait (${written.length} writes, ${timers.length} timers)`);
+    G('lqHlStopAudio()');
+    box.setTimeout = realST; box.clearTimeout = realCT;
+    run(`lqHlLoading = null; lqHlLoadSlow = false; lqHlLoad = () => Promise.resolve(true); lqHlBuffers = LQ_HL_SAMPLES.map(([n, m]) => ({ midi: m, buf: { name: n } }));`, 'unstuck');
+  }
 }
 {
   // Reveal.
