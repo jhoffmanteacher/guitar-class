@@ -300,21 +300,21 @@ Only what is still open. The Friday check writes its open findings here (skill `
 before 2026-11-19, with the decisions that bind (the stopped-game headline, the grid step cap, the count-in, the
 top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-history-to-2026-11-18.md`, section 2.
 
-- [ ] **Monday 2026-11-30 Fable review, open MINORs** (details were in the session scratchpad; re-derive from the code):
-  - `app/start.js` `busyReason` has no line for a Live In-Class Game round (chord-change presses, the console's playing
-    song, the hilo pair): an update reload can cut a live round. Add the lines and their stop-loop / update-reload-loop copies.
-  - `live-hilo.js` ~221: a piano download that never settles blocks "Play the notes"; race it 4 s against the backup tone.
-    `lqTeacherOpenHilo` opened while a question is open overwrites the open round's pair.
-  - `live-changes.js` ~577: a console reload mid-song scores the round against the whole section. Needs a design.
-  - `teacher-sb-chart.js` 272/280: "none above fret 10" ignores a capo.
-  - `teacher-manage.js:442`, `teacher-core.js:1101` (+8 elsewhere): plain `.get()` where the roster fix used the offline-safe read.
-  - `app/cards.js` ~810 (dormant): pcStart's song-file wait retries without `keepBuild` / `recPass`.
-  - Fold handlers in `app/activities-list.js` skip `caStopRoundsIn`: Echo and Spot may play on behind a closed fold (read only).
-  - Echo phrase-12 dots sit under the fixed Focus bar at 1366x657 (the page scrolls).
-  - Lyrics view of ca-29/30/33 no longer shows the line on how to read the sheet (product note for Jonathan).
-  - Lesson wording calls for Jonathan: Module 5 solo's 16 numbers, check 1ff's reach, tabs/luna.html Fmaj7 naming,
-    Module 8 video ES "con el maestro". (The Module 4 / Module 9 writing tasks were removed, 2026-11-30.)
-
+- [ ] **Review findings left after the 2026-12-03 clear-out** (the Monday 2026-11-30 Fable review, the Friday checks of
+  2026-11-23 and 2026-11-30; the rest were fixed 2026-12-03, see "Recently shipped"). Calls for Jonathan:
+  - `live-changes.js` ~577: a console reload mid-song scores the chord-change round against the whole section. Needs a design.
+  - Song builder: at capo 3 or more, 43 of 108 root × capo pairs have no power-chord spot under the cap (the Level row
+    now says so). Add a D-string root spot (D5 = x x 0 2 3 x)?
+  - `tabs/luna.html` ~255 names the easy F "Fmaj7" where the song's chart says F; Module 8 video step ES "con el
+    maestro" can read as the class teacher (the video's teacher is meant).
+  - A late sign-in load (`progressLoadRetryBusy`) no longer waits for a kept Record mine take: the redraw strands it
+    (Play mine goes off). Saved reps were judged to outrank a take that is never saved.
+  - The Saw chase band (`7f719aad`) adds about 60 px under every Reveal on the stage; no 1366×657 shot with the switch
+    on has been looked at.
+  Small, for whoever next touches the file: `module-4.js` ~711 "Shapes are pre-loaded below" (Part 2 of the 2026-11-23
+  work order, left for the Module 4 thread); `pcRetrack` (`app/cards.js` ~1314) drops `keepBuild` on a private-song
+  restart; Echo's Start with the mic live gives no message; release day (`PC_RELEASE_DAY_SLOW`) notes stand if it is
+  ever turned back on (3 of 4 restarts fall back to the Intro-only lap; 9 comments and 2 skill files).
 - [ ] **Watchtower's 8 recordings are still public files.** On the SONG_FILES list as awaitingSwitch since 2026-12-02
   (so Jonathan can upload and Verify them). They wait for a private player on the Journey page, which is NOT built: two review rounds found majors in it (harness and findings in
   `Claude outputs/private-audio-step1/step2-journey-harness/`). The 18 practice-card files moved on 2026-11-17.
@@ -324,65 +324,6 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
 - [ ] **Speed-up activities (Jonathan, 2026-11-29):** song cards open at Normal on release day too
   (`PC_RELEASE_DAY_SLOW` false); speed-up practice gets its own activities, like ca-54 (the Sweet Child Speed Ladder).
   Which songs and sections next: his call.
-- [ ] **Friday check 2026-11-30 (one-off run): open findings for Jonathan.** Fixed ones are in that run's
-  `Review: Friday check` commits.
-  - The Saw chase band (`7f719aad`) adds about 60 px under every Reveal on the stage; no 1366×657 shot of it with the
-    switch on has been looked at yet.
-  - The sign-in read's redraw (`app/save.js` `progressLoadRetryBusy`, the save path, so a reviewed change) does not
-    wait for Echo, Spot the Mistake or Record mine; the update reload now does (`app/start.js`). The update reload
-    also does not wait for a Name the power chord round (older).
-  - Release day is switched off (`PC_RELEASE_DAY_SLOW`). If it is ever turned back on: 3 of 4 restarts (a private
-    song finishing loading, Build's next lap, the key shortcuts) fall back to the Intro-only lap, 9 comments and 2
-    skill files still describe it as live, and `shapes/01-song-part-card.md` ~49 asks to raise a pin that is now 0.
-  - Song builder power row (`teacher-sb-chart.js` ~625): still the wrong spot in 1 of 6 imported cases (teacher only;
-    no such song today).
-  - Spot the Mistake with the Coach's mic live: Start and Next do nothing and Finish is blocked, with no message (a new
-    EN + ES line would say why). Lasts only while another card's mic round runs.
-  - The update reload's new holds (Echo mid-game, a kept take) have no test in stop-loop / update-reload-loop (BUSY_WHY
-    has no line for them), and a throw inside `busyReason` would stop the update reload for the page's life (no
-    catch around it in `app/start.js`; older).
-  - No check guards today's Echo / Spot / Song builder / Spanish fixes (reverting all five leaves checks green).
-  - Small, for whoever next touches the file: `teacher-manage.js` ~404, the flat-station branch has no `keepTyped`
-    exception (0 flat stations today) and the comment at ~364 says it does; check 1ff has a Spanish "escrib… abajo"
-    pattern but no English "write … below" (16 such steps, all hidden today); Echo does not wait for a `private:`
-    song file (ca-33's track is public).
-- [ ] **Friday check 2026-11-23: open findings (MINOR; fixed ones are in `3bda5bc`, `e8f8aec`).** Jonathan settled the
-  three product calls 2026-11-23; the whole list is written up as a work order for another machine:
-  `docs/work-orders/WORK-ORDER-friday-findings-2026-11-23.md` (5 parts). Do not start these by hand. Details:
-  that run's session. Content and product calls for Jonathan:
-  - Songs page "Date added" sorts exactly like "Title": none of the 47 songs has an `added` date, and nothing makes a
-    new song carry one (`app/explore.js` ~316/325, `0d0cd6e`). Give the songs dates, or drop the button?
-  - ca-53 (`d2a676c8`): the chords step now shows the chorus twice (8 bars) but still says "the four chorus bars 4
-    times through" with 4 tap dots; step 1 says to mute the strings while its ▶ plays a ringing A5.
-  - 8 two-column lesson steps say "below" about a chart or Play button that the One step view (`11ff03f`) now draws
-    to the RIGHT at 1366: module-3.js:36, :305; module-4.js:215, :236, :711; module-5.js:76; module-9.js:1055;
-    module-10.js:358 (most say "abajo" too). Drop the direction word? (Module 3 is frozen: text only, no relabel.)
-  Code, not yet fixed:
-  - A play-along opened by a tap goes full screen (`66b5585`); browser Back to Songs leaves the page in full screen
-    with no Exit button (only Esc). Fix idea: `syncExploreNav()` exits when the open page is not In class; test it in
-    a browser first (the request is async, so it must not cancel the card's own entry). The full-screen default has
-    no pin in `checks.mjs` and no smoke click.
-    **Part 4 DONE (2026-11-23, Windows, Fast; this push).** `syncExploreNav()` leaves the page's full screen
-    (documentElement only, never the live-quiz stage's `lq-shell`) whenever the HASH is not `#class-activities…`; the
-    hash, not the open screen, so the tap's own routing gap never cancels it. Real Chrome, real taps at 1366×657: 3 of
-    3 entry paths (Songs Play Along, an In class card, a Keep practicing pin) full screen after the tap, off after Back
-    on Songs; Forward reopens the card windowed. Pins: checks 1cr2 (19 cases; 3 mutations red), smoke
-    `fullscreenBackWalk` (exit removed: 0 of 3). Not changed: closing a card by its title on In class keeps full screen.
-  - "Hear the chord change" (`5c70ae9`): every signed-in student page sends a "cc:0/N/0" result, joined or not, so
-    students who dismissed the invite count as 0-point players and lower the stage's "% caught"
-    (`live-changes.js` ~253, `lqCcSync`); a page that reloads mid-song reads its clock off by the age of the last
-    `cc.clk` stamp (~235). The sim stubs the timers, so the console's round lifecycle is untested, and checks 1di
-    (Hide names) and 1cm (no names in scores) do not paint the new game yet.
-    **Part 5 DONE (2026-11-23, cloud session, Fast; this push).** A page sends its result only if the game screen was
-    open on it at some moment of this game, or the student pressed this round (`lqCcJoinedId`): dismissed + no press
-    -> 0 results sent; joined + no press -> 1 result, 0 caught; joined earlier this game -> still counts. The best
-    clock gap is kept in sessionStorage per game (`lq-cc-clock`, on the wall clock; cleared on sign-out): reload
-    30 s into a song, clock error 30 000 ms before, 40 ms after (the smallest delivery delay). Checks 1di and 1cm now
-    paint this game's stage and run its Reveal writer (break-it red on both). Left out: a NEW tab mid-song still has
-    only the stale stamp (no fix without a console write); the console's round lifecycle (audio, pings, auto-Reveal)
-    in the sim: needs a fake Audio element, fake timers and a fake Firestore listener, not cheap.
-  - Labelling: `de68fd8` (the practice-minutes `firestore.rules` change) shipped `Review: Fast` though it is
-    danger-zone (its follow-ups were Reviewed; the Friday check's deep review found nothing wrong, pm-sim 407 of 407).
 
 **Deferred, not rejected** (only when Jonathan asks):
 - Fretboard Tap (2026-09-12): a chord-builder type, a per-student tap breakdown, sharp and flat targets.
@@ -402,6 +343,11 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
 Newest first, 5 lines at most each ("About this file"). Older entries: `docs/workflow-history-to-2026-11-18.md`,
 section 3; what is live since 2026-11-17: "Where things stand".
 
+- **2026-12-03 — Review findings cleared** (website ideas list, item 10). Update reload: holds for Live game rounds, a live
+  answer still being sent, Name the power chord's round of ten, the console's open question and auto-Reveal; a throw
+  in `busyReason` holds to the cap and reaches SITE_ERRORS once; stop-loop `--live-hold` (checks 1gc). Late load waits
+  only for what its redraw cuts off. Console list reads ask the server (checks 1fv); hilo piano race; Song builder capo
+  and power row; Echo dots, Spot's mic line, folds stop their games; 1ff English pattern. Reviewed / Fast as labelled.
 - **2026-12-03 — Two Live games: "Which strum is it?" and "Spot the mistake"** (website ideas list, item 5). New `live-strum.js`
   (`strum:true` mc, A5 at 80 BPM, 8 patterns, Mixed / Close) and `live-spot.js` (type `spot`, 10 drill lines via `spotModel`,
   answer `p<pos>`, Skip after a reload). Both count-only (Jonathan), no mic, answer kept in console memory only; one

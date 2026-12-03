@@ -5,6 +5,11 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-03 — A site update waits for your Live answer
+
+- **A site update no longer reloads your page in the middle of a Live game question.** It waits until you have answered and your answer has been sent, or until your teacher shows the answer. It also waits during a Name the power chord round of ten.
+- **If your progress loads late, it loads even while Name the power chord plays along.** Before, the play-along could keep it from loading, and your next practice tick was not saved.
+
 ## 2026-12-03 — Games page: which games need a quiet room
 
 - **Every game that listens through the mic now says "Needs a quiet room" on its card**, with a mic icon, instead of "Grab your guitar". In a noisy room the mic hears everyone, so pick a game marked "No guitar needed" instead. Riff Roulette still says "Grab your guitar": you play, and you judge it yourself.
