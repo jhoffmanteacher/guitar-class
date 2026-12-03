@@ -100,10 +100,10 @@
  "SWITCH_READS": {
   "DAILY5_ENABLED": {
    "value": [
-    "22bd70d1e9a6"
+    "6704aa1b6ce2"
    ],
-   "why": "main 00d4be4: 6b6a97d / 0f878a6 gave the lesson ladder's section titles role=heading (accessibility); the DAILY5_ENABLED read is unchanged",
-   "date": "2026-11-13"
+   "why": "todo.md 2c (Jonathan picked it, 2026-12-03): buildLesson split into parts; the DAILY5_ENABLED read moved unchanged from the ladderHtml closure into lessonLadderHtml()",
+   "date": "2026-12-03"
   },
   "TAKE_TO_SONG_ENABLED": {
    "value": [

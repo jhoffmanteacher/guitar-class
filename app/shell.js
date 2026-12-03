@@ -517,7 +517,7 @@ let _resumeCardBuilt = false;    // build once per page load…
 let _resumeCardClosed = false;   // …and never resurrect after dismiss/use
 
 /* Steps done / total across a set's whole lesson ladder — a standalone twin of
-   buildLesson's lessonStepCounts (same ns-per-section key scheme, same
+   lessonStepCounts() in app/lesson.js (same ns-per-section key scheme, same
    tuning-warm-up exclusion), kept separate because the resume card runs before
    any panel is built. If the key scheme ever changes, change both. */
 function resumeLessonCounts(w){
