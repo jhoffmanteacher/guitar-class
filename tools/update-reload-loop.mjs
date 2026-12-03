@@ -76,7 +76,7 @@
    The cases that must NOT happen:
      - busy means wait: a Shuffle drill mid-round, a practice card playing, an
        exit check part-way, a recording (one case each), and in busy-others the
-       other 21 things the wait reads, one after another, each held 3.2 s
+       other 22 things the wait reads, one after another, each held 3.2 s
        (two of the page's 1.5 s checks): the Firestore boot after a sign-in,
        the Google sign-in popup, a live mic, a recording starting, a Deck drill,
        an Ear drill, a Name the power chord round, a Note Call round, a Call
@@ -84,7 +84,8 @@
        private file still downloading (sfInflight; both 2026-11-19); an Echo
        phrase playing, an Echo game and a Spot game part-way on screen, a
        Record mine take being made, played back or kept on an open card; a
-       Live game question open on the student's game screen, a chord-change
+       Live game question open on the student's game screen, an answer still
+       being sent (review R1-1), a chord-change
        round with a press not sent, the console's chord-change song and its
        Higher or lower pair (2026-12-03). All set through the page's real
        state objects, as busyReason() reads them (a game on screen: a made-up
@@ -735,7 +736,10 @@ const CYCLE = [
      "Higher or lower?" pair), set on this student page, whose busyReason is the same function. Each line's off clears
      only its own made-up game, since the next line's is set first. */
   ['a Live game question open on the game screen (lqSession)', `(lqSession = { sessionId: 'gc-live-q', state: 'question', qIndex: 0, quizId: 'string-id', limitSec: 0 }, document.getElementById('live-quiz-screen').hidden = false, true)`,
-    `(lqSession && lqSession.sessionId === 'gc-live-q' && (lqSession = null), document.getElementById('live-quiz-screen').hidden = true, true)`],
+    `(lqSession && lqSession.sessionId === 'gc-live-q' && (lqSession = null), true)`],
+  /* Review R1-1 (2026-12-03): answered, but the pick's write not acknowledged yet (lqAnswer marks it sending). */
+  ['a Live game answer still being sent (lqMyAnswer.sending)', `(lqSession = { sessionId: 'gc-live-s', state: 'question', qIndex: 0, quizId: 'string-id', limitSec: 0 }, lqMyAnswer = { qIndex: 0, choice: 'a', sending: true }, true)`,
+    `(lqSession && lqSession.sessionId === 'gc-live-s' && (lqSession = null), lqMyAnswer = null, document.getElementById('live-quiz-screen').hidden = true, true)`],
   ['a chord-change round with a press not sent yet (lqCcRound)', `(lqSession = { sessionId: 'gc-live-cc', state: 'question', qIndex: 1, quizId: 'changes', cc: {} }, lqCcRound = { key: 'gc-live-cc:1:gc', presses: [performance.timeOrigin + performance.now()], sent: false, sending: false, result: null }, true)`,
     `(lqSession && lqSession.sessionId === 'gc-live-cc' && (lqSession = null), lqCcRound = { key: null, presses: [], sent: false, sending: false, result: null }, true)`],
   ['the console playing a chord-change song (lqTCc)', `(lqTSession = { sessionId: 'gc-live-t', state: 'question', qIndex: 2, quizId: 'changes' }, lqTCc = { key: 'gc-live-t#2' }, true)`,

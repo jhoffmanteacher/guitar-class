@@ -25,6 +25,7 @@
      --json=FILE        every schedule's result
      --stall=SEC        watchdog: no step for SEC seconds (default 120) -> prints where it was, exit 3
      --list             the starts and the ways out each one takes
+     --live-hold        only section 10, the update reload's Live game holds (a default run does it too)
      --verbose          the timeline of each schedule
      --probe=EXPR --before=CODE   (debugging, with --verbose) an expression logged 0/50/200/600 ms after the press;
                         code run in the page just before the press
@@ -37,7 +38,7 @@
    WHAT IS REAL. The site's own scripts, unmodified, each under its own file name, in index.html's order, in one Node
    vm context per schedule: config-main.js, class-activities.js, i18n.js, guitar-diagrams.js, every app/*.js part
    (tools/site-src.mjs siteParts), practice-minutes-config.js, practice-minutes.js, fab-tools.js, tuner.js,
-   live-quiz.js, live-changes.js, live-hilo.js; module-N.js and the coach-*.js / teacher-*.js parts load when the site
+   live-quiz.js, live-quiz-teacher.js, live-changes.js, live-hilo.js, live-saw.js, live-strum.js, live-spot.js; module-N.js and the coach-*.js / teacher-*.js parts load when the site
    appends their <script>, as in the browser. Sign-in is the site's own onAuthStateChanged callback (app/start.js):
    loadProgress, loadClassConfig, showApp (or showTeacherApp with ?teacher=true). Every start is the real control
    found in the rendered page (by its onclick or data-* attribute) and clicked: the event runs capture, target,
@@ -109,7 +110,7 @@
    every other console view; the console's whole-song card (a survivor on a hidden tab, not driven); the Games hub's
    mic games (Power Chord Switch, Note Runner, Strum Radar, Change Up, Riff Runner, …) and the strum-pattern check
    (ca-46): only the Listening Coach is driven, on noise; a live game seen by a STUDENT (#live-quiz) and "Higher or
-   lower?" (live-hilo.js); exit checks as a start; chord pop-up strums (strumChord); the Song Journey pages
+   lower?" (live-hilo.js) as starts (section 10 asks only the update reload's hold for them, by hand-set state); exit checks as a start; chord pop-up strums (strumChord); the Song Journey pages
    (tabs/*.html); timers throttled in a hidden tab; "starting the same thing twice leaves one set of timers"; what a
    page shows when the student comes BACK (a hidden tab shown again). Sign-out only proves that the page reloads. */
 import vm from 'node:vm';
@@ -973,7 +974,8 @@ function compileSite(root) {
   const add = f => { if (existsSync(join(root, f))) files.push(f); };
   ['config-main.js', 'class-activities.js', 'i18n.js', 'guitar-diagrams.js'].forEach(add);
   files.push(...siteParts('app.js', root));
-  ['practice-minutes-config.js', 'practice-minutes.js', 'fab-tools.js', 'tuner.js', 'live-quiz.js', 'live-quiz-teacher.js', 'live-changes.js', 'live-hilo.js'].forEach(add);
+  ['practice-minutes-config.js', 'practice-minutes.js', 'fab-tools.js', 'tuner.js', 'live-quiz.js', 'live-quiz-teacher.js', 'live-changes.js', 'live-hilo.js',
+    'live-saw.js', 'live-strum.js', 'live-spot.js'].forEach(add);
   const scripts = [S('(made-up firebase-config)', "const IS_PRACTICE_COPY = false; const firebaseConfig = { projectId: 'stop-loop-sim', apiKey: 'none' }; const TEACHER_EMAIL = 'teacher@example.test';")];
   for (const f of files) scripts.push(S(f, read(f)));
   const lazy = new Map();
@@ -1548,6 +1550,95 @@ async function selfTest() {
   CURRENT_PAGE = null;
   return ok ? null : `saw ${[...live].join(', ') || 'nothing'}; ${sources} sounding source(s) (want 1); ${page.lateWork.length} late timeout(s) (want 1)`;
 }
+/* ════════════════════════════════════════════════════════════════════════
+   10. THE LIVE HOLD (2026-12-03, review R1-1 / R1-5 / R1-6 / R1-7 of rf/reload). The update reload's Live game lines
+   (app/start.js busyReason) asked both ways: a state that must hold the reload (the page has not reloaded 2.5 s after
+   the takeover, then reloads within 2.5 s once the state is cleared), and one that must NOT (it reloads within 2.5 s).
+   The state is set through the page's real objects (lqSession, lqMyAnswer, lqCcRound, lqTSession, the games' rounds),
+   as tools/update-reload-loop.mjs busy-others does in Chrome; the verdict is the real 'controllerchange' listener.
+   Plus: the real lqAnswer marks its pick `sending` until the write lands; a throw inside busyReason holds, warns and
+   reaches the error log (SITE_ERRORS.report, spied) once.
+   ════════════════════════════════════════════════════════════════════════ */
+const LIVE_Q = (o) => `lqSession = Object.assign({ sessionId: 'gc-live', state: 'question', qIndex: 2, quizId: 'string-id', limitSec: 0 }, ${o || '{}'}); document.getElementById('live-quiz-screen').hidden = false;`;
+const LIVE_T = (o) => `lqTSession = Object.assign({ sessionId: 'gc-live-t', state: 'question', qIndex: 3, quizId: 'string-id', limitSec: 0 }, ${o || '{}'});`;
+const LIVE_HOLD = [
+  // [label, teacher page?, state code, must it hold?, clear code (a held state only)]
+  ['a question open on the game screen, not answered', false, LIVE_Q(), true, 'lqSession = null'],
+  ['answered, the pick still being sent', false, LIVE_Q() + `lqMyAnswer = { qIndex: 2, choice: 'a', sending: true };`, true, 'lqMyAnswer.sending = false'],
+  ['answered and sent (first tap wins)', false, LIVE_Q() + `lqMyAnswer = { qIndex: 2, choice: 'a', sending: false };`, false],
+  ['answered and sent on a changeAnswer quiz, time left', false, LIVE_Q(`{ quizId: 'pc-name', limitSec: 20 }`) + `lqQOpenedAt = performance.now(); lqMyAnswer = { qIndex: 2, choice: 'E5' };`, true, 'lqSession = null'],
+  ['a timed question whose time ran out', false, LIVE_Q(`{ limitSec: 5 }`) + `lqQOpenedAt = performance.now() - 60000;`, false],
+  ['a question open, the game screen closed', false, LIVE_Q() + `document.getElementById('live-quiz-screen').hidden = true;`, false],
+  ['the lobby', false, LIVE_Q(`{ state: 'lobby', qIndex: -1 }`), false],
+  ['a Reveal', false, LIVE_Q(`{ state: 'reveal' }`), false],
+  ['the final scores (ended)', false, LIVE_Q(`{ state: 'ended' }`), false],
+  ['a chord-change round with a press not sent', false, LIVE_Q(`{ quizId: 'changes', cc: {} }`) + `lqCcRound = { key: 'k', presses: [1], sent: false, sending: false, result: null };`, true, 'lqCcRound.sent = true'],
+  ['a chord-change round whose result went out', false, LIVE_Q(`{ quizId: 'changes', cc: {} }`) + `lqCcRound = { key: 'k', presses: [1], sent: true, sending: false, result: null };`, false],
+  ['a Name the power chord round of ten', false, `powerNames.__t = { phase: 'play', answer: false };`, true, 'delete powerNames.__t'],
+  ['a Name the power chord play-along (no score, never ends)', false, `powerNames.__t = { phase: 'play', answer: true };`, false],
+  ['console: an open Higher or lower pair', true, LIVE_T(`{ quizId: 'hilo' }`) + `lqHlRound = { key: 'gc-live-t#3', a: 60, b: 62 };`, true, 'lqHlRound = null'],
+  ['console: the Higher or lower pair after Reveal', true, LIVE_T(`{ quizId: 'hilo', state: 'reveal' }`) + `lqHlRound = { key: 'gc-live-t#3', a: 60, b: 62 };`, false],
+  ['console: an open Which strum is it? round', true, LIVE_T() + `lqSmRound = { key: 'gc-live-t#3' };`, true, 'lqSmRound = null'],
+  ['console: an open Spot the mistake round', true, LIVE_T() + `lqSpRound = { key: 'gc-live-t#3' };`, true, 'lqSpRound = null'],
+  ['console: a timed question, its clock running', true, LIVE_T(`{ limitSec: 30 }`) + `lqTQOpenedAt = performance.now();`, true, 'lqTQOpenedAt = performance.now() - 60000'],
+  ['console: a timed question, its time up', true, LIVE_T(`{ limitSec: 5 }`) + `lqTQOpenedAt = performance.now() - 60000;`, false],
+  ['console: an untimed question with no pair kept', true, LIVE_T(), false],
+];
+async function liveHoldCheck(verbose) {
+  const fails = [];
+  const boot = async (teacher, tag) => {
+    const page = makePage({ rng: makeRng(SEED, 'live-hold-' + tag), user: teacher ? TEACHER : USER, teacher, hash: '' });
+    page.docs.set('config/class', { moduleOpenThrough: { [USER.uid]: 12 } });
+    await runFor(page, teacher ? 4500 : 3000, 'live-hold boot');
+    return page;
+  };
+  const takeover = page => { for (const l of page.swLs.filter(x => x.t === 'controllerchange')) ALS.run('tool', () => page.guard('controllerchange', () => l.f(makeEvent('controllerchange')))); };
+  let i = 0;
+  for (const [label, teacher, code, hold, clear] of LIVE_HOLD) {
+    const page = await boot(teacher, i++);
+    page.run(code);
+    takeover(page);
+    await runFor(page, 2500);
+    const first = page.reloaded ? 'reloaded within 2.5 s of the takeover' : 'no reload 2.5 s after the takeover';
+    let ok = hold ? !page.reloaded : !!page.reloaded, after = '';
+    if (ok && hold) { page.run(clear); await runFor(page, 2500); ok = !!page.reloaded; after = ok ? ', reloaded once it was cleared' : ', and still none 2.5 s after it was cleared'; }
+    const line = `${ok ? '✓' : '✗'} live hold: ${label}: ${hold ? 'must hold' : 'must not hold'}; ${first}${after}`;
+    if (!ok) fails.push(line);
+    if (verbose || !ok) console.log(line);
+    CURRENT_PAGE = null;
+  }
+  // The real lqAnswer: its pick is marked sending at the tap and not once the write has landed.
+  {
+    const page = await boot(false, 'answer');
+    page.run(LIVE_Q() + `lqQOpenedAt = performance.now();`);
+    page.call(`lqAnswer('a')`);
+    const atTap = page.run('!!(lqMyAnswer && lqMyAnswer.sending)');
+    await runFor(page, 500);
+    const later = page.run('lqMyAnswer ? lqMyAnswer.sending : "no pick"');
+    const ok = atTap === true && later === false;
+    const line = `${ok ? '✓' : '✗'} live hold: lqAnswer marks its pick sending at the tap (${atTap}) and not once written (${later})`;
+    if (!ok) fails.push(line);
+    if (verbose || !ok) console.log(line);
+    CURRENT_PAGE = null;
+  }
+  // A throw inside busyReason: held, warned, and reported to the error log once (not every 1.5 s look).
+  {
+    const page = await boot(false, 'throw');
+    page.run(`window.__gcReports = []; { const real = SITE_ERRORS.report; SITE_ERRORS.report = (k, ev) => { window.__gcReports.push(k + ': ' + String(ev && ev.reason && ev.reason.message)); return real(k, ev); }; }
+      Object.defineProperty(shuffleDrills, '__t', { configurable: true, enumerable: true, get() { return { get phase() { throw new Error('gc-test: a busy test that throws'); } }; } });`);
+    takeover(page);
+    await runFor(page, 6000);
+    const reports = page.run('window.__gcReports.filter(r => /gc-test/.test(r))');
+    const ok = !page.reloaded && reports.length === 1 && /^rejection: /.test(reports[0]);
+    const line = `${ok ? '✓' : '✗'} live hold: a throw inside busyReason holds the reload (${page.reloaded ? 'reloaded' : 'no reload'} after 6 s) and reaches the error log once (${reports.length}: ${JSON.stringify(reports)})`;
+    if (!ok) fails.push(line);
+    if (verbose || !ok) console.log(line);
+    CURRENT_PAGE = null;
+  }
+  const n = LIVE_HOLD.length + 2;
+  console.log(`stop-loop: live hold ${n - fails.length} of ${n} (${LIVE_HOLD.filter(x => x[3]).length} must hold, ${LIVE_HOLD.filter(x => !x[3]).length} must not, lqAnswer's sending flag, a throw reported once)`);
+  return fails.length;
+}
 async function main() {
   if (flag('--help')) { console.log(readFileSync(TOOL, 'utf8').split('*/')[0]); return 0; }
   const root = resolve(optEq('--root', REPO));
@@ -1562,6 +1653,9 @@ async function main() {
   SITE = compileSite(root);
   const st = await selfTest();
   if (st) { console.log(`stop-loop: ✗ SELF-TEST failed — the instruments are broken: ${st}`); return 1; }
+  /* The live hold (section 10): on every run that is not narrowed to some schedules, and alone with --live-hold. */
+  const liveFails = (!only && !onlyLeave && caseArg === '') || flag('--live-hold') ? await liveHoldCheck(verbose) : 0;
+  if (flag('--live-hold')) return liveFails ? 1 : 0;
   let list = allSchedules(reps).map((s, i) => ({ ...s, k: i }));
   if (only) list = list.filter(s => only.split(',').some(x => s.start === x || s.start.startsWith(x)));
   if (onlyLeave) list = list.filter(s => onlyLeave.split(',').includes(s.leave));
@@ -1605,5 +1699,5 @@ async function main() {
   let stale = 0;
   if (!only && !onlyLeave && caseArg === '') for (const kn of KNOWN) if (!byTag.has(kn.id)) { stale++; console.log(`KNOWN ${kn.id} matched no schedule: it looks fixed — take its entry out of KNOWN (tools/stop-loop.mjs)`); }
   if (optEq('--json', '')) writeFileSync(optEq('--json', ''), JSON.stringify(results.map(r => ({ ...r, findings: r.findings, errors: r.errors })), null, 1));
-  return failed.length || stale ? 1 : 0;
+  return failed.length || stale || liveFails ? 1 : 0;
 }
