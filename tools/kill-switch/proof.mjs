@@ -254,7 +254,7 @@ function openPage(pageSrc, { controller = null, workerStart = 0, active = null }
     window: { addEventListener() {} }, document: { readyState: 'complete', hidden: false, addEventListener() {} },
     sessionStorage: { setItem() {} }, swResumeSave() {},
     hasUnsavedWrites: () => false, flushBeforeLeaving: async () => true, _flushP: null, _dirtyKeys: new Set(), saveTimer: null, flushSave: async () => {},
-    recState: {}, shuffleDrills: {}, deckDrills: {}, earDrills: {}, ecRuns: {}, ncLive: null, chcLive: null, pcState: null });
+    recState: {}, shuffleDrills: {}, deckDrills: {}, earDrills: {}, ecRuns: {}, ncLive: null, chcLive: null, pcState: null, cardGamesBusy: () => null });
   vm.runInContext(pageSrc, ctx, { filename: 'app/start.js' });
   const tell = w => { for (const m of w.posted.slice(0, 1)) for (const f of listeners.message || []) f({ type: 'message', data: m }); };
   return {
@@ -321,7 +321,7 @@ async function unsavedPage(pageSrc, sc, saveCode = SAVE.code) {
     window: { addEventListener(t, f) { (winL[t] = winL[t] || []).push(f); } },
     document: { readyState: 'complete', hidden: false, addEventListener() {}, getElementById: () => null },
     sessionStorage: { setItem() {} }, swResumeSave() {},
-    recState: {}, shuffleDrills: {}, deckDrills: {}, earDrills: {}, ecRuns: {}, ncLive: null, chcLive: null, pcState: null,
+    recState: {}, shuffleDrills: {}, deckDrills: {}, earDrills: {}, ecRuns: {}, ncLive: null, chcLive: null, pcState: null, cardGamesBusy: () => null,
     currentUser: { uid: 'test-0', displayName: 'Test 0', email: 'test0@example.test' },
     progress: {}, responses: {}, completed: {}, classActivities: {}, caStepDone: {}, exitChecks: {}, games: {}, streak: {}, practiceLog: {},
     studentPeriod: '4', lastModuleNum: 1, lastSetId: null, progressLoadFailed: false,
