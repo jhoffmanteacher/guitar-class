@@ -137,6 +137,25 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         // cardGamesBusy's (app/save.js), shared with the sign-in read's redraw. Bounded by SW_RELOAD_MAX_WAIT like the rest.
         const cardGame = cardGamesBusy();
         if (cardGame) return cardGame;
+        // A Live In-Class Game round (live-quiz.js, live-changes.js, live-hilo.js: later files, index.html only, so
+        // typeof). On a student's page: a question open on the game screen that this student can still answer (the
+        // reload eats answer time, and the round's clock runs on: lqRoundOpenedAt); and a "Hear the chord change"
+        // round this page will send a result for (joined, or a press made) and has not sent yet: its presses are in
+        // memory only until the section ends. On the console: its chord-change song playing or waiting to reveal
+        // (lqTCc: a reload stops the song, and the Reveal that fires itself after it), and an open "Higher or lower?"
+        // round, whose pair only this page holds (lqHlRound: after a reload Reveal cannot score it). The reload then
+        // lands between questions. Bounded by SW_RELOAD_MAX_WAIT like the rest.
+        if (typeof lqSessionIsLive === 'function' && typeof lqSession !== 'undefined' && lqSessionIsLive(lqSession) && lqSession.state === 'question') {
+          const s = lqSession, scr = document.getElementById('live-quiz-screen');
+          if (typeof lqCcIsRound === 'function' && lqCcIsRound(s)) {
+            if (!lqCcDone(s) && (lqCcRound.presses.length || lqCcJoinedId === s.sessionId)) return 'live';
+          } else if (scr && !scr.hidden && lqCanPlayHere()) {
+            const answered = !!(lqMyAnswer && lqMyAnswer.qIndex === s.qIndex);
+            if ((!answered || lqQuiz(s.quizId).changeAnswer) && !(Number(s.limitSec) && lqSecsLeft(s) === 0)) return 'live';
+          }
+        }
+        if (typeof lqCcCurrent === 'function' && typeof lqTCc !== 'undefined' && lqCcCurrent(lqTCc)) return 'live';
+        if (typeof lqHlCurrent === 'function' && typeof lqTSession !== 'undefined' && lqTSession && lqTSession.state === 'question' && lqHlCurrent(lqTSession)) return 'live';
         return null;
       };
       /* While this tab waits, the new worker holds only the shell. Ask it for

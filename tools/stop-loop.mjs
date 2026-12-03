@@ -1375,6 +1375,9 @@ const BUSY_WHY = `(() => { const any = (o, f) => Object.keys(o || {}).some(k => 
   if (typeof echoes !== 'undefined' && any(echoes, s => s.phase === 'ask' || (s.phase === 'setup' && (s.idx > 0 || s.got.some(Boolean))))) return 'drill (an Echo game part-way: echoes)';
   if (typeof spots !== 'undefined' && any(spots, s => s.phase === 'round')) return 'drill (a Spot the mistake game part-way: spots)';
   if (typeof pcRecLive !== 'undefined') { if (pcRecLive) return 'recording (Record mine: pcRecLive)'; if (pcRecPlayer) return 'recording (Play mine: pcRecPlayer)'; if (pcRecTake) return 'recording (a kept take: pcRecTake)'; }
+  if (typeof lqSessionIsLive === 'function' && lqSessionIsLive(lqSession) && lqSession.state === 'question') return 'live (a Live game question open: lqSession)';
+  if (typeof lqCcCurrent === 'function' && lqCcCurrent(lqTCc)) return 'live (the console song: lqTCc)';
+  if (typeof lqHlCurrent === 'function' && lqTSession && lqTSession.state === 'question' && lqHlCurrent(lqTSession)) return 'live (the console pair: lqHlRound)';
   return ''; })()`;
 async function runSchedule(k, sch, verbose) {
   const S = STARTS.find(x => x.id === sch.start);

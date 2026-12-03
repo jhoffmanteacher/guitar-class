@@ -705,7 +705,20 @@ const CYCLE = [
      and counted the song against the month again. sfWait is the card showing "Loading the song… 40%"; sfInflight any
      load in flight (a lyric sheet too). Each stands in for one; the page cannot load a real one here (no network). */
   ['a card waiting for its private song (sfWait)', `(sfWait = { host: null, token: {}, ui: null, restart() {}, load: null }, true)`, `(sfWait = null, true)`],
-  ['a private file still downloading (sfInflight)', `(sfInflight.set('gc-test', { promise: new Promise(() => {}), listeners: new Set(), waiters: 0, direct: 1 }), true)`, `(sfInflight.delete('gc-test'), true)`]
+  ['a private file still downloading (sfInflight)', `(sfInflight.set('gc-test', { promise: new Promise(() => {}), listeners: new Set(), waiters: 0, direct: 1 }), true)`, `(sfInflight.delete('gc-test'), true)`],
+  /* A Live In-Class Game round (2026-12-03): the session the student's listener would hold (lqSession, a made-up game,
+     never written anywhere), a question open on the game screen and not answered; a "Hear the chord change" round with
+     one press not yet sent (lqCcRound); and the console's two (lqTSession + lqTCc, its song; lqTSession + lqHlRound, a
+     "Higher or lower?" pair), set on this student page, whose busyReason is the same function. Each line's off clears
+     only its own made-up game, since the next line's is set first. */
+  ['a Live game question open on the game screen (lqSession)', `(lqSession = { sessionId: 'gc-live-q', state: 'question', qIndex: 0, quizId: 'string-id', limitSec: 0 }, document.getElementById('live-quiz-screen').hidden = false, true)`,
+    `(lqSession && lqSession.sessionId === 'gc-live-q' && (lqSession = null), document.getElementById('live-quiz-screen').hidden = true, true)`],
+  ['a chord-change round with a press not sent yet (lqCcRound)', `(lqSession = { sessionId: 'gc-live-cc', state: 'question', qIndex: 1, quizId: 'changes', cc: {} }, lqCcRound = { key: 'gc-live-cc:1:gc', presses: [performance.timeOrigin + performance.now()], sent: false, sending: false, result: null }, true)`,
+    `(lqSession && lqSession.sessionId === 'gc-live-cc' && (lqSession = null), lqCcRound = { key: null, presses: [], sent: false, sending: false, result: null }, true)`],
+  ['the console playing a chord-change song (lqTCc)', `(lqTSession = { sessionId: 'gc-live-t', state: 'question', qIndex: 2, quizId: 'changes' }, lqTCc = { key: 'gc-live-t#2' }, true)`,
+    `(lqTCc = null, lqTSession && lqTSession.sessionId === 'gc-live-t' && (lqTSession = null), true)`],
+  ['the console holding an open Higher or lower pair (lqHlRound)', `(lqTSession = { sessionId: 'gc-live-h', state: 'question', qIndex: 3, quizId: 'hilo' }, lqHlRound = { key: 'gc-live-h#3', a: 60, b: 62 }, true)`,
+    `(lqHlRound = null, lqTSession && lqTSession.sessionId === 'gc-live-h' && (lqTSession = null), true)`]
 ];
 
 const CASES = [
