@@ -14241,8 +14241,10 @@ function checkCardViews(ctx, i18nTable) {
           }
         }
         let synced = false; const o = pcSyncBarStop; pcSyncBarStop = () => { synced = true; };
-        pcState = { timers: [], clicks: [], audio: { pause(){}, src: '' }, root: { isConnected: true, querySelector(){ return null; }, querySelectorAll(){ return []; } } };
+        const stubRoot = { isConnected: true, dataset: { playing: '1' }, querySelector(){ return null; }, querySelectorAll(){ return []; } };   // WHILE THE SONG PLAYS: a playing card is folded (data-playing)
+        pcState = { timers: [], clicks: [], audio: { pause(){}, src: '' }, root: stubRoot };
         try { pcStop(); if (!synced) out.fails.push('pcStop did not reach pcSyncBarStop'); } catch (e) { out.fails.push('pcStop: ' + e.message); }
+        if ('playing' in stubRoot.dataset) out.fails.push('pcStop left the card folded (data-playing is still set: WHILE THE SONG PLAYS, styles.css)');
         pcSyncBarStop = o;
         return out;
       })()`);

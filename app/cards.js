@@ -636,6 +636,7 @@ function pcStop(){
   if(root && root.isConnected){
     const btn = root.querySelector('.pc-play');
     if(btn){ btn.innerHTML = pcPlayBtnHtml(false); btn.classList.remove('playing'); }
+    delete root.dataset.playing;       // WHILE THE SONG PLAYS: everything the play folded comes back (styles.css)
     root.querySelectorAll('.beat-now').forEach(el => el.classList.remove('beat-now'));
     root.querySelectorAll('.pc-rep').forEach(el => { el.hidden = true; el.textContent = ''; });
     if(typeof pcSheetStopped === 'function') pcSheetStopped(root);   /* app/cards-sheet.js (W24 R1-1) */
@@ -822,6 +823,7 @@ function pcStart(root, si, rep, keepBuild, recPass){
                loopSi: root.dataset.loop === '1' ? si : -1, loopTo: rd ? rd.to : pcReleaseLapsAll(root, fromTop, si, recPass) ? L.sections.length - 1 : si, build, laps: 0, recPass: recPass || null,
                passFrom: L.sections[si].fromBar + fromRep * L.sections[si].bars - L.firstBar };   // where this pass began, in window bars (THE LEAD)
   pcState = st;
+  root.dataset.playing = '1';          // WHILE THE SONG PLAYS: the card folds its directions, section buttons and switches (styles.css); pcStop unfolds them
   if(typeof fadeStarted === 'function') fadeStarted(st);   // MEMORY FADE (app/fade.js): the loop on, or the last time through ending at its end
   const btn = root.querySelector('.pc-play');
   if(btn){ btn.innerHTML = pcPlayBtnHtml(true); btn.classList.add('playing'); }

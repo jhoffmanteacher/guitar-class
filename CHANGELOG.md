@@ -5,6 +5,11 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-03 — More of the song on screen while it plays
+
+- **When you press Play on a practice card, the card hides the directions, the section buttons, and the Loop this part and Build up speed switches** until you press Stop, so more of the music fits on the screen. Stop, the speed slider, Metronome and Guitar on / off stay where they are.
+- **To start from another section or turn on Loop this part, press Stop first.** Everything comes back when the song stops. The keys still work while it plays: the arrow keys move to the next or last section, and L turns Loop this part on or off.
+
 ## 2026-12-03 — Small fixes in Echo, Spot the mistake and folded cards
 
 - **Echo's phrase dots are no longer hidden under the "Got it" bar.** On a Chromebook screen they now sit in the Speed row, so you can see which phrase you are on, even on phrase 12.

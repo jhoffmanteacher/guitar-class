@@ -4169,6 +4169,19 @@ span.tab-count-held{margin-left:var(--sp-4)}
 .pc-loop-sw[aria-checked="true"] .pc-loop-knob{left:21px}
 .pc-loop-sw[aria-checked="true"] .pc-loop-lab{color:var(--text);font-weight:700}
 .pc-loop-sw:focus-visible{outline:2px solid var(--blue-text);outline-offset:2px}
+/* WHILE THE SONG PLAYS (2026-12-03, website ideas item 1: at 1366x657 a playing lyric sheet showed one line of
+   words under the controls). From Play to Stop (data-playing, set by pcStart and cleared by pcStop in app/cards.js)
+   the card folds the directions line, the "Tap a section" hint, the section buttons with Loop this part / Build up
+   speed, the TAB's Previous / Next (the song turns the pages while it plays) and a sheet's caption, so the music
+   starts right under the player row. The player row (Stop, Metronome, speed, Guitar), the view switch, the status
+   line, the TAB head, "This bar", the Record row and the Memory fade bar stay. The keys still work (Space, the
+   arrows, < >, L). Stop brings everything back. Must come after .pc-tab .tab-body > .pc-secs{display:contents}. */
+.pc[data-playing="1"] > .pc-dir,
+.pc[data-playing="1"] .pc-hint,
+.pc[data-playing="1"] .pc-secs,
+.pc[data-playing="1"] .pc-tab .tab-body > .pc-secs,
+.pc[data-playing="1"] .pc-pager,
+.pc[data-playing="1"] .pc-sheet-title{display:none}
 /* Finished-activities group (renderClassActivities/caFinishedGroupHtml) —
    a plain <details>, closed by default, holding the same .ca-card markup
    as the main list. Deliberately quieter than .ca-card: no left accent, so
