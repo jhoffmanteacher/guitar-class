@@ -247,7 +247,7 @@ async function teacherSfLoad(){
   try{
     await ensureDb();
     const [snap, u] = await Promise.all([
-      db.collection('songFiles').get(),
+      db.collection('songFiles').get({ source: 'server' }),
       db.collection('songFilesUsage').doc(songFileMonth()).get(),
     ]);
     heads = new Map();

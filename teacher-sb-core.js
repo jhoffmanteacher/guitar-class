@@ -132,7 +132,7 @@ async function teacherSbLoad(){
   let drafts = null, pub = null, err = '';
   try{
     await ensureDb();
-    const snap = await db.collection('songDrafts').get();
+    const snap = await db.collection('songDrafts').get({ source: 'server' });
     drafts = new Map();
     snap.forEach(doc => {
       const d = Object.assign({}, doc.data() || {});
