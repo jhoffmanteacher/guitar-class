@@ -119,6 +119,23 @@
    caIsOptional (app.js), teacherActivityOptional (teacher.js) and
    journeyOptional (tabs/journey.js) read it.
 
+   FOR UNIT — `forUnit: <n>` (optional; a whole number that is a unit's
+   `num` in MODULE_MANIFEST, config-main.js; Unit N = Module N). Says which
+   unit the card was BUILT for, so the teacher can place a batch at once:
+   the console board's Built column groups such cards under "Built for
+   Unit N · <name> (count)" with one "Assign all N to Unit N" button, which
+   puts them at the end of that unit in id order through the board's own
+   mover (teacherAssignAllForUnit / teacherMoveActivity, teacher-activities*.js).
+   An author's hint for the CONSOLE ONLY: no student code reads it (checks.mjs
+   1d fails the push if app/*.js, coach-*.js, tabs/journey.js or i18n.js
+   names it), so the card still arrives in Built, unplaced and invisible to
+   students, exactly like a card without it; it changes nothing about order,
+   #N, the date gate or the activity gate, and once the card is on the board
+   the field means nothing. Not on a `library: true` card or a `teacherOnly`
+   card (neither is on the board when it ships; 1d). (Jonathan, 2026-12-03:
+   new Unit 4 activities should "go in unit 4 in the management dashboard
+   for me to take a look at later".)
+
    LISTEN ROUNDS — `listenRounds: <n>` on a step whose `strum` has
    `listen: true` (Jonathan, 2026-11-14: ca-52, "2 full rounds"). The step has
    no Mark done button: it ticks itself once the student has finished n FULL
@@ -177,6 +194,21 @@
    played to a click. The student can stop it or change the tempo like any
    other time; Play tab still silences it while the answer plays. (Jonathan,
    2026-10-02: ca-21.) checks.mjs 1d checks the range.
+
+   CHORD CHARTS — `chordCharts: ['Em', 'Am']` on a step (optional; 1 to 4
+   chord names, each a key of CHORD_DIAGRAMS in guitar-diagrams.js, no name
+   twice; 2026-12-03, for Unit 4's open chords). The step draws a chord box
+   for each, finger numbers in the dots, X and O over the strings, the name
+   under it, from guitar-diagrams.js (the site's one source for chord
+   images), in both renderers (caChordChartsHtml). In a Focus step on a
+   wide screen the charts sit beside the step's tab or strum board, or in a
+   row of their own when it has neither. The names are not translated. This
+   is the ONE drawn picture a step may carry: activities still carry no
+   `figure` (see the step schema below), because a note-map picture with a
+   sentence under it did not help in class, while reading a chord chart is
+   the first skill of the open-chords unit and the chart comes from the same
+   source as every other chord box on the site. checks.mjs 1d checks the
+   names; 1v runs both renderers over a step with charts.
 
    CARD — `view: 'card'` plus a `card` object: the PRACTICE CARD (Jonathan,
    2026-09-27; ca-18 and ca-10). THE DEFAULT FOR EVERY SONG ACTIVITY with a
@@ -565,6 +597,8 @@
          // orientation step of any kind — a step is a Learn step (look,
          // listen, say) or a Practice step (one thing, one standard). The
          // tab is the picture. checks.mjs 1d errors on any `figure` key.
+         // The one exception: chord charts drawn by guitar-diagrams.js
+         // (`chordCharts: ['Em', 'Am']`, 2026-12-03; CHORD CHARTS above).
          tab: {                                      // optional — same spec
            caption: '…', caption_es: '…',             // shape as module step
            // either notes: [...] directly, or phrases: [{ label, label_es,

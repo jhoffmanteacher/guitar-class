@@ -3652,6 +3652,24 @@ body.ca-full:has(#class-activities-screen:not([hidden])) .app-layout .main{zoom:
   body.ca-wide .ca-screen.ca-solo .ca-solo-card .ca-step .strum-board{gap:var(--sp-8)}
   /*  A drill keeps its own size, centred in the wide column. */
   body.ca-wide .ca-screen.ca-solo .ca-solo-card .ca-step-drill{max-width:944px;margin-inline:auto}
+  /*  Chord charts (step.chordCharts, 2026-12-03). On their own: one centred row, each box 200px wide (3: 180px,
+      4: 160px; a lesson step's is 96px), so the finger numbers read from the seat. Followed by a tab or a strum
+      board: the step becomes a two-column grid, the charts left (two to a row; 180px alone, 150px for two, 130px
+      for three or four) and that board right, so the step still fits above the pinned Got it row at 1366x657;
+      every other part spans both columns. Only the open step: a collapsed one keeps display:none. */
+  body.ca-wide .ca-screen.ca-solo .ca-solo-card .ca-step-detail > .ca-chord-charts{justify-content:center;margin:var(--sp-6) 0 var(--sp-8);padding:var(--sp-14) var(--sp-20);gap:var(--sp-12) var(--sp-24)}
+  body.ca-wide .ca-screen.ca-solo .ca-solo-card .ca-chord-charts .chord-box svg{width:200px}
+  body.ca-wide .ca-screen.ca-solo .ca-solo-card .ca-chord-charts[data-n="3"] .chord-box svg{width:180px}
+  body.ca-wide .ca-screen.ca-solo .ca-solo-card .ca-chord-charts[data-n="4"] .chord-box svg{width:160px}
+  body.ca-wide .ca-screen.ca-solo .ca-solo-card .ca-chord-charts .chord-box-label{font-size:var(--fs-22);font-weight:700}
+  body.ca-wide .ca-screen.ca-solo .ca-solo-card .ca-step:not(.ca-step-collapsed) > .ca-step-detail:has(> .ca-chord-charts + .tab){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:var(--sp-24);align-items:start}
+  body.ca-wide .ca-screen.ca-solo .ca-solo-card .ca-step-detail:has(> .ca-chord-charts + .tab) > *{grid-column:1/-1}
+  body.ca-wide .ca-screen.ca-solo .ca-solo-card .ca-step-detail > .ca-chord-charts:has(+ .tab){grid-column:1;display:grid;grid-template-columns:repeat(2,auto);align-content:start;margin:var(--sp-4) 0 var(--sp-4);padding:var(--sp-8) var(--sp-14);gap:var(--sp-4) var(--sp-20)}
+  body.ca-wide .ca-screen.ca-solo .ca-solo-card .ca-step-detail > .ca-chord-charts[data-n="1"]:has(+ .tab){grid-template-columns:auto}
+  body.ca-wide .ca-screen.ca-solo .ca-solo-card .ca-step-detail > .ca-chord-charts + .tab{grid-column:2;margin-top:var(--sp-4)}
+  body.ca-wide .ca-screen.ca-solo .ca-solo-card .ca-chord-charts:has(+ .tab) .chord-box svg{width:130px}
+  body.ca-wide .ca-screen.ca-solo .ca-solo-card .ca-chord-charts[data-n="1"]:has(+ .tab) .chord-box svg{width:180px}
+  body.ca-wide .ca-screen.ca-solo .ca-solo-card .ca-chord-charts[data-n="2"]:has(+ .tab) .chord-box svg{width:150px}
   /* c. Got it in one place: the Back / Got it row is pinned to the bottom
         of the screen, the same spot on every step. The column's bottom
         padding (--ca-nav-h + 12px, above; --ca-nav-h is never set, so 72px)
@@ -3769,6 +3787,13 @@ body.ca-full:has(#class-activities-screen:not([hidden])) .app-layout .main{zoom:
    shared .tab is block-level and full-width, and the default system is already
    sized to read from a music stand, so no size-up here. */
 .ca-step-detail .tab{margin:var(--sp-12) 0 var(--sp-8)}
+/* Chord charts on an activity step (step.chordCharts, caChordChartsHtml, 2026-12-03): the lesson's .chord-diagrams
+   box, the SVG drawn at a set width (localChordSvg has no width of its own). 120px here (the accordion, the phone,
+   the console's .ca-prev-step preview) is a quarter bigger than a lesson step's 96px box; the wide Focus step
+   (body.ca-wide, below) draws them bigger. */
+.ca-chord-charts{gap:var(--sp-14) var(--sp-20)}
+.ca-chord-charts .chord-box svg{width:120px;height:auto}
+.ca-chord-charts .chord-box-label{font-size:var(--fs-16)}
 /* A drawn strum pattern (buildStrum, step.strum — ca-46): two bars to a row,
    one column per eighth note. min-width:0 keeps the columns equal. The
    playing strum lights up through the shared .beat-now class. */

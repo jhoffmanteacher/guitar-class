@@ -403,6 +403,9 @@ function teacherShellClick(e){
   // Publish now / Unpublish both go through the ordinary date writer —
   // the date IS the publish switch, these are just its two shortcuts.
   if(pub){ teacherSetActivityDate(pub.dataset.id, pub.dataset.state==='now' ? dayStr(new Date()) : ''); return; }
+  // "Assign all N to Unit U" on the Built column's "Built for Unit U" group (teacherAssignAllForUnit).
+  const assignAll=e.target.closest('[data-board-assign-unit]');
+  if(assignAll){ if(!assignAll.disabled) teacherAssignAllForUnit(assignAll.dataset.module); return; }
   const unassign=e.target.closest('[data-unassign-activity]');
   if(unassign){ teacherUnassignActivity(unassign.dataset.id); return; }
   const bump=e.target.closest('[data-board-bump]');

@@ -561,10 +561,16 @@ function teacherBoardHtml(cfg, allActivities){
   const builtCard=a=>teacherBoardBuiltCardHtml(a, cfg, kit);
   const builtLive=builtAll.filter(a=>!teacherActivityRetired(a.id,cfg));
   const builtRetired=builtAll.filter(a=>teacherActivityRetired(a.id,cfg));
+  /* "Built for Unit N" groups first (FOR UNIT atop class-activities.js),
+     then every other live Built card exactly as before. */
+  const forUnit=teacherBoardForUnitGroups(builtLive);
+  const grouped={}; forUnit.forEach(g=>g.cards.forEach(a=>{ grouped[a.id]=true; }));
+  const builtPlain=builtLive.filter(a=>!grouped[a.id]);
   const builtHtml=`<section class="t-board-built" data-board-built>`
     +`<div class="t-board-head" role="heading" aria-level="3">Built (${builtLive.length})</div>`
     +`<div class="t-board-hint">Pushed to the site, not placed in the course yet. Students see none of these.</div>`
-    +(builtLive.length?builtLive.map(builtCard).join(''):`<div class="t-board-empty">Everything built has been placed.</div>`)
+    +forUnit.map(g=>teacherBoardForUnitHtml(g, builtCard)).join('')
+    +(builtLive.length?builtPlain.map(builtCard).join(''):`<div class="t-board-empty">Everything built has been placed.</div>`)
     +(builtRetired.length
       ? `<details class="t-board-arch" ${boardArchOpen.built?'open':''} data-board-arch data-module="built"><summary>Archived / deleted (${builtRetired.length})</summary>${builtRetired.map(builtCard).join('')}</details>`
       : '')
@@ -651,6 +657,34 @@ function teacherBoardBuiltCardHtml(a, cfg, kit){
         +`<button class="tg-seg-btn" data-set-activity-archived data-id="${escAttr(a.id)}" data-state="archive" title="Retire this activity without ever placing it">Archive</button>`
         +`<button class="tg-seg-btn t-act-danger" data-delete-activity data-id="${escAttr(a.id)}" title="Retire it AND clear its date, name and gate clears">Delete</button>`
         +`</span></div>`)
+    +`</div>`;
+}
+
+/* The Built column's "Built for Unit N" groups (FOR UNIT atop
+   class-activities.js, 2026-12-03): the live Built cards whose entry says
+   `forUnit: N`, N a unit in MODULE_MANIFEST. One group per unit, in unit
+   order; inside each, numeric id order (ca-63 before ca-64), the order
+   Assign all places them in. `built` is the board's own live Built list, so
+   a placed, archived/deleted, Songs-page or teacher-only card is never in a
+   group. A hint naming no unit is ignored here (checks.mjs 1d fails it). */
+function teacherBoardForUnitGroups(built){
+  const manifest=(typeof MODULE_MANIFEST!=='undefined')?MODULE_MANIFEST:[];
+  return manifest.map(m=>({num:m.num, name:m.name,
+    cards:built.filter(a=>a.forUnit===m.num).sort((x,y)=>teacherActivityIdNum(x)-teacherActivityIdNum(y))}))
+    .filter(g=>g.cards.length);
+}
+/* One group: a small heading, the Assign all button, then its cards as
+   ordinary Built cards. The button is drawn disabled while any Assign all
+   runs (boardAssignAllBusy, teacher-activities-2.js). */
+function teacherBoardForUnitHtml(g, builtCard){
+  const n=g.cards.length;
+  const busy=(typeof boardAssignAllBusy!=='undefined') && boardAssignAllBusy!==null;
+  return `<div class="t-board-forunit" data-board-forunit="${escAttr(String(g.num))}" style="border-left:3px solid var(--border2);padding-left:var(--sp-8);margin-bottom:var(--sp-12)">`
+    +`<div class="t-board-forunit-head t-board-name" role="heading" aria-level="4">Built for Unit ${g.num} &middot; ${escHtml(g.name)} (${n})</div>`
+    +`<div class="t-board-ctl" style="margin:var(--sp-4) 0 var(--sp-8)"><span class="tg-seg">`
+    +`<button type="button" class="tg-seg-btn" data-board-assign-unit data-module="${escAttr(String(g.num))}"${busy?' disabled':''} title="Put these at the end of Unit ${g.num}, in this order. They stay undated, so students see none of them until you date them.">`
+    +(busy && boardAssignAllBusy===g.num ? 'Assigning…' : `Assign all ${n} to Unit ${g.num}`)+`</button></span></div>`
+    +g.cards.map(builtCard).join('')
     +`</div>`;
 }
 
@@ -796,6 +830,7 @@ function teacherBoardHelpHtml(){
     +`<strong>Required / Optional</strong> decides whether a live card sends students to In-Class Activities when they sign in. Neither one locks any part of the site. Until a student finishes a Required card (the default) or you clear it for them, In-Class Activities opens first when they sign in, Today's activity shows it ahead of Optional cards, and the console marks them Pending. An Optional card still shows, tagged “Optional”, and students can still do it and mark it done, but it never opens first and never counts as Pending. Switch it either way at any time.<br><br>`
     +`<strong>Archive</strong> takes a card off students' In-Class Activities page for good but keeps its place in its unit, its date and its name, so Restore puts it back exactly where it was (unpinned, if it was pinned). Archived cards hold no #number, so the ones after them count down by one. <strong>Delete</strong> also clears the date, rename and per-student gate clears, and takes the card off the board entirely — it comes back in Built, blank, to be placed and published from scratch. Neither one removes the activity from the site's code (only an update does) and neither touches what students have already finished, so the Done counts survive both.<br><br>`
     +`<strong>Pinned to Keep practicing</strong> (a checkbox) puts an assigned card on the <strong>Keep practicing</strong> row at the top of students' In-Class Activities page, up to ${TEACHER_PINS_MAX} cards, in the order you pinned them — for a card you reuse on many days, so you don't have to re-date it. A pin needs no release date. It never blocks the site and never counts as one of today's activities, and a pinned card stays on the row on the days it is also one of today's activities. Hidden, Archive and Delete still win (Archive and Delete also unpin, and Restore does not pin it again). Students' Done marks are untouched.<br><br>`
+    +`<strong>Built for Unit N</strong> groups the built cards that were made for that unit; <strong>Assign all</strong> puts them at the end of the unit in that order, undated, so students see none of them until you date them.<br><br>`
     +`<strong>Un-assign</strong> sends a card back to Built without clearing anything. The &#x270E; renames an activity for everyone, in both languages, until the Spanish twin ships. Copy link gives you a URL that opens the site straight to that one activity, card already open — paste it into Classroom. Type over a <strong>#number</strong> to move a card to that position; a number inside a title, like Finger Gym 2, is part of the name and stays put.</div></details>`;
 }
 function teacherBoardFold(module){
@@ -889,7 +924,7 @@ function teacherActivityListModel(cfg){
     rows[a.id]={a, id:a.id, title:teacherActivityTitle(a,cfg), num:view.number[a.id]||null, unit, assigned:unit!==null,
       date:dates[a.id]||'', hidden:hidden[a.id]===true, optional:teacherActivityOptional(a.id,cfg),
       archived:teacherActivityArchived(a.id,cfg), deleted:teacherActivityDeleted(a.id,cfg), pin:pins.indexOf(a.id), kept:keep[a.id]===true,
-      isCheck:a.kind==='check', assignedCounts:unit!==null};
+      isCheck:a.kind==='check', assignedCounts:unit!==null, forUnit:null};
   });
   // Units, newest first: each placed unit's live cards newest first (the
   // board's default), its archived ones after them; Unsorted, then Built.
@@ -898,7 +933,11 @@ function teacherActivityListModel(cfg){
   const uns=view.sections.find(s=>s.module===0);
   if(uns && (uns.ids.length||uns.retiredIds.length)) groups.push({key:'0', label:'Unsorted', ids:uns.ids.slice().reverse().concat(uns.retiredIds.slice().reverse())});
   const built=acts.filter(a=>!rows[a.id].assigned).sort((x,y)=>teacherActivityIdNum(y)-teacherActivityIdNum(x));
-  const builtIds=built.filter(a=>!teacherActivityRetired(a.id,cfg)).concat(built.filter(a=>teacherActivityRetired(a.id,cfg))).map(a=>a.id);
+  const builtLive=built.filter(a=>!teacherActivityRetired(a.id,cfg));
+  // The board's "Built for Unit N" cards first, in its order, each tagged (FOR UNIT atop class-activities.js).
+  const forUnitIds=[];
+  teacherBoardForUnitGroups(builtLive).forEach(g=>g.cards.forEach(a=>{ rows[a.id].forUnit=g.num; forUnitIds.push(a.id); }));
+  const builtIds=forUnitIds.concat(builtLive.filter(a=>rows[a.id].forUnit===null).concat(built.filter(a=>teacherActivityRetired(a.id,cfg))).map(a=>a.id));
   if(builtIds.length) groups.push({key:'built', label:'Built — not assigned yet', ids:builtIds});
   groups.forEach(g=>{ g.ids=g.ids.filter(id=>rows[id]); });
   return {rows, groups, pins, view};
@@ -934,6 +973,7 @@ function teacherActivityRowHtml(r){
   if(r.deleted) tags.push(['Deleted','off']);
   else if(r.archived) tags.push(['Archived','off']);
   if(!r.assigned && !r.deleted && !r.archived) tags.push(['Not assigned','off']);
+  if(r.forUnit!==null && r.forUnit!==undefined && !r.assigned) tags.push([`Built for Unit ${r.forUnit}`,'']);
   if(r.hidden && !r.archived && !r.deleted) tags.push(['Hidden','warn']);
   if(r.optional && r.assigned) tags.push(['Optional','']);
   if(r.date && r.date>today && r.assigned) tags.push(['Scheduled','sched']);

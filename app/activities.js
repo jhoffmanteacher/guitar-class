@@ -507,6 +507,7 @@ function caListenRoundsRowHtml(a, si, step){
 const CA_STEP_PARTS = [
   ['figure', step => !!step.figure],
   ['video', step => !!(step.video && step.video.id)],
+  ['chordCharts', step => !!step.chordCharts],
   ['tab', step => !!step.tab],
   ['strum', step => !!step.strum],
   // The student's card draws its round count in the done row, not here (caListenRoundsRowHtml).
@@ -525,6 +526,25 @@ const CA_FIGURE_SIZE = { width: 640, height: 244 };
 function caStepVideoUrl(video){
   return `https://www.youtube.com/watch?v=${encodeURIComponent(video.id)}${video.start ? `&start=${Number(video.start)}` : ''}`;
 }
+/* CHORD CHARTS (`chordCharts: ['Em', 'Am']` on a step, 2026-12-03; the
+   CHORD CHARTS note atop class-activities.js): 1 to 4 chord boxes, each drawn
+   by guitar-diagrams.js (localChordSvg, the site's one source for chord
+   images; its aria label is gdChordAriaLabel's) with the chord's name under
+   it. ONE builder, shared with the console's preview (TEACHER_STEP_PART_HTML)
+   like buildStrum / buildSnippet. `.chord-diagrams` and `.chord-box-label`
+   are in CHORD_SKIP_CLASSES (app/snippets.js), so the name never turns into
+   a chord link. A name that is not a CHORD_DIAGRAMS key draws nothing
+   (checks.mjs 1d refuses one before it ships). The size and the place beside
+   a tab or a strum board are styles.css's (".ca-chord-charts"); data-n is
+   how many charts the step draws. */
+function caChordChartsHtml(names){
+  const has = n => typeof n === 'string' && typeof CHORD_DIAGRAMS !== 'undefined' && Object.prototype.hasOwnProperty.call(CHORD_DIAGRAMS, n);
+  const list = (Array.isArray(names) ? names : []).filter(has).slice(0, 4);
+  if(!list.length) return '';
+  return `<div class="chord-diagrams ca-chord-charts" data-n="${list.length}">`
+    + list.map(n => `<div class="chord-box">${localChordSvg(n) || ''}<div class="chord-box-label">${escHtml(n)}</div></div>`).join('')
+    + `</div>`;
+}
 /* The student's drawers, one per CA_STEP_PARTS name: (a, step, si, focus). */
 const CA_STEP_PART_HTML = {
   figure: (a, step) => `<span class="step-figure"><img src="${escAttr(step.figure)}" alt="${escAttr(step.figureAlt ? tf(step, 'figureAlt') : '')}" width="${CA_FIGURE_SIZE.width}" height="${CA_FIGURE_SIZE.height}"></span>`,
@@ -533,6 +553,8 @@ const CA_STEP_PART_HTML = {
     const vLabel = step.video.label ? escHtml(tf(step.video, 'label')) : escHtml(t('ca.watchVideo'));
     return `<button type="button" class="rp-trigger" onclick="loadPanel('youtube','${escAttr(url)}','${escAttr(t('nav.classActivities'))}','YouTube')">&#x25B6; ${vLabel}</button>`;
   },
+  // ONE builder, shared with the console's preview: caChordChartsHtml() above.
+  chordCharts: (a, step) => caChordChartsHtml(step.chordCharts),
   // defaultLinesPerPage: a long tab shows two rows at a time (buildPagedTabBody).
   tab: (a, step, si) => buildTab(step.tab, { keyPrefix: `bpm:ca:${a.id}:${si}:tab`, defaultLinesPerPage: CA_TAB_LINES_PER_PAGE }),
   /* A drawn strum pattern (step.strum, ca-46) — ONE builder, buildStrum(),
