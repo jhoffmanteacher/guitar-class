@@ -686,6 +686,18 @@ async function chartCases(consoleSrc, check){
       const wrong = shown.filter(([k, sh]) => run('sbSpotOf')(9, sh) !== rowAt && !(away && k === 'full'));
       if(wrong.length || !rowAt) off.push(`${name} own ${own} at ${v}: row ${rowAt || '-'}, card ${shown.map(([k, sh]) => k + ' ' + run('sbSpotOf')(9, sh)).join(' / ')}`);
     }
+    /* the capo counts (2026-12-03, rf-console): a shape's frets are written from the capo, so at capo 4 the cap is fret 6 */
+    const A7 = { frets: [null, 7, 9, 9, null, null] };
+    const cd = capo => ({ capo, beat: { meter: '4/4', bpm: 100, anchor: 0.5, pins: [] }, chart: { meter: '4/4', sections: [{ name: 'verse', bars: ['E5', 'G'] }], shapes: { E5: { full: A7, power: A7 } } }, level: { versions: 'both', start: 'full' } });
+    const so = capo => JSON.parse(JSON.stringify(run('sbSongOf')(cd(capo)).chords));
+    const s0 = so(null), s4 = so(4), s9 = so(9), row4 = run('sbPowerRowsHtml')(cd(4), ''), row0 = run('sbPowerRowsHtml')(cd(null), '');
+    const capoBad = [];
+    for(let pc = 0; pc < 12; pc++) for(const capo of [1, 4, 8]) run('sbPowerSpots')(pc, capo).forEach(o => { if(o.frets.some(f => f !== null && f + capo > 10) && run('sbPowerSpots')(pc, capo).length > 1) capoBad.push(`${pc}@${capo} ${o.at}`); });
+    check('power spots, capo: an imported E5 on the A string at fret 7 stays there with no capo and moves to the low E string open at capo 4 (fret 9 of the shape is the neck\'s 13); the builder\'s G5 at fret 3 stays at capo 4; the Level row offers no spot above fret 6 at capo 4 and says so; capo 9 still gives every chord a shape; no spot above the neck\'s fret 10 for 12 roots at capo 1 / 4 / 8',
+      JSON.stringify(s0.E5.power.frets) === '[null,7,9,9,null,null]' && JSON.stringify(s4.E5.power.frets) === '[0,2,2,null,null,null]' && JSON.stringify(s4.E5.full.frets) === '[0,2,2,null,null,null]'
+      && JSON.stringify(s4.G.power.frets) === '[3,5,5,null,null,null]' && /data-sb-v="A7"/.test(row0) && !/data-sb-v="A7"/.test(row4) && /With the capo on fret 4, that is fret 6/.test(row4) && !/With the capo/.test(row0)
+      && /moved under fret 7/.test(row4) && s9.E5.power && s9.G.power && !capoBad.length,
+      JSON.stringify({ s0: s0.E5.power.frets, s4: s4.E5.power.frets, g4: s4.G.power.frets, s9: s9.E5.power && s9.E5.power.frets, capoBad: capoBad.slice(0, 4) }));
     check(`power row: an imported A5 / A / Am (power shape only, full only, both) at Full / Power / Both: the row selects the spot the card plays (${n - off.length} of ${n})`,
       n === 21 && !off.length, off.join('; '));
   }

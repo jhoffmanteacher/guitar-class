@@ -266,43 +266,50 @@ function sbPowerFrets(pc){
 }
 /* WHERE A POWER CHORD SITS (Jonathan, 2026-11-23: "the classical guitars can't go that high"). No power chord the
    builder writes has a fret above SB_POWER_MAX_FRET: the builder's own pick (sbPowerFrets, at most fret 8) never
-   does, and an imported song's power shape above it is moved to the spot nearest where it was (sbSongOf). He can
-   move any power chord at the Level step ("Where the power chords sit"): its root on the low E string or the A
-   string, at any spot whose frets all stay at or under the cap. Saved as chart.powerAt: { E5: 'A7' }. */
+   does with no capo, and any power shape above it (an imported one, or the builder's under a capo) is moved to the
+   spot nearest where it was (sbSongOf). He can move any power chord at the Level step ("Where the power chords
+   sit"): its root on the low E string or the A string, at any spot whose frets all stay at or under the cap. Saved
+   as chart.powerAt: { E5: 'A7' }.
+   A CAPO (song.capo, an imported song's; app/builtsongs.js) counts: a shape's frets are written from the capo, as the
+   card draws them, so with the capo on fret 4 a shape's fret 6 is the neck's fret 10 and the cap is 6 (sbPowerCap). */
 const SB_POWER_MAX_FRET = 10;
-/* A power chord's spots: [{ at: 'E0' | 'E12' | 'A7' …, frets }], the root on the low E or the A string, lowest first. */
-function sbPowerSpots(pc){
-  const out = [];
+function sbPowerCap(capo){ return SB_POWER_MAX_FRET - (Number.isInteger(capo) && capo > 0 ? capo : 0); }
+/* A power chord's spots: [{ at: 'E0' | 'E12' | 'A7' …, frets }], the root on the low E or the A string, lowest first.
+   A capo so high that no spot fits under the cap leaves the lowest spot there is, so a chord always has one. */
+function sbPowerSpots(pc, capo){
+  const cap = sbPowerCap(capo), out = [], all = [];
   [['E', 4], ['A', 9]].forEach(([s, open]) => {
     const f0 = (pc - open + 12) % 12;
     [f0, f0 + 12].forEach(f => {
       const frets = s === 'E' ? [f, f + 2, f + 2, null, null, null] : [null, f, f + 2, f + 2, null, null];
-      if(f + 2 <= SB_POWER_MAX_FRET) out.push({ at: s + f, frets });
+      all.push({ at: s + f, frets });
+      if(f + 2 <= cap) out.push({ at: s + f, frets });
     });
   });
-  return out.sort((a, b) => Number(a.at.slice(1)) - Number(b.at.slice(1)));
+  const low = (a, b) => Number(a.at.slice(1)) - Number(b.at.slice(1));
+  return out.length ? out.sort(low) : all.sort(low).slice(0, 1);
 }
 function sbSpotLabel(at){ const f = Number(at.slice(1)); return (at[0] === 'E' ? 'Low E string' : 'A string') + (f ? `, fret ${f}` : ', open'); }
-function sbFretsTooHigh(shape){ return !!(shape && Array.isArray(shape.frets) && shape.frets.some(f => typeof f === 'number' && f > SB_POWER_MAX_FRET)); }
+function sbFretsTooHigh(shape, capo){ const cap = sbPowerCap(capo); return !!(shape && Array.isArray(shape.frets) && shape.frets.some(f => typeof f === 'number' && f > cap)); }
 /* A shape → its spot ('A7'), or '' when it is not one of the builder's three-string spots. */
-function sbSpotOf(pc, shape){
+function sbSpotOf(pc, shape, capo){
   const f = shape && Array.isArray(shape.frets) ? JSON.stringify(shape.frets) : '';
-  const s = f && sbPowerSpots(pc).find(o => JSON.stringify(o.frets) === f);
+  const s = f && sbPowerSpots(pc, capo).find(o => JSON.stringify(o.frets) === f);
   return s ? s.at : '';
 }
 /* The power shape a chord gets in the song: his pick at the Level step, else the shape it has (an imported one, or the
-   builder's), moved to the builder's pick when a fret is above the cap. */
-function sbPowerShapeFor(name, have, powerAt){
+   builder's), moved to the nearest spot when a fret is above the cap (the capo counted). */
+function sbPowerShapeFor(name, have, powerAt, capo){
   const c = bsChordName(name);
   if(!c) return have;
   const pn = c.q === '5' ? name : bsPowerName(name), at = powerAt && bsOwn(powerAt, pn) ? powerAt[pn] : '';
-  const spot = at && sbPowerSpots(c.pc).find(o => o.at === at);
+  const spots = sbPowerSpots(c.pc, capo), spot = at && spots.find(o => o.at === at);
   if(spot) return { frets: spot.frets.slice() };
-  if(!have) return { frets: sbPowerFrets(c.pc) };
-  if(!sbFretsTooHigh(have)) return have;
+  if(!have) have = { frets: sbPowerFrets(c.pc) };
+  if(!sbFretsTooHigh(have, capo)) return have;
   /* Too high: the spot nearest where it was (E5 at fret 12 → the A string at fret 7), so the hand stays near. */
   const was = Math.min(...have.frets.filter(f => typeof f === 'number'));
-  return { frets: sbPowerSpots(c.pc).reduce((a, o) => Math.abs(Number(o.at.slice(1)) - was) < Math.abs(Number(a.at.slice(1)) - was) ? o : a).frets.slice() };
+  return { frets: spots.reduce((a, o) => Math.abs(Number(o.at.slice(1)) - was) < Math.abs(Number(a.at.slice(1)) - was) ? o : a).frets.slice() };
 }
 /* A chord name → { full: { frets }|null, power: { frets }, taught, how: 'site' | 'barre' | 'power' } or null. */
 function sbShapeOf(name){
@@ -422,10 +429,10 @@ function sbSongOf(d){
     const cn = bsChordName(n), five = !!cn && cn.q === '5';
     if(imp) chords[n] = { full: imp.full || (needFull ? (five && imp.power) || (sh ? sh.full : null) : null), power: imp.power || (needPower ? (five && imp.full) || (sh ? sh.power : null) : null) };
     else if(sh) chords[n] = { full: sh.full, power: sh.power };
-    /* Where the power chord sits (sbPowerShapeFor): never above fret 10. A 5 chord's full shape is its power shape. */
+    /* Where the power chord sits (sbPowerShapeFor): never above fret 10, the capo counted. A 5 chord's full shape is its power shape. */
     const c = chords[n];
-    if(c && c.power) c.power = sbPowerShapeFor(n, c.power, ch.powerAt);
-    if(c && c.full && bsChordName(n).q === '5') c.full = sbPowerShapeFor(n, c.full, ch.powerAt);
+    if(c && c.power) c.power = sbPowerShapeFor(n, c.power, ch.powerAt, d.capo);
+    if(c && c.full && bsChordName(n).q === '5') c.full = sbPowerShapeFor(n, c.full, ch.powerAt, d.capo);
   });
   /* An imported song's beat (beat.fromImport) is kept exactly: its bpm unrounded and its own bar times. */
   const song = { meter: beat.meter, bpm: beat.fromImport ? beat.bpm : sbSongBpm(beat), anchor: beat.anchor, chords, bars, sections,
@@ -628,18 +635,18 @@ function sbPowerRowsHtml(d, off){
     /* A 5 chord's .full IS its power shape (sbSongOf): on a Full-only card the row shows the full shape the card plays,
        otherwise the power one (Friday check 2026-11-30). */
     const imp = !own ? null : c.q !== '5' ? own.power || null : (lv.versions === 'full' ? own.full || own.power : own.power || own.full) || null;
-    const have = imp || (sh && sh.power), now = sbPowerShapeFor(n, have, ch.powerAt), at = sbSpotOf(c.pc, now);
-    const moved = sbFretsTooHigh(have) && !(ch.powerAt && bsOwn(ch.powerAt, pn))
-      ? `<span class="sb-hint" style="margin:0">Was at fret ${Math.min(...have.frets.filter(f => typeof f === 'number'))}: moved under fret ${SB_POWER_MAX_FRET + 1}.</span>` : '';
+    const have = imp || (sh && sh.power), now = sbPowerShapeFor(n, have, ch.powerAt, d.capo), at = sbSpotOf(c.pc, now, d.capo);
+    const moved = sbFretsTooHigh(have, d.capo) && !(ch.powerAt && bsOwn(ch.powerAt, pn))
+      ? `<span class="sb-hint" style="margin:0">Was at fret ${Math.min(...have.frets.filter(f => typeof f === 'number'))}: moved under fret ${sbPowerCap(d.capo) + 1}.</span>` : '';
     /* Both versions of an imported 5 chord whose two shapes differ: the row is the power one, so it says the full one is elsewhere. */
     const fullAway = c.q === '5' && lv.versions === 'both' && own && own.full && own.power
-      && JSON.stringify(sbPowerShapeFor(n, own.full, ch.powerAt).frets) !== JSON.stringify(now.frets)
+      && JSON.stringify(sbPowerShapeFor(n, own.full, ch.powerAt, d.capo).frets) !== JSON.stringify(now.frets)
       ? '<span class="sb-hint" style="margin:0">The full-chord version keeps its own spot from the imported song.</span>' : '';
-    const btns = sbPowerSpots(c.pc).map(o => `<button type="button" class="${o.at === at ? 'on' : ''}" data-sb-act="level-power" data-sb-chord="${escAttr(pn)}" data-sb-v="${o.at}" aria-pressed="${o.at === at}"${off}>${escHtml(sbSpotLabel(o.at))}</button>`).join('');
+    const btns = sbPowerSpots(c.pc, d.capo).map(o => `<button type="button" class="${o.at === at ? 'on' : ''}" data-sb-act="level-power" data-sb-chord="${escAttr(pn)}" data-sb-v="${o.at}" aria-pressed="${o.at === at}"${off}>${escHtml(sbSpotLabel(o.at))}</button>`).join('');
     rows.push(`<div class="sb-row"><b style="min-width:3em">${escHtml(pn)}</b><span class="sb-seg">${btns}</span>${at ? '' : '<span class="sb-hint" style="margin:0">Its own shape from the imported song.</span>'}${moved}${fullAway}</div>`);
   });
   if(!rows.length) return '';
-  return `<div class="sb-h">Where the power chords sit</div>${rows.join('')}<p class="sb-hint">The tab shows this spot. Nothing goes above fret ${SB_POWER_MAX_FRET}: the classical guitars cannot reach higher.</p>`;
+  return `<div class="sb-h">Where the power chords sit</div>${rows.join('')}<p class="sb-hint">The tab shows this spot. Nothing goes above fret ${SB_POWER_MAX_FRET}: the classical guitars cannot reach higher.${sbPowerCap(d.capo) < SB_POWER_MAX_FRET ? ` With the capo on fret ${d.capo}, that is fret ${sbPowerCap(d.capo)} of the shapes.` : ''}</p>`;
 }
 function sbLevelPaneHtml(d){
   const ch = d && d.chart;
@@ -757,7 +764,7 @@ function sbChartAct(act, b){
   if(act === 'level-start'){ sbChartSet(d, { level: Object.assign({ versions: 'both', range: null }, d.level, { start: b.dataset.sbV }) }, null); return true; }
   if(act === 'level-power'){
     const pn = b.dataset.sbChord, at = b.dataset.sbV, c = bsChordName(pn);
-    if(!c || !sbPowerSpots(c.pc).some(o => o.at === at)) return true;
+    if(!c || !sbPowerSpots(c.pc, d.capo).some(o => o.at === at)) return true;
     sbChartSet(d, { chart: Object.assign({}, ch, { powerAt: Object.assign({}, ch.powerAt, { [pn]: at }) }) }, `${pn}: ${sbSpotLabel(at)}.`);
     return true;
   }
