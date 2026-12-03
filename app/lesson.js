@@ -208,7 +208,7 @@ function buildLesson(w){
      are measured in — those all have to keep counting 1..20 whatever the
      circles say. `dispOffset` is the only thing the printed step number
      comes from, so a set with parts can restart its circles at 1 in Part 2
-     to match the per-part pill and the "Challenge 1…" labels. They are the
+     to match the per-part pill (Module 4 dropped its Challenge numbers, 2026-12-03). They are the
      same number for every set without parts. */
   const stepsHtml=(pairs,ns,numOffset=0,allowCur=true,openIfNoCur=false,dispOffset=numOffset)=>{
    const curPos = allowCur ? pairs.findIndex(p=>completed[`${w.id}-${ns}-${p.idx}`]!==true) : -1;

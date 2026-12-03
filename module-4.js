@@ -103,7 +103,7 @@ SETS.push(
             title_es: 'Trastea Am limpio',
             steps: [
           {
-            label: 'Challenge 1 — Clean Am', label_es: 'Reto 1 — Am limpio',
+            label: 'Challenge — Clean Am', label_es: 'Reto — Am limpio',
             text: 'A chord can also be written as six characters, one for each string, from the low E to the high e. An x means do not play, a 0 means open, and a number is the fret. Am is x02210.<ol><li>Put your index finger on the B string, fret 1.</li><li>Put your middle finger on the D string, fret 2.</li><li>Put your ring finger on the G string, fret 2.</li><li>Strum five strings, from the A string to the high e. Do not play the low E.</li><li>Lift all three fingers. Put them down again together, in one move.</li></ol>You\'ve got it when: you pluck each of the five strings and every one rings clean.',
             text_es: 'Un acorde también se puede escribir con seis caracteres, uno para cada cuerda, de la Mi grave a la mi aguda. Una x significa no tocar, un 0 significa al aire y un número es el traste. Am es x02210.<ol><li>Pon tu dedo índice en la cuerda Si, traste 1.</li><li>Pon tu dedo medio en la cuerda Re, traste 2.</li><li>Pon tu dedo anular en la cuerda Sol, traste 2.</li><li>Rasguea cinco cuerdas, desde la cuerda La hasta la mi aguda. No toques la Mi grave.</li><li>Levanta los tres dedos. Vuelve a ponerlos juntos, en un solo movimiento.</li></ol>Lo tienes cuando: pulsas cada una de las cinco cuerdas y todas suenan limpias.',
             hint: 'Press just behind the fret wire. Curve your fingers so they do not touch the next string.',
@@ -124,7 +124,7 @@ SETS.push(
             title_es: 'Trastea Em limpio',
             steps: [
           {
-            label: 'Challenge 2 — Clean Em', label_es: 'Reto 2 — Em limpio',
+            label: 'Challenge — Clean Em', label_es: 'Reto — Em limpio',
             text: '<ol><li>Put your middle finger on the A string, fret 2.</li><li>Put your ring finger on the D string, fret 2.</li><li>Pluck all six strings, one at a time.</li><li>Strum all six strings.</li></ol>You\'ve got it when: every string rings when you pluck it, and you strum Em clean 4 times in a row.',
             text_es: '<ol><li>Pon tu dedo medio en la cuerda La, traste 2.</li><li>Pon tu dedo anular en la cuerda Re, traste 2.</li><li>Pulsa las seis cuerdas, una por una.</li><li>Rasguea las seis cuerdas.</li></ol>Lo tienes cuando: cada cuerda suena al pulsarla, y rasgueas Em limpio 4 veces seguidas.',
             hint: 'Em uses all six strings.',
@@ -145,7 +145,7 @@ SETS.push(
             title_es: 'Cambia Am ↔ Em en el tiempo 1',
             steps: [
           {
-            label: 'Challenge 3 — Am ↔ Em Switch', label_es: 'Reto 3 — Cambio Am ↔ Em',
+            label: 'Challenge — Am ↔ Em Switch', label_es: 'Reto — Cambio Am ↔ Em',
             text: '<ol><li>Set the metronome to 60 BPM. Strum down 4 times in each bar.</li><li>Play 2 bars of Am.</li><li>Play 2 bars of Em. Repeat.</li><li>Start moving to the next chord on beat 4, while you still strum the old one.</li></ol>You\'ve got it when: you play 8 bars with no stops and every change lands on beat 1.',
             text_es: '<ol><li>Pon el metrónomo a 60 BPM. Rasguea hacia abajo 4 veces en cada compás.</li><li>Toca 2 compases de Am.</li><li>Toca 2 compases de Em. Repite.</li><li>Empieza a moverte al siguiente acorde en el tiempo 4, mientras todavía rasgueas el anterior.</li></ol>Lo tienes cuando: tocas 8 compases sin detenerte y cada cambio cae en el tiempo 1.',
             hint: 'If a chord is not clean, keep strumming. Fix it at the next change. Set the ⏱ Timer for 2 minutes and repeat the switch until it beeps.',
@@ -167,7 +167,7 @@ SETS.push(
             title_es: 'Cambios de un minuto — intenta superar tu número',
             steps: [
               {
-                label: 'Challenge 4 — One-Minute Changes (Am ↔ Em)', label_es: 'Reto 4 — Cambios de un minuto (Am ↔ Em)',
+                label: 'Challenge — One-Minute Changes (Am ↔ Em)', label_es: 'Reto — Cambios de un minuto (Am ↔ Em)',
                 text: '<ol><li>Set the ⏱ Timer for 60 seconds.</li><li>Switch Am, Em, Am, Em as many times as you can.</li><li>Count only clean changes. A buzzy or missed change does not count.</li></ol>You\'ve got it when: you make 20 clean Am&rarr;Em changes in one minute. Next goal: 30.',
                 text_es: '<ol><li>Pon el ⏱ Temporizador en 60 segundos.</li><li>Cambia Am, Em, Am, Em tantas veces como puedas.</li><li>Cuenta solo los cambios limpios. Un cambio con zumbido o fallado no cuenta.</li></ol>Lo tienes cuando: haces 20 cambios limpios de Am&rarr;Em en un minuto. Siguiente meta: 30.',
                 hint: 'A clean change means every string rings.',
@@ -451,7 +451,7 @@ SETS.push(
             title_es: 'Nombra la raíz de cada acorde antes de rasguear',
             steps: [
           {
-            label: 'Challenge 1 — Name the Root', label_es: 'Reto 1 — Nombra la raíz',
+            label: 'Challenge — Name the Root', label_es: 'Reto — Nombra la raíz',
             text: 'The root is the note a chord is named after. Before you strum each chord, pluck its root alone and say its name.<ol><li>C: root C, A string, fret 3.</li><li>G: root G, low E string, fret 3.</li><li>Am: root A, A string, open.</li><li>F: root F, D string, fret 3.</li></ol>You\'ve got it when: you play all four chords twice through, root first, without looking at the list.',
             text_es: 'La raíz es la nota que le da nombre al acorde. Antes de rasguear cada acorde, pulsa su raíz sola y di su nombre.<ol><li>C: raíz C, cuerda La, traste 3.</li><li>G: raíz G, cuerda Mi grave, traste 3.</li><li>Am: raíz A, cuerda La, al aire.</li><li>F: raíz F, cuerda Re, traste 3.</li></ol>Lo tienes cuando: tocas los cuatro acordes dos veces, primero la raíz, sin mirar la lista.',
             hint: 'In each of these chords, the root is on the lowest string you strum.',
@@ -475,7 +475,7 @@ SETS.push(
             title_es: 'Trastea C limpio',
             steps: [
           {
-            label: 'Challenge 2 — Clean C', label_es: 'Reto 2 — C limpio',
+            label: 'Challenge — Clean C', label_es: 'Reto — C limpio',
             text: '<ol><li>Put your index finger on the B string, fret 1.</li><li>Put your middle finger on the D string, fret 2.</li><li>Put your ring finger on the A string, fret 3.</li><li>Strum five strings, from the A string to the high e. Do not play the low E.</li></ol>You\'ve got it when: you pluck each of the five strings and all five ring.',
             text_es: '<ol><li>Pon tu dedo índice en la cuerda Si, traste 1.</li><li>Pon tu dedo medio en la cuerda Re, traste 2.</li><li>Pon tu dedo anular en la cuerda La, traste 3.</li><li>Rasguea cinco cuerdas, desde la cuerda La hasta la mi aguda. No toques la Mi grave.</li></ol>Lo tienes cuando: pulsas cada una de las cinco cuerdas y las cinco suenan.',
             hint: 'The open G and the high e go quiet most often. Arch your index finger off the high e. Keep your middle finger off the G string.',
@@ -496,7 +496,7 @@ SETS.push(
             title_es: 'Trastea F limpio (simplificado)',
             steps: [
           {
-            label: 'Challenge 3 — Clean F (simplified)', label_es: 'Reto 3 — F limpio (simplificado)',
+            label: 'Challenge — Clean F (simplified)', label_es: 'Reto — F limpio (simplificado)',
             text: '<ol><li>Lay your index finger flat across the high e and B strings, fret 1.</li><li>Put your middle finger on the G string, fret 2.</li><li>Put your ring finger on the D string, fret 3.</li><li>Strum four strings, from the D string to the high e. Do not play the low E or A strings.</li></ol>You\'ve got it when: all four strings ring with no buzz.',
             text_es: '<ol><li>Coloca tu dedo índice plano sobre las cuerdas mi aguda y Si, traste 1.</li><li>Pon tu dedo medio en la cuerda Sol, traste 2.</li><li>Pon tu dedo anular en la cuerda Re, traste 3.</li><li>Rasguea cuatro cuerdas, desde la cuerda Re hasta la mi aguda. No toques las cuerdas Mi grave y La.</li></ol>Lo tienes cuando: las cuatro cuerdas suenan sin zumbido.',
             hint: 'Keep your index finger flat and straight across both strings. If it bends, one of the two strings goes quiet.',
@@ -517,7 +517,7 @@ SETS.push(
             title_es: 'Trastea G limpio',
             steps: [
           {
-            label: 'Challenge 4 — Clean G', label_es: 'Reto 4 — G limpio',
+            label: 'Challenge — Clean G', label_es: 'Reto — G limpio',
             text: '<ol><li>Put your index finger on the A string, fret 2.</li><li>Put your middle finger on the low E string, fret 3.</li><li>Put your ring finger on the high e string, fret 3.</li><li>Strum all six strings.</li></ol>You\'ve got it when: every string rings, including the open D, G and B strings in the middle.',
             text_es: '<ol><li>Pon tu dedo índice en la cuerda La, traste 2.</li><li>Pon tu dedo medio en la cuerda Mi grave, traste 3.</li><li>Pon tu dedo anular en la cuerda mi aguda, traste 3.</li><li>Rasguea las seis cuerdas.</li></ol>Lo tienes cuando: cada cuerda suena, incluso las cuerdas Re, Sol y Si al aire del medio.',
             hint: 'Arch your fingers so they do not touch the open strings in the middle.',
@@ -538,7 +538,7 @@ SETS.push(
             title_es: 'Deja dos dedos puestos: Am ↔ C',
             steps: [
           {
-            label: 'Challenge 5 — Pivot Finger (Am ↔ C)', label_es: 'Reto 5 — Dedo pivote (Am ↔ C)',
+            label: 'Challenge — Pivot Finger (Am ↔ C)', label_es: 'Reto — Dedo pivote (Am ↔ C)',
             text: 'Am and C share two fingers.<ol><li>Play Am.</li><li>Keep your index finger on the B string, fret 1, and your middle finger on the D string, fret 2.</li><li>Move only your ring finger: to the A string, fret 3, for C. Back to the G string, fret 2, for Am.</li></ol>You\'ve got it when: you make 10 clean changes in a row and your index and middle fingers never lift.',
             text_es: 'Am y C comparten dos dedos.<ol><li>Toca Am.</li><li>Mantén tu dedo índice en la cuerda Si, traste 1, y tu dedo medio en la cuerda Re, traste 2.</li><li>Mueve solo tu dedo anular: a la cuerda La, traste 3, para C. De vuelta a la cuerda Sol, traste 2, para Am.</li></ol>Lo tienes cuando: haces 10 cambios limpios seguidos y tus dedos índice y medio nunca se levantan.',
             hint: 'Press lightly with the two fingers that stay. Do not lift them.',
@@ -556,7 +556,7 @@ SETS.push(
             title_es: 'Toca la vuelta C–G–Am–F a tiempo',
             steps: [
           {
-            label: 'Challenge 6 — C–G–Am–F Loop', label_es: 'Reto 6 — Vuelta C–G–Am–F',
+            label: 'Challenge — C–G–Am–F Loop', label_es: 'Reto — Vuelta C–G–Am–F',
             text: '<ol><li>Set the metronome to 60 BPM.</li><li>Play 2 bars each of C, G, Am and F. Repeat.</li><li>Speed up: 65 BPM, then 70.</li></ol>You\'ve got it when: you play two loops at 60 and two loops at 70, with every change on beat 1.',
             text_es: '<ol><li>Pon el metrónomo a 60 BPM.</li><li>Toca 2 compases de cada uno: C, G, Am y F. Repite.</li><li>Acelera: 65 BPM, y luego 70.</li></ol>Lo tienes cuando: tocas dos vueltas a 60 y dos vueltas a 70, con cada cambio en el tiempo 1.',
             hint: 'If you miss a change, keep playing. Set the ⏱ Timer for 3 minutes and loop until it beeps.',
@@ -574,7 +574,7 @@ SETS.push(
             title_es: 'Toca un patrón de rasgueo abajo-arriba',
             steps: [
           {
-            label: 'Challenge 7 — Down-Up Strum', label_es: 'Reto 7 — Rasgueo abajo-arriba',
+            label: 'Challenge — Down-Up Strum', label_es: 'Reto — Rasgueo abajo-arriba',
             text: '<ol><li>Rest your fretting hand on the strings so they only make a dull thud.</li><li>Strum down-up for four bars at 60 BPM. Keep your hand moving the whole time.</li><li>Play the C–G–Am–F loop. Strum down on 1 2 3 4 and up on each +.</li><li>Count "1 + 2 + 3 + 4 +" out loud.</li><li>Speed up to 70 BPM.</li></ol>You\'ve got it when: you play 8 bars in a row at 70 BPM, down on every number and up on every +, with no missed strum.<span class="step-figure"><img src="img/m6-strum-pendulum.jpg" alt="Photo of a strumming hand holding a pick over the soundhole of an acoustic guitar, with a curved double-headed arrow tracing the down-up arc of the wrist\'s pendulum swing." width="1200" height="654"></span>',
             text_es: '<ol><li>Apoya tu mano de trastear sobre las cuerdas para que solo suenen apagadas.</li><li>Rasguea abajo-arriba durante cuatro compases a 60 BPM. Mantén la mano en movimiento todo el tiempo.</li><li>Toca la vuelta C–G–Am–F. Rasguea hacia abajo en 1 2 3 4 y hacia arriba en cada +.</li><li>Cuenta "1 + 2 + 3 + 4 +" en voz alta.</li><li>Acelera a 70 BPM.</li></ol>Lo tienes cuando: tocas 8 compases seguidos a 70 BPM, hacia abajo en cada número y hacia arriba en cada +, sin fallar ningún rasgueo.<span class="step-figure"><img src="img/m6-strum-pendulum.jpg" alt="Foto de una mano de rasgueo sosteniendo una púa sobre la boca de una guitarra acústica, con una flecha curva de dos puntas que marca el arco abajo-arriba del balanceo de péndulo de la muñeca." width="1200" height="654"></span>',
             hint: 'Play the upstroke lighter than the downstroke. Swing from your wrist.',
@@ -592,7 +592,7 @@ SETS.push(
             title_es: 'Cambios de un minuto — intenta superar tu número',
             steps: [
               {
-                label: 'Challenge 8 — One-Minute Changes (C ↔ G)', label_es: 'Reto 8 — Cambios de un minuto (C ↔ G)',
+                label: 'Challenge — One-Minute Changes (C ↔ G)', label_es: 'Reto — Cambios de un minuto (C ↔ G)',
                 text: '<ol><li>Set the ⏱ Timer for 60 seconds.</li><li>Switch C, G, C, G as many times as you can.</li><li>Count only clean changes.</li></ol>You\'ve got it when: you make 20 clean C&rarr;G changes in one minute. Next goal: 30.',
                 text_es: '<ol><li>Pon el ⏱ Temporizador en 60 segundos.</li><li>Cambia C, G, C, G tantas veces como puedas.</li><li>Cuenta solo los cambios limpios.</li></ol>Lo tienes cuando: haces 20 cambios limpios de C&rarr;G en un minuto. Siguiente meta: 30.',
                 hint: 'C and G share no finger. Make the next shape in the air, then put it down.',
@@ -610,7 +610,7 @@ SETS.push(
             title_es: 'Sorteo de acordes al azar — Grupo 1',
             steps: [
               {
-                label: 'Challenge 9 — Random Chord Draw', label_es: 'Reto 9 — Sorteo de acordes',
+                label: 'Challenge — Random Chord Draw', label_es: 'Reto — Sorteo de acordes',
                 text: '<ol><li>Run the Group 1 chord deck below.</li><li>Play each chord it deals you clean before you go to the next card.</li></ol>You\'ve got it when: you run the whole deck with no pause on any chord.',
                 text_es: '<ol><li>Corre la baraja de acordes del Grupo 1 de abajo.</li><li>Toca limpio cada acorde que te reparta antes de pasar a la siguiente carta.</li></ol>Lo tienes cuando: corres toda la baraja sin pausa en ningún acorde.',
                 drill: { type: 'deck', deck: 'chords-group1', skill: 'm4w2-s6' },
@@ -630,7 +630,7 @@ SETS.push(
                          title_es: 'Parte 2 — Dm, G/B y cambios más rápidos' },
             steps: [
           {
-            label: 'Challenge 1 — Clean Dm', label_es: 'Reto 1 — Dm limpio',
+            label: 'Challenge — Clean Dm', label_es: 'Reto — Dm limpio',
             text: '<ol><li>Put your index finger on the high e string, fret 1.</li><li>Put your middle finger on the G string, fret 2.</li><li>Put your ring finger on the B string, fret 3.</li><li>Strum four strings, from the D string to the high e. The D string rings open.</li></ol>You\'ve got it when: all four strings ring clean.',
             text_es: '<ol><li>Pon tu dedo índice en la cuerda mi aguda, traste 1.</li><li>Pon tu dedo medio en la cuerda Sol, traste 2.</li><li>Pon tu dedo anular en la cuerda Si, traste 3.</li><li>Rasguea cuatro cuerdas, desde la cuerda Re hasta la mi aguda. La cuerda Re suena al aire.</li></ol>Lo tienes cuando: las cuatro cuerdas suenan limpias.',
             hint: 'Dm is a small triangle on the three thinnest strings. Keep your fingers arched so the high e rings.',
@@ -652,7 +652,7 @@ SETS.push(
             title_es: 'Toca G/B — G con B en el bajo',
             steps: [
           {
-            label: 'Challenge 2 — G/B (G with B in the Bass)', label_es: 'Reto 2 — G/B (G con B en el bajo)',
+            label: 'Challenge — G/B (G with B in the Bass)', label_es: 'Reto — G/B (G con B en el bajo)',
             text: 'G/B means a G chord with B as the lowest note (the bass).<ol><li>Play your G shape. Keep all three fingers down.</li><li>Strum five strings, from the A string to the high e. Do not play the low E.</li></ol>The B on the A string, fret 2, is now the lowest note. You\'ve got it when: the chord rings clean and the lowest note you hear is B.',
             text_es: 'G/B significa un acorde de G con B como la nota más grave (el bajo).<ol><li>Toca tu forma de G. Mantén los tres dedos puestos.</li><li>Rasguea cinco cuerdas, desde la cuerda La hasta la mi aguda. No toques la Mi grave.</li></ol>La B de la cuerda La, traste 2, es ahora la nota más grave. Lo tienes cuando: el acorde suena limpio y la nota más grave que oyes es B.',
             hint: 'Your middle finger stays on the low E, but you do not strum that string. That is why the chart marks the low E with an X.',
@@ -753,7 +753,7 @@ SETS.push(
             title_es: 'Cambia de acorde cada dos tiempos, y luego cada tiempo',
             steps: [
           {
-            label: 'Challenge 3 — Half-Bar Changes (2 chords)', label_es: 'Reto 3 — Cambios de medio compás (2 acordes)',
+            label: 'Challenge — Half-Bar Changes (2 chords)', label_es: 'Reto — Cambios de medio compás (2 acordes)',
             text: 'Change chords every two beats.<ol><li>Strum Am on beats 1 and 2.</li><li>Strum C on beats 3 and 4.</li><li>Repeat at 60 BPM.</li></ol>Press &#x25B6; to hear it. You\'ve got it when: you play four bars with every change on the beat and no stops.',
             text_es: 'Cambia de acorde cada dos tiempos.<ol><li>Rasguea Am en los tiempos 1 y 2.</li><li>Rasguea C en los tiempos 3 y 4.</li><li>Repite a 60 BPM.</li></ol>Presiona &#x25B6; para escucharlo. Lo tienes cuando: tocas cuatro compases con cada cambio a tiempo y sin detenerte.',
             hint: 'Keep your index and middle fingers down. Move only your ring finger.',
@@ -770,7 +770,7 @@ SETS.push(
             playSeq: { label: 'Hear it — Am·Am · C·C (change every 2 beats)', label_es: 'Escúchalo — Am·Am · C·C (cambio cada 2 tiempos)', bpm: 60, notes: [[45,52,57,60,64],[45,52,57,60,64],[48,52,55,60,64],[48,52,55,60,64],[45,52,57,60,64],[45,52,57,60,64],[48,52,55,60,64],[48,52,55,60,64]] }
           },
           {
-            label: 'Challenge 4 — Three-Chord Half-Bar (3 chords)', label_es: 'Reto 4 — Medio compás con tres acordes (3 acordes)',
+            label: 'Challenge — Three-Chord Half-Bar', label_es: 'Reto — Medio compás con tres acordes',
             text: 'Change chords every two beats with three chords.<ol><li>Strum G twice.</li><li>Strum C twice.</li><li>Strum Am twice.</li><li>Repeat at 60 BPM.</li></ol>You\'ve got it when: you play the loop twice with every change on the beat.',
             text_es: 'Cambia de acorde cada dos tiempos con tres acordes.<ol><li>Rasguea G dos veces.</li><li>Rasguea C dos veces.</li><li>Rasguea Am dos veces.</li><li>Repite a 60 BPM.</li></ol>Lo tienes cuando: tocas la vuelta dos veces con cada cambio a tiempo.',
             hint: 'G to C: every finger moves, so move your hand as one shape. C to Am: only your ring finger moves.',
@@ -788,7 +788,7 @@ SETS.push(
             playSeq: { label: 'Hear it — G·G · C·C · Am·Am (every 2 beats)', label_es: 'Escúchalo — G·G · C·C · Am·Am (cada 2 tiempos)', bpm: 60, notes: [[43,47,50,55,59,67],[43,47,50,55,59,67],[48,52,55,60,64],[48,52,55,60,64],[45,52,57,60,64],[45,52,57,60,64]] }
           },
           {
-            label: 'Challenge 5 — Four-Chord Half-Bar ("Let It Be", fast)', label_es: 'Reto 5 — Medio compás con cuatro acordes ("Let It Be", rápido)',
+            label: 'Challenge — Four-Chord Half-Bar ("Let It Be", fast)', label_es: 'Reto — Medio compás con cuatro acordes ("Let It Be", rápido)',
             text: 'Play the "Let It Be" loop with two beats on each chord. The recording\'s verse moves at this speed.<ol><li>Strum C twice, G twice, Am twice, F twice.</li><li>Repeat at 60 BPM.</li></ol>You\'ve got it when: you play the loop twice with every change on the beat.',
             text_es: 'Toca la vuelta de "Let It Be" con dos tiempos en cada acorde. La estrofa de la grabación va a esta velocidad.<ol><li>Rasguea C dos veces, G dos veces, Am dos veces, F dos veces.</li><li>Repite a 60 BPM.</li></ol>Lo tienes cuando: tocas la vuelta dos veces con cada cambio a tiempo.',
             hint: 'Make the next shape in the air while the last chord still rings.',
@@ -1088,7 +1088,7 @@ SETS.push(
             title_es: 'Trastea D mayor limpio',
             steps: [
           {
-            label: 'Challenge 1 — Clean D', label_es: 'Reto 1 — D limpio',
+            label: 'Challenge — Clean D', label_es: 'Reto — D limpio',
             text: '<ol><li>Put your index finger on the G string, fret 2.</li><li>Put your middle finger on the high e string, fret 2.</li><li>Put your ring finger on the B string, fret 3.</li><li>Strum four strings, from the D string to the high e.</li></ol>You\'ve got it when: you pluck the four strings one at a time and all four ring.',
             text_es: '<ol><li>Pon tu dedo índice en la cuerda Sol, traste 2.</li><li>Pon tu dedo medio en la cuerda mi aguda, traste 2.</li><li>Pon tu dedo anular en la cuerda Si, traste 3.</li><li>Rasguea cuatro cuerdas, desde la cuerda Re hasta la mi aguda.</li></ol>Lo tienes cuando: pulsas las cuatro cuerdas una por una y las cuatro suenan.',
             hint: 'The high e goes quiet most often. Arch your ring finger so it does not touch the high e.',
@@ -1109,7 +1109,7 @@ SETS.push(
             title_es: 'Trastea Bm limpio',
             steps: [
           {
-            label: 'Challenge 2 — Clean Bm (four-finger, no barre)', label_es: 'Reto 2 — Bm limpio (cuatro dedos, sin cejilla)',
+            label: 'Challenge — Clean Bm (four-finger, no barre)', label_es: 'Reto — Bm limpio (cuatro dedos, sin cejilla)',
             text: '<ol><li>Put your index finger on the high e string, fret 2.</li><li>Put your middle finger on the B string, fret 3.</li><li>Put your ring finger on the G string, fret 4.</li><li>Put your pinky on the D string, fret 4.</li><li>Strum four strings, from the D string to the high e.</li></ol>You\'ve got it when: all four strings ring clear.',
             text_es: '<ol><li>Pon tu dedo índice en la cuerda mi aguda, traste 2.</li><li>Pon tu dedo medio en la cuerda Si, traste 3.</li><li>Pon tu dedo anular en la cuerda Sol, traste 4.</li><li>Pon tu meñique en la cuerda Re, traste 4.</li><li>Rasguea cuatro cuerdas, desde la cuerda Re hasta la mi aguda.</li></ol>Lo tienes cuando: las cuatro cuerdas suenan claras.',
             hint: 'One finger on each string. The D string under your pinky goes quiet most often. Press it with the tip.',
@@ -1151,7 +1151,7 @@ SETS.push(
             title_es: 'Conecta acordes del Grupo 1 y del Grupo 2',
             steps: [
           {
-            label: 'Challenge 3 — Cross-Group Changes', label_es: 'Reto 3 — Cambios entre grupos',
+            label: 'Challenge — Cross-Group Changes', label_es: 'Reto — Cambios entre grupos',
             text: 'Play each pair at 60 BPM, 2 bars per chord.<ol><li>G to D.</li><li>Am to Em.</li><li>C to A.</li><li>F to Bm.</li><li>G to Em.</li><li>Then play D and A at 70 BPM for 8 bars.</li></ol>You\'ve got it when: you play all five pairs twice at 60 BPM, then 8 bars of D and A at 70, with every change on beat 1.',
             text_es: 'Toca cada par a 60 BPM, 2 compases por acorde.<ol><li>G a D.</li><li>Am a Em.</li><li>C a A.</li><li>F a Bm.</li><li>G a Em.</li><li>Luego toca D y A a 70 BPM durante 8 compases.</li></ol>Lo tienes cuando: tocas los cinco pares dos veces a 60 BPM, y luego 8 compases de D y A a 70, con cada cambio en el tiempo 1.',
             hint: 'Before you lift your fingers, look at where each one goes next. Set the ⏱ Timer for 3 minutes and play the pairs until it beeps.',
@@ -1206,7 +1206,7 @@ SETS.push(
             title_es: 'Cambios de un minuto — intenta superar tu número',
             steps: [
               {
-                label: 'Challenge 4 — One-Minute Changes (G ↔ D)', label_es: 'Reto 4 — Cambios de un minuto (G ↔ D)',
+                label: 'Challenge — One-Minute Changes (G ↔ D)', label_es: 'Reto — Cambios de un minuto (G ↔ D)',
                 text: '<ol><li>Set the ⏱ Timer for 60 seconds.</li><li>Switch G, D, G, D as many times as you can.</li><li>Count only clean changes.</li></ol>You\'ve got it when: you make 20 clean G&rarr;D changes in one minute. Next goal: 30.',
                 text_es: '<ol><li>Pon el ⏱ Temporizador en 60 segundos.</li><li>Cambia G, D, G, D tantas veces como puedas.</li><li>Cuenta solo los cambios limpios.</li></ol>Lo tienes cuando: haces 20 cambios limpios de G&rarr;D en un minuto. Siguiente meta: 30.',
                 hint: 'G uses all six strings. D uses the four thinnest. Move your hand as one shape.',
@@ -1481,7 +1481,7 @@ SETS.push(
             title_es: 'Trastea E mayor limpio',
             steps: [
           {
-            label: 'Challenge 1 — Clean E', label_es: 'Reto 1 — E limpio',
+            label: 'Challenge — Clean E', label_es: 'Reto — E limpio',
             text: '<ol><li>Put your index finger on the G string, fret 1.</li><li>Put your middle finger on the A string, fret 2.</li><li>Put your ring finger on the D string, fret 2.</li><li>Strum all six strings.</li></ol>You\'ve got it when: you pluck all six strings one at a time and every one rings.',
             text_es: '<ol><li>Pon tu dedo índice en la cuerda Sol, traste 1.</li><li>Pon tu dedo medio en la cuerda La, traste 2.</li><li>Pon tu dedo anular en la cuerda Re, traste 2.</li><li>Rasguea las seis cuerdas.</li></ol>Lo tienes cuando: pulsas las seis cuerdas una por una y todas suenan.',
             hint: 'Check the open B string most. Your index finger can touch it by accident.',
@@ -1502,7 +1502,7 @@ SETS.push(
             title_es: 'Trastea B7 limpio',
             steps: [
           {
-            label: 'Challenge 2 — Four-Finger B7', label_es: 'Reto 2 — B7 con cuatro dedos',
+            label: 'Challenge — Four-Finger B7', label_es: 'Reto — B7 con cuatro dedos',
             text: '<ol><li>Put your index finger on the D string, fret 1.</li><li>Put your middle finger on the A string, fret 2.</li><li>Put your ring finger on the G string, fret 2.</li><li>Put your pinky on the high e string, fret 2.</li><li>Strum five strings, from the A string to the high e. Do not play the low E.</li><li>Play E, B7, E. Listen to B7 pull back to E.</li></ol>You\'ve got it when: all four fingers are down and every string you strum rings clean.',
             text_es: '<ol><li>Pon tu dedo índice en la cuerda Re, traste 1.</li><li>Pon tu dedo medio en la cuerda La, traste 2.</li><li>Pon tu dedo anular en la cuerda Sol, traste 2.</li><li>Pon tu meñique en la cuerda mi aguda, traste 2.</li><li>Rasguea cinco cuerdas, desde la cuerda La hasta la mi aguda. No toques la Mi grave.</li><li>Toca E, B7, E. Escucha cómo B7 tira de vuelta hacia E.</li></ol>Lo tienes cuando: los cuatro dedos están puestos y cada cuerda que rasgueas suena limpia.',
             hint: 'B7 has one extra note that makes it sound unfinished. It pulls toward E. Moving from B7 to E is called resolving.',
@@ -1523,7 +1523,7 @@ SETS.push(
             title_es: 'Cambios de un minuto — intenta superar tu número',
             steps: [
               {
-                label: 'Challenge 3 — One-Minute Changes (E ↔ B7)', label_es: 'Reto 3 — Cambios de un minuto (E ↔ B7)',
+                label: 'Challenge — One-Minute Changes (E ↔ B7)', label_es: 'Reto — Cambios de un minuto (E ↔ B7)',
                 text: '<ol><li>Set the ⏱ Timer for 60 seconds.</li><li>Switch E, B7, E, B7 as many times as you can. Keep your middle finger on the A string, fret 2, the whole time.</li><li>Count only clean changes.</li></ol>You\'ve got it when: you make 20 clean E&rarr;B7 changes in one minute. Next goal: 30.',
                 text_es: '<ol><li>Pon el ⏱ Temporizador en 60 segundos.</li><li>Cambia E, B7, E, B7 tantas veces como puedas. Mantén tu dedo medio en la cuerda La, traste 2, todo el tiempo.</li><li>Cuenta solo los cambios limpios.</li></ol>Lo tienes cuando: haces 20 cambios limpios de E&rarr;B7 en un minuto. Siguiente meta: 30.',
                 hint: 'Your middle finger is in the same spot in both chords. Move the other three fingers around it. Keep the B string open.',
@@ -1558,7 +1558,7 @@ SETS.push(
             title_es: 'Toca tu canción de principio a fin',
             steps: [
           {
-            label: 'Challenge 4 — Full Run From Memory (assessment preparation)', label_es: 'Reto 4 — Pasada completa de memoria (preparación para la evaluación)',
+            label: 'Challenge — Full Run From Memory (assessment preparation)', label_es: 'Reto — Pasada completa de memoria (preparación para la evaluación)',
             text: '<ol><li>Pick one song: <a href="tabs/let-it-be.html" target="_blank">"Let It Be"</a>, <a href="tabs/luna.html" target="_blank">"Luna"</a> or <a href="tabs/the-cure.html" target="_blank">&ldquo;the cure&rdquo;</a>.</li><li>Play it from memory, with no chart:<ul><li>"Let It Be": the C–G–Am–F loop 8 times, one bar per chord.</li><li>"Luna": the F–Am loop 8 times.</li><li>"the cure": the whole verse, then the whole chorus, two times.</li></ul></li><li>If you make a mistake, keep playing.</li></ol>You\'ve got it when: you play one full run with no stops.',
             text_es: '<ol><li>Elige una canción: <a href="tabs/let-it-be.html" target="_blank">"Let It Be"</a>, <a href="tabs/luna.html" target="_blank">"Luna"</a> o <a href="tabs/the-cure.html" target="_blank">&ldquo;the cure&rdquo;</a>.</li><li>Tócala de memoria, sin diagrama:<ul><li>"Let It Be": la vuelta C–G–Am–F 8 veces, un compás por acorde.</li><li>"Luna": la vuelta F–Am 8 veces.</li><li>"the cure": toda la estrofa, y luego todo el coro, dos veces.</li></ul></li><li>Si cometes un error, sigue tocando.</li></ol>Lo tienes cuando: tocas una pasada completa sin detenerte.',
             hint: 'Fix mistakes later, in slow practice.',
