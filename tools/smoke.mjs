@@ -1378,6 +1378,7 @@ async function strumWalk(page, run, events, stats) {
           const rec = await run('strum:rec-read:' + w, `(() => { const r = window.__sc; r.metro = metroRunning; window.pcClick = window.__pcClick0; window.playNote = window.__playNote0; return r; })()`, 10);
           await run('strum:rec-stop:' + w, `document.querySelector('.ca-card[open] .ca-step[data-idx="${st.i}"] .tab--strum .play-seq-btn').click()`, 300);
           const gset = rec ? [...new Set(rec.gains)].sort((x, y) => y - x) : [];
+          const firstUpSec = String(st.pattern).indexOf('U') * 30 / litBpm;   // an eighth is 30 / BPM seconds; -1 (no up strum) is negative
           if (!rec || rec.metro !== false) fail(w, '▶ Play strum left the Metronome running under its own clicks');
           if (!rec || rec.clicks.length < 2 || rec.clicks.some(a => a !== rec.clicks[0])) fail(w, '▶ Play strum clicks were ' + JSON.stringify(rec && rec.clicks) + ' (count-in/gain; pcClick has no accent since 2026-11-25), expected at least two clicks, all the same, in the first 1.8 s');
           /* 2026-12-03: a pattern with no up strum ('D.......', 'D.D.D.D.': the Unit 4 chord cards) has nothing quieter to
@@ -1385,7 +1386,9 @@ async function strumWalk(page, run, events, stats) {
              the old rule unchanged. */
           /* That one gain must be a DOWN strum's (review 2026-12-03, R2-6): chordGain(strings) × STRUM_DOWN_GAIN for
              some string count 1 to 6, so an all-down step also fails when its strums play at the up gain or unmarked. */
-          else if (!String(st.pattern).includes('U')) {
+          /* The same holds for a pattern whose first up strum falls outside the 1.8 s listened to (2026-12-03: ca-71's
+             'D.D.DUDU' at 70 BPM has it at 2.1 s): only down strums are heard. From 1.5 to 2.0 s either is right. */
+          else if (!String(st.pattern).includes('U') || (firstUpSec >= 1.5 && gset.length === 1)) {
             const downGains = await run('strum:down-gains:' + w, `[1, 2, 3, 4, 5, 6].map(n => +(chordGain(n) * STRUM_DOWN_GAIN).toFixed(4))`, 10);
             if (gset.length !== 1) fail(w, 'an all-down pattern played strums at ' + JSON.stringify(rec.gains) + ', expected every down strum at one loudness');
             else if (!downGains || !downGains.includes(gset[0])) fail(w, 'an all-down pattern played its strums at gain ' + gset[0] + ', expected a down strum\'s gain, one of ' + JSON.stringify(downGains));
@@ -2184,7 +2187,11 @@ async function todayGridWalk(page, run, events, stats) {
         if (!document.querySelector('#class-activities-screen .ca-card[data-id]')) return { none: true };
         const vis = [...new Set([...document.querySelectorAll('#class-activities-screen .ca-card[data-id]')].map(c => c.dataset.id))];
         const long = vis.slice().sort((a, b) => caTitle({ id: b }).length - caTitle({ id: a }).length);
-        return { long: long.slice(0, 3), done: long[long.length - 1], one: long[0], innerW: innerWidth }; })()`, 300);
+        /* The card that stands alone in Today is the longest-titled REQUIRED one (2026-12-03): an optional card
+           dated today has the page's required hero drawn above it in Today (by design, 2026-11-14), which makes two
+           tiles. The longest title became an optional play-along with the Unit 4 cards. */
+        const req = long.find(id => { const a = (window.CLASS_ACTIVITIES || []).find(x => x.id === id); return a && !caIsOptional(a); });
+        return { long: long.slice(0, 3), done: long[long.length - 1], one: req || long[0], innerW: innerWidth }; })()`, 300);
       if (!pick || pick.old) return;
       const restore = `(caCloseOpen(), caTodayStr = window.__smokeToday.str, activityDates = window.__smokeToday.dates, delete window.__smokeToday, renderClassActivities(), 1)`;
       if (pick.none) { fail(w, 'no activity on the In class page to put in Today'); await run('today:none:' + w, restore, 300); continue; }
