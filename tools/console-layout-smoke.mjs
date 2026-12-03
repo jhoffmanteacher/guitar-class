@@ -1648,6 +1648,7 @@ async function main() {
         // The file's own marks come off first (2026-12-03: the Unit 4 cards ca-63..ca-84 carry forUnit: 4), so the groups
         // hold exactly the cards this test marks; realMarked says how many there were.
         fu.realMarked = await js(`(() => { let n = 0; CLASS_ACTIVITIES.forEach(a => { if ('forUnit' in a) { n++; delete a.forUnit; } }); return n; })()`);
+        if (!(fu.realMarked >= 22)) fail('forunit', 'the file ships ' + fu.realMarked + ' cards with forUnit, expected at least the 22 built for Unit 4 (ca-63 to ca-84; checks.mjs 1d pins the exact set)');
         await js(`(() => { const by = id => CLASS_ACTIVITIES.find(a => a.id === id);
           ${JSON.stringify(four)}.forEach(id => { by(id).forUnit = 4; }); ${JSON.stringify(five)}.forEach(id => { by(id).forUnit = 5; }); return true; })()`);
         await js(`document.querySelector('[data-ta-board-open]').click()`);

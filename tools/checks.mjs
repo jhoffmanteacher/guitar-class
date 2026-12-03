@@ -4807,10 +4807,24 @@ function validateClassActivities() {
   {
     const rootJs = readdirSync(ROOT).filter(f => /^(live|trainer)-.*\.js$/.test(f));
     const tabFiles = readdirSync(join(ROOT, 'tabs')).filter(f => /\.(js|html)$/.test(f)).map(f => 'tabs/' + f);
-    const files = [...new Set([...siteParts('app.js', ROOT), ...siteParts('coach.js', ROOT), 'i18n.js', 'index.html', 'tuner.js', 'fab-tools.js', 'site-fill.js', 'guitar-diagrams.js', ...rootJs, ...tabFiles])];
+    /* Review 2026-12-03 (R2-1): the hand-kept list missed practice-minutes.js, which index.html loads on every
+       student page. So every local script index.html tags is read too (class-activities.js itself carries the
+       field and is the one left out), with config-main.js and the other student pages at the root. */
+    const tagged = [...readFileSync(join(ROOT, 'index.html'), 'utf8').matchAll(/<script[^>]*\bsrc="([^"?#]+\.js)/g)].map(m => m[1]).filter(f => !/^https?:/.test(f) && f !== 'class-activities.js' && existsSync(join(ROOT, f)));
+    const rootHtml = readdirSync(ROOT).filter(f => /\.html$/.test(f));
+    const files = [...new Set([...siteParts('app.js', ROOT), ...siteParts('coach.js', ROOT), 'i18n.js', 'config-main.js', 'tuner.js', 'fab-tools.js', 'site-fill.js', 'guitar-diagrams.js', ...tagged, ...rootHtml, ...rootJs, ...tabFiles])];
+    if (!files.includes('practice-minutes.js') || !files.includes('index.html')) { err('1d: the forUnit student-side file list no longer holds practice-minutes.js and index.html — index.html\'s script tags are not being read'); problems++; }
+    /* Review 2026-12-03 (R2-10): which cards carry the hint is pinned, unit by unit, because it decides what the
+       console's "Assign all N to Unit U" button places. A card that loses or gains `forUnit` is a decision: re-pin. */
+    const FOR_UNIT_PIN = { 4: ['ca-63', 'ca-84', 22] };   // 2026-12-03: Unit 4 (Open Chords), ca-63 to ca-84, 22 cards
+    const forUnitNow = {};
+    activities.forEach(a => { if (a && 'forUnit' in a) (forUnitNow[a.forUnit] = forUnitNow[a.forUnit] || []).push(a.id); });
+    const forUnitShape = o => JSON.stringify(Object.keys(o).sort().map(u => [u, ...o[u]]));
+    const forUnitGot = Object.fromEntries(Object.entries(forUnitNow).map(([u, ids]) => { const n = ids.map(x => +x.slice(3)).sort((x, y) => x - y); return [u, ['ca-' + n[0], 'ca-' + n[n.length - 1], n.length]]; }));
+    if (forUnitShape(forUnitGot) !== forUnitShape(FOR_UNIT_PIN)) { err(`1d: the cards that carry forUnit changed — now ${JSON.stringify(forUnitGot)} (unit: lowest id, highest id, count), pinned ${JSON.stringify(FOR_UNIT_PIN)}. This is what the console's "Assign all" button places for that unit. Meant → update FOR_UNIT_PIN in checks.mjs 1d`); problems++; forUnitBad++; }
     const readers = files.filter(f => { try { return /\bforUnit\b/.test(readFileSync(join(ROOT, f), 'utf8')); } catch { return false; } });
     if (readers.length) { err(`1d: forUnit is a console-only hint (FOR UNIT atop class-activities.js), but ${readers.join(', ')} name${readers.length === 1 ? 's' : ''} it — student code must never read it; only teacher-*.js may`); problems++; }
-    else if (forUnitBad === 0) ok(`1d: forUnit on ${forUnitCards} card${forUnitCards === 1 ? '' : 's'}, every one a MODULE_MANIFEST unit (${unitNums.length} units read); named in none of ${files.length} student-side files (the app, arcade, live and trainer parts, index.html, tuner.js, fab-tools.js, site-fill.js, guitar-diagrams.js, i18n.js, tabs/*.js and *.html)`);
+    else if (forUnitBad === 0) ok(`1d: forUnit on ${forUnitCards} card${forUnitCards === 1 ? '' : 's'}, every one a MODULE_MANIFEST unit (${unitNums.length} units read); named in none of ${files.length} student-side files (the app, arcade, live and trainer parts, every local script index.html tags but class-activities.js, the root *.html pages, config-main.js, i18n.js, tabs/*.js and *.html)`);
   }
   if (problems === 0) ok(`${activities.length} class activit${activities.length === 1 ? 'y' : 'ies'} (${checks} exit check${checks === 1 ? '' : 's'}) — all valid; order lives on the console board; ${strumSteps} strum step${strumSteps === 1 ? '' : 's'}, both renderers draw them; ${pathActivities} with paths, both renderers draw the chooser, every shared step after the last path step; ${chordChartSteps} step${chordChartSteps === 1 ? '' : 's'} with chord charts (${chordChartCount} charts, every name one of the ${Object.keys(chordDiagrams).length} in CHORD_DIAGRAMS)`);
   checkExitChecks(activities);
@@ -9714,7 +9728,7 @@ const SNIPPET_FILE_OFFSET_KEYS = ['src', 'srcSlow', 'srcFull', 'srcFullSlow'];
    and no step snippet may play it (a step snippet's turtle would switch to a slow tier that is not there). Adding a
    name is a decision, made in the same commit as its track; tools/built-songs-sim.mjs's zero case pins the cards that play
    one (ONE_FILE_CODED_CARDS there). */
-const ONE_FILE_CODED_TRACKS = ['stand-by-me', 'bad-moon-rising', 'highway-to-hell'];   // 2026-12-03: + 'bad-moon-rising' (ca-78, Bad Moon Rising)
+const ONE_FILE_CODED_TRACKS = ['stand-by-me', 'bad-moon-rising', 'highway-to-hell'];   // 2026-12-03: + 'bad-moon-rising' (ca-78, Bad Moon Rising), 'highway-to-hell' (ca-79, Highway to Hell)
 const SNIPPET_FILE_OFFSET_PINS = { 'the-cure': { src: 0.0251, srcSlow: 0.0236, srcFullSlow: -0.0264 },
   'luna': { srcSlow: -0.029, srcFullSlow: -0.031 }, 'seven-nation-army': { srcSlow: -0.0095, srcFullSlow: -0.032 } };   // luna, seven-nation-army: 2026-11-17, measured with tools/beat-audit.py
 function checkBackingSnippets() {

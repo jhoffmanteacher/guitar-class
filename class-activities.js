@@ -8906,7 +8906,7 @@ window.CLASS_ACTIVITIES = [
         label:    'Practice — The change, no tempo',
         label_es: 'Practica — El cambio, sin tempo',
         text:    'Switch from Em to Am and back 5 times in a row, each chord ringing clean after each change.',
-        text_es: 'Cambia de Em a Am y de vuelta 5 veces seguidas, cada acorde sin zumbido después de cada cambio.',
+        text_es: 'Cambia de Em a Am y de vuelta 5 veces seguidas, cada acorde limpio tras cada cambio.',
         chordCharts: ['Em', 'Am'],
         tab: {
           caption:    'Em to Am · fingers 2 and 3 move together one string toward the floor · finger 1 lands on the B string',
@@ -9158,8 +9158,8 @@ window.CLASS_ACTIVITIES = [
      C, C to D, D to G. Each step: the two chord charts (`chordCharts`, the step's picture) beside a strum board, one
      strum a bar ('D.......', the strum rings for the bar) with the two chords alternating, 60 BPM. Under the site's
      fingerings (CHORD_DIAGRAMS) none of the four pairs keeps a finger at the same string and fret (proved by a script
-     over CHORD_DIAGRAMS, 4 of 4), so the direction says only that: every finger moves together, while the strum still
-     rings. Shape 9's strum board (ca-53), with ca-34's idea of one chord at a time. No video, no `journey`. The lead's
+     over CHORD_DIAGRAMS, 4 of 4), so the direction says only that: every finger moves together, on beat 4, to land the
+     next chord on the 1. Shape 9's strum board (ca-53), with ca-34's idea of one chord at a time. No video, no `journey`. The lead's
      design, for Jonathan to review. Unplaced: BUILT until Jonathan puts it on the console board. */
   {
     id:    'ca-67',
@@ -9992,8 +9992,8 @@ window.CLASS_ACTIVITIES = [
         text_es: 'Toca los ocho compases 4 veces completos, tres rasgueos por compás, fuerte en cada 1.',
         chordCharts: ['G', 'C', 'D7'],
         tab: {
-          caption: 'The 1 is every third strum · G · C · D7 · G, two bars each · the chorus chords of "Cielito Lindo"',
-          caption_es: 'El 1 es cada tercer rasgueo · G · C · D7 · G, dos compases cada uno · los acordes del coro de "Cielito Lindo"',
+          caption: '3 strums a bar, the 1 first · G · C · D7 · G, two bars each · the chorus chords of "Cielito Lindo"',
+          caption_es: '3 rasgueos por compás, el 1 primero · G · C · D7 · G, dos compases cada uno · los acordes del coro de "Cielito Lindo"',
           phrases: [   // two phrases of four bars, so each tab row is two whole bars (see the comment above)
             { notes: [
               { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67] },
@@ -10032,8 +10032,8 @@ window.CLASS_ACTIVITIES = [
         text:    'Play all eight bars without stopping and raise the BPM by 10 three times.',
         text_es: 'Toca los ocho compases sin detenerte y sube el BPM 10 puntos tres veces.',
         tab: {
-          caption: 'The 1 is every third strum · G · C · D7 · G, two bars each · the chorus chords of "Cielito Lindo"',
-          caption_es: 'El 1 es cada tercer rasgueo · G · C · D7 · G, dos compases cada uno · los acordes del coro de "Cielito Lindo"',
+          caption: '3 strums a bar, the 1 first · G · C · D7 · G, two bars each · the chorus chords of "Cielito Lindo"',
+          caption_es: '3 rasgueos por compás, el 1 primero · G · C · D7 · G, dos compases cada uno · los acordes del coro de "Cielito Lindo"',
           linesPerPage: 1,   // one row (two bars) a page, so Mark complete stays above the pinned Got it row (see above)
           phrases: [
             { notes: [
@@ -10721,8 +10721,8 @@ window.CLASS_ACTIVITIES = [
         },
         {
           label: 'Chorus 1', label_es: 'Coro 1',
-          caption: 'Chorus 1 · A, then D, G, D, three times · then A and D', caption_es: 'Coro 1 · A, luego D, G, D, tres veces · luego A y D',
-          caption_power: 'Chorus 1 · A5, then D5, G5, D5, three times · then A5 and D5', caption_power_es: 'Coro 1 · A5, luego D5, G5, D5, tres veces · luego A5 y D5',
+          caption: 'Chorus 1 · A, then D, G, D, three times · then A, D and A', caption_es: 'Coro 1 · A, luego D, G, D, tres veces · luego A, D y A',
+          caption_power: 'Chorus 1 · A5, then D5, G5, D5, three times · then A5, D5 and A5', caption_power_es: 'Coro 1 · A5, luego D5, G5, D5, tres veces · luego A5, D5 y A5',
           fromBar: 26, bars: 9,
           notes: [
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 4 },

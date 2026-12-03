@@ -1359,7 +1359,9 @@ async function strumWalk(page, run, events, stats) {
              slider's tempo, plus one second, and never less than the 2.4 s above. */
           const litBpm = (await run('strum:lit-bpm:' + w, `(() => { const r = document.querySelector('.ca-card[open] .ca-step[data-idx="${st.i}"] .tab--strum input[type="range"]'); return r ? +r.value : 0; })()`, 10)) || 60;
           const hitAt = [...String(st.pattern)].map((c, k) => (c === 'D' || c === 'U') ? k : -1).filter(k => k >= 0);
-          const gapEighths = hitAt.length > 1 ? hitAt[1] - hitAt[0] : 8;
+          /* Counted from ▶ Play, not from the first strum (review 2026-12-03, R2-7): a pattern that opens on a rest
+             has its second strum that much later. Every pattern on the site opens on a strum today. */
+          const gapEighths = hitAt.length > 1 ? hitAt[1] : hitAt[0] + 8;
           const litPolls = Math.max(12, Math.ceil((gapEighths * 30 / litBpm + 1 - 1.3) / 0.2));
           for (let i = 0; i < litPolls && lit && lit.length === 1 && lit[0] === 0; i++) { await sleep(200); lit = await litNow(); }
           if (!lit || lit.length !== 1 || !(lit[0] >= 1 && lit[0] < hits)) fail(w, 'after 1.3 to ' + (1.3 + litPolls * 0.2).toFixed(1) + ' s of ▶ Play strum the lit arrows are ' + JSON.stringify(lit) + ', expected one, past the first');
@@ -1381,7 +1383,13 @@ async function strumWalk(page, run, events, stats) {
           /* 2026-12-03: a pattern with no up strum ('D.......', 'D.D.D.D.': the Unit 4 chord cards) has nothing quieter to
              compare with: there every strum heard must be the same loudness (one gain). A pattern with an up strum keeps
              the old rule unchanged. */
-          else if (!String(st.pattern).includes('U')) { if (gset.length !== 1) fail(w, 'an all-down pattern played strums at ' + JSON.stringify(rec.gains) + ', expected every down strum at one loudness'); }
+          /* That one gain must be a DOWN strum's (review 2026-12-03, R2-6): chordGain(strings) × STRUM_DOWN_GAIN for
+             some string count 1 to 6, so an all-down step also fails when its strums play at the up gain or unmarked. */
+          else if (!String(st.pattern).includes('U')) {
+            const downGains = await run('strum:down-gains:' + w, `[1, 2, 3, 4, 5, 6].map(n => +(chordGain(n) * STRUM_DOWN_GAIN).toFixed(4))`, 10);
+            if (gset.length !== 1) fail(w, 'an all-down pattern played strums at ' + JSON.stringify(rec.gains) + ', expected every down strum at one loudness');
+            else if (!downGains || !downGains.includes(gset[0])) fail(w, 'an all-down pattern played its strums at gain ' + gset[0] + ', expected a down strum\'s gain, one of ' + JSON.stringify(downGains));
+          }
           else if (gset.length !== 2 || Math.abs(gset[0] / gset[1] - 1.25 / 0.8) > 0.02 || rec.gains[0] !== gset[0]) fail(w, 'down/up strum loudness was ' + JSON.stringify(rec.gains) + ', expected a louder first (down) strum and quieter up strums, ratio 1.56');
           /* ▶ Play clicks opens the site's Metronome at the card's slider tempo (60 by default), in 4/4, running (2026-11-04, tempo 2026-11-06). The meter is parked
              in 6/8 first (setMetroMeter(6); no buttons since 2026-11-25) so "put back to one click per beat" is tested. */
