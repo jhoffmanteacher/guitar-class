@@ -709,12 +709,13 @@ async function chartCases(consoleSrc, check){
     {
       const gd = (shapes, v) => ({ capo: 4, beat: { meter: '4/4', bpm: 100, anchor: 0.5, pins: [] }, chart: { meter: '4/4', sections: [{ name: 'verse', bars: ['G', 'C', 'D', 'Em'] }], shapes }, level: { versions: v } });
       const sg = JSON.parse(JSON.stringify(run('sbSongOf')(gd(undefined, 'power')).chords)), row = run('sbPowerRowsHtml')(gd(undefined, 'power'), '');
-      const imp = run('sbPowerRowsHtml')(gd({ D5: { full: { frets: [10, 12, 12, null, null, null] }, power: { frets: [10, 12, 12, null, null, null] } } }, 'power'), '').replace(/<[^>]+>/g, ' ');
+      const imp = run('sbPowerRowsHtml')(gd({ D: { power: { frets: [10, 12, 12, null, null, null] } } }, 'power'), '').replace(/<[^>]+>/g, ' ');
       const text = row.replace(/<[^>]+>/g, ' ');
       const dRow = (/D5[\s\S]*?(?=E5|$)/.exec(text) || [''])[0];
-      check('power row, capo 4, G C D Em: D5 has no spot under fret 7 and plays at the A string\'s fret 5 (the neck\'s 9); its row says so and never "moved under", nor does an imported D5 at fret 10; G5, C5 and E5 fit; the footer says "where a spot fits"',
-        JSON.stringify(sg.D.power.frets) === '[null,5,7,7,null,null]' && /No spot keeps D5 under fret 7 with the capo on fret 4: it plays at fret 5 \(the neck's fret 9\)/.test(dRow) && !/moved under/.test(text)
-        && /No spot keeps D5 under fret 7/.test(imp) && !/moved under/.test(imp) && (text.match(/No spot keeps/g) || []).length === 1 && /Nothing goes above fret 10 where a spot fits/.test(text),
+      check('power row, capo 4, G C D Em: D5 has no spot under fret 7 and plays the A string\'s frets 5 to 7 (the neck\'s 9 to 11); its row says so and never "moved under"; an imported D at fret 10 says "Was at fret 10." and the same; capo 9 E5 says "the open strings to fret 2"; G5, C5 and E5 fit; the footer says "where a spot fits"',
+        JSON.stringify(sg.D.power.frets) === '[null,5,7,7,null,null]' && /No spot keeps D5 under fret 7 with the capo on fret 4: it plays frets 5 to 7 \(the neck's frets 9 to 11\)/.test(dRow) && !/Was at fret/.test(dRow) && !/moved under/.test(text)
+        && /Was at fret 10\. No spot keeps D5 under fret 7 with the capo on fret 4: it plays frets 5 to 7/.test(imp) && !/moved under/.test(imp)
+        && /it plays the open strings to fret 2 \(the neck's frets 9 to 11\)/.test(run('sbPowerRowsHtml')(Object.assign(gd(undefined, 'power'), { capo: 9, chart: { meter: '4/4', sections: [{ name: 'verse', bars: ['E'] }] } }), '')) && (text.match(/No spot keeps/g) || []).length === 1 && /Nothing goes above fret 10 where a spot fits/.test(text),
         JSON.stringify({ D: sg.D.power.frets, text: text.replace(/\s+/g, ' ').slice(0, 400), imp: imp.replace(/\s+/g, ' ').slice(0, 300) }));
     }
     check(`power row: an imported A5 / A / Am (power shape only, full only, both) at Full / Power / Both: the row selects the spot the card plays (${n - off.length} of ${n})`,

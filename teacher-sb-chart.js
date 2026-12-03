@@ -291,6 +291,11 @@ function sbPowerSpots(pc, capo){
   const low = (a, b) => Number(a.at.slice(1)) - Number(b.at.slice(1));
   return out.length ? out.sort(low) : all.sort(low).slice(0, 1);
 }
+/* A shape's frets as words, `add` frets up the neck: "frets 5 to 7", or "the open strings to fret 2" from an open root. */
+function sbFretSpan(shape, add){
+  const f = shape.frets.filter(x => typeof x === 'number'), lo = Math.min(...f), hi = Math.max(...f);
+  return lo + add === 0 ? `the open strings to fret ${hi + add}` : `frets ${lo + add} to ${hi + add}`;
+}
 function sbSpotLabel(at){ const f = Number(at.slice(1)); return (at[0] === 'E' ? 'Low E string' : 'A string') + (f ? `, fret ${f}` : ', open'); }
 function sbFretsTooHigh(shape, capo){ const cap = sbPowerCap(capo); return !!(shape && Array.isArray(shape.frets) && shape.frets.some(f => typeof f === 'number' && f > cap)); }
 /* A shape → its spot ('A7'), or '' when it is not one of the builder's three-string spots. */
@@ -646,7 +651,7 @@ function sbPowerRowsHtml(d, off){
       ? `<span class="sb-hint" style="margin:0">Was at fret ${lowest(have)}: moved under fret ${sbPowerCap(d.capo) + 1}.</span>` : '';
     if(noFit) anyNoFit = true;
     const over = noFit
-      ? `<span class="sb-hint" style="margin:0">No spot keeps ${escHtml(pn)} under fret ${sbPowerCap(d.capo) + 1} with the capo on fret ${d.capo}: it plays at fret ${lowest(now)} (the neck's fret ${lowest(now) + d.capo}).</span>` : '';
+      ? `<span class="sb-hint" style="margin:0">${sbFretsTooHigh(have, d.capo) && JSON.stringify(now.frets) !== JSON.stringify(have.frets) ? `Was at fret ${lowest(have)}. ` : ''}No spot keeps ${escHtml(pn)} under fret ${sbPowerCap(d.capo) + 1} with the capo on fret ${d.capo}: it plays ${sbFretSpan(now, 0)} (the neck's ${sbFretSpan(now, d.capo)}).</span>` : '';
     /* Both versions of an imported 5 chord whose two shapes differ: the row is the power one, so it says the full one is elsewhere. */
     const fullAway = c.q === '5' && lv.versions === 'both' && own && own.full && own.power
       && JSON.stringify(sbPowerShapeFor(n, own.full, ch.powerAt, d.capo).frets) !== JSON.stringify(now.frets)
