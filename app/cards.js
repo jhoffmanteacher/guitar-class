@@ -511,7 +511,7 @@ function pcTabHtml(a, L, preview){
       + `<span class="pc-speed-track" aria-hidden="true"><span class="pc-speed-knob"></span></span></button>`
     : '';
   return `<div class="tab pc-tab${countsOn ? ' counts-on' : ''}"><div class="tab-head"><span class="tab-icon">${PC_TAB_ICON}</span><span class="tab-title">${escHtml(title)}</span>${countsSw}<span class="tab-kind">${t('tab.label')}</span></div>`
-    + `<div class="tab-body"><p class="pc-status" aria-live="polite"></p>${chips}${pages}${pager}</div></div>`;
+    + `<div class="tab-body"><p class="pc-status" aria-live="polite"></p>${chips ? pcMoreBtnHtml() : ''}${chips}${pages}${pager}</div></div>`;
 }
 /* No checklist on a practice card (Jonathan, 2026-11-10: "get rid of the
    checklists on the activities. only have mark complete or next step"). The
@@ -636,6 +636,8 @@ function pcStop(){
   if(root && root.isConnected){
     const btn = root.querySelector('.pc-play');
     if(btn){ btn.innerHTML = pcPlayBtnHtml(false); btn.classList.remove('playing'); }
+    delete root.dataset.playing;       // WHILE THE SONG PLAYS: everything the play folded comes back (styles.css)
+    pcMoreSet(root, false);            // and Show controls starts closed on the next play
     root.querySelectorAll('.beat-now').forEach(el => el.classList.remove('beat-now'));
     root.querySelectorAll('.pc-rep').forEach(el => { el.hidden = true; el.textContent = ''; });
     if(typeof pcSheetStopped === 'function') pcSheetStopped(root);   /* app/cards-sheet.js (W24 R1-1) */
@@ -644,6 +646,24 @@ function pcStop(){
   pcSyncBarStop();
   // RECORD AND COMPARE (app/cards-rec.js): a Record mine pass stops its recorder with the band, on every way out.
   if(st.recPass && typeof pcRecPassStopped === 'function') pcRecPassStopped(st);
+}
+/* WHILE THE SONG PLAYS (2026-12-03, website ideas item 1; Jonathan picked "Add a Show controls button"). From Play
+   to Stop the card folds its directions line, section buttons, Loop this part / Build up speed and a sheet's caption
+   (styles.css, data-playing). "Show controls" sits on the status line of a card with section buttons, only while
+   the song plays: it opens them again (data-unfold) and reads "Hide controls". A section tapped with them open keeps
+   them open (pcStart); Stop closes it, so the next Play starts folded. */
+function pcMoreBtnHtml(){
+  return `<button type="button" class="pc-more" aria-expanded="false" onclick="pcMore(this)">${escHtml(t('pc.showControls'))}</button>`;
+}
+function pcMoreSet(root, on){
+  if(!root || !root.dataset) return;
+  if(on) root.dataset.unfold = '1'; else delete root.dataset.unfold;
+  const b = root.querySelector ? root.querySelector('.pc-more') : null;
+  if(b){ b.setAttribute('aria-expanded', on ? 'true' : 'false'); b.textContent = t(on ? 'pc.hideControls' : 'pc.showControls'); }
+}
+function pcMore(btn){
+  const root = btn && btn.closest('.pc');
+  if(root) pcMoreSet(root, root.dataset.unfold !== '1');
 }
 /* Stop in the sticky bar while a practice card's song plays (Jonathan,
    2026-09-30). pcFollow scrolls the card's own Play/Stop off the top of a
@@ -794,6 +814,7 @@ function pcStart(root, si, rep, keepBuild, recPass){
   const fromTop = !!root && root.dataset.fromTop === '1';   // set by Play (pcToggle) for this one start; any other start clears it
   if(root) delete root.dataset.fromTop;
   if(window.coachMicLive) return;      // same guard as snipToggle: never play into a live mic
+  const keepShown = !!root && root.dataset.unfold === '1' && !!pcState && pcState.root === root;   // WHILE THE SONG PLAYS: a section tapped with the controls shown keeps them shown
   if(typeof stopAllDemoAudio === 'function') stopAllDemoAudio();   // includes pcStop()
   const a = pcActivity(root);
   const L = a && pcLayout(a);
@@ -822,6 +843,8 @@ function pcStart(root, si, rep, keepBuild, recPass){
                loopSi: root.dataset.loop === '1' ? si : -1, loopTo: rd ? rd.to : pcReleaseLapsAll(root, fromTop, si, recPass) ? L.sections.length - 1 : si, build, laps: 0, recPass: recPass || null,
                passFrom: L.sections[si].fromBar + fromRep * L.sections[si].bars - L.firstBar };   // where this pass began, in window bars (THE LEAD)
   pcState = st;
+  root.dataset.playing = '1';          // WHILE THE SONG PLAYS: the card folds its directions, section buttons and switches (styles.css); pcStop unfolds them
+  if(keepShown) pcMoreSet(root, true);
   if(typeof fadeStarted === 'function') fadeStarted(st);   // MEMORY FADE (app/fade.js): the loop on, or the last time through ending at its end
   const btn = root.querySelector('.pc-play');
   if(btn){ btn.innerHTML = pcPlayBtnHtml(true); btn.classList.add('playing'); }

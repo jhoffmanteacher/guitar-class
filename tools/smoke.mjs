@@ -1702,7 +1702,9 @@ async function noChecklistWalk(page, run, events, stats) {
    Stop state) and Space again stops; < then > move the speed control one stop and back (the card opens on Normal,
    the top stop, so > first must leave it there; a card opening lower gets > then <); a MOUSE click on a section
    chip leaves the focus on <body> once the press is over, so Space then stops instead of restarting that section;
-   a reload brings the card back at its first speed (nothing persisted). LOOP THIS PART / BUILD UP SPEED
+   a reload brings the card back at its first speed (nothing persisted). WHILE THE SONG PLAYS (styles.css, 2026-12-03):
+   the directions, section chips, Loop this part and the pager are shown as the card opens, fold while it plays (Space,
+   a chip) and come back on Stop. LOOP THIS PART / BUILD UP SPEED
    (app/cards-loop.js, 2026-11-14): both open off; a mouse click on Loop turns it on, L turns it off and on again, a
    click on Build turns Build on with Stay at this speed shown and the speed control on its slowest stop; after the
    reload both are off again and the speed is back on its first stop (nothing stored). It starts from a fresh page and puts the
@@ -1730,7 +1732,21 @@ async function cardKeysWalk(page, run, events, stats, base) {
       speed: r ? r.value : (root ? root.dataset.slow : null), focus: !a || a === document.body ? 'body' : a.className || a.tagName,
       loop: root ? [root.dataset.loop || '', (root.querySelector('.pc-loop-sw[data-loop-sw="loop"]') || {}).getAttribute ? root.querySelector('.pc-loop-sw[data-loop-sw="loop"]').getAttribute('aria-checked') : 'none'].join('/') : null,
       build: root ? [root.dataset.build || '', (root.querySelector('.pc-loop-sw[data-loop-sw="build"]') || {}).getAttribute ? root.querySelector('.pc-loop-sw[data-loop-sw="build"]').getAttribute('aria-checked') : 'none'].join('/') : null,
-      hold: root && root.querySelector('.pc-loop-sw[data-loop-sw="hold"]') ? (root.querySelector('.pc-loop-sw[data-loop-sw="hold"]').hidden ? 'hidden' : 'shown') : null }; })()`;
+      hold: root && root.querySelector('.pc-loop-sw[data-loop-sw="hold"]') ? (root.querySelector('.pc-loop-sw[data-loop-sw="hold"]').hidden ? 'hidden' : 'shown') : null,
+      fold: root ? ['.pc-dir', '.pc-sec', '.pc-loop-sw[data-loop-sw="loop"]', '.pc-pager'].map(q => { const e = root.querySelector(q); return !e ? 'none' : e.getClientRects().length ? 'shown' : 'hidden'; }).join('/') : null,
+      more: root && root.querySelector('.pc-more') ? (root.querySelector('.pc-more').getClientRects().length ? root.querySelector('.pc-more').getAttribute('aria-expanded') + ':' + root.querySelector('.pc-more').textContent : 'hidden') : 'none' }; })()`;
+  /* WHILE THE SONG PLAYS (styles.css, 2026-12-03): the directions, the section chips, Loop this part and the pager fold
+     from Play to Stop, and come back on Stop. */
+  const SHOWN = 'shown/shown/shown/shown', FOLDED = 'hidden/hidden/hidden/hidden', OPENED = 'shown/shown/shown/hidden';
+  const clickMore = async () => {
+    const at = await run('keys:more-at', `(() => { const b = document.querySelector('.ca-card[open][data-id="${ID}"] .pc-more'); if (!b || !b.getClientRects().length) return null; b.scrollIntoView({ block: 'center' }); const q = b.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; })()`, 100);
+    if (!at) return false;
+    await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y });
+    await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: at.x, y: at.y, button: 'left', buttons: 1, clickCount: 1 });
+    await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: at.x, y: at.y, button: 'left', buttons: 0, clickCount: 1 });
+    await sleep(300);
+    return true;
+  };
   const OFF = '/false', ON1 = '1/true';
   const clickSw = async (name) => {
     const at = await run('keys:loop-at:' + name, `(() => { const b = document.querySelector('.ca-card[open][data-id="${ID}"] .pc-loop-sw[data-loop-sw="${name}"]'); if (!b) return null; b.scrollIntoView({ block: 'center' }); const q = b.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; })()`, 100);
@@ -1754,9 +1770,24 @@ async function cardKeysWalk(page, run, events, stats, base) {
     await key(' ');
     const s1 = await run('keys:space-play', state, 10);
     if (!s1 || !s1.playing || !s1.stopLabel) fail('space-play', `Space with the focus on the page did not start ${ID} (the Play button should show Stop): ${JSON.stringify(s1)}`);
+    if (s0.fold !== SHOWN) fail('fold-open', `${ID} should open with its directions, section chips, Loop this part and pager shown (${SHOWN}): ${JSON.stringify(s0)}`);
+    if (s1 && s1.playing && s1.fold !== FOLDED) fail('fold-play', `while ${ID} plays, its directions, section chips, Loop this part and pager should fold (${FOLDED}): ${JSON.stringify(s1)}`);
+    if (s0.more !== 'hidden') fail('more-stopped', `${ID}'s Show controls should show only while the song plays: ${JSON.stringify(s0)}`);
+    if (s1 && s1.playing && s1.more !== 'false:Show controls') fail('more-play', `while ${ID} plays, Show controls should show, closed: ${JSON.stringify(s1)}`);
+    /* Show controls (Jonathan, 2026-12-03): a mouse click opens the fold without stopping (the pager stays folded),
+       a second click closes it, and Space still stops (the click leaves the focus on the page). */
+    if (!(await clickMore())) fail('more-click', `${ID} has no Show controls to click while it plays`);
+    else {
+      const m1 = await run('keys:more-open', state, 10);
+      if (!m1 || !m1.playing || m1.fold !== OPENED || m1.more !== 'true:Hide controls' || m1.focus !== 'body') fail('more-open', `Show controls should open the fold (${OPENED}) while ${ID} keeps playing, read "Hide controls" and leave the focus on the page: ${JSON.stringify(m1)}`);
+      await clickMore();
+      const m2 = await run('keys:more-close', state, 10);
+      if (!m2 || !m2.playing || m2.fold !== FOLDED || m2.more !== 'false:Show controls') fail('more-close', `Hide controls should fold ${ID} again while it plays (${FOLDED}): ${JSON.stringify(m2)}`);
+    }
     await key(' ');
     const s2 = await run('keys:space-stop', state, 10);
     if (!s2 || s2.playing || s2.stopLabel) fail('space-stop', `a second Space did not stop ${ID}: ${JSON.stringify(s2)}`);
+    if (s2 && !s2.playing && s2.fold !== SHOWN) fail('fold-stop', `Stop should bring back ${ID}'s directions, section chips, Loop this part and pager (${SHOWN}): ${JSON.stringify(s2)}`);
     /* > and <: one stop each way from where the card opens, then back. Cards open on Normal (1x), the TOP stop, since
        66b5585 (PC_START_NORMAL), so there < goes first and > must also do nothing more at the top. */
     const top = await run('keys:speed-max', `(() => { const r = document.querySelector('.ca-card[open][data-id="${ID}"] .pc .pc-speed-range'); return r ? r.max : null; })()`, 10);
@@ -1797,6 +1828,7 @@ async function cardKeysWalk(page, run, events, stats, base) {
       await sleep(300);
       const c1 = await run('keys:chip-clicked', state, 10);
       if (!c1 || !c1.playing || c1.focus !== 'body') fail('chip-click', `a mouse click on a section chip should play from it and leave the focus on the page: ${JSON.stringify(c1)}`);
+      if (c1 && c1.playing && c1.fold !== FOLDED) fail('fold-chip', `a section chip starts ${ID}, so the card should fold (${FOLDED}): ${JSON.stringify(c1)}`);
       await key(' ');
       const c2 = await run('keys:chip-space', state, 10);
       if (!c2 || c2.playing) fail('chip-space', `Space after a mouse click on a section chip did not stop the card (it pressed the chip again?): ${JSON.stringify(c2)}`);

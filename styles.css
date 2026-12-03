@@ -4181,6 +4181,32 @@ span.tab-count-held{margin-left:var(--sp-4)}
 .pc-loop-sw[aria-checked="true"] .pc-loop-knob{left:21px}
 .pc-loop-sw[aria-checked="true"] .pc-loop-lab{color:var(--text);font-weight:700}
 .pc-loop-sw:focus-visible{outline:2px solid var(--blue-text);outline-offset:2px}
+/* WHILE THE SONG PLAYS (2026-12-03, website ideas item 1: at 1366x657 a playing lyric sheet showed one line of
+   words under the controls). From Play to Stop (data-playing, set by pcStart and cleared by pcStop in app/cards.js)
+   the card folds the directions line, the "Tap a section" hint, the section buttons with Loop this part / Build up
+   speed, the TAB's Previous / Next (the song turns the pages while it plays) and a sheet's caption, so the music
+   starts right under the player row. The player row (Stop, Metronome, speed, Guitar), the view switch, the status
+   line, the TAB head, "This bar", the Record row and the Memory fade bar stay. The keys still work (Space, the
+   arrows, < >, L). Stop brings everything back. Must come after .pc-tab .tab-body > .pc-secs{display:contents}.
+   "Show controls" (.pc-more, pcMore in app/cards.js; only on a card with section buttons, only while it plays) opens
+   the fold again (data-unfold) without stopping; the TAB's Previous / Next stay folded (they do nothing while the
+   song plays), and the button takes their place at the end of the status line. On a sheet it floats right of the
+   status line. */
+.pc[data-playing="1"]:not([data-unfold="1"]) > .pc-dir,
+.pc[data-playing="1"]:not([data-unfold="1"]) .pc-hint,
+.pc[data-playing="1"]:not([data-unfold="1"]) .pc-secs,
+.pc[data-playing="1"]:not([data-unfold="1"]) .pc-tab .tab-body > .pc-secs,
+.pc[data-playing="1"] .pc-pager,
+.pc[data-playing="1"]:not([data-unfold="1"]) .pc-sheet-title{display:none}
+.pc-more{font-family:inherit;font-size:var(--fs-13);font-weight:600;min-height:30px;padding:0 var(--sp-12);border:1px solid var(--border2);border-radius:999px;background:var(--bg2);color:var(--text2);cursor:pointer}
+.pc-more:hover{background:var(--bg3)}
+.pc-more[aria-expanded="true"]{background:var(--purple-bg);border-color:var(--purple-accent);color:var(--purple-text)}
+.pc-more:focus-visible{outline:2px solid var(--blue-text);outline-offset:2px}
+.pc:not([data-playing="1"]) .pc-more{display:none}
+.pc-tab .tab-body > .pc-more{order:1;margin:0 0 0 auto}
+.pc-sheet > .pc-more{float:right;margin:0 0 0 var(--sp-10)}
+.pc[data-playing="1"] .pc-sheet > .pc-more + .pc-status:not(:empty){display:flex;align-items:center;min-height:30px;margin-top:0}
+.pc-sheet > .pc-hint,.pc-sheet > .pc-secs,.pc-sheet > .pc-sheet-bar{clear:right}
 /* Finished-activities group (renderClassActivities/caFinishedGroupHtml) —
    a plain <details>, closed by default, holding the same .ca-card markup
    as the main list. Deliberately quieter than .ca-card: no left accent, so
