@@ -42,8 +42,9 @@
    apart. A note between two recordings is the nearest one played faster or
    slower by at most a semitone and a half. They load on the console only, the
    first time a game of this kind is on the strip (about 1 MB), and stay
-   decoded. If they cannot load, a plain synthesised piano-like tone plays so
-   the round still works, and the strip says so.
+   decoded. If they cannot load, or are not there 4 s after "Play the notes"
+   (LQ_HL_LOAD_WAIT), a plain synthesised piano-like tone plays so the round
+   still works, and the strip says so.
    The first note starts LQ_HL_LEAD seconds after the question opens, so the
    games' music (teacher-livemusic.js, a 0.7 s fade-out because this quiz is
    `quiet`) is gone before the first note sounds.
@@ -133,6 +134,20 @@ function lqHlLoad(){
   });
   return lqHlLoading;
 }
+// "Play the notes" waits for the piano at most LQ_HL_LOAD_WAIT ms: a download that never settles must not block the
+// round, so the backup tone plays and the load keeps going for the next round. After one such wait the next presses
+// do not wait again until the load settles (lqHlLoadSlow).
+const LQ_HL_LOAD_WAIT = 4000;
+let lqHlLoadSlow = false;
+function lqHlLoadOrWait(){
+  const load = lqHlLoad();
+  if(lqHlBuffers) return load;
+  if(lqHlLoadSlow && lqHlLoading) return Promise.resolve(false);
+  return new Promise(res => {
+    const t = setTimeout(() => { lqHlLoadSlow = true; lqHlRepaint(); res(false); }, LQ_HL_LOAD_WAIT);
+    load.then(v => { clearTimeout(t); lqHlLoadSlow = false; res(v); });
+  });
+}
 // Starts the load the first time the strip shows this game. A failed load is not retried by repaints, only by a Play press.
 let lqHlWarmed = false;
 function lqHlWarm(){
@@ -213,20 +228,34 @@ let lqHlOpening = false;
 // "Play the notes": picks a pair, opens the next question and plays it.
 async function lqTeacherOpenHilo(){
   const s = lqTSession;
-  if(!s || lqHlOpening || lqTBusy || !lqQuiz(s.quizId).hilo) return;
+  // Only from the lobby or after a Reveal (where the strip shows the button): a press that lands while a question is
+  // open (a strip not yet repainted) does nothing, so the open round keeps its pair and its Reveal.
+  if(!s || lqHlOpening || lqTBusy || !lqQuiz(s.quizId).hilo || (s.state !== 'lobby' && s.state !== 'reveal')) return;
   const next = s.state === 'lobby' ? 0 : Number(s.qIndex) + 1;
   if(Number(s.totalQ) > 0 && next >= Number(s.totalQ)) return;
   lqHlOpening = true;
   try {
-    await lqHlLoad();                       // the first time it can take a second; the question opens only once the piano is ready
-    if(lqTSession !== s && (!lqTSession || lqTSession.sessionId !== s.sessionId)) return;   // the game changed meanwhile
+    // The first time it can take a second: the question opens once the piano is ready, or after LQ_HL_LOAD_WAIT
+    // with the backup tone.
+    await lqHlLoadOrWait();
+    // Read the game again: it may have changed, closed or moved on (another console) while the piano loaded. Only a
+    // game in its lobby or after a Reveal opens a question; an open question's pair is never replaced.
+    // The teacher left the Live view during the wait (setTeacherView stopped its sound): open nothing, play nothing.
+    if(typeof teacherView !== 'undefined' && teacherView !== 'livequiz') return;
+    const cur = lqTSession;
+    if(!cur || cur.sessionId !== s.sessionId || (cur.state !== 'lobby' && cur.state !== 'reveal')) return;
+    const at = cur.state === 'lobby' ? 0 : Number(cur.qIndex) + 1;
+    if(Number(cur.totalQ) > 0 && at >= Number(cur.totalQ)) return;
     if(lqHlHist.sessionId !== s.sessionId) lqHlHist = { sessionId: s.sessionId, items: [] };
     const p = lqHlPick(lqTHlLevel, lqHlHist.items);
     // Set BEFORE the write: the snapshot that paints the question's strip can arrive before the write resolves.
-    lqHlRound = { key: s.sessionId + '#' + next, a: p.a, b: p.b };
+    const mine = { key: s.sessionId + '#' + at, a: p.a, b: p.b };
+    lqHlRound = mine;
     const ok = await lqTeacherNext();
-    if(ok !== true){ lqHlRound = null; return; }
+    if(ok !== true){ if(lqHlRound === mine) lqHlRound = null; return; }
     lqHlHist.items.push({ size: p.size, dir: p.dir });
+    // Left the Live view while the question was written: the round is open (Play again works on return), but no sound.
+    if(typeof teacherView !== 'undefined' && teacherView !== 'livequiz') return;
     lqHlPlay(p.a, p.b);
   } finally {
     lqHlOpening = false;
@@ -251,6 +280,7 @@ function lqHlStatusHtml(){
   let msg;
   if(lqHlBuffers) msg = 'Piano ready.';
   else if(lqHlLoadErr) msg = 'Piano recordings not loaded (' + lqHlLoadErr + '): a plain backup sound plays.';
+  else if(lqHlLoadSlow) msg = 'The piano recordings are slow to load: a plain backup sound plays until they arrive.';
   else msg = 'Loading the piano…';
   return `<div class="lq-ctl-hint">${escHtml(msg)}</div>`;
 }

@@ -808,7 +808,7 @@ function pcStart(root, si, rep, keepBuild, recPass){
   const src = snippetSrc(L.tr, slow, guitar);
   if(recPass){ recPass.slow = slow; recPass.rate = pcRate(root); }
   // A private song not on this page yet: "Loading the song… 40%", then this press again (SONG FILES).
-  if(songFileNeedsLoad(src)){ songFileWaitThen(root, src, () => { if(fromTop) root.dataset.fromTop = '1'; pcStart(root, si, rep); }, pcWaitUi(root)); return; }
+  if(songFileNeedsLoad(src)){ songFileWaitThen(root, src, () => { if(fromTop) root.dataset.fromTop = '1'; pcStart(root, si, rep, keepBuild, recPass); }, pcWaitUi(root)); return; }
   const audio = new Audio();
   audio.preload = 'auto';
   audio.loop = false;                  // the window is looped (or stopped) by hand, in pcFrame

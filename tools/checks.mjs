@@ -7576,7 +7576,7 @@ function checkTitleHeadings() {
           ['Completed: an older module holding a Level up swap', 'done', 4, [], null, { from: 'b4', to: 'z' }, true],
           ['Unfinished: an older module when the open card and the swap are in other modules', 'todo', 4, [], 'a5', { from: 'a3', to: 'z' }, false]];
         for (const [what, foldName, num, toggles, openId, swap, want] of cases) {
-          const c = vm.createContext({ caOpenId: openId, caOpenRec: null, caModFoldOpen: {}, caFinishedOpen: false, snipState: null, pcState: null, songFileCancelWaitIn() {},
+          const c = vm.createContext({ caOpenId: openId, caOpenRec: null, caModFoldOpen: {}, caFinishedOpen: false, snipState: null, pcState: null, songFileCancelWaitIn() {}, caStopRoundsIn() {},
             escAttr: x => String(x).replace(/"/g, '&quot;'), escHtml: x => String(x), t: k => k, tf: (o, f) => o[f], caIsVisible: () => true, classActivities: {}, caActivityCardHtml: a => `<CARD ${a.id}/>`, caKindRowHtml: a => `<CARD ${a.id}/>` });
           vm.runInContext(prelude, c);
           for (const [tFold, tNum, tOpen] of toggles) {
@@ -8816,7 +8816,7 @@ const TYPED_VISIBLE_FLOOR = 20;   // steps with a short response the ladder show
 const TYPED_TEXT_RE = [
   // "the box" alone is also the pentatonic shape, and lower-case "abajo," a down-strum: neither is matched.
   /\btyp(?:e|ed|es|ing)\b(?! of\b)/i, /\bbox (?:below|above)\b/i, /\bwhat you (?:wrote|typed)\b/i,
-  /(?:^|[.:]\s*)Below,\s/, /\(or type\b/i,
+  /(?:^|[.:]\s*)Below,\s/, /\(or type\b/i, /\bwrit(?:e|es|ing)\b[^.]{0,80}\bbelow\b/i,
   /\ben el (?:cuadro|recuadro)\b/i, /\bcuadro de (?:abajo|arriba)\b/i, /\bescrib\w*\b[^.]{0,80}\babajo\b/i, /\banót\w*/i,
   /(?:^|[.:]\s*)Abajo,\s/, /\blo que (?:escribiste|tecleaste)\b/i, /\bteclea\w*/i, /\(o escribe\b/i,
 ];
@@ -12274,10 +12274,11 @@ function checkReleaseDay(ctx) {
    - the passage (pcRecPass): ca-18 before any tap is the Chorus (window bars 20..28), a tap picks Intro (..4) or the
      2 Verses with both reps (..20); ca-54 is one time through its round, Verse + Chorus (..24); the cap is 90 s (75 until 2026-11-30);
    - the four files of both cards play with no private-song wait (a recording pass never falls back to a plain play);
+     and a pcStart that does wait for a private song restarts the same run (keepBuild and recPass passed through);
    - app/cards-rec.js (comments left out) has no fetch, XHR, beacon, socket, Firebase / Firestore, localStorage,
      sessionStorage, IndexedDB, Cache Storage, download attribute or <a> link: nothing of a take is saved or sent.
    The browser walks: tools/smoke.mjs recordCompareWalk, tools/stop-loop.mjs rec@card / model@card. */
-const FT_CARDS = ['ca-18', 'ca-54'], FT_ASSERTS = 174;   // 2026-12-01: +16, ca-59..ca-62 drawn EN + ES, student and preview.  2026-12-01: -4, ca-56 deleted (folded into ca-54). 2026-11-30: +4, ca-58 drawn EN + ES, student and preview
+const FT_CARDS = ['ca-18', 'ca-54'], FT_ASSERTS = 175;   // 2026-12-03: +1, pcStart's song-file wait restarts the same run (keepBuild, recPass). 2026-12-01: +16, ca-59..ca-62 drawn EN + ES, student and preview.  2026-12-01: -4, ca-56 deleted (folded into ca-54). 2026-11-30: +4, ca-58 drawn EN + ES, student and preview
 function checkRecordCompare(ctx, i18nTable) {
   head('1ft. Record and compare: Record mine / Play mine / Play the model on ca-18 and ca-54 only; one passage; nothing saved or sent');
   let bad = 0, asserts = 0;
@@ -12324,6 +12325,20 @@ function checkRecordCompare(ctx, i18nTable) {
     is(p54.from === 0 && p54.to === 1 && p54.endBars === 24 && p54.label === 'Verse + Chorus', `ca-54 must record one time through its round, verse and chorus, to bar 24: ${J(p54)}`);
     const priv = JSON.parse(run(`JSON.stringify(${J(FT_CARDS)}.flatMap(id => { const t = SNIPPET_TRACKS[CLASS_ACTIVITIES.find(x => x.id === id).card.track]; return [[1,1],[1,0],[0,1],[0,0]].map(([s, g]) => [id, snippetSrc(t, !!s, !!g), songFileNeedsLoad(snippetSrc(t, !!s, !!g))]); }))`));
     is(priv.length === 8 && priv.every(r => r[2] === false), `every file of ca-18 and ca-54 must play with no private-song wait (a recording pass is never turned into a plain play): ${J(priv.filter(r => r[2] !== false))}`);
+    /* A start that waits for a private song (pcStart's songFileWaitThen) starts the SAME run once it loads: the retry gets
+       the Build stop it was given (keepBuild) and the recording pass (recPass), not a plain play from the slowest stop
+       (Fable review 2026-11-30). The real pcStart, the song file stubbed as not loaded, its restart called by hand. */
+    const retry = JSON.parse(run(`(() => { const real = { pcStart, songFileNeedsLoad, songFileWaitThen, stopAllDemoAudio }; let again = null, seen = null;
+      const root = { dataset: { id: 'ca-18', slow: '1', guitar: '1' }, querySelector: () => null };
+      const keep = { stop: 2, laps: 1 }, pass = { endBars: 28, rec: true, label: 'Chorus' };
+      songFileNeedsLoad = () => true; songFileWaitThen = (r, src, f) => { again = f; }; stopAllDemoAudio = () => {};
+      try {
+        pcStart(root, 2, 0, keep, pass);
+        pcStart = (...args) => { seen = args; };
+        if(again) again();
+        return JSON.stringify({ waited: !!again, keep: !!seen && seen[3] === keep, pass: !!seen && seen[4] === pass, si: seen && seen[1] });
+      } finally { pcStart = real.pcStart; songFileNeedsLoad = real.songFileNeedsLoad; songFileWaitThen = real.songFileWaitThen; stopAllDemoAudio = real.stopAllDemoAudio; } })()`));
+    is(retry.waited && retry.keep && retry.pass && retry.si === 2, `pcStart's private-song wait must restart the same run (the same section, keepBuild and recPass passed through): ${J(retry)}`);
   } catch (e) { flag('running the recorder code threw: ' + e.message); }
   finally { try { run('setLang("en")'); } catch { /* the context is gone */ } }
   // Nothing saved or sent: the part's code, comments left out.
@@ -14756,6 +14771,130 @@ async function checkSongPopularity(ctx) {
   }
   if (bad === 0) ok(`${rows.lib.length} library cards as ${rows.songs} song rows (${rows.langs.es} Spanish, ${rows.langs.en} English), opening on Title and All; 4 sorts drawn in order; ${rows.rows.length} buttons clicked (one per library card, Core tile links included) \u2014 each writes one songOpens increment(1) merge to the student's own progress doc and opens its card; the teacher, the dev bypass and a signed-out visitor write nothing; ${core.clicks} Core Play Along clicks write nothing; the console keeps 4 of 8 doctored counts (3, "5"\u21925, 2.9\u21922, 1e9\u21921000); the console Songs view draws 3 exact count lines (an archived student left out); the card opens in 4 failure modes`);
 }
+/* 1fv. EVERY CONSOLE LIST READ ASKS THE SERVER (2026-12-03, rf-console; the sweep ratchet after 17 plain list reads
+   were converted). Offline, a plain collection or query get() RESOLVES EMPTY from the tab's cache (teacherFetchStudents'
+   comment, review R5-1): the roster showed real students as "not in the roster", Reports said "No issue reports yet",
+   badges painted 0, a student's Delete finished a step having deleted nothing. Rule: every collection / query read in a
+   teacher-*.js part, and in the live-*.js files the console loads, passes {source:'server'}; a single .doc(...).get() is
+   not one (offline it answers from the cache or throws, never an empty list).
+   How it finds them, on the code only (maskComments blanks comments, then string and template text is blanked too, so a
+   ( or ) in a string or a comment before .get( cannot hide a read; the length stays, so lines are exact):
+     - every `.get(` / `?.get(` (spaces or a comment allowed around `get`), and the chain written right before it
+       (identifiers, dots, `?.`, whole (...) groups):
+       a chain with .collection( / .collectionGroup( / .where( / .orderBy( / .limit( / .limitToLast( / .startAt( /
+       .startAfter( / .endAt( / .endBefore( that does not END in .doc(...) is a list read;
+     - `name.get(` where the NEAREST assignment to `name` above it (= … up to its ;, over lines) is such a chain (a
+       query kept in a variable). Nearest-above stands in for scope: a name reassigned only in a branch, or in a later
+       function that runs first, can be read wrong.
+   The first argument must be {source:'server'} (read from the real text). Still blind, on purpose: a query passed in
+   as a parameter or built in another file (teacher-backup.js's teacherBackupGet(…, q => q.get({source:'server'})) reads
+   that way), a get() reached through a bracket or a renamed method, a property (`o.q.get(`), a regex literal right
+   after `}` (read as division, as maskComments does) and an assignment of more than 600 characters. No allowlist. Pinned: at least
+   CONSOLE_LIST_READS_MIN list reads seen, so a parser that stops finding them fails; a NEW read in a blind form still
+   passes. */
+const CONSOLE_LIST_READS_MIN = 24;   // 2026-12-03: the first parser saw 23 (on 72dc0d5: 6 already server, 17 plain; all converted); review R1-2 widened it to 24 (teacher-backup.js's query kept in a variable, already server)
+function blankJsStrings(code) {
+  /* code has its comments blanked already (maskComments). Quote, template and regex-literal TEXT becomes spaces; ${…}
+     stays code. A regex literal is told from division as maskComments does (what comes before the /), so a quote or a
+     backtick inside one (teacher-mic.js /^(.*?)['’]s\s+/i) does not start a string (review R2-2). */
+  const out = code.split(''), stack = [];
+  const top = () => stack[stack.length - 1];
+  let prev = '';
+  const isRegexPos = () => { const p = prev.trimEnd(); return !p || /[({[,;:!&|?+\-*/%~^=<>]$|\b(return|typeof|instanceof|in|of|new|delete|void|case|do|else|yield|await)$/.test(p); };
+  for (let i = 0; i < code.length; i++) {
+    const c = code[i];
+    if (top() !== 'tmpl' && c === '/' && isRegexPos()) {
+      let j = i + 1, cls = false, closed = false;
+      while (j < code.length) {
+        const d = code[j];
+        if (d === '\\') { j += 2; continue; }
+        if (d === '\n') break;
+        if (cls) { if (d === ']') cls = false; }
+        else if (d === '[') cls = true;
+        else if (d === '/') { closed = true; break; }
+        j++;
+      }
+      if (closed && j > i + 1) {
+        for (let k = i + 1; k < j; k++) out[k] = ' ';
+        i = j; while (/[a-z]/.test(code[i + 1] || '')) i++;
+        prev = 'x'; continue;
+      }
+    }
+    if (top() !== 'tmpl' && c !== "'" && c !== '"' && c !== '`') prev = (/\s/.test(c) ? (prev.endsWith(' ') ? prev : prev + ' ') : prev + c).slice(-12);
+    if (top() === 'tmpl') {
+      if (c === '\\') { out[i] = ' '; if (out[i + 1] !== '\n') out[i + 1] = ' '; i++; continue; }
+      if (c === '`') { stack.pop(); prev = 'x'; continue; }
+      if (c === '$' && code[i + 1] === '{') { stack.push(0); i++; prev = '{'; continue; }
+      if (c !== '\n') out[i] = ' ';
+      continue;
+    }
+    if (c === "'" || c === '"') {
+      let j = i + 1;
+      while (j < code.length && code[j] !== c && code[j] !== '\n') { if (code[j] === '\\') { out[j] = ' '; j++; } out[j] = ' '; j++; }
+      i = j; prev = 'x'; continue;
+    }
+    if (c === '`') { stack.push('tmpl'); prev = 'x'; continue; }
+    if (typeof top() === 'number') {
+      if (c === '{') stack[stack.length - 1]++;
+      else if (c === '}') { if (top() === 0) stack.pop(); else stack[stack.length - 1]--; }
+    }
+  }
+  return out.join('');
+}
+function consoleListReads(files, readFile) {
+  const LIST = /\.(collection|collectionGroup|where|orderBy|limit|limitToLast|startAt|startAfter|endAt|endBefore)\(/;
+  const DOC_END = /\.doc\(\)$/;
+  const chainBefore = (src, i) => {
+    let j = i;
+    while (j > 0) {
+      const c = src[j - 1];
+      if (/[\w$.\s?]/.test(c)) { j--; continue; }
+      if (c === ')') { let d = 0, k = j - 1; for (; k >= 0; k--) { if (src[k] === ')') d++; else if (src[k] === '(') { d--; if (!d) break; } } j = k; continue; }
+      break;
+    }
+    /* whole (...) groups collapse to () so the tests below read the method names only */
+    let ch = src.slice(j, i).replace(/\s+/g, '').replace(/\?\./g, '.');
+    for (let prev = ''; prev !== ch;) { prev = ch; ch = ch.replace(/\([^()]*\)/g, '\u0000'); }
+    ch = ch.replace(/\u0000/g, '()');
+    return { start: j, chain: ch.replace(/^(await|return|typeof|void|yield)(?=[\w$])/, '') };
+  };
+  const out = [];
+  for (const f of files) {
+    const raw = readFile(f), code = blankJsStrings(maskComments(raw));
+    const lineAt = i => raw.slice(0, i).split('\n').length;
+    /* every assignment `name = …` up to its ; (over lines: `= db\n  .collection(…)\n  .where(…);`), and whether it is a
+       list chain (not ending in .doc(...)). A bare `name.get(` takes the NEAREST assignment to that name before it, so a
+       `ref` that is a doc in one function is not taken for another function's list `ref` above it (review R2-3). */
+    const assigns = [];
+    for (const m of code.matchAll(/(?:^|[^\w$.])([A-Za-z_$][\w$]*)\s*=(?![=>])\s*([^;]{1,600})/g)) {
+      const rhs = m[2].replace(/\s+/g, '').replace(/\?\./g, '.').replace(/^await/, '');
+      let ch = rhs; for (let prev = ''; prev !== ch;) { prev = ch; ch = ch.replace(/\([^()]*\)/g, '\u0000'); }
+      ch = ch.replace(/\u0000/g, '()');
+      assigns.push({ name: m[1], at: m.index, list: LIST.test(ch) && !DOC_END.test(ch) && !/\.get\(\)/.test(ch) });
+    }
+    const varIsList = (name, at) => { let last = null; for (const a of assigns) { if (a.at >= at) break; if (a.name === name) last = a; } return !!(last && last.list); };
+    for (const m of code.matchAll(/\??\.\s*get\s*\(/g)) {
+      const { chain } = chainBefore(code, m.index);
+      const list = (LIST.test(chain) && !DOC_END.test(chain)) || (/^[A-Za-z_$][\w$]*$/.test(chain) && varIsList(chain, m.index));
+      if (!list) continue;
+      const argAt = m.index + m[0].length;
+      out.push({ file: f, line: lineAt(m.index), server: /^\s*\{\s*source\s*:\s*['"]server['"]\s*\}/.test(raw.slice(argAt, argAt + 80)), chain: chain.slice(-60) });
+    }
+  }
+  return out;
+}
+function checkConsoleListReads() {
+  head("1fv. Every console list read (a collection or query get() in a teacher-*.js part or a live-*.js file) asks the server: {source:'server'}");
+  let reads;
+  try {
+    const live = readdirSync(ROOT).filter(f => /^live-[\w-]+\.js$/.test(f)).sort();
+    reads = consoleListReads([...siteParts('teacher.js', ROOT), ...live], f => readFileSync(join(ROOT, f), 'utf8'));
+  } catch (e) { err('1fv: the console parts could not be read: ' + e.message); problems++; return; }
+  const plain = reads.filter(r => !r.server);
+  for (const r of plain) { err(`1fv: ${r.file}:${r.line} reads a list without {source:'server'} (…${r.chain}.get(…)): offline it answers EMPTY from the cache; pass {source:'server'} as teacherFetchStudents does`); problems++; }
+  if (reads.length < CONSOLE_LIST_READS_MIN) { err(`1fv: only ${reads.length} console list reads found (pinned at least ${CONSOLE_LIST_READS_MIN}): the parser went blind, or reads were removed on purpose (then lower the pin)`); problems++; return; }
+  if (!plain.length) ok(`1fv: ${reads.length} of ${reads.length} console list reads in ${new Set(reads.map(r => r.file)).size} files ask the server (pinned at least ${CONSOLE_LIST_READS_MIN})`);
+}
 /* 1fu. USAGE COUNTS (Jonathan, 2026-11-27, "build this part"). A deliberate
    open of a tool adds 1 to toolOpens[<id>] in the student's OWN progress doc
    (app/save.js "Usage counts": countToolOpen, flushToolOpens, openJourneyTab,
@@ -15933,9 +16072,13 @@ function checkChordCall(ctx) {
    - the default speed is Slower (pinned), and the tempo shown: phrase 1 at 64 / 80 BPM, the record phrases at the
      slow file's 100 and the record's 125;
    - every screen (setup, playing, the prompt, the last screen) for the first phrase and each record phrase, EN + ES:
-     no raw echo.* key, the strum board drawn with one lit cell per strum; the cue shows Count in, Listen and Your
+     no raw echo.* key, the strum board drawn with one lit cell per strum; the prompt's dots in its speed row; the cue shows Count in, Listen and Your
      turn; the last screen names the record phrases' sections and the song;
    - stopCardAudio() takes a playing phrase back to its setup screen and clears echoLive;
+   - the Friday check 2026-11-30 fixes, through echoDown: a grey dot on the score retries that phrase and comes back to
+     the score; with the Coach's mic live Got it marks the phrase and shows the next setup, and off the prompt marks
+     nothing; Stop then Start while the notes load schedules one phrase; the score dots keep their 24x24 hit areas;
+   - a record phrase on a private song not loaded yet waits for it on its setup screen, then plays (songFileWaitThen);
    - every echo.* string a screen shows exists in English and Spanish and none defined is unused (pinned count). */
 function checkEcho(ctx) {
   head('1fi. Echo (ca-55): the ladder, the record phrases, every screen, the stop');
@@ -16009,6 +16152,16 @@ function checkEcho(ctx) {
           if(/>\\s*echo\\.[A-Za-z]+/.test(h)) R.bad.push('phrase ' + (i + 1) + ' ' + ph + ': a raw echo.* key on screen');
           const want = strumSequence(st.M.phrases[i].strum).length, got = (h.match(/data-seq="/g) || []).length;
           if(!/tab--strum/.test(h) || got !== want) R.bad.push('phrase ' + (i + 1) + ' ' + ph + ': the strum board shows ' + got + ' strums, the phrase has ' + want);
+          /* The prompt's dots ride in the speed row (echoAskHtml): on a row of their own, under the prompt and an eight-bar
+             board, they sat under the pinned Got it bar at 1366x657 (Fable review 2026-11-30; measured 582-592 px against
+             the bar's 584). */
+          if(ph === 'ask'){
+            const at = h.indexOf('<div class="echo-row">');
+            let depth = 0, end = -1;
+            const re = /<div\\b|<\\/div>/g; re.lastIndex = at;
+            for(let m; at >= 0 && (m = re.exec(h));){ depth += m[0] === '</div>' ? -1 : 1; if(depth === 0){ end = re.lastIndex; break; } }
+            if(end < 0 || !/class="fret-dots echo-dots"/.test(h.slice(at, end)) || !/echo-speed/.test(h.slice(at, end))) R.bad.push('phrase ' + (i + 1) + ' ask: the phrase dots are not in the speed row (echo-row): on a row of their own they sit under the pinned Got it bar at 1366x657');
+          }
         }));
         st.idx = 0; st.phase = 'play'; st.P = st.M.phrases[0]; st.hits = strumSequence(st.P.strum); st.lit = -2;
         ['count', 'listen', 'turn'].forEach(p => { st.part = p; st.shown = ''; echoPaint(st, -1); });
@@ -16022,6 +16175,75 @@ function checkEcho(ctx) {
         st.phase = 'play'; echoLive = key;
         stopCardAudio();
         R.stopped = st.phase === 'setup' && echoLive === null;
+        /* The Friday check 2026-11-30 fixes (4a1eb93, 14ca48c), through the drill's own click handler (echoDown). */
+        const press = (attr, val) => echoDown({ currentTarget: { id: 'echor-' + key },
+          target: { closest: () => ({ disabled: false, hasAttribute: a => a === attr, getAttribute: a => a === attr ? String(val) : null }) } });
+        // A grey dot on the score retries that one phrase: its setup offers Finish, and Finish (or its Got it) is the score again.
+        st.got = st.got.map((g, i) => i !== 4); st.phase = 'done'; st.retry = false;
+        press('data-echo-go', 4);
+        R.retry = st.phase === 'setup' && st.idx === 4 && st.retry === true && echoScreenHtml(key).includes(escHtml(t('echo.finish')));
+        press('data-echo-next', 1);
+        R.retry = R.retry && st.phase === 'done' && st.retry === false && st.got[4] === false;
+        press('data-echo-go', 4); st.phase = 'ask';
+        press('data-echo-got', 1);
+        R.retry = R.retry && st.phase === 'done' && st.got[4] === true && echoLive === null;
+        // The Coach's mic live: Got it marks the phrase and shows the next one's setup (nothing plays); Got it off the prompt marks nothing.
+        window.coachMicLive = true;
+        try {
+          st.got = st.got.map(() => false); st.idx = 2; st.phase = 'ask'; st.retry = false;
+          press('data-echo-got', 1);
+          R.micGot = st.got[2] === true && st.idx === 3 && st.phase === 'setup' && echoLive === null;
+          press('data-echo-got', 1);
+          R.micGot = R.micGot && st.got[3] === false && st.idx === 3 && st.phase === 'setup';
+        } finally { window.coachMicLive = false; }
+        /* One phrase a press (14ca48c): Stop, then Start, while the guitar notes still load: the first start's load arriving
+           late schedules nothing. The real echoStart, with the note loader, the scheduler and the audio clock stubbed. */
+        {
+          const realReady = guitarNotesReadyFor, realLoad = loadGuitarNotesFor, realSched = echoSchedule, realCtx = getAudioCtx;
+          const realRaf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : undefined;
+          const loads = []; let sched = 0;
+          guitarNotesReadyFor = () => false;
+          loadGuitarNotesFor = () => ({ then(f){ loads.push(f); } });
+          echoSchedule = () => { sched++; };
+          getAudioCtx = () => ({ currentTime: 0, resume(){} });
+          requestAnimationFrame = () => 0;
+          try {
+            st.idx = 0; st.phase = 'setup';
+            press('data-echo-start', 1);
+            press('data-echo-stop', 1);
+            press('data-echo-start', 1);
+            loads.forEach(f => f());
+            R.onePhrase = loads.length === 2 && sched === 1;
+            R.phrases = sched;
+          } finally {
+            guitarNotesReadyFor = realReady; loadGuitarNotesFor = realLoad; echoSchedule = realSched; getAudioCtx = realCtx;
+            if(realRaf) requestAnimationFrame = realRaf;
+            echoStop(key);
+          }
+        }
+        /* A record phrase on a private song not loaded yet (2026-12-03): Start waits for it (songFileWaitThen, the drill's
+           box as the host), shows that phrase's setup (never the old prompt), plays nothing, and its restart is this press
+           again. The song-file helpers stubbed: the first file is "not loaded". */
+        {
+          const real = { songFileNeedsLoad, songFileWaitThen, echoStartRecord };
+          let waited = null, played = 0;
+          songFileNeedsLoad = src => /private:/.test(String(src)) || window.__echoNeed === src;
+          songFileWaitThen = (host, src, restart) => { waited = { host, src, restart }; };
+          echoStartRecord = () => { played++; };
+          try {
+            const rec = st.M.phrases.findIndex(P => P.record);
+            window.__echoNeed = snippetSrc(st.M.L.tr, true, snippetHasFull(st.M.L.tr));
+            st.idx = rec - 1; st.phase = 'ask'; st.slow = true; st.retry = false; st.got = st.got.map(() => false);
+            press('data-echo-got', 1);
+            R.songWait = !!waited && waited.host === echoBox(key) && waited.src === window.__echoNeed && st.idx === rec && st.phase === 'setup' && echoLive === null && played === 0;
+            window.__echoNeed = null;
+            if(waited) waited.restart();
+            R.songWait = R.songWait && st.phase === 'play' && played === 1 && echoLive === key;
+          } finally {
+            songFileNeedsLoad = real.songFileNeedsLoad; songFileWaitThen = real.songFileWaitThen; echoStartRecord = real.echoStartRecord;
+            delete window.__echoNeed; echoStop(key); st.phase = 'setup';
+          }
+        }
         delete echoes[key];
         return JSON.stringify(R);
       })()`));
@@ -16034,7 +16256,17 @@ function checkEcho(ctx) {
       if (!r.song || !plain.includes(r.song) || r.labels.some(l => !plain.includes(l))) flag(lang + ': the last screen does not name ' + J(r.labels) + ' of "' + r.song + '"');
       if (!/sdr-verdict mid/.test(r.done) || !/sdr-verdict good/.test(r.doneAll)) flag(lang + ': the last screen does not tell some phrases from all of them');
       if (!r.stopped) flag(lang + ': stopCardAudio() left the phrase playing (echoStopAll not reached)');
+      if (!r.retry) flag(lang + ': a grey dot on the score must retry only that phrase, its setup offering Finish, and Finish or Got it must bring the score back (Friday check 2026-11-30)');
+      if (!r.micGot) flag(lang + ': with the Coach\'s mic live, Got it must mark the phrase and show the next one\'s setup (nothing plays), and Got it off the prompt must mark nothing (Friday check 2026-11-30)');
+      if (!r.songWait) flag(lang + ': a record phrase on a private song not loaded yet must wait for it (songFileWaitThen on the drill\'s box) on that phrase\'s setup screen, play nothing, and play once it is here');
+      if (!r.onePhrase) flag(lang + `: Stop then Start while the notes load scheduled the phrase ${r.phrases} time(s), want 1 (a stale load must do nothing: st.tok)`);
     }
+    /* The score's dots are buttons with a 24x24 hit area that meets its neighbour's without overlapping (Friday check
+       2026-11-30, 4a1eb93): a 10px dot + an 8px ::after inset a side, and a 14px gap. */
+    const css = readFileSync(join(ROOT, 'styles.css'), 'utf8');
+    const dotAfter = /\.echo-dot::after\{([^}]*)\}/.exec(css), dotsGap = /\.echo-dots\{([^}]*)\}/.exec(css);
+    if (!dotAfter || !/position:absolute/.test(dotAfter[1]) || !/inset:-8px/.test(dotAfter[1]) || !dotsGap || !/gap:14px/.test(dotsGap[1]))
+      flag('styles.css: the score dots\' 24x24 hit areas are gone (.echo-dot::after{position:absolute;inset:-8px} and .echo-dots{gap:14px}): ' + J([dotAfter && dotAfter[1], dotsGap && dotsGap[1]]));
   } catch (e) { flag('threw: ' + (e && e.message)); }
   finally { ctx.t = origT; ctx.document.getElementById = origGet; try { run('setLang("en")'); } catch { /* best effort */ } }
   const I18N = loadI18nTable();
@@ -16047,7 +16279,7 @@ function checkEcho(ctx) {
   }
   for (const k of defined) if (!used.has(k)) flag('i18n ' + k + ' is defined but no Echo screen shows it');
   if (defined.length !== EXPECT.keys) flag(defined.length + ' echo.* keys, pinned at ' + EXPECT.keys);
-  if (bad === 0) ok(`1fi: ca-55's ${stats.phrases} phrases pass echoModel (${EXPECT.made} made-up, ${EXPECT.record.length} on the record, chords = the card's); ${stats.refused} of ${bads.length} bad phrases refused; ${stats.screens} screens rendered EN + ES with every strum on the board; the cue, the reveal and the stop hold; ${EXPECT.keys} echo.* strings`);
+  if (bad === 0) ok(`1fi: ca-55's ${stats.phrases} phrases pass echoModel (${EXPECT.made} made-up, ${EXPECT.record.length} on the record, chords = the card's); ${stats.refused} of ${bads.length} bad phrases refused; ${stats.screens} screens rendered EN + ES with every strum on the board; the cue, the reveal and the stop hold; the score's retry, Got it with a live mic, one phrase a press, the dots' hit areas and the private-song wait hold; ${EXPECT.keys} echo.* strings`);
 }
 
 /* 1fs. SPOT THE MISTAKE (step.drill 'spot', ca-57; Jonathan, 2026-11-27, WORK-ORDER-spot-record-wording Part 2). The site
@@ -16066,6 +16298,9 @@ function checkEcho(ctx) {
    - every screen EN + ES (setup, count-in, listening, the question, right, wrong, the score): no raw spot.* key; the
      setup screen has the tab and no tap targets, a waiting round one tap target a position;
    - stopCardAudio() stops a playing line (spotStopAll reached);
+   - the Friday check 2026-11-30 fixes: with the Coach's mic live, Start, Play again and Next play nothing, start no
+     round, spend no replay and say why (spot.micOn), and the last See your score still goes on; Stop then Start while
+     the notes load plays one line; a rebuild keeps the round, the dots and the streak; spot.replay ES agrees with n;
    - every spot.* string a screen shows exists in English and Spanish and none defined is unused (pinned count). */
 function checkSpot(ctx) {
   head('1fs. Spot the mistake (ca-57): the two drills, the rule for the mistake, 8 of 10, two replays, every screen');
@@ -16074,7 +16309,7 @@ function checkSpot(ctx) {
   if (!ctx) { flag('cannot run — the 0b render context is unavailable'); return; }
   const J = JSON.stringify;
   const run = x => vm.runInContext(x, ctx);
-  const EXPECT = { keys: 26, pass: 8, rounds: 10, replays: 2,
+  const EXPECT = { keys: 27, pass: 8, rounds: 10, replays: 2,
     drills: [{ type: 'spot', card: 'ca-10', section: 'The riff', rounds: 10 }, { type: 'spot', card: 'ca-29', section: 'Verse 1', chords: true, rounds: 10 }],
     items: [7, 4], bpm: [100, 105] };
   const stats = { screens: 0, refused: 0, picks: 0, asserts: 0 };
@@ -16170,11 +16405,64 @@ function checkSpot(ctx) {
             else { const d = w.fret - it.fret; if(!(Math.abs(d) >= 1 && Math.abs(d) <= 2) || w.midi.length !== 1 || w.midi[0] !== it.midi[0] + d || w.fret < 0) { R.bad.push('round ' + r + ' moved note ' + (w.pos + 1) + ' from fret ' + it.fret + ' to ' + w.fret + ' (midi ' + w.midi + ')'); break; } }
             prev = w.pos; R.picks++;
           }
+          /* The Coach's mic live on another card (Friday check 2026-11-30, 14ca48c / 4a1eb93; the note 2026-12-03): Start,
+             Next and Play again play nothing, draw no round nobody heard, spend no replay, and say why (spot.micOn); the
+             last round's "See your score" plays nothing, so it goes on; with the mic off the note is gone. */
+          const micLine = escHtml(t('spot.micOn'));
+          window.coachMicLive = true;
+          try {
+            Object.assign(st, { phase: 'setup', idx: 0, res: [], streak: 0, best: 0, prevPos: -1, wrong: null, answer: null, mic: false, left: ${EXPECT.replays} });
+            window.__spotPlays = 0;
+            spotBegin(key);
+            R.micStart = st.phase === 'setup' && window.__spotPlays === 0 && scr('Start, mic live', spotScreenHtml(key)).includes(micLine);
+            window.coachMicLive = false; st.mic = false; spotBegin(key); window.coachMicLive = true;
+            const plays0 = window.__spotPlays, left0 = st.left;
+            R.micQuiet = !spotScreenHtml(key).includes(micLine);
+            spotReplay(key);
+            R.micReplay = window.__spotPlays === plays0 && st.left === left0 && scr('Play again, mic live', spotScreenHtml(key)).includes(micLine);
+            spotTap(key, st.wrong.pos);
+            const idx0 = st.idx;
+            spotNext(key);
+            R.micNext = st.idx === idx0 && st.answer !== null && st.phase === 'round' && window.__spotPlays === plays0 && scr('Next, mic live', spotScreenHtml(key)).includes(micLine);
+            st.idx = M.rounds - 1;
+            spotNext(key);
+            R.micFinish = st.phase === 'done';
+            spotBegin(key);
+            R.micAgain = st.phase === 'done' && window.__spotPlays === plays0 && scr('Go again, mic live', spotScreenHtml(key)).includes(micLine);
+            window.coachMicLive = false;
+            R.micGone = !spotScreenHtml(key).includes(micLine);
+          } finally { window.coachMicLive = false; }
           spotPlay = realPlay; spotReveal = realReveal; getAudioCtx = realCtx;
+          /* One line a press (Friday check 2026-11-30, 14ca48c): Stop, then Start, while the guitar notes still load: the
+             first press's load arriving late schedules nothing, so the line plays once, not twice. The real spotPlay, with
+             the note loader and the scheduler stubbed (the loader's callbacks run when this says). */
+          {
+            const realReady = guitarNotesReadyFor, realLoad = loadGuitarNotesFor, realSched = spotSchedule;
+            const loads = []; let sched = 0;
+            guitarNotesReadyFor = () => false;
+            loadGuitarNotesFor = () => ({ then(f){ loads.push(f); } });
+            spotSchedule = () => { sched++; };
+            getAudioCtx = () => ({ currentTime: 0, resume(){} });
+            try {
+              Object.assign(st, { phase: 'setup', mic: false });
+              spotBegin(key);
+              spotQuit(key);
+              spotBegin(key);
+              loads.forEach(f => f());
+              R.oneLine = loads.length === 2 && sched === 1;
+              R.lines = sched;
+            } finally { guitarNotesReadyFor = realReady; loadGuitarNotesFor = realLoad; spotSchedule = realSched; getAudioCtx = realCtx; spotStop(key); }
+          }
           // The stop: a playing line, then stopCardAudio().
           st.phase = 'round'; st.answer = null; st.playing = true;
           stopCardAudio();
           R.stopped = st.playing === false;
+          /* A rebuild of the step (a language switch mid-drill; Friday check 2026-11-30, 4a1eb93) keeps the round, the dots
+             and the streak; a line it cut short gives its replay back and waits for a tap. */
+          Object.assign(st, { phase: 'round', idx: 3, res: ['hit', 'miss', 'hit'], streak: 1, best: 2, answer: null, left: 1, playing: true });
+          renderSpot(${J(x.d)}, key);
+          const s2 = spots[key];
+          R.rebuild = s2 !== st && s2.phase === 'round' && s2.idx === 3 && JSON.stringify(s2.res) === '["hit","miss","hit"]' && s2.streak === 1 && s2.best === 2 && s2.left === 2 && !s2.playing && s2.wrong === st.wrong;
           delete spots[key];
           return JSON.stringify(R);
           } finally { spotPlay = realPlay; spotReveal = realReveal; getAudioCtx = realCtx; }
@@ -16194,6 +16482,12 @@ function checkSpot(ctx) {
         if (!r.hit) flag(`${w}: a right tap does not draw the green column, the hit line and a streak of 1`);
         if (!r.donePass || !r.doneAgain) flag(`${w}: the score screen does not tell a pass (${EXPECT.pass}+) from a miss`);
         if (!r.stopped) flag(`${w}: stopCardAudio() left the line playing (spotStopAll not reached)`);
+        if (!r.micStart || !r.micReplay || !r.micNext || !r.micAgain) flag(`${w}: with the Coach's mic live, Start / Play again / Next / Go again must play nothing, start no round, spend no replay and show spot.micOn: ${J({ start: r.micStart, replay: r.micReplay, next: r.micNext, again: r.micAgain })}`);
+        if (!r.micFinish) flag(`${w}: with the Coach's mic live, the last round's "See your score" must still show the score (it plays nothing)`);
+        if (!r.micQuiet || !r.micGone) flag(`${w}: the spot.micOn note shows when no press was refused or when the mic is off: ${J({ beforePress: r.micQuiet, afterMicOff: r.micGone })}`);
+        if (!r.oneLine) flag(`${w}: Stop then Start while the notes load scheduled the line ${r.lines} time(s), want 1 (a stale load must do nothing: st.tok)`);
+        if (!r.rebuild) flag(`${w}: a rebuild of the step mid-drill does not keep the round, the dots and the streak, or does not give a cut line's replay back`);
+        stats.asserts += 8;
       });
     }
     if (C.share * EXPECT.rounds !== EXPECT.pass || C.replays !== EXPECT.replays || C.rounds !== EXPECT.rounds) flag(`SPOT_PASS_SHARE ${C.share}, SPOT_REPLAYS ${C.replays}, SPOT_ROUNDS ${C.rounds}: pinned 8 of 10 and 2 replays (Jonathan, 2026-11-27)`);
@@ -16208,8 +16502,14 @@ function checkSpot(ctx) {
     else if (I18N[k].es === I18N[k].en && !SAME_OK.has(k)) flag('i18n ' + k + ': the Spanish is just the English');
   }
   for (const k of defined) if (!used.has(k)) flag('i18n ' + k + ' is defined but no Spot the mistake screen shows it');
+  /* The replay count agrees with its number in Spanish (Friday check 2026-11-30, 8d4f378: "quedan 1" at 1). */
+  try {
+    run('setLang("es")');
+    const one = String(run('t("spot.replay", { n: 1 })')), two = String(run('t("spot.replay", { n: 2 })')), none = String(run('t("spot.replay", { n: 0 })'));
+    if (/\bquedan 1\b|\b1 quedan\b|\bqueda [02]\b|\b[02] queda\b/.test(one + ' | ' + two + ' | ' + none)) flag(`spot.replay ES: the count does not agree with its number: "${one}", "${two}", "${none}"`);
+  } finally { run('setLang("en")'); }
   if (defined.length !== EXPECT.keys) flag(defined.length + ' spot.* keys, pinned at ' + EXPECT.keys);
-  if (bad === 0) ok(`1fs: ca-57's two spot drills as pinned (${EXPECT.items.join(' and ')} positions at ${EXPECT.bpm.join(' / ')} BPM); ${stats.refused} of 4 bad drills refused; pass line ${EXPECT.pass} of ${EXPECT.rounds}, ${EXPECT.replays} replays a round; ${stats.picks} seeded rounds change exactly one position by the rule; ${stats.screens} screens rendered EN + ES; the early tap, the right and wrong taps, the score and the stop hold; ${EXPECT.keys} spot.* strings`);
+  if (bad === 0) ok(`1fs: ca-57's two spot drills as pinned (${EXPECT.items.join(' and ')} positions at ${EXPECT.bpm.join(' / ')} BPM); ${stats.refused} of 4 bad drills refused; pass line ${EXPECT.pass} of ${EXPECT.rounds}, ${EXPECT.replays} replays a round; ${stats.picks} seeded rounds change exactly one position by the rule; ${stats.screens} screens rendered EN + ES; the early tap, the right and wrong taps, the score and the stop hold; with a live mic nothing plays and the note says why; one line a press; a rebuild keeps the place; ${EXPECT.keys} spot.* strings`);
 }
 
 /* 1co. NAME THE POWER CHORD (step.drill 'pcname', ca-49, work order 2026-11-05).
@@ -24223,7 +24523,7 @@ function checkSongFilesConsole() {
      and Level flow.
    ════════════════════════════════════════════════════════════════════ */
 const SB_DSP_TEST_PIN = 45;          // 35 -> 37 (2026-11-15, the browser walk): a soft intro's bar 1; taps 4% slow or 5% fast; -> 45 (2026-11-15, the beat track): a strummed record that drifts (7), a steady record's 2 pins (1)
-const SONG_BUILDER_SIM_PIN = 236;    // 220 -> 236 (2026-11-25, review round 2: the sheet Add with no draft copy here, one notice row per song, Delete in a transaction, a refused Level or Clear). 197 -> 220 (2026-11-25, review round 1: two console tabs on one song, an edit during a save, the upload order when levelling again). 180 -> 197 (2026-11-25, sweep TEACHER-SB-1..5, 7): edits survive the re-read and a song switch, Level it again leaves a live file alone, leave mid-encode, whole-beat moves, thirds, the 260 limit. 178 -> 180 (2026-11-23, power spots): no power chord above fret 10, the Level step's "Where the power chords sit" (2); 177 -> 178 (2026-11-20, song.capo): an imported song's capo kept through the rebuilt draft, its save and Publish (1); 160 -> 177 (2026-11-18, lyrics sheets P4, teacher-sb-sheet.js): the Lyrics sheet row, its refusals, Add, Edit / Publish with a sheet, Replace, two gaps another tab makes, Check it again, Export's .pdf, Remove, both chord sets, Delete, the rules (17); 2026-11-15: first count 32; -> 36 the same day: Clear this step (Volume, Beat) and Level it again (4); -> 39: the beat track saved and found again, the "send to Claude" line (3); -> 57 (2026-11-16, Part c): the chart reader, the shapes, chart to song, the grid, the Chart and Level flow (18); -> 73 (2026-11-16, pdfs): the text of a page, the pdf flow with a made-up pdf.js (16); -> 74: ½ beat; -> 101 (2026-11-16, Part d): the listens, Publish and its blockers, Export, the student page's merge, a reload, Edit and republish, Unpublish, Delete, the health line (27); -> 113 (2026-11-16, Jonathan's answers): an imported song's Edit and Unpublish through a rebuilt draft, the round trips, Export's mp3 and its pair through Import, Edit's choice of step (12); -> 120 (review round 1): one transaction for the song and the list, a new mp3 not published until levelled, edit numbers from the clock, the drift tied to its copy, the preview's language (7); -> 123 (fewer clicks, 2026-11-16): the listen cases gone (-2), a step-1 chart read at once, Volume by itself, Full by default (+5); -> 124: a first Publish asks nothing, an edit asks once (1); -> 138 (review round 2): an Import over a builder draft in this tab and after a reload, an Import in one transaction, a chart's bar count against the recording, a reopened Preview downloads nothing, edit-with-no-change on four imported songs, an imported song with no gain, sub-millisecond bar times, a drift check of another copy, a beat map's bar count, Delete against a Publish in another tab, the step-1 chart read, the rules (14); -> 152 (review round 3): the draft written in Publish's transaction and never stale after a code change, an unchanged Import keeps the draft, a stale draft shows no steps and says Edit starts from the import, Import against Delete, Unpublish and Edit of a stale draft with their copies, the Import hook, the first ▶ on a reopened Preview, a chord not in bar 1, sbPubNorm against the student's card, a recording one bar longer, the rules (14)
+const SONG_BUILDER_SIM_PIN = 239;    // 238 -> 239 (2026-12-03, review R1-1): G C D Em at capo 4, D5 with no spot under the cap (1). 237 -> 238 (2026-12-03, rf-console): the capo counts toward "none above fret 10" (1). 236 -> 237 (2026-12-03, rf-console): the power row of an imported A5 / A / Am at every level (1). 220 -> 236 (2026-11-25, review round 2: the sheet Add with no draft copy here, one notice row per song, Delete in a transaction, a refused Level or Clear). 197 -> 220 (2026-11-25, review round 1: two console tabs on one song, an edit during a save, the upload order when levelling again). 180 -> 197 (2026-11-25, sweep TEACHER-SB-1..5, 7): edits survive the re-read and a song switch, Level it again leaves a live file alone, leave mid-encode, whole-beat moves, thirds, the 260 limit. 178 -> 180 (2026-11-23, power spots): no power chord above fret 10, the Level step's "Where the power chords sit" (2); 177 -> 178 (2026-11-20, song.capo): an imported song's capo kept through the rebuilt draft, its save and Publish (1); 160 -> 177 (2026-11-18, lyrics sheets P4, teacher-sb-sheet.js): the Lyrics sheet row, its refusals, Add, Edit / Publish with a sheet, Replace, two gaps another tab makes, Check it again, Export's .pdf, Remove, both chord sets, Delete, the rules (17); 2026-11-15: first count 32; -> 36 the same day: Clear this step (Volume, Beat) and Level it again (4); -> 39: the beat track saved and found again, the "send to Claude" line (3); -> 57 (2026-11-16, Part c): the chart reader, the shapes, chart to song, the grid, the Chart and Level flow (18); -> 73 (2026-11-16, pdfs): the text of a page, the pdf flow with a made-up pdf.js (16); -> 74: ½ beat; -> 101 (2026-11-16, Part d): the listens, Publish and its blockers, Export, the student page's merge, a reload, Edit and republish, Unpublish, Delete, the health line (27); -> 113 (2026-11-16, Jonathan's answers): an imported song's Edit and Unpublish through a rebuilt draft, the round trips, Export's mp3 and its pair through Import, Edit's choice of step (12); -> 120 (review round 1): one transaction for the song and the list, a new mp3 not published until levelled, edit numbers from the clock, the drift tied to its copy, the preview's language (7); -> 123 (fewer clicks, 2026-11-16): the listen cases gone (-2), a step-1 chart read at once, Volume by itself, Full by default (+5); -> 124: a first Publish asks nothing, an edit asks once (1); -> 138 (review round 2): an Import over a builder draft in this tab and after a reload, an Import in one transaction, a chart's bar count against the recording, a reopened Preview downloads nothing, edit-with-no-change on four imported songs, an imported song with no gain, sub-millisecond bar times, a drift check of another copy, a beat map's bar count, Delete against a Publish in another tab, the step-1 chart read, the rules (14); -> 152 (review round 3): the draft written in Publish's transaction and never stale after a code change, an unchanged Import keeps the draft, a stale draft shows no steps and says Edit starts from the import, Import against Delete, Unpublish and Edit of a stale draft with their copies, the Import hook, the first ▶ on a reopened Preview, a chord not in bar 1, sbPubNorm against the student's card, a recording one bar longer, the rules (14)
 function checkSongBuilder() {
   head('1en. Song builder: the sound code and the drafts are run, their case counts pinned');
   let bad = 0;
@@ -25465,6 +25765,7 @@ function checkNeverRules(sets) {
   await checkRosterSkipsTrainerStub();
   await checkSongPopularity(rcCtx);
   await checkUsageCounts(rcCtx);
+  checkConsoleListReads();
   checkSongTiles(rcCtx);
   checkLessonTwoCol(rcSets, rcCtx);
   checkRailDefault(rcCtx);

@@ -50,7 +50,7 @@ async function renderTeacherMic(){
     await ensureDb();
     const c = await db.collection('micTakesMeta').doc('count').get();
     count = c.exists ? (Number(c.data().n) || 0) : 0;
-    const snap = await db.collection('micTakes').get();
+    const snap = await db.collection('micTakes').get({ source: 'server' });
     takes = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
     takes.sort((a,b) => ((micTakeDate(b) || 0) - (micTakeDate(a) || 0)));
   }catch(e){
@@ -390,7 +390,7 @@ async function teacherMicDelete(i){
   try{
     await ensureDb();
     const ref = db.collection('micTakes').doc(d.id);
-    const chunks = await ref.collection('chunks').get();
+    const chunks = await ref.collection('chunks').get({ source: 'server' });
     for(const c of chunks.docs) await c.ref.delete();
     await ref.delete();
   }catch(e){ alert('Could not delete that recording — check your connection and Firestore rules.'); }
@@ -465,7 +465,7 @@ async function teacherMicDeleteOld(){
     const d = old[k];
     try{
       const ref = db.collection('micTakes').doc(d.id);
-      const chunks = await ref.collection('chunks').get();
+      const chunks = await ref.collection('chunks').get({ source: 'server' });
       const r = await db.runTransaction(async tx => {
         const cur = await tx.get(ref);
         if(!cur.exists) return 'gone';

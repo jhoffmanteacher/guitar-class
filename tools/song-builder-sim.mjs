@@ -665,6 +665,62 @@ async function chartCases(consoleSrc, check){
       !bad.length && moved === '[null,7,9,9,null,null]' && movedE === moved && picked === '[0,2,2,null,null,null]' && kept === '[3,5,5,null,null,null]' && junk === kept,
       bad.join('; ') || JSON.stringify({ moved, movedE, picked, kept, junk }));
   }
+  /* the power row of an imported chord (Friday check 2026-11-30, then rf-console 2026-12-03): for A5, A and Am imported
+     with a power shape only, a full shape only, or both (A5's two at different spots), at Full / Power / Both, the spot
+     the Level row selects is the one every version of the card plays (a 5 chord's full shape IS its power shape), or
+     the row says the full version keeps its own spot */
+  {
+    const A0 = { frets: [null, 0, 2, 2, null, null] }, E5 = { frets: [5, 7, 7, null, null, null] };
+    const off = []; let n = 0;
+    for(const name of ['A5', 'A', 'Am']) for(const own of ['power', 'full', 'both']) for(const v of ['full', 'power', 'both']){
+      const is5 = name === 'A5';
+      if(!is5 && v === 'full') continue;
+      n++;
+      const shapes = {};
+      if(own !== 'full') shapes.power = A0;
+      if(own !== 'power') shapes.full = is5 ? (own === 'both' ? E5 : A0) : run('sbShapeOf')(name).full;
+      const d = { beat: { meter: '4/4', bpm: 100, anchor: 0.5, pins: [] }, chart: { meter: '4/4', sections: [{ name: 'verse', bars: [name, name] }], shapes: { [name]: shapes } }, level: v === 'both' ? { versions: 'both', start: 'full' } : { versions: v } };
+      const html = run('sbPowerRowsHtml')(d, ''), m = /class="on"[^>]*data-sb-v="([^"]+)"/.exec(html), rowAt = m ? m[1] : '';
+      const c = JSON.parse(JSON.stringify(run('sbSongOf')(d))).chords[name], away = /full-chord version keeps/.test(html);
+      const shown = (v !== 'power' && is5 ? [['full', c.full]] : []).concat(v !== 'full' ? [['power', c.power]] : []);
+      const wrong = shown.filter(([k, sh]) => run('sbSpotOf')(9, sh) !== rowAt && !(away && k === 'full'));
+      if(wrong.length || !rowAt) off.push(`${name} own ${own} at ${v}: row ${rowAt || '-'}, card ${shown.map(([k, sh]) => k + ' ' + run('sbSpotOf')(9, sh)).join(' / ')}`);
+    }
+    /* the capo counts (2026-12-03, rf-console): a shape's frets are written from the capo, so at capo 4 the cap is fret 6 */
+    const A7 = { frets: [null, 7, 9, 9, null, null] };
+    const cd = capo => ({ capo, beat: { meter: '4/4', bpm: 100, anchor: 0.5, pins: [] }, chart: { meter: '4/4', sections: [{ name: 'verse', bars: ['E5', 'G'] }], shapes: { E5: { full: A7, power: A7 } } }, level: { versions: 'both', start: 'full' } });
+    const so = capo => JSON.parse(JSON.stringify(run('sbSongOf')(cd(capo)).chords));
+    const s0 = so(null), s4 = so(4), s9 = so(9), row4 = run('sbPowerRowsHtml')(cd(4), ''), row0 = run('sbPowerRowsHtml')(cd(null), '');
+    const capoBad = [];
+    /* every root at capo 1-9: either every spot is at or under the neck's fret 10, or (no spot fits) exactly the one lowest spot */
+    let noFit = 0;
+    for(let pc = 0; pc < 12; pc++) for(let capo = 1; capo <= 9; capo++){
+      const list = run('sbPowerSpots')(pc, capo), over = list.filter(o => o.frets.some(f => f !== null && f + capo > 10));
+      if(over.length){ noFit++; const all = run('sbPowerSpots')(pc, null); if(list.length !== 1 || over.length !== 1 || list[0].at !== all[0].at) capoBad.push(`${pc}@${capo} ${list.map(o => o.at).join(',')}`); }
+    }
+    if(noFit !== 43) capoBad.push(`${noFit} root x capo pairs with no spot under the cap (pinned 43 of 108)`);
+    check('power spots, capo: an imported E5 on the A string at fret 7 stays there with no capo and moves to the low E string open at capo 4 (fret 9 of the shape is the neck\'s 13); the builder\'s G5 at fret 3 stays at capo 4; the Level row offers no spot above fret 6 at capo 4 and says so; capo 9 still gives every chord a shape; no spot above the neck\'s fret 10 for 12 roots at capo 1 / 4 / 8',
+      JSON.stringify(s0.E5.power.frets) === '[null,7,9,9,null,null]' && JSON.stringify(s4.E5.power.frets) === '[0,2,2,null,null,null]' && JSON.stringify(s4.E5.full.frets) === '[0,2,2,null,null,null]'
+      && JSON.stringify(s4.G.power.frets) === '[3,5,5,null,null,null]' && /data-sb-v="A7"/.test(row0) && !/data-sb-v="A7"/.test(row4) && /With the capo on fret 4, that is fret 6/.test(row4) && !/With the capo/.test(row0)
+      && /moved under fret 7/.test(row4) && s9.E5.power && s9.G.power && !capoBad.length,
+      JSON.stringify({ s0: s0.E5.power.frets, s4: s4.E5.power.frets, g4: s4.G.power.frets, s9: s9.E5.power && s9.E5.power.frets, capoBad: capoBad.slice(0, 4) }));
+    /* G C D Em at capo 4 (the Sailor Song kind of chart; review R1-1): D5 has no spot under fret 7, so it stays at the A
+       string's fret 5 and the row says so, never "moved under"; an imported D5 at E10 lands there too and says the same */
+    {
+      const gd = (shapes, v) => ({ capo: 4, beat: { meter: '4/4', bpm: 100, anchor: 0.5, pins: [] }, chart: { meter: '4/4', sections: [{ name: 'verse', bars: ['G', 'C', 'D', 'Em'] }], shapes }, level: { versions: v } });
+      const sg = JSON.parse(JSON.stringify(run('sbSongOf')(gd(undefined, 'power')).chords)), row = run('sbPowerRowsHtml')(gd(undefined, 'power'), '');
+      const imp = run('sbPowerRowsHtml')(gd({ D: { power: { frets: [10, 12, 12, null, null, null] } } }, 'power'), '').replace(/<[^>]+>/g, ' ');
+      const text = row.replace(/<[^>]+>/g, ' ');
+      const dRow = (/D5[\s\S]*?(?=E5|$)/.exec(text) || [''])[0];
+      check('power row, capo 4, G C D Em: D5 has no spot under fret 7 and plays the A string\'s frets 5 to 7 (the neck\'s 9 to 11); its row says so and never "moved under"; an imported D at fret 10 says "Was at fret 10." and the same; capo 9 E5 says "the open strings to fret 2"; G5, C5 and E5 fit; the footer says "where a spot fits"',
+        JSON.stringify(sg.D.power.frets) === '[null,5,7,7,null,null]' && /No spot keeps D5 under fret 7 with the capo on fret 4: it plays frets 5 to 7 \(the neck's frets 9 to 11\)/.test(dRow) && !/Was at fret/.test(dRow) && !/moved under/.test(text)
+        && /Was at fret 10\. No spot keeps D5 under fret 7 with the capo on fret 4: it plays frets 5 to 7/.test(imp) && !/moved under/.test(imp)
+        && /it plays the open strings to fret 2 \(the neck's frets 9 to 11\)/.test(run('sbPowerRowsHtml')(Object.assign(gd(undefined, 'power'), { capo: 9, chart: { meter: '4/4', sections: [{ name: 'verse', bars: ['E'] }] } }), '')) && (text.match(/No spot keeps/g) || []).length === 1 && /Nothing goes above fret 10 where a spot fits/.test(text),
+        JSON.stringify({ D: sg.D.power.frets, text: text.replace(/\s+/g, ' ').slice(0, 400), imp: imp.replace(/\s+/g, ' ').slice(0, 300) }));
+    }
+    check(`power row: an imported A5 / A / Am (power shape only, full only, both) at Full / Power / Both: the row selects the spot the card plays (${n - off.length} of ${n})`,
+      n === 21 && !off.length, off.join('; '));
+  }
 
   /* every accepted chart is a song the validator passes, and renders as the real card */
   {

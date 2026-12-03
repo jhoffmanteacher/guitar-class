@@ -136,8 +136,8 @@ async function renderTeacherErrors(){
     /* One more than shown, to know whether more exist. A range and an
        orderBy on the same field (day) need no composite index. */
     const [snap, fut] = await Promise.all([
-      db.collection('siteErrors').where('day', '<=', latest).orderBy('day', 'desc').limit(TEACHER_ERRORS_READ_MAX + 1).get(),
-      db.collection('siteErrors').where('day', '>', latest).limit(TEACHER_ERRORS_READ_MAX).get(),
+      db.collection('siteErrors').where('day', '<=', latest).orderBy('day', 'desc').limit(TEACHER_ERRORS_READ_MAX + 1).get({ source: 'server' }),
+      db.collection('siteErrors').where('day', '>', latest).limit(TEACHER_ERRORS_READ_MAX).get({ source: 'server' }),
     ]);
     more = snap.docs.length > TEACHER_ERRORS_READ_MAX;
     docs = snap.docs.slice(0, TEACHER_ERRORS_READ_MAX).map(d => d.data());
@@ -168,7 +168,7 @@ async function teacherErrorsDeleteOld(){
     if(testMsg) passes.push(['message', '==', testMsg]);
     for(const [field, op, value] of passes){
       for(let round = 0; round < 50; round++){
-        const snap = await db.collection('siteErrors').where(field, op, value).limit(400).get();
+        const snap = await db.collection('siteErrors').where(field, op, value).limit(400).get({ source: 'server' });
         if(snap.empty) break;
         const batch = db.batch();
         snap.docs.forEach(d => batch.delete(d.ref));

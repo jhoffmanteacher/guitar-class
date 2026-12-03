@@ -5239,7 +5239,7 @@ body.games-open{overflow:hidden}
 .echo-dot{padding:0;cursor:pointer;position:relative;flex:none}
 .echo-dot::after{content:'';position:absolute;inset:-8px}
 .echo-dot:focus-visible{outline:2px solid var(--blue-text);outline-offset:2px}
-.echor .nc-foot .echo-dots{margin-top:0}
+.echor .nc-foot .echo-dots,.echo-row .echo-dots{margin-top:0}
 /* ── Spot the mistake (step.drill 'spot', app/drills-spot.js; ca-57) — a card's line on a six-string tab, one column a
    note (or eighth-note columns with a count row for chords). The tap targets (.spot-col) are laid over their columns,
    absolutely placed in the grid area so they never move a cell: hover and focus outline the column; a right tap
@@ -5262,6 +5262,8 @@ div.spot-col{pointer-events:none}
 @media(prefers-reduced-motion:reduce){.spot-col.spot-hit{animation:none}}
 .spot-cue{font-size:var(--fs-18);font-weight:700;min-height:1.4em;margin-bottom:var(--sp-6);color:var(--text2)}
 .spot-fb{min-height:1.4em;margin-top:var(--sp-6)}
+/* Why Start, Next or Play again did nothing (spotMicHtml): the Coach's mic is on in another card. */
+.spot-mic{margin:var(--sp-8) 0 0;color:var(--amber-text)}
 .spot-round .sdr-actions{margin-top:var(--sp-6)}
 .spot-dots{justify-content:center;margin-top:var(--sp-10);margin-bottom:0}
 .spotr .fret-dot{flex:none}

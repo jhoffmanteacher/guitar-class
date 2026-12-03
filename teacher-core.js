@@ -1098,7 +1098,7 @@ async function teacherRefreshReportsBadge(){
     const seen=teacherReportsSeen();
     let q=db.collection('issueReports');
     if(seen) q=q.where('createdAt','>',new firebase.firestore.Timestamp(seen.s, seen.n));
-    const snap=await q.orderBy('createdAt','desc').limit(TEACHER_REPORTS_BADGE_MAX).get();
+    const snap=await q.orderBy('createdAt','desc').limit(TEACHER_REPORTS_BADGE_MAX).get({source:'server'});
     n=snap.size;
   }catch(e){
     console.warn('[guitar-class] could not count new reports', e);

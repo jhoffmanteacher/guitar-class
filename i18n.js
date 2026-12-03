@@ -1370,6 +1370,7 @@
     'spot.verdictPass':  { en: '{n} of {total} right. Press Got it to finish this step.', es: '{n} de {total} aciertos. Pulsa «Lo tengo» para terminar este paso.' },
     'spot.verdictAgain': { en: '{pass} of {total} finishes this step. Go again.', es: '{pass} de {total} termina este paso. Inténtalo otra vez.' },
     'spot.again':        { en: 'Go again', es: 'Otra vez' },
+    'spot.micOn':        { en: 'The mic is on in another card. Turn it off to hear the line.', es: 'El micrófono está encendido en otra tarjeta. Apágalo para escuchar la línea.' },
 
     // ── Name the power chord (step.drill 'pcname' — app.js renderPowerName) ──
     'pwn.head':          { en: 'Frets {min}–{max} · low E and A strings', es: 'Trastes {min}–{max} · cuerdas Mi grave y La' },

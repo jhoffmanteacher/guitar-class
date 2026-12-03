@@ -121,7 +121,7 @@ async function teacherRemoveRead(uid){
   await ensureDb();
   if(!db) throw new Error('no database connection');
   const inv = {};
-  const prog = await db.collection('progress').doc(uid).get();
+  const prog = await db.collection('progress').doc(uid).get({source:'server'});
   inv.progress = prog.exists ? (prog.data() || {}) : null;
   inv.days = (await teacherAbsDaysGet(uid, '0000-00-00', '9999-99-99')).docs || [];
   inv.weeks = (await teacherPmWeeksGet({uid})).docs || [];
@@ -130,11 +130,11 @@ async function teacherRemoveRead(uid){
     const ref = db.collection('micTakes').doc(uid + '-' + mode);
     const t = await ref.get();
     if(!t.exists) continue;
-    const chunks = await ref.collection('chunks').get();
+    const chunks = await ref.collection('chunks').get({source:'server'});
     inv.takes.push({id: t.id, data: t.data() || {}, chunks: chunks.docs || []});
   }
-  inv.songRequests = (await db.collection('songRequests').where('uid', '==', uid).get()).docs || [];
-  inv.reports = (await db.collection('issueReports').where('uid', '==', uid).get()).docs || [];
+  inv.songRequests = (await db.collection('songRequests').where('uid', '==', uid).get({source:'server'})).docs || [];
+  inv.reports = (await db.collection('issueReports').where('uid', '==', uid).get({source:'server'})).docs || [];
   // The two joining documents are readable only once their rules are pasted; a refusal reads as "none".
   const optional = async fn => { try{ return await fn(); }catch(e){ if(e && e.code==='permission-denied') return null; throw e; } };
   const req = await optional(()=>db.collection('accessRequests').doc(uid).get());
@@ -224,13 +224,13 @@ const TRM_STEPS = {
   async recordings(uid){
     for(const mode of TRM_MIC_MODES){
       const ref = db.collection('micTakes').doc(uid + '-' + mode);
-      const chunks = await ref.collection('chunks').get();
+      const chunks = await ref.collection('chunks').get({source:'server'});
       await trmDeleteRefs((chunks.docs || []).map(d=>d.ref));
       await ref.delete();
     }
   },
   async songRequests(uid){
-    const snap = await db.collection('songRequests').where('uid', '==', uid).get();
+    const snap = await db.collection('songRequests').where('uid', '==', uid).get({source:'server'});
     await trmDeleteRefs((snap.docs || []).map(d=>d.ref));
   },
   async join(uid, inv){

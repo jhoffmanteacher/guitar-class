@@ -76,7 +76,8 @@
    (railModuleReview), In class / Songs / My progress / Games (goExploreHash), the tab hidden (visibilitychange),
    the language (toggleTranslate), sign out (signOut: the page reloads, which kills everything), the step closed in
    the ladder (toggleStepOpen, tab lines only). On a card: closed by its title (details.open = false -> caOnToggle),
-   "All activities" (caCloseOpen), another card, back to Modules (exitExploreHash), Songs, My progress, Games, hidden,
+   the fold it sits in closed (close-fold: caOnModFoldToggle / caOnTodoToggle; another card dated a day later is Today's card), "All
+   activities" (caCloseOpen), another card, back to Modules (exitExploreHash), Songs, My progress, Games, hidden,
    language, sign out. On the console: a real game going live from another console, another console ending the game
    (a liveQuiz/current write), another console view, leaving Preview. The Coach past its cap: no way out ("the-cap").
 
@@ -1259,7 +1260,7 @@ const STARTS = [
   { id: 'live-round-playing@console', teacher: true, place: PLACE.console(), script: 'real', leaveWhen: 'lqTCc && lqTCc.timer', running: any('!!lqTCc'), window: [0, 1500] },
 ];
 const SET_LEAVES = ['other-set', 'checklist-tab', 'module-review', 'in-class', 'songs', 'my-progress', 'games', 'hide', 'language', 'sign-out', 'step-close'];
-const CARD_LEAVES = ['close-card', 'all-activities', 'other-card', 'modules', 'songs', 'my-progress', 'games', 'hide', 'language', 'sign-out'];
+const CARD_LEAVES = ['close-card', 'close-fold', 'all-activities', 'other-card', 'modules', 'songs', 'my-progress', 'games', 'hide', 'language', 'sign-out'];
 const REVIEW_LEAVES = ['other-set', 'in-class', 'songs', 'my-progress', 'games', 'hide', 'language', 'sign-out'];
 const leavesFor = s => s.id === 'coach-cap@set' ? ['the-cap'] : s.id === 'find-note-end@set' ? ['language'] : /^live-preview/.test(s.id) ? ['real-game-live', 'console-view', 'exit-preview'] : /^live-round/.test(s.id) ? ['other-console-ends', 'console-view'] : s.id.startsWith('recorder') ? REVIEW_LEAVES : (s.place.kind === 'card' ? CARD_LEAVES : SET_LEAVES.filter(l => l !== 'step-close' || s.id.startsWith('tab-line')));
 /* The ways out, each through the site's own entry point. */
@@ -1290,6 +1291,9 @@ const LEAVE = {
   },
   'the-cap': page => {},
   'close-card': page => { const c = page.doc.querySelector('details.ca-card[open]'); if (c) c.open = false; },
+  /* The fold the open card sits in (a module's fold, Unfinished or Completed: app/activities-list.js) closed by its
+     heading: the card stays open inside it, out of sight (2026-12-03: the folds' handlers did not stop its rounds). */
+  'close-fold': page => { const c = page.doc.querySelector('details.ca-card[open]'); const f = c && c.parentElement ? c.parentElement.closest('details.ca-mod-fold, details.ca-todo-group, details.ca-finished-group') : null; if (f) f.open = false; else page.leaveNote = 'the open card is in no fold'; },
   'all-activities': page => page.call('caCloseOpen()'),
   'other-card': page => page.call("goExploreHash('class-activities/ca-13')"),
   'modules': page => page.call('exitExploreHash()'),
@@ -1328,6 +1332,8 @@ const SURVIVORS = [
     reason: 'app/activities-list.js visibilitychange, same comment: "An Ear Spark round\'s queued notes stop (they would play to a hidden tab); the round stays dealt, and its Play again button plays them from the start." Only the round\'s state survives: its notes, queued or ringing, must still stop (erStop).' },
   { start: /^mine@card$/, leave: /^hide$/, kind: /^update-waits$/,
     reason: 'app/start.js busyReason (Friday check 2026-11-30): a take still on an open, on-screen card (pcRecSeen) holds the update, "the kept take on an open card": a hidden tab keeps the student\'s recording, so the update waits for it on purpose. Bounded by SW_RELOAD_MAX_WAIT.' },
+  { start: /^(rec|mine)@card$/, leave: /^close-fold$/, kind: /^update-waits$/, what: /pcRecTake/,
+    reason: 'app/start.js busyReason (Friday check 2026-11-30): "a Record mine take ... kept on a card still open (in memory only)". A fold closed over the card stops its song (so the take is finished and kept) but leaves the card open: the student opens the fold again and the take is there, so the update waits for it on purpose. Bounded by SW_RELOAD_MAX_WAIT.' },
   { start: /^(spot|echo-record)@card$/, leave: /^(hide|language)$/, kind: /^update-waits$/,
     reason: 'app/start.js busyReason (Friday check 2026-11-30): "an Echo game part-way ... on screen; a Spot game part-way on screen (its rounds are on screen only) ... A game or take in a closed card holds nothing. Bounded by SW_RELOAD_MAX_WAIT." A hidden tab and a language switch keep the game (Spot and Echo keep their place on a rebuild), so the update waits for it on purpose.' },
 ];
@@ -1364,6 +1370,10 @@ const BUSY_WHY = `(() => { const any = (o, f) => Object.keys(o || {}).some(k => 
   if (any(shuffleDrills, s => s.phase === 'play') || any(deckDrills, s => s.phase === 'run') || any(earDrills, s => s.phase === 'run')) return 'drill';
   if (Object.keys(ecRuns).length) return 'check'; if (ncLive || chcLive) return 'drill'; if (pcState) return 'playing';
   if (typeof sfWait !== 'undefined' && sfWait) return 'song (a card waiting: sfWait)'; if (typeof sfInflight !== 'undefined' && sfInflight.size) return 'song (a download in flight: sfInflight)';
+  if (typeof echoLive !== 'undefined' && echoLive) return 'drill (an Echo phrase: echoLive)';
+  if (typeof echoes !== 'undefined' && any(echoes, s => s.phase === 'ask' || (s.phase === 'setup' && (s.idx > 0 || s.got.some(Boolean))))) return 'drill (an Echo game part-way: echoes)';
+  if (typeof spots !== 'undefined' && any(spots, s => s.phase === 'round')) return 'drill (a Spot the mistake game part-way: spots)';
+  if (typeof pcRecLive !== 'undefined') { if (pcRecLive) return 'recording (Record mine: pcRecLive)'; if (pcRecPlayer) return 'recording (Play mine: pcRecPlayer)'; if (pcRecTake) return 'recording (a kept take: pcRecTake)'; }
   return ''; })()`;
 async function runSchedule(k, sch, verbose) {
   const S = STARTS.find(x => x.id === sch.start);
@@ -1374,7 +1384,8 @@ async function runSchedule(k, sch, verbose) {
      card, and a set's schedule needs none. A start on a set lands on the practice view (a hash the router leaves alone). */
   const page = makePage({ rng, user: S.teacher ? TEACHER : USER, teacher: !!S.teacher, hash: S.place.kind === 'set' ? '#main-content' : '' });
   const dated = S.place.kind === 'card' ? [S.place.id, 'ca-13'] : [];
-  page.docs.set('config/class', { moduleOpenThrough: { [USER.uid]: 12 }, activityDates: Object.fromEntries(dated.map(i => [i, '2026-11-01'])) });
+  /* 'close-fold' needs the card in a fold: ca-13, dated a day later, is the Today card, and the start's card is in the Unfinished fold. */
+  page.docs.set('config/class', { moduleOpenThrough: { [USER.uid]: 12 }, activityDates: Object.fromEntries(dated.map(i => [i, sch.leave === 'close-fold' && i === 'ca-13' ? '2026-11-02' : '2026-11-01'])) });
   await runFor(page, S.teacher ? 4500 : 3000, `#${k} boot`);
   const placed = await S.place.go(page);
   log(`at ${S.place.kind} ${S.place.id}: ${placed ? 'ok' : 'NOT REACHED'}`);

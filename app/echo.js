@@ -170,8 +170,9 @@ function echoAskHtml(key){
         `<button type="button" class="pc-ask-btn" data-echo-next="1">${escHtml(t(last ? 'echo.finish' : 'echo.next'))}</button>` +
       `</div></div>` +
       echoBoardHtml(st) +
-      `<div class="echo-row">${echoSpeedHtml(st)}</div>` +
-      echoDotsHtml(st, false) +
+      /* The dots share the speed row here: under the prompt, an eight-bar board's dots on a row of their own sat under
+         the pinned Got it bar at 1366x657 (Fable review 2026-11-30). */
+      `<div class="echo-row">${echoSpeedHtml(st)}${echoDotsHtml(st, false)}</div>` +
     `</div>`;
 }
 /* The reveal: the record phrases' sections, by name, and the song ("Verse 1 and Chorus 1 of …"). */
@@ -238,6 +239,10 @@ function echoStart(key){
   if(typeof coachInterrupt === 'function') coachInterrupt(t('coach.interrupt.micLost'));
   try { getAudioCtx().resume(); } catch(e){}
   const P = st.M.phrases[st.idx];
+  /* A record phrase on a private song not on this page yet (SONG FILES, app/songfiles.js): its setup screen with
+     "Loading the song… 40%" under it, then this press again (each of its two files in turn). Never the old prompt. */
+  const need = P.record ? [snippetSrc(st.M.L.tr, st.slow, snippetHasFull(st.M.L.tr)), snippetSrc(st.M.L.tr, st.slow, false)].find(songFileNeedsLoad) : null;
+  if(need){ st.phase = 'setup'; echoRepaint(key); songFileWaitThen(echoBox(key), need, () => echoStart(key)); return; }
   Object.assign(st, { phase: 'play', part: 'count', P, aL: null, aT: null, winL: null, winT: null, hits: strumSequence(P.strum),
                       raf: 0, timers: [], clicks: [], voices: [], t0: 0, beat: 0, handover: false, shown: '', lit: -2 });
   echoLive = key;
