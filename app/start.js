@@ -144,9 +144,8 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         // still answer (the reload eats answer time, and the round's clock runs on: lqRoundOpenedAt), or whose pick is
         // still being sent; and a "Hear the chord change" round this page will send a result for (joined, or a press
         // made) and has not sent yet: its presses are in memory only until the section ends. On the console: its chord-change song playing or waiting to reveal
-        // (lqTCc: a reload stops the song, and the Reveal that fires itself after it), and an open "Higher or lower?"
-        // round, whose pair only this page holds (lqHlRound: after a reload Reveal cannot score it). The reload then
-        // lands between questions. Bounded by SW_RELOAD_MAX_WAIT like the rest.
+        // (lqTCc: a reload stops the song, and the Reveal that fires itself after it), and its open question (below).
+        // The reload then lands between questions. Bounded by SW_RELOAD_MAX_WAIT like the rest.
         if (typeof lqSessionIsLive === 'function' && typeof lqSession !== 'undefined' && lqSessionIsLive(lqSession) && lqSession.state === 'question') {
           const s = lqSession, scr = document.getElementById('live-quiz-screen');
           if (typeof lqCcIsRound === 'function' && lqCcIsRound(s)) {
@@ -159,7 +158,12 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
           }
         }
         if (typeof lqCcCurrent === 'function' && typeof lqTCc !== 'undefined' && lqCcCurrent(lqTCc)) return 'live';
-        if (typeof lqHlCurrent === 'function' && typeof lqTSession !== 'undefined' && lqTSession && lqTSession.state === 'question' && lqHlCurrent(lqTSession)) return 'live';
+        // The console's open question: a round whose answer only this page holds ("Higher or lower?" lqHlRound, "Which
+        // strum is it?" lqSmRound, "Spot the mistake" lqSpRound: after a reload Reveal cannot score it), and a timed
+        // question whose clock is still running (a reload starts the projector's countdown, and its auto-Reveal, again).
+        const tq = typeof lqTSession !== 'undefined' && lqTSession && lqTSession.state === 'question' ? lqTSession : null;
+        if (tq && ((typeof lqHlCurrent === 'function' && lqHlCurrent(tq)) || (typeof lqSmCurrent === 'function' && lqSmCurrent(tq)) || (typeof lqSpCurrent === 'function' && lqSpCurrent(tq)))) return 'live';
+        if (tq && Number(tq.limitSec) > 0 && typeof lqTQOpenedAt !== 'undefined' && (performance.now() - lqTQOpenedAt) / 1000 < Number(tq.limitSec)) return 'live';
         return null;
       };
       /* A throw inside busyReason (a part that loaded half, a state object of an unexpected shape) used to end reload()
