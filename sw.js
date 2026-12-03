@@ -235,6 +235,8 @@ const PRECACHE_CRITICAL = [
   './live-changes.js',
   './live-hilo.js',
   './live-saw.js',
+  './live-strum.js',
+  './live-spot.js',
   './trainer-site-adapter.js'
 ];
 
@@ -313,6 +315,8 @@ const ASSETS = [
   './live-changes.js',
   './live-hilo.js',
   './live-saw.js',
+  './live-strum.js',
+  './live-spot.js',
   './trainer-site-adapter.js',
   './config-main.js',
   './firebase-config.js',

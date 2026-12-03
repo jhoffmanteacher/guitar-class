@@ -1449,9 +1449,8 @@ function setTeacherView(v){
   if(((teacherView==='tsongs' && v!=='tsongs') || (teacherView==='activities' && v!=='activities') || leavingDetail) && typeof stopCardAudio==='function') stopCardAudio();
   // The Song builder's sounds, its encoder and any write in flight stop when its view is left (teacher-sb-core.js).
   if(teacherView==='songbuilder' && v!=='songbuilder' && typeof teacherSbLeave==='function') teacherSbLeave();
-  // Hear the Chord Change plays its song from Live In-Class Games; leaving that view stops it (live-changes.js).
-  if(teacherView==='livequiz' && v!=='livequiz' && typeof lqCcStopAudio==='function') lqCcStopAudio();
-  if(teacherView==='livequiz' && v!=='livequiz' && typeof lqHlStopAudio==='function') lqHlStopAudio();   // "Higher or lower?" (live-hilo.js)
+  // The Live In-Class Games play their songs, notes and strums from that view; leaving it stops every one (lqStopGameAudio, live-quiz-teacher.js).
+  if(teacherView==='livequiz' && v!=='livequiz' && typeof lqStopGameAudio==='function') lqStopGameAudio();
   if(teacherView==='livequiz' && v!=='livequiz' && typeof lqMusicStop==='function') lqMusicStop();   // the games' music (teacher-livemusic.js)
   teacherView=v;
   if(v==='students') studentDetailUid=null; // clicking the tab always starts back at the roster

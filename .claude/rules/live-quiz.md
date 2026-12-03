@@ -5,6 +5,8 @@ paths:
   - "live-changes.js"
   - "live-hilo.js"
   - "live-saw.js"
+  - "live-strum.js"
+  - "live-spot.js"
   - "i18n.js"
 ---
 
@@ -93,6 +95,29 @@ projected stage (`?teacher=true` → **Live quiz**), its control strip and Previ
   - The strip is on the projector: it never names a note or a size. `speedBonus:false` stays (the sound comes after
     the question opens). After any change to it, its `hilo` branches here, the piano files or the `lq.*.hilo` strings:
     `node tools/live-hilo-sim.mjs` (checks.mjs 1ez runs it and pins 20,000 pairs).
+- **"Which strum is it?"** (`strum`, a `strum:true` flag on a four-choice mc quiz, Jonathan 2026-12-03; its own file,
+  `live-strum.js`, loaded after `live-saw.js`, every call behind a `typeof` guard). The CONSOLE plays two bars of one
+  strum pattern on an A5 power chord at 80 BPM with a click; the four patterns sit on every screen as A to D strips
+  (`target.opts`, the round's four, written to the doc: they are the question, not the answer). Scored at Reveal like
+  `hilo` (`lqTeacherRevealStrum` -> `lqTeacherReveal`). Mixed / Close chips; Close picks the three patterns nearest the
+  played one (`lqSmDiff`).
+  - **Which of the four played is NEVER in `liveQuiz/current`**: the console keeps it in memory (`lqSmRound`, keyed by
+    session and question); a reload falls back to the mark buttons, as `hilo` does.
+  - The pool (`LQ_SM_PATTERNS`, 8) comes from the site's own strum patterns; the played one never repeats the last
+    round, the answer letter never runs three the same. `node tools/live-strum-sim.mjs` (checks.mjs 1ga).
+- **"Spot the mistake"** (`spot`, its own `lqType()`, Jonathan 2026-12-03; `live-spot.js`, loaded after
+  `live-strum.js`). The CONSOLE plays a line from a practice card's Spot the Mistake drill with one wrong note or
+  chord; students see the line's tab (the drill's own `spotLineHtml`) and tap where it went wrong (`answer` = `p<pos>`).
+  The lines are `LQ_SP_LINES` (id, card, section), drawn by the drill's `spotModel`, so a line follows its card.
+  - **The wrong position is NEVER in the doc before Reveal**: the doc carries `target: {line}` only; the console keeps
+    the position in memory (`lqSpRound`). Reveal (`lqTeacherRevealSpot`) writes `correct: 'p<pos>'`, `target.played`,
+    a tally and scores; a reload offers "Skip this round" (`lqTeacherSkipSpot`: `correct: null`, nobody scores, the Saw
+    chase does not move). "Hear it: wrong, then right" at Reveal plays both versions.
+  - Lines never repeat twice running; the wrong position never repeats on the same line. `node
+    tools/live-spot-sim.mjs` (checks.mjs 1gb).
+- Both are `countOnly`, `quiet`, `speedBonus:false`, no time limit, and no mic (the room is loud). Every game's audio
+  stops through `lqStopGameAudio()` (live-quiz-teacher.js) on End, Close, leaving preview and leaving the view; a new
+  game with console audio adds its stopper there.
 - **"Saw chase"** (Jonathan 2026-11-24, 2026-11-25; its own file, `live-saw.js`, loaded after `live-hilo.js` on index.html
   only, every call into it behind a `typeof` guard). A band under each Reveal on the PROJECTOR (the console's stage
   only): a musical saw floats after a running guitarist; a class at or above the goal lets him pull ahead, below it
@@ -121,7 +146,7 @@ projected stage (`?teacher=true` → **Live quiz**), its control strip and Previ
     teacher before Reveal is the one scored, with its own `ms`. The eight Name
     buttons stay under the pick, all alike: never mark the picked one in a way
     that could also mark the right one. Every other quiz: first tap wins.
-  - `countOnly:true`: the Reveal shows "n of m correct" (`lqRightCount`, from
+  - `countOnly:true` (pc-find, pc-name, strum, spot; Jonathan 2026-11-13 and 2026-12-03): the Reveal shows "n of m correct" (`lqRightCount`, from
     the tally) and the scores, never the spread of picks: no tally bars on the
     stage or a student's screen, no tap counts on the stage board.
 - **The teacher sets how many questions a game has, before Start** (the
@@ -199,3 +224,6 @@ projected stage (`?teacher=true` → **Live quiz**), its control strip and Previ
   1 s; the pair is never written to the doc).
 - `live-saw.js` (the "Saw chase") or its `lqSawBandHtml` / `lqSawSwitchHtml` calls in `live-quiz.js`: `node
   tools/live-saw-sim.mjs` (about 1 s; nothing about the chase is ever written to the doc).
+- `live-strum.js` ("Which strum is it?") or its `strum` branches: `node tools/live-strum-sim.mjs` (about 1 s).
+- `live-spot.js` ("Spot the mistake"), its `spot` branches or a drill line it borrows: `node tools/live-spot-sim.mjs`
+  (about 1 s).

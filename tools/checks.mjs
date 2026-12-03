@@ -90,7 +90,7 @@ try {
 } catch { /* no tabs/ dir yet */ }
 
 const SHELL_FILES = [
-  'index.html', '404.html', 'privacy.html', 'mood-chart.html', 'tuning-sim.html', 'styles.css', 'site-fill.js', 'i18n.js', 'guitar-diagrams.js', 'class-activities.js', ...siteParts('app.js', ROOT), 'practice-minutes-config.js', 'practice-minutes.js', 'fab-tools.js', 'tuner.js', ...siteParts('coach.js', ROOT), ...siteParts('teacher.js', ROOT), 'live-quiz.js', 'live-quiz-teacher.js', 'live-changes.js', 'live-hilo.js', 'live-saw.js', 'config-main.js',
+  'index.html', '404.html', 'privacy.html', 'mood-chart.html', 'tuning-sim.html', 'styles.css', 'site-fill.js', 'i18n.js', 'guitar-diagrams.js', 'class-activities.js', ...siteParts('app.js', ROOT), 'practice-minutes-config.js', 'practice-minutes.js', 'fab-tools.js', 'tuner.js', ...siteParts('coach.js', ROOT), ...siteParts('teacher.js', ROOT), 'live-quiz.js', 'live-quiz-teacher.js', 'live-changes.js', 'live-hilo.js', 'live-saw.js', 'live-strum.js', 'live-spot.js', 'config-main.js',
   'trainer-core.js', 'trainer-audio.js', 'trainer-ui.js', 'trainer-site-adapter.js',
   'firebase-config.js', 'manifest.json', 'icon.svg',
   ...MODULE_FILES,
@@ -5115,7 +5115,7 @@ function checkSpanishDrift() {
    values in coach.js — instead of guessed at.
    ════════════════════════════════════════════════════════════════════ */
 const I18N_SCAN_JS_FILES = ['app.js', 'coach.js', 'fab-tools.js', 'tuner.js', 'teacher.js',
-  'live-quiz.js', 'live-quiz-teacher.js', 'live-changes.js', 'live-hilo.js', 'live-saw.js', 'guitar-diagrams.js', 'class-activities.js', 'config-main.js', 'i18n.js'];
+  'live-quiz.js', 'live-quiz-teacher.js', 'live-changes.js', 'live-hilo.js', 'live-saw.js', 'live-strum.js', 'live-spot.js', 'guitar-diagrams.js', 'class-activities.js', 'config-main.js', 'i18n.js'];
 
 // (stripJsComments lives in the shared-helpers block above — i18n.js's own
 // top-of-file "how to add a key" doc comment uses example strings like
@@ -5198,6 +5198,10 @@ function checkMissingI18nKeys(I18N) {
       }
       const type = q.type == null ? 'mc' : q.type;
       if (type === 'mc') {
+        /* "Which strum is it?" (strum:true, live-strum.js, 2026-12-03): exactly four choices a, b, c, d in that order (the
+           round's four patterns are target.opts, A to D), flat scoring (the console plays after the round opens). */
+        if (q.strum && (JSON.stringify((q.choices || []).map(c => c.id)) !== '["a","b","c","d"]' || q.speedBonus !== false)) { err(`live-quiz.js LIVE_QUIZZES['${id}'] has strum:true: its choices must be a, b, c, d in that order and speedBonus false`); problems++; dynamicBad++; }
+        if (q.strum && q.hilo) { err(`live-quiz.js LIVE_QUIZZES['${id}'] has both strum and hilo`); problems++; dynamicBad++; }
         if (!Array.isArray(q.choices) || !q.choices.length) {
           err(`live-quiz.js LIVE_QUIZZES['${id}'] is type 'mc' but has no choices`); problems++; dynamicBad++;
         } else {
@@ -5254,6 +5258,14 @@ function checkMissingI18nKeys(I18N) {
             if (/\{\w+\}/.test(entry[lang] || '')) { err(`live-quiz.js LIVE_QUIZZES['${id}'].promptKey '${q.promptKey}' (${lang}) carries a {param}: a Name prompt must not name the chord`); problems++; dynamicBad++; }
           }
         }
+      } else if (q.type === 'spot') {
+        /* "Spot the mistake" (2026-12-03, live-spot.js): the lines are its own (LQ_SP_LINES, read through the drill's
+           spotModel); the bank entry carries no choices and no strings, flat scoring (the console plays the line after the
+           round opens), and a prompt with no {param} (a param could only carry the answer). */
+        if (q.choices || q.strings) { err(`live-quiz.js LIVE_QUIZZES['${id}'] is type 'spot' but has choices or strings (its lines are LQ_SP_LINES, live-spot.js)`); problems++; dynamicBad++; }
+        if (q.speedBonus !== false) { err(`live-quiz.js LIVE_QUIZZES['${id}'] is type 'spot' and must have speedBonus:false (the line sounds after the round opens)`); problems++; dynamicBad++; }
+        const entry = I18N && q.promptKey ? I18N[q.promptKey] : null;
+        for (const lang of ['en', 'es']) if (entry && /\{\w+\}/.test(entry[lang] || '')) { err(`live-quiz.js LIVE_QUIZZES['${id}'].promptKey '${q.promptKey}' (${lang}) carries a {param}`); problems++; dynamicBad++; }
       } else if (q.type === 'changes') {
         /* "Hear the Chord Change" (2026-11-20, live-changes.js): the songs are its own (LQ_CC_SONGS); the bank entry
            carries no choices, no strings, and no speed scoring (the console plays the song after the round opens). */
@@ -5264,14 +5276,17 @@ function checkMissingI18nKeys(I18N) {
       }
     }
     /* Pins (Jonathan, 2026-11-13): the two power chord quizzes let a student change an answer while the question is open and
-       show a count, not the spread of picks, at Reveal; no other quiz does either. And the Questions box starts at 10. */
+       show a count, not the spread of picks, at Reveal; no other quiz lets a student change an answer. Jonathan, 2026-12-03
+       ("Count only" for the two new games): "Which strum is it?" and "Spot the mistake" show the count too. And the
+       Questions box starts at 10. */
+    const LQ_COUNT_ONLY = ['pc-find', 'pc-name', 'strum', 'spot'], LQ_CHANGE_ANSWER = ['pc-find', 'pc-name'];
     for (const id of Object.keys(LIVE_QUIZZES)) {
-      const q = LIVE_QUIZZES[id], pc = id === 'pc-find' || id === 'pc-name';
-      for (const flag of ['changeAnswer', 'countOnly']) {
-        if ((q[flag] === true) !== pc) { err(`live-quiz.js LIVE_QUIZZES['${id}'].${flag} is ${JSON.stringify(q[flag])}: it is true on pc-find and pc-name only (a product decision: ask Jonathan before changing it)`); problems++; dynamicBad++; }
+      const q = LIVE_QUIZZES[id];
+      for (const [flag, on] of [['changeAnswer', LQ_CHANGE_ANSWER], ['countOnly', LQ_COUNT_ONLY]]) {
+        if ((q[flag] === true) !== on.includes(id)) { err(`live-quiz.js LIVE_QUIZZES['${id}'].${flag} is ${JSON.stringify(q[flag])}: it is true on ${on.join(', ')} only (a product decision: ask Jonathan before changing it)`); problems++; dynamicBad++; }
       }
     }
-    if (!LIVE_QUIZZES['pc-find'] || !LIVE_QUIZZES['pc-name']) { err(`live-quiz.js LIVE_QUIZZES has no pc-find / pc-name: the changeAnswer / countOnly pin has nothing to read`); problems++; dynamicBad++; }
+    for (const id of LQ_COUNT_ONLY) if (!LIVE_QUIZZES[id]) { err(`live-quiz.js LIVE_QUIZZES has no ${id}: the changeAnswer / countOnly pin has nothing to read`); problems++; dynamicBad++; }
     if (!/\bconst LQ_TOTAL_DEFAULT = 10, /.test(readFileSync(join(ROOT, 'live-quiz-teacher.js'), 'utf8'))) { err(`live-quiz-teacher.js: the Questions box no longer defaults to 10 (LQ_TOTAL_DEFAULT)`); problems++; dynamicBad++; }
   } catch (e) { warn(`could not enumerate LIVE_QUIZZES from live-quiz.js: ${e.message}`); warnings++; }
   try {
@@ -5912,7 +5927,7 @@ async function checkLiveQuizPcNameNoLeak() {
    ════════════════════════════════════════════════════════════════════ */
 const DUPLICATE_GLOBALS_ALLOWED = new Set(['isTuningWarmupSection']);
 const CLASSIC_SCRIPTS = ['app.js', 'fab-tools.js', 'tuner.js', 'coach.js', 'teacher.js',
-  'live-quiz.js', 'live-quiz-teacher.js', 'live-changes.js', 'live-hilo.js', 'live-saw.js', 'config-main.js', 'guitar-diagrams.js', 'class-activities.js', ...MODULE_FILES];
+  'live-quiz.js', 'live-quiz-teacher.js', 'live-changes.js', 'live-hilo.js', 'live-saw.js', 'live-strum.js', 'live-spot.js', 'config-main.js', 'guitar-diagrams.js', 'class-activities.js', ...MODULE_FILES];
 
 function checkDuplicateGlobals() {
   head('1g. Duplicate top-level globals');
@@ -6810,8 +6825,55 @@ function checkLiveHilo() {
   ok(last.replace(/^live-hilo-sim: /, ''));
 }
 /* ════════════════════════════════════════════════════════════════════
+   1ga. WHICH STRUM IS IT? (2026-12-03, live-strum.js): tools/live-strum-sim.mjs runs the REAL game code: the bank entry, the
+   8 patterns and where the site teaches each, the picker for both levels (5,000 rounds each: four different patterns,
+   the played one under its letter, never the same twice running, Close = the three nearest, no letter three times
+   running), the console's round (no played pattern or answer in the public doc, Reveal from memory, the reload
+   fallback), the strip and the sound on a fake AudioContext. About 1 s.
+   ════════════════════════════════════════════════════════════════════ */
+function checkLiveStrum() {
+  head('1ga. Which strum is it?: the real game code, the picker and the console round (tools/live-strum-sim.mjs)');
+  const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'live-strum-sim.mjs')], { encoding: 'utf8', timeout: 60000 });
+  const lines = (r.stdout || '').trim().split('\n');
+  const last = lines[lines.length - 1] || '';
+  const m = /^live-strum-sim: 2 levels, (\d+) rounds, 8 patterns; (\d+) of (\d+) cases pass$/.exec(last);
+  if (r.status !== 0 || !m || m[2] !== m[3]) {
+    err('tools/live-strum-sim.mjs failed' + (r.error ? ': ' + r.error.message : '') + ' — replay: node tools/live-strum-sim.mjs');
+    problems++;
+    for (const l of [...lines.filter(l => /FAIL/.test(l)).slice(0, 8), ...(r.stderr || '').trim().split('\n').slice(-4)]) if (l) console.log(`${C.dim}      ${l}${C.reset}`);
+    return;
+  }
+  /* Pinned: 10,000 rounds (2 levels x 5,000) and at least 40 cases. A tool that quietly stops checking shows here. */
+  if (m[1] !== '10000' || Number(m[3]) < 40) { err(`1ga: the sim ran ${m[1]} rounds and ${m[3]} cases (pinned: 10000 rounds, at least 40 cases): if the proof changed on purpose, re-pin here`); problems++; return; }
+  ok(last.replace(/^live-strum-sim: /, ''));
+}
+/* ════════════════════════════════════════════════════════════════════
+   1gb. SPOT THE MISTAKE (2026-12-03, live-spot.js): tools/live-spot-sim.mjs runs the REAL game code and the drill it reads
+   (app/drills-spot.js): the bank entry, every line of LQ_SP_LINES through the drill's model with a tap button per
+   position, the line and mistake choosers (2,000 rounds), the console's round (no position in the public doc, Reveal
+   scores from memory, Skip scores nobody, the reload fallback), Play again / Hear it / Stop on a fake AudioContext and
+   the strip. About 1 s.
+   ════════════════════════════════════════════════════════════════════ */
+function checkLiveSpot() {
+  head('1gb. Spot the mistake: the real game code, the lines and the console round (tools/live-spot-sim.mjs)');
+  const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'live-spot-sim.mjs')], { encoding: 'utf8', timeout: 60000 });
+  const lines = (r.stdout || '').trim().split('\n');
+  const last = lines[lines.length - 1] || '';
+  const m = /^live-spot-sim: (\d+) lines, (\d+) rounds; (\d+) of (\d+) cases pass$/.exec(last);
+  if (r.status !== 0 || !m || m[3] !== m[4]) {
+    err('tools/live-spot-sim.mjs failed' + (r.error ? ': ' + r.error.message : '') + ' — replay: node tools/live-spot-sim.mjs');
+    problems++;
+    for (const l of [...lines.filter(l => /FAIL/.test(l)).slice(0, 8), ...(r.stderr || '').trim().split('\n').slice(-4)]) if (l) console.log(`${C.dim}      ${l}${C.reset}`);
+    return;
+  }
+  /* Pinned: 10 lines, 2,000 rounds and at least 41 cases. A line that drops out of the drill's model, or a tool that
+     quietly stops checking, shows here. */
+  if (m[1] !== '10' || m[2] !== '2000' || Number(m[4]) < 41) { err(`1gb: the sim ran ${m[1]} lines, ${m[2]} rounds and ${m[4]} cases (pinned: 10 lines, 2000 rounds, at least 41 cases): if the lines or the proof changed on purpose, re-pin here`); problems++; return; }
+  ok(last.replace(/^live-spot-sim: /, ''));
+}
+/* ════════════════════════════════════════════════════════════════════
    1fd. SAW CHASE (2026-11-25, live-saw.js): tools/live-saw-sim.mjs runs the REAL files (live-quiz.js, live-changes.js,
-   live-saw.js): the class's percent for every game in LIVE_QUIZZES and all four Reveal shapes (with a roster larger
+   live-saw.js): the class's percent for every game in LIVE_QUIZZES and all five Reveal shapes (with a roster larger
    than the answers), the line (69.9% gains, exactly 70% pulls ahead), the gap (3 to start, 0 to 5, a catch goes back
    to 3, the ukulele stays), once per round (five paints, a reload), the switch off (the stage is byte-for-byte what it
    was), the band on the Reveal only, and nothing written to a doc. About 1 s.
@@ -6821,15 +6883,15 @@ function checkLiveSaw() {
   const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'live-saw-sim.mjs')], { encoding: 'utf8', timeout: 60000 });
   const lines = (r.stdout || '').trim().split('\n');
   const last = lines[lines.length - 1] || '';
-  const m = /^live-saw-sim: (\d+) games, 4 reveal shapes; (\d+) of (\d+) cases pass$/.exec(last);
+  const m = /^live-saw-sim: (\d+) games, 5 reveal shapes; (\d+) of (\d+) cases pass$/.exec(last);
   if (r.status !== 0 || !m || m[2] !== m[3]) {
     err('tools/live-saw-sim.mjs failed' + (r.error ? ': ' + r.error.message : '') + ' — replay: node tools/live-saw-sim.mjs');
     problems++;
     for (const l of [...lines.filter(l => /FAIL/.test(l)).slice(0, 8), ...(r.stderr || '').trim().split('\n').slice(-4)]) if (l) console.log(`${C.dim}      ${l}${C.reset}`);
     return;
   }
-  /* Pinned: at least 8 games (today's count) and 90 cases. A tool that quietly stops checking shows here. */
-  if (Number(m[1]) < 8 || Number(m[3]) < 90) { err(`1fd: the sim walked ${m[1]} games and ${m[3]} cases (pinned: at least 8 games, 90 cases): if the proof changed on purpose, re-pin here`); problems++; return; }
+  /* Pinned: at least 10 games (today's count, 2026-12-03) and 120 cases. A tool that quietly stops checking shows here. */
+  if (Number(m[1]) < 10 || Number(m[3]) < 120) { err(`1fd: the sim walked ${m[1]} games and ${m[3]} cases (pinned: at least 10 games, 120 cases): if the proof changed on purpose, re-pin here`); problems++; return; }
   ok(last.replace(/^live-saw-sim: /, ''));
 }
 /* ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -24700,7 +24762,7 @@ function checkWeekendStreaks() {
   const files = [];
   try {
     for (const n of ['app.js', 'coach.js', 'teacher.js']) for (const p of siteParts(n, ROOT)) files.push([p, readFileSync(join(ROOT, p), 'utf8')]);
-    for (const p of ['practice-minutes.js', 'practice-minutes-config.js', 'live-quiz.js', 'live-quiz-teacher.js', 'live-changes.js', 'live-hilo.js', 'live-saw.js', 'fab-tools.js', 'tuner.js', 'tabs/journey.js', 'trainer-core.js', 'trainer-ui.js', 'trainer-site-adapter.js'])
+    for (const p of ['practice-minutes.js', 'practice-minutes-config.js', 'live-quiz.js', 'live-quiz-teacher.js', 'live-changes.js', 'live-hilo.js', 'live-saw.js', 'live-strum.js', 'live-spot.js', 'fab-tools.js', 'tuner.js', 'tabs/journey.js', 'trainer-core.js', 'trainer-ui.js', 'trainer-site-adapter.js'])
       if (existsSync(join(ROOT, p))) files.push([p, readFileSync(join(ROOT, p), 'utf8')]);
   } catch (e) { fail('could not read the site scripts: ' + e.message); return; }
   // comments out, line breaks kept: a reported line number is the file's own
@@ -25440,6 +25502,8 @@ function checkNeverRules(sets) {
   checkLiveQuizHideNames();
   checkLiveChanges();
   checkLiveHilo();
+  checkLiveStrum();
+  checkLiveSpot();
   checkLiveSaw();
   checkChromeWall();
   checkCoachVerdicts();

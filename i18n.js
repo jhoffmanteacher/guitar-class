@@ -3297,6 +3297,24 @@
     'lq.prompt.hilo':        { en: 'Is the second note higher or lower than the first?', es: '¿La segunda nota es más aguda o más grave que la primera?' },
     'lq.hilo.higher':        { en: 'Higher', es: 'Más aguda' },
     'lq.hilo.lower':         { en: 'Lower', es: 'Más grave' },
+    // "Which strum is it?" (2026-12-03, live-strum.js): the room hears one strum pattern; each student taps which of four it was.
+    // The four letters label the four drawn patterns; the down / up lines are each pattern's name for a screen reader.
+    'lq.title.strum':        { en: 'Which strum is it?', es: '¿Qué rasgueo es?' },
+    'lq.prompt.strum':       { en: 'Which strum did you hear?', es: '¿Qué rasgueo escuchaste?' },
+    'lq.strum.a':            { en: 'A', es: 'A' },
+    'lq.strum.b':            { en: 'B', es: 'B' },
+    'lq.strum.c':            { en: 'C', es: 'C' },
+    'lq.strum.d':            { en: 'D', es: 'D' },
+    'lq.strum.down':         { en: 'down on {n}', es: 'abajo en el {n}' },
+    'lq.strum.downAnd':      { en: 'down on the and of {n}', es: 'abajo en el «y» del {n}' },
+    'lq.strum.up':           { en: 'up on {n}', es: 'arriba en el {n}' },
+    'lq.strum.upAnd':        { en: 'up on the and of {n}', es: 'arriba en el «y» del {n}' },
+    // "Spot the mistake" (2026-12-03, live-spot.js): the room hears a line with one note or chord wrong; each student taps where on the tab.
+    'lq.title.spot':         { en: 'Spot the mistake', es: 'Encuentra el error' },
+    'lq.prompt.spot':        { en: 'Tap the note that sounded wrong.', es: 'Toca la nota que sonó mal.' },
+    'lq.prompt.spotChords':  { en: 'Tap the chord that sounded wrong.', es: 'Toca el acorde que sonó mal.' },
+    'lq.spot.answerNote':    { en: 'Note {n}: it played fret {wrong}, the tab says {right}.', es: 'Nota {n}: sonó el traste {wrong}, la tablatura dice {right}.' },
+    'lq.spot.answerChord':   { en: 'Chord {n}: it played {wrong}, the page says {right}.', es: 'Acorde {n}: sonó {wrong}, la página dice {right}.' },
     // "Hear the Chord Change" (2026-11-20, live-changes.js): the room hears the song; each Chromebook times its own presses.
     'lq.title.changes':      { en: 'Hear the chord change', es: 'Escucha el cambio de acorde' },
     'lq.prompt.changes':     { en: 'Press the space bar every time the chord changes.', es: 'Presiona la barra espaciadora cada vez que cambie el acorde.' },

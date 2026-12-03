@@ -402,6 +402,11 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
 Newest first, 5 lines at most each ("About this file"). Older entries: `docs/workflow-history-to-2026-11-18.md`,
 section 3; what is live since 2026-11-17: "Where things stand".
 
+- **2026-12-03 — Two Live games: "Which strum is it?" and "Spot the mistake"** (website ideas list, item 5). New `live-strum.js`
+  (`strum:true` mc, A5 at 80 BPM, 8 patterns, Mixed / Close) and `live-spot.js` (type `spot`, 10 drill lines via `spotModel`,
+  answer `p<pos>`, Skip after a reload). Both count-only (Jonathan), no mic, answer kept in console memory only; one
+  `lqStopGameAudio()` for every game's audio. Sims 1ga / 1gb; live-saw-sim 5 reveal shapes. Review: Fast.
+
 - **2026-11-28 — Record and compare on `ca-18` and `ca-54`** (work order `WORK-ORDER-spot-record-wording.md`, Part 3).
   New `app/cards-rec.js`: Record mine / Play mine / Play the model under the card's controls (`card.recordCompare`); one passage through
   the card's own player (ca-18 the tapped section, Chorus before a tap; ca-54 one time through at the stop shown), stops itself, cap 75 s;

@@ -5,6 +5,12 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-03 — Two new Live games: "Which strum is it?" and "Spot the mistake"
+
+- **"Which strum is it?"** Your teacher plays a strum pattern on the room speakers. Four patterns are on your screen, A to D. Tap the one you heard.
+- **"Spot the mistake"** Your teacher plays a line from one of the class songs with one wrong note or chord. The tab is on your screen. Tap the note or chord that was wrong.
+- **At Reveal you see the right answer and how many in the class got it**, not how many picked each answer. Your teacher can play the wrong version and then the right one so you can hear the difference.
+
 ## 2026-12-03 — Module 4 step names without Challenge numbers
 
 - **Module 4's Challenge steps no longer carry their own numbers.** They skipped around (Set 3 went 1, 2, then an unnumbered one, then 3), so a card could say "Challenge 3" next to step 8. The number in the circle is now the only step number. In Spanish, "Reto" works the same way.

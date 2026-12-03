@@ -756,7 +756,17 @@ const WRITERS = ['toggleStepDone', 'toggleSkill', 'setSkillLevel', 'onStepMcSele
 const LQ_DEF = `window.__goldLq = function(quizId){
   const quiz = lqQuiz(quizId), type = lqType(quiz);
   let target = null, correct, correctIds = null, wrong, cc = null;
-  if (type === 'mc') { correct = quiz.choices[0].id; wrong = quiz.choices[1].id; }
+  if (type === 'mc') {
+    correct = quiz.choices[0].id; wrong = quiz.choices[1].id;
+    // "Which strum is it?" (live-strum.js, 2026-12-03): the round's four patterns, A to D, are in target.opts.
+    if (quiz.strum) target = { opts: lqSmPatterns().slice(0, 4) };
+  } else if (type === 'spot') {
+    /* "Spot the mistake" (live-spot.js, 2026-12-03): the line is target.line; the Reveal adds what was played at the
+       wrong spot (target.played, a fret on a notes line). Position 0 is the made-up mistake. */
+    const L = lqSpLines()[0], M = lqSpModel(L.id);
+    target = { line: L.id }; correct = 'p0'; wrong = 'p1';
+    window.__goldSpotPlayed = M.items[0].fret + 2;
+  }
   else if (type === 'fret') {
     const string = quiz.strings.find(x => lqTargetNotes(quiz, x).length), note = lqTargetNotes(quiz, string)[0];
     target = { string, note }; correctIds = lqTargetIds(quiz, target); correct = correctIds[0];
@@ -780,6 +790,7 @@ const LQ_DEF = `window.__goldLq = function(quizId){
   const question = Object.assign({}, lobby, { state: 'question', qIndex: 0, target }, cc ? { cc } : {});
   const reveal = Object.assign({}, question, cc ? { state: 'reveal', correct: null, correctIds: null, tally: { caught: 7, changes: 12, extra: 2, players: 3 }, scores }
     : { state: 'reveal', correct, correctIds, tally: { [correct]: 2, [wrong]: 1 }, scores });
+  if (type === 'spot') reveal.target = { line: target.line, played: window.__goldSpotPlayed };
   const ended = Object.assign({}, reveal, { state: 'ended' });
   return { correct, wrong, sessions: { lobby, question, reveal, ended } };
 }; 1`;
@@ -1041,7 +1052,7 @@ try {
     put('data/index-head.html', lines(await read('data:head', 'head', 3, false))); count('data');
     /* The files the rebuild leaves alone (todo.md, "Do not refactor"), byte for byte. */
     const KEEP = ['i18n.js', 'styles.css', 'firestore.rules', 'class-activities.js', 'config-main.js', 'guitar-diagrams.js', 'practice-minutes-config.js', 'practice-minutes.js',
-      'live-quiz.js', 'live-quiz-teacher.js', 'live-changes.js', 'live-hilo.js', 'live-saw.js', 'fab-tools.js', 'tuner.js', 'manifest.json', ...readdirSync(ROOT).filter(f => /^module-\d+\.js$/.test(f) || /^trainer-.*\.js$/.test(f)).sort(),
+      'live-quiz.js', 'live-quiz-teacher.js', 'live-changes.js', 'live-hilo.js', 'live-saw.js', 'live-strum.js', 'live-spot.js', 'fab-tools.js', 'tuner.js', 'manifest.json', ...readdirSync(ROOT).filter(f => /^module-\d+\.js$/.test(f) || /^trainer-.*\.js$/.test(f)).sort(),
       ...readdirSync(join(ROOT, 'tabs')).sort().map(f => 'tabs/' + f)];
     for (const f of KEEP) { put(`files/${f}`, existsSync(join(ROOT, f)) ? readFileSync(join(ROOT, f)) : '(missing)'); count('filesKept'); }
   }

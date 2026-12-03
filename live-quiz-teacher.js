@@ -79,6 +79,17 @@ function lqLimitInputHtml(quizId){
    student's last moment, on that student's slightly later clock, still lands
    in the answer docs before scoring. */
 const LQ_AUTO_REVEAL_GRACE_MS = 1500;
+/* The choice quizzes the APP scores at Reveal (the console keeps what it played, never the doc): "Higher or lower?"
+   (live-hilo.js) and "Which strum is it?" (live-strum.js). Every other `mc` quiz the teacher marks. */
+function lqAppScoresMc(quiz){ return !!(quiz && (quiz.hilo || quiz.strum)); }
+/* Every sound a game plays on the console, stopped: on each way out (End, Clear, Exit preview, a real game going live
+   over a preview, leaving the view in teacher-core.js setTeacherView). Each game's stopper is behind a typeof guard. */
+function lqStopGameAudio(){
+  if(typeof lqCcStopAudio === 'function') lqCcStopAudio();   // Hear the Chord Change (live-changes.js)
+  if(typeof lqHlStopAudio === 'function') lqHlStopAudio();   // Higher or lower? (live-hilo.js)
+  if(typeof lqSmStopAudio === 'function') lqSmStopAudio();   // Which strum is it? (live-strum.js)
+  if(typeof lqSpStopAudio === 'function') lqSpStopAudio();   // Spot the mistake (live-spot.js)
+}
 let lqTAutoReveal = true;
 try { lqTAutoReveal = localStorage.getItem('gc-lq-autoreveal') !== '0'; } catch(e){ lqTAutoReveal = true; }
 let lqTAutoTimer = null, lqTAutoKey = null;
@@ -88,7 +99,7 @@ function lqTSetAutoReveal(on){
   lqTArmAutoReveal();
 }
 function lqAutoRevealInputHtml(quizId){
-  if((lqType(lqQuiz(quizId)) === 'mc' && !lqQuiz(quizId).hilo) || lqType(lqQuiz(quizId)) === 'changes') return '';   // changes: it reveals when the song stops; hilo is the one mc quiz the app scores
+  if((lqType(lqQuiz(quizId)) === 'mc' && !lqAppScoresMc(lqQuiz(quizId))) || lqType(lqQuiz(quizId)) === 'changes') return '';   // changes: it reveals when the song stops; hilo and strum are the mc quizzes the app scores
   return `<label class="lq-ctl-lbl"><input type="checkbox" id="lq-autoreveal"${lqTAutoReveal ? ' checked' : ''} onchange="lqTSetAutoReveal(this.checked)"> Reveal when time runs out</label>`;
 }
 // Called after every change to lqTSession (snapshot, preview write, exiting
@@ -98,7 +109,7 @@ function lqTArmAutoReveal(){
   const s = lqTSession;
   const limit = s ? Number(s.limitSec) || 0 : 0;
   const key = s ? s.sessionId + '#' + s.qIndex : null;
-  const want = !!(s && s.state === 'question' && limit && lqTAutoReveal && (lqType(lqQuiz(s.quizId)) !== 'mc' || lqQuiz(s.quizId).hilo));
+  const want = !!(s && s.state === 'question' && limit && lqTAutoReveal && (lqType(lqQuiz(s.quizId)) !== 'mc' || lqAppScoresMc(lqQuiz(s.quizId))));
   if(!want){ if(lqTAutoTimer){ clearTimeout(lqTAutoTimer); lqTAutoTimer = null; } lqTAutoKey = null; return; }
   if(lqTAutoTimer && lqTAutoKey === key) return;
   if(lqTAutoTimer) clearTimeout(lqTAutoTimer);
@@ -114,7 +125,9 @@ function lqTAutoRevealFire(){
   const type = lqType(lqQuiz(s.quizId));
   if(type === 'fret') lqTeacherRevealFret();
   else if(type === 'pcname') lqTeacherRevealPcName();
+  else if(type === 'spot' && typeof lqTeacherRevealSpot === 'function') lqTeacherRevealSpot();
   else if(lqQuiz(s.quizId).hilo && typeof lqTeacherRevealHilo === 'function') lqTeacherRevealHilo();
+  else if(lqQuiz(s.quizId).strum && typeof lqTeacherRevealStrum === 'function') lqTeacherRevealStrum();
 }
 /* How many questions the game has (Jonathan, 2026-11-13: "set the total question prior to starting game"). A box in
    the strip before Start; blank or 0 = no set number. Written once, at Start, as `totalQ`. Remembered on this device
@@ -219,8 +232,7 @@ function lqTeacherListen(){
         if(!lqTRealIsLive()) return;          // keep previewing; the real doc waits in lqTReal
         lqTPreview = false;                   // a real game went live: it wins the console
         // The preview's song or notes must not play on over the real game (lqTeacherExitPreview's stops).
-        if(typeof lqCcStopAudio === 'function') lqCcStopAudio();
-        if(typeof lqHlStopAudio === 'function') lqHlStopAudio();
+        lqStopGameAudio();
       }
       const prev = lqTSession;
       lqTSession = lqTReal;
@@ -317,6 +329,8 @@ function lqStageQuestionHtml(s, quiz){
   if(lqType(quiz) === 'fret') return lqStageFretQuestionHtml(s, quiz);
   if(lqType(quiz) === 'pcname') return lqStagePcNameQuestionHtml(s, quiz);
   if(lqType(quiz) === 'changes') return typeof lqCcStageQuestionHtml === 'function' ? lqCcStageQuestionHtml(s) : '';
+  if(lqType(quiz) === 'spot') return typeof lqSpStageQuestionHtml === 'function' ? lqSpStageQuestionHtml(s, quiz) : '';   // live-spot.js
+  if(quiz.strum && typeof lqSmStageQuestionHtml === 'function') return lqSmStageQuestionHtml(s, quiz);   // live-strum.js
   const inCount = lqRoundAnswers(s, s.qIndex).length;
   const roster = lqRoster(s).length;
   const timer = Number(s.limitSec)
@@ -396,6 +410,8 @@ function lqStageRevealBodyHtml(s, quiz){
   if(lqType(quiz) === 'fret') return lqStageFretRevealHtml(s, quiz);
   if(lqType(quiz) === 'pcname') return lqStagePcNameRevealHtml(s, quiz);
   if(lqType(quiz) === 'changes') return typeof lqCcStageRevealHtml === 'function' ? lqCcStageRevealHtml(s) : '';
+  if(lqType(quiz) === 'spot') return typeof lqSpStageRevealHtml === 'function' ? lqSpStageRevealHtml(s, quiz) : '';   // live-spot.js
+  if(quiz.strum && typeof lqSmStageRevealHtml === 'function') return lqSmStageRevealHtml(s, quiz);   // live-strum.js
   const c = lqChoice(quiz, s.correct);
   const answer = c ? lqBilingual(c.key, 'lq-st-answer') : '';
   const board = lqStageTopHtml(lqRankedNamed(s));
@@ -533,11 +549,15 @@ function lqPaintControls(){
   const pcname = lqType(quiz) === 'pcname';
   const changes = lqType(quiz) === 'changes' && typeof lqCcPickerHtml === 'function';
   const hilo = !!quiz.hilo && typeof lqHlPickerHtml === 'function';   // "Higher or lower?" (live-hilo.js)
+  const strum = !!quiz.strum && typeof lqSmPickerHtml === 'function';   // "Which strum is it?" (live-strum.js)
+  const spot = lqType(quiz) === 'spot' && typeof lqSpPickerHtml === 'function';   // "Spot the mistake" (live-spot.js)
   if(s.state === 'lobby'){
     const opener = fret ? lqFretPickerHtml(quiz, busy)
       : pcname ? lqPcNamePickerHtml(quiz, busy)
       : changes ? lqCcPickerHtml(busy)
       : hilo ? lqHlPickerHtml(busy)
+      : strum ? lqSmPickerHtml(busy)
+      : spot ? lqSpPickerHtml(busy)
       : `<button type="button" class="lq-ctl go" onclick="lqTeacherNext()"${busy}>First question</button>`;
     el.innerHTML = opener
       + `<button type="button" class="lq-ctl ghost" onclick="lqTeacherClose()"${busy}>Cancel</button>${full}`
@@ -554,6 +574,10 @@ function lqPaintControls(){
       head = `<button type="button" class="lq-ctl go" onclick="lqTeacherCcStop()"${busy}>Stop the song</button>` + (typeof lqCcStatusHtml === 'function' ? lqCcStatusHtml() : '');
     } else if(hilo){
       head = lqHlQuestionHeadHtml(s, quiz, busy);
+    } else if(strum){
+      head = lqSmQuestionHeadHtml(s, quiz, busy);
+    } else if(spot){
+      head = lqSpQuestionHeadHtml(s, quiz, busy);
     } else {
       const picks = quiz.choices.map(c =>
         `<button type="button" class="lq-ctl mark" style="--lq-c:${c.color}" onclick="lqTeacherReveal('${c.id}')"${busy}>`
@@ -574,6 +598,8 @@ function lqPaintControls(){
     : pcname ? lqPcNamePickerHtml(quiz, busy)
     : changes ? lqCcPickerHtml(busy)
     : hilo ? lqHlPickerHtml(busy)
+    : strum ? lqSmPickerHtml(busy)
+    : spot ? lqSpPickerHtml(busy)
     : `<button type="button" class="lq-ctl go" onclick="lqTeacherNext()"${busy}>Next question</button>`;
   el.innerHTML = opener + lqLimitInputHtml(s.quizId) + lqAutoRevealInputHtml(s.quizId)
     + `<button type="button" class="lq-ctl ghost" onclick="lqTeacherEnd()"${busy}>End game</button>${full}` + pv;
@@ -654,8 +680,7 @@ async function lqTeacherPreview(){
 }
 function lqTeacherExitPreview(){
   if(!lqTPreview) return;
-  if(typeof lqCcStopAudio === 'function') lqCcStopAudio();
-  if(typeof lqHlStopAudio === 'function') lqHlStopAudio();
+  lqStopGameAudio();
   lqTPreview = false;
   lqTSession = lqTReal;
   lqPaintStage(); lqPaintControls(); lqStageSyncTick(); lqTArmAutoReveal();
@@ -842,19 +867,17 @@ async function lqTeacherEnd(){
   if(!s) return;
   if(s.state === 'question' && !lqTPreview){   // a preview round scores nothing anyway
     const type = lqType(lqQuiz(s.quizId));
-    const howToScore = type === 'changes' ? 'press Stop the song (or let the section finish)' : (type !== 'mc' || lqQuiz(s.quizId).hilo) ? 'press Reveal' : 'mark the correct answer';   // fret, pcname and hilo: the app scores at Reveal
+    const howToScore = type === 'changes' ? 'press Stop the song (or let the section finish)' : (type !== 'mc' || lqAppScoresMc(lqQuiz(s.quizId))) ? 'press Reveal' : 'mark the correct answer';   // fret, pcname, spot, hilo and strum: the app scores at Reveal
     if(!window.confirm('This question is still open. If you end the game now, this round is thrown away and nobody gets points for it.\n\n'
       + 'To count it: Cancel, ' + howToScore + ', then End game.\n\nEnd the game now anyway?')) return;
   }
-  if(typeof lqCcStopAudio === 'function') lqCcStopAudio();
-  if(typeof lqHlStopAudio === 'function') lqHlStopAudio();
+  lqStopGameAudio();
   await lqWrite({ state: 'ended', correct: null, endedAt: firebase.firestore.FieldValue.serverTimestamp(), scores: lqPublicScores(s.scores) }, 'fields');
 }
 // Takes the game off every student's screen. Scores stay in the doc — it's
 // the state flag students key off, so nothing is destroyed by clearing.
 async function lqTeacherClose(){
   if(!lqTSession) return;
-  if(typeof lqCcStopAudio === 'function') lqCcStopAudio();
-  if(typeof lqHlStopAudio === 'function') lqHlStopAudio();
+  lqStopGameAudio();
   await lqWrite({ state: 'off', correct: null, tally: null, scores: lqPublicScores(lqTSession.scores) }, 'fields');
 }

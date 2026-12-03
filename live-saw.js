@@ -97,7 +97,9 @@ function lqSawPercent(s, quiz){
   const roster = lqRoster(s).length;
   const type = lqType(quiz);
   let right = 0, denom = 0, known = true;
-  if(type === 'mc' || type === 'fret' || type === 'pcname'){
+  if(type === 'spot' && s.correct == null){
+    known = false;   // Spot the mistake's "Skip this round" (a console that lost the round): nobody was scored, nothing moves
+  } else if(type === 'mc' || type === 'fret' || type === 'pcname' || type === 'spot'){
     right = lqRightCount(s).n; denom = roster;
   } else if(type === 'changes' && typeof lqCcCounted === 'function'){
     /* Only students who sent a result (the Reveal's own "% caught" denominator): a student who closed the invite sends

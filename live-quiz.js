@@ -215,6 +215,44 @@ const LIVE_QUIZZES = {
       { id:'higher', key:'lq.hilo.higher', color:'#185fa5' },
       { id:'lower',  key:'lq.hilo.lower',  color:'#a2530b' }
     ]
+  },
+  /* "Which strum is it?" (Jonathan, 2026-12-03): the console plays one strum pattern on the room speakers and each
+     student taps which of four it was. An ordinary choice quiz for scoring (A to D), with `strum:true` for what differs:
+     the four patterns of a round are in `target.opts` (A to D in that order) and each button draws its pattern; the strip
+     plays the strum, and the APP scores it at Reveal (live-strum.js keeps which one played; it is never in the doc).
+     `countOnly` (Jonathan, 2026-12-03): the Reveal shows "n of m correct", not the spread of picks. */
+  'strum': {
+    id: 'strum',
+    strum: true,
+    titleKey:  'lq.title.strum',
+    promptKey: 'lq.prompt.strum',
+    teacherHint: 'Mixed or Close sets how alike the four patterns are. Play a strum opens the question and plays one pattern on the room speakers (a bar of clicks, then the pattern twice); Play again repeats it. Students tap A, B, C or D. Press Reveal when the count stops climbing.',
+    speedBonus: false,
+    quiet: true,     // a listening question: the games' music fades out while it is open (teacher-livemusic.js)
+    limitSec: 0,
+    countOnly: true,
+    choices: [
+      { id:'a', key:'lq.strum.a', color:'#185fa5' },
+      { id:'b', key:'lq.strum.b', color:'#a2530b' },
+      { id:'c', key:'lq.strum.c', color:'#3b6d11' },
+      { id:'d', key:'lq.strum.d', color:'#5b3f96' }
+    ]
+  },
+  /* "Spot the mistake" (Jonathan, 2026-12-03): the console plays a line from a practice card with one note or chord
+     wrong, and each student taps where on the tab. Type 'spot': `target` is { line } (the tab everyone draws, not the
+     answer), the answer id is 'p<position>', and the APP scores it at Reveal (live-spot.js keeps the mistake; the doc
+     first holds the position at Reveal, as `correct`). No choices: the positions come from the line.
+     `countOnly` (Jonathan, 2026-12-03): the Reveal shows "n of m correct", not the spread of picks. */
+  'spot': {
+    id: 'spot',
+    type: 'spot',
+    titleKey:  'lq.title.spot',
+    promptKey: 'lq.prompt.spot',
+    teacherHint: 'Pick a line (or Random line), then Play the line: the room hears it once with one note or chord wrong; Play again repeats it. Students tap the spot on the tab. Press Reveal when the count stops climbing; then Hear it plays the wrong version and the right one.',
+    speedBonus: false,
+    quiet: true,     // a listening question: the games' music fades out while it is open (teacher-livemusic.js)
+    limitSec: 0,
+    countOnly: true
   }
 };
 const LQ_DEFAULT_QUIZ = 'string-id';
@@ -243,7 +281,7 @@ function lqCustomTitle(lang, s, id){
 function lqChoice(quiz, id){ return quiz.choices.find(c=>c.id===id) || null; }
 // The strings a fret quiz may ASK on; `strings` alone unless the board shows more (pc-find).
 function lqRootStrings(quiz){ return quiz.rootStrings || quiz.strings || []; }
-function lqType(quiz){ return quiz.type === 'fret' ? 'fret' : (quiz.type === 'pcname' ? 'pcname' : (quiz.type === 'changes' ? 'changes' : 'mc')); }
+function lqType(quiz){ return quiz.type === 'fret' ? 'fret' : (quiz.type === 'pcname' ? 'pcname' : (quiz.type === 'changes' ? 'changes' : (quiz.type === 'spot' ? 'spot' : 'mc'))); }
 // Natural notes per string, fret → letter. Mirrors app/drills.js FG_NATURALS; kept
 // here because this file must not depend on app.js (Journey pages).
 const LQ_NATURALS = {
@@ -968,6 +1006,8 @@ function lqStudentQuestionHtml(s, quiz){
   if(lqType(quiz) === 'fret') return lqStudentFretQuestionHtml(s, quiz);
   if(lqType(quiz) === 'pcname') return lqStudentPcNameQuestionHtml(s, quiz);
   if(lqType(quiz) === 'changes') return typeof lqCcStudentQuestionHtml === 'function' ? lqCcStudentQuestionHtml(s) : '';
+  if(lqType(quiz) === 'spot') return typeof lqSpStudentQuestionHtml === 'function' ? lqSpStudentQuestionHtml(s, quiz) : '';   // live-spot.js
+  if(quiz.strum && typeof lqSmStudentQuestionHtml === 'function') return lqSmStudentQuestionHtml(s, quiz);   // live-strum.js
   const head = lqQNumHtml(s)
     + `<div class="lq-prompt" data-i18n="${escAttr(quiz.promptKey)}">${escHtml(t(quiz.promptKey))}</div>`
     + lqTimerHtml(s);
@@ -1064,6 +1104,8 @@ function lqStudentRevealHtml(s, quiz){
   if(lqType(quiz) === 'fret') return lqStudentFretRevealHtml(s, quiz);
   if(lqType(quiz) === 'pcname') return lqStudentPcNameRevealHtml(s, quiz);
   if(lqType(quiz) === 'changes') return typeof lqCcStudentRevealHtml === 'function' ? lqCcStudentRevealHtml(s) : '';
+  if(lqType(quiz) === 'spot') return typeof lqSpStudentRevealHtml === 'function' ? lqSpStudentRevealHtml(s, quiz) : '';   // live-spot.js
+  if(quiz.strum && typeof lqSmStudentRevealHtml === 'function') return lqSmStudentRevealHtml(s, quiz);   // live-strum.js
   const correct = lqChoice(quiz, s.correct);
   const mine = (lqMyAnswer && lqMyAnswer.qIndex === s.qIndex) ? lqMyAnswer.choice : null;
   const me = (s.scores || {})[lqUid()] || null;
@@ -1206,6 +1248,7 @@ function lqTallyRows(s, quiz){
   // pcname: all eight names, always in button order, the right one green.
   if(lqType(quiz) === 'pcname') return lqPcNames().map(id => ({ id, label: id, key: null, color: id === s.correct ? '#3b6d11' : LQ_PC_NAME_COLOR }));
   if(lqType(quiz) === 'changes') return [];   // no tally bars: its tally is class totals (live-changes.js)
+  if(lqType(quiz) === 'spot') return [];      // countOnly: no tally bars (live-spot.js); its tally is a count per position
   if(lqType(quiz) !== 'fret') return quiz.choices.map(c => ({ id:c.id, label:t(c.key), key:c.key, color:c.color }));
   const tally = s.tally || {};
   const correctIds = lqCorrectIds(s);
@@ -1288,6 +1331,7 @@ function lqUpdateTimer(){
   el.classList.toggle('out', left === 0);
   if(left === 0){
     document.querySelectorAll('#live-quiz-body .lq-choice').forEach(b=>{ b.disabled = true; });
+    document.querySelectorAll('#live-quiz-body .lq-sp button').forEach(b=>{ b.disabled = true; });   // Spot the mistake's tap targets (live-spot.js)
     document.getElementById('lq-board')?.classList.add('lq-board-off');   // belt-and-braces: lqAnswer already refuses a late tap
     lqStopTick();
   }

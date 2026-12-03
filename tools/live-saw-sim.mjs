@@ -4,8 +4,9 @@
    `lqSawGoalInputHtml`, `lqStageRevealBodyHtml`) or a new Live game. About 1 s. Exit 1 = a case failed.
    checks.mjs 1fc runs it and pins its summary line.
 
-   It loads i18n.js, live-quiz.js, live-changes.js and live-saw.js into one VM (DOM and storage stubbed) and checks:
-     - EVERY game in LIVE_QUIZZES (8 today): the class's percent has a rule for its type, with a roster larger than the
+   It loads i18n.js, live-quiz.js, live-changes.js, live-saw.js, live-strum.js and live-spot.js into one VM (DOM and
+   storage stubbed) and checks:
+     - EVERY game in LIVE_QUIZZES (10 today): the class's percent has a rule for its type, with a roster larger than the
        answers (students who did not answer count as wrong), and its Reveal stage carries the band and the caption;
      - the line: 699 of 1,000 (69.9%) gains, exactly 700 (70%) pulls ahead, another goal is used, blank / out of
        range / not a number falls back to 70;
@@ -54,6 +55,8 @@ function load(local, session) {
   run(read('live-quiz-teacher.js'), 'live-quiz-teacher.js');
   run(read('live-changes.js'), 'live-changes.js');
   run(read('live-saw.js'), 'live-saw.js');
+  run(read('live-strum.js'), 'live-strum.js');
+  run(read('live-spot.js'), 'live-spot.js');
   run(`
     var __writes = [];
     lqWrite = function(){ __writes.push('lqWrite'); return Promise.resolve(true); };
@@ -85,6 +88,10 @@ function revealFor(P, quizId, sessionId, qIndex, inGame, right) {
   } else if (type === 'pcname') {
     s.correct = 'E5'; s.target = { string: 'lowE', fret: 0 };
     s.tally = { E5: right, A5: wrong };
+  } else if (type === 'spot') {
+    // Spot the mistake (live-spot.js): positions 'p<i>'; the doc names the line, and at Reveal what was played there.
+    s.correct = 'p0'; s.target = { line: 'sna-riff', played: 9 };
+    s.tally = { p0: right, p1: wrong };
   } else {
     s.correct = q.choices[0].id;
     s.tally = { [q.choices[0].id]: right, [q.choices[1].id]: wrong };
@@ -118,8 +125,21 @@ for (const id of ids) {
   else ok(html.lastIndexOf('lq-saw') > html.lastIndexOf('lq-lb-stage') || !html.includes('lq-lb-stage'), `${id}: the band comes after the Reveal's own HTML`);
   walked++;
 }
-ok(walked === ids.length && ids.length >= 8, `walked every game in LIVE_QUIZZES (${walked} of ${ids.length}; 8 today)`);
-ok(['mc', 'fret', 'pcname', 'changes'].every(t => shapes.has(t)), `all four Reveal shapes were walked (${[...shapes].join(', ')})`);
+ok(walked === ids.length && ids.length >= 10, `walked every game in LIVE_QUIZZES (${walked} of ${ids.length}; 10 today)`);
+ok(['mc', 'fret', 'pcname', 'changes', 'spot'].every(t => shapes.has(t)), `all five Reveal shapes were walked (${[...shapes].join(', ')})`);
+
+/* ── Spot the mistake's "Skip this round" (a console that reloaded mid-round: correct null, nobody scored) moves
+   nothing: lqSawPercent says it does not know. ── */
+{
+  const spId = ids.find(id => P0.G(`lqType(LIVE_QUIZZES[${JSON.stringify(id)}])`) === 'spot');
+  ok(!!spId, 'a Spot the mistake game exists to test the skipped round');
+  if (spId) {
+    const { s } = revealFor(P0, spId, 'sp-skip', 0, 10, 4);
+    s.correct = null; s.tally = {}; s.target = { line: 'sna-riff' };
+    const p = pct(P0, s, spId);
+    ok(!p.known, `spot: a skipped round (correct null) moves nothing (known ${p.known})`);
+  }
+}
 
 /* ── Hear the chord change: a student who closed the invite sends nothing and counts in neither number (Jonathan,
    2026-11-30): 20 saw the lobby, 15 played and sent results catching 13 of 16 changes each on average, 5 dismissed. ── */
@@ -263,5 +283,5 @@ ok(['mc', 'fret', 'pcname', 'changes'].every(t => shapes.has(t)), `all four Reve
   ok(!/lqRenderStudent|lqStudent/.test(src), 'live-saw.js never touches the student screen');
 }
 
-console.log(`live-saw-sim: ${walked} games, 4 reveal shapes; ${cases - fails} of ${cases} cases pass`);
+console.log(`live-saw-sim: ${walked} games, 5 reveal shapes; ${cases - fails} of ${cases} cases pass`);
 process.exit(fails ? 1 : 0);
