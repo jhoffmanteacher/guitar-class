@@ -16075,6 +16075,8 @@ function checkEcho(ctx) {
    - every screen EN + ES (setup, count-in, listening, the question, right, wrong, the score): no raw spot.* key; the
      setup screen has the tab and no tap targets, a waiting round one tap target a position;
    - stopCardAudio() stops a playing line (spotStopAll reached);
+   - the Friday check 2026-11-30 fixes: with the Coach's mic live, Start, Play again and Next play nothing, start no
+     round, spend no replay and say why (spot.micOn), and the last See your score still goes on;
    - every spot.* string a screen shows exists in English and Spanish and none defined is unused (pinned count). */
 function checkSpot(ctx) {
   head('1fs. Spot the mistake (ca-57): the two drills, the rule for the mistake, 8 of 10, two replays, every screen');
@@ -16083,7 +16085,7 @@ function checkSpot(ctx) {
   if (!ctx) { flag('cannot run — the 0b render context is unavailable'); return; }
   const J = JSON.stringify;
   const run = x => vm.runInContext(x, ctx);
-  const EXPECT = { keys: 26, pass: 8, rounds: 10, replays: 2,
+  const EXPECT = { keys: 27, pass: 8, rounds: 10, replays: 2,
     drills: [{ type: 'spot', card: 'ca-10', section: 'The riff', rounds: 10 }, { type: 'spot', card: 'ca-29', section: 'Verse 1', chords: true, rounds: 10 }],
     items: [7, 4], bpm: [100, 105] };
   const stats = { screens: 0, refused: 0, picks: 0, asserts: 0 };
@@ -16179,6 +16181,33 @@ function checkSpot(ctx) {
             else { const d = w.fret - it.fret; if(!(Math.abs(d) >= 1 && Math.abs(d) <= 2) || w.midi.length !== 1 || w.midi[0] !== it.midi[0] + d || w.fret < 0) { R.bad.push('round ' + r + ' moved note ' + (w.pos + 1) + ' from fret ' + it.fret + ' to ' + w.fret + ' (midi ' + w.midi + ')'); break; } }
             prev = w.pos; R.picks++;
           }
+          /* The Coach's mic live on another card (Friday check 2026-11-30, 14ca48c / 4a1eb93; the note 2026-12-03): Start,
+             Next and Play again play nothing, draw no round nobody heard, spend no replay, and say why (spot.micOn); the
+             last round's "See your score" plays nothing, so it goes on; with the mic off the note is gone. */
+          const micLine = escHtml(t('spot.micOn'));
+          window.coachMicLive = true;
+          try {
+            Object.assign(st, { phase: 'setup', idx: 0, res: [], streak: 0, best: 0, prevPos: -1, wrong: null, answer: null, mic: false, left: ${EXPECT.replays} });
+            window.__spotPlays = 0;
+            spotBegin(key);
+            R.micStart = st.phase === 'setup' && window.__spotPlays === 0 && scr('Start, mic live', spotScreenHtml(key)).includes(micLine);
+            window.coachMicLive = false; st.mic = false; spotBegin(key); window.coachMicLive = true;
+            const plays0 = window.__spotPlays, left0 = st.left;
+            R.micQuiet = !spotScreenHtml(key).includes(micLine);
+            spotReplay(key);
+            R.micReplay = window.__spotPlays === plays0 && st.left === left0 && scr('Play again, mic live', spotScreenHtml(key)).includes(micLine);
+            spotTap(key, st.wrong.pos);
+            const idx0 = st.idx;
+            spotNext(key);
+            R.micNext = st.idx === idx0 && st.answer !== null && st.phase === 'round' && window.__spotPlays === plays0 && scr('Next, mic live', spotScreenHtml(key)).includes(micLine);
+            st.idx = M.rounds - 1;
+            spotNext(key);
+            R.micFinish = st.phase === 'done';
+            spotBegin(key);
+            R.micAgain = st.phase === 'done' && window.__spotPlays === plays0 && scr('Go again, mic live', spotScreenHtml(key)).includes(micLine);
+            window.coachMicLive = false;
+            R.micGone = !spotScreenHtml(key).includes(micLine);
+          } finally { window.coachMicLive = false; }
           spotPlay = realPlay; spotReveal = realReveal; getAudioCtx = realCtx;
           // The stop: a playing line, then stopCardAudio().
           st.phase = 'round'; st.answer = null; st.playing = true;
@@ -16203,6 +16232,10 @@ function checkSpot(ctx) {
         if (!r.hit) flag(`${w}: a right tap does not draw the green column, the hit line and a streak of 1`);
         if (!r.donePass || !r.doneAgain) flag(`${w}: the score screen does not tell a pass (${EXPECT.pass}+) from a miss`);
         if (!r.stopped) flag(`${w}: stopCardAudio() left the line playing (spotStopAll not reached)`);
+        if (!r.micStart || !r.micReplay || !r.micNext || !r.micAgain) flag(`${w}: with the Coach's mic live, Start / Play again / Next / Go again must play nothing, start no round, spend no replay and show spot.micOn: ${J({ start: r.micStart, replay: r.micReplay, next: r.micNext, again: r.micAgain })}`);
+        if (!r.micFinish) flag(`${w}: with the Coach's mic live, the last round's "See your score" must still show the score (it plays nothing)`);
+        if (!r.micQuiet || !r.micGone) flag(`${w}: the spot.micOn note shows when no press was refused or when the mic is off: ${J({ beforePress: r.micQuiet, afterMicOff: r.micGone })}`);
+        stats.asserts += 6;
       });
     }
     if (C.share * EXPECT.rounds !== EXPECT.pass || C.replays !== EXPECT.replays || C.rounds !== EXPECT.rounds) flag(`SPOT_PASS_SHARE ${C.share}, SPOT_REPLAYS ${C.replays}, SPOT_ROUNDS ${C.rounds}: pinned 8 of 10 and 2 replays (Jonathan, 2026-11-27)`);
@@ -16218,7 +16251,7 @@ function checkSpot(ctx) {
   }
   for (const k of defined) if (!used.has(k)) flag('i18n ' + k + ' is defined but no Spot the mistake screen shows it');
   if (defined.length !== EXPECT.keys) flag(defined.length + ' spot.* keys, pinned at ' + EXPECT.keys);
-  if (bad === 0) ok(`1fs: ca-57's two spot drills as pinned (${EXPECT.items.join(' and ')} positions at ${EXPECT.bpm.join(' / ')} BPM); ${stats.refused} of 4 bad drills refused; pass line ${EXPECT.pass} of ${EXPECT.rounds}, ${EXPECT.replays} replays a round; ${stats.picks} seeded rounds change exactly one position by the rule; ${stats.screens} screens rendered EN + ES; the early tap, the right and wrong taps, the score and the stop hold; ${EXPECT.keys} spot.* strings`);
+  if (bad === 0) ok(`1fs: ca-57's two spot drills as pinned (${EXPECT.items.join(' and ')} positions at ${EXPECT.bpm.join(' / ')} BPM); ${stats.refused} of 4 bad drills refused; pass line ${EXPECT.pass} of ${EXPECT.rounds}, ${EXPECT.replays} replays a round; ${stats.picks} seeded rounds change exactly one position by the rule; ${stats.screens} screens rendered EN + ES; the early tap, the right and wrong taps, the score and the stop hold; with a live mic nothing plays and the note says why; ${EXPECT.keys} spot.* strings`);
 }
 
 /* 1co. NAME THE POWER CHORD (step.drill 'pcname', ca-49, work order 2026-11-05).

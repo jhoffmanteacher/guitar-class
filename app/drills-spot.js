@@ -199,6 +199,12 @@ function spotLineHtml(st, live){
     `<div class="tab-grid${M.chords ? ' chord-grid' : ''} spot-grid" style="grid-template-columns:28px repeat(${cols},1fr)">` +
     `<div class="tab-box" style="grid-column:2/${cols + 2};grid-row:1/7"></div>` + cells.join('') + `</div></div></div></div>`;
 }
+/* Why Start, Next or Play again did nothing: the Coach's mic is live on another card (spotPlay never plays into it).
+   Drawn after such a press (st.mic, spotMicNote) while the mic is still on; a press that plays clears it (spotPlay). */
+function spotMicHtml(st){
+  return st.mic && window.coachMicLive ? `<div class="sdr-fb spot-mic" aria-live="polite">${escHtml(t('spot.micOn'))}</div>` : '';
+}
+function spotMicNote(st){ st.mic = true; spotRepaint(st.key); }
 function spotDotsHtml(st){
   return `<div class="fret-dots spot-dots">` + Array.from({ length: st.M.rounds }, (_, i) => {
     const r = st.res[i];
@@ -212,6 +218,7 @@ function spotSetupHtml(st){
       `<div class="sdr-intro">${escHtml(t(M.chords ? 'spot.introChords' : 'spot.introNotes', { pass: M.passAt, total: M.rounds }))}</div>` +
       spotLineHtml(st, false) +
       `<div class="sdr-actions"><button type="button" class="sdr-start" data-spot-start="1">&#x25B6; ${escHtml(t('spot.start'))}</button></div>` +
+      spotMicHtml(st) +
       `<div class="sdr-best">${escHtml(t('spot.pass', { pass: M.passAt, total: M.rounds }))}</div>` +
     `</div>`;
 }
@@ -238,6 +245,7 @@ function spotRoundHtml(st){
       spotLineHtml(st, !a) +
       `<div class="sdr-fb nc-fb spot-fb${a ? (a.right ? ' hit' : ' miss') : ''}" aria-live="polite">${escHtml(spotFeedback(st))}</div>` +
       `<div class="sdr-actions">${next}${replay}<button type="button" class="sdr-btn2" data-spot-stop="1">${escHtml(t('spot.stop'))}</button></div>` +
+      spotMicHtml(st) +
       spotDotsHtml(st) +
     `</div>`;
 }
@@ -249,6 +257,7 @@ function spotDoneHtml(st){
       `<div class="sdr-score-sub">${escHtml(t('spot.bestStreak', { n: st.best }))}</div>` +
       `<div class="sdr-verdict ${pass ? 'good' : 'mid'}">${escHtml(pass ? t('spot.verdictPass', { n, total: M.rounds }) : t('spot.verdictAgain', { pass: M.passAt, total: M.rounds }))}</div>` +
       `<div class="sdr-actions"><button type="button" class="sdr-start" data-spot-start="1">&#x25B6; ${escHtml(t('spot.again'))}</button></div>` +
+      spotMicHtml(st) +
       spotDotsHtml(st) +
     `</div>`;
 }
@@ -271,7 +280,8 @@ function spotDown(ev){
 /* Start (or Go again): ten fresh rounds, the first one playing at once. */
 function spotBegin(key){
   const st = spots[key];
-  if(!st || window.coachMicLive) return;       // a live mic: no round starts, as Play does nothing (spotPlay)
+  if(!st) return;
+  if(window.coachMicLive) return spotMicNote(st);   // a live mic: no round starts, as Play does nothing (spotPlay)
   spotStop(key);
   Object.assign(st, { phase: 'round', idx: 0, res: [], streak: 0, best: 0, prevPos: -1 });
   spotNewRound(st);
@@ -285,7 +295,9 @@ function spotNewRound(st){
 }
 function spotNext(key){
   const st = spots[key];
-  if(!st || st.phase !== 'round' || !st.answer || window.coachMicLive) return;   // a live mic: the answered round stays (spotBegin)
+  if(!st || st.phase !== 'round' || !st.answer) return;
+  /* A live mic: the answered round stays (spotBegin). The last one's "See your score" plays nothing, so it goes on. */
+  if(window.coachMicLive && st.idx < st.M.rounds - 1) return spotMicNote(st);
   spotStop(key);
   if(st.idx >= st.M.rounds - 1){ st.phase = 'done'; return spotRepaint(key); }
   st.idx++;
@@ -293,7 +305,8 @@ function spotNext(key){
 }
 function spotReplay(key){
   const st = spots[key];
-  if(!st || st.phase !== 'round' || st.answer || st.playing || st.left <= 0 || window.coachMicLive) return;
+  if(!st || st.phase !== 'round' || st.answer || st.playing || st.left <= 0) return;
+  if(window.coachMicLive) return spotMicNote(st);   // no replay spent: nothing plays
   st.left--;
   spotPlay(st);
 }
@@ -302,6 +315,7 @@ function spotPlay(st){
   /* Never play into a live mic (as pcStart, chcStart, echoStart). spotBegin and spotNext start no round while it is
      live, so no round is drawn that nobody heard. */
   if(window.coachMicLive) return;
+  st.mic = false;
   stopAllDemoAudio();                          // the tab player, snippets, a practice card, other drills, the metronome
   spotStop(st.key);
   if(typeof coachInterrupt === 'function') coachInterrupt(t('coach.interrupt.micLost'));
