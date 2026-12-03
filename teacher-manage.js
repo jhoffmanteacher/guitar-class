@@ -440,7 +440,9 @@ async function renderTeacherReports(){
   let snap;
   try{
     await ensureDb();
-    snap=await db.collection('issueReports').orderBy('createdAt','desc').limit(TEACHER_REPORTS_SHOW+1).get();
+    /* Asked of the server: offline, a plain collection get() resolves EMPTY ("No issue reports yet"). The console's
+       other student-written lists (errors, song requests, recordings, a student's Delete) read the same way. */
+    snap=await db.collection('issueReports').orderBy('createdAt','desc').limit(TEACHER_REPORTS_SHOW+1).get({source:'server'});
   } catch(e){
     // Same stale-view guard as the success path below — without it a failing
     // read paints this error over whichever view the teacher switched to.

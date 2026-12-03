@@ -273,7 +273,7 @@ async function renderTeacherSongRequests(){
   let docs;
   try{
     await ensureDb();
-    const snap = await db.collection('songRequests').orderBy('createdAt', 'desc').limit(TEACHER_SR_READ_MAX).get();
+    const snap = await db.collection('songRequests').orderBy('createdAt', 'desc').limit(TEACHER_SR_READ_MAX).get({ source: 'server' });
     docs = snap.docs.map(d => Object.assign({}, d.data(), {id: d.id}));
   }catch(e){
     if(gen !== teacherSrReadGen) return;
@@ -379,7 +379,7 @@ async function teacherRefreshSongRequestsBadge(){
   let n;
   try{
     await ensureDb();
-    const snap = await db.collection('songRequests').where('state', '==', 'asked').limit(TEACHER_SR_BADGE_MAX).get();
+    const snap = await db.collection('songRequests').where('state', '==', 'asked').limit(TEACHER_SR_BADGE_MAX).get({ source: 'server' });
     n = snap.size;
   }catch(e){
     console.warn('[guitar-class] could not count song requests', e);
