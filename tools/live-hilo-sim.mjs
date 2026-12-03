@@ -316,7 +316,17 @@ const NO_NAME = 'Test Student 0';
     if (lw) lw.f();
     await pl;
     ok(!!lw && written.length === 0 && audio.oscs.length === 0 && G('lqHlRound') === null, `leaving the Live view during the piano wait: no question opens, no tone (${written.length} writes, ${audio.oscs.length} partials)`);
-    run(`delete globalThis.teacherView;`, 'leave-undo');
+    // Leaving during the WRITE (review R2-4): the question is open and its pair kept, but nothing sounds.
+    written.length = 0; audio.oscs.length = 0; audio.sources.length = 0;
+    run(`lqTSession = Object.assign({}, lqTSession, { state: 'reveal', qIndex: 5 }); lqHlRound = null; teacherView = 'livequiz';
+      lqHlLoad = () => Promise.resolve(true); lqHlBuffers = LQ_HL_SAMPLES.map(([n, m]) => ({ midi: m, buf: { name: n } }));
+      var __wrote; var __realWrite = lqWrite; lqWrite = (patch, replace) => new Promise(res => { __written.push({ patch, replace }); __wrote = res; });`, 'write-leave-setup');
+    const pw = G('lqTeacherOpenHilo()');
+    for (let k = 0; k < 6; k++) await Promise.resolve();
+    run(`teacherView = 'activities'; lqHlStopAudio(); __wrote(true);`, 'write-leave');
+    await pw;
+    ok(written.length === 1 && audio.sources.length === 0 && audio.oscs.length === 0 && G('lqHlRound && lqHlRound.key') === 'lq-t1#6', `leaving the Live view while the question is written: it opens, the pair is kept, no note sounds (${written.length} writes, ${audio.sources.length + audio.oscs.length} sounds, ${G('lqHlRound && lqHlRound.key')})`);
+    run(`lqWrite = __realWrite; delete globalThis.teacherView;`, 'leave-undo');
     box.setTimeout = realST; box.clearTimeout = realCT;
     run(`lqHlLoading = null; lqHlLoadSlow = false; lqHlLoad = () => Promise.resolve(true); lqHlBuffers = LQ_HL_SAMPLES.map(([n, m]) => ({ midi: m, buf: { name: n } }));`, 'unstuck');
   }

@@ -254,6 +254,8 @@ async function lqTeacherOpenHilo(){
     const ok = await lqTeacherNext();
     if(ok !== true){ if(lqHlRound === mine) lqHlRound = null; return; }
     lqHlHist.items.push({ size: p.size, dir: p.dir });
+    // Left the Live view while the question was written: the round is open (Play again works on return), but no sound.
+    if(typeof teacherView !== 'undefined' && teacherView !== 'livequiz') return;
     lqHlPlay(p.a, p.b);
   } finally {
     lqHlOpening = false;
