@@ -275,7 +275,9 @@ function sbPowerFrets(pc){
 const SB_POWER_MAX_FRET = 10;
 function sbPowerCap(capo){ return SB_POWER_MAX_FRET - (Number.isInteger(capo) && capo > 0 ? capo : 0); }
 /* A power chord's spots: [{ at: 'E0' | 'E12' | 'A7' …, frets }], the root on the low E or the A string, lowest first.
-   A capo so high that no spot fits under the cap leaves the lowest spot there is, so a chord always has one. */
+   When no spot fits under the cap, the lowest spot there is stays, so a chord always has one; it is then above the
+   cap, and the Level row says so. That starts at capo 3 (Eb5 at fret 6) and capo 4 (D5 at fret 5): 43 of the 108
+   root x capo 1-9 pairs. (A D-string root spot would fit more: a product call for Jonathan, not built.) */
 function sbPowerSpots(pc, capo){
   const cap = sbPowerCap(capo), out = [], all = [];
   [['E', 4], ['A', 9]].forEach(([s, open]) => {
@@ -625,6 +627,7 @@ function sbBarPanelHtml(d, sel){
 function sbPowerRowsHtml(d, off){
   const ch = d.chart, lv = d.level || { versions: 'full' }, names = sbChartChords(ch.sections);
   const rows = [], seen = {};
+  let anyNoFit = false;
   names.forEach(n => {
     const c = bsChordName(n);
     if(!c || (lv.versions === 'full' && c.q !== '5')) return;
@@ -636,17 +639,23 @@ function sbPowerRowsHtml(d, off){
        otherwise the power one (Friday check 2026-11-30). */
     const imp = !own ? null : c.q !== '5' ? own.power || null : (lv.versions === 'full' ? own.full || own.power : own.power || own.full) || null;
     const have = imp || (sh && sh.power), now = sbPowerShapeFor(n, have, ch.powerAt, d.capo), at = sbSpotOf(c.pc, now, d.capo);
-    const moved = sbFretsTooHigh(have, d.capo) && !(ch.powerAt && bsOwn(ch.powerAt, pn))
-      ? `<span class="sb-hint" style="margin:0">Was at fret ${Math.min(...have.frets.filter(f => typeof f === 'number'))}: moved under fret ${sbPowerCap(d.capo) + 1}.</span>` : '';
+    const lowest = sh => Math.min(...sh.frets.filter(f => typeof f === 'number')), noFit = sbFretsTooHigh(now, d.capo);
+    /* "moved" only when the new shape fits and is another shape; with no spot under the cap (a capo of 3 or more,
+       sbPowerSpots) the row says where it really plays. */
+    const moved = sbFretsTooHigh(have, d.capo) && !(ch.powerAt && bsOwn(ch.powerAt, pn)) && !noFit && JSON.stringify(now.frets) !== JSON.stringify(have.frets)
+      ? `<span class="sb-hint" style="margin:0">Was at fret ${lowest(have)}: moved under fret ${sbPowerCap(d.capo) + 1}.</span>` : '';
+    if(noFit) anyNoFit = true;
+    const over = noFit
+      ? `<span class="sb-hint" style="margin:0">No spot keeps ${escHtml(pn)} under fret ${sbPowerCap(d.capo) + 1} with the capo on fret ${d.capo}: it plays at fret ${lowest(now)} (the neck's fret ${lowest(now) + d.capo}).</span>` : '';
     /* Both versions of an imported 5 chord whose two shapes differ: the row is the power one, so it says the full one is elsewhere. */
     const fullAway = c.q === '5' && lv.versions === 'both' && own && own.full && own.power
       && JSON.stringify(sbPowerShapeFor(n, own.full, ch.powerAt, d.capo).frets) !== JSON.stringify(now.frets)
       ? '<span class="sb-hint" style="margin:0">The full-chord version keeps its own spot from the imported song.</span>' : '';
     const btns = sbPowerSpots(c.pc, d.capo).map(o => `<button type="button" class="${o.at === at ? 'on' : ''}" data-sb-act="level-power" data-sb-chord="${escAttr(pn)}" data-sb-v="${o.at}" aria-pressed="${o.at === at}"${off}>${escHtml(sbSpotLabel(o.at))}</button>`).join('');
-    rows.push(`<div class="sb-row"><b style="min-width:3em">${escHtml(pn)}</b><span class="sb-seg">${btns}</span>${at ? '' : '<span class="sb-hint" style="margin:0">Its own shape from the imported song.</span>'}${moved}${fullAway}</div>`);
+    rows.push(`<div class="sb-row"><b style="min-width:3em">${escHtml(pn)}</b><span class="sb-seg">${btns}</span>${at ? '' : '<span class="sb-hint" style="margin:0">Its own shape from the imported song.</span>'}${moved}${over}${fullAway}</div>`);
   });
   if(!rows.length) return '';
-  return `<div class="sb-h">Where the power chords sit</div>${rows.join('')}<p class="sb-hint">The tab shows this spot. Nothing goes above fret ${SB_POWER_MAX_FRET}: the classical guitars cannot reach higher.${sbPowerCap(d.capo) < SB_POWER_MAX_FRET ? ` With the capo on fret ${d.capo}, that is fret ${sbPowerCap(d.capo)} of the shapes.` : ''}</p>`;
+  return `<div class="sb-h">Where the power chords sit</div>${rows.join('')}<p class="sb-hint">The tab shows this spot. Nothing goes above fret ${SB_POWER_MAX_FRET}${anyNoFit ? ' where a spot fits' : ''}: the classical guitars cannot reach higher.${sbPowerCap(d.capo) < SB_POWER_MAX_FRET ? ` With the capo on fret ${d.capo}, that is fret ${sbPowerCap(d.capo)} of the shapes.` : ''}</p>`;
 }
 function sbLevelPaneHtml(d){
   const ch = d && d.chart;
