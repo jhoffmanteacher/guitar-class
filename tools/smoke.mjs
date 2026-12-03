@@ -163,13 +163,37 @@ function findChrome() {
 const freePort = () => new Promise((res, rej) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); s.on('error', rej); });
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
+/* A silent WAV of `sec` seconds (8 kHz, 8-bit mono: about 8 KB a second), for a private song file's stand-in (serve). */
+function smokeSilenceWav(sec) {
+  const n = 8000 * Math.max(1, sec), b = Buffer.alloc(44 + n, 128);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVE', 8); b.write('fmt ', 12); b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(8000, 28); b.writeUInt16LE(1, 32);
+  b.writeUInt16LE(8, 34); b.write('data', 36); b.writeUInt32LE(n, 40);
+  return b;
+}
+/* Appended to app/songfiles.js as the smoke serves it: every listed mp3 counts as loaded in this page, under its silent
+   stand-in (the same map a real download fills: sfUrls). */
+const songFileStandInJs = `
+;(function(){ Object.keys(SONG_FILES).forEach(function(id){ var e = SONG_FILES[id]; if(/\\.mp3$/i.test(e.file)) sfUrls.set(id, '/__smoke/silence-' + Math.ceil(e.durationSec + 1) + '.wav'); }); })();
+`;
 function serve(dir) {
   const srv = createServer((req, res) => {
     let p = decodeURIComponent((req.url || '/').split('?')[0].split('#')[0]);
     if (p.endsWith('/')) p += 'index.html';
-    const f = normalize(join(dir, p));
-    if (!f.startsWith(dir) || !existsSync(f) || !statSync(f).isFile()) { res.writeHead(404); res.end('not found'); return; }
-    const buf = readFileSync(f), type = MIME[extname(f).toLowerCase()] || 'application/octet-stream';
+    /* PRIVATE SONG FILES (2026-12-03, Watchtower's 8 recordings). A 'private:<id>' track is not in the repo and the
+       stub has no song store, so this walk stands each listed song file in with a silent WAV of the entry's length
+       (smokeSilenceWav), marked as already loaded in the page (songFileStandInJs, appended to app/songfiles.js as it
+       is served). The walks then play the private song's card exactly as a public one; the download itself, the
+       device copy and "Loading the song… 40%" are tools/song-files-sim.mjs's and tools/journey-songfiles-loop.mjs's. */
+    const sil = /^\/__smoke\/silence-(\d{1,4})\.wav$/.exec(p);
+    let buf, type;
+    if (sil) { buf = smokeSilenceWav(+sil[1]); type = 'audio/wav'; }
+    else {
+      const f = normalize(join(dir, p));
+      if (!f.startsWith(dir) || !existsSync(f) || !statSync(f).isFile()) { res.writeHead(404); res.end('not found'); return; }
+      buf = readFileSync(f); type = MIME[extname(f).toLowerCase()] || 'application/octet-stream';
+      if (p === '/app/songfiles.js') buf = Buffer.concat([buf, Buffer.from(songFileStandInJs)]);
+    }
     /* Byte ranges (2026-11-24, ca-54): an <audio> element seeks into a file with Range requests. A card that starts deep in
        its track (the speed ladder's verse is 58 s in) never started playing against a server that always sent the whole file. */
     const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
