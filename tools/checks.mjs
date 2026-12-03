@@ -15953,6 +15953,7 @@ function checkChordCall(ctx) {
    - the Friday check 2026-11-30 fixes, through echoDown: a grey dot on the score retries that phrase and comes back to
      the score; with the Coach's mic live Got it marks the phrase and shows the next setup, and off the prompt marks
      nothing; Stop then Start while the notes load schedules one phrase; the score dots keep their 24x24 hit areas;
+   - a record phrase on a private song not loaded yet waits for it on its setup screen, then plays (songFileWaitThen);
    - every echo.* string a screen shows exists in English and Spanish and none defined is unused (pinned count). */
 function checkEcho(ctx) {
   head('1fi. Echo (ca-55): the ladder, the record phrases, every screen, the stop');
@@ -16095,6 +16096,29 @@ function checkEcho(ctx) {
             echoStop(key);
           }
         }
+        /* A record phrase on a private song not loaded yet (2026-12-03): Start waits for it (songFileWaitThen, the drill's
+           box as the host), shows that phrase's setup (never the old prompt), plays nothing, and its restart is this press
+           again. The song-file helpers stubbed: the first file is "not loaded". */
+        {
+          const real = { songFileNeedsLoad, songFileWaitThen, echoStartRecord };
+          let waited = null, played = 0;
+          songFileNeedsLoad = src => /private:/.test(String(src)) || window.__echoNeed === src;
+          songFileWaitThen = (host, src, restart) => { waited = { host, src, restart }; };
+          echoStartRecord = () => { played++; };
+          try {
+            const rec = st.M.phrases.findIndex(P => P.record);
+            window.__echoNeed = snippetSrc(st.M.L.tr, true, snippetHasFull(st.M.L.tr));
+            st.idx = rec - 1; st.phase = 'ask'; st.slow = true; st.retry = false; st.got = st.got.map(() => false);
+            press('data-echo-got', 1);
+            R.songWait = !!waited && waited.host === echoBox(key) && waited.src === window.__echoNeed && st.idx === rec && st.phase === 'setup' && echoLive === null && played === 0;
+            window.__echoNeed = null;
+            if(waited) waited.restart();
+            R.songWait = R.songWait && st.phase === 'play' && played === 1 && echoLive === key;
+          } finally {
+            songFileNeedsLoad = real.songFileNeedsLoad; songFileWaitThen = real.songFileWaitThen; echoStartRecord = real.echoStartRecord;
+            delete window.__echoNeed; echoStop(key); st.phase = 'setup';
+          }
+        }
         delete echoes[key];
         return JSON.stringify(R);
       })()`));
@@ -16109,6 +16133,7 @@ function checkEcho(ctx) {
       if (!r.stopped) flag(lang + ': stopCardAudio() left the phrase playing (echoStopAll not reached)');
       if (!r.retry) flag(lang + ': a grey dot on the score must retry only that phrase, its setup offering Finish, and Finish or Got it must bring the score back (Friday check 2026-11-30)');
       if (!r.micGot) flag(lang + ': with the Coach\'s mic live, Got it must mark the phrase and show the next one\'s setup (nothing plays), and Got it off the prompt must mark nothing (Friday check 2026-11-30)');
+      if (!r.songWait) flag(lang + ': a record phrase on a private song not loaded yet must wait for it (songFileWaitThen on the drill\'s box) on that phrase\'s setup screen, play nothing, and play once it is here');
       if (!r.onePhrase) flag(lang + `: Stop then Start while the notes load scheduled the phrase ${r.phrases} time(s), want 1 (a stale load must do nothing: st.tok)`);
     }
     /* The score's dots are buttons with a 24x24 hit area that meets its neighbour's without overlapping (Friday check
@@ -16129,7 +16154,7 @@ function checkEcho(ctx) {
   }
   for (const k of defined) if (!used.has(k)) flag('i18n ' + k + ' is defined but no Echo screen shows it');
   if (defined.length !== EXPECT.keys) flag(defined.length + ' echo.* keys, pinned at ' + EXPECT.keys);
-  if (bad === 0) ok(`1fi: ca-55's ${stats.phrases} phrases pass echoModel (${EXPECT.made} made-up, ${EXPECT.record.length} on the record, chords = the card's); ${stats.refused} of ${bads.length} bad phrases refused; ${stats.screens} screens rendered EN + ES with every strum on the board; the cue, the reveal and the stop hold; the score's retry, Got it with a live mic, one phrase a press and the dots' hit areas hold; ${EXPECT.keys} echo.* strings`);
+  if (bad === 0) ok(`1fi: ca-55's ${stats.phrases} phrases pass echoModel (${EXPECT.made} made-up, ${EXPECT.record.length} on the record, chords = the card's); ${stats.refused} of ${bads.length} bad phrases refused; ${stats.screens} screens rendered EN + ES with every strum on the board; the cue, the reveal and the stop hold; the score's retry, Got it with a live mic, one phrase a press, the dots' hit areas and the private-song wait hold; ${EXPECT.keys} echo.* strings`);
 }
 
 /* 1fs. SPOT THE MISTAKE (step.drill 'spot', ca-57; Jonathan, 2026-11-27, WORK-ORDER-spot-record-wording Part 2). The site

@@ -239,6 +239,10 @@ function echoStart(key){
   if(typeof coachInterrupt === 'function') coachInterrupt(t('coach.interrupt.micLost'));
   try { getAudioCtx().resume(); } catch(e){}
   const P = st.M.phrases[st.idx];
+  /* A record phrase on a private song not on this page yet (SONG FILES, app/songfiles.js): its setup screen with
+     "Loading the song… 40%" under it, then this press again (each of its two files in turn). Never the old prompt. */
+  const need = P.record ? [snippetSrc(st.M.L.tr, st.slow, snippetHasFull(st.M.L.tr)), snippetSrc(st.M.L.tr, st.slow, false)].find(songFileNeedsLoad) : null;
+  if(need){ st.phase = 'setup'; echoRepaint(key); songFileWaitThen(echoBox(key), need, () => echoStart(key)); return; }
   Object.assign(st, { phase: 'play', part: 'count', P, aL: null, aT: null, winL: null, winT: null, hits: strumSequence(P.strum),
                       raf: 0, timers: [], clicks: [], voices: [], t0: 0, beat: 0, handover: false, shown: '', lit: -2 });
   echoLive = key;
