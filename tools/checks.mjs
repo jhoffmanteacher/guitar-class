@@ -14778,35 +14778,61 @@ async function checkSongPopularity(ctx) {
    not one (offline it answers from the cache or throws, never an empty list).
    How it finds them, on the code only (maskComments blanks comments, then string and template text is blanked too, so a
    ( or ) in a string or a comment before .get( cannot hide a read; the length stays, so lines are exact):
-     - every `.get(` / `?.get(` (spaces or a comment allowed around `get`), and the chain written right before it (identifiers, dots, `?.`, whole (...) groups):
+     - every `.get(` / `?.get(` (spaces or a comment allowed around `get`), and the chain written right before it
+       (identifiers, dots, `?.`, whole (...) groups):
        a chain with .collection( / .collectionGroup( / .where( / .orderBy( / .limit( / .limitToLast( / .startAt( /
        .startAfter( / .endAt( / .endBefore( that does not END in .doc(...) is a list read;
-     - `name.get(` where `name` is assigned (= …) from such a chain in the same file (a query kept in a variable).
+     - `name.get(` where the NEAREST assignment to `name` above it (= … up to its ;, over lines) is such a chain (a
+       query kept in a variable). Nearest-above stands in for scope: a name reassigned only in a branch, or in a later
+       function that runs first, can be read wrong.
    The first argument must be {source:'server'} (read from the real text). Still blind, on purpose: a query passed in
    as a parameter or built in another file (teacher-backup.js's teacherBackupGet(…, q => q.get({source:'server'})) reads
-   that way), and a get() reached through a bracket or a renamed method. No allowlist. Pinned: at least
+   that way), a get() reached through a bracket or a renamed method, a property (`o.q.get(`), a regex literal right
+   after `}` (read as division, as maskComments does) and an assignment of more than 600 characters. No allowlist. Pinned: at least
    CONSOLE_LIST_READS_MIN list reads seen, so a parser that stops finding them fails; a NEW read in a blind form still
    passes. */
 const CONSOLE_LIST_READS_MIN = 24;   // 2026-12-03: the first parser saw 23 (on 72dc0d5: 6 already server, 17 plain; all converted); review R1-2 widened it to 24 (teacher-backup.js's query kept in a variable, already server)
 function blankJsStrings(code) {
-  /* code has its comments blanked already (maskComments). Quote and template TEXT becomes spaces; ${…} stays code. */
+  /* code has its comments blanked already (maskComments). Quote, template and regex-literal TEXT becomes spaces; ${…}
+     stays code. A regex literal is told from division as maskComments does (what comes before the /), so a quote or a
+     backtick inside one (teacher-mic.js /^(.*?)['’]s\s+/i) does not start a string (review R2-2). */
   const out = code.split(''), stack = [];
   const top = () => stack[stack.length - 1];
+  let prev = '';
+  const isRegexPos = () => { const p = prev.trimEnd(); return !p || /[({[,;:!&|?+\-*/%~^=<>]$|\b(return|typeof|instanceof|in|of|new|delete|void|case|do|else|yield|await)$/.test(p); };
   for (let i = 0; i < code.length; i++) {
     const c = code[i];
+    if (top() !== 'tmpl' && c === '/' && isRegexPos()) {
+      let j = i + 1, cls = false, closed = false;
+      while (j < code.length) {
+        const d = code[j];
+        if (d === '\\') { j += 2; continue; }
+        if (d === '\n') break;
+        if (cls) { if (d === ']') cls = false; }
+        else if (d === '[') cls = true;
+        else if (d === '/') { closed = true; break; }
+        j++;
+      }
+      if (closed && j > i + 1) {
+        for (let k = i + 1; k < j; k++) out[k] = ' ';
+        i = j; while (/[a-z]/.test(code[i + 1] || '')) i++;
+        prev = 'x'; continue;
+      }
+    }
+    if (top() !== 'tmpl' && c !== "'" && c !== '"' && c !== '`') prev = (/\s/.test(c) ? (prev.endsWith(' ') ? prev : prev + ' ') : prev + c).slice(-12);
     if (top() === 'tmpl') {
       if (c === '\\') { out[i] = ' '; if (out[i + 1] !== '\n') out[i + 1] = ' '; i++; continue; }
-      if (c === '`') { stack.pop(); continue; }
-      if (c === '$' && code[i + 1] === '{') { stack.push(0); i++; continue; }
+      if (c === '`') { stack.pop(); prev = 'x'; continue; }
+      if (c === '$' && code[i + 1] === '{') { stack.push(0); i++; prev = '{'; continue; }
       if (c !== '\n') out[i] = ' ';
       continue;
     }
     if (c === "'" || c === '"') {
       let j = i + 1;
       while (j < code.length && code[j] !== c && code[j] !== '\n') { if (code[j] === '\\') { out[j] = ' '; j++; } out[j] = ' '; j++; }
-      i = j; continue;
+      i = j; prev = 'x'; continue;
     }
-    if (c === '`') { stack.push('tmpl'); continue; }
+    if (c === '`') { stack.push('tmpl'); prev = 'x'; continue; }
     if (typeof top() === 'number') {
       if (c === '{') stack[stack.length - 1]++;
       else if (c === '}') { if (top() === 0) stack.pop(); else stack[stack.length - 1]--; }
@@ -14835,17 +14861,20 @@ function consoleListReads(files, readFile) {
   for (const f of files) {
     const raw = readFile(f), code = blankJsStrings(maskComments(raw));
     const lineAt = i => raw.slice(0, i).split('\n').length;
-    /* names assigned from a list chain in this file: `q = db.collection(...)…` (not ending in .doc(...)) */
-    const listVars = new Set();
-    for (const m of code.matchAll(/(?:^|[^\w$.])([A-Za-z_$][\w$]*)\s*=(?![=>])\s*([^;\n]+)/g)) {
+    /* every assignment `name = …` up to its ; (over lines: `= db\n  .collection(…)\n  .where(…);`), and whether it is a
+       list chain (not ending in .doc(...)). A bare `name.get(` takes the NEAREST assignment to that name before it, so a
+       `ref` that is a doc in one function is not taken for another function's list `ref` above it (review R2-3). */
+    const assigns = [];
+    for (const m of code.matchAll(/(?:^|[^\w$.])([A-Za-z_$][\w$]*)\s*=(?![=>])\s*([^;]{1,600})/g)) {
       const rhs = m[2].replace(/\s+/g, '').replace(/\?\./g, '.').replace(/^await/, '');
       let ch = rhs; for (let prev = ''; prev !== ch;) { prev = ch; ch = ch.replace(/\([^()]*\)/g, '\u0000'); }
       ch = ch.replace(/\u0000/g, '()');
-      if (LIST.test(ch) && !DOC_END.test(ch) && !/\.get\(\)/.test(ch)) listVars.add(m[1]);
+      assigns.push({ name: m[1], at: m.index, list: LIST.test(ch) && !DOC_END.test(ch) && !/\.get\(\)/.test(ch) });
     }
+    const varIsList = (name, at) => { let last = null; for (const a of assigns) { if (a.at >= at) break; if (a.name === name) last = a; } return !!(last && last.list); };
     for (const m of code.matchAll(/\??\.\s*get\s*\(/g)) {
       const { chain } = chainBefore(code, m.index);
-      const list = (LIST.test(chain) && !DOC_END.test(chain)) || (/^[A-Za-z_$][\w$]*$/.test(chain) && listVars.has(chain));
+      const list = (LIST.test(chain) && !DOC_END.test(chain)) || (/^[A-Za-z_$][\w$]*$/.test(chain) && varIsList(chain, m.index));
       if (!list) continue;
       const argAt = m.index + m[0].length;
       out.push({ file: f, line: lineAt(m.index), server: /^\s*\{\s*source\s*:\s*['"]server['"]\s*\}/.test(raw.slice(argAt, argAt + 80)), chain: chain.slice(-60) });
