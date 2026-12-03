@@ -22,7 +22,7 @@
    progress-saving behave exactly as before.
    ════════════════════════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'guitar-class-2026-12-03-59952f0a54';
+const CACHE_VERSION = 'guitar-class-2026-12-03-4bddd4d2e5';
 
 /* BACKING-TRACK AUDIO (2026-10-30 rewrite). Every track lives in ONE cache that
    never changes name, AUDIO_CACHE, apart from the shell's CACHE_VERSION: a routine
@@ -96,14 +96,6 @@ const AUDIO_HASHES = {
   "audio/guns-n-roses-sweet-child-o-mine-backing-G-100bpm-440hz-rhythm-down.mp3": '2c296ab42a',
   "audio/guns-n-roses-sweet-child-o-mine-backing-G-125bpm-440hz-full.mp3": '62379bfd1a',
   "audio/guns-n-roses-sweet-child-o-mine-backing-G-125bpm-440hz-rhythm-down.mp3": 'ee007ee193',
-  "audio/jimi-hendrix-all-along-the-watchtower-backing-Am-105bpm-440hz-full.mp3": 'f90b259c29',
-  "audio/jimi-hendrix-all-along-the-watchtower-backing-Am-105bpm-440hz-rhythm-down.mp3": '6304314c0f',
-  "audio/jimi-hendrix-all-along-the-watchtower-backing-Am-115bpm-440hz-full.mp3": '093abf655b',
-  "audio/jimi-hendrix-all-along-the-watchtower-backing-Am-115bpm-440hz-rhythm-down.mp3": '872360881d',
-  "audio/neil-young-all-along-the-watchtower-backing-Am-115bpm-440hz-full.mp3": '58a48571d6',
-  "audio/neil-young-all-along-the-watchtower-backing-Am-115bpm-440hz-rhythm-down.mp3": 'a3e52a5790',
-  "audio/neil-young-all-along-the-watchtower-backing-Am-90bpm-440hz-full.mp3": '263dc3a778',
-  "audio/neil-young-all-along-the-watchtower-backing-Am-90bpm-440hz-rhythm-down.mp3": 'f10671f87e',
   "audio/olivia-rodrigo-the-cure-backing-Am-120bpm-440hz-full.mp3": '1a5e1bf343',
   "audio/olivia-rodrigo-the-cure-backing-Am-120bpm-440hz-rhythm-down.mp3": 'df874dc77f',
   "audio/olivia-rodrigo-the-cure-backing-Am-144bpm-440hz-full.mp3": 'f3f8742c93',

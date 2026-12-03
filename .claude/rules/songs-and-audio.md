@@ -32,10 +32,12 @@ audio, Journey clicks, `playNote` or `audio/`; skill `new-playalong` before a ne
   Jonathan); a chord comes from his chart only (read a picture's chords back to him first). `node
   tools/new-playalong.mjs <spec> --from <mp3>` types the card, track and pins. A `library: true` card is live for every
   student on push; a BUILT song (an Import file, Manage → Built songs) goes live when Jonathan imports it, with no push.
-- **Private song files** (`app/songfiles.js`; the 18 practice-card files moved to them on 2026-11-17): the loader for a `private:<id>` track (pieces from Firestore
+- **Private song files** (`app/songfiles.js`; the 18 practice-card files moved to them on 2026-11-17, Watchtower's 8 on 2026-12-02): the loader for a `private:<id>` track (pieces from Firestore
   `songFiles`, checked against the tracked list `SONG_FILES`, a copy kept in IndexedDB, the month's download count in
   `songFilesUsage`: the count guards honest use only, rules cannot count reads). After any change: `node
-  tools/song-files-sim.mjs`. The Journey pages cannot play a private song yet (1dx).
+  tools/song-files-sim.mjs`. The Song Journey pages play one too (2026-12-03: `../app/songfiles.js` loads before
+  `journey.js`; a private path only in `data-audio*`, only for a switched id, 1dx). After any change to the Journey
+  player or the loader: `node tools/journey-songfiles-loop.mjs` (headless Chrome) and report its summary line.
 - **Built songs** (`app/builtsongs.js`): a Play Along song kept in the database (`builtSongs/{id}`,
   `builtSongsMeta/list`); the validator `builtSongCheck()` runs on every page, in the console and in
   `tools/built-song-check.mjs`; the merge after sign-in is `builtSongsSync()` (started in `app/start.js`). With no built

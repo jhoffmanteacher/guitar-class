@@ -53,7 +53,9 @@
    still play. Saving, the games, the public tracks, everything else, work as
    before: nothing else reads this counter.
 
-   THE PLAYERS (app/snippets.js, app/cards.js) call three
+   THE PLAYERS (app/snippets.js, app/cards.js; since 2026-12-03 also Call
+   the chord, app/drills-call.js, and Echo's record phrases, app/echo.js;
+   checks.mjs 1dx reads every snippetSrc() call) call three
    things: snippetSrc() maps a private path through songFileSrc() (the
    device copy's blob: address once it is loaded in this page, else the path
    itself); songFileNeedsLoad(src) says the file is not loaded yet; and
@@ -62,17 +64,26 @@
    Every stop path (snipStop, pcStop, so stopCardAudio and stopAllDemoAudio)
    calls songFileCancelWait() first, so a song that finishes loading after
    the student moved on never starts by itself. A public path goes through
-   none of this: snippetSrc() returns it unchanged.
+   none of this: snippetSrc() returns it unchanged. The console's Hear the
+   chord change (live-changes.js) loads its round's file with songFileLoad()
+   when the teacher picks the song, and plays it from the blob: address.
 
    A CHORD SHEET (2026-11-18, Jonathan: a Lyrics view for private songs) is a file in the same store: a pdf whose
    listed name ends in .pdf (a built song's `song.sheet`, app/builtsongs.js). A lyric-sheet card names it
    'private:<id>' in card.sheet, and app/cards-sheet.js reads it with songFileLoadBytes() (below): the same checks,
    count and device copy as a song, the Blob typed application/pdf.
 
-   NOT ON THE SONG JOURNEY PAGES YET (2026-11-14, after review round 2): their
-   player (tabs/journey.js) cannot play a private song; checks.mjs 1dx fails
-   any 'private:' in tabs/. That player is its own piece of Step 2, with the
-   reviewer's harness (DETAILS.md, "Step 2: the Journey player").
+   THE SONG JOURNEY PAGES (2026-12-03): every tabs/*.html page loads this file
+   after ../i18n.js and before journey.js, and hands it the page's own
+   sign-in and database as window.SONG_FILE_HOST (songFileHost, below). Its
+   player (tabs/journey.js ensurePlayer, "PRIVATE SONG FILES") uses the same
+   three calls, with the play-along box (or a bubble beside the floating
+   pill) as the host, and cancels on every stop. checks.mjs 1dx allows a
+   'private:<id>' on a page only in data-audio, data-audio-slow,
+   data-audio-full and data-audio-slow-full, only for a switched id, and only
+   on a page that loads this file before journey.js; tools/journey-songfiles-loop.mjs
+   runs that player in headless Chrome. The song help pop-up
+   (app/songhelp.js, songLoadFailed) is not on those pages: the line alone.
    tools/song-files-sim.mjs runs this file in Node. */
 
 /* SONG_FILES:BEGIN — strict JSON between the markers (tools/song-files.mjs and the Python tools read it).
@@ -87,18 +98,18 @@ const SONG_FILES = {
   "chuy-montana-perdon-mama-backing-e-96bpm-440hz-full": {"file":"chuy-montana-perdon-mama-backing-E-96bpm-440hz-full.mp3","bytes":8667884,"sha256":"d4164a4e91b5d7d54735e254659f5e4735818ec71559c7d9f186ce74638bd92d","durationSec":216.696},
   "efecto-elegante-vuelve-a-la-vida-backing-bb-120bpm-440hz-full": {"file":"efecto-elegante-vuelve-a-la-vida-backing-Bb-120bpm-440hz-full.mp3","bytes":10552365,"sha256":"449b57aed09dbdd9ddf75ba64660dd074db29456d343c5a955c093a69b4b4547","durationSec":263.808},
   "efecto-elegante-vuelve-a-la-vida-backing-bb-147bpm-440hz-full": {"file":"efecto-elegante-vuelve-a-la-vida-backing-Bb-147bpm-440hz-full.mp3","bytes":8615085,"sha256":"15a64a24e54e2f40308a80bff17b3bd327d3a3eff427982d2a2a5baf320eeb97","durationSec":215.376},
-  "jimi-hendrix-all-along-the-watchtower-backing-am-105bpm-440hz-full": {"file":"jimi-hendrix-all-along-the-watchtower-backing-Am-105bpm-440hz-full.mp3","bytes":10721840,"sha256":"f90b259c29803984137d8389789d6f07f4d0c3d1d46ce380034a03f915d66532","durationSec":268.042,"awaitingSwitch":true},
-  "jimi-hendrix-all-along-the-watchtower-backing-am-105bpm-440hz-rhythm-down": {"file":"jimi-hendrix-all-along-the-watchtower-backing-Am-105bpm-440hz-rhythm-down.mp3","bytes":10721840,"sha256":"6304314c0f8e4d783ca9ca286fb10a02862916d87d0d65671eb12d1b8b6802eb","durationSec":268.042,"awaitingSwitch":true},
-  "jimi-hendrix-all-along-the-watchtower-backing-am-115bpm-440hz-full": {"file":"jimi-hendrix-all-along-the-watchtower-backing-Am-115bpm-440hz-full.mp3","bytes":9789791,"sha256":"093abf655be6496546c4477c77c3aff6fb4a02381e34fc80fddc29fabac4eb15","durationSec":244.741,"awaitingSwitch":true},
-  "jimi-hendrix-all-along-the-watchtower-backing-am-115bpm-440hz-rhythm-down": {"file":"jimi-hendrix-all-along-the-watchtower-backing-Am-115bpm-440hz-rhythm-down.mp3","bytes":9789791,"sha256":"872360881d817fcb87418b7d0d5f930e480ec014421b8c2e973aee5a4959e744","durationSec":244.741,"awaitingSwitch":true},
+  "jimi-hendrix-all-along-the-watchtower-backing-am-105bpm-440hz-full": {"file":"jimi-hendrix-all-along-the-watchtower-backing-Am-105bpm-440hz-full.mp3","bytes":10721840,"sha256":"f90b259c29803984137d8389789d6f07f4d0c3d1d46ce380034a03f915d66532","durationSec":268.042},
+  "jimi-hendrix-all-along-the-watchtower-backing-am-105bpm-440hz-rhythm-down": {"file":"jimi-hendrix-all-along-the-watchtower-backing-Am-105bpm-440hz-rhythm-down.mp3","bytes":10721840,"sha256":"6304314c0f8e4d783ca9ca286fb10a02862916d87d0d65671eb12d1b8b6802eb","durationSec":268.042},
+  "jimi-hendrix-all-along-the-watchtower-backing-am-115bpm-440hz-full": {"file":"jimi-hendrix-all-along-the-watchtower-backing-Am-115bpm-440hz-full.mp3","bytes":9789791,"sha256":"093abf655be6496546c4477c77c3aff6fb4a02381e34fc80fddc29fabac4eb15","durationSec":244.741},
+  "jimi-hendrix-all-along-the-watchtower-backing-am-115bpm-440hz-rhythm-down": {"file":"jimi-hendrix-all-along-the-watchtower-backing-Am-115bpm-440hz-rhythm-down.mp3","bytes":9789791,"sha256":"872360881d817fcb87418b7d0d5f930e480ec014421b8c2e973aee5a4959e744","durationSec":244.741},
   "junior-h-ella-backing-em-155bpm-440hz-full": {"file":"junior-h-ella-backing-Em-155bpm-440hz-full.mp3","bytes":7454345,"sha256":"946774aad7344c2c68565e5e5a33143c06a6ffe7adc331e83220791fbd771cad","durationSec":310.596},
   "junior-h-ella-backing-em-185bpm-440hz-full": {"file":"junior-h-ella-backing-Em-185bpm-440hz-full.mp3","bytes":6245607,"sha256":"104e9fb071fd17bab8e232a7ab9ff0ef12f87f60467088adbcdcd77ae9700dea","durationSec":260.232},
   "lolo-felix-arsenal-efectivo-backing-a-100bpm-440hz-full": {"file":"lolo-felix-arsenal-efectivo-backing-A-100bpm-440hz-full.mp3","bytes":6188555,"sha256":"65da847206498538205e7997483a3a1e7fd17a584d16156d60be1d9d2ffad503","durationSec":257.855},
   "lolo-felix-arsenal-efectivo-backing-a-119bpm-440hz-full": {"file":"lolo-felix-arsenal-efectivo-backing-A-119bpm-440hz-full.mp3","bytes":5201127,"sha256":"c4d678ff7d507c2ed69636e26ed3de34a633c71f98306ec28bd5923405d7b42e","durationSec":216.712},
-  "neil-young-all-along-the-watchtower-backing-am-115bpm-440hz-full": {"file":"neil-young-all-along-the-watchtower-backing-Am-115bpm-440hz-full.mp3","bytes":14832468,"sha256":"58a48571d67d381b6030ff5fc5e02666d9b2ef915c1bb4b9536bc678c20e0870","durationSec":370.808,"awaitingSwitch":true},
-  "neil-young-all-along-the-watchtower-backing-am-115bpm-440hz-rhythm-down": {"file":"neil-young-all-along-the-watchtower-backing-Am-115bpm-440hz-rhythm-down.mp3","bytes":14833513,"sha256":"a3e52a5790656199eff043cd397e75ac1fc9271358709951e7ff1e2a055e2d4a","durationSec":370.834,"awaitingSwitch":true},
-  "neil-young-all-along-the-watchtower-backing-am-90bpm-440hz-full": {"file":"neil-young-all-along-the-watchtower-backing-Am-90bpm-440hz-full.mp3","bytes":11370930,"sha256":"263dc3a778556c76919cb4c2bc2a8022f29cc7c34c410f577f88ca299f73b4ee","durationSec":473.783,"awaitingSwitch":true},
-  "neil-young-all-along-the-watchtower-backing-am-90bpm-440hz-rhythm-down": {"file":"neil-young-all-along-the-watchtower-backing-Am-90bpm-440hz-rhythm-down.mp3","bytes":11369676,"sha256":"f10671f87ea83ebbb954b42c40b9d366add9630a0c8f64f242f0224352569501","durationSec":473.731,"awaitingSwitch":true},
+  "neil-young-all-along-the-watchtower-backing-am-115bpm-440hz-full": {"file":"neil-young-all-along-the-watchtower-backing-Am-115bpm-440hz-full.mp3","bytes":14832468,"sha256":"58a48571d67d381b6030ff5fc5e02666d9b2ef915c1bb4b9536bc678c20e0870","durationSec":370.808},
+  "neil-young-all-along-the-watchtower-backing-am-115bpm-440hz-rhythm-down": {"file":"neil-young-all-along-the-watchtower-backing-Am-115bpm-440hz-rhythm-down.mp3","bytes":14833513,"sha256":"a3e52a5790656199eff043cd397e75ac1fc9271358709951e7ff1e2a055e2d4a","durationSec":370.834},
+  "neil-young-all-along-the-watchtower-backing-am-90bpm-440hz-full": {"file":"neil-young-all-along-the-watchtower-backing-Am-90bpm-440hz-full.mp3","bytes":11370930,"sha256":"263dc3a778556c76919cb4c2bc2a8022f29cc7c34c410f577f88ca299f73b4ee","durationSec":473.783},
+  "neil-young-all-along-the-watchtower-backing-am-90bpm-440hz-rhythm-down": {"file":"neil-young-all-along-the-watchtower-backing-Am-90bpm-440hz-rhythm-down.mp3","bytes":11369676,"sha256":"f10671f87ea83ebbb954b42c40b9d366add9630a0c8f64f242f0224352569501","durationSec":473.731},
   "nirvana-smells-like-teen-spirit-backing-fm-100bpm-440hz-full": {"file":"nirvana-smells-like-teen-spirit-backing-Fm-100bpm-440hz-full.mp3","bytes":7817969,"sha256":"bd68646932ca0921af34b13b3bf782c1e86cd96e669dc5e112a3b49b14c70db9","durationSec":325.747},
   "nirvana-smells-like-teen-spirit-backing-fm-100bpm-440hz-rhythm-down": {"file":"nirvana-smells-like-teen-spirit-backing-Fm-100bpm-440hz-rhythm-down.mp3","bytes":7817969,"sha256":"6655e54d9699dd7a416c0b82dfcdfe04e868b076796f6ac370d0476a4a0e9367","durationSec":325.747},
   "nirvana-smells-like-teen-spirit-backing-fm-117bpm-440hz-full": {"file":"nirvana-smells-like-teen-spirit-backing-Fm-117bpm-440hz-full.mp3","bytes":6681956,"sha256":"1a81b2bc11163cbfdf9fe40cc7c14ca6adfd0466fbe774775e52f141c10f00fa","durationSec":278.413},
@@ -156,9 +167,14 @@ function songFileMonth(ms){
 }
 function songFileErr(code, detail){ const e = new Error(code + (detail ? ': ' + detail : '')); e.code = code; return e; }
 
-/* Who is signed in, and the database: currentUser and ensureDb() (app/boot.js). */
+/* Who is signed in, and the database: currentUser and ensureDb() (app/boot.js). A page without app/boot.js (a Song
+   Journey page, tabs/journey.js) hands its own as window.SONG_FILE_HOST: { user() (the signed-in user or null),
+   db() (a ready Firestore handle, or a promise of one) }, the same way it hands practice minutes PM_HOST. A page
+   with neither gets no database: the load fails with the 'failed' line (no database), never a ReferenceError. */
 function songFileHost(){
-  return { user: typeof currentUser !== 'undefined' ? currentUser : null, db: () => ensureDb() };
+  const h = typeof window !== 'undefined' && window.SONG_FILE_HOST;
+  if(h) return { user: h.user() || null, db: () => h.db() };
+  return { user: typeof currentUser !== 'undefined' ? currentUser : null, db: () => (typeof ensureDb === 'function' ? ensureDb() : null) };
 }
 
 /* ── The device copy (IndexedDB) ── */
@@ -480,8 +496,13 @@ function songFileLineEl(host, make){
   }
   return el;
 }
+/* A Song Journey page (window.SONG_FILE_HOST) has no sign-in button: its sign-in line points to the class site.
+   'reload' is that page's own line when its Firebase scripts never loaded (tabs/journey.js): nothing there loads
+   them again, so the line says to reload the page, not to press again. */
+const SONG_FILE_JOURNEY_KEYS = { signin: 'journey.sfSignIn', reload: 'journey.sfReload' };
 function songFileShow(host, code, frac){
-  const key = code ? SONG_FILE_LINE_KEYS[code] || 'sf.failed' : '';
+  const journey = typeof window !== 'undefined' && !!window.SONG_FILE_HOST && SONG_FILE_JOURNEY_KEYS[code];
+  const key = code ? (journey || SONG_FILE_LINE_KEYS[code] || 'sf.failed') : '';
   const el = songFileLineEl(host, !!key);
   if(!el) return;
   if(!key){ el.innerHTML = ''; return; }
@@ -509,6 +530,15 @@ function songFileCancelWaitIn(el){
   if(sfWait && el && typeof el.contains === 'function' && el.contains(sfWait.host)) songFileCancelWait();
 }
 function songFileWaitingFor(host){ return !!(sfWait && sfWait.host === host); }
+/* The wait ends as on any stop (nothing starts by itself), but its file goes on loading, so the next press plays at
+   once: the console's whole-song card when the projector's tab goes to the slides (app/activities-list.js, review A2
+   R2-5). keep(host) says which waits. A direct hold on the same download, so the wait's release no longer ends it. */
+function songFileStopWaitKeepLoading(keep){
+  const w = sfWait;
+  if(!w || !keep(w.host)) return;
+  songFileLoad(w.id).catch(() => {});
+  songFileCancelWait();
+}
 /* The card changed its tempo or mix while its song loads (review round 2, m6):
    press it again now, so it waits for the file it wants NOW. The old wait is
    cancelled by that press (a stop), and its load, if nobody else wants it,
@@ -540,7 +570,7 @@ function songFileWaitThen(host, src, restart, ui){
   const id = songFileId(src);
   songFileCancelWait();
   const token = {};
-  const w = sfWait = { host, token, ui, restart, load: null };
+  const w = sfWait = { host, id, token, ui, restart, load: null };
   const mine = () => sfWait && sfWait.token === token;
   songFileShow(host, 'loading', 0);
   if(ui && ui.wait) try { ui.wait(); } catch(e) {}

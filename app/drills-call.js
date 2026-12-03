@@ -1036,8 +1036,10 @@ function chcDown(ev){
     return;
   }
   if(ev.type !== 'click') return;
-  if(el.hasAttribute('data-chc-start') || el.hasAttribute('data-chc-again')) chcStart(key);
-  else if(el.hasAttribute('data-chc-stop')) chcQuit(key);
+  if(el.hasAttribute('data-chc-start') || el.hasAttribute('data-chc-again')){
+    if(songFileWaitingFor(box)){ songFileCancelWait(); return; }   // its song still loading: this press is the Stop (SONG FILES)
+    chcStart(key);
+  } else if(el.hasAttribute('data-chc-stop')) chcQuit(key);
   else if(el.hasAttribute('data-chc-slow')) chcSetSlow(key, el.getAttribute('data-chc-slow') === '1');
 }
 function chcSetSlow(key, slow){
@@ -1045,6 +1047,7 @@ function chcSetSlow(key, slow){
   if(!st || st.phase === 'play') return;
   st.slow = slow; st.msg = '';
   chcRepaint(key, st.phase === 'done' ? chcDoneHtml(key) : chcSetupHtml(key));
+  songFileRedoWait(chcBox(key));       // its song still loading: wait for the file of the speed picked now
 }
 function chcRepaint(key, html){ const b = chcBox(key); if(b) b.innerHTML = html; }
 
@@ -1057,10 +1060,15 @@ function chcStart(key){
   try { getAudioCtx().resume(); } catch(e){}
   const M = st.M;
   const win = snippetWindow(M.L.tr, { fromBar: M.S.fromBar, bars: M.S.bars * M.S.reps }, st.slow, false);   // it plays the rhythm-down mix (below)
+  const src = snippetSrc(M.L.tr, st.slow, false);
+  /* A private song not on this page yet (app/songfiles.js; ca-29's Watchtower since 2026-12-03): "Loading the song…
+     40%" in the box, then this Start again. Every stop (stopCardAudio, chcStop) cancels the wait. */
+  const box = chcBox(key);
+  if(songFileNeedsLoad(src)){ if(box) songFileWaitThen(box, src, () => chcStart(key), chcWaitUi(box)); return; }
   const audio = new Audio();
   audio.preload = 'auto';
   audio.loop = false;
-  audio.src = snippetSrc(M.L.tr, st.slow, false);
+  audio.src = src;
   Object.assign(st, {
     phase: 'play', msg: '', audio, win, wins: chcWindows(win, M.targets, M.bpb), k: 0, n: M.n, res: [],
     counting: true, raf: 0, timers: [], clicks: [], goAt: Infinity, allDone: false, shown: '', fbT: 0
@@ -1079,6 +1087,12 @@ function chcStart(key){
   if(audio.readyState >= 1) begin();
   else audio.addEventListener('loadedmetadata', begin, { once: true });
   st.raf = requestAnimationFrame(chcFrame);
+}
+/* The box's Start (or Again) reads Stop while its song loads; a press on it cancels the wait (chcDown). */
+function chcWaitUi(box){
+  const btn = () => box.querySelector('[data-chc-start],[data-chc-again]');
+  const label = (b, stop) => { b.innerHTML = stop ? '&#x25A0; ' + escHtml(t('chc.stop')) : '&#x25B6; ' + escHtml(t(b.hasAttribute('data-chc-again') ? 'chc.again' : 'chc.start')); };
+  return { wait(){ const b = btn(); if(b) label(b, true); }, done(){ const b = btn(); if(b) label(b, false); } };
 }
 /* One bar of the counted beat before the audio comes in, scheduled on the
    AudioContext up front (chcStop stops the nodes, as pcStop does). */
@@ -1275,6 +1289,7 @@ function chcKeyOff(){
 function chcStop(key){
   const st = chordCalls[key];
   if(!st) return;
+  if(songFileWaitingFor(chcBox(key))) songFileCancelWait();   // a Start still waiting for its song never starts by itself
   if(st.raf){ cancelAnimationFrame(st.raf); st.raf = 0; }
   (st.timers || []).forEach(clearTimeout); st.timers = [];
   (st.clicks || []).forEach(o => { try { o.stop(0); } catch(e){} try { o.disconnect(); } catch(e){} }); st.clicks = [];
@@ -1293,7 +1308,7 @@ function chcQuit(key){
    the hidden-tab path, like ncStopAll; scope as ncStopAll's. */
 function chcStopAll(scope){
   Object.keys(chordCalls).forEach(k => {
-    if(chordCalls[k].phase !== 'play') return;
+    if(chordCalls[k].phase !== 'play' && !songFileWaitingFor(chcBox(k))) return;   // a round, or a Start waiting for its song
     if(scope && !drillBoxInScope(chcBox(k), scope)) return;
     chcQuit(k);
   });

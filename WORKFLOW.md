@@ -315,9 +315,13 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
   work order, left for the Module 4 thread); `pcRetrack` (`app/cards.js` ~1314) drops `keepBuild` on a private-song
   restart; Echo's Start with the mic live gives no message; release day (`PC_RELEASE_DAY_SLOW`) notes stand if it is
   ever turned back on (3 of 4 restarts fall back to the Intro-only lap; 9 comments and 2 skill files).
-- [ ] **Watchtower's 8 recordings are still public files.** On the SONG_FILES list as awaitingSwitch since 2026-12-02
-  (so Jonathan can upload and Verify them). They wait for a private player on the Journey page, which is NOT built: two review rounds found majors in it (harness and findings in
-  `Claude outputs/private-audio-step1/step2-journey-harness/`). The 18 practice-card files moved on 2026-11-17.
+- [x] **Watchtower's 8 recordings are private song files (2026-12-02).** Jonathan uploaded and verified them; the
+  Journey page plays a private file (`tabs/journey.js` loads `../app/songfiles.js`; `tools/journey-songfiles-loop.mjs`),
+  Call the Chord and Echo wait for a private file, and the console's Chord Changes loads it when the song is picked
+  (Jonathan, 2026-12-02). The old git history still holds the public copies (Jonathan, 2026-12-02: leave it).
+  1dx now checks every `snippetSrc(` caller and that each Journey page's data-audio* matches `SNIPPET_TRACKS`.
+  Open, Jonathan's call: after a month-limit or not-uploaded failure, the console's Chord Changes section buttons stay
+  enabled, so a round can open that cannot play (review B2 R2-4, 2026-12-02).
 - [~] **`tools/smoke.mjs` finds functions not defined after a page reload** (2026-11-02 on the Mac; 4 times on
   GitHub since 2026-11-14): W25, under "For Windows".
 - [ ] **ca-43 Note Call through a real guitar and a Chromebook mic:** not recorded as done (2026-10-31).

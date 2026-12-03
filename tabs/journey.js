@@ -324,10 +324,95 @@ window.addEventListener('beforeprint', function(){
    A Slow or Guitar switch keeps the MUSICAL place (the old file's offset off,
    the new one's on). Absent = 0 on every file, which is every other page.
 
+   PRIVATE SONG FILES (2026-12-03; app/songfiles.js, loaded by every Journey
+   page before this file). Any of data-audio, data-audio-slow,
+   data-audio-full and data-audio-slow-full may be 'private:<id>': a song
+   recording kept behind the sign-in (checks.mjs 1dx allows it nowhere else on
+   a page, and only for a switched SONG_FILES id). A private path never goes in
+   the element's src. songFileSrc() gives the device copy's blob: address once
+   this page has loaded it; until then the element has NO src, and Chrome then
+   greys out its own play button (measured 2026-12-03), so the box hides that
+   dead player and shows its own "▶ Play backing track" button instead
+   (journey.trackFabAria). A press there, the first open of the box, a reopen
+   after a close that stopped the song, or the floating pill starts
+   songFileWaitThen: "Loading the song… N%" in the box (or, for the pill with
+   the box shut or scrolled away, in a bubble beside it: jpPillHost,
+   jpFabHost), then the press again once the file is here,
+   only if the same tier, the same student and the same press still stand.
+   Every stop (closing the box, the pill, the tuner's stopJourneyAudio, a
+   sign-in change, pagehide) cancels the wait first (jpPlayer.cancel); a Slow
+   or Guitar switch replaces it with the new tier's wait. A press before
+   sign-in has settled waits for it (jpAuthPending), showing 0%. While a song
+   loads the element is paused with no src, so the Metronome click (clickTick
+   returns while a.paused) stays silent until the file plays, then follows it.
+
    ensurePlayer() builds the <audio> element (and its Slow/Metronome/Guitar
    toggles) exactly once, however it's first reached — the top play-along
    box (togglePlayalong) and the floating backing-track pill (toggleTrackFab)
-   both call it, so there's only ever one player on the page. */
+   both call it, so there's only ever one player on the page. jpPlayer is its
+   handle: { play(host), busy(), cancel(), authChange(signedOut), authSettled() }. */
+var jpPlayer = null;
+var jpAuthUid;   // the signed-in student's uid as the auth handler last saw it (null: nobody; undefined: no answer yet)
+function jpIsPrivate(p){ return typeof p === 'string' && p.indexOf('private:') === 0; }
+/* Sign-in has not settled yet: the page is still booting, or a student just signed in and this page's Firestore
+   handle is not theirs yet. A private song pressed then waits for it, rather than saying "Sign in". */
+function jpAuthPending(){
+  if(sdkFailed) return false;
+  if(!authSettled) return true;
+  return !!jpAuthUid && (!fbUser || fbUser.uid !== jpAuthUid);
+}
+/* songfiles.js asks this page who is signed in, and for the database (songFileHost): the student only once this
+   page's Firestore handle is theirs (like PM_HOST.user), so a load never runs under the last student's handle. */
+window.SONG_FILE_HOST = {
+  user: function(){
+    if(!fbUser || !fbDb || typeof firebase === 'undefined') return null;
+    var cur = firebase.auth().currentUser;
+    return (cur && cur.uid === fbUser.uid) ? cur : null;
+  },
+  db: function(){ return fbDb; }
+};
+/* The bubble beside the floating pill that holds a private song's line when the pill was pressed with the box shut
+   or scrolled away (jpPillHost). Made the first time. Absolutely placed, so the pill stack does not move. */
+function jpFabHost(){
+  var wrap = document.getElementById('fab-buttons');
+  if(!wrap) return null;
+  var h = document.getElementById('jp-sf-float');
+  if(!h){
+    h = document.createElement('div');
+    h.id = 'jp-sf-float';
+    h.className = 'jp-sf-float';
+    var line = document.createElement('div');
+    line.className = 'sf-line';
+    line.setAttribute('role', 'status');
+    h.appendChild(line);
+    wrap.insertBefore(h, wrap.firstChild);
+  }
+  return h;
+}
+/* Where a pill press's line goes: the box when it is open and its foot (where the line shows) is on screen, so the
+   open box never stands empty in front of the student (review A2 R2-3); else the bubble beside the pill. */
+function jpPillHost(){
+  var box = document.getElementById('playalong-frame');
+  if(box && !box.hidden){
+    var r = box.getBoundingClientRect();
+    if(r.height && r.bottom > 0 && r.bottom < window.innerHeight) return box;
+  }
+  return jpFabHost();
+}
+/* The bubble's line goes when the student moves on (review A R1-2: a failure line stayed over the page text): any
+   stop (cancel), the box opening or closing, and JP_FAB_LINE_MS after a line that is not "Loading…" (the wait's end).
+   Never while a song is loading or waiting for sign-in. */
+var JP_FAB_LINE_MS = 8000;
+var jpFabLineTimer = null;
+function jpFabLineClear(){
+  if(jpFabLineTimer){ clearTimeout(jpFabLineTimer); jpFabLineTimer = null; }
+  var h = document.getElementById('jp-sf-float');
+  if(h && typeof songFileShow === 'function' && !(jpPlayer && jpPlayer.busy())) songFileShow(h, '');
+}
+function jpFabLineSoon(){
+  if(jpFabLineTimer) clearTimeout(jpFabLineTimer);
+  jpFabLineTimer = setTimeout(jpFabLineClear, JP_FAB_LINE_MS);
+}
 function ensurePlayer(){
   var box = document.getElementById('playalong-frame');
   if(!box || !box.dataset.audio) return null;
@@ -335,6 +420,7 @@ function ensurePlayer(){
 
   var a = document.createElement('audio');
   a.controls = true;
+  a.setAttribute('controlslist', 'nodownload');   // no Download in Chrome's own menu: a private song plays from its blob: copy
   a.loop = true;
   a.preload = 'none';
   a.title = t('journey.playalongTitle');
@@ -370,17 +456,38 @@ function ensurePlayer(){
     return metroOn ? d.audioMetronome : d.audio;
   };
 
+  /* PRIVATE SONG FILES (above). canLoad: the loader is on the page. needsLoad(p): p is private and not loaded in
+     this page for a signed-in student, so it cannot go in the element. srcOf(p): what the element plays for p. */
+  var canLoad = typeof songFileWaitThen === 'function';
+  var needsLoad = function(p){ return jpIsPrivate(p) && (!canLoad || songFileNeedsLoad(p)); };
+  var srcOf = function(p){ return jpIsPrivate(p) ? songFileSrc(p) : p; };
+
   /* One switch at a time. load() pauses and rewinds to 0 at once, so a
      second press (Slow twice, or Guitar then Slow) before the first
      switch's metadata arrives would read paused / 0:00 back and seek there
      after the first switch's seek. It carries the pending switch's place
-     and play state forward instead, and replaces its listener. */
+     and play state forward instead, and replaces its listener. A private
+     file that is not loaded yet keeps its pending switch until it is (a
+     second switch reads the place from it, and the wait's press sets play). */
   var pendingSwitch = null;
+  var makeResume = function(ps){
+    ps.resume = function(){
+      if(pendingSwitch === ps) pendingSwitch = null;
+      a.currentTime = ps.t;
+      if(ps.play) a.play().catch(function(){});
+      a.removeEventListener('loadedmetadata', ps.resume);
+    };
+    return ps;
+  };
   var switchSrc = function(rescale){
     clickTakeBack();                   // the file is about to change: see QUEUED CLICKS below
-    var wasPlaying = pendingSwitch ? pendingSwitch.play : !a.paused;
+    var waitingHost = busy() ? (waitHost || (authWait && authWait.host)) : null;
+    var wasPlaying = !!waitingHost || (pendingSwitch ? pendingSwitch.play : !a.paused);
     var t = pendingSwitch ? pendingSwitch.t : a.currentTime;
     if(pendingSwitch) a.removeEventListener('loadedmetadata', pendingSwitch.resume);
+    /* The old wait ends here, once, before the new switch is made: cancel() also clears a pending switch's play,
+       so it must run before pendingSwitch is replaced, never after (review R1-1). */
+    cancel();
     t -= curOff;                       // PER-FILE OFFSETS: the place on the old file, as a musical place
     if(rescale){
       var bpm = parseFloat(box.dataset.bpm);
@@ -389,20 +496,157 @@ function ensurePlayer(){
     }
     curOff = fileOff();
     t = Math.max(0, t + curOff);
-    var resume = function(){
-      pendingSwitch = null;
-      a.currentTime = t;
-      if(wasPlaying) a.play().catch(function(){});
-      a.removeEventListener('loadedmetadata', resume);
-    };
-    pendingSwitch = { t: t, play: wasPlaying, resume: resume };
-    a.addEventListener('loadedmetadata', resume);
-    a.src = currentSrc();
+    var ps = pendingSwitch = makeResume({ t: t, play: wasPlaying });
+    var p = currentSrc();
+    if(needsLoad(p)){
+      /* The new tier's file is not here yet: the old one stops now, nothing plays until the new one has loaded, and
+         a song that was playing or loading waits for the new file where it waited before (the old wait ends here or
+         in songFileWaitThen, so two loads never race to start). Paused, it only waits for the next press. */
+      a.pause();
+      setSrcFor(null);
+      if(wasPlaying) playWanted(waitingHost || (box.hidden ? jpFabHost() || box : box));
+      syncUi();
+      return;
+    }
+    a.addEventListener('loadedmetadata', ps.resume);
+    a.src = srcOf(p);
     a.load();
+    syncUi();
   };
 
-  a.src = currentSrc();
+  if(!needsLoad(currentSrc())) a.src = srcOf(currentSrc());
   curOff = fileOff();
+
+  /* PRIVATE SONG FILES: the wait. waitHost is where this player's song is loading (songFileWaitThen's host);
+     authWait is { host } while a press waits for sign-in to settle (jpAuthPending). playBtn is the box's own
+     "▶ Play backing track", shown in place of the greyed player while a private tier is not loaded and nothing
+     loads; made only on a page that names a private file. */
+  var waitHost = null, waitTok = null, authWait = null, playBtn = null, sfLine = null;
+  var kbWait = false;   // the box's ▶ was pressed from the keyboard and hid itself: focus follows the song (review A R1-4)
+  var busy = function(){ return !!authWait || (!!waitHost && canLoad && songFileWaitingFor(waitHost)); };
+  var clearLines = function(){
+    if(!canLoad) return;
+    [box, document.getElementById('jp-sf-float')].forEach(function(h){ if(h) songFileShow(h, ''); });
+  };
+  /* Every stop path calls this first: a song still loading never starts by itself afterwards. */
+  var cancel = function(){
+    /* A stop also takes back a pending Slow / Guitar switch's "was playing", or the next switch would start the
+       song by itself (review R1-1). */
+    if(pendingSwitch) pendingSwitch.play = false;
+    waitTok = null;
+    if(waitHost && canLoad && songFileWaitingFor(waitHost)) songFileCancelWait();
+    waitHost = null;
+    if(authWait){ var h = authWait.host; authWait = null; if(canLoad) songFileShow(h, ''); }
+    syncUi();
+    jpFabLineClear();
+  };
+  var syncUi = function(){
+    if(!playBtn) return;
+    var dead = jpIsPrivate(currentSrc()) && !a.hasAttribute('src');
+    a.hidden = dead;
+    playBtn.hidden = !dead || busy();
+  };
+  /* Put p's playable address in the element (null, or a file not loaded: none), once. A held place (pendingSwitch)
+     is applied when the file's metadata arrives. */
+  var setSrcFor = function(p){
+    if(p === null || needsLoad(p)){
+      if(a.hasAttribute('src')){ a.removeAttribute('src'); a.load(); }
+      return;
+    }
+    var s = srcOf(p);
+    if(a.getAttribute('src') === s) return;
+    if(pendingSwitch){ a.removeEventListener('loadedmetadata', pendingSwitch.resume); a.addEventListener('loadedmetadata', pendingSwitch.resume); }
+    a.src = s;
+  };
+  /* The student asked for the song: the box's first open or its ▶, a reopen after a close that stopped it, the pill.
+     A file that is here plays now; a private one not loaded yet is waited for, its line in `host`. */
+  var playWanted = function(host){
+    var p = currentSrc();
+    host = host || box;
+    kbWait = false;
+    cancel();
+    clearLines();
+    if(!needsLoad(p)){
+      setSrcFor(p);
+      if(pendingSwitch) pendingSwitch.play = true;
+      a.play().catch(function(){ /* autoplay may be blocked — the controls still work */ });
+      syncUi();
+      return;
+    }
+    if(!canLoad) return;   // a private path with no loader on the page: checks.mjs 1dx fails that page
+    if(jpAuthPending()){
+      authWait = { host: host };
+      songFileShow(host, 'loading', 0);
+      syncUi();
+      return;
+    }
+    /* The Firebase scripts never loaded (a school filter, offline): nobody can be signed in on this page, and nothing
+       here loads them again, so the line says to reload the page (journey.sfReload), not to press again. */
+    if(sdkFailed && !window.SONG_FILE_HOST.user()){ songFileShow(host, 'reload'); syncUi(); jpFabLineSoon(); return; }
+    var tok = waitTok = {}, uid = jpAuthUid;
+    waitHost = host;
+    songFileWaitThen(host, p, function(){
+      /* Only the same press still standing: the same tier, the same student, the box still open (a close cancels;
+         songFileWaitThen itself asks that the host is still shown). */
+      if(waitTok !== tok){ syncUi(); return; }
+      waitTok = null; waitHost = null;
+      if(currentSrc() !== p || jpAuthUid !== uid || needsLoad(p) || (host === box && box.hidden)){ syncUi(); return; }
+      setSrcFor(p);
+      if(pendingSwitch) pendingSwitch.play = true;
+      a.play().catch(function(){});
+      syncUi();
+      /* The player is back: the keyboard lands on it (review A R1-4), only if it is still idle on the page or the
+         line; a student who moved on meanwhile keeps their place (review A2 R2-1: focus() also scrolls). */
+      if(kbWait){
+        kbWait = false;
+        var ae = document.activeElement;
+        if(!ae || ae === document.body || ae === sfLine) a.focus();
+      }
+    }, { wait: syncUi, done: waitDone });
+  };
+  /* The wait ended (a cancel, a failure, or the file is here, just before the restart above). A line that follows in
+     the bubble fades (jpFabLineSoon); a keyboard press whose button hid itself gets it back (review A R1-4). */
+  var waitDone = function(){
+    syncUi();
+    jpFabLineSoon();
+    if(kbWait && !busy() && !playBtn.hidden){
+      var ae = document.activeElement;
+      if(!ae || ae === document.body || ae === sfLine) playBtn.focus();
+    }
+  };
+  /* Anything else that plays the element (a media key, say) while the current private tier is not what it holds:
+     wait for the file instead. Registered before the click's own 'play' listener, which then finds it paused. */
+  a.addEventListener('play', function(){
+    var p = currentSrc();
+    if(!jpIsPrivate(p) || (!needsLoad(p) && a.getAttribute('src') === srcOf(p))) return;
+    a.pause();
+    if(!busy()) playWanted(box.hidden ? jpFabHost() || box : box);
+  });
+  /* A sign-in change (the auth handler, jpSongAuth): the wait is cancelled, a stale line cleared. A sign-out also
+     stops a private song (a copy loaded in this page plays only while someone is signed in: songFileSrc), keeping
+     its place for the next press. */
+  var authChange = function(signedOut){
+    cancel();
+    clearLines();
+    if(signedOut && jpIsPrivate(currentSrc()) && a.hasAttribute('src')){
+      var ps = pendingSwitch || makeResume({ t: a.currentTime, play: false });
+      ps.play = false;
+      pendingSwitch = ps;
+      a.pause();
+      setSrcFor(null);
+    }
+    syncUi();
+  };
+  /* Sign-in has settled (the auth handler): a press that waited for it goes on now. */
+  var onAuthSettled = function(){
+    if(!authWait || jpAuthPending()) return;
+    var h = authWait.host, kb = kbWait;
+    authWait = null;
+    playWanted(h);
+    if(!kb) return;
+    if(busy()) kbWait = true;            // still the same keyboard press: focus follows it (playBtn.onclick)
+    else if(!a.hidden && (document.activeElement === sfLine || document.activeElement === document.body)) a.focus();
+  };
 
   /* The page-made click (data-click-anchor or data-click-bars, above). One
      click per counted beat, the next one scheduled once it is under 100 ms
@@ -575,7 +819,31 @@ function ensurePlayer(){
     box.appendChild(gtrBtn);
   }
 
+  /* PRIVATE SONG FILES (above): the box's own play button and its status line, on a page that names a private file. */
+  if([d.audio, d.audioSlow, d.audioFull, d.audioSlowFull, d.audioMetronome, d.audioSlowMetronome, d.audioFullMetronome, d.audioSlowFullMetronome].some(jpIsPrivate)){
+    playBtn = document.createElement('button');
+    playBtn.type = 'button';
+    playBtn.className = 'playalong-btn jp-sf-play';
+    playBtn.innerHTML = '<span class="pa-play" aria-hidden="true">&#x25B6;</span> <span data-i18n="journey.trackFabAria"></span>';
+    playBtn.hidden = true;
+    /* Pressed from the keyboard (detail 0), the button hides itself while the song loads (syncUi): the keyboard stays
+       in the box, on the player if it plays now, else on the status line (announced) until the song is here. */
+    playBtn.onclick = function(ev){
+      playWanted(box);
+      if(!ev || ev.detail !== 0 || !playBtn.hidden) return;
+      if(!a.hidden) a.focus();
+      else if(sfLine){ kbWait = true; sfLine.focus(); }
+    };
+    box.appendChild(playBtn);
+  }
   box.appendChild(a);
+  if(playBtn){
+    sfLine = document.createElement('div');
+    sfLine.className = 'sf-line';
+    sfLine.setAttribute('role', 'status');
+    sfLine.tabIndex = -1;              // focus can rest on it while the box's ▶ is hidden (playBtn.onclick)
+    box.appendChild(sfLine);
+  }
   applyI18n(box);  /* fill the lazily-created toggle labels in the current language */
 
   /* Keep the floating Track pill's aria-pressed in sync with actual
@@ -592,6 +860,8 @@ function ensurePlayer(){
      so re-opening the box doesn't restart a track paused since then. */
   a.addEventListener('play', function(){ delete box.dataset.autopaused; });
 
+  jpPlayer = { play: playWanted, busy: busy, cancel: cancel, authChange: authChange, authSettled: onAuthSettled };
+  syncUi();
   box.dataset.loaded = '1';
   return a;
 }
@@ -600,10 +870,11 @@ function togglePlayalong(btn){
   var box = document.getElementById('playalong-frame');
   if(!box) return;
   var opening = box.hidden;
+  jpFabLineClear();                    // the bubble beside the pill: the box is where the song is now
   if(opening && !box.dataset.loaded){
     if(box.dataset.audio){
-      var a = ensurePlayer();
-      if(a) a.play().catch(function(){ /* autoplay may be blocked — the controls still work */ });
+      /* The first open plays (a private song not loaded yet: its wait, in the box). */
+      if(ensurePlayer() && jpPlayer) jpPlayer.play(box);
     } else if(box.dataset.video){
       var f = document.createElement('iframe');
       f.src = 'https://www.youtube.com/embed/' + box.dataset.video;
@@ -619,15 +890,23 @@ function togglePlayalong(btn){
        NOT stop an <audio> element — the loop would keep playing with no
        visible transport to stop it. Pause on collapse, and resume on re-open
        only if collapsing is what paused it, so a student who pressed pause on
-       the player doesn't get the track restarted behind their back. */
+       the player doesn't get the track restarted behind their back. A private
+       song still loading counts as playing: the close cancels its wait (it
+       never starts by itself later), and the reopen asks for it again. */
     var player = box.querySelector('audio');
     if(player){
-      if(!opening && !player.paused){
+      var loading = !!jpPlayer && jpPlayer.busy();
+      if(jpPlayer && !opening) jpPlayer.cancel();
+      if(!opening && (loading || !player.paused)){
         player.pause();
         box.dataset.autopaused = '1';
       } else if(opening && box.dataset.autopaused){
         delete box.dataset.autopaused;
-        player.play().catch(function(){});
+        if(jpPlayer) jpPlayer.play(box);
+      } else if(opening && loading){
+        /* The pill's song is still loading (its line in the bubble): the wait moves into the box, so the open box
+           shows its line, not an empty box (review A2 R2-3). Its load goes on. */
+        jpPlayer.play(box);
       }
     }
   }
@@ -636,22 +915,45 @@ function togglePlayalong(btn){
 }
 
 /* Floating backing-track pill — play/pause only, doesn't touch the top
-   box's `hidden` state (that stays under togglePlayalong). */
+   box's `hidden` state (that stays under togglePlayalong). A private song
+   still loading counts as playing: a press stops the wait. Its line shows in
+   the bubble beside the pill (jpFabHost), or in the box when the box is open
+   and on screen (review A2 R2-3: the open box showed neither its player nor
+   its line). */
 function toggleTrackFab(){
   var a = ensurePlayer();
-  if(!a) return;
-  a.paused ? a.play().catch(function(){}) : a.pause();
+  if(!a || !jpPlayer) return;
+  if(jpPlayer.busy()){ jpPlayer.cancel(); return; }
+  if(a.paused) jpPlayer.play(jpPillHost());
+  else a.pause();
 }
 
 /* The tuner is opening (fab-tools.js) and it hears everything: pause the
    backing track first. On index.html app/audio-ui.js's stopAllDemoAudio() does this;
    this page has no app.js. The page's own click stops by itself once the
-   track is paused (clickTick returns while a.paused). */
+   track is paused (clickTick returns while a.paused). A private song still
+   loading is cancelled first, so it does not start under the tuner. */
 function stopJourneyAudio(){
+  if(jpPlayer) jpPlayer.cancel();
   var box = document.getElementById('playalong-frame');
   var a = box && box.querySelector('audio');
   if(a && !a.paused) a.pause();
 }
+
+/* Leaving the page (or going into the back-forward cache): a private song still loading is let go, so its load ends
+   before it counts or reads more, and it never starts by itself if the page comes back. */
+window.addEventListener('pagehide', function(){ if(jpPlayer) jpPlayer.cancel(); });
+
+/* A sign-in change, from the auth handler: the student who pressed play is not the one here any more (or nobody is),
+   so their wait is cancelled. The first answer after load is the student already sitting here (the same rule as
+   pendingSave's boot race), so a press made before it goes on (jpSongAuthSettled). */
+function jpSongAuth(user){
+  var uid = user ? user.uid : null, was = jpAuthUid;
+  jpAuthUid = uid;
+  if(was === undefined || was === uid) return;
+  if(jpPlayer) jpPlayer.authChange(!user);
+}
+function jpSongAuthSettled(){ if(jpPlayer) jpPlayer.authSettled(); }
 
 /* ── Progress pill ── */
 function updateProgressPill(){
@@ -1392,6 +1694,7 @@ window.addEventListener('load', function(){
        written, so latch sdkFailed and tell a click that is already waiting. */
     sdkFailed = true;
     if(pendingSave){ pendingSave = false; setSaveMsg('journey.saveFailed'); }
+    jpSongAuthSettled();   // a private song pressed while booting: say it cannot load
     return;
   }
   firebase.initializeApp(firebaseConfig);
@@ -1400,6 +1703,7 @@ window.addEventListener('load', function(){
     // before this point belongs to nobody we can write for, and must NOT be
     // held for whoever signs in next.
     loadGen++;
+    jpSongAuth(user);     // a private song loading for the last student stops (PRIVATE SONG FILES, ensurePlayer)
     readState = 'pending';
     pmResetRead = null;   // practice minutes: this sign-in's settings read decides again (PM_HOST.localOk)
     if(!user){
@@ -1412,6 +1716,7 @@ window.addEventListener('load', function(){
       if(wasSettled){ fbUser = null; dirty = false; resetReadyUi(); }
       swap45DocNew = false;   // whoever signs in next has their own doc
       if(typeof lqStopListening === 'function') lqStopListening();
+      jpSongAuthSettled();    // a private song pressed while booting: the sign-in line
       return;
     }
     if(!fbUser || fbUser.uid !== user.uid) swap45DocNew = false;   // a different doc — learn its numbering again
@@ -1442,6 +1747,7 @@ window.addEventListener('load', function(){
       fbUser = user;
       sdkFailed = false;   // an earlier failed load was retried (loadFirestoreSdk) and landed
       setSaveMsg('');
+      jpSongAuthSettled();   // a private song pressed while this student's sign-in landed: it loads now
       /* Live quiz (../live-quiz.js): a student parked on a Journey page while
          the class starts a game would otherwise miss the whole thing in
          silence. This page can't show a question, so all it gets is the
@@ -1522,7 +1828,7 @@ window.addEventListener('load', function(){
          can be written, now or later; latch that so every click says so
          rather than only the one that happened to race this rejection. */
       if(gen !== loadGen) return;
-      if(!fbUser){ sdkFailed = true; setSaveMsg('journey.saveFailed'); return; }
+      if(!fbUser){ sdkFailed = true; setSaveMsg('journey.saveFailed'); jpSongAuthSettled(); return; }
       /* The read failed: the saved ✓s are unknown, so saves from now on send
          only the layers clicked on this page (readyToSave). */
       if(readState === 'pending') readState = 'failed';

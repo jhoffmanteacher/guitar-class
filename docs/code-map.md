@@ -3,7 +3,7 @@
 Moved from CLAUDE.md "Where the code lives" on 2026-11-26 (CLAUDE.md keeps a short list; area rules and the tool to
 run after a change are in `.claude/rules/*.md`). Each part's contents, in load order. Find a function with
 `grep -n "function name" app/*.js coach-*.js teacher-*.js`. Corrected while moving: private song files are in use
-(the 18 practice-card files moved on 2026-11-17); paste 2 (school accounts) was published 2026-11-14 and the
+(the 18 practice-card files moved on 2026-11-17, Watchtower's 8 on 2026-12-02); paste 2 (school accounts) was published 2026-11-14 and the
 access rules on 2026-11-15, so the conditions that waited on them are gone.
 
 ## The app (`app/*.js`, the `site-parts:app.js` script tags in `index.html`)
@@ -11,7 +11,7 @@ access rules on 2026-11-15, so the conditions that waited on them are gone.
 - `boot.js` Firebase, the lazy loaders, module i18n, auth
 - `save.js` Firestore, `swap45*`, games access, the progress writer (`flushSave()`)
 - `tab.js` render, chord links, inline TAB, strum patterns
-- `songfiles.js` private song files (2026-11-14; the 18 practice-card files since 2026-11-17): the loader for a `private:<id>` track (pieces from Firestore `songFiles`, checked against the tracked list `SONG_FILES`, a copy kept in IndexedDB, the month's download count in `songFilesUsage`: the count guards honest use only, rules cannot count reads); `node tools/song-files-sim.mjs` after any change; the Journey pages cannot play a private song yet (1dx)
+- `songfiles.js` private song files (2026-11-14; the 18 practice-card files since 2026-11-17, Watchtower's 8 since 2026-12-02): the loader for a `private:<id>` track (pieces from Firestore `songFiles`, checked against the tracked list `SONG_FILES`, a copy kept in IndexedDB, the month's download count in `songFilesUsage`: the count guards honest use only, rules cannot count reads); `node tools/song-files-sim.mjs` after any change; the Song Journey pages load it too (2026-12-03, `window.SONG_FILE_HOST`; `node tools/journey-songfiles-loop.mjs` after a change to the Journey player; 1dx)
 - `snippets.js` backing-track snippets
 - `builtsongs.js` built songs (2026-11-14, Song builder): a Play Along song kept in the database (`builtSongs/{id}`, `builtSongsMeta/list`), its format, the validator `builtSongCheck()` (every page, the console and `tools/built-song-check.mjs`), the expansion into one library card and one one-file track, and the merge after sign-in (`builtSongsSync()`, started in `app/start.js`); with no built song it changes nothing (`node tools/built-songs-sim.mjs` after any change; 1em)
 - `shell.js` modals, class picker, resume card, rail set switcher, explore pages

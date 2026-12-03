@@ -1783,6 +1783,12 @@
                                es: 'Todavía no se guardó — revisa la conexión a internet. Sigue intentando solo; no cierres esta página todavía.' },
     'journey.signin':        { en: 'Sign in on the class site to save your progress',
                                es: 'Inicia sesión en el sitio de la clase para guardar tu progreso' },
+    // A private song's sign-in line on a Song Journey page, which has no sign-in button (app/songfiles.js songFileShow).
+    'journey.sfSignIn':      { en: 'Sign in on the class site to hear this song.',
+                               es: 'Inicia sesión en el sitio de la clase para escuchar esta canción.' },
+    // A private song on a Song Journey page whose Google scripts never loaded: nothing on the page loads them again.
+    'journey.sfReload':      { en: 'This song didn’t load. Check the internet connection, then reload the page.',
+                               es: 'Esta canción no se cargó. Revisa la conexión a internet y luego actualiza la página.' },
     'journey.slow':          { en: 'Slow ({bpm} BPM)', es: 'Lento ({bpm} BPM)' },
     'journey.playalongTitle':{ en: 'Play-along backing track', es: 'Pista de acompañamiento para tocar encima' },
     'journey.trackFabAria':  { en: 'Play backing track', es: 'Reproducir pista de acompañamiento' },

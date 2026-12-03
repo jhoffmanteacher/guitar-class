@@ -19,7 +19,7 @@
         student page the real merge (builtSongsSync) puts both on Songs → More Play Along songs; the card opens,
         Play shows the loading line and plays the blob: copy at 0.85, and the four stops play the SAME file at
         0.65 / 0.85 / 0.9 / 1 with data-slow empty (ONE-FILE SPEEDS, app/cards.js).
-   (The Song Journey pages cannot play a private song yet: that player is its own piece of Step 2.)
+   (The Song Journey pages' player is walked by tools/journey-songfiles-loop.mjs, not here.)
    Steps 2, 4 and 5 are screenshotted at 1366x657 in English and Spanish, the console view in English; step 6: the
    console's Built songs (a song listed; a refused file's line), the Songs page with the built rows, the card in
    Full and Power chords, a section with lyric lines, the speed slider on its opening stop, in English and Spanish.

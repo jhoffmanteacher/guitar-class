@@ -295,10 +295,10 @@ const SNIPPET_TRACKS = {
      bar 1 is the first A — the SECOND click (the first is a G pickup). Odd
      bars start on A, even bars on F, all the way through. */
   'all-along-the-watchtower': {
-    src:              'audio/jimi-hendrix-all-along-the-watchtower-backing-Am-115bpm-440hz-rhythm-down.mp3',
-    srcSlow:          'audio/jimi-hendrix-all-along-the-watchtower-backing-Am-105bpm-440hz-rhythm-down.mp3',
-    srcFull:              'audio/jimi-hendrix-all-along-the-watchtower-backing-Am-115bpm-440hz-full.mp3',
-    srcFullSlow:          'audio/jimi-hendrix-all-along-the-watchtower-backing-Am-105bpm-440hz-full.mp3',
+    src:              'private:jimi-hendrix-all-along-the-watchtower-backing-am-115bpm-440hz-rhythm-down',
+    srcSlow:          'private:jimi-hendrix-all-along-the-watchtower-backing-am-105bpm-440hz-rhythm-down',
+    srcFull:              'private:jimi-hendrix-all-along-the-watchtower-backing-am-115bpm-440hz-full',
+    srcFullSlow:          'private:jimi-hendrix-all-along-the-watchtower-backing-am-105bpm-440hz-full',
     trackBpm: 115, trackBpmSlow: 105,
     feltBpm: 115,
     beatsPerBar: 4,
@@ -357,10 +357,10 @@ const SNIPPET_TRACKS = {
      Laps 70-74 (bars 139-148, a solo) were not confirmed: the bass wanders
      there and does not play the loop. */
   'all-along-the-watchtower-neil': {
-    src:              'audio/neil-young-all-along-the-watchtower-backing-Am-115bpm-440hz-rhythm-down.mp3',
-    srcSlow:          'audio/neil-young-all-along-the-watchtower-backing-Am-90bpm-440hz-rhythm-down.mp3',
-    srcFull:          'audio/neil-young-all-along-the-watchtower-backing-Am-115bpm-440hz-full.mp3',
-    srcFullSlow:      'audio/neil-young-all-along-the-watchtower-backing-Am-90bpm-440hz-full.mp3',
+    src:              'private:neil-young-all-along-the-watchtower-backing-am-115bpm-440hz-rhythm-down',
+    srcSlow:          'private:neil-young-all-along-the-watchtower-backing-am-90bpm-440hz-rhythm-down',
+    srcFull:          'private:neil-young-all-along-the-watchtower-backing-am-115bpm-440hz-full',
+    srcFullSlow:      'private:neil-young-all-along-the-watchtower-backing-am-90bpm-440hz-full',
     trackBpm: 115, trackBpmSlow: 90,
     feltBpm: 115,
     beatsPerBar: 4,

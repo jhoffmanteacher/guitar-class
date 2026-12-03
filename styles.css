@@ -5101,6 +5101,9 @@ body.games-open{overflow:hidden}
    Spanish title went one word per line. Let the meta drop under it. */
 @media(max-width:600px){.sdr-head{flex-wrap:wrap}.sdr-meta{white-space:normal}}
 .sdr-body{padding:var(--sp-14) var(--sp-12) var(--sp-16);text-align:center}
+/* A private song's "Loading the song… N%" (app/songfiles.js) is appended to the box after its body (Call the chord,
+   Echo): it sits in the body's padding and centring, not flush against the box's edge (review A2 R2-2). */
+.sdr > .sf-line{margin:0;padding:0 var(--sp-12) var(--sp-14);text-align:center}
 .sdr-intro{font-size:var(--fs-14);color:var(--text2);line-height:1.5;margin-bottom:var(--sp-12)}
 .sdr-pills{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin-bottom:13px}
 .sdr-pill{padding:var(--sp-6) 13px;border:1px solid var(--border2);background:var(--bg);color:var(--text2);

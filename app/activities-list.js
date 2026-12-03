@@ -143,6 +143,10 @@ document.addEventListener('visibilitychange', () => {
      needs rAF to loop, so those still stop, there too; a student tab stops
      all. */
   if(document.hidden){
+    /* The same exception for a whole-song card still LOADING its private song in the console (ca-40's first press on
+       a projector PC with no copy yet): its wait ends below like every other, so nothing starts in the hidden tab or
+       later by itself, but its file goes on loading, and Play plays at once when Jonathan is back (review A2 R2-5). */
+    if(IS_TEACHER_MODE) songFileStopWaitKeepLoading(h => { const a = h.classList && h.classList.contains('pc') ? pcActivity(h) : null; return !!(a && a.card && a.card.wholeSong); });
     snipStop();
     if(!(IS_TEACHER_MODE && pcState && pcState.wholeSong)) pcStop();
     if(typeof ncStopAll === 'function') ncStopAll();

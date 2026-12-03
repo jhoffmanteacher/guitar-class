@@ -63,7 +63,8 @@
      Firestore (set / merge / update / delete, transactions, batches, queries that match nothing, onSnapshot),
      each answer in 20 ms, a write seen by this page's own listeners at once (the SDK's latency compensation).
      config/class opens Modules 1-11 to the student and dates only the cards a schedule uses. A private song file is
-     "already loaded on this page" for the snippet start (sfUrls), and never arrives for song-loading@card.
+     "already loaded on this page" for the snippet and Call the chord starts (sfUrls), and never arrives for
+     song-loading@card and call-chord-loading@card. An <audio> handed a 'private:' path fires 'error', as in Chrome.
 
    WHAT A START IS ("--list" prints them with their ways out): a tab's Play line on a set and on a card; Shuffle,
    Card Deck, Ear Spark, Find-the-Note (mid-round, and answered to the end then the language switch then Start again);
@@ -633,7 +634,12 @@ class MMedia extends MElement {
     this._src = String(v || ''); this._gen++; this.readyState = 0; this.duration = NaN;
     if (!this.paused) { this._pos = this.currentTime; this.paused = true; this._log('pause'); }
     this._pos = 0; this.ended = false;
-    if (this._src && !/^(about:blank)?$/.test(this._src)) {
+    /* A 'private:<id>' path (app/songfiles.js) is no address a browser can load: an error, as Chrome gives it, so a
+       player that hands one over unloaded is caught here, never played. */
+    if (/^private:/.test(this._src)) {
+      const g = this._gen, page = this.ownerDocument.__page;
+      page.harnessTimer(30, () => { if (g !== this._gen) return; dispatch(page, this, makeEvent('error', { bubbles: false })); });
+    } else if (this._src && !/^(about:blank)?$/.test(this._src)) {
       const g = this._gen, page = this.ownerDocument.__page;
       page.harnessTimer(30, () => { if (g !== this._gen) return; this.readyState = 4; this.duration = FAKE_MEDIA_SECONDS; ['loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough'].forEach(e => dispatch(page, this, makeEvent(e, { bubbles: false }))); });
     }
@@ -1195,6 +1201,9 @@ const longTabLine = scope => page => { const root = scope(page); if (!root) retu
 const openStep = pick => page => { const b = pick(page); const li = b && b.closest ? b.closest('li.step') : null; if (li && li.classList.contains('collapsed')) { const h = li.querySelector('[onclick^="toggleStepOpen"]'); if (h) h.click(); } return b; };
 const SONG_LOADED = id => page => page.call(`(() => { const card = document.querySelector('details.ca-card[data-id="${id}"] .snip'); if (!card) return; const spec = JSON.parse(card.dataset.snip), tr = SNIPPET_TRACKS[spec.track];
   for (const s of [false, true]) for (const g of [false, true]) { const id = songFileId(snippetSrc(tr, s, g)); if (id) sfUrls.set(id, 'blob:stop-loop/' + id); } })()`);
+/* Every tier of one SNIPPET_TRACKS entry already loaded on this page (sfUrls), as after an earlier press. */
+const TRACK_LOADED = trackId => page => page.call(`(() => { const tr = SNIPPET_TRACKS[${JSON.stringify(trackId)}];
+  for (const s of [false, true]) for (const g of [false, true]) { const id = songFileId(snippetSrc(tr, s, g)); if (id) sfUrls.set(id, 'blob:stop-loop/' + id); } })()`);
 /* The Coach button on the longest line in the open set (m6w1 has a 32-note line: at 30 BPM it listens 64 s, past the 30 s cap). */
 const longCoach = page => { const p = activePanel(page); let best = null, n = 0; for (const b of (p ? p.querySelectorAll('[onclick^="coachOpenLazy"]') : [])) { let m = []; try { m = JSON.parse(b.dataset.midis || '[]'); } catch {} if (m.length > n) { n = m.length; best = b; } } return best; };
 const COACH_SETUP = page => { page.ctx.localStorage.setItem('micRecConsent:' + USER.uid, 'yes'); page.call('micSampling = { on: true, max: 5 }; micTakesCount = 0;'); };
@@ -1219,7 +1228,10 @@ const STARTS = [
      only one question is asked of it (the fresh round must not be ended by the old round's timer). */
   { id: 'find-note-end@set', place: PLACE.set('m2w1'), press: inSet('[onclick^="fgStart"]'), finish: 'fg', only: /^stale-timer$/, running: any("Object.values(fretGames).some(s => s)"), window: [0, 300] },
   { id: 'note-call@card', place: PLACE.card('ca-23'), press: inCard('ca-23', '[onclick^="ncStart"]'), running: any('!!ncLive'), window: [500, 4000] },
-  { id: 'call-chord@card', place: PLACE.card('ca-48'), press: inCard('ca-48', '[data-chc-start]'), running: any('!!chcLive'), window: [500, 4000] },
+  /* ca-48 plays ca-29's Watchtower track, a private song file since 2026-12-03: call-chord@card finds it already loaded
+     (sfUrls); call-chord-loading@card presses Start with nothing loaded and a download that never ends. */
+  { id: 'call-chord@card', place: PLACE.card('ca-48'), setup: TRACK_LOADED('all-along-the-watchtower'), press: inCard('ca-48', '[data-chc-start]'), running: any('!!chcLive'), window: [500, 4000] },
+  { id: 'call-chord-loading@card', place: PLACE.card('ca-48'), setup: page => { page.holdSongFiles = true; }, press: inCard('ca-48', '[data-chc-start]'), running: any('!!sfWait || sfInflight.size > 0'), window: [100, 3000] },
   /* Echo (ca-55, app/echo.js): a made-up phrase (the site's strums and clicks on the AudioContext clock), and a record
      phrase (two <audio> elements: the full mix, then the rhythm-down mix), reached by its phrase dot first. */
   { id: 'echo@card', place: PLACE.card('ca-55'), press: inCard('ca-55', '[data-echo-start]'), running: any('!!echoLive'), window: [300, 4000] },
@@ -1323,7 +1335,7 @@ const SURVIVORS = [
     reason: 'app/audio-ui.js stopCardAudio: "Deliberately NOT the FAB metronome: that is a tool the student started themselves, with its own Start/Stop, and it is not this card\'s sound to end."' },
   { start: /^timer@fab$/, leave: /^(other-set|checklist-tab|module-review|in-class|songs|my-progress|games|language|step-close|hide)$/, kind: /.*/,
     reason: 'fab-tools.js toggleTimer: a floating tool with its own Start/Pause, and "timerEndAt: wall-clock deadline while running. The countdown is recomputed from it on every tick instead of decrementing per tick — a hidden/suspended tab throttles or stalls setInterval": it is meant to keep counting in a hidden tab.' },
-  { start: /^song-loading@card$/, leave: /.*/, kind: /^update-waits$/, what: /sfInflight/,
+  { start: /^(song|call-chord)-loading@card$/, leave: /.*/, kind: /^update-waits$/, what: /sfInflight/,
     reason: 'app/start.js busyReason: "A private song still downloading ... or any private file in flight (sfInflight, a lyric sheet too). A reload throws the download away and the song counts against the month again: its \'counted once\' record lasts one page." The download is kept on purpose after the card is left; the wait is bounded by SW_RELOAD_MAX_WAIT.' },
   { start: /^tuner@fab$/, leave: NAV_LEAVES, kind: /.*/,
     reason: 'tuner.js: "No Start/Stop button — opening the tuner popup starts listening, closing it stops (wired in fab-tools.js togglePopup/closePopup)." The popup floats over every page, so a way out that leaves it open leaves it listening; a hidden tab stops it (its own visibilitychange handler).' },

@@ -17,6 +17,10 @@
    Who counts (2026-11-23): dismissed and no press -> nothing sent; joined and no press -> one result, 0 caught; joined
    earlier this game -> still counts; a new game does not inherit the join. A reload mid-song: the clock error after it
    (printed, in ms) stays at the wire's (the smallest delivery delay), not the age of the last cc.clk stamp.
+   The console's song (2026-12-03): with the REAL app/songfiles.js (only its network load faked), every src the console
+   puts in an <audio> is a public path or a loaded blob:, never 'private:<id>'; picking a private song starts its load;
+   a round opened while it loads opens, and its song starts once the file is here, only if the round is still current;
+   a failed load is the strip's line.
    Prints one line per song and a summary with denominators. */
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
@@ -46,7 +50,11 @@ const run = (src, name) => vm.runInContext(src, box, { filename: name });
 run(read('class-activities.js'), 'class-activities.js');
 run(read('app/snippets.js').replace(/^const SNIPPET_TRACKS\b/m, 'var SNIPPET_TRACKS'), 'app/snippets.js');
 run(read('i18n.js'), 'i18n.js');
-run('var escHtml = s => String(s); var escAttr = s => String(s); var songFileSrc = s => s;   /* app/songfiles.js: a plain path passes through */', 'stubs');
+run('var escHtml = s => String(s); var escAttr = s => String(s);', 'stubs');
+/* The REAL app/songfiles.js (a private path stays 'private:<id>' until it is loaded on this page), signed in through
+   SONG_FILE_HOST; only its network load is replaced, below, by one this tool settles by hand. */
+box.SONG_FILE_HOST = { user: () => ({ uid: 'teacher-test' }), db: () => null };
+run(read('app/songfiles.js'), 'app/songfiles.js');
 run(read('live-quiz.js'), 'live-quiz.js');
 run(read('live-quiz-teacher.js'), 'live-quiz-teacher.js');
 run(read('live-changes.js'), 'live-changes.js');
@@ -255,6 +263,116 @@ let clockErrMs = NaN;
   box.document.getElementById = () => null;
 }
 
+/* The console's song (2026-12-03, review B R1-1: Watchtower's recordings are private song files). Every src the
+   console puts in an <audio> is a public path or a loaded blob: address, never 'private:<id>' (Chrome cannot load that:
+   the round would fail). Picking a private song starts its load; a round opened while it loads still opens (the
+   students' screens are not held back) and its song starts once the file is here, only if the round is still the
+   same one; a failure is the strip's line. */
+let songCases = 0;
+{
+  const realConsole = box.console;
+  box.console = Object.assign({}, console, { warn: () => {} });   // the failed-load case logs a warning, as it should
+  const srcs = [], loads = [];
+  class FakeAudio {
+    constructor(u) { this._src = ''; this.readyState = 0; this.paused = true; this.currentTime = 0; this.preload = ''; if (u !== undefined) this.src = u; }
+    get src() { return this._src; }
+    set src(v) { this._src = String(v); srcs.push(this._src); }
+    setAttribute(n, v) { if (n === 'src') this.src = v; }
+    removeAttribute(n) { if (n === 'src') this._src = ''; }
+    load() {} pause() { this.paused = true; } play() { this.paused = false; return Promise.resolve(); }
+    addEventListener() {} removeEventListener() {}
+  }
+  box.Audio = FakeAudio;
+  box.firebase = { firestore: { FieldValue: { serverTimestamp: () => ({ stamp: true }) } } };
+  box.__loads = loads;
+  let paints = 0;
+  box.__paint = () => { paints++; };
+  run(`
+    songFileLoad = (id, onProgress) => {
+      let ok, bad;
+      const p = new Promise((a, b) => { ok = a; bad = b; });
+      __loads.push({ id, progress: f => { if (onProgress) onProgress(f); }, arrive: () => { sfUrls.set(id, 'blob:sim/' + id); if (onProgress) onProgress(0.5); ok('blob:sim/' + id); }, fail: code => bad(Object.assign(new Error(code), { code })) });
+      p.release = () => {};
+      return p;
+    };
+    lqPaintControls = () => __paint(); lqPaintStage = () => {};
+    lqTPreview = true; lqTBusy = false;
+    /* The strip's song button (an older live-changes.js only set lqTCcSong: this tool then shows what that misses). */
+    var __pick = id => { if(typeof lqCcPickSong === 'function') lqCcPickSong(id); else lqTCcSong = id; };
+    lqTeacherNext = (target, extra) => { lqTSession = Object.assign({}, lqTSession, extra, { state: 'question', target, qIndex: (lqTSession.qIndex || 0) + 1 }); return Promise.resolve(true); };
+  `, 'song-stubs');
+  // The newest load arrives (or fails); none started is the finding the case reports, not a crash here.
+  const settle = (how, code) => { const l = loads[loads.length - 1]; if (l) l[how](code); };
+  const flush = async () => { for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)); };
+  const openGame = () => run(`lqCcStopAudio(); lqTSession = { sessionId: 'lq-song', quizId: 'changes', state: 'reveal', qIndex: 0 };`, 'game');
+  const st = () => G('lqTCc');
+  const chk = (cond, msg) => { songCases++; ok(cond, msg); };
+  const noPrivate = () => srcs.every(u => !/^private:/.test(u));
+  const hFull = G(`SNIPPET_TRACKS['all-along-the-watchtower'].srcFull`);
+  chk(/^private:/.test(hFull), `Watchtower's full mix is a private song file (${hFull})`);
+  // A public song: its src at once, no load.
+  openGame();
+  await G(`__pick('sweet-child-o-mine'), lqTeacherOpenChanges(0)`); await flush();
+  chk(loads.length === 0 && st() && /^audio\//.test(st().audio.src), `a public song plays its public file at once, no load (src ${st() && st().audio.src}, ${loads.length} loads)`);
+  // Watchtower picked: its load starts at the pick; the strip says so.
+  openGame(); srcs.length = 0;
+  run(`__pick('all-along-the-watchtower');`, 'pick');
+  chk(loads.length === 1 && 'private:' + loads[0].id === hFull, `picking Watchtower starts loading its full mix (${loads.length} load(s): ${loads.map(l => l.id).join(', ')})`);
+  chk(/Loading the song/.test(G(`lqCcPickerHtml('')`)), 'the strip shows "Loading the song… N%" under the picker');
+  // A section pressed while it loads: the round opens, the element has no src, one load only.
+  await G(`lqTeacherOpenChanges(1)`); await flush();
+  chk(G(`lqTSession.state`) === 'question' && st() && st().audio.src === '', `the round opens while the file loads, with no src yet (state ${G('lqTSession.state')}, src "${st() && st().audio.src}")`);
+  chk(loads.length === 1, `the round shares the pick's load (${loads.length} load(s))`);
+  chk(/Loading the song/.test(G(`lqCcStatusHtml()`)), 'the strip shows "Loading the song… N%" beside Stop the song');
+  // A piece arrives: the strip is painted again for it, with its percent (review B2 R2-3: counted across this one call).
+  const p0 = paints;
+  loads[0].progress(0.37);
+  chk(paints === p0 + 1 && /Loading the song… 37%/.test(G(`lqCcStatusHtml()`)), `each piece repaints the strip once, with its percent (${paints - p0} paint(s): "${String(G('lqCcStatusHtml()')).replace(/<[^>]+>/g, '')}")`);
+  settle('arrive'); await flush();
+  chk(st() && loads.length && st().audio.src === 'blob:sim/' + loads[0].id, `once it is here, the round's song is the loaded blob: (${st() && st().audio.src})`);
+  chk(G(`lqCcStatusHtml()`) === '', 'the loading line goes once the song is in');
+  // Loaded already: the next round's plan names the blob: itself, no new load.
+  await G(`lqTeacherOpenChanges(2)`); await flush();
+  chk(loads.length === 1 && st() && /^blob:sim\//.test(st().audio.src), `a loaded file plays at once, no new load (src ${st() && st().audio.src})`);
+  // Stop pressed while it loads: the song never starts, even when the file arrives.
+  run(`sfUrls.clear();`, 'unload');
+  openGame(); srcs.length = 0;
+  await G(`__pick('all-along-the-watchtower'), lqTeacherOpenChanges(1)`); await flush();
+  const stopped = st();
+  await G(`lqTeacherCcStop()`); await flush();
+  settle('arrive'); await flush();
+  chk(stopped && stopped.audio.src === '' && stopped.audio.paused, `Stop the song while it loads: the file arrives later and nothing starts (src "${stopped && stopped.audio.src}")`);
+  // Another round opened while the first one's file loads: the first never gets the song.
+  run(`sfUrls.clear();`, 'unload2');
+  openGame();
+  await G(`__pick('all-along-the-watchtower'), lqTeacherOpenChanges(1)`); await flush();
+  const first = st();
+  run(`lqCcStopAudio(); lqTSession = Object.assign({}, lqTSession, { state: 'reveal' });`, 'next-round');
+  await G(`__pick('sweet-child-o-mine'), lqTeacherOpenChanges(0)`); await flush();
+  settle('arrive'); await flush();
+  chk(first && first.audio.src === '' && st() !== first, `a round left behind while its file loads never gets it (src "${first && first.audio.src}")`);
+  // A failed load: the round's line says why; nothing played.
+  run(`sfUrls.clear(); lqTCcLoad = null;`, 'unload3');
+  openGame();
+  await G(`__pick('all-along-the-watchtower'), lqTeacherOpenChanges(1)`); await flush();
+  settle('fail', 'notready'); await flush();
+  chk(st() && st().audio.src === '' && /not uploaded yet/.test(G(`lqCcStatusHtml()`)), `a file not uploaded: "${String(G('lqCcStatusHtml()')).replace(/<[^>]+>/g, '')}"`);
+  // A load that failed (offline) is tried again by the next section pressed, and that round plays (review B2 R2-3).
+  run(`sfUrls.clear(); lqTCcLoad = null;`, 'unload4');
+  openGame();
+  await G(`__pick('all-along-the-watchtower'), lqTeacherOpenChanges(1)`); await flush();
+  settle('fail', 'offline'); await flush();
+  const nFail = loads.length;
+  openGame();
+  await G(`lqTeacherOpenChanges(2)`); await flush();
+  chk(loads.length === nFail + 1, `a failed load is tried again when the next section is pressed (${loads.length - nFail} new load(s))`);
+  settle('arrive'); await flush();
+  chk(st() && /^blob:sim\//.test(st().audio.src), `…and that round plays the loaded file (src ${st() && st().audio.src})`);
+  chk(noPrivate(), `no 'private:' path ever reached an <audio> (${srcs.length} srcs set: ${[...new Set(srcs.map(u => u.split('/')[0]))].join(', ')})`);
+  box.console = realConsole;
+}
+
+console.log(`live-changes-sim: the console's song: ${songCases} cases (a private song file loads before it plays)`);
 console.log(`live-changes-sim: who counts and reload: clock error after a reload mid-song ${Number.isFinite(clockErrMs) ? clockErrMs.toFixed(0) : '?'} ms`);
 console.log(`live-changes-sim: ${sections} sections over ${songs.length} songs, ${changesTotal} chord changes; closest two ${minGap.toFixed(3)} s apart; ${cases - fails} of ${cases} cases pass`);
 process.exit(fails ? 1 : 0);

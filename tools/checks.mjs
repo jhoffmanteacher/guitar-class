@@ -6928,6 +6928,7 @@ const PRECACHED_EXTRA_COUNT = 7;   // 6 + fonts/rubik-mono-one-top5.woff2 (the T
    points, the Stop, the overlap in Sweet Child's C D G bars) and one round end to end on made-up clocks (a Chromebook
    37 s off with 40-400 ms delays, its one send, the console's Reveal, no name in the public scores). About 1 s.
    ════════════════════════════════════════════════════════════════════ */
+const LIVE_CHANGES_SIM_PIN = 417;   // the sim's cases (2026-12-03, review B2 R2-3: a failed load tried again, each piece repaints the strip; was 415 unpinned, its always-true "paints > 0" dropped)
 function checkLiveChanges() {
   head('1ey. Hear the Chord Change: the real game code on every section of its three songs (tools/live-changes-sim.mjs)');
   const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'live-changes-sim.mjs')], { encoding: 'utf8', timeout: 60000 });
@@ -6943,6 +6944,8 @@ function checkLiveChanges() {
   /* Pinned: 29 sections and 458 changes today (the three cards' 143 + 94 + 224 sheet chords, less each song's first
      chord). A song or section that drops out of the game, or a card edit that moves its changes, shows here. */
   if (m[1] !== '29' || m[2] !== '458') { err(`1ey: the game now has ${m[1]} sections and ${m[2]} chord changes (pinned at 29 and 458): if a card's sections or chords changed on purpose, re-pin here`); problems++; return; }
+  /* The case count is pinned too (review B2 R2-3), so a deleted case fails here, as SONG_FILES_SIM_PIN does for song-files-sim. */
+  if (+m[4] !== LIVE_CHANGES_SIM_PIN) { err(`1ey: live-changes-sim ran ${m[4]} cases; pinned at ${LIVE_CHANGES_SIM_PIN}. If you changed the sim on purpose, re-pin LIVE_CHANGES_SIM_PIN (never lower it to hide a deleted case)`); problems++; return; }
   ok(last.replace(/^live-changes-sim: /, ''));
 }
 /* ════════════════════════════════════════════════════════════════════
@@ -10672,6 +10675,24 @@ function checkFourStepsAndPaging() {
    module 13 really does need wire cutters or scissors — those are the
    innocent twins a site-wide list would trip on.
    ════════════════════════════════════════════════════════════════════ */
+/* The attributes of one HTML start tag (or the attribute text after its name), as a browser reads them (review B2
+   R2-2: 1be, 1bk, 1by and 1dx read only double-quoted values, so a page's data-audio='…' went unchecked while
+   journey.js still played it): a value in double quotes, in single quotes, or bare. A name starts the text, or
+   follows a space or the quote that closed the value before it. Names lower-cased; the first of a repeated name
+   wins, as in a browser. */
+function htmlTagAttrs(tag) {
+  const out = {};
+  for (const m of String(tag || '').matchAll(/(?<=^|[\s"'])([^\s"'<>\/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)) {
+    const k = m[1].toLowerCase();
+    if (!(k in out)) out[k] = m[2] ?? m[3] ?? m[4] ?? '';
+  }
+  return out;
+}
+// A Song Journey page's play-along box: its start tag (outside HTML comments), or null.
+function playalongBoxTag(src) {
+  for (const m of String(src).replace(/<!--[\s\S]*?-->/g, '').matchAll(/<div\b[^>]*>/gi)) if (htmlTagAttrs(m[0]).id === 'playalong-frame') return m[0];
+  return null;
+}
 /* ════════════════════════════════════════════════════════════════════
    1be. SONG JOURNEY GUITAR TOGGLE — the play-along box on a tabs/*.html
    page grows a "Record plays it / You play it" toggle when it declares
@@ -10698,11 +10719,11 @@ function checkJourneyGuitarToggle() {
   for (const page of TAB_PAGES.filter(p => p.endsWith('.html'))) {
     let src;
     try { src = readFileSync(join(ROOT, page), 'utf8'); } catch { continue; }
-    const box = src.match(/<div\b[^>]*\bid="playalong-frame"[^>]*>/);
+    const box = playalongBoxTag(src);
     if (!box) continue;
     const d = {};
-    for (const m of box[0].matchAll(/\bdata-(audio[a-z-]*)="([^"]*)"/g))
-      d[m[1].replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = m[2];
+    for (const [k, v] of Object.entries(htmlTagAttrs(box))) if (/^data-audio[a-z-]*$/.test(k))
+      d[k.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = v;
     const declared = TWINS.filter(([full]) => d[full] !== undefined);
     if (!declared.length) continue;
     withToggle++;
@@ -17573,9 +17594,9 @@ function checkPowerChordPopups(sets, ctx) {
   const VOID = new Set(['br', 'img', 'input', 'hr', 'wbr', 'source', 'col', 'area', 'meta', 'link']);
   // A fake element: just what wrapChordLinksIn and its walker read.
   const mkEl = (tag, attrs, parent) => {
-    const cls = (/\bclass="([^"]*)"/.exec(attrs || '') || [])[1] || '';
+    const A = htmlTagAttrs(attrs), cls = A.class || '';
     const dataset = {};
-    for (const m of (attrs || '').matchAll(/\bdata-([a-z-]+)="([^"]*)"/g)) dataset[m[1].replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = decode(m[2]);
+    for (const [k, v] of Object.entries(A)) if (/^data-[a-z-]+$/.test(k)) dataset[k.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = decode(v);
     const el = { tagName: tag.toUpperCase(), parentNode: parent, childNodes: [], dataset, _cls: cls.split(/\s+/).filter(Boolean),
       classList: { contains: c => el._cls.includes(c) },
       closest(sel) {
@@ -18677,15 +18698,22 @@ function checkPeekSavesNothing() {
        the track's bar length from there; data-click-anchor IS `anchor`;
        and a page with a slow tier scales by trackBpm / trackBpmSlow;
      - the number of pages making their own click is pinned;
+     - (review B R1-3, 2026-12-03) EVERY page with a play-along box, click or
+       not: each declared data-audio / -slow / -full / -slow-full IS
+       SNIPPET_TRACKS[<page slug>]'s src / srcSlow / srcFull / srcFullSlow
+       ('../' stripped; a 'private:<id>' compared as is), so a page cannot play
+       another song's file or two tiers swapped. A tier the page leaves out is
+       allowed (Let It Be, Luna). The number of pages compared is pinned;
      - audio/ holds no metronome mix but the allow-listed one. A Moises
        metronome export is a measuring input for tools/beat-map.py and
        stays out of the repo.
    ════════════════════════════════════════════════════════════════════ */
+const JOURNEY_AUDIO_PAGES = 6;   // every Song Journey page with a play-along box: its data-audio* are SNIPPET_TRACKS' paths (2026-12-03)
 const JOURNEY_CLICK_PAGES = 5;   // the-cure (anchor), seven-nation-army, sweet-child-o-mine, all-along-the-watchtower, luna (bars)
 const METRONOME_MIXES_ALLOWED = ['the-beatles-let-it-be-backing-C-71bpm-440hz-rhythm-down-metronome.mp3'];
 function checkSiteMadeClick() {
   head('1bk. The site makes its own click');
-  let bad = 0, clickPages = 0;
+  let bad = 0, clickPages = 0, audioPages = 0, audioAttrs = 0;
   const tally = newTally();
   const flag = m => { err(m); problems++; bad++; };
   let TRACKS = {};
@@ -18695,15 +18723,24 @@ function checkSiteMadeClick() {
   for (const page of TAB_PAGES.filter(p => p.endsWith('.html'))) {
     let src;
     try { src = readFileSync(join(ROOT, page), 'utf8'); } catch { continue; }
-    const box = src.match(/<div\b[^>]*\bid="playalong-frame"[^>]*>/);
+    const box = playalongBoxTag(src);
     if (!box) continue;
     const d = {};
-    for (const m of box[0].matchAll(/\bdata-([a-z-]+)="([^"]*)"/g)) d[m[1]] = m[2];
+    for (const [k, v] of Object.entries(htmlTagAttrs(box))) if (/^data-[a-z-]+$/.test(k)) d[k.slice(5)] = v;
+    const slug = page.replace(/^.*\//, '').replace(/\.html$/, '');
+    const tr = TRACKS[slug];
+    /* The page's files ARE the track's (review B R1-3): the same song, each tier on its own key. */
+    audioPages++;
+    if (!tr) flag(`${page}: a play-along box but no SNIPPET_TRACKS['${slug}'] to check its data-audio* against`);
+    else for (const [attr, key] of [['audio', 'src'], ['audio-slow', 'srcSlow'], ['audio-full', 'srcFull'], ['audio-slow-full', 'srcFullSlow']]) {
+      if (d[attr] === undefined) continue;
+      audioAttrs++;
+      const got = d[attr].replace(/^(\.\.\/)+/, '');
+      if (got !== tr[key]) flag(`${page}: data-${attr} is "${d[attr]}" but SNIPPET_TRACKS['${slug}'].${key} is ${JSON.stringify(tr[key] === undefined ? null : tr[key])} — the page plays the track's own files, each tier on its own key ('../' + the path, or the same 'private:<id>')`);
+    }
     const hasBars = d['click-bars'] !== undefined, hasAnchor = d['click-anchor'] !== undefined;
     if (!hasBars && !hasAnchor) continue;
     clickPages++;
-    const slug = page.replace(/^.*\//, '').replace(/\.html$/, '');
-    const tr = TRACKS[slug];
     for (const k of Object.keys(d)) {
       if (/^audio.*metronome$/.test(k))
         flag(`${page}: makes its own click (data-click-${hasBars ? 'bars' : 'anchor'}) but still names data-${k} — journey.js would never play that file; delete the attribute`);
@@ -18761,6 +18798,8 @@ function checkSiteMadeClick() {
       }
     }
   }
+  if (audioPages !== JOURNEY_AUDIO_PAGES)
+    flag(`${audioPages} Song Journey page(s) have a play-along box, expected ${JOURNEY_AUDIO_PAGES} — if that change is on purpose, update JOURNEY_AUDIO_PAGES`);
   if (clickPages !== JOURNEY_CLICK_PAGES)
     flag(`${clickPages} Song Journey page(s) make their own click, expected ${JOURNEY_CLICK_PAGES} — if that change is on purpose, update JOURNEY_CLICK_PAGES`);
   /* snippetSrc(track, slow, guitar) lost its `metro` argument with the files.
@@ -18784,7 +18823,7 @@ function checkSiteMadeClick() {
   for (const f of METRONOME_MIXES_ALLOWED) {
     if (!mixes.includes(f)) flag(`audio/${f} is on METRONOME_MIXES_ALLOWED but is not in audio/ — if its page now makes its own click, drop it from the list`);
   }
-  if (bad === 0) ok(`${clickPages} Song Journey pages make their own click (pinned), every beat map agrees with SNIPPET_TRACKS; audio/ holds ${mixes.length} metronome mix (allow-listed)${privateNote(tally)}`);
+  if (bad === 0) ok(`${audioPages} Song Journey pages' ${audioAttrs} data-audio* paths are their SNIPPET_TRACKS paths (pinned pages); ${clickPages} make their own click (pinned), every beat map agrees with SNIPPET_TRACKS; audio/ holds ${mixes.length} metronome mix (allow-listed)${privateNote(tally)}`);
 }
 
 /* ════════════════════════════════════════════════════════════════════
@@ -18897,7 +18936,13 @@ function checkSongFiles() {
       if (!existsSync(local)) { missing++; continue; }
       const why = localMismatch(local, list[id]);
       if (why) flag(`the private folder's ${list[id].file} ${why} — the console would upload a file the site refuses. Register the new export with node tools/song-files.mjs --add, or put the listed file back`);
-      else matches++;
+      else {
+        /* The list's length too (review B R1-6): with the folder here the audio checks read the copy, without it
+           (GitHub) the list's durationSec, so the two must agree or the Mac and GitHub disagree. */
+        const sec = mp3DurationSec(local);
+        if (sec === null || Math.abs(sec - list[id].durationSec) > 0.002) flag(`SONG_FILES "${id}" durationSec is ${list[id].durationSec} s but the private folder's matching copy is ${sec === null ? 'unreadable' : sec.toFixed(3) + ' s'} by its frames — checks without the folder (GitHub) use the list's number. Re-register it with node tools/song-files.mjs --add`);
+        else matches++;
+      }
     }
     if (missing) { warn(`1dz: ${missing} listed song file${missing === 1 ? ' is' : 's are'} not in the private folder ${dir}: the checks use the list for ${missing === 1 ? 'it' : 'them'}`); warnings++; }
   }
@@ -24593,6 +24638,10 @@ function checkSongRequests() {
        pcRetrack (app/cards.js);
        snipToggle, snipSetTier, pcStart and pcRetrack hand the wait to
        songFileWaitThen();
+     - (2026-12-03) EVERY snippetSrc() call in the site scripts asks
+       songFileNeedsLoad() in its own function before it sets a src, is
+       twinPark's path argument, or is on SNIP_SRC_ELSEWHERE with the
+       function that asks for it (the count of calls pinned);
      - snipStop() and pcStop() call songFileCancelWait() as their FIRST
        statement, so every stop path (stopCardAudio, stopAllDemoAudio,
        playSequence, a card leaving the screen) also cancels a song still
@@ -24601,12 +24650,43 @@ function checkSongRequests() {
        loading in a closing fold, step or card beside each of their stop
        lines (songFileCancelWaitIn, SONG_FILES_CLOSE_PIN of them; review B1);
      - index.html loads app/songfiles.js before app/snippets.js;
-     - nothing under tabs/ names a 'private:' file (review round 2): the Song
-       Journey player cannot play a private song yet; it is its own piece of
-       Step 2.
+     - THE SONG JOURNEY PAGES (2026-12-03; until then nothing under tabs/
+       could name a 'private:' file): every page with a play-along box loads
+       ../app/songfiles.js after ../i18n.js and before journey.js; a
+       'private:<id>' there only as the whole value of data-audio,
+       data-audio-slow, data-audio-full or data-audio-slow-full, only for a
+       SONG_FILES id without awaitingSwitch; no 'private:<id>' in any other
+       file under tabs/; songFileHost() takes the page's window.SONG_FILE_HOST;
+       and tabs/journey.js's player hooks: needsLoad / srcOf map every src it
+       sets (3 sets, pinned), the wait goes through songFileWaitThen, and each
+       stop calls the cancel (switchSrc both ways, authChange, closing the box,
+       the pill, stopJourneyAudio, the auth handler, pagehide). The player is
+       RUN by tools/journey-songfiles-loop.mjs (headless Chrome), not here.
    ════════════════════════════════════════════════════════════════════ */
-const SONG_FILES_SIM_PIN = 162;   // 161 -> 162 (2026-11-25, review round 2 core R2-3): no progress call after a missing piece. 145 -> 161 (2026-11-25, review round 2 app R2-2, R2-5): all 16 Firestore error codes, each never 'failed' (16 cases replace R1-3's 3), and 3 device-side failures that must stay 'failed'. 143 -> 145 (2026-11-25, review round 1 core R1-6): stop reading after a failed piece, the IndexedDB handle closed. 140 -> 143 (2026-11-25, review R1-3): Firestore's own failures (resource-exhausted, deadline-exceeded, internal) are 'server', the card's line only (3 cases); 133 -> 140 (2026-11-25, the song help pop-up): a full device remembered (sfQuotaHit, 2 cases), songFilesClearDevice (4 cases), a failed wait hands its code to songLoadFailed; 121 -> 133 (2026-11-18, private chord sheets, P1): a .pdf read as bytes (songFileLoadBytes), typed by its name, one shared download, the sign-in rule, a built sheet entry, the sheet card's lines in EN + ES (12 cases); 113 -> 121 (2026-11-14, Song builder Part a2): a built song's audio entry (8 cases); -> 113 (2026-11-14, plant-a-fault gaps 33147bfb56 and 6eb5c43dc5): a blocked IndexedDB open (2 cases), the loading line announced (role="status"); 81 -> 84 (2026-11-14): a sign-out in the same tab stops handing out the loaded copy; -> 101 (review round 1): L1-L5, A2, m4-m6, B1, B4; the "ships empty" case gone (B3); -> 109 (round 2): m1, m6, the three missed plants, two cards waiting for one song
+const SONG_FILES_SIM_PIN = 174;   // 170 -> 174 (2026-12-03, review A2 R2-5): a wait ended on a hidden console tab keeps its file loading (songFileStopWaitKeepLoading, 4 cases). 162 -> 170 (2026-12-03, the Song Journey pages): a page's own host, window.SONG_FILE_HOST (8 cases). 161 -> 162 (2026-11-25, review round 2 core R2-3): no progress call after a missing piece. 145 -> 161 (2026-11-25, review round 2 app R2-2, R2-5): all 16 Firestore error codes, each never 'failed' (16 cases replace R1-3's 3), and 3 device-side failures that must stay 'failed'. 143 -> 145 (2026-11-25, review round 1 core R1-6): stop reading after a failed piece, the IndexedDB handle closed. 140 -> 143 (2026-11-25, review R1-3): Firestore's own failures (resource-exhausted, deadline-exceeded, internal) are 'server', the card's line only (3 cases); 133 -> 140 (2026-11-25, the song help pop-up): a full device remembered (sfQuotaHit, 2 cases), songFilesClearDevice (4 cases), a failed wait hands its code to songLoadFailed; 121 -> 133 (2026-11-18, private chord sheets, P1): a .pdf read as bytes (songFileLoadBytes), typed by its name, one shared download, the sign-in rule, a built sheet entry, the sheet card's lines in EN + ES (12 cases); 113 -> 121 (2026-11-14, Song builder Part a2): a built song's audio entry (8 cases); -> 113 (2026-11-14, plant-a-fault gaps 33147bfb56 and 6eb5c43dc5): a blocked IndexedDB open (2 cases), the loading line announced (role="status"); 81 -> 84 (2026-11-14): a sign-out in the same tab stops handing out the loaded copy; -> 101 (review round 1): L1-L5, A2, m4-m6, B1, B4; the "ships empty" case gone (B3); -> 109 (round 2): m1, m6, the three missed plants, two cards waiting for one song
 const SONG_FILES_CLOSE_PIN = 6;
+/* Every snippetSrc() call (review B R1-1, 2026-12-03): Watchtower's switch to private files reached Call the chord
+   (app/drills-call.js) and the console's Hear the chord change (live-changes.js), two players outside the five pinned
+   sites, and both handed a raw 'private:' path to <audio>. Now a call passes 1dx only when its own top-level function
+   asks songFileNeedsLoad( before it sets any src, or it is twinPark's path argument (twinPark asks, pinned), or it is
+   listed here: the function that asks for it instead (`via`: [function in the same file, what it must contain, and
+   what that must come before]) and why. An entry that matches no call fails, so the list cannot go stale.
+   (review B2 R2-1) `callers`: every top-level function, in any site script, that may name the listed function; a
+   mention anywhere else (another function, top-level code, an .html page) fails, and so does a listed caller that no
+   longer names it. A listed function sets no src itself unless `setsSrc` says it does (after its caller's gate). */
+const SNIP_SRC_ELSEWHERE = [
+  { file: 'app/cards-loop.js', fn: 'pcLoopNext', via: [['pcBuildWaitStep', 'songFileNeedsLoad(nx.src)', 'songFileWaitThen(']],
+    callers: ['pcSparePark', 'pcSpareReady', 'pcFrame'],
+    why: 'returns the next speed stop\'s path: pcBuildWaitStep loads a private one before that lap plays (a spare parked on it errors and is dropped, pcAudioError)' },
+  { file: 'app/echo.js', fn: 'echoStartRecord', via: [['echoStart', 'songFileNeedsLoad', 'echoStartRecord(']], callers: ['echoStart'], setsSrc: true,
+    why: 'echoStart loads both of a record phrase\'s files before it calls echoStartRecord' },
+  { file: 'live-changes.js', fn: 'lqCcPlan', via: [['lqTeacherOpenChanges', 'lqCcLoadFor(', '.src = plan.src'], ['lqCcLoadFor', 'songFileNeedsLoad(src)', 'songFileLoad(']],
+    callers: ['lqTeacherOpenChanges'],
+    why: 'returns the round\'s path in its plan: lqTeacherOpenChanges asks lqCcLoadFor first, and sets the src only when no load is needed' },
+  { file: 'live-changes.js', fn: 'lqCcPickSong', via: [['lqCcLoadFor', 'songFileNeedsLoad(src)', 'songFileLoad(']], callers: ['lqCcPickerHtml'],
+    why: 'hands the path to lqCcLoadFor, which only loads it (no <audio>); its one caller is the strip\'s song button (lqCcPickerHtml\'s onclick)' },
+];
+const SNIP_SRC_CALLS_PIN = 14;   // snippetSrc( calls outside its own definition (2026-12-03): cards 4, snippets 3, echo 3, live-changes 2, cards-loop 1, drills-call 1
 /* 1ev. THE LOOSE READ of a lyric sheet (2026-11-18, app/cards-sheet.js pcSheetAlign; the Lyrics view of a private
    song, card.sheetRead 'loose'). RUN by tools/sheet-align-test.mjs (Node, under a second): made-up layouts and
    made-up chord lines (no lyrics) through the real pcSheetAlign, rule by rule (R1 names folded, R2 the chord boxes
@@ -24660,6 +24740,65 @@ function checkSongFilesLoader() {
     else if (j >= 0 && j < i) fail(`${file}: ${name}() sets an element's src before it asks songFileNeedsLoad()`);
     if (wait && !/songFileWaitThen\(/.test(b)) fail(`${file}: ${name}() no longer hands a private song to songFileWaitThen() (the loading line, then the press again)`);
   }
+  /* Every snippetSrc() call, in every site script (SNIP_SRC_ELSEWHERE above). */
+  const SRC_SET = /\.src\s*=(?!=)|\.setAttribute\(\s*['"]src['"]|\[\s*['"]src['"]\s*\]\s*=(?!=)|new Audio\(\s*[^)\s]/;
+  const siteJs = [];
+  for (const d of ['', 'app/', 'tabs/']) { try { for (const f of readdirSync(join(ROOT, d || '.'))) if (f.endsWith('.js')) siteJs.push(d + f); } catch {} }
+  let snipCalls = 0, snipAsk = 0, snipTwin = 0;
+  const elseUsed = new Set();
+  for (const file of siteJs.sort()) {
+    const s = stripJsComments(read(file));
+    if (!s.includes('snippetSrc(')) continue;
+    const decls = topLevelFunctionDecls(s).map(d => ({ ...d, body: functionBodyAt(s, d.index) }));
+    for (const mm of s.matchAll(/\bsnippetSrc\(/g)) {
+      const at = mm.index;
+      if (/function\s+$/.test(s.slice(Math.max(0, at - 12), at))) continue;   // its own definition
+      snipCalls++;
+      const d = decls.filter(x => x.index <= at && at < x.index + x.body.length).pop();
+      const where = `${file}:${s.slice(0, at).split('\n').length}`;
+      if (/twinPark\(\s*[A-Za-z_.]+\s*,\s*$/.test(s.slice(Math.max(0, at - 40), at))) { snipTwin++; continue; }
+      if (d) {
+        const ask = d.body.indexOf('songFileNeedsLoad('), set = d.body.search(SRC_SET);
+        if (ask >= 0 && (set < 0 || ask < set)) { snipAsk++; continue; }
+      }
+      const e = d && SNIP_SRC_ELSEWHERE.find(x => x.file === file && x.fn === d.name);
+      if (!e) { fail(`${where}: ${d ? d.name + '()' : 'top-level code'} calls snippetSrc() but never asks songFileNeedsLoad() before it sets a src: a private song would reach <audio> as a 'private:' address and fail. Gate it (songFileNeedsLoad / songFileWaitThen, as pcStart does), or list it in SNIP_SRC_ELSEWHERE with the function that asks for it`); continue; }
+      elseUsed.add(e);
+      for (const [vfn, asks, then] of e.via) {
+        const vd = decls.find(x => x.name === vfn), vb = vd ? vd.body : '';
+        const ia = vb.indexOf(asks), it = then ? vb.indexOf(then) : -1;
+        if (ia < 0 || (then && !(it > ia))) fail(`${where}: SNIP_SRC_ELSEWHERE says ${vfn}() asks for ${d.name}()'s path (${asks}${then ? ' before ' + then : ''}), but ${vd ? 'it no longer does' : 'there is no ' + vfn + '() in ' + file}`);
+      }
+    }
+  }
+  for (const e of SNIP_SRC_ELSEWHERE) if (!elseUsed.has(e)) fail(`SNIP_SRC_ELSEWHERE lists ${e.file} ${e.fn}(), but no snippetSrc() call there needs it: take the entry out`);
+  /* Who may reach a listed function (review B2 R2-1): a second caller would skip the gate its `via` proves. */
+  const sitePages = [];
+  for (const d of ['', 'tabs/']) { try { for (const f of readdirSync(join(ROOT, d || '.'))) if (f.endsWith('.html')) sitePages.push(d + f); } catch {} }
+  let callerRefs = 0;
+  for (const e of SNIP_SRC_ELSEWHERE) {
+    const word = new RegExp(`\\b${e.fn}\\b`, 'g'), seen = new Set();
+    const own = stripJsComments(read(e.file)), od = topLevelFunctionDecls(own).find(x => x.name === e.fn);
+    if (od && !e.setsSrc && functionBodyAt(own, od.index).search(SRC_SET) >= 0) fail(`${e.file}: ${e.fn}() is on SNIP_SRC_ELSEWHERE as a function that only returns or loads a path, but it sets a src itself: a private song would reach <audio> as a 'private:' address. Gate it, or leave the src to its caller`);
+    for (const file of siteJs) {
+      const s = stripJsComments(read(file));
+      if (!s.includes(e.fn)) continue;
+      const decls = topLevelFunctionDecls(s).map(d => ({ ...d, end: d.index + functionBodyAt(s, d.index).length }));
+      for (const mm of s.matchAll(word)) {
+        if (/function\s+$/.test(s.slice(Math.max(0, mm.index - 12), mm.index))) continue;   // its own definition
+        const d = decls.filter(x => x.index <= mm.index && mm.index < x.end).pop();
+        callerRefs++;
+        if (d && e.callers.includes(d.name)) { seen.add(d.name); continue; }
+        fail(`${file}:${s.slice(0, mm.index).split('\n').length}: ${d ? d.name + '()' : 'top-level code'} names ${e.fn}(), which is on SNIP_SRC_ELSEWHERE only through ${e.callers.join(', ')} (the gate is proved for those): a new caller can hand a 'private:' path to <audio>. Gate it as they do, then add it to that entry's callers`);
+      }
+    }
+    for (const page of sitePages) {
+      const n = (read(page).match(word) || []).length;
+      if (n) fail(`${page} names ${e.fn}() ${n} time(s): it is on SNIP_SRC_ELSEWHERE only through ${e.callers.join(', ')} (the gate is proved for those)`);
+    }
+    for (const c of e.callers) if (!seen.has(c)) fail(`SNIP_SRC_ELSEWHERE lists ${c}() as a caller of ${e.fn}(), but it no longer names it: take it out of callers`);
+  }
+  if (snipCalls !== SNIP_SRC_CALLS_PIN) fail(`read ${snipCalls} snippetSrc() calls in ${siteJs.length} site scripts; pinned at ${SNIP_SRC_CALLS_PIN}. A new call is checked above; then re-pin (never lower it to hide one this check stopped reading)`);
   for (const [file, src, name] of [['app/snippets.js', sn, 'snipStop'], ['app/cards.js', cd, 'pcStop']]) {
     const b = body(src, name);
     const first = (b.slice(b.indexOf('{') + 1).trim().match(/^[^;]*;/) || [''])[0];
@@ -24668,15 +24807,91 @@ function checkSongFilesLoader() {
   const ac = stripJsComments(read('app/activities-2.js')) + stripJsComments(read('app/activities-list.js'));
   const nClose = (ac.match(/songFileCancelWaitIn\(/g) || []).length;
   if (nClose !== SONG_FILES_CLOSE_PIN) fail(`app/activities-2.js and app/activities-list.js call songFileCancelWaitIn() ${nClose} times; pinned at ${SONG_FILES_CLOSE_PIN} (one beside each fold / step / card close that stops a song). A new close path needs one too: then re-pin`);
-  /* No private song on the Song Journey pages yet (review round 2, 2026-11-14): their player cannot play one; it
-     is its own piece of Step 2. Every file under tabs/ (a page, journey.js, the stylesheets) is read. */
-  const tabsPrivate = [];
-  const walkTabs = d => { for (const e of readdirSync(join(ROOT, d), { withFileTypes: true })) { const p = d + '/' + e.name; if (e.isDirectory()) walkTabs(p); else if (/private:/.test(read(p))) tabsPrivate.push(p); } };
+  /* THE SONG JOURNEY PAGES (2026-12-03; tabs/journey.js ensurePlayer, PRIVATE SONG FILES). Every page with a
+     play-along box loads ../app/songfiles.js after ../i18n.js and before journey.js (so a song switched later needs
+     no page edit). A 'private:' on a page is allowed ONLY as the whole value of data-audio, data-audio-slow,
+     data-audio-full or data-audio-slow-full, only for an id on SONG_FILES WITHOUT awaitingSwitch; any other
+     'private:' in a page (another attribute, the metronome files, text), and any 'private:<id>' in another file
+     under tabs/ (journey.js, a stylesheet), fails. */
+  let list = {};
+  try { list = readSongFiles(ROOT); } catch (e) { fail('the SONG_FILES list cannot be read: ' + e.message); }
+  const JP_ATTRS = ['audio', 'audio-slow', 'audio-full', 'audio-slow-full'];
+  let jpPages = 0, jpPrivate = 0;
+  const tabFiles = [];
+  const walkTabs = d => { for (const e of readdirSync(join(ROOT, d), { withFileTypes: true })) { const p = d + '/' + e.name; if (e.isDirectory()) walkTabs(p); else tabFiles.push(p); } };
   try { walkTabs('tabs'); } catch {}
-  if (tabsPrivate.length) fail(`${tabsPrivate.join(', ')}: the Journey pages cannot play a private song yet (Step 2)`);
+  for (const page of tabFiles.sort()) {
+    const src = read(page);
+    if (!page.endsWith('.html')) {
+      const hit = /private:[A-Za-z0-9]/.exec(stripJsComments(src)) || /private:[A-Za-z0-9]/.exec(src);
+      if (hit) fail(`${page} names a private song file (${JSON.stringify(src.slice(hit.index, hit.index + 40))}): a page names its song only in its play-along box's data-audio* attributes`);
+      continue;
+    }
+    if (!playalongBoxTag(src)) { if (/private:/.test(src)) fail(`${page} names a 'private:' file but has no play-along box`); continue; }
+    jpPages++;
+    const live = src.replace(/<!--[\s\S]*?-->/g, '');   // a tag inside an HTML comment loads nothing (review B R1-4)
+    const iI = live.indexOf('<script src="../i18n.js"></script>'), iS = live.indexOf('<script src="../app/songfiles.js"></script>'), iJ = live.indexOf('<script src="journey.js"></script>');
+    const loads = iI >= 0 && iS > iI && iJ > iS;
+    if (!loads) fail(`${page} must load <script src="../app/songfiles.js"></script> after ../i18n.js and before journey.js (the private song loader the play-along player uses)`);
+    let allowed = 0;
+    for (const mm of src.matchAll(/\bdata-([a-z-]+)\s*=\s*(?:"private:([^"]*)"|'private:([^']*)'|private:([^\s"'=<>`]+))/gi)) {
+      const attr = mm[1].toLowerCase();
+      if (!JP_ATTRS.includes(attr)) continue;
+      allowed++; jpPrivate++;
+      const id = mm[2] ?? mm[3] ?? mm[4], e = Object.prototype.hasOwnProperty.call(list, id) ? list[id] : null;
+      if (!e) fail(`${page} data-${attr} is "private:${id}", but "${id}" is not on the SONG_FILES list`);
+      else if (isAwaiting(e)) fail(`${page} data-${attr} is "private:${id}", but "${id}" is still awaitingSwitch on the SONG_FILES list (switch it with node tools/song-files.mjs --switch ${id} in the same commit)`);
+      if (!loads) fail(`${page} data-${attr} is private, but the page does not load ../app/songfiles.js before journey.js: the song could never play`);
+    }
+    const all = (src.match(/private:/g) || []).length;
+    if (all !== allowed) fail(`${page} has ${all - allowed} 'private:' outside data-audio / data-audio-slow / data-audio-full / data-audio-slow-full (the only four attributes the Journey player reads a private song from)`);
+  }
+  if (!jpPages) fail('read no Song Journey page with a play-along box under tabs/ — this check went blind');
+  /* The Journey player's hooks, read from tabs/journey.js with comments stripped (the player itself is RUN by
+     tools/journey-songfiles-loop.mjs, headless Chrome, not here): */
+  /* stripJsComments stops stripping in journey.js after a regex literal that holds a quote (wsEsc's /"/g), so a
+     whole-line // comment is dropped here too: the auth handler's pin crosses some. */
+  const jr = stripJsComments(read('tabs/journey.js')).replace(/^[ \t]*\/\/[^\n]*$/gm, '');
+  const jb = name => { const d = topLevelFunctionDecls(jr).find(x => x.name === name); return d ? functionBodyAt(jr, d.index) : ''; };
+  const ep = jb('ensurePlayer');
+  if (!ep) fail('tabs/journey.js: no ensurePlayer()');
+  else {
+    /* a private path never goes in the element: every src it sets is mapped (srcOf: songFileSrc) and asked first */
+    if (!/var needsLoad = function\(p\)\{ return jpIsPrivate\(p\) && \(!canLoad \|\| songFileNeedsLoad\(p\)\); \};/.test(ep)) fail('tabs/journey.js ensurePlayer: needsLoad(p) must be `jpIsPrivate(p) && (!canLoad || songFileNeedsLoad(p))`');
+    if (!/var srcOf = function\(p\)\{ return jpIsPrivate\(p\) \? songFileSrc\(p\) : p; \};/.test(ep)) fail('tabs/journey.js ensurePlayer: srcOf(p) must map a private path through songFileSrc()');
+    const sets = [...ep.matchAll(/\ba\.src = ([^;]+);/g)].map(x => x[1]);
+    const okSets = ['srcOf(p)', 'srcOf(currentSrc())', 's'];
+    /* any other way to give the element a src (review B R1-5): a.src= without the spaces, a['src'] =, setAttribute('src', …) */
+    const anySet = (ep.match(/\ba\.src\s*=(?!=)|\ba\[\s*['"`]src['"`]\s*\]\s*=(?!=)|\.setAttribute\(\s*['"`]src['"`]/g) || []).length;
+    if (anySet !== sets.length) fail(`tabs/journey.js ensurePlayer gives an element a src ${anySet - sets.length} other way(s) than \`a.src = …;\` (a['src'] =, setAttribute('src', …), a.src= ): only the 3 pinned sets may, each after needsLoad()`);
+    if (sets.length !== 3 || sets.some(v => !okSets.includes(v))) fail(`tabs/journey.js ensurePlayer sets a.src ${sets.length} times (${sets.join(' | ')}); pinned 3: srcOf(p) in switchSrc, srcOf(currentSrc()) at build, s in setSrcFor, each after needsLoad() — never a raw path`);
+    if (!/if\(!needsLoad\(currentSrc\(\)\)\) a\.src = srcOf\(currentSrc\(\)\);/.test(ep)) fail('tabs/journey.js ensurePlayer: the first src is set only when needsLoad() says the file is here');
+    if (!/if\(p === null \|\| needsLoad\(p\)\)\{/.test(ep)) fail('tabs/journey.js setSrcFor() must ask needsLoad() before it sets a src');
+    if (!/songFileWaitThen\(host, p, function\(\)\{/.test(ep)) fail('tabs/journey.js playWanted() no longer hands a private song to songFileWaitThen() (the loading line, then the press again)');
+    /* the stop paths each cancel the wait: switchSrc both ways, authChange, and the handle's cancel itself */
+    const sw = (/var switchSrc = function\(rescale\)\{([\s\S]*?)\n  \};/.exec(ep) || ['', ''])[1];
+    /* review R1-1 (2026-12-03): ONE cancel(), after "was playing" is read and before the new pending switch is made
+       (cancel() clears a pending switch's play, so after it would lose the play; before the read, a playing song
+       would read as stopped), on both paths, so two loads never race to start. */
+    const swC = (sw.match(/\bcancel\(\);/g) || []).length, iW = sw.indexOf('var wasPlaying ='), iC = sw.search(/\bcancel\(\);/), iP = sw.indexOf('pendingSwitch = makeResume(');
+    if (swC !== 1 || !(iW >= 0 && iW < iC && iC < iP)) fail(`tabs/journey.js switchSrc() must call cancel() once (found ${swC}), after \`var wasPlaying =\` and before \`pendingSwitch = makeResume(\`, so the old wait ends on both paths and two loads never race to start`);
+    if (!/var cancel = function\(\)\{\s*if\(pendingSwitch\) pendingSwitch\.play = false;/.test(ep)) fail('tabs/journey.js cancel() must open with `if(pendingSwitch) pendingSwitch.play = false;`: a stop takes back a pending Slow / Guitar switch\'s play (review R1-1)');
+    if (!/var authChange = function\(signedOut\)\{\s*cancel\(\);/.test(ep)) fail('tabs/journey.js authChange() must open with cancel(): a sign-in change stops a song still loading');
+    if (!/if\(waitHost && canLoad && songFileWaitingFor\(waitHost\)\) songFileCancelWait\(\);/.test(ep)) fail('tabs/journey.js cancel() no longer calls songFileCancelWait() for its own wait');
+    if (!/jpPlayer = \{ play: playWanted, busy: busy, cancel: cancel, authChange: authChange, authSettled: onAuthSettled \};/.test(ep)) fail('tabs/journey.js ensurePlayer no longer hands out jpPlayer { play, busy, cancel, authChange, authSettled }');
+  }
+  const tp = jb('togglePlayalong'), tf = jb('toggleTrackFab'), sj = jb('stopJourneyAudio'), sa = jb('jpSongAuth');
+  if (!/if\(jpPlayer && !opening\) jpPlayer\.cancel\(\);/.test(tp)) fail('tabs/journey.js togglePlayalong(): closing the box must call jpPlayer.cancel()');
+  if (!/if\(jpPlayer\.busy\(\)\)\{ jpPlayer\.cancel\(\); return; \}/.test(tf)) fail('tabs/journey.js toggleTrackFab(): a press while a song loads must call jpPlayer.cancel()');
+  if ((sj.slice(sj.indexOf('{') + 1).trim().match(/^[^;]*;/) || [''])[0] !== 'if(jpPlayer) jpPlayer.cancel();') fail('tabs/journey.js stopJourneyAudio()\'s first statement must be `if(jpPlayer) jpPlayer.cancel();` (the tuner stops a song still loading)');
+  if (!/if\(jpPlayer\) jpPlayer\.authChange\(!user\);/.test(sa)) fail('tabs/journey.js jpSongAuth() must call jpPlayer.authChange(!user)');
+  if (!/firebase\.auth\(\)\.onAuthStateChanged\(function\(user\)\{\s*loadGen\+\+;\s*jpSongAuth\(user\);/.test(jr)) fail('tabs/journey.js: the auth handler must call jpSongAuth(user) right after loadGen++ (a sign-in change cancels a song still loading)');
+  if (!/window\.addEventListener\('pagehide', function\(\)\{ if\(jpPlayer\) jpPlayer\.cancel\(\); \}\);/.test(jr)) fail('tabs/journey.js: pagehide must call jpPlayer.cancel()');
+  if (!/return \(cur && cur\.uid === fbUser\.uid\) \? cur : null;/.test(jr) || !/window\.SONG_FILE_HOST = \{/.test(jr)) fail('tabs/journey.js: window.SONG_FILE_HOST.user() must hand songfiles.js the signed-in student only while this page\'s Firestore handle is theirs (cur.uid === fbUser.uid)');
+  if (!/const h = typeof window !== 'undefined' && window\.SONG_FILE_HOST;\s*if\(h\) return \{ user: h\.user\(\) \|\| null, db: \(\) => h\.db\(\) \};/.test(sf)) fail('app/songfiles.js songFileHost() no longer takes a page\'s own window.SONG_FILE_HOST (the Song Journey pages)');
   const html = read('index.html'), a = html.indexOf('src="app/songfiles.js"'), b2 = html.indexOf('src="app/snippets.js"');
   if (a < 0 || b2 < 0 || a > b2) fail('index.html must load app/songfiles.js before app/snippets.js');
-  if (!bad) ok(`song-files-sim: ${m[1]} cases pass (pinned ${SONG_FILES_SIM_PIN}); the limit is 6 GiB; snippetSrc maps both paths; 5 player sites ask songFileNeedsLoad() first; snipStop and pcStop open with songFileCancelWait(); ${nClose} close paths cancel a waiting song (pinned); songfiles.js loads before snippets.js; nothing under tabs/ names a private file (Step 2)`);
+  if (!bad) ok(`song-files-sim: ${m[1]} cases pass (pinned ${SONG_FILES_SIM_PIN}); the limit is 6 GiB; snippetSrc maps both paths; 5 player sites ask songFileNeedsLoad() first; ${snipCalls} snippetSrc() calls (pinned): ${snipAsk} ask in their own function, ${snipTwin} through twinPark, ${elseUsed.size} listed with the function that asks (their ${callerRefs} mentions all from their listed callers); snipStop and pcStop open with songFileCancelWait(); ${nClose} close paths cancel a waiting song (pinned); songfiles.js loads before snippets.js; ${jpPages} Song Journey pages load songfiles.js before journey.js, ${jpPrivate} private data-audio* path${jpPrivate === 1 ? '' : 's'} (switched ids only, nothing private elsewhere under tabs/); the Journey player's src, wait and 7 stop hooks pinned`);
 }
 
 /* ════════════════════════════════════════════════════════════════════

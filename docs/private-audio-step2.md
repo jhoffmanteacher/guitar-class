@@ -5,7 +5,8 @@ Written 2026-11-17 (branch `mac/song-files-2a`). The design is in the header of 
 
 The 18 files: 2 each of Las Mañanitas, Perdón Mamá, Vuelve a la Vida, Ella and Arsenal Efectivo, and 4 each of
 Madrecita Querida and Smells Like Teen Spirit. The 8 Watchtower files are NOT part of this: the Song Journey page
-cannot play a private song yet (1dx).
+could not play a private song then. Since 2026-12-03 it can (the Journey player in `tabs/journey.js`, its loop
+`tools/journey-songfiles-loop.mjs`, 1dx), so the Watchtower switch is a data edit.
 
 ## The in-between state: `"awaitingSwitch": true`
 

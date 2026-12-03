@@ -207,6 +207,8 @@ function echoDown(ev){
   if(!st) return;
   if(el.hasAttribute('data-echo-stop')) return echoQuit(key);
   if(st.phase === 'play') return;   // nothing else acts while a phrase plays (Stop is its way out)
+  /* A record phrase's song still loading (echoStart): any press ends the wait first, and Start or Go again is its Stop. */
+  if(songFileWaitingFor(box)){ songFileCancelWait(); if(el.hasAttribute('data-echo-start') || el.hasAttribute('data-echo-again')) return; }
   if(el.hasAttribute('data-echo-start') || el.hasAttribute('data-echo-again')) return echoStart(key);
   if(el.hasAttribute('data-echo-slow')){ st.slow = el.getAttribute('data-echo-slow') === '1'; return echoRepaint(key); }
   if(el.hasAttribute('data-echo-got')){ if(st.phase !== 'ask') return; st.got[st.idx] = true; return echoAdvance(key, true); }   // Got it answers the prompt only
@@ -241,14 +243,21 @@ function echoStart(key){
   const P = st.M.phrases[st.idx];
   /* A record phrase on a private song not on this page yet (SONG FILES, app/songfiles.js): its setup screen with
      "Loading the song… 40%" under it, then this press again (each of its two files in turn). Never the old prompt. */
-  const need = P.record ? [snippetSrc(st.M.L.tr, st.slow, snippetHasFull(st.M.L.tr)), snippetSrc(st.M.L.tr, st.slow, false)].find(songFileNeedsLoad) : null;
-  if(need){ st.phase = 'setup'; echoRepaint(key); songFileWaitThen(echoBox(key), need, () => echoStart(key)); return; }
+  const need = P.record ? [snippetSrc(st.M.L.tr, st.slow, snippetHasFull(st.M.L.tr)), snippetSrc(st.M.L.tr, st.slow, false)].find(p => songFileNeedsLoad(p)) : null;
+  if(need){ st.phase = 'setup'; echoRepaint(key); songFileWaitThen(echoBox(key), need, () => echoStart(key), echoWaitUi(echoBox(key))); return; }
   Object.assign(st, { phase: 'play', part: 'count', P, aL: null, aT: null, winL: null, winT: null, hits: strumSequence(P.strum),
                       raf: 0, timers: [], clicks: [], voices: [], t0: 0, beat: 0, handover: false, shown: '', lit: -2 });
   echoLive = key;
   echoRepaint(key);
   if(P.record) echoStartRecord(st); else echoStartMadeUp(st);
   st.raf = requestAnimationFrame(echoFrame);
+}
+/* The setup screen's Start reads Stop while a record phrase's song loads; a press on it cancels the wait (echoDown).
+   Call the chord's twin: chcWaitUi (app/drills-call.js); review A2 R2-4. */
+function echoWaitUi(box){
+  const btn = () => box && box.querySelector('[data-echo-start]');
+  const label = (b, stop) => { b.innerHTML = (stop ? '&#x25A0; ' : '&#x25B6; ') + escHtml(t(stop ? 'echo.stop' : 'echo.start')); };
+  return { wait(){ const b = btn(); if(b) label(b, true); }, done(){ const b = btn(); if(b) label(b, false); } };
 }
 /* A made-up phrase: wait (at most GUITAR_NOTE_WAIT_MS) for its recorded notes, as playSequence does, then schedule
    the whole phrase. */
@@ -392,6 +401,7 @@ function echoPaint(st, slot){
 function echoStop(key){
   const st = echoes[key];
   if(!st) return;
+  if(songFileWaitingFor(echoBox(key))) songFileCancelWait();   // a Start still waiting for its song never starts by itself
   if(st.raf){ cancelAnimationFrame(st.raf); st.raf = 0; }
   (st.timers || []).forEach(clearTimeout); st.timers = [];
   (st.clicks || []).forEach(o => { try { o.stop(0); } catch(e){} try { o.disconnect(); } catch(e){} }); st.clicks = [];
@@ -411,7 +421,7 @@ function echoQuit(key){
    chcStopAll; `scope` as drillBoxInScope reads it. */
 function echoStopAll(scope){
   Object.keys(echoes).forEach(k => {
-    if(echoes[k].phase !== 'play') return;
+    if(echoes[k].phase !== 'play' && !songFileWaitingFor(echoBox(k))) return;   // a phrase, or a Start waiting for its song
     if(scope && !drillBoxInScope(echoBox(k), scope)) return;
     echoQuit(k);
   });

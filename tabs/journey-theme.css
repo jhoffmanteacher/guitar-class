@@ -194,6 +194,19 @@ h1{font-family:var(--font-display);font-size:1.875rem;font-weight:650;margin:var
 .metronome-toggle:hover{background:var(--bg3)}
 .metronome-toggle.on{background:var(--text);color:var(--bg);border-color:var(--text)}
 .playalong-note{margin:var(--sp-8) 0 0;max-width:none;font-size:var(--fs-13);line-height:1.45;color:var(--text3)}
+/* Private song files (tabs/journey.js ensurePlayer, PRIVATE SONG FILES; app/songfiles.js writes the line): while a
+   private tier is not loaded the greyed player is hidden and the box's own play button stands in its place; the
+   "Loading the song… N%" / "Sign in to hear this song." line sits under the player, the same look as the app's
+   .sf-line (styles.css). The bubble beside the floating pill holds the line when the pill was pressed; it is placed
+   absolutely, so the icon stack does not move, and never takes a click. */
+.playalong-frame--audio audio[hidden]{display:none}
+.jp-sf-play{display:flex;width:max-content;margin:var(--sp-2) 0 0}
+.jp-sf-play[hidden]{display:none}
+.playalong-frame .sf-line{font-size:var(--fs-14);font-weight:600;color:var(--purple-text);margin:var(--sp-6) 0 var(--sp-2)}
+.sf-line:empty{display:none}
+#fab-buttons{position:relative}
+.jp-sf-float{position:absolute;top:0;right:54px;min-height:44px;display:flex;align-items:center;pointer-events:none}
+.jp-sf-float .sf-line{width:max-content;max-width:240px;margin:0;padding:var(--sp-6) var(--sp-10);font-size:var(--fs-13);font-weight:600;line-height:1.35;color:var(--purple-text);background:var(--bg);border:1px solid var(--border2);border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.12)}
 /* ── Readiness checkbox ──
    Replaces the old 1–3 self-rating. The "Check it when" line carries the
    concrete bar for checking the box (the old level-3 descriptor). */

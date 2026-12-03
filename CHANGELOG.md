@@ -5,6 +5,12 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-03 — "All Along the Watchtower" loads after you sign in
+
+- **The Watchtower recordings now load after you sign in**, like the other recorded songs. The first time on each Chromebook you see "Loading the song… 40%" for a few seconds, then it plays. After that it plays right away.
+- **This covers every place the song plays:** the practice cards (Jimi Hendrix and Neil Young), the Song Journey page, Call the Chord, and the class Chord Changes game.
+- **On the Song Journey page, press ▶ Play backing track to start it.** If you are not signed in, it says "Sign in on the class site to hear this song."
+
 ## 2026-12-03 — A site update waits for your Live answer
 
 - **A site update no longer reloads your page in the middle of a Live game question.** It waits until you have answered and your answer has been sent, or until your teacher shows the answer. It also waits during a Name the power chord round of ten.

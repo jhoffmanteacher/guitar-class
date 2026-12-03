@@ -402,6 +402,9 @@ document.querySelectorAll('.chord-svg[data-chord]').forEach(function(el){
      comment. No dependency of its own, confirmed by this file needing
      nothing else from it. -->
 <script src="../class-activities.js"></script>
+<!-- Private song files (song recordings behind the sign-in): the loader journey.js's player uses for a
+     private data-audio* path. Every page loads it, so a song switched later needs no page edit (checks.mjs 1dx). -->
+<script src="../app/songfiles.js"></script>
 <script src="journey.js"></script>
 <!-- Practice minutes: counts the student's work on this page (no UI here —
      journey.js hands the engine its host). Settings first, then the engine. -->

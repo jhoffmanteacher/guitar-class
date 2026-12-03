@@ -173,14 +173,16 @@ function makeTab(src, shared, opts){
     AbortSignal,
     firebase: { firestore: { FieldValue: { increment: n => ({ __inc: n }) } } },
     currentUser: o.signedOut ? null : { uid: 'uidSim' },
-    ensureDb: async () => shared.fs.db,
+    ensureDb: o.noEnsureDb ? (async () => { throw new Error('ensureDb called: the page\'s own host was not used'); }) : (async () => shared.fs.db),
     document: { createElement: () => makeEl() },
     t: (k, p) => k + (p ? JSON.stringify(p) : ''),
     songLoadFailed: o.helpLog ? (c => { o.helpLog.push(c); }) : undefined,
   };
+  /* A Song Journey page (tabs/journey.js) hands its own sign-in and database as window.SONG_FILE_HOST. */
+  if (o.win) ctx.window = o.win;
   vm.createContext(ctx);
   /* The sim's own list: whatever the site ships on SONG_FILES is cleared, so a real entry never changes a case (review B3). */
-  vm.runInContext(src + `\n;for (const k of Object.keys(SONG_FILES)) delete SONG_FILES[k];\nglobalThis.__api = { SONG_FILES, songFileLoad, songFileSrc, songFileNeedsLoad, songFileWaitThen, songFileCancelWait, songFileCancelWaitIn, songFileWaitingFor, songFileCost, songFileMonth, SONG_FILES_MONTH_LIMIT, SONG_FILE_LINE_KEYS, songFilesSetBuilt, songFileEntry, sfUrls, songFileLoadBytes, sfBlobs, songFilesClearDevice, quotaHit: () => sfQuotaHit };`, ctx, { filename: 'app/songfiles.js' });
+  vm.runInContext(src + `\n;for (const k of Object.keys(SONG_FILES)) delete SONG_FILES[k];\nglobalThis.__api = { SONG_FILES, songFileLoad, songFileSrc, songFileNeedsLoad, songFileWaitThen, songFileCancelWait, songFileCancelWaitIn, songFileWaitingFor, songFileStopWaitKeepLoading, songFileCost, songFileMonth, SONG_FILES_MONTH_LIMIT, SONG_FILE_LINE_KEYS, songFilesSetBuilt, songFileEntry, sfUrls, songFileLoadBytes, sfBlobs, songFilesClearDevice, quotaHit: () => sfQuotaHit };`, ctx, { filename: 'app/songfiles.js' });
   return { api: ctx.__api, ctx, urls };
 }
 const newShared = o => ({ fs: makeFirestore(), idb: makeIdb(o), locks: makeLocks() });
@@ -253,6 +255,36 @@ async function suite(src, quiet){
     const re = makeTab(src, sh); register(re, 'made-up', B2);
     await re.api.songFileLoad('made-up'); await tick(); await tick();
     ok('a re-exported song (new SHA-256 on the list) is downloaded again and replaces the copy', sh.idb.stores.get('made-up').sha256 === sha(B2) && sha(await blobBytes(re.urls[0])) === sha(B2));
+  }
+
+  say('== a page\'s own host (window.SONG_FILE_HOST: the Song Journey pages, tabs/journey.js)');
+  { const sh2 = newShared(); putFile(sh2.fs, 'jp', BIG);
+    let who = null;
+    const host = { user: () => who, db: () => Promise.resolve(sh2.fs.db) };
+    /* currentUser says someone is signed in, the page's host says nobody: the host wins. */
+    const tab = makeTab(src, sh2, { win: { SONG_FILE_HOST: host }, noEnsureDb: true }); register(tab, 'jp', BIG);
+    ok('host: its user() null wins over currentUser: signin, nothing read', await code(tab.api.songFileLoad('jp')) === 'signin' && sh2.fs.st.reads === 0 && tab.api.songFileNeedsLoad('private:jp'));
+    who = { uid: 'uidJourney' };
+    const url = await tab.api.songFileLoad('jp');
+    ok('host: signed in there, the song loads through its db() (a promise), never ensureDb()', /^blob:/.test(url) && sh2.fs.st.pieceReads === 3 && usage(sh2) === cost, `${url} ${sh2.fs.st.pieceReads} ${usage(sh2)}`);
+    ok('host: songFileSrc gives the copy while its user() is there', tab.api.songFileSrc('private:jp') === url && !tab.api.songFileNeedsLoad('private:jp'));
+    who = null;
+    ok('host: its user() gone (a sign-out on the page): the copy is not handed out, the press says sign in', tab.api.songFileSrc('private:jp') === 'private:jp' && tab.api.songFileNeedsLoad('private:jp') && await code(tab.api.songFileLoad('jp')) === 'signin');
+    who = { uid: 'uidOther' };
+    const r0 = sh2.fs.st.reads;
+    ok('host: another student signed in there: the copy plays with no read', !tab.api.songFileNeedsLoad('private:jp') && sh2.fs.st.reads === r0);
+    const sh3 = newShared(); putFile(sh3.fs, 'jp', BIG);
+    const sync = makeTab(src, sh3, { win: { SONG_FILE_HOST: { user: () => ({ uid: 'u' }), db: () => sh3.fs.db } }, noEnsureDb: true }); register(sync, 'jp', BIG);
+    ok('host: a db() that hands the handle itself (not a promise) works too', /^blob:/.test(await sync.api.songFileLoad('jp')) && sh3.fs.st.pieceReads === 3);
+    const sh4 = newShared(); putFile(sh4.fs, 'jp', BIG);
+    const plain = makeTab(src, sh4, { win: {} }); register(plain, 'jp', BIG);
+    ok('host: a page with a window but no SONG_FILE_HOST (index.html) still uses currentUser and ensureDb()', /^blob:/.test(await plain.api.songFileLoad('jp')) && sh4.fs.st.pieceReads === 3);
+    const sh5 = newShared(); putFile(sh5.fs, 'jp', BIG);
+    const out = makeTab(src, sh5, { win: { SONG_FILE_HOST: { user: () => null, db: () => sh5.fs.db } } }); register(out, 'jp', BIG);
+    const h5 = makeEl('playalong-frame'); h5.appendChild(makeEl('sf-line')); let r5 = 0;
+    out.api.songFileWaitThen(h5, 'private:jp', () => r5++);
+    for (let i = 0; i < 20; i++) await tick();
+    ok('host: a press with nobody signed in on the page shows the Journey sign-in line ("on the class site": the page has no sign-in button) in the box\'s own .sf-line, and never plays', h5.querySelector('sf-line').text === 'journey.sfSignIn' && r5 === 0 && sh5.fs.st.reads === 0, h5.querySelector('sf-line').text);
   }
 
   say('== a built song\'s audio (app/builtsongs.js hands its entries to songFilesSetBuilt)');
@@ -638,6 +670,29 @@ async function suite(src, quiet){
     await tick(); await tick();
     ok('…and the song does not start by itself when it arrives', r2 === 0);
 
+    /* The console's projector tab hidden while a whole-song card's song loads (app/activities-list.js, review A2 R2-5):
+       the wait ends like a stop, but its file goes on loading for the next press. */
+    const s6 = newShared(); putFile(s6.fs, 'k', BIG);
+    const tab6 = makeTab(src, s6); register(tab6, 'k', BIG);
+    const h6 = makeEl('pc'); h6.appendChild(makeEl('pc-status')); let r6 = 0, done6 = 0;
+    tab6.api.songFileWaitThen(h6, 'private:k', () => r6++, { done: () => done6++ });
+    await tick();
+    tab6.api.songFileStopWaitKeepLoading(h => h === h6);
+    ok('kept loading (a hidden console tab): the wait ends at once, its line cleared and its button back, as on a stop', !tab6.api.songFileWaitingFor(h6) && h6.querySelector('.pc-status').text === '' && done6 === 1, `${tab6.api.songFileWaitingFor(h6)} "${h6.querySelector('.pc-status').text}" ${done6}`);
+    await until(() => tab6.api.songFileNeedsLoad('private:k'));
+    await tick(); await tick();
+    ok('…but its file goes on loading (every piece read, counted once), and nothing starts by itself', !tab6.api.songFileNeedsLoad('private:k') && s6.fs.st.pieceReads === 3 && usage(s6) === cost && r6 === 0, `${s6.fs.st.pieceReads} ${usage(s6)} ${r6}`);
+    const s7 = newShared(); putFile(s7.fs, 'k', BIG);
+    const tab7 = makeTab(src, s7); register(tab7, 'k', BIG);
+    const h7 = makeEl('snip'); let r7 = 0;
+    tab7.api.songFileWaitThen(h7, 'private:k', () => r7++);
+    tab7.api.songFileStopWaitKeepLoading(() => false);
+    ok('…a wait keep() turns down is left as it was (the stop after it ends it and its load)', tab7.api.songFileWaitingFor(h7));
+    tab7.api.songFileCancelWait();
+    await until(() => tab7.api.songFileNeedsLoad('private:k'));
+    await tick(); await tick();
+    ok('…and that load then ends unread and uncounted, as before', usage(s7) === 0 && s7.fs.st.pieceReads < 3 && r7 === 0, `${usage(s7)} ${s7.fs.st.pieceReads} ${r7}`);
+
     const s3 = newShared(); putFile(s3.fs, 'z', BIG); putFile(s3.fs, 'w', BIG);
     const tab3 = makeTab(src, s3); register(tab3, 'z', BIG); register(tab3, 'w', BIG);
     const hA = makeEl('snip'), hB = makeEl('snip'); let rA = 0, rB = 0;
@@ -693,7 +748,7 @@ async function suite(src, quiet){
       const r = await waitFail(st => { st.pieceThrow = make; });
       ok(`a device-side failure, ${label}: the sf.failed line and 'failed' to the song help (the pop-up)${quota ? ', the full device remembered' : ''}`, r.line === 'sf.failed' && JSON.stringify(r.log) === '["failed"]' && r.quota === quota, `${r.line} ${JSON.stringify(r.log)} quota ${r.quota}`);
     }
-    const keys = Object.values(tab4.api.SONG_FILE_LINE_KEYS);
+    const keys = [...Object.values(tab4.api.SONG_FILE_LINE_KEYS), 'journey.sfSignIn', 'journey.sfReload'];   // the Journey pages' own lines (songFileShow)
     const missingKeys = [...new Set(keys)].filter(k => !new RegExp(`'${k.replace('.', '\\.')}':\\s*\\{ en: '[^']+',\\s*(\\n\\s*)?es: '[^']+'`).test(I18N));
     ok(`every line the loader can show has English and Spanish in i18n.js (${new Set(keys).size} keys)`, missingKeys.length === 0, missingKeys.join(', '));
   }
@@ -718,6 +773,8 @@ const BREAKS = [
   ['m1: the broken-file memory checked before the device copy', "  let blob = await fromCopy();\n  if(blob) return blob;", "  if(sfBroken.has(key)) throw songFileErr('notready', 'x');\n  let blob = await fromCopy();\n  if(blob) return blob;"],
   ['m6: a load nobody waits for still counts (both checks before the count gone)', "    if(again) return again;\n    if(gone()) throw songFileErr('cancelled');", "    if(again) return again;", "    if(gone()) throw songFileErr('cancelled');\n    if(!sfCounted.has(key)){", "    if(!sfCounted.has(key)){"],
   ['m6: a cancelled wait does not let its load go', "  if(w.load && w.load.release) w.load.release();", ''],
+  ['R2-5: a kept wait lets its load go (the hidden console tab cancels the download)', "  songFileLoad(w.id).catch(() => {});\n", ''],
+  ['R2-5: a kept wait is not ended (the song starts by itself later)', "  if(!w || !keep(w.host)) return;\n  songFileLoad(w.id).catch(() => {});\n  songFileCancelWait();", "  if(!w || !keep(w.host)) return;\n  songFileLoad(w.id).catch(() => {});"],
   ['m6: a change during the load is not redone', "  const r = sfWait.restart;\n  songFileCancelWait();\n  r();\n  return true;", "  return false;"],
   /* Review round 1 (2026-11-14): the reviewer's five loader plants L1-L5, the restart plant C1, and the fixes. */
   ['L1: a device copy\'s size is not checked (and not re-hashed, which now covers it)', "rec.blob && rec.blob.size === entry.bytes", "rec.blob", "      if(sha !== entry.sha256) return null;\n", ''],
@@ -776,6 +833,8 @@ const BREAKS = [
   ['the loading line never shows the %', "{ pct: Math.max(0, Math.min(99, Math.floor((frac || 0) * 100))) }", "{ pct: 0 }"],
   ['denied reads as failed', "if(c === 'permission-denied' || c === 'unauthenticated') return 'denied';", ''],
   ['a sign-out still hands out the loaded copy', "return (id && sfUrls.has(id) && songFileHost().user) ? sfUrls.get(id) : src;", "return (id && sfUrls.has(id)) ? sfUrls.get(id) : src;"],
+  ['the page\'s own host is ignored (a Journey page asks currentUser and ensureDb, which it has not)', "  if(h) return { user: h.user() || null, db: () => h.db() };\n", ''],
+  ['the page\'s host user is read once and kept (a sign-out on the page still hands out the copy)', "  if(h) return { user: h.user() || null, db: () => h.db() };", "  if(h) return (songFileHost.k = songFileHost.k || { user: h.user() || null, db: () => h.db() });"],
   ['a public path is mapped', "return (id && sfUrls.has(id) && songFileHost().user) ? sfUrls.get(id) : src;", "return (id && sfUrls.has(id) && songFileHost().user) ? sfUrls.get(id) : String(src);"],
 ];
 

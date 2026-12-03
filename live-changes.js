@@ -415,18 +415,67 @@ let lqTCcSong = LQ_CC_SONGS[0].id;      // the song picked in the strip
 // The round the console is playing: its key, the audio element, its plan, timers.
 let lqTCc = null;
 
+/* A PRIVATE SONG FILE (app/songfiles.js; Watchtower's recordings since 2026-12-03). Until this console has loaded it,
+   plan.src is the 'private:<id>' path, which an <audio> cannot play. The load starts when the teacher picks the song
+   in the strip (lqCcPickSong), so it is usually done before a section is pressed. A round opened while it still
+   loads opens as usual (the students' screens are not held back: they show "ready" until t0, as for any song); the
+   strip shows "Loading the song… N%", and lqCcRun starts the song once the file is here, if the round is still the
+   same one. A public path goes through none of this. */
+let lqTCcLoad = null;   // { song, id, frac, err, p }: the picked song's file, loading or failed
+function lqCcLoadErr(e){
+  const code = e && e.code;
+  return code === 'notready' ? 'not uploaded yet: Manage → Song files'
+    : code === 'limit' ? 'this month\'s song downloads are used up'
+    : code === 'signin' ? 'sign in to play it'
+    : 'the file did not load (' + (code || 'error') + ')';
+}
+// The load for this plan's file: null when the path is public or the file is already here (plan.src is its blob:).
+function lqCcLoadFor(songId, src){
+  if(typeof songFileNeedsLoad !== 'function' || !songFileNeedsLoad(src)) return null;
+  const id = songFileId(src);
+  if(lqTCcLoad && lqTCcLoad.id === id && !lqTCcLoad.err) return lqTCcLoad;
+  const L = lqTCcLoad = { song: songId, id, frac: 0, err: '', p: null };
+  L.p = songFileLoad(id, f => { L.frac = f; if(lqTCcLoad === L) lqPaintControls(); }).then(url => {
+    if(lqTCcLoad === L) lqTCcLoad = null;
+    lqPaintControls();
+    return url;
+  }, e => {
+    L.err = lqCcLoadErr(e);
+    console.warn('[live-quiz] chord-change song file: ' + L.err, e);
+    lqPaintControls();
+    throw new Error(L.err);
+  });
+  L.p.catch(() => {});   // a load started by a pick alone: its failure is the strip's line, not an unhandled rejection
+  return L;
+}
+// The strip's song button: pick it, and start loading its file if it is private.
+function lqCcPickSong(id){
+  lqTCcSong = id;
+  const tr = lqCcTrack(id);
+  if(tr && typeof snippetSrc === 'function') lqCcLoadFor(id, snippetSrc(tr, false, true));
+  lqPaintControls();
+}
+// The strip's line for a song file still loading (or failed), under the picker or beside Stop the song.
+function lqCcLoadLineHtml(songId){
+  const L = lqTCcLoad;
+  if(!L || L.song !== songId) return '';
+  if(L.err) return `<div class="lq-ctl-hint">The song cannot play yet (${escHtml(L.err)}).</div>`;
+  return `<div class="lq-ctl-hint">${escHtml(tIn('sf.loading', 'en', { pct: Math.max(0, Math.min(99, Math.floor(L.frac * 100))) }))}</div>`;
+}
+
 function lqCcPickerHtml(busy){
   const songs = LQ_CC_SONGS.map(x =>
-    `<button type="button" class="lq-ctl${x.id === lqTCcSong ? ' go' : ' ghost'}" data-cc-song="${escAttr(x.id)}" onclick="lqTCcSong=this.dataset.ccSong;lqPaintControls()">${escHtml(x.title)}</button>`).join('');
+    `<button type="button" class="lq-ctl${x.id === lqTCcSong ? ' go' : ' ghost'}" data-cc-song="${escAttr(x.id)}" onclick="lqCcPickSong(this.dataset.ccSong)">${escHtml(x.title)}</button>`).join('');
   const c = lqCcCard(lqTCcSong);
   const secs = c ? c.sections.map((S, si) =>
     `<button type="button" class="lq-ctl mark" style="--lq-c:#185fa5" onclick="lqTeacherOpenChanges(${si})"${busy}>${escHtml(S.label || ('Part ' + (si + 1)))}</button>`).join('') : '';
-  return `<div class="lq-ctl-marks">${songs}</div><div class="lq-ctl-marks">${secs}</div>`;
+  return `<div class="lq-ctl-marks">${songs}</div><div class="lq-ctl-marks">${secs}</div>` + lqCcLoadLineHtml(lqTCcSong);
 }
 function lqCcStatusHtml(){
   const st = lqTCc;
   if(!st || !lqTSession || st.key !== lqTSession.sessionId + '#' + lqTSession.qIndex) return '';
-  return st.error ? `<div class="lq-ctl-hint"><b>The song did not play</b> (${escHtml(st.error)}). Press Stop the song to close the round.</div>` : '';
+  if(st.error) return `<div class="lq-ctl-hint"><b>The song did not play</b> (${escHtml(st.error)}). Press Stop the song to close the round.</div>`;
+  return st.load && !st.audio.src ? lqCcLoadLineHtml(st.load.song) : '';
 }
 
 // Opens a round: the section's plan goes into the doc, then the clock pings, then the song.
@@ -436,16 +485,17 @@ async function lqTeacherOpenChanges(si){
   const plan = lqCcPlan(lqTCcSong, si);
   if(!plan || !plan.changes.length){ alert('That section has no chord changes to play.'); return; }
   lqCcStopAudio();
-  // Load the song now, at the click, so it is ready when the pings are done.
+  // Load the song now, at the click, so it is ready when the pings are done. A private file still loading: its src
+  // waits for the file (lqCcRun); a 'private:' path never goes into the element.
+  const load = lqCcLoadFor(lqTCcSong, plan.src);
   const audio = new Audio();
   audio.preload = 'auto';
-  audio.src = plan.src;
-  try { audio.load(); } catch(e){}
+  if(!load){ audio.src = plan.src; try { audio.load(); } catch(e){} }
   const cc = { start: plan.start, end: plan.end, changes: plan.changes, t0: null, cut: null, clk: firebase.firestore.FieldValue.serverTimestamp(), ping: 0 };
   const ok = await lqTeacherNext({ song: lqTCcSong, si: Number(si) }, { limitSec: 0, cc });
   const now = lqTSession;
   if(ok !== true || !now || now.state !== 'question'){ try { audio.removeAttribute('src'); audio.load(); } catch(e){} return; }
-  lqTCc = { key: now.sessionId + '#' + now.qIndex, audio, plan, cc: Object.assign({}, cc, { clk: null }), offset: 0, rtt: Infinity, timer: null, revealTimer: null, error: '', stopped: false };
+  lqTCc = { key: now.sessionId + '#' + now.qIndex, audio, plan, load, cc: Object.assign({}, cc, { clk: null }), offset: 0, rtt: Infinity, timer: null, revealTimer: null, error: '', stopped: false };
   lqCcRun(lqTCc);
 }
 function lqCcCurrent(st){ return !!(st && lqTCc === st && lqTSession && lqTSession.state === 'question' && st.key === lqTSession.sessionId + '#' + lqTSession.qIndex); }
@@ -497,6 +547,14 @@ async function lqCcRun(st){
       if(!Number.isFinite(st.rtt)) st.offset = 0;   // no reading came back: the console's clock stands in
     }
     if(!lqCcCurrent(st)) return;
+    if(st.load){
+      lqPaintControls();                 // "Loading the song… N%" beside Stop the song
+      const url = await st.load.p;       // a failure throws its reason: "The song did not play (…)" below
+      if(!lqCcCurrent(st) || st.stopped) return;   // Stop, or another round, while it loaded: the song never starts
+      st.audio.src = url;
+      try { st.audio.load(); } catch(e){}
+      lqPaintControls();
+    }
     await new Promise((res, rej) => {
       const a = st.audio;
       if(a.readyState >= 1) return res();
