@@ -2529,7 +2529,14 @@ const JOURNEY_TAB_COUNTS = {
    - the figure either one draws is not CA_FIGURE_BOX, or the app's
      CA_FIGURE_SIZE is not;
    - over every step of every activity, a part the step's plan names is
-     missing from either renderer's output (denominators printed).
+     missing from either renderer's output (denominators printed);
+   - a step carries a key the plan does not cover and NOT_DRAWN does not
+     allow, or its plan differs from the fields it holds; a key NOT_DRAWN
+     allows is read by one renderer only (review R1-1, R2-3);
+   - the console screen stops routing its steps through stepCard /
+     stepInnerHtml to teacherActivityStepHtml() (R1-2, R2-1);
+   - a live snippet or strum drawer no longer calls buildSnippet() /
+     buildStrum() (R2-2: a duplicate key keeps the last entry).
    ════════════════════════════════════════════════════════════════════ */
 const CA_FIGURE_BOX = [640, 244];
 function checkFigureDimensions(ctx) {
@@ -2561,7 +2568,7 @@ function checkFigureDimensions(ctx) {
   } catch { flag('img/ is unreadable — class-activity figure sizes NOT checked'); }
 
   /* 3. The two step renderers, run (see the header). */
-  let planNames = 0, synthParts = 0, realSteps = 0, realParts = 0;
+  let planNames = 0, synthParts = 0, realSteps = 0, realParts = 0, offPlan = '';
   const run = (what, code) => { try { return vm.runInContext(code, ctx); } catch (e) { flag(`1v: ${what} — ${e.message}`); return null; } };
   if (!ctx) flag('1v: the app\'s render context (0b) is unavailable — the two step renderers were NOT run');
   else {
@@ -2589,6 +2596,13 @@ function checkFigureDimensions(ctx) {
           flag('teacher.js: renderTeacherActivityDetail()\'s stepInnerHtml no longer hands each step to teacherActivityStepHtml(a,s,si,pos) — the preview the teacher sees would not draw the step plan (1v runs teacherActivityStepHtml only)');
         const uses = (detail.match(/\bstepInnerHtml\(/g) || []).length;
         if (uses < 2) flag(`teacher.js: renderTeacherActivityDetail() calls stepInnerHtml ${uses} time(s); the full list and the one-step preview should both draw through it (2)`);
+        /* The full list reaches stepInnerHtml only through stepCard (review R2-1): stepCard must call it, the
+           no-paths list must map every step through stepCard, and each path's steps and the shared tail too. */
+        const cards = (detail.match(/\bstepCard\(/g) || []).length;
+        if (!/const stepCard\s*=\s*\(\s*s\s*,\s*si\s*,\s*pos\s*\)\s*=>[^\n]*\bstepInnerHtml\(\s*s\s*,\s*si\s*,\s*pos\s*\)/.test(detail)
+            || !/const stepsHtml\s*=\s*!hasPaths\s*\?\s*\(a\.steps\s*\|\|\s*\[\]\)\.map\(\(\s*s\s*,\s*si\s*\)\s*=>\s*stepCard\(\s*s\s*,\s*si\s*,\s*si\s*\)\)/.test(detail)
+            || cards < 3)
+          flag(`teacher.js: renderTeacherActivityDetail()'s full list no longer draws every step with stepCard → stepInnerHtml (${cards} stepCard calls; want the no-paths list, each path's steps and the shared tail)`);
       }
     }
     if (P && T) {
@@ -2600,6 +2614,12 @@ function checkFigureDimensions(ctx) {
         if (miss.length) flag(`1v: ${side} has no drawer for ${miss.join(', ')} — a step field in CA_STEP_PARTS that this renderer would not draw (CLAUDE.md: a step-field change edits both renderers)`);
         if (extra.length) flag(`1v: ${side} draws ${extra.join(', ')}, which CA_STEP_PARTS does not plan — put the field in the plan (app/activities.js) so both renderers see it`);
       }
+      /* The LIVE drawers, as the browser keeps them (review R2-2: a duplicate key keeps the last entry, which
+         1d's and 1ak's text pins would not see). */
+      if (!/buildSnippet\s*\(/.test(String(P.draw.snippet)) || !/buildSnippet\s*\(/.test(String(T.draw.snippet)))
+        flag('1v: a snippet drawer (CA_STEP_PART_HTML / TEACHER_STEP_PART_HTML) no longer calls buildSnippet() — the step would lose its snippet player');
+      if (!/buildStrum\(\s*step\.strum\s*,/.test(String(P.draw.strum)) || !/buildStrum\(\s*s\.strum\s*,/.test(String(T.draw.strum)))
+        flag('1v: a strum drawer (CA_STEP_PART_HTML / TEACHER_STEP_PART_HTML) no longer calls buildStrum(<step>.strum, …)');
       if (P.size.width !== W || P.size.height !== H) flag(`1v: app.js CA_FIGURE_SIZE is ${P.size.width}x${P.size.height}, not the ${W}x${H} board every img/ca-*.svg is drawn on`);
       /* The opening tag of each part as that side draws it; '' = draws nothing. The student's round count is
          drawn in the done row (caListenRoundsRowHtml), so it is looked for there. */
@@ -2642,15 +2662,16 @@ function checkFigureDimensions(ctx) {
         }
       } catch (e) { flag(`1v: a renderer threw on the every-field step — ${e.message}`); }
       /* Every real step. */
+      const NOT_DRAWN = /^(label|text|path|figureAlt)(?:_power)?(?:_es)?$/, offPlanKeys = new Set();
       for (const a of P.acts) (a.steps || []).forEach((st, si) => {
         if (!st) return;
         realSteps++;
         /* The plan against the step itself (review R1-1, 2026-12-03): a field the step carries that no plan name
            covers is drawn by neither renderer as far as this check knows, and a plan test that hides a field
            the step has would drop it on both sides. The keys allowed outside the plan are a whitelist. */
-        const NOT_DRAWN = /^(label|text|path|figureAlt)(_power)?(_es)?$/;
         const unplanned = Object.keys(st).filter(k => !names.includes(k) && !NOT_DRAWN.test(k));
-        if (unplanned.length) flag(`1v: ${a.id} step ${si + 1} carries ${unplanned.join(', ')}, which CA_STEP_PARTS does not plan: neither renderer is checked to draw it (add it to the plan and both drawer tables, or to NOT_DRAWN here if it draws nothing)`);
+        for (const k of Object.keys(st)) { const m = NOT_DRAWN.exec(k); if (m) offPlanKeys.add(m[1]); }
+        if (unplanned.length) flag(`1v: ${a.id} step ${si + 1} carries ${unplanned.join(', ')}, which CA_STEP_PARTS does not plan: neither renderer is checked to draw it (add it to the plan and both drawer tables; NOT_DRAWN here is only for a key NEITHER renderer reads, and a key that changes how a part draws goes to that part's drawer on both sides)`);
         const present = names.filter(n => n === 'video' ? !!(st.video && st.video.id) : !!st[n]);
         if (present.join() !== P.plan(st).join()) flag(`1v: ${a.id} step ${si + 1} carries [${present.join(', ')}] but caStepPlan() gives [${P.plan(st).join(', ')}]: a CA_STEP_PARTS test hides a field the step has`);
         try {
@@ -2659,10 +2680,20 @@ function checkFigureDimensions(ctx) {
           for (const o of r.out) flag(`1v: ${a.id} step ${si + 1}: ${o}`);
         } catch (e) { flag(`1v: a renderer threw on ${a.id} step ${si + 1} — ${e.message}`); }
       });
+      /* A key allowed outside the plan must be read by both renderers or by neither (review R2-3): one read on
+         one side only is a field that changes how one renderer draws, the bug the two-renderer rule exists for. */
+      const srcOf = fns => fns.map(String).join('\n');
+      const stuSrc = srcOf([...Object.values(P.draw), P.step, run('the app has no caStepHeadText()', 'caStepHeadText')]);
+      const conSrc = srcOf([...Object.values(T.draw), T.step]);
+      offPlan = [...offPlanKeys].sort().join(', ');
+      for (const k of offPlanKeys) {
+        const re = new RegExp(`\\.${k}\\b|['"]${k}['"]`);
+        if (re.test(stuSrc) !== re.test(conSrc)) flag(`1v: step key ${k} is outside the step plan but only ${re.test(stuSrc) ? 'the student\'s card' : 'the console preview'} reads it — draw it on both sides (in the drawer of the part it changes) or on neither`);
+      }
     }
   }
 
-  if (bad === 0) ok(`${imgs} figures in module data carry width+height; ${cas ? `${cas} class-activity figures match the ${W}x${H} board` : `no img/ca-*.svg on disk (the figure part is drawn on the made-up step only)`}; both step renderers run over the ${planNames}-part step plan: an every-field step (${synthParts} parts) and ${realSteps} activity steps (${realParts} parts) drawn in full and in plan order on both sides, the figure at ${W}x${H}`);
+  if (bad === 0) ok(`${imgs} figures in module data carry width+height; ${cas ? `${cas} class-activity figures match the ${W}x${H} board` : `no img/ca-*.svg on disk (the figure part is drawn on the made-up step only)`}; both step renderers run over the ${planNames}-part step plan: an every-field step (${synthParts} parts) and ${realSteps} activity steps (${realParts} parts) drawn in full and in plan order on both sides, the figure at ${W}x${H}; the step keys outside the plan (${offPlan || 'none'}) read alike by both`);
 }
 
 /* ── 1x. Orphaned assets and content pools ──────────────────────────────
