@@ -80,6 +80,10 @@ projected stage (`?teacher=true` → **Live quiz**), its control strip and Previ
     game, on the wall clock); the console writes no `cc.clk` after `t0`, so without it a page reloaded mid-song read
     its clock off by the age of the last stamp. Cleared on sign-out (`lqCcReset`). A NEW tab mid-song still has only
     the stale stamp. checks 1di and 1cm paint this game's stage and run its Reveal writer.
+  - **A console reload mid-song is re-scored** (Jonathan, 2026-12-03: "re-score"): pagehide keeps where the song had
+    got to (`lq-cc-heard`, sessionStorage, `left: true`); the reloaded console writes `cut` there, as Stop the song
+    does, so each Chromebook scores only the changes heard, and it reveals by itself `LQ_CC_SEND_MS + LQ_CC_GRACE_MS`
+    later. No place kept (a new tab): Stop the song cuts at the wall clock's guess (now - t0) and reveals as above.
 - **"Higher or lower?"** (`hilo`, a `hilo:true` flag on a plain two-choice quiz, Jonathan 2026-11-24; its own file,
   `live-hilo.js`, loaded after `live-changes.js` on index.html only, every call into it behind a `typeof` guard). The
   CONSOLE plays two piano notes on the room speakers (real Salamander Grand recordings in `vendor/salamander-piano/`,

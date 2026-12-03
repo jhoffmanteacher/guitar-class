@@ -21,6 +21,9 @@
    puts in an <audio> is a public path or a loaded blob:, never 'private:<id>'; picking a private song starts its load;
    a round opened while it loads opens, and its song starts once the file is here, only if the round is still current;
    a failed load is the strip's line.
+   A console reload mid-song (2026-12-03, "re-score"): the reloaded console cuts the round where the room stopped hearing
+   it (kept on pagehide), once, and reveals by itself; a duplicated tab, another round's place, a song that never
+   started or a Preview cut nothing; Stop the song with no place kept cuts once at the wall clock's guess.
    Prints one line per song and a summary with denominators. */
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
@@ -372,7 +375,104 @@ let songCases = 0;
   box.console = realConsole;
 }
 
+/* A console reload mid-song (Jonathan, 2026-12-03: "re-score"). The reloaded console cuts the round where the room
+   stopped hearing it (kept on pagehide), once, and reveals by itself after the Chromebooks have sent; a duplicated tab,
+   another round's place or a song that never started cuts nothing; Stop the song with no place kept cuts at the wall
+   clock's guess, once. */
+let reloadCases = 0;
+{
+  const rc = (cond, msg) => { reloadCases++; ok(cond, msg); };
+  const has = G(`typeof lqCcResumeAfterReload === 'function' && typeof lqCcKeepHeard === 'function'`);
+  rc(has, 'live-changes.js has lqCcKeepHeard (pagehide) and lqCcResumeAfterReload (the reloaded console)');
+  rc(/addEventListener\('pagehide', lqCcKeepHeard\)/.test(read('live-changes.js')) && /lqCcResumeAfterReload\(\)/.test(read('live-quiz-teacher.js')), 'pagehide keeps the place, and the console\'s session listener calls lqCcResumeAfterReload');
+  if (has) {
+    const plan = G(`lqCcPlan('the-cure', 0)`);
+    const store = new Map();
+    box.sessionStorage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
+    const timers = [];
+    box.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; };
+    const fire = () => { const t = timers.splice(0); t.forEach(x => x.fn()); return t; };
+    const sets = [], writes = [];
+    box.__sets = sets; box.__writes = writes;
+    box.firebase = { firestore: { FieldValue: { serverTimestamp: () => ({ stamp: true }) } } };
+    let wall = 0;
+    box.Date = Object.assign(function (...a) { return new Date(...a); }, { now: () => wall });
+    run(`lqTPreview = false; lqTBusy = false; lqTAnswers = [];
+      lqEnsureDb = () => Promise.resolve(); lqDoc = () => ({ set: (p) => { __sets.push(p); return Promise.resolve(); } });
+      lqWrite = (patch) => { __writes.push(patch); return Promise.resolve(true); };`, 'reload-stubs');
+    const flush = async () => { for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)); };
+    const T0 = 1_800_000_000_000, mid = Math.round(((plan.start + plan.end) / 2) * 1000) / 1000;
+    const before = plan.changes.filter(t => t < mid).length;
+    const doc = (extra) => Object.assign({ sessionId: 'lq-r', quizId: 'changes', state: 'question', qIndex: 1, scores: {},
+      cc: { start: plan.start, end: plan.end, changes: plan.changes, t0: T0, cut: null, ping: 3 } }, extra || {});
+    const fresh = () => { sets.length = 0; writes.length = 0; timers.length = 0; store.clear(); run(`lqCcResumedKey = null; lqTCc = null;`, 'fresh'); };
+    // The old page: the song is at `mid` when the teacher reloads.
+    fresh();
+    box.__d = doc();
+    run(`lqTSession = __d; lqTCc = { key: 'lq-r#1', heard: ${mid}, stopped: false, audio: {}, cc: __d.cc }; lqCcKeepHeard();`, 'old-page');
+    const kept = JSON.parse(store.get('lq-cc-heard') || 'null');
+    rc(kept && kept.key === 'lq-r#1' && kept.pos === mid && kept.left === true, `pagehide keeps where the song was (${JSON.stringify(kept)})`);
+    // The reloaded page: no song, the same round still open.
+    run(`lqTCc = null; lqTSession = __d; lqCcResumeAfterReload();`, 'reloaded'); await flush();
+    const cut = sets[0] && sets[0].cc && sets[0].cc.cut;
+    rc(sets.length === 1 && cut === mid, `the reloaded console cuts the round where the room stopped hearing it (${sets.length} write(s), cut ${cut}, wanted ${mid})`);
+    rc(sets[0] && sets[0].cc.t0 === T0 && sets[0].cc.changes.length === plan.changes.length && sets[0].cc.start === plan.start, 'the cut keeps t0, the start and the changes');
+    rc(!store.has('lq-cc-heard'), 'the kept place is used once and removed');
+    rc(G(`lqCcCounted(${JSON.stringify(Object.assign({}, doc().cc, { cut: mid }))}).length`) === before && before < plan.changes.length, `the round now counts the ${before} changes before the cut, not all ${plan.changes.length}`);
+    run(`lqTSession = Object.assign({}, __d, { cc: Object.assign({}, __d.cc, { cut: ${mid} }) }); lqCcResumeAfterReload();`, 'again'); await flush();
+    rc(sets.length === 1, `a second snapshot writes nothing more (${sets.length} write(s))`);
+    const due = timers.map(t => t.ms);
+    rc(due.length === 1 && due[0] === G('LQ_CC_SEND_MS + LQ_CC_GRACE_MS'), `one Reveal is set for after the Chromebooks send (${JSON.stringify(due)})`);
+    box.__a = [{ uid: 'uid-R', name: 'Test R', sessionId: 'lq-r', qIndex: 1, choice: `cc:${before}/${before}/0`, ms: 0 }];
+    run(`lqTAnswers = __a;`, 'answers');
+    fire(); await flush();
+    const rv = writes.find(w => w.state === 'reveal');
+    rc(!!rv && rv.tally && rv.tally.changes === before && rv.scores['uid-R'] && rv.scores['uid-R'].pts === 1000, `the Reveal comes by itself, scored against the ${before} changes heard (${JSON.stringify(rv && rv.tally)}, pts ${rv && rv.scores['uid-R'] && rv.scores['uid-R'].pts})`);
+    // A duplicated tab: the place is copied, but its tab never left.
+    fresh();
+    store.set('lq-cc-heard', JSON.stringify({ key: 'lq-r#1', pos: mid }));
+    run(`lqTSession = __d; lqCcResumeAfterReload();`, 'dup'); await flush();
+    rc(sets.length === 0 && timers.length === 0, `a duplicated tab (no "left") cuts nothing (${sets.length} write(s), ${timers.length} timer(s))`);
+    // Another round's place.
+    fresh();
+    store.set('lq-cc-heard', JSON.stringify({ key: 'lq-r#0', pos: mid, left: true }));
+    run(`lqTSession = __d; lqCcResumeAfterReload();`, 'other'); await flush();
+    rc(sets.length === 0 && timers.length === 0, `an earlier round's place cuts nothing (${sets.length} write(s))`);
+    // The song had played past the end: no cut, but the Reveal still comes by itself.
+    fresh();
+    store.set('lq-cc-heard', JSON.stringify({ key: 'lq-r#1', pos: plan.end + 0.4, left: true }));
+    run(`lqTSession = __d; lqCcResumeAfterReload();`, 'past-end'); await flush();
+    rc(sets.length === 0 && timers.length === 1, `a reload after the section ended writes no cut and still reveals (${sets.length} write(s), ${timers.length} timer(s))`);
+    // The song never started (no t0): nothing to cut, nobody counting.
+    fresh();
+    box.__d0 = doc({ cc: Object.assign({}, doc().cc, { t0: null }) });
+    store.set('lq-cc-heard', JSON.stringify({ key: 'lq-r#1', pos: mid, left: true }));
+    run(`lqTSession = __d0; lqCcResumeAfterReload();`, 'no-t0'); await flush();
+    rc(sets.length === 0 && timers.length === 0, `a song that never started cuts nothing (${sets.length} write(s))`);
+    // A preview never picks up a real round's place.
+    fresh();
+    store.set('lq-cc-heard', JSON.stringify({ key: 'lq-r#1', pos: mid, left: true }));
+    run(`lqTPreview = true; lqTSession = __d; lqCcResumeAfterReload(); lqTPreview = false;`, 'preview'); await flush();
+    rc(sets.length === 0, 'a Preview on the console cuts nothing');
+    // Stop the song on a console with no place kept (a new tab): it cuts at the wall clock's guess, once, then reveals later.
+    fresh();
+    wall = T0 + mid * 1000;
+    run(`lqTSession = __d;`, 'stop-setup');
+    await G('lqTeacherCcStop()'); await flush();
+    await G('lqTeacherCcStop()'); await flush();
+    rc(sets.length === 1 && sets[0].cc.cut === mid && writes.length === 0, `Stop with no song here cuts once at the guess and does not reveal at once (${sets.length} write(s), cut ${sets[0] && sets[0].cc.cut}, ${writes.length} reveal(s) now)`);
+    rc(timers.length === 1, `…and its Reveal waits for the Chromebooks (${timers.length} timer(s))`);
+    // Stop with no song when it never started: reveals at once, as before.
+    fresh();
+    run(`lqTSession = __d0;`, 'stop-no-t0');
+    await G('lqTeacherCcStop()'); await flush();
+    rc(sets.length === 0 && writes.some(w => w.state === 'reveal'), `Stop when the song never started reveals at once (${writes.length} write(s))`);
+    box.setTimeout = noop;
+  }
+}
+
 console.log(`live-changes-sim: the console's song: ${songCases} cases (a private song file loads before it plays)`);
+console.log(`live-changes-sim: a console reload mid-song: ${reloadCases} cases (cut where the room stopped, once; Reveal by itself)`);
 console.log(`live-changes-sim: who counts and reload: clock error after a reload mid-song ${Number.isFinite(clockErrMs) ? clockErrMs.toFixed(0) : '?'} ms`);
 console.log(`live-changes-sim: ${sections} sections over ${songs.length} songs, ${changesTotal} chord changes; closest two ${minGap.toFixed(3)} s apart; ${cases - fails} of ${cases} cases pass`);
 process.exit(fails ? 1 : 0);

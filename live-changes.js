@@ -605,6 +605,7 @@ function lqCcWatch(st){
   // A watch whose round is over stops itself only: it must never silence a later round (lqTCc is then another st).
   if(!lqCcCurrent(st)){ clearInterval(st.timer); st.timer = null; if(lqTCc === st) lqCcStopAudio(); return; }
   const a = st.audio, end = lqCcEnd(st.cc);
+  st.heard = Math.min(a.currentTime, end);   // where the room has got to: kept on pagehide (lqCcKeepHeard)
   const bar = document.getElementById('lq-cc-prog');
   if(bar) bar.style.width = lqCcProgressPct(st).toFixed(1) + '%';
   if(a.ended || a.currentTime >= end + LQ_CC_TAIL) lqCcFinish(st);
@@ -614,7 +615,7 @@ function lqCcFinish(st){
   if(st.stopped) return;
   st.stopped = true;
   if(st.timer){ clearInterval(st.timer); st.timer = null; }
-  try { st.audio.pause(); } catch(e){}
+  try { st.heard = Math.min(st.audio.currentTime, lqCcEnd(st.cc)); st.audio.pause(); } catch(e){}
   const bar = document.getElementById('lq-cc-prog');
   if(bar) bar.style.width = '100%';
   st.revealTimer = setTimeout(() => {
@@ -632,12 +633,77 @@ async function lqTeacherCcStop(){
   const st = lqTCc;
   const s = lqTSession;
   if(!s || s.state !== 'question' || lqType(lqQuiz(s.quizId)) !== 'changes') return;
-  if(!lqCcCurrent(st)){ if(!lqTBusy) lqTeacherRevealChanges(); return; }   // nothing playing here (a reload): reveal what arrived
+  if(!lqCcCurrent(st)){ lqCcStopNotPlaying(s); return; }   // nothing playing here (a reload, another tab): see below
   if(st.stopped) return;
   const at = st.audio && !st.audio.paused ? st.audio.currentTime : st.plan.start;
   try { await lqCcWrite(st, { cut: Math.round(Math.max(st.plan.start, at) * 1000) / 1000 }); } catch(e){ console.warn('[live-quiz] could not save the stop', e); }
   lqCcFinish(st);
 }
+/* A CONSOLE RELOAD MID-SONG (Jonathan, 2026-12-03: "re-score"). A reload silences the song, but the doc still says
+   the whole section plays: every Chromebook waited for the section's end, and Reveal scored each student against
+   changes the room never heard (and never came by itself: the reloaded page has no song to finish). Now:
+   - While the song plays, lqCcWatch keeps where the room has got to (st.heard). On pagehide (a reload, a closed tab)
+     that place goes into sessionStorage (`lq-cc-heard`, this tab only; a reload keeps it) with `left: true`.
+   - The reloaded console, on a snapshot of the same round still open (lqCcResumeAfterReload, from the teacher's
+     session listener), writes `cut` = that place, exactly as Stop the song does, unless the song had already passed
+     the end or a Stop had already cut it. Every Chromebook then scores only the changes before the cut and sends at
+     once (its send time, t0 + the end + LQ_CC_SEND_MS, is past), and the console reveals by itself
+     LQ_CC_SEND_MS + LQ_CC_GRACE_MS later, as it does after a song that played to the end.
+   - A duplicated tab copies sessionStorage, but the tab it came from never left: no `left`, nothing happens, and that
+     tab's own song ends the round.
+   - No kept place (a new tab, another computer, a crash): Stop the song cuts at the console's best guess of where
+     the song would be now, (wall clock - t0), then waits the same time before Reveal (lqCcStopNotPlaying). Before,
+     that Stop revealed at once, before any Chromebook had sent, and everyone scored 0.
+   Nothing about it names a student; only `cc.cut` is written, the same field Stop the song writes. */
+const LQ_CC_HEARD_KEY = 'lq-cc-heard';
+let lqCcResumedKey = null;   // the round this page has already picked up after a reload (once)
+function lqCcKeepHeard(){
+  const st = lqTCc;
+  if(!st || lqTPreview || !Number.isFinite(st.heard)) return;
+  try { sessionStorage.setItem(LQ_CC_HEARD_KEY, JSON.stringify({ key: st.key, pos: st.heard, left: true })); } catch(e){}
+}
+if(typeof addEventListener === 'function') addEventListener('pagehide', lqCcKeepHeard);
+function lqCcResumeAfterReload(){
+  const s = lqTSession;
+  if(lqTPreview || !s || s.state !== 'question' || lqType(lqQuiz(s.quizId)) !== 'changes') return;
+  const key = s.sessionId + '#' + s.qIndex;
+  if(lqCcResumedKey === key || (lqTCc && lqTCc.key === key)) return;
+  let v = null;
+  try { v = JSON.parse(sessionStorage.getItem(LQ_CC_HEARD_KEY) || 'null'); } catch(e){ v = null; }
+  if(!v || v.key !== key || v.left !== true || !Number.isFinite(Number(v.pos))) return;
+  lqCcResumedKey = key;
+  try { sessionStorage.removeItem(LQ_CC_HEARD_KEY); } catch(e){}
+  const cc = s.cc || {};
+  if(!(Number(cc.t0) > 0)) return;   // the song never started: no Chromebook is counting; Stop the song closes it
+  lqCcCutThenReveal(s, Number(v.pos));
+}
+// Writes the cut (when the round has none and `pos` is before the end), then reveals once the Chromebooks have sent.
+function lqCcCutThenReveal(s, pos){
+  const key = s.sessionId + '#' + s.qIndex, cc = s.cc || {};
+  const start = Number(cc.start) || 0, end = lqCcEnd(cc);
+  const reveal = () => setTimeout(function again(){
+    const now = lqTSession;
+    if(!now || now.state !== 'question' || now.sessionId + '#' + now.qIndex !== key) return;
+    if(lqTBusy){ setTimeout(again, 250); return; }
+    lqTeacherRevealChanges();
+  }, LQ_CC_SEND_MS + LQ_CC_GRACE_MS);
+  if(cc.cut != null || !(pos < end)){ reveal(); return; }
+  const cut = Math.round(Math.max(start, pos) * 1000) / 1000;
+  const st = { key, cc: Object.assign({}, cc, { clk: null }), ping: Number(cc.ping) || 0 };
+  lqCcWrite(st, { cut }).then(reveal, e => {
+    console.warn('[live-quiz] could not save where the song stopped', e);
+    if(lqCcResumedKey === key) lqCcResumedKey = null;   // the next snapshot tries again
+  });
+}
+// Stop the song with no song playing on this page: cut where the song would be now, then reveal as above.
+function lqCcStopNotPlaying(s){
+  if(lqTBusy || lqCcResumedKey === s.sessionId + '#' + s.qIndex) return;   // already cut: its Reveal is on its way
+  const cc = s.cc || {}, t0 = Number(cc.t0);
+  if(!(t0 > 0)){ lqTeacherRevealChanges(); return; }   // the song never started: nothing to wait for
+  lqCcResumedKey = s.sessionId + '#' + s.qIndex;
+  lqCcCutThenReveal(s, (Date.now() - t0) / 1000);
+}
+
 // Silences the console's song and drops its timers. Every way out of a round calls it.
 function lqCcStopAudio(){
   const st = lqTCc;

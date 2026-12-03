@@ -6928,7 +6928,7 @@ const PRECACHED_EXTRA_COUNT = 7;   // 6 + fonts/rubik-mono-one-top5.woff2 (the T
    points, the Stop, the overlap in Sweet Child's C D G bars) and one round end to end on made-up clocks (a Chromebook
    37 s off with 40-400 ms delays, its one send, the console's Reveal, no name in the public scores). About 1 s.
    ════════════════════════════════════════════════════════════════════ */
-const LIVE_CHANGES_SIM_PIN = 417;   // the sim's cases (2026-12-03, review B2 R2-3: a failed load tried again, each piece repaints the strip; was 415 unpinned, its always-true "paints > 0" dropped)
+const LIVE_CHANGES_SIM_PIN = 435;   // the sim's cases (2026-12-03: 18 console-reload re-score cases added, was 417; earlier: review B2 R2-3: a failed load tried again, each piece repaints the strip; was 415 unpinned, its always-true "paints > 0" dropped)
 function checkLiveChanges() {
   head('1ey. Hear the Chord Change: the real game code on every section of its three songs (tools/live-changes-sim.mjs)');
   const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'live-changes-sim.mjs')], { encoding: 'utf8', timeout: 60000 });

@@ -245,6 +245,7 @@ function lqTeacherListen(){
       if(typeof teacherView !== 'undefined' && teacherView === 'livequiz'){ lqPaintStage(); lqPaintControls(); }
       lqStageSyncTick();
       lqTArmAutoReveal();
+      if(typeof lqCcResumeAfterReload === 'function') lqCcResumeAfterReload();   // Hear the Chord Change after a console reload (live-changes.js)
     }, e => { console.warn('[live-quiz] teacher session listener stopped', e); lqTUnsubDoc = null; });
     if(!lqTUnsubAns) lqTUnsubAns = lqDoc().collection('answers').onSnapshot(snap => {
       lqTAnswers = snap.docs.map(d => d.data() || {});

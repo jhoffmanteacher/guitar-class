@@ -301,12 +301,9 @@ before 2026-11-19, with the decisions that bind (the stopped-game headline, the 
 top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-history-to-2026-11-18.md`, section 2.
 
 - [ ] **Review findings left after the 2026-12-03 clear-out** (the Monday 2026-11-30 Fable review, the Friday checks of
-  2026-11-23 and 2026-11-30; the rest were fixed 2026-12-03, see "Recently shipped"). Calls for Jonathan:
-  - `live-changes.js` ~577: a console reload mid-song scores the chord-change round against the whole section. Needs a design.
-  - Song builder: at capo 3 or more, 43 of 108 root × capo pairs have no power-chord spot under the cap (the Level row
-    now says so). Add a D-string root spot (D5 = x x 0 2 3 x)?
-  - `tabs/luna.html` ~255 names the easy F "Fmaj7" where the song's chart says F; Module 8 video step ES "con el
-    maestro" can read as the class teacher (the video's teacher is meant).
+  2026-11-23 and 2026-11-30; the rest were fixed 2026-12-03, see "Recently shipped"). Jonathan, 2026-12-03: a console
+  reload mid-song is re-scored (shipped); NO D-string power-chord spot for capo songs; Luna's "Fmaj7" and Module 8's
+  "con el maestro" stay as they are. Still open:
   - A late sign-in load (`progressLoadRetryBusy`) no longer waits for a kept Record mine take: the redraw strands it
     (Play mine goes off). Saved reps were judged to outrank a take that is never saved.
   - The Saw chase band (`7f719aad`) adds about 60 px under every Reveal on the stage; no 1366×657 shot with the switch

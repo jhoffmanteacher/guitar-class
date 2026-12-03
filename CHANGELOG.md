@@ -5,6 +5,10 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-03 — "Hear the chord change" counts only what the room heard
+
+- **If your teacher's screen reloads while a "Hear the chord change" song is playing, the round is scored on the part you heard.** Before, it counted every chord change in the section, even the ones after the music stopped, and the round did not end by itself.
+
 ## 2026-12-03 — "All Along the Watchtower" loads after you sign in
 
 - **The Watchtower recordings now load after you sign in**, like the other recorded songs. The first time on each Chromebook you see "Loading the song… 40%" for a few seconds, then it plays. After that it plays right away.
