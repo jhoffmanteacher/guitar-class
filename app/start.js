@@ -170,12 +170,17 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
          before it set its next look: the tab stayed on the old build for the rest of its life. Now a throw counts as
          busy, because it cannot tell that nothing is mid-way and a reload is the one step that cannot be taken back,
          but only inside SW_RELOAD_MAX_WAIT like every other reason, so a test that keeps throwing never holds for
-         good. Warned once, not every 1.5 s. */
+         good. Warned, and sent to the error log, once, not every 1.5 s. */
       let busyThrew = false;
       const busyNow = () => {
         try { return busyReason(); }
         catch (e) {
-          if (!busyThrew) { busyThrew = true; console.warn('[guitar-class] the update reload could not tell if the page is busy: waiting, at most until the 5-minute cap', e); }
+          if (!busyThrew) {
+            busyThrew = true;
+            console.warn('[guitar-class] the update reload could not tell if the page is busy: waiting, at most until the 5-minute cap', e);
+            // To the error log, as the unhandled rejection it used to be (app/boot.js unhandledrejection), once.
+            try { if (typeof SITE_ERRORS !== 'undefined') SITE_ERRORS.report('rejection', { reason: e }); } catch (_) { /* the log is best-effort */ }
+          }
           return 'unknown';
         }
       };
