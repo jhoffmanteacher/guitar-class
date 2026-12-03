@@ -608,19 +608,16 @@ function caModFoldHtml(fold, sec, headHtml, cardsHtml, cards, newest, swap){
   return `<details class="ca-mod-fold" ${open ? 'open' : ''} data-fold-key="${escAttr(key)}" ontoggle="caOnModFoldToggle(this)">${summary}${cardsHtml}</details>`;
 }
 /* A fold closed by its heading (a module's fold, Unfinished, Completed) hides the cards in it but leaves them open:
-   whatever they run stops here, as a card's own close does (caOnToggle): its song, a snippet, "Play mine", a song
-   still loading, and its drill rounds (caStopRoundsIn: an Echo phrase, a Spot the mistake line, a Note Call round...),
-   which would otherwise play on behind the closed fold. */
-function caFoldClosed(details){
-  if(snipState && details.contains(snipState.card)) snipStop();
-  if(pcState && details.contains(pcState.root)) pcStop();
-  if(typeof pcRecPlayer !== 'undefined' && pcRecPlayer && details.contains(pcRecPlayer.root)) pcRecStopPlayer();   // "Play mine" (its <audio> is off the page)
-  songFileCancelWaitIn(details);     // a song still loading in it (SONG FILES)
-  caStopRoundsIn(details);
-}
+   whatever they run stops here, as on a card's own close (caOnToggle), its drill rounds too (caStopRoundsIn: an Echo
+   phrase, a Spot the mistake line, a Note Call round...), which would otherwise play on behind the closed fold. The
+   same lines are in all three handlers (no shared helper: checks.mjs 1dx counts one songFileCancelWaitIn() per close). */
 function caOnModFoldToggle(details){
   caModFoldOpen[details.dataset.foldKey] = details.open;
-  if(!details.open) caFoldClosed(details);
+  if(!details.open && snipState && details.contains(snipState.card)) snipStop();
+  if(!details.open && pcState && details.contains(pcState.root)) pcStop();
+  if(!details.open && typeof pcRecPlayer !== 'undefined' && pcRecPlayer && details.contains(pcRecPlayer.root)) pcRecStopPlayer();   // "Play mine" (its <audio> is off the page)
+  if(!details.open) songFileCancelWaitIn(details);     // a song still loading in it (SONG FILES)
+  if(!details.open) caStopRoundsIn(details);           // its drill rounds (app/activities-2.js)
 }
 /* ── "Unfinished activities" — every pending card except the Today hero,
    wrapped in ONE fold (item 2f). OPEN by default (Jonathan, 2026-10-02);
@@ -629,7 +626,11 @@ function caOnModFoldToggle(details){
 let caTodoOpen = true;
 function caOnTodoToggle(details){
   caTodoOpen = details.open;
-  if(!details.open) caFoldClosed(details);
+  if(!details.open && snipState && details.contains(snipState.card)) snipStop();
+  if(!details.open && pcState && details.contains(pcState.root)) pcStop();
+  if(!details.open && typeof pcRecPlayer !== 'undefined' && pcRecPlayer && details.contains(pcRecPlayer.root)) pcRecStopPlayer();   // "Play mine" (its <audio> is off the page)
+  if(!details.open) songFileCancelWaitIn(details);     // a song still loading in it (SONG FILES)
+  if(!details.open) caStopRoundsIn(details);           // its drill rounds (app/activities-2.js)
 }
 function caTodoGroupHtml(bodyHtml, count, openInside){
   const open = caTodoOpen || openInside;
@@ -660,7 +661,11 @@ function caFinishedGroupHtml(finishedGroups, finishedFlat, byId, swap){
 }
 function caOnFinishedToggle(details){
   caFinishedOpen = details.open;
-  if(!details.open) caFoldClosed(details);
+  if(!details.open && snipState && details.contains(snipState.card)) snipStop();
+  if(!details.open && pcState && details.contains(pcState.root)) pcStop();
+  if(!details.open && typeof pcRecPlayer !== 'undefined' && pcRecPlayer && details.contains(pcRecPlayer.root)) pcRecStopPlayer();   // "Play mine" (its <audio> is off the page)
+  if(!details.open) songFileCancelWaitIn(details);     // a song still loading in it (SONG FILES)
+  if(!details.open) caStopRoundsIn(details);           // its drill rounds (app/activities-2.js)
 }
 
 /* ── "Since your last visit" (Jonathan, 2026-11-13: a catch-up aid for a

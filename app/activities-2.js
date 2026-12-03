@@ -336,7 +336,7 @@ function printActivity(ev, id){
 // renderer doesn't have to pull in station-card CSS classes for one icon.
 const TCK_CHECK_SVG_INLINE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px"><path d="M5 12l5 5L19 7"/></svg>';
 /* Everything a card runs on its own steps ends when that card closes (by its title, "All activities", another card) or
-   a fold closes over it (a module's fold, Unfinished, Completed: caFoldClosed, app/activities-list.js):
+   a fold closes over it (a module's fold, Unfinished, Completed: their handlers in app/activities-list.js):
    a Shuffle, Card Deck or Ear Spark round goes back to its Start screen (app/drills.js), a Note Call, Call the chord or
    Name the power chord round ends (app/drills-call.js), an Echo phrase stops (app/echo.js), a Spot the mistake line stops (app/drills-spot.js), and a Play tab line stops (stopPlaySeqIn, app/shell.js). Out of
    sight, a round left running holds the update reload and the sign-in read's retry, and a Note Call or Call the chord

@@ -76,7 +76,7 @@
    (railModuleReview), In class / Songs / My progress / Games (goExploreHash), the tab hidden (visibilitychange),
    the language (toggleTranslate), sign out (signOut: the page reloads, which kills everything), the step closed in
    the ladder (toggleStepOpen, tab lines only). On a card: closed by its title (details.open = false -> caOnToggle),
-   the fold it sits in closed (close-fold: caFoldClosed; another card dated a day later is Today's card), "All
+   the fold it sits in closed (close-fold: caOnModFoldToggle / caOnTodoToggle; another card dated a day later is Today's card), "All
    activities" (caCloseOpen), another card, back to Modules (exitExploreHash), Songs, My progress, Games, hidden,
    language, sign out. On the console: a real game going live from another console, another console ending the game
    (a liveQuiz/current write), another console view, leaving Preview. The Coach past its cap: no way out ("the-cap").
