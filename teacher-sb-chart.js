@@ -417,7 +417,10 @@ function sbSongOf(d){
   const needFull = lv.versions !== 'power', needPower = lv.versions !== 'full';
   sbChartChords(ch.sections).forEach(n => {
     const sh = sbShapeOf(n), imp = ch.shapes && bsOwn(ch.shapes, n) && bsIsObj(ch.shapes[n]) ? ch.shapes[n] : null;
-    if(imp) chords[n] = { full: imp.full || (needFull && sh ? sh.full : null), power: imp.power || (needPower && sh ? sh.power : null) };
+    /* A 5 chord's full shape IS its power shape: the one an imported 5 chord lacks is the other one it has, not the
+       builder's pick, so both versions sit where "Where the power chords sit" shows (Friday check 2026-11-30). */
+    const cn = bsChordName(n), five = !!cn && cn.q === '5';
+    if(imp) chords[n] = { full: imp.full || (needFull ? (five && imp.power) || (sh ? sh.full : null) : null), power: imp.power || (needPower ? (five && imp.full) || (sh ? sh.power : null) : null) };
     else if(sh) chords[n] = { full: sh.full, power: sh.power };
     /* Where the power chord sits (sbPowerShapeFor): never above fret 10. A 5 chord's full shape is its power shape. */
     const c = chords[n];
@@ -622,12 +625,18 @@ function sbPowerRowsHtml(d, off){
     if(seen[pn]) return;
     seen[pn] = 1;
     const own = ch.shapes && bsOwn(ch.shapes, n) && bsIsObj(ch.shapes[n]) ? ch.shapes[n] : null, sh = sbShapeOf(n);
-    const imp = own ? (own.power || (c.q === '5' ? own.full : null) || null) : null;   // a Full-only 5 chord: its .full IS the power shape (Friday check 2026-11-30)
+    /* A 5 chord's .full IS its power shape (sbSongOf): on a Full-only card the row shows the full shape the card plays,
+       otherwise the power one (Friday check 2026-11-30). */
+    const imp = !own ? null : c.q !== '5' ? own.power || null : (lv.versions === 'full' ? own.full || own.power : own.power || own.full) || null;
     const have = imp || (sh && sh.power), now = sbPowerShapeFor(n, have, ch.powerAt), at = sbSpotOf(c.pc, now);
     const moved = sbFretsTooHigh(have) && !(ch.powerAt && bsOwn(ch.powerAt, pn))
       ? `<span class="sb-hint" style="margin:0">Was at fret ${Math.min(...have.frets.filter(f => typeof f === 'number'))}: moved under fret ${SB_POWER_MAX_FRET + 1}.</span>` : '';
+    /* Both versions of an imported 5 chord whose two shapes differ: the row is the power one, so it says the full one is elsewhere. */
+    const fullAway = c.q === '5' && lv.versions === 'both' && own && own.full && own.power
+      && JSON.stringify(sbPowerShapeFor(n, own.full, ch.powerAt).frets) !== JSON.stringify(now.frets)
+      ? '<span class="sb-hint" style="margin:0">The full-chord version keeps its own spot from the imported song.</span>' : '';
     const btns = sbPowerSpots(c.pc).map(o => `<button type="button" class="${o.at === at ? 'on' : ''}" data-sb-act="level-power" data-sb-chord="${escAttr(pn)}" data-sb-v="${o.at}" aria-pressed="${o.at === at}"${off}>${escHtml(sbSpotLabel(o.at))}</button>`).join('');
-    rows.push(`<div class="sb-row"><b style="min-width:3em">${escHtml(pn)}</b><span class="sb-seg">${btns}</span>${at ? '' : '<span class="sb-hint" style="margin:0">Its own shape from the imported song.</span>'}${moved}</div>`);
+    rows.push(`<div class="sb-row"><b style="min-width:3em">${escHtml(pn)}</b><span class="sb-seg">${btns}</span>${at ? '' : '<span class="sb-hint" style="margin:0">Its own shape from the imported song.</span>'}${moved}${fullAway}</div>`);
   });
   if(!rows.length) return '';
   return `<div class="sb-h">Where the power chords sit</div>${rows.join('')}<p class="sb-hint">The tab shows this spot. Nothing goes above fret ${SB_POWER_MAX_FRET}: the classical guitars cannot reach higher.</p>`;

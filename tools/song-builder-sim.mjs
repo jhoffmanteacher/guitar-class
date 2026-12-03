@@ -665,6 +665,30 @@ async function chartCases(consoleSrc, check){
       !bad.length && moved === '[null,7,9,9,null,null]' && movedE === moved && picked === '[0,2,2,null,null,null]' && kept === '[3,5,5,null,null,null]' && junk === kept,
       bad.join('; ') || JSON.stringify({ moved, movedE, picked, kept, junk }));
   }
+  /* the power row of an imported chord (Friday check 2026-11-30, then rf-console 2026-12-03): for A5, A and Am imported
+     with a power shape only, a full shape only, or both (A5's two at different spots), at Full / Power / Both, the spot
+     the Level row selects is the one every version of the card plays (a 5 chord's full shape IS its power shape), or
+     the row says the full version keeps its own spot */
+  {
+    const A0 = { frets: [null, 0, 2, 2, null, null] }, E5 = { frets: [5, 7, 7, null, null, null] };
+    const off = []; let n = 0;
+    for(const name of ['A5', 'A', 'Am']) for(const own of ['power', 'full', 'both']) for(const v of ['full', 'power', 'both']){
+      const is5 = name === 'A5';
+      if(!is5 && v === 'full') continue;
+      n++;
+      const shapes = {};
+      if(own !== 'full') shapes.power = A0;
+      if(own !== 'power') shapes.full = is5 ? (own === 'both' ? E5 : A0) : run('sbShapeOf')(name).full;
+      const d = { beat: { meter: '4/4', bpm: 100, anchor: 0.5, pins: [] }, chart: { meter: '4/4', sections: [{ name: 'verse', bars: [name, name] }], shapes: { [name]: shapes } }, level: v === 'both' ? { versions: 'both', start: 'full' } : { versions: v } };
+      const html = run('sbPowerRowsHtml')(d, ''), m = /class="on"[^>]*data-sb-v="([^"]+)"/.exec(html), rowAt = m ? m[1] : '';
+      const c = JSON.parse(JSON.stringify(run('sbSongOf')(d))).chords[name], away = /full-chord version keeps/.test(html);
+      const shown = (v !== 'power' && is5 ? [['full', c.full]] : []).concat(v !== 'full' ? [['power', c.power]] : []);
+      const wrong = shown.filter(([k, sh]) => run('sbSpotOf')(9, sh) !== rowAt && !(away && k === 'full'));
+      if(wrong.length || !rowAt) off.push(`${name} own ${own} at ${v}: row ${rowAt || '-'}, card ${shown.map(([k, sh]) => k + ' ' + run('sbSpotOf')(9, sh)).join(' / ')}`);
+    }
+    check(`power row: an imported A5 / A / Am (power shape only, full only, both) at Full / Power / Both: the row selects the spot the card plays (${n - off.length} of ${n})`,
+      n === 21 && !off.length, off.join('; '));
+  }
 
   /* every accepted chart is a song the validator passes, and renders as the real card */
   {
