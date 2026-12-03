@@ -1583,6 +1583,8 @@ const LIVE_HOLD = [
   ['console: an open Spot the mistake round', true, LIVE_T() + `lqSpRound = { key: 'gc-live-t#3' };`, true, 'lqSpRound = null'],
   ['console: a timed question, its clock running', true, LIVE_T(`{ limitSec: 30 }`) + `lqTQOpenedAt = performance.now();`, true, 'lqTQOpenedAt = performance.now() - 60000'],
   ['console: a timed question, its time up', true, LIVE_T(`{ limitSec: 5 }`) + `lqTQOpenedAt = performance.now() - 60000;`, false],
+  ['console: a timed question past its clock, its auto-Reveal still armed (review R2-1)', true, LIVE_T(`{ limitSec: 5 }`) + `lqTQOpenedAt = performance.now() - 6000; lqTAutoTimer = 1;`, true, 'lqTAutoTimer = null'],
+  ['console: a timed question past its clock, a write of the strip in flight (review R2-1)', true, LIVE_T(`{ limitSec: 5 }`) + `lqTQOpenedAt = performance.now() - 60000; lqTBusy = true;`, true, 'lqTBusy = false'],
   ['console: an untimed question with no pair kept', true, LIVE_T(), false],
 ];
 async function liveHoldCheck(verbose) {

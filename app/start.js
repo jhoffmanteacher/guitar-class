@@ -165,6 +165,9 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         const tq = typeof lqTSession !== 'undefined' && lqTSession && lqTSession.state === 'question' ? lqTSession : null;
         if (tq && ((typeof lqHlCurrent === 'function' && lqHlCurrent(tq)) || (typeof lqSmCurrent === 'function' && lqSmCurrent(tq)) || (typeof lqSpCurrent === 'function' && lqSpCurrent(tq)))) return 'live';
         if (tq && Number(tq.limitSec) > 0 && typeof lqTQOpenedAt !== 'undefined' && (performance.now() - lqTQOpenedAt) / 1000 < Number(tq.limitSec)) return 'live';
+        // ...and past it, until its auto-Reveal has fired (lqTAutoTimer: the clock plus LQ_AUTO_REVEAL_GRACE_MS) and any
+        // write of the strip is done (lqTBusy): a reload between the two starts the countdown again (review R2-1).
+        if (tq && ((typeof lqTAutoTimer !== 'undefined' && lqTAutoTimer) || (typeof lqTBusy !== 'undefined' && lqTBusy))) return 'live';
         return null;
       };
       /* A throw inside busyReason (a part that loaded half, a state object of an unexpected shape) used to end reload()
