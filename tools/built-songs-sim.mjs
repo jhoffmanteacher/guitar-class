@@ -229,6 +229,7 @@ async function runCases(files){
        ONE_FILE_CODED_TRACKS: 2026-12-03, ca-77 "Stand By Me", ca-78 "Bad Moon Rising", ca-79 "Highway to Hell"), which keep the one-file stops 0.65 / 0.85 / 0.9 / 1 on
        their one file, opening on Normal, as a built song's card does. Both lists are pinned: a coded card that turns
        one-file without being named here, or a named one that has a slow file, fails. */
+    const VERSION_TRACKS_PIN = 4;   // key + recording version tracks over every coded card read below (ca-36/37/40's Neil Young recording, Madrecita Querida's F key)
     const ONE_FILE_CODED_CARDS = ['ca-77', 'ca-78', 'ca-79'];   // 2026-12-03: + ca-78 (Bad Moon Rising), ca-79 (Highway to Hell)
     const p = makePage(files);
     p.ctx.__oneFileCards = ONE_FILE_CODED_CARDS;
@@ -236,12 +237,16 @@ async function runCases(files){
       const tr = SNIPPET_TRACKS[caView(a).card.track]; const h = caCardBodyHtml(a); if (!h) continue;
       const rates = [...h.matchAll(/class="pc-speed-tick[^"]*"[^>]*data-rate="([^"]+)"/g)].map(m => m[1]);
       const opensNormal = /<div class="pc" data-id="[^"]+" data-slow="" data-rate="1"/.test(h);
-      if (!tr.srcSlow || __oneFileCards.includes(a.id)) { out.push({ id: a.id, one: true, ok: /data-one-file="1"/.test(h) && opensNormal && JSON.stringify(rates) === JSON.stringify(PC_ONE_FILE_RATES.map(String)) && !tr.srcSlow }); continue; }
+      /* Review 2026-12-03 (R2-5): the card's other KEY and RECORDING versions play their own tracks; each must be
+         the same kind as the card (a two-file card's version that lost its slow file went unseen here). */
+      const vt = [...Object.values(a.keyVersions || {}), ...Object.values(a.recordingVersions || {})].map(v => v && v.track).filter(Boolean).map(k => SNIPPET_TRACKS[k]);
+      if (!tr.srcSlow || __oneFileCards.includes(a.id)) { out.push({ id: a.id, one: true, vt: vt.length, ok: /data-one-file="1"/.test(h) && opensNormal && JSON.stringify(rates) === JSON.stringify(PC_ONE_FILE_RATES.map(String)) && !tr.srcSlow && vt.every(x => x && !x.srcSlow) }); continue; }
       const want = [String(SLOWEST_RATE), '1', pcSlowRate(tr).toFixed(4), '1'];
-      out.push({ id: a.id, ok: !/data-one-file/.test(h) && opensNormal && JSON.stringify(rates) === JSON.stringify(want) && !!tr.srcSlow }); } return out; })()`);
+      out.push({ id: a.id, vt: vt.length, ok: !/data-one-file/.test(h) && opensNormal && JSON.stringify(rates) === JSON.stringify(want) && !!tr.srcSlow && vt.every(x => x && !!x.srcSlow) }); } return out; })()`);
     const two = res.filter(r => !r.one), one = res.filter(r => r.one);
-    ok(two.length === 32 && two.every(r => r.ok), `zero: every coded practice card keeps its two-file stops (no data-one-file, opens on Normal, ${two.filter(r => r.ok).length} of ${two.length} cards; ${two.filter(r => !r.ok).map(r => r.id).join(', ')})`);
-    ok(JSON.stringify(one.map(r => r.id)) === JSON.stringify(ONE_FILE_CODED_CARDS) && one.every(r => r.ok), `zero: the one-file coded cards ${ONE_FILE_CODED_CARDS.join(', ')} keep the one-file stops 0.65 / 0.85 / 0.9 / 1 on one file, opening on Normal (${one.filter(r => r.ok).length} of ${one.length}; ${one.filter(r => !r.ok).map(r => r.id).join(', ')})`);
+    const verTracks = res.reduce((n, r) => n + r.vt, 0);
+    ok(two.length === 32 && two.every(r => r.ok) && verTracks === VERSION_TRACKS_PIN, `zero: every coded practice card keeps its two-file stops (no data-one-file, opens on Normal, ${two.filter(r => r.ok).length} of ${two.length} cards; ${verTracks} key and recording version tracks read, pinned ${VERSION_TRACKS_PIN}, each the same kind as its card; failing: ${two.filter(r => !r.ok).map(r => r.id).join(', ') || 'none'})`);
+    ok(JSON.stringify(one.map(r => r.id)) === JSON.stringify(ONE_FILE_CODED_CARDS) && one.every(r => r.ok), `zero: the one-file coded cards ${ONE_FILE_CODED_CARDS.join(', ')} keep the one-file stops 0.65 / 0.85 / 0.9 / 1 on one file, opening on Normal (${one.filter(r => r.ok).length} of ${one.length}; found one-file: ${one.map(r => r.id).join(', ') || 'none'}; failing: ${one.filter(r => !r.ok).map(r => r.id).join(', ') || 'none'})`);
   }
 
   /* ── merge ── */

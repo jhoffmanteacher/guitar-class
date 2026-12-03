@@ -164,13 +164,15 @@ async function teacherAssignAllForUnit(unit){
   boardAssignAllBusy=mn;
   if(teacherView==='activities') renderTeacherActivities({cached:true});   // the button shows it is running
   try{
-    let placed=0, stopped=false;
+    let placed=0, skipped=0, stopped=false;
     for(const id of ids){
-      if(!liveBuilt(teacherClassConfig).some(a=>a.id===id)) continue;
+      if(!liveBuilt(teacherClassConfig).some(a=>a.id===id)){ skipped++; continue; }
       if(!(await teacherMoveActivity(id, mn, null))){ stopped=true; break; }
       placed++;
     }
-    if(stopped) alert(`Assigned ${placed} of ${ids.length}. The rest are still in Built for Unit ${mn}: press Assign all again.`);
+    /* Shown after the mover's own save-failed message, which speaks of the ONE move that failed: so this line
+       says what the whole run did. A card another console already placed, archived or deleted is not counted. */
+    if(stopped) alert(`That save stopped Assign all. ${placed} of ${ids.length-skipped} cards were placed before it and are saved. The cards still in Built for Unit ${mn} were not placed: press Assign all again.`);
   }finally{
     boardAssignAllBusy=null;
     if(teacherView==='activities') renderTeacherActivities({cached:true});
