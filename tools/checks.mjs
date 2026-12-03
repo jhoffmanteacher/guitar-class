@@ -12274,10 +12274,11 @@ function checkReleaseDay(ctx) {
    - the passage (pcRecPass): ca-18 before any tap is the Chorus (window bars 20..28), a tap picks Intro (..4) or the
      2 Verses with both reps (..20); ca-54 is one time through its round, Verse + Chorus (..24); the cap is 90 s (75 until 2026-11-30);
    - the four files of both cards play with no private-song wait (a recording pass never falls back to a plain play);
+     and a pcStart that does wait for a private song restarts the same run (keepBuild and recPass passed through);
    - app/cards-rec.js (comments left out) has no fetch, XHR, beacon, socket, Firebase / Firestore, localStorage,
      sessionStorage, IndexedDB, Cache Storage, download attribute or <a> link: nothing of a take is saved or sent.
    The browser walks: tools/smoke.mjs recordCompareWalk, tools/stop-loop.mjs rec@card / model@card. */
-const FT_CARDS = ['ca-18', 'ca-54'], FT_ASSERTS = 174;   // 2026-12-01: +16, ca-59..ca-62 drawn EN + ES, student and preview.  2026-12-01: -4, ca-56 deleted (folded into ca-54). 2026-11-30: +4, ca-58 drawn EN + ES, student and preview
+const FT_CARDS = ['ca-18', 'ca-54'], FT_ASSERTS = 175;   // 2026-12-03: +1, pcStart's song-file wait restarts the same run (keepBuild, recPass). 2026-12-01: +16, ca-59..ca-62 drawn EN + ES, student and preview.  2026-12-01: -4, ca-56 deleted (folded into ca-54). 2026-11-30: +4, ca-58 drawn EN + ES, student and preview
 function checkRecordCompare(ctx, i18nTable) {
   head('1ft. Record and compare: Record mine / Play mine / Play the model on ca-18 and ca-54 only; one passage; nothing saved or sent');
   let bad = 0, asserts = 0;
@@ -12324,6 +12325,20 @@ function checkRecordCompare(ctx, i18nTable) {
     is(p54.from === 0 && p54.to === 1 && p54.endBars === 24 && p54.label === 'Verse + Chorus', `ca-54 must record one time through its round, verse and chorus, to bar 24: ${J(p54)}`);
     const priv = JSON.parse(run(`JSON.stringify(${J(FT_CARDS)}.flatMap(id => { const t = SNIPPET_TRACKS[CLASS_ACTIVITIES.find(x => x.id === id).card.track]; return [[1,1],[1,0],[0,1],[0,0]].map(([s, g]) => [id, snippetSrc(t, !!s, !!g), songFileNeedsLoad(snippetSrc(t, !!s, !!g))]); }))`));
     is(priv.length === 8 && priv.every(r => r[2] === false), `every file of ca-18 and ca-54 must play with no private-song wait (a recording pass is never turned into a plain play): ${J(priv.filter(r => r[2] !== false))}`);
+    /* A start that waits for a private song (pcStart's songFileWaitThen) starts the SAME run once it loads: the retry gets
+       the Build stop it was given (keepBuild) and the recording pass (recPass), not a plain play from the slowest stop
+       (Fable review 2026-11-30). The real pcStart, the song file stubbed as not loaded, its restart called by hand. */
+    const retry = JSON.parse(run(`(() => { const real = { pcStart, songFileNeedsLoad, songFileWaitThen, stopAllDemoAudio }; let again = null, seen = null;
+      const root = { dataset: { id: 'ca-18', slow: '1', guitar: '1' }, querySelector: () => null };
+      const keep = { stop: 2, laps: 1 }, pass = { endBars: 28, rec: true, label: 'Chorus' };
+      songFileNeedsLoad = () => true; songFileWaitThen = (r, src, f) => { again = f; }; stopAllDemoAudio = () => {};
+      try {
+        pcStart(root, 2, 0, keep, pass);
+        pcStart = (...args) => { seen = args; };
+        if(again) again();
+        return JSON.stringify({ waited: !!again, keep: !!seen && seen[3] === keep, pass: !!seen && seen[4] === pass, si: seen && seen[1] });
+      } finally { pcStart = real.pcStart; songFileNeedsLoad = real.songFileNeedsLoad; songFileWaitThen = real.songFileWaitThen; stopAllDemoAudio = real.stopAllDemoAudio; } })()`));
+    is(retry.waited && retry.keep && retry.pass && retry.si === 2, `pcStart's private-song wait must restart the same run (the same section, keepBuild and recPass passed through): ${J(retry)}`);
   } catch (e) { flag('running the recorder code threw: ' + e.message); }
   finally { try { run('setLang("en")'); } catch { /* the context is gone */ } }
   // Nothing saved or sent: the part's code, comments left out.
