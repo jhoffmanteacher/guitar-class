@@ -240,6 +240,8 @@ async function lqTeacherOpenHilo(){
     await lqHlLoadOrWait();
     // Read the game again: it may have changed, closed or moved on (another console) while the piano loaded. Only a
     // game in its lobby or after a Reveal opens a question; an open question's pair is never replaced.
+    // The teacher left the Live view during the wait (setTeacherView stopped its sound): open nothing, play nothing.
+    if(typeof teacherView !== 'undefined' && teacherView !== 'livequiz') return;
     const cur = lqTSession;
     if(!cur || cur.sessionId !== s.sessionId || (cur.state !== 'lobby' && cur.state !== 'reveal')) return;
     const at = cur.state === 'lobby' ? 0 : Number(cur.qIndex) + 1;

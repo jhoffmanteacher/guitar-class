@@ -305,7 +305,18 @@ const NO_NAME = 'Test Student 0';
     run(`lqTSession = Object.assign({}, lqTSession, { state: 'reveal', qIndex: 3 });`, 'stuck2');
     await G('lqTeacherOpenHilo()');
     ok(written.length === 1 && !timers.some(t => t.ms === 4000), `the next press opens at once, without a second 4 s wait (${written.length} writes, ${timers.length} timers)`);
+    // The teacher leaves the Live view during the 4 s wait (review R1-4): nothing opens and no tone plays.
     G('lqHlStopAudio()');
+    written.length = 0; timers.length = 0; audio.oscs.length = 0;
+    run(`lqTSession = Object.assign({}, lqTSession, { state: 'reveal', qIndex: 4 }); lqHlRound = null; lqHlLoadSlow = false; teacherView = 'livequiz';`, 'leave-setup');
+    const pl = G('lqTeacherOpenHilo()');
+    await Promise.resolve(); await Promise.resolve();
+    run(`teacherView = 'activities';`, 'leave');
+    const lw = timers.find(t => t.ms === 4000);
+    if (lw) lw.f();
+    await pl;
+    ok(!!lw && written.length === 0 && audio.oscs.length === 0 && G('lqHlRound') === null, `leaving the Live view during the piano wait: no question opens, no tone (${written.length} writes, ${audio.oscs.length} partials)`);
+    run(`delete globalThis.teacherView;`, 'leave-undo');
     box.setTimeout = realST; box.clearTimeout = realCT;
     run(`lqHlLoading = null; lqHlLoadSlow = false; lqHlLoad = () => Promise.resolve(true); lqHlBuffers = LQ_HL_SAMPLES.map(([n, m]) => ({ midi: m, buf: { name: n } }));`, 'unstuck');
   }
