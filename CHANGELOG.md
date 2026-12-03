@@ -5,6 +5,12 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-03 — Small fixes in Echo, Spot the mistake and folded cards
+
+- **Echo's phrase dots are no longer hidden under the "Got it" bar.** On a Chromebook screen they now sit in the Speed row, so you can see which phrase you are on, even on phrase 12.
+- **Spot the mistake says why it won't play while the mic is on in another card.** Before, Start and Next did nothing and gave no reason. Now a line says "The mic is on in another card. Turn it off to hear the line."
+- **Closing a fold stops the game inside it.** Echo or Spot the mistake no longer keeps playing behind a closed fold.
+
 ## 2026-12-03 — Two new Live games: "Which strum is it?" and "Spot the mistake"
 
 - **"Which strum is it?"** Your teacher plays a strum pattern on the room speakers. Four patterns are on your screen, A to D. Tap the one you heard.
