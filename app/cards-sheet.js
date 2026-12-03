@@ -407,6 +407,7 @@ function pcSheetHtml(a, L, preview){
   const title = (c.caption && tf(c, 'caption')) || '';
   return `<div class="pc-sheet" data-sheet="${escAttr(c.sheet)}">`
     + (title ? `<p class="pc-sheet-title">${escHtml(title)}</p>` : '')
+    + (chips && typeof pcMoreBtnHtml === 'function' ? pcMoreBtnHtml() : '')   /* WHILE THE SONG PLAYS (app/cards.js): Show controls, floated beside the status line */
     + `<p class="pc-status" aria-live="polite"></p>`
     + (oneRound || c.fade ? '' : `<p class="pc-hint">${escHtml(t(L.rounds ? 'ca.roundHint' : 'ca.sheetTapHint'))}</p>`) + chips
     + `<div class="pc-sheet-bar"><span class="pc-sheet-where">${escHtml(pcSheetWhere(L, 0, 0))}</span>`

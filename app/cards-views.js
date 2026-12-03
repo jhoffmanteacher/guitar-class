@@ -184,6 +184,7 @@ function caCardViewSwap(root, raw, name, refocus){
   oldBody.replaceWith(newBody);
   const ns = newBody.querySelector('.pc-status');
   if(ns) ns.innerHTML = status;
+  if(typeof pcMoreSet === 'function') pcMoreSet(root, root.dataset.unfold === '1');   // WHILE THE SONG PLAYS (app/cards.js): the new body's Show controls says what the card shows
   // Loop this part / Build up speed / Stay: the flags live on the card; the switches were just drawn off (on, on a RELEASE DAY card, app/cards.js), so each follows its flag.
   ['loop', 'build', 'hold'].forEach(f => pcLoopSet(root, f, pcLoopFlag(root, f)));
   const st = pcState && pcState.root === root ? pcState : null;

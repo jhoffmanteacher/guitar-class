@@ -641,6 +641,8 @@
     'pc.keys.loop':            { en: 'Repeat the section playing until you stop it (L key)', es: 'Repite la sección que suena hasta que la detengas (tecla L)' },
     // Loop this part / Build up speed (app/cards-loop.js, 2026-11-14): switches at the end of the section buttons, and the status line while they run.
     'pc.loop':                 { en: 'Loop this part', es: 'Repetir esta parte' },
+    'pc.showControls':         { en: 'Show controls', es: 'Mostrar controles' },
+    'pc.hideControls':         { en: 'Hide controls', es: 'Ocultar controles' },
     'pc.build':                { en: 'Build up speed', es: 'Subir la velocidad' },
     'pc.buildTitle':           { en: 'Start at the slowest speed and go one step faster every 2 rounds, up to Normal.',
                                  es: 'Empieza en la velocidad más lenta y sube un paso cada 2 rondas, hasta Normal.' },
