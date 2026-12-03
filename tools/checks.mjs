@@ -14770,6 +14770,54 @@ async function checkSongPopularity(ctx) {
   }
   if (bad === 0) ok(`${rows.lib.length} library cards as ${rows.songs} song cards (${rows.langs.es} Spanish, ${rows.langs.en} English), opening on Title and All; 4 sorts drawn in order; ${rows.rows.length} buttons clicked (one per library card, Core tile links included) \u2014 each writes one songOpens increment(1) merge to the student's own progress doc and opens its card; the teacher, the dev bypass and a signed-out visitor write nothing; ${core.clicks} Core Play Along clicks write nothing; the console keeps 4 of 8 doctored counts (3, "5"\u21925, 2.9\u21922, 1e9\u21921000); the console Songs view draws 3 exact count lines (an archived student left out); the card opens in 4 failure modes`);
 }
+/* 1fv. EVERY CONSOLE LIST READ ASKS THE SERVER (2026-12-03, rf-console; the sweep ratchet after 16 plain reads were
+   converted). Offline, a plain collection or query get() RESOLVES EMPTY from the tab's cache (teacherFetchStudents'
+   comment, review R5-1): the roster showed real students as "not in the roster", Reports said "No issue reports yet",
+   badges painted 0, a student's Delete finished a step having deleted nothing. Rule: every collection / query read in a
+   teacher-*.js part passes {source:'server'}; a single .doc(...).get() is not one (offline it answers from the cache
+   or throws, never an empty list).
+   How it finds them: every `.get(` in every console part (siteParts('teacher.js'), unescaped source), the chain
+   written right before it (identifiers, dots and whole (...) groups). A chain with .collection( / .where( /
+   .orderBy( / .limit( that does not END in .doc(...) is a list read; its first argument must be {source:'server'}.
+   Blind spot: a read through a variable alone (`q.get(`, `ref.get(`) has no chain to see; teacher-backup.js reads
+   that way (already server). No allowlist. Pinned: at least CONSOLE_LIST_READS_MIN list reads seen, so a parser that
+   stops finding them fails. */
+const CONSOLE_LIST_READS_MIN = 23;   // 2026-12-03: 23 (7 already server, 16 converted that day)
+function consoleListReads(files, readFile) {
+  const chainBefore = (src, i) => {
+    let j = i;
+    while (j > 0) {
+      const c = src[j - 1];
+      if (/[\w$.\s]/.test(c)) { j--; continue; }
+      if (c === ')') { let d = 0, k = j - 1; for (; k >= 0; k--) { if (src[k] === ')') d++; else if (src[k] === '(') { d--; if (!d) break; } } j = k; continue; }
+      break;
+    }
+    return src.slice(j, i).replace(/\s+/g, '');
+  };
+  const out = [];
+  for (const f of files) {
+    const raw = readFile(f), src = unescapeJs(raw);
+    const rawAt = [...raw.matchAll(/\.get\(/g)].map(m => raw.slice(0, m.index).split('\n').length);
+    let n = -1;
+    for (const m of src.matchAll(/\.get\(/g)) {
+      n++;
+      const chain = chainBefore(src, m.index);
+      if (!/\.(collection|where|orderBy|limit)\(/.test(chain) || /\.doc\((?:[^()]|\([^()]*\))*\)$/.test(chain)) continue;
+      out.push({ file: f, line: rawAt[n] || 0, server: /^\s*\{\s*source\s*:\s*['"]server['"]\s*\}/.test(src.slice(m.index + 5, m.index + 80)), chain: chain.slice(-60) });
+    }
+  }
+  return out;
+}
+function checkConsoleListReads() {
+  head("1fv. Every console list read (a collection or query get() in a teacher-*.js part) asks the server: {source:'server'}");
+  let reads;
+  try { reads = consoleListReads(siteParts('teacher.js', ROOT), f => readFileSync(join(ROOT, f), 'utf8')); }
+  catch (e) { err('1fv: the console parts could not be read: ' + e.message); problems++; return; }
+  const plain = reads.filter(r => !r.server);
+  for (const r of plain) { err(`1fv: ${r.file}:${r.line} reads a list without {source:'server'} (…${r.chain}.get(…)): offline it answers EMPTY from the cache; pass {source:'server'} as teacherFetchStudents does`); problems++; }
+  if (reads.length < CONSOLE_LIST_READS_MIN) { err(`1fv: only ${reads.length} console list reads found (pinned at least ${CONSOLE_LIST_READS_MIN}): the parser went blind, or reads were removed on purpose (then lower the pin)`); problems++; return; }
+  if (!plain.length) ok(`1fv: ${reads.length} of ${reads.length} console list reads in ${new Set(reads.map(r => r.file)).size} parts ask the server (pinned at least ${CONSOLE_LIST_READS_MIN})`);
+}
 /* 1fu. USAGE COUNTS (Jonathan, 2026-11-27, "build this part"). A deliberate
    open of a tool adds 1 to toolOpens[<id>] in the student's OWN progress doc
    (app/save.js "Usage counts": countToolOpen, flushToolOpens, openJourneyTab,
@@ -25640,6 +25688,7 @@ function checkNeverRules(sets) {
   await checkRosterSkipsTrainerStub();
   await checkSongPopularity(rcCtx);
   await checkUsageCounts(rcCtx);
+  checkConsoleListReads();
   checkSongTiles(rcCtx);
   checkLessonTwoCol(rcSets, rcCtx);
   checkRailDefault(rcCtx);
