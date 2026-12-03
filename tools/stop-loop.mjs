@@ -1565,6 +1565,7 @@ const LIVE_HOLD = [
   // [label, teacher page?, state code, must it hold?, clear code (a held state only)]
   ['a question open on the game screen, not answered', false, LIVE_Q(), true, 'lqSession = null'],
   ['answered, the pick still being sent', false, LIVE_Q() + `lqMyAnswer = { qIndex: 2, choice: 'a', sending: true };`, true, 'lqMyAnswer.sending = false'],
+  ['answered, the pick still being sent, the game screen closed (review R2-3)', false, LIVE_Q() + `lqMyAnswer = { qIndex: 2, choice: 'a', sending: true }; document.getElementById('live-quiz-screen').hidden = true;`, true, 'lqMyAnswer.sending = false'],
   ['answered and sent (first tap wins)', false, LIVE_Q() + `lqMyAnswer = { qIndex: 2, choice: 'a', sending: false };`, false],
   ['answered and sent on a changeAnswer quiz, time left', false, LIVE_Q(`{ quizId: 'pc-name', limitSec: 20 }`) + `lqQOpenedAt = performance.now(); lqMyAnswer = { qIndex: 2, choice: 'E5' };`, true, 'lqSession = null'],
   ['a timed question whose time ran out', false, LIVE_Q(`{ limitSec: 5 }`) + `lqQOpenedAt = performance.now() - 60000;`, false],

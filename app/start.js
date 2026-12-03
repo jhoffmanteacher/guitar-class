@@ -150,11 +150,12 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
           const s = lqSession, scr = document.getElementById('live-quiz-screen');
           if (typeof lqCcIsRound === 'function' && lqCcIsRound(s)) {
             if (!lqCcDone(s) && (lqCcRound.presses.length || lqCcJoinedId === s.sessionId)) return 'live';
-          } else if (scr && !scr.hidden && lqCanPlayHere()) {
+          } else {
             const answered = !!(lqMyAnswer && lqMyAnswer.qIndex === s.qIndex);
-            // A pick still being written (lqAnswer paints it first and sends it after): a reload now can lose it.
+            // A pick still being written (lqAnswer paints it first and sends it after): a reload now can lose it, game
+            // screen open or not (review R2-3).
             if (answered && lqMyAnswer.sending) return 'live';
-            if ((!answered || lqQuiz(s.quizId).changeAnswer) && !(Number(s.limitSec) && lqSecsLeft(s) === 0)) return 'live';
+            if (scr && !scr.hidden && lqCanPlayHere() && (!answered || lqQuiz(s.quizId).changeAnswer) && !(Number(s.limitSec) && lqSecsLeft(s) === 0)) return 'live';
           }
         }
         if (typeof lqCcCurrent === 'function' && typeof lqTCc !== 'undefined' && lqCcCurrent(lqTCc)) return 'live';
