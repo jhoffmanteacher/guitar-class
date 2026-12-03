@@ -363,7 +363,8 @@ function setShortResponses(w){
   const out=[];
   /* Typed answers are switched off for students (TYPED_RESPONSES_ENABLED,
      app/lesson.js, 2026-11-25): no box is drawn, so every slot is an old
-     answer, never a prompt a student can still reach. */
+     answer, never a prompt a student can still reach, except a step whose
+     response says `keepTyped` (it keeps its box; both branches below). */
   const typedOff=typeof TYPED_RESPONSES_ENABLED==='boolean' && !TYPED_RESPONSES_ENABLED;
   ['b','c'].forEach(stationId=>{
     const stn=w.stations&&w.stations[stationId]; if(!stn) return;
@@ -401,7 +402,7 @@ function setShortResponses(w){
       const live=new Set(visibleSteps(sec,w.moduleNum).map(p=>p.idx));
       (sec.steps||[]).forEach((st,i)=>pushStep(st,`${stationId}-sec${gi}`,i,(typedOff&&!(st.response&&st.response.keepTyped))||secRetired||st.hidden===true||!live.has(i)));
     });
-    else if(stn.steps) stn.steps.forEach((st,i)=>pushStep(st,stationId,i,typedOff||st.hidden===true));
+    else if(stn.steps) stn.steps.forEach((st,i)=>pushStep(st,stationId,i,(typedOff&&!(st.response&&st.response.keepTyped))||st.hidden===true));
   });
   return out;
 }
