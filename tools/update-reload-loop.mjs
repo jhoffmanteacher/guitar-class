@@ -698,6 +698,7 @@ const CYCLE = [
   ['a recording starting (recState[k].starting)', `(recState['gc-test'] = { starting: true }, true)`, `(delete recState['gc-test'], true)`],
   ['a Deck drill mid-round (deckDrills[k].phase = run)', `(deckDrills['gc-test'] = { phase: 'run' }, true)`, `(delete deckDrills['gc-test'], true)`],
   ['an Ear drill mid-round (earDrills[k].phase = run)', `(earDrills['gc-test'] = { phase: 'run' }, true)`, `(delete earDrills['gc-test'], true)`],
+  ['a Name the power chord round (powerNames[k].phase = play)', `(powerNames['gc-test'] = { phase: 'play' }, true)`, `(delete powerNames['gc-test'], true)`],
   ['a Note Call round (ncLive)', `(ncLive = 'gc-test', true)`, `(ncLive = null, true)`],
   ['a Call the chord round (chcLive)', `(chcLive = 'gc-test', true)`, `(chcLive = null, true)`],
   /* A private song still downloading (app/songfiles.js; 2026-11-19, Jonathan: "build it"): a reload lost the download
@@ -936,7 +937,7 @@ async function runCase(cs, env) {
         return { took: window.__gcTook, active: st(r && r.active), waiting: st(r && r.waiting), installing: st(r && r.installing), caches: await caches.keys(),
           busy: { authBoot: !!window.__authBootPending, popup: !!window.__authPopupPending, mic: !!window.coachMicLive, pc: typeof pcState !== 'undefined' && !!pcState,
             ec: Object.keys(ecRuns), rec: Object.keys(recState).filter(k => recState[k] && (recState[k].starting || recState[k].recording)), nc: ncLive, chc: chcLive,
-            drills: [shuffleDrills, deckDrills, earDrills].map(o => Object.keys(o).filter(k => o[k] && (o[k].phase === 'play' || o[k].phase === 'run'))) },
+            drills: [shuffleDrills, deckDrills, earDrills, powerNames].map(o => Object.keys(o).filter(k => o[k] && (o[k].phase === 'play' || o[k].phase === 'run'))) },
           reloading: !!window.__swReloading, audio: document.querySelectorAll('audio').length, media: [...document.querySelectorAll('audio,video')].map(m => (m.currentSrc || m.src || '').split('/').pop() + ':' + m.readyState + ':' + m.networkState) }; })()`).catch(e => 'unreadable: ' + e.message);
       throw new Error('the page did not reload within 40 s of the update: ' + JSON.stringify(why));
     }

@@ -104,11 +104,13 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         if (window.__authBootPending) return 'auth';
         if (window.coachMicLive) return 'mic';
         if (anyValue(recState, s => s.starting || s.recording)) return 'recording';
-        // Mid-round in a Shuffle ('play') / Deck or Ear ('run') drill: the
-        // round's score is only written when it finishes.
+        // Mid-round in a Shuffle ('play') / Deck or Ear ('run') drill, or a
+        // Name the power chord round ('play', app/drills-call.js): the round's
+        // score is only written when it finishes.
         if (anyValue(shuffleDrills, s => s.phase === 'play')) return 'drill';
         if (anyValue(deckDrills,    s => s.phase === 'run'))  return 'drill';
         if (anyValue(earDrills,     s => s.phase === 'run'))  return 'drill';
+        if (anyValue(powerNames,    s => s.phase === 'play')) return 'drill';
         // An exit check part-way through: its picks are in memory only until
         // the last question, and a one-try check restarted by a reload would
         // hand the student a second go (or lose the first). Still bounded by

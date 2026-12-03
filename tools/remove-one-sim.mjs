@@ -591,7 +591,7 @@ console.log('reload hold');
   ok(found, `busyReason is in app/start.js (${found ? j - i : 0} characters)`);
   const S = makeStore(), c = makeConsole(S), open = dialogOn(c, [[U[0], 'Test 0']]);
   // The page's other busy states, idle: here only the dialog can hold the reload. A second script, as teacher-remove.js loads after start.js.
-  c.run(`var window = {}; var recState = {}, shuffleDrills = {}, deckDrills = {}, earDrills = {}, ecRuns = {}, ncLive = false, chcLive = false, pcState = null; function cardGamesBusy(){ return null; }
+  c.run(`var window = {}; var recState = {}, shuffleDrills = {}, deckDrills = {}, earDrills = {}, powerNames = {}, ecRuns = {}, ncLive = false, chcLive = false, pcState = null; function cardGamesBusy(){ return null; }
     var anyValue = (obj, fn) => Object.keys(obj || {}).some(k => obj[k] && fn(obj[k]));
     var __busy = ${found ? start.slice(i + head.length, j + 1).replace(/^/, '() => ') : '() => "not found"'};`);
   const B = () => { try { return c.run('__busy()'); } catch(e) { return 'threw: ' + e.message; } };
@@ -609,7 +609,7 @@ console.log('reload hold');
   c.fn('teacherRemoveClose')(); seen.push(['the dialog closed', B(), null]);
   // A Delete that stopped holds it until its result is closed (review R3 minor 6): its own class, a failure at Mic recordings.
   const S2 = makeStore(), c2 = makeConsole(S2, { fail: [{ prefix: `micTakes/${U[0]}-coach/chunks/`, op: 'delete', once: true }] });
-  c2.run(`var window = {}; var recState = {}, shuffleDrills = {}, deckDrills = {}, earDrills = {}, ecRuns = {}, ncLive = false, chcLive = false, pcState = null; function cardGamesBusy(){ return null; }
+  c2.run(`var window = {}; var recState = {}, shuffleDrills = {}, deckDrills = {}, earDrills = {}, powerNames = {}, ecRuns = {}, ncLive = false, chcLive = false, pcState = null; function cardGamesBusy(){ return null; }
     var anyValue = (obj, fn) => Object.keys(obj || {}).some(k => obj[k] && fn(obj[k]));
     var __busy = ${found ? start.slice(i + head.length, j + 1).replace(/^/, '() => ') : '() => "not found"'};`);
   const B2 = () => { try { return c2.run('__busy()'); } catch(e) { return 'threw: ' + e.message; } };
