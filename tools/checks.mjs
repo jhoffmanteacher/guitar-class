@@ -7038,6 +7038,33 @@ function checkLiveSaw() {
   if (Number(m[1]) < 10 || Number(m[3]) < 120) { err(`1fd: the sim walked ${m[1]} games and ${m[3]} cases (pinned: at least 10 games, 120 cases): if the proof changed on purpose, re-pin here`); problems++; return; }
   ok(last.replace(/^live-saw-sim: /, ''));
 }
+/* ════════════════════════════════════════════════════════════════════
+   1gc. THE UPDATE RELOAD'S LIVE HOLDS (2026-12-03, review R2-4 of rf/reload): tools/stop-loop.mjs --live-hold, its
+   section 10, boots the REAL site in a Node vm (the student page or the console), sets one Live In-Class Game state,
+   fires the new service worker's controllerchange and watches app/start.js busyReason: each must-hold state keeps the
+   reload back until it is cleared, then the page reloads; each must-not state reloads at once. Plus lqAnswer's
+   sending flag (marked at the tap, cleared once written) and a throw inside busyReason (held, reported once). Run
+   here so a broken live hold fails GitHub too; update-reload-loop.mjs (headless Chrome, about 16 minutes) runs only
+   in browser.yml. About 1.5 s.
+   ════════════════════════════════════════════════════════════════════ */
+const STOP_LOOP_LIVE_HOLD_PIN = [25, 12, 11];   // [cases, must hold, must not] 2026-12-03 (review R2-4): first pin
+function checkStopLoopLiveHold() {
+  head('1gc. The update reload waits for a Live game and only for it (tools/stop-loop.mjs --live-hold)');
+  const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'stop-loop.mjs'), '--live-hold'], { encoding: 'utf8', timeout: 120000 });
+  const lines = (r.stdout || '').trim().split('\n');
+  const last = lines[lines.length - 1] || '';
+  const m = /^stop-loop: live hold (\d+) of (\d+) \((\d+) must hold, (\d+) must not\b/.exec(last);
+  if (r.status !== 0 || !m || m[1] !== m[2]) {
+    err('1gc: tools/stop-loop.mjs --live-hold failed (exit ' + r.status + ')' + (r.error ? ': ' + r.error.message : '') + ' — replay: node tools/stop-loop.mjs --live-hold');
+    problems++;
+    for (const l of [...lines.filter(l => /✗/.test(l)).slice(0, 8), ...(r.stderr || '').trim().split('\n').slice(-4)]) if (l) console.log(`${C.dim}      ${l}${C.reset}`);
+    return;
+  }
+  /* Pinned exactly: a case deleted to get green, or a tool that quietly stops checking, shows here. */
+  const [n, h, x] = STOP_LOOP_LIVE_HOLD_PIN;
+  if (+m[2] !== n || +m[3] !== h || +m[4] !== x) { err(`1gc: stop-loop --live-hold ran ${m[2]} cases (${m[3]} must hold, ${m[4]} must not); pinned at ${n} (${h}, ${x}): if you changed the cases on purpose, re-pin STOP_LOOP_LIVE_HOLD_PIN (never lower it to hide a deleted case)`); problems++; return; }
+  ok(last.replace(/^stop-loop: /, ''));
+}
 /* ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
    1fh. EVERY CHROME TOOL GOES THROUGH THE WALL (2026-11-26, tools/chrome-wall.mjs). A test page on 127.0.0.1 gets the
    CLASS Firebase project's settings; before the wall, ten tools' pages loaded the real SDK and four sent answered
@@ -25999,6 +26026,7 @@ function checkNeverRules(sets) {
   checkLiveStrum();
   checkLiveSpot();
   checkLiveSaw();
+  checkStopLoopLiveHold();
   checkChromeWall();
   checkCoachVerdicts();
   checkCoachNotesDecide();   // 1fg, in 1ca's sandbox

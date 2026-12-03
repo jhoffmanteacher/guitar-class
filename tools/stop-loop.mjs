@@ -25,7 +25,8 @@
      --json=FILE        every schedule's result
      --stall=SEC        watchdog: no step for SEC seconds (default 120) -> prints where it was, exit 3
      --list             the starts and the ways out each one takes
-     --live-hold        only section 10, the update reload's Live game holds (a default run does it too)
+     --live-hold        only section 10, the update reload's Live game holds (a default run does it too; checks.mjs 1gc
+                        runs it on every run, its counts pinned)
      --verbose          the timeline of each schedule
      --probe=EXPR --before=CODE   (debugging, with --verbose) an expression logged 0/50/200/600 ms after the press;
                         code run in the page just before the press
