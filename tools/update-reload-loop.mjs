@@ -688,7 +688,11 @@ const BUSY = {
      each is set before the one before it is cleared, so the page is never idle in between, and each is held for
      CYCLE_MS, at least two of the page's 1.5 s checks. A reason the page ignores lets the reload through inside its own
      window, and the line for that reason turns red. */
-  others: { on: `(window.__authBootPending = true, true)`, what: 'the other busy reasons, one after another' }
+  others: { on: `(window.__authBootPending = true, true)`, what: 'the other busy reasons, one after another' },
+  /* A throw inside busyReason() (2026-12-03): a drill whose phase cannot be read. It must hold like any busy reason, and
+     only up to the 5-minute cap (busy-throw-cap): before the fix the first throw ended the wait for the page's life. */
+  throw: { is: `!!Object.getOwnPropertyDescriptor(shuffleDrills, 'gc-test')`, on: `(Object.defineProperty(shuffleDrills, 'gc-test', { configurable: true, enumerable: true, get() { return { get phase() { throw new Error('gc-test: a busy test that throws'); } }; } }), true)`,
+    off: `(delete shuffleDrills['gc-test'], true)`, what: 'a busy test that throws (a Shuffle drill whose phase throws when read)' }
 };
 const CYCLE_MS = 3200;
 const CYCLE = [
@@ -740,6 +744,7 @@ const CASES = [
     place: k === 'card' ? placeDeepLink(true) : k === 'check' ? placeExplore('toggleClassActivities()', 'class-activities-screen', 'In class', 0.3) : placeLessonOne,
     fields: k === 'card' ? ['hash', 'page', 'cards', 'paneY'] :k === 'check' ? ['hash', 'page', 'paneY'] : LESSON_FIELDS })),
   { name: 'busy-cap', what: 'busy for good (a Shuffle drill never ends): no reload at 4:50, the reload at the 5-minute cap (page clock moved on)', busy: 'drill', cap: true, clock: true, place: placeLessonOne, fields: LESSON_FIELDS },
+  { name: 'busy-throw-cap', what: 'a busy test that throws for good: no reload at 6 s or 4:50, the reload at the 5-minute cap', busy: 'throw', cap: true, clock: true, place: placeLessonOne, fields: LESSON_FIELDS },
   ...[['press', 'a pointer press'], ['key', 'a key'], ['wheel', 'a wheel turn']].map(([k, w]) => ({ name: 'person-' + k, person: k,
     what: `the person wins: ${w} after the reload, before the restore lands, stops it`, place: placeLessonOne })),
   { name: 'person-late', late: true, what: 'the person wins: a wheel turn after the restore has landed, while its 8 s scroll loop runs, is kept', place: placeLessonOne },
@@ -918,7 +923,7 @@ async function runCase(cs, env) {
       const still = cs.busy !== 'others' && await up();
       if (cs.busy !== 'others') check('no reload while busy (6 s)', still, still ? 'the old page is still up' : `the page reloaded mid-${cs.busy} (${navs} navigation(s), ${asked} asked for)`);
       if (still && cs.cap) {
-        const busyNow = await c.js(BUSY[cs.busy].on.includes('shuffleDrills') ? `shuffleDrills['gc-test'] && shuffleDrills['gc-test'].phase === 'play'` : 'true');
+        const busyNow = await c.js(cs.busy === 'drill' ? `shuffleDrills['gc-test'] && shuffleDrills['gc-test'].phase === 'play'` : BUSY[cs.busy].is || 'true');
         /* The cap from below (review R1-1): the page clock moved to 4:50 after the takeover (when the page's wait started),
            held 4 s (two of its 1.5 s checks): still no reload. Then past 5:00. */
         c.step('busy-cap: moving the page clock to 4:50');
@@ -931,7 +936,7 @@ async function runCase(cs, env) {
         c.step('busy-cap: moving the page clock past 5 minutes');
         if (wait450) await c.js(at(5 * 60000 + 1000));
         const gone = await c.until('busy-cap: waiting for the reload at the cap', `window.__gcOldDoc !== 1`, 6000, 100);
-        if (wait450) check('reload at the 5-minute cap, still busy', busyNow && !!gone, gone ? `reloaded ${((Date.now() - tUpd) / 1000).toFixed(1)} s after the update (page clock 5:01 after the takeover), drill still mid-round` : 'no reload after the clock passed 5 minutes');
+        if (wait450) check('reload at the 5-minute cap, still busy', busyNow && !!gone, gone ? `reloaded ${((Date.now() - tUpd) / 1000).toFixed(1)} s after the update (page clock 5:01 after the takeover), ${cs.busy === 'drill' ? 'drill still mid-round' : 'still: ' + BUSY[cs.busy].what}` : 'no reload after the clock passed 5 minutes');
       } else if (still) {
         check('still busy at the end of the wait', await c.js(BUSY[cs.busy].is), BUSY[cs.busy].is);
         c.step('busy: ending the busy thing');

@@ -158,6 +158,19 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         if (typeof lqHlCurrent === 'function' && typeof lqTSession !== 'undefined' && lqTSession && lqTSession.state === 'question' && lqHlCurrent(lqTSession)) return 'live';
         return null;
       };
+      /* A throw inside busyReason (a part that loaded half, a state object of an unexpected shape) used to end reload()
+         before it set its next look: the tab stayed on the old build for the rest of its life. Now a throw counts as
+         busy, because it cannot tell that nothing is mid-way and a reload is the one step that cannot be taken back,
+         but only inside SW_RELOAD_MAX_WAIT like every other reason, so a test that keeps throwing never holds for
+         good. Warned once, not every 1.5 s. */
+      let busyThrew = false;
+      const busyNow = () => {
+        try { return busyReason(); }
+        catch (e) {
+          if (!busyThrew) { busyThrew = true; console.warn('[guitar-class] the update reload could not tell if the page is busy: waiting, at most until the 5-minute cap', e); }
+          return 'unknown';
+        }
+      };
       /* While this tab waits, the new worker holds only the shell. Ask it for
          the rest now, once, so that whenever the reload does come (up to 5
          minutes later, maybe with the Wi-Fi gone) the page it loads is all
@@ -168,7 +181,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       const reload = async () => {
         if (window.__authPopupPending) { waitMore(); return; }
         const inTime = Date.now() - startedWaiting < SW_RELOAD_MAX_WAIT;
-        if (busyReason() && inTime) { waitMore(); return; }
+        if (busyNow() && inTime) { waitMore(); return; }
         /* Work not saved yet (hasUnsavedWrites: a category inside queueSave's
            800 ms debounce or its retry backoff, or a write on the wire,
            _flushP) holds the reload with NO time limit: a student's unsaved
