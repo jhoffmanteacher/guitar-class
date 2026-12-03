@@ -5227,7 +5227,7 @@ body.games-open{overflow:hidden}
 .echo-dot{padding:0;cursor:pointer;position:relative;flex:none}
 .echo-dot::after{content:'';position:absolute;inset:-8px}
 .echo-dot:focus-visible{outline:2px solid var(--blue-text);outline-offset:2px}
-.echor .nc-foot .echo-dots{margin-top:0}
+.echor .nc-foot .echo-dots,.echo-row .echo-dots{margin-top:0}
 /* ── Spot the mistake (step.drill 'spot', app/drills-spot.js; ca-57) — a card's line on a six-string tab, one column a
    note (or eighth-note columns with a count row for chords). The tap targets (.spot-col) are laid over their columns,
    absolutely placed in the grid area so they never move a cell: hover and focus outline the column; a right tap

@@ -15932,7 +15932,7 @@ function checkChordCall(ctx) {
    - the default speed is Slower (pinned), and the tempo shown: phrase 1 at 64 / 80 BPM, the record phrases at the
      slow file's 100 and the record's 125;
    - every screen (setup, playing, the prompt, the last screen) for the first phrase and each record phrase, EN + ES:
-     no raw echo.* key, the strum board drawn with one lit cell per strum; the cue shows Count in, Listen and Your
+     no raw echo.* key, the strum board drawn with one lit cell per strum; the prompt's dots in its speed row; the cue shows Count in, Listen and Your
      turn; the last screen names the record phrases' sections and the song;
    - stopCardAudio() takes a playing phrase back to its setup screen and clears echoLive;
    - every echo.* string a screen shows exists in English and Spanish and none defined is unused (pinned count). */
@@ -16008,6 +16008,16 @@ function checkEcho(ctx) {
           if(/>\\s*echo\\.[A-Za-z]+/.test(h)) R.bad.push('phrase ' + (i + 1) + ' ' + ph + ': a raw echo.* key on screen');
           const want = strumSequence(st.M.phrases[i].strum).length, got = (h.match(/data-seq="/g) || []).length;
           if(!/tab--strum/.test(h) || got !== want) R.bad.push('phrase ' + (i + 1) + ' ' + ph + ': the strum board shows ' + got + ' strums, the phrase has ' + want);
+          /* The prompt's dots ride in the speed row (echoAskHtml): on a row of their own, under the prompt and an eight-bar
+             board, they sat under the pinned Got it bar at 1366x657 (Fable review 2026-11-30; measured 582-592 px against
+             the bar's 584). */
+          if(ph === 'ask'){
+            const at = h.indexOf('<div class="echo-row">');
+            let depth = 0, end = -1;
+            const re = /<div\\b|<\\/div>/g; re.lastIndex = at;
+            for(let m; at >= 0 && (m = re.exec(h));){ depth += m[0] === '</div>' ? -1 : 1; if(depth === 0){ end = re.lastIndex; break; } }
+            if(end < 0 || !/class="fret-dots echo-dots"/.test(h.slice(at, end)) || !/echo-speed/.test(h.slice(at, end))) R.bad.push('phrase ' + (i + 1) + ' ask: the phrase dots are not in the speed row (echo-row): on a row of their own they sit under the pinned Got it bar at 1366x657');
+          }
         }));
         st.idx = 0; st.phase = 'play'; st.P = st.M.phrases[0]; st.hits = strumSequence(st.P.strum); st.lit = -2;
         ['count', 'listen', 'turn'].forEach(p => { st.part = p; st.shown = ''; echoPaint(st, -1); });

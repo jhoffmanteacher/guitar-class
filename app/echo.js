@@ -170,8 +170,9 @@ function echoAskHtml(key){
         `<button type="button" class="pc-ask-btn" data-echo-next="1">${escHtml(t(last ? 'echo.finish' : 'echo.next'))}</button>` +
       `</div></div>` +
       echoBoardHtml(st) +
-      `<div class="echo-row">${echoSpeedHtml(st)}</div>` +
-      echoDotsHtml(st, false) +
+      /* The dots share the speed row here: under the prompt, an eight-bar board's dots on a row of their own sat under
+         the pinned Got it bar at 1366x657 (Fable review 2026-11-30). */
+      `<div class="echo-row">${echoSpeedHtml(st)}${echoDotsHtml(st, false)}</div>` +
     `</div>`;
 }
 /* The reveal: the record phrases' sections, by name, and the song ("Verse 1 and Chorus 1 of …"). */
