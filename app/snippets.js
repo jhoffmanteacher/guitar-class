@@ -880,6 +880,50 @@ const SNIPPET_TRACKS = {
       134.321,
     ],
   },
+  /* Highway to Hell — AC/DC (Play Along card ca-79, 2026-12-03; Jonathan uploaded the record and his chord
+     chart, and asked: "transpose highway to hell up to A"). The RECORD, ONE file and no slow tier, like Stand By Me
+     (ONE-FILE SPEEDS, app/cards.js: the card's four stops are this file at 0.65 / 0.85 / 0.9 / 1, pitch held; checks.mjs
+     1ak ONE_FILE_CODED_TRACKS). PRIVATE (app/songfiles.js); never in audio/.
+     THE PITCH. The band tuned down, so the chart names the shapes (A, D, G, E) while the record sounds lower, but not a
+     whole half step: measured on the guitars (the stereo sides; spectral peaks over the whole song, a circular mean)
+     the record sits about 50 cents above Ab at A = 440, a quarter tone under A (tools/playalong-measure.py reads -43
+     cents from A on the whole mix, where the drums' own pitches pull it toward 0 in the verses). So the shift that
+     lands it on A at 440 is +50 cents, not +100: rubberband (ffmpeg's filter, formants held, timing held), the same
+     filter tools/new-playalong.mjs shifts with. On the copy: the guitars read +0.1 cents from A = 440, the whole mix
+     +0.6 (playalong-measure.py); the onsets sit 1.2 to 1.5 ms from the upload's (the 40 s high-passed waveform check
+     cannot be used across a 50-cent shift: it read -24 ms on a copy whose onsets moved under 2 ms); the same 9,937,955
+     samples. Then one gain to the cure (-1.76 dB, tools/loudness.py's level and limiter), 192k constant bitrate, 48 kHz.
+     The listed bytes (SONG_FILES) are the file as the project folder keeps it: it put a 5,822-byte ID3 tag (a
+     provenance note) in front of the same audio frames when the file was saved there, and that is the file uploaded.
+     THE BEAT MAP (a 1979 band with no click: about 112 a minute in the guitar-alone intro, 114 to 117 after). Bars 1-4,
+     the guitar alone: fitted to the riff's sixteen hits (the pushes on the ands of 3 and 4), 111.8 a minute. From bar 5
+     (9.648 s, the drums come in on beat 1): librosa's beat tracker on the whole mix, each beat snapped to the nearest
+     onset (35 ms), then a robust straight-line fit over 13 beats; every fourth beat a downbeat. Which beat is 1 came
+     from the chords: the riff's G and A, the E before each chorus and every chorus A land on it, each pushed in on the
+     and of 4 the beat before. Bar 1 (1.054 s) is the first beat 1: the record opens with three A hits on the and of
+     3, 4 and the and of 4 of a bar the file does not hold. The 100th entry, 205.935, is bar 99's far edge (the last A
+     rings to 207.0 s). Counted in 4; trackBpm 116 is the average from bar 5 on. */
+  'highway-to-hell': {
+    src:     'private:ac-dc-highway-to-hell-backing-a-116bpm-440hz-full',
+    trackBpm: 116,
+    feltBpm: 116,
+    beatsPerBar: 4,
+    durationSec: 207.096,
+    anchor: 1.054,
+    anchorVerified: true,
+    barTimes: [
+      1.054, 3.201, 5.349, 7.496, 9.648, 11.762, 13.869, 15.963, 18.054, 20.147,
+      22.232, 24.321, 26.403, 28.491, 30.576, 32.655, 34.732, 36.805, 38.878, 40.953,
+      43.035, 45.115, 47.193, 49.250, 51.299, 53.350, 55.400, 57.458, 59.507, 61.560,
+      63.609, 65.665, 67.748, 69.857, 71.971, 74.064, 76.142, 78.213, 80.292, 82.382,
+      84.468, 86.555, 88.631, 90.707, 92.781, 94.852, 96.922, 98.995, 101.064, 103.134,
+      105.191, 107.259, 109.321, 111.390, 113.452, 115.513, 117.558, 119.622, 121.697, 123.783,
+      125.861, 127.926, 129.975, 132.047, 134.106, 136.167, 138.224, 140.290, 142.349, 144.408,
+      146.453, 148.507, 150.556, 152.611, 154.659, 156.714, 158.749, 160.794, 162.834, 164.881,
+      166.947, 169.005, 171.053, 173.100, 175.144, 177.182, 179.186, 181.249, 183.279, 185.358,
+      187.402, 189.461, 191.505, 193.554, 195.621, 197.682, 199.777, 201.836, 203.896, 205.935,
+    ],
+  },
 };
 /* Does this track have a full mix at all? Both tiers or neither — the toggle
    has to survive the Slow button. */

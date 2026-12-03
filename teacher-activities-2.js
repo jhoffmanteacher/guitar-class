@@ -142,10 +142,12 @@ async function teacherMoveActivity(id, module, pos){
    goes to the END of unit U, in numeric id order, through the one mover
    above, awaited one after another, so each move plans from the board the
    one before it left (its own turn at waitBoardWriteTurn, its own strict
-   teacherWriteConfig). No date, no pin, nothing else: the cards stay
-   undated, so students see none of them. A failed write stops the run and
-   leaves the rest in Built (teacherMoveActivity has already shown the
-   save-failed message). A card that is no longer live in Built by its turn
+   teacherWriteConfig). It writes no date, no pin, nothing else: a card
+   with no date stays hidden from students (a Built card that still carries
+   an old date, pin or Play Along flag gets it back, as with any single
+   Assign; the Built card shows "Carries: …"). A failed write stops the run
+   and leaves the rest in Built: teacherMoveActivity has already shown the
+   save-failed message, and a second line says how many were placed. A card that is no longer live in Built by its turn
    (a fresh read showed another console placed, archived or deleted it) is
    skipped, never moved. */
 let boardAssignAllBusy=null;   // the unit whose Assign all is running, or null
@@ -162,10 +164,13 @@ async function teacherAssignAllForUnit(unit){
   boardAssignAllBusy=mn;
   if(teacherView==='activities') renderTeacherActivities({cached:true});   // the button shows it is running
   try{
+    let placed=0, stopped=false;
     for(const id of ids){
       if(!liveBuilt(teacherClassConfig).some(a=>a.id===id)) continue;
-      if(!(await teacherMoveActivity(id, mn, null))) break;
+      if(!(await teacherMoveActivity(id, mn, null))){ stopped=true; break; }
+      placed++;
     }
+    if(stopped) alert(`Assigned ${placed} of ${ids.length}. The rest are still in Built for Unit ${mn}: press Assign all again.`);
   }finally{
     boardAssignAllBusy=null;
     if(teacherView==='activities') renderTeacherActivities({cached:true});

@@ -127,8 +127,8 @@
    puts them at the end of that unit in id order through the board's own
    mover (teacherAssignAllForUnit / teacherMoveActivity, teacher-activities*.js).
    An author's hint for the CONSOLE ONLY: no student code reads it (checks.mjs
-   1d fails the push if app/*.js, coach-*.js, tabs/journey.js or i18n.js
-   names it), so the card still arrives in Built, unplaced and invisible to
+   1d fails the push if a student-side file names it: the app, arcade, live
+   and trainer parts, index.html, tuner.js, i18n.js, anything under tabs/), so the card still arrives in Built, unplaced and invisible to
    students, exactly like a card without it; it changes nothing about order,
    #N, the date gate or the activity gate, and once the card is on the board
    the field means nothing. Not on a `library: true` card or a `teacherOnly`
@@ -8898,15 +8898,15 @@ window.CLASS_ACTIVITIES = [
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
     view:  'focus',   // one step at a time — see VIEW above
     title:    'Chord Switching — Em to Am',
-    title_es: 'Cambio de acorde — De Em a Am',
+    title_es: 'Cambios de acordes — De Em a Am',
     intro:    'You can fret Em and Am one at a time; now change between them, fingers 2 and 3 moving as one shape.',
     intro_es: 'Ya trasteas Em y Am por separado; ahora cambia entre ellos, con los dedos 2 y 3 como una sola forma.',
     steps: [
       {
         label:    'Practice — The change, no tempo',
         label_es: 'Practica — El cambio, sin tempo',
-        text:    'Switch from Em to Am and back 5 times in a row, every string ringing after each change.',
-        text_es: 'Cambia de Em a Am y de vuelta 5 veces seguidas, todas las cuerdas sin zumbido después de cada cambio.',
+        text:    'Switch from Em to Am and back 5 times in a row, each chord ringing clean after each change.',
+        text_es: 'Cambia de Em a Am y de vuelta 5 veces seguidas, cada acorde sin zumbido después de cada cambio.',
         chordCharts: ['Em', 'Am'],
         tab: {
           caption:    'Em to Am · fingers 2 and 3 move together one string toward the floor · finger 1 lands on the B string',
@@ -8956,8 +8956,8 @@ window.CLASS_ACTIVITIES = [
         },
       },
       {
-        label:    'Practice — Raise the BPM',
-        label_es: 'Practica — Sube el BPM',
+        label:    'Practice — Raise the tempo',
+        label_es: 'Practica — Sube el tempo',
         text:    'Play all eight bars without stopping, four downs a bar, and raise the BPM by 10 three times.',
         text_es: 'Toca los ocho compases sin detenerte, un rasgueo abajo por tiempo, y sube el BPM 10 puntos tres veces.',
         chordCharts: ['Em', 'Am'],
@@ -8995,7 +8995,7 @@ window.CLASS_ACTIVITIES = [
     title:    'Strumming Em and Am — The "Sweet Child" Patterns',
     title_es: 'Rasgueo en Em y Am — Los patrones de "Sweet Child"',
     intro:    'Play the "Sweet Child" verse and chorus strums again, now on the open chords Em and Am.',
-    intro_es: 'Toca otra vez los rasgueos de la estrofa y el coro de "Sweet Child", ahora con los acordes Em y Am.',
+    intro_es: 'Toca otra vez los rasgueos de estrofa y coro de "Sweet Child", ahora con los acordes abiertos Em y Am.',
     steps: [
       {
         label:    'Practice — Muted strings',
@@ -9173,8 +9173,8 @@ window.CLASS_ACTIVITIES = [
       {
         label:    'Practice — G to Em',
         label_es: 'Practica — De G a Em',
-        text:    'Play the four bars 4 times through, every finger moving together while the strum still rings.',
-        text_es: 'Toca los cuatro compases 4 veces completos, moviendo todos los dedos a la vez mientras suena el rasgueo.',
+        text:    'Play the four bars 4 times through, moving every finger together on beat 4.',
+        text_es: 'Toca los cuatro compases 4 veces completos, moviendo todos los dedos a la vez en el tiempo 4.',
         chordCharts: ['G', 'Em'],
         strum: {
           caption:    'G · Em · G · Em · one strum a bar, let it ring',
@@ -9192,8 +9192,8 @@ window.CLASS_ACTIVITIES = [
       {
         label:    'Practice — Em to C',
         label_es: 'Practica — De Em a C',
-        text:    'Play the four bars 4 times through, every finger moving together while the strum still rings.',
-        text_es: 'Toca los cuatro compases 4 veces completos, moviendo todos los dedos a la vez mientras suena el rasgueo.',
+        text:    'Play the four bars 4 times through, moving every finger together on beat 4.',
+        text_es: 'Toca los cuatro compases 4 veces completos, moviendo todos los dedos a la vez en el tiempo 4.',
         chordCharts: ['Em', 'C'],
         strum: {
           caption:    'Em · C · Em · C · one strum a bar, let it ring',
@@ -9211,8 +9211,8 @@ window.CLASS_ACTIVITIES = [
       {
         label:    'Practice — C to D',
         label_es: 'Practica — De C a D',
-        text:    'Play the four bars 4 times through, every finger moving together while the strum still rings.',
-        text_es: 'Toca los cuatro compases 4 veces completos, moviendo todos los dedos a la vez mientras suena el rasgueo.',
+        text:    'Play the four bars 4 times through, moving every finger together on beat 4.',
+        text_es: 'Toca los cuatro compases 4 veces completos, moviendo todos los dedos a la vez en el tiempo 4.',
         chordCharts: ['C', 'D'],
         strum: {
           caption:    'C · D · C · D · one strum a bar, let it ring',
@@ -9230,8 +9230,8 @@ window.CLASS_ACTIVITIES = [
       {
         label:    'Practice — D to G',
         label_es: 'Practica — De D a G',
-        text:    'Play the four bars 4 times through, every finger moving together while the strum still rings.',
-        text_es: 'Toca los cuatro compases 4 veces completos, moviendo todos los dedos a la vez mientras suena el rasgueo.',
+        text:    'Play the four bars 4 times through, moving every finger together on beat 4.',
+        text_es: 'Toca los cuatro compases 4 veces completos, moviendo todos los dedos a la vez en el tiempo 4.',
         chordCharts: ['D', 'G'],
         strum: {
           caption:    'D · G · D · G · one strum a bar, let it ring',
@@ -9287,8 +9287,8 @@ window.CLASS_ACTIVITIES = [
         },
       },
       {
-        label:    'Practice — Four strums a bar',
-        label_es: 'Practica — Cuatro rasgueos por compás',
+        label:    'Practice — Four downs a bar',
+        label_es: 'Practica — Un rasgueo abajo en cada tiempo',
         text:    'Strum down on every beat and play the eight bars 4 times through without stopping.',
         text_es: 'Rasguea hacia abajo en cada tiempo y toca los ocho compases 4 veces completos sin detenerte.',
         chordCharts: ['G', 'Em', 'C', 'D'],
@@ -9435,7 +9435,7 @@ window.CLASS_ACTIVITIES = [
      patterns but also add some new ones"). THE PATTERN is the lead's pick, 2026-12-03, for Jonathan to review (a
      standard beginner pattern, not from his slides); change the `pattern` string to change it: D.DUD.DU — down on 1,
      down on 2, up on the + of 2, down on 3, down on 4, up on the + of 4. Both halves of the bar are the same, which
-     is what later lets a chord change land on beat 3. Shape 9 (strum-pattern ladder), copied from ca-53: muted
+     is what would let a later card land a chord change on beat 3 (no card in this set does). Shape 9 (strum-pattern ladder), copied from ca-53: muted
      strings; Em and Am two bars each; G, Em, C and D on the "Stand By Me" loop (Jonathan picked "Stand By Me" as the
      Unit 4 song, 2026-12-03: G G Em Em C D G G — nothing else is claimed about the record); then the same board,
      raising the BPM by 10 three times (ca-1's last step), the open-ended rung. Open shapes, frets low string to high;
@@ -9492,8 +9492,8 @@ window.CLASS_ACTIVITIES = [
         text:    'Play all eight bars 4 times through, changing chord on the 1, the pattern never stopping.',
         text_es: 'Toca los ocho compases 4 veces completos, cambiando de acorde en el 1, sin detener el patrón.',
         strum: {
-          caption:    'G · Em · C · D · the "Stand By Me" chords',
-          caption_es: 'G · Em · C · D · los acordes de "Stand By Me"',
+          caption:    'G · G · Em · Em · C · D · G · G · the "Stand By Me" chords',
+          caption_es: 'G · G · Em · Em · C · D · G · G · los acordes de "Stand By Me"',
           pattern: 'D.DUD.DU',
           chords: {
             G:  { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], midi: [43, 47, 50, 55, 59, 67] },
@@ -9512,8 +9512,8 @@ window.CLASS_ACTIVITIES = [
         text:    'Play all eight bars without stopping and raise the BPM by 10 three times.',
         text_es: 'Toca los ocho compases sin detenerte y sube el BPM 10 puntos tres veces.',
         strum: {
-          caption:    'G · Em · C · D · the "Stand By Me" chords',
-          caption_es: 'G · Em · C · D · los acordes de "Stand By Me"',
+          caption:    'G · G · Em · Em · C · D · G · G · the "Stand By Me" chords',
+          caption_es: 'G · G · Em · Em · C · D · G · G · los acordes de "Stand By Me"',
           pattern: 'D.DUD.DU',
           chords: {
             G:  { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], midi: [43, 47, 50, 55, 59, 67] },
@@ -9587,8 +9587,8 @@ window.CLASS_ACTIVITIES = [
         text:    'Play all eight bars 4 times through, changing chord on the 1, the pattern never stopping.',
         text_es: 'Toca los ocho compases 4 veces completos, cambiando de acorde en el 1, sin detener el patrón.',
         strum: {
-          caption:    'G · Em · C · D · the "Stand By Me" chords',
-          caption_es: 'G · Em · C · D · los acordes de "Stand By Me"',
+          caption:    'G · G · Em · Em · C · D · G · G · the "Stand By Me" chords',
+          caption_es: 'G · G · Em · Em · C · D · G · G · los acordes de "Stand By Me"',
           pattern: 'D.D.DUDU',
           chords: {
             G:  { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], midi: [43, 47, 50, 55, 59, 67] },
@@ -9607,8 +9607,8 @@ window.CLASS_ACTIVITIES = [
         text:    'Play all eight bars without stopping and raise the BPM by 10 three times.',
         text_es: 'Toca los ocho compases sin detenerte y sube el BPM 10 puntos tres veces.',
         strum: {
-          caption:    'G · Em · C · D · the "Stand By Me" chords',
-          caption_es: 'G · Em · C · D · los acordes de "Stand By Me"',
+          caption:    'G · G · Em · Em · C · D · G · G · the "Stand By Me" chords',
+          caption_es: 'G · G · Em · Em · C · D · G · G · los acordes de "Stand By Me"',
           pattern: 'D.D.DUDU',
           chords: {
             G:  { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], midi: [43, 47, 50, 55, 59, 67] },
@@ -9723,7 +9723,7 @@ window.CLASS_ACTIVITIES = [
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
     view:  'focus',   // one step at a time — see VIEW above
     title:    'Chord Switching in Time — The "Bad Moon Rising" Chords',
-    title_es: 'Cambio de acordes a tiempo — Los acordes de "Bad Moon Rising"',
+    title_es: 'Cambios de acordes a tiempo — Los acordes de "Bad Moon Rising"',
     intro:    'Change between D and A in time, then add G and play the chords of "Bad Moon Rising".',
     intro_es: 'Cambia entre D y A a tiempo, luego agrega G y toca los acordes de "Bad Moon Rising".',
     steps: [
@@ -9768,7 +9768,7 @@ window.CLASS_ACTIVITIES = [
       },
       {
         label:    'Practice — Four downs a bar',
-        label_es: 'Practica — Cuatro rasgueos por compás',
+        label_es: 'Practica — Un rasgueo abajo en cada tiempo',
         text:    'Play all eight bars 4 times through, four downs a bar, your hand never stopping.',
         text_es: 'Toca los ocho compases 4 veces completos, cuatro rasgueos abajo por compás, sin detener la mano.',
         chordCharts: ['D', 'A', 'G'],
@@ -9827,9 +9827,9 @@ window.CLASS_ACTIVITIES = [
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
     view:  'focus',   // one step at a time — see VIEW above
     title:    'Chord Switching in Time — The "Highway to Hell" Chords',
-    title_es: 'Cambio de acordes a tiempo — Los acordes de "Highway to Hell"',
-    intro:    'Learn the E chord and the change from A to E, then play A, D, G and E in time.',
-    intro_es: 'Aprende el acorde E y el cambio de A a E, y luego toca A, D, G y E a tiempo.',
+    title_es: 'Cambios de acordes a tiempo — Los acordes de "Highway to Hell"',
+    intro:    'Change from A to E and from A to D, then play A, D, G and E in time.',
+    intro_es: 'Cambia de A a E y de A a D, y luego toca A, D, G y E a tiempo.',
     steps: [
       {
         label:    'Practice — A and E',
@@ -9916,7 +9916,7 @@ window.CLASS_ACTIVITIES = [
      request as ca-73 (Jonathan: "can we also make stand alone chord switching activities to build student speed?");
      "Cielito Lindo" is one of his Unit 4 songs, in 3. The strum board is 4/4 only, so this card uses chord tabs in 3
      the way ca-34's "The strum in 3" step does: three chord columns a bar, "loud on every 1", and reuses that step's
-     direction and Spanish. THE LADDER: G and D7, three strums a bar (no finger in common: the chart is the help); C
+     direction and Spanish. THE LADDER: G and D7, three strums a bar (finger 3 slides along the high e string, fret 3 to fret 2); C
      and D7, with the fingering fact from CHORD_DIAGRAMS (finger 1 stays on the B string at fret 1); eight bars G G C
      C D7 D7 G G, which IS the chorus line of ca-76, the site's own "Cielito Lindo" card (Claude's chart on a track
      the site rendered, 2026-12-03), so this one loop is captioned as its chorus chords; then the same tab raising the
@@ -9931,9 +9931,9 @@ window.CLASS_ACTIVITIES = [
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
     view:  'focus',   // one step at a time — see VIEW above
     title:    'Chord Switching in Three — The "Cielito Lindo" Chords',
-    title_es: 'Cambio de acordes en tres tiempos — Los acordes de "Cielito Lindo"',
-    intro:    'Change between G, D7 and C in time, three strums a bar, then play the chorus of "Cielito Lindo".',
-    intro_es: 'Cambia entre G, D7 y C a tiempo, tres rasgueos por compás, y luego toca el coro de "Cielito Lindo".',
+    title_es: 'Cambios de acordes en tres tiempos — Los acordes de "Cielito Lindo"',
+    intro:    'Change between G, D7 and C, three strums a bar, then play the start of the "Cielito Lindo" chorus.',
+    intro_es: 'Cambia entre G, D7 y C, tres rasgueos por compás, y luego toca el inicio del coro de "Cielito Lindo".',
     steps: [
       {
         label:    'Practice — G and D7',
@@ -9942,8 +9942,8 @@ window.CLASS_ACTIVITIES = [
         text_es: 'Toca la tablatura cuatro veces completa sin detenerte, fuerte en cada 1.',
         chordCharts: ['G', 'D7'],
         tab: {
-          caption: '3 strums per bar · G · D7 · G · D7',
-          caption_es: '3 rasgueos por compás · G · D7 · G · D7',
+          caption: '3 strums per bar · G · D7 · G · D7 · finger 3 slides along the high e string',
+          caption_es: '3 rasgueos por compás · G · D7 · G · D7 · el dedo 3 se desliza por la cuerda mi aguda',
           notes: [
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67] },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67] },
@@ -9986,14 +9986,14 @@ window.CLASS_ACTIVITIES = [
         },
       },
       {
-        label:    'Practice — The chorus',
-        label_es: 'Practica — El coro',
+        label:    'Practice — Start of the chorus',
+        label_es: 'Practica — Inicio del coro',
         text:    'Play all eight bars 4 times through, three strums a bar, loud on every 1.',
         text_es: 'Toca los ocho compases 4 veces completos, tres rasgueos por compás, fuerte en cada 1.',
         chordCharts: ['G', 'C', 'D7'],
         tab: {
-          caption: '3 strums per bar · G · C · D7 · G, two bars each · the chorus chords of "Cielito Lindo"',
-          caption_es: '3 rasgueos por compás · G · C · D7 · G, dos compases cada uno · los acordes del coro de "Cielito Lindo"',
+          caption: 'The 1 is every third strum · G · C · D7 · G, two bars each · the chorus chords of "Cielito Lindo"',
+          caption_es: 'El 1 es cada tercer rasgueo · G · C · D7 · G, dos compases cada uno · los acordes del coro de "Cielito Lindo"',
           phrases: [   // two phrases of four bars, so each tab row is two whole bars (see the comment above)
             { notes: [
               { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67] },
@@ -10032,8 +10032,8 @@ window.CLASS_ACTIVITIES = [
         text:    'Play all eight bars without stopping and raise the BPM by 10 three times.',
         text_es: 'Toca los ocho compases sin detenerte y sube el BPM 10 puntos tres veces.',
         tab: {
-          caption: '3 strums per bar · G · C · D7 · G, two bars each · the chorus chords of "Cielito Lindo"',
-          caption_es: '3 rasgueos por compás · G · C · D7 · G, dos compases cada uno · los acordes del coro de "Cielito Lindo"',
+          caption: 'The 1 is every third strum · G · C · D7 · G, two bars each · the chorus chords of "Cielito Lindo"',
+          caption_es: 'El 1 es cada tercer rasgueo · G · C · D7 · G, dos compases cada uno · los acordes del coro de "Cielito Lindo"',
           linesPerPage: 1,   // one row (two bars) a page, so Mark complete stays above the pinned Got it row (see above)
           phrases: [
             { notes: [
@@ -10247,6 +10247,7 @@ window.CLASS_ACTIVITIES = [
     library: false,   // starts as a class activity; the console can move it to the Songs page — see LIBRARY above
     songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
     added: '2026-12-03',    // the Songs page's "Date added" — see LIBRARY above
+    optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
     chordVersions: {    // no chordStart: opens on Full chords (Unit 4 teaches open chords; his file starts on power) — see CHORD VERSIONS above
       power: {
         'G': { frets: [['D', 5], ['A', 5], ['E', 3]], note: 'G5', midi: [55, 50, 43] },
@@ -10592,6 +10593,321 @@ window.CLASS_ACTIVITIES = [
     // No help ladder: a practice card is its checks and nothing else (Jonathan, 2026-10-07).
     steps: [],
   },
+  /* "Highway to Hell" - AC/DC — Play Along (2026-12-03; Jonathan uploaded the record and his chord chart for
+     Unit 4, Open Chords, and asked: "transpose highway to hell up to A"). A practice card on the RECORD raised a quarter
+     tone to A at 440 (track 'highway-to-hell' in app/snippets.js: ONE private file; its comment has the measured pitch,
+     the shift and the beat map), bars 1-99, the whole song, and it loops (no Song Journey page, so not `wholeSong`; the
+     same as ca-77). `library: false`: it arrives on the board's Built list, invisible until he assigns and dates it.
+     THE CHART is the lead's reading of his chart, for Jonathan's OK. The chord NAMES are his chart's (A, D/F#, G, E, D,
+     Dsus4), written as the open chords Unit 4 teaches: D/F# and Dsus4 are plain D here (unless Jonathan objects). The
+     BARS are the record's: where the chart and the record disagree on a count, the record wins.
+     WHAT A BEGINNER STRUMS. The riff changes chord inside the bar and pushes most changes in an eighth early (on the
+     and of a beat); each change is written on the beat it pushes into, one chord per beat at most:
+       the riff, four bars: A A A D | G G G D | G D G D | A A A A (bar 1 is the first of them; the record's three A hits
+       on the and of 3, 4 and the and of 4 come before it). Intro 1-8 (the guitar alone 1-4, the band from 5), Verse 1 9-23, Verse 2 35-49.
+       E for two bars before each chorus (24-25, 50-51), pushed in on the and of 4.
+       the chorus: A | D D G D (the D pushed in on the and of 4 of the A bar); Chorus 1 26-34 ends A | D | D D D A,
+       Chorus 2 52-59 ends A | D. The Bridge 60-63 is D (his chart's D Dsus4 D Dsus4). The Solo 64-71 and Chorus 3
+       72-86 are the chorus bars (Chorus 3 ends on A), the Ending 87-99 D until the and of 2 of bar 94, then A to the
+       end.
+     Same-chord beats in a row are one note of their beats added up (the grid draws each chord once anyway). Full chords:
+     open A, D, G, E; the power chords (A5 E5, D5 A5, G5 E3, E5 A7) are the typer's smallest hand move
+     (tools/new-playalong.mjs).
+     OPENS ON FULL CHORDS: no chordStart (CHORD VERSIONS above: without it the card opens on Full chords); the Power
+     chords switch stays one press away. No lyrics and no lyric sheet: the song is not public domain. */
+  {
+    id:    'ca-79',
+    forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
+    view:  'card',    // one screen: Play song + tab + checks — see CARD above
+    library: false,   // starts as a class activity; the console can move it to the Songs page — see LIBRARY above
+    songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
+    added: '2026-12-03',    // the Songs page's "Date added" — see LIBRARY above
+    optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
+    chordVersions: {    // no chordStart: opens on Full chords (Unit 4 teaches open chords) — see CHORD VERSIONS above
+      power: {
+        'A': { frets: [['D', 7], ['A', 7], ['E', 5]], note: 'A5', midi: [57, 52, 45] },
+        'D': { frets: [['G', 7], ['D', 7], ['A', 5]], note: 'D5', midi: [62, 57, 50] },
+        'G': { frets: [['D', 5], ['A', 5], ['E', 3]], note: 'G5', midi: [55, 50, 43] },
+        'E': { frets: [['G', 9], ['D', 9], ['A', 7]], note: 'E5', midi: [64, 59, 52] },
+      },
+    },
+    title:    '"Highway to Hell" - AC/DC — Play Along',
+    title_es: '"Highway to Hell" - AC/DC — Toca con la canción',
+    intro:    'Play Highway to Hell with the band: the A, D and G riff, then E, then A, D and G in each chorus.',
+    intro_es: 'Toca Highway to Hell con la banda: el riff de A, D y G, luego E, luego A, D y G en cada coro.',
+    intro_power:    'Play Highway to Hell with the band: the A5, D5 and G5 riff, then E5, then A5, D5 and G5 in each chorus.',
+    intro_power_es: 'Toca Highway to Hell con la banda: el riff de A5, D5 y G5, luego E5, luego A5, D5 y G5 en cada coro.',
+    card: {
+      track: 'highway-to-hell',
+      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD above
+      slowest: true,    // one file: the four stops 0.65 / 0.85 / 0.9 / 1 (ONE-FILE SPEEDS, app/cards.js)
+      caption:    'The song in order',
+      caption_es: 'La canción en orden',
+      directions:    'Play with the band from the intro to the last chord without stopping, changing right when the band does.',
+      directions_es: 'Toca con la banda desde la intro hasta el último acorde sin detenerte, cambiando justo cuando cambia la banda.',
+      sections: [
+        {
+          label: 'Intro', label_es: 'Intro',
+          caption: 'Intro · the four-bar riff on A, D and G, two times: the guitar alone, then the band', caption_es: 'Intro · el riff de cuatro compases en A, D y G, dos veces: la guitarra sola, luego la banda',
+          caption_power: 'Intro · the four-bar riff on A5, D5 and G5, two times: the guitar alone, then the band', caption_power_es: 'Intro · el riff de cuatro compases en A5, D5 y G5, dos veces: la guitarra sola, luego la banda',
+          fromBar: 1, bars: 8,
+          notes: [
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 3 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 3 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 7 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 3 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 4 }
+          ]
+        },
+        {
+          label: 'Verse 1', label_es: 'Estrofa 1',
+          caption: 'Verse 1 · the same riff under the singing', caption_es: 'Estrofa 1 · el mismo riff debajo del canto',
+          fromBar: 9, bars: 15,
+          notes: [
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 3 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 3 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 7 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 3 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 7 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 3 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 7 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 3 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 }
+          ]
+        },
+        {
+          label: 'Pre-chorus 1', label_es: 'Precoro 1',
+          caption: 'Pre-chorus · E for two bars', caption_es: 'Precoro · E durante dos compases',
+          caption_power: 'Pre-chorus · E5 for two bars', caption_power_es: 'Precoro · E5 durante dos compases',
+          fromBar: 24, bars: 2,
+          notes: [
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 1], ['B', 0], ['e', 0]], note: 'E', midi: [40, 47, 52, 56, 59, 64], beats: 8 }
+          ]
+        },
+        {
+          label: 'Chorus 1', label_es: 'Coro 1',
+          caption: 'Chorus 1 · A, then D, G, D, three times · then A and D', caption_es: 'Coro 1 · A, luego D, G, D, tres veces · luego A y D',
+          caption_power: 'Chorus 1 · A5, then D5, G5, D5, three times · then A5 and D5', caption_power_es: 'Coro 1 · A5, luego D5, G5, D5, tres veces · luego A5 y D5',
+          fromBar: 26, bars: 9,
+          notes: [
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 4 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 4 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 4 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 4 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 7 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 1 }
+          ]
+        },
+        {
+          label: 'Verse 2', label_es: 'Estrofa 2',
+          caption: 'Verse 2 · the riff again', caption_es: 'Estrofa 2 · el riff otra vez',
+          fromBar: 35, bars: 15,
+          notes: [
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 3 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 3 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 7 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 3 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 7 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 3 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 7 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 3 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 }
+          ]
+        },
+        {
+          label: 'Pre-chorus 2', label_es: 'Precoro 2',
+          caption: 'Pre-chorus · E for two bars', caption_es: 'Precoro · E durante dos compases',
+          caption_power: 'Pre-chorus · E5 for two bars', caption_power_es: 'Precoro · E5 durante dos compases',
+          fromBar: 50, bars: 2,
+          notes: [
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 1], ['B', 0], ['e', 0]], note: 'E', midi: [40, 47, 52, 56, 59, 64], beats: 8 }
+          ]
+        },
+        {
+          label: 'Chorus 2', label_es: 'Coro 2',
+          caption: 'Chorus 2 · A, then D, G, D, three times · then A and D', caption_es: 'Coro 2 · A, luego D, G, D, tres veces · luego A y D',
+          caption_power: 'Chorus 2 · A5, then D5, G5, D5, three times · then A5 and D5', caption_power_es: 'Coro 2 · A5, luego D5, G5, D5, tres veces · luego A5 y D5',
+          fromBar: 52, bars: 8,
+          notes: [
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 4 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 4 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 4 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 4 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 4 }
+          ]
+        },
+        {
+          label: 'Bridge', label_es: 'Puente',
+          caption: 'Bridge · D for four bars', caption_es: 'Puente · D durante cuatro compases',
+          caption_power: 'Bridge · D5 for four bars', caption_power_es: 'Puente · D5 durante cuatro compases',
+          fromBar: 60, bars: 4,
+          notes: [
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 16 }
+          ]
+        },
+        {
+          label: 'Solo', label_es: 'Solo',
+          caption: 'Solo · A, then D, G, D, four times, under the guitar solo', caption_es: 'Solo · A, luego D, G, D, cuatro veces, debajo del solo de guitarra',
+          caption_power: 'Solo · A5, then D5, G5, D5, four times, under the guitar solo', caption_power_es: 'Solo · A5, luego D5, G5, D5, cuatro veces, debajo del solo de guitarra',
+          fromBar: 64, bars: 8,
+          notes: [
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 4 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 4 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 4 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 4 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 }
+          ]
+        },
+        {
+          label: 'Chorus 3', label_es: 'Coro 3',
+          caption: 'Chorus 3 · A, then D, G, D, seven times · then A', caption_es: 'Coro 3 · A, luego D, G, D, siete veces · luego A',
+          caption_power: 'Chorus 3 · A5, then D5, G5, D5, seven times · then A5', caption_power_es: 'Coro 3 · A5, luego D5, G5, D5, siete veces · luego A5',
+          fromBar: 72, bars: 15,
+          notes: [
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 4 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 4 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 4 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 4 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 4 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 4 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 4 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 4 }
+          ]
+        },
+        {
+          label: 'Ending', label_es: 'Final',
+          caption: 'Ending · D for almost eight bars, then A to the end', caption_es: 'Final · D casi ocho compases, luego A hasta el final',
+          caption_power: 'Ending · D5 for almost eight bars, then A5 to the end', caption_power_es: 'Final · D5 casi ocho compases, luego A5 hasta el final',
+          fromBar: 87, bars: 13,
+          notes: [
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 30 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 22 }
+          ]
+        }
+      ],
+      checks: [
+        { label: 'Intro and verse 1, slower', label_es: 'Intro y estrofa 1, más lentas',
+          text:    'Play the intro and verse 1 with the band without stopping.',
+          text_es: 'Toca la intro y la estrofa 1 con la banda, sin detenerte.' },
+        { label: 'The whole song, slower', label_es: 'La canción completa, más lenta',
+          text:    'Play with the band from the intro to the last chord without stopping.',
+          text_es: 'Toca con la banda desde la intro hasta el último acorde, sin detenerte.' },
+        { levelUp: true,
+          text:    'Slide the speed to Normal and play the whole song with the band.',
+          text_es: 'Desliza la velocidad a «Normal» y toca la canción completa con la banda.' }
+      ]
+    },
+    // No help ladder: a practice card is its checks and nothing else (Jonathan, 2026-10-07).
+    steps: [],
+  },
   /* ca-80 to ca-84 — Chord Switching Speed, one card per chord pair (2026-12-03). Jonathan, the same day: "can we also
      make stand alone chord switching activities to build student speed?" Stand-alone: no song is named anywhere on
      them. One card per pair, so he can give a class (or one student, with the board's Who picker) exactly the change
@@ -10607,7 +10923,7 @@ window.CLASS_ACTIVITIES = [
      tab draws every chord column the same width whatever its `beats`, so a student cannot see how long a chord
      lasts, and it has no Play clicks; the board shows the count under every bar.
      Each step: both chord charts (`chordCharts`) beside the board; one direction with one count; the finish line
-     is "every string ringing" (a change counts only when it is clean). Step 1's caption carries the pair's one
+     is "each chord ringing clean" (a change counts only when it is clean; not "every string": C, D and A leave strings out). Step 1's caption carries the pair's one
      fingering fact, proved against CHORD_DIAGRAMS: D-A keeps finger 1 on the G string at fret 2 and slides finger 3
      along the B string; the other four pairs share no finger. Labels name the tempo the slider opens on; the
      caption names the rate. No `journey`, no video, no snippet.
@@ -10617,15 +10933,15 @@ window.CLASS_ACTIVITIES = [
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
     view:  'focus',   // one step at a time — see VIEW above
     title:    'Chord Switching Speed — G and Em',
-    title_es: 'Velocidad en el cambio de acorde — G y Em',
+    title_es: 'Velocidad en los cambios de acordes — G y Em',
     intro:    'You know G and Em; now switch between them faster, from 15 to 30 clean changes a minute.',
     intro_es: 'Ya sabes G y Em; ahora cambia entre ellos más rápido, de 15 a 30 cambios limpios por minuto.',
     steps: [
       {
         label:    'Practice — 60 BPM',
         label_es: 'Practica — 60 BPM',
-        text:    'Play the eight bars 3 times through without stopping, every string ringing after each change.',
-        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, todas las cuerdas sonando tras cada cambio.',
+        text:    'Play the eight bars 3 times through without stopping, each chord ringing clean after each change.',
+        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, cada acorde limpio tras cada cambio.',
         chordCharts: ['G', 'Em'],
         strum: {
           caption:    'G · Em · 15 changes a minute · no finger stays down: lift them all and land them together',
@@ -10643,8 +10959,8 @@ window.CLASS_ACTIVITIES = [
       {
         label:    'Practice — 88 BPM',
         label_es: 'Practica — 88 BPM',
-        text:    'Play the eight bars 3 times through without stopping, every string ringing after each change.',
-        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, todas las cuerdas sonando tras cada cambio.',
+        text:    'Play the eight bars 3 times through without stopping, each chord ringing clean after each change.',
+        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, cada acorde limpio tras cada cambio.',
         chordCharts: ['G', 'Em'],
         strum: {
           caption:    'G · Em · 22 changes a minute',
@@ -10662,8 +10978,8 @@ window.CLASS_ACTIVITIES = [
       {
         label:    'Practice — 120 BPM',
         label_es: 'Practica — 120 BPM',
-        text:    'Play the eight bars 3 times through without stopping, every string ringing after each change.',
-        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, todas las cuerdas sonando tras cada cambio.',
+        text:    'Play the eight bars 3 times through without stopping, each chord ringing clean after each change.',
+        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, cada acorde limpio tras cada cambio.',
         chordCharts: ['G', 'Em'],
         strum: {
           caption:    'G · Em · 30 changes a minute',
@@ -10679,14 +10995,14 @@ window.CLASS_ACTIVITIES = [
         },
       },
       {
-        label:    'Practice — Faster each time',
-        label_es: 'Practica — Más rápido cada vez',
-        text:    'Play the eight bars without stopping, every string ringing, and raise the BPM by 10 three times.',
-        text_es: 'Toca los ocho compases sin detenerte, todas las cuerdas sonando, y sube el BPM 10 puntos tres veces.',
+        label:    'Practice — Raise the tempo',
+        label_es: 'Practica — Sube el tempo',
+        text:    'Play the eight bars without stopping, each chord ringing clean, and raise the BPM by 10 three times.',
+        text_es: 'Toca los ocho compases sin detenerte, cada acorde limpio, y sube el BPM 10 puntos tres veces.',
         chordCharts: ['G', 'Em'],
         strum: {
-          caption:    'G · Em · 30 changes a minute at 120 BPM, 40 at 160',
-          caption_es: 'G · Em · 30 cambios por minuto a 120 BPM, 40 a 160',
+          caption:    'G · Em · 30 changes a minute at 120 BPM, 35 at 140',
+          caption_es: 'G · Em · 30 cambios por minuto a 120 BPM, 35 a 140',
           pattern: 'D.......',   // one strum on 1; the change happens while it rings
           chords: {
             G: { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], midi: [43, 47, 50, 55, 59, 67] },
@@ -10707,15 +11023,15 @@ window.CLASS_ACTIVITIES = [
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
     view:  'focus',   // one step at a time — see VIEW above
     title:    'Chord Switching Speed — C and D',
-    title_es: 'Velocidad en el cambio de acorde — C y D',
+    title_es: 'Velocidad en los cambios de acordes — C y D',
     intro:    'You know C and D; now switch between them faster, from 15 to 30 clean changes a minute.',
     intro_es: 'Ya sabes C y D; ahora cambia entre ellos más rápido, de 15 a 30 cambios limpios por minuto.',
     steps: [
       {
         label:    'Practice — 60 BPM',
         label_es: 'Practica — 60 BPM',
-        text:    'Play the eight bars 3 times through without stopping, every string ringing after each change.',
-        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, todas las cuerdas sonando tras cada cambio.',
+        text:    'Play the eight bars 3 times through without stopping, each chord ringing clean after each change.',
+        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, cada acorde limpio tras cada cambio.',
         chordCharts: ['C', 'D'],
         strum: {
           caption:    'C · D · 15 changes a minute · no finger stays down: lift them all and land them together',
@@ -10733,8 +11049,8 @@ window.CLASS_ACTIVITIES = [
       {
         label:    'Practice — 88 BPM',
         label_es: 'Practica — 88 BPM',
-        text:    'Play the eight bars 3 times through without stopping, every string ringing after each change.',
-        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, todas las cuerdas sonando tras cada cambio.',
+        text:    'Play the eight bars 3 times through without stopping, each chord ringing clean after each change.',
+        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, cada acorde limpio tras cada cambio.',
         chordCharts: ['C', 'D'],
         strum: {
           caption:    'C · D · 22 changes a minute',
@@ -10752,8 +11068,8 @@ window.CLASS_ACTIVITIES = [
       {
         label:    'Practice — 120 BPM',
         label_es: 'Practica — 120 BPM',
-        text:    'Play the eight bars 3 times through without stopping, every string ringing after each change.',
-        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, todas las cuerdas sonando tras cada cambio.',
+        text:    'Play the eight bars 3 times through without stopping, each chord ringing clean after each change.',
+        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, cada acorde limpio tras cada cambio.',
         chordCharts: ['C', 'D'],
         strum: {
           caption:    'C · D · 30 changes a minute',
@@ -10769,14 +11085,14 @@ window.CLASS_ACTIVITIES = [
         },
       },
       {
-        label:    'Practice — Faster each time',
-        label_es: 'Practica — Más rápido cada vez',
-        text:    'Play the eight bars without stopping, every string ringing, and raise the BPM by 10 three times.',
-        text_es: 'Toca los ocho compases sin detenerte, todas las cuerdas sonando, y sube el BPM 10 puntos tres veces.',
+        label:    'Practice — Raise the tempo',
+        label_es: 'Practica — Sube el tempo',
+        text:    'Play the eight bars without stopping, each chord ringing clean, and raise the BPM by 10 three times.',
+        text_es: 'Toca los ocho compases sin detenerte, cada acorde limpio, y sube el BPM 10 puntos tres veces.',
         chordCharts: ['C', 'D'],
         strum: {
-          caption:    'C · D · 30 changes a minute at 120 BPM, 40 at 160',
-          caption_es: 'C · D · 30 cambios por minuto a 120 BPM, 40 a 160',
+          caption:    'C · D · 30 changes a minute at 120 BPM, 35 at 140',
+          caption_es: 'C · D · 30 cambios por minuto a 120 BPM, 35 a 140',
           pattern: 'D.......',   // one strum on 1; the change happens while it rings
           chords: {
             C: { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], midi: [48, 52, 55, 60, 64] },
@@ -10797,15 +11113,15 @@ window.CLASS_ACTIVITIES = [
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
     view:  'focus',   // one step at a time — see VIEW above
     title:    'Chord Switching Speed — G and D',
-    title_es: 'Velocidad en el cambio de acorde — G y D',
+    title_es: 'Velocidad en los cambios de acordes — G y D',
     intro:    'You know G and D; now switch between them faster, from 15 to 30 clean changes a minute.',
     intro_es: 'Ya sabes G y D; ahora cambia entre ellos más rápido, de 15 a 30 cambios limpios por minuto.',
     steps: [
       {
         label:    'Practice — 60 BPM',
         label_es: 'Practica — 60 BPM',
-        text:    'Play the eight bars 3 times through without stopping, every string ringing after each change.',
-        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, todas las cuerdas sonando tras cada cambio.',
+        text:    'Play the eight bars 3 times through without stopping, each chord ringing clean after each change.',
+        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, cada acorde limpio tras cada cambio.',
         chordCharts: ['G', 'D'],
         strum: {
           caption:    'G · D · 15 changes a minute · no finger stays down: lift them all and land them together',
@@ -10823,8 +11139,8 @@ window.CLASS_ACTIVITIES = [
       {
         label:    'Practice — 88 BPM',
         label_es: 'Practica — 88 BPM',
-        text:    'Play the eight bars 3 times through without stopping, every string ringing after each change.',
-        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, todas las cuerdas sonando tras cada cambio.',
+        text:    'Play the eight bars 3 times through without stopping, each chord ringing clean after each change.',
+        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, cada acorde limpio tras cada cambio.',
         chordCharts: ['G', 'D'],
         strum: {
           caption:    'G · D · 22 changes a minute',
@@ -10842,8 +11158,8 @@ window.CLASS_ACTIVITIES = [
       {
         label:    'Practice — 120 BPM',
         label_es: 'Practica — 120 BPM',
-        text:    'Play the eight bars 3 times through without stopping, every string ringing after each change.',
-        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, todas las cuerdas sonando tras cada cambio.',
+        text:    'Play the eight bars 3 times through without stopping, each chord ringing clean after each change.',
+        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, cada acorde limpio tras cada cambio.',
         chordCharts: ['G', 'D'],
         strum: {
           caption:    'G · D · 30 changes a minute',
@@ -10859,14 +11175,14 @@ window.CLASS_ACTIVITIES = [
         },
       },
       {
-        label:    'Practice — Faster each time',
-        label_es: 'Practica — Más rápido cada vez',
-        text:    'Play the eight bars without stopping, every string ringing, and raise the BPM by 10 three times.',
-        text_es: 'Toca los ocho compases sin detenerte, todas las cuerdas sonando, y sube el BPM 10 puntos tres veces.',
+        label:    'Practice — Raise the tempo',
+        label_es: 'Practica — Sube el tempo',
+        text:    'Play the eight bars without stopping, each chord ringing clean, and raise the BPM by 10 three times.',
+        text_es: 'Toca los ocho compases sin detenerte, cada acorde limpio, y sube el BPM 10 puntos tres veces.',
         chordCharts: ['G', 'D'],
         strum: {
-          caption:    'G · D · 30 changes a minute at 120 BPM, 40 at 160',
-          caption_es: 'G · D · 30 cambios por minuto a 120 BPM, 40 a 160',
+          caption:    'G · D · 30 changes a minute at 120 BPM, 35 at 140',
+          caption_es: 'G · D · 30 cambios por minuto a 120 BPM, 35 a 140',
           pattern: 'D.......',   // one strum on 1; the change happens while it rings
           chords: {
             G: { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], midi: [43, 47, 50, 55, 59, 67] },
@@ -10887,15 +11203,15 @@ window.CLASS_ACTIVITIES = [
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
     view:  'focus',   // one step at a time — see VIEW above
     title:    'Chord Switching Speed — D and A',
-    title_es: 'Velocidad en el cambio de acorde — D y A',
+    title_es: 'Velocidad en los cambios de acordes — D y A',
     intro:    'You know D and A; now switch between them faster, from 15 to 30 clean changes a minute.',
     intro_es: 'Ya sabes D y A; ahora cambia entre ellos más rápido, de 15 a 30 cambios limpios por minuto.',
     steps: [
       {
         label:    'Practice — 60 BPM',
         label_es: 'Practica — 60 BPM',
-        text:    'Play the eight bars 3 times through without stopping, every string ringing after each change.',
-        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, todas las cuerdas sonando tras cada cambio.',
+        text:    'Play the eight bars 3 times through without stopping, each chord ringing clean after each change.',
+        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, cada acorde limpio tras cada cambio.',
         chordCharts: ['D', 'A'],
         strum: {
           caption:    'D · A · 15 changes a minute · finger 1 stays on the G string, finger 3 slides along the B string',
@@ -10913,8 +11229,8 @@ window.CLASS_ACTIVITIES = [
       {
         label:    'Practice — 88 BPM',
         label_es: 'Practica — 88 BPM',
-        text:    'Play the eight bars 3 times through without stopping, every string ringing after each change.',
-        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, todas las cuerdas sonando tras cada cambio.',
+        text:    'Play the eight bars 3 times through without stopping, each chord ringing clean after each change.',
+        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, cada acorde limpio tras cada cambio.',
         chordCharts: ['D', 'A'],
         strum: {
           caption:    'D · A · 22 changes a minute',
@@ -10932,8 +11248,8 @@ window.CLASS_ACTIVITIES = [
       {
         label:    'Practice — 120 BPM',
         label_es: 'Practica — 120 BPM',
-        text:    'Play the eight bars 3 times through without stopping, every string ringing after each change.',
-        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, todas las cuerdas sonando tras cada cambio.',
+        text:    'Play the eight bars 3 times through without stopping, each chord ringing clean after each change.',
+        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, cada acorde limpio tras cada cambio.',
         chordCharts: ['D', 'A'],
         strum: {
           caption:    'D · A · 30 changes a minute',
@@ -10949,14 +11265,14 @@ window.CLASS_ACTIVITIES = [
         },
       },
       {
-        label:    'Practice — Faster each time',
-        label_es: 'Practica — Más rápido cada vez',
-        text:    'Play the eight bars without stopping, every string ringing, and raise the BPM by 10 three times.',
-        text_es: 'Toca los ocho compases sin detenerte, todas las cuerdas sonando, y sube el BPM 10 puntos tres veces.',
+        label:    'Practice — Raise the tempo',
+        label_es: 'Practica — Sube el tempo',
+        text:    'Play the eight bars without stopping, each chord ringing clean, and raise the BPM by 10 three times.',
+        text_es: 'Toca los ocho compases sin detenerte, cada acorde limpio, y sube el BPM 10 puntos tres veces.',
         chordCharts: ['D', 'A'],
         strum: {
-          caption:    'D · A · 30 changes a minute at 120 BPM, 40 at 160',
-          caption_es: 'D · A · 30 cambios por minuto a 120 BPM, 40 a 160',
+          caption:    'D · A · 30 changes a minute at 120 BPM, 35 at 140',
+          caption_es: 'D · A · 30 cambios por minuto a 120 BPM, 35 a 140',
           pattern: 'D.......',   // one strum on 1; the change happens while it rings
           chords: {
             D: { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], midi: [50, 57, 62, 66] },
@@ -10977,15 +11293,15 @@ window.CLASS_ACTIVITIES = [
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
     view:  'focus',   // one step at a time — see VIEW above
     title:    'Chord Switching Speed — G and C',
-    title_es: 'Velocidad en el cambio de acorde — G y C',
+    title_es: 'Velocidad en los cambios de acordes — G y C',
     intro:    'You know G and C; now switch between them faster, from 15 to 30 clean changes a minute.',
     intro_es: 'Ya sabes G y C; ahora cambia entre ellos más rápido, de 15 a 30 cambios limpios por minuto.',
     steps: [
       {
         label:    'Practice — 60 BPM',
         label_es: 'Practica — 60 BPM',
-        text:    'Play the eight bars 3 times through without stopping, every string ringing after each change.',
-        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, todas las cuerdas sonando tras cada cambio.',
+        text:    'Play the eight bars 3 times through without stopping, each chord ringing clean after each change.',
+        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, cada acorde limpio tras cada cambio.',
         chordCharts: ['G', 'C'],
         strum: {
           caption:    'G · C · 15 changes a minute · no finger stays down: lift them all and land them together',
@@ -11003,8 +11319,8 @@ window.CLASS_ACTIVITIES = [
       {
         label:    'Practice — 88 BPM',
         label_es: 'Practica — 88 BPM',
-        text:    'Play the eight bars 3 times through without stopping, every string ringing after each change.',
-        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, todas las cuerdas sonando tras cada cambio.',
+        text:    'Play the eight bars 3 times through without stopping, each chord ringing clean after each change.',
+        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, cada acorde limpio tras cada cambio.',
         chordCharts: ['G', 'C'],
         strum: {
           caption:    'G · C · 22 changes a minute',
@@ -11022,8 +11338,8 @@ window.CLASS_ACTIVITIES = [
       {
         label:    'Practice — 120 BPM',
         label_es: 'Practica — 120 BPM',
-        text:    'Play the eight bars 3 times through without stopping, every string ringing after each change.',
-        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, todas las cuerdas sonando tras cada cambio.',
+        text:    'Play the eight bars 3 times through without stopping, each chord ringing clean after each change.',
+        text_es: 'Toca los ocho compases 3 veces completos sin detenerte, cada acorde limpio tras cada cambio.',
         chordCharts: ['G', 'C'],
         strum: {
           caption:    'G · C · 30 changes a minute',
@@ -11039,14 +11355,14 @@ window.CLASS_ACTIVITIES = [
         },
       },
       {
-        label:    'Practice — Faster each time',
-        label_es: 'Practica — Más rápido cada vez',
-        text:    'Play the eight bars without stopping, every string ringing, and raise the BPM by 10 three times.',
-        text_es: 'Toca los ocho compases sin detenerte, todas las cuerdas sonando, y sube el BPM 10 puntos tres veces.',
+        label:    'Practice — Raise the tempo',
+        label_es: 'Practica — Sube el tempo',
+        text:    'Play the eight bars without stopping, each chord ringing clean, and raise the BPM by 10 three times.',
+        text_es: 'Toca los ocho compases sin detenerte, cada acorde limpio, y sube el BPM 10 puntos tres veces.',
         chordCharts: ['G', 'C'],
         strum: {
-          caption:    'G · C · 30 changes a minute at 120 BPM, 40 at 160',
-          caption_es: 'G · C · 30 cambios por minuto a 120 BPM, 40 a 160',
+          caption:    'G · C · 30 changes a minute at 120 BPM, 35 at 140',
+          caption_es: 'G · C · 30 cambios por minuto a 120 BPM, 35 a 140',
           pattern: 'D.......',   // one strum on 1; the change happens while it rings
           chords: {
             G: { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], midi: [43, 47, 50, 55, 59, 67] },
