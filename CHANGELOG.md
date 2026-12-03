@@ -15,6 +15,12 @@ see `WORKFLOW.md` and the git commit log.
 
 - **Module 4's Challenge steps no longer carry their own numbers.** They skipped around (Set 3 went 1, 2, then an unnumbered one, then 3), so a card could say "Challenge 3" next to step 8. The number in the circle is now the only step number. In Spanish, "Reto" works the same way.
 
+## 2026-12-02 — More Play Along songs is a list
+
+- **"More Play Along songs" is now a list, one row per song.** Each row shows a Play button, the title, the artist, the chords the song uses and the day it was added. A check shows once you have finished a song.
+- **Click a column name to sort:** Song or Artist A to Z, Chords with the fewest first, Added with the newest first. All, Spanish and English beside the heading show only the songs in that language.
+- Las Mañanitas is still one row, with Chord practice under its name, and Strum pattern is still on the All Along the Watchtower card.
+
 ## 2026-12-02 — More Play Along songs are cards
 
 - **Each song under "More Play Along songs" is now a card**, like the Core songs above it. A card shows the title, the artist, the chords the song uses and a Play Along button. "New" marks a song added in the last week, and "Done" shows once you have finished it.

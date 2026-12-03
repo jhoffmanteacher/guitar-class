@@ -1674,11 +1674,12 @@
     // The song library (2026-10-20, caIsLibrarySong in app.js): every
     // `library: true` practice card, for the whole class.
     'hub.libraryTitle':      { en: 'More Play Along songs', es: 'Más canciones para tocar con la banda' },
-    // Song cards (Jonathan, 2026-12-02, mockup A): each library song is a card with its chords; its own sort and
-    // language buttons (songsLibraryHtml, app/explore.js). 'hub.sort.title' / 'artist' / 'added' above are shared.
+    // The song list (Jonathan, 2026-12-02, mockup B): one row per library song; its column heads sort, its own
+    // language buttons (songsLibraryHtml, app/explore.js). 'hub.sort.*' above name each order in the heads' titles.
     'hub.sort.chords':       { en: 'Fewest chords', es: 'Menos acordes' },
-    'hub.libChordWord':      { en: 'chord', es: 'acorde' },      // under the number in a card's colour block: "1 chord"
-    'hub.libChordsWord':     { en: 'chords', es: 'acordes' },    // "3 chords"
+    'hub.libColSong':        { en: 'Song', es: 'Canción' },       // the song list's column heads (each one sorts)
+    'hub.libColChords':      { en: 'Chords', es: 'Acordes' },
+    'hub.libColAdded':       { en: 'Added', es: 'Agregada' },
     'hub.libNew':            { en: 'New', es: 'Nueva' },
     'hub.libLang':           { en: 'Language', es: 'Idioma' },
     'hub.libLang.all':       { en: 'All', es: 'Todas' },
