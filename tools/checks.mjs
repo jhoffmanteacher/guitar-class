@@ -9703,6 +9703,14 @@ const SNIPPET_METRONOME_FIELDS = ['srcMetronome', 'srcSlowMetronome', 'srcFullMe
    windows; slow full mix 26.4 ms before the fast full mix scaled; slow
    rhythm-down 50 ms after the slow full mix), the fast full mix the reference. */
 const SNIPPET_FILE_OFFSET_KEYS = ['src', 'srcSlow', 'srcFull', 'srcFullSlow'];
+/* ONE-FILE CODED TRACKS (2026-12-03, ca-77 "Stand By Me"): a coded track with ONE file and no slow tier, played the way
+   a built song's is (ONE-FILE SPEEDS in app/cards.js: that file at 0.65 / 0.85 / 0.9 / 1, pitch held; app/builtsongs.js,
+   Jonathan 2026-11-14: "the browser slows the one file"). Every other coded track keeps srcSlow and trackBpmSlow. A
+   track named here must have neither, nor a defaultSlow, a full-mix pair or a fileOffset (each assumes a slow file),
+   and no step snippet may play it (a step snippet's turtle would switch to a slow tier that is not there). Adding a
+   name is a decision, made in the same commit as its track; tools/built-songs-sim.mjs's zero case pins the cards that play
+   one (ONE_FILE_CODED_CARDS there). */
+const ONE_FILE_CODED_TRACKS = ['stand-by-me', 'bad-moon-rising'];   // 2026-12-03: + 'bad-moon-rising' (ca-78, Bad Moon Rising)
 const SNIPPET_FILE_OFFSET_PINS = { 'the-cure': { src: 0.0251, srcSlow: 0.0236, srcFullSlow: -0.0264 },
   'luna': { srcSlow: -0.029, srcFullSlow: -0.031 }, 'seven-nation-army': { srcSlow: -0.0095, srcFullSlow: -0.032 } };   // luna, seven-nation-army: 2026-11-17, measured with tools/beat-audit.py
 function checkBackingSnippets() {
@@ -9772,8 +9780,14 @@ function checkBackingSnippets() {
   const tally = newTally();
   const info = p => audioInfo(p, '', tally);
   let unverified = 0;
+  for (const name of ONE_FILE_CODED_TRACKS)
+    if (!TRACKS[name]) flag(`ONE_FILE_CODED_TRACKS names '${name}', which is not in SNIPPET_TRACKS — take it off the list with its track`);
   for (const [name, tr] of Object.entries(TRACKS)) {
+    const oneFile = ONE_FILE_CODED_TRACKS.includes(name);
+    if (oneFile) for (const f of ['srcSlow', 'trackBpmSlow', 'defaultSlow', 'srcFull', 'srcFullSlow', 'fileOffset'])
+      if (tr[f] !== undefined) flag(`SNIPPET_TRACKS['${name}'].${f}: '${name}' is a ONE-FILE track (ONE_FILE_CODED_TRACKS), which has no slow tier — a ${f} would point the speed control or the Guitar switch at a file the one-file stops never play; take it off the list (and give it both slow fields) or remove the field`);
     for (const f of SNIPPET_TRACK_FIELDS) {
+      if (oneFile && (f === 'srcSlow' || f === 'trackBpmSlow')) continue;   // reported above when present
       if (tr[f] === undefined) { flag(`SNIPPET_TRACKS['${name}']: missing ${f}`); continue; }
       if (f.startsWith('src')) {
         const ai = info(tr[f]);
@@ -9880,7 +9894,7 @@ function checkBackingSnippets() {
     // The slow tier is DERIVED from these two, never measured separately —
     // a slow file that is not a straight time-stretch would put every
     // window on that song out by a growing amount as it plays.
-    if (Number(tr.trackBpmSlow) >= Number(tr.trackBpm))
+    if (!oneFile && Number(tr.trackBpmSlow) >= Number(tr.trackBpm))
       flag(`SNIPPET_TRACKS['${name}']: trackBpmSlow (${tr.trackBpmSlow}) must be below trackBpm (${tr.trackBpm}) — the Slow toggle is the slower file`);
     if (!tr.anchorVerified) unverified++;
   }
@@ -9908,6 +9922,8 @@ function checkBackingSnippets() {
         flag(`${where}: snippet track "${sn.track}" is not in SNIPPET_TRACKS (have: ${trackNames.join(', ') || 'none'})`);
         continue;
       }
+      if (ONE_FILE_CODED_TRACKS.includes(sn.track))
+        flag(`${where}: snippet track "${sn.track}" is a ONE-FILE track (ONE_FILE_CODED_TRACKS): a step snippet's Slow turtle would play the record-speed file with the slow tier's bar lines — use a track with a slow file`);
       if (!Number.isInteger(sn.fromBar) || sn.fromBar < 1)
         flag(`${where}: fromBar "${sn.fromBar}" is not a bar number — bars count from 1`);
       if (!Number.isInteger(sn.bars) || sn.bars < 1)
@@ -9938,13 +9954,13 @@ function checkBackingSnippets() {
      the uploaded recording, no Moises stems) already plays the part; there is
      nothing for a Guitar toggle to switch to, so it isn't counted as missing. */
   const nameOf = p => { const id = privateId(p); const e = id === null ? null : songFilesList().list[id]; return e ? e.file : (p || ''); };   // a private path: its listed file name
-  const isRecord = tr => /-full\.mp3$/.test(nameOf(tr.src)) && /-full\.mp3$/.test(nameOf(tr.srcSlow));
+  const isRecord = tr => /-full\.mp3$/.test(nameOf(tr.src)) && (tr.srcSlow === undefined || /-full\.mp3$/.test(nameOf(tr.srcSlow)));   // a one-file track: its one file
   const withFull = Object.values(TRACKS).filter(tr => (tr.srcFull && tr.srcFullSlow) || isRecord(tr)).length;
   if (withFull < trackNames.length) {
     warn(`${trackNames.length - withFull} of ${trackNames.length} snippet track${trackNames.length === 1 ? '' : 's'} have no full mix exported, so their cards show no Guitar toggle — students hear the rhythm-down mix only and cannot check the part they are learning against the record.`);
     warnings++;
   }
-  if (bad === 0) ok(`${snippets} backing-track snippet${snippets === 1 ? '' : 's'} across ${trackNames.length} track${trackNames.length === 1 ? '' : 's'} (${withFull} with a full mix) — every window lands inside its file, both renderers build them${privateNote(tally)}`);
+  if (bad === 0) ok(`${snippets} backing-track snippet${snippets === 1 ? '' : 's'} across ${trackNames.length} track${trackNames.length === 1 ? '' : 's'} (${withFull} with a full mix; ${ONE_FILE_CODED_TRACKS.length} one-file: ${ONE_FILE_CODED_TRACKS.join(', ')}) — every window lands inside its file, both renderers build them${privateNote(tally)}`);
 }
 
 /* ════════════════════════════════════════════════════════════════════
@@ -12057,7 +12073,7 @@ const DB_PAGE_TEST_SRC = String.raw`(function(){
    caOnToggle resets the switches when a card closes (pcLoopReset), so every opening starts off. Every string the
    part uses is in i18n.js in English and Spanish. The behaviour itself (laps on the bar line, the steps) is
    tools/playalong-loop.mjs's (R15) and the smoke's. */
-const EB_CARDS_WITH = 29, EB_CARDS_WITHOUT = 3;   // 2026-12-01: +4, ca-59..ca-62 (four new Play Along cards, each with section buttons).  2026-12-01: -1, ca-56 deleted. 2026-11-30: +1, ca-58 (the Watchtower strum pattern, ca-40's sections).  2026-11-26: ca-56 (the memory fade) draws no section buttons and no switches. 2026-11-24: ca-54 (the speed ladder, ONE round) draws no section buttons and no switches (1fc)
+const EB_CARDS_WITH = 32, EB_CARDS_WITHOUT = 3;   // 2026-12-03: +1, ca-78 (Bad Moon Rising, a new Play Along card with section buttons). 2026-12-03: +1, ca-77 (Stand By Me, a new Play Along card with section buttons). 2026-12-03: +1, ca-76 (Cielito Lindo Play Along, section buttons).  2026-12-01: +4, ca-59..ca-62 (four new Play Along cards, each with section buttons).  2026-12-01: -1, ca-56 deleted. 2026-11-30: +1, ca-58 (the Watchtower strum pattern, ca-40's sections).  2026-11-26: ca-56 (the memory fade) draws no section buttons and no switches. 2026-11-24: ca-54 (the speed ladder, ONE round) draws no section buttons and no switches (1fc)
 const EB_STRINGS = ['pc.loop', 'pc.build', 'pc.buildTitle', 'pc.hold', 'pc.holdTitle', 'pc.looping', 'pc.lapOf', 'pc.lapAt', 'pc.keys.loop'];
 function checkLoopSpeed(ctx, i18nTable) {
   head('1eb. Loop this part / Build up speed: only on cards with section buttons, off by default, nothing stored');
@@ -12480,7 +12496,7 @@ function checkSpeedLadder(ctx, i18nTable) {
    (pcLoopReset, app/cards-loop.js). Every other day it is drawn byte for byte as with no date at all (Normal, switches
    off), and never on a library card, ca-54's rounds or the console preview. RUN, not read: every view:'card' entry is
    drawn with its date set to today, to yesterday and to nothing. The real browser walk is tools/smoke.mjs. */
-const FJ_RELEASE_CARDS = 0, FJ_ASSERTS = 103;   // 2026-12-01: +12, ca-59..ca-62 (four new Play Along cards) drawn today / yesterday / undated.  2026-12-01: -3, ca-56 deleted (folded into ca-54). 2026-11-30: +3, ca-58 drawn today / yesterday / undated.  2026-11-29: release day switched off (PC_RELEASE_DAY_SLOW false): every card draws as undated; was 18 cards, 144
+const FJ_RELEASE_CARDS = 0, FJ_ASSERTS = 112;   // 2026-12-03: +3, ca-78 (Bad Moon Rising) drawn today / yesterday / undated. 2026-12-03: +3, ca-77 (Stand By Me) drawn today / yesterday / undated. 2026-12-03: +3, ca-76 (Cielito Lindo Play Along) drawn today / yesterday / undated.  2026-12-01: +12, ca-59..ca-62 (four new Play Along cards) drawn today / yesterday / undated.  2026-12-01: -3, ca-56 deleted (folded into ca-54). 2026-11-30: +3, ca-58 drawn today / yesterday / undated.  2026-11-29: release day switched off (PC_RELEASE_DAY_SLOW false): every card draws as undated; was 18 cards, 144
 function checkReleaseDay(ctx) {
   head('1fj. Release day: a class card dated today opens with Build up speed on, on its bottom stop; every other day as before');
   let bad = 0, asserts = 0, on = 0;
@@ -12574,7 +12590,7 @@ function checkReleaseDay(ctx) {
    - app/cards-rec.js (comments left out) has no fetch, XHR, beacon, socket, Firebase / Firestore, localStorage,
      sessionStorage, IndexedDB, Cache Storage, download attribute or <a> link: nothing of a take is saved or sent.
    The browser walks: tools/smoke.mjs recordCompareWalk, tools/stop-loop.mjs rec@card / model@card. */
-const FT_CARDS = ['ca-18', 'ca-54'], FT_ASSERTS = 175;   // 2026-12-03: +1, pcStart's song-file wait restarts the same run (keepBuild, recPass). 2026-12-01: +16, ca-59..ca-62 drawn EN + ES, student and preview.  2026-12-01: -4, ca-56 deleted (folded into ca-54). 2026-11-30: +4, ca-58 drawn EN + ES, student and preview
+const FT_CARDS = ['ca-18', 'ca-54'], FT_ASSERTS = 187;   // 2026-12-03: +4, ca-78 (Bad Moon Rising) drawn EN + ES, student and preview. 2026-12-03: +4, ca-77 (Stand By Me) drawn EN + ES, student and preview. 2026-12-03: +4, ca-76 drawn EN + ES, student and preview. 2026-12-03: +1, pcStart's song-file wait restarts the same run (keepBuild, recPass). 2026-12-01: +16, ca-59..ca-62 drawn EN + ES, student and preview.  2026-12-01: -4, ca-56 deleted (folded into ca-54). 2026-11-30: +4, ca-58 drawn EN + ES, student and preview
 function checkRecordCompare(ctx, i18nTable) {
   head('1ft. Record and compare: Record mine / Play mine / Play the model on ca-18 and ca-54 only; one passage; nothing saved or sent');
   let bad = 0, asserts = 0;
@@ -12968,7 +12984,7 @@ function checkCardKeysAndTickPop(ctx, sets, i18nTable) {
    More Play Along songs), and the card counts no ticks (caTickKeys = [], so
    no "n of m", no nudge). A Focus ladder still ends in "Got it — next step"
    and Mark complete. Pinned card counts. */
-const NO_CHECKLIST_CARDS = 40, NO_CHECKLIST_EXTRA = 22;   // 2026-12-02: ca-62 (Let It Be) moved to the Songs page: cards -2, extra +2. 2026-12-01: extra +6, ca-59..ca-61 on the Songs page (EN + ES); cards +2, ca-62. 2026-12-01: -2, ca-56 deleted (EN + ES). 2026-11-30: extra +2, ca-58 on the Songs page (EN + ES). 2026-11-26: +2, ca-56, the memory fade (EN + ES). 2026-11-24: +2, ca-54 (EN + ES)
+const NO_CHECKLIST_CARDS = 46, NO_CHECKLIST_EXTRA = 22;   // 2026-12-03: cards +2, ca-78 (Bad Moon Rising, EN + ES). 2026-12-03: cards +2, ca-77 (Stand By Me, EN + ES). 2026-12-03: cards +2, ca-76 (Cielito Lindo, a class activity: library false) (EN + ES). 2026-12-02: ca-62 (Let It Be) moved to the Songs page: cards -2, extra +2. 2026-12-01: extra +6, ca-59..ca-61 on the Songs page (EN + ES); cards +2, ca-62. 2026-12-01: -2, ca-56 deleted (EN + ES). 2026-11-30: extra +2, ca-58 on the Songs page (EN + ES). 2026-11-26: +2, ca-56, the memory fade (EN + ES). 2026-11-24: +2, ca-54 (EN + ES)
 function checkNoChecklist(ctx) {
   head('1ct. Practice cards have no checklist, only Mark complete; extra songs have neither');
   let bad = 0, cards = 0, extra = 0;
@@ -13202,8 +13218,8 @@ const CAP_2A = 105, CAP_2C = 110;
 /* A practice card's own direction line, card.directions / directions_es (Jonathan, 2026-11-27: the finish line and how it
    should sound), is the .pc-dir line, so it takes the card lines' cap (CAP_2C) and is one sentence. CARD_DIRECTIONS pins
    how many are read: 2026-11-27, 40, the 20 class cards (EN + ES). */
-const CARD_DIRECTIONS = 42;   // 2026-11-30: +2, ca-58's directions (EN + ES)
-const ONE_LINE_2A = 650, ONE_LINE_2C = 46, DRILL_SCREENS = 144;   // 2026-12-03: 2A +176, the Unit 4 (Open Chords) step ladders, each intro and step text (EN + ES): ca-63, ca-64, ca-66, ca-72 (chord shapes and Em to Am, +38), ca-65, ca-70, ca-71 (strum patterns, +30), ca-67, ca-68, ca-69 (the "Stand By Me" chords, +28), ca-73, ca-74, ca-75 (the other songs' chords, +30), ca-80..ca-84 (Chord Switching Speed, +50). 2026-12-01: 2A -6, ca-56 deleted (its intro and two check texts, EN + ES). 2026-11-30: 2A +8, ca-58: its intro and three check texts (EN + ES). 2026-11-28: 2C +4, screens +4, ca-57 (Spot the mistake): spot.introNotes and spot.introChords, and its two drill screens (EN + ES). 2026-11-26: 2A +6, 2C +2, ca-56 (the memory fade): its intro and two check texts, and ca.fadeDirections (EN + ES). 2026-11-26: +2, +2, +2, ca-55 (Echo): its intro, the echo.intro line and its one drill screen (EN + ES). 2026-11-24: +6, ca-54's intro and two check texts (EN + ES; it had three checks until the same day). 2026-11-17: -2, ca-53's A5 step removed (EN + ES). 2026-11-16: +8, ca-53's intro and three step texts (EN + ES), the chorus strum pattern. 2026-11-14: +2, ca-52's one step text (EN + ES)
+const CARD_DIRECTIONS = 48;   // 2026-12-03: +2, ca-78's directions (EN + ES). 2026-12-03: +2, ca-77's directions (EN + ES). 2026-12-03: +2, ca-76's directions (EN + ES). 2026-11-30: +2, ca-58's directions (EN + ES)
+const ONE_LINE_2A = 680, ONE_LINE_2C = 46, DRILL_SCREENS = 144;   // 2026-12-03: 2A +10, ca-78 (Bad Moon Rising): its intro, intro_power and three check texts (EN + ES). 2026-12-03: 2A +10, ca-77 (Stand By Me): its intro, intro_power and three check texts (EN + ES). 2026-12-03: 2A +10, ca-76 (Cielito Lindo Play Along): its intro, intro_power and three check texts (EN + ES). 2026-12-03: 2A +176, the Unit 4 (Open Chords) step ladders, each intro and step text (EN + ES): ca-63, ca-64, ca-66, ca-72 (chord shapes and Em to Am, +38), ca-65, ca-70, ca-71 (strum patterns, +30), ca-67, ca-68, ca-69 (the "Stand By Me" chords, +28), ca-73, ca-74, ca-75 (the other songs' chords, +30), ca-80..ca-84 (Chord Switching Speed, +50). 2026-12-01: 2A -6, ca-56 deleted (its intro and two check texts, EN + ES). 2026-11-30: 2A +8, ca-58: its intro and three check texts (EN + ES). 2026-11-28: 2C +4, screens +4, ca-57 (Spot the mistake): spot.introNotes and spot.introChords, and its two drill screens (EN + ES). 2026-11-26: 2A +6, 2C +2, ca-56 (the memory fade): its intro and two check texts, and ca.fadeDirections (EN + ES). 2026-11-26: +2, +2, +2, ca-55 (Echo): its intro, the echo.intro line and its one drill screen (EN + ES). 2026-11-24: +6, ca-54's intro and two check texts (EN + ES; it had three checks until the same day). 2026-11-17: -2, ca-53's A5 step removed (EN + ES). 2026-11-16: +8, ca-53's intro and three step texts (EN + ES), the chorus strum pattern. 2026-11-14: +2, ca-52's one step text (EN + ES)
 // Each drill's line before Start, and a practice card's own directions line (.pc-dir; Jonathan, 2026-11-10: shorten those too).
 const DRILL_DIRECTION_KEYS = ['drill.intro', 'deck.introOne', 'deck.introTwo', 'nc.intro', 'nc.introCoach', 'nc.introAnswer', 'ncp.intro', 'ncp.introCoach',
   'ncp.introAnswer', 'chc.introFollow', 'chc.introCall', 'pwn.introName', 'pwn.introFret', 'pwn.introBoth', 'echo.intro', 'spot.introNotes', 'spot.introChords',
@@ -17271,8 +17287,8 @@ function checkSheetCards() {
 const CHORD_GRID_BASS_CARDS = ['ca-35'];   // practice cards with an alternating-bass switch (bassNotes) — see BASS NOTES in 1bv
 const CHORD_GRID_BASS_START = { 'ca-35': 'on' };   // how each opens (Jonathan, 2026-10-27: start on Alternating bass) — a decision, not a default
 const CHORD_GRID_BASS_MARKS = 160;          // bass notes drawn, every bass card x chord view, bass on — see BASS NOTES in 1bv
-const CHORD_GRID_HELD_LABELS = 92;   // 54 -> 92 (2026-12-01): the four new cards ca-59..ca-62, mostly "De Colores" (ca-61), whose verse holds D for six bars and A for eight, so its rows open mid-chord.  rows (both views) that open on a held "(Chord)" — see the column-0 check below
-const CHORD_GRID_CARDS = ['ca-29', 'ca-30', 'ca-32', 'ca-33', 'ca-35', 'ca-36', 'ca-37', 'ca-39', 'ca-40', 'ca-41', 'ca-42', 'ca-51', 'ca-58', 'ca-59', 'ca-60', 'ca-61', 'ca-62'];   // 2026-11-30: ca-58 (the Watchtower strum pattern) on, like ca-40. ca-56 (2026-11-26 to 2026-11-30) left: its memory fade is on ca-54's lyric sheet now
+const CHORD_GRID_HELD_LABELS = 150;   // 2026-12-03: +20, ca-78 (Bad Moon Rising), whose verse lines end and begin on D, so every row after the first of each verse opens on a held (D), in both views. 2026-12-03: +8, ca-77 (Stand By Me), whose four 16-bar sections hold G across their two laps of the loop, so the third row opens on (G), in both views. 92 -> 122 (2026-12-03): ca-76 (Cielito Lindo), whose verse holds G for six bars and D7 for eight and whose chorus holds G and D7 four bars each, so its rows open mid-chord.  54 -> 92 (2026-12-01): the four new cards ca-59..ca-62, mostly "De Colores" (ca-61), whose verse holds D for six bars and A for eight, so its rows open mid-chord.  rows (both views) that open on a held "(Chord)" — see the column-0 check below
+const CHORD_GRID_CARDS = ['ca-29', 'ca-30', 'ca-32', 'ca-33', 'ca-35', 'ca-36', 'ca-37', 'ca-39', 'ca-40', 'ca-41', 'ca-42', 'ca-51', 'ca-58', 'ca-59', 'ca-60', 'ca-61', 'ca-62', 'ca-76', 'ca-77', 'ca-78'];   // 2026-12-03: ca-76 (Cielito Lindo Play Along). 2026-11-30: ca-58 (the Watchtower strum pattern) on, like ca-40. ca-56 (2026-11-26 to 2026-11-30) left: its memory fade is on ca-54's lyric sheet now
 function checkChordGridCards(ctx) {
   head('1bv. Chord-grid practice cards');
   let bad = 0;
@@ -18916,7 +18932,7 @@ function checkSiteMadeClick() {
    unnoticed. The audio checks (1ak, 1be, 1bk, the key versions, 1bu) take
    a private path through audioInfo() above.
    ════════════════════════════════════════════════════════════════════ */
-const SONG_FILES_PIN = 27;   // entries on the SONG_FILES list (app/songfiles.js); none switched in Step 1; 0 -> 18 (2026-11-17, step 2a): the 18 practice-card files, all awaitingSwitch; 19 -> 27 (2026-12-02): the 8 Watchtower files, awaitingSwitch until the Journey page can play a private song
+const SONG_FILES_PIN = 29;   // entries on the SONG_FILES list (app/songfiles.js); none switched in Step 1; 0 -> 18 (2026-11-17, step 2a): the 18 practice-card files, all awaitingSwitch; 19 -> 27 (2026-12-02): the 8 Watchtower files, awaitingSwitch until the Journey page can play a private song; 27 -> 28 (2026-12-03): Stand By Me's one file (ca-77), the same bytes as the built song sb-standbyme's stored copy under an id of its own
 function checkSongFiles() {
   head('1dz. Song files: the private list');
   let bad = 0;
@@ -25064,7 +25080,7 @@ function checkSongBuilder() {
    file (data-slow stays empty), opening on 0.85; and index.html loads
    app/builtsongs.js right after app/snippets.js.
    ════════════════════════════════════════════════════════════════════ */
-const BUILT_SONGS_SIM_PIN = 180;   // 178 -> 180 (2026-11-25, review round 1 core R1-6): the list store handle closed on the late, blocked and throw paths. 171 -> 178 (2026-11-23, "Date added"): the day of savedAt on the activity, none without one, the doc format unchanged, kept offline and from the device copy with no doc read, an older copy read again once and not twice, a later merge that learns the day; 163 -> 171 (2026-11-20, song.capo): the capo checked (6 bad values), named first in both directions lines, chords drawn as written and sounding higher, no capo line without one, the short line (8); 148 -> 163 (2026-11-18, private chord sheets P3): song.sheet checked, expanded to a loose Lyrics view, its pdf entry handed to the loader, its id clashes refused (9 cases), and 6 broken sheet docs refused alone; 2026-11-14, Song builder Part a2: 14 zero, 63 merge and directions, 44 refused, 27 store, deep-link and tab-return cases (136 -> 139: the 15-minute tab-return throttle; -> 148, review round 1: Object.prototype names, the lyric cap, the directions line)
+const BUILT_SONGS_SIM_PIN = 181;   // 180 -> 181 (2026-12-03, ca-77): the one-file coded cards (ONE_FILE_CODED_CARDS) keep the one-file stops; the two-file case still counts 31. 178 -> 180 (2026-11-25, review round 1 core R1-6): the list store handle closed on the late, blocked and throw paths. 171 -> 178 (2026-11-23, "Date added"): the day of savedAt on the activity, none without one, the doc format unchanged, kept offline and from the device copy with no doc read, an older copy read again once and not twice, a later merge that learns the day; 163 -> 171 (2026-11-20, song.capo): the capo checked (6 bad values), named first in both directions lines, chords drawn as written and sounding higher, no capo line without one, the short line (8); 148 -> 163 (2026-11-18, private chord sheets P3): song.sheet checked, expanded to a loose Lyrics view, its pdf entry handed to the loader, its id clashes refused (9 cases), and 6 broken sheet docs refused alone; 2026-11-14, Song builder Part a2: 14 zero, 63 merge and directions, 44 refused, 27 store, deep-link and tab-return cases (136 -> 139: the 15-minute tab-return throttle; -> 148, review round 1: Object.prototype names, the lyric cap, the directions line)
 const ONE_FILE_STOPS = '0.65,0.85,0.9,1', ONE_FILE_OPEN = '1';   // Jonathan, 2026-11-20: every play-along opens on Normal, 1× (was 0.85, 2026-11-14)
 function checkBuiltSongs(ctx) {
   head('1em. Built songs: the merge is run (0 songs changes nothing; fixtures, refusals, device copy); the one-file stops are pinned');

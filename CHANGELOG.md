@@ -5,6 +5,12 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-03 — Open chords: new class activities for Unit 4
+
+- **New class activities for open chords are ready for your teacher to assign.** You see each one on the day it is assigned: the chord shapes (Em and Am; G, C and D; A, E and D7), switching between chords in time, strum patterns, and chord switching speed.
+- **A step can now show chord charts next to the tab or the strum pattern.** The number in each dot is the finger to use, O is an open string, and X is a string you do not play.
+- **Four songs to play along with when your teacher assigns them:** "Stand By Me", "Cielito Lindo", "Bad Moon Rising" and "Highway to Hell".
+
 ## 2026-12-03 — "Hear the chord change" counts only what the room heard
 
 - **If your teacher's screen reloads while a "Hear the chord change" song is playing, the round is scored on the part you heard.** Before, it counted every chord change in the section, even the ones after the music stopped, and the round did not end by itself.

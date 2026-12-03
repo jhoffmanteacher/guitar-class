@@ -310,7 +310,10 @@ const METER = {
   'la-bamba': '4/4',
   'house-of-the-rising-sun': '6/8',
   'de-colores': '3/4',
+  'cielito-lindo': '3/4',
   'let-it-be': '4/4',
+  'stand-by-me': '4/4',
+  'bad-moon-rising': '4/4',
 };
 /* CLOCK PINS (see the header). `node tools/playalong-loop.mjs --pins` prints these lines for the site it reads. */
 const CLOCK_PINS = {
@@ -331,7 +334,10 @@ const CLOCK_PINS = {
   'la-bamba': '877c55721036',   // 2026-12-01: a track Claude rendered on an exact grid (bar 1 at 0.600 s); tools/playalong-measure.py and tools/beat-audit.py agree; not yet by ear (?snipcal=1)
   'house-of-the-rising-sun': 'a7f07f8d51db',   // 2026-12-01: a track Claude rendered on an exact grid (bar 1 at 0.600 s); tools/playalong-measure.py and tools/beat-audit.py agree; not yet by ear (?snipcal=1)
   'de-colores': 'e3b181b69742',   // 2026-12-01: a track Claude rendered on an exact grid (bar 1 at 0.600 s); tools/playalong-measure.py and tools/beat-audit.py agree; not yet by ear (?snipcal=1)
+  'cielito-lindo': 'f221b2607d31',   // 2026-12-03: a track Claude rendered on an exact grid (bar 1 at 0.600 s; the slow file's at 0.720 s, the scaled anchor); tools/playalong-measure.py and tools/beat-audit.py agree; not yet by ear (?snipcal=1)
   'let-it-be': '75a7d67aed2a',   // 2026-12-01: the beat map from tools/beat-map.py (the Journey page's metronome export, downbeat click 0, 70 whole bars); not yet by ear (?snipcal=1)
+  'stand-by-me': 'eedc85290217',   // 2026-12-03: Jonathan's own beat map, as his built song sb-standbyme has it (Song builder export: anchor 0.401, 88 downbeats), plus the 89th edge at its average bar; tools/beat-audit.py: 0 counted lines
+  'bad-moon-rising': '13cc38afd130',   // 2026-12-03: a beat map Claude measured on the record (librosa beats snapped and smoothed, then 35 ms earlier as tools/beat-audit.py's three bands put it); beat-audit: 0 counted lines, constant -0 ms; not yet by ear (?snipcal=1)
 };
 
 /* SETTLED RHYTHMS: rulings from skill song-facts that the expected answer has built in. A chart that departs from one

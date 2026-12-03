@@ -111,6 +111,8 @@ const AUDIO_HASHES = {
   "audio/the-white-stripes-seven-nation-army-backing-Em-100bpm-440hz-rhythm-down.mp3": '038aac571a',
   "audio/the-white-stripes-seven-nation-army-backing-Em-123bpm-440hz-full.mp3": '587dc9e575',
   "audio/the-white-stripes-seven-nation-army-backing-Em-123bpm-440hz-rhythm-down.mp3": 'a85849de96',
+  "audio/traditional-cielito-lindo-backing-G-100bpm-440hz-full.mp3": '47884e6f2e',
+  "audio/traditional-cielito-lindo-backing-G-120bpm-440hz-full.mp3": '5627e41e13',
   "audio/traditional-de-colores-backing-D-110bpm-440hz-full.mp3": 'd3e25f075a',
   "audio/traditional-de-colores-backing-D-132bpm-440hz-full.mp3": '686c2d10d5',
   "audio/traditional-house-of-the-rising-sun-backing-Am-45bpm-440hz-full.mp3": '91875ae1bc',
