@@ -134,7 +134,7 @@ Three of the four parts that were over 2,000 lines were split on 2026-11-16 (`te
   (about 1,300 mentions in code files, `tools/` included, many of them rightly logical) and `sw.js` (7; waits for
   its next real change; it says the shell is 16 requests, it is 30). Tidying, not a hazard.
 
-## The clean-ups after the cut (Phase 2; not started)
+## The clean-ups after the cut (Phase 2; 2b, 2c, 2d done 2026-12-03)
 
 The cut of `app.js`, `coach.js` and `teacher.js` into parts went live 2026-11-11 (`docs/workflow-history-to-2026-11-18.md` →
 "Recently shipped" → 2026-11-11; CLAUDE.md → "Where the code lives"). What was planned next and never started, each one
@@ -142,9 +142,11 @@ commit, each proved with a golden snapshot before and after:
 
 - 2a declarations next to their feature, and the switched-off code in one labelled file;
 - 2b one shared "step plan" for the two step renderers (each keeps its own markup), and check 1v rewritten to
-  execute;
-- 2c break up `buildLesson`;
-- 2d break up `showTeacherApp` and `renderTeacherActivities`;
+  execute. DONE 2026-12-03: `CA_STEP_PARTS` / `caStepPlan()` with `CA_STEP_PART_HTML` and
+  `TEACHER_STEP_PART_HTML`; 1v runs both renderers (10 planted faults, all caught);
+- 2c break up `buildLesson`. DONE 2026-12-03 (13 pieces in `app/lesson.js`);
+- 2d break up `showTeacherApp` and `renderTeacherActivities`. DONE 2026-12-03 (`teacherBuildChrome`,
+  `teacherBindShell` and named shell handlers; `teacherBoardHtml` and its card, section, sort, pins and help pieces);
 - 2e (optional, Jonathan's call) move dated history comments out of the code: comments were 43% of `app.js`'s
   bytes.
 
