@@ -546,54 +546,10 @@ function renderTeacherActivityDetail(id){
   // · #7", or the reason it has no number. Same view students' #N comes
   // from (caBoardOrder), so the two can't disagree.
   const place=teacherActivityPlace(a.id);
-  /* One step's inner content — shared by the full-list preview and the
-     "Preview as student" single-step view below, so the two can't drift. */
-  const stepInnerHtml=(s,si,pos)=>{
-    const media=[];
-    /* width/height: see caStepHtml() in app.js — same 640x244 board, and
-       checks.mjs (1v) fails the push if the two renderers disagree. */
-    if(s.figure) media.push(`<span class="step-figure"><img src="${escAttr(s.figure)}" alt="${escAttr(s.figureAlt||'')}" width="640" height="244"></span>`);
-    if(s.video && s.video.id){
-      const url=`https://www.youtube.com/watch?v=${encodeURIComponent(s.video.id)}${s.video.start?`&start=${Number(s.video.start)}`:''}`;
-      const vLabel=s.video.label?escHtml(s.video.label):'Watch video';
-      // A real link, not the loadPanel()/rp-trigger in-app YouTube panel —
-      // that panel's markup lives inside #app, which teacher mode never shows.
-      media.push(`<a class="rp-trigger" href="${escAttr(url)}" target="_blank" rel="noopener">&#x25B6; ${vLabel}</a>`);
-    }
-    // suppressCoach: the Listening Coach mic-check button opens a panel
-    // that's also inside #app — pointless (and confusing) to show here.
-    // noRevealDelay: the preview has no arming pass (caArmTabReveals runs
-    // off renderClassActivities, which this screen never calls) and
-    // Jonathan wants to see the board immediately when checking an
-    // activity, not wait out the same delay a student would.
-    // defaultLinesPerPage: same two-rows-a-page default the student card uses.
-    if(s.tab) media.push(buildTab(s.tab,{keyPrefix:`bpm:ca-preview:${a.id}:${si}:tab`,suppressCoach:true,noRevealDelay:true,defaultLinesPerPage:CA_TAB_LINES_PER_PAGE}));
-    // The drawn strum pattern (step.strum) — same builder as caStepHtml().
-    if(s.strum && typeof buildStrum==='function') media.push(buildStrum(s.strum,{keyPrefix:`bpm:ca-preview:${a.id}:${si}:strum`}));
-    /* LISTEN ROUNDS (caStepHtml's caListenRoundsRowHtml): the student's step has no Mark done; it ticks itself after n full rounds with the check. */
-    if(s.listenRounds) media.push(`<div class="tg-note">Ticks itself after ${escHtml(String(Number(s.listenRounds) || 0))} full rounds with the Listening Coach check (no Mark done button for students).</div>`);
-    /* The backing-track snippet, from the SAME builder the student card uses
-       (buildSnippet in app.js, loaded before this file) — a step field with
-       one renderer can't go invisible on one side of it, which is the whole
-       point of the two-renderers rule. Nothing here needs #app: it is an
-       <audio> element, unlike the YouTube panel above. It plays for real, so
-       Jonathan can hear the day's loop before class. */
-    if(s.snippet && typeof buildSnippet==='function') media.push(buildSnippet(s.snippet, { hasTab: !!s.tab }));
-    // Drills are playable in the preview — this is where the day's activity
-    // gets checked before class, and a quiz you can't try isn't previewed.
-    // Own key namespace (`ca-preview-…`) so a drill open here and the same
-    // one in the student panel don't share state; sdSaveBest/dkSaveBest skip
-    // the write in teacher mode, so a teacher trying it doesn't file a best
-    // score on their own doc. No teardown needed on the way out: sdTick
-    // stops itself once its box leaves the DOM.
-    if(s.drill && typeof renderShuffleDrill==='function') media.push(renderShuffleDrill(s.drill,`ca-preview-${a.id}-s${si}`,null));
-    // Step head mirrors caStepHtml()/caStepHeadText() in app.js — "Step 4",
-    // or "Step 4: Tune it back" when the step carries an optional label.
-    // English only, like the rest of this preview.
-    // `pos` is the step's place on its route (paths); the flat `si` keys everything else.
-    const head=`Step ${(pos===undefined?si:pos)+1}${s.label?`: ${escHtml(s.label)}`:''}`;
-    return `<div class="tr-name">${head}</div>${wrapGotItWhen(s.text||'')}${media.join('')}`;
-  };
+  /* One step's inner content (teacherActivityStepHtml, below) — shared by the
+     full-list preview and the "Preview as student" single-step view below,
+     so the two can't drift. */
+  const stepInnerHtml=(s,si,pos)=>teacherActivityStepHtml(a,s,si,pos);
   /* Paths (`paths` — caRoute / caPathChooserHtml in app.js, 2026-11-04): the
      full list shows the chooser students see first (its Start buttons do
      nothing here), then every step grouped under its path, the shared tail
@@ -679,6 +635,61 @@ function renderTeacherActivityDetail(id){
     +`<div data-ta-live="grid">${teacherActivityGridHtml(a)}</div>`;
   host.innerHTML=teacherDetailFrameHtml(a, back, {preview, students, settings:teacherActivitySettingsHtml(a, teacherClassConfig)});
   if(activityEditId){ const inp=host.querySelector('.t-act-title-edit'); if(inp){ inp.focus(); inp.select(); } }
+}
+/* The console's drawers for THE STEP PLAN (caStepPlan, CA_STEP_PARTS in
+   app/activities.js): one per name, (a, s, si). Its own markup, English
+   only like the rest of this preview; the student's card draws the same
+   names with CA_STEP_PART_HTML. checks.mjs 1v runs both. */
+const TEACHER_STEP_PART_HTML = {
+  /* width/height: CA_FIGURE_SIZE, the same 640x244 board the student's card
+     reserves (caStepHtml), and checks.mjs (1v) fails the push if the two
+     renderers disagree. */
+  figure: (a, s) => `<span class="step-figure"><img src="${escAttr(s.figure)}" alt="${escAttr(s.figureAlt||'')}" width="${CA_FIGURE_SIZE.width}" height="${CA_FIGURE_SIZE.height}"></span>`,
+  video: (a, s) => {
+    const url=caStepVideoUrl(s.video);
+    const vLabel=s.video.label?escHtml(s.video.label):'Watch video';
+    // A real link, not the loadPanel()/rp-trigger in-app YouTube panel —
+    // that panel's markup lives inside #app, which teacher mode never shows.
+    return `<a class="rp-trigger" href="${escAttr(url)}" target="_blank" rel="noopener">&#x25B6; ${vLabel}</a>`;
+  },
+  // suppressCoach: the Listening Coach mic-check button opens a panel
+  // that's also inside #app — pointless (and confusing) to show here.
+  // noRevealDelay: the preview has no arming pass (caArmTabReveals runs
+  // off renderClassActivities, which this screen never calls) and
+  // Jonathan wants to see the board immediately when checking an
+  // activity, not wait out the same delay a student would.
+  // defaultLinesPerPage: same two-rows-a-page default the student card uses.
+  tab: (a, s, si) => buildTab(s.tab,{keyPrefix:`bpm:ca-preview:${a.id}:${si}:tab`,suppressCoach:true,noRevealDelay:true,defaultLinesPerPage:CA_TAB_LINES_PER_PAGE}),
+  // The drawn strum pattern (step.strum) — same builder as caStepHtml().
+  strum: (a, s, si) => typeof buildStrum==='function' ? buildStrum(s.strum,{keyPrefix:`bpm:ca-preview:${a.id}:${si}:strum`}) : '',
+  /* LISTEN ROUNDS (caStepHtml's caListenRoundsRowHtml): the student's step has no Mark done; it ticks itself after n full rounds with the check. */
+  listenRounds: (a, s) => `<div class="tg-note">Ticks itself after ${escHtml(String(Number(s.listenRounds) || 0))} full rounds with the Listening Coach check (no Mark done button for students).</div>`,
+  /* The backing-track snippet, from the SAME builder the student card uses
+     (buildSnippet in app.js, loaded before this file) — a step field with
+     one renderer can't go invisible on one side of it, which is the whole
+     point of the two-renderers rule. Nothing here needs #app: it is an
+     <audio> element, unlike the YouTube panel above. It plays for real, so
+     Jonathan can hear the day's loop before class. */
+  snippet: (a, s) => typeof buildSnippet==='function' ? buildSnippet(s.snippet, { hasTab: !!s.tab }) : '',
+  // Drills are playable in the preview — this is where the day's activity
+  // gets checked before class, and a quiz you can't try isn't previewed.
+  // Own key namespace (`ca-preview-…`) so a drill open here and the same
+  // one in the student panel don't share state; sdSaveBest/dkSaveBest skip
+  // the write in teacher mode, so a teacher trying it doesn't file a best
+  // score on their own doc. No teardown needed on the way out: sdTick
+  // stops itself once its box leaves the DOM.
+  drill: (a, s, si) => typeof renderShuffleDrill==='function' ? renderShuffleDrill(s.drill,`ca-preview-${a.id}-s${si}`,null) : '',
+};
+/* One step's inner content in the console's preview: its head, its line,
+   then its parts in plan order. `pos` is the step's place on its route
+   (paths); the flat `si` keys everything else. */
+function teacherActivityStepHtml(a, s, si, pos){
+  const media=caStepPlan(s).map(name=>TEACHER_STEP_PART_HTML[name](a, s, si));
+  // Step head mirrors caStepHtml()/caStepHeadText() in app.js — "Step 4",
+  // or "Step 4: Tune it back" when the step carries an optional label.
+  // English only, like the rest of this preview.
+  const head=`Step ${(pos===undefined?si:pos)+1}${s.label?`: ${escHtml(s.label)}`:''}`;
+  return `<div class="tr-name">${head}</div>${wrapGotItWhen(s.text||'')}${media.join('')}`;
 }
 /* An exit check's detail page: who turned it in, what they picked, and
    which question the room missed. Deliberately NOT the plain step list

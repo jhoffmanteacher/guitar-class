@@ -35,17 +35,24 @@ Gym is **Finger Gym 1** though the class meets it as **#3** (Jonathan,
 - Ids (`ca-<n>`) never move — student progress is keyed to them.
 
 ### There are TWO step renderers — patch both, or the teacher can't see it
-`caStepHtml()` (`app/activities.js`, students) and `renderTeacherActivityDetail()`
-(`teacher-activities-2.js`, the console preview) each have their own `if(step.figure)` /
-`video` / `tab` / `drill` chain, so a field wired into one is silently
-invisible in the other.
+`caStepHtml()` (`app/activities.js`, students) and `teacherActivityStepHtml()`
+(`teacher-activities-2.js`, the console preview inside `renderTeacherActivityDetail()`)
+each draw a step with their own markup. Since 2026-12-03 both walk THE STEP PLAN:
+`CA_STEP_PARTS` (`app/activities.js`) names every field that draws something, in
+the order both draw it, and `caStepPlan(step)` lists the ones a step has. Each
+side has one drawer per name: `CA_STEP_PART_HTML` (students) and
+`TEACHER_STEP_PART_HTML` (console). The figure's size is `CA_FIGURE_SIZE` and
+the video's URL `caStepVideoUrl()`, shared.
 
 **Adding or changing a step field means editing both, in the same edit**:
-Jonathan checks the day's activity in the preview before class. What checks.mjs pins in both renderers: the figure's `width`/`height` (1v),
-`step.strum` through `buildStrum` and the paths chooser/route (1d), the
-snippet through `buildSnippet()` (1ak), the tab's `defaultLinesPerPage` (1bb),
-and the practice-card body (1bf). Every other field is grep-both-by-hand
-whenever you touch either function.
+put the name in `CA_STEP_PARTS` and a drawer in BOTH tables. Jonathan checks the
+day's activity in the preview before class. checks.mjs 1v runs both renderers
+over a step carrying every field and over every real step, and fails when a
+table lacks a drawer, a part is missing, drawn as nothing or out of plan order,
+or the figure is not 640x244. Also pinned: `step.strum` through `buildStrum`
+and the paths chooser/route (1d), the snippet through `buildSnippet()` (1ak),
+the tab's `defaultLinesPerPage` (1bb), and the practice-card body (1bf). The
+step's head and line (outside the plan) are still grep-both-by-hand.
 
 Legitimate differences are only what can't work outside `#app`: the preview
 uses a real YouTube link instead of `loadPanel()`, passes

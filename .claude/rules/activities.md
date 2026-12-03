@@ -26,8 +26,10 @@ names for what you are touching).
   - Exit checks (ca-14, ca-15) stay frozen; exit-check `items` are positional, frozen once taken.
   - Jonathan asked for this rewrite, so "preserve the author's words" (`content.md`) does not cover activity
     directions.
-- **TWO step renderers:** `caStepHtml()` (`app/activities.js`) and `renderTeacherActivityDetail()`
-  (`teacher-activities-2.js`). A step-field change edits both (1v). Practice cards and exit checks: `caCardBodyHtml`
+- **TWO step renderers:** `caStepHtml()` (`app/activities.js`) and `teacherActivityStepHtml()` (the preview in
+  `renderTeacherActivityDetail()`, `teacher-activities-2.js`). Both walk THE STEP PLAN (`caStepPlan()`): a new step
+  field goes in `CA_STEP_PARTS` and in both drawer tables, `CA_STEP_PART_HTML` and `TEACHER_STEP_PART_HTML`, same edit
+  (1v runs both renderers and fails on a missing drawer or part). Practice cards and exit checks: `caCardBodyHtml`
   (`app/cards.js`; 1bf).
 - **Activity order and placement** live on the console board (`config/class.activityBoard`, `caBoardOrder()`,
   `teacherMoveActivity()`). A digit in a title is a SERIES number (1d, 1l). `config/class` is written only via

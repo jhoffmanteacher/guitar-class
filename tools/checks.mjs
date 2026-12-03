@@ -2510,12 +2510,29 @@ const JOURNEY_TAB_COUNTS = {
       width AND height;
    2. every img/ca-*.svg really is the 640x244 board the renderers assume;
    3. BOTH renderers emit that pair — caStepHtml() in app.js and
-      renderTeacherActivityDetail() in teacher.js are separate code paths
-      (CLAUDE.md's two-renderer rule), and a fix to one is invisible in
-      the other.
+      teacherActivityStepHtml() in teacher.js (the preview inside
+      renderTeacherActivityDetail) are separate code paths (CLAUDE.md's
+      two-renderer rule), and a fix to one is invisible in the other.
+
+   Part 3 RUNS the two renderers (2026-12-03, todo.md 2b; it used to find
+   the <img> line in each source by regex). Both walk THE STEP PLAN
+   (caStepPlan / CA_STEP_PARTS in app/activities.js), each with its own
+   table of drawers (CA_STEP_PART_HTML, TEACHER_STEP_PART_HTML). It fails
+   when:
+   - either table lacks a name CA_STEP_PARTS has, or has one it lacks
+     (a new step field wired into one side only);
+   - a step made of every field (each field's value taken from the real
+     data, the figure from img/) does not plan every name, or either
+     renderer leaves out a part, draws one out of plan order, or draws a
+     part as nothing (the student's round count, drawn in the done row, is
+     looked for there);
+   - the figure either one draws is not CA_FIGURE_BOX, or the app's
+     CA_FIGURE_SIZE is not;
+   - over every step of every activity, a part the step's plan names is
+     missing from either renderer's output (denominators printed).
    ════════════════════════════════════════════════════════════════════ */
 const CA_FIGURE_BOX = [640, 244];
-function checkFigureDimensions() {
+function checkFigureDimensions(ctx) {
   head('1v. Figures carry their intrinsic size');
   let bad = 0, imgs = 0;
   const flag = m => { err(m); problems++; bad++; };
@@ -2543,18 +2560,109 @@ function checkFigureDimensions() {
     }
   } catch { flag('img/ is unreadable — class-activity figure sizes NOT checked'); }
 
-  /* The two renderers, by name, so this can say which one drifted. */
-  for (const [f, fn] of [['app.js', 'caStepHtml'], ['teacher.js', 'renderTeacherActivityDetail']]) {
-    let src;
-    try { src = siteText(f, ROOT); } catch { flag(`${f} unreadable`); continue; }
-    // the <img> each renderer builds around escAttr(step.figure) / escAttr(s.figure)
-    const emit = src.match(/<img src="\$\{escAttr\((?:step|s)\.figure\)\}"[^>]*>/);
-    if (!emit) { flag(`${f}: no step-figure <img> found — ${fn}() is where class-activity figures are rendered; if it moved, update 1v`); continue; }
-    if (!new RegExp(`width="${W}"`).test(emit[0]) || !new RegExp(`height="${H}"`).test(emit[0]))
-      flag(`${f}: ${fn}() emits a class-activity figure without width="${W}" height="${H}" — the other renderer has it, and CLAUDE.md's two-renderer rule says patch both in the same edit.`);
+  /* 3. The two step renderers, run (see the header). */
+  let planNames = 0, synthParts = 0, realSteps = 0, realParts = 0;
+  const run = (what, code) => { try { return vm.runInContext(code, ctx); } catch (e) { flag(`1v: ${what} — ${e.message}`); return null; } };
+  if (!ctx) flag('1v: the app\'s render context (0b) is unavailable — the two step renderers were NOT run');
+  else {
+    const P = run('the app has no step plan (CA_STEP_PARTS, CA_STEP_PART_HTML, caStepPlan, caStepHtml, CA_FIGURE_SIZE)',
+      '({ parts: CA_STEP_PARTS, draw: CA_STEP_PART_HTML, plan: caStepPlan, step: caStepHtml, size: CA_FIGURE_SIZE, acts: CLASS_ACTIVITIES })');
+    let tch = '';
+    try { tch = siteSource('teacher.js', ROOT); } catch { flag('teacher.js unreadable — 1v cannot run the console preview'); }
+    /* The console's drawers and its step renderer, cut from the console script and run in the app's context
+       (they use only app helpers): from `const TEACHER_STEP_PART_HTML` to the end of teacherActivityStepHtml(). */
+    const tFrom = tch.indexOf('const TEACHER_STEP_PART_HTML'), tFn = tch.indexOf('function teacherActivityStepHtml(');
+    const tTo = tFn < 0 ? -1 : tch.indexOf('\n}', tFn);
+    if (tFrom < 0 || tFn < tFrom || tTo < 0) flag('teacher.js: no TEACHER_STEP_PART_HTML followed by teacherActivityStepHtml() — the console preview no longer draws steps through the step plan (or moved); update 1v with it');
+    const T = (tFrom < 0 || tFn < tFrom || tTo < 0) ? null
+      : run('the console\'s step renderer would not run', `(() => { ${tch.slice(tFrom, tTo + 2)}\n return { draw: TEACHER_STEP_PART_HTML, step: teacherActivityStepHtml }; })()`);
+    /* The console screen reaches its steps only through renderTeacherActivityDetail()'s stepInnerHtml (review R1-2,
+       2026-12-03): it must hand every step to teacherActivityStepHtml(), and be used by both the full list and the
+       one-step preview. Cut to the next top-level function (jsFunctionBody stops early in template literals). */
+    {
+      const dFrom = tch.indexOf('function renderTeacherActivityDetail(');
+      const dTo = dFrom < 0 ? -1 : tch.indexOf('\nfunction ', dFrom + 1);
+      const detail = dFrom < 0 ? '' : stripJsComments(tch.slice(dFrom, dTo < 0 ? tch.length : dTo));
+      if (!detail) flag('teacher.js: no renderTeacherActivityDetail() — 1v cannot tell how the console preview draws its steps');
+      else {
+        if (!/const stepInnerHtml\s*=\s*\(\s*s\s*,\s*si\s*,\s*pos\s*\)\s*=>\s*teacherActivityStepHtml\(\s*a\s*,\s*s\s*,\s*si\s*,\s*pos\s*\)\s*;/.test(detail))
+          flag('teacher.js: renderTeacherActivityDetail()\'s stepInnerHtml no longer hands each step to teacherActivityStepHtml(a,s,si,pos) — the preview the teacher sees would not draw the step plan (1v runs teacherActivityStepHtml only)');
+        const uses = (detail.match(/\bstepInnerHtml\(/g) || []).length;
+        if (uses < 2) flag(`teacher.js: renderTeacherActivityDetail() calls stepInnerHtml ${uses} time(s); the full list and the one-step preview should both draw through it (2)`);
+      }
+    }
+    if (P && T) {
+      const names = P.parts.map(p => p[0]);
+      planNames = names.length;
+      for (const [side, tbl] of [['app.js CA_STEP_PART_HTML', P.draw], ['teacher.js TEACHER_STEP_PART_HTML', T.draw]]) {
+        const keys = Object.keys(tbl);
+        const miss = names.filter(n => !keys.includes(n)), extra = keys.filter(k => !names.includes(k));
+        if (miss.length) flag(`1v: ${side} has no drawer for ${miss.join(', ')} — a step field in CA_STEP_PARTS that this renderer would not draw (CLAUDE.md: a step-field change edits both renderers)`);
+        if (extra.length) flag(`1v: ${side} draws ${extra.join(', ')}, which CA_STEP_PARTS does not plan — put the field in the plan (app/activities.js) so both renderers see it`);
+      }
+      if (P.size.width !== W || P.size.height !== H) flag(`1v: app.js CA_FIGURE_SIZE is ${P.size.width}x${P.size.height}, not the ${W}x${H} board every img/ca-*.svg is drawn on`);
+      /* The opening tag of each part as that side draws it; '' = draws nothing. The student's round count is
+         drawn in the done row (caListenRoundsRowHtml), so it is looked for there. */
+      const ELSEWHERE = { listenRounds: 'class="sc-rounds' };
+      const opening = (html) => { const h = String(html == null ? '' : html); const k = h.indexOf('>'); return k < 0 ? h : h.slice(0, k + 1); };
+      const sideParts = (a, st, si) => {
+        const plan = P.plan(st);
+        const sHtml = P.step(a, st, si, true, false, {}), tHtml = T.step(a, st, si, si);
+        const out = [];
+        for (const [side, html, draw] of [['the student\'s card (caStepHtml)', sHtml, n => P.draw[n](a, st, si, false)], ['the console preview (teacherActivityStepHtml)', tHtml, n => T.draw[n](a, st, si)]]) {
+          let last = -1;
+          for (const n of plan) {
+            const isStudentElsewhere = side.startsWith('the student') && ELSEWHERE[n];
+            const tag = isStudentElsewhere ? ELSEWHERE[n] : opening(draw(n));
+            if (!tag) { out.push(`${side} draws ${n} as nothing`); continue; }
+            const at = html.indexOf(tag);
+            if (at < 0) { out.push(`${side} leaves out ${n} (${tag.slice(0, 60)}…)`); continue; }
+            if (!isStudentElsewhere) { if (at < last) out.push(`${side} draws ${n} before a part the plan puts ahead of it`); last = at; }
+          }
+        }
+        return { plan, sHtml, tHtml, out };
+      };
+      /* A step made of every field, each value taken from the real data. */
+      let figure = 'img/ca-plan-test.svg';
+      try { const f = readdirSync(join(ROOT, 'img')).filter(x => /^ca-.*\.svg$/.test(x)).sort()[0]; if (f) figure = 'img/' + f; } catch { /* the name is enough */ }
+      const pick = f => { for (const a of P.acts) for (const st of a.steps || []) if (st && st[f]) return st[f]; return undefined; };
+      const all = { text: 'Play it.', label: 'Every field', figure, video: pick('video') || { id: 'aaaaaaaaaaa', start: 5 }, tab: pick('tab'), strum: pick('strum'), listenRounds: 2, snippet: pick('snippet'), drill: pick('drill') };
+      const lacking = names.filter(n => all[n] === undefined);
+      if (lacking.length) flag(`1v: no activity step has ${lacking.join(', ')} to build the every-field step from — add a value for it here`);
+      const synth = { id: 'ca-plan-test', title: 'Plan test', steps: [all, { text: 'The last step.' }] };
+      try {
+        const r = sideParts(synth, all, 0);
+        synthParts = r.plan.length;
+        if (r.plan.join() !== names.join()) flag(`1v: the every-field step plans [${r.plan.join(', ')}], not every name of CA_STEP_PARTS [${names.join(', ')}]`);
+        for (const o of r.out) flag(`1v: every-field step: ${o}`);
+        for (const [side, html] of [['caStepHtml', r.sHtml], ['teacherActivityStepHtml', r.tHtml]]) {
+          const img = (html.match(/<img\b[^>]*>/) || [''])[0];
+          if (!new RegExp(`width="${W}"`).test(img) || !new RegExp(`height="${H}"`).test(img))
+            flag(`1v: ${side} draws a class-activity figure without width="${W}" height="${H}" ("${img.slice(0, 90)}") — CLAUDE.md's two-renderer rule says both draw the board size`);
+        }
+      } catch (e) { flag(`1v: a renderer threw on the every-field step — ${e.message}`); }
+      /* Every real step. */
+      for (const a of P.acts) (a.steps || []).forEach((st, si) => {
+        if (!st) return;
+        realSteps++;
+        /* The plan against the step itself (review R1-1, 2026-12-03): a field the step carries that no plan name
+           covers is drawn by neither renderer as far as this check knows, and a plan test that hides a field
+           the step has would drop it on both sides. The keys allowed outside the plan are a whitelist. */
+        const NOT_DRAWN = /^(label|text|path|figureAlt)(_power)?(_es)?$/;
+        const unplanned = Object.keys(st).filter(k => !names.includes(k) && !NOT_DRAWN.test(k));
+        if (unplanned.length) flag(`1v: ${a.id} step ${si + 1} carries ${unplanned.join(', ')}, which CA_STEP_PARTS does not plan: neither renderer is checked to draw it (add it to the plan and both drawer tables, or to NOT_DRAWN here if it draws nothing)`);
+        const present = names.filter(n => n === 'video' ? !!(st.video && st.video.id) : !!st[n]);
+        if (present.join() !== P.plan(st).join()) flag(`1v: ${a.id} step ${si + 1} carries [${present.join(', ')}] but caStepPlan() gives [${P.plan(st).join(', ')}]: a CA_STEP_PARTS test hides a field the step has`);
+        try {
+          const r = sideParts(a, st, si);
+          realParts += r.plan.length;
+          for (const o of r.out) flag(`1v: ${a.id} step ${si + 1}: ${o}`);
+        } catch (e) { flag(`1v: a renderer threw on ${a.id} step ${si + 1} — ${e.message}`); }
+      });
+    }
   }
 
-  if (bad === 0) ok(`${imgs} figures in module data carry width+height; ${cas} class-activity figures match the ${W}x${H} board in both renderers`);
+  if (bad === 0) ok(`${imgs} figures in module data carry width+height; ${cas ? `${cas} class-activity figures match the ${W}x${H} board` : `no img/ca-*.svg on disk (the figure part is drawn on the made-up step only)`}; both step renderers run over the ${planNames}-part step plan: an every-field step (${synthParts} parts) and ${realSteps} activity steps (${realParts} parts) drawn in full and in plan order on both sides, the figure at ${W}x${H}`);
 }
 
 /* ── 1x. Orphaned assets and content pools ──────────────────────────────
@@ -4581,8 +4689,9 @@ function validateClassActivities() {
   if (strumSteps) {
     const appSrc = siteSource('app.js', ROOT);
     const tchSrc = siteSource('teacher.js', ROOT);
-    if (!/if\(step\.strum\) parts\.push\(buildStrum\(step\.strum,/.test(appSrc)) { err('1d: caStepHtml() in app.js no longer draws step.strum with buildStrum()'); problems++; }
-    if (!/if\(s\.strum && typeof buildStrum==='function'\) media\.push\(buildStrum\(s\.strum,/.test(tchSrc)) { err('1d: renderTeacherActivityDetail() in teacher.js no longer draws step.strum with buildStrum()'); problems++; }
+    /* THE STEP PLAN (2026-12-03): each renderer draws a strum with its table's `strum` drawer; 1v runs both. */
+    if (!/buildStrum\(\s*step\.strum\s*,/.test(constTableEntry(appSrc, 'CA_STEP_PART_HTML', 'strum') || '')) { err('1d: caStepHtml()\'s strum drawer (CA_STEP_PART_HTML.strum, app.js) no longer draws step.strum with buildStrum()'); problems++; }
+    if (!/buildStrum\(\s*s\.strum\s*,/.test(constTableEntry(tchSrc, 'TEACHER_STEP_PART_HTML', 'strum') || '')) { err('1d: the console preview\'s strum drawer (TEACHER_STEP_PART_HTML.strum, teacher.js) no longer draws step.strum with buildStrum()'); problems++; }
     /* ▶ Play clicks on every strum board (2026-11-04): it opens the rail Metronome at 60 BPM
        in 4/4 and starts it. The smoke test clicks it for real; this pins the wiring. */
     const sm = appSrc.match(/function strumOpenMetro\(btn\)\{([\s\S]*?)\n\}/);
@@ -9399,6 +9508,22 @@ function privateNote(t) {
    Null when there is no such function — a caller that renames one should be
    told its check went blind, not quietly pass. Brace counting ignores braces
    inside strings, template literals and comments (skipStringOrComment). */
+/* The source of one entry of a top-level `const NAME = { … };` table, comments
+   stripped: from `  key:` to the next entry or the table's end. Null when the
+   table or the entry is missing. For THE STEP PLAN's two drawer tables
+   (CA_STEP_PART_HTML, TEACHER_STEP_PART_HTML; 2026-12-03), whose entries the
+   1d and 1ak builder pins read. */
+function constTableEntry(src, name, key) {
+  const from = src.indexOf(`const ${name} = {`);
+  if (from < 0) return null;
+  const to = src.indexOf('\n};', from);
+  const body = stripJsComments(src.slice(from, to < 0 ? src.length : to));
+  const m = new RegExp(`\\n[ \\t]*${key}[ \\t]*:`).exec(body);
+  if (!m) return null;
+  const rest = body.slice(m.index + 1);
+  const next = rest.slice(1).search(/\n[ \t]*[A-Za-z_$][\w$]*[ \t]*:[ \t]*\(/);
+  return next < 0 ? rest : rest.slice(0, next + 1);
+}
 function jsFunctionBody(src, name) {
   const m = new RegExp(`function\\s+${name}\\s*\\(`).exec(src);
   if (!m) return null;
@@ -9453,18 +9578,19 @@ function checkBackingSnippets() {
      is the exact shape of dead ratchet the 2026-09-07 review found five of
      — so this one is proved by deleting each call in turn and watching it
      go red. */
-  const callsBuildSnippet = (src, fnName) => {
-    const body = jsFunctionBody(src, fnName);
-    return body !== null && /buildSnippet\s*\(/.test(stripJsComments(body));
-  };
-  if (jsFunctionBody(appSrc, 'caStepHtml') === null)
-    flag('app.js: no caStepHtml() found — 1ak cannot tell whether students get the snippet');
-  else if (!callsBuildSnippet(appSrc, 'caStepHtml'))
-    flag('app.js: caStepHtml() never calls buildSnippet() — a step\'s snippet would be invisible to students');
-  if (jsFunctionBody(teacherSrc, 'renderTeacherActivityDetail') === null)
-    flag('teacher.js: no renderTeacherActivityDetail() found — 1ak cannot tell whether the console preview gets the snippet');
-  else if (!callsBuildSnippet(teacherSrc, 'renderTeacherActivityDetail'))
-    flag('teacher.js: renderTeacherActivityDetail() never calls buildSnippet() — the console preview would not play the day\'s loop (two renderers, see CLAUDE.md)');
+  /* Since THE STEP PLAN (2026-12-03) each renderer draws a step's snippet with
+     the `snippet` drawer of its own table (1v runs both renderers); the drawer
+     is the place that must call the builder. */
+  const drawerCalls = (src, table) => { const e = constTableEntry(src, table, 'snippet'); return e === null ? null : /buildSnippet\s*\(/.test(e); };
+  const appDraws = drawerCalls(appSrc, 'CA_STEP_PART_HTML'), tchDraws = drawerCalls(teacherSrc, 'TEACHER_STEP_PART_HTML');
+  if (appDraws === null)
+    flag('app.js: no CA_STEP_PART_HTML.snippet drawer found — 1ak cannot tell whether students get the snippet');
+  else if (!appDraws)
+    flag('app.js: caStepHtml()\'s snippet drawer (CA_STEP_PART_HTML.snippet) never calls buildSnippet() — a step\'s snippet would be invisible to students');
+  if (tchDraws === null)
+    flag('teacher.js: no TEACHER_STEP_PART_HTML.snippet drawer found — 1ak cannot tell whether the console preview gets the snippet');
+  else if (!tchDraws)
+    flag('teacher.js: the console preview\'s snippet drawer (TEACHER_STEP_PART_HTML.snippet) never calls buildSnippet() — the console preview would not play the day\'s loop (two renderers, see CLAUDE.md)');
 
   /* The window is per FILE (snipFileOffset): every call of snippetWindow()
      in the app passes the Guitar state of the file it times (its 4th
@@ -25737,7 +25863,7 @@ function checkNeverRules(sets) {
   checkSkillJourneyLinks(rcSets, rcCtx);
   checkGateSafeNav();
   checkVisibleHelperUsage();
-  checkFigureDimensions();
+  checkFigureDimensions(rcCtx);
   checkOrphanAssets();
   checkVisibilityParity();
   checkChordBlitzRanks();

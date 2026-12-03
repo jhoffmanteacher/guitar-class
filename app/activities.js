@@ -494,35 +494,56 @@ function caListenRoundsRowHtml(a, si, step){
   const done = caListenRoundsDone(a.id, si, n);
   return `<div class="ca-step-done-row"><span class="sc-rounds${done >= n ? ' sc-rounds--done' : ''}" data-sc-rounds="${escAttr(a.id + ':' + si)}">${escHtml(t('sc.rounds', { n: done, total: n }))}${done >= n ? ' &#x2713;' : ''}</span></div>`;
 }
-/* `si` is the step's FLAT index in a.steps — every key (ticks, BPM, drill
-   state) hangs off it. `opts.pos` / `opts.total` are where the step sits on
-   the student's ROUTE (caRoute): the same thing except on a paths activity,
-   where the head reads "Step 2 of 6" by route, not by file position. */
-function caStepHtml(a, step, si, isOpen, isDone, opts){
-  const parts = [];
-  const focus = caIsFocus(a);
-  const pos = (opts && opts.pos !== undefined) ? opts.pos : si;
-  const total = (opts && opts.total) || (a.steps || []).length;
-  /* width/height reserve the figure's box before the SVG arrives — without
-     them the card jumps as each one loads. Every img/ca-*.svg is drawn on the
-     same 640x244 board; checks.mjs (1v) fails the push if one isn't, and if
-     this line and renderTeacherActivityDetail() in teacher.js ever disagree.
-     TWO RENDERERS — patch both (CLAUDE.md). */
-  if(step.figure) parts.push(`<span class="step-figure"><img src="${escAttr(step.figure)}" alt="${escAttr(step.figureAlt ? tf(step, 'figureAlt') : '')}" width="640" height="244"></span>`);
-  if(step.video && step.video.id){
-    const url = `https://www.youtube.com/watch?v=${encodeURIComponent(step.video.id)}${step.video.start ? `&start=${Number(step.video.start)}` : ''}`;
+/* ── THE STEP PLAN (2026-12-03, todo.md "The clean-ups after the cut", 2b) ──
+   An activity step's fields are drawn by TWO renderers: caStepHtml() below
+   (the student's card) and teacherActivityStepHtml() in
+   teacher-activities-2.js (the console's preview). Each keeps its own markup,
+   but both walk the same plan: CA_STEP_PARTS names every field that draws
+   something, in the order both draw it, and each side has one drawer per
+   name (CA_STEP_PART_HTML here, TEACHER_STEP_PART_HTML there). A new step
+   field goes in CA_STEP_PARTS and in BOTH tables; checks.mjs 1v runs both
+   renderers over every step and fails the push if a table misses a name or
+   a drawn step lacks a part its plan names. */
+const CA_STEP_PARTS = [
+  ['figure', step => !!step.figure],
+  ['video', step => !!(step.video && step.video.id)],
+  ['tab', step => !!step.tab],
+  ['strum', step => !!step.strum],
+  // The student's card draws its round count in the done row, not here (caListenRoundsRowHtml).
+  ['listenRounds', step => !!step.listenRounds],
+  ['snippet', step => !!step.snippet],
+  ['drill', step => !!step.drill],
+];
+function caStepPlan(step){
+  return CA_STEP_PARTS.filter(([, has]) => has(step)).map(([name]) => name);
+}
+/* Every img/ca-*.svg is drawn on the same 640x244 board. width/height
+   reserve the figure's box before the SVG arrives — without them the card
+   jumps as each one loads. checks.mjs (1v) fails the push if a figure isn't
+   that board, or if either renderer draws one without this pair. */
+const CA_FIGURE_SIZE = { width: 640, height: 244 };
+function caStepVideoUrl(video){
+  return `https://www.youtube.com/watch?v=${encodeURIComponent(video.id)}${video.start ? `&start=${Number(video.start)}` : ''}`;
+}
+/* The student's drawers, one per CA_STEP_PARTS name: (a, step, si, focus). */
+const CA_STEP_PART_HTML = {
+  figure: (a, step) => `<span class="step-figure"><img src="${escAttr(step.figure)}" alt="${escAttr(step.figureAlt ? tf(step, 'figureAlt') : '')}" width="${CA_FIGURE_SIZE.width}" height="${CA_FIGURE_SIZE.height}"></span>`,
+  video: (a, step) => {
+    const url = caStepVideoUrl(step.video);
     const vLabel = step.video.label ? escHtml(tf(step.video, 'label')) : escHtml(t('ca.watchVideo'));
-    parts.push(`<button type="button" class="rp-trigger" onclick="loadPanel('youtube','${escAttr(url)}','${escAttr(t('nav.classActivities'))}','YouTube')">&#x25B6; ${vLabel}</button>`);
-  }
+    return `<button type="button" class="rp-trigger" onclick="loadPanel('youtube','${escAttr(url)}','${escAttr(t('nav.classActivities'))}','YouTube')">&#x25B6; ${vLabel}</button>`;
+  },
   // defaultLinesPerPage: a long tab shows two rows at a time (buildPagedTabBody).
-  if(step.tab) parts.push(buildTab(step.tab, { keyPrefix: `bpm:ca:${a.id}:${si}:tab`, defaultLinesPerPage: CA_TAB_LINES_PER_PAGE }));
+  tab: (a, step, si) => buildTab(step.tab, { keyPrefix: `bpm:ca:${a.id}:${si}:tab`, defaultLinesPerPage: CA_TAB_LINES_PER_PAGE }),
   /* A drawn strum pattern (step.strum, ca-46) — ONE builder, buildStrum(),
-     shared with renderTeacherActivityDetail() in teacher.js. */
-  if(step.strum) parts.push(buildStrum(step.strum, { keyPrefix: `bpm:ca:${a.id}:${si}:strum` }));
+     shared with the console's preview. */
+  strum: (a, step, si) => buildStrum(step.strum, { keyPrefix: `bpm:ca:${a.id}:${si}:strum` }),
+  // Drawn in the done row instead (caListenRoundsRowHtml): the step has no Mark done button.
+  listenRounds: () => '',
   /* Right under the tab on purpose: the snippet is those same bars played by
-     the band, so the two read as one pair. ONE builder, shared with
-     teacher.js's renderTeacherActivityDetail() — see buildSnippet(). */
-  if(step.snippet) parts.push(buildSnippet(step.snippet, { hasTab: !!step.tab }));
+     the band, so the two read as one pair. ONE builder, shared with the
+     console's preview — see buildSnippet(). */
+  snippet: (a, step) => buildSnippet(step.snippet, { hasTab: !!step.tab }),
   /* Same step-level drill widgets the module sets get (shuffle/deck/ear) —
      activities replace paper self-quizzes the same way module steps do. The
      key namespace is `<activityId>-s<i>`, which can't collide with the
@@ -534,10 +555,21 @@ function caStepHtml(a, step, si, isOpen, isDone, opts){
   /* In Focus view the drill sits in a .ca-step-drill box, so the wide open
      step (Look 1, 2026-11-17: body.ca-wide) can keep it at its own size and
      centre it without touching the drill renderers. */
-  if(step.drill){
+  drill: (a, step, si, focus) => {
     const dr = renderShuffleDrill(step.drill, `${a.id}-s${si}`, null);
-    parts.push(focus && dr ? `<div class="ca-step-drill">${dr}</div>` : dr);
-  }
+    return focus && dr ? `<div class="ca-step-drill">${dr}</div>` : dr;
+  },
+};
+/* `si` is the step's FLAT index in a.steps — every key (ticks, BPM, drill
+   state) hangs off it. `opts.pos` / `opts.total` are where the step sits on
+   the student's ROUTE (caRoute): the same thing except on a paths activity,
+   where the head reads "Step 2 of 6" by route, not by file position. */
+function caStepHtml(a, step, si, isOpen, isDone, opts){
+  const focus = caIsFocus(a);
+  const pos = (opts && opts.pos !== undefined) ? opts.pos : si;
+  const total = (opts && opts.total) || (a.steps || []).length;
+  // The step's parts, in plan order (THE STEP PLAN, above).
+  const parts = caStepPlan(step).map(name => CA_STEP_PART_HTML[name](a, step, si, focus));
   // The Journey door lives in the LAST step and nowhere else (see caJourneyLinkHtml).
   if(si === (a.steps || []).length - 1) parts.push(caJourneyLinkHtml(a));
   // Step text is first-party authored HTML, same trust level as module step
