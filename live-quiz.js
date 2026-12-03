@@ -1362,10 +1362,11 @@ function lqAnswer(choiceId){
   const ms = lqQOpenedAt ? Math.max(0, Math.round(performance.now() - lqQOpenedAt)) : 0;
   const qIndex = s.qIndex;
   lqSendError = false;
-  const mine = { qIndex, choice: choiceId };
+  const mine = { qIndex, choice: choiceId, sending: true };   // sending: the write is still out (the update reload waits, app/start.js)
   lqMyAnswer = mine;
   lqRenderStudent();
-  lqWriteAnswer(s, qIndex, choiceId, ms).catch(e => {
+  lqWriteAnswer(s, qIndex, choiceId, ms).then(() => { mine.sending = false; }, e => {
+    mine.sending = false;
     console.warn('[live-quiz] answer did not send', e);
     mine.failed = true;   // a later change that fails too must not roll back to this one
     if(lqMyAnswer && lqMyAnswer.qIndex === qIndex && lqMyAnswer.choice === choiceId){

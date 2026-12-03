@@ -137,11 +137,11 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         // cardGamesBusy's (app/save.js; the sign-in read's redraw asks it a narrower question). Bounded by SW_RELOAD_MAX_WAIT.
         const cardGame = cardGamesBusy();
         if (cardGame) return cardGame;
-        // A Live In-Class Game round (live-quiz.js, live-changes.js, live-hilo.js: later files, index.html only, so
-        // typeof). On a student's page: a question open on the game screen that this student can still answer (the
-        // reload eats answer time, and the round's clock runs on: lqRoundOpenedAt); and a "Hear the chord change"
-        // round this page will send a result for (joined, or a press made) and has not sent yet: its presses are in
-        // memory only until the section ends. On the console: its chord-change song playing or waiting to reveal
+        // A Live In-Class Game round (live-quiz.js and its game files, live-changes.js ... live-spot.js: later files,
+        // index.html only, so typeof). On a student's page: a question open on the game screen that this student can
+        // still answer (the reload eats answer time, and the round's clock runs on: lqRoundOpenedAt), or whose pick is
+        // still being sent; and a "Hear the chord change" round this page will send a result for (joined, or a press
+        // made) and has not sent yet: its presses are in memory only until the section ends. On the console: its chord-change song playing or waiting to reveal
         // (lqTCc: a reload stops the song, and the Reveal that fires itself after it), and an open "Higher or lower?"
         // round, whose pair only this page holds (lqHlRound: after a reload Reveal cannot score it). The reload then
         // lands between questions. Bounded by SW_RELOAD_MAX_WAIT like the rest.
@@ -151,6 +151,8 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
             if (!lqCcDone(s) && (lqCcRound.presses.length || lqCcJoinedId === s.sessionId)) return 'live';
           } else if (scr && !scr.hidden && lqCanPlayHere()) {
             const answered = !!(lqMyAnswer && lqMyAnswer.qIndex === s.qIndex);
+            // A pick still being written (lqAnswer paints it first and sends it after): a reload now can lose it.
+            if (answered && lqMyAnswer.sending) return 'live';
             if ((!answered || lqQuiz(s.quizId).changeAnswer) && !(Number(s.limitSec) && lqSecsLeft(s) === 0)) return 'live';
           }
         }
