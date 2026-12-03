@@ -18,7 +18,7 @@ Moved from CLAUDE.md (2026-11-26). `sw.js` code is a danger zone (CLAUDE.md "Tri
   tools/slow-load.mjs` (a headless-browser run: it counts toward the two at a time).
 - **A change to `sw.js`, the service-worker block in `app/start.js`, `swResume*` in `app/boot.js` or `teacherResume*`
   in `teacher-core.js`:** also `node tools/update-reload-loop.mjs` (headless Chrome, about 16 minutes, at most two
-  browser runs at a time; every case passes, 29 of 29).
+  browser runs at a time; every case passes, 30 of 30).
 - **A change to `sw.js`, the service-worker block in `app/start.js`, `swResume*`, or the audio cache names in
   `tools/sw-audio-map.mjs`:** also `node tools/kill-switch/proof.mjs` (Node, about 1 s; it must end "14 of 14 mutations
   caught"). `tools/kill-switch/kill-sw.js` is never loaded by the site and goes in no list.

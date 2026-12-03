@@ -169,9 +169,9 @@
    at a random point, so 13 of 29 cases failed on a sound site, 2026-11-25):
    nothing here needs it. Building
    version 2 runs checks.mjs once (2 to 5 minutes, slower when the machine is
-   busy); the cases 17 to 52 s each (busy-others 52 s, busy-card 40 s); a full
-   run of the 29 cases about 16 minutes (967 s on 2026-11-12, the build 256 s
-   of it). Until 2026-11-12's fix it exited 1 on deep-link (see above); it
+   busy); the cases 17 to 84 s each (busy-others 84 s, busy-card 40 s); a full
+   run of the 30 cases about 16 minutes (967 s on 2026-11-12, the build 256 s
+   of it; 656 s for the 30 cases on 2026-12-03, a cloud container, build not counted). Until 2026-11-12's fix it exited 1 on deep-link (see above); it
    now exits 0 on the site.
    --build-only starts no Chrome; run it as `node ./tools/update-reload-loop.mjs`
    so the one-browser-at-a-time check (`ps ... grep "^node tools/..."`) does not
