@@ -434,9 +434,11 @@ function gamesHeadHtml(title){
    shares Note Runner's #nr-body and engine but does not record. A game
    added here gets its screen and its stop path from this row alone.
    `guitar:true` = you need a real guitar in hand (mic-graded, or self-judged
-   like Riff Roulette); `guitar:false` = eyes + keyboard/tap only; each card
-   says which (gamesRenderHub's card()). Which heading a game sits under, and
-   its place there, is GAMES_GROUPS below. titleKey/descKey are resolved at
+   like Riff Roulette); `guitar:false` = eyes + keyboard/tap only; `mic:true` =
+   the mic grades it, so it needs a quiet room (always with guitar:true). Each
+   card says which: "Needs a quiet room", "Grab your guitar" or "No guitar
+   needed" (gamesNeedHtml(), checks.mjs 1ei). Which heading a game sits under,
+   and its place there, is GAMES_GROUPS below. titleKey/descKey are resolved at
    render time in gamesRenderHub()'s card() — never here (this table is
    built once at load, so t() here would freeze one language in). */
 /* One stroke icon per game, in the site's line-icon style — used BOTH on the
@@ -496,21 +498,21 @@ const GAME_ICO = {
 const GAMES_META = [
   /* Power Chord Switch runs Change Up's engine (ccSetup('power')) and shares
      its #cc-body, as Finger Gym shares Note Runner's #nr-body. */
-  { key:'power',    cls:'gc-power',    ico:GAME_ICO.power,      titleKey:'games.pw.title',    guitar:true,  descKey:'games.pw.desc',
+  { key:'power',    cls:'gc-power',    ico:GAME_ICO.power,      titleKey:'games.pw.title',    guitar:true, mic:true,  descKey:'games.pw.desc',
     body:'cc-body', setup:() => ccSetup('power') },
-  { key:'fret',     cls:'gc-hunt',     ico:GAME_ICO.fret,       titleKey:'games.fret.title',  guitar:true,  descKey:'games.fret.desc',
+  { key:'fret',     cls:'gc-hunt',     ico:GAME_ICO.fret,       titleKey:'games.fret.title',  guitar:true, mic:true,  descKey:'games.fret.desc',
     body:'fret-body', setup:() => fretStart() },
-  { key:'cc',       cls:'gc-change',   ico:GAME_ICO.cc,         titleKey:'games.cc.title',    guitar:true,  descKey:'games.cc.desc',
+  { key:'cc',       cls:'gc-change',   ico:GAME_ICO.cc,         titleKey:'games.cc.title',    guitar:true, mic:true,  descKey:'games.cc.desc',
     body:'cc-body', setup:() => ccSetup() },
-  { key:'radar',   cls:'gc-radar',    ico:GAME_ICO.radar,      titleKey:'games.radar.title', guitar:true,  descKey:'games.radar.desc',
+  { key:'radar',   cls:'gc-radar',    ico:GAME_ICO.radar,      titleKey:'games.radar.title', guitar:true, mic:true,  descKey:'games.radar.desc',
     body:'sr-body', setup:() => srSetup() },
   { key:'roulette', cls:'gc-roulette', ico:GAME_ICO.roulette,   titleKey:'games.rr.title',    guitar:true,  descKey:'games.rr.desc',
     body:'rr-body', setup:() => rrSetup() },
-  { key:'noterunner', cls:'gc-noterun', ico:GAME_ICO.noterunner, titleKey:'games.nr.title',   guitar:true,  descKey:'games.nr.desc',
+  { key:'noterunner', cls:'gc-noterun', ico:GAME_ICO.noterunner, titleKey:'games.nr.title',   guitar:true, mic:true,  descKey:'games.nr.desc',
     body:'nr-body', setup:() => nrSetup(), foot:true, records:true },
-  { key:'fingergym', cls:'gc-fingergym', ico:GAME_ICO.fingergym, titleKey:'games.fg.title',    guitar:true,  descKey:'games.fg.desc',
+  { key:'fingergym', cls:'gc-fingergym', ico:GAME_ICO.fingergym, titleKey:'games.fg.title',    guitar:true, mic:true,  descKey:'games.fg.desc',
     body:'nr-body', setup:() => fgSetup(), foot:true },
-  { key:'simonguitar', cls:'gc-simonguitar', ico:GAME_ICO.simonguitar, titleKey:'games.psg.title', guitar:true, descKey:'games.psg.desc',
+  { key:'simonguitar', cls:'gc-simonguitar', ico:GAME_ICO.simonguitar, titleKey:'games.psg.title', guitar:true, mic:true, descKey:'games.psg.desc',
     body:'psg-body', setup:() => psgSetup() },
   /* Tuning Simulator is a page of its own (tuning-sim.html), not a view in this panel: its
      card goes there (href), so it has no body or setup. gamesShow() and the card handler
@@ -657,6 +659,16 @@ function gamesMetaBarHtml(){
     </div>`;
 }
 
+/* A card's "what you need" tag: a mic game says it needs a quiet room (the mic
+   hears the room too; his classroom is loud: ideas list item 8, Jonathan chose
+   the tag over moving the mic games down, 2026-12-03), a guitar game with no mic
+   (Riff Roulette) says grab your guitar, the rest need no guitar. */
+function gamesNeedHtml(g){
+  if (g.mic) return `<span class="games-card-need games-card-need--guitar">&#x1F3A4; ${t('games.hub.needsQuiet')}</span>`;
+  if (g.guitar) return `<span class="games-card-need games-card-need--guitar">&#x1F3B8; ${t('games.hub.sectionGuitar')}</span>`;
+  return `<span class="games-card-need">${t('games.hub.sectionNoGuitar')}</span>`;
+}
+
 function gamesRenderHub(p){
   gamesSyncTopbar(false);
   const saved = (typeof games !== 'undefined' && games) || {};
@@ -777,7 +789,7 @@ function gamesRenderHub(p){
          <span class="games-card-ico">${g.ico}</span>
          <span class="games-card-title">${t(g.titleKey)}</span>
          <span class="games-card-desc">${t(g.descKey)}</span>
-         <span class="games-card-foot"><span class="games-card-need${g.guitar ? ' games-card-need--guitar' : ''}">${g.guitar ? '&#x1F3B8; ' + t('games.hub.sectionGuitar') : t('games.hub.sectionNoGuitar')}</span>${chips[g.key] || ''}</span>
+         <span class="games-card-foot">${gamesNeedHtml(g)}${chips[g.key] || ''}</span>
        </button>`;
   p.innerHTML =
     `<div class="games-tagline">${t('games.hub.tagline')}</div>

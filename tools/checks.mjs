@@ -7471,9 +7471,11 @@ function checkManageLayout() {
    fold is the last group, the page's first card is Power Chord Switch, the cards come out in the table's order
    and count, five level-3 headings, and "More games" renders closed with its count. Source pins: openGamesScreen
    closes it before drawing the hub (every visit), gamesRenderHub draws from gamesHubGroupsHtml, each card shows
-   the guitar / no-guitar mark from its `guitar` flag, the fold stores nothing, and the five headings are in
+   its "what you need" tag from gamesNeedHtml (run for every game: "Needs a quiet room" for the mic games, pinned in
+   GAMES_MIC_KEYS; 2026-12-03), the fold stores nothing, and the five headings are in
    i18n.js in both languages. tools/smoke.mjs opens the fold and a game in it for real. */
 const GAMES_GROUP_KEYS = ['chords', 'rhythm', 'fingers', 'notes', 'more'];
+const GAMES_MIC_KEYS = ['power', 'fret', 'cc', 'radar', 'noterunner', 'fingergym', 'simonguitar'];
 function checkGamesGroups() {
   head('1ei. Games page groups: every game in one group, Power Chord Switch first, "More games" closed');
   let bad = 0;
@@ -7525,7 +7527,33 @@ function checkGamesGroups() {
   const hub = jsFunctionBody(src, 'gamesRenderHub') || '';
   if (!/\$\{gamesHubGroupsHtml\(card\)\}/.test(hub)) flag('gamesRenderHub no longer draws the cards through gamesHubGroupsHtml(card)');
   if (/GAMES_META\.filter\(\s*g\s*=>\s*!?g\.guitar\s*\)/.test(hub)) flag('gamesRenderHub still splits the page by the guitar flag (the two old sections)');
-  if (!/games-card-need[^`]*\$\{g\.guitar \?[^}]*t\('games\.hub\.sectionGuitar'\) : t\('games\.hub\.sectionNoGuitar'\)\}/.test(hub)) flag('each card must show the guitar / no-guitar mark from g.guitar (games-card-need, games.hub.sectionGuitar / sectionNoGuitar)');
+  if (!/<span class="games-card-foot">\$\{gamesNeedHtml\(g\)\}/.test(hub)) flag('each card must show its "what you need" tag through gamesNeedHtml(g) (games-card-foot)');
+  /* The tag itself, RUN for every game (2026-12-03, ideas item 8: his room is loud): a mic game says "Needs a quiet
+     room", a guitar game the mic does not grade (Riff Roulette) "Grab your guitar", the rest "No guitar needed". The
+     mic games are pinned: a new game the mic grades gets mic:true and joins GAMES_MIC_KEYS. */
+  const needSrc = jsFunctionBody(src, 'gamesNeedHtml');
+  if (!needSrc) flag('gamesNeedHtml is gone from coach-hub.js (the card\'s "Needs a quiet room" / "Grab your guitar" / "No guitar needed" tag)');
+  else {
+    const nbox = { t: k => k, GAMES_META: null };
+    try {
+      vm.createContext(nbox);
+      vm.runInContext(cut + `
+;function gamesNeedHtml(g)${needSrc}
+;this.__need = GAMES_META.map(g => ({ key: g.key, mic: !!g.mic, guitar: !!g.guitar, html: gamesNeedHtml(g) }));`, nbox, { filename: 'coach-hub.js (1ei need cut)' });
+      const rows = nbox.__need;
+      const mics = rows.filter(g => g.mic).map(g => g.key).sort();
+      if (mics.join() !== [...GAMES_MIC_KEYS].sort().join()) flag(`the games marked mic:true are [${mics.join(', ')}]; the games the mic grades are [${GAMES_MIC_KEYS.join(', ')}]`);
+      let tagged = 0;
+      for (const g of rows) {
+        const want = g.mic ? 'games.hub.needsQuiet' : g.guitar ? 'games.hub.sectionGuitar' : 'games.hub.sectionNoGuitar';
+        const others = ['games.hub.needsQuiet', 'games.hub.sectionGuitar', 'games.hub.sectionNoGuitar'].filter(k => k !== want);
+        if (g.mic && !g.guitar) flag(`'${g.key}' has mic:true but not guitar:true`);
+        if (!g.html.includes('class="games-card-need') || !g.html.includes(want) || others.some(k => g.html.includes(k))) flag(`'${g.key}' card tag is ${JSON.stringify(g.html)}; want ${want} only`);
+        else tagged++;
+      }
+      if (!bad) ok(`1ei: ${tagged} of ${rows.length} card tags right (${mics.length} "Needs a quiet room", ${rows.filter(g => !g.mic && g.guitar).length} "Grab your guitar", ${rows.filter(g => !g.guitar).length} "No guitar needed")`);
+    } catch (e) { flag(`gamesNeedHtml would not run: ${e.message}`); }
+  }
   const toggle = jsFunctionBody(src, 'gamesOnMoreToggle') || '';
   if (!toggle || /Storage|save[A-Z(]|progress|currentUser/.test(toggle + body)) flag('"More games" must store nothing: gamesOnMoreToggle and gamesHubGroupsHtml touch no storage, save or progress');
   let i18n = '';
