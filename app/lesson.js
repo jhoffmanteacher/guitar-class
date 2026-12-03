@@ -189,222 +189,10 @@ function buildLesson(w){
   /* Focus mode is a site-wide view pref, read once per build: it only changes
      which rows the card SHOWS, never which one is `.cur` (that stays "first
      not-done step"), so the same markup serves both views and the toggle can
-     flip live without a rebuild. `openNum` is set by stepsHtml() below as it
-     emits the one open row, so the stepper bar can label it "Step n of m". */
+     flip live without a rebuild. `openNum` comes back from lessonLadderHtml()
+     (lessonStepsHtml() sets it as it emits the one open row), so the stepper
+     bar can label it "Step n of m". */
   const focusMode = stationViewIsFocus();
-  let openNum = 0;
-  /* `pairs` is visibleSteps(sec) — {st,idx} for every step this ladder
-     actually shows. `idx` is the step's real position in the section's own
-     `steps` array (what every storage key below is built from — doneKey,
-     response keys, bpm keys, drill keys — so a hidden step earlier in the
-     array can never shift a later one's saved progress onto the wrong key).
-     `pos`, the pair's own position in `pairs`, is the VISIBLE step number and
-     the only thing curIdx/openIdx (now curPos/openPos) compare against — a
-     hidden step is invisible to "which one is current", too, or a step that
-     can never be marked done here again would permanently block every real
-     step after it. */
-  /* `numOffset` is the running count across the WHOLE ladder and is what
-     openNum (and therefore Back/Next, .at-end and "which part am I in")
-     are measured in — those all have to keep counting 1..20 whatever the
-     circles say. `dispOffset` is the only thing the printed step number
-     comes from, so a set with parts can restart its circles at 1 in Part 2
-     to match the per-part pill (Module 4 dropped its Challenge numbers, 2026-12-03). They are the
-     same number for every set without parts. */
-  const stepsHtml=(pairs,ns,numOffset=0,allowCur=true,openIfNoCur=false,dispOffset=numOffset)=>{
-   const curPos = allowCur ? pairs.findIndex(p=>completed[`${w.id}-${ns}-${p.idx}`]!==true) : -1;
-   // Every step done → no `.cur` anywhere. Focus mode hides collapsed rows, so
-   // a card with nothing open would render empty: step 1 stays open instead.
-   const openPos = curPos >= 0 ? curPos : (openIfNoCur ? 0 : -1);
-   return pairs.map((p,pos)=>{
-    const s = p.st, i = p.idx;
-    const text=ytLinksToButtons((isEarSparkStep(s) ? ICO_BOLT + ' ' : isSpicyLevelUpStep(s) ? ICO_CHILI + ' ' : '') + tf(s,'text'));
-    const text2 = wrapGotItWhen(text, {
-      key: `lesson:${w.id}-${ns}-${i}`, isDone: completed[`${w.id}-${ns}-${i}`] === true,
-      closestSel: '.step', btnSel: '.step-done-btn', id: `${w.id}-${ns}-${i}`,
-    });
-    /* One-thing-per-screen: the challenge text and the DOER (play buttons,
-       diagrams, TAB, responses) stay visible; supporting prose (hint, stuck,
-       level-up) collapses behind a tap — never competing with the thing the
-       student is supposed to do. The three pills sit in a FIXED row and the
-       tapped pill's panel opens full-width BELOW the row (one at a time), so
-       opening a panel never reflows the pills (fix approved 2026-07-23). */
-    const folds = [];
-    if(s.hint){
-      const hint = tf(s,'hint');
-      /* Split a multi-sentence hint into bullets: after a full stop that is
-         followed by whitespace and then a capital (or ¿/¡), and at newlines.
-         Done by marking the split points and splitting on the marker, rather
-         than with a lookbehind — Safari before 16.4 can't parse a lookbehind
-         literal, and this file failing to parse takes the whole app down on
-         an older iPhone. U+0000 can't occur in authored content. */
-      const SPLIT_MARK = '\u0000';
-      const bullets = hint
-        .replace(/\.(?=\s+[A-ZÁÉÍÓÚÜÑ¿¡])/g, '.' + SPLIT_MARK)
-        .split(/\u0000|\n/)
-        .map(b=>b.trim()).filter(Boolean);
-      const inner = bullets.length <= 1 ? `<div class="sh">${hint}</div>`
-        : `<ul class="sh-list">${bullets.map(b=>`<li>${b}</li>`).join('')}</ul>`;
-      folds.push({key:'hint', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.15em"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.7.6 1 1.4 1 2.5h6c0-1.1.3-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg>', label:t('step.hint'), body:inner});
-    }
-    if(s.stuck) folds.push({key:'stuck', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.15em"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-2 1.8-2 3.5"/><circle cx="12" cy="17" r="0.6" fill="currentColor" stroke="none"/></svg>', label:t('step.stuck'), body:`<div class="step-branch step-stuck">${tf(s,'stuck')}</div>`});
-    if(s.levelUp) folds.push({key:'levelup', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.15em"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>', label:t('step.levelUp'), body:`<div class="step-branch step-levelup">${tf(s,'levelUp')}</div>`});
-    const foldsHtml = folds.length ? (()=>{
-      const idBase = `${w.id}-${ns}-${i}-fold`;
-      const pills = folds.map(f=>`<button type="button" class="step-fold-pill step-${f.key}-fold" aria-expanded="false" aria-controls="${idBase}-${f.key}" onclick="toggleStepFold(this)">${f.icon} ${f.label}</button>`).join('');
-      const panels = folds.map(f=>`<div class="step-fold-panel" id="${idBase}-${f.key}" hidden>${f.body}</div>`).join('');
-      return `<div class="step-folds"><div class="step-folds-row">${pills}</div>${panels}</div>`;
-    })() : '';
-    const chordsHtml = (s.chords&&s.chords.length)
-      ? `<div class="chord-diagrams">${s.chords.map(c=>`<div class="chord-box">${chordDiagramSVG(c)}${c.name?`<div class="chord-box-label">${escHtml(tf(c,'name'))}</div>`:''}</div>`).join('')}</div>` + coachChordBtnRowHtml(s.chords, stepSkillIds(w, s))
-      : '';
-    // One step, one Listening Coach button: a step's chord-check button
-    // (above) already covers this step, so the melody/tab Coach buttons
-    // below stay suppressed rather than showing a second one.
-    const hasChordsCoach = chordsHtml.includes('coach-chord-row');
-    const playSeqHtml = s.playSeq ? (()=>{
-      const ps = s.playSeq;
-      const label = (ps.label && tf(ps,'label')) || t('step.playAll');
-      const defBpm = ps.bpm || 60;
-      const minBpm = ps.minBpm || 40;
-      const maxBpm = ps.maxBpm || 120;
-      const key = `bpm:${w.id}:${ns}:${i}`;
-      const bpm = readStoredBpm(key, defBpm);
-      const midis = JSON.stringify(ps.notes);
-      // Held notes ({midi,beats}) aren't one-pick-per-beat — a mic check
-      // expecting evenly picked onsets would fail correct technique.
-      const hasHolds = (ps.notes || []).some(n => n && typeof n === 'object' && !Array.isArray(n));
-      return ` <span class="bpm-control-group">` +
-        `<button type="button" class="play-seq-btn" data-midis="${escAttr(midis)}" onclick="playSequenceFromGroup(this)" title="${escAttr(t('step.playAll'))}">&#x25B6; ${escHtml(label)}</button>` +
-        renderBpmControl(key, bpm, minBpm, maxBpm) +
-        (hasHolds || hasChordsCoach ? '' : coachBtnHtml(midis, null, stepSkillIds(w, s))) +
-        `</span>`;
-    })() : '';
-    const tabHtml = s.tab ? buildTab(s.tab, { keyPrefix: `bpm:${w.id}:${ns}:${i}:tab`, suppressCoach: hasChordsCoach }) : '';
-    const tabsHtml = (s.tabs && s.tabs.length)
-      ? `<div class="tab-choice-group">${s.tabs.map((spec, tIdx) => {
-          const title = (spec.title && tf(spec,'title')) || (spec.caption && tf(spec,'caption')) || t('tab.defaultTitle');
-          return `<div class="tab-choice"><button type="button" class="tab-choice-btn" onclick="toggleTabChoice(this)"><span class="tab-choice-icon">&#x25B6;</span><span>${t('tab.showTabLabel')} ${escHtml(title)}</span></button><div class="tab-choice-content">${buildTab(spec, { keyPrefix: `bpm:${w.id}:${ns}:${i}:tab:${tIdx}`, suppressCoach: hasChordsCoach })}</div></div>`;
-        }).join('')}</div>`
-      : '';
-    const respHtml = s.response ? (()=>{
-      const key = `${w.id}-${ns}-${i}`;
-      const isPR = s.response.type === 'short' && (/personal record/i.test(s.response.prompt||'') || /\bBPM\b/i.test(s.response.prompt||''));
-      let stored = isPR ? prLatestValue(responses[key]) : (responses[key] || '');
-      // A graded MC whose choice was reworded after students reached it maps the
-      // old saved text to the new one (response.renamedChoices).
-      const ren = s.response.renamedChoices;
-      if(ren && Object.prototype.hasOwnProperty.call(ren, stored)) stored = ren[stored];
-      const promptHtml = s.response.prompt ? `<div class="step-resp-prompt">${escHtml(tf(s.response,'prompt'))}</div>` : '';
-      const labelHtml = `<div class="step-resp-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg> ${t('step.yourResponse')}</div>`;
-      if(s.response.type === 'short'){
-        // Switched off (TYPED_RESPONSES_ENABLED, below): no box, so nothing is ever written for this step.
-        // `keepTyped` is the one kind of step that keeps its box: writing IS the task there.
-        if(!TYPED_RESPONSES_ENABLED && !s.response.keepTyped) return '';
-        const ph = s.response.placeholder ? tf(s.response,'placeholder') : t('step.answerPlaceholder');
-        const prAttrs = isPR ? ` onblur="onResponsePRBlur('${key}')"` : '';
-        return `<div class="step-resp">${labelHtml}${promptHtml}<textarea class="step-resp-input" rows="2" placeholder="${escAttr(ph)}" oninput="onResponseChange('${key}', this.value${isPR?', true':''})"${prAttrs}>${escHtml(stored)}</textarea></div>`;
-      }
-      if(s.response.type === 'mc' && Array.isArray(s.response.choices)){
-        const r = s.response;
-        const choicesEs = tf(r,'choices');
-        // Factual MCs carry answer: (index) + explain: — render as graded buttons.
-        // NOTE: `stored`/data-choice are always keyed on the ENGLISH choice text
-        // (r.choices), even when the Spanish label is shown — that's the value
-        // persisted in Firestore, so it must stay language-stable.
-        if(typeof r.answer === 'number'){
-          const ansChoice = r.choices[r.answer];
-          const answered = stored !== '';
-          const opts = mcOrder(r.choices, mcSeed(r)).map(ci=>{
-            const c = r.choices[ci];
-            let cls = 'step-mc-opt';
-            if(c === ansChoice) cls += ' is-answer';
-            if(answered && c === stored) cls += (c === ansChoice) ? ' correct' : ' incorrect';
-            return `<button type="button" class="${cls}" aria-pressed="${answered && c === stored}" data-choice="${escAttr(c)}" data-correct="${c===ansChoice?'1':'0'}" onclick="onStepMcSelect('${key}', this)"><span class="step-mc-text">${escHtml(choicesEs[ci])}</span><span class="step-mc-check">&#x2713;</span></button>`;
-          }).join('');
-          const explainHtml = r.explain ? `<div class="step-mc-explain">${escHtml(tf(r,'explain'))}</div>` : '';
-          // The result is colour and a ✓ on screen; .step-mc-sr says it aloud
-          // (onStepMcSelect fills it). After the explain, so the
-          // `.answered + .step-mc-explain` reveal rule still matches.
-          return `<div class="step-resp">${labelHtml}${promptHtml}<div class="step-resp-mc step-mc-keyed${answered?' answered':''}">${opts}</div>${explainHtml}<span class="sr-only step-mc-sr" aria-live="polite"></span></div>`;
-        }
-        // Reflection / observation MCs stay unkeyed — record the pick only.
-        const opts = r.choices.map((c,ci)=>{
-          const checked = stored===c ? 'checked' : '';
-          return `<label class="step-resp-mc-opt"><input type="radio" name="resp-${key}" ${checked} data-choice="${escAttr(c)}" onchange="onResponseChange('${key}', this.dataset.choice)"><span>${escHtml(choicesEs[ci])}</span></label>`;
-        }).join('');
-        return `<div class="step-resp">${labelHtml}${promptHtml}<div class="step-resp-mc">${opts}</div></div>`;
-      }
-      return '';
-    })() : '';
-    /* Interactive drill (shuffle self-quiz) — sits under the doer row and
-       above the written response, since it IS the doing. */
-    const drillHtml = s.drill ? renderShuffleDrill(s.drill, `${w.id}-${ns}-${i}`, w.id) : '';
-    const doneKey = `${w.id}-${ns}-${i}`;
-    const isDone = completed[doneKey] === true;
-    const isCur = pos === curPos;
-    const isOpen = pos === openPos;
-    /* LOOK 1, PART 4 (Jonathan, 2026-11-17): a step with chord diagrams or a
-       figure and no tab is drawn so that ONE STEP view can show it in two
-       columns (styles.css, "Look 1, Part 4"): the directions on the left, the
-       diagrams (or the figure) with the play-sequence button and the
-       Listening Coach on the right, the response and folds full width below,
-       and Mark done pinned to the bottom of the screen with the step's
-       "You've got it when:" line beside it. Render-time only: the step's
-       text is not edited. The figure is lifted out of the text into
-       .step-2col-media (it was the text's last thing, so All steps view and
-       print read in the same order); .step-2col-media sits first in
-       .step-body, so every .step-body rule still reaches the play button and
-       the diagrams. The got-it line beside Mark done is a COPY with its own
-       classes, shown only in One step view at 1100px and wider, where the
-       text's own line is hidden: one of the two shows at a time. */
-    const twoCol = !s.tab && !(s.tabs && s.tabs.length) && ((s.chords && s.chords.length > 0) || /<span class="step-figure/.test(text2));
-    const figs = [];
-    const textHtml = twoCol ? text2.replace(/<span class="step-figure[^"]*">(?:\s*<img\b[^>]*>)+\s*<\/span>/g, m => { figs.push(m); return ''; }) : text2;
-    const gotM = twoCol ? /<span class="got-it"><span class="got-it-lab">([^<]*)<\/span>((?:(?!<\/span>)[\s\S])*)<\/span>/.exec(textHtml) : null;
-    const gotCopy = gotM ? `<span class="step-done-gotit"><span class="step-done-gotit-lab">${gotM[1]}</span>${gotM[2]}</span>` : '';
-    /* The got-it line's tap dots (wrapGotItWhen puts them right after it) go
-       beside the copy when this build is the two-column layout (One step
-       view, 1100px+): moved, never copied. stepDotsPlace() moves them back
-       and forth after that. */
-    let text2col = textHtml, dotsBeside = '';
-    if(gotM && focusMode && step2colWide()){
-      const at = gotM.index + gotM[0].length;
-      const dm = /^<div class="rep-dots[^"]*"[^>]*>(?:(?!<\/div>)[\s\S])*<\/div>/.exec(textHtml.slice(at));
-      if(dm){ dotsBeside = dm[0]; text2col = textHtml.slice(0, at) + textHtml.slice(at + dm[0].length); }
-    }
-    // Mark-done is the last row of the step.
-    const doneBtn = `<div class="step-done-row">${gotCopy}${dotsBeside}<button class="step-done-btn${isDone ? ' is-done' : ''}" type="button" aria-pressed="${isDone}" onclick="toggleStepDone(this,'${doneKey}')">${stepDoneHtml(isDone)}</button></div>`;
-    const skillsAttr = (s.skills && s.skills.length) ? ` data-skills="${s.skills.join(',')}"` : '';
-    const label = stepLabel(s);
-    const gnum = numOffset + pos + 1;          // position in the whole ladder
-    const num = dispOffset + pos + 1;          // the number the student sees
-    const ariaLabel = t(isDone ? 'step.ariaLabelDone' : 'step.ariaLabel', { n: num, label });
-    const statusIcon = isDone ? '&#x2713;' : String(num);
-    if(isOpen) openNum = gnum;
-    const curAttr = isCur ? ' aria-current="step"' : '';
-    // The space between the number and the label is for screen readers and
-    // voice control only (a flex row drops it on screen): without it the
-    // visible text reads "1Watch…", which is not inside the aria-label
-    // "Step 1 — Watch…" (axe label-content-name-mismatch).
-    // data-key is the step's progress key, the same in both languages — the
-    // handle rebuildModuleContentPanels() uses to put the student back on
-    // this row after a language switch. Never a storage key of its own.
-    return `<li class="step${isDone ? ' step-done' : ''}${isCur ? ' cur' : ''}${isOpen ? '' : ' collapsed'}"${skillsAttr} data-num="${num}" data-key="${escAttr(doneKey)}">`
-      + `<button type="button" class="step-head" aria-expanded="${isOpen}" onclick="toggleStepOpen(this)" aria-label="${escAttr(ariaLabel)}"${curAttr}>`
-      + `<span class="step-status" aria-hidden="true">${statusIcon}</span> `
-      + `<span class="step-label">${escHtml(label)}</span>`
-      + `<span class="step-chev" aria-hidden="true">&#x25B6;</span>`
-      + `</button>`
-      + (twoCol
-        ? `<div class="step-detail step-2col"><span class="st-text">${text2col}</span><div class="step-body"><div class="step-2col-media">${figs.join('')}${playSeqHtml}${chordsHtml}</div>${drillHtml}${respHtml}${foldsHtml}</div>${doneBtn}</div>`
-        : `<div class="step-detail"><span class="st-text">${text2}</span><div class="step-body">${playSeqHtml}${chordsHtml}${tabHtml}${tabsHtml}${drillHtml}${respHtml}${foldsHtml}</div>${doneBtn}</div>`)
-      + `</li>`;
-   }).join('');
-  };
-  /* Generic tuning warm-up sections are superseded by the Daily 5 (which
-     starts with the tune-up): render a pointer card above the numbered
-     sections instead of taking a numbered slot itself. */
-  const isTuningWarmup = sec => isTuningWarmupSection(sec, w.moduleNum);
   /* Every renderable section of the whole ladder, in order, each carrying
      the storage namespace its steps are keyed under — see lessonGroups()
      for the gi-is-the-storage-index rule that makes that safe. */
@@ -414,250 +202,28 @@ function buildLesson(w){
      is the index in `flat` where Part 2 begins; everything before it is
      Part 1. Null for every ordinary set, which is every set but m4w2. */
   const parts = lessonParts(w, flat);
-  const partOfIdx = k => (parts && k >= parts.at) ? 2 : 1;
-  // Steps done / total for the ladder's progress pill — mirrors stepsHtml's
-  // ns-per-section scheme, now summed across BOTH stations (one card, one pill).
-  // visibleSteps() is what keeps a hidden step (or a whole take-to-song
-  // section) out of "N of M" — a step nobody can ever mark done again would
-  // otherwise make the pill impossible to complete.
-  const lessonStepCounts = () => {
-    let total=0, done=0;
-    flat.forEach(({sec,ns}) => visibleSteps(sec, w.moduleNum).forEach(p=>{
-      total++;
-      if(completed[`${w.id}-${ns}-${p.idx}`]===true) done++;
-    }));
-    return {total,done};
-  };
-  /* The same sum, split at the part break — the in-ladder pill and the
-     "Step n of m" counter go per-part for a set with parts, while
-     resumeLessonCounts() (the resume card, My progress) stays whole-set:
-     parts are chunks to work through, not a smaller set. */
-  const partStepCounts = () => {
-    const c = {1:{total:0,done:0}, 2:{total:0,done:0}};
-    flat.forEach(({sec,ns}, k) => visibleSteps(sec, w.moduleNum).forEach(pr=>{
-      const bucket = c[partOfIdx(k)];
-      bucket.total++;
-      if(completed[`${w.id}-${ns}-${pr.idx}`]===true) bucket.done++;
-    }));
-    return c;
-  };
-  /* The B→C seam. Station-level titles ("Computer station — …" / "Practice
-     station — …") are no longer rendered — the room has no stations to name —
-     but the practice half's title carries real content ("melodies & TAB",
-     "requinto texture & your performance pattern"), so the seam keeps it:
-     whatever follows the em-dash, same shape in both languages (so no
-     per-language parsing), read through tf() so a language switch re-derives
-     it. Same trick as lessonSubLabel() on the rail. */
-  const stationTail = s => {
-    const raw = (s && s.title) ? (tf(s,'title') || '') : '';
-    const k = raw.indexOf('—');
-    return k >= 0 ? raw.slice(k + 1).trim() : '';
-  };
-  const dividerHtml = s => {
-    const tail = stationTail(s);
-    return `<div class="stp-divider"><span class="stp-divider-label">${escHtml(t('lesson.nowPractice'))}${tail ? ' — ' + escHtml(tail) : ''}</span></div>`;
-  };
-  /* The PART marks — a heavier rule than the seam above, because this one
-     is a stopping point and the seam is not. Two of them: a heading over
-     the top of the ladder naming Part 1, and the divider that opens Part 2
-     immediately above its first section. The Part 2 one carries the
-     stop-here line and a "Keep going" button, which only shows while the
-     divider is standing in as its own screen (stationStepNav →
-     .pd-showing). Both hide in focus mode unless the open step is inside
-     the part they name — same rule the seam follows one level down, kept
-     live by syncStationFocus() and baked in here so a student resuming
-     inside Part 2 never gets a Part 1 heading over nothing. */
-  const partMarkHtml = (n, title, cur) =>
-    `<div class="stp-partmark stp-part${n === 2 ? 'break' : 'one'}${cur ? ' part-cur' : ''}" data-part="${n}">`
-    + `<div class="stp-part-band"><span class="stp-part-title" role="heading" aria-level="3">${escHtml(title)}</span></div>`
-    + (n === 2
-        ? `<p class="stp-part-stop">${escHtml(t('lesson.partStopHere'))}</p>`
-          + `<button type="button" class="stp-part-go" onclick="dismissPartBreak(this)" data-i18n="lesson.partKeepGoing">${escHtml(t('lesson.partKeepGoing'))}</button>`
-        : '')
-    + `</div>`;
-  const ladderHtml=()=>{
-    /* The "Tune and warm up first" banner is switched off (2026-09-19,
-       Jonathan): tuning and the finger warm-up happen as a class now, so
-       the site asking for them again at the top of every ladder was 97px
-       of the screen spent on work the room has already done. It was also
-       the ONLY way into the Daily 5 overlay, so turning it off retires
-       the Daily 5 too — deliberately, and by switch rather than deletion:
-       buildDaily5() / openDaily5Here() / moduleStepsFlat() all stay, so
-       flipping this back to true brings the whole thing back with it.
-       (moduleStepsFlat() is also what checks.mjs 1ac watches for its
-       visibleSteps() call — another reason it stays put.) */
-    const reminder = DAILY5_ENABLED && groups.some(g => (g.s.sections||[]).some(isTuningWarmup))
-      ? `<div class="daily5-inline">${t('daily5.tuneWarmupHtml',{btn:`<button type="button" class="daily5-inline-btn" onclick="openDaily5Here()">${ICO_BOLT} ${t('daily5.openToday')}</button>`})}</div>`
-      : '';
-    // Sections are plain group labels now, not their own accordion — every
-    // step in the whole ladder is a row from the start (Concept B: one level
-    // of chunking, not two). `.stp-sec` still wraps each group so deep links
-    // can address "station S, section N, step K" — hence data-ns, which is the
-    // section's storage namespace and the only stable handle now that DOM
-    // position spans two stations.
-    // Numbering runs continuously across sections AND across the old B→C
-    // boundary (offset carries the running total) even though storage keys
-    // stay section-local (`ns` + local `i`).
-    // Only ONE step should be open at a time across the whole LADDER, not one
-    // per section and not one per station — once an earlier section's current
-    // step has claimed it, every later section (even ones with their own
-    // incomplete steps) stays fully collapsed until the student works down.
-    // Focus mode hides every section label except the one holding the open
-    // step (`.sec-cur`, kept in sync by syncStationFocus() as the student
-    // moves) — the heading of the group you're actually in, nothing else.
-    const noneLeft = focusMode && !flat.some(({sec,ns}) => visibleSteps(sec, w.moduleNum).some(p=>completed[`${w.id}-${ns}-${p.idx}`]!==true));
-    let numOffset = 0, dispOffset = 0, foundCur = false, curNs = null, curPart = 1;
-    /* "Take it to a song" (2026-09-20): the card used to render under every
-       step in focus mode, pushing Next down and inviting the student off to a
-       Journey page mid-step. It should show only once the last visible step
-       of its part (the whole ladder, for a set with no parts) is the open
-       step or is done — computed once here, from the data, since openNum
-       below isn't final until this same loop finishes; syncStationFocus()
-       mirrors this from the DOM for live updates as the student navigates. */
-    const jlSteps = [];
-    flat.forEach((f, k) => visibleSteps(f.sec, w.moduleNum).forEach(p => jlSteps.push({ ns: f.ns, idx: p.idx, part: partOfIdx(k) })));
-    const jlOpenPos = (() => {
-      const i = jlSteps.findIndex(p => completed[`${w.id}-${p.ns}-${p.idx}`] !== true);
-      return i >= 0 ? i : (noneLeft && jlSteps.length ? 0 : -1);
-    })();
-    const jlLastIdxByPart = {};
-    jlSteps.forEach((p, i) => { jlLastIdxByPart[p.part] = i; });
-    const jlReadyByPart = {};
-    Object.keys(jlLastIdxByPart).forEach(part => {
-      const i = jlLastIdxByPart[part], p = jlSteps[i];
-      jlReadyByPart[part] = completed[`${w.id}-${p.ns}-${p.idx}`] === true || i === jlOpenPos;
-    });
-    const rendered = new Map();
-    flat.forEach(({sec,ns}, k)=>{
-      // Part 2's circles start at 1 again — display only: numOffset (and
-      // so every storage key, Back/Next and openNum) keeps counting.
-      if(parts && k === parts.at) dispOffset = 0;
-      const pairs = visibleSteps(sec, w.moduleNum);
-      const allowCur = !foundCur;
-      const hasCur = allowCur && pairs.some(p=>completed[`${w.id}-${ns}-${p.idx}`]!==true);
-      const openIfNoCur = noneLeft && k === 0;   // whole ladder done → section 1, step 1 stays open
-      if(hasCur || openIfNoCur){ curNs = ns; curPart = partOfIdx(k); }
-      const title = tf(sec,'title');
-      // A take-to-song section renders the Journey link card in its slot
-      // instead of a step list, but only when this module has a layer to
-      // link to (modules 1–5) — its own steps never render or count then
-      // (3b). With no layer (6+) there's no card, so it falls back to its
-      // normal step list, same as any other section (2026-09-12 fix).
-      // The card carries its own title (journey.takeItTitle), so the
-      // section's own heading is suppressed only when the card is what's
-      // actually shown, rather than stacking two.
-      const hasJourneyCard = isTakeToSongSection(sec) && journeySongsFor(w.moduleNum).length > 0;
-      const jlReady = hasJourneyCard && !!jlReadyByPart[partOfIdx(k)];
-      const bodyHtml = hasJourneyCard
-        ? journeyLinkCardHtml(w)
-        : `<ul class="steps">${stepsHtml(pairs, ns, numOffset, allowCur, openIfNoCur, dispOffset)}</ul>`;
-      // Under a Part heading (m4w2, level 3) a section heading is one level down.
-      const secHeadOpen = parts ? '<div class="stp-sec-label" role="heading" aria-level="4">' : '<div class="stp-sec-label" role="heading" aria-level="3">';
-      // data-part goes AFTER data-ns on purpose: checks.mjs 1af reads the
-      // rendered namespaces with a regex anchored on `class="stp-sec…"
-      // data-ns="…"`, so anything new has to follow, never come between.
-      const html = `<div class="stp-sec${(hasCur || openIfNoCur) ? ' sec-cur' : ''}${jlReady ? ' jl-ready' : ''}" data-ns="${escAttr(ns)}"${parts ? ` data-part="${partOfIdx(k)}"` : ''}>
-      ${title && !hasJourneyCard ? `${secHeadOpen}${isEarSparkSection(sec) ? ICO_BOLT + ' ' : isSpicyLevelUpSection(sec) ? ICO_CHILI + ' ' : ''}${title}</div>` : ''}
-      ${bodyHtml}
-    </div>`;
-      if(hasCur) foundCur = true;
-      numOffset += pairs.length;
-      dispOffset += pairs.length;
-      rendered.set(ns, html);
-    });
-    // Part 2's divider rides immediately above the section that opens it,
-    // inside that section's own station wrapper — the B→C seam still
-    // renders exactly where it does today (in m4w2 it falls inside Part 1).
-    if(parts) rendered.set(parts.breakNs, partMarkHtml(2, parts.title2, curPart === 2) + rendered.get(parts.breakNs));
-    /* One wrapper per station so the seam divider can hide itself in focus
-       mode until the student is actually in the practice half (syncStationFocus
-       toggles .div-cur) — a lone divider floating above a hidden step reads as
-       a heading for nothing. */
-    /* .div-cur has to be baked in, not left to syncStationFocus(): a fresh
-       render is the common case (every set open, every language switch) and a
-       student resuming inside the practice half would otherwise get a seam
-       that only appears once they touch something. */
-    const partOneHtml = parts ? partMarkHtml(1, parts.title1, curPart === 1) : '';
-    /* .div-cur, baked in (see above). For a set with parts there's a
-       second condition: the seam introduces the sections at the TOP of
-       its station, which in m4w2 are all in Part 1 — so once the open
-       step is in Part 2, "Now practice it" is a heading for a half that
-       started nine steps ago, stacked right above the Part 2 divider.
-       Same "don't head a part you're not in" rule the part marks follow. */
-    // `!parts ||` first: a set without a partBreak never reaches the second
-    // test, so its seam behaves exactly as it did before parts existed.
-    const groupCur = g => g.secs.some(({ns}) => ns === curNs)
-      && (!parts || partOfIdx(flat.findIndex(f => f.ns === g.secs[0].ns)) === curPart);
-    return reminder + partOneHtml + groups.map(g =>
-      `<div class="stp-group${groupCur(g) ? ' div-cur' : ''}" data-group="${g.id}">`
-      + (g.id === 'c' ? dividerHtml(g.s) : '')
-      + g.secs.map(({ns}) => rendered.get(ns)).join('')
-      + `</div>`).join('');
-  };
   /* Single-flow sets (e.g. Module 13 · String Changing) have no practice half
      to merge, so they keep their own process title on the card; merged sets
      show no station title at all (the seam divider carries C's words). */
   const single = !(w.stations && w.stations.c);
-  const body = ladderHtml();
-  const {total: stepTotal, done: stepDone} = lessonStepCounts();
+  const {html: body, openNum} = lessonLadderHtml(w, groups, flat, parts, focusMode);
+  const {total: stepTotal, done: stepDone} = lessonStepCounts(w, flat);
   /* Which part the chrome reports on: the one holding the open row. With
      no row open at all (list view can leave every step collapsed) it's the
      first part that still has unfinished work — so a student who has
      finished Part 1 sees Part 2's numbers, which is the work order's "once
      Part 1 is complete OR the student is past the divider". */
-  const pc = parts ? partStepCounts() : null;
+  const pc = parts ? lessonPartStepCounts(w, flat, parts) : null;
   const curPartNum = !parts ? 0
     : openNum > 0 ? (openNum > pc[1].total ? 2 : 1)
     : (pc[1].done >= pc[1].total ? 2 : 1);
-  const pillKey = parts ? 'progress.partStepsDone' : 'progress.stepsDone';
-  const pillParams = parts
-    ? {n: curPartNum, done: pc[curPartNum].done, total: pc[curPartNum].total}
-    : {done: stepDone, total: stepTotal};
-  const pillPct = parts
-    ? (pc[curPartNum].total ? pc[curPartNum].done / pc[curPartNum].total : 0)
-    : (stepTotal ? stepDone / stepTotal : 0);
-  const pillHtml = stepTotal > 0 ? `<span class="prog-pill-wrap">`
-    + `<span class="prog-pill" data-i18n="${pillKey}" data-i18n-params="${escAttr(JSON.stringify(pillParams))}">${t(pillKey, pillParams)}</span>`
-    + `<span class="prog-mini"><i style="width:${Math.round(pillPct*100)}%"></i></span>`
-    + `</span>` : '';
   const titleHtml = (single && w.stations.b && w.stations.b.title) ? `<h3 class="dp-title">${tf(w.stations.b,'title')}</h3>` : '';
   /* .dp-head is a TITLE row now and nothing else — the progress pill moved
      up into the sticky set band (see _lessonChrome below), so the only set
      that still renders one is a single-flow set carrying its own process
      title (Module 13). Everywhere else it isn't emitted at all. */
   const headHtml = titleHtml ? `<div class="dp-head">${titleHtml}</div>` : '';
-  /* Stepper bar: where-am-I counter (focus mode only) + the view toggle,
-     which stays visible in BOTH views — it's the only way back to focus. */
-  // "Step n of m" counts within the current part for a set with parts;
-  // Back/Next below stay whole-ladder, so Next still crosses the divider.
-  const countParams = parts
-    ? {n: Math.max(1, (openNum || 1) - (curPartNum === 2 ? pc[1].total : 0)), m: pc[curPartNum].total}
-    : {n: openNum || 1, m: stepTotal};
-  /* ── The lesson chrome rides in the sticky set band, not the card ──
-     (Chromebook viewing-area work order, 2026-09-19.) The progress pill,
-     "Step n of m" and the All steps / One at a time toggle used to be two
-     more full-width rows at the top of the card; on a 657px-tall
-     Chromebook screen they were 65px of the 365px of chrome standing
-     between the student and the first line of the step they were meant to
-     be reading. They are the same elements with the same ids, keys and
-     params — only their DOM home moved, into .set-eyebrow, which is built
-     one function up in buildSet(). Handed over through _lessonChrome
-     because buildLesson() returns a string: buildSet() calls it FIRST and
-     reads this afterwards (see the comment there).
-     Everything that keeps them live — applyStationView, syncStationFocus,
-     refreshLessonPill — looks them up through lessonChromeQ(dp, …) rather
-     than dp.querySelector, for exactly this reason. */
-  const chromeInner = stepTotal > 0
-    ? `<span class="fm-count" aria-live="polite" data-i18n="fm.stepOf" data-i18n-params="${escAttr(JSON.stringify(countParams))}">${t('fm.stepOf', countParams)}</span>`
-      + pillHtml
-      + stationViewSegHtml(focusMode)
-    : '';
-  /* .cf-focus mirrors the card's own .focus class onto the chrome, because
-     the chrome is no longer inside .dp for `.dp:not(.focus) .fm-count` to
-     reach. applyStationView() keeps it in sync when the view flips. */
-  _lessonChrome = chromeInner
-    ? `<span class="se-chrome${focusMode ? ' cf-focus' : ''}">${chromeInner}</span>`
-    : '';
+  _lessonChrome = lessonChromeHtml({parts, pc, curPartNum, openNum, stepTotal, stepDone, focusMode});
   /* Back/Next lives once per card at the very end: in focus mode every other
      row is display:none, so it lands directly under the open step's detail
      (no per-step copies to keep in sync). Hidden entirely in list mode. */
@@ -675,6 +241,498 @@ function buildLesson(w){
       ${body}
       ${navHtml}
     </div>`;
+}
+
+/* ── buildLesson()'s pieces (split out of it 2026-12-03, todo.md "The
+   clean-ups after the cut", 2c). Each returns the same markup the one
+   long function did; nothing here saves anything. ── */
+
+/* Which part a section is in, by its index `k` in `flat`: 2 from parts.at
+   on, else 1 (always 1 for a set with no parts). */
+function lessonPartOf(parts, k){
+  return (parts && k >= parts.at) ? 2 : 1;
+}
+
+/* Steps done / total for the ladder's progress pill — the same
+   ns-per-section key scheme as lessonStepsHtml(), summed across BOTH
+   stations (one card, one pill). visibleSteps() is what keeps a hidden step
+   (or a whole take-to-song section) out of "N of M" — a step nobody can ever
+   mark done again would otherwise make the pill impossible to complete. */
+function lessonStepCounts(w, flat){
+  let total=0, done=0;
+  flat.forEach(({sec,ns}) => visibleSteps(sec, w.moduleNum).forEach(p=>{
+    total++;
+    if(completed[`${w.id}-${ns}-${p.idx}`]===true) done++;
+  }));
+  return {total,done};
+}
+
+/* The same sum, split at the part break — the in-ladder pill and the
+   "Step n of m" counter go per-part for a set with parts, while
+   resumeLessonCounts() (the resume card, My progress) stays whole-set:
+   parts are chunks to work through, not a smaller set. */
+function lessonPartStepCounts(w, flat, parts){
+  const c = {1:{total:0,done:0}, 2:{total:0,done:0}};
+  flat.forEach(({sec,ns}, k) => visibleSteps(sec, w.moduleNum).forEach(pr=>{
+    const bucket = c[lessonPartOf(parts, k)];
+    bucket.total++;
+    if(completed[`${w.id}-${ns}-${pr.idx}`]===true) bucket.done++;
+  }));
+  return c;
+}
+
+/* The B→C seam. Station-level titles ("Computer station — …" / "Practice
+   station — …") are no longer rendered — the room has no stations to name —
+   but the practice half's title carries real content ("melodies & TAB",
+   "requinto texture & your performance pattern"), so the seam keeps it:
+   whatever follows the em-dash, same shape in both languages (so no
+   per-language parsing), read through tf() so a language switch re-derives
+   it. Same trick as lessonSubLabel() on the rail. */
+function lessonSeamHtml(s){
+  const raw = (s && s.title) ? (tf(s,'title') || '') : '';
+  const k = raw.indexOf('—');
+  const tail = k >= 0 ? raw.slice(k + 1).trim() : '';
+  return `<div class="stp-divider"><span class="stp-divider-label">${escHtml(t('lesson.nowPractice'))}${tail ? ' — ' + escHtml(tail) : ''}</span></div>`;
+}
+
+/* The PART marks — a heavier rule than the seam above, because this one
+   is a stopping point and the seam is not. Two of them: a heading over
+   the top of the ladder naming Part 1, and the divider that opens Part 2
+   immediately above its first section. The Part 2 one carries the
+   stop-here line and a "Keep going" button, which only shows while the
+   divider is standing in as its own screen (stationStepNav →
+   .pd-showing). Both hide in focus mode unless the open step is inside
+   the part they name — same rule the seam follows one level down, kept
+   live by syncStationFocus() and baked in here so a student resuming
+   inside Part 2 never gets a Part 1 heading over nothing. */
+function lessonPartMarkHtml(n, title, cur){
+  return `<div class="stp-partmark stp-part${n === 2 ? 'break' : 'one'}${cur ? ' part-cur' : ''}" data-part="${n}">`
+    + `<div class="stp-part-band"><span class="stp-part-title" role="heading" aria-level="3">${escHtml(title)}</span></div>`
+    + (n === 2
+        ? `<p class="stp-part-stop">${escHtml(t('lesson.partStopHere'))}</p>`
+          + `<button type="button" class="stp-part-go" onclick="dismissPartBreak(this)" data-i18n="lesson.partKeepGoing">${escHtml(t('lesson.partKeepGoing'))}</button>`
+        : '')
+    + `</div>`;
+}
+
+/* "Take it to a song" (2026-09-20): the card used to render under every
+   step in focus mode, pushing Next down and inviting the student off to a
+   Journey page mid-step. It should show only once the last visible step
+   of its part (the whole ladder, for a set with no parts) is the open
+   step or is done — computed once, from the data, since openNum isn't
+   final until lessonLadderHtml()'s loop finishes; syncStationFocus()
+   mirrors this from the DOM for live updates as the student navigates.
+   Returns {part number: ready}. */
+function lessonJourneyReadyByPart(w, flat, parts, noneLeft){
+  const jlSteps = [];
+  flat.forEach((f, k) => visibleSteps(f.sec, w.moduleNum).forEach(p => jlSteps.push({ ns: f.ns, idx: p.idx, part: lessonPartOf(parts, k) })));
+  const jlOpenPos = (() => {
+    const i = jlSteps.findIndex(p => completed[`${w.id}-${p.ns}-${p.idx}`] !== true);
+    return i >= 0 ? i : (noneLeft && jlSteps.length ? 0 : -1);
+  })();
+  const jlLastIdxByPart = {};
+  jlSteps.forEach((p, i) => { jlLastIdxByPart[p.part] = i; });
+  const jlReadyByPart = {};
+  Object.keys(jlLastIdxByPart).forEach(part => {
+    const i = jlLastIdxByPart[part], p = jlSteps[i];
+    jlReadyByPart[part] = completed[`${w.id}-${p.ns}-${p.idx}`] === true || i === jlOpenPos;
+  });
+  return jlReadyByPart;
+}
+
+/* The whole ladder: every section of both stations, in order. Returns
+   {html, openNum}: openNum is the open row's position in the whole ladder
+   (0 when no row is open). */
+function lessonLadderHtml(w, groups, flat, parts, focusMode){
+  /* Generic tuning warm-up sections are superseded by the Daily 5 (which
+     starts with the tune-up): render a pointer card above the numbered
+     sections instead of taking a numbered slot itself. */
+  const isTuningWarmup = sec => isTuningWarmupSection(sec, w.moduleNum);
+  /* The "Tune and warm up first" banner is switched off (2026-09-19,
+     Jonathan): tuning and the finger warm-up happen as a class now, so
+     the site asking for them again at the top of every ladder was 97px
+     of the screen spent on work the room has already done. It was also
+     the ONLY way into the Daily 5 overlay, so turning it off retires
+     the Daily 5 too — deliberately, and by switch rather than deletion:
+     buildDaily5() / openDaily5Here() / moduleStepsFlat() all stay, so
+     flipping this back to true brings the whole thing back with it.
+     (moduleStepsFlat() is also what checks.mjs 1ac watches for its
+     visibleSteps() call — another reason it stays put.) */
+  const reminder = DAILY5_ENABLED && groups.some(g => (g.s.sections||[]).some(isTuningWarmup))
+    ? `<div class="daily5-inline">${t('daily5.tuneWarmupHtml',{btn:`<button type="button" class="daily5-inline-btn" onclick="openDaily5Here()">${ICO_BOLT} ${t('daily5.openToday')}</button>`})}</div>`
+    : '';
+  // Sections are plain group labels now, not their own accordion — every
+  // step in the whole ladder is a row from the start (Concept B: one level
+  // of chunking, not two). `.stp-sec` still wraps each group so deep links
+  // can address "station S, section N, step K" — hence data-ns, which is the
+  // section's storage namespace and the only stable handle now that DOM
+  // position spans two stations.
+  // Numbering runs continuously across sections AND across the old B→C
+  // boundary (offset carries the running total) even though storage keys
+  // stay section-local (`ns` + local `i`).
+  // Only ONE step should be open at a time across the whole LADDER, not one
+  // per section and not one per station — once an earlier section's current
+  // step has claimed it, every later section (even ones with their own
+  // incomplete steps) stays fully collapsed until the student works down.
+  // Focus mode hides every section label except the one holding the open
+  // step (`.sec-cur`, kept in sync by syncStationFocus() as the student
+  // moves) — the heading of the group you're actually in, nothing else.
+  const noneLeft = focusMode && !flat.some(({sec,ns}) => visibleSteps(sec, w.moduleNum).some(p=>completed[`${w.id}-${ns}-${p.idx}`]!==true));
+  let numOffset = 0, dispOffset = 0, foundCur = false, curNs = null, curPart = 1, openNum = 0;
+  const jlReadyByPart = lessonJourneyReadyByPart(w, flat, parts, noneLeft);
+  const rendered = new Map();
+  flat.forEach(({sec,ns}, k)=>{
+    // Part 2's circles start at 1 again — display only: numOffset (and
+    // so every storage key, Back/Next and openNum) keeps counting.
+    if(parts && k === parts.at) dispOffset = 0;
+    const pairs = visibleSteps(sec, w.moduleNum);
+    const allowCur = !foundCur;
+    const hasCur = allowCur && pairs.some(p=>completed[`${w.id}-${ns}-${p.idx}`]!==true);
+    const openIfNoCur = noneLeft && k === 0;   // whole ladder done → section 1, step 1 stays open
+    if(hasCur || openIfNoCur){ curNs = ns; curPart = lessonPartOf(parts, k); }
+    const title = tf(sec,'title');
+    // A take-to-song section renders the Journey link card in its slot
+    // instead of a step list, but only when this module has a layer to
+    // link to (modules 1–5) — its own steps never render or count then
+    // (3b). With no layer (6+) there's no card, so it falls back to its
+    // normal step list, same as any other section (2026-09-12 fix).
+    // The card carries its own title (journey.takeItTitle), so the
+    // section's own heading is suppressed only when the card is what's
+    // actually shown, rather than stacking two.
+    const hasJourneyCard = isTakeToSongSection(sec) && journeySongsFor(w.moduleNum).length > 0;
+    const jlReady = hasJourneyCard && !!jlReadyByPart[lessonPartOf(parts, k)];
+    let bodyHtml;
+    if(hasJourneyCard) bodyHtml = journeyLinkCardHtml(w);
+    else {
+      const steps = lessonStepsHtml(w, pairs, ns, {numOffset, allowCur, openIfNoCur, dispOffset, focusMode});
+      if(steps.openNum) openNum = steps.openNum;
+      bodyHtml = `<ul class="steps">${steps.html}</ul>`;
+    }
+    // Under a Part heading (m4w2, level 3) a section heading is one level down.
+    const secHeadOpen = parts ? '<div class="stp-sec-label" role="heading" aria-level="4">' : '<div class="stp-sec-label" role="heading" aria-level="3">';
+    // data-part goes AFTER data-ns on purpose: checks.mjs 1af reads the
+    // rendered namespaces with a regex anchored on `class="stp-sec…"
+    // data-ns="…"`, so anything new has to follow, never come between.
+    const html = `<div class="stp-sec${(hasCur || openIfNoCur) ? ' sec-cur' : ''}${jlReady ? ' jl-ready' : ''}" data-ns="${escAttr(ns)}"${parts ? ` data-part="${lessonPartOf(parts, k)}"` : ''}>
+      ${title && !hasJourneyCard ? `${secHeadOpen}${isEarSparkSection(sec) ? ICO_BOLT + ' ' : isSpicyLevelUpSection(sec) ? ICO_CHILI + ' ' : ''}${title}</div>` : ''}
+      ${bodyHtml}
+    </div>`;
+    if(hasCur) foundCur = true;
+    numOffset += pairs.length;
+    dispOffset += pairs.length;
+    rendered.set(ns, html);
+  });
+  // Part 2's divider rides immediately above the section that opens it,
+  // inside that section's own station wrapper — the B→C seam still
+  // renders exactly where it does today (in m4w2 it falls inside Part 1).
+  if(parts) rendered.set(parts.breakNs, lessonPartMarkHtml(2, parts.title2, curPart === 2) + rendered.get(parts.breakNs));
+  /* One wrapper per station so the seam divider can hide itself in focus
+     mode until the student is actually in the practice half (syncStationFocus
+     toggles .div-cur) — a lone divider floating above a hidden step reads as
+     a heading for nothing. */
+  /* .div-cur has to be baked in, not left to syncStationFocus(): a fresh
+     render is the common case (every set open, every language switch) and a
+     student resuming inside the practice half would otherwise get a seam
+     that only appears once they touch something. */
+  const partOneHtml = parts ? lessonPartMarkHtml(1, parts.title1, curPart === 1) : '';
+  /* .div-cur, baked in (see above). For a set with parts there's a
+     second condition: the seam introduces the sections at the TOP of
+     its station, which in m4w2 are all in Part 1 — so once the open
+     step is in Part 2, "Now practice it" is a heading for a half that
+     started nine steps ago, stacked right above the Part 2 divider.
+     Same "don't head a part you're not in" rule the part marks follow. */
+  // `!parts ||` first: a set without a partBreak never reaches the second
+  // test, so its seam behaves exactly as it did before parts existed.
+  const groupCur = g => g.secs.some(({ns}) => ns === curNs)
+    && (!parts || lessonPartOf(parts, flat.findIndex(f => f.ns === g.secs[0].ns)) === curPart);
+  const html = reminder + partOneHtml + groups.map(g =>
+    `<div class="stp-group${groupCur(g) ? ' div-cur' : ''}" data-group="${g.id}">`
+    + (g.id === 'c' ? lessonSeamHtml(g.s) : '')
+    + g.secs.map(({ns}) => rendered.get(ns)).join('')
+    + `</div>`).join('');
+  return {html, openNum};
+}
+
+/* One section's step rows. `pairs` is visibleSteps(sec) — {st,idx} for
+   every step this ladder actually shows. `idx` is the step's real position
+   in the section's own `steps` array (what every storage key is built from —
+   doneKey, response keys, bpm keys, drill keys — so a hidden step earlier in
+   the array can never shift a later one's saved progress onto the wrong key).
+   `pos`, the pair's own position in `pairs`, is the VISIBLE step number and
+   the only thing curPos/openPos compare against — a hidden step is invisible
+   to "which one is current", too, or a step that can never be marked done
+   here again would permanently block every real step after it.
+   `o.numOffset` is the running count across the WHOLE ladder and is what
+   openNum (and therefore Back/Next, .at-end and "which part am I in")
+   are measured in — those all have to keep counting 1..20 whatever the
+   circles say. `o.dispOffset` is the only thing the printed step number
+   comes from, so a set with parts can restart its circles at 1 in Part 2
+   to match the per-part pill (Module 4 dropped its Challenge numbers, 2026-12-03). They are the
+   same number for every set without parts.
+   Returns {html, openNum}: openNum is the open row's number in the whole
+   ladder, 0 when this section has none. */
+function lessonStepsHtml(w, pairs, ns, o){
+  const curPos = o.allowCur ? pairs.findIndex(p=>completed[`${w.id}-${ns}-${p.idx}`]!==true) : -1;
+  // Every step done → no `.cur` anywhere. Focus mode hides collapsed rows, so
+  // a card with nothing open would render empty: step 1 stays open instead.
+  const openPos = curPos >= 0 ? curPos : (o.openIfNoCur ? 0 : -1);
+  const row = {curPos, openPos, numOffset: o.numOffset, dispOffset: o.dispOffset, focusMode: o.focusMode};
+  const html = pairs.map((p,pos) => lessonStepHtml(w, ns, p, pos, row)).join('');
+  return {html, openNum: (openPos >= 0 && openPos < pairs.length) ? o.numOffset + openPos + 1 : 0};
+}
+
+/* A step's folds: hint, stuck, level-up. One-thing-per-screen: the
+   challenge text and the DOER (play buttons, diagrams, TAB, responses) stay
+   visible; supporting prose (hint, stuck, level-up) collapses behind a tap —
+   never competing with the thing the student is supposed to do. The three
+   pills sit in a FIXED row and the tapped pill's panel opens full-width
+   BELOW the row (one at a time), so opening a panel never reflows the pills
+   (fix approved 2026-07-23). */
+function lessonStepFoldsHtml(w, ns, i, s){
+  const folds = [];
+  if(s.hint){
+    const hint = tf(s,'hint');
+    /* Split a multi-sentence hint into bullets: after a full stop that is
+       followed by whitespace and then a capital (or ¿/¡), and at newlines.
+       Done by marking the split points and splitting on the marker, rather
+       than with a lookbehind — Safari before 16.4 can't parse a lookbehind
+       literal, and this file failing to parse takes the whole app down on
+       an older iPhone. U+0000 can't occur in authored content. */
+    const SPLIT_MARK = '\u0000';
+    const bullets = hint
+      .replace(/\.(?=\s+[A-ZÁÉÍÓÚÜÑ¿¡])/g, '.' + SPLIT_MARK)
+      .split(/\u0000|\n/)
+      .map(b=>b.trim()).filter(Boolean);
+    const inner = bullets.length <= 1 ? `<div class="sh">${hint}</div>`
+      : `<ul class="sh-list">${bullets.map(b=>`<li>${b}</li>`).join('')}</ul>`;
+    folds.push({key:'hint', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.15em"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.7.6 1 1.4 1 2.5h6c0-1.1.3-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg>', label:t('step.hint'), body:inner});
+  }
+  if(s.stuck) folds.push({key:'stuck', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.15em"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-2 1.8-2 3.5"/><circle cx="12" cy="17" r="0.6" fill="currentColor" stroke="none"/></svg>', label:t('step.stuck'), body:`<div class="step-branch step-stuck">${tf(s,'stuck')}</div>`});
+  if(s.levelUp) folds.push({key:'levelup', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.15em"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>', label:t('step.levelUp'), body:`<div class="step-branch step-levelup">${tf(s,'levelUp')}</div>`});
+  if(!folds.length) return '';
+  const idBase = `${w.id}-${ns}-${i}-fold`;
+  const pills = folds.map(f=>`<button type="button" class="step-fold-pill step-${f.key}-fold" aria-expanded="false" aria-controls="${idBase}-${f.key}" onclick="toggleStepFold(this)">${f.icon} ${f.label}</button>`).join('');
+  const panels = folds.map(f=>`<div class="step-fold-panel" id="${idBase}-${f.key}" hidden>${f.body}</div>`).join('');
+  return `<div class="step-folds"><div class="step-folds-row">${pills}</div>${panels}</div>`;
+}
+
+/* A step's "Play all" button with its tempo control and (unless the step's
+   chord row already has one) its Listening Coach button. */
+function lessonStepPlaySeqHtml(w, ns, i, s, hasChordsCoach){
+  if(!s.playSeq) return '';
+  const ps = s.playSeq;
+  const label = (ps.label && tf(ps,'label')) || t('step.playAll');
+  const defBpm = ps.bpm || 60;
+  const minBpm = ps.minBpm || 40;
+  const maxBpm = ps.maxBpm || 120;
+  const key = `bpm:${w.id}:${ns}:${i}`;
+  const bpm = readStoredBpm(key, defBpm);
+  const midis = JSON.stringify(ps.notes);
+  // Held notes ({midi,beats}) aren't one-pick-per-beat — a mic check
+  // expecting evenly picked onsets would fail correct technique.
+  const hasHolds = (ps.notes || []).some(n => n && typeof n === 'object' && !Array.isArray(n));
+  return ` <span class="bpm-control-group">` +
+    `<button type="button" class="play-seq-btn" data-midis="${escAttr(midis)}" onclick="playSequenceFromGroup(this)" title="${escAttr(t('step.playAll'))}">&#x25B6; ${escHtml(label)}</button>` +
+    renderBpmControl(key, bpm, minBpm, maxBpm) +
+    (hasHolds || hasChordsCoach ? '' : coachBtnHtml(midis, null, stepSkillIds(w, s))) +
+    `</span>`;
+}
+
+/* A step's TAB: its one `tab`, then its `tabs` (each behind a "Show TAB"
+   button). */
+function lessonStepTabHtml(w, ns, i, s, hasChordsCoach){
+  const tabHtml = s.tab ? buildTab(s.tab, { keyPrefix: `bpm:${w.id}:${ns}:${i}:tab`, suppressCoach: hasChordsCoach }) : '';
+  const tabsHtml = (s.tabs && s.tabs.length)
+    ? `<div class="tab-choice-group">${s.tabs.map((spec, tIdx) => {
+        const title = (spec.title && tf(spec,'title')) || (spec.caption && tf(spec,'caption')) || t('tab.defaultTitle');
+        return `<div class="tab-choice"><button type="button" class="tab-choice-btn" onclick="toggleTabChoice(this)"><span class="tab-choice-icon">&#x25B6;</span><span>${t('tab.showTabLabel')} ${escHtml(title)}</span></button><div class="tab-choice-content">${buildTab(spec, { keyPrefix: `bpm:${w.id}:${ns}:${i}:tab:${tIdx}`, suppressCoach: hasChordsCoach })}</div></div>`;
+      }).join('')}</div>`
+    : '';
+  return tabHtml + tabsHtml;
+}
+
+/* A step's response: a typed box (switched off unless keepTyped), a keyed
+   MC drawn as graded buttons, or an unkeyed MC drawn as radio buttons. */
+function lessonStepResponseHtml(w, ns, i, s){
+  if(!s.response) return '';
+  const key = `${w.id}-${ns}-${i}`;
+  const isPR = s.response.type === 'short' && (/personal record/i.test(s.response.prompt||'') || /\bBPM\b/i.test(s.response.prompt||''));
+  let stored = isPR ? prLatestValue(responses[key]) : (responses[key] || '');
+  // A graded MC whose choice was reworded after students reached it maps the
+  // old saved text to the new one (response.renamedChoices).
+  const ren = s.response.renamedChoices;
+  if(ren && Object.prototype.hasOwnProperty.call(ren, stored)) stored = ren[stored];
+  const promptHtml = s.response.prompt ? `<div class="step-resp-prompt">${escHtml(tf(s.response,'prompt'))}</div>` : '';
+  const labelHtml = `<div class="step-resp-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg> ${t('step.yourResponse')}</div>`;
+  if(s.response.type === 'short'){
+    // Switched off (TYPED_RESPONSES_ENABLED, below): no box, so nothing is ever written for this step.
+    // `keepTyped` is the one kind of step that keeps its box: writing IS the task there.
+    if(!TYPED_RESPONSES_ENABLED && !s.response.keepTyped) return '';
+    const ph = s.response.placeholder ? tf(s.response,'placeholder') : t('step.answerPlaceholder');
+    const prAttrs = isPR ? ` onblur="onResponsePRBlur('${key}')"` : '';
+    return `<div class="step-resp">${labelHtml}${promptHtml}<textarea class="step-resp-input" rows="2" placeholder="${escAttr(ph)}" oninput="onResponseChange('${key}', this.value${isPR?', true':''})"${prAttrs}>${escHtml(stored)}</textarea></div>`;
+  }
+  if(s.response.type === 'mc' && Array.isArray(s.response.choices)){
+    const r = s.response;
+    const choicesEs = tf(r,'choices');
+    // Factual MCs carry answer: (index) + explain: — render as graded buttons.
+    // NOTE: `stored`/data-choice are always keyed on the ENGLISH choice text
+    // (r.choices), even when the Spanish label is shown — that's the value
+    // persisted in Firestore, so it must stay language-stable.
+    if(typeof r.answer === 'number'){
+      const ansChoice = r.choices[r.answer];
+      const answered = stored !== '';
+      const opts = mcOrder(r.choices, mcSeed(r)).map(ci=>{
+        const c = r.choices[ci];
+        let cls = 'step-mc-opt';
+        if(c === ansChoice) cls += ' is-answer';
+        if(answered && c === stored) cls += (c === ansChoice) ? ' correct' : ' incorrect';
+        return `<button type="button" class="${cls}" aria-pressed="${answered && c === stored}" data-choice="${escAttr(c)}" data-correct="${c===ansChoice?'1':'0'}" onclick="onStepMcSelect('${key}', this)"><span class="step-mc-text">${escHtml(choicesEs[ci])}</span><span class="step-mc-check">&#x2713;</span></button>`;
+      }).join('');
+      const explainHtml = r.explain ? `<div class="step-mc-explain">${escHtml(tf(r,'explain'))}</div>` : '';
+      // The result is colour and a ✓ on screen; .step-mc-sr says it aloud
+      // (onStepMcSelect fills it). After the explain, so the
+      // `.answered + .step-mc-explain` reveal rule still matches.
+      return `<div class="step-resp">${labelHtml}${promptHtml}<div class="step-resp-mc step-mc-keyed${answered?' answered':''}">${opts}</div>${explainHtml}<span class="sr-only step-mc-sr" aria-live="polite"></span></div>`;
+    }
+    // Reflection / observation MCs stay unkeyed — record the pick only.
+    const opts = r.choices.map((c,ci)=>{
+      const checked = stored===c ? 'checked' : '';
+      return `<label class="step-resp-mc-opt"><input type="radio" name="resp-${key}" ${checked} data-choice="${escAttr(c)}" onchange="onResponseChange('${key}', this.dataset.choice)"><span>${escHtml(choicesEs[ci])}</span></label>`;
+    }).join('');
+    return `<div class="step-resp">${labelHtml}${promptHtml}<div class="step-resp-mc">${opts}</div></div>`;
+  }
+  return '';
+}
+
+/* One step row (`<li class="step">`). `pos` is the step's place in the
+   section's visible `pairs`; `row` carries the section's curPos / openPos,
+   the two offsets (see lessonStepsHtml) and focusMode. */
+function lessonStepHtml(w, ns, p, pos, row){
+  const s = p.st, i = p.idx;
+  const text=ytLinksToButtons((isEarSparkStep(s) ? ICO_BOLT + ' ' : isSpicyLevelUpStep(s) ? ICO_CHILI + ' ' : '') + tf(s,'text'));
+  const text2 = wrapGotItWhen(text, {
+    key: `lesson:${w.id}-${ns}-${i}`, isDone: completed[`${w.id}-${ns}-${i}`] === true,
+    closestSel: '.step', btnSel: '.step-done-btn', id: `${w.id}-${ns}-${i}`,
+  });
+  const foldsHtml = lessonStepFoldsHtml(w, ns, i, s);
+  const chordsHtml = (s.chords&&s.chords.length)
+    ? `<div class="chord-diagrams">${s.chords.map(c=>`<div class="chord-box">${chordDiagramSVG(c)}${c.name?`<div class="chord-box-label">${escHtml(tf(c,'name'))}</div>`:''}</div>`).join('')}</div>` + coachChordBtnRowHtml(s.chords, stepSkillIds(w, s))
+    : '';
+  // One step, one Listening Coach button: a step's chord-check button
+  // (above) already covers this step, so the melody/tab Coach buttons
+  // below stay suppressed rather than showing a second one.
+  const hasChordsCoach = chordsHtml.includes('coach-chord-row');
+  const playSeqHtml = lessonStepPlaySeqHtml(w, ns, i, s, hasChordsCoach);
+  const tabHtml = lessonStepTabHtml(w, ns, i, s, hasChordsCoach);
+  const respHtml = lessonStepResponseHtml(w, ns, i, s);
+  /* Interactive drill (shuffle self-quiz) — sits under the doer row and
+     above the written response, since it IS the doing. */
+  const drillHtml = s.drill ? renderShuffleDrill(s.drill, `${w.id}-${ns}-${i}`, w.id) : '';
+  const doneKey = `${w.id}-${ns}-${i}`;
+  const isDone = completed[doneKey] === true;
+  const isCur = pos === row.curPos;
+  const isOpen = pos === row.openPos;
+  /* LOOK 1, PART 4 (Jonathan, 2026-11-17): a step with chord diagrams or a
+     figure and no tab is drawn so that ONE STEP view can show it in two
+     columns (styles.css, "Look 1, Part 4"): the directions on the left, the
+     diagrams (or the figure) with the play-sequence button and the
+     Listening Coach on the right, the response and folds full width below,
+     and Mark done pinned to the bottom of the screen with the step's
+     "You've got it when:" line beside it. Render-time only: the step's
+     text is not edited. The figure is lifted out of the text into
+     .step-2col-media (it was the text's last thing, so All steps view and
+     print read in the same order); .step-2col-media sits first in
+     .step-body, so every .step-body rule still reaches the play button and
+     the diagrams. The got-it line beside Mark done is a COPY with its own
+     classes, shown only in One step view at 1100px and wider, where the
+     text's own line is hidden: one of the two shows at a time. */
+  const twoCol = !s.tab && !(s.tabs && s.tabs.length) && ((s.chords && s.chords.length > 0) || /<span class="step-figure/.test(text2));
+  const figs = [];
+  const textHtml = twoCol ? text2.replace(/<span class="step-figure[^"]*">(?:\s*<img\b[^>]*>)+\s*<\/span>/g, m => { figs.push(m); return ''; }) : text2;
+  const gotM = twoCol ? /<span class="got-it"><span class="got-it-lab">([^<]*)<\/span>((?:(?!<\/span>)[\s\S])*)<\/span>/.exec(textHtml) : null;
+  const gotCopy = gotM ? `<span class="step-done-gotit"><span class="step-done-gotit-lab">${gotM[1]}</span>${gotM[2]}</span>` : '';
+  /* The got-it line's tap dots (wrapGotItWhen puts them right after it) go
+     beside the copy when this build is the two-column layout (One step
+     view, 1100px+): moved, never copied. stepDotsPlace() moves them back
+     and forth after that. */
+  let text2col = textHtml, dotsBeside = '';
+  if(gotM && row.focusMode && step2colWide()){
+    const at = gotM.index + gotM[0].length;
+    const dm = /^<div class="rep-dots[^"]*"[^>]*>(?:(?!<\/div>)[\s\S])*<\/div>/.exec(textHtml.slice(at));
+    if(dm){ dotsBeside = dm[0]; text2col = textHtml.slice(0, at) + textHtml.slice(at + dm[0].length); }
+  }
+  // Mark-done is the last row of the step.
+  const doneBtn = `<div class="step-done-row">${gotCopy}${dotsBeside}<button class="step-done-btn${isDone ? ' is-done' : ''}" type="button" aria-pressed="${isDone}" onclick="toggleStepDone(this,'${doneKey}')">${stepDoneHtml(isDone)}</button></div>`;
+  const skillsAttr = (s.skills && s.skills.length) ? ` data-skills="${s.skills.join(',')}"` : '';
+  const label = stepLabel(s);
+  const num = row.dispOffset + pos + 1;          // the number the student sees
+  const ariaLabel = t(isDone ? 'step.ariaLabelDone' : 'step.ariaLabel', { n: num, label });
+  const statusIcon = isDone ? '&#x2713;' : String(num);
+  const curAttr = isCur ? ' aria-current="step"' : '';
+  // The space between the number and the label is for screen readers and
+  // voice control only (a flex row drops it on screen): without it the
+  // visible text reads "1Watch…", which is not inside the aria-label
+  // "Step 1 — Watch…" (axe label-content-name-mismatch).
+  // data-key is the step's progress key, the same in both languages — the
+  // handle rebuildModuleContentPanels() uses to put the student back on
+  // this row after a language switch. Never a storage key of its own.
+  return `<li class="step${isDone ? ' step-done' : ''}${isCur ? ' cur' : ''}${isOpen ? '' : ' collapsed'}"${skillsAttr} data-num="${num}" data-key="${escAttr(doneKey)}">`
+    + `<button type="button" class="step-head" aria-expanded="${isOpen}" onclick="toggleStepOpen(this)" aria-label="${escAttr(ariaLabel)}"${curAttr}>`
+    + `<span class="step-status" aria-hidden="true">${statusIcon}</span> `
+    + `<span class="step-label">${escHtml(label)}</span>`
+    + `<span class="step-chev" aria-hidden="true">&#x25B6;</span>`
+    + `</button>`
+    + (twoCol
+      ? `<div class="step-detail step-2col"><span class="st-text">${text2col}</span><div class="step-body"><div class="step-2col-media">${figs.join('')}${playSeqHtml}${chordsHtml}</div>${drillHtml}${respHtml}${foldsHtml}</div>${doneBtn}</div>`
+      : `<div class="step-detail"><span class="st-text">${text2}</span><div class="step-body">${playSeqHtml}${chordsHtml}${tabHtml}${drillHtml}${respHtml}${foldsHtml}</div>${doneBtn}</div>`)
+    + `</li>`;
+}
+
+/* The lesson chrome that rides in the sticky set band, not the card
+   (Chromebook viewing-area work order, 2026-09-19). The progress pill,
+   "Step n of m" and the All steps / One at a time toggle used to be two
+   more full-width rows at the top of the card; on a 657px-tall
+   Chromebook screen they were 65px of the 365px of chrome standing
+   between the student and the first line of the step they were meant to
+   be reading. They are the same elements with the same ids, keys and
+   params — only their DOM home moved, into .set-eyebrow, which is built
+   one function up in buildSet(). Handed over through _lessonChrome
+   because buildLesson() returns a string: buildSet() calls it FIRST and
+   reads this afterwards (see the comment there).
+   Everything that keeps them live — applyStationView, syncStationFocus,
+   refreshLessonPill — looks them up through lessonChromeQ(dp, …) rather
+   than dp.querySelector, for exactly this reason. */
+function lessonChromeHtml({parts, pc, curPartNum, openNum, stepTotal, stepDone, focusMode}){
+  const pillKey = parts ? 'progress.partStepsDone' : 'progress.stepsDone';
+  const pillParams = parts
+    ? {n: curPartNum, done: pc[curPartNum].done, total: pc[curPartNum].total}
+    : {done: stepDone, total: stepTotal};
+  const pillPct = parts
+    ? (pc[curPartNum].total ? pc[curPartNum].done / pc[curPartNum].total : 0)
+    : (stepTotal ? stepDone / stepTotal : 0);
+  const pillHtml = stepTotal > 0 ? `<span class="prog-pill-wrap">`
+    + `<span class="prog-pill" data-i18n="${pillKey}" data-i18n-params="${escAttr(JSON.stringify(pillParams))}">${t(pillKey, pillParams)}</span>`
+    + `<span class="prog-mini"><i style="width:${Math.round(pillPct*100)}%"></i></span>`
+    + `</span>` : '';
+  /* Stepper bar: where-am-I counter (focus mode only) + the view toggle,
+     which stays visible in BOTH views — it's the only way back to focus. */
+  // "Step n of m" counts within the current part for a set with parts;
+  // Back/Next stay whole-ladder, so Next still crosses the divider.
+  const countParams = parts
+    ? {n: Math.max(1, (openNum || 1) - (curPartNum === 2 ? pc[1].total : 0)), m: pc[curPartNum].total}
+    : {n: openNum || 1, m: stepTotal};
+  const chromeInner = stepTotal > 0
+    ? `<span class="fm-count" aria-live="polite" data-i18n="fm.stepOf" data-i18n-params="${escAttr(JSON.stringify(countParams))}">${t('fm.stepOf', countParams)}</span>`
+      + pillHtml
+      + stationViewSegHtml(focusMode)
+    : '';
+  /* .cf-focus mirrors the card's own .focus class onto the chrome, because
+     the chrome is no longer inside .dp for `.dp:not(.focus) .fm-count` to
+     reach. applyStationView() keeps it in sync when the view flips. */
+  return chromeInner
+    ? `<span class="se-chrome${focusMode ? ' cf-focus' : ''}">${chromeInner}</span>`
+    : '';
 }
 /* buildLesson()'s side channel for the sticky-band chrome (see the comment
    at its assignment). Written on every buildLesson() call and read once,

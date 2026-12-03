@@ -3149,7 +3149,11 @@ function checkModuleJourneyLayers(sets, ctx) {
    ════════════════════════════════════════════════════════════════════ */
 const VISIBLE_HELPER_CALLERS = [
   { file: 'app.js', fn: 'resumeLessonCounts' },
-  { file: 'app.js', fn: 'buildLesson' },
+  // buildLesson() was split into parts (2026-12-03, todo.md 2c): each part that walks the ladder's steps is listed.
+  { file: 'app.js', fn: 'lessonLadderHtml' },
+  { file: 'app.js', fn: 'lessonStepCounts' },
+  { file: 'app.js', fn: 'lessonPartStepCounts' },
+  { file: 'app.js', fn: 'lessonJourneyReadyByPart' },
   { file: 'app.js', fn: 'buildSearchIndex' },
   { file: 'app.js', fn: 'moduleStepsFlat' },   // Daily 5 candidates — a retired section's step must never be dealt
   { file: 'app.js', fn: 'skillTaughtStation' }, // checklist "Show me where" — a hidden step must not be the place it points
