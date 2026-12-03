@@ -500,226 +500,7 @@ function renderTeacherActivities(opts){
         return;
       }
     }
-    // Library songs aren't class activities — the Songs view manages them.
-    // Read against this config: a song can be moved either way (songBtn).
-    // Teacher-only cards neither — the Teacher view songs tab has them,
-    // until its Move to Class activities brings one here.
-    const activities=allActivities.filter(a=>!caIsLibraryCard(a, cfg.songLibrary||{}) && !caIsTeacherSong(a, cfg.classSongs||{}));
-    const {hidden, optional, pins, dates, view, nums, byId, manifest, doneSummaryRoster, doneSummary,
-      titleBlock, publishBlock, visSeg, optSeg, playSeg, pinBtn, whoPicker, songBtn, moveSelect}=teacherActivityCtlKit(cfg, activities);
-
-    /* ── Left column: Built ─────────────────────────────────────────── */
-    // Newest id first by default (boardSortDir 'desc'), like everything else
-    // on the board — the card just pushed is the one being placed.
-    const dirMul = boardSortDir==='desc' ? -1 : 1;
-    const builtAll=activities.filter(a=>!view.assigned[a.id])
-      .sort((x,y)=>dirMul*(teacherActivityIdNum(x)-teacherActivityIdNum(y)));
-    const builtCard=a=>{
-      const isRetired=teacherActivityRetired(a.id,cfg);
-      const strays=[];
-      if(dates[a.id]) strays.push(`release date ${escHtml(dates[a.id])}`);
-      if(hidden[a.id]===true) strays.push('Hidden');
-      if(optional[a.id]===true) strays.push('Optional');
-      if(optional[a.id]===false) strays.push('Required');
-      if(pins.includes(a.id)) strays.push('Pinned');
-      return `<div class="t-board-card${isRetired?' t-board-retired':''}"${isRetired?'':' draggable="true"'} data-board-card data-id="${escAttr(a.id)}">`
-        +`<div class="t-board-row">${isRetired?'':'<span class="t-board-grip" aria-hidden="true">&#x2630;</span>'}${titleBlock(a)}</div>`
-        // A leftover date or Hidden flag on an unplaced card decides nothing
-        // on its own (unassigned already means invisible), so it's stated,
-        // not offered — the controls for it appear once the card is placed.
-        +(strays.length?`<div class="t-board-stray">Carries: ${strays.join(' &middot; ')} — no effect until it's assigned.</div>`:'')
-        /* A retired card in Built is offered Restore, NOT "Assign to…": it is
-           out of the course, and placing it somewhere while it's still
-           archived would put it straight into that module's Archived list —
-           a move with no visible effect. Restore first, then place it. This
-           is also the ONLY route back for something archived while it was
-           unassigned, which is where every archived-and-never-placed
-           activity lives. */
-        +(isRetired
-          ? `<div class="t-board-stray">${teacherActivityDeleted(a.id,cfg)?'Deleted':'Archived'} — out of the course. Restore it to place it again.</div>`
-            +`<div class="t-board-ctl">`
-            +`<button class="tg-seg-btn" data-set-activity-archived data-id="${escAttr(a.id)}" data-state="restore" title="${escAttr(teacherActivityDeleted(a.id,cfg)?'Put this activity back — it returns blank, ready to place and publish':'Put this activity back, with its date and name')}">Restore</button>`
-            +(teacherActivityDeleted(a.id,cfg)?'':`<button class="tg-seg-btn t-act-danger" data-delete-activity data-id="${escAttr(a.id)}" title="Clear this activity's date, name and gate clears too">Delete</button>`)
-            +`<button class="tg-seg-btn" data-open-activity data-id="${escAttr(a.id)}">Preview</button></div>`
-          : `<div class="t-board-ctl">${moveSelect(a,'Assign to…',null)}`
-            +`<button class="tg-seg-btn" data-open-activity data-id="${escAttr(a.id)}">Preview</button>`
-            +songBtn(a)
-            +`<span class="t-board-ctl-sp">`
-            +`<button class="tg-seg-btn" data-set-activity-archived data-id="${escAttr(a.id)}" data-state="archive" title="Retire this activity without ever placing it">Archive</button>`
-            +`<button class="tg-seg-btn t-act-danger" data-delete-activity data-id="${escAttr(a.id)}" title="Retire it AND clear its date, name and gate clears">Delete</button>`
-            +`</span></div>`)
-        +`</div>`;
-    };
-    const builtLive=builtAll.filter(a=>!teacherActivityRetired(a.id,cfg));
-    const builtRetired=builtAll.filter(a=>teacherActivityRetired(a.id,cfg));
-    const builtHtml=`<section class="t-board-built" data-board-built>`
-      +`<div class="t-board-head" role="heading" aria-level="3">Built (${builtLive.length})</div>`
-      +`<div class="t-board-hint">Pushed to the site, not placed in the course yet. Students see none of these.</div>`
-      +(builtLive.length?builtLive.map(builtCard).join(''):`<div class="t-board-empty">Everything built has been placed.</div>`)
-      +(builtRetired.length
-        ? `<details class="t-board-arch" ${boardArchOpen.built?'open':''} data-board-arch data-module="built"><summary>Archived / deleted (${builtRetired.length})</summary>${builtRetired.map(builtCard).join('')}</details>`
-        : '')
-      +`</section>`;
-
-    /* ── Right column: Assigned ─────────────────────────────────────── */
-    const assignedCard=a=>{
-      const isRetired=teacherActivityRetired(a.id,cfg);
-      const isCheck=a.kind==='check';
-      const n=nums[a.id];
-      // Checks never take a #N slot, and a retired card has dropped out of
-      // the run (Jonathan, 2026-09-16) — neither gets a box to type in.
-      const numBox=(isCheck||isRetired||!n)
-        ? `<span class="t-board-nonum">${isCheck?'Check':'—'}</span>`
-        : `<span class="t-board-hash">#<input type="number" class="t-board-num" data-board-number data-id="${escAttr(a.id)}" value="${n}" min="1" step="1" title="Position in the course — type a new one to move this activity" aria-label="Position for ${escAttr(teacherActivityTitle(a,cfg))}"></span>`;
-      const curModule=Number(((cfg.activityBoard||{})[a.id]||{}).module)||0;
-      const retireBtns=teacherActivityDeleted(a.id,cfg)
-        ? `<button class="tg-seg-btn" data-set-activity-archived data-id="${escAttr(a.id)}" data-state="restore" title="Put this activity back — it returns undated, so set a date to publish it again">Restore</button>`
-        : (teacherActivityArchived(a.id,cfg)
-          ? `<button class="tg-seg-btn" data-set-activity-archived data-id="${escAttr(a.id)}" data-state="restore" title="Put this activity back in this unit, where it was, with its date and name">Restore</button>`
-            +`<button class="tg-seg-btn t-act-danger" data-delete-activity data-id="${escAttr(a.id)}" title="Clear this activity's date, name and gate clears, and take it off the board">Delete</button>`
-          : `<button class="tg-seg-btn" data-set-activity-archived data-id="${escAttr(a.id)}" data-state="archive" title="Take this off students' In-Class Activities page but keep its place, date and name">Archive</button>`);
-      const moveBtns=(isRetired || !boardCanReorder()) ? '' :
-        `<button class="tg-seg-btn" data-board-bump data-id="${escAttr(a.id)}" data-dir="up" title="Move up within this unit" aria-label="Move up">&#x25B2;</button>`
-        +`<button class="tg-seg-btn" data-board-bump data-id="${escAttr(a.id)}" data-dir="down" title="Move down within this unit" aria-label="Move down">&#x25BC;</button>`;
-      // Not draggable once retired: every other move control is hidden on
-      // these, and a stray drag would rewrite the very slot Restore uses to
-      // put the card back where it was.
-      return `<div class="t-board-card${isRetired?' t-board-retired':''}${hidden[a.id]===true?' t-board-dim':''}"${isRetired?'':' draggable="true"'} data-board-card data-id="${escAttr(a.id)}">`
-        +`<div class="t-board-row">${isRetired?'':'<span class="t-board-grip" aria-hidden="true">&#x2630;</span>'}${numBox}${titleBlock(a)}</div>`
-        +(isRetired
-          ? `<div class="t-board-stray">${teacherActivityDeleted(a.id,cfg)?'Deleted':'Archived'} — students don't see it and it holds no number. Restore puts it back here.</div>`
-          : publishBlock(a)+`<div class="t-board-ctl">${visSeg(a)}${optSeg(a)}${playSeg(a)}${pinBtn(a)}${whoPicker(a)}${moveSelect(a,'Move to…',curModule)}${moveBtns}${songBtn(a)}</div>`)
-        /* Footer: what this card IS (how many have done it) and the actions
-           that take it out of the run, behind a hairline — so the row above,
-           which is what gets used every day, reads as the card's controls
-           and these read as the ones you reach for rarely. */
-        +`<div class="t-board-ctl t-board-foot">${doneSummary(a)}`
-        +`<span class="t-board-ctl-sp"><button class="tg-seg-btn" data-open-activity data-id="${escAttr(a.id)}">Preview</button>`
-        +`<button class="tg-seg-btn" data-copy-activity-link data-id="${escAttr(a.id)}">Copy link</button>`
-        +(isRetired?'':`<button class="tg-seg-btn" data-unassign-activity data-id="${escAttr(a.id)}" title="Send this back to Built — it keeps its date and name">Un-assign</button>`)
-        +retireBtns+`</span></div>`
-        +`</div>`;
-    };
-    /* Card order INSIDE a section. 'order' is the board's own order, which
-       is the one students read; the other keys are a way of looking through
-       the list and never leave this screen. Nothing here writes, and `#N` on
-       each card stays its real position whichever way the list is pointed. */
-    const sortIds=ids=>{
-      const arr=ids.slice();
-      if(boardSortKey==='order') return dirMul<0 ? arr.reverse() : arr;
-      // The students each card's own counts read (doneSummary): the whole
-      // roster minus archived, and only those the card is for — not the
-      // period-filtered allStudents, or the order disagrees with the numbers.
-      const doneMemo={};
-      const doneOf=id=>{
-        const a=byId[id]; if(!a) return 0;
-        if(doneMemo[id]!==undefined) return doneMemo[id];
-        const forIt=doneSummaryRoster.filter(s=>teacherActivityForStudent(a,s.uid,cfg));
-        return (doneMemo[id]=a.kind==='check'
-          ? forIt.filter(s=>(s.exitChecks||{})[id]).length
-          : forIt.filter(s=>(s.classActivities||{})[id]===true).length);
-      };
-      const cmp=(x,y)=>{
-        if(boardSortKey==='date'){
-          const dx=dates[x]||'', dy=dates[y]||'';
-          // An undated card isn't "earlier" or "later" than a dated one, so
-          // it sinks to the bottom whichever way the arrow points — same
-          // rule the old Class activities table used.
-          if(dx && !dy) return -1;
-          if(!dx && dy) return 1;
-          return dirMul*dx.localeCompare(dy);
-        }
-        if(boardSortKey==='title')
-          return dirMul*String(teacherActivityTitle(byId[x]||{},cfg)).localeCompare(String(teacherActivityTitle(byId[y]||{},cfg)));
-        return dirMul*(doneOf(x)-doneOf(y));
-      };
-      return arr.sort((x,y)=>cmp(x,y) || (teacherActivityIdNum(byId[x]||{})-teacherActivityIdNum(byId[y]||{})));
-    };
-    /* One block per section that HOLDS something. An empty module used to
-       render as a drop target, which meant scrolling past eleven "Drop an
-       activity here" boxes to reach the one module in use (Jonathan,
-       2026-09-16); "Assign to…" / "Move to…" still list every module, so
-       nothing became unreachable. A module appears the moment it has a card. */
-    const sectionsById={}; view.sections.forEach(sec=>{ sectionsById[sec.module]=sec; });
-    const holds=mn=>{ const s=sectionsById[mn]; return !!(s && (s.ids.length || s.retiredIds.length)); };
-    const sectionHtml=mn=>{
-      const sec=sectionsById[mn]||{module:mn, ids:[], retiredIds:[]};
-      const mod=manifest.find(m=>m.num===mn);
-      const label=mn===0?'Unsorted':`Unit ${mn} — ${escHtml(mod?mod.name:'(unknown unit)')}`;
-      const closed=boardSectionClosed[mn]===true;
-      const cards=sortIds(sec.ids).map(id=>byId[id]).filter(Boolean).map(assignedCard).join('');
-      const arch=sortIds(sec.retiredIds).map(id=>byId[id]).filter(Boolean);
-      // Hide / Show the whole group in one write (teacherSetModuleHidden).
-      // "Show all" only once every live card in it is already Hidden.
-      const allHidden=sec.ids.length>0 && sec.ids.every(id=>hidden[id]===true);
-      const groupBtn=sec.ids.length
-        ? `<button class="tg-seg-btn t-board-grouphide" data-set-module-hidden data-module="${mn}" data-state="${allHidden?'show':'hide'}" title="${allHidden?'Set every card in this group to Visible':'Set every card in this group to Hidden — any one can still be set back to Visible on its own'}">${allHidden?'Show all':'Hide all'}</button>`
-        : '';
-      return `<div class="t-board-section${closed?' t-board-closed':''}" data-board-section data-module="${mn}">`
-        +`<div class="t-board-sechead" data-board-fold data-module="${mn}">`
-        +`<span class="t-board-caret" aria-hidden="true"></span><span role="heading" aria-level="4">${label}</span>`
-        +`<span class="t-board-count">${sec.ids.length}</span>${groupBtn}</div>`
-        +`<div class="t-board-secbody">`
-        +(cards||`<div class="t-board-empty">Drop an activity here, or use “Assign to…”.</div>`)
-        +(arch.length?`<details class="t-board-arch" ${boardArchOpen[mn]?'open':''} data-board-arch data-module="${mn}"><summary>Archived (${arch.length})</summary>${arch.map(assignedCard).join('')}</details>`:'')
-        +`</div></div>`;
-    };
-    // The modules that hold something, highest number first by default,
-    // then Unsorted pinned last (see boardSortKey).
-    const moduleNums=manifest.map(m=>m.num)
-      .concat(Object.keys(sectionsById).map(Number).filter(mn=>mn!==0 && !manifest.some(m=>m.num===mn)))
-      .filter(holds).sort((x,y)=>dirMul*(x-y));
-    const sectionOrder=moduleNums.concat(holds(0)?[0]:[]);
-    const assignedCount=view.sections.reduce((n,sec)=>n+sec.ids.length,0);
-    const hiddenModules=manifest.length-moduleNums.filter(mn=>manifest.some(m=>m.num===mn)).length;
-    const SORT_LABELS={order:'Course order', date:'Release date', title:'Name', done:'How many done'};
-    const sortBar=`<div class="t-board-sortbar">`
-      +`<label class="t-board-sortlbl" for="t-board-sort">Sort</label>`
-      +`<select class="t-board-move" id="t-board-sort" data-board-sort aria-label="Sort the board (your view only)">`
-      +Object.keys(SORT_LABELS).map(k=>`<option value="${k}"${boardSortKey===k?' selected':''}>${escHtml(SORT_LABELS[k])}</option>`).join('')
-      +`</select>`
-      +`<button class="tg-seg-btn" data-board-flip title="${escAttr(boardSortDir==='desc'?'Highest first — click for lowest first':'Lowest first — click for highest first')}" aria-label="Reverse the order">${boardSortDir==='desc'?'\u2193 Highest first':'\u2191 Lowest first'}</button>`
-      +`<span class="t-board-sortnote">Your view only — students always read the course order.${boardCanReorder()?'':' Switch back to Course order to drag cards into position.'}</span>`
-      +`</div>`;
-    const assignedHtml=`<section class="t-board-assigned">`
-      +`<div class="t-board-head" role="heading" aria-level="3">Assigned to students (${assignedCount})</div>`
-      +`<div class="t-board-hint">This is the order students read them in, and where the #numbers come from.`
-      +(hiddenModules>0?` ${hiddenModules} empty unit${hiddenModules===1?'' :'s'} not shown — use “Assign to…” on a card to put something in one.`:'')
-      +`</div>`
-      +sortBar
-      +sectionOrder.map(sectionHtml).join('')
-      +`</section>`;
-
-    /* What students' Keep practicing row holds right now, in pin order —
-       the console's preview of it, and the one place to unpin a card that
-       has no controls of its own any more (archived, or sent back to Built).
-       A pin that students can't see says why. */
-    const pinsHtml=(()=>{
-      const why=id=>{
-        const a=byId[id];
-        if(!a){
-          // Not on this board, but still in the code: Move to Songs and Move
-          // to Teacher view songs keep the pin.
-          const raw=allActivities.find(x=>x.id===id);
-          if(raw && caIsLibraryCard(raw, cfg.songLibrary||{})) return 'moved to Songs';
-          if(raw && caIsTeacherSong(raw, cfg.classSongs||{})) return 'Teacher view songs only';
-          return 'not on the site';
-        }
-        if(teacherActivityRetired(id,cfg)) return teacherActivityDeleted(id,cfg)?'deleted':'archived';
-        if(!view.assigned[id]) return 'not assigned';
-        if(hidden[id]===true) return 'Hidden';
-        return '';
-      };
-      const chips=pins.map((id,i)=>{
-        const a=byId[id]||allActivities.find(x=>x.id===id), off=why(id);
-        return `<span class="t-pin-chip${off?' t-pin-off':''}">${i+1}. ${escHtml(a?teacherActivityTitle(a,cfg):id)}${off?` <em>(${escHtml(off)} — students don't see it)</em>`:''}`
-          +` <button class="tg-seg-btn" data-set-activity-pin data-id="${escAttr(id)}" data-state="off" aria-label="Unpin ${escAttr(a?teacherActivityTitle(a,cfg):id)}">Unpin</button></span>`;
-      }).join('');
-      return `<div class="tg-note t-pins-note"><strong>Keep practicing row (${pins.length} of ${TEACHER_PINS_MAX}):</strong> `
-        +(pins.length?chips:`empty — students see no row. Use <strong>Pin</strong> on an assigned card to add one.`)
-        +`</div>`;
-    })();
-
+    const html=teacherBoardHtml(cfg, allActivities);
     /* The Built column is its own scroller (sticky, max-height, overflow-y in
        styles.css), so keepY alone doesn't hold its place: every repaint —
        the once-a-minute refresh included — would throw it back to the top
@@ -732,17 +513,7 @@ function renderTeacherActivities(opts){
     // read's config (loadTeacherClassConfig) paints just after that one, and
     // the keepY it took when it started can be a scroll the teacher has left.
     const paintY=oldBuilt ? window.scrollY : keepY;
-    box.innerHTML=`<div class="ta-board-bar"><button type="button" class="stu-back" data-ta-board-back>&#x2190; Back to list</button>`
-      +`<span class="ta-board-bar-note">Arrange board: drag cards into units, renumber, assign and archive. The list is where you check and set up one activity.</span></div>`
-      +`<div class="tg-note">Drag a built activity into a unit to assign it. It goes live for students on its release date.</div>`
-      +pinsHtml
-      +`<details class="tg-help" data-board-help${boardHelpOpen?' open':''}><summary>How this page works</summary>`
-      +`<div class="tg-note">A card shows to students only when all four are true: it is <strong>assigned</strong> to a unit here, its <strong>release date</strong> has arrived, it is not <strong>Hidden</strong>, and it is not <strong>Archived</strong>. Publish now dates it today; scheduling a later day holds it until then; Unpublish clears the date. A card's date stays editable once it's live, so you can move it to another day without unpublishing first — type a future day and it goes back to Scheduled. Use Hidden to pull back something already live, then un-hide any time — the date and the Hidden switch are independent, either one hides. <strong>Hide all</strong> on a unit's heading sets every card in it to Hidden at once (<strong>Show all</strong> undoes it); after that, any one card can still be set back to Visible on its own.<br><br>`
-      +`<strong>Required / Optional</strong> decides whether a live card sends students to In-Class Activities when they sign in. Neither one locks any part of the site. Until a student finishes a Required card (the default) or you clear it for them, In-Class Activities opens first when they sign in, Today's activity shows it ahead of Optional cards, and the console marks them Pending. An Optional card still shows, tagged “Optional”, and students can still do it and mark it done, but it never opens first and never counts as Pending. Switch it either way at any time.<br><br>`
-      +`<strong>Archive</strong> takes a card off students' In-Class Activities page for good but keeps its place in its unit, its date and its name, so Restore puts it back exactly where it was (unpinned, if it was pinned). Archived cards hold no #number, so the ones after them count down by one. <strong>Delete</strong> also clears the date, rename and per-student gate clears, and takes the card off the board entirely — it comes back in Built, blank, to be placed and published from scratch. Neither one removes the activity from the site's code (only an update does) and neither touches what students have already finished, so the Done counts survive both.<br><br>`
-      +`<strong>Pin</strong> puts an assigned card on the <strong>Keep practicing</strong> row at the top of students' In-Class Activities page, up to ${TEACHER_PINS_MAX} cards, in the order you pinned them — for a card you reuse on many days, so you don't have to re-date it. A pin needs no release date. It never blocks the site and never counts as one of today's activities, and a pinned card stays on the row on the days it is also one of today's activities. Hidden, Archive and Delete still win (Archive and Delete also unpin, and Restore does not pin it again). Students' Done marks are untouched.<br><br>`
-      +`<strong>Un-assign</strong> sends a card back to Built without clearing anything. The &#x270E; renames an activity for everyone, in both languages, until the Spanish twin ships. Copy link gives you a URL that opens the site straight to that one activity, card already open — paste it into Classroom. Type over a <strong>#number</strong> to move a card to that position; a number inside a title, like Finger Gym 2, is part of the name and stays put.</div></details>`
-      +`<div class="t-board">${builtHtml}${assignedHtml}</div>`;
+    box.innerHTML=html;
     // A move, an assign or an archive changes the tree's counts.
     teacherPaintSideTree();
     // Before the rename box's focus() below, so focus can still scroll it into view.
@@ -761,6 +532,268 @@ function renderTeacherActivities(opts){
     if(restoreActivityScroll){ restoreActivityScroll=false; window.scrollTo({top:activityListScrollY}); }
     else if(paintY!==null) window.scrollTo({top:paintY});
   });
+}
+
+/* ── renderTeacherActivities()'s pieces (split out of it 2026-12-03, todo.md
+   "The clean-ups after the cut", 2d). Each returns markup; none writes or
+   paints. `kit` is teacherActivityCtlKit(cfg, activities). ── */
+
+/* The whole board for one config: the bar, the pins row, the help, then
+   Built and Assigned side by side. */
+function teacherBoardHtml(cfg, allActivities){
+  // Library songs aren't class activities — the Songs view manages them.
+  // Read against this config: a song can be moved either way (songBtn).
+  // Teacher-only cards neither — the Teacher view songs tab has them,
+  // until its Move to Class activities brings one here.
+  const activities=allActivities.filter(a=>!caIsLibraryCard(a, cfg.songLibrary||{}) && !caIsTeacherSong(a, cfg.classSongs||{}));
+  const kit=teacherActivityCtlKit(cfg, activities);
+  const {view, manifest}=kit;
+
+  /* ── Left column: Built ─────────────────────────────────────────── */
+  // Newest id first by default (boardSortDir 'desc'), like everything else
+  // on the board — the card just pushed is the one being placed.
+  const dirMul = boardSortDir==='desc' ? -1 : 1;
+  const builtAll=activities.filter(a=>!view.assigned[a.id])
+    .sort((x,y)=>dirMul*(teacherActivityIdNum(x)-teacherActivityIdNum(y)));
+  const builtCard=a=>teacherBoardBuiltCardHtml(a, cfg, kit);
+  const builtLive=builtAll.filter(a=>!teacherActivityRetired(a.id,cfg));
+  const builtRetired=builtAll.filter(a=>teacherActivityRetired(a.id,cfg));
+  const builtHtml=`<section class="t-board-built" data-board-built>`
+    +`<div class="t-board-head" role="heading" aria-level="3">Built (${builtLive.length})</div>`
+    +`<div class="t-board-hint">Pushed to the site, not placed in the course yet. Students see none of these.</div>`
+    +(builtLive.length?builtLive.map(builtCard).join(''):`<div class="t-board-empty">Everything built has been placed.</div>`)
+    +(builtRetired.length
+      ? `<details class="t-board-arch" ${boardArchOpen.built?'open':''} data-board-arch data-module="built"><summary>Archived / deleted (${builtRetired.length})</summary>${builtRetired.map(builtCard).join('')}</details>`
+      : '')
+    +`</section>`;
+
+  /* ── Right column: Assigned ─────────────────────────────────────── */
+  const sortIds=ids=>teacherBoardSortIds(ids, cfg, kit, dirMul);
+  const assignedCard=a=>teacherBoardAssignedCardHtml(a, cfg, kit);
+  /* One block per section that HOLDS something. An empty module used to
+     render as a drop target, which meant scrolling past eleven "Drop an
+     activity here" boxes to reach the one module in use (Jonathan,
+     2026-09-16); "Assign to…" / "Move to…" still list every module, so
+     nothing became unreachable. A module appears the moment it has a card. */
+  const sectionsById={}; view.sections.forEach(sec=>{ sectionsById[sec.module]=sec; });
+  const holds=mn=>{ const s=sectionsById[mn]; return !!(s && (s.ids.length || s.retiredIds.length)); };
+  const sectionHtml=mn=>teacherBoardSectionHtml(mn, cfg, kit, sectionsById, sortIds, assignedCard);
+  // The modules that hold something, highest number first by default,
+  // then Unsorted pinned last (see boardSortKey).
+  const moduleNums=manifest.map(m=>m.num)
+    .concat(Object.keys(sectionsById).map(Number).filter(mn=>mn!==0 && !manifest.some(m=>m.num===mn)))
+    .filter(holds).sort((x,y)=>dirMul*(x-y));
+  const sectionOrder=moduleNums.concat(holds(0)?[0]:[]);
+  const assignedCount=view.sections.reduce((n,sec)=>n+sec.ids.length,0);
+  const hiddenModules=manifest.length-moduleNums.filter(mn=>manifest.some(m=>m.num===mn)).length;
+  const SORT_LABELS={order:'Course order', date:'Release date', title:'Name', done:'How many done'};
+  const sortBar=`<div class="t-board-sortbar">`
+    +`<label class="t-board-sortlbl" for="t-board-sort">Sort</label>`
+    +`<select class="t-board-move" id="t-board-sort" data-board-sort aria-label="Sort the board (your view only)">`
+    +Object.keys(SORT_LABELS).map(k=>`<option value="${k}"${boardSortKey===k?' selected':''}>${escHtml(SORT_LABELS[k])}</option>`).join('')
+    +`</select>`
+    +`<button class="tg-seg-btn" data-board-flip title="${escAttr(boardSortDir==='desc'?'Highest first — click for lowest first':'Lowest first — click for highest first')}" aria-label="Reverse the order">${boardSortDir==='desc'?'\u2193 Highest first':'\u2191 Lowest first'}</button>`
+    +`<span class="t-board-sortnote">Your view only — students always read the course order.${boardCanReorder()?'':' Switch back to Course order to drag cards into position.'}</span>`
+    +`</div>`;
+  const assignedHtml=`<section class="t-board-assigned">`
+    +`<div class="t-board-head" role="heading" aria-level="3">Assigned to students (${assignedCount})</div>`
+    +`<div class="t-board-hint">This is the order students read them in, and where the #numbers come from.`
+    +(hiddenModules>0?` ${hiddenModules} empty unit${hiddenModules===1?'' :'s'} not shown — use “Assign to…” on a card to put something in one.`:'')
+    +`</div>`
+    +sortBar
+    +sectionOrder.map(sectionHtml).join('')
+    +`</section>`;
+  const pinsHtml=teacherBoardPinsHtml(cfg, kit, allActivities);
+  return `<div class="ta-board-bar"><button type="button" class="stu-back" data-ta-board-back>&#x2190; Back to list</button>`
+    +`<span class="ta-board-bar-note">Arrange board: drag cards into units, renumber, assign and archive. The list is where you check and set up one activity.</span></div>`
+    +`<div class="tg-note">Drag a built activity into a unit to assign it. It goes live for students on its release date.</div>`
+    +pinsHtml
+    +teacherBoardHelpHtml()
+    +`<div class="t-board">${builtHtml}${assignedHtml}</div>`;
+}
+
+/* A card in the Built column (not placed in the course yet). */
+function teacherBoardBuiltCardHtml(a, cfg, kit){
+  const {hidden, optional, pins, dates, titleBlock, songBtn, moveSelect}=kit;
+  const isRetired=teacherActivityRetired(a.id,cfg);
+  const strays=[];
+  if(dates[a.id]) strays.push(`release date ${escHtml(dates[a.id])}`);
+  if(hidden[a.id]===true) strays.push('Hidden');
+  if(optional[a.id]===true) strays.push('Optional');
+  if(optional[a.id]===false) strays.push('Required');
+  if(pins.includes(a.id)) strays.push('Pinned');
+  return `<div class="t-board-card${isRetired?' t-board-retired':''}"${isRetired?'':' draggable="true"'} data-board-card data-id="${escAttr(a.id)}">`
+    +`<div class="t-board-row">${isRetired?'':'<span class="t-board-grip" aria-hidden="true">&#x2630;</span>'}${titleBlock(a)}</div>`
+    // A leftover date or Hidden flag on an unplaced card decides nothing
+    // on its own (unassigned already means invisible), so it's stated,
+    // not offered — the controls for it appear once the card is placed.
+    +(strays.length?`<div class="t-board-stray">Carries: ${strays.join(' &middot; ')} — no effect until it's assigned.</div>`:'')
+    /* A retired card in Built is offered Restore, NOT "Assign to…": it is
+       out of the course, and placing it somewhere while it's still
+       archived would put it straight into that module's Archived list —
+       a move with no visible effect. Restore first, then place it. This
+       is also the ONLY route back for something archived while it was
+       unassigned, which is where every archived-and-never-placed
+       activity lives. */
+    +(isRetired
+      ? `<div class="t-board-stray">${teacherActivityDeleted(a.id,cfg)?'Deleted':'Archived'} — out of the course. Restore it to place it again.</div>`
+        +`<div class="t-board-ctl">`
+        +`<button class="tg-seg-btn" data-set-activity-archived data-id="${escAttr(a.id)}" data-state="restore" title="${escAttr(teacherActivityDeleted(a.id,cfg)?'Put this activity back — it returns blank, ready to place and publish':'Put this activity back, with its date and name')}">Restore</button>`
+        +(teacherActivityDeleted(a.id,cfg)?'':`<button class="tg-seg-btn t-act-danger" data-delete-activity data-id="${escAttr(a.id)}" title="Clear this activity's date, name and gate clears too">Delete</button>`)
+        +`<button class="tg-seg-btn" data-open-activity data-id="${escAttr(a.id)}">Preview</button></div>`
+      : `<div class="t-board-ctl">${moveSelect(a,'Assign to…',null)}`
+        +`<button class="tg-seg-btn" data-open-activity data-id="${escAttr(a.id)}">Preview</button>`
+        +songBtn(a)
+        +`<span class="t-board-ctl-sp">`
+        +`<button class="tg-seg-btn" data-set-activity-archived data-id="${escAttr(a.id)}" data-state="archive" title="Retire this activity without ever placing it">Archive</button>`
+        +`<button class="tg-seg-btn t-act-danger" data-delete-activity data-id="${escAttr(a.id)}" title="Retire it AND clear its date, name and gate clears">Delete</button>`
+        +`</span></div>`)
+    +`</div>`;
+}
+
+/* A card in a unit of the Assigned column. */
+function teacherBoardAssignedCardHtml(a, cfg, kit){
+  const {hidden, nums, doneSummary, titleBlock, publishBlock, visSeg, optSeg, playSeg, pinBtn, whoPicker, songBtn, moveSelect}=kit;
+  const isRetired=teacherActivityRetired(a.id,cfg);
+  const isCheck=a.kind==='check';
+  const n=nums[a.id];
+  // Checks never take a #N slot, and a retired card has dropped out of
+  // the run (Jonathan, 2026-09-16) — neither gets a box to type in.
+  const numBox=(isCheck||isRetired||!n)
+    ? `<span class="t-board-nonum">${isCheck?'Check':'—'}</span>`
+    : `<span class="t-board-hash">#<input type="number" class="t-board-num" data-board-number data-id="${escAttr(a.id)}" value="${n}" min="1" step="1" title="Position in the course — type a new one to move this activity" aria-label="Position for ${escAttr(teacherActivityTitle(a,cfg))}"></span>`;
+  const curModule=Number(((cfg.activityBoard||{})[a.id]||{}).module)||0;
+  const retireBtns=teacherActivityDeleted(a.id,cfg)
+    ? `<button class="tg-seg-btn" data-set-activity-archived data-id="${escAttr(a.id)}" data-state="restore" title="Put this activity back — it returns undated, so set a date to publish it again">Restore</button>`
+    : (teacherActivityArchived(a.id,cfg)
+      ? `<button class="tg-seg-btn" data-set-activity-archived data-id="${escAttr(a.id)}" data-state="restore" title="Put this activity back in this unit, where it was, with its date and name">Restore</button>`
+        +`<button class="tg-seg-btn t-act-danger" data-delete-activity data-id="${escAttr(a.id)}" title="Clear this activity's date, name and gate clears, and take it off the board">Delete</button>`
+      : `<button class="tg-seg-btn" data-set-activity-archived data-id="${escAttr(a.id)}" data-state="archive" title="Take this off students' In-Class Activities page but keep its place, date and name">Archive</button>`);
+  const moveBtns=(isRetired || !boardCanReorder()) ? '' :
+    `<button class="tg-seg-btn" data-board-bump data-id="${escAttr(a.id)}" data-dir="up" title="Move up within this unit" aria-label="Move up">&#x25B2;</button>`
+    +`<button class="tg-seg-btn" data-board-bump data-id="${escAttr(a.id)}" data-dir="down" title="Move down within this unit" aria-label="Move down">&#x25BC;</button>`;
+  // Not draggable once retired: every other move control is hidden on
+  // these, and a stray drag would rewrite the very slot Restore uses to
+  // put the card back where it was.
+  return `<div class="t-board-card${isRetired?' t-board-retired':''}${hidden[a.id]===true?' t-board-dim':''}"${isRetired?'':' draggable="true"'} data-board-card data-id="${escAttr(a.id)}">`
+    +`<div class="t-board-row">${isRetired?'':'<span class="t-board-grip" aria-hidden="true">&#x2630;</span>'}${numBox}${titleBlock(a)}</div>`
+    +(isRetired
+      ? `<div class="t-board-stray">${teacherActivityDeleted(a.id,cfg)?'Deleted':'Archived'} — students don't see it and it holds no number. Restore puts it back here.</div>`
+      : publishBlock(a)+`<div class="t-board-ctl">${visSeg(a)}${optSeg(a)}${playSeg(a)}${pinBtn(a)}${whoPicker(a)}${moveSelect(a,'Move to…',curModule)}${moveBtns}${songBtn(a)}</div>`)
+    /* Footer: what this card IS (how many have done it) and the actions
+       that take it out of the run, behind a hairline — so the row above,
+       which is what gets used every day, reads as the card's controls
+       and these read as the ones you reach for rarely. */
+    +`<div class="t-board-ctl t-board-foot">${doneSummary(a)}`
+    +`<span class="t-board-ctl-sp"><button class="tg-seg-btn" data-open-activity data-id="${escAttr(a.id)}">Preview</button>`
+    +`<button class="tg-seg-btn" data-copy-activity-link data-id="${escAttr(a.id)}">Copy link</button>`
+    +(isRetired?'':`<button class="tg-seg-btn" data-unassign-activity data-id="${escAttr(a.id)}" title="Send this back to Built — it keeps its date and name">Un-assign</button>`)
+    +retireBtns+`</span></div>`
+    +`</div>`;
+}
+
+  /* Card order INSIDE a section. 'order' is the board's own order, which
+     is the one students read; the other keys are a way of looking through
+     the list and never leave this screen. Nothing here writes, and `#N` on
+     each card stays its real position whichever way the list is pointed. */
+function teacherBoardSortIds(ids, cfg, kit, dirMul){
+  const {dates, byId, doneSummaryRoster}=kit;
+  const arr=ids.slice();
+  if(boardSortKey==='order') return dirMul<0 ? arr.reverse() : arr;
+  // The students each card's own counts read (doneSummary): the whole
+  // roster minus archived, and only those the card is for — not the
+  // period-filtered allStudents, or the order disagrees with the numbers.
+  const doneMemo={};
+  const doneOf=id=>{
+    const a=byId[id]; if(!a) return 0;
+    if(doneMemo[id]!==undefined) return doneMemo[id];
+    const forIt=doneSummaryRoster.filter(s=>teacherActivityForStudent(a,s.uid,cfg));
+    return (doneMemo[id]=a.kind==='check'
+      ? forIt.filter(s=>(s.exitChecks||{})[id]).length
+      : forIt.filter(s=>(s.classActivities||{})[id]===true).length);
+  };
+  const cmp=(x,y)=>{
+    if(boardSortKey==='date'){
+      const dx=dates[x]||'', dy=dates[y]||'';
+      // An undated card isn't "earlier" or "later" than a dated one, so
+      // it sinks to the bottom whichever way the arrow points — same
+      // rule the old Class activities table used.
+      if(dx && !dy) return -1;
+      if(!dx && dy) return 1;
+      return dirMul*dx.localeCompare(dy);
+    }
+    if(boardSortKey==='title')
+      return dirMul*String(teacherActivityTitle(byId[x]||{},cfg)).localeCompare(String(teacherActivityTitle(byId[y]||{},cfg)));
+    return dirMul*(doneOf(x)-doneOf(y));
+  };
+  return arr.sort((x,y)=>cmp(x,y) || (teacherActivityIdNum(byId[x]||{})-teacherActivityIdNum(byId[y]||{})));
+}
+
+/* One unit (or Unsorted, module 0) of the Assigned column, with its
+   Archived fold. */
+function teacherBoardSectionHtml(mn, cfg, kit, sectionsById, sortIds, assignedCard){
+  const {hidden, byId, manifest}=kit;
+  const sec=sectionsById[mn]||{module:mn, ids:[], retiredIds:[]};
+  const mod=manifest.find(m=>m.num===mn);
+  const label=mn===0?'Unsorted':`Unit ${mn} — ${escHtml(mod?mod.name:'(unknown unit)')}`;
+  const closed=boardSectionClosed[mn]===true;
+  const cards=sortIds(sec.ids).map(id=>byId[id]).filter(Boolean).map(assignedCard).join('');
+  const arch=sortIds(sec.retiredIds).map(id=>byId[id]).filter(Boolean);
+  // Hide / Show the whole group in one write (teacherSetModuleHidden).
+  // "Show all" only once every live card in it is already Hidden.
+  const allHidden=sec.ids.length>0 && sec.ids.every(id=>hidden[id]===true);
+  const groupBtn=sec.ids.length
+    ? `<button class="tg-seg-btn t-board-grouphide" data-set-module-hidden data-module="${mn}" data-state="${allHidden?'show':'hide'}" title="${allHidden?'Set every card in this group to Visible':'Set every card in this group to Hidden — any one can still be set back to Visible on its own'}">${allHidden?'Show all':'Hide all'}</button>`
+    : '';
+  return `<div class="t-board-section${closed?' t-board-closed':''}" data-board-section data-module="${mn}">`
+    +`<div class="t-board-sechead" data-board-fold data-module="${mn}">`
+    +`<span class="t-board-caret" aria-hidden="true"></span><span role="heading" aria-level="4">${label}</span>`
+    +`<span class="t-board-count">${sec.ids.length}</span>${groupBtn}</div>`
+    +`<div class="t-board-secbody">`
+    +(cards||`<div class="t-board-empty">Drop an activity here, or use “Assign to…”.</div>`)
+    +(arch.length?`<details class="t-board-arch" ${boardArchOpen[mn]?'open':''} data-board-arch data-module="${mn}"><summary>Archived (${arch.length})</summary>${arch.map(assignedCard).join('')}</details>`:'')
+    +`</div></div>`;
+}
+
+  /* What students' Keep practicing row holds right now, in pin order —
+     the console's preview of it, and the one place to unpin a card that
+     has no controls of its own any more (archived, or sent back to Built).
+     A pin that students can't see says why. */
+function teacherBoardPinsHtml(cfg, kit, allActivities){
+  const {hidden, pins, view, byId}=kit;
+  const why=id=>{
+    const a=byId[id];
+    if(!a){
+      // Not on this board, but still in the code: Move to Songs and Move
+      // to Teacher view songs keep the pin.
+      const raw=allActivities.find(x=>x.id===id);
+      if(raw && caIsLibraryCard(raw, cfg.songLibrary||{})) return 'moved to Songs';
+      if(raw && caIsTeacherSong(raw, cfg.classSongs||{})) return 'Teacher view songs only';
+      return 'not on the site';
+    }
+    if(teacherActivityRetired(id,cfg)) return teacherActivityDeleted(id,cfg)?'deleted':'archived';
+    if(!view.assigned[id]) return 'not assigned';
+    if(hidden[id]===true) return 'Hidden';
+    return '';
+  };
+  const chips=pins.map((id,i)=>{
+    const a=byId[id]||allActivities.find(x=>x.id===id), off=why(id);
+    return `<span class="t-pin-chip${off?' t-pin-off':''}">${i+1}. ${escHtml(a?teacherActivityTitle(a,cfg):id)}${off?` <em>(${escHtml(off)} — students don't see it)</em>`:''}`
+      +` <button class="tg-seg-btn" data-set-activity-pin data-id="${escAttr(id)}" data-state="off" aria-label="Unpin ${escAttr(a?teacherActivityTitle(a,cfg):id)}">Unpin</button></span>`;
+  }).join('');
+  return `<div class="tg-note t-pins-note"><strong>Keep practicing row (${pins.length} of ${TEACHER_PINS_MAX}):</strong> `
+    +(pins.length?chips:`empty — students see no row. Use <strong>Pin</strong> on an assigned card to add one.`)
+    +`</div>`;
+}
+
+/* "How this page works", folded under the pins row. */
+function teacherBoardHelpHtml(){
+  return `<details class="tg-help" data-board-help${boardHelpOpen?' open':''}><summary>How this page works</summary>`
+    +`<div class="tg-note">A card shows to students only when all four are true: it is <strong>assigned</strong> to a unit here, its <strong>release date</strong> has arrived, it is not <strong>Hidden</strong>, and it is not <strong>Archived</strong>. Publish now dates it today; scheduling a later day holds it until then; Unpublish clears the date. A card's date stays editable once it's live, so you can move it to another day without unpublishing first — type a future day and it goes back to Scheduled. Use Hidden to pull back something already live, then un-hide any time — the date and the Hidden switch are independent, either one hides. <strong>Hide all</strong> on a unit's heading sets every card in it to Hidden at once (<strong>Show all</strong> undoes it); after that, any one card can still be set back to Visible on its own.<br><br>`
+    +`<strong>Required / Optional</strong> decides whether a live card sends students to In-Class Activities when they sign in. Neither one locks any part of the site. Until a student finishes a Required card (the default) or you clear it for them, In-Class Activities opens first when they sign in, Today's activity shows it ahead of Optional cards, and the console marks them Pending. An Optional card still shows, tagged “Optional”, and students can still do it and mark it done, but it never opens first and never counts as Pending. Switch it either way at any time.<br><br>`
+    +`<strong>Archive</strong> takes a card off students' In-Class Activities page for good but keeps its place in its unit, its date and its name, so Restore puts it back exactly where it was (unpinned, if it was pinned). Archived cards hold no #number, so the ones after them count down by one. <strong>Delete</strong> also clears the date, rename and per-student gate clears, and takes the card off the board entirely — it comes back in Built, blank, to be placed and published from scratch. Neither one removes the activity from the site's code (only an update does) and neither touches what students have already finished, so the Done counts survive both.<br><br>`
+    +`<strong>Pin</strong> puts an assigned card on the <strong>Keep practicing</strong> row at the top of students' In-Class Activities page, up to ${TEACHER_PINS_MAX} cards, in the order you pinned them — for a card you reuse on many days, so you don't have to re-date it. A pin needs no release date. It never blocks the site and never counts as one of today's activities, and a pinned card stays on the row on the days it is also one of today's activities. Hidden, Archive and Delete still win (Archive and Delete also unpin, and Restore does not pin it again). Students' Done marks are untouched.<br><br>`
+    +`<strong>Un-assign</strong> sends a card back to Built without clearing anything. The &#x270E; renames an activity for everyone, in both languages, until the Spanish twin ships. Copy link gives you a URL that opens the site straight to that one activity, card already open — paste it into Classroom. Type over a <strong>#number</strong> to move a card to that position; a number inside a title, like Finger Gym 2, is part of the name and stays put.</div></details>`;
 }
 function teacherBoardFold(module){
   const mn=Number(module);
