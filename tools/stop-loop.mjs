@@ -1370,7 +1370,7 @@ const RUNNING_STATE = `(() => { const out = [], each = (o, f) => Object.keys(o |
 const BUSY_WHY = `(() => { const any = (o, f) => Object.keys(o || {}).some(k => o[k] && f(o[k]));
   if (window.__authBootPending) return 'auth'; if (window.coachMicLive) return 'mic'; if (any(recState, s => s.starting || s.recording)) return 'recording';
   if (any(shuffleDrills, s => s.phase === 'play') || any(deckDrills, s => s.phase === 'run') || any(earDrills, s => s.phase === 'run')) return 'drill';
-  if (any(powerNames, s => s.phase === 'play')) return 'drill (Name the power chord)';
+  if (any(powerNames, s => s.phase === 'play' && !s.answer)) return 'drill (Name the power chord, a round of ten)';
   if (Object.keys(ecRuns).length) return 'check'; if (ncLive || chcLive) return 'drill'; if (pcState) return 'playing';
   if (typeof sfWait !== 'undefined' && sfWait) return 'song (a card waiting: sfWait)'; if (typeof sfInflight !== 'undefined' && sfInflight.size) return 'song (a download in flight: sfInflight)';
   if (typeof echoLive !== 'undefined' && echoLive) return 'drill (an Echo phrase: echoLive)';
