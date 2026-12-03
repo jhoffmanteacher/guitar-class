@@ -758,6 +758,26 @@ const SNIPPET_TRACKS = {
     anchorVerified: true,
     defaultSlow: true,
   },
+  /* Cielito Lindo — Traditional (Play Along card ca-76, 2026-12-03). No rhythm-down mix, so `src` IS the full mix
+     and there is no Guitar toggle. A BACKING TRACK CLAUDE MADE, not a record
+     (Jonathan, 2026-12-01: public-domain songs with a made-up band). Rendered by a script from the site's
+     recorded guitar notes (audio/guitar-note-*.mp3) with a synthesized bass, drums; no melody, no singing; each
+     tier rendered at its own tempo (no time-stretch), so the grid is exact: bar 1 is at 0.600 s in the 120 file
+     and at 0.720 s in the 100 file (0.600 * 120/100: the slow clock is the fast one scaled, anchor included),
+     and every bar is the same length. tools/playalong-measure.py reads both as a STEADY grid within 1 ms, tuning
+     within 2 cents. Public files in audio/: the song and this audio are free to share. A waltz in 3/4, key of G,
+     open G, C and D7: bass and the chord's root on beat 1, two strums of the upper strings on beats 2 and 3. */
+  'cielito-lindo': {
+    src:     'audio/traditional-cielito-lindo-backing-G-120bpm-440hz-full.mp3',
+    srcSlow: 'audio/traditional-cielito-lindo-backing-G-100bpm-440hz-full.mp3',
+    trackBpm: 120, trackBpmSlow: 100,
+    feltBpm: 120,
+    beatsPerBar: 3,
+    durationSec: 156,
+    anchor: 0.600,
+    anchorVerified: true,
+    defaultSlow: true,
+  },
   /* Let It Be — The Beatles (Play Along card ca-62, 2026-12-01). No Guitar toggle (no full mix). The Song Journey page's rhythm-down mix (a Moises
      export Jonathan made in 2026; no full mix). A LIVE BAND: bar lengths run 3.10 to 4.26 s, so the bars follow
      the beat map below, measured with tools/beat-map.py from the one metronome export (downbeat click 0, the
@@ -781,6 +801,83 @@ const SNIPPET_TRACKS = {
       168.371, 171.830, 175.349, 178.831, 182.270, 185.730, 189.151, 192.631, 196.152, 199.630,
       203.052, 206.552, 210.073, 213.531, 216.975, 220.475, 223.953, 227.474, 231.030, 234.670,
       238.931,
+    ],
+  },
+  /* Stand By Me — Ben E. King (Play Along card ca-77, 2026-12-03; Jonathan: "definitely stand by me", and "stand by
+     me is on the site already"). The RECORD, ONE file and no slow tier, like a built song (Jonathan, 2026-11-14: "the
+     browser slows the one file"): the card's four stops are this file at 0.65 / 0.85 / 0.9 / 1, pitch held (ONE-FILE
+     SPEEDS, app/cards.js; checks.mjs 1ak ONE-FILE TRACKS). The file is byte for byte the stored copy of his built song
+     sb-standbyme (his Song builder Export of 2026-12-03: levelled to the cure, +5.39 dB, 192k, -0.9 cents), listed
+     under an id of its own so that nothing the Song builder does to the built song (Edit, Unpublish, Delete, a new
+     Import) can delete or replace the file this card plays, and so the built song stays on the Songs page (an audio id
+     on SONG_FILES would take it off: bsKeep, app/builtsongs.js). PRIVATE (app/songfiles.js); never in audio/.
+     The anchor and the beat map are his file's, exactly (song.anchor, song.barTimes: 88 downbeats, one per bar of
+     the chart, as his Song builder export has them), 4/4 at 120. ONE MORE, the 89th: where bar 88 ends, 176.927 =
+     174.921 plus his map's average bar ((174.921 - 0.401) / 87), the very line snippetWindow() extends to past the last
+     listed downbeat, so the coded card ends bar 88 where the built song's card does (1bf wants the last bar's far edge
+     listed; it is the site's own extension written down, not a new measurement). */
+  'stand-by-me': {
+    src:     'private:ben-e-king-stand-by-me-backing-g-120bpm-440hz-full',
+    trackBpm: 120,
+    feltBpm: 120,
+    beatsPerBar: 4,
+    durationSec: 177.528,
+    anchor: 0.401,
+    anchorVerified: true,
+    barTimes: [
+      0.401, 2.421, 4.401, 6.401, 8.401, 10.401, 12.381, 14.361, 16.381, 18.381,
+      20.401, 22.401, 24.401, 26.401, 28.421, 30.401, 32.401, 34.381, 36.381, 38.361,
+      40.361, 42.361, 44.381, 46.361, 48.401, 50.421, 52.421, 54.421, 56.441, 58.421,
+      60.441, 62.441, 64.481, 66.501, 68.481, 70.501, 72.561, 74.521, 76.541, 78.561,
+      80.581, 82.601, 84.601, 86.601, 88.601, 90.621, 92.621, 94.641, 96.661, 98.681,
+      100.721, 102.721, 104.721, 106.741, 108.741, 110.761, 112.781, 114.781, 116.821, 118.821,
+      120.821, 122.821, 124.841, 126.841, 128.861, 130.861, 132.901, 134.901, 136.901, 138.901,
+      140.921, 142.941, 144.961, 146.941, 148.941, 150.941, 152.961, 154.961, 156.941, 158.941,
+      160.961, 162.941, 164.921, 166.901, 168.921, 170.921, 172.941, 174.921, 176.927,
+    ],
+  },
+  /* Bad Moon Rising — Creedence Clearwater Revival (Play Along card ca-78, 2026-12-03; Jonathan uploaded the record
+     and a chord chart for Unit 4, and said "i'd prefer to make as few different tracks as possible in
+     addition to original mp3"). The RECORD, ONE file and no slow tier, like 'stand-by-me' above (ONE-FILE SPEEDS, app/cards.js:
+     this file at 0.65 / 0.85 / 0.9 / 1, pitch held; checks.mjs 1ak ONE_FILE_CODED_TRACKS). PRIVATE (app/songfiles.js);
+     never in audio/. The file: his upload, one gain to the cure (+1.86 dB, -12.51 LUFS), -1 dBFS ceiling, 192k CBR,
+     48 kHz, nothing trimmed or stretched (made by tools/new-playalong.mjs --built's levelling, then named for the list).
+     Tuning -5.7 cents from A=440 (tools/playalong-measure.py; left alone, under 10). It SOUNDS in D: the chart's
+     "tuning down a whole step" is how the band fingered it, so the class's open D, A and G fit the record as it is.
+
+     Counted in 4 at about 179 a minute (the steadiest pulse 179.45; this map's average 179.25), the A and G of each
+     verse line two beats each. The record DRIFTS (the pulse's phase moves 48 ms across the song: playalong-measure.py
+     says STOP for a grid), so it carries a BEAT MAP: librosa's beat tracker on the whole mix (397 beats), each beat
+     snapped to the nearest onset peak within 40 ms, then smoothed by a straight-line fit over the nine beats around
+     it; every 4th beat from the first is a downbeat; then the whole map moved 35 ms earlier, where
+     tools/beat-audit.py's three bands put the record against it (-31 / -37 / -35 ms before; +4 / -3 / -7 ms after,
+     0 counted lines, 97 of 100 bars measured). Which beat is 1 came from the chords: the A of every verse line
+     and every chord of the chorus starts on a multiple of four beats from the first (chroma per beat). Bar 1 is the
+     first loud D of the intro riff (0.425 s). Song map in these bars, from the chords and the voice-band strip: intro
+     1-4, verse 1 5-20, chorus 21-28, verse 2 29-44, chorus 45-52, solo 53-68 (two verse lines, then the chorus),
+     verse 3 69-84, chorus 85-92, outro 93-100 (the chorus once more; bar 100 is the last D, struck once and left to
+     ring to the end of the file). The 101st entry, 134.321, is not a measured downbeat: bar 100's far edge, the last
+     measured downbeat plus the average of the last eight bars (1.343 s), so the last chord has an end (1bf). */
+  'bad-moon-rising': {
+    src:     'private:creedence-clearwater-revival-bad-moon-rising-backing-d-179bpm-440hz-full',
+    trackBpm: 179,
+    feltBpm: 179,
+    beatsPerBar: 4,
+    durationSec: 138.12,
+    anchor: 0.425,
+    anchorVerified: true,
+    barTimes: [
+      0.425, 1.798, 3.169, 4.529, 5.876, 7.220, 8.564, 9.893, 11.220, 12.558,
+      13.902, 15.239, 16.569, 17.904, 19.247, 20.586, 21.919, 23.253, 24.583, 25.909,
+      27.232, 28.563, 29.906, 31.240, 32.575, 33.910, 35.243, 36.573, 37.906, 39.245,
+      40.590, 41.931, 43.266, 44.603, 45.942, 47.277, 48.611, 49.950, 51.297, 52.637,
+      53.968, 55.306, 56.651, 57.992, 59.331, 60.671, 62.018, 63.353, 64.689, 66.027,
+      67.367, 68.697, 70.031, 71.370, 72.716, 74.059, 75.404, 76.752, 78.094, 79.430,
+      80.752, 82.075, 83.402, 84.723, 86.053, 87.389, 88.725, 90.058, 91.388, 92.729,
+      94.079, 95.418, 96.751, 98.090, 99.432, 100.767, 102.101, 103.443, 104.791, 106.129,
+      107.468, 108.816, 110.167, 111.509, 112.844, 114.179, 115.524, 116.862, 118.201, 119.549,
+      120.901, 122.235, 123.573, 124.914, 126.260, 127.595, 128.935, 130.282, 131.634, 132.978,
+      134.321,
     ],
   },
 };

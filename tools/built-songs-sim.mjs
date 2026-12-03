@@ -17,7 +17,8 @@
                in, no IndexedDB at all): CLASS_ACTIVITIES and SNIPPET_TRACKS deep-equal before and after (the same
                objects, the same tracks), no audio entry, no repaint, no write, no error-log line; every
                coded practice card still has its two-file stops (no data-one-file, opens on Normal: data-slow="", Slowest 0.8 of the
-               slow file, Slow at pcSlowRate) — the guard that 0 built songs changes nothing a student sees
+               slow file, Slow at pcSlowRate) — the guard that 0 built songs changes nothing a student sees — except
+               the pinned one-file coded cards (ONE_FILE_CODED_CARDS, ca-77), which keep the one-file stops
      merge     the made-up fixtures (tools/built-songs-fixtures.mjs: 4/4, 3/4, 6/8 counted in six, a beat map,
                power chords only, both versions opening each way, lyric lines, a 1-bar section, 15 sections, a
                from-to range, and a built copy of ca-51) each merge as ONE library card and ONE one-file track,
@@ -224,14 +225,23 @@ async function runCases(files){
         `zero (${name}): no repaint, no write, no error-log line, no audio entry (${p.run('__repaints')} / ${shared.fs.st.writes} / ${p.run('__logs.length')})`);
       if (signedOut) ok(shared.fs.st.reads.length === 0, `zero (${name}): nothing is read (${shared.fs.st.reads.length} reads)`);
     }
-    /* Every coded practice card keeps its two-file stops. */
+    /* Every coded practice card keeps its two-file stops, but the ONE-FILE CODED cards (checks.mjs 1ak,
+       ONE_FILE_CODED_TRACKS: 2026-12-03, ca-77 "Stand By Me"; ca-78 "Bad Moon Rising"), which keep the one-file stops 0.65 / 0.85 / 0.9 / 1 on
+       their one file, opening on Normal, as a built song's card does. Both lists are pinned: a coded card that turns
+       one-file without being named here, or a named one that has a slow file, fails. */
+    const ONE_FILE_CODED_CARDS = ['ca-77', 'ca-78'];
     const p = makePage(files);
+    p.ctx.__oneFileCards = ONE_FILE_CODED_CARDS;
     const res = p.run(`(() => { const out = []; for (const a of CLASS_ACTIVITIES) { if (a.view !== 'card' || !a.card || !a.card.slowest || a.card.startStop) continue;   /* the speed ladder (ca-54) opens on its bottom stop, 90: 1fc pins it */
       const tr = SNIPPET_TRACKS[caView(a).card.track]; const h = caCardBodyHtml(a); if (!h) continue;
       const rates = [...h.matchAll(/class="pc-speed-tick[^"]*"[^>]*data-rate="([^"]+)"/g)].map(m => m[1]);
+      const opensNormal = /<div class="pc" data-id="[^"]+" data-slow="" data-rate="1"/.test(h);
+      if (__oneFileCards.includes(a.id)) { out.push({ id: a.id, one: true, ok: /data-one-file="1"/.test(h) && opensNormal && JSON.stringify(rates) === JSON.stringify(PC_ONE_FILE_RATES.map(String)) && !tr.srcSlow }); continue; }
       const want = [String(SLOWEST_RATE), '1', pcSlowRate(tr).toFixed(4), '1'];
-      out.push({ id: a.id, ok: !/data-one-file/.test(h) && /<div class="pc" data-id="[^"]+" data-slow="" data-rate="1"/.test(h) && JSON.stringify(rates) === JSON.stringify(want) && !!tr.srcSlow }); } return out; })()`);
-    ok(res.length === 31 && res.every(r => r.ok), `zero: every coded practice card keeps its two-file stops (no data-one-file, opens on Normal, ${res.filter(r => r.ok).length} of ${res.length} cards; ${res.filter(r => !r.ok).map(r => r.id).join(', ')})`);
+      out.push({ id: a.id, ok: !/data-one-file/.test(h) && opensNormal && JSON.stringify(rates) === JSON.stringify(want) && !!tr.srcSlow }); } return out; })()`);
+    const two = res.filter(r => !r.one), one = res.filter(r => r.one);
+    ok(two.length === 32 && two.every(r => r.ok), `zero: every coded practice card keeps its two-file stops (no data-one-file, opens on Normal, ${two.filter(r => r.ok).length} of ${two.length} cards; ${two.filter(r => !r.ok).map(r => r.id).join(', ')})`);
+    ok(JSON.stringify(one.map(r => r.id)) === JSON.stringify(ONE_FILE_CODED_CARDS) && one.every(r => r.ok), `zero: the one-file coded cards ${ONE_FILE_CODED_CARDS.join(', ')} keep the one-file stops 0.65 / 0.85 / 0.9 / 1 on one file, opening on Normal (${one.filter(r => r.ok).length} of ${one.length}; ${one.filter(r => !r.ok).map(r => r.id).join(', ')})`);
   }
 
   /* ── merge ── */

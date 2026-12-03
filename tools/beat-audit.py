@@ -1185,7 +1185,7 @@ def audit_track(slug, tr, cards, root, opts, breaks=(), override_E=None):
         files = [f for f in files if os.path.abspath(audio_path(root, f[1]) or f[1]) == want]
     absent = [f for f in files if audio_path(root, f[1]) is None]
     files = [f for f in files if f not in absent]
-    scale_slow = tr['trackBpm'] / tr['trackBpmSlow']
+    scale_slow = tr['trackBpm'] / tr['trackBpmSlow'] if tr.get('srcSlow') else 1.0   # a one-file track (checks.mjs 1ak ONE_FILE_CODED_TRACKS, 2026-12-03) has no slow tier
     G, bpb, ppb = units_per_bar(tr)
     beat_fast = 60.0 / tr['feltBpm']
     res = {'slug': slug, 'G': G, 'bpb': bpb, 'files': [], 'groups': [], 'xcorr': [], 'downbeat': [],
