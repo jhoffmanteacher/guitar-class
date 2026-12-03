@@ -1645,6 +1645,9 @@ async function main() {
       else {
         const four = [pick[5], pick[1], pick[3]], five = [pick[0]];
         const want4 = four.slice().sort((x, y) => +x.slice(3) - +y.slice(3));
+        // The file's own marks come off first (2026-12-03: the Unit 4 cards ca-63..ca-84 carry forUnit: 4), so the groups
+        // hold exactly the cards this test marks; realMarked says how many there were.
+        fu.realMarked = await js(`(() => { let n = 0; CLASS_ACTIVITIES.forEach(a => { if ('forUnit' in a) { n++; delete a.forUnit; } }); return n; })()`);
         await js(`(() => { const by = id => CLASS_ACTIVITIES.find(a => a.id === id);
           ${JSON.stringify(four)}.forEach(id => { by(id).forUnit = 4; }); ${JSON.stringify(five)}.forEach(id => { by(id).forUnit = 5; }); return true; })()`);
         await js(`document.querySelector('[data-ta-board-open]').click()`);
