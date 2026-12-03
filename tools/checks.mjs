@@ -2620,6 +2620,9 @@ function checkFigureDimensions(ctx) {
         flag('1v: a snippet drawer (CA_STEP_PART_HTML / TEACHER_STEP_PART_HTML) no longer calls buildSnippet() — the step would lose its snippet player');
       if (!/buildStrum\(\s*step\.strum\s*,/.test(String(P.draw.strum)) || !/buildStrum\(\s*s\.strum\s*,/.test(String(T.draw.strum)))
         flag('1v: a strum drawer (CA_STEP_PART_HTML / TEACHER_STEP_PART_HTML) no longer calls buildStrum(<step>.strum, …)');
+      /* The chord charts (step.chordCharts, 2026-12-03): one builder on both sides, so the two can't drift. */
+      if (!/caChordChartsHtml\(\s*step\.chordCharts\s*\)/.test(String(P.draw.chordCharts)) || !/caChordChartsHtml\(\s*s\.chordCharts\s*\)/.test(String(T.draw.chordCharts)))
+        flag('1v: a chordCharts drawer (CA_STEP_PART_HTML / TEACHER_STEP_PART_HTML) no longer calls caChordChartsHtml(<step>.chordCharts) — the two renderers would draw the charts differently, or not at all');
       if (P.size.width !== W || P.size.height !== H) flag(`1v: app.js CA_FIGURE_SIZE is ${P.size.width}x${P.size.height}, not the ${W}x${H} board every img/ca-*.svg is drawn on`);
       /* The opening tag of each part as that side draws it; '' = draws nothing. The student's round count is
          drawn in the done row (caListenRoundsRowHtml), so it is looked for there. */
@@ -2646,7 +2649,7 @@ function checkFigureDimensions(ctx) {
       let figure = 'img/ca-plan-test.svg';
       try { const f = readdirSync(join(ROOT, 'img')).filter(x => /^ca-.*\.svg$/.test(x)).sort()[0]; if (f) figure = 'img/' + f; } catch { /* the name is enough */ }
       const pick = f => { for (const a of P.acts) for (const st of a.steps || []) if (st && st[f]) return st[f]; return undefined; };
-      const all = { text: 'Play it.', label: 'Every field', figure, video: pick('video') || { id: 'aaaaaaaaaaa', start: 5 }, tab: pick('tab'), strum: pick('strum'), listenRounds: 2, snippet: pick('snippet'), drill: pick('drill') };
+      const all = { text: 'Play it.', label: 'Every field', figure, video: pick('video') || { id: 'aaaaaaaaaaa', start: 5 }, chordCharts: pick('chordCharts') || ['Em', 'Am'], tab: pick('tab'), strum: pick('strum'), listenRounds: 2, snippet: pick('snippet'), drill: pick('drill') };
       const lacking = names.filter(n => all[n] === undefined);
       if (lacking.length) flag(`1v: no activity step has ${lacking.join(', ')} to build the every-field step from — add a value for it here`);
       const synth = { id: 'ca-plan-test', title: 'Plan test', steps: [all, { text: 'The last step.' }] };
@@ -2655,6 +2658,12 @@ function checkFigureDimensions(ctx) {
         synthParts = r.plan.length;
         if (r.plan.join() !== names.join()) flag(`1v: the every-field step plans [${r.plan.join(', ')}], not every name of CA_STEP_PARTS [${names.join(', ')}]`);
         for (const o of r.out) flag(`1v: every-field step: ${o}`);
+        /* Each chord chart drawn on both sides: one box per name, an SVG chord box in it and the name under it. */
+        for (const [side, html] of [['caStepHtml', r.sHtml], ['teacherActivityStepHtml', r.tHtml]]) {
+          const boxes = [...html.matchAll(/<div class="chord-box">(<svg[\s\S]*?<\/svg>)<div class="chord-box-label">([^<]*)<\/div><\/div>/g)];
+          const got = boxes.map(m => m[2]).join(), want = all.chordCharts.join();
+          if (got !== want || boxes.some(m => !/role="img"/.test(m[1]))) flag(`1v: ${side} draws the chord charts [${got}] (${boxes.length} boxes), not one labelled chord box per name [${want}]`);
+        }
         for (const [side, html] of [['caStepHtml', r.sHtml], ['teacherActivityStepHtml', r.tHtml]]) {
           const img = (html.match(/<img\b[^>]*>/) || [''])[0];
           if (!new RegExp(`width="${W}"`).test(img) || !new RegExp(`height="${H}"`).test(img))
@@ -4394,6 +4403,14 @@ function validateClassActivities() {
 
   const activities = sandbox.CLASS_ACTIVITIES;
   if (!Array.isArray(activities)) { err('class-activities.js must set window.CLASS_ACTIVITIES to an array'); problems++; return; }
+  /* The chord names a step's chordCharts may use: guitar-diagrams.js's CHORD_DIAGRAMS, run in a box of its own. */
+  let chordDiagrams = {}, chordChartSteps = 0, chordChartCount = 0;
+  try {
+    const gd = { console }; gd.window = gd; vm.createContext(gd);
+    vm.runInContext(readFileSync(join(ROOT, 'guitar-diagrams.js'), 'utf8') + '\n;globalThis.__CD = CHORD_DIAGRAMS;', gd, { filename: 'guitar-diagrams.js' });
+    chordDiagrams = gd.__CD || {};
+  } catch (e) { err(`guitar-diagrams.js failed to load for 1d's chordCharts check: ${e.message}`); problems++; }
+  if (!Object.keys(chordDiagrams).length) { err('1d: guitar-diagrams.js gave no CHORD_DIAGRAMS — chordCharts names NOT checked'); problems++; }
   if (activities.length === 0) { ok('CLASS_ACTIVITIES is empty (v1 ships empty)'); return; }
 
   const idRe = /^ca-\d+$/;
@@ -4404,9 +4421,27 @@ function validateClassActivities() {
     if (!hasVal(obj[field + '_es'])) { err(`${where}: missing "${field}_es"`); problems++; }
   };
 
+  /* FOR UNIT (2026-12-03; the note atop class-activities.js): `forUnit` names a unit in MODULE_MANIFEST. Read here
+     from config-main.js, not copied, so a new unit is allowed the day it is added. */
+  const unitNums = (() => {
+    try { const sb = { console }; vm.createContext(sb); vm.runInContext(readFileSync(join(ROOT, 'config-main.js'), 'utf8'), sb, { filename: 'config-main.js' }); return vm.runInContext('MODULE_MANIFEST.map(m => m.num)', sb); }
+    catch { return []; }
+  })();
+  let forUnitCards = 0;
+
   activities.forEach((a, i) => {
     const where = `CLASS_ACTIVITIES[${i}]`;
     if (!a || typeof a !== 'object') { err(`${where}: not an object`); problems++; return; }
+    /* `forUnit: N` — the unit a card was built for; only the console's Built column reads it (its "Built for Unit N"
+       group and Assign all button). A whole number that is a MODULE_MANIFEST unit; never on a card that is not on
+       the board when it ships: a `library: true` card (the Songs page) or a `teacherOnly` card (Teacher view songs).
+       An exit check is allowed: it is placed on the board like any card. */
+    if ('forUnit' in a) {
+      forUnitCards++;
+      if (!Number.isInteger(a.forUnit) || !unitNums.includes(a.forUnit)) { err(`${where} (${a.id}): forUnit ${JSON.stringify(a.forUnit)} — a whole number that is a unit in MODULE_MANIFEST (${unitNums.join(', ') || 'none read from config-main.js'}), or leave it off (FOR UNIT atop class-activities.js)`); problems++; }
+      if (a.library === true) { err(`${where} (${a.id}): forUnit on a library: true card — it starts on the Songs page and never sits in the board's Built column, so the hint would do nothing; take it off`); problems++; }
+      if (a.teacherOnly === true) { err(`${where} (${a.id}): forUnit on a teacherOnly card — it lives on Teacher view songs, not the board's Built column, so the hint would do nothing; take it off`); problems++; }
+    }
     if ('date' in a) { err(`${where}: has a "date" field — release dates now live in Firestore (config/class.activityDates), not class-activities.js`); problems++; }
     if (!idRe.test(a.id || '')) { err(`${where}: id "${a.id}" doesn't match ^ca-\\d+$`); problems++; }
     else if (seenIds.has(a.id)) { err(`${where}: duplicate id "${a.id}"`); problems++; }
@@ -4649,6 +4684,22 @@ function validateClassActivities() {
         if ('figure' in s || 'figureAlt' in s || 'figureAlt_es' in s) {
           err(`${a.id} step ${si + 1}: activities carry no figures (2026-09-23) — delete the step or the key`); problems++;
         }
+        /* CHORD CHARTS (step.chordCharts, caChordChartsHtml — 2026-12-03; the note atop class-activities.js): 1 to 4
+           chord names, each a key of guitar-diagrams.js's CHORD_DIAGRAMS, no name twice. The one drawn picture an
+           activity step may carry; the figure ban above stays. A name that is not a key would draw nothing. */
+        if ('chordCharts' in s) {
+          const cc = s.chordCharts, cWhere = `${a.id} step ${si + 1} · chordCharts`;
+          if (!Array.isArray(cc) || cc.length < 1 || cc.length > 4) { err(`${cWhere}: should be an array of 1 to 4 chord names (got ${Array.isArray(cc) ? `${cc.length} names` : JSON.stringify(cc)})`); problems++; }
+          else {
+            const seen = new Set();
+            cc.forEach((n, ni) => {
+              if (typeof n !== 'string' || !Object.prototype.hasOwnProperty.call(chordDiagrams, n)) { err(`${cWhere}[${ni}]: "${n}" is not a chord in guitar-diagrams.js's CHORD_DIAGRAMS (${Object.keys(chordDiagrams).length} names, e.g. Em, Am, C, G, D) — the chart would draw nothing`); problems++; }
+              else if (seen.has(n)) { err(`${cWhere}[${ni}]: "${n}" is listed twice`); problems++; }
+              else { seen.add(n); chordChartCount++; }
+            });
+            chordChartSteps++;
+          }
+        }
         if (s.video) {
           if (!s.video.id || /placeholder/i.test(s.video.id)) { err(`${sWhere}: video.id is missing or a placeholder — verify via oEmbed before shipping (see CLAUDE.md "Videos")`); problems++; }
           if (s.video.label) reqEs(sWhere, s.video, 'label');
@@ -4749,7 +4800,15 @@ function validateClassActivities() {
     if (!/const stepsHtml = \(card \|\| chooser\) \? '' : route\.map\(\(si, pos\) => caStepHtml\(a, steps\[si\], si, si === openStepIdx/.test(appSrc)) { err('1d: caCardBodyBlockHtml() in app.js no longer walks caRoute(a) with the step\'s flat index as the key'); problems++; }
     if (!/caPathChooserHtml\(a,\{preview:true\}\)/.test(tchSrc) || !/caPathSteps\(a,pathKey\)\.concat\(caSharedSteps\(a\)\)/.test(tchSrc)) { err('1d: renderTeacherActivityDetail() in teacher.js no longer draws the path chooser and walks the route by path'); problems++; }
   }
-  if (problems === 0) ok(`${activities.length} class activit${activities.length === 1 ? 'y' : 'ies'} (${checks} exit check${checks === 1 ? '' : 's'}) — all valid; order lives on the console board; ${strumSteps} strum step${strumSteps === 1 ? '' : 's'}, both renderers draw them; ${pathActivities} with paths, both renderers draw the chooser, every shared step after the last path step`);
+  /* `forUnit` is a CONSOLE-ONLY hint: no student-side file may name it, comments included (a student read of it
+     would make an author's note change what a student sees). Every app and arcade part, tabs/journey.js, i18n.js. */
+  {
+    const files = [...siteParts('app.js', ROOT), ...siteParts('coach.js', ROOT), 'tabs/journey.js', 'i18n.js'];
+    const readers = files.filter(f => { try { return /\bforUnit\b/.test(readFileSync(join(ROOT, f), 'utf8')); } catch { return false; } });
+    if (readers.length) { err(`1d: forUnit is a console-only hint (FOR UNIT atop class-activities.js), but ${readers.join(', ')} name${readers.length === 1 ? 's' : ''} it — student code must never read it; only teacher-*.js may`); problems++; }
+    else ok(`1d: forUnit on ${forUnitCards} card${forUnitCards === 1 ? '' : 's'}, every one a MODULE_MANIFEST unit (${unitNums.length} units read); named in none of ${files.length} student-side files (the app and arcade parts, tabs/journey.js, i18n.js)`);
+  }
+  if (problems === 0) ok(`${activities.length} class activit${activities.length === 1 ? 'y' : 'ies'} (${checks} exit check${checks === 1 ? '' : 's'}) — all valid; order lives on the console board; ${strumSteps} strum step${strumSteps === 1 ? '' : 's'}, both renderers draw them; ${pathActivities} with paths, both renderers draw the chooser, every shared step after the last path step; ${chordChartSteps} step${chordChartSteps === 1 ? '' : 's'} with chord charts (${chordChartCount} charts, every name one of the ${Object.keys(chordDiagrams).length} in CHORD_DIAGRAMS)`);
   checkExitChecks(activities);
   checkActivityTitleNumbers(activities);
   checkActivityDeckAnswers(activities);
@@ -7626,7 +7685,7 @@ const HEADING_ROLE_PINS = {
   'games-game-title': '3x1', 'games-logo': '2x2', 'games-section-head': '3x1', 'jl-title': '3x1', 'mr-assess-head': '3x1',
   'rail-sec-label': '4x1', 'resume-title': '3x1', 'review-head': '3x1', 'rp-meta-title': '2x1',
   'set-eyebrow-title': '2x2', 'sh-sec-title': '3x3', 'stp-part-title': '3x1', 'stp-sec-label': '3x1 4x1', 'stu-detail-name': '3x1',
-  'stu-section-head': '3x3 4x6 5x2', 'stu-set-head': '6x1', 't-board-head': '3x2', 't-scard-lbl': '3x2 5x2', 't-title': '2x1',
+  'stu-section-head': '3x3 4x6 5x2', 'stu-set-head': '6x1', 't-board-forunit-head': '4x1', 't-board-head': '3x2', 't-scard-lbl': '3x2 5x2', 't-title': '2x1',
   'ta-list-title': '3x2', 'ta-roll-head': '3x1', 'tp-title': '2x3',
 };
 /* How many open / closed cases the module-fold run below makes (which fold starts open). */

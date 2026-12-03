@@ -17,6 +17,10 @@ order). It decides the order, the module headings and the `#N` prefix.
 - Every move — drag, `Assign to…`/`Move to…`, ▲▼, a typed `#N` — goes through
   `teacherMoveActivity()`, which re-packs `pos` 1..N in both the section left
   and the section joined.
+- `forUnit: N` on an entry (2026-12-03; FOR UNIT atop `class-activities.js`) is a console-only hint: the card
+  still ships to Built and invisible, but Built groups it under "Built for Unit N" with an "Assign all N to Unit N"
+  button (`teacherAssignAllForUnit()`, one awaited `teacherMoveActivity()` per card, id order, no date); 1d bans
+  it from every student-side file.
 - **Never write `progress/{uid}` from any of this.** Completion is keyed to the
   id and is never touched by assign / un-assign / publish / archive / restore.
 - `number` in `class-activities.js` is **legacy and optional**: only the
@@ -53,6 +57,12 @@ or the figure is not 640x244. Also pinned: `step.strum` through `buildStrum`
 and the paths chooser/route (1d), the snippet through `buildSnippet()` (1ak),
 the tab's `defaultLinesPerPage` (1bb), and the practice-card body (1bf). The
 step's head and line (outside the plan) are still grep-both-by-hand.
+
+**Chord charts (`chordCharts: ['Em', 'Am']`, 2026-12-03)** are the one drawn picture a step may carry (activities
+still carry no `figure`): 1 to 4 `CHORD_DIAGRAMS` names, drawn from `guitar-diagrams.js` by ONE builder,
+`caChordChartsHtml()` (`app/activities.js`), which both drawers call; beside the tab or strum board in a wide Focus
+step (styles.css). 1d checks the names, 1v renders both sides. Schema: the CHORD CHARTS note atop
+`class-activities.js`.
 
 Legitimate differences are only what can't work outside `#app`: the preview
 uses a real YouTube link instead of `loadPanel()`, passes

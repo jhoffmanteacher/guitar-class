@@ -75,10 +75,12 @@ function teacherBoardSettle(live, board){
   live.activityBoard = board;
   boardSettled++;
 }
+/* Resolves true when the board holds the move (written, or nothing to
+   write), false when it did not happen; only Assign all reads the answer. */
 async function teacherMoveActivity(id, module, pos){
   const cfg=teacherClassConfig;
   const a=(window.CLASS_ACTIVITIES||[]).find(x=>x.id===id);
-  if(!a) return;
+  if(!a) return false;
   const mn=Number(module)||0;
   /* The board this move leads to, worked out from `board`, and the rows of
      it that differ. Run twice: once now for the optimistic repaint, and
@@ -104,7 +106,7 @@ async function teacherMoveActivity(id, module, pos){
   };
   const prev=cfg.activityBoard||{};
   const opt=plan(prev);
-  if(!Object.keys(opt.patch).length){ renderTeacherActivities({cached:true}); return; }
+  if(!Object.keys(opt.patch).length){ renderTeacherActivities({cached:true}); return true; }
   cfg.activityBoard=opt.next;   // optimistic — the click shows at once
   /* ...which it only does if something paints it. The repaint after the
      write (finally, below) is a whole Firestore round trip away, and until
@@ -118,19 +120,55 @@ async function teacherMoveActivity(id, module, pos){
   const {next, patch}=plan(base);
   try{
     // The write ahead of this one already put the card here: nothing to send.
-    if(!Object.keys(patch).length){ teacherBoardSettle(live, base); return; }
+    if(!Object.keys(patch).length){ teacherBoardSettle(live, base); return true; }
     live.activityBoard=next;
     /* Strict (no base): `pos` is re-packed 1..N from the copy of the board
        this tab holds, so a base one move out of date writes a run with a
        duplicate or a hole in it — and nothing downstream would notice. */
     await teacherWriteConfig({activityBoard:patch});
     teacherBoardSettle(live, next);
+    return true;
   }catch(e){
     teacherBoardSettle(live, base);
     teacherConfigSaveFailed(e, 'Could not save that move — check your connection and Firestore rules.');
+    return false;
   }finally{
     release();
     if(teacherView==='activities') renderTeacherActivities();
+  }
+}
+/* "Assign all N to Unit U" — the Built column's "Built for Unit U" group
+   (FOR UNIT atop class-activities.js, 2026-12-03). Assigns only: each card
+   goes to the END of unit U, in numeric id order, through the one mover
+   above, awaited one after another, so each move plans from the board the
+   one before it left (its own turn at waitBoardWriteTurn, its own strict
+   teacherWriteConfig). No date, no pin, nothing else: the cards stay
+   undated, so students see none of them. A failed write stops the run and
+   leaves the rest in Built (teacherMoveActivity has already shown the
+   save-failed message). A card that is no longer live in Built by its turn
+   (a fresh read showed another console placed, archived or deleted it) is
+   skipped, never moved. */
+let boardAssignAllBusy=null;   // the unit whose Assign all is running, or null
+async function teacherAssignAllForUnit(unit){
+  const mn=Number(unit);
+  if(boardAssignAllBusy!==null || !teacherClassConfigLoaded || !teacherClassConfig) return;
+  const liveBuilt=cfg=>{
+    const view=teacherBoardView(cfg);
+    return teacherActivityListActivities(cfg).filter(a=>!view.assigned[a.id] && !teacherActivityRetired(a.id,cfg));
+  };
+  const g=teacherBoardForUnitGroups(liveBuilt(teacherClassConfig)).find(x=>x.num===mn);
+  if(!g) return;
+  const ids=g.cards.map(a=>a.id);
+  boardAssignAllBusy=mn;
+  if(teacherView==='activities') renderTeacherActivities({cached:true});   // the button shows it is running
+  try{
+    for(const id of ids){
+      if(!liveBuilt(teacherClassConfig).some(a=>a.id===id)) continue;
+      if(!(await teacherMoveActivity(id, mn, null))) break;
+    }
+  }finally{
+    boardAssignAllBusy=null;
+    if(teacherView==='activities') renderTeacherActivities({cached:true});
   }
 }
 /* Back to Built. The entry goes away and the module it left is re-packed;
@@ -652,6 +690,8 @@ const TEACHER_STEP_PART_HTML = {
     // that panel's markup lives inside #app, which teacher mode never shows.
     return `<a class="rp-trigger" href="${escAttr(url)}" target="_blank" rel="noopener">&#x25B6; ${vLabel}</a>`;
   },
+  // The chord charts (step.chordCharts) — same builder as caStepHtml(), caChordChartsHtml() in app/activities.js.
+  chordCharts: (a, s) => caChordChartsHtml(s.chordCharts),
   // suppressCoach: the Listening Coach mic-check button opens a panel
   // that's also inside #app — pointless (and confusing) to show here.
   // noRevealDelay: the preview has no arming pass (caArmTabReveals runs

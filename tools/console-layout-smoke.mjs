@@ -1624,6 +1624,111 @@ async function main() {
       await measure('5-has-sheet', /This song has a lyrics sheet/);
       await size(1366, 768);
     }
+    /* ── "Built for Unit N" and Assign all (2026-12-03, FOR UNIT atop class-activities.js) ── A fresh console at
+       1366x657. No shipped card may need the hint for this test, so the page gives it to four of the stub's live Built
+       cards (made up here: three for Unit 4 out of id order, one for Unit 5). Then: both groups are drawn above the
+       other Built cards, cards in id order, the button reads "Assign all 3 to Unit 4"; a click puts the three at the
+       end of Unit 4 at consecutive pos in id order, every write through teacherWriteConfig, one transaction each, no
+       config/class key but activityBoard and configVersion changed (no date, no pin); the Unit 4 group is gone, the
+       Unit 5 one stays, the three sit in Unit 4 as Not published; and the REAL student loader (loadClassConfig) over
+       the stub's doc makes them assigned but not visible (caIsVisible false: no date). */
+    {
+      await size(1366, 657);
+      await bootConsole();
+      const n0 = pageErrors.length;
+      const fu = stats.forUnit = {};
+      const pick = await js(`(() => { const cfg = teacherClassConfig, view = teacherBoardView(cfg);
+        const built = teacherActivityListActivities(cfg).filter(a => !view.assigned[a.id] && !teacherActivityRetired(a.id, cfg) && a.kind !== 'check')
+          .sort((x, y) => teacherActivityIdNum(x) - teacherActivityIdNum(y));
+        return built.map(a => a.id); })()`);
+      if (pick.length < 6) fail('forunit', 'the stub has only ' + pick.length + ' live Built cards; the test needs 6');
+      else {
+        const four = [pick[5], pick[1], pick[3]], five = [pick[0]];
+        const want4 = four.slice().sort((x, y) => +x.slice(3) - +y.slice(3));
+        await js(`(() => { const by = id => CLASS_ACTIVITIES.find(a => a.id === id);
+          ${JSON.stringify(four)}.forEach(id => { by(id).forUnit = 4; }); ${JSON.stringify(five)}.forEach(id => { by(id).forUnit = 5; }); return true; })()`);
+        await js(`document.querySelector('[data-ta-board-open]').click()`);
+        for (let i = 0; i < 30; i++) { await sleep(100); if (await js(`!!document.querySelector('.t-board [data-board-forunit]')`)) break; }
+        const before = await js(`(() => { const col = document.querySelector('[data-board-built]');
+          const groups = [...col.querySelectorAll('[data-board-forunit]')].map(g => ({ unit: g.dataset.boardForunit, head: g.querySelector('[role=heading]').textContent,
+            btn: g.querySelector('[data-board-assign-unit]').textContent, ids: [...g.querySelectorAll('[data-board-card]')].map(c => c.dataset.id) }));
+          const all = [...col.querySelectorAll(':scope > [data-board-card], :scope > [data-board-forunit] [data-board-card]')].map(c => c.dataset.id);
+          return { groups, all, sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth }; })()`);
+        fu.groups = before.groups.map(g => g.head);
+        const g4 = before.groups.find(g => g.unit === '4'), g5 = before.groups.find(g => g.unit === '5');
+        if (before.groups.length !== 2 || !g4 || !g5 || before.groups[0].unit !== '4') fail('forunit', 'want the Unit 4 group then the Unit 5 group: ' + JSON.stringify(before.groups));
+        else {
+          if (g4.head !== 'Built for Unit 4 · Open Chords (3)') fail('forunit', 'Unit 4 heading reads ' + JSON.stringify(g4.head));
+          if (g4.btn !== 'Assign all 3 to Unit 4') fail('forunit', 'Unit 4 button reads ' + JSON.stringify(g4.btn));
+          if (g4.ids.join() !== want4.join()) fail('forunit', 'Unit 4 group cards ' + g4.ids.join() + ', want id order ' + want4.join());
+          if (g5.ids.join() !== five.join() || g5.btn !== 'Assign all 1 to Unit 5') fail('forunit', 'Unit 5 group ' + JSON.stringify(g5));
+          // The groups come before every other Built card.
+          if (before.all.slice(0, 4).join() !== want4.concat(five).join()) fail('forunit', 'the groups are not above the other Built cards: ' + before.all.slice(0, 6).join());
+        }
+        if (before.sideways > 0) fail('forunit', 'the board scrolls sideways by ' + before.sideways + 'px');
+        await shot('forunit-1-built-groups-1366x657');
+        // Record every write: teacherWriteConfig's patches, the stub's transactions and its config/class sets.
+        const doc0 = await js(`JSON.stringify(__store.get('config/class'))`);
+        await js(`(() => { window.__fu = { twc: [], tx: 0, sets: 0 }; const real = teacherWriteConfig;
+          teacherWriteConfig = function(p, b){ window.__fu.twc.push({ keys: Object.keys(p), base: b !== undefined, board: p.activityBoard ? JSON.parse(JSON.stringify(p.activityBoard)) : null }); return real.apply(this, arguments); };
+          // Each write takes 150 ms here, so the run can be seen while it goes.
+          const rt = db.runTransaction; db.runTransaction = async function(){ window.__fu.tx++; await new Promise(r => setTimeout(r, 150)); return rt.apply(this, arguments); };
+          const st = __store.set.bind(__store); __store.set = (k, v) => { if (k === 'config/class') window.__fu.sets++; return st(k, v); }; return true; })()`);
+        // While it runs (after the first write has started): the button is disabled and says so, and a second
+        // click and a direct second call write nothing more.
+        const shown = await js(`(async () => { document.querySelector('[data-board-assign-unit][data-module="4"]').click();
+          await new Promise(r => setTimeout(r, 60));
+          const b = document.querySelector('[data-board-assign-unit][data-module="4"]'); const out = b ? { disabled: b.disabled, text: b.textContent } : null;
+          if (b) b.click(); teacherAssignAllForUnit(4); return out; })()`);
+        fu.during = shown;
+        if (!shown || !shown.disabled || shown.text !== 'Assigning…') fail('forunit', 'the button while it runs: ' + JSON.stringify(shown));
+        for (let i = 0; i < 60; i++) { await sleep(100); if (await js(`boardAssignAllBusy === null && !document.querySelector('[data-board-forunit="4"]')`)) break; }
+        await sleep(600);
+        const res = await js(`(() => { const d = __store.get('config/class'), b0 = (${doc0}).activityBoard, b = d.activityBoard;
+          const in4 = Object.keys(b0).filter(id => b0[id].module === 4).length;
+          return { doc: JSON.stringify(d), fu: window.__fu, in4, got: ${JSON.stringify(want4)}.map(id => b[id] || null) }; })()`);
+        const d0 = JSON.parse(doc0), d1 = JSON.parse(res.doc);
+        fu.posBefore = res.in4; fu.got = res.got; fu.writes = res.fu.twc.length; fu.tx = res.fu.tx; fu.sets = res.fu.sets;
+        res.got.forEach((e, k) => { if (!e || e.module !== 4 || e.pos !== res.in4 + 1 + k) fail('forunit', want4[k] + ' landed at ' + JSON.stringify(e) + ', want { module: 4, pos: ' + (res.in4 + 1 + k) + ' }'); });
+        if (res.fu.twc.length !== 3 || res.fu.tx !== 3 || res.fu.sets !== 3) fail('forunit', `want 3 writes, each through teacherWriteConfig: ${res.fu.twc.length} teacherWriteConfig calls, ${res.fu.tx} transactions, ${res.fu.sets} config/class sets`);
+        if (res.fu.twc.some(w => w.keys.join() !== 'activityBoard' || w.base)) fail('forunit', 'a write was not a strict activityBoard patch: ' + JSON.stringify(res.fu.twc.map(w => w.keys)));
+        // Each patch names only the card it moved (appending re-packs nothing).
+        res.fu.twc.forEach((w, k) => { if (Object.keys(w.board || {}).join() !== want4[k]) fail('forunit', 'write ' + (k + 1) + ' sent ' + JSON.stringify(w.board) + ', want only ' + want4[k]); });
+        const changed = [...new Set(Object.keys(d0).concat(Object.keys(d1)))].filter(k => JSON.stringify(d0[k]) !== JSON.stringify(d1[k])).sort();
+        fu.changed = changed;
+        if (changed.join() !== 'activityBoard,configVersion') fail('forunit', 'config/class keys changed: ' + changed.join());
+        const otherRows = Object.keys(d0.activityBoard).filter(id => JSON.stringify(d0.activityBoard[id]) !== JSON.stringify(d1.activityBoard[id]));
+        if (otherRows.length) fail('forunit', 'board rows that were already there changed: ' + otherRows.join());
+        if (d1.configVersion !== d0.configVersion + 3) fail('forunit', 'configVersion ' + d0.configVersion + ' -> ' + d1.configVersion + ', want +3');
+        const after = await js(`(() => { const col = document.querySelector('[data-board-built]');
+          const groups = [...col.querySelectorAll('[data-board-forunit]')].map(g => g.dataset.boardForunit);
+          const sec = document.querySelector('.t-board-section[data-module="4"]');
+          const cards = sec ? ${JSON.stringify(want4)}.map(id => { const c = sec.querySelector('[data-board-card][data-id="' + id + '"]'); return c ? /Not published/.test(c.textContent) : null; }) : [];
+          return { groups, cards, inBuilt: ${JSON.stringify(want4)}.filter(id => col.querySelector('[data-board-card][data-id="' + id + '"]')), alerts: window.__alerts || [] }; })()`);
+        fu.after = after;
+        if (after.groups.join() !== '5') fail('forunit', 'Built groups after Assign all: ' + JSON.stringify(after.groups) + ', want only Unit 5');
+        if (after.inBuilt.length) fail('forunit', 'still in Built: ' + after.inBuilt.join());
+        if (after.cards.length !== 3 || after.cards.some(x => x !== true)) fail('forunit', 'the three in Unit 4, each Not published: ' + JSON.stringify(after.cards));
+        if (after.alerts.length) fail('forunit', 'an alert showed: ' + after.alerts[0]);
+        await js(`document.querySelector('.t-board-section[data-module="4"]').scrollIntoView({ block: 'start' })`); await sleep(150);
+        await shot('forunit-2-assigned-in-unit-4-1366x657');
+        // A student: the real loader over the doc the stub now holds, then the real visibility rule.
+        const stu = await js(`(async () => { const keepUser = currentUser; currentUser = { uid: 'stub-uid-01', email: 'student01@example.test' };
+          try { await loadClassConfig(); return ${JSON.stringify(want4)}.map(id => { const a = CLASS_ACTIVITIES.find(x => x.id === id);
+            return { assigned: !!caBoardView().assigned[id], visible: caIsVisible(a), dev: isDevBypassUser() }; }); }
+          finally { currentUser = keepUser; } })()`);
+        fu.student = stu;
+        if (stu.length !== 3 || stu.some(s => !s.assigned || s.visible || s.dev)) fail('forunit', 'a student page over that board: ' + JSON.stringify(stu) + ' (want assigned, not visible)');
+        // The list view tags the Unit 5 card that is still Built.
+        await js(`document.querySelector('[data-ta-board-back]').click()`); await sleep(300);
+        await js(`document.querySelector('[data-ta-filter="all"]').click()`); await sleep(150);
+        fu.listTag = await js(`(() => { const r = document.querySelector('[data-ta-pick][data-id="${five[0]}"]'); return r ? [...r.querySelectorAll('.ta-tag')].map(t => t.textContent) : null; })()`);
+        if (!fu.listTag || !fu.listTag.includes('Built for Unit 5')) fail('forunit', 'the list row of ' + five[0] + ' has tags ' + JSON.stringify(fu.listTag));
+        await js(`document.querySelector('[data-ta-filter="units"]').click()`); await sleep(100);
+      }
+      const e = errsSince(n0); if (e.length) fail('forunit', 'page error: ' + e[0]);
+      await size(1366, 768); await sleep(200);
+    }
     stats.widths = { at1366, at1920: wide };
     await xss('the end of the walk');
     const late = errsSince(0); if (late.length) fail('page', late.length + ' page error(s), first: ' + late[0]);
@@ -1658,6 +1763,7 @@ async function main() {
   if (stats.big) console.log(`  2560x1300: ${stats.big} view switches, the console at factor 1 with no sideways scroll, Live In-Class Games filling (1.874) and the next view back at 1; Student view's student site ${stats.studentView ? 'fills (' + stats.studentView + ') and is 1 at 1366x657' : 'NOT checked'}`);
   if (stats.usage) console.log(`  Usage at 1366x657: ${stats.usage.tools} tool rows equal to the stub worked out here under All (${stats.usage.openedAll} opened, the rest "0 students" last) and P7 (${stats.usage.openedP7} opened); the minutes read from the view's button; ${stats.usage.minRows} minutes rows in ${stats.usage.groups} periods sorted by minutes, each with the stub's numbers; 9 rho lines equal to a second implementation`);
   if (stats.spot) console.log(`  Week-later checks at 1366x657: P7 ${stats.spot.rows} rows of ${stats.spot.pool} who can be drawn (worked out here), the never-checked student first, the same list in a second tab; ${stats.spot.marks} marks and the summary (${stats.spot.checks} checks, ${stats.spot.held} held, ${stats.spot.skipped} skipped) worked out here, Undo, sizes 3 / 8 (${stats.spot.size8} rows), Draw again by fewest checks; different skills (${stats.spot.distinct}, each = the most possible); the explainer two sentences, the rest behind "How rows are picked"; P4 ${stats.spot.p4} row (the 7-day boundary); CAS empty; All asks for a period`);
+  if (stats.forUnit && stats.forUnit.got) console.log(`  Built for Unit N at 1366x657: groups ${JSON.stringify(stats.forUnit.groups)}; Assign all put ${stats.forUnit.got.length} cards at Unit 4 pos ${stats.forUnit.got.map(e => e && e.pos).join(', ')} after the ${stats.forUnit.posBefore} already there, in id order, in ${stats.forUnit.writes} teacherWriteConfig writes (${stats.forUnit.tx} transactions, ${stats.forUnit.sets} config/class sets), keys changed: ${stats.forUnit.changed.join(', ')}; a student page: ${stats.forUnit.student.filter(s => s.assigned && !s.visible).length} of ${stats.forUnit.student.length} assigned and not visible`);
   if (stats.sheet) console.log(`  Song builder Lyrics sheet row at 1366x657: ${stats.sheet.length} states (${stats.sheet.join(', ')}), no sideways scroll, inside the detail column`);
   if (stats.shots.length) console.log('  screenshots:\n    ' + stats.shots.join('\n    '));
   if (fails.length) { console.log(`\x1b[31m✗ ${fails.length} problem(s):\x1b[0m\n  ` + fails.join('\n  ')); process.exit(1); }
