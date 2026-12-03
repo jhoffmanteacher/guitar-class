@@ -208,10 +208,16 @@ async function main(){
       await sleep(600);
       const listed = await js(`document.querySelector(${JSON.stringify(CONSOLE.view)}).innerText`);
       check('the console lists it as uploaded and matching', listed.includes(ID) && CONSOLE.matches.test(listed), listed.slice(0, 300));
+      // Manage opens on its Students tab: show the Song files tab for the screenshots
+      await js(`(() => { const t = document.getElementById('tm-tab-songs'); if (t) t.click(); return !!t; })()`);
+      await sleep(300);
       await shot('console-song-files-en');
       const vbtn = await js(`(() => { const b = document.querySelector(${JSON.stringify(CONSOLE.verify)}); if (b) b.click(); return !!b; })()`);
       const verified = vbtn && await waitFor(`new RegExp(${JSON.stringify(CONSOLE.verified.source)}).test(document.querySelector(${JSON.stringify(CONSOLE.view)}).innerText)`, 20000);
       check('Verify passes on the uploaded file', !!verified);
+      // Remembered checks (2026-12-03): the pass is kept, so nothing is left for "Verify new"
+      const after = await js(`document.querySelector(${JSON.stringify(CONSOLE.view)}).innerText`);
+      check('after Verify new, the button reads "Verify new (0)" and the row keeps its ✓', /Verify new \(0\)/.test(after) && /✓/.test(after), after.slice(0, 300));
       await shot('console-song-files-verified-en');
     }
     // The files and pieces, not the console's own count.
@@ -416,5 +422,5 @@ function __okDoc(text, want){
 }
 /* The console's Song files view (teacher-songfiles.js): where it is, its file input, a Verify button, and the words
    that mean "uploaded and matching" / "verified". */
-const CONSOLE = { view: '#t-songfiles-block', toggle: '#t-songfiles-block [data-tsf-act="toggle"]', input: '#t-songfiles-block input[type=file][data-tsf-file]', verify: '#t-songfiles-block [data-tsf-act="verify-all"]', matches: /on the list, uploaded, matches/, verified: /Verified 1 of 1 song file/ };
+const CONSOLE = { view: '#t-songfiles-block', toggle: '#t-songfiles-block [data-tsf-act="toggle"]', input: '#t-songfiles-block input[type=file][data-tsf-file]', verify: '#t-songfiles-block [data-tsf-act="verify-new"]', matches: /on the list, uploaded, matches/, verified: /Verified 1 of 1 song file/ };
 process.exit(await main());

@@ -55,7 +55,14 @@
    not): before upload an awaiting row reads "on the site as a public file; upload it, then it can be switched";
    its upload is accepted and its head is the rules' shape; uploaded, it reads "uploaded, matches; ready to switch";
    a file not on the list and an awaiting name with one byte changed are refused and write nothing; Verify all over
-   awaiting-uploaded, awaiting-not-uploaded and an ordinary uploaded entry reads back the two uploaded ones. */
+   awaiting-uploaded, awaiting-not-uploaded and an ordinary uploaded entry reads back the two uploaded ones.
+
+   REMEMBERED CHECKS (2026-12-03; localStorage stubbed by a Map shared by two consoles = a reload on one computer):
+   before any Verify the rows read "not verified yet" and the button "Verify new (2)"; Verify new reads both and
+   remembers them; after a reload the rows read "✓ verified on this computer <date>" and Verify new reads nothing and
+   counts nothing; a new uploadedAt (an upload from elsewhere) makes only that song new; Re-check all reads every
+   song; a failed Verify, an upload here and Delete each forget a pass; a pass for other bytes, junk or broken JSON
+   counts as nothing; with storage blocked Verify new still works and this tab remembers what passed. */
 import { readFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -204,8 +211,13 @@ function makeDb(){
 }
 
 /* ── one console in a vm ── */
-function makeConsole(consoleSrc){
+/* `store` (a Map, optional): this browser's localStorage, shared by consoles that stand for the same computer (a
+   reload). 'throw' makes every localStorage call throw (storage blocked). Without it, localStorage keeps nothing. */
+function makeConsole(consoleSrc, store){
   const F = makeDb();
+  const ls = store === 'throw' ? { getItem(){ throw new Error('blocked'); }, setItem(){ throw new Error('blocked'); }, removeItem(){ throw new Error('blocked'); } }
+    : store ? { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => { store.set(k, String(v)); }, removeItem: k => { store.delete(k); } }
+    : { getItem: () => null, setItem() {}, removeItem() {} };
   const els = {};
   const mkEl = id => {
     const el = { id, dataset: {}, listeners: {}, paints: [], _html: '',
@@ -226,7 +238,7 @@ function makeConsole(consoleSrc){
   }
   const box = {
     console: { log() {}, warn() {}, error() {} }, setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {},
-    localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, sessionStorage: { getItem: () => null, setItem() {} },
+    localStorage: ls, sessionStorage: { getItem: () => null, setItem() {} },
     navigator: {}, location: { hash: '', search: '' }, crypto: globalThis.crypto, Blob, Audio,
     // window listeners are counted (W21: the batch's drop guard must be gone however the batch ends)
     addEventListener(t, f){ env.win.push([t, f]); },
@@ -433,6 +445,91 @@ async function runCases(consoleSrc){
   }
   done(c);
 
+  /* REMEMBERED CHECKS (2026-12-03): a pass is kept in this browser and counts while the store's head is the one it
+     passed against; Verify new reads only the rest; Re-check all reads every song. */
+  {
+    const KEY = 'gc-teacher-songfiles-verified';
+    const store = new Map();
+    const saved = () => { try{ return JSON.parse(store.get(KEY) || '{}'); }catch(e){ return { bad: true }; } };
+    const rowOf = (c, id) => ((c.block._html.match(/<tr>[\s\S]*?<\/tr>/g) || []).find(r => r.includes(`<td>${id}</td>`)) || '');
+    const clickAct = async (c, act) => { const btn = { disabled: false, dataset: { tsfAct: act } };
+      for(const fn of c.block.listeners.click || []) fn({ target: { closest: sel => sel === '[data-tsf-act]' ? btn : null } });
+      for(let i = 0; i < 3000 && c.run('teacherSfBusy'); i++) await new Promise(r => setTimeout(r, 2)); await settle(); };
+    /* a reload on the same computer: a new console, the same store and the same database */
+    const reload = async (from) => { const n = makeConsole(consoleSrc, store); register(n); for(const [k, v] of from.F.S) n.F.S.set(k, v); await managed(n); n.run('teacherSfOpen = true; teacherSfPaint()'); return n; };
+
+    c = makeConsole(consoleSrc, store); register(c); seedOther(c);
+    await uploaded(c);
+    c.run('teacherSfOpen = true; teacherSfPaint()');
+    ok(/Verify new \(2\)/.test(c.block._html) && /Re-check all/.test(c.block._html) && !/>Verify all</.test(c.block._html)
+      && /not verified yet/.test(rowOf(c, 'test-song')) && /not verified yet/.test(rowOf(c, 'other-song')),
+      'remembered: before any Verify, the button reads "Verify new (2)" beside "Re-check all", and both rows "not verified yet"');
+    let pr = c.F.st.pieceReads;
+    await clickAct(c, 'verify-new');
+    const s1 = saved();
+    ok(c.F.st.pieceReads - pr === 4 && /Verified 2 of 2/.test(c.block._html) && s1['test-song'] && s1['other-song'] && typeof s1['test-song'].sig === 'string' && s1['test-song'].at > 0 && /Verify new \(0\)/.test(c.block._html),
+      `remembered: Verify new (clicked) reads both songs (${c.F.st.pieceReads - pr} piece reads), remembers both in this browser and then reads "Verify new (0)"`);
+    done(c);
+
+    let c2 = await reload(c);
+    ok(/✓ verified on this computer [A-Z][a-z]{2} \d{1,2}/.test(rowOf(c2, 'test-song')) && /✓ verified on this computer/.test(rowOf(c2, 'other-song')) && /Verify new \(0\)/.test(c2.block._html),
+      'remembered: after a reload both rows read "✓ verified on this computer <date>" and the button "Verify new (0)"');
+    pr = c2.F.st.pieceReads; let w0 = c2.F.st.writes.length;
+    await clickAct(c2, 'verify-new');
+    ok(c2.F.st.pieceReads === pr && c2.F.st.writes.length === w0 && /Nothing new to verify: all 2 song files in the store passed a check on this computer/.test(c2.block._html),
+      `remembered: Verify new after the reload reads nothing and counts nothing (${c2.F.st.pieceReads - pr} piece reads, ${c2.F.st.writes.length - w0} writes) and says so`);
+
+    /* another computer uploaded test-song again: its head's uploadedAt is new */
+    c2.F.S.set('songFiles/test-song', { ...c2.F.S.get('songFiles/test-song'), uploadedAt: { seconds: 1999999999, nanoseconds: 0, toMillis(){ return 1999999999000; } } });
+    c2.run('teacherSfLoad()'); await settle();
+    ok(/not verified yet/.test(rowOf(c2, 'test-song')) && /✓ verified on this computer/.test(rowOf(c2, 'other-song')) && /Verify new \(1\)/.test(c2.block._html),
+      'remembered: a new upload from elsewhere (a new uploadedAt) makes only that song "not verified yet" ("Verify new (1)")');
+    pr = c2.F.st.pieceReads;
+    await clickAct(c2, 'verify-new');
+    ok(c2.F.st.pieceReads - pr === 3 && /Verified 1 of 1/.test(c2.block._html) && /Verify new \(0\)/.test(c2.block._html),
+      `remembered: Verify new then reads only that song (${c2.F.st.pieceReads - pr} piece reads, "Verified 1 of 1")`);
+    pr = c2.F.st.pieceReads;
+    await clickAct(c2, 'verify-all');
+    ok(c2.F.st.pieceReads - pr === 4 && /Verified 2 of 2/.test(c2.block._html), `remembered: Re-check all (clicked) reads every song again (${c2.F.st.pieceReads - pr} piece reads, "Verified 2 of 2")`);
+
+    /* a failed Verify forgets the pass; Verify new then picks the song up */
+    const p1 = c2.F.S.get('songFiles/test-song/pieces/1'); p1.data.u8[777] ^= 0x10;
+    await clickAct(c2, 'verify-all');
+    ok(!saved()['test-song'] && saved()['other-song'] && /✗/.test(rowOf(c2, 'test-song')) && /Verify new \(1\)/.test(c2.block._html), 'remembered: a failed Verify forgets that song\'s pass and keeps the other\'s ("Verify new (1)")');
+    p1.data.u8[777] ^= 0x10;
+    done(c2);
+
+    /* this tab's own upload of a song forgets its pass at once */
+    c2 = await reload(c2);
+    await clickAct(c2, 'verify-new');
+    ok(saved()['test-song'] && saved()['other-song'], 'remembered: both pass again');
+    c2.env.confirmAnswer = true;
+    await c2.run('teacherSfUpload')(fileOf(SONG, 125.5)); await settle(60);
+    ok(!saved()['test-song'] && saved()['other-song'] && /not verified yet/.test(rowOf(c2, 'test-song')), 'remembered: uploading a song again here forgets its pass ("not verified yet"); the other song keeps its pass');
+    /* Delete forgets too */
+    await c2.run('teacherSfDelete')('other-song'); await settle(150);
+    ok(!c2.F.S.has('songFiles/other-song') && !saved()['other-song'], 'remembered: Delete forgets the song\'s pass');
+    done(c2);
+
+    /* junk in the store: a pass for other bytes, a non-object, a broken JSON */
+    store.set(KEY, JSON.stringify({ 'test-song': { sig: 'nope', at: 5 }, 'other-song': 'x' }));
+    c2 = makeConsole(consoleSrc, store); register(c2); seedOther(c2);
+    await uploaded(c2); c2.run('teacherSfOpen = true; teacherSfPaint()');
+    ok(/Verify new \(2\)/.test(c2.block._html), 'remembered: a stored pass for another file, or a value that is not one, does not count ("Verify new (2)")');
+    store.set(KEY, '{not json');
+    c2.run('teacherSfPaint()');
+    ok(/Verify new \(2\)/.test(c2.block._html), 'remembered: a broken stored value counts as nothing passed');
+    done(c2);
+
+    /* storage blocked: Verify new still works, and this tab remembers what passed until it is closed */
+    c2 = makeConsole(consoleSrc, 'throw'); register(c2); seedOther(c2);
+    await uploaded(c2); c2.run('teacherSfOpen = true; teacherSfPaint()');
+    pr = c2.F.st.pieceReads;
+    await clickAct(c2, 'verify-new');
+    ok(c2.F.st.pieceReads - pr === 4 && /Verified 2 of 2/.test(c2.block._html) && /Verify new \(0\)/.test(c2.block._html), `remembered: with storage blocked, Verify new reads both (${c2.F.st.pieceReads - pr} piece reads) and this tab then reads "Verify new (0)"`);
+    done(c2);
+  }
+
   /* delete */
   c = makeConsole(consoleSrc); register(c); seedOther(c);
   await uploaded(c);
@@ -584,7 +681,7 @@ async function runCases(consoleSrc){
       `batch of 3: all 3 ready, written one file at a time, in order (${idsWritten(c)})`);
     const P = c.block.paints.join('\n');
     ok(['1 of 3: bat-a.mp3', '2 of 3: bat-b.mp3', '3 of 3: bat-c.mp3'].every(s => P.includes(s)), 'batch of 3: one progress line for the batch ("2 of 3: bat-b.mp3")');
-    ok(/Uploaded 3 of 3 files\. Press Verify all to read them back\./.test(c.block._html) && !refusedLis(c).length, 'batch of 3: the end says "Uploaded 3 of 3 files" and lists no refusal');
+    ok(/Uploaded 3 of 3 files\. Press Verify new to read them back\./.test(c.block._html) && !refusedLis(c).length, 'batch of 3: the end says "Uploaded 3 of 3 files" and lists no refusal');
     ok(c.F.st.pieceReads === 0 && !c.F.st.writes.some(w => w.path.startsWith('songFilesUsage/')) && c.run('teacherSfChecks.size') === 0, `batch of 3: nothing is verified for the teacher (${c.F.st.pieceReads} piece reads)`);
     ok(during === w0 + 2 && c.env.win.length === w0, `batch of 3: the off-zone drop guard is on during the batch (+${during - w0}) and gone after (${c.env.win.length - w0} left)`);
   }
@@ -998,6 +1095,11 @@ if(BREAKS){
     ['the file name not escaped', "`<td>${escHtml(String(src.file == null ? '—' : src.file))}</td>`", "`<td>${String(src.file == null ? '—' : src.file)}</td>`"],
     ['the id not escaped in data-tsf-id', 'data-tsf-id="${escAttr(id)}"', 'data-tsf-id="${id}"'],
     ['Verify not counted', 'try{ await songFileCount(db, songFileCost(entry.bytes)); }', 'try{ }'],
+    ['a remembered pass counts for any file', 'if(r && r.sig === sig && Number.isFinite(r.at) && r.at > 0) return r.at;', 'if(r && Number.isFinite(r.at) && r.at > 0) return r.at;'],
+    ['Verify new reads every song', '  const ids = teacherSfUnverified();\n', '  const ids = all;\n'],
+    ['a pass not remembered', '    if(r.ok) teacherSfRemember(id, r.sig);\n', ''],
+    ['a failed Verify keeps the pass', '    else if(!r.limit) teacherSfUnremember(id);\n', ''],
+    ['an upload here keeps the pass', '  if(r.ok) teacherSfForget(r.id);\n  teacherSfEnd(r.note);', '  if(r.ok) teacherSfChecks.delete(r.id);\n  teacherSfEnd(r.note);'],
     ['Delete without asking first', "if(!confirm(`Delete the song file", "if(false && !confirm(`Delete the song file"],
     ['Delete takes every song', "const ref = db.collection('songFiles').doc(id);\n    const batch = db.batch();", "const ref = db.collection('songFiles').doc(id);\n    const batch = db.batch(); batch.delete(db.collection('songFiles').doc('other-song'));"],
     ['leaving Manage does not stop the upload', "const stopped = () => teacherView !== 'manage';", 'const stopped = () => false;'],

@@ -13,7 +13,7 @@
        songFiles doc in the store, merged by id: id, file name, size, length,
        state, and a status (TEACHER_SF_STATUS below).
      - Upload (.mp3 files from the teacher's Mac: picked, or dropped on the drop zone, many at once since W21,
-       2026-11-17), Verify / Verify all, Delete.
+       2026-11-17), Verify / Verify new / Re-check all, Delete.
 
    MANY FILES (W21). Picked or dropped files go up ONE AT A TIME through the same path as one file
    (teacherSfUploadOne), so each is still taken only if it is exactly a file on the list. One progress line for
@@ -21,7 +21,7 @@
    and every file not uploaded with its reason (not on the list, wrong bytes, a connection problem…). A second
    drop while a batch runs is refused with a line; folders, files that are not .mp3 and an empty drop get one
    plain line each. Leaving Manage stops the batch as it stops one upload. Nothing is verified for the teacher:
-   Verify all stays his click. A dropped file's name is untrusted and is escaped wherever it is drawn. While a
+   Verify new stays his click. A dropped file's name is untrusted and is escaped wherever it is drawn. While a
    batch runs, a drop that misses the zone is swallowed (a window listener added at the batch's start and
    removed at its end, however it ends), so the dropped file never replaces the console in the tab.
 
@@ -56,6 +56,14 @@
    against the month with songFileCount(db, songFileCost(bytes)) (when that
    would pass the limit, it says so and reads nothing), then
    songFileReadPieces checks every piece and the SHA-256.
+
+   REMEMBERED CHECKS (Jonathan, 2026-12-03: "I have to verify all for every single song that's already been
+   verified"). A passed Verify is kept in THIS browser (localStorage TEACHER_SF_VERIFIED_KEY: id -> { sig, at }),
+   where sig is the stored head it passed against (SHA-256, size, pieces, uploadedAt). It counts only while the
+   store's head still has that sig, so a new upload (here, on another computer, or a built song's Import) makes the
+   song "not verified" again; this tab's own upload, a Delete and a failed Verify forget it at once. "Verify new"
+   reads only the songs on the list and in the store that have no such pass; "Re-check all" reads every one again.
+   Nothing about it is written to the class database (the rules' head shape is unchanged).
 
    A BUILT SONG'S AUDIO (not on the list) is shown as "Built song: <title>",
    checked against that song's audio entry (Verify works on it too); its LYRICS
@@ -113,7 +121,8 @@ let teacherSfNote = '';         // one line after an action (plain text)
 let teacherSfOpen = true;       // the list and the upload are shown: open from the start (Jonathan, 2026-11-17: he could not find the upload behind the Show button)
 let teacherSfRefused = [];      // after a batch: one plain-text line per file not uploaded ("<name>: <why>")
 let teacherSfDragOver = false;  // files are being dragged over the drop zone
-const teacherSfChecks = new Map();   // id -> { ok, text }: the last Verify
+const teacherSfChecks = new Map();   // id -> { ok, text, sig }: the last Verify in this tab
+const TEACHER_SF_VERIFIED_KEY = 'gc-teacher-songfiles-verified';   // this browser: id -> { sig, at } of a passed Verify
 
 function teacherSfEntry(id){
   if(typeof SONG_FILES !== 'undefined' && Object.prototype.hasOwnProperty.call(SONG_FILES, id)) return SONG_FILES[id];
@@ -144,6 +153,50 @@ function teacherSfStatus(id){
   if(!teacherSfHeadMatches(h, entry)) return 'differs';
   return teacherSfOnList(id) ? (teacherSfAwaiting(id) ? 'awaitMatch' : 'match') : 'built';
 }
+/* The stored head a Verify passed against: a new upload of the song changes it (uploadedAt is the server's time). */
+function teacherSfSig(h){
+  if(!h) return '';
+  const u = h.uploadedAt;
+  const at = u && typeof u.toMillis === 'function' ? u.toMillis()
+    : u && typeof u.seconds === 'number' ? u.seconds * 1000 + Math.floor((u.nanoseconds || 0) / 1e6)
+    : JSON.stringify(u === undefined ? null : u);
+  return [h.sha256, h.bytes, h.pieces, at].join('|');
+}
+function teacherSfSavedRead(){
+  let v = null;
+  try{ v = JSON.parse(localStorage.getItem(TEACHER_SF_VERIFIED_KEY) || 'null'); }catch(e){ v = null; }
+  return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+}
+function teacherSfSavedWrite(v){ try{ localStorage.setItem(TEACHER_SF_VERIFIED_KEY, JSON.stringify(v)); }catch(e){} }
+function teacherSfRemember(id, sig){
+  if(!TEACHER_SF_ID_RE.test(id) || !sig) return;
+  const v = teacherSfSavedRead();
+  v[id] = { sig, at: Date.now() };
+  teacherSfSavedWrite(v);
+}
+/* This browser's remembered pass only (a failed Verify keeps its ✗ line in this tab). */
+function teacherSfUnremember(id){
+  const v = teacherSfSavedRead();
+  if(Object.prototype.hasOwnProperty.call(v, id)){ delete v[id]; teacherSfSavedWrite(v); }
+}
+/* A new upload or a Delete: both this tab's last Verify and the remembered pass go. */
+function teacherSfForget(id){ teacherSfChecks.delete(id); teacherSfUnremember(id); }
+/* When the song in the store passed a Verify (remembered by this browser, or in this tab) against the head the store
+   has now: the time in ms (0 = this tab, time not kept), or null when it has not. */
+function teacherSfPassedAt(id){
+  const h = teacherSfHeads ? teacherSfHeads.get(id) : null;
+  const st = teacherSfStatus(id);
+  if(!h || !(st === 'match' || st === 'awaitMatch' || st === 'built')) return null;
+  const sig = teacherSfSig(h), saved = teacherSfSavedRead();
+  const r = Object.prototype.hasOwnProperty.call(saved, id) ? saved[id] : null;
+  if(r && r.sig === sig && Number.isFinite(r.at) && r.at > 0) return r.at;
+  const chk = teacherSfChecks.get(id);
+  return chk && chk.ok && chk.sig === sig ? 0 : null;
+}
+/* The songs Verify can read: on the list (or a built song's) and in the store. */
+function teacherSfVerifiable(){ return teacherSfIds().filter(id => teacherSfEntry(id) && teacherSfHeads && teacherSfHeads.has(id)); }
+/* Of those, the ones with no pass for the file the store has now: what "Verify new" reads. */
+function teacherSfUnverified(){ return teacherSfVerifiable().filter(id => teacherSfPassedAt(id) == null); }
 function teacherSfMb(n){ n = Number(n); return Number.isFinite(n) && n >= 0 ? (n / 1e6).toFixed(1) + ' MB' : '—'; }
 function teacherSfLen(s){
   s = Number(s);
@@ -169,6 +222,10 @@ function teacherSfRowHtml(id){
   const st = teacherSfStatus(id);
   const src = h || entry || {};
   const chk = teacherSfChecks.get(id);
+  const passedAt = !chk && entry && h ? teacherSfPassedAt(id) : null;
+  const chkNote = chk ? `${chk.ok ? '✓ ' : '✗ '}${escHtml(chk.text)}`
+    : passedAt ? `✓ verified on this computer ${escHtml(new Date(passedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}`
+    : entry && h && (st === 'match' || st === 'awaitMatch' || st === 'built') ? 'not verified yet' : '';
   const off = teacherSfBusy ? ' disabled' : '';
   const btn = (act, label) => `<button type="button" class="tg-seg-btn" data-tsf-act="${act}" data-tsf-id="${escAttr(id)}"${off}>${label}</button>`;
   return `<tr>`
@@ -177,7 +234,7 @@ function teacherSfRowHtml(id){
     + `<td style="white-space:nowrap">${escHtml(teacherSfMb(src.bytes))}</td>`
     + `<td>${escHtml(teacherSfLen(src.durationSec))}</td>`
     + `<td>${h ? escHtml(String(h.state == null ? '—' : h.state)) : '—'}</td>`
-    + `<td>${escHtml(TEACHER_SF_STATUS[st] + teacherSfOwnerText(st, id))}${chk ? `<div class="tg-note">${chk.ok ? '✓ ' : '✗ '}${escHtml(chk.text)}</div>` : ''}</td>`
+    + `<td>${escHtml(TEACHER_SF_STATUS[st] + teacherSfOwnerText(st, id))}${chkNote ? `<div class="tg-note">${chkNote}</div>` : ''}</td>`
     + `<td style="white-space:nowrap">${entry && h ? btn('verify', 'Verify') : ''}${h ? btn('delete', 'Delete') : ''}</td></tr>`;
 }
 function teacherSfBlockHtml(){
@@ -206,12 +263,13 @@ function teacherSfBlockHtml(){
      published 2026-11-14, so that is a school account or an outside account Jonathan allowed; the line says so
      (it said "upload real songs only after paste 2" until 2026-11-17). */
   html += `<div class="tg-note">Only school accounts, and the outside accounts you allowed, can read these files. The monthly limit counts only what the site itself downloads.</div>`;
-  html += `<div class="tg-note">The site's song recordings, kept in the class database and played only to signed-in accounts. Upload takes an .mp3 from this computer only if it is exactly a file on the site's list (same size and SHA-256). Verify reads a song back the way a Chromebook does and counts against this month's downloads.</div>
+  html += `<div class="tg-note">The site's song recordings, kept in the class database and played only to signed-in accounts. Upload takes an .mp3 from this computer only if it is exactly a file on the site's list (same size and SHA-256). Verify reads a song back the way a Chromebook does and counts against this month's downloads. A song that passed is remembered on this computer until it is uploaded again: Verify new reads only the others, Re-check all reads every song again.</div>
       <div class="tsf-drop${teacherSfDragOver ? ' tsf-drop-over' : ''}${busy ? ' tsf-drop-busy' : ''}" data-tsf-drop>
         <div class="tsf-drop-msg">${busy && teacherSfBusy === 'upload' ? 'Uploading: wait for these files to finish before dropping more.' : teacherSfDragOver ? 'Let go to upload these files.' : 'Drop .mp3 files here, as many as you like. They go up one at a time.'}</div>
         <label>Or pick them: <input type="file" accept=".mp3,audio/mpeg" multiple data-tsf-file${off}></label>
       </div>${status}
-      <div class="tg-note"><button type="button" class="tg-seg-btn" data-tsf-act="verify-all"${off}>Verify all</button>
+      <div class="tg-note"><button type="button" class="tg-seg-btn" data-tsf-act="verify-new"${off}>Verify new (${teacherSfHeads ? teacherSfUnverified().length : 0})</button>
+        <button type="button" class="tg-seg-btn" data-tsf-act="verify-all"${off}>Re-check all</button>
         <button type="button" class="tg-seg-btn" data-tsf-act="refresh"${off}>Refresh</button></div>`;
   if(!ids.length) return html + '<div class="t-loading">No song files: the site’s list is empty and the store holds none.</div>';
   return html + `<div class="tg-grid-wrap"><table class="tg-table"><thead><tr><th>Id</th><th>File</th><th>Size</th><th>Length</th><th>State</th><th>Status</th><th></th></tr></thead>`
@@ -278,6 +336,7 @@ function teacherSfClick(e){
   if(typeof teacherBsBusy !== 'undefined' && teacherBsBusy) return;   // a built-song import is writing (teacher-builtsongs.js)
   if(act === 'refresh'){ teacherSfNote = ''; teacherSfRefused = []; teacherSfLoad(); return; }
   if(act === 'reset'){ teacherSfReset(); return; }
+  if(act === 'verify-new'){ teacherSfVerifyNew(); return; }
   if(act === 'verify-all'){ teacherSfVerifyAll(); return; }
   if(act === 'verify'){ teacherSfVerify(String(id || '')); return; }
   if(act === 'delete'){ teacherSfDelete(String(id || '')); }
@@ -526,13 +585,13 @@ async function teacherSfUpload(file){
   if(pre){ teacherSfNote = pre.note; teacherSfPaint(); return; }
   teacherSfStart('upload');
   const r = await teacherSfUploadOne(file, line => { teacherSfProgress = line; teacherSfPaint(); }, null);
-  if(r.ok) teacherSfChecks.delete(r.id);
+  if(r.ok) teacherSfForget(r.id);
   teacherSfEnd(r.note);
 }
 /* Many files (W21, 2026-11-17): one at a time through teacherSfUploadOne, the same path as one file, so each is
    still taken only if it is exactly a file on the list. One progress line ("3 of 18: <file>"); a refused or
    failed file never stops the rest; leaving Manage does (the file being written stays "uploading", as with one
-   upload, and the rest are not tried). The end names every file not uploaded and why. Verify all stays the
+   upload, and the rest are not tried). The end names every file not uploaded and why. Verify new stays the
    teacher's click. `pre`: lines about what the drop left out (folders, files that are not .mp3). */
 async function teacherSfUploadFiles(files, pre){
   if(teacherSfBusy || !files.length) return;
@@ -549,7 +608,7 @@ async function teacherSfUploadFiles(files, pre){
       teacherSfProgress = head; teacherSfPaint();
       const r = await teacherSfUploadOne(files[i], line => { teacherSfProgress = `${head} (${line})`; teacherSfPaint(); }, seen);
       if(r.stop){ stopAt = i; stop = r; break; }
-      if(r.ok){ good++; seen.add(r.id); teacherSfChecks.delete(r.id); }
+      if(r.ok){ good++; seen.add(r.id); teacherSfForget(r.id); }
       else refused.push(`${name}: ${r.why}`);
     }
   }catch(e){
@@ -563,7 +622,7 @@ async function teacherSfUploadFiles(files, pre){
     lines.push(`Stopped: you left Manage at file ${stopAt + 1} of ${N} (${String(files[stopAt].name || 'a file')}). ${good} of ${N} went up before that; ${left === 1 ? 'that file was' : `that file and the ${left - 1} after it were`} not uploaded.`
       + (stop.wrote && stop.id ? ` ${stop.id} is NOT ready (it stays "uploading", which the site refuses to play).` : '') + ' Drop them again.');
   } else {
-    lines.push(`Uploaded ${good} of ${N} file${N === 1 ? '' : 's'}.${refused.length ? ` Not uploaded: ${refused.length} (listed below).` : ''}${good ? ' Press Verify all to read them back.' : ''}`);
+    lines.push(`Uploaded ${good} of ${N} file${N === 1 ? '' : 's'}.${refused.length ? ` Not uploaded: ${refused.length} (listed below).` : ''}${good ? ' Press Verify new to read them back.' : ''}`);
   }
   teacherSfRefused = refused;   // shown under the note until the next action (teacherSfStart) or Refresh
   teacherSfEnd(lines.join('\n'));
@@ -591,7 +650,7 @@ async function teacherSfVerifyOne(id){
     if(e && (e.code === 'missing' || e.code === 'bad')) return { ok: false, text: String(e.message || e.code) };
     throw e;
   }
-  return { ok: true, text: `read back whole: ${teacherSfPiecesOf(entry.bytes)} pieces and the SHA-256 match the list` };
+  return { ok: true, sig: teacherSfSig(h), text: `read back whole: ${teacherSfPiecesOf(entry.bytes)} pieces and the SHA-256 match the list` };
 }
 async function teacherSfVerifyIds(ids){
   if(teacherSfBusy) return;
@@ -604,15 +663,27 @@ async function teacherSfVerifyIds(ids){
     try{ r = await teacherSfVerifyOne(id); }
     catch(e){ r = { ok: false, text: 'could not read it: ' + teacherSfWhy(e) }; }
     teacherSfChecks.set(id, r);
+    /* A pass is remembered in this browser; a real failure forgets it (a read the month's limit stopped is no verdict). */
+    if(r.ok) teacherSfRemember(id, r.sig);
+    else if(!r.limit) teacherSfUnremember(id);
     done++; if(r.ok) good++;
     if(r.limit){ note = 'Stopped: this month’s song-download limit.'; break; }
   }
   teacherSfEnd(`Verified ${good} of ${done} song file${done === 1 ? '' : 's'}${note ? '. ' + note : '.'}`);
 }
 function teacherSfVerify(id){ return teacherSfVerifyIds([id]); }
+/* Re-check all: every song on the list (or a built song's) that is in the store, passed before or not. */
 function teacherSfVerifyAll(){
-  const ids = teacherSfIds().filter(id => teacherSfEntry(id) && teacherSfHeads && teacherSfHeads.has(id));
+  const ids = teacherSfVerifiable();
   if(!ids.length){ teacherSfNote = 'Nothing to verify: no song on the list is in the store.'; teacherSfPaint(); return; }
+  return teacherSfVerifyIds(ids);
+}
+/* Verify new: only the songs with no pass for the file the store has now (teacherSfPassedAt). */
+function teacherSfVerifyNew(){
+  const all = teacherSfVerifiable();
+  if(!all.length){ teacherSfNote = 'Nothing to verify: no song on the list is in the store.'; teacherSfPaint(); return; }
+  const ids = teacherSfUnverified();
+  if(!ids.length){ teacherSfNote = `Nothing new to verify: ${all.length === 1 ? 'the song file in the store' : `all ${all.length} song files in the store`} passed a check on this computer. Re-check all reads them again.`; teacherSfPaint(); return; }
   return teacherSfVerifyIds(ids);
 }
 
@@ -642,7 +713,7 @@ async function teacherSfDelete(id){
     for(let j = 0; j < TEACHER_SF_MAX_PIECES; j++) batch.delete(ref.collection('pieces').doc(String(j)));
     batch.delete(ref);
     await batch.commit();
-    teacherSfChecks.delete(id);
+    teacherSfForget(id);
     if(teacherSfHeads) teacherSfHeads.delete(id);
     teacherSfEnd(`${id} deleted.`);
   }catch(e){

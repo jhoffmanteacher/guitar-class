@@ -330,7 +330,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       if (r.awaiting) {
         console.log(`song-files: ${r.was ? 'updated' : 'added'} "${r.id}" in ${SONG_FILES_SRC} AWAITING SWITCH: ${e.file}, ${e.bytes} bytes, sha256 ${e.sha256.slice(0, 12)}…, ${e.durationSec} s by its frames${r.ffprobeSec !== null ? ` (ffprobe ${r.ffprobeSec.toFixed(3)} s)` : ''}`);
         console.log(`  the site still plays audio/${e.file}; nothing was copied, moved or deleted.`);
-        console.log(`  next: upload it in the console (Manage → Song files) and press Verify all. Step 3, later (docs/private-audio-step2.md):`);
+        console.log(`  next: upload it in the console (Manage → Song files) and press Verify new. Step 3, later (docs/private-audio-step2.md):`);
         console.log(`  node tools/song-files.mjs --switch ${r.id}; git rm audio/${e.file}; its SNIPPET_TRACKS path 'audio/${e.file}' -> 'private:${r.id}'; node tools/checks.mjs`);
         process.exit(0);
       }

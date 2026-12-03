@@ -43,7 +43,7 @@ The code from step 1 must be live on main first. The school-accounts rules (past
    it, then it can be switched".
 2. Drop the 18 mp3 files from the Mac's site folder (`audio/`) on the drop zone. Upload takes only a file whose
    bytes are on the list.
-3. Press **Verify all**. Each of the 18 rows must show ✓ and read "uploaded, matches; ready to switch (the site
+3. Press **Verify new** (it reads only the songs that have not passed a check on this computer; **Re-check all** reads every one). Each of the 18 rows must show ✓ and read "uploaded, matches; ready to switch (the site
    still plays the public file)". The line must say "Verified 18 of 18" (more if other songs are in the store).
 4. Tell Claude it is done. Claude cannot see the store, so this report is the go-ahead for step 3.
 
