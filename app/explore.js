@@ -3,8 +3,8 @@
    checklist→lesson jumps, Songs hub, site search
    ══════════════════════════════════════════════ */
 
-/* "Keep going" footer for each set tab-panel: the bottom of a long ladder
-   used to be a dead end — you had to scroll back up to continue. */
+/* "Keep going" footer for each set tab-panel, so the bottom of a long ladder
+   is not a dead end. */
 function panelFooter(w, tab){
   const btn = (labelHtml, onclick) =>
     `<button type="button" class="panel-next-btn" onclick="${onclick}">${labelHtml} &rarr;</button>`;
@@ -29,8 +29,8 @@ function panelFooter(w, tab){
 }
 
 /* Switch a set's panel from anywhere — the rail, the footer buttons, skill
-   jumps, search deep links. The single entry point since the hidden tab bar
-   was removed; the rail reads the active state back off .tab-panel.active. */
+   jumps, search deep links. The single entry point; the rail reads the active
+   state back off .tab-panel.active. */
 function switchTabById(wid, tab, keepScroll){
   const panel = document.getElementById(`${wid}-${tab}`);
   const wrap = panel && panel.closest('.week-panel');
@@ -56,16 +56,16 @@ function switchTabById(wid, tab, keepScroll){
      steps, so the lesson chrome hides while it's showing. */
   wrap.classList.toggle('on-checklist', tab === 'checklist');
   if(typeof syncRailStations === 'function') syncRailStations();   // mirror onto the rail
-  /* Scroll the panel we just opened to the top. This used to target the tab
-     bar and fall back to the panel — but the bar was display:none, so
-     scrollIntoView() silently did nothing and "Next: My skills checklist" at
-     the bottom of a long ladder left the student stranded at the bottom. */
+  /* Scroll the panel we just opened to the top. Targeting the (display:none)
+     tab bar would make scrollIntoView() do nothing and leave a student who
+     tapped "Next: My skills checklist" stranded at the bottom of a long
+     ladder. */
   if(!keepScroll) panel.scrollIntoView({ block: 'start', behavior: scrollBehavior() });
 }
 
 /* Does any step in this set teach set-skill number n (and if so, in which
    half of the ladder)? Steps tag themselves with skills:[n] in the module
-   data. The letter is now only used as a "yes, it's taught here" answer —
+   data. The letter is only used as a "yes, it's taught here" answer —
    both halves render into the same panel.
    Walks what the ladder RENDERS (lessonGroups → visibleSections, then
    visibleSteps), not the raw arrays: a hidden step, a hidden section or a
@@ -107,8 +107,8 @@ function showSkillLesson(wid, n){
 /* Deep-link to one step (used by search results): activate module + set,
    open the lesson ladder, scroll + flash the step. Addressed by the section's
    STORAGE namespace (`b-sec3`, `c-sec0`, or a bare `b` for a section-less
-   station), never by DOM position: the ladder now runs both stations' sections
-   through one panel, so position no longer identifies a section. */
+   station), never by DOM position: the ladder runs both stations' sections
+   through one panel, so position does not identify a section. */
 async function jumpToStep(moduleNum, wid, station, secIdx, stepIdx){
   if(await gatedJumpGuard(moduleNum, wid)) return;
   const sel = document.getElementById('module-select');
@@ -132,7 +132,7 @@ async function jumpToStep(moduleNum, wid, station, secIdx, stepIdx){
    The reading column is its own scroll container (.main / #main-content, see
    "Two panes, two scrollbars" in styles.css), so window.scrollTo no longer
    moves the lesson — the document itself never scrolls while the app shell is
-   up. Everything that used to scroll "the page" goes through here instead.
+   up. Everything that scrolls "the page" goes through here.
    Falls back to the window for the teacher dashboard and the auth wall, which
    live outside the locked shell and still scroll normally. */
 function scrollPane(){
@@ -157,7 +157,7 @@ function initBackToTop(){
     const y = main ? main.scrollTop : window.scrollY;
     btn.classList.toggle('show', y > 600);
   };
-  /* capture:true — the scroll events that matter now fire on .main, and
+  /* capture:true — the scroll events that matter fire on .main, and
      scroll doesn't bubble, so a listener bound to window only sees them on
      the way down. */
   window.addEventListener('scroll', onScroll, { passive: true, capture: true });
@@ -189,9 +189,9 @@ function closeTopPanels(except){
 }
 
 /* Picking a Set or Module review from the rail while Songs/Search/Games is
-   open used to silently switch the set underneath the still-open panel — the
-   click "did nothing" as far as the student could see. Close whichever panel
-   is covering the page and scroll up so the new set is actually visible. */
+   open would silently switch the set underneath the still-open panel — the
+   click would "do nothing" as far as the student could see. Close whichever
+   panel is covering the page and scroll up so the new set is visible. */
 function leaveTopPanelForSet(){
   const covering = ['games-screen', 'search-panel', 'songs-screen', 'my-progress-screen', 'class-activities-screen', 'live-quiz-screen']
     .some(id => { const el = document.getElementById(id); return el && !el.hasAttribute('hidden'); });
@@ -214,10 +214,8 @@ function ensureAllModuleData(){
 /* ── ♪ Songs hub: every song on the site, deduped, core six first ──
    An explore page in the main column (#songs), like its three rail
    neighbours — see EXPLORE_PAGES. */
-/* Tapping the rail row for the page you're already on used to CLOSE it
-   (these were close buttons too, back when the pages had a Back button) —
-   which sent the student to Modules. Now a second tap keeps the page and
-   scrolls it to the top (navigability round 2, 2026-09-23). */
+/* Tapping the rail row for the page you're already on keeps the page and
+   scrolls it to the top; closing it would send the student to Modules. */
 function toggleSongsHub(){
   const screen = document.getElementById('songs-screen');
   if(!screen) return;
@@ -247,10 +245,10 @@ function openSongsScreen(){
   renderSongsHub();
 }
 let songsSortKey = 'default';
-/* "Date added" (2026-11-23): a song's date is its `added` ('YYYY-MM-DD'). Every coded song entry in the module
+/* "Date added": a song's date is its `added` ('YYYY-MM-DD'). Every coded song entry in the module
    data has one (the day it first entered the data, from git; checks.mjs 1fa), and so has every card with `library`
    (class-activities.js, LIBRARY). A built song's is the day of its last Import or Publish (savedAt, read by
-   app/builtsongs.js). Anything without one, such as a built song the device copy kept from before that date
+   app/builtsongs.js). Anything without one, such as a built song the device copy kept from before the date
    existed, counts as SONG_ADDED_DEFAULT. */
 const SONG_ADDED_DEFAULT = '2026-11-20';
 function songAddedOf(x){ const d = x && x.added; return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : ''; }
@@ -268,11 +266,9 @@ async function renderSongsHub(){
      when `a`'s is a local mp3 and `b`'s is a YouTube jam track; otherwise
      `a`'s. A Core row's one backing link is "Backing track for solos", and
      solo work uses the YouTube jam tracks — the course mp3s are
-     rhythm-stripped play-alongs (song-facts). Until the 2026-10-12 Module
-     4/5 swap "first one met" got this right by luck: the pentatonic list
-     (then Module 4) came before Open Chords, whose "Let It Be" entry carries
-     the rhythm-stripped mp3. Choose by the kind of track, not by which
-     module number comes first. */
+     rhythm-stripped play-alongs (song-facts). Open Chords' "Let It Be" entry
+     carries the rhythm-stripped mp3, so choose by the kind of track, not by
+     which module number comes first. */
   const isLocalAudio = u => /\.(mp3|m4a|ogg|wav)(\?|$)/i.test(u || '');
   const backingOf = (a, b) => (b.backingUrl && (!a.backingUrl || (isLocalAudio(a.backingUrl) && !isLocalAudio(b.backingUrl)))) ? b : a;
   const noteSong = (song, moduleNum) => {
@@ -285,8 +281,7 @@ async function renderSongsHub(){
        backingUrl — so keeping the first entry whole dropped every core
        song's backing track from the hub, the only place Module 5's "pick a
        core song's track" card can send a student. Carry it forward onto a
-       copy; never mutate the module data.
-       Found 2026-09-25. */
+       copy; never mutate the module data. */
     else { const bk = backingOf(e.song, song); if(bk !== e.song) e.song = { ...e.song, backingUrl: bk.backingUrl, backingKey: bk.backingKey }; }
     /* Every copy of a song carries the date it first entered the data (checks.mjs 1fa holds them equal); the
        kept entry takes the EARLIEST one met all the same, whichever copy the code above kept. */
@@ -299,24 +294,21 @@ async function renderSongsHub(){
   Object.keys(MS).forEach(m => MS[m].forEach(sg => noteSong(sg, Number(m))));
   const entries = [...byName.values()];
   entries.sort((a, b) => (b.song.core === true) - (a.song.core === true) || a.song.name.localeCompare(b.song.name));
-  /* Two-tier layout (2026-07-23): the six Core thread songs pinned in their
+  /* Two-tier layout: the six Core thread songs pinned in their
      own card on top, then the Choice menu split into collapsible difficulty
-     groups by the module where each song FIRST appears. Jonathan picked the
-     difficulty axis over language grouping after a mockup comparison.
-     Module Focus songs (core:true, type:'Focus') live inside the groups and
+     groups by the module where each song FIRST appears. Module Focus songs (core:true, type:'Focus') live inside the groups and
      keep their tag; the student-request row (request:true) renders last. */
   const isCoreSix = e => e.song.core === true && e.song.type !== 'Focus';
   const firstMod = e => Math.min(...e.modules);
-  /* Core order (Jonathan, 2026-10-05): the three songs with a whole-song
-     Play Along card lead, in this order; the rest follow alphabetically.
-     Seven Nation Army moved to the top 2026-10-07 (Jonathan). */
+  /* Core order: the three songs with a whole-song
+     Play Along card lead, in this order; the rest follow alphabetically. */
   const CORE_FIRST = ['seven-nation-army', 'all-along-the-watchtower', 'the-cure'];
   const coreRank = e => { const i = CORE_FIRST.indexOf(songJourneySlug(e.song)); return i < 0 ? CORE_FIRST.length : i; };
   const coreEntries = entries.filter(isCoreSix).sort((a, b) => coreRank(a) - coreRank(b));
   const requestEntries = entries.filter(e => !isCoreSix(e) && e.song.request === true);
   const rest = entries.filter(e => !isCoreSix(e) && e.song.request !== true);
-  /* The groups follow CONTENT, not a run of module numbers (2026-10-12):
-     Open Chords moved ahead of the pentatonic scales, so the single-note
+  /* The groups follow CONTENT, not a run of module numbers:
+     Open Chords come ahead of the pentatonic scales, so the single-note
      group is Modules 1–3 plus the pentatonic Module 5, and the chord group
      is Open Chords (Module 4) plus 6–8. A plain "≤ 4" split would have
      swapped nine Choice songs between the two groups. Each `sub` names the
@@ -329,7 +321,7 @@ async function renderSongsHub(){
     { title: t('hub.groupChords'), sub: t('hub.groupStartAnd', {a: 4, b: '6–8'}), match: e => CHORD_MODS.includes(firstMod(e)) },
     { title: t('hub.groupAdv'),    sub: t('hub.groupStart', {a: 9, b: 12}),       match: e => firstMod(e) >= 9 },
   ].map(g => ({ ...g, entries: rest.filter(g.match) })).filter(g => g.entries.length);
-  /* Sort bar for the Choice menu (Jonathan, 2026-11-20): Level keeps the
+  /* Sort bar for the Choice menu: Level keeps the
      difficulty groups; Title, Artist and Date added show one flat list.
      Date added: newest first, then title (songAddedOf, SONG_ADDED_DEFAULT above). */
   const nameOf = e => tf(e.song, 'name');
@@ -353,7 +345,7 @@ async function renderSongsHub(){
     /* Index-based handlers: song names with apostrophes (Sweet Child O'
        Mine…) break when inlined into onclick. */
     const vids = [];
-    /* The six Core songs are tiles since Look 1, Part 3 (tile(), below:
+    /* The six Core songs are tiles (tile(), below:
        Play Along or Song Journey as the main button, the backing track and
        the Song Journey small). Rows are the Choice menu and requests only. */
     if(sg.journeyUrl) vids.push(`<button class="song-vid-btn journey" onclick="songsHubVid(${idx},'journey')" title="${escAttr(t('songs.oneSongLayers'))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.15em"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M5 8c0 6 14 2 14 8"/></svg> ${t('songs.songJourney')}</button>`);
@@ -370,8 +362,7 @@ async function renderSongsHub(){
       ${tagHtml}</div>`;
   };
   const renderRows = list => list.map(row).join('');
-  /* The six Core songs as tiles, three to a row (Look 1, Part 3, Jonathan,
-     2026-11-17): a colour block (decoration, aria-hidden), the title and the
+  /* The six Core songs as tiles, three to a row: a colour block (decoration, aria-hidden), the title and the
      artist (the song's name split at " — "), ONE main button and the other
      links small under it (songsCoreActsHtml). Same order (CORE_FIRST, then
      A-Z), same index into songsHubList as the rows had. */
@@ -393,28 +384,23 @@ async function renderSongsHub(){
     : groups.map((g, gi) =>
     `<div class="sh-group${gi === 0 ? ' open' : ''}"><button type="button" class="sh-group-head" aria-expanded="${gi === 0}" onclick="toggleHubGroup(this)"><span>${g.title}</span><span class="sh-group-sub">${g.sub}</span><span class="sh-group-count">${t('hub.groupCount', {n: g.entries.length})}</span></button><div class="sh-group-body">${renderRows(g.entries)}</div></div>`).join(''));
   const requestHtml = requestEntries.length ? `<div class="card">${renderRows(requestEntries)}</div>` : '';
-  // The Mood Chart row that sat here was removed 2026-10-02 (Jonathan). The
-  // page itself, mood-chart.html, still ships — nothing on the site links it.
   /* #sr-slot: "Request a song" and the student's own requests (app/songrequests.js).
-     Since Look 1, Part 3 (2026-11-17) it sits in the page's top bar beside the
-     title (same words and behaviour); one #sr-slot on the page, so an old one
-     is removed first. The student's own requests go in #sr-list-slot at the top
-     of the page (srPaint), not in the bar. Without the bar both stay at the
-     top of the page as before. */
+     It sits in the page's top bar beside the title; one #sr-slot on the page,
+     so an old one is removed first. The student's own requests go in
+     #sr-list-slot at the top of the page (srPaint), not in the bar. Without
+     the bar both stay at the top of the page. */
   document.querySelectorAll('#sr-slot').forEach(el => el.remove());
   const srBar = document.querySelector('#songs-screen .page-topbar');
   if(srBar) srBar.insertAdjacentHTML('beforeend', '<div class="sr-box sr-box--bar" id="sr-slot" hidden></div>');
-  /* The legend's dots are on the Choice menu's rows only since the Core songs
-     became tiles (Look 1, Part 3), so it sits just above that menu. */
+  /* The legend's dots are on the Choice menu's rows only (the Core songs are
+     tiles), so it sits just above that menu. */
   const legendHtml = `<div class="legend"><div class="leg"><div class="dot dc" style="margin-top:0"></div>${t('hub.legendCore')}</div><div class="leg"><div class="dot dch" style="margin-top:0"></div>${t('hub.legendChoice')}</div></div>`;
   p.innerHTML = `${srBar ? '<div class="sr-box" id="sr-list-slot" hidden></div>' : '<div class="sr-box" id="sr-slot" hidden></div>'}
     ${coreHtml}<div class="sh-lib-slot">${songsLibraryHtml()}</div>${legendHtml}${groupsHtml}${requestHtml}`;
   if(typeof srLoad === 'function') srLoad();
 }
 /* "More Play Along songs" — the song library (see caIsLibrarySong), between
-   the Core songs and the Choice menu. A song list (Jonathan, 2026-12-02 evening: "use song list", mockup B of three; the
-   song cards of mockup A, 2026-12-02, lasted one evening; before them, the one wrapping row of buttons of Look 1,
-   Part 3, 2026-11-17): a table, one row per SONG: a round Play Along button, the title ("New" for a song added in
+   the Core songs and the Choice menu. A song list: a table, one row per SONG: a round Play Along button, the title ("New" for a song added in
    the last SONGS_LIB_NEW_DAYS days), the artist, the chords, the date added, a check once the card is done.
    - One song, two cards (Las Mañanitas: the chord ladder ca-34 and the Play Along ca-35): one row. Its Play
      Along button opens the card with a practice card (`card`), the other is a small link under the title ("Chord practice" for a
@@ -426,8 +412,7 @@ async function renderSongsHub(){
      760px the artist moves under the title and the Added column is left out. Kept while the page is open, never
      stored: a reload opens on Title and All (checks.mjs 1ch pins the default).
    Every click still goes through songsLibraryOpen (the song-open count).
-   This is NOT the "Play Along with the TAB/Chords" list removed 2026-10-05
-   (every part card, Core songs included); Core songs still open only from
+   This is NOT a list of every part card: Core songs open only from
    their own tiles, and only `library: true` cards are listed here. */
 const SONGS_LIB_SORTS = ['title', 'artist', 'added', 'chords'];
 const SONGS_LIB_NEW_DAYS = 7;
@@ -553,10 +538,8 @@ function toggleHubGroup(btn){
    (view:'card' with card.wholeSong) — once it is released: caIsVisible()
    (placed, dated and arrived, not hidden or retired), or switched to "Play
    Along now" on the console board (caIsPlayAlongOnly()). A song with no such
-   card shows no Play Along link at all (Jonathan: leave it out). The separate
-   "Play Along with the TAB/Chords" section that listed every part card at the
-   top of the page is gone (Jonathan, 2026-10-05: the Core list is the only
-   place); part cards live on In-Class Activities.
+   card shows no Play Along link at all. The Core list is the only place;
+   part cards live on In-Class Activities.
 
    A tap opens the card WHERE IT LIVES, #class-activities/<id>, through the
    same deep link the console's Copy link hands out. One copy of the card,
@@ -572,7 +555,7 @@ function songsPlayAlongCard(slug, layer){
     && (!layer || Number(a.journeyLayer) === Number(layer)));
   return cards.sort((x, y) => (caNumber(y) || 0) - (caNumber(x) || 0))[0] || null;
 }
-/* Play-along first (Jonathan, 2026-10-06): a link to a song opens its
+/* Play-along first: a link to a song opens its
    whole-song practice card when students can open one for that layer, and
    the Song Journey page when they can't. Decided at the CLICK, not at render
    time — the class config (dates, Play Along now) can land after the page
@@ -593,7 +576,7 @@ function songsPlayAlongBtn(slug){
   const done = classActivities[a.id] === true;
   return `<button type="button" class="song-vid-btn sh-play-btn${done ? ' done' : ''}" onclick="songsHubOpenCard('${escAttr(a.id)}')"><span class="svb-play">&#x25B6;</span>${t('hub.playAlong')}${done ? ` <svg class="sh-play-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${escAttr(t('hub.playAlongDone'))}"><path d="M5 12.5l4.5 4.5L19 7"/></svg>` : ''}</button>`;
 }
-/* A Core tile's buttons (Look 1, Part 3): ONE main button, Play Along when
+/* A Core tile's buttons: ONE main button, Play Along when
    songsPlayAlongCard() finds a card now, else Song Journey; under it, small,
    the backing track for solos and (when the main button is Play Along) the
    Song Journey. Never two main buttons, never a Play Along that opens
@@ -614,9 +597,8 @@ function songsHubOpenCard(id){
   caSongFullscreen((window.CLASS_ACTIVITIES || []).find(x => x.id === id));   // a play-along opens in full screen
   goExploreHash('class-activities/' + id);
 }
-/* Song popularity (Jonathan, 2026-11-01: a counter on the teacher dashboard
-   for how many times each of the extra play-along songs is clicked; he chose
-   "students + total opens"). A click on a "More Play Along songs" row — the
+/* Song popularity (a counter on the teacher dashboard for how many times
+   each of the extra play-along songs is clicked). A click on a "More Play Along songs" row — the
    name or Play Along — adds 1 to songOpens[id] in the student's OWN progress
    doc with increment(): atomic (two tabs never overwrite each other) and never
    part of flushSave()'s payload, so a failed progress load cannot wipe it
@@ -630,7 +612,7 @@ function songsLibraryOpen(id){
       db.collection('progress').doc(currentUser.uid)
         /* name/email ride along, as flushSave() sends them on every save: a
            doc that a click creates (a new student whose first progress read
-           failed) must not show as a nameless row in the console (review R1-3). */
+           failed) must not show as a nameless row in the console. */
         .set({ name: currentUser.displayName || '', email: currentUser.email || '', songOpens: { [String(id)]: firebase.firestore.FieldValue.increment(1) } }, { merge: true })
         .catch(() => {});
   } catch(e) {}
@@ -814,9 +796,7 @@ async function buildSearchIndex(){
   SETS.forEach(w => { if(w.moduleNum === 1 && w.songs) w.songs.forEach(sg => indexSong(sg, 1, w.id)); });
   const MS2 = globalThis.MODULE_SONGS || {};
   Object.keys(MS2).forEach(m => (MS2[m] || []).forEach(sg => indexSong(sg, Number(m), null)));
-  /* In-Class Activities (navigability work order 2026-09-23, item 3) — the
-     section students use most was the one Find never looked at: "Happy
-     Birthday" found module steps and Songs-hub rows, never #1, #2 or #13.
+  /* In-Class Activities — the section students use most, so Find indexes it.
      One entry per VISIBLE card (same caIsVisible gate the page uses, so a
      search can't leak an unposted activity): the "#N - Title", the intro's
      first sentence and every step label, both languages in the haystack.
@@ -942,10 +922,9 @@ function ensureSearchIndex(){
 function runSearch(q){
   const res = document.getElementById('search-results');
   if(!res) return;
-  /* A language switch drops the index (gc-langchange) under an open panel,
-     and only openSearchPanel used to rebuild it — typing did nothing until
-     the panel was closed and reopened. Rebuild here, then run what is in
-     the box by then. */
+  /* A language switch drops the index (gc-langchange) under an open panel;
+     rebuild it here, so typing works without closing and reopening the
+     panel, then run what is in the box by then. */
   if(!searchIndex){
     res.innerHTML = `<div class="coach-tip" data-i18n="search.gettingReady">${escHtml(t('search.gettingReady'))}</div>`;
     ensureSearchIndex().then(() => {
@@ -976,9 +955,8 @@ function runSearch(q){
       scored.push({ e, score: e.chords.length });
     }
   } else {
-    /* Rank rather than take-the-first-400: the old loop broke out of the scan
-       as soon as it had 400 hits, so a common word like "chord" never reached
-       the later modules at all. The index is a few thousand short strings —
+    /* Rank rather than take-the-first-400: stopping the scan at 400 hits would
+       mean a common word like "chord" never reached the later modules. The index is a few thousand short strings —
        scanning all of it costs under a millisecond. */
     const KIND_BONUS = { activity: 3, song: 3, skill: 2, set: 2, step: 0 };
     const rank = (e, needAll) => {
@@ -1103,10 +1081,7 @@ async function searchGoSet(moduleNum, wid){
       URL, browser Back exits (the games-screen pattern, in the site's normal
       look). Decision + full-page treatment for My progress: 2026-07-23. ── */
 /* Keep practicing is a section inside My progress (openMyProgressScreen),
-   not its own page, since 2026-09-12 (Today-first work order, Phase 2) —
-   see the retired toggleKeepPracticing/openKeepPracticingScreen/
-   closeKeepPracticingScreen/kpClosePanel in git history. renderKeepPracticing
-   itself is unchanged; only its caller and its host page moved. */
+   not its own page. */
 async function renderKeepPracticing(){
   const bodyEl = document.getElementById('keep-practicing-body');
   if(!bodyEl) return;
@@ -1141,7 +1116,7 @@ async function renderKeepPracticing(){
 }
 
 /* ── 🗓️ Daily Review (spaced review): a section inside My progress (see
-   Keep practicing above) — not its own page since 2026-09-12. Four
+   Keep practicing above) — not its own page. Four
    already-earned skills (progress==='gotit'), preferring ones outside the module the
    student is currently in (those are already in rotation) and weighted
    toward whichever has gone longest without a rep. This is the retention
@@ -1257,8 +1232,8 @@ function srCheckComplete(ids){
   saveGames();
   awardArcadeXp(false);
 }
-// My progress is the merged page now (openMyProgressScreen) — check ITS
-// hidden state, not a standalone Daily Review screen, which no longer exists.
+// My progress is the merged page (openMyProgressScreen) — check ITS
+// hidden state; there is no standalone Daily Review screen.
 function srRefreshIfOpen(){
   const screen = document.getElementById('my-progress-screen');
   if(screen && !screen.hasAttribute('hidden') && typeof renderDailyReview === 'function') renderDailyReview();
@@ -1318,11 +1293,7 @@ async function renderDailyReview(){
 }
 /* ── 📊 My progress: Daily Review, then Keep practicing, then done/total for
    every module + a total mastered count — three sections, one full-screen
-   page, #my-progress in the URL, Back exits. Merged 2026-09-12 (Today-first
-   work order, Phase 2, nav collapse); see the retired toggleDailyReview/
-   openDailyReviewScreen/closeDailyReviewScreen/srClosePanel and
-   toggleKeepPracticing/openKeepPracticingScreen/closeKeepPracticingScreen/
-   kpClosePanel in git history. ── */
+   page, #my-progress in the URL, Back exits. ── */
 // Second tap scrolls to the top — see toggleSongsHub.
 function toggleMyProgress(){
   const screen = document.getElementById('my-progress-screen');
@@ -1365,7 +1336,7 @@ function renderMyProgress(){
     const { done, total } = moduleCompletion(m);
     totalDone += done; totalAll += total;
     const pct = total ? Math.round(done / total * 100) : 0;
-    /* The module name opens that module (navigability round 2, 2026-09-23)
+    /* The module name opens that module
        — same path as the Songs hub's module links (songHubGoModule). A
        locked module opens the same way the picker would open it. */
     return `<div style="padding:10px 0;border-bottom:1px solid var(--border)">
@@ -1391,7 +1362,7 @@ function renderMyProgress(){
    EXPLORE_PAGES). Which activities a student sees is set on the teacher
    console: the board, release dates, Hidden, Who, Archive and Delete
    (caIsVisible, app/activities-2.js). Own lightweight renderer (not the .dp
-   station-card builder — see the work order this shipped from): activities
+   station-card builder): activities
    are simple enough that reusing the station machinery would drag in focus
    mode, the footer gate and stepper logic for no benefit. */
 // Second tap scrolls to the top — see toggleSongsHub. An open card stays open.
@@ -1423,7 +1394,7 @@ function caClosePanel(keepFocus){
   /* Same reasoning for an exit check mid-run: its stimulus auto-plays, so
      closing the screen while a line is sounding would leave the notes
      ringing over whatever the student opened next.
-     stopCardAudio(), not stopAllDemoAudio() (2026-09-19): notes ringing out
+     stopCardAudio(), not stopAllDemoAudio(): notes ringing out
      of a screen that is gone are this page's mess to clean up, but the FAB
      metronome belongs to the student and rides along to whatever they open
      next — it is on every screen, with its own Stop. fab-tools.js already

@@ -343,7 +343,7 @@ function fgEnd(sid){
      drill: { type:'shuffle', string:'lowE'|'A'|…, rounds:10, seconds:3,
               maxFret:12, pile:'naturals'|'sharps', skill:'m2w1-s3' }
 
-   Design calls (Jonathan, 2026-07-25):
+   Design calls:
    - TAP THE NOTE NAME, not 4-choice and not the mic. The whole pile is on
      screen (7 naturals, or 12 with sharps), so it stays recall rather than
      a 1-in-4 guess — Fret Zap already owns the multiple-choice version.
@@ -374,7 +374,7 @@ function sdBox(key){ return document.getElementById('sdr-' + key); }
    share one key on purpose — a 3-second best counts toward the 5-second
    check-off. But the class activities' warm-up decks give 8 seconds
    (class-activities.js, `seconds: 8`), and drillGateBest() reads this same
-   key, so a 10/10 at 8 seconds used to open the "I've got it" gate on a
+   key, so a 10/10 at 8 seconds would open the "I've got it" gate on a
    3-second skill. A limit above SD_SHARED_MAX_SECONDS saves under its own
    key ('lowE:naturals@8'), which the gate never reads; the drill's own
    "Best" line reads it back through the same function. */
@@ -534,9 +534,9 @@ function sdStop(key){
 }
 /* Navigating away (set switch, tab switch, closing In-Class Activities)
    stops every drill AND puts a mid-round one back on its setup screen.
-   sdStop() alone cancelled the "next card" timeout of an answered card but
-   left it locked in phase 'play' — and module panels are cached, so coming
-   back found a frozen card with no Start button. Same shape as ncStopAll. */
+   sdStop() alone would cancel the "next card" timeout of an answered card but
+   leave it locked in phase 'play' — and module panels are cached, so coming
+   back would find a frozen card with no Start button. Same shape as ncStopAll. */
 /* Is a drill round's box inside a way out's scope? No scope: every round. An
    element (the card that is closing): a box inside it. A selector:
    '.week-panel' keeps a set switch from resetting a round on In-Class
@@ -724,16 +724,13 @@ function sdCheckOff(key){
 }
 
 /* ── "You've got it when:" gets its own typographic slot ─────────────────
-   Jonathan, 2026-07-26, looking at a swept Challenge card: the success
-   standard ran on from the last bullet in the same size and colour, so the
-   card didn't "read cleanly." He weighed giving it a bullet against giving
-   it a different treatment and chose the treatment (option B2 of the
-   mockup): a thin rule pulls it off the left margin and out of the list's
-   flow, the standard itself is italic and one shade quieter.
+   The success standard would otherwise run on from the last bullet in the
+   same size and colour. A thin rule pulls it off the left margin and out of
+   the list's flow, the standard itself is italic and one shade quieter.
 
-   That preserves his 2026-07-25 call — the standard stays OUTSIDE the list,
-   "where it reads as a promise rather than a step" — while still separating
-   it visually. Bulleting it would have reversed that.
+   The standard stays OUTSIDE the list, "where it reads as a promise rather
+   than a step", while still being separated visually. Bulleting it would
+   reverse that.
 
    Done at render time on purpose. Wrapping it in the module data would mean
    editing ~195 cards × EN and ES, and every card written afterwards would
@@ -742,13 +739,12 @@ function sdCheckOff(key){
 
    Only the FIRST match is wrapped, and only up to the end of that sentence,
    so anything after it — a "No score —" note, a bonus line, a Song Journey
-   link, a step-figure image — stays outside the rule, exactly where R4 puts
-   it. Cards without the phrase are returned untouched. */
+   link, a step-figure image — stays outside the rule. Cards without the phrase are returned untouched. */
 const GOT_IT_RE = /(You&#39;ve got it when:|You've got it when:|You’ve got it when:|Lo tienes cuando:)/;
 /* ── Rep counter (practice-chunks work order, 2026-09-19) ──
    When the got-it-when BODY (not the whole step — a number earlier in the
    directions shouldn't trigger this; an In-Class Activity step, which is one
-   line with no label since 2026-11-10, is read whole: wrapGotItWhen's
+   line with no label, is read whole: wrapGotItWhen's
    wholeLine) names a small count — "three clean
    reps in a row", "3 times", "four clean loops" — render N tap dots under
    it. "9 of 10" is a drill score, not a rep count, and is excluded first.
@@ -758,12 +754,10 @@ const REP_KEY_RE = /\b(times|in a row|back to back|clean (?:reps|loops)|veces|se
 const REP_NUM_RE = new RegExp(`\\b(\\d|${Object.keys(REP_NUM_WORDS).join('|')})\\b`, 'gi');
 /* The count is the LAST small number before the first rep keyword, within
    25 characters and the same sentence — not the first number in the
-   sentence. Until 2026-09-28 the regex took the first number that had a
-   keyword anywhere in the next 25 characters, so "Line 3, four times
-   through" showed 3 dots, "the five pentatonic notes, two times each" showed
-   5, and "no buzz on any of the four, three times in a row" showed 4 — nine
-   cards, all wrong the same way in both languages, which is why 1bg's
-   parity check never saw them. */
+   sentence. Taking the first number with a keyword anywhere in the next 25
+   characters would show 3 dots for "Line 3, four times through", and 5 for
+   "the five pentatonic notes, two times each"; both languages go wrong the
+   same way, so 1bg's parity check would not see it. */
 function repCountFromGotIt(bodyHtml){
   const txt = bodyHtml.replace(/<[^>]+>/g, ' ');
   if(/\b\d+\s*(?:of|de)\s*\d+\b/i.test(txt)) return 0;
@@ -837,7 +831,7 @@ function wrapGotItWhen(html, rep){
   if(typeof html !== 'string') return html;
   const m = GOT_IT_RE.exec(html);
   /* An In-Class Activity step is ONE line with no "You've got it when:"
-     label (Jonathan, 2026-11-10: "students don't read them anyway"): "Play
+     label: "Play
      Line 1 into Line 2 four times without stopping." caStepHtml() opts in
      (rep.wholeLine), so the count is read from the whole line and the dots
      go after it, flush with the line (rep-dots-line: there is no got-it rule
@@ -868,13 +862,9 @@ function wrapGotItWhen(html, rep){
 }
 
 /* ── Multiple-choice answer shuffle ──────────────────────────────────────
-   Jonathan, 2026-07-26: "the quiz correct answer choices should be
-   randomized. right now the correct answers are always the first one."
-
-   Measured across all 237 graded MCs before this landed: the correct
-   choice sat at position 1 in 34% of questions, position 2 in 50%,
-   position 3 in 14%, and position 4 in just 2%. A student who simply
-   never picked the last option was right 98% of the time.
+   The correct choice must not sit in a predictable position: with the
+   authored order, a student who simply never picked the last option was
+   right 98% of the time.
 
    The order is DETERMINISTIC, seeded from the question's own English text
    — not Math.random(). That matters for three reasons:
@@ -883,9 +873,9 @@ function wrapGotItWhen(html, rep){
      make the options jump under the student's finger.
    - A student who answers, leaves, and comes back must see the same
      arrangement, or their highlighted answer looks like it moved.
-   - Jonathan sees the same order the class does, so "look at the third
-     one" still works on the projector. (He chose this over a per-student
-     shuffle for exactly that reason, 2026-07-26.)
+   - The teacher sees the same order the class does, so "look at the third
+     one" still works on the projector. (A per-student shuffle would lose
+     that.)
 
    Seeding on the English text, never the Spanish, keeps the order
    identical in both languages — the ES label rides along on the original
@@ -897,8 +887,7 @@ function wrapGotItWhen(html, rep){
    pattern deliberately does NOT pin ordinary answers that merely start
    with "All"/"Both" ("All 6 strings", "Both on E string") — pinning those
    would freeze a real answer in place, which is the bug, not the fix.
-   Ratified narrow (Jonathan, 2026-08-04): pin genuine catch-alls only;
-   ordinary compound answers shuffle. */
+   Pin genuine catch-alls only; ordinary compound answers shuffle. */
 const MC_PINNED = /^(all|none|both|neither)\s+of\b|^(none|all)$/i;
 /* Catch-alls the regex can't classify without over-matching ordinary answers
    ("All three notes at once, as a chord" in module-9 is a real distractor,
@@ -940,8 +929,7 @@ function mcOrder(choices, seedStr){
    Module-data schema:
      drill: { type:'deck', deck:'numerals-C', rounds:<int>, skill:'m11w1-s2' }
 
-   Design calls (Jonathan, 2026-07-26 — "there are things like this that
-   require paper. can they be made digital?"):
+   Design calls:
    - TWO-SIDED decks keep the paper move that matters: the back is hidden
      until the student taps, so "answer out loud before checking" survives.
      One-sided decks just deal a prompt and take a self-report.
@@ -968,9 +956,8 @@ const DECKS = {
   'naturals': { kicker:'deck.kNote', back:'deck.kFretDG', hint:'deck.hFindNote',
     cards:[{f:'A',b:'7 · 2'},{f:'B',b:'9 · 4'},{f:'C',b:'10 · 5'},{f:'D',b:'0 / 12 · 7'},{f:'E',b:'2 · 9'},{f:'F',b:'3 · 10'},{f:'G',b:'5 · 0 / 12'}] },
   /* One string's natural notes, with the fret on the back so the student
-     can check where they landed (2026-09-29: the class activities dealt the
-     one-sided `naturals` deck, which never shows an answer — checks.mjs 1bi).
-     The open note is at fret 0 and fret 12, and either counts. */
+     can check where they landed (the one-sided `naturals` deck never shows
+     an answer — checks.mjs 1bi). The open note is at fret 0 and fret 12, and either counts. */
   'naturals-lowE': { kicker:'deck.kNote', back:'deck.kFretLowE', hint:'deck.hFindNote',
     cards:[{f:'E',b:'0 / 12'},{f:'F',b:'1'},{f:'G',b:'3'},{f:'A',b:'5'},{f:'B',b:'7'},{f:'C',b:'8'},{f:'D',b:'10'}] },
   'naturals-A': { kicker:'deck.kNote', back:'deck.kFretA', hint:'deck.hFindNote',
@@ -1117,7 +1104,7 @@ function dkCheckOff(key){
    Module-data schema:
      drill: { type:'ear', pool:'openStrings'|'lowEFrets', draw:5, skill:null }
 
-   Design calls (Jonathan, 2026-07-26):
+   Design calls:
    - The sequence is never shown before the reveal — that hiddenness IS the
      drill, and it's the one thing paper slips were actually providing.
    - Replay is unlimited and unscored. This is an optional 2-minute ear
@@ -1158,8 +1145,8 @@ function erStopAll(){
    only), closing In-Class Activities (all), and a card closed by its title
    or by "All activities" (that card only). A round left in phase 'run' out
    of sight reads as "busy" to progressLoadRetryBusy() (app/save.js) and to
-   the update reload (app/start.js), so both waited on a round nobody could
-   see; and an Ear round's queued notes played on over the next set. Stop the
+   the update reload (app/start.js), which would wait on a round nobody can
+   see; and an Ear round's queued notes would play on over the next set. Stop the
    notes (erStop damps one already sounding too) and put a mid-round drill
    back on its setup screen.
    scope (optional): which rounds, as drillBoxInScope reads it. */

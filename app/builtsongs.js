@@ -1,15 +1,14 @@
 /* ══ BUILT SONGS — Play Along songs that live in the database, not in the code (2026-11-14) ══════════
-   Jonathan, 2026-11-14: "go with song builder". A built song is a Play Along song he adds in the console
+   A built song is a Play Along song the teacher adds in the console
    (the Song builder's Publish, teacher-sb-publish.js; or Manage → Built songs: Import, teacher-builtsongs.js) with
    NO code push. It shows
    where today's extra songs show, Songs → "More Play Along songs", for every student, with the same card a
    coded song has (caCardBodyHtml): Play song, Metronome, the speed slider, section buttons, Loop this part,
-   Full / Power chords. Its lyrics always show when the chart has them (Jonathan: "lyrics always show if they
-   are available"; this reverses "No lyrics" for BUILT songs only — coded cards are unchanged). It is never
+   Full / Power chords. Its lyrics always show when the chart has them (for BUILT songs only — coded cards are
+   unchanged). It is never
    on In-Class Activities, never blocks, never has a #N, never touches a Journey page: the expansion below
    gives it `library: true` and `optional: true`, and caIsLibraryCard() ignores config/class.songLibrary for
    an 'sb-' id, so nothing can move it to the board. Hidden (config/class.hiddenActivities) takes it off.
-   Work order: "Claude outputs/WORK-ORDER-song-builder.md", Part a2.
 
    THE STORE (firestore.rules "BUILT SONGS"; written only by the console):
      builtSongs/{id}       { v, title, artist, audio, song, savedAt }   a school account GETS one by id
@@ -28,13 +27,13 @@
        id            the songFiles doc id (the console's Import uploads it there)
        bytes, sha256 what the download is checked against (app/songfiles.js, as for a listed file)
        durationSec   the file's length in seconds
-       centsOff      the record's tuning against A = 440, from -10 to 10 (Jonathan, 2026-11-14: a record further
+       centsOff      the record's tuning against A = 440, from -10 to 10 (a record further
                      off is not published; the rules hold it too)
        gainDb, sourceSha256   the one gain that levelled the stored copy and the SHA-256 of the original upload,
                      so Claude can make a clean slow file later from the same source
      The stored copy is ONE file: the record levelled to "the cure" (one measured gain, a -1 dBFS limiter), 192k
-     constant bitrate (Jonathan, 2026-11-14). Its four speeds are that one file played at 0.65, 0.85, 0.9 and 1,
-     pitch held (pcSpeed3Html, app/cards.js), opening on Normal, 1× (2026-11-20). A built track with a `srcSlow` (a clean slow file
+     constant bitrate. Its four speeds are that one file played at 0.65, 0.85, 0.9 and 1,
+     pitch held (pcSpeed3Html, app/cards.js), opening on Normal, 1×. A built track with a `srcSlow` (a clean slow file
      made later by a code push) would use today's two-file stops; v1 docs have none.
 
    THE CHART: `song` (format v1). Firestore refuses an array directly inside an array, so nothing here nests
@@ -67,15 +66,15 @@
                           chord grid, the same in English and Spanish, escaped where drawn
      level      { versions: 'full' | 'power' | 'both', start?: 'full' | 'power' } — Full chords only, Power
                 chords only, or both with the switch (start = which one it opens on; needed with 'both')
-     capo       optional 1-9 (2026-11-20, Jonathan: Sailor Song, capo 4 with G shapes): the fret the capo goes on.
+     capo       optional 1-9 (Sailor Song: capo 4 with G shapes): the fret the capo goes on.
                 The chords are then named and shaped AS PLAYED with the capo (C, Em, G), checked as written; the
                 directions line starts "Put a capo on fret N and" (one sentence, verb first) and a tapped chord sounds N half steps higher, as the
                 record does. A page older than this format refuses a doc with song.capo (the whole song is left out
                 there), so the reader ships before the first song with a capo is imported.
-     range      optional { from, to }: the card plays sections from..to (0-based, inclusive; Jonathan, 2026-11-14:
-                a from-to range, no gaps). Left out = the whole song. The card always LOOPS at its end (no
-                wholeSong; Jonathan: like ca-51)
-     sheet      optional { id, bytes, sha256, cols? } (2026-11-18, Jonathan: a Lyrics view for private songs): his
+     range      optional { from, to }: the card plays sections from..to (0-based, inclusive; a from-to range,
+                no gaps). Left out = the whole song. The card always LOOPS at its end (no
+                wholeSong, like ca-51)
+     sheet      optional { id, bytes, sha256, cols? } (a Lyrics view for private songs): the teacher's
                 chord sheet, a pdf in the PRIVATE song-file store (app/songfiles.js, A CHORD SHEET), never in the
                 repo. id 'sheet-' + lower-case letters, digits and dashes (a song-file id, never the audio's), bytes
                 up to BS_MAX_SHEET_BYTES, its SHA-256; cols 2 reads a two-column page, left out (or 1) one column
@@ -136,7 +135,7 @@ const BS_SECTION_NAMES = { intro: 'bs.sec.intro', verse: 'bs.sec.verse', prechor
   requinto: 'bs.sec.requinto', outro: 'bs.sec.outro', ending: 'bs.sec.ending' };
 const BS_METERS = { '4/4': { bpb: 4, q: 2 }, '3/4': { bpb: 3, q: 2 }, '6/8': { bpb: 2, q: 3, countSix: true } };
 /* Every lookup by a value the doc supplies goes through an own-property test: a plain object answers "constructor",
-   "__proto__" or "toString" with Object.prototype's own (review R1-1, 2026-11-15). */
+   "__proto__" or "toString" with Object.prototype's own. */
 function bsOwn(o, k){ return typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k); }
 function bsMeter(m){ return bsOwn(BS_METERS, m) ? BS_METERS[m] : null; }
 const BS_STRINGS = ['E', 'A', 'D', 'G', 'B', 'e'];
@@ -386,7 +385,7 @@ function builtSongExpand(id, doc){
   const versions = lv.versions;
   const notesFull = versions !== 'power';          // the notes hold full chords (a power-only card holds power chords)
   /* The chords the CARD plays (the sections in its range), in the order they first sound: the directions line and
-     the power-chord map name these and no others (review R1-3). */
+     the power-chord map name these and no others. */
   const used = [];
   const parts = s.bars.map(b => bsBarParts(b, meter, s.chords));
   const noteFor = x => {
@@ -411,7 +410,7 @@ function builtSongExpand(id, doc){
   });
   const tail = doc.artist && doc.artist.trim() ? ' - ' + doc.artist.trim() : '';
   const name = '"' + doc.title.trim() + '"' + tail;
-  /* E and Em are both E5: a name is said once, in the order it first sounds (review R1-2). */
+  /* E and Em are both E5: a name is said once, in the order it first sounds. */
   const fullNames = used.slice(), powerNames = [...new Set(used.map(n => bsChordName(n).q === '5' ? n : bsPowerName(n)))];
   const shown = notesFull ? fullNames : powerNames;
   const act = {
@@ -428,7 +427,7 @@ function builtSongExpand(id, doc){
     act.chordStart = lv.start;
     act.intro_power = bsIntro(powerNames, 'en', capo); act.intro_power_es = bsIntro(powerNames, 'es', capo);
   }
-  /* THE LYRICS VIEW (song.sheet): the card's sections, drawn as his pdf, read loose (CARD VIEWS, app/cards-views.js;
+  /* THE LYRICS VIEW (song.sheet): the card's sections, drawn as the teacher's pdf, read loose (CARD VIEWS, app/cards-views.js;
      THE LOOSE READ, app/cards-sheet.js). One column unless cols is 2. */
   let sheet = null;
   if(bsIsObj(s.sheet)){
@@ -510,7 +509,7 @@ function bsListOf(data){
 /* Who may see built songs on this page: someone signed in. The console reads them too (its Songs view). */
 function bsHost(){ return { user: typeof currentUser !== 'undefined' ? currentUser : null, db: () => (typeof ensureDb === 'function' ? ensureDb() : null) }; }
 
-/* "Date added" (2026-11-23): a built song's date on the Songs page is the day (this device's calendar) of the doc's
+/* "Date added": a built song's date on the Songs page is the day (this device's calendar) of the doc's
    savedAt, the server time of its last Import or Publish. The doc's FORMAT is unchanged (no new field: the rules
    allow none, and an older page refuses an unknown one); the date rides beside the doc, in the entry and in the
    device copy ({ ver, doc, added }), and lands on the activity as `added` (app/explore.js songAddedOf). '' = not

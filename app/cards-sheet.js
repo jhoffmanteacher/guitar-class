@@ -1,11 +1,11 @@
 /* ══ LYRIC SHEET — a practice card drawn as a chord sheet PDF ═══════════
-   (Jonathan, 2026-10-19; ca-38.) `card.sheet` names a PDF in sheets/ — his
-   own chord sheet, saved from Word — and the card shows it AS IS, lyrics and
+   (ca-38.) `card.sheet` names a PDF in sheets/ — the teacher's own chord
+   sheet, saved from Word — and the card shows it AS IS, lyrics and
    all, in place of the tab. Everything else is the practice card unchanged:
    Play song, the four speeds, the Guitar switch, the Metronome, the checks,
    pcFrame's clock and pcLocate. Only the marks differ:
      - the DOT sits just left of the chord being played. It fills in on
-       every BEAT (2026-10-26 — not on every strum: the record's strumming
+       every BEAT (not on every strum: the record's strumming
        is not consistent) and goes hollow between beats; a faint ring marks
        the next chord;
      - "This bar" counts 1 + 2 + 3 + 4 + and marks where each chord starts
@@ -26,10 +26,10 @@
 /* The sheet's dot fills on each beat and stays filled for this share of a
    beat, and never less than the lead plus PC_SHEET_SOLID_AFTER: it lights
    PC_LEAD before the beat, so it must still be filled when the beat is heard
-   (at 0.175 s ahead it went hollow before the beat on Sweet Child). Never a
+   (at 0.175 s ahead it would go hollow before the beat on Sweet Child). Never a
    whole beat, or it would never go hollow. With PC_LEAD 0 the floor never
    acts below 250 BPM; it acts under `?snipcal=1&lead=<ms>` (up to 300 ms),
-   and checks.mjs 1bf tests it there (W17, 2026-11-17). */
+   and checks.mjs 1bf tests it there. */
 const PC_SHEET_SOLID = 0.42;      // beats the dot stays filled after a beat
 const PC_SHEET_SOLID_AFTER = 0.1; // real seconds it stays filled after the beat is heard, at least
 function pcSheetSolidSec(beatSec){
@@ -45,7 +45,7 @@ function pcSheetLoadPdfjs(){
     return window.pdfjsLib;
   });
 }
-/* One parse per PDF: EVERY page (2026-11-03 — "the cure" runs to three
+/* One parse per PDF: EVERY page ("the cure" runs to three
    pages, Sweet Child to two; ca-38 is one), and every chord name on them in
    reading order. The pages are stacked into one tall sheet: each is cropped
    to its words (pages share one left/right edge so they line up) and placed
@@ -54,8 +54,7 @@ function pcSheetLoadPdfjs(){
    page by page, and on a page column by column — or, with `cols` 1
    (card.sheetColumns: 1, a one-column chord-over-lyric sheet), line by line
    with no column split: a chord line's wide gaps are not a gutter there.
-   ONE LONG COLUMN (Jonathan, 2026-11-17: "you could cut the pdf in half and
-   just keep scrolling so it doesn't have columns"). On screen a two-column
+   ONE LONG COLUMN. On screen a two-column
    page is drawn in BANDS, stacked: the page's header (title, chord boxes,
    rule: everything above the columns), then its left column, then its right
    column under it (pcSheetSplit); page 2 follows the same way. Display only:
@@ -64,12 +63,12 @@ function pcSheetLoadPdfjs(){
    points of its page) drawn at { dx, dy } of the sheet, and pcSheetPlace is
    the one map from a page's points to the sheet's: `toks` are built through
    it, so the dot, the pill, the hit boxes and the lines the follow aims at
-   all use the stacked sheet. The text keeps today's size (`crop.w` stays the
-   page width). The Print button prints today's two columns (`printPages`,
+   all use the stacked sheet. The text keeps the page's size (`crop.w` stays
+   the page width). The Print button prints the two columns (`printPages`,
    a second canvas, pcSheetDraw). A page with no right-column chord line, or
-   no clean cut between its columns, is drawn whole as before
+   no clean cut between its columns, is drawn whole
    (`fellBack`: its page numbers). */
-/* A PRIVATE SHEET (2026-11-18, the Lyrics view of a private song): card.sheet 'private:<id>' names a pdf in the
+/* A PRIVATE SHEET (the Lyrics view of a private song): card.sheet 'private:<id>' names a pdf in the
    song-file store (app/songfiles.js, A CHORD SHEET), read only while someone is signed in, as its song is. pdf.js is
    handed its bytes (songFileLoadBytes): the CSP has no blob: in connect-src. A load that fails says why in the card
    (PC_SHEET_FILE_LINES: the song-file loader's codes; anything else is ca.sheetFailed). */
@@ -261,7 +260,7 @@ async function pcSheetPage(page, one){
    chord on the sheet: the dot stays on the chord before it. The count
    goes up at every chord CHANGE across the whole song, laps included —
    and at the first chord of every lap of a section named in
-   card.sheetNamedAgain (Jonathan, 2026-11-03: Sweet Child's sheet writes
+   card.sheetNamedAgain (Sweet Child's sheet writes
    D5 at the start of each intro line, verse half and riff lap, where the
    D5 is still ringing from before). */
 function pcSheetMap(L){
@@ -525,7 +524,7 @@ async function pcSheetDraw(paperOrCol){
   paper.querySelectorAll('.pc-sheet-hit, .pc-sheet-line').forEach(el => el.remove());
   if(!ok){
     /* The dot would land on the wrong chords — no dot at all. Say why in
-       the console preview, where Jonathan checks a card before class. */
+       the console preview, where the teacher checks a card before class. */
     if(root.dataset.preview === '1'){
       const bad = model.toks.findIndex((T, i) => !map.start[i] || T.name !== map.start[i].name);
       msg(loose ? map.why : t('ca.sheetMismatch', {sheet: model.toks.length, card: map.count, at: bad + 1}));
@@ -546,9 +545,9 @@ async function pcSheetDraw(paperOrCol){
   if(typeof fadeApply === 'function') fadeApply(root);   // MEMORY FADE (app/fade.js): the names hidden on this time through
   const st = pcState && pcState.root === root ? pcState : null;
   /* Where the mark goes once the sheet is drawn. Playing: the chord being played. In a count-in (a section tap, then
-     Lyrics pressed before the song came in; W23 R1-4): the first chord of the lap it counts in to, as pcStart's own
-     pcSheetStarted marks it, line on screen and all (until 2026-11-18 chord 0 for up to 2.5 s). Stopped: the first
-     chord of the section the card shows (a stop on Chorus 2 in Tab, then Lyrics; W23 R2-3), so chord 0 on a card
+     Lyrics pressed before the song came in): the first chord of the lap it counts in to, as pcStart's own
+     pcSheetStarted marks it, line on screen and all. Stopped: the first
+     chord of the section the card shows (a stop on Chorus 2 in Tab, then Lyrics), so chord 0 on a card
      just opened. */
   if(st && st.si < 0 && st.counting){ pcSheetStarted(st); return; }
   const shown = root.querySelector('.pc-sec.cur');
@@ -605,9 +604,9 @@ function pcSheetStrip(st, loc, barsIn){
   const S = st.L.sections[loc.si], bpb = st.L.tr.beatsPerBar;
   const local = (st.L.firstBar + barsIn - S.fromBar) * bpb - loc.rep * S.bars * bpb;   // beats into this lap
   /* The beat, then its bar, rounded exactly as pcLocate rounds them (whole
-     beats, 1e-6 of a beat, inside the lap). Until 2026-11-17 the bar was
-     rounded on its own, 1e-6 of a BAR: a read point a few millionths of a
-     beat before a bar line took the next bar's names and lit no cell, for
+     beats, 1e-6 of a beat, inside the lap). Rounding the bar on its own, 1e-6
+     of a BAR, would let a read point a few millionths of a
+     beat before a bar line take the next bar's names and light no cell, for
      one frame (ca-45 at Slowest, with PC_LEAD 0; at a lap's or a section's
      start, and past the song's end, too). */
   const beat = Math.max(0, Math.min(Math.round(S.bars * bpb) - 1, Math.floor(local + 1e-6)));
@@ -627,8 +626,7 @@ function pcSheetStrip(st, loc, barsIn){
     cells.forEach((c, i) => { c.classList.toggle('strum', !!marks[i]); c.querySelector('.pc-strip-ch').textContent = marks[i] || ''; });
   }
   /* Lit on the BEAT only: no "+" cell is ever lit. The cell stays .now through its "+", but it SHOWS lit only as
-     long as the sheet's dot stays filled (Jonathan, 2026-11-19: the box lit for the whole beat while the dot went
-     hollow halfway, so the two never looked like one flash). The same length, pcSheetSolidSec, restarted on every
+     long as the sheet's dot stays filled (so the box and the dot look like one flash). The same length, pcSheetSolidSec, restarted on every
      new beat, in the same frame as the dot's (pcFrame paints the dot, then this). On a 6/8 track each of the six is a
      "beat" here, restarted on every eighth with that same length. */
   const now = sub === 3 ? e8 - bar * bpb * 3 : (beat - bar * bpb) * 2;
@@ -683,26 +681,23 @@ function pcSheetStarted(st){
   // A start brings its line on screen and no further: the card's own controls stay in view for the count-in.
   pcSheetScroll(st, paper, pcFollowPlan(line, true), false);
 }
-/* THE SHEET'S TOP (Jonathan, 2026-11-17: "it should scroll down as much as
-   possible to show what's coming next though and not just two lines at a
-   time"). The line being played sits as high as it can: 12 px under the
+/* THE SHEET'S TOP: the page scrolls as far as it can to show what is coming
+   next, not just two lines at a time. The line being played sits as high as it can: 12 px under the
    sticky bars (the In class page's bar, "This bar"), with everything below
    it on screen the music still to come. Near the end of the sheet the
    scroll box's end stops it: the line just sits lower. A start (Play, a
    section button, a chord tap) only brings its line on screen, so the
    card's own controls stay in view for the count-in; from the next line on,
    each line goes to the top.
-   WHEN (2026-11-17, Jonathan: "the highlights are a few ms late. they are
-   just behind the gizmo at the top"). The scroll to a line is made BEFORE
+   WHEN: the highlights must not trail the strip's cell. The scroll to a line is made BEFORE
    its first beat: when the look-ahead T (PC_SHEET_FOLLOW_AHEAD real seconds
    before the beat is heard) reaches it, and not before the dot is on the
    last chord of the line being played (so every chord name is on screen
    when it is heard). One smooth scroll, one line's height, finished before
    the beat: the new line stands still when its first beat lights the dot,
-   the marked chord name and "This bar" in the same frame. Until then the
-   scroll started ON that beat, so the dot and the marked name rode up the
-   screen for 7 to 10 frames after the strip's cell had lit (b1fb3a5, Chrome
-   157, ca-38 / ca-44 / ca-45). The line ending leaves the screen in its
+   the marked chord name and "This bar" in the same frame. A scroll that
+   started ON the beat would let the dot and the marked name ride up the
+   screen for 7 to 10 frames after the strip's cell had lit. The line ending leaves the screen in its
    last moment instead.
    - A scroll longer than PC_SHEET_SMOOTH_LINES of the line's own height (the
      first after a start, the top of the next column of a two-column sheet,
@@ -717,7 +712,7 @@ function pcSheetStarted(st){
      the follow's last scroll and the paper is no longer where that scroll
      left it (st.sheetAim), the sheet stays where the student put it while
      the line being played is on screen; only the line coming is brought on
-     screen (pcFollow's `keep`), as the old follow did. The first line the
+     screen (pcFollow's `keep`). The first line the
      student's view does not show takes the follow back. A scroll the page
      makes itself (a card opening, the follow) is never the student's.
    - T reads where the dot reads, only further on: never behind the dot (so

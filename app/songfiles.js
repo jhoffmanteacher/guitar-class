@@ -1,16 +1,16 @@
 /* ══ SONG FILES — song recordings behind the sign-in (2026-11-14) ═══════════
-   Jonathan, 2026-11-13: the record-derived song files, and every new song from
-   now on, are not in the public audio/ folder. They are in the free Firestore
+   The record-derived song files, and every new song, are not in the public
+   audio/ folder. They are in the free Firestore
    database, in pieces, and only a signed-in account (a school account, with
    the school-accounts paste 2) may read them. The backing and jam tracks stay
-   public. Plan: "Claude outputs/PLAN-private-song-audio-2026-11-13.md".
+   public.
 
    HOW A TRACK SAYS IT IS PRIVATE. A path in SNIPPET_TRACKS (app/snippets.js)
    is 'private:<id>' instead of
    'audio/<file>.mp3', and <id> is a key of SONG_FILES below: the file's name,
    its size in bytes, its SHA-256 and its length. The site trusts the store
-   only as far as this list, or (since 2026-11-14) as far as a BUILT SONG's
-   doc (app/builtsongs.js): a song Jonathan adds in the console names its
+   only as far as this list, or as far as a BUILT SONG's
+   doc (app/builtsongs.js): a song the teacher adds in the console names its
    file's size and SHA-256 in its `audio` entry, the doc is teacher-written,
    rules-checked and checked again on every page (builtSongCheck), and the
    merge hands those entries to songFilesSetBuilt(). An id on both is the
@@ -32,11 +32,10 @@
    deletes caches it does not know when a new version activates, and the
    kill switch (tools/kill-switch) clears every cache; neither touches
    IndexedDB, so a copy survives every cache-version bump. The copy is
-   kept after sign-out (Jonathan's default, 2026-11-13: far fewer downloads),
-   but playing it still needs someone signed in. A copy whose SHA-256 is not
+   kept after sign-out (far fewer downloads), but playing it still needs someone signed in. A copy whose SHA-256 is not
    the list's (the song was re-exported) is downloaded again and replaced.
 
-   THE MONTHLY LIMIT (Jonathan, 2026-11-13). The free plan allows 10 GiB
+   THE MONTHLY LIMIT. The free plan allows 10 GiB
    downloaded a month from the database, and the class's saving uses the same
    database, so song downloads stop well before that: SONG_FILES_MONTH_LIMIT,
    6 GiB. How it is counted: before a Chromebook downloads a song it reads
@@ -53,7 +52,7 @@
    still play. Saving, the games, the public tracks, everything else, work as
    before: nothing else reads this counter.
 
-   THE PLAYERS (app/snippets.js, app/cards.js; since 2026-12-03 also Call
+   THE PLAYERS (app/snippets.js, app/cards.js; also Call
    the chord, app/drills-call.js, and Echo's record phrases, app/echo.js;
    checks.mjs 1dx reads every snippetSrc() call) call three
    things: snippetSrc() maps a private path through songFileSrc() (the
@@ -68,12 +67,12 @@
    chord change (live-changes.js) loads its round's file with songFileLoad()
    when the teacher picks the song, and plays it from the blob: address.
 
-   A CHORD SHEET (2026-11-18, Jonathan: a Lyrics view for private songs) is a file in the same store: a pdf whose
+   A CHORD SHEET (the Lyrics view for private songs) is a file in the same store: a pdf whose
    listed name ends in .pdf (a built song's `song.sheet`, app/builtsongs.js). A lyric-sheet card names it
    'private:<id>' in card.sheet, and app/cards-sheet.js reads it with songFileLoadBytes() (below): the same checks,
    count and device copy as a song, the Blob typed application/pdf.
 
-   THE SONG JOURNEY PAGES (2026-12-03): every tabs/*.html page loads this file
+   THE SONG JOURNEY PAGES: every tabs/*.html page loads this file
    after ../i18n.js and before journey.js, and hands it the page's own
    sign-in and database as window.SONG_FILE_HOST (songFileHost, below). Its
    player (tabs/journey.js ensurePlayer, "PRIVATE SONG FILES") uses the same
@@ -126,7 +125,7 @@ const SONG_FILES = {
 /* SONG_FILES:END */
 const SONG_FILE_PREFIX = 'private:';
 const SONG_FILE_PIECE = 900000;                    // bytes per piece (firestore.rules pins pieceBytes == 900000)
-const SONG_FILES_MONTH_LIMIT = 6 * 1024 * 1024 * 1024;   // 6 GiB a month of song downloads (Jonathan, 2026-11-13)
+const SONG_FILES_MONTH_LIMIT = 6 * 1024 * 1024 * 1024;   // 6 GiB a month of song downloads
 const SONG_FILES_PARALLEL = 4;                     // pieces read at once
 const SONG_FILES_IDB = 'gc-song-files';
 const SONG_FILES_IDB_WAIT_MS = 5000;               // an IndexedDB that never answers: go on without the device copy
@@ -155,7 +154,7 @@ function songFileEntry(id){
   if(Object.prototype.hasOwnProperty.call(SONG_FILES, id)) return SONG_FILES[id];
   return Object.prototype.hasOwnProperty.call(sfBuilt, id) ? sfBuilt[id] : null;
 }
-/* What a stored file is, from its listed name's extension: a chord sheet is a pdf (2026-11-18, the lyric sheets of
+/* What a stored file is, from its listed name's extension: a chord sheet is a pdf (the lyric sheets of
    private songs: app/cards-sheet.js reads its bytes, songFileLoadBytes), every other file a song (mp3). The type
    goes on the Blob, so the device copy keeps it too. */
 function songFileType(entry){ return /\.pdf$/i.test((entry && entry.file) || '') ? 'application/pdf' : 'audio/mpeg'; }
@@ -228,9 +227,9 @@ const sfInflight = new Map();   // id -> { promise, listeners:Set }
 let sfPersistAsked = false;
 /* This Chromebook said it is full (a QuotaExceededError saving a song's device copy, or loading one) at least once in
    this page. The song still plays from memory that time; a later song that does not load then opens the song help
-   pop-up as "This Chromebook is full." (app/songhelp.js, 2026-11-25). */
+   pop-up as "This Chromebook is full." (app/songhelp.js). */
 let sfQuotaHit = false;
-/* ONE COUNT, ONE REFUSAL PER SONG PER PAGE (review A2, 2026-11-14). A song is
+/* ONE COUNT, ONE REFUSAL PER SONG PER PAGE. A song is
    counted against the month at most once in a page session (key: id and
    SHA-256): a retry after a dropped connection downloads again without
    counting again. A stored file found broken after it was counted (a piece
@@ -240,7 +239,7 @@ let sfQuotaHit = false;
    afresh. Not counting a retry gives a page nothing it could not already take:
    the rules cannot count reads at all (firestore.rules, SONG FILES: honest
    limits), so the counter only ever measures honest traffic.
-   KNOWN (review round 2, m4): so retries after dropped downloads are free, and
+   KNOWN: so retries after dropped downloads are free, and
    honest traffic on bad Wi-Fi can run over the count: each retry downloads
    again (or part of the song) without adding to the month. */
 const sfCounted = new Set();    // id + ':' + sha256 counted in this page
@@ -306,18 +305,16 @@ async function songFileCount(db, cost){
   const used = snap.exists ? Number((snap.data() || {}).bytes) || 0 : 0;
   if(used + cost > SONG_FILES_MONTH_LIMIT) throw songFileErr('limit');
   /* The read passed, so the account may count; a refused count then means the
-     month in the id is not the server's month: this device's date is wrong
-     (review m6). The race: two Chromebooks that both read the count before
-     either adds can pass the limit by up to (N - 1) x one song's cost (review
-     m2); the limit sits 4 GiB under the free plan's 10 for that reason. */
+     month in the id is not the server's month: this device's date is wrong.
+     The race: two Chromebooks that both read the count before
+     either adds can pass the limit by up to (N - 1) x one song's cost; the limit sits 4 GiB under the free plan's 10 for that reason. */
   try { await ref.set({ bytes: firebase.firestore.FieldValue.increment(cost) }, { merge: true }); }
   catch(e){ if(e && e.code === 'permission-denied') throw songFileErr('clock'); throw e; }
   return used;
 }
 /* 'server': Firestore answered with an error code of its own (a quota, a timeout, an internal error, or any other of
    its codes), so the cause is not this Chromebook. The card says sf.server ("press play again later, tell your teacher
-   if it keeps happening") and the song help pop-up stays shut: emptying Downloads cannot fix it (the lead, 2026-11-25,
-   reviews R1-3 and R2-5). These are the SDK's codes (FirestoreErrorCode, firebase 10.12.2: 16 in all) that have no
+   if it keeps happening") and the song help pop-up stays shut: emptying Downloads cannot fix it. These are the SDK's codes (FirestoreErrorCode, firebase 10.12.2: 16 in all) that have no
    line of their own: permission-denied and unauthenticated are 'denied', unavailable is 'offline', and cancelled
    keeps its own code (no pop-up). Only an error with no Firestore code (a device-side failure: a TypeError, an
    IndexedDB DOMException, whose code is a number) stays 'failed', the one code that opens the pop-up. */
@@ -337,9 +334,9 @@ function sfFirestoreCode(e){
 function sfWithLock(id, fn){
   try {
     if(typeof navigator !== 'undefined' && navigator.locks && navigator.locks.request){
-      /* A tab that hung holding the lock (review m5) must not leave this one on
+      /* A tab that hung holding the lock must not leave this one on
          "Loading… 0%": after SONG_FILES_LOCK_WAIT_MS it goes on without the lock
-         (at worst a second download of the song). KNOWN (review round 2, m5): a
+         (at worst a second download of the song). KNOWN: a
          download slower than 60 s in another tab is treated the same way, so
          this tab downloads and counts it again; and a hung tab costs the
          others 60 s of "Loading… 0%" first. */
@@ -354,13 +351,13 @@ function sfWithLock(id, fn){
 }
 /* wanted(): someone still waits for this song. A load nobody waits for any
    more (the card asked for another tempo or mix, or stopped) ends before it
-   counts, and reads no more pieces (review round 2, m6). */
+   counts, and reads no more pieces. */
 async function sfLoadOnce(id, entry, progress, wanted){
   const gone = () => !!wanted && !wanted();
   const key = id + ':' + entry.sha256;
   /* A device copy is trusted by its label and size, and re-hashed the first
-     time a page plays it (review m4: about 20 ms for 15 MB on a Mac, measured
-     2026-11-14; a slow Chromebook stays well under a second). A copy that does
+     time a page plays it (about 20 ms for 15 MB on a Mac; a slow Chromebook
+     stays well under a second). A copy that does
      not hash to the list's SHA-256 is downloaded again and replaced. */
   const fromCopy = async () => {
     const rec = await sfCopyGet(id);
@@ -375,7 +372,7 @@ async function sfLoadOnce(id, entry, progress, wanted){
   };
   let blob = await fromCopy();
   if(blob) return blob;
-  /* Checked after the device copy (review round 2, m1): a good copy on the
+  /* Checked after the device copy: a good copy on the
      device plays even if this page once found the stored file broken. */
   if(sfBroken.has(key)) throw songFileErr('notready', 'broken earlier in this page');
   return sfWithLock(id, async () => {
@@ -453,7 +450,7 @@ function songFileLoad(id, onProgress, waiter){
   return p;
 }
 
-/* A file's BYTES for this page (2026-11-18, the lyric sheets of private songs). pdf.js cannot read a blob: address
+/* A file's BYTES for this page (the lyric sheets of private songs). pdf.js cannot read a blob: address
    here: index.html's CSP has no blob: in connect-src, so it is handed the bytes (getDocument({ data }), as the
    console's pdfs are, teacher-sb-pdf.js). The same load as songFileLoad: the same sign-in rule, the same in-flight
    job (a sheet asked for twice at once downloads once), the same checks, the device copy and the monthly count.
@@ -534,15 +531,14 @@ function songFileCancelWaitIn(el){
 }
 function songFileWaitingFor(host){ return !!(sfWait && sfWait.host === host); }
 /* The wait ends as on any stop (nothing starts by itself), but its file goes on loading, so the next press plays at
-   once: the console's whole-song card when the projector's tab goes to the slides (app/activities-list.js, review A2
-   R2-5). keep(host) says which waits. A direct hold on the same download, so the wait's release no longer ends it. */
+   once: the console's whole-song card when the projector's tab goes to the slides (app/activities-list.js). keep(host) says which waits. A direct hold on the same download, so the wait's release no longer ends it. */
 function songFileStopWaitKeepLoading(keep){
   const w = sfWait;
   if(!w || !keep(w.host)) return;
   songFileLoad(w.id).catch(() => {});
   songFileCancelWait();
 }
-/* The card changed its tempo or mix while its song loads (review round 2, m6):
+/* The card changed its tempo or mix while its song loads:
    press it again now, so it waits for the file it wants NOW. The old wait is
    cancelled by that press (a stop), and its load, if nobody else wants it,
    ends before it counts or reads more pieces. */
@@ -555,7 +551,7 @@ function songFileRedoWait(host){
 }
 /* The card is still where the student can see it: on the page, laid out, not
    inside a closed <details>, [hidden] or [inert]. A song never starts by
-   itself anywhere else (review B1). */
+   itself anywhere else. */
 function songFileHostShown(host){
   if(!host || !host.isConnected) return false;
   if(typeof host.closest === 'function' && host.closest('details:not([open]), [hidden], [inert]')) return false;

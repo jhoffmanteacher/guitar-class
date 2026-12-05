@@ -1,35 +1,32 @@
 /* ── Note Call (step.drill, type 'notecall') ─────────────────────────────
    The class-activity cousin of Note Runner (coach.js). A note NAME comes up
    on the beat — "G · low E string" — the student finds it and plays it.
-   (Jonathan, 2026-09-27: "tempo based … gets progressively more difficult
-   … start it in chunks".)
 
    Module-data schema:
      drill: { type:'notecall', strings:['lowE','A'], minFret:0, maxFret:5 }
    One chunk of the neck per step (0–5, 5–8, 8–12, then 0–12). The board
    always shows frets 0–12; outside the chunk is greyed and takes no taps.
-   Optional `board:'all'` (ca-49 step 1, 2026-11-11): the board draws all six
+   Optional `board:'all'` (ca-49 step 1): the board draws all six
    strings and takes taps on the drill's strings only. Without it a
    single-note drill draws just its own strings (ca-23).
 
    Two modes, picked with the "Show answer" switch (ON by default):
 
-   SHOW ANSWER ON — the play-along (Jonathan, same day: "name appears,
-   student plays, fret lights up … nothing is scored"). Each note gets four
+   SHOW ANSWER ON — the play-along (name appears, student plays, fret lights
+   up, nothing is scored). Each note gets four
    beats: the name lands on beat 1, the right fret lights up on beat 3 and
    stays lit to the end of beat 4, then the next name. It runs until Stop.
    Every NC_ANS_EVERY notes it steps up NC_ANS_BPM (20 BPM = the answer
    after 6 s … 40 BPM = after 3 s; a new student starts at 20 and it never
-   speeds up on its own past 40 — Jonathan, 2026-10-19, was 40 → 120); "Slower" steps back one right away and
+   speeds up on its own past 40); "Slower" steps back one right away and
    restarts the count, "Faster" steps up one the same way, and is the only way
-   past 40, up to 80 (Jonathan, 2026-11-02). No score, no levels, no unlocks. The speed a student
+   past 40, up to 80. No score, no levels, no unlocks. The speed a student
    reached is remembered per chunk. Notes: natural, or "With ♯ notes".
 
    SHOW ANSWER OFF — the scored levels (NC_LEVELS): naturals 20 → 30 BPM →
    half the beats, then the ♯ notes join at 30 BPM, then half the beats
    again. 10 notes a round, 8 unlocks the next level; clearing Level 5 adds
-   5 BPM to Level 5, up to 80 (Jonathan, 2026-11-02; 2026-10-19: 20 → 40 max; was
-   60 → 80, +10 with a 160 ceiling). A miss shows where the note lives, comes
+   5 BPM to Level 5, up to 80. A miss shows where the note lives, comes
    back 3 notes later, and is listed at the end.
 
    Answering, either mode:
@@ -60,17 +57,16 @@ const NC_LEVELS = [
 ];
 /* Play-along ladder. Each note is 4 beats and the answer lights on beat 3,
    so the wait before the answer is 2 beats: 6 s at 20 BPM, 3 s at 40.
-   20 → 40 in steps of 5 since 2026-10-19 (Jonathan). The count speeds up on
-   its own only to NC_ANS_AUTO_MAX; Faster goes on to 80 (Jonathan,
-   2026-11-02: "allow the user to set the speed above 40"). A saved speed above
+   20 → 40 in steps of 5. The count speeds up on
+   its own only to NC_ANS_AUTO_MAX; Faster goes on to 80. A saved speed above
    80 loads as 80. The speed is SAVED as a
    BPM (ansBpm), not a ladder index, so a step added later moves nobody;
-   saves from before that hold only the index `ans` into NC_ANS_BPM_V1. */
+   older saves hold only the index `ans` into NC_ANS_BPM_V1. */
 const NC_ANS_BPM = [20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80];
 const NC_ANS_AUTO_MAX = 40;   // the automatic speed-up stops here; only Faster goes past it
 const NC_ANS_BPM_V1 = [40, 50, 60, 70, 80, 90, 100, 120];
 const NC_ANS_START = 20;   // where a student with no saved speed begins
-const NC_ANS_START_POWER = 30;   // ca-43 (power chords) begins at 30 BPM (Jonathan, 2026-11-02)
+const NC_ANS_START_POWER = 30;   // ca-43 (power chords) begins at 30 BPM
 const NC_ANS_BEATS = 4, NC_ANS_REVEAL = 2, NC_ANS_EVERY = 8;
 const noteCalls = {};
 let ncLive = null;   // key of the drill whose round is running — one at a time
@@ -154,7 +150,7 @@ function renderNoteCall(drill, key, wid){
   const cfg = {
     strings: drill.power ? strings.filter(k => NC_FIFTH_STR[k]) : strings,
     power: !!drill.power,
-    /* drill.board 'all' (ca-49 step 1, Jonathan 2026-11-11): draw all six strings, taps on the drill's strings only. */
+    /* drill.board 'all' (ca-49 step 1): draw all six strings, taps on the drill's strings only. */
     allStrings: drill.board === 'all',
     minFret: drill.minFret != null ? drill.minFret : 0,
     maxFret: drill.maxFret != null ? drill.maxFret : 5,
@@ -300,7 +296,7 @@ async function ncStart(key){
     }
     // Sound started while the "Turn on the microphone" panel waited (a
     // practice card, a snippet): silence it before the round listens, as
-    // every game does once its mic is on (review R1-6).
+    // every game does once its mic is on.
     stopAllDemoAudio();
     window.coachMicLive = true;
     st.micOn = true;
@@ -330,8 +326,8 @@ async function ncStart(key){
 /* True when card p must not follow `last` (the last two cards dealt): the
    same name on the same string as the one before, or a root pitch that either
    of them could still be ringing as. Exact roots, for single notes and power
-   chords alike, as it has always been: the only strum a ringing strum can
-   answer is the same chord (measured, 2026-10-30: a strum sharing only a 5th or
+   chords alike: the only strum a ringing strum can
+   answer is the same chord (measured: a strum sharing only a 5th or
    an octave with the next card answered it 0 times in 10 at every delay from
    150 ms to 2 s; the same chord, 10 of 10 at 150 ms), and comparing every
    accepted pitch instead made the order of chords predictable and could deal
@@ -407,7 +403,7 @@ function ncPaint(st){
   const key = st.key;
   const card = document.getElementById('nc-card-' + key);
   if(!card) return;
-  // No "Next:" preview (Jonathan, 2026-09-30): the student reads one name at a time.
+  // No "Next:" preview: the student reads one name at a time.
   if(st.idx < 0){
     card.innerHTML = `<span class="nc-kicker">${escHtml(t('nc.getReady'))}</span><span class="nc-note nc-count" id="nc-count-${key}"></span>`;
     card.className = 'nc-card';
@@ -486,11 +482,11 @@ function ncFrame(){
     if(prev >= 0 && st.seq[prev].res == null){
       /* Mic grace: the mic hears a note a beat-fraction after it is played
          and needs ~150 ms more to be sure of the pitch, so a note played in
-         the last moments of its card used to settle after the card had
-         moved on — and was checked against the NEW note. With the mic on,
+         the last moments of its card would settle after the card had
+         moved on and be checked against the NEW note. With the mic on,
          the card stays answerable for NC_MIC_GRACE_MS; ncListen credits it
          only with a pluck that was played before this boundary. A tap
-         round has no delay to cover and misses at once, as before. */
+         round has no delay to cover and misses at once. */
       if(st.micOn){ st.graceIdx = prev; st.graceFrom = st.segStart; st.graceUntil = st.segStart + NC_MIC_GRACE_MS; }
       else if(st.mode !== 'answer') ncResolve(st, prev, 'miss', null);
     }
@@ -602,7 +598,7 @@ function ncReveal(st){
 
 /* The click, scheduled ~120 ms ahead. Coach on: count-in only (a speaker
    click would reach the mic). Coach off: every beat, every click the same
-   (no accent since 2026-11-25: CLICK IN SIX, app/cards.js). `st.ck` walks the same
+   (no accent: CLICK IN SIX, app/cards.js). `st.ck` walks the same
    segments the frame loop does; a click at the start of the NEXT note uses
    the boundary time, which a pending tempo change never moves. */
 function ncClicks(st, now){
@@ -622,8 +618,8 @@ function ncClicks(st, now){
   }
 }
 
-/* What the mic accepts for a Note Call card (2026-10-30). A single note: its
-   exact pitch, as ever. A power chord (drill.power, ca-43): the student
+/* What the mic accepts for a Note Call card. A single note: its
+   exact pitch. A power chord (drill.power, ca-43): the student
    STRUMS it, and the detector reads a strum as the root, the octave, the note
    an octave BELOW the root (the pitch a root and its 5th make together, which
    YIN reads from about B2 up: low E fret 7 and everything above), the 5th, or
@@ -638,7 +634,7 @@ function ncClicks(st, now){
    there; a strum with the root string much quieter than the other two was
    heard 67% of the time at the strong-fundamental balance (100% at the other
    two).
-   The 5th is NOT accepted here (Jonathan, 2026-10-31), though Riff Runner's
+   The 5th is NOT accepted here, though Riff Runner's
    Wait Mode takes it (coachPowerTargets). A chord rooted a 5th above the card
    (B5 played for an E5 card) has the card's 5th as its root, and with the 5th
    accepted that wrong chord was counted right 7.7% / 28.9% / 100% of the time
@@ -859,7 +855,6 @@ function ncMicActive(){ return !!(ncLive && noteCalls[ncLive] && noteCalls[ncLiv
 /* ── Call the chord (step.drill, type 'chordcall') ───────────────────────
    The no-guitar rung under "reading a lyric sheet": the record plays one
    section of a song and the student keeps one beat AHEAD of the chord changes.
-   (Work order 2026-11-05, Day 36.)
 
    Module-data schema:
      drill: { type:'chordcall', card:'ca-29', section:'Verse 1', mode:'follow'|'call' }
@@ -883,7 +878,7 @@ function ncMicActive(){ return !!(ncLive && noteCalls[ncLive] && noteCalls[ncLiv
    The window for change k runs from one beat before it to the change itself
    (+ CHC_GRACE for the ear's and the screen's own slop). In Follow, a tap in the
    beat before the window opens is "early", a miss that uses up the change
-   (Jonathan, 2026-11-09: tapping every 250 ms used to pass every round); that
+   (otherwise tapping every 250 ms would pass every round); that
    beat starts no sooner than half a beat after the change before it, so a quick
    double tap after a hit costs nothing (chcEarlyFrom). A tap before that, and any
    early pick in Call, is "too early" and does nothing. A tap after the window,
@@ -1061,7 +1056,7 @@ function chcStart(key){
   const M = st.M;
   const win = snippetWindow(M.L.tr, { fromBar: M.S.fromBar, bars: M.S.bars * M.S.reps }, st.slow, false);   // it plays the rhythm-down mix (below)
   const src = snippetSrc(M.L.tr, st.slow, false);
-  /* A private song not on this page yet (app/songfiles.js; ca-29's Watchtower since 2026-12-03): "Loading the song…
+  /* A private song not on this page yet (app/songfiles.js; ca-29's Watchtower): "Loading the song…
      40%" in the box, then this Start again. Every stop (stopCardAudio, chcStop) cancels the wait. */
   const box = chcBox(key);
   if(songFileNeedsLoad(src)){ if(box) songFileWaitThen(box, src, () => chcStart(key), chcWaitUi(box)); return; }
@@ -1196,7 +1191,7 @@ function chcFeedback(st, cls, text){
 function chcAct(key, pick){
   const st = chordCalls[key];
   if(!st || st.phase !== 'play' || st.k >= st.n) return;
-  /* Call mode is answered by naming the chord: a tap on the "?" box with no pick is not an answer (Friday check 2026-11-06). */
+  /* Call mode is answered by naming the chord: a tap on the "?" box with no pick is not an answer. */
   if(st.M.call && pick == null) return;
   const h = chcNow(st), w = st.wins[st.k], tg = st.M.targets[st.k];
   if(h < w.open){
@@ -1317,12 +1312,11 @@ function chcStopAll(scope){
 /* ── Name the power chord (step.drill, type 'pcname') ────────────────────
    The no-guitar, no-mic rung under "power chord names from a chart": a power
    chord is named after its root, the root sits on the low E or A string, so the
-   chord's name is the note's name plus a 5. (Work order 2026-11-05, widget C.)
+   chord's name is the note's name plus a 5.
    It is Note Call's board and names with chord names in place of note names,
    and it runs both ways. The board draws ALL SIX strings and the whole
    three-finger shape (root, 5th and octave: pwnShape), because students know
-   the full fretboard and the full shape, not a two-string cut of it (Jonathan,
-   2026-11-11). Only the root carries a label; only the root strings take taps.
+   the full fretboard and the full shape, not a two-string cut of it. Only the root carries a label; only the root strings take taps.
 
    Module-data schema:
      drill: { type:'pcname', mode:'name'|'fret'|'both', minFret:0, maxFret:7 }
@@ -1427,7 +1421,7 @@ function pwnSetupHtml(key){
 function pwnBoardHtml(st, card){
   const c = st.cfg;
   return fgBoardSvg(st.key, null, {
-    strings: ['highE', 'B', 'G', 'D', 'A', 'lowE'],   // the whole fretboard, high string on top (Jonathan, 2026-11-11)
+    strings: ['highE', 'B', 'G', 'D', 'A', 'lowE'],   // the whole fretboard, high string on top
     hit: card.mode === 'fret',                       // a name card takes no taps on the board: the answer is a button
     hitStrings: PWN_STRINGS,
     clickFn: 'pwnTap',
@@ -1633,7 +1627,7 @@ function pwnQuit(key){
   pwnRepaint(key, pwnSetupHtml(key));
 }
 /* Every running round back to its setup screen: stopCardAudio and a focus-view step change call this, like ncStopAll.
-   A hidden tab does not (2026-11-09): the round waits for the student. scope as ncStopAll's (a card closing by its
+   A hidden tab does not: the round waits for the student. scope as ncStopAll's (a card closing by its
    title ends its own round). */
 function pwnStopAll(scope){
   Object.keys(powerNames).forEach(k => {
@@ -1642,8 +1636,8 @@ function pwnStopAll(scope){
     pwnQuit(k);
   });
 }
-/* Full screen (the projector): a click on empty screen brings up the next card
-   (Jonathan, 2026-11-19). An answered card moves on as Next does; an unanswered
+/* Full screen (the projector): a click on empty screen brings up the next card.
+   An answered card moves on as Next does; an unanswered
    one is swapped for a new random card and counts for nothing. Clicks on a
    button, link, field or the board's tap spots keep their own job. */
 function pwnSkip(key){

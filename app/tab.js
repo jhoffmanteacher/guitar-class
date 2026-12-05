@@ -56,8 +56,8 @@ function syncPreviewNote(){
   if(pn) pn.hidden = !isGatePreviewer();
 }
 
-/* Chord, string-fretboard and single-note diagram renderers moved to
-   guitar-diagrams.js (2026-07-26) — it loads before this file and is the
+/* Chord, string-fretboard and single-note diagram renderers live in
+   guitar-diagrams.js — it loads before this file and is the
    single source shared with the teacher slide decks. chordDiagramSVG,
    CHORD_DIAGRAMS, localChordSvg, localStringSvg, localStringFretboardSvg,
    localNoteSvg, noteFullLabel and ordinal are globals from there. */
@@ -132,12 +132,12 @@ const TAB_MAX_COLS = 8;
    padded column or a chord cell). `cols` is the column count every system in
    this tab shares; a short final chunk pads with empty cells that carry no
    data-seq, so the beat cursor never lands on one. */
-/* `timed` (with counts — a practice card's Counts TAB, 2026-10-21): each
+/* `timed` (with counts — a practice card's Counts TAB): each
    note takes counts[ci].span eighth-note columns instead of one, so the
    spacing follows the rhythm — an eighth is half the room of a quarter —
    and a beat with no strum gets its own empty column with its count in
-   grey under it (Jonathan: "that way the 3 can sit alone without a chord
-   above it"). The filler columns carry no data-seq: the beat cursor still
+   grey under it (so the 3 can sit alone without a chord
+   above it). The filler columns carry no data-seq: the beat cursor still
    lands only on the column a chord starts in. `cols` counts columns. */
 function renderTabSystem(chunk, off, cols, hideNames, counts, timed){
   const spanOf = ci => (timed && counts && counts[ci] && counts[ci].span) || 1;
@@ -164,8 +164,8 @@ function renderTabSystem(chunk, off, cols, hideNames, counts, timed){
   }).join('');
   const noteBtns = ['<div></div>'];
   chunk.forEach((n, ci) => {
-    /* A rest ({ rest: true, beats } — a practice card's ca-41 verses,
-       2026-10-25): no fret on any string above and no note button here,
+    /* A rest ({ rest: true, beats } — a practice card's ca-41 verses):
+       no fret on any string above and no note button here,
        just a column the highlight stops on, so the note after it lights
        on its beat. */
     if (n.rest) {
@@ -177,7 +177,7 @@ function renderTabSystem(chunk, off, cols, hideNames, counts, timed){
     const midisAttr = escAttr(JSON.stringify(midis));
     /* A note carrying `finger` (1-4) shows the FINGER in a light-purple circle
        under the staff instead of its note name — the Finger Gym convention
-       Jonathan settled on for the teacher deck (2026-08-26): fret on the line,
+       settled on for the teacher deck: fret on the line,
        finger circled below, no note names. The button still plays the pitch
        and its tooltip still names the note; `note` stays in the data for the
        Coach card. No speaker glyph inside a circle — it would stretch it on
@@ -198,8 +198,8 @@ function renderTabSystem(chunk, off, cols, hideNames, counts, timed){
      data-seq too), and ▶ Play tab stays as the answer key. */
   if (hideNames) noteBtns.length = 0;
   /* counts (optional, one { lab, held } per note — tabCounts()): a row under the
-     note names with the count each note starts on, "1 + 2 + 3 + 4 +" (ca-29,
-     Jonathan 2026-10-21). Each cell carries data-seq, so the beat cursor
+     note names with the count each note starts on, "1 + 2 + 3 + 4 +" (ca-29).
+     Each cell carries data-seq, so the beat cursor
      lights the count with its note. Shown or hidden by the Counts switch
      on a practice card (.pc-tab.counts-on, styles.css). */
   const countCells = [];
@@ -232,7 +232,7 @@ function renderTabSystem(chunk, off, cols, hideNames, counts, timed){
    a sixteenth) gets no label rather than a wrong one. `held` lists the
    beats a note rings through with no new strum — ca-29's strum on 2 in
    bar 2 holds through 3, shown as a grey "(3)" so the "+" after it reads as the "+" of
-   3, not of 2 (Jonathan, 2026-10-21). On a timed TAB the held beat's own
+   3, not of 2. On a timed TAB the held beat's own
    column prints the same "(3)" (a bare 3 read as "strum on 3"); the "+"
    columns stay empty. The notes start on beat 1 of a bar —
    true of every practice-card section (fromBar is a whole bar). */
@@ -307,15 +307,15 @@ function buildTab(spec, opts){
   } else if (spec.notes && spec.notes.length) {
     allMidis = spec.notes.map(toSeqEntry);
   }
-  /* revealDelay (ca-18, 2026-09-25 "the cure" rebuild, Jonathan: read the
-     directions before the board distracts you): the tab stays hidden while
+  /* revealDelay (ca-18, "the cure": read the directions before the board
+     distracts you): the tab stays hidden while
      the student reads the step text, then fades in on its own — see
      wrapTabReveal/caArmTabReveals. A reveal-delayed tab has no Play tab
-     button either: there's no "watch it get played" demo any more, just the
+     button either: there's no "watch it get played" demo, just the
      board and its per-note buttons, so there's nothing for Play to drive.
      opts.noRevealDelay (teacher.js's activity preview) keeps the button
      suppressed for parity but skips the hide-then-fade wrapper — the
-     preview has no arming pass and Jonathan wants to see the board
+     preview has no arming pass and the teacher wants to see the board
      immediately when checking an activity, not wait out the same delay. */
   const hasRevealDelay = !!spec.revealDelay;
   let controlsHtml = '';
@@ -350,10 +350,10 @@ function buildTab(spec, opts){
         `</span></div>`;
     }
   }
-  /* controlsBelow (ca-21, Jonathan 2026-10-01): a sight-reading tab is read
+  /* controlsBelow (ca-21): a sight-reading tab is read
      and played FIRST, and ▶ Play tab is the answer key afterwards — so the
      Play / BPM / Coach row sits under the board instead of above it, where
-     it was the first thing a student pressed. Per tab, opt-in; every other
+     it would be the first thing a student pressed. Per tab, opt-in; every other
      tab keeps its controls on top. One builder, so both step renderers
      (caStepHtml, renderTeacherActivityDetail) get it. */
   const ctrlTop = spec.controlsBelow ? '' : controlsHtml;
@@ -386,18 +386,16 @@ function buildTab(spec, opts){
   return (hasRevealDelay && !(opts && opts.noRevealDelay)) ? wrapTabReveal(html, spec.revealDelay, keyPrefix) : html;
 }
 /* ── Strum pattern (a class-activity step's `strum` field, ca-46 —
-   Jonathan, 2026-11-03: "draw the strum pattern … and just name the chords
-   D5 C5, etc. instead of showing tab"). Each bar is eight slots, one per
+   the pattern drawn, with the chords named instead of showing tab). Each bar is eight slots, one per
    eighth note (1 + 2 + 3 + 4 +): a down arrow, an up arrow, a faint dot
    where the hand keeps moving but misses the strings, or nothing at all for
-   '-', a stop — the hand waits for the next 1 (built for ca-47 on 2026-11-03;
-   no card uses it since 2026-11-04, when ca-47's chunks went to dots so the
-   hand never stops). The chord name sits
+   '-', a stop — the hand waits for the next 1 (no card uses it now: ca-47's
+   chunks are dots so the hand never stops). The chord name sits
    over the first slot of its bar, the count under every slot.
      strum: { caption, caption_es, pattern: 'D.DU.UDU', bpm?,
               chords: { D5: { frets: [['A',5],['D',7],['G',7]], midi: [50,57,62] } },
               bars: ['D5', 'C5', …],         // one chord name per bar
-              hideNames?: true }              // muted strings: no chord name over a bar (ca-53, 2026-11-17)
+              hideNames?: true }              // muted strings: no chord name over a bar (ca-53)
    It is a `.tab` on purpose, so it gets the tab's header, ▶ Play / BPM row
    and the playSequence cursor (`[data-seq]` + .beat-now) for free — no new
    audio code. Each strum is one sequence entry that rings until the next
@@ -425,9 +423,7 @@ function strumSequence(spec){
   hits.forEach((h, i) => { h.beats = ((i + 1 < hits.length ? hits[i + 1].at : end) - h.at) / 2; });
   return hits;
 }
-/* ▶ Play clicks (Jonathan, 2026-11-04: "each one should have a play clicks
-   option too", then "could play clicks just open the metronome on the site at
-   60bpm?"), later at the card's own BPM slider: opens the rail's Metronome tool at the
+/* ▶ Play clicks: opens the rail's Metronome tool at the card's own BPM
    slider's tempo (60 if there is none) in 4/4 and starts it.
    It is the student's tool from then on — their own Start/Stop and slider —
    so nothing here stops it (the same rule as caAutoStartMetro). Play strum
@@ -435,11 +431,8 @@ function strumSequence(spec){
    does nothing: the tool sits in the hidden student page, so a metronome
    started there would click with no Stop on screen. */
 const STRUM_METRO_BPM = 60;
-/* ▶ Play strum (Jonathan, 2026-11-04: "the play strum should have clicks going
-   the whole time too to make it clear. the downstrums could have slight
-   accents as well"): a click on every beat from the button's data-clicks
-   count, every click the same like the Metronome's (2026-11-09; beat 1 was
-   higher until then), and each down strum a little louder than each up strum.
+/* ▶ Play strum: a click on every beat from the button's data-clicks
+   count, every click the same like the Metronome's, and each down strum a little louder than each up strum.
    A running Metronome stops when it starts (playSequence). */
 const STRUM_DOWN_GAIN = 1.25;
 const STRUM_UP_GAIN = 0.8;
@@ -461,10 +454,9 @@ function strumOpenMetro(btn){
   if(typeof setMetroMeter === 'function' && typeof getMetroMeter === 'function' && getMetroMeter() !== 4) setMetroMeter(4);
   if(!metroRunning) startMetro();
 }
-/* The strum-pattern check's button (Jonathan, 2026-11-14; coach-strumcheck.js):
+/* The strum-pattern check's button (coach-strumcheck.js):
    only on a spec with `listen: true` (ca-52's eight-bar step; checks.mjs 1eh
-   pins it). ONE row UNDER the board (.sc-row; Jonathan, 2026-11-14: "there
-   should just be a button that says ... and it should be underneath"), the
+   pins it). ONE row UNDER the board (.sc-row), the
    button reading "Click here and play it to get feedback" (sc.play), opening
    through coachOpenLazy like every Coach button; the round runs on the board
    and its strip sits beside the button in the same row. data-strumcheck
@@ -500,7 +492,7 @@ function buildStrum(spec, opts){
   }
   const pat = String(spec.pattern || '');
   const rows = [];
-  /* `barsPerRow: 4` on the spec (ca-46's eight-bar chord step, 2026-11-04):
+  /* `barsPerRow: 4` on the spec (ca-46's eight-bar chord step):
      a row per two chords, so eight bars read as a chord chart and fit a
      657px screen; the default is two. checks.mjs 1d allows 1, 2 or 4. */
   const perRow = [1, 2, 4].includes(Number(spec.barsPerRow)) ? Number(spec.barsPerRow) : STRUM_BARS_PER_ROW;
@@ -532,9 +524,8 @@ function buildStrum(spec, opts){
    (styles.css) the same way a paged tab's other pages do, so printing shows
    the board immediately rather than a blank box. */
 /* `revealDelay` is SECONDS in the content (`revealDelay: 10`); setTimeout
-   wants ms. Until 2026-09-25 the value went through unconverted, so every
-   reveal-delayed tab appeared after 10 milliseconds and the feature did
-   nothing.
+   wants ms, so it is converted (unconverted, every reveal-delayed tab would
+   appear after 10 milliseconds).
 
    `key` (the tab's keyPrefix) lets a tab the student has already waited out
    stay revealed across the re-renders that aren't navigation — a language
@@ -550,11 +541,10 @@ function wrapTabReveal(html, sec, key){
 /* Arms every not-yet-revealed tab under root that's actually visible — called
    at the end of renderClassActivities(), from caRedrawOpenCard() on the one
    card it redraws, AND from caOnToggle() when a card opens. Focus-view step
-   navigation redraws the open card (alone since 2026-11-25), so returning to
-   a step re-arms its tab and restarts its own countdown, same as before.
+   navigation redraws the open card (alone), so returning to
+   a step re-arms its tab and restarts its own countdown.
 
-   A tab inside a CLOSED accordion card is skipped here on purpose (found
-   2026-09-25): the render pass writes every card's markup regardless of
+   A tab inside a CLOSED accordion card is skipped here on purpose: the render pass writes every card's markup regardless of
    which are open, so arming unconditionally started the countdown the
    moment the page rendered, not when the student actually opened the card.
    A student who opened a card more than revealDelay seconds after landing
@@ -593,9 +583,8 @@ function caArmTabReveals(root){
     }, ms);
   });
 }
-/* ── Paged tab: `linesPerPage: N` on a tab spec (Jonathan, 2026-09-25,
-   ca-18: "too much on this page … show a couple lines at a time and
-   highlight the notes that students should play").
+/* ── Paged tab: `linesPerPage: N` on a tab spec (ca-18: a couple of lines
+   at a time, with the notes to play highlighted).
 
    A "line" is one rendered row of tab — one renderTabSystem() grid, the
    thing a student reads left to right — not a phrase: a 32-note verse is
@@ -612,8 +601,7 @@ function caArmTabReveals(root){
    same as the unpaged tab, so the cursor, the Coach and the BPM key are
    untouched. Returns '' when the tab fits on one page — the caller then
    renders it the usual way. Print shows every page (styles.css). */
-/* The class-activity default (Jonathan, 2026-09-25: "apply this to upcoming
-   class activities as well"). Every class-activity tab longer than this many
+/* The class-activity default. Every class-activity tab longer than this many
    rows pages at this many — caStepHtml() and teacher.js's
    renderTeacherActivityDetail() both pass it as opts.defaultLinesPerPage, so
    a new activity inherits it without saying anything. A tab that sets its own
@@ -690,11 +678,11 @@ function tabPageStep(btn, dir){
   const k = Math.max(0, Math.min(pages.length - 1, (cur < 0 ? 0 : cur) + dir));
   tabShowPage(tabEl, k);
   /* Keep the snippet's page-sync cache (snipSyncTabPage) in step with a
-     manual Prev/Next — it used to only ever get written by the snippet loop
-     itself, so a manual page-turn left it stale: the loop's next computed
+     manual Prev/Next — if only the snippet loop wrote it, a manual page-turn
+     would leave it stale: the loop's next computed
      page could coincidentally match the STALE cached value and skip turning
      the page back, silently freezing the tab on the wrong two lines while
-     the band kept playing. Found 2026-09-26. Harmless no-op on a tab with no
+     the band kept playing. Harmless no-op on a tab with no
      snippet sibling — nothing ever reads the attribute in that case. */
   tabEl.dataset.snipPage = String(k);
 }
