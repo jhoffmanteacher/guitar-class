@@ -44,7 +44,7 @@ function caScrollToActivity(id){
     const card = document.querySelector(`.ca-card[data-id="${CSS.escape(id)}"]`);
     if(!card) return;
     /* The open card stops just under the sticky bar. The bar is one row or,
-       it no longer fits and wraps (styles.css, "Maximize the view"), two — at any window width, not only a phone's — so measure
+       once it no longer fits and wraps (styles.css, "Maximize the view"), two — at any window width, not only a phone's — so measure
        it here rather than trust the CSS scroll-margin-top guess. */
     const screen = card.classList.contains('ca-solo-card') ? card.closest('.ca-screen') : null;
     const topbar = screen ? screen.querySelector('.page-topbar') : null;

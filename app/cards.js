@@ -1,5 +1,5 @@
 /* ══ CHORD GRID — a chord card's TAB without the strumming ══════════════
-   (Jonathan, 2026-10-26.) The record's strumming is not consistent through a
+   The record's strumming is not consistent through a
    song and the strum patterns are taught on the slides, so on a chord card
    the TAB stops drawing every strum: each chord appears ONCE, where it
    really starts — on a beat or on the "+" — and the cursor moves on the
@@ -79,7 +79,7 @@ function pcGridRows(S, bpb){
    — string cells and count cell — and never on a "+" column: that is what
    the cursor lights (pcPaint). The count row is always on here: beats in
    ink, "+" faint, so a chord on a "+" has a label under it. */
-/* COUNT IN SIX (Jonathan, 2026-11-10): a 6/8 track (countSix) draws three
+/* COUNT IN SIX: a 6/8 track (countSix) draws three
    columns per big beat, every one a counted column numbered 1-6 across the
    bar, and the cursor lights each of the six (data-beat is then the eighth
    within the pass, not the big beat). The click sounds on all six too, every
@@ -203,7 +203,7 @@ function pcLayout(a){
   const last = sections[sections.length - 1];
   return { tr, sections, firstBar, totalBars: last.fromBar + last.bars * last.reps - firstBar, rounds: pcRoundsOf(c, sections.length) };
 }
-/* ROUNDS (Jonathan, 2026-11-24, ca-54 "Sweet Child O' Mine — Speed Ladder"). A card with `card.rounds` shows round
+/* ROUNDS (ca-54 "Sweet Child O' Mine — Speed Ladder"). A card with `card.rounds` shows round
    buttons where the section chips sit. A round is { label, what, from, to, startStop }: the sections from..to
    (indexes; one lap is all of them in order) played with Loop and Build up speed on, beginning at stop `startStop`
    of the speed control (0 = the bottom stop). With `card.buildLaps` 1 the climb moves up after ONE time through
@@ -215,7 +215,7 @@ function pcRoundsOf(c, n){
   const ok = rs.every(r => r && Number.isInteger(r.from) && Number.isInteger(r.to) && r.from >= 0 && r.to >= r.from && r.to < n && (r.startStop === undefined || (Number.isInteger(r.startStop) && r.startStop >= 0 && r.startStop <= 3)));
   return ok ? rs : null;
 }
-/* A card with ONE round (ca-54 since 2026-11-24 "just build speed through verse and chorus") has no round or section
+/* A card with ONE round (ca-54: build speed through verse and chorus) has no round or section
    buttons and no hint: Play starts its round (pcToggle), and the song stops after each stop for the "Got it / Practice
    again" prompt (pcLadderAsk, app/cards-loop.js). */
 function pcOneRound(L){ return !!(L && L.rounds && L.rounds.length === 1); }
@@ -271,33 +271,30 @@ function pcPlayBtnHtml(playing){
    and fast files). A card with `slowest: true` gets a four-way control
    instead — Slowest / Slower / Slow / Normal — where Slowest is the SLOW file
    played at SLOWEST_RATE (ca-54: its own `slowestRate`, pcSlowestRate), pitch held (preservesPitch), so the tuner
-   still agrees with it. ca-18 only, for now (Jonathan, 2026-09-29: a
-   student needed it that day); ca-10 got it the same day. "the cure" goes
+   still agrees with it. ca-18 and ca-10 only, for now. "the cure" goes
    60 -> 48 felt BPM. There is no third file: every timing below reads the
    file's own clock (currentTime), so only the real-time pieces — the
    count-in, the click lookahead and the output latency — divide by the
    rate. SLOWEST_RATE and slowestApplyRate() live with the snippet player,
    which has the same Slowest tier.
-   A fourth stop, Slow (Jonathan, 2026-10-09: "just below the normal speed
-   of each song"), sits between Slower and Normal: the FAST file at
+   A fourth stop, Slow (just below the normal speed
+   of each song), sits between Slower and Normal: the FAST file at
    pcSlowRate(tr), halfway between the slow tier and normal for that song —
    so it is always above Slower, even on Watchtower where the slow file is
    already 105 against 115. Each option carries its own playback rate in
    data-rate; the card's data-rate is what pcRate() reads. */
 function pcSlowRate(tr){ return (1 + tr.trackBpmSlow / tr.trackBpm) / 2; }
-/* ONE-FILE SPEEDS (2026-11-14, Jonathan: "the browser slows the one file"): a track with no slow file (a built song,
+/* ONE-FILE SPEEDS (the browser slows the one file): a track with no slow file (a built song,
    app/builtsongs.js) gets the same four stops on its ONE file, at these rates, pitch held. Every card opens on Normal (1×, PC_START_NORMAL), but on its release day (RELEASE DAY, below).
    The bars never move (the same file at another rate), so data-slow stays '' at every stop and only data-rate
    changes. A track that has a srcSlow keeps the two-file stops above, unchanged. */
 const PC_ONE_FILE_RATES = [0.65, 0.85, 0.9, 1];
-/* Every play-along card opens on Normal, 1× (Jonathan, 2026-11-20: "have songs default to full screen 1x speed when
-   they are opened" — every play-along, In-Class Activities and the Songs page). Was Slower (the slow file, or 0.85
-   on one file). The card's data-slow / data-rate (pcCardHtml), the slider's START and the two-way switch all
+/* Every play-along card opens on Normal, 1× (every play-along, In-Class Activities and the Songs page). The card's data-slow / data-rate (pcCardHtml), the slider's START and the two-way switch all
    start here; full screen is caSongFullscreen (app/activities-2.js). ONE card is the exception: ca-54, the speed
    ladder, opens on its bottom stop, 90 (`startStop`, below; checks.mjs 1fc pins it to that card alone). On every day
    but a card's RELEASE DAY (below): that day it opens with Build up speed on, on its bottom stop. */
 const PC_START_NORMAL = true;
-/* RELEASE DAY (Jonathan, 2026-11-27: on the day a card is released "it starts slow and climbs"). On the day a class
+/* RELEASE DAY (on the day a card is released "it starts slow and climbs"). On the day a class
    card's release date (caDate, app/activities-2.js) is this device's today (caTodayStr), the card is drawn with Loop
    this part and Build up speed ON and its speed control on the bottom stop (Slowest; Slower on a two-way switch), so
    Play climbs from there (app/cards-loop.js); a closed card opens that way again (pcLoopReset). The take-over rule is
@@ -310,8 +307,7 @@ function pcShowsBuild(a, L){
   if(!c || !L || L.sections.length < 2 || L.rounds || !(L.tr && (L.tr.srcSlow || pcOneFile(L.tr)))) return false;
   return !c.fade;   // pcTabHtml / pcSheetHtml draw the switches on these; a memory fade (a grid or a sheet) plays every section through
 }
-/* SWITCHED OFF (Jonathan, 2026-11-29: "I actually want those to open at normal speed and for us to build specific
-   speed up activities"). Every card opens at Normal on its release day too. Kept, not deleted: true brings it back
+/* SWITCHED OFF: every card opens at Normal on its release day too (specific speed-up activities do the climbing). Kept, not deleted: true brings it back
    (checks.mjs 1fj pins false). */
 const PC_RELEASE_DAY_SLOW = false;
 function pcReleaseDay(a, L, preview){
@@ -321,9 +317,9 @@ function pcReleaseDay(a, L, preview){
   const d = caDate(a);
   return !!d && d === caTodayStr() && pcShowsBuild(a, L);
 }
-/* RELEASE DAY's lap (Friday check 2026-11-30): Play from the top laps the WHOLE card, first section to last, one
-   stop faster each time, as its direction line says ("Play the whole song..."). Before, the lap was section 0
-   alone, so Play looped the Intro and never moved on. A section tapped (pcFromSection) or Record mine (recPass)
+/* RELEASE DAY's lap: Play from the top laps the WHOLE card, first section to last, one
+   stop faster each time, as its direction line says ("Play the whole song..."); a lap of section 0
+   alone would loop the Intro and never move on. A section tapped (pcFromSection) or Record mine (recPass)
    keeps its own lap. */
 function pcReleaseLapsAll(root, fromTop, si, recPass){
   return !!root && root.dataset.release === '1' && fromTop && si === 0 && !recPass;
@@ -333,8 +329,7 @@ function pcBottomStopAttrs(c, tr){
   if(c.slowest || pcOneFile(tr)) return pcOneFile(tr) ? ` data-slow="" data-rate="${PC_ONE_FILE_RATES[0]}"` : ` data-slow="1" data-rate="${pcSlowestRate(c)}"`;
   return ' data-slow="1" data-rate="1"';
 }
-/* The one exception to both rules above and to "the Slowest stop is the slow file at SLOWEST_RATE" (Jonathan, 2026-11-24,
-   ca-54, the speed ladder): a card with `startStop: 'slowest'` opens on its bottom stop, and `slowestRate` (0.9 there:
+/* The one exception to both rules above and to "the Slowest stop is the slow file at SLOWEST_RATE" (ca-54, the speed ladder): a card with `startStop: 'slowest'` opens on its bottom stop, and `slowestRate` (0.9 there:
    the slow file, 100, at 0.9 = 90) replaces SLOWEST_RATE for that card's bottom stop. Every other card, and
    SLOWEST_RATE itself, are unchanged. Two files only: a one-file track keeps its stops. */
 function pcOneFile(tr){ return !!tr && !tr.srcSlow; }
@@ -350,8 +345,7 @@ function pcSpeedSwitchHtml(preview, release){
     +   `<span class="pc-speed-track" aria-hidden="true"><span class="pc-speed-knob"></span></span>`
     +   `<span class="pc-speed-lab${n ? ' on' : ''}">${escHtml(t('ca.cardNormal'))}</span></button>`;
 }
-/* The Guitar switch (2026-10-09, Jonathan: "a switch like the old tempo
-   switch" that says "guitar on / guitar off"): the same track-and-knob as
+/* The Guitar switch ("guitar on / guitar off"): the same track-and-knob as
    pcSpeedSwitchHtml, Off on the left and On on the right, knob under the
    bold label. "Off" is the rhythm-down mix, so the record's guitar gets
    quieter, not silent; the tooltip (ca.cardGuitarTitle) says so. Step
@@ -366,9 +360,9 @@ function pcGuitarSwitchHtml(){
     +   `<span class="pc-speed-lab on">${escHtml(t('ca.cardGuitarOn'))}</span></button>`;
 }
 function pcSpeed3Html(tr, preview, c, release){
-  /* A stepped slider (2026-10-08): the dot-row version left students unsure
+  /* A stepped slider: a dot row would leave students unsure
      the middle dots were options at all. The ends read "Slower" and
-     "Normal" (Jonathan, 2026-10-09) as directions, not stop names; every
+     "Normal" as directions, not stop names; every
      stop shows how fast it plays against the record (pcSpeedFactor), worked
      out from this song's files, and the knob's stop is the bold one. The
      native range does drag, keyboard and the accessible value; the ticks sit
@@ -437,8 +431,8 @@ function pcTabHtml(a, L, preview){
     const counts = c.counts ? tabCounts(S.notes, L.tr.beatsPerBar) : null;   // card.counts — the Counts switch
     /* `rows` on a section — notes per tab row, e.g. [7, 9] — ends each row
        where the music does instead of balancing them (ca-25 / ca-31 chorus:
-       one riff lap per row; balanced, lap 2's first E sat at the end of row
-       1 — Jonathan, 2026-10-05). Every row shares the widest row's columns.
+       one riff lap per row; balanced, lap 2's first E would sit at the end of row
+       1). Every row shares the widest row's columns.
        Ignored unless it accounts for every note (checks.mjs 1bf fails that). */
     const rowsSpec = Array.isArray(S.s.rows) && S.s.rows.every(r => Number.isInteger(r) && r > 0)
       && S.s.rows.reduce((x, y) => x + y, 0) === S.notes.length ? S.s.rows : null;
@@ -461,7 +455,7 @@ function pcTabHtml(a, L, preview){
       const cols = Math.max(...rowsSpec);
       /* `rowLabels` / `rowLabels_es` (optional, one string per row) print a
          line over each row — the lyric that row is sung to (ca-35, Las
-         Mañanitas, Jonathan 2026-10-14: "add lyrics"). Plain text, escaped;
+         Mañanitas). Plain text, escaped;
          ignored unless there is exactly one per row (checks.mjs 1bf). The
          label is a sibling of the .tab-grid rows, so pcFollow() skips over
          it when it looks for the next row. */
@@ -488,14 +482,12 @@ function pcTabHtml(a, L, preview){
     : '';
   const title = (c.caption && tf(c, 'caption')) || t('tab.defaultTitle');
   /* The status line ("Playing from Chorus", the count-in, "End of the
-     song") lives at the top of the TAB, not in the player row (2026-10-10,
-     maximize-the-view): with the four-stop slider and the Guitar switch the
+     song") lives at the top of the TAB, not in the player row: with the four-stop slider and the Guitar switch the
      player row is full at Chromebook width, so the status wrapped onto a
      blank line of its own and cost every card ~31px. On a card with
      sections it takes the "Tap a section…" line while it has something to
      say (styles.css), so nothing moves when the song starts. */
-  /* The Counts switch (card.counts, first ca-29 — Jonathan 2026-10-21: "a toggle
-     switch to turn it on or off, default off"). In the TAB's own head, not
+  /* The Counts switch (card.counts, first ca-29). In the TAB's own head, not
      the player row, which is full at Chromebook width. The choice is
      remembered per browser (pcCountsPref); first visit is off. */
   /* A card whose every section is a chord grid has no switch: those sections
@@ -513,8 +505,7 @@ function pcTabHtml(a, L, preview){
   return `<div class="tab pc-tab${countsOn ? ' counts-on' : ''}"><div class="tab-head"><span class="tab-icon">${PC_TAB_ICON}</span><span class="tab-title">${escHtml(title)}</span>${countsSw}<span class="tab-kind">${t('tab.label')}</span></div>`
     + `<div class="tab-body"><p class="pc-status" aria-live="polite"></p>${chips ? pcMoreBtnHtml() : ''}${chips}${pages}${pager}</div></div>`;
 }
-/* No checklist on a practice card (Jonathan, 2026-11-10: "get rid of the
-   checklists on the activities. only have mark complete or next step"). The
+/* No checklist on a practice card. The
    card ends with its Mark complete button (caMarkRowHtml), or with nothing on
    an extra song. What its last check, the Level up, carried stays as a plain
    button with no checkbox: the link to the next practice card (`card:
@@ -568,27 +559,19 @@ function caCardBodyHtml(a, opts){
     + `</div>`;
 }
 
-/* THE LEAD (Jonathan, 2026-11-13: "the highlights should show up only very
-   slightly before the actual beat"). Every highlight of a practice card (a
+/* THE LEAD. Every highlight of a practice card (a
    tab's note, a chord grid's beat, a lyric sheet's dot and its "This bar"
    cell) appears PC_LEAD real seconds before its beat is HEARD: the same on
-   every card, every song and every speed, and the same at a line change.
-   It replaced three numbers (2026-11-16): the sheet dot ran 0.175 s ahead of
-   the decoder (tuned by ear on ca-38, 2026-10-19), a note on a new tab row
-   0.15 s more (ca-29, 2026-10-22: the eye has to jump to another row), every
-   other note 0 (on the decoder, so one output latency ahead of the sound).
-   Measured against the heard beat (tools/playalong-loop.mjs --leads) those
-   were about 255, 230 and 80 ms. The row's extra lead is gone: a line change
-   gets the same small lead as every other note.
+   every card, every song and every speed, and the same at a line change: a
+   new tab row gets no extra lead. tools/playalong-loop.mjs --leads measures
+   it against the heard beat.
    "Heard" is the decoder's position (audio.currentTime) plus the speakers'
    delay, snipLatency() (app/snippets.js, an estimate). So the cursor reads
    the music at currentTime + (PC_LEAD - snipLatency()) x the playback rate
    (pcLeadShift): with a lead shorter than the latency it reads a little
-   BEHIND the decoder. PC_LEAD is 0 since 2026-11-17: ON the heard beat, not ahead
-   of it (Jonathan: "play along highlights should be exactly on the beat and not
-   ahead of it for everything ... it's confusing otherwise"; this reverses his 60 ms
-   of the day before). The step snippets' bar dots are on the heard beat too, so
-   every highlight on the site now follows one rule. "Heard" still rests on the
+   BEHIND the decoder. PC_LEAD is 0: ON the heard beat, not ahead
+   of it (ahead is confusing). The step snippets' bar dots are on the heard beat too, so
+   every highlight on the site follows one rule. "Heard" still rests on the
    latency estimate: `?snipcal=1&lead=<ms>` on the URL overrides the lead live
    (app/boot.js; `&lat=<ms>` overrides the latency the same way). The lyric
    sheet's SCROLL keeps its own look-ahead (PC_SHEET_FOLLOW_AHEAD): that is the
@@ -647,7 +630,7 @@ function pcStop(){
   // RECORD AND COMPARE (app/cards-rec.js): a Record mine pass stops its recorder with the band, on every way out.
   if(st.recPass && typeof pcRecPassStopped === 'function') pcRecPassStopped(st);
 }
-/* WHILE THE SONG PLAYS (2026-12-03, website ideas item 1; Jonathan picked "Add a Show controls button"). From Play
+/* WHILE THE SONG PLAYS. From Play
    to Stop the card folds its directions line, section buttons, Loop this part / Build up speed and a sheet's caption
    (styles.css, data-playing). "Show controls" sits on the status line of a card with section buttons, only while
    the song plays: it opens them again (data-unfold) and reads "Hide controls". A section tapped with them open keeps
@@ -665,8 +648,7 @@ function pcMore(btn){
   const root = btn && btn.closest('.pc');
   if(root) pcMoreSet(root, root.dataset.unfold !== '1');
 }
-/* Stop in the sticky bar while a practice card's song plays (Jonathan,
-   2026-09-30). pcFollow scrolls the card's own Play/Stop off the top of a
+/* Stop in the sticky bar while a practice card's song plays. pcFollow scrolls the card's own Play/Stop off the top of a
    Chromebook screen by the second line of tab, and the bar is the one thing
    that stays put. caSyncTopbar writes the button (hidden) for a card;
    pcStart and pcStop show and hide it. */
@@ -680,9 +662,8 @@ function pcSyncBarStop(){
   caFitBar();
   caPlaceToolPopups();
 }
-/* THE SPARE — a lap that comes round with no gap (Jonathan, 2026-10-07: "a
-   slight delay when it starts to repeat"). The loop used to be one <audio>
-   element seeking itself back to the start of the window, and a seek in a
+/* THE SPARE — a lap that comes round with no gap. A loop on one <audio>
+   element seeking itself back to the start of the window would leave a gap, since a seek in a
    big MP3 is not instant: the element goes quiet while it finds and decodes
    the new spot, a beat-sized hole on a Chromebook, on every lap. So a card
    that loops keeps a SECOND element on the same file, paused and already
@@ -727,8 +708,8 @@ function pcAudioError(st, el){
 function pcSparePark(st){
   if(pcState !== st || st.leaving) return;   // mid-handoff: the timer parks it
   /* A whole-song card laps only while Loop this part is on. With it off (never on, or turned off) its spare is
-     dropped, so the song stops at its end (Friday check 2026-11-14: Loop on, then off, left the spare parked and
-     the card lapped forever). A speed ladder that stops and asks (pcLadderPause, ROUNDS in app/cards-loop.js) never
+     dropped, so the song stops at its end (otherwise Loop on, then off, would leave the spare parked and
+     the card lapping forever). A speed ladder that stops and asks (pcLadderPause, ROUNDS in app/cards-loop.js) never
      hands a lap to its spare either: none is made. A speed picked by hand ends the ladder, and its pcRetrack parks one. */
   if((st.wholeSong && !(st.loopSi >= 0)) || pcLadderPause(st) || st.recPass){   // a Record mine / Play the model pass never laps
     if(st.spare){ try { st.spare.pause(); st.spare.removeAttribute('src'); st.spare.load(); } catch(e) {} st.spare = null; }
@@ -890,7 +871,7 @@ function pcParkTwin(st){
    first bar of the section, or of the lap tapped on a lyric sheet), on the
    file and speed being played, so the song's first beat lands one click
    after the last. Not the window's average bar (st.win.bar), which on a
-   live-band beat map can be several per cent off that bar (2026-11-12).
+   live-band beat map can be several per cent off that bar.
    chcBeatSec (app/drills-call.js) is the arithmetic Call the chord's own
    count-in already uses for its first bar. */
 function pcCountIn(st, si){
@@ -912,26 +893,24 @@ function pcCountIn(st, si){
   }
   st.timers.push(setTimeout(() => { if(pcState === st) pcGo(st, si); }, (0.1 + n * beat) * 1000));
 }
-// +5 dB (10^(5/20), 2026-10-30) on the in-song click of the play-along cards:
+// +5 dB (10^(5/20)) on the in-song click of the play-along cards:
 // practice cards (pcScheduleClick) and snippet cards (snipScheduleClick), and
 // the Song Journey page's own copy in tabs/journey.js. Those call sites pass
 // it as pcClick's `gain`. Not the 4-click count-in, and not Note Calls
 // (ncClicks), which share pcClick and keep their old level.
 const PLAYALONG_CLICK_GAIN = Math.pow(10, 5 / 20);
-/* CLICK IN SIX (Jonathan, 2026-11-10: "it should click one through 6"). On a
+/* CLICK IN SIX (click one through 6). On a
    countSix track the click, and the count-in, sound every eighth, six to a
    bar; any other track: one click a beat. clickSub = clicks per counted beat.
-   EVERY CLICK THE SAME (Jonathan, 2026-11-25: "no distinct beat anywhere is
-   simplist"): no click is higher, louder or longer for beat 1, or for 1 and 4
-   in 6/8 — that accent (his 2026-11-10 "one and 4 can have a different
-   sounding click") is gone, so pcClick takes no accent. */
+   EVERY CLICK THE SAME: no click is higher, louder or longer for beat 1, or
+   for 1 and 4 in 6/8, so pcClick takes no accent. */
 function clickSub(tr){ return tr && tr.countSix ? 3 : 1; }
 function pcClick(at, countIn, gain){
   const ctx = getAudioCtx();
   const o = ctx.createOscillator(), g = ctx.createGain();
   o.frequency.value = 1000;
-  // Quiet on purpose (Jonathan, 2026-09-27: the first cut was "very loud").
-  // The count-in is a little louder (2026-09-29) — it plays over silence
+  // Quiet on purpose.
+  // The count-in is a little louder — it plays over silence
   // and has to be caught first time; every click of it the same.
   // A track's clickGain lifts its in-song click where the mix buries it.
   const peak = 0.13 * (countIn ? 1.6 : 1) * (gain || 1);
@@ -1004,8 +983,8 @@ function pcFrame(){
     if(st.recPass){ st.recPass.done = true; pcStop(); return; }
     // A ladder (card.rounds, ca-54) plays one time through a stop, then stops and asks: Got it or Practice again.
     if(pcLadderPause(st)){ pcLadderAsk(st); return; }
-    // A whole-song card stops at the end of the song (Jonathan, 2026-10-02:
-    // it used to loop back to where it started). A card that is a few bars
+    // A whole-song card stops at the end of the song rather than looping
+    // back to where it started. A card that is a few bars
     // of the song (ca-10's twelve laps of the riff, ca-20's four-bar loop)
     // still loops.
     if(st.wholeSong && !(st.loopSi >= 0)){
@@ -1088,7 +1067,7 @@ function pcPaint(st, loc){
   }
   st.si = loc.si; st.seq = loc.seq; st.rep = loc.rep; st.beat = loc.beat; st.key = key;
 }
-/* Keep the line being played on screen (Jonathan, 2026-09-30: a long
+/* Keep the line being played on screen (a long
    section runs off the bottom of a Chromebook, and the student's hands are
    on the guitar, not the trackpad). Each time the cursor moves to a new tab
    row, scroll just far enough that this row AND the one after it are both
@@ -1182,8 +1161,8 @@ function pcFollowScroll(p, jump){
      scroll box's own CSS zoom; scrollBy counts in the box's own pixels. Full
      screen zooms .main (body.ca-full, --ca-zoom, 1.37 on a Chromebook), so
      each follow there scrolled 1.37 times too far: a jump back to the top of
-     a lyric sheet's second column left the line half a screen low (ca-45,
-     2026-11-16). Measured, not read from --ca-zoom; 1 everywhere else. */
+     a lyric sheet's second column left the line half a screen low (ca-45).
+     Measured, not read from --ca-zoom; 1 everywhere else. */
   const zoom = p.isDoc || !box.offsetHeight ? 1 : box.getBoundingClientRect().height / box.offsetHeight;
   const by = p.delta / (zoom > 0 ? zoom : 1), from = box.scrollTop;
   const to = Math.max(0, Math.min(box.scrollHeight - box.clientHeight, from + by));
@@ -1191,8 +1170,8 @@ function pcFollowScroll(p, jump){
   return (to - from) * (zoom > 0 ? zoom : 1);
 }
 /* Full screen on or off, or a window resize, moves the line being played:
-   entering full screen puts the scroll box back at its top (Chrome 157,
-   measured 2026-11-16: .main from 154 to 0 with the song playing) and the
+   entering full screen puts the scroll box back at its top (Chrome 157:
+   .main from 154 to 0 with the song playing) and the
    zoom changes every height. Forget the line pcFollow last kept in view, so
    the next frame (a sheet: the line being played, jumped back to the top,
    THE SHEET'S TOP, app/cards-sheet.js) or the next note (a tab) brings it back. */
@@ -1552,9 +1531,9 @@ function pcKeydown(e){
   pcKeyLast = root;
   e.preventDefault();
 }
-/* The 🖨 button. It rides in the open card's bar only (caSyncTopbar) since
-   2026-10-31 — Jonathan: the collapsed rows (plain card and Today hero) each
-   had one, a column of printer icons down the list. Open the card, then
+/* The 🖨 button. It rides in the open card's bar only (caSyncTopbar): the
+   collapsed rows (plain card and Today hero) would each carry one, a column
+   of printer icons down the list. Open the card, then
    print. Exit checks carry none on purpose (see caCheckCardHtml). */
 function caPrintBtnHtml(a){
   return `<button type="button" class="ca-print-btn" onclick="printActivity(event,'${escAttr(a.id)}')" title="${escAttr(t('ca.printTitle'))}" aria-label="${escAttr(t('ca.print'))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg></button>`;
@@ -1570,7 +1549,7 @@ function caActivityCardHtml(a, chipIso){
   const card = caIsCard(a);   // practice card — see caCardBodyHtml
   const titleHtml = caNumHtml(caNumber(a)) + escHtml(caTitle(a));
   /* Quieter edge for every card that shows the "Optional" tag and the
-     student hasn't done (2026-10-31; widened 2026-11-01), so the required
+     student hasn't done, so the required
      ones stand out: a teacher flag, an optional-in-its-data card, or one
      given from the board's "Who" picker all look the same. Not for a CAS
      student: every card is optional for them, and fading the whole list
