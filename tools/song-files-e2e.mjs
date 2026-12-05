@@ -16,8 +16,9 @@
         charts (tools/built-songs-fixtures.mjs: fourFour, with lyric lines; sixEight, Full / Power, sharing the same
         mp3) imported through the console's Manage → Built songs (the real file inputs; the second import finds the
         audio already stored); a refused file (centsOff 12) writes nothing and says why in one line; then on the
-        student page the real merge (builtSongsSync) puts both on Songs → More Play Along songs; the card opens,
-        Play shows the loading line and plays the blob: copy at 0.85, and the four stops play the SAME file at
+        student page the real merge (builtSongsSync) puts both on Songs → More Play Along songs; the card opens on
+        Normal (1×: every play-along since 2026-11-20, PC_START_NORMAL in app/cards.js; it was 0.85 before), Play
+        shows the loading line and plays the blob: copy at 1, and the four stops play the SAME file at
         0.65 / 0.85 / 0.9 / 1 with data-slow empty (ONE-FILE SPEEDS, app/cards.js).
    (The Song Journey pages' player is walked by tools/journey-songfiles-loop.mjs, not here.)
    Steps 2, 4 and 5 are screenshotted at 1366x657 in English and Spanish, the console view in English; step 6: the
@@ -324,8 +325,11 @@ async function main(){
         await js(`(() => { const b = document.querySelector('#t-builtsongs-block [data-tbs-act="import"]'); if (b) b.click(); return !!b; })()`);
       };
       for (const [i, x] of songs.entries()) {
+        /* Its EDIT number on the list: the whole seconds since 2026-01-01 UTC when it was written (teacherBsNextVer,
+           teacher-builtsongs.js, since 2026-11-16; it was 1, 2, 3 … before), so at least the seconds before the import. */
+        const ver0 = Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 1000);
         await pickAndImport(x.json, click);
-        const done = await waitFor(`((__store.get('builtSongsMeta/list') || {}).songs || {})[${JSON.stringify(x.id)}] === 1 && /Imported/.test(document.querySelector('#t-builtsongs-block').innerText)`, 30000);
+        const done = await waitFor(`(v => Number.isInteger(v) && v >= ${ver0})(((__store.get('builtSongsMeta/list') || {}).songs || {})[${JSON.stringify(x.id)}]) && /Imported/.test(document.querySelector('#t-builtsongs-block').innerText)`, 30000);
         check(`the console imported ${x.id}${i ? ' (the audio already stored: no upload)' : ''}: the song doc and the list entry are in the store`, done && __okDoc(await js(`JSON.stringify(__store.get('builtSongs/${x.id}') || null)`), x.doc));
         await sleep(1200);
       }
@@ -364,7 +368,7 @@ async function main(){
         check(`[${lang}] the built card opens`, await waitFor(`!!${card(four)}`, 8000));
         await sleep(600);
         const open = await js(`(() => { const r = ${card(four)}; const t = r.querySelector('.pc-speed-tick.on'); return { slow: r.dataset.slow, rate: r.dataset.rate, tick: t && t.dataset.rate, one: !!r.querySelector('.pc-speed4[data-one-file="1"]') }; })()`);
-        check(`[${lang}] the card opens on the one-file stop 0.85 (${JSON.stringify(open)})`, open.slow === '' && open.rate === '0.85' && open.tick === '0.85' && open.one);
+        check(`[${lang}] the card opens on the one-file stop 1, Normal (${JSON.stringify(open)})`, open.slow === '' && open.rate === '1' && open.tick === '1' && open.one);
         await js(`${card(four)}.scrollIntoView({ block: 'start' }); true`);
         await sleep(300);
         await shot(`built-card-${lang}`);
@@ -378,7 +382,7 @@ async function main(){
           await js(`(() => { ${card(four)}.querySelector('.pc-play').click(); return true; })()`);
           const bl = await waitFor(`/^Loading the song… \\d+%$/.test((${card(four)}.querySelector('.pc-status') || {}).innerText || '')`, 10000);
           check('the built card shows the loading line while its file downloads', bl);
-          check('the built card plays its blob: copy, at 0.85', await waitFor(`!!(pcState && pcState.root === ${card(four)} && /^blob:/.test(pcState.audio.src) && Math.abs(pcState.audio.playbackRate - 0.85) < 1e-6)`, 20000));
+          check('the built card plays its blob: copy, at 1 (Normal)', await waitFor(`!!(pcState && pcState.root === ${card(four)} && /^blob:/.test(pcState.audio.src) && Math.abs(pcState.audio.playbackRate - 1) < 1e-6)`, 20000));
           const src0 = await js(`pcState.audio.src`);
           const seen = [];
           for (const [i, want] of [[0, 0.65], [1, 0.85], [2, 0.9], [3, 1]]) {
