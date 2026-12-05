@@ -125,8 +125,8 @@ a11y` exit 1, "new button-name: button.gc-planted-fault"; the real tree exit 0. 
 round 1 found one latent MAJOR (a missing or unreadable `tools/a11y-baseline.json` passed silently; now an error,
 proved by deleting it: exit 1) and stale wording; round 2 (fresh reviewer): no BLOCKER or MAJOR, 3 MINORs fixed (a baseline with no screens list crashed the run; the error now says to restore the file from git, not rewrite it; comments list the new failure). Not done: a checks.mjs pin of `A11Y_RATCHET = true` (R2-4, a suggestion). From now on a finding whose
 signature the baseline lacks turns GitHub's a11y job red: fix the markup, never widen the baseline to get green.
-Rollback: `A11Y_RATCHET = false`. **Open for Jonathan (coverage, his call):** the Spanish screens are never ratcheted
-on GitHub (the a11y job is `--en-only`; the Friday `full` job has no `--a11y`: adding it there is one flag); the live
+Rollback: `A11Y_RATCHET = false`. **Coverage (2026-12-05, Jonathan picked it):** the a11y job scans English AND Spanish (44 screens: games
+mid-play, the tuner, pop-ups, Module Review and an exit check added). Still open: the live
 game's question screen is scanned after its 20 s countdown ends, so its 6 disabled answer buttons are never
 contrast-checked (`limitSec: 0` in the made-up session, then a both-language scan). Details:
 the round-1 review notes (session scratchpad, not kept).
