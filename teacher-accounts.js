@@ -1,14 +1,14 @@
 /* ── Accounts by sign-in domain (2026-11-13) ─────────────────────────────
    Who may use the class site once the rules let in only school accounts
    (firestore.rules isSchool(): a verified @seq.org address, OR an account on
-   the allow list config/access). Jonathan, 2026-11-13: outside accounts in
+   the allow list config/access). Outside accounts in
    CAS are fine, and his own test accounts go through the same list; no uid
    is written in the repo.
 
    Manage's Accounts section (teacher-manage-layout.js), three lists:
      1. Asking to join   accessRequests/{uid}: an account that is not let in
                          pressed "Ask your teacher to let me in". Allow /
-                         Decline / Delete. Two reads (review R1-6): every
+                         Decline / Delete. Two reads: every
                          WAITING one (status 'asked', up to 200, the badge's
                          own query), and the newest 200 of any status for the
                          answered list, so answered ones never hide a
@@ -26,23 +26,23 @@
    Refresh, coming back to the tab and the once-a-minute tick, the same
    moments as the Reports badge, which calls it).
 
-   Decline and Delete do different things (Jonathan's lead, review R1-4):
+   Decline and Delete do different things:
    Decline SILENCES an account (its request stays, marked declined, and it
    cannot ask again); Delete removes the line and LETS IT ASK AGAIN (so it is
    not the button for an account that keeps asking). Delete asks first with a
    plain confirm, the same as deleting one mic recording (teacher-mic.js), and
    deletes accessRequests/{uid} only: the allow list does not change.
    Switching an account to "Locked out" (the roster row, or Remove) also marks
-   its request declined, if it has one (review R1-7): otherwise its screen
+   its request declined, if it has one: otherwise its screen
    would say "asked, check back later" for good and it could not ask again.
 
-   Reads vs writes (.claude/rules/teacher-console.md, review R1-2): a read
+   Reads vs writes (.claude/rules/teacher-console.md): a read
    that overlapped one of this tab's writes never replaces what the write
    left; it is dropped and the lists are read again once the writes settle.
 
    The count line is worked out from the roster the console loaded; the
    block shows when ("roster as of"), and its Refresh reads the roster again
-   too (review R1-8b).
+   too.
 
    Writes: config/access only ever by MERGING single keys (set with
    { merge: true }, FieldValue.delete() to remove), never a whole-document
@@ -91,7 +91,7 @@ function teacherAccessWhen(ms){
 function teacherAccessErrOf(e){ return e && e.code === 'permission-denied' ? 'denied' : 'failed'; }
 /* Why a write failed, in words. "Not pasted" only when the READS were refused
    too (the rules for these documents do not exist yet); a refused write after
-   good reads is the database refusing that one change (review R1-3). */
+   good reads is the database refusing that one change. */
 function teacherAccessWhy(e){
   if(e && e.code === 'permission-denied')
     return teacherAccessAllowErr === 'denied' ? 'the rules for the allow list are not pasted yet.' : 'the database refused this change. Press Refresh and look again.';
@@ -109,7 +109,7 @@ function teacherAccessLoad(){
   teacherAccessLoading = (async () => {
     await ensureDb();
     const gen = teacherAccessWriteGen;
-    /* All three asked of the server, never the tab's cache (review R5-1): with no network a plain get() of a list
+    /* All three asked of the server, never the tab's cache: with no network a plain get() of a list
        RESOLVES with an empty one ("Nobody is waiting", and the badge taken down), and the allow list can answer from
        the copy a merge still waiting to be sent leaves (only that merge's keys). A failed read says so below. */
     const [a, r, w] = await Promise.allSettled([
@@ -162,7 +162,7 @@ function teacherAccessModel(students, cfg, allow, reqs){
     outsideAllowed: rows.filter(r => r.allowed).length,
     lockedOut: rows.filter(r => !r.allowed).length,
     rows, strays,
-    /* Exactly the badge's set (status 'asked'), allowed or not, so the badge never counts a request with no row (review R2-3). */
+    /* Exactly the badge's set (status 'asked'), allowed or not, so the badge never counts a request with no row. */
     waiting: (reqs || []).filter(r => r.status === 'asked'),
     decided: (reqs || []).filter(r => r.status !== 'asked'),
     casToAllow: rows.filter(r => !r.allowed && r.period === 'CAS').map(r => r.uid),
@@ -186,7 +186,7 @@ function teacherAccessBlockHtml(){
   const lines = [];
   const rosterAt = (typeof teacherStudentsAt !== 'undefined' && teacherStudentsAt) ? new Date(teacherStudentsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
   /* No roster yet (still loading, or the first load failed): its counts, its accounts and the allowed accounts "not in
-     the roster" would all be worked out from nobody (every allowed account offered for Remove: review R3-2, R4-1). The
+     the roster" would all be worked out from nobody (every allowed account offered for Remove). The
      requests come from their own read and are shown as usual. */
   const rosterMissing = typeof teacherRosterMissing === 'function' && teacherRosterMissing();
   if(rosterMissing) lines.push(typeof teacherRosterDown === 'function' && teacherRosterDown()
@@ -287,9 +287,8 @@ async function teacherAccessWrite(uids, on){
 async function teacherAccessSet(uids, on){
   if(teacherAccessBusy || !uids.length || !teacherAccessAllow) return;
   /* Locked out: only the accounts that ARE on the list are written (a merge
-     holding nothing but deletes, before the list exists, is refused: review
-     R1-3); and each one's request, if it has one not yet declined, is marked
-     declined (review R1-7). */
+     holding nothing but deletes, before the list exists, is refused);
+     and each one's request, if it has one not yet declined, is marked declined. */
   const write = on ? uids : uids.filter(u => teacherAccessAllow[u]);
   const decline = on ? [] : (teacherAccessReqs || []).filter(x => x.status !== 'declined' && uids.includes(x.uid));
   if(!write.length && !decline.length) return;
@@ -301,7 +300,7 @@ async function teacherAccessSet(uids, on){
     /* An account allowed from the roster list that had also asked: its
        request says "allowed" too, so it leaves the waiting list and the badge.
        A request this tab has not read yet (it came in while the block was
-       open) is looked up first (review R2-3). */
+       open) is looked up first. */
     if(on) for(const u of uids){
       let r = (teacherAccessReqs || []).find(x => x.uid === u);
       if(!r){
@@ -389,7 +388,7 @@ async function teacherRefreshAccessBadge(){
   let n;
   try{
     await ensureDb();
-    // The server's answer only: offline a plain get() answers an empty list, which took the badge down (review R5-1).
+    // The server's answer only: offline a plain get() answers an empty list, which took the badge down.
     const snap = await db.collection('accessRequests').where('status', '==', 'asked').limit(TEACHER_ACCESS_BADGE_MAX).get({ source: 'server' });
     n = snap.size;
   }catch(e){ return; }

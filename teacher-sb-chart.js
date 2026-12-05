@@ -1,8 +1,7 @@
 /* ── Song builder: the Chart and Level steps (2026-11-16, Song builder Part c) ───────────────────────────
-   Steps 4 and 5 of the Song builder (teacher-sb-core.js has the view and the draft; work order "Claude outputs/
-   WORK-ORDER-song-builder.md", Part c). Jonathan pastes the song's chord chart; the builder READS it into
+   Steps 4 and 5 of the Song builder (teacher-sb-core.js has the view and the draft). Jonathan pastes the song's chord chart; the builder READS it into
    sections and bars, he sets the truth in the GRID, and picks the LEVEL. Nothing here reaches a student until
-   Publish (teacher-sb-publish.js, Part d).
+   Publish (teacher-sb-publish.js).
 
    THE READER (sbChartRead; pure, run in Node by tools/song-builder-sim.mjs on made-up charts). It reads
      - chord lines over lyric lines        G        D         /  Lanterns on the Calder street
@@ -33,7 +32,7 @@
    the one before, its name and number, a lyric line's words. Undo steps back (this tab only).
 
    THE LEVEL: Full chords only / Power chords only / Both with the switch (and which one it opens on); the whole
-   song or a from-to range of sections (Jonathan, 2026-11-14: a range, no free ticks). The card always loops.
+   song or a from-to range of sections (a range, no free ticks). The card always loops.
 
    Saved in the draft (songDrafts/{id}; teacher only) as
      chart: { text, meter, fmt, sections: [{ name|null, label, n|null, bars: ['G', 'G:2 C:2', '-'], lyrics:
@@ -42,12 +41,11 @@
      level: { versions: 'full'|'power'|'both', start, range: { from, to }|null }
    sbSongOf(d) makes the `song` builtSongs takes (app/builtsongs.js) from the beat, the chart and the level, and
    sbSongWhy(d, id) is builtSongCheck's own answer on it: the same function every student page runs. Preview and
-   Publish (teacher-sb-publish.js, Part d) use the same two.
-   THE CHART CAN COME EARLY (Jonathan, 2026-11-15: "the app should allow me to upload chord charts, etc. as other
-   things are being worked on like levels ... and/or to let me put all the files in the initial upload"): step 1
+   Publish (teacher-sb-publish.js) use the same two.
+   THE CHART CAN COME EARLY: step 1
    has a box for it, and step 4 opens as soon as the draft exists; it is read in 4/4 until the Beat step says
    otherwise, and read again by itself when the meter changes and the grid has not been edited by hand.
-   PDFS (teacher-sb-pdf.js, 2026-11-16): the "Pdfs" bar above this step takes chords pdfs (their text goes into the
+   PDFS (teacher-sb-pdf.js): the "Pdfs" bar above this step takes chords pdfs (their text goes into the
    paste box) and tab pdfs (shown beside the chart, never read). */
 const SB_TAUGHT_FULL = ['E', 'Em', 'A', 'Am', 'D', 'Dm', 'G', 'C', 'F', 'Bm'];   // Module 4's open chords and its Bm
 const SB_CHART_MAX = 20000;            // characters of pasted chart kept
@@ -264,7 +262,7 @@ function sbPowerFrets(pc){
   const fE = (pc - 4 + 12) % 12, fA = (pc - 9 + 12) % 12;
   return fE <= 5 ? [fE, fE + 2, fE + 2, null, null, null] : [null, fA, fA + 2, fA + 2, null, null];
 }
-/* WHERE A POWER CHORD SITS (Jonathan, 2026-11-23: "the classical guitars can't go that high"). No power chord the
+/* WHERE A POWER CHORD SITS (the classical guitars can't go that high). No power chord the
    builder writes has a fret above SB_POWER_MAX_FRET: the builder's own pick (sbPowerFrets, at most fret 8) never
    does with no capo, and any power shape above it (an imported one, or the builder's under a capo) is moved to the
    spot nearest where it was (sbSongOf). He can move any power chord at the Level step ("Where the power chords
@@ -276,8 +274,7 @@ const SB_POWER_MAX_FRET = 10;
 function sbPowerCap(capo){ return SB_POWER_MAX_FRET - (Number.isInteger(capo) && capo > 0 ? capo : 0); }
 /* A power chord's spots: [{ at: 'E0' | 'E12' | 'A7' …, frets }], the root on the low E or the A string, lowest first.
    When no spot fits under the cap, the lowest spot there is stays, so a chord always has one; it is then above the
-   cap, and the Level row says so. That starts at capo 3 (Eb5 at fret 6) and capo 4 (D5 at fret 5): 43 of the 108
-   root x capo 1-9 pairs. (A D-string root spot would fit more: a product call for Jonathan, not built.) */
+   cap, and the Level row says so. That starts at capo 3 (Eb5 at fret 6) and capo 4 (D5 at fret 5). (A D-string root spot would fit more: a product call for Jonathan, not built.) */
 function sbPowerSpots(pc, capo){
   const cap = sbPowerCap(capo), out = [], all = [];
   [['E', 4], ['A', 9]].forEach(([s, open]) => {
@@ -432,7 +429,7 @@ function sbSongOf(d){
   sbChartChords(ch.sections).forEach(n => {
     const sh = sbShapeOf(n), imp = ch.shapes && bsOwn(ch.shapes, n) && bsIsObj(ch.shapes[n]) ? ch.shapes[n] : null;
     /* A 5 chord's full shape IS its power shape: the one an imported 5 chord lacks is the other one it has, not the
-       builder's pick, so both versions sit where "Where the power chords sit" shows (Friday check 2026-11-30). */
+       builder's pick, so both versions sit where "Where the power chords sit" shows. */
     const cn = bsChordName(n), five = !!cn && cn.q === '5';
     if(imp) chords[n] = { full: imp.full || (needFull ? (five && imp.power) || (sh ? sh.full : null) : null), power: imp.power || (needPower ? (five && imp.full) || (sh ? sh.power : null) : null) };
     else if(sh) chords[n] = { full: sh.full, power: sh.power };
@@ -460,7 +457,7 @@ function sbSongWhy(d, id){
   if(!song) return [!d.beat ? 'Set the beat first (step 3).' : 'Read a chart first (step 4).'];
   if(!d.audio) return ['Level the record first (step 2).'];
   if(d.chart.sections.some(s => !s.name)) return ['A section still has no name: pick one in the grid (step 4).'];
-  /* Review R2-4: an imported beat map is kept exactly (above), so its bars must fit it; said plainly, not in the
+  /* An imported beat map is kept exactly (above), so its bars must fit it; said plainly, not in the
      validator's words (its rule: one bar time per bar, or one more for the end). */
   const bt = d.beat.fromImport && Array.isArray(d.beat.barTimes) ? d.beat.barTimes : null;
   if(bt && (bt.length < Math.max(3, song.bars.length) || bt.length > song.bars.length + 1))
@@ -479,11 +476,10 @@ function sbChartOpen(d, read){
   const unnamed = ch.sections.filter(s => !s.name).length;
   return { bad, untaught, unnamed, n: bad.length + untaught.length + unnamed };
 }
-/* The chart's bar count against the recording's at the beat set (review R2-2): { n, rec } when they differ, else null.
+/* The chart's bar count against the recording's at the beat set: { n, rec } when they differ, else null.
    Never blocks Publish (the Chart step, Preview and Publish's Chart row say it). Not before the beat is set, and not for
    a chart that came with an imported song (its bars are the song as it was published). A recording exactly ONE bar
-   longer than the chart is not said either (review R3-5, decided by the lead on Jonathan's "you pick the way to make
-   things smoothest"): most records hold the last chord a bar or more, and sbBarsIn counts that ringing bar. A chart
+   longer than the chart is not said either: most records hold the last chord a bar or more, and sbBarsIn counts that ringing bar. A chart
    longer than the recording, or a recording 2 or more bars longer, is said. */
 function sbChartBarsOff(d){
   const beat = typeof sbBeatOf === 'function' ? sbBeatOf(d) : null;
@@ -542,7 +538,7 @@ function sbChartPaneHtml(d){
   const st = sbChFor(sbSel), ch = d.chart || {}, has = Array.isArray(ch.sections) && ch.sections.length > 0, off = sbBusy ? ' disabled' : '';
   const barsOff = sbChartBarsOff(d);
   /* The first time the step shows a chart in this tab, it opens on the grid when there is nothing to settle, else on
-     what was read; a bar count that is not the recording's is something to settle (review R2-2: decided here, with
+     what was read; a bar count that is not the recording's is something to settle (decided here, with
      the beat known, not when a chart given at step 1 is read). Kept for the tab, so settling one thing does not
      switch the view. */
   if(!st.view && has) st.view = ch.edited ? 'grid' : (sbChartOpen(d, sbChartReadOf(d)).n || barsOff) ? 'read' : 'grid';
@@ -641,7 +637,7 @@ function sbPowerRowsHtml(d, off){
     seen[pn] = 1;
     const own = ch.shapes && bsOwn(ch.shapes, n) && bsIsObj(ch.shapes[n]) ? ch.shapes[n] : null, sh = sbShapeOf(n);
     /* A 5 chord's .full IS its power shape (sbSongOf): on a Full-only card the row shows the full shape the card plays,
-       otherwise the power one (Friday check 2026-11-30). */
+       otherwise the power one. */
     const imp = !own ? null : c.q !== '5' ? own.power || null : (lv.versions === 'full' ? own.full || own.power : own.power || own.full) || null;
     const have = imp || (sh && sh.power), now = sbPowerShapeFor(n, have, ch.powerAt, d.capo), at = sbSpotOf(c.pc, now, d.capo);
     const lowest = sh => Math.min(...sh.frets.filter(f => typeof f === 'number')), noFit = sbFretsTooHigh(now, d.capo);
@@ -722,7 +718,7 @@ function sbChartDoRead(d, text){
   const t = String(text || '').replace(/\r\n?/g, '\n').slice(0, SB_CHART_MAX);
   if(!t.trim()){ sbNote = 'Paste the chart first.'; teacherSbPaint(); return; }
   const read = sbChartRead(t, meter);
-  /* Nothing read: the text goes into the paste box, unless he has typed there already (review R2-7: never over his own). */
+  /* Nothing read: the text goes into the paste box, unless he has typed there already (never over his own). */
   if(!read.sections.length){ sbNote = read.bad.length ? `No chords could be read: ${read.bad.length} line${read.bad.length === 1 ? '' : 's'} ${read.bad.length === 1 ? 'was' : 'were'} refused (line ${read.bad[0].line} ${SB_WHY[read.bad[0].why] || ''}).` : 'No chords could be read in that text.'; if(st.text == null) st.text = t; teacherSbPaint(); return; }
   st.read = read; st.readOf = meter + '\n' + t; st.view = 'read'; st.text = null; st.sel = null; st.undo = [];
   const lv = d.level && d.level.range ? Object.assign({}, d.level, { range: null }) : d.level;
@@ -730,7 +726,7 @@ function sbChartDoRead(d, text){
     `Read: ${read.sections.length} section${read.sections.length === 1 ? '' : 's'}, ${sbChartBars(read.sections)} bars${read.bad.length ? `, ${read.bad.length} line${read.bad.length === 1 ? '' : 's'} refused` : ''}.`, true);
 }
 /* A chart given at step 1, read when the draft is saved. Which view step 4 opens on is chosen when it is first shown,
-   with the beat known (sbChartPaneHtml; review R2-2): none is chosen here. */
+   with the beat known (sbChartPaneHtml): none is chosen here. */
 async function sbChartReadNow(d){
   await sbChartDoRead(d, d.chart.text);   // its save, before Volume starts
   if(sbHasChart(sbDraft())) sbChFor(sbSel).view = '';

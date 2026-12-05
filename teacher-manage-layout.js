@@ -1,8 +1,5 @@
 /* ── Manage: one section at a time (2026-11-15) ──────────────────────────
-   Jonathan, 2026-11-15: "fix the layout of the manage console to not have
-   everything in the same view but to be more user-friendly for the
-   different features of the manage button". Manage used to stack every
-   feature on one long page. It now shows a row of tabs and ONE section:
+   Manage shows a row of tabs and ONE section:
      Students     the roster table and its controls (renderTeacherManage,
                   teacher-manage.js; each row's "⋯" is teacher-remove.js)
      Accounts     Accounts by sign-in domain (teacher-accounts.js,

@@ -1,17 +1,15 @@
 /* ══ LIVE GAMES MUSIC — "Don't Stop Me Now" under the live games (2026-11-20) ══════════════════════════════════
-   Jonathan, 2026-11-20: "can you also have it play the song 'don't stop me now' by queen as the game plays?", with
-   the record attached. It plays on the CONSOLE (the room's speakers), never on a student's Chromebook.
+   It plays on the CONSOLE (the room's speakers), never on a student's Chromebook.
 
    WHEN. While a game is on the console's Live In-Class Games view: the lobby, the questions, the results and the
    final scores. It fades out while a LISTENING question is open (a bank entry with `quiet: true`, live-quiz.js:
    "Which string am I playing?" and every Hear the chord change round), so it never covers the sound the students
    answer to, and fades back in at the results. Nothing running, or another console view: silent.
-   A Play music / Stop music button in the control strip (Jonathan, same day: "with a play/stop button included")
+   A Play music / Stop music button in the control strip
    starts and stops it; Stop is kept on this device (`gc-lq-music`, like the strip's other settings). With no game
    running it plays only after Play was pressed in this console session, never just because the view opened. It
    loops, at LQM_VOL, so the teacher can talk over it. The games with no listening (Fretboard tap, the two power
-   chord games) keep it playing through their questions (Jonathan: "it should play over the games that don't have
-   listening though like power chord one").
+   chord games) keep it playing through their questions.
 
    THE FILE. A full commercial recording, so it is not in the public audio/ folder: it is a private song file
    (app/songfiles.js, SONG_FILES "queen-dont-stop-me-now-full"), behind the sign-in, uploaded once by Jonathan in

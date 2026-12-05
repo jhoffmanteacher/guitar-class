@@ -21,12 +21,12 @@
      1. the audio goes into songFiles/{audio.id} through the Song files writer (teacherSfPutFile in
         teacher-songfiles.js: head 'uploading', the pieces, stale pieces removed, head 'ready'), skipped when the
         store already holds that file, ready and matching;
-     2. ONE transaction (review R2-6, 2026-11-16, as the Song builder's Publish): the audio's head read again (it must
-        still be ready and match, review R3-3), builtSongs/{id} = { v, title, artist, audio, song, savedAt: the
+     2. ONE transaction (as the Song builder's Publish): the audio's head read again (it must
+        still be ready and match), builtSongs/{id} = { v, title, artist, audio, song, savedAt: the
         server's time } and builtSongsMeta/list with songs[id] a new EDIT number (what tells every page to fetch the
         song again; teacherBsNextVer: never one used before), every other entry kept, updatedAt the server's time; both
         land or neither does.
-   A LYRICS SHEET (song.sheet, 2026-11-18): a song file that names one takes its .pdf in the same drop (optional; the
+   A LYRICS SHEET (song.sheet): a song file that names one takes its .pdf in the same drop (optional; the
    builder's Export gives it). Checked before anything is written: the pdf's size and SHA-256 are song.sheet's, its id is
    not on SONG_FILES nor another song's with other bytes; with no pdf picked the store must already hold that sheet,
    ready and matching, or the import is refused in one line ("pick its .pdf"); a pdf picked for a song file that names
@@ -34,14 +34,14 @@
    again inside the transaction as the audio's is. Import does not check that the sheet follows the song (the Song
    builder's Lyrics sheet row does, teacher-sb-sheet.js; Claude's tools/built-song-check.mjs --sheet checks the file).
    Importing the same id again replaces that song; a Song builder draft of it saved before is then stale and is
-   rebuilt from the import when it is next opened (teacherSbImported, teacher-sb-publish.js; review R2-1). One import
+   rebuilt from the import when it is next opened (teacherSbImported, teacher-sb-publish.js). One import
    at a time (and never during a Song files action). Leaving Manage stops it before its next write; a stop or a
    failure after step 1 leaves the audio stored and the song and the list as they were, and says so.
    Students see it on their next sign-in or tab return (app/start.js); this console's own Songs view at once
    (builtSongsSync()).
 
-   NOT HERE: Publish, Edit, Unpublish, Delete and Export are the Song builder's (teacher-sb-publish.js, Part d,
-   2026-11-16), which writes builtSongs/{id} and builtSongsMeta/list as Import does (both in one transaction, with the
+   NOT HERE: Publish, Edit, Unpublish, Delete and Export are the Song builder's (teacher-sb-publish.js),
+   which writes builtSongs/{id} and builtSongsMeta/list as Import does (both in one transaction, with the
    draft itself in Publish's; the list first when a song comes off). An imported song shows there as a published song
    with no draft: Edit and Unpublish rebuild one from it, and Delete and Export work on it. Hidden in the Songs view
    (config/class.hiddenActivities, the existing writer) still takes any built song off students' pages. A built
@@ -56,7 +56,7 @@
    newer read, or before this section's write ended, never paints (teacherBsReadGen / teacherBsOpGen), and
    nothing paints once the teacher has left Manage. English only, like the rest of the console. */
 const TEACHER_BS_MAX_JSON = 1000000;
-/* A song's EDIT number on builtSongsMeta/list (review R1-3 and R1-4, 2026-11-16): the whole seconds since 2026-01-01
+/* A song's EDIT number on builtSongsMeta/list: the whole seconds since 2026-01-01
    (UTC) when it is written, and always past the number before it. A Chromebook keeps a song by this number
    (app/builtsongs.js), so a number used twice (a Delete, then an Import of the same id; an Unpublish in one tab and a
    Publish from another) would leave it showing the old song. bsListOf takes numbers up to 1e9: until the year 2057.
@@ -97,7 +97,7 @@ function teacherBsAudioOwner(audioId){
 async function teacherBsAudioUsers(audioId){
   await ensureDb();
   /* The list refused (the BUILT SONGS rules not published yet): no built song can exist, since nobody can write
-     one either, so no file is in use (review R1-4: Delete works as before the paste). Any other failure throws. */
+     one either, so no file is in use (Delete works before the paste too). Any other failure throws. */
   let meta;
   try{ meta = await db.collection('builtSongsMeta').doc('list').get(); }
   catch(e){ if(e && e.code === 'permission-denied') return []; throw e; }
@@ -282,7 +282,7 @@ async function teacherBsImport(jsonFile, mp3File, pdfFile){
   if(teacherBsBusy || !jsonFile || !mp3File) return;
   if(typeof teacherSfBusy !== 'undefined' && teacherSfBusy){ teacherBsRefuse('a Song files action is still running. Try again when it ends.'); return; }
   /* Before the BUILT SONGS rules are published the song could not be saved, and its audio would be left stored
-     with no song (review R1-4): refused up front, nothing written. */
+     with no song: refused up front, nothing written. */
   if(teacherBsDenied){ teacherBsRefuse('built songs are not switched on yet: their rules are not published (firestore.rules, "BUILT SONGS"). Nothing was uploaded.'); return; }
   if(!(jsonFile.size > 0) || jsonFile.size > TEACHER_BS_MAX_JSON){ teacherBsRefuse('the song file is empty or over 1 MB.'); return; }
   let f;
@@ -345,9 +345,9 @@ async function teacherBsImport(jsonFile, mp3File, pdfFile){
     step = 'song';
     if(stopped()) throw 'stop';
     teacherBsProgress = `Saving ${doc.title}…`; teacherBsPaint();
-    /* The song and the list in ONE transaction (review R2-6, as the Song builder's Publish): both land or neither does,
+    /* The song and the list in ONE transaction (as the Song builder's Publish): both land or neither does,
        so a song already on the Songs page is never replaced under its old edit number. The audio's head is read again
-       INSIDE it (review R3-3, as Publish): a Delete in another tab that removes the audio before this commits makes
+       INSIDE it (as Publish): a Delete in another tab that removes the audio before this commits makes
        Firestore run it again, which then finds it gone and writes nothing (the read above, before the upload, could
        leave the song listed with no audio). */
     const ref = db.collection('builtSongsMeta').doc('list');
@@ -362,7 +362,7 @@ async function teacherBsImport(jsonFile, mp3File, pdfFile){
       tx.set(db.collection('builtSongs').doc(id), { v: doc.v, title: doc.title, artist: doc.artist, audio: a, song: doc.song, savedAt: firebase.firestore.FieldValue.serverTimestamp() });
       tx.set(ref, { songs, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
     });
-    /* The Song builder's copy of this song, and a draft of it saved before this Import (review R2-1). */
+    /* The Song builder's copy of this song, and a draft of it saved before this Import. */
     if(typeof teacherSbImported === 'function') teacherSbImported(id, doc, ver);
     teacherBsPicked.json = teacherBsPicked.mp3 = teacherBsPicked.pdf = null;
     teacherBsEnd(`Imported "${doc.title}" (${teacherBsVerText(ver)}). Students see it under Songs → More Play Along songs on their next sign-in or when they come back to the tab.`);

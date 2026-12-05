@@ -1,5 +1,5 @@
 /* ── One student: Start over · Delete their data (2026-11-14) ──────────────
-   Jonathan, 2026-11-14. Two actions behind the "⋯" (More) button at the end of
+   Two actions behind the "⋯" (More) button at the end of
    a student's row in Manage (teacher-manage.js), never next to the everyday
    buttons:
      Start this student over…   their MODULE progress is emptied (steps,
@@ -50,7 +50,7 @@
                          the period you set, open through, games, activity
                          clears, individual cards)
      7 saved work        the progressDeleted marker, then progress/{uid} (LAST); then the Week-later check
-                         marks this browser keeps for them (teacher-spotcheck.js, teacherSpotForget; 2026-11-27)
+                         marks this browser keeps for them (teacher-spotcheck.js, teacherSpotForget)
    NOT removable here, said in the dialog: problem reports (the rules let
    nobody delete them), the anonymous Top 5 / class-rank entries (a private
    tag, no uid: the tag is deleted with the minutes, so nothing links them
@@ -81,9 +81,9 @@ const TRM_BATCH = 400;
 const TRM_UID_FIELDS = ['paused', 'archived', 'periodOverrides', 'moduleOpenThrough', 'gameOverrides', 'activityClears'];
 let trm = null;     // the open dialog: {uid, name, mode:'menu'|'over'|'delete', phase, inv, ticks, typed, result, gen}
 let trmGen = 0;
-/* The ticks of a Delete that STOPPED, by uid, until a Delete for that student ends ok (review R1-1). A failed re-read,
+/* The ticks of a Delete that STOPPED, by uid, until a Delete for that student ends ok. A failed re-read,
    Close and opening the dialog again must not tick again what the teacher unticked (saved work included). Kept in this
-   tab's memory and in its sessionStorage, written BEFORE a run starts (review R2-2): the console reloads itself for a
+   tab's memory and in its sessionStorage, written BEFORE a run starts: the console reloads itself for a
    new version (app/start.js holds that reload while a run is out, at most 5 minutes), and a reload must not tick saved
    work again either. Each is {ticks, at}: at = the kind it stopped at, '' while it runs (so also for a run a reload
    cut off). The stored value is kind ids only, under a key named with the uid: no name. Sign-out, or another
@@ -110,7 +110,7 @@ function trmKeptDrop(uid){
 }
 
 function trmStudent(uid){ return (allStudentsRaw||[]).find(s=>s.uid===uid) || null; }
-// The name typed to confirm: the roster's name, else the email, else the uid (a row with neither: review m6).
+// The name typed to confirm: the roster's name, else the email, else the uid (a row with neither).
 function trmNameOf(s){ return String((s && (s.name || s.email || s.uid)) || ''); }
 function trmNorm(s){ return String(s||'').trim().replace(/\s+/g, ' ').toLowerCase(); }
 function trmPlural(n, one, many){ return n + ' ' + (n===1 ? one : (many || one + 's')); }
@@ -310,10 +310,10 @@ async function teacherRemoveRun(uid, inv, ticks){
   const kinds = TRM_KINDS.filter(k=>ticks[k.id]);
   let done = 0;
   for(const k of kinds){
-    /* The minutes step deletes the private Top 5 tag LAST, after the days and weeks (review R2-5). Deleted first
-       (R1-6), a run that stopped at the days left minutes with no tag: the student's next page made a new tag, and
-       their old Top 5 entry (nobody may delete one) counted them twice for the rest of the week. Now a stop before
-       the tag keeps it; a stop at the tag leaves no days or weeks, and trmChoose offers the kind for the tag. */
+    /* The minutes step deletes the private Top 5 tag LAST, after the days and weeks. Deleted first, a run that
+       stopped at the days would leave minutes with no tag: the student's next page makes a new tag, and their old
+       Top 5 entry (nobody may delete one) counts them twice for the rest of the week. So a stop before the tag
+       keeps it; a stop at the tag leaves no days or weeks, and trmChoose offers the kind for the tag. */
     try{ await TRM_STEPS[k.id](uid, inv); }
     catch(e){
       console.warn('[guitar-class] delete stopped at ' + k.id, e);
@@ -382,7 +382,7 @@ async function trmChoose(mode){
     trmPaint(); return;
   }
   if(!trm || trm.gen!==gen) return;
-  /* The tag cannot be read (review R2-5): after a delete that stopped at Practice minutes, or that a reload cut off,
+  /* The tag cannot be read: after a delete that stopped at Practice minutes, or that a reload cut off,
      with no days or weeks left, it may still be there, so the kind is offered for it. */
   inv.tagLeft = !!(keep && keep.ticks.minutes && (!keep.at || keep.at==='minutes') && !inv.days.length && !inv.weeks.length);
   trm.inv = inv; trm.phase = 'ready';
@@ -391,7 +391,7 @@ async function trmChoose(mode){
      (the note says so): nothing is ticked that the teacher did not tick. */
   trm.ticks = {}; TRM_KINDS.forEach(k=>{ trm.ticks[k.id] = lines[k.id].n > 0 && (!keep || keep.ticks[k.id]===true); });
   /* Names only the kinds that can be ticked and are not (one with nothing to delete now has its box switched off, so
-     "tick it" would not be true of it: review R3 minor 5). */
+     "tick it" would not be true of it). */
   if(keep){
     const left = TRM_KINDS.filter(k=>lines[k.id].n > 0 && !trm.ticks[k.id]).map(k=>k.label);
     trm.note = 'Ticked as in the delete that stopped.' + (left.length
@@ -409,7 +409,7 @@ async function trmGo(){
     if(!trmAnyTicked()) return;
     trm.phase = 'running'; trmPaint();
     const ticks = Object.assign({}, trm.ticks);
-    // Kept before the run (review R2-2): a reload while it runs keeps them; a run that ends ok forgets them.
+    // Kept before the run: a reload while it runs keeps them; a run that ends ok forgets them.
     trmKeptSet(uid, ticks, '');
     const r = await teacherRemoveRun(uid, trm.inv, ticks);
     if(r.ok) trmKeptDrop(uid); else trmKeptSet(uid, ticks, r.kind);
@@ -547,7 +547,7 @@ function trmOnChange(e){
   trm.ticks[box.dataset.trmTick] = box.checked;
   trmOnInput({target: document.getElementById('trm-typed') || {}});
 }
-/* Under the dialog's title: the email (two students can share a name) and the uid's start (review m6). */
+/* Under the dialog's title: the email (two students can share a name) and the uid's start. */
 function trmWhoHtml(t){
   const stu = trmStudent(t.uid) || {};
   return `<p class="trm-p trm-small trm-who">${escHtml(stu.email || 'no email saved')} · ${escHtml(String(t.uid).slice(0, 8))}…</p>`;

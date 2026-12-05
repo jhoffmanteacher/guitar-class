@@ -15,8 +15,8 @@
    tapSpreadMs, driftOff, pinsNeeded } (driftOff: windows still over 30 ms; the list shows "Check the beat" while it
    is above 0. trackBpm and trackSub: the beat track's tempo and how it divides the beat, so the same track is found
    when the draft is opened again. pinsNeeded: how many pins the record's own bars would take, sbPinsNeeded; over
-   SB_PINS_MAX the step says the song does not fit the builder (it cannot hold the record's beat; Jonathan, 2026-11-16:
-   the builder is for songs that do not drift much, "keep the warning that a song doesn't fit"), beside "Listen with
+   SB_PINS_MAX the step says the song does not fit the builder (it cannot hold the record's beat: the builder is for
+   songs that do not drift much), beside "Listen with
    clicks" too since he listened first and missed the box, and to send the mp3 to Claude, and the list
    shows "Beat: send to Claude"; the later steps stay open, as with the 10-cent rule).
    THE TAPS also say which pulse is the beat (sbTapPulse): on a strummed record the "and" is as loud as the beat,
@@ -87,8 +87,7 @@ function sbBeatPaneHtml(d){
   return html;
 }
 /* The red box for a record the builder cannot hold (over SB_PINS_MAX pins). The same words at the Beat, Preview and
-   Publish steps (Jonathan, 2026-11-16: "keep the warning that a song doesn't fit"); it never blocks Publish
-   (Jonathan, 2026-11-15: the pins line only warns). */
+   Publish steps; it never blocks Publish (the pins line only warns). */
 function sbNoFitHtml(pins){
   return `<div class="sb-flag red" data-sb-nofit><span class="fi">!</span><div class="sb-flag-body"><b>This song does not fit the builder: it cannot hold this record's beat.</b> The builder is for records with a steady beat. This one would need about ${escHtml(String(pins))} pins to stay on the beat (a steady record needs 2 or 3): the tempo moves, or the beat is hard to follow, so the clicks drift off the music. Send the mp3 to Claude to build this song. You can still try the other steps.</div></div>`;
 }
@@ -121,7 +120,7 @@ function sbBeatMounted(){
       if(b) sbBeatTrack(lv, b);
       sbBtFor(id).drift = b ? sbDrift(lv.E, b, cur.audio.durationSec) : null;
       sbBtFor(id).need = b ? sbPinsNeeded(lv.E, b, cur.audio.durationSec) : null;
-      /* A beat whose drift windows are not measured on this copy (a new copy was levelled, review R1-6): measured
+      /* A beat whose drift windows are not measured on this copy (a new copy was levelled): measured
          and saved now, so Publish knows them. */
       if(b && (!Number.isFinite(b.driftOff) || (b.driftFor && b.driftFor !== cur.audio.sha256))){ sbBeatSet(cur, Object.assign({}, b), null); return; }
       teacherSbPaint();
@@ -166,7 +165,7 @@ function sbDrawAll(){
 }
 function sbDrawWave(cv, lv, t0, t1, beat, o){
   /* The drawn height is the markup's height="…", kept in data-h: setting cv.height below rewrites that attribute in
-     device pixels, so reading it back doubled the waveform on every redraw on a Retina screen (2026-11-15). */
+     device pixels, so reading it back doubled the waveform on every redraw on a Retina screen. */
   if(!cv.dataset.h) cv.dataset.h = cv.getAttribute('height') || '100';
   const dpr = window.devicePixelRatio || 1, W = Math.max(50, cv.clientWidth || cv.parentNode.clientWidth || 600), H = Number(cv.dataset.h) || 100;
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px';
@@ -250,9 +249,7 @@ function sbBeatPlay(from, withClicks){
   bt.raf = requestAnimationFrame(loop);
 }
 /* The card's own click (pcClick, app/cards.js) on every counted beat (every eighth in 6/8), each scheduled once it
-   is under 100 ms away, with the card's latency (snipLatency). Every click the SAME tone, beat 1 included (Jonathan,
-   2026-11-17: "it would be most useful if the clicks were all the same tone ... instead of beat 1 being a different
-   tone"): here the clicks check the grid against the record, not count the bar. The students' card keeps its accent. */
+   is under 100 ms away, with the card's latency (snipLatency). Every click the SAME tone, beat 1 included: here the clicks check the grid against the record, not count the bar. The students' card keeps its accent. */
 function sbScheduleClicks(a){
   const d = sbDraft(), beat = sbBeatOf(d), bt = sbBt;
   if(!beat || a.paused || typeof getAudioCtx !== 'function' || typeof pcClick !== 'function') return;
@@ -322,7 +319,7 @@ function sbBpmOk(bpm){ return bpm >= 30 && bpm <= 260; }
 function sbSongBpm(beat){ return Math.round(sbPinBpm(beat) * 1000) / 1000; }
 /* Sets the beat, measures the drift windows, saves the draft (once things settle: 1.2 s after the last change; the
    save is the draft's, sbSaveSoon in teacher-sb-core.js, SB-1). A grid whose song BPM the validator would refuse is not
-   set (SB-7, review note: a typed 260 can fit to 260.3, and a pin or a moved bar 1 changes it too), with the typed BPM's
+   set (SB-7: a typed 260 can fit to 260.3, and a pin or a moved bar 1 changes it too), with the typed BPM's
    line, so Level never refuses a BPM the Beat step took. */
 function sbBeatSet(d, beat, note, now){
   const lv = sbMem.level, bt = sbBtFor(sbSel);
@@ -330,7 +327,7 @@ function sbBeatSet(d, beat, note, now){
   if(!sbBpmOk(sbSongBpm(beat))){ sbNote = `This grid makes ${sbSongBpm(beat)} BPM. ` + SB_BPM_WHY; teacherSbPaint(); return; }
   bt.drift = sbDrift(lv.E, beat, d.audio.durationSec);
   beat.driftOff = bt.drift.filter(w => w.sure && !w.pinned && Math.abs(w.ms) > SB_DRIFT_MS).length;
-  beat.driftFor = d.audio.sha256;            // review R1-6: the copy the windows were measured on
+  beat.driftFor = d.audio.sha256;            // the copy the windows were measured on
   bt.need = sbPinsNeeded(lv.E, beat, d.audio.durationSec);
   beat.pinsNeeded = bt.need ? bt.need.pins : null;
   d.beat = beat;
@@ -355,7 +352,7 @@ function sbBeatAct(act, b){
   };
   if(act === 'a-10') return moveAnchor(-0.01);
   if(act === 'a+10') return moveAnchor(0.01);
-  /* Clicks on the "and" (Jonathan, 2026-11-16, American Girl: "the clicks are basically exactly half a beat off"):
+  /* Clicks on the "and" (a record whose clicks are half a beat off):
      the WHOLE grid moves half a beat, bar 1 and every pin, each by half of the beat where it sits, so the grid
      keeps following the record's tempo. (◀ 1 beat ▶ moves the whole grid by one beat the same way: which beat is the
      "1", sbBar1Moved.) */
@@ -382,7 +379,7 @@ function sbBeatAct(act, b){
     sbBeatSet(d, Object.assign({}, beat, { pins: pins.sort((x, y) => x.bar - y.bar) }), act === 'pin' ? `Bar ${bar} is pinned to the music.` : `Bar ${bar} is no longer pinned.`, true);
   }
 }
-/* SB-4 (sweep 2026-11-25). The length of one beat where bar `bar` sits on the grid (s). */
+/* SB-4. The length of one beat where bar `bar` sits on the grid (s). */
 function sbBeatAt(beat, bar){ return (sbBarTime(beat, bar + 1) - sbBarTime(beat, bar)) / SB_METER[beat.meter].bpb; }
 /* Bar 1 moved by dt seconds (◀ 1 beat ▶ and the drag). Its WHOLE beats move every bar line: bar 1 and each pin by
    that many beats where it sits, as ½ beat does, so another beat becomes the "1" and the grid still follows the record

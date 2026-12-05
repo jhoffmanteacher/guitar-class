@@ -1,7 +1,7 @@
 /* ── Song builder: a published song's lyrics sheet (2026-11-18, private chord sheets P4) ─────────────────────────────
-   Jonathan, 2026-11-18: a chords-over-lyrics view for the private songs, like Watchtower; the sheet is attached on the
-   published song's Song builder page, fewest clicks; a sheet that does not line up is REFUSED and says where, and
-   nothing is written (he then hands the pdf to Claude). Plan: "Claude outputs/lyrics-sheets/PLAN.md", section Console.
+   A chords-over-lyrics view for the private songs; the sheet is attached on the published song's Song builder page,
+   fewest clicks; a sheet that does not line up is REFUSED and says where, and nothing is written (he then hands the
+   pdf to Claude).
    The format is app/builtsongs.js's song.sheet = { id, bytes, sha256, cols? } (P3): a pdf in the private song-file
    store, never in the repo; every page then gives the card a Chords / Lyrics switch (card.otherViews.lyrics, read
    loose: pcSheetAlign in app/cards-sheet.js).
@@ -28,7 +28,7 @@
         (the song must still be on it); builtSongs/{id} = the same song with song.sheet (it must pass builtSongCheck
         first), the list with a new edit number (teacherBsNextVer, as Publish), and the song's own draft, when it has
         one that is not stale, with the same sheet (so Edit and Publish keep it, and sbDraftStale still sees one song);
-        the stored draft must still be the one this page read, or none when it read none (review R1-1 and round 2);
+        the stored draft must still be the one this page read, or none when it read none;
      3. the sheet it replaced, if any, deleted once no listed song names it (sbDeleteAudio, as a replaced recording).
    REMOVE SHEET (one OK / Cancel): the same transaction without song.sheet, then the pdf deleted as at 3.
    CHECK IT AGAIN (a song that has a sheet): reads the stored pdf (one song download this month, like a Chromebook's
@@ -279,8 +279,7 @@ async function sbSheetWrite(kind){
     const ref = db.collection('builtSongsMeta').doc('list'), sref = db.collection('builtSongs').doc(id);
     const dd = d ? sbDraftDoc(Object.assign({}, d, { sheet })) : null, want = sbBaseFor(id, d);
     await db.runTransaction(async tx => {
-      /* The draft this page read, still (review R1-1, teacher-sb-core.js), and checked with no copy of it here too (review
-         round 2, R2-1): a draft another tab made since (Edit on an imported song) refuses, or the song written past it would
+      /* The draft this page read, still (teacher-sb-core.js), and checked with no copy of it here too: a draft another tab made since (Edit on an imported song) refuses, or the song written past it would
          make that draft stale and its saved and unsaved edits would be lost. */
       await sbDraftCheck(tx, id, want);
       const snap = await tx.get(ref), ss = await tx.get(sref);

@@ -92,8 +92,8 @@ function teacherSrAnswerHtml(v){
 }
 /* Who asked: the roster's name for the doc's uid (the console's loaded
    students, archived ones too), else the doc's email. NEVER the doc's own
-   `name` field (review R1-1). The roster name is progress/{uid}.name, which a
-   student can write too (review R2-1), so it is a label, not proof: the doc's
+   `name` field. The roster name is progress/{uid}.name, which a
+   student can write too, so it is a label, not proof: the doc's
    EMAIL is the one value firestore.rules ties to the sign-in token, and it is
    always shown beside the name (teacherSrWhoHtml, teacherSrDeleteText). */
 function teacherSrWho(d, fallback){
@@ -117,8 +117,7 @@ function teacherSrDeleteText(d, thisWeek){
   return `Delete ${whoFull}'s request (${what})? This cannot be undone.${thisWeek ? ` It is from this week, so ${who} can ask for a song again this week.` : ''}`;
 }
 /* A reason that is only white space or invisible characters (zero-width
-   spaces and joiners, word joiner, Hangul fillers, BOM…) is no reason
-   (review R2-2). */
+   spaces and joiners, word joiner, Hangul fillers, BOM…) is no reason. */
 const TEACHER_SR_INVISIBLE = /[\s\u00AD\u115F\u1160\u180E\u200B-\u200F\u2060-\u2064\u2800\u3164\uFEFF\uFFA0]/g;
 function teacherSrReason(d){
   const raw = String((d && d.why) == null ? '' : d.why);

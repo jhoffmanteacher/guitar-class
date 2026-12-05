@@ -1,6 +1,6 @@
 /* ── Usage (2026-11-27) ───────────────────────────────────────────────────
-   Jonathan, 2026-11-27 ("build this part"), after a review said nothing on the
-   site shows which tools students open or whether minutes track progress.
+   A review found nothing on the site shows which tools students open or
+   whether minutes track progress.
    One console view, Students → Usage, READ ONLY: it writes nothing anywhere
    and makes no Firestore read of its own except the Practice minutes view's
    own read, and that only on the button (below).
@@ -34,7 +34,7 @@
    Student-written values (names, periods) are escaped where they are drawn. */
 const TEACHER_USAGE_SINCE='2026-11-27';
 /* A label names the tool as the teacher sees it, never an activity id: the console shows activity titles, and an id
-   in a label went stale once already (review R1-4; checks.mjs 1fu). */
+   in a label goes stale (checks.mjs 1fu). */
 const TEACHER_USAGE_FIXED=[
   {id:'tuner', label:'Tuner', kind:'Floating tools'},
   {id:'metronome', label:'Metronome', kind:'Floating tools'},

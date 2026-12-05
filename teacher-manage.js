@@ -60,7 +60,7 @@ function renderTeacherManage(){
     /* No roster yet (still loading, or the first load failed; then it is read again every minute, unless the rules
        refused it): the student list and Open everyone through are worked out from it, so neither is drawn, and the
        list's place says why. An empty roster read as "No students yet", and Open for all as "Everyone is already
-       open" (review R3-2, R4-1). */
+       open". */
     const rosterMissing=teacherRosterMissing();
     const openAll=rosterMissing ? '' : `
       <div class="tg-class">
@@ -354,7 +354,7 @@ function teacherResponseItemHtml(stu, sl){
 // it is a historical audit of what a student actually wrote, and the
 // Checkpoint / Wrap-Up / Practice Routine prompts students answered in
 // Modules 1–2 are still real responses after those sections were retired
-// from the ladder (Today-first, Phase 3). A slot in a section the ladder no
+// from the ladder. A slot in a section the ladder no
 // longer shows — or a step that has since gone `hidden` — is tagged
 // `retired` and its label says so, so Jonathan can tell an old answer from a
 // prompt students can still reach. gi comes from the pair, never from the
@@ -362,7 +362,7 @@ function teacherResponseItemHtml(stu, sl){
 function setShortResponses(w){
   const out=[];
   /* Typed answers are switched off for students (TYPED_RESPONSES_ENABLED,
-     app/lesson.js, 2026-11-25): no box is drawn, so every slot is an old
+     app/lesson.js): no box is drawn, so every slot is an old
      answer, never a prompt a student can still reach, except a step whose
      response says `keepTyped` (it keeps its box; both branches below). */
   const typedOff=typeof TYPED_RESPONSES_ENABLED==='boolean' && !TYPED_RESPONSES_ENABLED;
@@ -395,7 +395,7 @@ function setShortResponses(w){
          TAKE_TO_SONG_ENABLED on, a take-to-song section in a module with a
          Journey layer renders the link card INSTEAD of its steps, so
          isRenderableSection() is true while visibleSteps() is empty (off, as
-         it is since 2026-10-18, both say no and the whole section is tagged
+         it is now, both say no and the whole section is tagged
          retired). Tag off the steps the ladder actually shows, or those
          slots read as live and Jonathan can't tell "nobody has done this
          yet" from "this prompt left the course". */
@@ -429,8 +429,7 @@ function renderTeacherResponses(){
 
 /* ── Reports view — student-filed issue reports (read-only) ──────────────
    issueReports (app.js submitIssueReport) is write-only from the student
-   side — firestore.rules grants the teacher a read, but until now nothing
-   read it back, so a filed report was only visible in the Firebase console.
+   side — firestore.rules grants the teacher a read.
    One Firestore read per view-open; not cached, since nothing else here is.
    It reads one more than it shows, only to say so when there are older ones. */
 const TEACHER_REPORTS_SHOW = 50;

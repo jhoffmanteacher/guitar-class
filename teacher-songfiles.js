@@ -1,6 +1,5 @@
 /* ── Song files: Manage → "Song files" (2026-11-14) ─────────────────────
-   Song recordings behind the sign-in (Jonathan, 2026-11-13; plan "Claude
-   outputs/PLAN-private-song-audio-2026-11-13.md"). The site plays a private
+   Song recordings behind the sign-in. The site plays a private
    song from the free database, in pieces (app/songfiles.js: the store's
    format, the site's list SONG_FILES, the monthly limit). This section of
    Manage is the ONLY writer of that store.
@@ -12,10 +11,9 @@
      - One row per song: every SONG_FILES entry (the site's list) and every
        songFiles doc in the store, merged by id: id, file name, size, length,
        state, and a status (TEACHER_SF_STATUS below).
-     - Upload (.mp3 files from the teacher's Mac: picked, or dropped on the drop zone, many at once since W21,
-       2026-11-17), Verify / Verify new / Re-check all, Delete.
+     - Upload (.mp3 files from the teacher's Mac: picked, or dropped on the drop zone, many at once), Verify / Verify new / Re-check all, Delete.
 
-   MANY FILES (W21). Picked or dropped files go up ONE AT A TIME through the same path as one file
+   MANY FILES. Picked or dropped files go up ONE AT A TIME through the same path as one file
    (teacherSfUploadOne), so each is still taken only if it is exactly a file on the list. One progress line for
    the batch ("3 of 18: <file>"); a refused or failed file never stops the rest; at the end, how many went up
    and every file not uploaded with its reason (not on the list, wrong bytes, a connection problem…). A second
@@ -29,7 +27,7 @@
    and its length (an Audio element's metadata; a file whose length cannot be
    read is refused), and looks for the SONG_FILES entry with that SHA-256 AND
    that size: Upload only ever writes what the list names, and the list is
-   what the site checks every download against (since 2026-11-14 the store
+   what the site checks every download against (the store
    also holds BUILT songs' audio, written by Manage → Built songs' Import,
    teacher-builtsongs.js, through teacherSfPutFile below, and checked against
    that song's own `audio` entry). No match → refused, nothing
@@ -57,8 +55,7 @@
    would pass the limit, it says so and reads nothing), then
    songFileReadPieces checks every piece and the SHA-256.
 
-   REMEMBERED CHECKS (Jonathan, 2026-12-03: "I have to verify all for every single song that's already been
-   verified"). A passed Verify is kept in THIS browser (localStorage TEACHER_SF_VERIFIED_KEY: id -> { sig, at }),
+   REMEMBERED CHECKS. A passed Verify is kept in THIS browser (localStorage TEACHER_SF_VERIFIED_KEY: id -> { sig, at }),
    where sig is the stored head it passed against (SHA-256, size, pieces, uploadedAt). It counts only while the
    store's head still has that sig, so a new upload (here, on another computer, or a built song's Import) makes the
    song "not verified" again; this tab's own upload, a Delete and a failed Verify forget it at once. "Verify new"
@@ -67,7 +64,7 @@
 
    A BUILT SONG'S AUDIO (not on the list) is shown as "Built song: <title>",
    checked against that song's audio entry (Verify works on it too); its LYRICS
-   SHEET (song.sheet, a .pdf, 2026-11-18, teacher-sb-sheet.js) as "Built song:
+   SHEET (song.sheet, a .pdf, teacher-sb-sheet.js) as "Built song:
    <title> (lyrics sheet)", checked against song.sheet. A Song
    builder draft's levelled copy (teacher-sb-core.js) is shown as "Song builder
    draft: <title>" once the drafts are read (Song files asks for them); Delete
@@ -118,7 +115,7 @@ let teacherSfOpGen = 0;         // bumped as each write starts and ends: a read 
 let teacherSfBusy = '';         // '' | 'upload' | 'verify' | 'delete' | 'reset': one at a time
 let teacherSfProgress = '';     // the busy line ("Uploading… 3 of 16")
 let teacherSfNote = '';         // one line after an action (plain text)
-let teacherSfOpen = true;       // the list and the upload are shown: open from the start (Jonathan, 2026-11-17: he could not find the upload behind the Show button)
+let teacherSfOpen = true;       // the list and the upload are shown: open from the start, not behind a Show button
 let teacherSfRefused = [];      // after a batch: one plain-text line per file not uploaded ("<name>: <why>")
 let teacherSfDragOver = false;  // files are being dragged over the drop zone
 const teacherSfChecks = new Map();   // id -> { ok, text, sig }: the last Verify in this tab
@@ -258,10 +255,9 @@ function teacherSfBlockHtml(){
   const status = lines.length || refused ? `<div class="tg-note" role="status">${lines.map(l => `<b>${escHtml(l)}</b>`).join('<br>')}${refused}</div>` : '';
   /* Closed: the lines under the title. Open: right under the drop zone, where the files were dropped. */
   if(!open) return html + status;
-  /* Review A1 (2026-11-14): the monthly limit is the site's own count of honest use; the rules cannot count reads,
-     so any account the rules let read can download the pieces directly. The school-accounts rules (paste 2) were
-     published 2026-11-14, so that is a school account or an outside account Jonathan allowed; the line says so
-     (it said "upload real songs only after paste 2" until 2026-11-17). */
+  /* The monthly limit is the site's own count of honest use; the rules cannot count reads, so any account the rules
+     let read can download the pieces directly. That is a school account or an outside account Jonathan allowed;
+     the line says so. */
   html += `<div class="tg-note">Only school accounts, and the outside accounts you allowed, can read these files. The monthly limit counts only what the site itself downloads.</div>`;
   html += `<div class="tg-note">The site's song recordings, kept in the class database and played only to signed-in accounts. Upload takes an .mp3 from this computer only if it is exactly a file on the site's list (same size and SHA-256). Verify reads a song back the way a Chromebook does and counts against this month's downloads. A song that passed is remembered on this computer until it is uploaded again: Verify new reads only the others, Re-check all reads every song again.</div>
       <div class="tsf-drop${teacherSfDragOver ? ' tsf-drop-over' : ''}${busy ? ' tsf-drop-busy' : ''}" data-tsf-drop>
@@ -554,7 +550,7 @@ async function teacherSfUploadOne(file, progress, seen){
     }
     if(seen && seen.has(id)) return { ok: false, id, note: '', why: `the same song as an earlier file in this batch (${id}), which was uploaded once` };
     const entry = teacherSfEntry(id);
-    /* Uploading over a song that is already there and matching (review B7): it goes back to "uploading" for the
+    /* Uploading over a song that is already there and matching: it goes back to "uploading" for the
        minutes the upload takes, and a Chromebook with no copy is refused in that time. Ask first. */
     const was = teacherSfHeads && teacherSfHeads.get(id);
     if(was && was.state === 'ready' && teacherSfHeadMatches(was, entry)
@@ -588,7 +584,7 @@ async function teacherSfUpload(file){
   if(r.ok) teacherSfForget(r.id);
   teacherSfEnd(r.note);
 }
-/* Many files (W21, 2026-11-17): one at a time through teacherSfUploadOne, the same path as one file, so each is
+/* Many files: one at a time through teacherSfUploadOne, the same path as one file, so each is
    still taken only if it is exactly a file on the list. One progress line ("3 of 18: <file>"); a refused or
    failed file never stops the rest; leaving Manage does (the file being written stays "uploading", as with one
    upload, and the rest are not tried). The end names every file not uploaded and why. Verify new stays the
@@ -700,9 +696,9 @@ async function teacherSfDelete(id){
     try{ users = await teacherBsAudioUsers(id); }
     catch(e){ teacherSfNote = `Nothing was deleted: could not check whether a built song plays ${id} (${teacherSfWhy(e)}).`; teacherSfPaint(); return; }
     if(users.length){ teacherSfNote = `Nothing was deleted: the built song "${users[0].title}"${users.length > 1 ? ` and ${users.length - 1} more` : ''} ${users[0].sheet ? `uses ${id} as its lyrics sheet. Remove the sheet on the song's Song builder page, or delete that song,` : `plays ${id}. Delete or re-import that song`} first.`; teacherSfPaint(); return; }
-    if(teacherSfOtherBusy()) return;   // an Import or another action began during the read (review R1-5)
+    if(teacherSfOtherBusy()) return;   // an Import or another action began during the read
   }
-  /* A plain OK / Cancel (Jonathan, 2026-12-01: "just a confirmation pop up instead of typing the ID"). */
+  /* A plain OK / Cancel. */
   if(!confirm(`Delete the song file "${id}" from the database? Its pieces and its entry go; the site cannot play it until it is uploaded again.`)) return;
   teacherSfStart('delete');
   teacherSfProgress = `Deleting ${id}…`; teacherSfPaint();

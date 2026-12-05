@@ -1,5 +1,5 @@
 /* ── Week-later checks (2026-11-27) ───────────────────────────────────────
-   Jonathan, 2026-11-27 ("build this part"), after a review said nothing on the site shows whether a skill marked
+   A review found that nothing on the site shows whether a skill marked
    "I've got it" holds up a week later. One console view, Students → Week-later checks: a short list of (student,
    skill) pairs for one class period, each a playable skill the student marked "I've got it" at least a week ago,
    for the teacher to hear ONCE, unassisted (no backing track, no help), and mark Held / Not yet / Skip (absent),
@@ -30,8 +30,7 @@
    (one period: under All the view asks for one), the teacher's own account left out: every student who can be
    drawn, ordered by how many checks they have had (Held or Not yet; a Skip is not a check), fewest first, ties in a
    random order; the first TEACHER_SPOT_MAX (8) of them, one row each, so no student is in a list twice. For each, one
-   of their playable ticked skills, and a DIFFERENT skill on every row whenever their skills allow it (Jonathan's
-   lead, 2026-11-27): taken in list order, each student gets the first skill in their own order (the pair checked
+   of their playable ticked skills, and a DIFFERENT skill on every row whenever their skills allow it: taken in list order, each student gets the first skill in their own order (the pair checked
    least, then the skill checked least across the class, then random) that no row has yet, an earlier row moving to
    another of its skills when that frees one, so the first 3 or 5 rows have as many different skills as they can.
    Only a student left with nothing free repeats a skill (their pair checked least). The seed is the day, the period and the draw number, and the list is
@@ -41,7 +40,7 @@
    period changed, removed) is not drawn.
 
    STORAGE (TEACHER_SPOT_STORE: the adapter, the only code that touches where results live). No place the teacher
-   can write today fits (firestore.rules, 2026-11-27): progress/{uid} is never written by the console (CLAUDE.md
+   can write today fits (firestore.rules): progress/{uid} is never written by the console (CLAUDE.md
    "Never"); config/class is read by every student, so per-student results there would show; config/access holds
    only the allow list; accessRequests, songRequests and the live-quiz answers take only a status, a note or a
    delete; songDrafts is the Song builder's own store (it lists every doc in it as a draft); every other teacher
@@ -251,7 +250,7 @@ function teacherSpotSummary(results, uids, info){
 
 /* ══ STORAGE ADAPTER: this browser's localStorage on this computer (see STORAGE in the header) ══
    read() → the state (checked); write(state, isMark) → true when kept. No way of not keeping is silent; the view says
-   each one (teacherSpotWarnHtml, review R2-4):
+   each one (teacherSpotWarnHtml):
    - storage blocked (getItem throws): the state lives in this tab's memory until a reload;
    - a write refused (setItem throws: the store is full; the console shares the student site's 5 MB on this
      computer): from then on this tab's memory is what the view shows, until a write goes through again;
@@ -466,7 +465,7 @@ function teacherSpotClick(e){
 /* A mark: only on today's list for this period, the one the button was drawn from (a page left open past midnight
    draws a new list rather than mark a row of the old one), and only on the row of that student and skill, found by
    both, never by its place: another tab may have deleted a student since this page was drawn, which takes their row
-   out and moves every row under it up (review R2-3). A row that is gone marks nothing; the view is drawn again. */
+   out and moves every row under it up. A row that is gone marks nothing; the view is drawn again. */
 const TEACHER_SPOT_STALE='Nothing marked: today’s list changed since this page was drawn (another tab, or a new day). This is the list as it is now.';
 function teacherSpotDoMark(listId, uid, skill, result){
   const st=TEACHER_SPOT_STORE.read(), per=teacherPeriodFilter, L=st.lists[per];

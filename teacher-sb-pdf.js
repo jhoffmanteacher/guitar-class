@@ -1,7 +1,7 @@
 /* ── Song builder: pdfs of the chords and of the tab (2026-11-16) ───────────────────────────────────────
-   Jonathan, 2026-11-16: "i'd like to upload pdfs to the builder and multiple ones at that for tab and chords
-   separately". His answers the same day: a TAB pdf is shown to him while he builds (students see nothing new);
-   a CHORDS pdf is read into the chart box; his pdfs are both downloads (real text) and scans (pictures).
+   Pdfs for the builder, several at once, tab and chords separately: a TAB pdf is shown to him while he builds
+   (students see nothing new); a CHORDS pdf is read into the chart box; the pdfs are both downloads (real text)
+   and scans (pictures).
 
    WHERE: a "Pdfs" bar at step 1 (Upload) and at step 4 (Chart), with two pickers, Chords pdfs and Tab pdfs,
    each taking several files (SB_PDF_MAX_FILES in all). At step 4 the picked pdf is drawn BESIDE the chart
@@ -18,7 +18,7 @@
    NOTHING IS STORED and nothing reaches a student: the pdfs live in this tab's memory (sbPdf), like the
    original mp3 (sbMem.src). A draft opened again asks for them again; the chart text read from them IS in the
    draft (chart.text), as before. Another draft, a second "+ New song", a deleted draft (at once, even when the view was
-   left mid-delete) or the start screen drops them (sbPdfSync); a pick still being read then lands nowhere (W10).
+   left mid-delete) or the start screen drops them (sbPdfSync); a pick still being read then lands nowhere.
    pdf.js (vendor/pdfjs, the practice card's loader pcSheetLoadPdfjs, app/cards-sheet.js) draws and reads them; a
    drawing in flight is cancelled when another starts and when the view is left (sbPdfLeave). File names are
    escaped where they are drawn; buttons carry data-* only (the delegated sbClick / sbChange). */
@@ -28,8 +28,8 @@ const SB_PDF_MAX_PAGES = 40;            // pages read for text (every page can s
 const SB_PDF_MIN_CHARS = 12;            // fewer letters than this on a page: a picture, not text
 const SB_PDF_ZOOMS = [0.75, 1, 1.25, 1.5, 2, 2.5, 3];
 /* files: [{ kind: 'chords'|'tab', name, size, bytes, doc, pages, textPages, lines, url }] */
-/* owner: the new song's object (sbNew) when id is 'new', so a second "+ New song" is another song (W10);
-   epoch: counts the drops, so a pick still being read when its pdfs were dropped lands nowhere (W10). */
+/* owner: the new song's object (sbNew) when id is 'new', so a second "+ New song" is another song;
+   epoch: counts the drops, so a pick still being read when its pdfs were dropped lands nowhere. */
 const sbPdf = { id: null, owner: null, epoch: 0, files: [], cur: 0, page: 1, zoom: 1, open: false, reading: 0, seq: 0, task: null, drawn: '', el: null, scroll: 0, err: '' };
 
 /* ── The words of a page → text ── */
@@ -124,7 +124,7 @@ function sbPdfDropFile(f){
   if(f.doc){ try{ f.doc.destroy(); }catch(e){} f.doc = null; }
 }
 /* `to`: the song the tab's memory moves to (sbMemFor, teacher-sb-core.js: so a draft deleted while the view is left lets
-   its pdfs go at once, W10); left out, the song shown (sbSel). */
+   its pdfs go at once); left out, the song shown (sbSel). */
 function sbPdfSync(to){
   const want = sbPdfWant(to), owner = want === 'new' ? sbNew : null;
   if(sbPdf.id === want && sbPdf.owner === owner) return;
@@ -149,7 +149,7 @@ async function sbPdfAdd(kind, list){
   const gen = sbViewGen, forId = sbSel;
   sbPdfSync();
   /* Another draft opened, even if this one is opened again before the read ends, or a second "+ New song": the pick
-     is over (its pdfs were dropped: sbPdf.epoch moved), never half of it here or any of it on that song (W10). */
+     is over (its pdfs were dropped: sbPdf.epoch moved), never half of it here or any of it on that song. */
   const epoch = sbPdf.epoch;
   const stale = () => sbStopped(gen) || sbSel !== forId || sbPdf.epoch !== epoch;
   const notes = [];
