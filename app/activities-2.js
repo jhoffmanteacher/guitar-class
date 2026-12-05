@@ -302,16 +302,14 @@ function ecSubmit(id){
    afterprint fires on cancel as well as on a real print, so the restore
    runs either way; it's `once` so a second print doesn't stack listeners. */
 function printActivity(ev, id){
-  // The only 🖨 button is the sticky bar's (caSyncTopbar) since 2026-10-31;
-  // it sits outside the card and finds it by id. The preventDefault stays
-  // from when a copy lived inside the <summary>, whose default action
-  // toggles the card — harmless on a plain button.
+  // The only 🖨 button is the sticky bar's (caSyncTopbar); it sits outside
+  // the card and finds it by id. preventDefault keeps a click from toggling
+  // the card if the button ever sits inside the <summary>.
   if(ev){ ev.preventDefault(); ev.stopPropagation(); }
   const card = document.querySelector(`.ca-card[data-id="${CSS.escape(id)}"]`);
   if(!card) return;
   const wasOpen = card.open;
-  // A card no longer always sits straight in the page (item 2f) — it may be
-  // nested inside the Unfinished or Completed fold, either of which has to
+  // A card may be nested inside the Unfinished or Completed fold, either of which has to
   // be open too, or a closed <details> renders none of its content for
   // print. The Today hero has neither ancestor, so this is a no-op for it.
   const group = card.closest('.ca-finished-group, .ca-todo-group');
@@ -400,7 +398,7 @@ function caOnToggle(details){
   if(!details.open) songFileCancelWaitIn(details);     // a song still loading in it (SONG FILES)
   /* A card opened from the Unfinished fold left its header wherever it already
      sat on the page — under the header, the page title and the Today card, as
-     low as y≈370 at 1366×657 (2026-09-20). Scroll only on a genuine click:
+     low as y≈370 at 1366×657. Scroll only on a genuine click:
      `caCardMarkOpening` stamps the flag right before the native toggle, so a
      re-render that merely preserves an already-open card (or printActivity's
      `card.open = true`) never triggers it. */
@@ -410,17 +408,16 @@ function caOnToggle(details){
     caScrollToActivity(details.dataset.id);
   }
 }
-/* The In class page's sticky bar (navigability work order 2026-09-23,
-   item 6). The Modules view has had one since 9/19 — module name, "Step n
-   of m", the view switch — but an open activity card scrolled its own
-   title and progress dots off the top by Step 2. While a card is open the
+/* The In class page's sticky bar. The Modules view has a similar one (module
+   name, "Step n of m", the view switch); an open activity card would scroll
+   its own title and progress dots off the top by Step 2. While a card is open the
    bar swaps its "In class" title for that card's name (a button: tap it to
    get back to the card's top) and "n of m done"; closed, the title comes
    back. Net zero height — index.html's #ca-page-title / #ca-bar-open are
    the two halves, styles.css .ca-screen .page-topbar pins the bar.
-   Look 1 (2026-11-17): a Focus card's step buttons are no longer in the bar
-   (a named row under it, caStepRowHtml), and every card's bar carries the
-   practice-minutes strip before the tools. */
+   A Focus card's step buttons are not in the bar (a named row under it,
+   caStepRowHtml); every card's bar carries the practice-minutes strip before
+   the tools. */
 function caSyncTopbar(){
   const bar = document.getElementById('ca-bar-open');
   const title = document.getElementById('ca-page-title');
@@ -435,14 +432,13 @@ function caSyncTopbar(){
   const keys = caTickKeys(a);   // a practice card's checks, or a ladder's steps
   const doneN = caTickCount(keys);
   const prog = keys.length ? t('ca.barProgress', {done: doneN, total: keys.length}) : '';
-  /* A Focus card's step buttons are on a row of their own under the bar
-     again, with names (Look 1, 2026-11-17: caStepRowHtml in app/activities.js).
-     From 2026-10-10 they rode here as bare numbers. They show which steps
+  /* A Focus card's step buttons are on a row of their own under the bar, with
+     names (caStepRowHtml in app/activities.js). They show which steps
      are done (✓), so a Focus card's bar carries no "n of m done". */
   const steps = caIsFocus(a) && !caChooserUp(a);
   /* The practice-minutes strip (week ring, minutes, streak) for every kind
-     of card, before the tool buttons (Look 1, Jonathan, 2026-11-17: the
-     header that holds #pm-header folds away while a card is open). It is a
+     of card, before the tool buttons (the header that holds #pm-header
+     folds away while a card is open). It is a
      plain .pm-strip, so practice-minutes.js's refreshStrip() keeps it
      current every second (it refills every shown .pm-strip while the
      header's own strip is up, hidden under the folded header or not) and
@@ -452,7 +448,7 @@ function caSyncTopbar(){
   /* The open card's own title row is hidden on screen (styles.css, .ca-solo-
      card), and the Optional tag lives in it — so it rides in the bar too, or
      an open card doesn't say it is optional. The 🖨 button lives ONLY here
-     since 2026-10-31 (the collapsed rows dropped theirs). Exit checks carry
+     (the collapsed rows carry none). Exit checks carry
      no print button (see caPrintBtnHtml). */
   const optTag = caOptionalTagHtml(a);
   // Tuner / Timer / Metro, Print and Full screen as one unit, so a
@@ -479,12 +475,11 @@ function caSyncTopbar(){
   caFitBar();
   caPlaceToolPopups();
 }
-/* One row at 1366×657 (Jonathan, 2026-11-10). The tool buttons
-   (caBarFabsHtml; four then, three since 2026-11-14) cost the bar ~150px,
-   and a Focus card with six or seven step buttons no longer fit on one
-   row in Spanish, where "Todas las actividades" and "Pantalla completa" are the bar's widest words (ca-17,
-   ca-21, ca-34, ca-46; ca-34 in English too, with its Optional tag). Since
-   Look 1 (2026-11-17) the step buttons are in a row of their own and the
+/* One row at 1366×657. The tool buttons (caBarFabsHtml) cost the bar
+   ~150px, and a Focus card with six or seven step buttons would not fit on
+   one row in Spanish, where "Todas las actividades" and "Pantalla completa" are the bar's widest words (ca-17,
+   ca-21, ca-34, ca-46; ca-34 in English too, with its Optional tag). The
+   step buttons are in a row of their own and the
    bar carries the practice-minutes strip instead: measured with the widest
    strip ("999/600 min") and the Optional tag on every card in both
    languages, the bar is one row everywhere and goes tight on two Spanish
@@ -506,7 +501,7 @@ function caFitBar(){
   if(caBarRows(bar) > 1) bar.classList.add('ca-bar-tight');
   caFitStepRow();
 }
-/* The open Focus card's step row (caStepRowHtml, Look 1, 2026-11-17): every
+/* The open Focus card's step row (caStepRowHtml): every
    button shows its step's name while the row fits on one line; when it
    would wrap, .ca-step-row--tight leaves the name on the step on screen
    only, the rest show their number (or ✓). Measured here, after every
@@ -530,12 +525,11 @@ function caBarRows(bar, sel){
   const first = kids[0].getBoundingClientRect();
   return kids.some(k => k.getBoundingClientRect().top >= first.bottom - 1) ? 2 : 1;
 }
-/* The rail's tools in the open card's bar (Jonathan, 2026-11-10). With a card
+/* The rail's tools in the open card's bar. With a card
    open the left menu folds away (caSyncSolo, body.ca-fold), and the Tuner /
    Timer / Metronome dock went with it, so the bar carries three round
-   copies of the dock's buttons (a fourth, Record, was removed with the dock's
-   button 2026-11-14, Jonathan: the two go TOGETHER — an entry here with no
-   #rec-popup would be an empty round button whose click throws in
+   copies of the dock's buttons (an entry here with no matching dock button
+   or popup would be an empty round button whose click throws in
    togglePopup). Each runs the dock's own
    togglePopup() and opens the dock's own popup: one tuner, one metronome,
    one timer whatever button was pressed. The icons and titles are read off
@@ -573,25 +567,21 @@ function caPlaceToolPopups(){
   document.body.style.setProperty('--ca-tool-right', Math.max(8, Math.round(vw - r.right)) + 'px');
 }
 window.addEventListener('resize', () => { caFitBar(); caPlaceToolPopups(); });
-/* Full screen for an open activity (Jonathan, 2026-10-10: "maximize the
-   view for class activities on chromebook screen"). A Chromebook's browser
+/* Full screen for an open activity. A Chromebook's browser
    tabs and address bar take 111px of a 768px screen, and the site header
    another 48px, so a student playing from an open card saw 562px of it.
    The button in the sticky bar asks the browser for full screen (the
    Fullscreen API — the same thing the video players do): 721px for the
    activity, and styles.css scales it up to the screen's width (body.ca-full,
    caSyncFullZoom) — except an open Focus step, which already fills the
-   width (body.ca-wide, Look 1, 2026-11-17) and gets the extra height with
-   no zoom. Until 2026-11-17 the folded view of every card was "normal size,
-   header and menu hidden" (2026-11-10); a Focus step now uses the full
-   width, practice cards and exit checks still keep the 1000px column. The site header and the left menu are NOT tied to full
-   screen any more: since 2026-11-10 they fold away whenever a card is open
-   (body.ca-fold, caSyncSolo — Jonathan: "an open activity should fill the
-   page"), because the browser won't enter full screen without a tap.
-   "All activities" leaves full screen too (Jonathan, 2026-10-29: it used to
-   stay on, so the next card opened full screen); Esc, or the button, leaves
+   width (body.ca-wide) and gets the extra height with
+   no zoom; practice cards and exit checks keep the 1000px column. The site header and the left menu are NOT tied to full
+   screen: they fold away whenever a card is open
+   (body.ca-fold, caSyncSolo), because the browser won't enter full screen
+   without a tap. "All activities" leaves full screen too (or the next card
+   would open full screen); Esc, or the button, leaves
    it, and so does any route off In class, the browser's Back included
-   (syncExploreNav, app/shell.js, 2026-11-23). Nothing is saved — a reload starts in the normal window, which is the
+   (syncExploreNav, app/shell.js). Nothing is saved — a reload starts in the normal window, which is the
    browser's own rule anyway (full screen needs a tap every time); it reopens
    the card folded, at normal size. Hidden where the browser can't do it (an
    iPhone), so the button never does nothing. */
@@ -607,13 +597,12 @@ function caFullBtnHtml(){
   return `<button type="button" class="ca-bar-full" onclick="caToggleFullscreen()" title="${escAttr(on ? lab : t('ca.fullTitle'))}">`
     + `${on ? CA_FULL_ICON_OFF : CA_FULL_ICON_ON}<span class="ca-bar-full-lab">${escHtml(lab)}</span></button>`;
 }
-/* A play-along opens in full screen (Jonathan, 2026-11-20: "have songs default to full screen 1x speed when they
-   are opened" — every play-along card, from In-Class Activities, the Songs page, a pin or a Level up). Called from
+/* A play-along opens in full screen (every play-along card, from In-Class Activities, the Songs page, a pin or a Level up). Called from
    the TAP that opens it (caCardMarkOpening, songsHubOpenCard, caOpenPin, caOpenLinkedCard): the browser enters full
    screen only inside a tap, so a reload or a deep link still opens in the normal window. Any other kind of card,
-   the console preview and a browser that can't do it: nothing. Leaving is as before (the button, Esc, All activities),
-   plus any route off In class, the browser's Back included (syncExploreNav, app/shell.js; 2026-11-23).
-   The same taps are a practice card's OPEN for the usage counts (caCountCardOpen, 2026-11-27): counted here, so a
+   the console preview and a browser that can't do it: nothing. Leaving is by the button, Esc, All activities,
+   or any route off In class, the browser's Back included (syncExploreNav, app/shell.js).
+   The same taps are a practice card's OPEN for the usage counts (caCountCardOpen): counted here, so a
    reload or a deep link, which never comes through here, is never counted. */
 function caSongFullscreen(a){
   caCountCardOpen(a);
@@ -638,8 +627,7 @@ function caToggleFullscreen(){
 document.addEventListener('fullscreenchange', () => { caSyncTopbar(); });
 /* Full screen also scales the activity up to fill the width (styles.css,
    body.ca-full .main): the 1000px column times page width / 1000, so a
-   1366 Chromebook gets ~1.37×. Never below 1×, capped at 2×. Since
-   2026-11-13 this zoom sits ON TOP of the big-screen fill (site-fill.js):
+   1366 Chromebook gets ~1.37×. Never below 1×, capped at 2×. This zoom sits ON TOP of the big-screen fill (site-fill.js):
    clientWidth reads page pixels there (window width / the fill), so a
    2560×1440 display in full screen is a 1366-wide page, gets the same
    ~1.37× and is then enlarged by the fill (about 1.87): the Chromebook's
@@ -647,18 +635,17 @@ document.addEventListener('fullscreenchange', () => { caSyncTopbar(); });
    gets a little more, up to the cap. Re-measured on resize because the
    fullscreenchange event can land before the window has finished growing. */
 function caSyncFullZoom(){
-  /* An open Focus step already uses the whole width (body.ca-wide, Look 1,
-     2026-11-17), so full screen gives it the browser's height and no zoom:
+  /* An open Focus step already uses the whole width (body.ca-wide), so full screen gives it the browser's height and no zoom:
      zooming a full-width column would push it off the right edge. */
   const z = document.body.classList.contains('ca-full') && !document.body.classList.contains('ca-wide')
     ? Math.min(2, Math.max(1, document.documentElement.clientWidth / 1000)) : 1;
   document.body.style.setProperty('--ca-zoom', z.toFixed(3));
 }
 window.addEventListener('resize', caSyncFullZoom);
-/* One activity on the page at a time (Jonathan, 2026-09-25). With a card
+/* One activity on the page at a time. With a card
    open, the Unfinished / Completed groups, module headings, the other cards
-   and the resume card used to sit right under it, and students opened them
-   by mistake mid-activity. Now an open card is the only thing on the In
+   and the resume card would sit right under it, and students would open them
+   by mistake mid-activity. So an open card is the only thing on the In
    class page: the screen gets .ca-solo, the open card .ca-solo-card and
    every element between it and #class-activities-body .ca-solo-path, and
    styles.css hides everything else (the groups' own summaries included).
@@ -673,14 +660,12 @@ function caSyncSolo(card){
   body.querySelectorAll('.ca-solo-card, .ca-solo-path').forEach(el => el.classList.remove('ca-solo-card', 'ca-solo-path'));
   const on = !!(card && body.contains(card));
   screen.classList.toggle('ca-solo', on);
-  /* A card open = the site header and the left menu fold away (Jonathan,
-     2026-11-10: "an open activity should fill the page"), full screen or
+  /* A card open = the site header and the left menu fold away, full screen or
      not; styles.css body.ca-fold. Full screen on top of that also scales the
      activity up (body.ca-full, caSyncFullZoom), and only then. */
   document.body.classList.toggle('ca-fold', on);
   document.body.classList.toggle('ca-full', on && caFullscreenNow());
-  /* An open Focus ladder past its path picker fills the screen (Look 1,
-     Jonathan, 2026-11-17: "the class activities get the most use"):
+  /* An open Focus ladder past its path picker fills the screen:
      body.ca-wide lifts the 1000px column, scales the strum board up and
      pins Got it to the bottom (styles.css, "Look 1"). Not for a practice
      card, an exit check or the path picker, which keep the 1000px column. */
@@ -724,7 +709,7 @@ function caCloseOpen(){
   if(hadSwap || paOnly || caSinceRepaint) renderClassActivities(); else caSyncTopbar();
   scrollPaneTop(false);
 }
-/* The open card is in the address (navigability round 2, 2026-09-23):
+/* The open card is in the address:
    '#class-activities/ca-20' while a card is open, '#class-activities' when
    none is — the same deep-link shape caFocusActivity already reads, so a
    reload (or Back from another page) reopens the card instead of dropping
@@ -810,15 +795,15 @@ function caMarkStepDone(btn, id, si){
   btn.innerHTML = stepDoneHtml(nowDone);
   const status = li.querySelector('.ca-step-status');
   if(status) status.innerHTML = caStepStatusHtml(si + 1, nowDone);
-  caSyncTopbar();   // "n of m done" in the sticky bar (item 6)
+  caSyncTopbar();   // "n of m done" in the sticky bar
   if(!nowDone) return;   // unmarking just restores the number/label above
   /* Marking a step done collapses it, so anything still playing would be
      coming out of a step nobody can see — and this path re-renders nothing,
      so neither the snippet nor the tab would stop on its own.
-     stopCardAudio(), not stopAllDemoAudio(): this used to take the FAB
-     metronome with it, so a student practising to their own click lost it by
-     ticking a box (and the ordinary lesson-step done path, onCompleteChange,
-     never did that — same gesture, different outcome). */
+     stopCardAudio(), not stopAllDemoAudio(): the latter would take the FAB
+     metronome with it, so a student practising to their own click would lose
+     it by ticking a box (the ordinary lesson-step done path, onCompleteChange,
+     does not stop it either). */
   stopCardAudio();
   li.classList.add('ca-step-collapsed');
   const head = li.querySelector('.ca-step-head');
@@ -854,10 +839,9 @@ function caToggleComplete(id){
     renderClassActivities();
     return;
   }
-  /* Marking complete (navigability round 2, 2026-09-23): the card used to
-     stay open and drop into the Completed fold, with the sticky bar still
-     reading "0 of 7 done" and nothing saying what came next. Now it
-     closes, the page goes to the top — where Today's activity already
+  /* Marking complete closes the card (it would otherwise stay open and drop
+     into the Completed fold, with the sticky bar still reading "0 of 7 done"
+     and nothing saying what came next), the page goes to the top — where Today's activity already
      shows the next thing, or the caught-up card — and a toast says so.
      caOpenId = null also clears the sticky bar and the card's hash. */
   caOpenId = null;
@@ -867,14 +851,14 @@ function caToggleComplete(id){
 }
 // The teacher-console release date for this activity, or null if unset —
 // see activityDates in loadClassConfig(). class-activities.js entries carry
-// no date field of their own anymore; this is the only place that resolves one.
+// no date field of their own; this is the only place that resolves one.
 function caDate(a){ return activityDates[a.id] || null; }
 /* Today's date, 'YYYY-MM-DD' on this device's clock — the day the release
    date gate (caIsVisible) and Today's activities (caTodayWindow) both read.
    One function so 1cq can set the day. */
 function caTodayStr(){ return dayStr(new Date()); }
-/* [today, yesterday] for Today's activities (Jonathan, 2026-11-09, evening:
-   cards dated "the current day or the day before"). Yesterday is the
+/* [today, yesterday] for Today's activities (cards dated "the current day or
+   the day before"). Yesterday is the
    CALENDAR day before (on a Monday, Sunday), worked out at noon so a
    daylight-saving change can't land it on the wrong day. */
 function caTodayWindow(){
@@ -882,8 +866,8 @@ function caTodayWindow(){
   const [y, m, d] = today.split('-').map(Number);
   return [today, dayStr(new Date(y, m - 1, d - 1, 12))];
 }
-/* The console's "Keep in Today's activities" tick (keepTodayActivityIds,
-   Jonathan 2026-11-16): true keeps a card in Today on the days after its
+/* The console's "Keep in Today's activities" tick (keepTodayActivityIds):
+   true keeps a card in Today on the days after its
    release date. Only renderClassActivities() asks, and only about cards that
    are already visible (caIsVisible), so a kept card still waits for its date
    and still goes with Hidden, Archive, Delete, Who and "not assigned". */
@@ -895,7 +879,7 @@ function caKeptInToday(a){ return keepTodayActivityIds[a.id] === true; }
    `base` is the SHIPPED title the rename was typed against, and it's what
    makes a rename a temporary patch instead of a permanent shadow: the
    override only applies while the shipped title still equals `base`. So the
-   loop is — Jonathan renames in the console (live immediately, English in
+   loop is — the teacher renames in the console (live immediately, English in
    both languages, which is the honest cost of an instant rename by someone
    who doesn't write Spanish); the next code session folds that name into
    class-activities.js as a proper title/title_es pair; the shipped title now
@@ -946,8 +930,8 @@ function caTitle(a){
                order. Checks (kind:'check') take no slot — a check dropped
                into the middle of the course must not shove every later
                card's prefix along by one — and neither does a retired one
-               (Jonathan, 2026-09-16: the list should read 1,2,3 with no
-               gaps, so archiving #4 renumbers the rest down).
+               (the list reads 1,2,3 with no gaps, so archiving #4
+               renumbers the rest down).
      assigned  id -> true for every activity with a board entry, i.e. the
                ones that are actually placed in the course.
 
@@ -964,9 +948,8 @@ function caTitle(a){
    that reads config/class.activityNumbers: until the console writes a board
    for the first time (teacherMigrateActivityBoard), there is nothing to
    order by, so an unseeded board falls back to the shipped `number` with the
-   old console overrides applied — which is exactly the order students were
-   already reading. Without it, the first load after this shipped would have
-   reshuffled every card until the teacher happened to open the console.
+   old console overrides applied — the order students already read. Without
+   it every card would reshuffle until the teacher opened the console.
    Delete the fallback (and the activityNumbers global with it) once no live
    class is running on an unseeded board.
 
@@ -1126,20 +1109,16 @@ function caReduceForMe(map, uid){
   return out;
 }
 function caForMe(a){ return activityForMe[a.id] !== false; }
-/* The song library (Jonathan, 2026-10-20: "a better way to push out songs
-   to individual students instead of through class activities page"; he
-   picked a library for everyone over a private per-student box). A practice
+/* The song library: a practice
    card with `library: true` in its data is on the Songs page's "More Play
    Along songs" list for EVERY student, from the day it ships: no board
    slot, no release date, no "Play Along now", and the Who picker does not
-   hide it (Jonathan: "i could stop assigning things to individual
-   students" — so there is no per-student tag either). Hidden, Archive and Delete still take it off, exactly as everywhere
+   hide it (so there is no per-student tag either). Hidden, Archive and Delete still take it off, exactly as everywhere
    else. It never reaches caIsVisible(), so it never blocks, never shows on
    In-Class Activities and takes no #N: caBoardOrder skips library cards,
    so they can't be placed on the board (see caIsLibraryCard). */
 /* The data rule alone, no config: is this card a library song at all?
-   Never a Core song's card (Jonathan, 2026-10-20: "the core songs are not
-   included with the library songs because those have class activities") —
+   Never a Core song's card (those have class activities) —
    anything tied to a Song Journey page, a whole-song card or a lyric sheet
    is out, even if `library: true` slips onto it; checks.mjs 1bq fails the
    push if it does. caBoardOrder skips these cards entirely, so a library
@@ -1159,7 +1138,7 @@ function caIsSongCard(a){
 function caIsLibraryCard(a, over){
   if(!caIsSongCard(a)) return false;
   /* A built song (an 'sb-' id, app/builtsongs.js) is always on the Songs page: no config/class.songLibrary entry
-     moves it to Class activities (Jonathan, 2026-11-14: Songs page only until the board part is built). */
+     moves it to Class activities. */
   if(isBuiltSongId(a.id)) return a.library === true;
   const m = over || songLibraryIds;
   return typeof m[a.id] === 'boolean' ? m[a.id] : a.library === true;
@@ -1213,8 +1192,7 @@ function caPinReachable(a){
    neither. */
 function caIsPinOnly(a){ return caPinReachable(a) && !caIsVisible(a); }
 /* The row itself: one button per pin, in pin order. A pin that is also one
-   of today's cards stays in the row (Jonathan, 2026-10-13: "if I have pinned
-   an activity, I'd still like it to show at the top as pinned") — the row is
+   of today's cards stays in the row — the row is
    the teacher's fixed list, so it shouldn't change shape on the days a
    pinned card is also dated. No pins, no row — not an empty box. */
 function caPinRowHtml(byId){
@@ -1240,4 +1218,4 @@ function caOpenPin(id){
   caFocusActivity(id);
   caAutoStartMetro(a);
 }
-/* ── The activity gate, renderClassActivities, "Unfinished activities" and "Since your last visit": app/activities-list.js (split off 2026-11-25). ── */
+/* ── The activity gate, renderClassActivities, "Unfinished activities" and "Since your last visit": app/activities-list.js. ── */

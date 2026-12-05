@@ -1,5 +1,5 @@
 /* ── Render-time hiding: which sections/steps a station actually shows ──
-   (Today-first work order, Phase 3.) A hidden step or section still exists
+   A hidden step or section still exists
    in the data and keeps its real index/gi for progress-key purposes — only
    what's RENDERED and COUNTED changes, never what a doneKey/response-key is
    built from. Use these two everywhere a station's sections/steps are
@@ -12,11 +12,9 @@ function visibleSteps(sec, moduleNum){
   // link to (modules 1–5) — its own steps are what's hidden then, regardless
   // of any step-level `hidden` flag. A module with no layer (6+) has no card
   // to show, so the section falls back to its normal step list instead of
-  // vanishing outright (2026-09-12 fix: the first cut hid these
-  // unconditionally and silently deleted real content across Modules 6–12,
-  // Module 12's only graded assessment-piece card among it — Jonathan's call
-  // was to restore the steps rather than leave the card-or-nothing rule).
-  // TAKE_TO_SONG_ENABLED = false (2026-10-18) hides the section's steps in
+  // vanishing outright (hiding them unconditionally would delete real content
+  // across Modules 6–12, Module 12's only graded assessment-piece card among it).
+  // TAKE_TO_SONG_ENABLED = false hides the section's steps in
   // every module, with or without a card — see the constant above.
   if(isTakeToSongSection(sec) && (!TAKE_TO_SONG_ENABLED || journeySongsFor(moduleNum).length > 0)) return [];
   return (sec.steps || []).map((st, idx) => ({ st, idx })).filter(p => !p.st.hidden);
@@ -27,12 +25,11 @@ function visibleSteps(sec, moduleNum){
    ONLY tuning-warmup sections — the convention every key in Firestore was
    written under from July 2026 on. That filter predates the semester, so it
    is the one hide that is baked into the keys. Nothing else ever renumbers
-   gi: the Phase 3 kinds (routine / ear-spark / reflection / empty
-   take-to-song) and all-steps-hidden sections are RENDER-ONLY hides. The
-   first cut of visibleSections() numbered gi over the survivors of those
-   hides too, which moved Module 2 Set 1 station B's "Play along with the
-   note map" from b-sec2 to b-sec1 on the live site for a day — checks.mjs
-   1af now pins every rendered section to its July-convention gi.
+   gi: the routine / ear-spark / reflection / empty take-to-song kinds
+   and all-steps-hidden sections are RENDER-ONLY hides. Numbering gi over
+   the survivors of those hides would move saved progress (Module 2 Set 1
+   station B's "Play along with the note map" from b-sec2 to b-sec1) —
+   checks.mjs 1af pins every rendered section to its July-convention gi.
 
    storageSections() is the single source of gi: `{ sec, gi }` pairs for
    every non-tuning-warmup section. visibleSections() filters those pairs
@@ -46,7 +43,7 @@ function storageSections(station, moduleNum){
 }
 function isRenderableSection(sec, moduleNum){
   if(isRoutineSection(sec) || isEarSparkSection(sec) || isReflectionSection(sec)) return false;
-  if(isTakeToSongSection(sec) && !TAKE_TO_SONG_ENABLED) return false;   // switched off, every module (2026-10-18)
+  if(isTakeToSongSection(sec) && !TAKE_TO_SONG_ENABLED) return false;   // switched off, every module
   // With TAKE_TO_SONG_ENABLED on, a take-to-song section swaps in the Journey link card in place of its
   // steps when this module has a layer to link to (modules 1–5) — always
   // renderable then, card or not. With no layer (6+) there's no card, so it
@@ -158,8 +155,8 @@ function lessonParts(w, flat){
 /* A step's YouTube <a> becomes a ▶ button that opens the in-app viewer.
    Each argument is a JSON string literal, attribute-escaped (jsonAttrArg):
    nothing in a label can end the onclick attribute or the JS string. A
-   label like "Let It Be" by The Beatles once did both, and the button threw
-   on click (15 links, 2026-10-25). The browser undoes escAttr, so the JS
+   label with a quote in it would otherwise end the attribute or the JS
+   string, and the button would throw on click. The browser undoes escAttr, so the JS
    gets the text exactly as written in the module file: the label as HTML,
    which loadPanel puts in with innerHTML, so the player's title shows what
    the link showed; the url as written in the href (checks.mjs 1bs keeps
@@ -177,7 +174,7 @@ function ytLinksToButtons(html){
 }
 
 /* ── The lesson ladder ──
-   The classroom no longer runs a three-group B/C rotation — one group is with
+   The classroom does not run a three-group B/C rotation — one group is with
    the teacher, one is on the site — so a set's job here is a single, linear
    work block. Stations B and C are therefore MERGED IN DISPLAY ONLY: B's
    sections then C's (document order), one continuous run of step numbers, one
@@ -211,16 +208,16 @@ function buildLesson(w){
   /* Which part the chrome reports on: the one holding the open row. With
      no row open at all (list view can leave every step collapsed) it's the
      first part that still has unfinished work — so a student who has
-     finished Part 1 sees Part 2's numbers, which is the work order's "once
-     Part 1 is complete OR the student is past the divider". */
+     finished Part 1 sees Part 2's numbers ("once Part 1 is complete OR the
+     student is past the divider"). */
   const pc = parts ? lessonPartStepCounts(w, flat, parts) : null;
   const curPartNum = !parts ? 0
     : openNum > 0 ? (openNum > pc[1].total ? 2 : 1)
     : (pc[1].done >= pc[1].total ? 2 : 1);
   const titleHtml = (single && w.stations.b && w.stations.b.title) ? `<h3 class="dp-title">${tf(w.stations.b,'title')}</h3>` : '';
-  /* .dp-head is a TITLE row now and nothing else — the progress pill moved
-     up into the sticky set band (see _lessonChrome below), so the only set
-     that still renders one is a single-flow set carrying its own process
+  /* .dp-head is a TITLE row and nothing else — the progress pill lives in
+     the sticky set band (see _lessonChrome below), so the only set
+     that renders one is a single-flow set carrying its own process
      title (Module 13). Everywhere else it isn't emitted at all. */
   const headHtml = titleHtml ? `<div class="dp-head">${titleHtml}</div>` : '';
   _lessonChrome = lessonChromeHtml({parts, pc, curPartNum, openNum, stepTotal, stepDone, focusMode});
@@ -282,7 +279,7 @@ function lessonPartStepCounts(w, flat, parts){
 }
 
 /* The B→C seam. Station-level titles ("Computer station — …" / "Practice
-   station — …") are no longer rendered — the room has no stations to name —
+   station — …") are not rendered — the room has no stations to name —
    but the practice half's title carries real content ("melodies & TAB",
    "requinto texture & your performance pattern"), so the seam keeps it:
    whatever follows the em-dash, same shape in both languages (so no
@@ -315,9 +312,9 @@ function lessonPartMarkHtml(n, title, cur){
     + `</div>`;
 }
 
-/* "Take it to a song" (2026-09-20): the card used to render under every
-   step in focus mode, pushing Next down and inviting the student off to a
-   Journey page mid-step. It should show only once the last visible step
+/* "Take it to a song": the card must not render under every
+   step in focus mode (it would push Next down and invite the student off to a
+   Journey page mid-step). It shows only once the last visible step
    of its part (the whole ladder, for a set with no parts) is the open
    step or is done — computed once, from the data, since openNum isn't
    final until lessonLadderHtml()'s loop finishes; syncStationFocus()
@@ -348,12 +345,12 @@ function lessonLadderHtml(w, groups, flat, parts, focusMode){
      starts with the tune-up): render a pointer card above the numbered
      sections instead of taking a numbered slot itself. */
   const isTuningWarmup = sec => isTuningWarmupSection(sec, w.moduleNum);
-  /* The "Tune and warm up first" banner is switched off (2026-09-19,
-     Jonathan): tuning and the finger warm-up happen as a class now, so
-     the site asking for them again at the top of every ladder was 97px
-     of the screen spent on work the room has already done. It was also
-     the ONLY way into the Daily 5 overlay, so turning it off retires
-     the Daily 5 too — deliberately, and by switch rather than deletion:
+  /* The "Tune and warm up first" banner is switched off: tuning and the
+     finger warm-up happen as a class now, so asking for them again at the
+     top of every ladder would spend 97px of the screen on work the room has
+     already done. It is also the ONLY way into the Daily 5 overlay, so
+     turning it off retires the Daily 5 too — deliberately, and by switch
+     rather than deletion:
      buildDaily5() / openDaily5Here() / moduleStepsFlat() all stay, so
      flipping this back to true brings the whole thing back with it.
      (moduleStepsFlat() is also what checks.mjs 1ac watches for its
@@ -361,13 +358,13 @@ function lessonLadderHtml(w, groups, flat, parts, focusMode){
   const reminder = DAILY5_ENABLED && groups.some(g => (g.s.sections||[]).some(isTuningWarmup))
     ? `<div class="daily5-inline">${t('daily5.tuneWarmupHtml',{btn:`<button type="button" class="daily5-inline-btn" onclick="openDaily5Here()">${ICO_BOLT} ${t('daily5.openToday')}</button>`})}</div>`
     : '';
-  // Sections are plain group labels now, not their own accordion — every
+  // Sections are plain group labels, not their own accordion — every
   // step in the whole ladder is a row from the start (Concept B: one level
   // of chunking, not two). `.stp-sec` still wraps each group so deep links
   // can address "station S, section N, step K" — hence data-ns, which is the
   // section's storage namespace and the only stable handle now that DOM
   // position spans two stations.
-  // Numbering runs continuously across sections AND across the old B→C
+  // Numbering runs continuously across sections AND across the B→C
   // boundary (offset carries the running total) even though storage keys
   // stay section-local (`ns` + local `i`).
   // Only ONE step should be open at a time across the whole LADDER, not one
@@ -393,9 +390,9 @@ function lessonLadderHtml(w, groups, flat, parts, focusMode){
     const title = tf(sec,'title');
     // A take-to-song section renders the Journey link card in its slot
     // instead of a step list, but only when this module has a layer to
-    // link to (modules 1–5) — its own steps never render or count then
-    // (3b). With no layer (6+) there's no card, so it falls back to its
-    // normal step list, same as any other section (2026-09-12 fix).
+    // link to (modules 1–5) — its own steps never render or count then.
+    // With no layer (6+) there's no card, so it falls back to its
+    // normal step list, same as any other section.
     // The card carries its own title (journey.takeItTitle), so the
     // section's own heading is suppressed only when the card is what's
     // actually shown, rather than stacking two.
@@ -442,7 +439,7 @@ function lessonLadderHtml(w, groups, flat, parts, focusMode){
      started nine steps ago, stacked right above the Part 2 divider.
      Same "don't head a part you're not in" rule the part marks follow. */
   // `!parts ||` first: a set without a partBreak never reaches the second
-  // test, so its seam behaves exactly as it did before parts existed.
+  // test, so its seam depends only on `.div-cur`'s first condition.
   const groupCur = g => g.secs.some(({ns}) => ns === curNs)
     && (!parts || lessonPartOf(parts, flat.findIndex(f => f.ns === g.secs[0].ns)) === curPart);
   const html = reminder + partOneHtml + groups.map(g =>
@@ -467,7 +464,7 @@ function lessonLadderHtml(w, groups, flat, parts, focusMode){
    are measured in — those all have to keep counting 1..20 whatever the
    circles say. `o.dispOffset` is the only thing the printed step number
    comes from, so a set with parts can restart its circles at 1 in Part 2
-   to match the per-part pill (Module 4 dropped its Challenge numbers, 2026-12-03). They are the
+   to match the per-part pill. They are the
    same number for every set without parts.
    Returns {html, openNum}: openNum is the open row's number in the whole
    ladder, 0 when this section has none. */
@@ -486,8 +483,7 @@ function lessonStepsHtml(w, pairs, ns, o){
    visible; supporting prose (hint, stuck, level-up) collapses behind a tap —
    never competing with the thing the student is supposed to do. The three
    pills sit in a FIXED row and the tapped pill's panel opens full-width
-   BELOW the row (one at a time), so opening a panel never reflows the pills
-   (fix approved 2026-07-23). */
+   BELOW the row (one at a time), so opening a panel never reflows the pills. */
 function lessonStepFoldsHtml(w, ns, i, s){
   const folds = [];
   if(s.hint){
@@ -633,7 +629,7 @@ function lessonStepHtml(w, ns, p, pos, row){
   const isDone = completed[doneKey] === true;
   const isCur = pos === row.curPos;
   const isOpen = pos === row.openPos;
-  /* LOOK 1, PART 4 (Jonathan, 2026-11-17): a step with chord diagrams or a
+  /* A step with chord diagrams or a
      figure and no tab is drawn so that ONE STEP view can show it in two
      columns (styles.css, "Look 1, Part 4"): the directions on the left, the
      diagrams (or the figure) with the play-sequence button and the
@@ -689,15 +685,12 @@ function lessonStepHtml(w, ns, p, pos, row){
     + `</li>`;
 }
 
-/* The lesson chrome that rides in the sticky set band, not the card
-   (Chromebook viewing-area work order, 2026-09-19). The progress pill,
-   "Step n of m" and the All steps / One at a time toggle used to be two
-   more full-width rows at the top of the card; on a 657px-tall
-   Chromebook screen they were 65px of the 365px of chrome standing
-   between the student and the first line of the step they were meant to
-   be reading. They are the same elements with the same ids, keys and
-   params — only their DOM home moved, into .set-eyebrow, which is built
-   one function up in buildSet(). Handed over through _lessonChrome
+/* The lesson chrome that rides in the sticky set band, not the card.
+   The progress pill, "Step n of m" and the All steps / One at a time
+   toggle would be two more full-width rows at the top of the card; on a
+   657px-tall Chromebook screen that is 65px of the 365px of chrome
+   standing between the student and the first line of the step. They live
+   in .set-eyebrow, which is built one function up in buildSet(). Handed over through _lessonChrome
    because buildLesson() returns a string: buildSet() calls it FIRST and
    reads this afterwards (see the comment there).
    Everything that keeps them live — applyStationView, syncStationFocus,
@@ -728,7 +721,7 @@ function lessonChromeHtml({parts, pc, curPartNum, openNum, stepTotal, stepDone, 
       + stationViewSegHtml(focusMode)
     : '';
   /* .cf-focus mirrors the card's own .focus class onto the chrome, because
-     the chrome is no longer inside .dp for `.dp:not(.focus) .fm-count` to
+     the chrome is not inside .dp for `.dp:not(.focus) .fm-count` to
      reach. applyStationView() keeps it in sync when the view flips. */
   return chromeInner
     ? `<span class="se-chrome${focusMode ? ' cf-focus' : ''}">${chromeInner}</span>`
@@ -739,7 +732,7 @@ function lessonChromeHtml({parts, pc, curPartNum, openNum, stepTotal, stepDone, 
    immediately, by buildSet() — never stored, never read anywhere else. */
 let _lessonChrome = '';
 /* The pill / counter / view toggle live in the set band, which is a SIBLING
-   of the .dp card, so `dp.querySelector` can't see them any more. One
+   of the .dp card, so `dp.querySelector` can't see them. One
    lookup for all four call sites: search the card first (harmless, and it
    keeps working if a panel ever renders its own copy inline), then the
    band belonging to the same set. */
@@ -799,7 +792,7 @@ function toggleStepDone(btn, key){
    is the TICK POP block at the end of styles.css; under
    prefers-reduced-motion it is never added at all.
 
-   Seen, not just played (2026-11-14): on a long step the student scrolls
+   Seen, not just played: on a long step the student scrolls
    down to "Mark done", so the step's ✓ circle (in the step head) can sit
    under the sticky set band, or above the scroll box altogether, and the
    pop played where nobody could see it. tickPopReveal() first scrolls the
@@ -816,7 +809,7 @@ function tickPop(el){
   try {
     if(!el || !el.classList) return;
     try { if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch(e){}
-    // A reveal that fails pops in place, as before it existed.
+    // A reveal that fails pops in place.
     let waiting = false;
     try { waiting = tickPopReveal(el, () => tickPopStart(el)); } catch(e){ waiting = false; }
     if(!waiting) tickPopStart(el);
@@ -908,9 +901,9 @@ function stationViewIsFocus(){ return stationViewMode() === 'focus'; }
 const STEP_2COL_MQ = 'screen and (min-width:1100px)';
 let stepDotsPrinting = false;
 /* The same test as the CSS: site-fill.js multiplies the stylesheet's 1100px by
-   the big-screen fill, so the threshold here is 1100 × siteFill() too (review
-   R4-1: at 125% browser zoom on a 1920 display the CSS was one column while
-   the plain 1100px query still said wide). */
+   the big-screen fill, so the threshold here is 1100 × siteFill() too (at 125%
+   browser zoom on a 1920 display the CSS is one column while a plain 1100px
+   query would still say wide). */
 function step2colWide(){
   try{
     if(stepDotsPrinting || typeof matchMedia !== 'function') return false;
@@ -940,8 +933,7 @@ let stepDotsWideWas = null;
 window.addEventListener('resize', () => { const w = step2colWide(); if(w !== stepDotsWideWas){ stepDotsWideWas = w; stepDotsPlace(); } });
 window.addEventListener('beforeprint', () => { stepDotsPrinting = true; stepDotsPlace(); });
 window.addEventListener('afterprint', () => { stepDotsPrinting = false; stepDotsPlace(); });
-/* The view switch is a two-segment control (navigability work order
-   2026-09-23, item 9) — "One step | All steps" with the CURRENT view lit —
+/* The view switch is a two-segment control — "One step | All steps" with the CURRENT view lit —
    instead of one button whose label named the OTHER view, which read as a
    status line ("All steps" while showing one at a time). Same two keys,
    same toggleStationView() underneath; setStationView() is the click
@@ -985,9 +977,9 @@ function applyStationView(dp, focus){
       if(h) h.setAttribute('aria-expanded','true');
     }
   }
-  // The chrome sits in the set band now, not the card — mirror the view
-  // state onto it so `.se-chrome:not(.cf-focus) .fm-count` still hides the
-  // counter in list view (it used to ride on .dp's own .focus class).
+  // The chrome sits in the set band, not the card — mirror the view
+  // state onto it so `.se-chrome:not(.cf-focus) .fm-count` hides the
+  // counter in list view (.dp's own .focus class does not reach it).
   const chrome = lessonChromeQ(dp, '.se-chrome');
   if(chrome) chrome.classList.toggle('cf-focus', focus);
   const seg = lessonChromeQ(dp, '.fm-seg');
@@ -1191,7 +1183,7 @@ function collapseAndAdvance(li){
   const scope = stepScope(li);
   const steps = scope ? [...scope.querySelectorAll('li.step')] : [li];
   // `.cur` is "the resume point", so exactly one row wears it card-wide —
-  // marking a step done out of order used to leave a second one behind.
+  // marking a step done out of order would otherwise leave a second one behind.
   steps.forEach(st=>{
     st.classList.remove('cur');
     const h = st.querySelector('.step-head');
@@ -1202,7 +1194,7 @@ function collapseAndAdvance(li){
   const next = steps.slice(steps.indexOf(li)+1).find(sib=>!sib.classList.contains('step-done'));
   const focus = !!dp && dp.classList.contains('focus');
   // Nothing left to advance to: focus mode would go blank, so the finished
-  // step stays open with its ✓. List mode collapses it as it always has.
+  // step stays open with its ✓. List mode collapses it.
   if(next || !focus){
     stopPlaySeqIn(li);
     li.classList.add('collapsed');
@@ -1266,7 +1258,7 @@ function refreshLessonPill(dp){
 /* ── Songs ── */
 /* Song-list badge ("Core" / "Choice" / "Focus" / "Supp"). The type lives in the
    module data as an English keyword, so it has to go through i18n here or the
-   badge stays English in Español mode — which it did site-wide until 2026-08-08.
+   badge stays English in Español mode.
    Unknown types fall back to the raw keyword rather than rendering blank. */
 function songTypeLabel(type, core){
   const key = { Core: 'hub.tagCore', Choice: 'hub.tagChoice',
@@ -1390,7 +1382,7 @@ function printRoutine(){
   window.print();
 }
 /* ── Daily 5 — RETIRED 2026-09-19, switched off rather than deleted ──
-   Jonathan: tuning and the finger warm-up happen together as a class, so
+   Tuning and the finger warm-up happen together as a class, so
    the site shouldn't ask for them a second time. The ladder's "Tune and
    warm up first" banner was the only entry point to this overlay, so
    turning the banner off retires the Daily 5 with it.
@@ -1403,7 +1395,7 @@ function printRoutine(){
    unreached, so either can come back. */
 const DAILY5_ENABLED = false;
 /* ── Typed answers in module steps — switched off 2026-11-25, not deleted ──
-   Jonathan: "remove the typed responses in all modules." With this false a
+   Typed responses are removed from all modules. With this false a
    step's `response:{type:'short'}` draws no box (stepsHtml() above is the one
    student renderer that draws it), so nothing is ever written for it. The
    data stays: every `response` object, its progress key and the answers
@@ -1411,8 +1403,7 @@ const DAILY5_ENABLED = false;
    (setShortResponses() in teacher-manage.js tags each slot "(retired)" while
    this is off). The tick never depended on the box: "Mark done" works the same.
    Keyed and unkeyed multiple choice are not part of this switch. A step whose
-   response says `keepTyped: true` keeps its box (Jonathan, 2026-11-25, "keep":
-   Module 9 Set 3's Challenge 2, where writing the TAB IS the task; Challenge 4
+   response says `keepTyped: true` keeps its box (Module 9 Set 3's Challenge 2, where writing the TAB IS the task; Challenge 4
    reads it back a day later). checks.mjs 1ff pins the switch off, pins which
    steps keep a box, and finds no other step text that asks the student to type. */
 const TYPED_RESPONSES_ENABLED = false;

@@ -4,9 +4,7 @@
    tab-return re-check (classConfigSignature, its visibilitychange handler,
    flushOnHide), renderClassActivities and its folds, "Unfinished
    activities" and "Since your last visit" (caSince*). Split off
-   app/activities-2.js on 2026-11-25 (Jonathan: "split files that are
-   long"; activities-2.js was 2,019 lines, over the 2,000 checks.mjs 1cv
-   warns at), its last three banner sections moved whole and unchanged;
+   app/activities-2.js to keep each part under checks.mjs 1cv's line limit;
    loaded right after app/activities-2.js (index.html, site-parts:app.js).
    At load this part reads caTodayStr (app/activities-2.js, loaded first);
    nothing app/activities-2.js runs at load uses a name defined here. Its
@@ -25,7 +23,7 @@
    but never a blocker — mirrored in teacherBlockersFor (teacher.js) and
    journeyBlockers (tabs/journey.js).
 
-   CAS students: EVERY activity is optional (Jonathan, 2026-09-22). They
+   CAS students: EVERY activity is optional. They
    still see every card, tagged Optional, but nothing on In-Class Activities
    ever locks them out of the modules. Effective period = the teacher's
    correction || the student's own answer, the same rule as everywhere else
@@ -36,7 +34,7 @@ function caStudentIsCAS(){ return (periodOverride || studentPeriod) === 'CAS'; }
 // "did the teacher mark this one Optional" — it also folds in the CURRENT
 // student's CAS status (ambient, via caStudentIsCAS()). A caller that wants
 // only the teacher's per-activity flag needs optionalActivityIds[a.id] directly.
-/* Optional by default (Jonathan, 2026-10-14): an activity whose data says
+/* Optional by default: an activity whose data says
    `optional: true` (ca-34), or one given to individual students from the
    board's "Who" picker, is Optional until the teacher switches it to
    Required — which the console stores as an explicit false. Absent = the
@@ -58,9 +56,8 @@ function caBlockers(){
    (isGatePreviewer), so it's the one account that can never see its own
    gate — window.__forceGate lets a local session (or a driving script)
    force it on anyway to walk the gated UI. Never honored off localhost. */
-/* The lock is switched off, not deleted (Jonathan, 2026-10-07: "stop
-   locking the other parts of site if class activities aren't cleared").
-   Pending activities no longer hide the rail, Songs, Games or the modules;
+/* The lock is switched off, not deleted: pending activities do not hide
+   the rail, Songs, Games or the modules;
    a student with one pending still LANDS on In-Class Activities at sign-in
    (showApp). Flip this back to true to restore the lock exactly as it was —
    caBlockers(), the CSS and the redirects below are all still here. Mirrored
@@ -100,9 +97,8 @@ function appIsOnScreen(){
    first chance to notice is the tab coming back to the foreground. */
 /* A cheap snapshot of the fields loadClassConfig() can change, so the
    visibilitychange handler below can tell "nothing moved" from "something
-   moved" and only pay for a full re-render in the second case. Before this
-   (2026-09-26), every tab return rebuilt the whole open In-Class Activities
-   screen unconditionally — resetting any revealDelay tab to blank, any paged
+   moved" and only pay for a full re-render in the second case. A rebuild on
+   every tab return would reset any revealDelay tab to blank, any paged
    tab to page 1, and any paused tab-player position, even when the config
    read came back byte-identical to what was already showing. */
 function classConfigSignature(){
@@ -115,9 +111,9 @@ function classConfigSignature(){
 /* The local day this page last brought In-Class Activities and the search
    index up to date (its load, then each tab return). "Today" is read only at
    render time (caTodayStr: the release-date gate and Today's activities), so
-   a tab left open overnight came back to an unchanged signature and kept
+   a tab left open overnight would come back to an unchanged signature and keep
    yesterday's Today, missing a card dated for the new day, until a reload. A
-   new day now counts as a change on the next tab return. Not inside
+   new day counts as a change on the next tab return. Not inside
    classConfigSignature(): `before` is taken after midnight too. A tab that
    stays visible across midnight catches up at its next tab return. */
 let caSeenDay = caTodayStr();
@@ -133,8 +129,8 @@ document.addEventListener('visibilitychange', () => {
      coach.js's own handler stops it only when coach.js has loaded, and the
      default tap mode never loads it.
      One exception, in the teacher console only: a WHOLE-SONG card playing for
-     the room (ca-40) keeps playing when Jonathan switches the projector's tab
-     to his slides (code-hygiene rule 4). What a hidden tab does to it, since
+     the room (ca-40) keeps playing when the teacher switches the projector's tab
+     to the slides (code-hygiene rule 4). What a hidden tab does to it, since
      no rAF runs there: it plays on to the end of the FILE, not the card's
      window (1-13 s past it on ca-24..ca-40), and the card stops itself when
      the tab is shown again; the Metronome click stops (pcScheduleClick runs
@@ -145,7 +141,7 @@ document.addEventListener('visibilitychange', () => {
   if(document.hidden){
     /* The same exception for a whole-song card still LOADING its private song in the console (ca-40's first press on
        a projector PC with no copy yet): its wait ends below like every other, so nothing starts in the hidden tab or
-       later by itself, but its file goes on loading, and Play plays at once when Jonathan is back (review A2 R2-5). */
+       later by itself, but its file goes on loading, and Play plays at once when the teacher is back. */
     if(IS_TEACHER_MODE) songFileStopWaitKeepLoading(h => { const a = h.classList && h.classList.contains('pc') ? pcActivity(h) : null; return !!(a && a.card && a.card.wholeSong); });
     snipStop();
     if(!(IS_TEACHER_MODE && pcState && pcState.wholeSong)) pcStop();
@@ -154,14 +150,14 @@ document.addEventListener('visibilitychange', () => {
     if(typeof echoStopAll === 'function') echoStopAll();
     if(typeof spotStopAll === 'function') spotStopAll();
     if(typeof pcRecStopAll === 'function') pcRecStopAll();   // a practice card's take playing back (Play mine); a take being recorded stops with pcStop above
-    /* Name the power chord is not stopped here (Jonathan, 2026-11-09): it has no
+    /* Name the power chord is not stopped here: it has no
        clock, no sound and no mic, so a student who looks something up in another
        tab comes back to the same card and score. A hit's move-on timer just fires.
        A Card Deck round is the same kind (no clock, sound or mic) and is left as is.
        An Ear Spark round's queued notes stop (they would play to a hidden tab); the
        round stays dealt, and its Play again button plays them from the start. */
     if(typeof erStopAll === 'function') erStopAll();
-    /* A student's tab also stops what plays or counts with nobody there (2026-11-25): a Play tab line (a hidden tab
+    /* A student's tab also stops what plays or counts with nobody there a Play tab line (a hidden tab
        lags its timeouts, and its Stop button is out of reach), a Shuffle round's countdown (back to Start, as on every
        other way out), and a Module Review take in progress (stopped, the mic released, the take thrown away, as when
        the student leaves the review). The console keeps them: the room may still be listening (code-hygiene rule 4). */
@@ -180,13 +176,13 @@ document.addEventListener('visibilitychange', () => {
     caSeenDay = today;
     const moved = classConfigSignature() !== before;
     if(!moved && !newDay) return;
-    /* A card is open (a new day, or since 2026-11-26 a class settings change too: a date, the board, an archive, a
+    /* A card is open (a new day or a class settings change: a date, the board, an archive, a
        pin, Open through): the redraw would stop the song the student pressed as the tab came back, reset the card's
        drill round, and rebuild a Focus step or a half-taken exit check. It waits for the card to close
        (caSinceRepaint: caCloseOpen, and caOnToggle for a card closed by its title, render then; so does any full
        render the student causes first, a Focus step tap included, caRedrawOpenCard) or for the student to come back
        to the page (openClassActivitiesScreen renders). Unless the change took the open card itself off the page
-       (Archive, Delete, Hide, a later date, Who, off the board): the list is redrawn now without it, as before, and
+       (Archive, Delete, Hide, a later date, Who, off the board): the list is redrawn now without it, and
        what the card was running stops first, as on a close. Nothing of it is half-saved: a check's answers are saved
        only by its last answer (ecSubmit), a step's tick when it is tapped. */
     const openA = caOpenId ? (window.CLASS_ACTIVITIES || []).find(x => x.id === caOpenId) : null;
@@ -198,8 +194,8 @@ document.addEventListener('visibilitychange', () => {
       refreshOpenClassActivitiesScreen();
     }
     /* The search index holds one entry per VISIBLE activity (buildSearchIndex),
-       so an activity released while the tab was away stayed unfindable — and
-       an archived one stayed findable — until a language switch or reload.
+       so an activity released while the tab was away would stay unfindable — and
+       an archived one findable — until a language switch or reload.
        A new day releases cards the same way. Drop it; ensureSearchIndex() rebuilds on the next search, and an open
        search re-runs what is in the box. */
     searchIndex = null;
@@ -208,7 +204,7 @@ document.addEventListener('visibilitychange', () => {
     if(input && panel && !panel.hasAttribute('hidden') && input.value.trim().length >= 2) runSearch(input.value);
   });
 });
-/* Save as the tab goes out of sight, not only on pagehide (2026-10-12).
+/* Save as the tab goes out of sight, not only on pagehide.
    Closing a Chromebook lid or switching apps hides the tab but often never
    fires pagehide, so a step ticked inside queueSave's 800 ms debounce was
    left waiting until the student came back — or lost with the tab. This
@@ -234,8 +230,8 @@ function refreshOpenClassActivitiesScreen(){
 /* In-Class Activities — four groups, in this order:
      1. Today's activity      — every card dated today or yesterday, or kept
                        in Today by the console, pending first, then finished
-                       (2026-11-09, evening, see pendingPool). Collapsed like
-                       every other card (Jonathan, 2026-09-15): the whole point
+                       (see pendingPool). Collapsed like
+                       every other card: the whole point
                        of the page is seeing the day's work at a glance, and a
                        forced-open first card pushed the rest below the fold.
      2. Since your last visit — required cards released on class days with no
@@ -281,23 +277,23 @@ function renderClassActivities(){
   // either of them looks at it.
   applyActivityGate();
   /* The console board (caBoardOrder) still owns the TEACHING order — the
-     "#N" on a card is that order, ascending, unchanged (numbering, gating
+     "#N" on a card is that order, ascending (numbering, gating
      and deep links all key off it and must not move). What flips here
-     (Jonathan, 2026-09-17) is purely the READING order on this page: newest
+     is purely the READING order on this page: newest
      module first, and within a module the most recently assigned card
      (highest board position) first — so a student lands on current work
      without scrolling past everything already behind them. Reversing
      view.sections and each section's ids does that without touching
      caBoardOrder/caNumber, which every other reader (teacher console,
      caIsVisible, deep links) still expects in course order.
-     One exception (Jonathan, 2026-11-02): the CURRENT day — the newest
+     One exception: the CURRENT day — the newest
      visible card's date — reads lowest number first (#11 above #12), the
      order the class does them in. Everything older stays highest first.
      Only the current day's cards trade places among themselves; every other
      card keeps its slot, and module grouping is untouched. Done here, on
      `groups`, so the Unfinished fold and the Completed fold read the same
-     order. The Today group is picked by release date instead (2026-11-09,
-     see pendingPool below). */
+     order. The Today group is picked by release date instead
+     (see pendingPool below). */
   const byId = {};
   (window.CLASS_ACTIVITIES || []).forEach(a => { byId[a.id] = a; });
   const view = caBoardView();
@@ -364,30 +360,26 @@ function renderClassActivities(){
       .map(g => ({ sec: g.sec, cards: g.cards.filter(a => classActivities[a.id] !== true) }))
       .filter(g => g.cards.length);
     const pendingCount = pendingGroups.reduce((n, g) => n + g.cards.length, 0);
-    /* Today's activities (Jonathan, 2026-11-09, evening: "everything with a
-       date either for the current day or dated the day before; everything
-       else is unfinished work"). The group is EVERY visible card released
-       TODAY or YESTERDAY by the calendar (caTodayWindow) — yesterday is the
-       calendar day before, not the last class day, so on a Monday only
-       Monday's cards are here and Friday's are Unfinished (his pick, same
-       day). No cap: it replaces "up to CA_TODAY_MAX pending cards across
-       days" (the 2026-11-09 morning rule) and its "finished cards of the
-       newest date only".
+    /* Today's activities: everything with a date for the current day or the
+       day before; everything else is unfinished work. The group is EVERY
+       visible card released TODAY or YESTERDAY by the calendar
+       (caTodayWindow) — yesterday is the calendar day before, not the last
+       class day, so on a Monday only Monday's cards are here and Friday's
+       are Unfinished. No cap.
        1. The PENDING cards of those two days first: the required ones
           before the optional ones (and cards cleared for this student), then
           today before yesterday; today's lowest board position first (#11
-          above #12, the 2026-11-02 rule), older days' highest first (byPos,
-          2026-11-17). Optional cards below (Jonathan,
-          2026-11-14: "fix it so the optional cards are below"); before, an
-          optional card dated today sat above a required one dated yesterday.
+          above #12), older days' highest first (byPos). Optional cards
+          below, so an optional card dated today never sits above a required
+          one dated yesterday.
        2. Then the FINISHED cards of those two days, below them, today
           before yesterday, in the same order (byPos): re-dating a card
           puts it back in Today for everyone, and a student who already did
-          it sees it done and can play it again (2026-11-09). A finished card
+          it sees it done and can play it again. A finished card
           never takes a pending card's place.
        Every other pending card is in the Unfinished fold and every other
        finished one in Completed; both keep their board order.
-       KEPT cards (Jonathan, 2026-11-16: the console's "Keep in Today's
+       KEPT cards (the console's "Keep in Today's
        activities" tick beside the release date, caKeptInToday) count as
        today's or yesterday's on every later day too, until it is unticked:
        pending ones in the pending part, finished ones in the finished part,
@@ -404,7 +396,7 @@ function renderClassActivities(){
       const dx = caDate(x) || '', dy = caDate(y) || '';
       return dx !== dy ? (dx < dy ? 1 : -1) : 0;
     };
-    /* Within one date (Jonathan, 2026-11-17, "highest number first"): today's
+    /* Within one date: today's
        cards lowest number first (#11 above #12, the order the class does
        them in); every older day highest number first, the same as the
        Unfinished and Completed folds. So yesterday's #21 and #22 under
@@ -417,9 +409,8 @@ function renderClassActivities(){
        list on this page puts the 0s first and keeps its own order otherwise (caRequiredFirst). */
     const rankOf = a => (caIsOptional(a) || myClears[a.id] === true) ? 1 : 0;
     let todayPending = caRequiredFirst(pendingPool.filter(inToday), rankOf);
-    /* The hero (caStartHereId) stays COLLAPSED like every other card
-       (Jonathan, 2026-09-15). Required and unfinished first (Jonathan,
-       2026-11-12): the newest REQUIRED pending card, whatever its date (an
+    /* The hero (caStartHereId) stays COLLAPSED like every other card.
+       Required and unfinished first: the newest REQUIRED pending card, whatever its date (an
        older one in the Unfinished fold beats an optional card dated today);
        an optional one only when no required card is pending. A card the
        teacher cleared for this student is never the hero. caStartHereId
@@ -444,7 +435,7 @@ function renderClassActivities(){
         .filter(g => g.cards.length);
     };
     placeRest();
-    /* THE TOP CARD IS THE HERO (Jonathan, 2026-11-14). "Marked complete. Your next activity is at the top." must be
+    /* THE TOP CARD IS THE HERO. "Marked complete. Your next activity is at the top." must be
        true: the first pending card on the page is caStartHereId. It already is when Today holds a required card, or
        when nothing pending sits above the hero. When something would (only optional or cleared cards dated today or
        yesterday, or optional cards above it in the fold), the hero is drawn FIRST in Today's grid, with its own date
@@ -464,7 +455,7 @@ function renderClassActivities(){
        heading at all; the Unfinished fold (open by default, caTodoOpen) is
        then the top of the page. */
     const chipOf = a => { const d = caDate(a); return d && d !== todayDay ? d : ''; };
-    /* Side by side (Jonathan, 2026-11-10, work order Part 3): the Today cards
+    /* Side by side: the Today cards
        sit in ONE grid, two equal columns, same order, so they read left to
        right, then down. One card keeps the full width; two or more are half
        width (--multi) and drop the hero thumbnail (styles.css). An open card
@@ -477,26 +468,23 @@ function renderClassActivities(){
       : '';
     let pendingHtml;
     if(!pendingCount){
-      // The Today hero's caught-up state (2f) — replaces the old plain
-      // ca.allDone line with the same free-play actions 1d already built.
+      // The Today hero's caught-up state: the free-play actions.
       // Any finished card dated today still shows under it, done.
       pendingHtml = finished.length ? caFreePlayHeroHtml() + todayHtml : '';
     } else {
       // Everything else pending, minus the Today and Since cards (restGroups,
-      // above), wrapped in ONE Unfinished fold (2f) — module headings
+      // above), wrapped in ONE Unfinished fold — module headings
       // (plain, no progress bar; that's a Completed-only addition below) when
-      // anything has been placed in a module, otherwise the flat Unsorted list
-      // it always was.
+      // anything has been placed in a module, otherwise the flat Unsorted list.
       const restFlat = restGroups.reduce((acc, g) => acc.concat(g.cards), []);
       const restCount = restFlat.length;
       let restHtml = '';
       if(restCount > 0){
         /* One fold, newest first — the page's three groups are Today's
-           activity / Unfinished activities / Completed activities (Jonathan,
-           2026-09-23, round 2). The nested "Older (n)" fold from round 1
-           (item 5) is gone with its name; module headings, when any card
-           is placed in a module, do the grouping instead. */
-        /* Two columns (Look 1, Part 2, Jonathan, 2026-11-17): each module's
+           activity / Unfinished activities / Completed activities; module
+           headings, when any card is placed in a module, do the grouping
+           inside it. */
+        /* Two columns: each module's
            rows (or the flat list) sit in one .ca-todo-grid, same order, read
            left to right, then down; each row carries its kind picture. */
         const restNewest = caNewestModNum(restGroups);
@@ -521,7 +509,7 @@ function renderClassActivities(){
         ? `<div class="ca-mod-head" role="heading" aria-level="3" data-i18n="ca.moduleHead" data-i18n-params="${escAttr(JSON.stringify({n: sec.mod.num, mod: tf(sec.mod, 'name')}))}">${escHtml(t('ca.moduleHead', {n: sec.mod.num, mod: tf(sec.mod, 'name')}))}</div>`
         : '';
     }
-    // Names how many things are actually blocking (2f) instead of the flat
+    // Names how many things are actually blocking instead of the flat
     // "finish these" line — caBlockers() is the same predicate the gate
     // itself is built on, so the count can't disagree with body.ca-gated.
     const gateIntro = document.body.classList.contains('ca-gated')
@@ -531,7 +519,7 @@ function renderClassActivities(){
           // gn >= 1, but window.__forceGate (localhost only) can force the
           // gate on for exactly that same previewer, producing a real gn===0
           // this count would otherwise report dishonestly. Fall back to the
-          // old generic wording for that dev-tool-only case.
+          // generic wording for that dev-tool-only case.
           const gn = caBlockers().length;
           if(gn === 0) return `<p class="ca-gate-intro" data-i18n="today.gateIntroForced">${escHtml(t('today.gateIntroForced'))}</p>`;
           const key = gn === 1 ? 'today.gateIntro1' : 'today.gateIntro';
@@ -539,9 +527,8 @@ function renderClassActivities(){
           return `<p class="ca-gate-intro" data-i18n="${key}"${params ? ` data-i18n-params="${escAttr(JSON.stringify(params))}"` : ''}>${escHtml(t(key, params))}</p>`;
         })()
       : '';
-    // Completed groups by module too, with a progress bar per heading
-    // (2f) — a genuinely new capability (it used to be one flat list), so
-    // it needs the same grouping pass pendingGroups already gets.
+    // Completed groups by module too, with a progress bar per heading, so
+    // it needs the same grouping pass pendingGroups gets.
     // A finished card shown in Today's activities is not repeated here.
     const finishedGroups = groups
       .map(g => ({ sec: g.sec, cards: g.cards.filter(a => classActivities[a.id] === true && !caTodayIds.includes(a.id)) }))
@@ -554,12 +541,12 @@ function renderClassActivities(){
   caArmTabReveals(bodyEl);
   caSyncTopbar();
   // The resume card only belongs on a finished In-Class Activities page —
-  // gated, or a Today hero still pending (item 2f), skip it; both checks now
+  // gated, or a Today hero still pending, skip it; both checks
   // live inside renderResumeCard() itself, since a boot-time caller
   // (restoreLastSet) invokes it independently of this render pass.
   if(document.getElementById('resume-card') && typeof renderResumeCard === 'function') renderResumeCard();
 }
-// Per-module progress for the Completed fold's headings (item 2f) — "N of M"
+// Per-module progress for the Completed fold's headings — "N of M"
 // and a thin bar, counted over every VISIBLE card ever assigned to that
 // module (done + still pending), not just the finished ones sitting in THIS
 // fold — so Completed's "4 of 6" and however many are left in Unfinished
@@ -578,8 +565,7 @@ function caModuleHeadHtml(sec, byId){
     <span class="ca-mod-count" data-i18n="ca.moduleProgress" data-i18n-params="${escAttr(JSON.stringify(countParams))}">${escHtml(t('ca.moduleProgress', countParams))}</span>
   </div>`;
 }
-/* Each module's cards fold under its heading (Jonathan, 2026-11-12: "make
-   the modules expandable and collapse all but the most recent module").
+/* Each module's cards fold under its heading.
    Only the highest-numbered module in the fold starts open. A student's own
    open/close sticks across re-renders (caModFoldOpen, keyed by fold and
    module number), and a fold holding the open card (caOpenId) or a Level
@@ -590,7 +576,7 @@ function caNewestModNum(groups){
   return groups.reduce((m, g) => (g.sec.mod && g.sec.mod.num > m) ? g.sec.mod.num : m, -Infinity);
 }
 /* A list row (caActivityCardHtml, or caCheckCardHtml for a check) with its
-   kind picture first in the <summary> (Look 1, Part 2): the Unfinished
+   kind picture first in the <summary>: the Unfinished
    fold's rows and a finished card in Today. The row itself is unchanged
    (app/cards.js is not edited); the Completed fold calls caActivityCardHtml
    directly and draws no picture. */
@@ -624,7 +610,7 @@ function caOnModFoldToggle(details){
   if(!details.open) caStopRoundsIn(details);           // its drill rounds (app/activities-2.js)
 }
 /* ── "Unfinished activities" — every pending card except the Today hero,
-   wrapped in ONE fold (item 2f). OPEN by default (Jonathan, 2026-10-02);
+   wrapped in ONE fold. OPEN by default;
    a student who closes it keeps it closed across re-renders, same sticky
    pattern as "Completed activities" below. ── */
 let caTodoOpen = true;
@@ -696,9 +682,8 @@ function caOnFinishedToggle(details){
        REQUIRED (not Optional, not CAS, not cleared by the teacher for this
        student) and not done, minus any card already in Today's activity
        (today's and yesterday's cards stay there, unchanged), newest date
-       first, within one date HIGHEST board position first (Jonathan,
-       2026-11-17, "highest number first": every day before today reads
-       highest first, as in Today and the folds; until then lowest first).
+       first, within one date HIGHEST board position first (every day before
+       today reads highest first, as in Today and the folds).
        Nothing left to list → no group.
    No saved work found in the window, a failed read, a failed progress
    load, the teacher's account → no group: the page is exactly today's.
@@ -824,9 +809,4 @@ function caSinceHtml(since, byId, swapIn){
     + cards.map((a, i) => i === 0 ? caCardOut(caHeroCardHtml, swapIn(a), caDate(a) || '') : caCardOut(caActivityCardHtml, swapIn(a))).join('')
     + `</section>`;
 }
-
-/* The unfinished-activities reminder popup (maybeShowCaReminder) was retired
-   2026-09-11 (Today-first work order, Phase 1) — landing on In-Class
-   Activities replaces it, and the activity gate makes it redundant besides. Deleted rather than
-   stubbed, per CLAUDE.md; see git history for the old implementation. */
 

@@ -350,10 +350,10 @@ document.addEventListener('DOMContentLoaded', syncTranslateBtn);
 // its own, unlike the shell strings above (which re-resolve live through
 // t()). Rebuild each already-rendered module's panels from source data so
 // any _es fields available get picked up (a module still mid-translation
-// just falls back to English again, same as before this rebuild existed).
+// just falls back to English again).
 // Cheap: only touches modules the student actually opened this session.
-/* What a rebuild would otherwise throw away (2026-10-12): bilingual students
-   flip the language often, and every flip used to put the ladder back on
+/* What a rebuild would otherwise throw away: bilingual students
+   flip the language often, and every flip would put the ladder back on
    the first not-done step, close an open Hint / Stuck? / Level up, close a
    shown tab, and jump the scroll. Everything is addressed by the step's
    data-key (its progress key) or a fold's id — both the same in either
@@ -473,13 +473,13 @@ function rebuildModuleContentPanels(){
   restoreLessonScroll(anchor);
 }
 window.addEventListener('gc-langchange', redrawAllViews);
-/* Everything the app draws from the language AND from the loaded work, drawn again. Its own name since 2026-11-16:
-   the late load after a failed sign-in read (progressLoadRedraw, app/save.js) redraws through it too. */
+/* Everything the app draws from the language AND from the loaded work, drawn again.
+   The late load after a failed sign-in read (progressLoadRedraw, app/save.js) redraws through it too. */
 function redrawAllViews(){
   /* The app is fifteen files that run one after another, and the language button is on the sign-in wall. Until
      the last file this handler reaches has run (refreshOpenClassActivitiesScreen lives there) nothing has been
      built that would need redrawing, and going on would call pcStop() or scrollPane() before their files had
-     arrived (review RX-2, 2026-11-11). The language itself is switched by i18n.js before this runs. */
+     arrived. The language itself is switched by i18n.js before this runs. */
   if(typeof refreshOpenClassActivitiesScreen !== 'function') return;
   // buildSearchIndex() now bakes in the CURRENT language via tf() — without
   // invalidating the cache here, a student who opened search before
@@ -500,8 +500,8 @@ function redrawAllViews(){
      the topbar labels are data-i18n-tagged and already re-translated. */
   const songsScreen = document.getElementById('songs-screen');
   if(songsScreen && !songsScreen.hidden && typeof renderSongsHub === 'function') renderSongsHub();
-  // My progress holds all three sections now (Today-first work order,
-  // Phase 2) — Daily Review and Keep practicing re-render along with it.
+  // My progress holds all three sections — Daily Review and Keep practicing
+  // re-render along with it.
   const mpScreen = document.getElementById('my-progress-screen');
   if(mpScreen && !mpScreen.hidden){
     if(typeof renderDailyReview === 'function') renderDailyReview();
@@ -509,7 +509,7 @@ function redrawAllViews(){
     if(typeof renderMyProgress === 'function') renderMyProgress();
   }
   /* Guarded like its neighbours: the language button is on the sign-in wall, and on a slow first load it can be
-     pressed before the part that defines this has run (review R1-3). */
+     pressed before the part that defines this has run. */
   if(typeof refreshOpenClassActivitiesScreen === 'function') refreshOpenClassActivitiesScreen();
   // A live Daily 5 overlay just rebuilds its modal body in place.
   const d5 = document.querySelector('#daily5-overlay .daily5-modal');
@@ -532,7 +532,7 @@ function redrawAllViews(){
   // rebuild above covers — re-render it in place or it stays half-English.
   // Idle-only, same guard as togglePopup: rebuilding mid-recording or during
   // a listen-back would reset the timer display / stop the <audio> at 0:00.
-  // Since 2026-11-14 the rail Recorder is gone (no #mrfab-rec-body), so this
+  // The rail Recorder is gone (no #mrfab-rec-body), so this
   // returns at once; kept switched off. recState itself stays: Module
   // Review's recorders use it (the rebuild above reads it).
   if (!recState.fab) refreshRecUI('fab');
@@ -704,7 +704,7 @@ function ksPluckCached(ctx, midi){
    Every pluck the site plays — TAB Play buttons, chord strums, note drills,
    game rewards, Riff Runner's "Hear it" — sounds a RECORDED steel-string
    acoustic note, one file per semitone from the low E (E2, midi 40) to D5
-   (midi 74). Jonathan's call: the synth above sounded fake, and the class
+   (midi 74). The synth above sounded fake, and the class
    plays steel-string acoustics, so that is what the site plays back.
 
    Source: University of Iowa Electronic Music Studios guitar samples
@@ -970,7 +970,7 @@ function playSequence(midis, bpm, btnEl){
   snipStop();                      // one sound at a time — the band yields to the tab
   pcStop();                        // …and so does a practice card's song
   /* ▶ Play strum brings its own clicks, so a running Metronome stops first
-     (Jonathan, 2026-11-09); the student's popup shows Start again. Not in the
+     (the student's popup shows Start again). Not in the
      console: that Metronome is the room's. */
   const ownClicks = btnEl && btnEl.dataset && parseInt(btnEl.dataset.clicks, 10) > 0;
   if(ownClicks && !(typeof IS_TEACHER_MODE !== 'undefined' && IS_TEACHER_MODE) && typeof metroRunning !== 'undefined' && metroRunning && typeof stopMetro === 'function') stopMetro();
@@ -1064,7 +1064,7 @@ function startPlaySequence(midis, bpm, btnEl, synthOnly){
       }
     }, at);
   });
-  /* A button with data-clicks (▶ Play strum) also clicks on every beat the whole time, every click the same (the Metronome's rule since 2026-11-06). */
+  /* A button with data-clicks (▶ Play strum) also clicks on every beat the whole time, every click the same (the Metronome's rule). */
   const nClicks = btnEl && btnEl.dataset ? parseInt(btnEl.dataset.clicks, 10) : 0;
   if(nClicks > 0){
     for(let k = 0; k < nClicks; k++){
@@ -1191,7 +1191,7 @@ function syncHeaderHeight(){
      it comes back; a header measuring 0 (display:none, or not laid out yet)
      is never written, or #app is sized for no header for a frame, the page
      overflows and the header resizes again inside this observer
-     ("ResizeObserver loop", 2026-11-10). */
+     ("ResizeObserver loop"). */
   if(h && h.offsetHeight) document.documentElement.style.setProperty('--hdr', h.offsetHeight + 'px');
 }
 window.addEventListener('resize', syncHeaderHeight);
@@ -1206,8 +1206,8 @@ if(document.fonts && document.fonts.ready) document.fonts.ready.then(syncHeaderH
    scrollbars take room (Linux, Windows) a 15px page scrollbar comes and goes
    as --hdr is put right, so the header's width changes again inside the
    observer: the browser reports "ResizeObserver loop completed with
-   undelivered notifications" (seen after sign-in on GitHub's Linux runner,
-   2026-11-13; app/boot.js logs it as a warning). Writing in a rAF lets the
+   undelivered notifications" (seen after sign-in on GitHub's Linux runner;
+   app/boot.js logs it as a warning). Writing in a rAF lets the
    next frame's observer see that width change as a new one. One frame late,
    at most one write per frame. */
 let syncHeaderRaf = 0;
@@ -1272,8 +1272,7 @@ window.addEventListener('resize', () => {
    desktop widths. They never both apply — the collapse button is
    display:none below the drawer breakpoint — so `rail-open` and
    `rail-collapsed` can't fight.
-   Collapsed, the rail is an 88px strip (a 62px icon strip until Look 1,
-   Part 5, 2026-11-17): each page button and tool shows its word under its
+   Collapsed, the rail is an 88px strip: each page button and tool shows its word under its
    icon, the report and privacy links stay icon-only (their words clipped,
    not removed) with a translated title=, the three tools stack, and the
    module/set block is hidden — the
@@ -1321,13 +1320,13 @@ function setRailCollapsed(on, save = true){
 }
 /* Pressing the arrow is the student's choice: saved, and it wins on every page. */
 function toggleRailCollapsed(){ setRailCollapsed(!railIsCollapsed()); }
-/* SLIM WHERE IT HAS NOTHING TO SHOW (Look 1, Part 5, Jonathan, 2026-11-17).
+/* SLIM WHERE IT HAS NOTHING TO SHOW.
    A student who has never pressed the arrow (no railCollapsed saved) gets the
    slim strip on In class, Songs, Games and My progress, and the wide menu on
    Modules, which holds the module and set picker. Moving between pages
    switches it (syncExploreNav calls railAutoSync); staying on a page never
    does. The automatic state is never written to localStorage, so it stays
-   a device setting only once the student presses the arrow, as before. */
+   a device setting only once the student presses the arrow. */
 function railSavedChoice(){
   let v = null;
   try{ v = localStorage.getItem(RAIL_COLLAPSE_KEY); }catch(e){}
