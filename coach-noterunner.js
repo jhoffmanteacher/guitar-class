@@ -1,9 +1,9 @@
-/* ── Note Runner (split from coach-runner.js, 2026-11-16) ──
+/* ── Note Runner ──
    The timed note ladder on the low E and A strings, played on a real guitar: its levels and rhythms, the
    per-device mic offset, the games' per-student session keys (GAMES_SESSION_KEY_PREFIXES, gamesResetForUser),
    the race lane, the listening loop (nrLoop) and its judge (nrFinalizeEvent, nrGrade). Loaded right after
-   coach-runner.js (COACH_JS_PARTS, app/boot.js), which keeps Riff Runner and its Wait Mode. The code below
-   was moved whole and unchanged; nothing here runs at load except plain declarations. */
+   coach-runner.js (COACH_JS_PARTS, app/boot.js), which keeps Riff Runner and its Wait Mode. Nothing here runs
+   at load except plain declarations. */
 
 /* ════════════════════════════════════════════════════════════════════
    NOTE RUNNER — a Guitar-Hero-style note ladder for the low E and A
@@ -25,7 +25,7 @@
    property of the MACHINE, so it outlives the session) shifts every
    onset earlier before grading: classroom Chromebooks hear a pick
    ~40–120ms after it happens, which would grade honest playing as
-   "late" forever. Default 50ms (was 70 — see coachMicLatencyMs); the ready
+   "late" forever. Default 50ms (coachMicLatencyMs says why); the ready
    screen has the slider.
    ════════════════════════════════════════════════════════════════════ */
 
@@ -152,7 +152,7 @@ function nrSetStagePos(p){
    the *Best:<id> caches, Riff Roulette's rrDone/rrPts/rrQueue daily
    counters, every game's remembered deck/pattern/tempo choice, plus Note
    Runner's in-memory weak-spot map. A signed-in student's sign-out (the
-   button, or a token revoked / remote sign-out) now runs a full
+   button, or a token revoked / remote sign-out) runs a full
    sessionStorage.clear() and reloads (signOut() in app/boot.js, the auth
    listener in app/start.js), so a shared Chromebook's next student never
    sees them. gamesResetForUser is what is left for the auth listener's
@@ -650,7 +650,7 @@ function nrLoop(){
         ((rms > CHK_ONSET_FLOOR && rms > s.smoothRms * CHK_ONSET_RATIO) ||
          (hf > CHK_HF_FLOOR && hf > s.smoothHf * CHK_HF_RATIO))){
       s.lastOnsetT = at;
-      // Events overlap, as in coachLoop: a neighbour's pluck no longer cuts
+      // Events overlap, as in coachLoop: a neighbour's pluck does not cut
       // the student's note off before it has been read.
       s.pendings.push({ t: at, readings: [] });
     }
@@ -685,8 +685,8 @@ function nrLoop(){
     const hitX = w * 0.22;
     const lookBeats = w < 480 ? 4 : 8;
     /* Scroll in BEATS, not ms: tokens keep one spacing on screen and a
-       faster lap just moves them faster. At a constant tempo this is the
-       old (tt - now) * pxPerMs, term for term. */
+       faster lap just moves them faster. At a constant tempo this equals
+       (tt - now) * pxPerMs, term for term. */
     const pxPerBeat = (w - hitX) / lookBeats;
     const curBeat = nrMsToBeat(s.laps, now - s.listenStart);
     for (let i = 0; i < s.notes.length; i++){
@@ -997,7 +997,7 @@ function nrFinalizeEvent(){
     const n = s.playable[i];
     if (n.t - tEv > s.goodMs) break;            // time-sorted — rest are ahead
     const a = Math.abs(n.t - tEv);
-    /* NEAREST WINS (2026-10-07, same rule as coachMatchEvent): a note an
+    /* NEAREST WINS (same rule as coachMatchEvent): a note an
        event already graded can be re-graded by a later event that landed
        closer to it — in a loud room a neighbour's pluck often arrives
        inside the window before the student's own. A swept miss is final.

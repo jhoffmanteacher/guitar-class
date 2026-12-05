@@ -68,10 +68,9 @@ function cardBestLine(prevBest, now){
   return '';
 }
 
-/* Shared m:ss countdown formatter — Chord Blitz stopped needing it when it
-   moved to a per-card seconds-only display (2026-09-16), but Name That Riff,
-   Fret Zap, Pattern Detective and Build-a-Chord still run a 60–90s round
-   timer and render this. Keep it as long as any of those four call it. */
+/* Shared m:ss countdown formatter — Name That Riff, Fret Zap, Pattern
+   Detective and Build-a-Chord run a 60–90s round timer and render this.
+   Keep it as long as any of those four call it. */
 function cbFmtTime(ms){
   const t = Math.max(0, Math.ceil(ms / 1000));
   return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
@@ -98,7 +97,7 @@ function ntrKeydown(e){ cardAnswerKey(e, ntr, ntrAnswer); }
 function ntrPickCard(){
   const i = ntr.requeue.findIndex(q => q.due <= ntr.answered && q.id !== ntr.prevId);
   if (i >= 0){
-    // Splice once, outside find(): inside it, it ran once per song tested.
+    // Splice once, outside find(): inside it, it would run once per song tested.
     const id = ntr.requeue.splice(i, 1)[0].id;
     return RN_SONGS.find(s => s.id === id);
   }
@@ -373,7 +372,7 @@ function psFinish(){
     const isNewBest = s.round > old;
     if (isNewBest) games.ps = { best: s.round, at: new Date().toISOString().slice(0, 10) };
     // No XP for a round that cleared nothing — Start, one wrong tap and
-    // Done was a one-second XP farm (same class 8bae635 closed elsewhere).
+    // Done would be a one-second XP farm.
     if (s.round > 0) awardArcadeXp(isNewBest);
   }
   psRenderDone();
@@ -503,8 +502,8 @@ async function psgStart(){
   body.innerHTML = `<div class="coach-tip">${t('games.psg.startingMic')}</div>`;
   if (!coachStream && !(await coachAcquireMic({ el: body }))){
     /* Same as Note Hunt (fretStart): a newer start owns the screen; ours,
-       given up, goes back to the set-up screen (review R1-7); "Try again and
-       choose Allow" (coachMicRetry) comes with the Start button (R2-1). */
+       given up, goes back to the set-up screen; "Try again and choose
+       Allow" (coachMicRetry) comes with the Start button. */
     if (coachAcquirePending) return;
     if (!psgBody()) return;
     if (coachMicFailName === 'cancelled') psgSetup();
@@ -634,9 +633,9 @@ function psgJudge(midi){
   const padIdx = s.seq[s.inputIdx];
   // Accept the octave above too — a Chromebook mic often hears the low
   // strings' 2nd harmonic louder than the fundamental (same physics as
-  // tuner.js's octave guard and coachMatchEvent/nrFinalizeEvent elsewhere in
-  // this file). Skipped when that octave note is itself another pad's target
-  // (true for pad 0 — A2+12 = A3 = pad 5) so a wrong-pad answer can't slip by.
+  // tuner.js's octave guard and coachMatchEvent/nrFinalizeEvent). Skipped
+  // when that octave note is itself another pad's target (true for pad 0 —
+  // A2+12 = A3 = pad 5) so a wrong-pad answer can't slip by.
   const oct = PS_NOTES[padIdx] + 12;
   const octOk = PS_NOTES.indexOf(oct) < 0 && midi === oct;
   if (midi !== PS_NOTES[padIdx] && !octOk){

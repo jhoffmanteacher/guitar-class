@@ -39,7 +39,7 @@ const RN_SONGS = [
     subKey: 'games.riff.song.watchtower.sub',
     hintKey: 'games.riff.song.watchtower.hint',
     bpm: 80, bpb: 4, loopBeats: 8, laps: 4,
-    // The record's rhythm (measured, Jonathan confirmed it by ear, 2026-10-26).
+    // The record's rhythm (measured, and confirmed by ear).
     // Bar 1: A on 1 & 2 &, G on 3 & 4 & (four eighths each). Bar 2: F on 1 & 2,
     // rest, G on the "&" of 3, on 4 and on the "&" of 4.
     notes: [[6,5,0,'A5'],[6,5,0.5,'A5'],[6,5,1,'A5'],[6,5,1.5,'A5'],
@@ -239,7 +239,7 @@ function rnSetMode(guitar){
    silence notes that haven't sounded yet. Goes through playNote() (app.js
    loads first on index.html) so Riff Runner gets the same recorded guitar
    as every TAB Play button, and the synth fallback when a note isn't
-   downloaded yet — it used to build its own synth buffer here. */
+   downloaded yet. */
 function rnPluckAt(midi, t, line, group){
   if (line) return gameVoice(line, group, midi, PLUCK_VOICE_GAIN, t);
   return playNote(midi, PLUCK_VOICE_GAIN, t).src;
@@ -770,12 +770,10 @@ function rnAgain(d){
    RIFF RUNNER — WAIT MODE (guitar). Play the riff on a real guitar, one
    note at a time, at your own pace — no clock. The mic must HEAR the
    right pitch before the tab moves to the next note, so there's nothing
-   to fall behind on. (Dropped the metronome/count-in this mode shipped
-   with originally — real-guitar testing found it confusing: the click
-   implied a fixed rhythm to match, but the tab was already waiting on
-   pitch, not time, so the two signals fought each other. The timed Keys
-   game is where tempo/rhythm practice lives.) Idea from PickHero's Wait
-   Mode. Reuses the coach's mic pipeline + trimmed-YIN detector
+   to fall behind on. (No metronome or count-in: a click implies a fixed
+   rhythm to match, but the tab waits on pitch, not time, so the two
+   signals fight each other. The timed Keys game is where tempo/rhythm
+   practice lives.) Reuses the coach's mic pipeline + trimmed-YIN detector
    (coachDetectPitch, the same one Note Hunt grades single notes with)
    for listening. Practice aid — no score, no unlocks; the timed Keys
    game still owns scoring and progression. One pass through the riff's
@@ -790,21 +788,20 @@ function rnwWhere(n){
   return n.fret === 0 ? t('games.wait.stringOpen', {string}) : t('games.wait.stringFret', {string, fret: n.fret});
 }
 
-/* The pitches that answer token n (2026-10-12). A token labelled as a
-   power chord ('A5', 'G5', 'F5' — Watchtower) says "Play A5", so a
-   student strums the power chord: the root plus the fifth (and often the
-   octave) on two or three strings. Until now only the root counted, and
-   YIN reads a strum like that as the root, the fifth, the octave or
-   nothing at all — A2 + E3 only repeats every 55 Hz, under
+/* The pitches that answer token n. A token labelled as a power chord
+   ('A5', 'G5', 'F5' — Watchtower) says "Play A5", so a student strums
+   the power chord: the root plus the fifth (and often the octave) on two
+   or three strings. With only the root counting, YIN reads a strum like
+   that as the root, the fifth, the octave or nothing at all — A2 + E3 only repeats every 55 Hz, under
    coachDetectPitch's 60 Hz floor. A synthetic strum registered 0 times
-   in 40, so the student saw nothing happen and had to Skip. Now a
+   in 40, so the student saw nothing happen and had to Skip. So a
    power-chord token takes the root, the fifth or the octave; a
    single-note token still takes only its exact note; and a note that is
    none of them keeps the wrong-note hints.
-   The targets alone changed nothing: at the 0.22 gate YIN found NO pitch
+   The targets alone are not enough: at the 0.22 gate YIN finds NO pitch
    in most strums. So these tokens read each window at 0.22 first and,
    only when that finds nothing, again at 0.45 (RNW_POWER_CLARITY). A
-   clean single note still reads at 0.22, as before.
+   clean single note still reads at 0.22.
    Why not 0.55 alone, the Coach's chord-mode gate? With a weak low
    fundamental (a laptop mic) it read a single root an octave sharp, so a
    right note got a "wrong note" hint (7 of 60). It also counted a note
@@ -813,15 +810,15 @@ function rnwWhere(n){
    (9 and 19 of 60). The 0.22-then-0.45 pair counted no wrong note right
    and gave no false hint in any quiet-room case tried. A strum counted
    first time, quiet / one loud neighbour / classroom (tune.mjs's rooms):
-   0 / 1 / 1% before, 100 / 56 / 83% now. The cost: in those loud rooms a
-   neighbour's note on the fifth or octave now and then answers for a
-   wrong note (about 1 in 100, from 0).
+   0 / 1 / 1% with the root alone, 100 / 56 / 83% with this rule. The
+   cost: in those loud rooms a neighbour's note on the fifth or octave
+   now and then answers for a wrong note (about 1 in 100, from 0).
    Still missed: with strong low fundamentals, a two-string root+fifth,
    and a strum whose root string is quietest, still read as nothing. They
-   stay silent, as before, and never get a wrong hint.
-   ALL of this is synthetic audio (tools/mic-sim's approach, 2026-10-12),
-   NOT a real guitar through a Chromebook mic. Check it with the console's
-   Mic recordings before tuning it further. */
+   stay silent and never get a wrong hint.
+   ALL of this is synthetic audio (tools/mic-sim's approach), NOT a real
+   guitar through a Chromebook mic. Check it with the console's Mic
+   recordings before tuning it further. */
 const RNW_POWER_RE = /^[A-G][#b]?5$/;
 const RNW_POWER_CLARITY = [0.22, 0.45];
 /* coachPowerTargets(rootMidi) (root, 5th, octave) lives in app.js, which always

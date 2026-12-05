@@ -126,8 +126,8 @@ function shRenderSetup(msg){
    beep()'s envelope recipe, parameterized with a future start. The count-in's
    plain 660 Hz voice, but quieter. Strum Hero, Riff Roulette and Riff Runner
    each click through this (their own ctx and level). Every click the same,
-   count-in and song (Jonathan, 2026-11-25: "no distinct beat anywhere is
-   simplist"): no 990 Hz beat 1, and no 990 Hz last count-in click. */
+   count-in and song, which is simplest: no 990 Hz beat 1, and no 990 Hz
+   last count-in click. */
 function gameClickAt(ctx, t, level){
   const o = ctx.createOscillator(), g = ctx.createGain();
   o.connect(g); g.connect(ctx.destination);
@@ -427,7 +427,7 @@ function shRenderDone(){
 
   /* The step up / down: 10, or what is left to the pattern's top / lowest tempo when that is less (5 at 115 and at 55, since the
      setup moves in 5s; 0 at the ends). shAgain(±10) clamps, so the advice line and the two step buttons name this number, and a
-     step the tempo cannot take has no button (Change Up's rule, Jonathan 2026-11-09; Friday check 2026-11-16). */
+     step the tempo cannot take has no button (Change Up's rule). */
   const pat = SH_PATTERNS[s.patIdx];
   const up = Math.min(10, pat.maxBpm - s.bpm), down = Math.min(10, s.bpm - pat.minBpm);
   let verdict, advice;
@@ -638,8 +638,8 @@ function rrStreakAlive(g, min, today){
 }
 
 /* The streak chip on the setup screen, or '' for none. "streak started
-   today" only on the day the first set was done: since weekends stopped
-   breaking a streak, a 1-day streak from a Friday is still alive on
+   today" only on the day the first set was done: since weekends never
+   break a streak, a 1-day streak from a Friday is still alive on
    Saturday, Sunday and Monday, and "started today" would be false there.
    Those days show no chip: 'games.rr.streakDays' has no singular ("racha
    de 1 días"). Two days or more: "N-day streak". */
@@ -1127,7 +1127,7 @@ function srRenderSetup(msg){
      ${coachFootHtml()}`;
   /* The setup is wider than the play screen's 560px (styles.css .sr-setup-wide):
      at 560px its tips wrap to three lines and, in Spanish, the four patterns to
-     two rows, and the screen scrolled at 1366x657 (690px tall, 2026-11-13).
+     two rows, and the screen would scroll at 1366x657 (690px tall).
      srStart takes the class off, as ccStart does Change Up's .cc-open-setup. */
   body.classList.add('sr-setup-wide');
 }
@@ -1206,7 +1206,7 @@ function srRenderPlay(){
   /* This replaces the count-in DOM with a fresh #sr-strip that has no .cur
      cell, so the slot counter has to start over with it. srLoop's play block
      also runs during the count-in (srEarly rewards a slightly-early first
-     strum), and now that the display clock no longer subtracts the mic
+     strum), and since the display clock does not subtract the mic
      latency, slot 0 can be ticked against the count-in DOM a few ms before
      this runs. Without the reset, cur===lastSlot===0 afterwards and beat 1 of
      bar 1 never lights at all. */
@@ -1242,9 +1242,8 @@ function srSlotTick(cur){
 }
 
 /* One frame of Strum Radar's strum detector. Only Strum Radar calls it: the
-   strum-pattern check on an In-Class Activity used it until 2026-11-14 and
-   now has its own copy, scHearStrum (coach-strumcheck.js), with its own
-   ratios and its own grid.
+   strum-pattern check on an In-Class Activity has its own copy, scHearStrum
+   (coach-strumcheck.js), with its own ratios and its own grid.
    Onset = strum (Change Up's dual-channel detector, same constants:
    full-band jump for a clean strum over silence, HF pick-attack
    channel for a strum over the still-ringing previous one — which is
@@ -1367,7 +1366,7 @@ function srFinish(complete){
   /* Cross-session best → the student's progress doc. Skipped in dev bypass
      (Firestore rejects that uid; the session best above still counts). */
   if (typeof saveGames === 'function' && currentUser && !isDevBypassUser()){
-    // games.sr is keyed by pattern id — same fix as Strum Hero's games.sh.
+    // games.sr is keyed by pattern id — same rule as Strum Hero's games.sh.
     const old = (games.sr && games.sr[pat.id] && games.sr[pat.id].best) || 0;
     const isNewBest = s.acc > old;
     if (isNewBest) games.sr = Object.assign({}, games.sr, { [pat.id]: { best: s.acc, bpm: s.bpm, at: new Date().toISOString().slice(0, 10) } });

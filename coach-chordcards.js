@@ -1,9 +1,9 @@
-/* ── The chord card games (split from coach-chords.js, 2026-11-16) ──
+/* ── The chord card games ──
    The chord difficulty ranks (CHORD_RANK, chordRankOf, chordDeckLevels) and the two climbing card games that
    share them: Chord Blitz (the shape by eye, no mic) and Chord Detective (the same chords by ear). Loaded right
    after coach-chords.js (COACH_JS_PARTS, app/boot.js), which keeps Change Up and Power Chord Switch with their
-   listening and grading (ccLoop, ccResolvePend, ccFinish). The code below was moved whole and unchanged; nothing
-   here runs at load except plain declarations. */
+   listening and grading (ccLoop, ccResolvePend, ccFinish). Nothing here runs at load except plain
+   declarations. */
 
 /* ════════════════════════════════════════════════════════════════════
    CHORD DIFFICULTY RANKS — shared by the two climbing card games, Chord
@@ -13,14 +13,12 @@
    shapes, then Dm and the movable power shapes, then Group 3 (E, B7) —
    with Bm, a Group 2 chord, ranked alongside them.
 
-   F#m and C#m were dropped from both games' decks 2026-09-28 (Jonathan)
-   — no module teaches either shape; only Bm (Group 2) is taught. (The
-   names do appear: a Module 6 reggae progression, a Module 7 Choice-song
-   line that says to barre C#m, Module 10's relative-minor list — mentions,
-   not lessons.) The former "barre" deck existed only to
-   drill Bm/F#m/C#m against each other by ear/eye, which stops making
-   sense with two of the three not yet part of the course, so the deck
-   itself is gone too — Bm still practices via the "all" deck. Re-add a
+   F#m and C#m are in neither game's decks — no module teaches either
+   shape; only Bm (Group 2) is taught. (The names do appear: a Module 6
+   reggae progression, a Module 7 Choice-song line that says to barre C#m,
+   Module 10's relative-minor list — mentions, not lessons.) So there is
+   no "barre" deck drilling Bm/F#m/C#m against each other by ear/eye;
+   Bm practices via the "all" deck. Re-add a
    barre deck once F#m/C#m have an actual lesson to build on, and give the
    three DIFFERENT ranks then (not all the same one) so the deck gets a
    real build-up instead of a flat 3-way cold open — see the games
@@ -65,9 +63,6 @@ function chordDeckLevels(chords){
    made of. Best per deck+direction is session-scoped (hub chip says
    "today"); the cross-session best goes to the progress doc via the
    'games' category.
-
-   Was a flat 90-second block with the whole deck in play from card one
-   (Jonathan, 2026-09-16: "1:30 is way too long").
    ════════════════════════════════════════════════════════════════════ */
 
 const CB_CARDS = 10;          // cards in a round
@@ -237,16 +232,12 @@ function cbOptionPool(){
 }
 
 function cbOptions(correct){
-  /* Deck-native chords always fill the distractor slots first — see the
-     identical fix in cdOptions() (Chord Detective) for the simulated
-     numbers: a random shuffle-then-slice over (native + borrowed) let the
-     former barre deck's two other barre shapes lose out to easy open-
-     chord decoys the large majority of rounds, so "spot the Bm/F#m/C#m
-     shape" rarely actually tested that 3-way discrimination (that deck is
-     gone now — see CHORD_RANK's note — but no current deck is small
-     enough to hit the borrow branch below, so this is dormant, not dead:
-     the next small deck gets it right from the start). Borrowing only
-     tops up whatever's still missing after every native option is in. */
+  /* Deck-native chords always fill the distractor slots first, the same
+     rule as cdOptions() (Chord Detective), which gives the reason. No
+     current deck is small enough to hit the borrow branch below, so this
+     is dormant, not dead: the next small deck gets it right from the
+     start. Borrowing only tops up whatever's still missing after every
+     native option is in. */
   let opts = cbOptionPool().filter(n => n !== correct);
   if (opts.length < 3){   // tiny deck: borrow distractors from the full library
     const all = CB_DECKS[CB_DECKS.length - 1].chords;
@@ -433,9 +424,6 @@ function cbRenderDone(){
    This is the same call as `speedBonus` staying off in a live quiz where
    the teacher makes the sound after the question opens (CLAUDE.md): in an
    ear game, charging for listening time scores patience instead of ears.
-
-   Was a flat 60-second block with the whole deck in play from card one —
-   matched to Chord Blitz 2026-09-16, same session, same reason.
    ════════════════════════════════════════════════════════════════════ */
 
 const CD_CARDS = 10;          // cards in a round
@@ -604,11 +592,11 @@ function cdOptionPool(){
 
 function cdOptions(correct){
   /* Deck-native chords always fill the distractor slots first — a random
-     shuffle-then-slice over (native + borrowed) let the former barre
-     deck's two other barre chords lose out to easy open-chord decoys 95%
-     of the time (simulated: only 4.5% of rounds tested the actual 3-way
-     Bm/F#m/C#m discrimination that deck existed to teach — see CHORD_RANK
-     for why it's gone now). No current deck is small enough to hit the
+     shuffle-then-slice over (native + borrowed) lets a small deck's own
+     look-alike chords lose out to easy borrowed open-chord decoys most of
+     the time, so few rounds test the discrimination the deck exists to
+     teach (a 3-way Bm/F#m/C#m deck, say — see CHORD_RANK for why there is
+     none yet). No current deck is small enough to hit the
      borrow branch below, so this stays dormant, not dead: the next small
      deck gets it right from the start. Borrowing only tops up whatever's
      still missing after every native option is already in. */

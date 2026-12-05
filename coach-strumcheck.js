@@ -1,20 +1,19 @@
 /* ════════════════════════════════════════════════════════════════════
-   STRUM-PATTERN CHECK (2026-11-14, Jonathan: "add a listening coach aspect
-   to the existing strumming pattern activity that judges both on chords and
-   strumming pattern"). One button and a one-line strip under a drawn strum
-   pattern whose spec says `listen: true` (buildStrum in app/tab.js; ca-52's
-   one step, the eight bars D5 D5 C5 C5 G5 G5 D5 D5); no box since
-   2026-11-14 (THE SCREEN, below).
+   STRUM-PATTERN CHECK — a listening check on the strumming-pattern
+   activity that judges both the chords and the strumming pattern. One
+   button and a one-line strip under a drawn strum pattern whose spec says
+   `listen: true` (buildStrum in app/tab.js; ca-52's one step, the eight
+   bars D5 D5 C5 C5 G5 G5 D5 D5); no box (THE SCREEN, below).
 
-   What it judges, as Jonathan decided:
+   What it judges:
      · the PATTERN by slot, never by direction ("the mic cannot tell down
        from up so it listens to pattern in the right slot"): a strum must be
        heard inside each strum slot's window; a strum heard inside a slot
        where the hand should miss (a '.' in the pattern) COUNTS AGAINST the
        bar ("strum in rest counts against");
-     · "medium strict" at first, then "slightly more permissive" (both
-       2026-11-14): the window is SC_WIN_FRAC of an eighth either side,
-       now 0.45, Strum Radar's own width for this pattern;
+     · "slightly more permissive" than the first "medium strict": the
+       window is SC_WIN_FRAC of an eighth either side, 0.45, Strum Radar's
+       own width for this pattern;
      · the CHORD only on the first down strum of each bar, slot 0 ("check
        chord on the first down strum only that verifies changing on time").
        Slot 1 is a slot where the hand misses, so about a beat of sound is
@@ -32,7 +31,7 @@
    <uid>-coach, marked `game: 'strumcheck'`).
    What it saves: no games.* field, no saveGames(), no score. The one thing
    it writes to progress is a step tick, and only on a step with
-   `listenRounds` (ca-52, since 2026-11-14): a full round counts toward that
+   `listenRounds` (ca-52): a full round counts toward that
    step's tick through onCaStepChange, the writer every activity step tick
    uses (scCountRound). A consented recording (when the teacher has turned
    collection on) goes to micTakes, once the round has finished at least
@@ -41,8 +40,8 @@
    The two chord rules (SC_CHORD_RULE picks the one the student sees; a
    recording keeps both verdicts). Power chords that share a note cannot be
    told apart by "is this a tone of the chord": C5 -> G5 share G, G5 -> D5
-   share D (the 2026-11-14 audit). So:
-     'a'  today's Listening Coach test on the strum's own 340 ms: ok when 20%
+   share D. So:
+     'a'  the Listening Coach's test on the strum's own 340 ms: ok when 20%
           or more of the readings are tones of the chord; wrong when 10% or
           fewer with 3+ readings; else "could not hear it".
      'b'  on a CHANGE (the bar's chord is not the bar before's): over the
@@ -69,79 +68,74 @@
    ════════════════════════════════════════════════════════════════════ */
 
 const SC_RULE = 'strumcheck-3';     // bump when what is judged changes; saved with every take (2: the pattern-shape grid, the octave vote, 2026-11-14; 3: rule AD, an extra on a rest stays an extra, 2026-11-16)
-/* A strum counts within SC_WIN_FRAC of an eighth of its slot (both ways), and so does a strum in a miss. 0.35 ("medium strict")
-   until Jonathan played it on a real guitar (2026-11-14): "the arrows lit up red like i got things wrong. i think it needs to be
-   slightly more permissive to start". 0.45 is Strum Radar's own window for this pattern; the strum and miss windows still do not
-   overlap (0.45 + 0.45 < 1). Measured with the virtual student (quiet, 60 / 85 / 100 BPM): a missing strum on each of the 6 strum
-   slots and an extra on each miss are caught exactly as at 0.35 and 0.40 (every miss 2 of 2; the one extra not caught at 85 and at 100
-   was not heard at all, the same at every width); one strum 150 ms late at 60 BPM now passes 2 of 2 (0.35: 1 of 2); nothing played
-   still hears 0 of 96. The right player's red arrows at 85 and 100 BPM (6 and 17 of 96) are strums the detector did not hear, not
-   timing: the same at all three widths.
+/* A strum counts within SC_WIN_FRAC of an eighth of its slot (both ways), and so does a strum in a miss. 0.35 ("medium strict") was
+   tried first on a real guitar: "the arrows lit up red like i got things wrong. i think it needs to be slightly more permissive to
+   start". 0.45 is Strum Radar's own window for this pattern; the strum and miss windows still do not overlap (0.45 + 0.45 < 1).
+   Measured with the virtual student (quiet, 60 / 85 / 100 BPM): a missing strum on each of the 6 strum slots and an extra on each miss
+   are caught exactly as at 0.35 and 0.40 (every miss 2 of 2; the one extra not caught at 85 and at 100 was not heard at all, the same
+   at every width); one strum 150 ms late at 60 BPM now passes 2 of 2 (0.35: 1 of 2); nothing played still hears 0 of 96. The right
+   player's red arrows at 85 and 100 BPM (6 and 17 of 96) are strums the detector did not hear, not timing: the same at all three
+   widths.
    The pattern-shape grid (THE GRID, below; DETAILS section 23) came after these measurements, and with it an extra strum on a rest was
-   caught only about half the time on the bench (51 of 120 in the quiet room; review round 4, 2026-11-16, R4-1). Rule AD (AN EXTRA
-   STRUM ON A REST STAYS AN EXTRA, below; 2026-11-16) catches 114 of the same 120 (DETAILS section 29; of the 6 left, 3 were not heard
-   at all and 3, at 100 BPM, still moved the grid). An extra on bar 1's first rest is almost never caught (one strum before it, so the
-   grid still slides to fit it): never on the bench, and 1 of 27 of Jonathan's own strums pasted there (0 before AD). */
+   caught only about half the time on the bench (51 of 120 in the quiet room). Rule AD (AN EXTRA STRUM ON A REST STAYS AN EXTRA, below)
+   catches 114 of the same 120 (DETAILS section 29; of the 6 left, 3 were not heard at all and 3, at 100 BPM, still moved the grid). An
+   extra on bar 1's first rest is almost never caught (one strum before it, so the grid still slides to fit it): never on the bench,
+   and 1 of 27 of Jonathan's own strums pasted there (0 before AD). */
 const SC_WIN_FRAC = 0.45;
-/* This check's own strum ratios (the lead, 2026-11-14, after the virtual
-   student lost a right player's re-strums at the shared 1.4 / 1.7: 22% at
-   80 BPM, 37% at 100). A re-strum of the same chord an eighth after the last
-   lands on strings still ringing, so it raises the level less than a strum
-   over silence. scHearStrum reads these from the check's state; every other
-   game keeps CHK_ONSET_RATIO / CHK_HF_RATIO. 1.2 / 1.46 until 2026-11-14;
-   then 1.15 / 1.3 with the pattern-shape grid (the lead's rule, DETAILS section 23: the most right-player bars in the class room
-   among settings where nothing played and beats only pass 0 bars once the too-noisy gate has done its work; 1.1 / 1.2 let talking
-   pass 3 of 40 bars). */
+/* This check's own strum ratios (at the shared 1.4 / 1.7 the virtual student lost a right player's re-strums: 22% at 80 BPM, 37% at
+   100). A re-strum of the same chord an eighth after the last lands on strings still ringing, so it raises the level less than a strum
+   over silence. scHearStrum reads these from the check's state; every other game keeps CHK_ONSET_RATIO / CHK_HF_RATIO. 1.2 / 1.46
+   before the pattern-shape grid; 1.15 / 1.3 with it (DETAILS section 23: the most right-player bars in the class room among settings
+   where nothing played and beats only pass 0 bars once the too-noisy gate has done its work; 1.1 / 1.2 let talking pass 3 of 40 bars). */
 const SC_ONSET_RATIO = 1.15;
 const SC_HF_RATIO = 1.3;
-/* THE GRID: the pattern's own shape (the lead, 2026-11-14, on Jonathan's three real takes; Claude outputs/strum-coach/DETAILS.md
-   sections 20 and 22). Until then the check used Strum Radar's grid, which eases 0.2 of each onset's deviation toward the player: a
-   player who drifted more than half an eighth late was matched to the NEXT slot and the easing then slid the grid a whole eighth (take
-   3: every bar heard one slot late; take 2: from bar 8). Now, at each strum heard, the check tries every grid offset SC_ANCHOR_STEP ms
-   apart within SC_ANCHOR_RANGE eighths of the grid it has, scores the onsets of the last SC_ANCHOR_SPAN eighths against D.DU.UDU
-   (+1 an onset inside a strum place's window, SC_ANCHOR_REST inside a rest's or, since rule AD below, outside every window), and takes the best (ties: the nearest the grid it
-   has). D.DU.UDU shifted by an eighth fits 4 of its 6 strum places, so a whole-slot slide scores worse than the right grid and the
-   grid stays on the player's own pattern. The same with the Metronome's click in the student's ears: a search held to half an
+/* THE GRID: the pattern's own shape (from Jonathan's three real takes; Claude outputs/strum-coach/DETAILS.md sections 20 and 22).
+   Strum Radar's grid, which eases 0.2 of each onset's deviation toward the player, fails here: a player who drifted more than half an
+   eighth late was matched to the NEXT slot and the easing then slid the grid a whole eighth (take 3: every bar heard one slot late;
+   take 2: from bar 8). So, at each strum heard, the check tries every grid offset SC_ANCHOR_STEP ms apart within SC_ANCHOR_RANGE
+   eighths of the grid it has, scores the onsets of the last SC_ANCHOR_SPAN eighths against D.DU.UDU (+1 an onset inside a strum
+   place's window, SC_ANCHOR_REST inside a rest's or (rule AD below) outside every window), and takes the best (ties: the nearest the
+   grid it has). D.DU.UDU shifted by an eighth fits 4 of its 6 strum places, so a whole-slot slide scores worse than the right grid and
+   the grid stays on the player's own pattern. The same with the Metronome's click in the student's ears: a search held to half an
    eighth around the click grid was measured (bench, 1.15 / 1.3): the same for a steady player, a late one and an early one, and it
    failed students who drift with the click (drag 4%: 5-6 of 32 bars against 11-17), so it was not kept. */
 const SC_ANCHOR_RANGE = 1;
 const SC_ANCHOR_STEP = 5;
 const SC_ANCHOR_SPAN = 8;
 const SC_ANCHOR_REST = -1.5;
-/* FOLLOW THE PLAYER'S OWN BEAT (review R1-1, the lead's decision, 2026-11-14): a steady player who comes in more than an eighth late
-   or early after the clicks, or after a silent bar, was fitted to the nearest strum place at his first onset and then never searched
-   past one eighth, so he stayed on the wrong slots for the rest of the round. When the onsets of the last bar fit badly (at least
-   SC_ANCHOR_WIDE_MIN of them, a full bar's six strums: D.DU.UDU shifted by 1 to 7 eighths never puts all six on strum places, so
-   six strums fit one grid only; fewer can fit two) and score under their count less SC_ANCHOR_WIDE_SLACK, the search runs again
-   over SC_ANCHOR_WIDE_RANGE eighths either way of the CLICK grid (since review R6-1, 2026-11-16; before, of the grid it had, so a grid
-   pulled a bar off could not come back). The chord on each 1 follows the same grid (scOnset reads the slot from it). And the search
-   starts from the grid it has (the wide one from the click grid) and steps outward (review R1-6: the old loop never tried the current offset at tempos whose eighth is not a multiple
-   of 5 ms, so the grid crept about 2 ms a strum). */
+/* FOLLOW THE PLAYER'S OWN BEAT: with the narrow search alone, a steady player who comes in more than an eighth late or early after the
+   clicks, or after a silent bar, is fitted to the nearest strum place at his first onset and then never searched past one eighth, so
+   he stays on the wrong slots for the rest of the round. When the onsets of the last bar fit badly (at least SC_ANCHOR_WIDE_MIN of
+   them, a full bar's six strums: D.DU.UDU shifted by 1 to 7 eighths never puts all six on strum places, so six strums fit one grid
+   only; fewer can fit two) and score under their count less SC_ANCHOR_WIDE_SLACK, the search runs again over SC_ANCHOR_WIDE_RANGE
+   eighths either way of the CLICK grid (not of the grid it has, or a grid pulled a bar off could not come back). The chord on each 1
+   follows the same grid (scOnset reads the slot from it). And the search starts from the grid it has (the wide one from the click
+   grid) and steps outward (a loop that does not start there can miss the current offset at tempos whose eighth is not a multiple of 5
+   ms, and the grid then creeps about 2 ms a strum). */
 const SC_ANCHOR_WIDE_RANGE = 4;
 const SC_ANCHOR_WIDE_MIN = 6;
 const SC_ANCHOR_WIDE_SLACK = 1.5;
 /* ...and the wide result is kept only when it fits the bar almost perfectly: a score of at least the onsets' count less
-   SC_ANCHOR_WIDE_ACCEPT. Until rule A (2026-11-16) that was every onset but one on a strum place; since rule A the wide search scores
-   a sound on a rest or outside every window -1.5 instead of +1 (2.5 under the count), so it means EVERY onset on a strum place:
-   one such sound and the bar is refused, and SC_ANCHOR_WIDE_ACCEPT has no effect anywhere between 0 and 2.5 (review R7-2). So one
-   sound outside the windows in the last bar keeps the wide search from following a player who moved, until a bar comes without
-   one. A late player's bar fits that way; room noise and talking rarely do
-   (measured: without this line nothing played passed 4 / 9 bars of 64 in the talk / chatter rooms, 2 / 7 before the wide search).
+   SC_ANCHOR_WIDE_ACCEPT. With rule A the wide search scores a sound on a rest or outside every window -1.5 instead of +1 (2.5 under
+   the count), so it means EVERY onset on a strum place: one such sound and the bar is refused, and SC_ANCHOR_WIDE_ACCEPT has no effect
+   anywhere between 0 and 2.5. So one sound outside the windows in the last bar keeps the wide search from following a player who
+   moved, until a bar comes without one. A late player's bar fits that way; room noise and talking rarely do (measured: without this
+   line nothing played passed 4 / 9 bars of 64 in the talk / chatter rooms, 2 / 7 before the wide search).
    Two more rules keep the bars right: the wide search breaks a tie by how near the strums sit to the middles of their windows (a grid
    almost half an eighth off fits every strum at a window's edge and scores the same as the true one), and no grid is ever more than
    SC_ANCHOR_WIDE_RANGE eighths from the click grid (half a bar: the pattern repeats every bar, so a player one beat late also fits a
-   grid one bar early). The limit keeps a player up to half a bar late, and less than half a bar early, on the right bars; MORE
-   than half a bar late is judged one bar on (review round 2, 10 seeds at 60 / 85 / 120 BPM: starting 4.5 to 7 eighths late, the
-   player's bar 1 was judged as bar 2 in 10 of 10 seeds, so every chord on a 1 was compared with the next bar's chord; exactly 2
-   beats early landed a bar off the other way in 4-5 of 10). The pattern repeats every bar, so no grid rule can tell those apart. */
+   grid one bar early). The limit keeps a player up to half a bar late, and less than half a bar early, on the right bars; MORE than
+   half a bar late is judged one bar on (10 seeds at 60 / 85 / 120 BPM: starting 4.5 to 7 eighths late, the player's bar 1 was judged
+   as bar 2 in 10 of 10 seeds, so every chord on a 1 was compared with the next bar's chord; exactly 2 beats early landed a bar off the
+   other way in 4-5 of 10). The pattern repeats every bar, so no grid rule can tell those apart. */
 const SC_ANCHOR_WIDE_ACCEPT = 1;
 /* ...and only when its strums sit on average within SC_ANCHOR_WIDE_TIGHT of an eighth of their windows' middles: a player is regular,
    talking that happens to land in six strum windows is not (measured: with the score rule alone talking passed 3 bars of 64, 1 without
    the wide search). */
 const SC_ANCHOR_WIDE_TIGHT = 0.15;
-/* AN EXTRA STRUM ON A REST STAYS AN EXTRA (review round 4, R4-1; Jonathan chose rule "AD", 2026-11-16). Before this, the search at each
-   strum could slide the grid so that a strum on a rest fell between two windows (it scored nothing there) or on a strum place, and the
-   mistake bar passed: on the bench about half the extras were excused (51 of 120 caught, quiet room; 114 of 120 with these rules).
+/* AN EXTRA STRUM ON A REST STAYS AN EXTRA (rule "AD"). Without it, the search at each strum can slide the grid so that a strum on a
+   rest falls between two windows (it scores nothing there) or on a strum place, and the mistake bar passes: on the bench about half
+   the extras were excused (51 of 120 caught, quiet room; 114 of 120 with these rules).
    Two rules:
      A  a sound outside every window costs SC_ANCHOR_REST too, as a sound on a rest does (scAnchorSearch);
      D  when the SC_ANCHOR_LOCK_MIN or more onsets before this one (in the last SC_ANCHOR_SPAN eighths) all sit on strum places of the
@@ -175,18 +169,18 @@ const SC_ANCHOR_WIDE_TIGHT = 0.15;
    bar red in 246 of 720 made-up rounds before that fix, 155 before AD, 0 now). */
 const SC_ANCHOR_LOCK = 0.25;
 const SC_ANCHOR_LOCK_MIN = 4;
-/* THE CHORD, octave first (2026-11-14, take 1 bar 4: G5 played where C5 is due passed, because G is in both chords and pitch classes
+/* THE CHORD, octave first (take 1 bar 4: G5 played where C5 is due passed, because G is in both chords and pitch classes
    drop the octave). Each reading within SC_OCT_TOL semitones of one of a chord's own notes, or of that note an octave under it (the
    detector's sub-octave), votes for every chord of the step that has it; the chord with the most votes alone wins (3+ readings). It
-   decides when it can; when it cannot (a tie, too few readings) rule 'c' decides, as before. */
+   decides when it can; when it cannot (a tie, too few readings) rule 'c' decides. */
 const SC_OCT_TOL = 0.6;
-/* The vote is lopsided on purpose (the lead, 2026-11-14: a right chord called wrong is worse here than a wrong chord passed): 'ok'
+/* The vote is lopsided on purpose (a right chord called wrong is worse here than a wrong chord passed): 'ok'
    when the bar's chord leads every other chord by SC_OCT_OK_MARGIN vote or more; 'wrong' only when another chord leads the bar's
    chord by SC_OCT_WRONG_MARGIN votes or more; anything else (a tie, another chord ahead by one) is rule c's. G5 shares D with D5 and
-   G with C5, so most root or fifth readings vote for two chords and one stray reading can tip a tie (review R1-5: take 2 bar 1). */
+   G with C5, so most root or fifth readings vote for two chords and one stray reading can tip a tie (take 2 bar 1). */
 const SC_OCT_OK_MARGIN = 1;
 const SC_OCT_WRONG_MARGIN = 2;
-/* TOO NOISY FOR FEEDBACK (Jonathan, 2026-11-14: "a too loud to grade warning might be good instead of saying it's wrong"). During the
+/* TOO NOISY FOR FEEDBACK (a too-loud-to-grade warning instead of saying it is wrong). During the
    count-in the student is not playing yet, so what the mic hears there is the room. The median level of the frames the check reads,
    from SC_GATE_SKIP ms after the first click (the smoothed level starts at 0) until bar 1's first window opens, leaving out each
    count-in click (SC_GATE_CLICK_PRE ms before its time to SC_GATE_CLICK_POST after: the speaker's click reaches the mic), is the
@@ -194,11 +188,11 @@ const SC_OCT_WRONG_MARGIN = 2;
    rounds, but no arrow turns green or red, no chord mark is drawn, and the row says so. Measured on the bench (tools/mic-sim/
    strum-check-replay.mjs --gate; DETAILS section 23) and on Jonathan's three takes (0 of 3). */
 const SC_GATE_LEVEL = 0.012;
-/* The room, not the guitar (review R1-3, the lead's decision): a student who strums along with the count-in fills part of it with
+/* The room, not the guitar: a student who strums along with the count-in fills part of it with
    guitar, and the median then reads his guitar. So the room must ALSO be loud in the count-in's quiet part: its SC_GATE_PCT
    percentile at SC_GATE_FLOOR or more. Measured (DETAILS section 24): the percentile alone dropped the rooms where people talk (the
    gaps between syllables are quiet: chatter 6 of 12 rounds gated at 0.012, against 12); the two together keep room7, room4 and
-   chatter at 12 of 12, quiet rooms and Jonathan's takes at 0, and a count-in strummed on counts 3 and 4 is no longer gated. */
+   chatter at 12 of 12, quiet rooms and Jonathan's takes at 0, and a count-in strummed on counts 3 and 4 is not gated. */
 const SC_GATE_PCT = 0.2;
 const SC_GATE_FLOOR = 0.003;
 const SC_GATE_SKIP = 300, SC_GATE_CLICK_PRE = 20, SC_GATE_CLICK_POST = 150;
@@ -206,17 +200,14 @@ const SC_CHORD_RULE = 'oc';         // 'a', 'b', 'c' (header) or 'oc' (the octav
 const SC_CHORD_CLARITY = 0.55;      // the Listening Coach's chord-mode gate (coachLoop)
 const SC_TAIL_GAP = 60;             // ms: the chord readings stop this long before slot 2 is due
 const SC_MISS_GRACE = 60;           // ms after a slot's window before it is called (a frame, and the onset's dating)
-/* The check's tempo (Jonathan, 2026-11-14, after trying it on a real guitar: "it should also default to 85bpm
-   to start b/c 60 is too slow", then "Start 85, no limit"): ca-52's step opens its slider at 85 (its strum
-   spec's bpm), across the step's own slider range (40 to 125). The virtual student's numbers at 85+ (more
-   missed re-strums) are in tools/mic-sim/strum-check-loop.mjs.
-   Then (Jonathan, same day: "even when i set the metronome to 85 prior it started at 60"; "the metronome
-   settings should be grayed out or actually affect the tempo of activity"; the lead's choice): ONE tempo.
-   The check runs at the tempo on the step's slider, the only tempo control since 2026-11-14 ("the tempo
-   scroll at the top is sufficient to set the tempo"); between rounds a slider move reaches the open check
-   (scSetTempo, scSliderMoved from onBpmSliderChange). From the count-in to the last bar the step's
-   slider, its Play clicks and the Metronome tool's Start/Stop and tempo are disabled (scLock); every way
-   out gives them back. */
+/* The check's tempo (on a real guitar 60 is too slow to start; no limit of its own): ca-52's step opens
+   its slider at 85 (its strum spec's bpm), across the step's own slider range (40 to 125). The virtual
+   student's numbers at 85+ (more missed re-strums) are in tools/mic-sim/strum-check-loop.mjs.
+   ONE tempo, so a Metronome set beforehand cannot leave the check at another: the check runs at the tempo
+   on the step's slider, the only tempo control ("the tempo scroll at the top is sufficient to set the
+   tempo"); between rounds a slider move reaches the open check (scSetTempo, scSliderMoved from
+   onBpmSliderChange). From the count-in to the last bar the step's slider, its Play clicks and the
+   Metronome tool's Start/Stop and tempo are disabled (scLock); every way out gives them back. */
 const SC_START_BPM = 85;
 const SC_BPM_MIN = 40, SC_BPM_MAX = 125;
 const SC_REC_MAX_SEC = 60;          // a recorded take: the whole round up to this (40 BPM: about 56 s)
@@ -280,8 +271,8 @@ function scBarFaults(states, slots){
   }
   return out;
 }
-/* No per-bar sentences (Jonathan, 2026-11-14, of the written list of faults after a round: "i don't think they should get that.
-   they won't read it"): the board's coloured arrows and marks are the feedback, and one summary line. */
+/* No per-bar sentences (students won't read a written list of faults after a round): the board's coloured arrows and marks are
+   the feedback, and one summary line. */
 /* The end line. n = bars finished, p = bars with no pattern fault, c = bars whose chord on the 1 was ok. */
 function scSummaryLine(n, p, c){
   if (n < 1) return t('sc.noBars');
@@ -291,8 +282,7 @@ function scSummaryLine(n, p, c){
 
 /* ── The card ── */
 
-/* THE SCREEN (Jonathan, 2026-11-14, after playing it: "the listening coach box is also huge. there should just be a button that says
-   ... and it should be underneath. the tempo scroll at the top is sufficient to set the tempo. get rid of the coach box that opens").
+/* THE SCREEN (a coach box that opens is too big; a button underneath is enough, and so is the tempo slider at the top).
    No box: the step's tempo slider above the board is the only tempo control, the board is where the round runs, and ONE row under the
    board (.sc-row, app/tab.js buildStrum) holds the button ("Click here and play it to get feedback"; Stop while a round runs) and a
    one-line strip beside it (#coach-card.sc-strip: the mic chip and recording label, the count-in, the bar, the beat dot, the mic
@@ -370,7 +360,7 @@ function scSliderMoved(slider){
 function scLock(on){
   if (!sc) return;
   if (on){
-    /* the Metronome tool's own -5 / -1 / +1 / +5 too (review R1-1): the whole tool greys, as the CHANGELOG says */
+    /* the Metronome tool's own -5 / -1 / +1 / +5 too: the whole tool greys, as the CHANGELOG says */
     const els = [sc.slider, sc.group && sc.group.querySelector('.strum-clicks-btn'), document.getElementById('metro-btn'), document.getElementById('bpm-slider'),
       ...document.querySelectorAll('#metro-popup .tp-ctrl .tp-btn')].filter(Boolean);
     sc.locked = sc.locked || [];
@@ -394,28 +384,27 @@ function scRenderReady(msg){
 function scHeadphonesHtml(){
   return scMetroWanted() ? `<label class="sc-hp"><input type="checkbox" id="sc-hp"${scHeadphonesGet() ? ' checked' : ''} onchange="scHeadphonesSet(this.checked)"> ${escHtml(t('sc.headphones'))}</label>` : '';
 }
-/* "I'm wearing headphones" (Jonathan, 2026-11-14: "can a headphone option be given if not it just flashes and can the flashing dot
-   be made larger?"). Shown next to the button while the Metronome is wanted (scMetroWanted). Kept for this page only, in memory,
-   unticked on every load (the lead, 2026-11-14: never stored, so the next student on a shared Chromebook does not start with it). */
+/* "I'm wearing headphones". Shown next to the button while the Metronome is wanted (scMetroWanted). Kept for this page only, in
+   memory, unticked on every load (never stored, so the next student on a shared Chromebook does not start with it). */
 let scHeadphonesOn = false;
 function scHeadphonesGet(){ return scHeadphonesOn; }
 function scHeadphonesSet(on){ scHeadphonesOn = !!on; }
-/* The Metronome for the open check (review R1-2): the tool is stopped at every Start (stopAllDemoAudio), so its live state cannot say
+/* The Metronome for the open check: the tool is stopped at every Start (stopAllDemoAudio), so its live state cannot say
    what the student chose for round 2. Once it was on at a Start, the open check keeps the beat aids (click with headphones, dot,
    frame) for every later round, and the headphones switch stays shown between rounds. A new check (scOpen) starts from the tool. */
 function scMetroWanted(){ return !!((sc && sc.metroSticky) || (typeof metroRunning !== 'undefined' && metroRunning)); }
 /* The Metronome during a round, decided at Start: on + headphones -> the click on every beat (scScheduleClicks); on, no
-   headphones -> no sound after the count-in, the big dot flashes each beat; off -> neither (the board's moving cell, as before). */
+   headphones -> no sound after the count-in, the big dot flashes each beat; off -> neither (the board's moving cell). */
 function scClicksWanted(metro, hp){ return !!(metro && hp); }
 /* The count-in's own click (coachBeepAt, the same voice and level) on every beat of the round, on the audio clock the count-in set
    listenStart from, at the check's tempo. Each click is queued just before it is due (COACH_COUNTIN_AHEAD), so every exit, which
    clears s.timeouts, silences the rest. Only with headphones: through a laptop speaker the mic hears every click as a strum
-   (measured 2026-11-14: 96 of 96 beat slots with nothing played). */
-/* THE BEAT, one clock for everything the student sees or hears of it (Jonathan, 2026-11-14, "what if the frame around it flashed at
-   tempo?"; the lead: one scheduler for dot, frame and click): beat j of the round is at scBeatAt(s, j), the click grid the count-in
-   set (listenStart + j beats), never the grid the listening eases toward the player. Measured on Jonathan's three real takes
-   (2026-11-14): a dot drawn on the eased grid moved with the grid, up to 303 ms after the click's beat on one take and 150 ms before
-   it on another, so a student following the dot chased his own lag. The board's moving cell keeps the eased grid. */
+   (measured: 96 of 96 beat slots with nothing played). */
+/* THE BEAT, one clock for everything the student sees or hears of it (one scheduler for dot, frame and click): beat j of the round is
+   at scBeatAt(s, j), the click grid the count-in set (listenStart + j beats), never the grid the listening eases toward the player.
+   Measured on Jonathan's three real takes: a dot drawn on the eased grid moved with the grid, up to 303 ms after the click's beat on
+   one take and 150 ms before it on another, so a student following the dot chased his own lag. The board's moving cell keeps the eased
+   grid. */
 function scBeatAt(s, j){ return s.listenStart + j * s.beatMs; }
 function scScheduleClicks(s){
   const ac = typeof getAudioCtx === 'function' ? getAudioCtx() : null;
@@ -433,9 +422,9 @@ function scScheduleClicks(s){
 }
 /* Beat j is due (scLoop, the first frame at or after scBeatAt): while the Metronome was on at Start, whether or not the click sounds,
    the beat dot (the Metronome tool's .metro-dot, .sc-beat-dot) flashes and the frame around the board pulses (sc-pulse), the same on
-   every beat (Jonathan, 2026-11-25: "no distinct beat anywhere"; the 1 was stronger before). An outline, never the border: nothing moves. At most one
-   pulse a beat (125 BPM: about 2 a second). With prefers-reduced-motion the frame holds a steady outline for the round instead
-   (styles.css) and only the dot changes. Every exit clears both (scClearBoard). */
+   every beat. An outline, never the border: nothing moves. At most one pulse a beat (125 BPM: about 2 a second). With
+   prefers-reduced-motion the frame holds a steady outline for the round instead (styles.css) and only the dot changes. Every exit
+   clears both (scClearBoard). */
 function scBeat(s, j){
   if (!s.metro) return false;
   const dot = document.getElementById('sc-beat');
@@ -459,7 +448,7 @@ function scClearBoard(){
   if (sc.board) sc.board.classList.remove('sc-frame', 'sc-pulse');
 }
 
-/* One start at a time (review: a second click while the mic prompt is open ran it twice, phase still 'ready'). */
+/* One start at a time: a second click while the mic prompt is open would run it twice, phase still 'ready'. */
 async function scStart(){
   const s0 = sc;
   if (!s0 || s0.starting || (s0.phase !== 'ready' && s0.phase !== 'report')) return;
@@ -546,11 +535,11 @@ function scGateFrame(s, rms, at){
   s.gateLevels.push(rms);
 }
 /* Bar 1's first window opens: too noisy for feedback when the kept frames' median is SC_GATE_LEVEL or more AND their SC_GATE_PCT
-   percentile (the count-in's quiet part) is SC_GATE_FLOOR or more. Strums on the count-in that STILL fire it in a quiet room (review
-   round 2, Jonathan's take 1 with its own strum pasted in; median / 20th percentile): strums on all four clicks 0.2475 / 0.2298, and
-   one strum on count 1 left to ring into bar 1 0.1513 / 0.1026: the guitar fills the count-in's quiet part too. Accepted (the lead,
-   2026-11-14): the end line then says "Too noisy for feedback" (Jonathan's words, 2026-11-15), and a round played to the end still
-   counts. Strums on counts 3 and 4, on 2-4, or a strum on count 3 left to ring, do not fire it. */
+   percentile (the count-in's quiet part) is SC_GATE_FLOOR or more. Strums on the count-in that STILL fire it in a quiet room
+   (Jonathan's take 1 with its own strum pasted in; median / 20th percentile): strums on all four clicks 0.2475 / 0.2298, and one strum
+   on count 1 left to ring into bar 1 0.1513 / 0.1026: the guitar fills the count-in's quiet part too. Accepted: the end line then says
+   "Too noisy for feedback", and a round played to the end still counts. Strums on counts 3 and 4, on 2-4, or a strum on count 3 left
+   to ring, do not fire it. */
 function scGateDecide(s){
   const lv = s.gateLevels.slice().sort((p, q) => p - q);
   s.gateLevel = lv.length ? lv[Math.floor(lv.length / 2)] : 0;
@@ -558,9 +547,9 @@ function scGateDecide(s){
   s.tooLoud = s.gateLevel >= SC_GATE_LEVEL && s.gateFloor >= SC_GATE_FLOOR;
   if (s.tooLoud && s.phase === 'listening') scRenderListening();
 }
-/* The board and the row under it inside the window once, when a round starts (Jonathan, 2026-11-14: "it doesn't scroll down to
-   reveal what's next"): the step's strum widget scrolled to the nearest edge that shows all of it below the sticky band, only if any of
-   it is outside. Once, not every frame; no smooth scroll with prefers-reduced-motion (scrollBehavior). */
+/* The board and the row under it inside the window once, when a round starts (otherwise what comes next can sit below the window): the
+   step's strum widget scrolled to the nearest edge that shows all of it below the sticky band, only if any of it is outside. Once, not
+   every frame; no smooth scroll with prefers-reduced-motion (scrollBehavior). */
 function scKeepInView(s){
   const box = s.board && s.board.closest('.tab');
   if (!box || typeof box.getBoundingClientRect !== 'function') return;
@@ -628,11 +617,11 @@ function scAnchor(s, at){
   const before = recent.slice(0, -1);
   const range = before.length >= SC_ANCHOR_LOCK_MIN && scAnchorSearch(s, before, 0, false).score === before.length ? SC_ANCHOR_LOCK : SC_ANCHOR_RANGE;
   let r = scAnchorSearch(s, recent, range, false);
-  /* whether the bar fits badly is scored WITHOUT rule A (review R5-1): with it, one extra on bar 1's first rest made a right bar 1
+  /* whether the bar fits badly is scored WITHOUT rule A: with it, one extra on bar 1's first rest made a right bar 1
      look bad, the wide search ran, found D.DU.UDU three eighths on, and bar 2, played right, failed */
   if (recent.length >= SC_ANCHOR_WIDE_MIN && scAnchorSearch({ ...s, gridOffset: r.best }, recent, 0, false, 0).score < recent.length - SC_ANCHOR_WIDE_SLACK){
-    /* around the CLICK grid, so it reaches every grid allowed (review R6-1: searched around the grid it had, a late starter's grid
-       pulled a bar off by one sound heard twice could never come back, and every bar was red) */
+    /* around the CLICK grid, so it reaches every grid allowed (around the grid it has, a late starter's grid pulled a bar off by
+       one sound heard twice could never come back, and every bar would be red) */
     const w = scAnchorSearch({ ...s, gridOffset: 0 }, recent, SC_ANCHOR_WIDE_RANGE, true);
     if (w.score >= recent.length - SC_ANCHOR_WIDE_ACCEPT && w.n && w.off / w.n <= SC_ANCHOR_WIDE_TIGHT * s.slotMs) r = w;
   }
@@ -794,13 +783,13 @@ function scFinish(complete){
   scRenderReport();
   if (s.complete && s.barsDone === s.bars.length) scCountRound(s);
   /* A round Stopped before bar 1 ended (in the count-in, or inside bar 1) has no judged bar: it is not saved, so it cannot replace the
-     student's last take, which has the same id (review round 4, R4-4: Stop 0.67 s into the count-in wrote a take with barsDone 0 over
-     the full round before it). micRecStop, above, has already stopped that capture and let it go; nothing else holds it. */
+     student's last take, which has the same id (a Stop 0.67 s into the count-in would write a take with barsDone 0 over the full
+     round before it). micRecStop, above, has already stopped that capture and let it go; nothing else holds it. */
   if (rec && s.barsDone >= 1) micRecSave(rec, scRecMeta());
 }
 
 /* A FULL round (the loop reached the end of the last bar: not Stopped, not interrupted; any score) on
-   a step with `listenRounds: n` (class-activities.js, ca-52: "2 full rounds", Jonathan 2026-11-14)
+   a step with `listenRounds: n` (class-activities.js, ca-52: "2 full rounds")
    counts toward its tick: rounds 1..n-1 are the caSteps ticks `<id>:<si>:r<k>`, round n is the
    step's own tick `<id>:<si>`, all through onCaStepChange, the writer every activity step tick uses
    (no other write to the progress doc). The step's count line and status follow in place: the check's
@@ -841,7 +830,7 @@ function scRenderReport(){
     if (s.caps[b].verdict === 'ok') c++;
   }
   const heard = s.events.some(e => e.kind !== 'outside');   // a sound inside the bars, anywhere
-  /* too noisy: the end line says whether the round counted (review R1-4: a Stopped round does not) */
+  /* too noisy: the end line says whether the round counted (a Stopped round does not) */
   const counted = !!(s.complete && s.barsDone === s.bars.length);
   const head = s.tooLoud ? t(counted ? 'sc.tooLoudCounted' : 'sc.tooLoudStopped') : n < 1 ? t('sc.noBars') : !heard ? t('sc.nothing') : scSummaryLine(n, p, c);
   /* One line, no per-bar sentences; the marks stay on the board until the next round. The row's button starts it. */
@@ -857,7 +846,7 @@ function scRenderReport(){
 function scRecMeta(){
   /* Every value set on purpose to a string, a finite number, true / false or null: the real Firestore SDK refuses a document holding
      undefined anywhere (and an array directly inside an array), and micRecSaveNow's write would then be lost with only a console
-     line (Jonathan's first real take, 2026-11-14, did not arrive; the bench found no such value, but nothing here may rely on that). */
+     line (Jonathan's first real take did not arrive; the bench found no such value, but nothing here may rely on that). */
   const s = sc, r1 = x => typeof x === 'number' && isFinite(x) ? Math.round(x * 10) / 10 : null;
   const num = x => typeof x === 'number' && isFinite(x) ? x : null, str = x => typeof x === 'string' ? x : null;
   const meta = {
