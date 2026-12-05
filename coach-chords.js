@@ -8,12 +8,12 @@
    forth → 3 → 4. Pass a round (≥85%) and it offers +10 BPM (Power Chord
    Switch: +5, on its done screen's −5 / +5 row, not past the top tempo); best clean
    tempo per loop is remembered for the session.
-   Power Chord Switch grades the CHORD, not the timing (2026-11-14): a change
+   Power Chord Switch grades the CHORD, not the timing: a change
    is right when any strum while that chord is the current one reads as it
    (ccSpanRule, below ccHoldFinal).
    In both games a strum with no pitch reading is never the chord, and one with
-   1 or 2 readings counts only when half of them are its notes (rule A,
-   2026-11-18: ccToneOk, coachToneCredit in coach-core.js).
+   1 or 2 readings counts only when half of them are its notes (rule A:
+   ccToneOk, coachToneCredit in coach-core.js).
    ════════════════════════════════════════════════════════════════════ */
 
 const CC_PROGRESSIONS = [
@@ -46,25 +46,24 @@ const CC_RATES = [
    row is still there to slow it down. */
 const CC_BEAT_IDX = CC_RATES.findIndex(r => r.id === 'beat');
 const CC_BPM_MIN = 40, CC_BPM_MAX = 140;
-/* Power Chord Switch goes down to 10 BPM (2026-11-05, Jonathan: "10-140"; it opens on CC_POWER_START_BPM, 30); Change Up keeps 40. */
+/* Power Chord Switch goes down to 10 BPM (it opens on CC_POWER_START_BPM, 30); Change Up keeps 40. */
 const CC_POWER_BPM_MIN = 10;
 function ccBpmMin(){ return ccIsPower() ? CC_POWER_BPM_MIN : CC_BPM_MIN; }
-/* The tempo Power Chord Switch opens on (2026-11-05, Jonathan: 30 BPM; it was 55 from 2026-11-04, 60 before). A song switch's three
+/* The tempo Power Chord Switch opens on. A song switch's three
    rounds start from it (30 / 35 / 40); Change Up still opens on 60. A tempo the student already picked this session
    (sessionStorage pwBpm) wins. */
 const CC_POWER_START_BPM = 30;
-/* The clicks of the count-in before each round of Power Chord Switch and Change Up (Jonathan, 2026-11-09): 2 below 60 BPM, 4 at 60 and
-   above. Four clicks were 24 s of waiting at 10 BPM and 8 s at 30; two are 12 s and 4 s, still on the beat so the tempo is heard. The
+/* The clicks of the count-in before each round of Power Chord Switch and Change Up: 2 below 60 BPM, 4 at 60 and
+   above. Four clicks would be 24 s of waiting at 10 BPM and 8 s at 30; two are 12 s and 4 s, still on the beat so the tempo is heard. The
    Listening Coach, Strum Radar and Note Runner keep 4. ccBeginStage passes it the round's own tempo; a saved take lists it per round
    (ccRecMeta countInBeats), and the console's evaluator reads that (teacher.js micEvalTakePw). checks.mjs 1ck runs the real count-in. */
 function ccCountInBeats(bpm){ return bpm < 60 ? 2 : 4; }
 /* A song switch (CC_POWER_PROGRESSIONS, `ladder`) is 3 rounds, each CC_LADDER_STEP
-   BPM faster than the last, of CC_LADDER_SLOTS chords each: 4 back-and-forths.
-   The step was 15 until 2026-11-05 (Jonathan: "don't increase it so quickly"). */
+   BPM faster than the last, of CC_LADDER_SLOTS chords each: 4 back-and-forths. */
 const CC_LADDER_ROUNDS = 3, CC_LADDER_STEP = 5, CC_LADDER_SLOTS = 8;
 /* How far the tempo moves per tap on Power Chord Switch's done screen (Change Up's buttons move 10). */
 const CC_POWER_AGAIN_STEP = 5;
-/* The most the beat grid may move for ONE strum (ms), in both games (2026-11-07). Each strum pulls the grid a quarter of the way to its
+/* The most the beat grid may move for ONE strum (ms), in both games. Each strum pulls the grid a quarter of the way to its
    nearest beat (ccLoop), so a stray sound (a cough, a chair) half a beat off the grid moved it by 0.125 of a beat: 749 ms at 10 BPM,
    125 ms at 60. Capped, it moves 60 ms at most. Chosen with tools/grid-sim.mjs (SEEDS=12): the real ccLoop on 21,888 scripted games per
    version (Power Chord Switch 10-140 BPM, Change Up 40-140, every beat and every bar, 19 kinds of player; 240,768 graded changes).
@@ -77,7 +76,7 @@ const CC_POWER_AGAIN_STEP = 5;
    stray sounds, an on-time player and a late one, where all of 50's come from the very loose player). A judgment call, listed in WORKFLOW.md. The console's replay follows the cap each take saves (gridStepCapMs; a take
    without it is replayed uncapped), and 1ck pins the number. */
 const CC_GRID_STEP_CAP_MS = 60;
-/* The three round tempos. The first round's tempo is the base, but never above CC_BPM_MAX minus two steps (130): with the old 15 step, a
+/* The three round tempos. The first round's tempo is the base, but never above CC_BPM_MAX minus two steps (130): with a 15 step, a
    base of 125 gave rounds 125 / 140 / 140, and "each round faster" was not true. */
 function ccLadderBpms(base){
   const first = Math.min(base, CC_BPM_MAX - (CC_LADDER_ROUNDS - 1) * CC_LADDER_STEP);
@@ -90,15 +89,15 @@ function ccLadderBpms(base){
    Every loop is a PAIR, and the first choice is the computer picking one:
    `random` draws one of the listed pairs below, in a random order, each time
    Start is pressed on the setup screen (ccRandomPair; ccRoundChords). It never
-   draws a pair that is not in the list (2026-10-30: the old pool of six chords
-   could make four jumps the list does not teach, F5-D5, G5-B5, A5-B5, A5-C5).
+   draws a pair that is not in the list (a free draw from the six chords could
+   make four jumps the list does not teach, F5-D5, G5-B5, A5-B5, A5-C5).
    `group` is what the hand does between the chords: 'low' slides along the
    low E string, 'a' along the A string, 'jump' changes strings (checks.mjs
    1ca proves every pair does what its group says).
 
-   SONGS (2026-11-03, replacing the 2026-11-02 whole-song walks that were too
-   hard): `group: 'song'` is a pair taken from a song's power-chord card
-   (`card`): ONE activity per distinct switch the card plays. A song activity is
+   SONGS (pairs, not whole-song walks, which were too hard): `group: 'song'`
+   is a pair taken from a song's power-chord card (`card`): ONE activity per
+   distinct switch the card plays. A song activity is
    a LADDER (`ladder: true`): three rounds of 4 back-and-forths (8 chords: X Y X
    Y X Y X Y), each round faster than the last (ccLadderBpms), with a count-in
    before each round (ccBeginStage); the speed row still sets the beats each
@@ -111,8 +110,8 @@ function ccLadderBpms(base){
    A5 comes in two shapes in Sweet Child O' Mine: 'A5o' (open A string, frets 2
    on D and G) next to C5, B5 and E5, as ca-33 plays it, and 'A5' (low E, fret 5)
    next to G5. The fret-5 A5 next to G5 is a deliberate departure from ca-33,
-   which plays the open shape there too: Jonathan's call, 2026-11-02. "the cure"
-   uses only the game's normal shapes. */
+   which plays the open shape there too. "the cure" uses only the game's normal
+   shapes. */
 const PW_A5_OPEN = { A5o: { position: 0, base: 'A5', chord: [[6,'x',''],[5,0,0],[4,2,1],[3,2,2],[2,'x',''],[1,'x','']] } };
 const CC_POWER_PROGRESSIONS = [
   { group: 'random', random: true, randomKey: 'RANDOM2P', chords: ['F5','G5'] },
@@ -120,7 +119,7 @@ const CC_POWER_PROGRESSIONS = [
   { group: 'a',    chords: ['B5','C5'] }, { group: 'a',    chords: ['C5','D5'] }, { group: 'a',    chords: ['B5','D5'] },
   { group: 'jump', chords: ['G5','C5'] }, { group: 'jump', chords: ['A5','D5'] }, { group: 'jump', chords: ['G5','D5'] },
   { group: 'jump', chords: ['F5','C5'] }, { group: 'jump', chords: ['F5','B5'] },
-  /* The song switches (2026-11-03): one activity per DISTINCT switch the song's
+  /* The song switches: one activity per DISTINCT switch the song's
      card plays, as an unordered pair (the round goes both ways). Sweet Child 10,
      "the cure" 6; checks.mjs 1ck proves the list against the card. `ladder` =
      three rounds of 4 back-and-forths, each round faster (ccLadderBpms). */
@@ -141,7 +140,7 @@ const CC_POWER_PROGRESSIONS = [
   { group: 'song', ladder: true, song: 'the-cure', card: 'ca-30', titleKey: 'games.pw.song.theCure', chords: ['G5','D5'] },
   { group: 'song', ladder: true, song: 'the-cure', card: 'ca-30', titleKey: 'games.pw.song.theCure', chords: ['D5','F5'] }
 ];
-/* The order of the columns on the setup screen (Jonathan, 2026-11-05): the computer's pick, then the songs, then the specific chord pairs. This is
+/* The order of the columns on the setup screen: the computer's pick, then the songs, then the specific chord pairs. This is
    display order only: the order of CC_POWER_PROGRESSIONS (songs at its END, so a remembered pick keeps naming the same pair) does not change. */
 const CC_POWER_GROUPS = [
   { id: 'random', titleKey: 'games.pw.group.random' },
@@ -263,7 +262,7 @@ function ccPickChords(progDef){
    pair just played in Power Chord Switch, because the done screen's advice
    names that pair's worst switch and a new draw would make it about chords the
    student is no longer playing. Change Up's Random 4 keeps drawing four new
-   chords each start, as before. */
+   chords each start. */
 function ccRoundChords(progDef, again){
   return again && ccIsPower() && cc && Array.isArray(cc.chords) && progDef.random ? cc.chords : ccPickChords(progDef);
 }
@@ -311,7 +310,7 @@ function ccPickView(v){
   if (!cc || !ccIsPower() || v !== 'pairs') return;
   ccPickProg(cc.lastPair != null ? cc.lastPair : 0);
 }
-/* Power Chord Switch's way back to the chords (Jonathan, 2026-11-05: "consistent and at the top and more obvious"). One button, the same
+/* Power Chord Switch's way back to the chords. One button, the same
    words and the same class (.cc-back-btn), first on its screen: the setup's songs view (top of the left column, back to the last pair,
    ccPickView) and the done screen (above the verdict, back to the setup, ccSetup). The pairs view has none. `onclick` is a fixed handler
    written here, never data. Change Up keeps its own "Pick a different loop" at the bottom of its done screen. */
@@ -387,7 +386,7 @@ function ccDiagramsHtml(chords, curName, idPrefix, shapes){
 }
 
 /* The highest tempo the setup may show: a song switch's first round tops out two steps below CC_BPM_MAX (ccLadderBpms), so a readout of
-   135 or 140 would play as 130 (Jonathan, 2026-11-07). A pair goes to CC_BPM_MAX. */
+   135 or 140 would play as 130. A pair goes to CC_BPM_MAX. */
 function ccSetupMaxBpm(){
   const pr = cc && ccProgs()[cc.progIdx];
   return pr && pr.ladder ? CC_BPM_MAX - (CC_LADDER_ROUNDS - 1) * CC_LADDER_STEP : CC_BPM_MAX;
@@ -428,7 +427,7 @@ function ccRenderSetup(msg){
      four pair groups and Songs, whose column has one button per song (it opens the
      song's switches). The songs view lists every switch of both songs; its way back to
      the pairs is pwBackBtnHtml at the top of the left column. All 16 switches
-     next to the pairs were 881px tall on a 657px screen. The view follows the pick
+     next to the pairs would be 881px tall on a 657px screen. The view follows the pick
      (a song switch is the songs view). */
   const songsView = power && !!ccProgs()[cc.progIdx].song;
   const songSlugs = [];
@@ -460,15 +459,15 @@ function ccRenderSetup(msg){
      ccDiagramsHtml. */
   body.classList.toggle('cc-power', power);
   const bestChip = best ? `<span class="cc-best">${t('games.common.bestTodayLabel')}: ${best} BPM</span>` : '';
-  /* Power Chord Switch shows "Best today" (it is kept per speed) under the speed buttons, on its own line that is always drawn; it used to sit
-     under the tempo row, which the slider's row now fills (2026-11-05). Change Up keeps it on its -5/+5 row. */
+  /* Power Chord Switch shows "Best today" (it is kept per speed) under the speed buttons, on its own line (.cc-best-line) that is always
+     drawn. Change Up keeps it on its -5/+5 row. */
   const speedRow = `<div class="cc-group"><div class="cc-group-title">${t('games.cc.group.speedTitle')}</div><div class="fret-levels">${rateBtnsHtml}</div>${power ? `<div class="cc-best-line">${bestChip}</div>` : ''}</div>`;
-  /* Change Up keeps the score on the -5/+5 row. Power Chord Switch puts it on
-     its own line (.cc-best-line), under the speed buttons since 2026-11-05: beside the tempo buttons it
-     made the tempo group too wide to sit next to the speed group, the tempo
-     dropped to a line of its own, and the setup grew to 698px on a 657px
-     screen (2026-11-01); under the tempo row, the slider's row (2026-11-05) pushed the setup past 657px. */
-  /* Power Chord Switch (2026-11-05, Jonathan: more control over the BPM, in steps of 5): the same −5 · tempo · +5 row as ever, and under it a
+  /* Power Chord Switch's "Best today" is not beside the tempo buttons: there
+     it made the tempo group too wide to sit next to the speed group, the
+     tempo dropped to a line of its own, and the setup grew to 698px on a
+     657px screen. Not under the tempo row: with the slider's row it pushed
+     the setup past 657px. */
+  /* Power Chord Switch: the same −5 · tempo · +5 row as Change Up, and under it a
      10..140 slider in steps of 5. The slider takes the width of the group (as wide as the row above it: in Spanish the speed buttons leave
      no more room beside it). Change Up keeps its −5 / +5 alone. */
   const bpmRow = power
@@ -492,8 +491,8 @@ function ccRenderSetup(msg){
   const tempoRow = `<div class="cc-group"><div class="cc-group-title">${t('games.pw.group.tempo')}</div>${bpmRow}</div>`;
   /* Start sits in .cc-startbar in both games. Change Up's bar sticks to the
      bottom of the scrolling games screen (styles.css .cc-startbar): its 80px
-     charts push Start below a 657px screen once a loop is picked (Friday check
-     R1-3, Jonathan 2026-10-31). Power Chord Switch's two columns fit 657px, so
+     charts push Start below a 657px screen once a loop is picked. Power Chord
+     Switch's two columns fit 657px, so
      its bar is static (#cc-body.cc-power .cc-startbar). */
   /* A song switch is three rounds whatever the speed: the label says so. */
   const startBtn = `<button type="button" class="coach-start" onclick="ccStart()">&#x25B6; ${prog.ladder ? t('games.pw.ladder.start', { n: CC_LADDER_ROUNDS }) : t('games.cc.startButton', { slots: rate.slots })}</button>`;
@@ -506,7 +505,7 @@ function ccRenderSetup(msg){
   /* The set-up line (coachSetupLineHtml) goes in whichever column has room on a
      1366x657 screen: Power Chord Switch's right column, under the tip; Change
      Up's left column, above Start (under its charts and tip it made the setup
-     682px tall, 2026-11-13; tools/smoke.mjs changeup-layout). */
+     682px tall; tools/smoke.mjs changeup-layout). */
   const setupLine = coachSetupLineHtml();
   const note = msg ? `<div class="coach-note">${escHtml(msg)}</div>` : '';
   /* Power Chord Switch uses the width of the games screen: the settings (speed,
@@ -537,7 +536,7 @@ function ccRenderSetup(msg){
    X Y X Y X Y X Y) whatever the speed, and CC_LADDER_ROUNDS rounds of it (ccStart
    runs them one after the other, see ccBeginStage). `classes` (the pitch classes
    the grading reads) come from each chord's BASE name: 'A5o' is graded as A5,
-   which has the same three pitches (checks.mjs 1ck proves the equality). Split
+   which has the same three pitches (checks.mjs 1ck proves the equality). Kept
    out of ccStart so the check can run it without a microphone. */
 function ccRoundPlan(progDef, prog, rate){
   const song = !!progDef.song, ladder = !!progDef.ladder, shapes = progDef.shapes || null;
@@ -553,8 +552,8 @@ function ccRoundPlan(progDef, prog, rate){
 
 async function ccStart(again){
   /* 'starting' covers the mic await below: the Start and Again buttons stay
-     on screen during it, and a second tap used to run a second start (and
-     a double-tapped "+10 BPM" landed at +20). */
+     on screen during it, and a second tap would run a second start (and
+     a double-tapped "+10 BPM" would land at +20). */
   if (!cc || cc.phase === 'starting' || cc.phase === 'countin' || cc.phase === 'play') return;
   /* Power Chord Switch records consented takes like the Listening Coach and Note
      Runner (micRec*; Change Up never does): the one-time question comes first,
@@ -657,7 +656,7 @@ function ccBeginStage(){
 /* The red "Recording this take for your teacher" label, drawn on every screen of a
    take (each screen replaces #cc-body), and only while a Power Chord Switch capture
    is really running. A capture ends at micRec's 30 s cap, and the label goes with it: a three-round game at the default speed (30 BPM) is
-   recorded until about 4 s into round 2's play (2-click count-ins since 2026-11-09; with 4 clicks the cap fell inside round 2's count-in),
+   recorded until about 4 s into round 2's play (with 2-click count-ins; with 4 clicks the cap would fall inside round 2's count-in),
    a slower game for less. */
 function ccRecBadge(){
   return micRec && micRec.live && micRec.mode === 'pw' ? micRecBadgeHtml() : '';
@@ -713,7 +712,7 @@ function ccNudgeNext(d){
 function ccRoundBpm(){
   return cc.roundLow != null ? cc.roundLow : cc.ladder && cc.stageBpms ? cc.stageBpms[cc.stage] : cc.bpm;
 }
-/* Power Chord Switch's live tempo (2026-11-05, Jonathan: more control over the BPM, also while playing). Changes the tempo of the round being
+/* Power Chord Switch's live tempo. Changes the tempo of the round being
    played, at once, by d BPM. The beat the student is on does not move: the grid's start is re-anchored so the same beat is at the same
    moment, and the changes still to come are due at the new tempo. Changes already graded keep their time. A tempo outside the game's range
    is held at it. */
@@ -733,7 +732,7 @@ function ccLiveBpm(d){
   cc.stageBpms[cc.stage] = next;
   cc.roundLow = Math.min(cc.roundLow == null ? next : cc.roundLow, next);
   /* A change still waiting moves with the new tempo. A check open or held for it (ccLoop, the nearest strum decides) measured its strum's
-     distance from the OLD due time: it moves by the same amount, or a farther strum could beat a nearer one (review 2026-11-13, R1-2). Its
+     distance from the OLD due time: it moves by the same amount, or a farther strum could beat a nearer one. Its
      window is the new tempo's, as for every sound heard from now on. */
   const winNow = Math.min(cc.beatMs * cc.bpc * 0.5, Math.max(220, cc.beatMs * 0.5));
   cc.changes.forEach(c => {
@@ -776,7 +775,7 @@ function ccRenderPlay(){
      <div class="cc-beats" id="cc-beats"><span class="cc-pip"></span><span class="cc-pip"></span><span class="cc-pip"></span><span class="cc-pip"></span></div>`;
   const charts = ccDiagramsHtml(cc.chords, cc.seq[0], undefined, cc.shapes);
   /* The tempo buttons of the round being played (ccLiveBpm): −5 · the tempo · +5. In a pair it is the whole control (the line
-     is the BPM, as before); a song switch puts its round line (#cc-stage) between the buttons, and its next-round buttons under it. */
+     is the BPM); a song switch puts its round line (#cc-stage) between the buttons, and its next-round buttons under it. */
   const liveRow = (mid) => `<div class="coach-bpm-row">
          <button type="button" class="tp-btn" onclick="ccLiveBpm(-5)">&#x2212;5</button>
          ${mid}
@@ -854,7 +853,7 @@ function ccChipRefresh(i){
 function ccShowLast(c){
   const big = document.getElementById('cc-last');
   if (!big || !c || !c.result) return;
-  /* The line only moves forward (review 2026-11-14, R1-1): under the whole-span rule (ccSpanRule) the change before is finished when its span
+  /* The line only moves forward: under the whole-span rule (ccSpanRule) the change before is finished when its span
      ends, which can come after this change's ✓ (an early strum of this chord), and would cover the ✓ with an older "–" or "✗" for a whole
      beat. Its chip still turns. */
   if (ccSpanRule()){
@@ -866,9 +865,9 @@ function ccShowLast(c){
   big.className = 'cc-last ' + kind;
   big.textContent = t('games.pw.last.' + (ccNoNotes(c) ? 'quiet' : kind), { chord: pwChordName(c.to) });
 }
-/* A change marked wrong because its strum gave no pitch reading at all (rule A, 2026-11-18): the strum was heard, its notes were not. Its
+/* A change marked wrong because its strum gave no pitch reading at all (rule A): the strum was heard, its notes were not. Its
    big line says so instead of "wrong chord", and Power Chord Switch's done screen counts it with the unheard strums for "strum a little
-   firmer" (review 2026-11-18, R1-1). Its chip stays ✗: it did not count. */
+   firmer". Its chip stays ✗: it did not count. */
 function ccNoNotes(c){ return c.result === 'off' && Array.isArray(c.readings) && c.readings.length === 0; }
 
 function ccResolvePend(ch){
@@ -880,16 +879,15 @@ function ccResolvePend(ch){
      a pend (no strum in its window) keeps no readings at all. */
   ch.readings = p.readings.slice();
   const toneOk = ccToneOk(ch, p.readings);
-  /* A strum with no pitch, or 1-2 readings off the new chord, is 'off' (rule A, 2026-11-18; before, under 3 readings counted on timing
-     alone). The verdict is HELD, not shown: a closer strum may still come (ccLoop), and ccHoldFinal shows it once none can. Of two checks,
-     the one closer to the change is kept. */
+  /* A strum with no pitch, or 1-2 readings off the new chord, is 'off' (rule A). The verdict is HELD, not shown: a closer strum may
+     still come (ccLoop), and ccHoldFinal shows it once none can. Of two checks, the one closer to the change is kept. */
   const h = { v: toneOk === false ? 'off' : 'ok', readings: ch.readings, dev: p.dev };
   if (!ch.hold || Math.abs(h.dev) < Math.abs(ch.hold.dev)) ch.hold = h;
 }
 /* The chord check of one strum for one change: true = it reads as the change's new chord, false = it does not. Under 3 pitch readings the
-   shared rule A decides (coachToneCredit, coach-core.js; 2026-11-18, Jonathan): no reading is never the chord, 1 or 2 must be at least half
-   the new chord's notes. Until then a strum under 3 readings passed on timing alone (null here), so a desk tap, a muted scratch or a voice
-   on the beat was a right change: on the 41 real takes at 1.8 / 2.19, 109 of 322 rights were decided that way. */
+   shared rule A decides (coachToneCredit, coach-core.js): no reading is never the chord, 1 or 2 must be at least half
+   the new chord's notes. Passing a strum under 3 readings on timing alone (null here) would make a desk tap, a muted scratch or a voice
+   on the beat a right change: on the 41 real takes at 1.8 / 2.19, 109 of 322 rights were decided that way. */
 function ccToneOk(ch, readings){
   const pcOf = r => ((Math.round(r) % 12) + 12) % 12;
   const few = coachToneCredit(readings.map(pcOf), cc.classes[ch.to]);
@@ -899,7 +897,7 @@ function ccToneOk(ch, readings){
      polyphonic, so readings hop between chord tones — any single-pitch
      consensus fails real strums. 'off' only on strong contrary evidence.
 
-     Two rules, both needed (2026-09-28, re-simulated against the real
+     Two rules, both needed (re-simulated against the real
      voicings in CHORD_DIAGRAMS, bass-weighted readings plus noise):
      1. Some tone of the NEW chord has to be heard at all (>15%) — a strum
         of something else entirely is 'off'.
@@ -908,7 +906,7 @@ function ccToneOk(ch, readings){
         held into C keeps its A, the bass note the detector locks onto),
         while a real change loses it — so "old-only hits beat new-only
         hits, and are more than noise" is the held-chord signature.
-     The one-day rule before this — "the new chord's EXCLUSIVE tones must
+     The alternative rule — "the new chord's EXCLUSIVE tones must
      be >15% of readings" — read well on pitch classes (1 of 3) but not on
      strings: Am→C's only new tone is G, one open string of five, which
      five readings of a strummed C miss most of the time. Simulated, it
@@ -944,11 +942,10 @@ function ccHoldFinal(c){
   ccChipRefresh(cc.changes.indexOf(c));
 }
 
-/* POWER CHORD SWITCH GRADES THE CHORD, NOT THE TIMING (2026-11-14, Jonathan: "it should say correct for the right chord played at any time
-   before the switch. power chord switching is measuring the right chord not correct on time. that should be for a different activity that
-   is teaching tempo/rhythm."). This reverses, for Power Chord Switch only, the nearest-strum rule of 2026-11-13. A change's SPAN runs from
-   `win` before it (the early allowance every rule has had: half a beat, at most half the gap between changes) to the next change; the last
-   one's ends where its chord's time ends. ANY strum in the span that reads as the new chord (ccToneOk; since 2026-11-18 a strum with no
+/* POWER CHORD SWITCH GRADES THE CHORD, NOT THE TIMING: the right chord played at any time before the switch is correct; being on
+   time belongs to an activity that teaches tempo and rhythm. For Power Chord Switch only, this replaces the nearest-strum rule. A
+   change's SPAN runs from `win` before it (the early allowance every rule has had: half a beat, at most half the gap between changes) to the next change; the last
+   one's ends where its chord's time ends. ANY strum in the span that reads as the new chord (ccToneOk; a strum with no
    pitch never does, and 1 or 2 readings must be half the new chord's notes: rule A) makes the change right at once, however early or late. A strum that reads as another chord is held, never shown: a
    later right strum still wins. Only when the span ends is a change wrong (strums heard, none right) or missed (none heard). One strum is
    credited to one change at most (the earliest it passes), and a strum credited to a change gives no other change a wrong chord: an early
@@ -1035,16 +1032,16 @@ function ccLoop(){
       // single strum can't land inside two adjacent change windows at fast rates.
       // (Power Chord Switch: its early allowance before a change; ccSpanOnset.)
       const win = Math.min(cc.beatMs * cc.bpc * 0.5, Math.max(220, cc.beatMs * 0.5));
-      /* NEAREST WINS (2026-11-13, Jonathan: "the tempo should not matter as long as the student hits the chord within an allowable window"),
-         as the Listening Coach's coachMatchEvent has since 2026-10-07. Until then the FIRST sound in the window opened the change's check and
-         decided it: at 15 BPM the window opens 2 s before the change, while the old chord still rings, so a neighbour's strum or a bump
+      /* NEAREST WINS (the tempo should not matter as long as the student hits the chord within an allowable window), as in the Listening
+         Coach's coachMatchEvent. With the FIRST sound in the window opening the change's check and deciding it, at 15 BPM the window
+         opens 2 s before the change, while the old chord still rings, so a neighbour's strum or a bump
          judged the change and the student's own strum was never used (real takes: at 30 BPM and under, 98 of 120 heard changes were decided
-         by a sound more than 0.25 s off the change). Now a sound closer to the change than the one being checked, or already checked (hold),
+         by a sound more than 0.25 s off the change). A sound closer to the change than the one being checked, or already checked (hold),
          takes its place. The check it replaces is finished early with the readings it has (ccResolvePend keeps the closer of the two), so a
          Stop click that replaces a real strum and is then dropped (ccFinish) leaves that strum's verdict. tools/mic-sim/change-window.mjs:
          the 33 real takes, 315 changes: right / wrong / no strum 156 / 124 / 35 -> 166 / 114 / 35, no real strum lost, nothing-played
          marked right 29 -> 30 of 65.
-         Change Up only since 2026-11-14: Power Chord Switch takes any strum in the change's span instead (ccSpanRule, ccSpanOnset). */
+         Change Up only: Power Chord Switch takes any strum in the change's span instead (ccSpanRule, ccSpanOnset). */
       const ch = ccSpanRule() ? ccSpanOnset(at, rel, win) : cc.changes.find(c => {
         const d = Math.abs(rel - c.beat * cc.beatMs);
         return c.result === null && d <= win && (!c.pend || d < Math.abs(c.pend.dev)) && (!c.hold || d < Math.abs(c.hold.dev));
@@ -1066,7 +1063,7 @@ function ccLoop(){
         // Both games on this engine always grade chords. Change Up uses the same
         // looser YIN gate (0.55) as the Listening Coach's chord mode so full
         // strums actually register; Power Chord Switch's gate is below.
-        // Spaced 40 ms like the Coach's (it was every 3rd frame — ~50 ms at
+        // Spaced 40 ms like the Coach's (every 3rd frame would be ~50 ms at
         // 60 fps, but 150 ms on a Chromebook drawing at 20).
         const p = open.pend;
         /* Power Chord Switch reads with Riff Runner's two-tier power-chord gate
@@ -1081,7 +1078,7 @@ function ccLoop(){
            that share a note (G5 to C5, A5 to D5) pass held on every mic.
            That is why the tip said it checks the chord only "when I can hear
            the notes clearly, but two chords that share a note can fool me".
-           Since 2026-11-18 (rule A, ccToneOk; the tip now says "a strum whose
+           With rule A (ccToneOk; the tip now says "a strum whose
            notes I cannot hear does not count") no strum passes on timing alone,
            and Power Chord Switch reads a window its two gates find no pitch in
            again at the 0.55 chord gate, so a low-E strum that gave no reading
@@ -1160,7 +1157,7 @@ function ccFinish(complete){
   /* The Stop click is a sound too, and ccLoop may already have matched it to a change as an open check (a click inside a change's window: always at "Every beat", about
      half the time at "Every 2 beats", a quarter at "Every bar"). A sound that arrived in the last 300 ms before a Stop, the latest one heard, is that click, as in lastOnsetEff
      below: its open check is dropped, so the change counts as never played and not as a strum, and its event leaves the saved take (the console replays the take's events).
-     Only THAT onset's check: a real strum a little before the click keeps its own (review rounds 3 and 4). pend.t is the onset's arrival time, the clock of cc.lastOnsetT. */
+     Only THAT onset's check: a real strum a little before the click keeps its own. pend.t is the onset's arrival time, the clock of cc.lastOnsetT. */
   const clickOnsetT = !ended && cc.lastOnsetT > performance.now() - 300 ? cc.lastOnsetT : null;
   if (clickOnsetT !== null){
     cc.changes.forEach(c => { if (c.pend && c.pend.t === clickOnsetT) c.pend = null; });
@@ -1185,7 +1182,7 @@ function ccFinish(complete){
   /* A strum the mic heard AFTER a change fell due means the student reached it, even if the strum landed outside every window (a late one): that change
      is not "never reached" (a student who strums late and gives up must still get the old screen). lastStrumT is that strum's played time (cc.lastOnsetT is
      when it arrived, minus the mic latency, as stopT is), in the clock of c.t; -1e9 when no strum was heard this round. A sound in the last 300 ms before the
-     Stop is the Stop click (a hand cannot strum and then reach the button that fast), so it does not count: the one before it does (review round 2). */
+     Stop is the Stop click (a hand cannot strum and then reach the button that fast), so it does not count: the one before it does. */
   const stopLat = coachMicLatencyMs();
   const lastOnsetEff = cc.lastOnsetT - stopLat > stopT - 300 ? cc.prevOnsetT : cc.lastOnsetT;
   const lastStrumT = lastOnsetEff - stopLat;
@@ -1235,7 +1232,7 @@ function ccFinish(complete){
   // timer runs out on its own with the guitar silent).
   if (complete && ccOk > 0) awardArcadeXp(cc.isNewBest);
   ccRenderDone();
-  /* A game played to the end is saved, and so is a Stopped one (Jonathan, 2026-11-04: "save it on stop too")
+  /* A game played to the end is saved, and so is a Stopped one
      — marked complete:false in the take. A Stopped one needs MICREC_MIN_STOPPED_SEC of play after the first count-in: each student
      has ONE take per game and a new take overwrites it, so an accidental Stop must not replace a full take
      (or use up the collection counter) with two seconds of count-in. Leaving the screen still drops it. */
@@ -1262,7 +1259,7 @@ function ccRenderDone(){
   });
   const worst = Object.keys(tally).sort((a, b) => tally[b] - tally[a])[0] || null;
 
-  /* Power Chord Switch hears a strum only when it jumps the level by CC_POWER_* (2026-11-05), so a soft strum, or one without a clear pick sound,
+  /* Power Chord Switch hears a strum only when it jumps the level by CC_POWER_*, so a soft strum, or one without a clear pick sound,
      shows "no strum heard". When at least two changes went that way and they outnumber the "chord sounded wrong" ones, below 85% right, the
      headline, the advice and the big button all stop pointing at the tempo: "this speed is too fast" and "Drop 5 BPM" do nothing for a strum
      that was not heard. The advice says to strum a little firmer; the headline is the plain "N of M changes worked"; the big button is "Again"
@@ -1271,21 +1268,21 @@ function ccRenderDone(){
   const unheard = total - ok - off - (cc.unreached || 0);   // not the changes a Stop left unplayed
   const quiet = cc.changes.filter(ccNoNotes).length;          // strums heard with no notes (ccNoNotes): firmer helps them too
   const firmer = ccIsPower() && r < 0.85 && unheard + quiet >= 2 && unheard + quiet > off - quiet;
-  /* A Stop with changes still ahead, where every change the student DID reach was right (Jonathan, 2026-11-07): the changes never reached say
-     nothing about the speed, so there is no "this speed is too fast" and no "Drop 5 BPM" (4 right, then Stop, used to read "4 of 15 ... too
-     fast"). The headline counts the changes reached, the advice says to play it through, the breakdown and chips do not call the rest "no strum
+  /* A Stop with changes still ahead, where every change the student DID reach was right: the changes never reached say
+     nothing about the speed, so there is no "this speed is too fast" and no "Drop 5 BPM" (4 right, then Stop, would otherwise read "4 of 15
+     ... too fast"). The headline counts the changes reached, the advice says to play it through, the breakdown and chips do not call the rest "no strum
      heard", and the row stays at the same tempo. At 85% or better of ALL the changes the "great" screen is still right, so it keeps that. */
   const reachedN = total - (cc.unreached || 0);
   const allReachedRight = (cc.unreached || 0) > 0 && ok === reachedN;   // the chips, the breakdown and the rounds line follow this at any score (also true when nothing was reached)
-  const noneReached = (cc.unreached || 0) > 0 && reachedN === 0;        // a Stop before the first change (Jonathan, 2026-11-07: a neutral screen, no tempo advice); if changes fell due in silence first, "No strum was heard before you stopped." (Jonathan, 2026-11-08), same advice
+  const noneReached = (cc.unreached || 0) > 0 && reachedN === 0;        // a Stop before the first change (a neutral screen, no tempo advice); if changes fell due in silence first, "No strum was heard before you stopped.", same advice
   /* A Stop in a game where the mic heard nothing at all, once a change is more than CC_STOP_REACH_MS past due (so noneReached is false): the speed was never
-     tried, so "this speed is too fast" and "Drop 5 BPM" are false (Jonathan, 2026-11-09: a neutral screen, as for noneReached). Power Chord Switch with two or
+     tried, so "this speed is too fast" and "Drop 5 BPM" are false (a neutral screen, as for noneReached). Power Chord Switch with two or
      more unheard changes keeps its "strum a little firmer" screen (firmer): that is the useful advice for a strum the mic cannot hear. */
   const silentStop = !!cc.silentStop && ok === 0 && off === 0 && !noneReached && !firmer;   // ok / off > 0 means a strum WAS graded (never in a real silent game)
   const stoppedClean = allReachedRight && !noneReached && r < 0.85;     // the headline and advice only below 85%: from there on the "great" screen is right
   /* Change Up's step up / down: 10, or what is left to its top / lowest tempo when that is less (5 at 135 and at 45, since the setup moves in 5s).
-     The advice line and the two step buttons name it, because ccAgain(10) / ccAgain(-10) clamp: "try it 10 BPM faster" at 135 went to 140
-     (Friday check 2026-11-16). Power Chord Switch has its own row and step (ccDoneUpBpm) and does not read these. */
+     The advice line and the two step buttons name it, because ccAgain(10) / ccAgain(-10) clamp: "try it 10 BPM faster" at 135 would go to 140.
+     Power Chord Switch has its own row and step (ccDoneUpBpm) and does not read these. */
   const cuUp = Math.min(10, CC_BPM_MAX - cc.bpm), cuDown = Math.min(10, cc.bpm - CC_BPM_MIN);
   let verdict, advice;
   if (noneReached){
@@ -1299,8 +1296,8 @@ function ccRenderDone(){
     advice = t('games.cc.advice.stopped');
   } else if (r >= 0.85){
     verdict = '&#x1F31F; ' + t(ccIsPower() ? 'games.pw.verdict.great' : 'games.cc.verdict.great', { ok, total });   // Power Chord Switch does not grade timing (ccSpanRule): no "on time"
-    /* At the top tempo the "N BPM faster" line is false (the tempo cannot go up), so it says that instead: Power Chord Switch since
-       2026-11-07 (the test is the done row's own: the step up lands on the tempo just played), Change Up at 140 since 2026-11-09. */
+    /* At the top tempo the "N BPM faster" line is false (the tempo cannot go up), so it says that instead: Power Chord Switch
+       (the test is the done row's own: the step up lands on the tempo just played), Change Up at 140. */
     advice = ccDoneAtTop() ? t('games.pw.advice.top') : ccIsPower() ? t('games.pw.advice.great') : t('games.cc.advice.great', { n: cuUp });
     try {
       const k = ccBestKey(prog, cc.rateIdx);
@@ -1323,12 +1320,12 @@ function ccRenderDone(){
     advice = firmer ? t('games.pw.advice.firmer') : worst ? (ccIsPower() ? t('games.pw.advice.practiceWorst', { worst }) : t('games.cc.advice.practiceWorst', { worst, early })) : t('games.cc.advice.tryAgainSteady');
   } else {
     /* At the lowest tempo (Power Chord Switch 10, Change Up 40) "Drop N BPM" cannot be done and "too fast" is no help, so the
-       headline is the plain count and the advice is to play it again at this speed (Jonathan, 2026-11-09). */
+       headline is the plain count and the advice is to play it again at this speed. */
     const floor = !firmer && ccDoneAtFloor();
     verdict = '&#x1F3B8; ' + t(firmer || floor ? 'games.cc.verdict.ok' : 'games.cc.verdict.low', { ok, total });
     advice = firmer ? t('games.pw.advice.firmer') : floor ? t('games.cc.advice.tryAgainSteady') : ccIsPower() ? t('games.pw.advice.low') : t('games.cc.advice.low', { n: cuDown });
   }
-  /* The silent screen (silentStop) draws EVERY change like the nothing-reached one does: grey 'not reached', never a red 'no strum heard' under a headline that says nothing was heard (review 2026-11-09). */
+  /* The silent screen (silentStop) draws EVERY change like the nothing-reached one does: grey 'not reached', never a red 'no strum heard' under a headline that says nothing was heard. */
   const greyRest = allReachedRight || silentStop;
   const chips = cc.changes.map(c => (greyRest && c.neverReached) || silentStop
     ? `<span class="coach-chip notreached">${escHtml(pwChordName(c.to))}</span>`
@@ -1342,7 +1339,7 @@ function ccRenderDone(){
   /* Never recommend a step the tempo cannot take (Change Up's lit button; Power Chord Switch's row clamps on its own). */
   const rec = (rec0 === 'up' && ccDoneAtTop()) || (rec0 === 'down' && ccDoneAtFloor()) ? 'same' : rec0;
   /* A song switch: how each round went, at its own tempo. */
-  /* Power Chord Switch (2026-11-05, Jonathan: the button should take more than one click and show the tempo): a −5 / +5 row
+  /* Power Chord Switch: a −5 / +5 row
      with the tempo between, as on the setup screen, and one big "Again at N BPM" that plays it. The row opens on the tempo the
      advice names (5 up after 85% but not past the top, 5 down after under half, else the same); cc.nextBpm is set once per finished game (ccStart
      clears it), so drawing the screen again does not move it a second time. Change Up keeps its three buttons. */
@@ -1357,7 +1354,7 @@ function ccRenderDone(){
        <div class="coach-actions">
          <button type="button" class="coach-start" id="cc-done-again" onclick="ccAgain(0)">&#x21BB; ${ccDoneAgainText()}</button>
        </div>`
-    /* Change Up: no −10 at its lowest tempo and no +10 at its top (Jonathan, 2026-11-09): they did nothing there. One 5 BPM step away,
+    /* Change Up: no −10 at its lowest tempo and no +10 at its top: they did nothing there. One 5 BPM step away,
        the button says −5 / +5 (cuDown / cuUp), which is what its clamped ccAgain(∓10) does. */
     : `<div class="coach-actions">
        ${ccDoneAtFloor() ? '' : `<button type="button" class="${rec === 'down' ? 'coach-start' : 'tp-btn'}" onclick="ccAgain(-10)">&#x2B07; ${t('games.common.bpmDown10', { n: cuDown })}</button>`}

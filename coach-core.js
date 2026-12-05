@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════════════
-   Guitar Class — LISTENING COACH  (supersedes the Session G plan)
+   Guitar Class — LISTENING COACH
 
    The site hears you play and gives rubric feedback. Two entry points,
    both rendered by app.js:
@@ -27,12 +27,12 @@
    compared first, octave second — an octave-off correct note still counts
    (HPS/YIN octave slips are the classic false negative).
 
-   Honesty rules (from the Session G research): never claim a chord NAME
+   Honesty rules: never claim a chord NAME
    from audio — chord feedback is about timing + "chord-tone" plausibility,
    hedged in the wording. A too-quiet/unclear take gets "I couldn't hear
    that clearly", never a wrong verdict; so does a take whose sounds it
    could not read as notes, and the notes decide the level ("Right notes"
-   at Not yet is never Good: coachRenderReport, 2026-11-25). Mic runs
+   at Not yet is never Good: coachRenderReport). Mic runs
    only while a check is active, with a visible indicator; no sound is recorded or uploaded
    (scores and practice minutes are saved, so the footer says "no sound").
 
@@ -58,14 +58,14 @@ const CHK_ONSET_FLOOR     = 0.003;  // absolute RMS floor for an onset
 const CHK_ONSET_RATIO     = 1.4;    // RMS jump over the smoothed level
 const CHK_HF_FLOOR        = 0.0008; // absolute floor for the pick-attack channel
 const CHK_HF_RATIO        = 1.7;    // HF jump over its smoothed level
-/* Power Chord Switch ONLY (Jonathan, 2026-11-05): a strum has to jump the level more than the shared
+/* Power Chord Switch ONLY: a strum has to jump the level more than the shared
    ratios above. Measured on 12 real takes (186 changes, 52 false hits, 132 real strums; the console's
    strum what-if): 1.8 / 2.19 hears 14 fewer false hits and loses 1 real strum, 2.2 / 2.67 hears 30 fewer
    and loses 4, 2.6 / 3.16 hears 38 fewer and loses 9 (the shared 1.4 / 1.7: none, none). 2.2 is where the
    trade bends. The false hits are room noise and a chord left ringing; the lost strums are soft ones.
    Change Up and every other loop keep CHK_ONSET_RATIO / CHK_HF_RATIO. Each saved take records the ratios
    it was graded with (ccRecMeta), so the console can tell these takes from the older ones.
-   Lowered 2.2 / 2.67 -> 1.8 / 2.19 on 2026-11-07 (Jonathan), from "Evaluate all recordings" on 34 takes. At 2.2 (14 takes) false hits were
+   Lowered 2.2 / 2.67 -> 1.8 / 2.19 from "Evaluate all recordings" on 34 takes. At 2.2 (14 takes) false hits were
    12 of 97 (27% at 1.4) but 6 of 75 real strums were missed, 5 of them at 35-40 BPM, normal loudness, 175-300 ms early (the previous chord
    still ringing). The what-if on the 7 takes graded at 1.4: 1.8 removes 11 of 31 false hits and loses 0 of 81 real strums; 2.2 removes 21 and
    loses 3. For students who were playing, both leave the same 4 false hits. "No readable pitch, no tick" was rejected (removes 2 of 12 false
@@ -77,8 +77,8 @@ const COACH_ATTACK_SKIP   = 70;     // ms after an onset before pitch readings s
                                     // the analyser window still holds the pick scrape
                                     // (and the PREVIOUS note) until then
 const COACH_EVENT_TAIL    = 340;    // ms of pitch readings collected after an onset
-/* THE SECOND LOOK (2026-10-16, Listening Coach melody + Note Runner
-   melody). A note the site heard but read fewer than 2 pitches for in its
+/* THE SECOND LOOK (Listening Coach melody + Note Runner melody). A note
+   the site heard but read fewer than 2 pitches for in its
    COACH_EVENT_TAIL comes out "unclear" — 51 of 112 notes in the
    2026-10-16 period 4 takes, the biggest single reason a note went
    uncounted (tools/mic-sim: eval-takes.mjs, per-note reason). Such an
@@ -104,7 +104,7 @@ const COACH_BEATS_PER_CHORD = 4;
    behind the click kept getting matched on the adapted grid right up until
    the window shut on the rigid one — and the tail of the drill came back
    "miss" for notes they were still in the middle of playing (student issue
-   report, 2026-08-27). The deadline now rides the same adapted grid the
+   report). The deadline now rides the same adapted grid the
    matcher does, the grace after the last slot is wider, and a take that is
    still landing notes holds the mic open past it. */
 const COACH_TAIL_BEATS    = 3;      // grace beats after the final slot
@@ -183,8 +183,8 @@ function coachFootHtml(records){ return '<div class="coach-foot"><svg viewBox="0
 function coachFootText(records){ return t(records && typeof micRecWanted === 'function' && micRecWanted() ? 'coach.footRec' : 'coach.foot'); }
 
 /* The set-up line every mic game's set-up screen and the Coach's ready
-   screen carry (2026-11-13, research-4 R5: what Yousician, Simply Guitar,
-   Fender and MakeMusic all tell players): tune first, the guitar a hand to
+   screen carry (what Yousician, Simply Guitar, Fender and MakeMusic all
+   tell players): tune first, the guitar a hand to
    an arm's length from the mic, the volume at half (the count-in click must
    not drown the guitar). No link to the tuner: opening it from a game's
    set-up sends the games screen back to the hub (fab-tools.js togglePopup →
@@ -213,8 +213,8 @@ function coachOpen(btn){
                                       // cleanly (its UI resets) before coachClose()
                                       // tears the stream down
   coachClose();                       // one card at a time
-  /* The strum-pattern check on an In-Class Activity (coach-strumcheck.js,
-     2026-11-14) is its own card: same evictions above, its own session. */
+  /* The strum-pattern check on an In-Class Activity (coach-strumcheck.js)
+     is its own card: same evictions above, its own session. */
   if (btn.dataset.strumcheck && typeof scOpen === 'function'){
     if (typeof countToolOpen === 'function') countToolOpen('strum-check', btn);   // usage counts (app/save.js)
     scOpen(btn);
@@ -264,9 +264,8 @@ function coachOpen(btn){
       };
     });
     /* hideNames (sight-reading, e.g. ca-21): the Ready screen's "You'll
-       play:" line used to spell out every note name here regardless — the
-       one place `1ce8d7a`'s Coach-answer-leak fix (2026-09-25) missed, since
-       it only closed the leak in the tab board itself. Found 2026-09-26. */
+       play:" line must not spell out the note names either, or it gives
+       away the answer the tab board hides. */
     desc = hideNames
       ? t('coach.desc.melodyHidden', { count: slots.length })
       : t('coach.desc.melody', { count: slots.length,
@@ -294,8 +293,8 @@ function coachOpen(btn){
   anchor.insertAdjacentElement('afterend', card);
 
   /* The card renders THIS tab's own board, and the page's copy of the same
-     board sits directly underneath it — the listening screen showed the
-     identical TAB twice (2026-07-26). Hide the page's for as long as the
+     board sits directly underneath it, so the listening screen would show
+     the identical TAB twice. Hide the page's for as long as the
      card is open; coachClose puts it back. Only when the card actually has
      a board of its own to replace it with. */
   const hiddenTabs = [];
@@ -303,7 +302,7 @@ function coachOpen(btn){
     const tabBody = anchor.closest('.tab-body');
     if (tabBody){
       /* A class, not [hidden]: .tab-board sets its own display, which
-         out-specifies the UA's [hidden]{display:none} — the attribute did
+         out-specifies the UA's [hidden]{display:none} — the attribute does
          nothing here. */
       tabBody.querySelectorAll(':scope > .tab-board, :scope > .tab-phrase').forEach(el => {
         if (card.contains(el)) return;
@@ -554,7 +553,7 @@ async function coachStartCheck(){
    Returns false if the mic is denied. Single-flight: while a permission
    prompt is pending, concurrent callers await the SAME acquisition — a
    double-click can never open a second stream and orphan the first. */
-/* The tuner-eviction snippet, once — four call sites had hand-copies. */
+/* The tuner-eviction snippet, in one place for every call site. */
 function coachEvictTuner(){
   if (typeof tunerRunning !== 'undefined' && tunerRunning && typeof closePopup === 'function'){
     closePopup('tuner');
@@ -562,9 +561,9 @@ function coachEvictTuner(){
 }
 
 /* Why the last coachAcquireMic() failed: the getUserMedia error's name, or
-   'setup' when the mic opened but the audio graph behind it didn't. Every
-   failure used to say "access denied — check browser permissions", which
-   sent a student whose mic was simply missing, or held by another app (a
+   'setup' when the mic opened but the audio graph behind it didn't. One
+   "access denied — check browser permissions" line for every failure would
+   send a student whose mic was simply missing, or held by another app (a
    video call), to a permission setting that was already on. */
 let coachMicFailName = '', coachMicRetry = false;   // coachMicRetry: that refusal left the question open (the box closed with X)
 /* The line for a failed coachAcquireMic(). A refusal gets the tuner's
@@ -581,15 +580,15 @@ function coachMicFailMsg(extraKey){
 }
 
 /* ── Before the browser asks (2026-11-13, research-6 rec. 1) ──
-   The browser's own "Allow microphone?" box used to open straight from
-   Start, with nothing on the page saying why. Now, for a caller with a
-   place for it (`ask.el`), coachAcquireMic asks the Permissions API first.
+   Opened straight from Start, the browser's own "Allow microphone?" box
+   has nothing on the page saying why. So, for a caller with a place for
+   it (`ask.el`), coachAcquireMic asks the Permissions API first.
    Only `prompt` changes anything: a panel there, one line and one button,
    "Turn on the microphone"; only its click goes on to getUserMedia. Every
    other answer (granted, denied, no API, a throw, no answer in
    COACH_MIC_PERM_WAIT_MS) goes straight to getUserMedia as before, which
    stays the only judge of a refusal: a managed Chromebook's policy can
-   allow the mic while the API says otherwise (review R1-1). Once
+   allow the mic while the API says otherwise. Once
    getUserMedia has given this browser the mic, the panel never shows again
    (COACH_MIC_OK_KEY, removed by a refusal); a question that went unanswered
    is not asked again on this page. No `ask` (the trainer): no question.
@@ -620,8 +619,8 @@ async function coachMicPermState(){
 }
 /* `records`: the screen can record a consented take (the Coach, Note
    Runner, Power Chord Switch). Its line holds whatever the student or the
-   teacher chooses while the panel waits (review R1-5); elsewhere "no sound
-   is recorded" is true. Both say "sound": scores are saved (R2-5). */
+   teacher chooses while the panel waits; elsewhere "no sound is recorded"
+   is true. Both say "sound": scores are saved. */
 function coachMicAskHtml(records){
   const line = t(records ? 'micpre.lineRec' : 'micpre.line');
   return `<div class="micrec-ask micpre-ask" role="group" aria-label="${escHtml(line)}">
@@ -767,7 +766,7 @@ function coachReleaseMicIfIdle(){
    ringing bed is exactly a scale climb, so the coach's onset detector
    checks both channels.
 
-   CATCH-UP (2026-10-07, Chromebooks). The levels used to come from the
+   CATCH-UP (Chromebooks). The levels used to come from the
    newest 1024 samples only. At 60 fps that is every sample; on a busy
    classroom Chromebook frames arrive 30–80 ms apart, so most of the audio
    between two frames was never looked at — a short pick attack that fell
@@ -804,11 +803,11 @@ function coachReadFrame(){
   }
   coachReadCtx = coachCtx; coachReadCtxT = ct;
   /* The easings follow the audio that actually went by, capped at 1 s —
-     separately from the catch-up scan's 150 ms limit. Until 2026-10-08 a
-     gap over 150 ms fell back to the 60 fps step (18%), so a 160 ms stall
-     just after a pluck left the smoothed level at a third of the note and
-     the next frame fired the phantom second onset again; and a frame with
-     no new audio (gap 0) eased as if 16.7 ms had passed. */
+     separately from the catch-up scan's 150 ms limit. Falling back to the
+     60 fps step (18%) for a gap over 150 ms would let a 160 ms stall just
+     after a pluck leave the smoothed level at a third of the note, and the
+     next frame fire the phantom second onset again; and a frame with no new
+     audio (gap 0) would ease as if 16.7 ms had passed. */
   const dt = Math.max(0, Math.min(gapMs, 1000));
   coachSmoothA = 1 - Math.pow(0.82, dt / 16.667);
   const bgA = 1 - Math.pow(0.5, dt / 400);
@@ -862,7 +861,7 @@ function coachReadFrame(){
    when the refractory window ran out, so the same ringing note fired a
    SECOND onset ~200 ms later — and in the Listening Coach that phantom took
    the next note's slot, so every note after it was graded against the
-   wrong answer (found 2026-10-07 by running the real Coach at 20 fps).
+   wrong answer (found by running the real Coach at 20 fps).
    Now the easing is per unit of TIME: 18% per 16.7 ms, whatever the frame
    rate — identical at 60 fps. */
 let coachSmoothA = 0.18;
@@ -873,10 +872,10 @@ function coachSmooth(st, rms, hf){
 
 /* The mic hears a note after it is played — the device's input path, plus
    the speaker delay on the count-in click the student is playing along to.
-   Classroom Chromebooks measured 40–120 ms. Default 50 (2026-10-07): the
-   70 confirmed at school on 2026-07-28 also covered the frame lag the old
-   once-per-frame reader added (~15–35 ms at Chromebook frame rates, by
-   simulation), which coachReadFrame's catch-up no longer has. One number per MACHINE: Note Runner's slider sets it
+   Classroom Chromebooks measured 40–120 ms. Default 50: the 70 confirmed
+   at school also covered the frame lag a once-per-frame reader adds
+   (~15–35 ms at Chromebook frame rates, by simulation), which
+   coachReadFrame's catch-up does not have. One number per MACHINE: Note Runner's slider sets it
    (nrMicOffset, localStorage) and every beat-graded flow reads it here. */
 function coachMicLatencyMs(){ return nrOffset(); }
 
@@ -892,7 +891,7 @@ function coachMicLatencyMs(){ return nrOffset(); }
    next (coachDetectPitch walks the list itself). Only the power-chord
    listeners pass an array: Riff Runner's Wait Mode and Note Call's power
    mode RNW_POWER_CLARITY, Power Chord Switch that list and then the 0.55
-   chord gate (2026-11-18, rule A: ccLoop); every other caller passes a
+   chord gate (rule A: ccLoop); every other caller passes a
    number or nothing. */
 function coachPitchReadings(sinceT, minEndT, clarity){
   const out = [];
@@ -909,13 +908,13 @@ function coachPitchReadings(sinceT, minEndT, clarity){
   return out;
 }
 
-/* LOUD ROOMS (2026-10-07). With twenty guitars going, YIN locks onto
+/* LOUD ROOMS. With twenty guitars going, YIN locks onto
    whichever note is loudest in each window, so a student's readings come
    back as their own note mixed with their neighbours'. Asking "do the
    readings agree on ONE note?" then fails a student who played the right
    thing. But every listener here already knows the note it is waiting
    for, so it can also ask "is THAT note a big share of what was heard?" —
-   the same vote the chord checks have used since July.
+   the same vote the chord checks use.
 
    The vote counts the EXACT note or the octave above it (the 2nd harmonic
    a Chromebook mic hears on low strings) — never the pitch class. Swept in
@@ -956,9 +955,9 @@ function coachTargetShare(readings, targets){
      · the LATEST FOUR agree within 0.6 semitone — the note, right or
        wrong. One more than the vote needs on purpose: in a loud room a
        neighbour's note can hold for three readings, and a wrong verdict
-       costs the student a try (and ends a Simon run). Before 2026-10-07
-       EVERY kept reading had to agree, so one stray reading blocked the
-       answer until five clean ones had followed it.
+       costs the student a try (and ends a Simon run). Requiring EVERY kept
+       reading to agree would let one stray reading block the answer until
+       five clean ones had followed it.
 
    LOUD ROOMS, part 2. These loops have no onset detector of their own:
    the first frame over the gate after silence was the pluck. In a loud
@@ -977,7 +976,7 @@ function coachTargetShare(readings, targets){
      · the target vote has a lower bar of its own, COACH_STANDOUT_TARGET:
        without one, a neighbour who happened to play the target note
        answered for a student who had played a wrong one.
-   Tuned 2026-10-08 with tools/mic-sim/tune.mjs (synthetic guitars, not
+   Tuned with tools/mic-sim/tune.mjs (synthetic guitars, not
    real ones — 240 prompts per cell at 20 fps; a quiet room, one neighbour
    at half the student's level plucking every 150–550 ms, and a classroom
    of 6–10 neighbours at 0.08–0.35 of the student's level over a din).
@@ -1028,9 +1027,9 @@ function coachOnsetTick(st, rms, floorT, detect){
 /* The frames a one-note listener is NOT settling a pluck (waiting for the
    last note to die, a cooldown, under the gate): keep the onset detector
    current, and let a NEW pluck end the wait for silence. In a loud room the
-   level never falls under the gate, so "wait for silence" used to mean
-   "wait the full 2.5 s" — and a right note played in that time had died
-   down by the time listening came back. */
+   level never falls under the gate, so "wait for silence" alone would mean
+   "wait the full 2.5 s" — and a right note played in that time would have
+   died down by the time listening came back. */
 function coachIdleTick(st, rms, floorT){
   const now = performance.now();
   if (coachOnsetTick(st, rms, floorT, now >= (floorT || 0)) && st.needSilence){
@@ -1090,16 +1089,16 @@ function coachUpdateMicLevel(rms){
 /* Shared count-in: schedules the beeps + count digits on state's beat
    grid, sets state.listenStart, and fires onGo after the last beat.
    `beats` clicks (optional, 4 by default), the last one high = "go". Power
-   Chord Switch and Change Up pass ccCountInBeats (2 below 60 BPM, 2026-11-09);
+   Chord Switch and Change Up pass ccCountInBeats (2 below 60 BPM);
    the Listening Coach, Strum Radar and Note Runner count 4. The digits are
    the END of a bar: 2 clicks show 3, 4.
 
-   The beeps are on the AUDIO clock (2026-10-12). They were four setTimeouts,
-   and the graders (the Coach, Change Up, Strum Radar, Note Runner) time the
-   student against listenStart — so a timeout that fired late on a busy
-   Chromebook played a beep late, the student's pulse followed the beep, and
-   the whole take sat late against a grid they never heard. Now each beep is
-   handed to Web Audio COACH_COUNTIN_AHEAD before it is due, at its exact
+   The beeps are on the AUDIO clock. The graders (the Coach, Change Up,
+   Strum Radar, Note Runner) time the student against listenStart — so with
+   a setTimeout per beep, a timeout that fired late on a busy Chromebook
+   would play a beep late, the student's pulse would follow the beep, and
+   the whole take would sit late against a grid they never heard. Each beep
+   is handed to Web Audio COACH_COUNTIN_AHEAD before it is due, at its exact
    time, so a stall shorter than that moves nothing. listenStart is still a
    performance.now() time, as every caller expects: the audio-clock moment
    one beat after the last click, converted through one (performance.now(),
@@ -1109,7 +1108,7 @@ function coachUpdateMicLevel(rms){
    clearing state.timeouts (every stop path does) still cancels the beeps
    not yet queued — at most the one due within COACH_COUNTIN_AHEAD can
    still sound. A context that isn't running yet (its clock stands still)
-   takes the timer path this replaced. */
+   takes the setTimeout path below. */
 const COACH_COUNTIN_LEAD = 0.1, COACH_COUNTIN_AHEAD = 0.2;   // seconds
 /* A RECORDED take (micRec live) waits longer for its first beep. The
    capture's first buffers are digital silence: 43-118 ms of exact zeros at
@@ -1162,17 +1161,15 @@ function coachCountIn(state, countElId, onGo, beats){
   state.timeouts.push(setTimeout(onGo, Math.round(n * state.beatMs)));
 }
 
-/* Listening screen, 2026-07-26 redesign — ONE moving thing.
-   Before: a red mic dot pulsing at its own 1.2s rate, a blue metronome dot
-   pulsing at the tempo, a big note readout swapping every beat, and a
-   12-chip strip recoloring as it graded — four animations competing, plus
-   the page's copy of the same TAB right underneath the card's copy.
-   Now: the TAB itself is the metronome. One green column steps across it,
-   one column per beat, and darkens on the beat (the flash the metro dot
-   used to carry); the big readout above just names the column the beat is
-   sitting on. Chord mode gets the identical treatment with the chip strip
-   as its lane. Per-note GRADING is no longer painted mid-play — it belongs
-   to the report card, which still renders the full strip. */
+/* Listening screen — ONE moving thing. A mic dot pulsing at its own rate,
+   a metronome dot pulsing at the tempo, a note readout swapping every beat
+   and a chip strip recoloring as it graded are four animations competing.
+   So the TAB itself is the metronome. One green column steps across it,
+   one column per beat, and darkens on the beat; the big readout above just
+   names the column the beat is sitting on. Chord mode gets the identical
+   treatment with the chip strip as its lane. Per-note GRADING is not
+   painted mid-play — it belongs to the report card, which still renders
+   the full strip. */
 function coachRenderListening(){
   const laneBody = coach.mode === 'melody'
     ? (coachTabHtml() || coachStripHtml())
@@ -1189,9 +1186,9 @@ function coachRenderListening(){
      <button type="button" class="tp-btn coach-stop" onclick="coachFinish()">&#x25A0; ${t('coach.done.button')}</button>`;
 }
 
-/* Moves the beat column and fires the one flash on the lane. Replaces the
-   separate .metro-dot: the dot and the note readout were two things to
-   watch, and students watched neither. */
+/* Moves the beat column and fires the one flash on the lane. No separate
+   metronome dot: a dot and the note readout were two things to watch, and
+   students watched neither. */
 function coachBeatRefresh(cur){
   if (!coach || !coach.card) return;
   coach.card.querySelectorAll('.coach-col').forEach(el => el.classList.remove('coach-col'));
@@ -1215,8 +1212,8 @@ function coachBeatRefresh(cur){
    reaction time (visual cues need lead time the way a metronome beep
    doesn't — you can't react to a beep in advance, but you CAN read an
    upcoming label). Covers both modes: chords show the chord name, melody
-   shows the note name — melody didn't have this until a real-guitar test
-   found the chip strip alone made it hard to play on the beat (2026-07-22). */
+   shows the note name — a real-guitar test found the chip strip alone made
+   it hard to play on the beat. */
 /* Chord diagrams for the coach card — visible from the count-in on, so the
    fretting hand can set up the first shape before beat 1 (same reason the
    melody TAB stays up during the count-in). */
@@ -1228,8 +1225,8 @@ function coachChordsHtml(curName){
 }
 
 /* Lane header: what the beat column is sitting on, and what's coming.
-   Always rendered now (the old coachNowHtml bailed out on single-chord and
-   single-note drills, which left those checks with no readout at all).
+   Always rendered, single-chord and single-note drills included, or those
+   checks would have no readout at all.
    The lead time matters — you can react to a beep as it happens, but a
    visual cue you only see the instant it's due makes every hit late. */
 function coachLaneHeadHtml(){
@@ -1273,9 +1270,9 @@ function coachChipTitle(s){
 }
 
 function coachChipRefresh(i){
-  /* Grading colors are the REPORT's job now (2026-07-26): recoloring chips
-     under the player mid-take was the third competing animation on the
-     listening screen, and it fought the beat column for attention. The
+  /* Grading colors are the REPORT's job: recoloring chips under the player
+     mid-take is a third competing animation on the listening screen, and it
+     fights the beat column for attention. The
      slot's state is still recorded — coachRenderReport re-renders the whole
      strip from it a beat later. */
   if (coach.phase === 'listening') return;
@@ -1367,17 +1364,17 @@ function coachLoop(){
        Two times per event: `at`, when the sound reached the analyser (the
        clock the attack skip and the tail run on), and `t`, when the student
        played it — `at` minus the device's mic delay — which is what the
-       beat grid scores. Before 2026-10-07 the Coach scored arrival time, so
-       a Chromebook player who was dead on the click read as late. */
+       beat grid scores. Scored on arrival time, a Chromebook player who was
+       dead on the click would read as late. */
     const hf = coachHfRms;
     if (at - coach.lastOnsetT > COACH_ONSET_REFRACT &&
         ((rms > CHK_ONSET_FLOOR && rms > coach.smoothRms * CHK_ONSET_RATIO) ||
          (hf > CHK_HF_FLOOR && hf > coach.smoothHf * CHK_HF_RATIO))){
       coach.lastOnsetT = at;
-      /* Events OVERLAP (2026-10-07): a new onset no longer closes the one
-         before it. In a loud room a neighbour's pluck lands a moment after
-         the student's and used to cut the student's note off after one or
-         two readings — "couldn't hear it" for a note played well. Each
+      /* Events OVERLAP: a new onset does not close the one before it. In a
+         loud room a neighbour's pluck lands a moment after the student's and
+         would cut the student's note off after one or two readings —
+         "couldn't hear it" for a note played well. Each
          event keeps its own COACH_EVENT_TAIL; the readings feed every event
          still open. */
       coach.pendings.push({ t: at - coachMicLatencyMs(), at, readings: [] });
@@ -1423,11 +1420,9 @@ function coachLoop(){
       coachBeatRefresh(cur);
       const chordEl = document.getElementById('coach-chord');
       if (chordEl){
-        /* hideNames (sight-reading, e.g. ca-21): this per-beat DOM update is
-           the third and biggest leak `1ce8d7a` (2026-09-25) missed — it
-           printed every upcoming note name live as the piece played, on top
-           of the Ready-screen and count-in leaks fixed above. Found
-           2026-09-26. */
+        /* hideNames (sight-reading, e.g. ca-21): this per-beat DOM update
+           would otherwise print every upcoming note name live as the piece
+           played, like the Ready screen and the count-in above. */
         const hide = coach.mode === 'melody' && coach.hideNames;
         const name = hide ? '' : (coach.mode === 'chords' ? coach.slots[cur].chordName : coach.slots[cur].label);
         if (chordEl.textContent !== name){
@@ -1478,24 +1473,24 @@ function coachLoop(){
    `end` (default: the whole buffer) picks an older window for
    coachPitchReadings' catch-up.
 
-   It stops as soon as the answer is known (2026-10-07): YIN takes the FIRST
+   It stops as soon as the answer is known: YIN takes the FIRST
    dip under `clarity` and walks down it, so every tau past the bottom of
    that dip was computed and never read. The result is identical; the cost
    falls with the pitch — a note on the B string needs about a fifth of the
-   work it used to — which is frame time a Chromebook gets back for
+   work of a full scan — which is frame time a Chromebook gets back for
    listening. Only a frame with no pitch at all still scans the whole range.
 
    `clarity` may be a list of gates, strictest first (coachPitchReadings):
    a window with no pitch at one gate is read at the next. d[] is filled
    only as far as a gate needs it and kept for the next one, so a pitchless
    window — where the first gate already scanned every tau — is not
-   computed twice (2026-10-25). Same answer as one call per gate. */
+   computed twice. Same answer as one call per gate. */
 let coachYinD = null;
 function coachDetectPitch(buf, sampleRate, clarity, end){
   const tiers = Array.isArray(clarity) ? clarity : null;
   if (end == null) end = buf.length;
   // Window scales with sample rate: at 88.2/96kHz a fixed 2048 caps maxTau
-  // below low E's 82Hz period — the whole 6th string became undetectable.
+  // below low E's 82Hz period — the whole 6th string would be undetectable.
   const W = Math.min(end, sampleRate > 60000 ? 4096 : 2048);
   const start = end - W;
   const half = Math.floor(W / 2);
@@ -1505,7 +1500,7 @@ function coachDetectPitch(buf, sampleRate, clarity, end){
   d[0] = 1;
   const tauMin = Math.max(2, Math.floor(sampleRate / 1400));
   let runSum = 0, filled = 0;  // d[1..filled] hold this window's values
-  for (let q = 0, nq = tiers ? tiers.length || 1 : 1; q < nq; q++){   // [] reads once at the default gate, as before
+  for (let q = 0, nq = tiers ? tiers.length || 1 : 1; q < nq; q++){   // [] reads once at the default gate
     const gate = (tiers ? tiers[q] : clarity) || 0.22;   // YIN accept threshold; higher = more permissive (chords)
     let cur = -1;    // cur: bottom-so-far of the first dip under gate
     for (let tau = 1; tau <= maxTau; tau++){
@@ -1540,7 +1535,7 @@ function coachFinalizeEvent(){
   if (!p) return;
   /* Consensus median: readings must agree (within ±0.6 semitone of the
      median) to be trusted. One harmonic slip or scrape reading can't drag
-     a 2-reading median to a wrong note anymore — if the readings disagree,
+     a 2-reading median to a wrong note — if the readings disagree,
      the honest answer is "unclear" (dim), never a wrong verdict. */
   let midi = null;
   if (p.readings.length >= 2){
@@ -1622,7 +1617,7 @@ function coachToneShare(ev, slot){
   return cls.filter(c => slot.classes.indexOf(c) >= 0).length / cls.length;
 }
 
-/* NO PITCH IS NEVER THE CHORD; A FEW READINGS MUST HIT IT (rule A, 2026-11-18, Jonathan). The one rule for a strum that gave few pitch
+/* NO PITCH IS NEVER THE CHORD; A FEW READINGS MUST HIT IT (rule A). The one rule for a strum that gave few pitch
    readings, in every game that grades a strummed chord: Power Chord Switch and Change Up (ccToneOk, coach-chords.js), the Listening
    Coach's chord mode (coachMatchEvent and coachScorePitch, here) and Note Runner's chords (nrFinalizeEvent).
    `pcs`: the pitch class (0-11) of each reading the sound gave; `want`: the chord's pitch classes. Returns
@@ -1630,7 +1625,7 @@ function coachToneShare(ev, slot){
             it "on timing alone", and the Coach scored a round of them as level 2);
      true / false  1 or 2 readings: right only when at least half of them are the chord's notes;
      null   3 readings or more: the game's own chord-tone vote decides, with its own thresholds.
-   Measured on Power Chord Switch at 30 BPM (2026-11-18, closed loop and the 41 real take summaries; WORKFLOW.md "Power Chord Switch: where
+   Measured on Power Chord Switch at 30 BPM (closed loop and the 41 real take summaries; WORKFLOW.md "Power Chord Switch: where
    we stopped"): real takes right / wrong / no strum 322 / 49 / 45 -> 296 / 77 / 43 of 416; nothing played, 1080 changes in 72 games,
    596 marked right and 31 games at 85% -> 196 and 2; desk taps and muted strums 479 -> 267 of 540; the right chord once a beat 253 -> 252
    of 270. */
@@ -1656,17 +1651,17 @@ function coachMatchEvent(ev){
   for (let i = Math.max(0, guess - 1); i <= Math.min(coach.slots.length - 1, guess + 1); i++){
     const s = coach.slots[i];
     let dev = rel - i * coach.beatMs;
-    /* NEAREST WINS, not first (2026-10-07). The window is nearly a beat
-       wide, so in a loud room a neighbour's pluck often lands in it before
-       the student's — and the first event used to keep the slot. Run as
-       the real Coach at 20 fps with other guitars at half the student's
-       level, that marked 10 of 40 right notes right and 18 of 40 WRONG
-       notes right. A later event closer to this slot's beat now takes it
-       over, and the earlier one becomes an extra. Only the nearest beat:
+    /* NEAREST WINS, not first. The window is nearly a beat wide, so in a
+       loud room a neighbour's pluck often lands in it before the student's.
+       With the first event keeping the slot, run as the real Coach at 20
+       fps with other guitars at half the student's level, 10 of 40 right
+       notes were marked right and 18 of 40 WRONG notes right. A later event
+       closer to this slot's beat takes it over, and the earlier one becomes
+       an extra. Only the nearest beat:
        a filled neighbouring slot is never reopened.
        The distance is measured on the grid as it was BEFORE the incumbent
        nudged it (its gridDelta comes off first, as it will if this event
-       wins — 2026-10-08 review).
+       wins).
        Pitch plays no part, on purpose. A review asked for "a wrong-sounding
        event never takes a slot from a right one" (so a neighbour's wrong
        note nearer the beat can't turn the student's right note "wrong");
@@ -1686,7 +1681,7 @@ function coachMatchEvent(ev){
     /* A slot that isn't the nearest beat only takes an event that IS its
        note. The window is nearly a beat wide, so an extra onset just after
        a matched note — a neighbour's pluck in a loud room, a phantom
-       re-trigger — used to land on the NEXT slot as "wrong" and push every
+       re-trigger — would land on the NEXT slot as "wrong" and push every
        later note one slot along. A real early note still matches. */
     if (i !== guess && !classOk && coach.slots[guess] && coach.slots[guess].state !== 'pending') continue;
     const score = Math.abs(dev) + (classOk ? 0 : coach.beatMs * 0.6);
@@ -1758,7 +1753,7 @@ function coachClose(){
     (coach.hiddenTabs || []).forEach(el => el.classList.remove('coach-dup-hidden'));
     if (coach.card && coach.card.isConnected) coach.card.remove();
   }
-  /* typeof: coachMicOff lives in coach-score.js, which loads after this part (split 2026-11-18), and a page can call
+  /* typeof: coachMicOff lives in coach-score.js, which loads after this part, and a page can call
      coachClose() / coachStopAll() between the two, or after it failed to load. No mic is open then: every mic start
      waits for all the arcade parts. */
   if (typeof coachMicOff === 'function') coachMicOff();
@@ -1790,21 +1785,21 @@ document.addEventListener('visibilitychange', () => {
   coachEvictTuner();
 });
 /* The hidden-tab half of gamesStopMic: only what holds the mic stops.
-   It used to be gamesStopMic itself, which ends EVERY game — a student
-   halfway through a Riff Roulette card who flipped to another tab to look
-   at a chord chart came back to the hub with the card gone, though that
+   Not gamesStopMic itself, which ends EVERY game — a student halfway
+   through a Riff Roulette card who flipped to another tab to look at a
+   chord chart would come back to the hub with the card gone, though that
    game never opens the mic. A game that does hold it (the six below — the
    same flags coachReleaseMicIfIdle reads) still gets the full gamesStopMic,
    and so does a mic left live by anything this list doesn't know, so the
-   "never listening in a hidden tab" promise is unchanged. Only one game
+   "never listening in a hidden tab" promise holds. Only one game
    runs at a time (gamesShow stops the last before opening the next), so
    with the mic held the game being stopped is the one holding it. Note
-   Call (app.js) stops as before: its own mic start relies on this call to
+   Call (app.js) always stops: its own mic start relies on this call to
    cancel itself when the tab is hidden mid-start. */
 function gamesHideStop(){
   if (typeof ncStopAll === 'function') ncStopAll();
   /* Same gap as in gamesStopMic(): a tab hidden while the later arcade files are still loading. The game state
-     read below (fretRunning, cc…) is declared in those files; no game can be running yet (review R1-2). */
+     read below (fretRunning, cc…) is declared in those files; no game can be running yet. */
   if (typeof bcStop !== 'function') return;
   const micHeld = fretRunning || psgRunning || (cc && cc.micOn) || (sr && sr.micOn) ||
                   (rn && rn.micOn) || (nr && nr.micOn) || window.coachMicLive;

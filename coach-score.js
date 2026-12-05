@@ -2,10 +2,8 @@
    coach-score.js — the Listening Coach's finish and report card: coachFinish,
    the mic teardown coachMicOff, the report (coachRenderReport) and its five
    scoring criteria (coachScorePitch / Timing / Tempo / Changes / Completion,
-   coachMinHeard). Split off coach-core.js on 2026-11-18 (Jonathan approved:
-   coach-core.js was 2,247 lines, over the 2,000 checks.mjs 1cv warns at),
-   moved whole and unchanged; loaded right after coach-core.js
-   (COACH_JS_PARTS in app/boot.js). The detectors and the tunables stay in
+   coachMinHeard). Loaded right after coach-core.js (COACH_JS_PARTS in
+   app/boot.js). The detectors and the tunables stay in
    coach-core.js. Every caller that can run before this part has loaded (or
    after it failed to) is typeof-guarded: coachClose()'s call to coachMicOff()
    in coach-core.js (reached by coachStopAll and the guarded coachClose()
@@ -51,8 +49,8 @@ function coachRecMeta(){
 
 function coachMicOff(){
   coachMicAskCancel();          // a "Turn on the microphone" panel still waiting: that start is over too
-  /* typeof: coach-recordings.js loads after this part (split 2026-11-18), and a page can call
-     coachClose() / coachStopAll() between the two, or after it failed to load (review R1-1). */
+  /* typeof: coach-recordings.js loads after this part, and a page can call
+     coachClose() / coachStopAll() between the two, or after it failed to load. */
   if (typeof micRecAbort === 'function') micRecAbort();   // a capture still running here was never finished: drop it
   window.coachMicLive = false;
   if (coachStream) coachStream.getTracks().forEach(t => t.stop());
@@ -64,7 +62,7 @@ function coachMicOff(){
 
 /* How many matched slots a take needs before we trust it enough to score.
    Scales down for short drills — a 2-note vamp can only ever match 2 slots,
-   so a flat floor of 3 made those drills unpassable. */
+   so a flat floor of 3 would make those drills unpassable. */
 function coachMinHeard(slotCount){
   return Math.max(Math.min(3, Math.ceil(slotCount / 2)), Math.ceil(slotCount * 0.3));
 }
@@ -90,7 +88,7 @@ function coachRenderReport(){
   const slots = coach.slots;
   const matched = slots.filter(s => s.hit);
 
-  /* THE NOTES DECIDE (2026-11-25; the numbers: tools/mic-sim/README.md, "The notes decide"). In a classroom a sound lands near every
+  /* THE NOTES DECIDE (the numbers: tools/mic-sim/README.md, "The notes decide"). In a classroom a sound lands near every
      beat whether or not the student played (recorded takes: 0 of 64 beats came back "miss"), so "On the beat" and "Played it
      through" are Great for a round of desk taps or room noise, and two Greats made Good. Two rules about the round as a whole
      (no slot verdict changes):
@@ -147,11 +145,11 @@ function coachRenderReport(){
      in that case so the middle tier stays reachable. */
   let overallLevel = greats === applicable.length ? 3
     : (greats >= (applicable.length === 2 ? 1 : 2) ? 2 : 1);
-  /* Timing forgiveness floor (2026-09-01). The three `soft` criteria — on
-     the beat, steady tempo, chord changes — all measure the same thing:
-     WHERE in the bar the notes landed. They stay in the report, they still
-     hold a take back from Great, but they can no longer drag one down to
-     Needs work on their own: if the notes themselves were right (pitch) and
+  /* Timing forgiveness floor. The three `soft` criteria — on the beat,
+     steady tempo, chord changes — all measure the same thing: WHERE in the
+     bar the notes landed. They stay in the report, they still hold a take
+     back from Great, but they cannot drag one down to Needs work on their
+     own: if the notes themselves were right (pitch) and
      the student got through the drill (completion), the take is at least
      Good, and the coaching lives in those criteria's sentences instead of
      in the badge. Without this, a student who could play every note but sat
@@ -160,7 +158,7 @@ function coachRenderReport(){
      once, so the same fault was charged three times. */
   const hard = applicable.filter(c => !c.soft);
   if (overallLevel < 2 && hard.length && hard.every(c => c.level >= 2)) overallLevel = 2;
-  /* The notes decide (rule 1 at the top): Good on timing and completion alone was a round of room noise. */
+  /* The notes decide (rule 1 at the top): Good on timing and completion alone can be a round of room noise. */
   if (overallLevel === 2 && crits[0].level === 1) overallLevel = 1;
   let overall;
   /* Great can still have beats the mic missed or could not read: pitch
@@ -174,10 +172,10 @@ function coachRenderReport(){
 
   /* Streak: a "clear" = perfect pitch score, nothing HARD at Needs work,
      and timing at least in the ballpark. Loose timing costs the streak only
-     when it's badly loose — level 1 there now means most hits sat more than
+     when it's badly loose — level 1 there means most hits sat more than
      twice the (already widened) on-beat window off the pulse. Tempo drift
-     and late chord changes no longer break a streak at all: they're coached
-     in the report instead. */
+     and late chord changes do not break a streak: they're coached in the
+     report instead. */
   const clear = crits[0].level === 3 && hard.every(c => c.level >= 2) && crits[1].level !== 1;
   let streak = 0;
   try {
@@ -209,10 +207,9 @@ function coachRenderReport(){
 
   /* Compact per-drill result → the student's progress doc, so the next visit
      can show the line above. Skipped in dev bypass (Firestore rejects that uid),
-     and in a locked set's read-only preview (2026-11-25): a preview writes
-     nothing, and a saved skill level there would open the check-off gate
-     before the set unlocks. The report still shows; a consented recording is
-     coachFinish's, unchanged. */
+     and in a locked set's read-only preview: a preview writes nothing, and a
+     saved skill level there would open the check-off gate before the set
+     unlocks. The report still shows; a consented recording is coachFinish's. */
   if (typeof saveGames === 'function' && currentUser && !isDevBypassUser() && coach.drillId && !coachInPreview()){
     if (!games.coach) games.coach = {};
     const prevAttempts = (games.coach[coach.drillId] && games.coach[coach.drillId].attempts) || 0;
@@ -235,7 +232,7 @@ function coachRenderReport(){
     saveGames();
   }
 
-  /* The rows (2026-11-25): the thing to fix first on top, lowest level first ("Right notes" first on a
+  /* The rows: the thing to fix first on top, lowest level first ("Right notes" first on a
      tie: crits[0] is pitch and the index breaks ties), and no row for a criterion with no level (level 0: "no chord changes in
      this drill", "too short to judge tempo"), which says nothing about the round. */
   const rows = crits.map((c, i) => ({ c, i })).filter(x => x.c.level > 0)
@@ -274,10 +271,10 @@ function coachScorePitch(){
 
   /* Mostly unclear strums: "I heard the strums but not the notes clearly ... I mostly scored your timing" at level 2 (the forgiveness floor
      in the report then lets timing decide the badge) when most slots are unclear on 3+ readings (the vote's grey zone, between 10% and 20%
-     chord tones), or when any strum was right (one right strum keeps the line at Getting it here; melody's quietMost asks for two
-     since 2026-11-25; the chord rule waits for real chord takes, tools/mic-sim/README.md). A sound with
+     chord tones), or when any strum was right (one right strum keeps the line at Getting it here; melody's quietMost asks for two;
+     the chord rule waits for real chord takes, tools/mic-sim/README.md). A sound with
      no pitch, or 1-2 readings off the chord, is never credited (rule A, coachToneCredit), so a round of only such sounds (desk taps, muted
-     strums, typing) with nothing right is level 1 and says the chord sound gets no credit (2026-11-18; review R1-1, R1-2). */
+     strums, typing) with nothing right is level 1 and says the chord sound gets no credit. */
   if (coach.mode === 'chords' && dim > slots.length * 0.6){
     const dimRead = slots.filter(s => s.state === 'dim' && s.hit && coachToneCredit(s.hit.classes || [], s.classes) === null).length;
     const two = dimRead > slots.length * 0.6 || good > 0;
@@ -291,14 +288,14 @@ function coachScorePitch(){
   const firstWrong = slots.find(s => s.state === 'wrong');
   /* When nothing was WRONG and the only losses are unheard/unclear notes,
      say that the Coach could not hear them clearly, instead of implying the
-     student fretted them badly. Not "volume" (2026-11-25): in a classroom an
+     student fretted them badly. Not "volume": in a classroom an
      unclear beat almost always held a sound, so the mic heard it; the
      direction is to play firmly, close to the mic. (Also keeps a
      mostly-unheard take from scoring "Nailed 2 of 12 — clean run!": dim
      slots carry no verdict, so they're invisible to the ratio.)
-     Two right notes or more for level 2 (2026-11-25, "the notes decide"):
-     with nothing played, a voice or a neighbour's guitar gave a short drill
-     its one "right" note. */
+     Two right notes or more for level 2 ("the notes decide"): with nothing
+     played, a voice or a neighbour's guitar can give a short drill its one
+     "right" note. */
   if (coach.mode === 'melody' && !firstWrong && (dim + missed) > total * 0.5){
     const key = good === 0 ? 'coach.crit.pitch.quietMostAll'
       : good === 1 ? 'coach.crit.pitch.quietMostOne'
@@ -408,7 +405,7 @@ function coachScoreTempo(){
      criterion out of `applicable` in coachRenderReport; a level 2 would keep
      it in and make greats === applicable.length unreachable, so a 4–5 note
      melody drill (never 6 events) could never score Great no matter how well
-     it was played — and games.coachSkill[sid].level stayed capped at 2. */
+     it was played — and games.coachSkill[sid].level would stay capped at 2. */
   if (ts.length < 6) return { name, icon, soft: true, level: 0, sentence: t('coach.crit.tempo.tooShort') };
   const iois = [];
   for (let i = 1; i < ts.length; i++) iois.push(ts[i] - ts[i - 1]);
