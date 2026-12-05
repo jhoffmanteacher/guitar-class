@@ -533,7 +533,7 @@ function toggleHubGroup(btn){
   const open = g.classList.toggle('open');
   btn.setAttribute('aria-expanded', String(open));
 }
-/* ── Play Along (2026-10-01, Jonathan; reshaped 2026-10-05) ──
+/* ── Play Along ──
    Each Core song row's first link opens that song's WHOLE-SONG practice card
    (view:'card' with card.wholeSong) — once it is released: caIsVisible()
    (placed, dated and arrived, not hidden or retired), or switched to "Play

@@ -1,4 +1,4 @@
-/* ── Song builder: the Chart and Level steps (2026-11-16, Song builder Part c) ───────────────────────────
+/* ── Song builder: the Chart and Level steps ─────────────────────────────────────────────────────────────
    Steps 4 and 5 of the Song builder (teacher-sb-core.js has the view and the draft). Jonathan pastes the song's chord chart; the builder READS it into
    sections and bars, he sets the truth in the GRID, and picks the LEVEL. Nothing here reaches a student until
    Publish (teacher-sb-publish.js).

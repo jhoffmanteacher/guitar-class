@@ -397,7 +397,7 @@ async function teacherMicDelete(i){
   if(teacherView==='mic') renderTeacherMic();
 }
 
-/* ── Delete recordings older than 30 days (2026-11-14) ───────────────────
+/* ── Delete recordings older than 30 days ────────────────────────────────
    The privacy notice (privacy.html) tells students "Your teacher deletes
    recordings after 30 days", in English and Spanish. This makes that one
    click. Nothing ever deletes itself: the button below the "Download

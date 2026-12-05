@@ -700,7 +700,7 @@ function ksPluckCached(ctx, midi){
   while (pluckCache.size > PLUCK_CACHE_MAX) pluckCache.delete(pluckCache.keys().next().value);
   return buf;
 }
-/* ── Recorded guitar notes (2026-10-01) ─────────────────────────────────
+/* ── Recorded guitar notes ──────────────────────────────────────────────
    Every pluck the site plays — TAB Play buttons, chord strums, note drills,
    game rewards, Riff Runner's "Hear it" — sounds a RECORDED steel-string
    acoustic note, one file per semitone from the low E (E2, midi 40) to D5
@@ -1266,7 +1266,7 @@ window.addEventListener('resize', () => {
     railEl.inert = true;
   }
 });
-/* ── Narrow rail (Chromebook viewing-area work order, 2026-09-19) ──
+/* ── Narrow rail ──
    A second, independent rail state from the mobile drawer above: the
    drawer is open-or-shut at narrow widths, this is wide-or-narrow at
    desktop widths. They never both apply — the collapse button is

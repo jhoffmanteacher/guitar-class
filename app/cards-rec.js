@@ -1,4 +1,4 @@
-/* ══ RECORD AND COMPARE — Record mine / Play mine / Play the model on two practice cards (Jonathan, 2026-11-27) ══
+/* ══ RECORD AND COMPARE — Record mine / Play mine / Play the model on two practice cards ══
    A card with `card.recordCompare: true` (ca-18
    and ca-54 only; checks.mjs 1ft pins the list) gets one row of three buttons under its player:
      Record mine      asks for the mic (once per press; a second press while it asks or records is Stop), then plays

@@ -1,4 +1,4 @@
-/* ══ LOOP THIS PART / BUILD UP SPEED — two switches on a practice card (Jonathan, 2026-11-14) ══════
+/* ══ LOOP THIS PART / BUILD UP SPEED — two switches on a practice card ══════
    Only on a card with section buttons (the .pc-secs row, more than one section): pcLoopHtml sits at
    the end of that row, so a card with one section renders exactly what it did before. Both switches
    are OFF every time a card is drawn or opened (pcLoopReset on close) — except on a card's RELEASE DAY (app/cards.js),

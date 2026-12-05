@@ -277,7 +277,7 @@ function pcSheetMap(L){
   });
   return { tok, start, count: n + 1 };
 }
-/* ── THE LOOSE READ (2026-11-18, Jonathan: a Lyrics view for private songs, built songs first) ──
+/* ── THE LOOSE READ (a Lyrics view for private songs, built songs first) ──
    A card with card.sheetRead 'loose' (a built song's Lyrics view, app/builtsongs.js) reads a sheet written the way
    chord sheets are written on the web, not one name per chord change. pcSheetAlign matches the sheet's chord names,
    in reading order, to the card's chord CHANGES (as pcSheetMap counts them) under four rules, and nothing looser:

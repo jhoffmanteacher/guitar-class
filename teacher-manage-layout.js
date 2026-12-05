@@ -1,4 +1,4 @@
-/* ── Manage: one section at a time (2026-11-15) ──────────────────────────
+/* ── Manage: one section at a time ───────────────────────────────────────
    Manage shows a row of tabs and ONE section:
      Students     the roster table and its controls (renderTeacherManage,
                   teacher-manage.js; each row's "⋯" is teacher-remove.js)

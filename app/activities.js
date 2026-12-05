@@ -96,7 +96,7 @@ function caFirstSentence(html){
   const m = /^(.*?[.!?])(\s|$)/.exec(txt);
   return (m ? m[1] : txt).trim();
 }
-/* ── Soft nudge on Mark complete (practice-chunks work order, 2026-09-19) ──
+/* ── Soft nudge on Mark complete ──
    Marking done with fewer than all steps ticked THIS SESSION shows an
    inline confirm in place of the button — never a confirm() dialog, and
    never a lock: "Keep going" just re-shows the plain button, "Mark
@@ -483,7 +483,7 @@ function caListenRoundsRowHtml(a, si, step){
   const done = caListenRoundsDone(a.id, si, n);
   return `<div class="ca-step-done-row"><span class="sc-rounds${done >= n ? ' sc-rounds--done' : ''}" data-sc-rounds="${escAttr(a.id + ':' + si)}">${escHtml(t('sc.rounds', { n: done, total: n }))}${done >= n ? ' &#x2713;' : ''}</span></div>`;
 }
-/* ── THE STEP PLAN (2026-12-03, todo.md "The clean-ups after the cut", 2b) ──
+/* ── THE STEP PLAN (todo.md "The clean-ups after the cut", 2b) ──
    An activity step's fields are drawn by TWO renderers: caStepHtml() below
    (the student's card) and teacherActivityStepHtml() in
    teacher-activities-2.js (the console's preview). Each keeps its own markup,
@@ -624,7 +624,7 @@ function caStepHtml(a, step, si, isOpen, isDone, opts){
     + `<div class="ca-step-detail">${detailHtml}</div>`
     + `</li>`;
 }
-/* ── Focus view (`view: 'focus'` on an activity — Jonathan, 2026-09-25) ──
+/* ── Focus view (`view: 'focus'` on an activity) ──
    The same step ladder, shown one step at a time: a row of step buttons
    over the step (done = green ✓, current = filled;
    each carries its step's name and the row is caStepRowHtml), only the
@@ -819,7 +819,7 @@ function caFocusNavHtml(a, si, isDone){
     : (last ? escHtml(t('ca.focusLast')) : `${escHtml(t('ca.focusNext'))} &#x25B6;`);
   return `<div class="ca-focus-nav">${back}<button type="button" class="ca-focus-next${isDone ? ' is-done' : ''}" onclick="caFocusGotIt('${id}',${si})">${label}</button></div>`;
 }
-/* ── ONE CARD REDRAWN (2026-11-25, sweep perf fix) ──
+/* ── ONE CARD REDRAWN ──
    A Focus step tap used to rebuild the whole In class page: 43 cards, about
    2 MB of HTML, 760 ms from tap to paint at a Chromebook's speed (4x CPU
    throttle, measured in headless Chrome). A step tap changes only the open
@@ -995,7 +995,7 @@ function caOpenLinkedCard(from, id){
    The step text has to agree: checks.mjs 1ba fails the push when an
    earlier step names the Song Journey page, since that step would be
    pointing at a button it doesn't have. */
-/* ── Practice card (`view: 'card'` — Jonathan, 2026-09-27) ─────────────
+/* ── Practice card (`view: 'card'`) ────────────────────────────────────
    The activity as ONE screen instead of a step ladder: the song's tab with
    one "Play song" button that drives it, three or four checkboxes, and the
    step ladder folded away under "More practice help". The slides teach the

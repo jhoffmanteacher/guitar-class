@@ -1,4 +1,4 @@
-/* ── Song builder: the console view (2026-11-15, Song builder Part b) ────────────────────────────────────
+/* ── Song builder: the console view ──────────────────────────────────────────────────────────────────────
    Jonathan builds a Play Along song himself from an mp3, with no code push. The view sits in the sidebar after
    Songs (TEACHER_NAV, teacher-core.js). Left: the songs
    (search; All / Published / Drafts; "+ New song"). Right: the steps, Upload, Volume, Beat, Chart, Level,

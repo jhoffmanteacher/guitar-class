@@ -260,7 +260,7 @@ function progressApplyDoc(doc){
     } else resetLoadedProgress();
 }
 
-/* ── After a failed sign-in read: keep trying, while the student has changed nothing (2026-11-16) ──
+/* ── After a failed sign-in read: keep trying, while the student has changed nothing ──
    A failed read (bad Wi-Fi as the page opened, a blocked SDK, a stalled read) leaves the whole session on the
    empty state above: every set open, the held-back categories, a "got it" that shows as not done. So the read
    is tried again in the background (LOAD_RETRY_MS, and at once on the 'online' event) and, when it comes
@@ -433,7 +433,7 @@ function progressLoadNoticeHide(){
   if(el) el.remove();
 }
 
-/* ── Start over / Delete, from the console (2026-11-14; teacher-remove.js) ──
+/* ── Start over / Delete, from the console (teacher-remove.js) ──
    The console never creates or edits a progress doc. "Start this student
    over…" writes a marker in config/class, progressStartOver[uid] = T (a time);
    "Delete this student's data…" deletes the doc (and the rest) and writes
@@ -518,7 +518,7 @@ function progressDeviceLogStale(){
   return progressDocFound && !progressDocHasLog && (progressStartOverApplied > progressDeviceReadSeen || (progressMarkers.ok && progressMarkers.del > progressDeviceReadSeen));
 }
 
-/* ── This Chromebook's copies after a Start over or a Delete: the per-Chromebook marker (2026-11-26) ──
+/* ── This Chromebook's copies after a Start over or a Delete: the per-Chromebook marker ──
    A Start over or a Delete reaches the record once, but EVERY Chromebook the student used keeps its own copies
    (localStorage, keyed by uid: progressClearDevice lists them). Each browser remembers, per student, the newest marker
    it has cleared them for: gc-resetSeen:<uid> = the larger of progressStartOver[uid] and progressDeleted[uid] then
@@ -1294,7 +1294,7 @@ function setSaveMsg(key, clearAfterMs){
   if(clearAfterMs) _saveMsgT = setTimeout(()=>setSaveMsg(''), clearAfterMs);
 }
 
-/* ── Usage counts: which tools students open (2026-11-27) ──────────────────
+/* ── Usage counts: which tools students open ───────────────────────────────
    A DELIBERATE open of a tool adds 1 to toolOpens[<tool id>]
    in the student's OWN progress doc, as songOpens does for the Songs page's
    extra songs (app/explore.js songsLibraryOpen): one whole number per tool,

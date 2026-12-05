@@ -1,4 +1,4 @@
-/* ── One student: Start over · Delete their data (2026-11-14) ──────────────
+/* ── One student: Start over · Delete their data ───────────────────────────
    Two actions behind the "⋯" (More) button at the end of
    a student's row in Manage (teacher-manage.js), never next to the everyday
    buttons:

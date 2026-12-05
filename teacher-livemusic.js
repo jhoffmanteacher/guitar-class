@@ -1,4 +1,4 @@
-/* ══ LIVE GAMES MUSIC — "Don't Stop Me Now" under the live games (2026-11-20) ══════════════════════════════════
+/* ══ LIVE GAMES MUSIC — "Don't Stop Me Now" under the live games ══════════════════════════════════
    It plays on the CONSOLE (the room's speakers), never on a student's Chromebook.
 
    WHEN. While a game is on the console's Live In-Class Games view: the lobby, the questions, the results and the

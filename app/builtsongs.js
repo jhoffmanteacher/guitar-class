@@ -1,4 +1,4 @@
-/* ══ BUILT SONGS — Play Along songs that live in the database, not in the code (2026-11-14) ══════════
+/* ══ BUILT SONGS — Play Along songs that live in the database, not in the code ══════════
    A built song is a Play Along song the teacher adds in the console
    (the Song builder's Publish, teacher-sb-publish.js; or Manage → Built songs: Import, teacher-builtsongs.js) with
    NO code push. It shows

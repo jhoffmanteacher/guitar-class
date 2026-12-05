@@ -1,4 +1,4 @@
-/* ══ SONG HELP — the pop-up when a song does not load (2026-11-25) ═════════
+/* ══ SONG HELP — the pop-up when a song does not load ═════════
    When a student cannot load a song, a pop-up helps them clear space and says
    what to do next; the short toast (ca.snipLoadFailed) covers some causes. A song can fail for several
    reasons, so what shows MATCHES THE CAUSE (songHelpRoute, below; checks.mjs

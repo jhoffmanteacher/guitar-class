@@ -19,7 +19,7 @@ function visibleSteps(sec, moduleNum){
   if(isTakeToSongSection(sec) && (!TAKE_TO_SONG_ENABLED || journeySongsFor(moduleNum).length > 0)) return [];
   return (sec.steps || []).map((st, idx) => ({ st, idx })).filter(p => !p.st.hidden);
 }
-/* ── The storage namespace rule (2026-09-12 hotfix) ──
+/* ── The storage namespace rule ──
    Every section-level progress key is `${set}-${station}-sec${gi}-${idx}`,
    and `gi` is the section's position in `station.sections` AFTER EXCLUDING
    ONLY tuning-warmup sections — the convention every key in Firestore was
@@ -121,7 +121,7 @@ function lessonGroups(w){
     }));
 }
 
-/* ── A long set shown as two parts (Module 4 Set 2, 2026-09-19) ───────
+/* ── A long set shown as two parts (Module 4 Set 2) ───────────────────
    DISPLAY ONLY, exactly the way stations B and C are merged in display
    only. `partOne` on the SET names the first part; `partBreak` on a
    SECTION opens the second one immediately above that section. Nothing is
@@ -777,7 +777,7 @@ function toggleStepDone(btn, key){
     tickPop(status && status.getClientRects().length ? status : lessonChromeQ(li.closest('.dp'), '.prog-pill-wrap'));
   }
 }
-/* ── TICK POP — the check-off feels done (2026-11-13) ─────────────────
+/* ── TICK POP — the check-off feels done ──────────────────────────────
    A short scale-and-settle with a soft green ring on the one tick a student
    just turned ON: a lesson step's "Mark done" (toggleStepDone, above) and a
    checklist "I've got it!" (toggleSkill, app/audio-ui.js), both called only

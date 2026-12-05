@@ -1,4 +1,4 @@
-/* ── Song builder: the sound measurements (2026-11-15, Song builder Part b) ─────────────────────────────
+/* ── Song builder: the sound measurements ───────────────────────────────────────────────────────────────
    The numbers the Song builder's Volume and Beat steps need from one record, worked out in the teacher's
    browser. Pure functions on arrays of samples: no DOM, no database, so tools/sb-dsp-test.mjs runs this
    file in Node on GENERATED signals (tones, clicks, noise; never a real record) and compares it with the

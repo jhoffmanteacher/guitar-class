@@ -1252,7 +1252,7 @@ const SW_UPDATE_BOOT = (()=>{
 })();
 if(SW_UPDATE_BOOT) setAuthWallChecking('auth.updating');
 
-/* ── Back where you were after an update (2026-11-09) ─────────────────────
+/* ── Back where you were after an update ──────────────────────────────────
    The site reloads itself when a new version takes over (bottom of this
    file). A plain reload opens the home page — In-Class Activities, or the
    console's Class activities list — whatever the tab had been showing.
@@ -1498,7 +1498,7 @@ function showPausedScreen(user){
   if(window.PM) PM.syncHeader(false);   // a paused student has no My progress to open
 }
 
-/* ── An account the database does not let in (2026-11-13) ──
+/* ── An account the database does not let in ──
    firestore.rules isSchool(): a verified @seq.org address, or an account the
    teacher allowed (config/access). Any other signed-in account is refused
    the class-wide reads (and, with the stricter rules, every write). Without

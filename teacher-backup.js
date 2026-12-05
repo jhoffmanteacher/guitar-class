@@ -1,4 +1,4 @@
-/* ── Backup: "Download a backup" in Manage (2026-11-13) ─────────────────
+/* ── Backup: "Download a backup" in Manage ──────────────────────────────
    There was no copy of the students' saved work anywhere
    (no export, no firebase/gcloud tool on the Mac). This saves one dated file,
    guitar-class-backup-YYYY-MM-DD.json, to the teacher's own computer, built

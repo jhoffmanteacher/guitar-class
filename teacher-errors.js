@@ -1,4 +1,4 @@
-/* ── Error log view (2026-11-13) ─────────────────────────────────────────
+/* ── Error log view ──────────────────────────────────────────────────────
    What the site's safety net caught on students' (and this console's)
    devices: one anonymous siteErrors/{autoId} doc per error, written by
    SITE_ERRORS in app/boot.js (at most 5 per page load, each message once).

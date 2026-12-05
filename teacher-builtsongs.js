@@ -1,4 +1,4 @@
-/* ── Built songs: Manage → "Built songs" (2026-11-14, Song builder Part a2) ──────────────────────────────
+/* ── Built songs: Manage → "Built songs" ─────────────────────────────────────────────────────────────────
    A Play Along song that lives in the class database instead of the code (app/builtsongs.js has the format,
    the validator and how every page merges them; firestore.rules "BUILT SONGS" the shape). Jonathan builds most
    songs in the Song builder (teacher-sb-*.js); a song the builder sends to Claude comes in here: Claude prepares

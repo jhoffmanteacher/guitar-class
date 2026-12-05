@@ -1,4 +1,4 @@
-/* ── Song builder: pdfs of the chords and of the tab (2026-11-16) ───────────────────────────────────────
+/* ── Song builder: pdfs of the chords and of the tab ────────────────────────────────────────────────────
    Pdfs for the builder, several at once, tab and chords separately: a TAB pdf is shown to him while he builds
    (students see nothing new); a CHORDS pdf is read into the chart box; the pdfs are both downloads (real text)
    and scans (pictures).

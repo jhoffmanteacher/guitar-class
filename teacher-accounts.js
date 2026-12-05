@@ -1,4 +1,4 @@
-/* ── Accounts by sign-in domain (2026-11-13) ─────────────────────────────
+/* ── Accounts by sign-in domain ──────────────────────────────────────────
    Who may use the class site once the rules let in only school accounts
    (firestore.rules isSchool(): a verified @seq.org address, OR an account on
    the allow list config/access). Outside accounts in

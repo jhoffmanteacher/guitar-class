@@ -1,4 +1,4 @@
-/* ══════════ Song requests (2026-11-13) ══════════
+/* ══════════ Song requests ══════════
    A student requests a song: a link to the youtube video and two yes/no
    questions (are the lyrics appropriate, is the subject matter appropriate).
    A No still sends, with a short box where the student says why (a clean

@@ -546,7 +546,7 @@ function teacherShellKeydown(e){
   if(e.key==='Enter'){ e.preventDefault(); teacherSaveActivityTitle(box.dataset.id); }
   else if(e.key==='Escape'){ e.preventDefault(); activityEditId=null; teacherRenderRenameView(); }
 }
-/* ── Back where you were after an update (2026-11-09) ─────────────────────
+/* ── Back where you were after an update ──────────────────────────────────
    app.js writes a note just before the site reloads itself for a new version
    and hands it back on the next load (swResumeSave / swResumeTake). These two
    are the console's half: which view, which student or activity, which of
@@ -903,7 +903,7 @@ function teacherPaintRosterNote(){
   if(box) box.insertAdjacentHTML('beforebegin', `<div id="t-roster-note" class="t-loading" role="status" style="padding:var(--sp-10) var(--sp-20)">${say}</div>`);
 }
 
-/* ── Keeping student progress current (2026-10-12) ──────────────────────
+/* ── Keeping student progress current ───────────────────────────────────
    loadAllStudents ran once, at page load, so every Done count, "who hasn't
    finished" list and Pending badge was as old as the tab — a console opened
    before the bell said nobody had finished anything all period. Now the
@@ -1087,7 +1087,7 @@ function teacherPaintRefreshBar(){
     : `Student progress as of ${at}` + (teacherView==='activities' ? ' · refreshes every minute' : '');
 }
 
-/* ── Reports: how many are new (2026-10-12) ─────────────────────────────
+/* ── Reports: how many are new ──────────────────────────────────────────
    A badge on the Reports button counting reports filed since the newest one
    this console has shown. "Seen" is that report's createdAt, kept in
    localStorage as exact {seconds, nanoseconds} — milliseconds would round
@@ -1353,7 +1353,7 @@ let taFocusPreviewPath={};   // id -> path key picked in the preview (paths acti
    that section's "Archived (N)" disclosure — it still holds its place, so
    Restore puts it back where it was. A DELETED one is taken off the board
    as well, so it lands back in Built with everything else unplaced. */
-/* ── The sidebar (Layout A, 2026-11-08) ──────────────────────────────────
+/* ── The sidebar ─────────────────────────────────────────────────────────
    Four groups, in Jonathan's order. Every entry is a view renderTeacherBody
    already knows; nothing here decides what a view shows. There is no
    "Modules" item (his call). The icons are the ones the old top-bar buttons
@@ -1505,7 +1505,7 @@ function openStudentDetail(uid){
   renderTeacherBody();
 }
 function backToStudentsRoster(){ studentDetailUid=null; renderTeacherBody(); }
-/* ── Class activities: which screen is up (Layout A, 2026-11-08) ─────────
+/* ── Class activities: which screen is up ────────────────────────────────
    Three screens share teacherView 'activities':
      'split'  the list (left) and the picked activity (right, in tabs) — the
               default, and what the tab always opens on;

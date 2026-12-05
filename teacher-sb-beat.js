@@ -1,4 +1,4 @@
-/* ── Song builder: the Beat step (2026-11-15, Song builder Part b) ────────────────────────────────────────
+/* ── Song builder: the Beat step ──────────────────────────────────────────────────────────────────────────
    Step 3 of the Song builder (teacher-sb-core.js has the view and the draft; teacher-sb-dsp.js the numbers).
    Jonathan taps along (the TAP button or the space bar; the first press starts the song) or types a BPM, and
    picks the beats in a bar: 3, 4, or 6/8 counted in two (the meters a built song takes, app/builtsongs.js

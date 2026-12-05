@@ -1374,7 +1374,7 @@ function pcToggleHelp(btn){
   const arrow = btn.querySelector('.pc-help-arrow');
   if(arrow) arrow.innerHTML = open ? '&#x25BE;' : '&#x25B8;';
 }
-/* ══ KEYS — the practice-card player from the keyboard (2026-11-13) ══════
+/* ══ KEYS — the practice-card player from the keyboard ══════
    A student holding a guitar can start and stop with a thumb on the space
    bar instead of aiming the trackpad. Every key presses a control the card
    already has, by calling the SAME function that control's onclick /

@@ -1,4 +1,4 @@
-/* ── Song builder: Preview, Publish, the published song (2026-11-16, Song builder Part d) ───────────────────
+/* ── Song builder: Preview, Publish, the published song ─────────────────────────────────────────────────────
    Steps 6 and 7 of the Song builder (teacher-sb-core.js has the view and the draft), the page of a published song (Edit, Unpublish, Delete…), Export and the
    health line.
 

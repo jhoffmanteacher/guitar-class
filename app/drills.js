@@ -741,7 +741,7 @@ function sdCheckOff(key){
    so anything after it — a "No score —" note, a bonus line, a Song Journey
    link, a step-figure image — stays outside the rule. Cards without the phrase are returned untouched. */
 const GOT_IT_RE = /(You&#39;ve got it when:|You've got it when:|You’ve got it when:|Lo tienes cuando:)/;
-/* ── Rep counter (practice-chunks work order, 2026-09-19) ──
+/* ── Rep counter ──
    When the got-it-when BODY (not the whole step — a number earlier in the
    directions shouldn't trigger this; an In-Class Activity step, which is one
    line with no label, is read whole: wrapGotItWhen's

@@ -1,4 +1,4 @@
-/* ══ SONG FILES — song recordings behind the sign-in (2026-11-14) ═══════════
+/* ══ SONG FILES — song recordings behind the sign-in ═══════════
    The record-derived song files, and every new song, are not in the public
    audio/ folder. They are in the free Firestore
    database, in pieces, and only a signed-in account (a school account, with

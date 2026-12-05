@@ -69,7 +69,7 @@ let boardWhoOpen={};   // id -> true while that card's "Who" picker is open, so 
 // also repaints on its own (teacherRefreshStudents) while it's being read.
 let boardHelpOpen=false;
 let boardDragId=null;          // the id a drag is carrying — never in dataTransfer
-/* ── How the board is SHOWN (Jonathan, 2026-09-16) ──────────────────────
+/* ── How the board is SHOWN ─────────────────────────────────────────────
    Sorting here is the teacher's view and nothing else: it never writes, and
    students always read the course order the board holds. The `#N` on a card
    is its real position either way, so a descending view reads 9, 8, 7 …
@@ -833,7 +833,7 @@ function teacherBoardSetSort(key){ boardSortKey=key; renderTeacherActivities({ca
 function teacherBoardFlipDir(){ boardSortDir = boardSortDir==='desc' ? 'asc' : 'desc'; renderTeacherActivities({cached:true}); }
 function teacherBoardArchToggle(key, open){ boardArchOpen[key]=!!open; }
 
-/* ── Class activities: the list + tabbed detail (Layout A, 2026-11-08) ────
+/* ── Class activities: the list + tabbed detail ────
    The screen the tab opens on. LEFT, the list: a search box, six filters
    (Units — the default — / This week / Pinned / Kept in Today / Not dated /
    All)

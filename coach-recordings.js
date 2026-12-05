@@ -10,7 +10,7 @@
    (in coach-score.js; reached by coachClose / coachStopAll),
    coachFootText() in coach-core.js, and micRecFootSync() in app/save.js.
    ════════════════════════════════════════════════════════════════════ */
-/* ══════════ Consented mic recordings (2026-10-08) ══════════
+/* ══════════ Consented mic recordings ══════════
    Real classroom audio to tune the listening on. The Coach footer promises
    no sound is recorded or uploaded, and for anyone who doesn't say yes that
    stays exactly true: nothing here runs unless

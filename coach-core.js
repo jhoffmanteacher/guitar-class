@@ -119,7 +119,7 @@ const COACH_MAX_LISTEN_X  = 2.5;    // backstop: never listen past this × the n
    — a fraction of that, not the whole thing, so "tight" stays meaningfully
    stricter than merely "counted". */
 const COACH_PULSE_TIGHT_FRAC = 0.2;   // fraction of coach.beatMs counted as "tight" timing
-/* ── Timing forgiveness (2026-09-01) ──
+/* ── Timing forgiveness ──
    A note played at the right pitch is the right note, even when it lands
    off the pulse. Three separate knobs used to punish loose timing on top of
    the "On the beat" criterion that exists to talk about it:
@@ -579,7 +579,7 @@ function coachMicFailMsg(extraKey){
   return t(coachMicFailName === 'setup' ? 'coach.mic.failed' : 'coach.mic.unavailable');
 }
 
-/* ── Before the browser asks (2026-11-13, research-6 rec. 1) ──
+/* ── Before the browser asks ──
    Opened straight from Start, the browser's own "Allow microphone?" box
    has nothing on the page saying why. So, for a caller with a place for
    it (`ask.el`), coachAcquireMic asks the Permissions API first.
