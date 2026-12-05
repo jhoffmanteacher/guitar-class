@@ -152,6 +152,12 @@ C.requestAnimationFrame = fn => { const id = ++W.seq; W.rafs.push({ id, fn }); r
 C.cancelAnimationFrame = id => { W.rafs = W.rafs.filter(r => r.id !== id); };
 C.performance = { now: () => W.T };
 page.run('audioCtx = null');
+/* A private song (SONG FILES, app/songfiles.js; ca-35's Las Mañanitas is one) plays here as it does after its file
+   has loaded on this page: someone signed in and a blob: address for each listed file, so pcStart plays at once
+   instead of waiting on a download the stub page cannot make. The wait itself is not this tool's question
+   (tools/song-files-e2e.mjs walks it). SONG_FILE_HOST is read only by app/songfiles.js. */
+C.SONG_FILE_HOST = { user: () => ({ uid: 'metro-press-sim' }), db: () => null };
+page.run(`Object.keys(SONG_FILES).forEach(id => sfUrls.set(id, 'blob:sim/' + id))`);
 const need = ['pcStart', 'pcStop', 'pcSetSpeedTo', 'pcSetGuitar', 'pcSpeed3Html', 'pcLayout', 'caView', 'snipToggle', 'snipStop', 'snipSetTier', 'snipBarsAt', 'snipTimeAtBars', 'clickSub', 'snipLatency'];
 const gone = need.filter(n => !page.run(`typeof ${n} === 'function'`));
 if (gone.length) { console.error('metro-press-sim: the app has no ' + gone.join(', ')); process.exit(2); }
