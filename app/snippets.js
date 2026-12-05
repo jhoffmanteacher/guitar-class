@@ -2,8 +2,9 @@
    A class-activity step that drills four or eight bars of a song can play
    THOSE BARS of the real backing track, on a loop, right in the step —
    instead of sending the student to the Song Journey page and turning them
-   loose on the whole five-minute record. Without it, drilling the verse of
-   "the cure" means starting at the top of the song every time.
+   loose on the whole five-minute record. Drilling the verse of "the cure"
+   used to mean starting at the top of the song every time and hearing the
+   verse once.
 
    Nothing new is downloaded: this plays a WINDOW of the same mp3s the
    Journey page already uses. sw.js serves byte-Range requests for audio/
@@ -90,10 +91,12 @@ const SNIPPET_TRACKS = {
     beatsPerBar: 4,                     // felt beats per chord; one chord = one bar
     clickGain: 1.5,                     // in-song click 1.5x louder on this track
     durationSec: 297,                   // the fast file, so 1ak can catch a window past the end
-    // The first downbeat of the FAST FULL MIX (srcFull): see fileOffset
-    // below. Jonathan set it by ear on ca-30 at Normal with Guitar on
-    // (`?snipcal=1&mapshift=`): 0 was early, 10 a little late, 30 late,
-    // 5 "sounds good".
+    // Measured 2026-09-18 with ?snipcal=1 -> Find the first click, off the
+    // rhythm-down-metronome file's own first click. Since 2026-11-16 it is
+    // the first downbeat of the FAST FULL MIX (srcFull), unchanged in value:
+    // see fileOffset below. 0.565 until 2026-11-17, when Jonathan set it by ear
+    // on ca-30 at Normal with Guitar on (`?snipcal=1&mapshift=`): 0 was early,
+    // 10 a little late, 30 late, 5 "sounds good": so + 5 ms.
     anchor: 0.570,
     anchorVerified: true,
     /* PER-FILE OFFSETS (an exception to "one
@@ -195,10 +198,12 @@ const SNIPPET_TRACKS = {
      intro is simply never inside a window. Anchor is the fitted grid through
      clicks 24-344 (residual 17 ms rms), not a by-ear reading.
 
-     Audio: one Moises export set at both tiers, 128 and 100: full,
-     full-metronome and rhythm-down-metronome. The 128 rhythm-down-metronome
-     file is this set's export (163.16 s, sample-aligned), so the click does
-     not jump in volume when 🎸 is pressed with Metronome on. The plain rhythm-down at 128 is the original; its music matches this
+     Audio, 2026-09-23. One Moises export set at both tiers, 128 and 100:
+     full, full-metronome and rhythm-down-metronome. The 128 rhythm-down-
+     metronome file was REPLACED with this set's export (same name, same
+     163.16 s, sample-aligned): the earlier one had a click about half as
+     loud, so pressing 🎸 with Metronome on made the click jump in volume.
+     The plain rhythm-down at 128 is the original; its music matches this
      set's to within the click. All four 100 BPM files are Moises exports,
      208.80 s each and sample-aligned with one another. */
   'luna': {
@@ -239,12 +244,16 @@ const SNIPPET_TRACKS = {
 
   /* Sweet Child O' Mine counts at record speed, 4 to the bar; bar 1 is the
      first click, the top of the intro riff over D.
-     The full mixes are sample-aligned with the rhythm-down files (0.0 ms at
-     125, -0.9 ms at 100). The rhythm-down-metronome file at 125 and both
-     rhythm-down files at 100 come from this same Moises set, as Luna's do:
-     clicks within 15% of each other, music at the same level, so pressing
-     Guitar with Metronome on does not jump in volume. The 125 plain
-     rhythm-down is the original; its music matches this set's. */
+     Full mixes added 2026-09-27 from a newer Moises export: sample-aligned
+     with the rhythm-down files (0.0 ms at 125, -0.9 ms at 100; 445.65 s
+     against the old 445.57 s at 100). The first cut had a louder click
+     than the rhythm-down-metronome files and a quieter old 192k 100 BPM
+     rhythm-down, so pressing Guitar with Metronome on jumped in volume.
+     Fixed the same day the way Luna's was: rhythm-down-metronome at 125
+     and both rhythm-down files at 100 re-exported from this same Moises
+     set — sample-aligned with the full mixes, clicks within 15% of each
+     other, music at the same level. The 125 plain rhythm-down is the
+     original; its music matches this set's. */
   'sweet-child-o-mine': {
     src:              'audio/guns-n-roses-sweet-child-o-mine-backing-G-125bpm-440hz-rhythm-down.mp3',
     srcSlow:          'audio/guns-n-roses-sweet-child-o-mine-backing-G-100bpm-440hz-rhythm-down.mp3',
@@ -576,7 +585,8 @@ const SNIPPET_TRACKS = {
      are a near-silent lead-in; bar 1 is the first loud C#m, pulse 2 of the
      file (0.100 + 2 x 60/115 = 1.143 s). Five signs agree on that pulse: the
      first loud hit, the bass cell starts, every chord change, the strongest
-     accent and the final C#m (pulse 338, bar 113). The harmony is ONE 8-bar loop (one chord a bar: C#m C#m
+     accent and the final C#m (pulse 338, bar 113). Jonathan to confirm by ear
+     with ?snipcal=1. The harmony is ONE 8-bar loop (one chord a bar: C#m C#m
      B B F#m F#m A B), the bass agreeing on 93% of the pulses. Song map in
      these bars, read off the loop and the mid-band (voice) energy: band
      alone 1-16, singing from about 18 to 49, band alone to 65, singing from
@@ -594,9 +604,10 @@ const SNIPPET_TRACKS = {
     anchorVerified: true,
     defaultSlow: true,
   },
-  /* Smells Like Teen Spirit — Nirvana (the record — the music-video
-     audio, 278.4 s). Unlike the other uploaded records this one HAS a Guitar
-     toggle: the guitar-out mix was made here, not in Moises — Demucs htdemucs_6s split the record, and the
+  /* Smells Like Teen Spirit — Nirvana (Jonathan uploaded the record — the
+     music-video audio, 278.4 s — 2026-10-25). Unlike the other uploaded
+     records this one HAS a Guitar toggle: the guitar-out mix was made here,
+     not in Moises — Demucs htdemucs_6s split the record, and the
      `rhythm-down` file is the record minus the guitar stem (sample-aligned
      with the full mix, 0 ms; both scaled by 0.97 for headroom, so the
      toggle does not jump in level). The solo's lead guitar is mostly in the
@@ -783,18 +794,19 @@ const SNIPPET_TRACKS = {
       238.931,
     ],
   },
-  /* Stand By Me — Ben E. King (Play Along card ca-77). The RECORD, ONE file and no slow tier, like a built song
-     (the browser slows the one file): the card's four stops are this file at 0.65 / 0.85 / 0.9 / 1, pitch held
-     (ONE-FILE SPEEDS, app/cards.js; checks.mjs 1ak ONE-FILE TRACKS). The file is byte for byte the stored copy of
-     the built song sb-standbyme (its Song builder Export: levelled to the cure, +5.39 dB, 192k, -0.9 cents), listed
+  /* Stand By Me — Ben E. King (Play Along card ca-77, 2026-12-03; Jonathan: "definitely stand by me", and "stand by
+     me is on the site already"). The RECORD, ONE file and no slow tier, like a built song (Jonathan, 2026-11-14: "the
+     browser slows the one file"): the card's four stops are this file at 0.65 / 0.85 / 0.9 / 1, pitch held (ONE-FILE
+     SPEEDS, app/cards.js; checks.mjs 1ak ONE-FILE TRACKS). The file is byte for byte the stored copy of his built song
+     sb-standbyme (his Song builder Export of 2026-12-03: levelled to the cure, +5.39 dB, 192k, -0.9 cents), listed
      under an id of its own so that nothing the Song builder does to the built song (Edit, Unpublish, Delete, a new
-     Import) can delete or replace the file this card plays, and so the built song stays on the Songs page (an audio
-     id on SONG_FILES would take it off: bsKeep, app/builtsongs.js). PRIVATE (app/songfiles.js); never in audio/.
-     The anchor and the beat map are the built song's, exactly (song.anchor, song.barTimes: 88 downbeats, one per
-     bar of the chart, as its Song builder export has them), 4/4 at 120. ONE MORE, the 89th: where bar 88 ends,
-     176.927 = 174.921 plus the built song's average bar ((174.921 - 0.401) / 87), the very line snippetWindow()
-     extends to past the last listed downbeat, so the coded card ends bar 88 where the built song's card does (1bf
-     wants the last bar's far edge listed; it is the site's own extension written down, not a new measurement). */
+     Import) can delete or replace the file this card plays, and so the built song stays on the Songs page (an audio id
+     on SONG_FILES would take it off: bsKeep, app/builtsongs.js). PRIVATE (app/songfiles.js); never in audio/.
+     The anchor and the beat map are his file's, exactly (song.anchor, song.barTimes: 88 downbeats, one per bar of
+     the chart, as his Song builder export has them), 4/4 at 120. ONE MORE, the 89th: where bar 88 ends, 176.927 =
+     174.921 plus his map's average bar ((174.921 - 0.401) / 87), the very line snippetWindow() extends to past the last
+     listed downbeat, so the coded card ends bar 88 where the built song's card does (1bf wants the last bar's far edge
+     listed; it is the site's own extension written down, not a new measurement). */
   'stand-by-me': {
     src:     'private:ben-e-king-stand-by-me-backing-g-120bpm-440hz-full',
     trackBpm: 120,
@@ -815,28 +827,28 @@ const SNIPPET_TRACKS = {
       160.961, 162.941, 164.921, 166.901, 168.921, 170.921, 172.941, 174.921, 176.927,
     ],
   },
-  /* Bad Moon Rising — Creedence Clearwater Revival (Play Along card ca-78). The RECORD, ONE file and no slow tier,
-     like 'stand-by-me' above (ONE-FILE SPEEDS, app/cards.js: this file at 0.65 / 0.85 / 0.9 / 1, pitch held;
-     checks.mjs 1ak ONE_FILE_CODED_TRACKS). PRIVATE (app/songfiles.js); never in audio/. The file: the upload, one
-     gain to the cure (+1.86 dB, -12.51 LUFS), -1 dBFS ceiling, 192k CBR, 48 kHz, nothing trimmed or stretched (made
-     by tools/new-playalong.mjs --built's levelling, then named for the list). Tuning -5.7 cents from A=440
-     (tools/playalong-measure.py; left alone, under 10). It SOUNDS in D: the chart's "tuning down a whole step" is
-     how the band fingered it, so the class's open D, A and G fit the record as it is.
+  /* Bad Moon Rising — Creedence Clearwater Revival (Play Along card ca-78, 2026-12-03; Jonathan uploaded the record
+     and a chord chart for Unit 4, and said "i'd prefer to make as few different tracks as possible in
+     addition to original mp3"). The RECORD, ONE file and no slow tier, like 'stand-by-me' above (ONE-FILE SPEEDS, app/cards.js:
+     this file at 0.65 / 0.85 / 0.9 / 1, pitch held; checks.mjs 1ak ONE_FILE_CODED_TRACKS). PRIVATE (app/songfiles.js);
+     never in audio/. The file: his upload, one gain to the cure (+1.86 dB, -12.51 LUFS), -1 dBFS ceiling, 192k CBR,
+     48 kHz, nothing trimmed or stretched (made by tools/new-playalong.mjs --built's levelling, then named for the list).
+     Tuning -5.7 cents from A=440 (tools/playalong-measure.py; left alone, under 10). It SOUNDS in D: the chart's
+     "tuning down a whole step" is how the band fingered it, so the class's open D, A and G fit the record as it is.
 
      Counted in 4 at about 179 a minute (the steadiest pulse 179.45; this map's average 179.25), the A and G of each
-     verse line two beats each. The record DRIFTS (the pulse's phase moves 48 ms across the song:
-     playalong-measure.py says STOP for a grid), so it carries a BEAT MAP: librosa's beat tracker on the whole mix
-     (397 beats), each beat snapped to the nearest onset peak within 40 ms, then smoothed by a straight-line fit
-     over the nine beats around it; every 4th beat from the first is a downbeat; then the whole map moved 35 ms
-     earlier, where tools/beat-audit.py's three bands put the record against it (-31 / -37 / -35 ms before; +4 / -3
-     / -7 ms after, 0 counted lines, 97 of 100 bars measured). Which beat is 1 came from the chords: the A of every
-     verse line and every chord of the chorus starts on a multiple of four beats from the first (chroma per beat).
-     Bar 1 is the first loud D of the intro riff (0.425 s). Song map in these bars, from the chords and the
-     voice-band strip: intro 1-4, verse 1 5-20, chorus 21-28, verse 2 29-44, chorus 45-52, solo 53-68 (two verse
-     lines, then the chorus), verse 3 69-84, chorus 85-92, outro 93-100 (the chorus once more; bar 100 is the last
-     D, struck once and left to ring to the end of the file). The 101st entry, 134.321, is not a measured downbeat:
-     bar 100's far edge, the last measured downbeat plus the average of the last eight bars (1.343 s), so the last
-     chord has an end (1bf). */
+     verse line two beats each. The record DRIFTS (the pulse's phase moves 48 ms across the song: playalong-measure.py
+     says STOP for a grid), so it carries a BEAT MAP: librosa's beat tracker on the whole mix (397 beats), each beat
+     snapped to the nearest onset peak within 40 ms, then smoothed by a straight-line fit over the nine beats around
+     it; every 4th beat from the first is a downbeat; then the whole map moved 35 ms earlier, where
+     tools/beat-audit.py's three bands put the record against it (-31 / -37 / -35 ms before; +4 / -3 / -7 ms after,
+     0 counted lines, 97 of 100 bars measured). Which beat is 1 came from the chords: the A of every verse line
+     and every chord of the chorus starts on a multiple of four beats from the first (chroma per beat). Bar 1 is the
+     first loud D of the intro riff (0.425 s). Song map in these bars, from the chords and the voice-band strip: intro
+     1-4, verse 1 5-20, chorus 21-28, verse 2 29-44, chorus 45-52, solo 53-68 (two verse lines, then the chorus),
+     verse 3 69-84, chorus 85-92, outro 93-100 (the chorus once more; bar 100 is the last D, struck once and left to
+     ring to the end of the file). The 101st entry, 134.321, is not a measured downbeat: bar 100's far edge, the last
+     measured downbeat plus the average of the last eight bars (1.343 s), so the last chord has an end (1bf). */
   'bad-moon-rising': {
     src:     'private:creedence-clearwater-revival-bad-moon-rising-backing-d-179bpm-440hz-full',
     trackBpm: 179,
@@ -859,29 +871,29 @@ const SNIPPET_TRACKS = {
       134.321,
     ],
   },
-  /* Highway to Hell — AC/DC (Play Along card ca-79). The RECORD, ONE file and no slow tier, like Stand By Me
-     (ONE-FILE SPEEDS, app/cards.js: the card's four stops are this file at 0.65 / 0.85 / 0.9 / 1, pitch held;
-     checks.mjs 1ak ONE_FILE_CODED_TRACKS). PRIVATE (app/songfiles.js); never in audio/. THE PITCH. The band tuned
-     down, so Jonathan's chord chart names the shapes (A, D, G, E) while the record sounds lower, but not a whole
-     half step: measured on the guitars (the stereo sides; spectral peaks over the whole song, a circular mean) the
-     record sits about 50 cents above Ab at A = 440, a quarter tone under A (tools/playalong-measure.py reads -43
+  /* Highway to Hell — AC/DC (Play Along card ca-79, 2026-12-03; Jonathan uploaded the record and his chord
+     chart, and asked: "transpose highway to hell up to A"). The RECORD, ONE file and no slow tier, like Stand By Me
+     (ONE-FILE SPEEDS, app/cards.js: the card's four stops are this file at 0.65 / 0.85 / 0.9 / 1, pitch held; checks.mjs
+     1ak ONE_FILE_CODED_TRACKS). PRIVATE (app/songfiles.js); never in audio/.
+     THE PITCH. The band tuned down, so the chart names the shapes (A, D, G, E) while the record sounds lower, but not a
+     whole half step: measured on the guitars (the stereo sides; spectral peaks over the whole song, a circular mean)
+     the record sits about 50 cents above Ab at A = 440, a quarter tone under A (tools/playalong-measure.py reads -43
      cents from A on the whole mix, where the drums' own pitches pull it toward 0 in the verses). So the shift that
      lands it on A at 440 is +50 cents, not +100: rubberband (ffmpeg's filter, formants held, timing held), the same
-     filter tools/new-playalong.mjs shifts with. On the copy: the guitars read +0.1 cents from A = 440, the whole
-     mix +0.6 (playalong-measure.py); the onsets sit 1.2 to 1.5 ms from the upload's (the 40 s high-passed waveform
-     check cannot be used across a 50-cent shift: it read -24 ms on a copy whose onsets moved under 2 ms); the same
-     9,937,955 samples. Then one gain to the cure (-1.76 dB, tools/loudness.py's level and limiter), 192k constant
-     bitrate, 48 kHz. The listed bytes (SONG_FILES) are the file as the project folder keeps it: it put a 5,822-byte
-     ID3 tag (a provenance note) in front of the same audio frames when the file was saved there, and that is the
-     file uploaded. THE BEAT MAP (a 1979 band with no click: about 112 a minute in the guitar-alone intro, 114 to
-     117 after). Bars 1-4, the guitar alone: fitted to the riff's sixteen hits (the pushes on the ands of 3 and 4),
-     111.8 a minute. From bar 5 (9.648 s, the drums come in on beat 1): librosa's beat tracker on the whole mix,
-     each beat snapped to the nearest onset (35 ms), then a robust straight-line fit over 13 beats; every fourth
-     beat a downbeat. Which beat is 1 came from the chords: the riff's G and A, the E before each chorus and every
-     chorus A land on it, each pushed in on the and of 4 the beat before. Bar 1 (1.054 s) is the first beat 1: the
-     record opens with three A hits on the and of 3, 4 and the and of 4 of a bar the file does not hold. The 100th
-     entry, 205.935, is bar 99's far edge (the last A rings to 207.0 s). Counted in 4; trackBpm 116 is the average
-     from bar 5 on. */
+     filter tools/new-playalong.mjs shifts with. On the copy: the guitars read +0.1 cents from A = 440, the whole mix
+     +0.6 (playalong-measure.py); the onsets sit 1.2 to 1.5 ms from the upload's (the 40 s high-passed waveform check
+     cannot be used across a 50-cent shift: it read -24 ms on a copy whose onsets moved under 2 ms); the same 9,937,955
+     samples. Then one gain to the cure (-1.76 dB, tools/loudness.py's level and limiter), 192k constant bitrate, 48 kHz.
+     The listed bytes (SONG_FILES) are the file as the project folder keeps it: it put a 5,822-byte ID3 tag (a
+     provenance note) in front of the same audio frames when the file was saved there, and that is the file uploaded.
+     THE BEAT MAP (a 1979 band with no click: about 112 a minute in the guitar-alone intro, 114 to 117 after). Bars 1-4,
+     the guitar alone: fitted to the riff's sixteen hits (the pushes on the ands of 3 and 4), 111.8 a minute. From bar 5
+     (9.648 s, the drums come in on beat 1): librosa's beat tracker on the whole mix, each beat snapped to the nearest
+     onset (35 ms), then a robust straight-line fit over 13 beats; every fourth beat a downbeat. Which beat is 1 came
+     from the chords: the riff's G and A, the E before each chorus and every chorus A land on it, each pushed in on the
+     and of 4 the beat before. Bar 1 (1.054 s) is the first beat 1: the record opens with three A hits on the and of
+     3, 4 and the and of 4 of a bar the file does not hold. The 100th entry, 205.935, is bar 99's far edge (the last A
+     rings to 207.0 s). Counted in 4; trackBpm 116 is the average from bar 5 on. */
   'highway-to-hell': {
     src:     'private:ac-dc-highway-to-hell-backing-a-116bpm-440hz-full',
     trackBpm: 116,
@@ -1007,8 +1019,8 @@ function snippetSrc(tr, slow, guitar){
    The twin is never trusted until it has proved itself: twinReady() wants it
    on the right file, playing, buffered and within TWIN_READY_SEC of the
    audible element. Until then (first seconds of a play, slow Wi-Fi, just after
-   a lap seek) the caller takes the reload path, so the worst case is a short
-   gap.
+   a lap seek) the caller takes the old reload path, so the worst case is what
+   the cards did before.
    Kept in step by RATE, not by seeking: a seek on an mp3 lands late by a few
    tens of milliseconds, so seeking to "fix" a small gap just makes another
    one. A twin a little behind runs a little fast (at most 5%, it is muted)

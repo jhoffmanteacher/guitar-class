@@ -482,8 +482,9 @@ function celebrateModuleComplete(seg){
     setTimeout(()=>el.remove(), 1900);
   });
 }
-/* Drives the 🏆 module-complete badge — and throws the confetti from it the
-   moment the current module flips to complete. */
+/* The 8-segment module strip is gone (the Set pills live in its rail slot
+   now), but this still drives the 🏆 module-complete badge — and throws the
+   confetti from it the moment the current module flips to complete. */
 function renderProgressStrip(){
   let currentInfo = null;
   const firstRender = Object.keys(_moduleStripStates).length === 0;
