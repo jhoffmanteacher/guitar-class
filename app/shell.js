@@ -81,7 +81,7 @@ async function submitIssueReport(){
   if(status){ status.textContent = ''; status.className = 'issue-status'; }
   /* No retryable timeout here. add() can't be cancelled: on a stalled network
      it stays queued and lands once the connection is back, so a "couldn't
-     send — try again" after 10 s used to turn the student's second press into
+     send — try again" after 10 s would turn the student's second press into
      a duplicate report. Instead the button stays disabled (one send per open
      form) and after 10 s the status says it is still on its way. Only a real
      rejection — nothing written — re-enables it. `cancelled`: this form was
@@ -113,7 +113,7 @@ async function submitIssueReport(){
     if(ta) ta.disabled = true;
     if(btn) btn.remove();
     /* Cancelled by closeIssueModal(): closing and reopening inside the 2.2 s
-       used to have this close the NEW form and lose what was typed. Armed
+       would otherwise close the NEW form and lose what was typed. Armed
        only while this send's own form is still up, for the same reason. */
     clearTimeout(_issueCloseTimer);
     if(ta && document.contains(ta)) _issueCloseTimer = setTimeout(closeIssueModal, 2200);
@@ -294,14 +294,13 @@ function isModuleGateLocked(moduleNum){
 // carve-out.
 //
 // The gate is a HIGH-WATER MARK, not a live derivation: once a student has
-// worked in a set it never re-locks. Previously this was computed purely from
-// current state, so demoting one skill back to "still working on it" re-locked
-// the FOLLOWING set even when that set was already finished — the checklist's
-// two columns are a deliberate toggle pair, so that's an invited action (and a
-// trackpad mis-tap does it). A single tap in Set 1 could hide a completed Set 2
-// behind a lock while Sets 3 and 4 stayed open, and activateSet's backstop then
-// refused to reopen it. Punishing honest self-correction is exactly backwards —
-// we want students marking "still working on it" freely.
+// worked in a set it never re-locks. Computed purely from current state, demoting
+// one skill back to "still working on it" would re-lock the FOLLOWING set even
+// when that set was already finished — the checklist's two columns are a
+// deliberate toggle pair, so that's an invited action (and a trackpad mis-tap
+// does it). A single tap in Set 1 could hide a completed Set 2 behind a lock
+// while Sets 3 and 4 stayed open, and activateSet's backstop would refuse to
+// reopen it. Students must be free to mark "still working on it".
 function isSetLocked(w){
   if(!w) return true;
   if(w.locked || w.comingSoon) return true;          // static/unbuilt stays locked for everyone
@@ -353,14 +352,14 @@ function isSetPeeking(wid){
    set id: `${setId}-${station}-sec…` for a step's response and
    `practice-${skillId}` for a checklist practice quiz, and a skill id opens
    with its set id — so a peeked panel's id is a prefix of every key written
-   from inside it. Until 2026-10-01 the three response writers
-   (onResponseChange, onStepMcSelect, onPracticeMcSelect) had no guard at
-   all, despite the comment above: a student locked out of Module 3 could
-   open its read-only preview, tap a graded quiz choice, and the answer was
-   saved to their progress under a Module 3 key. It unlocked nothing
-   (hasProgressIn reads skills and completed steps, both guarded), but it
-   left response keys in a module "nobody had reached", which is the
-   assumption every mid-year content edit rests on. */
+   from inside it. The three response writers (onResponseChange,
+   onStepMcSelect, onPracticeMcSelect) check it: without the guard a student
+   locked out of Module 3 could open its read-only preview, tap a graded quiz
+   choice, and the answer would be saved to their progress under a Module 3
+   key. It would unlock nothing (hasProgressIn reads skills and completed
+   steps, both guarded), but it would leave response keys in a module
+   "nobody had reached", which is the assumption every mid-year content edit
+   rests on. */
 function isPeekedResponseKey(key){
   const k = String(key || '').replace(/^practice-/, '');
   return Array.from(document.querySelectorAll('.week-panel.set-peek'))
@@ -368,7 +367,7 @@ function isPeekedResponseKey(key){
 }
 
 // Tiny transient toast for gate hints — makes its own element and self-dismisses.
-/* `action` (optional, 2026-11-25, the song help pop-up's "Help", app/songhelp.js): { label, onClick } adds one small
+/* `action` (optional, the song help pop-up's "Help", app/songhelp.js): { label, onClick } adds one small
    button after the text and keeps the toast up for GATE_TOAST_ACTION_MS; the button goes when the toast hides, so a
    hidden toast leaves nothing to tab to or click. */
 let _gateToastTimer = null;
@@ -431,8 +430,8 @@ async function onModuleChange(moduleNum, restoreSetId, opts){
       lastModuleNum = prevModuleNum; lastSetId = prevSetId;
       const sel = document.getElementById('module-select');
       if(sel) sel.value = prevModuleNum;
-      /* Say something. Swallowing the rejection removed the only signal a
-         student used to get here (the global unhandledrejection banner), and
+      /* Say something. Swallowing the rejection would remove the only signal a
+         student gets here (the global unhandledrejection banner), and
          on the very first render there is no module already on screen to fall
          back to — so without this they'd sit looking at an empty pane with no
          explanation and no retry. Re-picking the same module in the dropdown
@@ -574,8 +573,8 @@ function resumeSongPick(){
 function renderResumeCard(){
   const host = document.getElementById('resume-card');
   if(!host || _resumeCardClosed) return;
-  // The single source of truth for "should this show at all" now lives
-  // HERE (item 2f), not just in renderClassActivities' own caller guard —
+  // The single source of truth for "should this show at all" lives
+  // HERE, not just in renderClassActivities' own caller guard —
   // a boot-time call (restoreLastSet) fires independently of that render
   // pass and would otherwise show the card out from under a Today hero the
   // very first time the page loads. caStartHereId is null exactly when
@@ -646,7 +645,7 @@ function renderPills(moduleNum){
   // 4+ sets: compact the buttons so they still fit on one rail row
   c.classList.toggle('wp-many', sets.length>3);
   // 3+ sets: each button shows just the set's NUMBER, in both languages
-  // (2026-10-12). Measured at 1366×657: "Unidad 3" needs ~70px, so three or
+  // Measured at 1366×657: "Unidad 3" needs ~70px, so three or
   // four Spanish buttons wrapped the 219px row onto a second line, and so
   // did three English ones as soon as a set showed its "· 3/7" — the row
   // grew 44 → 92px and pushed Module review below the rail. Two-set modules
@@ -734,7 +733,7 @@ function renderPills(moduleNum){
       btn.onclick=()=>{ leaveTopPanelForSet(); lastSetId=w.id; activateSet(w.id); saveProgress(); };
       // "Set 2" says nothing about what's in it — the set's own subtitle
       // ("Reading chord diagrams · Am and Em · First strumming") as the
-      // hover tooltip (item 7). Locked pills keep their unlock hint above.
+      // hover tooltip. Locked pills keep their unlock hint above.
       // A number-only button leads it with the set's name.
       const sub = w.subtitle ? tf(w, 'subtitle') : '';
       if(sub || numOnly) btn.title = named(sub);
@@ -767,7 +766,7 @@ function renderPills(moduleNum){
 }
 
 window.addEventListener('pagehide', function(){ if(_dirtyKeys.size){ clearTimeout(saveTimer); flushSave(); } });
-/* Back online (2026-10-12): flushSave gives up after SAVE_MAX_AUTO_RETRIES
+/* Back online: flushSave gives up after SAVE_MAX_AUTO_RETRIES
    ("Not saving") and the queued categories wait for the student's next
    action — which may never come, and the first save after the Module 4/5
    swap is a transaction, which fails offline rather than queueing. Re-arm
@@ -779,8 +778,7 @@ window.addEventListener('pagehide', function(){ if(_dirtyKeys.size){ clearTimeou
    A save already on its way when the Wi-Fi comes back has taken the dirty set with it, so there is nothing to
    re-arm YET: if that save then fails (it started offline; it may be the last automatic retry, which ends in
    "Not saving"), it puts its categories back, and they are re-armed here once it has settled (_flushP never
-   rejects). Before 2026-11-16 this case waited for the student's next action (tools/save-loop.mjs, the old
-   K-online-retry entry). */
+   rejects). tools/save-loop.mjs covers this case (the K-online-retry entry). */
 window.addEventListener('online', function(){
   if(!currentUser) return;
   if(_dirtyKeys.size){ queueSave(); return; }
@@ -841,7 +839,7 @@ function activateSet(id, opts){
   // is simpler than tracking which set each key belongs to.
   // Not when the set asked for is the one already open (its pill, a rail
   // link to it, "Show me where"): nothing goes out of sight, and the student
-  // is still using the round or the tab line (review R1-6). The Card Deck and
+  // is still using the round or the tab line. The Card Deck and
   // Ear Spark rounds: the set panels only, so showApp's boot-time call never
   // resets a round already started on In-Class Activities.
   const stayingHere = stayingOnSet;
@@ -872,8 +870,8 @@ function activateSet(id, opts){
   // though — showApp()'s boot-time restore calls activateSet() on the
   // student's last set/review regardless of which page is on top, so
   // landing on In-Class Activities (or Songs, My progress, a live quiz…)
-  // used to pop this reminder in the background before the student had
-  // asked to see the review at all (Jonathan, 2026-09-17). Stash it and let
+  // would pop this reminder in the background before the student had
+  // asked to see the review at all. Stash it and let
   // syncExploreNav() fire it once that page closes and the review is
   // genuinely on screen, instead of dropping it.
   if(isMr){
@@ -894,8 +892,8 @@ function activateSet(id, opts){
    students. Changing it would buy nothing and break all three. */
 const LESSON_TAB = 'station-b';
 function activeWeekPanel(){ return document.querySelector('.week-panel.active'); }
-/* The lesson's rail sub-label was a hardcoded "Watch · Listen · Practice"
-   while the set's own panel header could say something else — Module 1 Set 1
+/* The lesson's rail sub-label is not a fixed "Watch · Listen · Practice",
+   because the set's own panel header can say something else — Module 1 Set 1
    reads "…Reflect" (nothing is played in that set; the skills are all "I can
    describe…"), and Module 9 Set 1 reads "Where do I start?". Both are
    deliberate, so mirror the set's own wording instead of flattening it: take
@@ -1022,19 +1020,16 @@ function syncRailStations(){
        replacing #week-panels while the rail and header stay put, so a
        student can hop between them the way they hop between sets.
      overlay: true (Games) — takes the whole viewport, covering rail and
-       header. Jonathan asked for this on 2026-07-28, the day after the three
-       screens were unified: the arcade is a place you go, not a page you
-       browse, and the rail's practice scaffolding is noise once you're
-       playing.
+       header: the arcade is a place you go, not a page you browse, and the
+       rail's practice scaffolding is noise once you're playing.
    Anything new in this group joins the table below and picks one of those two,
    rather than inventing a third.
 
-   Keep practicing (#keep-practicing) and Daily Review (#daily-review) used
-   to have their own rows here — they're sections inside My progress instead
-   since 2026-09-12 (Today-first work order, Phase 2, nav collapse). Their
+   Keep practicing (#keep-practicing) and Daily Review (#daily-review) have
+   no rows here — they're sections inside My progress. Their
    hashes stay in EXPLORE_HASHES below as redirects to #my-progress (an old
    bookmark or Journey link still has to resolve), which is why they're not
-   EXPLORE_PAGES rows any more: nothing opens a screen by those names now. */
+   EXPLORE_PAGES rows: nothing opens a screen by those names. */
 const EXPLORE_PAGES = [
   { hash: '#games',           screen: 'games-screen',           btn: 'games-btn', overlay: true },
   { hash: '#songs',           screen: 'songs-screen',           btn: 'songs-hub-btn' },
@@ -1043,7 +1038,7 @@ const EXPLORE_PAGES = [
   /* The second overlay, and the one place the choice isn't about browsing
      comfort: a student answering a live question must not be able to
      half-see (or mis-tap into) the set panels underneath. */
-  // No rail button (removed 2026-09-29): students reach it from the invite
+  // No rail button: students reach it from the invite
   // and the banner live-quiz.js puts up while a game is on.
   { hash: '#live-quiz',       screen: 'live-quiz-screen',       btn: null, overlay: true },
 ];
@@ -1069,7 +1064,7 @@ function syncExploreNav(){
   // in the meantime shouldn't get surprised by it.
   // The hash check matters: routeExploreHash() closes the old page BEFORE
   // opening the new one, so going In class → Songs passes through a moment
-  // with nothing open and used to pop the reminder over Songs (2026-10-05).
+  // with nothing open and would pop the reminder over Songs.
   // The hash is already the destination by then, so only fire when it is
   // the practice view itself.
   if(!open && pendingMrAssessModule !== null && exploreHashBase(location.hash) === ''){
@@ -1095,7 +1090,7 @@ function syncExploreNav(){
   if(inColumn !== wasOpen) scrollPane().scrollTo({ top: inColumn ? 0 : practiceScrollTop });
   /* Full screen belongs to an open card on In class (caSongFullscreen, caToggleFullscreen, app/activities-2.js).
      Leaving that page any other way than its own buttons (the browser's Back from a play-along opened on Songs, a
-     pin or a Level up) left the page in full screen with no Exit button, only Esc (Friday check 2026-11-23).
+     pin or a Level up) would leave the page in full screen with no Exit button, only Esc.
      So: off In class, leave it. Read from the HASH, not the open screen: a tap asks for full screen and then routes
      to '#class-activities/<id>', and routeExploreHash() closes the old page before opening the new one, so a sync in
      that gap sees no page open but already the card's hash; it must not cancel the full screen the tap asked for.
@@ -1105,7 +1100,7 @@ function syncExploreNav(){
     try { document.exitFullscreen().catch(() => {}); } catch(e) { /* an old browser: nothing to leave */ }
   }
   /* The slim / wide menu for a student with no saved choice (railAutoSync,
-     app/audio-ui.js; Look 1, Part 5). Modules = no page open and no explore
+     app/audio-ui.js). Modules = no page open and no explore
      hash: routeExploreHash() closes the old page before opening the new one,
      and the hash is already the destination, so going In class → Songs
      never passes through the wide menu. A hash that is not a page
@@ -1127,10 +1122,9 @@ function syncExploreNav(){
 
 /* ── Back-button history for the explore pages ─────────────────────────────
    Opening a page pushes ONE history entry; the on-page ✕ / "Back to practice"
-   walks back through every entry this visit pushed. Before this, closing a
-   page *pushed* an empty '#' on top of the entry that had opened it, so the
-   student's next Back tap re-opened the page they had just closed — the
-   "Back doesn't take me to the page I was on" bug.
+   walks back through every entry this visit pushed. Closing a page must not
+   *push* an empty '#' on top of the entry that opened it, or the student's
+   next Back tap would re-open the page they had just closed.
 
    The depth rides along in history.state rather than in a module-level
    counter, so it stays honest when the student mixes the browser's own
@@ -1161,8 +1155,8 @@ function exitExploreHash(){
    An overlay sits on top of whatever was showing — In class, Songs, My
    progress or a lesson — so its own exit button goes back ONE entry, not all
    the way to the lesson. exitExploreHash() walks back every entry, which is
-   right for "Back to practice" but sent "Main site" from In class → Games to
-   a lesson the student wasn't on (2026-11-02). Rail jumps that must land on
+   right for "Back to practice" but would send "Main site" from In class → Games
+   to a lesson the student wasn't on. Rail jumps that must land on
    the lesson (leaveTopPanelForSet) still use the full exit. */
 function exitOverlayHash(){
   if(exploreDepth() > 0){ history.back(); return; }   // async: popstate → routeExploreHash()
@@ -1171,7 +1165,7 @@ function exitOverlayHash(){
 
 /* The pages a gated student may still open — In-Class Activities and Live
    quiz. In class is the rail's one data-gate="keep" button (checks.mjs 1aa);
-   Live quiz has no rail button (2026-09-29) and is reached from its invite
+   Live quiz has no rail button and is reached from its invite
    and banner. A new gate-open page needs its rail button tagged keep. */
 const GATE_OPEN_HASHES = ['#class-activities', '#live-quiz'];
 
@@ -1191,11 +1185,11 @@ function exploreHashBase(h){
   const i = (h || '').indexOf('/');
   return i === -1 ? (h || '') : h.slice(0, i);
 }
-/* Which menu a hash asks for (railAutoSync, Look 1, Part 5): 'wide' on
+/* Which menu a hash asks for (railAutoSync): 'wide' on
    Modules (''), 'slim' on a page in EXPLORE_PAGES (or an old alias that
    redirects to My progress), null for anything else. #search is a panel over
    the page under it and a foreign hash (#main-content) is no page change, so
-   null means "leave the menu as it is": opening Search on Modules used to
+   null means "leave the menu as it is": opening Search on Modules would
    fold the module and set picker away. */
 function railHashMode(base){
   if(base === '') return 'wide';
@@ -1216,8 +1210,7 @@ function routeExploreHash(){
   // must fall through untouched — otherwise it would close every explore
   // panel + search out from under whatever the student was reading.
   if(!EXPLORE_HASHES.includes(h)) return;
-  /* Keep practicing / Daily Review folded into My progress 2026-09-12
-     (Today-first work order, Phase 2) — kept in EXPLORE_HASHES only so an
+  /* Keep practicing / Daily Review are folded into My progress — kept in EXPLORE_HASHES only so an
      old bookmark or Journey link still resolves, onto the merged page
      instead of a retired standalone one. Canonicalized before everything
      below (the gate check, the dedup guard, the scroll stash) so either
@@ -1241,17 +1234,14 @@ function routeExploreHash(){
     if(!leavingQuiz) gateToast(t('gate.activityFirst'));
     /* Land back on whatever gate-open hash was already showing (an open
        activity's own #class-activities/ca-N, tail included) rather than
-       always the bare page — tapping a greyed-out (but still clickable) rail
-       button used to reset to bare #class-activities every time, which stops
-       the band, collapses a revealDelay tab and resets a paged tab even when
-       the student never left the activity they were reading. Found
-       2026-09-26.
+       always the bare page — resetting to bare #class-activities on a tap of a
+       greyed-out (but still clickable) rail button stops the band, collapses a
+       revealDelay tab and resets a paged tab even when the student never left
+       the activity they were reading.
        Only ever back to In-Class Activities, NEVER to #live-quiz: closing
        the quiz routes here, so returning to the last gate-open hash
-       reopened the quiz, and a gated student who had joined a game could
-       not get back to their activities at all — game over or not
-       (Jonathan, 2026-09-29, "the live quiz locks people out of
-       activities even when there is no quiz going on"). */
+       would reopen the quiz, and a gated student who had joined a game could
+       not get back to their activities at all — game over or not. */
     const back = exploreHashBase(lastRoutedHash) === '#class-activities' ? lastRoutedHash : '#class-activities';
     history.replaceState(null, '', location.pathname + location.search + back);
     routeExploreHash();
@@ -1324,7 +1314,7 @@ document.querySelector('.skip-link')?.addEventListener('click', e => {
 /* routeExploreHash is registered for hashchange and popstate at the END of this script (beside the sign-in
    registration), not here: it calls functions from the whole file (songsClosePanel, openSongsScreen…), and with
    the file cut into parts a Back button or a # link pressed while the later parts were still loading threw
-   "songsClosePanel is not defined" (tools/slow-load.mjs, 5 of 5 loads; 2026-11-11). */
+   "songsClosePanel is not defined" (tools/slow-load.mjs). */
 
 /* "Practice" nav item: leave whatever explore page or panel is open and
    return to the practice view. Reuses the existing close-all helper. */
@@ -1345,7 +1335,7 @@ function returnToPractice(){
   if(!fromExplore) scrollPaneTop(true);
 }
 
-/* Set/review panels are now built per-module, on demand, by
+/* Set/review panels are built per-module, on demand, by
    ensureModuleRendered() (defined near the top of this file). */
 
 function buildComingSoon(w){
@@ -1359,8 +1349,7 @@ function buildComingSoon(w){
 
 function buildSet(w){
   // Compact eyebrow line — "Set N" pill, topic, Print — carries identity;
-  // skill bullets and the song-thread link fold behind "About this set"
-  // (the old "I CAN…" objective line is no longer shown).
+  // skill bullets and the song-thread link fold behind "About this set".
   const printBtn = `<button type="button" class="print-set-btn" onclick="printSet()" title="${escAttr(t('btn.printSetTitle'))}" aria-label="${escAttr(t('btn.printSet'))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg></button>`;
   const setTag = w.title ? `<span class="obj-set-tag" data-i18n-setlabel="${escAttr(w.title)}" translate="no">${escHtml(tSetLabel(w.title))}</span>` : '';
   const titleSpan = w.unit ? `<span class="set-eyebrow-title" role="heading" aria-level="2">${tf(w,'unit')}</span>` : '';
@@ -1399,10 +1388,9 @@ function buildSet(w){
       })()
     : '';
   /* The set's subtitle ("Reading chord diagrams · Am and Em · First
-     strumming") opens the About panel (navigability work order 2026-09-23,
-     item 7) — the same line the rail's set pills now carry as a tooltip.
-     It was tried in the sticky band first and ellipsized to a fragment at
-     1366px once the lesson chrome was in; here it has the width. */
+     strumming") opens the About panel — the same line the rail's set pills
+     carry as a tooltip. In the sticky band it would ellipsize to a fragment
+     at 1366px once the lesson chrome is in; here it has the width. */
   const subLine = w.subtitle ? `<p class="set-about-sub">${tf(w,'subtitle')}</p>` : '';
   const about = (skills || thread || subLine) ? `<details class="set-about"><summary>${t('set.about')}</summary><div class="set-about-panel">${subLine}${skills}${thread}</div></details>` : '';
   /* buildLesson() runs BEFORE the band is assembled, on purpose: it leaves
@@ -1410,8 +1398,7 @@ function buildSet(w){
      _lessonChrome for the band to carry, instead of spending two more rows
      on it at the top of the card. Template literals evaluate left to
      right, so reading _lessonChrome in the same expression that calls
-     buildLesson() would read the PREVIOUS set's chrome — hence the local.
-     (Chromebook viewing-area work order, 2026-09-19.) */
+     buildLesson() would read the PREVIOUS set's chrome — hence the local. */
   const lessonHtml = buildLesson(w);
   const eyebrow = `<div class="set-eyebrow">${setTag}${titleSpan}${about}${_lessonChrome}${printBtn}</div>`;
   // Always in the DOM (like mr-locked-banner), shown only when the panel
@@ -1421,13 +1408,11 @@ function buildSet(w){
       <span class="set-peek-banner-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.15em"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
       <div>${isModuleGateCase(w) ? t('gate.peekBannerModule', prevModuleGateParams(w)) : t('gate.peekBanner', { prev: tSetLabel(prevSetLabel(w)) })}</div>
     </div>`;
-  /* A set is two panels now: the lesson ladder and the skills checklist. The
-     in-panel tab bar that used to switch between them was hidden site-wide
-     when the rail took over the job — it survived only as a place to hang an
-     .active class nobody could see, so it's gone and switchTabById() drives
-     the panels directly. The per-set Songs tab went with it: it was reachable
-     only from that hidden bar, and the Songs hub (rail → Songs) already lists
-     every song it did, Module 1's included, with the same play buttons. */
+  /* A set is two panels: the lesson ladder and the skills checklist. There is
+     no in-panel tab bar (the rail is the only switcher), so switchTabById()
+     drives the panels directly. There is no per-set Songs tab either: the
+     Songs hub (rail → Songs) lists every song, Module 1's included, with the
+     same play buttons. */
   return `${peekBanner}${eyebrow}
   <div id="${w.id}-${LESSON_TAB}" class="tab-panel tp-station-b active">${lessonHtml}${panelFooter(w,LESSON_TAB)}</div>
   <div id="${w.id}-checklist" class="tab-panel tp-checklist">${buildChecklist(w)}${panelFooter(w,'checklist')}</div>`;
@@ -1460,7 +1445,7 @@ window.addEventListener('afterprint', ()=>{
   _printOpenedDetails = [];
 });
 
-/* "About this set" now overlays content as a dropdown from the sticky
+/* "About this set" overlays content as a dropdown from the sticky
    eyebrow band, so it needs the same click-away/Escape idiom as the FAB tool
    popups (fab-tools.js) — native <details> doesn't close on outside click. */
 document.addEventListener('click', e=>{
@@ -1476,7 +1461,7 @@ document.addEventListener('keydown', e=>{
 
 /* Hint / Stuck? / Level up pill tapped: open that pill's panel full-width
    below the pill row. Tab-style — one panel open at a time, tapping the
-   open pill closes it (Jonathan's call, 2026-07-23). */
+   open pill closes it. */
 function toggleStepFold(btn){
   const wrap = btn.closest('.step-folds');
   const panel = document.getElementById(btn.getAttribute('aria-controls'));
@@ -1501,10 +1486,9 @@ function toggleStepFold(btn){
    Matched on the section's own `kind` tag, NOT on its title. Because the
    filter runs BEFORE sections are numbered, every stored progress key in
    these sets (`${set}-b-sec{gi}-{i}`) is a post-filter index — so a copy edit
-   to the title alone used to shift every later section's namespace by one in
-   27 sets across 11 modules, quietly moving students' done-marks, MC picks
-   and written responses onto the wrong steps. The title is now free to
-   change. The title clause stays as a backstop for a section that somehow
+   to the title alone would shift every later section's namespace by one,
+   quietly moving students' done-marks, MC picks and written responses onto
+   the wrong steps. The title is free to change. The title clause stays as a backstop for a section that somehow
    ships without the tag; checks.mjs (1r) fails the push when the tag and the
    title disagree in either direction, so the two can't drift apart. */
 function isTuningWarmupSection(sec, moduleNum){
@@ -1520,7 +1504,7 @@ const ICO_BOLT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
   'style="width:1em;height:1em;vertical-align:-0.15em"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>';
 
 /* Ear Spark — the optional ear-training bonus at the end of a ladder.
-   Kind-ONLY (Today-first work order, Phase 3, rolled out module by module) —
+   Kind-ONLY (rolled out module by module) —
    unlike isTuningWarmupSection's kind-or-title backstop, this exact title is
    reused across most modules, so a title fallback here would hide every
    module's Ear Spark section (and cost it the bolt icon below) the moment
@@ -1533,7 +1517,7 @@ function isEarSparkSection(sec){
 function isEarSparkStep(s){
   return /^Ear Spark \(/.test(s.text || '');
 }
-/* Three more render-time-hidden section kinds, same Phase 3 rollout and the
+/* Three more render-time-hidden section kinds, same staged rollout and the
    same kind-ONLY reasoning as isEarSparkSection above — every title below is
    reused across most modules, so matching on title would hide the whole
    course's copies at once instead of staging module by module.
@@ -1546,18 +1530,17 @@ function isEarSparkStep(s){
    of these); it does NOT yet check the reverse (a matching title must carry
    the kind) — during the staged rollout that direction would flag every
    not-yet-tagged module as an error. Tighten it to match isTuningWarmupTag's
-   full two-way check once every module is tagged (Phase 3, step 2/3). */
+   full two-way check once every module is tagged. */
 function isTakeToSongSection(sec){
   return sec.kind === 'take-to-song';
 }
-/* "Take It to a Song" is switched off in every module ladder (2026-10-18,
-   Jonathan: "remove take it to a song from the steps of the modules"). The
+/* "Take It to a Song" is switched off in every module ladder. The
    Journey link card (Modules 1–5) and the Challenge steps that took its
    place in Modules 6–12 are both gone from the ladder, like a routine or
    reflection section. Switched off, not deleted — the Daily 5 pattern: the
    sections stay in the module files (the section list is fixed in every
    rule-zero regime, and `gi` counts them), and flipping this to `true`
-   restores the card and the 6–12 steps exactly as they were on 2026-10-17.
+   restores the card and the 6–12 steps exactly as they were.
    One consequence: seven skills (m9w1-s5, m9w2-s5, m10w1-s4, m10w3-s6,
    m11w3-s6, m12w1-s6, m12w3-s6) had a take-to-song Challenge as their only
    teaching step; they stay on the checklist but have no "Show me where". */
