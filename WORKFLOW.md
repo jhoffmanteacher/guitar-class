@@ -313,18 +313,13 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
   restart; Echo's Start with the mic live gives no message; release day (`PC_RELEASE_DAY_SLOW`) notes stand if it is
   ever turned back on (3 of 4 restarts fall back to the Intro-only lap; 9 comments and 2 skill files).
 - [ ] **Friday check 2026-12-05: findings left open** (54 Fast commits reviewed; the fixes shipped are in the
-  "Friday check 2026-12-05" commit). Jonathan's calls:
-  - Saw chase (`da51d2c2`): the ukulele now carries across every game and period on that console, never reset. His
-    words were "progress carries between games"; should the ukulele carry too, or only the distance?
-  - ca-54 memory fade: "Show it" stays on through Practice again (`app/fade.js` ~47, pinned on purpose in 1fm), but its
-    tooltip and the CHANGELOG say it lasts one time through. Reset it on Practice again, or reword the tooltip.
-  - Module 5 (`26a2805a`): the solo is now 2 bars played twice, but `module-5.js` ~1135, ~1222, ~1313, ~1319 still
-    offer a "call-and-response" plan, which a repeated 2-bar solo cannot follow. Drop that plan, or make Challenge 2
-    a 2-bar call and a 2-bar answer. (Students are not in Module 5 yet.)
-  - Riff Runner says "No guitar needed", but its My guitar mode listens through the mic. Add "Needs a quiet room" beside
-    that button? (The CHANGELOG line was reworded to "every game that always listens".)
-  - The ca-54 speed-ladder pop-up covers the page but has `role="status"` and does not hold focus; Tab reaches Record
-    mine / Play the model under the dim layer, and Escape does nothing. Make it a dialog that Escape closes?
+  "Friday check 2026-12-05" commit). Jonathan, 2026-12-05, fixed the same day: Module 5's plan lines, Riff Runner's
+  description, ca-54's Show it and pop-up, and the Saw chase now moves in 20 small steps and keeps its spot.
+  Still his call:
+  - Saw chase (`da51d2c2`): the ukulele carries across every game and period on that console, never reset. Should
+    it, or only the distance? (He said the chase "restarts at the beginning of each game" on 2026-12-05 although
+    the code carries the gap since 2026-12-01: if it still starts over, the console's browser may be clearing site
+    data, and the Saw chase switch would then turn itself off too.)
   - Practice cards fold while playing: the directions line is now hidden in place (Stop stays under the pointer), so
     it no longer frees its 20 px. If he wants that space back, Play needs another way to stay put.
   For whoever next touches the file (each a small fix, not urgent):
