@@ -5,6 +5,10 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-05 — Change Up: the chords still to come are easier to read
+
+- **In Change Up and Power Chord Switch, the row of chord changes still to come is a little darker**, so the chord names are easier to read while you play.
+
 ## 2026-12-03 — Open chords: new class activities for Unit 4
 
 - **New class activities for open chords are ready for your teacher to assign.** You see each one on the day it is assigned: the chord shapes (Em and Am; G, C and D; A, E and D7), switching between chords in time, strum patterns, and chord switching speed.

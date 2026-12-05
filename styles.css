@@ -3136,7 +3136,8 @@ body.rail-collapsed .rail-tools .tool-popup{
    pill it replaces did not). */
 #cc-body .cc-back-btn{display:flex;align-items:center;gap:var(--sp-6);width:max-content;max-width:100%;min-height:44px;margin:0 0 var(--sp-8);padding:var(--sp-8) var(--sp-16);border-radius:var(--radius-sm);border:2px solid var(--text2);background:var(--bg2);color:var(--text);font-family:inherit;font-size:var(--fs-15);font-weight:700;line-height:1.2;cursor:pointer;white-space:nowrap}
 #cc-body .cc-back-btn:hover{background:var(--bg3)}
-#cc-body .coach-chip.pending{opacity:0.8}
+/* The changes still to come, a touch fainter: 0.9, not 0.8 — at 0.8 their letters fell below 4.5:1 (4.24 light, 4.38 dark; the a11y scan of the play screen, 2026-12-05). */
+#cc-body .coach-chip.pending{opacity:0.9}
 #cc-body .coach-chip.notreached{opacity:0.45}   /* the done screen's changes a Stop never reached: as dim as a "no strum heard" chip, with no mark */
 
 /* ── Resource viewer: floating mini-player (replaces the right-side panel).
