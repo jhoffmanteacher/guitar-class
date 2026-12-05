@@ -165,6 +165,14 @@ function fadeShowIt(btn){
   bar.dataset.show = bar.dataset.show === '1' ? '' : '1';
   fadeApply(root);
 }
+/* Practice again on the ladder (pcLadderGo, app/cards-loop.js): the same step plays once more, so Show it ends, as its
+   tooltip says ("until the next time through"; Jonathan, 2026-12-05). */
+function fadeClimbAgain(root){
+  const bar = fadeBar(root);
+  if(!bar || bar.dataset.climb !== '1' || bar.dataset.show !== '1') return;
+  bar.dataset.show = '';
+  fadeApply(root);
+}
 // pcLoopReset (a card closing): back to time 1.
 function fadeReset(root){
   const bar = fadeBar(root);

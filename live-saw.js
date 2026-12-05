@@ -29,17 +29,19 @@
      (right x 100 >= goal x everyone), so exactly 70 of 100 counts as making it. The caption rounds.
    - A NEW question type needs a rule in lqSawPercent() below; until it has one the chase draws but does not
      move, and tools/live-saw-sim.mjs fails (it walks every quiz in LIVE_QUIZZES).
-   - The gap is counted in steps 0 to 5. The very first game on this device starts at 3; every later game starts
-     where the last one ended, ukulele and all (Jonathan, 2026-12-01: progress carries between games; state in
-     localStorage, see lqSawState). At or above the goal: +1, never past 5. Below it: -1. Reaching 0 is a catch:
-     the gag plays and the gap goes back to 3. After the first catch the runner carries a ukulele from then on (a
-     later catch shaves the ukulele; it stays one).
+   - The gap is counted in steps 0 to 20 (LQ_SAW_MAX; it was 0 to 5 until 2026-12-05, when Jonathan asked for the
+     chase to hold its spot and "very slowly advance or retreat": one step is now a quarter of an old one). The very
+     first game on this device starts at 12; every later game starts where the last one ended, ukulele and all
+     (Jonathan, 2026-12-01: progress carries between games; state in localStorage, see lqSawState; a state saved
+     on the old 0-5 scale is read as four times its gap). At or above the goal: +1, never past 20. Below it: -1.
+     Reaching 0 is a catch: the gag plays and the gap goes back to 12. After the first catch the runner carries a
+     ukulele from then on (a later catch shaves the ukulele; it stays one).
    - A round with nobody in the game moves nothing; neither does a round revealed while the switch was off (turning
      the switch on while a Reveal is showing marks that Reveal done without a move).
    - Each round's move is applied ONCE, the first time its Reveal is painted with the switch on. The state is kept
      in localStorage (`gc-lq-sawchase-state`), so a console reload neither replays nor re-applies a round. A new
      sessionId (a new game, or Preview, which has its own) KEEPS the gap and ukulele the last game ended at
-     (Jonathan, 2026-12-01: progress carries between games); only the very first game starts at 3, guitar.
+     (Jonathan, 2026-12-01: progress carries between games); only the very first game starts at 12, guitar.
 
    ── The trap: lqPaintStage() rebuilds the stage's innerHTML on EVERY snapshot ──
    A late answer doc or score write repaints a Reveal that is on screen, and an animation started inside that HTML
@@ -49,7 +51,7 @@
    position only. `prefers-reduced-motion` also draws the end position only (styles.css).
    ════════════════════════════════════════════════════════════════════ */
 
-const LQ_SAW_MAX = 5, LQ_SAW_START = 3, LQ_SAW_GOAL_DEFAULT = 70;
+const LQ_SAW_MAX = 20, LQ_SAW_START = 12, LQ_SAW_GOAL_DEFAULT = 70;   // the 0-20 steps since 2026-12-05 (0-5 before)
 const LQ_SAW_KEY_ON = 'gc-lq-sawchase', LQ_SAW_KEY_GOAL = 'gc-lq-sawgoal', LQ_SAW_KEY_STATE = 'gc-lq-sawchase-state';
 // How long each animation runs, in ms (the CSS in styles.css uses the same lengths).
 const LQ_SAW_DUR = { gain: 1800, pull: 1600, catch: 2500 };
@@ -120,9 +122,11 @@ function lqSawState(s){
   let st = null;
   try { st = JSON.parse(localStorage.getItem(LQ_SAW_KEY_STATE)); } catch(e){ st = null; }
   if(!st || st.sessionId !== sid || !Array.isArray(st.doneQ) || !st.moves || typeof st.moves !== 'object'){
-    // A new game keeps the distance (and the ukulele) the last game ended at (Jonathan, 2026-12-01).
-    const g = st && Number.isFinite(Number(st.gap)) ? Math.max(1, Math.min(LQ_SAW_MAX, Math.round(Number(st.gap)))) : LQ_SAW_START;
-    st = { sessionId: sid, gap: g, uke: !!(st && st.uke), doneQ: [], moves: {} };
+    // A new game keeps the distance (and the ukulele) the last game ended at (Jonathan, 2026-12-01). A state saved
+    // before 2026-12-05 has no `max`: its gap is on the old 0-5 scale, four times coarser.
+    const old = st && Number.isFinite(Number(st.gap)) ? Number(st.gap) * (Number(st.max) === LQ_SAW_MAX ? 1 : LQ_SAW_MAX / 5) : NaN;
+    const g = Number.isFinite(old) ? Math.max(1, Math.min(LQ_SAW_MAX, Math.round(old))) : LQ_SAW_START;
+    st = { sessionId: sid, max: LQ_SAW_MAX, gap: g, uke: !!(st && st.uke), doneQ: [], moves: {} };
     lqSawSave(st);
   }
   return st;

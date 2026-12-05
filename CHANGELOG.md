@@ -5,6 +5,14 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-05 — Riff Runner, the speed ladder and the Module 5 solo
+
+- **Riff Runner's card now says how its My guitar mode works**: you play on your guitar and the mic listens, so it needs a quiet room. With keys or taps you still need no guitar.
+- **"Sweet Child" — Speed Up and Memorize It: "Show it" lasts one time through.** When you press Practice again, the chord names fade out again.
+- **The speed ladder's pop-up keeps the keyboard inside it** until you pick Got it or Practice again.
+- **Module 5's solo steps no longer ask you to name a plan** ("call-and-response" or "four phrases"). Your solo is 2 bars played twice, so you just play it.
+- **Live games, Saw chase (on the big screen): the chase moves in smaller steps** and starts each game where the last one ended.
+
 ## 2026-12-05 — Small fixes from the weekly check
 
 - **On a practice card, Play turns into Stop in the same place.** Before, the button jumped up a little when the song started, so a second click could miss Stop.

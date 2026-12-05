@@ -1668,7 +1668,7 @@ function checkRecordCompare(ctx, i18nTable) {
    through, the last time through ending the loop, and pcFrame's end on that last time through landing in fadeSongEnd
    (the done line). A page WITHOUT app/fade.js still draws the card with no fade bar and loops it (the hooks are
    guarded). The browser walk (the cursor against the beat map on blank bars) is tools/playalong-loop.mjs (R18). */
-const FM_CARDS = [], FM_ASSERTS = 67;   // 2026-12-01: +6, ca-56 gone, the test copy, ca-54's climb (four)   // 2026-11-30: +1, the sheet names' change numbers
+const FM_CARDS = [], FM_ASSERTS = 68;   // 2026-12-05: +1, Practice again ends Show it (fadeClimbAgain in pcLadderGo). 2026-12-01: +6, ca-56 gone, the test copy, ca-54's climb (four)   // 2026-11-30: +1, the sheet names' change numbers
 // Hidden chord changes (0-based, drawing order) on each time through of the test copy (and on each step of ca-54's climb) (verse D5 C5 G5 D5, chorus A5 C5 D5): the rule in app/fade.js.
 const FM_PLAN = [[], [1, 3, 5], [1, 2, 3, 5, 6], [0, 1, 2, 3, 4, 5, 6]];
 // Since 2026-11-30 the card is ca-54's lyric sheet: its 14 names (both laps of each section) take these change numbers (fadeSheetGroups).
@@ -1796,8 +1796,14 @@ async function checkMemoryFade(ctx, i18nTable) {
     is(JSON.stringify(climbHid) === JSON.stringify(FM_PLAN), `ca-54: steps 90 / 100 / 112 / 125 blank changes ${JSON.stringify(climbHid)}, pinned ${JSON.stringify(FM_PLAN)}`);
     run('fadeClimbTo(window.__fmLRoot, 1)'); run('fadeShowIt(window.__fmLRoot.querySelector(".fade-show"))'); run('fadeClimbTo(window.__fmLRoot, 1)');
     const keptShow = hiddenIdx(lad).length === 0;
+    /* Practice again ends Show it (Jonathan, 2026-12-05: it lasts one time through, as its tooltip says):
+       fadeClimbAgain, called by pcLadderGo(btn, true). */
+    run('fadeClimbAgain(window.__fmLRoot)'); run('fadeClimbTo(window.__fmLRoot, 1)');
+    const againHid = JSON.stringify(hiddenIdx(lad)) === JSON.stringify(FM_PLAN[1]);
+    run('fadeShowIt(window.__fmLRoot.querySelector(".fade-show"))');
     run('fadeClimbTo(window.__fmLRoot, 2)');
-    is(keptShow && JSON.stringify(hiddenIdx(lad)) === JSON.stringify(FM_PLAN[2]), 'ca-54: Show it holds while the step stays (Practice again) and the next step hides again');
+    is(keptShow && againHid && JSON.stringify(hiddenIdx(lad)) === JSON.stringify(FM_PLAN[2]), 'ca-54: Show it holds through a repaint of the same step, Practice again hides the names again, and the next step hides again');
+    is(/if\(again && typeof fadeClimbAgain === 'function'\) fadeClimbAgain\(root\);/.test(readFileSync(join(ROOT, 'app/cards-loop.js'), 'utf8')), 'pcLadderGo calls fadeClimbAgain on Practice again (app/cards-loop.js)');
     run(`window.__fmLSt = { root: window.__fmLRoot, L: pcLayout(caView(window.__fmLad)), loopFrom: 0, loopSi: 0, loopTo: 1, wholeSong: false, laps: 0, build: { stop: 2, laps: 0 }, counting: false };`);
     run('fadeStarted(window.__fmLSt)'); run('fadeLapDone(window.__fmLSt)');
     is(lbar.dataset.pass === '3' && run('window.__fmLSt.loopSi') === 0 && run('window.__fmLSt.wholeSong') === false && run('fadeSongEnd(window.__fmLSt)') === false && lad.querySelector('.fade-pass').textContent === run('t("fade.climb")'), 'ca-54: fadeStarted / fadeLapDone / fadeSongEnd leave a climb alone (the step, the loop and the line unchanged)');

@@ -10,12 +10,13 @@
        answers (students who did not answer count as wrong), and its Reveal stage carries the band and the caption;
      - the line: 699 of 1,000 (69.9%) gains, exactly 700 (70%) pulls ahead, another goal is used, blank / out of
        range / not a number falls back to 70;
-     - the gap: starts at 3, +1 capped at 5, -1, 0 is a catch that goes back to 3, the ukulele is set by the first
-       catch and kept by the next, a round with nobody in the game or an unknown type moves nothing;
+     - the gap (0 to 20 since 2026-12-05): starts at 12, +1 capped at 20, -1, 0 is a catch that goes back to 12, the
+       ukulele is set by the first catch and kept by the next, a round with nobody in the game or an unknown type
+       moves nothing; a state saved on the old 0-5 scale is read as four times its gap;
      - once per round: the same Reveal painted 5 times moves the gap once; a second VM (a console reload) reading the
        same storage does not apply it again and draws the end position with no animation; a repaint inside the
        animation carries it on (a negative delay) and one after it draws none;
-     - a new sessionId keeps the gap and ukulele the last game ended at (only an empty device starts at 3, guitar);
+     - a new sessionId keeps the gap and ukulele the last game ended at (only an empty device starts at 12, guitar);
      - the switch: off by default with empty storage, then the stage HTML is byte-for-byte lqStageRevealBodyHtml()'s,
        nothing moves and nothing is stored; turning it on while a Reveal shows marks that Reveal done with no move;
      - the band is on the Reveal only: lobby, question and ended stage HTML never carry it;
@@ -159,8 +160,8 @@ ok(['mc', 'fret', 'pcname', 'changes', 'spot'].every(t => shapes.has(t)), `all f
   const P = load(makeStore(), makeStore());
   P.run('lqTSawOn = true;', 'on');
   const at = (right, goal) => { P.run("localStorage.removeItem('gc-lq-sawchase-state');", 'fresh'); const sid = 'line-' + right + '-' + goal; P.box.__sid = sid; const { s } = revealFor(P, 'string-id', sid, 0, 1000, right); P.run(`lqTSawGoal = ${goal};`, 'goal'); stageHtml(P, s, 'string-id'); return P.G(`lqSawState({ sessionId: ${JSON.stringify(sid)} })`); };
-  let st = at(699, 70); ok(st.gap === 2 && st.moves[0].k === 'gain', `699 of 1000 (69.9%) at goal 70: the saw gains (gap ${st.gap}, ${st.moves[0].k})`);
-  st = at(700, 70); ok(st.gap === 4 && st.moves[0].k === 'pull', `700 of 1000 (exactly 70%) at goal 70: the guitar pulls ahead (gap ${st.gap}, ${st.moves[0].k})`);
+  let st = at(699, 70); ok(st.gap === 11 && st.moves[0].k === 'gain', `699 of 1000 (69.9%) at goal 70: the saw gains (gap ${st.gap}, ${st.moves[0].k})`);
+  st = at(700, 70); ok(st.gap === 13 && st.moves[0].k === 'pull', `700 of 1000 (exactly 70%) at goal 70: the guitar pulls ahead (gap ${st.gap}, ${st.moves[0].k})`);
   st = at(700, 75); ok(st.moves[0].k === 'gain', `700 of 1000 at goal 75: the saw gains (${st.moves[0].k})`);
   st = at(699, 69); ok(st.moves[0].k === 'pull', `699 of 1000 at goal 69: the guitar pulls ahead (${st.moves[0].k})`);
   st = at(1000, 100); ok(st.moves[0].k === 'pull', 'everyone right at goal 100: pulls ahead');
@@ -174,17 +175,17 @@ ok(['mc', 'fret', 'pcname', 'changes', 'spot'].every(t => shapes.has(t)), `all f
 {
   const P = load(makeStore(), makeStore());
   const mv = (st, right, denom, goal, known = true) => P.G(`(function(){ var st = ${JSON.stringify(st)}; var m = lqSawMove(st, { known: ${known}, right: ${right}, denom: ${denom}, shown: ${denom ? Math.round(100 * right / denom) : 0} }, ${goal}); return { st: st, m: m }; })()`);
-  let st = { gap: 3, uke: false }, r;
+  let st = { gap: 12, uke: false }, r;
   const seq = [];
-  for (let i = 0; i < 4; i++) { r = mv(st, 10, 10, 70); st = r.st; seq.push(st.gap); }
-  ok(JSON.stringify(seq) === '[4,5,5,5]', `hits go 3 to 4 to 5 and stay at 5 (${seq})`);
+  for (let i = 0; i < 10; i++) { r = mv(st, 10, 10, 70); st = r.st; seq.push(st.gap); }
+  ok(JSON.stringify(seq) === '[13,14,15,16,17,18,19,20,20,20]', `hits go 12 up one step at a time to 20 and stay at 20 (${seq})`);
   const down = [];
-  for (let i = 0; i < 4; i++) { r = mv(st, 0, 10, 70); st = r.st; down.push(r.m.k + ':' + st.gap); }
-  ok(JSON.stringify(down) === '["gain:4","gain:3","gain:2","gain:1"]', `misses go 5 down to 1 (${down})`);
+  for (let i = 0; i < 19; i++) { r = mv(st, 0, 10, 70); st = r.st; down.push(r.m.k === 'gain' ? st.gap : r.m.k); }
+  ok(JSON.stringify(down) === JSON.stringify(Array.from({ length: 19 }, (_, i) => 19 - i)), `misses go 20 down to 1, one step each (${down})`);
   r = mv(st, 0, 10, 70); st = r.st;
-  ok(r.m.k === 'catch' && st.gap === 3 && st.uke === true && r.m.swap === true, `the miss at 1 is a catch: gap back to 3, the ukulele set (${r.m.k}, gap ${st.gap}, uke ${st.uke}, swap ${r.m.swap})`);
+  ok(r.m.k === 'catch' && st.gap === 12 && st.uke === true && r.m.swap === true, `the miss at 1 is a catch: gap back to 12, the ukulele set (${r.m.k}, gap ${st.gap}, uke ${st.uke}, swap ${r.m.swap})`);
   st.gap = 1; r = mv(st, 0, 10, 70); st = r.st;
-  ok(r.m.k === 'catch' && st.gap === 3 && st.uke === true && r.m.swap === false, `a later catch keeps the ukulele and does not swap again (${r.m.k}, uke ${st.uke}, swap ${r.m.swap})`);
+  ok(r.m.k === 'catch' && st.gap === 12 && st.uke === true && r.m.swap === false, `a later catch keeps the ukulele and does not swap again (${r.m.k}, uke ${st.uke}, swap ${r.m.swap})`);
   r = mv({ gap: 2, uke: false }, 0, 0, 70); ok(r.m.k === 'none' && r.st.gap === 2, 'nobody in the game: nothing moves');
   r = mv({ gap: 2, uke: false }, 0, 10, 70, false); ok(r.m.k === 'none' && r.st.gap === 2, 'a type with no rule: nothing moves');
 }
@@ -198,40 +199,46 @@ ok(['mc', 'fret', 'pcname', 'changes', 'spot'].every(t => shapes.has(t)), `all f
   const { s } = revealFor(P, 'string-id', 'once', 0, 10, 2);   // 20%: a miss
   const h = [];
   for (let i = 0; i < 5; i++) h.push(stageHtml(P, s, 'string-id'));
-  ok(state(P).gap === 2 && state(P).doneQ.length === 1, `the same Reveal painted 5 times moves the gap once (gap ${state(P).gap}, ${state(P).doneQ.length} round done)`);
+  ok(state(P).gap === 11 && state(P).doneQ.length === 1, `the same Reveal painted 5 times moves the gap once (gap ${state(P).gap}, ${state(P).doneQ.length} round done)`);
   ok(/lq-saw-a-gain/.test(h[0]) && /--d:0\.000s/.test(h[0]), 'the first paint starts the gain animation');
   P.run('__clock += 700;', 'tick');
   const mid = stageHtml(P, s, 'string-id');
   ok(/lq-saw-a-gain/.test(mid) && /--d:-0\.700s/.test(mid), 'a repaint 0.7 s in carries the animation on (negative delay -0.7 s)');
   P.run('__clock += 5000;', 'tick');
   const end = stageHtml(P, s, 'string-id');
-  ok(!/lq-saw-a-/.test(end) && /--g:2/.test(end), 'a repaint after it ends draws the end position with no animation');
+  ok(!/lq-saw-a-/.test(end) && /--g:11;/.test(end), 'a repaint after it ends draws the end position with no animation');
   // A reload: a new page on the same device and tab.
   const Q = load(local, session);
   Q.box.__sid = 'once';
   ok(Q.G('lqTSawOn') === true, 'the switch survives a reload (kept on the device)');
   const again = stageHtml(Q, s, 'string-id');
-  ok(state(Q).gap === 2 && state(Q).doneQ.length === 1, `a reload does not apply the round again (gap ${state(Q).gap})`);
-  ok(!/lq-saw-a-/.test(again) && /--g:2/.test(again), 'and draws the end position with no animation');
+  ok(state(Q).gap === 11 && state(Q).doneQ.length === 1, `a reload does not apply the round again (gap ${state(Q).gap})`);
+  ok(!/lq-saw-a-/.test(again) && /--g:11;/.test(again), 'and draws the end position with no animation');
   // The next round.
   const r1 = revealFor(Q, 'string-id', 'once', 1, 10, 9).s;
   const h1 = stageHtml(Q, r1, 'string-id');
-  ok(state(Q).gap === 3 && /lq-saw-a-pull/.test(h1), `the next round (90%) moves it once, a pull (gap ${state(Q).gap})`);
-  // A new game KEEPS the distance the last game ended at (Jonathan, 2026-12-01): 3, then a pull to 4.
+  ok(state(Q).gap === 12 && /lq-saw-a-pull/.test(h1), `the next round (90%) moves it once, a pull (gap ${state(Q).gap})`);
+  // A new game KEEPS the distance the last game ended at (Jonathan, 2026-12-01): 12, then a pull to 13.
   Q.box.__sid = 'other-game';
   const r2 = revealFor(Q, 'string-id', 'other-game', 0, 10, 9).s;
   stageHtml(Q, r2, 'string-id');
   const fresh = Q.G('lqSawState({ sessionId: "other-game" })');
-  ok(fresh.gap === 4 && fresh.uke === false && fresh.doneQ.length === 1, `a new sessionId keeps the last game's gap (3) and guitar, then moves once (gap ${fresh.gap})`);
-  // A new game carries 4 into the next; going from 4: one miss to 3, then the old 3-from-start catch test.
-  { const carried = Q.G('lqSawState({ sessionId: "carry-check" })'); ok(carried.gap === 4 && carried.doneQ.length === 0, `a brand-new game starts at the gap the last one ended at (gap ${carried.gap})`); }
-  // A catch, then the ukulele in the picture (from a clean device: starts at 3).
+  ok(fresh.gap === 13 && fresh.uke === false && fresh.doneQ.length === 1, `a new sessionId keeps the last game's gap (12) and guitar, then moves once (gap ${fresh.gap})`);
+  // A new game carries 13 into the next.
+  { const carried = Q.G('lqSawState({ sessionId: "carry-check" })'); ok(carried.gap === 13 && carried.doneQ.length === 0, `a brand-new game starts at the gap the last one ended at (gap ${carried.gap})`); }
+  // A state saved before 2026-12-05 (no `max`: the old 0-5 scale) is read as four times its gap: 3 -> 12, 5 -> 20.
+  for (const [g, want] of [[3, 12], [5, 20], [1, 4]]) {
+    local.setItem('gc-lq-sawchase-state', JSON.stringify({ sessionId: 'old-scale', gap: g, uke: true, doneQ: [0], moves: {} }));
+    const o = Q.G('lqSawState({ sessionId: "after-old-scale" })');
+    ok(o.gap === want && o.max === 20 && o.uke === true, `an old 0-5 save with gap ${g} carries over as ${want} of 20, ukulele kept (gap ${o.gap})`);
+  }
+  // A catch, then the ukulele in the picture (from a clean device: starts at 12).
   local.removeItem('gc-lq-sawchase-state');
   Q.box.__sid = 'catchy';
   let last = '';
-  for (let q = 0; q < 3; q++) { const rv = revealFor(Q, 'string-id', 'catchy', q, 10, 0).s; last = stageHtml(Q, rv, 'string-id'); }
+  for (let q = 0; q < 12; q++) { const rv = revealFor(Q, 'string-id', 'catchy', q, 10, 0).s; last = stageHtml(Q, rv, 'string-id'); }
   const cs = Q.G('lqSawState({ sessionId: "catchy" })');
-  ok(cs.gap === 3 && cs.uke === true && /lq-saw-a-catch/.test(last) && /lq-saw-swap/.test(last) && /lq-saw-uke/.test(last), `three misses from 3 is a catch: the swap animation, then the ukulele (gap ${cs.gap}, uke ${cs.uke})`);
+  ok(cs.gap === 12 && cs.uke === true && /lq-saw-a-catch/.test(last) && /lq-saw-swap/.test(last) && /lq-saw-uke/.test(last), `twelve misses from 12 is a catch: the swap animation, then the ukulele (gap ${cs.gap}, uke ${cs.uke})`);
   ok(/class="lq-saw-chips"/.test(last), 'a catch draws the wood chips');
 }
 
@@ -258,7 +265,7 @@ ok(['mc', 'fret', 'pcname', 'changes', 'spot'].every(t => shapes.has(t)), `all f
   ok(local.getItem('gc-lq-sawchase') === '1', 'ticking the switch is kept on the device');
   ok(/id="lq-sawgoal"/.test(P.G('lqSawGoalInputHtml()')) && /value="70"/.test(P.G('lqSawGoalInputHtml()')), 'the goal box shows, 70 by default');
   const on = stageHtml(P, s, 'string-id');
-  ok(P.G('lqSawState({ sessionId: "off" })').gap === 3 && on.includes('lq-saw') && !/lq-saw-a-/.test(on), 'turned on during a Reveal: that round moved nothing and draws still');
+  ok(P.G('lqSawState({ sessionId: "off" })').gap === 12 && on.includes('lq-saw') && !/lq-saw-a-/.test(on), 'turned on during a Reveal: that round moved nothing and draws still');
   P.run('lqSawSetGoal("85");', 'goal');
   ok(local.getItem('gc-lq-sawgoal') === '85' && P.G('lqTSawGoal') === 85, 'the goal is kept on the device');
   P.run('lqSawSetOn(false);', 'turn-off');

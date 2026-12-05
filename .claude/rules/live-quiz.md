@@ -136,8 +136,10 @@ projected stage (`?teacher=true` → **Live quiz**), its control strip and Previ
     the caption floors the percent so it never shows the goal while below it.
   - **A new question type needs a rule in `lqSawPercent()`**, next to the `lqType()` branch list above; without one the
     chase draws but does not move, and `tools/live-saw-sim.mjs` fails (it walks every quiz in `LIVE_QUIZZES`).
-  - Gap 0 to 5; the first game on a device starts at 3, every later game where the last one ended, ukulele included
-    (Jonathan, 2026-12-01); hit +1 (max 5), miss -1, 0 = catch then back to 3, the ukulele stays once caught.
+  - Gap 0 to 20 (0 to 5 until 2026-12-05: Jonathan wants it to hold its spot and move "very slowly"); the first game
+    on a device starts at 12, every later game where the last one ended, ukulele included (Jonathan, 2026-12-01; an
+    old 0-5 save reads as four times its gap); hit +1 (max 20), miss -1, 0 = catch then back to 12, the ukulele stays
+    once caught.
     A round applies ONCE (state in localStorage `gc-lq-sawchase-state`, per `sessionId`; a reload neither replays nor
     re-applies). The stage repaints on every snapshot, so the animation is played from memory (`lqSawAnim`): a repaint
     inside its length continues it with a negative delay, after it the end position, a reload the end position.

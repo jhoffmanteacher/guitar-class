@@ -1132,8 +1132,8 @@ SETS.push(
             steps: [
           {
             label: 'Challenge 3 — Play Over the Am Jam Track (assessment preparation)', label_es: 'Reto 3 — Toca sobre la pista de jam en Am (preparación para la evaluación)',
-            text: 'Play your 4-bar solo over a backing track. Use at least one hammer-on, pull-off or vibrato.<ol><li>Start the <a href="https://www.youtube.com/watch?v=Vq8cApzOdy8" target="_blank">▶ &#x1F3B5; Am jam track</a>. Or open &#x1F3B5; Songs in the left menu and pick the "the cure" or "Watchtower" backing track. Both are in A minor.</li><li>Say which plan you will use: "call-and-response" or "four phrases".</li><li>Play your solo from memory.</li></ol>You\'ve got it when: you play from memory with the track from start to finish, with no restarts.',
-            text_es: 'Toca tu solo de 4 compases sobre una pista de acompañamiento. Usa por lo menos un hammer-on, pull-off o vibrato.<ol><li>Pon la <a href="https://www.youtube.com/watch?v=Vq8cApzOdy8" target="_blank">▶ &#x1F3B5; pista de jam en Am</a>. O abre &#x1F3B5; Canciones en el menú de la izquierda y elige la pista de acompañamiento de "the cure" o de "Watchtower". Las dos están en A menor.</li><li>Di qué plan vas a usar: "llamada y respuesta" o "cuatro frases".</li><li>Toca tu solo de memoria.</li></ol>Lo tienes cuando: tocas de memoria con la pista de principio a fin, sin reiniciar.',
+            text: 'Play your 4-bar solo over a backing track. Use at least one hammer-on, pull-off or vibrato.<ol><li>Start the <a href="https://www.youtube.com/watch?v=Vq8cApzOdy8" target="_blank">▶ &#x1F3B5; Am jam track</a>. Or open &#x1F3B5; Songs in the left menu and pick the "the cure" or "Watchtower" backing track. Both are in A minor.</li><li>Play your solo from memory.</li></ol>You\'ve got it when: you play from memory with the track from start to finish, with no restarts.',
+            text_es: 'Toca tu solo de 4 compases sobre una pista de acompañamiento. Usa por lo menos un hammer-on, pull-off o vibrato.<ol><li>Pon la <a href="https://www.youtube.com/watch?v=Vq8cApzOdy8" target="_blank">▶ &#x1F3B5; pista de jam en Am</a>. O abre &#x1F3B5; Canciones en el menú de la izquierda y elige la pista de acompañamiento de "the cure" o de "Watchtower". Las dos están en A menor.</li><li>Toca tu solo de memoria.</li></ol>Lo tienes cuando: tocas de memoria con la pista de principio a fin, sin reiniciar.',
             hint: 'Don\'t just run up and down the scale. Play short ideas with rests.',
             hint_es: 'No solo subas y bajes la escala. Toca ideas cortas con silencios.',
             stuck: 'Play your 4 bars alone, slowly, with no track. Then add the track and one technique.',
@@ -1219,8 +1219,8 @@ SETS.push(
           explain_es: 'Cuenta desde la raíz: 1=A, ♭3=C, 4=D, 5=E, ♭7=G. Pensar en grados es lo que te permite mover el mismo solo a cualquier tonalidad.' } },
       { id: 'm5w3-s7', text: 'Play your own solo from memory over a course song\'s backing track, on the beat',
         text_es: 'Tocar tu propio solo de memoria sobre la pista de acompañamiento de una canción del curso, a tiempo',
-        gotItWhen: 'you play your 4-bar solo all the way through with the backing track, on the beat and with no restarts, and say which plan you used (call-and-response or four phrases).',
-        gotItWhen_es: 'tocas tu solo de 4 compases de principio a fin con la pista de acompañamiento, a tiempo y sin reiniciar, y dices qué plan usaste (llamada y respuesta o cuatro frases).',
+        gotItWhen: 'you play your 4-bar solo all the way through with the backing track, on the beat and with no restarts.',
+        gotItWhen_es: 'tocas tu solo de 4 compases de principio a fin con la pista de acompañamiento, a tiempo y sin reiniciar.',
         practice: { type: 'pr', prompt: '<ol><li>Play your 4-bar solo over the backing track, holding its pulse.</li><li>Count how many times in a row you get through with no restart.</li><li>Log your best streak.</li></ol>',
           prompt_es: '<ol><li>Toca tu solo de 4 compases sobre la pista de acompañamiento, sosteniendo su pulso.</li><li>Cuenta cuántas veces seguidas puedes completarlo sin reiniciar.</li><li>Anota tu mejor racha.</li></ol>',
           unit: 'count', placeholder: 'e.g. 3 in a row — try for a longer streak', placeholder_es: 'p. ej. 3 seguidas — intenta una racha más larga' } },
@@ -1310,17 +1310,17 @@ MODULE_REVIEWS[5] = {
       text_es: 'Puedo agregar vibrato a una nota larga', set: 'm5w3' },
     { id: 'mr5-s8', text: 'I can explain how major (1 2 3 5 6) and minor (1 ♭3 4 5 ♭7) pentatonic are built, that they\'re relative (same 5 notes), and where the ♭5 blue note goes',
       text_es: 'Puedo explicar cómo se construyen la pentatónica mayor (1 2 3 5 6) y menor (1 ♭3 4 5 ♭7), que son relativas (mismas 5 notas), y dónde va la nota de blues ♭5', set: 'm5w3' },
-    { id: 'mr5-s10', text: 'I can perform my original 4-bar solo over a backing track from memory — holding its pulse with no restarts, using at least one hammer-on, pull-off, or vibrato, and saying which plan I used (call-and-response or four phrases)',
-      text_es: 'Puedo tocar mi solo original de 4 compases sobre una pista de acompañamiento de memoria — sosteniendo su pulso sin reiniciar, usando al menos un hammer-on, pull-off, o vibrato, y diciendo qué plan usé (llamada y respuesta o cuatro frases)', set: 'm5w3' },
+    { id: 'mr5-s10', text: 'I can perform my original 4-bar solo over a backing track from memory — holding its pulse with no restarts, using at least one hammer-on, pull-off, or vibrato',
+      text_es: 'Puedo tocar mi solo original de 4 compases sobre una pista de acompañamiento de memoria — sosteniendo su pulso sin reiniciar, usando al menos un hammer-on, pull-off, o vibrato', set: 'm5w3' },
     { id: 'mr5-s11', text: 'I can read a short 4-bar pentatonic lick from TAB that I haven\'t practiced and play it accurately',
       text_es: 'Puedo leer un lick pentatónico corto de 4 compases del TAB que no he practicado y tocarlo con precisión', set: 'm5w3' }
   ],
   assessItems: [
-    'Perform an original 4-bar solo over a course-song backing track, holding its pulse with no restarts, using the minor pentatonic box and at least one hammer-on, pull-off, or vibrato, with clean notes throughout (no buzz or dead notes — high strings included), following a plan (call-and-response or four-phrase)',
+    'Perform an original 4-bar solo over a course-song backing track, holding its pulse with no restarts, using the minor pentatonic box and at least one hammer-on, pull-off, or vibrato, with clean notes throughout (no buzz or dead notes — high strings included)',
     'Read a short 4-bar pentatonic lick from TAB and play it accurately'
   ],
   assessItems_es: [
-    'Toca un solo original de 4 compases sobre la pista de acompañamiento de una canción del curso, sosteniendo su pulso sin reiniciar, usando la caja de pentatónica menor y al menos un hammer-on, pull-off, o vibrato, con notas limpias en todo momento (sin zumbido ni notas apagadas — cuerdas agudas incluidas), siguiendo un plan (llamada y respuesta o cuatro frases)',
+    'Toca un solo original de 4 compases sobre la pista de acompañamiento de una canción del curso, sosteniendo su pulso sin reiniciar, usando la caja de pentatónica menor y al menos un hammer-on, pull-off, o vibrato, con notas limpias en todo momento (sin zumbido ni notas apagadas — cuerdas agudas incluidas)',
     'Lee un lick pentatónico corto de 4 compases del TAB y tócalo con precisión'
   ],
   forward: 'In <strong>Module 6</strong> you go back to the open chords from Module 4 and strum them in new ways: a steady down-up through every change, skipped strums, accents, and three styles — soft, rock and reggae. You also take turns strumming and soloing with this scale.',

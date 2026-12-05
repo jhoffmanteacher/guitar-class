@@ -168,7 +168,7 @@ function pcLadderPause(st){ return !!(st && st.L.rounds && st.build && st.loopSi
    card clears them (pcLoopReset). A rounds card with more than one round keeps the bar under the player as before. */
 function pcLadderAskHtml(L){
   if(!(L && L.rounds)) return '';
-  return `<div class="pc-ask" role="status" aria-live="polite" hidden><div class="pc-ask-box"><p class="pc-ask-head"></p><p class="pc-ask-msg"></p>`
+  return `<div class="pc-ask" role="status" aria-live="polite" onkeydown="pcLadderAskKey(event)" hidden><div class="pc-ask-box"><p class="pc-ask-head"></p><p class="pc-ask-msg"></p>`
     + `<div class="pc-ask-btns"><button type="button" class="pc-ask-btn pc-ask-got" onclick="pcLadderGo(this,false)">${escHtml(t('pc.askGot'))}</button>`
     + `<button type="button" class="pc-ask-btn pc-ask-again" onclick="pcLadderGo(this,true)">${escHtml(t('pc.askAgain'))}</button></div></div></div>`;
 }
@@ -236,7 +236,26 @@ function pcLadderAskShow(root, L, stop){
   if(head) head.textContent = last ? t('pc.askHeadTop', {bpm}) : t('pc.askHeadNext', {next: pcStopBpm(root, L, stop + 1)});
   el.querySelector('.pc-ask-msg').textContent = t(last ? 'pc.askLast' : 'pc.askNext', {bpm});
   el.hidden = false;
+  /* On the one-round ladder (ca-54) the prompt is a pop-up over the page: a dialog that keeps the keyboard inside it
+     (pcLadderAskKey) until a button is pressed (Friday check 2026-12-05: Tab reached Record mine under the dim layer).
+     It asks for a choice, so it is an alertdialog and Escape does not close it. A bar card keeps role="status". */
+  if(root.hasAttribute('data-ladder')){
+    el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true'); el.removeAttribute('aria-live');
+    el.setAttribute('aria-label', head ? head.textContent : t(last ? 'pc.askLast' : 'pc.askNext', {bpm}));
+    if(!el.contains(document.activeElement)){ const b = el.querySelector('.pc-ask-got'); if(b) try { b.focus(); } catch(e) {} }
+  }
   return el;
+}
+// Tab and Shift+Tab go round the pop-up's buttons only while it is a dialog (pcLadderAskShow).
+function pcLadderAskKey(ev){
+  if(!ev || ev.key !== 'Tab') return;
+  const el = ev.currentTarget;
+  if(!el || el.hidden || el.getAttribute('role') !== 'alertdialog') return;
+  const btns = [...el.querySelectorAll('button')];
+  if(!btns.length) return;
+  ev.preventDefault();
+  const i = btns.indexOf(document.activeElement);
+  btns[i < 0 ? 0 : (i + (ev.shiftKey ? btns.length - 1 : 1)) % btns.length].focus();
 }
 // Got it (again = false): the next stop up, or, at the top, done. Practice again (again = true): this stop once more.
 function pcLadderGo(btn, again){
@@ -251,6 +270,7 @@ function pcLadderGo(btn, again){
     const p = root.querySelector('.pc-play'); if(p) try { p.focus(); } catch(e) {}
     return;
   }
+  if(again && typeof fadeClimbAgain === 'function') fadeClimbAgain(root);   // Show it lasts one time through (app/fade.js)
   pcRoundStart(root, parseInt(root.dataset.round, 10) || 0, null, { stop: again ? stop : stop + 1, laps: 0 });
 }
 function pcLoopStatus(st){

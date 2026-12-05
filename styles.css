@@ -5769,14 +5769,14 @@ a.jl-song-btn{display:inline-block;text-decoration:none}
 .lq-lb-stage li{font-size:clamp(0.9375rem,1.5vw / var(--site-fill,1),1.25rem);background:var(--bg3)}
 
 /* ── Saw chase (live-saw.js, 2026-11-25): the band under a Reveal on the projector. The base style is the END position
-   (--g steps behind, 0 to 5; guitar or ukulele); an animation class (.lq-saw-a-gain / -pull / -catch, only on the
+   (--g steps behind, 0 to 20 at 3.25% each, the 65% span the 0-5 steps had; guitar or ukulele); an animation class (.lq-saw-a-gain / -pull / -catch, only on the
    paint that starts it and the repaints inside its length, with --d a negative delay so it carries on) plays INTO it,
    so prefers-reduced-motion (no animation) and a reload both land on the same picture. Lengths match LQ_SAW_DUR. ── */
 .lq-saw{display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);margin-top:var(--sp-8)}
 .lq-st-boardcol{min-width:0}
-.lq-saw-track{position:relative;width:100%;height:60px;overflow:hidden;--g:3;--f:3;--d:0s}
+.lq-saw-track{position:relative;width:100%;height:60px;overflow:hidden;--g:12;--f:12;--d:0s}
 .lq-saw-saw,.lq-saw-guy{position:absolute;top:0;width:84px;height:60px}
-.lq-saw-saw{left:calc(69.5% - 13% * var(--g));display:flex;align-items:center}
+.lq-saw-saw{left:calc(69.5% - 3.25% * var(--g));display:flex;align-items:center}
 .lq-saw-guy{left:74%}
 .lq-saw-guy svg,.lq-saw-saw svg{position:absolute;left:0;top:0;overflow:visible}
 .lq-saw-saw svg{top:2px}
@@ -5791,8 +5791,8 @@ a.jl-song-btn{display:inline-block;text-decoration:none}
 .lq-saw-chips i:nth-child(1){--cx:-26px;--cy:-26px}.lq-saw-chips i:nth-child(2){--cx:-8px;--cy:-34px}
 .lq-saw-chips i:nth-child(3){--cx:14px;--cy:-30px}.lq-saw-chips i:nth-child(4){--cx:-30px;--cy:-8px}
 .lq-saw-chips i:nth-child(5){--cx:22px;--cy:-14px}.lq-saw-chips i:nth-child(6){--cx:-14px;--cy:-20px}
-@keyframes lqSawGain{from{left:calc(69.5% - 13% * var(--f))}to{left:calc(69.5% - 13% * var(--g))}}
-@keyframes lqSawCatch{0%{left:calc(69.5% - 13% * var(--f))}38%,70%{left:69.5%}100%{left:calc(69.5% - 13% * var(--g))}}
+@keyframes lqSawGain{from{left:calc(69.5% - 3.25% * var(--f))}to{left:calc(69.5% - 3.25% * var(--g))}}
+@keyframes lqSawCatch{0%{left:calc(69.5% - 3.25% * var(--f))}38%,70%{left:69.5%}100%{left:calc(69.5% - 3.25% * var(--g))}}
 @keyframes lqSawGuyBurst{0%{transform:translateX(0)}30%{transform:translateX(26px)}100%{transform:translateX(0)}}
 @keyframes lqSawGuyHit{0%,38%{transform:translateX(0)}44%{transform:translateX(-5px) rotate(-6deg)}52%{transform:translateX(5px) rotate(5deg)}60%{transform:translateX(-3px)}70%,100%{transform:none}}
 @keyframes lqSawLeg{from{transform:rotate(-32deg)}to{transform:rotate(32deg)}}
