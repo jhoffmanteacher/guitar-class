@@ -20,8 +20,9 @@
 # (and each when its own tool file, or this workflow, or tools/ci/ changed).
 # The full walk in both languages runs on a schedule (Friday evenings, see on:) and as a
 # manual run: Actions -> Browser tests -> Run workflow -> "full".
-# A sixth job runs the accessibility scan (smoke area a11y) in English, with
-# its ratchet on since 2026-11-27 (a finding the baseline lacks turns it red),
+# A sixth job runs the accessibility scan (smoke area a11y) in English and
+# Spanish (since 2026-12-05), with its ratchet on since 2026-11-27 (a finding
+# the baseline lacks turns it red),
 # and keeps its findings as an artifact every run (see the job).
 #
 # Nothing here blocks a push or the Pages deploy (that is GitHub's separate
@@ -265,13 +266,17 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  # The accessibility scan (tools/smoke.mjs area a11y, 2026-11-13), English. Its RATCHET is ON since 2026-11-27
+  # The accessibility scan (tools/smoke.mjs area a11y, 2026-11-13), English and Spanish since 2026-12-05 (it was
+  # English only, so no Spanish screen was ever checked here; the two-language scan of 44 screens took 6m24s on a
+  # cloud box that ran the English-only one in about the time this job's step took, 1m46s-1m49s, on 2026-12-03,
+  # well inside the 25-minute deadline). Its RATCHET is ON since 2026-11-27
   # (A11Y_RATCHET in smoke.mjs, after a week of these runs with 0 new signatures; W26 in WORKFLOW.md): a finding
   # whose signature tools/a11y-baseline.json lacks fails this job, as does a setup failure (the axe file refused, a
-  # scan that returned nothing, a screen that is not the one it claims, a missing or unreadable baseline file).
+  # scan that returned nothing, a screen that is not the one it claims or did not open, a baseline screen not
+  # scanned, a missing or unreadable baseline file).
   # Its JSON is kept every run.
   a11y:
-    name: a11y scan (English, ratchet on)
+    name: a11y scan (English and Spanish, ratchet on)
     if: ${{ github.event_name != 'schedule' && !(github.event_name == 'workflow_dispatch' && inputs.full) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -308,11 +313,11 @@ jobs:
           CHROME: ${{ steps.chrome.outputs.chrome-path || steps.chrome2.outputs.chrome-path }}
         run: |
           node tools/ci/run-and-annotate.mjs --title "Chrome start" --log "$RUNNER_TEMP/ci-out/chrome-start.log" --summary 'html' --deadline 2 -- "$CHROME" --headless=new --disable-gpu --dump-dom about:blank
-      - name: node tools/smoke.mjs --en-only --only a11y
+      - name: node tools/smoke.mjs --only a11y
         env:
           CHROME: ${{ steps.chrome.outputs.chrome-path || steps.chrome2.outputs.chrome-path }}
         run: |
-          node tools/ci/run-and-annotate.mjs --title "a11y scan" --log "$RUNNER_TEMP/ci-out/a11y.log" --summary '^(smoke: (✓|✗)|a11y: [0-9]+ rules|a11y: against the baseline)' --deadline 25 -- node tools/smoke.mjs --en-only --only a11y --a11y-out "$RUNNER_TEMP/ci-out/a11y.json"
+          node tools/ci/run-and-annotate.mjs --title "a11y scan" --log "$RUNNER_TEMP/ci-out/a11y.log" --summary '^(smoke: (✓|✗)|a11y: [0-9]+ rules|a11y: against the baseline)' --deadline 25 -- node tools/smoke.mjs --only a11y --a11y-out "$RUNNER_TEMP/ci-out/a11y.json"
       - name: Keep the findings
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

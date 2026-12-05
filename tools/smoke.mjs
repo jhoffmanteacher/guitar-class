@@ -3108,12 +3108,19 @@ async function tuningSimWalk(page, run, events, stats, base) {
    from a clean page: it clears localStorage and sessionStorage and reloads, so in a full walk it does not inherit
    what the other areas left. It scans, at 1366x657, the screens a student meets: sign-in, a lesson set and its
    checklist, Songs, the In-Class Activities list (no card open) and one open practice card, My progress, the live
-   game's student screen (no game, then a made-up question), the Games hub and one game's set-up (in every language
-   of the walk), and one Song Journey page (English). Before each scan it checks that the screen is the one it
-   claims (the right panel open, nothing else open, the right language) and records an event if not.
-   NOT scanned (said on every run, so the summary is not read as coverage): games mid-play, the tuner, the mic
-   panel, the tool popups and other modals, the narrow-window drawer, Module Review, exit checks, 5 of the 6 Song
-   Journey pages, and keyboard order and focus, which axe does not test at all.
+   game's student screen (no game, then a made-up question), the Games hub and one game's set-up, and (added
+   2026-12-05, website-ideas item 13) two games mid-play (Chord Blitz with a question up, its clock stopped; Change
+   Up playing, started on the fake mic and halted at its count-in), the tuner, the metronome and practice timer
+   pop-ups, Search with results, Report a problem, the check-off gate, the Module Review heads-up pop-up and the
+   Module Review itself, and an exit check on its first question (all in every language of the walk), and one Song
+   Journey page (English). Before each scan it checks that the screen is the one it claims (the right panel open,
+   exactly its own dialog open and nothing else, the right language) and records an event if not; an opener that
+   does not finish (returns anything but 1) is an event too. A baseline screen of a walked language that was not
+   scanned is an error (a11yReport), so a screen cannot drop out of the scan unseen.
+   NOT scanned (said on every run, so the summary is not read as coverage): A11Y_NOT_SCANNED below — the other games
+   mid-play, a game's done screen, the mic panel, the resource viewer and the less-used pop-ups, the narrow-window
+   drawer, an exit check's intro and result, 5 of the 6 Song Journey pages, and keyboard order and focus, which axe
+   does not test at all.
 
    The engine is axe-core, vendored as ONE file under tools/vendor/axe-core/ with its licence (MPL-2.0) beside it.
    It is a test-only file: never loaded by the site, in no sw.js list (checks.mjs fingerprints only the site's
@@ -3163,7 +3170,11 @@ const A11Y_SIGNED_OUT_FIREBASE = `(() => { if (window.firebase) return;
   window.firebase = { initializeApp() { return {}; }, auth }; })();`;
 const A11Y_RATCHET = true;    // the switch: ON since 2026-11-27 (Jonathan's call; a week of GitHub runs with 0 new signatures, W26)
 const A11Y_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
-const A11Y_NOT_SCANNED = 'games mid-play, the tuner, the mic panel, the tool popups and other modals, the narrow-window drawer, Module Review, exit checks, 5 of 6 Song Journey pages, keyboard order and focus (axe does not test those)';
+/* Shuts what a pop-up screen of the walk may have left open (the tool pop-ups, the overlays, Search), so the next
+   one opens alone. Statements, spliced at the start of an opener. */
+const A11Y_SHUT = `['metro', 'timer', 'tuner'].forEach(w => { const e = document.getElementById(w + '-popup'); if (e && e.classList.contains('open')) closePopup(w); });
+  closeIssueModal(); closeCoachGate(); closeMrAssess(); searchClosePanel();`;
+const A11Y_NOT_SCANNED = 'the other games mid-play (Chord Blitz and Change Up are), a game\'s done screen, the mic panel, the resource viewer (videos) and the less-used pop-ups (Daily 5, the drill gate, song help, song requests, the period picker), the narrow-window drawer, an exit check\'s intro and result, 5 of 6 Song Journey pages, keyboard order and focus (axe does not test those)';
 /* Left out on purpose, each with its reason (R1-15). Matched on the rule and the element's markup. EMPTY on purpose:
    the review asked to leave out the header's page title (h1.header-title), which is clipped to 1 px as screen-reader
    text below 480 px. The scan runs at 1366x657 only, where the title is visible, and with ignorePseudo on axe DECIDES
@@ -3271,6 +3282,13 @@ async function a11yWalk(page, run, events, stats, base) {
   const setId = await run('a11y:pick-set', `(SETS.find(s => s.id === 'm4w1') || SETS[0]).id`, 10);
   const cardId = await run('a11y:pick-card', `(CLASS_ACTIVITIES.find(a => a.view === 'card' && !a.teacherOnly && (caIsVisible(a) || caIsPlayAlongOnly(a))) || {}).id || null`, 10);
   if (!setId || !cardId) fail('pick', `no lesson set (${setId}) or no practice card (${cardId}) to scan`);
+  // The screens added 2026-12-05 (website-ideas item 13) pick what they open the same way, and fail the same way.
+  const pick2 = await run('a11y:pick-more', `({ check: (CLASS_ACTIVITIES.find(a => a.kind === 'check' && !a.teacherOnly && caIsVisible(a)) || {}).id || null,
+    gated: (SETS.flatMap(w => (w.skills || []).map(k => ({ w: w.id, k: k.id }))).find(x => skillIsCoachGated(x.k)) || null),
+    review: (MODULE_REVIEWS[(SETS.find(s => s.id === ${JSON.stringify(setId)}) || {}).moduleNum] ? (SETS.find(s => s.id === ${JSON.stringify(setId)}) || {}).moduleNum : null),
+    cc2: typeof CC_PROGRESSIONS === 'undefined' ? -1 : CC_PROGRESSIONS.findIndex(p => !p.random && p.chords.length === 2) })`, 10) || {};
+  const checkId = pick2.check || null, gated = pick2.gated || null, reviewNum = pick2.review || null, cc2 = pick2.cc2 == null ? -1 : pick2.cc2;
+  if (!checkId || !gated || !reviewNum || cc2 < 0) fail('pick', `no exit check (${checkId}), no skill with a check-off gate (${JSON.stringify(gated)}), no Module Review for the set's module (${reviewNum}) or no 2-chord Change Up loop (${cc2}) to scan`);
   const J = JSON.stringify;
   /* Each screen: how to open it, and what must be true before it is scanned (R1-5: the Spanish "list" was the card
      the English pass left open). `top` = the full-page screens that may be open: exactly the named one, or none. */
@@ -3289,20 +3307,56 @@ async function a11yWalk(page, run, events, stats, base) {
       `${only('live-quiz-screen')} && !!document.querySelector('#live-quiz-body .lq-choice')`],
     ['games-hub', 'the Games hub', `(() => { lqSession = null; closeLiveQuizScreen(); openGamesScreen(); gamesShow('hub'); return 1; })()`, `${only('games-screen')} && !!document.querySelector('#games-panel .games-card')`],
     ['game-setup', 'a game set-up (Change Up)', `(gamesShow('cc'), 1)`, `${only('games-screen')} && !!document.querySelector('#cc-body .coach-start') && !document.querySelector('#games-panel .games-card')`],
+    /* Added 2026-12-05 (website-ideas item 13): games mid-play, the tuner, the pop-ups a student opens most, Module
+       Review and an exit check. A 5th entry = the dialogs that must be open (by id, or class for the overlays with
+       no id on the dialog itself): exactly those, nothing else. Each opener first shuts what the one before left. */
+    // The card clock is stopped once the question is up, so the scan sees the question, never the time-up reveal.
+    ['game-play-tap', 'a tap-only game mid-play (Chord Blitz, name it, a question up)', `(() => { gamesShow('blitz'); cbPickDir('name'); document.querySelector('#cb-body .coach-start').click(); clearInterval(cbTick); cbTick = null; return 1; })()`,
+      `${only('games-screen')} && document.querySelectorAll('#cb-body .cb-answer').length === 4 && cb.phase === 'play' && !cb.locked`],
+    /* Change Up playing: started for real (the fake mic of the walk's Chrome), halted at its count-in and drawn as
+       play, like powerSwitchWalk's pair-play. */
+    ['game-play-chords', 'a chord game mid-play (Change Up, a 2-chord loop)', `(async () => { cbStop(); gamesShow('cc'); ccPickProg(${cc2}); ccStart(); const t0 = Date.now();
+      while (!(cc && cc.phase === 'countin') && Date.now() - t0 < 8000) await new Promise(r => setTimeout(r, 50));
+      if (!cc || cc.phase !== 'countin') return 'stuck at ' + (cc && cc.phase);
+      cancelAnimationFrame(ccRaf); ccRaf = null; (cc.timeouts || []).forEach(clearTimeout); cc.phase = 'play'; ccRenderPlay(); return 1; })()`,
+      `${only('games-screen')} && cc.phase === 'play' && !!document.querySelector('#cc-body .coach-stop') && !!document.getElementById('cc-chord')`],
+    ['tuner', 'the tuner open (on the lesson set)', `(() => { ccStop(); closeGamesScreen(); ${A11Y_SHUT} togglePopup('tuner'); return 1; })()`,
+      `${only('')} && document.getElementById('tuner-popup').classList.contains('open')`, ['tuner-popup']],
+    ['metronome', 'the metronome pop-up', `(() => { ${A11Y_SHUT} togglePopup('metro'); return 1; })()`, `${only('')} && document.getElementById('metro-popup').classList.contains('open')`, ['metro-popup']],
+    ['timer', 'the practice timer pop-up', `(() => { ${A11Y_SHUT} togglePopup('timer'); return 1; })()`, `${only('')} && document.getElementById('timer-popup').classList.contains('open')`, ['timer-popup']],
+    ['search', 'Search, with results for "chord"', `(async () => { ${A11Y_SHUT} openSearchPanel(); const t0 = Date.now(); let i;
+      while (!(i = document.getElementById('search-input')) && Date.now() - t0 < 5000) await new Promise(r => setTimeout(r, 50));
+      i.value = 'chord'; runSearch(i.value);
+      while (!document.querySelector('#search-results .search-hit') && Date.now() - t0 < 8000) { await new Promise(r => setTimeout(r, 100)); runSearch(i.value); }
+      return 1; })()`, `${only('')} && !document.getElementById('search-panel').hidden && !!document.querySelector('#search-results .search-hit')`],
+    ['report-problem', 'the Report a problem pop-up', `(() => { ${A11Y_SHUT} openIssueModal(); return 1; })()`, `${only('')} && !!document.querySelector('#issue-overlay .daily5-modal')`, ['daily5-modal']],
+    ['check-off-gate', 'the check-off gate (a skill with a Listening Coach check)', `(() => { ${A11Y_SHUT} openCoachGate(${J(gated && gated.k)}, ${J(gated && gated.w)}); return 1; })()`,
+      `${only('')} && !!document.querySelector('#coach-gate-overlay .daily5-modal')`, ['daily5-modal']],
+    // onModuleChange is async and opens its restore set at its end: awaited, with the review as that set.
+    ['module-review-popup', `the Module Review heads-up pop-up (module ${reviewNum})`, `(async () => { ${A11Y_SHUT} await onModuleChange(${J(reviewNum)}, 'mr' + ${J(reviewNum)}); return 1; })()`,
+      `${only('')} && !!document.querySelector('#mr-assess-overlay .mr-assess-modal')`, ['daily5-modal mr-assess-modal']],
+    ['module-review', `Module Review (module ${reviewNum})`, `(async () => { ${A11Y_SHUT} await onModuleChange(${J(reviewNum)}, 'mr' + ${J(reviewNum)}); closeMrAssess(); return 1; })()`,
+      `${only('')} && !!document.querySelector('#week-panels .week-panel[data-id="mr' + ${J(reviewNum)} + '"]') && activeWeekPanel() && activeWeekPanel().dataset.id === 'mr' + ${J(reviewNum)}`],
+    ['exit-check', `an exit check mid-question (${checkId})`, `(() => { ${A11Y_SHUT} openClassActivitiesScreen(); caFocusActivity(${J(checkId)}); ecStart(${J(checkId)}); return 1; })()`,
+      `${only('class-activities-screen')} && !!document.querySelector('.ca-card[open][data-id=${J(checkId)}] .ec-q')`],
   ];
   for (const lang of LANGS) {
     await run(`a11y:${lang}:lang`, `setLang('${lang}')`, 600);
-    for (const [name, what, expr, want] of screens) {
-      if (!setId && (name === 'lesson' || name === 'checklist')) continue;
+    for (const [name, what, expr, want, dialogs = []] of screens) {
+      if (!setId && (name === 'lesson' || name === 'checklist' || name === 'tuner')) continue;
       if (!cardId && name === 'practice-card') continue;
-      if ((await run(`a11y:${lang}:${name}:open`, expr, 900)) == null) continue;   // a step that threw is already an event
-      // No tool popup or other dialog may be open on top, and the page must be in this language.
+      // A missing pick is already a 'pick' event (above).
+      if ((!checkId && name === 'exit-check') || (!gated && name === 'check-off-gate') || (!reviewNum && name.startsWith('module-review')) || (cc2 < 0 && name === 'game-play-chords')) continue;
+      const opened = await run(`a11y:${lang}:${name}:open`, expr, 900);
+      if (opened == null) continue;   // a step that threw is already an event
+      if (opened !== 1) { fail(`${lang}:${name}`, `"${what}" did not open: ${JSON.stringify(opened)}`); continue; }
+      // No tool popup or other dialog may be open on top but the screen's own (`dialogs`), and the page must be in this language.
       // Limits (R2-8): it sees only .tool-popup.open and visible [role="dialog"] elements (the Games and live-game
       // screens are dialogs by role and are judged by `want` instead); an overlay with neither (the resource viewer's
       // backdrop, the nav drawer, a toast) is not seen, and it cannot tell a dialog that is on screen but behind.
       const st = await run(`a11y:${lang}:${name}:is`, `(() => { const ok = ${want}; const dlg = [...document.querySelectorAll('.tool-popup.open, [role="dialog"]:not([hidden]):not(.games-screen)')].filter(e => e.getClientRects().length).map(e => e.id || e.className);
-        return { ok, lang: getLang(), htmlLang: document.documentElement.lang, dlg, tops: ${J(TOPS)}.filter(x => { const e = document.getElementById(x); return e && !e.hidden; }), card: typeof caOpenId === 'undefined' ? null : caOpenId }; })()`, 10);
-      if (!st || !st.ok || st.lang !== lang || st.htmlLang !== lang || st.dlg.length) { fail(`${lang}:${name}`, `the screen is not "${what}" in ${lang}: ${J(st)}`); continue; }
+        return { ok, lang: getLang(), htmlLang: document.documentElement.lang, dlg, tops: ${J(TOPS)}.filter(x => { const e = document.getElementById(x); return e && !e.hidden; }), card: typeof caOpenId === 'undefined' ? null : caOpenId, set: (document.querySelector('.week-panel.active') || { dataset: {} }).dataset.id || null }; })()`, 10);
+      if (!st || !st.ok || st.lang !== lang || st.htmlLang !== lang || J(st.dlg) !== J(dialogs)) { fail(`${lang}:${name}`, `the screen is not "${what}" in ${lang}: ${J(st)}`); continue; }
       await scan(`${lang}:${name}`, what);
     }
     await run(`a11y:${lang}:close`, `(document.getElementById('games-main-btn') && !document.getElementById('games-screen').hidden && document.getElementById('games-main-btn').click(), 1)`, 400);
@@ -3376,7 +3430,13 @@ function a11yReport(found) {
     return out;
   }
   const missing = pinned.screens.filter(k => !screens.includes(k));
+  /* A baseline screen in a language this run walked that was not scanned (2026-12-05): the screen failed to open, or
+     was dropped from a11yWalk. With the ratchet on that is an error, so a screen cannot stop being scanned unseen;
+     a screen taken out on purpose leaves the baseline through --a11y-write-baseline. The other language's screens
+     (an --en-only run) are only listed. */
+  const lost = missing.filter(k => LANGS.includes(k.slice(0, k.indexOf(':'))));
   if (missing.length) say(`a11y: ${missing.length} baseline screen${missing.length === 1 ? '' : 's'} not scanned in this run (not compared): ${missing.join(', ')}`);
+  if (lost.length && ratchet) out.push({ step: 'a11y:screens', kind: 'a11y-setup', text: `${lost.length} screen${lost.length === 1 ? '' : 's'} in the baseline ${lost.length === 1 ? 'was' : 'were'} not scanned in a language this run walked: ${lost.join(', ')} — a screen that did not open (see its own event) or was dropped from a11yWalk; a screen removed on purpose leaves the baseline with --a11y-write-baseline` });
   let fresh = 0, gone = 0;
   for (const [id, e] of now) {
     if (pinned.findings[id]) continue;
