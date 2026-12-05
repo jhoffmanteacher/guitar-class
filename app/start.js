@@ -9,26 +9,26 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
      If so, a new worker taking over means a NEW version is live (see sw.js:
      install→skipWaiting→activate→clients.claim on every push). The cached
      shell that already loaded is now stale, so reload ONCE to pick up the
-     fresh code automatically — no more reloading two or three times after a
-     deploy, and returning students stop sitting on old code. A page that
+     fresh code automatically — no reloading two or three times after a
+     deploy, and returning students never sit on old code. A page that
      came straight from the network (a first-ever visit, or a second tab
      opened while the first worker was still installing) must NOT reload:
      it already is the current version, and that would bounce the load.
 
      "Controlled when it loaded" is read from the navigation's own timing,
-     not only from navigator.serviceWorker.controller (review R2-2): the
+     not only from navigator.serviceWorker.controller: the
      first worker can claim a page that is still waiting on its scripts, so
      by the time this line runs there IS a controller, though no worker
      served the page. workerStart is 0 when no worker handled the
      navigation. Where the browser has no such entry, the controller alone
-     decides, as before.
+     decides.
 
-     Read NOW, while this file runs, and both listeners attached now too
-     (2026-11-09): sw.js installs only the shell before it takes over, so
-     the takeover can come a second or two after the page opens. Wired from
-     the window "load" event, as this used to be, a takeover that beat the
-     event (it waits for the Firebase scripts and every image) was missed
-     and the tab stayed on the old page with the new cache behind it.
+     Read NOW, while this file runs, and both listeners attached now too:
+     sw.js installs only the shell before it takes over, so the takeover
+     can come a second or two after the page opens. Wired from the window
+     "load" event, a takeover that beat the event (it waits for the Firebase
+     scripts and every image) would be missed and the tab would stay on the
+     old page with the new cache behind it.
      Two signals, one reload: "controllerchange", and the "gc-sw-activated"
      message sw.js posts at the end of activate. The browser holds a
      message for a page that is still loading, so that one is heard even
@@ -47,7 +47,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(() => {/* offline support is best-effort */});
     askForRest();
   });
-  /* ...and again when the connection or the tab comes back (review R1-6): a
+  /* ...and again when the connection or the tab comes back: a
      lid closed mid-fill fails the downloads in flight, and a tab that stays
      open all day has no second "load". Once the cache is complete this
      costs the worker one lookup per file and no request. */
@@ -56,11 +56,11 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   {
     /* A page no worker served is the version of ITS worker only: the one
        that takes it over first (a first visit, cleared site data), or that
-       had already claimed it before this line ran (review R2-2). That
+       had already claimed it before this line ran. That
        takeover, both signals of it, gets no reload. Any other worker taking
-       over later is a new deploy and reloads like any update (APP-CORE-1,
-       2026-11-25): skipping every takeover left the tab on its old parts
-       for the rest of the day, with their cache deleted by the new worker.
+       over later is a new deploy and reloads like any update: skipping
+       every takeover would leave the tab on its old parts for the rest of
+       the day, with their cache deleted by the new worker.
        A hard reload (Ctrl+Shift+R) loads with no controller while the
        site's worker is active: that worker never claims the page, so it
        is the page's own, and the first takeover after it is a deploy.
@@ -132,9 +132,9 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         if ((typeof sfWait !== 'undefined' && sfWait) || (typeof sfInflight !== 'undefined' && sfInflight.size)) return 'song';
         // The console's Delete or Start over for one student, while it runs (teacher-remove.js, a console part loaded on
         // demand): a reload cuts it off between two kinds of data. And one that stopped, until its result is closed: a
-        // reload drops the "failed at …" the teacher is reading (review R3 minor 6). Both within SW_RELOAD_MAX_WAIT.
+        // reload drops the "failed at …" the teacher is reading. Both within SW_RELOAD_MAX_WAIT.
         if (typeof trm !== 'undefined' && trm && (trm.phase === 'running' || (trm.phase === 'done' && trm.result && !trm.result.ok))) return 'delete';
-        // Echo, Spot the mistake and Record mine part-way (Friday check 2026-11-30): an Echo phrase playing or an Echo
+        // Echo, Spot the mistake and Record mine part-way: an Echo phrase playing or an Echo
         // game on screen, a Spot game on screen, a Record mine take made, played or kept on an open card. The tests are
         // cardGamesBusy's (app/save.js; the sign-in read's redraw asks it a narrower question). Bounded by SW_RELOAD_MAX_WAIT.
         const cardGame = cardGamesBusy();
@@ -153,7 +153,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
           } else {
             const answered = !!(lqMyAnswer && lqMyAnswer.qIndex === s.qIndex);
             // A pick still being written (lqAnswer paints it first and sends it after): a reload now can lose it, game
-            // screen open or not (review R2-3).
+            // screen open or not.
             if (answered && lqMyAnswer.sending) return 'live';
             if (scr && !scr.hidden && lqCanPlayHere() && (!answered || lqQuiz(s.quizId).changeAnswer) && !(Number(s.limitSec) && lqSecsLeft(s) === 0)) return 'live';
           }
@@ -166,13 +166,13 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         if (tq && ((typeof lqHlCurrent === 'function' && lqHlCurrent(tq)) || (typeof lqSmCurrent === 'function' && lqSmCurrent(tq)) || (typeof lqSpCurrent === 'function' && lqSpCurrent(tq)))) return 'live';
         if (tq && Number(tq.limitSec) > 0 && typeof lqTQOpenedAt !== 'undefined' && (performance.now() - lqTQOpenedAt) / 1000 < Number(tq.limitSec)) return 'live';
         // ...and past it, until its auto-Reveal has fired (lqTAutoTimer: the clock plus LQ_AUTO_REVEAL_GRACE_MS) and any
-        // write of the strip is done (lqTBusy): a reload between the two starts the countdown again (review R2-1).
+        // write of the strip is done (lqTBusy): a reload between the two starts the countdown again.
         if (tq && ((typeof lqTAutoTimer !== 'undefined' && lqTAutoTimer) || (typeof lqTBusy !== 'undefined' && lqTBusy))) return 'live';
         return null;
       };
-      /* A throw inside busyReason (a part that loaded half, a state object of an unexpected shape) used to end reload()
-         before it set its next look: the tab stayed on the old build for the rest of its life. Now a throw counts as
-         busy, because it cannot tell that nothing is mid-way and a reload is the one step that cannot be taken back,
+      /* A throw inside busyReason (a part that loaded half, a state object of an unexpected shape) would end reload()
+         before it set its next look, and the tab would stay on the old build for the rest of its life. So a throw counts
+         as busy, because it cannot tell that nothing is mid-way and a reload is the one step that cannot be taken back,
          but only inside SW_RELOAD_MAX_WAIT like every other reason, so a test that keeps throwing never holds for
          good. Warned, and sent to the error log, once, not every 1.5 s. */
       let busyThrew = false;
@@ -182,7 +182,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
           if (!busyThrew) {
             busyThrew = true;
             console.warn('[guitar-class] the update reload could not tell if the page is busy: waiting, at most until the 5-minute cap', e);
-            // To the error log, as the unhandled rejection it used to be (app/boot.js unhandledrejection), once.
+            // To the error log, as the unhandled rejection it would otherwise be (app/boot.js unhandledrejection), once.
             try { if (typeof SITE_ERRORS !== 'undefined') SITE_ERRORS.report('rejection', { reason: e }); } catch (_) { /* the log is best-effort */ }
           }
           return 'unknown';
@@ -191,7 +191,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       /* While this tab waits, the new worker holds only the shell. Ask it for
          the rest now, once, so that whenever the reload does come (up to 5
          minutes later, maybe with the Wi-Fi gone) the page it loads is all
-         in the cache (review R1-1). A tab that reloads at once asks from
+         in the cache. A tab that reloads at once asks from
          its next "load" instead, after its own start-up requests. */
       let askedWhileWaiting = false;
       const waitMore = () => { if (!askedWhileWaiting) { askedWhileWaiting = true; askForRest(); } setTimeout(reload, 1500); };
@@ -202,7 +202,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         /* Work not saved yet (hasUnsavedWrites: a category inside queueSave's
            800 ms debounce or its retry backoff, or a write on the wire,
            _flushP) holds the reload with NO time limit: a student's unsaved
-           work outranks a prompt update (2026-11-25, APP-CORE-3). A reload
+           work outranks a prompt update. A reload
            drops it — pagehide's flush is a Firestore write started during
            unload and is not reliably delivered. A tick still in the debounce
            is sent now (flushBeforeLeaving, the step Sign out uses, at most
@@ -228,7 +228,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
           await flushBeforeLeaving(SW_RELOAD_SAVE_WAIT);
           /* A tick made during that last try re-armed the save code (queueSave
              starts its count again): that work is not given up on, so it holds
-             the reload like any other (review R1-2). The last try's own write,
+             the reload like any other. The last try's own write,
              if still out, does not. */
           if (_saveFailCount <= SAVE_MAX_AUTO_RETRIES && hasUnsavedWrites()) return reload();
         }
@@ -247,7 +247,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     /* No guard on the message. The worker posts it once, as it takes over,
        to the pages open at that moment; the page this reload produces is not
        one of them (its request waits for the takeover to finish). A "quiet
-       window" on the reloaded page was tried and removed (review R1-4): it
+       window" on the reloaded page would be wrong: it
        could swallow the only signal of a second deploy that took over
        before this file ran. The worst case without it is one extra reload,
        never a loop. */
@@ -287,8 +287,8 @@ document.addEventListener('pointerup', pcKeyPointerUp, { capture: true, passive:
 document.addEventListener('click', pcKeyClick, { capture: true, passive: true });
 
 /* ── Start sign-in: the LAST statement of the app script ──
-   Everything above is defined by now, so the callback can use any of it. See the note where this used to be
-   (above "Back where you were"). Keep it last: a statement added after it would be code the callback cannot
+   Everything above is defined by now, so the callback can use any of it. See the note in app/boot.js after
+   "Back where you were". Keep it last: a statement added after it would be code the callback cannot
    count on. */
 if(auth) auth.onAuthStateChanged(async user=>{
   clearTimeout(_authRevealTimer);
@@ -300,11 +300,11 @@ if(auth) auth.onAuthStateChanged(async user=>{
        uid. Same hard reset, same loop guard: after the reload currentUser
        starts null. Leave currentUser alone so no flush can write A's work
        into B's doc.
-       This reloads even while signOut() is running. It used to stand aside
-       ("signOut reloads itself"), but signOut() no longer always does: when
+       This reloads even while signOut() is running. It cannot stand aside
+       ("signOut reloads itself"): signOut() does not always reload. When
        its wait runs out unsaved it stays on A's screen with the "not saved"
-       notice — now with Firebase signed in as B, every later save of A's
-       refused under B's credentials, and "Sign out anyway" signing B out.
+       notice — with Firebase signed in as B, every later save of A's would
+       be refused under B's credentials, and "Sign out anyway" would sign B out.
        A's queued work can't be sent under B either way. _authUserSwapped
        stops that signOut(), once its wait ends, from signing B out of every
        tab in the moment before this page goes. */
@@ -325,8 +325,8 @@ if(auth) auth.onAuthStateChanged(async user=>{
     /* The sign-in is NOT over when the popup closes. __authPopupPending clears
        the instant signInWithPopup resolves, but showApp() is still a ~100 KB
        Firestore SDK download and two reads away — 5-15 s on school Wi-Fi, and
-       a new service worker takes over inside that time (a few seconds since
-       the shell-first install of 2026-11-09; it used to be 5-15 s itself).
+       a new service worker takes over inside that time (a few seconds, with
+       the shell-first install).
        A post-deploy reload landing in that window throws the finished sign-in
        away and replays the whole sequence: the "it signed me in twice" report.
        The reload at the bottom of this file waits on this flag, bounded by its

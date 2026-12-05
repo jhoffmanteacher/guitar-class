@@ -10,7 +10,7 @@ let progressLoadFailed = false;
 /* Was a failed read REFUSED by the rules (permission-denied), not lost to the
    network? Set by the two boot reads below and read only by
    accessRefusedAtBoot() (app/boot.js), which turns a refusal into the access
-   screen for an account that is not @seq.org (2026-11-13). Nothing here
+   screen for an account that is not @seq.org. Nothing here
    changes what is read, written, or when. */
 let progressLoadDenied = false;
 let classConfigLoadDenied = false;
@@ -20,12 +20,12 @@ let classConfigLoadDenied = false;
    Pentatonic is Module 5) and every id moved WITH its content: what was
    m4w1 is now m5w1, mr4-* is now mr5-*, the chords-m5 deck is chords-m4,
    and the Journey pages' Layers 4 and 5 traded places. Set numbers and the
-   step/section positions inside each set did not change. A live scan that
-   day found 7 progress docs holding work saved under the OLD ids (ticked
-   steps, typed and graded answers, lastSet, game skill records, Journey
-   "I'm ready" ticks), all of it now attached to the other module's lessons.
-   The console cannot write progress/{uid} (firestore.rules: owner only), so
-   each student's own browser moves its own doc, once.
+   step/section positions inside each set did not change. Work saved under
+   the OLD ids (ticked steps, typed and graded answers, lastSet, game skill
+   records, Journey "I'm ready" ticks) would otherwise attach to the other
+   module's lessons. The console cannot write progress/{uid}
+   (firestore.rules: owner only), so each student's own browser moves its
+   own doc, once.
 
    One rule every writer keeps: a doc WITHOUT migrations.swap45 holds only
    OLD-numbered data; a doc WITH it holds only NEW-numbered data.
@@ -39,10 +39,10 @@ let classConfigLoadDenied = false;
        student with no doc yet gets it created already marked by that first
        save; loading writes nothing for them. Every save carries the marker
        too, so a page still open after the teacher's Delete re-creates the
-       doc marked (2026-11-26). So does the usage counts' toolOpens write
+       doc marked. So does the usage counts' toolOpens write
        (flushToolOpens, the end of this file), but only once this page knows
        the stored doc is marked (swap45Done): a tool tap is the likeliest
-       write after a Delete (review R1-6, 2026-11-27). The two other writes
+       write after a Delete. The two other writes
        that can create a doc, the Songs row's songOpens +1 (app/explore.js)
        and Hear It First's trainer field, do not: what they create holds no
        Module 4/5 key, so the next load marks it with nothing to move, and
@@ -216,7 +216,7 @@ async function loadProgress(){
 function progressApplyDoc(doc){
     if(doc.exists){
       progressDocFound = true; progressStartOverApplied = Number((doc.data() || {}).startOverApplied) || 0;
-      // Module 4/5 swap (2026-10-12): an unmarked doc is read in the new numbering — see swap45OnLoad.
+      // Module 4/5 swap: an unmarked doc is read in the new numbering — see swap45OnLoad.
       const data = swap45OnLoad(doc.data());
       const raw = data.skills||{};
       progress = {};
@@ -261,9 +261,9 @@ function progressApplyDoc(doc){
 }
 
 /* ── After a failed sign-in read: keep trying, while the student has changed nothing (2026-11-16) ──
-   A failed read (bad Wi-Fi as the page opened, a blocked SDK, a stalled read) used to leave the whole session on
-   the empty state above: every set open, the held-back categories, a "got it" that shows as not done. Now the
-   read is tried again in the background (LOAD_RETRY_MS, and at once on the 'online' event) and, when it comes
+   A failed read (bad Wi-Fi as the page opened, a blocked SDK, a stalled read) leaves the whole session on the
+   empty state above: every set open, the held-back categories, a "got it" that shows as not done. So the read
+   is tried again in the background (LOAD_RETRY_MS, and at once on the 'online' event) and, when it comes
    back, the doc is applied exactly as at sign-in (progressApplyDoc) and the page is redrawn
    (progressLoadRedraw). A line at the top of the screen says the work has not loaded yet (save.notLoaded).
    ONLY WHILE THE STUDENT HAS CHANGED NOTHING. Nothing in this file merges a doc read late into work the session
@@ -325,11 +325,11 @@ function progressLoadRetryOnline(){
    Echo game part-way (its "Got it?" or a later phrase's setup) on screen; a Spot game part-way on screen (its rounds
    are on screen only); a Record mine take being asked for, made or played back, or kept on a card still open (in
    memory only). A game or take in a closed card holds nothing.
-   For the sign-in read's redraw (`redraw`, progressLoadRetryBusy below; review 2026-12-03 R1-2), only what a card
+   For the sign-in read's redraw (`redraw`, progressLoadRetryBusy below), only what a card
    drawn again cuts off: an Echo phrase or a Spot line PLAYING, a take being RECORDED or PLAYED BACK. A game part-way
    keeps its place, dots and score on a rebuild (echo.js, drills-spot.js renderSpot), so it does not hold the late
    load; nor does a kept take: the redraw leaves it on the old card (cards-rec.js: "the new card's Play mine stays
-   off"), but holding the late load for it as long as the card stays open lost the student's next saves. */
+   off"), and holding the late load for it as long as the card stays open would lose the student's next saves. */
 function cardGamesBusy(redraw){
   const anyValue = (obj, fn) => Object.keys(obj || {}).some(k => obj[k] && fn(obj[k]));
   const onScreen = b => !!b && b.isConnected && !b.closest('details:not([open]), [hidden], [inert]') && b.getClientRects().length > 0;
@@ -345,7 +345,7 @@ function cardGamesBusy(redraw){
    minus the sign-in and the Live In-Class Games, plus what the redraw itself stops: an exit check part-way (its picks
    are in memory, and a one-try check started on the empty state must not be filed over a stored score), a drill round
    (Name the power chord too, a round of ten: stopCardAudio quits it; not its play-along, !s.answer, which never ends
-   and has no score, so holding for it would keep the late load out while the card stays open; review R2-2), a take
+   and has no score, so holding for it would keep the late load out while the card stays open), a take
    recording, the mic listening (a Coach check's card sits inside the step it was opened from, coach-core.js coachOpen,
    and rebuildModuleContentPanels replaces every set panel's HTML), a practice card, a backing-track snippet or a tab
    line playing (rebuildModuleContentPanels stops card audio), and an Echo phrase or a Spot line playing or a Record
@@ -384,7 +384,7 @@ async function progressLoadRetryNow(){
     /* The SERVER's doc only. A plain get() with no server answer resolves from the SDK's cache, and after a failed
        sign-in read that cache holds only this page's own queued writes (a songOpens +1, a toolOpens count, a place save): a PARTIAL doc
        (exists, fromCache, hasPendingWrites) that applied here would empty the work and then save the empty state over
-       the stored streak, bests and scores (review of fix/load-retry R1-1, 2026-11-17; tools/save-loop.mjs L9, L10).
+       the stored streak, bests and scores (tools/save-loop.mjs L9, L10).
        Second net: a snapshot from the cache is never applied, whatever asked for it. */
     doc = await withTimeout(db.collection('progress').doc(r.user.uid).get({ source: 'server' }), LOAD_RETRY_READ_MS);
     if(!doc || (doc.metadata && doc.metadata.fromCache)) doc = null;
@@ -454,22 +454,22 @@ function progressLoadNoticeHide(){
      - Every other Chromebook keeps its copies until the student signs in there.
        It then finds a doc (emptied by the Start over, or re-created after the
        Delete), so none of the above runs. Its copies are cleared by the
-       per-Chromebook marker instead (progressDeviceReset, 2026-11-26, below):
+       per-Chromebook marker instead (progressDeviceReset, below):
        each browser remembers the newest marker it cleared them for, and every
        sign-in compares it with the class settings before anything kept on the
        Chromebook is used or sent.
    THE LIMIT (said in the console's dialogs and in Manage): a page that is
    already open keeps its old copy and saves it again on its next save (after a
    Delete it re-creates the record, after a Start over it puts old lesson work
-   back). Nothing here engineers that away (review rounds 1 and 2, 2026-11-14:
-   each attempt put an ordinary student's save at risk). The teacher presses
-   the button again. Two Chromebooks too (review R2-2, accepted 2026-11-27): when
+   back). Nothing here engineers that away (each way of doing it puts an
+   ordinary student's save at risk). The teacher presses
+   the button again. Two Chromebooks too: when
    another Chromebook re-creates the deleted record unmarked and a Journey page
    writes an old-numbered tick to it, a marked write from a page open across the
    Delete (its tool counts, flushToolOpens, or any flushSave) marks the record
    with that tick in it, so the tick reads as the next layer up. */
-/* What Start over empties, by group. Today only 'lessons' (Jonathan,
-   2026-11-14: modules only); adding a group is one word in START_OVER_CLEARS.
+/* What Start over empties, by group. Today only 'lessons' (modules only);
+   adding a group is one word in START_OVER_CLEARS.
    If you add one, change what the student's notice (reset.startedOver,
    i18n.js) and the console's dialog (trmStartOverLine) say is kept. */
 const START_OVER_GROUPS = {
@@ -509,10 +509,10 @@ function progressClearDevice(del){
 /* A doc with no practiceLog falls back to this Chromebook's copy (progressApplyDoc: a doc that predates the field).
    Not when the teacher emptied the record: the doc says a Start over was applied (startOverApplied), or this load's
    class settings hold a Delete for the student (the doc is then one re-created since). The copy is then the old log
-   another Chromebook kept, and reading it back would upload it whole with the next rep (sweep APP-CORE-2; Jonathan,
-   2026-11-25: "ignore the old device copy"). Only a reset this Chromebook had not cleared its copies for when it read
-   this one (progressDeviceReadSeen, the per-Chromebook marker below, 2026-11-26): a copy on a Chromebook that already
-   cleared for it is the student's own work since, whose save has not landed yet, and stays (review reset-1 R1-3).
+   another Chromebook kept, and reading it back would upload it whole with the next rep. Only a reset this Chromebook
+   had not cleared its copies for when it read this one (progressDeviceReadSeen, the per-Chromebook marker below): a
+   copy on a Chromebook that already cleared for it is the student's own work since, whose save has not landed yet,
+   and stays.
    A doc that never had the field and was never reset keeps the fallback. */
 function progressDeviceLogStale(){
   return progressDocFound && !progressDocHasLog && (progressStartOverApplied > progressDeviceReadSeen || (progressMarkers.ok && progressMarkers.del > progressDeviceReadSeen));
@@ -599,8 +599,8 @@ function progressDeviceReset(){
     progressDeviceReadSeen = top;
   } else if(progressLogAside){
     /* Nothing waits that this Chromebook had not cleared for: the copy set aside while it was not known is the
-       student's own, and comes back as it would have at sign-in, with the reps logged since on top (review reset-1
-       R1-1). Those reps went out alone; the whole log goes out again. */
+       student's own, and comes back as it would have at sign-in, with the reps logged since on top. Those reps
+       went out alone; the whole log goes out again. */
     const logged = Object.keys(practiceLog || {}).length > 0;
     practiceLog = progressLogMerge(progressLogAside, practiceLog || {});
     savePracticeLogLocal();
@@ -631,7 +631,7 @@ async function progressStartOverAtSignIn(){
        caAdoptLocalTicks already ran (it adopts the legacy local ticks), so the
        state it built is dropped and the new-student start runs again. */
     /* What the settings read's comparison cleared counts (progressDeviceReset: the copies go before anything reads
-       them), and _dirtyKeys too: caAdoptLocalTicks may have taken the only device copy (the legacy ticks) (review R3-4). */
+       them), and _dirtyKeys too: caAdoptLocalTicks may have taken the only device copy (the legacy ticks). */
     if(progressMarkers.del && (progressDeviceCleared + progressClearDevice(true) + _dirtyKeys.size)){
       clearTimeout(saveTimer); _dirtyKeys.clear(); caStepDone = {};
       resetLoadedProgress();
@@ -643,7 +643,7 @@ async function progressStartOverAtSignIn(){
      Chromebook's practice log for a doc re-created since with none: drop it here. Nothing is on screen or queued yet. */
   if(progressDeviceLogStale() && Object.keys(practiceLog || {}).length){ practiceLog = {}; savePracticeLogLocal(); }
   const T = progressMarkers.over;
-  // A Delete pressed after the Start over replaces it: the record now is a new student's (review R3-1).
+  // A Delete pressed after the Start over replaces it: the record now is a new student's.
   if(!T || !(T > progressStartOverApplied) || progressMarkers.del > T) return;
   try{
     await ensureDb();
@@ -663,8 +663,8 @@ async function progressStartOverAtSignIn(){
     // This Chromebook's place, Keep-it-sharp picks and practice log (the read below would not read the log back either).
     progressClearDevice(false);
     /* The legacy ticks caAdoptLocalTicks adopted just before (it removed their key) are the only save that can be
-       queued here. A Start over keeps activities, so they go back on top of the read below and are saved (sweep
-       APP-CORE-4; the Delete branch above drops them on purpose). The map also holds the first read's ticks: sending
+       queued here. A Start over keeps activities, so they go back on top of the read below and are saved (the
+       Delete branch above drops them on purpose). The map also holds the first read's ticks: sending
        them whole is what the save would have done without the Start over. */
     const adopted = _dirtyKeys.has('caSteps') ? Object.assign({}, caStepDone) : null;
     clearTimeout(saveTimer); _dirtyKeys.clear();
@@ -695,12 +695,12 @@ async function loadClassConfig(){
      one of them already carries its safe default at declaration, and this
      function reruns on every tab-visibility return (see the
      `visibilitychange` handler). Resetting them synchronously before the
-     `await`s below used to open a real window, on every such call, where a
-     render saw an empty board/date/hidden/retired/clears set and read the
-     student as gated-with-nothing-posted or ungated-with-nothing-blocking —
-     found 2026-09-26. Each field is overwritten in place once its real value
+     `await`s below would open a real window, on every such call, where a
+     render sees an empty board/date/hidden/retired/clears set and reads the
+     student as gated-with-nothing-posted or ungated-with-nothing-blocking.
+     Each field is overwritten in place once its real value
      is known, whether that's a fresh read below or the cache restore in the
-     early-return/catch paths, so it now just keeps showing the last known
+     early-return/catch paths, so it keeps showing the last known
      good value for the length of the read instead of blanking first. */
   const openBefore = moduleOpenThrough;
   classConfigLoadDenied = false;
@@ -756,7 +756,7 @@ async function loadClassConfig(){
        view) — pulling something back, either because it went out early or
        because the room ran out of time. Cached, and for the same "must not
        fail open" reason as the dates, the clears and the retired map below:
-       this stopped being a cosmetic field when the activity gate shipped.
+       the activity gate reads it, so it is not a cosmetic field.
        An assigned, dated, already-live activity that the teacher has hidden
        would come back on a blocked read — the cache restores the date and
        the board entry, so it reads visible again — and then BLOCK the whole
@@ -841,9 +841,9 @@ async function loadClassConfig(){
     // have changed under a rail that's already drawn (see repaintModuleGate).
     if(moduleOpenThrough !== openBefore) repaintModuleGate();
     // Same for the teacher's games switch (the visibilitychange re-read):
-    // before this only showApp() applied it, so turning games OFF mid-class
-    // left a button that silently refused and ON left it hidden until a
-    // reload. The boot-time run is skipped — showApp() applies it itself.
+    // without this, turning games OFF mid-class would leave a button that
+    // silently refuses and ON would leave it hidden until a reload. The
+    // boot-time run is skipped — showApp() applies it itself.
     // (A Pause is deliberately NOT applied live.)
     if(appIsOnScreen()) applyGamesAccess();
   }
@@ -945,7 +945,7 @@ function applyGamesAccess(){
   }
 }
 
-/* Last-place persistence (Session 4.4): Firestore is the source of truth, but
+/* Last-place persistence: Firestore is the source of truth, but
    we also stash the last module/set in localStorage so a returning student
    lands where they left off instantly — even before Firestore loads, on a
    flaky connection, or in dev-bypass mode. */
@@ -1095,8 +1095,7 @@ async function flushSave(){
   let flushDone;
   const thisFlush = _flushP = new Promise(r=>{ flushDone = r; });
   /* Each category is sent WHOLE, not just the keys this tab touched. What
-     that does and doesn't cost, since the audit's phrasing overstated it:
-     Firestore's {merge:true} merges a map field key by key (which is exactly
+     that does and doesn't cost: Firestore's {merge:true} merges a map field key by key (which is exactly
      why removing one needs the FieldValue.delete() sentinels below — omitting
      it would not remove it). So a second tab's ADDED keys are never lost. The
      one real exposure is a key BOTH tabs hold: this tab's copy, read when it
@@ -1129,7 +1128,7 @@ async function flushSave(){
   if(keys.has('period'))    payload.period    = studentPeriod;
   try{
     await ensureDb();
-    /* Module 4/5 swap (2026-10-12): this write must never land on a doc
+    /* Module 4/5 swap: this write must never land on a doc
        still in the old numbering, or the next load swaps its new keys the
        wrong way — so the move (or, for a doc with nothing to move, just its
        marker) lands first. Resolves at once after the first success; a
@@ -1137,16 +1136,16 @@ async function flushSave(){
     await swap45Commit();
     /* So the stored doc is now marked, or gone: a page that read it marked (swap45Done) and is still open after the
        teacher's Delete re-creates it with this write (the stated limit, teacher-remove.js). It must be born marked,
-       or the next sign-in reads this page's new-numbered maps as old and swaps them (sweep JOURNEY-3, 2026-11-26).
+       or the next sign-in reads this page's new-numbered maps as old and swaps them.
        Merging the marker into a marked doc changes nothing. */
     payload.migrations = { swap45: true };
     /* The delete sentinels are stamped in HERE, after ensureDb(), and not
        where the payload is assembled: `firebase.firestore` doesn't exist
        until the Firestore SDK has actually loaded, so building them earlier
-       threw a TypeError from OUTSIDE this try — an unhandled rejection that
-       raised the global "Something went wrong" banner instead of the ordinary
+       would throw a TypeError from OUTSIDE this try — an unhandled rejection that
+       raises the global "Something went wrong" banner instead of the ordinary
        save-failed retry. Un-marking a step with the SDK still unloaded (a
-       first visit that went offline, or a blocked CDN) was enough to do it. */
+       first visit that went offline, or a blocked CDN) is enough to do it. */
     // Each entry is [key, seq] — see completedDeletes for why the seq rides along.
     if(payload.completed && completedDeletes.size){
       sentDeletes = [...completedDeletes];
@@ -1225,10 +1224,10 @@ function saveResponses(){ queueSave('responses'); }
    same as the dirty keys).
    A Map of key → the seq of the un-mark that queued it, not a Set: untick,
    re-tick, untick again while the first delete's write is still in flight
-   (2 s+ on school Wi-Fi) used to let that first write's success retire the
-   SECOND un-mark too — the next flush then carried no delete, the re-tick's
-   `true` stood on the server, and the step came back done at next sign-in.
-   flushSave now retires an entry only if its seq still matches. */
+   (2 s+ on school Wi-Fi) would let that first write's success retire the
+   SECOND un-mark too — the next flush would carry no delete, the re-tick's
+   `true` would stand on the server, and the step would come back done at
+   next sign-in. flushSave retires an entry only if its seq still matches. */
 let _deleteSeq = 0;
 let completedDeletes = new Map();
 function onCompleteChange(key, isDone){
@@ -1250,7 +1249,7 @@ function saveClassActivities(){ queueSave('classActivities'); }
 /* Class-activity step and practice-card check ticks ("ca-18:0", "ca-18:c2"):
    the student's own top-level `caSteps` field, same set/delete shape as
    classActivities above. Kept in Firestore, not on the Chromebook, so they
-   follow the student to any device and never reset (Jonathan, 2026-10-01). */
+   follow the student to any device and never reset. */
 let caStepDeletes = new Map();
 function onCaStepChange(key, isDone){
   if(isDone){ caStepDone[key] = true; caStepDeletes.delete(key); }
@@ -1265,7 +1264,7 @@ function saveProgress(){ queueSave('skills','place'); }
 
 /* Site-wide practice streak, independent of any one game (coach-strum.js's
    rrSetDone applies the same day-string rule to Riff Roulette). Weekends never
-   break it: dayStreakContinues, app/boot.js (Jonathan, 2026-11-13). */
+   break it: dayStreakContinues, app/boot.js. */
 function dayStr(d){
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
@@ -1296,8 +1295,7 @@ function setSaveMsg(key, clearAfterMs){
 }
 
 /* ── Usage counts: which tools students open (2026-11-27) ──────────────────
-   Jonathan, 2026-11-27 ("build this part", after a review asked which tools
-   students open). A DELIBERATE open of a tool adds 1 to toolOpens[<tool id>]
+   A DELIBERATE open of a tool adds 1 to toolOpens[<tool id>]
    in the student's OWN progress doc, as songOpens does for the Songs page's
    extra songs (app/explore.js songsLibraryOpen): one whole number per tool,
    nothing else. No time, no log of events, nothing about the student beyond
@@ -1373,7 +1371,7 @@ function flushToolOpens(){
     /* Module 4/5 (the note at the top of this file): a page that knows the stored doc is marked (swap45Done) knows it
        is marked or gone, and after a teacher's Delete this write re-creates it, so it must be born marked as flushSave's
        is, or a Journey tick written to it next goes in as the old layer and the next save's marker keeps it there
-       (review R1-6; tools/save-loop.mjs S31). Not before that is known: a new student's first save moves a Journey
+       (tools/save-loop.mjs S31). Not before that is known: a new student's first save moves a Journey
        tick written meanwhile (swap45Commit). */
     if(swap45Done) data.migrations = { swap45: true };
     return db.collection('progress').doc(p.uid).set(data, { merge: true }).catch(() => {});

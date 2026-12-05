@@ -26,8 +26,8 @@ if('scrollRestoration' in history) history.scrollRestoration = 'manual';
    / [query], and the name is matched in NFC form with any accent mark
    after it removed too.
    What is NOT: anyone else's name, a class period ("period 7"), a 5-digit
-   number, what a student typed if an error message quotes it, and (since
-   2026-11-13, review round 2) a SHORT name word quoted alone: "Max", "Will",
+   number, what a student typed if an error message quotes it, and a SHORT
+   name word quoted alone: "Max", "Will",
    "May", "Page" stay. That is the better trade: a short word scrubbed out of
    ordinary text ("Will not load. [user] crashed", "Fri [user] 14",
    "Math.[user]") is exactly what tells a reader whose error it was, while a
@@ -349,7 +349,7 @@ const SITE_ERRORS = (function(){
    small, dismissable banner pointing them to a refresh (their saved progress
    lives in Firestore, so a reload is safe), and log details to the console
    for troubleshooting. Guarded so the handler can never spiral on itself.
-   Since 2026-11-13 each such error also goes, anonymously, to the error log
+   Each such error also goes, anonymously, to the error log
    (SITE_ERRORS above), after the banner; the ResizeObserver note does not. */
 (function(){
   let shown = false;
@@ -372,8 +372,8 @@ const SITE_ERRORS = (function(){
       refresh.textContent = t('err.refresh');
       refresh.style.cssText = 'margin-left:4px;padding:3px 12px;border:0;border-radius:14px;'
         + 'background:#fff;color:#514a7d;font-weight:600;cursor:pointer';
-      /* A save still unsent when Refresh is pressed (2026-10-12) used to be
-         dropped by the reload without a word. Send it first, bounded like
+      /* A save still unsent when Refresh is pressed would be dropped by the
+         reload without a word. Send it first, bounded like
          Sign out (flushBeforeLeaving); if it still hasn't landed, say so and
          make the button "Refresh anyway". Anything going wrong in here — the
          error that raised this banner may have come before the save code
@@ -411,8 +411,8 @@ const SITE_ERRORS = (function(){
   /* "ResizeObserver loop completed with undelivered notifications" is the
      browser noting that an observer's callback resized something and the
      rest waits a frame — nothing threw and nothing is broken. It fires on
-     big window resizes (entering full screen, 2026-10-13) and was putting
-     this banner over a working page. Logged as a warning, no banner. */
+     big window resizes (entering full screen) and would put this banner
+     over a working page. Logged as a warning, no banner. */
   window.addEventListener('error', e => {
     if (!e.error && /ResizeObserver loop/.test(e.message || '')) { console.warn('[guitar-class]', e.message); return; }
     console.error('[guitar-class] error:', e.error || e.message); showBanner();
@@ -429,11 +429,11 @@ const SITE_ERRORS = (function(){
    student why videos/saving are paused, and clears itself on reconnect.
    Same colours and dismiss pattern as the safety-net banner above.
 
-   The page makes room for it (2026-11-14). It used to float over the page
-   (a 520px box, bottom centre, over everything): in Spanish it was 85px tall
-   and covered the left edge of a practice card's "Marcar como completado",
-   a lesson step's "Mark done" scrolled to the bottom edge, and the Games
-   tiles. Now it is a full-width bar along the bottom, and while it shows
+   The page makes room for it. A box floating over the page (520px, bottom
+   centre, over everything) is 85px tall in Spanish and covers the left edge
+   of a practice card's "Marcar como completado", a lesson step's "Mark done"
+   scrolled to the bottom edge, and the Games tiles. So it is a full-width
+   bar along the bottom, and while it shows
    <html> carries .offline-on and --offline-h (the bar's own height, kept
    current by a ResizeObserver: a language switch or a narrower window
    re-wraps the text). styles.css ("OFFLINE BANNER") takes that much off
@@ -537,12 +537,12 @@ function _uidKey(base){ return (currentUser && currentUser.uid) ? base+':'+curre
 let progress    = {};
 let responses   = {};
 let completed   = {};
-let classActivities = {};   // In-Class Activities completion: id → true (own top-level Firestore field, not a `completed` key — see the work order this shipped from)
+let classActivities = {};   // In-Class Activities completion: id → true (own top-level Firestore field, not a `completed` key)
 let exitChecks  = {};   // Exit-check results: id -> { score, total, picks, at, attempts } (see caCheckBodyHtml / class-activities.js kind:'check')
 let games       = {};   // per-game bests from the games arcade (coach.js) — its own save category
 let streak      = { count:0, lastDay:null };   // site-wide practice streak, independent of any one game
-/* Day streaks never break over a weekend (Jonathan, 2026-11-13: a streak only
-   needs school days, Monday to Friday). Shared by the three day streaks: the
+/* Day streaks never break over a weekend (a streak only needs school days,
+   Monday to Friday). Shared by the three day streaks: the
    site-wide practice streak above (bumpPracticeStreak in app/save.js, the
    Daily 5 chip in app/lesson.js), the arcade streak (games.meta.streak,
    coach-hub.js) and Riff Roulette's (games.rr, coach-strum.js); the arcade
@@ -603,12 +603,12 @@ let periodOverride = '';   // config/class.periodOverrides[uid] — teacher's co
    The engine is page-agnostic — the Journey pages host it too — so this is the
    whole of what it asks of the main site: who is signed in (never the ?teacher
    console, and only a real Firebase user, so the localhost dev bypass counts
-   nothing), the Firestore handle, and "draw the UI". `period` below is read by the Top 5 (2026-11-04): this
+   nothing), the Firestore handle, and "draw the UI". `period` below is read by the Top 5: this
    week's minutes are ranked inside the student's class period. Every callback reads app state when called, so nothing here runs before
    sign-in. practice-minutes.js loads after this file and picks the object up. */
 window.PM_HOST = {
   ui: true,
-  /* accessLocked (the access screen, 2026-11-13): no user, so nothing counts, loads or retries for an account the rules refuse. */
+  /* accessLocked (the access screen): no user, so nothing counts, loads or retries for an account the rules refuse. */
   user: () => ((typeof IS_TEACHER_MODE !== 'undefined' && IS_TEACHER_MODE) || accountPaused || accessLocked) ? null : (auth && auth.currentUser) || null,
   db: () => ensureDb(),
   period: () => periodOverride || studentPeriod || '',
@@ -677,21 +677,17 @@ let retiredActivityIds = {};
    turn every optional card back into a lock. */
 let optionalActivityIds = {};
 /* Practice cards the teacher switched to "Play Along now" on the console
-   board — config/class.playAlongActivities, id -> true (2026-10-02,
-   Jonathan: "can we set some visible even if they don't have a release
-   date?"). The Songs page's Play Along list shows such a card whether or
-   not its date has arrived; nothing else changes — it stays off In-Class
-   Activities and it never blocks (caIsVisible and caBlockers don't read
-   this). See caIsPlayAlongOnly(). Cached like the other maps so a flaky
+   board — config/class.playAlongActivities, id -> true. The Songs page's
+   Play Along list shows such a card whether or not its date has arrived;
+   nothing else changes — it stays off In-Class Activities and it never
+   blocks (caIsVisible and caBlockers don't read this). See caIsPlayAlongOnly(). Cached like the other maps so a flaky
    read doesn't empty the list a student was just using. */
 let playAlongActivityIds = {};
 /* Activities the teacher ticked "Keep in Today's activities" beside the
-   release date on the console — config/class.keepTodayActivities, id -> true
-   (Jonathan, 2026-11-16: "add an option next to the release date that has a
-   checkbox for 'keep in today's activities'"). A ticked card that is VISIBLE
-   (caIsVisible: its date has arrived, assigned, not Hidden, not retired, given
-   to this student) stays in the Today group on the days after its release
-   date, until it is unticked; renderClassActivities() reads it through
+   release date on the console — config/class.keepTodayActivities, id -> true.
+   A ticked card that is VISIBLE (caIsVisible: its date has arrived,
+   assigned, not Hidden, not retired, given to this student) stays in the
+   Today group on the days after its release date, until it is unticked; renderClassActivities() reads it through
    caKeptInToday(). It changes nothing else: caIsVisible, the blockers, the
    hero rule and the board never read it. Off (absent) by default. Cached like
    the other maps, so a flaky read does not drop the card out of Today. */
@@ -710,10 +706,9 @@ let songLibraryIds = {};
 let classSongIds = {};
 /* The "Keep practicing" row at the top of In-Class Activities —
    config/class.activityPins, an ORDERED array of activity ids, at most
-   CA_PINS_MAX (2026-10-10, Jonathan: he reuses some cards on many days —
-   the song play-along cards, ca-23 — and wants them one click away without
-   re-dating anything). A pin stands in for the release date for THAT ROW
-   ONLY: the card still has to be placed on the board, not Hidden, not
+   CA_PINS_MAX: for cards reused on many days (the song play-along cards,
+   ca-23), one click away without re-dating anything. A pin stands in for
+   the release date for THAT ROW ONLY: the card still has to be placed on the board, not Hidden, not
    archived/deleted, and not an exit check (caPinReachable). It is not read
    by caIsVisible or by any blocker rule, so a pin never puts a card on the
    dated list, never counts as one of Today's activities and never gates anyone; it
@@ -723,7 +718,7 @@ const CA_PINS_MAX = 4;
 let saveTimer   = null;
 
 /* ── Lazy module loading ──
-   Module data files (module-N.js) are no longer loaded up front. Each is
+   Module data files (module-N.js) are not loaded up front. Each is
    fetched on demand the first time its module is opened, then its panels are
    built into the DOM. This keeps first load light on weak Wi-Fi / slow
    Chromebooks: we parse one module's data and build one module's panels
@@ -748,17 +743,17 @@ function loadModuleData(num){
   return _moduleLoads[num];
 }
 /* ── Deferred scripts: loaded on first use, not on every page load ──
-   index.html used to ship 1.29 MB of first-party JS before the auth wall
-   could do anything, and two of the biggest pieces are things most page
-   loads never touch: coach.js (375 KB — the games arcade and the Listening
-   Coach, first needed on a click) and teacher.js (99 KB — meaningful only
-   with ?teacher). On a school Chromebook's first visit that is most of the
-   wait, and it is spent on code the student may never run.
+   Two of the biggest pieces of first-party JS are things most page loads
+   never touch: coach.js (the games arcade and the Listening Coach, first
+   needed on a click) and teacher.js (meaningful only with ?teacher).
+   Shipped before the auth wall could do anything, they would be most of the
+   wait on a school Chromebook's first visit, spent on code the student may
+   never run.
 
    coach.js is still cached by the service worker (sw.js precacheRest fills it
    in after the first page load following an update), so its deferred fetch
    is a cache hit for anyone who has loaded the site before, online or off.
-   teacher.js is NOT (2026-10-12 — sw.js ASSETS leaves it out so students
+   teacher.js is NOT (sw.js ASSETS leaves it out so students
    don't re-download it on every deploy; checks.mjs SHELL_NOT_PRECACHED):
    the console's first load fetches it from the network, and the fetch
    handler caches it from then on.
@@ -786,8 +781,8 @@ function loadScriptOnce(src){
   });
   return _lazyScripts[src];
 }
-/* The files that make up the arcade script and the console script, in load order (each script was cut
-   into parts on 2026-11-11, tools/split-site.mjs). tools/site-src.mjs reads these two
+/* The files that make up the arcade script and the console script, in load order (each script is cut
+   into parts by tools/split-site.mjs). tools/site-src.mjs reads these two
    lines, so each stays ONE line that starts the line, and neither name may appear in any other comment. */
 const COACH_JS_PARTS = ['coach-core.js', 'coach-score.js', 'coach-recordings.js', 'coach-hub.js', 'coach-chords.js', 'coach-chordcards.js', 'coach-ear.js', 'coach-strum.js', 'coach-runner.js', 'coach-noterunner.js', 'coach-more.js', 'coach-strumcheck.js'];
 const TEACHER_JS_PARTS = ['teacher-core.js', 'teacher-activities.js', 'teacher-activities-2.js', 'teacher-songs.js', 'teacher-config.js', 'teacher-manage.js', 'teacher-manage-layout.js', 'teacher-mic.js', 'teacher-students.js', 'teacher-usage.js', 'teacher-spotcheck.js', 'teacher-backup.js', 'teacher-errors.js', 'teacher-livegames.js', 'teacher-livemusic.js', 'teacher-accounts.js', 'teacher-songrequests.js', 'teacher-songfiles.js', 'teacher-builtsongs.js', 'teacher-remove.js', 'teacher-sb-dsp.js', 'teacher-sb-core.js', 'teacher-sb-beat.js', 'teacher-sb-chart.js', 'teacher-sb-pdf.js', 'teacher-sb-publish.js', 'teacher-sb-sheet.js'];
@@ -817,10 +812,10 @@ function coachOpenLazy(btn){
 }
 /* The header's Games button. It lives HERE, not in coach.js, for the same
    reason as coachOpenLazy: the button exists on every page load and coach.js
-   does not. When toggleGames was defined in coach.js, the first click on
-   Games threw a ReferenceError — the global safety net put up "Something
-   went wrong", and every later click threw silently (the banner shows once),
-   so Games looked dead until a reload (2026-09-08). Opening goes through the
+   does not. Defined in coach.js, the first click on Games would throw a
+   ReferenceError — the global safety net puts up "Something went wrong",
+   and every later click throws silently (the banner shows once), so Games
+   looks dead until a reload. Opening goes through the
    hash router, which loads coach.js and then calls openGamesScreen; closing
    only happens with the screen open, by which point coach.js is loaded.
    checks.mjs 1u fails the push on any other inline handler in index.html
@@ -835,8 +830,8 @@ function toggleGames(){
 // Once a module is marked i18nComplete, every field checks.mjs requires has a
 // real Spanish twin — hide the whole panel from Google Translate so it can't
 // re-translate (or mangle) our own hand-written Spanish. Modules still mid-
-// translation are left alone: Google Translate keeps covering them, same as
-// before phase 2 (see CLAUDE.md's i18n architecture note).
+// translation are left alone: Google Translate keeps covering them (see
+// CLAUDE.md's i18n architecture note).
 function markModulePanelTranslated(el, num){
   if(!moduleI18nComplete(num)) return;
   el.setAttribute('translate','no');
@@ -974,13 +969,13 @@ function signIn(){
   }
 }
 /* Sign-out on a shared Chromebook has to be a hard reset, not a state reset.
-   Two things went wrong when it wasn't:
-     1. A debounced save still inside its 800 ms window was dropped — flushSave
+   Two things go wrong when it isn't:
+     1. A debounced save still inside its 800 ms window is dropped — flushSave
         bails on !currentUser, so a got-it ticked right before signing out never
-        reached Firestore. Flush first, while we still have a user to write as.
+        reaches Firestore. Flush first, while we still have a user to write as.
      2. Plenty of per-student state lives outside the variables the
         onAuthStateChanged(null) branch clears: _modulesRendered plus the built
-        #week-panels DOM (so the next student saw the previous one's rendered
+        #week-panels DOM (so the next student sees the previous one's rendered
         answers and check-offs), drillSkillSession, and every sessionStorage
         best (sdBest / nrBestSession / rrPts / coachStreak — coach.js has no
         auth hook at all). Reloading clears the lot in one move and can't drift
@@ -1017,9 +1012,9 @@ async function signOut(anyway){
   try { sessionStorage.clear(); } catch(e){}
   try { if(auth) await auth.signOut(); } catch(e){}
   /* Cleared again: the page is still this student's during the await above (20-80 ms), and anything still
-     listening can write a session key in it. The live-quiz listener's first answer did (lq-q-opened,
-     live-quiz.js lqRoundOpenedAt): a student who signed out at once left that key for the next student
-     (tools/shared-chromebook-loop.mjs --seed=2 --case=28, 2026-11-16). */
+     listening can write a session key in it. The live-quiz listener's first answer does (lq-q-opened,
+     live-quiz.js lqRoundOpenedAt): a student who signs out at once would leave that key for the next student
+     (tools/shared-chromebook-loop.mjs --seed=2 --case=28). */
   try { sessionStorage.clear(); } catch(e){}
   location.reload();
 }
@@ -1089,10 +1084,10 @@ function showUnsavedNotice(anywayKey, onAnyway){
 /* Which mode is this page in? Both flags live here, in the first script that
    needs them.
 
-   IS_TEACHER_MODE used to be declared in teacher.js, which loads AFTER app.js
-   — and the auth callback below reads it bare. That made every student's
+   The auth callback below reads IS_TEACHER_MODE bare. Declared in
+   teacher.js, which loads AFTER app.js, it would make every student's
    sign-in depend on teacher.js having arrived: one dropped request on school
-   Wi-Fi and the callback threw a ReferenceError for the whole class, leaving
+   Wi-Fi and the callback throws a ReferenceError for the whole class, leaving
    them on "Signed in — loading…" forever (the stall prompt's reload just
    repeats it). Declaring it here means the student path never depends on the
    teacher script at all. */
@@ -1103,23 +1098,22 @@ const IS_LOCALHOST = ['localhost','127.0.0.1','[::1]'].includes(location.hostnam
 /* ?snipcal=1 turns on the backing-track snippet's calibration panel, which is
    how a track's `anchor` (its first downbeat) gets measured — see
    SNIPPET_TRACKS. Deliberately NOT localhost-only, unlike the dev bypass and
-   __forceGate: those hand out access, this shows a number. Gating it to
-   localhost meant the one measurement the feature still needs could not be
-   taken on the deployed site, which is where Jonathan was actually standing
-   (2026-09-18). A student cannot reach it without typing the query param. */
+   __forceGate: those hand out access, this shows a number. Gated to
+   localhost, the one measurement the feature still needs could not be
+   taken on the deployed site, which is where it is taken. A student cannot
+   reach it without typing the query param. */
 /* Read from the hash's query part as well as location.search. This site is
    hash-routed, so the natural thing to type onto a URL that already ends in
    `#class-activities` puts the param in the FRAGMENT, where location.search
-   never sees it — which is exactly what happened, and the panel simply never
-   appeared (2026-09-18). Both shapes work now:
+   never sees it, and the panel would never appear. Both shapes work:
      …/index.html?snipcal=1#class-activities
      …/index.html#class-activities?snipcal=1
    Captured once at load into window.__snipCal / __snipLat / __pcLead / __snipMapShift, because the app
    rewrites the hash as the student navigates and a param living there would
    otherwise vanish mid-session. */
 function snipUrlParam(name){
-  /* Scan the WHOLE href rather than parsing location.search, because every
-     way of typing this onto a real URL has now failed once:
+  /* Scan the WHOLE href rather than parsing location.search, because a
+     plain parse misses some of the ways of typing this onto a real URL:
        ?snipcal=1                      — the shape that always worked
        #class-activities?snipcal=1     — hash-routed site, search is empty
        ?teacher=true?snipcal=1         — console URL already has a query, so
@@ -1143,14 +1137,14 @@ if(snipUrlParam('snipcal') === '1'){
      appears (PC_LEAD in app/cards.js, THE LEAD), so Jonathan can try values
      on a classroom Chromebook with no code change. Same rules as &lat: only
      with snipcal=1, absent or blank = the constant, never 0 by accident.
-     Capped at 300 ms (W17, 2026-11-17): a longer lead puts a highlight most of
+     Capped at 300 ms: a longer lead puts a highlight most of
      a beat early at the fastest songs; checks.mjs 1bf tests the cap. */
   const rawLead = snipUrlParam('lead');
   if(rawLead !== null && rawLead.trim() !== ''){
     const ms = Number(rawLead);
     if(isFinite(ms) && ms >= 0) window.__pcLead = Math.min(ms, 300) / 1000;
   }
-  /* &mapshift=<ms> (2026-11-16): moves the WHOLE beat map of whatever track
+  /* &mapshift=<ms>: moves the WHOLE beat map of whatever track
      plays (snipMapShift in app/snippets.js), every file together, as if the
      track's `anchor` were that many ms later (negative: earlier), so Jonathan
      can set by ear whether a song's map sits early or late; the number he
@@ -1184,9 +1178,9 @@ if(IS_LOCALHOST){
    answered "signed out".
 
    Both directions exist to stop a student signing in twice:
-   - Before this split the sign-in wall was the default on every page load, so
-     the automatic post-deploy reload (service worker, bottom of this file)
-     flashed it at students whose session was about to restore fine.
+   - With the sign-in wall as the default on every page load, the automatic
+     post-deploy reload (service worker, bottom of this file) would flash it
+     at students whose session is about to restore fine.
    - And a "signed in" answer is not the end of it — showApp() only runs after
      loadProgress() + loadClassConfig(), i.e. a ~100 KB Firestore SDK download
      and two reads. On school Wi-Fi that leaves the student looking at a live
@@ -1260,9 +1254,9 @@ if(SW_UPDATE_BOOT) setAuthWallChecking('auth.updating');
 
 /* ── Back where you were after an update (2026-11-09) ─────────────────────
    The site reloads itself when a new version takes over (bottom of this
-   file). A reload used to open the home page — In-Class Activities, or the
-   console's Class activities list — whatever the tab had been showing
-   ("it reloads back to a different view", Jonathan). So the reload leaves a
+   file). A plain reload opens the home page — In-Class Activities, or the
+   console's Class activities list — whatever the tab had been showing.
+   So the reload leaves a
    note of where the tab was (swResumeSave), and the next load reads it once
    and opens the same place (showApp here, showTeacherApp in teacher.js).
 
@@ -1311,8 +1305,8 @@ function swResumeTake(user, teacher){
   const part = teacher ? v.t : v.s;
   return (part && typeof part === 'object') ? part : null;
 }
-/* True only while showApp routes the address a note is about to put back
-   (2026-11-12): the page that opens leaves the scroll to swResumeApply
+/* True only while showApp routes the address a note is about to put back:
+   the page that opens leaves the scroll to swResumeApply
    (caFocusActivity skips its scroll to the card). */
 let swResumeRouting = false;
 function swResumeSave(){
@@ -1471,7 +1465,7 @@ if(!firebaseReady) revealAuthWallSignIn();   // wall content is being replaced a
 /* Sign-in is started at the very END of this script (see the last lines of the file), not here: its callback
    uses functions from the whole file (loadProgress, showApp, ensureTeacherJs…), and once the file is cut into
    parts that load one after another, a session Firebase restores quickly could call back before the later
-   parts have run. Moved 2026-11-11; nothing between here and the end of the file depends on it. */
+   parts have run. Nothing between here and the end of the file depends on it. */
 
 /* Teacher put this student on hold — they authenticated fine, so this is a
    message, not an error. Progress is untouched and comes straight back when
@@ -1508,13 +1502,13 @@ function showPausedScreen(user){
    firestore.rules isSchool(): a verified @seq.org address, or an account the
    teacher allowed (config/access). Any other signed-in account is refused
    the class-wide reads (and, with the stricter rules, every write). Without
-   this screen such an account fell through to the site: its config/class
-   read failed into the cached copy (on a shared Chromebook, the last
+   this screen such an account falls through to the site: its config/class
+   read fails into the cached copy (on a shared Chromebook, the last
    student's activities; on its own, none), the live quiz and the boards
-   failed silently, and its work did not save.
+   fail silently, and its work does not save.
 
    No extra read at sign-in: the boot makes the same two reads in the same
-   order as before (loadProgress, then loadClassConfig, app/save.js), and
+   order (loadProgress, then loadClassConfig, app/save.js), and
    each records whether its failure was a rules refusal (progressLoadDenied,
    classConfigLoadDenied). accessRefusedAtBoot() then decides, before
    showApp: an account that is not a verified @seq.org address and had
@@ -1525,8 +1519,7 @@ function showPausedScreen(user){
    takes today's path), and no other error (offline, unavailable) counts:
    those take today's path too. Before the rules are pasted every read
    succeeds, so this changes nothing until then. (An extra probe read before
-   loadProgress, the first version, shifted the boot's timing:
-   tools/shared-chromebook-loop.mjs, 2026-11-13.)
+   loadProgress shifts the boot's timing: tools/shared-chromebook-loop.mjs.)
 
    The screen: ask once (accessRequests/{own uid}, from the sign-in token's
    own name and email, which the rules compare), then "asked" with Check
@@ -1541,12 +1534,12 @@ let accessState = '';                          // '' (reading) | 'none' | 'asked
 let accessNote = '';                           // i18n key of a one-line note under the buttons
 let accessCheckedAt = 0;
 let accessBusy = false;
-/* No trim, as the rules' isSchool() has none (signin-loop, 2026-11-26): "x@seq.org " is an outside account to both. */
+/* No trim, as the rules' isSchool() has none (signin-loop): "x@seq.org " is an outside account to both. */
 function accessIsSchoolUser(user){
   return !!user && user.emailVerified === true && ACCESS_SCHOOL_RE.test(String(user.email || ''));
 }
 /* This device remembers, per account, that the rules refused it
-   (localStorage gcAccessRefused:<uid>, review R1-1): set when the access
+   (localStorage gcAccessRefused:<uid>): set when the access
    screen shows for a refusal, removed the moment a read lets the account in.
    An account remembered as refused that boots OFFLINE (its reads fail, none
    refused) gets the access screen saying it is offline, not the site from
@@ -1558,7 +1551,7 @@ let accessBootOffline = false;
 let accessOfflineKey = 'access.offline';
 /* Without Firestore's offline cache, a set() made with no network never
    settles (it neither lands nor fails). The Ask waits this long, then says it
-   did not send and offers Ask again (review R2-2). */
+   did not send and offers Ask again. */
 const ACCESS_ASK_TIMEOUT_MS = 10000;
 function accessRefusedKey(uid){ return 'gcAccessRefused:' + uid; }
 function accessRemember(uid, refused){
@@ -1579,7 +1572,7 @@ function accessRefusedAtBoot(user){
 /* The re-check behind Check again and the tab coming back. Three answers:
    'in' only when the read SUCCEEDS; 'refused' when the rules refuse it;
    'unknown' for anything else (offline, a timeout): never a reason to leave
-   the access screen (review R1-1). */
+   the access screen. */
 async function accessCheck(user){
   if(IS_TEACHER_MODE || isDevBypassUser() || accessIsSchoolUser(user)) return 'in';
   accessCheckedAt = Date.now();
@@ -1609,7 +1602,7 @@ function showAccessScreen(user){
     el.addEventListener('click', e => {
       const b = e.target && e.target.closest ? e.target.closest('[data-access]') : null;
       if(!b) return;
-      if(b.dataset.access === 'out'){ signOut(); return; }   // Sign out works whatever is in flight (review R2-2)
+      if(b.dataset.access === 'out'){ signOut(); return; }   // Sign out works whatever is in flight
       if(accessBusy) return;
       if(b.dataset.access === 'ask') accessAsk();
       else if(b.dataset.access === 'check') accessRecheck(true);
@@ -1617,7 +1610,7 @@ function showAccessScreen(user){
   }
   el.style.display='block';
   /* No request to read. "You are offline" only when the device says so; any other failed read (a quota error, a
-     timeout) says "Could not check right now" (review R2). */
+     timeout) says "Could not check right now". */
   if(accessBootOffline){ accessState = 'offline'; accessOfflineKey = (typeof navigator !== 'undefined' && navigator.onLine === false) ? 'access.offline' : 'access.cantCheck'; accessPaint(); return; }
   accessPaint();
   accessReadMine();
@@ -1683,7 +1676,7 @@ async function accessAsk(){
     /* Refused can also mean it was already sent (a second tab): read it back. */
     /* Refused, and no request of its own to read back: the rules will not take
        a request from this account (an unverified address, a name too long):
-       say that, not "check your connection" (review R2). */
+       say that, not "check your connection". */
     if(e && e.code === 'permission-denied'){ await accessReadMine(); if(accessState === 'none') accessState = 'cantAsk'; }
     else accessState = 'failed';
   }
@@ -1718,13 +1711,13 @@ function showApp(user){
   // the landing-hash decision below, since a gated student's bookmarked hash
   // has to be overridden by it.
   applyActivityGate();
-  // In-Class Activities is the home page (Today-first work order, Phase 1): a fresh or
+  // In-Class Activities is the home page: a fresh or
   // bookmarked-bare visit lands there. A hash that's already present — an
   // explore page, or one this router doesn't own — is left for
   // routeExploreHash to resolve, same as always.
   // A student with a pending activity lands there whatever the hash says —
   // the "pops up on login" half of the activity gate, kept when the lock
-  // itself was switched off (CA_GATE_LOCKS, 2026-10-07).
+  // itself was switched off (CA_GATE_LOCKS).
   // Except a student coming BACK from a Song Journey page ("Back to class
   // site" when the tab can't just close): that link names the card they came
   // from, and sending them somewhere else is the opposite of "back".
@@ -1736,7 +1729,7 @@ function showApp(user){
     journeyReturnSeen = true;
     try { const r = new URL(document.referrer); fromJourney = r.origin === location.origin && /\/tabs\/[^/]+\.html$/.test(r.pathname); } catch(e) {}
   }
-  /* Except the site's own reload for an update (swResumeTake, 2026-11-09):
+  /* Except the site's own reload for an update (swResumeTake):
      that is not a visit or a sign-in, so the student stays on the page they
      were on, the lesson included (a bare address). The address is the same
      one the note recorded, or the note is ignored. With the gate's lock on,

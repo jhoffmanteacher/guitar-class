@@ -62,8 +62,8 @@ function teacherActivityForStudent(a, uid, cfg){
   return !Object.keys(who).length || who[uid]===true;
 }
 /* The board's Who picker list: one checkbox per student, by period. Drawn
-   only while that card's picker is open (boardWhoOpen) — closed, it was ~60
-   checkboxes on every card that nobody could see, rebuilt on every repaint
+   only while that card's picker is open (boardWhoOpen) — closed, it would be ~60
+   checkboxes on every card that nobody can see, rebuilt on every repaint
    and every minute's refresh. Opening one fills it in place (the toggle
    listener in showTeacherApp); a repaint redraws an open one in full. */
 function teacherWhoBoxesHtml(a, cfg){
@@ -82,7 +82,7 @@ function teacherWhoBoxesHtml(a, cfg){
 }
 /* Optional = the board switch (stored true / false), else the default:
    Optional when the data says `optional: true` or the card is given to
-   individual students (Jonathan, 2026-10-14). Mirrors caIsOptional. */
+   individual students. Mirrors caIsOptional. */
 function teacherActivityOptionalByDefault(id, cfg){
   const a=(window.CLASS_ACTIVITIES||[]).find(x=>x.id===id);
   return !!(a && a.optional===true) || Object.keys(teacherActivityStudents(id,cfg)).length>0;
@@ -130,8 +130,8 @@ async function teacherSetActivityClear(uid, id, state){
   // activities list keeps its pick), so check the view too — a Clear on a
   // student's page must repaint that page, not jump to the last activity.
   // On an activity's page only the Students part repaints (the Clear buttons
-  // live there): rebuilding the whole page stopped a song playing in its
-  // Preview and wiped an exit check's preview picks.
+  // live there): rebuilding the whole page would stop a song playing in its
+  // Preview and wipe an exit check's preview picks.
   if(teacherView==='activities' && activityDetailId) teacherRepaintActivityStudents(activityDetailId);
   else if(teacherView==='students') studentDetailUid ? renderTeacherStudentDetail(studentDetailUid) : renderTeacherStudents();
 }
@@ -175,10 +175,9 @@ let teacherClassConfig = { gamesEnabled:true, gameOverrides:{} };
 // landing last would overwrite both teacherClassConfig and the repainted rows
 // with a stale value, showing "On" while Firestore holds false. Every call
 // takes a ticket; only the most recently issued one may touch state. An older
-// one is handed the NEWEST read's result instead of its own (2026-10-25: it
-// used to get null, and a caller whose view nothing else repaints — Manage,
-// Games, Songs, Mic — stayed on "Loading…"; a diverged write's own reload was
-// the usual newer read).
+// one is handed the NEWEST read's result instead of its own: with null, a
+// caller whose view nothing else repaints — Manage, Games, Songs, Mic — would
+// stay on "Loading…" (a diverged write's own reload is the usual newer read).
 let teacherClassConfigReq = 0;
 let teacherClassConfigLatest = null;   // the promise of the newest read
 /* Has a real config ever landed? teacherClassConfig starts as a DEFAULT
@@ -213,11 +212,12 @@ async function teacherReadClassConfig(){
   if(!cfg.gameOverrides) cfg.gameOverrides = {};
   if(req !== teacherClassConfigReq) return teacherClassConfigLatest;   // a newer read is out — its answer, not this one
   /* One of this tab's own writes was open, or started, while this read was
-     out, so it may hold the doc from BEFORE that write. Taken, it replaced
-     the copy the write's optimistic change lives in, and the write then
-     stamped its new configVersion on it — so the guard waved the next write
-     through on a stale copy (a queued board move re-packed `pos` off a board
-     missing the move before it). Wait for the writes, then read again. */
+     out, so it may hold the doc from BEFORE that write. Taken, it would
+     replace the copy the write's optimistic change lives in, and the write
+     would then stamp its new configVersion on it — so the guard would wave
+     the next write through on a stale copy (a queued board move re-packs
+     `pos` off a board missing the move before it). Wait for the writes,
+     then read again. */
   if(ok && (writesOpen || teacherConfigWritesOpen || writeSeq !== teacherConfigWriteSeq)){
     await teacherConfigWritesSettled();
     return req === teacherClassConfigReq ? loadTeacherClassConfig() : teacherClassConfigLatest;
@@ -235,9 +235,9 @@ async function teacherReadClassConfig(){
    from `teacherClassConfig`, the copy this tab read when its view last
    loaded. Nothing listens to the doc, so that copy goes stale the moment
    another console writes it — a second tab, the laptop beside the projector
-   machine, the other OS. Until now a stale write simply won: Firestore
-   merged it without complaint, whatever the other session had done was
-   gone, and nothing on either screen said so.
+   machine, the other OS. Unchecked, a stale write simply wins: Firestore
+   merges it without complaint, whatever the other session had done is
+   gone, and nothing on either screen says so.
 
    The board is where that corrupts data rather than just losing a click. A
    move re-packs `pos` 1..N across a whole module from the board this tab
@@ -292,8 +292,8 @@ function teacherConfigAt(obj, path) {
    maps — the board's {module,pos} pairs, a card's Who list (uid -> true). A
    map compares by its keys sorted: Firestore hands keys back sorted while
    this tab's copy keeps the order they were ticked in, and plain
-   JSON.stringify called {u9,u1} and {u1,u9} different, so a Required click
-   refused as "stale" over nothing. Arrays keep their order. `undefined` —
+   JSON.stringify calls {u9,u1} and {u1,u9} different, so a Required click
+   would be refused as "stale" over nothing. Arrays keep their order. `undefined` —
    the cell was absent — is its own case, so it can't equal another absent
    value by accident. */
 function teacherConfigCanon(v) {
@@ -339,9 +339,9 @@ async function teacherWriteConfig(patch, base) {
      a version this copy may not hold. When the gap is this tab's own
      overlapping writes, the version catches up as each returns. When it is
      another console's, the version stops below it: stamping `wrote` there
-     let a board move already on its way pass the check and re-pack `pos`
-     from a board missing that change (duplicate #positions in a two-console
-     simulation). The reload below then brings version and copy up together. */
+     would let a board move already on its way pass the check and re-pack
+     `pos` from a board missing that change (duplicate #positions). The
+     reload below then brings version and copy up together. */
   teacherConfigOwnVersions.add(wrote);
   while (teacherConfigOwnVersions.has(teacherConfigVersion + 1)) teacherConfigOwnVersions.delete(++teacherConfigVersion);
   if (teacherClassConfig) teacherClassConfig.configVersion = teacherConfigVersion;
@@ -387,9 +387,9 @@ function teacherConfigSaveFailed(e, msg, opts) {
 }
 /* Manage and Games repaint after every per-student click. A table already on
    screen stays up while the config re-reads, and the scroll is put back after
-   the swap: painting the one-line "Loading…" box first shrank the page, so the
-   browser threw the teacher back to the top on every click (the board's fix,
-   renderTeacherActivities). data-tview marks whose table it is, because both
+   the swap: painting the one-line "Loading…" box first would shrink the page,
+   so the browser would throw the teacher back to the top on every click (the
+   board does the same, renderTeacherActivities). data-tview marks whose table it is, because both
    views share .tg-table. */
 function renderTeacherGames(){
   const box=document.getElementById('t-grid-container');
@@ -418,7 +418,7 @@ function renderTeacherGames(){
         </div>
       </div>
       <div class="tg-note">“Off” hides the Games button for everyone. Use the list below to override individual students (“Default” follows the class switch). Changes take effect the next time a student loads the site.</div>`;
-    // No roster yet (loading, or it did not load: teacher-core.js): the class switch only, and why the list is not there (review R4, M1).
+    // No roster yet (loading, or it did not load: teacher-core.js): the class switch only, and why the list is not there.
     if(allStudents.length===0){ box.innerHTML=classCtl+`<div class="t-loading">${teacherRosterMissing()?teacherRosterMissingLine():'No students yet — they’ll appear here once they sign in.'}</div>`; return; }
     const sorted=[...allStudents].sort((a,b)=>(a.name||a.email||a.uid).localeCompare(b.name||b.email||b.uid));
     const rows=sorted.map(stu=>{
