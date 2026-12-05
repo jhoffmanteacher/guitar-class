@@ -1780,7 +1780,8 @@ async function cardKeysWalk(page, run, events, stats, base) {
       loop: root ? [root.dataset.loop || '', (root.querySelector('.pc-loop-sw[data-loop-sw="loop"]') || {}).getAttribute ? root.querySelector('.pc-loop-sw[data-loop-sw="loop"]').getAttribute('aria-checked') : 'none'].join('/') : null,
       build: root ? [root.dataset.build || '', (root.querySelector('.pc-loop-sw[data-loop-sw="build"]') || {}).getAttribute ? root.querySelector('.pc-loop-sw[data-loop-sw="build"]').getAttribute('aria-checked') : 'none'].join('/') : null,
       hold: root && root.querySelector('.pc-loop-sw[data-loop-sw="hold"]') ? (root.querySelector('.pc-loop-sw[data-loop-sw="hold"]').hidden ? 'hidden' : 'shown') : null,
-      fold: root ? ['.pc-dir', '.pc-sec', '.pc-loop-sw[data-loop-sw="loop"]', '.pc-pager'].map(q => { const e = root.querySelector(q); return !e ? 'none' : e.getClientRects().length ? 'shown' : 'hidden'; }).join('/') : null,
+      fold: root ? ['.pc-dir', '.pc-sec', '.pc-loop-sw[data-loop-sw="loop"]', '.pc-pager'].map(q => { const e = root.querySelector(q); return !e ? 'none' : e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' ? 'shown' : 'hidden'; }).join('/') : null,
+      playTop: root ? Math.round(root.querySelector('.pc-play').getBoundingClientRect().top + scrollY) : null,
       more: root && root.querySelector('.pc-more') ? (root.querySelector('.pc-more').getClientRects().length ? root.querySelector('.pc-more').getAttribute('aria-expanded') + ':' + root.querySelector('.pc-more').textContent : 'hidden') : 'none' }; })()`;
   /* WHILE THE SONG PLAYS (styles.css, 2026-12-03): the directions, the section chips, Loop this part and the pager fold
      from Play to Stop, and come back on Stop. */
@@ -1818,6 +1819,10 @@ async function cardKeysWalk(page, run, events, stats, base) {
     const s1 = await run('keys:space-play', state, 10);
     if (!s1 || !s1.playing || !s1.stopLabel) fail('space-play', `Space with the focus on the page did not start ${ID} (the Play button should show Stop): ${JSON.stringify(s1)}`);
     if (s0.fold !== SHOWN) fail('fold-open', `${ID} should open with its directions, section chips, Loop this part and pager shown (${SHOWN}): ${JSON.stringify(s0)}`);
+    /* The directions line sits above the player row, so it folds in place (visibility): Play turns into Stop under the
+       pointer (Friday check 2026-12-05: taken out, it moved the button 24 px up and a second click missed Stop). */
+    /* 10 px of the 44 px button: the player row itself settles 4 px as Play turns into Stop (as before the fold). */
+    if (s1 && s1.playing && Math.abs(s0.playTop - s1.playTop) > 10) fail('play-moved', `${ID}'s Play button moved from ${s0.playTop} to ${s1.playTop} px when the song started: a second click there misses Stop`);
     if (s1 && s1.playing && s1.fold !== FOLDED) fail('fold-play', `while ${ID} plays, its directions, section chips, Loop this part and pager should fold (${FOLDED}): ${JSON.stringify(s1)}`);
     if (s0.more !== 'hidden') fail('more-stopped', `${ID}'s Show controls should show only while the song plays: ${JSON.stringify(s0)}`);
     if (s1 && s1.playing && s1.more !== 'false:Show controls') fail('more-play', `while ${ID} plays, Show controls should show, closed: ${JSON.stringify(s1)}`);
