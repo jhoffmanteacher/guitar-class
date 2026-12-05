@@ -1,5 +1,5 @@
 /* ── Deep link to ONE activity: '#class-activities/ca-15' ──
-   The link Jonathan posts in Classroom for a specific exit check. Opens the
+   The link posted in Classroom for a specific exit check. Opens the
    Class activities page with that card expanded and scrolled to; the rest of
    the archive is still under it, so a mistyped or not-yet-published id is a
    note at the top of a working page rather than a dead end. Copy one from
@@ -20,15 +20,15 @@ function caFocusActivity(id){
      activities" or "Completed activities" <details>. The render above
      already opened that fold around the open card (caOpenId); this keeps it
      open after the card closes. Decided after the render, from caTodayIds,
-     so a finished card shown in Today (2026-11-09) doesn't open a Completed
+     so a finished card shown in Today doesn't open a Completed
      fold it isn't in. */
   if(!caTodayIds.includes(id)){
     if(classActivities[id] === true) caFinishedOpen = true; else caTodoOpen = true;
   }
   /* Not on an update reload that is putting this address back
      (swResumeRouting, app/boot.js): the restore scrolls the page to where
-     the student had it, and this scroll undid it, card back at the top
-     (456 px came back as 14 px, 2026-11-12). With no note, it still runs. */
+     the student had it, and this scroll would undo it, card back at the top.
+     With no note, it still runs. */
   if(!swResumeRouting) caScrollToActivity(id);
 }
 /* Bring one card to the top of whatever is actually scrolling — the .main
@@ -44,8 +44,7 @@ function caScrollToActivity(id){
     const card = document.querySelector(`.ca-card[data-id="${CSS.escape(id)}"]`);
     if(!card) return;
     /* The open card stops just under the sticky bar. The bar is one row or,
-       once it no longer fits and wraps (styles.css, "Maximize the view"
-       item 2), two — at any window width, not only a phone's — so measure
+       it no longer fits and wraps (styles.css, "Maximize the view"), two — at any window width, not only a phone's — so measure
        it here rather than trust the CSS scroll-margin-top guess. */
     const screen = card.classList.contains('ca-solo-card') ? card.closest('.ca-screen') : null;
     const topbar = screen ? screen.querySelector('.page-topbar') : null;
@@ -60,19 +59,17 @@ function caScrollToActivity(id){
 let caOpenId = null;
 /* The id of the Today hero: the newest REQUIRED pending card, whatever its
    date, else the newest optional one; never a card the teacher cleared for
-   this student (Jonathan, 2026-11-12, "required and unfinished first" — see
+   this student (required and unfinished first — see
    pendingPool in renderClassActivities()); null when nothing but cleared
    cards is pending.
    Set fresh by renderClassActivities() each render. Read by the resume
    card (hidden while a hero is pending) and the "next up" toast. The card
-   stays COLLAPSED by default like every other card (Jonathan, 2026-09-15)
-   — nothing here forces it open. */
+   stays COLLAPSED by default like every other card — nothing here forces it open. */
 let caStartHereId = null;
 /* Today's group: every visible card released today or yesterday
-   (caTodayWindow; Jonathan, 2026-11-09, evening), pending ones first, then
-   finished ones, shown done. No cap (CA_TODAY_MAX, 3, went with this rule).
+   (caTodayWindow), pending ones first, then finished ones, shown done. No cap.
    caTodayIds is every card in the group, the finished ones included; the
-   hero (caStartHereId) is always the FIRST pending card on the page (2026-11-14): Today's required cards come
+   hero (caStartHereId) is always the FIRST pending card on the page: Today's required cards come
    before its optional ones, and an older required hero that something would sit above is drawn first in Today
    with its date chip (renderClassActivities, "THE TOP CARD IS THE HERO"). */
 let caTodayIds = [];
@@ -143,7 +140,7 @@ function caFreePlayTimer(){
   if(popup && !popup.classList.contains('open') && typeof togglePopup === 'function') togglePopup('timer');
   if(typeof timerRunning !== 'undefined' && !timerRunning && typeof toggleTimer === 'function') toggleTimer();
 }
-// Riff Roulette specifically (Jonathan's ask) — goExploreHash('games') and
+// Riff Roulette specifically — goExploreHash('games') and
 // this both call the SAME cached ensureCoachJs() promise (loadScriptsInOrder),
 // so their .then callbacks run in the order they were attached: the hash
 // router's openGamesScreen (which opens on 'hub') always resolves before
@@ -155,14 +152,12 @@ function caFreePlayGames(){
 }
 function caMarkRowHtml(a, done, markLabel){
   /* An extra song (the Songs page's "More Play Along songs", caIsLibraryCard)
-     has no Mark complete: it is extra, there is nothing to finish (Jonathan,
-     2026-11-10: "remove mark complete from the extra songs since they're
-     extra"). */
+     has no Mark complete: it is extra, there is nothing to finish. */
   if(caIsLibraryCard(a)) return '';
-  // Focus view: Mark complete waits for the last step (Jonathan, 2026-09-27).
+  // Focus view: Mark complete waits for the last step.
   // An already-complete card keeps it on every step, so it can be un-marked.
   if(caIsFocus(a) && !done && caRoutePos(a, caFocusIdx(a)) < caRoute(a).length - 1) return '';
-  /* --finish: the "I'm done" buttons are green site-wide (2026-10-31, with
+  /* --finish: the "I'm done" buttons are green site-wide (with
      "Got it — next step" and the module ladder's "Mark done"). .ca-mark-btn
      alone stays orange for its other uses (exit-check Start/Retake, the
      free-play timer). */
@@ -181,14 +176,12 @@ function caMarkRowHtml(a, done, markLabel){
   </div>`;
 }
 /* The chunk-size meta line under a collapsed card's title — how big a bite
-   this is before the student opens it (practice-chunks work order,
-   2026-09-19). Step count and the optional authored `minutes` are stable;
+   this is before the student opens it. Step count and the optional authored `minutes` are stable;
    the done count is read from caStepDone, which is saved to the
    student's progress (see the declaration) — shown only once it's above zero so a fresh card doesn't
    claim "0 done". */
 function caChunkMetaHtml(a){
-  // No step count and no done count on any card since 2026-11-12 (Jonathan:
-  // "remove steps"). What is left: the Optional tag, minutes if any, and the
+  // No step count and no done count on any card. What is left: the Optional tag, minutes if any, and the
   // Today card's progress dots (caHeroDotsHtml).
   const head = a.minutes ? [t('ca.aboutMin', {n: a.minutes})] : [];
   const dotsHtml = caHeroDotsHtml(a);
@@ -205,8 +198,8 @@ function caCheckMetaHtml(a){
    builders above carry it, so the hero and the plain card, activity and
    check, all get it from one place. */
 /* Grey edge ("ca-card--optional") for every card that shows the Optional tag
-   and the student hasn't done — list cards, Today cards and exit checks alike
-   (2026-11-01). Not for a CAS student: every card is optional for them, and
+   and the student hasn't done — list cards, Today cards and exit checks alike.
+   Not for a CAS student: every card is optional for them, and
    fading the whole list would make nothing stand out. */
 function caQuietOptional(a, done){
   return !done && !caStudentIsCAS() && caIsOptional(a);
@@ -223,7 +216,7 @@ function caOptionalTagHtml(a){
    BODY is identical to the plain card (one caCardBodyBlockHtml,
    same caCheckBodyHtml for a check), so opening it is exactly the same
    card everyone else eventually opens; only the collapsed header differs.
-   Collapsed by default (Jonathan, 2026-09-15) — the CTA span carries no
+   Collapsed by default — the CTA span carries no
    onclick of its own, so a click anywhere in the summary (thumbnail, CTA,
    title) just triggers the native <summary> toggle, same as every other
    card's collapsed row. */
@@ -237,17 +230,14 @@ function caHeroThumbHtml(a){
 }
 /* ── The hero card's tag line ─────────────────────────────────────────
    The label ("Today's activity" / "Unfinished") and the date are said ONCE
-   above the Today group (caTodayHeadHtml, 2026-10-31, Jonathan — "one Today
-   heading with the date shown once"), so a Today card keeps only what that
+   above the Today group (caTodayHeadHtml), so a Today card keeps only what that
    heading cannot say for it: an exit check's own "Exit check" tag. Every
    other card draws no tag line at all. A Today card dated on another day
-   than the heading's carries that date as a chip (2026-11-09, the chipIso
+   than the heading's carries that date as a chip (the chipIso
    argument of caHeroCardHtml/caHeroCheckHtml), drawn just above this tag.
 
-   The heading is always "Today's activity", dated today (2026-11-09,
-   evening: the group is today's and yesterday's cards). The OLDER wording
-   it had until 2026-11-09 ("Unfinished · From <day>", a quieter band) was
-   removed with its CSS and strings. */
+   The heading is always "Today's activity", dated today (the group is
+   today's and yesterday's cards). */
 function caStartHereTagHtml(a){
   return a.kind === 'check'
     ? `<span class="ca-start-tag ca-start-tag--check" data-i18n="check.prefix">${escHtml(t('check.prefix'))}</span>`
@@ -259,19 +249,19 @@ function caHeroChipHtml(iso){
   const label = typeof iso === 'string' ? caFormatDate(iso) : '';
   return label ? `<span class="ca-chip">${escHtml(label)}</span>` : '';
 }
-/* The heading over the Today group (2026-10-31): the same words a hero
-   card's tag used to carry, said once for the whole group. `day` is the
-   date today (2026-11-09, evening): the group holds today's and
+/* The heading over the Today group: the same words a hero
+   card's tag carried, said once for the whole group. `day` is the
+   date today: the group holds today's and
    yesterday's cards, and yesterday's wear their own date chip. */
 function caTodayHeadHtml(day){
   const dateLabel = caFormatDate(day);
   const date = dateLabel ? `<span class="ca-today-date">${escHtml(dateLabel)}</span>` : '';
   return `<div class="ca-today-head" role="heading" aria-level="3"><span class="ca-today-label" data-i18n="ca.startHere">${escHtml(t('ca.startHere'))}</span>${date}</div>`;
 }
-/* "#16" ahead of a card's title, quiet (2026-10-31): was "#16 - " in the
-   title's own weight, which put a hyphen beside the title's em dash
+/* "#16" ahead of a card's title, quiet: a "#16 - " in the
+   title's own weight would put a hyphen beside the title's em dash
    ("#17 - "the cure" — The Whole Song"). The number is the board's teaching
-   order (caNumber) — only how it looks changed. */
+   order (caNumber). */
 function caNumHtml(num){
   return num ? `<span class="ca-num">#${escHtml(String(num))}</span> ` : '';
 }
@@ -297,8 +287,7 @@ function caCardBodyBlockHtml(a, done, focus, card){
     </div>`;
 }
 /* The card sits under caTodayHeadHtml, which carries the label and the date —
-   see caStartHereTagHtml. No 🖨 on the collapsed row any more
-   (2026-10-31): the open card's bar has it (caSyncTopbar). */
+   see caStartHereTagHtml. No 🖨 on the collapsed row: the open card's bar has it (caSyncTopbar). */
 /* ── Kind pictures (Look 1, Part 2, Jonathan, 2026-11-17: "two columns, each
    row with a small picture for its kind") ── Decoration only: aria-hidden,
    no words, drawn inline (no image file, so nothing for sw.js). Three kinds:
@@ -358,7 +347,7 @@ function caHeroCardHtml(a, chipIso = ''){
   const ctaKey = doneAny ? 'ca.heroKeepGoing' : 'ca.heroStart';
   /* The CTA hides itself once the card is open (CSS, .ca-card--hero[open]) —
      "Start →" over an already-open step ladder reads as a second, unstarted
-     thing to do (post-ship review, 2026-09-19). With no thumbnail there is
+     thing to do. With no thumbnail there is
      nothing left in the right-hand column, so the column goes too rather
      than holding a 210px hole open. */
   const thumbHtml = caHeroThumbHtml(a);
@@ -405,7 +394,7 @@ function caHeroCheckHtml(a, chipIso = ''){
 // Per-step accordion state. caStepOpen maps activity id -> open step index
 // (-1 = none) and is session-only. caStepDone maps "activityId:stepIndex"
 // (and "activityId:c<n>" for a practice card's checks) -> true and is SAVED
-// TO THE STUDENT'S PROGRESS DOC as `caSteps` (Jonathan, 2026-10-01: ticks
+// TO THE STUDENT'S PROGRESS DOC as `caSteps` (ticks
 // must not reset each day or live on the Chromebook). loadProgress() reads
 // it; every tick goes through onCaStepChange(). Read at render time by
 // caActivityCardHtml, then kept in sync by direct DOM edits in
@@ -526,7 +515,7 @@ const CA_FIGURE_SIZE = { width: 640, height: 244 };
 function caStepVideoUrl(video){
   return `https://www.youtube.com/watch?v=${encodeURIComponent(video.id)}${video.start ? `&start=${Number(video.start)}` : ''}`;
 }
-/* CHORD CHARTS (`chordCharts: ['Em', 'Am']` on a step, 2026-12-03; the
+/* CHORD CHARTS (`chordCharts: ['Em', 'Am']` on a step; the
    CHORD CHARTS note atop class-activities.js): 1 to 4 chord boxes, each drawn
    by guitar-diagrams.js (localChordSvg, the site's one source for chord
    images; its aria label is gdChordAriaLabel's) with the chord's name under
@@ -595,12 +584,12 @@ function caStepHtml(a, step, si, isOpen, isDone, opts){
   // The Journey door lives in the LAST step and nowhere else (see caJourneyLinkHtml).
   if(si === (a.steps || []).length - 1) parts.push(caJourneyLinkHtml(a));
   // Step text is first-party authored HTML, same trust level as module step
-  // content — trusted (not escHtml'd). Since 2026-11-10 an activity step is
+  // content — trusted (not escHtml'd). An activity step is
   // one plain line (no list, no got-it label); wrapGotItWhen() reads its
   // count and puts the tap dots under it.
   /* `|| ''`: a label + drill step (ca-23) has no text at all, and
      wrapGotItWhen passes a non-string straight through — so the template
-     printed the word "undefined" under every step label (2026-09-30). */
+     printed the word "undefined" under every step label. */
   /* Focus view: the line is wrapped in .ca-step-dir, which the wide open step
      draws bigger (Look 1). The count reads the same: repCountFromGotIt strips
      tags first. An empty line gets no box. */
@@ -637,7 +626,7 @@ function caStepHtml(a, step, si, isOpen, isDone, opts){
 }
 /* ── Focus view (`view: 'focus'` on an activity — Jonathan, 2026-09-25) ──
    The same step ladder, shown one step at a time: a row of step buttons
-   over the step (done = green ✓, current = filled; since Look 1, 2026-11-17,
+   over the step (done = green ✓, current = filled;
    each carries its step's name and the row is caStepRowHtml), only the
    current step on screen, and a "Got it — next step" button under it in
    place of Mark done (pinned to the bottom of the screen in the wide open
@@ -705,12 +694,11 @@ function caPickPath(id, key){
   if(IS_TEACHER_MODE) return;   // the console preview picks nothing for real (its buttons are disabled too)
   stopCardAudio();
   /* Every OTHER path is un-ticked whether or not this screen shows it ticked,
-     so the delete reaches the server either way (2026-11-12). A screen whose
+     so the delete reaches the server either way. A screen whose
      saved work failed to load shows no pick; un-ticking only what it showed
-     left the stored pick standing beside the new one, and caPathKey reads
-     the first one in list order, so the new pick was lost at the next
-     sign-in. The last pick now wins on every device (this replaces the
-     2026-11-09 "two devices can keep different picks"); un-ticking a key
+     would leave the stored pick standing beside the new one, and caPathKey
+     reads the first one in list order, so the new pick would be lost at the
+     next sign-in. The last pick wins on every device; un-ticking a key
      that is not stored changes nothing. */
   a.paths.forEach(p => {
     const k = `${id}:path:${p.key}`;
@@ -761,15 +749,14 @@ function caFocusIdx(a){
   const next = caDefaultOpenStep(a);
   return next >= 0 ? next : (route.length ? route[route.length - 1] : -1);
 }
-/* The intro on a Focus-view card shows with Step 1 only (Jonathan,
-   2026-10-10: "maximize the view for class activities on chromebook
-   screen"). It is the one line linking to last class; from Step 2 on it
-   only pushed the step's TAB further down a 657px screen (ca-17's is three
+/* The intro on a Focus-view card shows with Step 1 only. It is the one
+   line linking to last class; from Step 2 on it
+   would only push the step's TAB further down a 657px screen (ca-17's is three
    lines, 57px). So it is always rendered, and from Step 2 on it carries
    .ca-intro-later, which styles.css hides on SCREEN on the open card only
    (.ca-solo-card). Printing re-renders nothing — it just uncollapses the
    steps already on the page — so leaving the paragraph out of the markup
-   instead dropped it from the handout of any Focus card with a tick on it
+   instead would drop it from the handout of any Focus card with a tick on it
    (a closed card's openStepIdx is its first undone step), and from every
    print made from the open card past Step 1. The accordion keeps it. */
 function caIntroHtml(a, focus, openStepIdx){
@@ -778,14 +765,12 @@ function caIntroHtml(a, focus, openStepIdx){
   const later = focus && openStepIdx !== 0;
   return `<p class="coach-tip${later ? ' ca-intro-later' : ''}">${escHtml(intro)}</p>`;
 }
-/* The step row of an open Focus card (Look 1, Jonathan, 2026-11-17): the
+/* The step row of an open Focus card: the
    named step buttons, and on a paths activity "Path: … / Change path" at
-   the right end. Its own row again, directly under the bar and sticky with
-   it (styles.css, .ca-step-row). From 2026-10-10 to 2026-11-17 the buttons
-   rode in the bar as bare numbers, because a row of their own "cost 48px of
-   every step"; the step's own head line (.ca-step-head--focus) is now kept
-   off screen instead (still focusable, still printed), so the height is
-   the same. When the names would wrap the row, caFitBar() (app/activities-2.js)
+   the right end. Its own row, directly under the bar and sticky with
+   it (styles.css, .ca-step-row). The step's own head line
+   (.ca-step-head--focus) is kept off screen (still focusable, still
+   printed) so the row costs no height. When the names would wrap the row, caFitBar() (app/activities-2.js)
    adds .ca-step-row--tight and only the step on screen keeps its name: it is
    measured after every render and on resize, never worked out from the data. */
 function caStepRowHtml(a, cur){
@@ -812,7 +797,7 @@ function caFocusDotsHtml(a, cur){
   }).join('');
   return `<div class="ca-focus-dots" role="group" aria-label="${escAttr(t('ca.focusDotsAria'))}">${dots}</div>`;
 }
-/* The name a step button shows (Look 1, 2026-11-17): the step's label with a
+/* The name a step button shows: the step's label with a
    leading "Practice — " / "Practica — " taken off, at render time (the data
    is not edited); any other label whole ("Learn — How to read TAB"); no
    label, no name (the number alone). The button's accessible name is still
@@ -888,7 +873,7 @@ function caRedrawOpenCard(id){
   return true;
 }
 /* `whole`: render the whole page anyway (the last step's "Done", which the
-   2026-11-25 plan keeps on the full render). */
+   plan keeps on the full render). */
 function caFocusGo(id, si, whole){
   stopCardAudio();
   // A real step move restarts that step's reveal countdown. "Done" on the
@@ -898,7 +883,7 @@ function caFocusGo(id, si, whole){
   caStepOpen[id] = si;
   /* Not caFocusActivity(): that also forces the Unfinished/Completed fold
      open for good (caTodoOpen = true), which is right for a deep link but
-     wrong here — stepping through the Today hero left the Unfinished fold
+     wrong here — stepping through the Today hero would leave the Unfinished fold
      open after "All activities". The card is already open and on screen;
      renderClassActivities() keeps its fold open while it's inside one. */
   const wasOpen = caOpenId;
@@ -949,8 +934,7 @@ function caJourneyUrl(a){
   if(songsPlayAlongCard(a.journey)) return '';   // students can open it — play-along first
   const sg = a.journey && SONG_JOURNEYS.find(s => s.id === a.journey);
   if(!sg) return '';
-  /* The return address rides in the hash after the layer (navigability
-     work order 2026-09-23, item 1): journey.js reads `from=` for its
+  /* The return address rides in the hash after the layer: journey.js reads `from=` for its
      "Back to class site" link, so a student sent from this card lands
      back ON this card (the #class-activities/<id> deep link) rather than
      on a second copy of the home page. Hash, not a query string — sw.js
@@ -970,8 +954,8 @@ function journeyHref(url, layer, from){
 }
 /* The `from` for a Journey link opened from wherever the student is now:
    the page's own hash without the '#' — 'songs', 'class-activities',
-   'class-activities/ca-20' — so "Back to class site" lands back on it
-   (2026-10-12). '' on the practice view, which needs no address: the bare
+   'class-activities/ca-20' — so "Back to class site" lands back on it.
+   '' on the practice view, which needs no address: the bare
    site reopens the last set by itself (lastSet). */
 function journeyFromHere(){ return (location.hash || '').slice(1); }
 function caJourneyLinkHtml(a){
@@ -986,7 +970,7 @@ function caJourneyLinkHtml(a){
    posted yet". A released target opens where it sits in the list. One that
    is only Play Along now SWAPS INTO THE SLOT of the card the button is on
    (caSwap, read by renderClassActivities): no Songs heading, nothing added
-   to the list, and closing it puts `from` back (Jonathan, 2026-10-06 — the
+   to the list, and closing it puts `from` back (the
    card isn't assigned yet, so it mustn't show up as an entry on the page). */
 let caSwap = null;   // { from, to } while a Level up's target is open in `from`'s slot
 // Live only while the swapped-in card is the one open: a caSwap left over
@@ -1004,7 +988,7 @@ function caOpenLinkedCard(from, id){
   goExploreHash('class-activities/' + id);
 }
 /* The Journey button renders in an activity's LAST step only — every
-   activity, current and future (Jonathan, 2026-09-25). caStepHtml() adds it
+   activity, current and future. caStepHtml() adds it
    to the last step's body whatever that step's text says; there is no copy
    at the top of the card and none in earlier steps. A button above Step 1
    sent students to the song page before they had done the work it caps.
@@ -1014,9 +998,8 @@ function caOpenLinkedCard(from, id){
 /* ── Practice card (`view: 'card'` — Jonathan, 2026-09-27) ─────────────
    The activity as ONE screen instead of a step ladder: the song's tab with
    one "Play song" button that drives it, three or four checkboxes, and the
-   step ladder folded away under "More practice help". Built after students
-   were doing the directly-taught part of a lesson and stopping there — the
-   slides now teach the rungs, and the card is what they practise with.
+   step ladder folded away under "More practice help". The slides teach the
+   rungs, and the card is what students practise with.
 
    Data (see the CARD note atop class-activities.js):
      card: { track, caption, sections: [{ label, caption, fromBar, bars,
@@ -1033,14 +1016,14 @@ function caOpenLinkedCard(from, id){
    The player is the snippet engine's arithmetic (snippetWindow /
    snipBarsAt / snipTimeAtBars, one `anchor` per song, per file with fileOffset) over a window that
    runs from the first section to the end of the last. Three differences
-   from a step snippet, all Jonathan's calls from the mockup rounds:
+   from a step snippet:
    - Every start gets a four-click count-in — Play song as well as a
-     tapped section (Jonathan, 2026-09-29: Play song used to drop straight
+     tapped section (Play song never drops straight
      into the track with nothing to lead in on). Tapping a section starts
      the song THERE, and the loop comes back to that section — tapping
      Chorus loops the chorus. The count-in plays whether or not Metronome
      is on; a lap of the loop does not count in again. A `wholeSong` card
-     does not loop: it stops at the end of the song (Jonathan, 2026-10-02).
+     does not loop: it stops at the end of the song.
    - The tab follows the song note by note (`.beat-now`, the TAB player's
      own cursor), one page per section, honouring each note's `beats`, so
      an uneven riff (Seven Nation Army) is followed as written. A section
@@ -1054,21 +1037,14 @@ function caOpenLinkedCard(from, id){
      It is scheduled on the AudioContext a few ms ahead, offset by
      snipLatency() so it lands where the music is HEARD, not decoded.
    The speed control is a Slower / Normal switch (the slow and fast files),
-   starting on Normal since 2026-11-20 (PC_START_NORMAL, app/cards.js) — on a card's release day, on its bottom stop
+   starting on Normal (PC_START_NORMAL, app/cards.js) — on a card's release day, on its bottom stop
    with Build up speed on (RELEASE DAY, app/cards.js).
 
    A card is COMPLETE when the student presses its Mark complete button
-   (caToggleComplete, like a ladder's last step). Until 2026-11-10 it had a
-   checklist and was complete when every numbered check was ticked (pcCheck,
-   ticks under `<id>:c<n>` in caStepDone); Jonathan: "get rid of the
-   checklists on the activities. only have mark complete or next step". The
-   checks stay in the data, saved ticks stay in progress, nothing reads them
-   (caTickKeys). */
+   (caToggleComplete, like a ladder's last step); there is no checklist. The
+   checks stay in the data, saved ticks (`<id>:c<n>` in caStepDone) stay in
+   progress, nothing reads them (caTickKeys). */
 /* ── Chord versions: one activity, two ways to play it ──
-   Jonathan, 2026-10-16: "add power chords as an option to the las mananitas
-   activities. don't add activities but make a toggle switch to switch
-   between a power chord version and a full chord version."
-
    An activity opts in with `chordVersions: { power: { <chord>: <shape> } }`
    (ca-34, ca-35). The card then shows a Full chords / Power chords switch,
    and in power mode every renderer draws caView(a) instead of `a`:
@@ -1082,8 +1058,7 @@ function caOpenLinkedCard(from, id){
    same beats, so progress is shared by both versions and a student can
    switch mid-song. The choice is a per-viewer convenience in localStorage
    (`caChordModes`, { id: 'power' | 'full' }). Until a student picks, the
-   card opens on `chordStart` ('power' on ca-34 and ca-35 — Jonathan,
-   2026-10-16: "have it default to the power chord version to start"),
+   card opens on `chordStart` ('power' on ca-34 and ca-35),
    else Full. ONE transform, called at
    the top of caHeroCardHtml, caActivityCardHtml, caCardBodyHtml and
    teacher.js's renderTeacherActivityDetail, so the two renderers can't
@@ -1100,8 +1075,7 @@ function caChordMode(a){
   return m === 'power' ? 'power' : 'full';
 }
 /* ── Key versions: one activity, two keys ──
-   Jonathan, 2026-10-16, for Madrecita Querida (ca-36): "Do F and G with a
-   toggle switch. Default to G." The record is in F, so full chords would be
+   Madrecita Querida (ca-36): the record is in F, so full chords would be
    F and Bb barres; a second copy of the record raised to G gives open G, C
    and D7. An activity opts in with
      key: 'G',                         // the key its chords are written in
@@ -1129,9 +1103,8 @@ function caKeyMode(a){
   return caKeyList(a).includes(k) ? k : a.key;
 }
 /* ── Recording versions: one activity, two recordings of the song ──
-   Jonathan, 2026-10-30, for All Along the Watchtower: "a toggle switch to
-   switch between the Neil Young track and the Jimi Hendrix track. Make Jimi
-   the default. The timing will change based on the selection." Unlike a key
+   All Along the Watchtower has a switch between the Neil Young track and
+   the Jimi Hendrix track, Jimi the default. Unlike a key
    version (the same record moved, so the same bar map), a different
    RECORDING has its own tempo, bars, form and chord rhythm, so a version
    carries everything that depends on the track:
@@ -1251,7 +1224,7 @@ function caRecordingSwitchHtml(a){
    leaves a card that is already up alone on a config re-read, so it is told
    to start over; any other console page is the activity's detail page. Without
    this a switch on ca-40 swapped the room's projector card for the Class
-   activities detail page (review R1-1, 2026-10-30). Used by all four switches. */
+   activities detail page. Used by all four switches. */
 function caTeacherRedraw(id){
   if(typeof teacherView !== 'undefined' && teacherView === 'tsongs' && typeof renderTeacherViewSongs === 'function'){
     const cur = document.querySelector('[data-tvs]');
@@ -1299,9 +1272,8 @@ function caSetChordMode(id, mode){
   renderClassActivities();
 }
 /* ── BASS NOTES: Strum only / Alternating bass ──
-   Jonathan, 2026-10-27: "las mananitas play along needs alternate bass note
-   option toggle switch" — draw the bass notes in the TAB, open on
-   Alternating bass, in both chord versions (ca-35).
+   Draw the bass notes in the TAB, open on Alternating bass, in both chord
+   versions (ca-35).
 
    A practice card opts in with
      bassNotes: { <chord name as shown>: { root: [string, fret],
@@ -1380,11 +1352,10 @@ function caIsCard(a){ return !!(a && a.view === 'card' && a.card); }
 function caCardChecks(a){ return (a && a.card && Array.isArray(a.card.checks)) ? a.card.checks : []; }
 /* The ticks an activity counts: a ladder's steps. Every "n of m done" reader
    goes through these two so they can't disagree about what finishing means.
-   A practice card counts NONE since 2026-11-10 (Jonathan: "get rid of the
-   checklists on the activities. only have mark complete or next step"): it
+   A practice card counts NONE: it
    has no checklist, and its Mark complete button finishes it outright (no
    nudge, no "n of m"). Its checks stay in the data, and ticks a student saved
-   (`<id>:c<n>`) stay in their progress; nothing reads them now. */
+   (`<id>:c<n>`) stay in their progress; nothing reads them. */
 function caTickKeys(a){
   if(caIsCard(a)) return [];
   // A paths activity counts the steps on the student's route (caRoute).
