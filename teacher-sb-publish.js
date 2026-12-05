@@ -1,6 +1,5 @@
 /* ── Song builder: Preview, Publish, the published song (2026-11-16, Song builder Part d) ───────────────────
-   Steps 6 and 7 of the Song builder (teacher-sb-core.js has the view and the draft; work order "Claude outputs/
-   WORK-ORDER-song-builder.md", Part d), the page of a published song (Edit, Unpublish, Delete…), Export and the
+   Steps 6 and 7 of the Song builder (teacher-sb-core.js has the view and the draft), the page of a published song (Edit, Unpublish, Delete…), Export and the
    health line.
 
    PREVIEW (step 6). The real card: builtSongExpand (app/builtsongs.js), the expansion every student page makes,
@@ -10,70 +9,68 @@
    on this page), and the track's src is the levelled copy already in this tab (sbMem.level, read from songFiles and
    checked against its SHA-256 by sbLoadLevel, or just made by Volume), so a preview counts no second download. A draft
    opened on Preview with no copy in this tab (after a reload) shows the card with no sound yet: the copy is read on the
-   first ▶ (review R2-8), never just because the draft was opened. The
+   first ▶, never just because the draft was opened. The
    card is in CLASS_ACTIVITIES / SNIPPET_TRACKS only while the Preview step is on screen (sbPreviewStop(true) takes
    it out on every way off it). The builder adds no language switch (the console is English); the card's own words
    follow the page's language like every card the console draws (its header's Español button), and a line says the
    Spanish card's words come from the fixed templates. The Full / Power switch is answered here (sbPvCapture): caSetChordMode would save the choice and
    redraw a console view that is not this one.
-   NO LISTEN GATE (decided 2026-11-16, Jonathan: "you pick the way to make things smoothest. i don't know if three
-   listens are necessary"; it reverses the work order's three listens): the step says "Play it through once before
+   NO LISTEN GATE: the step says "Play it through once before
    you publish", and nothing counts plays. While the card plays, a repaint (a save, a list read) moves the same card
    element into the new page, so the song keeps playing.
 
-   PUBLISH (its button is on the Preview step, decided 2026-11-16, and on step 7, the page of the song's state) is on
+   PUBLISH (its button is on the Preview step, and on step 7, the page of the song's state) is on
    only when sbPublishWhy says nothing: builtSongCheck passes on the EXACT doc it will write (the same function every
-   student page runs before it shows a song), the record is within 10 cents of A = 440 (Jonathan, 2026-11-14:
-   blocked, send it to Claude), the levelled copy is the picked mp3's (sbCopyCurrent, review R1-2), every drift
+   student page runs before it shows a song), the record is within 10 cents of A = 440
+   (blocked, send it to Claude), the levelled copy is the picked mp3's (sbCopyCurrent), every drift
    window over 30 ms is pinned (beat.driftOff 0, measured on this copy), the audio id is not on SONG_FILES and no
-   other built song uses it with other bytes, the list has room, and the draft is not stale (review R2-1). A chart whose
-   bar count is not the recording's is said on Preview and on Publish's Chart row, and does not block (review R2-2,
-   sbChartBarsOff in teacher-sb-chart.js; a recording ONE bar longer, its end ringing out, is not said: review R3-5).
+   other built song uses it with other bytes, the list has room, and the draft is not stale. A chart whose
+   bar count is not the recording's is said on Preview and on Publish's Chart row, and does not block
+   (sbChartBarsOff in teacher-sb-chart.js; a recording ONE bar longer, its end ringing out, is not said).
    A record that needs more than SB_PINS_MAX pins
-   shows the Beat step's red box here too ("This song does not fit the builder"), and does NOT block (Jonathan,
-   2026-11-15 and 2026-11-16). A first Publish asks nothing (one click; Jonathan, 2026-11-16); an edit of a live song
+   shows the Beat step's red box here too ("This song does not fit the builder"), and does NOT block.
+   A first Publish asks nothing (one click); an edit of a live song
    asks once. The only place it goes:
    Songs → "More Play Along songs" (the board is Part e, later). Writes, in this order:
-     1. ONE transaction (review R1-1): songFiles/{audio.id} read (it must be 'ready' and match the audio entry; read
-        inside the transaction, review R2-5, so a copy another tab deletes meanwhile stops it), builtSongsMeta/list read
+     1. ONE transaction: songFiles/{audio.id} read (it must be 'ready' and match the audio entry; read
+        inside the transaction, so a copy another tab deletes meanwhile stops it), builtSongsMeta/list read
         (it must have room), builtSongs/{id} = { v, title, artist, audio, song, savedAt: the server's time } (the rules'
         shape), the list with songs[id] a new edit number (teacherBsNextVer), every other entry kept, updatedAt the
-        server's time, and the draft itself, savedAt the same server time (review R3-1, see sbDraftStale); all land or
-        none does. The same song again (nothing changed) is refused before it starts (review R3-7);
+        server's time, and the draft itself, savedAt the same server time (see sbDraftStale); all land or
+        none does. The same song again (nothing changed) is refused before it starts;
      2. the song's previous audio, when the edit replaced it: deleted once nothing on the list plays it (sbDeleteAudio).
    So the list never names a song that is not saved. Students get it at their next sign-in, or a tab return (read at
    most every 15 minutes, app/builtsongs.js BS_RETURN_MS); this console's Songs view at once (builtSongsSync).
-   EDIT opens the steps of a published song (sbEditing, this tab only) on the step he picks (Jonathan, 2026-11-16:
-   "edit gives a choice of step": Upload, Volume, Beat, Chart, Level, Preview, one click each; the header's Edit and the
+   EDIT opens the steps of a published song (sbEditing, this tab only) on the step he picks
+   (Upload, Volume, Beat, Chart, Level, Preview, one click each; the header's Edit and the
    highlighted choice are Chart); every change is saved in the draft, and students keep the published song until
    Publish runs again. The draft's old levelled copy is kept while the published song plays it (sbDeleteAudio).
    UNPUBLISH: the draft keeps the song's edit number (pubVer: a later Publish counts on from it, since a Chromebook
    keeps a song by that number), then builtSongsMeta/list loses the song (a transaction), then builtSongs/{id} is
    deleted; the draft and its copy stay (a published copy the draft no longer uses is deleted, as at 2. above).
-   DELETE… (a published song): the typed title (the standing rule for deletes in the console; Jonathan, 2026-11-15),
+   DELETE… (a published song): the typed title (the standing rule for deletes in the console),
    then the list entry, builtSongs/{id} and the draft in ONE transaction, only while the store holds the song, its list
-   entry and the draft as this tab read them (review round 2: else nothing is deleted and the store is read again), then
+   entry and the draft as this tab read them (else nothing is deleted and the store is read again), then
    every copy the song or its draft named that nothing else on the list plays. Students' songOpens counts are in their
    own progress and are not touched.
-   An IMPORTED song (Manage → Built songs, teacher-builtsongs.js) has no draft. Edit and Unpublish (Jonathan,
-   2026-11-16: "they should get edit/unpublish") first REBUILD one from its builtSongs doc (sbDraftFromDoc) and save
+   An IMPORTED song (Manage → Built songs, teacher-builtsongs.js) has no draft. Edit and Unpublish first REBUILD one from its builtSongs doc (sbDraftFromDoc) and save
    it: title, artist, the audio entry, the sections, bars, lyric lines, level and range, the chord shapes AS THEY CAME
    (chart.shapes), and the beat as it came (beat.fromImport: its bpm unrounded, bar 1, and its bar times when it has
    them, kept exactly: the Beat step shows them read-only and sbBarTime follows them). Unchanged, it makes the same song
-   as a student's page reads it (sbPubNorm, review R2-3), so Publish reads "no changes" (tools/song-builder-sim.mjs
-   proves it). A draft the builder saved BEFORE the same id was imported over it is stale (sbDraftStale, review R2-1):
-   no "changes not published", never published, no steps shown for it (review R3-2: a tab that had Edit open shows the
-   song's page once it reads the import), its page says Edit starts from the imported song (review R3-6), and Edit or
+   as a student's page reads it (sbPubNorm), so Publish reads "no changes" (tools/song-builder-sim.mjs
+   proves it). A draft the builder saved BEFORE the same id was imported over it is stale (sbDraftStale):
+   no "changes not published", never published, no steps shown for it (a tab that had Edit open shows the
+   song's page once it reads the import), its page says Edit starts from the imported song, and Edit or
    Unpublish rebuild it like this. NOT recoverable: the chart's original text (the Chart step says so and
    shows the grid), the taps and drift windows (the Beat step says the bars came with the song), the loudness
    measurements and the original mp3 (the Volume and Upload steps say so; levelling again needs the original picked,
    as for any reopened draft).
-   EXPORT (Jonathan, 2026-11-16: "export should save mp3 too"): two downloads that pair up by name, <title>-<id>.json
+   EXPORT: two downloads that pair up by name, <title>-<id>.json
    (the Import file, { id, v, title, artist, audio, song }) and <title>-<id>.mp3 (the levelled copy: from this tab
    when it is loaded, else read from songFiles, which counts as one song download, as the button's hint says).
-   A song with a lyrics sheet (song.sheet, 2026-11-18) gives a third, <title>-<id>.pdf, read from songFiles (one more
+   A song with a lyrics sheet (song.sheet) gives a third, <title>-<id>.pdf, read from songFiles (one more
    download). Manage → Built songs imports the set as it is; tools/built-song-check.mjs checks it (--sheet the pdf).
-   THE LYRICS SHEET (2026-11-18, teacher-sb-sheet.js) rides with the song: the draft's `sheet` is the published song's
+   THE LYRICS SHEET (teacher-sb-sheet.js) rides with the song: the draft's `sheet` is the published song's
    song.sheet (sbSongOf), so Edit and Publish keep it and an unchanged import still reads "no changes"; Publish reads the
    sheet's head in its transaction as it reads the recording's; Delete… deletes the sheet with the song, Unpublish keeps
    it with the draft, and a sheet nothing names any more is deleted as a recording is (sbDeleteAudio).
@@ -101,7 +98,7 @@ function sbDocOf(d){
   SB_AUDIO_KEYS.forEach(k => { if(d.audio[k] !== undefined && d.audio[k] !== null) audio[k] = d.audio[k]; });
   return { v: 1, title: String(d.title || '').trim(), artist: String(d.artist || '').trim(), audio, song };
 }
-/* A song doc as a student's page reads it (review R2-3): what builtSongExpand (app/builtsongs.js) ignores is left out,
+/* A song doc as a student's page reads it: what builtSongExpand (app/builtsongs.js) ignores is left out,
    so a song the validator takes but the builder writes another way is not a change: the outer spaces of the title and
    the artist, a level's start when it is not 'both', lyric lines that are all empty, a chord no bar plays. */
 function sbPubNorm(doc){
@@ -123,9 +120,9 @@ function sbSameSong(d, p){
   const doc = d ? sbDocOf(d) : null;
   return !!(doc && p && p.doc && sbCanon(sbPubNorm(doc)) === sbCanon(sbPubNorm(p.doc)));
 }
-/* A draft saved BEFORE its song was published another way (review R2-1: Manage → Built songs imported the same id, the
+/* A draft saved BEFORE its song was published another way (Manage → Built songs imported the same id, the
    round trip Export, Claude, Import), and not the same song: Edit and Unpublish rebuild it from the published doc, and
-   it is never published. Publish writes the draft in its own transaction (review R3-1), so a draft the builder
+   it is never published. Publish writes the draft in its own transaction, so a draft the builder
    published has its song's server time to the millisecond: only a LATER write of the song (an Import) makes it
    older, whatever a later code change does to the song the draft makes. The song is compared only then, so an Import
    that came back unchanged keeps the draft (its pins, its chart text). Both times are the server's, from one read
@@ -137,7 +134,7 @@ function sbPubChanged(d, p){
   if(d.stale) return false;
   return !sbSameSong(d, p);
 }
-/* Manage → Built songs imported `id` in this tab (teacher-builtsongs.js, review R2-1): the builder's copy of the
+/* Manage → Built songs imported `id` in this tab (teacher-builtsongs.js): the builder's copy of the
    published song becomes the imported one, a draft of it saved before is stale, and the builder reads again on its next
    paint. */
 function teacherSbImported(id, doc, ver){
@@ -191,7 +188,7 @@ function sbPvLevel(d){ return d && d.audio && sbMem.id === sbSel && sbMem.level 
 /* After a paint with the Preview step showing: the card goes into its slot. The same song's card, already made, is
    moved in as it is (a song playing keeps playing); another song's is made fresh. With no levelled copy in this tab (a
    draft opened on Preview after a reload) the card is drawn with no sound yet, and nothing is downloaded until ▶
-   (review R2-8: sbPvCapture loads the copy on that press, then presses it again). */
+   (sbPvCapture loads the copy on that press, then presses it again). */
 function sbPreviewMounted(root){
   const d = sbDraft(), slot = root.querySelector('[data-sb-pvslot]');
   if(!d || !d.audio || sbSongWhy(d, sbSel).length || !slot){ sbPreviewStop(true); return; }
@@ -214,10 +211,10 @@ function sbPreviewMounted(root){
   slot.replaceWith(host);
   sbPv = { id: sbSel, key, node: host, act };
 }
-/* The card on screen is made again when the song or the page's language changes (review R1-8: Español). */
+/* The card on screen is made again when the song or the page's language changes (Español). */
 function sbPvKey(id, doc){ return id + '|' + (typeof getLang === 'function' ? getLang() : '') + '|' + sbHash(sbCanon(doc)); }
 /* The Full / Power switch is redrawn here, in this card only. A press of ▶ (or of a section's ▶) on a card with no
-   sound yet loads the levelled copy first (review R2-8), then presses the same button again. */
+   sound yet loads the levelled copy first, then presses the same button again. */
 function sbPvCapture(e){
   const pv = sbPv;
   if(!pv) return;
@@ -265,7 +262,7 @@ function sbPublishWhy(d, id){
   if(!d) return ['There is no draft.'];
   if(d.stale) return ['The song was imported again after this draft was saved: press "← The published song", then Edit, to start from the import.'];
   const why = [], pitch = sbPitchBlocked(d) || !!(d.audio && !(Math.abs(Number(d.audio.centsOff)) <= BS_MAX_CENTS));
-  /* Review R1-2: a new mp3 picked after levelling: the stored copy is the OLD record's until Volume runs again. */
+  /* A new mp3 picked after levelling: the stored copy is the OLD record's until Volume runs again. */
   if(d.audio && !sbCopyCurrent(d)) why.push('A new mp3 was picked: level it at step 2 first.');
   if(pitch) why.push(`The record is ${sbCentsLine(d.pitch ? d.pitch.cents : d.audio.centsOff)}: a song more than 10 cents off A = 440 cannot be published. Send the mp3 to Claude.`);
   const songWhy = sbSongWhy(d, id);
@@ -305,7 +302,7 @@ function sbPublishPaneHtml(d){
   const nPins = sbPins(b).length, open = sbChartOpen(d, sbChartReadOf(d)), barsOff = sbChartBarsOff(d);
   const pitchBad = sbPitchBlocked(d) || !(Math.abs(Number(a.centsOff)) <= BS_MAX_CENTS);
   const songWhy = sbSongWhy(d, sbSel), checkWhy = songWhy.length ? songWhy : builtSongCheck(sbSel, doc).filter(w => !/^audio\.centsOff/.test(w));
-  /* An imported song's file may carry no gain (review R2-10): it was levelled when that file was made. */
+  /* An imported song's file may carry no gain: it was levelled when that file was made. */
   const gain = a.gainDb != null && Number.isFinite(Number(a.gainDb)) ? `levelled to the cure (${Number(a.gainDb) >= 0 ? '+' : '−'}${escHtml(Math.abs(Number(a.gainDb)).toFixed(1))} dB)` : 'levelled when its song file was made';
   const rows = [
     ['Recording', `${escHtml(sbLen(a.durationSec))}, ${gain}, ${escHtml(sbMb(a.bytes))} behind the school sign-in ` + ok('')],
@@ -342,11 +339,11 @@ async function sbPublish(){
   const why = sbPublishWhy(d, id);
   if(why.length){ sbNote = 'Not published: ' + why[0]; teacherSbPaint(); return; }
   const doc = sbDocOf(d), was = sbPublished && sbPublished.get(id);
-  /* Review R3-7: the same song again is refused here too, not only by the button (it would take a new edit number for a
+  /* The same song again is refused here too, not only by the button (it would take a new edit number for a
      change students cannot see). */
   if(was && !sbPubChanged(d, was)){ sbNote = 'Not published: nothing has changed since the published song.'; teacherSbPaint(); return; }
-  /* A first Publish (a song not on the Songs page: never published, or unpublished) asks nothing: one click (Jonathan,
-     2026-11-16, "go ahead"); Unpublish takes it off. An EDIT of a live song still asks, with the open-pages sentence. */
+  /* A first Publish (a song not on the Songs page: never published, or unpublished) asks nothing: one click; Unpublish takes it off.
+     An EDIT of a live song still asks, with the open-pages sentence. */
   if(was && !confirm(`Publish your changes to "${doc.title}"? Students get the new version at their next sign-in or tab return. Students who have the song open now keep the old version, or lose its sound, until they reload.`
   )) return;
   const gen = sbViewGen;
@@ -357,10 +354,10 @@ async function sbPublish(){
     await ensureDb();
     if(sbStopped(gen)) throw 'stop';
     const ref = db.collection('builtSongsMeta').doc('list'), head = db.collection('songFiles').doc(doc.audio.id);
-    /* The song and the list in ONE transaction (review R1-1, 2026-11-16): both land or neither does, so an edit is
+    /* The song and the list in ONE transaction: both land or neither does, so an edit is
        never half published (a new song doc under the old edit number, which a Chromebook holding that number would
        never fetch). Firestore checks each write against its own rule, as two separate writes would be.
-       The levelled copy's head is read INSIDE it (review R2-5): a Delete… in another tab that removes the copy before
+       The levelled copy's head is read INSIDE it: a Delete… in another tab that removes the copy before
        this commits makes Firestore run the transaction again, which then finds it gone and writes nothing (read
        before the transaction, the song could be listed with its audio deleted). */
     let ver = 0;
@@ -375,7 +372,7 @@ async function sbPublish(){
         const ss = await tx.get(db.collection('songFiles').doc(sh.id));
         if(!teacherSfHeadMatches(ss.exists ? ss.data() || {} : null, { bytes: sh.bytes, sha256: sh.sha256 })) throw { why: 'the song\'s lyrics sheet is missing from the database. Add it again on the published song\'s page (Lyrics sheet), or remove it there' };
       }
-      /* The draft as this tab last read or wrote it, still (review R1-1): another tab's save, "Level it again" or Unpublish
+      /* The draft as this tab last read or wrote it, still: another tab's save, "Level it again" or Unpublish
          in the gap refuses, so a recording another tab replaced is never published from here. */
       await sbDraftCheck(tx, id, want);
       step = 'song';
@@ -387,7 +384,7 @@ async function sbPublish(){
       songs[id] = ver;
       tx.set(db.collection('builtSongs').doc(id), Object.assign({}, doc, { savedAt: firebase.firestore.FieldValue.serverTimestamp() }));
       tx.set(ref, { songs, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
-      /* The draft in the same commit (review R3-1): every write of one commit gets the same server time, so the draft is
+      /* The draft in the same commit: every write of one commit gets the same server time, so the draft is
          never older than the song it published (sbDraftStale), and a later change to how the builder makes a song can
          never make it look imported over. */
       tx.set(db.collection('songDrafts').doc(id), Object.assign({}, draftDoc, { savedAt: firebase.firestore.FieldValue.serverTimestamp() }));
@@ -430,7 +427,7 @@ async function sbListDrop(id){
 }
 async function sbUnpublish(){
   const id = sbSel, p = sbPublished && sbPublished.get(id), cur = sbDraft(), own = cur && !cur.stale ? cur : null;
-  /* An imported song has no draft (or a stale one, review R2-1): one is rebuilt from the published doc and saved first,
+  /* An imported song has no draft (or a stale one): one is rebuilt from the published doc and saved first,
      so nothing is thrown away. */
   const d = own || (p && p.doc && !builtSongCheck(id, p.doc).length ? sbDraftFromDoc(id, p) : null);
   if(sbBusy || !p) return;
@@ -484,7 +481,7 @@ async function sbDeleteSong(){
   sbBusy = 'delete'; sbOpGen++; sbNote = ''; sbProgress = 'Deleting…'; teacherSbPaint();
   try{
     await ensureDb();
-    /* ONE transaction (review round 2, R2-6): the list entry, the song and the draft go together, and only while the store
+    /* ONE transaction: the list entry, the song and the draft go together, and only while the store
        holds what the typed title was given against: the song as this page drew it, still on the list, and the draft this
        tab read (none when it read none). Another tab's Publish, Unpublish, Import, Edit or save in the gap deletes
        nothing, and the store is read again. */
@@ -533,7 +530,7 @@ function sbDraftFromDoc(id, p){
     capo: Number.isInteger(s.capo) ? s.capo : null };
 }
 /* The draft of the selected published song: its own, or one rebuilt from the published doc and saved (also in place of
-   a stale draft, review R2-1: that draft's own levelled copy is then deleted unless a listed song plays it). */
+   a stale draft: that draft's own levelled copy is then deleted unless a listed song plays it). */
 async function sbEnsureDraft(id){
   const have = sbDrafts && sbDrafts.get(id);
   if(have && !have.stale) return have;
@@ -619,7 +616,7 @@ const SB_EXPORT_HINT = 'Two downloads: the song file (.json) and its levelled .m
 function sbPublishedHtml(id){
   const p = sbPublished.get(id), d = sbDrafts ? sbDrafts.get(id) || null : null, doc = p.doc;
   const off = sbBusy ? ' disabled' : '', verdict = sbPubVerdict(id, p), changed = d && sbPubChanged(d, p);
-  /* An imported song (no draft, or a stale one: review R2-1) is opened by Edit and Unpublish through a draft rebuilt from
+  /* An imported song (no draft, or a stale one) is opened by Edit and Unpublish through a draft rebuilt from
      it, so only when it passes today's checks. */
   const own = !!(d && !d.stale), canDraft = own || !!(doc && verdict.ok);
   const acts = (canDraft ? `<button type="button" class="tg-seg-btn ta-act-btn" data-sb-act="edit"${off} title="Opens the Chart step; pick another step below">Edit</button><button type="button" class="tg-seg-btn ta-act-btn" data-sb-act="unpublish"${off}>Unpublish</button>` : '')
@@ -635,7 +632,7 @@ function sbPublishedHtml(id){
         <dt>Today's checks</dt><dd>${verdict.ok ? '<span class="sb-ok">✓</span> ' : '<span class="sb-bad">✗</span> '}${escHtml(verdict.text)}${verdict.ok ? '' : ' <span class="sb-hint">(students\' pages leave it out)</span>'}</dd>
       </dl>`;
   } else body = `<div class="sb-flag red"><span class="fi">!</span><div class="sb-flag-body"><b>The Songs page list names this song, but its song is not in the database.</b> Students' pages skip it. Delete takes it off the list.</div></div>`;
-  /* Review R3-6: a stale draft (older than an Import of this song) is replaced by Edit and Unpublish: said in one line. */
+  /* A stale draft (older than an Import of this song) is replaced by Edit and Unpublish: said in one line. */
   const change = own
     ? `<p class="sb-note">Edit opens the steps again, on the step you pick; students keep this song until you publish the change. Unpublish takes it off students' pages and keeps your work. Delete removes the song, the draft and the recording.</p>`
     : d && canDraft

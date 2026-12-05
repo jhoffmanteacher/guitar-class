@@ -79,8 +79,7 @@ let boardDragId=null;          // the id a drag is carrying — never in dataTra
    almost always the most recent and scrolling past a semester to reach it
    was the whole complaint. Ascending is one click away.
 
-   Unsorted is pinned LAST regardless of direction (Jonathan, 2026-10-20;
-   it was pinned first) — it is the tray of cards not yet placed in the
+   Unsorted is pinned LAST regardless of direction — it is the tray of cards not yet placed in the
    course, not a module with a number, so it sits below the modules rather
    than at whichever end the sort happens to put module 0. Display only:
    students' order and #numbers come from caBoardOrder, untouched. */
@@ -128,8 +127,8 @@ function teacherBoardModuleIds(cfg, module, board){
   /* Ordered by caBoardOrder itself (app.js, loaded before this file — the
      same function teacherBoardView reads), so the tie-break the console
      splices against is the one students' #N comes from: pos, then the
-     legacy number, then the id. A copy of its comparator here had already
-     drifted (pos -> id). `retired: {}` keeps archived rows IN each module's
+     legacy number, then the id (a private copy of its comparator would
+     drift). `retired: {}` keeps archived rows IN each module's
      ids, interleaved at their own slot, and `seeded: true` takes only the
      cards that have a board entry — exactly this list's contract.
      `board` overrides cfg.activityBoard (the board writers plan against a
@@ -154,7 +153,7 @@ function teacherActivityPlace(id){
   const a=(window.CLASS_ACTIVITIES||[]).find(x=>x.id===id);
   /* Songs-page songs and teacher-only cards are off the board whatever row
      they left behind (caBoardOrder), so ask about them first \u2014 the raw
-     activityBoard row called every library song "not assigned, no student
+     activityBoard row would call every library song "not assigned, no student
      sees it". Neither one can gate, so their Clear buttons do nothing. */
   const noGate=' It is never on the board and never sends anyone to In-Class Activities, so the Clear buttons below change nothing.';
   if(a && caIsLibraryCard(a, cfg.songLibrary||{})){
@@ -188,9 +187,9 @@ function teacherActivityPlace(id){
    What lands: every activity that already has a release date, in the order
    students are reading them RIGHT NOW — the shipped `number` with the
    console's old activityNumbers overrides applied. Seeding by date instead
-   would have been simpler and wrong: those overrides ARE the teaching order
-   Jonathan typed, and a date-ordered board would have shuffled it on the
-   first load (Jonathan, 2026-09-16). Everything undated stays in Built.
+   would be wrong: those overrides ARE the teaching order Jonathan typed, and
+   a date-ordered board would shuffle it on the first load. Everything undated
+   stays in Built.
 
    All of it goes into module 0, the Unsorted pen, to be dragged into real
    modules from the board — the one thing the old data genuinely cannot
@@ -211,10 +210,9 @@ async function teacherMigrateActivityBoard(cfg){
     .sort((x,y)=>(legacyN(x)-legacyN(y))||(shipped(x)-shipped(y))||(teacherActivityIdNum(x)-teacherActivityIdNum(y)))
     .forEach((a,i)=>{ board[a.id]={module:0, pos:i+1}; });
   // Same queue as Move/Unassign/Delete — this is a fourth board writer, and
-  // nothing structurally rules out it racing one of the other three (found
-  // in the 2026-09-27 review of that fix: the migration is only PRACTICALLY
-  // safe because no board rows exist to click Move/Unassign/Delete on yet,
-  // not because anything enforces it).
+  // nothing structurally rules out it racing one of the other three (the
+  // migration is only PRACTICALLY safe because no board rows exist to click
+  // Move/Unassign/Delete on yet, not because anything enforces it).
   const release=await waitBoardWriteTurn();
   try{
     // Strict (no base): this replaces the board wholesale, so any other
@@ -268,7 +266,7 @@ function teacherActivityCtlKit(cfg, activities){
   // (loadAllStudents) — no second Firestore read path for completion data.
   const doneSummaryRoster=(teacherShowArchived?allStudentsRaw:allStudentsRaw.filter(s=>!((cfg.archived||{})[s.uid])));
   const doneSummary=a=>{
-    // No roster yet (loading, or it did not load): no done line at all, not "No student data yet" (R3-2, R4-1).
+    // No roster yet (loading, or it did not load): no done line at all, not "No student data yet".
     if(teacherRosterMissing()) return '';
     const isCheck=a.kind==='check';
     const forIt=doneSummaryRoster.filter(s=>teacherActivityForStudent(a,s.uid,cfg));
@@ -333,9 +331,7 @@ function teacherActivityCtlKit(cfg, activities){
     const dateInput=`<input type="date" class="t-date-input" data-set-activity-date data-id="${escAttr(a.id)}" value="${escAttr(dateVal)}" max="${new Date().getFullYear()+1}-12-31" aria-label="Release date for ${escAttr(teacherActivityTitle(a,cfg))}">`;
     const pubNow=`<button class="tg-seg-btn" data-publish-activity data-id="${escAttr(a.id)}" data-state="now" title="Publish today — students see it as soon as they reload">Publish now</button>`;
     const unpub=`<button class="tg-seg-btn" data-publish-activity data-id="${escAttr(a.id)}" data-state="off" title="Clear the release date — students stop seeing it">Unpublish</button>`;
-    /* "Keep in Today's activities" (Jonathan, 2026-11-16: "add an option
-       next to the release date that has a checkbox for 'keep in today's
-       activities'"), drawn beside the date in all three states: ticked, the
+    /* "Keep in Today's activities", drawn beside the date in all three states: ticked, the
        card stays in students' Today group on the days after its date, until
        unticked (app caKeptInToday). It does not publish anything: an undated
        or future card still waits for its date. See teacherSetActivityKeepToday. */
@@ -343,13 +339,10 @@ function teacherActivityCtlKit(cfg, activities){
     let status, controls;
     if(!dateVal){ status=`<span class="t-board-status">Not published</span>`; controls=pubNow+` <span class="t-board-sched">or schedule ${dateInput}</span>`; }
     else if(dateVal>today){ status=`<span class="t-board-status t-board-sched-on">Scheduled ${escHtml(dateVal)}</span>`; controls=dateInput+' '+unpub; }
-    /* A live card's date is editable too (Jonathan, 2026-09-16). It used
-       to render read-only, which meant moving something already out to
-       students to a different day took Unpublish → re-date — two writes,
-       and a window where the card vanished from In-Class Activities in
-       between. Typing
-       a new day straight into the box is one write either way: a past
-       date just re-dates it, a future one pulls it back to Scheduled. */
+    /* A live card's date is editable too: moving something already out to
+       students to a different day is one write, not Unpublish → re-date (two
+       writes, and a window where the card vanishes from In-Class Activities).
+       A past date just re-dates it, a future one pulls it back to Scheduled. */
     else { status=`<span class="t-board-status ${isHidden?'t-board-hidden-on':'t-board-live'}">${isHidden?'Hidden':'Live'}</span>`; controls=dateInput+' '+unpub; }
     return `<div class="t-board-publish">${status}<span class="t-board-pubctl">${controls} ${keepBox}</span></div>`;
   };
@@ -385,8 +378,7 @@ function teacherActivityCtlKit(cfg, activities){
   // one click away for students at the top of In-Class Activities, with
   // or without a release date. Exit checks are never pinnable. See
   // teacherSetActivityPin.
-  /* A checkbox, like Keep in Today's activities beside the date (Jonathan,
-     2026-12-03: "make pinned a checkbox like today's activities"). Ticking
+  /* A checkbox, like Keep in Today's activities beside the date. Ticking
      it is the Pin button's write (teacherSetActivityPin 'on' / 'off'); a
      tick past TEACHER_PINS_MAX is refused there and the box repaints clear. */
   const pinBtn=a=>{
@@ -461,7 +453,7 @@ function teacherActivityCtlKit(cfg, activities){
    new done counts over the config already in hand (teacherRefreshStudents). */
 function renderTeacherActivities(opts){
   // The list + detail split and the detail alone have their own painter;
-  // what follows is the board ("Arrange board"), unchanged.
+  // what follows is the board ("Arrange board").
   const screen=teacherActivityScreen();
   if(screen!=='board'){ teacherRenderActivityScreen(screen, opts); return; }
   const cached = !!(opts && opts.cached) && teacherClassConfigLoaded;
@@ -478,8 +470,8 @@ function renderTeacherActivities(opts){
   // A re-render over a board that's already on screen (every toggle on it —
   // Optional, Hidden, a date, Archive — ends in one) keeps the old board up
   // while the config re-reads, and lands back at the same scroll position.
-  // Swapping in the one-line "Loading…" box first collapsed the page, so the
-  // browser clamped the scroll to the top on every click.
+  // Swapping in the one-line "Loading…" box first would collapse the page, so
+  // the browser would clamp the scroll to the top on every click.
   const keepY = box.querySelector('.t-board') ? window.scrollY : null;
   // The way back is on screen while the board loads (or fails to).
   const backBar=`<div class="ta-board-bar"><button type="button" class="stu-back" data-ta-board-back>&#x2190; Back to list</button></div>`;
@@ -537,8 +529,7 @@ function renderTeacherActivities(opts){
   });
 }
 
-/* ── renderTeacherActivities()'s pieces (split out of it 2026-12-03, todo.md
-   "The clean-ups after the cut", 2d). Each returns markup; none writes or
+/* ── renderTeacherActivities()'s pieces (split out of it). Each returns markup; none writes or
    paints. `kit` is teacherActivityCtlKit(cfg, activities). ── */
 
 /* The whole board for one config: the bar, the pins row, the help, then
@@ -579,11 +570,10 @@ function teacherBoardHtml(cfg, allActivities){
   /* ── Right column: Assigned ─────────────────────────────────────── */
   const sortIds=ids=>teacherBoardSortIds(ids, cfg, kit, dirMul);
   const assignedCard=a=>teacherBoardAssignedCardHtml(a, cfg, kit);
-  /* One block per section that HOLDS something. An empty module used to
-     render as a drop target, which meant scrolling past eleven "Drop an
-     activity here" boxes to reach the one module in use (Jonathan,
-     2026-09-16); "Assign to…" / "Move to…" still list every module, so
-     nothing became unreachable. A module appears the moment it has a card. */
+  /* One block per section that HOLDS something. An empty module as a
+     drop target would mean scrolling past eleven "Drop an activity here"
+     boxes to reach the one module in use; "Assign to…" / "Move to…" still
+     list every module, so nothing is unreachable. A module appears the moment it has a card. */
   const sectionsById={}; view.sections.forEach(sec=>{ sectionsById[sec.module]=sec; });
   const holds=mn=>{ const s=sectionsById[mn]; return !!(s && (s.ids.length || s.retiredIds.length)); };
   const sectionHtml=mn=>teacherBoardSectionHtml(mn, cfg, kit, sectionsById, sortIds, assignedCard);
@@ -661,7 +651,7 @@ function teacherBoardBuiltCardHtml(a, cfg, kit){
 }
 
 /* The Built column's "Built for Unit N" groups (FOR UNIT atop
-   class-activities.js, 2026-12-03): the live Built cards whose entry says
+   class-activities.js): the live Built cards whose entry says
    `forUnit: N`, N a unit in MODULE_MANIFEST. One group per unit, in unit
    order; inside each, numeric id order (ca-63 before ca-64), the order
    Assign all places them in. `built` is the board's own live Built list, so
@@ -695,7 +685,7 @@ function teacherBoardAssignedCardHtml(a, cfg, kit){
   const isCheck=a.kind==='check';
   const n=nums[a.id];
   // Checks never take a #N slot, and a retired card has dropped out of
-  // the run (Jonathan, 2026-09-16) — neither gets a box to type in.
+  // the run — neither gets a box to type in.
   const numBox=(isCheck||isRetired||!n)
     ? `<span class="t-board-nonum">${isCheck?'Check':'—'}</span>`
     : `<span class="t-board-hash">#<input type="number" class="t-board-num" data-board-number data-id="${escAttr(a.id)}" value="${n}" min="1" step="1" title="Position in the course — type a new one to move this activity" aria-label="Position for ${escAttr(teacherActivityTitle(a,cfg))}"></span>`;
@@ -865,8 +855,7 @@ let activityListQuery='';            // the search box
 let activityUnitOpen={};             // unit key -> true/false; unset = only the newest unit is open
 let activityListJump=null;           // a group key: the next list paint scrolls to that unit's heading, then clears this
 let activityDetailTab='preview';     // the tab the next activity opens on: the last one used
-/* Pinned and Kept in Today (Jonathan, 2026-12-03: "a button to sort by pinned activities and stay in today's
-   activities so i can pull them up and manage those quickly"): each carries its count (teacherPaintFilterCounts). */
+/* Pinned and Kept in Today: each carries its count (teacherPaintFilterCounts). */
 const TA_FILTERS=[['units','Units'],['week','This week'],['pins','Pinned'],['kept','Kept in Today'],['undated','Not dated'],['all','All']];
 const TA_FILTER_COUNTED=['pins','kept'];
 const TA_TABS=['preview','students','settings'];
@@ -984,7 +973,7 @@ function teacherActivityRowHtml(r){
   let bar='';
   // Counted here, for the rows actually drawn — not for every card on every
   // keystroke of a search.
-  // No bar while the roster is missing: "0/0 done" would be a count of nobody (review R3-2, R4-1).
+  // No bar while the roster is missing: "0/0 done" would be a count of nobody.
   if(r.assignedCounts && !teacherRosterMissing()){
     const c=teacherActivityDoneCounts(r.a, teacherClassConfig), pct=c.total?Math.round(c.done/c.total*100):0;
     bar=`<span class="ta-row-done"><span class="ta-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>${c.done}/${c.total} ${r.isCheck?'turned in':'done'}</span>`;
@@ -1003,8 +992,8 @@ function teacherUnitOpenMap(model, q){
   const newest=(model.groups.find(g=>g.key!=='built' && g.ids.some(id=>!R[id].archived && !R[id].deleted))||model.groups[0]||{}).key;
   /* The picked card's unit opens, unless the teacher has folded or opened
      it by hand (a sidebar tree click sets every unit, so it is never
-     undone here): a card picked from the board's Preview in a shut unit had
-     no row on screen. Stored, so a later pick elsewhere doesn't shut it. */
+     undone here): a card picked from the board's Preview in a shut unit would
+     have no row on screen. Stored, so a later pick elsewhere doesn't shut it. */
   const pickGroup=activityDetailId && model.groups.find(g=>g.ids.includes(activityDetailId));
   if(pickGroup && activityUnitOpen[pickGroup.key]===undefined && pickGroup.key!==newest) activityUnitOpen[pickGroup.key]=true;
   model.groups.forEach(g=>{ out[g.key]=q ? true : (activityUnitOpen[g.key]!==undefined ? activityUnitOpen[g.key] : g.key===newest); });
@@ -1043,7 +1032,7 @@ function teacherActivityListHeadHtml(){
    new filter or search is a new list; a repaint after a write is not. */
 function teacherPaintActivityList(top){
   const body=document.querySelector('#t-grid-container [data-ta-list-body]');
-  // Not from a failed settings read ({}: every card "Not assigned"; review R4): the rows on screen stay.
+  // Not from a failed settings read ({}: every card "Not assigned"): the rows on screen stay.
   if(!body || !teacherClassConfigReadOk) return false;
   const y=body.scrollTop;
   // One model for the rows and the sidebar tree: they cannot disagree.
@@ -1160,7 +1149,7 @@ function teacherSetDetailTab(tab, focus){
 }
 /* The Students tab's count: done (or turned in) / the students it is for. */
 function teacherStudentsTabLabelHtml(a){
-  if(teacherRosterMissing()) return 'Students';   // no count while the roster is missing (review R3-2, R4-1)
+  if(teacherRosterMissing()) return 'Students';   // no count while the roster is missing
   const c=teacherActivityDoneCounts(a, teacherClassConfig);
   return `Students <span class="ta-tab-count">${c.done}/${c.total}</span>`;
 }
@@ -1307,7 +1296,7 @@ function teacherDetailFrameHtml(a, back, panes){
   const tab=activityDetailTab;
   const tabBtn=(k,label)=>`<button type="button" role="tab" class="ta-tab${k===tab?' on':''}" id="ta-tab-${k}" data-ta-tab="${k}" aria-selected="${k===tab}" aria-controls="ta-pane-${k}" tabindex="${k===tab?0:-1}">${label}</button>`;
   /* The Students tab is the roster: while it is missing, one line instead of "No student data yet" and 0 counts
-     (review R3-2, R4-1). teacherRepaintActivityStudents puts the tab's boxes back once a roster lands. */
+     (teacherRepaintActivityStudents puts the tab's boxes back once a roster lands). */
   if(teacherRosterMissing()) panes=Object.assign({}, panes, {students:`<div class="t-loading" data-ta-roster-down>${teacherRosterMissingLine()}</div>`});
   const pane=k=>`<div class="ta-pane" role="tabpanel" id="ta-pane-${k}" aria-labelledby="ta-tab-${k}" data-ta-pane="${k}"${k===tab?'':' hidden'}>${panes[k]}</div>`;
   return back
@@ -1330,7 +1319,7 @@ function teacherSoftRepaintDetail(){
   if(!host || !activityDetailId) return;
   const head=host.querySelector('[data-ta-head]');
   /* Never from a failed settings read: it is {}, so every setting would be drawn unset and every button worked out
-     from nothing (review R1-5, R4: a write whose follow-up read failed redrew the page from it). A page on screen stays
+     from nothing (a write whose follow-up read failed would redraw the page from it). A page on screen stays
      as it is; one not drawn yet says why, with its way back. */
   if(!teacherClassConfigReadOk){
     if(!head || head.dataset.id!==activityDetailId){
@@ -1372,7 +1361,7 @@ function teacherReadConfigAndRoster(){
 /* A settings read the teacher did not wait on (the view's own read after a retry, a write's follow-up read) that lands
    while a box on the split or the detail is being typed in (a release date half typed, a Move-to list open): the copy
    is already the new one, so the screen is repainted from it once that box is let go, never over it (teacherRefreshBlocker,
-   as a roster that lands then waits: review M5; console-load-loop R2-busy). Its own timer, so a roster draw already
+   as a roster that lands then waits). Its own timer, so a roster draw already
    waiting (teacherRedrawWhenFree) is not dropped. Returns true when the paint was held. */
 let teacherReadPaintWait=null;
 function teacherHoldReadPaint(screen){
@@ -1390,7 +1379,7 @@ function teacherRenderActivityScreen(screen, opts){
   const cached = !!(opts && opts.cached) && teacherClassConfigLoaded;
   const box=document.getElementById('t-grid-container');
   if(screen==='detail'){
-    // Drawn whole the first time, else repainted; after a failed read ({}) kept as it is (teacherSoftRepaintDetail, review R1-5, R4).
+    // Drawn whole the first time, else repainted; after a failed read ({}) kept as it is (teacherSoftRepaintDetail).
     teacherSoftRepaintDetail();
     teacherPaintSideTree();
     if(!cached) teacherReadConfigAndRoster().then(cfg=>{ if(cfg && teacherView==='activities' && teacherActivityScreen()==='detail' && !teacherHoldReadPaint('detail')){ teacherSoftRepaintDetail(); teacherPaintSideTree(); } });

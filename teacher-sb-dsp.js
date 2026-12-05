@@ -3,17 +3,16 @@
    browser. Pure functions on arrays of samples: no DOM, no database, so tools/sb-dsp-test.mjs runs this
    file in Node on GENERATED signals (tones, clicks, noise; never a real record) and compares it with the
    Python tools the site already trusts. The screens are teacher-sb-core.js (Upload, Volume) and
-   teacher-sb-beat.js (Beat). Work order: "Claude outputs/WORK-ORDER-song-builder.md", Part b.
+   teacher-sb-beat.js (Beat).
 
    LOUDNESS (sbLoudness) is EBU R128 integrated loudness, the measure tools/loudness.py reads through
    ffmpeg's ebur128: K-weighting (the two BS.1770 filters, worked out for the file's own sample rate), 400 ms
    blocks every 100 ms, the -70 LUFS gate, then the gate 10 LU under the mean. SB_TARGET_LUFS is "the cure"
    as loudness.py measures it in its normal run (-12.505 LUFS, ffmpeg ebur128 on
-   audio/olivia-rodrigo-the-cure-backing-Am-144bpm-440hz-full.mp3, 2026-11-15); "the cure" itself is never
+   audio/olivia-rodrigo-the-cure-backing-Am-144bpm-440hz-full.mp3); "the cure" itself is never
    re-levelled. Peaks: the sample peak, and the true peak at 4x oversampling (sbTruePeak). Both in dBFS.
 
-   LEVELLING (sbLevel) does what loudness.py does to one file, in the browser (Jonathan, 2026-11-14: "a
-   levelled copy", 192k): ONE gain for the whole song and a peak limiter at the ceiling (-1 dBFS), nothing
+   LEVELLING (sbLevel) does what loudness.py does to one file, in the browser (a levelled copy, 192k): ONE gain for the whole song and a peak limiter at the ceiling (-1 dBFS), nothing
    else: no resample, no pitch change, no trim of the music. The limiter (sbLimit) looks ahead 5 ms and lets
    go over 50 ms (alimiter's attack and release, as in loudness.py's LIMITER) and holds every SAMPLE at or
    under the ceiling. Then the copy is encoded at 192k constant bitrate (the vendored LAME, vendor/lamejs,
@@ -21,7 +20,7 @@
    0.3 LU of the target (aimed at 0.1) and both decoded peaks at or under -1 dBFS; a miss moves the gain or
    lowers the ceiling and encodes again (at most SB_LEVEL_TRIES times), as loudness.py does.
    THE CODEC DELAY. The encoder writes no gapless header, so a decoder plays SB_CODEC_DELAY samples (576 of
-   the encoder's and 529 of the decoder's, measured 2026-11-15: 1105 at 44.1 kHz, ffmpeg and Chrome) of
+   the encoder's and 529 of the decoder's, measured: 1105 at 44.1 kHz, ffmpeg and Chrome) of
    silence before the first sample it was given. The first SB_CODEC_DELAY samples handed to the encoder
    are therefore dropped (sbEncodeInput): the decoded copy lines up with the record sample for sample
    (tools/sb-dsp-test.mjs: lag 0), so a beat set on the copy is a beat of the record, and Claude's clean slow
@@ -30,7 +29,7 @@
 
    PITCH (sbCents) is tools/playalong-measure.py's TUNING, line for line: the strong spectral peaks between
    100 and 2000 Hz, each one's distance from the nearest equal-tempered note at A = 440, the weighted mode of
-   those distances. A record more than 10 cents off is not published (Jonathan, 2026-11-14: the rules hold
+   those distances. A record more than 10 cents off is not published (the rules hold
    it too); the builder says so and the file goes to Claude.
 
    THE BEAT (sbOnsetEnv, sbTrack, sbLocalOffset, the grid). The onset envelope is three bands (low 35-180,
@@ -44,19 +43,18 @@
    three or more pins make `barTimes` (sbBarTimes: straight lines between pins). The pins are the truth: a
    record's bar n starts at sbBarTime(beat, n). */
 
-const SB_TARGET_LUFS = -12.505;     // "the cure", ffmpeg ebur128 (tools/loudness.py's reference), 2026-11-15
+const SB_TARGET_LUFS = -12.505;     // "the cure", ffmpeg ebur128 (tools/loudness.py's reference)
 const SB_CEILING_DB = -1;           // both decoded peaks at or under this (tools/loudness.py)
 const SB_LOUD_AIM = 0.1, SB_LOUD_PASS = 0.3;   // LU from the target: aimed at, accepted (tools/loudness.py)
 const SB_LEVEL_TRIES = 4;           // encodes at most
-const SB_KBPS = 192;                // Jonathan, 2026-11-14
+const SB_KBPS = 192;
 const SB_CODEC_DELAY = 1105;        // samples: LAME's 576 + the decoder's 529 (measured, see above)
 const SB_RATES = [32000, 44100, 48000];   // MPEG-1 rates: the only ones LAME encodes at 192k
 const SB_MAX_CENTS = 10;
 const SB_METER = { '4/4': { bpb: 4, sub: 1 }, '3/4': { bpb: 3, sub: 1 }, '6/8': { bpb: 2, sub: 3 } };   // bpb = counted beats a bar (app/builtsongs.js BS_METERS)
 const SB_DRIFT_MS = 30;             // a window further off than this needs its own pin (the plan)
-/* A record whose followed bars need more pins than this to stay within SB_DRIFT_MS goes to Claude (Jonathan,
-   2026-11-15: "for songs that drift too much the app should tell me that i should ask claude to build it instead").
-   Measured 2026-11-15 (the followed bars of the site's own songs): the steady records the tracker holds need 2 or
+/* A record whose followed bars need more pins than this to stay within SB_DRIFT_MS goes to Claude.
+   Measured on the followed bars of the site's own songs: the steady records the tracker holds need 2 or
    3 (bar 1 and the end; one needs 6); every record played by a band without a click needs 16 to 26; a steady
    record the tracker is unsure on ("the cure", 12) reads like those, and goes to Claude for that reason instead.
    Any number from 7 to 11 splits them the same way; 8 is a first setting, Jonathan's to move. */
@@ -377,11 +375,11 @@ function sbTapFit(taps){
 /* The first of `times` (beat times, s) whose own beat is at least a quarter as loud (RMS) as the song's median
    beat (tools/playalong-measure.py "FIRST LOUD PULSE": rms_per over each pulse, the median of the non-silent ones).
    Each beat is measured over its first 80% only: a grid even 1 ms late put the NEXT beat's attack in the window,
-   so the last quiet beat of a soft intro passed and bar 1 landed one beat early (found 2026-11-15 on a generated
-   song, tracked beats 3 ms late; tools/sb-dsp-test.mjs "first loud beat" holds it).
+   so the last quiet beat of a soft intro would pass and bar 1 land one beat early
+   (tools/sb-dsp-test.mjs "first loud beat" holds it).
    `groups` (1 unless given): the times are PULSES, `groups` to a beat. The median is then taken for each place in
    the beat by itself and the loudest place's is used: the pulses between the hits hold only the hits' tails, and
-   with those in one median a soft intro's hits counted as loud (2026-11-15). */
+   with those in one median a soft intro's hits would count as loud. */
 function sbFirstLoudBeat(mono, fs, times, groups){
   const loud = [], ts = [], G = Math.max(1, groups || 1);
   for(let i = 0; i + 1 < times.length; i++){
@@ -416,9 +414,7 @@ function sbLocalOffset(E, beats, weights, range){
   const mean = S.reduce((a, b) => a + b) / S.length;
   return { ms: d, sure: S[k] > 0 && S[k] > 1.5 * mean };
 }
-/* THE BEAT TRACK (2026-11-15; before it, the phase of the BEAT in 12-second windows, which on a strummed record
-   sat on the "and" and slipped between beat and "and": on the ruler record 371 of 397 beats were more than 100 ms
-   off). A record is not steady, and on many the beat itself is not the clearest thing in it (strums accent the
+/* THE BEAT TRACK. A record is not steady, and on many the beat itself is not the clearest thing in it (strums accent the
    "and"; the kick and snare take turns). So the tracker follows the record's PULSE and its BAR, in four steps:
      1. THE PULSE. For each way a beat divides (in 2, 3, 4, 6, or not at all) the onsets' phase on that pulse is
         taken in short windows (12 pulses long, every 2 pulses) and the smoothest strong path through the windows
@@ -435,7 +431,7 @@ function sbLocalOffset(E, beats, weights, range){
      4. A beat is then COUNTED from bar 1: beat j after a time t0 is where the followed clock has moved j beats
         on from t0 (sbTrackBeatFrom). Bar 1 decides which pulse is "the beat"; nothing else does.
    E.track = { bpm (the mean tempo), sub (pulses in a beat), meter, at: [window centres, s], dev: [s], R, q }:
-   the record's time t is the steady clock's time t - dev(t). Measured 2026-11-15 on the ruler record against
+   the record's time t is the steady clock's time t - dev(t). Measured on the ruler record against
    397 beats marked by Moises and on the site's own beat-mapped songs: WORKFLOW "Song builder", the Beat step.
    WHAT IT CANNOT FOLLOW: a bar more than about SB_TRACK_TEMPO longer or shorter than its neighbours (a held
    note, a dropped beat, free time: the two mariachi records on the site). It does not know when that has
@@ -557,8 +553,8 @@ function sbPatternPass(E, P, sub, bpb, at0, dev0){
 /* Step 3: the pulse measured once more on the followed clock, in 8-beat windows every 2 beats: each window's new
    reading is the clock's own mean over the window plus what the onsets still sit off it (so the steps of the two
    paths before are smoothed away), and it is a reading of the moment its onsets centre on (at the start of the file
-   that is later than the window's own centre: read at the centre, a record that opens 5% slow had bar 1 35 ms
-   late, 2026-11-15). A window too quiet or too unclear to read (R under 0.05) is left out: the readings either
+   that is later than the window's own centre: read at the centre, a record that opens 5% slow would have bar 1 35 ms
+   late). A window too quiet or too unclear to read (R under 0.05) is left out: the readings either
    side of it are joined by a straight line. { at, dev, R (each reading's clearness, 0..1), m (its onsets) }. */
 function sbFinePass(E, P, sub, at0, dev0){
   const Ps = P / sub, ph = sbPhasors(E, Ps, 1, 8 * P, 2 * P, sbFrameDev(E, at0, dev0)), z = ph.Z[0], nW = ph.at.length;
@@ -718,8 +714,8 @@ function sbGridBeats(beat, b0, b1){
 }
 /* Where the music puts bar `bar`: { t (s), ms (music late of the grid = positive), sure }. With a beat track
    (E.track, sbAutoGrid) the bar is FOLLOWED: its beats are counted from bar 1 on the followed clock (sbTrackBeatFrom),
-   then every pulse of the 4 bars around it is lined up with the onsets, ±30 ms (2026-11-15; before: the beats only,
-   ±60 ms, which on a strummed record pulled a pin up to 80 ms toward the strums beside the beat). Without a track,
+   then every pulse of the 4 bars around it is lined up with the onsets, ±30 ms (the beats only, ±60 ms, would on a strummed record pull a pin up
+   to 80 ms toward the strums beside the beat). Without a track,
    the grid's own bar is lined up (±100 ms). */
 function sbFindBar(E, beat, bar){
   const pred = sbBarTime(beat, bar), bpb = (SB_METER[beat.meter] || SB_METER['4/4']).bpb;
@@ -744,8 +740,8 @@ function sbFollowedBars(E, beat, last){
 }
 /* The drift check: about every 12 bars from bar 5 to near the last bar, how far the music sits from the grid; and,
    with a beat track, the ONE bar of the whole song that sits furthest from the grid when that is over SB_DRIFT_MS
-   and no listed window is within 2 bars of it (the fixed windows alone passed a grid that was 200 ms off between
-   two of them: the ruler record's slow first bars, 2026-11-15). [{ bar, ms, sure, pinned, t }], by bar. */
+   and no listed window is within 2 bars of it (the fixed windows alone would pass a grid that was 200 ms off between
+   two of them: the ruler record's slow first bars). [{ bar, ms, sure, pinned, t }], by bar. */
 function sbDrift(E, beat, durationSec){
   const last = sbBarsIn(beat, durationSec);
   if(last < 6) return [];

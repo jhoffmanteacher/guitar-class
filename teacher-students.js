@@ -30,16 +30,15 @@ function teacherStudentTally(stu, universe){
    The cross-module gate in app.js (isModuleGateLocked) needs TWO things
    before the next module opens: every built set in the module complete,
    AND every Module Review row rated 1–3. Set skills are visible all over
-   this dashboard; the mrN rows were visible on no teacher screen at all —
-   so the single most common reason a student sits stuck ("finished every
-   set, never rated the review") had no signal anywhere, and the only way
-   to find it was the Firebase console.
+   this dashboard; the mrN rows show here too, so the single most common
+   reason a student sits stuck ("finished every set, never rated the
+   review") has a signal.
 
    Deliberately NOT folded into teacherSkillUniverse(): that universe drives
    the roster bar's axis, its boundary ticks, the N / total count and
    `furthest`. Folding ~90 review rows into it would shift every student's
    bar and quietly redefine what the roster chart measures. This is an
-   additive block instead — nothing else on any screen changes. */
+   additive block instead. */
 function teacherReviewUniverse(){
   return MODULE_MANIFEST.map(m=>{
     const mr=MODULE_REVIEWS[m.num];
@@ -113,10 +112,9 @@ function teacherBarFillHtml(got,working,total,extraClass){
    started, then skills FINISHED ("I've got it!", the green fill) out of the
    whole course. "Still working on it" skills are the amber fill and are NOT
    in the number. One helper for the roster row and the student's own page so
-   the two can't disagree again: until 2026-10-12 the roster counted finished
-   only (since a838c60) while the page added the amber ones, so the same
-   student read "34 / 120" on one screen and "41 / 120" on the other, and
-   neither said which. The cell keeps its width (--rightcol, 110px / 78px on
+   the two can't disagree: counting finished on one screen and adding the
+   amber ones on the other would give the same student two different totals.
+   The cell keeps its width (--rightcol, 110px / 78px on
    a phone); the meaning goes in the title and in the captions under the
    bars. `tally.total` (got + working) is still what "Not started yet" and
    "Furthest along" test — that is "touched anything", not this count. */
@@ -129,15 +127,13 @@ function teacherStudentCountHtml(tally, universe){
 }
 /* ── Practice minutes (2026-11-06) ───────────────────────────────────────
    Every student's practice minutes, streak, class rank and Top 5 place, for
-   the teacher only (Jonathan: "where do I see students' minutes and rank?").
-   The class rank is on this view ONLY: since 2026-11-13 no student sees one
+   the teacher only.
+   The class rank is on this view ONLY: no student sees one
    (their My progress compares them with their own weeks instead).
    READ ONLY: it reads minutes/{uid}/weeks/* for each student on the roster
-   (firestore.rules lets the teacher's account read those docs, and since
-   2026-11-13 the days docs for the Students view's "Back from an absence",
+   (firestore.rules lets the teacher's account read those docs, and the days docs for the Students view's "Back from an absence",
    below) and writes nothing anywhere. This view never reads days,
-   meta/board (the private tag), rankBoard (closed in firestore.rules since
-   2026-11-17) or weekBoard: rank and Top 5 are
+   meta/board (the private tag), rankBoard (closed in firestore.rules) or weekBoard: rank and Top 5 are
    worked out here from the weeks docs, with the engine's own pure maths
    (PM.calc.status, PM.calc.rankPlace, PM.calc.top5Place), so a student's
    numbers can't be worked out two ways.
@@ -148,7 +144,7 @@ function teacherStudentCountHtml(tally, universe){
    Ranks count the whole roster (archived students too: their pages still
    publish to the Top 5 board), whatever the period filter shows.
    The teacher's own account is never read or ranked.
-   TODAY (2026-11-18, Jonathan: "give me a 'today' button for the daily minutes"): with each student's weeks, ONE more read of
+   TODAY: with each student's weeks, ONE more read of
    that student's day record for the read's own date, through teacherAbsDaysGet (the console's one days read, pinned in 1cg)
    with from = to = that date. One more read per student per open / Refresh. The Today column and its sort button show it. */
 const TEACHER_PM_CONCURRENCY=10;
@@ -160,7 +156,7 @@ let teacherPmLoading=false;
 let teacherPmError='';         // '' | 'denied' (rules not published) | 'failed'
 let teacherPmGen=0;            // a newer read drops an older one
 let teacherPmGoalNote=null;    // { week, kind: 'saving'|'saved'|'bad'|'failed'|'newweek' } — the line beside the "This week's goal" box
-/* THIS WEEK'S GOAL (2026-11-09): the engine's settings plus the per-week goals the console holds (pmWeekGoals, from the one
+/* THIS WEEK'S GOAL: the engine's settings plus the per-week goals the console holds (pmWeekGoals, from the one
    read of the class settings that the view makes with the weeks). PM.cfg() carries the flat goal and the cap; the map is
    cleaned by the engine's own PM.calc.cleanWeekGoals, so the table, the box and the student pages read one set of numbers. */
 function teacherPmCfg(){
@@ -284,7 +280,7 @@ function teacherPmTodayLabel(day){
 function renderTeacherMinutes(force){
   const box=document.getElementById('t-grid-container');
   if(!box) return;
-  /* A half-typed goal is not painted away (2026-11-09 review): a load finishing, a tab return or a sort click repainted the whole view and
+  /* A half-typed goal is not painted away: a load finishing, a tab return or a sort click repainted the whole view and
      took the text with it. The box is committed by Enter or by leaving it ('change' -> a save -> a repaint made with force), so a repaint
      waits for that. Only the goal box's own writer paints with force. */
   const typing=document.activeElement;
@@ -352,14 +348,14 @@ function teacherSetMinutesSort(v){
   teacherPmSort=v;
   if(teacherView==='minutes') renderTeacherMinutes();
 }
-/* THIS WEEK'S GOAL — the one write the Practice minutes view makes (2026-11-09; Jonathan: "the edit would be for the week only,
-   then the next week would reset back to 60"). It stays OUTSIDE the view's read-only block on purpose: checks.mjs 1cg bans any
+/* THIS WEEK'S GOAL — the one write the Practice minutes view makes (the edit is for that week only; the next week
+   goes back to the flat goal). It stays OUTSIDE the view's read-only block on purpose: checks.mjs 1cg bans any
    write inside that block and allows this one function, by name, to write config/class.pmWeekGoals and nothing else.
    One cell, { pmWeekGoals: { '2026-W46': 30 } }, written through teacherWriteConfig() CELL-CHECKED on that cell (the same shape as
    teacherSetStudentPeriod): another console's unrelated edit goes through, a change to this week's goal made elsewhere refuses.
    A blank box clears the cell with FieldValue.delete(), so config/class gets no row for a week that was never changed. Old weeks
    stay in the map on purpose: they are what keeps a past streak judged by the goal that week had. The value is a whole number
-   from 0 to the engine's PM.calc.maxWeekGoalMinutes (600 since 2026-11-15; 7 x the old daily cap, 140, before); anything else writes nothing. 0 = a break week.
+   from 0 to the engine's PM.calc.maxWeekGoalMinutes (600); anything else writes nothing. 0 = a break week.
    The week is the one the box was drawn for (data-week); if a new week has started since, nothing is written. */
 async function teacherSetPmWeekGoal(weekId, raw){
   if(!(window.PM && PM.calc && PM.calc.cleanWeekGoals && PM.calc.maxWeekGoalMinutes && PM.calc.weekIdOf && PM.calc.skipSet) || !/^\d{4}-W\d{2}$/.test(String(weekId))) return;
@@ -394,15 +390,13 @@ async function teacherSetPmWeekGoal(weekId, raw){
   }
 }
 
-/* ── Students view: Show Everyone / Behind the class (2026-11-13, Jonathan
-   picked the mock-up: "a group inside the list" on the student side, these
-   filters here). In memory only, this session; the list a filter shows is
+/* ── Students view: Show Everyone / Behind the class. In memory only, this session; the list a filter shows is
    the same roster (period filter, archived) as Everyone.
    BEHIND THE CLASS: TEACHER_BEHIND_MIN (3) or more required activities not
    done, counting only those released before yesterday (today's and
    yesterday's are still Today's activity on the student's page, and so is
    a card ticked "Keep in Today's activities", keepTodayActivities, which is
-   left out whatever its date: 2026-11-16). Required =
+   left out whatever its date). Required =
    exactly teacherBlockersFor (visible to that student, not Optional, not
    cleared, never a CAS student). Most behind first, then the older oldest
    card, then name. It reads nothing new: the progress docs and config/class
@@ -436,7 +430,7 @@ function teacherSetStudentFilter(v){
   if(v==='away' && !teacherAbsLoading) teacherAbsError='';
   if(teacherView==='students' && !studentDetailUid) renderTeacherStudents();
 }
-/* BACK FROM AN ABSENCE (2026-11-13). Needs ONE firestore.rules line: the teacher may READ minutes/{uid}/days/* (the days block).
+/* BACK FROM AN ABSENCE. Needs ONE firestore.rules line: the teacher may READ minutes/{uid}/days/* (the days block).
    Until that is published every read is refused, and the filter says so in place of the list (never "0 students").
    The rule is the student's "Since your last visit" (caSinceGap, app/activities-2.js) seen from the other side:
      · a class day = a release date (config/class.activityDates) of a card THAT student can see (teacherActivityVisible);
@@ -781,7 +775,7 @@ function renderTeacherStudentDetail(uid){
         +`${Number(e.r.attempts)>1?` <span style="opacity:.6">(${Number(e.r.attempts)} attempts)</span>`:''}</div>`).join('')
     : '';
 
-  // Today's activity gate (Today-first work order, Phase 1) — shown first,
+  // Today's activity gate — shown first,
   // ahead of the module chart: a blocked student is the thing that needs
   // acting on right now, and Clear all + a per-activity Clear both reach the
   // same teacherSetActivityClear/teacherClearAllBlockers writers the

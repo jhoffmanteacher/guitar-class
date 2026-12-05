@@ -1,11 +1,10 @@
 /* ── Song builder: the console view (2026-11-15, Song builder Part b) ────────────────────────────────────
-   Jonathan builds a Play Along song himself from an mp3, with no code push (Jonathan, 2026-11-14: "go with
-   song builder"). The view sits in the sidebar after Songs (TEACHER_NAV, teacher-core.js). Left: the songs
+   Jonathan builds a Play Along song himself from an mp3, with no code push. The view sits in the sidebar after
+   Songs (TEACHER_NAV, teacher-core.js). Left: the songs
    (search; All / Published / Drafts; "+ New song"). Right: the steps, Upload, Volume, Beat, Chart, Level,
    Preview, Publish. Upload and Volume are here, Beat in teacher-sb-beat.js (the sound measurements in
-   teacher-sb-dsp.js), Chart and Level in teacher-sb-chart.js (Part c, 2026-11-16), Preview and Publish, the published
-   song's page (Edit, Unpublish, Delete), Export and the health line in teacher-sb-publish.js (Part d, 2026-11-16; work
-   order "Claude outputs/WORK-ORDER-song-builder.md"). A draft is seen by no student; Publish puts the song on the
+   teacher-sb-dsp.js), Chart and Level in teacher-sb-chart.js, Preview and Publish, the published
+   song's page (Edit, Unpublish, Delete), Export and the health line in teacher-sb-publish.js. A draft is seen by no student; Publish puts the song on the
    Songs page (builtSongs/{id} and builtSongsMeta/list, the docs Manage → Built songs' Import writes too).
 
    A DRAFT is songDrafts/{id} (firestore.rules "BUILT SONGS": teacher only; id 'sb-' + 12 lower-case letters
@@ -33,18 +32,17 @@
    UPLOAD: an mp3 only (its frame header is read: a 32, 44.1 or 48 kHz file, the rates LAME encodes at 192k), at
    most 6:00 (SB_MAX_SEC); a title and an artist the validator takes (builtSongCheck: 1-120 / 0-120 characters,
    no " — "). NOTHING goes to the store at this step but the draft itself: the original stays on Jonathan's Mac.
-   The chord chart can be given here too (pasted, or a text file), so every file goes in at once (Jonathan,
-   2026-11-15: "let me put all the files in the initial upload"); it is kept as chart.text and read at step 4.
+   The chord chart can be given here too (pasted, or a text file), so every file goes in at once; it is kept as chart.text and read at step 4.
    A new file picked later replaces the draft's audio; the beat is kept when the new length is within 0.05 s of
-   the old one (the work order), else cleared. Pdfs of the chords and of the tab can be picked here and at step 4
-   (teacher-sb-pdf.js, 2026-11-16): they stay in this tab and are never stored.
+   the old one, else cleared. Pdfs of the chords and of the tab can be picked here and at step 4
+   (teacher-sb-pdf.js): they stay in this tab and are never stored.
    VOLUME: teacher-sb-dsp.js sbLevel (one gain to "the cure", a -1 dBFS limiter, 192k constant bitrate in a Worker
    running vendor/lamejs, decoded and measured again). The levelled copy goes to songFiles/{draft id}-{8 hex of its
    SHA-256} through the Song files writer (teacherSfPutFile, teacher-songfiles.js; not again when the store holds that
    copy whole already, SB-2), then the draft is saved, then the draft's previous copy, if any, is deleted (never one a
    built song on builtSongsMeta/list plays). Pitch is
    shown as "N cents above / below A = 440"; over 10 cents the step says the song cannot be published and to send
-   the file to Claude (Jonathan, 2026-11-14), and the later steps stay open. No manual volume (one measured gain
+   the file to Claude, and the later steps stay open. No manual volume (one measured gain
    per song, the site's rule).
    A resumed draft: the original is not stored, so levelling again needs the mp3 picked again (its SHA-256 is
    checked: a different file is a replacement). The levelled copy is read back from songFiles for the Beat step,
@@ -53,9 +51,9 @@
    WRITES go only to songDrafts/{id}, songFiles/{id} and its pieces, and songFilesUsage/{month} (reading a copy
    back), and, from Publish, Unpublish and Delete (teacher-sb-publish.js), builtSongs/{id} and builtSongsMeta/list:
    never progress/{uid}, never config/class. tools/song-builder-sim.mjs runs this part against a stub
-   Firestore and checks each write. "Delete draft" asks OK / Cancel (Jonathan, 2026-11-15: a draft is cheap to redo,
+   Firestore and checks each write. "Delete draft" asks OK / Cancel (a draft is cheap to redo,
    so no typed title), then removes the draft and its levelled copy (in a transaction: only the draft this tab read, and
-   only while it is not published, review round 2); a published song's "Delete…" takes its typed title
+   only while it is not published); a published song's "Delete…" takes its typed title
    (teacher-sb-publish.js).
 
    SAFETY. Every value read from the store or a file (a title, an artist, a file name) is escaped where it is
@@ -63,10 +61,10 @@
    read, or before a write ended, never paints (sbReadGen / sbOpGen); nothing paints once the teacher has left the
    view, and leaving it (teacherSbLeave, called by setTeacherView) stops every sound, the encoder, and any write
    before its next step. A hidden tab stops the sounds. The console is English only. */
-const SB_MAX_SEC = 360;                 // 6:00 (work order, Part b)
+const SB_MAX_SEC = 360;                 // 6:00
 const SB_MAX_SRC_BYTES = 60000000;      // an mp3 this big is not a 6-minute song
 const SB_STEPS = ['Upload', 'Volume', 'Beat', 'Chart', 'Level', 'Preview', 'Publish'];
-const SB_BUILT_STEPS = 7;               // Parts b, c and d: every step
+const SB_BUILT_STEPS = 7;               // every step
 const SB_CURE = 'audio/olivia-rodrigo-the-cure-backing-Am-144bpm-440hz-full.mp3';
 const SB_TOLD_MAX = 3;                  // songs a re-read's line names one by one (teacherSbLoad); more are counted
 let sbDrafts = null;                    // Map id -> draft (as stored, savedAt as ms); null = not read
@@ -158,20 +156,20 @@ async function teacherSbLoad(){
   }
   if(gen !== sbReadGen) return;
   if(op !== sbOpGen){ teacherSbLoad(); return; }
-  /* A read that lands while the view is away does not count (review round 2, R2-3): coming back reads first, and that read
+  /* A read that lands while the view is away does not count: coming back reads first, and that read
      starts the saves of the edits kept here again. */
   sbReadAt = teacherView === 'songbuilder' ? Date.now() : 0; sbReadErr = err;
   if(!err){
-    /* A draft older than its published song, and not that song (review R2-1, teacher-sb-publish.js sbDraftStale). */
+    /* A draft older than its published song, and not that song (teacher-sb-publish.js sbDraftStale). */
     if(typeof sbDraftStale === 'function') for(const [id, d] of drafts) if(sbDraftStale(d, pub.get(id))) d.stale = true;
     for(const [, s] of drafts) s.base = sbBaseOf(s);
-    /* SB-1 (sweep 2026-11-25): a draft with edits this tab has not saved yet (sbUnsaved: a typed title, a new mp3, pdf
+    /* SB-1: a draft with edits this tab has not saved yet (sbUnsaved: a typed title, a new mp3, pdf
        text, a Beat or Chart edit waiting for its save) keeps this tab's copy, or the read would throw the edits away.
        Not when the song was imported over it (the stored draft is stale, judged on server times only, or this tab's own
-       Import marked the copy stale, review R1-4): the import wins (review R3-2). Not when the draft is gone from the store
-       (deleted in another tab, review R1-3). And only while the store still holds the draft this copy was worked out
-       from (review R1-1): when another tab saved it since, its saved parts win and the parts only this tab changed are
-       kept (sbDraftMerge), and the line says which. One line per song (review round 2, R2-2: one read can merge or drop
+       Import marked the copy stale): the import wins. Not when the draft is gone from the store
+       (deleted in another tab). And only while the store still holds the draft this copy was worked out
+       from: when another tab saved it since, its saved parts win and the parts only this tab changed are
+       kept (sbDraftMerge), and the line says which. One line per song (one read can merge or drop
        several), the song on screen and those with a change dropped first, at most SB_TOLD_MAX of them. */
     const told = [];
     if(sbDrafts) for(const [id, mine] of sbDrafts){
@@ -191,11 +189,11 @@ async function teacherSbLoad(){
       sbNote = more > 0 ? lines.slice(0, SB_TOLD_MAX - 1).concat(`And ${more + 1} more songs with changes of yours that were not saved were changed or deleted in another tab: open each to see what it has now.`).join('\n') : lines.join('\n');
     }
     /* The mp3 held in this tab that is no longer its draft's (another tab picked or levelled another one, and this read
-       took that tab's recording: review round 2, R2-5) is let go, so Level asks for the mp3 again. */
+       took that tab's recording) is let go, so Level asks for the mp3 again. */
     const held = sbMem.src && drafts.get(sbMem.id);
     if(held && !(held.source && held.source.sha256 === sbMem.src.sha256)) sbMem.src = null;
     /* An edit kept above whose save is not waiting (the view was left, its save was refused or failed) is saved now; never
-       from the paint, which can come before this read and would write back a draft deleted in another tab (R1-3). */
+       from the paint, which can come before this read and would write back a draft deleted in another tab. */
     if(teacherView === 'songbuilder') for(const [id, d] of drafts) if(d.unsaved && !d.stale && !sbSaveTimers.has(id)) sbSaveSoon(id, 1200);
   }
   teacherSbPaint();
@@ -247,7 +245,7 @@ function sbRows(){
   return rows.sort((a, b) => a.title.localeCompare(b.title));
 }
 /* The steps show for a draft that is not published, for a new song, and for a published song being edited (Edit);
-   a published song otherwise shows its own page (teacher-sb-publish.js). Never for a stale draft (review R3-2: a tab
+   a published song otherwise shows its own page (teacher-sb-publish.js). Never for a stale draft (a tab
    that had Edit open when another tab imported the song shows the song's page once it reads the import, so no edit
    there can publish the older song over the import; its Edit starts from the import). */
 function sbShowsSteps(){
@@ -326,10 +324,10 @@ function sbStartHtml(){
     <button type="button" class="sb-btn primary big" data-sb-act="new"${sbBusy ? ' disabled' : ''}>+ New song</button></div>`;
 }
 /* The step bar: steps 2 and 3 open once the one before is done; the Chart step opens as soon as the draft exists
-   (Jonathan, 2026-11-15: the chart while other things are being worked on); Level once a chart is read; Preview and
+   (so the chart can be worked on while other things are); Level once a chart is read; Preview and
    Publish once the song passes the checks a student's page runs (sbSongWhy). Publish itself has more conditions
    (sbPublishWhy, teacher-sb-publish.js). */
-/* The stored copy is the picked mp3's, levelled (review R1-2: a new mp3 picked after levelling keeps the OLD copy until
+/* The stored copy is the picked mp3's, levelled (a new mp3 picked after levelling keeps the OLD copy until
    Volume runs again, so Preview and Publish wait). An imported song's copy came levelled and has no source until one
    is picked (teacher-sb-publish.js, sbDraftFromDoc). */
 function sbCopyCurrent(d){ return !!(d && d.audio && (d.imported && !d.source ? true : d.volume && d.source && d.audio.sourceSha256 === d.source.sha256)); }
@@ -360,7 +358,7 @@ function sbNavHtml(d){
   if(sbStepOn === 3) return `<button type="button" class="sb-btn" data-sb-step="2"${off}>← Volume</button><button type="button" class="sb-btn primary" data-sb-step="4"${off}>Next: Chart →</button>`;
   if(sbStepOn === 4) return `<button type="button" class="sb-btn" data-sb-step="3"${off || !sbStepReady(d, 3) ? ' disabled' : ''}>← Beat</button><button type="button" class="sb-btn primary" data-sb-step="5"${off || !sbStepReady(d, 5) ? ' disabled' : ''}>Next: Level →</button>`;
   if(sbStepOn === 5) return `<button type="button" class="sb-btn" data-sb-step="4"${off}>← Chart</button><button type="button" class="sb-btn primary" data-sb-step="6"${off || !sbStepReady(d, 6) ? ' disabled' : ''}${sbStepReady(d, 6) ? '' : ' title="The song does not pass the checks yet: the box below says why"'}>Next: Preview →</button>`;
-  if(sbStepOn === 6) return `<button type="button" class="sb-btn" data-sb-step="5"${off}>← Level</button>${sbPublishBtnHtml(d)}`;   // Publish from Preview (2026-11-16)
+  if(sbStepOn === 6) return `<button type="button" class="sb-btn" data-sb-step="5"${off}>← Level</button>${sbPublishBtnHtml(d)}`;   // Publish from Preview
   return `<button type="button" class="sb-btn" data-sb-step="6"${off || !sbStepReady(d, 6) ? ' disabled' : ''}>← Preview</button>${sbPublishBtnHtml(d)}`;
 }
 const SB_LOCK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
@@ -529,8 +527,7 @@ function teacherSbLeave(){
   if(sbWorker){ const w = sbWorker; sbWorker = null; if(w.sbStop) w.sbStop(); else { try{ w.terminate(); }catch(e){} } }   // sbStop settles its promise (SB-3)
   if(typeof sbPdfLeave === 'function') sbPdfLeave();
   /* SB-1: the saves that wait stop with the view (a write would stop at once: sbStopped); their edits stay marked in
-     memory. Coming back reads the store first (sbReadAt = 0, review R1-3; a read that lands while away leaves it 0,
-     round 2), and that read saves them (teacherSbLoad). */
+     memory. Coming back reads the store first (sbReadAt = 0; a read that lands while away leaves it 0), and that read saves them (teacherSbLoad). */
   for(const t of sbSaveTimers.values()) clearTimeout(t);
   sbSaveTimers.clear(); sbReadAt = 0;
 }
@@ -540,7 +537,7 @@ function sbStopSounds(){
   if(typeof sbPreviewStop === 'function') sbPreviewStop(false);   // the preview card's song (only that card's: never a global stopper)
 }
 function sbMemFor(id){
-  if(typeof sbPdfSync === 'function') sbPdfSync(id);   // the pdfs (teacher-sb-pdf.js) follow too, even with the view left (W10)
+  if(typeof sbPdfSync === 'function') sbPdfSync(id);   // the pdfs (teacher-sb-pdf.js) follow too, even with the view left
   if(typeof sbSheetSync === 'function') sbSheetSync(id);   // and the Lyrics sheet row's pdf (teacher-sb-sheet.js)
   if(sbMem.id === id) return;
   if(sbMem.level && sbMem.level.url){ try{ URL.revokeObjectURL(sbMem.level.url); }catch(e){} }
@@ -626,12 +623,12 @@ async function sbSaveUpload(goTo){
   if(d && !d.source && !d.audio && !sbMem.src){ sbNote = 'Pick the mp3 first.'; teacherSbPaint(); return; }
   let id = sbSel;
   const draft = d ? Object.assign({}, d, { title, artist }) : { v: 1, title, artist, step: 1, source: sbSourceOf(sbMem.src), audio: null, volume: null, pitch: null, beat: null, chart: null,
-    level: { versions: 'full', start: null, range: null } };   // Full chords, the whole song: Level passes with one click (2026-11-16)
+    level: { versions: 'full', start: null, range: null } };   // Full chords, the whole song: Level passes with one click
   /* A chart given at this step (pasted or picked) is kept as its text, for step 4 to read; never over a chart
      that has been read already. */
   if(typeof obj.chartText === 'string' && !sbHasChart(draft)) draft.chart = obj.chartText.trim() ? { text: obj.chartText.replace(/\r\n?/g, '\n').slice(0, 20000) } : null;
   const textOf = x => (x && x.chart && !sbHasChart(x) && typeof x.chart.text === 'string') ? x.chart.text : '';
-  const newText = textOf(draft) !== textOf(d);         // the step-1 chart changed in THIS save (review R2-7)
+  const newText = textOf(draft) !== textOf(d);         // the step-1 chart changed in THIS save
   if(!d){ id = sbNewId(); }
   draft.step = Math.max(Number(draft.step) || 1, 2);   // step 1 is done once the draft is saved
   const ok = await sbWriteDraft(id, draft);
@@ -640,8 +637,8 @@ async function sbSaveUpload(goTo){
   sbStepOn = goTo || 2;
   if(!sbStepReady(sbDraft(), sbStepOn)) sbStepOn = 2;
   teacherSbPaint();
-  /* A chart (pasted, a text file or a chords pdf) given at step 1 is read now (2026-11-16, fewer clicks); never over a
-     chart already read, and only when its text changed in this save (review R2-7: saving step 1 again does not read the
+  /* A chart (pasted, a text file or a chords pdf) given at step 1 is read now; never over a
+     chart already read, and only when its text changed in this save (saving step 1 again does not read the
      same text again over a chart typed at step 4). A failed read's line stays on screen while Volume runs. */
   const nd = sbDraft();
   let keep = '';
@@ -651,8 +648,7 @@ async function sbSaveUpload(goTo){
   }
   sbAutoLevel(keep);
 }
-/* Step 2 with the original mp3 in this tab and no current levelled copy: "Level it" starts by itself (2026-11-16, fewer
-   clicks). Once per file in this tab: a levelling that failed waits for the button. `keep`: a line to keep on screen
+/* Step 2 with the original mp3 in this tab and no current levelled copy: "Level it" starts by itself. Once per file in this tab: a levelling that failed waits for the button. `keep`: a line to keep on screen
    (sbRunLevel). */
 const sbAutoLevelTried = new Set();
 function sbAutoLevel(keep){
@@ -663,7 +659,7 @@ function sbAutoLevel(keep){
 }
 /* The one draft writer. Saves the fields a draft has, with the server's time, and keeps the copy in memory. */
 function sbDraftDoc(d){
-  const keep = ['v', 'title', 'artist', 'step', 'source', 'audio', 'volume', 'pitch', 'beat', 'chart', 'level', 'pubVer', 'imported', 'sheet', 'capo'];   // capo: 2026-11-20 (song.capo)
+  const keep = ['v', 'title', 'artist', 'step', 'source', 'audio', 'volume', 'pitch', 'beat', 'chart', 'level', 'pubVer', 'imported', 'sheet', 'capo'];   // capo: song.capo
   const out = {};
   keep.forEach(k => { out[k] = d[k] === undefined ? null : d[k]; });
   out.v = 1;
@@ -675,7 +671,7 @@ function sbCanon(v){
   if(v && typeof v === 'object') return '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + sbCanon(v[k])).join(',') + '}';
   return JSON.stringify(v === undefined ? null : v);
 }
-/* Review R1-1 (2026-11-25): two console tabs on one song. A copy of a draft in memory carries `base` (never stored): the
+/* Two console tabs on one song. A copy of a draft in memory carries `base` (never stored): the
    draft as stored when this tab last read or wrote it, as one string. Every write of a draft (sbWriteDraft, Publish, the
    Lyrics sheet) goes through only while the store still holds that draft (sbDraftCheck): when another tab saved,
    levelled, published or deleted it since, nothing is written, the line says so, and the next paint reads the store,
@@ -759,11 +755,11 @@ async function sbWriteDraft(id, d){
     if(!sbStopped(gen)) teacherSbPaint();
   }
 }
-/* SB-1 (sweep 2026-11-25). An edit at the Beat or Chart step changes the draft in memory and marks it (d.unsaved; never
+/* SB-1. An edit at the Beat or Chart step changes the draft in memory and marks it (d.unsaved; never
    stored, sbDraftDoc keeps only its own fields); it is saved once things settle (1.2 s after the last change, or at
    once). The save belongs to the draft's id, not to the song on screen or to one copy of the draft in memory: it is
    still made after another song is opened, a re-read keeps a draft with edits not saved (teacherSbLoad; merged with
-   what another tab saved, review R1-1), and it ends once any write has stored the draft (sbWriteDraft puts a new copy in
+   what another tab saved), and it ends once any write has stored the draft (sbWriteDraft puts a new copy in
    memory, with no mark). A stale draft (a song imported over it) is never saved by it. A save that waits no more (the
    view was left, the save was refused or failed) is made again by the next re-read. */
 const sbSaveTimers = new Map();          // draft id -> the timer of its waiting save
@@ -816,7 +812,7 @@ onmessage = function(e){ try{
     sbWorker = w;
     const end = () => { try{ w.terminate(); }catch(e){} if(sbWorker === w) sbWorker = null; URL.revokeObjectURL(url); };
     /* Leaving the view ends the encoder (teacherSbLeave). terminate() fires neither handler below, so the promise is
-       settled here (SB-3, sweep 2026-11-25): sbRunLevel then ends as stopped and frees the builder (sbBusy). */
+       settled here (SB-3): sbRunLevel then ends as stopped and frees the builder (sbBusy). */
     w.sbStop = () => { end(); reject('stop'); };
     w.onmessage = ev => {
       const m = ev.data || {};
@@ -834,7 +830,7 @@ onmessage = function(e){ try{
 async function sbRunLevel(keep){
   const d = sbDraft();
   if(sbBusy || !d || !sbMem.src || sbMem.id !== sbSel) return;
-  /* The mp3 held here must be the draft's (review round 2, R2-5): another tab's recording taken by a re-read is never
+  /* The mp3 held here must be the draft's: another tab's recording taken by a re-read is never
      levelled from this tab's file. */
   if(!(d.source && d.source.sha256 === sbMem.src.sha256)){ sbMem.src = null; sbNote = 'Not levelled: this song\'s recording was changed in another tab. Pick the mp3 again.'; teacherSbPaint(); return; }
   const gen = sbViewGen, id = sbSel, src = sbMem.src;
@@ -862,7 +858,7 @@ async function sbRunLevel(keep){
     const audio = { id: audioId, bytes: lv.bytes.length, sha256: sha, durationSec, centsOff: pitch.cents == null ? 0 : Math.round(pitch.cents * 10) / 10,
       gainDb: Math.round(lv.gainDb * 100) / 100, sourceSha256: src.sha256 };
     step = 'upload';
-    /* SB-2 (sweep 2026-11-25): the copy's id comes from its bytes, so the same bytes levelled again are the same file. One
+    /* SB-2: the copy's id comes from its bytes, so the same bytes levelled again are the same file. One
        the store holds whole is not uploaded again, as Import does (teacher-builtsongs.js): rewriting it sets its head to
        'uploading', and a published song that plays it is refused to students until the upload ends (for good if it
        stops). Different bytes get a new id and leave the published song's file alone; only a file of this id with OTHER
@@ -883,7 +879,7 @@ async function sbRunLevel(keep){
       step: Math.max(2, Number(d.step) || 1) });
     delete next.replaced;
     if(next.beat && Math.abs((d.audio ? d.audio.durationSec : durationSec) - durationSec) > 0.05 && d.replaced) next.beat = null;
-    /* Review R1-6: the drift windows were measured on the old copy: the number goes, and the Beat step measures again. */
+    /* The drift windows were measured on the old copy: the number goes, and the Beat step measures again. */
     if(next.beat && !next.beat.fromImport && (!d.audio || d.audio.sha256 !== sha)) next.beat = Object.assign({}, next.beat, { driftOff: null, driftFor: null });
     sbBusy = '';
     const saved = await sbWriteDraft(id, next);
@@ -970,8 +966,7 @@ function sbStopTen(){
   sbPlayer = null;
 }
 
-/* ── Clear this step (Jonathan, 2026-11-15: "at any step if i want to clear what it had done instead of starting
-   over"). Volume: the levelled copy, the measurements and the pitch go (the copy is deleted from songFiles after the
+/* ── Clear this step. Volume: the levelled copy, the measurements and the pitch go (the copy is deleted from songFiles after the
    draft no longer names it; never one a built song plays); the beat is kept, since the same mp3 levelled again has
    the same length. Beat: bar 1, the tempo, the pins and the taps go. Chart: the grid, the sections and the level go;
    the pasted text stays. The title, the file's facts and the other steps stay. One OK / Cancel, as Delete draft. ── */
@@ -992,8 +987,7 @@ async function sbClearStep(which){
     : Object.assign({}, d, { beat: null, step: 3 });
   const ok = await sbWriteDraft(id, next);
   if(!ok) return;
-  /* The step's own state (taps, the chart's view and undo) goes once the draft is cleared, never before (review round 2,
-     R2-7: a refused Clear left the Chart step on its paste view over a draft that still has its bars). */
+  /* The step's own state (taps, the chart's view and undo) goes once the draft is cleared, never before (a refused Clear left the Chart step on its paste view over a draft that still has its bars). */
   if(bt){ bt.taps = []; bt.fit = null; bt.drift = null; }
   if(st){ st.view = 'paste'; st.sel = null; st.undo = []; st.text = null; }
   if(which === 'volume'){ if(sbMem.id === id){ sbMem.level = null; sbMem.failed = null; } sbStepOn = 2; }
@@ -1016,7 +1010,7 @@ async function sbDeleteDraft(){
   sbBusy = 'delete'; sbOpGen++; sbProgress = 'Deleting…'; teacherSbPaint();
   try{
     await ensureDb();
-    /* Review round 2 (R2-6): only the draft this tab read, and only while it is not published. When another tab saved it,
+    /* Only the draft this tab read, and only while it is not published. When another tab saved it,
        levelled it or published it since, nothing is deleted and the store is read again, so the OK is given against what
        is there (a published song's Delete… takes its typed title). */
     const ref = db.collection('songDrafts').doc(id), lref = db.collection('builtSongsMeta').doc('list');

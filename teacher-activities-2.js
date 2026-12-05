@@ -1,17 +1,16 @@
-/* ── Class activities, second part (split from teacher-activities.js, 2026-11-16) ──
+/* ── Class activities, second part ──
    Everything that CHANGES a card, and the two detail pages: the one move writer, Unassign, a typed
    position, drag and drop, the rename, an activity's and an exit check's detail page
    (renderTeacherActivityDetail), the per-card settings (hide, required, who, Play Along, pins), a typed
    release date, archive and delete. Loaded right after teacher-activities.js (TEACHER_JS_PARTS,
-   app/boot.js), which holds the board, the list and what they share. The code below was moved whole
-   and unchanged; nothing here runs at load except plain declarations. */
+   app/boot.js), which holds the board, the list and what they share. Nothing here runs at load except
+   plain declarations. */
 
 /* ── The one writer every move goes through ─────────────────────────────
    A drag, an "Assign to"/"Move to" pick, a ▲▼ bump and a typed #number all
    end here, so there is exactly one place that knows how to keep `pos`
-   contiguous — the same reason the old teacherSetActivityNumber rewrote the
-   whole run instead of storing "ca-10 is now #4" and leaving the rest to a
-   tiebreak.
+   contiguous: it rewrites the whole run instead of storing "ca-10 is now #4"
+   and leaving the rest to a tiebreak.
 
    pos is 1-based within the TARGET module, counted after the card has been
    taken out of wherever it was; null appends. Both the section it leaves
@@ -19,7 +18,7 @@
    actually changed are sent — a move inside Module 3 never rewrites
    Module 7. */
 /* Serializes the three board writers that re-pack a module (Move, Unassign,
-   Delete) — found 2026-09-27. Each computes its patch from teacherClassConfig
+   Delete). Each computes its patch from teacherClassConfig
    synchronously, then awaits a STRICT teacherWriteConfig() write, so two
    rapid clicks (a fast drag, a double-tap on ▲, or a Move overlapping a
    Delete's confirm landing) can both finish their synchronous half before
@@ -46,13 +45,13 @@ function waitBoardWriteTurn(){
   _boardWriteGate = new Promise(r => { release = r; });
   return mine.catch(() => {}).then(() => release);
 }
-/* The queue alone was not enough (2026-10-10): each writer still worked out
-   its patch BEFORE waiting its turn, from a board that already carried the
-   optimistic result of the write queued ahead of it. If that write failed,
-   the queued one sent a patch built on a move that never happened. So the
-   three re-packing writers now apply their optimistic board straight away
-   (the UI follows the click at once, as before) but work out the patch they
-   SEND only once it is their turn, from the board as it stands then.
+/* The queue alone is not enough: a writer that worked out its patch BEFORE
+   waiting its turn would build it from a board that already carries the
+   optimistic result of the write queued ahead of it, and if that write failed
+   it would send a patch built on a move that never happened. So the three
+   re-packing writers apply their optimistic board straight away (the UI
+   follows the click at once) but work out the patch they SEND only once it
+   is their turn, from the board as it stands then.
 
    "As it stands then" has to exclude this writer's own optimism. Every
    writer settles the board when its write ends — the computed board on
@@ -94,9 +93,7 @@ async function teacherMoveActivity(id, module, pos){
     Object.keys(board).forEach(k=>{ next[k]=board[k]; });
     target.forEach((x,i)=>{ next[x]={module:mn, pos:i+1}; });
     if(from!==null && from!==mn) teacherBoardModuleIds(cfg,from,board).filter(x=>x!==id).forEach((x,i)=>{ next[x]={module:from, pos:i+1}; });
-    // Only what actually moved. An unchanged row re-sent would cost nothing
-    // but noise, and the patch is easier to read in the console when it names
-    // exactly the cards that moved.
+    // Only what actually moved, so the patch names exactly the cards that moved.
     const patch={};
     Object.keys(next).forEach(k=>{
       const p=board[k];
@@ -109,10 +106,10 @@ async function teacherMoveActivity(id, module, pos){
   if(!Object.keys(opt.patch).length){ renderTeacherActivities({cached:true}); return true; }
   cfg.activityBoard=opt.next;   // optimistic — the click shows at once
   /* ...which it only does if something paints it. The repaint after the
-     write (finally, below) is a whole Firestore round trip away, and until
-     2026-10-12 nothing painted before it: a dropped card sat where it was for
-     a second or two, which read as a failed drop and invited a second drag.
-     Cached, because this paints the in-memory board — the optimistic one. */
+     write (finally, below) is a whole Firestore round trip away, and a card
+     that sat where it was for a second or two would read as a failed drop and
+     invite a second drag. Cached, because this paints the in-memory board —
+     the optimistic one. */
   if(teacherView==='activities') renderTeacherActivities({cached:true});
   const seq0=boardSettled;
   const release=await waitBoardWriteTurn();
@@ -138,7 +135,7 @@ async function teacherMoveActivity(id, module, pos){
   }
 }
 /* "Assign all N to Unit U" — the Built column's "Built for Unit U" group
-   (FOR UNIT atop class-activities.js, 2026-12-03). Assigns only: each card
+   (FOR UNIT atop class-activities.js). Assigns only: each card
    goes to the END of unit U, in numeric id order, through the one mover
    above, awaited one after another, so each move plans from the board the
    one before it left (its own turn at waitBoardWriteTurn, its own strict
@@ -313,8 +310,8 @@ function teacherBoardDragEnd(){
 /* A repaint that lands mid-drag (a typed date's write, a Refresh) replaces
    the card being dragged. Its dragend then fires on a node that is no longer
    in the page, so it reaches neither the shell nor the document, and a drop
-   outside a target fires no drop either — boardDragId stayed set, and with
-   it teacherRefreshBlocker skipped every auto-refresh (and a stray text drag
+   outside a target fires no drop either — boardDragId stays set, and with
+   it teacherRefreshBlocker would skip every auto-refresh (and a stray text drag
    over the board would carry that card) until the next successful drop.
    The browser sends no mouse events while a drag runs, so a mouse event
    that arrives with no .t-board-dragging card left in the page means the
@@ -367,10 +364,9 @@ function teacherBoardDrop(e){
   const over=t.closest('[data-board-card]');
   /* A drop that names no position — on the section's header or its empty
      space — means "put this in this module", and that appends to the end of
-     the module's course order whichever way the view happens to be pointed.
-     An earlier cut flipped this to position 1 under a descending view, which
-     silently renumbered every card in the module on a drop the teacher
-     thought was a plain "add it here". Only a drop ON a card names a
+     the module's course order whichever way the view happens to be pointed
+     (position 1 under a descending view would silently renumber every card
+     in the module on a plain "add it here"). Only a drop ON a card names a
      position, and that one does follow the view (below). A card let go in
      the gaps of the unit it already sits in is not moved (below). */
   const append=()=>teacherMoveActivity(id, mn, null);
@@ -388,7 +384,7 @@ function teacherBoardDrop(e){
   // module and renumber every card after it.
   if(over && over.dataset.id===id){ renderTeacherActivities({cached:true}); return; }
   // Let go in a gap between the cards of its own unit: no card named, so no position, and it is already in this
-  // unit, so nothing is written either. A drop on the unit's heading still appends (Jonathan's call, unchanged).
+  // unit, so nothing is written either. A drop on the unit's heading still appends.
   if(!over && !t.closest('.t-board-sechead')){
     const cur=(teacherClassConfig.activityBoard||{})[id];
     if(cur && (Number(cur.module)||0)===mn){ renderTeacherActivities({cached:true}); return; }
@@ -416,9 +412,8 @@ function teacherBoardDrop(e){
 /* The rename's `base` is the shipped title it was typed over, so compare it
    with the RAW activity's title. The detail page passes the caView() copy,
    whose title is the Power chords one (title_power) in Power mode, and that
-   never matched: the list showed the rename and the page head the shipped
-   title. Without a rename, return the title of the view on screen
-   (caView: the Power chords title in Power mode — ca-34 opens there), so the
+   would never match. Without a rename, return the title of the view on screen
+   (caView: the Power chords title in Power mode), so the
    board, pins and sort read what the detail page and students read. Mirrors
    caTitle() in app.js, in English like the rest of the console. */
 function teacherActivityTitle(a, cfg){
@@ -428,7 +423,7 @@ function teacherActivityTitle(a, cfg){
 }
 /* A live rename: one stored against the shipped title it was typed over.
    Not "the shown title differs from a.title" — in Power mode the view title
-   differs with no rename at all, and that offered an Undo rename for nothing. */
+   differs with no rename at all, so an Undo rename would be offered for nothing. */
 function teacherActivityRenamed(a, cfg){
   const raw=(window.CLASS_ACTIVITIES||[]).find(x=>x.id===a.id)||a;
   const o=((cfg&&cfg.activityTitles)||{})[raw.id];
@@ -510,9 +505,7 @@ async function teacherSetActivityTitle(id, value){
    the detail page so it can be read (and pasted by hand) as well as copied. */
 const linkRow=a=>`<div class="tg-note">Student link: <code>${escHtml(activityStudentLink(a.id))}</code> `
   +`<button class="tg-seg-btn t-act-link" data-copy-activity-link data-id="${escAttr(a.id)}">Copy link</button></div>`;
-/* Done | Not done, side by side, for one activity or exit check (Jonathan,
-   2026-10-02: "a list of who is done and who is not done for each
-   activity … two columns"). Same done test as the table under it —
+/* Done | Not done, side by side, for one activity or exit check. Same done test as the table under it —
    classActivities[id], or for an exit check a turned-in result — and it
    follows the console's period filter like every other view. A cleared
    student is still not done; the tag says why they aren't blocked. The
@@ -540,7 +533,7 @@ function teacherDoneRollHtml(a, students, isDone){
    (teacherRefreshStudents) can repaint just this part — re-rendering the
    whole page would stop a song or drill playing in the Preview below it.
 
-   Per-student status + gate clear (Today-first work order, Phase 1) — same
+   Per-student status + gate clear — same
    uid -> { activityId -> true } map, and the same Clear toggle, as the
    exit-check grid (renderTeacherCheckDetail). Sorted by name, not by
    done/not-done, so a teacher looking for one student doesn't have to scan
@@ -595,12 +588,12 @@ function renderTeacherActivityDetail(id){
      full-list preview and the "Preview as student" single-step view below,
      so the two can't drift. */
   const stepInnerHtml=(s,si,pos)=>teacherActivityStepHtml(a,s,si,pos);
-  /* Paths (`paths` — caRoute / caPathChooserHtml in app.js, 2026-11-04): the
+  /* Paths (`paths` — caRoute / caPathChooserHtml in app.js): the
      full list shows the chooser students see first (its Start buttons do
      nothing here), then every step grouped under its path, the shared tail
      last, each numbered the way its path's route reads it ("Step 3" is the
      third step a student on that path meets). Without paths it is the plain
-     flat list, as before. */
+     flat list. */
   const hasPaths=typeof caHasPaths==='function'&&caHasPaths(a);
   const stepCard=(s,si,pos)=>`<div class="tr-card ca-prev-step" style="margin-bottom:12px">${stepInnerHtml(s,si,pos)}</div>`;
   const stepsHtml=!hasPaths?(a.steps||[]).map((s,si)=>stepCard(s,si,si)).join('')
@@ -618,7 +611,7 @@ function renderTeacherActivityDetail(id){
         +shared.map((si,k)=>`<div class="tg-note" style="margin:0 0 4px">Step ${longest+k+1} on the longest path; ${a.paths.map(p=>`${escHtml(p.label||p.key)}: step ${caPathSteps(a,p.key).length+k+1}`).join(', ')}.</div>`+stepCard(steps[si],si,longest+k)).join(''):'';
       return chooser+groups+tail;
     })();
-  /* "Preview as student" (2026-09-29): the same steps, shown the real way a
+  /* "Preview as student": the same steps, shown the real way a
      focus-view activity shows them — one on screen, numbered step buttons
      above it, Previous/Next below. Local-only index (taFocusPreviewIdx), no
      locking on earlier steps being "done" — there's no real progress here to
@@ -716,7 +709,7 @@ const TEACHER_STEP_PART_HTML = {
      one renderer can't go invisible on one side of it, which is the whole
      point of the two-renderers rule. Nothing here needs #app: it is an
      <audio> element, unlike the YouTube panel above. It plays for real, so
-     Jonathan can hear the day's loop before class. */
+     the day's loop can be heard before class. */
   snippet: (a, s) => typeof buildSnippet==='function' ? buildSnippet(s.snippet, { hasTab: !!s.tab }) : '',
   // Drills are playable in the preview — this is where the day's activity
   // gets checked before class, and a quiz you can't try isn't previewed.
@@ -793,7 +786,7 @@ function teacherCheckLiveParts(a){
     ecGrade(a,r.picks).rows.forEach((row,i)=>{ if(!row.ok) missed[i]++; });
   });
   const cell=ok=>`<span class="tck yes" style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border:2px solid var(--${ok?'green':'amber'}-text);color:var(--${ok?'green':'amber'}-text)">${ok?TCK_CHECK_SVG:TCK_MINUS_SVG}</span>`;
-  // Gate clear (Today-first work order, Phase 1) — same uid -> { activityId
+  // Gate clear — same uid -> { activityId
   // -> true } map, and the same toggle, as the regular-activity grid above
   // (renderTeacherActivityDetail). A student who hasn't turned the check in
   // yet can still be cleared — a sub day, a connectivity problem — so it's
@@ -832,7 +825,7 @@ async function teacherSetActivityHidden(id, state){
   if(on) teacherClassConfig.hiddenActivities[id]=true; else delete teacherClassConfig.hiddenActivities[id];
   /* Painted now from the copy just changed, like teacherMoveActivity: the
      read after the write waits while any of this tab's writes are out
-     (loadTeacherClassConfig), so a run of quick toggles showed nothing
+     (loadTeacherClassConfig), so a run of quick toggles would show nothing
      until the last one landed. */
   if(teacherView==='activities') renderTeacherActivities({cached:true});
   try{
@@ -988,7 +981,7 @@ async function teacherSetActivityPlayAlong(id, state){
   if(teacherView==='activities') renderTeacherActivities();
 }
 /* Keep in Today's activities — config/class.keepTodayActivities (id -> true),
-   the checkbox beside the release date (Jonathan, 2026-11-16). Ticked, a card
+   the checkbox beside the release date. Ticked, a card
    students can see stays in their Today group on the days after its date
    (app caKeptInToday); it never makes a card visible, blocking or the hero.
    Same write shape as teacherSetActivityPlayAlong: cell-checked on its one
@@ -1062,16 +1055,15 @@ async function teacherSetActivityPin(id, state){
   }
   if(teacherView==='activities') renderTeacherActivities();
 }
-/* ── Typing a release date (2026-10-12) ──────────────────────────────────
+/* ── Typing a release date ──────────────────────────────────────────────
    Chrome fires 'change' on a date box after EVERY keystroke that leaves a
-   complete date, not once at the end. Checked in headless Chrome over CDP
-   the same day, with the box holding 2026-10-12:
+   complete date, not once at the end. With the box holding 2026-10-12:
      retype the day as 25    -> change 2026-10-02, then 2026-10-25
      retype the year as 2027 -> change 0002-10-12, 0020-10-12, 0202-10-12,
                                 then 2027-10-12
-   Each of those was a write. 2026-10-02 and 0002-10-12 are in the past, so a
-   scheduled card went LIVE for students mid-keystroke, and the repaint after
-   that write threw away the box being typed in.
+   Each of those would be a write. 2026-10-02 and 0002-10-12 are in the past, so a
+   scheduled card would go LIVE for students mid-keystroke, and the repaint after
+   that write would throw away the box being typed in.
 
    So a typed date is saved once — on Enter or on leaving the box — and a
    year more than one away from this one is refused (the box goes back to the
@@ -1089,12 +1081,12 @@ function teacherCommitActivityDate(box){
   const value=box.value;
   if(value===saved) return;   // nothing changed (or Enter then leaving the box — saved once)
   if(!value){
-    // '' is either a cleared box (unpublish, as before) or a half-filled one
+    // '' is either a cleared box (unpublish) or a half-filled one
     // (a field blanked with Backspace) — the box reports the second as badInput.
     if(box.validity && box.validity.badInput){ teacherRejectActivityDate(box, saved, 'That date is not complete — nothing was saved.'); return; }
   } else {
     // The whole year, not its first four characters: the box takes up to six
-    // year digits, and '20277-10-12' read as 2027 passed here and was then
+    // year digits, and '20277-10-12' read as 2027 would pass here and then be
     // dropped without a word by teacherSetActivityDate's format check.
     const y=Number(value.split('-')[0]), now=new Date().getFullYear();
     if(!(y>=now-1 && y<=now+1)){ teacherRejectActivityDate(box, saved, `Year ${y} is not right — use ${now-1} to ${now+1}. Nothing was saved.`); return; }
