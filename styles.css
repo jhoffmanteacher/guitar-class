@@ -1739,8 +1739,12 @@ body.rail-collapsed .rail-tools .tool-popup{
 .tg-table th{font-weight:600;color:var(--text2)}
 .tg-name{font-weight:500}
 /* Manage view: the name column holds its width instead of wrapping to
-   two lines when the five control columns crowd it. */
-.tg-name-wide{min-width:240px;white-space:nowrap}
+   two lines when the five control columns crowd it. 220px, not 240
+   (2026-12-05): with the "⋯" column the table's narrowest is then 1081px,
+   inside the 1087px a 1366 window leaves it when the page scrollbar takes
+   15px (Windows, Linux, a Mac with a mouse); at 240 it scrolled sideways
+   there and "⋯" sat half out of view (tools/remove-one-smoke.mjs). */
+.tg-name-wide{min-width:220px;white-space:nowrap}
 .tg-group th{padding-top:var(--sp-16);font-size:var(--fs-13);color:var(--text);border-bottom:2px solid var(--border2)}
 .tg-group th span{font-weight:400;color:var(--text2)}
 .tg-eff{color:var(--text2);white-space:nowrap}
