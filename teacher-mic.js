@@ -237,9 +237,9 @@ function teacherMicZip(files){
   end.setUint32(12, cenLen, true); end.setUint32(16, off, true);
   return new Blob(out.concat(cen, [end.buffer]), { type: 'application/zip' });
 }
-/* The zips carry NO student identity (Jonathan, 2026-11-13: student data may be
-   stored in Google / Firestore but must never reach Claude, and these zips are
-   what the listening tools on the Mac work from). The same rules as
+/* The zips carry NO student identity (student data may be stored in Google /
+   Firestore but must never reach Claude, and these zips are what the listening
+   tools on the Mac work from). The same rules as
    tools/mic-sim/anon-takes.mjs, which still runs on the Mac as the second lock
    (checks.mjs 1dd keeps the three patterns below identical to its own):
    - every key matching TEACHER_MIC_ID_KEY (name, uid, email, user, student,
@@ -275,8 +275,8 @@ function teacherMicAnon(v, removed){
     if((TEACHER_MIC_ID_KEY.test(k) && !TEACHER_MIC_KEEP_KEY.test(k)) || TEACHER_MIC_DROP_KEY.test(k)){ collect(v[k]); continue; }
     if(k === 'micLabel' && typeof v[k] === 'string'){
       /* What was cut, for the leak search: the owner before "'s " and the name after " de ". (anon-takes.mjs
-         used to take the first N characters of the label for both forms, which for "Micrófono de Maria" is
-         part of the device name, so a Spanish label was reported as a leak. Fixed there the same day.) */
+         does not take a fixed number of characters: for "Micrófono de Maria" that would be
+         part of the device name, and a Spanish label would be reported as a leak.) */
       const lead = /^(.*?)['’]s\s+/i.exec(v[k]); if(lead && lead[1].trim()) removed.push(lead[1].trim());
       const trail = /\s+de\s+(\p{Lu}[^\s()]*(?:\s+\p{Lu}[^\s()]*)*)/u.exec(v[k]); if(trail) removed.push(trail[1].trim());
       o[k] = teacherMicAnonMicName(v[k]); continue;
@@ -289,7 +289,7 @@ function teacherMicAnon(v, removed){
 function teacherMicAnonLeaks(clean, removed){
   /* Where a removed value may NOT be left: as a key (a map keyed by uid), or as a whole word in a text value.
      A short name inside a longer word is not a leak: "sam" is in the key sampleRate and "ann" in channelCount,
-     and matching those refused the whole download for a student named Sam or Ann (review, 2026-11-13). A
+     and matching those refused the whole download for a student named Sam or Ann. A
      needle of 8 or more characters (a uid, an email) still counts anywhere, inside a word too. */
   const keys = [], vals = [];
   const strings = x => {
@@ -614,8 +614,8 @@ function micEvalTake(pcm, R, d, deps){
 
   /* ── count-in clicks ── */
   const clicks = { found: false };
-  /* Clicks 2-4 only (2026-10-16). The FIRST click is scheduled ~0.1 s
-     after micRecStart, and on the 10-16 Chromebooks it lands in the first
+  /* Clicks 2-4 only. The FIRST click is scheduled ~0.1 s
+     after micRecStart, and on Chromebooks it lands in the first
      ~200 ms of the recording, which is still near-silent (the capture is
      warming up) — so requiring all four beeps failed on every take, and
      the best-scoring "candidate" became a played E5/B5 (659/988 Hz, the
@@ -760,7 +760,7 @@ function micEvalTake(pcm, R, d, deps){
   const notes = [];
   /* A note whose window runs past the end of the audio (the 30 s cap, or Stop)
      is not judged: `dropped`, the rule micEvalTakePw keeps for a change. Real
-     takes (2026-11-04) had 42 of 64 Note Runner notes past the cap, which
+     takes had 42 of 64 Note Runner notes past the cap, which
      read as "no pluck" and gave a median level of -141.6 dB. */
   const endMs = s2ms(N);
   let dropped = 0;
@@ -800,8 +800,8 @@ function micEvalTake(pcm, R, d, deps){
       const near = ex.map(r => r - T).concat(oc.map(r => r - T - 12));
       rec.cents = near.length ? Math.round(100 * med(near)) : null;
       rec.replay = rd.length < 2 ? 'none' : rec.exact + rec.oct >= 0.5 ? 'present' : rec.exact + rec.oct >= 0.2 ? 'mixed' : 'other';
-      /* An ESTIMATE of the 2026-10-14 "second look" proposal, which was
-         never built (the one coach.js got on 2026-10-16 is COACH_LOOK_TAIL —
+      /* An ESTIMATE of a "second look" proposal that was
+         never built (the one coach.js has is COACH_LOOK_TAIL —
          a different window and rule; tools/mic-sim/whatif-tail.mjs models
          that one): what it would do with a note it called
          unclear: the same window — from
@@ -828,8 +828,8 @@ function micEvalTake(pcm, R, d, deps){
     notes.push(rec);
   });
 
-  /* WHY a note the site did not count ended up with too few readings
-     (2026-10-16 work order, Phase 1). Both the consensus median and
+  /* WHY a note the site did not count ended up with too few readings.
+     Both the consensus median and
      coachMelodyVote need >= 2 readings, so the question is where the
      readings went. One category per not-counted note:
        no-onset         no site event (onset) anywhere in the slot's match
@@ -1571,7 +1571,7 @@ The first column is the shared ratios these takes were graded with: ${w.totals.p
    2026-11-05 have none: `without` counts them. Used by the console table, the download and the terminal. No names: the take labels only. */
 function micEvalPitchSummary(rows){
   const pw = rows.filter(r => r.kind === 'pw'), has = pw.filter(r => r.pitch), graded = pw.filter(r => r.toneRule === 'pitch').length;
-  /* Every take with readings graded with rule A: no table, but the sentence still says why (review 2026-11-18, R1-2) */
+  /* Every take with readings graded with rule A: no table, but the sentence still says why */
   if (!has.length && !graded) return null;
   const F = ['right', 'withPitch', 'timingOnly', 'unknown', 'falseHits', 'agree', 'falseHitsRemoved', 'realLost'];
   const pick = p => { const o = {}; F.forEach(k => { o[k] = p[k] || 0; }); return o; };

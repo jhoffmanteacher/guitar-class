@@ -98,9 +98,9 @@ let teacherPeriodFilter=(function(){
    summary cards, responses, trouble spots, students list — follows. The
    Manage view is the deliberate exception: it renders from allStudentsRaw,
    because it is where you FIX a wrong period and must show everyone. */
-/* The archived list of the newest GOOD settings read (review R4): a failed read is {}, and filtering by it brought every
+/* The archived list of the newest GOOD settings read: a failed read is {}, and filtering by it brought every
    archived student back into every view (a write whose follow-up read failed, a view's own failed read). Kept here and
-   by loadAllStudents before its progress read goes out (review R5-2). */
+   by loadAllStudents before its progress read goes out. */
 let teacherArchivedKept=null;
 function teacherApplyRosterFilter(){
   if(teacherClassConfigReadOk) teacherArchivedKept=(teacherClassConfig&&teacherClassConfig.archived)||{};
@@ -179,7 +179,7 @@ async function showTeacherApp(user){
      HERE, before the sidebar below goes live: the module files load for
      several seconds further down, and a click made during that wait must
      stand. Applied after it, the restore put the teacher back on the old
-     view a few seconds after they had picked a new one (review R1-1). */
+     view a few seconds after they had picked a new one. */
   const resumed=teacherResumeApply(typeof swResumeTake==='function' ? swResumeTake(user, true) : null);
   teacherBuildChrome();
   // Students-view clicks (a roster row, the skills grid's name cell, the
@@ -216,7 +216,7 @@ async function showTeacherApp(user){
   const firstPaint=loadAllStudents();
   /* The scroll position from before an update reload. Its 8 seconds start
      only now that the roster is on screen (the module files and the roster
-     can take longer than that on their own: review R2-4); the watcher has
+     can take longer than that on their own); the watcher has
      been running since the top, so a click or scroll during the load has
      already cancelled it. */
   if(resumed && resumed.watch){
@@ -225,13 +225,11 @@ async function showTeacherApp(user){
   }
 }
 
-/* showTeacherApp()'s pieces (split out of it 2026-12-03, todo.md "The clean-ups
-   after the cut", 2d). The console's chrome, built once: the sidebar, the
+/* showTeacherApp()'s pieces. The console's chrome, built once: the sidebar, the
    top bar's period filter and Refresh, the skills grid's extra legend rows. */
 function teacherBuildChrome(){
   /* The sidebar (Layout A, 2026-11-08) — one button per view, grouped, built
-     from TEACHER_NAV. It replaced the row of view buttons that used to sit
-     above the content (index.html's static three plus ten injected here).
+     from TEACHER_NAV.
      Same data-view values, same setTeacherView; a delegated click on the
      shell (below) does the switching. Guarded so re-entering teacher mode
      doesn't build it twice. Its units tree (#t-side-tree) is empty here and
@@ -674,18 +672,18 @@ async function teacherFetchStudents(){
   /* Asked of the server, never the tab's cache: with no network a plain get()
      RESOLVES with an empty list (measured, practice-minutes.js), which the
      console took for a class of no students and showed real students as
-     "not in the roster" (review R5-1, 2026-11-25). A failed read throws,
+     "not in the roster". A failed read throws,
      and both callers already handle that. */
   const snap=await db.collection('progress').get({source:'server'});
   const out=[];
   /* Hear It First saves the signed-in account's trainer profile into
      progress/{uid} with mergeFields, which creates the document when it is
      missing. On the teacher's own account that document holds nothing a student
-     has, and the roster drew it as a nameless row under Unassigned (Friday check
-     R2-1, 2026-10-31). It is not just {trainer}: Hear It First runs in student
+     has, and the roster drew it as a nameless row under Unassigned.
+     It is not just {trainer}: Hear It First runs in student
      mode, every student-mode page load runs swap45Commit, and that adds
      `migrations.swap45` to an unmarked document, so from the second visit it is
-     {trainer, migrations} (review R3-1). So the test is what the roster would
+     {trainer, migrations}. So the test is what the roster would
      DRAW: the signed-in teacher's own document is skipped when it has no name,
      email or period and nothing in skills, responses, games, classActivities or
      exitChecks. A document that holds any of those (a test-student account) is
@@ -750,7 +748,7 @@ async function loadAllStudents(opts){
      first paint shows archived students and then blinks them away. It is read here only when the copy in hand is not
      a good read (the first load, or the newest read failed): a retry that read it again replaced the copy the views on
      screen were drawn from without drawing them again, so a click on the older screen passed the version check and
-     overwrote another console's change (review R3-3). The same one read is all a retry costs while the settings fail. */
+     overwrote another console's change. The same one read is all a retry costs while the settings fail. */
   let readCfg=!teacherClassConfigReadOk;
   try{
     if(readCfg){
@@ -764,12 +762,11 @@ async function loadAllStudents(opts){
       }
       /* The read moved the copy while a view, or a failure line, is on screen (a retry, or a view opened while the first
          load was out or the modules loaded): draw it from the new copy now, before the roster read, so nothing drawn
-         from an older or failed copy, and no "Could not read the class settings", is left on screen meanwhile (review
-         R3-3, R4-1). At boot with nothing on screen yet, the load draws below. */
+         from an older or failed copy, and no "Could not read the class settings", is left on screen meanwhile. At boot with nothing on screen yet, the load draws below. */
       if(teacherBodyDrawn || teacherRosterBoxFailed){ readCfg=false; renderTeacherBody(); }
     }
     /* Kept now, from the good copy in hand: a view's own settings read can fail while the progress read below is out,
-       and the roster filter would then have only that failed {} to go by (review R5-2). */
+       and the roster filter would then have only that failed {} to go by. */
     if(teacherClassConfigReadOk) teacherArchivedKept=(teacherClassConfig&&teacherClassConfig.archived)||{};
     const fresh=await teacherFetchStudents();
     /* An automatic retry that lands while the teacher is mid-drag or typing on a view drawn without the roster is
@@ -801,7 +798,7 @@ function teacherDrawLanded(){
     renderTeacherBody(); renderTeacherSummary();
     /* Class activities draws after its own settings read, which waits for any of this tab's writes still open: what the
        roster fills (the Students tab, an open Who picker) is painted now from the copy in hand, so no "did not load"
-       line outlives the roster that just landed (review R4-1 (d)); the read then paints the rest as usual. */
+       line outlives the roster that just landed; the read then paints the rest as usual. */
     if(teacherView==='activities' && teacherClassConfigReadOk) renderTeacherActivities({cached:true});
   } catch(e){
     console.error('Teacher dashboard render failed:', e);
@@ -823,22 +820,22 @@ function teacherRedrawWhenFree(draw){
   teacherRedrawWait=setTimeout(tick, 1000);
 }
 
-/* The roster before its first load lands: still out (loading) or failed (review R1-4, R2-1, R2-4, R4-1). Nothing
+/* The roster before its first load lands: still out (loading) or failed. Nothing
    worked out from the roster is shown as fact or offered as a write in either state: every such spot says "Loading
    student progress…" or "did not load" instead (teacherRosterMissingLine). A view drawn from the roster alone (the
    Refresh bar's views, Practice minutes with its own lines) says the same in place of the view. While the newest
    class-settings read is good, the views drawn from the class settings (TEACHER_SETTINGS_VIEWS) are still drawn, with
    one line above them once the progress read has failed (teacherPaintRosterNote), so the day's activities can be
    released and games switched on or off; while it failed none is (a failed config read is never drawn as real state).
-   What is on screen follows the reads as they are NOW (review R3-1, R4-1): the box says which one failed or that they
+   What is on screen follows the reads as they are NOW: the box says which one failed or that they
    are still out; a line painted here is drawn over once the state it was painted for is gone; a view the settings draw
    that was drawn while the roster was still loading (its roster spots said "Loading…") is drawn again when the load
    fails. Live In-Class Games and the other tools are drawn as usual: left alone when already on screen (the line used
    to replace #lq-stage), drawn when the box still holds index.html's "Loading student data…" (the console booted on
    one, e.g. the update reload's resume). After a failure the minute timer (teacherSyncAutoRefresh) reads again while
-   a roster view is open and the tab is visible, as does a tab return, at most once every 15 s (TEACHER_RETRY_GAP_MS,
-   review R3 minor 3); renderTeacherBody reads again when a blocked view is opened. None of these after a read the
-   rules refused (teacherRosterDenied, review M4): only Refresh. A read that lands draws the view. */
+   a roster view is open and the tab is visible, as does a tab return, at most once every 15 s (TEACHER_RETRY_GAP_MS);
+   renderTeacherBody reads again when a blocked view is opened. None of these after a read the
+   rules refused (teacherRosterDenied): only Refresh. A read that lands draws the view. */
 let teacherBodyDrawn=false;       // renderTeacherBody has run: the box no longer holds index.html's loading line
 let teacherBodyDrawnDown=false;   // ...and the view on screen was drawn while the roster was already down (not loading)
 let teacherRosterBoxFailed=false; // the box holds a line painted by teacherPaintRosterMissing, not a view
@@ -852,7 +849,7 @@ const TEACHER_SETTINGS_VIEWS=['activities','games','manage','songs'];
 function teacherViewUsesRoster(v){ return !TEACHER_NO_REFRESH_BAR_VIEWS.includes(v) || v==='minutes'; }
 function teacherRosterMissing(){ return !teacherStudentsAt; }
 function teacherRosterDown(){ return !teacherStudentsAt && teacherRefreshFailed; }
-/* What a roster spot shows while the roster is missing (review R3-2, R4-1): an empty roster read as "No students yet",
+/* What a roster spot shows while the roster is missing: an empty roster read as "No students yet",
    "0 of 0 done" and lists with buttons computed from nobody. */
 const TEACHER_ROSTER_DOWN_LINE='Student progress did not load, so no students are shown here. It is read again every minute.';
 const TEACHER_ROSTER_DENIED_LINE='Student progress was refused by the database, so no students are shown here. Check your Firebase security rules, then press Refresh.';
@@ -868,7 +865,7 @@ function teacherPaintRosterMissing(){
   // Not over a box being typed in or a card dragged: the note now, the box once that is over (review M5).
   if(teacherBodyDrawn && teacherRefreshBlocker()){ teacherPaintRosterNote(); teacherRedrawWhenFree(teacherPaintRosterMissing); return; }
   if(!teacherRosterBlocks(teacherView)){
-    // A view the settings draw, drawn while the roster was still loading, is stale once the load has failed: emptied and drawn again (R4-1).
+    // A view the settings draw, drawn while the roster was still loading, is stale once the load has failed: emptied and drawn again.
     const stale=teacherBodyDrawn && !teacherBodyDrawnDown && teacherRosterDown() && TEACHER_SETTINGS_VIEWS.includes(teacherView);
     if(teacherBodyDrawn && !teacherRosterBoxFailed && !stale){ teacherPaintRosterNote(); return; }
     const bx=stale && document.getElementById('t-grid-container');
@@ -890,9 +887,9 @@ function teacherPaintRosterMissing(){
     teacherRosterBoxFailed=true;
   }
 }
-/* The line above a view drawn from the class settings while the progress read is failing (review R2-4). A sibling of
+/* The line above a view drawn from the class settings while the progress read is failing. A sibling of
    #t-grid-container, so the view's own repaints keep it; gone once a read lands or another view is opened. It says
-   nothing about the class settings: the view's own read can fail after it is painted, and says so itself (R3-1). */
+   nothing about the class settings: the view's own read can fail after it is painted, and says so itself. */
 function teacherPaintRosterNote(){
   const show=teacherRosterDown() && !teacherRosterBlocks(teacherView) && TEACHER_SETTINGS_VIEWS.includes(teacherView);
   const old=document.getElementById('t-roster-note');
@@ -920,8 +917,8 @@ function teacherPaintRosterNote(){
        up during class. The timer stops on every other view and while the
        tab is hidden;
      - and, while the FIRST load has failed, about once a minute on any view
-       drawn from the roster (review R2-1): each tick runs that load again;
-       not when the rules refused the read (teacherRosterDenied, review M4).
+       drawn from the roster: each tick runs that load again;
+       not when the rules refused the read (teacherRosterDenied).
        It reads config/class only while the newest read of it failed, and
        the progress docs only once that one is good, so a failure that lasts
        costs one read a tick, and tab returns add at most one every 15 s.
@@ -951,7 +948,7 @@ let teacherAutoRefreshTimer=null;
 function teacherRefreshBlocker(){
   if(boardDragId) return 'a card is being dragged';
   // The rename box only while it is on screen: a box left open on a tab that
-  // is now hidden used to block every refresh, the button's too, unseen.
+  // is hidden would block every refresh, the button's too, unseen.
   const edit=activityEditId ? document.querySelector('#t-grid-container .t-act-title-edit') : null;
   if(edit && edit.getClientRects().length) return 'a rename is open (Save or Cancel it)';
   const ae=document.activeElement;
@@ -975,13 +972,12 @@ function teacherNoteRefreshHeld(why){
 async function teacherRefreshStudents(opts){
   const manual=!!(opts&&opts.manual);
   if(teacherRefreshing) return;
-  // A roster view whose first load failed refreshes on its own too (review R2-1), not only the views listed.
+  // A roster view whose first load failed refreshes on its own too, not only the views listed.
   if(!manual && (document.hidden || !(TEACHER_AUTO_REFRESH_VIEWS.includes(teacherView) || (teacherRosterDown() && teacherViewUsesRoster(teacherView))))) return;
   /* The first load never landed (it painted an error) — run it again, whole: the button, and the timer or a tab return
-     after a failed one (review R1-4, R2-1), so a read that lands later draws the view by itself. Not while the teacher
-     is mid-drag or typing: a view drawn from the class settings may be on screen (review R2-4); the next tick tries.
-     The timer and tab returns start one at most every 15 s: a tab switched to and fro read on every return (review R3
-     minor 3: 24 reads a minute). */
+     after a failed one, so a read that lands later draws the view by itself. Not while the teacher
+     is mid-drag or typing: a view drawn from the class settings may be on screen; the next tick tries.
+     The timer and tab returns start one at most every 15 s: a tab switched to and fro read on every return (24 reads a minute). */
   if(!teacherStudentsAt){
     if(manual) loadAllStudents();
     else if(teacherRefreshFailed && !teacherRosterDenied && !teacherRefreshBlocker() && Date.now()-teacherRosterTriedAt>=TEACHER_RETRY_GAP_MS) loadAllStudents({auto:true});
@@ -1034,9 +1030,9 @@ function teacherRepaintActivityStudents(id){
   const box=document.getElementById('t-grid-container');
   const a=(window.CLASS_ACTIVITIES||[]).find(x=>x.id===id);
   if(!box || !a) return;
-  /* Drawn while the roster was missing, the tab holds one line (teacherDetailFrameHtml, review R3-2): once a roster is
+  /* Drawn while the roster was missing, the tab holds one line (teacherDetailFrameHtml): once a roster is
      in hand its boxes go back, in renderTeacherActivityDetail's order, and are filled below. Not from a failed settings
-     read (its Clear buttons would be worked out from nothing: review R4): what is on screen stays. */
+     read (its Clear buttons would be worked out from nothing): what is on screen stays. */
   if(!teacherClassConfigReadOk) return;
   const downLine=box.querySelector('[data-ta-roster-down]');
   if(downLine && !teacherRosterMissing()){
@@ -1058,7 +1054,7 @@ function teacherRepaintActivityStudents(id){
    change goes through it), from the visibilitychange listener and from a
    failed first load (teacherPaintRosterMissing). */
 function teacherSyncAutoRefresh(){
-  // Also any roster view while the first load has failed (review R2-1): its tick runs that load again.
+  // Also any roster view while the first load has failed: its tick runs that load again.
   const want = (teacherView==='activities' || (teacherRosterDown() && !teacherRosterDenied && teacherViewUsesRoster(teacherView))) && !document.hidden;
   if(want && !teacherAutoRefreshTimer){
     teacherAutoRefreshTimer=setInterval(()=>{
@@ -1163,7 +1159,7 @@ function teacherPaintReportsBadge(n){
 }
 
 function renderTeacherSummary(){
-  // No roster yet: "Students 0 · All done 0 …" would be counts of nobody (review R4, M2).
+  // No roster yet: "Students 0 · All done 0 …" would be counts of nobody.
   if(teacherRosterMissing()){ const el=document.getElementById('t-summary'); if(el) el.innerHTML=''; return; }
   const w=SETS.find(x=>x.id===teacherSetId); if(!w||!w.skills||!w.skills.length) return;
   const total=allStudents.length;
@@ -1185,7 +1181,7 @@ const TCK_WORK_SVG=`<svg width="9" height="9" viewBox="0 0 12 12" fill="none"><c
 const TCK_MINUS_SVG=`<svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M3 6h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
 // games.coachSkill[id].level / .last are 1/2/3 — same three tiers coach.js
 // shows the student (coach.level.needsWork/gettingIt/great in i18n.js; level
-// 1 reads "Not yet" there, and here too since 2026-11-25).
+// 1 reads "Not yet" there, and here too).
 // Mirrored here in plain English rather than through t(): the teacher
 // dashboard has no i18n wiring anywhere else in this file (it's gated to a
 // single TEACHER_EMAIL account), so adding it just for these two tooltips
@@ -1216,9 +1212,7 @@ function coachLevelLabel(n){ return COACH_LEVEL_LABEL[n]||null; }
    qualifying best must outrank a stale override — check best FIRST.
 
    Both thresholds are READ FROM app.js (loaded first) rather than copied
-   here. This file used to carry its own drill-gate constant of 9, under a
-   "keep in sync with app.js DRILL_GATE_MIN" comment naming a constant that
-   does not exist: app.js scales DRILL_GATE_PCT (0.9) by each drill's own
+   here. app.js scales DRILL_GATE_PCT (0.9) by each drill's own
    `rounds`. The two agree only while every shuffle drill uses rounds:10, so
    the first drill with a different count would verify for the student and
    still read as unverified on this dashboard. */
@@ -1269,11 +1263,10 @@ function renderTeacherGrid(){
   const w=SETS.find(x=>x.id===teacherSetId);
   if(!w||!w.skills||w.skills.length===0){ document.getElementById('t-grid-container').innerHTML='<div class="t-loading">No skills for this set yet.</div>'; return; }
   if(allStudents.length===0){ document.getElementById('t-grid-container').innerHTML='<div class="t-loading">No student data yet — students need to sign in and check off skills first.</div>'; return; }
-  // Decorate-sort-undecorate: each student's "gotit" count used to be
-  // recomputed from scratch by every comparison the sort made, then a third
-  // time per row below — O(n log n) skill-filters on a table redrawn on
+  // Decorate-sort-undecorate: computing each student's "gotit" count inside
+  // the comparison would cost O(n log n) skill-filters on a table redrawn on
   // essentially every teacher-console navigation. Compute it once per
-  // student instead, reused for both the ordering and the Progress pill.
+  // student, reused for both the ordering and the Progress pill.
   const doneCounts=new Map(allStudents.map(stu=>[stu.uid, w.skills.filter(s=>stu.skills[s.id]==='gotit').length]));
   const sorted=[...allStudents].sort((a,b)=>doneCounts.get(b.uid)-doneCounts.get(a.uid));
   const headerCells=w.skills.map(s=>`<th title="${escAttr(s.text)}">${escHtml(abbreviate(s.text))}</th>`).join('');
@@ -1598,16 +1591,16 @@ function teacherCloseArrangeBoard(){
 }
 function renderTeacherBody(){
   /* The console stays at its normal size on a big screen; only Live In-Class Games, the projector's
-     view, fills it like the student site (site-fill.js, Jonathan 2026-11-16). Before the view paints. */
+     view, fills it like the student site (site-fill.js). Before the view paints. */
   if(typeof siteFillStage==='function') siteFillStage(teacherView==='livequiz');
   teacherSyncAutoRefresh();   // the progress timer runs on Class activities, and on a roster view after a failed first load
   // This draw is the one a waiting draw was for (review M5).
   if(teacherRedrawWait){ clearTimeout(teacherRedrawWait); teacherRedrawWait=null; }
   teacherBodyDrawn=true; teacherRosterBoxFailed=false; teacherBodyDrawnDown=teacherRosterDown();
   /* No roster yet (still loading, or the first read failed): a view drawn from it would say "No student data yet".
-     Say what is going on instead; after a failure read again, and one that lands draws this view (review R1-4, R4-1).
+     Say what is going on instead; after a failure read again, and one that lands draws this view.
      While loading the first load is already on its way (or starts once the modules are in). The views drawn from the
-     class settings are drawn while those are good, with the line above them once the roster failed (review R2-4). */
+     class settings are drawn while those are good, with the line above them once the roster failed. */
   if(teacherRosterBlocks(teacherView)){
     // The read first, so the line says a read is out ("Loading student data…"): the failure before it may have been the settings'.
     if(teacherRosterDown() && !teacherRefreshing && !teacherRosterDenied) loadAllStudents();
