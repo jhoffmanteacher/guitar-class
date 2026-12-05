@@ -6,12 +6,9 @@
    wrapAllChordLinks, the chord pop-up); the module dropdown, completion and
    trophy (moduleCompletion, populateModuleDropdown, renderProgressStrip);
    the report-a-problem link and modal (buildReportHref, buildIssueModalHtml);
-   scrollBehavior(). Split off app/snippets.js on 2026-12-05 (Jonathan
-   approved; snippets.js was 2,139 lines, over the 2,000 checks.mjs 1cv
-   warns at). Moved whole and unchanged. It loads right after
-   app/builtsongs.js (which must follow app/snippets.js directly): nothing in
-   snippets.js or builtsongs.js names anything here, and every later part
-   still loads after it.
+   scrollBehavior(). It loads right after app/builtsongs.js (which must
+   follow app/snippets.js directly): nothing in snippets.js or builtsongs.js
+   names anything here, and every later part still loads after it.
    ════════════════════════════════════════════════════════════════════ */
 
 function toggleTabChoice(btn){
@@ -194,7 +191,7 @@ function isIndefiniteArticleA(text, start, end){
 }
 
 /* Power-chord names open no pop-up where the lesson teaches the TWO-finger
-   shape (Jonathan, 2026-10-26). The chord library draws power chords with
+   shape. The chord library draws power chords with
    three fingers (guitar-diagrams.js), but Module 3 Set 1 and Module 9's
    power-chord re-test teach the two-finger shape and draw it in their own
    chord boxes, so a pop-up would contradict the step beside it. A whole set,
@@ -453,11 +450,10 @@ function populateModuleDropdown(){
     const opt = document.createElement('option');
     opt.value = m.num;
     const { done, total, state } = moduleCompletion(m);
-    /* State goes in FRONT of the name (navigability work order 2026-09-23,
-       item 7): the select is ~200px wide, so a ✓ or 🔒 riding at the END of
-       "Module 5 — Major / Minor / Blues Pentatonic Scales" was cut off and
-       invisible in the closed control. "3/9" stays a tail — it only ever
-       matters once the list is open. */
+    /* State goes in FRONT of the name: the select is ~200px wide, so a ✓ or
+       🔒 riding at the END of "Module 5 — Major / Minor / Blues Pentatonic
+       Scales" would be cut off and invisible in the closed control. "3/9"
+       stays a tail — it only ever matters once the list is open. */
     let head = '';
     let tail = '';
     if(isModuleGateLocked(m.num)) head = '🔒 ';
@@ -486,9 +482,8 @@ function celebrateModuleComplete(seg){
     setTimeout(()=>el.remove(), 1900);
   });
 }
-/* The 8-segment module strip is gone (the Set pills live in its rail slot
-   now), but this still drives the 🏆 module-complete badge — and throws the
-   confetti from it the moment the current module flips to complete. */
+/* Drives the 🏆 module-complete badge — and throws the confetti from it the
+   moment the current module flips to complete. */
 function renderProgressStrip(){
   let currentInfo = null;
   const firstRender = Object.keys(_moduleStripStates).length === 0;
@@ -550,10 +545,9 @@ function buildReportHref(a){
   a.href = 'mailto:jhoffman@seq.org?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
   return true;
 }
-// The rail's "Report a problem" link now opens an in-site form that writes to Firestore
-// (issueReports collection) instead of navigating away to a mail client — but
-// falls back to the mailto link above whenever a Firestore write isn't
-// possible: Firebase failed to load, or the student is the dev-bypass user
+// The rail's "Report a problem" link opens an in-site form that writes to Firestore
+// (issueReports collection), but falls back to the mailto link above whenever
+// a Firestore write isn't possible: Firebase failed to load, or the student is the dev-bypass user
 // (whose uid Firestore rules reject, same convention as progress saves).
 function handleReportClick(a){
   if(firebaseReady && currentUser && !isDevBypassUser()){
