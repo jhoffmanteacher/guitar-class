@@ -47,15 +47,15 @@ general-purpose agent with `model: opus` and `effort: high`; a reviewer gets `mo
    - Fixers commit with `git -c core.hooksPath=/dev/null commit`, never touch
      `sw.js` versions or `CHANGELOG.md`, and must re-derive any suggested fix
      rather than paste it.
-   - Hand out new check numbers in advance (`grep -o "head('1b[a-z0-9]*\."
-     tools/checks.mjs | sort | tail -3`).
+   - Hand out new check numbers in advance (`grep -ho "head('1b[a-z0-9]*\."
+     tools/checks.mjs tools/checks/*.mjs | sort | tail -3`).
    - Refactors come after the bug fixes and only if provably
      behaviour-identical.
 4. **Integrate.** New branch from main; for each fixer
    `git cherry-pick main..fix/X-<date>` (linear history, no merge commits, so
    the final push is a fast-forward). Resolve conflicts; renumber colliding
-   check labels (`grep -oE "head\('1[a-z0-9]+\." tools/checks.mjs | sort | uniq
-   -d` must print nothing); `node --check` every .js; `node tools/checks.mjs
+   check labels (`grep -hoE "head\('1[a-z0-9]+\." tools/checks.mjs tools/checks/*.mjs | sort
+   | uniq -d` must print nothing); `node --check` every .js; `node tools/checks.mjs
    --check --skip-links` (only the stale cache line may fail);
    `node tools/rule-zero-proof.mjs origin/main`.
 5. **Adversarial review — not optional.** Template: `reviewer.md`.

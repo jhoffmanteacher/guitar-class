@@ -1,0 +1,920 @@
+/* tools/checks/console.mjs — the teacher console: config/class writes, the roster, song popularity, server reads,
+   usage counts.
+   Sections: 1ai, 1cf, 1ch, 1fv, 1fu.
+   Part of tools/checks.mjs (cut into one file per area on 2026-12-05; section numbers, headings and run order
+   unchanged): tools/checks.mjs imports these and runs them in its main(), in its fixed order. Shared helpers and the
+   run's counts (TALLY) are in ./lib.mjs. */
+
+import { readFileSync, readdirSync } from 'node:fs';
+import { siteParts, siteSource } from '../site-src.mjs';
+import { join } from 'node:path';
+import vm from 'node:vm';
+import { ROOT, ok, err, head, TALLY, MODULE_FILES, stripJsComments, maskComments, jsFunctionBody } from './lib.mjs';
+
+/* ═════════════════════════════════════════════════════════════════
+   1ai. NO CONFIG WRITE SKIPS THE STALE-WRITE GUARD — teacher.js reads
+   config/class once per view and computes every merge patch from that
+   in-memory copy. Nothing listens to the doc, so a second console (another
+   tab, the other machine) makes that copy stale, and a stale merge used to
+   win silently: Firestore accepted it, the other session's change vanished,
+   and neither screen said anything. teacherWriteConfig() is the fix — a
+   transaction that compares config/class's `configVersion` with the one this
+   tab read, and either rejects the write loudly or, for a caller that named
+   the cells it depends on, lets an unrelated concurrent edit through.
+
+   It only holds while EVERY writer goes through it. A `.set()` written
+   straight onto the doc looks exactly like the fifteen that came before it
+   and is invisible in review, so the detector is a flat ban: in teacher.js
+   the only things allowed to touch config/class are the one `.get()` in
+   loadTeacherClassConfig and the one document ref inside teacherWriteConfig
+   itself. The writer count is pinned for the same reason 1ad pins its title
+   counts — a sixteenth writer is fine, but it should be typed here
+   deliberately, after a look at whether it can pass a `base` or needs the
+   strict default.
+   ═════════════════════════════════════════════════════════════════ */
+const CONFIG_WRITERS = 32;   // teacherWriteConfig() call sites in teacher.js — 32nd: teacherSetActivityKeepToday (teacher-activities-2.js, the "Keep in Today's activities" box beside the release date; cell-checked on its one keepTodayActivities cell, as Play Along), 2026-11-16; 29th-31st (teacher-remove.js, 2026-11-14): the Delete dialog's "console settings for this student" step (cell-checked on exactly the student's cells it removes) and the two markers, progressDeleted and progressStartOver (each cell-checked on its one uid cell); 28th: lqgWrite (teacher-livegames.js, the Live In-Class Games list; cell-checked on the one liveGames cell each change was worked out from: the order array, one name, one removed flag), 2026-11-13; 27th: teacherSetPmWeekGoal (cell-checked on its pmWeekGoals week cell, one cell, the Practice minutes "This week's goal" box), 2026-11-09; 26th: teacherSetModuleHidden (cell-checked on each hiddenActivities row it writes), 2026-10-22; 25th: teacherSetClassSong (cell-checked on its classSongs row), 2026-10-22; 22nd/23rd: teacherSetActivityStudent (cell-checked on one student's tick) and teacherSetActivityWholeClass (strict), 2026-10-13; 24th: teacherSetSongPlace (cell-checked on its songLibrary row), 2026-10-20
+function checkConfigWriteGuard() {
+  head('1ai. Every config/class write goes through the stale-write guard');
+  let bad = 0;
+  const flag = m => { err(m); TALLY.problems++; bad++; };
+  let src;
+  try { src = siteSource('teacher.js', ROOT).replace(/\r\n/g, '\n'); }
+  catch { flag('teacher.js unreadable — 1ai cannot check this'); return; }
+
+  /* The guard itself, before anything is measured against it. Each piece is
+     load-bearing: without the transaction the check-then-write races, and
+     without configVersion there is nothing to check. */
+  const guard = (src.match(/async function teacherWriteConfig\([\s\S]*?\n}\n/) || [])[0];
+  if (!guard) { flag('teacher.js: teacherWriteConfig() not found — the stale-write guard is gone'); return; }
+  for (const [needle, why] of [
+    ['runTransaction', 'the version check and the write must be one atomic step, or two tabs can both pass it'],
+    ['configVersion', 'there is no version to compare'],
+    ['teacherStaleConfigError', 'a rejected write must throw something teacherConfigSaveFailed can recognise'],
+  ]) if (!guard.includes(needle)) flag(`teacher.js teacherWriteConfig(): no ${needle} — ${why}`);
+  if (!/teacherConfigVersion = Number\(cfg\.configVersion\)/.test(src))
+    flag('teacher.js loadTeacherClassConfig(): does not record cfg.configVersion — the guard would compare against a version this tab never read');
+
+  /* Every mention of the doc, and the two that are allowed to be there. Any
+     quote style, and the path form db.doc('config/class'): matching only
+     doc('class') let a doc("class").set(…) through (review 2026-11-08).
+     Each mention on a line is judged on its own, so a read beside a write
+     doesn't excuse the write. */
+  const DOC_CLASS = /\bdoc\(\s*(['"`])(?:config\/)?class\1\s*\)/g;
+  src.split('\n').forEach((line, li) => {
+    const hits = [...line.matchAll(DOC_CLASS)];
+    if (!hits.length) return;
+    // A read is fine; a write through the snapshot it returns (s.ref.set(…)) is a write.
+    const okGet = hits.every(m => /^\.get\(\)/.test(line.slice(m.index + m[0].length))) && !/\.ref\s*\.\s*(set|update|delete)\s*\(/.test(line);
+    const okRef = hits.length === 1 && /const ref = dbh\.collection\('config'\)\.doc\('class'\);/.test(line) && guard.includes(line.trim());
+    if (!okGet && !okRef)
+      flag(`teacher.js:${li + 1}: config/class touched outside teacherWriteConfig() — a write here skips the version check and would silently overwrite another console's change. "${line.trim().slice(0, 80)}"`);
+  });
+
+  const writers = (src.match(/await teacherWriteConfig\(/g) || []).length;
+  if (writers !== CONFIG_WRITERS)
+    flag(`teacher.js: ${writers} teacherWriteConfig() call sites, expected ${CONFIG_WRITERS} — if that is a new writer, decide whether it can name the cells it depends on (a \`base\`) or needs the strict default, then bump CONFIG_WRITERS here`);
+  /* Every writer reports through the shared handler, which is the only
+     thing that tells a stale rejection apart from a dropped connection.
+     +1 for the function's own declaration. */
+  const reporters = (src.match(/teacherConfigSaveFailed\(e,/g) || []).length;
+  if (reporters !== CONFIG_WRITERS + 1)
+    flag(`teacher.js: ${reporters - 1} catch blocks call teacherConfigSaveFailed(e, …), expected ${CONFIG_WRITERS} — a writer left on a bare alert() reports a stale write as a connection problem`);
+
+  if (bad === 0) ok(`${CONFIG_WRITERS} config/class writers, all behind teacherWriteConfig() and reporting through teacherConfigSaveFailed()`);
+}
+
+/* 1cf. THE CLASS ROSTER SKIPS THE TEACHER'S OWN HEAR IT FIRST STUB (Friday
+   check R2-1, Jonathan 2026-10-31; widened after the review, R3-1/R3-2).
+   Hear It First saves the signed-in account's trainer profile into
+   progress/{uid} with mergeFields, which creates the document when it is
+   missing, so it follows Jonathan between machines. On the teacher's own account
+   that document holds nothing a student has, and teacherFetchStudents drew it as
+   a nameless row under Unassigned. It does not stay `{trainer}`: Hear It First
+   runs in student mode, every student-mode page load runs swap45Commit, and that
+   writes `migrations.swap45` into an unmarked document, so from the second visit
+   the stub is `{trainer, migrations}`. The test is therefore "the row would be
+   empty" (no name, no email, no period, no skills / responses / games / class
+   activities / exit checks), not "only these keys".
+   Checked by RUNNING the real teacherFetchStudents (lifted out of teacher.js)
+   against a stand-in database, once for each account that could be signed in.
+   The documents: two stubs (`{trainer}` and `{trainer, migrations}`), two
+   students, another account's stub, and three accounts that hold something (a
+   name, responses, a period). Expected, for each sign-in: the signed-in
+   account's own document is skipped when it is a stub and listed when it holds
+   anything; every other document is always listed; signed out, nothing is
+   skipped. Pinned: 8 documents x 6 sign-ins. */
+function checkRosterSkipsTrainerStub() {
+  head('1cf. The class roster skips the teacher\'s own Hear It First stub');
+  let bad = 0;
+  const flag = m => { err(m); TALLY.problems++; bad++; };
+  let tsrc = '';
+  try { tsrc = siteSource('teacher.js', ROOT); } catch { flag('teacher.js could not be read \u2014 1cf cannot check the roster'); return; }
+  const at = tsrc.indexOf('async function teacherFetchStudents(');
+  const body = at < 0 ? null : jsFunctionBody(tsrc, 'teacherFetchStudents');
+  if (at < 0 || body === null) { flag('teacher.js: teacherFetchStudents() not found \u2014 1cf cannot run the roster (renamed? update this check with it)'); return; }
+  const fnSrc = tsrc.slice(at, tsrc.indexOf('{', at)) + body;
+  const DOCS = [
+    ['teacher-0', { trainer: { v: 1 } }],                                           // a stub straight after the first Hear It First save
+    ['teacher-1', { trainer: { v: 1 }, migrations: { swap45: true } }],             // the same stub after the next student-mode page load (swap45Commit)
+    ['stu-a', { name: 'Ana', email: 'ana@x.test', skills: { s1: 'gotit' } }],
+    ['stu-b', { name: 'Ben', email: 'ben@x.test' }],
+    ['other-stub', { trainer: { v: 1 }, migrations: { swap45: true } }],            // another account's stub: not the signed-in one, so listed
+    ['teacher-2', { trainer: { v: 1 }, name: 'Test Student', email: 'test@x.test' }],
+    ['teacher-3', { trainer: { v: 1 }, responses: { r1: 'x' } }],
+    ['teacher-4', { trainer: { v: 1 }, migrations: { swap45: true }, period: '4' }],
+  ];
+  const STUBS = new Set(['teacher-0', 'teacher-1']);
+  const roster = async (uid) => {
+    const ctx = vm.createContext({ ensureDb: async () => {}, swap45Marked: () => true, swap45Remap: d => d, String, Object, Array, Promise,
+      currentUser: uid ? { uid } : null,
+      db: { collection: () => ({ get: async () => ({ forEach: fn => DOCS.forEach(([id, data]) => fn({ id, data: () => data })) }) }) } });
+    const got = await vm.runInContext('(' + fnSrc + ')()', ctx);
+    return got.map(x => x.uid);
+  };
+  return (async () => {
+    const SIGN_INS = ['teacher-0', 'teacher-1', 'teacher-2', 'teacher-3', 'teacher-4', null];
+    for (const uid of SIGN_INS) {
+      const ids = await roster(uid);
+      const want = DOCS.map(d => d[0]).filter(id => !(uid && id === uid && STUBS.has(id)));
+      if (JSON.stringify(ids) !== JSON.stringify(want)) flag('signed in as ' + (uid || 'nobody') + ', the roster lists ' + JSON.stringify(ids) + ', expected ' + JSON.stringify(want) + (uid && STUBS.has(uid) ? ' (the signed-in account\'s own stub skipped, every other document listed)' : ' (nothing skipped: this account\'s own document holds data, or nobody is signed in)'));
+    }
+    if (bad === 0) ok('teacherFetchStudents run for real: ' + DOCS.length + ' documents x ' + SIGN_INS.length + ' sign-ins \u2014 the signed-in teacher\'s own stub is skipped in both shapes (before and after swap45Commit), the same uid holding a name, responses or a period is listed, other accounts\' stubs are listed, and nothing is skipped when signed out');
+  })();
+}
+
+/* 1ch. SONG POPULARITY (Jonathan, 2026-11-01: a counter on the teacher dashboard
+   for the extra play-along songs; "students + total opens"). A click on a
+   "More Play Along songs" row adds 1 to songOpens[id] in the student's own
+   progress doc (songsLibraryOpen, app.js); the console's Songs view counts
+   students and opens (teacherFetchStudents + renderTeacherSongs, teacher.js).
+   Run for real, not found in the source:
+   - the library rows are RENDERED (songsLibraryHtml in the 0b context) and
+     every song's one button (two per row until Look 1, Part 3) is clicked through its own onclick: each one
+     writes { songOpens: { <id>: increment(1) } } with { merge: true } to the
+     signed-in student's progress doc and still opens the card;
+   - the teacher account, the dev bypass and a signed-out visitor write nothing
+     (and still open the card); a Core song row writes nothing;
+   - teacherFetchStudents keeps only whole counts 1..1000 per song from a
+     student-written map (strings, negatives, NaN, huge numbers, a non-object).
+   - the song list (2026-12-02): one row and one Play Along per song, every library card opened by exactly one
+     button (a card's small link, a Core tile's link included), the default sort Title and language All, each of
+     the four sorts drawn in its order, the language buttons' counts, and a two-letter songLang on every card
+     with `library`.
+   Pinned: every library card (1 button each), 3 non-counted sign-ins, 8 doctored values. */
+async function checkSongPopularity(ctx) {
+  head('1ch. Song popularity: a Songs-page click counts once, for students only; the console reads it safely');
+  let bad = 0;
+  const flag = m => { err(m); TALLY.problems++; bad++; };
+  if (!ctx) { flag('1ch cannot run \u2014 the 0b render context is unavailable'); return; }
+  const run = x => vm.runInContext(x, ctx);
+  let rows;
+  try {
+    rows = run(`(() => {
+      const keep = { u: currentUser, d: db, h: songsHubOpenCard, f: window.firebase, gp: isGatePreviewer };
+      const lentEmail = typeof TEACHER_EMAIL === 'undefined';   // firebase-config.js is not in the 0b context
+      if (lentEmail) globalThis.TEACHER_EMAIL = 'jhoffman@seq.org';
+      const log = [], opened = [];
+      const inc = n => ({ __inc: n });
+      window.firebase = { firestore: Object.assign(() => fakeDb, { FieldValue: { increment: inc } }) };
+      var fakeDb = { collection: c => ({ doc: id => ({ set: (data, opt) => { log.push({ c, id, data: JSON.parse(JSON.stringify(data)), merge: !!(opt && opt.merge) }); return Promise.resolve(); } }) }) };
+      db = fakeDb;
+      songsHubOpenCard = id => { opened.push(id); };
+      const out = { rows: [], who: {} };
+      try {
+        isGatePreviewer = () => false;
+        currentUser = { uid: 'stu-1', email: 'stu@x.test', displayName: 'Stu' };
+        /* No HTML parser here: take each row's onclick attributes out of the
+           markup and un-escape them the way the browser does before running. */
+        const unAttr = v => v.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+        /* The song list since 2026-12-02 evening (mockup B; song cards for one evening before it): every handler that opens a
+           library card, in the rows (the Play Along button, a second card of the same song as a small link) and on
+           the Core tiles (a card with coreTile, ca-58).
+           Each one is clicked through its own onclick; together they must open every library card exactly once. */
+        out.defaults = { sort: songsLibSort, lang: songsLibLang };
+        const lib = (window.CLASS_ACTIVITIES || []).filter(caIsLibrarySong);
+        const markup = songsLibraryHtml() + [...new Set(lib.map(a => a.coreTile).filter(Boolean))].map(songsCoreTileLinksHtml).join('');
+        out.cards = (songsLibraryHtml().match(/<tr class="sh-lib-song">/g) || []).length;
+        out.mains = (songsLibraryHtml().match(/class="sh-lib-play/g) || []).length;
+        out.songs = songsLibSongs().length;
+        [...markup.matchAll(/onclick="([^"]*songsLibraryOpen[^"]*)"/g)].forEach(m => {
+          const h = unAttr(m[1]);
+          log.length = 0; opened.length = 0; new Function(h)();
+          out.rows.push({ n: 1, res: [{ log: log.slice(), opened: opened.slice() }] });
+        });
+        /* The sort and language buttons, run for real: each order is checked on the songs it drew. */
+        const order = () => songsLibSongs();
+        out.sorts = {};
+        for (const k of SONGS_LIB_SORTS) {
+          songsLibSort = k;
+          const html = songsLibraryHtml(), all = order();
+          const drawn = [...html.matchAll(/<span class="sh-lib-title">([^<]*)/g)].map(m => m[1].trim());
+          out.sorts[k] = drawn.map(n => all.find(x => escHtml(x.title) === n)).map(x => x && { t: x.title, a: x.artist, d: x.added, c: x.chords.length });
+          out.sorts[k + ':pressed'] = (html.match(/aria-pressed="true" title="[^"]*" onclick="songsLibSetSort\\(&quot;([a-z]+)&quot;\\)/) || [])[1] || '';
+        }
+        songsLibSort = 'title';
+        out.langs = {};
+        for (const k of ['all', 'es', 'en']) { songsLibLang = k; out.langs[k] = (songsLibraryHtml().match(/<tr class="sh-lib-song">/g) || []).length; }
+        songsLibLang = 'all';
+        out.langOf = Object.fromEntries(order().map(x => [x.title, x.lang]));
+        out.noLang = (window.CLASS_ACTIVITIES || []).filter(a => (a.library === true || a.library === false) && !(typeof a.songLang === 'string' && /^[a-z]{2}$/.test(a.songLang))).map(a => a.id);
+        for (const [k, user, prev] of [['teacher', { uid: 't', email: TEACHER_EMAIL }, null], ['bypass', { uid: 'd', email: 'dev@x' }, true], ['signed out', null, false]]) {
+          currentUser = user; isGatePreviewer = prev === null ? keep.gp : () => prev;
+          log.length = 0; opened.length = 0;
+          if (lib[0]) songsLibraryOpen(lib[0].id);
+          out.who[k] = { writes: log.length, opened: opened.slice() };
+        }
+        out.lib = lib.map(a => a.id);
+      } finally { currentUser = keep.u; db = keep.d; songsHubOpenCard = keep.h; if (keep.f === undefined) delete window.firebase; else window.firebase = keep.f; isGatePreviewer = keep.gp; if (lentEmail) delete globalThis.TEACHER_EMAIL; }
+      return JSON.stringify(out);
+    })()`);
+    rows = JSON.parse(rows);
+  } catch (e) { flag('1ch could not run songsLibraryHtml/songsLibraryOpen: ' + e.message); return; }
+  if (!rows.lib.length) flag('no library song to test (every card with library: true hidden or retired?)');
+  if (rows.rows.length !== rows.lib.length) flag(`the Songs page has ${rows.rows.length} buttons that open a library card for ${rows.lib.length} library cards (want one each)`);
+  if (rows.cards !== rows.songs || rows.mains !== rows.songs) flag(`songsLibraryHtml drew ${rows.cards} song rows with ${rows.mains} Play Along buttons for ${rows.songs} songs (want one row and one button per song)`);
+  if (rows.defaults.sort !== 'title' || rows.defaults.lang !== 'all') flag(`the song list opens on sort "${rows.defaults.sort}", language "${rows.defaults.lang}" (want "title" and "all")`);
+  if (rows.noLang.length) flag(`cards with \`library\` and no two-letter songLang: ${rows.noLang.join(', ')} (class-activities.js, LIBRARY)`);
+  const cmpB = (x, y) => x.localeCompare(y, undefined, { sensitivity: 'base' });
+  const inOrder = (k, ok2) => { const l = rows.sorts[k]; if (l.some(x => !x) || l.length !== rows.songs) { flag(`sort ${k}: drew ${l.length} rows, some not matched to a song`); return; } for (let i = 1; i < l.length; i++) if (!ok2(l[i - 1], l[i])) { flag(`sort ${k}: "${l[i - 1].t}" before "${l[i].t}" is out of order`); return; } };
+  inOrder('title', (a, b) => cmpB(a.t, b.t) <= 0);
+  inOrder('artist', (a, b) => (!a.a - !b.a) < 0 || ((!a.a === !b.a) && (cmpB(a.a, b.a) < 0 || (cmpB(a.a, b.a) === 0 && cmpB(a.t, b.t) <= 0))));
+  inOrder('added', (a, b) => a.d > b.d || (a.d === b.d && cmpB(a.t, b.t) <= 0));
+  inOrder('chords', (a, b) => (!a.c - !b.c) < 0 || ((!a.c === !b.c) && (a.c < b.c || (a.c === b.c && cmpB(a.t, b.t) <= 0))));
+  for (const k of ['title', 'artist', 'added', 'chords']) if (rows.sorts[k + ':pressed'] !== k) flag(`sort ${k}: the pressed button is "${rows.sorts[k + ':pressed']}"`);
+  const nLang = l => Object.values(rows.langOf).filter(x => x === l).length;
+  if (rows.langs.all !== rows.songs || rows.langs.es !== nLang('es') || rows.langs.en !== nLang('en')) flag(`language buttons drew ${JSON.stringify(rows.langs)} rows for ${JSON.stringify(rows.langOf)}`);
+  rows.rows.forEach((r, i) => {
+    if (r.n !== 1) flag(`library button ${i + 1} has ${r.n} handlers`);
+    r.res.forEach((x, j) => {
+      const w = x.log[0];
+      const okWrite = x.log.length === 1 && w.c === 'progress' && w.id === 'stu-1' && w.merge && w.data && w.data.songOpens && Object.keys(w.data.songOpens).length === 1 && w.data.songOpens[x.opened[0]] && w.data.songOpens[x.opened[0]].__inc === 1 && Object.keys(w.data).sort().join() === 'email,name,songOpens' && w.data.email === 'stu@x.test';
+      if (!okWrite) flag(`library row ${i + 1}, button ${j + 1}: wrote ${JSON.stringify(x.log)} (want exactly one { name, email, songOpens: { <id>: increment(1) } } merge-write to progress/stu-1)`);
+      if (x.opened.length !== 1) flag(`library row ${i + 1}, button ${j + 1}: opened ${JSON.stringify(x.opened)} (want the card once)`);
+    });
+  });
+  const opensIds = rows.rows.map(r => r.res[0] && r.res[0].opened[0]).sort();
+  if (JSON.stringify(opensIds) !== JSON.stringify([...rows.lib].sort())) flag(`the rows open ${JSON.stringify(opensIds)}, the library holds ${JSON.stringify(rows.lib)}`);
+  for (const [k, v] of Object.entries(rows.who)) {
+    if (v.writes !== 0) flag(`${k}: a Songs-page click wrote ${v.writes} time(s) \u2014 only students count`);
+    if (v.opened.length !== 1) flag(`${k}: the card did not open (${JSON.stringify(v.opened)})`);
+  }
+  /* A Core song's Play Along (songsPlayAlongBtn, the Core rows) must not count:
+     render it for every Core song with a play-along and click it. */
+  const core = JSON.parse(run(`(() => {
+    const keepDb = db, keepH = songsHubOpenCard, keepU = currentUser, keepGp = isGatePreviewer, keepCard = songsPlayAlongCard, keepFb = window.firebase; let writes = 0, clicks = 0;
+    db = { collection: () => ({ doc: () => ({ set: () => { writes++; return Promise.resolve(); } }) }) };
+    window.firebase = { firestore: Object.assign(() => db, { FieldValue: { increment: n => ({ __inc: n }) } }) };
+    songsHubOpenCard = () => { clicks++; }; currentUser = { uid: 'stu-1', email: 'stu@x.test' }; isGatePreviewer = () => false;
+    const unAttr = v => v.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    /* A Core play-along shows only once released (dated); stand one in so the
+       Core row's own button is drawn and clicked whatever today's board says. */
+    const stand = (window.CLASS_ACTIVITIES || []).find(a => a.view === 'card' && !caIsLibraryCard(a));
+    songsPlayAlongCard = () => stand;
+    try {
+      [...String(songsPlayAlongBtn('the-cure') || '').matchAll(/onclick="([^"]*)"/g)].forEach(m => new Function(unAttr(m[1]))());
+    } finally { db = keepDb; songsHubOpenCard = keepH; currentUser = keepU; isGatePreviewer = keepGp; songsPlayAlongCard = keepCard; if (keepFb === undefined) delete window.firebase; else window.firebase = keepFb; }
+    return JSON.stringify({ writes, clicks });
+  })()`));
+  if (core.clicks === 0) flag('no Core song Play Along button rendered \u2014 1ch cannot prove Core rows do not count');
+  if (core.writes !== 0) flag(`clicking ${core.clicks} Core song Play Along button(s) wrote ${core.writes} count(s) \u2014 only "More Play Along songs" rows count`);
+  // teacherFetchStudents keeps only sane counts.
+  let tsrc = '';
+  try { tsrc = siteSource('teacher.js', ROOT); } catch { flag('teacher.js unreadable'); return; }
+  const at = tsrc.indexOf('async function teacherFetchStudents(');
+  const body = at < 0 ? null : jsFunctionBody(tsrc, 'teacherFetchStudents');
+  if (body === null) { flag('teacherFetchStudents() not found'); return; }
+  const fnSrc = tsrc.slice(at, tsrc.indexOf('{', at)) + body;
+  const DOCS = [
+    ['a', { name: 'A', songOpens: { 'ca-36': 3, 'ca-42': '5', 'ca-35': -2, 'ca-37': 'x', 'ca-39': 2.9, 'ca-34': 1e9, 'ca-99': NaN, 'ca-98': 0 } }],
+    ['b', { name: 'B', songOpens: 'lots' }],
+    ['c', { name: 'C' }],
+  ];
+  const vctx = vm.createContext({ ensureDb: async () => {}, swap45Marked: () => true, swap45Remap: d => d, String, Object, Array, Promise, Number, Math, currentUser: null,
+    db: { collection: () => ({ get: async () => ({ forEach: fn => DOCS.forEach(([id, data]) => fn({ id, data: () => data })) }) }) } });
+  const got = await vm.runInContext('(' + fnSrc + ')()', vctx);
+  const so = Object.fromEntries(got.map(x => [x.uid, x.songOpens]));
+  const want = { a: { 'ca-36': 3, 'ca-42': 5, 'ca-39': 2, 'ca-34': 1000 }, b: {}, c: {} };
+  if (JSON.stringify(so) !== JSON.stringify(want)) flag(`teacherFetchStudents songOpens = ${JSON.stringify(so)}, want ${JSON.stringify(want)} (whole counts 1..1000 only)`);
+
+  /* The console's Songs view itself (renderTeacherSongs) with fake rows: students
+     who opened, total opens, an archived student left out, 1 vs many wording. */
+  {
+    const pick = name => { const m = new RegExp(`function\\s+${name}\\s*\\(`).exec(tsrc); return m ? tsrc.slice(m.index, tsrc.indexOf('{', m.index)) + jsFunctionBody(tsrc, name) : ''; };
+    const fns = ['renderTeacherSongs', 'teacherActivityTitle', 'teacherActivityRenamed', 'teacherActivityRetired', 'teacherActivityDeleted', 'teacherActivityArchived'].map(pick).join('\n');
+    const html = run(`(() => { ${fns}
+      const box = { innerHTML: '', querySelector: () => null };
+      const document = { getElementById: () => box };
+      let teacherView = 'songs', activityEditId = null;
+      const cfg = { archived: { 'u-arch': true } };
+      const loadTeacherClassConfig = () => ({ then: f => f(cfg) });
+      // A read that reached Firestore (teacher-config.js): on a failed one the view refuses to draw (TEACHER-A-4, 2026-11-25).
+      const teacherClassConfigReadOk = true;
+      // The sidebar's units tree repaints from renderTeacherSongs; the tree is not what this check is about.
+      const teacherPaintSideTree = () => {};
+      const allStudentsRaw = [
+        { uid: 'u-a', songOpens: { 'ca-36': 5, 'ca-42': 1 }, classActivities: {} },
+        { uid: 'u-b', songOpens: { 'ca-36': 3 }, classActivities: {} },
+        { uid: 'u-arch', songOpens: { 'ca-36': 100, 'ca-42': 9 }, classActivities: {} },
+        { uid: 'u-none', songOpens: {}, classActivities: {} } ];
+      renderTeacherSongs();
+      return box.innerHTML;
+    })()`);
+    const popOf = id => { const m = new RegExp('data-id="' + id + '"[\\s\\S]*?$').exec(''); const i = html.indexOf('<span class="t-songs-id">' + id + '</span>'); const j = html.indexOf('t-songs-pop', i); return i < 0 || j < 0 ? null : html.slice(html.indexOf('>', j) + 1, html.indexOf('</span>', j)); };
+    const want = { 'ca-36': 'Opened: 2 students · 8 opens', 'ca-42': 'Opened: 1 student · 1 open', 'ca-37': 'Opened: 0 students · 0 opens' };
+    for (const [id, w] of Object.entries(want)) { const got = popOf(id); if (got !== w) flag(`console Songs view, ${id}: "${got}" (want "${w}")`); }
+  }
+
+  /* The card opens whatever the write does (db not ready, Firestore not loaded,
+     a write that throws, a write the rules refuse — it must carry a .catch). */
+  {
+    const r = JSON.parse(run(`(() => {
+      const keep = { u: currentUser, d: db, h: songsHubOpenCard, f: window.firebase, gp: isGatePreviewer };
+      const out = {};
+      const lib = (window.CLASS_ACTIVITIES || []).filter(caIsLibrarySong);
+      const inc = n => ({ __inc: n });
+      try {
+        isGatePreviewer = () => false; currentUser = { uid: 'stu-1', email: 'stu@x.test' };
+        for (const mode of ['db null', 'no firebase', 'set throws', 'set rejects']) {
+          let opened = 0, caught = false, threw = null;
+          songsHubOpenCard = () => { opened++; };
+          window.firebase = mode === 'no firebase' ? undefined : { firestore: Object.assign(() => db, { FieldValue: { increment: inc } }) };
+          db = mode === 'db null' ? null : { collection: () => ({ doc: () => ({ set: () => {
+            if (mode === 'set throws') throw new Error('sync');
+            if (mode === 'set rejects') return { then() { return this; }, catch(fn) { caught = typeof fn === 'function'; return this; } };
+            return { then() { return this; }, catch() { return this; } };
+          } }) }) };
+          try { songsLibraryOpen(lib[0].id); } catch (e) { threw = e.message; }
+          out[mode] = { opened, caught, threw };
+        }
+      } finally { currentUser = keep.u; db = keep.d; songsHubOpenCard = keep.h; if (keep.f === undefined) delete window.firebase; else window.firebase = keep.f; isGatePreviewer = keep.gp; }
+      return JSON.stringify(out);
+    })()`));
+    for (const [mode, v] of Object.entries(r)) {
+      if (v.opened !== 1 || v.threw) flag(`${mode}: the card opened ${v.opened} time(s)${v.threw ? ', threw ' + v.threw : ''} (want once, nothing thrown)`);
+      if (mode === 'set rejects' && !v.caught) flag('set rejects: the write promise has no .catch — a refused write raises the global error banner');
+    }
+  }
+  if (bad === 0) ok(`${rows.lib.length} library cards as ${rows.songs} song rows (${rows.langs.es} Spanish, ${rows.langs.en} English), opening on Title and All; 4 sorts drawn in order; ${rows.rows.length} buttons clicked (one per library card, Core tile links included) \u2014 each writes one songOpens increment(1) merge to the student's own progress doc and opens its card; the teacher, the dev bypass and a signed-out visitor write nothing; ${core.clicks} Core Play Along clicks write nothing; the console keeps 4 of 8 doctored counts (3, "5"\u21925, 2.9\u21922, 1e9\u21921000); the console Songs view draws 3 exact count lines (an archived student left out); the card opens in 4 failure modes`);
+}
+/* 1fv. EVERY CONSOLE LIST READ ASKS THE SERVER (2026-12-03, rf-console; the sweep ratchet after 17 plain list reads
+   were converted). Offline, a plain collection or query get() RESOLVES EMPTY from the tab's cache (teacherFetchStudents'
+   comment, review R5-1): the roster showed real students as "not in the roster", Reports said "No issue reports yet",
+   badges painted 0, a student's Delete finished a step having deleted nothing. Rule: every collection / query read in a
+   teacher-*.js part, and in the live-*.js files the console loads, passes {source:'server'}; a single .doc(...).get() is
+   not one (offline it answers from the cache or throws, never an empty list).
+   How it finds them, on the code only (maskComments blanks comments, then string and template text is blanked too, so a
+   ( or ) in a string or a comment before .get( cannot hide a read; the length stays, so lines are exact):
+     - every `.get(` / `?.get(` (spaces or a comment allowed around `get`), and the chain written right before it
+       (identifiers, dots, `?.`, whole (...) groups):
+       a chain with .collection( / .collectionGroup( / .where( / .orderBy( / .limit( / .limitToLast( / .startAt( /
+       .startAfter( / .endAt( / .endBefore( that does not END in .doc(...) is a list read;
+     - `name.get(` where the NEAREST assignment to `name` above it (= … up to its ;, over lines) is such a chain (a
+       query kept in a variable). Nearest-above stands in for scope: a name reassigned only in a branch, or in a later
+       function that runs first, can be read wrong.
+   The first argument must be {source:'server'} (read from the real text). Still blind, on purpose: a query passed in
+   as a parameter or built in another file (teacher-backup.js's teacherBackupGet(…, q => q.get({source:'server'})) reads
+   that way), a get() reached through a bracket or a renamed method, a property (`o.q.get(`), a regex literal right
+   after `}` (read as division, as maskComments does) and an assignment of more than 600 characters. No allowlist. Pinned: at least
+   CONSOLE_LIST_READS_MIN list reads seen, so a parser that stops finding them fails; a NEW read in a blind form still
+   passes. */
+const CONSOLE_LIST_READS_MIN = 24;   // 2026-12-03: the first parser saw 23 (on 72dc0d5: 6 already server, 17 plain; all converted); review R1-2 widened it to 24 (teacher-backup.js's query kept in a variable, already server)
+function blankJsStrings(code) {
+  /* code has its comments blanked already (maskComments). Quote, template and regex-literal TEXT becomes spaces; ${…}
+     stays code. A regex literal is told from division as maskComments does (what comes before the /), so a quote or a
+     backtick inside one (teacher-mic.js /^(.*?)['’]s\s+/i) does not start a string (review R2-2). */
+  const out = code.split(''), stack = [];
+  const top = () => stack[stack.length - 1];
+  let prev = '';
+  const isRegexPos = () => { const p = prev.trimEnd(); return !p || /[({[,;:!&|?+\-*/%~^=<>]$|\b(return|typeof|instanceof|in|of|new|delete|void|case|do|else|yield|await)$/.test(p); };
+  for (let i = 0; i < code.length; i++) {
+    const c = code[i];
+    if (top() !== 'tmpl' && c === '/' && isRegexPos()) {
+      let j = i + 1, cls = false, closed = false;
+      while (j < code.length) {
+        const d = code[j];
+        if (d === '\\') { j += 2; continue; }
+        if (d === '\n') break;
+        if (cls) { if (d === ']') cls = false; }
+        else if (d === '[') cls = true;
+        else if (d === '/') { closed = true; break; }
+        j++;
+      }
+      if (closed && j > i + 1) {
+        for (let k = i + 1; k < j; k++) out[k] = ' ';
+        i = j; while (/[a-z]/.test(code[i + 1] || '')) i++;
+        prev = 'x'; continue;
+      }
+    }
+    if (top() !== 'tmpl' && c !== "'" && c !== '"' && c !== '`') prev = (/\s/.test(c) ? (prev.endsWith(' ') ? prev : prev + ' ') : prev + c).slice(-12);
+    if (top() === 'tmpl') {
+      if (c === '\\') { out[i] = ' '; if (out[i + 1] !== '\n') out[i + 1] = ' '; i++; continue; }
+      if (c === '`') { stack.pop(); prev = 'x'; continue; }
+      if (c === '$' && code[i + 1] === '{') { stack.push(0); i++; prev = '{'; continue; }
+      if (c !== '\n') out[i] = ' ';
+      continue;
+    }
+    if (c === "'" || c === '"') {
+      let j = i + 1;
+      while (j < code.length && code[j] !== c && code[j] !== '\n') { if (code[j] === '\\') { out[j] = ' '; j++; } out[j] = ' '; j++; }
+      i = j; prev = 'x'; continue;
+    }
+    if (c === '`') { stack.push('tmpl'); prev = 'x'; continue; }
+    if (typeof top() === 'number') {
+      if (c === '{') stack[stack.length - 1]++;
+      else if (c === '}') { if (top() === 0) stack.pop(); else stack[stack.length - 1]--; }
+    }
+  }
+  return out.join('');
+}
+function consoleListReads(files, readFile) {
+  const LIST = /\.(collection|collectionGroup|where|orderBy|limit|limitToLast|startAt|startAfter|endAt|endBefore)\(/;
+  const DOC_END = /\.doc\(\)$/;
+  const chainBefore = (src, i) => {
+    let j = i;
+    while (j > 0) {
+      const c = src[j - 1];
+      if (/[\w$.\s?]/.test(c)) { j--; continue; }
+      if (c === ')') { let d = 0, k = j - 1; for (; k >= 0; k--) { if (src[k] === ')') d++; else if (src[k] === '(') { d--; if (!d) break; } } j = k; continue; }
+      break;
+    }
+    /* whole (...) groups collapse to () so the tests below read the method names only */
+    let ch = src.slice(j, i).replace(/\s+/g, '').replace(/\?\./g, '.');
+    for (let prev = ''; prev !== ch;) { prev = ch; ch = ch.replace(/\([^()]*\)/g, '\u0000'); }
+    ch = ch.replace(/\u0000/g, '()');
+    return { start: j, chain: ch.replace(/^(await|return|typeof|void|yield)(?=[\w$])/, '') };
+  };
+  const out = [];
+  for (const f of files) {
+    const raw = readFile(f), code = blankJsStrings(maskComments(raw));
+    const lineAt = i => raw.slice(0, i).split('\n').length;
+    /* every assignment `name = …` up to its ; (over lines: `= db\n  .collection(…)\n  .where(…);`), and whether it is a
+       list chain (not ending in .doc(...)). A bare `name.get(` takes the NEAREST assignment to that name before it, so a
+       `ref` that is a doc in one function is not taken for another function's list `ref` above it (review R2-3). */
+    const assigns = [];
+    for (const m of code.matchAll(/(?:^|[^\w$.])([A-Za-z_$][\w$]*)\s*=(?![=>])\s*([^;]{1,600})/g)) {
+      const rhs = m[2].replace(/\s+/g, '').replace(/\?\./g, '.').replace(/^await/, '');
+      let ch = rhs; for (let prev = ''; prev !== ch;) { prev = ch; ch = ch.replace(/\([^()]*\)/g, '\u0000'); }
+      ch = ch.replace(/\u0000/g, '()');
+      assigns.push({ name: m[1], at: m.index, list: LIST.test(ch) && !DOC_END.test(ch) && !/\.get\(\)/.test(ch) });
+    }
+    const varIsList = (name, at) => { let last = null; for (const a of assigns) { if (a.at >= at) break; if (a.name === name) last = a; } return !!(last && last.list); };
+    for (const m of code.matchAll(/\??\.\s*get\s*\(/g)) {
+      const { chain } = chainBefore(code, m.index);
+      const list = (LIST.test(chain) && !DOC_END.test(chain)) || (/^[A-Za-z_$][\w$]*$/.test(chain) && varIsList(chain, m.index));
+      if (!list) continue;
+      const argAt = m.index + m[0].length;
+      out.push({ file: f, line: lineAt(m.index), server: /^\s*\{\s*source\s*:\s*['"]server['"]\s*\}/.test(raw.slice(argAt, argAt + 80)), chain: chain.slice(-60) });
+    }
+  }
+  return out;
+}
+function checkConsoleListReads() {
+  head("1fv. Every console list read (a collection or query get() in a teacher-*.js part or a live-*.js file) asks the server: {source:'server'}");
+  let reads;
+  try {
+    const live = readdirSync(ROOT).filter(f => /^live-[\w-]+\.js$/.test(f)).sort();
+    reads = consoleListReads([...siteParts('teacher.js', ROOT), ...live], f => readFileSync(join(ROOT, f), 'utf8'));
+  } catch (e) { err('1fv: the console parts could not be read: ' + e.message); TALLY.problems++; return; }
+  const plain = reads.filter(r => !r.server);
+  for (const r of plain) { err(`1fv: ${r.file}:${r.line} reads a list without {source:'server'} (…${r.chain}.get(…)): offline it answers EMPTY from the cache; pass {source:'server'} as teacherFetchStudents does`); TALLY.problems++; }
+  if (reads.length < CONSOLE_LIST_READS_MIN) { err(`1fv: only ${reads.length} console list reads found (pinned at least ${CONSOLE_LIST_READS_MIN}): the parser went blind, or reads were removed on purpose (then lower the pin)`); TALLY.problems++; return; }
+  if (!plain.length) ok(`1fv: ${reads.length} of ${reads.length} console list reads in ${new Set(reads.map(r => r.file)).size} files ask the server (pinned at least ${CONSOLE_LIST_READS_MIN})`);
+}
+/* 1fu. USAGE COUNTS (Jonathan, 2026-11-27, "build this part"). A deliberate
+   open of a tool adds 1 to toolOpens[<id>] in the student's OWN progress doc
+   (app/save.js "Usage counts": countToolOpen, flushToolOpens, openJourneyTab,
+   countJourneyLinkClick); the console's Usage view (teacher-usage.js) shows
+   the counts per tool. RUNS the real code (that save.js section and
+   isGatePreviewer in a fresh context with a fake clock and a fake Firestore;
+   caCountCardOpen on every class activity; gamesOpenGame; teacherFetchStudents
+   and the whole of teacher-usage.js on made-up rows) and fails when:
+     - a count is made for the console (IS_TEACHER_MODE), the teacher's
+       account, the dev bypass, a signed-out visitor, a tap inside a locked
+       set's preview (.week-panel.set-peek) or a locked Module Review
+       (.week-panel.mr-locked), or for a malformed id;
+     - a student's opens do not go as exactly ONE merge-write of { name, email,
+       toolOpens: { <id>: increment(n) } } to progress/<uid> when the
+       TOOL_OPENS_FLUSH_MS timer fires or flushToolOpens runs, a second flush
+       writes again, or a write that throws escapes; with migrations: {
+       swap45: true } added exactly when the page knows the doc is marked
+       (swap45Done; review R1-6);
+     - counts made under one student reach another's doc (a switch drops them;
+       a flush after Firebase switched writes nothing);
+     - a Journey open counts anything but one journey-<slug>, a link with its
+       own onclick counts as well (it is counted by openJourneyTab), or the
+       page fails to open in a new tab;
+     - a practice card counts other than card-song (a whole song) or
+       card-practice once, a non-card activity counts, or a game other than
+       game-<key> once (the Tuning Simulator's counts sent before it leaves,
+       and the page left once Firestore answers, at most 2 s later, at once
+       offline, and only once for taps meanwhile: review R1-3), a floating
+       tool's close counts or its open does not count once (togglePopup, run),
+       or Sign out stops sending the pending counts (flushBeforeLeaving, run;
+       review R1-5);
+     - the ids the site counts and the console's list drift apart: the string
+       literals in the countToolOpen(...) calls of the app parts, the Arcade
+       parts and fab-tools.js (8, pinned) are each a TEACHER_USAGE_FIXED id or
+       one of the families 'game-' / 'journey-', every fixed id is counted
+       somewhere, TEACHER_USAGE_GAMES holds exactly GAMES_META's keys, every
+       SONG_JOURNEYS page and every Journey link in the module text has a row,
+       every listed id passes TOOL_OPEN_ID_RE, and no label names an activity
+       or set id (review R1-4);
+     - teacherFetchStudents keeps anything but whole counts 1..1000 in
+       toolOpens, or miscounts stepsDone (completed values === true only);
+     - the view's sums, ranks (ties share the average) or Spearman rho differ
+       from hand-worked answers, or the drawn view counts the teacher's own
+       account, loses the "0 students" group at the bottom, or lets an
+       unescaped student-written name or period through.
+   The view's layout in a real browser: tools/console-layout-smoke.mjs. */
+async function checkUsageCounts(ctx) {
+  head('1fu. Usage counts: one count per deliberate open, students only, one merge-write per batch; the Usage view lists every counted tool and its numbers are right');
+  let bad = 0, cases = 0;
+  const flag = m => { err('1fu: ' + m); TALLY.problems++; bad++; };
+  const is = (cond, m) => { cases++; if (!cond) flag(m); };
+  if (!ctx) { flag('cannot run \u2014 the 0b render context is unavailable'); return; }
+  const run = x => vm.runInContext(x, ctx);
+  const pick = (src, name) => { const m = new RegExp(`function\\s+${name}\\s*\\(`).exec(src); const b = m && jsFunctionBody(src, name); return b ? src.slice(m.index, src.indexOf('{', m.index)) + b : null; };
+  let saveSrc, shellSrc, usageSrc, teacherSrc, appSrc, coachSrc, fabSrc;
+  try {
+    saveSrc = readFileSync(join(ROOT, 'app', 'save.js'), 'utf8'); shellSrc = readFileSync(join(ROOT, 'app', 'shell.js'), 'utf8');
+    usageSrc = readFileSync(join(ROOT, 'teacher-usage.js'), 'utf8'); fabSrc = readFileSync(join(ROOT, 'fab-tools.js'), 'utf8');
+    teacherSrc = siteSource('teacher.js', ROOT); appSrc = siteSource('app.js', ROOT); coachSrc = siteSource('coach.js', ROOT);
+  } catch (e) { flag('a source file is unreadable: ' + e.message); return; }
+
+  /* 1. The writer: app/save.js's section and isGatePreviewer, in a fresh context per case. */
+  const a0 = saveSrc.indexOf('const TOOL_OPENS_FLUSH_MS'), a1 = saveSrc.indexOf('function countToolOpen(');
+  const fns = ['countToolOpen', 'flushToolOpens', 'openJourneyTab', 'countJourneyLinkClick'].map(n => pick(saveSrc, n));
+  const gp = pick(shellSrc, 'isGatePreviewer');
+  if (a0 < 0 || a1 < a0 || fns.includes(null) || !gp) { flag('app/save.js "Usage counts" (TOOL_OPENS_FLUSH_MS, countToolOpen, flushToolOpens, openJourneyTab, countJourneyLinkClick) or app/shell.js isGatePreviewer not found (renamed? update 1fu with it)'); return; }
+  const section = saveSrc.slice(a0, a1) + '\n' + fns.join('\n') + '\n' + gp;
+  const STU = { uid: 'stu-1', email: 'stu@x.test', displayName: 'Stu' };
+  const mk = (o = {}) => {
+    const w = { log: [], timers: [], opened: [] };
+    const user = 'user' in o ? o.user : STU;
+    const c = vm.createContext({
+      IS_TEACHER_MODE: !!o.console, TEACHER_EMAIL: 'teach@x.test', isDevBypassUser: () => !!o.bypass,
+      currentUser: user, auth: { currentUser: user }, swap45Done: !!o.marked,
+      db: { collection: col => ({ doc: id => ({ set: (data, opt) => { if (o.throws) throw new Error('sync'); w.log.push({ col, id, data: JSON.parse(JSON.stringify(data)), merge: !!(opt && opt.merge) }); return Promise.resolve(); } }) }) },
+      firebase: { firestore: { FieldValue: { increment: n => ({ __inc: n }) } } },
+      setTimeout: (fn, ms) => { w.timers.push({ fn, ms, live: true }); return w.timers.length; },
+      clearTimeout: h => { if (w.timers[h - 1]) w.timers[h - 1].live = false; },
+      window: { open: (...a) => { w.opened.push(a); } },
+    });
+    vm.runInContext(section, c);
+    w.c = c;
+    w.run = x => vm.runInContext(x, c);
+    w.fire = () => { for (const t of w.timers.slice()) if (t.live) { t.live = false; t.fn(); } };
+    w.live = () => w.timers.filter(t => t.live).length;
+    return w;
+  };
+  const incs = w => JSON.stringify(w.log.map(x => x.data.toolOpens));
+  let FLUSH_MS = 0, ID_RE = null;
+  try {
+    {
+      const w = mk(), none = { closest: () => null };
+      FLUSH_MS = w.run('TOOL_OPENS_FLUSH_MS'); ID_RE = new RegExp(w.run('TOOL_OPEN_ID_RE.source'));
+      w.c.countToolOpen('tuner'); w.c.countToolOpen('tuner', none); w.c.countToolOpen('game-cc');
+      is(w.log.length === 0 && w.live() === 1 && w.timers[0].ms === FLUSH_MS && FLUSH_MS >= 10000 && FLUSH_MS <= 120000,
+        `three opens: ${w.log.length} write(s) before the timer, ${w.live()} timer(s) of ${w.timers[0] && w.timers[0].ms} ms (want no write yet and one timer of TOOL_OPENS_FLUSH_MS, 10 to 120 s)`);
+      w.fire();
+      const x = w.log[0];
+      is(w.log.length === 1 && x.col === 'progress' && x.id === 'stu-1' && x.merge && Object.keys(x.data).sort().join() === 'email,name,toolOpens' && x.data.email === 'stu@x.test' && x.data.name === 'Stu'
+        && JSON.stringify(x.data.toolOpens) === '{"tuner":{"__inc":2},"game-cc":{"__inc":1}}',
+        `the batch timer wrote ${JSON.stringify(w.log)} (want ONE { name, email, toolOpens: { tuner: increment(2), game-cc: increment(1) } } merge-write to progress/stu-1)`);
+      w.c.flushToolOpens(); w.fire();
+      is(w.log.length === 1, `a flush with nothing pending wrote again (${w.log.length} writes)`);
+      w.c.countToolOpen('timer'); w.c.flushToolOpens(); w.fire();
+      is(w.log.length === 2 && JSON.stringify(w.log[1].data.toolOpens) === '{"timer":{"__inc":1}}' && w.log[1].merge && w.live() === 0,
+        `flushToolOpens (the hide and sign-out flush) after one more open: ${JSON.stringify(w.log.slice(1))}, ${w.live()} timer(s) left (want one merge-write of timer: increment(1), its timer cleared)`);
+    }
+    const inPanel = cls => ({ closest: sel => String(sel).split(',').map(s => s.trim()).includes('.week-panel.' + cls) ? {} : null });
+    for (const [what, o, id, el] of [
+      ['the console (IS_TEACHER_MODE)', { console: true }, 'tuner'],
+      ["the teacher's account", { user: { uid: 't-1', email: 'teach@x.test' } }, 'tuner'],
+      ['the dev bypass', { bypass: true }, 'tuner'],
+      ['a signed-out visitor', { user: null }, 'tuner'],
+      ["a tap inside a locked set's read-only preview", {}, 'coach', inPanel('set-peek')],
+      ['a tap inside a locked Module Review', {}, 'mr-record', inPanel('mr-locked')],
+      ...['', 'Tuner', 'a'.repeat(41), '-x', 'x y', 'journey-../x', 42, undefined, null, {}].map(v => [`the malformed id ${JSON.stringify(v)}`, {}, v]),
+    ]) {
+      const w = mk(o);
+      let threw = null;
+      try { w.c.countToolOpen(id, el); w.c.flushToolOpens(); w.fire(); } catch (e) { threw = e.message; }
+      is(!threw && w.log.length === 0 && w.timers.length === 0, `${what}: ${threw ? 'threw ' + threw : `${w.log.length} write(s), ${w.timers.length} timer(s)`} (want nothing counted)`);
+    }
+    {
+      const w = mk(); w.c.countToolOpen('a'.repeat(40)); w.c.flushToolOpens();
+      is(w.log.length === 1, 'a 40-character id is not counted (TOOL_OPEN_ID_RE allows 40)');
+    }
+    {
+      /* Module 4/5 (review R1-6; save-loop S31): once the page knows the stored doc is marked (swap45Done), the write
+         carries the marker, since after a Delete it re-creates the doc; before that (a new student) it never does
+         (the unmarked case above: name, email and toolOpens only). */
+      const w = mk({ marked: true }); w.c.countToolOpen('tuner'); w.c.flushToolOpens();
+      const x = w.log[0];
+      is(w.log.length === 1 && x.merge && Object.keys(x.data).sort().join() === 'email,migrations,name,toolOpens' && JSON.stringify(x.data.migrations) === '{"swap45":true}',
+        `a page that read the doc marked wrote ${JSON.stringify(w.log)} (want one merge-write that also carries migrations: { swap45: true })`);
+    }
+    {
+      const B = { uid: 'stu-2', email: 'b@x.test', displayName: 'B' };
+      const w = mk();
+      w.c.countToolOpen('tuner'); w.c.countToolOpen('coach');
+      w.c.currentUser = B; w.c.auth.currentUser = B;
+      w.c.countToolOpen('timer'); w.fire(); w.c.flushToolOpens();
+      is(w.log.length === 1 && w.log[0].id === 'stu-2' && w.log[0].data.email === 'b@x.test' && incs(w) === '[{"timer":{"__inc":1}}]',
+        `another student signs in on the same page: ${JSON.stringify(w.log)} (want only B's open, in B's doc; A's pending counts dropped)`);
+    }
+    {
+      const w = mk();
+      w.c.countToolOpen('tuner');
+      w.c.auth.currentUser = { uid: 'stu-2', email: 'b@x.test' };
+      w.fire(); w.c.flushToolOpens();
+      is(w.log.length === 0, `a flush after Firebase signed another student in (the page not told yet): ${w.log.length} write(s) (want none)`);
+    }
+    {
+      const w = mk({ throws: true });
+      let threw = null;
+      try { w.c.countToolOpen('tuner'); w.fire(); w.c.countToolOpen('tuner'); w.c.flushToolOpens(); } catch (e) { threw = e.message; }
+      is(!threw, `a write that throws escaped: ${threw}`);
+    }
+    {
+      const w = mk();
+      const ev = (href, o = {}) => {
+        const a = { getAttribute: k => k === 'href' ? href : null, hasAttribute: k => k === 'onclick' && !!o.onclick, closest: sel => o.peek && String(sel).includes('.week-panel.set-peek') ? {} : null };
+        return { target: { closest: s => s === 'a[href]' ? a : null } };
+      };
+      w.c.openJourneyTab('tabs/the-cure.html?layer=2&from=songs');
+      w.c.openJourneyTab('https://example.test/x.html');
+      w.c.countJourneyLinkClick(ev('tabs/luna.html#layer-6'));
+      w.c.countJourneyLinkClick(ev('tabs/seven-nation-army.html'));
+      w.c.countJourneyLinkClick(ev('tabs/luna.html', { onclick: true }));
+      w.c.countJourneyLinkClick(ev('tabs/luna.html', { peek: true }));
+      w.c.countJourneyLinkClick(ev('https://www.youtube.com/watch?v=x'));
+      w.c.countJourneyLinkClick(ev('../tabs/luna.html'));
+      w.c.countJourneyLinkClick({ target: { closest: () => null } });
+      w.c.countJourneyLinkClick({ target: {} });
+      w.c.countJourneyLinkClick(null);
+      w.fire();
+      is(w.opened.length === 2 && JSON.stringify(w.opened[0]) === '["tabs/the-cure.html?layer=2&from=songs","_blank","noopener"]' && w.opened[1][0] === 'https://example.test/x.html',
+        `openJourneyTab opened ${JSON.stringify(w.opened)} (want each page in a new tab, noopener, counted or not)`);
+      is(incs(w) === '[{"journey-the-cure":{"__inc":1},"journey-luna":{"__inc":1},"journey-seven-nation-army":{"__inc":1}}]',
+        `Journey opens wrote ${incs(w)} (want one write: the-cure, luna and seven-nation-army once each; nothing for a link with its own onclick, a link in a locked preview, an outside link or a click on no link)`);
+    }
+  } catch (e) { flag('the usage-count writer could not run: ' + e.message); }
+
+  /* 2. The callers: every class activity through caCountCardOpen (the 0b context), and gamesOpenGame. */
+  let cardTally = null, gameLits = [];
+  try {
+    const r = JSON.parse(run(`(() => {
+      const keep = countToolOpen, got = [], out = { song: 0, practice: 0, none: 0, bad: [] };
+      countToolOpen = (...a) => { got.push(a); };
+      try {
+        for (const a of (window.CLASS_ACTIVITIES || [])) {
+          got.length = 0; caCountCardOpen(a);
+          const want = a.view === 'card' && a.card ? (a.card.wholeSong ? 'card-song' : 'card-practice') : null;
+          if (want === 'card-song') out.song++; else if (want) out.practice++; else out.none++;
+          if (JSON.stringify(got) !== JSON.stringify(want ? [[want]] : [])) out.bad.push(a.id + ' counted ' + JSON.stringify(got));
+        }
+        got.length = 0; caCountCardOpen(undefined); caCountCardOpen(null);
+        if (got.length) out.bad.push('no activity counted ' + JSON.stringify(got));
+      } finally { countToolOpen = keep; }
+      return JSON.stringify(out);
+    })()`));
+    is(!r.bad.length && r.song > 0 && r.practice > 0 && r.none > 0, `caCountCardOpen: ${r.bad.slice(0, 4).join('; ') || 'a kind of activity went missing'} (${r.song} whole-song cards, ${r.practice} other cards, ${r.none} not cards: each card counts once, by its kind; the rest never)`);
+    cardTally = r;
+  } catch (e) { flag('caCountCardOpen could not run: ' + e.message); }
+  {
+    const fn = pick(coachSrc, 'gamesOpenGame'), restored = pick(coachSrc, 'gamesLeaveRestored');
+    if (!fn || !restored) flag('coach-hub.js gamesOpenGame() / gamesLeaveRestored() not found (renamed? update 1fu with it)');
+    else {
+      /* With its top-level consts and lets (GAMES_LEAVE_WAIT_MS, gamesLeaving): the Tuning Simulator waits for its
+         write's answer, at most that long and not at all offline, before it leaves the page (review R1-3). */
+      const decls = [...coachSrc.matchAll(/^(?:const|let) ([A-Za-z_$][\w$]*)\s*=[^\n]*;[^\n]*$/gm)].filter(m => m[1] !== 'GAMES_META' && new RegExp('\\b' + m[1] + '\\b').test(fn)).map(m => m[0]);
+      const mkG = (sent, onLine = true) => {
+        const log = [], timers = [];
+        const g = vm.createContext({ GAMES_META: [{ key: 'cc' }, { key: 'tuningsim', href: 'tuning-sim.html' }], countToolOpen: id => log.push('count ' + id),
+          flushToolOpens: () => { log.push('flush'); return sent; }, gamesShow: k => log.push('show ' + k), navigator: { onLine },
+          setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; } });
+        vm.runInContext(decls.join('\n') + '\n' + fn + '\n' + restored, g);
+        return { log, timers, open: k => vm.runInContext(`gamesOpenGame(${JSON.stringify(k)})`, g), pageshow: persisted => vm.runInContext(`gamesLeaveRestored({ persisted: ${!!persisted} })`, g) };
+      };
+      const settle = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
+      {
+        const w = mkG(null);
+        for (const k of ['cc', 'tuningsim', 'hub', 'nope']) w.open(k);
+        is(w.log.join() === 'count game-cc,show cc,count game-tuningsim,flush,show tuningsim,show hub,show nope',
+          `gamesOpenGame did ${JSON.stringify(w.log)} (want a game counted once then shown, the Tuning Simulator's counts sent before it leaves the page, nothing counted for a key that is no game)`);
+      }
+      {
+        let answer; const w = mkG(new Promise(r => { answer = r; }));
+        w.open('tuningsim'); w.open('tuningsim'); w.open('cc');
+        const before = w.log.join(), cap = w.timers.length === 1 ? w.timers[0].ms : null;
+        answer(); await settle(); const answered = w.log.join();
+        for (const t of w.timers) t.f();
+        is(before === 'count game-tuningsim,flush' && cap > 0 && cap <= 2000 && answered === before + ',show tuningsim' && w.log.join() === answered,
+          `the Tuning Simulator with its write on the wire: before the answer ${JSON.stringify(before)}, a cap timer of ${cap} ms; after it ${JSON.stringify(answered)}; after the timer ${JSON.stringify(w.log.join())} (want the page to stay until Firestore answers, at most 2 s, then leave ONCE; taps meanwhile do nothing)`);
+        /* The wait is over and the page did not leave (here gamesShow navigates nowhere), or it came back from the
+           back-forward cache: a card tap opens its game (review R2-1: a wait that never cleared gamesLeaving passed). */
+        const left = w.log.join(); w.open('cc'); w.pageshow(true); w.open('cc');
+        is(w.log.join() === left + ',count game-cc,show cc,count game-cc,show cc',
+          `after the Tuning Simulator's wait ended, two taps on a game card did ${JSON.stringify(w.log.join().slice(left.length + 1))} (want each to count and open the game: the wait left gamesLeaving set, every card dead until a reload)`);
+      }
+      {
+        /* Back to this page from the back-forward cache while the wait was still on (it left another way): the wait
+           ends, a tap opens its game, and the late answer or timer does not take the student away. A plain pageshow
+           (not from the cache) changes nothing. */
+        let answer; const w = mkG(new Promise(r => { answer = r; }));
+        w.open('tuningsim'); w.pageshow(false); w.open('cc');
+        const held = w.log.join();
+        w.pageshow(true); w.open('cc'); answer(); await settle(); for (const t of w.timers) t.f();
+        is(held === 'count game-tuningsim,flush' && w.log.join() === held + ',count game-cc,show cc' && /window\.addEventListener\(\s*'pageshow',\s*gamesLeaveRestored\s*\)/.test(stripJsComments(coachSrc)),
+          `restored from the back-forward cache mid-wait: ${JSON.stringify(w.log)} (want a plain pageshow to keep the wait, then after the restore one tap counted and shown and no "show tuningsim" from the late answer or timer; and coach-hub.js to register window 'pageshow' → gamesLeaveRestored)`);
+      }
+      {
+        const w = mkG(new Promise(() => {}));
+        w.open('tuningsim'); await settle(); const before = w.log.join();
+        for (const t of w.timers) t.f();
+        const off = mkG(new Promise(() => {}), false);
+        off.open('tuningsim');
+        is(before === 'count game-tuningsim,flush' && w.log.join() === before + ',show tuningsim' && off.log.join() === 'count game-tuningsim,flush,show tuningsim' && !off.timers.length,
+          `a write never answered: ${JSON.stringify(w.log)} (want the page to leave when the cap timer fires); offline: ${JSON.stringify(off.log)}, ${off.timers.length} timer(s) (want it to leave at once)`);
+      }
+    }
+    gameLits = [...stripJsComments(appSrc + '\n' + coachSrc).matchAll(/\bgamesOpenGame\(\s*'([a-z0-9]+)'\s*\)/g)].map(m => m[1]);
+  }
+  /* The floating tools (fab-tools.js togglePopup, run): an OPEN counts its tool once, a close counts nothing (review
+     R1-5a: a close counted as an open passed every guard). */
+  {
+    const fns = ['fabOpeners', 'setFabExpanded', 'togglePopup'].map(n => pick(fabSrc, n));
+    if (fns.includes(null)) flag('fab-tools.js togglePopup / fabOpeners / setFabExpanded not found (renamed? update 1fu with it)');
+    else {
+      const got = [], els = {};
+      const el = id => els[id] = els[id] || (() => { const on = new Set(); return { classList: { toggle: c => (on.has(c) ? (on.delete(c), false) : (on.add(c), true)), contains: c => on.has(c), add: c => on.add(c), remove: c => on.delete(c) }, contains: () => false, focus() {} }; })();
+      const t = vm.createContext({ document: { getElementById: el, querySelectorAll: () => [], querySelector: () => null, activeElement: null },
+        countToolOpen: (...a) => got.push(a), closePopup: w => el(w + '-popup').classList.remove('open'),
+        startTuner() {}, stopTuner() {}, stopMetro() {}, syncMetroMutedNote() {}, metroRunning: false, recState: {} });
+      try {
+        vm.runInContext(fns.join('\n'), t);
+        const seq = ['tuner', 'tuner', 'metro', 'metro', 'timer', 'metro', 'timer'].map(w => { got.length = 0; vm.runInContext(`togglePopup(${JSON.stringify(w)})`, t); return got.map(a => a.join('/')).join('+') || '-'; });
+        is(seq.join() === 'tuner,-,metronome,-,timer,metronome,timer',
+          `togglePopup over open tuner, close it, open and close the metronome, open the timer, the metronome over it, the timer again: counted ${JSON.stringify(seq)} (want tuner,-,metronome,-,timer,metronome,timer: each open once, never a close)`);
+      } catch (e) { flag('togglePopup could not run: ' + e.message); }
+    }
+  }
+  /* Sign out and the error banner's Refresh (app/boot.js flushBeforeLeaving, run): the pending counts are sent, once,
+     before the page reloads (review R1-5b: deleting that call passed every guard). */
+  {
+    const fbl = pick(appSrc, 'flushBeforeLeaving');
+    if (!fbl) flag('app/boot.js flushBeforeLeaving() not found (renamed? update 1fu with it)');
+    else {
+      let sent = 0, saved = 0;
+      const b = vm.createContext({ clearTimeout() {}, saveTimer: null, _flushP: null, withTimeout: p => p, flushSave: async () => { saved++; }, hasUnsavedWrites: () => false, flushToolOpens: () => { sent++; return null; } });
+      try {
+        vm.runInContext((/^async\s/.test(fbl) ? '' : 'async ') + fbl, b);
+        const r = await vm.runInContext('flushBeforeLeaving(4000)', b);
+        is(sent === 1 && saved === 1 && r === true, `flushBeforeLeaving (Sign out) sent the usage counts ${sent} time(s) and the work ${saved} time(s), and said ${r} (want the counts sent once beside the save, so they leave under this student before the reload)`);
+      } catch (e) { flag('flushBeforeLeaving could not run: ' + e.message); }
+    }
+  }
+
+  /* 3. The console's list and the site's ids. */
+  const uctx = vm.createContext({ teacherView: 'usage', teacherPmLoading: false, teacherPmError: '', teacherPmData: null, allStudents: [] });
+  try {
+    Object.assign(uctx, { escHtml: run('escHtml'), escAttr: run('escAttr'), SONG_JOURNEYS: run('SONG_JOURNEYS') });
+    uctx.window = uctx;
+    vm.runInContext(usageSrc, uctx);
+  } catch (e) { flag('teacher-usage.js could not load: ' + e.message); return; }
+  const U = x => vm.runInContext(x, uctx);
+  const FIXED = JSON.parse(U('JSON.stringify(TEACHER_USAGE_FIXED.map(t => t.id))'));
+  const TOOLS = JSON.parse(U('JSON.stringify(teacherUsageTools())'));
+  const FAMILIES = ['game-', 'journey-'];
+  const callArgs = src => {
+    const out = [], re = /\bcountToolOpen\s*\(/g;
+    let m;
+    while ((m = re.exec(src))) {
+      if (/function\s+$/.test(src.slice(Math.max(0, m.index - 12), m.index))) continue;
+      let i = m.index + m[0].length, depth = 1, q = null;
+      const s0 = i;
+      for (; i < src.length && depth; i++) {
+        const ch = src[i];
+        if (q) { if (ch === '\\') i++; else if (ch === q) q = null; continue; }
+        if (ch === "'" || ch === '"' || ch === '`') q = ch; else if (ch === '(') depth++; else if (ch === ')') depth--;
+      }
+      out.push(src.slice(s0, i - 1));
+    }
+    return out;
+  };
+  const calls = [];
+  for (const [where, s] of [['the app parts', appSrc], ['the Arcade parts', coachSrc], ['fab-tools.js', fabSrc]])
+    for (const a of callArgs(stripJsComments(s))) calls.push({ where, a: a.replace(/\s+/g, ' '), lits: [...a.matchAll(/'([^'\\]*)'|"([^"\\]*)"/g)].map(x => x[1] ?? x[2]) });
+  is(calls.length === 8, `${calls.length} countToolOpen(...) calls in the site (pinned 8 on 2026-11-27: fab-tools.js togglePopup, coach-core.js coachOpen twice, coach-hub.js gamesOpenGame, app/activities-2.js caCountCardOpen, app/review.js startRec, app/save.js openJourneyTab and countJourneyLinkClick); a new one needs its id in TEACHER_USAGE_FIXED (teacher-usage.js) and this pin moved`);
+  const counted = new Set(calls.flatMap(c => c.lits));
+  const blind = calls.filter(c => !c.lits.length), unlisted = calls.flatMap(c => c.lits.filter(l => !FIXED.includes(l) && !FAMILIES.includes(l)).map(l => `${c.where}: countToolOpen(${c.a}) counts '${l}'`));
+  is(!blind.length, `${blind.map(c => `${c.where}: countToolOpen(${c.a})`).join('; ')} names no id this check can read: write the id (or its 'game-' / 'journey-' family) as a string in the call`);
+  is(!unlisted.length, `${unlisted.join('; ')}, which the console's Usage view does not list (add it to TEACHER_USAGE_FIXED in teacher-usage.js)`);
+  const uncounted = [...FIXED, ...FAMILIES].filter(id => !counted.has(id));
+  is(!uncounted.length, `the console lists ${JSON.stringify(uncounted)} but nothing in the site counts it`);
+  const g0 = stripJsComments(coachSrc).indexOf('const GAMES_META = ['), g1 = g0 < 0 ? -1 : stripJsComments(coachSrc).indexOf('\n];', g0);
+  const metaKeys = g1 < 0 ? [] : [...stripJsComments(coachSrc).slice(g0, g1).matchAll(/\{\s*key\s*:\s*'([a-z0-9]+)'/g)].map(x => x[1]);
+  const usageGames = TOOLS.filter(t => t.id.startsWith('game-')).map(t => t.id.slice(5));
+  is(metaKeys.length >= 18 && JSON.stringify([...metaKeys].sort()) === JSON.stringify([...usageGames].sort()) && new Set(usageGames).size === usageGames.length,
+    `TEACHER_USAGE_GAMES (teacher-usage.js) holds ${JSON.stringify(usageGames)}, GAMES_META (coach-hub.js) ${JSON.stringify(metaKeys)}: want one row per game, the same keys`);
+  is(gameLits.length > 0 && gameLits.every(k => metaKeys.includes(k)), `gamesOpenGame(${JSON.stringify(gameLits)}) in the site: each must open a GAMES_META game (Free play's Riff Roulette at least)`);
+  const sj = run('JSON.stringify(SONG_JOURNEYS.map(s => s.url))');
+  const slugs = JSON.parse(sj).map(u => (/tabs\/([a-z0-9-]+)\.html/.exec(u) || [])[1]);
+  const rowsJ = TOOLS.filter(t => t.id.startsWith('journey-')).map(t => t.id.slice(8));
+  is(slugs.length >= 6 && !slugs.includes(undefined) && JSON.stringify(rowsJ) === JSON.stringify(slugs), `Song Journey rows ${JSON.stringify(rowsJ)}, SONG_JOURNEYS pages ${JSON.stringify(slugs)}: want one row per page`);
+  const textSlugs = new Set();
+  for (const f of MODULE_FILES.concat(['class-activities.js'])) {
+    let s = ''; try { s = readFileSync(join(ROOT, f), 'utf8'); } catch { continue; }
+    for (const x of s.matchAll(/href=\\?"tabs\/([a-z0-9-]+)\.html/g)) textSlugs.add(x[1]);
+  }
+  is(textSlugs.size > 0 && [...textSlugs].every(x => rowsJ.includes(x)), `the Journey links in the module text open ${JSON.stringify([...textSlugs])}: each needs its Song Journey row (${JSON.stringify(rowsJ)})`);
+  is(TOOLS.every(t => ID_RE && ID_RE.test(t.id)) && new Set(TOOLS.map(t => t.id)).size === TOOLS.length, `a listed tool id is a duplicate or fails TOOL_OPEN_ID_RE (never counted): ${JSON.stringify(TOOLS.map(t => t.id).filter(id => !(ID_RE && ID_RE.test(id))))}`);
+  /* A label that names an activity or set id (review R1-4: the strum check's said ca-46, the check is ca-52): the
+     console shows titles, so an id there sends the teacher to the wrong card the day it goes stale. */
+  const idLabels = TOOLS.filter(t => /\b(?:ca|mr)-?\d|\bm\d+w\d/i.test(String(t.label)));
+  is(TOOLS.length > 0 && !idLabels.length, `the Usage view's labels name an activity or set id: ${JSON.stringify(idLabels.map(t => t.label))} (name the tool as the teacher sees it, never by id)`);
+
+  /* 4. The console's read (teacherFetchStudents keeps sane counts) and the view's numbers. */
+  {
+    const at = teacherSrc.indexOf('async function teacherFetchStudents(');
+    const body = at < 0 ? null : jsFunctionBody(teacherSrc, 'teacherFetchStudents');
+    if (body === null) flag('teacherFetchStudents() not found');
+    else {
+      const DOCS = [
+        ['a', { name: 'A', toolOpens: { tuner: 3, coach: '5', timer: -2, metronome: 'x', 'game-cc': 2.9, 'card-song': 1e9, 'mr-record': NaN, 'journey-luna': 0 },
+          completed: { 'm1w1-b-sec0-0': true, 'm1w1-b-sec0-1': false, 'm1w1-b-sec0-2': true, 'm1w1-b-sec0-3': 'yes', 'm1w1-b-sec0-4': 1 } }],
+        ['b', { name: 'B', toolOpens: 'lots', completed: 'all' }],
+        ['c', { name: 'C' }],
+      ];
+      const vctx = vm.createContext({ ensureDb: async () => {}, swap45Marked: () => true, swap45Remap: d => d, currentUser: null,
+        db: { collection: () => ({ get: async () => ({ forEach: fn => DOCS.forEach(([id, data]) => fn({ id, data: () => data })) }) }) } });
+      try {
+        const got = await vm.runInContext('(' + teacherSrc.slice(at, teacherSrc.indexOf('{', at)) + body + ')()', vctx);
+        const seen = JSON.stringify(got.map(x => [x.uid, x.toolOpens, x.stepsDone]));
+        is(seen === JSON.stringify([['a', { tuner: 3, coach: 5, 'game-cc': 2, 'card-song': 1000 }, 2], ['b', {}, 0], ['c', {}, 0]]),
+          `teacherFetchStudents [uid, toolOpens, stepsDone] = ${seen} (want whole counts 1..1000 only, and the completed values that are true)`);
+      } catch (e) { flag('teacherFetchStudents could not run: ' + e.message); }
+    }
+  }
+  try {
+    const P = JSON.parse(U(`JSON.stringify({
+      ranks: teacherUsageRanks([3, 5, 5, 9]),
+      up: teacherUsageSpearman([1, 2, 3, 4], [10, 20, 30, 40]), down: teacherUsageSpearman([1, 2, 3, 4], [40, 30, 20, 10]),
+      swap: teacherUsageSpearman([1, 2, 3, 4, 5], [2, 1, 4, 3, 5]), tie: teacherUsageSpearman([1, 1, 2, 3], [1, 2, 3, 4]),
+      flat: teacherUsageSpearman([1, 2, 3], [5, 5, 5]), two: teacherUsageSpearman([1, 2], [1, 2]),
+      words: [teacherUsageRhoWords({ n: 20, rho: 0.1 }), teacherUsageRhoWords({ n: 9, rho: -0.55 }), teacherUsageRhoWords({ n: 2, rho: null, flat: false })],
+      rows: teacherUsageRows([{ toolOpens: { a: 2, b: 1 } }, { toolOpens: { a: 1, c: 0 } }, { toolOpens: { b: 5 } }, {}, { toolOpens: { a: -3 } }],
+        [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }, { id: 'd', label: 'D' }]).map(r => [r.id, r.students, r.opens])
+    })`));
+    const near = (x, v) => x && typeof x.rho === 'number' && Math.abs(x.rho - v) < 1e-9;
+    is(JSON.stringify(P.ranks) === '[1,2.5,2.5,4]', `teacherUsageRanks([3,5,5,9]) = ${JSON.stringify(P.ranks)} (want [1,2.5,2.5,4]: ties share the average place)`);
+    is(near(P.up, 1) && near(P.down, -1) && near(P.swap, 0.8) && near(P.tie, 4.5 / Math.sqrt(22.5)) && P.up.n === 4 && P.swap.n === 5,
+      `Spearman: in step ${JSON.stringify(P.up)}, reversed ${JSON.stringify(P.down)}, two pairs swapped ${JSON.stringify(P.swap)}, a tie ${JSON.stringify(P.tie)} (want 1, -1, 0.8 and 0.9487, with n)`);
+    is(P.flat.rho === null && P.flat.flat === true && P.two.rho === null && P.two.flat === false && P.two.n === 2, `Spearman with every value the same ${JSON.stringify(P.flat)}, with 2 students ${JSON.stringify(P.two)} (want no rho, and which reason)`);
+    is(P.words[0] === '\u03c1 = 0.10, n = 20: little or no link' && P.words[1] === '\u03c1 = -0.55, n = 9: a moderate link, more minutes with LESS progress' && P.words[2] === 'too few students (n = 2)',
+      `rho in words: ${JSON.stringify(P.words)}`);
+    is(JSON.stringify(P.rows) === '[["b",2,6],["a",2,3],["c",0,0],["d",0,0]]', `teacherUsageRows = ${JSON.stringify(P.rows)} (want students who opened, then opens, most first; a 0 or a negative count is not an open)`);
+  } catch (e) { flag('the Usage view\'s numbers could not run: ' + e.message); }
+  try {
+    const box = { innerHTML: '', addEventListener() {} };
+    Object.assign(uctx, {
+      document: { getElementById: id => id === 't-grid-container' ? box : null },
+      PM: { calc() {} },
+      teacherPmIsTeacher: s => s.email === 'teach@x.test',
+      teacherSkillUniverse: () => null, teacherStudentTally: s => ({ got: s.got }), teacherStudentPeriod: s => s.period,
+      teacherPmData: { at: Date.UTC(2026, 10, 27, 20), weeks: { 'u-a': { w1: 600, w2: 1200 }, 'u-b': { w1: 300 }, 'u-d': { w1: 900 }, 'u-c': {} } },
+      allStudents: [
+        { uid: 'u-a', name: 'Ana <b>x</b>', email: 'a@x.test', period: '4', got: 5, stepsDone: 10, classActivities: { x: true, y: true }, toolOpens: { tuner: 3, 'game-cc': 1 } },
+        { uid: 'u-b', name: 'Ben', email: 'b@x.test', period: '4', got: 2, stepsDone: 4, classActivities: { x: true, y: false }, toolOpens: { tuner: 1 } },
+        { uid: 'u-d', name: 'Dee', email: 'd@x.test', period: '4', got: 1, stepsDone: 7, classActivities: {}, toolOpens: {} },
+        { uid: 'u-c', name: 'Cy', email: 'c@x.test', period: '<i>7', got: 0, stepsDone: 0, classActivities: {}, toolOpens: {} },
+        { uid: 'u-t', name: 'Teacher', email: 'teach@x.test', period: '', got: 0, stepsDone: 0, classActivities: {}, toolOpens: { tuner: 50, timer: 9 } },
+      ],
+    });
+    U('renderTeacherUsage()');
+    const h = box.innerHTML;
+    const tools = h.slice(0, h.indexOf('Do minutes track progress?'));
+    const zeros = (tools.match(/>0 students</g) || []).length;
+    const rowOf = label => { const i = tools.indexOf('>' + label + '</td>'); return i < 0 ? '' : tools.slice(i, tools.indexOf('</tr>', i)); };
+    is(/data-tview="usage"/.test(h) && rowOf('Tuner').includes('2 students <span class="us-t-of">of 4</span>') && rowOf('Tuner').includes('4 opens')
+      && rowOf('Change Up').includes('1 student <span') && rowOf('Change Up').includes('1 open<') && rowOf('Timer').includes('>0 students<'),
+      `the tools table: Tuner "${rowOf('Tuner').replace(/<[^>]+>/g, ' ')}", Change Up "${rowOf('Change Up').replace(/<[^>]+>/g, ' ')}", Timer "${rowOf('Timer').replace(/<[^>]+>/g, ' ')}" (want 2 of 4 students and 4 opens, 1 student and 1 open, 0 students: the teacher's own 50 left out)`);
+    is(zeros === TOOLS.length - 2 && tools.indexOf('Not opened by anyone yet') > tools.indexOf('>Change Up<') && tools.lastIndexOf('>Change Up<') < tools.indexOf('>0 students<'),
+      `the tools table: ${zeros} "0 students" rows (want ${TOOLS.length - 2}), and the "Not opened by anyone yet" group must come after every opened tool`);
+    const rho = (h.match(/<li data-usage-rho="4">[\s\S]*?<\/li>/) || [''])[0].replace(/<[^>]+>/g, '');
+    is(rho.includes('(3 students)') && rho.includes('skills got \u03c1 = 0.50, n = 3: a moderate link, more minutes with more progress') && rho.includes('steps done \u03c1 = 1.00, n = 3: a strong link') && rho.includes('activities done \u03c1 = 0.50, n = 3'),
+      `Period 4's line: "${rho}" (want minutes 30, 5, 15 against skills 5, 2, 1 -> 0.50, steps 10, 4, 7 -> 1.00, activities 2, 1, 0 -> 0.50, n = 3)`);
+    const order = ['Ana', 'Dee', 'Ben'].map(n => h.indexOf('<td class="tg-name" title="' + (n === 'Ana' ? 'Ana &lt;b&gt;x&lt;/b&gt;' : n) + '"'));
+    is(order.every(i => i > 0) && order[0] < order[1] && order[1] < order[2] && h.includes('>30 min<') && h.includes('>15 min<') && h.includes('>5 min<') && h.includes('>0 min<'),
+      `the minutes table must list Period 4 by minutes, most first (Ana 30, Dee 15, Ben 5), and Cy at 0 min: positions ${JSON.stringify(order)}`);
+    is(!h.includes('<b>x</b>') && !h.includes('<i>7') && h.includes('Ana &lt;b&gt;x&lt;/b&gt;') && h.includes('Period &lt;i&gt;7') && !/data-usage-rho="[^"]*</.test(h) && !h.includes('>Teacher<'),
+      'a student-written name or period reached the view unescaped, or the teacher\'s own row is drawn');
+  } catch (e) { flag('renderTeacherUsage could not run: ' + e.message); }
+  if (cases !== 56) flag(`ran ${cases} cases, pinned 56`);
+  if (!bad) ok(`1fu: the writer run for real in ${cases} cases: three opens make no write until the ${FLUSH_MS / 1000} s timer, then ONE { name, email, toolOpens: increment()s } merge-write to the student's own doc; nothing for the console, the teacher, the dev bypass, a signed-out visitor, a locked preview or Module Review, or 10 malformed ids; a switch of student drops the pending counts; Journey opens counted once each by slug; a floating tool counted on its open, never its close; Sign out sends what is pending; the Tuning Simulator leaves once its write is answered (a cap, at once offline), the cards answer after its wait and after a restore from the back-forward cache; ${cardTally ? `${cardTally.song + cardTally.practice} practice cards (${cardTally.song} whole songs) counted once by kind, ${cardTally.none} other activities never` : ''}; ${calls.length} countToolOpen calls, every id on the console's list of ${TOOLS.length} (${usageGames.length} games = GAMES_META, ${rowsJ.length} Journey pages); the console keeps 4 of 8 doctored counts and the true steps; ranks, Spearman and the drawn view (the teacher left out, "0 students" last, names escaped) right`);
+}
+
+export { checkConfigWriteGuard, checkRosterSkipsTrainerStub, checkSongPopularity, checkConsoleListReads,
+  checkUsageCounts };

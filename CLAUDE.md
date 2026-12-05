@@ -139,6 +139,8 @@ Find a function: `grep -n "function name" app/*.js coach-*.js teacher-*.js`. Eac
 - Touching `index.html`, `styles.css`, an `app/*.js` part, `tuner.js`, a `teacher-*.js` part, `config-main.js` or a
   `module-N.js`: `node tools/checks.mjs` must exit 0 (syntax, data, about 240 links even when none changed, the
   `CACHE_VERSION` bump, 1bt). Flags: `--skip-links`, `--check` (changes nothing), `--live`.
+- Its sections live in one file per area, `tools/checks/<area>.mjs` (map at the top of `checks.mjs`, which keeps the
+  run order and the pins other tools rewrite); find one: `grep -l 'head(.1bf\.' tools/checks/*.mjs`.
 - After you edit a cached file, "shell cache stale" is expected (exit 1; the pre-commit hook refuses the commit) until
   the full `node tools/checks.mjs` rewrites `sw.js`. Any other ✗, including "audio hash map in sw.js is stale", is a
   real failure.

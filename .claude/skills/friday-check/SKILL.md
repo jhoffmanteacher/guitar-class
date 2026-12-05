@@ -96,8 +96,8 @@ its files, not the commits.
   and say in the report that it should never have shipped Fast.
 - **No reviewer for tools and notes**: `tools/**`, `.claude/**`, `.github/**`, `docs/**`, `CLAUDE.md`,
   `WORKFLOW.md`, `CHANGELOG.md`. Each tool ships with its own break-it proof. Read the net diff of
-  `tools/checks.mjs` yourself for ONE thing: a check that was loosened (a pin's number changed, a check removed,
-  an allowlist entry added); report what you find.
+  `tools/checks.mjs` and `tools/checks/` yourself for ONE thing: a check that was loosened (a pin's number changed,
+  a check removed, an allowlist entry added); report what you find.
 
 Brief each reviewer to find real problems students would hit:
 - broken rendering at 1366×657;
