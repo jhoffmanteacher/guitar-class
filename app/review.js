@@ -507,8 +507,9 @@ function downloadRec(slot){
 
 /* ── Checklist ── */
 /* A skill about a specific core song links to that song's Song Journey page
-   (in place of the "Take It to a Song" box, which is switched off). `skill.journey` is [{ song, layer }]; the field is documented
-   in module-2.js's schema comment and checked by checks.mjs 1ab3. It opens
+   (in place of the "Take It to a Song" box, which is switched off).
+   `skill.journey` is [{ song, layer }]; the field is documented in
+   module-2.js's schema comment and checked by checks.mjs 1ab3. It opens
    through openSongLink(), the one door for song links: a play-along card for
    that layer if students can open one, else the page at #layer-N. The label
    reuses ca.openJourney and carries data-i18n-params, since the checklist is

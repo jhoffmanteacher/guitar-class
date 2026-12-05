@@ -4,7 +4,7 @@
    When a new version of the site takes over, an open tab reloads itself once
    (app/start.js, the service-worker block) and the next load puts the student
    or the teacher back where they were (app/boot.js, "Back where you were after
-   an update (2026-11-09)": swResumeSave / swResumeTake / swResumeApply /
+   an update": swResumeSave / swResumeTake / swResumeApply /
    swResumeScroll / swResumeWatch; teacher-core.js: teacherResumeSnapshot /
    teacherResumeApply). Nothing checked that end to end. This tool does it with
    a REAL service worker in headless Chrome:

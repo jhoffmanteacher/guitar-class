@@ -159,14 +159,13 @@ function pcStopBpm(root, L, i){
    picked by hand took Build off: then it is a plain loop and never asks). */
 function pcLadderPause(st){ return !!(st && st.L.rounds && st.build && st.loopSi >= 0 && st.root.querySelector('.pc-ask')); }
 /* THE POP-UP AND THE STAIRCASE. No praise and no exclamation points: the card is not listening, so it cannot know how
-   the student is doing. On a ONE-round card (ca-54, pcOneRound) the prompt is a pop-up centred on the screen (styles.css, .pc[data-ladder]
-   .pc-ask) whose title names the next speed (pc.askHeadNext; pc.askHeadTop at the top), no praise, and the speed slider gives way to a
-   staircase of the four tempos (pcLadderRungsHtml, in the player row): the stop playing is lit, the stops a "Got it"
-   cleared are green with a check, the top one carries a flag; a tap on a step plays the ladder from there
-   (pcLadderRung). Got it at the top turns every step green and the status line says so (pc.ladderDone). The cleared
-   steps (data-ladder-top) are on the card only: nothing is stored,
-   and closing the card clears them (pcLoopReset). A rounds card with more than one round keeps the bar under the
-   player as before. */
+   the student is doing. On a ONE-round card (ca-54, pcOneRound) the prompt is a pop-up centred on the screen
+   (styles.css, .pc[data-ladder] .pc-ask) whose title names the next speed (pc.askHeadNext; pc.askHeadTop at the top),
+   no praise, and the speed slider gives way to a staircase of the four tempos (pcLadderRungsHtml, in the player row):
+   the stop playing is lit, the stops a "Got it" cleared are green with a check, the top one carries a flag; a tap on a
+   step plays the ladder from there (pcLadderRung). Got it at the top turns every step green and the status line says
+   so (pc.ladderDone). The cleared steps (data-ladder-top) are on the card only: nothing is stored, and closing the
+   card clears them (pcLoopReset). A rounds card with more than one round keeps the bar under the player as before. */
 function pcLadderAskHtml(L){
   if(!(L && L.rounds)) return '';
   return `<div class="pc-ask" role="status" aria-live="polite" hidden><div class="pc-ask-box"><p class="pc-ask-head"></p><p class="pc-ask-msg"></p>`

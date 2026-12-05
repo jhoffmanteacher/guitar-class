@@ -1,7 +1,7 @@
 /* ── Song builder: the Chart and Level steps ─────────────────────────────────────────────────────────────
-   Steps 4 and 5 of the Song builder (teacher-sb-core.js has the view and the draft). Jonathan pastes the song's chord chart; the builder READS it into
-   sections and bars, he sets the truth in the GRID, and picks the LEVEL. Nothing here reaches a student until
-   Publish (teacher-sb-publish.js).
+   Steps 4 and 5 of the Song builder (teacher-sb-core.js has the view and the draft). Jonathan pastes the song's
+   chord chart; the builder READS it into sections and bars, he sets the truth in the GRID, and picks the LEVEL.
+   Nothing here reaches a student until Publish (teacher-sb-publish.js).
 
    THE READER (sbChartRead; pure, run in Node by tools/song-builder-sim.mjs on made-up charts). It reads
      - chord lines over lyric lines        G        D         /  Lanterns on the Calder street
@@ -265,16 +265,17 @@ function sbPowerFrets(pc){
 /* WHERE A POWER CHORD SITS (the classical guitars can't go that high). No power chord the
    builder writes has a fret above SB_POWER_MAX_FRET: the builder's own pick (sbPowerFrets, at most fret 8) never
    does with no capo, and any power shape above it (an imported one, or the builder's under a capo) is moved to the
-   spot nearest where it was (sbSongOf). He can move any power chord at the Level step ("Where the power chords
-   sit"): its root on the low E string or the A string, at any spot whose frets all stay at or under the cap. Saved
-   as chart.powerAt: { E5: 'A7' }.
+   spot nearest where it was (sbSongOf). Jonathan can move any power chord at the Level step ("Where the power
+   chords sit"): its root on the low E string or the A string, at any spot whose frets all stay at or under the
+   cap. Saved as chart.powerAt: { E5: 'A7' }.
    A CAPO (song.capo, an imported song's; app/builtsongs.js) counts: a shape's frets are written from the capo, as the
    card draws them, so with the capo on fret 4 a shape's fret 6 is the neck's fret 10 and the cap is 6 (sbPowerCap). */
 const SB_POWER_MAX_FRET = 10;
 function sbPowerCap(capo){ return SB_POWER_MAX_FRET - (Number.isInteger(capo) && capo > 0 ? capo : 0); }
 /* A power chord's spots: [{ at: 'E0' | 'E12' | 'A7' …, frets }], the root on the low E or the A string, lowest first.
    When no spot fits under the cap, the lowest spot there is stays, so a chord always has one; it is then above the
-   cap, and the Level row says so. That starts at capo 3 (Eb5 at fret 6) and capo 4 (D5 at fret 5). (A D-string root spot would fit more: a product call for Jonathan, not built.) */
+   cap, and the Level row says so. That starts at capo 3 (Eb5 at fret 6) and capo 4 (D5 at fret 5). (A D-string
+   root spot would fit more: a product call for Jonathan, not built.) */
 function sbPowerSpots(pc, capo){
   const cap = sbPowerCap(capo), out = [], all = [];
   [['E', 4], ['A', 9]].forEach(([s, open]) => {
@@ -479,8 +480,8 @@ function sbChartOpen(d, read){
 /* The chart's bar count against the recording's at the beat set: { n, rec } when they differ, else null.
    Never blocks Publish (the Chart step, Preview and Publish's Chart row say it). Not before the beat is set, and not for
    a chart that came with an imported song (its bars are the song as it was published). A recording exactly ONE bar
-   longer than the chart is not said either: most records hold the last chord a bar or more, and sbBarsIn counts that ringing bar. A chart
-   longer than the recording, or a recording 2 or more bars longer, is said. */
+   longer than the chart is not said either: most records hold the last chord a bar or more, and sbBarsIn counts that
+   ringing bar. A chart longer than the recording, or a recording 2 or more bars longer, is said. */
 function sbChartBarsOff(d){
   const beat = typeof sbBeatOf === 'function' ? sbBeatOf(d) : null;
   if(!sbHasChart(d) || d.chart.fromImport || !beat || !d.audio) return null;

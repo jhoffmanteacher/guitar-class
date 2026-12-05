@@ -271,7 +271,7 @@ function pcPlayBtnHtml(playing){
    and fast files). A card with `slowest: true` gets a four-way control
    instead — Slowest / Slower / Slow / Normal — where Slowest is the SLOW file
    played at SLOWEST_RATE (ca-54: its own `slowestRate`, pcSlowestRate), pitch held (preservesPitch), so the tuner
-   still agrees with it. ca-18 and ca-10 only, for now. "the cure" goes
+   still agrees with it. "the cure" goes
    60 -> 48 felt BPM. There is no third file: every timing below reads the
    file's own clock (currentTime), so only the real-time pieces — the
    count-in, the click lookahead and the output latency — divide by the
@@ -289,10 +289,11 @@ function pcSlowRate(tr){ return (1 + tr.trackBpmSlow / tr.trackBpm) / 2; }
    The bars never move (the same file at another rate), so data-slow stays '' at every stop and only data-rate
    changes. A track that has a srcSlow keeps the two-file stops above, unchanged. */
 const PC_ONE_FILE_RATES = [0.65, 0.85, 0.9, 1];
-/* Every play-along card opens on Normal, 1× (every play-along, In-Class Activities and the Songs page). The card's data-slow / data-rate (pcCardHtml), the slider's START and the two-way switch all
-   start here; full screen is caSongFullscreen (app/activities-2.js). ONE card is the exception: ca-54, the speed
-   ladder, opens on its bottom stop, 90 (`startStop`, below; checks.mjs 1fc pins it to that card alone). On every day
-   but a card's RELEASE DAY (below): that day it opens with Build up speed on, on its bottom stop. */
+/* Every play-along card opens on Normal, 1× (every play-along, In-Class Activities and the Songs page). The card's
+   data-slow / data-rate (pcCardHtml), the slider's START and the two-way switch all start here; full screen is
+   caSongFullscreen (app/activities-2.js). ONE card is the exception: ca-54, the speed ladder, opens on its bottom
+   stop, 90 (`startStop`, below; checks.mjs 1fc pins it to that card alone). On every day but a card's RELEASE DAY
+   (below): that day it opens with Build up speed on, on its bottom stop. */
 const PC_START_NORMAL = true;
 /* RELEASE DAY (on the day a card is released "it starts slow and climbs"). On the day a class
    card's release date (caDate, app/activities-2.js) is this device's today (caTodayStr), the card is drawn with Loop
@@ -307,8 +308,8 @@ function pcShowsBuild(a, L){
   if(!c || !L || L.sections.length < 2 || L.rounds || !(L.tr && (L.tr.srcSlow || pcOneFile(L.tr)))) return false;
   return !c.fade;   // pcTabHtml / pcSheetHtml draw the switches on these; a memory fade (a grid or a sheet) plays every section through
 }
-/* SWITCHED OFF: every card opens at Normal on its release day too (specific speed-up activities do the climbing). Kept, not deleted: true brings it back
-   (checks.mjs 1fj pins false). */
+/* SWITCHED OFF: every card opens at Normal on its release day too (specific speed-up activities do the climbing).
+   Kept, not deleted: true brings it back (checks.mjs 1fj pins false). */
 const PC_RELEASE_DAY_SLOW = false;
 function pcReleaseDay(a, L, preview){
   if(!PC_RELEASE_DAY_SLOW) return false;
@@ -329,7 +330,8 @@ function pcBottomStopAttrs(c, tr){
   if(c.slowest || pcOneFile(tr)) return pcOneFile(tr) ? ` data-slow="" data-rate="${PC_ONE_FILE_RATES[0]}"` : ` data-slow="1" data-rate="${pcSlowestRate(c)}"`;
   return ' data-slow="1" data-rate="1"';
 }
-/* The one exception to both rules above and to "the Slowest stop is the slow file at SLOWEST_RATE" (ca-54, the speed ladder): a card with `startStop: 'slowest'` opens on its bottom stop, and `slowestRate` (0.9 there:
+/* The one exception to both rules above and to "the Slowest stop is the slow file at SLOWEST_RATE" (ca-54, the speed
+   ladder): a card with `startStop: 'slowest'` opens on its bottom stop, and `slowestRate` (0.9 there:
    the slow file, 100, at 0.9 = 90) replaces SLOWEST_RATE for that card's bottom stop. Every other card, and
    SLOWEST_RATE itself, are unchanged. Two files only: a one-file track keeps its stops. */
 function pcOneFile(tr){ return !!tr && !tr.srcSlow; }
@@ -431,8 +433,8 @@ function pcTabHtml(a, L, preview){
     const counts = c.counts ? tabCounts(S.notes, L.tr.beatsPerBar) : null;   // card.counts — the Counts switch
     /* `rows` on a section — notes per tab row, e.g. [7, 9] — ends each row
        where the music does instead of balancing them (ca-25 / ca-31 chorus:
-       one riff lap per row; balanced, lap 2's first E would sit at the end of row
-       1). Every row shares the widest row's columns.
+       one riff lap per row; balanced, lap 2's first E would sit at the end
+       of row 1). Every row shares the widest row's columns.
        Ignored unless it accounts for every note (checks.mjs 1bf fails that). */
     const rowsSpec = Array.isArray(S.s.rows) && S.s.rows.every(r => Number.isInteger(r) && r > 0)
       && S.s.rows.reduce((x, y) => x + y, 0) === S.notes.length ? S.s.rows : null;
@@ -482,11 +484,12 @@ function pcTabHtml(a, L, preview){
     : '';
   const title = (c.caption && tf(c, 'caption')) || t('tab.defaultTitle');
   /* The status line ("Playing from Chorus", the count-in, "End of the
-     song") lives at the top of the TAB, not in the player row: with the four-stop slider and the Guitar switch the
-     player row is full at Chromebook width, so the status wrapped onto a
-     blank line of its own and cost every card ~31px. On a card with
-     sections it takes the "Tap a section…" line while it has something to
-     say (styles.css), so nothing moves when the song starts. */
+     song") lives at the top of the TAB, not in the player row: with the
+     four-stop slider and the Guitar switch the player row is full at
+     Chromebook width, so the status wrapped onto a blank line of its own
+     and cost every card ~31px. On a card with sections it takes the "Tap a
+     section…" line while it has something to say (styles.css), so nothing
+     moves when the song starts. */
   /* The Counts switch (card.counts, first ca-29). In the TAB's own head, not
      the player row, which is full at Chromebook width. The choice is
      remembered per browser (pcCountsPref); first visit is off. */
@@ -648,9 +651,10 @@ function pcMore(btn){
   const root = btn && btn.closest('.pc');
   if(root) pcMoreSet(root, root.dataset.unfold !== '1');
 }
-/* Stop in the sticky bar while a practice card's song plays. pcFollow scrolls the card's own Play/Stop off the top of a
-   Chromebook screen by the second line of tab, and the bar is the one thing
-   that stays put. caSyncTopbar writes the button (hidden) for a card;
+/* Stop in the sticky bar while a practice card's song plays. pcFollow
+   scrolls the card's own Play/Stop off the top of a Chromebook screen by
+   the second line of tab, and the bar is the one thing that stays put.
+   caSyncTopbar writes the button (hidden) for a card;
    pcStart and pcStop show and hide it. */
 function pcSyncBarStop(){
   const b = document.querySelector('#ca-bar-open .ca-bar-stop');
@@ -663,11 +667,12 @@ function pcSyncBarStop(){
   caPlaceToolPopups();
 }
 /* THE SPARE — a lap that comes round with no gap. A loop on one <audio>
-   element seeking itself back to the start of the window would leave a gap, since a seek in a
-   big MP3 is not instant: the element goes quiet while it finds and decodes
-   the new spot, a beat-sized hole on a Chromebook, on every lap. So a card
-   that loops keeps a SECOND element on the same file, paused and already
-   sitting on the loop's first downbeat. Nothing has to seek at the lap.
+   element seeking itself back to the start of the window would leave a
+   gap, since a seek in a big MP3 is not instant: the element goes quiet
+   while it finds and decodes the new spot, a beat-sized hole on a
+   Chromebook, on every lap. So a card that loops keeps a SECOND element on
+   the same file, paused and already sitting on the loop's first downbeat.
+   Nothing has to seek at the lap.
 
    The handoff OVERLAPS, which one element cannot do. Even a paused, ready
    element takes 15-20 ms from play() to its first sound (measured, desktop
@@ -1531,8 +1536,8 @@ function pcKeydown(e){
   pcKeyLast = root;
   e.preventDefault();
 }
-/* The 🖨 button. It rides in the open card's bar only (caSyncTopbar): the
-   collapsed rows (plain card and Today hero) would each carry one, a column
+/* The 🖨 button. It rides in the open card's bar only (caSyncTopbar): otherwise
+   each collapsed row (plain card and Today hero) would carry one, a column
    of printer icons down the list. Open the card, then
    print. Exit checks carry none on purpose (see caCheckCardHtml). */
 function caPrintBtnHtml(a){

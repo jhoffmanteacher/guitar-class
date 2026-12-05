@@ -375,7 +375,7 @@ function gamesStopMic(keepPanel){
   if (typeof ncStopAll === 'function') ncStopAll();
   /* The arcade script is several files that load one after another (the list is in app/boot.js). Every stop
      below is defined once coach-more.js (bcStop lives there) has run: it loads after every game part it calls
-     (coach-chordcards.js and coach-noterunner.js, hold cbStop, cdStop and nrStop).
+     (coach-chordcards.js and coach-noterunner.js hold cbStop, cdStop and nrStop).
      Until then no game can be running, so there is nothing more to stop; without this line the Tuner or Record
      pressed in that gap called ccStop() before its file had arrived. */
   if (typeof bcStop !== 'function') return;
@@ -539,15 +539,16 @@ const GAMES_META = [
     body:'bc-body', setup:() => bcSetup() },
 ];
 
-/* The Games page, grouped by what each game teaches (chord switching, rhythm and tempo, finger strength, the notes on the low E
-   and A strings). Display only: a game's key, saves and screen do not depend
-   on where it sits. Each GAMES_META key is in exactly one group, in the order
-   shown; a new game goes in one of these lists (checks.mjs 1ei fails until it
-   does). The `fold` group is "More games": a <details> that opens closed on
-   every visit to the Games page (openGamesScreen resets gamesMoreOpen) and
-   stores nothing. Within one visit it stays as the student left it, so "All
-   games" from a game in it comes back to it open. Opening a game never needs
-   the fold: gamesShow(key) works from anywhere. */
+/* The Games page, grouped by what each game teaches (chord switching, rhythm
+   and tempo, finger strength, the notes on the low E and A strings). Display
+   only: a game's key, saves and screen do not depend on where it sits. Each
+   GAMES_META key is in exactly one group, in the order shown; a new game
+   goes in one of these lists (checks.mjs 1ei fails until it does). The
+   `fold` group is "More games": a <details> that opens closed on every visit
+   to the Games page (openGamesScreen resets gamesMoreOpen) and stores
+   nothing. Within one visit it stays as the student left it, so "All games"
+   from a game in it comes back to it open. Opening a game never needs the
+   fold: gamesShow(key) works from anywhere. */
 const GAMES_GROUPS = [
   { key:'chords',  headKey:'games.hub.groupChords',  games:['power', 'cc'] },
   { key:'rhythm',  headKey:'games.hub.groupRhythm',  games:['radar', 'strum', 'patterndet'] },
@@ -837,7 +838,8 @@ function gamesOpenGame(key){
   gamesShow(key);
 }
 /* Back on this page from the back-forward cache with that wait still on (the page left some other way within it):
-   the wait ends, so the cards answer again and its late answer or timer does not take the student away. The wait's own leave clears gamesLeaving before it goes, so a page restored after it is already free. */
+   the wait ends, so the cards answer again and its late answer or timer does not take the student away. The
+   wait's own leave clears gamesLeaving before it goes, so a page restored after it is already free. */
 function gamesLeaveRestored(e){ if (e && e.persisted) gamesLeaving = false; }
 window.addEventListener('pageshow', gamesLeaveRestored);
 

@@ -13,7 +13,8 @@ function visibleSteps(sec, moduleNum){
   // of any step-level `hidden` flag. A module with no layer (6+) has no card
   // to show, so the section falls back to its normal step list instead of
   // vanishing outright (hiding them unconditionally would delete real content
-  // across Modules 6–12, Module 12's only graded assessment-piece card among it).
+  // across Modules 6–12, Module 12's only graded assessment-piece card among
+  // it).
   // TAKE_TO_SONG_ENABLED = false hides the section's steps in
   // every module, with or without a card — see the constant above.
   if(isTakeToSongSection(sec) && (!TAKE_TO_SONG_ENABLED || journeySongsFor(moduleNum).length > 0)) return [];
@@ -156,12 +157,12 @@ function lessonParts(w, flat){
    Each argument is a JSON string literal, attribute-escaped (jsonAttrArg):
    nothing in a label can end the onclick attribute or the JS string. A
    label with a quote in it would otherwise end the attribute or the JS
-   string, and the button would throw on click. The browser undoes escAttr, so the JS
-   gets the text exactly as written in the module file: the label as HTML,
-   which loadPanel puts in with innerHTML, so the player's title shows what
-   the link showed; the url as written in the href (checks.mjs 1bs keeps
-   entities out of those). checks.mjs 1bs parses every handler and checks
-   what it passes. */
+   string, and the button would throw on click. The browser undoes escAttr,
+   so the JS gets the text exactly as written in the module file: the label
+   as HTML, which loadPanel puts in with innerHTML, so the player's title
+   shows what the link showed; the url as written in the href (checks.mjs
+   1bs keeps entities out of those). checks.mjs 1bs parses every handler and
+   checks what it passes. */
 const jsonAttrArg = s => escAttr(JSON.stringify(String(s)));
 function ytLinksToButtons(html){
   return html.replace(/<a href="(https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)[^"]*)"([^>]*)>([^<]*)<\/a>/g,(match,url,attrs,label)=>{
@@ -690,9 +691,10 @@ function lessonStepHtml(w, ns, p, pos, row){
    toggle would be two more full-width rows at the top of the card; on a
    657px-tall Chromebook screen that is 65px of the 365px of chrome
    standing between the student and the first line of the step. They live
-   in .set-eyebrow, which is built one function up in buildSet(). Handed over through _lessonChrome
-   because buildLesson() returns a string: buildSet() calls it FIRST and
-   reads this afterwards (see the comment there).
+   in .set-eyebrow, which is built one function up in buildSet(). Handed
+   over through _lessonChrome because buildLesson() returns a string:
+   buildSet() calls it FIRST and reads this afterwards (see the comment
+   there).
    Everything that keeps them live — applyStationView, syncStationFocus,
    refreshLessonPill — looks them up through lessonChromeQ(dp, …) rather
    than dp.querySelector, for exactly this reason. */
@@ -933,11 +935,12 @@ let stepDotsWideWas = null;
 window.addEventListener('resize', () => { const w = step2colWide(); if(w !== stepDotsWideWas){ stepDotsWideWas = w; stepDotsPlace(); } });
 window.addEventListener('beforeprint', () => { stepDotsPrinting = true; stepDotsPlace(); });
 window.addEventListener('afterprint', () => { stepDotsPrinting = false; stepDotsPlace(); });
-/* The view switch is a two-segment control — "One step | All steps" with the CURRENT view lit —
-   instead of one button whose label named the OTHER view, which read as a
-   status line ("All steps" while showing one at a time). Same two keys,
-   same toggleStationView() underneath; setStationView() is the click
-   target so pressing the segment already lit is a no-op. */
+/* The view switch is a two-segment control — "One step | All steps" with
+   the CURRENT view lit — instead of one button whose label named the OTHER
+   view, which read as a status line ("All steps" while showing one at a
+   time). Same two keys, same toggleStationView() underneath;
+   setStationView() is the click target so pressing the segment already lit
+   is a no-op. */
 function stationViewSegHtml(focus){
   return `<span class="fm-seg" role="group" aria-label="${escAttr(t('fm.viewAria'))}" data-i18n-attr="aria-label:fm.viewAria">`
     + `<button type="button" class="fm-seg-btn${focus ? ' on' : ''}" aria-pressed="${focus}" onclick="setStationView(true)" data-i18n="fm.focusView">${t('fm.focusView')}</button>`
@@ -1183,7 +1186,8 @@ function collapseAndAdvance(li){
   const scope = stepScope(li);
   const steps = scope ? [...scope.querySelectorAll('li.step')] : [li];
   // `.cur` is "the resume point", so exactly one row wears it card-wide —
-  // marking a step done out of order would otherwise leave a second one behind.
+  // marking a step done out of order would otherwise leave a second one
+  // behind.
   steps.forEach(st=>{
     st.classList.remove('cur');
     const h = st.querySelector('.step-head');
@@ -1403,9 +1407,10 @@ const DAILY5_ENABLED = false;
    (setShortResponses() in teacher-manage.js tags each slot "(retired)" while
    this is off). The tick never depended on the box: "Mark done" works the same.
    Keyed and unkeyed multiple choice are not part of this switch. A step whose
-   response says `keepTyped: true` keeps its box (Module 9 Set 3's Challenge 2, where writing the TAB IS the task; Challenge 4
-   reads it back a day later). checks.mjs 1ff pins the switch off, pins which
-   steps keep a box, and finds no other step text that asks the student to type. */
+   response says `keepTyped: true` keeps its box (Module 9 Set 3's Challenge 2,
+   where writing the TAB IS the task; Challenge 4 reads it back a day later).
+   checks.mjs 1ff pins the switch off, pins which steps keep a box, and finds
+   no other step text that asks the student to type. */
 const TYPED_RESPONSES_ENABLED = false;
 /* Daily 5 — today's 5-minute warm-up for the current module. Same drill for
    everyone on the same date (rotated by day of year). Read-only. */

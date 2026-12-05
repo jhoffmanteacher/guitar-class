@@ -97,7 +97,8 @@ function ntrKeydown(e){ cardAnswerKey(e, ntr, ntrAnswer); }
 function ntrPickCard(){
   const i = ntr.requeue.findIndex(q => q.due <= ntr.answered && q.id !== ntr.prevId);
   if (i >= 0){
-    // Splice once, outside find(): inside it, it would run once per song tested.
+    // Splice once, outside find(): inside it, it would run once per song
+    // tested.
     const id = ntr.requeue.splice(i, 1)[0].id;
     return RN_SONGS.find(s => s.id === id);
   }

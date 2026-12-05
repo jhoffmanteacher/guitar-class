@@ -111,11 +111,12 @@ function classConfigSignature(){
 /* The local day this page last brought In-Class Activities and the search
    index up to date (its load, then each tab return). "Today" is read only at
    render time (caTodayStr: the release-date gate and Today's activities), so
-   a tab left open overnight would come back to an unchanged signature and keep
-   yesterday's Today, missing a card dated for the new day, until a reload. A
-   new day counts as a change on the next tab return. Not inside
-   classConfigSignature(): `before` is taken after midnight too. A tab that
-   stays visible across midnight catches up at its next tab return. */
+   a tab left open overnight would come back to an unchanged signature
+   and keep yesterday's Today, missing a card dated for the new day,
+   until a reload. A new day counts as a change on the next tab return.
+   Not inside classConfigSignature(): `before` is taken after midnight
+   too. A tab that stays visible across midnight catches up at its next
+   tab return. */
 let caSeenDay = caTodayStr();
 document.addEventListener('visibilitychange', () => {
   /* The snippet loop is closed by rAF (snipTick), and rAF stops firing in a
@@ -157,7 +158,7 @@ document.addEventListener('visibilitychange', () => {
        An Ear Spark round's queued notes stop (they would play to a hidden tab); the
        round stays dealt, and its Play again button plays them from the start. */
     if(typeof erStopAll === 'function') erStopAll();
-    /* A student's tab also stops what plays or counts with nobody there a Play tab line (a hidden tab
+    /* A student's tab also stops what plays or counts with nobody there: a Play tab line (a hidden tab
        lags its timeouts, and its Stop button is out of reach), a Shuffle round's countdown (back to Start, as on every
        other way out), and a Module Review take in progress (stopped, the mic released, the take thrown away, as when
        the student leaves the review). The console keeps them: the room may still be listening (code-hygiene rule 4). */
@@ -410,8 +411,9 @@ function renderClassActivities(){
     const rankOf = a => (caIsOptional(a) || myClears[a.id] === true) ? 1 : 0;
     let todayPending = caRequiredFirst(pendingPool.filter(inToday), rankOf);
     /* The hero (caStartHereId) stays COLLAPSED like every other card.
-       Required and unfinished first: the newest REQUIRED pending card, whatever its date (an
-       older one in the Unfinished fold beats an optional card dated today);
+       Required and unfinished first: the newest REQUIRED pending card,
+       whatever its date (an older one in the Unfinished fold beats an
+       optional card dated today);
        an optional one only when no required card is pending. A card the
        teacher cleared for this student is never the hero. caStartHereId
        answers "is anything left to do?" for the "next up" toast and the
@@ -527,8 +529,8 @@ function renderClassActivities(){
           return `<p class="ca-gate-intro" data-i18n="${key}"${params ? ` data-i18n-params="${escAttr(JSON.stringify(params))}"` : ''}>${escHtml(t(key, params))}</p>`;
         })()
       : '';
-    // Completed groups by module too, with a progress bar per heading, so
-    // it needs the same grouping pass pendingGroups gets.
+    // Completed groups by module too, with a progress bar per heading: the
+    // same grouping pass pendingGroups gets.
     // A finished card shown in Today's activities is not repeated here.
     const finishedGroups = groups
       .map(g => ({ sec: g.sec, cards: g.cards.filter(a => classActivities[a.id] === true && !caTodayIds.includes(a.id)) }))

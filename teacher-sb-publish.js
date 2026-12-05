@@ -1,6 +1,6 @@
 /* ── Song builder: Preview, Publish, the published song ─────────────────────────────────────────────────────
-   Steps 6 and 7 of the Song builder (teacher-sb-core.js has the view and the draft), the page of a published song (Edit, Unpublish, Delete…), Export and the
-   health line.
+   Steps 6 and 7 of the Song builder (teacher-sb-core.js has the view and the draft), the page of a published
+   song (Edit, Unpublish, Delete…), Export and the health line.
 
    PREVIEW (step 6). The real card: builtSongExpand (app/builtsongs.js), the expansion every student page makes,
    drawn by caCardBodyHtml (app/cards.js) and played by the card's own player, at the four one-file stops (0.65, 0.85,
@@ -41,7 +41,7 @@
      2. the song's previous audio, when the edit replaced it: deleted once nothing on the list plays it (sbDeleteAudio).
    So the list never names a song that is not saved. Students get it at their next sign-in, or a tab return (read at
    most every 15 minutes, app/builtsongs.js BS_RETURN_MS); this console's Songs view at once (builtSongsSync).
-   EDIT opens the steps of a published song (sbEditing, this tab only) on the step he picks
+   EDIT opens the steps of a published song (sbEditing, this tab only) on the step Jonathan picks
    (Upload, Volume, Beat, Chart, Level, Preview, one click each; the header's Edit and the
    highlighted choice are Chart); every change is saved in the draft, and students keep the published song until
    Publish runs again. The draft's old levelled copy is kept while the published song plays it (sbDeleteAudio).
@@ -53,12 +53,13 @@
    entry and the draft as this tab read them (else nothing is deleted and the store is read again), then
    every copy the song or its draft named that nothing else on the list plays. Students' songOpens counts are in their
    own progress and are not touched.
-   An IMPORTED song (Manage → Built songs, teacher-builtsongs.js) has no draft. Edit and Unpublish first REBUILD one from its builtSongs doc (sbDraftFromDoc) and save
-   it: title, artist, the audio entry, the sections, bars, lyric lines, level and range, the chord shapes AS THEY CAME
-   (chart.shapes), and the beat as it came (beat.fromImport: its bpm unrounded, bar 1, and its bar times when it has
-   them, kept exactly: the Beat step shows them read-only and sbBarTime follows them). Unchanged, it makes the same song
-   as a student's page reads it (sbPubNorm), so Publish reads "no changes" (tools/song-builder-sim.mjs
-   proves it). A draft the builder saved BEFORE the same id was imported over it is stale (sbDraftStale):
+   An IMPORTED song (Manage → Built songs, teacher-builtsongs.js) has no draft. Edit and Unpublish first REBUILD one
+   from its builtSongs doc (sbDraftFromDoc) and save it: title, artist, the audio entry, the sections, bars, lyric
+   lines, level and range, the chord shapes AS THEY CAME (chart.shapes), and the beat as it came (beat.fromImport:
+   its bpm unrounded, bar 1, and its bar times when it has them, kept exactly: the Beat step shows them read-only
+   and sbBarTime follows them). Unchanged, it makes the same song as a student's page reads it (sbPubNorm), so
+   Publish reads "no changes" (tools/song-builder-sim.mjs proves it). A draft the builder saved BEFORE the same id
+   was imported over it is stale (sbDraftStale):
    no "changes not published", never published, no steps shown for it (a tab that had Edit open shows the
    song's page once it reads the import), its page says Edit starts from the imported song, and Edit or
    Unpublish rebuild it like this. NOT recoverable: the chart's original text (the Chart step says so and
@@ -342,7 +343,8 @@ async function sbPublish(){
   /* The same song again is refused here too, not only by the button (it would take a new edit number for a
      change students cannot see). */
   if(was && !sbPubChanged(d, was)){ sbNote = 'Not published: nothing has changed since the published song.'; teacherSbPaint(); return; }
-  /* A first Publish (a song not on the Songs page: never published, or unpublished) asks nothing: one click; Unpublish takes it off.
+  /* A first Publish (a song not on the Songs page: never published, or unpublished) asks nothing: one click; Unpublish
+     takes it off.
      An EDIT of a live song still asks, with the open-pages sentence. */
   if(was && !confirm(`Publish your changes to "${doc.title}"? Students get the new version at their next sign-in or tab return. Students who have the song open now keep the old version, or lose its sound, until they reload.`
   )) return;

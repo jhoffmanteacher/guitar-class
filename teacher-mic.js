@@ -614,8 +614,8 @@ function micEvalTake(pcm, R, d, deps){
 
   /* ── count-in clicks ── */
   const clicks = { found: false };
-  /* Clicks 2-4 only. The FIRST click is scheduled ~0.1 s
-     after micRecStart, and on Chromebooks it lands in the first
+  /* Clicks 2-4 only (2026-10-16). The FIRST click is scheduled ~0.1 s
+     after micRecStart, and on the 10-16 Chromebooks it lands in the first
      ~200 ms of the recording, which is still near-silent (the capture is
      warming up) — so requiring all four beeps failed on every take, and
      the best-scoring "candidate" became a played E5/B5 (659/988 Hz, the

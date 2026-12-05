@@ -164,7 +164,7 @@ function srPaint(){
   const listSlot = document.getElementById('sr-list-slot');
   const p = srSlotParts();
   /* The bar slot never takes the list, even in the moment a re-render has
-     emptied the page and #sr-list-slot is gone */
+     emptied the page and #sr-list-slot is gone. */
   const inBar = !!(slot.classList && slot.classList.contains('sr-box--bar'));
   const html = (listSlot || inBar) ? p.head : p.head + p.list;
   slot.innerHTML = html;

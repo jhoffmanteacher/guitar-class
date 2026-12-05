@@ -1316,7 +1316,8 @@ function chcStopAll(scope){
    It is Note Call's board and names with chord names in place of note names,
    and it runs both ways. The board draws ALL SIX strings and the whole
    three-finger shape (root, 5th and octave: pwnShape), because students know
-   the full fretboard and the full shape, not a two-string cut of it. Only the root carries a label; only the root strings take taps.
+   the full fretboard and the full shape, not a two-string cut of it. Only the
+   root carries a label; only the root strings take taps.
 
    Module-data schema:
      drill: { type:'pcname', mode:'name'|'fret'|'both', minFret:0, maxFret:7 }

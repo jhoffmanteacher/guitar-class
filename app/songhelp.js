@@ -1,8 +1,8 @@
 /* ══ SONG HELP — the pop-up when a song does not load ═════════
    When a student cannot load a song, a pop-up helps them clear space and says
-   what to do next; the short toast (ca.snipLoadFailed) covers some causes. A song can fail for several
-   reasons, so what shows MATCHES THE CAUSE (songHelpRoute, below; checks.mjs
-   1fe runs it on every case):
+   what to do next; the short toast (ca.snipLoadFailed) covers some causes. A
+   song can fail for several reasons, so what shows MATCHES THE CAUSE
+   (songHelpRoute, below; checks.mjs 1fe runs it on every case):
 
      the browser says offline     today's toast only (clearing space does not fix Wi-Fi)
      a private song's own line    the card's line only: sf.clock (wrong date), sf.limit

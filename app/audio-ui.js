@@ -1272,12 +1272,12 @@ window.addEventListener('resize', () => {
    desktop widths. They never both apply — the collapse button is
    display:none below the drawer breakpoint — so `rail-open` and
    `rail-collapsed` can't fight.
-   Collapsed, the rail is an 88px strip: each page button and tool shows its word under its
-   icon, the report and privacy links stay icon-only (their words clipped,
-   not removed) with a translated title=, the three tools stack, and the
-   module/set block is hidden — the
-   sticky set band names the set now, so the rail is not the only place
-   that says where you are.
+   Collapsed, the rail is an 88px strip: each page button and tool shows
+   its word under its icon, the report and privacy links stay icon-only
+   (their words clipped, not removed) with a translated title=, the three
+   tools stack, and the module/set block is hidden — the sticky set band
+   names the set now, so the rail is not the only place that says where
+   you are.
    Remembered per browser. localStorage is wrapped because a student in a
    locked-down profile (or a private window) throws on access, and the
    right answer there is the ordinary wide rail, not a broken page. */

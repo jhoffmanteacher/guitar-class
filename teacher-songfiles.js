@@ -55,11 +55,12 @@
    would pass the limit, it says so and reads nothing), then
    songFileReadPieces checks every piece and the SHA-256.
 
-   REMEMBERED CHECKS. A passed Verify is kept in THIS browser (localStorage TEACHER_SF_VERIFIED_KEY: id -> { sig, at }),
-   where sig is the stored head it passed against (SHA-256, size, pieces, uploadedAt). It counts only while the
-   store's head still has that sig, so a new upload (here, on another computer, or a built song's Import) makes the
-   song "not verified" again; this tab's own upload, a Delete and a failed Verify forget it at once. "Verify new"
-   reads only the songs on the list and in the store that have no such pass; "Re-check all" reads every one again.
+   REMEMBERED CHECKS. A passed Verify is kept in THIS browser (localStorage TEACHER_SF_VERIFIED_KEY: id -> { sig,
+   at }), where sig is the stored head it passed against (SHA-256, size, pieces, uploadedAt). It counts only
+   while the store's head still has that sig, so a new upload (here, on another computer, or a built song's
+   Import) makes the song "not verified" again; this tab's own upload, a Delete and a failed Verify forget it at
+   once. "Verify new" reads only the songs on the list and in the store that have no such pass; "Re-check all"
+   reads every one again.
    Nothing about it is written to the class database (the rules' head shape is unchanged).
 
    A BUILT SONG'S AUDIO (not on the list) is shown as "Built song: <title>",

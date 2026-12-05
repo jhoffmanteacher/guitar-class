@@ -4,8 +4,8 @@
    NO code push. It shows
    where today's extra songs show, Songs → "More Play Along songs", for every student, with the same card a
    coded song has (caCardBodyHtml): Play song, Metronome, the speed slider, section buttons, Loop this part,
-   Full / Power chords. Its lyrics always show when the chart has them (for BUILT songs only — coded cards are
-   unchanged). It is never
+   Full / Power chords. Its lyrics always show when the chart has them (for BUILT songs only — coded cards keep
+   "No lyrics"). It is never
    on In-Class Activities, never blocks, never has a #N, never touches a Journey page: the expansion below
    gives it `library: true` and `optional: true`, and caIsLibraryCard() ignores config/class.songLibrary for
    an 'sb-' id, so nothing can move it to the board. Hidden (config/class.hiddenActivities) takes it off.
@@ -427,7 +427,8 @@ function builtSongExpand(id, doc){
     act.chordStart = lv.start;
     act.intro_power = bsIntro(powerNames, 'en', capo); act.intro_power_es = bsIntro(powerNames, 'es', capo);
   }
-  /* THE LYRICS VIEW (song.sheet): the card's sections, drawn as the teacher's pdf, read loose (CARD VIEWS, app/cards-views.js;
+  /* THE LYRICS VIEW (song.sheet): the card's sections, drawn as the teacher's pdf, read loose (CARD VIEWS,
+     app/cards-views.js;
      THE LOOSE READ, app/cards-sheet.js). One column unless cols is 2. */
   let sheet = null;
   if(bsIsObj(s.sheet)){

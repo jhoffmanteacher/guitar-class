@@ -10,7 +10,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
      install→skipWaiting→activate→clients.claim on every push). The cached
      shell that already loaded is now stale, so reload ONCE to pick up the
      fresh code automatically — no reloading two or three times after a
-     deploy, and returning students never sit on old code. A page that
+     deploy, and returning students do not stay on old code. A page that
      came straight from the network (a first-ever visit, or a second tab
      opened while the first worker was still installing) must NOT reload:
      it already is the current version, and that would bounce the load.
@@ -182,7 +182,8 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
           if (!busyThrew) {
             busyThrew = true;
             console.warn('[guitar-class] the update reload could not tell if the page is busy: waiting, at most until the 5-minute cap', e);
-            // To the error log, as the unhandled rejection it would otherwise be (app/boot.js unhandledrejection), once.
+            // To the error log, as the unhandled rejection it would otherwise be (app/boot.js
+            // unhandledrejection), once.
             try { if (typeof SITE_ERRORS !== 'undefined') SITE_ERRORS.report('rejection', { reason: e }); } catch (_) { /* the log is best-effort */ }
           }
           return 'unknown';
@@ -304,7 +305,8 @@ if(auth) auth.onAuthStateChanged(async user=>{
        ("signOut reloads itself"): signOut() does not always reload. When
        its wait runs out unsaved it stays on A's screen with the "not saved"
        notice — with Firebase signed in as B, every later save of A's would
-       be refused under B's credentials, and "Sign out anyway" would sign B out.
+       be refused under B's credentials, and "Sign out anyway" would sign
+       B out.
        A's queued work can't be sent under B either way. _authUserSwapped
        stops that signOut(), once its wait ends, from signing B out of every
        tab in the moment before this page goes. */

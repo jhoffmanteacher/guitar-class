@@ -32,8 +32,9 @@
    deletes caches it does not know when a new version activates, and the
    kill switch (tools/kill-switch) clears every cache; neither touches
    IndexedDB, so a copy survives every cache-version bump. The copy is
-   kept after sign-out (far fewer downloads), but playing it still needs someone signed in. A copy whose SHA-256 is not
-   the list's (the song was re-exported) is downloaded again and replaced.
+   kept after sign-out (far fewer downloads), but playing it still needs
+   someone signed in. A copy whose SHA-256 is not the list's (the song was
+   re-exported) is downloaded again and replaced.
 
    THE MONTHLY LIMIT. The free plan allows 10 GiB
    downloaded a month from the database, and the class's saving uses the same
@@ -307,17 +308,19 @@ async function songFileCount(db, cost){
   /* The read passed, so the account may count; a refused count then means the
      month in the id is not the server's month: this device's date is wrong.
      The race: two Chromebooks that both read the count before
-     either adds can pass the limit by up to (N - 1) x one song's cost; the limit sits 4 GiB under the free plan's 10 for that reason. */
+     either adds can pass the limit by up to (N - 1) x one song's cost; the
+     limit sits 4 GiB under the free plan's 10 for that reason. */
   try { await ref.set({ bytes: firebase.firestore.FieldValue.increment(cost) }, { merge: true }); }
   catch(e){ if(e && e.code === 'permission-denied') throw songFileErr('clock'); throw e; }
   return used;
 }
 /* 'server': Firestore answered with an error code of its own (a quota, a timeout, an internal error, or any other of
    its codes), so the cause is not this Chromebook. The card says sf.server ("press play again later, tell your teacher
-   if it keeps happening") and the song help pop-up stays shut: emptying Downloads cannot fix it. These are the SDK's codes (FirestoreErrorCode, firebase 10.12.2: 16 in all) that have no
-   line of their own: permission-denied and unauthenticated are 'denied', unavailable is 'offline', and cancelled
-   keeps its own code (no pop-up). Only an error with no Firestore code (a device-side failure: a TypeError, an
-   IndexedDB DOMException, whose code is a number) stays 'failed', the one code that opens the pop-up. */
+   if it keeps happening") and the song help pop-up stays shut: emptying Downloads cannot fix it. These are the SDK's
+   codes (FirestoreErrorCode, firebase 10.12.2: 16 in all) that have no line of their own: permission-denied and
+   unauthenticated are 'denied', unavailable is 'offline', and cancelled keeps its own code (no pop-up). Only an error
+   with no Firestore code (a device-side failure: a TypeError, an IndexedDB DOMException, whose code is a number) stays
+   'failed', the one code that opens the pop-up. */
 const SF_SERVER_CODES = ['resource-exhausted', 'deadline-exceeded', 'internal', 'unknown', 'invalid-argument', 'not-found', 'already-exists', 'failed-precondition', 'aborted', 'out-of-range', 'unimplemented', 'data-loss'];
 function sfFirestoreCode(e){
   const c = e && e.code;
@@ -531,7 +534,8 @@ function songFileCancelWaitIn(el){
 }
 function songFileWaitingFor(host){ return !!(sfWait && sfWait.host === host); }
 /* The wait ends as on any stop (nothing starts by itself), but its file goes on loading, so the next press plays at
-   once: the console's whole-song card when the projector's tab goes to the slides (app/activities-list.js). keep(host) says which waits. A direct hold on the same download, so the wait's release no longer ends it. */
+   once: the console's whole-song card when the projector's tab goes to the slides (app/activities-list.js).
+   keep(host) says which waits. A direct hold on the same download, so the wait's release no longer ends it. */
 function songFileStopWaitKeepLoading(keep){
   const w = sfWait;
   if(!w || !keep(w.host)) return;

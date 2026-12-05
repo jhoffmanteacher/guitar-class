@@ -2,8 +2,8 @@
    Who may use the class site once the rules let in only school accounts
    (firestore.rules isSchool(): a verified @seq.org address, OR an account on
    the allow list config/access). Outside accounts in
-   CAS are fine, and his own test accounts go through the same list; no uid
-   is written in the repo.
+   CAS are fine, and Jonathan's own test accounts go through the same list;
+   no uid is written in the repo.
 
    Manage's Accounts section (teacher-manage-layout.js), three lists:
      1. Asking to join   accessRequests/{uid}: an account that is not let in
@@ -288,7 +288,8 @@ async function teacherAccessSet(uids, on){
   if(teacherAccessBusy || !uids.length || !teacherAccessAllow) return;
   /* Locked out: only the accounts that ARE on the list are written (a merge
      holding nothing but deletes, before the list exists, is refused);
-     and each one's request, if it has one not yet declined, is marked declined. */
+     and each one's request, if it has one not yet declined, is marked
+     declined. */
   const write = on ? uids : uids.filter(u => teacherAccessAllow[u]);
   const decline = on ? [] : (teacherAccessReqs || []).filter(x => x.status !== 'declined' && uids.includes(x.uid));
   if(!write.length && !decline.length) return;

@@ -1422,7 +1422,8 @@ function coachLoop(){
       if (chordEl){
         /* hideNames (sight-reading, e.g. ca-21): this per-beat DOM update
            would otherwise print every upcoming note name live as the piece
-           played, like the Ready screen and the count-in above. */
+           played: the same leak the Ready screen and the count-in above
+           guard against. */
         const hide = coach.mode === 'melody' && coach.hideNames;
         const name = hide ? '' : (coach.mode === 'chords' ? coach.slots[cur].chordName : coach.slots[cur].label);
         if (chordEl.textContent !== name){

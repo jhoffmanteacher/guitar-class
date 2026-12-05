@@ -44,8 +44,9 @@ function caScrollToActivity(id){
     const card = document.querySelector(`.ca-card[data-id="${CSS.escape(id)}"]`);
     if(!card) return;
     /* The open card stops just under the sticky bar. The bar is one row or,
-       once it no longer fits and wraps (styles.css, "Maximize the view"), two — at any window width, not only a phone's — so measure
-       it here rather than trust the CSS scroll-margin-top guess. */
+       once it no longer fits and wraps (styles.css, "Maximize the view"),
+       two — at any window width, not only a phone's — so measure it here
+       rather than trust the CSS scroll-margin-top guess. */
     const screen = card.classList.contains('ca-solo-card') ? card.closest('.ca-screen') : null;
     const topbar = screen ? screen.querySelector('.page-topbar') : null;
     card.style.scrollMarginTop = topbar ? topbar.offsetHeight + 'px' : '';
@@ -64,7 +65,8 @@ let caOpenId = null;
    cards is pending.
    Set fresh by renderClassActivities() each render. Read by the resume
    card (hidden while a hero is pending) and the "next up" toast. The card
-   stays COLLAPSED by default like every other card — nothing here forces it open. */
+   stays COLLAPSED by default like every other card — nothing here forces
+   it open. */
 let caStartHereId = null;
 /* Today's group: every visible card released today or yesterday
    (caTodayWindow), pending ones first, then finished ones, shown done. No cap.
@@ -176,13 +178,15 @@ function caMarkRowHtml(a, done, markLabel){
   </div>`;
 }
 /* The chunk-size meta line under a collapsed card's title — how big a bite
-   this is before the student opens it. Step count and the optional authored `minutes` are stable;
+   this is before the student opens it. Step count and the optional
+   authored `minutes` are stable;
    the done count is read from caStepDone, which is saved to the
    student's progress (see the declaration) — shown only once it's above zero so a fresh card doesn't
    claim "0 done". */
 function caChunkMetaHtml(a){
-  // No step count and no done count on any card. What is left: the Optional tag, minutes if any, and the
-  // Today card's progress dots (caHeroDotsHtml).
+  // No step count and no done count on any card. What is left: the Optional
+  // tag, minutes if any, and the Today card's progress dots
+  // (caHeroDotsHtml).
   const head = a.minutes ? [t('ca.aboutMin', {n: a.minutes})] : [];
   const dotsHtml = caHeroDotsHtml(a);
   const inner = caOptionalTagHtml(a) + head.map(escHtml).join(' &middot; ') + dotsHtml;
@@ -287,7 +291,8 @@ function caCardBodyBlockHtml(a, done, focus, card){
     </div>`;
 }
 /* The card sits under caTodayHeadHtml, which carries the label and the date —
-   see caStartHereTagHtml. No 🖨 on the collapsed row: the open card's bar has it (caSyncTopbar). */
+   see caStartHereTagHtml. No 🖨 on the collapsed row: the open
+   card's bar has it (caSyncTopbar). */
 /* ── Kind pictures (Look 1, Part 2, Jonathan, 2026-11-17: "two columns, each
    row with a small picture for its kind") ── Decoration only: aria-hidden,
    no words, drawn inline (no image file, so nothing for sw.js). Three kinds:
@@ -770,9 +775,10 @@ function caIntroHtml(a, focus, openStepIdx){
    the right end. Its own row, directly under the bar and sticky with
    it (styles.css, .ca-step-row). The step's own head line
    (.ca-step-head--focus) is kept off screen (still focusable, still
-   printed) so the row costs no height. When the names would wrap the row, caFitBar() (app/activities-2.js)
-   adds .ca-step-row--tight and only the step on screen keeps its name: it is
-   measured after every render and on resize, never worked out from the data. */
+   printed) so the height is the same. When the names would wrap the row,
+   caFitBar() (app/activities-2.js) adds .ca-step-row--tight and only the step
+   on screen keeps its name: it is measured after every render and on resize,
+   never worked out from the data. */
 function caStepRowHtml(a, cur){
   return `<div class="ca-step-row">${caFocusDotsHtml(a, cur)}${caPathRowHtml(a)}</div>`;
 }
@@ -872,8 +878,8 @@ function caRedrawOpenCard(id){
   caSyncTopbar();
   return true;
 }
-/* `whole`: render the whole page anyway (the last step's "Done", which the
-   plan keeps on the full render). */
+/* `whole`: render the whole page anyway (the last step's "Done", which stays
+   on the full render). */
 function caFocusGo(id, si, whole){
   stopCardAudio();
   // A real step move restarts that step's reveal countdown. "Done" on the
@@ -883,8 +889,9 @@ function caFocusGo(id, si, whole){
   caStepOpen[id] = si;
   /* Not caFocusActivity(): that also forces the Unfinished/Completed fold
      open for good (caTodoOpen = true), which is right for a deep link but
-     wrong here — stepping through the Today hero would leave the Unfinished fold
-     open after "All activities". The card is already open and on screen;
+     wrong here — stepping through the Today hero would leave the
+     Unfinished fold open after "All activities". The card is already open
+     and on screen;
      renderClassActivities() keeps its fold open while it's inside one. */
   const wasOpen = caOpenId;
   caOpenId = id;
@@ -934,12 +941,13 @@ function caJourneyUrl(a){
   if(songsPlayAlongCard(a.journey)) return '';   // students can open it — play-along first
   const sg = a.journey && SONG_JOURNEYS.find(s => s.id === a.journey);
   if(!sg) return '';
-  /* The return address rides in the hash after the layer: journey.js reads `from=` for its
-     "Back to class site" link, so a student sent from this card lands
-     back ON this card (the #class-activities/<id> deep link) rather than
-     on a second copy of the home page. Hash, not a query string — sw.js
-     matches precache entries by full URL, so `?from=` would miss the
-     cache and, offline, fall back to the app shell. */
+  /* The return address rides in the hash after the layer: journey.js
+     reads `from=` for its "Back to class site" link, so a student sent
+     from this card lands back ON this card (the #class-activities/<id>
+     deep link) rather than on a second copy of the home page. Hash,
+     not a query string — sw.js matches precache entries by full URL,
+     so `?from=` would miss the cache and, offline, fall back to the
+     app shell. */
   return journeyHref(sg.url, a.journeyLayer ? Number(a.journeyLayer) : 0, `class-activities/${a.id}`);
 }
 /* One builder for every Journey-page link the site opens: tabs/<slug>.html

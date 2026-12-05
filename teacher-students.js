@@ -131,12 +131,13 @@ function teacherStudentCountHtml(tally, universe){
    The class rank is on this view ONLY: no student sees one
    (their My progress compares them with their own weeks instead).
    READ ONLY: it reads minutes/{uid}/weeks/* for each student on the roster
-   (firestore.rules lets the teacher's account read those docs, and the days docs for the Students view's "Back from an absence",
-   below) and writes nothing anywhere. This view never reads days,
-   meta/board (the private tag), rankBoard (closed in firestore.rules) or weekBoard: rank and Top 5 are
-   worked out here from the weeks docs, with the engine's own pure maths
-   (PM.calc.status, PM.calc.rankPlace, PM.calc.top5Place), so a student's
-   numbers can't be worked out two ways.
+   (firestore.rules lets the teacher's account read those docs, and the
+   days docs for the Students view's "Back from an absence", below) and
+   writes nothing anywhere. This view never reads days, meta/board (the
+   private tag), rankBoard (closed in firestore.rules) or weekBoard: rank
+   and Top 5 are worked out here from the weeks docs, with the engine's own
+   pure maths (PM.calc.status, PM.calc.rankPlace, PM.calc.top5Place), so a
+   student's numbers can't be worked out two ways.
    Read when the view opens and on its Refresh button only: no timer, no
    listener. The result is kept in memory until Refresh. Cost: one read per
    weeks doc, about (students × weeks since 2026-11-01) per open/Refresh.
@@ -390,8 +391,9 @@ async function teacherSetPmWeekGoal(weekId, raw){
   }
 }
 
-/* ── Students view: Show Everyone / Behind the class. In memory only, this session; the list a filter shows is
-   the same roster (period filter, archived) as Everyone.
+/* ── Students view: Show Everyone / Behind the class. In memory only, this
+   session; the list a filter shows is the same roster (period filter,
+   archived) as Everyone.
    BEHIND THE CLASS: TEACHER_BEHIND_MIN (3) or more required activities not
    done, counting only those released before yesterday (today's and
    yesterday's are still Today's activity on the student's page, and so is

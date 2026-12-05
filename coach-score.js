@@ -62,7 +62,8 @@ function coachMicOff(){
 
 /* How many matched slots a take needs before we trust it enough to score.
    Scales down for short drills — a 2-note vamp can only ever match 2 slots,
-   so a flat floor of 3 would make those drills unpassable. */
+   so a flat floor of 3 would make those drills
+   unpassable. */
 function coachMinHeard(slotCount){
   return Math.max(Math.min(3, Math.ceil(slotCount / 2)), Math.ceil(slotCount * 0.3));
 }

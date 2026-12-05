@@ -536,7 +536,8 @@ function sdStop(key){
    stops every drill AND puts a mid-round one back on its setup screen.
    sdStop() alone would cancel the "next card" timeout of an answered card but
    leave it locked in phase 'play' — and module panels are cached, so coming
-   back would find a frozen card with no Start button. Same shape as ncStopAll. */
+   back would find a frozen card with no Start button. Same shape as
+   ncStopAll. */
 /* Is a drill round's box inside a way out's scope? No scope: every round. An
    element (the card that is closing): a box inside it. A selector:
    '.week-panel' keeps a set switch from resetting a round on In-Class
@@ -739,7 +740,8 @@ function sdCheckOff(key){
 
    Only the FIRST match is wrapped, and only up to the end of that sentence,
    so anything after it — a "No score —" note, a bonus line, a Song Journey
-   link, a step-figure image — stays outside the rule. Cards without the phrase are returned untouched. */
+   link, a step-figure image — stays outside the rule. Cards without the
+   phrase are returned untouched. */
 const GOT_IT_RE = /(You&#39;ve got it when:|You've got it when:|You’ve got it when:|Lo tienes cuando:)/;
 /* ── Rep counter ──
    When the got-it-when BODY (not the whole step — a number earlier in the
@@ -957,7 +959,8 @@ const DECKS = {
     cards:[{f:'A',b:'7 · 2'},{f:'B',b:'9 · 4'},{f:'C',b:'10 · 5'},{f:'D',b:'0 / 12 · 7'},{f:'E',b:'2 · 9'},{f:'F',b:'3 · 10'},{f:'G',b:'5 · 0 / 12'}] },
   /* One string's natural notes, with the fret on the back so the student
      can check where they landed (the one-sided `naturals` deck never shows
-     an answer — checks.mjs 1bi). The open note is at fret 0 and fret 12, and either counts. */
+     an answer — checks.mjs 1bi). The open note is at fret 0 and fret 12, and
+     either counts. */
   'naturals-lowE': { kicker:'deck.kNote', back:'deck.kFretLowE', hint:'deck.hFindNote',
     cards:[{f:'E',b:'0 / 12'},{f:'F',b:'1'},{f:'G',b:'3'},{f:'A',b:'5'},{f:'B',b:'7'},{f:'C',b:'8'},{f:'D',b:'10'}] },
   'naturals-A': { kicker:'deck.kNote', back:'deck.kFretA', hint:'deck.hFindNote',

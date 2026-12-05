@@ -1,6 +1,6 @@
 /* ── Song builder: a published song's lyrics sheet (2026-11-18, private chord sheets P4) ─────────────────────────────
    A chords-over-lyrics view for the private songs; the sheet is attached on the published song's Song builder page,
-   fewest clicks; a sheet that does not line up is REFUSED and says where, and nothing is written (he then hands the
+   fewest clicks; a sheet that does not line up is REFUSED and says where, and nothing is written (Jonathan then hands the
    pdf to Claude).
    The format is app/builtsongs.js's song.sheet = { id, bytes, sha256, cols? } (P3): a pdf in the private song-file
    store, never in the repo; every page then gives the card a Chords / Lyrics switch (card.otherViews.lyrics, read
@@ -279,8 +279,9 @@ async function sbSheetWrite(kind){
     const ref = db.collection('builtSongsMeta').doc('list'), sref = db.collection('builtSongs').doc(id);
     const dd = d ? sbDraftDoc(Object.assign({}, d, { sheet })) : null, want = sbBaseFor(id, d);
     await db.runTransaction(async tx => {
-      /* The draft this page read, still (teacher-sb-core.js), and checked with no copy of it here too: a draft another tab made since (Edit on an imported song) refuses, or the song written past it would
-         make that draft stale and its saved and unsaved edits would be lost. */
+      /* The draft this page read, still (teacher-sb-core.js), and checked with no copy of it here too: a draft another tab
+         made since (Edit on an imported song) refuses, or the song written past it would make that draft stale and its saved
+         and unsaved edits would be lost. */
       await sbDraftCheck(tx, id, want);
       const snap = await tx.get(ref), ss = await tx.get(sref);
       if(sheet){

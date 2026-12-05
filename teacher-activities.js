@@ -79,9 +79,10 @@ let boardDragId=null;          // the id a drag is carrying — never in dataTra
    almost always the most recent and scrolling past a semester to reach it
    was the whole complaint. Ascending is one click away.
 
-   Unsorted is pinned LAST regardless of direction — it is the tray of cards not yet placed in the
-   course, not a module with a number, so it sits below the modules rather
-   than at whichever end the sort happens to put module 0. Display only:
+   Unsorted is pinned LAST regardless of direction — it is the tray of
+   cards not yet placed in the course, not a module with a number, so it
+   sits below the modules rather than at whichever end the sort happens
+   to put module 0. Display only:
    students' order and #numbers come from caBoardOrder, untouched. */
 let boardSortKey='order';      // 'order' | 'date' | 'title' | 'done'
 let boardSortDir='desc';       // 'desc' = newest/highest first
@@ -331,18 +332,21 @@ function teacherActivityCtlKit(cfg, activities){
     const dateInput=`<input type="date" class="t-date-input" data-set-activity-date data-id="${escAttr(a.id)}" value="${escAttr(dateVal)}" max="${new Date().getFullYear()+1}-12-31" aria-label="Release date for ${escAttr(teacherActivityTitle(a,cfg))}">`;
     const pubNow=`<button class="tg-seg-btn" data-publish-activity data-id="${escAttr(a.id)}" data-state="now" title="Publish today — students see it as soon as they reload">Publish now</button>`;
     const unpub=`<button class="tg-seg-btn" data-publish-activity data-id="${escAttr(a.id)}" data-state="off" title="Clear the release date — students stop seeing it">Unpublish</button>`;
-    /* "Keep in Today's activities", drawn beside the date in all three states: ticked, the
-       card stays in students' Today group on the days after its date, until
-       unticked (app caKeptInToday). It does not publish anything: an undated
-       or future card still waits for its date. See teacherSetActivityKeepToday. */
+    /* "Keep in Today's activities", drawn beside the date in all three
+       states: ticked, the card stays in students' Today group on the days
+       after its date, until unticked (app caKeptInToday). It does not
+       publish anything: an undated or future card still waits for its date.
+       See teacherSetActivityKeepToday. */
     const keepBox=`<label class="t-board-keep" title="Ticked: once its date has arrived, this card stays in students' Today's activities every day until you untick it. Off: it leaves Today two days after its date, as usual."><input type="checkbox" data-set-activity-keep-today data-id="${escAttr(a.id)}"${keepToday[a.id]===true?' checked':''}> Keep in Today's activities</label>`;
     let status, controls;
     if(!dateVal){ status=`<span class="t-board-status">Not published</span>`; controls=pubNow+` <span class="t-board-sched">or schedule ${dateInput}</span>`; }
     else if(dateVal>today){ status=`<span class="t-board-status t-board-sched-on">Scheduled ${escHtml(dateVal)}</span>`; controls=dateInput+' '+unpub; }
     /* A live card's date is editable too: moving something already out to
        students to a different day is one write, not Unpublish → re-date (two
-       writes, and a window where the card vanishes from In-Class Activities).
-       A past date just re-dates it, a future one pulls it back to Scheduled. */
+       writes, and a window where the card vanishes from In-Class
+       Activities).
+       A past date just re-dates it, a future one pulls it back to
+       Scheduled. */
     else { status=`<span class="t-board-status ${isHidden?'t-board-hidden-on':'t-board-live'}">${isHidden?'Hidden':'Live'}</span>`; controls=dateInput+' '+unpub; }
     return `<div class="t-board-publish">${status}<span class="t-board-pubctl">${controls} ${keepBox}</span></div>`;
   };
@@ -529,8 +533,9 @@ function renderTeacherActivities(opts){
   });
 }
 
-/* ── renderTeacherActivities()'s pieces (split out of it). Each returns markup; none writes or
-   paints. `kit` is teacherActivityCtlKit(cfg, activities). ── */
+/* ── renderTeacherActivities()'s pieces (split out of it). Each returns
+   markup; none writes or paints. `kit` is teacherActivityCtlKit(cfg,
+   activities). ── */
 
 /* The whole board for one config: the bar, the pins row, the help, then
    Built and Assigned side by side. */
@@ -573,7 +578,8 @@ function teacherBoardHtml(cfg, allActivities){
   /* One block per section that HOLDS something. An empty module as a
      drop target would mean scrolling past eleven "Drop an activity here"
      boxes to reach the one module in use; "Assign to…" / "Move to…" still
-     list every module, so nothing is unreachable. A module appears the moment it has a card. */
+     list every module, so nothing is unreachable. A module appears the moment
+     it has a card. */
   const sectionsById={}; view.sections.forEach(sec=>{ sectionsById[sec.module]=sec; });
   const holds=mn=>{ const s=sectionsById[mn]; return !!(s && (s.ids.length || s.retiredIds.length)); };
   const sectionHtml=mn=>teacherBoardSectionHtml(mn, cfg, kit, sectionsById, sortIds, assignedCard);
@@ -993,7 +999,8 @@ function teacherUnitOpenMap(model, q){
   /* The picked card's unit opens, unless the teacher has folded or opened
      it by hand (a sidebar tree click sets every unit, so it is never
      undone here): a card picked from the board's Preview in a shut unit would
-     have no row on screen. Stored, so a later pick elsewhere doesn't shut it. */
+     have no row on screen. Stored, so a later pick elsewhere doesn't shut
+     it. */
   const pickGroup=activityDetailId && model.groups.find(g=>g.ids.includes(activityDetailId));
   if(pickGroup && activityUnitOpen[pickGroup.key]===undefined && pickGroup.key!==newest) activityUnitOpen[pickGroup.key]=true;
   model.groups.forEach(g=>{ out[g.key]=q ? true : (activityUnitOpen[g.key]!==undefined ? activityUnitOpen[g.key] : g.key===newest); });
@@ -1361,7 +1368,7 @@ function teacherReadConfigAndRoster(){
 /* A settings read the teacher did not wait on (the view's own read after a retry, a write's follow-up read) that lands
    while a box on the split or the detail is being typed in (a release date half typed, a Move-to list open): the copy
    is already the new one, so the screen is repainted from it once that box is let go, never over it (teacherRefreshBlocker,
-   as a roster that lands then waits). Its own timer, so a roster draw already
+   as a roster that lands then waits; console-load-loop R2-busy). Its own timer, so a roster draw already
    waiting (teacherRedrawWhenFree) is not dropped. Returns true when the paint was held. */
 let teacherReadPaintWait=null;
 function teacherHoldReadPaint(screen){

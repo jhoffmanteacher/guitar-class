@@ -1,8 +1,9 @@
 /* ══ CARD VIEWS — one practice card, the song as chords, tab or lyrics ══
-   A song can also be offered as separate cards (Sweet Child: ca-28 tab, ca-33 chords, ca-45 lyrics). A card with `card.otherViews`
-   (class-activities.js, CARD note; checks.mjs 1er) gets a Chords / Tab / Lyrics switch in the row of the card's other
-   switches. Everything else on the card stays as it is when the view changes: the track, the speed, Guitar, the
-   Metronome, the section buttons, Loop this part, Build up speed, full screen, and the place in the song.
+   A song can also be offered as separate cards (Sweet Child: ca-28 tab, ca-33 chords, ca-45 lyrics). A card with
+   `card.otherViews` (class-activities.js, CARD note; checks.mjs 1er) gets a Chords / Tab / Lyrics switch in the row
+   of the card's other switches. Everything else on the card stays as it is when the view changes: the track, the
+   speed, Guitar, the Metronome, the section buttons, Loop this part, Build up speed, full screen, and the place in
+   the song.
      THE VIEWS   A view's name says what it draws: `tab` note by note, `chords` the chord grid (CHORD GRID,
                  app/cards.js), `lyrics` the PDF sheet (LYRIC SHEET, app/cards-sheet.js). The card's own view is its kind today
                  (caCardViewOwn); `otherViews` lists the others with what each needs. A card with a lyrics view OPENS on it
@@ -138,12 +139,13 @@ function caSetCardView(id, name, btn){
   if(typeof pcSheetScan === 'function') pcSheetScan();   // a sheet left the page: let its observer go; a sheet came: draw it
   if(mine && name !== 'lyrics') caCardViewReveal(mine);
 }
-/* After a press into Chords or Tab, the card's top back on screen. A lyric sheet is a long column that the song scrolls down the page; swapped for a short tab,
-   the page kept its place, so the switch row and the section playing were above the screen. The card's top goes
-   under the In class page's sticky bar, as caScrollToActivity puts an opening card (the bar measured, not guessed),
-   and only when it is above it. A jump, not a smooth scroll: the playing card's next frame keeps its row on screen
-   (pcFollow, st.row was forgotten) and a smooth scroll still moving would fight it. A press into Lyrics is left to
-   the sheet: it brings the line being played on screen itself (pcSheetStarted / pcSheetFollow). */
+/* After a press into Chords or Tab, the card's top back on screen. A lyric sheet is a long column that the song
+   scrolls down the page; swapped for a short tab, the page kept its place, so the switch row and the section playing
+   were above the screen. The card's top goes under the In class page's sticky bar, as caScrollToActivity puts an
+   opening card (the bar measured, not guessed), and only when it is above it. A jump, not a smooth scroll: the
+   playing card's next frame keeps its row on screen (pcFollow, st.row was forgotten) and a smooth scroll still moving
+   would fight it. A press into Lyrics is left to the sheet: it brings the line being played on screen itself
+   (pcSheetStarted / pcSheetFollow). */
 function caCardViewReveal(root){
   if(!root || !root.isConnected || typeof root.scrollIntoView !== 'function') return;
   /* The playing card's next frame follows its row (pcPaint -> pcFollow), which also brings the NEXT row on screen and

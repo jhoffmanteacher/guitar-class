@@ -56,10 +56,8 @@ function switchTabById(wid, tab, keepScroll){
      steps, so the lesson chrome hides while it's showing. */
   wrap.classList.toggle('on-checklist', tab === 'checklist');
   if(typeof syncRailStations === 'function') syncRailStations();   // mirror onto the rail
-  /* Scroll the panel we just opened to the top. Targeting the (display:none)
-     tab bar would make scrollIntoView() do nothing and leave a student who
-     tapped "Next: My skills checklist" stranded at the bottom of a long
-     ladder. */
+  /* Scroll the panel we just opened to the top, so a student who tapped
+     "Next: My skills checklist" is not left at the bottom of a long ladder. */
   if(!keepScroll) panel.scrollIntoView({ block: 'start', behavior: scrollBehavior() });
 }
 
@@ -296,8 +294,9 @@ async function renderSongsHub(){
   entries.sort((a, b) => (b.song.core === true) - (a.song.core === true) || a.song.name.localeCompare(b.song.name));
   /* Two-tier layout: the six Core thread songs pinned in their
      own card on top, then the Choice menu split into collapsible difficulty
-     groups by the module where each song FIRST appears. Module Focus songs (core:true, type:'Focus') live inside the groups and
-     keep their tag; the student-request row (request:true) renders last. */
+     groups by the module where each song FIRST appears. Module Focus songs
+     (core:true, type:'Focus') live inside the groups and keep their tag;
+     the student-request row (request:true) renders last. */
   const isCoreSix = e => e.song.core === true && e.song.type !== 'Focus';
   const firstMod = e => Math.min(...e.modules);
   /* Core order: the three songs with a whole-song
@@ -362,10 +361,11 @@ async function renderSongsHub(){
       ${tagHtml}</div>`;
   };
   const renderRows = list => list.map(row).join('');
-  /* The six Core songs as tiles, three to a row: a colour block (decoration, aria-hidden), the title and the
-     artist (the song's name split at " — "), ONE main button and the other
-     links small under it (songsCoreActsHtml). Same order (CORE_FIRST, then
-     A-Z), same index into songsHubList as the rows had. */
+  /* The six Core songs as tiles, three to a row: a colour block (decoration,
+     aria-hidden), the title and the artist (the song's name split at " — "),
+     ONE main button and the other links small under it (songsCoreActsHtml).
+     Same order (CORE_FIRST, then A-Z), same index into songsHubList as the
+     rows had. */
   const tile = e => {
     const idx = rowIdx++;
     const sg = e.song;
@@ -400,8 +400,9 @@ async function renderSongsHub(){
   if(typeof srLoad === 'function') srLoad();
 }
 /* "More Play Along songs" — the song library (see caIsLibrarySong), between
-   the Core songs and the Choice menu. A song list: a table, one row per SONG: a round Play Along button, the title ("New" for a song added in
-   the last SONGS_LIB_NEW_DAYS days), the artist, the chords, the date added, a check once the card is done.
+   the Core songs and the Choice menu. A song list: a table, one row per SONG: a round Play Along button, the title
+   ("New" for a song added in the last SONGS_LIB_NEW_DAYS days), the artist, the chords, the date added, a check once the
+   card is done.
    - One song, two cards (Las Mañanitas: the chord ladder ca-34 and the Play Along ca-35): one row. Its Play
      Along button opens the card with a practice card (`card`), the other is a small link under the title ("Chord practice" for a
      card without one, else the part of its title after " — "). Grouped by the song's name, the title up to " — ".
@@ -598,14 +599,15 @@ function songsHubOpenCard(id){
   goExploreHash('class-activities/' + id);
 }
 /* Song popularity (a counter on the teacher dashboard for how many times
-   each of the extra play-along songs is clicked). A click on a "More Play Along songs" row — the
-   name or Play Along — adds 1 to songOpens[id] in the student's OWN progress
-   doc with increment(): atomic (two tabs never overwrite each other) and never
-   part of flushSave()'s payload, so a failed progress load cannot wipe it
-   (1bo). The console's Songs view (renderTeacherSongs, teacher.js) shows how
-   many students opened each song and the total. Not counted: the teacher
-   account and the dev bypass (isGatePreviewer), a signed-out visitor, a Core
-   song's row, a card opened from In-Class Activities or a link. */
+   each of the extra play-along songs is clicked). A click on a "More Play
+   Along songs" row — the name or Play Along — adds 1 to songOpens[id] in the
+   student's OWN progress doc with increment(): atomic (two tabs never
+   overwrite each other) and never part of flushSave()'s payload, so a failed
+   progress load cannot wipe it (1bo). The console's Songs view
+   (renderTeacherSongs, teacher.js) shows how many students opened each song
+   and the total. Not counted: the teacher account and the dev bypass
+   (isGatePreviewer), a signed-out visitor, a Core song's row, a card opened
+   from In-Class Activities or a link. */
 function songsLibraryOpen(id){
   try {
     if(currentUser && db && !isGatePreviewer() && typeof firebase !== 'undefined' && firebase.firestore && firebase.firestore.FieldValue)
@@ -956,8 +958,9 @@ function runSearch(q){
     }
   } else {
     /* Rank rather than take-the-first-400: stopping the scan at 400 hits would
-       mean a common word like "chord" never reached the later modules. The index is a few thousand short strings —
-       scanning all of it costs under a millisecond. */
+       mean a common word like "chord" never reached the later modules. The
+       index is a few thousand short strings — scanning all of it costs under
+       a millisecond. */
     const KIND_BONUS = { activity: 3, song: 3, skill: 2, set: 2, step: 0 };
     const rank = (e, needAll) => {
       const hay = e.hay, ttl = e.fTitle;

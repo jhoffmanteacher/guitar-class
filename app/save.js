@@ -329,7 +329,8 @@ function progressLoadRetryOnline(){
    drawn again cuts off: an Echo phrase or a Spot line PLAYING, a take being RECORDED or PLAYED BACK. A game part-way
    keeps its place, dots and score on a rebuild (echo.js, drills-spot.js renderSpot), so it does not hold the late
    load; nor does a kept take: the redraw leaves it on the old card (cards-rec.js: "the new card's Play mine stays
-   off"), and holding the late load for it as long as the card stays open would lose the student's next saves. */
+   off"), and holding the late load for it as long as the card stays open would lose the student's next
+   saves. */
 function cardGamesBusy(redraw){
   const anyValue = (obj, fn) => Object.keys(obj || {}).some(k => obj[k] && fn(obj[k]));
   const onScreen = b => !!b && b.isConnected && !b.closest('details:not([open]), [hidden], [inert]') && b.getClientRects().length > 0;
@@ -461,7 +462,7 @@ function progressLoadNoticeHide(){
    THE LIMIT (said in the console's dialogs and in Manage): a page that is
    already open keeps its old copy and saves it again on its next save (after a
    Delete it re-creates the record, after a Start over it puts old lesson work
-   back). Nothing here engineers that away (each way of doing it puts an
+   back). Nothing here engineers that away (each attempt so far put an
    ordinary student's save at risk). The teacher presses
    the button again. Two Chromebooks too: when
    another Chromebook re-creates the deleted record unmarked and a Journey page
@@ -1095,13 +1096,14 @@ async function flushSave(){
   let flushDone;
   const thisFlush = _flushP = new Promise(r=>{ flushDone = r; });
   /* Each category is sent WHOLE, not just the keys this tab touched. What
-     that does and doesn't cost: Firestore's {merge:true} merges a map field key by key (which is exactly
-     why removing one needs the FieldValue.delete() sentinels below — omitting
-     it would not remove it). So a second tab's ADDED keys are never lost. The
-     one real exposure is a key BOTH tabs hold: this tab's copy, read when it
-     loaded, overwrites the other tab's newer value. Fixing that properly means
-     tracking dirtiness per key rather than per category — a change to the save
-     path, not a comment. Left alone deliberately. */
+     that does and doesn't cost: Firestore's {merge:true} merges a map field
+     key by key (which is exactly why removing one needs the
+     FieldValue.delete() sentinels below — omitting it would not remove it).
+     So a second tab's ADDED keys are never lost. The one real exposure is a
+     key BOTH tabs hold: this tab's copy, read when it loaded, overwrites the
+     other tab's newer value. Fixing that properly means tracking dirtiness
+     per key rather than per category — a change to the save path, not a
+     comment. Left alone deliberately. */
   const payload = { name:currentUser.displayName||'', email:currentUser.email||'' };
   if(keys.has('skills'))    payload.skills    = progress;
   if(keys.has('place')){    payload.lastModule = lastModuleNum; payload.lastSet = lastSetId||null; }

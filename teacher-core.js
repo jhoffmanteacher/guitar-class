@@ -230,7 +230,7 @@ async function showTeacherApp(user){
 function teacherBuildChrome(){
   /* The sidebar (Layout A, 2026-11-08) — one button per view, grouped, built
      from TEACHER_NAV.
-     Same data-view values, same setTeacherView; a delegated click on the
+     A delegated click on the
      shell (below) does the switching. Guarded so re-entering teacher mode
      doesn't build it twice. Its units tree (#t-side-tree) is empty here and
      is filled by teacherPaintSideTree once the class settings have loaded. */
@@ -762,7 +762,8 @@ async function loadAllStudents(opts){
       }
       /* The read moved the copy while a view, or a failure line, is on screen (a retry, or a view opened while the first
          load was out or the modules loaded): draw it from the new copy now, before the roster read, so nothing drawn
-         from an older or failed copy, and no "Could not read the class settings", is left on screen meanwhile. At boot with nothing on screen yet, the load draws below. */
+         from an older or failed copy, and no "Could not read the class settings", is left on screen meanwhile. At
+         boot with nothing on screen yet, the load draws below. */
       if(teacherBodyDrawn || teacherRosterBoxFailed){ readCfg=false; renderTeacherBody(); }
     }
     /* Kept now, from the good copy in hand: a view's own settings read can fail while the progress read below is out,
@@ -977,7 +978,8 @@ async function teacherRefreshStudents(opts){
   /* The first load never landed (it painted an error) — run it again, whole: the button, and the timer or a tab return
      after a failed one, so a read that lands later draws the view by itself. Not while the teacher
      is mid-drag or typing: a view drawn from the class settings may be on screen; the next tick tries.
-     The timer and tab returns start one at most every 15 s: a tab switched to and fro read on every return (24 reads a minute). */
+     The timer and tab returns start one at most every 15 s: a tab switched to and fro read on every return (24 reads a
+     minute). */
   if(!teacherStudentsAt){
     if(manual) loadAllStudents();
     else if(teacherRefreshFailed && !teacherRosterDenied && !teacherRefreshBlocker() && Date.now()-teacherRosterTriedAt>=TEACHER_RETRY_GAP_MS) loadAllStudents({auto:true});
@@ -1212,10 +1214,10 @@ function coachLevelLabel(n){ return COACH_LEVEL_LABEL[n]||null; }
    qualifying best must outrank a stale override — check best FIRST.
 
    Both thresholds are READ FROM app.js (loaded first) rather than copied
-   here. app.js scales DRILL_GATE_PCT (0.9) by each drill's own
-   `rounds`. The two agree only while every shuffle drill uses rounds:10, so
-   the first drill with a different count would verify for the student and
-   still read as unverified on this dashboard. */
+   here. app.js scales DRILL_GATE_PCT (0.9) by each drill's own `rounds`, so
+   a copied constant of 9 would agree only while every shuffle drill uses
+   rounds:10, and the first drill with a different count would verify for
+   the student and still read as unverified on this dashboard. */
 function teacherDrillGate(sid){
   const hit = skillDrillStep(sid);
   const rounds = (hit && hit.drill && hit.drill.rounds) || SD_ROUNDS;

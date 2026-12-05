@@ -12,12 +12,13 @@
    audio/olivia-rodrigo-the-cure-backing-Am-144bpm-440hz-full.mp3); "the cure" itself is never
    re-levelled. Peaks: the sample peak, and the true peak at 4x oversampling (sbTruePeak). Both in dBFS.
 
-   LEVELLING (sbLevel) does what loudness.py does to one file, in the browser (a levelled copy, 192k): ONE gain for the whole song and a peak limiter at the ceiling (-1 dBFS), nothing
-   else: no resample, no pitch change, no trim of the music. The limiter (sbLimit) looks ahead 5 ms and lets
-   go over 50 ms (alimiter's attack and release, as in loudness.py's LIMITER) and holds every SAMPLE at or
-   under the ceiling. Then the copy is encoded at 192k constant bitrate (the vendored LAME, vendor/lamejs,
-   in a Worker: teacher-sb-core.js), decoded again and measured: the decoded loudness must land within
-   0.3 LU of the target (aimed at 0.1) and both decoded peaks at or under -1 dBFS; a miss moves the gain or
+   LEVELLING (sbLevel) does what loudness.py does to one file, in the browser (a levelled copy, 192k): ONE
+   gain for the whole song and a peak limiter at the ceiling (-1 dBFS), nothing else: no resample, no
+   pitch change, no trim of the music. The limiter (sbLimit) looks ahead 5 ms and lets go over 50 ms
+   (alimiter's attack and release, as in loudness.py's LIMITER) and holds every SAMPLE at or under the
+   ceiling. Then the copy is encoded at 192k constant bitrate (the vendored LAME, vendor/lamejs, in a
+   Worker: teacher-sb-core.js), decoded again and measured: the decoded loudness must land within 0.3 LU
+   of the target (aimed at 0.1) and both decoded peaks at or under -1 dBFS; a miss moves the gain or
    lowers the ceiling and encodes again (at most SB_LEVEL_TRIES times), as loudness.py does.
    THE CODEC DELAY. The encoder writes no gapless header, so a decoder plays SB_CODEC_DELAY samples (576 of
    the encoder's and 529 of the decoder's, measured: 1105 at 44.1 kHz, ffmpeg and Chrome) of
@@ -414,8 +415,9 @@ function sbLocalOffset(E, beats, weights, range){
   const mean = S.reduce((a, b) => a + b) / S.length;
   return { ms: d, sure: S[k] > 0 && S[k] > 1.5 * mean };
 }
-/* THE BEAT TRACK. A record is not steady, and on many the beat itself is not the clearest thing in it (strums accent the
-   "and"; the kick and snare take turns). So the tracker follows the record's PULSE and its BAR, in four steps:
+/* THE BEAT TRACK. A record is not steady, and on many the beat itself is not the clearest thing in it (strums
+   accent the "and"; the kick and snare take turns). So the tracker follows the record's PULSE and its BAR, in
+   four steps:
      1. THE PULSE. For each way a beat divides (in 2, 3, 4, 6, or not at all) the onsets' phase on that pulse is
         taken in short windows (12 pulses long, every 2 pulses) and the smoothest strong path through the windows
         is found (sbViterbi): the pulse may run up to SB_TRACK_TEMPO faster or slower than the tapped tempo from
@@ -553,9 +555,9 @@ function sbPatternPass(E, P, sub, bpb, at0, dev0){
 /* Step 3: the pulse measured once more on the followed clock, in 8-beat windows every 2 beats: each window's new
    reading is the clock's own mean over the window plus what the onsets still sit off it (so the steps of the two
    paths before are smoothed away), and it is a reading of the moment its onsets centre on (at the start of the file
-   that is later than the window's own centre: read at the centre, a record that opens 5% slow would have bar 1 35 ms
-   late). A window too quiet or too unclear to read (R under 0.05) is left out: the readings either
-   side of it are joined by a straight line. { at, dev, R (each reading's clearness, 0..1), m (its onsets) }. */
+   that is later than the window's own centre: read at the centre, a record that opens 5% slow would have bar 1
+   35 ms late). A window too quiet or too unclear to read (R under 0.05) is left out: the readings either side
+   of it are joined by a straight line. { at, dev, R (each reading's clearness, 0..1), m (its onsets) }. */
 function sbFinePass(E, P, sub, at0, dev0){
   const Ps = P / sub, ph = sbPhasors(E, Ps, 1, 8 * P, 2 * P, sbFrameDev(E, at0, dev0)), z = ph.Z[0], nW = ph.at.length;
   let mean = 0; for(const m of ph.sum) mean += m; mean /= Math.max(1, nW);
@@ -714,9 +716,9 @@ function sbGridBeats(beat, b0, b1){
 }
 /* Where the music puts bar `bar`: { t (s), ms (music late of the grid = positive), sure }. With a beat track
    (E.track, sbAutoGrid) the bar is FOLLOWED: its beats are counted from bar 1 on the followed clock (sbTrackBeatFrom),
-   then every pulse of the 4 bars around it is lined up with the onsets, ±30 ms (the beats only, ±60 ms, would on a strummed record pull a pin up
-   to 80 ms toward the strums beside the beat). Without a track,
-   the grid's own bar is lined up (±100 ms). */
+   then every pulse of the 4 bars around it is lined up with the onsets, ±30 ms (the beats only, ±60 ms, would on a
+   strummed record pull a pin up to 80 ms toward the strums beside the beat). Without a track, the grid's own bar is
+   lined up (±100 ms). */
 function sbFindBar(E, beat, bar){
   const pred = sbBarTime(beat, bar), bpb = (SB_METER[beat.meter] || SB_METER['4/4']).bpb;
   if(E.track && E.track.at.length){

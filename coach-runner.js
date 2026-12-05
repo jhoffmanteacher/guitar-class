@@ -791,13 +791,13 @@ function rnwWhere(n){
 /* The pitches that answer token n. A token labelled as a power chord
    ('A5', 'G5', 'F5' — Watchtower) says "Play A5", so a student strums
    the power chord: the root plus the fifth (and often the octave) on two
-   or three strings. With only the root counting, YIN reads a strum like
-   that as the root, the fifth, the octave or nothing at all — A2 + E3 only repeats every 55 Hz, under
-   coachDetectPitch's 60 Hz floor. A synthetic strum registered 0 times
-   in 40, so the student saw nothing happen and had to Skip. So a
-   power-chord token takes the root, the fifth or the octave; a
-   single-note token still takes only its exact note; and a note that is
-   none of them keeps the wrong-note hints.
+   or three strings. Counting only the root fails: YIN reads a strum like
+   that as the root, the fifth, the octave or nothing at all — A2 + E3
+   only repeats every 55 Hz, under coachDetectPitch's 60 Hz floor. A
+   synthetic strum registered 0 times in 40, so the student saw nothing
+   happen and had to Skip. So a power-chord token takes the root, the
+   fifth or the octave; a single-note token still takes only its exact
+   note; and a note that is none of them keeps the wrong-note hints.
    The targets alone are not enough: at the 0.22 gate YIN finds NO pitch
    in most strums. So these tokens read each window at 0.22 first and,
    only when that finds nothing, again at 0.45 (RNW_POWER_CLARITY). A

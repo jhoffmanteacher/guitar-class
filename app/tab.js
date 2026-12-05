@@ -353,9 +353,9 @@ function buildTab(spec, opts){
   /* controlsBelow (ca-21): a sight-reading tab is read
      and played FIRST, and ▶ Play tab is the answer key afterwards — so the
      Play / BPM / Coach row sits under the board instead of above it, where
-     it would be the first thing a student pressed. Per tab, opt-in; every other
-     tab keeps its controls on top. One builder, so both step renderers
-     (caStepHtml, renderTeacherActivityDetail) get it. */
+     it would be the first thing a student pressed. Per tab, opt-in; every
+     other tab keeps its controls on top. One builder, so both step
+     renderers (caStepHtml, renderTeacherActivityDetail) get it. */
   const ctrlTop = spec.controlsBelow ? '' : controlsHtml;
   const ctrlBottom = spec.controlsBelow ? controlsHtml : '';
   const paged = buildPagedTabBody(spec, opts);
@@ -386,12 +386,13 @@ function buildTab(spec, opts){
   return (hasRevealDelay && !(opts && opts.noRevealDelay)) ? wrapTabReveal(html, spec.revealDelay, keyPrefix) : html;
 }
 /* ── Strum pattern (a class-activity step's `strum` field, ca-46 —
-   the pattern drawn, with the chords named instead of showing tab). Each bar is eight slots, one per
-   eighth note (1 + 2 + 3 + 4 +): a down arrow, an up arrow, a faint dot
-   where the hand keeps moving but misses the strings, or nothing at all for
-   '-', a stop — the hand waits for the next 1 (no card uses it now: ca-47's
-   chunks are dots so the hand never stops). The chord name sits
-   over the first slot of its bar, the count under every slot.
+   the pattern drawn, with the chords named instead of showing tab). Each
+   bar is eight slots, one per eighth note (1 + 2 + 3 + 4 +): a down arrow,
+   an up arrow, a faint dot where the hand keeps moving but misses the
+   strings, or nothing at all for '-', a stop — the hand waits for the next
+   1 (no card uses it now: ca-47's chunks are dots so the hand never
+   stops). The chord name sits over the first slot of its bar, the count
+   under every slot.
      strum: { caption, caption_es, pattern: 'D.DU.UDU', bpm?,
               chords: { D5: { frets: [['A',5],['D',7],['G',7]], midi: [50,57,62] } },
               bars: ['D5', 'C5', …],         // one chord name per bar
@@ -432,7 +433,8 @@ function strumSequence(spec){
    started there would click with no Stop on screen. */
 const STRUM_METRO_BPM = 60;
 /* ▶ Play strum: a click on every beat from the button's data-clicks
-   count, every click the same like the Metronome's, and each down strum a little louder than each up strum.
+   count, every click the same like the Metronome's, and each down strum a
+   little louder than each up strum.
    A running Metronome stops when it starts (playSequence). */
 const STRUM_DOWN_GAIN = 1.25;
 const STRUM_UP_GAIN = 0.8;
@@ -541,12 +543,13 @@ function wrapTabReveal(html, sec, key){
 /* Arms every not-yet-revealed tab under root that's actually visible — called
    at the end of renderClassActivities(), from caRedrawOpenCard() on the one
    card it redraws, AND from caOnToggle() when a card opens. Focus-view step
-   navigation redraws the open card (alone), so returning to
+   navigation redraws only the open card, so returning to
    a step re-arms its tab and restarts its own countdown.
 
-   A tab inside a CLOSED accordion card is skipped here on purpose: the render pass writes every card's markup regardless of
-   which are open, so arming unconditionally started the countdown the
-   moment the page rendered, not when the student actually opened the card.
+   A tab inside a CLOSED accordion card is skipped here on purpose: the
+   render pass writes every card's markup regardless of which are open,
+   so arming unconditionally started the countdown the moment the page
+   rendered, not when the student actually opened the card.
    A student who opened a card more than revealDelay seconds after landing
    on the page found its tab already revealed — the "read the directions
    first" delay had silently expired while the card sat closed. caOnToggle()

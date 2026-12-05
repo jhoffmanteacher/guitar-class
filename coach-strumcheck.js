@@ -86,7 +86,8 @@ const SC_WIN_FRAC = 0.45;
    100). A re-strum of the same chord an eighth after the last lands on strings still ringing, so it raises the level less than a strum
    over silence. scHearStrum reads these from the check's state; every other game keeps CHK_ONSET_RATIO / CHK_HF_RATIO. 1.2 / 1.46
    before the pattern-shape grid; 1.15 / 1.3 with it (DETAILS section 23: the most right-player bars in the class room among settings
-   where nothing played and beats only pass 0 bars once the too-noisy gate has done its work; 1.1 / 1.2 let talking pass 3 of 40 bars). */
+   where nothing played and beats only pass 0 bars once the too-noisy gate has done its work; 1.1 / 1.2 let talking pass 3 of 40
+   bars). */
 const SC_ONSET_RATIO = 1.15;
 const SC_HF_RATIO = 1.3;
 /* THE GRID: the pattern's own shape (from Jonathan's three real takes; Claude outputs/strum-coach/DETAILS.md sections 20 and 22).

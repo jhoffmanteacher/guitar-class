@@ -1,10 +1,12 @@
 /* ══ ECHO — the site plays a short phrase, the student plays it back (step.drill, type 'echo') ═══════════
-   (ca-55.) The mic does not work in the teacher's room, so NOTHING here listens or grades: the student plays the phrase back in the gap the drill leaves, then
-   says how it went (Got it / Again / Next phrase). Nothing is saved: the phrase dots are on screen only, and the
-   step is ticked by the card's own Focus-view button, like every other drill step.
+   (ca-55.) The mic does not work in the teacher's room, so NOTHING here listens or grades: the student plays the
+   phrase back in the gap the drill leaves, then says how it went (Got it / Again / Next phrase). Nothing is saved:
+   the phrase dots are on screen only, and the step is ticked by the card's own Focus-view button, like every other
+   drill step.
 
    THE LADDER (start on short made-up D5 / C5 / G5 phrases that are NOT the song, then work up one step at a time
-   to the song's own strum patterns, so students end up practicing the verse and chorus patterns). Two kinds of phrase, in one list, easiest first:
+   to the song's own strum patterns, so students end up practicing the verse and chorus patterns). Two kinds of
+   phrase, in one list, easiest first:
      made-up   { pattern:'D.D.D.D.', bars:['D5','D5'], bpm:80 } — a strum pattern (the strum board's own format:
                eight slots a bar, D down, U up, . the hand misses, - it stops; strumSequence in app/tab.js) on
                the drill's `chords`, played by the SITE: the recorded guitar notes behind playNote, strummed, with

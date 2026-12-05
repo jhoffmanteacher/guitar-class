@@ -87,13 +87,13 @@ function fadeApply(root){
     btn.disabled = !(order.length ? order : sheet).some((s, i) => !fadeKept(i, p, n));   // nothing hidden on this time through: nothing to show
   }
 }
-/* THE LYRIC SHEET (it reads ca-54's verse-and-chorus sheet). The sheet names every chord change of every lap (14 names on that
-   sheet); each name takes the number of its change in the card's chord grid (fadeSheetGroups: the section's own
-   changes, counted the way the grid draws them, so lap 2 of the verse hides what lap 1 hides), and the rule above
-   hides it. A hidden name is its .pc-sheet-hit button (pcSheetDraw: one per name, over it) drawn as a blank paper box
-   (styles.css .pc-sheet-hit.fade-hid); the dot, the pill and "This bar" are never touched. The buttons come after
-   pdf.js draws, so pcSheetDraw calls fadeApply once they are there. Returns the change numbers (an array as long as
-   the grid's changes), or [] with no sheet drawn. */
+/* THE LYRIC SHEET (it reads ca-54's verse-and-chorus sheet). The sheet names every chord change of every lap (14
+   names on that sheet); each name takes the number of its change in the card's chord grid (fadeSheetGroups: the
+   section's own changes, counted the way the grid draws them, so lap 2 of the verse hides what lap 1 hides), and the
+   rule above hides it. A hidden name is its .pc-sheet-hit button (pcSheetDraw: one per name, over it) drawn as a
+   blank paper box (styles.css .pc-sheet-hit.fade-hid); the dot, the pill and "This bar" are never touched. The
+   buttons come after pdf.js draws, so pcSheetDraw calls fadeApply once they are there. Returns the change numbers
+   (an array as long as the grid's changes), or [] with no sheet drawn. */
 function fadeSheetGroups(L, map){
   const off = [], local = [];
   let total = 0;

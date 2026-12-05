@@ -25,7 +25,7 @@
                                uid (the teacher cannot list minutes/ itself),
                                through teacherPmWeeksGet (teacher-students.js),
                                one of the console's two reads under minutes/ (1cg).
-     minutes/{uid}/days/*      practice-minutes days, one read per
+     minutes/{uid}/days/*      (2026-11-14) practice-minutes days, one read per
                                progress uid beside its weeks, through
                                teacherAbsDaysGet (teacher-students.js, the
                                console's other read under minutes/, 1cg) over
@@ -39,13 +39,13 @@
                                one doc read per practice day: 60 students with
                                70 days each is 4,200 more reads per backup.
      issueReports/*            students' problem reports.
-     songRequests/*            students' song requests, id <uid>_<week>.
-     config/access             the outside accounts the teacher
+     songRequests/*            students' song requests (2026-11-13), id <uid>_<week>.
+     config/access             (2026-11-13) the outside accounts the teacher
                                allowed in, { allow: { uid: true } }; in the file
                                beside config/class.
-     accessRequests/*          "ask your teacher to let me in":
+     accessRequests/*          (2026-11-13) "ask your teacher to let me in":
                                name, email, when, status.
-     builtSongs/*              the built Play
+     builtSongs/*              (2026-11-16) the built Play
                                Along songs: title, artist, the audio's songFiles
                                entry (an id, bytes, SHA-256: never the sound) and
                                the chart (bars, sections, lyric lines).
@@ -80,7 +80,7 @@
        "builtSongsMeta": { "list": fields }, "songDrafts": { id: fields } }
    (builtSongsMeta holds its one doc under the key "list", as config holds "class" and "access"; its count is
    counts.builtSongsMeta, 0 or 1, and a refusal is named "builtSongsMeta/list" in notReadable.)
-   When this browser keeps Week-later check marks (teacher-spotcheck.js: they are not in the database
+   (2026-11-27) When this browser keeps Week-later check marks (teacher-spotcheck.js: they are not in the database
    yet), the file also holds them, after `collections`: "thisComputer": { "spotChecks": { kept, note, count,
    results: [ { uid, skill, day, at, result, period, list, ticked, by } ] } }. Not counted in counts; a restore puts
    them back into that localStorage key by hand (or into the class-database store, once there is one).

@@ -680,17 +680,19 @@ let optionalActivityIds = {};
    board — config/class.playAlongActivities, id -> true. The Songs page's
    Play Along list shows such a card whether or not its date has arrived;
    nothing else changes — it stays off In-Class Activities and it never
-   blocks (caIsVisible and caBlockers don't read this). See caIsPlayAlongOnly(). Cached like the other maps so a flaky
-   read doesn't empty the list a student was just using. */
+   blocks (caIsVisible and caBlockers don't read this). See
+   caIsPlayAlongOnly(). Cached like the other maps so a flaky read
+   doesn't empty the list a student was just using. */
 let playAlongActivityIds = {};
 /* Activities the teacher ticked "Keep in Today's activities" beside the
    release date on the console — config/class.keepTodayActivities, id -> true.
    A ticked card that is VISIBLE (caIsVisible: its date has arrived,
    assigned, not Hidden, not retired, given to this student) stays in the
-   Today group on the days after its release date, until it is unticked; renderClassActivities() reads it through
-   caKeptInToday(). It changes nothing else: caIsVisible, the blockers, the
-   hero rule and the board never read it. Off (absent) by default. Cached like
-   the other maps, so a flaky read does not drop the card out of Today. */
+   Today group on the days after its release date, until it is unticked;
+   renderClassActivities() reads it through caKeptInToday(). It changes nothing
+   else: caIsVisible, the blockers, the hero rule and the board never read it.
+   Off (absent) by default. Cached like the other maps, so a flaky read does
+   not drop the card out of Today. */
 let keepTodayActivityIds = {};
 /* Where each movable song lives, set by the console's "Move to Songs" /
    "Move to Class activities" buttons (config/class.songLibrary, id -> true
@@ -708,11 +710,12 @@ let classSongIds = {};
    config/class.activityPins, an ORDERED array of activity ids, at most
    CA_PINS_MAX: for cards reused on many days (the song play-along cards,
    ca-23), one click away without re-dating anything. A pin stands in for
-   the release date for THAT ROW ONLY: the card still has to be placed on the board, not Hidden, not
-   archived/deleted, and not an exit check (caPinReachable). It is not read
-   by caIsVisible or by any blocker rule, so a pin never puts a card on the
-   dated list, never counts as one of Today's activities and never gates anyone; it
-   writes no completion data. Cached like the other maps. */
+   the release date for THAT ROW ONLY: the card still has to be placed on
+   the board, not Hidden, not archived/deleted, and not an exit check
+   (caPinReachable). It is not read by caIsVisible or by any blocker rule,
+   so a pin never puts a card on the dated list, never counts as one of
+   Today's activities and never gates anyone; it writes no completion data.
+   Cached like the other maps. */
 let activityPins = [];
 const CA_PINS_MAX = 4;
 let saveTimer   = null;
@@ -746,7 +749,7 @@ function loadModuleData(num){
    Two of the biggest pieces of first-party JS are things most page loads
    never touch: coach.js (the games arcade and the Listening Coach, first
    needed on a click) and teacher.js (meaningful only with ?teacher).
-   Shipped before the auth wall could do anything, they would be most of the
+   Shipped before the auth wall could do anything, they would add to the
    wait on a school Chromebook's first visit, spent on code the student may
    never run.
 
@@ -781,7 +784,7 @@ function loadScriptOnce(src){
   });
   return _lazyScripts[src];
 }
-/* The files that make up the arcade script and the console script, in load order (each script is cut
+/* The files that make up the arcade script and the console script, in load order (each script was cut
    into parts by tools/split-site.mjs). tools/site-src.mjs reads these two
    lines, so each stays ONE line that starts the line, and neither name may appear in any other comment. */
 const COACH_JS_PARTS = ['coach-core.js', 'coach-score.js', 'coach-recordings.js', 'coach-hub.js', 'coach-chords.js', 'coach-chordcards.js', 'coach-ear.js', 'coach-strum.js', 'coach-runner.js', 'coach-noterunner.js', 'coach-more.js', 'coach-strumcheck.js'];
@@ -812,12 +815,12 @@ function coachOpenLazy(btn){
 }
 /* The header's Games button. It lives HERE, not in coach.js, for the same
    reason as coachOpenLazy: the button exists on every page load and coach.js
-   does not. Defined in coach.js, the first click on Games would throw a
-   ReferenceError — the global safety net puts up "Something went wrong",
-   and every later click throws silently (the banner shows once), so Games
-   looks dead until a reload. Opening goes through the
-   hash router, which loads coach.js and then calls openGamesScreen; closing
-   only happens with the screen open, by which point coach.js is loaded.
+   does not. Were toggleGames defined in coach.js, the first click on Games
+   would throw a ReferenceError — the global safety net puts up "Something
+   went wrong", and every later click throws silently (the banner shows
+   once), so Games looks dead until a reload. Opening goes through the hash
+   router, which loads coach.js and then calls openGamesScreen; closing only
+   happens with the screen open, by which point coach.js is loaded.
    checks.mjs 1u fails the push on any other inline handler in index.html
    that reaches into a lazily-loaded script. */
 function toggleGames(){
@@ -1013,8 +1016,8 @@ async function signOut(anyway){
   try { if(auth) await auth.signOut(); } catch(e){}
   /* Cleared again: the page is still this student's during the await above (20-80 ms), and anything still
      listening can write a session key in it. The live-quiz listener's first answer does (lq-q-opened,
-     live-quiz.js lqRoundOpenedAt): a student who signs out at once would leave that key for the next student
-     (tools/shared-chromebook-loop.mjs --seed=2 --case=28). */
+     live-quiz.js lqRoundOpenedAt): a student who signs out at once would leave that key for the next
+     student (tools/shared-chromebook-loop.mjs --seed=2 --case=28). */
   try { sessionStorage.clear(); } catch(e){}
   location.reload();
 }
@@ -1099,8 +1102,8 @@ const IS_LOCALHOST = ['localhost','127.0.0.1','[::1]'].includes(location.hostnam
    how a track's `anchor` (its first downbeat) gets measured — see
    SNIPPET_TRACKS. Deliberately NOT localhost-only, unlike the dev bypass and
    __forceGate: those hand out access, this shows a number. Gated to
-   localhost, the one measurement the feature still needs could not be
-   taken on the deployed site, which is where it is taken. A student cannot
+   localhost, it could not be used on the deployed site, where the
+   measurement is taken. A student cannot
    reach it without typing the query param. */
 /* Read from the hash's query part as well as location.search. This site is
    hash-routed, so the natural thing to type onto a URL that already ends in
@@ -1507,8 +1510,8 @@ function showPausedScreen(user){
    student's activities; on its own, none), the live quiz and the boards
    fail silently, and its work does not save.
 
-   No extra read at sign-in: the boot makes the same two reads in the same
-   order (loadProgress, then loadClassConfig, app/save.js), and
+   No extra read at sign-in: the boot makes only its usual two reads, in
+   their usual order (loadProgress, then loadClassConfig, app/save.js), and
    each records whether its failure was a rules refusal (progressLoadDenied,
    classConfigLoadDenied). accessRefusedAtBoot() then decides, before
    showApp: an account that is not a verified @seq.org address and had
@@ -1519,7 +1522,8 @@ function showPausedScreen(user){
    takes today's path), and no other error (offline, unavailable) counts:
    those take today's path too. Before the rules are pasted every read
    succeeds, so this changes nothing until then. (An extra probe read before
-   loadProgress shifts the boot's timing: tools/shared-chromebook-loop.mjs.)
+   loadProgress shifts the boot's timing:
+   tools/shared-chromebook-loop.mjs.)
 
    The screen: ask once (accessRequests/{own uid}, from the sign-in token's
    own name and email, which the rules compare), then "asked" with Check

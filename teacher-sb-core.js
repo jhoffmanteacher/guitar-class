@@ -4,8 +4,9 @@
    (search; All / Published / Drafts; "+ New song"). Right: the steps, Upload, Volume, Beat, Chart, Level,
    Preview, Publish. Upload and Volume are here, Beat in teacher-sb-beat.js (the sound measurements in
    teacher-sb-dsp.js), Chart and Level in teacher-sb-chart.js, Preview and Publish, the published
-   song's page (Edit, Unpublish, Delete), Export and the health line in teacher-sb-publish.js. A draft is seen by no student; Publish puts the song on the
-   Songs page (builtSongs/{id} and builtSongsMeta/list, the docs Manage → Built songs' Import writes too).
+   song's page (Edit, Unpublish, Delete), Export and the health line in teacher-sb-publish.js. A draft is seen by no
+   student; Publish puts the song on the Songs page (builtSongs/{id} and builtSongsMeta/list, the docs Manage → Built
+   songs' Import writes too).
 
    A DRAFT is songDrafts/{id} (firestore.rules "BUILT SONGS": teacher only; id 'sb-' + 12 lower-case letters
    and digits, the id the published song will keep). It is saved at every step ("saved just now"):
@@ -32,7 +33,8 @@
    UPLOAD: an mp3 only (its frame header is read: a 32, 44.1 or 48 kHz file, the rates LAME encodes at 192k), at
    most 6:00 (SB_MAX_SEC); a title and an artist the validator takes (builtSongCheck: 1-120 / 0-120 characters,
    no " — "). NOTHING goes to the store at this step but the draft itself: the original stays on Jonathan's Mac.
-   The chord chart can be given here too (pasted, or a text file), so every file goes in at once; it is kept as chart.text and read at step 4.
+   The chord chart can be given here too (pasted, or a text file), so every file goes in at once; it is kept
+   as chart.text and read at step 4.
    A new file picked later replaces the draft's audio; the beat is kept when the new length is within 0.05 s of
    the old one, else cleared. Pdfs of the chords and of the tab can be picked here and at step 4
    (teacher-sb-pdf.js): they stay in this tab and are never stored.
@@ -527,7 +529,8 @@ function teacherSbLeave(){
   if(sbWorker){ const w = sbWorker; sbWorker = null; if(w.sbStop) w.sbStop(); else { try{ w.terminate(); }catch(e){} } }   // sbStop settles its promise (SB-3)
   if(typeof sbPdfLeave === 'function') sbPdfLeave();
   /* SB-1: the saves that wait stop with the view (a write would stop at once: sbStopped); their edits stay marked in
-     memory. Coming back reads the store first (sbReadAt = 0; a read that lands while away leaves it 0), and that read saves them (teacherSbLoad). */
+     memory. Coming back reads the store first (sbReadAt = 0; a read that lands while away leaves it 0), and that
+     read saves them (teacherSbLoad). */
   for(const t of sbSaveTimers.values()) clearTimeout(t);
   sbSaveTimers.clear(); sbReadAt = 0;
 }
@@ -537,7 +540,7 @@ function sbStopSounds(){
   if(typeof sbPreviewStop === 'function') sbPreviewStop(false);   // the preview card's song (only that card's: never a global stopper)
 }
 function sbMemFor(id){
-  if(typeof sbPdfSync === 'function') sbPdfSync(id);   // the pdfs (teacher-sb-pdf.js) follow too, even with the view left
+  if(typeof sbPdfSync === 'function') sbPdfSync(id);   // the pdfs (teacher-sb-pdf.js) follow too, even with the view left (W10)
   if(typeof sbSheetSync === 'function') sbSheetSync(id);   // and the Lyrics sheet row's pdf (teacher-sb-sheet.js)
   if(sbMem.id === id) return;
   if(sbMem.level && sbMem.level.url){ try{ URL.revokeObjectURL(sbMem.level.url); }catch(e){} }
@@ -648,8 +651,8 @@ async function sbSaveUpload(goTo){
   }
   sbAutoLevel(keep);
 }
-/* Step 2 with the original mp3 in this tab and no current levelled copy: "Level it" starts by itself. Once per file in this tab: a levelling that failed waits for the button. `keep`: a line to keep on screen
-   (sbRunLevel). */
+/* Step 2 with the original mp3 in this tab and no current levelled copy: "Level it" starts by itself. Once per file in
+   this tab: a levelling that failed waits for the button. `keep`: a line to keep on screen (sbRunLevel). */
 const sbAutoLevelTried = new Set();
 function sbAutoLevel(keep){
   const d = sbDraft();
@@ -966,9 +969,10 @@ function sbStopTen(){
   sbPlayer = null;
 }
 
-/* ── Clear this step. Volume: the levelled copy, the measurements and the pitch go (the copy is deleted from songFiles after the
-   draft no longer names it; never one a built song plays); the beat is kept, since the same mp3 levelled again has
-   the same length. Beat: bar 1, the tempo, the pins and the taps go. Chart: the grid, the sections and the level go;
+/* ── Clear this step. Volume: the levelled copy, the measurements and the pitch go (the copy is deleted from
+   songFiles after the draft no longer names it; never one a built song plays); the beat is kept, since the same mp3
+   levelled again has the same length. Beat: bar 1, the tempo, the pins and the taps go. Chart: the grid, the
+   sections and the level go;
    the pasted text stays. The title, the file's facts and the other steps stay. One OK / Cancel, as Delete draft. ── */
 async function sbClearStep(which){
   const d = sbDraft();
@@ -987,7 +991,8 @@ async function sbClearStep(which){
     : Object.assign({}, d, { beat: null, step: 3 });
   const ok = await sbWriteDraft(id, next);
   if(!ok) return;
-  /* The step's own state (taps, the chart's view and undo) goes once the draft is cleared, never before (a refused Clear left the Chart step on its paste view over a draft that still has its bars). */
+  /* The step's own state (taps, the chart's view and undo) goes once the draft is cleared, never before (a refused Clear
+     left the Chart step on its paste view over a draft that still has its bars). */
   if(bt){ bt.taps = []; bt.fit = null; bt.drift = null; }
   if(st){ st.view = 'paste'; st.sel = null; st.undo = []; st.text = null; }
   if(which === 'volume'){ if(sbMem.id === id){ sbMem.level = null; sbMem.failed = null; } sbStepOn = 2; }

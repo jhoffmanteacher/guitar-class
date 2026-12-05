@@ -30,9 +30,10 @@
    (one period: under All the view asks for one), the teacher's own account left out: every student who can be
    drawn, ordered by how many checks they have had (Held or Not yet; a Skip is not a check), fewest first, ties in a
    random order; the first TEACHER_SPOT_MAX (8) of them, one row each, so no student is in a list twice. For each, one
-   of their playable ticked skills, and a DIFFERENT skill on every row whenever their skills allow it: taken in list order, each student gets the first skill in their own order (the pair checked
-   least, then the skill checked least across the class, then random) that no row has yet, an earlier row moving to
-   another of its skills when that frees one, so the first 3 or 5 rows have as many different skills as they can.
+   of their playable ticked skills, and a DIFFERENT skill on every row whenever their skills allow it: taken in
+   list order, each student gets the first skill in their own order (the pair checked least, then the skill
+   checked least across the class, then random) that no row has yet, an earlier row moving to another of its
+   skills when that frees one, so the first 3 or 5 rows have as many different skills as they can.
    Only a student left with nothing free repeats a skill (their pair checked least). The seed is the day, the period and the draw number, and the list is
    KEPT (STORAGE) the first time it is drawn that day, so a reload the same day shows the same list; "Draw again"
    draws the next number. The size control (3 / 5 / 8, default 5, remembered per browser) shows the first 3, 5 or 8
@@ -40,7 +41,7 @@
    period changed, removed) is not drawn.
 
    STORAGE (TEACHER_SPOT_STORE: the adapter, the only code that touches where results live). No place the teacher
-   can write today fits (firestore.rules): progress/{uid} is never written by the console (CLAUDE.md
+   can write today (2026-11-27) fits (firestore.rules): progress/{uid} is never written by the console (CLAUDE.md
    "Never"); config/class is read by every student, so per-student results there would show; config/access holds
    only the allow list; accessRequests, songRequests and the live-quiz answers take only a status, a note or a
    delete; songDrafts is the Song builder's own store (it lists every doc in it as a draft); every other teacher

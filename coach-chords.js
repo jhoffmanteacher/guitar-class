@@ -944,12 +944,12 @@ function ccHoldFinal(c){
 
 /* POWER CHORD SWITCH GRADES THE CHORD, NOT THE TIMING: the right chord played at any time before the switch is correct; being on
    time belongs to an activity that teaches tempo and rhythm. For Power Chord Switch only, this replaces the nearest-strum rule. A
-   change's SPAN runs from `win` before it (the early allowance every rule has had: half a beat, at most half the gap between changes) to the next change; the last
-   one's ends where its chord's time ends. ANY strum in the span that reads as the new chord (ccToneOk; a strum with no
-   pitch never does, and 1 or 2 readings must be half the new chord's notes: rule A) makes the change right at once, however early or late. A strum that reads as another chord is held, never shown: a
-   later right strum still wins. Only when the span ends is a change wrong (strums heard, none right) or missed (none heard). One strum is
-   credited to one change at most (the earliest it passes), and a strum credited to a change gives no other change a wrong chord: an early
-   strum of the next chord never turns the current one wrong.
+   change's SPAN runs from `win` before it (the early allowance every rule has had: half a beat, at most half the gap between changes) to
+   the next change; the last one's ends where its chord's time ends. ANY strum in the span that reads as the new chord (ccToneOk; a strum
+   with no pitch never does, and 1 or 2 readings must be half the new chord's notes: rule A) makes the change right at once, however early
+   or late. A strum that reads as another chord is held, never shown: a later right strum still wins. Only when the span ends is a change
+   wrong (strums heard, none right) or missed (none heard). One strum is credited to one change at most (the earliest it passes), and a
+   strum credited to a change gives no other change a wrong chord: an early strum of the next chord never turns the current one wrong.
    Change Up keeps the nearest-strum rule: its score is the tempo at which 85% of changes are right, so it is about changing in time.
    tools/mic-sim/change-window.mjs (the 33 real takes, 315 changes): right / wrong / no strum 166 / 114 / 35 under the nearest rule; the
    numbers for this rule are in WORKFLOW.md, "Power Chord Switch: where we stopped". */
@@ -1281,7 +1281,8 @@ function ccRenderDone(){
   const silentStop = !!cc.silentStop && ok === 0 && off === 0 && !noneReached && !firmer;   // ok / off > 0 means a strum WAS graded (never in a real silent game)
   const stoppedClean = allReachedRight && !noneReached && r < 0.85;     // the headline and advice only below 85%: from there on the "great" screen is right
   /* Change Up's step up / down: 10, or what is left to its top / lowest tempo when that is less (5 at 135 and at 45, since the setup moves in 5s).
-     The advice line and the two step buttons name it, because ccAgain(10) / ccAgain(-10) clamp: "try it 10 BPM faster" at 135 would go to 140.
+     The advice line and the two step buttons name it, because ccAgain(10) / ccAgain(-10) clamp: "try it 10 BPM faster" at 135 would go to
+     140.
      Power Chord Switch has its own row and step (ccDoneUpBpm) and does not read these. */
   const cuUp = Math.min(10, CC_BPM_MAX - cc.bpm), cuDown = Math.min(10, cc.bpm - CC_BPM_MIN);
   let verdict, advice;

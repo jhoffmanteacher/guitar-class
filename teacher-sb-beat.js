@@ -249,7 +249,8 @@ function sbBeatPlay(from, withClicks){
   bt.raf = requestAnimationFrame(loop);
 }
 /* The card's own click (pcClick, app/cards.js) on every counted beat (every eighth in 6/8), each scheduled once it
-   is under 100 ms away, with the card's latency (snipLatency). Every click the SAME tone, beat 1 included: here the clicks check the grid against the record, not count the bar. The students' card keeps its accent. */
+   is under 100 ms away, with the card's latency (snipLatency). Every click the SAME tone, beat 1 included: here the
+   clicks check the grid against the record, not count the bar. The students' card keeps its accent. */
 function sbScheduleClicks(a){
   const d = sbDraft(), beat = sbBeatOf(d), bt = sbBt;
   if(!beat || a.paused || typeof getAudioCtx !== 'function' || typeof pcClick !== 'function') return;

@@ -52,7 +52,8 @@ function micRecOpen(){
 }
 function micRecShouldAsk(){ return micRecOpen() && micRecAnswer() === ''; }
 function micRecWanted(){ return micRecLocal() || (micRecOpen() && micRecAnswer() === 'yes'); }
-/* LOCAL RECORDING MODE (a teacher account never records, a student account keeps one take per game). Only on the site served from this computer (the host is exactly localhost, 127.0.0.1
+/* LOCAL RECORDING MODE (a mock site to record many takes on: on the real site a teacher account never records and a
+   student account keeps one take per game). Only on the site served from this computer (the host is exactly localhost, 127.0.0.1
    or [::1]) AND signed in with the dev-bypass button: every listening round records (no question, no class switch, no counter, no
    Firestore), the usual red label shows, and each take is offered as two files, a .wav (the same 24 kHz 16-bit mono the site uploads)
    and a .json (the take document the site would write, without uid and name), named take-<game>-<YYYYMMDD-HHMMSS>, behind two links

@@ -644,7 +644,7 @@ function renderPills(moduleNum){
   const sets = SETS.filter(w=>w.moduleNum===moduleNum);
   // 4+ sets: compact the buttons so they still fit on one rail row
   c.classList.toggle('wp-many', sets.length>3);
-  // 3+ sets: each button shows just the set's NUMBER, in both languages
+  // 3+ sets: each button shows just the set's NUMBER, in both languages.
   // Measured at 1366×657: "Unidad 3" needs ~70px, so three or
   // four Spanish buttons wrapped the 219px row onto a second line, and so
   // did three English ones as soon as a set showed its "· 3/7" — the row
@@ -778,7 +778,7 @@ window.addEventListener('pagehide', function(){ if(_dirtyKeys.size){ clearTimeou
    A save already on its way when the Wi-Fi comes back has taken the dirty set with it, so there is nothing to
    re-arm YET: if that save then fails (it started offline; it may be the last automatic retry, which ends in
    "Not saving"), it puts its categories back, and they are re-armed here once it has settled (_flushP never
-   rejects). tools/save-loop.mjs covers this case (the K-online-retry entry). */
+   rejects). tools/save-loop.mjs covers this case (L6, the old K-online-retry entry). */
 window.addEventListener('online', function(){
   if(!currentUser) return;
   if(_dirtyKeys.size){ queueSave(); return; }
@@ -1210,11 +1210,12 @@ function routeExploreHash(){
   // must fall through untouched — otherwise it would close every explore
   // panel + search out from under whatever the student was reading.
   if(!EXPLORE_HASHES.includes(h)) return;
-  /* Keep practicing / Daily Review are folded into My progress — kept in EXPLORE_HASHES only so an
-     old bookmark or Journey link still resolves, onto the merged page
-     instead of a retired standalone one. Canonicalized before everything
-     below (the gate check, the dedup guard, the scroll stash) so either
-     alias behaves exactly like a #my-progress visit. */
+  /* Keep practicing / Daily Review are folded into My progress — kept in
+     EXPLORE_HASHES only so an old bookmark or Journey link still
+     resolves, onto the merged page instead of a retired standalone one.
+     Canonicalized before everything below (the gate check, the dedup
+     guard, the scroll stash) so either alias behaves exactly like a
+     #my-progress visit. */
   if(h === '#keep-practicing' || h === '#daily-review'){
     h = '#my-progress';
     full = '#my-progress';
@@ -1488,9 +1489,10 @@ function toggleStepFold(btn){
    these sets (`${set}-b-sec{gi}-{i}`) is a post-filter index — so a copy edit
    to the title alone would shift every later section's namespace by one,
    quietly moving students' done-marks, MC picks and written responses onto
-   the wrong steps. The title is free to change. The title clause stays as a backstop for a section that somehow
-   ships without the tag; checks.mjs (1r) fails the push when the tag and the
-   title disagree in either direction, so the two can't drift apart. */
+   the wrong steps. The title is free to change. The title clause stays as a
+   backstop for a section that somehow ships without the tag; checks.mjs (1r)
+   fails the push when the tag and the title disagree in either direction, so
+   the two can't drift apart. */
 function isTuningWarmupSection(sec, moduleNum){
   if(moduleNum === 1) return false;
   return sec.kind === 'tuning-warmup' || sec.title === 'Warm-up — tuning check (Module 1)';

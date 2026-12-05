@@ -62,10 +62,11 @@ function teacherActivityForStudent(a, uid, cfg){
   return !Object.keys(who).length || who[uid]===true;
 }
 /* The board's Who picker list: one checkbox per student, by period. Drawn
-   only while that card's picker is open (boardWhoOpen) — closed, it would be ~60
-   checkboxes on every card that nobody can see, rebuilt on every repaint
-   and every minute's refresh. Opening one fills it in place (the toggle
-   listener in showTeacherApp); a repaint redraws an open one in full. */
+   only while that card's picker is open (boardWhoOpen) — closed, it would
+   be ~60 checkboxes on every card that nobody can see, rebuilt on every
+   repaint and every minute's refresh. Opening one fills it in place (the
+   toggle listener in showTeacherApp); a repaint redraws an open one in
+   full. */
 function teacherWhoBoxesHtml(a, cfg){
   const picked=teacherActivityStudents(a.id,cfg);
   const arch=cfg.archived||{};
@@ -293,9 +294,9 @@ function teacherConfigAt(obj, path) {
    map compares by its keys sorted: Firestore hands keys back sorted while
    this tab's copy keeps the order they were ticked in, and plain
    JSON.stringify calls {u9,u1} and {u1,u9} different, so a Required click
-   would be refused as "stale" over nothing. Arrays keep their order. `undefined` —
-   the cell was absent — is its own case, so it can't equal another absent
-   value by accident. */
+   would be refused as "stale" over nothing. Arrays keep their order.
+   `undefined` — the cell was absent — is its own case, so it can't equal
+   another absent value by accident. */
 function teacherConfigCanon(v) {
   if (v === null || typeof v !== 'object') return JSON.stringify(v);
   if (Array.isArray(v)) return '[' + v.map(teacherConfigCanon).join(',') + ']';
@@ -389,8 +390,8 @@ function teacherConfigSaveFailed(e, msg, opts) {
    screen stays up while the config re-reads, and the scroll is put back after
    the swap: painting the one-line "Loading…" box first would shrink the page,
    so the browser would throw the teacher back to the top on every click (the
-   board does the same, renderTeacherActivities). data-tview marks whose table it is, because both
-   views share .tg-table. */
+   board does the same, renderTeacherActivities). data-tview marks whose table
+   it is, because both views share .tg-table. */
 function renderTeacherGames(){
   const box=document.getElementById('t-grid-container');
   if(!box.querySelector('[data-tview="games"]')) box.innerHTML='<div class="t-loading">Loading game settings…</div>';

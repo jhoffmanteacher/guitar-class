@@ -120,7 +120,8 @@ function renderTeacherViewSongs(){
     if(teacherView!=='tsongs') return;   // switched views mid-flight
     if(!cfg) return;                     // superseded by a newer read
     const raw=songs.find(a=>a.id===teacherViewSongId);
-    /* A failed read is {}: every song would show "Teacher only" with its two buttons worked out from nothing. A card already up keeps playing; only its share row says so. */
+    /* A failed read is {}: every song would show "Teacher only" with its two buttons worked out from nothing. A card
+       already up keeps playing; only its share row says so. */
     if(!teacherClassConfigReadOk){
       const line='<div class="t-loading">Could not read the class settings — check your connection and reload. Nothing below would be accurate, so it isn\'t shown.</div>';
       const up=box.querySelector('[data-tvs]'), ctl=up && up.dataset.tvs===raw.id && box.querySelector('[data-tvs-ctl]');

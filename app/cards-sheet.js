@@ -626,9 +626,9 @@ function pcSheetStrip(st, loc, barsIn){
     cells.forEach((c, i) => { c.classList.toggle('strum', !!marks[i]); c.querySelector('.pc-strip-ch').textContent = marks[i] || ''; });
   }
   /* Lit on the BEAT only: no "+" cell is ever lit. The cell stays .now through its "+", but it SHOWS lit only as
-     long as the sheet's dot stays filled (so the box and the dot look like one flash). The same length, pcSheetSolidSec, restarted on every
-     new beat, in the same frame as the dot's (pcFrame paints the dot, then this). On a 6/8 track each of the six is a
-     "beat" here, restarted on every eighth with that same length. */
+     long as the sheet's dot stays filled (so the box and the dot look like one flash). The same length,
+     pcSheetSolidSec, restarted on every new beat, in the same frame as the dot's (pcFrame paints the dot, then
+     this). On a 6/8 track each of the six is a "beat" here, restarted on every eighth with that same length. */
   const now = sub === 3 ? e8 - bar * bpb * 3 : (beat - bar * bpb) * 2;
   const beatKey = loc.si + ':' + loc.rep + ':' + (sub === 3 ? e8 : beat);
   const fresh = st.stripBeat !== beatKey;
@@ -682,23 +682,24 @@ function pcSheetStarted(st){
   pcSheetScroll(st, paper, pcFollowPlan(line, true), false);
 }
 /* THE SHEET'S TOP: the page scrolls as far as it can to show what is coming
-   next, not just two lines at a time. The line being played sits as high as it can: 12 px under the
-   sticky bars (the In class page's bar, "This bar"), with everything below
-   it on screen the music still to come. Near the end of the sheet the
-   scroll box's end stops it: the line just sits lower. A start (Play, a
-   section button, a chord tap) only brings its line on screen, so the
-   card's own controls stay in view for the count-in; from the next line on,
-   each line goes to the top.
-   WHEN: the highlights must not trail the strip's cell. The scroll to a line is made BEFORE
-   its first beat: when the look-ahead T (PC_SHEET_FOLLOW_AHEAD real seconds
-   before the beat is heard) reaches it, and not before the dot is on the
-   last chord of the line being played (so every chord name is on screen
-   when it is heard). One smooth scroll, one line's height, finished before
-   the beat: the new line stands still when its first beat lights the dot,
-   the marked chord name and "This bar" in the same frame. A scroll that
-   started ON the beat would let the dot and the marked name ride up the
-   screen for 7 to 10 frames after the strip's cell had lit. The line ending leaves the screen in its
-   last moment instead.
+   next, not just two lines at a time. The line being played sits as high
+   as it can: 12 px under the sticky bars (the In class page's bar, "This
+   bar"), with everything below it on screen the music still to come. Near
+   the end of the sheet the scroll box's end stops it: the line just sits
+   lower. A start (Play, a section button, a chord tap) only brings its
+   line on screen, so the card's own controls stay in view for the
+   count-in; from the next line on, each line goes to the top.
+   WHEN: the highlights must not trail the strip's cell. The scroll to a
+   line is made BEFORE its first beat: when the look-ahead T
+   (PC_SHEET_FOLLOW_AHEAD real seconds before the beat is heard) reaches
+   it, and not before the dot is on the last chord of the line being
+   played (so every chord name is on screen when it is heard). One smooth
+   scroll, one line's height, finished before the beat: the new line
+   stands still when its first beat lights the dot, the marked chord name
+   and "This bar" in the same frame. A scroll that started ON the beat
+   would let the dot and the marked name ride up the screen for 7 to 10
+   frames after the strip's cell had lit. The line ending leaves the
+   screen in its last moment instead.
    - A scroll longer than PC_SHEET_SMOOTH_LINES of the line's own height (the
      first after a start, the top of the next column of a two-column sheet,
      a page above) is an instant jump at that moment: a smooth one that long

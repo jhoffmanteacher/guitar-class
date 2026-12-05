@@ -309,9 +309,10 @@ function printActivity(ev, id){
   const card = document.querySelector(`.ca-card[data-id="${CSS.escape(id)}"]`);
   if(!card) return;
   const wasOpen = card.open;
-  // A card may be nested inside the Unfinished or Completed fold, either of which has to
-  // be open too, or a closed <details> renders none of its content for
-  // print. The Today hero has neither ancestor, so this is a no-op for it.
+  // A card may be nested inside the Unfinished or Completed fold, either of
+  // which has to be open too, or a closed <details> renders none of its
+  // content for print. The Today hero has neither ancestor, so this is a
+  // no-op for it.
   const group = card.closest('.ca-finished-group, .ca-todo-group');
   const groupWasOpen = group ? group.open : null;
   if(group) group.open = true;
@@ -410,11 +411,12 @@ function caOnToggle(details){
 }
 /* The In class page's sticky bar. The Modules view has a similar one (module
    name, "Step n of m", the view switch); an open activity card would scroll
-   its own title and progress dots off the top by Step 2. While a card is open the
-   bar swaps its "In class" title for that card's name (a button: tap it to
-   get back to the card's top) and "n of m done"; closed, the title comes
-   back. Net zero height — index.html's #ca-page-title / #ca-bar-open are
-   the two halves, styles.css .ca-screen .page-topbar pins the bar.
+   its own title and progress dots off the top by Step 2. While a card is
+   open the bar swaps its "In class" title for that card's name (a button:
+   tap it to get back to the card's top) and "n of m done"; closed, the
+   title comes back. Net zero height — index.html's #ca-page-title /
+   #ca-bar-open are the two halves, styles.css .ca-screen .page-topbar
+   pins the bar.
    A Focus card's step buttons are not in the bar (a named row under it,
    caStepRowHtml); every card's bar carries the practice-minutes strip before
    the tools. */
@@ -597,11 +599,11 @@ function caFullBtnHtml(){
   return `<button type="button" class="ca-bar-full" onclick="caToggleFullscreen()" title="${escAttr(on ? lab : t('ca.fullTitle'))}">`
     + `${on ? CA_FULL_ICON_OFF : CA_FULL_ICON_ON}<span class="ca-bar-full-lab">${escHtml(lab)}</span></button>`;
 }
-/* A play-along opens in full screen (every play-along card, from In-Class Activities, the Songs page, a pin or a Level up). Called from
-   the TAP that opens it (caCardMarkOpening, songsHubOpenCard, caOpenPin, caOpenLinkedCard): the browser enters full
-   screen only inside a tap, so a reload or a deep link still opens in the normal window. Any other kind of card,
-   the console preview and a browser that can't do it: nothing. Leaving is by the button, Esc, All activities,
-   or any route off In class, the browser's Back included (syncExploreNav, app/shell.js).
+/* A play-along opens in full screen (every play-along card, from In-Class Activities, the Songs page, a pin or a
+   Level up). Called from the TAP that opens it (caCardMarkOpening, songsHubOpenCard, caOpenPin, caOpenLinkedCard):
+   the browser enters full screen only inside a tap, so a reload or a deep link still opens in the normal window.
+   Any other kind of card, the console preview and a browser that can't do it: nothing. Leaving is by the button,
+   Esc, All activities, or any route off In class, the browser's Back included (syncExploreNav, app/shell.js).
    The same taps are a practice card's OPEN for the usage counts (caCountCardOpen): counted here, so a
    reload or a deep link, which never comes through here, is never counted. */
 function caSongFullscreen(a){
@@ -635,7 +637,8 @@ document.addEventListener('fullscreenchange', () => { caSyncTopbar(); });
    gets a little more, up to the cap. Re-measured on resize because the
    fullscreenchange event can land before the window has finished growing. */
 function caSyncFullZoom(){
-  /* An open Focus step already uses the whole width (body.ca-wide), so full screen gives it the browser's height and no zoom:
+  /* An open Focus step already uses the whole width (body.ca-wide), so
+     full screen gives it the browser's height and no zoom:
      zooming a full-width column would push it off the right edge. */
   const z = document.body.classList.contains('ca-full') && !document.body.classList.contains('ca-wide')
     ? Math.min(2, Math.max(1, document.documentElement.clientWidth / 1000)) : 1;
@@ -660,9 +663,10 @@ function caSyncSolo(card){
   body.querySelectorAll('.ca-solo-card, .ca-solo-path').forEach(el => el.classList.remove('ca-solo-card', 'ca-solo-path'));
   const on = !!(card && body.contains(card));
   screen.classList.toggle('ca-solo', on);
-  /* A card open = the site header and the left menu fold away, full screen or
-     not; styles.css body.ca-fold. Full screen on top of that also scales the
-     activity up (body.ca-full, caSyncFullZoom), and only then. */
+  /* A card open = the site header and the left menu fold away, full
+     screen or not; styles.css body.ca-fold. Full screen on top of that
+     also scales the activity up (body.ca-full, caSyncFullZoom), and only
+     then. */
   document.body.classList.toggle('ca-fold', on);
   document.body.classList.toggle('ca-full', on && caFullscreenNow());
   /* An open Focus ladder past its path picker fills the screen:
@@ -841,8 +845,9 @@ function caToggleComplete(id){
   }
   /* Marking complete closes the card (it would otherwise stay open and drop
      into the Completed fold, with the sticky bar still reading "0 of 7 done"
-     and nothing saying what came next), the page goes to the top — where Today's activity already
-     shows the next thing, or the caught-up card — and a toast says so.
+     and nothing saying what came next), the page goes to the top — where
+     Today's activity already shows the next thing, or the caught-up card
+     — and a toast says so.
      caOpenId = null also clears the sticky bar and the card's hash. */
   caOpenId = null;
   renderClassActivities();
@@ -1138,7 +1143,7 @@ function caIsSongCard(a){
 function caIsLibraryCard(a, over){
   if(!caIsSongCard(a)) return false;
   /* A built song (an 'sb-' id, app/builtsongs.js) is always on the Songs page: no config/class.songLibrary entry
-     moves it to Class activities. */
+     moves it to Class activities (Songs page only until the board part is built). */
   if(isBuiltSongId(a.id)) return a.library === true;
   const m = over || songLibraryIds;
   return typeof m[a.id] === 'boolean' ? m[a.id] : a.library === true;

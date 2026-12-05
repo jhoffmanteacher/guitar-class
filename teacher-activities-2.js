@@ -505,11 +505,12 @@ async function teacherSetActivityTitle(id, value){
    the detail page so it can be read (and pasted by hand) as well as copied. */
 const linkRow=a=>`<div class="tg-note">Student link: <code>${escHtml(activityStudentLink(a.id))}</code> `
   +`<button class="tg-seg-btn t-act-link" data-copy-activity-link data-id="${escAttr(a.id)}">Copy link</button></div>`;
-/* Done | Not done, side by side, for one activity or exit check. Same done test as the table under it —
-   classActivities[id], or for an exit check a turned-in result — and it
-   follows the console's period filter like every other view. A cleared
-   student is still not done; the tag says why they aren't blocked. The
-   period tag shows only on All, where the classes are mixed. */
+/* Done | Not done, side by side, for one activity or exit check. Same done
+   test as the table under it — classActivities[id], or for an exit check a
+   turned-in result — and it follows the console's period filter like every
+   other view. A cleared student is still not done; the tag says why they
+   aren't blocked. The period tag shows only on All, where the classes are
+   mixed. */
 function teacherDoneRollHtml(a, students, isDone){
   if(!students.length) return '';
   isDone=isDone||(s=>(s.classActivities||{})[a.id]===true);
@@ -1061,9 +1062,9 @@ async function teacherSetActivityPin(id, state){
      retype the day as 25    -> change 2026-10-02, then 2026-10-25
      retype the year as 2027 -> change 0002-10-12, 0020-10-12, 0202-10-12,
                                 then 2027-10-12
-   Each of those would be a write. 2026-10-02 and 0002-10-12 are in the past, so a
-   scheduled card would go LIVE for students mid-keystroke, and the repaint after
-   that write would throw away the box being typed in.
+   Each of those would be a write. 2026-10-02 and 0002-10-12 are in the past,
+   so a scheduled card would go LIVE for students mid-keystroke, and the
+   repaint after that write would throw away the box being typed in.
 
    So a typed date is saved once — on Enter or on leaving the box — and a
    year more than one away from this one is refused (the box goes back to the
