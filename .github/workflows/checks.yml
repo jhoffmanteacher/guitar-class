@@ -24,6 +24,13 @@
 # switch to the panel already open (stay-proof.mjs), a recorded take's clock
 # (mic-sim/micrec-clock.mjs) and the teacher console when its first reads fail
 # (console-load-loop.mjs, 160 cases, about 12 s); each takes seconds.
+# Since 2026-12-05 also five tests that ran nowhere and had rotted unseen (two
+# of them crashed or failed on code that had moved on): Hear It First's engine
+# (trainer-sim.mjs, about 6 s), the Song builder's closed loops
+# (built-song-loop.mjs and sb-draft-loop.mjs, about 8 s each) and a press at a
+# Metronome count (metro-press-sim.mjs, about 20 s) in this job, and a Focus
+# step tap against a full render (focus-tap-diff.mjs, about 2.5 minutes) in its
+# own job, `focus-tap`, so this one stays quick.
 # (remove-one-sim and the live-changes / live-hilo / live-saw sims are not here:
 # checks.mjs runs them, in the job above.) On GitHub they run after EVERY push,
 # so a change that touched one of those areas without its proof being run is
@@ -183,6 +190,34 @@ jobs:
       - name: The teacher console when its first reads fail (tools/console-load-loop.mjs)
         if: always()
         run: node tools/console-load-loop.mjs
+      - name: Hear It First's engine and its simulated learners (tools/trainer-sim.mjs)
+        if: always()
+        run: node tools/trainer-sim.mjs
+      - name: The Song builder to a student's card, on generated songs (tools/built-song-loop.mjs)
+        if: always()
+        run: node tools/built-song-loop.mjs
+      - name: The Song builder's edits against its own re-read and store (tools/sb-draft-loop.mjs)
+        if: always()
+        run: node tools/sb-draft-loop.mjs
+      - name: A speed or Guitar press at a Metronome count keeps every click (tools/metro-press-sim.mjs)
+        if: always()
+        run: node tools/metro-press-sim.mjs
+
+  # A Focus step tap redraws the open card alone: the page must then be byte for byte a full render
+  # (tools/focus-tap-diff.mjs, 3,806 taps, about 2.5 minutes), beside `proofs` so that job stays quick.
+  focus-tap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: site-checks-focus-tap-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - name: A Focus step tap against a full render (tools/focus-tap-diff.mjs)
+        run: node tools/focus-tap-diff.mjs
 
   lint:
     runs-on: ubuntu-latest

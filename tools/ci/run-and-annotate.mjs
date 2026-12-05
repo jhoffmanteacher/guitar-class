@@ -2,7 +2,8 @@
 /* Runs one slow browser tool on GitHub and makes its result readable without logging in (2026-11-13).
 
    .github/workflows/browser.yml runs tools/smoke.mjs, slow-load.mjs, update-reload-loop.mjs,
-   playalong-loop.mjs and speed-ladder-loop.mjs through this. GitHub's public API does not serve a
+   playalong-loop.mjs and speed-ladder-loop.mjs through this, and since 2026-12-05 remove-one-smoke.mjs,
+   song-files-e2e.mjs, mic-old-takes-proof.mjs and trainer-e2e.mjs. GitHub's public API does not serve a
    job's log text, but it does serve the job's check-run annotations. So this wrapper:
      - runs the command, passing its output through unchanged, and also writes it all to --log;
      - on success, prints ONE `::notice` line: the tool's summary line(s) (--summary picks them);
@@ -11,8 +12,9 @@
          2. the last --tail lines of the output (default 40), folded into one annotation with %0A;
      - writes the same text to the job summary page ($GITHUB_STEP_SUMMARY) when GitHub provides one;
      - exits with the tool's own exit code (1 when the tool was stopped by a signal).
-   The five tools share one meaning for their exit codes: 0 passed, 1 a check failed, 2 could not run
-   (bad arguments, no Chrome, nothing walked), 3 the tool's own watchdog stopped a hung run.
+   The tools share one meaning for their exit codes: 0 passed, 1 a check failed, 2 could not run
+   (bad arguments, no Chrome, nothing walked), 3 the tool's own watchdog stopped a hung run (the four of
+   2026-12-05 use 0, 1 and 2; song-files-e2e also 3).
 
    --deadline <minutes>: if the tool is still running then, it is stopped (SIGTERM, then SIGKILL after
    15 s) and reported as failed with its last lines. Set it a few minutes below the job's

@@ -1,13 +1,22 @@
 # The slow browser tests, on GitHub's computers instead of the Mac (2026-11-13).
 #
 # Each push to main runs tools/smoke.mjs in English as five jobs side by side, one
-# per area (the areas in the header of tools/smoke.mjs). Four slower tools run
-# only when the push changed the files they guard:
+# per area (the areas in the header of tools/smoke.mjs). Beside them, the `tools`
+# job (2026-12-05) runs three quick walks that ran nowhere before and had rotted
+# unseen: tools/remove-one-smoke.mjs (Start over / Delete in the console, about
+# 5 s), tools/song-files-e2e.mjs (a private song and two built songs from the
+# console to a student's card, about 70 s; it needs ffmpeg) and
+# tools/mic-old-takes-proof.mjs (the console's "Delete recordings older than 30
+# days", about 12 s). Five slower tools run only when the push changed the files
+# they guard:
 #   tools/slow-load.mjs           index.html, sw.js, app/boot.js, app/start.js
 #   tools/update-reload-loop.mjs  sw.js, app/start.js, app/boot.js, teacher-core.js
 #   tools/playalong-loop.mjs      app/cards.js, app/cards-sheet.js, app/cards-loop.js, app/cards-views.js, app/snippets.js, class-activities.js
 #   tools/speed-ladder-loop.mjs   the same files as playalong-loop (2026-11-26: playalong-loop leaves the ca-54 speed
 #                                 ladder to it since 2026-11-25; about 5 minutes, the audio plays in real time)
+#   tools/trainer-e2e.mjs         trainer-*.js, coach-core.js, app/save.js, app/start.js, app/boot.js, index.html
+#                                 (2026-12-05: the hidden "Hear It First" trainer with a fake guitar, about 5 minutes,
+#                                 the plucks play in real time; its cloud-save checks had been red since 2026-11-26)
 # (and each when its own tool file, or this workflow, or tools/ci/ changed).
 # The full walk in both languages runs on a schedule (Friday evenings, see on:) and as a
 # manual run: Actions -> Browser tests -> Run workflow -> "full".
@@ -64,7 +73,7 @@ on:
         type: boolean
         default: false
       slow:
-        description: 'Run slow-load, update-reload, playalong and speed-ladder whatever changed'
+        description: 'Run slow-load, update-reload, playalong, speed-ladder and trainer-e2e whatever changed'
         type: boolean
         default: true
   # The full walk alone (smoke-full; no English jobs, no slow lane), every Friday evening Pacific, so the
@@ -99,6 +108,7 @@ jobs:
       update_reload: ${{ steps.pick.outputs.update_reload }}
       playalong: ${{ steps.pick.outputs.playalong }}
       speed_ladder: ${{ steps.pick.outputs.speed_ladder }}
+      trainer: ${{ steps.pick.outputs.trainer }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -115,7 +125,7 @@ jobs:
           if [ "$EVENT" = "workflow_dispatch" ]; then
             all=false; [ "$RUN_SLOW" = "true" ] && all=true
             echo "A manual run: slow lane = $all"
-            { echo "slow_load=$all"; echo "update_reload=$all"; echo "playalong=$all"; echo "speed_ladder=$all"; } >> "$GITHUB_OUTPUT"
+            { echo "slow_load=$all"; echo "update_reload=$all"; echo "playalong=$all"; echo "speed_ladder=$all"; echo "trainer=$all"; } >> "$GITHUB_OUTPUT"
             exit 0
           fi
           base=""
@@ -125,7 +135,7 @@ jobs:
           if [ -z "$base" ] && git rev-parse -q --verify 'HEAD~1^{commit}' >/dev/null; then base="HEAD~1"; fi
           if [ -z "$base" ]; then
             echo "No commit to compare with: the whole slow lane runs."
-            { echo "slow_load=true"; echo "update_reload=true"; echo "playalong=true"; echo "speed_ladder=true"; } >> "$GITHUB_OUTPUT"
+            { echo "slow_load=true"; echo "update_reload=true"; echo "playalong=true"; echo "speed_ladder=true"; echo "trainer=true"; } >> "$GITHUB_OUTPUT"
             exit 0
           fi
           changed="$(git diff --name-only "$base" HEAD)"
@@ -138,8 +148,9 @@ jobs:
           update_reload="$(pick '^(sw\.js|app/start\.js|app/boot\.js|teacher-core\.js|tools/update-reload-loop\.mjs)$')"
           playalong="$(pick '^(app/cards(-sheet|-loop|-views)?\.js|app/snippets\.js|class-activities\.js|tools/playalong-loop\.mjs)$')"
           speed_ladder="$(pick '^(app/cards(-sheet|-loop|-views)?\.js|app/snippets\.js|class-activities\.js|tools/speed-ladder-loop\.mjs)$')"
-          echo "slow-load: $slow_load; update-reload: $update_reload; playalong: $playalong; speed-ladder: $speed_ladder"
-          { echo "slow_load=$slow_load"; echo "update_reload=$update_reload"; echo "playalong=$playalong"; echo "speed_ladder=$speed_ladder"; } >> "$GITHUB_OUTPUT"
+          trainer="$(pick '^(trainer-[a-z-]+\.js|coach-core\.js|app/save\.js|app/start\.js|app/boot\.js|index\.html|tools/trainer-e2e\.mjs)$')"
+          echo "slow-load: $slow_load; update-reload: $update_reload; playalong: $playalong; speed-ladder: $speed_ladder; trainer-e2e: $trainer"
+          { echo "slow_load=$slow_load"; echo "update_reload=$update_reload"; echo "playalong=$playalong"; echo "speed_ladder=$speed_ladder"; echo "trainer=$trainer"; } >> "$GITHUB_OUTPUT"
 
   # One English smoke walk per area, side by side. A newer push to the same
   # branch cancels the older one's smoke jobs.
@@ -310,6 +321,75 @@ jobs:
           path: ${{ runner.temp }}/ci-out/
           if-no-files-found: warn
           retention-days: 30
+
+  # Three quick walks on every push (2026-12-05; header): each ran nowhere before, and two had failed unseen for weeks.
+  # Every one runs whatever the one before it did (!cancelled()), so one red does not hide the others.
+  tools:
+    name: console and song walks (remove-one, song-files, mic-old-takes)
+    if: ${{ github.event_name != 'schedule' && !(github.event_name == 'workflow_dispatch' && inputs.full) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: browser-tools-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Let Chrome use its sandbox
+        run: if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then echo 0 | sudo tee /proc/sys/kernel/apparmor_restrict_unprivileged_userns; fi
+      # Chrome, with a second try when the first install fails or hangs (header: "Chrome's install").
+      - uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+        id: chrome
+        continue-on-error: true
+        timeout-minutes: 6
+        with:
+          chrome-version: ${{ env.CHROME_VERSION }}
+          install-dependencies: true
+      - uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+        id: chrome2
+        if: ${{ steps.chrome.outcome != 'success' }}
+        timeout-minutes: 8
+        with:
+          chrome-version: ${{ env.CHROME_VERSION }}
+          install-dependencies: true
+      - name: Chrome starts
+        timeout-minutes: 3
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path || steps.chrome2.outputs.chrome-path }}
+        run: |
+          node tools/ci/run-and-annotate.mjs --title "Chrome start" --log "$RUNNER_TEMP/ci-out/chrome-start.log" --summary 'html' --deadline 2 -- "$CHROME" --headless=new --disable-gpu --dump-dom about:blank
+      # song-files-e2e makes its made-up track with ffmpeg; installed only if the image lacks it.
+      - name: ffmpeg
+        run: command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg; }
+      - name: node tools/remove-one-smoke.mjs
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path || steps.chrome2.outputs.chrome-path }}
+        run: |
+          node tools/ci/run-and-annotate.mjs --title "remove-one-smoke" --log "$RUNNER_TEMP/ci-out/remove-one-smoke.log" --summary '^remove-one-smoke: [0-9]+ passed' --deadline 5 -- node tools/remove-one-smoke.mjs
+      - name: node tools/song-files-e2e.mjs
+        if: ${{ !cancelled() }}
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path || steps.chrome2.outputs.chrome-path }}
+        run: |
+          node tools/ci/run-and-annotate.mjs --title "song-files-e2e" --log "$RUNNER_TEMP/ci-out/song-files-e2e.log" --summary '^song-files-e2e: [0-9]+ steps' --deadline 8 -- node tools/song-files-e2e.mjs
+      - name: node tools/mic-old-takes-proof.mjs
+        if: ${{ !cancelled() }}
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path || steps.chrome2.outputs.chrome-path }}
+        run: |
+          node tools/ci/run-and-annotate.mjs --title "mic-old-takes-proof" --log "$RUNNER_TEMP/ci-out/mic-old-takes-proof.log" --summary '^mic-old-takes-proof: [0-9]+ checks' --deadline 5 -- node tools/mic-old-takes-proof.mjs
+      - name: Keep the output
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tools
+          path: ${{ runner.temp }}/ci-out/
+          if-no-files-found: warn
+          retention-days: 14
 
   # The slow lane. A newer push does NOT cancel a run already going: it may be
   # the only run that saw a change to the files it guards. (A newer push still
@@ -530,6 +610,60 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: speed-ladder
+          path: ${{ runner.temp }}/ci-out/
+          if-no-files-found: warn
+          retention-days: 14
+
+  # The hidden "Hear It First" trainer, a fake guitar into the real listening code (tools/trainer-e2e.mjs, 2026-12-05).
+  trainer-e2e:
+    name: trainer-e2e
+    needs: changes
+    if: ${{ needs.changes.outputs.trainer == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    concurrency:
+      group: browser-trainer-e2e-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Let Chrome use its sandbox
+        run: if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then echo 0 | sudo tee /proc/sys/kernel/apparmor_restrict_unprivileged_userns; fi
+      # Chrome, with a second try when the first install fails or hangs (header: "Chrome's install").
+      - uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+        id: chrome
+        continue-on-error: true
+        timeout-minutes: 6
+        with:
+          chrome-version: ${{ env.CHROME_VERSION }}
+          install-dependencies: true
+      - uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+        id: chrome2
+        if: ${{ steps.chrome.outcome != 'success' }}
+        timeout-minutes: 8
+        with:
+          chrome-version: ${{ env.CHROME_VERSION }}
+          install-dependencies: true
+      - name: Chrome starts
+        timeout-minutes: 3
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path || steps.chrome2.outputs.chrome-path }}
+        run: |
+          node tools/ci/run-and-annotate.mjs --title "Chrome start" --log "$RUNNER_TEMP/ci-out/chrome-start.log" --summary 'html' --deadline 2 -- "$CHROME" --headless=new --disable-gpu --dump-dom about:blank
+      - name: node tools/trainer-e2e.mjs
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path || steps.chrome2.outputs.chrome-path }}
+        run: |
+          node tools/ci/run-and-annotate.mjs --title "trainer-e2e" --log "$RUNNER_TEMP/ci-out/trainer-e2e.log" --summary '^trainer-e2e: [0-9]+/[0-9]+ checks' --deadline 20 -- node tools/trainer-e2e.mjs --shots "$RUNNER_TEMP/ci-out/trainer-shots"
+      - name: Keep the output
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trainer-e2e
           path: ${{ runner.temp }}/ci-out/
           if-no-files-found: warn
           retention-days: 14

@@ -10,7 +10,8 @@
 
    WHEN TO RUN IT. After a change to pcScheduleClick, pcRetrack, pcSetMetro or pcCountIn (app/cards.js), or to
    snipScheduleClick, snipSetTier, queueClick, cancelQueuedClicks or keptClickCount (app/snippets.js). Node only,
-   about 35 s. It is not in checks.mjs. tools/playalong-loop.mjs (a browser) is still the test of the whole player.
+   about 20 s. It is not in checks.mjs; GitHub runs it after every push (checks.yml, job proofs, since 2026-12-05).
+   tools/playalong-loop.mjs (a browser) is still the test of the whole player.
 
    WHAT IS REAL. The whole app script in a Node vm (tools/sim-app-page.mjs), unmodified: a practice card is started
    with the site's pcStart on the real card and track data, counts in with pcCountIn, plays with pcGo and pcFrame;

@@ -143,10 +143,10 @@ Find a function: `grep -n "function name" app/*.js coach-*.js teacher-*.js`. Eac
   the full `node tools/checks.mjs` rewrites `sw.js`. Any other ✗, including "audio hash map in sw.js is stale", is a
   real failure.
 - **GitHub on every push to main:** `checks.yml` (`--check --skip-links`, `save-loop`, `visible-loop`,
-  `live-quiz-loop`, `shared-chromebook-loop`; red = look at the last push; it does not replace running a tool
-  yourself) and `browser.yml` (the English smoke by area, plus the loops its header lists; its `full` job is the
-  two-language walk: Fridays, or Actions → Browser tests → Run workflow → `full`). A `ci-try/<name>` branch is walked
-  the same way; Jonathan, not Claude, deletes remote trial branches.
+  `live-quiz-loop`, `shared-chromebook-loop` and the other proofs its header lists; red = look at the last push; it
+  does not replace running a tool yourself) and `browser.yml` (the English smoke by area, plus the loops its header
+  lists; its `full` job is the two-language walk: Fridays, or Actions → Browser tests → Run workflow → `full`). A
+  `ci-try/<name>` branch is walked the same way; Jonathan, not Claude, deletes remote trial branches.
 - **Hooks:** the Stop hook (`GC_STOP_CHECKS=0` turns it off), `.githooks/*` (`git config core.hooksPath .githooks`).
   "node not found — skipping checks" means nothing was checked: run `node tools/checks.mjs` by hand.
 
