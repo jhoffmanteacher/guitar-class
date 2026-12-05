@@ -72,7 +72,9 @@
    board migration (teacherMigrateActivityBoard), mic sampling (teacherSetMicSampling), the practice-minutes goal
    (teacherSetPmWeekGoal), and one student's removal (2026-11-14, teacher-remove.js: teacherRemoveSettings, cell-checked
    on exactly that student's cells, and trmWriteMarker's two markers, each cell-checked on its one uid cell; one click per
-   student, behind a typed-name dialog, so not part of the random burst; tools/remove-one-sim.mjs runs them).
+   student, behind a typed-name dialog, so not part of the random burst; tools/remove-one-sim.mjs runs them), and the
+   Live In-Class Games list (2026-11-13, after this tool: teacher-livegames.js lqgWrite, cell-checked on liveGames.order,
+   one name or one removed flag; no family here opens that view, so it is never called; nothing else drives it).
    Out of scope (work order): the roster and progress reads, practice minutes, the live quiz.
 
    CHECKS, after each schedule has gone quiet (a failure in any one exits 1):
@@ -602,8 +604,9 @@ function callSiteOf(stack) {
   return 'unknown';
 }
 // The writers this tool does not drive (named in the header): the one-time board migration, mic sampling, the practice-minutes goal,
-// and (2026-11-14) one student's removal (teacher-remove.js: its console-settings step and the two markers).
-const OUT_OF_SCOPE_WRITERS = ['teacherMigrateActivityBoard', 'teacherSetMicSampling', 'teacherSetPmWeekGoal', 'teacherRemoveSettings', 'trmWriteMarker'];
+// (2026-11-14) one student's removal (teacher-remove.js: its console-settings step and the two markers), and the Live
+// In-Class Games list (teacher-livegames.js, the live quiz's games: out of scope with the live quiz).
+const OUT_OF_SCOPE_WRITERS = ['teacherMigrateActivityBoard', 'teacherSetMicSampling', 'teacherSetPmWeekGoal', 'teacherRemoveSettings', 'trmWriteMarker', 'lqgWrite'];
 
 /* ════════════════════════════════════════════════════════════════════════
    3. Seeded randomness (mulberry32). Each schedule has its own stream,
