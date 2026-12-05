@@ -323,7 +323,7 @@ const SNIPPET_TRACKS = {
      Jimi Hendrix switch on the Watchtower play-along cards, Jimi the
      default; the card swaps to this track and its own timing — caView,
      recordingVersions in class-activities.js). The two rhythm-down files
-     are Am at 440 Hz, 115 and 90 BPM.
+     of the first Neil export (2026-09-18) are Am at 440 Hz, 115 and 90 BPM.
      The 90 file came with 2.693 s of lead the 115 file does not have, so it
      was trimmed by exactly that (envelope cross-correlation against the 115
      file stretched by 115/90, agreeing to 0.5 ms across thirds of the song),
@@ -1305,7 +1305,7 @@ function snipLatency(){
   return typeof window.__snipLat === 'number' ? window.__snipLat : SNIP_OUTPUT_LATENCY;
 }
 /* A step that pairs a paged tab with a snippet of the SAME bars (ca-18
-   steps 3-4) — the tab has no Play tab button (revealDelay) to drive its own
+   steps 3-4, 2026-09-25) — the tab has no Play tab button (revealDelay) to drive its own
    page-turning, so the snippet drives it instead while it plays. notesPerBar comes from the tab's own note count
    (data-total-notes — see buildTab) divided by the snippet's own
    spec.bars: both were written over the same window, so nothing here is a
@@ -1356,7 +1356,7 @@ function snipScheduleClick(st, now, back){
   queueClick(st, pcClick(at, false, (st.tr.clickGain || 1) * PLAYALONG_CLICK_GAIN), at, ctx.currentTime + Math.max(0, ahead), nb);
   st.lastBeat = nb;
 }
-/* QUEUED CLICKS (tools/playalong-loop.mjs). An
+/* QUEUED CLICKS (found by tools/playalong-loop.mjs). An
    in-song click is queued up to ~0.18 s before it sounds (0.1 s ahead of its
    count, plus the output latency). A speed change, the Guitar switch or the
    Metronome switch resets lastBeat, so the same count is queued again: the
