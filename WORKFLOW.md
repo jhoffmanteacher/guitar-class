@@ -316,10 +316,9 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
   "Friday check 2026-12-05" commit). Jonathan, 2026-12-05, fixed the same day: Module 5's plan lines, Riff Runner's
   description, ca-54's Show it and pop-up, and the Saw chase now moves in 20 small steps and keeps its spot.
   Still his call:
-  - Saw chase (`da51d2c2`): the ukulele carries across every game and period on that console, never reset. Should
-    it, or only the distance? (He said the chase "restarts at the beginning of each game" on 2026-12-05 although
-    the code carries the gap since 2026-12-01: if it still starts over, the console's browser may be clearing site
-    data, and the Saw chase switch would then turn itself off too.)
+  - Saw chase: if a game still starts back at the beginning (the code carries the distance since 2026-12-01), the
+    console's browser may be clearing site data, and the Saw chase switch would then turn itself off too. (Decided
+    2026-12-05: a catch snaps the guitar's neck, no ukulele, and every new game starts with a whole guitar.)
   - Practice cards fold while playing: the directions line is now hidden in place (Stop stays under the pointer), so
     it no longer frees its 20 px. If he wants that space back, Play needs another way to stay put.
   For whoever next touches the file (each a small fix, not urgent):
