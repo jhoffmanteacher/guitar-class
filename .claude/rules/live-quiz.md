@@ -125,7 +125,7 @@ projected stage (`?teacher=true` → **Live quiz**), its control strip and Previ
 - **"Saw chase"** (Jonathan 2026-11-24, 2026-11-25; its own file, `live-saw.js`, loaded after `live-hilo.js` on index.html
   only, every call into it behind a `typeof` guard). A band under each Reveal on the PROJECTOR (the console's stage
   only): a musical saw floats after a running guitarist; a class at or above the goal lets him pull ahead, below it
-  the saw gains, a catch is a gag (the saw shaves the guitar down to a ukulele, bends its blade, the chase restarts at 3)
+  the saw gains, a catch is a gag (the saw snaps the guitar's neck, bends its blade, the chase restarts at 12)
   and the game goes on. Every Live game, switch in the strip's every-state row (off the first time, `gc-lq-sawchase`),
   goal % beside Questions (default 70, `gc-lq-sawgoal`).
   - **Nothing about it is ever written to `liveQuiz/current`** or any doc: no `lqWrite` / `lqPreviewWrite` in the file
@@ -137,9 +137,10 @@ projected stage (`?teacher=true` → **Live quiz**), its control strip and Previ
   - **A new question type needs a rule in `lqSawPercent()`**, next to the `lqType()` branch list above; without one the
     chase draws but does not move, and `tools/live-saw-sim.mjs` fails (it walks every quiz in `LIVE_QUIZZES`).
   - Gap 0 to 20 (0 to 5 until 2026-12-05: Jonathan wants it to hold its spot and move "very slowly"); the first game
-    on a device starts at 12, every later game where the last one ended, ukulele included (Jonathan, 2026-12-01; an
-    old 0-5 save reads as four times its gap); hit +1 (max 20), miss -1, 0 = catch then back to 12, the ukulele stays
-    once caught.
+    on a device starts at 12, every later game where the last one ended (Jonathan, 2026-12-01; an old 0-5 save reads
+    as four times its gap); hit +1 (max 20), miss -1, 0 = catch then back to 12. The first catch of a game snaps the
+    guitar's neck (a ukulele until 2026-12-05) for the rest of that game; each new game starts with a whole guitar
+    (Jonathan, 2026-12-05).
     A round applies ONCE (state in localStorage `gc-lq-sawchase-state`, per `sessionId`; a reload neither replays nor
     re-applies). The stage repaints on every snapshot, so the animation is played from memory (`lqSawAnim`): a repaint
     inside its length continues it with a negative delay, after it the end position, a reload the end position.

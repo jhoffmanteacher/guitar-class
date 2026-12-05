@@ -11,12 +11,13 @@
      - the line: 699 of 1,000 (69.9%) gains, exactly 700 (70%) pulls ahead, another goal is used, blank / out of
        range / not a number falls back to 70;
      - the gap (0 to 20 since 2026-12-05): starts at 12, +1 capped at 20, -1, 0 is a catch that goes back to 12, the
-       ukulele is set by the first catch and kept by the next, a round with nobody in the game or an unknown type
+       broken neck (the state's `uke`, a ukulele until 2026-12-05) is set by the first catch and kept by the next, a round with nobody in the game or an unknown type
        moves nothing; a state saved on the old 0-5 scale is read as four times its gap;
      - once per round: the same Reveal painted 5 times moves the gap once; a second VM (a console reload) reading the
        same storage does not apply it again and draws the end position with no animation; a repaint inside the
        animation carries it on (a negative delay) and one after it draws none;
-     - a new sessionId keeps the gap and ukulele the last game ended at (only an empty device starts at 12, guitar);
+     - a new sessionId keeps the gap the last game ended at (only an empty device starts at 12) and starts with a
+       whole guitar (Jonathan, 2026-12-05: the broken neck starts over every game);
      - the switch: off by default with empty storage, then the stage HTML is byte-for-byte lqStageRevealBodyHtml()'s,
        nothing moves and nothing is stored; turning it on while a Reveal shows marks that Reveal done with no move;
      - the band is on the Reveal only: lobby, question and ended stage HTML never carry it;
@@ -183,9 +184,9 @@ ok(['mc', 'fret', 'pcname', 'changes', 'spot'].every(t => shapes.has(t)), `all f
   for (let i = 0; i < 19; i++) { r = mv(st, 0, 10, 70); st = r.st; down.push(r.m.k === 'gain' ? st.gap : r.m.k); }
   ok(JSON.stringify(down) === JSON.stringify(Array.from({ length: 19 }, (_, i) => 19 - i)), `misses go 20 down to 1, one step each (${down})`);
   r = mv(st, 0, 10, 70); st = r.st;
-  ok(r.m.k === 'catch' && st.gap === 12 && st.uke === true && r.m.swap === true, `the miss at 1 is a catch: gap back to 12, the ukulele set (${r.m.k}, gap ${st.gap}, uke ${st.uke}, swap ${r.m.swap})`);
+  ok(r.m.k === 'catch' && st.gap === 12 && st.uke === true && r.m.swap === true, `the miss at 1 is a catch: gap back to 12, the neck broken (${r.m.k}, gap ${st.gap}, uke ${st.uke}, swap ${r.m.swap})`);
   st.gap = 1; r = mv(st, 0, 10, 70); st = r.st;
-  ok(r.m.k === 'catch' && st.gap === 12 && st.uke === true && r.m.swap === false, `a later catch keeps the ukulele and does not swap again (${r.m.k}, uke ${st.uke}, swap ${r.m.swap})`);
+  ok(r.m.k === 'catch' && st.gap === 12 && st.uke === true && r.m.swap === false, `a later catch keeps the neck broken and does not swap again (${r.m.k}, uke ${st.uke}, swap ${r.m.swap})`);
   r = mv({ gap: 2, uke: false }, 0, 0, 70); ok(r.m.k === 'none' && r.st.gap === 2, 'nobody in the game: nothing moves');
   r = mv({ gap: 2, uke: false }, 0, 10, 70, false); ok(r.m.k === 'none' && r.st.gap === 2, 'a type with no rule: nothing moves');
 }
@@ -230,16 +231,19 @@ ok(['mc', 'fret', 'pcname', 'changes', 'spot'].every(t => shapes.has(t)), `all f
   for (const [g, want] of [[3, 12], [5, 20], [1, 4]]) {
     local.setItem('gc-lq-sawchase-state', JSON.stringify({ sessionId: 'old-scale', gap: g, uke: true, doneQ: [0], moves: {} }));
     const o = Q.G('lqSawState({ sessionId: "after-old-scale" })');
-    ok(o.gap === want && o.max === 20 && o.uke === true, `an old 0-5 save with gap ${g} carries over as ${want} of 20, ukulele kept (gap ${o.gap})`);
+    ok(o.gap === want && o.max === 20 && o.uke === false, `an old 0-5 save with gap ${g} carries over as ${want} of 20, the guitar whole again (gap ${o.gap}, broken ${o.uke})`);
   }
-  // A catch, then the ukulele in the picture (from a clean device: starts at 12).
+  // A catch, then the broken neck in the picture (from a clean device: starts at 12).
   local.removeItem('gc-lq-sawchase-state');
   Q.box.__sid = 'catchy';
   let last = '';
   for (let q = 0; q < 12; q++) { const rv = revealFor(Q, 'string-id', 'catchy', q, 10, 0).s; last = stageHtml(Q, rv, 'string-id'); }
   const cs = Q.G('lqSawState({ sessionId: "catchy" })');
-  ok(cs.gap === 12 && cs.uke === true && /lq-saw-a-catch/.test(last) && /lq-saw-swap/.test(last) && /lq-saw-uke/.test(last), `twelve misses from 12 is a catch: the swap animation, then the ukulele (gap ${cs.gap}, uke ${cs.uke})`);
+  ok(cs.gap === 12 && cs.uke === true && /lq-saw-a-catch/.test(last) && /lq-saw-swap/.test(last) && /lq-saw-uke/.test(last), `twelve misses from 12 is a catch: the swap animation, then the broken neck (gap ${cs.gap}, uke ${cs.uke})`);
   ok(/class="lq-saw-chips"/.test(last), 'a catch draws the wood chips');
+  ok(/class="lq-saw-broken"/.test(last) && !/ukulele/.test(last), 'the runner carries a guitar with a snapped neck, no ukulele');
+  // The next game starts with a whole guitar (Jonathan, 2026-12-05: "start over every time"), at the same distance.
+  { const next = Q.G('lqSawState({ sessionId: "after-catch" })'); ok(next.uke === false && next.gap === 12, `a new game after a catch: the guitar whole again, the distance kept (broken ${next.uke}, gap ${next.gap})`); }
 }
 
 /* ── The switch ── */

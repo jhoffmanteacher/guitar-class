@@ -5,7 +5,7 @@
    class doesn't hit a certain threshold of correct answers" (his reference: Kahoot's Submarine Squad, the whole
    class against the game). A musical saw floats after a running guitarist. Each Reveal, a class at or above the
    goal lets the guitarist pull ahead; below it the saw gains. If the saw catches him, a gag (the saw shaves his
-   guitar down to a ukulele, then bends its blade as if tuning itself) and the chase starts again: never a game
+   guitar's neck, then bends its blade as if tuning itself) and the chase starts again: never a game
    over. It is for EVERY Live In-Class Game (all of LIVE_QUIZZES, and any added later), switched on and off in the
    console's strip.
 
@@ -31,17 +31,19 @@
      move, and tools/live-saw-sim.mjs fails (it walks every quiz in LIVE_QUIZZES).
    - The gap is counted in steps 0 to 20 (LQ_SAW_MAX; it was 0 to 5 until 2026-12-05, when Jonathan asked for the
      chase to hold its spot and "very slowly advance or retreat": one step is now a quarter of an old one). The very
-     first game on this device starts at 12; every later game starts where the last one ended, ukulele and all
-     (Jonathan, 2026-12-01: progress carries between games; state in localStorage, see lqSawState; a state saved
-     on the old 0-5 scale is read as four times its gap). At or above the goal: +1, never past 20. Below it: -1.
-     Reaching 0 is a catch: the gag plays and the gap goes back to 12. After the first catch the runner carries a
-     ukulele from then on (a later catch shaves the ukulele; it stays one).
+     first game on this device starts at 12; every later game starts where the last one ended (Jonathan,
+     2026-12-01: progress carries between games; state in localStorage, see lqSawState; a state saved on the old
+     0-5 scale is read as four times its gap). At or above the goal: +1, never past 20. Below it: -1. Reaching 0 is
+     a catch: the gag plays and the gap goes back to 12. The first catch of a game snaps the guitar's neck (it was
+     a ukulele until 2026-12-05); the runner plays on with the broken guitar for the rest of THAT game, and every
+     new game starts with a whole guitar again (Jonathan, 2026-12-05). The state key is still `uke`.
    - A round with nobody in the game moves nothing; neither does a round revealed while the switch was off (turning
      the switch on while a Reveal is showing marks that Reveal done without a move).
    - Each round's move is applied ONCE, the first time its Reveal is painted with the switch on. The state is kept
      in localStorage (`gc-lq-sawchase-state`), so a console reload neither replays nor re-applies a round. A new
-     sessionId (a new game, or Preview, which has its own) KEEPS the gap and ukulele the last game ended at
-     (Jonathan, 2026-12-01: progress carries between games); only the very first game starts at 12, guitar.
+     sessionId (a new game, or Preview, which has its own) KEEPS the gap the last game ended at
+     (Jonathan, 2026-12-01: progress carries between games) and starts with a whole guitar (2026-12-05); only the very
+     first game starts at 12.
 
    ── The trap: lqPaintStage() rebuilds the stage's innerHTML on EVERY snapshot ──
    A late answer doc or score write repaints a Reveal that is on screen, and an animation started inside that HTML
@@ -122,11 +124,12 @@ function lqSawState(s){
   let st = null;
   try { st = JSON.parse(localStorage.getItem(LQ_SAW_KEY_STATE)); } catch(e){ st = null; }
   if(!st || st.sessionId !== sid || !Array.isArray(st.doneQ) || !st.moves || typeof st.moves !== 'object'){
-    // A new game keeps the distance (and the ukulele) the last game ended at (Jonathan, 2026-12-01). A state saved
+    // A new game keeps the distance the last game ended at (Jonathan, 2026-12-01). A state saved
     // before 2026-12-05 has no `max`: its gap is on the old 0-5 scale, four times coarser.
     const old = st && Number.isFinite(Number(st.gap)) ? Number(st.gap) * (Number(st.max) === LQ_SAW_MAX ? 1 : LQ_SAW_MAX / 5) : NaN;
     const g = Number.isFinite(old) ? Math.max(1, Math.min(LQ_SAW_MAX, Math.round(old))) : LQ_SAW_START;
-    st = { sessionId: sid, max: LQ_SAW_MAX, gap: g, uke: !!(st && st.uke), doneQ: [], moves: {} };
+    // The guitar is whole again at every new game (Jonathan, 2026-12-05: "start over every time"); only the distance carries.
+    st = { sessionId: sid, max: LQ_SAW_MAX, gap: g, uke: false, doneQ: [], moves: {} };
     lqSawSave(st);
   }
   return st;
@@ -172,7 +175,7 @@ function lqSawBandHtml(s, quiz){
     else lqSawAnim = null;
   }
   const uke = st.uke;
-  // `swap`: the guitar turns into a ukulele during THIS catch (the first one of the game).
+  // `swap`: the guitar's neck snaps during THIS catch (the first one of the game).
   const swap = kind === 'catch' && mv.swap;
   const cls = 'lq-saw-track' + (kind ? ` lq-saw-a-${kind}` : '') + (swap ? ' lq-saw-swap' : '') + (uke ? ' lq-saw-uke' : '');
   const style = `--g:${st.gap};--f:${Math.max(0, Math.min(LQ_SAW_MAX, Number(mv.from) || st.gap))}${kind ? `;--d:${delay.toFixed(3)}s` : ''}`;
@@ -193,7 +196,8 @@ function lqSawSawSvg(){
     + `<path d="M4 24.5 L10.5 26.5 M20 24.5 L13.5 26.5" stroke="#1a1442" stroke-width="1.6" stroke-linecap="round"/>`
     + `<path d="M7 37 Q12 33 17 37" fill="none" stroke="#1a1442" stroke-width="1.8" stroke-linecap="round"/></svg></div>`;
 }
-// The running guitarist (facing right) with his guitar, and the ukulele it can be shaved down to; wood chips on a catch.
+// The running guitarist (facing right) with his guitar, and the same guitar with its neck snapped (the saw's catch;
+// Jonathan, 2026-12-05: a broken neck instead of the old ukulele); wood chips on a catch.
 function lqSawGuySvg(withChips){
   const chips = withChips ? '<div class="lq-saw-chips"><i></i><i></i><i></i><i></i><i></i><i></i></div>' : '';
   return `<div class="lq-saw-guy">${chips}<svg viewBox="0 0 80 60" width="80" height="60" focusable="false">`
@@ -205,7 +209,10 @@ function lqSawGuySvg(withChips){
     + `<path d="M38 22 L52 30" stroke="#ffd9b0" stroke-width="3.5" stroke-linecap="round"/>`
     + `<g class="lq-saw-guitar"><path d="M46 38 C44 30 54 28 56 33 C60 31 64 36 60 41 C63 46 52 49 46 38 Z" fill="#ff8c42" stroke="#7a3b10" stroke-width="1.4"/>`
     + `<circle cx="54" cy="38" r="2" fill="#7a3b10"/><path d="M58 34 L77 22" stroke="#7a3b10" stroke-width="3" stroke-linecap="round"/></g>`
-    + `<g class="lq-saw-ukulele"><path d="M47 38 C46 33 53 32 54 35 C57 34 60 37 57 41 C59 44 51 46 47 38 Z" fill="#ffd23f" stroke="#7a3b10" stroke-width="1.3"/>`
-    + `<circle cx="53" cy="38.5" r="1.4" fill="#7a3b10"/><path d="M56 35 L68 28" stroke="#7a3b10" stroke-width="2.4" stroke-linecap="round"/></g>`
+    + `<g class="lq-saw-broken"><path d="M46 38 C44 30 54 28 56 33 C60 31 64 36 60 41 C63 46 52 49 46 38 Z" fill="#ff8c42" stroke="#7a3b10" stroke-width="1.4"/>`
+    + `<circle cx="54" cy="38" r="2" fill="#7a3b10"/><path d="M58 34 L64 30.4" stroke="#7a3b10" stroke-width="3" stroke-linecap="round"/>`
+    + `<path d="M62.6 28.4 L65.4 29.6 L63.4 31 L66 32" fill="none" stroke="#ffd23f" stroke-width="1.2" stroke-linejoin="round"/>`
+    + `<path d="M65.6 33 L70.4 45" stroke="#7a3b10" stroke-width="3" stroke-linecap="round"/><path d="M68.6 45 L73 44.2 L73.4 49.4 L69.6 50 Z" fill="#7a3b10"/>`
+    + `<path d="M59 35 Q67 40 64 46 M60 36 Q69 39 67 47" fill="none" stroke="#f4f4f4" stroke-width="0.7"/></g>`
     + `</svg></div>`;
 }

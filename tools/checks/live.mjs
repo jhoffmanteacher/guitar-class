@@ -730,7 +730,7 @@ function checkLiveSaw() {
     return;
   }
   /* Pinned: at least 10 games (today's count, 2026-12-03) and 120 cases. A tool that quietly stops checking shows here. */
-  if (Number(m[1]) < 10 || Number(m[3]) < 128) { err(`1fd: the sim walked ${m[1]} games and ${m[3]} cases (pinned: at least 10 games, 128 cases): if the proof changed on purpose, re-pin here`); TALLY.problems++; return; }
+  if (Number(m[1]) < 10 || Number(m[3]) < 130) { err(`1fd: the sim walked ${m[1]} games and ${m[3]} cases (pinned: at least 10 games, 130 cases): if the proof changed on purpose, re-pin here`); TALLY.problems++; return; }
   ok(last.replace(/^live-saw-sim: /, ''));
 }
 /* ════════════════════════════════════════════════════════════════════

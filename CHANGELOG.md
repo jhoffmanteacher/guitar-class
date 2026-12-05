@@ -11,7 +11,7 @@ see `WORKFLOW.md` and the git commit log.
 - **"Sweet Child" — Speed Up and Memorize It: "Show it" lasts one time through.** When you press Practice again, the chord names fade out again.
 - **The speed ladder's pop-up keeps the keyboard inside it** until you pick Got it or Practice again.
 - **Module 5's solo steps no longer ask you to name a plan** ("call-and-response" or "four phrases"). Your solo is 2 bars played twice, so you just play it.
-- **Live games, Saw chase (on the big screen): the chase moves in smaller steps** and starts each game where the last one ended.
+- **Live games, Saw chase (on the big screen): the chase moves in smaller steps** and starts each game where the last one ended. When the saw catches the guitarist, it now snaps his guitar's neck (it used to shave it into a ukulele), and every new game starts with a whole guitar.
 
 ## 2026-12-05 — Small fixes from the weekly check
 

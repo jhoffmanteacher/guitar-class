@@ -5769,7 +5769,7 @@ a.jl-song-btn{display:inline-block;text-decoration:none}
 .lq-lb-stage li{font-size:clamp(0.9375rem,1.5vw / var(--site-fill,1),1.25rem);background:var(--bg3)}
 
 /* ── Saw chase (live-saw.js, 2026-11-25): the band under a Reveal on the projector. The base style is the END position
-   (--g steps behind, 0 to 20 at 3.25% each, the 65% span the 0-5 steps had; guitar or ukulele); an animation class (.lq-saw-a-gain / -pull / -catch, only on the
+   (--g steps behind, 0 to 20 at 3.25% each, the 65% span the 0-5 steps had; the guitar whole or with its neck snapped, .lq-saw-uke); an animation class (.lq-saw-a-gain / -pull / -catch, only on the
    paint that starts it and the repaints inside its length, with --d a negative delay so it carries on) plays INTO it,
    so prefers-reduced-motion (no animation) and a reload both land on the same picture. Lengths match LQ_SAW_DUR. ── */
 .lq-saw{display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);margin-top:var(--sp-8)}
@@ -5782,9 +5782,9 @@ a.jl-song-btn{display:inline-block;text-decoration:none}
 .lq-saw-saw svg{top:2px}
 .lq-saw-blade{transform-origin:14px 32px}
 .lq-saw-leg{transform-origin:38px 36px}
-.lq-saw-ukulele{opacity:0}
+.lq-saw-broken{opacity:0}
 .lq-saw-uke .lq-saw-guitar{opacity:0}
-.lq-saw-uke .lq-saw-ukulele{opacity:1}
+.lq-saw-uke .lq-saw-broken{opacity:1}
 .lq-saw-cap{font-size:var(--fs-14);font-weight:700;color:var(--text2)}
 .lq-saw-chips{position:absolute;left:50px;top:30px;width:0;height:0}
 .lq-saw-chips i{position:absolute;left:0;top:0;width:9px;height:5px;border-radius:1px;background:#ffd23f;box-shadow:0 0 0 1px #7a3b10;opacity:0}
@@ -5816,7 +5816,7 @@ a.jl-song-btn{display:inline-block;text-decoration:none}
 .lq-saw-a-catch .lq-saw-guy{animation:lqSawGuyHit 2.5s ease-in-out var(--d) both}
 .lq-saw-a-catch .lq-saw-chips i{animation:lqSawChip 2.5s ease-out var(--d) both}
 .lq-saw-swap .lq-saw-guitar{animation:lqSawGuitarOut 2.5s linear var(--d) both}
-.lq-saw-swap .lq-saw-ukulele{animation:lqSawUkeIn 2.5s linear var(--d) both}
+.lq-saw-swap .lq-saw-broken{animation:lqSawUkeIn 2.5s linear var(--d) both}
 @media (prefers-reduced-motion:reduce){.lq-saw *{animation:none!important}.lq-saw-chips{display:none}}
 
 /* Deliberately understated: this strip is also on the projector, and the six
