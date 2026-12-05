@@ -1089,7 +1089,7 @@ function makePage(opts) {
   };
   ctx.URL.prototype = URL.prototype;
   ctx.NodeFilter = { SHOW_ALL: 0xFFFFFFFF, SHOW_ELEMENT: 1, SHOW_TEXT: 4, FILTER_ACCEPT: 1, FILTER_REJECT: 2, FILTER_SKIP: 3 };
-  /* A TreeWalker over text nodes (the only kind the site walks: wrapChordLinksIn, app/snippets.js). */
+  /* A TreeWalker over text nodes (the only kind the site walks: wrapChordLinksIn, app/chordlinks.js). */
   doc.createTreeWalker = (rootEl, what, filter) => {
     const list = [];
     const walk = n => { for (const c of n.childNodes) { if (c.nodeType === 3) { const r = filter && filter.acceptNode ? filter.acceptNode(c) : 1; if (r === 1) list.push(c); } else if (c.nodeType === 1) walk(c); } };

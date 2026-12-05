@@ -106,9 +106,10 @@ Find a function: `grep -n "function name" app/*.js coach-*.js teacher-*.js`. Eac
 
 - **App** (`site-parts:app.js` tags in `index.html`): `boot.js` Firebase, loaders, auth · `save.js` the progress
   writer · `tab.js` TAB, chord links · `songfiles.js` private song files · `songhelp.js` · `snippets.js` ·
-  `builtsongs.js` · `shell.js` modals, rail set switcher · `lesson.js` lesson ladder, render-time hiding · `review.js`
-  Module Review, checklist · `drills.js`, `drills-call.js` drills · `audio-ui.js` check-off gates, `playNote()`,
-  floating tools · `explore.js` navigation, Songs hub, search · `songrequests.js` · `activities.js` (`caStepHtml()`) ·
+  `builtsongs.js` · `chordlinks.js` chord, string and note links in text, module trophy · `shell.js` modals, rail
+  set switcher · `lesson.js` lesson ladder, render-time hiding · `review.js` Module Review, checklist · `drills.js`,
+  `drills-call.js` drills · `audio-ui.js` check-off gates, `playNote()`, floating tools · `explore.js` navigation,
+  Songs hub, search · `songrequests.js` · `activities.js` (`caStepHtml()`) ·
   `cards.js` the practice-card player, THE LEAD · `cards-sheet.js`, `cards-loop.js`, `cards-views.js` · `activities-2.js`
   exit checks, board · `activities-list.js` the activity gate and list · `start.js` service worker, router, sign-in.
 - **Arcade** (`COACH_JS_PARTS` in `app/boot.js`): `coach-core.js` the listening code · `coach-score.js` scoring ·

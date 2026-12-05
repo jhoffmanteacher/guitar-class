@@ -22,7 +22,7 @@
    progress-saving behave exactly as before.
    ════════════════════════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'guitar-class-2026-12-05-939054a6b5';
+const CACHE_VERSION = 'guitar-class-2026-12-05-0fff7d08a2';
 
 /* BACKING-TRACK AUDIO (2026-10-30 rewrite). Every track lives in ONE cache that
    never changes name, AUDIO_CACHE, apart from the shell's CACHE_VERSION: a routine
@@ -192,6 +192,7 @@ const PRECACHE_CRITICAL = [
   './app/songhelp.js',
   './app/snippets.js',
   './app/builtsongs.js',
+  './app/chordlinks.js',
   './app/shell.js',
   './app/lesson.js',
   './app/review.js',
@@ -266,6 +267,7 @@ const ASSETS = [
   './app/songhelp.js',
   './app/snippets.js',
   './app/builtsongs.js',
+  './app/chordlinks.js',
   './app/shell.js',
   './app/lesson.js',
   './app/review.js',

@@ -233,7 +233,7 @@ var CHORD_DIAGRAMS = {
   'Fmaj7' : { position:0, chord:[[6,'x',''],[5,'x',''],[4,3,3],[3,2,2],[2,1,1],[1,0,0]] },
   'Dm7'   : { position:0, chord:[[6,'x',''],[5,'x',''],[4,0,0],[3,2,2],[2,1,1],[1,1,1]] },
   /* Open-chord chart shapes (2026-10-14). Library only: nothing links to
-     them yet — not in app/snippets.js's CHORD_NAMES, no data-chord, no game deck —
+     them yet — not in app/chordlinks.js's CHORD_NAMES, no data-chord, no game deck —
      so adding them changes nothing a student sees until a lesson names one.
      A7 / D7 / E7 use the same frets and fingers as Module 11's inline
      boxes and the E7 play-along cards; Dsus = D's fingers, Em7 = Em +
