@@ -160,8 +160,8 @@ function lessonParts(w, flat){
    string, and the button would throw on click. The browser undoes escAttr,
    so the JS gets the text exactly as written in the module file: the label
    as HTML, which loadPanel puts in with innerHTML, so the player's title
-   shows what the link showed; the url as written in the href (checks.mjs
-   1bs keeps entities out of those). checks.mjs 1bs parses every handler and
+   shows what the link showed; the url as written in the href
+   (checks.mjs 1bs keeps entities out of those). checks.mjs 1bs parses every handler and
    checks what it passes. */
 const jsonAttrArg = s => escAttr(JSON.stringify(String(s)));
 function ytLinksToButtons(html){

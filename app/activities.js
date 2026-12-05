@@ -775,7 +775,7 @@ function caIntroHtml(a, focus, openStepIdx){
    the right end. Its own row, directly under the bar and sticky with
    it (styles.css, .ca-step-row). The step's own head line
    (.ca-step-head--focus) is kept off screen (still focusable, still
-   printed) so the height is the same. When the names would wrap the row,
+   printed) so the row takes its place and the card is no taller. When the names would wrap the row,
    caFitBar() (app/activities-2.js) adds .ca-step-row--tight and only the step
    on screen keeps its name: it is measured after every render and on resize,
    never worked out from the data. */
