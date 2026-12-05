@@ -184,6 +184,10 @@ try {
         auth = { onAuthStateChanged: (cb) => { setTimeout(() => cb({ uid: 'dev-user' }), 0); return () => {}; } }; })()`);
     }
     await page.ev('devBypass()');
+    /* A real student's sign-in compares this Chromebook's copies with the teacher's Start over / Delete markers before
+       the trainer may start (progressDeviceLocalOk, app/save.js; the adapter waits on it since 74a6c13, 2026-11-26).
+       The stubbed page has no settings read, so it runs that comparison itself, with no marker waiting. */
+    if (stub) await page.ev('progressDeviceReset(); true');
     page.errors = errors; page.requested = requested;
     page.until = async (expr, ms = 20000, step = 150) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await page.ev(expr)) return true; } catch (e) { /* page busy */ } await sleep(step); } return false; };
     page.shot = async (name) => { const r = await page.send('Page.captureScreenshot', { format: 'png' }); const f = join(SHOTS, name + '.png'); writeFileSync(f, Buffer.from(r.data, 'base64')); return f; };
