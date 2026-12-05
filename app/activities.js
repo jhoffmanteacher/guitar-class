@@ -526,7 +526,7 @@ function caStepVideoUrl(video){
    images; its aria label is gdChordAriaLabel's) with the chord's name under
    it. ONE builder, shared with the console's preview (TEACHER_STEP_PART_HTML)
    like buildStrum / buildSnippet. `.chord-diagrams` and `.chord-box-label`
-   are in CHORD_SKIP_CLASSES (app/snippets.js), so the name never turns into
+   are in CHORD_SKIP_CLASSES (app/chordlinks.js), so the name never turns into
    a chord link. A name that is not a CHORD_DIAGRAMS key draws nothing
    (checks.mjs 1d refuses one before it ships). The size and the place beside
    a tab or a strum board are styles.css's (".ca-chord-charts"); data-n is

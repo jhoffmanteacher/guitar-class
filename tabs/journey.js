@@ -173,7 +173,7 @@ function openLayer(section, scroll){
   // An open whole-song tab is re-measured: a resize while its layer was
   // closed could not size it (a hidden layer measures 0).
   section.querySelectorAll('.ws-fold').forEach(wsReflow);
-  // Same rule as app/snippets.js's scrollBehavior(): an OS "reduce motion" setting
+  // Same rule as app/chordlinks.js's scrollBehavior(): an OS "reduce motion" setting
   // means jump, not slide. Inlined because these pages don't load app.js.
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(scroll) section.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
