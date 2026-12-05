@@ -29,9 +29,11 @@
      (right x 100 >= goal x everyone), so exactly 70 of 100 counts as making it. The caption rounds.
    - A NEW question type needs a rule in lqSawPercent() below; until it has one the chase draws but does not
      move, and tools/live-saw-sim.mjs fails (it walks every quiz in LIVE_QUIZZES).
-   - The gap is counted in steps 0 to 5 and a game starts at 3. At or above the goal: +1, never past 5. Below it:
-     -1. Reaching 0 is a catch: the gag plays and the gap goes back to 3. After the first catch the runner carries
-     a ukulele for the rest of that game (a later catch shaves the ukulele; it stays one).
+   - The gap is counted in steps 0 to 5. The very first game on this device starts at 3; every later game starts
+     where the last one ended, ukulele and all (Jonathan, 2026-12-01: progress carries between games; state in
+     localStorage, see lqSawState). At or above the goal: +1, never past 5. Below it: -1. Reaching 0 is a catch:
+     the gag plays and the gap goes back to 3. After the first catch the runner carries a ukulele from then on (a
+     later catch shaves the ukulele; it stays one).
    - A round with nobody in the game moves nothing; neither does a round revealed while the switch was off (turning
      the switch on while a Reveal is showing marks that Reveal done without a move).
    - Each round's move is applied ONCE, the first time its Reveal is painted with the switch on. The state is kept

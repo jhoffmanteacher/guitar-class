@@ -5,6 +5,15 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-05 — Small fixes from the weekly check
+
+- **On a practice card, Play turns into Stop in the same place.** Before, the button jumped up a little when the song started, so a second click could miss Stop.
+- **Live game "Spot the mistake": when your teacher skips a round, it says the round was skipped and nobody got points**, instead of "Not this time · 0 of 0 correct".
+- **Live game "Hear the chord change": the percent caught on the big screen is rounded down**, so it matches the chase under it and never shows the goal when the class just missed it.
+- **Songs page: after you press a sort heading or a language button, the keyboard stays on that button.**
+- **"Bad Moon Rising" fits its tile in Spanish** ("Creedence" for short), and the "Let It Be" card says "mostly two beats a chord" (a few chords are one beat).
+- **Module 9's TAB spacing step**: its answer explanation now matches the step (you read a TAB line; you don't write one).
+
 ## 2026-12-05 — Change Up: the chords still to come are easier to read
 
 - **In Change Up and Power Chord Switch, the row of chord changes still to come is a little darker**, so the chord names are easier to read while you play.
@@ -32,7 +41,7 @@ see `WORKFLOW.md` and the git commit log.
 
 ## 2026-12-03 — Games page: which games need a quiet room
 
-- **Every game that listens through the mic now says "Needs a quiet room" on its card**, with a mic icon, instead of "Grab your guitar". In a noisy room the mic hears everyone, so pick a game marked "No guitar needed" instead. Riff Roulette still says "Grab your guitar": you play, and you judge it yourself.
+- **Every game that always listens through the mic now says "Needs a quiet room" on its card**, with a mic icon, instead of "Grab your guitar". In a noisy room the mic hears everyone, so pick a game marked "No guitar needed" instead. Riff Roulette still says "Grab your guitar": you play, and you judge it yourself.
 - The games stay in the same groups and the same order.
 
 ## 2026-12-03 — More of the song on screen while it plays

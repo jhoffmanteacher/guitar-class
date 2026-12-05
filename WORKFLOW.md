@@ -312,6 +312,29 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
   work order, left for the Module 4 thread); `pcRetrack` (`app/cards.js` ~1314) drops `keepBuild` on a private-song
   restart; Echo's Start with the mic live gives no message; release day (`PC_RELEASE_DAY_SLOW`) notes stand if it is
   ever turned back on (3 of 4 restarts fall back to the Intro-only lap; 9 comments and 2 skill files).
+- [ ] **Friday check 2026-12-05: findings left open** (54 Fast commits reviewed; the fixes shipped are in the
+  "Friday check 2026-12-05" commit). Jonathan's calls:
+  - Saw chase (`da51d2c2`): the ukulele now carries across every game and period on that console, never reset. His
+    words were "progress carries between games"; should the ukulele carry too, or only the distance?
+  - ca-54 memory fade: "Show it" stays on through Practice again (`app/fade.js` ~47, pinned on purpose in 1fm), but its
+    tooltip and the CHANGELOG say it lasts one time through. Reset it on Practice again, or reword the tooltip.
+  - Module 5 (`26a2805a`): the solo is now 2 bars played twice, but `module-5.js` ~1135, ~1222, ~1313, ~1319 still
+    offer a "call-and-response" plan, which a repeated 2-bar solo cannot follow. Drop that plan, or make Challenge 2
+    a 2-bar call and a 2-bar answer. (Students are not in Module 5 yet.)
+  - Riff Runner says "No guitar needed", but its My guitar mode listens through the mic. Add "Needs a quiet room" beside
+    that button? (The CHANGELOG line was reworded to "every game that always listens".)
+  - The ca-54 speed-ladder pop-up covers the page but has `role="status"` and does not hold focus; Tab reaches Record
+    mine / Play the model under the dim layer, and Escape does nothing. Make it a dialog that Escape closes?
+  - Practice cards fold while playing: the directions line is now hidden in place (Stop stays under the pointer), so
+    it no longer frees its 20 px. If he wants that space back, Play needs another way to stay put.
+  For whoever next touches the file (each a small fix, not urgent):
+  - Hear the chord change (`live-changes.js`): the kept place is removed (~675) before the cut write, and a failed
+    write is not tried again, so a later Stop scores the whole section; `lqCcCutThenReveal` (~704) compares the
+    console's clock with database time, so a console clock 2 s fast can Reveal before the Chromebooks send; leaving
+    the Live games view mid-song (`teacher-core.js` ~1482) keeps no place either. Judge path: review deep.
+  - Songs page list: if ca-35 is hidden in the console, the Las Mañanitas row's button opens ca-34 (`app/explore.js`
+    `songsLibSongs`, `list.find(x => x.a.card)`); 1ch counts rows in English only, so a Spanish-only title typo that
+    splits a song into two rows stays green; the smoke clicks the sort and language buttons but never reloads.
 - [x] **Watchtower's 8 recordings are private song files (2026-12-02).** Jonathan uploaded and verified them; the
   Journey page plays a private file (`tabs/journey.js` loads `../app/songfiles.js`; `tools/journey-songfiles-loop.mjs`),
   Call the Chord and Echo wait for a private file, and the console's Chord Changes loads it when the song is picked

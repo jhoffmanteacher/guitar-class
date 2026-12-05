@@ -423,7 +423,11 @@ function songsLibSetSort(k){ if(SONGS_LIB_SORTS.includes(k)) songsLibSort = k; s
 function songsLibSetLang(k){ songsLibLang = (k === 'es' || k === 'en') ? k : 'all'; songsLibRepaint(); }
 function songsLibRepaint(){
   const lib = document.querySelector('#songs-screen .sh-lib-slot');
-  if(lib) lib.innerHTML = songsLibraryHtml();
+  if(!lib) return;
+  // The list is redrawn whole: put keyboard focus back on the button that was pressed (same onclick), not on <body>.
+  const f = document.activeElement, on = f && lib.contains(f) ? f.getAttribute('onclick') : null;
+  lib.innerHTML = songsLibraryHtml();
+  if(on){ const b = [...lib.querySelectorAll('button')].find(x => x.getAttribute('onclick') === on); if(b) b.focus(); }
 }
 const SONGS_LIB_CHORD_RE = /^[A-G][#b]?(m|5|7|m7|maj7|sus2|sus4|dim|aug|6|9|add9)?$/;
 /* The chords a card plays, in the order they first sound: every note of its sections with a chord name and three or
@@ -438,21 +442,23 @@ function songsLibChords(a){
   return out;
 }
 /* A song's language: `songLang` on a coded card ('es', 'en', or another code: All only). A built song has none, so it
-   is read from its words: Hangul in the title or artist is Korean; Spanish letters (á é í ó ú ñ ¿ ¡) in the title or
-   artist, or more Spanish than English small words in its lyrics, is Spanish; anything else is English. */
+   is read from its words: Hangul in the title or artist is Korean; then its lyrics vote, Spanish small words against
+   English ones, and a vote that is not a tie decides; then Spanish letters (á é í ó ú ñ ¿ ¡) in the title or artist
+   are Spanish; anything else is English. ('a' is in neither list: it is Spanish as often as English, and every "[A]"
+   chord mark in a lyric line reads as it.) */
 const SONGS_LIB_ES_WORDS = new Set(['que', 'el', 'la', 'los', 'las', 'de', 'mi', 'tu', 'y', 'en', 'un', 'una', 'yo', 'me', 'te', 'se', 'por', 'con', 'para', 'es', 'no', 'lo', 'mas', 'del']);
-const SONGS_LIB_EN_WORDS = new Set(['the', 'and', 'you', 'i', 'to', 'my', 'me', 'in', 'it', 'of', 'is', 'on', 'your', 'a', 'we', 'be', 'all', 'with', 'for', 'that', 'no']);
+const SONGS_LIB_EN_WORDS = new Set(['the', 'and', 'you', 'i', 'to', 'my', 'me', 'in', 'it', 'of', 'is', 'on', 'your', 'we', 'be', 'all', 'with', 'for', 'that', 'no']);
 function songsLibLangOf(a, title, artist){
   if(typeof a.songLang === 'string' && a.songLang) return a.songLang;
   const words = title + ' ' + artist;
   if(/[ᄀ-ᇿ㄰-㆏가-힯]/.test(words)) return 'ko';
-  if(/[áéíóúñ¿¡]/i.test(words)) return 'es';
   let es = 0, en = 0;
   ((a.card && a.card.sections) || []).forEach(s => (s.rowLabels || []).forEach(l => String(l || '').toLowerCase().split(/[^a-záéíóúüñ']+/).forEach(w => {
     if(SONGS_LIB_ES_WORDS.has(w)) es++;
     if(SONGS_LIB_EN_WORDS.has(w)) en++;
   })));
-  return es > en ? 'es' : 'en';
+  if(es !== en) return es > en ? 'es' : 'en';
+  return /[áéíóúñ¿¡]/i.test(words) ? 'es' : 'en';
 }
 /* The library's songs, one entry per song: { main, extras, title, artist, chords, added, lang, done }. */
 function songsLibSongs(){

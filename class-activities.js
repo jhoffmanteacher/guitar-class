@@ -8575,10 +8575,10 @@ window.CLASS_ACTIVITIES = [
     },
     title:    '"Let It Be" - The Beatles — Play Along',
     title_es: '"Let It Be" - The Beatles — Toca con la canción',
-    intro:    'Play Let It Be with the band: C, G, Am and F, two beats a chord, all the way through.',
-    intro_es: 'Toca Let It Be con la banda: C, G, Am y F, dos tiempos por acorde, de principio a fin.',
-    intro_power:    'Play Let It Be with the band: C5, G5, A5 and F5, two beats a chord, all the way through.',
-    intro_power_es: 'Toca Let It Be con la banda: C5, G5, A5 y F5, dos tiempos por acorde, de principio a fin.',
+    intro:    'Play Let It Be with the band: C, G, Am and F, mostly two beats a chord, all the way through.',
+    intro_es: 'Toca Let It Be con la banda: C, G, Am y F, casi siempre dos tiempos por acorde, de principio a fin.',
+    intro_power:    'Play Let It Be with the band: C5, G5, A5 and F5, mostly two beats a chord, all the way through.',
+    intro_power_es: 'Toca Let It Be con la banda: C5, G5, A5 y F5, casi siempre dos tiempos por acorde, de principio a fin.',
     card: {
       track: 'let-it-be',
       chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD above
@@ -10420,7 +10420,7 @@ window.CLASS_ACTIVITIES = [
       },
     },
     title:    '"Bad Moon Rising" - Creedence Clearwater Revival — Play Along',
-    title_es: '"Bad Moon Rising" - Creedence Clearwater Revival — Toca con la canción',
+    title_es: '"Bad Moon Rising" - Creedence — Toca con la canción',
     intro:    'Play Bad Moon Rising with the band: D, A and G, where A and G share one bar in the verse.',
     intro_es: 'Toca Bad Moon Rising con la banda: D, A y G; en la estrofa, A y G comparten un compás.',
     intro_power:    'Play Bad Moon Rising with the band: D5, A5 and G5, where A5 and G5 share one bar in the verse.',

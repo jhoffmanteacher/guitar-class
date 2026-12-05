@@ -4227,7 +4227,9 @@ span.tab-count-held{margin-left:var(--sp-4)}
    the fold again (data-unfold) without stopping; the TAB's Previous / Next stay folded (they do nothing while the
    song plays), and the button takes their place at the end of the status line. On a sheet it floats right of the
    status line. */
-.pc[data-playing="1"]:not([data-unfold="1"]) > .pc-dir,
+/* The directions line sits ABOVE the player row, so it is hidden in place, not taken out: taking it out moved Play
+   24 px up as it turned into Stop, and a second click where the first one was missed Stop (Friday check 2026-12-05). */
+.pc[data-playing="1"]:not([data-unfold="1"]) > .pc-dir{visibility:hidden}
 .pc[data-playing="1"]:not([data-unfold="1"]) .pc-hint,
 .pc[data-playing="1"]:not([data-unfold="1"]) .pc-secs,
 .pc[data-playing="1"]:not([data-unfold="1"]) .pc-tab .tab-body > .pc-secs,

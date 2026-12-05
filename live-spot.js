@@ -135,8 +135,10 @@ function lqSpStudentRevealHtml(s, quiz){
   const mine = (lqMyAnswer && lqMyAnswer.qIndex === s.qIndex) ? lqMyAnswer.choice : null;
   const me = (s.scores || {})[lqUid()] || null;
   let verdict;
+  // "Skip this round" (lqTeacherSkipSpot) reveals with correct: null and an empty tally: nobody was scored, so say so plainly.
+  if(s.correct == null) return `<div class="lq-verdict lq-v-none" data-i18n="lq.spot.skipped">${escHtml(t('lq.spot.skipped'))}</div>` + lqScoreLineHtml(s);
   if(!mine) verdict = `<div class="lq-verdict lq-v-none" data-i18n="lq.noAnswer">${escHtml(t('lq.noAnswer'))}</div>`;
-  else if(s.correct != null && mine === s.correct) verdict = lqCorrectVerdictHtml(me);
+  else if(mine === s.correct) verdict = lqCorrectVerdictHtml(me);
   else verdict = `<div class="lq-verdict lq-v-no" data-i18n="lq.wrong">${escHtml(t('lq.wrong'))}</div>`;
   if(!R) return verdict + lqRightCountHtml(s) + lqScoreLineHtml(s);
   const a = lqSpAnswerParams(s, R.M);
@@ -180,7 +182,7 @@ function lqSpStageRevealHtml(s, quiz){
   return lqBilingualParams('lq.stageAnswerLabel', 'lq-st-qnum', { n: Number(s.qIndex) + 1 }, { n: Number(s.qIndex) + 1 })
     + answer
     + (R ? `<div class="lq-st-sptab">${lqSpTabHtml(R.M, false, -1, lqSpPosOf(s.correct))}</div>` : '')
-    + `<div class="lq-st-split">${lqStageRightCountHtml(s)}<ol class="lq-lb lq-lb-stage">${lb}</ol></div>`;
+    + `<div class="lq-st-split">${s.correct == null ? lqBilingual('lq.spot.skipped', 'lq-st-cap') : lqStageRightCountHtml(s)}<ol class="lq-lb lq-lb-stage">${lb}</ol></div>`;
 }
 
 /* ── The sound (console only) ── */

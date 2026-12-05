@@ -940,8 +940,8 @@ SETS.push(
                 response: { type: 'mc', prompt: 'To keep a TAB readable, the most important thing is:',
                   prompt_es: 'Para que un TAB sea legible, lo más importante es:',
                   answer: 1,
-                  explain: 'Spacing IS the rhythm in TAB — cramped numbers make your riff unplayable for anyone else.',
-                  explain_es: 'El espaciado ES el ritmo en el TAB — los números amontonados hacen que tu riff sea imposible de tocar para cualquier otra persona.',
+                  explain: 'Spacing IS the rhythm in TAB — cramped numbers make a riff hard to play for anyone else.',
+                  explain_es: 'El espaciado ES el ritmo en el TAB — los números amontonados hacen que un riff sea difícil de tocar para cualquier otra persona.',
                   choices: ['Writing every fret number extra large', 'Spacing that shows the rhythm', 'Putting each bar on its own page', 'Leaving a blank line between strings'],
                   choices_es: ['Escribir cada número de traste extra grande', 'Un espaciado que muestre el ritmo', 'Poner cada compás en su propia página', 'Dejar una línea en blanco entre cuerdas'] }
               }

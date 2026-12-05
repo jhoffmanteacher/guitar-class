@@ -3251,6 +3251,8 @@
     // round was already scored, so it earns nothing (live-quiz.js).
     'lq.correctLate':        { en: "Correct — but it arrived after the reveal, so it doesn't count", es: 'Correcto — pero llegó después de la revelación, así que no cuenta' },
     'lq.wrong':              { en: 'Not this time', es: 'Esta vez no' },
+    // Spot the mistake, "Skip this round" (live-spot.js): the round was revealed without an answer and scored nobody.
+    'lq.spot.skipped':       { en: 'This round was skipped. No points for anyone.', es: 'Esta ronda se saltó. Nadie gana puntos.' },
     'lq.noAnswer':           { en: "You didn't answer this one", es: 'No respondiste esta' },
     'lq.answerIs':           { en: 'Answer: {answer}', es: 'Respuesta: {answer}' },
     'lq.points':             { en: '{n} points', es: '{n} puntos' },

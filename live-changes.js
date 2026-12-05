@@ -749,7 +749,8 @@ function lqCcStageQuestionHtml(s){
 }
 function lqCcStageRevealHtml(s){
   const tl = s.tally || {};
-  const pct = Number(tl.changes) > 0 ? Math.round(100 * Number(tl.caught) / Number(tl.changes)) : 0;
+  // Floored, as the saw band's caption is (lqSawPercent): 139 of 200 shows 69%, never the 70% goal it missed.
+  const pct = Number(tl.changes) > 0 ? Math.floor(100 * Number(tl.caught) / Number(tl.changes)) : 0;
   const lb = lqStageTopHtml(lqRankedNamed(s));
   const name = lqCcRoundName(s.target, 'en');
   return lqBilingualParams('lq.cc.stageRound', 'lq-st-qnum', { n: Number(s.qIndex) + 1 }, { n: Number(s.qIndex) + 1 })
