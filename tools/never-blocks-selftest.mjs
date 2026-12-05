@@ -376,8 +376,11 @@ export function selfTest() {
       process.env.GC_CHECKS_BASE = fut; clearBaseCache();
       report('R3 m1: reverting a commit dated in the future', '1dl', true, run('1dl'), ls => ls.some(l => /in the future/.test(l.text)));
     }
-    // m2: the saver list holds only functions whose own run reaches a progress write
-    expect('near-miss (R3 m2): console calls renderAll() (it only installs handlers that save)', '1dm', false, T(CONSOLE, 'function teacherRe1(){ renderAll(); }'));
+    // m2: the saver list holds only functions whose own run reaches a progress write. The near-miss was renderAll()
+    // until 2026-11-25 (d103aaa): since then its run reaches a save (onModuleChange → activateSet → sdAbortAll →
+    // sdFinish → sdSaveBest → saveGames → queueSave), so 1dm rightly refuses it. renderPracticePanel() is the
+    // same kind today: its buttons' onclick strings save (logCleanRep), its own run does not.
+    expect('near-miss (R3 m2): console calls renderPracticePanel() (it only installs handlers that save)', '1dm', false, T(CONSOLE, 'function teacherRe1(){ renderPracticePanel(); }'));
     expect('R3 m2: console calls signOut() (it flushes progress first)', '1dm', true, T(CONSOLE, 'function teacherRe2(){ signOut(); }'));
     // m3: hollowing that once passed
     expect("R3 m3: buildDaily5 = () => ''", '1do', true, T('app/tab.js', "buildDaily5 = () => '';"));
