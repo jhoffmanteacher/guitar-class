@@ -1,15 +1,13 @@
 /* ════════════════════════════════════════════════════════════════════
    coach-recordings.js — the consented mic recordings of the arcade (micRec*):
    the one-time question, the capture, the local-recording mode and the save
-   to micTakes. Split off coach-core.js on 2026-11-18 (Jonathan, with him:
-   coach-core.js had reached 2,554 of the 2,600 lines checks.mjs 1cv allows),
-   moved whole and unchanged; loaded after coach-core.js and coach-score.js
+   to micTakes. Loaded after coach-core.js and coach-score.js
    (COACH_JS_PARTS in app/boot.js). Nothing here is detection or grading:
    the detectors stay in coach-core.js, the scoring criteria are in
    coach-score.js. Every caller is in coach-core.js or a later part and
    runs after load, except three typeof-guarded ones that can run before
    this part has loaded (or after it failed to): coachMicOff()'s teardown call
-   (coach-score.js since 2026-11-18; reached by coachClose / coachStopAll),
+   (in coach-score.js; reached by coachClose / coachStopAll),
    coachFootText() in coach-core.js, and micRecFootSync() in app/save.js.
    ════════════════════════════════════════════════════════════════════ */
 /* ══════════ Consented mic recordings (2026-10-08) ══════════
@@ -54,8 +52,7 @@ function micRecOpen(){
 }
 function micRecShouldAsk(){ return micRecOpen() && micRecAnswer() === ''; }
 function micRecWanted(){ return micRecLocal() || (micRecOpen() && micRecAnswer() === 'yes'); }
-/* LOCAL RECORDING MODE (Jonathan, 2026-11-14: "can it build a mock site for me to record onto?"; his teacher account never records,
-   a student account keeps one take per game). Only on the site served from this computer (the host is exactly localhost, 127.0.0.1
+/* LOCAL RECORDING MODE (a teacher account never records, a student account keeps one take per game). Only on the site served from this computer (the host is exactly localhost, 127.0.0.1
    or [::1]) AND signed in with the dev-bypass button: every listening round records (no question, no class switch, no counter, no
    Firestore), the usual red label shows, and each take is offered as two files, a .wav (the same 24 kHz 16-bit mono the site uploads)
    and a .json (the take document the site would write, without uid and name), named take-<game>-<YYYYMMDD-HHMMSS>, behind two links
@@ -254,7 +251,7 @@ function micRecPcm16(rec){
   }
   return out;
 }
-/* What the browser really gave the mic (2026-11-13, research-4 R4): the
+/* What the browser really gave the mic: the
    site asks for echo cancellation, noise suppression, automatic gain and
    voice isolation off (coachAcquireMicInner), but Chromium on ChromeOS may
    force automatic gain on whatever a page asks. Saved with each take as one
@@ -308,7 +305,7 @@ async function micRecSaveNow(rec, meta){
   doc.events = (meta.events || []).map(e => Object.assign({}, e, { t: rel(e.t) }));
   /* Power Chord Switch: the tempo changes made while playing (ccLiveBpm), on the same clock; the field is left out when there were none. */
   if (meta.tempoChanges && meta.tempoChanges.length) doc.tempoChanges = meta.tempoChanges.map(e => Object.assign({}, e, { t: rel(e.t) }));
-  /* No name on a take (Jonathan, 2026-11-16): the uid alone ties it to the student; the console looks the name up on its roster (teacherMicWho). */
+  /* No name on a take: the uid alone ties it to the student; the console looks the name up on its roster (teacherMicWho). */
   Object.assign(doc, {
     uid: currentUser.uid,
     period: (typeof periodOverride !== 'undefined' && periodOverride) || (typeof studentPeriod !== 'undefined' && studentPeriod) || '',
@@ -336,7 +333,7 @@ async function micRecSaveNow(rec, meta){
     if (micRecLocal()){ micRecLocalOffer(doc, pcm, rec); return; }   // local recording mode: files, never Firestore
     console.info('[micRec] dev bypass — not uploading', doc, pcm.length + ' samples'); return;
   }
-  let stage = 'save';   // 'count' once the take itself is written: a counter failure must not read as a lost take (review R1-2)
+  let stage = 'save';   // 'count' once the take itself is written: a counter failure must not read as a lost take
   try {
     if (typeof ensureDb === 'function') await ensureDb();
     if (!db) return;

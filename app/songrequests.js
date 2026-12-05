@@ -1,18 +1,16 @@
 /* ══════════ Song requests (2026-11-13) ══════════
-   Jonathan, 2026-11-13: "can we build in a mechanism for students to request a
-   song? it should ask for a link to the youtube video and two yes/no
-   questions: are the lyrics appropriate and is the subject matter
-   appropriate". A No still sends, with a short box where the student says why
-   (a clean version exists, say). Later the same day: one request per student
-   per week.
+   A student requests a song: a link to the youtube video and two yes/no
+   questions (are the lyrics appropriate, is the subject matter appropriate).
+   A No still sends, with a short box where the student says why (a clean
+   version exists, say). One request per student per week.
 
    WHERE: the Songs page (renderSongsHub in app/explore.js draws the slots
    and calls srLoad()). A line and the "Request a song" button (or, once this
    week's request is in, when the student can ask again), and the student's
-   own requests with their state. Since Look 1, Part 3 (2026-11-17) the line
+   own requests with their state. The line
    and the button sit in the page's top bar (#sr-slot.sr-box--bar) and the
    requests at the top of the page (#sr-list-slot); without the bar slot,
-   one box holds both, as before.
+   one box holds both.
 
    THE DOC: songRequests/<uid>_<week>, one per student per ISO week (the week
    practice minutes uses: PM.calc, Monday first, the student's local date).
@@ -125,8 +123,8 @@ function srThisWeek(list){
 function srStateLabel(state){
   return t(state === 'adding' ? 'sr.stateAdding' : state === 'declined' ? 'sr.stateDeclined' : 'sr.stateAsked');
 }
-/* The student's own requests, newest week first, at most SR_LIST_SHOWN (since
-   Look 1, Part 3, 2026-11-17, in #sr-list-slot at the top of the Songs page,
+/* The student's own requests, newest week first, at most SR_LIST_SHOWN (in
+   #sr-list-slot at the top of the Songs page,
    while the line and the button sit in the top bar). Every value is escaped: the title and the
    note are typed text. The link is rebuilt from the video id. */
 const SR_LIST_SHOWN = 5;
@@ -143,7 +141,7 @@ function srListHtml(list){
   return `<div class="sr-mine-title">${escHtml(t('sr.mineTitle'))}</div><ul class="sr-list">${rows}</ul>`;
 }
 /* The box in two parts: the line (and the button) and the student's own list.
-   srSlotHtml() is both together, as before. */
+   srSlotHtml() is both together. */
 function srSlotParts(){
   if(isDevBypassUser()) return { head: `<div class="sr-line">${escHtml(t('sr.intro'))}</div><p class="coach-tip">${escHtml(t('sr.devBypass'))}</p>`, list: '' };
   if(!srCanSend()) return { head: '', list: '' };
@@ -166,7 +164,7 @@ function srPaint(){
   const listSlot = document.getElementById('sr-list-slot');
   const p = srSlotParts();
   /* The bar slot never takes the list, even in the moment a re-render has
-     emptied the page and #sr-list-slot is gone (review R2-1). */
+     emptied the page and #sr-list-slot is gone */
   const inBar = !!(slot.classList && slot.classList.contains('sr-box--bar'));
   const html = (listSlot || inBar) ? p.head : p.head + p.list;
   slot.innerHTML = html;

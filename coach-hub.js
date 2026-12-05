@@ -14,8 +14,8 @@
 const FRET_NATURALS = [0, 2, 4, 5, 7, 9, 11];          // C D E F G A B
 // labelKey = the button's text, resolved at render time in fretRender(), never
 // here (this table is built once at load). The string pairs are string NAMES,
-// so Spanish shows them in solfège like every other string name (Jonathan,
-// 2026-11-25: no letters on the Spanish buttons).
+// so Spanish shows them in solfège like every other string name (no letters on
+// the Spanish buttons).
 const FRET_GAME_LEVELS = [
   { labelKey: 'games.fret.level.open', strings: [6,5,4,3,2,1], maxFret: 0 },
   { labelKey: 'games.fret.level.ea', strings: [6,5],         maxFret: 10 },
@@ -44,9 +44,9 @@ async function fretStart(levelIdx){
   if (!coachStream && !(await coachAcquireMic({ el: body }))){
     /* A newer start already owns the mic start (and the screen). A start of
        ours that was given up ('cancelled', coachMicAsk; or handed an older
-       start's question that was) gets a Start button back, not an empty note
-       (review R1-7); so does "Try again and choose Allow" (coachMicRetry: the
-       browser's box was closed), which needs a button to try with (R2-1). */
+       start's question that was) gets a Start button back, not an empty note;
+       so does "Try again and choose Allow" (coachMicRetry: the
+       browser's box was closed), which needs a button to try with. */
     if (coachAcquirePending) return;
     const b2 = document.getElementById('fret-body');
     const again = `<button type="button" class="coach-start" onclick="fretStart(${Number.isInteger(levelIdx) ? levelIdx : ''})">&#x25B6; ${t('games.common.start')}</button>`;
@@ -367,7 +367,7 @@ function gamesStopMic(keepPanel){
   /* A "Turn on the microphone" panel still waiting (coach.js coachMicAsk)
      belongs to the start being left: give it up, and free the mic start for
      the next one. The games' own *Stop() reach coachMicOff() only once the
-     mic is live (review R1-4). */
+     mic is live. */
   coachMicAskCancel();
   /* Note Call (a class-activity drill, app.js) isn't a game, but it shares
      the mic and the same "someone else needs it / tab went to the
@@ -375,9 +375,9 @@ function gamesStopMic(keepPanel){
   if (typeof ncStopAll === 'function') ncStopAll();
   /* The arcade script is several files that load one after another (the list is in app/boot.js). Every stop
      below is defined once coach-more.js (bcStop lives there) has run: it loads after every game part it calls
-     (coach-chordcards.js and coach-noterunner.js, split off 2026-11-16, hold cbStop, cdStop and nrStop).
+     (coach-chordcards.js and coach-noterunner.js, hold cbStop, cdStop and nrStop).
      Until then no game can be running, so there is nothing more to stop; without this line the Tuner or Record
-     pressed in that gap called ccStop() before its file had arrived (review R1-1, 2026-11-11). */
+     pressed in that gap called ccStop() before its file had arrived. */
   if (typeof bcStop !== 'function') return;
   fretStop();
   ccStop();
@@ -414,7 +414,7 @@ function gamesStopMic(keepPanel){
   }
 }
 
-/* The top bar holds two exits (2026-11-01): "Main site" always, and "All
+/* The top bar holds two exits: "Main site" always, and "All
    games" (back to the hub) only while a game is on screen. Both are in
    index.html, so the language switch relabels them; this just shows or hides
    the second one. Every path that draws the hub or a game calls it. */
@@ -444,7 +444,7 @@ function gamesHeadHtml(title){
 /* One stroke icon per game, in the site's line-icon style — used BOTH on the
    hub card and in that game's heading, so the two can't drift apart. The cards
    size them at 2.25rem via .games-card-ico; the heading picks up the title's
-   size. Emoji used to fill this slot, which rendered differently on every
+   size. Emoji would render differently on every
    Chromebook and phone. */
 const gIco = paths =>
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
@@ -494,7 +494,7 @@ const GAME_ICO = {
 };
 
 /* The order here is NOT the order on the Games page: GAMES_GROUPS (after this
-   table) sets that. Power Chord Switch is first on the page (Jonathan, 2026-11-04). */
+   table) sets that. Power Chord Switch is first on the page. */
 const GAMES_META = [
   /* Power Chord Switch runs Change Up's engine (ccSetup('power')) and shares
      its #cc-body, as Finger Gym shares Note Runner's #nr-body. */
@@ -516,7 +516,7 @@ const GAMES_META = [
     body:'psg-body', setup:() => psgSetup() },
   /* Tuning Simulator is a page of its own (tuning-sim.html), not a view in this panel: its
      card goes there (href), so it has no body or setup. gamesShow() and the card handler
-     both send the student to the page. It lives here for now (Jonathan, 2026-11-07). */
+     both send the student to the page. It lives here for now. */
   { key:'tuningsim', cls:'gc-tuningsim', ico:GAME_ICO.tuningsim, titleKey:'games.ts.title',  guitar:false, descKey:'games.ts.desc',
     href:'tuning-sim.html' },
   { key:'runner',   cls:'gc-runner',   ico:GAME_ICO.runner,     titleKey:'games.riff.title',  guitar:false, descKey:'games.riff.desc',
@@ -539,8 +539,7 @@ const GAMES_META = [
     body:'bc-body', setup:() => bcSetup() },
 ];
 
-/* The Games page, grouped by what each game teaches (Jonathan, 2026-11-14:
-   chord switching, rhythm and tempo, finger strength, the notes on the low E
+/* The Games page, grouped by what each game teaches (chord switching, rhythm and tempo, finger strength, the notes on the low E
    and A strings). Display only: a game's key, saves and screen do not depend
    on where it sits. Each GAMES_META key is in exactly one group, in the order
    shown; a new game goes in one of these lists (checks.mjs 1ei fails until it
@@ -598,7 +597,7 @@ function gamesBestChip(allTime, today, unit){
    dayStr() — the student's local calendar day, same as the site-wide streak
    — not the UTC date the per-game "at" fields use, since a streak has to
    agree with the day the student actually experienced. Weekends never
-   break it (arcadeStreakContinues below; Jonathan, 2026-11-13).
+   break it (arcadeStreakContinues below).
    Call once per finished round, win or not: flat base XP for playing, plus
    a small bonus for a new personal best. Skipped in dev bypass, same as
    every other games.* write (Firestore rejects that uid) and
@@ -660,8 +659,7 @@ function gamesMetaBarHtml(){
 }
 
 /* A card's "what you need" tag: a mic game says it needs a quiet room (the mic
-   hears the room too; his classroom is loud: ideas list item 8, Jonathan chose
-   the tag over moving the mic games down, 2026-12-03), a guitar game with no mic
+   hears the room too, and the classroom is loud), a guitar game with no mic
    (Riff Roulette) says grab your guitar, the rest need no guitar. */
 function gamesNeedHtml(g){
   if (g.mic) return `<span class="games-card-need games-card-need--guitar">&#x1F3A4; ${t('games.hub.needsQuiet')}</span>`;
@@ -839,8 +837,7 @@ function gamesOpenGame(key){
   gamesShow(key);
 }
 /* Back on this page from the back-forward cache with that wait still on (the page left some other way within it):
-   the wait ends, so the cards answer again and its late answer or timer does not take the student away (review
-   R2-1). The wait's own leave clears gamesLeaving before it goes, so a page restored after it is already free. */
+   the wait ends, so the cards answer again and its late answer or timer does not take the student away. The wait's own leave clears gamesLeaving before it goes, so a page restored after it is already free. */
 function gamesLeaveRestored(e){ if (e && e.persisted) gamesLeaving = false; }
 window.addEventListener('pageshow', gamesLeaveRestored);
 

@@ -1,12 +1,10 @@
 /* ══ ECHO — the site plays a short phrase, the student plays it back (step.drill, type 'echo') ═══════════
-   (Jonathan, 2026-11-26: "create an echo activity … for sweet child of mine"; ca-55.) The mic does not work in
-   his room, so NOTHING here listens or grades: the student plays the phrase back in the gap the drill leaves, then
+   (ca-55.) The mic does not work in the teacher's room, so NOTHING here listens or grades: the student plays the phrase back in the gap the drill leaves, then
    says how it went (Got it / Again / Next phrase). Nothing is saved: the phrase dots are on screen only, and the
    step is ticked by the card's own Focus-view button, like every other drill step.
 
-   THE LADDER (Jonathan, same day: start on short made-up D5 / C5 / G5 phrases that are NOT the song, then work up
-   one step at a time to the song's own strum patterns, so "it kind of tricks students into practicing the verse
-   and chorus patterns"). Two kinds of phrase, in one list, easiest first:
+   THE LADDER (start on short made-up D5 / C5 / G5 phrases that are NOT the song, then work up one step at a time
+   to the song's own strum patterns, so students end up practicing the verse and chorus patterns). Two kinds of phrase, in one list, easiest first:
      made-up   { pattern:'D.D.D.D.', bars:['D5','D5'], bpm:80 } — a strum pattern (the strum board's own format:
                eight slots a bar, D down, U up, . the hand misses, - it stops; strumSequence in app/tab.js) on
                the drill's `chords`, played by the SITE: the recorded guitar notes behind playNote, strummed, with
@@ -171,7 +169,7 @@ function echoAskHtml(key){
       `</div></div>` +
       echoBoardHtml(st) +
       /* The dots share the speed row here: under the prompt, an eight-bar board's dots on a row of their own sat under
-         the pinned Got it bar at 1366x657 (Fable review 2026-11-30). */
+         the pinned Got it bar at 1366x657. */
       `<div class="echo-row">${echoSpeedHtml(st)}${echoDotsHtml(st, false)}</div>` +
     `</div>`;
 }
@@ -253,7 +251,7 @@ function echoStart(key){
   st.raf = requestAnimationFrame(echoFrame);
 }
 /* The setup screen's Start reads Stop while a record phrase's song loads; a press on it cancels the wait (echoDown).
-   Call the chord's twin: chcWaitUi (app/drills-call.js); review A2 R2-4. */
+   Call the chord's twin: chcWaitUi (app/drills-call.js). */
 function echoWaitUi(box){
   const btn = () => box && box.querySelector('[data-echo-start]');
   const label = (b, stop) => { b.innerHTML = (stop ? '&#x25A0; ' : '&#x25B6; ') + escHtml(t(stop ? 'echo.stop' : 'echo.start')); };

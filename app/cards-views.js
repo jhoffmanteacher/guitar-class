@@ -1,13 +1,12 @@
 /* ══ CARD VIEWS — one practice card, the song as chords, tab or lyrics (Jonathan, 2026-11-17: "chords/tab switch") ══
-   He asked "is there a way to offer both tab and lyrics/chord charts for songs?"; until now a song did that only as
-   separate cards (Sweet Child: ca-28 tab, ca-33 chords, ca-45 lyrics). A card with `card.otherViews`
+   A song can also be offered as separate cards (Sweet Child: ca-28 tab, ca-33 chords, ca-45 lyrics). A card with `card.otherViews`
    (class-activities.js, CARD note; checks.mjs 1er) gets a Chords / Tab / Lyrics switch in the row of the card's other
    switches. Everything else on the card stays as it is when the view changes: the track, the speed, Guitar, the
    Metronome, the section buttons, Loop this part, Build up speed, full screen, and the place in the song.
      THE VIEWS   A view's name says what it draws: `tab` note by note, `chords` the chord grid (CHORD GRID,
                  app/cards.js), `lyrics` the PDF sheet (LYRIC SHEET, app/cards-sheet.js). The card's own view is its kind today
                  (caCardViewOwn); `otherViews` lists the others with what each needs. A card with a lyrics view OPENS on it
-                 (caCardViewDefault; Jonathan, 2026-11-30), any other card on its own view. A view is a
+                 (caCardViewDefault), any other card on its own view. A view is a
                  VIRTUAL CARD (caCardViewCard): the card with its display fields (VIEW_FIELDS) swapped for the
                  view's. Its sections are the card's own, section for section (label, fromBar, bars, reps; 1er), so
                  pcLayout gives the same window and pcLocate the same section, lap and beat at every moment.
@@ -23,7 +22,7 @@
                  lights the same beat in the new view; its audio elements are not touched (no reload, no seek). A
                  lyric sheet draws when its PDF is read (pcSheetScan), then marks where the song is. After a
                  press into Chords or Tab the card's top comes back on screen (caCardViewReveal).
-     RECORDINGS  (Jonathan, 2026-11-18, W23 question 1: both switches on Watchtower.) A card with the Jimi Hendrix /
+     RECORDINGS  A card with the Jimi Hendrix /
                  Neil Young switch (recordingVersions, caView) has views too: each RECORDING has its own, because
                  each has its own sections. The card's otherViews are its own recording's (Jimi: Tab, Lyrics); a
                  version's card.otherViews are that recording's (Neil: Tab, his own power chords; no lyric sheet
@@ -32,7 +31,7 @@
                  has. A recording press keeps the stored view where the new recording has it, else the one
                  that recording opens on (caCardViewsFollowRecording). The two rows of buttons sit on one line, each with its visible name
                  (CSS .ca-switch-label). Never with the key / chord / bass versions (1er).
-   Built songs (app/builtsongs.js) hold no tab. One with a chord sheet (song.sheet, 2026-11-18) gets
+   Built songs (app/builtsongs.js) hold no tab. One with a chord sheet (song.sheet) gets
    otherViews.lyrics: its pdf in the private song-file store ('private:<id>'), read loose (sheetRead 'loose',
    pcSheetAlign in app/cards-sheet.js), one column unless the doc says two. Its own view is Chords; it opens on
    Lyrics. */
@@ -63,7 +62,7 @@ function caCardViewList(a){
   const host = caCardViewHost(a), own = caCardViewOwn(host);
   return CA_CARD_VIEW_NAMES.filter(n => n === own || Object.prototype.hasOwnProperty.call(host.otherViews, n));
 }
-// The view a card opens on: its lyric sheet when it has one (Jonathan, 2026-11-30), else its own. Its own too on a
+// The view a card opens on: its lyric sheet when it has one, else its own. Its own too on a
 // page that did not get app/cards-sheet.js, which cannot draw a sheet.
 function caCardViewDefault(a){
   return caCardViewList(a).includes('lyrics') && typeof pcSheetHtml === 'function' ? 'lyrics' : caCardViewOwn(caCardViewHost(a));
@@ -87,7 +86,7 @@ function caCardViewCard(card, name){
   Object.keys(card).forEach(k => { if(!CA_CARD_VIEW_FIELDS.includes(k)) out[k] = card[k]; });
   CA_CARD_VIEW_FIELDS.forEach(k => { if(k in v) out[k] = v[k]; });
   if(!out.sections) out.sections = card.sections;
-  /* A view may carry its own direction line (the Lyrics view: how to read the sheet, Jonathan 2026-11-30); else the card's. */
+  /* A view may carry its own direction line (the Lyrics view: how to read the sheet); else the card's. */
   ['directions', 'directions_es'].forEach(k => { if(k in v) out[k] = v[k]; });
   if(name === 'chords') out.chordGrid = true;
   return out;
@@ -139,8 +138,7 @@ function caSetCardView(id, name, btn){
   if(typeof pcSheetScan === 'function') pcSheetScan();   // a sheet left the page: let its observer go; a sheet came: draw it
   if(mine && name !== 'lyrics') caCardViewReveal(mine);
 }
-/* After a press into Chords or Tab, the card's top back on screen (Jonathan, 2026-11-18, W23 question 4: "scroll back
-   to the card's top"). A lyric sheet is a long column that the song scrolls down the page; swapped for a short tab,
+/* After a press into Chords or Tab, the card's top back on screen. A lyric sheet is a long column that the song scrolls down the page; swapped for a short tab,
    the page kept its place, so the switch row and the section playing were above the screen. The card's top goes
    under the In class page's sticky bar, as caScrollToActivity puts an opening card (the bar measured, not guessed),
    and only when it is above it. A jump, not a smooth scroll: the playing card's next frame keeps its row on screen
@@ -149,7 +147,7 @@ function caSetCardView(id, name, btn){
 function caCardViewReveal(root){
   if(!root || !root.isConnected || typeof root.scrollIntoView !== 'function') return;
   /* The playing card's next frame follows its row (pcPaint -> pcFollow), which also brings the NEXT row on screen and
-     on a short screen scrolled the switch row back under the bar at once (GitHub's runner, 2026-11-18). Its first
+     on a short screen scrolled the switch row back under the bar at once (GitHub's runner). Its first
      follow after this press keeps the switch row on screen while the row being played is on screen too (st.keepTop). */
   if(pcState && pcState.root === root) pcState.keepTop = root.querySelector(':scope > .ca-view-switch');
   const screen = root.closest('.ca-screen');
@@ -190,7 +188,7 @@ function caCardViewSwap(root, raw, name, refocus){
   const st = pcState && pcState.root === root ? pcState : null;
   if(st){
     st.L = L;
-    st.sheet = !!view.card.sheet && typeof pcSheetHtml === 'function';   /* app/cards-sheet.js (W24 R1-1) */
+    st.sheet = !!view.card.sheet && typeof pcSheetHtml === 'function';   /* app/cards-sheet.js */
     // Forget what was painted in the old view: the next frame lights the same beat in this one.
     st.si = -1; st.seq = -1; st.rep = -1; st.beat = -1; st.key = ''; st.row = null; st.stripKey = null; st.stripBeat = null;
     st.sheetLine = null; st.sheetLit = null; st.sheetAim = null; st.sheetTop = null;   // as pcRefollow: the next frame follows again
@@ -203,7 +201,7 @@ function caCardViewSwap(root, raw, name, refocus){
   } else {
     const si = Math.min(curSec, L.sections.length - 1);
     pcShowSection(root, L, si);
-    // Stopped, into Lyrics: the sheet's sticky line names the section the card was on (W23 R2-3; it read the first).
+    // Stopped, into Lyrics: the sheet's sticky line names the section the card was on.
     const where = root.querySelector('.pc-sheet-where');
     if(where && typeof pcSheetWhere === 'function') where.textContent = pcSheetWhere(L, si, 0);
   }

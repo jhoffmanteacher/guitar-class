@@ -87,16 +87,15 @@ function buildModuleReview(mr){
 }
 
 /* ── The review's finish line: "I've finished this review" ──
-   The panel used to just stop. A student could rate every row, write both
-   reflections, and get no signal that they were done or that the next module
-   was now theirs — the only way on was to notice the dropdown had un-locked.
+   Without it a student could rate every row, write both reflections, and get
+   no signal that they were done or that the next module was now theirs.
    The button is enabled by the SAME condition the cross-module gate uses
    (every self-rating row rated — see isModuleGateLocked), so what it promises
    and what actually unlocks can't drift apart.
    The mrN-complete key it writes is a DISPLAY state only: nothing gates on it.
-   That's deliberate — students who finished a review before this button
-   existed must never be sent back to press it, and a gate that could be
-   un-pressed is a gate that can re-lock someone out of work they finished. */
+   That's deliberate — students who finished a review without pressing it
+   must never be sent back to press it, and a gate that could be un-pressed
+   is a gate that can re-lock someone out of work they finished. */
 function mrRowsLeft(moduleNum){
   const mr = MODULE_REVIEWS[moduleNum];
   if(!mr) return 0;
@@ -165,7 +164,7 @@ function goToNextModule(moduleNum){
    The assessment box itself stays where it has always been, at the bottom of
    the review panel — this fires whenever the student opens the panel, so the
    in-person assessment can't be scrolled past unseen. Deliberately NOT
-   once-per-visit (Jonathan's call, 2026-08-13): the point is that every trip
+   once-per-visit: the point is that every trip
    to the review restates what the assessment asks for. Skipped on a locked
    (preview) panel — the review isn't theirs to take yet.
 
@@ -216,7 +215,7 @@ function closeMrAssess(){
 function goToSet(setId){
   /* activateSet() sets lastSetId itself, and only when it opens the set: a
      locked set gets a toast and changes nothing, so it is never marked or
-     saved as the student's place (two pills used to show active). */
+     saved as the student's place (two pills would show active). */
   activateSet(setId);
   if(lastSetId !== setId) return;
   saveProgress();
@@ -355,10 +354,10 @@ function refreshRecUI(slot){
   // even with the popup closed — mirrors the timer FAB's done-flash cue.
   // The open card's bar has its own Record button while the rail is folded
   // away (caBarFabsHtml), so it pulses too.
-  // Switched off 2026-11-14: the dock's Record tool ('fab' slot, #fab-rec,
-  // #rec-popup, the bar's 'rec' button) was removed, so #mrfab-rec-body is
-  // gone and the return above always fires for 'fab'. Module Review's two
-  // recorders ('<n>', '<n>a') still run through every function here.
+  // Switched off: the dock's Record tool ('fab' slot, #fab-rec, #rec-popup,
+  // the bar's 'rec' button) does not exist, so #mrfab-rec-body is absent and
+  // the return above always fires for 'fab'. Module Review's two recorders
+  // ('<n>', '<n>a') still run through every function here.
   if (slot === 'fab'){
     const live = !!(recState.fab && recState.fab.recording);
     document.querySelectorAll('#fab-rec, .ca-bar-tool[data-tool="rec"]').forEach(b => b.classList.toggle('rec-live', live));
@@ -463,15 +462,15 @@ function stopRec(slot){
 
 /* Navigating away mid-recording would otherwise leave the mic live for up
    to REC_MAX_SECS — every other mic feature on the site stops on navigation,
-   so the recorder does too. Every way out of Module Review passes discard
-   (2026-11-25): another set or Module Review row (activateSet), a page over
+   so the recorder does too. Every way out of Module Review passes discard:
+   another set or Module Review row (activateSet), a page over
    it (routeExploreHash: In class, Songs, My progress, Games, Live quiz), the
    language (rebuildModuleContentPanels) and a hidden tab (app/activities-2.js).
    The take in progress is stopped, the mic released and the take thrown away:
    nothing half-made is left to listen back to. Without options, from
    startTuner/coachOpen (those need the mic itself): the take stops and is
-   kept to listen back to, as before. keepFab: since 2026-11-14 there is no
-   'fab' slot (the dock's Record tool was removed), so it changes nothing; kept. */
+   kept to listen back to. keepFab: there is no 'fab' slot (the dock's Record
+   tool does not exist), so it changes nothing; kept. */
 function stopAnyRec(opts){
   Object.keys(recState).forEach(m => {
     if (opts && opts.keepFab && m === 'fab') return;
@@ -508,8 +507,7 @@ function downloadRec(slot){
 
 /* ── Checklist ── */
 /* A skill about a specific core song links to that song's Song Journey page
-   (2026-10-18, Jonathan — in place of the "Take It to a Song" box, which is
-   switched off). `skill.journey` is [{ song, layer }]; the field is documented
+   (in place of the "Take It to a Song" box, which is switched off). `skill.journey` is [{ song, layer }]; the field is documented
    in module-2.js's schema comment and checked by checks.mjs 1ab3. It opens
    through openSongLink(), the one door for song links: a play-along card for
    that layer if students can open one, else the page at #layer-N. The label

@@ -32,7 +32,7 @@ function fadePassesOf(c){
 }
 // Change i (0-based) shows on time p of n.
 function fadeKept(i, p, n){ return p < n && i % Math.pow(2, p - 1) === 0; }
-/* FADE AS YOU CLIMB (Jonathan, 2026-12-01, picked on a decision card: "Fade as you climb"; ca-54, the speed ladder).
+/* FADE AS YOU CLIMB (ca-54, the speed ladder).
    A card with `card.fadeClimb: true` (and NOT card.fade) gets the same bar, the same names hidden by the same rule, but
    the time through is the LADDER'S STEP, not a lap: step i of 4 (90, 100, 112, 125 on ca-54) is time i + 1, so every
    name shows at 90, half at 100, about a quarter at 112 and none at 125. Practice again plays the same step, so the
@@ -87,8 +87,7 @@ function fadeApply(root){
     btn.disabled = !(order.length ? order : sheet).some((s, i) => !fadeKept(i, p, n));   // nothing hidden on this time through: nothing to show
   }
 }
-/* THE LYRIC SHEET (Jonathan, 2026-11-30: "can ca-56 use the chords over lyrics chart for memory fade instead of the
-   tab?"; it reads ca-54's verse-and-chorus sheet). The sheet names every chord change of every lap (14 names on that
+/* THE LYRIC SHEET (it reads ca-54's verse-and-chorus sheet). The sheet names every chord change of every lap (14 names on that
    sheet); each name takes the number of its change in the card's chord grid (fadeSheetGroups: the section's own
    changes, counted the way the grid draws them, so lap 2 of the verse hides what lap 1 hides), and the rule above
    hides it. A hidden name is its .pc-sheet-hit button (pcSheetDraw: one per name, over it) drawn as a blank paper box

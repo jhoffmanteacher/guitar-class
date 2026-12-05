@@ -31,14 +31,13 @@
    with reps already shows its own "Lap 2 of 3" badge) is the card's own
    status line (pcStatus), the one that reads "Playing from: …" without Loop. Key: L presses Loop
    (KEYS in app/cards.js). Everything this starts is the card's own audio, stopped by pcStop.
-   ROUNDS (Jonathan, 2026-11-24, ca-54, the speed ladder): a card with `card.rounds` is the exception to "always from the
+   ROUNDS (ca-54, the speed ladder): a card with `card.rounds` is the exception to "always from the
    slowest stop, after PC_BUILD_LAPS laps" above (and to the switches being on screen); it is the only card that is. Its Loop and Build switches are not shown; a round button
    (pcFromRound, app/cards.js) turns both on and starts the round, which loops the sections from..to as ONE lap (st.loopTo)
    from the round's own stop (root.dataset.round -> startStop), moving up after `card.buildLaps` laps (root.dataset.buildLaps,
    1 there: pcBuildLaps). The take-over rule works as above; Stay at this speed is not shown (every rounds card has the
    prompt below, and "Practice again" is its Stay). Every other card is unchanged.
-   THE LADDER STOPS AND ASKS (Jonathan, 2026-11-24: "it should play once through verse at each speed. between each,
-   there should be a notification ... with buttons"): a rounds card does not roll into the next stop by itself. At
+   THE LADDER STOPS AND ASKS: a rounds card does not roll into the next stop by itself. At
    the end of ONE time through (pcFrame -> pcLadderAsk) it stops and shows the prompt under the player (.pc-ask):
    "Got it" plays the next stop up from a count-in, "Practice again" plays the same stop again; at the top stop "Got it"
    just closes the prompt. A one-round card (ca-54) has no round buttons: Play is the ladder from the bottom stop. */
@@ -159,10 +158,8 @@ function pcStopBpm(root, L, i){
 /* THE LADDER STOPS AND ASKS (above). pcLadderPause: this play is a ladder's and Build is still climbing (a speed
    picked by hand took Build off: then it is a plain loop and never asks). */
 function pcLadderPause(st){ return !!(st && st.L.rounds && st.build && st.loopSi >= 0 && st.root.querySelector('.pc-ask')); }
-/* THE POP-UP AND THE STAIRCASE (Jonathan, 2026-12-01: "make the build up speed activity more clearly about building up
-   speed ... prompt through pop-ups ... a slightly different look than the other play along activities"; then: "no
-   exclamation points ... it won't know how the student is doing to provide praise since it's not listening"). On a
-   ONE-round card (ca-54, pcOneRound) the prompt is a pop-up centred on the screen (styles.css, .pc[data-ladder]
+/* THE POP-UP AND THE STAIRCASE. No praise and no exclamation points: the card is not listening, so it cannot know how
+   the student is doing. On a ONE-round card (ca-54, pcOneRound) the prompt is a pop-up centred on the screen (styles.css, .pc[data-ladder]
    .pc-ask) whose title names the next speed (pc.askHeadNext; pc.askHeadTop at the top), no praise, and the speed slider gives way to a
    staircase of the four tempos (pcLadderRungsHtml, in the player row): the stop playing is lit, the stops a "Got it"
    cleared are green with a check, the top one carries a flag; a tap on a step plays the ladder from there

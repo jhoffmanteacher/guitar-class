@@ -1,6 +1,6 @@
 /* ══ SPOT THE MISTAKE — the site plays a practice card's line with ONE thing wrong; the student taps where ══════════
-   (step.drill, type 'spot'; Jonathan, 2026-11-27, WORK-ORDER-spot-record-wording Part 2; ca-57. The design is
-   skill in-class-activities shapes/15-spot-the-mistake.md, which was proposal P3.) A listening drill that gives a real
+   (step.drill, type 'spot'; ca-57. The design is
+   skill in-class-activities shapes/15-spot-the-mistake.md.) A listening drill that gives a real
    score without the mic: NOTHING here listens. The answer is a tap, so it works in a loud room and with no guitar.
 
    THE LINE is one lap of a section of a practice card, read by reference (pcLayout, app/cards.js: nothing copied, so a
