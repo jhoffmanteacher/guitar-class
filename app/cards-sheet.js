@@ -289,8 +289,11 @@ function pcSheetMap(L){
          song: the chord boxes' labels at the top of the page. With no header, nothing is skipped.
      R3  a name written again (E7 E7 G G) is the same chord named again, bar by bar: a run of k names that fold to
          one chord is ONE change, the dot stepping from name to name across that change's bars (name j of k from
-         bar j x bars / k). A run longer than the change's bars is a mismatch. A card that changes to a chord that
-         folds to the same one (A, then A7) takes one name each.
+         bar j x bars / k). A run longer than the change's bars is a mismatch, except (2026-12-07, Let It Be ca-62)
+         a chord that starts part way into a bar and is held over the bar line, named once at the end of one line
+         and again at the start of the next ("... let it be" F C / C G): k up to the bars it TOUCHES, the dot
+         stepping to name j at its j-th bar line. A card that changes to a chord that folds to the same one (A,
+         then A7) takes one name each.
      R4  a "(Repeat to end)" line after the sheet's last chord line plays that line round again for every change
          the card still has.
    Anything else is a mismatch: the dot stays off, as for any sheet that does not follow its card (pcSheetDraw), and
@@ -331,7 +334,11 @@ function pcSheetChanges(L){
       pos += S.bars * bpb;
     }
   });
-  ch.forEach((c, i) => { c.bars = Math.max(1, Math.ceil(((i + 1 < ch.length ? ch[i + 1].beat : pos) - c.beat) / bpb - 1e-6)); });
+  ch.forEach((c, i) => {
+    const end = i + 1 < ch.length ? ch[i + 1].beat : pos;
+    c.bars = Math.max(1, Math.ceil((end - c.beat) / bpb - 1e-6));
+    c.touch = Math.max(1, Math.floor((end - 1e-6) / bpb) - Math.floor(c.beat / bpb + 1e-6) + 1);   // R3: the bars it sounds in
+  });
   return { ch, notes, laps, bpb };
 }
 function pcSheetAlign(L, model){
@@ -359,8 +366,8 @@ function pcSheetAlign(L, model){
     while(p + run < seq.length && pcSheetSame(toks[seq[p + run]].name, c.name)) run++;
     while(n + 1 + same < ch.length && pcSheetSame(ch[n + 1 + same].name, c.name)) same++;
     const k = Math.max(1, run - same);
-    if(k > c.bars){ why = `Chord change ${n + 1} (${where(c)}): the sheet names ${T.name} ${k} times in a row, but the card plays it for ${c.bars} bar${c.bars === 1 ? '' : 's'}.`; bad = n; break; }
-    own[n] = { from: p, k };
+    if(k > c.bars && k > c.touch){ why = `Chord change ${n + 1} (${where(c)}): the sheet names ${T.name} ${k} times in a row, but the card plays it for ${c.bars} bar${c.bars === 1 ? '' : 's'}.`; bad = n; break; }
+    own[n] = { from: p, k, byLine: k > c.bars };   // byLine: held over a bar line (R3), name j from its j-th bar line
     p += k;
   }
   if(!why && !ch.length) why = 'The card plays no chords.';
@@ -369,7 +376,9 @@ function pcSheetAlign(L, model){
   const tok = notes.map(reps => reps.map(row => row.map(x => {
     const o = own[x.n];
     if(!o) return -1;
-    const c = ch[x.n], off = Math.floor((x.beat - c.beat) / bpb + 1e-6);
+    const c = ch[x.n];
+    if(o.byLine) return seq[o.from + Math.min(o.k - 1, Math.floor(x.beat / bpb + 1e-6) - Math.floor(c.beat / bpb + 1e-6))];
+    const off = Math.floor((x.beat - c.beat) / bpb + 1e-6);
     return seq[o.from + Math.min(o.k - 1, Math.floor(off * o.k / c.bars + 1e-6))];
   })));
   // A tap on a name starts the lap of the bar it names (the first time the song reaches it).
@@ -379,7 +388,7 @@ function pcSheetAlign(L, model){
     for(let j = 0; j < o.k; j++){
       const ti = seq[o.from + j];
       if(start[ti]) continue;
-      const lp = lapOf(c.beat + Math.ceil(j * c.bars / o.k - 1e-6) * bpb);
+      const lp = lapOf(o.byLine ? (j ? (Math.floor(c.beat / bpb + 1e-6) + j) * bpb : c.beat) : c.beat + Math.ceil(j * c.bars / o.k - 1e-6) * bpb);
       start[ti] = { si: lp.si, rep: lp.rep, name: toks[ti].name };
     }
   });
