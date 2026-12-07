@@ -1504,7 +1504,8 @@ function judgeSwap(M, W, res) {
     if (!p) { issues.push(`${tag}: no place for ${pr.file} at ${pr.ct}`); return; }
     const S = p.ch.secs[p.si];
     if (view === 'lyrics') {
-      const want = (Math.floor(p.local + 1e-9) % M.meter.beats) * 2;
+      // The sheet's strip: two cells a beat ("1 +", the beat lit), or on a 6/8 track six, the eighth lit (COUNT IN SIX, app/cards-sheet.js).
+      const want = M.meter.sub === 3 ? Math.floor(p.local * 3 + 1e-9) % (M.meter.beats * 3) : (Math.floor(p.local + 1e-9) % M.meter.beats) * 2;
       if (pr.strip !== want) issues.push(`${tag}: "This bar" lights cell ${pr.strip}, the beat sounding is cell ${want} (${S.label} lap ${p.rep + 1})`);
       if (pr.drawn && pr.pill !== p.ch.tok[p.si][p.rep][p.ni]) issues.push(`${tag}: the mark is on chord name ${pr.pill + 1}, the chord sounding is name ${p.ch.tok[p.si][p.rep][p.ni] + 1}`);
     } else if (S.grid) {
@@ -1573,6 +1574,7 @@ const SILENCE_MARGIN_MS = 40;
 
 function judge(M, W, res) {
   const ch = M.chart, meter = M.meter, C = M.consts, issues = [];
+  const sheetSub = meter.sub === 3 ? 3 : 2;   // a lyric sheet's strip: two cells a beat, or six eighths a bar of 6/8 (COUNT IN SIX, app/cards-sheet.js)
   let nIssues = 0, nQueued = 0;
   const known = [];
   /* KNOWN: a mismatch of a listed kind in a listed (card, section) is collected here, by place, and compared with the
@@ -1800,10 +1802,10 @@ function judge(M, W, res) {
         if (bar1 < ch.firstBar - 1e-6) { bad(`${where}: the file is playing ${((T1.clock.time(ch.firstBar - 1) - ct)).toFixed(3)} s before the card's first bar`); continue; }
         if (ch.sheet && bar1 < ch.endBar && T1.clock.bars(ct + lead0 * a1.rate) + 1 >= ch.endBar - 1e-9) {
           const [pill, names] = k.misc.split('~'), L = ch.secs[ch.secs.length - 1], lastTok = ch.tok[L.i][L.reps - 1][L.notes.length - 1];
-          const lastBar = L.bars - 1, marks = Array(meter.beats * 2).fill('');
-          L.events.forEach(ev => { if (!ev.rest && Math.floor(ev.start / meter.beats + 1e-9) === lastBar) marks[Math.round((ev.start - lastBar * meter.beats) * 2)] = ev.name; });
-          if (k.lit === String((meter.beats - 1) * 2) && names === marks.join(',') && Number(pill) === lastTok) continue;
-          bad(`${where}: the song's last ${lead0} s (the sheet's lead looks past the last bar): the page lights "This bar" cell ${k.lit === '' ? 'none' : k.lit}, marks chord name ${Number(pill) + 1} and shows [${names}]; the last bar is cell ${(meter.beats - 1) * 2}, [${marks.join(',')}], chord name ${lastTok + 1}`);
+          const lastBar = L.bars - 1, marks = Array(meter.beats * sheetSub).fill(''), lastCell = meter.beats * sheetSub - (sheetSub === 3 ? 1 : 2);
+          L.events.forEach(ev => { if (!ev.rest && Math.floor(ev.start / meter.beats + 1e-9) === lastBar) marks[Math.round((ev.start - lastBar * meter.beats) * sheetSub)] = ev.name; });
+          if (k.lit === String(lastCell) && names === marks.join(',') && Number(pill) === lastTok) continue;
+          bad(`${where}: the song's last ${lead0} s (the sheet's lead looks past the last bar): the page lights "This bar" cell ${k.lit === '' ? 'none' : k.lit}, marks chord name ${Number(pill) + 1} and shows [${names}]; the last bar is cell ${lastCell}, [${marks.join(',')}], chord name ${lastTok + 1}`);
           continue;
         }
         if (k.lit !== lastLit && !litEmpty(k) && lastLit) bad(`${where}: past the end of the card the lit cell moved`);
@@ -1814,9 +1816,9 @@ function judge(M, W, res) {
         const [pill, names, whereTxt] = k.misc.split('~');
         for (const p of real) {
           const S = ch.secs[p.si], bar = Math.floor(p.local / meter.beats + 1e-9), beat = Math.floor(p.local - bar * meter.beats + 1e-9);
-          const wantNow = String(beat * 2), wantTok = ch.tok[p.si][p.rep][p.ni];
-          const marks = Array(meter.beats * 2).fill('');
-          S.events.forEach(ev => { if (!ev.rest && Math.floor(ev.start / meter.beats + 1e-9) === bar) marks[Math.round((ev.start - bar * meter.beats) * 2)] = ev.name; });
+          const wantNow = String(sheetSub === 3 ? Math.floor((p.local - bar * meter.beats) * 3 + 1e-9) : beat * 2), wantTok = ch.tok[p.si][p.rep][p.ni];
+          const marks = Array(meter.beats * sheetSub).fill('');
+          S.events.forEach(ev => { if (!ev.rest && Math.floor(ev.start / meter.beats + 1e-9) === bar) marks[Math.round((ev.start - bar * meter.beats) * sheetSub)] = ev.name; });
           if (k.lit === wantNow && Number(pill) === wantTok && names === marks.join(',')) { hit = p; break; }
         }
         if (!hit) {
@@ -2421,7 +2423,8 @@ async function main() {
         if (!o.scan.ok) drawIssues.push(`the page says the sheet and the chart do not match (${o.scan.msg || 'no dot is drawn'})`);
         if (o.scan.toks.length !== names.length) drawIssues.push(`the PDF has ${o.scan.toks.length} chord names, the chart changes chord ${names.length} times`);
         else { const k = names.findIndex((n, i) => n !== o.scan.toks[i]); if (k >= 0) drawIssues.push(`chord name ${k + 1} of the PDF is ${o.scan.toks[k]}, the chart's change ${k + 1} is ${names[k]}`); }
-        const wantStrip = Array.from({ length: x.meter.beats * 2 }, (_, i) => i % 2 ? '+' : String(i / 2 + 1)).join(' ');
+        const wantStrip = x.meter.sub === 3 ? Array.from({ length: x.meter.beats * 3 }, (_, i) => String(i + 1)).join(' ')   // 6/8 counts the bar 1-6 (COUNT IN SIX)
+          : Array.from({ length: x.meter.beats * 2 }, (_, i) => i % 2 ? '+' : String(i / 2 + 1)).join(' ');
         if (o.scan.strip.join(' ') !== wantStrip) drawIssues.push(`"This bar" reads "${o.scan.strip.join(' ')}", a bar of ${METER[x.view.track]} is "${wantStrip}"`);
         TT.pages++;
       } else {

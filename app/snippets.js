@@ -718,7 +718,10 @@ const SNIPPET_TRACKS = {
      every bar is the same length. tools/playalong-measure.py reads it as a STEADY grid within 1 ms, tuning within 3
      cents. Public files in audio/: the song and this audio are free to share. 6/8, counted in two big beats a bar
      (54 a minute); the guitar picks one chord a bar: the bass note, then up the chord and back down, six eighths.
-     */
+     2026-12-07: re-rendered as the whole song from Jonathan's chart (ca-60: 171 bars, intro, six verses, interludes,
+     two solos, Am-Dm outro; the guitar alone in the intro, the organ from the first interlude). The slow file's bar 1
+     is at 0.720 s, the 54 file's 0.600 s scaled by 54/45, as the site plays a slow file (the 2026-12-01 slow file had
+     it at 0.600 s, 120 ms ahead of the clock). */
   'house-of-the-rising-sun': {
     src:     'audio/traditional-house-of-the-rising-sun-backing-Am-54bpm-440hz-full.mp3',
     srcSlow: 'audio/traditional-house-of-the-rising-sun-backing-Am-45bpm-440hz-full.mp3',
@@ -726,7 +729,7 @@ const SNIPPET_TRACKS = {
     feltBpm: 54,
     beatsPerBar: 2,
     countSix: true,                     // chord grid counts the bar 1-6 — see COUNT IN SIX
-    durationSec: 166,
+    durationSec: 385,
     anchor: 0.600,
     anchorVerified: true,
     defaultSlow: true,

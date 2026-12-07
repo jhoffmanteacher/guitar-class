@@ -286,7 +286,12 @@ function checkRecordingVersions(ctx) {
    code in the 0b context:
    - the shape: a map of tab / chords / lyrics, never the card's own view; each view only the keys that view uses
      (unknown keys refused); caption with caption_es; lyrics has sheet (a PDF in the repo) and sheetChords; not with
-     keyVersions / chordVersions / bassNotes (caView would lay two things over one card; recordings: BOTH SWITCHES);
+     keyVersions / bassNotes (caView would lay two things over one card; recordings: BOTH SWITCHES); chordVersions
+     (the Full / Power switch) only beside a view list of lyrics alone (2026-12-07, ca-60: caView renames the chords,
+     then lays the view over them, as a built song with a sheet does), and every rule below that locates the song or
+     counts the sheet's chords runs in Full AND in Power;
+   - a lyrics view read LOOSE (sheetRead 'loose', pcSheetAlign; a built song's, and a coded card's private sheet,
+     'private:<id>'): no sheetChords, and no count, since the loose read aligns the sheet to the notes itself;
    - the sections: the card's own, section for section (label, fromBar, bars, reps), and every 16th of the song
      located (pcLocate) at the same section, lap and beat in every view as in the card's own;
    - a lyrics view: the app's pcSheetMap over that view's layout counts exactly sheetChords chord changes;
@@ -308,15 +313,16 @@ function checkRecordingVersions(ctx) {
      "Show the song as", EN + ES) and no other card does; a recording press keeps a view the new recording has, else
      the card's own (caCardViewsFollowRecording, run, and its call in caSetRecordingMode). One line at 1366x657 is
      measured in a browser (the W23 follow-up screenshots; tools/smoke.mjs checks the view switch is one line).
-   Pinned: four cards, each Chords by default (ca-30 and ca-33 then Tab and Lyrics, ca-32 then Tab, ca-29 Tab and
-   Lyrics on Jimi's recording and Tab on Neil's). */
+   Pinned: five cards, each Chords as its own view (ca-30 and ca-33 then Tab and Lyrics, ca-32 then Tab, ca-29 Tab and
+   Lyrics on Jimi's recording and Tab on Neil's, ca-60 then Lyrics, with the Full / Power switch). */
 function checkCardViews(ctx, i18nTable) {
   head('1er. Card views: one practice card as chords, tab or lyrics, with a switch');
   // tabOwn: the Tab view is the card's own power chords written as tab (Jonathan, 2026-11-18, W23 question 3): no sections of its own, every note a chord shape, every fret drawn.
   // rec: a card with the Jimi / Neil switch too (Jonathan, 2026-11-18, W23 question 1): each other recording's own views.
   const EXPECT = { 'ca-29': { own: 'chords', list: ['chords', 'tab', 'lyrics'], tabOwn: true, rec: { neil: { own: 'chords', list: ['chords', 'tab'], tabOwn: true } } },
-    'ca-30': { own: 'chords', list: ['chords', 'tab', 'lyrics'], tabOwn: true }, 'ca-32': { own: 'chords', list: ['chords', 'tab'], tabOwn: true }, 'ca-33': { own: 'chords', list: ['chords', 'tab', 'lyrics'], tabOwn: true } };   // 2026-12-01: ca-54 (lyrics, chords, tab since 2026-11-24) is the lyric sheet only
-  const VIEW_KEYS = { tab: ['counts'], chords: ['everyStrum', 'restWord'], lyrics: ['sheet', 'sheetChords', 'sheetColumns', 'sheetNamedAgain', 'directions', 'directions_es'] };   // directions: the Lyrics view says how to read the sheet (Jonathan, 2026-11-30)
+    'ca-30': { own: 'chords', list: ['chords', 'tab', 'lyrics'], tabOwn: true }, 'ca-32': { own: 'chords', list: ['chords', 'tab'], tabOwn: true }, 'ca-33': { own: 'chords', list: ['chords', 'tab', 'lyrics'], tabOwn: true },
+    'ca-60': { own: 'chords', list: ['chords', 'lyrics'] } };   // 2026-12-07: House of the Rising Sun, Jonathan's lyric sheet, with the Full / Power switch   // 2026-12-01: ca-54 (lyrics, chords, tab since 2026-11-24) is the lyric sheet only
+  const VIEW_KEYS = { tab: ['counts'], chords: ['everyStrum', 'restWord'], lyrics: ['sheet', 'sheetChords', 'sheetColumns', 'sheetNamedAgain', 'sheetRead', 'directions', 'directions_es'] };   // directions: the Lyrics view says how to read the sheet (Jonathan, 2026-11-30)
   const COMMON = ['caption', 'caption_es', 'sections'];
   const LABEL = { chords: 'ca.viewChords', tab: 'ca.viewTab', lyrics: 'ca.viewLyrics' };
   let bad = 0, renders = 0, located = 0, swOff = 0, labelled = 0, follows = 0;
@@ -335,8 +341,11 @@ function checkCardViews(ctx, i18nTable) {
     if (!c0.otherViews || typeof c0.otherViews !== 'object' || Array.isArray(c0.otherViews) || !Object.keys(c0.otherViews).length) { flag(`${w0}: card.otherViews must be a non-empty map of views (tab / chords / lyrics)`); continue; }
     if (c0.otherViews && c0.otherViews.lyrics && ownOf(c0) !== 'lyrics' && !(c0.otherViews.lyrics.directions && c0.otherViews.lyrics.directions_es))
       flag(`${w0}: its Lyrics view needs its own directions / directions_es, the line that says how to read the sheet (Jonathan, 2026-11-30)`);
-    for (const f of ['keyVersions', 'chordVersions', 'bassNotes'])
+    for (const f of ['keyVersions', 'bassNotes'])
       if (a[f]) flag(`${w0}: otherViews cannot go with ${f} — caView would lay two things over one card`);
+    // The Full / Power switch goes with a lyric sheet only (2026-12-07): the sheet keeps its names, the notes are renamed one for one.
+    if (a.chordVersions && J(Object.keys(c0.otherViews)) !== J(['lyrics'])) flag(`${w0}: otherViews ${J(Object.keys(c0.otherViews))} with chordVersions — beside the Full / Power switch a card may list only a lyrics view`);
+    if (a.chordVersions && a.recordingVersions) flag(`${w0}: otherViews with chordVersions and recordingVersions — three switches over one card`);
     /* RECORDINGS (app/cards-views.js, 2026-11-18): each recording has its own views over its own sections. The card's
        otherViews are its own recording's; a version's card names its own (an empty map for none), never the card's
        inherited, or the card's views would be offered over another form. */
@@ -356,8 +365,12 @@ function checkCardViews(ctx, i18nTable) {
       for (const k of Object.keys(v)) if (!COMMON.includes(k) && !VIEW_KEYS[nm].includes(k)) flag(`${vw}: unknown key "${k}" — a ${nm} view takes ${COMMON.concat(VIEW_KEYS[nm]).join(', ')}`);
       if (('caption' in v) !== ('caption_es' in v)) flag(`${vw}: caption and caption_es go together`);
       if (nm === 'lyrics') {
-        if (typeof v.sheet !== 'string' || !/^sheets\/[^/]+\.pdf$/i.test(v.sheet) || !existsSync(join(ROOT, v.sheet))) flag(`${vw}: sheet "${v.sheet}" must be a PDF in sheets/ that is in the repo`);
-        if (!Number.isInteger(v.sheetChords)) flag(`${vw}: needs sheetChords (how many chord names the sheet has)`);
+        const loose = v.sheetRead === 'loose';
+        if (v.sheetRead !== undefined && !loose) flag(`${vw}: sheetRead is ${J(v.sheetRead)} — it is 'loose' or left out`);
+        const priv = loose && typeof v.sheet === 'string' && /^private:[a-z0-9-]+$/.test(v.sheet);
+        if (!priv && (typeof v.sheet !== 'string' || !/^sheets\/[^/]+\.pdf$/i.test(v.sheet) || !existsSync(join(ROOT, v.sheet)))) flag(`${vw}: sheet "${v.sheet}" must be a PDF in sheets/ that is in the repo${loose ? ", or a private song file ('private:<id>')" : ''}`);
+        if (loose && 'sheetChords' in v) flag(`${vw}: a loose read takes no sheetChords — it aligns the sheet to the notes itself`);
+        if (!loose && !Number.isInteger(v.sheetChords)) flag(`${vw}: needs sheetChords (how many chord names the sheet has)`);
       }
       const secs = v.sections === undefined ? c.sections : v.sections;
       if (!Array.isArray(secs) || secs.length !== c.sections.length) { flag(`${vw}: ${Array.isArray(secs) ? secs.length : 'no'} sections, the card has ${c.sections.length} — a view has the card's sections, section for section`); continue; }
@@ -399,10 +412,13 @@ function checkCardViews(ctx, i18nTable) {
       tabFrets += r.drawn;
     } catch (e) { flag(`${at} [tab]: rendering threw ${e.message}`); }
   }
-  // Every 16th of the song, located in every view: same section, lap and beat as the card's own view (in each recording).
-  for (const a of withViews) for (const rec of recsOf(a)) {
-    const tag = a.id + (rec === null || rec === a.recording ? '' : ` [${rec}]`);
+  // Every 16th of the song, located in every view: same section, lap and beat as the card's own view (in each recording;
+  // on a card with the Full / Power switch, in each chord mode: caChordModes set in the 0b context).
+  let powerRuns = 0;
+  for (const a of withViews) for (const rec of recsOf(a)) for (const cm of (a.chordVersions ? ['full', 'power'] : [null])) {
+    const tag = a.id + (rec === null || rec === a.recording ? '' : ` [${rec}]`) + (cm === null ? '' : ` [${cm}]`);
     if (rec !== null) run(`caRecordingModes[${J(a.recordingGroup)}] = ${J(rec)}`);
+    if (cm !== null) { run(`caChordModes[${J(a.id)}] = ${J(cm)}`); if (cm === 'power') powerRuns++; }
     try {
     ctx.__eqCard = a;
     let L0;
@@ -428,12 +444,14 @@ function checkCardViews(ctx, i18nTable) {
       if (r.off.length > 3) flag(`${tag} [${nm}]: ${r.off.length} of ${r.n} sixteenths land on another place in all`);
       if (r.n !== steps || !steps) flag(`${tag} [${nm}]: located ${r.n} sixteenths, want ${steps}`);
       if (nm === 'lyrics') {
-        info = run(`(() => { caCardViewModes[window.__eqCard.id] = 'lyrics'; try { const v = caView(window.__eqCard); return { n: pcSheetMap(pcLayout(v)).count, want: v.card.sheetChords }; } finally { delete caCardViewModes[window.__eqCard.id]; } })()`);
-        if (info.n !== info.want) flag(`${tag} [lyrics]: the view's notes make ${info.n} chord changes, sheetChords says ${info.want} — the dot would walk onto the wrong chords`);
+        info = run(`(() => { caCardViewModes[window.__eqCard.id] = 'lyrics'; try { const v = caView(window.__eqCard); return { loose: v.card.sheetRead === 'loose', n: pcSheetMap(pcLayout(v)).count, want: v.card.sheetChords }; } finally { delete caCardViewModes[window.__eqCard.id]; } })()`);
+        if (!info.loose && info.n !== info.want) flag(`${tag} [lyrics]: the view's notes make ${info.n} chord changes, sheetChords says ${info.want} — the dot would walk onto the wrong chords`);
       }
     }
-    } finally { if (rec !== null) run(`delete caRecordingModes[${J(a.recordingGroup)}]`); }
+    } finally { if (rec !== null) run(`delete caRecordingModes[${J(a.recordingGroup)}]`); if (cm !== null) run(`delete caChordModes[${J(a.id)}]`); }
   }
+  const wantPower = withViews.filter(a => a.chordVersions).length;
+  if (powerRuns !== wantPower) flag(`${powerRuns} cards located in Power, ${wantPower} have the Full / Power switch and views`);
   // The render: every stored state, both languages, student and console preview.
   const saveLang = run('getLang()');
   try {
@@ -679,7 +697,7 @@ function checkSheetCards() {
 const CHORD_GRID_BASS_CARDS = ['ca-35'];   // practice cards with an alternating-bass switch (bassNotes) — see BASS NOTES in 1bv
 const CHORD_GRID_BASS_START = { 'ca-35': 'on' };   // how each opens (Jonathan, 2026-10-27: start on Alternating bass) — a decision, not a default
 const CHORD_GRID_BASS_MARKS = 160;          // bass notes drawn, every bass card x chord view, bass on — see BASS NOTES in 1bv
-const CHORD_GRID_HELD_LABELS = 172;   // 2026-12-03: +22, ca-79 (Highway to Hell), whose riff and held chords open rows on a held label, in both views. 2026-12-03: +20, ca-78 (Bad Moon Rising), whose verse lines end and begin on D, so every row after the first of each verse opens on a held (D), in both views. 2026-12-03: +8, ca-77 (Stand By Me), whose four 16-bar sections hold G across their two laps of the loop, so the third row opens on (G), in both views. 92 -> 122 (2026-12-03): ca-76 (Cielito Lindo), whose verse holds G for six bars and D7 for eight and whose chorus holds G and D7 four bars each, so its rows open mid-chord.  54 -> 92 (2026-12-01): the four new cards ca-59..ca-62, mostly "De Colores" (ca-61), whose verse holds D for six bars and A for eight, so its rows open mid-chord.  rows (both views) that open on a held "(Chord)" — see the column-0 check below
+const CHORD_GRID_HELD_LABELS = 184;   // 2026-12-07: +12, ca-60 (House of the Rising Sun, the whole song from Jonathan's chart), whose six verses start on E and hold E for two bars across a row line, so the third row of each opens on (E), in both views. 2026-12-03: +22, ca-79 (Highway to Hell), whose riff and held chords open rows on a held label, in both views. 2026-12-03: +20, ca-78 (Bad Moon Rising), whose verse lines end and begin on D, so every row after the first of each verse opens on a held (D), in both views. 2026-12-03: +8, ca-77 (Stand By Me), whose four 16-bar sections hold G across their two laps of the loop, so the third row opens on (G), in both views. 92 -> 122 (2026-12-03): ca-76 (Cielito Lindo), whose verse holds G for six bars and D7 for eight and whose chorus holds G and D7 four bars each, so its rows open mid-chord.  54 -> 92 (2026-12-01): the four new cards ca-59..ca-62, mostly "De Colores" (ca-61), whose verse holds D for six bars and A for eight, so its rows open mid-chord.  rows (both views) that open on a held "(Chord)" — see the column-0 check below
 function checkChordGridCards(ctx) {
   head('1bv. Chord-grid practice cards');
   let bad = 0;
