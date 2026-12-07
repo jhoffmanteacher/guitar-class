@@ -46,7 +46,7 @@ const PROTECTED = [
   { re: /mic-recordings[-\w.*?]*\.zip\b/gi, dir: false, what: 'a raw recordings download (student names inside)' },
   { re: /mic-recordings-(?:\d{4}-\d{2}-\d{2}|\*)[-\w]*\/[^\s"'`;|&)]*/gi, dir: true, what: 'an unzipped raw recordings folder (student names in the file names)' },
   { re: /mic-recordings-\d{4}-\d{2}-\d{2}(?![-\w]*\.zip)\b/gi, dir: true, what: 'an unzipped raw recordings folder (student names in the file names)' },
-  { re: /mic-(?:pw|coach|nr|take)-(?!\$\{)[A-Za-z0-9*?][-\w*?]*\.(?:wav|json)\b/gi, dir: true, what: 'a raw recording file (a student name is in its file name)' },
+  { re: /mic-(?:pw|coach|nr|fret|rnw|psg|take)-(?!\$\{)[A-Za-z0-9*?][-\w*?]*\.(?:wav|json)\b/gi, dir: true, what: 'a raw recording file (a student name is in its file name)' },
   { re: /guitar-class-backup(?:-\d{4}-\d{2}-\d{2}|[-\w]*[*?])[-\w.*?() ]*\.json\b/gi, dir: false, what: 'a console backup file (every student name and email)' }
 ];
 
@@ -120,6 +120,7 @@ function selfTest(){
     ['deny', B('ls ~/Downloads/mic-recordings-2026-11-07/'), 'ls an unzipped raw folder (file names hold names)'],
     ['deny', B('ls ~/Downloads/mic-recordings-2026-11-07'), 'ls an unzipped raw folder, no slash'],
     ['deny', B('file ~/Downloads/mic-pw-Some-Name-2026-11-04-10-15.wav'), 'a raw per-take file'],
+    ['deny', B('file ~/Downloads/mic-psg-Some-Name-2026-12-08-10-15.wav'), 'a raw per-take file from a one-note game'],
     ['deny', B('cd /tmp && grep -c name guitar-class-backup-*.json'), 'grep a backup by glob'],
     ['deny', B('ls ~/Documents/guitar-class-private/'), 'ls the private folder'],
     ['deny', B('echo ok; head -c 200 ~/Documents/mic-recordings-*.zip'), 'second segment reads a zip'],

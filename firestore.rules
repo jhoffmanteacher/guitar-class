@@ -431,8 +431,8 @@ service cloud.firestore {
        from students who said yes to "Save this take as a recording…".
        Off unless the teacher turns it on (config/class.micSampling).
 
-       One doc per student per game, id "<uid>-<mode>" (mode is "coach" or
-       "nr"), overwritten by that student's next consented take. The doc
+       One doc per student per game, id "<uid>-<mode>" (mode is "coach", "nr",
+       "pw", "fret", "rnw" or "psg"), overwritten by that student's next consented take. The doc
        holds the take's metadata (expected notes and their times, the
        verdicts, the mic's delay, the device); the audio itself — 24 kHz
        16-bit mono, at most 30 s — is split into chunks/{i} docs, because a

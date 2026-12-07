@@ -98,7 +98,7 @@ async function renderTeacherMic(){
                : d.mode === 'pw' ? (d.progression ? ' · ' + d.progression : '')
                : d.mode === 'fret' ? (d.level != null ? ' · level ' + (Number(d.level) + 1) : '')
                : d.mode === 'rnw' ? (d.song ? ' · ' + d.song : '')
-               : d.mode === 'psg' ? (d.round != null ? ' · ' + Number(d.round) + ' rounds' : '')
+               : d.mode === 'psg' ? (d.round != null ? ' · ' + Number(d.round) + (Number(d.round) === 1 ? ' round' : ' rounds') : '')
                /* The strum-pattern check (coach-strumcheck.js) saves under the Coach's id, marked by its own game field. */
                : d.game === 'strumcheck' ? (Array.isArray(d.bars) ? ' · ' + d.bars.length + ' bars' : '')
                                  : (d.coachMode ? ' · ' + d.coachMode : ''));
@@ -1790,7 +1790,9 @@ function teacherMicEvalHtml(){
     if (spanN) lines.push(`${spanN} of these ${spanN === 1 ? 'recording was' : 'recordings were'} graded by the whole-span rule (Power Chord Switch since 2026-11-14: any strum of the right chord from just before a change to the next change counts) and ${spanN === 1 ? 'is' : 'are'} judged by it here ("whole span" in the Game column): for ${spanN === 1 ? 'it' : 'them'}, the site's window is that whole span, and a strum there may belong to the next chord.`);
   }
   lines.push(
-    withClicks.length
+    !rows.length
+      ? 'Mic delay: not measured. These one-note games have no count-in beeps to measure it from.'
+      : withClicks.length
       ? `Mic delay: the count-in beeps were heard in ${withClicks.length} recordings. The delay setting in use was ${v(med(withClicks.map(r => r.latency.settingMs)))} ms; the recordings say it should be about <b>${v(med(withClicks.map(r => r.latency.idealMs)))} ms</b>.`
       : `Mic delay: no recording could measure it: the count-in beeps were not heard (speaker muted or headphones${pwRows.length ? ', or in Power Chord Switch strumming over the count-in' : ''})${oneBeep ? `, or in ${oneBeep === 1 ? 'a Power Chord Switch recording' : oneBeep + ' Power Chord Switch recordings'} below 60 BPM only the second of the 2 count-in beeps was heard, and one beep is too few to measure the delay` : ''}.`,
     `Loudest notes: ${v(med(all.map(r => r.level.loudDb)))} dB (0 is the maximum). ${clipped ? `<b>${clipped}</b> recordings were too loud and clipped.` : 'None clipped.'}`
