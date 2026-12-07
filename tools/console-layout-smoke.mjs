@@ -337,7 +337,8 @@ async function main() {
       picked: activityDetailId, students: allStudentsRaw.length })`);
     if (boot.err) fail('boot', 'showTeacherApp threw ' + boot.err);
     if (boot.view !== 'activities' || !boot.list) fail('boot', 'the console did not open on the Class activities list (view ' + boot.view + ')');
-    if (boot.side !== 18) fail('boot', 'the sidebar has ' + boot.side + ' items, expected 18');
+    // 22 items for 18 views: the Manage group has one item per Manage section (5), all view 'manage' (2026-12-07).
+    if (boot.side !== 22) fail('boot', 'the sidebar has ' + boot.side + ' items, expected 22');
     if (JSON.stringify(boot.current) !== '["activities"]') fail('boot', 'the current sidebar item is ' + JSON.stringify(boot.current));
     if (boot.students !== nStu) fail('boot', 'the console read ' + boot.students + ' students, the stub has ' + nStu);
     await sleep(300);
@@ -352,7 +353,7 @@ async function main() {
       manage: ['[data-set-open-through]'], games: ['[data-set-games]'], mic: ['.tg-class', /Collect mic recordings/], reports: ['.t-loading', /issue reports/],
       errors: ['.t-loading', /No errors logged/], songrequests: ['.t-loading', /No song requests/], songbuilder: ['[data-sb-root]'],
       usage: ['[data-tview="usage"]', /Which tools students open/], spotcheck: ['[data-tview="spotcheck"]', /Week-later checks/] };
-    const views = await js(`[...document.querySelectorAll('#t-side [data-view]')].map(b => b.dataset.view)`);
+    const views = await js(`[...new Set([...document.querySelectorAll('#t-side [data-view]')].map(b => b.dataset.view))]`);
     if (JSON.stringify(views.slice().sort()) !== JSON.stringify(Object.keys(MARKERS).sort())) fail('sidebar', 'the sidebar views are ' + JSON.stringify(views) + ', expected ' + JSON.stringify(Object.keys(MARKERS)));
     for (const v of views) {
       const n0 = pageErrors.length;
@@ -1556,9 +1557,9 @@ async function main() {
     await js(`setTeacherView('activities')`); await sleep(400);
     await shot('12-console-390');
     {
-      // The sideways strip has no room for a tree: only the 18 items stay.
+      // The sideways strip has no room for a tree: only the 22 items stay (the Manage group shows its items even when folded).
       const r = await js(`({ tree: getComputedStyle(document.getElementById('t-side-tree')).display, fold: getComputedStyle(document.querySelector('#t-side [data-side-fold]')).display, items: document.querySelectorAll('#t-side [data-view]').length })`);
-      if (r.tree !== 'none' || r.fold !== 'none' || r.items !== 18) fail('390', 'the units tree at 390px: ' + JSON.stringify(r));
+      if (r.tree !== 'none' || r.fold !== 'none' || r.items !== 22) fail('390', 'the units tree at 390px: ' + JSON.stringify(r));
     }
     for (const tab of ['preview', 'students', 'settings']) {
       await js(`document.querySelector('[data-ta-tab="${tab}"]').click()`); await sleep(120);

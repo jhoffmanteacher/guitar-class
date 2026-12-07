@@ -1338,7 +1338,7 @@ async function runCase(seed, k, o) {
       const strays = g ? g.querySelectorAll('[data-access-block] button[data-access-set][data-state="off"]').filter(b => textOf(b) === 'Remove' && real.includes(b.getAttribute('data-uid'))) : [];
       if (strays.length) fail('R5-1', `${p.view}: ${strays.length} roster student(s) listed under "Allowed, not in the roster" (with Remove) while the server holds them in the roster`);
     }
-    const badge = A.doc.querySelector('#t-side [data-view="manage"] .t-access-badge');
+    const badge = A.doc.querySelector('#t-side [data-view="manage"][data-manage-section="accounts"] .t-access-badge');
     if (badge) W.badgeShown = true;
     else if (W.badgeShown && W.server.waitingRequests()) fail('R5-1', `the "asking to join" badge went away while the server still holds ${W.server.waitingRequests()} waiting request(s)`);
     // R3-3 (a): once quiet after a first-load / retry settings read moved the copy, every write control was drawn from it (or newer).

@@ -548,7 +548,7 @@ function checkPracticeMinutes(i18nTable) {
        Students group, after Students and before Manage. */
     const navM = /\nconst TEACHER_NAV=\[([\s\S]*?)\n\];/.exec(tsrc);
     const nav = navM ? navM[1] : '';
-    const iStu = nav.indexOf(`['students','Students']`), iMin = nav.indexOf(`['minutes','Practice minutes']`), iMan = nav.indexOf(`['manage','Manage']`);
+    const iStu = nav.indexOf(`['students','Students']`), iMin = nav.indexOf(`['minutes','Practice minutes']`), iMan = nav.indexOf(`group:'Manage'`);
     const minGroup = (nav.split('\n').find(l => l.includes(`['minutes',`)) || '');
     if (!navM || iMin < 0) fail('teacher.js: the "Practice minutes" sidebar item (TEACHER_NAV [\'minutes\',\'Practice minutes\']) is missing');
     else if (!(iStu >= 0 && iStu < iMin && iMin < iMan) || !/group:'Students'/.test(minGroup)) fail('teacher.js: the "Practice minutes" sidebar item must sit in the Students group, after "Students" and before "Manage"');
