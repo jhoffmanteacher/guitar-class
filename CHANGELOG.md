@@ -7,7 +7,7 @@ see `WORKFLOW.md` and the git commit log.
 
 ## 2026-12-07 — The one-note mic games hear a quick next note more often
 
-- **Riff Runner's My guitar mode, Note Hunt and Pentatonic Simon Guitar Hero: a right note played soon after the last one is heard more often**, so you need to play it again less often. These games work best in a quiet room. If someone near you plays the note you're asked for right after your last note, the game can now count it as yours.
+- **Riff Runner's My guitar mode, Note Hunt, Pentatonic Simon Guitar Hero and Note Call with the mic on: a right note played soon after the last one is heard more often**, so you need to play it again less often. These games work best in a quiet room. If someone near you plays the note you're asked for right after your last note, the game can now count it as yours.
 
 ## 2026-12-07 — Three more games can save a take for your teacher
 

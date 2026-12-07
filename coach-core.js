@@ -1011,25 +1011,30 @@ function coachTargetShare(readings, targets){
    as it was under that note, floored at COACH_OWN_FLOOR x the room now
    (so the bar is never under 1.4x). Never for a target in the same pitch
    class as that last right note: on a repeated note the readings are the
-   student's own note still ringing, and a knock over it would pass. A
-   wrong verdict never counts as the student's own: a neighbour's target
-   after the student's wrong note is what the 2x bar is for. The 3x bar is
-   untouched. Measured in a quiet room (scratch harnesses around the real
-   loops, paired seeds; both sides with coachIdleTick's fix below): Wait
-   Mode, plucks for 384 right notes 1.0 s apart, 922 -> 514 at 20 fps and
-   805 -> 482 at 60; 0.7 s apart 1,104 -> 716 and 1,010 -> 649.
+   student's own note still ringing, and a knock over it would pass. A wrong
+   verdict never counts as the student's own, but it does not end the window
+   either: a student who plays a wrong note within COACH_OWN_MS of a right
+   one, and then a neighbour who plays the target, is credited as often as if
+   the student had played nothing (Wait Mode, 0.6-0.9x, 9 -> 47 of 64 at 20
+   fps). The 3x bar is untouched. Measured in a quiet room (scratch harnesses
+   around the real loops, paired seeds; both sides with coachIdleTick's fix
+   below): Wait Mode, plucks for 384 right notes 1.0 s apart, 922 -> 514 at 20
+   fps and 805 -> 482 at 60; 0.7 s apart 1,104 -> 716 and 1,010 -> 649.
    Pentatonic Simon Guitar Hero, the next pad 0.6 / 0.7 / 0.9 s after the
    last, 1,500 trials at 20 fps: 4,146 / 2,591 / 1,920 -> 3,098 / 2,109 /
-   1,653 plucks (and 1,316 -> 1,436 pads heard at 0.6 s). Knocks: no
-   change in any case tried (Simon, 6-80 ms knocks after a right note,
-   next pad repeated or not, and a knock while the pad before last rings
-   under the last: of the runs that got that far both ways, the same ones
-   ended or passed; Wait Mode within noise). The cost, accepted because
-   Jonathan chose to tune these games for a quieter room (students play
-   one at a time): another guitar playing the student's next note within
-   about a second of the student's right note passes as the student's far
-   more often (one at 0.6-0.9x the student's level, 150-1200 ms after:
-   Wait Mode 108 -> 448 of 768, Simon 306 -> 650 of 1,200 at 20 fps; at
+   1,653 plucks (and 1,316 -> 1,436 pads heard at 0.6 s). Knocks: no change in
+   these cases (Simon, 6-80 ms knocks after a right note, next pad repeated or
+   not, and a knock while the pad before last rings under the last, when both
+   die away alike: of the runs that got that far both ways, the same ones
+   ended or passed. When the pad before last rings on longer than the last (a
+   lower string; tau 1.2 s against 0.6 s), a knock is taken for it more often:
+   a 20 ms knock at 0.7-1.5x the pluck, 2 -> 13 of 170 runs; at 1.5-3x, 26 ->
+   41; it ended no run; Wait Mode within noise). The cost, accepted because
+   Jonathan chose to tune these games for a quieter room (students play one at
+   a time): another guitar playing the student's next note within about a
+   second of the student's right note passes as the student's far more often
+   (one at 0.6-0.9x the student's level, 150-1200 ms after: Wait Mode 108 ->
+   448 of 768, Simon 306 -> 650 of 1,200 at 20 fps; at
    0.3-0.6x, 5 -> 127 and 5 -> 278). In the louder rooms (tune.mjs's one
    loud neighbour and classroom, in Wait Mode, 2,880 notes each): wrong
    notes counted right stay 0 (of 960); a note credited to a student who

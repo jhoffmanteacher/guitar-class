@@ -916,6 +916,15 @@ async function checkStrumCheck() {
         const got = { started: r.started.join(','), asked: r.asked, consent: r.consent, badge: r.badge, foot: r.foot, dropped: r.dropped };
         if (JSON.stringify(got) !== JSON.stringify(want)) fail(`${mode}: its start ${JSON.stringify(got)}, want ${JSON.stringify(want)} (asks first for its own game; the answer starts it; records under '${mode}' with the red label${g.foot ? ' and the data-rec footer' : ''}; leaving drops the capture)`);
       }
+      /* The done screens of Note Hunt and Simon Guitar Hero carry the footer that can say takes are saved (data-rec; review R1-1). */
+      {
+        const r = JSON.parse(run(`(() => { const keep = { psg, fg: fretGame, w: micRecWanted }; try { micRecWanted = () => true;
+            psg = { phase: 'done', round: 1, prevBest: 0, heard: '', timeouts: [] }; psgRenderDone(); const a = document.getElementById('psg-body').innerHTML;
+            fretGame = { level: 1, phase: 'done', results: [true, false], tries: 0 }; fretRender(); const b = document.getElementById('fret-body').innerHTML;
+            return JSON.stringify([a, b].map(h => h.includes('class="coach-foot-txt" data-rec="1"') && h.includes(t('coach.footRec'))));
+          } finally { psg = keep.psg; fretGame = keep.fg; micRecWanted = keep.w; } })()`));
+        if (JSON.stringify(r) !== '[true,true]') fail(`the done screens (Simon Guitar Hero, Note Hunt) say takes are saved to a student who said yes: ${JSON.stringify(r)}, want [true,true]`);
+      }
       /* The 30 s cap saves a one-note take then and there (micRecCapEnd -> onCap, ended 'cap'), and the game's own end after it saves nothing more. */
       {
         const r = JSON.parse(run(`(() => { ${NOTE_REC} const saves = []; micRecSave = (rec, m) => { saves.push(m.fields.ended); };
@@ -930,8 +939,10 @@ async function checkStrumCheck() {
       {
         const r = JSON.parse(run(`(() => { ${NOTE_REC} const saves = [];
           micRecSave = (rec, m) => { saves.push(m.fields.ended); };
-          try { for (const sec of [5, 12]){ const st = {}; micRecNoteStart(st, 'rnw', () => ({}));
-              Object.assign(micRec, { proc: {}, src: {}, mute: {}, timer: 0, n: sec * micRec.srcRate }); micRecNoteEnd(st, 'stop'); }
+          try { for (const sec of [5, 12]){ rn = { songIdx: 0, phase: 'wait', guitar: true, timeouts: [], micOn: false };
+              rn.wait = { notes: [{ string: 5, fret: 7, midi: 52, label: '', beat: 0, result: null }], cur: 0, tries: 0, firstTry: 0, readings: [] };
+              micRecNoteStart(rn.wait, 'rnw', () => ({}));
+              Object.assign(micRec, { proc: {}, src: {}, mute: {}, timer: 0, n: sec * micRec.srcRate }); rnwFinish(); }
           ${NOTE_END.replace('return meta;', 'return JSON.stringify(saves);')} })()`));
         n.noteStarts++;
         if (JSON.stringify(r) !== '["stop"]') fail(`Riff Runner's Stop after 5 s and after 12 s of audio saved ${JSON.stringify(r)}, want ["stop"] (nothing under MICREC_MIN_STOPPED_SEC, the 12 s take saved)`);
