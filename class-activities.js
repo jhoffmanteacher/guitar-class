@@ -10823,7 +10823,17 @@ window.CLASS_ACTIVITIES = [
      open A, D, G, E; the power chords (A5 E5, D5 A5, G5 E3, E5 A7) are the typer's smallest hand move
      (tools/new-playalong.mjs).
      OPENS ON FULL CHORDS: no chordStart (CHORD VERSIONS above: without it the card opens on Full chords); the Power
-     chords switch stays one press away. No lyrics and no lyric sheet: the song is not public domain. */
+     chords switch stays one press away.
+     THE LYRICS VIEW (Jonathan, 2026-12-07, the same as ca-77): his chords-over-lyrics chart, PRIVATE like the record:
+     'private:ac-dc-highway-to-hell-lyrics-sheet', on SONG_FILES, uploaded by him in Manage → Song files. His pdf was a
+     picture (no text, so nothing to follow), so the lead retyped it as a text pdf in the Song builder sheet look
+     (the typing source and the script: /mnt/project-files/highway-to-hell/). Read LOOSE (THE LOOSE READ in
+     app/cards-sheet.js). His pick (2026-12-07, "Fix them so the dot follows"): the names follow THIS card's changes,
+     so the retyped sheet differs from his chart in six places: intro line 1 (one D/F#, then G D/F# added), the last
+     line of each verse (no A before the E), chorus 2 line 2 (D added), no Dsus4 over "Ugh!", solo line 2 (G D added)
+     and chorus 3 line 1 (its G moved to the solo). 161 names, 157 changes (the D run over the bridge is five names
+     over five bars, R3). A card with a lyrics view opens on it (app/cards-views.js). The song is not public domain:
+     never a sheet in the public sheets/ folder, never lyrics in this file. */
   {
     id:    'ca-79',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
@@ -10854,6 +10864,16 @@ window.CLASS_ACTIVITIES = [
       caption_es: 'La canción en orden',
       directions:    'Play with the band from the intro to the last chord without stopping, changing right when the band does.',
       directions_es: 'Toca con la banda desde la intro hasta el último acorde sin detenerte, cambiando justo cuando cambia la banda.',
+      otherViews: {
+        lyrics: {
+          sheet: 'private:ac-dc-highway-to-hell-lyrics-sheet',   // his chart retyped, behind the sign-in (THE LYRICS VIEW above)
+          sheetRead: 'loose',
+          caption:    'Lyrics and chords',
+          caption_es: 'Letra y acordes',
+          directions:    'Play the whole song from the sheet with the band without stopping, changing on the word under each chord.',
+          directions_es: 'Toca toda la canción con la hoja y la banda sin detenerte, cambiando de acorde en la palabra bajo cada nombre.',
+        },
+      },
       sections: [
         {
           label: 'Intro', label_es: 'Intro',

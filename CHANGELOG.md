@@ -5,6 +5,10 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-07 — "Highway to Hell": lyrics and chords
+
+- **The "Highway to Hell" Play Along opens on the lyrics with the chords over them**, and a dot follows the chord the band is playing. Press Chords to see the chord grid instead. The sheet loads after you sign in, like the song.
+
 ## 2026-12-07 — "Stand By Me": lyrics and chords, and in the games
 
 - **The "Stand By Me" Play Along opens on the lyrics with the chords over them**, and a dot follows the chord the band is playing. Press Chords to see the chord grid instead. The sheet loads after you sign in, like the song.
