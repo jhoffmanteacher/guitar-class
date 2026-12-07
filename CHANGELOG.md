@@ -5,6 +5,12 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-07 — "Let It Be": lyrics and chords
+
+- **The "Let It Be" Play Along (Songs → More Play Along songs) opens on the lyrics with the chords over them**, and a dot follows the chord the band is playing. Press Chords to see the chord grid instead. The sheet loads after you sign in, like the song.
+- **It opens on full chords** now. Power chords are still one press away.
+- The sheet uses the four chords you already play here: C, G, Am and F.
+
 ## 2026-12-07 — "Highway to Hell": lyrics and chords
 
 - **The "Highway to Hell" Play Along opens on the lyrics with the chords over them**, and a dot follows the chord the band is playing. Press Chords to see the chord grid instead. The sheet loads after you sign in, like the song.

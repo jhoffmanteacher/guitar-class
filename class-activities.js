@@ -8750,7 +8750,16 @@ window.CLASS_ACTIVITIES = [
      of the song read the same way off the beat map on 2026-12-01 (bass note plus chord tones per beat): chorus
      Am G | F C | C G | F C; the interlude and the ending F C | G F C C, the G and F one beat each. Bb and the
      slash chords of the record's interlude are left out (the class does not know them). Full chords: frets 1-3;
-     power chords: frets 1-7. */
+     power chords: frets 1-7.
+     THE LYRICS VIEW (Jonathan, 2026-12-07: "let it be full chords should be lyrics/chords by default"): his chart (the
+     second one he sent that day, "more accurate"), retyped as real text in the Stand By Me sheet's two-column look,
+     PRIVATE like Stand By Me's: 'private:the-beatles-let-it-be-lyrics-sheet' on SONG_FILES, uploaded by him in
+     Manage → Song files. Its chords are this card's: his Fmaj7 / F6 are F, his Am/G is the Am held, his walk down
+     F C/E Dm7 C is F C, and his Bb F/A G F C turnaround is the card's G F C. Read LOOSE (sheetRead 'loose', THE
+     LOOSE READ in app/cards-sheet.js): the C that ends "... let it be" and starts the next line is the one C held
+     over the bar line (R3). A card with a lyrics view opens on it (app/cards-views.js). Opens on FULL chords now
+     (his ask, same day; it opened on Power since 2026-12-01): the Power chords switch stays one press away. The song
+     is not public domain: never a sheet in the public sheets/ folder, never lyrics in this file. */
   {
     id:    'ca-62',
     view:  'card',    // one screen: Play song + tab + checks — see CARD above
@@ -8758,8 +8767,7 @@ window.CLASS_ACTIVITIES = [
     songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
     added: '2026-12-02',    // the Songs page's "Date added" — see LIBRARY above
     optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
-    chordStart: 'power',   // opens on Power chords until the student picks — see CHORD VERSIONS above
-    chordVersions: {
+    chordVersions: {   // no chordStart: opens on Full chords (Jonathan, 2026-12-07) — see CHORD VERSIONS above
       power: {
         'C': { frets: [['G', 5], ['D', 5], ['A', 3]], note: 'C5', midi: [60, 55, 48] },
         'G': { frets: [['D', 5], ['A', 5], ['E', 3]], note: 'G5', midi: [55, 50, 43] },
@@ -8779,6 +8787,16 @@ window.CLASS_ACTIVITIES = [
       slowest: true,    // Slowest / Slower / Slow / Normal
       caption:    'The song in order',
       caption_es: 'La canción en orden',
+      otherViews: {
+        lyrics: {
+          sheet: 'private:the-beatles-let-it-be-lyrics-sheet',   // his chart, behind the sign-in (THE LYRICS VIEW above)
+          sheetRead: 'loose',
+          caption:    'Lyrics and chords',
+          caption_es: 'Letra y acordes',
+          directions:    'Play the whole song from the sheet with the band without stopping, changing on the word under each chord.',
+          directions_es: 'Toca toda la canción con la hoja y la banda sin detenerte, cambiando de acorde en la palabra bajo cada nombre.',
+        },
+      },
       sections: [
         {
           label: 'Intro', label_es: 'Intro',

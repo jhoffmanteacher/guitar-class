@@ -937,7 +937,7 @@ const SNIP_SRC_CALLS_PIN = 14;   // snippetSrc( calls outside its own definition
    count is pinned (SHEET_ALIGN_PIN) so a deleted case fails here; `node tools/sheet-align-test.mjs --breaks` turns
    18 broken copies of pcSheetAlign red, one at a time. The source pin: pcSheetDraw uses pcSheetAlign only where
    card.sheetRead is 'loose', and the view switch carries sheetRead (CA_CARD_VIEW_FIELDS). */
-const SHEET_ALIGN_PIN = 43;   // 2026-12-01: -1, ca-56 deleted with its card (folded into ca-54; Jonathan: "remove the leftover activity"), not a lost case. 2026-11-30: +1, ca-56's sheet (the memory fade on ca-54's sheet). 2026-11-24: +1, ca-54's sheet (the four coded sheet cards)
+const SHEET_ALIGN_PIN = 48;   // 2026-12-07: +5, a chord held over a bar line named at one line's end and the next's start (Let It Be ca-62): 3 cases and 2 planted. 2026-12-01: -1, ca-56 deleted with its card (folded into ca-54; Jonathan: "remove the leftover activity"), not a lost case. 2026-11-30: +1, ca-56's sheet (the memory fade on ca-54's sheet). 2026-11-24: +1, ca-54's sheet (the four coded sheet cards)
 function checkSheetAlign() {
   head('1ev. Lyric sheets: the loose read (pcSheetAlign) is run on made-up chord lines and on the four coded sheets');
   let bad = 0;

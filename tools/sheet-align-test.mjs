@@ -11,7 +11,8 @@
              line names the change, the card's chord and the sheet's
      R2      the chord boxes' labels above the first [header] are skipped; planted: the same labels with no header
              (a mismatch), a chord line between two headers (counted, not skipped)
-     R3      E7 E7 G G over two bars each: one change per run, the dot on the name of the bar being played; planted: a
+     R3      E7 E7 G G over two bars each: one change per run, the dot on the name of the bar being played; a chord held
+             over a bar line named at one line's end and the next's start (Let It Be); planted: a
              run longer than its change's bars (a mismatch naming the run); a run across a header (the chord held
              from one section into the next); A then A7 on the card: one name each
      R4      "(Repeat to end)" after the last chord line plays that line again for every change left, ending mid-line
@@ -146,6 +147,18 @@ function suite(api, quiet){
     const L6 = layout([['Verse', ['E5', 'E5', 'A5']]]);
     const r6 = A(L6, ['[Verse]', 'E Em A']);
     ok('R3: on a power-chord card, E then Em on the sheet are the one E5 (two bars)', r6.ok && r6.count === 2 && tokAt(r6, 0, 0, 1) === 1, r6.why);
+    /* Held over the bar line (2026-12-07, Let It Be): C from beat 3 of bar 2 to beat 2 of bar 3, named at the end of
+       one line and again at the start of the next; in one section (C:2 C:2) and across a header. */
+    const L7 = layout([['Verse', ['C:2 G:2', 'F:2 C:2', 'C:2 G:2', 'F:2 C:2']], ['Chorus', ['C:2 G:2']]]);
+    const r7 = A(L7, ['[Verse]', 'C G F C', 'C G F C', '[Chorus]', 'C G']);
+    ok('R3: a C held over the bar line, named at a line\'s end and the next line\'s start: ok, 8 changes', r7.ok && r7.count === 8, r7.why);
+    ok('R3: …the dot on the line\'s last C before the bar line, on the next line\'s C from it', tokAt(r7, 0, 0, 3) === 3 && tokAt(r7, 0, 0, 4) === 4 && tokAt(r7, 0, 0, 7) === 7 && tokAt(r7, 1, 0, 0) === 8 && tokAt(r7, 1, 0, 1) === 9, J(r7.tok));
+    ok('R3: …a tap on the next line\'s C starts the lap that bar is in (Chorus)', r7.start[8] && r7.start[8].si === 1 && r7.start[7] && r7.start[7].si === 0, J(r7.start));
+    const f7 = A(L7, ['[Verse]', 'C G F C', 'C C G F C', '[Chorus]', 'C G']);
+    ok('R3 planted: the held C named 3 times over the 2 bars it touches is a mismatch', !f7.ok && /names C 3 times in a row, but the card plays it for 1 bar\./.test(f7.why), f7.why);
+    const L8 = layout([['Verse', ['C', 'G']]]);
+    const f8 = A(L8, ['[Verse]', 'C C G']);
+    ok('R3 planted: a C that fills one bar exactly (touches one) named twice is still a mismatch', !f8.ok && /names C 2 times in a row/.test(f8.why), f8.why);
     const L5 = layout([['Riff', ['D5', 'G5'], 2]], 4, { again: ['Riff'] });
     const r5 = A(L5, ['[Riff]', 'D5 G5', 'D5 G5']), m5 = api.pcSheetMap(L5);
     ok('R3: a section named again every lap (pcSheetMap\'s nameAgain) maps as pcSheetMap does', r5.ok && J(r5.tok) === J(m5.tok), r5.why + J(r5.tok) + J(m5.tok));
@@ -193,7 +206,11 @@ const BREAKS = [
   ['R2: the LAST header is used', "  const head = marks.find(m => m.kind === 'head');", "  const head = marks.filter(m => m.kind === 'head').pop();"],
   ['R3 off: one name per change', "    while(p + run < seq.length && pcSheetSame(toks[seq[p + run]].name, c.name)) run++;", ''],
   ['R3: a run is measured against the sheet\'s first name, not the card\'s chord', "pcSheetSame(toks[seq[p + run]].name, c.name)) run++;", "pcSheetSame(toks[seq[p + run]].name, T.name)) run++;"],
-  ['R3: a run longer than its bars passes', "    if(k > c.bars){", "    if(false){"],
+  ['R3: a run longer than its bars passes', "    if(k > c.bars && k > c.touch){", "    if(false){"],
+  ['R3: a chord held over a bar line is measured by its length only', "    if(k > c.bars && k > c.touch){", "    if(k > c.bars){"],
+  ['R3: a held chord touches one bar more', "Math.floor(c.beat / bpb + 1e-6) + 1);   // R3", "Math.floor(c.beat / bpb + 1e-6) + 2);   // R3"],
+  ['R3: names held over a bar line step like the rest', "own[n] = { from: p, k, byLine: k > c.bars };", "own[n] = { from: p, k, byLine: false };"],
+  ['R3: a tap on a held name starts the lap of the chord\'s first beat', "(j ? (Math.floor(c.beat / bpb + 1e-6) + j) * bpb : c.beat)", "c.beat"],
   ['R3: the dot stays on the first name of a run', "Math.min(o.k - 1, Math.floor(off * o.k / c.bars + 1e-6))", "0"],
   ['R3: A then A7 on the card takes both names at once', "    const k = Math.max(1, run - same);", "    const k = run;"],
   ['R4 off: no round again', "  for(let n = 0; n < ch.length && again.length; n++) seq.push(...again);", ''],
