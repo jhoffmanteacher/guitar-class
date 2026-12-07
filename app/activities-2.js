@@ -480,7 +480,7 @@ function caSyncTopbar(){
 /* One row at 1366×657. The tool buttons (caBarFabsHtml) cost the bar
    ~150px, and a Focus card with six or seven step buttons would not fit on
    one row in Spanish, where "Todas las actividades" and "Pantalla completa" are the bar's widest words (ca-17,
-   ca-21, ca-34, ca-46; ca-34 in English too, with its Optional tag). The
+   ca-21, ca-34 until 2026-12-07, ca-46; ca-34 in English too, with its Optional tag). The
    step buttons are in a row of their own and the
    bar carries the practice-minutes strip instead: measured with the widest
    strip ("999/600 min") and the Optional tag on every card in both

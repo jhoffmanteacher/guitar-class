@@ -525,15 +525,17 @@ function pcChecksHtml(a, preview){
   if(ci === checks.length - 1 && c.levelUp && c.card && !preview) jl = caCardLinkHtml(a.id, c.card);
   return jl ? `<div class="pc-next">${jl}</div>` : '';
 }
-/* The step ladder, read-only: each step a fold with its text and tab. No
-   Mark done — the checks above are what a student ticks. */
+/* The step ladder, read-only: each step a fold with its text, its tab and the band playing those bars (its
+   `snippet`, buildSnippet: the same builder a step uses). No Mark done — the checks above are what a student ticks.
+   Only ca-35 has one (Las Mañanitas, 2026-12-07: the old chord ladder ca-34's steps). */
 function pcHelpHtml(a, preview){
   const steps = a.steps || [];
   if(!steps.length) return '';
   const pfx = preview ? 'ca-preview' : 'ca';
   const body = steps.map((st, si) => {
     const tab = st.tab ? buildTab(st.tab, { keyPrefix: `bpm:${pfx}:${a.id}:h${si}:tab`, defaultLinesPerPage: CA_TAB_LINES_PER_PAGE, suppressCoach: preview, noRevealDelay: true }) : '';
-    return `<details class="pc-help-step"><summary>${escHtml(caStepHeadText(st, si))}</summary><div class="pc-help-body">${wrapGotItWhen(tf(st, 'text') || '')}${tab}</div></details>`;
+    const snip = st.snippet ? buildSnippet(st.snippet, { hasTab: !!st.tab }) : '';
+    return `<details class="pc-help-step"><summary>${escHtml(caStepHeadText(st, si))}</summary><div class="pc-help-body">${wrapGotItWhen(tf(st, 'text') || '')}${tab}${snip}</div></details>`;
   }).join('');
   return `<button type="button" class="pc-help-btn" aria-expanded="false" onclick="pcToggleHelp(this)">${escHtml(t('ca.cardHelp'))} <span class="pc-help-arrow" aria-hidden="true">&#x25B8;</span></button>`
     + `<div class="pc-help" hidden><p class="pc-help-note">${escHtml(t('ca.cardHelpNote'))}</p>${body}</div>`;

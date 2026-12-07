@@ -63,6 +63,7 @@ function checkPracticeCards(ctx) {
      bars, beats and the end of the track go, so it goes through every rule
      below as a virtual activity. */
   const cardViews = [];
+  const helpSnips = [];   // help steps with a snippet: pcHelpHtml must draw it (the pin after the loop)
   for (const a of activities) {
     cardViews.push(a);
     if (a && a.view === 'card' && a.card && a.recordingVersions && typeof a.recordingVersions === 'object')
@@ -209,14 +210,21 @@ function checkPracticeCards(ctx) {
         else if (x.card === a.id) flag(`${cw}: card: points at its own activity`);
       }
     });
+    /* The help ladder (pcHelpHtml) draws a step's text, tab and snippet (the snippet since 2026-12-07, ca-35: the old
+       ca-34's intro and outro with the band); a drill or a video would vanish. */
     (a.steps || []).forEach((st, si) => {
-      if (st && (st.snippet || st.drill || st.video)) flag(`${w} help step ${si + 1}: a practice card's help steps render their text and tab only — move the ${st.snippet ? 'snippet' : st.drill ? 'drill' : 'video'} or drop it`);
+      if (st && (st.drill || st.video)) flag(`${w} help step ${si + 1}: a practice card's help steps render their text, tab and snippet only — move the ${st.drill ? 'drill' : 'video'} or drop it`);
+      if (st && st.snippet) helpSnips.push(`${w} help step ${si + 1}`);
     });
   }
   // Renderer pins, comments stripped (the 1ak lesson).
   const body = (src, fn) => { const b = jsFunctionBody(src, fn); return b === null ? null : stripJsComments(b); };
   // The two student card builders share one body, caCardBodyBlockHtml
   // (2026-10-25), and that body is what calls caCardBodyHtml(a).
+  if (helpSnips.length) {
+    const help = body(appSrc, 'pcHelpHtml');
+    if (help === null || !/buildSnippet\(\s*st\.snippet\b/.test(help)) flag(`app.js: pcHelpHtml() no longer draws a help step's snippet (buildSnippet(st.snippet, …)) — ${helpSnips.join(', ')} would lose the band`);
+  }
   const blk = body(appSrc, 'caCardBodyBlockHtml');
   if (blk === null) flag('app.js: no caCardBodyBlockHtml() found — 1bf cannot tell whether students get the practice card');
   else if (!/caCardBodyHtml\(\s*a\s*\)/.test(blk)) flag('app.js: caCardBodyBlockHtml() never calls caCardBodyHtml(a) — a practice card would render empty');

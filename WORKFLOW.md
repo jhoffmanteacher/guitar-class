@@ -326,8 +326,7 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
     write is not tried again, so a later Stop scores the whole section; `lqCcCutThenReveal` (~704) compares the
     console's clock with database time, so a console clock 2 s fast can Reveal before the Chromebooks send; leaving
     the Live games view mid-song (`teacher-core.js` ~1482) keeps no place either. Judge path: review deep.
-  - Songs page list: if ca-35 is hidden in the console, the Las Mañanitas row's button opens ca-34 (`app/explore.js`
-    `songsLibSongs`, `list.find(x => x.a.card)`); 1ch counts rows in English only, so a Spanish-only title typo that
+  - Songs page list: (the ca-34 / ca-35 case is gone: ca-34 became ca-35's help ladder, 2026-12-07); 1ch counts rows in English only, so a Spanish-only title typo that
     splits a song into two rows stays green; the smoke clicks the sort and language buttons but never reloads.
 - [x] **Watchtower's 8 recordings are private song files (2026-12-02).** Jonathan uploaded and verified them; the
   Journey page plays a private file (`tabs/journey.js` loads `../app/songfiles.js`; `tools/journey-songfiles-loop.mjs`),
