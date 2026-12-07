@@ -64,7 +64,7 @@ async function checkStrumCheck() {
   const fail = m => { err('1eh (strum-pattern check): ' + m); TALLY.problems++; bad++; };
   if (!COACH_SANDBOX) { fail("1ca's sandbox did not load, so the strum-pattern check was NOT run"); return; }
   const { run } = COACH_SANDBOX;
-  const n = { pins: 0, onsets: 0, chords: 0, lines: 0, strumSteps: 0, sweeps: 0, tempos: 0, saves: 0, again: 0, reads: 0, nothing: 0, life: 0, restExtras: 0, bar1Extras: 0, lockCases: 0, lateTraps: 0, gameTakes: 0, idScans: 0 };
+  const n = { pins: 0, onsets: 0, chords: 0, lines: 0, strumSteps: 0, sweeps: 0, tempos: 0, saves: 0, again: 0, reads: 0, nothing: 0, life: 0, restExtras: 0, bar1Extras: 0, lockCases: 0, lateTraps: 0, gameTakes: 0, idScans: 0, noteStarts: 0 };
   const PIN = { pattern: 'D.DU.UDU', bars: 'D5 D5 C5 C5 G5 G5 D5 D5', rests: '1,4', win: 0.45, rule: 'oc', ratio: 1.15, hfRatio: 1.3, startBpm: 85, octTol: 0.6, missGrace: 60, clarity: 0.55, recMax: 60,
     anchor: { range: 1, step: 5, span: 8, rest: -1.5, wide: 4, wideMin: 6, wideSlack: 1.5, wideAccept: 1, wideTight: 0.15, lock: 0.25, lockMin: 4 }, gate: { level: 0.012, pct: 0.2, floor: 0.003, skip: 300, pre: 20, post: 150 }, octOk: 1, octWrong: 2 };
   try {
@@ -772,11 +772,26 @@ async function checkStrumCheck() {
        and Note Runner (its meta is written inside nrFinish, so nrFinish is run with micRecStop handing it a capture and micRecSave caught,
        which stops it before it touches games or the weak map) go through the REAL micRecSaveNow for the made-up student (TAKE_USER: a
        name, an email and a photo); no saved document may carry an identity key beyond uid, or the name, the email, its local part or the
-       photo's address as a VALUE anywhere. The site's micRecSave( calls are counted, so a new game that saves takes must join this list. */
+       photo's address as a VALUE anywhere. The site's micRecSave( calls are counted, so a new game that saves takes must join this list.
+       The one-note games (2026-12-07: Note Hunt 'fret', Riff Runner's Wait Mode 'rnw', Pentatonic Simon Guitar Hero 'psg') save through ONE
+       call, micRecNoteEnd's: each is played here through its real code (the start's micRecNoteStart, prompts, a wrong note, a right one, a
+       skip, Simon's playback, and the game's own end: fretFinish, rnwFinish(true), psgFinish) with a stand-in capture, and its saved take
+       must carry its mode, ended 'end', its prompts with their targets and its verdicts in order (ONE_NOTE_SHAPE). */
     {
       const coachSrc = siteSource('coach.js', ROOT);
       const callers = (coachSrc.match(/\bmicRecSave\(/g) || []).length - (coachSrc.match(/function micRecSave\(/g) || []).length;
-      if (callers !== 4) fail(`the site calls micRecSave( ${callers} times, pinned 4 (Power Chord Switch, the Listening Coach, Note Runner, this check): a game that saves takes must have its take run through the no-identity test below`);
+      if (callers !== 5) fail(`the site calls micRecSave( ${callers} times, pinned 5 (Power Chord Switch, the Listening Coach, Note Runner, this check, the one-note games' micRecNoteEnd): a game that saves takes must have its take run through the no-identity test below`);
+      /* a capture stand-in for the one-note games, and their restore */
+      const NOTE_REC = `const keepN = { rs: micRecStart, stp: micRecStop, sv: micRecSave, rec: micRec, st: setTimeout, fg: fretGame, fr: fretRec, frun: fretRunning, psg, prun: psgRunning, rn, ax: awardArcadeXp, gm: JSON.stringify(games) };
+             const q = []; setTimeout = fn => { q.push(fn); return q.length; };
+             const flush = () => { while (q.length) q.shift()(); };
+             micRecStart = mode => { micRec = { live: true, mode, n: 48000, srcRate: 48000, startMin: 0, frames: 0, frameSum: 0, frameMax: 0, lastFrameT: 0 }; return true; };
+             awardArcadeXp = () => {};
+             let meta = null; const stop = new Error('w18 meta caught');
+             micRecStop = () => { const r = micRec; micRec = null; return r; }; micRecSave = (rec, m) => { meta = m; throw stop; };`;
+      const NOTE_END = `} catch (e) { if (e !== stop) throw e; } finally { micRecStart = keepN.rs; micRecStop = keepN.stp; micRecSave = keepN.sv; micRec = keepN.rec; setTimeout = keepN.st; fretGame = keepN.fg; fretRec = keepN.fr; fretRunning = keepN.frun;
+               psg = keepN.psg; psgRunning = keepN.prun; rn = keepN.rn; awardArcadeXp = keepN.ax; games = JSON.parse(keepN.gm); }
+             return meta;`;
       const GAMES = {
         pw: `cc = { mode: 'power', progIdx: 0, chords: ['D5', 'C5'], ladder: false, bpc: 4, bpm: 60, stageBpms: [60], startBpms: [60], countIns: [4], retimedStages: [], tempoLog: [],
                changes: [{ t: 3000, from: 'D5', to: 'C5', stage: 0, bpm: 60, result: 'ok', readings: [48.02, 55.1] }, { t: 7000, from: 'C5', to: 'D5', stage: 0, bpm: 60, result: 'miss', readings: null }],
@@ -792,8 +807,38 @@ async function checkStrumCheck() {
              let meta = null; const stop = new Error('w18 meta caught');
              micRecStop = () => ({ n: 1 }); micRecSave = (rec, m) => { meta = m; throw stop; };
              try { nrFinish(true); } catch (e) { if (e !== stop) throw e; }
-             return meta;`
+             return meta;`,
+        /* Note Hunt: level 1, a wrong note then the right one, nine more results and a Skip end the round (fretFinish) */
+        fret: `${NOTE_REC} try {
+               fretRec = {}; micRecNoteStart(fretRec, 'fret', fretRecFields); fretRunning = true; fretNewRound(1);
+               const p = fretGame.prompt; fretGame.attackT = 1000; fretGame.readings = [p.m + 1.02, p.m + 0.98, p.m + 1, p.m + 1.01];
+               fretJudge(p.m + 1); fretGame.attackT = 2000; fretGame.readings = [p.m, p.m + 0.01, p.m - 0.02]; fretJudge(p.m); flush();
+               fretGame.results = fretGame.results.concat([true, true, true, true, true, true, true, true]); fretSkip();
+             ${NOTE_END}`,
+        /* Riff Runner's Wait Mode, Seven Nation Army: a note a fret low, the right one, a Skip, then the rest right to the riff's end */
+        rnw: `${NOTE_REC} try {
+               rn = { songIdx: 0, phase: 'wait', guitar: true, timeouts: [], micOn: false };
+               const song = RN_SONGS[0];
+               rn.wait = { notes: song.notes.map(nt => ({ string: nt[0], fret: nt[1], label: nt[3] || '', midi: STRING_OPEN_MIDI[nt[0]] + nt[1], beat: nt[2], result: null })),
+                 cur: 0, tries: 0, firstTry: 0, readings: [], needSilence: false, cooldownUntil: 0, lastPitchT: 0, advTimer: null, hint: '', heard: '' };
+               if (micRecNoteStart(rn.wait, 'rnw', rnwRecFields)) rnwRecPrompt(rn.wait);
+               const w = rn.wait; w.attackT = 500; w.readings = [w.notes[0].midi - 1, w.notes[0].midi - 1, w.notes[0].midi - 0.98];
+               rnwJudge(w.notes[0].midi - 1); rnwJudge(w.notes[0].midi); flush(); rnwSkip();
+               while (rn.phase === 'wait'){ rnwJudge(w.notes[w.cur].midi); flush(); }
+             ${NOTE_END}`,
+        /* Pentatonic Simon Guitar Hero: its playback (show, demo notes, turn), round 1 right, then a wrong note ends the run (psgFinish) */
+        psg: `${NOTE_REC} try {
+               psg = { phase: 'play', timeouts: [], seq: [], round: 0, inputIdx: 0, showing: true, readings: [], attackT: 0, lastPitchT: 0, needSilence: true, armAt: 0,
+                 heard: '', missPad: -1, heardOctaveOff: '', prevBest: 0 };
+               psgRunning = true; micRecNoteStart(psg, 'psg', psgRecFields); psgGrow(); flush();
+               const want = PS_NOTES[psg.seq[0]]; psg.attackT = 800; psg.readings = [want, want, want + 0.02]; psgJudge(want); flush();
+               const w2 = PS_NOTES[psg.seq[0]], bad = PS_NOTES.find(m => m !== w2 && m !== w2 + 12); psgJudge(bad);
+             ${NOTE_END}`
       };
+      /* what each one-note game's saved take must hold: kinds in order (prompts as prompt:<targets of the right length>), from the scripts above */
+      const ONE_NOTE_SHAPE = { fret: /^game=fret ended=end expected=prompt:1,prompt:1 events=wrong,ok,skip$/,
+        rnw: /^game=rnw ended=end expected=(prompt:1,){6}prompt:1 events=wrong,ok,skip,ok,ok,ok,ok,ok$/,
+        psg: /^game=psg ended=end expected=prompt:[12],prompt:[12] events=show,demo,turn,ok,show,show,demo,demo,turn,wrong$/ };
       for (const [mode, metaJs] of Object.entries(GAMES)) {
         const r = JSON.parse(await run(`(async () => {
           const keep = { cu: currentUser, ed: ensureDb, db, fb: globalThis.firebase, warn: console.warn, rep: SITE_ERRORS.report, cnt: micTakesCount, pcm: micRecPcm16,
@@ -808,6 +853,8 @@ async function checkStrumCheck() {
             const meta = (() => { ${metaJs} })();
             micRecStop = keep.stop; micRecSave = keep.save;
             out.meta = !!(meta && meta.fields && meta.fields.game);
+            if (meta) out.shape = 'game=' + meta.fields.game + ' ended=' + meta.fields.ended + ' expected=' + (meta.expected || []).map(e => e.kind + ':' + (e.targets || []).length).join(',') +
+              ' events=' + (meta.events || []).map(e => e.kind).join(',') + (meta.events || []).filter(e => e.kind === 'ok' || e.kind === 'wrong').map(e => typeof e.midi === 'number' && 'attackT' in e && Array.isArray(e.readings) && typeof e.floorT === 'number' ? '' : ' (a verdict lacks midi, attackT, readings or floorT)').join('');
             micRecPcm16 = () => new Int16Array(4);
             db = { collection: c => ({ doc: id => ref(c + '/' + id) }), runTransaction: async fn => fn({ get: async () => ({ exists: false }), update: (x, v) => put('count', v), set: (x, v) => put('count', v) }) };
             try { localStorage.removeItem('micRecSaved'); } catch (e) {}
@@ -823,7 +870,61 @@ async function checkStrumCheck() {
         n.gameTakes++;
         if (!r.meta || !r.sets.includes(`micTakes/test-student-0-${mode}`) || r.warned.length) { fail(`${mode}: the game's take did not save through micRecSaveNow (meta built: ${r.meta}; written: ${JSON.stringify(r.sets)}; warned: ${JSON.stringify(r.warned)}), so its identity was not checked`); continue; }
         if (!r.ids || r.ids.length || r.idVals.length) fail(`${mode}: the saved take carries the student's identity beyond uid: keys ${JSON.stringify(r.ids)}, values ${JSON.stringify(r.idVals)} (a take stores no name, email or photo)`);
+        if (ONE_NOTE_SHAPE[mode] && !ONE_NOTE_SHAPE[mode].test(r.shape || '')) fail(`${mode}: the one-note game's saved take is "${r.shape}", want ${ONE_NOTE_SHAPE[mode]} (its mode, its own end, every prompt with its targets, every verdict with midi, attackT, readings and floorT)`);
         n.idScans++;
+      }
+      /* The one-note games' STARTS (2026-12-07), through their real start functions with the mic stubbed (acquire and resume succeed, no
+         stream): with the one-time question due, the start draws the question for ITS game and records nothing; micRecConsent(true, <game>)
+         starts that game again; with the answer given, the start runs micRecStart with the game's own mode, draws the red label and, for
+         Note Hunt and Simon, the footer that can say takes are saved (data-rec); leaving (the game's own stop) drops the capture. */
+      const START = { fret: { go: 'fretStart()', body: 'fret-body', stop: 'fretStop()', foot: true },
+        rnw: { go: `(rn = { songIdx: 0, tier: 0, guitar: true, phase: 'ready', timeouts: [] }, rnStart())`, body: 'rn-body', stop: 'rnStop()', foot: false },
+        psg: { go: `(psgSetup(), psgStart())`, body: 'psg-body', stop: 'psgStop()', foot: true } };
+      for (const [mode, g] of Object.entries(START)) {
+        const r = JSON.parse(await run(`(async () => {
+          const keep = { acq: coachAcquireMic, ens: coachEnsureRunning, ask: micRecShouldAsk, want: micRecWanted, rs: micRecStart, ab: micRecAbort, rec: micRec, st: setTimeout,
+            raf: requestAnimationFrame, f: fretStart, rs2: rnStart, p: psgStart, fg: fretGame, fr: fretRec, frun: fretRunning, psg, prun: psgRunning, rn, cs: coachStream };
+          const out = { started: [], asked: '', consent: '', badge: false, foot: false, dropped: false };
+          try {
+            setTimeout = () => 0; requestAnimationFrame = () => 0;
+            coachAcquireMic = async () => true; coachEnsureRunning = async () => {}; coachStream = null;
+            micRecStart = (m, cap) => { out.started.push(m); micRec = { live: true, mode: m, n: 0, srcRate: 48000, bufs: [], proc: {}, src: {}, mute: {} }; return true; };
+            const body = () => document.getElementById(${JSON.stringify(g.body)});
+            body().innerHTML = '';
+            micRecShouldAsk = () => true;
+            await ${g.go};
+            out.asked = body().innerHTML.includes("micRecConsent(true,'${mode}')") && !out.started.length;
+            micRecShouldAsk = () => false; micRecWanted = () => true;
+            const calls = []; fretStart = () => calls.push('fret'); rnStart = () => calls.push('rnw'); psgStart = () => calls.push('psg');
+            micRecConsent(true, ${JSON.stringify(mode)});
+            out.consent = calls.join(',');
+            fretStart = keep.f; rnStart = keep.rs2; psgStart = keep.p;
+            if (${JSON.stringify(mode)} === 'rnw') rn.phase = 'ready';
+            body().innerHTML = '';
+            await ${g.go};
+            out.badge = body().innerHTML.includes('id="micrec-on"');
+            out.foot = body().innerHTML.includes('class="coach-foot-txt" data-rec="1"');
+            ${g.stop};
+            out.dropped = micRec === null;
+            return JSON.stringify(out);
+          } finally { coachAcquireMic = keep.acq; coachEnsureRunning = keep.ens; micRecShouldAsk = keep.ask; micRecWanted = keep.want; micRecStart = keep.rs; micRec = keep.rec;
+            setTimeout = keep.st; requestAnimationFrame = keep.raf; fretStart = keep.f; rnStart = keep.rs2; psgStart = keep.p; fretGame = keep.fg; fretRec = keep.fr;
+            fretRunning = keep.frun; psg = keep.psg; psgRunning = keep.prun; rn = keep.rn; coachStream = keep.cs; window.coachMicLive = false; }
+        })()`));
+        n.noteStarts++;
+        const want = { started: mode, asked: true, consent: mode, badge: true, foot: g.foot, dropped: true };
+        const got = { started: r.started.join(','), asked: r.asked, consent: r.consent, badge: r.badge, foot: r.foot, dropped: r.dropped };
+        if (JSON.stringify(got) !== JSON.stringify(want)) fail(`${mode}: its start ${JSON.stringify(got)}, want ${JSON.stringify(want)} (asks first for its own game; the answer starts it; records under '${mode}' with the red label${g.foot ? ' and the data-rec footer' : ''}; leaving drops the capture)`);
+      }
+      /* The 30 s cap saves a one-note take then and there (micRecCapEnd -> onCap, ended 'cap'), and the game's own end after it saves nothing more. */
+      {
+        const r = JSON.parse(run(`(() => { ${NOTE_REC} const saves = []; micRecSave = (rec, m) => { saves.push(m.fields.ended); };
+          try { fretRec = {}; micRecNoteStart(fretRec, 'fret', fretRecFields); fretRunning = true; fretNewRound(1);
+            Object.assign(micRec, { proc: {}, src: {}, mute: {}, timer: 0 }); micRecCapEnd(micRec);
+            fretGame.results = [true, true, true, true, true, true, true, true, true]; fretSkip();
+          ${NOTE_END.replace('return meta;', 'return JSON.stringify(saves);')} })()`));
+        n.noteStarts++;
+        if (JSON.stringify(r) !== '["cap"]') fail(`a Note Hunt take that reached the 30 s cap saved ${JSON.stringify(r)}, want ["cap"] (saved at the cap, nothing more at the round's end)`);
       }
     }
     /* Two full rounds tick ca-52's step (Jonathan, 2026-11-14: "2 full rounds"), through the real caStepHtml, scFinish and scCountRound:
@@ -1155,9 +1256,10 @@ async function checkStrumCheck() {
     run(`setLang('en')`);
   } catch (e) { fail('stopped on an error: ' + (e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e)); }
   /* pinned totals, so a renamed function cannot turn this into a check of nothing */
-  if (n.gameTakes !== 3 || n.idScans !== 6) fail(`ran ${n.gameTakes} other games' takes (want 3: pw, coach, nr) and ${n.idScans} no-identity scans of a saved take (want 6: this check's 3 rounds and those 3 games)`);
+  if (n.noteStarts !== 4) fail(`ran ${n.noteStarts} one-note game starts and caps (want 4: Note Hunt, Riff Runner's Wait Mode, Pentatonic Simon Guitar Hero, a cap)`);
+  if (n.gameTakes !== 6 || n.idScans !== 9) fail(`ran ${n.gameTakes} other games' takes (want 6: pw, coach, nr, fret, rnw, psg) and ${n.idScans} no-identity scans of a saved take (want 9: this check's 3 rounds and those 6 games)`);
   if (n.saves !== 4 || n.tempos !== 4 || n.sweeps !== 2 || n.onsets !== 14 || n.chords !== 15 || n.lines !== 10 || n.pins !== 18 || n.again !== 3 || n.reads !== 3 || n.nothing !== 8 || n.life !== 6 || n.restExtras !== 71 || n.bar1Extras !== 24 || n.lockCases !== 9 || n.lateTraps !== 6) fail(`ran ${n.saves} take saves (want 4), ${n.tempos} tempo opens (want 4), ${n.sweeps} sweep-and-report rounds (want 2), ${n.onsets} onsets (want 14), ${n.chords} chord cases (15), ${n.lines} end lines (10), ${n.pins} pins (18), ${n.again} strums on a called slot (3), ${n.reads} chord-reading frames (3), ${n.nothing} "could not hear" end screens (8), ${n.life} lifecycle cases (6), ${n.restExtras} extra strums on a rest (71), ${n.bar1Extras} extras on bar 1's first rest (24), ${n.lockCases} lock cases and floors (9), ${n.lateTraps} late starters with a strum heard twice (6)`);
-  if (!bad) ok(`1eh: one listening step (ca-52, ${PIN.pattern}, rests on slots ${PIN.rests}) of ${n.strumSteps} strum steps; one button, in a row under the board, none in the console, never disabled; the step's slider drawn at ${PIN.startBpm}, the only tempo control, one tempo with the check; no block element and no per-bar sentence (their strings gone); the tempo controls locked during a round and given back on every exit; its own ratios ${PIN.ratio} / ${PIN.hfRatio} through its own scHearStrum (Strum Radar's still 1.4 / 1.7, run); the pattern-shape grid (a player 0.8 of an eighth late kept on his own 18 slots, with or without the click; one extra strum on a rest called an extra through the grid search, ${n.restExtras} cases, rule AD; one on bar 1's first rest leaves bar 2 right, ${n.bar1Extras} cases; the lock taken in the right cases and right players whose beat moves keep their bars; a late starter with a strum heard twice not trapped a bar off, ${n.lateTraps} rounds); the too-noisy gate at count-in level ${PIN.gate.level} (a quiet count-in with loud clicks not gated, a noisy one gated, the first ${PIN.gate.skip} ms left out; a gated round colours nothing, says one line and still counts); the take's beat and gate fields; window ${PIN.win} of an eighth (${n.onsets} onsets run); chord read on the 1 only, rule ${PIN.rule}: the octave vote, then c (${n.chords} scripted cases, two from real takes); the Metronome's click only with headphones (32 a round, all cleared by Stop), its beat dot and the frame around the board on the same click-grid clock (32 beats, 8 bars' 1s, none with it off, cleared on every exit); local recording mode only on this computer's host with the dev bypass (files, no Firestore; another host or a real account unchanged); two full rounds tick ca-52's step (round 1 <id>:0:r1, round 2 the step; Stopped, short and other steps write nothing; no Mark done button); a whole finish saved nothing else; its take saved through micRecSaveNow into a strict Firestore stub (3 rounds); the real sweep and its one-line end screen on a missed strum and an extra (EN + ES); end lines at 0, 1 and many bars in both languages; the round's life on a made-up clock (${n.life} ways through a real round: the mic off, no timer left and the capture let go after each; a take saved only with a finished bar, complete only when played to the end); "could not hear any strums" only when nothing was heard inside the bars (${n.nothing} end screens, EN + ES); the chord readings' gate, clarity and end (${n.reads} frames); a called slot keeps its verdict (${n.again}); grace ${PIN.missGrace} ms, clarity ${PIN.clarity}, longest take ${PIN.recMax} s`);
+  if (!bad) ok(`1eh: one listening step (ca-52, ${PIN.pattern}, rests on slots ${PIN.rests}) of ${n.strumSteps} strum steps; one button, in a row under the board, none in the console, never disabled; the step's slider drawn at ${PIN.startBpm}, the only tempo control, one tempo with the check; no block element and no per-bar sentence (their strings gone); the tempo controls locked during a round and given back on every exit; its own ratios ${PIN.ratio} / ${PIN.hfRatio} through its own scHearStrum (Strum Radar's still 1.4 / 1.7, run); the pattern-shape grid (a player 0.8 of an eighth late kept on his own 18 slots, with or without the click; one extra strum on a rest called an extra through the grid search, ${n.restExtras} cases, rule AD; one on bar 1's first rest leaves bar 2 right, ${n.bar1Extras} cases; the lock taken in the right cases and right players whose beat moves keep their bars; a late starter with a strum heard twice not trapped a bar off, ${n.lateTraps} rounds); the too-noisy gate at count-in level ${PIN.gate.level} (a quiet count-in with loud clicks not gated, a noisy one gated, the first ${PIN.gate.skip} ms left out; a gated round colours nothing, says one line and still counts); the take's beat and gate fields; window ${PIN.win} of an eighth (${n.onsets} onsets run); chord read on the 1 only, rule ${PIN.rule}: the octave vote, then c (${n.chords} scripted cases, two from real takes); the Metronome's click only with headphones (32 a round, all cleared by Stop), its beat dot and the frame around the board on the same click-grid clock (32 beats, 8 bars' 1s, none with it off, cleared on every exit); local recording mode only on this computer's host with the dev bypass (files, no Firestore; another host or a real account unchanged); two full rounds tick ca-52's step (round 1 <id>:0:r1, round 2 the step; Stopped, short and other steps write nothing; no Mark done button); a whole finish saved nothing else; its take saved through micRecSaveNow into a strict Firestore stub (3 rounds); the one-note games (Note Hunt, Riff Runner's Wait Mode, Pentatonic Simon Guitar Hero: 3 starts that ask first, record under their own mode with the red label and drop the capture on leaving; their takes saved with prompts and verdicts, at the 30 s cap or the game's own end); the real sweep and its one-line end screen on a missed strum and an extra (EN + ES); end lines at 0, 1 and many bars in both languages; the round's life on a made-up clock (${n.life} ways through a real round: the mic off, no timer left and the capture let go after each; a take saved only with a finished bar, complete only when played to the end); "could not hear any strums" only when nothing was heard inside the bars (${n.nothing} end screens, EN + ES); the chord readings' gate, clarity and end (${n.reads} frames); a called slot keeps its verdict (${n.again}); grace ${PIN.missGrace} ms, clarity ${PIN.clarity}, longest take ${PIN.recMax} s`);
 }
 
 /* ════════════════════════════════════════════════════════════════════
