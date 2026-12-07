@@ -5,6 +5,10 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-07 — Three more games can save a take for your teacher
+
+- **When your teacher turns on recordings, Note Hunt, Riff Runner's My guitar mode and Pentatonic Simon Guitar Hero can save a take too.** You get the same question first, and only a yes is recorded. While it records, the red "Recording this take for your teacher" label stays on screen, and it stops after 30 seconds at most. Your teacher uses the takes to help the games hear your guitar better.
+
 ## 2026-12-05 — Riff Runner, the speed ladder and the Module 5 solo
 
 - **Riff Runner's card now says how its My guitar mode works**: you play on your guitar and the mic listens, so it needs a quiet room. With keys or taps you still need no guitar.
