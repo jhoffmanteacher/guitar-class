@@ -8,7 +8,7 @@
    in minutes/{uid}/meta/board (the private tag) and weekBoard/{tag} (the Top 5): the shape of each doc,
    the caps, writing under someone else's tag, no uid or name in a board doc, no delete; and that
    minutesBoard and (since 2026-11-17) rankBoard, the old class rank, have no rules.
-   It also tries the recorded takes (micTakes/{uid}-{coach|nr|pw}, who may save one and only while the
+   It also tries the recorded takes (micTakes/{uid}-{coach|nr|pw|fret|rnw|psg}, who may save one and only while the
    teacher has collection on), their audio chunks (the size cap, the exact fields, written before the take
    doc exists), that only the teacher reads or deletes them, and the micTakesMeta/count counter.
    Then it re-checks one rule on each OLDER path to show they still behave.
@@ -302,11 +302,16 @@ if (which.includes('orig')) {
     expected: [{ i: 0, t: 1000.5, from: 'G5', to: 'C5', stage: 0, bpm: 60, verdict: 'ok', readings: [] }, { i: 1, t: 2000, from: 'C5', to: 'G5', stage: 0, bpm: 60, verdict: 'miss', readings: null },
       { i: 2, t: 3000, from: 'G5', to: 'C5', stage: 0, bpm: 60, verdict: 'ok', readings: [48.01, 47.98, 48.02, 48] }], events: [{ t: 990.2, stage: 0 }] }, extra || {});
   await sampling({ on: true });
-  console.log('== micTakes/{uid}-{coach|nr|pw}: who may save a take (collection on)');
+  console.log('== micTakes/{uid}-{coach|nr|pw|fret|rnw|psg}: who may save a take (collection on)');
   await t('A saves its own Power Chord Switch take, with per-change readings (null, [] and numbers: no rules change was needed)', () => TAKE(A, 'uidA-pw').set(take('uidA')), true);
   await t('…and its next take overwrites it (one take per student per game)', () => TAKE(A, 'uidA-pw').set(take('uidA', { complete: false })), true);
   await t('a Listening Coach take (-coach)', () => TAKE(A, 'uidA-coach').set(take('uidA', { mode: 'coach' })), true);
   await t('a Note Runner take (-nr)', () => TAKE(A, 'uidA-nr').set(take('uidA', { mode: 'nr' })), true);
+  /* the one-note games (2026-12-07): Note Hunt, Riff Runner's Wait Mode, Pentatonic Simon Guitar Hero */
+  await t('a Note Hunt take (-fret)', () => TAKE(A, 'uidA-fret').set(take('uidA', { mode: 'fret' })), true);
+  await t('a Riff Runner Wait Mode take (-rnw)', () => TAKE(A, 'uidA-rnw').set(take('uidA', { mode: 'rnw' })), true);
+  await t('a Pentatonic Simon Guitar Hero take (-psg) and a chunk of it', async () => { await CHUNK(A, 'uidA-psg', 0).set({ i: 0, pcm: bytes(10) }); await TAKE(A, 'uidA-psg').set(take('uidA', { mode: 'psg' })); }, true);
+  await t('a one-note game name with something after it (-fretx) refused', () => TAKE(A, 'uidA-fretx').set(take('uidA')), false);
   await t('an unknown game (-xx) refused', () => TAKE(A, 'uidA-xx').set(take('uidA')), false);
   await t('a game name with something after it (-pwx) refused: the whole id must match', () => TAKE(A, 'uidA-pwx').set(take('uidA')), false);
   await t('no game at all (uidA) refused', () => TAKE(A, 'uidA').set(take('uidA')), false);

@@ -2060,7 +2060,7 @@ function checkCoachVerdicts() {
     const loopCode = stripJsComments(jsFunctionBody(siteSource('coach.js', ROOT), 'ccLoop') || '');
     if (!/if \(micRec && micRec\.live\) cc\.evLog\.push\(\{ t: at - lat, stage: cc\.stage \}\)/.test(loopCode)) flag('1ck: ccLoop no longer logs each strum heard (cc.evLog) while a take is recording');
     const rulesTxt = readFileSync(join(ROOT, 'firestore.rules'), 'utf8');
-    if ((rulesTxt.match(/takeId\.matches\(request\.auth\.uid \+ '-\(coach\|nr\|pw\)'\)/g) || []).length !== 2 || /\(coach\|nr\|pw\)[^']/.test(rulesTxt.replace(/\(coach\|nr\|pw\)'\)/g, ''))) flag("1ck: firestore.rules must accept exactly the take id '<uid>-(coach|nr|pw)' on the take AND its chunks (two anchored matches, no wildcard after the id) — publish it in the console before the code writes");
+    if ((rulesTxt.match(/takeId\.matches\(request\.auth\.uid \+ '-\(coach\|nr\|pw\|fret\|rnw\|psg\)'\)/g) || []).length !== 2 || /\(coach\|nr\|pw\|fret\|rnw\|psg\)[^']/.test(rulesTxt.replace(/\(coach\|nr\|pw\|fret\|rnw\|psg\)'\)/g, ''))) flag("1ck: firestore.rules must accept exactly the take id '<uid>-(coach|nr|pw|fret|rnw|psg)' on the take AND its chunks (two anchored matches, no wildcard after the id) — publish it in the console before the code writes");
     /* Evaluate-all MEASURES Power Chord Switch takes since 2026-11-04 (teacher.js micEvalTakePw): 1cl runs it. */
     /* The clearer feedback. */
     for (const lang of ['en', 'es']) {

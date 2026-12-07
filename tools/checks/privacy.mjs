@@ -118,7 +118,7 @@ const SCHOOL_GATE_USES = 24;   // 6 class-wide reads + 11 student writes (progre
    weekBoard; rankBoard keeps its old number, written out (480000).
    2026-11-17 (Paste F): the rankBoard block is removed (the class rank, unused since 2026-11-13): no account may read,
    write or delete rankBoard/*; the comments that described it say so; SCHOOL_GATE_USES 26 -> 24, SCHOOL_GATED 29 -> 27. */
-const RULES_FILE_SHA256 = 'fe73c9cd68376ab05e4b561206f6901a80a31ad0f8b48a060a2890c8ac2f6082';
+const RULES_FILE_SHA256 = '82f84df708b446b49973e2cd838c80244387f94fff68423e2149c678fb804c38';
 const TEACHER_GATE_BODY = "return request.auth != null && request.auth.token.email == 'jhoffman@seq.org' && request.auth.token.email_verified == true;";
 const SIGNED_IN_BODY = "return request.auth != null;";
 const SCHOOL_GATE_BODY = "return request.auth != null && ((request.auth.token.get('email_verified', false) == true && request.auth.token.get('email', '').lower().matches('^[^@]+@seq[.]org$')) || (exists(/databases/$(database)/documents/config/access) && get(/databases/$(database)/documents/config/access).data.get('allow', {}).get(request.auth.uid, false) == true));";
