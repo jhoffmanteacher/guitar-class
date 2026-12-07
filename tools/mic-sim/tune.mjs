@@ -84,7 +84,8 @@ function build(src0, over){
   const constLine = n => { const m = src.match(new RegExp('^const ' + n + '\\s*=\\s*([^;]+);', 'm')); return m ? `const ${n} = ${m[1]};` : ''; };
   const consts = ['COACH_LVL_WIN', 'COACH_LVL_HOP', 'COACH_CATCHUP_MAX_MS', 'COACH_ATTACK_SKIP', 'COACH_ONSET_REFRACT',
     'CHK_ONSET_FLOOR', 'CHK_ONSET_RATIO', 'CHK_HF_FLOOR', 'CHK_HF_RATIO', 'COACH_STANDOUT', 'COACH_MY_FRAC',
-    'COACH_MY_FRAC_TARGET', 'COACH_SURE_MINE', 'COACH_MY_HALFLIFE_MS', 'COACH_PITCH_GATE', 'COACH_PULLDOWN', 'COACH_SURE_BYPASS', 'COACH_MY_UP', 'COACH_STANDOUT_TARGET', 'COACH_TARGET_VOTES'].map(constLine).join('\n');
+    'COACH_MY_FRAC_TARGET', 'COACH_SURE_MINE', 'COACH_MY_HALFLIFE_MS', 'COACH_PITCH_GATE', 'COACH_PULLDOWN', 'COACH_SURE_BYPASS', 'COACH_MY_UP', 'COACH_STANDOUT_TARGET', 'COACH_TARGET_VOTES',
+    'COACH_OWN_MS', 'COACH_OWN_FLOOR'].map(constLine).join('\n');
   const fns = ['coachReadFrame', 'coachDetectPitch', 'coachPitchReadings', 'coachSettlePitch', 'coachSmooth', 'coachMyLevelNow', 'coachOnsetTick', 'coachIdleTick']
     .filter(n => src.includes('function ' + n + '(')).map(n => extract(src, n)).join('\n');
   const body = `let micRec=null,coachHfRms=0,coachBgRms=0,coachBgPrev=0,coachOnsetAt=0,coachReadCtx=null,coachReadCtxT=0,coachYinD=null,coachSmoothA=0.18,coachMyLevel=0,coachMyLevelT=0;

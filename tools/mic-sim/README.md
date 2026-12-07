@@ -26,7 +26,10 @@ script.
   listening logic. Three rooms (quiet; one loud neighbour; a classroom of
   6–10 quieter ones over a din), five students (right, wrong, mixed,
   soft-after-loud, soft). Runs on 4 worker threads. The numbers in
-  `coachSettlePitch`'s comments come from here.
+  `coachSettlePitch`'s comments come from here, except the 2026-12-07 ones
+  (`coachIdleTick`, `COACH_OWN_MS`): its students play 1.9–2.9 s after the
+  last answer, so it cannot see a note played while the last one still
+  rings; those came from scratch harnesses around the real game loops.
 - `power-wait.mjs <coach.js> [trials] [--harm=std|mid|weak] [--only=…]
   [--clarity=…]` — Riff Runner Wait Mode on Watchtower's power-chord tokens
   (A5/G5/F5): one synthetic strum or wrong note in a quiet room through the

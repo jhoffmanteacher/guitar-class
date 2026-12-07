@@ -136,7 +136,7 @@ export const REGIONS = [
         'CC_POWER_ONSET_RATIO', 'CC_POWER_HF_RATIO', 'COACH_ONSET_REFRACT', 'COACH_ATTACK_SKIP', 'COACH_EVENT_TAIL', 'COACH_LOOK_TAIL', 'COACH_LOOK_MIN',
         'COACH_TAIL_BEATS', 'COACH_STALL_BEATS', 'COACH_MAX_LISTEN_X', 'COACH_PULSE_TIGHT_FRAC', 'COACH_MATCH_FRAC', 'COACH_MATCH_MIN_MS',
         'COACH_ON_BEAT_FRAC', 'COACH_ON_BEAT_MIN_MS', 'COACH_MIC_GAIN', 'COACH_LVL_WIN', 'COACH_LVL_HOP', 'COACH_CATCHUP_MAX_MS', 'COACH_VOTE_SHARE',
-        'COACH_VOTE_TOL', 'COACH_STANDOUT', 'COACH_STANDOUT_TARGET', 'COACH_TONE_FEW'] },
+        'COACH_VOTE_TOL', 'COACH_STANDOUT', 'COACH_STANDOUT_TARGET', 'COACH_OWN_MS', 'COACH_OWN_FLOOR', 'COACH_TONE_FEW'] },
       { file: 'coach-core.js', fns: ['coachMatchWinMs', 'coachOnBeatMs', 'coachReadFrame', 'coachSmooth', 'coachPitchReadings', 'coachTargetShare',
         'coachOnsetTick', 'coachIdleTick', 'coachSettlePitch', 'coachLoop', 'coachDetectPitch', 'coachFinalizeEvent', 'coachMelodyVote', 'coachLookFeed',
         'coachLookPass', 'coachLookResolve', 'coachToneShare', 'coachToneCredit', 'coachMatchEvent'] },
