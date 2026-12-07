@@ -5,6 +5,10 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-07 — Three more games can save a take for your teacher
+
+- **When your teacher turns on recordings, Note Hunt, Riff Runner's My guitar mode and Pentatonic Simon Guitar Hero can save a take too.** You get the same question first, and only a yes is recorded. While it records, the red "Recording this take for your teacher" label stays on screen, and it stops after 30 seconds at most. Your teacher uses the takes to help the games hear your guitar better.
+
 ## 2026-12-07 — "Let It Be": lyrics and chords
 
 - **The "Let It Be" Play Along (Songs → More Play Along songs) opens on the lyrics with the chords over them**, and a dot follows the chord the band is playing. Press Chords to see the chord grid instead. The sheet loads after you sign in, like the song.
