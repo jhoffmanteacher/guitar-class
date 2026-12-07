@@ -265,7 +265,8 @@ const STUB = String.raw`(() => {
   function colRef(p){ const q = { doc: id => docRef(p + '/' + id), orderBy: () => q, limit: () => q, where: () => q,
     get: async () => { const docs = [...store.keys()].filter(k => k.startsWith(p + '/') && k.slice(p.length + 1).indexOf('/') < 0).map(snapOf);
       return { docs, empty: !docs.length, size: docs.length, forEach: f => docs.forEach(f) }; } }; return q; }
-  const fdb = { collection: n => colRef(n), runTransaction: async fn => fn({ get: r => r.get(), set: (r, d, o) => r.set(d, o), update: (r, d) => r.update(d) }) };
+  const fdb = { collection: n => colRef(n), runTransaction: async fn => fn({ get: r => r.get(), set: (r, d, o) => r.set(d, o), update: (r, d) => r.update(d), delete: r => r.delete() }),
+    batch: () => { const ops = []; return { set: (r, d, o) => ops.push(() => r.set(d, o)), delete: r => ops.push(() => r.delete()), commit: async () => { for (const f of ops) await f(); } }; } };
   window.db = fdb; try { db = fdb; } catch (e) {}
   window.ensureDb = async () => fdb; try { ensureDb = window.ensureDb; } catch (e) {}
   window.firebase = window.firebase || {};
@@ -1623,6 +1624,37 @@ async function main() {
       await pick('test-scan.pdf', pdfs.scan); await measure('4-no-text', /That pdf has no text \(a scan or a photo\)\. Save it as a pdf with text\./);
       await js(`sbOpen('${B}')`); await sleep(300);
       await measure('5-has-sheet', /This song has a lyrics sheet/);
+      /* Manage → Built songs: Delete… on each row (2026-12-07, Jonathan: "there's no delete button on that page"). The
+         row opens the Song builder on its song and runs the builder's own Delete… (the typed title). Made-up songs only:
+         a wrong title deletes nothing; the right one deletes B (its list entry and doc) and leaves A. */
+      {
+        await js(`setTeacherView('manage'); teacherManageOpen('built');`);
+        let rows = 0;
+        for (let i = 0; i < 150 && rows < 2; i++) { await sleep(100); rows = await js(`document.querySelectorAll('#t-builtsongs-block [data-tbs-act="delete"]').length`); }
+        if (rows !== 2) fail('built-delete', `Manage → Built songs draws ${rows} Delete… buttons for 2 songs`);
+        const fits = await js(`(() => { const t = document.querySelector('#t-builtsongs-block table'), w = t && t.closest('.tg-grid-wrap'); return { sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth, sw: w ? w.scrollWidth : 0, cw: w ? w.clientWidth : 0 }; })()`);
+        if (fits.sideways > 0) fail('built-delete', 'the page scrolls sideways by ' + fits.sideways + 'px');
+        await shot('built-delete-1-rows');
+        const tB = String(docB.title);
+        const press = async (answer) => {
+          await js(`window.__askedDel = null; window.__realPrompt = window.__realPrompt || window.prompt; window.prompt = function(m){ window.__askedDel = String(m); return ${JSON.stringify(answer)}; }; setTeacherView('manage'); teacherManageOpen('built');`);
+          for (let i = 0; i < 60; i++) { await sleep(100); if (await js(`!!document.querySelector('#t-builtsongs-block [data-tbs-id="${B}"]')`)) break; }
+          await js(`document.querySelector('#t-builtsongs-block [data-tbs-id="${B}"]').click()`);
+          for (let i = 0; i < 100; i++) { await sleep(100); if (await js(`window.__askedDel !== null && !sbBusy`)) break; }
+          await sleep(300);
+          return js(`({ asked: window.__askedDel, view: teacherView, sel: sbSel, hasB: __store.has('builtSongs/${B}'), hasA: __store.has('builtSongs/${A}'), list: Object.keys(((__store.get('builtSongsMeta/list') || {}).songs) || {}), note: sbNote })`);
+        };
+        const wrong = await press('not the title');
+        if (!wrong.asked || !wrong.asked.includes(tB)) fail('built-delete', 'the row\'s Delete… did not ask for the title of ' + tB + ': ' + JSON.stringify(wrong.asked));
+        if (wrong.view !== 'songbuilder' || wrong.sel !== B) fail('built-delete', `the row's Delete… did not open the Song builder on the song (view ${wrong.view}, song ${wrong.sel})`);
+        if (!wrong.hasB || !wrong.list.includes(B)) fail('built-delete', 'a wrong title deleted the song');
+        const right = await press(tB);
+        if (right.hasB || right.list.includes(B)) fail('built-delete', 'the typed title did not delete the song: ' + JSON.stringify(right.note));
+        if (!right.hasA || !right.list.includes(A)) fail('built-delete', 'deleting one song touched the other');
+        await shot('built-delete-2-deleted');
+        await js(`window.prompt = window.__realPrompt`);
+        stats.builtDelete = `${rows} rows with Delete… for 2 songs; a wrong title kept the song, the typed title deleted it (list ${right.list.length} left)`;
+      }
       await size(1366, 768);
     }
     /* ── "Built for Unit N" and Assign all (2026-12-03, FOR UNIT atop class-activities.js) ── A fresh console at
@@ -1770,6 +1802,7 @@ async function main() {
   if (stats.spot) console.log(`  Week-later checks at 1366x657: P7 ${stats.spot.rows} rows of ${stats.spot.pool} who can be drawn (worked out here), the never-checked student first, the same list in a second tab; ${stats.spot.marks} marks and the summary (${stats.spot.checks} checks, ${stats.spot.held} held, ${stats.spot.skipped} skipped) worked out here, Undo, sizes 3 / 8 (${stats.spot.size8} rows), Draw again by fewest checks; different skills (${stats.spot.distinct}, each = the most possible); the explainer two sentences, the rest behind "How rows are picked"; P4 ${stats.spot.p4} row (the 7-day boundary); CAS empty; All asks for a period`);
   if (stats.forUnit && stats.forUnit.got) console.log(`  Built for Unit N at 1366x657: groups ${JSON.stringify(stats.forUnit.groups)}; Assign all put ${stats.forUnit.got.length} cards at Unit 4 pos ${stats.forUnit.got.map(e => e && e.pos).join(', ')} after the ${stats.forUnit.posBefore} already there, in id order, in ${stats.forUnit.writes} teacherWriteConfig writes (${stats.forUnit.tx} transactions, ${stats.forUnit.sets} config/class sets), keys changed: ${stats.forUnit.changed.join(', ')}; a student page: ${stats.forUnit.student.filter(s => s.assigned && !s.visible).length} of ${stats.forUnit.student.length} assigned and not visible`);
   if (stats.sheet) console.log(`  Song builder Lyrics sheet row at 1366x657: ${stats.sheet.length} states (${stats.sheet.join(', ')}), no sideways scroll, inside the detail column`);
+  if (stats.builtDelete) console.log(`  Manage → Built songs at 1366x657: ${stats.builtDelete}`);
   if (stats.shots.length) console.log('  screenshots:\n    ' + stats.shots.join('\n    '));
   if (fails.length) { console.log(`\x1b[31m✗ ${fails.length} problem(s):\x1b[0m\n  ` + fails.join('\n  ')); process.exit(1); }
   console.log('\x1b[32m✓ console layout smoke passed\x1b[0m');
