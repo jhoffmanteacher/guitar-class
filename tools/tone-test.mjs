@@ -352,6 +352,7 @@ const PIN_LISTEN = { prompts: 40, plucks: 40, firstTry: 40, slowestMs: 400 };
       setTimeout: (fn, ms) => { timers.push({ at: vnow + ms, fn }); return timers.length; },
       t: k => k, escHtml: s => s, coachNoteName: m => 'n' + m, fretStringName: s => 's' + s,
       fretRender() {}, fretStop() { finished = true; }, fretFinish() { finished = true; }, coachUpdateMicLevel() {}, micRecFrame() {},
+      micRecNoteHeard: () => null, micRecNoteLog() {}, fretRec: null,   // the take's timeline (coach-recordings.js, coach-hub.js): not listening
       __an: analyser, __ctx: { sampleRate: SR, get currentTime() { return vnow / 1000; } },
     };
     vm.createContext(ctx);
