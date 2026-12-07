@@ -21,7 +21,7 @@
    the rest of the console. A sheet's text is the teacher's own; it is still escaped wherever it is drawn. */
 const TSH_CHECK_MS = 500;
 const tsh = { edits: null, readAt: 0, readErr: '', reading: false, sel: null, text: '', saved: null, base: '', seeding: false,
-  seedErr: '', res: null, checking: false, epoch: 0, timer: 0, busy: false, note: '', preview: null };
+  seedErr: '', res: null, checking: false, epoch: 0, check: 0, timer: 0, judged: {}, busy: false, note: '', preview: null };
 
 /* Every sheet a card draws: Map url → [{ a, own }] (own: the card's own sheet; else its Lyrics view's). */
 function teacherSheetUses(){
@@ -136,6 +136,26 @@ async function teacherSheetsLoad(){
   }
   tsh.reading = false; tsh.readAt = Date.now();
   teacherSheetsPaint();
+  teacherSheetsJudgeAll();
+}
+/* Each stored edit checked against its cards today (a push may have changed a card since it was saved): the list's
+   ✓ or ✗. A card does not draw an edit that does not follow it (pcSheetDraw draws the pdf). One at a time; quiet. */
+let teacherSheetsJudging = false;
+async function teacherSheetsJudgeAll(){
+  if(teacherSheetsJudging || !tsh.edits || tsh.sel) return;
+  teacherSheetsJudging = true;
+  try{
+    const uses = teacherSheetUses();
+    for(const url of uses.keys()){
+      const id = sheetEditId(url), ed = tsh.edits && tsh.edits.get(id);
+      if(!ed || (tsh.judged[id] && tsh.judged[id].text === ed.text)) continue;
+      let res;
+      try{ res = await teacherSheetJudge(url, ed.text); }catch(e){ res = { ok: false, failed: '', why: String(e) }; }
+      if(res.model && res.model.doc){ try{ res.model.doc.destroy(); }catch(e){} }
+      tsh.judged[id] = { text: ed.text, ok: !!res.ok, failed: res.failed || '' };
+      if(!tsh.sel) teacherSheetsPaint();
+    }
+  }finally{ teacherSheetsJudging = false; }
 }
 /* The text a sheet's pdf reads as (THE EDITOR: no edit yet). Read the way a card reads it (pcSheetRead with the card's
    columns): each page cut into the bands a card draws (its header, then its left column, then its right one), so the
@@ -189,6 +209,8 @@ async function teacherSheetSeed(url, one){
 }
 async function teacherSheetOpen(url){
   const ep = ++tsh.epoch;
+  clearTimeout(tsh.timer); tsh.check++; tsh.checking = false;   // a check of the sheet left lands nowhere
+  teacherSheetDropRes();
   tsh.sel = url; tsh.res = null; tsh.note = ''; tsh.seedErr = ''; tsh.preview = null;
   const ed = tsh.edits && tsh.edits.get(sheetEditId(url));
   if(ed){ tsh.saved = ed.text; tsh.base = ed.text; tsh.text = ed.text; teacherSheetsPaint(); teacherSheetCheckNow(); return; }
@@ -210,19 +232,24 @@ function teacherSheetCheckSoon(){
 }
 async function teacherSheetCheckNow(){
   clearTimeout(tsh.timer);
-  const url = tsh.sel, text = tsh.text, ep = ++tsh.epoch;
-  if(!url) return;
+  const url = tsh.sel, text = tsh.text, ep = ++tsh.check, open = tsh.epoch;
+  if(!url || tsh.seeding) return;
   tsh.checking = true;
   teacherSheetPaintSide();
   let res;
   try{ res = await teacherSheetJudge(url, text); }
   catch(e){ res = { refuse: 'The sheet could not be checked (' + String((e && e.message) || e).slice(0, 100) + ').' }; }
-  if(ep !== tsh.epoch || url !== tsh.sel) return;
+  if(ep !== tsh.check || open !== tsh.epoch || url !== tsh.sel){ if(res && res.model && res.model.doc){ try{ res.model.doc.destroy(); }catch(e){} } return; }
   tsh.checking = false;
-  if(tsh.res && tsh.res.model && tsh.res.model.doc && (!res.model || tsh.res.model !== res.model)){ try{ tsh.res.model.doc.destroy(); }catch(e){} }
+  teacherSheetDropRes();
   tsh.res = Object.assign(res, { text });
+  if(tsh.saved != null && text === tsh.saved) tsh.judged[sheetEditId(url)] = { text, ok: !!res.ok, failed: res.failed || '' };
   teacherSheetPaintSide();
   teacherSheetDrawPreview();
+}
+function teacherSheetDropRes(){
+  const m = tsh.res && tsh.res.model;
+  if(m && m.doc){ try{ m.doc.destroy(); }catch(e){} }
 }
 async function teacherSheetSave(){
   const url = tsh.sel, id = sheetEditId(url), text = tsh.text;
@@ -233,16 +260,17 @@ async function teacherSheetSave(){
     await db.collection(SHEET_EDIT_COLL).doc(id).set({ v: 1, url, text, editedAt: firebase.firestore.FieldValue.serverTimestamp() });
     if(!tsh.edits) tsh.edits = new Map();
     tsh.edits.set(id, { text, editedAt: null });
-    tsh.saved = text; tsh.base = text;
+    tsh.judged[id] = { text, ok: true, failed: '' };
     sheetEditForget(url);
-    tsh.note = 'Saved. Students see it the next time they load the site.';
+    if(url === tsh.sel){ tsh.saved = text; tsh.base = text; tsh.note = 'Saved. Students see it the next time they load the site.'; }
   }catch(e){
     tsh.note = e && e.code === 'permission-denied'
       ? 'Not saved: the database refused it. The rules for lyric sheet edits are not published yet (firestore.rules → Firebase console → Rules → Publish).'
       : 'Not saved: ' + String((e && (e.code || e.message)) || e).slice(0, 100) + '. Check your connection and try again.';
+    if(url !== tsh.sel) alert(tsh.note);
   }
   tsh.busy = false;
-  if(url === tsh.sel) teacherSheetsPaint();
+  teacherSheetsPaint();
 }
 async function teacherSheetUseOriginal(){
   const url = tsh.sel, id = sheetEditId(url);
@@ -273,12 +301,15 @@ function teacherSheetsListHtml(){
   const uses = teacherSheetUses();
   const rows = [...uses.entries()].map(([url, us]) => {
     const id = sheetEditId(url), ed = tsh.edits && tsh.edits.get(id);
-    const state = !tsh.edits ? '…' : ed ? `Your edit (${escHtml(teacherSheetWhen(ed.editedAt))})` : 'The original pdf';
+    const j = ed && tsh.judged[id] && tsh.judged[id].text === ed.text ? tsh.judged[id] : null;
+    const state = !tsh.edits ? '…' : !ed ? 'The original pdf'
+      : `Your edit (${escHtml(teacherSheetWhen(ed.editedAt))})` + (!j ? ' · checking…' : j.ok ? ' <span class="tsh-okmark">✓ follows</span>'
+        : ` <span class="tsh-badmark">✗ no longer follows ${escHtml(j.failed || 'its card')}: students see the pdf. Open it to fix it, or use the original pdf.</span>`);
     return `<tr><td>${escHtml(teacherSheetSong(us))}</td><td>${us.map(u => escHtml(u.a.id)).join(', ')}</td>`
       + `<td>${url.indexOf('private:') === 0 ? 'Private (behind sign-in)' : 'On the site'}</td><td>${state}</td>`
       + `<td><button type="button" class="tg-seg-btn" data-tsh-act="open" data-tsh-url="${escAttr(url)}">Edit</button></td></tr>`;
   }).join('');
-  return `<div class="tg-note">Fix a lyric or move a chord on a play-along's lyric sheet. The sheet is text here: a line of only chord names puts each chord over the letter under it. Students see your edit the next time they load the site; the pdf is kept, and "Use the original pdf" goes back to it.</div>`
+  return `<div class="tg-note">Fix a lyric or move a chord on a play-along's lyric sheet. The sheet is text here: a line of only chord names puts each chord over the letter under it. Students see your edit the next time they load the site; the pdf is kept, and "Use the original pdf" goes back to it. A new pdf from Claude does not replace your edit: use the original pdf to switch to it.</div>`
     + (tsh.readErr ? `<div class="tg-note" role="status"><b>${escHtml(tsh.readErr)}</b></div>` : '')
     + (rows ? `<div class="tg-grid-wrap"><table class="tg-table"><thead><tr><th>Song</th><th>Cards</th><th>Sheet</th><th>Students see</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
       : '<div class="t-loading">No card has a lyric sheet.</div>');
@@ -292,8 +323,9 @@ function teacherSheetSideHtml(){
   else if(r.ok) verdict = `<p class="tsh-verdict tsh-ok">✓ The sheet follows the song: ${r.names} chord names, checked on ${escHtml(r.cards.join(', '))}.</p>`;
   else verdict = `<p class="tsh-verdict tsh-bad">✗ ${r.failed ? escHtml(r.failed) + ': ' : ''}${escHtml(r.why)}${r.line ? ` <button type="button" class="tsh-line" data-tsh-act="line" data-tsh-line="${r.line}">Line ${r.line}</button>` : ''}</p>`;
   const stale = tsh.checking || !r || r.text !== tsh.text;
-  const canSave = !tsh.busy && !stale && r && r.ok && tsh.text !== tsh.saved;
-  const why = tsh.busy ? '' : stale ? '' : r && !r.ok ? 'Save is off until the chords follow the song.' : tsh.text === tsh.saved ? 'Nothing to save: this is what students see.' : '';
+  const canSave = !tsh.busy && !stale && r && r.ok && tsh.text !== tsh.saved && (tsh.saved != null || tsh.text !== tsh.base);
+  const why = tsh.busy ? '' : stale ? '' : r && !r.ok ? 'Save is off until the chords follow the song.' : tsh.text === tsh.saved ? 'Nothing to save: this is what students see.'
+    : tsh.saved == null && tsh.text === tsh.base ? 'Nothing to save yet: students see the pdf until you change something.' : '';
   return verdict + (tsh.checking && r ? '<p class="tsh-small">Checking…</p>' : '')
     + `<div class="tsh-btns"><button type="button" class="tg-seg-btn on" data-tsh-act="save"${canSave ? '' : ' disabled'}>Save</button>`
     + `<button type="button" class="tg-seg-btn" data-tsh-act="undo"${changed && !tsh.busy ? '' : ' disabled'}>Undo changes</button>`
@@ -367,7 +399,7 @@ function teacherSheetsClick(e){
   if(!b || b.disabled) return;
   const act = b.dataset.tshAct;
   if(act === 'open') teacherSheetOpen(b.dataset.tshUrl);
-  else if(act === 'back'){ if(tsh.text !== (tsh.saved == null ? tsh.base : tsh.saved) && !confirm('Leave this sheet? Your changes are not saved.')) return; tsh.sel = null; tsh.res = null; tsh.epoch++; tsh.note = ''; teacherSheetsPaint(); }
+  else if(act === 'back'){ if(tsh.text !== (tsh.saved == null ? tsh.base : tsh.saved) && !confirm('Leave this sheet? Your changes are not saved.')) return; clearTimeout(tsh.timer); tsh.check++; tsh.epoch++; tsh.checking = false; tsh.seeding = false; teacherSheetDropRes(); tsh.sel = null; tsh.res = null; tsh.note = ''; teacherSheetsPaint(); teacherSheetsJudgeAll(); }
   else if(act === 'refresh'){ tsh.readAt = 0; teacherSheetsLoad(); }
   else if(act === 'save') teacherSheetSave();
   else if(act === 'undo'){ tsh.text = tsh.saved == null ? tsh.base : tsh.saved; tsh.note = ''; teacherSheetsPaint(); teacherSheetCheckNow(); }

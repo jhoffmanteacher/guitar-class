@@ -1491,6 +1491,8 @@ body.rail-collapsed .rail-tools .tool-popup{
 #t-sheets-block .tsh-verdict{font-size:var(--fs-13);line-height:1.45;margin:0;padding:var(--sp-8);border-radius:var(--radius);background:var(--bg2)}
 #t-sheets-block .tsh-ok{background:var(--green-bg);color:var(--green-text)}
 #t-sheets-block .tsh-bad{background:var(--red-bg);color:var(--red-text)}
+#t-sheets-block .tsh-okmark{color:var(--green-text);font-weight:600}
+#t-sheets-block .tsh-badmark{color:var(--red-text);font-weight:600}
 #t-sheets-block .tsh-line{font:inherit;font-weight:600;color:inherit;background:none;border:1px solid currentColor;border-radius:10px;padding:0 6px;cursor:pointer}
 #t-sheets-block .tsh-btns{display:flex;gap:var(--sp-8);flex-wrap:wrap;margin-top:var(--sp-8)}
 #t-sheets-block .tsh-preview{flex:1;min-height:0;overflow:auto;border:1px solid var(--border2);border-radius:var(--radius);background:#fff}

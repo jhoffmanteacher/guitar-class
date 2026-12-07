@@ -21,9 +21,13 @@
    never wrapped: wrapping would move the chords off their words.
 
    WHO SEES IT: sheetEdits/{id} is read with get() by a signed-in school account (firestore.rules); signed out, or when
-   the read fails (offline, refused), the card draws its pdf as before. One read per sheet per tab
-   (sheetEditMemo; a failure is not kept, so the next open tries again); a student sees a new edit on the next load.
-   The console's own preview reads it again after a save (sheetEditForget).
+   the read fails (offline, refused, slower than 5 s), the card draws its pdf as before. One read per sheet per tab
+   (sheetEditMemo; a failure other than a refusal is not kept, so the next open tries again); a student sees a new
+   edit on the next load. The console's own preview reads it again after a save (sheetEditForget).
+   AN EDIT THAT NO LONGER FOLLOWS ITS CARD (a later push changed the card's chords) is not drawn: pcSheetDraw draws
+   the pdf instead, and the console's list says so. A NEW PDF from Claude does not replace a stored edit: the edit
+   still wins until "Use the original pdf" (Manage → Lyric sheets) deletes it, so a thread that ships a new pdf for a
+   sheet tells Jonathan to press it.
    The id (sheetEditId): a sheet in sheets/ is its file name without .pdf ('the-cure'); a private sheet is 'p-' and
    its song-file id. Characters past Latin-1 that Windows-1252 has (’ “ ” – — …) are kept; any other is drawn as '?'
    (the standard pdf fonts have no others). */
@@ -50,19 +54,23 @@ function sheetTextHash(s){
   return h.toString(16);
 }
 const sheetEditMemo = {};
-/* The edit for a card's sheet url: a promise of { text, hash } or null (no edit, signed out, or not readable now). */
+const SHEET_EDIT_WAIT_MS = 5000;   // a read that has not answered by then draws the pdf (and is asked again next time)
+/* The edit for a card's sheet url: a promise of { text, hash } or null (no edit, signed out, or not readable now).
+   host.db() is ensureDb() on the site: a promise (awaited). A refused read (the rules not published yet) is kept as
+   "no edit" for the tab; any other failure, and a read slower than SHEET_EDIT_WAIT_MS, is not kept. */
 function sheetEditGet(url){
   const id = sheetEditId(url);
   if(!id || typeof songFileHost !== 'function') return Promise.resolve(null);
   if(sheetEditMemo[id]) return sheetEditMemo[id];
   const host = songFileHost();
   if(!host.user) return Promise.resolve(null);   // signed out: the pdf (not kept: signing in reads it)
-  let db = null;
-  try{ db = host.db(); }catch(e){ db = null; }
-  if(!db) return Promise.resolve(null);
-  const p = sheetEditMemo[id] = Promise.resolve().then(() => db.collection(SHEET_EDIT_COLL).doc(id).get())
+  const forget = () => { if(sheetEditMemo[id] === p) delete sheetEditMemo[id]; return null; };
+  const read = Promise.resolve().then(() => host.db())
+    .then(db => (db && typeof db.collection === 'function' ? db.collection(SHEET_EDIT_COLL).doc(id).get() : null))
     .then(s => (s && s.exists ? sheetEditOf(s.data()) : null))
-    .catch(() => { if(sheetEditMemo[id] === p) delete sheetEditMemo[id]; return null; });
+    .catch(e => (e && e.code === 'permission-denied' ? null : forget()));
+  const p = sheetEditMemo[id] = Promise.race([read, new Promise(r => setTimeout(() => r('wait'), SHEET_EDIT_WAIT_MS))])
+    .then(v => (v === 'wait' ? forget() : v));
   return p;
 }
 function sheetEditForget(url){ const id = sheetEditId(url); if(id) delete sheetEditMemo[id]; }
@@ -74,7 +82,8 @@ function sheetTextIsChords(s){
 }
 /* [{ kind: 'title'|'head'|'chords'|'words'|'gap', s }]: s as drawn (a title without its '# '). */
 function sheetTextLines(text){
-  return String(text || '').replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n').map(raw => {
+  // Tabs are four spaces; a no-break or other Unicode space is a space (the pdf's fonts have no other).
+  return String(text || '').replace(/\r\n?/g, '\n').replace(/\t/g, '    ').replace(/[\u00a0\u2000-\u200b\u202f\u205f\u3000]/g, ' ').split('\n').map(raw => {
     const s = raw.replace(/\s+$/, '');
     if(!s.trim()) return { kind: 'gap', s: '' };
     if(/^#\s/.test(s)) return { kind: 'title', s: s.replace(/^#\s+/, '') };

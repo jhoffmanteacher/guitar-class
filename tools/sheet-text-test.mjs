@@ -118,10 +118,10 @@ async function suite(page, quiet){
     const W = typeof window !== 'undefined' ? window : globalThis, was = W.SONG_FILE_HOST;
     const db = { collection: c => ({ doc: id => ({ get: async () => ({ exists: c === 'sheetEdits' && id === 'the-cure', data: () => ({ v: 1, text: __text }) }) }) }) };
     try {
-      W.SONG_FILE_HOST = { user: () => null, db: () => db };
+      W.SONG_FILE_HOST = { user: () => null, db: async () => db };
       sheetEditForget('sheets/the-cure.pdf');
       const out = await sheetEditGet('sheets/the-cure.pdf');
-      W.SONG_FILE_HOST = { user: () => ({ uid: 'test-uid' }), db: () => db };
+      W.SONG_FILE_HOST = { user: () => ({ uid: 'test-uid' }), db: async () => db };   // ensureDb() on the site: a promise
       const inn = await sheetEditGet('sheets/the-cure.pdf');
       const other = await sheetEditGet('sheets/sweet-child-o-mine.pdf');
       return { out: out === null, inn: !!inn && inn.text === __text, other: other === null };
@@ -145,6 +145,7 @@ const BREAKS = [
   ['the title keeps its #', "s: s.replace(/^#\\s+/, '')", 's: s'],
   ['the type never shrinks', "Math.min(P.FS, Math.floor((P.W - 2 * P.L) / (0.6 * longest) * 2) / 2)", 'P.FS'],
   ['an empty edit used', "if(!d || typeof d.text !== 'string' || !d.text.trim() || d.text.length > SHEET_EDIT_MAX) return null;", "if(!d || typeof d.text !== 'string') return null;"],
+  ['the db not awaited (ensureDb() is a promise on the site; review R1-1)', "Promise.resolve().then(() => host.db())\n    .then(db =>", "Promise.resolve().then(() => [host.db()])\n    .then(([db]) =>"],
   ['signed out still reads an edit', "if(!host.user) return Promise.resolve(null);", ''],
 ];
 

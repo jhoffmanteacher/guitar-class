@@ -213,7 +213,7 @@ async function main(){
     const key = async k => { await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code: k }); await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code: k }); await sleep(60); return js(`[document.activeElement.dataset.manageTab, ${shownPane}].join('/')`); };
     const seq = [await key('ArrowRight'), await key('ArrowRight'), await key('End'), await key('ArrowRight'), await key('ArrowLeft'), await key('Home')];
     ok(seq.join(' ') === 'accounts/accounts songs/songs backup/backup students/students backup/backup students/students', 'Right, Right, End, Right, Left, Home: ' + seq.join(' '));
-    ok(await js(`[...document.querySelectorAll('[data-manage-tab]')].map(b => b.tabIndex).join()`) === '0,-1,-1,-1,-1', 'only the selected tab is in the Tab order');
+    ok(await js(`[...document.querySelectorAll('[data-manage-tab]')].map(b => b.tabIndex).join()`) === '0,-1,-1,-1,-1,-1', 'only the selected tab is in the Tab order');
 
     console.log('Students: one action per feature');
     const cfg = `JSON.parse(JSON.stringify(__store.get('config/class')))`;
@@ -269,7 +269,7 @@ async function main(){
     await js(`document.querySelector('#t-access-alert [data-access-open]').click(); true`);
     ok(await waitFor(`teacherView === 'manage' && ${shownPane} === 'accounts'`), `"Open Manage" lands on Accounts (${await js(shownPane)})`);
     /* The sidebar's Manage group (2026-12-07): one item per section, then Games; an item opens its own section and is the one lit. */
-    ok(await js(`[...document.querySelectorAll('#t-side-items-manage .t-side-item')].map(b => b.textContent.trim()).join(' | ')`).then(t => { console.log('    sidebar: ' + t); return /^Student access \| Accounts\s*\d+ \| Song files \| Built songs \| Backup( due)? \| Games$/.test(t); }), 'the sidebar\'s Manage group lists the five sections, then Games');
+    ok(await js(`[...document.querySelectorAll('#t-side-items-manage .t-side-item')].map(b => b.textContent.trim()).join(' | ')`).then(t => { console.log('    sidebar: ' + t); return /^Student access \| Accounts\s*\d+ \| Song files \| Built songs \| Lyric sheets \| Backup( due)? \| Games$/.test(t); }), 'the sidebar\'s Manage group lists the six sections, then Games');
     for (const k of ['built', 'songs', 'sheets', 'backup', 'accounts', 'students']){
       await js(`setTeacherView('students'); true`); await sleep(150);
       await js(`document.querySelector('#t-side [data-manage-section="${k}"]').click(); true`);

@@ -967,7 +967,7 @@ function checkSheetAlign() {
    line kinds, the pdf's offsets and lengths, the chord names read back in the text's order, the loose read's marks,
    Windows-1252 letters, chord columns, page breaks, the shrink of a wide line, pcSheetModel with and without an edit,
    signed in and out, and the length cap. The case count is pinned (SHEET_TEXT_PIN); `node tools/sheet-text-test.mjs
-   --breaks` turns 11 broken copies of app/sheet-text.js red. The console page itself (the seed read off each pdf, the
+   --breaks` turns 12 broken copies of app/sheet-text.js red. The console page itself (the seed read off each pdf, the
    check, Save, Use the original pdf, the card drawn from an edit) is tools/sheet-edit-smoke.mjs (headless Chrome, by
    hand). Source pins: pcSheetModel asks sheetEditGet and reads an edit one column; the console part is loaded. */
 const SHEET_TEXT_PIN = 16;

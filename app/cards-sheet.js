@@ -82,15 +82,17 @@ const pcSheetModels = {};
 function pcSheetPlace(b, X, Y){ return { x: b.dx + (X - b.sx), y: b.dy + (Y - b.sy) }; }
 /* A sheet the teacher edited in the console (TEXT SHEETS, app/sheet-text.js) is drawn from his text: a pdf made in
    memory, always read one column. No edit (or signed out, or not readable now): the sheet's own pdf, as before. */
-function pcSheetModel(url, cols){
+/* noEdit: the pdf even when an edit is stored (pcSheetDraw, when the edit does not follow the card). A model read from an
+   edit says so (model.edited). */
+function pcSheetModel(url, cols, noEdit){
   // Signed out: a private sheet read earlier in this tab is not drawn again (songFileSrc's rule for its song).
   const priv = pcSheetPrivateId(url);
   if(priv && !songFileHost().user) return Promise.reject(songFileErr('signin'));
-  const edit = typeof sheetEditGet === 'function' ? sheetEditGet(url) : Promise.resolve(null);
+  const edit = !noEdit && typeof sheetEditGet === 'function' ? sheetEditGet(url) : Promise.resolve(null);
   return edit.then(ed => {
     const one = ed ? true : cols === 1, key = url + (ed ? '#edit:' + ed.hash : one ? '#1' : '');
     if(pcSheetModels[key]) return pcSheetModels[key];
-    pcSheetModels[key] = ed ? pcSheetRead(async () => ({ data: sheetTextPdf(ed.text) }), true)
+    pcSheetModels[key] = ed ? pcSheetRead(async () => ({ data: sheetTextPdf(ed.text) }), true).then(m => Object.assign(m, { edited: true }))
       : pcSheetRead(async () => priv ? { data: await songFileLoadBytes(priv) } : url, one);
     pcSheetModels[key].catch(() => { delete pcSheetModels[key]; });   // a failed load can be tried again
     return pcSheetModels[key];
@@ -491,6 +493,15 @@ async function pcSheetDraw(paperOrCol){
   try { model = await pcSheetModel(a.card.sheet, a.card.sheetColumns); }
   catch(e){ if(paper._sheetJob === job) msg(pcSheetFailLine(e)); return; }
   if(paper._sheetJob !== job || !paper.isConnected) return;
+  /* An edit typed in the console (TEXT SHEETS) that no longer follows this card (a later push changed its chords):
+     the sheet's own pdf instead, so the dot still follows. */
+  let fit = pcSheetFits(a.card, L, model);
+  if(!fit.ok && model.edited){
+    try { model = await pcSheetModel(a.card.sheet, a.card.sheetColumns, true); }
+    catch(e){ if(paper._sheetJob === job) msg(pcSheetFailLine(e)); return; }
+    if(paper._sheetJob !== job || !paper.isConnected) return;
+    fit = pcSheetFits(a.card, L, model);
+  }
   const avail = col.clientWidth;
   if(!(avail > 0)) return;
   const { crop } = model;
@@ -542,7 +553,7 @@ async function pcSheetDraw(paperOrCol){
   paper._sheetFill = fill;
   msg('');
   // THE LOOSE READ on a card that asks for it (a built song's Lyrics view); every other sheet: one name per change.
-  const { ok, map, loose } = pcSheetFits(a.card, L, model);
+  const { ok, map, loose } = fit;
   paper._sheet = { model, scale, map, ok };
   paper.querySelectorAll('.pc-sheet-hit, .pc-sheet-line').forEach(el => el.remove());
   if(!ok){

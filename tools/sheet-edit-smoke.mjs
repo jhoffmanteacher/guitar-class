@@ -20,6 +20,8 @@
               nothing else; the list says "Your edit"; a card's model (pcSheetModel) then draws the edit (its text has
               the new word, its key is the edit's) with the same chord names; "Use the original pdf" deletes it and the
               model is the pdf's again.
+     STALE    a stored edit that no longer follows its card: the list says so, and the card draws the pdf with the dot.
+     QUICK    a keystroke, Back and another sheet inside the check's pause: the other sheet is not stuck.
      LOOK     no sideways scroll at 1366x657 on the list and the editor; no page error.
    Exit 0 when every check passes. At most two headless-Chrome runs at a time (tools/chrome-wall.mjs). */
 import { createServer } from 'node:http';
@@ -113,7 +115,6 @@ const STUB = String.raw`(() => {
   window.ensureDb = async () => fdb; try { ensureDb = window.ensureDb; } catch (e) {}
   window.firebase = window.firebase || {};
   firebase.firestore = Object.assign(firebase.firestore || {}, { FieldValue: { serverTimestamp: () => 'ts', delete: () => DEL, increment: n => n }, FieldPath: { documentId: () => '__name__' } });
-  window.SONG_FILE_HOST = { user: () => ({ uid: 'stub-teacher' }), db: () => fdb };
   window.confirm = () => true; window.alert = m => { window.__alerts = (window.__alerts || []).concat(String(m)); };
   return store.size;
 })()`;
@@ -149,6 +150,8 @@ async function main(){
     await js(STUB);
     await js(`showTeacherApp({ uid: 'stub-teacher', email: TEACHER_EMAIL, displayName: 'Teacher' }).catch(e => { window.__showErr = e.message; })`);
     await waitFor(`allStudentsRaw.length === 30`);
+    /* The site's own host for the edit's read (songFileHost: currentUser, and ensureDb(), a promise), never a stand-in. */
+    await js(`currentUser = { uid: 'stub-teacher', email: TEACHER_EMAIL }; delete window.SONG_FILE_HOST; true`);
     await js(`teacherManageOpen('sheets')`);
     ok(await waitFor(`!!document.querySelector('#t-sheets-block table') && !tsh.reading`), 'Manage → Lyric sheets draws its list');
     const urls = await js(`[...teacherSheetUses().keys()]`);
@@ -172,10 +175,15 @@ async function main(){
     ok(seeded === pub && pub >= 5, `${seeded} of ${pub} sheets in sheets/ follow their cards from the text read off their pdf`);
     await open(urls.find(u => u.indexOf('house-of-the-rising-sun') >= 0));
     ok(await js(`document.documentElement.scrollWidth <= document.documentElement.clientWidth`), 'the editor: no sideways scroll at 1366x657');
+    ok(await js(`document.querySelector('[data-tsh-act="save"]').disabled && /Nothing to save yet/.test(document.querySelector('[data-tsh-side]').textContent)`), 'the pdf\'s text, untouched: Save is off ("Nothing to save yet")');
     await waitFor(`document.querySelectorAll('#t-sheets-block [data-tsh-preview] canvas').length > 0`, 8000);
     ok(await js(`document.querySelectorAll('#t-sheets-block [data-tsh-preview] canvas').length`) > 0, 'the preview draws the sheet');
     await shot('02-editor-follows-1366');
 
+    console.log('quick moves');
+    await js(`(() => { const ta = document.querySelector('#t-sheets-block [data-tsh-text]'); ta.value += ' x'; ta.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    await js(`window.confirm = () => true; document.querySelector('[data-tsh-act="back"]').click(); teacherSheetOpen('sheets/the-cure.pdf'); true`);
+    ok(await waitFor(settle + ` && tsh.sel === 'sheets/the-cure.pdf' && !document.querySelector('[data-tsh-text]').disabled`, 20000), 'a keystroke, then Back and another sheet before the check: the other sheet reads and checks (not stuck)');
     console.log('text typed from a card');
     const typed = await js(`(async () => {
       const out = {};
@@ -256,6 +264,17 @@ async function main(){
     ok(!(await js(`window.__store.has('sheetEdits/house-of-the-rising-sun')`)) && !(await js(`/Zebrafish/.test(tsh.text)`)), 'Use the original pdf: the edit is deleted, the editor is back on the pdf\'s text');
     const m2 = await model();
     ok(!m2.zebra, 'a card\'s sheet is the pdf again');
+    console.log('an edit that no longer follows its card');
+    await js(`window.__store.set('sheetEdits/house-of-the-rising-sun', { v: 1, url: ${JSON.stringify(url)}, text: '# Old\\n[Intro]\\nAm   G\\nwords', editedAt: 'ts' }); sheetEditForget(${JSON.stringify(url)}); true`);
+    await js(`document.querySelector('[data-tsh-act="back"]') && document.querySelector('[data-tsh-act="back"]').click(); tsh.readAt = 0; teacherSheetsLoad(); true`);
+    ok(await waitFor(`[...document.querySelectorAll('#t-sheets-block tbody tr')].some(r => /no longer follows ca-60/.test(r.textContent))`, 20000), 'the list: "✗ no longer follows ca-60 … students see the pdf"');
+    await shot('06-list-stale-edit-1366');
+    await js(`setTeacherView('activities'); true`);
+    await waitFor(`!!document.querySelector('[data-ta-list]')`, 8000);
+    await js(`activityDetailId = null; teacherPickActivity('ca-60'); true`);
+    const fell = await waitFor(`(() => { const p = document.querySelector('.pc-sheet-paper'); return !!(p && p._sheet && p._sheet.ok && !p._sheet.model.edited); })()`, 15000);
+    ok(fell, 'ca-60\'s card draws the pdf, dot on, when the stored edit does not follow it');
+    await js(`window.__store.delete('sheetEdits/house-of-the-rising-sun'); sheetEditForget(${JSON.stringify(url)}); true`);
     const pageErrs = errs.filter(e => !NOISE.test(e));
     ok(!pageErrs.length, `no page errors${pageErrs.length ? ': ' + pageErrs.slice(0, 3).join(' | ') : ''}`);
   } catch (e) {
