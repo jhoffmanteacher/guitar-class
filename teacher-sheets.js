@@ -120,15 +120,19 @@ async function teacherSheetJudge(url, text){
 }
 
 /* ── Reads and writes ── */
+let tshOp = 0;   // bumped when a Save or a delete starts and ends: a list read that overlapped one reads again
 async function teacherSheetsLoad(){
   if(tsh.reading) return;
   tsh.reading = true;
+  const op = tshOp;
   try{
     await ensureDb();
     const snap = await db.collection(SHEET_EDIT_COLL).get({ source: 'server' });
     const m = new Map();
     snap.docs.forEach(d => { const v = d.data() || {}; if(typeof v.text === 'string') m.set(String(d.id), { text: v.text, editedAt: v.editedAt || null }); });
+    if(op !== tshOp){ tsh.reading = false; teacherSheetsLoad(); return; }
     tsh.edits = m; tsh.readErr = '';
+    Object.keys(tsh.judged).forEach(k => { if(tsh.judged[k].ok === null) delete tsh.judged[k]; });   // Refresh checks again what could not be
   }catch(e){
     tsh.readErr = e && e.code === 'permission-denied'
       ? 'Lyric sheet edits are not switched on yet: their rules are not published (firestore.rules, "LYRIC SHEET EDITS"). You can try an edit, but Save will be refused.'
@@ -150,9 +154,10 @@ async function teacherSheetsJudgeAll(){
       const id = sheetEditId(url), ed = tsh.edits && tsh.edits.get(id);
       if(!ed || (tsh.judged[id] && tsh.judged[id].text === ed.text)) continue;
       let res;
-      try{ res = await teacherSheetJudge(url, ed.text); }catch(e){ res = { ok: false, failed: '', why: String(e) }; }
+      try{ res = await teacherSheetJudge(url, ed.text); }catch(e){ res = { refuse: String((e && e.message) || e) }; }
       if(res.model && res.model.doc){ try{ res.model.doc.destroy(); }catch(e){} }
-      tsh.judged[id] = { text: ed.text, ok: !!res.ok, failed: res.failed || '' };
+      // A check that could not run says so (ok null), never "no longer follows": Refresh tries it again.
+      tsh.judged[id] = res.refuse ? { text: ed.text, ok: null, failed: '' } : { text: ed.text, ok: !!res.ok, failed: res.failed || '' };
       if(!tsh.sel) teacherSheetsPaint();
     }
   }finally{ teacherSheetsJudging = false; }
@@ -243,7 +248,7 @@ async function teacherSheetCheckNow(){
   tsh.checking = false;
   teacherSheetDropRes();
   tsh.res = Object.assign(res, { text });
-  if(tsh.saved != null && text === tsh.saved) tsh.judged[sheetEditId(url)] = { text, ok: !!res.ok, failed: res.failed || '' };
+  if(tsh.saved != null && text === tsh.saved && !res.refuse) tsh.judged[sheetEditId(url)] = { text, ok: !!res.ok, failed: res.failed || '' };
   teacherSheetPaintSide();
   teacherSheetDrawPreview();
 }
@@ -255,6 +260,8 @@ async function teacherSheetSave(){
   const url = tsh.sel, id = sheetEditId(url), text = tsh.text;
   if(!id || tsh.busy || !tsh.res || !tsh.res.ok || tsh.res.text !== text || text === tsh.saved) return;
   tsh.busy = true; tsh.note = 'Saving…'; teacherSheetPaintSide();
+  const ep = tsh.epoch, song = teacherSheetSong(teacherSheetUses().get(url) || []);
+  tshOp++;
   try{
     await ensureDb();
     await db.collection(SHEET_EDIT_COLL).doc(id).set({ v: 1, url, text, editedAt: firebase.firestore.FieldValue.serverTimestamp() });
@@ -262,13 +269,21 @@ async function teacherSheetSave(){
     tsh.edits.set(id, { text, editedAt: null });
     tsh.judged[id] = { text, ok: true, failed: '' };
     sheetEditForget(url);
-    if(url === tsh.sel){ tsh.saved = text; tsh.base = text; tsh.note = 'Saved. Students see it the next time they load the site.'; }
+    if(url === tsh.sel && ep === tsh.epoch){ tsh.saved = text; tsh.base = text; tsh.note = 'Saved. Students see it the next time they load the site.'; }
+    else if(url === tsh.sel){
+      // He left and opened this sheet again while it saved: it opened on the text stored before.
+      if(tsh.text === (tsh.saved == null ? tsh.base : tsh.saved)){ tsh.text = text; tsh.note = 'Saved. Students see it the next time they load the site.'; }
+      tsh.saved = text; tsh.base = text;
+      teacherSheetCheckNow();
+    }
   }catch(e){
-    tsh.note = e && e.code === 'permission-denied'
-      ? 'Not saved: the database refused it. The rules for lyric sheet edits are not published yet (firestore.rules → Firebase console → Rules → Publish).'
-      : 'Not saved: ' + String((e && (e.code || e.message)) || e).slice(0, 100) + '. Check your connection and try again.';
-    if(url !== tsh.sel) alert(tsh.note);
+    const why = e && e.code === 'permission-denied'
+      ? 'the database refused it. The rules for lyric sheet edits are not published yet (firestore.rules → Firebase console → Rules → Publish).'
+      : String((e && (e.code || e.message)) || e).slice(0, 100) + '. Check your connection and try again.';
+    if(url === tsh.sel && ep === tsh.epoch) tsh.note = 'Not saved: ' + why;
+    else alert(`"${song}" was not saved: ${why}`);
   }
+  tshOp++;
   tsh.busy = false;
   teacherSheetsPaint();
 }
@@ -277,17 +292,25 @@ async function teacherSheetUseOriginal(){
   if(!id || tsh.busy || tsh.saved == null) return;
   if(!confirm('Use the original pdf again? Your edit of this sheet is deleted, and students get the pdf on their next load.')) return;
   tsh.busy = true; tsh.note = 'Deleting your edit…'; teacherSheetPaintSide();
+  const ep = tsh.epoch, song = teacherSheetSong(teacherSheetUses().get(url) || []);
+  tshOp++;
   try{
     await ensureDb();
     await db.collection(SHEET_EDIT_COLL).doc(id).delete();
     if(tsh.edits) tsh.edits.delete(id);
+    delete tsh.judged[id];
     sheetEditForget(url);
+    tshOp++;
     tsh.busy = false;
-    if(url === tsh.sel){ await teacherSheetOpen(url); tsh.note = 'Back to the original pdf.'; teacherSheetPaintSide(); }
+    if(url === tsh.sel){ await teacherSheetOpen(url); if(url === tsh.sel){ tsh.note = 'Back to the original pdf.'; teacherSheetPaintSide(); } }
+    else teacherSheetsPaint();
     return;
   }catch(e){
-    tsh.note = 'Not deleted: ' + String((e && (e.code || e.message)) || e).slice(0, 100) + '.';
+    const why = String((e && (e.code || e.message)) || e).slice(0, 100) + '.';
+    if(url === tsh.sel && ep === tsh.epoch) tsh.note = 'Not deleted: ' + why;
+    else alert(`Your edit of "${song}" was not deleted: ${why}`);
   }
+  tshOp++;
   tsh.busy = false;
   teacherSheetsPaint();
 }
@@ -303,8 +326,8 @@ function teacherSheetsListHtml(){
     const id = sheetEditId(url), ed = tsh.edits && tsh.edits.get(id);
     const j = ed && tsh.judged[id] && tsh.judged[id].text === ed.text ? tsh.judged[id] : null;
     const state = !tsh.edits ? '…' : !ed ? 'The original pdf'
-      : `Your edit (${escHtml(teacherSheetWhen(ed.editedAt))})` + (!j ? ' · checking…' : j.ok ? ' <span class="tsh-okmark">✓ follows</span>'
-        : ` <span class="tsh-badmark">✗ no longer follows ${escHtml(j.failed || 'its card')}: students see the pdf. Open it to fix it, or use the original pdf.</span>`);
+      : `Your edit (${escHtml(teacherSheetWhen(ed.editedAt))})` + (!j ? ' · checking…' : j.ok === null ? ' · could not be checked here (press Refresh)' : j.ok ? ' <span class="tsh-okmark">✓ follows</span>'
+        : ` <span class="tsh-badmark">✗ no longer follows ${escHtml(j.failed || 'its card')}: students on that card see the pdf. Open it to fix it, or use the original pdf.</span>`);
     return `<tr><td>${escHtml(teacherSheetSong(us))}</td><td>${us.map(u => escHtml(u.a.id)).join(', ')}</td>`
       + `<td>${url.indexOf('private:') === 0 ? 'Private (behind sign-in)' : 'On the site'}</td><td>${state}</td>`
       + `<td><button type="button" class="tg-seg-btn" data-tsh-act="open" data-tsh-url="${escAttr(url)}">Edit</button></td></tr>`;
@@ -416,6 +439,8 @@ function teacherSheetsClick(e){
 function teacherSheetsInput(e){
   const ta = e.target && e.target.closest ? e.target.closest('[data-tsh-text]') : null;
   if(!ta) return;
+  const clean = sheetTextClean(ta.value);
+  if(clean !== ta.value){ const at = ta.selectionStart; ta.value = clean; try{ ta.setSelectionRange(at, at); }catch(e2){} }   // line numbers stay the text box's
   tsh.text = ta.value; tsh.note = '';
   teacherSheetPaintSide();
   teacherSheetCheckSoon();

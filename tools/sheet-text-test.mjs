@@ -8,7 +8,8 @@
 
    The cases:
      ids       sheetEditId: a sheet in sheets/ is its name, a private sheet 'p-' + its id; anything else none
-     lines     sheetTextLines: a title, a header, a chord line, words, a gap; tabs and CRLF
+     lines     sheetTextLines: a title, a header, a chord line, words, a gap; tabs and CRLF; a BOM, zero-width marks,
+               Word's line break, U+2028 and Unicode spaces (sheetTextClean)
      pdf       the bytes are ASCII; every object and the xref sit at the offsets the xref and startxref name
      read      pcSheetRead (the card's reader, one column) on the pdf: the chord names, in order, are the text's
                chord lines' words (teacherSheetTextToks' rule, written out here); [Header] and "(Repeat to end)" come
@@ -71,6 +72,8 @@ async function suite(page, quiet){
   t('lines: title, words, gap, head, chords, gap, head, chords, words, chords, words, gap, head, chords, words', kinds === 'title words gap head chords gap head chords words chords words gap head chords words', kinds);
   const crlf = run(`sheetTextLines('G\\tC\\r\\nla\\rla').map(l => l.kind + ':' + l.s).join('|')`);
   t('lines: a tab is spaces, CRLF and CR end lines', crlf === 'chords:G    C|words:la|words:la', crlf);
+  const uni = run(`(() => { const L = sheetTextLines('\\ufeff# T\\n\\u200bG   Em\\u2028When the\\u00a0night\\u000bG\\u1680C'); const P = sheetTextLayout('\\u200bG   Em\\nla')[0]; return { k: L.map(l => l.kind + ':' + l.s).join('|'), x: P[0].x }; })()`);
+  t('lines: a BOM and zero-width marks are dropped, Word\'s and Unicode line breaks end lines, Unicode spaces are spaces', uni.k === 'title:T|chords:G   Em|words:When the night|chords:G C' && uni.x === 48, J(uni));
   // pdf
   const pdf = run(`(() => { const b = sheetTextPdf(__text); let s = ''; for (const x of b) s += String.fromCharCode(x); return s; })()`);
   const ascii = [...pdf].every(c => c.charCodeAt(0) < 128);
@@ -146,6 +149,7 @@ const BREAKS = [
   ['the type never shrinks', "Math.min(P.FS, Math.floor((P.W - 2 * P.L) / (0.6 * longest) * 2) / 2)", 'P.FS'],
   ['an empty edit used', "if(!d || typeof d.text !== 'string' || !d.text.trim() || d.text.length > SHEET_EDIT_MAX) return null;", "if(!d || typeof d.text !== 'string') return null;"],
   ['the db not awaited (ensureDb() is a promise on the site; review R1-1)', "Promise.resolve().then(() => host.db())\n    .then(db =>", "Promise.resolve().then(() => [host.db()])\n    .then(([db]) =>"],
+  ['zero-width marks kept', ".replace(/[\\u200b-\\u200d\\u2060\\ufeff]/g, '')", ''],
   ['signed out still reads an edit', "if(!host.user) return Promise.resolve(null);", ''],
 ];
 

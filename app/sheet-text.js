@@ -54,10 +54,12 @@ function sheetTextHash(s){
   return h.toString(16);
 }
 const sheetEditMemo = {};
-const SHEET_EDIT_WAIT_MS = 5000;   // a read that has not answered by then draws the pdf (and is asked again next time)
+const SHEET_EDIT_WAIT_MS = 5000;   // a read that has not answered by then draws the pdf
+const SHEET_EDIT_STALL_MS = 60000; // ... and the pdf is drawn at once for this long after, before the edit is asked for again
 /* The edit for a card's sheet url: a promise of { text, hash } or null (no edit, signed out, or not readable now).
    host.db() is ensureDb() on the site: a promise (awaited). A refused read (the rules not published yet) is kept as
-   "no edit" for the tab; any other failure, and a read slower than SHEET_EDIT_WAIT_MS, is not kept. */
+   "no edit" for the tab; any other failure is not kept, and a read slower than SHEET_EDIT_WAIT_MS is kept as "no edit" for
+   SHEET_EDIT_STALL_MS (a stalled network does not cost every draw 5 s). */
 function sheetEditGet(url){
   const id = sheetEditId(url);
   if(!id || typeof songFileHost !== 'function') return Promise.resolve(null);
@@ -70,7 +72,7 @@ function sheetEditGet(url){
     .then(s => (s && s.exists ? sheetEditOf(s.data()) : null))
     .catch(e => (e && e.code === 'permission-denied' ? null : forget()));
   const p = sheetEditMemo[id] = Promise.race([read, new Promise(r => setTimeout(() => r('wait'), SHEET_EDIT_WAIT_MS))])
-    .then(v => (v === 'wait' ? forget() : v));
+    .then(v => { if(v !== 'wait') return v; setTimeout(forget, SHEET_EDIT_STALL_MS); return null; });
   return p;
 }
 function sheetEditForget(url){ const id = sheetEditId(url); if(id) delete sheetEditMemo[id]; }
@@ -81,9 +83,15 @@ function sheetTextIsChords(s){
   return w.length > 0 && w.every(x => PC_SHEET_CHORD_RE.test(x));
 }
 /* [{ kind: 'title'|'head'|'chords'|'words'|'gap', s }]: s as drawn (a title without its '# '). */
+/* The text as the pdf draws it: line breaks of any kind are new lines (Word's manual break, U+2028), zero-width marks
+   (and a BOM) are dropped, tabs are four spaces, a no-break or other Unicode space is a space (the pdf's fonts have no
+   other). The console's text box is cleaned the same way as he types, so its line numbers stay true. */
+function sheetTextClean(text){
+  return String(text || '').replace(/\r\n?|[\u000b\u000c\u0085\u2028\u2029]/g, '\n').replace(/[\u200b-\u200d\u2060\ufeff]/g, '')
+    .replace(/\t/g, '    ').replace(/[\u00a0\u1680\u180e\u2000-\u200a\u202f\u205f\u3000]/g, ' ');
+}
 function sheetTextLines(text){
-  // Tabs are four spaces; a no-break or other Unicode space is a space (the pdf's fonts have no other).
-  return String(text || '').replace(/\r\n?/g, '\n').replace(/\t/g, '    ').replace(/[\u00a0\u2000-\u200b\u202f\u205f\u3000]/g, ' ').split('\n').map(raw => {
+  return sheetTextClean(text).split('\n').map(raw => {
     const s = raw.replace(/\s+$/, '');
     if(!s.trim()) return { kind: 'gap', s: '' };
     if(/^#\s/.test(s)) return { kind: 'title', s: s.replace(/^#\s+/, '') };

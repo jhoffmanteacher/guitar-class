@@ -967,10 +967,11 @@ function checkSheetAlign() {
    line kinds, the pdf's offsets and lengths, the chord names read back in the text's order, the loose read's marks,
    Windows-1252 letters, chord columns, page breaks, the shrink of a wide line, pcSheetModel with and without an edit,
    signed in and out, and the length cap. The case count is pinned (SHEET_TEXT_PIN); `node tools/sheet-text-test.mjs
-   --breaks` turns 12 broken copies of app/sheet-text.js red. The console page itself (the seed read off each pdf, the
+   --breaks` turns 13 broken copies of app/sheet-text.js red. The console page itself (the seed read off each pdf, the
    check, Save, Use the original pdf, the card drawn from an edit) is tools/sheet-edit-smoke.mjs (headless Chrome, by
-   hand). Source pins: pcSheetModel asks sheetEditGet and reads an edit one column; the console part is loaded. */
-const SHEET_TEXT_PIN = 16;
+   hand). Source pins: pcSheetModel asks sheetEditGet and reads an edit one column; pcSheetDraw draws the pdf when an edit
+   does not fit its card; the console part is loaded. */
+const SHEET_TEXT_PIN = 17;   // 2026-12-07 review R2-6: +1, Unicode line breaks and spaces
 function checkSheetText() {
   head('1fw. Lyric sheets typed in the console: made into a pdf the card reads (sheet-text-test)');
   let bad = 0;
@@ -984,6 +985,10 @@ function checkSheetText() {
   const read = f => { try { return readFileSync(join(ROOT, f), 'utf8'); } catch { return ''; } };
   const model = jsFunctionBody(stripJsComments(read('app/cards-sheet.js')), 'pcSheetModel') || '';
   if (!/sheetEditGet\(url\)/.test(model) || !/const one = ed \? true : cols === 1/.test(model) || !/sheetTextPdf\(ed\.text\)/.test(model)) fail('app/cards-sheet.js: pcSheetModel must ask sheetEditGet(url) and draw an edit from sheetTextPdf(ed.text), read one column');
+  /* An edit that no longer follows its card is not drawn: the pdf is (review R1-2/R2-5; the browser proof is
+     sheet-edit-smoke's "draws the pdf, dot on, when the stored edit does not follow it"). */
+  const draw = jsFunctionBody(stripJsComments(read('app/cards-sheet.js')), 'pcSheetDraw') || '';
+  if (!/if\(!fit\.ok && model\.edited\)\{/.test(draw) || !/model = await pcSheetModel\(a\.card\.sheet, a\.card\.sheetColumns, true\)/.test(draw) || !/fit = pcSheetFits\(a\.card, L, model\);\n  \}/.test(draw)) fail('app/cards-sheet.js: pcSheetDraw must draw the pdf (pcSheetModel(…, true)) when an edit does not fit its card, and judge that pdf again');
   if (!/'teacher-sheets\.js'/.test(read('app/boot.js'))) fail('app/boot.js: TEACHER_JS_PARTS must load teacher-sheets.js (Manage → Lyric sheets)');
   if (!bad) ok(`sheet-text-test: ${m[1]} of ${SHEET_TEXT_PIN} cases pass; pcSheetModel draws an edit from its text; the console part is loaded`);
 }
