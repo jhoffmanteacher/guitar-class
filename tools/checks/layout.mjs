@@ -213,8 +213,12 @@ function checkJourneySaveRetry() {
    has nothing saved, saved junk, or storage that throws; a saved section opens when it is one of the four; exactly
    one tab is selected and exactly one section is not hidden, and each section holds what it was given. Source pins:
    all 3 of renderTeacherManage's paints go through teacherManageLayoutHtml, and the dashboard's "Open Manage" (requests
-   to join) opens Accounts. A browser walk of every section: tools/manage-layout-smoke.mjs. */
-const MANAGE_SECTIONS_WANT = ['students', 'accounts', 'songs', 'backup'];
+   to join) opens Accounts. A browser walk of every section: tools/manage-layout-smoke.mjs.
+   2026-12-07 (Jonathan: Built songs, Song files and Backup each their own page; "the set up part of the menu could be
+   manage and everything else can live under that"): FIVE sections, Built songs its own after Song files, and the
+   sidebar's "Set up" group is now "Manage": TEACHER_NAV (teacher-core.js) holds one item per section, in this order,
+   each ['manage', <the section's label>, <key>], then Games; the group starts open. */
+const MANAGE_SECTIONS_WANT = ['students', 'accounts', 'songs', 'built', 'backup'];
 function checkManageLayout() {
   head('1el. Manage: one section at a time, Students by default');
   let bad = 0;
@@ -227,7 +231,8 @@ function checkManageLayout() {
     const box = { localStorage: ls, escHtml: s => String(s), teacherBackupLastLine: () => ({ due: false }), teacherView: 'manage' };
     vm.createContext(box);
     vm.runInContext(src + `\n;this.__out = { keys: TEACHER_MANAGE_SECTIONS.map(s => s[0]), def: TEACHER_MANAGE_DEFAULT,
-      html: teacherManageLayoutHtml({ accounts: '<i>ACC</i>', songs: '<i>SONGS</i>', backup: '<i>BACKUP</i>' }, '<i>STUDENTS</i>') };`, box, { filename: 'teacher-manage-layout.js (1el)' });
+      labels: TEACHER_MANAGE_SECTIONS.map(s => s[1]),
+      html: teacherManageLayoutHtml({ accounts: '<i>ACC</i>', songs: '<i>SONGS</i>', built: '<i>BUILT</i>', backup: '<i>BACKUP</i>' }, '<i>STUDENTS</i>') };`, box, { filename: 'teacher-manage-layout.js (1el)' });
     return box.__out;
   };
   const shown = html => {
@@ -236,23 +241,35 @@ function checkManageLayout() {
     return { tabs, panes, tab: tabs.filter(t => t[1]).map(t => t[0]), pane: panes.filter(p => p[1]).map(p => p[0]) };
   };
   const cases = [['nothing saved', null, 'students'], ['saved junk', 'constructor', 'students'], ['storage throws', 'THROW', 'students'], ['saved Accounts', 'accounts', 'accounts'], ['saved Backup', 'backup', 'backup']];
-  let n = 0;
+  let n = 0, labels = null;
   for (const [name, stored, want] of cases) {
     let r;
     try { r = run(stored); } catch (e) { flag(`teacher-manage-layout.js would not run (${name}): ${e.message}`); return; }
     if (r.keys.join() !== MANAGE_SECTIONS_WANT.join()) { flag(`the sections are [${r.keys.join(', ')}]; want [${MANAGE_SECTIONS_WANT.join(', ')}] in that order`); return; }
     if (r.def !== 'students') { flag(`TEACHER_MANAGE_DEFAULT is '${r.def}'; Manage opens on Students by default (Jonathan, 2026-11-15)`); return; }
     const s = shown(r.html);
-    if (s.tabs.length !== 4 || s.panes.length !== 4) { flag(`${name}: drew ${s.tabs.length} tabs and ${s.panes.length} sections; want 4 and 4`); continue; }
+    if (s.tabs.length !== 5 || s.panes.length !== 5) { flag(`${name}: drew ${s.tabs.length} tabs and ${s.panes.length} sections; want 5 and 5`); continue; }
     if (s.tab.join() !== want || s.pane.join() !== want) flag(`${name}: selected tab [${s.tab.join(', ')}], shown section [${s.pane.join(', ')}]; want exactly '${want}'`);
-    const own = { students: 'STUDENTS', accounts: 'ACC', songs: 'SONGS', backup: 'BACKUP' };
+    const own = { students: 'STUDENTS', accounts: 'ACC', songs: 'SONGS', built: 'BUILT', backup: 'BACKUP' };
     for (const [k, , inner] of s.panes) if (inner !== `<i>${own[k]}</i>`) flag(`${name}: section '${k}' holds "${inner.slice(0, 60)}", not what it was given`);
     n++;
+    if (n === 1) labels = r.labels;
   }
+  /* The sidebar's Manage group: its items are the sections, in order, with the tabs' labels, then Games. */
+  const core = read('teacher-core.js');
+  const navM = /\nconst TEACHER_NAV=\[([\s\S]*?)\n\];/.exec(core);
+  const line = navM ? (navM[1].split('\n').find(l => /group:'Manage'/.test(l)) || '') : '';
+  const items = [...line.matchAll(/\['(\w+)','([^']*)'(?:,'(\w+)')?\]/g)].map(m => [m[1], m[2], m[3] || '']);
+  const wantItems = MANAGE_SECTIONS_WANT.map((k, i) => ['manage', (labels || [])[i], k]).concat([['games', 'Games', '']]);
+  if (!line) flag(`teacher-core.js TEACHER_NAV has no group:'Manage' (the sidebar group that replaced "Set up", 2026-12-07)`);
+  else if (JSON.stringify(items) !== JSON.stringify(wantItems)) flag(`the sidebar's Manage group is ${JSON.stringify(items)}; want one item per section with its tab's label, in order, then Games: ${JSON.stringify(wantItems)}`);
+  if (/group:'Set up'/.test(navM ? navM[1] : '')) flag(`TEACHER_NAV still has a "Set up" group: it became "Manage" (2026-12-07)`);
+  if (!/\nlet teacherSideGroupOpen=true;\ntry\{ teacherSideGroupOpen=localStorage\.getItem\('gc-teacher-side-manage'\)!=='0'; \}catch\(e\)\{\}/.test(core)) flag(`the sidebar's Manage group must start open: let teacherSideGroupOpen=true; then localStorage 'gc-teacher-side-manage' !== '0'`);
+  if (!/if\(navBtn && navBtn\.dataset\.manageSection\)\{ teacherManageOpen\(navBtn\.dataset\.manageSection\); return; \}/.test(core)) flag(`a sidebar Manage item no longer opens Manage on its section (teacherShellClick: teacherManageOpen(navBtn.dataset.manageSection))`);
   const paints = (manage.match(/box\.innerHTML=teacherManageLayoutHtml\(panes, head\+/g) || []).length;
   if (paints !== 3) flag(`renderTeacherManage paints through teacherManageLayoutHtml ${paints} times; want all 3 (no students, all archived, the roster)`);
   if (!/data-access-open\]'\)\) teacherManageOpen\('accounts'\);/.test(acc)) flag(`the dashboard's "Open Manage" (requests to join, teacher-accounts.js) no longer opens Manage on Accounts (teacherManageOpen('accounts'))`);
-  if (!bad) ok(`Manage: ${n} of ${cases.length} storage cases open the right one of 4 sections (Students by default); 3 of 3 paints sectioned; "Open Manage" → Accounts`);
+  if (!bad) ok(`Manage: ${n} of ${cases.length} storage cases open the right one of 5 sections (Student access by default); 3 of 3 paints sectioned; "Open Manage" → Accounts; the sidebar's Manage group lists the ${items.length - 1} sections then Games, open by default`);
 }
 
 /* 1ei. The Games page is grouped by what each game teaches (Jonathan, 2026-11-14): chord switching, rhythm and

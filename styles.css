@@ -1422,6 +1422,12 @@ body.rail-collapsed .rail-tools .tool-popup{
 .t-side-sub:hover{background:var(--bg2);color:var(--text)}
 .t-side-sub.on{background:var(--purple-bg);color:var(--purple-text);font-weight:600}
 .t-side-sub.on .t-side-sub-n{color:inherit}
+/* The Manage group (2026-12-07): its heading is a button that folds the group's items. */
+.t-side-head-fold{display:flex;align-items:center;gap:var(--sp-6);width:100%;border:0;background:transparent;font-family:inherit;cursor:pointer;text-align:left;border-radius:6px;padding-top:3px}
+.t-side-head-fold:hover{color:var(--text)}
+.t-side-head-fold[aria-expanded="true"] .t-side-caret{transform:rotate(90deg)}
+.t-side-items[hidden]{display:none}
+.t-side-due{margin-left:auto;font-size:var(--fs-12);font-weight:600;color:var(--amber-text)}
 @media(prefers-reduced-motion:reduce){.t-side-caret{transition:none}}
 .t-main{min-width:0;padding:var(--sp-16) var(--sp-24) 60px}
 .t-topbar{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-10) var(--sp-16);flex-wrap:wrap;margin-bottom:var(--sp-16);
@@ -1441,6 +1447,7 @@ body.rail-collapsed .rail-tools .tool-popup{
   .t-side-item{width:auto;white-space:nowrap;padding:var(--sp-6) var(--sp-10)}
   /* The sideways strip has no room for a tree: it keeps only the items. */
   .t-side-fold,.t-side-tree{display:none}
+  .t-side-items,.t-side-items[hidden]{display:flex;gap:var(--sp-4)}
   .t-side-row .t-side-item{padding-right:var(--sp-10)}
   .t-main{padding:var(--sp-12) var(--sp-16) 48px}
   /* The Songs view's "Opened: N students" label wraps instead of pushing the page sideways. */
@@ -2059,6 +2066,7 @@ body.rail-collapsed .rail-tools .tool-popup{
 .ta-more-item{font:inherit;font-size:var(--fs-13);text-align:left;color:var(--text);background:transparent;border:0;border-radius:6px;padding:7px var(--sp-10);cursor:pointer}
 .ta-more-item:hover,.ta-more-item:focus-visible{background:var(--bg2)}
 .ta-tabs{display:flex;gap:var(--sp-2);border-bottom:1px solid var(--border2);margin-bottom:var(--sp-14)}
+.ta-tabs[data-manage-tabs]{flex-wrap:wrap}
 .ta-tab{font:inherit;font-size:var(--fs-14);font-weight:600;color:var(--text2);background:transparent;border:0;border-bottom:3px solid transparent;
   margin-bottom:-1px;padding:var(--sp-8) var(--sp-14);cursor:pointer}
 .ta-tab:hover{color:var(--text)}

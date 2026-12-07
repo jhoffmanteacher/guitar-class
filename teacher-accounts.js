@@ -21,7 +21,7 @@
                          Nothing here decides access from a period.
      3. Allowed, not in the roster   entries of config/access nobody above
                          explains (a test account that never saved): Remove.
-   Plus a badge on the Manage item and a line at the top of the dashboard
+   Plus a badge on the sidebar's Accounts item (Manage group) and a line at the top of the dashboard
    while any request is waiting (teacherRefreshAccessBadge: on console open,
    Refresh, coming back to the tab and the once-a-minute tick, the same
    moments as the Reports badge, which calls it).
@@ -381,7 +381,7 @@ function teacherAccessAllowCas(){
   teacherAccessSet(m.casToAllow, true);
 }
 
-/* The waiting count: a badge on Manage and a line above the dashboard. One
+/* The waiting count: a badge on the sidebar's Accounts item and a line above the dashboard. One
    query, equality only (no composite index), at most TEACHER_ACCESS_BADGE_MAX
    documents read. A failed or refused read leaves things as they are. */
 async function teacherRefreshAccessBadge(){
@@ -399,7 +399,7 @@ async function teacherRefreshAccessBadge(){
 function teacherPaintAccessBadge(n){
   const label = n >= TEACHER_ACCESS_BADGE_MAX ? `${TEACHER_ACCESS_BADGE_MAX - 1}+` : String(n);
   if(typeof teacherManageSetWaiting === 'function') teacherManageSetWaiting(n ? label : '');   // the Accounts tab in Manage
-  const btn = document.querySelector('#t-side [data-view="manage"]');
+  const btn = document.querySelector('#t-side [data-manage-section="accounts"]');   // the sidebar's Accounts item (Manage group)
   if(btn){
     let b = btn.querySelector('.t-access-badge');
     if(!n){ if(b) b.remove(); btn.removeAttribute('aria-label'); }
@@ -407,7 +407,7 @@ function teacherPaintAccessBadge(n){
       if(!b){ b = document.createElement('span'); b.className = 'stu-period stu-blocked t-access-badge'; b.setAttribute('aria-hidden', 'true'); btn.appendChild(b); }
       b.textContent = label;
       b.title = `${label} asking to join`;
-      btn.setAttribute('aria-label', `Manage, ${label} asking to join`);
+      btn.setAttribute('aria-label', `Accounts, ${label} asking to join`);
     }
   }
   let line = document.getElementById('t-access-alert');
