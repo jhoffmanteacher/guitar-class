@@ -32,6 +32,6 @@ game's screens, wording, tempo controls or count-in. Full guide: `tools/mic-sim/
   `WORKFLOW.md` "Power Chord Switch: where we stopped" first. Live and binding there: rule A (a strum with no pitch
   never counts, in four games), the whole-span rule, the strum ratio 1.8 / 2.19 for Power Chord Switch only; each
   one's roll-back; what was rejected on measurement. Full record: `docs/workflow-history-to-2026-11-18.md`, section 5.
-- **`coach-strumcheck.js`** (the strum-pattern check on ca-46) saves nothing to progress; after any change: `node
+- **`coach-strumcheck.js`** (the strum-pattern check on ca-52) ticks its step after two full rounds at any score (onCaStepChange); after any change: `node
   tools/mic-sim/strum-check-loop.mjs`.
 - `coach-core.js` (the listening code) is split into parts only with Jonathan.

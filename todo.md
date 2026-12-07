@@ -20,7 +20,7 @@ second line after a student's first change.
 7. **On hold until the re-design look next week:** the design-values tidy (W15).
 
 **Only you can do:**
-14. **Strum check takes from a Chromebook** (ca-46, its eight-bar step): one right, one with a wrong chord, one with
+14. **Strum check takes from a Chromebook** (ca-52, its eight-bar step): one right, one with a wrong chord, one with
     an extra strum on the rest; then download takes and tell Claude.
 17. Optional: try 2 to 4 clip-on pickups.
 

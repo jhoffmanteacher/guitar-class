@@ -44,7 +44,7 @@ access rules on 2026-11-15, so the conditions that waited on them are gone.
 - `coach-runner.js` Riff Runner and its Wait Mode
 - `coach-noterunner.js` (split off 2026-11-16) Note Runner (`nrLoop()`, its judge `nrFinalizeEvent()` / `nrGrade()`, the mic offset `nrOffset()`) and `gamesResetForUser()`
 - `coach-more.js` Finger Gym: The Ladder, Pattern Detective, Build-a-Chord
-- `coach-strumcheck.js` the strum-pattern check on ca-46 (2026-11-14): the pattern by slot and the chord on each 1, saves nothing to progress; `node tools/mic-sim/strum-check-loop.mjs` after any change
+- `coach-strumcheck.js` the strum-pattern check on ca-52 (2026-11-14): the pattern by slot and the chord on each 1, two full rounds at any score tick the step (onCaStepChange); `node tools/mic-sim/strum-check-loop.mjs` after any change
 
 ## The console (`teacher-*.js`, `TEACHER_JS_PARTS` in `app/boot.js`)
 

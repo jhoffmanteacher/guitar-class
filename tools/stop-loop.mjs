@@ -111,7 +111,7 @@
    NOT COVERED. The Song builder's Level / encode on the console (TEACHER-SB-3: needs its Web Worker and lamejs) and
    every other console view; the console's whole-song card (a survivor on a hidden tab, not driven); the Games hub's
    mic games (Power Chord Switch, Note Runner, Strum Radar, Change Up, Riff Runner, …) and the strum-pattern check
-   (ca-46): only the Listening Coach is driven, on noise; a live game seen by a STUDENT (#live-quiz) and "Higher or
+   (ca-52): only the Listening Coach is driven, on noise; a live game seen by a STUDENT (#live-quiz) and "Higher or
    lower?" (live-hilo.js) as starts (section 10 asks only the update reload's hold for them, by hand-set state); exit checks as a start; chord pop-up strums (strumChord); the Song Journey pages
    (tabs/*.html); timers throttled in a hidden tab; "starting the same thing twice leaves one set of timers"; what a
    page shows when the student comes BACK (a hidden tab shown again). Sign-out only proves that the page reloads. */
