@@ -7,7 +7,7 @@ see `WORKFLOW.md` and the git commit log.
 
 ## 2026-12-07 — Three more games can save a take for your teacher
 
-- **When your teacher turns on recordings, Note Hunt, Riff Runner's My guitar mode and Pentatonic Simon Guitar Hero can save a take too.** You get the same question first, and only a yes is recorded. While it records, the red "Recording this take for your teacher" label stays on screen, and it stops after 30 seconds at most. Your teacher uses the takes to help the games hear your guitar better.
+- **When your teacher turns on recordings, Note Hunt, Riff Runner's My guitar mode and Pentatonic Simon Guitar Hero can save a take too.** If you haven't answered the recording question yet, you get it first, and only a yes is recorded. While it records, the red "Recording this take for your teacher" label stays on screen, and it stops after 30 seconds at most. Your teacher uses the takes to help the games hear your guitar better.
 
 ## 2026-12-07 — "Let It Be": lyrics and chords
 

@@ -751,7 +751,7 @@ function psgRenderDone(){
        <div class="coach-actions">
          <button type="button" class="coach-start" onclick="psgStart()">&#x21BB; ${t('games.common.playAgain')}</button>
        </div>
-     </div>` + coachFootHtml();
+     </div>` + coachFootHtml(true);
 }
 
 /* ════════════════════════════════════════════════════════════════════
