@@ -549,7 +549,7 @@ const REP_COUNT_FIELDS = 339;   // 2026-11-10: every In-Class Activity step is o
    them anyway"): no got-it label, so caStepHtml() passes wholeLine and the dots
    read the count from the whole line. Pinned like REP_COUNT_FIELDS: a step text
    added or removed (or gaining a label again) moves it. */
-const REP_COUNT_LINES = 161;   // 2026-12-07: +4, ca-85 (Finger Gym 7 — The Arch), one line a step. 2026-12-03: +70, the Unit 4 (Open Chords) step ladders, one line a step: ca-63, ca-64, ca-66, ca-72 (+15), ca-65, ca-70, ca-71 (+12), ca-67, ca-68, ca-69 (+11), ca-73, ca-74, ca-75 (+12), ca-80..ca-84 (+20). 2026-11-17: -1, ca-53's A5 step removed. 2026-11-16: +3, ca-53's three steps (8, 8 and 4 times). 2026-11-14: +1, ca-52's one step (no count in its line: the check's two full rounds tick it, not tap dots)
+const REP_COUNT_LINES = 170;   // 2026-12-07: +13, ca-85 to ca-87 (Finger Gyms 7 to 9), one line a step. 2026-12-03: +70, the Unit 4 (Open Chords) step ladders, one line a step: ca-63, ca-64, ca-66, ca-72 (+15), ca-65, ca-70, ca-71 (+12), ca-67, ca-68, ca-69 (+11), ca-73, ca-74, ca-75 (+12), ca-80..ca-84 (+20). 2026-11-17: -1, ca-53's A5 step removed. 2026-11-16: +3, ca-53's three steps (8, 8 and 4 times). 2026-11-14: +1, ca-52's one step (no count in its line: the check's two full rounds tick it, not tap dots)
 // Tap-dot groups drawn by buildSet() over every module set, EN + ES (2026-11-10). Moves only with a module got-it sentence.
 const MODULE_DOT_GROUPS = 152;
 function checkRepCountParity(sets, ctx) {

@@ -467,8 +467,8 @@
    `ca-72` to `ca-75`), strumming (`ca-65`, `ca-69` to `ca-71`), the
    play-along cards "Cielito Lindo" (`ca-76`), "Stand By Me" (`ca-77`),
    "Bad Moon Rising" (`ca-78`) and "Highway to Hell" (`ca-79`), and Chord
-   Switching Speed (`ca-80` to `ca-84`); Finger Gym 7 — The Arch (`ca-85`,
-   2026-12-07); the next new activity is `ca-86`.
+   Switching Speed (`ca-80` to `ca-84`); Finger Gyms 7 to 9 for open chords (`ca-85`
+   to `ca-87`, 2026-12-07); the next new activity is `ca-88`.
 
    ORDER AND MODULE PLACEMENT LIVE ON THE CONSOLE BOARD, NOT IN THIS FILE
    (2026-09-16). config/class.activityBoard — { id -> { module, pos } },
@@ -11610,7 +11610,11 @@ window.CLASS_ACTIVITIES = [
      slightly flat finger that keeps the other strings quiet; open chords need the opposite, a fingertip on a bent
      finger, so the open string next to it rings. The Finger Gym 1-6 format (tab, 50 BPM, "three times in a row",
      a circuit last). Every fretted note is one an open chord uses (CHORD_DIAGRAMS fingers: Em 2 and 3 on the A and
-     D strings, fret 2; Am 2 and 3 on the D and G strings, fret 2, 1 on the B string, fret 1). Step 3 holds Em and
+     D strings, fret 2; Am 2 and 3 on the D and G strings, fret 2, 1 on the B string, fret 1). Same day, Jonathan:
+     "let's make a class activity of it for the open e and a minor chords and G and C" — step 3 runs the arch
+     through G and C, and then: "G and C E, A and D string fingers only" — so step 3 frets only G's fingers 2 and 1
+     (low E, fret 3; A, fret 2) and C's fingers 3 and 2 (A, fret 3; D, fret 2), and the open strings after them ring;
+     no chord charts there, since the full G and C charts show fingers this step leaves off. Step 4 holds Em and
      strums three strings (the E5 sound) then six, so no finger moves and the site's E5 fingering (1 and 2) is not
      contradicted. The lead's design, for Jonathan to review. Unplaced: BUILT until he puts it on the console
      board. */
@@ -11664,6 +11668,26 @@ window.CLASS_ACTIVITIES = [
         },
       },
       {
+        label:    'The Arch in G and C',
+        label_es: 'El Arco en G y C',
+        text:    'Fret the low fingers of G, then C, and pick each note, the open strings after them ringing, 3 times.',
+        text_es: 'Pon los dedos graves de G y después de C y toca cada nota, las cuerdas al aire sonando, 3 veces.',
+        tab: {
+          caption:    'G: fingers 2 and 1 on the low E and A strings · C: fingers 3 and 2 on the A and D strings · open strings ring',
+          caption_es: 'G: dedos 2 y 1 en las cuerdas Mi grave y La · C: dedos 3 y 2 en las cuerdas La y Re · las cuerdas al aire suenan',
+          notes: [
+            { string: 'E', fret: 3, note: 'G', midi: 43, finger: 2 },
+            { string: 'A', fret: 2, note: 'B', midi: 47, finger: 1 },
+            { string: 'D', fret: 0, note: 'D', midi: 50 },
+            { string: 'G', fret: 0, note: 'G', midi: 55 },
+            { string: 'A', fret: 3, note: 'C', midi: 48, finger: 3 },
+            { string: 'D', fret: 2, note: 'E', midi: 52, finger: 2 },
+            { string: 'G', fret: 0, note: 'G', midi: 55 },
+            { string: 'B', fret: 0, note: 'B', midi: 59 }
+          ]
+        },
+      },
+      {
         label:    'Grow It',
         label_es: 'Hazlo crecer',
         text:    'Hold Em and strum three strings, then all six: eight bars, the top three strings ringing every time.',
@@ -11687,6 +11711,156 @@ window.CLASS_ACTIVITIES = [
         label_es: 'El circuito',
         text:    'Play two clean sets in a row (each event 4 times), the second 10 BPM faster.',
         text_es: 'Toca dos series limpias seguidas (cada evento 4 veces), la segunda 10 BPM más rápida.',
+      },
+    ],
+  },
+  /* ca-86 — Finger Gym 8 — Hover and Land (2026-12-07). The second open-chord gym, after ca-85 (Jonathan: "the
+     arch would be great", then Gyms 8 and 9 as proposed). THE SKILL: a chord shape that arrives all at once, every
+     finger together, instead of one finger at a time. Make the shape, lift it just off the strings, land it. G, C
+     and D (CHORD_DIAGRAMS fingerings), the "Stand By Me" chords with Em from ca-66. Step 2 strums each chord twice
+     (two bars) so the lift and the landing happen on the same chord before it has to change. The lead's design.
+     Unplaced: BUILT until Jonathan puts it on the console board. */
+  {
+    id:    'ca-86',
+    forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
+    view:  'focus',   // one step at a time — see VIEW above
+    title:    'Finger Gym 8 — Hover and Land',
+    title_es: 'Gimnasio de Dedos 8 — Flotar y aterrizar',
+    intro:    'Put every finger of a chord down at the same time, instead of one finger at a time.',
+    intro_es: 'Pon todos los dedos de un acorde al mismo tiempo, en vez de un dedo a la vez.',
+    steps: [
+      {
+        label:    'Hover and Land',
+        label_es: 'Flotar y aterrizar',
+        text:    'Make the chord, lift your fingers just off the strings, then land them together: 3 clean landings each.',
+        text_es: 'Haz el acorde, levanta los dedos apenas y aterrízalos juntos: 3 aterrizajes limpios por acorde.',
+        chordCharts: ['G', 'C', 'D'],
+        tab: {
+          caption:    'G · C · D · keep the shape while your fingers float',
+          caption_es: 'G · C · D · mantén la forma mientras los dedos flotan',
+          notes: [
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67] },
+            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64] },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66] }
+          ]
+        },
+      },
+      {
+        label:    'Land on the 1',
+        label_es: 'Aterriza en el 1',
+        text:    'Strum on the 1, lift on beat 4, land every finger together on the next 1, all eight bars twice.',
+        text_es: 'Rasguea en el 1, levanta en el 4 y aterriza todos los dedos juntos en el 1, los ocho compases dos veces.',
+        chordCharts: ['G', 'C', 'D'],
+        strum: {
+          caption:    'One strum a bar · lift on 4, land on 1 · G · C · D · G, two bars each',
+          caption_es: 'Un rasgueo por compás · levanta en el 4, aterriza en el 1 · G · C · D · G, dos compases cada uno',
+          pattern: 'D.......',   // one strum on the 1; beat 4 is the lift
+          chords: {
+            G: { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], midi: [43, 47, 50, 55, 59, 67] },
+            C: { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], midi: [48, 52, 55, 60, 64] },
+            D: { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], midi: [50, 57, 62, 66] }
+          },
+          bars: ['G', 'G', 'C', 'C', 'D', 'D', 'G', 'G'],
+          barsPerRow: 4,
+          bpm: 60,
+        },
+      },
+      {
+        label:    'Eyes up',
+        label_es: 'Mirada arriba',
+        text:    'Land G, C and D while looking away from your hand, 3 clean chords out of 3 for each one.',
+        text_es: 'Aterriza G, C y D sin mirar la mano, 3 acordes limpios de 3 para cada uno.',
+        chordCharts: ['G', 'C', 'D'],
+      },
+      {
+        label:    'The circuit',
+        label_es: 'El circuito',
+        text:    'Play two clean sets in a row (each event 4 times), the second 10 BPM faster.',
+        text_es: 'Toca dos series limpias seguidas (cada evento 4 veces), la segunda 10 BPM más rápida.',
+      },
+    ],
+  },
+  /* ca-87 — Finger Gym 9 — Guide Fingers (2026-12-07). The third open-chord gym. THE SKILL: a finger that is in the
+     same place in both chords stays down and guides the change. From CHORD_DIAGRAMS: Em to E, fingers 2 and 3 stay
+     (A and D strings, fret 2) and finger 1 lands on the G string, fret 1; C to Am, fingers 1 and 2 stay (B string,
+     fret 1; D string, fret 2) and only finger 3 moves (A string, fret 3, to G string, fret 2); A to D, finger 1 stays
+     on the G string, fret 2. E, A and D are the "Highway to Hell" and "Bad Moon Rising" chords. The lead's design.
+     Unplaced: BUILT until Jonathan puts it on the console board. */
+  {
+    id:    'ca-87',
+    forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
+    view:  'focus',   // one step at a time — see VIEW above
+    title:    'Finger Gym 9 — Guide Fingers',
+    title_es: 'Gimnasio de Dedos 9 — Dedos guía',
+    intro:    'When a finger is in the same place in both chords, leave it down and let it guide the change.',
+    intro_es: 'Cuando un dedo está en el mismo lugar en los dos acordes, déjalo abajo y que guíe el cambio.',
+    steps: [
+      {
+        label:    'Em to E',
+        label_es: 'De Em a E',
+        text:    'Switch Em to E and back 8 times, fingers 2 and 3 staying down, only finger 1 moving.',
+        text_es: 'Cambia de Em a E y de vuelta 8 veces, los dedos 2 y 3 abajo, solo el dedo 1 se mueve.',
+        chordCharts: ['Em', 'E'],
+        tab: {
+          caption:    'Em to E · fingers 2 and 3 stay · finger 1 lands on the G string, fret 1',
+          caption_es: 'De Em a E · los dedos 2 y 3 se quedan · el dedo 1 cae en la cuerda Sol, traste 1',
+          notes: [
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64] },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 1], ['B', 0], ['e', 0]], note: 'E', midi: [40, 47, 52, 56, 59, 64] }
+          ]
+        },
+      },
+      {
+        label:    'C to Am',
+        label_es: 'De C a Am',
+        text:    'Switch C to Am and back 8 times, fingers 1 and 2 staying down, only finger 3 moving.',
+        text_es: 'Cambia de C a Am y de vuelta 8 veces, los dedos 1 y 2 abajo, solo el dedo 3 se mueve.',
+        chordCharts: ['C', 'Am'],
+        tab: {
+          caption:    'C to Am · fingers 1 and 2 stay · finger 3 moves from the A string, fret 3, to the G string, fret 2',
+          caption_es: 'De C a Am · los dedos 1 y 2 se quedan · el dedo 3 pasa de la cuerda La, traste 3, a la Sol, traste 2',
+          notes: [
+            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64] },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64] }
+          ]
+        },
+      },
+      {
+        label:    'A to D',
+        label_es: 'De A a D',
+        text:    'Switch A to D and back 8 times, finger 1 never leaving the G string, fret 2.',
+        text_es: 'Cambia de A a D y de vuelta 8 veces, sin que el dedo 1 deje la cuerda Sol, traste 2.',
+        chordCharts: ['A', 'D'],
+        tab: {
+          caption:    'A to D · finger 1 stays on the G string, fret 2 · fingers 2 and 3 move',
+          caption_es: 'De A a D · el dedo 1 se queda en la cuerda Sol, traste 2 · los dedos 2 y 3 se mueven',
+          notes: [
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66] }
+          ]
+        },
+      },
+      {
+        label:    'The circuit',
+        label_es: 'El circuito',
+        text:    'Play all eight bars twice, one strum a bar, guide fingers down, then raise the BPM by 10.',
+        text_es: 'Toca los ocho compases dos veces, un rasgueo por compás, dedos guía abajo, y sube el BPM 10 puntos.',
+        strum: {
+          caption:    'One strum a bar · Em · E · C · Am · A · D · A · D',
+          caption_es: 'Un rasgueo por compás · Em · E · C · Am · A · D · A · D',
+          pattern: 'D.......',   // one strum on the 1; the rest of the bar is the time to change
+          chords: {
+            Em: { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], midi: [40, 47, 52, 55, 59, 64] },
+            E: { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 1], ['B', 0], ['e', 0]], midi: [40, 47, 52, 56, 59, 64] },
+            C: { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], midi: [48, 52, 55, 60, 64] },
+            Am: { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], midi: [45, 52, 57, 60, 64] },
+            A: { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], midi: [45, 52, 57, 61, 64] },
+            D: { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], midi: [50, 57, 62, 66] }
+          },
+          bars: ['Em', 'E', 'C', 'Am', 'A', 'D', 'A', 'D'],
+          barsPerRow: 4,
+          bpm: 60,
+        },
       },
     ],
   },
