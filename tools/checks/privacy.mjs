@@ -103,7 +103,7 @@ const SITE_ERRORS_SIM_PIN = 161;
    The emulator half is the six rules tools (.github/workflows/rules.yml),
    which since 2026-11-14 refuse a rules text without isSchool().
    ════════════════════════════════════════════════════════════════════ */
-const SCHOOL_GATE_USES = 24;   // 6 class-wide reads + 11 student writes (progress counts once: read, write); 2026-11-13 +2: songRequests (a student's create, and the read of their own); 2026-11-14 +5: song files (read the files, read the pieces, read the month's counter, create it, raise it); 2026-11-14 +2: built songs (get one song, read the list); 2026-11-17 -2: rankBoard closed (its read and its write)
+const SCHOOL_GATE_USES = 25;   // 6 class-wide reads + 11 student writes (progress counts once: read, write); 2026-11-13 +2: songRequests (a student's create, and the read of their own); 2026-11-14 +5: song files (read the files, read the pieces, read the month's counter, create it, raise it); 2026-11-14 +2: built songs (get one song, read the list); 2026-11-17 -2: rankBoard closed (its read and its write); 2026-12-07 +1: a lyric sheet edit (get one, sheetEdits)
 /* The FINGERPRINT of firestore.rules: the sha256 of the file's bytes exactly as on disk (no line-ending or whitespace
    normalising). Jonathan, 2026-11-14: "Add a fingerprint pin, then ship". Any change to the file fails 1dt until this
    is re-pinned on purpose, in the same commit as the rules change. 2026-11-14: the school-accounts paste 2 (Paste B).
@@ -117,12 +117,14 @@ const SCHOOL_GATE_USES = 24;   // 6 class-wide reads + 11 student writes (progre
    ceilings are 24 hours a day (dayCeilingSeconds() = 86400, was dailyCapSeconds() = 1200), 7 x that a week and on
    weekBoard; rankBoard keeps its old number, written out (480000).
    2026-11-17 (Paste F): the rankBoard block is removed (the class rank, unused since 2026-11-13): no account may read,
-   write or delete rankBoard/*; the comments that described it say so; SCHOOL_GATE_USES 26 -> 24, SCHOOL_GATED 29 -> 27. */
-const RULES_FILE_SHA256 = 'd61eb2015d33bb2abb99e022e13ac2232791e6ef9f159159e2f3bf01149973db';
+   write or delete rankBoard/*; the comments that described it say so; SCHOOL_GATE_USES 26 -> 24, SCHOOL_GATED 29 -> 27.
+   2026-12-07 (Paste G): sheetEdits (LYRIC SHEET EDITS: a lyric sheet typed in the console, teacher-sheets.js): a
+   school account gets one, the teacher lists, writes the exact shape and deletes; tools/sheet-edits-rules-test.mjs. */
+const RULES_FILE_SHA256 = 'ab323e9ea5e75fe4798d0d8a5a73ca724189aab3aabcde261238066a5d0faf94';
 const TEACHER_GATE_BODY = "return request.auth != null && request.auth.token.email == 'jhoffman@seq.org' && request.auth.token.email_verified == true;";
 const SIGNED_IN_BODY = "return request.auth != null;";
 const SCHOOL_GATE_BODY = "return request.auth != null && ((request.auth.token.get('email_verified', false) == true && request.auth.token.get('email', '').lower().matches('^[^@]+@seq[.]org$')) || (exists(/databases/$(database)/documents/config/access) && get(/databases/$(database)/documents/config/access).data.get('allow', {}).get(request.auth.uid, false) == true));";
-/* The allow rules a school account passes, as "path ops" (the path under /databases/{database}/documents). 27 rules
+/* The allow rules a school account passes, as "path ops" (the path under /databases/{database}/documents). 28 rules
    (29 until 2026-11-17, when the rankBoard block, read and create/update, was removed). */
 const SCHOOL_GATED = [
   '/progress/{userId} read,write',
@@ -152,6 +154,7 @@ const SCHOOL_GATED = [
   '/songFilesUsage/{month} update',
   '/builtSongs/{songId} get',
   '/builtSongsMeta/list read',
+  '/sheetEdits/{sheetId} get',
 ];
 /* Allow rules an account passes WITHOUT isSchool(), on purpose: the reason, and the whole condition (compared with the
    whitespace outside strings taken out, so any other condition under the same key fails). */

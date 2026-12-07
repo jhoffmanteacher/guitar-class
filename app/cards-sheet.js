@@ -80,15 +80,31 @@ function pcSheetFailLine(e){
 function pcSheetPrivateId(url){ return typeof songFileId === 'function' ? songFileId(url) : null; }
 const pcSheetModels = {};
 function pcSheetPlace(b, X, Y){ return { x: b.dx + (X - b.sx), y: b.dy + (Y - b.sy) }; }
+/* A sheet the teacher edited in the console (TEXT SHEETS, app/sheet-text.js) is drawn from his text: a pdf made in
+   memory, always read one column. No edit (or signed out, or not readable now): the sheet's own pdf, as before. */
 function pcSheetModel(url, cols){
-  const one = cols === 1, key = url + (one ? '#1' : '');
   // Signed out: a private sheet read earlier in this tab is not drawn again (songFileSrc's rule for its song).
   const priv = pcSheetPrivateId(url);
   if(priv && !songFileHost().user) return Promise.reject(songFileErr('signin'));
-  if(pcSheetModels[key]) return pcSheetModels[key];
-  pcSheetModels[key] = pcSheetRead(async () => priv ? { data: await songFileLoadBytes(priv) } : url, one);
-  pcSheetModels[key].catch(() => { delete pcSheetModels[key]; });   // a failed load can be tried again
-  return pcSheetModels[key];
+  const edit = typeof sheetEditGet === 'function' ? sheetEditGet(url) : Promise.resolve(null);
+  return edit.then(ed => {
+    const one = ed ? true : cols === 1, key = url + (ed ? '#edit:' + ed.hash : one ? '#1' : '');
+    if(pcSheetModels[key]) return pcSheetModels[key];
+    pcSheetModels[key] = ed ? pcSheetRead(async () => ({ data: sheetTextPdf(ed.text) }), true)
+      : pcSheetRead(async () => priv ? { data: await songFileLoadBytes(priv) } : url, one);
+    pcSheetModels[key].catch(() => { delete pcSheetModels[key]; });   // a failed load can be tried again
+    return pcSheetModels[key];
+  });
+}
+/* Does the sheet follow the card? The card's own read: THE LOOSE READ (card.sheetRead 'loose') or one name per
+   change. { ok, map } — pcSheetDraw draws the dot only on ok; the console's Lyric sheets check asks the same. */
+function pcSheetFits(card, L, model){
+  const loose = card.sheetRead === 'loose';
+  const map = loose ? pcSheetAlign(L, model) : pcSheetMap(L);
+  /* A name fits its change when it is the same chord, or (pcSheetSame) the card's power chord of it: a card with the
+     Full / Power switch keeps its sheet's full names while Power plays A5 for Am (ca-60, 2026-12-07). */
+  const ok = loose ? map.ok : map.count === model.toks.length && model.toks.every((T, i) => pcSheetSame(T.name, map.start[i].name));
+  return { ok, map, loose };
 }
 /* One PDF read into the model above. src() gives what pdf.js's getDocument takes (a URL, or { data: bytes }). Shared by
    pcSheetModel and the console's Lyrics sheet row (teacher-sb-sheet.js: a pdf picked on the Mac, read before it is
@@ -526,11 +542,7 @@ async function pcSheetDraw(paperOrCol){
   paper._sheetFill = fill;
   msg('');
   // THE LOOSE READ on a card that asks for it (a built song's Lyrics view); every other sheet: one name per change.
-  const loose = a.card.sheetRead === 'loose';
-  const map = loose ? pcSheetAlign(L, model) : pcSheetMap(L);
-  /* A name fits its change when it is the same chord, or (pcSheetSame) the card's power chord of it: a card with the
-     Full / Power switch keeps its sheet's full names while Power plays A5 for Am (ca-60, 2026-12-07). */
-  const ok = loose ? map.ok : map.count === model.toks.length && model.toks.every((T, i) => pcSheetSame(T.name, map.start[i].name));
+  const { ok, map, loose } = pcSheetFits(a.card, L, model);
   paper._sheet = { model, scale, map, ok };
   paper.querySelectorAll('.pc-sheet-hit, .pc-sheet-line').forEach(el => el.remove());
   if(!ok){

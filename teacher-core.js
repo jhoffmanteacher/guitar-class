@@ -1395,7 +1395,7 @@ const TEACHER_NAV_ICON={
 const TEACHER_NAV=[
   {group:'Teach', items:[['activities','Class activities'],['songs','Songs'],['songbuilder','Song builder'],['songrequests','Song requests'],['tsongs','Teacher view songs'],['livequiz','Live In-Class Games']]},
   {group:'Students', items:[['students','Students'],['skills','Skills grid'],['trouble','Trouble spots'],['spotcheck','Week-later checks'],['minutes','Practice minutes'],['responses','Responses'],['usage','Usage']]},
-  {group:'Manage', fold:'manage', items:[['manage','Student access','students'],['manage','Accounts','accounts'],['manage','Song files','songs'],['manage','Built songs','built'],['manage','Backup','backup'],['games','Games']]},
+  {group:'Manage', fold:'manage', items:[['manage','Student access','students'],['manage','Accounts','accounts'],['manage','Song files','songs'],['manage','Built songs','built'],['manage','Lyric sheets','sheets'],['manage','Backup','backup'],['games','Games']]},
   {group:'Tools', items:[['mic','Mic recordings'],['errors','Error log'],['reports','Reports']]},
 ];
 /* The units tree under Class activities (2026-11-09). One row per group the

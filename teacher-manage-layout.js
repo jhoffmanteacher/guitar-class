@@ -8,6 +8,9 @@
      Built songs  Built songs (teacher-builtsongs.js, #t-builtsongs-block);
                   its own section since 2026-12-07 (Jonathan: "built songs
                   and song files might benefit from separate pages")
+     Lyric sheets a play-along's lyric sheet, edited as text (teacher-sheets.js,
+                  #t-sheets-block; 2026-12-07, Jonathan: "can we make it
+                  possible for me to edit the lyrics/chord sheets?")
      Backup       Download a backup (teacher-backup.js, #t-backup)
 
    LAYOUT ONLY. Every section is still drawn on every Manage paint, by the
@@ -37,7 +40,7 @@
    teacherToggleSideGroup). The tab strip stays at the top of the view.
    The Students section is "Student access" (its own heading's words), so
    it is not mistaken for the Students view. */
-const TEACHER_MANAGE_SECTIONS = [['students', 'Student access'], ['accounts', 'Accounts'], ['songs', 'Song files'], ['built', 'Built songs'], ['backup', 'Backup']];
+const TEACHER_MANAGE_SECTIONS = [['students', 'Student access'], ['accounts', 'Accounts'], ['songs', 'Song files'], ['built', 'Built songs'], ['sheets', 'Lyric sheets'], ['backup', 'Backup']];
 const TEACHER_MANAGE_DEFAULT = 'students';
 const TEACHER_MANAGE_KEY = 'gc-teacher-manage-section';
 function teacherManageIsSection(k){ return TEACHER_MANAGE_SECTIONS.some(s => s[0] === k); }
@@ -52,7 +55,7 @@ function teacherManageTabLabelHtml(k, label){
   if(k === 'backup' && typeof teacherBackupLastLine === 'function' && teacherBackupLastLine().due) extra = ' <span class="ta-tab-count" style="color:var(--amber-text);font-weight:600">due</span>';
   return escHtml(label) + extra;
 }
-/* The tab strip and the five sections. panes: {accounts, songs, built, backup} as
+/* The tab strip and the six sections. panes: {accounts, songs, built, sheets, backup} as
    renderTeacherManage builds them; students: the roster part. */
 function teacherManageLayoutHtml(panes, students){
   teacherManageBind();

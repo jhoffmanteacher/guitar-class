@@ -1,6 +1,6 @@
 /* tools/checks/audio.mjs — audio and song files: snippets, the site's own click, the private list, recorded notes,
    loudness, the loaders, the song builder, built songs.
-   Sections: 1ak, 1bk, 1dz, 1bj, 1bu, 1ev, 1dx, 1dy, 1en, 1em.
+   Sections: 1ak, 1bk, 1dz, 1bj, 1bu, 1ev, 1fw, 1dx, 1dy, 1en, 1em.
    Part of tools/checks.mjs (cut into one file per area on 2026-12-05; section numbers, headings and run order
    unchanged): tools/checks.mjs imports these and runs them in its main(), in its fixed order. Shared helpers and the
    run's counts (TALLY) are in ./lib.mjs. */
@@ -952,10 +952,40 @@ function checkSheetAlign() {
     if (+m[3] !== 4 || +m[4] !== 4) fail(`${m[3]} of ${m[4]} coded sheet cards read the same through the loose read (expected 4 of 4; ca-56 deleted 2026-12-01)`);
   }
   const read = f => { try { return readFileSync(join(ROOT, f), 'utf8'); } catch { return ''; } };
-  const draw = jsFunctionBody(stripJsComments(read('app/cards-sheet.js')), 'pcSheetDraw') || '';
-  if (!/const loose = a\.card\.sheetRead === 'loose';/.test(draw) || !/loose \? pcSheetAlign\(L, model\) : pcSheetMap\(L\)/.test(draw)) fail('app/cards-sheet.js: pcSheetDraw must use pcSheetAlign only where card.sheetRead is \'loose\' (every coded sheet card keeps pcSheetMap)');
+  /* The judge is pcSheetFits (2026-12-07: shared with the console's Lyric sheets check, teacher-sheets.js); pcSheetDraw
+     asks it about its own card. */
+  const csSrc = stripJsComments(read('app/cards-sheet.js'));
+  const draw = jsFunctionBody(csSrc, 'pcSheetDraw') || '', fits = jsFunctionBody(csSrc, 'pcSheetFits') || '';
+  if (!/pcSheetFits\(a\.card, L, model\)/.test(draw) || !/const loose = card\.sheetRead === 'loose';/.test(fits) || !/loose \? pcSheetAlign\(L, model\) : pcSheetMap\(L\)/.test(fits)) fail('app/cards-sheet.js: pcSheetDraw must use pcSheetAlign only where card.sheetRead is \'loose\' (every coded sheet card keeps pcSheetMap)');
   if (!/const CA_CARD_VIEW_FIELDS = \[[^\]]*'sheetRead'/.test(stripJsComments(read('app/cards-views.js')))) fail('app/cards-views.js: CA_CARD_VIEW_FIELDS must carry sheetRead, or a Lyrics view would be read one name per change');
   if (!bad) ok(`sheet-align-test: ${m[1]} cases pass (pinned ${SHEET_ALIGN_PIN}); ${m[3]} of ${m[4]} coded sheet cards identical to pcSheetMap; pcSheetDraw reads loose only on sheetRead 'loose'`);
+}
+
+/* 1fw. TEXT SHEETS (2026-12-07, app/sheet-text.js; Jonathan: "can we make it possible for me to edit the lyrics/chord
+   sheets?"): a lyric sheet typed in Manage → Lyric sheets (teacher-sheets.js) is made into a pdf in memory and read by
+   the card's own reader. RUN by tools/sheet-text-test.mjs (Node, the whole app and the vendored pdf.js): the ids, the
+   line kinds, the pdf's offsets and lengths, the chord names read back in the text's order, the loose read's marks,
+   Windows-1252 letters, chord columns, page breaks, the shrink of a wide line, pcSheetModel with and without an edit,
+   signed in and out, and the length cap. The case count is pinned (SHEET_TEXT_PIN); `node tools/sheet-text-test.mjs
+   --breaks` turns 11 broken copies of app/sheet-text.js red. The console page itself (the seed read off each pdf, the
+   check, Save, Use the original pdf, the card drawn from an edit) is tools/sheet-edit-smoke.mjs (headless Chrome, by
+   hand). Source pins: pcSheetModel asks sheetEditGet and reads an edit one column; the console part is loaded. */
+const SHEET_TEXT_PIN = 16;
+function checkSheetText() {
+  head('1fw. Lyric sheets typed in the console: made into a pdf the card reads (sheet-text-test)');
+  let bad = 0;
+  const fail = m => { err('1fw: ' + m); TALLY.problems++; bad++; };
+  const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'sheet-text-test.mjs')], { encoding: 'utf8', timeout: 120000 });
+  const m = /sheet-text-test: (\d+) cases, (\d+) failed/.exec(r.stdout || '');
+  if (r.status !== 0 || !m) {
+    fail('tools/sheet-text-test.mjs failed (exit ' + r.status + ')' + (r.error ? ': ' + r.error.message : ''));
+    for (const l of ((r.stdout || '') + (r.stderr || '')).trim().split('\n').filter(l => /✗|Error/.test(l)).slice(0, 8)) console.log(`${C.dim}      ${l}${C.reset}`);
+  } else if (+m[1] !== SHEET_TEXT_PIN || +m[2] !== 0) fail(`sheet-text-test ran ${m[1]} cases (${m[2]} failed); pinned at ${SHEET_TEXT_PIN}. If you changed the test on purpose, re-pin SHEET_TEXT_PIN (never lower it to hide a deleted case)`);
+  const read = f => { try { return readFileSync(join(ROOT, f), 'utf8'); } catch { return ''; } };
+  const model = jsFunctionBody(stripJsComments(read('app/cards-sheet.js')), 'pcSheetModel') || '';
+  if (!/sheetEditGet\(url\)/.test(model) || !/const one = ed \? true : cols === 1/.test(model) || !/sheetTextPdf\(ed\.text\)/.test(model)) fail('app/cards-sheet.js: pcSheetModel must ask sheetEditGet(url) and draw an edit from sheetTextPdf(ed.text), read one column');
+  if (!/'teacher-sheets\.js'/.test(read('app/boot.js'))) fail('app/boot.js: TEACHER_JS_PARTS must load teacher-sheets.js (Manage → Lyric sheets)');
+  if (!bad) ok(`sheet-text-test: ${m[1]} of ${SHEET_TEXT_PIN} cases pass; pcSheetModel draws an edit from its text; the console part is loaded`);
 }
 function checkSongFilesLoader() {
   head('1dx. Song files: the loader is run (pieces, checks, device copy, two tabs, the monthly limit); the player hooks are pinned');
@@ -1282,5 +1312,5 @@ function checkBuiltSongs(ctx) {
 }
 
 export { audioInfo, newTally, privateNote, constTableEntry, checkBackingSnippets, checkSiteMadeClick, checkSongFiles,
-  checkGuitarNotes, checkBackingLoudness, checkSheetAlign, checkSongFilesLoader, checkSongFilesConsole,
+  checkGuitarNotes, checkBackingLoudness, checkSheetAlign, checkSheetText, checkSongFilesLoader, checkSongFilesConsole,
   checkSongBuilder, checkBuiltSongs };

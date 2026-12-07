@@ -53,7 +53,7 @@
      checks/style.mjs            1o 1s 1t 1t2 1fb 1t3 1aj
      checks/journey.mjs          1v 1x 1q 1z 1al 1ab 1ab3 1ab2 1ac 1aa
      checks/console.mjs          1ai 1cf 1ch 1fv 1fu
-     checks/audio.mjs            1ak 1bk 1dz 1bj 1bu 1ev 1dx 1dy 1en 1em
+     checks/audio.mjs            1ak 1bk 1dz 1bj 1bu 1ev 1fw 1dx 1dy 1en 1em
      checks/content.mjs          1am 1aq 1ar 1ar2 1as 1an 1aw 1ax 1ay 1az 1ba 1bb 1be
      checks/cards.mjs            1bf 1eb 1fe 1fc 1fj 1ft 1fm 1db 1ct 1cr2 1cr
      checks/card-views.mjs       1cc 1er 1bf2 1bv
@@ -92,7 +92,7 @@ import { checkFigureDimensions, checkOrphanAssets, checkJourneyTabCards, checkTa
 import { checkConfigWriteGuard, checkRosterSkipsTrainerStub, checkSongPopularity, checkConsoleListReads,
   checkUsageCounts } from './checks/console.mjs';
 import { checkBackingSnippets, checkSiteMadeClick, checkSongFiles, checkGuitarNotes, checkBackingLoudness,
-  checkSheetAlign, checkSongFilesLoader, checkSongFilesConsole, checkSongBuilder,
+  checkSheetAlign, checkSheetText, checkSongFilesLoader, checkSongFilesConsole, checkSongBuilder,
   checkBuiltSongs } from './checks/audio.mjs';
 import { checkActivitySize, checkHappyBirthdayRhythm, checkShortResponseBudget, checkChallengeGotItBudget,
   checkDaily5Switch, checkBareWatchSteps, checkUnbalancedInlineP, checkStrumLineGaps, checkBeatsClaimMatchesTab,
@@ -390,6 +390,7 @@ function checkNeverRules(sets) {
   checkSongRequests();
   checkSongFilesLoader();
   checkSheetAlign();
+  checkSheetText();
   checkSongFilesConsole();
   checkSongBuilder();
   checkBuiltSongs(rcCtx);

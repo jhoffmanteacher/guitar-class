@@ -55,8 +55,8 @@ function renderTeacherManage(){
     const paused=cfg.paused||{}, arch=cfg.archived||{};
     const archCount=allStudentsRaw.filter(s=>arch[s.uid]).length;
     const pausedCount=allStudentsRaw.filter(s=>paused[s.uid]).length;
-    // One section at a time: these four, and `head` + the roster as Students (teacher-manage-layout.js).
-    const panes={backup:teacherBackupPanelHtml(), songs:'<div id="t-songfiles-block"></div>', built:'<div id="t-builtsongs-block"></div>', accounts:'<div id="t-access-block"></div>'};
+    // One section at a time: these five, and `head` + the roster as Students (teacher-manage-layout.js).
+    const panes={backup:teacherBackupPanelHtml(), songs:'<div id="t-songfiles-block"></div>', built:'<div id="t-builtsongs-block"></div>', sheets:'<div id="t-sheets-block"></div>', accounts:'<div id="t-access-block"></div>'};
     /* No roster yet (still loading, or the first load failed; then it is read again every minute, unless the rules
        refused it): the student list and Open everyone through are worked out from it, so neither is drawn, and the
        list's place says why. An empty roster read as "No students yet", and Open for all as "Everyone is already
@@ -91,7 +91,7 @@ function renderTeacherManage(){
         </div>
       </div>${openAll}
       <div class="tg-note"><strong>Paused</strong> students can sign in but see a "your access is paused" message instead of the site — use it for a temporary hold, then un-pause. <strong>Archived</strong> students are hidden from every dashboard view; their work is kept and comes back if you restore them. Pausing takes effect the next time that student loads the site. <strong>Period</strong> is whatever the student picked when they first signed in — set 4, 7, or CAS here to correct a wrong tap, or Auto to go back to their own answer. <strong>Open through</strong> lets one student skip ahead: every module up to the one you pick opens (all sets in the modules before it, Set 1 of the one you pick), without marking anything done. Auto removes it. Modules they've already worked in stay open either way.${CLASS_OPEN_THROUGH>1?` <strong>Class-wide:</strong> every student is already open through Module ${CLASS_OPEN_THROUGH} and starts there (CLASS_OPEN_THROUGH in config-main.js), so Auto means Module ${CLASS_OPEN_THROUGH}.`:''} This list always shows everyone, whatever the period filter above is set to.</div>`;
-    if(allStudentsRaw.length===0){ box.innerHTML=teacherManageLayoutHtml(panes, head+`<div class="t-loading">${rosterMissing?teacherRosterMissingLine():'No students yet — they’ll appear here once they sign in.'}</div>`); teacherAccessMount(); teacherSongFilesMount(); teacherBuiltSongsMount(); return; }
+    if(allStudentsRaw.length===0){ box.innerHTML=teacherManageLayoutHtml(panes, head+`<div class="t-loading">${rosterMissing?teacherRosterMissingLine():'No students yet — they’ll appear here once they sign in.'}</div>`); teacherAccessMount(); teacherSongFilesMount(); teacherBuiltSongsMount(); teacherSheetsMount(); return; }
     const nameOf=s=>(s.name||s.email||s.uid);
     const byLast=teacherManageNameBy==='last';
     const shownName=s=>{ const p=byLast&&teacherNameParts(s); return p?`${p.last}, ${p.first}`:(s.name||s.email||s.uid.slice(0,8)+'…'); };
@@ -109,7 +109,7 @@ function renderTeacherManage(){
     const perCmp=(a,b)=>(perRank(a)-perRank(b)) || (perOf(a)<perOf(b)?-1:perOf(a)>perOf(b)?1:0);
     const list=(teacherShowArchived?allStudentsRaw:allStudentsRaw.filter(s=>!arch[s.uid]))
       .sort((a,b)=>(grouped?perCmp(a,b):0)||byName(a,b));
-    if(list.length===0){ box.innerHTML=teacherManageLayoutHtml(panes, head+'<div class="t-loading">Every student is archived. Use “Show archived” to bring them back.</div>'); teacherAccessMount(); teacherSongFilesMount(); teacherBuiltSongsMount(); return; }
+    if(list.length===0){ box.innerHTML=teacherManageLayoutHtml(panes, head+'<div class="t-loading">Every student is archived. Use “Show archived” to bring them back.</div>'); teacherAccessMount(); teacherSongFilesMount(); teacherBuiltSongsMount(); teacherSheetsMount(); return; }
     const perLabel=p=>!p?'No period':p==='CAS'?'CAS':'Period '+p;
     // Object.create(null) + String(): a period the student typed as 'constructor' would read an inherited key, and the number 4 a group apart from '4'.
     const perCount=Object.create(null); list.forEach(s=>{ const k=String(teacherStudentPeriod(s)||''); perCount[k]=(perCount[k]||0)+1; });
@@ -165,7 +165,7 @@ function renderTeacherManage(){
     const keepY=box.querySelector('[data-tview="manage"]') ? window.scrollY : null;
     box.innerHTML=teacherManageLayoutHtml(panes, head+
       `<div class="tg-grid-wrap" data-tview="manage"><table class="tg-table"><thead><tr><th>Student</th><th>Period</th><th>Open through</th><th>Access</th><th>Roster</th><th>Right now</th><th><span class="sr-only">More</span></th></tr></thead><tbody>${rows}</tbody></table></div>`+summary);
-    teacherAccessMount(); teacherSongFilesMount(); teacherBuiltSongsMount();
+    teacherAccessMount(); teacherSongFilesMount(); teacherBuiltSongsMount(); teacherSheetsMount();
     if(keepY!==null) window.scrollTo({top:keepY});
   });
 }

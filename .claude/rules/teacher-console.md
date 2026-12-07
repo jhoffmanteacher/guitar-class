@@ -153,6 +153,9 @@ Moved from CLAUDE.md "Where the code lives" (2026-11-26).
     (`app/cards-sheet.js`) against the song's card, refused with a reason when it does not line up; Add stores the pdf
     through the Song files writer and writes `song.sheet` in one transaction. Also `node
     tools/song-files-console-sim.mjs`.
+- `teacher-sheets.js` (Manage → Lyric sheets, 2026-12-07: a play-along's lyric sheet edited as text, `sheetEdits/{id}`;
+  the card draws it through `app/sheet-text.js`): `node tools/sheet-edit-smoke.mjs` (headless Chrome) and `node
+  tools/sheet-text-test.mjs`; a rules change also `tools/sheet-edits-rules-test.mjs --breaks` on the emulator.
 - `teacher-remove.js` (a student's "⋯": "Start this student over…" and "Delete this student's data…"; one student,
   typed-name confirmation, a download offered first): the console's only write to `progress/{uid}` is its delete,
   `teacherRemoveDeleteProgress()`. A page the student already has open saves its old copy again (stated in the
