@@ -12,7 +12,8 @@
        songFiles doc in the store, merged by id: id, file name, size, length,
        state, and a status (TEACHER_SF_STATUS below).
      - Upload (.mp3 files from the teacher's Mac: picked, or dropped on the drop zone, many at once; and a .pdf on the
-       list, a coded card's private lyrics sheet, 2026-12-07: its length is 1, as a built song's sheet), Verify / Verify new / Re-check all, Delete.
+       list, a coded card's private lyrics sheet, 2026-12-07: its length is 1, as a built song's sheet), Verify / Verify new / Re-check all,
+       Download, Delete.
 
    MANY FILES. Picked or dropped files go up ONE AT A TIME through the same path as one file
    (teacherSfUploadOne), so each is still taken only if it is exactly a file on the list. One progress line for
@@ -55,6 +56,14 @@
    against the month with songFileCount(db, songFileCost(bytes)) (when that
    would pass the limit, it says so and reads nothing), then
    songFileReadPieces checks every piece and the SHA-256.
+
+   DOWNLOAD (2026-12-07) saves one stored file to this computer under its file name (the head's `file`, the name the
+   list gave it at upload; characters a file name cannot hold become "-"). It is offered on every row whose head is
+   'ready', and reads the song exactly as Verify does: the read is counted against the month first (refused, reading
+   nothing, when that would pass the limit), then songFileReadPieces checks every piece and the SHA-256 against the
+   STORED head (bytes, sha256), so a stray file or a draft's copy downloads too. When the head is the list's (or a built
+   song's) entry, a whole read is also a passed Verify and is remembered as one. Only the teacher console offers it,
+   and the store is read only by the accounts the rules allow; nothing is written but the month's count.
 
    REMEMBERED CHECKS. A passed Verify is kept in THIS browser (localStorage TEACHER_SF_VERIFIED_KEY: id -> { sig,
    at }), where sig is the stored head it passed against (SHA-256, size, pieces, uploadedAt). It counts only
@@ -114,7 +123,7 @@ let teacherSfReadErr = '';      // '' | a sentence
 let teacherSfReadAt = 0;
 let teacherSfReadGen = 0;       // a newer read drops an older one
 let teacherSfOpGen = 0;         // bumped as each write starts and ends: a read that overlapped one is read again
-let teacherSfBusy = '';         // '' | 'upload' | 'verify' | 'delete' | 'reset': one at a time
+let teacherSfBusy = '';         // '' | 'upload' | 'verify' | 'download' | 'delete' | 'reset': one at a time
 let teacherSfProgress = '';     // the busy line ("Uploading… 3 of 16")
 let teacherSfNote = '';         // one line after an action (plain text)
 let teacherSfOpen = true;       // the list and the upload are shown: open from the start, not behind a Show button
@@ -234,7 +243,7 @@ function teacherSfRowHtml(id){
     + `<td>${escHtml(teacherSfLen(src.durationSec))}</td>`
     + `<td>${h ? escHtml(String(h.state == null ? '—' : h.state)) : '—'}</td>`
     + `<td>${escHtml(TEACHER_SF_STATUS[st] + teacherSfOwnerText(st, id))}${chkNote ? `<div class="tg-note">${chkNote}</div>` : ''}</td>`
-    + `<td style="white-space:nowrap">${entry && h ? btn('verify', 'Verify') : ''}${h ? btn('delete', 'Delete') : ''}</td></tr>`;
+    + `<td style="white-space:nowrap">${entry && h ? btn('verify', 'Verify') : ''}${teacherSfDownloadable(h) ? btn('download', 'Download') : ''}${h ? btn('delete', 'Delete') : ''}</td></tr>`;
 }
 function teacherSfBlockHtml(){
   const busy = !!teacherSfBusy, off = busy ? ' disabled' : '';
@@ -261,7 +270,7 @@ function teacherSfBlockHtml(){
      let read can download the pieces directly. That is a school account or an outside account Jonathan allowed;
      the line says so. */
   html += `<div class="tg-note">Only school accounts, and the outside accounts you allowed, can read these files. The monthly limit counts only what the site itself downloads.</div>`;
-  html += `<div class="tg-note">The site's song recordings, kept in the class database and played only to signed-in accounts. Upload takes an .mp3 (or a lyrics sheet .pdf) from this computer only if it is exactly a file on the site's list (same size and SHA-256). Verify reads a song back the way a Chromebook does and counts against this month's downloads. A song that passed is remembered on this computer until it is uploaded again: Verify new reads only the others, Re-check all reads every song again.</div>
+  html += `<div class="tg-note">The site's song recordings, kept in the class database and played only to signed-in accounts. Upload takes an .mp3 (or a lyrics sheet .pdf) from this computer only if it is exactly a file on the site's list (same size and SHA-256). Verify reads a song back the way a Chromebook does and counts against this month's downloads. Download does the same read and saves the file to this computer under its own name. A song that passed is remembered on this computer until it is uploaded again: Verify new reads only the others, Re-check all reads every song again.</div>
       <div class="tsf-drop${teacherSfDragOver ? ' tsf-drop-over' : ''}${busy ? ' tsf-drop-busy' : ''}" data-tsf-drop>
         <div class="tsf-drop-msg">${busy && teacherSfBusy === 'upload' ? 'Uploading: wait for these files to finish before dropping more.' : teacherSfDragOver ? 'Let go to upload these files.' : 'Drop .mp3 files (or a lyrics sheet .pdf on the list) here, as many as you like. They go up one at a time.'}</div>
         <label>Or pick them: <input type="file" accept=".mp3,audio/mpeg,.pdf,application/pdf" multiple data-tsf-file${off}></label>
@@ -337,6 +346,7 @@ function teacherSfClick(e){
   if(act === 'verify-new'){ teacherSfVerifyNew(); return; }
   if(act === 'verify-all'){ teacherSfVerifyAll(); return; }
   if(act === 'verify'){ teacherSfVerify(String(id || '')); return; }
+  if(act === 'download'){ teacherSfDownload(String(id || '')); return; }
   if(act === 'delete'){ teacherSfDelete(String(id || '')); }
 }
 function teacherSfChange(e){
@@ -684,6 +694,63 @@ function teacherSfVerifyNew(){
   const ids = teacherSfUnverified();
   if(!ids.length){ teacherSfNote = `Nothing new to verify: ${all.length === 1 ? 'the song file in the store' : `all ${all.length} song files in the store`} passed a check on this computer. Re-check all reads them again.`; teacherSfPaint(); return; }
   return teacherSfVerifyIds(ids);
+}
+
+/* ── Download one file to this computer ── */
+/* A head the read can be checked against: 'ready', with a size the rules allow and a SHA-256. */
+function teacherSfDownloadable(h){
+  return !!(h && h.state === 'ready' && Number.isInteger(h.bytes) && h.bytes > 0 && h.bytes <= TEACHER_SF_MAX_BYTES && TEACHER_SF_SHA_RE.test(String(h.sha256 || '')));
+}
+/* The name the file is saved under: the head's file name, minus what a Mac, Windows or ChromeOS name cannot hold. */
+function teacherSfSaveName(id, h){
+  const ext = /\.pdf$/i.test(String((h && h.file) || '')) ? '.pdf' : '.mp3';
+  const n = String((h && h.file) || '').replace(/[\\/:*?"<>|\u0000-\u001f\u007f]+/g, '-').replace(/^[\s.]+|[\s.]+$/g, '').slice(0, 200);
+  return n || id + ext;
+}
+function teacherSfSaveFile(name, blob){
+  const a = document.createElement('a');
+  const url = URL.createObjectURL(blob);
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+async function teacherSfDownload(id){
+  if(teacherSfOtherBusy() || !id) return;
+  teacherSfStart('download');
+  teacherSfProgress = `Downloading ${id}…`; teacherSfPaint();
+  try{
+    await ensureDb();
+    const hs = await db.collection('songFiles').doc(id).get();
+    const h = hs.exists ? (hs.data() || {}) : null;
+    if(!h){ teacherSfEnd(`${id} was not downloaded: it is not in the store any more. Press Refresh.`); return; }
+    if(!teacherSfDownloadable(h)){ teacherSfEnd(`${id} was not downloaded: its upload did not finish. Upload it again.`); return; }
+    const expect = { bytes: h.bytes, sha256: h.sha256 };
+    try{ await songFileCount(db, songFileCost(h.bytes)); }
+    catch(e){
+      if(e && e.code === 'limit'){ teacherSfEnd(`${id} was not downloaded: reading it (${teacherSfMb(songFileCost(h.bytes))}) would pass this month's limit of ${teacherSfGiB(SONG_FILES_MONTH_LIMIT)}. Reset the count, or wait for next month.`); return; }
+      throw e;
+    }
+    let bytes;
+    try{
+      bytes = await songFileReadPieces(db, id, expect, f => { teacherSfProgress = `Downloading ${id}… ${Math.floor(f * 100)}%`; teacherSfPaint(); });
+    }catch(e){
+      if(e && (e.code === 'missing' || e.code === 'bad')){ teacherSfEnd(`${id} was not downloaded: the stored copy is damaged (${String(e.message || e.code)}). Upload it again.`); return; }
+      throw e;
+    }
+    const name = teacherSfSaveName(id, h);
+    const entry = teacherSfEntry(id);
+    teacherSfSaveFile(name, new Blob([bytes], { type: songFileType({ file: name }) }));
+    /* The same read as Verify, so a file that is the list's (or a built song's) has now passed one. */
+    if(entry && teacherSfHeadMatches(h, entry)){
+      const r = { ok: true, sig: teacherSfSig(h), text: `read back whole when downloaded: ${teacherSfPiecesOf(entry.bytes)} pieces and the SHA-256 match the list` };
+      teacherSfChecks.set(id, r);
+      teacherSfRemember(id, r.sig);
+    }
+    teacherSfEnd(`${name} downloaded (${teacherSfMb(h.bytes)}). Look in this computer's Downloads folder.`);
+  }catch(e){
+    teacherSfEnd(`${id} was not downloaded: ${teacherSfWhy(e)}.`);
+  }
 }
 
 /* ── Delete one song ── */

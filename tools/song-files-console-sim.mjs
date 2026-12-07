@@ -61,6 +61,12 @@
    a file not on the list and an awaiting name with one byte changed are refused and write nothing; Verify all over
    awaiting-uploaded, awaiting-not-uploaded and an ordinary uploaded entry reads back the two uploaded ones.
 
+   DOWNLOAD (2026-12-07): an uploaded row offers Download, a row not uploaded or still 'uploading' does not; clicked, it
+   saves the whole file once under the head's name (test-song.mp3, audio/mpeg, the list's SHA-256), reads every piece,
+   writes only the month's count and counts as a passed Verify; a flipped byte and one byte over the month's limit save
+   nothing (the limit reads no piece and counts nothing); a stray pdf named "a/b:c?.pdf" is checked against its stored
+   head and saved as "a-b-c-.pdf".
+
    REMEMBERED CHECKS (2026-12-03; localStorage stubbed by a Map shared by two consoles = a reload on one computer):
    before any Verify the rows read "not verified yet" and the button "Verify new (2)"; Verify new reads both and
    remembers them; after a reload the rows read "✓ verified on this computer <date>" and Verify new reads nothing and
@@ -233,7 +239,7 @@ function makeConsole(consoleSrc, store){
   els['t-grid-container'] = mkEl('t-grid-container');
   els['t-songfiles-block'] = mkEl('t-songfiles-block');
   els['t-builtsongs-block'] = mkEl('t-builtsongs-block');
-  const env = { promptAnswer: null, confirmAnswer: true, prompts: [], confirms: [], durations: new Map(), urlN: 0, audioMade: 0, win: [] };
+  const env = { promptAnswer: null, confirmAnswer: true, prompts: [], confirms: [], durations: new Map(), blobs: new Map(), saves: [], urlN: 0, audioMade: 0, win: [] };
   class Audio {
     constructor(){ this.l = {}; env.audioMade++; }
     addEventListener(t, f){ this.l[t] = f; }
@@ -247,10 +253,11 @@ function makeConsole(consoleSrc, store){
     // window listeners are counted (W21: the batch's drop guard must be gone however the batch ends)
     addEventListener(t, f){ env.win.push([t, f]); },
     removeEventListener(t, f){ const i = env.win.findIndex(x => x[0] === t && x[1] === f); if(i >= 0) env.win.splice(i, 1); },
-    URL: { createObjectURL(f){ const u = 'blob:sim/' + (++env.urlN); env.durations.set(u, f && f.__dur); return u; }, revokeObjectURL() {} },
+    URL: { createObjectURL(f){ const u = 'blob:sim/' + (++env.urlN); env.durations.set(u, f && f.__dur); env.blobs.set(u, f); return u; }, revokeObjectURL() {} },
     // The section's element exists only while the Manage HTML painted into the box holds its slot.
     document: { getElementById: id => (id === 't-songfiles-block' || id === 't-builtsongs-block') ? (els['t-grid-container']._html.includes(`id="${id}"`) ? els[id] : null) : (els[id] || null),
-      querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, createElement: () => ({ addEventListener() {}, setAttribute() {}, appendChild() {}, style: {} }),
+      querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, createElement: () => { const el = { addEventListener() {}, setAttribute() {}, appendChild() {}, style: {}, remove() {},
+        click(){ env.saves.push({ name: el.download, blob: env.blobs.get(el.href) }); } }; return el; },
       body: { appendChild() {} }, documentElement: { style: {} } },
     prompt: q => { env.prompts.push(q); return env.promptAnswer; }, confirm: q => { env.confirms.push(q); return env.confirmAnswer; }, alert() {},
     scrollY: 0, scrollTo() {},
@@ -446,6 +453,64 @@ async function runCases(consoleSrc){
     await c.run('teacherSfVerifyAll')(); await settle();
     const a = c.run('teacherSfChecks.get("test-song")') || {}, b = c.run('teacherSfChecks.get("other-song")') || {};
     ok(a.ok === true && b.ok === true && /Verified 2 of 2/.test(c.block._html), 'verify all: both songs on the list and in the store read back whole ("Verified 2 of 2")');
+  }
+  done(c);
+
+  /* DOWNLOAD (2026-12-07): a row whose head is 'ready' offers Download; it counts the month like Verify, reads every
+     piece, checks the SHA-256 against the stored head and saves the bytes under the head's file name. */
+  {
+    const rowOf = (c, id) => ((c.block._html.match(/<tr>[\s\S]*?<\/tr>/g) || []).find(r => r.includes(`<td>${id}</td>`)) || '');
+    const clickDl = async (c, id) => { const btn = { disabled: false, dataset: { tsfAct: 'download', tsfId: id } };
+      for(const fn of c.block.listeners.click || []) fn({ target: { closest: sel => sel === '[data-tsf-act]' ? btn : null } });
+      for(let i = 0; i < 3000 && c.run('teacherSfBusy'); i++) await new Promise(r => setTimeout(r, 2)); await settle(); };
+    const bytesOfBlob = async b => new Uint8Array(await b.arrayBuffer());
+    c = makeConsole(consoleSrc); register(c);
+    await uploaded(c);
+    c.run('teacherSfOpen = true; teacherSfPaint()');
+    ok(/data-tsf-act="download" data-tsf-id="test-song"/.test(rowOf(c, 'test-song')) && !/data-tsf-act="download"/.test(rowOf(c, 'other-song')),
+      'download: an uploaded row offers Download; a row not uploaded does not');
+    const cost = Math.ceil(SONG_BYTES * 4 / 3);
+    c.F.S.set('songFilesUsage/' + MONTH(), { bytes: 500 });
+    const w0 = c.F.st.writes.length, pr0 = c.F.st.pieceReads;
+    await clickDl(c, 'test-song');
+    const sv = c.env.saves;
+    const got = sv.length === 1 && sv[0].blob ? await bytesOfBlob(sv[0].blob) : null;
+    ok(sv.length === 1 && sv[0].name === 'test-song.mp3' && sv[0].blob.type === 'audio/mpeg' && got && got.length === SONG_BYTES && sha(got) === SONG_SHA,
+      `download (clicked): saves the whole file once, as "test-song.mp3", audio/mpeg, its SHA-256 the list's (${sv.length} saves, ${sv[0] && sv[0].name})`);
+    ok(c.F.st.pieceReads - pr0 === 3 && (c.F.S.get('songFilesUsage/' + MONTH()) || {}).bytes === 500 + cost
+      && c.F.st.writes.slice(w0).every(w => w.path.startsWith('songFilesUsage/')) && c.F.st.writes.length - w0 === 1,
+      `download: reads 3 pieces and its only write is the month's count, up by the cost (${c.F.st.writes.length - w0} writes)`);
+    ok(/test-song\.mp3 downloaded/.test(c.block._html) && /read back whole when downloaded/.test(rowOf(c, 'test-song')) && /✓/.test(rowOf(c, 'test-song')),
+      'download: says it downloaded and the row counts it as a passed Verify');
+
+    const p1 = c.F.S.get('songFiles/test-song/pieces/1'); const u = p1.data.u8; u[777] ^= 0x01;
+    await clickDl(c, 'test-song');
+    ok(c.env.saves.length === 1 && /was not downloaded: the stored copy is damaged/.test(c.block._html),
+      'download: one flipped byte saves nothing and says the stored copy is damaged');
+    u[777] ^= 0x01;
+
+    const LIMIT = c.run('SONG_FILES_MONTH_LIMIT');
+    c.F.S.set('songFilesUsage/' + MONTH(), { bytes: LIMIT - cost + 1 });
+    const pr1 = c.F.st.pieceReads, w1 = c.F.st.writes.length;
+    await clickDl(c, 'test-song');
+    ok(c.env.saves.length === 1 && c.F.st.pieceReads === pr1 && c.F.st.writes.length === w1 && /would pass this month's limit/.test(c.block._html),
+      'download: over the month\'s limit it reads no piece, counts nothing, saves nothing and says so');
+    c.F.S.set('songFilesUsage/' + MONTH(), { bytes: 0 });
+
+    /* a stray pdf (not on the list) under a name a computer cannot hold: saved with "-" for each bad run, as a pdf */
+    const PDF = bytesOf(4321, 5);
+    c.F.S.set('songFiles/stray-sheet', { file: 'a/b:c?.pdf', bytes: PDF.length, sha256: sha(PDF), pieces: 1, pieceBytes: PIECE, durationSec: 1, state: 'ready', uploadedAt: TS });
+    c.F.S.set('songFiles/stray-sheet/pieces/0', { i: 0, data: new FakeBytes(PDF) });
+    c.F.S.set('songFiles/half-up', { file: 'half-up.mp3', bytes: PDF.length, sha256: sha(PDF), pieces: 1, pieceBytes: PIECE, durationSec: 1, state: 'uploading', uploadedAt: TS });
+    await c.run('teacherSfLoad()'); await settle();
+    ok(/data-tsf-act="download"/.test(rowOf(c, 'stray-sheet')) && !/data-tsf-act="download"/.test(rowOf(c, 'half-up')),
+      'download: a stray file in the store offers Download; an unfinished upload does not');
+    await clickDl(c, 'stray-sheet');
+    const last = c.env.saves[c.env.saves.length - 1];
+    const lb = last && last.blob ? await bytesOfBlob(last.blob) : null;
+    ok(c.env.saves.length === 2 && last.name === 'a-b-c-.pdf' && last.blob.type === 'application/pdf' && lb && sha(lb) === sha(PDF),
+      `download: a stray pdf is checked against its stored head and saved as "a-b-c-.pdf", application/pdf (${last && last.name})`);
+    ok(c.F.st.violations.length === 0, `download: no write outside the rules' shape (${c.F.st.violations.length})`);
   }
   done(c);
 
