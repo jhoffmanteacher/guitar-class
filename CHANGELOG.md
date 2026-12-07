@@ -5,6 +5,11 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-08 — Las Mañanitas is one song
+
+- **Las Mañanitas is one card now.** The Play Along has everything: the song with the band, and under it "More practice help" with the old chord practice steps (A, E7 and D one at a time, the strum in 3, the whole song with the words) and the requinto intro and outro, each with the band.
+- The separate "A, E7 and D" card is gone. A saved link to it opens the Play Along.
+
 ## 2026-12-08 — "La Bamba" plays the real record
 
 - **The "La Bamba" Play Along (Songs → More Play Along songs) now plays Ritchie Valens' record** instead of a made-up band. It loads after you sign in, like the other records.

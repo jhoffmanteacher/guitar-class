@@ -36,7 +36,7 @@
                 steps; the rest walk step 2 and the last step (--all: every step in the Unfinished fold too, and
                 steps 1, 2 and the last elsewhere). The last step's "Got it" must fall back (the plan keeps it on the
                 full render) and match.
-     switches   ca-34's chord version (full / power) and ca-46's paths (each path picked), in Today, the Unfinished
+     switches   a Focus card's chord version (full / power; none has one since ca-34 became ca-35's help ladder, 2026-12-07) and ca-46's paths (each path picked), in Today, the Unfinished
                 fold and the Level up swap.
      audio      a tap while a snippet and a practice card's song are playing: snipStop and pcStop run during it.
      fall-backs each must render the page once and match: a new day since the render, another student, a language

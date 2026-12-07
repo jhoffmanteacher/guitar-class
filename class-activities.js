@@ -230,7 +230,9 @@
    complete either). The slides teach the rungs; the card is what students
    practise with. No practice card has a help ladder any more (Jonathan,
    2026-10-07): `steps: []`, which checks.mjs 1d allows only on a
-   `view: 'card'` activity, so "More practice help" never renders.
+   `view: 'card'` activity, so "More practice help" never renders. One
+   exception since 2026-12-07: ca-35, Las Mañanitas, keeps the steps of the
+   chord ladder it was merged with (ca-34) as its help ladder.
    Complete = the student pressed Mark complete (until 2026-11-10: every
    numbered check ticked). Shape
    (caCardBodyHtml / pcLayout in app.js; checks.mjs 1bf):
@@ -469,6 +471,11 @@
    "Bad Moon Rising" (`ca-78`) and "Highway to Hell" (`ca-79`), and Chord
    Switching Speed (`ca-80` to `ca-84`); Finger Gyms 7 to 9 for open chords (`ca-85`
    to `ca-87`, 2026-12-07); the next new activity is `ca-89`.
+   `ca-34` ("Las Mañanitas — A, E7 and D", the chord ladder) was merged into
+   `ca-35`, the Las Mañanitas Play Along, as its help ladder on 2026-12-07
+   (Jonathan: "combine the two las mananitas songs"); never reuse the id. A
+   saved link to it opens ca-35 (CA_MERGED_IDS, app/activities.js), and any
+   student who finished it keeps a harmless orphan key, as with ca-9.
 
    ORDER AND MODULE PLACEMENT LIVE ON THE CONSOLE BOARD, NOT IN THIS FILE
    (2026-09-16). config/class.activityBoard — { id -> { module, pos } },
@@ -5112,381 +5119,13 @@ window.CLASS_ACTIVITIES = [
     // No help ladder: a practice card is its checks and nothing else (Jonathan, 2026-10-07).
     steps: [],
   },
-  /* Las Mañanitas — Ariel Camacho y Los Plebes del Rancho's recording
-     (Jonathan, 2026-10-13). Built to be given to INDIVIDUAL students from
-     the console board's "Who" picker, not the whole class; since 2026-10-20
-     it is a library song, on the Songs page for everyone (see `library`
-     below). It is a Focus-view ladder, the
-     chord-change ladder: A, E7, D, the changes in 3/4, then the whole song
-     with its words. Rebuilt 2026-10-14 from Jonathan's chord sheet for the
-     Los Plebes del Rancho version (a PDF he uploaded): the song
-     uses D as well as A and E7, so the old A-and-E7-only ladder couldn't
-     reach the song. (The sheet writes Am in verse 2; the record plays A
-     there, and so does this card — see ca-35.) Lyrics and chord
-     placement come from that sheet ("fila" -> "pila", "solesito" ->
-     "solecito", accents added; "le venimos" stays as the record sings it —
-     Jonathan, 2026-10-26). The sheet's
-     second strum pattern (down-up for the first lines of each verse) is
-     left out on purpose — one strum all the way through — and so are its
-     solo (tremolo) and the fills between verse lines. The requinto (lead guitar) intro and outro
-     from the same sheet are the last two steps (Jonathan, 2026-10-14: "and
-     the lead guitar parts?"); the 0h2 hammer-on is written as two picked
-     notes, and the outro is the sheet's easier version. Same id, so
-     nobody's completion moves. Step ticks are NOT day-scoped: since
-     2026-10-01 they are saved to progress/{uid}.caSteps, keyed
-     `ca-34:<step index>`, so inserting, removing or reordering a step moves
-     every saved tick after it (the 2026-10-14 insert was harmless only
-     because the card was a few hours old) — add a new step at the end.
-     The last two steps play the record (the 'las-mananitas' snippet track,
-     2026-10-14). No video. */
-  {
-    id:    'ca-34',
-    view:  'focus',   // one step at a time — see VIEW above
-    library: true,    // on the Songs page for everyone (Jonathan, 2026-10-20: "move las mananitas from class activities to songs") — see LIBRARY above
-    songLang: 'es',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
-    added: '2026-10-20',    // the Songs page's "Date added" — see LIBRARY above
-    optional: true,   // Optional until switched to Required on the board (Jonathan, 2026-10-14) — see OPTIONAL above
-    /* Full chords / Power chords switch (Jonathan, 2026-10-16) — see
-       caView in app.js. Module 3's shapes, all in frets 5-9 so the hand
-       barely moves: A5 on the low E string, E5 and D5 on the A string. */
-    chordStart: 'power',   // opens on Power chords until the student picks (Jonathan, 2026-10-16)
-    chordVersions: {
-      power: {
-        A:  { frets: [['D', 7], ['A', 7], ['E', 5]], note: 'A5', midi: [57, 52, 45] },
-        E7: { frets: [['G', 9], ['D', 9], ['A', 7]], note: 'E5', midi: [64, 59, 52] },
-        D:  { frets: [['G', 7], ['D', 7], ['A', 5]], note: 'D5', midi: [62, 57, 50] },
-      },
-    },
-    title:    '"Las Mañanitas" - Ariel Camacho y Los Plebes del Rancho — A, E7 and D',
-    title_es: '"Las Mañanitas" - Ariel Camacho y Los Plebes del Rancho — A, E7 y D',
-    title_power:    '"Las Mañanitas" - Ariel Camacho y Los Plebes del Rancho — A5, E5 and D5',
-    title_power_es: '"Las Mañanitas" - Ariel Camacho y Los Plebes del Rancho — A5, E5 y D5',
-    intro:    'Learn A, E7 and D and a strum in 3, then play the whole song with the words.',
-    intro_es: 'Aprende A, E7 y D y un rasgueo en 3, y luego toda la canción con la letra.',
-    intro_power:    'Learn the A5, E5 and D5 power chords and a strum in 3, then play the whole song with the words.',
-    intro_power_es: 'Aprende los acordes de potencia A5, E5 y D5 y un rasgueo en 3, y luego toda la canción con la letra.',
-    steps: [
-      {
-        label:    'Practice — The A chord',
-        label_es: 'Practica — El acorde A',
-        label_power:    'Practice — The A5 power chord',
-        label_power_es: 'Practica — El acorde de potencia A5',
-        text_power: 'Pick the A5 power chord one string at a time, then strum it, no buzz, three times in a row.',
-        text_power_es: 'Toca el acorde de potencia A5 cuerda por cuerda y luego rasguéalo, sin zumbido, tres veces seguidas.',
-        text: 'Pick the A chord one string at a time, A string to high e, all ringing, three times in a row.',
-        text_es: 'Toca el acorde A cuerda por cuerda, de la cuerda La a la mi aguda, sin zumbido, tres veces seguidas.',
-        tab: {
-          caption: 'A chord · don\'t play the low E string',
-          caption_es: 'Acorde A · no toques la cuerda Mi grave',
-          caption_power:    'A5 · only the low E, A and D strings',
-          caption_power_es: 'A5 · solo las cuerdas Mi grave, La y Re',
-          notes: [
-            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] }
-          ]
-        },
-      },
-      {
-        label:    'Practice — The E7 chord',
-        label_es: 'Practica — El acorde E7',
-        label_power:    'Practice — The E5 power chord',
-        label_power_es: 'Practica — El acorde de potencia E5',
-        text_power: 'Pick the E5 power chord one string at a time, then strum it, no buzz, three times in a row.',
-        text_power_es: 'Toca el acorde de potencia E5 cuerda por cuerda y luego rasguéalo, sin zumbido, tres veces seguidas.',
-        text: 'Pick the E7 chord one string at a time, all six ringing, three times in a row.',
-        text_es: 'Toca el acorde E7 cuerda por cuerda, las seis sin zumbido, tres veces seguidas.',
-        tab: {
-          caption: 'E7 chord · all six strings',
-          caption_es: 'Acorde E7 · las seis cuerdas',
-          caption_power:    'E5 · only the A, D and G strings',
-          caption_power_es: 'E5 · solo las cuerdas La, Re y Sol',
-          notes: [
-            { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] }
-          ]
-        },
-      },
-      {
-        label:    'Practice — The D chord',
-        label_es: 'Practica — El acorde D',
-        label_power:    'Practice — The D5 power chord',
-        label_power_es: 'Practica — El acorde de potencia D5',
-        text_power: 'Pick the D5 power chord one string at a time, then strum it, no buzz, three times in a row.',
-        text_power_es: 'Toca el acorde de potencia D5 cuerda por cuerda y luego rasguéalo, sin zumbido, tres veces seguidas.',
-        text: 'Pick the D chord one string at a time, D string to high e, all ringing, three times in a row.',
-        text_es: 'Toca el acorde D cuerda por cuerda, de la cuerda Re a la mi aguda, sin zumbido, tres veces seguidas.',
-        tab: {
-          caption: 'D chord · start on the D string',
-          caption_es: 'Acorde D · empieza en la cuerda Re',
-          caption_power:    'D5 · only the A, D and G strings',
-          caption_power_es: 'D5 · solo las cuerdas La, Re y Sol',
-          notes: [
-            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66] }
-          ]
-        },
-      },
-      {
-        label:    'Practice — The strum in 3',
-        label_es: 'Practica — El rasgueo en 3',
-        text: 'Play the tab four times without stopping, loud on every 1.',
-        text_es: 'Toca la tablatura cuatro veces completa sin detenerte, fuerte en cada 1.',
-        tab: {
-          caption: '3 strums per bar · A · E7 · D · E7, then back to A',
-          caption_es: '3 rasgueos por compás · A · E7 · D · E7, y vuelve a A',
-          caption_power:    '3 strums per bar · A5 · E5 · D5 · E5, then back to A5',
-          caption_power_es: '3 rasgueos por compás · A5 · E5 · D5 · E5, y vuelve a A5',
-          notes: [
-            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] },
-            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] },
-            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] },
-            { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
-            { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
-            { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
-            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66] },
-            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66] },
-            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66] },
-            { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
-            { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
-            { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] }
-          ]
-        },
-      },
-      {
-        label:    'Practice — The whole song',
-        label_es: 'Practica — Toda la canción',
-        text: 'Play both verses and both choruses without stopping, 3 strums a bar, loud on 1.',
-        text_es: 'Toca las dos estrofas y los dos coros sin detenerte, 3 rasgueos por compás, fuerte en el 1.',
-        tab: {
-          caption: 'Las Mañanitas · the chord in [ ] starts on the next word',
-          caption_es: 'Las Mañanitas · el acorde entre [ ] empieza en la palabra siguiente',
-          phrases: [
-          { label: 'Verse 1 · [A] Qué linda está la mañana, en que vengo a [E7] saludarte',
-            label_es: 'Estrofa 1 · [A] Qué linda está la mañana, en que vengo a [E7] saludarte',
-            notes: [
-              { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] },
-              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] }
-            ] },
-          { label: '[E7] Venimos todos con gusto y [D] placer a [E7] felici[A]tarte',
-            label_es: '[E7] Venimos todos con gusto y [D] placer a [E7] felici[A]tarte',
-            notes: [
-              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
-              { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66] },
-              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
-              { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] }
-            ] },
-          { label: '[A] El día en que tú naciste nacieron todas las [E7] flores',
-            label_es: '[A] El día en que tú naciste nacieron todas las [E7] flores',
-            notes: [
-              { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] },
-              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] }
-            ] },
-          { label: 'Y [E7] en la pila del bautizo can[D]taron los [E7] rui[A]señores',
-            label_es: 'Y [E7] en la pila del bautizo can[D]taron los [E7] rui[A]señores',
-            notes: [
-              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
-              { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66] },
-              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
-              { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] }
-            ] },
-          { label: 'Chorus · [E7] Ya viene amaneciendo, ya la [D] luz del día nos dio',
-            label_es: 'Coro · [E7] Ya viene amaneciendo, ya la [D] luz del día nos dio',
-            notes: [
-              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
-              { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66] }
-            ] },
-          { label: 'Le[A]vántate de mañana, mira [E7] que ya amane[A]ció',
-            label_es: 'Le[A]vántate de mañana, mira [E7] que ya amane[A]ció',
-            notes: [
-              { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] },
-              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
-              { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] }
-            ] },
-          { label: 'Verse 2 · [A] Quisiera ser un San Juan, quisiera ser un San [E7] Pedro',
-            label_es: 'Estrofa 2 · [A] Quisiera ser un San Juan, quisiera ser un San [E7] Pedro',
-            notes: [
-              { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] },
-              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] }
-            ] },
-          { label: '[E7] Para venirte a cantar con la [D] música [E7] del [A] cielo',
-            label_es: '[E7] Para venirte a cantar con la [D] música [E7] del [A] cielo',
-            notes: [
-              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
-              { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66] },
-              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
-              { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] }
-            ] },
-          { label: '[A] Quisiera ser solecito para entrar por tu [E7] ventana',
-            label_es: '[A] Quisiera ser solecito para entrar por tu [E7] ventana',
-            notes: [
-              { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] },
-              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] }
-            ] },
-          { label: 'Y [E7] darte los buenos días, acostadita en tu [A] cama',
-            label_es: 'Y [E7] darte los buenos días, acostadita en tu [A] cama',
-            notes: [
-              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
-              { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] }
-            ] },
-          { label: 'Chorus · [E7] Con jazmines y flores este [D] día voy a adornar',
-            label_es: 'Coro · [E7] Con jazmines y flores este [D] día voy a adornar',
-            notes: [
-              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
-              { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66] }
-            ] },
-          { label: 'Hoy por [A] ser tu cumpleaños le [E7] venimos a can[A]tar',
-            label_es: 'Hoy por [A] ser tu cumpleaños le [E7] venimos a can[A]tar',
-            notes: [
-              { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] },
-              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
-              { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] }
-            ] }
-          ]
-        },
-      },
-      {
-        label:    'Practice — The intro on requinto (lead guitar)',
-        label_es: 'Practica — La intro en el requinto (guitarra líder)',
-        text: 'Play the whole intro without stopping, at any speed, picking both notes of each pair together.',
-        text_es: 'Toca toda la intro sin detenerte, a cualquier velocidad, con las dos notas de cada par juntas.',
-        tab: {
-          caption: 'Intro · requinto',
-          caption_es: 'Intro · requinto',
-          notes: [
-            { frets: [['e', 0], ['B', 0]], note: 'B/E', midi: [64, 59] },
-            { frets: [['e', 0], ['B', 0]], note: 'B/E', midi: [64, 59] },
-            { string: 'G', fret: 2, note: 'A', midi: 57 },
-            { string: 'G', fret: 1, note: 'G#', midi: 56 },
-            { string: 'G', fret: 1, note: 'G#', midi: 56 },
-            { string: 'D', fret: 4, note: 'F#', midi: 54 },
-            { string: 'G', fret: 1, note: 'G#', midi: 56 },
-            { string: 'G', fret: 1, note: 'G#', midi: 56 },
-            { string: 'G', fret: 2, note: 'A', midi: 57 },
-            { frets: [['e', 0], ['B', 0]], note: 'B/E', midi: [64, 59] },
-            { string: 'B', fret: 2, note: 'C#', midi: 61 },
-            { frets: [['e', 0], ['B', 0]], note: 'B/E', midi: [64, 59] },
-            { frets: [['e', 0], ['B', 0]], note: 'B/E', midi: [64, 59] },
-            { frets: [['e', 0], ['B', 0]], note: 'B/E', midi: [64, 59] },
-            { frets: [['e', 0], ['B', 0]], note: 'B/E', midi: [64, 59] },
-            { frets: [['e', 0], ['B', 2]], note: 'C#/E', midi: [64, 61] },
-            { frets: [['e', 2], ['B', 3]], note: 'D/F#', midi: [66, 62] },
-            { frets: [['e', 2], ['B', 3]], note: 'D/F#', midi: [66, 62] },
-            { frets: [['e', 4], ['B', 5]], note: 'E/G#', midi: [68, 64] },
-            { frets: [['e', 4], ['B', 5]], note: 'E/G#', midi: [68, 64] },
-            { frets: [['e', 2], ['B', 3]], note: 'D/F#', midi: [66, 62] },
-            { string: 'B', fret: 2, note: 'C#', midi: 61 },
-            { string: 'B', fret: 3, note: 'D', midi: 62 },
-            { string: 'B', fret: 3, note: 'D', midi: 62 },
-            { string: 'B', fret: 2, note: 'C#', midi: 61 },
-            { string: 'B', fret: 3, note: 'D', midi: 62 },
-            { string: 'B', fret: 2, note: 'C#', midi: 61 },
-            { string: 'B', fret: 3, note: 'D', midi: 62 },
-            { string: 'e', fret: 0, note: 'E', midi: 64 },
-            { string: 'e', fret: 2, note: 'F#', midi: 66 },
-            { string: 'e', fret: 0, note: 'E', midi: 64 },
-            { string: 'B', fret: 3, note: 'D', midi: 62 },
-            { string: 'B', fret: 2, note: 'C#', midi: 61 },
-            { string: 'B', fret: 0, note: 'B', midi: 59 },
-            { string: 'G', fret: 2, note: 'A', midi: 57 },
-            { string: 'G', fret: 2, note: 'A', midi: 57 },
-            { string: 'G', fret: 1, note: 'G#', midi: 56 },
-            { string: 'G', fret: 2, note: 'A', midi: 57 },
-            { string: 'G', fret: 2, note: 'A', midi: 57 },
-            { string: 'G', fret: 2, note: 'A', midi: 57 },
-            { string: 'G', fret: 1, note: 'G#', midi: 56 },
-            { string: 'G', fret: 2, note: 'A', midi: 57 },
-            { frets: [['e', 0], ['B', 0]], note: 'B/E', midi: [64, 59] },
-            { frets: [['e', 0], ['B', 2]], note: 'C#/E', midi: [64, 61] },
-            { frets: [['e', 0], ['B', 2]], note: 'C#/E', midi: [64, 61] },
-            { frets: [['e', 0], ['B', 2]], note: 'C#/E', midi: [64, 61] },
-            { frets: [['e', 4], ['B', 5]], note: 'E/G#', midi: [68, 64] },
-            { frets: [['e', 2], ['B', 3]], note: 'D/F#', midi: [66, 62] },
-            { frets: [['e', 0], ['B', 2]], note: 'C#/E', midi: [64, 61] },
-            { frets: [['e', 2], ['B', 3]], note: 'D/F#', midi: [66, 62] },
-            { frets: [['e', 0], ['B', 2]], note: 'C#/E', midi: [64, 61] },
-            { frets: [['e', 0], ['B', 0]], note: 'B/E', midi: [64, 59] },
-            { frets: [['e', 0], ['B', 2]], note: 'C#/E', midi: [64, 61] },
-            { frets: [['e', 0], ['B', 0]], note: 'B/E', midi: [64, 59] },
-            { string: 'G', fret: 2, note: 'A', midi: 57 },
-            { string: 'G', fret: 2, note: 'A', midi: 57 },
-            { string: 'G', fret: 1, note: 'G#', midi: 56 },
-            { string: 'D', fret: 4, note: 'F#', midi: 54 },
-            { string: 'D', fret: 2, note: 'E', midi: 52 },
-            { string: 'D', fret: 0, note: 'D', midi: 50 },
-            { string: 'A', fret: 4, note: 'C#', midi: 49 },
-            { string: 'A', fret: 2, note: 'B', midi: 47 },
-            { string: 'A', fret: 0, note: 'A', midi: 45 },
-            { string: 'D', fret: 4, note: 'F#', midi: 54 },
-            { string: 'G', fret: 0, note: 'G', midi: 55 },
-            { string: 'G', fret: 2, note: 'A', midi: 57 },
-            { string: 'G', fret: 4, note: 'B', midi: 59 },
-            { string: 'G', fret: 2, note: 'A', midi: 57 },
-            { string: 'G', fret: 0, note: 'G', midi: 55 },
-            { string: 'G', fret: 4, note: 'B', midi: 59 },
-            { string: 'G', fret: 2, note: 'A', midi: 57 },
-            { string: 'G', fret: 0, note: 'G', midi: 55 },
-            { string: 'D', fret: 4, note: 'F#', midi: 54 },
-            { string: 'D', fret: 2, note: 'E', midi: 52 },
-            { string: 'D', fret: 0, note: 'D', midi: 50 },
-            { string: 'D', fret: 4, note: 'F#', midi: 54 },
-            { string: 'G', fret: 2, note: 'A', midi: 57 },
-            { string: 'B', fret: 2, note: 'C#', midi: 61 },
-            { string: 'G', fret: 4, note: 'B', midi: 59 },
-            { string: 'G', fret: 2, note: 'A', midi: 57 },
-            { string: 'D', fret: 4, note: 'F#', midi: 54 },
-            { string: 'D', fret: 3, note: 'F', midi: 53 },
-            { string: 'D', fret: 3, note: 'F', midi: 53 },
-            { string: 'D', fret: 2, note: 'E', midi: 52 },
-            { string: 'D', fret: 2, note: 'E', midi: 52 },
-            { string: 'D', fret: 0, note: 'D', midi: 50 },
-            { string: 'B', fret: 6, note: 'F', midi: 65 },
-            { string: 'B', fret: 6, note: 'F', midi: 65 },
-            { string: 'G', fret: 7, note: 'D', midi: 62 },
-            { string: 'B', fret: 6, note: 'F', midi: 65 },
-            { string: 'B', fret: 6, note: 'F', midi: 65 },
-            { string: 'B', fret: 6, note: 'F', midi: 65 },
-            { string: 'G', fret: 7, note: 'D', midi: 62 }
-          ]
-        },
-        snippet: { track: 'las-mananitas', fromBar: 1, bars: 10,
-                   label:    'The intro, with the band',
-                   label_es: 'La intro, con la banda' },
-      },
-      {
-        label:    'Practice — The outro on requinto (lead guitar)',
-        label_es: 'Practica — El final en el requinto (guitarra líder)',
-        text: 'Play the outro twice in a row, sliding up the neck without lifting, and let the last chord ring.',
-        text_es: 'Toca el final dos veces seguidas, deslizando sin levantar los dedos, y deja sonar el último acorde.',
-        tab: {
-          caption: 'Outro · requinto · slide up to frets 12 and 14',
-          caption_es: 'Final · requinto · desliza a los trastes 12 y 14',
-          notes: [
-            { frets: [['e', 0], ['B', 2]], note: 'C#/E', midi: [64, 61] },
-            { frets: [['e', 0], ['B', 2]], note: 'C#/E', midi: [64, 61] },
-            { frets: [['e', 0], ['B', 2]], note: 'C#/E', midi: [64, 61] },
-            { frets: [['e', 2], ['B', 3]], note: 'D/F#', midi: [66, 62] },
-            { frets: [['e', 2], ['B', 3]], note: 'D/F#', midi: [66, 62] },
-            { frets: [['e', 2], ['B', 3]], note: 'D/F#', midi: [66, 62] },
-            { frets: [['e', 4], ['B', 5]], note: 'E/G#', midi: [68, 64] },
-            { frets: [['e', 4], ['B', 5]], note: 'E/G#', midi: [68, 64] },
-            { frets: [['e', 4], ['B', 5]], note: 'E/G#', midi: [68, 64] },
-            { frets: [['e', 5], ['B', 7]], note: 'F#/A', midi: [69, 66] },
-            { frets: [['e', 5], ['B', 7]], note: 'F#/A', midi: [69, 66] },
-            { frets: [['e', 5], ['B', 7]], note: 'F#/A', midi: [69, 66] },
-            { frets: [['e', 12], ['B', 14]], note: 'C#/E', midi: [76, 73] },
-            { frets: [['e', 12], ['B', 14]], note: 'C#/E', midi: [76, 73] },
-            { frets: [['e', 9], ['B', 10], ['G', 9]], note: 'E/A/C#', midi: [73, 69, 64] }
-          ]
-        },
-        snippet: { track: 'las-mananitas', fromBar: 105, bars: 3,
-                   label:    'The end, with the band',
-                   label_es: 'El final, con la banda' },
-      },
-    ],
-  },
   /* Las Mañanitas — Play Along (Jonathan, 2026-10-14: "can you add play
      along with the song too?", then the record itself). A whole-song card on
      the RECORD (track 'las-mananitas' in app.js — its comment has how the
      bars were found). Verse 1 to the last chorus, bars 11-104: bar 11 is the
      last intro bar, so the pickup "Qué" is heard; the intro and the outro
-     are the requinto's, and ca-34 teaches those with their own snippets.
+     are the requinto's, and the help ladder's last two steps teach those
+     with their own snippets.
      ONE COLUMN PER CHORD, not per strum — a column's `beats` is how long the
      band holds that chord (15 = five bars), and the chord grid's directions
      tell the student to strum the way the record does until the next
@@ -5499,8 +5138,18 @@ window.CLASS_ACTIVITIES = [
      E7" bars (23, 42, 78) are one beat of D and two of E7, which is what
      the record plays on "pla-cer a fe-li-ci-", "can-ta-ron los rui-" and
      "mú-si-ca del". Verse 2 is A, not the chord sheet's Am. Built for the
-     same individual students as ca-34 (the board's Who picker); since
-     2026-10-20 a library song, on the Songs page for everyone (`library`). */
+     same individual students as the chord ladder ca-34 (the board's Who
+     picker); since 2026-10-20 a library song, on the Songs page for everyone
+     (`library`). Since 2026-12-07 the ONE Las Mañanitas card: ca-34's steps
+     are its help ladder (`steps`, below) and ca-34 is retired.
+     The words and chord places (the help ladder's whole-song step, and the
+     rows here) come from Jonathan's chord sheet for the Los Plebes del
+     Rancho version ("fila" -> "pila", "solesito" -> "solecito", accents
+     added; "le venimos" stays as the record sings it — Jonathan,
+     2026-10-26). The sheet's second strum pattern and its fills between
+     verse lines are left out on purpose; the 0h2 hammer-on in the intro is
+     written as two picked notes, and the outro is the sheet's easier
+     version. */
   {
     id:    'ca-35',
     view:  'card',    // one screen: Play song + tab + checks — see CARD above
@@ -5830,8 +5479,327 @@ window.CLASS_ACTIVITIES = [
           text_es: 'Desliza la velocidad a «Normal» y toca toda la canción con la banda mientras cantas la letra.' }
       ]
     },
-    // No help ladder: a practice card is its checks and nothing else (Jonathan, 2026-10-07).
-    steps: [],
+    /* THE HELP LADDER ("More practice help", pcHelpHtml in app/cards.js), the one practice card that keeps one
+       (Jonathan, 2026-12-07: "combine the two las mananitas songs"). These are the steps of the old chord ladder
+       ca-34 ("Las Mañanitas — A, E7 and D", retired: see RETIRED IDS), moved here whole and in order: A, E7 and D
+       one at a time, the strum in 3, the whole song with its words, then the requinto intro and outro, each of
+       those two with the band (its `snippet`, drawn in the fold since this merge). Read-only folds, no ticks, so
+       no saved progress rides on their order. Every other practice card still has `steps: []` (2026-10-07). */
+    steps: [
+      {
+        label:    'Practice — The A chord',
+        label_es: 'Practica — El acorde A',
+        label_power:    'Practice — The A5 power chord',
+        label_power_es: 'Practica — El acorde de potencia A5',
+        text_power: 'Pick the A5 power chord one string at a time, then strum it, no buzz, three times in a row.',
+        text_power_es: 'Toca el acorde de potencia A5 cuerda por cuerda y luego rasguéalo, sin zumbido, tres veces seguidas.',
+        text: 'Pick the A chord one string at a time, A string to high e, all ringing, three times in a row.',
+        text_es: 'Toca el acorde A cuerda por cuerda, de la cuerda La a la mi aguda, sin zumbido, tres veces seguidas.',
+        tab: {
+          caption: 'A chord · don\'t play the low E string',
+          caption_es: 'Acorde A · no toques la cuerda Mi grave',
+          caption_power:    'A5 · only the low E, A and D strings',
+          caption_power_es: 'A5 · solo las cuerdas Mi grave, La y Re',
+          notes: [
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] }
+          ]
+        },
+      },
+      {
+        label:    'Practice — The E7 chord',
+        label_es: 'Practica — El acorde E7',
+        label_power:    'Practice — The E5 power chord',
+        label_power_es: 'Practica — El acorde de potencia E5',
+        text_power: 'Pick the E5 power chord one string at a time, then strum it, no buzz, three times in a row.',
+        text_power_es: 'Toca el acorde de potencia E5 cuerda por cuerda y luego rasguéalo, sin zumbido, tres veces seguidas.',
+        text: 'Pick the E7 chord one string at a time, all six ringing, three times in a row.',
+        text_es: 'Toca el acorde E7 cuerda por cuerda, las seis sin zumbido, tres veces seguidas.',
+        tab: {
+          caption: 'E7 chord · all six strings',
+          caption_es: 'Acorde E7 · las seis cuerdas',
+          caption_power:    'E5 · only the A, D and G strings',
+          caption_power_es: 'E5 · solo las cuerdas La, Re y Sol',
+          notes: [
+            { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] }
+          ]
+        },
+      },
+      {
+        label:    'Practice — The D chord',
+        label_es: 'Practica — El acorde D',
+        label_power:    'Practice — The D5 power chord',
+        label_power_es: 'Practica — El acorde de potencia D5',
+        text_power: 'Pick the D5 power chord one string at a time, then strum it, no buzz, three times in a row.',
+        text_power_es: 'Toca el acorde de potencia D5 cuerda por cuerda y luego rasguéalo, sin zumbido, tres veces seguidas.',
+        text: 'Pick the D chord one string at a time, D string to high e, all ringing, three times in a row.',
+        text_es: 'Toca el acorde D cuerda por cuerda, de la cuerda Re a la mi aguda, sin zumbido, tres veces seguidas.',
+        tab: {
+          caption: 'D chord · start on the D string',
+          caption_es: 'Acorde D · empieza en la cuerda Re',
+          caption_power:    'D5 · only the A, D and G strings',
+          caption_power_es: 'D5 · solo las cuerdas La, Re y Sol',
+          notes: [
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66] }
+          ]
+        },
+      },
+      {
+        label:    'Practice — The strum in 3',
+        label_es: 'Practica — El rasgueo en 3',
+        text: 'Play the tab four times without stopping, loud on every 1.',
+        text_es: 'Toca la tablatura cuatro veces completa sin detenerte, fuerte en cada 1.',
+        tab: {
+          caption: '3 strums per bar · A · E7 · D · E7, then back to A',
+          caption_es: '3 rasgueos por compás · A · E7 · D · E7, y vuelve a A',
+          caption_power:    '3 strums per bar · A5 · E5 · D5 · E5, then back to A5',
+          caption_power_es: '3 rasgueos por compás · A5 · E5 · D5 · E5, y vuelve a A5',
+          notes: [
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] },
+            { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
+            { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
+            { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66] },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66] },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66] },
+            { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
+            { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
+            { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] }
+          ]
+        },
+      },
+      {
+        label:    'Practice — The whole song',
+        label_es: 'Practica — Toda la canción',
+        text: 'Play both verses and both choruses without stopping, 3 strums a bar, loud on 1.',
+        text_es: 'Toca las dos estrofas y los dos coros sin detenerte, 3 rasgueos por compás, fuerte en el 1.',
+        tab: {
+          caption: 'Las Mañanitas · the chord in [ ] starts on the next word',
+          caption_es: 'Las Mañanitas · el acorde entre [ ] empieza en la palabra siguiente',
+          phrases: [
+          { label: 'Verse 1 · [A] Qué linda está la mañana, en que vengo a [E7] saludarte',
+            label_es: 'Estrofa 1 · [A] Qué linda está la mañana, en que vengo a [E7] saludarte',
+            notes: [
+              { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] },
+              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] }
+            ] },
+          { label: '[E7] Venimos todos con gusto y [D] placer a [E7] felici[A]tarte',
+            label_es: '[E7] Venimos todos con gusto y [D] placer a [E7] felici[A]tarte',
+            notes: [
+              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
+              { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66] },
+              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
+              { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] }
+            ] },
+          { label: '[A] El día en que tú naciste nacieron todas las [E7] flores',
+            label_es: '[A] El día en que tú naciste nacieron todas las [E7] flores',
+            notes: [
+              { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] },
+              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] }
+            ] },
+          { label: 'Y [E7] en la pila del bautizo can[D]taron los [E7] rui[A]señores',
+            label_es: 'Y [E7] en la pila del bautizo can[D]taron los [E7] rui[A]señores',
+            notes: [
+              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
+              { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66] },
+              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
+              { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] }
+            ] },
+          { label: 'Chorus · [E7] Ya viene amaneciendo, ya la [D] luz del día nos dio',
+            label_es: 'Coro · [E7] Ya viene amaneciendo, ya la [D] luz del día nos dio',
+            notes: [
+              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
+              { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66] }
+            ] },
+          { label: 'Le[A]vántate de mañana, mira [E7] que ya amane[A]ció',
+            label_es: 'Le[A]vántate de mañana, mira [E7] que ya amane[A]ció',
+            notes: [
+              { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] },
+              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
+              { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] }
+            ] },
+          { label: 'Verse 2 · [A] Quisiera ser un San Juan, quisiera ser un San [E7] Pedro',
+            label_es: 'Estrofa 2 · [A] Quisiera ser un San Juan, quisiera ser un San [E7] Pedro',
+            notes: [
+              { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] },
+              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] }
+            ] },
+          { label: '[E7] Para venirte a cantar con la [D] música [E7] del [A] cielo',
+            label_es: '[E7] Para venirte a cantar con la [D] música [E7] del [A] cielo',
+            notes: [
+              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
+              { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66] },
+              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
+              { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] }
+            ] },
+          { label: '[A] Quisiera ser solecito para entrar por tu [E7] ventana',
+            label_es: '[A] Quisiera ser solecito para entrar por tu [E7] ventana',
+            notes: [
+              { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] },
+              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] }
+            ] },
+          { label: 'Y [E7] darte los buenos días, acostadita en tu [A] cama',
+            label_es: 'Y [E7] darte los buenos días, acostadita en tu [A] cama',
+            notes: [
+              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
+              { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] }
+            ] },
+          { label: 'Chorus · [E7] Con jazmines y flores este [D] día voy a adornar',
+            label_es: 'Coro · [E7] Con jazmines y flores este [D] día voy a adornar',
+            notes: [
+              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
+              { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66] }
+            ] },
+          { label: 'Hoy por [A] ser tu cumpleaños le [E7] venimos a can[A]tar',
+            label_es: 'Hoy por [A] ser tu cumpleaños le [E7] venimos a can[A]tar',
+            notes: [
+              { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] },
+              { frets: [['E', 0], ['A', 2], ['D', 0], ['G', 1], ['B', 0], ['e', 0]], note: 'E7', midi: [40, 47, 50, 56, 59, 64] },
+              { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] }
+            ] }
+          ]
+        },
+      },
+      {
+        label:    'Practice — The intro on requinto (lead guitar)',
+        label_es: 'Practica — La intro en el requinto (guitarra líder)',
+        text: 'Play the whole intro without stopping, at any speed, picking both notes of each pair together.',
+        text_es: 'Toca toda la intro sin detenerte, a cualquier velocidad, con las dos notas de cada par juntas.',
+        tab: {
+          caption: 'Intro · requinto',
+          caption_es: 'Intro · requinto',
+          notes: [
+            { frets: [['e', 0], ['B', 0]], note: 'B/E', midi: [64, 59] },
+            { frets: [['e', 0], ['B', 0]], note: 'B/E', midi: [64, 59] },
+            { string: 'G', fret: 2, note: 'A', midi: 57 },
+            { string: 'G', fret: 1, note: 'G#', midi: 56 },
+            { string: 'G', fret: 1, note: 'G#', midi: 56 },
+            { string: 'D', fret: 4, note: 'F#', midi: 54 },
+            { string: 'G', fret: 1, note: 'G#', midi: 56 },
+            { string: 'G', fret: 1, note: 'G#', midi: 56 },
+            { string: 'G', fret: 2, note: 'A', midi: 57 },
+            { frets: [['e', 0], ['B', 0]], note: 'B/E', midi: [64, 59] },
+            { string: 'B', fret: 2, note: 'C#', midi: 61 },
+            { frets: [['e', 0], ['B', 0]], note: 'B/E', midi: [64, 59] },
+            { frets: [['e', 0], ['B', 0]], note: 'B/E', midi: [64, 59] },
+            { frets: [['e', 0], ['B', 0]], note: 'B/E', midi: [64, 59] },
+            { frets: [['e', 0], ['B', 0]], note: 'B/E', midi: [64, 59] },
+            { frets: [['e', 0], ['B', 2]], note: 'C#/E', midi: [64, 61] },
+            { frets: [['e', 2], ['B', 3]], note: 'D/F#', midi: [66, 62] },
+            { frets: [['e', 2], ['B', 3]], note: 'D/F#', midi: [66, 62] },
+            { frets: [['e', 4], ['B', 5]], note: 'E/G#', midi: [68, 64] },
+            { frets: [['e', 4], ['B', 5]], note: 'E/G#', midi: [68, 64] },
+            { frets: [['e', 2], ['B', 3]], note: 'D/F#', midi: [66, 62] },
+            { string: 'B', fret: 2, note: 'C#', midi: 61 },
+            { string: 'B', fret: 3, note: 'D', midi: 62 },
+            { string: 'B', fret: 3, note: 'D', midi: 62 },
+            { string: 'B', fret: 2, note: 'C#', midi: 61 },
+            { string: 'B', fret: 3, note: 'D', midi: 62 },
+            { string: 'B', fret: 2, note: 'C#', midi: 61 },
+            { string: 'B', fret: 3, note: 'D', midi: 62 },
+            { string: 'e', fret: 0, note: 'E', midi: 64 },
+            { string: 'e', fret: 2, note: 'F#', midi: 66 },
+            { string: 'e', fret: 0, note: 'E', midi: 64 },
+            { string: 'B', fret: 3, note: 'D', midi: 62 },
+            { string: 'B', fret: 2, note: 'C#', midi: 61 },
+            { string: 'B', fret: 0, note: 'B', midi: 59 },
+            { string: 'G', fret: 2, note: 'A', midi: 57 },
+            { string: 'G', fret: 2, note: 'A', midi: 57 },
+            { string: 'G', fret: 1, note: 'G#', midi: 56 },
+            { string: 'G', fret: 2, note: 'A', midi: 57 },
+            { string: 'G', fret: 2, note: 'A', midi: 57 },
+            { string: 'G', fret: 2, note: 'A', midi: 57 },
+            { string: 'G', fret: 1, note: 'G#', midi: 56 },
+            { string: 'G', fret: 2, note: 'A', midi: 57 },
+            { frets: [['e', 0], ['B', 0]], note: 'B/E', midi: [64, 59] },
+            { frets: [['e', 0], ['B', 2]], note: 'C#/E', midi: [64, 61] },
+            { frets: [['e', 0], ['B', 2]], note: 'C#/E', midi: [64, 61] },
+            { frets: [['e', 0], ['B', 2]], note: 'C#/E', midi: [64, 61] },
+            { frets: [['e', 4], ['B', 5]], note: 'E/G#', midi: [68, 64] },
+            { frets: [['e', 2], ['B', 3]], note: 'D/F#', midi: [66, 62] },
+            { frets: [['e', 0], ['B', 2]], note: 'C#/E', midi: [64, 61] },
+            { frets: [['e', 2], ['B', 3]], note: 'D/F#', midi: [66, 62] },
+            { frets: [['e', 0], ['B', 2]], note: 'C#/E', midi: [64, 61] },
+            { frets: [['e', 0], ['B', 0]], note: 'B/E', midi: [64, 59] },
+            { frets: [['e', 0], ['B', 2]], note: 'C#/E', midi: [64, 61] },
+            { frets: [['e', 0], ['B', 0]], note: 'B/E', midi: [64, 59] },
+            { string: 'G', fret: 2, note: 'A', midi: 57 },
+            { string: 'G', fret: 2, note: 'A', midi: 57 },
+            { string: 'G', fret: 1, note: 'G#', midi: 56 },
+            { string: 'D', fret: 4, note: 'F#', midi: 54 },
+            { string: 'D', fret: 2, note: 'E', midi: 52 },
+            { string: 'D', fret: 0, note: 'D', midi: 50 },
+            { string: 'A', fret: 4, note: 'C#', midi: 49 },
+            { string: 'A', fret: 2, note: 'B', midi: 47 },
+            { string: 'A', fret: 0, note: 'A', midi: 45 },
+            { string: 'D', fret: 4, note: 'F#', midi: 54 },
+            { string: 'G', fret: 0, note: 'G', midi: 55 },
+            { string: 'G', fret: 2, note: 'A', midi: 57 },
+            { string: 'G', fret: 4, note: 'B', midi: 59 },
+            { string: 'G', fret: 2, note: 'A', midi: 57 },
+            { string: 'G', fret: 0, note: 'G', midi: 55 },
+            { string: 'G', fret: 4, note: 'B', midi: 59 },
+            { string: 'G', fret: 2, note: 'A', midi: 57 },
+            { string: 'G', fret: 0, note: 'G', midi: 55 },
+            { string: 'D', fret: 4, note: 'F#', midi: 54 },
+            { string: 'D', fret: 2, note: 'E', midi: 52 },
+            { string: 'D', fret: 0, note: 'D', midi: 50 },
+            { string: 'D', fret: 4, note: 'F#', midi: 54 },
+            { string: 'G', fret: 2, note: 'A', midi: 57 },
+            { string: 'B', fret: 2, note: 'C#', midi: 61 },
+            { string: 'G', fret: 4, note: 'B', midi: 59 },
+            { string: 'G', fret: 2, note: 'A', midi: 57 },
+            { string: 'D', fret: 4, note: 'F#', midi: 54 },
+            { string: 'D', fret: 3, note: 'F', midi: 53 },
+            { string: 'D', fret: 3, note: 'F', midi: 53 },
+            { string: 'D', fret: 2, note: 'E', midi: 52 },
+            { string: 'D', fret: 2, note: 'E', midi: 52 },
+            { string: 'D', fret: 0, note: 'D', midi: 50 },
+            { string: 'B', fret: 6, note: 'F', midi: 65 },
+            { string: 'B', fret: 6, note: 'F', midi: 65 },
+            { string: 'G', fret: 7, note: 'D', midi: 62 },
+            { string: 'B', fret: 6, note: 'F', midi: 65 },
+            { string: 'B', fret: 6, note: 'F', midi: 65 },
+            { string: 'B', fret: 6, note: 'F', midi: 65 },
+            { string: 'G', fret: 7, note: 'D', midi: 62 }
+          ]
+        },
+        snippet: { track: 'las-mananitas', fromBar: 1, bars: 10,
+                   label:    'The intro, with the band',
+                   label_es: 'La intro, con la banda' },
+      },
+      {
+        label:    'Practice — The outro on requinto (lead guitar)',
+        label_es: 'Practica — El final en el requinto (guitarra líder)',
+        text: 'Play the outro twice in a row, sliding up the neck without lifting, and let the last chord ring.',
+        text_es: 'Toca el final dos veces seguidas, deslizando sin levantar los dedos, y deja sonar el último acorde.',
+        tab: {
+          caption: 'Outro · requinto · slide up to frets 12 and 14',
+          caption_es: 'Final · requinto · desliza a los trastes 12 y 14',
+          notes: [
+            { frets: [['e', 0], ['B', 2]], note: 'C#/E', midi: [64, 61] },
+            { frets: [['e', 0], ['B', 2]], note: 'C#/E', midi: [64, 61] },
+            { frets: [['e', 0], ['B', 2]], note: 'C#/E', midi: [64, 61] },
+            { frets: [['e', 2], ['B', 3]], note: 'D/F#', midi: [66, 62] },
+            { frets: [['e', 2], ['B', 3]], note: 'D/F#', midi: [66, 62] },
+            { frets: [['e', 2], ['B', 3]], note: 'D/F#', midi: [66, 62] },
+            { frets: [['e', 4], ['B', 5]], note: 'E/G#', midi: [68, 64] },
+            { frets: [['e', 4], ['B', 5]], note: 'E/G#', midi: [68, 64] },
+            { frets: [['e', 4], ['B', 5]], note: 'E/G#', midi: [68, 64] },
+            { frets: [['e', 5], ['B', 7]], note: 'F#/A', midi: [69, 66] },
+            { frets: [['e', 5], ['B', 7]], note: 'F#/A', midi: [69, 66] },
+            { frets: [['e', 5], ['B', 7]], note: 'F#/A', midi: [69, 66] },
+            { frets: [['e', 12], ['B', 14]], note: 'C#/E', midi: [76, 73] },
+            { frets: [['e', 12], ['B', 14]], note: 'C#/E', midi: [76, 73] },
+            { frets: [['e', 9], ['B', 10], ['G', 9]], note: 'E/A/C#', midi: [73, 69, 64] }
+          ]
+        },
+        snippet: { track: 'las-mananitas', fromBar: 105, bars: 3,
+                   label:    'The end, with the band',
+                   label_es: 'El final, con la banda' },
+      },
+    ],
   },
   /* Madrecita Querida — Play Along (Jonathan, 2026-10-16: "build a play
      along class activity for this", then the record itself). A practice

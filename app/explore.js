@@ -403,7 +403,7 @@ async function renderSongsHub(){
    the Core songs and the Choice menu. A song list: a table, one row per SONG: a round Play Along button, the title
    ("New" for a song added in the last SONGS_LIB_NEW_DAYS days), the artist, the chords, the date added, a check once the
    card is done.
-   - One song, two cards (Las Mañanitas: the chord ladder ca-34 and the Play Along ca-35): one row. Its Play
+   - One song, two cards: one row (no song has two since 2026-12-07, when Las Mañanitas' ca-34 became ca-35's help ladder). Its Play
      Along button opens the card with a practice card (`card`), the other is a small link under the title ("Chord practice" for a
      card without one, else the part of its title after " — "). Grouped by the song's name, the title up to " — ".
    - A card with `coreTile: '<journey slug>'` (ca-58, Watchtower Strum Pattern: not a song) is not on this list: it is
