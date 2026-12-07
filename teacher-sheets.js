@@ -164,17 +164,78 @@ async function teacherSheetsJudgeAll(){
 }
 /* The text a sheet's pdf reads as (THE EDITOR: no edit yet). Read the way a card reads it (pcSheetRead with the card's
    columns): each page cut into the bands a card draws (its header, then its left column, then its right one), so the
-   chord names come out in the card's reading order. In a band, a line is the words on one baseline (pcSheetPage's
-   lines), each word at its letter column (its x over the page's usual letter width), at least one space apart; a gap
-   of more than 1.7 lines is an empty line. */
+   chord names come out in the card's reading order. The pdf's own text runs are kept, with their real widths:
+   - A words line: two runs that touch are one word when the second starts with a small letter (a pdf splits
+     "Orleans" where a chord sits over it); any other gap, or a run of spaces, is one space. Its first word keeps its
+     indent (its x over the usual letter width). A blank ("_____") a little off the line goes in it.
+   - A chord line: each name sits over the letter of the words line under it that is nearest its x (a pdf drawn in a
+     proportional font has no letter columns); with no words line under it, at its letter column. Names stay at
+     least one space apart.
+   - A gap of more than 1.7 lines is an empty line; a page number ("1 / 2") and a later page's running head (the
+     title again) are left out. */
+async function teacherSheetSeedToks(page){
+  const vp = page.getViewport({ scale: 1 });
+  const tc = await page.getTextContent();
+  const toks = [];
+  tc.items.forEach((it, n) => {
+    if(!it.str || !it.str.trim()) return;
+    const [a, b, , d, e, f] = it.transform;
+    const size = Math.hypot(a, b) || Math.abs(d) || it.height || 10;
+    const cw = it.width / it.str.length;
+    const re = /\S+/g; let m;
+    while((m = re.exec(it.str))){
+      const r = vp.convertToViewportRectangle([e + m.index * cw, f - size * 0.22, e + (m.index + m[0].length) * cw, f + size * 0.78]);
+      toks.push({ s: m[0], n, at: m.index, x0: Math.min(r[0], r[2]), x1: Math.max(r[0], r[2]), y0: Math.min(r[1], r[3]), y1: Math.max(r[1], r[3]), size });
+    }
+  });
+  return toks;
+}
+function teacherSheetSeedWords(lw, left, cw){
+  // → { t, pos }: the line's text and each letter's x (its indent's spaces at letter columns from the band's left).
+  const ind = Math.max(0, Math.min(120, Math.round((lw[0].x0 - left) / cw)));
+  let t = ' '.repeat(ind);
+  const pos = [];
+  for(let i = 0; i < ind; i++) pos.push(left + i * cw);
+  lw.forEach((w, i) => {
+    if(i){
+      const p = lw[i - 1];
+      // Touching runs are one word only when the second goes on with a small letter or a mark ("Or|leans", "child|,"):
+      // a pdf can draw "Key: Am" right after "E" with no gap, and that stays two words.
+      const touch = p.n !== w.n && w.x0 - p.x1 < Math.max(w.size, p.size) * 0.12 && !/^[A-Z0-9(\[]/.test(w.s);
+      if(!touch){ pos.push((p.x1 + w.x0) / 2); t += ' '; }
+    }
+    const lc = (w.x1 - w.x0) / w.s.length;
+    for(let k = 0; k < w.s.length; k++) pos.push(w.x0 + k * lc);
+    t += w.s;
+  });
+  return { t, pos };
+}
+function teacherSheetSeedChords(lw, left, cw, under){
+  let t = '';
+  lw.forEach(w => {
+    let col;
+    if(under && under.pos.length){
+      const P = under.pos, last = P.length - 1;
+      if(w.x0 > P[last] + cw) col = P.length + Math.max(0, Math.round((w.x0 - P[last] - cw) / cw));
+      else { col = 0; P.forEach((x, i) => { if(Math.abs(x - w.x0) < Math.abs(P[col] - w.x0)) col = i; }); }
+    } else col = Math.max(0, Math.round((w.x0 - left) / cw));
+    col = Math.min(col, 200);
+    t += t.length ? ' '.repeat(Math.max(1, col - t.length)) : ' '.repeat(col);
+    t += w.s;
+  });
+  return t;
+}
 async function teacherSheetSeed(url, one){
   const priv = typeof songFileId === 'function' ? songFileId(url) : null;
   const model = await pcSheetRead(async () => priv ? { data: await songFileLoadBytes(priv) } : url, one);
   const med = a => { const b = a.slice().sort((p, q) => p - q); return b.length ? b[Math.floor(b.length / 2)] : 0; };
+  const isChords = lw => lw.every(w => PC_SHEET_CHORD_RE.test(w.s));
+  const PAGE_NO = /^\s*(page\s*)?\d+\s*(\/|of)\s*\d+\s*$/i;
   try{
     const out = [];
-    for(const P of model.pages){
-      const words = (await pcSheetPage(P.page, one)).words;
+    let title = '';
+    for(const [pi, P] of model.pages.entries()){
+      const words = await teacherSheetSeedToks(P.page);
       const cw = med(words.filter(w => w.s.length >= 2).map(w => (w.x1 - w.x0) / w.s.length)) || 5;
       const bands = P.bands.slice().sort((p, q) => p.dy - q.dy);
       const inBand = bands.map(() => []);
@@ -185,29 +246,47 @@ async function teacherSheetSeed(url, one){
         bands.forEach((b, i) => { if(dist(b) < dist(bands[k])) k = i; });
         inBand[k].push(w);
       });
+      let pageFirst = true;
       inBand.forEach(ws => {
         if(!ws.length) return;
         const byY = new Map();
         ws.forEach(w => { const k = Math.round(w.y1); (byY.get(k) || byY.set(k, []).get(k)).push(w); });
-        const lines = [...byY.entries()].sort((p, q) => p[0] - q[0]);
-        const pitch = med(lines.slice(1).map((l, i) => l[0] - lines[i][0]));
+        let lines = [...byY.entries()].sort((p, q) => p[0] - q[0]).map(([y, lw]) => ({ y, lw }));
+        let pitch = med(lines.slice(1).map((l, i) => l.y - lines[i].y));
+        // A blank to fill in ("_____") drawn a little off the words' baseline goes in the line it sits on.
+        lines = lines.filter((L, i) => {
+          if(!L.lw.every(w => /^_+$/.test(w.s))) return true;
+          const near = lines.filter(M => M !== L && !M.lw.every(w => /^_+$/.test(w.s)) && Math.abs(M.y - L.y) < (pitch || 12) * 0.6)
+            .sort((p, q) => Math.abs(p.y - L.y) - Math.abs(q.y - L.y))[0];
+          if(!near) return true;
+          near.lw.push(...L.lw);
+          return false;
+        });
+        lines.forEach(L => L.lw.sort((p, q) => p.x0 - q.x0));
+        pitch = med(lines.slice(1).map((l, i) => l.y - lines[i].y));
         const left = Math.min(...ws.map(w => w.x0));
-        lines.forEach(([y, lw], i) => {
-          if(i && pitch > 0 && y - lines[i - 1][0] > pitch * 1.7 && out.length && out[out.length - 1] !== '') out.push('');
-          let t = '';
-          lw.sort((p, q) => p.x0 - q.x0).forEach(w => {
-            const col = Math.max(0, Math.round((w.x0 - left) / cw));
-            t += t.length ? ' '.repeat(Math.max(1, col - t.length)) : ' '.repeat(Math.min(col, 120));
-            t += w.s;
-          });
-          out.push(t);
+        const text = lines.map(L => isChords(L.lw) ? null : teacherSheetSeedWords(L.lw, left, cw));
+        lines.forEach((L, i) => {
+          let t;
+          if(text[i]) t = text[i].t;
+          else {
+            const nx = lines[i + 1], under = nx && text[i + 1] && (!pitch || nx.y - L.y <= pitch * 1.7) ? text[i + 1] : null;
+            t = teacherSheetSeedChords(L.lw, left, cw, under);
+          }
+          const flat = t.trim().replace(/\s+/g, ' ');
+          const first = pageFirst; pageFirst = false;
+          if(PAGE_NO.test(flat)) return;
+          if(pi > 0 && first && title && flat.toLowerCase().indexOf(title.toLowerCase()) === 0) return;
+          if(i && pitch > 0 && L.y - lines[i - 1].y > pitch * 1.7 && out.length && out[out.length - 1] !== '') out.push('');
+          if(!title && flat) title = flat;
+          out.push(t.replace(/\s+$/, ''));
         });
         if(out.length && out[out.length - 1] !== '') out.push('');
       });
     }
     while(out.length && out[out.length - 1] === '') out.pop();
     const first = out.findIndex(l => l.trim());
-    // The title: its words one space apart (a big font's words are far apart in letter columns).
+    // The title: its words one space apart.
     if(first >= 0 && sheetTextLines(out[first])[0].kind === 'words') out[first] = '# ' + out[first].trim().split(/\s+/).join(' ');
     return out.join('\n');
   }finally{ try{ if(model.doc) model.doc.destroy(); }catch(e){} }

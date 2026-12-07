@@ -174,6 +174,14 @@ async function main(){
     }
     ok(seeded === pub && pub >= 5, `${seeded} of ${pub} sheets in sheets/ follow their cards from the text read off their pdf`);
     await open(urls.find(u => u.indexOf('house-of-the-rising-sun') >= 0));
+    { // The read-in's words: runs a chord split are joined, gaps are one space, no page numbers or running heads.
+      const t = await js(`tsh.text`);
+      const bad = [/New Or leans/, /satis fied/, /Down {2,}in/, /^\s*\d+ \/ \d+\s*$/m, /Rising Sun · Traditional/].filter(re => re.test(t)).map(String);
+      ok(!bad.length && (t.match(/New Orleans/g) || []).length === 4 && /satisfied/.test(t), `the Rising Sun read-in: 4 "New Orleans", "satisfied", no page numbers or running head${bad.length ? ' — found ' + bad.join(', ') : ''}`);
+    }
+    await open(urls.find(u => u.indexOf('the-cure') >= 0));
+    ok(/that he _____ 'til/.test(await js(`tsh.text`)), 'the cure read-in: the blank "_____" sits in its line');
+    await open(urls.find(u => u.indexOf('house-of-the-rising-sun') >= 0));
     ok(await js(`document.documentElement.scrollWidth <= document.documentElement.clientWidth`), 'the editor: no sideways scroll at 1366x657');
     ok(await js(`document.querySelector('[data-tsh-act="save"]').disabled && /Nothing to save yet/.test(document.querySelector('[data-tsh-side]').textContent)`), 'the pdf\'s text, untouched: Save is off ("Nothing to save yet")');
     await waitFor(`document.querySelectorAll('#t-sheets-block [data-tsh-preview] canvas').length > 0`, 8000);
