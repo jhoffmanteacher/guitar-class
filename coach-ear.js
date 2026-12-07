@@ -402,12 +402,11 @@ function psRenderDone(){
    where the wording is identical; the ONLY difference is that the answer
    comes through the mic instead of through a tap.
 
-   Detection is fretLoop's, not nrLoop's: one pluck at a time, no onset
-   detector, no clock. The first frame over COACH_PITCH_GATE after silence
-   IS the pluck; readings wait out COACH_ATTACK_SKIP, are spaced ≥40ms so
-   the 3-reading consensus spans more than one analyser window, and a
-   spread under 0.6 semitones commits the median. There is no timer
-   anywhere — a student can take as long as they like on each note.
+   Detection is the one-note listeners' (coachSettlePitch with
+   coachIdleTick, as Note Hunt): one pluck at a time, the shared onset
+   detector dates each pluck, readings wait out COACH_ATTACK_SKIP and the
+   settle rule in coachSettlePitch decides the note; no clock. There is no
+   timer anywhere — a student can take as long as they like on each note.
 
    The pads are DISPLAY ONLY here (divs, not buttons): they name the note
    and its string+fret so the pattern stays on screen, they light during
