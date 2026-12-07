@@ -1001,21 +1001,45 @@ function coachTargetShare(readings, targets){
    a pull-down), which with these bars changed nothing in any room except
    costing a student who played softer after a loud note a few percent —
    the lockout a review had traced to it.
-   A known limit, measured 2026-12-07 and left as it is: "the room" includes
-   the student's OWN last note while it rings, so in a quiet room a right
-   note played about a second after the last one often fails the 2x bar
-   (Wait Mode, right notes 0.7 s apart: about 1,000-1,100 plucks for 384
-   notes; 1.0 s apart: 800-920). Leaving the student's last right note out
-   of the room level fixes most of that (with the room level floored at
-   0.9 / 0.7 / 0.5 of today's, 1.0 s apart at 20 fps: 795 / 514 / 460
-   plucks), but no rule tried could tell a new pluck from another guitar
-   playing the target over it: one other guitar at 0.6-0.9x the student's
-   level playing the target within 1.2 s of the student's last right note
-   was accepted 108 times in 768 with today's bar (96 before
-   coachIdleTick's fix below), 219 / 448 / 501 with those floors
-   (0.3-0.6x: 5, then 10 / 127 / 389). The tune.mjs rooms above could not
-   see either side: their notes come 2-3 s apart. Real takes of these
-   games would settle it.
+   The student's own last note is not "the room" (2026-12-07; COACH_OWN_MS,
+   COACH_OWN_FLOOR). In a quiet room the level just before a pluck is
+   mostly the student's OWN last note, still ringing, so a right note
+   played about a second after it often failed the 2x bar. Now, for a
+   pluck within COACH_OWN_MS of the student's last RIGHT note (a target
+   this returned, by either rule) while the room before it is no louder
+   than that note's attack, the target vote measures it against the room
+   as it was under that note, floored at COACH_OWN_FLOOR x the room now
+   (so the bar is never under 1.4x). Never for a target in the same pitch
+   class as that last right note: on a repeated note the readings are the
+   student's own note still ringing, and a knock over it would pass. A
+   wrong verdict never counts as the student's own: a neighbour's target
+   after the student's wrong note is what the 2x bar is for. The 3x bar is
+   untouched. Measured in a quiet room (scratch harnesses around the real
+   loops, paired seeds; both sides with coachIdleTick's fix below): Wait
+   Mode, plucks for 384 right notes 1.0 s apart, 922 -> 514 at 20 fps and
+   805 -> 482 at 60; 0.7 s apart 1,104 -> 716 and 1,010 -> 649.
+   Pentatonic Simon Guitar Hero, the next pad 0.6 / 0.7 / 0.9 s after the
+   last, 1,500 trials at 20 fps: 4,146 / 2,591 / 1,920 -> 3,098 / 2,109 /
+   1,653 plucks (and 1,316 -> 1,436 pads heard at 0.6 s). Knocks: no
+   change in any case tried (Simon, 6-80 ms knocks after a right note,
+   next pad repeated or not, and a knock while the pad before last rings
+   under the last: of the runs that got that far both ways, the same ones
+   ended or passed; Wait Mode within noise). The cost, accepted because
+   Jonathan chose to tune these games for a quieter room (students play
+   one at a time): another guitar playing the student's next note within
+   about a second of the student's right note passes as the student's far
+   more often (one at 0.6-0.9x the student's level, 150-1200 ms after:
+   Wait Mode 108 -> 448 of 768, Simon 306 -> 650 of 1,200 at 20 fps; at
+   0.3-0.6x, 5 -> 127 and 5 -> 278). In the louder rooms (tune.mjs's one
+   loud neighbour and classroom, in Wait Mode, 2,880 notes each): wrong
+   notes counted right stay 0 (of 960); a note credited to a student who
+   played nothing, next to one loud neighbour 14 -> 17 (10 -> 15 with
+   one more guitar playing the target), in the classroom 2 -> 0 (1 -> 4).
+   Floors 0.9 and 0.5 were measured too (Wait Mode plucks 1.0 s / 0.7 s
+   apart at 20 fps, 514 / 716 at 0.7): 0.9 gave less (795 / 1,006) and
+   moved the louder rooms by one note; 0.5 more (460 / 527) for three
+   times the classroom cost (1 -> 12). The tune.mjs rooms above are
+   unchanged: their notes come 2-3 s apart.
    `rms` is this frame's level; `floorT` (optional) is the earliest time a
    pluck may be dated, for a game that has just played its own note.
    `clarity` (optional) goes to coachPitchReadings — left out, the 0.22
@@ -1025,6 +1049,8 @@ function coachTargetShare(readings, targets){
    { attackT, lastPitchT, readings }; this adds its own fields. */
 const COACH_STANDOUT = 3;
 const COACH_STANDOUT_TARGET = 2;
+const COACH_OWN_MS = 1500;
+const COACH_OWN_FLOOR = 0.7;
 /* The onset detector the one-note listeners share. Returns true when this
    frame holds a new pluck (dated st.onsetT). `detect` false = only keep
    the smoothed levels current — callers run this on every frame they read,
@@ -1074,7 +1100,10 @@ function coachOnsetTick(st, rms, floorT, detect){
    guitar playing the student's next note soon after the student's right
    note passes as the student's a little more often (one at 0.6-0.9x the
    student's level, 150-1200 ms after: Wait Mode 96 -> 108 of 768; Simon
-   194 -> 306 of 1,200 at 20 fps, 393 -> 413 at 60 fps). */
+   194 -> 306 of 1,200 at 20 fps, 393 -> 413 at 60 fps). A second rule
+   from the same day goes further for the target vote only: the student's
+   own last right note is left out of the room level (COACH_OWN_MS, in
+   the COACH_STANDOUT comment above). */
 function coachIdleTick(st, rms, floorT){
   const now = performance.now();
   if (coachOnsetTick(st, rms, floorT, now >= (floorT || 0)) && st.needSilence){
@@ -1095,6 +1124,9 @@ function coachSettlePitch(st, targets, rms, floorT, clarity){
   } else if (rms > st.attackLvl) st.attackLvl = rms;
   const standsOut = st.attackLvl >= COACH_STANDOUT * st.preBg;
   const targetStandsOut = st.attackLvl >= COACH_STANDOUT_TARGET * st.preBg;
+  const ownRings = st.ownT != null && st.attackT - st.ownT < COACH_OWN_MS && st.preBg <= st.ownLvl;
+  const roomBg = ownRings ? Math.min(st.preBg, Math.max(st.ownBg, COACH_OWN_FLOOR * st.preBg)) : st.preBg;
+  const overRoom = st.attackLvl >= COACH_STANDOUT_TARGET * roomBg;
   const rs = coachPitchReadings(st.lastPitchT, st.attackT + COACH_ATTACK_SKIP, clarity);
   for (let k = 0; k < rs.length; k++){
     st.lastPitchT = rs[k].t;
@@ -1102,13 +1134,21 @@ function coachSettlePitch(st, targets, rms, floorT, clarity){
     st.readings.push(rs[k].midi);
     if (st.readings.length > 5) st.readings.shift();
     const r = st.readings;
-    if (targets && targetStandsOut) for (let j = 0; j < targets.length; j++){
-      if (r.filter(x => Math.abs(x - targets[j]) <= 0.6).length >= 3) return targets[j];
+    let m = null;
+    if (targets) for (let j = 0; j < targets.length && m == null; j++){
+      const sameAsOwn = st.ownMidis && st.ownMidis.some(o => (targets[j] - o) % 12 === 0);
+      if ((targetStandsOut || (overRoom && !sameAsOwn)) &&
+          r.filter(x => Math.abs(x - targets[j]) <= 0.6).length >= 3) m = targets[j];
     }
-    if (standsOut && r.length >= 4){
+    if (m == null && standsOut && r.length >= 4){
       const l4 = r.slice(-4);
-      if (Math.max.apply(null, l4) - Math.min.apply(null, l4) < 0.6) return Math.round(tunerMedian(l4));
+      if (Math.max.apply(null, l4) - Math.min.apply(null, l4) < 0.6) m = Math.round(tunerMedian(l4));
     }
+    if (m == null) continue;
+    if (targets && targets.indexOf(m) >= 0){
+      st.ownT = st.attackT; st.ownLvl = st.attackLvl; st.ownBg = roomBg; st.ownMidis = targets.slice();
+    }
+    return m;
   }
   return null;
 }

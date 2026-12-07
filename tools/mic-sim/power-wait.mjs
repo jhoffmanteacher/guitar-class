@@ -40,7 +40,7 @@ const src = readScriptArg(file);
 const constLine = n => { const m = src.match(new RegExp('^const ' + n + '\\s*=\\s*([^;]+);', 'm')); return m ? `const ${n} = ${m[1]};` : ''; };
 const consts = ['COACH_LVL_WIN', 'COACH_LVL_HOP', 'COACH_CATCHUP_MAX_MS', 'COACH_ATTACK_SKIP', 'COACH_ONSET_REFRACT',
   'CHK_ONSET_FLOOR', 'CHK_ONSET_RATIO', 'CHK_HF_FLOOR', 'CHK_HF_RATIO', 'COACH_STANDOUT', 'COACH_PITCH_GATE',
-  'COACH_STANDOUT_TARGET', 'RNW_POWER_RE', 'RNW_POWER_CLARITY'].map(constLine).join('\n');
+  'COACH_STANDOUT_TARGET', 'COACH_OWN_MS', 'COACH_OWN_FLOOR', 'RNW_POWER_RE', 'RNW_POWER_CLARITY'].map(constLine).join('\n');
 const hasTargets = src.includes('function rnwTargets(');
 const hasPower = src.includes('function rnwIsPower(');
 /* coachPowerTargets (root, 5th, octave) lives in app.js since 2026-10-30 (Note Call needs it before coach.js loads), and rnwTargets calls it.

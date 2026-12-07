@@ -65,7 +65,7 @@ const csrc = readScriptArg(coachFile), asrc = readScriptArg(appFile);
 const constLine = n => { const m = csrc.match(new RegExp('^const ' + n + '\\s*=\\s*([^;]+);', 'm')); return m ? `const ${n} = ${m[1]};` : ''; };
 const consts = ['COACH_LVL_WIN', 'COACH_LVL_HOP', 'COACH_CATCHUP_MAX_MS', 'COACH_ATTACK_SKIP', 'COACH_ONSET_REFRACT',
   'CHK_ONSET_FLOOR', 'CHK_ONSET_RATIO', 'CHK_HF_FLOOR', 'CHK_HF_RATIO', 'COACH_STANDOUT', 'COACH_PITCH_GATE',
-  'COACH_STANDOUT_TARGET', 'RNW_POWER_CLARITY'].map(constLine).join('\n');
+  'COACH_STANDOUT_TARGET', 'COACH_OWN_MS', 'COACH_OWN_FLOOR', 'RNW_POWER_CLARITY'].map(constLine).join('\n');
 const hasHelper = asrc.includes('function coachPowerTargets(');   // app.js (Note Call needs it before coach.js loads)
 const hasNcRule = asrc.includes('function ncTargets(') && asrc.includes('function ncAnswerAt(');
 const listenSrc = extract(asrc, 'ncListen');

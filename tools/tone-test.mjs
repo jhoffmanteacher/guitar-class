@@ -310,7 +310,7 @@ const PIN_LISTEN = { prompts: 40, plucks: 40, firstTry: 40, slowestMs: 400 };
   const line = n => grab(coachSrc, new RegExp(`^(?:const|let) ${n}\\b[^;]*;`, 'm'), n)[0];
   const parts = [
     ...['COACH_PITCH_GATE', 'CHK_ONSET_FLOOR', 'CHK_ONSET_RATIO', 'CHK_HF_FLOOR', 'CHK_HF_RATIO', 'COACH_ONSET_REFRACT', 'COACH_ATTACK_SKIP',
-      'COACH_LVL_WIN', 'COACH_CATCHUP_MAX_MS', 'COACH_STANDOUT', 'COACH_STANDOUT_TARGET',
+      'COACH_LVL_WIN', 'COACH_CATCHUP_MAX_MS', 'COACH_STANDOUT', 'COACH_STANDOUT_TARGET', 'COACH_OWN_MS', 'COACH_OWN_FLOOR',
       'coachHfRms', 'coachBgRms', 'coachOnsetAt', 'coachReadCtx', 'coachSmoothA', 'coachYinD'].map(line),
     /* The round is as long as this file's prompt list, whatever the site's FRET_ROUND is: a longer or shorter Note Hunt
        round is a product change, not a listening change (review, 2026-11-14). */
