@@ -216,7 +216,8 @@ export function summarize(tk){
 }
 
 /* Takes from a folder of audio (anonymized pairs). `listen` (replay-listen.mjs, takes-in.mjs): also return the Listening Coach and Note
-   Runner takes, as `listen`, from the same evaluator run; the Power Chord Switch list is the same either way. */
+   Runner takes, as `listen`, and the one-note games' takes (Note Hunt 'fret', Riff Runner's Wait Mode 'rnw', Pentatonic Simon Guitar Hero
+   'psg': onenote-summary.mjs), as `oneNote`, from the same evaluator run; the Power Chord Switch list is the same either way. */
 export function loadAudio(folder, listen){
   const tmp = join(mkdtempSync(join(tmpdir(), 'replay-takes-')), 'eval.json');
   // the evaluator names each take's file on stderr ("T01 = file.wav"): the table itself is not needed here
@@ -224,12 +225,20 @@ export function loadAudio(folder, listen){
   if (ev.status !== 0) throw new Error('eval-takes.mjs failed:\n' + ev.stderr);
   const fileOf = {};
   (ev.stderr + '\n' + ev.stdout).split('\n').forEach(l => { const m = l.match(/^(T\d+) = (.+\.wav)\s*$/i); if (m) fileOf[m[1]] = m[2]; });
-  const all = JSON.parse(readFileSync(tmp, 'utf8')).rows, chain = siteFor('base', null, false).chain, out = [], more = [];
+  const all = JSON.parse(readFileSync(tmp, 'utf8')).rows, chain = siteFor('base', null, false).chain, out = [], more = [], one = [];
   if (listen) for (const row of all.filter(r => r.kind !== 'pw')){
     const f = fileOf[row.take];
     if (!f) continue;
     const base = join(resolve(folder), f.replace(/\.wav$/i, ''));
     const raw = readFileSync(base + '.wav'), d = JSON.parse(readFileSync(base + '.json', 'utf8')), wav = readWav(base + '.wav');
+    /* the evaluator gives these no truth (teacher-mic.js micEvalRow kind 'onenote'): the audio and the game's own record only */
+    if (['fret', 'rnw', 'psg'].includes(d.mode)){
+      const srcRate = Number(d.srcSampleRate) || wav.sr;
+      one.push({ take: row.take, id: createHash('sha1').update(raw).digest('hex').slice(0, 12), day: typeof d.savedAt === 'string' ? d.savedAt.slice(0, 10) : null,
+        period: d.period == null ? null : String(d.period).slice(0, 4), chromebook: !!(row.device && row.device.chromebook), d, srcRate, kind: d.mode,
+        proc: prepare(wav, srcRate, chain) });
+      continue;
+    }
     if (d.mode !== 'coach' && d.mode !== 'nr') continue;
     const srcRate = Number(d.srcSampleRate) || wav.sr, lat = Number(d.micLatencyMs) || 0, L = row.latency || {};
     more.push({ take: row.take, id: createHash('sha1').update(raw).digest('hex').slice(0, 12), day: typeof d.savedAt === 'string' ? d.savedAt.slice(0, 10) : null,
@@ -250,7 +259,7 @@ export function loadAudio(folder, listen){
       mapMs: L.mapMs != null ? L.mapMs : L.clickLagMs != null ? lat - L.clickLagMs : 0, mapFrom: L.mapMs != null ? 'strums' : L.clickLagMs != null ? 'count-in' : 'none',
       notes: row.perNote, proc: prepare(wav, srcRate, chain) });
   }
-  return listen ? { takes: out, total: all.length, listen: more } : { takes: out, total: all.length };
+  return listen ? { takes: out, total: all.length, listen: more, oneNote: one } : { takes: out, total: all.length };
 }
 /* Takes from the summaries in the repo. */
 export function loadSummaries(dir){
