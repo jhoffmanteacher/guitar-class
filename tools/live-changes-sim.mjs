@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /* tools/live-changes-sim.mjs — "Hear the Chord Change" (live-changes.js), proved in Node on the REAL files.
    Run after any change to live-changes.js, its branches in live-quiz.js, LQ_CC_SONGS, or the sections / chords /
-   beat maps of the three songs' cards (ca-33, ca-30, ca-29; SNIPPET_TRACKS). About 1 s. Exit 1 = a case failed.
+   beat maps of the four songs' cards (ca-33, ca-30, ca-29, ca-77; SNIPPET_TRACKS). About 1 s. Exit 1 = a case failed.
 
    It loads class-activities.js, app/snippets.js, live-quiz.js and live-changes.js into one VM (DOM stubbed) and
-   checks, for EVERY section of the three songs:
+   checks, for EVERY section of the four songs:
      - the plan exists, has at least one change, every change lies inside the section, in order;
      - one press catches one change, also where two changes are closer than their windows (Sweet Child's C D G bars);
      - a student who presses 0.25 s after every change scores 1000 and is sent as a choice the rules accept;

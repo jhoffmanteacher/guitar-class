@@ -60,7 +60,10 @@ const LQ_SP_LINES = [
   { id: 'scom-solo',     label: 'Sweet Child: Solo 2',             card: 'ca-28', section: 'Solo 2' },
   { id: 'wt-pc',         label: 'Watchtower: Verse, power chords', card: 'ca-29', section: 'Verse 1', chords: true },
   { id: 'cure-chorus-pc', label: '"the cure": Chorus, power chords', card: 'ca-30', section: 'Chorus 1', chords: true },
-  { id: 'cure-refrain-pc', label: '"the cure": Refrain, power chords', card: 'ca-30', section: 'Refrain 1', chords: true }
+  { id: 'cure-refrain-pc', label: '"the cure": Refrain, power chords', card: 'ca-30', section: 'Refrain 1', chords: true },
+  /* Stand By Me (Jonathan, 2026-12-07: the Unit 4 song, "plus a few games"): the intro of its Unit 4 Play Along card,
+     open chords, the eight-bar loop once (G Em C D G: five chords to tap). */
+  { id: 'sbm-intro',     label: 'Stand By Me: Intro, open chords', card: 'ca-77', section: 'Intro', chords: true }
 ];
 const LQ_SP_LEAD = 0.9;          // s from the press to the first count-in click (the music fades out first)
 const LQ_SP_DAMP_TC = 0.025;     // a note damps the one before it (the drill's SPOT_DAMP_TC)

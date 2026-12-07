@@ -10,13 +10,17 @@
    reason it is refused and how many more), and Import.
 
    IMPORT. Jonathan drops (or picks) the song file (.json: { id, v, title, artist, audio, song }), its .mp3 and its
-   sheet, all at once, on one box (teacherBsTakeFiles sorts them by their ending; the box names what it holds). Checked
+   sheet, all at once, on one box (teacherBsTakeFiles sorts them by their ending; the box names what it holds). The
+   .mp3 is optional too (Jonathan, 2026-12-07: "upload one file only if that is all that is required"): with none
+   picked the store must already hold the song file's audio, ready and matching, or the import is refused in one line
+   ("Add its .mp3 too"), as for a lyrics sheet with no .pdf below; a song file alone re-imports a song whose files are
+   already stored. Checked
    first, before anything is written (a refused file writes nothing and says why in one line):
      - the .json reads as one object with exactly those six fields, at most 1 MB;
      - builtSongCheck(id, doc) passes; its audio id is not on SONG_FILES (the tracked list wins); no other built
        song uses that audio id with other bytes; the list has room (at most 200 songs, the rules' cap);
      - the .mp3's size and SHA-256 are the file's `audio` entry, and its length (as this browser reads it) is
-       within 0.5 s of audio.durationSec.
+       within 0.5 s of audio.durationSec (when one is picked).
    Then, in this order:
      1. the audio goes into songFiles/{audio.id} through the Song files writer (teacherSfPutFile in
         teacher-songfiles.js: head 'uploading', the pieces, stale pieces removed, head 'ready'), skipped when the
@@ -135,12 +139,12 @@ function teacherBsBlockHtml(){
       <button type="button" class="tg-seg-btn" data-tbs-act="refresh"${off}>Refresh</button></div>`;
   const lines = [teacherBsReadErr, teacherBsProgress, teacherBsNote].filter(Boolean);
   if(lines.length) html += `<div class="tg-note" role="status">${lines.map(l => `<b>${escHtml(l)}</b>`).join('<br>')}</div>`;
-  html += `<div class="tg-note">Play Along songs kept in the class database: every student sees them under Songs → More Play Along songs, with no code push. Import takes a song file (.json) and its .mp3 that Claude prepared; importing the same song again replaces it. The Song builder publishes, unpublishes and deletes them; Hidden in the Songs view takes one off students' pages.</div>
+  html += `<div class="tg-note">Play Along songs kept in the class database: every student sees them under Songs → More Play Along songs, with no code push. Import takes a song file (.json) and its .mp3 that Claude prepared (the .mp3 only when the database does not have it yet); importing the same song again replaces it. The Song builder publishes, unpublishes and deletes them; Hidden in the Songs view takes one off students' pages.</div>
       <div class="tbs-drop" data-tbs-drop>
-        <div class="tbs-drop-msg">Drop the song's files here, all at once: the song file (.json), its .mp3, and its lyrics sheet (.pdf) if it has one.</div>
+        <div class="tbs-drop-msg">Drop the song's files here, all at once: the song file (.json), plus its .mp3 and its lyrics sheet (.pdf) only if the database does not have them yet. A song file alone is enough when it does.</div>
         <input type="file" multiple accept=".json,.mp3,.pdf,application/json,audio/mpeg,application/pdf" data-tbs-file="all" aria-label="Pick the song's files"${off}>
         <div class="tbs-held">${teacherBsHeldHtml()}</div>
-        <button type="button" class="tg-seg-btn" data-tbs-act="import"${busy || !teacherBsPicked.json || !teacherBsPicked.mp3 ? ' disabled' : ''}>Import</button>
+        <button type="button" class="tg-seg-btn" data-tbs-act="import"${busy || !teacherBsPicked.json ? ' disabled' : ''}>Import</button>
         <button type="button" class="tg-seg-btn" data-tbs-act="clear"${busy || !(teacherBsPicked.json || teacherBsPicked.mp3 || teacherBsPicked.pdf) ? ' disabled' : ''}>Clear</button></div>`;
   if(!teacherBsSongs) return html;
   if(!ids.length) return html + '<div class="t-loading">No built songs yet.</div>';
@@ -172,7 +176,7 @@ function teacherBsKind(f){
 function teacherBsHeldHtml(){
   return [['json', 'Song file'], ['mp3', 'Audio'], ['pdf', 'Lyrics sheet']].map(([k, label]) => {
     const f = teacherBsPicked[k];
-    return `<div>${label}: ${f ? `<b>✓ ${escHtml(String(f.name || ''))}</b>` : k === 'pdf' ? 'none' : 'not added yet'}</div>`;
+    return `<div>${label}: ${f ? `<b>✓ ${escHtml(String(f.name || ''))}</b>` : k === 'json' ? 'not added yet' : 'none (the one in the database, if it is there)'}</div>`;
   }).join('');
 }
 function teacherBsClearPicked(){ teacherBsPicked.json = teacherBsPicked.mp3 = teacherBsPicked.pdf = null; }
@@ -279,7 +283,7 @@ function teacherBsRefuse(line){ teacherBsNote = 'Nothing was imported: ' + line;
 
 /* ── Import ── */
 async function teacherBsImport(jsonFile, mp3File, pdfFile){
-  if(teacherBsBusy || !jsonFile || !mp3File) return;
+  if(teacherBsBusy || !jsonFile) return;
   if(typeof teacherSfBusy !== 'undefined' && teacherSfBusy){ teacherBsRefuse('a Song files action is still running. Try again when it ends.'); return; }
   /* Before the BUILT SONGS rules are published the song could not be saved, and its audio would be left stored
      with no song: refused up front, nothing written. */
@@ -299,7 +303,7 @@ async function teacherBsImport(jsonFile, mp3File, pdfFile){
     if(oid !== id && o.doc && o.doc.audio && o.doc.audio.id === a.id && o.doc.audio.sha256 !== a.sha256){ teacherBsRefuse(`its audio id ${a.id} is already ${oid}'s, with other bytes.`); return; }
   }
   if(teacherBsSongs && !teacherBsSongs.has(id) && teacherBsSongs.size >= BS_MAX_SONGS){ teacherBsRefuse(`the list already holds ${BS_MAX_SONGS} songs, the most it can.`); return; }
-  if(mp3File.size !== a.bytes){ teacherBsRefuse(`the .mp3 is ${Number(mp3File.size).toLocaleString('en-US')} bytes; the song file says ${a.bytes.toLocaleString('en-US')}. Is it the .mp3 that came with it?`); return; }
+  if(mp3File && mp3File.size !== a.bytes){ teacherBsRefuse(`the .mp3 is ${Number(mp3File.size).toLocaleString('en-US')} bytes; the song file says ${a.bytes.toLocaleString('en-US')}. Is it the .mp3 that came with it?`); return; }
   /* Its lyrics sheet (see the header): the pdf picked must be song.sheet's; none picked, the store must hold it. */
   const sh = doc.song.sheet && typeof doc.song.sheet === 'object' ? doc.song.sheet : null;
   if(pdfFile && !sh){ teacherBsRefuse('a .pdf was picked, but the song file names no lyrics sheet. Press Clear and add the files without it, or add the song file that names it.'); return; }
@@ -312,16 +316,21 @@ async function teacherBsImport(jsonFile, mp3File, pdfFile){
     if(pdfFile && pdfFile.size !== sh.bytes){ teacherBsRefuse(`the .pdf is ${Number(pdfFile.size).toLocaleString('en-US')} bytes; the song file's lyrics sheet is ${sh.bytes.toLocaleString('en-US')}. Is it the .pdf that came with it?`); return; }
   }
   teacherBsStart();
-  teacherBsProgress = 'Reading the .mp3…'; teacherBsPaint();
+  teacherBsProgress = mp3File ? 'Reading the .mp3…' : 'Checking the audio in the database…'; teacherBsPaint();
   const stopped = () => teacherView !== 'manage';
   const w = { stopped, wrote: false, k: -1, n: 0, progress: line => { teacherBsProgress = line; teacherBsPaint(); } };
   let step = 'audio';
   try{
-    const buf = new Uint8Array(await mp3File.arrayBuffer());
-    const sha = sfHex(await crypto.subtle.digest('SHA-256', buf));
-    if(sha !== a.sha256){ teacherBsEnd(`Nothing was imported: the .mp3's SHA-256 (${sha.slice(0, 12)}…) is not the song file's. Is it the .mp3 that came with it?`); return; }
-    const dur = await teacherSfDuration(mp3File);
-    if(dur == null || Math.abs(dur - a.durationSec) > 0.5){ teacherBsEnd(`Nothing was imported: this browser reads the .mp3 as ${dur == null ? 'no length at all' : teacherSfLen(dur)}, the song file says ${teacherSfLen(a.durationSec)}.`); return; }
+    /* No .mp3 picked (Jonathan, 2026-12-07: "upload one file only if that is all that is required"): the store must
+       already hold the song file's audio, ready and matching (checked below, as a lyrics sheet with no .pdf is). */
+    let buf = null;
+    if(mp3File){
+      buf = new Uint8Array(await mp3File.arrayBuffer());
+      const sha = sfHex(await crypto.subtle.digest('SHA-256', buf));
+      if(sha !== a.sha256){ teacherBsEnd(`Nothing was imported: the .mp3's SHA-256 (${sha.slice(0, 12)}…) is not the song file's. Is it the .mp3 that came with it?`); return; }
+      const dur = await teacherSfDuration(mp3File);
+      if(dur == null || Math.abs(dur - a.durationSec) > 0.5){ teacherBsEnd(`Nothing was imported: this browser reads the .mp3 as ${dur == null ? 'no length at all' : teacherSfLen(dur)}, the song file says ${teacherSfLen(a.durationSec)}.`); return; }
+    }
     const entry = { file: a.id + '.mp3', bytes: a.bytes, sha256: a.sha256 };
     const sentry = sh ? { file: sh.id + '.pdf', bytes: sh.bytes, sha256: sh.sha256 } : null;
     let pbuf = null;
@@ -340,7 +349,10 @@ async function teacherBsImport(jsonFile, mp3File, pdfFile){
     }
     const hs = await db.collection('songFiles').doc(a.id).get();
     const h = hs.exists ? hs.data() || {} : null;
-    if(!teacherSfHeadMatches(h, entry)) await teacherSfPutFile(a.id, entry, buf, Math.round(a.durationSec * 100) / 100, w);
+    if(!teacherSfHeadMatches(h, entry)){
+      if(!buf){ teacherBsEnd(`Nothing was imported: the song's audio (${a.id}) is not in the database. Add its .mp3 too.`); return; }
+      await teacherSfPutFile(a.id, entry, buf, Math.round(a.durationSec * 100) / 100, w);
+    }
     if(sh && !sheetStored){ step = 'sheet'; await teacherSfPutFile(sh.id, sentry, pbuf, 1, w); }
     step = 'song';
     if(stopped()) throw 'stop';

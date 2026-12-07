@@ -12,7 +12,7 @@ import { createHash } from 'node:crypto';
 import { join, isAbsolute, relative } from 'node:path';
 import { AUDIO_BLOCK_RE } from '../sw-audio-map.mjs';
 import { readSongFiles, resolveAudio, privateId, songFilesDir, localMismatch, isAwaiting,
-  SONG_FILE_PREFIX } from '../song-files.mjs';
+  SONG_FILE_PREFIX, isSheetName, SHEET_SECONDS } from '../song-files.mjs';
 import { cpus } from 'node:os';
 import vm from 'node:vm';
 import { SONG_FILES_PIN } from '../checks.mjs';
@@ -639,6 +639,18 @@ function checkSongFiles() {
     for (const m of src.matchAll(/\bdata-(audio[a-z-]*)="([^"]*)"/g)) { usePath(m[2], `${page} data-${m[1]}`); notePublic(m[2], `${page} data-${m[1]}`); }
   }
   if (!pages) flag('read no tabs/*.html page — TAB_PAGES is empty, so the data-audio* paths were not checked');
+  /* A coded card's PRIVATE LYRIC SHEET (2026-12-07, ca-77): a `sheet: 'private:<id>'` in class-activities.js (a card's
+     or a view's) names a .pdf on the list, and a track or page path never names one (a song is an .mp3). */
+  let sheets = 0;
+  try {
+    for (const m of readFileSync(join(ROOT, 'class-activities.js'), 'utf8').matchAll(/\bsheet:\s*'(private:[^']*)'/g)) {
+      sheets++;
+      const id = privateId(m[1]);
+      if (Object.prototype.hasOwnProperty.call(list, id) && !isSheetName(list[id].file)) flag(`class-activities.js sheet "${m[1]}" names "${id}", whose file ${list[id].file} is not a .pdf`);
+      usePath(m[1], `class-activities.js sheet`);
+    }
+  } catch (e) { flag('could not read class-activities.js — ' + e.message); }
+  for (const [id, where] of used) if (isSheetName(list[id].file) && where !== 'class-activities.js sheet') flag(`${where} names "${id}", a lyric sheet (.pdf): a song path names an .mp3`);
   /* The Live In-Class Games music (teacher-livemusic.js, 2026-11-20) plays one private song on the console: its
      path is the LQM_SRC line. A file without that line fails, so this cannot go blind. */
   try {
@@ -684,7 +696,7 @@ function checkSongFiles() {
       else {
         /* The list's length too (review B R1-6): with the folder here the audio checks read the copy, without it
            (GitHub) the list's durationSec, so the two must agree or the Mac and GitHub disagree. */
-        const sec = mp3DurationSec(local);
+        const sec = isSheetName(list[id].file) ? SHEET_SECONDS : mp3DurationSec(local);   // a lyric sheet (.pdf) is listed as 1 s
         if (sec === null || Math.abs(sec - list[id].durationSec) > 0.002) flag(`SONG_FILES "${id}" durationSec is ${list[id].durationSec} s but the private folder's matching copy is ${sec === null ? 'unreadable' : sec.toFixed(3) + ' s'} by its frames — checks without the folder (GitHub) use the list's number. Re-register it with node tools/song-files.mjs --add`);
         else matches++;
       }
@@ -694,7 +706,7 @@ function checkSongFiles() {
   const unused = ids.filter(id => !used.has(id));
   if (unused.length) { warn(`1dz: on the SONG_FILES list but named by no track or page: ${unused.join(', ')}`); TALLY.warnings++; }
   const sw = ids.length - awaiting;
-  if (bad === 0) ok(`${ids.length} song file${ids.length === 1 ? '' : 's'} on the list (pinned): ${awaiting} awaiting a switch (each matches its audio/ file byte for byte and is played by a public path; no private path names one), ${sw} switched; ${paths} private path${paths === 1 ? '' : 's'} in SNIPPET_TRACKS and ${pages} Song Journey pages, every one on the list; no switched file in audio/ or AUDIO_HASHES; ${folder ? `the private folder is here: ${matches} of ${sw} switched match the list` : 'no private folder on this machine: checked from the list'}`);
+  if (bad === 0) ok(`${ids.length} song file${ids.length === 1 ? '' : 's'} on the list (pinned): ${awaiting} awaiting a switch (each matches its audio/ file byte for byte and is played by a public path; no private path names one), ${sw} switched; ${paths} private path${paths === 1 ? '' : 's'} in SNIPPET_TRACKS, ${pages} Song Journey pages and ${sheets} card lyric sheet${sheets === 1 ? '' : 's'} (a .pdf each), every one on the list; no switched file in audio/ or AUDIO_HASHES; ${folder ? `the private folder is here: ${matches} of ${sw} switched match the list` : 'no private folder on this machine: checked from the list'}`);
 }
 
 const GUITAR_NOTE_COUNT = 35;
@@ -1145,7 +1157,7 @@ function checkSongFilesLoader() {
    not run here. Since 2026-11-14 it also runs Manage → Built songs' Import
    (teacher-builtsongs.js) against the rules' BUILT SONGS shape.
    ════════════════════════════════════════════════════════════════════ */
-const SONG_FILES_CONSOLE_SIM_PIN = 144;   // 130 -> 144 (2026-12-03): REMEMBERED CHECKS, 14 cases (Verify new / Re-check all, a pass kept in this browser across a reload, a new upload elsewhere, a failed Verify, an upload here and Delete forget it, junk or blocked storage). 131 -> 130 (2026-12-01): Delete is an OK / Cancel pop-up, no typed id; the wrong-id and Cancel cases became one. 125 -> 131 (2026-11-30): Built songs one drop box (6). 115 -> 125 (2026-11-18, lyrics sheets P4): Import's optional .pdf (2), its refusals (4), Song files' sheet row and Delete refusal (2), the Lyrics column (2); 109 -> 115 (2026-11-17, private song audio step 2a): AWAITING SWITCH, 6 cases (an awaiting upload accepted, a file not on the list refused, Verify all over a mix); 88 -> 109 (W21, 2026-11-17): many files at once and the drop zone (21 cases); 57 -> 84 (2026-11-14, Song builder Part a2): Manage → Built songs' Import (27 cases); -> 88 (review round 1: before the rules are published, Delete as on main and Import refused; an Import during Delete's check); 52 -> 57 (review round 1, 2026-11-14): the paste-2 line, a Verify text escaped, a read during a write, a re-upload asked first (2)
+const SONG_FILES_CONSOLE_SIM_PIN = 149;   // 144 -> 149 (2026-12-07): one file when one is needed: a song file alone turns Import on, imports with its audio and sheet stored, is refused without its audio stored; Song files uploads a listed .pdf (length 1) and its drop takes .mp3 and .pdf. 130 -> 144 (2026-12-03): REMEMBERED CHECKS, 14 cases (Verify new / Re-check all, a pass kept in this browser across a reload, a new upload elsewhere, a failed Verify, an upload here and Delete forget it, junk or blocked storage). 131 -> 130 (2026-12-01): Delete is an OK / Cancel pop-up, no typed id; the wrong-id and Cancel cases became one. 125 -> 131 (2026-11-30): Built songs one drop box (6). 115 -> 125 (2026-11-18, lyrics sheets P4): Import's optional .pdf (2), its refusals (4), Song files' sheet row and Delete refusal (2), the Lyrics column (2); 109 -> 115 (2026-11-17, private song audio step 2a): AWAITING SWITCH, 6 cases (an awaiting upload accepted, a file not on the list refused, Verify all over a mix); 88 -> 109 (W21, 2026-11-17): many files at once and the drop zone (21 cases); 57 -> 84 (2026-11-14, Song builder Part a2): Manage → Built songs' Import (27 cases); -> 88 (review round 1: before the rules are published, Delete as on main and Import refused; an Import during Delete's check); 52 -> 57 (review round 1, 2026-11-14): the paste-2 line, a Verify text escaped, a read during a write, a re-upload asked first (2)
 function checkSongFilesConsole() {
   head('1dy. Song files in the console: upload, verify, delete and the escaping are run against the rules\' shape');
   const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'song-files-console-sim.mjs')], { encoding: 'utf8', timeout: 120000 });

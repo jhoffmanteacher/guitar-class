@@ -5,6 +5,12 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-07 — "Stand By Me": lyrics and chords, and in the games
+
+- **The "Stand By Me" Play Along opens on the lyrics with the chords over them**, and a dot follows the chord the band is playing. Press Chords to see the chord grid instead. The sheet loads after you sign in, like the song.
+- **Change Up has the "Stand By Me" chord changes.** The G – Em – C – D loop says "Stand By Me" under it, and G ↔ Em and C ↔ D are new in the 2-chord list.
+- **Live games: "Stand By Me" is in "Hear the chord change"**, and its intro is a line in "Spot the mistake".
+
 ## 2026-12-07 — "House of the Rising Sun": the whole song, with the lyrics
 
 - **The "House of the Rising Sun" play-along (Songs → More Play Along songs) is now the whole song**: the intro, six verses with the interludes between them, two solos and an ending that goes Am, Dm, Am. It now uses Dm too.

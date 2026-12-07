@@ -616,26 +616,26 @@ async function checkLiveQuizPcNameNoLeak() {
 }
 /* ════════════════════════════════════════════════════════════════════
    1ey. HEAR THE CHORD CHANGE (2026-11-20, live-changes.js): tools/live-changes-sim.mjs runs the REAL game code on
-   every section of the three songs (the chord changes from the cards and beat maps, the 0.1 s / 0.5 s windows, the
+   every section of the four songs (Stand By Me joined 2026-12-07; the chord changes from the cards and beat maps, the 0.1 s / 0.5 s windows, the
    points, the Stop, the overlap in Sweet Child's C D G bars) and one round end to end on made-up clocks (a Chromebook
    37 s off with 40-400 ms delays, its one send, the console's Reveal, no name in the public scores). About 1 s.
    ════════════════════════════════════════════════════════════════════ */
-const LIVE_CHANGES_SIM_PIN = 435;   // the sim's cases (2026-12-03: 18 console-reload re-score cases added, was 417; earlier: review B2 R2-3: a failed load tried again, each piece repaints the strip; was 415 unpinned, its always-true "paints > 0" dropped)
+const LIVE_CHANGES_SIM_PIN = 526;   // the sim's cases (2026-12-07: +91, Stand By Me's 7 sections, 13 cases each, was 435; 2026-12-03: 18 console-reload re-score cases added, was 417; earlier: review B2 R2-3: a failed load tried again, each piece repaints the strip; was 415 unpinned, its always-true "paints > 0" dropped)
 function checkLiveChanges() {
-  head('1ey. Hear the Chord Change: the real game code on every section of its three songs (tools/live-changes-sim.mjs)');
+  head('1ey. Hear the Chord Change: the real game code on every section of its four songs (tools/live-changes-sim.mjs)');
   const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'live-changes-sim.mjs')], { encoding: 'utf8', timeout: 60000 });
   const lines = (r.stdout || '').trim().split('\n');
   const last = lines[lines.length - 1] || '';
-  const m = /^live-changes-sim: (\d+) sections over 3 songs, (\d+) chord changes; .*; (\d+) of (\d+) cases pass$/.exec(last);
+  const m = /^live-changes-sim: (\d+) sections over 4 songs, (\d+) chord changes; .*; (\d+) of (\d+) cases pass$/.exec(last);
   if (r.status !== 0 || !m || m[3] !== m[4]) {
     err('tools/live-changes-sim.mjs failed' + (r.error ? ': ' + r.error.message : '') + ' — replay: node tools/live-changes-sim.mjs');
     TALLY.problems++;
     for (const l of [...lines.filter(l => /FAIL/.test(l)).slice(0, 8), ...(r.stderr || '').trim().split('\n').slice(-4)]) if (l) console.log(`${C.dim}      ${l}${C.reset}`);
     return;
   }
-  /* Pinned: 29 sections and 458 changes today (the three cards' 143 + 94 + 224 sheet chords, less each song's first
-     chord). A song or section that drops out of the game, or a card edit that moves its changes, shows here. */
-  if (m[1] !== '29' || m[2] !== '458') { err(`1ey: the game now has ${m[1]} sections and ${m[2]} chord changes (pinned at 29 and 458): if a card's sections or chords changed on purpose, re-pin here`); TALLY.problems++; return; }
+  /* Pinned: 36 sections and 502 changes today (the three power-chord cards' 143 + 94 + 224 sheet chords, less each
+     song's first chord; and Stand By Me's ca-77, 7 sections and 44 changes, 4 a lap over 11 laps, 2026-12-07). A song or section that drops out of the game, or a card edit that moves its changes, shows here. */
+  if (m[1] !== '36' || m[2] !== '502') { err(`1ey: the game now has ${m[1]} sections and ${m[2]} chord changes (pinned at 36 and 502): if a card's sections or chords changed on purpose, re-pin here`); TALLY.problems++; return; }
   /* The case count is pinned too (review B2 R2-3), so a deleted case fails here, as SONG_FILES_SIM_PIN does for song-files-sim. */
   if (+m[4] !== LIVE_CHANGES_SIM_PIN) { err(`1ey: live-changes-sim ran ${m[4]} cases; pinned at ${LIVE_CHANGES_SIM_PIN}. If you changed the sim on purpose, re-pin LIVE_CHANGES_SIM_PIN (never lower it to hide a deleted case)`); TALLY.problems++; return; }
   ok(last.replace(/^live-changes-sim: /, ''));
@@ -705,9 +705,9 @@ function checkLiveSpot() {
     for (const l of [...lines.filter(l => /FAIL/.test(l)).slice(0, 8), ...(r.stderr || '').trim().split('\n').slice(-4)]) if (l) console.log(`${C.dim}      ${l}${C.reset}`);
     return;
   }
-  /* Pinned: 10 lines, 2,000 rounds and at least 41 cases. A line that drops out of the drill's model, or a tool that
+  /* Pinned: 11 lines (2026-12-07: +1, Stand By Me's intro in open chords, ca-77), 2,000 rounds and at least 41 cases. A line that drops out of the drill's model, or a tool that
      quietly stops checking, shows here. */
-  if (m[1] !== '10' || m[2] !== '2000' || Number(m[4]) < 41) { err(`1gb: the sim ran ${m[1]} lines, ${m[2]} rounds and ${m[4]} cases (pinned: 10 lines, 2000 rounds, at least 41 cases): if the lines or the proof changed on purpose, re-pin here`); TALLY.problems++; return; }
+  if (m[1] !== '11' || m[2] !== '2000' || Number(m[4]) < 41) { err(`1gb: the sim ran ${m[1]} lines, ${m[2]} rounds and ${m[4]} cases (pinned: 11 lines, 2000 rounds, at least 41 cases): if the lines or the proof changed on purpose, re-pin here`); TALLY.problems++; return; }
   ok(last.replace(/^live-spot-sim: /, ''));
 }
 /* ════════════════════════════════════════════════════════════════════

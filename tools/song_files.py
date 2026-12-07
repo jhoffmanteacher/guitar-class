@@ -17,7 +17,7 @@ from pathlib import Path
 PREFIX = 'private:'
 SRC = 'app/songfiles.js'
 ID_RE = re.compile(r'^[a-z0-9][a-z0-9-]{0,79}$')
-NAME_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._#-]{0,159}\.mp3$')
+NAME_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._#-]{0,159}\.(mp3|pdf)$')  # .pdf: a chord sheet (2026-12-07, song-files.mjs)
 SHA_RE = re.compile(r'^[0-9a-f]{64}$')
 BYTES_MAX = 36000000
 SECONDS_MAX = 1800
@@ -58,7 +58,7 @@ def entry_problem(sid, e):
     if missing:
         return '%s: missing %s' % (sid, ', '.join(missing))
     if not isinstance(e['file'], str) or not NAME_RE.match(e['file']):
-        return '%s: file %r is not a plain *.mp3 name' % (sid, e['file'])
+        return '%s: file %r is not a plain *.mp3 or *.pdf name' % (sid, e['file'])
     b = e['bytes']
     if isinstance(b, bool) or not isinstance(b, int) or not 1 <= b <= BYTES_MAX:
         return '%s: bytes %r is not a whole number from 1 to %d' % (sid, b, BYTES_MAX)

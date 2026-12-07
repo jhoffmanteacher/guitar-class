@@ -11,7 +11,8 @@
      - One row per song: every SONG_FILES entry (the site's list) and every
        songFiles doc in the store, merged by id: id, file name, size, length,
        state, and a status (TEACHER_SF_STATUS below).
-     - Upload (.mp3 files from the teacher's Mac: picked, or dropped on the drop zone, many at once), Verify / Verify new / Re-check all, Delete.
+     - Upload (.mp3 files from the teacher's Mac: picked, or dropped on the drop zone, many at once; and a .pdf on the
+       list, a coded card's private lyrics sheet, 2026-12-07: its length is 1, as a built song's sheet), Verify / Verify new / Re-check all, Delete.
 
    MANY FILES. Picked or dropped files go up ONE AT A TIME through the same path as one file
    (teacherSfUploadOne), so each is still taken only if it is exactly a file on the list. One progress line for
@@ -260,10 +261,10 @@ function teacherSfBlockHtml(){
      let read can download the pieces directly. That is a school account or an outside account Jonathan allowed;
      the line says so. */
   html += `<div class="tg-note">Only school accounts, and the outside accounts you allowed, can read these files. The monthly limit counts only what the site itself downloads.</div>`;
-  html += `<div class="tg-note">The site's song recordings, kept in the class database and played only to signed-in accounts. Upload takes an .mp3 from this computer only if it is exactly a file on the site's list (same size and SHA-256). Verify reads a song back the way a Chromebook does and counts against this month's downloads. A song that passed is remembered on this computer until it is uploaded again: Verify new reads only the others, Re-check all reads every song again.</div>
+  html += `<div class="tg-note">The site's song recordings, kept in the class database and played only to signed-in accounts. Upload takes an .mp3 (or a lyrics sheet .pdf) from this computer only if it is exactly a file on the site's list (same size and SHA-256). Verify reads a song back the way a Chromebook does and counts against this month's downloads. A song that passed is remembered on this computer until it is uploaded again: Verify new reads only the others, Re-check all reads every song again.</div>
       <div class="tsf-drop${teacherSfDragOver ? ' tsf-drop-over' : ''}${busy ? ' tsf-drop-busy' : ''}" data-tsf-drop>
-        <div class="tsf-drop-msg">${busy && teacherSfBusy === 'upload' ? 'Uploading: wait for these files to finish before dropping more.' : teacherSfDragOver ? 'Let go to upload these files.' : 'Drop .mp3 files here, as many as you like. They go up one at a time.'}</div>
-        <label>Or pick them: <input type="file" accept=".mp3,audio/mpeg" multiple data-tsf-file${off}></label>
+        <div class="tsf-drop-msg">${busy && teacherSfBusy === 'upload' ? 'Uploading: wait for these files to finish before dropping more.' : teacherSfDragOver ? 'Let go to upload these files.' : 'Drop .mp3 files (or a lyrics sheet .pdf on the list) here, as many as you like. They go up one at a time.'}</div>
+        <label>Or pick them: <input type="file" accept=".mp3,audio/mpeg,.pdf,application/pdf" multiple data-tsf-file${off}></label>
       </div>${status}
       <div class="tg-note"><button type="button" class="tg-seg-btn" data-tsf-act="verify-new"${off}>Verify new (${teacherSfHeads ? teacherSfUnverified().length : 0})</button>
         <button type="button" class="tg-seg-btn" data-tsf-act="verify-all"${off}>Re-check all</button>
@@ -359,7 +360,7 @@ function teacherSfSetOver(on){
   if(z && z.classList){
     z.classList.toggle('tsf-drop-over', on);
     const msg = z.querySelector('.tsf-drop-msg');
-    if(msg && teacherSfBusy !== 'upload') msg.textContent = on ? 'Let go to upload these files.' : 'Drop .mp3 files here, as many as you like. They go up one at a time.';
+    if(msg && teacherSfBusy !== 'upload') msg.textContent = on ? 'Let go to upload these files.' : 'Drop .mp3 files (or a lyrics sheet .pdf on the list) here, as many as you like. They go up one at a time.';
   }
 }
 function teacherSfDragEnter(e){
@@ -411,7 +412,7 @@ function teacherSfWindowGuard(on){
   window[f]('dragover', teacherSfGuardDrag);
   window[f]('drop', teacherSfGuardDrag);
 }
-const teacherSfIsMp3 = f => /\.mp3$/i.test(String(f && f.name || '')) || String(f && f.type || '') === 'audio/mpeg';
+const teacherSfIsSongFile = f => /\.(mp3|pdf)$/i.test(String(f && f.name || '')) || ['audio/mpeg', 'application/pdf'].includes(String(f && f.type || ''));   // a song, or a lyrics sheet on the list (.pdf, 2026-12-07)
 /* Files picked or dropped: refuses while something else runs, leaves out folders and files that are not .mp3 (a
    plain line each), then one .mp3 goes up as a single upload and two or more as a batch. */
 function teacherSfTakeFiles(files, folders){
@@ -423,10 +424,10 @@ function teacherSfTakeFiles(files, folders){
     teacherSfPaint(); return;
   }
   if(typeof teacherBsBusy !== 'undefined' && teacherBsBusy){ teacherSfNote = 'Wait for the built-song import to finish.'; teacherSfPaint(); return; }
-  const mp3 = files.filter(teacherSfIsMp3), other = files.filter(f => !teacherSfIsMp3(f));
+  const mp3 = files.filter(teacherSfIsSongFile), other = files.filter(f => !teacherSfIsSongFile(f));
   const pre = [];
   if(folders) pre.push(`${folders === 1 ? 'A folder was' : folders + ' folders were'} left out: open the folder and drop the .mp3 files themselves.`);
-  if(other.length) pre.push(`${other.length === 1 ? '1 file was' : other.length + ' files were'} left out because ${other.length === 1 ? 'it is' : 'they are'} not .mp3: ${other.slice(0, 5).map(f => String(f.name || '?')).join(', ')}${other.length > 5 ? ` and ${other.length - 5} more` : ''}.`);
+  if(other.length) pre.push(`${other.length === 1 ? '1 file was' : other.length + ' files were'} left out because ${other.length === 1 ? 'it is' : 'they are'} not .mp3 or .pdf: ${other.slice(0, 5).map(f => String(f.name || '?')).join(', ')}${other.length > 5 ? ` and ${other.length - 5} more` : ''}.`);
   if(!files.length && !folders) pre.push('Nothing to upload: no files came with that drop. Drag .mp3 files from your computer.');
   if(!mp3.length){ teacherSfRefused = []; teacherSfNote = pre.join('\n'); teacherSfPaint(); return; }
   if(mp3.length === 1 && !pre.length){ teacherSfUpload(mp3[0]); return; }
@@ -558,7 +559,8 @@ async function teacherSfUploadOne(file, progress, seen){
        && !confirm(`${id} is already uploaded and matches the list. Upload it again? While it uploads, Chromebooks that do not have it yet see "not ready".`)){
       return { ok: false, id, note: `Nothing uploaded: ${id} is already there and matches the list.`, why: `${id} is already there and matches the list (you chose not to upload it again)` };
     }
-    const dur = await teacherSfDuration(file);
+    /* A lyrics sheet on the list (its listed name ends .pdf, songFileType in app/songfiles.js) has no length to read: 1, as a built song's sheet. */
+    const dur = /\.pdf$/i.test(String(entry.file || '')) ? 1 : await teacherSfDuration(file);
     if(dur == null) return { ok: false, id, note: `This browser could not read the length of that file, so it was not uploaded. Is it a whole .mp3?`, why: 'this browser could not read its length (is it a whole .mp3?)' };
     const durationSec = Math.round(dur * 100) / 100;
     try{ await teacherSfPutFile(id, entry, buf, durationSec, w); }

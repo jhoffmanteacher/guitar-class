@@ -3,7 +3,8 @@
 
    Jonathan, 2026-11-20: "a live in-class game where students push the
    spacebar every time they hear a chord change within 0.5 seconds of the
-   change", for Sweet Child O' Mine, "the cure" and All Along the Watchtower.
+   change", for Sweet Child O' Mine, "the cure" and All Along the Watchtower
+   (Stand By Me joined them on 2026-12-07, LQ_CC_SONGS).
    His two calls (same day): the song plays on the ROOM SPEAKERS (the teacher
    console), and a press counts from 0 to 0.5 s AFTER the change.
 
@@ -18,7 +19,8 @@
 
    ── One round ──
    The teacher picks a song and one section of it (the sections of the
-   song's power-chord play-along card: ca-33, ca-30, ca-29; the same data the
+   song's play-along card: ca-33, ca-30, ca-29 in power chords, ca-77 in
+   open chords; the same data the
    Lyrics and Chords cards play, so the chord changes are the ones those
    cards and their sheets already agree on, checks.mjs 1bf2). The console
    plays that section of the FULL mix (the band with the guitar in) at
@@ -66,7 +68,7 @@
    Outro and Ending have a C D G bar, one beat (about 0.47 s) per chord, so a
    press there goes to the EARLIEST change it can still catch, which is the
    pairing that catches the most (tools/live-changes-sim.mjs tests that spot).
-   Everywhere else in the three songs the changes are 0.78 s or more apart.
+   Everywhere else in the four songs the changes are 0.78 s or more apart.
 
    ── The session doc (liveQuiz/current) while a round is open ──
      target  { song, si }  the song id and the section's index in its card
@@ -83,13 +85,17 @@
    { caught, changes, extra, players }: class totals only.
    ════════════════════════════════════════════════════════════════════ */
 
-/* The three songs, in the order of the strip. `card`: the play-along card
+/* The four songs, in the order of the strip. `card`: the play-along card
    whose sections (and chord timing) a round plays. `title`: the song's name,
-   the same in both languages. */
+   the same in both languages. Stand By Me (Jonathan, 2026-12-07: the Unit 4
+   song, "plus a few games") plays its Unit 4 Play Along card, ca-77: open
+   chords, Jonathan's own chart, the record (a private song file, loaded when
+   the teacher picks it, like Watchtower's). */
 const LQ_CC_SONGS = [
   { id: 'sweet-child-o-mine',       card: 'ca-33', title: 'Sweet Child O’ Mine' },
   { id: 'the-cure',                 card: 'ca-30', title: '“the cure”' },
-  { id: 'all-along-the-watchtower', card: 'ca-29', title: 'All Along the Watchtower' }
+  { id: 'all-along-the-watchtower', card: 'ca-29', title: 'All Along the Watchtower' },
+  { id: 'stand-by-me',              card: 'ca-77', title: 'Stand By Me' }
 ];
 const LQ_CC_EARLY = 0.1;          // s before a change a press may read and still count (timing error, see above)
 const LQ_CC_LATE  = 0.5;          // s after a change a press counts (Jonathan, 2026-11-20)

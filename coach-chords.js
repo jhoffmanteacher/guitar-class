@@ -25,9 +25,14 @@ const CC_PROGRESSIONS = [
   { chords: ['G','D','C'] }, { chords: ['C','F','G'] }, { chords: ['Em','C','G'] }, { chords: ['D','A','G'] },
   // 4 chords
   { chords: ['C','G','Am','F'] }, { chords: ['G','D','Em','C'] }, { chords: ['Am','F','C','G'] },
-  { chords: ['C','Am','F','G'] }, { chords: ['G','Em','C','D'] }, { chords: ['Em','C','G','D'] },
+  { chords: ['C','Am','F','G'] }, { chords: ['G','Em','C','D'], songKey: 'games.cc.song.standByMe' }, { chords: ['Em','C','G','D'] },
   // Random 4 — a fresh set of four chords is drawn each round (see ccRandomFour)
-  { random: true, chords: ['C','G','D','A'] }
+  { random: true, chords: ['C','G','D','A'] },
+  /* STAND BY ME (Jonathan, 2026-12-07: the Unit 4 song, "plus a few games"). Its loop (ca-77, his chart:
+     G G Em Em C D G G) is G – Em – C – D above, which now names the song under its chords (`songKey`, ccRenderSetup);
+     these are the two of its four switches the 2-chord list lacked (Em ↔ C and G ↔ D were there). At the END, so a
+     remembered pick (ccProg, an index) still names the same loop; they draw in the 2-chord list by their length. */
+  { chords: ['G','Em'] }, { chords: ['C','D'] }
 ];
 /* Pool the Random-4 mode draws four distinct chords from each round. Kept to the
    open chords students know, so any draw is playable. */
@@ -410,8 +415,10 @@ function ccRenderSetup(msg){
     ? CC_POWER_GROUPS.map(g => [pr => pr.group === g.id, t(g.titleKey)])
     : [[2, t('games.cc.group.two')], [3, t('games.cc.group.three')], [4, t('games.cc.group.four')]]
         .map(([len, title]) => [pr => pr.chords.length === len, title]);
+  /* A Change Up loop that is a class song's (songKey: Stand By Me's G – Em – C – D) names the song on a second line, as
+     the speed buttons do. */
   const pillOf = (pr, i) =>
-    `<button type="button" class="ts-btn${i === cc.progIdx ? ' active' : ''}" onclick="ccPickProg(${i})">${pr.random ? '&#x1F3B2; ' + t(power ? 'games.pw.randomPair' : 'games.cc.randomFour') : escHtml((pr.song ? pr.chords.map(pwChordName) : pr.chords).join(pr.chords.length === 2 ? ' ↔ ' : ' – '))}</button>`;
+    `<button type="button" class="ts-btn${i === cc.progIdx ? ' active' : ''}" onclick="ccPickProg(${i})">${pr.random ? '&#x1F3B2; ' + t(power ? 'games.pw.randomPair' : 'games.cc.randomFour') : escHtml((pr.song ? pr.chords.map(pwChordName) : pr.chords).join(pr.chords.length === 2 ? ' ↔ ' : ' – '))}${pr.songKey ? `<span class="cc-rate-sub">${escHtml(t(pr.songKey))}</span>` : ''}</button>`;
   /* Songs: one row of switch buttons per song, under the song's name (a song
      title is not a .cc-group-title: the games' title count stays one per group). */
   const songRows = () => {

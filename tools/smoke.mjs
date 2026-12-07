@@ -1190,7 +1190,10 @@ async function changeUpWalk(page, run, events, stats) {
     ['a 2-chord loop', `gamesShow('cc'); ccPickProg(${idx('p => !p.random && p.chords.length === 2')})`],
     ['a 3-chord loop', `gamesShow('cc'); ccPickProg(${idx('p => !p.random && p.chords.length === 3')})`],
     ['a 4-chord loop', `gamesShow('cc'); ccPickProg(${idx('p => !p.random && p.chords.length === 4')})`],
-    ['Random 4', `gamesShow('cc'); ccPickProg(${idx('p => p.random')})`]];
+    ['Random 4', `gamesShow('cc'); ccPickProg(${idx('p => p.random')})`],
+    /* Stand By Me's loop (2026-12-07), whose pill names the song on a second line (songKey). A checkout without it (the
+       baseline) measures the default screen again. */
+    ['the Stand By Me loop', `gamesShow('cc'); ((i) => { if (i >= 0) ccPickProg(i); })(${idx('p => p.songKey')})`]];
   await page.send('Emulation.setDeviceMetricsOverride', size);
   await sleep(400);
   await run('cu:route', `ensureCoachJs().then(() => goExploreHash('games'))`, 1500);

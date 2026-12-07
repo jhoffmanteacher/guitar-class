@@ -42,6 +42,10 @@
    (a sheet the store lacks and no .pdf, a .pdf for a song file that names none, a .pdf of another size, of other bytes)
    write nothing; Song files names the pdf "Built song: <title> (lyrics sheet)" and refuses to Delete it; Built songs'
    Lyrics column reads ✓ or —.
+   ONE FILE WHEN ONE IS NEEDED (2026-12-07): a song file alone turns Import on and re-imports a song whose audio and
+   sheet are stored, uploading nothing; alone with its audio not stored, it is refused ("Add its .mp3 too"). Song files
+   uploads a .pdf the LIST names (a coded card's lyrics sheet, ca-77) under the list's name, durationSec 1, no length
+   read; its drop takes .mp3 and .pdf.
 
    MANY FILES AND THE DROP ZONE (W21, 2026-11-17; four made-up files bat-a … bat-d): 3 good files picked in the
    file box (multiple) go up one file at a time with one progress line ("2 of 3: bat-b.mp3") and nothing verified;
@@ -765,7 +769,7 @@ async function runCases(consoleSrc){
     drop(c, dropEv([], 1)); await settle();
     ok(/<b>A folder was left out: open the folder and drop the \.mp3 files themselves\.<\/b>/.test(c.block._html) && c.F.st.writes.length === 0, 'drop: a folder gets one plain line, nothing written');
     drop(c, dropEv([txt])); await settle();
-    ok(/1 file was left out because it is not \.mp3: notes\.txt\./.test(c.block._html) && txt.reads === 0 && c.F.st.writes.length === 0, `drop: a file that is not .mp3 gets one line and is not read (${txt.reads} reads)`);
+    ok(/1 file was left out because it is not \.mp3 or \.pdf: notes\.txt\./.test(c.block._html) && txt.reads === 0 && c.F.st.writes.length === 0, `drop: a file that is not .mp3 gets one line and is not read (${txt.reads} reads)`);
     drop(c, dropEv([])); await settle();
     ok(/Nothing to upload: no files came with that drop/.test(c.block._html) && c.F.st.writes.length === 0, 'drop: 0 files gets one line');
     drop(c, dropEv([bfile('bat-a'), txt, bfile('bat-b')], 1));
@@ -861,6 +865,7 @@ async function runCases(consoleSrc){
     ok(held() === '- - -' && importOff() && !c.bblock._html.includes('b.mp3'), 'drop: Clear lets go of all three and Import is off');
     take(['<img>.json']);
     ok(c.bblock._html.includes('&lt;img&gt;.json') && !c.bblock._html.includes('<img>'), 'drop: a file name is drawn escaped');
+    ok(held() === '<img>.json - -' && !importOff(), 'drop: a song file alone turns Import on (its .mp3 and .pdf are needed only when the database lacks them, 2026-12-07)');
     c.run('teacherBsClearPicked()');
     const prevented = c.run(`(() => { let n = 0; const zone = { classList: { toggle(){} }, contains: () => false };
       const ev = files => ({ target: { closest: () => zone }, dataTransfer: { types: ['Files'], files }, preventDefault(){ n++; } });
@@ -1039,6 +1044,21 @@ async function runCases(consoleSrc){
     await importSheet(c, jsonOf(importFile(BID, sdoc)), fileOf(SONG, 125.5), null);
     const w2 = c.F.st.writes.slice(n1).map(x => x.path);
     ok(!w2.some(p => p.startsWith('songFiles/')) && w2.includes('builtSongs/' + BID) && /Imported/.test(c.bblock._html), `sheet import again with no .pdf: the stored sheet is used, nothing uploaded (${w2.length} writes)`);
+    // the song file ALONE (2026-12-07, "upload one file only if that is all that is required"): audio and sheet stored
+    const n2 = c.F.st.writes.length;
+    await importSheet(c, jsonOf(importFile(BID, sdoc)), null, null);
+    const w3 = c.F.st.writes.slice(n2).map(x => x.path);
+    ok(!w3.some(p => p.startsWith('songFiles/')) && w3.includes('builtSongs/' + BID) && w3.includes('builtSongsMeta/list') && /Imported/.test(c.bblock._html), `import of the song file alone: the stored audio and sheet are used, nothing uploaded (${w3.length} writes)`);
+    // A LYRICS SHEET ON THE LIST (2026-12-07, ca-77): Song files uploads a .pdf the list names, length 1, never read as audio
+    const LPDF = (() => { const x = PDFB.slice(); x[50] ^= 7; return x; })();
+    c.run(`SONG_FILES['list-sheet'] = { file: 'list-sheet.pdf', bytes: ${LPDF.length}, sha256: '${sha(LPDF)}', durationSec: 1 };`);
+    c.run(`teacherSfTakeFiles([], 0)`);
+    await c.run('teacherSfUpload')(fileOf(LPDF, NaN, 'Stand By Me.pdf')); await settle(120);
+    const lh = c.F.S.get('songFiles/list-sheet') || {};
+    ok(lh.state === 'ready' && lh.file === 'list-sheet.pdf' && lh.durationSec === 1 && lh.bytes === LPDF.length && c.F.S.has('songFiles/list-sheet/pieces/0'),
+      `Song files: a .pdf on the list uploads under the list's name, durationSec 1, ready, with no length read (${JSON.stringify({ state: lh.state, file: lh.file, d: lh.durationSec })})`);
+    const isSf = c.run(`[teacherSfIsSongFile({ name: 'a.PDF' }), teacherSfIsSongFile({ name: 'a.mp3' }), teacherSfIsSongFile({ name: 'a.txt' })].join()`);
+    ok(isSf === 'true,true,false', `Song files' drop takes .mp3 and .pdf, nothing else (${isSf})`);
   }
   done(c);
   c = makeConsole(consoleSrc); register(c);
@@ -1047,6 +1067,7 @@ async function runCases(consoleSrc){
     const refusals = [
       ['a song file that names a sheet the store lacks, no .pdf', [jsonOf(importFile(BID, sdoc)), fileOf(SONG, 125.5), null], /names a lyrics sheet \(sheet-[a-z0-9-]+\) that is not in the database\. Add its .pdf too/],
       ['a .pdf for a song file that names none', [jsonOf(importFile(BID, bdoc)), fileOf(SONG, 125.5), pdfOf(PDFB)], /the song file names no lyrics sheet/],
+      ['a song file alone, its audio not in the database', [jsonOf(importFile(BID, bdoc)), null, null], /the song's audio \([a-z0-9-]+\) is not in the database\. Add its \.mp3 too/],
       ['a .pdf of another size', [jsonOf(importFile(BID, sdoc)), fileOf(SONG, 125.5), pdfOf(PDFB.subarray(0, 2000))], /the \.pdf is 2,000 bytes/],
       ['a .pdf of other bytes', [jsonOf(importFile(BID, sdoc)), fileOf(SONG, 125.5), pdfOf((() => { const x = PDFB.slice(); x[100] ^= 1; return x; })())], /the \.pdf's SHA-256 [^ ]+ is not the song file's lyrics sheet/],
     ];
@@ -1083,7 +1104,7 @@ console.log(`song-files-console-sim: ${cases} cases, ${failed} failed`);
 
 if(BREAKS){
   const MUT = [
-    ['Delete does not look again for an Import after its check', "    if(teacherSfOtherBusy()) return;   // an Import or another action began during the read (review R1-5)\n", ""],
+    ['Delete does not look again for an Import after its check', "    if(teacherSfOtherBusy()) return;   // an Import or another action began during the read\n", ""],
     ['a built song\'s audio deleted anyway', "    if(users.length){ teacherSfNote", "    if(false){ teacherSfNote"],
     ['a built song\'s audio drawn as stray', "  return teacherSfOnList(id) ? (teacherSfAwaiting(id) ? 'awaitMatch' : 'match') : 'built';", "  return teacherSfOnList(id) ? (teacherSfAwaiting(id) ? 'awaitMatch' : 'match') : 'stray';"],
     ['no list match: any file uploads as the first entry', "return Object.keys(list).find(id => list[id] && list[id].sha256 === sha && list[id].bytes === bytes) || null;", "return Object.keys(list)[0] || null;"],
@@ -1120,7 +1141,8 @@ if(BREAKS){
     ['the off-zone drop guard left on', "  }finally{\n    teacherSfWindowGuard(false);\n  }", "  }finally{\n  }"],
     ['a refused file\'s name drawn unescaped', "`<li>${escHtml(l)}</li>`", "`<li>${l}</li>`"],
     ['the batch verifies on its own', "  teacherSfEnd(lines.join('\\n'));\n}", "  teacherSfEnd(lines.join('\\n')); teacherSfVerifyAll();\n}"],
-    ['a file that is not .mp3 is taken', "const mp3 = files.filter(teacherSfIsMp3),", "const mp3 = files.slice(),"],
+    ['a file that is not .mp3 is taken', "const mp3 = files.filter(teacherSfIsSongFile),", "const mp3 = files.slice(),"],
+    ['a lyrics sheet on the list read for its length', "const dur = /\\.pdf$/i.test(String(entry.file || '')) ? 1 : await teacherSfDuration(file);", "const dur = await teacherSfDuration(file);"],
     ['a folder is not named', "if(folders) pre.push(", "if(false) pre.push("],
     ['wrong bytes reported as not on the list', "why: near ? `wrong bytes:", "why: false ? `wrong bytes:"],
     // AWAITING SWITCH (2026-11-17)
@@ -1145,16 +1167,18 @@ if(BREAKS){
   const BMUT = [
     ['Import without the validator', "  const why = builtSongCheck(id, doc);\n  if(why.length){", "  const why = [];\n  if(why.length){"],
     ['Import without the SHA-256 check', "if(sha !== a.sha256){ teacherBsEnd(", "if(false){ teacherBsEnd("],
-    ['Import without the size check', "if(mp3File.size !== a.bytes){", "if(false){"],
+    ['Import without the size check', "if(mp3File && mp3File.size !== a.bytes){", "if(false){"],
     ['Import without the length check', "if(dur == null || Math.abs(dur - a.durationSec) > 0.5){", "if(dur == null){"],
     ['an audio id on SONG_FILES imported', "if(typeof SONG_FILES !== 'undefined' && Object.prototype.hasOwnProperty.call(SONG_FILES, a.id)){ teacherBsRefuse(", "if(false){ teacherBsRefuse("],
     ['another song\'s audio id taken', "if(oid !== id && o.doc && o.doc.audio && o.doc.audio.id === a.id && o.doc.audio.sha256 !== a.sha256){ teacherBsRefuse(", "if(false){ teacherBsRefuse("],
     ['the list written before the song', "    step = 'song';", "    step = 'song'; await db.collection('builtSongsMeta').doc('list').set({ songs: { [id]: 1 }, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });"],
     ['the edit number not raised', "ver = teacherBsNextVer(songs[id]);", "ver = 1;"],
     ['other songs dropped from the list', "tx.set(ref, { songs, updatedAt", "tx.set(ref, { songs: { [id]: ver }, updatedAt"],
-    ['the audio uploaded again when it is stored', "if(!teacherSfHeadMatches(h, entry)) await teacherSfPutFile(", "await teacherSfPutFile("],
+    ['the audio uploaded again when it is stored', "    if(!teacherSfHeadMatches(h, entry)){\n      if(!buf)", "    if(buf){\n      if(!buf)"],
     ['leaving Manage does not stop the import', "  const stopped = () => teacherView !== 'manage';\n  const w = { stopped, wrote: false, k: -1, n: 0, progress: line => { teacherBsProgress", "  const stopped = () => false;\n  const w = { stopped, wrote: false, k: -1, n: 0, progress: line => { teacherBsProgress"],
-    ['two imports at once', "  if(teacherBsBusy || !jsonFile || !mp3File) return;", "  if(!jsonFile || !mp3File) return;"],
+    ['two imports at once', "  if(teacherBsBusy || !jsonFile) return;", "  if(!jsonFile) return;"],
+    ['Import needs an .mp3 again', "data-tbs-act=\"import\"${busy || !teacherBsPicked.json ? ' disabled' : ''}", "data-tbs-act=\"import\"${busy || !teacherBsPicked.json || !teacherBsPicked.mp3 ? ' disabled' : ''}"],
+    ['a song file alone imports with no audio stored', "      if(!buf){ teacherBsEnd(`Nothing was imported: the song's audio", "      if(false){ teacherBsEnd(`Nothing was imported: the song's audio"],
     ['a title drawn unescaped', "<td>${escHtml(String(d.title == null ? '—' : d.title))}</td>", "<td>${String(d.title == null ? '—' : d.title)}</td>"],
     ['Import before the rules are published', "  if(teacherBsDenied){ teacherBsRefuse(", "  if(false){ teacherBsRefuse("],
     ['a refused list read stops every Delete', "  catch(e){ if(e && e.code === 'permission-denied') return []; throw e; }", "  catch(e){ throw e; }"],

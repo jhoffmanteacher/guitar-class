@@ -6,7 +6,8 @@
                                                         and whether it matches (exit 1 when a local copy differs)
      node tools/song-files.mjs --add <mp3> [--id <id>]  measure an mp3 (bytes, SHA-256, length) and write or update
                                                         its entry in app/songfiles.js; the mp3 is copied into the
-                                                        private folder when it is not there yet
+                                                        private folder when it is not there yet. A .pdf (a chord
+                                                        sheet, 2026-12-07) the same way, its length listed as 1
      node tools/song-files.mjs --add audio/<f>.mp3 --awaiting [--id <id>]
                                                         put a file the site still plays from audio/ on the list as
                                                         AWAITING SWITCH (below): measured where it is, nothing
@@ -51,8 +52,12 @@ import { spawnSync } from 'node:child_process';
 export const SONG_FILE_PREFIX = 'private:';
 export const SONG_FILES_SRC = 'app/songfiles.js';
 export const SONG_ID_RE = /^[a-z0-9][a-z0-9-]{0,79}$/;
-/* A plain file name (no folder), as the console uploads it. */
-export const SONG_FILE_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._#-]{0,159}\.mp3$/;
+/* A plain file name (no folder), as the console uploads it: a song (.mp3), or a chord sheet (.pdf: the Lyrics view of a
+   private song on a coded card, 2026-12-07, ca-77; app/songfiles.js "A CHORD SHEET"). */
+export const SONG_FILE_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._#-]{0,159}\.(mp3|pdf)$/;
+/* A chord sheet's listed length: 1, as a built song's sheet has it (app/builtsongs.js); a pdf has no length. */
+export const SHEET_SECONDS = 1;
+export const isSheetName = name => /\.pdf$/i.test(String(name || ''));
 export const SONG_BYTES_MAX = 36000000;
 export const SONG_SECONDS_MAX = 1800;
 const SHA_RE = /^[0-9a-f]{64}$/;
@@ -81,7 +86,7 @@ export function entryProblem(id, e) {
   if (AWAITING_FIELD in e && e[AWAITING_FIELD] !== true) return `${id}: ${AWAITING_FIELD} is ${JSON.stringify(e[AWAITING_FIELD])}; it is either true or left out`;
   const missing = FIELDS.filter(k => !(k in e));
   if (missing.length) return `${id}: missing ${missing.join(', ')}`;
-  if (typeof e.file !== 'string' || !SONG_FILE_NAME_RE.test(e.file)) return `${id}: file "${e.file}" is not a plain *.mp3 name`;
+  if (typeof e.file !== 'string' || !SONG_FILE_NAME_RE.test(e.file)) return `${id}: file "${e.file}" is not a plain *.mp3 or *.pdf name`;
   if (!Number.isInteger(e.bytes) || e.bytes < 1 || e.bytes > SONG_BYTES_MAX) return `${id}: bytes ${JSON.stringify(e.bytes)} is not a whole number from 1 to ${SONG_BYTES_MAX}`;
   if (typeof e.sha256 !== 'string' || !SHA_RE.test(e.sha256)) return `${id}: sha256 ${JSON.stringify(e.sha256)} is not 64 lower-case hex digits`;
   if (typeof e.durationSec !== 'number' || !(e.durationSec > 0) || e.durationSec > SONG_SECONDS_MAX) return `${id}: durationSec ${JSON.stringify(e.durationSec)} is not a number above 0 and at most ${SONG_SECONDS_MAX}`;
@@ -192,15 +197,19 @@ function ffprobeSeconds(file) {
   const v = !r.error && r.status === 0 ? Number(r.stdout.trim()) : NaN;
   return Number.isFinite(v) ? v : null;
 }
-/* What the list stores for one mp3. */
+/* What the list stores for one mp3, or for one chord sheet (a pdf: its length is SHEET_SECONDS). */
 export function measureSongFile(file) {
   const buf = readFileSync(file);
+  if (isSheetName(file)) {
+    if (buf.subarray(0, 5).toString('latin1') !== '%PDF-') throw new Error(`${file}: does not start with %PDF- (not a pdf?)`);
+    return { bytes: buf.length, sha256: createHash('sha256').update(buf).digest('hex'), durationSec: SHEET_SECONDS, ffprobeSec: null };
+  }
   const sec = mp3FrameSeconds(buf);
   if (sec === null) throw new Error(`${file}: no mp3 frames found (not an mp3?)`);
   return { bytes: buf.length, sha256: createHash('sha256').update(buf).digest('hex'), durationSec: Math.round(sec * 1000) / 1000, ffprobeSec: ffprobeSeconds(file) };
 }
 export function idFromName(name) {
-  return basename(name).replace(/\.mp3$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '');
+  return basename(name).replace(/\.(mp3|pdf)$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '');
 }
 
 /* Register one mp3: measure it, copy it into the private folder (unless it is there already, byte for byte), and
@@ -210,7 +219,7 @@ export function addSongFile(root, mp3, opts = {}) {
   const src = resolve(mp3);
   if (!existsSync(src)) throw new Error(`${mp3} does not exist`);
   const name = basename(src);
-  if (!SONG_FILE_NAME_RE.test(name)) throw new Error(`"${name}" is not a plain *.mp3 name (${SONG_FILE_NAME_RE})`);
+  if (!SONG_FILE_NAME_RE.test(name)) throw new Error(`"${name}" is not a plain *.mp3 or *.pdf name (${SONG_FILE_NAME_RE})`);
   const id = opts.id || idFromName(name);
   if (!SONG_ID_RE.test(id)) throw new Error(`id "${id}" is not ${SONG_ID_RE}`);
   const awaiting = !!opts.awaiting;

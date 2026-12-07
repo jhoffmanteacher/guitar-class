@@ -482,6 +482,11 @@ function checkCoachVerdicts() {
       const open = bodies['cc-body'];
       if (run('cc.mode') !== 'open') flag(`1ca: ccSetup() with no argument left mode "${run('cc.mode')}" — Change Up must stay the default`);
       if (pillCount(open) !== OPEN_LOOPS) flag(`1ca: ${lang} Change Up lists ${pillCount(open)} loops, the data has ${OPEN_LOOPS}`);
+      /* A class song's loop names the song under its chords (songKey: Stand By Me's G – Em – C – D, 2026-12-07): on its own pill, once. */
+      for (const k of JSON.parse(run(`JSON.stringify(CC_PROGRESSIONS.map((p, i) => p.songKey ? [i, t(p.songKey)] : null).filter(Boolean))`))) {
+        const pill = (open.match(new RegExp(`onclick="ccPickProg\\(${k[0]}\\)">[^<]*<span class="cc-rate-sub">([^<]*)</span></button>`)) || [])[1];
+        if (pill !== k[1] || open.split(k[1]).length !== 2) flag(`1ca: ${lang} Change Up's loop ${k[0]} does not name its song "${k[1]}" on its own pill, once (found ${JSON.stringify(pill)})`);
+      }
       if ((open.match(/ccPickRate[(]/g) || []).length !== 3) flag(`1ca: ${lang} Change Up lists ${(open.match(/ccPickRate[(]/g) || []).length} speeds, expected its three`);
       if (open.indexOf('ccPickRate(') < open.lastIndexOf('ccPickProg(')) flag(`1ca: ${lang} Change Up's speed row moved above its loops — only Power Chord Switch puts the speed first`);
       if (open.indexOf('ccNudgeBpm(') < open.lastIndexOf('ccPickRate(')) flag(`1ca: ${lang} Change Up's tempo buttons moved above its speed row — only Power Chord Switch puts the tempo first`);

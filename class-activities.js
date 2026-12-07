@@ -10431,9 +10431,14 @@ window.CLASS_ACTIVITIES = [
      OPENS ON FULL CHORDS, on purpose: his file says `start: 'power'` (the built song opens on Power chords), but Unit 4
      teaches open chords, so this class card has no chordStart (CHORD VERSIONS above: without it the card opens on
      Full chords) and the Power chords switch stays one press away.
-     No lyrics and no lyric sheet: the song is not public domain (his chords-over-lyrics pdf stays in the private
-     song-file store with the built song; a coded card's Lyrics view reads a sheet only through SONG_FILES, and listing
-     his sheet's id there would take the built song off the Songs page). */
+     THE LYRICS VIEW (Jonathan, 2026-12-07: "make the typical lyrics over chords play along and default the play along
+     to that version"; and "Behind sign-in" for the sheet): his chords-over-lyrics chart (the Song builder's pdf, two
+     columns), PRIVATE like the record: 'private:ben-e-king-stand-by-me-lyrics-sheet', on SONG_FILES under an id of its
+     own (listing the built song's own sheet id there would take the built song off the Songs page, bsKeep), uploaded
+     by him in Manage → Song files. Read LOOSE (sheetRead 'loose', THE LOOSE READ in app/cards-sheet.js), as a built
+     song's sheet is: his chart names a chord where the words change, not once per chord change; its 55 chord names
+     follow this card's changes. A card with a lyrics view opens on it (app/cards-views.js). The song is not public
+     domain: never a sheet in the public sheets/ folder, never lyrics in this file. */
   {
     id:    'ca-77',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
@@ -10464,6 +10469,16 @@ window.CLASS_ACTIVITIES = [
       caption_es: 'La canción en orden',
       directions:    'Play with the band from the intro to the last chord without stopping, changing right when the band does.',
       directions_es: 'Toca con la banda desde la intro hasta el último acorde sin detenerte, cambiando justo cuando cambia la banda.',
+      otherViews: {
+        lyrics: {
+          sheet: 'private:ben-e-king-stand-by-me-lyrics-sheet',   // his chart, behind the sign-in (THE LYRICS VIEW above)
+          sheetRead: 'loose',
+          caption:    'Lyrics and chords',
+          caption_es: 'Letra y acordes',
+          directions:    'Play the whole song from the sheet with the band without stopping, changing on the word under each chord.',
+          directions_es: 'Toca toda la canción con la hoja y la banda sin detenerte, cambiando de acorde en la palabra bajo cada nombre.',
+        },
+      },
       sections: [
         {
           label: 'Intro', label_es: 'Intro',

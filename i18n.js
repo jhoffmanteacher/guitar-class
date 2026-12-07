@@ -2186,6 +2186,8 @@
       es: 'Cada 2 tiempos' },
     'games.cc.rate.halfSub': { en: 'half bar',
       es: 'medio compás' },
+    'games.cc.song.standByMe': { en: 'Stand By Me',
+      es: 'Stand By Me' },
     'games.cc.startButton': { en: 'Start — {slots} chords',
       es: 'Empezar — {slots} acordes' },
     'games.cc.strumEveryBeat': { en: 'Strum every beat — the dots show the beat',
