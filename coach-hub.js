@@ -30,6 +30,9 @@ function fretStringName(s){ return t('games.fret.string.' + FRET_STRING_NAMES[s]
 const FRET_ROUND = 10;
 
 let fretRunning = false, fretGame = null, fretRaf = null;
+/* A consented take's timeline (micRecNoteStart, coach-recordings.js). Its own object, not fretGame: a take runs on through a level
+   change (fretSetLevel starts a new fretGame mid-take). */
+let fretRec = null;
 
 /* levelIdx is optional: the restart paths pass the level they want so a
    browser with sessionStorage blocked doesn't silently drop back to level 1. */
@@ -40,8 +43,10 @@ async function fretStart(levelIdx){
   coachEvictTuner();
   const body = document.getElementById('fret-body');
   if (!body) return;
+  /* Collection is on and this device hasn't answered yet: ask first; the answer starts the game (micRecConsent). */
+  if (micRecShouldAsk()){ body.innerHTML = micRecAskHtml('fret'); return; }
   body.innerHTML = `<div class="coach-tip">${t('games.fret.startingMic')}</div>`;
-  if (!coachStream && !(await coachAcquireMic({ el: body }))){
+  if (!coachStream && !(await coachAcquireMic({ el: body, records: true }))){
     /* A newer start already owns the mic start (and the screen). A start of
        ours that was given up ('cancelled', coachMicAsk; or handed an older
        start's question that was) gets a Start button back, not an empty note;
@@ -64,6 +69,9 @@ async function fretStart(levelIdx){
   let lvl = levelIdx;
   if (lvl == null){ try { lvl = parseInt(sessionStorage.getItem('fretLevel'), 10); } catch(e){} }
   if (!(lvl >= 0 && lvl < FRET_GAME_LEVELS.length)) lvl = 1;
+  /* A consented take runs from here, before the first prompt, to the round's end or the 30 s cap (micRecNoteStart). */
+  fretRec = {};
+  micRecNoteStart(fretRec, 'fret', fretRecFields);
   fretNewRound(lvl);
   if (fretRaf) cancelAnimationFrame(fretRaf);
   fretLoop();
@@ -81,8 +89,14 @@ function fretStop(){
    dead analyser and the game sits there saying "Listening…" forever. */
 function fretSetLevel(i){
   try { sessionStorage.setItem('fretLevel', String(i)); } catch(e){}
-  if (fretRunning) fretNewRound(i);
+  if (fretRunning){ micRecNoteLog(fretRec, { kind: 'level', level: i }); fretNewRound(i); }
   else fretStart(i);
+}
+/* A saved take's own settings (micRecNoteEnd): the level as it stands, what it draws from, and the round so far. */
+function fretRecFields(){
+  const g = fretGame || {}, L = FRET_GAME_LEVELS[g.level] || {};
+  return { level: g.level == null ? null : g.level, levelStrings: L.strings || null, maxFret: L.maxFret == null ? null : L.maxFret,
+           roundLen: FRET_ROUND, results: (g.results || []).slice() };
 }
 
 function fretNewRound(levelIdx){
@@ -108,6 +122,8 @@ function fretNextPrompt(){
   g.prompt = p;
   g.tries = 0; g.hint = ''; g.flash = null; g.readings = []; g.attackT = 0;
   g.advancing = false;
+  micRecNoteLog(fretRec, { kind: 'prompt', targets: [p.m], midi: p.m, string: p.s, fret: p.f, level: g.level,
+    floorT: g.cooldownUntil || null, needSilence: !!g.needSilence });
   fretRender();
 }
 
@@ -192,12 +208,14 @@ function fretFinish(g){
   fretSaveRound(g);
   if (fretRaf){ cancelAnimationFrame(fretRaf); fretRaf = null; }
   fretRunning = false;   // clear before coachMicOff so coachReleaseMicIfIdle agrees
+  micRecNoteEnd(fretRec, 'end');   // a consented take still running: saved, before coachMicOff drops it
   coachMicOff();
   fretRender();
 }
 
 function fretJudge(midi){
   const g = fretGame, p = g.prompt;
+  const recHeard = micRecNoteHeard(g);   // for a recorded take, before the lines below clear it
   g.readings = [];
   g.attackT = 0;
   g.needSilence = true;
@@ -206,6 +224,7 @@ function fretJudge(midi){
   if (midi === p.m){
     const first = g.tries === 1;
     g.results.push(first);
+    micRecNoteLog(fretRec, { kind: 'ok', midi, first, floorT: g.cooldownUntil }, recHeard);
     g.hint = '';
     g.flash = { text: '&#x2713; ' + t(first ? 'games.fret.firstTry' : 'games.fret.gotThere', { note: escHtml(p.note) }) };
     if (g.results.length >= FRET_ROUND){ fretFinish(g); return; }
@@ -214,6 +233,7 @@ function fretJudge(midi){
     setTimeout(() => { if (fretGame === g && g.phase === 'play') fretNextPrompt(); }, 900);
     return;
   }
+  micRecNoteLog(fretRec, { kind: 'wrong', midi, floorT: g.cooldownUntil }, recHeard);
   const heard = coachNoteName(midi);
   const d = p.m - midi;
   if (d % 12 === 0){
@@ -243,6 +263,7 @@ function fretSkip(){
   g.cooldownUntil = performance.now() + 1600;
   g.attackT = 0;
   g.advancing = true;
+  micRecNoteLog(fretRec, { kind: 'skip', midi: p.m, floorT: g.cooldownUntil });
   if (g.results.length >= FRET_ROUND){ fretFinish(g); return; }
   fretRender();
   setTimeout(() => { if (fretGame === g && g.phase === 'play') fretNextPrompt(); }, 1600);
@@ -261,7 +282,7 @@ function fretRender(){
     else if (i === g.results.length && g.phase === 'play') cls += ' cur';
     return `<span class="${cls}"></span>`;
   }).join('') + '</div>';
-  const foot = coachFootHtml();
+  const foot = coachFootHtml(true);   // this game records consented takes: the footer says so for a student who said yes
 
   if (g.phase === 'done'){
     const score = g.results.filter(Boolean).length;
@@ -283,7 +304,8 @@ function fretRender(){
     : g.hint
       ? `<div class="coach-note">${escHtml(g.hint)}</div>`
       : `<div class="fret-listen"><span class="coach-live-dot"></span>${t('games.fret.listening')}</div>`;
-  body.innerHTML = pills + dots +
+  /* The red label while a consented take runs: this screen is drawn again for every prompt and hint. */
+  body.innerHTML = micRecNoteBadge('fret') + pills + dots +
     `<div class="fret-prompt">${promptHtml}</div>` + statusHtml +
     `<button type="button" class="tp-btn fret-skip" onclick="fretSkip()">${t('games.fret.skip')} &#x2192;</button>` + foot;
 }
