@@ -843,7 +843,8 @@ function coachReadFrame(){
   coachOnsetAt = nowT - (L - arrive.end) / sr * 1000;
   coachHfRms = hf;
   // The room's level, slow (half-life 400 ms) — coachSettlePitch compares a
-  // pluck against the value from BEFORE the pluck's own frame.
+  // pluck against the value from BEFORE the pluck's own frame (coachIdleTick
+  // records it on that frame for a pluck it adopts).
   /* A cold start (first read on this mic, or after a second or more of
      not reading) seeds the room level from this frame: starting from 0 —
      or from an old session's level — made the first pluck in a loud room
@@ -1000,6 +1001,21 @@ function coachTargetShare(readings, targets){
    a pull-down), which with these bars changed nothing in any room except
    costing a student who played softer after a loud note a few percent —
    the lockout a review had traced to it.
+   A known limit, measured 2026-12-07 and left as it is: "the room" includes
+   the student's OWN last note while it rings, so in a quiet room a right
+   note played about a second after the last one often fails the 2x bar
+   (Wait Mode, right notes 0.7 s apart: about 1,000-1,100 plucks for 384
+   notes; 1.0 s apart: 800-920). Leaving the student's last right note out
+   of the room level fixes most of that (with the room level floored at
+   0.9 / 0.7 / 0.5 of today's, 1.0 s apart at 20 fps: 795 / 514 / 460
+   plucks), but no rule tried could tell a new pluck from another guitar
+   playing the target over it: one other guitar at 0.6-0.9x the student's
+   level playing the target within 1.2 s of the student's last right note
+   was accepted 108 times in 768 with today's bar (96 before
+   coachIdleTick's fix below), 219 / 448 / 501 with those floors
+   (0.3-0.6x: 5, then 10 / 127 / 389). The tune.mjs rooms above could not
+   see either side: their notes come 2-3 s apart. Real takes of these
+   games would settle it.
    `rms` is this frame's level; `floorT` (optional) is the earliest time a
    pluck may be dated, for a game that has just played its own note.
    `clarity` (optional) goes to coachPitchReadings — left out, the 0.22
@@ -1032,13 +1048,40 @@ function coachOnsetTick(st, rms, floorT, detect){
    current, and let a NEW pluck end the wait for silence. In a loud room the
    level never falls under the gate, so "wait for silence" alone would mean
    "wait the full 2.5 s" — and a right note played in that time would have
-   died down by the time listening came back. */
+   died down by the time listening came back.
+   A pluck adopted here takes its room level HERE, on its own frame, from
+   before that frame (2026-12-07). It was taken on coachSettlePitch's next
+   frame, when the room level already held the pluck, so a right note
+   played while the last one rang was often refused. Quiet room, right
+   notes only, 20 fps: Riff Runner's Wait Mode (a reviewer's probe, 384
+   notes a cell) 1.3 s apart 642 plucks before, 530 after, 1.0 s apart
+   964 -> 922; Pentatonic Simon Guitar Hero (the next pad played 0.7 s
+   after the last, and again every 0.7 s until heard, 1,500 trials)
+   2,996 -> 2,591 plucks, 0.9 s apart 2,335 -> 1,920. At 60 fps it
+   changes little (Wait Mode 1.0 s apart 816 -> 805).
+   The pluck's own first frame is still left out of its loudness
+   (attackLvl starts at 0; coachSettlePitch raises it from the next
+   frame): counting it let a knock (a desk bump, a pick click) over the
+   student's ringing note pass the bars, and the readings after it are
+   that ringing note. Simon, a 6 ms knock at 1.5-3x the student's pluck
+   amplitude and nobody playing, 600 trials (20 and 60 fps): a repeated
+   pad accepted 93 times before, 400 counting that frame, 102 as written;
+   a run ended on a false "wrong" 25 / 144 / 35. A longer knock spans two
+   frames and still passes more often than before: 20 / 40 / 80 ms at
+   20 fps ended 29 / 73 / 151 runs of 300 before, 45 / 104 / 224 after.
+   The other cost, accepted on 2026-12-07 because Jonathan chose to tune
+   these games for a quieter room (students play one at a time): another
+   guitar playing the student's next note soon after the student's right
+   note passes as the student's a little more often (one at 0.6-0.9x the
+   student's level, 150-1200 ms after: Wait Mode 96 -> 108 of 768; Simon
+   194 -> 306 of 1,200 at 20 fps, 393 -> 413 at 60 fps). */
 function coachIdleTick(st, rms, floorT){
   const now = performance.now();
   if (coachOnsetTick(st, rms, floorT, now >= (floorT || 0)) && st.needSilence){
     st.needSilence = false;
     st.attackT = st.onsetT; st.readings = [];
-    st.seenAttackT = null;
+    st.seenAttackT = st.attackT;
+    st.attackLvl = 0; st.preBg = coachBgPrev;
   }
 }
 function coachSettlePitch(st, targets, rms, floorT, clarity){
@@ -1046,7 +1089,7 @@ function coachSettlePitch(st, targets, rms, floorT, clarity){
     st.attackT = st.onsetT; st.readings = [];
     st.seenAttackT = null;               // a new pluck: measure it below
   }
-  if (st.seenAttackT !== st.attackT){    // first frame of this pluck (ours or the caller's)
+  if (st.seenAttackT !== st.attackT){    // first frame of this pluck (ours, or the caller's stand-in)
     st.seenAttackT = st.attackT;
     st.attackLvl = rms; st.preBg = coachBgPrev;
   } else if (rms > st.attackLvl) st.attackLvl = rms;
