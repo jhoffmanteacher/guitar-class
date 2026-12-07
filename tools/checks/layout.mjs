@@ -265,13 +265,21 @@ function checkManageLayout() {
   const wantItems = MANAGE_SECTIONS_WANT.map((k, i) => ['manage', (labels || [])[i], k]).concat([['games', 'Games', '']]);
   if (!line) flag(`teacher-core.js TEACHER_NAV has no group:'Manage' (the sidebar group that replaced "Set up", 2026-12-07)`);
   else if (JSON.stringify(items) !== JSON.stringify(wantItems)) flag(`the sidebar's Manage group is ${JSON.stringify(items)}; want one item per section with its tab's label, in order, then Games: ${JSON.stringify(wantItems)}`);
+  /* Every sidebar item has its icon (teacherNavItemHtml: TEACHER_NAV_ICON[v-sec] for a Manage section, else [v]); Lyric sheets
+     had none until 2026-12-07 (review item 14). */
+  const iconM = /\nconst TEACHER_NAV_ICON=\{([\s\S]*?)\n\};/.exec(core);
+  const icons = new Set(iconM ? [...iconM[1].matchAll(/^\s*'?([\w-]+)'?:'</gm)].map(m => m[1]) : []);
+  const allItems = navM ? [...navM[1].matchAll(/\['(\w+)','([^']*)'(?:,'(\w+)')?\]/g)].map(m => m[3] && m[3] !== 'students' ? m[1] + '-' + m[3] : m[1]) : [];
+  const noIcon = allItems.filter(k => !icons.has(k));
+  if (!iconM || !allItems.length) flag(`could not read TEACHER_NAV_ICON or TEACHER_NAV in teacher-core.js (renamed? this check went blind)`);
+  else if (noIcon.length) flag(`sidebar item(s) with no icon in TEACHER_NAV_ICON: ${noIcon.join(', ')}`);
   if (/group:'Set up'/.test(navM ? navM[1] : '')) flag(`TEACHER_NAV still has a "Set up" group: it became "Manage" (2026-12-07)`);
   if (!/\nlet teacherSideGroupOpen=true;\ntry\{ teacherSideGroupOpen=localStorage\.getItem\('gc-teacher-side-manage'\)!=='0'; \}catch\(e\)\{\}/.test(core)) flag(`the sidebar's Manage group must start open: let teacherSideGroupOpen=true; then localStorage 'gc-teacher-side-manage' !== '0'`);
   if (!/if\(navBtn && navBtn\.dataset\.manageSection\)\{ teacherManageOpen\(navBtn\.dataset\.manageSection\); return; \}/.test(core)) flag(`a sidebar Manage item no longer opens Manage on its section (teacherShellClick: teacherManageOpen(navBtn.dataset.manageSection))`);
   const paints = (manage.match(/box\.innerHTML=teacherManageLayoutHtml\(panes, head\+/g) || []).length;
   if (paints !== 3) flag(`renderTeacherManage paints through teacherManageLayoutHtml ${paints} times; want all 3 (no students, all archived, the roster)`);
   if (!/data-access-open\]'\)\) teacherManageOpen\('accounts'\);/.test(acc)) flag(`the dashboard's "Open Manage" (requests to join, teacher-accounts.js) no longer opens Manage on Accounts (teacherManageOpen('accounts'))`);
-  if (!bad) ok(`Manage: ${n} of ${cases.length} storage cases open the right one of ${MANAGE_SECTIONS_WANT.length} sections (Student access by default); 3 of 3 paints sectioned; "Open Manage" → Accounts; the sidebar's Manage group lists the ${items.length - 1} sections then Games, open by default`);
+  if (!bad) ok(`Manage: ${n} of ${cases.length} storage cases open the right one of ${MANAGE_SECTIONS_WANT.length} sections (Student access by default); 3 of 3 paints sectioned; "Open Manage" → Accounts; the sidebar's Manage group lists the ${items.length - 1} sections then Games, open by default; ${allItems.length} of ${allItems.length} sidebar items have an icon`);
 }
 
 /* 1ei. The Games page is grouped by what each game teaches (Jonathan, 2026-11-14): chord switching, rhythm and
