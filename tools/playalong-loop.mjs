@@ -2230,6 +2230,27 @@ async function main() {
     if (n < 0) { console.error('playalong-loop: a track names a private file but the page has no SONG_FILES / sfUrls (app/songfiles.js)'); return 2; }
     console.log(`playalong-loop: ${privatePaths} private track file${privatePaths === 1 ? '' : 's'} (${n} on the SONG_FILES list) stand in under their own path: the fake world plays no bytes`);
   }
+  /* PRIVATE SHEETS (2026-12-07, ca-77's Lyrics view): a card's sheet 'private:<id>' names a pdf in the song-file store.
+     The real pdf is never in the repo (a copyrighted lyric), so a MADE-UP sheet stands in (tools/made-pdf.mjs): a
+     "[Song]" header, then the card's own chord changes (pcSheetMap on that view's layout, the page's code), eight
+     names a line, no words. It is handed to the page as the loaded copy (sfBlobs, read by songFileLoadBytes) under a
+     made-up signed-in user (window.SONG_FILE_HOST, the host hook app/songfiles.js reads; a private sheet is drawn only
+     while someone is signed in). pdf.js reads it and the card's loose read (sheetRead 'loose') matches it like any
+     sheet, so the walks test the drawing and the dot, not the record's chart: a wrong chord on the real sheet is
+     seen only in the console preview. Without a private sheet this does nothing and prints nothing. */
+  const sheetNames = JSON.parse(await step('boot: private sheets', `(function(){ var out = {}; if (typeof SONG_FILES === 'undefined' || typeof sfBlobs === 'undefined') return JSON.stringify(out); var skip = ${JSON.stringify([...builtIds])}; (window.CLASS_ACTIVITIES || []).forEach(function(a){ var c = a.card; if (!c || skip.indexOf(a.id) >= 0) return; var views = [['', c]].concat(c.otherViews ? Object.keys(c.otherViews).map(function(n){ return [n, c.otherViews[n]]; }) : []); views.forEach(function(p){ var s = p[1] && p[1].sheet, id = typeof s === 'string' && s.indexOf('private:') === 0 ? s.slice(8) : null; if (!id || !SONG_FILES[id] || !/\\.pdf$/.test(SONG_FILES[id].file)) return; var L = pcLayout(Object.assign({}, a, { card: p[0] ? caCardViewCard(c, p[0]) : c })); out[id] = pcSheetMap(L).start.map(function(x){ return x.name; }); }); }); return JSON.stringify(out); })()`));
+  const sheetIds = Object.keys(sheetNames);
+  if (sheetIds.length) {
+    const { madePdf } = await import(pathToFileURL(join(HERE, 'tools', 'made-pdf.mjs')).href);
+    const b64 = {};
+    for (const id of sheetIds) {
+      const names = sheetNames[id], lines = ['[Song]'];
+      for (let i = 0; i < names.length; i += 8) lines.push(names.slice(i, i + 8).join('   '));
+      b64[id] = Buffer.from(madePdf(lines)).toString('base64');
+    }
+    await step('boot: private sheets stand in', `(function(m){ Object.keys(m).forEach(function(id){ var s = atob(m[id]), b = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); sfBlobs.set(id, new Blob([b], { type: 'application/pdf' })); sfUrls.set(id, 'private:' + id); }); window.SONG_FILE_HOST = { user: function(){ return { uid: 'made-up-loop-user' }; }, db: function(){ return null; } }; return true; })(${JSON.stringify(b64)})`);
+    console.log(`playalong-loop: ${sheetIds.length} private sheet${sheetIds.length === 1 ? '' : 's'} stand in as a made-up chord sheet of the card's own changes (${sheetIds.map(id => `${id}: ${sheetNames[id].length} names`).join(', ')}); the real pdf is checked in the console preview`);
+  }
   const meterOf = (key) => METERS[METER[key]];
 
   if (PINS_ONLY) { for (const [k, tr] of Object.entries(tracks)) console.log(`  '${k}': '${clockPin(tr)}',`); return 0; }
