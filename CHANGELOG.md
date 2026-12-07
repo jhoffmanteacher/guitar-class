@@ -5,6 +5,10 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-07 — The one-note mic games hear a quick next note more often
+
+- **Riff Runner's My guitar mode, Note Hunt and Pentatonic Simon Guitar Hero: a right note played soon after the last one is heard more often**, so you need to play it again less often. These games work best in a quiet room. If someone near you plays the note you're asked for right after your last note, the game can now count it as yours.
+
 ## 2026-12-07 — Three more games can save a take for your teacher
 
 - **When your teacher turns on recordings, Note Hunt, Riff Runner's My guitar mode and Pentatonic Simon Guitar Hero can save a take too.** If you haven't answered the recording question yet, you get it first, and only a yes is recorded. While it records, the red "Recording this take for your teacher" label stays on screen, and it stops after 30 seconds at most. Your teacher uses the takes to help the games hear your guitar better.
