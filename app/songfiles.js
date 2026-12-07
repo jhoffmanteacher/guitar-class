@@ -93,6 +93,7 @@
    'private:<id>' (checks.mjs 1dz), so nothing here ever loads it; the field changes nothing in this file's code. */
 const SONG_FILES = {
   "ac-dc-highway-to-hell-backing-a-116bpm-440hz-full": {"file":"ac-dc-highway-to-hell-backing-A-116bpm-440hz-full.mp3","bytes":4976126,"sha256":"e442b902714aedae6e20c670d8a5e7f3705816e6adcb8c1c83983ae7d62d1548","durationSec":207.096},
+  "ac-dc-highway-to-hell-lyrics-sheet": {"file":"ac-dc-highway-to-hell-lyrics-sheet.pdf","bytes":4463,"sha256":"afe82f26f5874afa28e04ece9ee66c3e6736450fb594d33cd51247d0e5d4f1e8","durationSec":1},
   "ariel-camacho-las-mananitas-backing-a-108bpm-440hz-full": {"file":"ariel-camacho-las-mananitas-backing-A-108bpm-440hz-full.mp3","bytes":3859100,"sha256":"341305c6983591f4ea28739884af78cc95bc7383822543e698fcbe3662443ca0","durationSec":179.064},
   "ariel-camacho-las-mananitas-backing-a-90bpm-440hz-full": {"file":"ariel-camacho-las-mananitas-backing-A-90bpm-440hz-full.mp3","bytes":5156972,"sha256":"7c32d86cb6f7ad61bccc2ab804e68453228a0e128422f480700e6a352c69e849","durationSec":214.872},
   "ben-e-king-stand-by-me-backing-g-120bpm-440hz-full": {"file":"ben-e-king-stand-by-me-backing-G-120bpm-440hz-full.mp3","bytes":4260672,"sha256":"4b4a6989c2677ec687121cb2db28aa9ed3b7410fc2043249a0a763ed8210e593","durationSec":177.528},
