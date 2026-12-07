@@ -740,7 +740,9 @@ const SNIPPET_TRACKS = {
      tempo (no time-stretch), so the grid is exact: bar 1 is at 0.600 s and every bar is the same length.
      tools/playalong-measure.py reads it as a STEADY grid within 1 ms, tuning within 3 cents. Public files in
      audio/: the song and this audio are free to share. A waltz in 3/4: bass on beat 1, two strums on beats 2 and 3.
-     */
+     2026-12-07: the slow (110) file's bar 1 is at 0.720 s, the 132 file's 0.600 s scaled by 132/110, as the site plays
+     a slow file (it was rendered at 0.600 s, 120 ms ahead of the clock on Slowest and Slower; 120 ms of silence added
+     at its start, the rest of the file unchanged; tools/beat-audit.py: 0 findings, was 1 "slow constant"). */
   'de-colores': {
     src:     'audio/traditional-de-colores-backing-D-132bpm-440hz-full.mp3',
     srcSlow: 'audio/traditional-de-colores-backing-D-110bpm-440hz-full.mp3',

@@ -8757,7 +8757,8 @@ window.CLASS_ACTIVITIES = [
      Manage → Song files. Its chords are this card's: his Fmaj7 / F6 are F, his Am/G is the Am held, his walk down
      F C/E Dm7 C is F C, and his Bb F/A G F C turnaround is the card's G F C. Read LOOSE (sheetRead 'loose', THE
      LOOSE READ in app/cards-sheet.js): the C that ends "... let it be" and starts the next line is the one C held
-     over the bar line (R3). A card with a lyrics view opens on it (app/cards-views.js). Opens on FULL chords now
+     over the bar line (R3), so it is written as two 2-beat C notes, one per name (the dot moves only at a note's
+     start; review 2026-12-07). A card with a lyrics view opens on it (app/cards-views.js). Opens on FULL chords now
      (his ask, same day; it opened on Power since 2026-12-01): the Power chords switch stays one press away. The song
      is not public domain: never a sheet in the public sheets/ folder, never lyrics in this file. */
   {
@@ -8825,7 +8826,8 @@ window.CLASS_ACTIVITIES = [
             { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
             { frets: [['D', 3], ['G', 2], ['B', 1], ['e', 1]], note: 'F', midi: [53, 57, 60, 65], beats: 2 },
-            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 4 },
+            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
+            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 2 },
             { frets: [['D', 3], ['G', 2], ['B', 1], ['e', 1]], note: 'F', midi: [53, 57, 60, 65], beats: 2 },
@@ -8844,7 +8846,8 @@ window.CLASS_ACTIVITIES = [
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 2 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
             { frets: [['D', 3], ['G', 2], ['B', 1], ['e', 1]], note: 'F', midi: [53, 57, 60, 65], beats: 2 },
-            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 4 },
+            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
+            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
             { frets: [['D', 3], ['G', 2], ['B', 1], ['e', 1]], note: 'F', midi: [53, 57, 60, 65], beats: 2 },
             { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 }
@@ -8862,7 +8865,8 @@ window.CLASS_ACTIVITIES = [
             { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
             { frets: [['D', 3], ['G', 2], ['B', 1], ['e', 1]], note: 'F', midi: [53, 57, 60, 65], beats: 2 },
-            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 4 },
+            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
+            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 2 },
             { frets: [['D', 3], ['G', 2], ['B', 1], ['e', 1]], note: 'F', midi: [53, 57, 60, 65], beats: 2 },
@@ -8880,14 +8884,16 @@ window.CLASS_ACTIVITIES = [
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 2 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
             { frets: [['D', 3], ['G', 2], ['B', 1], ['e', 1]], note: 'F', midi: [53, 57, 60, 65], beats: 2 },
-            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 4 },
+            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
+            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
             { frets: [['D', 3], ['G', 2], ['B', 1], ['e', 1]], note: 'F', midi: [53, 57, 60, 65], beats: 2 },
             { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 2 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
             { frets: [['D', 3], ['G', 2], ['B', 1], ['e', 1]], note: 'F', midi: [53, 57, 60, 65], beats: 2 },
-            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 4 },
+            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
+            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
             { frets: [['D', 3], ['G', 2], ['B', 1], ['e', 1]], note: 'F', midi: [53, 57, 60, 65], beats: 2 },
             { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 }
@@ -8923,7 +8929,8 @@ window.CLASS_ACTIVITIES = [
             { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
             { frets: [['D', 3], ['G', 2], ['B', 1], ['e', 1]], note: 'F', midi: [53, 57, 60, 65], beats: 2 },
-            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 4 },
+            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
+            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 2 },
             { frets: [['D', 3], ['G', 2], ['B', 1], ['e', 1]], note: 'F', midi: [53, 57, 60, 65], beats: 2 },
@@ -8941,7 +8948,8 @@ window.CLASS_ACTIVITIES = [
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 2 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
             { frets: [['D', 3], ['G', 2], ['B', 1], ['e', 1]], note: 'F', midi: [53, 57, 60, 65], beats: 2 },
-            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 4 },
+            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
+            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
             { frets: [['D', 3], ['G', 2], ['B', 1], ['e', 1]], note: 'F', midi: [53, 57, 60, 65], beats: 2 },
             { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 }
@@ -8959,7 +8967,8 @@ window.CLASS_ACTIVITIES = [
             { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
             { frets: [['D', 3], ['G', 2], ['B', 1], ['e', 1]], note: 'F', midi: [53, 57, 60, 65], beats: 2 },
-            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 4 },
+            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
+            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 2 },
             { frets: [['D', 3], ['G', 2], ['B', 1], ['e', 1]], note: 'F', midi: [53, 57, 60, 65], beats: 2 },
@@ -8977,21 +8986,24 @@ window.CLASS_ACTIVITIES = [
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 2 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
             { frets: [['D', 3], ['G', 2], ['B', 1], ['e', 1]], note: 'F', midi: [53, 57, 60, 65], beats: 2 },
-            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 4 },
+            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
+            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
             { frets: [['D', 3], ['G', 2], ['B', 1], ['e', 1]], note: 'F', midi: [53, 57, 60, 65], beats: 2 },
             { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 2 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
             { frets: [['D', 3], ['G', 2], ['B', 1], ['e', 1]], note: 'F', midi: [53, 57, 60, 65], beats: 2 },
-            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 4 },
+            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
+            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
             { frets: [['D', 3], ['G', 2], ['B', 1], ['e', 1]], note: 'F', midi: [53, 57, 60, 65], beats: 2 },
             { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 2 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
             { frets: [['D', 3], ['G', 2], ['B', 1], ['e', 1]], note: 'F', midi: [53, 57, 60, 65], beats: 2 },
-            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 4 },
+            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
+            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
             { frets: [['D', 3], ['G', 2], ['B', 1], ['e', 1]], note: 'F', midi: [53, 57, 60, 65], beats: 2 },
             { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 2 }
@@ -10455,8 +10467,10 @@ window.CLASS_ACTIVITIES = [
      own (listing the built song's own sheet id there would take the built song off the Songs page, bsKeep), uploaded
      by him in Manage → Song files. Read LOOSE (sheetRead 'loose', THE LOOSE READ in app/cards-sheet.js), as a built
      song's sheet is: his chart names a chord where the words change, not once per chord change; its 55 chord names
-     follow this card's changes. A card with a lyrics view opens on it (app/cards-views.js). The song is not public
-     domain: never a sheet in the public sheets/ folder, never lyrics in this file. */
+     follow this card's changes. The four-bar G that the chart names twice (at a line's end and alone on the next)
+     is written as two 8-beat G notes, one per name (the dot moves only at a note's start; review 2026-12-07). A card
+     with a lyrics view opens on it (app/cards-views.js). The song is not public domain: never a sheet in the public
+     sheets/ folder, never lyrics in this file. */
   {
     id:    'ca-77',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
@@ -10520,7 +10534,8 @@ window.CLASS_ACTIVITIES = [
             { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 8 },
             { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 4 },
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 4 },
-            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 16 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 8 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 8 },
             { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 8 },
             { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 4 },
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 4 },
@@ -10548,7 +10563,8 @@ window.CLASS_ACTIVITIES = [
             { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 8 },
             { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 4 },
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 4 },
-            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 16 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 8 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 8 },
             { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 8 },
             { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 4 },
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 4 },
@@ -10576,7 +10592,8 @@ window.CLASS_ACTIVITIES = [
             { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 8 },
             { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 4 },
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 4 },
-            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 16 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 8 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 8 },
             { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 8 },
             { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 4 },
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 4 },
@@ -10592,7 +10609,8 @@ window.CLASS_ACTIVITIES = [
             { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 8 },
             { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 4 },
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 4 },
-            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 16 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 8 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 8 },
             { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 8 },
             { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64], beats: 4 },
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 4 },
@@ -10850,7 +10868,8 @@ window.CLASS_ACTIVITIES = [
      so the retyped sheet differs from his chart in six places: intro line 1 (one D/F#, then G D/F# added), the last
      line of each verse (no A before the E), chorus 2 line 2 (D added), no Dsus4 over "Ugh!", solo line 2 (G D added)
      and chorus 3 line 1 (its G moved to the solo). 161 names, 157 changes (the D run over the bridge is five names
-     over five bars, R3). A card with a lyrics view opens on it (app/cards-views.js). The song is not public domain:
+     over five bars, R3; the bridge D is written one note a bar, one per name, as the dot moves only at a note's
+     start: review 2026-12-07). A card with a lyrics view opens on it (app/cards-views.js). The song is not public domain:
      never a sheet in the public sheets/ folder, never lyrics in this file. */
   {
     id:    'ca-79',
@@ -11065,7 +11084,10 @@ window.CLASS_ACTIVITIES = [
           caption_power: 'Bridge · D5 for four bars', caption_power_es: 'Puente · D5 durante cuatro compases',
           fromBar: 60, bars: 4,
           notes: [
-            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 16 }
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 4 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 4 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 4 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 4 }
           ]
         },
         {

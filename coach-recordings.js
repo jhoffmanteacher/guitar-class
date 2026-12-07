@@ -31,7 +31,7 @@
    most MICREC_MAX_SEC (the strum-pattern check: its whole round, up to its
    own SC_REC_MAX_SEC, through micRecStart's cap), with a visible "Recording this take for your
    teacher" label the whole time, and saves it to micTakes/<uid>-<mode>
-   (one per student per game, the next saved take overwrites it). Teacher preview
+   (one per student per game, the next saved take overwrites it, except a short one-note run: micRecKeepsLonger). Teacher preview
    and the dev bypass never upload. Every way out of a take ends up in
    coachMicOff(), which tears the capture down. */
 const MICREC_MAX_SEC = 30;
@@ -244,7 +244,9 @@ function micRecAbort(){
    unrecorded: nothing after the cap is in the audio anyway, and a student who leaves later (the back button, another game: that
    drops a capture still running) keeps the take; else when the game ends on its own (Note Hunt's tenth note, Simon's wrong note,
    Riff Runner's last note). Riff Runner's Stop saves only after MICREC_MIN_STOPPED_SEC of audio: each student has ONE take per game
-   and an accidental Stop must not replace a whole take. Every other way out drops it (coachMicOff -> micRecAbort). */
+   and an accidental Stop must not replace a whole take. For the same reason a game that ends on its own in under
+   MICREC_MIN_STOPPED_SEC (Simon's first note wrong) does not replace a take of at least that length this device saved
+   (micRecKeepsLonger, 2026-12-07). Every other way out drops it (coachMicOff -> micRecAbort). */
 const MICREC_NOTE_LOG_MAX = 400;
 function micRecNoteStart(st, mode, fields){
   st.recLog = null;
@@ -280,6 +282,10 @@ function micRecNoteEnd(st, how){
   const ev = log.map(e => Object.assign({}, e, 'attackT' in e ? { attackT: rel(e.attackT) } : {}, 'floorT' in e ? { floorT: rel(e.floorT) } : {}));
   let i = 0;
   micRecSave(rec, {
+    /* A game that ended on its own after a short run (Simon's first note wrong: 2 s) keeps a longer take saved before it
+       (micRecKeepsLonger, read when the save runs, after any save still uploading). Jonathan was asked (2026-12-07 review,
+       item 3) and had not answered; keeping the longer take is the default until he says otherwise. */
+    keepLonger: how === 'end',
     fields: Object.assign(fields, { game: rec.mode, ended: how, eventTimes: 'page (performance.now() when the game read the frame; no mic delay taken off)',
       /* the listeners' numbers the take was heard with (coach-core.js), so a replay can tell a take made under another rule */
       listener: { pitchGate: COACH_PITCH_GATE, onsetRatio: CHK_ONSET_RATIO, hfRatio: CHK_HF_RATIO, refractMs: COACH_ONSET_REFRACT,
@@ -362,6 +368,19 @@ function micRecMicName(label){
     .replace(/^.*?['’]s\s+/i, '')
     .replace(/\s+de\s+\p{Lu}[^\s()]*(?:\s+\p{Lu}[^\s()]*)*/gu, '');
 }
+/* The length of each take this device saved, by take id (<uid>-<mode>): { id: seconds } in localStorage, per device like
+   micRecSaved (the uid is in the id, so the next student on a shared Chromebook has ids of their own). A take shorter than
+   MICREC_MIN_STOPPED_SEC never replaces one of at least that length; a take of that length or more always saves. */
+const MICREC_SEC_KEY = 'micRecSavedSec';
+function micRecSavedSec(){
+  try { const v = JSON.parse(localStorage.getItem(MICREC_SEC_KEY) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
+  catch(e){ return {}; }
+}
+function micRecKeepsLonger(rec){
+  if (!rec || !rec.n || !currentUser || rec.n / rec.srcRate >= MICREC_MIN_STOPPED_SEC) return false;
+  const had = micRecSavedSec()[currentUser.uid + '-' + rec.mode];
+  return typeof had === 'number' && had >= MICREC_MIN_STOPPED_SEC;
+}
 function micRecSave(rec, meta){
   micRecSaving = micRecSaving.then(() => micRecSaveNow(rec, meta)).catch(() => {});
   return micRecSaving;
@@ -403,6 +422,7 @@ async function micRecSaveNow(rec, meta){
     if (micRecLocal()){ micRecLocalOffer(doc, pcm, rec); return; }   // local recording mode: files, never Firestore
     console.info('[micRec] dev bypass — not uploading', doc, pcm.length + ' samples'); return;
   }
+  if (meta.keepLonger && micRecKeepsLonger(rec)) return;
   let stage = 'save';   // 'count' once the take itself is written: a counter failure must not read as a lost take
   try {
     if (typeof ensureDb === 'function') await ensureDb();
@@ -419,6 +439,7 @@ async function micRecSaveNow(rec, meta){
     doc.bytes = bytes.length;
     doc.savedAt = firebase.firestore.FieldValue.serverTimestamp();
     await ref.set(doc);
+    try { const sec = micRecSavedSec(); sec[id] = doc.durationSec; localStorage.setItem(MICREC_SEC_KEY, JSON.stringify(sec)); } catch(e){}
     // Count it once per take id (an overwrite of the same student's game
     // is not a new take). Remembered on this device, so a second device
     // can over-count by one — the quota only decides when asking stops.

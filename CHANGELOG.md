@@ -5,6 +5,11 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-07 — The lyric dot stays on the right line, and De Colores on the beat
+
+- **"Let It Be", "Stand By Me" and "Highway to Hell", Lyrics view: when a chord is held from the end of one lyric line into the next, the dot now moves to the next line when the song does.** Before, it waited on the old line until the next chord change.
+- **"De Colores" on Slowest and Slower now starts right on the beat.** Before, the band played a little ahead of the count.
+
 ## 2026-12-07 — "Highway to Hell": Guitar on/off, and a smoother slow speed
 
 - **The "Highway to Hell" Play Along has the Guitar on / Guitar off switch.** Guitar off takes the rhythm guitar out, so you play that part with the band.
@@ -20,7 +25,7 @@ see `WORKFLOW.md` and the git commit log.
 
 ## 2026-12-07 — "Let It Be": lyrics and chords
 
-- **The "Let It Be" Play Along (Songs → More Play Along songs) opens on the lyrics with the chords over them**, and a dot follows the chord the band is playing. Press Chords to see the chord grid instead. The sheet loads after you sign in, like the song.
+- **The "Let It Be" Play Along (Songs → More Play Along songs) opens on the lyrics with the chords over them**, and a dot follows the chord the band is playing. Press Chords to see the chord grid instead. The sheet loads after you sign in.
 - **It opens on full chords** now. Power chords are still one press away.
 - The sheet uses the four chords you already play here: C, G, Am and F.
 
@@ -39,7 +44,7 @@ see `WORKFLOW.md` and the git commit log.
 - **The "House of the Rising Sun" play-along (Songs → More Play Along songs) is now the whole song**: the intro, six verses with the interludes between them, two solos and an ending that goes Am, Dm, Am. It now uses Dm too.
 - **It opens on the lyrics with the chords over them.** A dot sits on the chord you are playing. The Chords button still shows the chord grid.
 - **It opens on full chords**, the ones on the lyric sheet. Power chords are still one press away.
-- **The Slow speeds now start right on the beat.** Before, the band played a little ahead of the count.
+- **Slowest and Slower now start right on the beat.** Before, the band played a little ahead of the count.
 
 ## 2026-12-05 — Riff Runner, the speed ladder and the Module 5 solo
 
