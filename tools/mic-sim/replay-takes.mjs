@@ -308,13 +308,18 @@ const LISTEN_CONSTS = 'CC_POWER_ONSET_RATIO|CC_POWER_HF_RATIO|CHK_ONSET_FLOOR|CH
 export function lastListenChange(){
   const repo = join(HERE, '..', '..');
   const git = a => { const r = spawnSync('git', a, { cwd: repo, encoding: 'utf8' }); return r.status === 0 ? r.stdout : null; };
+  const shallow = git(['rev-parse', '--is-shallow-repository']);
   const paths = ['--', 'coach.js', 'coach-*.js'];
   const log = git(['log', '--format=%H %cs', '-G', '^const (' + LISTEN_CONSTS + ')', ...paths]);
   if (log == null) return { unchecked: `no git history at ${repo}` };
   const defs = rev => { const out = git(['grep', '-h', '-E', '^const (' + LISTEN_CONSTS + ')[ =]', rev, ...paths]); return out == null ? '' : out.split('\n').map(l => l.replace(/\/\/.*$/, '').replace(/\s+/g, ' ').trim()).filter(Boolean).sort().join('\n'); };
   for (const line of log.trim().split('\n').filter(Boolean)){
     const [rev, day] = line.split(' ');
-    if (git(['rev-parse', '--verify', '--quiet', rev + '^']) == null || defs(rev) !== defs(rev + '^')) return { day };
+    if (git(['rev-parse', '--verify', '--quiet', rev + '^']) == null){
+      if (shallow && shallow.trim() === 'true') return { unchecked: 'the repository is a shallow clone (its oldest commit has no parent to compare with)' };
+      return { day };
+    }
+    if (defs(rev) !== defs(rev + '^')) return { day };
   }
   return { day: null };
 }
