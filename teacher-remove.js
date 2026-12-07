@@ -42,7 +42,7 @@
      1 practice minutes  days/*, weeks/*, then minutes/{uid}/meta/board (the tag, LAST: the console cannot
                          read it, so a delete that stopped before it keeps it and offers the kind again; see
                          trmChoose)
-     2 mic recordings    micTakes/{uid}-coach|nr|pw: chunks first, then the take
+     2 mic recordings    micTakes/{uid}-coach|nr|pw|fret|rnw|psg: chunks first, then the take
      3 song requests     songRequests/* where uid == the student
      4 joining           accessRequests/{uid}, then the allow-list entry in config/access
      5 live game         liveQuiz/current/answers/{uid}
@@ -75,7 +75,8 @@ const TRM_KINDS = [
   {id:'settings',     label:'Console settings for this student'},
   {id:'progress',     label:'Saved work (their progress document)'},
 ];
-const TRM_MIC_MODES = ['coach', 'nr', 'pw'];
+// every mode a take is saved under (coach-recordings.js micRecStart callers; the one-note games since 2026-12-07)
+const TRM_MIC_MODES = ['coach', 'nr', 'pw', 'fret', 'rnw', 'psg'];
 const TRM_BATCH = 400;
 // The student's own cells in config/class, by field: a uid key (paused, archived, …) or a uid inside each activity's map.
 const TRM_UID_FIELDS = ['paused', 'archived', 'periodOverrides', 'moduleOpenThrough', 'gameOverrides', 'activityClears'];
