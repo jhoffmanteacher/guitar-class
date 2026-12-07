@@ -147,6 +147,8 @@ function makeStore(name0){
     S.set(`minutes/${u}/meta/board`, { id: String(i).repeat(32) });
     S.set(`micTakes/${u}-coach`, { uid: u, mode: 'coach', chunks: 2 }); S.set(`micTakes/${u}-coach/chunks/0`, { i: 0, pcm: 'AAEC' }); S.set(`micTakes/${u}-coach/chunks/1`, { i: 1, pcm: 'AwQF' });
     S.set(`micTakes/${u}-nr`, { uid: u, mode: 'nr', chunks: 1 }); S.set(`micTakes/${u}-nr/chunks/0`, { i: 0, pcm: 'BgcI' });
+    // a one-note game's take (Pentatonic Simon Guitar Hero, 2026-12-07): Delete must find it too (TRM_MIC_MODES)
+    S.set(`micTakes/${u}-psg`, { uid: u, mode: 'psg', chunks: 1 }); S.set(`micTakes/${u}-psg/chunks/0`, { i: 0, pcm: 'CQoL' });
     S.set(`songRequests/${u}_2026-W45`, { uid: u, title: 'Song A', state: 'asked' }); S.set(`songRequests/${u}_2026-W46`, { uid: u, title: 'Song B', state: 'adding' });
     S.set(`issueReports/rep-${i}`, { uid: u, message: 'Broken ' + i });
     S.set(`accessRequests/${u}`, { name: 'Test ' + i, email: `test${i}@example.test`, status: 'allowed' });
@@ -227,11 +229,11 @@ console.log('counts');
   const S = makeStore(), c = makeConsole(S);
   const inv = await c.fn('teacherRemoveRead')(U[0]);
   const L = c.fn('trmKindLines')(inv, U[0]);
-  const want = { progress: 1, minutes: 4, recordings: 2, songRequests: 2, join: 2, live: 1, settings: 7 };
+  const want = { progress: 1, minutes: 4, recordings: 3, songRequests: 2, join: 2, live: 1, settings: 7 };
   const got = Object.keys(want).filter(k => L[k] && L[k].n === want[k]);
   ok(got.length === 7, `each kind's count for Test 0 (${got.length} of 7): ${Object.keys(want).map(k => k + '=' + (L[k] && L[k].n)).join(' ')}`);
   ok(/3 steps done, 2 answers, 2 ratings and got-its, 1 in-class activity, 1 exit check/.test(L.progress.text), 'saved work: ' + L.progress.text);
-  ok(/2 days and 2 weeks/.test(L.minutes.text) && /2 recordings \(3 audio pieces\)/.test(L.recordings.text) && /2 song requests/.test(L.songRequests.text), `minutes, recordings, requests: ${L.minutes.text} · ${L.recordings.text} · ${L.songRequests.text}`);
+  ok(/2 days and 2 weeks/.test(L.minutes.text) && /3 recordings \(4 audio pieces\)/.test(L.recordings.text) && /2 song requests/.test(L.songRequests.text), `minutes, recordings, requests: ${L.minutes.text} · ${L.recordings.text} · ${L.songRequests.text}`);
   ok(/paused/.test(L.settings.text) && /archived/.test(L.settings.text) && /\(CAS\)/.test(L.settings.text) && /Module 5/.test(L.settings.text) && /games off/.test(L.settings.text) && /2 activity clears/.test(L.settings.text) && /1 individual card/.test(L.settings.text), 'settings: ' + L.settings.text);
   ok(inv.reports.length === 1, `problem reports read and kept: ${inv.reports.length} of 1`);
   ok(c.log.length === 0, `reading wrote nothing (${c.log.length} writes)`);
@@ -258,7 +260,7 @@ console.log('delete');
     `the only write to progress/ is one delete of Test 0's doc, the last write (${prog.length} progress writes of ${c.log.length})`);
   const order = []; c.log.forEach(w => { const k = w.path.split('/')[0]; if(order[order.length - 1] !== k) order.push(k); });
   ok(order.join(' ') === 'minutes micTakes songRequests accessRequests config liveQuiz config progress', 'the order: ' + order.join(' → '));
-  const chunkFirst = ['coach', 'nr'].every(m => c.log.findIndex(w => w.path.startsWith(`micTakes/${U[0]}-${m}/chunks/`)) < c.log.findIndex(w => w.path === `micTakes/${U[0]}-${m}`));
+  const chunkFirst = ['coach', 'nr', 'psg'].every(m => c.log.findIndex(w => w.path.startsWith(`micTakes/${U[0]}-${m}/chunks/`)) < c.log.findIndex(w => w.path === `micTakes/${U[0]}-${m}`));
   ok(chunkFirst, 'each recording\'s audio pieces go before the take');
 }
 
@@ -271,7 +273,7 @@ console.log('untick');
   ok(r.ok && r.total === 6, 'result: ' + r.text);
   const takes = [...before.keys()].filter(k => k.startsWith(`micTakes/${U[0]}`));
   const same = takes.filter(k => S.has(k) && canon(S.get(k)) === canon(before.get(k)));
-  ok(takes.length === 5 && same.length === 5, `the recordings are byte-identical (${same.length} of ${takes.length} docs)`);
+  ok(takes.length === 7 && same.length === 7, `the recordings are byte-identical (${same.length} of ${takes.length} docs)`);
   const rest = pathsOf(S, U[0]).filter(k => !k.startsWith('micTakes/'));
   ok(!rest.length, `everything else of Test 0's is gone (${rest.length} left)`);
   othersSame(before, S, U[0], 'untick');
@@ -518,7 +520,7 @@ console.log('download');
     ['progress', canon(dec(col.progress[U[0]])) === canon(S.get('progress/' + U[0]))],
     ['2 days', Object.keys(col.minutesDays).length === 2 && canon(dec(col.minutesDays['2026-11-12'])) === canon(S.get(`minutes/${U[0]}/days/2026-11-12`))],
     ['2 weeks', Object.keys(col.minutesWeeks).length === 2],
-    ['2 takes, 3 pieces', Object.keys(col.micTakes).length === 2 && Object.keys(col.micTakes[U[0] + '-coach'].chunks).length === 2 && Object.keys(col.micTakes[U[0] + '-nr'].chunks).length === 1],
+    ['3 takes, 4 pieces', Object.keys(col.micTakes).length === 3 && Object.keys(col.micTakes[U[0] + '-coach'].chunks).length === 2 && Object.keys(col.micTakes[U[0] + '-nr'].chunks).length === 1 && Object.keys(col.micTakes[U[0] + '-psg'].chunks).length === 1],
     ['2 song requests', Object.keys(col.songRequests).length === 2],
     ['1 problem report', Object.keys(col.issueReports).length === 1],
     ['the request to join', !!col.accessRequest && col.allowListed === true],

@@ -1,13 +1,14 @@
 /* ── Mic recordings view ────────────────────────────────────────────────
    Real classroom audio for tuning the mic listening (coach.js micRec*).
    Off until switched on here. While on, a student starting a Listening
-   Coach check or a Note Runner round is asked ONCE per device "Save this
+   Coach check, a Note Runner round, a Power Chord Switch game, Note Hunt,
+   Riff Runner's Wait Mode or Pentatonic Simon Guitar Hero is asked ONCE per device "Save this
    take as a recording to help your teacher make this feature better?" —
    only a "Yes, save it" device records, with a red "Recording this take
    for your teacher" label showing the whole time. It stops asking once
    `max` takes are saved (micTakesMeta/count).
 
-   Each take is micTakes/<uid>-<coach|nr|pw>: the metadata on the doc, the
+   Each take is micTakes/<uid>-<coach|nr|pw|fret|rnw|psg>: the metadata on the doc, the
    audio (24 kHz 16-bit mono, at most 30 s) in chunks/{i}. Download WAV
    puts the chunks back together into a .wav right here in the browser;
    Download data is the doc as JSON (what was expected and when, what the
@@ -36,6 +37,18 @@ function teacherMicWho(d){
   const stu = uid ? (allStudentsRaw || []).find(s => s && s.uid === uid) : null;
   return String((stu && stu.name) || (d && d.name) || '');
 }
+/* The game a take is from, by its mode (the id's last part, coach-recordings.js): the list's Game column and Delete's question. The
+   strum-pattern check saves under the Coach's id with its own game field; a mode not listed reads as the Listening Coach, as before. */
+const TEACHER_MIC_GAMES = { coach: 'Listening Coach', nr: 'Note Runner', pw: 'Power Chord Switch',
+  fret: 'Note Hunt', rnw: 'Riff Runner (Wait Mode)', psg: 'Pentatonic Simon Guitar Hero' };
+function teacherMicGameName(d){
+  const m = d && d.mode;
+  if (d && d.game === 'strumcheck') return 'Strum pattern check';
+  return Object.prototype.hasOwnProperty.call(TEACHER_MIC_GAMES, m) ? TEACHER_MIC_GAMES[m] : 'Listening Coach';
+}
+/* The one-note games' takes (Note Hunt, Riff Runner's Wait Mode, Pentatonic Simon Guitar Hero, 2026-12-07) list what was asked for in
+   `expected` (no verdict there) and what the game decided in `events`: their "counted right" is the notes it accepted. */
+function teacherMicIsOneNote(d){ return !!d && ['fret', 'rnw', 'psg'].indexOf(d.mode) >= 0; }
 async function renderTeacherMic(){
   const box=document.getElementById('t-grid-container');
   box.innerHTML='<div class="t-loading">Loading mic recordings…</div>';
@@ -75,18 +88,23 @@ async function renderTeacherMic(){
       · Collected so far: <b>${count}</b>
       <button class="tg-seg-btn" onclick="teacherResetMicCount()">Reset counter</button>
     </div>
-    <div class="tg-note">When this is on, each student is asked once per device before a Listening Coach check, a Note Runner round or a Power Chord Switch game. Only students who say “Yes, save it” are recorded, with a red label on screen while it records. Each student keeps one take per game; a newer take replaces it. Students load the setting when they open the site.</div>`;
+    <div class="tg-note">When this is on, each student is asked once per device before a Listening Coach check, a Note Runner round, a Power Chord Switch game, Note Hunt, Riff Runner's Wait Mode or Pentatonic Simon Guitar Hero. Only students who say “Yes, save it” are recorded, with a red label on screen while it records. Each student keeps one take per game; a newer take replaces it. Students load the setting when they open the site.</div>`;
   if(readErr){ box.innerHTML = ctl + `<div class="t-loading">${escHtml(readErr)}</div>`; return; }
   if(!takes.length){ box.innerHTML = ctl + '<div class="t-loading">No recordings yet.</div>'; return; }
   const rows = takes.map((d, i) => {
     const saved = micTakeDate(d), when = saved ? saved.toLocaleString() : '—';
-    const game = d.mode === 'nr' ? 'Note Runner' + (d.level != null ? ' · level ' + (Number(d.level) + 1) : '')
-               : d.mode === 'pw' ? 'Power Chord Switch' + (d.progression ? ' · ' + d.progression : '')
+    const one = teacherMicIsOneNote(d);
+    const game = teacherMicGameName(d) + (d.mode === 'nr' ? (d.level != null ? ' · level ' + (Number(d.level) + 1) : '')
+               : d.mode === 'pw' ? (d.progression ? ' · ' + d.progression : '')
+               : d.mode === 'fret' ? (d.level != null ? ' · level ' + (Number(d.level) + 1) : '')
+               : d.mode === 'rnw' ? (d.song ? ' · ' + d.song : '')
+               : d.mode === 'psg' ? (d.round != null ? ' · ' + Number(d.round) + ' rounds' : '')
                /* The strum-pattern check (coach-strumcheck.js) saves under the Coach's id, marked by its own game field. */
-               : d.game === 'strumcheck' ? 'Strum pattern check' + (Array.isArray(d.bars) ? ' · ' + d.bars.length + ' bars' : '')
-                                 : 'Listening Coach' + (d.coachMode ? ' · ' + d.coachMode : '');
+               : d.game === 'strumcheck' ? (Array.isArray(d.bars) ? ' · ' + d.bars.length + ' bars' : '')
+                                 : (d.coachMode ? ' · ' + d.coachMode : ''));
     const exp = micTakeExpected(d);
-    const right = exp.filter(e => ['ok','oct','perfect','good'].indexOf(e.verdict) >= 0).length;
+    const right = one ? (Array.isArray(d.events) ? d.events.filter(e => e && e.kind === 'ok').length : 0)
+                      : exp.filter(e => ['ok','oct','perfect','good'].indexOf(e.verdict) >= 0).length;
     const who = teacherMicWho(d);
     return `<tr><td>${teacherMicLabel(i)}</td><td class="nc" title="${escAttr(who || d.uid || '')}">${escHtml(who || (d.uid || '').slice(0,8))}</td>`+
       `<td>${escHtml(d.period || '')}</td><td>${escHtml(game)}</td><td>${escHtml(String(d.bpm || ''))}</td>`+
@@ -386,7 +404,7 @@ async function teacherMicDownloadEverything(){
 }
 async function teacherMicDelete(i){
   const d = teacherMicTakes[i]; if(!d) return;
-  if(!confirm(`Delete ${teacherMicWho(d) || 'this student'}’s ${d.mode === 'nr' ? 'Note Runner' : d.mode === 'pw' ? 'Power Chord Switch' : d.game === 'strumcheck' ? 'Strum pattern check' : 'Listening Coach'} recording? This cannot be undone.`)) return;
+  if(!confirm(`Delete ${teacherMicWho(d) || 'this student'}’s ${teacherMicGameName(d)} recording? This cannot be undone.`)) return;
   try{
     await ensureDb();
     const ref = db.collection('micTakes').doc(d.id);
@@ -505,7 +523,8 @@ async function teacherMicDeleteOld(){
        VOTE_TOL        the COACH_* constants of the same names, for
                        micEvalWhy (defaults inside it if a runner omits them)
 
-   What one take tells us (micTakes/<uid>-<coach|nr|pw>, see coach.js micRec*; a pw take — Power Chord Switch — is measured by micEvalTakePw below, which reads strums, not notes):
+   What one take tells us (micTakes/<uid>-<coach|nr|pw>, see coach.js micRec*; a pw take — Power Chord Switch — is measured by micEvalTakePw below, which reads strums, not notes;
+   a one-note game's take (fret, rnw, psg) is not evaluated yet: micEvalRow gives it a row of its own, kind 'onenote', with its levels and device only):
    the RAW mic from the count-in to the end, 24 kHz 16-bit mono, plus every
    expected note (time + verdict the site gave) and every event the site
    heard. Times in the JSON are performance.now() made relative to the
@@ -1520,10 +1539,15 @@ function micEvalRow(label, d, pcm, deps){
   // The student's page writes sampleRate and the rules do not check it: every step size is ms * R / 1000, so a
   // crafted R under 250 rounds a step to 0 and the evaluator never ends. Same bound as srcSampleRate (micEvalTakePw).
   const sr = Number(d.sampleRate), R = sr >= 8000 && sr <= 192000 ? sr : 24000;
-  const a = d.mode === 'pw' ? micEvalTakePw(pcm, R, d, deps) : micEvalTake(pcm, R, d, deps);
+  /* A one-note game's take (Note Hunt, Riff Runner's Wait Mode, Pentatonic Simon Guitar Hero: no beat, so neither evaluator fits it; reading
+     it as a Coach take gave wrong numbers): its levels only, kind 'onenote', and every table leaves it out of its counts. */
+  const oneNote = { fret: 'Note Hunt', rnw: 'Riff Runner Wait', psg: 'Simon Guitar Hero' };
+  const one = Object.prototype.hasOwnProperty.call(oneNote, d.mode) ? oneNote[d.mode] : '';
+  const a = one ? { kind: 'onenote', noEval: 'no evaluation for this game yet', level: micEvalSignal(pcm, R, deps).level }
+    : d.mode === 'pw' ? micEvalTakePw(pcm, R, d, deps) : micEvalTake(pcm, R, d, deps);
   return Object.assign({
     take: label, period: d.period || '', savedAt: d.savedAt || null,
-    game: d.mode === 'nr' ? 'Note Runner L' + ((d.level | 0) + 1) + (d.chords ? ' chords' : '') : d.mode === 'pw' ? 'Switch ' + (d.progression || '') : 'Coach ' + (d.coachMode || ''),
+    game: one || (d.mode === 'nr' ? 'Note Runner L' + ((d.level | 0) + 1) + (d.chords ? ' chords' : '') : d.mode === 'pw' ? 'Switch ' + (d.progression || '') : 'Coach ' + (d.coachMode || '')),
     bpm: d.bpm || null, durationSec: d.durationSec || null, lang: d.lang || '',
     device: micEvalDevice(d), frame: { meanMs: d.frameMeanMs == null ? null : d.frameMeanMs, maxMs: d.frameMaxMs == null ? null : d.frameMaxMs }
   }, a);
@@ -1603,7 +1627,10 @@ ${w.totals.unknown} changes graded right have no usable readings list and are in
 }
 
 // A plain-text table of the rows, for the console / terminal.
-function micEvalText(rows){
+function micEvalText(rowsAll){
+  // a one-note game's row (micEvalRow kind 'onenote') has no evaluation: one line each at the end, in no count
+  const rows = rowsAll.filter(r => r.kind !== 'onenote');
+  const oneText = rowsAll.filter(r => r.kind === 'onenote').map(r => '\n' + r.take + ' ' + r.game + ': ' + r.noEval).join('');
   const pad = (v, w) => { const s = v == null ? '-' : String(v); return s.length >= w ? s.slice(0, w) : s + ' '.repeat(w - s.length); };
   const cols = [['take', 5], ['per', 4], ['game', 16], ['os', 18], ['mic', 22], ['fps', 4], ['floor', 6], ['loud', 6], ['clip%', 5],
     ['click', 6], ['lag', 5], ['ideal', 6], ['skew', 5], ['right', 6], ['inAud', 6], ['detMiss', 7], ['silent', 6], ['oct', 4], ['snr', 5], ['cents', 5], ['h1h2', 5], ['xtra/m', 6]];
@@ -1661,7 +1688,7 @@ oct         notes where the octave above outvoted the real note
 snr         median note level above the room floor (dB)
 cents       median tuning of the notes heard (cents off the written note)
 h1h2        low-string notes: fundamental vs 2nd harmonic (dB; very negative = the mic loses the low end)
-xtra/m      onsets per minute that are not near any expected note (other guitars, noise)` + pwText + micEvalWhatIfText(rows) + micEvalPitchText(rows);
+xtra/m      onsets per minute that are not near any expected note (other guitars, noise)` + pwText + micEvalWhatIfText(rows) + micEvalPitchText(rows) + oneText;
 }
 
 /* "Evaluate all recordings": every take through micEvalRow with the site's
@@ -1721,8 +1748,11 @@ function micEvalNoDelayText(g){
     : 'no beeps found (speaker muted, headphones, or strums over the count-in)';
 }
 function teacherMicEvalHtml(){
-  const rows = teacherMicEvalRows;
-  if(!rows.length) return '<div class="t-loading">No recordings to measure.</div>';
+  const all = teacherMicEvalRows;
+  if(!all.length) return '<div class="t-loading">No recordings to measure.</div>';
+  /* A one-note game's row (micEvalRow kind 'onenote': Note Hunt, Riff Runner's Wait Mode, Simon Guitar Hero) has no evaluation yet: its own
+     line in the table, in none of the counts below. */
+  const rows = all.filter(r => r.kind !== 'onenote'), oneN = all.length - rows.length;
   const med = a => { const b = a.filter(v => v != null && isFinite(v)).sort((p, q) => p - q), h = b.length >> 1; return !b.length ? null : b.length % 2 ? b[h] : Math.round((b[h - 1] + b[h]) * 5) / 10; };
   // Power Chord Switch rows (micEvalTakePw) count chord changes, not notes: their own lines below
   const noteRows = rows.filter(r => r.kind !== 'pw'), pwRows = rows.filter(r => r.kind === 'pw');
@@ -1732,10 +1762,11 @@ function teacherMicEvalHtml(){
   const withClicks = rows.filter(r => r.latency.idealMs != null);
   // Power Chord Switch recordings with no delay where a 2-click count-in (below 60 BPM) had only its second beep heard (micEvalTakePw oneBeep)
   const oneBeep = pwRows.filter(r => r.latency.idealMs == null && (r.rounds || []).some(g => g.clickOneBeep)).length;
-  const cbooks = rows.filter(r => r.device.chromebook).length;
-  const clipped = rows.filter(r => r.level.clipPct > 0.01).length;
+  const cbooks = all.filter(r => r.device.chromebook).length;
+  const clipped = all.filter(r => r.level.clipPct > 0.01).length;
   const v = x => x == null ? '—' : escHtml(String(x));
-  const lines = [`${rows.length} recordings, ${cbooks} of them on a Chromebook.`];
+  const lines = [`${all.length} recordings, ${cbooks} of them on a Chromebook.` +
+    (oneN ? ` ${oneN} ${oneN === 1 ? 'is' : 'are'} from Note Hunt, Riff Runner's Wait Mode or Pentatonic Simon Guitar Hero: no evaluation for ${oneN === 1 ? 'that game' : 'those games'} yet, so ${oneN === 1 ? 'it is' : 'they are'} only listed below.` : '')];
   if(noteRows.length) lines.push(
     `The site counted <b>${right}</b> of ${n} notes right. The notes are clearly in the recordings for <b>${inAud}</b> of ${n}.`,
     `<b>${detMiss}</b> ${detMiss === 1 ? 'note was' : 'notes were'} clearly played and loud, but the site did not count ${detMiss === 1 ? 'it' : 'them'} right. <b>${silent}</b> missed ${silent === 1 ? 'note was' : 'notes were'} not played at all.` +
@@ -1762,7 +1793,7 @@ function teacherMicEvalHtml(){
     withClicks.length
       ? `Mic delay: the count-in beeps were heard in ${withClicks.length} recordings. The delay setting in use was ${v(med(withClicks.map(r => r.latency.settingMs)))} ms; the recordings say it should be about <b>${v(med(withClicks.map(r => r.latency.idealMs)))} ms</b>.`
       : `Mic delay: no recording could measure it: the count-in beeps were not heard (speaker muted or headphones${pwRows.length ? ', or in Power Chord Switch strumming over the count-in' : ''})${oneBeep ? `, or in ${oneBeep === 1 ? 'a Power Chord Switch recording' : oneBeep + ' Power Chord Switch recordings'} below 60 BPM only the second of the 2 count-in beeps was heard, and one beep is too few to measure the delay` : ''}.`,
-    `Loudest notes: ${v(med(rows.map(r => r.level.loudDb)))} dB (0 is the maximum). ${clipped ? `<b>${clipped}</b> recordings were too loud and clipped.` : 'None clipped.'}`
+    `Loudest notes: ${v(med(all.map(r => r.level.loudDb)))} dB (0 is the maximum). ${clipped ? `<b>${clipped}</b> recordings were too loud and clipped.` : 'None clipped.'}`
   );
   // micEvalWhy's categories, summed — why the notes the site did not count weren't counted
   const why = k => sum(r => (r.notes.why || {})[k]);
@@ -1776,7 +1807,10 @@ function teacherMicEvalHtml(){
   }
   const looked = sum(r => r.notes.secondLook);
   if(looked) lines.push(`<b>${looked}</b> ${looked === 1 ? 'note was' : 'notes were'} counted right by the second look (the site listened a little longer to a note it could not read at first).`);
-  const tr = rows.map((r, i) => {
+  const tr = all.map((r, i) => {
+    if (r.kind === 'onenote') return `<tr><td class="nc" title="${escAttr(teacherMicEvalNames[i] || '')}">${escHtml(r.take + ' · ' + (teacherMicEvalNames[i] || ''))}</td>`+
+      `<td>${escHtml(r.game)}</td><td title="${escAttr(r.device.micLabel)}">${escHtml(r.device.chromebook ? 'Chromebook' : r.device.os)}</td>`+
+      `<td>${v(r.level.loudDb)} / ${v(r.level.floorDb)}${r.level.clipPct > 0.01 ? ' <b>clipped</b>' : ''}</td><td colspan="7"><i>${escHtml(r.noEval)}</i></td></tr>`;
     const nb = r.notes, L = r.latency, isPw = r.kind === 'pw';
     // a Power Chord Switch row: each round's own "should be" and where its windows were put, on hover; the strums the site heard that the
     // recording does not have; the strums just outside the site's window
