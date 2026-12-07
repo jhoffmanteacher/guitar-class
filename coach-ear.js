@@ -484,7 +484,7 @@ function psgRenderSetup(){
      ${psgPadsHtml()}
      ${best ? `<div class="cb-setup-best">&#x1F3C6; ${t('games.common.bestTodayLabel')}: ${best}</div>` : ''}
      <button type="button" class="coach-start" onclick="psgStart()">&#x25B6; ${t('games.psg.startButton')}</button>` +
-    coachFootHtml();
+    coachFootHtml(true);
 }
 
 /* Also the "play again" path off the done screen: a finished run has released
@@ -499,8 +499,10 @@ async function psgStart(){
   coachEvictTuner();
   const body = psgBody();
   if (!body) return;
+  /* Collection is on and this device hasn't answered yet: ask first; the answer starts the game (micRecConsent). */
+  if (micRecShouldAsk()){ body.innerHTML = micRecAskHtml('psg'); return; }
   body.innerHTML = `<div class="coach-tip">${t('games.psg.startingMic')}</div>`;
-  if (!coachStream && !(await coachAcquireMic({ el: body }))){
+  if (!coachStream && !(await coachAcquireMic({ el: body, records: true }))){
     /* Same as Note Hunt (fretStart): a newer start owns the screen; ours,
        given up, goes back to the set-up screen; "Try again and choose
        Allow" (coachMicRetry) comes with the Start button. */
@@ -520,12 +522,15 @@ async function psgStart(){
   psg = { phase: 'play', timeouts: [], seq: [], round: 0, inputIdx: 0, showing: true,
           readings: [], attackT: 0, lastPitchT: 0, needSilence: true, armAt: 0,
           heard: '', missPad: -1, heardOctaveOff: '', prevBest: 0 };
-  psgBody().innerHTML =
+  /* A consented take runs from here, before the first playback, to the wrong note that ends the run or the 30 s cap
+     (micRecNoteStart): the reference notes from the speakers are in it too, logged as 'demo'. */
+  micRecNoteStart(psg, 'psg', psgRecFields);
+  psgBody().innerHTML = micRecNoteBadge('psg') +
     `<div class="cb-hud"><span class="cb-score" id="psg-round">${t('games.ps.round', { n: 0 })}</span></div>
      <div class="psg-dots" id="psg-dots"></div>
      ${psgPadsHtml()}
      <div class="psg-status" id="psg-status">${t('games.ps.watch')}</div>` +
-    coachFootHtml();
+    coachFootHtml(true);
   psgGrow();
   if (psgRaf) cancelAnimationFrame(psgRaf);
   psgLoop();
@@ -565,6 +570,7 @@ function psgGrow(){
   if (!s || s.phase !== 'play') return;
   s.seq.push(Math.floor(Math.random() * PS_NOTES.length));
   s.showing = true; s.inputIdx = 0; s.readings = []; s.attackT = 0;
+  micRecNoteLog(s, { kind: 'show', seq: s.seq.slice() });
   psgClearMarks();
   psgDots();
   psgStatus(t('games.ps.watch'));
@@ -572,6 +578,7 @@ function psgGrow(){
     s.timeouts.push(setTimeout(() => {
       if (psg !== s || s.phase !== 'play') return;
       psgMark(padIdx, 'lit');
+      micRecNoteLog(s, { kind: 'demo', midi: PS_NOTES[padIdx], pad: padIdx });
       if (typeof playNote === 'function') playNote(PS_NOTES[padIdx]);
       s.timeouts.push(setTimeout(() => { if (psg === s) psgMark(padIdx, ''); }, PSG_SHOW_MS * 0.6));
     }, i * PSG_SHOW_MS));
@@ -584,6 +591,8 @@ function psgGrow(){
     s.needSilence = true;
     s.readings = []; s.attackT = 0;
     s.armAt = performance.now() + 250;
+    micRecNoteLog(s, { kind: 'turn', floorT: s.armAt });
+    psgRecPrompt(s);
     psgClearMarks();
     psgDots();
     psgStatus(psgListeningHtml());
@@ -626,6 +635,7 @@ function psgLoop(){
 function psgJudge(midi){
   const s = psg;
   if (!s || s.phase !== 'play' || s.showing) return;
+  const recHeard = micRecNoteHeard(s);   // for a recorded take, before the lines below clear it
   s.readings = [];
   s.attackT = 0;
   s.needSilence = true;
@@ -647,19 +657,22 @@ function psgJudge(midi){
     // can say what actually happened instead of repeating the same letter.
     s.heardOctaveOff = (midi - PS_NOTES[padIdx]) % 12 === 0 ? (midi > PS_NOTES[padIdx] ? 'high' : 'low') : '';
     s.missPad = padIdx;
+    micRecNoteLog(s, { kind: 'wrong', midi, pad: padIdx, floorT: s.armAt }, recHeard);
     psgMark(padIdx, 'bad');
     psgFinish();
     return;
   }
   psgMark(padIdx, 'ok');
+  micRecNoteLog(s, { kind: 'ok', midi, pad: padIdx, floorT: s.armAt }, recHeard);
   s.timeouts.push(setTimeout(() => { if (psg === s && s.phase === 'play') psgMark(padIdx, ''); }, 360));
   s.inputIdx++;
   psgDots();
-  if (s.inputIdx < s.seq.length) return;
+  if (s.inputIdx < s.seq.length){ psgRecPrompt(s); return; }
   /* Sequence cleared — freeze input (showing) so a ringing last note can't
      be read as the first note of the next round, then grow. */
   s.round++;
   s.showing = true;
+  micRecNoteLog(s, { kind: 'show', round: s.round });
   const roundEl = document.getElementById('psg-round');
   if (roundEl) roundEl.textContent = t('games.ps.round', { n: s.round });
   psgStatus(t('games.ps.nice'));
@@ -680,6 +693,7 @@ function psgFinish(){
   s.timeouts = [];
   if (psgRaf){ cancelAnimationFrame(psgRaf); psgRaf = null; }
   psgRunning = false;          // clear before coachMicOff so coachReleaseMicIfIdle agrees
+  micRecNoteEnd(s, 'end');     // a consented take still running: saved, before coachMicOff drops it
   coachMicOff();
   try {
     s.prevBest = parseInt(sessionStorage.getItem('psgBest'), 10) || 0;
@@ -694,6 +708,20 @@ function psgFinish(){
     if (s.round > 0) awardArcadeXp(isNewBest);   // same no-XP-for-nothing rule as psFinish
   }
   psgRenderDone();
+}
+
+/* A recorded take's 'prompt': the note the student owes now, and the targets psgLoop hands coachSettlePitch for it (the same
+   expression as there: the octave above too, unless it is another pad's note). */
+function psgRecPrompt(s){
+  const pad = s.seq[s.inputIdx], want = PS_NOTES[pad], p = PSG_POS[pad];
+  micRecNoteLog(s, { kind: 'prompt', targets: PS_NOTES.indexOf(want + 12) < 0 ? [want, want + 12] : [want], midi: want, string: p.string, fret: p.fret,
+    pad, step: s.inputIdx, floorT: s.armAt, needSilence: !!s.needSilence });
+}
+/* A saved take's own settings (micRecNoteEnd): the run so far and the game's fixed numbers. */
+function psgRecFields(){
+  const s = psg || {};
+  return { round: s.round || 0, seq: (s.seq || []).slice(), showMs: PSG_SHOW_MS, notes: PS_NOTES.slice(),
+           pads: PSG_POS.map(p => ({ string: p.string, fret: p.fret })) };
 }
 
 function psgRenderDone(){

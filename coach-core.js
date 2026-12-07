@@ -172,7 +172,9 @@ const COACH_MIC_GAIN = 3;
 /* `records` is true ONLY where a consented recording can actually run —
    the Listening Coach card (micRecStart('coach')), the strum-pattern check
    (coach-strumcheck.js, micRecStart('coach', its own cap)), Note Runner
-   (micRecStart('nr')) and Power Chord Switch (micRecStart('pw'), not Change Up).
+   (micRecStart('nr')), Power Chord Switch (micRecStart('pw'), not Change Up),
+   and since 2026-12-07 Note Hunt, Riff Runner's Wait Mode and Pentatonic Simon
+   Guitar Hero (micRecNoteStart: 'fret', 'rnw', 'psg'; Riff Runner draws no footer).
    Every other screen never records, so it always says
    "no sound is recorded"; the data-rec mark is what micRecFootSync re-words. */
 function coachFootHtml(records){ return '<div class="coach-foot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.15em"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> <span class="coach-foot-txt"' + (records ? ' data-rec="1"' : '') + '>' + coachFootText(records) + '</span></div>'; }
@@ -618,7 +620,8 @@ async function coachMicPermState(){
   finally { clearTimeout(timer); }
 }
 /* `records`: the screen can record a consented take (the Coach, Note
-   Runner, Power Chord Switch). Its line holds whatever the student or the
+   Runner, Power Chord Switch, Note Hunt, Riff Runner's Wait Mode, Pentatonic
+   Simon Guitar Hero). Its line holds whatever the student or the
    teacher chooses while the panel waits; elsewhere "no sound is recorded"
    is true. Both say "sound": scores are saved. */
 function coachMicAskHtml(records){

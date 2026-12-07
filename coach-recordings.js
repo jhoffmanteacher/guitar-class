@@ -23,8 +23,10 @@
        asked again).
    Then a Listening Coach take, a strum-pattern check round (saved under the
    Coach's id, marked game 'strumcheck'), a Note Runner round (not a Finger Gym
-   round, which shares Note Runner's engine) or a Power Chord Switch game
-   (not Change Up) records the RAW mic
+   round, which shares Note Runner's engine), a Power Chord Switch game
+   (not Change Up), or one of the three one-note games (since 2026-12-07:
+   Note Hunt 'fret', Riff Runner's Wait Mode 'rnw', Pentatonic Simon Guitar
+   Hero 'psg'; from the moment they listen, see micRecNoteStart) records the RAW mic
    (before COACH_MIC_GAIN and the filters) from the count-in to the end, at
    most MICREC_MAX_SEC (the strum-pattern check: its whole round, up to its
    own SC_REC_MAX_SEC, through micRecStart's cap), with a visible "Recording this take for your
@@ -33,7 +35,7 @@
    and the dev bypass never upload. Every way out of a take ends up in
    coachMicOff(), which tears the capture down. */
 const MICREC_MAX_SEC = 30;
-const MICREC_MIN_STOPPED_SEC = 10;   // a Stopped Power Chord Switch game is saved only after this many seconds of play, count-in not included (see ccFinish)
+const MICREC_MIN_STOPPED_SEC = 10;   // a Stopped Power Chord Switch game is saved only after this many seconds of play, count-in not included (see ccFinish); a Stopped Riff Runner Wait Mode take after this many seconds of audio (micRecNoteEnd)
 const MICREC_RATE = 24000;            // saved sample rate: 16-bit mono
 const MICREC_CHUNK = 600000;          // bytes per chunks/{i} doc (Firestore's cap is 1 MB)
 const MICREC_ASK_KEY = 'micRecConsent';
@@ -113,7 +115,8 @@ function micRecAskHtml(game){
 function micRecConsent(yes, game){
   try { localStorage.setItem(micRecAskKey(), yes ? 'yes' : 'no'); } catch(e){}
   micRecFootSync();
-  if (game === 'nr') nrStart(); else if (game === 'pw') ccStart(!!(cc && cc.pendingAgain)); else if (game === 'sc') scStart(); else coachStartCheck();
+  if (game === 'nr') nrStart(); else if (game === 'pw') ccStart(!!(cc && cc.pendingAgain)); else if (game === 'sc') scStart();
+  else if (game === 'fret') fretStart(); else if (game === 'rnw') rnStart(); else if (game === 'psg') psgStart(); else coachStartCheck();
 }
 function micRecBadgeHtml(){
   return `<div class="micrec-on" id="micrec-on"><span class="micrec-dot"></span>${escHtml(t('micrec.recording'))}<button type="button" class="micrec-stop" title="${escAttr(t('micrec.stopTitle'))}" onclick="micRecRevoke()">${escHtml(t('micrec.stop'))}</button></div>`;
@@ -193,11 +196,15 @@ function micRecTeardown(rec){
 /* A capture that ends on its own (the cap, or the timer after it) keeps its audio for
    the take's finish, but the red "Recording this take" label goes now: nothing is
    being recorded any more. Only this capture's label: a newer one draws its own. */
+/* `rec.onCap` (the one-note games only, micRecNoteStart): the take is saved here and then, not at the game's end. */
 function micRecCapEnd(rec){
   micRecTeardown(rec);
   if (micRec !== rec) return;
   const el = document.getElementById('micrec-on');
   if (el) el.remove();
+  const f = rec.onCap;
+  rec.onCap = null;
+  if (typeof f === 'function'){ try { f(); } catch(e){} }
 }
 /* Stop and hand back the capture for micRecSave (the take's own finish
    calls this BEFORE coachMicOff). Null when nothing was recording. */
@@ -218,6 +225,68 @@ function micRecAbort(){
   micRec = null;
   const el = document.getElementById('micrec-on');
   if (el) el.remove();
+}
+/* ══ The one-note games (2026-12-07): Note Hunt 'fret', Riff Runner's Wait Mode 'rnw', Pentatonic Simon Guitar Hero 'psg' ══
+   Recorded so the one-note listeners (coachSettlePitch / coachIdleTick in coach-core.js) can be replayed on real classroom audio
+   (tools/mic-sim/onenote-summary.mjs says what a replay reads). Nothing here changes what a game hears or decides: each game only
+   reports what it did, into a timeline on its own state (st.recLog), while its capture runs:
+     'prompt'   what the game waits for from now on: `targets`, the midis it hands coachSettlePitch (its octave rule included), and the
+                note's `midi`, `string`, `fret` (Riff Runner: also its `label` and `power`); `floorT` and `needSilence` as they stand
+     'ok' / 'wrong'  a note coachSettlePitch settled and what the game made of it: `midi`, the pluck it was dated from (`attackT`), the
+                readings that settled it, and the `floorT` the game set after it (no pluck dated before it: its cooldown or armAt)
+     'skip'     the student gave up on the note (Note Hunt's and Riff Runner's Skip)
+     'show' / 'demo' / 'turn'   Pentatonic Simon Guitar Hero: its playback starts (the loop stops reading the mic), each reference
+                note it plays through the speakers, and the student's turn (the loop reads again, deaf until floorT)
+     'level'    Note Hunt: a new round at another level, mid-take
+   Times are performance.now() while logged; saved, every one (t, attackT, floorT) is on the recording's clock, the clock of every
+   take's `t` (micRecStartPerf). The game's own settings come from its `fields` function, read when the take is saved.
+   WHEN A TAKE IS SAVED (the most usable notes): at the 30 s cap, then and there (micRecCapEnd -> onCap), while the game plays on
+   unrecorded: nothing after the cap is in the audio anyway, and a student who leaves later (the back button, another game: that
+   drops a capture still running) keeps the take; else when the game ends on its own (Note Hunt's tenth note, Simon's wrong note,
+   Riff Runner's last note). Riff Runner's Stop saves only after MICREC_MIN_STOPPED_SEC of audio: each student has ONE take per game
+   and an accidental Stop must not replace a whole take. Every other way out drops it (coachMicOff -> micRecAbort). */
+const MICREC_NOTE_LOG_MAX = 400;
+function micRecNoteStart(st, mode, fields){
+  st.recLog = null;
+  if (!micRecStart(mode)) return false;
+  st.recLog = []; st.recMode = mode; st.recFields = fields;
+  micRec.onCap = () => micRecNoteEnd(st, 'cap');
+  return true;
+}
+function micRecNoteOn(st){ return !!(st && st.recLog && micRec && micRec.live && micRec.mode === st.recMode); }
+/* The pluck a settled note came from, read off the listener's state BEFORE the game's judge clears it (micRecNoteLog keeps it only while
+   a take runs). */
+function micRecNoteHeard(st){
+  return st ? { attackT: st.attackT || null, readings: (st.readings || []).map(r => Math.round(r * 100) / 100) } : null;
+}
+function micRecNoteLog(st, ev, heard){
+  if (!micRecNoteOn(st) || st.recLog.length >= MICREC_NOTE_LOG_MAX) return;
+  // playback: the loop stops reading the mic, so the next frame's gap is no frame time (micRecFrame)
+  if (ev.kind === 'show') micRec.lastFrameT = 0;
+  st.recLog.push(Object.assign({ t: performance.now() }, heard || {}, ev));
+}
+/* The red label, for a game screen that is drawn again while the take runs (Note Hunt). */
+function micRecNoteBadge(mode){ return micRec && micRec.live && micRec.mode === mode ? micRecBadgeHtml() : ''; }
+/* The take's end, BEFORE the game's coachMicOff: `how` is 'end' (the game ended on its own), 'stop' (Riff Runner's Stop) or 'cap'. */
+function micRecNoteEnd(st, how){
+  if (!st || !st.recLog || !micRec || micRec.mode !== st.recMode) return;
+  const log = st.recLog;
+  st.recLog = null;
+  const rec = micRecStop();
+  if (!rec || (how === 'stop' && rec.n / rec.srcRate < MICREC_MIN_STOPPED_SEC)) return;
+  const t0 = micRecStartPerf(rec), rel = x => x == null ? null : Math.round((x - t0) * 10) / 10;
+  let fields = {};
+  try { fields = Object.assign({}, typeof st.recFields === 'function' ? st.recFields() : st.recFields); } catch(e){}
+  const ev = log.map(e => Object.assign({}, e, 'attackT' in e ? { attackT: rel(e.attackT) } : {}, 'floorT' in e ? { floorT: rel(e.floorT) } : {}));
+  let i = 0;
+  micRecSave(rec, {
+    fields: Object.assign(fields, { game: rec.mode, ended: how, eventTimes: 'page (performance.now() when the game read the frame; no mic delay taken off)',
+      /* the listeners' numbers the take was heard with (coach-core.js), so a replay can tell a take made under another rule */
+      listener: { pitchGate: COACH_PITCH_GATE, onsetRatio: CHK_ONSET_RATIO, hfRatio: CHK_HF_RATIO, refractMs: COACH_ONSET_REFRACT,
+        attackSkipMs: COACH_ATTACK_SKIP, standout: COACH_STANDOUT, standoutTarget: COACH_STANDOUT_TARGET } }),
+    expected: ev.filter(e => e.kind === 'prompt').map(e => Object.assign({ i: i++ }, e)),
+    events: ev.filter(e => e.kind !== 'prompt')
+  });
 }
 /* The recording's start on the performance.now() clock (when its first sample was on the page, where the game's analyser reads it), so a
    take's saved times line up with its audio. Since 2026-11-16 (recClock 2): the earliest, over every buffer, of "now less the samples

@@ -839,6 +839,8 @@ async function rnwStart(){
   const song = RN_SONGS[rn.songIdx];
   const body = rnBody();
   if (!body) return;
+  /* Collection is on and this device hasn't answered yet: ask first; the answer starts Wait Mode (micRecConsent -> rnStart). */
+  if (micRecShouldAsk()){ body.innerHTML = micRecAskHtml('rnw'); return; }
   /* One mic owner at a time — hand the pipeline over cleanly. */
   coachClose(); ccStop(); coachEvictTuner();
   rnHearStop();
@@ -846,7 +848,7 @@ async function rnwStart(){
   const s = rn;
   s.phase = 'wait';
   body.innerHTML = `<div class="coach-tip rn-center">${t('games.common.startingMic')}</div>`;
-  if (!coachStream && !(await coachAcquireMic({ el: body }))){
+  if (!coachStream && !(await coachAcquireMic({ el: body, records: true }))){
     if (rn === s){ s.phase = 'ready'; rnRenderReady(coachMicFailMsg()); }
     return;
   }
@@ -870,6 +872,9 @@ async function rnwStart(){
     cur: 0, tries: 0, firstTry: 0, readings: [],
     needSilence: false, cooldownUntil: 0, lastPitchT: 0, advTimer: null, hint: '', heard: ''
   };
+  /* A consented take runs from here, before the first note is asked for, to the riff's end, a Stop or the 30 s cap
+     (micRecNoteStart). */
+  if (micRecNoteStart(s.wait, 'rnw', rnwRecFields)) rnwRecPrompt(s.wait);
   rnwRender();
   if (rnRaf) cancelAnimationFrame(rnRaf);
   rnwLoop();
@@ -888,7 +893,7 @@ function rnwRender(){
     lanes.push(`<div class="rn-lane" id="rnw-lane-${str}"><span class="rn-lane-name">${str} ${names[str]}</span>${toks}</div>`);
   }
   const cur = w.notes[w.cur];
-  body.innerHTML =
+  body.innerHTML = micRecNoteBadge('rnw') +
     `<div class="sh-hud">
        <span class="sh-score">${t('games.wait.noteOfTotal', {n: Math.min(w.cur + 1, w.notes.length), total: w.notes.length})}</span>
        <span class="sh-bar rnw-live" id="rnw-live"><span class="coach-live-dot"></span>${t('games.wait.playWheneverReady')}</span>
@@ -973,6 +978,7 @@ function rnwLoop(){
 
 function rnwJudge(midi){
   const w = rn.wait, n = w.notes[w.cur];
+  const recHeard = micRecNoteHeard(w);   // for a recorded take, before the lines below clear it
   w.readings = [];
   w.attackT = 0;
   w.needSilence = true;
@@ -981,6 +987,7 @@ function rnwJudge(midi){
   if (rnwTargets(n).indexOf(midi) >= 0){     // correct note (or power-chord tone) — advance
     n.result = w.tries === 1 ? 'first' : 'ok';
     if (w.tries === 1) w.firstTry++;
+    micRecNoteLog(w, { kind: 'ok', midi, note: w.cur, first: w.tries === 1, floorT: w.cooldownUntil }, recHeard);
     /* No note playback: at tempo the student is already playing it, so the
        synth would clash with their own guitar. Just confirm and move on. */
     rnwFeedback('&#x2713; ' + escHtml(rnwSay(n)), 'ok');
@@ -992,6 +999,7 @@ function rnwJudge(midi){
     rn.timeouts.push(w.advTimer);
     return;
   }
+  micRecNoteLog(w, { kind: 'wrong', midi, note: w.cur, floorT: w.cooldownUntil }, recHeard);
   const heard = coachNoteName(midi);
   const d = n.midi - midi;
   if (d % 12 === 0){
@@ -1023,7 +1031,8 @@ function rnwAdvance(){
   w.tries = 0;
   w.readings = [];
   w.attackT = 0;
-  if (w.cur >= w.notes.length){ rnwFinish(); return; }
+  if (w.cur >= w.notes.length){ rnwFinish(true); return; }
+  rnwRecPrompt(w);
   /* Update the target readout + slide the lane; don't re-render the whole
      panel so the mic loop and lane keep running smoothly. */
   const n = w.notes[w.cur];
@@ -1040,16 +1049,18 @@ function rnwAdvance(){
 function rnwSkip(){
   if (!rn || rn.phase !== 'wait') return;
   const w = rn.wait, n = w.notes[w.cur];
-  if (n && !n.result) n.result = 'skip';
+  if (n && !n.result){ n.result = 'skip'; micRecNoteLog(w, { kind: 'skip', midi: n.midi, note: w.cur }); }
   rnwAdvance();
 }
 
-function rnwFinish(){
+/* `complete`: rnwAdvance after the last note; the Stop button passes nothing. Only a recorded take tells them apart (micRecNoteEnd). */
+function rnwFinish(complete){
   if (!rn || rn.phase !== 'wait') return;
   if (rnRaf){ cancelAnimationFrame(rnRaf); rnRaf = null; }
   const w = rn.wait;
   (rn.timeouts || []).forEach(clearTimeout);
   rn.timeouts = [];
+  micRecNoteEnd(w, complete === true ? 'end' : 'stop');   // a consented take still running: saved (a Stop after 10 s of audio), before coachMicOff drops it
   if (rn.micOn){ rn.micOn = false; coachMicOff(); }
   rn.phase = 'done';
   const played = w.notes.filter(n => n.result && n.result !== 'skip').length;
@@ -1079,6 +1090,21 @@ function rnwFinish(){
        ${rn.songIdx < RN_SONGS.length - 1 && rnSongUnlocked(rn.songIdx + 1) ? `<button type="button" class="tp-btn" onclick="rnPick(${rn.songIdx + 1})">${t('games.riff.nextSongButton')} &#x2192;</button>` : ''}
        <button type="button" class="tp-btn" onclick="rnShowSelect()">&#x2190; ${t('games.riff.allSongsButton')}</button>
      </div>`;
+}
+
+/* A recorded take's 'prompt': the token the student owes now and the targets rnwLoop hands coachSettlePitch (rnwTargets itself), with
+   the clarity gates a power-chord token is read at. */
+function rnwRecPrompt(w){
+  const n = w.notes[w.cur];
+  if (!n) return;
+  micRecNoteLog(w, { kind: 'prompt', targets: rnwTargets(n), midi: n.midi, string: n.string, fret: n.fret, label: n.label || '', power: rnwIsPower(n),
+    clarity: rnwIsPower(n) ? RNW_POWER_CLARITY.slice() : null, note: w.cur, floorT: w.cooldownUntil || null, needSilence: !!w.needSilence });
+}
+/* A saved take's own settings (micRecNoteEnd): the riff and how far the student got. Wait Mode has no tempo: the beats only space the tab. */
+function rnwRecFields(){
+  const song = rn ? RN_SONGS[rn.songIdx] : null, w = rn && rn.wait;
+  return { song: song ? song.id : null, waitMode: true, songBpm: song ? song.bpm : null, firstTry: w ? w.firstTry : 0,
+           notes: w ? w.notes.map(n => ({ string: n.string, fret: n.fret, midi: n.midi, label: n.label || '', beat: n.beat, result: n.result || null })) : [] };
 }
 
 function rnwAgain(){
