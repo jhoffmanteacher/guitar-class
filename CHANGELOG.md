@@ -5,6 +5,11 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-07 — "Highway to Hell": Guitar on/off, and a smoother slow speed
+
+- **The "Highway to Hell" Play Along has the Guitar on / Guitar off switch.** Guitar off takes the rhythm guitar out, so you play that part with the band.
+- **The 0.85× speed now plays its own slowed recording** instead of the browser slowing the song down. The other speed stops are now 0.7× and 0.95×.
+
 ## 2026-12-07 — The one-note mic games hear a quick next note more often
 
 - **Riff Runner's My guitar mode, Note Hunt, Pentatonic Simon Guitar Hero and Note Call with the mic on: a right note played soon after the last one is heard more often**, so you need to play it again less often. These games work best in a quiet room. If someone near you plays the note you're asked for right after your last note, the game can now count it as yours.

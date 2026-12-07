@@ -10822,7 +10822,7 @@ window.CLASS_ACTIVITIES = [
   },
   /* "Highway to Hell" - AC/DC — Play Along (2026-12-03; Jonathan uploaded the record and his chord chart for
      Unit 4, Open Chords, and asked: "transpose highway to hell up to A"). A practice card on the RECORD raised a quarter
-     tone to A at 440 (track 'highway-to-hell' in app/snippets.js: ONE private file; its comment has the measured pitch,
+     tone to A at 440 (track 'highway-to-hell' in app/snippets.js: ONE private file until 2026-12-07, then four with a Guitar switch and a 99 slow tier; its comment has the measured pitch,
      the shift and the beat map), bars 1-99, the whole song, and it loops (no Song Journey page, so not `wholeSong`; the
      same as ca-77). `library: false`: it arrives on the board's Built list, invisible until he assigns and dates it.
      THE CHART is the lead's reading of his chart, for Jonathan's OK. The chord NAMES are his chart's (A, D/F#, G, E, D,
@@ -10877,7 +10877,7 @@ window.CLASS_ACTIVITIES = [
     card: {
       track: 'highway-to-hell',
       chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD above
-      slowest: true,    // one file: the four stops 0.65 / 0.85 / 0.9 / 1 (ONE-FILE SPEEDS, app/cards.js)
+      slowest: true,    // the Slowest stop: the slow file (99) at SLOWEST_RATE; since 2026-12-07 two files and a Guitar switch (app/snippets.js)
       caption:    'The song in order',
       caption_es: 'La canción en orden',
       directions:    'Play with the band from the intro to the last chord without stopping, changing right when the band does.',

@@ -875,7 +875,7 @@ const SNIPPET_TRACKS = {
     ],
   },
   /* Highway to Hell — AC/DC (Play Along card ca-79, 2026-12-03; Jonathan uploaded the record and his chord
-     chart, and asked: "transpose highway to hell up to A"). The RECORD, ONE file and no slow tier, like Stand By Me
+     chart, and asked: "transpose highway to hell up to A"). Until 2026-12-07 the RECORD, ONE file and no slow tier, like Stand By Me
      (ONE-FILE SPEEDS, app/cards.js: the card's four stops are this file at 0.65 / 0.85 / 0.9 / 1, pitch held; checks.mjs
      1ak ONE_FILE_CODED_TRACKS). PRIVATE (app/songfiles.js); never in audio/.
      THE PITCH. The band tuned down, so the chart names the shapes (A, D, G, E) while the record sounds lower, but not a
@@ -897,9 +897,24 @@ const SNIPPET_TRACKS = {
      and of 4 the beat before. Bar 1 (1.054 s) is the first beat 1: the record opens with three A hits on the and of
      3, 4 and the and of 4 of a bar the file does not hold. The 100th entry, 205.935, is bar 99's far edge (the last A
      rings to 207.0 s). Counted in 4; trackBpm 116 is the average from bar 5 on. */
+  /* THE GUITAR SWITCH AND THE SLOW FILES (Jonathan, 2026-12-07: "without rhythm guitar", then "can you do one slowed
+     down version for the site without moises?" ... "not the slowest do the second slowest"). No longer one file: four,
+     the usual two-tier shape. src = his Moises export of the A file with the rhythm guitar out (no re-pitch needed: its
+     spectrum sits 0 cents from the record's, and it lines up with the record to the sample), re-encoded at 192k, 48 kHz
+     like the record; srcFull = the record as before (its file and its bytes unchanged). The slow tier is 99 a minute,
+     the old one-file stop 0.85 (98.6): the second-slowest stop is now the slow file at 1x (Slowest 79, Slower 99, Slow
+     108, Normal 116; it was 75 / 99 / 104 / 116 on the one file). Both slow files made here, rubberband tempo=99/116
+     (pitch held) from the 116 files, no Moises; the slow full mix under a -2 dBFS limiter ceiling (a ceiling, not a
+     gain: the stretch pushed its peak to -0.8). Bar lines: the 116 grid scaled by 116/99, onsets within 5 ms of it on
+     both slow files at six points (no fileOffset). LOUDNESS: one gain, none added (the record is already the song's
+     level file at -12.5 LUFS); the rhythm-down mix is 4.4 LU under it (the rhythm guitar is most of the record), the
+     slow full mix 1.5 LU under (the stretch), the slow rhythm-down 5.7 LU under: reported by 1bu, never a file gain. */
   'highway-to-hell': {
-    src:     'private:ac-dc-highway-to-hell-backing-a-116bpm-440hz-full',
-    trackBpm: 116,
+    src:         'private:ac-dc-highway-to-hell-backing-a-116bpm-440hz-rhythm-down',
+    srcSlow:     'private:ac-dc-highway-to-hell-backing-a-99bpm-440hz-rhythm-down',
+    srcFull:     'private:ac-dc-highway-to-hell-backing-a-116bpm-440hz-full',
+    srcFullSlow: 'private:ac-dc-highway-to-hell-backing-a-99bpm-440hz-full',
+    trackBpm: 116, trackBpmSlow: 99,
     feltBpm: 116,
     beatsPerBar: 4,
     durationSec: 207.096,

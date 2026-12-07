@@ -339,7 +339,7 @@ const CLOCK_PINS = {
   'let-it-be': '75a7d67aed2a',   // 2026-12-01: the beat map from tools/beat-map.py (the Journey page's metronome export, downbeat click 0, 70 whole bars); not yet by ear (?snipcal=1)
   'stand-by-me': 'eedc85290217',   // 2026-12-03: Jonathan's own beat map, as his built song sb-standbyme has it (Song builder export: anchor 0.401, 88 downbeats), plus the 89th edge at its average bar; tools/beat-audit.py: 0 counted lines
   'bad-moon-rising': '13cc38afd130',   // 2026-12-03: a beat map Claude measured on the record (librosa beats snapped and smoothed, then 35 ms earlier as tools/beat-audit.py's three bands put it); beat-audit: 0 counted lines, constant -0 ms; not yet by ear (?snipcal=1)
-  'highway-to-hell': '6963753d8fe6',   // 2026-12-03: the beat map measured from the record (ca-79; app/snippets.js has how: the intro fitted to the riff's hits, then librosa's beats snapped and smoothed); tools/beat-audit.py: 0 counted lines, 1 weak (bar 4, 45 ms), constant -27 ms (not counted), 17 of 99 bars cannot tell
+  'highway-to-hell': '033549278267',   // 2026-12-07: + the slow tier (trackBpmSlow 99; the 116 bar lines and anchor unchanged): both 99 files made here with rubberband tempo=99/116, their onsets within 5 ms of the 116 grid scaled by 116/99 at six points. 2026-12-03: the beat map measured from the record (ca-79; app/snippets.js has how: the intro fitted to the riff's hits, then librosa's beats snapped and smoothed); tools/beat-audit.py: 0 counted lines, 1 weak (bar 4, 45 ms), constant -27 ms (not counted), 17 of 99 bars cannot tell
 };
 
 /* SETTLED RHYTHMS: rulings from skill song-facts that the expected answer has built in. A chart that departs from one
