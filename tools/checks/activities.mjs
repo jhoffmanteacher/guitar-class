@@ -477,7 +477,7 @@ function validateClassActivities() {
     if (!files.includes('practice-minutes.js') || !files.includes('index.html')) { err('1d: the forUnit student-side file list no longer holds practice-minutes.js and index.html — index.html\'s script tags are not being read'); TALLY.problems++; }
     /* Review 2026-12-03 (R2-10): which cards carry the hint is pinned, unit by unit, because it decides what the
        console's "Assign all N to Unit U" button places. A card that loses or gains `forUnit` is a decision: re-pin. */
-    const FOR_UNIT_PIN = { 4: ['ca-63', 'ca-84', 22] };   // 2026-12-03: Unit 4 (Open Chords), ca-63 to ca-84, 22 cards
+    const FOR_UNIT_PIN = { 4: ['ca-63', 'ca-85', 23] };   // 2026-12-07: +1, ca-85 (Finger Gym 7 — The Arch). 2026-12-03: Unit 4 (Open Chords), ca-63 to ca-84, 22 cards
     const forUnitNow = {};
     activities.forEach(a => { if (a && 'forUnit' in a) (forUnitNow[a.forUnit] = forUnitNow[a.forUnit] || []).push(a.id); });
     const forUnitShape = o => JSON.stringify(Object.keys(o).sort().map(u => [u, ...o[u]]));

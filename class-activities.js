@@ -467,8 +467,8 @@
    `ca-72` to `ca-75`), strumming (`ca-65`, `ca-69` to `ca-71`), the
    play-along cards "Cielito Lindo" (`ca-76`), "Stand By Me" (`ca-77`),
    "Bad Moon Rising" (`ca-78`) and "Highway to Hell" (`ca-79`), and Chord
-   Switching Speed (`ca-80` to `ca-84`);
-   the next new activity is `ca-85`.
+   Switching Speed (`ca-80` to `ca-84`); Finger Gym 7 — The Arch (`ca-85`,
+   2026-12-07); the next new activity is `ca-86`.
 
    ORDER AND MODULE PLACEMENT LIVE ON THE CONSOLE BOARD, NOT IN THIS FILE
    (2026-09-16). config/class.activityBoard — { id -> { module, pos } },
@@ -11602,6 +11602,91 @@ window.CLASS_ACTIVITIES = [
           bpm: 120,        // opens where step 3 ended
           maxBpm: 220,     // the open rung: 120 + 10 three times passes the board's default top (125); 220 = the Metronome's top
         },
+      },
+    ],
+  },
+  /* ca-85 — Finger Gym 7 — The Arch (2026-12-07). Jonathan asked for "an optimal finger gym type exercise now that
+     they've learned 3 finger power chords and we are moving to open chords". THE SKILL: power chords trained a
+     slightly flat finger that keeps the other strings quiet; open chords need the opposite, a fingertip on a bent
+     finger, so the open string next to it rings. The Finger Gym 1-6 format (tab, 50 BPM, "three times in a row",
+     a circuit last). Every fretted note is one an open chord uses (CHORD_DIAGRAMS fingers: Em 2 and 3 on the A and
+     D strings, fret 2; Am 2 and 3 on the D and G strings, fret 2, 1 on the B string, fret 1). Step 3 holds Em and
+     strums three strings (the E5 sound) then six, so no finger moves and the site's E5 fingering (1 and 2) is not
+     contradicted. The lead's design, for Jonathan to review. Unplaced: BUILT until he puts it on the console
+     board. */
+  {
+    id:    'ca-85',
+    forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
+    view:  'focus',   // one step at a time — see VIEW above
+    title:    'Finger Gym 7 — The Arch',
+    title_es: 'Gimnasio de Dedos 7 — El Arco',
+    intro:    'Open chords need the strings next to your fingers to ring: press with your fingertips, knuckles bent.',
+    intro_es: 'En los acordes abiertos suenan las cuerdas junto a tus dedos: presiona con la punta, nudillos doblados.',
+    steps: [
+      {
+        label:    'The Arch',
+        label_es: 'El Arco',
+        text:    'Hold each fretted note and pick the open string after it, both ringing, three times in a row at 50 BPM.',
+        text_es: 'Deja cada nota trasteada y toca la cuerda al aire siguiente, ambas sonando, tres veces seguidas a 50 BPM.',
+        tab: {
+          bpm: 50,   // the slider opens on the step's own "at 50 BPM"
+          caption:    'The Arch · keep the fretted note down while the open string rings',
+          caption_es: 'El Arco · deja abajo la nota trasteada mientras suena la cuerda al aire',
+          notes: [
+            { string: 'A', fret: 2, note: 'B', midi: 47, finger: 2 },
+            { string: 'D', fret: 0, note: 'D', midi: 50 },
+            { string: 'D', fret: 2, note: 'E', midi: 52, finger: 2 },
+            { string: 'G', fret: 0, note: 'G', midi: 55 },
+            { string: 'G', fret: 2, note: 'A', midi: 57, finger: 3 },
+            { string: 'B', fret: 0, note: 'B', midi: 59 },
+            { string: 'B', fret: 1, note: 'C', midi: 60, finger: 1 },
+            { string: 'e', fret: 0, note: 'E', midi: 64 }
+          ]
+        },
+      },
+      {
+        label:    'The Double Arch',
+        label_es: 'El Arco doble',
+        text:    'Keep fingers 2 and 3 down and pick each note, the open string after them ringing, three times in a row.',
+        text_es: 'Deja abajo los dedos 2 y 3 y toca cada nota, la cuerda al aire que sigue sonando, tres veces seguidas.',
+        chordCharts: ['Em', 'Am'],
+        tab: {
+          caption:    'The Double Arch · fingers 2 and 3 side by side on fret 2 · the Em fingers, then the Am fingers',
+          caption_es: 'El Arco doble · los dedos 2 y 3 juntos en el traste 2 · los dedos de Em y después los de Am',
+          notes: [
+            { string: 'A', fret: 2, note: 'B', midi: 47, finger: 2 },
+            { string: 'D', fret: 2, note: 'E', midi: 52, finger: 3 },
+            { string: 'G', fret: 0, note: 'G', midi: 55 },
+            { string: 'D', fret: 2, note: 'E', midi: 52, finger: 2 },
+            { string: 'G', fret: 2, note: 'A', midi: 57, finger: 3 },
+            { string: 'B', fret: 0, note: 'B', midi: 59 }
+          ]
+        },
+      },
+      {
+        label:    'Grow It',
+        label_es: 'Hazlo crecer',
+        text:    'Hold Em and strum three strings, then all six: eight bars, the top three strings ringing every time.',
+        text_es: 'Mantén Em y rasguea tres cuerdas y luego las seis: ocho compases, las tres agudas sonando siempre.',
+        chordCharts: ['Em'],
+        strum: {
+          caption:    'E5 is the low three strings of Em · four downs a bar · E5 · Em',
+          caption_es: 'E5 son las tres cuerdas graves de Em · un rasgueo abajo en cada tiempo · E5 · Em',
+          pattern: 'D.D.D.D.',
+          chords: {
+            E5: { frets: [['E', 0], ['A', 2], ['D', 2]], midi: [40, 47, 52] },
+            Em: { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], midi: [40, 47, 52, 55, 59, 64] }
+          },
+          bars: ['E5', 'Em', 'E5', 'Em', 'E5', 'Em', 'E5', 'Em'],
+          barsPerRow: 4,
+          bpm: 60,
+        },
+      },
+      {
+        label:    'The circuit',
+        label_es: 'El circuito',
+        text:    'Play two clean sets in a row (each event 4 times), the second 10 BPM faster.',
+        text_es: 'Toca dos series limpias seguidas (cada evento 4 veces), la segunda 10 BPM más rápida.',
       },
     ],
   },
