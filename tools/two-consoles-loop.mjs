@@ -1232,8 +1232,8 @@ function corruption(doc, gaps, dups) {
    console's screen shows then (its own copy), the way a teacher picks it.
    ════════════════════════════════════════════════════════════════════════ */
 const SEED_LIVE = ['ca-8', 'ca-1', 'ca-2', 'ca-3', 'ca-10', 'ca-12', 'ca-13', 'ca-14', 'ca-41', 'ca-21', 'ca-22', 'ca-11', 'ca-43'];
-const ACT_IDS = [...SEED_LIVE, 'ca-23', 'ca-46', 'ca-48', 'ca-34'];
-const SONG_IDS = ['ca-41', 'ca-34'];
+const ACT_IDS = [...SEED_LIVE, 'ca-23', 'ca-46', 'ca-48', 'ca-35'];
+const SONG_IDS = ['ca-41', 'ca-35'];
 const SWITCH_KINDS = ['hidden', 'optional', 'playAlong', 'date', 'who', 'archive', 'rename', 'keepToday'];
 const ACTIVITY_WRITES = ['move', 'move', 'move', 'unassign', 'delete', 'archive', 'hidden', 'optional', 'pin', 'date', 'who', 'wholeClass', 'rename', 'playAlong', 'songPlace',
   'moduleHidden', 'clear', 'keepToday'];

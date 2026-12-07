@@ -5,7 +5,11 @@
    note at the top of a working page rather than a dead end. Copy one from
    the teacher console's Class activities table ("Copy link"). */
 let caLinkMissingId = null;   // an id from the URL that isn't on the page
+/* A card merged into another (RETIRED IDS, class-activities.js): a saved link to the old id opens the card it went
+   into. ca-34, the Las Mañanitas chord ladder, is ca-35's help ladder since 2026-12-07. */
+const CA_MERGED_IDS = { 'ca-34': 'ca-35' };
 function caFocusActivity(id){
+  if(Object.prototype.hasOwnProperty.call(CA_MERGED_IDS, id)) id = CA_MERGED_IDS[id];
   // A "Play Along now" card opens here too, from the Songs page — see
   // caIsPlayAlongOnly — and so does a pinned one, from the Keep practicing row.
   const found = (window.CLASS_ACTIVITIES || []).find(a => a.id === id && (caIsVisible(a) || caIsPlayAlongOnly(a) || caPinReachable(a)));

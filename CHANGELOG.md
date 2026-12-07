@@ -5,6 +5,11 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-08 — Las Mañanitas is one song
+
+- **Las Mañanitas is one card now.** The Play Along has everything: the song with the band, and under it "More practice help" with the old chord practice steps (A, E7 and D one at a time, the strum in 3, the whole song with the words) and the requinto intro and outro, each with the band.
+- The separate "A, E7 and D" card is gone. A saved link to it opens the Play Along.
+
 ## 2026-12-07 — The lyric dot stays on the right line, and De Colores on the beat
 
 - **"Let It Be", "Stand By Me" and "Highway to Hell", Lyrics view: when a chord is held from the end of one lyric line into the next, the dot now moves to the next line when the song does.** Before, it waited on the old line until the next chord change.

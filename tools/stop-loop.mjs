@@ -1250,10 +1250,10 @@ const STARTS = [
     then: async (page, log) => { for (let i = 0; i < 6000 && !page.run('!!pcRecTake'); i++) await runFor(page, 20); log('take made: ' + page.run('!!pcRecTake')); const c = page.doc.querySelector('.pc[data-id="ca-18"] [onclick^="pcRecPlayMine"]'); if (c) { ALS.run('start', () => c.click()); log('pressed Play mine; pcRecPlayer ' + page.run('!!pcRecPlayer')); } },
     running: any('!!pcRecPlayer'), window: [50, 1500] },
   { id: 'model@card', place: PLACE.card('ca-18'), press: inCard('ca-18', '[onclick^="pcRecModel"]'), running: any('!!pcState'), window: [100, 4000] },
-  /* ca-34's band is a private song file (app/songfiles.js): the snippet start finds every tier already loaded on this page
+  /* ca-35's help-ladder snippets (the old ca-34's steps) play a private song file (app/songfiles.js): the snippet start finds every tier already loaded on this page
      (sfUrls, as after an earlier press); song-loading@card presses Play with nothing loaded and a download that never ends. */
-  { id: 'snippet@card', place: PLACE.card('ca-34'), setup: SONG_LOADED('ca-34'), press: inCard('ca-34', '[onclick^="snipToggle"]'), running: any('!!snipState'), window: [100, 4000] },
-  { id: 'song-loading@card', place: PLACE.card('ca-34'), setup: page => { page.holdSongFiles = true; }, press: inCard('ca-34', '[onclick^="snipToggle"]'), running: any('!!sfWait || sfInflight.size > 0'), window: [100, 3000] },
+  { id: 'snippet@card', place: PLACE.card('ca-35'), setup: SONG_LOADED('ca-35'), press: inCard('ca-35', '[onclick^="snipToggle"]'), running: any('!!snipState'), window: [100, 4000] },
+  { id: 'song-loading@card', place: PLACE.card('ca-35'), setup: page => { page.holdSongFiles = true; }, press: inCard('ca-35', '[onclick^="snipToggle"]'), running: any('!!sfWait || sfInflight.size > 0'), window: [100, 3000] },
   { id: 'recorder@review', place: PLACE.set('mr2'), press: inSet('[onclick^="startRec"]'), running: any('Object.values(recState).some(s => s && (s.starting || s.recording))'), window: [300, 3000] },
   { id: 'metronome@fab', place: PLACE.set('m2w1'), press: page => page.doc.getElementById('metro-btn'), running: any('metroRunning'), window: [200, 2000] },
   { id: 'tuner@fab', place: PLACE.set('m2w1'), press: page => page.doc.getElementById('fab-tuner'), running: any('tunerRunning'), window: [300, 2000] },
