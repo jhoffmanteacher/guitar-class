@@ -129,7 +129,26 @@ function teacherBsRowHtml(id){
   const s = teacherBsSongs.get(id), d = s.doc || {}, v = teacherBsVerdict(id, s);
   return `<tr><td>${escHtml(String(d.title == null ? '—' : d.title))}</td><td>${escHtml(String(d.artist || ''))}</td>`
     + `<td>${escHtml(teacherSfLen(d.audio && d.audio.durationSec))}</td><td>${d.song && d.song.sheet ? '<span title="Has a lyrics sheet: its card has a Chords / Lyrics switch">✓</span>' : '—'}</td><td>${escHtml(teacherBsVerText(s.ver))}</td><td>${escHtml(id)}</td>`
-    + `<td>${v.ok ? '✓ ' : '✗ '}${escHtml(v.text)}</td></tr>`;
+    + `<td>${v.ok ? '✓ ' : '✗ '}${escHtml(v.text)}</td>`
+    + `<td><button type="button" class="tg-seg-btn t-act-danger" data-tbs-act="delete" data-tbs-id="${escAttr(id)}"${teacherBsBusy ? ' disabled' : ''} aria-label="Delete ${escAttr(String(d.title == null ? id : d.title))}">Delete…</button></td></tr>`;
+}
+/* Delete… on a row: the Song builder's own Delete… (sbDeleteSong, teacher-sb-publish.js: the typed title, one
+   transaction, the recording and lyrics sheet deleted when no other song plays them). The row opens the Song builder on
+   the song first, so the dialog shows over the song it deletes. */
+let teacherBsDelGen = 0;
+async function teacherBsDeleteVia(id){
+  const gen = ++teacherBsDelGen;
+  setTeacherView('songbuilder');
+  for(let i = 0; i < 100; i++){
+    if(gen !== teacherBsDelGen || teacherView !== 'songbuilder') return;
+    if(typeof sbPublished !== 'undefined' && sbPublished && sbDrafts && !sbBusy) break;
+    await new Promise(r => setTimeout(r, 100));
+  }
+  if(gen !== teacherBsDelGen || teacherView !== 'songbuilder' || typeof sbOpen !== 'function') return;
+  if(!(sbPublished && sbPublished.has(id))){ sbNote = `Nothing was deleted: the song ${id} is not on the Songs page list any more (Refresh to see what is there).`; teacherSbPaint(); return; }
+  sbOpen(id);
+  await new Promise(r => setTimeout(r, 150));   // the song's page is drawn behind the dialog
+  if(gen === teacherBsDelGen && teacherView === 'songbuilder' && sbSel === id) sbDeleteSong();
 }
 function teacherBsBlockHtml(){
   const busy = !!teacherBsBusy, off = busy ? ' disabled' : '';
@@ -139,7 +158,7 @@ function teacherBsBlockHtml(){
       <button type="button" class="tg-seg-btn" data-tbs-act="refresh"${off}>Refresh</button></div>`;
   const lines = [teacherBsReadErr, teacherBsProgress, teacherBsNote].filter(Boolean);
   if(lines.length) html += `<div class="tg-note" role="status">${lines.map(l => `<b>${escHtml(l)}</b>`).join('<br>')}</div>`;
-  html += `<div class="tg-note">Play Along songs kept in the class database: every student sees them under Songs → More Play Along songs, with no code push. Import takes a song file (.json) and its .mp3 that Claude prepared (the .mp3 only when the database does not have it yet); importing the same song again replaces it. The Song builder publishes, unpublishes and deletes them; Hidden in the Songs view takes one off students' pages.</div>
+  html += `<div class="tg-note">Play Along songs kept in the class database: every student sees them under Songs → More Play Along songs, with no code push. Import takes a song file (.json) and its .mp3 that Claude prepared (the .mp3 only when the database does not have it yet); importing the same song again replaces it. The Song builder publishes, unpublishes and deletes them (Delete… on a row opens it there); Hidden in the Songs view takes one off students' pages.</div>
       <div class="tbs-drop" data-tbs-drop>
         <div class="tbs-drop-msg">Drop the song's files here, all at once: the song file (.json), plus its .mp3 and its lyrics sheet (.pdf) only if the database does not have them yet. A song file alone is enough when it does.</div>
         <input type="file" multiple accept=".json,.mp3,.pdf,application/json,audio/mpeg,application/pdf" data-tbs-file="all" aria-label="Pick the song's files"${off}>
@@ -148,7 +167,7 @@ function teacherBsBlockHtml(){
         <button type="button" class="tg-seg-btn" data-tbs-act="clear"${busy || !(teacherBsPicked.json || teacherBsPicked.mp3 || teacherBsPicked.pdf) ? ' disabled' : ''}>Clear</button></div>`;
   if(!teacherBsSongs) return html;
   if(!ids.length) return html + '<div class="t-loading">No built songs yet.</div>';
-  return html + `<div class="tg-grid-wrap"><table class="tg-table"><thead><tr><th>Title</th><th>Artist</th><th>Length</th><th>Lyrics</th><th>Edit</th><th>Id</th><th>Check</th></tr></thead>`
+  return html + `<div class="tg-grid-wrap"><table class="tg-table"><thead><tr><th>Title</th><th>Artist</th><th>Length</th><th>Lyrics</th><th>Edit</th><th>Id</th><th>Check</th><th></th></tr></thead>`
     + `<tbody>${ids.map(teacherBsRowHtml).join('')}</tbody></table></div>`;
 }
 function teacherBsPaint(){
@@ -263,6 +282,7 @@ function teacherBsClick(e){
   if(act === 'refresh'){ teacherBsNote = ''; teacherBsLoad(); return; }
   if(act === 'clear'){ teacherBsClearPicked(); teacherBsNote = ''; teacherBsPaint(); return; }
   if(act === 'import') teacherBsImport(teacherBsPicked.json, teacherBsPicked.mp3, teacherBsPicked.pdf);
+  if(act === 'delete' && b.dataset.tbsId) teacherBsDeleteVia(b.dataset.tbsId);
 }
 function teacherBsChange(e){
   const inp = e.target && e.target.closest ? e.target.closest('[data-tbs-file]') : null;
