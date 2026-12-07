@@ -5,6 +5,13 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-07 — "House of the Rising Sun": the whole song, with the lyrics
+
+- **The "House of the Rising Sun" play-along (Songs → More Play Along songs) is now the whole song**: the intro, six verses with the interludes between them, two solos and an ending that goes Am, Dm, Am. It now uses Dm too.
+- **It opens on the lyrics with the chords over them.** A dot sits on the chord you are playing. The Chords button still shows the chord grid.
+- **It opens on full chords**, the ones on the lyric sheet. Power chords are still one press away.
+- **The Slow speeds now start right on the beat.** Before, the band played a little ahead of the count.
+
 ## 2026-12-05 — Riff Runner, the speed ladder and the Module 5 solo
 
 - **Riff Runner's card now says how its My guitar mode works**: you play on your guitar and the mic listens, so it needs a quiet room. With keys or taps you still need no guitar.

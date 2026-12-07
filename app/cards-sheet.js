@@ -519,14 +519,16 @@ async function pcSheetDraw(paperOrCol){
   // THE LOOSE READ on a card that asks for it (a built song's Lyrics view); every other sheet: one name per change.
   const loose = a.card.sheetRead === 'loose';
   const map = loose ? pcSheetAlign(L, model) : pcSheetMap(L);
-  const ok = loose ? map.ok : map.count === model.toks.length && model.toks.every((T, i) => T.name === map.start[i].name);
+  /* A name fits its change when it is the same chord, or (pcSheetSame) the card's power chord of it: a card with the
+     Full / Power switch keeps its sheet's full names while Power plays A5 for Am (ca-60, 2026-12-07). */
+  const ok = loose ? map.ok : map.count === model.toks.length && model.toks.every((T, i) => pcSheetSame(T.name, map.start[i].name));
   paper._sheet = { model, scale, map, ok };
   paper.querySelectorAll('.pc-sheet-hit, .pc-sheet-line').forEach(el => el.remove());
   if(!ok){
     /* The dot would land on the wrong chords — no dot at all. Say why in
        the console preview, where the teacher checks a card before class. */
     if(root.dataset.preview === '1'){
-      const bad = model.toks.findIndex((T, i) => !map.start[i] || T.name !== map.start[i].name);
+      const bad = model.toks.findIndex((T, i) => !map.start[i] || !pcSheetSame(T.name, map.start[i].name));
       msg(loose ? map.why : t('ca.sheetMismatch', {sheet: model.toks.length, card: map.count, at: bad + 1}));
     }
     return;
