@@ -628,13 +628,17 @@ async function checkMicZipsAnonymous() {
     { take: { id: 'stub-uid-01-nr', uid: 'stub-uid-01', name: 'Test 1', mode: 'nr' }, cell: 'Test 1', title: 'Test 1', file: 'mic-nr-Test-1-take', confirm: 'Delete Test 1’s Note Runner' },
     { take: { id: 'stub-uid-02-pw', uid: 'stub-uid-02', mode: 'pw' }, cell: 'stub-uid', title: 'stub-uid-02', file: 'mic-pw-stub-uid-02-take', confirm: 'Delete this student’s Power Chord Switch' },
     { take: { id: 'stub-uid-03-coach', uid: 'stub-uid-03', name: 'Old 3', mode: 'coach' }, cell: 'Test 3', title: 'Test 3', file: 'mic-coach-Test-3-take', confirm: 'Delete Test 3’s Listening Coach' },
-    { take: { id: 'stub-uid-04-coach', uid: 'stub-uid-04', mode: 'coach' }, cell: 'Test &lt;4&gt;', title: 'Test &lt;4&gt;', file: 'mic-coach-Test-4-take', confirm: 'Delete Test <4>’s Listening Coach' }];
+    { take: { id: 'stub-uid-04-coach', uid: 'stub-uid-04', mode: 'coach' }, cell: 'Test &lt;4&gt;', title: 'Test &lt;4&gt;', file: 'mic-coach-Test-4-take', confirm: 'Delete Test <4>’s Listening Coach' },
+    { take: { id: 'stub-uid-03-fret', uid: 'stub-uid-03', mode: 'fret', expected: [{ i: 0, kind: 'prompt', midi: 40 }], events: [{ kind: 'ok', midi: 40 }] }, cell: 'Test 3', title: 'Test 3', file: 'mic-fret-Test-3-take', confirm: 'Delete Test 3’s Note Hunt' }];
   const ROSTER = [{ uid: 'stub-uid-00', name: 'Test 0' }, { uid: 'stub-uid-03', name: 'Test 3' }, { uid: 'stub-uid-04', name: 'Test <4>' }];
   try {
     const appSrc = siteSource('app.js', ROOT);
     const esc = ['escAttr', 'escHtml'].map(n => { const m = appSrc.match(new RegExp('^const ' + n + ' = .*;$', 'm')); if (!m) throw new Error('no ' + n + ' in app.js'); return m[0]; }).join('\n');
     const lift = n => { const m = new RegExp('(?:async\\s+)?function\\s+' + n + '\\s*\\(').exec(tSrc), b = jsFunctionBody(tSrc, n); if (!m || !b) throw new Error('no ' + n + ' in teacher.js'); return tSrc.slice(m.index, tSrc.indexOf('{', m.index)) + b; };
-    const fns = ['micTakeDate', 'micTakeExpected', 'teacherMicWho', 'teacherMicLabel', 'teacherMicFileBase', 'renderTeacherMic', 'teacherMicDelete'].map(lift).join('\n');
+    /* The game names (2026-12-07): the const and the two helpers the list and the Delete confirm read. */
+    const games = (tSrc.match(/^const TEACHER_MIC_GAMES = \{[\s\S]*?\};$/m) || [])[0];
+    if (!games) throw new Error('no TEACHER_MIC_GAMES in teacher.js');
+    const fns = games + '\n' + ['micTakeDate', 'micTakeExpected', 'teacherMicWho', 'teacherMicLabel', 'teacherMicGameName', 'teacherMicIsOneNote', 'teacherMicFileBase', 'renderTeacherMic', 'teacherMicDelete'].map(lift).join('\n');
     const page = new Function('ctx', `${esc}
       let teacherMicTakes = [], teacherMicEvalRows = [], allStudentsRaw = ctx.roster, teacherView = 'mic', teacherClassConfigReadOk = true, teacherClassConfig = {};
       const document = { getElementById: id => id === 't-grid-container' ? ctx.box : null }, confirm = m => { ctx.confirms.push(m); return false; };
