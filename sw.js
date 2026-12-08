@@ -117,8 +117,6 @@ const AUDIO_HASHES = {
   "audio/traditional-de-colores-backing-D-132bpm-440hz-full.mp3": '686c2d10d5',
   "audio/traditional-house-of-the-rising-sun-backing-Am-45bpm-440hz-full.mp3": 'de3e6e1993',
   "audio/traditional-house-of-the-rising-sun-backing-Am-54bpm-440hz-full.mp3": '859bcf742d',
-  "audio/traditional-la-bamba-backing-C-100bpm-440hz-full.mp3": '766fc4361d',
-  "audio/traditional-la-bamba-backing-C-120bpm-440hz-full.mp3": '9307846baa',
 };
 /* AUDIO_HASHES:END */
 const SCOPE = new URL('./', self.location.href).href;

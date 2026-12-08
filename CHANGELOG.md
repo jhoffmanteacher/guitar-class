@@ -5,6 +5,12 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-08 — "La Bamba" plays the real record
+
+- **The "La Bamba" Play Along (Songs → More Play Along songs) now plays Ritchie Valens' record** instead of a made-up band. It loads after you sign in, like the other records.
+- **The chords follow the record: C, F, G and F, two beats each**, the same two bars all the way through.
+- The speed stops are 0.65×, 0.85×, 0.9× and Normal. The song is split into the Intro, Parts 1 to 4 and the Ending.
+
 ## 2026-12-07 — The lyric dot stays on the right line, and De Colores on the beat
 
 - **"Let It Be", "Stand By Me" and "Highway to Hell", Lyrics view: when a chord is held from the end of one lyric line into the next, the dot now moves to the next line when the song does.** Before, it waited on the old line until the next chord change.

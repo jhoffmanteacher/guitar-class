@@ -332,7 +332,7 @@ const CLOCK_PINS = {
   'perdon-mama': '72a393e21c24',
   'smells-like-teen-spirit': '47950b2b9841',
   'vuelve-a-la-vida': '9e79dcc92e8e',
-  'la-bamba': '877c55721036',   // 2026-12-01: a track Claude rendered on an exact grid (bar 1 at 0.600 s); tools/playalong-measure.py and tools/beat-audit.py agree; not yet by ear (?snipcal=1)
+  'la-bamba': 'df6c5516b9c6',   // 2026-12-07: the Ritchie Valens record, one private file, a beat map (77 downbeats; tracker, onset snap, 9-beat line fit); tools/beat-audit.py 0 counted lines; not yet by ear (?snipcal=1)
   'house-of-the-rising-sun': 'a7f07f8d51db',   // 2026-12-01: a track Claude rendered on an exact grid (bar 1 at 0.600 s); tools/playalong-measure.py and tools/beat-audit.py agree; not yet by ear (?snipcal=1)
   'de-colores': 'e3b181b69742',   // 2026-12-01: a track Claude rendered on an exact grid (bar 1 at 0.600 s; the slow file's at 0.720 s since 2026-12-07, the scaled anchor); tools/playalong-measure.py and tools/beat-audit.py agree; not yet by ear (?snipcal=1)
   'cielito-lindo': 'f221b2607d31',   // 2026-12-03: a track Claude rendered on an exact grid (bar 1 at 0.600 s; the slow file's at 0.720 s, the scaled anchor); tools/playalong-measure.py and tools/beat-audit.py agree; not yet by ear (?snipcal=1)

@@ -694,22 +694,43 @@ const SNIPPET_TRACKS = {
     anchorVerified: true,
     defaultSlow: true,
   },
-  /* La Bamba — Traditional. No rhythm-down mix, so `src` IS the full mix and there is no Guitar toggle. A BACKING
-     TRACK CLAUDE MADE, not a record (public-domain songs with a made-up band). Rendered by a script from the site's
-     recorded guitar notes (audio/guitar-note-*.mp3) with a synthesized bass, drums; each tier rendered at its own
-     tempo (no time-stretch), so the grid is exact: bar 1 is at 0.600 s and every bar is the same length.
-     tools/playalong-measure.py reads it as a STEADY grid within 1 ms, tuning within 3 cents. Public files in
-     audio/: the song and this audio are free to share. Strum pattern on the guitar: D D U U D U every bar. */
+  /* La Bamba — Ritchie Valens (Play Along card ca-59; on the record since 2026-12-07: Jonathan sent the single, "use
+     it to make the la bamba play along better instead of with midi audio"; until then a backing track Claude rendered,
+     whose two public files left audio/ the same day). The RECORD, ONE file and no slow tier, like 'stand-by-me' and
+     'bad-moon-rising' (ONE-FILE SPEEDS, app/cards.js: this file at 0.65 / 0.85 / 0.9 / 1, pitch held; checks.mjs 1ak
+     ONE_FILE_CODED_TRACKS), so the slow tier's 120 ms early start (the 2026-12-01 slow file) is gone with it.
+     PRIVATE (app/songfiles.js); never in audio/. The file: his mp3 (a yt-dlp copy of the single, 2:07), one gain to
+     the cure (-0.58 dB, -12.51 LUFS), -1 dBFS ceiling, 192k CBR, 48 kHz, nothing trimmed or stretched (made by
+     tools/new-playalong.mjs --built's levelling, then named for the list). Tuning +7.2 cents from A=440
+     (tools/playalong-measure.py; left alone, under 10). Mono.
+
+     Counted in 4 at about 150 a minute (this map's average 149.7; the intro's guitar alone near 144, a push to 155
+     around bars 38-41). The record DRIFTS (against a straight grid the bar lines wander up to 200 ms), so it carries
+     a BEAT MAP, made as Bad Moon Rising's: a dynamic-programming beat tracker on the onset strength of the whole mix
+     (317 beats), each beat snapped to the nearest onset peak within 35 ms, then smoothed by a straight-line fit over
+     the nine beats around it; every 4th beat from the third (1.051 s) is a downbeat. The two beats before it are the
+     guitar's pickup. Which beat is 1 came from the chords: C starts every other bar from there (bass root and chroma
+     per beat). tools/beat-audit.py: 68 of 76 bars measured, constant +11 ms with the mid and high bands at +1 ms,
+     0 counted lines (one weak line, bar 40, inside the push), so no shift. The 77th entry is bar 77's measured
+     downbeat, bar 76's far edge (1bf); the record fades out over bars 76-77 and the card ends at bar 76. */
   'la-bamba': {
-    src:     'audio/traditional-la-bamba-backing-C-120bpm-440hz-full.mp3',
-    srcSlow: 'audio/traditional-la-bamba-backing-C-100bpm-440hz-full.mp3',
-    trackBpm: 120, trackBpmSlow: 100,
-    feltBpm: 120,
+    src:     'private:ritchie-valens-la-bamba-backing-c-150bpm-440hz-full',
+    trackBpm: 150,
+    feltBpm: 150,
     beatsPerBar: 4,
-    durationSec: 140,
-    anchor: 0.600,
+    durationSec: 127.008,
+    anchor: 1.051,
     anchorVerified: true,
-    defaultSlow: true,
+    barTimes: [
+      1.051, 2.722, 4.401, 6.052, 7.670, 9.278, 10.882, 12.483, 14.091, 15.702,
+      17.310, 18.911, 20.510, 22.115, 23.716, 25.302, 26.887, 28.476, 30.077, 31.691,
+      33.314, 34.914, 36.508, 38.116, 39.737, 41.356, 42.969, 44.568, 46.168, 47.756,
+      49.355, 50.936, 52.518, 54.117, 55.727, 57.335, 58.949, 60.555, 62.143, 63.683,
+      65.206, 66.768, 68.371, 69.976, 71.573, 73.157, 74.742, 76.328, 77.920, 79.511,
+      81.111, 82.714, 84.319, 85.921, 87.526, 89.123, 90.713, 92.311, 93.931, 95.546,
+      97.146, 98.761, 100.383, 102.000, 103.604, 105.203, 106.813, 108.425, 110.040, 111.660,
+      113.271, 114.887, 116.494, 118.100, 119.692, 121.293, 122.894,
+    ],
   },
   /* House of the Rising Sun — Traditional. No rhythm-down mix, so `src` IS the full mix and there is no Guitar
      toggle. A BACKING TRACK CLAUDE MADE, not a record (public-domain songs with a made-up band). Rendered by a
