@@ -144,7 +144,11 @@
        else"): a practice card (view 'card') with the flag that would be visible but for its date — assigned, not
        Hidden, not retired, given to this student — and is not already visible is reachable from Songs only. A
        Songs-page song is reachable when not Hidden, not retired and not visible ("Who does not hide it"). The
-       flag never makes a card visible or blocking.
+       flag never makes a card visible or blocking. BOTH PLACES (Jonathan, 2026-12-08, "Both places"; caIsAlsoOnSongs'
+       comment): a song card with `alsoOnSongs: true` is reachable from Songs like a Songs-page song, and stays on
+       the board. CORE TILES (Jonathan, 2026-12-08; songsCoreBestCard's comment): each Core song's whole-song card
+       from the highest Journey layer, of those not retired, not Hidden and given to this student, is reachable
+       from its Songs tile when not visible.
    R8  #N (caBoardOrder's comment; skill "Activity order, numbering and the board"): Unsorted (module 0) first,
        then MODULE_MANIFEST order, then modules the manifest does not know in numeric order ("lands after the known
        modules, in numeric order"); inside a module by pos, then the legacy number, then the id's number (the
@@ -429,10 +433,17 @@ function mStudentBlockers(S) {
   const clears = mMap(mMap(S.doc, 'activityClears'), S.uid);
   return ACTS.filter(a => mVisible(a, S) && !mStudentOptional(a, S) && S.done[a.id] !== true && clears[a.id] !== true).map(a => a.id);
 }
+function mCoreBest(slug, S) {
+  const d = S.doc;
+  const c = ACTS.filter(x => x.view === 'card' && x.card && x.card.wholeSong && x.journey === slug && !mRetired(x, d)
+    && mMap(d, 'hiddenActivities')[x.id] !== true && mForMe(x, S));
+  return c.sort((x, y) => ((Number(y.journeyLayer) || 0) - (Number(x.journeyLayer) || 0)) || (mVisible(y, S) - mVisible(x, S)))[0] || null;
+}
 function mPlayAlongOnly(a, S) {
   const d = S.doc;
   const hidden = mMap(d, 'hiddenActivities')[a.id] === true;
-  if (mIsSongCard(a) && mOnSongs(a, d)) return !mRetired(a, d) && !hidden && !mVisible(a, S);
+  if (mIsSongCard(a) && (mOnSongs(a, d) || a.alsoOnSongs === true)) return !mRetired(a, d) && !hidden && !mVisible(a, S);
+  if (a.view === 'card' && a.card && a.card.wholeSong && a.journey && mCoreBest(a.journey, S) === a) return !mVisible(a, S);
   if (a.view !== 'card' || mMap(d, 'playAlongActivities')[a.id] !== true) return false;
   if (mRetired(a, d) || hidden) return false;
   if (!mForMe(a, S)) return false;
