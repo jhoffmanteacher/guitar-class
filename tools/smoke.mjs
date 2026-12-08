@@ -2375,8 +2375,10 @@ async function songTilesWalk(page, run, events, stats) {
         await run(`song-tiles:click-${m.i}:` + w, `(() => { window.__opened = []; window.__wo = window.__wo || window.open; window.open = (u) => { window.__opened.push(String(u)); return null; };
           document.querySelectorAll('#songs-screen .sh-core-grid > .sh-tile')[${m.i}].querySelector('.sh-tile-acts > button').click(); return 1; })()`, 1200);
         const r = await run(`song-tiles:after-${m.i}:` + w, `(() => { const c = document.querySelector('.ca-card[open]'); const a = c && CLASS_ACTIVITIES.find(x => x.id === c.dataset.id);
-          const o = window.__opened.slice(); window.open = window.__wo; return { hash: location.hash, card: a ? { id: a.id, journey: a.journey, whole: !!(a.card && a.card.wholeSong) } : null, opened: o }; })()`, 10);
-        const good = m.play ? !!(r && r.card && r.card.whole && r.card.journey === m.slug && r.hash === '#class-activities/' + r.card.id && !r.opened.length)
+          const o = window.__opened.slice(); window.open = window.__wo; return { hash: location.hash, card: a ? { id: a.id, journey: a.journey, whole: !!(a.card && a.card.wholeSong), track: a.card && a.card.track } : null, opened: o }; })()`, 10);
+        /* Play Along opens the song's whole-song card, or (CORE TILES, 2026-12-08: a Core song with none, Let It Be)
+           the Songs-page card on the song's own track. */
+        const good = m.play ? !!(r && r.card && ((r.card.whole && r.card.journey === m.slug) || r.card.track === m.slug) && r.hash === '#class-activities/' + r.card.id && !r.opened.length)
           : !!(r && !r.card && r.opened.length === 1 && r.opened[0].includes(`tabs/${m.slug}.html`));
         if (good) ok++; else fail(w, `tile ${m.i + 1} ("${m.label}", ${m.slug}) opened ${JSON.stringify(r)}`);
         await run(`song-tiles:back-${m.i}:` + w, toSongs, 1500);
