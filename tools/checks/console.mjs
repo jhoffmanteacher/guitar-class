@@ -224,12 +224,33 @@ async function checkSongPopularity(ctx) {
           out.who[k] = { writes: log.length, opened: opened.slice() };
         }
         out.lib = lib.map(a => a.id);
+        /* BOTH PLACES (2026-12-08): the cards with alsoOnSongs are on the list AND still class activities (never a
+           library card, so the board, dates and Mark complete stay theirs); opened from the list before release they
+           play as a Play Along; Hidden takes one off the list; the field on a Core song's card lists nothing. */
+        const also = (window.CLASS_ACTIVITIES || []).filter(a => a.alsoOnSongs === true);
+        out.also = also.map(a => ({ id: a.id, listed: out.lib.includes(a.id), lib: caIsLibraryCard(a), playOnly: caIsVisible(a) || caIsPlayAlongOnly(a), mark: caMarkRowHtml(a, false, 'Mark') !== '' }));
+        const keepHidden = Object.assign({}, hiddenActivityIds);
+        try {
+          if (also[0]) { hiddenActivityIds[also[0].id] = true; out.alsoHidden = caIsLibrarySong(also[0]); }
+          const core = (window.CLASS_ACTIVITIES || []).find(a => a.journey && a.card && a.card.wholeSong);
+          out.alsoCore = core ? caIsLibrarySong(Object.assign({}, core, { alsoOnSongs: true })) : null;
+        } finally { for (const k of Object.keys(hiddenActivityIds)) delete hiddenActivityIds[k]; Object.assign(hiddenActivityIds, keepHidden); }
       } finally { currentUser = keep.u; db = keep.d; songsHubOpenCard = keep.h; if (keep.f === undefined) delete window.firebase; else window.firebase = keep.f; isGatePreviewer = keep.gp; if (lentEmail) delete globalThis.TEACHER_EMAIL; }
       return JSON.stringify(out);
     })()`);
     rows = JSON.parse(rows);
   } catch (e) { flag('1ch could not run songsLibraryHtml/songsLibraryOpen: ' + e.message); return; }
   if (!rows.lib.length) flag('no library song to test (every card with library: true hidden or retired?)');
+  const ALSO_ON_SONGS = ['ca-41', 'ca-76', 'ca-77', 'ca-78', 'ca-79', 'ca-88'];   // 2026-12-08, Jonathan: "Both places" (the play-alongs that were class activities only)
+  if (JSON.stringify(rows.also.map(x => x.id)) !== JSON.stringify(ALSO_ON_SONGS)) flag(`the cards with alsoOnSongs are ${JSON.stringify(rows.also.map(x => x.id))}, pinned ${JSON.stringify(ALSO_ON_SONGS)} (BOTH PLACES: change the pin on purpose)`);
+  for (const x of rows.also) {
+    if (!x.listed) flag(`${x.id} has alsoOnSongs but is not on More Play Along songs`);
+    if (x.lib) flag(`${x.id} has alsoOnSongs but reads as a library card: it would leave the Class activities board`);
+    if (!x.playOnly) flag(`${x.id} has alsoOnSongs but cannot open from the Songs page before it is released (caIsPlayAlongOnly)`);
+    if (!x.mark) flag(`${x.id} has alsoOnSongs but draws no Mark complete: it is still a class activity`);
+  }
+  if (rows.alsoHidden !== false) flag(`a Hidden card with alsoOnSongs is still on More Play Along songs (got ${rows.alsoHidden})`);
+  if (rows.alsoCore !== false) flag(`alsoOnSongs on a Core song's whole-song card puts it on More Play Along songs (got ${rows.alsoCore})`);
   if (rows.rows.length !== rows.lib.length) flag(`the Songs page has ${rows.rows.length} buttons that open a library card for ${rows.lib.length} library cards (want one each)`);
   if (rows.cards !== rows.songs || rows.mains !== rows.songs) flag(`songsLibraryHtml drew ${rows.cards} song rows with ${rows.mains} Play Along buttons for ${rows.songs} songs (want one row and one button per song)`);
   if (rows.defaults.sort !== 'title' || rows.defaults.lang !== 'all') flag(`the song list opens on sort "${rows.defaults.sort}", language "${rows.defaults.lang}" (want "title" and "all")`);

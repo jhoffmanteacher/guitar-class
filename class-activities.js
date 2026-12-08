@@ -175,6 +175,17 @@
    More Play Along songs and shows as a small link with those words on that
    Core song's tile (songsCoreTileLinksHtml, app/explore.js).
 
+   ALSO ON SONGS — `alsoOnSongs: true` (optional; the only value; Jonathan,
+   2026-12-08: "Both places"). On a song card that is a class activity
+   (`library: false`, or moved to Class activities in the console): the card
+   is ALSO a row on the Songs page's More Play Along songs for everyone,
+   from the push, and stays a class activity on the board (placed, dated,
+   Who, Mark complete as usual). One card, one completion key: a student who
+   finishes it in either place sees it done in both. Opened from the Songs
+   page before it is released, it plays as a Play Along (caIsPlayAlongOnly).
+   Hidden, Archive and Delete take it off both. caIsAlsoOnSongs in
+   app/activities-2.js; checks.mjs 1ch pins the cards that carry it.
+
    TEACHER ONLY — `teacherOnly: true` (optional; the only value; Jonathan,
    2026-10-22: "make it only visible to me … a teacher console page"). The
    card is for the teacher to put up on the projector: it is listed only on
@@ -6886,6 +6897,7 @@ window.CLASS_ACTIVITIES = [
     id:    'ca-41',
     view:  'card',    // one screen: Play song + tab + checks — see CARD above
     library: false,   // starts as a class activity; the console can move it to the Songs page — see LIBRARY above
+    alsoOnSongs: true,   // also a row on the Songs page's More Play Along songs, and still a class activity — see ALSO ON SONGS above
     songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
     added: '2026-10-25',    // the Songs page's "Date added" — see LIBRARY above
     title:    '"Smells Like Teen Spirit" - Nirvana — Play Along',
@@ -10337,6 +10349,7 @@ window.CLASS_ACTIVITIES = [
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
     view:  'card',    // one screen: Play song + tab + checks — see CARD above
     library: false,   // starts as a class activity; the console can move it to the Songs page — see LIBRARY above
+    alsoOnSongs: true,   // also a row on the Songs page's More Play Along songs, and still a class activity — see ALSO ON SONGS above
     songLang: 'es',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
     added: '2026-12-03',    // the Songs page's "Date added" — see LIBRARY above
     optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
@@ -10502,6 +10515,7 @@ window.CLASS_ACTIVITIES = [
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
     view:  'card',    // one screen: Play song + tab + checks — see CARD above
     library: false,   // starts as a class activity; the console can move it to the Songs page — see LIBRARY above
+    alsoOnSongs: true,   // also a row on the Songs page's More Play Along songs, and still a class activity — see ALSO ON SONGS above
     songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
     added: '2026-12-03',    // the Songs page's "Date added" — see LIBRARY above
     optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
@@ -10680,6 +10694,7 @@ window.CLASS_ACTIVITIES = [
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
     view:  'card',    // one screen: Play song + tab + checks — see CARD above
     library: false,   // starts as a class activity; the console can move it to the Songs page — see LIBRARY above
+    alsoOnSongs: true,   // also a row on the Songs page's More Play Along songs, and still a class activity — see ALSO ON SONGS above
     songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
     added: '2026-12-03',    // the Songs page's "Date added" — see LIBRARY above
     optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
@@ -10902,6 +10917,7 @@ window.CLASS_ACTIVITIES = [
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
     view:  'card',    // one screen: Play song + tab + checks — see CARD above
     library: false,   // starts as a class activity; the console can move it to the Songs page — see LIBRARY above
+    alsoOnSongs: true,   // also a row on the Songs page's More Play Along songs, and still a class activity — see ALSO ON SONGS above
     songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
     added: '2026-12-03',    // the Songs page's "Date added" — see LIBRARY above
     optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
@@ -11946,6 +11962,7 @@ window.CLASS_ACTIVITIES = [
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
     view:  'card',    // one screen: Play song + tab + checks — see CARD above
     library: false,   // starts as a class activity; the console can move it to the Songs page — see LIBRARY above
+    alsoOnSongs: true,   // also a row on the Songs page's More Play Along songs, and still a class activity — see ALSO ON SONGS above
     songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
     added: '2026-12-08',    // the Songs page's "Date added" — see LIBRARY above
     optional: true,   // Optional until switched to Required on the board — see OPTIONAL above

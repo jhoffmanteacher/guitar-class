@@ -5,6 +5,10 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-08 — Class play-alongs are on the Songs page too
+
+- **Songs → More Play Along songs now lists the class play-alongs: "Stand By Me", "Cielito Lindo", "Bad Moon Rising", "Highway to Hell", "I Was Made For Lovin' You" and "Smells Like Teen Spirit".** You can open and play any of them from there, even before your class gets to it. They are still class activities too.
+
 ## 2026-12-08 — Las Mañanitas is one song
 
 - **Las Mañanitas is one card now.** The Play Along has everything: the song with the band, and under it "More practice help" with the old chord practice steps (A, E7 and D one at a time, the strum in 3, the whole song with the words) and the requinto intro and outro, each with the band.

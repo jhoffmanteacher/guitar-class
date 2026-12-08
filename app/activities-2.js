@@ -1158,8 +1158,17 @@ function caIsTeacherSong(a, over){
   const m = over || classSongIds;
   return !!a && a.teacherOnly === true && m[a.id] !== true;
 }
+/* BOTH PLACES (Jonathan, 2026-12-08: "Both places"). A song card that is a class activity and carries
+   `alsoOnSongs: true` (see ALSO ON SONGS in class-activities.js) is ALSO a row on the Songs page's More Play Along
+   songs for everyone, at once: no board slot, date or Play Along now needed there. It stays a class activity
+   (caIsLibraryCard is false): placed, dated, Who, Mark complete and the board as for any other card, one card and
+   one completion key in both places. Opened from the Songs page while it is not a visible class activity, it opens
+   as a play-along (caIsPlayAlongOnly) under the Songs list's heading. Hidden, Archive and Delete take it off both. */
+function caIsAlsoOnSongs(a){
+  return caIsSongCard(a) && a.alsoOnSongs === true && !isBuiltSongId(a.id);
+}
 function caIsLibrarySong(a){
-  if(!caIsLibraryCard(a)) return false;
+  if(!caIsLibraryCard(a) && !caIsAlsoOnSongs(a)) return false;
   return retiredActivityIds[a.id] !== true && hiddenActivityIds[a.id] !== true;
 }
 function caIsPlayAlongOnly(a){

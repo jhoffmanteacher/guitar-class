@@ -414,7 +414,8 @@ async function renderSongsHub(){
      stored: a reload opens on Title and All (checks.mjs 1ch pins the default).
    Every click still goes through songsLibraryOpen (the song-open count).
    This is NOT a list of every part card: Core songs open only from
-   their own tiles, and only `library: true` cards are listed here. */
+   their own tiles, and only `library: true` cards are listed here, plus the class-activity songs that carry
+   `alsoOnSongs: true` (BOTH PLACES, caIsAlsoOnSongs in app/activities-2.js). */
 const SONGS_LIB_SORTS = ['title', 'artist', 'added', 'chords'];
 const SONGS_LIB_NEW_DAYS = 7;
 let songsLibSort = 'title';
