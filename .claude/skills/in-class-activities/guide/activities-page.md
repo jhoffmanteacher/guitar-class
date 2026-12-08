@@ -1,7 +1,10 @@
 ## In-Class Activities page & the activity gate
 **In-Class Activities** (the name since Jonathan, 2026-09-17; key
 `nav.classActivities`, hash `#class-activities`) is the site's home page:
-`showApp()` opens it whenever the URL carries no explore hash.
+`showApp()` opens it when a student ARRIVES (a new tab, a link, a typed address, a sign-in) with no explore hash,
+or with a pending activity. A reload or a Back/Forward in a tab where the same account already landed keeps the
+address, Modules (the bare address) included (`landingIsArrival()`, Jonathan 2026-12-08). Every page change,
+Modules included, pushes one history entry, so the browser's Back walks the pages in order (`app/shell.js`).
 `renderClassActivities()` (`app/activities-list.js`) builds three groups (named by Jonathan
 2026-09-23):
 - **Today's activity** (`ca.startHere`) — every card dated today or yesterday

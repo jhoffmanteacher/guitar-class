@@ -334,7 +334,7 @@ function openGamesScreen(){
   /* Teacher-controlled access: if games are turned off for this student, don't
      open — even via a bookmarked #games hash (the button is already hidden). */
   if (typeof gamesAccessOn !== 'undefined' && !gamesAccessOn){
-    if (location.hash === '#games') exitExploreHash();
+    if (location.hash === '#games') exitExploreHash(true);   // replace: Back must not reopen a page that is off
     return;
   }
   /* A Coach check or the tuner may still hold the mic (coachMicLive mutes

@@ -5,6 +5,12 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-08 — The site stays where you are, and Back works
+
+- **The site still opens on In class when you first come to it.** Once you move to another page (Modules, Songs, My progress), refreshing the page keeps you there instead of sending you back to In class.
+- **The browser's Back button now goes to the page you were just on.** For example, In class → Songs → Modules, then Back goes to Songs and Back again to In class. Before, Back from Modules left the site.
+- Closing Search (its ✕ or Escape) goes back to the page you opened it from.
+
 ## 2026-12-08 — Every Core song tile opens its play-along
 
 - **On the Songs page, each Core song's Play Along button now opens the whole song in power chords, even before your class gets to it.** Seven Nation Army, All Along the Watchtower, the cure, Luna and Sweet Child O' Mine open that card; Let It Be opens its Play Along with the chords and the words.
