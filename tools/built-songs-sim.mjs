@@ -230,7 +230,7 @@ async function runCases(files){
        their one file, opening on Normal, as a built song's card does. Both lists are pinned: a coded card that turns
        one-file without being named here, or a named one that has a slow file, fails. */
     const VERSION_TRACKS_PIN = 4;   // key + recording version tracks over every coded card read below (ca-36/37/40's Neil Young recording, Madrecita Querida's F key)
-    const ONE_FILE_CODED_CARDS = ['ca-59', 'ca-77', 'ca-78'];   // 2026-12-07: + ca-59 (La Bamba on the record). 2026-12-03: + ca-78 (Bad Moon Rising), ca-79 (Highway to Hell); 2026-12-07: - ca-79 (a slow tier and a Guitar switch now)
+    const ONE_FILE_CODED_CARDS = ['ca-59', 'ca-77', 'ca-78', 'ca-88'];   // 2026-12-08: + ca-88 (I Was Made For Lovin' You). 2026-12-07: + ca-59 (La Bamba on the record). 2026-12-03: + ca-78 (Bad Moon Rising), ca-79 (Highway to Hell); 2026-12-07: - ca-79 (a slow tier and a Guitar switch now)
     const p = makePage(files);
     p.ctx.__oneFileCards = ONE_FILE_CODED_CARDS;
     const res = p.run(`(() => { const out = []; for (const a of CLASS_ACTIVITIES) { if (a.view !== 'card' || !a.card) continue; { const t0 = SNIPPET_TRACKS[caView(a).card.track]; if (!(t0 && !t0.srcSlow) && (!a.card.slowest || a.card.startStop)) continue; }   /* a one-file track's card is read whether or not it has slowest (review 2026-12-03, R1-6: pcPlayerHtml gives it the four stops either way) */   /* the speed ladder (ca-54) opens on its bottom stop, 90: 1fc pins it */
