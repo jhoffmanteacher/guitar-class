@@ -22,7 +22,7 @@
    progress-saving behave exactly as before.
    ════════════════════════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'guitar-class-2026-12-07-035de95af3';
+const CACHE_VERSION = 'guitar-class-2026-12-08-afc55e459e';
 
 /* BACKING-TRACK AUDIO (2026-10-30 rewrite). Every track lives in ONE cache that
    never changes name, AUDIO_CACHE, apart from the shell's CACHE_VERSION: a routine
@@ -117,8 +117,6 @@ const AUDIO_HASHES = {
   "audio/traditional-de-colores-backing-D-132bpm-440hz-full.mp3": '686c2d10d5',
   "audio/traditional-house-of-the-rising-sun-backing-Am-45bpm-440hz-full.mp3": 'de3e6e1993',
   "audio/traditional-house-of-the-rising-sun-backing-Am-54bpm-440hz-full.mp3": '859bcf742d',
-  "audio/traditional-la-bamba-backing-C-100bpm-440hz-full.mp3": '766fc4361d',
-  "audio/traditional-la-bamba-backing-C-120bpm-440hz-full.mp3": '9307846baa',
 };
 /* AUDIO_HASHES:END */
 const SCOPE = new URL('./', self.location.href).href;

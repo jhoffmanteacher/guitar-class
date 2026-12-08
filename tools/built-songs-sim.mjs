@@ -230,7 +230,7 @@ async function runCases(files){
        their one file, opening on Normal, as a built song's card does. Both lists are pinned: a coded card that turns
        one-file without being named here, or a named one that has a slow file, fails. */
     const VERSION_TRACKS_PIN = 4;   // key + recording version tracks over every coded card read below (ca-36/37/40's Neil Young recording, Madrecita Querida's F key)
-    const ONE_FILE_CODED_CARDS = ['ca-77', 'ca-78'];   // 2026-12-03: + ca-78 (Bad Moon Rising), ca-79 (Highway to Hell); 2026-12-07: - ca-79 (a slow tier and a Guitar switch now)
+    const ONE_FILE_CODED_CARDS = ['ca-59', 'ca-77', 'ca-78'];   // 2026-12-07: + ca-59 (La Bamba on the record). 2026-12-03: + ca-78 (Bad Moon Rising), ca-79 (Highway to Hell); 2026-12-07: - ca-79 (a slow tier and a Guitar switch now)
     const p = makePage(files);
     p.ctx.__oneFileCards = ONE_FILE_CODED_CARDS;
     const res = p.run(`(() => { const out = []; for (const a of CLASS_ACTIVITIES) { if (a.view !== 'card' || !a.card) continue; { const t0 = SNIPPET_TRACKS[caView(a).card.track]; if (!(t0 && !t0.srcSlow) && (!a.card.slowest || a.card.startStop)) continue; }   /* a one-file track's card is read whether or not it has slowest (review 2026-12-03, R1-6: pcPlayerHtml gives it the four stops either way) */   /* the speed ladder (ca-54) opens on its bottom stop, 90: 1fc pins it */
@@ -246,7 +246,7 @@ async function runCases(files){
     const two = res.filter(r => !r.one), one = res.filter(r => r.one);
     const verTracks = res.reduce((n, r) => n + r.vt, 0);
     /* 32 -> 33 (2026-12-07): ca-79, Highway to Hell, has a slow tier now. */
-    ok(two.length === 33 && two.every(r => r.ok) && verTracks === VERSION_TRACKS_PIN, `zero: every coded practice card keeps its two-file stops (no data-one-file, opens on Normal, ${two.filter(r => r.ok).length} of ${two.length} cards; ${verTracks} key and recording version tracks read, pinned ${VERSION_TRACKS_PIN}, each the same kind as its card; failing: ${two.filter(r => !r.ok).map(r => r.id).join(', ') || 'none'})`);
+    ok(two.length === 32 && two.every(r => r.ok) && verTracks === VERSION_TRACKS_PIN, `zero: every coded practice card keeps its two-file stops (no data-one-file, opens on Normal, ${two.filter(r => r.ok).length} of ${two.length} cards; ${verTracks} key and recording version tracks read, pinned ${VERSION_TRACKS_PIN}, each the same kind as its card; failing: ${two.filter(r => !r.ok).map(r => r.id).join(', ') || 'none'})`);
     ok(JSON.stringify(one.map(r => r.id)) === JSON.stringify(ONE_FILE_CODED_CARDS) && one.every(r => r.ok), `zero: the one-file coded cards ${ONE_FILE_CODED_CARDS.join(', ')} keep the one-file stops 0.65 / 0.85 / 0.9 / 1 on one file, opening on Normal (${one.filter(r => r.ok).length} of ${one.length}; found one-file: ${one.map(r => r.id).join(', ') || 'none'}; failing: ${one.filter(r => !r.ok).map(r => r.id).join(', ') || 'none'})`);
   }
 

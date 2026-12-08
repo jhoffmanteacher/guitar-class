@@ -5,6 +5,12 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-08 — "La Bamba" plays the real record
+
+- **The "La Bamba" Play Along (Songs → More Play Along songs) now plays Ritchie Valens' record** instead of a made-up band. It loads after you sign in, like the other records.
+- **The chords follow the record: C, F, G and F, two beats each**, the same two bars all the way through.
+- The speed stops are 0.65×, 0.85×, 0.9× and Normal. The song is split into the Intro, Parts 1 to 4 and the Ending.
+
 ## 2026-12-07 — "Highway to Hell": Guitar on/off, and a smoother slow speed
 
 - **The "Highway to Hell" Play Along has the Guitar on / Guitar off switch.** Guitar off takes the rhythm guitar out, so you play that part with the band.
