@@ -899,12 +899,42 @@ function checkSongTiles(ctx) {
     if (r.backingLink !== r.backing) flag(`${w}: the small backing-track link is ${r.backingLink ? 'shown' : 'missing'}`);
     if (r.journeyLink !== r.card) flag(`${w}: the small Song Journey link must show beside Play Along only, it is ${r.journeyLink ? 'shown' : 'missing'}`);
   }
+  /* CORE TILES OPEN THE BEST CARD (Jonathan, 2026-12-08): the REAL songsPlayAlongCard(slug) with nothing assigned or
+     dated gives each Core song's power-chord whole-song card (pinned; Let It Be its library card), and caIsPlayAlongOnly() lets it open; Hidden
+     falls back a layer, both Hidden gives none; a one-layer link (openSongLink) to an unreleased layer still finds none. */
+  const CORE_BEST = { 'all-along-the-watchtower': 'ca-29', 'the-cure': 'ca-30', 'seven-nation-army': 'ca-31', 'luna': 'ca-32', 'sweet-child-o-mine': 'ca-33', 'let-it-be': 'ca-62' };
+  try {
+    const r = JSON.parse(run(`(() => {
+      const keepH = hiddenActivityIds, out = { best: {}, play: {} };
+      try {
+        hiddenActivityIds = {};
+        for (const slug of ${JSON.stringify(Object.keys(CORE_BEST))}) { const a = songsPlayAlongCard(slug); out.best[slug] = a ? a.id : null; out.play[slug] = !!a && caIsPlayAlongOnly(a); }
+        out.layer2 = (songsPlayAlongCard('luna', 2) || {}).id || null;
+        hiddenActivityIds = { 'ca-31': true }; out.hid1 = (songsPlayAlongCard('seven-nation-army') || {}).id || null;
+        out.hid1play = !!songsPlayAlongCard('seven-nation-army') && caIsPlayAlongOnly(songsPlayAlongCard('seven-nation-army'));
+        out.hid1old = caIsPlayAlongOnly((window.CLASS_ACTIVITIES || []).find(a => a.id === 'ca-31'));
+        hiddenActivityIds = { 'ca-62': true }; out.hidLib = (songsPlayAlongCard('let-it-be') || {}).id || null;
+        hiddenActivityIds = { 'ca-31': true, 'ca-25': true }; out.hid2 = (songsPlayAlongCard('seven-nation-army') || {}).id || null;
+      } finally { hiddenActivityIds = keepH; }
+      return JSON.stringify(out);
+    })()`));
+    for (const [slug, id] of Object.entries(CORE_BEST)) {
+      cases++;
+      if (r.best[slug] !== id) flag(`Core tile "${slug}" with nothing assigned opens ${r.best[slug]}, pinned ${id} (its power-chord whole-song card)`);
+      if (!r.play[slug]) flag(`Core tile "${slug}": caIsPlayAlongOnly(${r.best[slug]}) is false, so the card would not open before its date`);
+    }
+    cases++;
+    if (r.layer2 !== null) flag(`openSongLink('luna', 2) with nothing released finds ${r.layer2}; a one-layer link must still wait for that layer's card`);
+    if (r.hid1 !== 'ca-25' || !r.hid1play || r.hid1old) flag(`ca-31 Hidden: the tile must fall back to ca-25 (openable) and ca-31 must not open, got ${r.hid1} / ${r.hid1play} / ${r.hid1old}`);
+    if (r.hidLib !== null) flag(`ca-62 Hidden: the Let It Be tile must fall back to Song Journey, got ${r.hidLib}`);
+    if (r.hid2 !== null) flag(`ca-31 and ca-25 Hidden: the tile must find no card, got ${r.hid2}`);
+  } catch (e) { flag('the Core best-card run threw — ' + e.message); }
   const g = cssRuleMap(readFileSync(join(ROOT, 'styles.css'), 'utf8')).get('.sh-core-grid'), d = g && g.get('');
   cases++;
   if (!d || d.get('display') !== 'grid' || (d.get('grid-template-columns') || '').replace(/\s+/g, '') !== 'repeat(3,minmax(0,1fr))')
     flag(`.sh-core-grid must be display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) (three tiles to a row), found ${JSON.stringify(d ? Object.fromEntries(d) : null)}`);
-  if (cases !== 5) flag(`ran ${cases} cases, pinned 5`);
-  if (!bad) ok(`1es: songsCoreActsHtml run for real in 4 cases (a play-along or not × a backing track or not): one main button each, Play Along only when a card can open, else Song Journey, the small links right; three tiles to a row (styles.css)`);
+  if (cases !== 12) flag(`ran ${cases} cases, pinned 12`);
+  if (!bad) ok(`1es: songsCoreActsHtml run for real in 4 cases (a play-along or not × a backing track or not): one main button each, Play Along only when a card can open, else Song Journey, the small links right; with nothing assigned the 6 Core tiles open their best card (the power-chord cards ca-29..ca-33, openable before release, and Let It Be's ca-62; Hidden falls back a layer, a one-layer link still waits); three tiles to a row (styles.css)`);
 }
 
 export { checkSiteFill, checkNoClickMidSeek, checkJourneySaveRetry, checkManageLayout, checkGamesGroups,

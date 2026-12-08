@@ -546,7 +546,8 @@ function toggleHubGroup(btn){
    (view:'card' with card.wholeSong) — once it is released: caIsVisible()
    (placed, dated and arrived, not hidden or retired), or switched to "Play
    Along now" on the console board (caIsPlayAlongOnly()). A song with no such
-   card shows no Play Along link at all. The Core list is the only place;
+   card shows no Play Along link at all. Since 2026-12-08 the Core tile itself
+   opens the best card even before release (CORE TILES, below). The Core list is the only place;
    part cards live on In-Class Activities.
 
    A tap opens the card WHERE IT LIVES, #class-activities/<id>, through the
@@ -556,8 +557,28 @@ function songJourneySlug(sg){
   const m = /tabs\/([^/.#?]+)\.html/.exec(sg.journeyUrl || '');
   return m ? m[1] : '';
 }
+/* CORE TILES OPEN THE BEST CARD (Jonathan, 2026-12-08: yes to "Core tiles always open their best play-along card,
+   even before you assign it"). A Core song's own Play Along (songsPlayAlongCard(slug) with no layer: the Songs tile,
+   and the Journey-button rule in caJourneyUrl) opens its whole-song card from the HIGHEST Journey layer — the
+   power-chord card, with the Chords / Tab / Lyrics switch — released or not. Hidden, Archive, Delete and the Who
+   picker still take a card away; then the next layer down is used. caIsPlayAlongOnly() lets that card open before
+   its date (caIsCoreBestCard). A Core song with no whole-song card opens its Songs-page library card on the same
+   track (ca-62 "Let It Be"). A link to one layer (openSongLink) still needs that layer's card. */
+function songsCoreBestCard(slug){
+  if(!slug) return null;
+  const cards = (window.CLASS_ACTIVITIES || []).filter(a => a.view === 'card' && a.card && a.card.wholeSong
+    && a.journey === slug && retiredActivityIds[a.id] !== true && hiddenActivityIds[a.id] !== true && caForMe(a));
+  const best = cards.sort((x, y) => ((Number(y.journeyLayer) || 0) - (Number(x.journeyLayer) || 0))
+    || (caIsVisible(y) - caIsVisible(x)) || ((caNumber(y) || 0) - (caNumber(x) || 0)))[0];
+  // A Core song with no whole-song card ("Let It Be"): its Songs-page play-along, the library card on its own track.
+  return best || (window.CLASS_ACTIVITIES || []).find(a => a.view === 'card' && a.card && a.card.track === slug && caIsLibrarySong(a)) || null;
+}
+function caIsCoreBestCard(a){
+  return !!(a && a.view === 'card' && a.card && a.card.wholeSong && a.journey && songsCoreBestCard(a.journey) === a);
+}
 function songsPlayAlongCard(slug, layer){
   if(!slug) return null;
+  if(!layer) return songsCoreBestCard(slug);
   const cards = (window.CLASS_ACTIVITIES || []).filter(a => a.view === 'card' && a.card && a.card.wholeSong
     && a.journey === slug && (caIsVisible(a) || caIsPlayAlongOnly(a))
     && (!layer || Number(a.journeyLayer) === Number(layer)));

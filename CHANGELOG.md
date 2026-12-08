@@ -5,6 +5,10 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-08 — Every Core song tile opens its play-along
+
+- **On the Songs page, each Core song's Play Along button now opens the whole song in power chords, even before your class gets to it.** Seven Nation Army, All Along the Watchtower, the cure, Luna and Sweet Child O' Mine open that card; Let It Be opens its Play Along with the chords and the words.
+
 ## 2026-12-08 — Class play-alongs are on the Songs page too
 
 - **Songs → More Play Along songs now lists the class play-alongs: "Stand By Me", "Cielito Lindo", "Bad Moon Rising", "Highway to Hell", "I Was Made For Lovin' You" and "Smells Like Teen Spirit".** You can open and play any of them from there, even before your class gets to it. They are still class activities too.

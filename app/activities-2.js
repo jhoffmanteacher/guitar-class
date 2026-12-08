@@ -1174,6 +1174,8 @@ function caIsLibrarySong(a){
 function caIsPlayAlongOnly(a){
   // A library song opens from the Songs page for anyone — see caIsLibrarySong.
   if(caIsLibrarySong(a)) return !caIsVisible(a);
+  // A Core song's best whole-song card opens from its Songs tile before release — see CORE TILES (app/explore.js).
+  if(caIsCoreBestCard(a)) return !caIsVisible(a);
   if(!a || a.view !== 'card' || playAlongActivityIds[a.id] !== true) return false;
   if(retiredActivityIds[a.id] === true || hiddenActivityIds[a.id] === true) return false;
   if(!caForMe(a)) return false;
