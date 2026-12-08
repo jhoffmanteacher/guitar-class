@@ -935,6 +935,50 @@ const SNIPPET_TRACKS = {
       187.402, 189.461, 191.505, 193.554, 195.621, 197.682, 199.777, 201.836, 203.896, 205.935,
     ],
   },
+  /* I Was Made For Lovin' You — KISS (Play Along card ca-88, 2026-12-08; Jonathan uploaded the record, a 3:58 single
+     edit that fades out, and his chord chart). The RECORD, ONE file and no slow tier, like 'stand-by-me' and
+     'bad-moon-rising' (ONE-FILE SPEEDS, app/cards.js: this file at 0.65 / 0.85 / 0.9 / 1, pitch held; checks.mjs 1ak
+     ONE_FILE_CODED_TRACKS). PRIVATE (app/songfiles.js); never in audio/.
+     THE PITCH. tools/playalong-measure.py reads the record -39.6 cents from A = 440: E minor a little under a quarter
+     tone flat. The copy is shifted +39.6 cents (rubberband, formants held, timing held: 3.4 ms; the "cents" shift of
+     tools/new-playalong.mjs --built) and reads -4.6 cents, so the class's open Em and Am fit it. Then one gain to the
+     cure (-0.59 dB, -12.60 LUFS), -1 dBFS ceiling, 192k CBR, 48 kHz, stereo, nothing trimmed or stretched. The listed
+     bytes are the file as the project folder keeps it (a provenance tag in front of the same audio frames).
+     THE BEAT MAP. Counted in 4 at about 128 a minute (this map's average 128.18). The record DRIFTS (against a straight
+     grid the bar lines wander up to 128 ms; playalong-measure.py says STOP for a grid), so it carries a BEAT MAP:
+     librosa's beat tracker on the whole mix (503 beats), each beat snapped to the nearest onset peak within 35 ms, then
+     smoothed by a robust straight-line fit over the nine beats around it; every 4th beat from the first is a
+     downbeat; then the whole map moved 31 ms earlier, where tools/beat-audit.py's three bands put the record against
+     it (-24 / -33 / -36 ms before; +7 / -2 / -5 ms after, 0 counted lines, 121 of 125 bars measured, bars 90-93
+     cannot tell: the end of the bridge). Bar 1 (1.144 s) is the first sound of the file (1.15 s of silence before it). Which beat is 1 came from
+     the chords: every G and Bm of the verses and every C of the bridge starts on a multiple of four beats from it
+     (chroma per beat). Song map in these bars: intro 1-18 (Em, then four 4-bar lines), verse 1 19-34, chorus 35-42,
+     verse 2 43-58, chorus 59-74, bridge 75-91, interlude 92-99, chorus 100-123, Em 124-125 as the record fades. The
+     126th entry is bar 125's far edge (a measured downbeat, 1bf); the file runs on to 238.2 s in the fade. */
+  'i-was-made-for-lovin-you': {
+    src:     'private:kiss-i-was-made-for-lovin-you-backing-em-128bpm-440hz-full',
+    trackBpm: 128,
+    feltBpm: 128,
+    beatsPerBar: 4,
+    durationSec: 238.176,
+    anchor: 1.144,
+    anchorVerified: true,
+    barTimes: [
+      1.144, 3.028, 4.905, 6.776, 8.655, 10.534, 12.411, 14.283, 16.161, 18.038,
+      19.918, 21.794, 23.669, 25.542, 27.412, 29.278, 31.147, 33.023, 34.905, 36.779,
+      38.655, 40.524, 42.402, 44.280, 46.152, 48.027, 49.901, 51.780, 53.652, 55.524,
+      57.397, 59.273, 61.147, 63.014, 64.884, 66.766, 68.638, 70.518, 72.396, 74.265,
+      76.134, 78.009, 79.891, 81.766, 83.638, 85.511, 87.386, 89.260, 91.136, 93.010,
+      94.882, 96.758, 98.631, 100.509, 102.382, 104.251, 106.123, 107.988, 109.851, 111.721,
+      113.588, 115.465, 117.339, 119.210, 121.082, 122.955, 124.829, 126.700, 128.577, 130.450,
+      132.319, 134.188, 136.062, 137.933, 139.811, 141.679, 143.553, 145.425, 147.296, 149.169,
+      151.041, 152.914, 154.784, 156.653, 158.521, 160.392, 162.262, 164.130, 166.001, 167.874,
+      169.749, 171.630, 173.512, 175.385, 177.261, 179.134, 181.001, 182.870, 184.744, 186.614,
+      188.488, 190.358, 192.224, 194.093, 195.962, 197.833, 199.706, 201.566, 203.417, 205.286,
+      207.154, 209.025, 210.895, 212.764, 214.630, 216.499, 218.373, 220.241, 222.104, 223.977,
+      225.853, 227.712, 229.573, 231.449, 233.321, 235.195,
+    ],
+  },
 };
 /* Does this track have a full mix at all? Both tiers or neither — the toggle
    has to survive the Slow button. */
