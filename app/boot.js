@@ -1715,13 +1715,17 @@ function showApp(user){
   // the landing-hash decision below, since a gated student's bookmarked hash
   // has to be overridden by it.
   applyActivityGate();
-  // In-Class Activities is the home page: a fresh or
-  // bookmarked-bare visit lands there. A hash that's already present — an
-  // explore page, or one this router doesn't own — is left for
-  // routeExploreHash to resolve, same as always.
-  // A student with a pending activity lands there whatever the hash says —
-  // the "pops up on login" half of the activity gate, kept when the lock
+  // In-Class Activities is the home page: a student ARRIVING (a new tab, a
+  // typed or bookmarked address, a link, a sign-in) with a bare address lands
+  // there. A hash that's already present — an explore page, or one this
+  // router doesn't own — is left for routeExploreHash to resolve, same as always.
+  // An arriving student with a pending activity lands there whatever the hash
+  // says — the "pops up on login" half of the activity gate, kept when the lock
   // itself was switched off (CA_GATE_LOCKS).
+  // Only an arrival (landingIsArrival, below; Jonathan 2026-12-08): a reload or
+  // a Back/Forward into the site keeps the page the student had moved to —
+  // Modules (the bare address) included — instead of sending them to In-Class
+  // Activities every time.
   // Except a student coming BACK from a Song Journey page ("Back to class
   // site" when the tab can't just close): that link names the card they came
   // from, and sending them somewhere else is the opposite of "back".
@@ -1741,9 +1745,13 @@ function showApp(user){
      Activities. */
   let resume = swResumeTake(user, false);
   if(resume && resume.hash !== location.hash) resume = null;
-  if(!resume && (!location.hash ||
+  const arrival = landingIsArrival(user);
+  if(!resume && arrival && (!location.hash ||
      (caBlockers().length > 0 && !fromJourney && !GATE_OPEN_HASHES.includes(exploreHashBase(location.hash))))){
-    goExploreHash('class-activities');
+    /* Replace, not push: the landing is where this visit starts, so Back from
+       it leaves the site the way it came, not into a Modules page the student
+       never saw. routeExploreHash just below opens it. */
+    history.replaceState({ xDepth: 0 }, '', location.pathname + location.search + '#class-activities');
   }
   swResumeRouting = !!resume;
   try { routeExploreHash(); } finally { swResumeRouting = false; }
@@ -1761,4 +1769,24 @@ function showApp(user){
 
 /* Set by showApp the first time it looks at document.referrer — see fromJourney. */
 let journeyReturnSeen = false;
+/* Is this sign-in a student ARRIVING at the site, or the same tab coming back
+   to where it was? showApp only sends an arrival to In-Class Activities
+   (Jonathan, 2026-12-08: "continue to open on class activities, but once a
+   student clicks off it, it doesn't default back to that each time").
+   Not an arrival: a reload (the student's own, or the site's: Refresh, the
+   update reload, song help) or a Back/Forward into the site, in a tab where
+   this same account has already landed. Everything else is: a new tab, a typed
+   or bookmarked address, a link, another account. The tab's mark (gcLanded,
+   the account it landed for) is sessionStorage, which Sign out and a change of
+   account also clear before their reload, so the next student on a shared
+   Chromebook arrives fresh. Storage blocked: every load is an arrival, as
+   before. */
+function landingIsArrival(user){
+  let type = '';
+  try { const nav = performance.getEntriesByType('navigation')[0]; type = (nav && nav.type) || ''; } catch(e) { /* an old browser: treat as an arrival */ }
+  const uid = (user && user.uid) || '';
+  let landed = false;
+  try { landed = !!uid && sessionStorage.getItem('gcLanded') === uid; sessionStorage.setItem('gcLanded', uid); } catch(e) { /* storage blocked */ }
+  return !landed || (type !== 'reload' && type !== 'back_forward');
+}
 

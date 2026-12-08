@@ -1121,17 +1121,18 @@ function syncExploreNav(){
 }
 
 /* ── Back-button history for the explore pages ─────────────────────────────
-   Opening a page pushes ONE history entry; the on-page ✕ / "Back to practice"
-   walks back through every entry this visit pushed. Closing a page must not
-   *push* an empty '#' on top of the entry that opened it, or the student's
-   next Back tap would re-open the page they had just closed.
+   Every page change the student makes pushes ONE history entry, Modules (the
+   bare address) included, so the browser's Back and Forward walk the pages in
+   the order they were visited (Jonathan, 2026-12-08: "the back button works
+   normally in the browser"). Until then, going to Modules walked back through
+   every entry the visit had pushed, so Back from Modules left the site instead
+   of returning to the page the student came from.
 
    The depth rides along in history.state rather than in a module-level
    counter, so it stays honest when the student mixes the browser's own
    Back/Forward buttons with the on-page ones. An entry we didn't push (a
-   bookmarked or reloaded '#songs' URL) reports depth 0 and exits by
-   rewriting the URL in place — never push a '#' the student has to Back
-   through twice. */
+   bookmarked or reloaded '#songs' URL, the landing) reports depth 0: an
+   overlay opened there has nothing to go back to (exitOverlayHash). */
 function exploreDepth(){ return (history.state && history.state.xDepth) || 0; }
 
 /* Open an explore page. pushState rather than `location.hash =` so the entry
@@ -1143,21 +1144,26 @@ function goExploreHash(hash){
   routeExploreHash();
 }
 
-/* Leave the explore pages and land back on the practice view. */
-function exitExploreHash(){
-  const d = exploreDepth();
-  if(d > 0){ history.go(-d); return; }   // async: popstate → routeExploreHash()
-  history.replaceState(null, '', location.pathname + location.search);
+/* Leave the explore pages and land on the practice view (Modules): a new
+   entry, like any other page change, so Back returns to the page just left.
+   `replace`: the SITE closing a page the student can't stay on (Games turned
+   off, Games failed to load) rewrites the entry instead, so Back doesn't
+   reopen it. Synchronous either way: the router has run when this returns. */
+function exitExploreHash(replace){
+  if(location.hash){
+    const url = location.pathname + location.search;
+    if(replace) history.replaceState(history.state, '', url);
+    else history.pushState({ xDepth: exploreDepth() + 1 }, '', url);
+  }
   routeExploreHash();
 }
 
 /* Leave an OVERLAY page (Games, Live quiz) for the page it was opened from.
    An overlay sits on top of whatever was showing — In class, Songs, My
-   progress or a lesson — so its own exit button goes back ONE entry, not all
-   the way to the lesson. exitExploreHash() walks back every entry, which is
-   right for "Back to practice" but would send "Main site" from In class → Games
-   to a lesson the student wasn't on. Rail jumps that must land on
-   the lesson (leaveTopPanelForSet) still use the full exit. */
+   progress or a lesson — so its own exit button goes back ONE entry, the same
+   as the browser's Back. exitExploreHash() goes to Modules, which would send
+   "Main site" from In class → Games to a lesson the student wasn't on. Rail
+   jumps that must land on the lesson (leaveTopPanelForSet) use exitExploreHash. */
 function exitOverlayHash(){
   if(exploreDepth() > 0){ history.back(); return; }   // async: popstate → routeExploreHash()
   exitExploreHash();
@@ -1291,7 +1297,7 @@ function routeExploreHash(){
        Say so, and drop the hash so pressing it again really retries. Same
        shape as coachOpenLazy(). */
     ensureCoachJs().then(() => openGamesScreen()).catch(() => {
-      exitExploreHash();
+      exitExploreHash(true);   // replace: Back must not land on the page that failed
       if(typeof gateToast === 'function') gateToast(t('coach.loadFailed'));
     });
   }
@@ -1303,7 +1309,7 @@ function routeExploreHash(){
   syncExploreNav();
 }
 /* The skip link's default #main-content jump would drop a foreign hash into
-   the history — exitExploreHash's history.go(-d) can then land on it, and
+   the history — a Back or exitOverlayHash's history.back() can then land on it, and
    routeExploreHash (correctly, above) ignores hashes it doesn't own, which
    left a ✕ click dead until pressed a second time. Focus the target
    directly instead: same destination, no history entry. */

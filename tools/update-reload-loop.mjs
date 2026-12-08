@@ -108,7 +108,7 @@
        set on the new page's clock at its first line; boot.js reads the note a
        little later, so a limit moved by under about 2 s either way, or a load
        slower than 2 s, is not told apart).
-     - not on an ordinary reload; a locked set's preview is not restored (the
+     - not on an ordinary reload (the address is kept, 2026-12-08, but not the note's steps and folds); a locked set's preview is not restored (the
        dev account sees every set unlocked, so the preview is opened with the
        locked pill's own call, activateSet(id, {peek})).
 
@@ -775,7 +775,7 @@ const CASES = [
   { name: 'other-user', what: 'a different user signs in first after the reload: not their place', otherUser: true, place: placeLessonOne },
   { name: 'note-stale', what: 'a note 10:01 old (page clock) is dropped', clock: true, noteAge: 10 * 60000 + 1000, place: placeLessonOne },
   { name: 'note-fresh', what: 'control: a note 9:58 old (page clock) is still used', clock: true, noteAge: 10 * 60000 - 2000, place: placeLessonOne, fields: LESSON_FIELDS },
-  { name: 'ordinary-reload', what: 'a plain reload with no update (a note left in sessionStorage too) opens the home page', ordinary: true, place: placeLessonOne },
+  { name: 'ordinary-reload', what: 'a plain reload with no update (a note left in sessionStorage too) keeps the address, not the note', ordinary: true, place: placeLessonOne },
   { name: 'locked-preview', what: "a locked set's preview is not restored", peek: true, place: placePeek }
 ];
 if (args.includes('--list')) { for (const c of CASES) say(`${c.name.padEnd(17)} ${c.what}`); process.exit(0); }
@@ -1109,8 +1109,15 @@ async function runCase(cs, env) {
       const d = after.anchorTop == null || before.anchorTop == null ? null : after.anchorTop - before.anchorTop;
       check('scroll left to the person', after.paneY === p.paneY && (d === null || Math.abs(d) > tol), `pane ${p.paneY} after the ${cs.person}, ${after.paneY} 10 s later (saved place ${before.paneY})`);
     }
-    if (cs.otherUser || cs.noteAge > 10 * 60000 || cs.ordinary) {
+    /* Another account arrives: the home page. The same account's reload with no usable note (stale, or not the
+       site's update) is not an arrival (showApp, landingIsArrival; Jonathan 2026-12-08: "once a student clicks off
+       it, it doesn't default back to that each time"): the address is kept, Modules here, but nothing of the note. */
+    if (cs.otherUser) {
       check('home page, not the saved place', same(after.page, ['class-activities-screen']) && home.includes(after.hash), `address ${JSON.stringify(after.hash)}, page ${JSON.stringify(after.page)} (saved: ${JSON.stringify(before.hash)} lesson ${before.set})`);
+    } else if (cs.noteAge > 10 * 60000 || cs.ordinary) {
+      check('address kept, not the home page', same(after.page, before.page) && after.hash === before.hash, `address ${JSON.stringify(after.hash)}, page ${JSON.stringify(after.page)} (saved: ${JSON.stringify(before.hash)}, page ${JSON.stringify(before.page)}, lesson ${before.set})`);
+    }
+    if (cs.otherUser || cs.noteAge > 10 * 60000 || cs.ordinary) {
       check('saved step and fold not applied', !same(after.folds, before.folds) || !after.folds.length, `folds ${JSON.stringify(after.folds)}`);
     }
     if (cs.peek) {

@@ -194,7 +194,7 @@ function leaveTopPanelForSet(){
   const covering = ['games-screen', 'search-panel', 'songs-screen', 'my-progress-screen', 'class-activities-screen', 'live-quiz-screen']
     .some(id => { const el = document.getElementById(id); return el && !el.hasAttribute('hidden'); });
   if(!covering) return;
-  practiceScrollTop = 0;   // the async popstate below would otherwise restore the OLD set's scroll offset after activateSet scrolls to top
+  practiceScrollTop = 0;   // the route back to Modules below would otherwise restore the OLD set's scroll offset, under the new set
   closeTopPanels('');
   scrollPaneTop(true);
 }
@@ -827,8 +827,8 @@ function searchGoActivity(id){
   // router would no-op, so move the page to the card directly.
   if(location.hash === target){ searchClosePanel(); caFocusActivity(id); return; }
   /* Not closeTopPanels('') + goExploreHash: that pair races — the search
-     panel's close is an async history.go() back to the practice view, which
-     then re-routes on top of the push. Swap the #search entry for the
+     panel's close routes to the practice view and pushes an entry of its
+     own, which Back would then land on. Swap the #search entry for the
      card's instead (replaceState, then route by hand — pushState/replaceState
      fire no event), so Back from the card also skips the empty search box. */
   history.replaceState(history.state, '', location.pathname + location.search + target);
@@ -841,10 +841,13 @@ function toggleSearch(){
   const p = document.getElementById('search-panel');
   if(!p) return;
   if(p.hasAttribute('hidden')) goExploreHash('search');
-  else closeSearchPanel();
+  else closeSearchPanel(true);
 }
-function closeSearchPanel(){
-  if(location.hash === '#search'){ exitExploreHash(); return; }  // the router finishes the job
+/* `toPrevious`: the panel's ✕ and Escape go back one entry, to the page Search
+   was opened from, like the browser's Back (exitOverlayHash). Without it —
+   closeTopPanels on the way to a set — it leaves for Modules. */
+function closeSearchPanel(toPrevious){
+  if(location.hash === '#search'){ toPrevious ? exitOverlayHash() : exitExploreHash(); return; }  // the router finishes the job
   searchClosePanel();
 }
 function searchClosePanel(){
@@ -862,7 +865,7 @@ async function openSearchPanel(){
   p.removeAttribute('hidden');
   if(btn) btn.setAttribute('aria-expanded', 'true');
   p.innerHTML = `<div class="daily5-head"><span role="heading" aria-level="2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.15em"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.7-4.7"/></svg> <span data-i18n="search.title">${escHtml(t('search.title'))}</span></span><button type="button" class="tp-close" onclick="toggleSearch()" aria-label="${escAttr(t('search.closeAria'))}" data-i18n-attr="aria-label:search.closeAria">&#x2715;</button></div>
-    <input type="search" class="search-input" id="search-input" placeholder="${escAttr(t('search.placeholder'))}" oninput="onSearchInput(this.value)" onkeydown="if(event.key==='Escape'){event.preventDefault();closeSearchPanel();}" aria-label="${escAttr(t('search.ariaLabel'))}" data-i18n-attr="placeholder:search.placeholder;aria-label:search.ariaLabel">
+    <input type="search" class="search-input" id="search-input" placeholder="${escAttr(t('search.placeholder'))}" oninput="onSearchInput(this.value)" onkeydown="if(event.key==='Escape'){event.preventDefault();closeSearchPanel(true);}" aria-label="${escAttr(t('search.ariaLabel'))}" data-i18n-attr="placeholder:search.placeholder;aria-label:search.ariaLabel">
     <div id="search-results" class="search-results" aria-live="polite"><div class="coach-tip" data-i18n="search.gettingReady">${escHtml(t('search.gettingReady'))}</div></div>`;
   const input = document.getElementById('search-input');
   if(input) input.focus();
@@ -1250,7 +1253,7 @@ function srRefreshIfOpen(){
 // Closes the full-screen page first — reviewJump scrolls/flashes a row
 // underneath it, which the student can't see while the page still covers it.
 function srPracticeThis(sid, wid){
-  // Closing goes through exitExploreHash → an async popstate that restores
+  // Closing goes through exitExploreHash → the router, which restores
   // practiceScrollTop (stashed when this page opened) — which would land on
   // top of reviewJump's scrollIntoView. Same race leaveTopPanelForSet
   // defends against, same fix: the jump owns the scroll now.

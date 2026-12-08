@@ -125,7 +125,10 @@
        keep today's rule): every signed-in page load ends on In-Class Activities when the address is bare (it is the
        home page) or when the student has an unfinished required activity (R5), EXCEPT the site's own update reload
        (the note's address is kept), arriving from a Song Journey page, and a #class-activities or #live-quiz
-       address. Compared by page (a deep link's tail is the router's to resolve).
+       address. Compared by page (a deep link's tail is the router's to resolve). Since 2026-12-08 (Jonathan: "once a
+       student clicks off it, it doesn't default back to that each time") only an ARRIVAL lands: a reload or a
+       Back/Forward in a tab where the same account already landed (sessionStorage gcLanded, the navigation type)
+       keeps the address, the bare one included.
    R14 The first card, caStartHereId (Jonathan 2026-11-12, "required and unfinished first"): a card this student
        sees, not finished and not cleared for them; a required one whenever any such required card exists, the
        newest-dated of them; else the newest-dated optional one; null when none is left. (Which of several cards
@@ -618,6 +621,9 @@ function mExpectChange(d0, ch, progs, today) {
 /* R13 the landing at sign-in. nav: { hash, fromJourney, resume }. Returns the address the page should end on. */
 function mLanding(S, nav) {
   if (nav.resume) return nav.hash;
+  /* Only an ARRIVAL lands (Jonathan 2026-12-08): a reload or a Back/Forward in a tab where this same account already
+     landed keeps the address, the bare one (Modules) included. A new tab, a link or another account's mark arrives. */
+  if (nav.again) return nav.hash;
   const base = nav.hash.includes('/') ? nav.hash.slice(0, nav.hash.indexOf('/')) : nav.hash;
   const lands = nav.hash === '' || (mStudentBlockers(S).length > 0 && !nav.fromJourney && base !== '#class-activities' && base !== '#live-quiz');
   return lands ? '#class-activities' : nav.hash;
@@ -785,7 +791,7 @@ function makePage(kind, storage, client, nav = {}) {
   const firestore = Object.assign(() => client, { FieldValue: { delete: () => DELETE } });
   const ctx = {
     console: { log: (...a) => LOG.push(['log', kind, a.join(' ')]), warn: (...a) => LOG.push(['warn', kind, a.join(' ')]), error: (...a) => LOG.push(['error', kind, a.join(' ')]), info() {}, debug() {} },
-    document, localStorage: storage, sessionStorage: makeStorage(),
+    document, localStorage: storage, sessionStorage: (() => { const ss = makeStorage(); if (nav.landed) ss.setItem('gcLanded', nav.landed); return ss; })(),
     location: { protocol: 'https:', hostname: 'example.test', origin: 'https://example.test', href: 'https://example.test/' + (kind === 'console' ? '?teacher=true' : ''), pathname: '/', search: kind === 'console' ? '?teacher=true' : '', hash: nav.hash || '', reload() {}, replace() {} },
     /* pushState / replaceState move location.hash as a browser does (the router reads it back at once). */
     history: { scrollRestoration: 'auto', state: null, length: 1, back() {},
@@ -796,7 +802,7 @@ function makePage(kind, storage, client, nav = {}) {
     queueMicrotask, matchMedia: () => ({ matches: false, addEventListener() {}, addListener() {} }), getComputedStyle: () => ({ getPropertyValue: () => '', paddingLeft: '0', paddingRight: '0' }),
     fetch: () => Promise.reject(new Error('no network')), CustomEvent: class { constructor(t, o) { this.type = t; Object.assign(this, o || {}); } },
     Image: class {}, Audio: class { play() { return Promise.resolve(); } pause() {} }, ResizeObserver: class { observe() {} disconnect() {} },
-    performance: { now: () => VNOW }, CSS: { escape: x => String(x).replace(/[^A-Za-z0-9_-]/g, c => '\\' + c) }, URLSearchParams, URL, TextEncoder, TextDecoder,
+    performance: { now: () => VNOW, getEntriesByType: t => (t === 'navigation' ? [{ type: nav.navType || 'navigate' }] : []) }, CSS: { escape: x => String(x).replace(/[^A-Za-z0-9_-]/g, c => '\\' + c) }, URLSearchParams, URL, TextEncoder, TextDecoder,
     addEventListener() {}, removeEventListener() {}, dispatchEvent() {}, scrollTo() {}, innerWidth: 1366, innerHeight: 657, devicePixelRatio: 1,
     alert: m => alerts.push(String(m)), confirm: () => true, prompt: () => null,
     firebase: { initializeApp() {}, auth: () => ({ onAuthStateChanged() {}, currentUser: null, signOut: () => Promise.resolve() }), firestore },
@@ -978,7 +984,7 @@ function genWorld(rng, today) {
 /* ════════════════════════════════════════════════════════════════════════════
    THE CHECKS
    ════════════════════════════════════════════════════════════════════════════ */
-const C = { cases: 0, pages: 0, comparisons: 0, sigSteps: 0, midnightSteps: 0, openCardSteps: 0, consoleReadPaints: 0, withBlocker: 0, landed: 0, landingChecks: 0, asked: 0, firstChecks: 0, todayChecks: 0, todayKept: 0, routerChecks: 0, journeyLocks: 0, changes: 0, writes: 0, threeWay: 0, tabReturns: 0, midRead: 0, freshLoads: 0, landings: 0, gatedSeen: 0, several: 0,
+const C = { cases: 0, pages: 0, comparisons: 0, sigSteps: 0, midnightSteps: 0, openCardSteps: 0, consoleReadPaints: 0, withBlocker: 0, landed: 0, landingChecks: 0, landingAgain: 0, asked: 0, firstChecks: 0, todayChecks: 0, todayKept: 0, routerChecks: 0, journeyLocks: 0, changes: 0, writes: 0, threeWay: 0, tabReturns: 0, midRead: 0, freshLoads: 0, landings: 0, gatedSeen: 0, several: 0,
   marked: 0, cas: 0, newStudent: 0, richRetire: { archive: 0, delete: 0 }, namedRetire: { archive: 0, delete: 0 }, gamesTabReturn: [0, 0], gamesKeepLast: 0 };
 const FAILS = [];
 const TRUTH = {};
@@ -1033,7 +1039,7 @@ function judgeStudent(where, got, S, known) {
 async function bootStudent(device, store, uid, cfgMode, progMode, special, nav = { hash: '' }) {
   const client = makeClient(store);
   if (special !== 'dev') { client.plan.config.push(cfgMode); client.plan.progress.push(progMode); }
-  const page = makePage('student', device.storage, client, { hash: nav.hash, referrer: nav.fromJourney ? 'https://example.test/tabs/the-cure.html' : '' });
+  const page = makePage('student', device.storage, client, { hash: nav.hash, referrer: nav.fromJourney ? 'https://example.test/tabs/the-cure.html' : '', navType: nav.navType, landed: nav.landed });
   C.pages++;
   const email = special === 'teacher-email' ? TEACHER_EMAIL : `${uid}@example.test`;
   page.ctx.__user = { uid, email, displayName: 'Fake User' };
@@ -1292,7 +1298,15 @@ async function runCase(idx) {
        sometimes back from a Song Journey page, sometimes the site's own update reload. */
     const hash = pick(rng, ['', '', '#songs', '#my-progress', '#m4w2', `#class-activities/${pick(rng, IDS)}`, '#live-quiz']);
     const nav = { hash, fromJourney: chance(rng, 0.2), resume: chance(rng, 0.1) };
-    const navLabel = `start ${hash || '(bare)'}${nav.fromJourney ? ', from a Journey page' : ''}${nav.resume ? ', update reload' : ''}`;
+    /* How this load came (R13, 2026-12-08): a new tab (no mark), a reload or a Back into a tab where this account
+       already landed (keeps the address), a reload in a tab another account landed in, or a link / typed address in
+       a tab that landed (both arrive). The mark and the navigation type are the real ones showApp reads. */
+    const came = pick(rng, ['new', 'new', 'new', 'reload', 'back', 'reload-other', 'link']);
+    nav.navType = came === 'reload' || came === 'reload-other' ? 'reload' : came === 'back' ? 'back_forward' : 'navigate';
+    nav.landed = came === 'new' ? null : came === 'reload-other' ? 'someone-else' : uid;
+    nav.again = came === 'reload' || came === 'back';
+    if (nav.again) C.landingAgain++;
+    const navLabel = `start ${hash || '(bare)'}${nav.fromJourney ? ', from a Journey page' : ''}${nav.resume ? ', update reload' : ''}, ${came}`;
     step(`${label}: signing in ${uid}${special ? ' (' + special + ')' : ''}, config ${cMode}, progress ${pMode}, ${navLabel}`);
     const page = await bootStudent(device, store, uid, cMode, pMode, special, nav);
     C.freshLoads++;
@@ -1801,7 +1815,7 @@ out.push(`  ${C.changes} console changes through the real writers (${C.writes} w
 out.push(`  student events through the real save path: ${C.marked} cards marked complete, ${C.cas} CAS picks`);
 out.push(`  config/progress reads served: ${READS.ok} ok, ${READS.fail} failed, ${READS.empty} empty · ${C.comparisons} fields compared`);
 out.push(`  the lock (R6): body.ca-gated seen on ${C.gatedSeen} of ${C.freshLoads} sign-ins (and after every tab return); JOURNEY_GATE_LOCKS read false on ${C.journeyLocks} Journey probes; ${C.routerChecks} students with an unfinished required activity asked the router for another page`);
-out.push(`  the landing (R13, the real showApp): ${C.landingChecks} sign-ins from a bare address, a page, a lesson, a deep link, the live quiz, a Journey page or an update reload; ${C.landed} ended on In-Class Activities (${C.withBlocker} had an unfinished required activity)`);
+out.push(`  the landing (R13, the real showApp): ${C.landingChecks} sign-ins from a bare address, a page, a lesson, a deep link, the live quiz, a Journey page or an update reload; ${C.landed} ended on In-Class Activities (${C.withBlocker} had an unfinished required activity); ${C.landingAgain} were a reload or Back in a tab this account had landed in (address kept)`);
 out.push(`  the signature, directed: ${C.sigSteps} of 14 inputs changed alone, each followed by a tab return with a good read`);
 out.push(`  a tab left open past midnight, directed: ${C.midnightSteps} of 3 tab returns compared with a fresh load (Today, the first card, the search index; with a card open: nothing stops, caught up at the close by "All activities" and by its title)`);
 out.push(`  a class settings change with a card open, directed: ${C.openCardSteps} of 15 tab returns (9 changes elsewhere: nothing redrawn or stopped, caught up at the close; 6 that take the open check away: redrawn at once, its audio and rounds stopped, nothing saved)`);

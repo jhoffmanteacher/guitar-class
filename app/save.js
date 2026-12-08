@@ -940,7 +940,7 @@ function applyGamesAccess(){
   if(!gamesAccessOn){
     const screen = document.getElementById('games-screen');
     if(screen && !screen.hasAttribute('hidden')){
-      if(location.hash==='#games') exitExploreHash();
+      if(location.hash==='#games') exitExploreHash(true);   // replace: Back must not reopen a page that is off
       if(typeof gamesClosePanel==='function') gamesClosePanel();
     }
   }
