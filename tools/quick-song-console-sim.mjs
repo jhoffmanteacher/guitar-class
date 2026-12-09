@@ -377,6 +377,28 @@ async function runCases(root){
     done(W);
   }
 
+  /* 8. Review 2, R2-10: a clean published page that owns a stored copy (a Publish that failed after its upload, then
+     Remove recording) follows another tab's change, and lets that copy go: no recording orphaned. */
+  {
+    const W = await world(root);
+    const id = await newSong(W, 'Orphan Check', '', CHART);
+    await publish(W);
+    pick(W, 'mp3', fileOf('a.mp3', SRC.A, SRC_SEC.A)); await settle(W.C);
+    const idA = id + '-' + sha(LEVELLED.A).slice(0, 8);
+    W.F.st.failWrite = p => p.startsWith('builtSongs/');
+    await publish(W);
+    W.F.st.failWrite = null;
+    click(W, 'tqs-rec-remove'); await settle(W.C);
+    const setUp = W.F.S.has('songFiles/' + idA) && !W.run('tqsDirty()') && W.run('tqs.mine.has(' + J(idA) + ')');
+    W.F.S.set('builtSongs/' + id, Object.assign({}, doc(W, id), { title: 'Changed In Another Tab' }));
+    const m = W.mark();
+    W.run('sbReadAt = 0'); await W.run('teacherSbLoad()'); await settle(W.C); W.run('teacherSbPaint()'); await settle(W.C);
+    await new Promise(r => setTimeout(r, 30)); await settle(W.C);
+    ok(setUp && W.run('tqs && tqs.title') === 'Changed In Another Tab' && J(W.since(m)) === J(delCopy(idA, LEVELLED.A)) && !W.F.S.has('songFiles/' + idA),
+      `R2-10: a clean page replaced by another tab's change lets its own stored copy go (set up ${setUp}; writes ${J(W.since(m))})`);
+    done(W);
+  }
+
   /* Over every write of every case: only the allowed paths, never the reserved id. */
   const bad = allWrites.filter(w => !ALLOWED(w.path)).map(w => w.path), rsv = allWrites.filter(w => /no-recording/.test(w.path));
   ok(!bad.length && allWrites.length > 0, `every write (${allWrites.length}) is on builtSongs/, builtSongsMeta/list, songFiles/ or songFilesUsage/${bad.length ? ': ✗ ' + bad.slice(0, 3).join(', ') : ''}`);

@@ -85,12 +85,13 @@ function tqsFromPub(id, p){
 }
 function tqsSeal(s){ const was = tqs; tqs = s; s.start = sbCanon(tqsDocOf()); tqs = was; return s; }
 /* Does the page own the song picked (sbDetailHtml asks)? A published quick song picked in the list gets its page here,
-   made from the store as last read; a page with nothing changed follows the store when another tab changed the song. */
+   made from the store as last read; a page with nothing changed follows the store when another tab changed the song,
+   letting its own stored copies go (tqsDrop: one a failed Publish uploaded, then Remove recording took off the page). */
 function tqsOwns(id){
   if(id == null) return false;
   const p = sbPublished ? sbPublished.get(id) : null, quick = !!(p && p.doc && teacherQsDoc(p.doc));
   if(tqs && tqs.id === id){
-    if(quick && tqs.listed && !tqsDirty() && !sbBusy && sbCanon(p.doc) !== tqs.base){ tqsPvStop(true); tqs = tqsSeal(tqsFromPub(id, p)); }
+    if(quick && tqs.listed && !tqsDirty() && !sbBusy && sbCanon(p.doc) !== tqs.base){ tqsDrop(); tqs = tqsSeal(tqsFromPub(id, p)); }
     return true;
   }
   if(!quick) return false;
