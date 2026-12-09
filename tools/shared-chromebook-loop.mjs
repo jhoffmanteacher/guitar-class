@@ -127,6 +127,8 @@
        keys named with the uid: practiceLog:<uid>, gc-lastModule:<uid>, gc-lastSet:<uid>, gc-srPicks:<uid>,
        caStepsToday:<uid> (legacy), micRecConsent:<uid> (coach-core.js: "keyed by uid so the next student on a
        shared Chromebook is asked for themselves"), pm:q:<uid>:<page>, pm:c|t|t5|b|w:<uid>, hif:v1:<uid>,
+       gc-ladderStop:<uid> (2026-12-09: the stop each speed ladder was left on, app/cards.js THE LADDER REMEMBERS;
+       signed out it is never written),
        gc-resetSeen:<uid> (2026-11-26: the newest Start over / Delete marker this device cleared that student's copies
        for, app/save.js progressDeviceReset);
        values that carry the uid: caPeriodOverride, caOpenThrough, caForMe (save.js: "the cache carries the uid");

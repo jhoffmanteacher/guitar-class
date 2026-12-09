@@ -1380,7 +1380,7 @@ async function checkSongHelp(ctx, i18nTable) {
    code is run, not read: the card is drawn in both languages and the real pcLoopNext / pcLoopEndBars / pcLoopStatus
    run on a fake card element built from what was drawn, so the stop ticks, the BPM each stop plays and the laps a
    stop lasts come out of the real functions. Another slowest card is drawn beside it and must be unchanged. */
-const FC_CARD = 'ca-54', FC_ASSERTS = 70;
+const FC_CARD = 'ca-54', FC_ASSERTS = 84;   // 2026-12-09: +14, THE LADDER REMEMBERS (4, plus 10 for each ladder card: a second ladder adds 10)
 function checkSpeedLadder(ctx, i18nTable) {
   head('1fc. The speed ladder (ca-54): one round, bottom stop 90, opens there, stops and asks after each stop; no other card has these settings');
   let bad = 0, asserts = 0;
@@ -1484,6 +1484,63 @@ function checkSpeedLadder(ctx, i18nTable) {
     is(JSON.stringify([0, 1, 2, 3].map(x => paused(x, true))) === JSON.stringify([[true, true], [true, true], [true, true], [true, true]]) && paused(1, false)[0] === false, 'a ladder with its prompt on the card pauses at every stop and never climbs by itself; with Build off (a hand-picked speed) it never pauses');
     is(JSON.stringify([0, 1, 2, 3].map(x => run(`pcStopBpm(window.__fcMk(0, ${x}, 0).root, window.__fcMk(0, ${x}, 0).L, ${x})`))) === '[90,100,112,125]', 'the prompt names the tempo just played: 90 100 112 125');
     for (const k of ['pc.roundAt', 'ca.roundHint', 'ca.roundDirections', 'pc.askGot', 'pc.askAgain', 'pc.askNext', 'pc.askLast', 'pc.askHeadNext', 'pc.askHeadTop', 'pc.ladderDone', 'pc.ladderAria', 'pc.rungAria', 'pc.rungTopAria']) { const e = i18nTable && i18nTable[k]; is(!!(e && e.en && e.es), `${k} is missing in English or Spanish`); }
+    /* 5. THE LADDER REMEMBERS (Jonathan, 2026-12-09: "remember last tempo selected. make this a rule for future speed ladder
+       activities"; "it should advance speed when clicking 'got it'"). Run on EVERY ladder card (one round, the four stops:
+       pcLadderOpenStop), so a new ladder is held to it with no change here: a stop stored for the signed-in student is the
+       stop the card draws on (slider, lit step, data-slow / data-rate as pcBuildShow sets them, the fade's time through);
+       another student, the console preview, a stored value that is not a stop, and a card never played open on the first
+       stop; signed out nothing is written to localStorage; Play starts at the stop shown (pcLadderShown); Got it plays the
+       next stop up and Practice again the same one (pcLadderGo, with pcRoundStart caught). tools/speed-ladder-loop.mjs
+       presses all of it in Chrome, across a close, a reload and a second student. */
+    const ladders = acts.filter(a => run(`pcLadderOpenStop(caView(CLASS_ACTIVITIES.find(x => x.id === ${JSON.stringify(a.id)})), pcLayout(caView(CLASS_ACTIVITIES.find(x => x.id === ${JSON.stringify(a.id)}))), false)`) >= 0).map(a => a.id);
+    is(ladders.length >= 1 && ladders.includes(FC_CARD), `the speed ladders found are [${ladders.join(', ')}]; ${FC_CARD} must be one`);
+    is(run('typeof localStorage') === 'object' && run('typeof pcLadderMemSet') === 'function' && run('typeof pcLadderShown') === 'function', 'localStorage, pcLadderMemSet and pcLadderShown must exist in the render context');
+    run(`window.__fcUser = currentUser; window.__fcMem = Object.assign({}, PC_LADDER_MEM); for (const k in PC_LADDER_MEM) delete PC_LADDER_MEM[k];`);
+    try {
+      const KEY = 'gc-ladderStop:fc-a';
+      const opens = (id, preview) => {
+        const h = String(run(`caCardBodyHtml(CLASS_ACTIVITIES.find(x => x.id === ${JSON.stringify(id)})${preview ? ', { preview: true }' : ''})`));
+        const root = (/<div class="pc"[^>]*>/.exec(h) || [''])[0];
+        return { stop: +((/class="pc-speed-range"[^>]*value="(\d)"/.exec(h) || [])[1] ?? -1), now: [...h.matchAll(/class="pc-rung now"[^>]*data-rung="(\d)"/g)].map(m => +m[1]).join(','),
+          attrs: ((/ data-slow="[^"]*" data-rate="[^"]*"/.exec(root) || [''])[0]), pass: (/class="fade-bar" data-pass="(\d)"/.exec(h) || [])[1] || '',
+          // what pcBuildShow would set on each stop, read off the ticks drawn (a slow-file stop is slowest / slower on two files)
+          ticks: [...h.matchAll(/data-speed="(\w+)" data-rate="([\d.]+)"/g)].map(m => ` data-slow="${!/data-one-file="1"/.test(h) && (m[1] === 'slowest' || m[1] === 'slower') ? '1' : ''}" data-rate="${m[2]}"`) };
+      };
+      for (const id of ladders) {
+        run(`currentUser = { uid: 'fc-a' }; localStorage.removeItem(${JSON.stringify(KEY)}); for (const k in PC_LADDER_MEM) delete PC_LADDER_MEM[k];`);
+        const fresh = opens(id), first = fresh.stop;
+        is(first >= 0 && fresh.now === String(first), `${id}: never played, it opens on its first stop with that step lit: ${JSON.stringify(fresh)}`);
+        for (const want of [0, 1, 2, 3]) {
+          run(`for (const k in PC_LADDER_MEM) delete PC_LADDER_MEM[k]; localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify({ ${JSON.stringify(id)}: ${want} }));`);
+          const o = opens(id), shown = o.ticks[want];
+          is(o.stop === want && o.now === String(want) && o.attrs === shown && (!o.pass || o.pass === String(want + 1)), `${id}: stored stop ${want} must draw on stop ${want} (slider ${o.stop}, lit step ${o.now}, ${o.attrs} want ${shown}, fade time ${o.pass || '-'})`);
+        }
+        run(`localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify({ ${JSON.stringify(id)}: 2 }))`);
+        is(opens(id, true).stop === first, `${id}: the console preview opens on the first stop whatever is stored`);
+        run(`currentUser = { uid: 'fc-b' }`);
+        is(opens(id).stop === first, `${id}: another student on the same Chromebook opens on the first stop`);
+        run(`currentUser = { uid: 'fc-a' }`);
+        const junk = ['"7"', '[2]', '{ x: 1 }', '"x"'].map(v => { run(`localStorage.setItem(${JSON.stringify(KEY)}, ${JSON.stringify('{"' + id + '":')} + JSON.stringify(${v}) + '}')`); return opens(id).stop; });
+        run(`localStorage.setItem(${JSON.stringify(KEY)}, 'not json')`); junk.push(opens(id).stop);
+        is(junk.every(x => x === first), `${id}: a stored value that is not a stop (7, [2], an object, "x", not JSON) opens on the first stop: ${junk.join(',')}`);
+        run(`localStorage.removeItem(${JSON.stringify(KEY)}); pcLadderMemSet(${JSON.stringify(id)}, 1)`);
+        is(JSON.stringify(JSON.parse(run(`localStorage.getItem(${JSON.stringify(KEY)})`) || 'null')) === JSON.stringify({ [id]: 1 }) && opens(id).stop === 1, `${id}: pcLadderMemSet stores ${KEY} = {"${id}":1} and the card opens there`);
+        run(`currentUser = null; for (const k in PC_LADDER_MEM) delete PC_LADDER_MEM[k]; pcLadderMemSet(${JSON.stringify(id)}, 3)`);
+        const unscoped = run(`Object.keys(localStorage).filter(k => k === 'gc-ladderStop' || k.indexOf('gc-ladderStop:') === 0 && k !== ${JSON.stringify(KEY)})`);
+        is(unscoped.length === 0 && opens(id).stop === 3, `${id}: signed out, a stop is kept for this page only (opens on ${opens(id).stop}, want 3) and no localStorage key is written: [${unscoped.join(', ')}]`);
+      }
+      run(`localStorage.removeItem(${JSON.stringify(KEY)})`);
+      // Play starts at the stop shown; Got it plays the next stop up, Practice again the same stop (pcRoundStart caught).
+      is(JSON.stringify(run(`pcLadderShown({ querySelector: () => ({ value: '2' }) })`)) === '{"stop":2,"laps":0}' && run(`pcLadderShown({ querySelector: () => null })`) === null && run(`pcLadderShown({ querySelector: () => ({ value: '9' }) })`) === null, 'pcLadderShown: Play starts at the slider\'s stop (2 -> {stop:2}); no slider or a stop out of range -> null (the round\'s own startStop)');
+      const go = (stop, again, last) => run(`(() => { const orig = pcRoundStart; let got = null;
+        const el = { hidden: false, dataset: { stop: '${stop}', last: '${last ? 1 : ''}' } };
+        const root = { dataset: { round: '0', ladderTop: '' }, querySelector: sel => sel === '.pc-ask' ? el : null, querySelectorAll: () => [] };
+        pcRoundStart = (r, ri, L, keep) => { got = keep ? keep.stop : 'none'; };
+        try { pcLadderGo({ closest: () => root }, ${!!again}); } finally { pcRoundStart = orig; }
+        return [got, root.dataset.ladderTop]; })()`);
+      const gots = [0, 1, 2].map(x => go(x, false)), agains = [0, 1, 2, 3].map(x => go(x, true));
+      is(JSON.stringify(gots) === '[[1,"0"],[2,"1"],[3,"2"]]' && JSON.stringify(agains.map(x => x[0])) === '[0,1,2,3]', `Got it must play the next stop up and mark the step cleared (${JSON.stringify(gots)}), Practice again the same stop (${JSON.stringify(agains.map(x => x[0]))})`);
+    } finally { run(`currentUser = window.__fcUser; for (const k in PC_LADDER_MEM) delete PC_LADDER_MEM[k]; Object.assign(PC_LADDER_MEM, window.__fcMem); delete window.__fcUser; delete window.__fcMem;`); }
     is(rendered === 4, `rendered ${rendered} of 4 ladder cards`);
   } catch (e) { flag('running the ladder threw: ' + e.message); }
   finally { run('setLang(' + JSON.stringify(saveLang) + ')'); run('pcState = null'); for (const k of ['__fcCard', '__fcOther', '__fcTicks', '__fcStatus', '__fcMk', '__fcAsk']) delete ctx[k]; }

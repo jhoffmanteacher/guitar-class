@@ -40,7 +40,8 @@
    THE LADDER STOPS AND ASKS: a rounds card does not roll into the next stop by itself. At
    the end of ONE time through (pcFrame -> pcLadderAsk) it stops and shows the prompt under the player (.pc-ask):
    "Got it" plays the next stop up from a count-in, "Practice again" plays the same stop again; at the top stop "Got it"
-   just closes the prompt. A one-round card (ca-54) has no round buttons: Play is the ladder from the bottom stop. */
+   just closes the prompt. A one-round card (ca-54) has no round buttons: Play is the ladder from the stop the staircase
+   shows, the one its student last played or picked (THE LADDER REMEMBERS, app/cards.js; the bottom stop the first time). */
 const PC_BUILD_LAPS = 2;
 // Laps a stop plays before Build moves up: the card's own (data-build-laps, ROUNDS above), else PC_BUILD_LAPS.
 function pcBuildLaps(root){
@@ -164,8 +165,9 @@ function pcLadderPause(st){ return !!(st && st.L.rounds && st.build && st.loopSi
    no praise, and the speed slider gives way to a staircase of the four tempos (pcLadderRungsHtml, in the player row):
    the stop playing is lit, the stops a "Got it" cleared are green with a check, the top one carries a flag; a tap on a
    step plays the ladder from there (pcLadderRung). Got it at the top turns every step green and the status line says
-   so (pc.ladderDone). The cleared steps (data-ladder-top) are on the card only: nothing is stored, and closing the
-   card clears them (pcLoopReset). A rounds card with more than one round keeps the bar under the player as before. */
+   so (pc.ladderDone). The cleared steps (data-ladder-top) are on the card only: they are not stored, and closing the
+   card clears them (pcLoopReset). The step playing IS kept (THE LADDER REMEMBERS, app/cards.js): pcLadderPaint stores it
+   (pcLadderRemember), the card opens on it and Play starts there. A rounds card with more than one round keeps the bar under the player as before. */
 function pcLadderAskHtml(L){
   if(!(L && L.rounds)) return '';
   return `<div class="pc-ask" role="status" aria-live="polite" onkeydown="pcLadderAskKey(event)" hidden><div class="pc-ask-box"><p class="pc-ask-head"></p><p class="pc-ask-msg"></p>`
@@ -182,7 +184,7 @@ function pcLadderBpms(c, tr){
 }
 function pcLadderRungsHtml(a, L){
   if(!pcOneRound(L)) return '';
-  const bpms = pcLadderBpms(a.card, L.tr), start = pcStartsSlowest(a.card, L.tr) ? 0 : 3;
+  const bpms = pcLadderBpms(a.card, L.tr), start = L.ladderStop >= 0 ? L.ladderStop : pcStartsSlowest(a.card, L.tr) ? 0 : 3;   // THE LADDER REMEMBERS (caCardBodyHtml sets L.ladderStop)
   return `<span class="pc-rungs" role="group" aria-label="${escAttr(t('pc.ladderAria'))}"><span class="pc-rungs-lab" aria-hidden="true">BPM</span>`
     + bpms.map((bpm, i) => {
       const top = i === bpms.length - 1;
@@ -205,6 +207,12 @@ function pcLadderPaint(root){
   });
   root.classList.toggle('pc-ladder-top', done >= rungs.length - 1);
   if(now >= 0 && typeof fadeClimbTo === 'function') fadeClimbTo(root, now);   // FADE AS YOU CLIMB (app/fade.js): fewer chord names each step up
+  pcLadderRemember(root, now);
+}
+// THE LADDER REMEMBERS (app/cards.js): the stop on screen is the one this card opens on next time. Not the console preview.
+function pcLadderRemember(root, now){
+  if(!root || root.dataset.preview === '1' || !root.dataset.id || typeof pcLadderMemSet !== 'function') return;
+  pcLadderMemSet(root.dataset.id, now);
 }
 // A tap on a step: the ladder from that tempo, from a count-in.
 function pcLadderRung(btn, i){
@@ -353,6 +361,7 @@ function pcLoopReset(scope){
     pcLadderAskHide(root);
     if(root.dataset.ladderTop){ root.dataset.ladderTop = ''; pcLadderPaint(root); }   // THE STAIRCASE: no step cleared when a card opens
     if(typeof fadeReset === 'function') fadeReset(root);   // MEMORY FADE (app/fade.js): back to time 1
+    if(root.querySelector('.pc-rung')) pcLadderPaint(root);   // a speed ladder stays on its stop (THE LADDER REMEMBERS): its fade follows that stop, not time 1
     if(typeof pcRecReset === 'function') pcRecReset(root);   // RECORD AND COMPARE (app/cards-rec.js): the take is gone when the card closes
     if(root.dataset.round){ root.dataset.round = ''; root.querySelectorAll('.pc-round.cur').forEach(b => b.classList.remove('cur')); }   // ROUNDS: no round is picked when a card opens
   });

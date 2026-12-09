@@ -207,7 +207,7 @@ function pcLayout(a){
    buttons where the section chips sit. A round is { label, what, from, to, startStop }: the sections from..to
    (indexes; one lap is all of them in order) played with Loop and Build up speed on, beginning at stop `startStop`
    of the speed control (0 = the bottom stop). With `card.buildLaps` 1 the climb moves up after ONE time through
-   a stop (Build's usual is PC_BUILD_LAPS, app/cards-loop.js). Nothing is stored. A card without `rounds` is
+   a stop (Build's usual is PC_BUILD_LAPS, app/cards-loop.js). Nothing is stored but a ladder's stop (THE LADDER REMEMBERS, below). A card without `rounds` is
    unchanged. pcRoundsOf returns the validated list, or null (the card then draws its section chips). */
 function pcRoundsOf(c, n){
   const rs = c && c.rounds;
@@ -292,7 +292,8 @@ const PC_ONE_FILE_RATES = [0.65, 0.85, 0.9, 1];
 /* Every play-along card opens on Normal, 1× (every play-along, In-Class Activities and the Songs page). The card's
    data-slow / data-rate (pcCardHtml), the slider's START and the two-way switch all start here; full screen is
    caSongFullscreen (app/activities-2.js). ONE card is the exception: ca-54, the speed ladder, opens on its bottom
-   stop, 90 (`startStop`, below; checks.mjs 1fc pins it to that card alone). On every day but a card's RELEASE DAY
+   stop, 90 (`startStop`, below; checks.mjs 1fc pins it to that card alone), the first time; after that on the stop its
+   student left it on (THE LADDER REMEMBERS, below). On every day but a card's RELEASE DAY
    (below): that day it opens with Build up speed on, on its bottom stop. */
 const PC_START_NORMAL = true;
 /* RELEASE DAY (on the day a card is released "it starts slow and climbs"). On the day a class
@@ -337,6 +338,56 @@ function pcBottomStopAttrs(c, tr){
 function pcOneFile(tr){ return !!tr && !tr.srcSlow; }
 function pcSlowestRate(c){ return c && c.slowestRate > 0 && c.slowestRate < 1 ? c.slowestRate : SLOWEST_RATE; }
 function pcStartsSlowest(c, tr){ return !!c && c.startStop === 'slowest' && !!c.slowest && !pcOneFile(tr); }
+/* THE LADDER REMEMBERS (Jonathan, 2026-12-09: "don't restart at slowest tempo each time. remember last tempo selected.
+   make this a rule for future speed ladder activities"). EVERY speed ladder (a one-round card with the four-stop control:
+   pcLadderOpenStop below, ca-54 today) opens on, and Play starts at, the last stop its student played or picked: a tap on
+   a step, Got it, Practice again, a speed picked on the slider or with the keys (pcLadderRemember, app/cards-loop.js, from
+   pcLadderPaint, which follows every way the speed changes). A new ladder card gets it with no code: nothing here names
+   a card. Kept per student and per card on this Chromebook, in localStorage gc-ladderStop:<uid> ({ "ca-54": 2 }, the
+   _uidKey pattern), and for this page in PC_LADDER_MEM (signed out, or storage blocked: until the page closes). Only the
+   STOP is kept: the steps a Got it cleared (data-ladder-top) and the fade's Show it still start over at every opening. A
+   card never seen opens on its own first stop (startStop: the bottom stop); the console preview always does and stores
+   nothing. No progress write. checks.mjs 1fc runs it on every ladder card; tools/speed-ladder-loop.mjs presses it. */
+const PC_LADDER_MEM = {};
+function pcLadderUid(){ return typeof currentUser !== 'undefined' && currentUser && currentUser.uid ? String(currentUser.uid) : ''; }
+function pcLadderStopOk(i){ return Number.isInteger(i) && i >= 0 && i <= 3; }
+// This student's stored stops, { cardId: stop }; {} when signed out, unreadable or not an object.
+function pcLadderStored(uid){
+  if(!uid) return {};
+  try { const m = JSON.parse(localStorage.getItem(_uidKey('gc-ladderStop'))); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; }
+  catch(e){ return {}; }
+}
+// The stop card `id` was last left on by this student, or -1.
+function pcLadderMemGet(id){
+  const uid = pcLadderUid(), mem = PC_LADDER_MEM[uid + '|' + id];
+  if(pcLadderStopOk(mem)) return mem;
+  const v = pcLadderStored(uid)[id];
+  return pcLadderStopOk(v) ? v : -1;
+}
+function pcLadderMemSet(id, i){
+  if(!id || !pcLadderStopOk(i)) return;
+  const uid = pcLadderUid();
+  PC_LADDER_MEM[uid + '|' + id] = i;
+  if(!uid) return;   // signed out: this page only, never a key without a uid on a shared Chromebook
+  const m = pcLadderStored(uid);
+  if(m[id] === i) return;
+  m[id] = i;
+  try { localStorage.setItem(_uidKey('gc-ladderStop'), JSON.stringify(m)); } catch(e){ /* storage blocked: this page only */ }
+}
+/* The stop a card opens on as a speed ladder, or -1 (not a ladder: the card opens as it always did). */
+function pcLadderOpenStop(a, L, preview){
+  const c = a && a.card;
+  if(!c || !pcOneRound(L) || !(c.slowest || pcOneFile(L.tr))) return -1;
+  const first = pcStartsSlowest(c, L.tr) ? 0 : 3;
+  if(preview) return first;
+  const m = pcLadderMemGet(a.id);
+  return m >= 0 ? m : first;
+}
+// The card element's data-slow / data-rate on stop i of the four-stop control, as pcBuildShow(root, i) would set them.
+function pcStopAttrs(c, tr, i){
+  if(pcOneFile(tr)) return ` data-slow="" data-rate="${PC_ONE_FILE_RATES[i]}"`;
+  return [` data-slow="1" data-rate="${pcSlowestRate(c)}"`, ' data-slow="1" data-rate="1"', ` data-slow="" data-rate="${pcSlowRate(tr).toFixed(4)}"`, ' data-slow="" data-rate="1"'][i];
+}
 /* A control's tooltip naming its key (KEYS, below). None in the console's
    preview (`preview`), where the keys are off. */
 function pcKeyTitle(key, preview){ return preview ? '' : ` title="${escAttr(t(key))}"`; }
@@ -361,7 +412,7 @@ function pcGuitarSwitchHtml(){
     +   `<span class="pc-speed-track" aria-hidden="true"><span class="pc-speed-knob"></span></span>`
     +   `<span class="pc-speed-lab on">${escHtml(t('ca.cardGuitarOn'))}</span></button>`;
 }
-function pcSpeed3Html(tr, preview, c, release){
+function pcSpeed3Html(tr, preview, c, release, ladder){
   /* A stepped slider: a dot row would leave students unsure
      the middle dots were options at all. The ends read "Slower" and
      "Normal" as directions, not stop names; every
@@ -385,7 +436,7 @@ function pcSpeed3Html(tr, preview, c, release){
     ['slow',    'ca.cardSlow',    pcSlowRate(tr).toFixed(4),   pcSlowRate(tr)],
     ['normal',  'ca.cardNormal',  1,                           1],
   ];
-  const START = release || pcStartsSlowest(c, tr) ? 0 : PC_START_NORMAL ? 3 : 1;   // Normal (1×), or a startStop card's bottom stop — matches the card's data-slow / data-rate (caCardBodyHtml)
+  const START = ladder >= 0 ? ladder : release || pcStartsSlowest(c, tr) ? 0 : PC_START_NORMAL ? 3 : 1;   // Normal (1×), or a startStop card's bottom stop, or a speed ladder's remembered stop (THE LADDER REMEMBERS) — matches the card's data-slow / data-rate (caCardBodyHtml)
   const ticks = stops.map(([speed, key, rate, factor], i) => {
     const x = pcSpeedFactor(factor);
     return `<span class="pc-speed-tick${i === START ? ' on' : ''}" style="--i:${i}" data-speed="${speed}" data-rate="${rate}" data-label="${escAttr(t(key) + ', ' + x)}"></span>`
@@ -406,7 +457,7 @@ function pcPlayerHtml(a, L, preview){
   return `<div class="pc-player">`
     + `<button type="button" class="pc-play"${pcKeyTitle('pc.keys.play', preview)} onclick="pcToggle(this)">${pcPlayBtnHtml(false)}</button>`
     + `<button type="button" class="snip-toggle pc-metro" aria-pressed="false" onclick="pcSetMetro(this)">&#x1F3B5; ${escHtml(t('tools.metronome'))}</button>`
-    + ((a.card.slowest || pcOneFile(L.tr)) ? pcSpeed3Html(L.tr, preview, a.card, L.release) : pcSpeedSwitchHtml(preview, L.release))   // one file: always the four stops; L.release: RELEASE DAY
+    + ((a.card.slowest || pcOneFile(L.tr)) ? pcSpeed3Html(L.tr, preview, a.card, L.release, L.ladderStop) : pcSpeedSwitchHtml(preview, L.release))   // one file: always the four stops; L.release: RELEASE DAY
     + (typeof pcLadderRungsHtml === 'function' ? pcLadderRungsHtml(a, L) : '')   /* THE STAIRCASE (ca-54, app/cards-loop.js): the slider hides behind it (styles.css .pc[data-ladder]) */
     /* The Guitar switch: only where a full mix exists, ON by default. */
     + (hasFull ? pcGuitarSwitchHtml() : '')
@@ -552,14 +603,16 @@ function caCardBodyHtml(a, opts){
   const sheet = !!a.card.sheet && typeof pcSheetHtml === 'function';   /* the sheet is app/cards-sheet.js, a later part: a page with the new cards.js without it draws the tab (W24 review R1-1) */
   if(sheet) setTimeout(pcSheetScan, 0);
   L.release = pcReleaseDay(a, L, preview);   // RELEASE DAY: Build up speed on, the bottom stop (pcLoopHtml, pcPlayerHtml read it)
-  return `<div class="pc" data-id="${escAttr(a.id)}"${L.release ? pcBottomStopAttrs(a.card, L.tr) + ' data-loop="1" data-build="1" data-release="1"' : pcStartsSlowest(a.card, L.tr) ? ` data-slow="1" data-rate="${pcSlowestRate(a.card)}"` : PC_START_NORMAL ? ' data-slow="" data-rate="1"' : pcOneFile(L.tr) ? ` data-slow="" data-rate="${PC_ONE_FILE_RATES[1]}"` : ' data-slow="1"'}${a.card.buildLaps >= 1 ? ` data-build-laps="${Math.floor(a.card.buildLaps)}"` : ''}${snippetHasFull(L.tr) ? ' data-guitar="1"' : ''}${preview ? ' data-preview="1"' : ''}${pcOneRound(L) && typeof pcLadderRungsHtml === 'function' ? ' data-ladder="1"' : ''}>`
+  L.ladderStop = pcLadderOpenStop(a, L, preview);   // THE LADDER REMEMBERS: the stop a speed ladder opens on (the slider, the staircase, the fade read it); -1 on every other card
+  if(L.ladderStop > 0 && typeof fadeApplyCard === 'function' && fadeClimbOf(a.card)) setTimeout(() => fadeApplyCard(a.id), 0);   /* FADE AS YOU CLIMB above the first step: once the HTML is in the page, hide that step's names in the tab or chords drawn (a sheet hides its own when drawn, pcSheetDraw) */
+  return `<div class="pc" data-id="${escAttr(a.id)}"${L.release ? pcBottomStopAttrs(a.card, L.tr) + ' data-loop="1" data-build="1" data-release="1"' : L.ladderStop >= 0 ? pcStopAttrs(a.card, L.tr, L.ladderStop) : pcStartsSlowest(a.card, L.tr) ? ` data-slow="1" data-rate="${pcSlowestRate(a.card)}"` : PC_START_NORMAL ? ' data-slow="" data-rate="1"' : pcOneFile(L.tr) ? ` data-slow="" data-rate="${PC_ONE_FILE_RATES[1]}"` : ' data-slow="1"'}${a.card.buildLaps >= 1 ? ` data-build-laps="${Math.floor(a.card.buildLaps)}"` : ''}${snippetHasFull(L.tr) ? ' data-guitar="1"' : ''}${preview ? ' data-preview="1"' : ''}${pcOneRound(L) && typeof pcLadderRungsHtml === 'function' ? ' data-ladder="1"' : ''}>`
     + caRecordingSwitchHtml(a) + caKeySwitchHtml(a) + caChordSwitchHtml(a) + caBassSwitchHtml(a) + (typeof caViewSwitchHtml === 'function' ? caViewSwitchHtml(a) : '')   /* Chords / Tab / Lyrics: app/cards-views.js, a later part; guarded so a page that has the new cards.js without it still draws the card (W23 review R1-1) */
     + `<p class="pc-dir">${escHtml((typeof fadeDirections === 'function' && fadeDirections(a)) || tf(a.card, 'directions') || t(L.rounds ? 'ca.roundDirections' : sheet ? 'ca.sheetDirections' : L.sections.some(S => S.grid) ? (L.sections.every(S => S.grid) ? (L.sections.every(S => S.every) ? 'ca.cardStrumDirections' : 'ca.cardChordDirections') : 'ca.cardChordMixedDirections') : 'ca.cardDirections'))}`
     + (caBassMode(a) === 'on' && tf(a, 'bassDirections') ? ' ' + escHtml(tf(a, 'bassDirections')) : '')   // alternating bass — see BASS NOTES
     + `</p>`
     + pcPlayerHtml(a, L, preview) + pcLadderAskHtml(L)
     + (typeof pcRecRowHtml === 'function' ? pcRecRowHtml(a, L, preview) : '')   /* RECORD AND COMPARE (card.recordCompare, ca-18 and ca-54): app/cards-rec.js, a later part; '' on every other card */
-    + (typeof fadeBarHtml === 'function' ? fadeBarHtml(a, preview) : '')   /* MEMORY FADE (card.fade; ca-54's card.fadeClimb): app/fade.js, a later part; '' on every other card */
+    + (typeof fadeBarHtml === 'function' ? fadeBarHtml(a, preview, L) : '')   /* MEMORY FADE (card.fade; ca-54's card.fadeClimb): app/fade.js, a later part; '' on every other card */
     + (sheet ? pcSheetHtml(a, L, preview) : pcTabHtml(a, L, preview)) + pcChecksHtml(a, preview) + pcHelpHtml(a, preview)
     + `</div>`;
 }
@@ -769,10 +822,15 @@ function pcToggle(btn){
   /* ROUNDS: Play plays the round tapped last again (its switches are still as the round left them: a hand-picked speed
      left a plain loop of it); before any round, the whole card from the top. */
   const a = pcActivity(root), L = a && pcLayout(a);
-  if(pcOneRound(L)){ pcRoundStart(root, 0, L); return; }   // a one-round card: Play is the ladder, from its bottom stop
+  if(pcOneRound(L)){ pcRoundStart(root, 0, L, pcLadderShown(root)); return; }   // a one-round card: Play is the ladder, from the stop it shows (THE LADDER REMEMBERS; its bottom stop on a card without the four stops)
   const rd = pcRoundNow(a, root);
   root.dataset.fromTop = '1';          // RELEASE DAY: Play from the top laps the whole card (pcStart's loopTo)
   pcStart(root, rd ? rd.from : 0);
+}
+// THE LADDER REMEMBERS: the stop the speed control shows now, as a climb's start ({ stop, laps }), or null (none shown).
+function pcLadderShown(root){
+  const r = root && root.querySelector('.pc-speed-range'), i = r ? parseInt(r.value, 10) : NaN;
+  return pcLadderStopOk(i) ? { stop: i, laps: 0 } : null;
 }
 function pcFromSection(btn, si){
   const root = btn.closest('.pc');

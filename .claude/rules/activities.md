@@ -37,6 +37,10 @@ names for what you are touching).
 - **Play-along first:** a song link opens its play-along card if one is openable (`songsPlayAlongCard()`, at the
   click), else the Journey page; no per-song retire list (1bn). `TAKE_TO_SONG_ENABLED` / `DAILY5_ENABLED` are false:
   switched off, never deleted (1do). Don't fold "Play Along now" into `caIsVisible()`.
+- **Speed ladders remember their tempo** (Jonathan, 2026-12-09): every speed ladder (a card with one round and the four
+  stops, like `ca-54`) opens on, and Play starts at, the last stop its student played or picked, and "Got it" plays the
+  next stop up. Shared code (THE LADDER REMEMBERS, `app/cards.js`); a new ladder never restarts at the slowest stop.
+  1fc runs both on every ladder card (shape: skill `in-class-activities`, `shapes/05-speed-ladder.md`).
 - After changing which activities a student sees or lands on (`caIsVisible` / `caBlockers` / `caBoardOrder` / the
   first-card pick, `showApp`'s landing, the console's or the Journey pages' copies, `classConfigSignature`): `node
   tools/visible-loop.mjs` (about 16 s).

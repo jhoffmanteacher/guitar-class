@@ -31,6 +31,13 @@ at record speed, 125 BPM." / "Toca la estrofa y el coro una vez a la velocidad d
 
 **Ask Jonathan:** the passage, the tempo stops, which sheet or view it opens on.
 
+**Built in, every ladder (Jonathan, 2026-12-09):** a ladder REMEMBERS its tempo. It opens on, and Play starts at, the
+stop its student last played or picked (per student, on that Chromebook; the first time, its `startStop`), and "Got it"
+plays the next stop up ("Practice again" the same stop). This is shared code (THE LADDER REMEMBERS in `app/cards.js`,
+`pcLadderGo` in `app/cards-loop.js`), not a card setting: a new ladder card gets it by having one round and the four
+stops. Never give a ladder its own "start at the bottom every time". **1fc** runs both rules on every ladder card it
+finds, and `tools/speed-ladder-loop.mjs` presses them in Chrome (a close, a reload, a second student).
+
 **Traps:**
 - **1fc** "pins `rounds`, `slowestRate`, `startStop` and `buildLaps` to that card alone" (`guide/practice-cards.md`, the 1bf bullet).
   A second ladder therefore means widening that pin in the same commit: CLAUDE.md "Triggers" counts "extending what a

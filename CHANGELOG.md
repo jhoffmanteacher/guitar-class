@@ -5,6 +5,14 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-09 — The speed ladder remembers your tempo
+
+- **"Sweet Child" — Speed Up and Memorize It now starts where you left off.** It opens on the last tempo you played or
+  picked (90, 100, 112 or 125), and Play starts there, instead of going back to 90 every time. It remembers on that
+  Chromebook, for your account only; the first time, it still starts at 90.
+- **Got it still moves you up to the next tempo**, and that new tempo is the one it remembers. Any speed ladder added
+  later works the same way.
+
 ## 2026-12-09 — "La Bamba": the sections are named
 
 - **The "La Bamba" Play Along's sections are now Intro, Verse 1, Guitar solo, Verse 2 and Ending**, instead of Part 1 to 4, so you can jump to the solo or the second verse.

@@ -48,16 +48,25 @@ function fadeClimbTo(root, stop){
   fadeApply(root);
 }
 /* The bar under the player: the counter and Show it. '' on any other card. */
-function fadeBarHtml(a, preview){
+function fadeBarHtml(a, preview, L){
   const climb = fadeClimbOf(a && a.card);
   const n = climb ? 4 : fadePassesOf(a && a.card);
   if(!n) return '';
-  return `<div class="fade-bar" data-pass="1" data-passes="${n}" data-show="" data-done=""${climb ? ' data-climb="1"' : ''}>`
+  /* A speed ladder opens on the stop its student left it on (THE LADDER REMEMBERS, app/cards.js; L.ladderStop): the bar
+     starts on that step's time through, and the sheet's first draw (pcSheetDraw -> fadeApply) hides those names. */
+  const pass = climb && L && L.ladderStop > 0 ? Math.min(n, L.ladderStop + 1) : 1;
+  return `<div class="fade-bar" data-pass="${pass}" data-passes="${n}" data-show="" data-done=""${climb ? ' data-climb="1"' : ''}>`
     + `<span class="fade-pass" aria-live="polite">${escHtml(climb ? t('fade.climb') : t('fade.pass', {n: 1, total: n}))}</span>`
     + `<button type="button" class="fade-show" aria-pressed="false" title="${escAttr(t('fade.showTitle'))}" disabled onclick="fadeShowIt(this)">${escHtml(t('fade.show'))}</button>`
     + `</div>`;
 }
 function fadeBar(root){ return root ? root.querySelector('.fade-bar') : null; }
+/* Every copy of card `id` on the page drawn again from its bar (a ladder drawn above its first step, THE LADDER REMEMBERS
+   in app/cards.js, queued by caCardBodyHtml once its HTML is in the page; a view swap draws it again too). */
+function fadeApplyCard(id){
+  if(typeof document === 'undefined' || !document.querySelectorAll) return;
+  document.querySelectorAll('.pc').forEach(root => { if(root.dataset.id === id) fadeApply(root); });
+}
 // The directions line's own key and count (caCardBodyHtml reads it before any other).
 function fadeDirections(a){ const n = fadePassesOf(a && a.card); return n ? t('ca.fadeDirections', {n}) : ''; }
 /* Draw the bar's state onto the chart: which names and frets are blank, the counter, Show it. */
