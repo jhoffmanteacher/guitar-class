@@ -351,6 +351,21 @@ async function runCases(root){
     done(W);
   }
 
+  /* 7. Review 2, R2-3 (and M10): a reason for no field (the id is a song in the site's code) is drawn ABOVE the Publish
+     button, whose words say "marked above"; Publish writes nothing. */
+  {
+    const W = await world(root);
+    const id = await newSong(W, 'General Reason', '', CHART);
+    W.run(`window.__acts0 = window.CLASS_ACTIVITIES; window.CLASS_ACTIVITIES = [{ id: ${J(id)} }];`);
+    const h = W.run('tqsPageHtml()'), g = h.indexOf('data-tqs-why="general"'), b = h.indexOf('data-tqs-pub'), w = W.run('tqsWhy(tqsDocOf())');
+    ok(/is already a song in the site's code/.test(w.general[0] || '') && g > 0 && b > g && /data-tqs-pub disabled/.test(h) && /Fix the line marked above first\./.test(h),
+      `R2-3: a general reason (${(w.general[0] || 'none').slice(0, 50)}) sits above the Publish button that says "marked above" (reason at ${g}, button at ${b})`);
+    const m = W.mark(); await W.run('tqsPublish()'); await settle(W.C);
+    ok(W.since(m).length === 0 && /^Not published: The id .* is already a song in the site's code/.test(W.run('sbNote')), 'M10: an id that is a song in the site\'s code: Publish writes nothing');
+    W.run('window.CLASS_ACTIVITIES = window.__acts0;');
+    done(W);
+  }
+
   /* Over every write of every case: only the allowed paths, never the reserved id. */
   const bad = allWrites.filter(w => !ALLOWED(w.path)).map(w => w.path), rsv = allWrites.filter(w => /no-recording/.test(w.path));
   ok(!bad.length && allWrites.length > 0, `every write (${allWrites.length}) is on builtSongs/, builtSongsMeta/list, songFiles/ or songFilesUsage/${bad.length ? ': ✗ ' + bad.slice(0, 3).join(', ') : ''}`);

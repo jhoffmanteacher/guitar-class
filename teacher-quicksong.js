@@ -214,9 +214,9 @@ function tqsPageHtml(){
     + (tqs.recNote ? (tqs.recBad ? `<div class="sb-flag red tqs-recflag"><span class="fi">!</span><div class="sb-flag-body">${escHtml(tqs.recNote)}</div></div>` : `<div class="tqs-note" role="status">${escHtml(tqs.recNote)}</div>`) : '')
     + why('rec') + `</div>`
     + `<div class="sb-h tqs-pvh">Preview: what students see</div><div class="tqs-pv" data-tqs-pvslot>${tqsPvEmptyHtml(doc)}</div>`
+    + why('general')
     + `<div class="tqs-pubrow"><button type="button" class="sb-btn primary big" data-sb-act="tqs-publish" data-tqs-pub${pubOff ? ' disabled' : ''}>${tqs.listed ? 'Publish the changes' : 'Publish'}</button>`
     + `<div class="tqs-pubwhy" data-tqs-pubwhy role="status">${escHtml(pubOff || (tqs.listed ? 'Students get the change at their next sign-in or tab return.' : 'It goes on the Songs page under More Play Along songs.'))}</div></div>`
-    + why('general')
     + `<div class="tqs-note tqs-times" data-tqs-times role="status"${tm.gone ? '' : ' hidden'}>${escHtml(tm.gone)}</div>`
     + `</div>`;
 }
