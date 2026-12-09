@@ -325,6 +325,29 @@ async function runCases(root){
     done(W);
   }
 
+  /* 6. Review 2, R2-1: the stored copy deleted (another tab's Manage → Song files) between the upload and the
+     transaction: refused, nothing written; the next Publish uploads the tab's levelled copy again and publishes. */
+  {
+    const W = await world(root);
+    const id = await newSong(W, 'Gone Copy', '', CHART);
+    pick(W, 'mp3', fileOf('a.mp3', SRC.A, SRC_SEC.A)); await settle(W.C);
+    const idA = id + '-' + sha(LEVELLED.A).slice(0, 8);
+    const tx0 = W.F.db.runTransaction;
+    W.F.db.runTransaction = async fn => {
+      W.F.db.runTransaction = tx0;
+      for(const p of [...W.F.S.keys()]) if(p === 'songFiles/' + idA || p.startsWith('songFiles/' + idA + '/')) W.F.S.delete(p);
+      return tx0(fn);
+    };
+    let m = W.mark(); await publish(W);
+    ok(!W.F.S.has('builtSongs/' + id) && !W.since(m).some(p => /builtSongs/.test(p)) && /missing or unfinished\. Nothing was written\. Press Publish again/.test(W.run('sbNote')),
+      `R2-1: the copy deleted before the transaction: no song written, the line says to press Publish again (${W.run('sbNote').slice(0, 80)})`);
+    m = W.mark(); await publish(W);
+    const up = upload(idA, LEVELLED.A), w = W.since(m);
+    ok(J(w.slice(0, up.length)) === J(up) && sameSet(w.slice(up.length), ['set builtSongs/' + id, 'set builtSongsMeta/list']) && doc(W, id).audio.id === idA && W.F.S.has('songFiles/' + idA),
+      `R2-1: the next Publish uploads the tab's copy again, then the song and the list (${w.length} writes)`);
+    done(W);
+  }
+
   /* Over every write of every case: only the allowed paths, never the reserved id. */
   const bad = allWrites.filter(w => !ALLOWED(w.path)).map(w => w.path), rsv = allWrites.filter(w => /no-recording/.test(w.path));
   ok(!bad.length && allWrites.length > 0, `every write (${allWrites.length}) is on builtSongs/, builtSongsMeta/list, songFiles/ or songFilesUsage/${bad.length ? ': ✗ ' + bad.slice(0, 3).join(', ') : ''}`);

@@ -30,7 +30,8 @@
         pieces through the Song files writer (teacherSfPutFile), id = <song id>-<first 8 hex of its SHA-256>. BEFORE
         the transaction, so the song never names a file that is not stored;
      2. ONE transaction (teacher-sb-publish.js's shape): builtSongsMeta/list and builtSongs/{id} read (and the
-        recording's head, which must be whole: a copy deleted meanwhile stops it); a new song must not be on the list
+        recording's head, which must be whole: a copy deleted meanwhile stops it, and the next Publish uploads the
+        tab's levelled copy again); a new song must not be on the list
         or in the store yet, an edit must find the store holding the song exactly as this page opened it (another
         tab's change refuses, and nothing is written); then builtSongs/{id} (savedAt the server's time) and the list
         with songs[id] a new edit number (teacherBsNextVer, past the list's and this page's last one);
@@ -560,7 +561,7 @@ async function tqsPublish(){
       const snap = await tx.get(ref), ss = await tx.get(sref);
       if(real){
         const hs = await tx.get(db.collection('songFiles').doc(doc.audio.id));
-        if(!teacherSfHeadMatches(hs.exists ? hs.data() || {} : null, { bytes: doc.audio.bytes, sha256: doc.audio.sha256 })) throw { why: 'the recording in the database is missing or unfinished. Pick the mp3 again' };
+        if(!teacherSfHeadMatches(hs.exists ? hs.data() || {} : null, { bytes: doc.audio.bytes, sha256: doc.audio.sha256 })) throw { gone: true };
       }
       const songs = bsListOf(snap.exists ? snap.data() : null), now = ss.exists ? Object.assign({}, ss.data() || {}) : null;
       if(now) delete now.savedAt;
@@ -593,6 +594,13 @@ async function tqsPublish(){
     const where = step === 'upload' ? (w.wrote ? ' The recording did NOT finish uploading; press Publish again.' : ' Nothing was written.') : ' Nothing was written: students have what they had before. Press Publish again.';
     if(e === 'stop') sbNote = 'Stopped: you left the page.' + where;
     else if(e && e.moved){ me.moved = true; sbNote = 'Not published: this song was changed, published, unpublished or deleted in another tab. Nothing was written.'; }
+    else if(e && e.gone){
+      /* The stored copy went before the transaction (Manage → Song files can delete one no listed song names yet). The
+         levelled bytes still in this tab are uploaded again by the next Publish; without them the mp3 is picked again. */
+      const again = !!(rec && rec.bytes && me.rec === rec);
+      if(again) rec.stored = false;
+      sbNote = 'Not published: the recording in the database is missing or unfinished. Nothing was written. ' + (again ? 'Press Publish again: it uploads the recording again.' : 'Pick the mp3 again.');
+    }
     else if(e && e.shape) sbNote = 'Not published: ' + e.shape + '.';
     else if(e && e.why) sbNote = 'Not published: ' + e.why + '.' + (step === 'check' ? ' Nothing was written.' : where);
     else sbNote = 'Not published: ' + (typeof teacherSfWhy === 'function' ? teacherSfWhy(e) : String((e && (e.code || e.message)) || e)) + '.' + where;
