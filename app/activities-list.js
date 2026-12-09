@@ -234,7 +234,8 @@ function refreshOpenClassActivitiesScreen(){
 /* In-Class Activities — four groups, in this order:
      1. Today's activity      — every card dated today or yesterday, or kept
                        in Today by the console, pending first, then finished
-                       (see pendingPool). Collapsed like
+                       (a finished KEPT card holds its pending slot; see
+                       pendingPool). Collapsed like
                        every other card: the whole point
                        of the page is seeing the day's work at a glance, and a
                        forced-open first card pushed the rest below the fold.
@@ -386,10 +387,12 @@ function renderClassActivities(){
        finished one in Completed; both keep their board order.
        KEPT cards (the console's "Keep in Today's
        activities" tick beside the release date, caKeptInToday) count as
-       today's or yesterday's on every later day too, until it is unticked:
-       pending ones in the pending part, finished ones in the finished part,
+       today's or yesterday's on every later day too, until it is unticked,
        each by its own date (so below today's and yesterday's) and wearing its
-       date chip. `list` holds only visible cards, so the tick never shows a
+       date chip. A kept card HOLDS ITS SLOT when the student finishes it: it
+       stays in the pending part, where it was, drawn as a ✓ row (Jonathan,
+       2026-12-09: "items i've checked as today's activities ... should stay at
+       the top even if a student marks them as done"). `list` holds only visible cards, so the tick never shows a
        card before its date or past Hidden, Archive, Delete or Who. */
     const isDone = a => classActivities[a.id] === true;
     const [todayDay, yesterDay] = caTodayWindow();
@@ -407,13 +410,15 @@ function renderClassActivities(){
        Unfinished and Completed folds. So yesterday's #21 and #22 under
        today's #23 read 23 | 22, then 21. caSinceMissed uses the same rule. */
     const byPos = (x, y) => caDate(x) === todayDay ? (boardPos[x.id] - boardPos[y.id]) : (boardPos[y.id] - boardPos[x.id]);
-    const pendingPool = list.filter(a => !isDone(a))
-      .sort((x, y) => byDate(x, y) || (Number(caIsOptional(x)) - Number(caIsOptional(y))) || byPos(x, y));
+    const slotOrder = (x, y) => byDate(x, y) || (Number(caIsOptional(x)) - Number(caIsOptional(y))) || byPos(x, y);
+    const pendingPool = list.filter(a => !isDone(a)).sort(slotOrder);
     const myClears = (activityClears || {})[currentUser && currentUser.uid] || {};
     /* 0 = required (not optional, not cleared for this student: the hero's own rule), 1 = the rest. Every pending
        list on this page puts the 0s first and keeps its own order otherwise (caRequiredFirst). */
     const rankOf = a => (caIsOptional(a) || myClears[a.id] === true) ? 1 : 0;
-    let todayPending = caRequiredFirst(pendingPool.filter(inToday), rankOf);
+    // The pending part of Today, plus every FINISHED kept card in the slot it had while pending (none of the keys
+    // above reads done, so finishing a kept card never moves it). Only !isDone cards here are really pending.
+    let todayPending = caRequiredFirst(list.filter(a => inToday(a) && (!isDone(a) || caKeptInToday(a))).sort(slotOrder), rankOf);
     /* The hero (caStartHereId) stays COLLAPSED like every other card.
        Required and unfinished first: the newest REQUIRED pending card,
        whatever its date (an older one in the Unfinished fold beats an
@@ -425,7 +430,7 @@ function renderClassActivities(){
     const pickable = pendingPool.filter(a => myClears[a.id] !== true);
     const heroPick = pickable.find(a => !caIsOptional(a)) || pickable[0] || null;
     caStartHereId = heroPick ? heroPick.id : null;
-    const todayDone = list.filter(a => isDone(a) && inToday(a)).sort((x, y) => byDate(x, y) || byPos(x, y));
+    const todayDone = list.filter(a => isDone(a) && inToday(a) && !caKeptInToday(a)).sort((x, y) => byDate(x, y) || byPos(x, y));
     let todayCards = todayPending.concat(todayDone);
     // Every card in the group, the finished ones below included.
     caTodayIds = todayCards.map(a => a.id);
@@ -445,10 +450,13 @@ function renderClassActivities(){
        true: the first pending card on the page is caStartHereId. It already is when Today holds a required card, or
        when nothing pending sits above the hero. When something would (only optional or cleared cards dated today or
        yesterday, or optional cards above it in the fold), the hero is drawn FIRST in Today's grid, with its own date
-       chip, and leaves the group it would have been in. Nothing else moves. */
-    const firstPending = (todayPending[0] && todayPending[0].id) || (since && since.ids[0]) || ((restGroups[0] && restGroups[0].cards[0]) || {}).id || null;
+       chip, and leaves the group it would have been in. Nothing else moves: finished kept cards at the front of
+       Today keep their slots, so the hero goes in right after them (before the first card really pending). */
+    const firstPending = (todayPending.find(a => !isDone(a)) || {}).id || (since && since.ids[0]) || ((restGroups[0] && restGroups[0].cards[0]) || {}).id || null;
     if(heroPick && firstPending !== heroPick.id){
-      todayPending = [heroPick].concat(todayPending);
+      const at = todayPending.findIndex(a => !isDone(a));
+      const cut = at < 0 ? todayPending.length : at;
+      todayPending = todayPending.slice(0, cut).concat([heroPick], todayPending.slice(cut));
       todayCards = todayPending.concat(todayDone);
       caTodayIds = todayCards.map(a => a.id);
       placeRest();

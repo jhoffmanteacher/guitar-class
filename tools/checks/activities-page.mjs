@@ -188,7 +188,7 @@ function checkTodayByDate(ctx) {
   if (!ctx) { flag('1cq cannot run — the 0b render context is unavailable'); return; }
   const run = x => vm.runInContext(x, ctx);
   const J = JSON.stringify;
-  const EXPECT_RENDERS = 27;
+  const EXPECT_RENDERS = 30;
   let renders = 0, asserts = 0;
   const STATE = ['activityDates', 'classActivities', 'activityBoard', 'activityBoardOn', 'optionalActivityIds', 'hiddenActivityIds', 'keepTodayActivityIds',
     'retiredActivityIds', 'activityForMe', 'activityPins', 'caOpenId', 'caSwap', 'studentPeriod', 'periodOverride', 'currentUser',
@@ -430,6 +430,23 @@ function checkTodayByDate(ctx) {
       /* 13e. A kept card given to other students only never draws for this one. */
       r = render([[A, MA, D.d2, false, false, 'keep+other'], [B, MA, D.d9]], lang);
       want(J(r.all) === J([B]) && J(r.todayIds) === J([B]), `${lang} kept for others: page ${J(r.all)}, caTodayIds ${J(r.todayIds)}; expected ${J([B])} only`);
+      /* 13f. A kept card HOLDS ITS SLOT when the student finishes it (Jonathan, 2026-12-09: "items i've checked as
+         today's activities ... should stay at the top even if a student marks them as done"). Two kept cards (A
+         older, C newer, both required) and nothing dated today or yesterday: Today reads C, A. Mark C complete
+         through the real caToggleComplete: C stays first, as a ✓ row with its date chip, and A is the hero. */
+      setUp([[A, MA, D.d2, false, false, 'keep'], [C, MA, D.d5, false, false, 'keep']], lang); toasts.length = 0; renders++;
+      r = page('renderClassActivities()');
+      want(J(r.today) === J([C, A]) && r.hero === C, `${lang} two kept cards: Today ${J(r.today)}, hero ${r.hero}; expected ${J([C, A])}, hero ${C}`);
+      renders++; r = page(`caToggleComplete(${J(C)})`);
+      want(J(r.today) === J([C, A]) && done(r, C, r.sum[C] && r.sum[C].chip) && r.sum[C].chip !== null && r.hero === A && r.sum[A] && r.sum[A].hero && r.fin.length === 0
+        && J(toasts) === J([T('ca.doneNextToast')]),
+        `${lang} kept card finished: Today ${J(r.today)}, hero ${r.hero}, Completed ${J(r.fin)}, toasts ${J(toasts)}; expected ${J([C, A])} (${C} still first, a ✓ row with its chip), hero ${A}, nothing in Completed, the "next" toast`);
+      /* 13g. The hero lifted into Today goes in AFTER a finished kept card at the front, never above it: kept C done,
+         kept A optional, and B (Friday's, required, unkept) the hero from the fold. An unkept finished card still
+         drops below the pending ones (Dd, dated today). */
+      r = render([[A, MA, D.d2, false, true, 'keep'], [B, MA, D.d7], [C, MA, D.d8, true, false, 'keep'], [Dd, MA, D.d9, true]], lang);
+      want(J(r.today) === J([C, B, A, Dd]) && r.hero === B && r.todo.length === 0 && done(r, C, r.sum[C] && r.sum[C].chip) && done(r, Dd),
+        `${lang} kept finished card and a lifted hero: Today ${J(r.today)}, hero ${r.hero}, fold ${J(r.todo)}; expected ${J([C, B, A, Dd])} (${C} done and kept first, hero ${B} next, optional ${A}, unkept done ${Dd} last), empty fold`);
     }
   } catch (e) {
     flag('1cq: the page threw — ' + e.message);
@@ -447,7 +464,7 @@ function checkTodayByDate(ctx) {
     if (!d || d.get('display') !== 'grid' || !/^repeat\(auto-fill,\s*minmax\(min\(100%,\s*400px\),\s*1fr\)\)$/.test(d.get('grid-template-columns') || ''))
       flag(`1cq: .ca-todo-grid must be display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr)) (two columns at 1366x657), found ${J(d ? Object.fromEntries(d) : null)}`);
   }
-  if (!bad) ok(`${renders} runs of the real renderClassActivities (${EXPECT_RENDERS} x EN + ES, 6 through caToggleComplete / caFocusActivity) and 6 of caTodayWindow, ${asserts} assertions: every card dated today or yesterday in Today with no cap, pending first (required before optional, today before yesterday, lowest number first) then finished as ✓ rows, the first pending card on the page is always the hero (an optional card never above it: lifted into Today, or required first in each module), Friday's cards Unfinished on a Monday, no heading when neither day has a card, a date chip exactly on yesterday's cards, future / Hidden / other students' cards never counted, a card ticked "Keep in Today's activities" stays in Today after its date (pending after today's and yesterday's, done as a ✓ row, its date chip on; never before its date, Hidden or for other students; unticked = the old rule), the folds keep the old board order with each module's required cards first, the toast and the resume card follow caStartHereId, a deep link to a finished Today card leaves Completed shut, yesterday right across month, year and daylight-saving edges`);
+  if (!bad) ok(`${renders} runs of the real renderClassActivities (${EXPECT_RENDERS} x EN + ES, 7 through caToggleComplete / caFocusActivity) and 6 of caTodayWindow, ${asserts} assertions: every card dated today or yesterday in Today with no cap, pending first (required before optional, today before yesterday, lowest number first) then finished as ✓ rows, the first pending card on the page is always the hero (an optional card never above it: lifted into Today, or required first in each module), Friday's cards Unfinished on a Monday, no heading when neither day has a card, a date chip exactly on yesterday's cards, future / Hidden / other students' cards never counted, a card ticked "Keep in Today's activities" stays in Today after its date (pending after today's and yesterday's, done as a ✓ row that holds its slot, its date chip on; never before its date, Hidden or for other students; unticked = the old rule), the folds keep the old board order with each module's required cards first, the toast and the resume card follow caStartHereId, a deep link to a finished Today card leaves Completed shut, yesterday right across month, year and daylight-saving edges`);
 }
 
 /* 1eo. "KEEP IN TODAY'S ACTIVITIES" (Jonathan, 2026-11-16: "for the teacher

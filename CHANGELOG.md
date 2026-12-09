@@ -5,6 +5,10 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-09 — A kept activity stays in its place when you finish it
+
+- **In class, an activity your teacher keeps in "Today's activity" now stays in the same place after you mark it complete.** It shows its ✓ there, and your next activity is right after it. Before, it moved to the end of the group.
+
 ## 2026-12-09 — "La Bamba": the sections are named
 
 - **The "La Bamba" Play Along's sections are now Intro, Verse 1, Guitar solo, Verse 2 and Ending**, instead of Part 1 to 4, so you can jump to the solo or the second verse.
