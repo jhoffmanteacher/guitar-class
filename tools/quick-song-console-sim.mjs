@@ -195,6 +195,9 @@ async function runCases(root){
       `each reason by its own field: title (${wy.title.length}), artist (${wy.artist.length}), chart (${wy.text[0].slice(0, 46)}…)`);
     type(W, 'title', ''); type(W, 'artist', ''); type(W, 'text', 'G C\nwords');
     ok(W.run('tqsWhy(tqsDocOf())').title[0] === 'Type the song\'s title.', 'an empty title: "Type the song\'s title."');
+    type(W, 'title', '\u200b\u200b');
+    ok(/^The title has a hidden character/.test(W.run('tqsWhy(tqsDocOf())').title[0] || '') && /data-tqs-pub disabled/.test(W.run('tqsPageHtml()')), 'R2-9: a title of only zero-width spaces: the hidden-character reason by the title, Publish off');
+    type(W, 'title', '');
     m = W.mark(); await publish(W);
     ok(W.since(m).length === 0, 'a refused doc (no title) writes nothing');
     /* escaping */

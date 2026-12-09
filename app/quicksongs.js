@@ -71,6 +71,10 @@ const QS_NO_REC = Object.freeze({ id: 'no-recording', bytes: 1, sha256: '0'.repe
 const QS_CHORD_RE = /^[A-G](#|b)?(maj|min|m|dim|aug|sus|add|\+|°|ø|[0-9])*(\/[A-G](#|b)?)?$/;
 const QS_HEAD_RE = /^\[[^\[\]]{1,40}\]$/;
 const QS_CTRL_RE = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;
+/* Characters that draw nothing on their own (soft hyphen, zero-width space and joiners, word joiner, invisible operators,
+   byte-order mark): a title of only these looks blank on the Songs page (review 2, R2-9). Taken out only to test for
+   that; a title that has them beside real letters (an emoji family joined by U+200D) keeps them. */
+const QS_INVISIBLE_RE = /[\u00ad\u200b-\u200d\u2060-\u2064\ufeff]/g;
 const QS_BACK_SEC = 10;                        // Back 10 s, in seconds of the recording
 const QS_HAND_MS = 4000;                       // a scroll by hand this recent: the sheet does not follow
 const QS_START_RATE = 1;                       // every quick song opens on Normal (checks.mjs 1em pins it)
@@ -144,7 +148,7 @@ function quickSongCheck(id, doc){
   if(doc.v !== BS_FORMAT) return no(`format version ${JSON.stringify(doc.v)} is not one this site reads (${BS_FORMAT})`);
   /* QS_CTRL_RE as well as bsText's own test (R1-5): a mark that turns text right to left would reverse the site's own words
      beside the title and the artist ("— Chords and lyrics"), as it would the sheet's. */
-  if(!bsText(doc.title, 1, 120) || QS_CTRL_RE.test(doc.title)) no('the title is not 1 to 120 characters of plain text');
+  if(!bsText(doc.title, 1, 120) || QS_CTRL_RE.test(doc.title) || !doc.title.replace(QS_INVISIBLE_RE, '').trim()) no('the title is not 1 to 120 characters of plain text');
   else if(doc.title.indexOf(BS_SEP) >= 0) no('the title contains " — " (a long dash between spaces): the Songs page cuts names there');
   if(typeof doc.artist !== 'string' || doc.artist.length > 120 || BS_CTRL_RE.test(doc.artist) || QS_CTRL_RE.test(doc.artist)) no('the artist is not 0 to 120 characters of plain text');
   else if(doc.artist.indexOf(BS_SEP) >= 0) no('the artist contains " — " (a long dash between spaces)');

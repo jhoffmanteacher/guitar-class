@@ -336,6 +336,9 @@ async function runCases(files, pristine = files){
       { nm: 'a title with a right-to-left override (review R1-5)', doc: set(g(), d => { d.title = 'Bidi ' + ch(0x202e) + 'evil'; }), re: /the title is not 1 to 120/ },
       { nm: 'a title with a right-to-left mark (review R1-5)', doc: set(g(), d => { d.title = 'Mark' + ch(0x200f); }), re: /the title is not 1 to 120/ },
       { nm: 'an artist with a left-to-right isolate (review R1-5)', doc: set(g(), d => { d.artist = 'Band ' + ch(0x2066); }), re: /the artist is not 0 to 120/ },
+      { nm: 'a title of only a zero-width space (review 2, R2-9)', doc: set(g(), d => { d.title = ch(0x200b); }), re: /the title is not 1 to 120/ },
+      { nm: 'a title of only a byte-order mark, a zero-width joiner and spaces (review 2, R2-9)', doc: set(g(), d => { d.title = ' ' + ch(0xfeff) + ch(0x200d) + ' '; }), re: /the title is not 1 to 120/ },
+      { nm: 'a title of only soft hyphens and a word joiner (review 2, R2-9)', doc: set(g(), d => { d.title = ch(0xad) + ch(0x2060) + ch(0xad); }), re: /the title is not 1 to 120/ },
       { nm: 'a long artist', doc: set(g(), d => { d.artist = 'x'.repeat(121); }), re: /the artist is not 0 to 120/ },
       { nm: 'an artist that is not text', doc: set(g(), d => { d.artist = 5; }), re: /the artist is not 0 to 120/ },
       { nm: 'an artist with " — "', doc: set(g(), d => { d.artist = 'A — B'; }), re: /the artist contains " — "/ },
@@ -395,6 +398,10 @@ async function runCases(files, pristine = files){
       ['a recording with its gain and source', set(g(), d => { d.audio.gainDb = -1.5; d.audio.sourceSha256 = hex(9); })],
       ['savedAt beside the fields', set(g(), d => { d.savedAt = 1; })],
       ['a sheet of 40,000 characters', set(gn(), d => { d.song.text = (TEXT + '\n').repeat(400).slice(0, 40000); })],
+      /* Real titles (review 2, R2-9: only the invisible-only title is refused) */
+      ...['¿Quién Será?', '¡Ay Caramba!', 'Sinéad O’Connor', "Guns N' Roses", 'Mañana', 'Bad Bunny 🐰', 'Family ' + String.fromCodePoint(0x1f468) + ch(0x200d) + String.fromCodePoint(0x1f469) + ch(0x200d) + String.fromCodePoint(0x1f467) + ' Song',
+        String.fromCodePoint(0x1f468) + ch(0x200d) + String.fromCodePoint(0x1f469) + ch(0x200d) + String.fromCodePoint(0x1f467), ch(0x2764) + ch(0xfe0f) + ' Love', 'שלום', 'سلام', 'Zero' + ch(0x200b) + 'Width']
+        .map(t => [`the title ${J(t)}`, set(gn(), d => { d.title = t; })]),
     ];
     for (const [nm, doc] of GOOD_Q) { const why = P.run(`builtSongCheck('sb-quickgood01', ${J(doc)})`); ok(J(why) === '[]', `passes: ${nm}${why.length ? ': ' + why[0] : ''}`); }
     {
