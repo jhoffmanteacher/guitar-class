@@ -877,6 +877,7 @@ function teacherShortDate(d){
 function teacherActivityKindLabel(a){
   if(a.kind==='check') return 'Exit check';
   if(typeof caIsCard==='function' && caIsCard(a)) return 'Practice card';
+  if(a.view==='quick') return 'Quick song (chords and lyrics)';
   if(typeof caHasPaths==='function' && caHasPaths(a)) return 'Focus view, paths';
   return a.view==='focus' ? 'Focus view' : 'Step list';
 }

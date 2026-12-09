@@ -649,6 +649,9 @@ function renderTeacherActivityDetail(id){
   if(a.view==='focus') info.push(`<div class="ta-info">Focus view: students see one step at a time and open each after marking the one before done. <button type="button" class="tg-seg-btn ta-act-btn" data-ta-focus-toggle data-id="${escAttr(a.id)}">${taFocusPreviewOn[a.id]?'Show full list':'Preview as student'}</button></div>`);
   if(a.metronome) info.push(`<div class="ta-info">Metronome: opening this starts each student's Metro tool at ${escHtml(String(Number(a.metronome)))} BPM in 4/4 (not from a Copy link URL, and not in this preview).</div>`);
   if(isCard) info.push(`<div class="ta-info">Practice card: students see this one screen. It counts as done once every numbered check is ticked; Level up is extra. Ticks here are not saved.</div>`);
+  /* A quick song (view:'quick', app/quicksongs.js): the preview is the student's own view, qsViewHtml. */
+  const isQuick=a.view==='quick' && typeof qsViewHtml==='function';
+  if(isQuick) info.push(`<div class="ta-info">Quick song: students see this chord sheet${a.quick&&a.quick.audio?' and play the recording beside it':''}. It has no steps and is never marked done.</div>`);
   /* Practice card (view:'card'): the preview IS the student card —
      caCardBodyHtml() in app.js, the one body renderer both sides call (same
      shape as an exit check's caCheckBodyHtml), so it can't drift. The song
@@ -661,8 +664,9 @@ function renderTeacherActivityDetail(id){
   })();
   const preview=info.join('')
     +(a.intro?`<div class="coach-tip" style="margin:0 2px 16px">${escHtml(a.intro)}</div>`:'')
-    +(isCard?'':(typeof caKeySwitchHtml==='function'?caKeySwitchHtml(a):'')+(typeof caChordSwitchHtml==='function'?caChordSwitchHtml(a):''))
+    +(isCard||isQuick?'':(typeof caKeySwitchHtml==='function'?caKeySwitchHtml(a):'')+(typeof caChordSwitchHtml==='function'?caChordSwitchHtml(a):''))
     +(isCard ? caCardBodyHtml(a,{preview:true})
+      : isQuick ? qsViewHtml(a)
       : (a.view==='focus' && taFocusPreviewOn[a.id]) ? focusPreviewHtml()
       : (stepsHtml || '<div class="stu-empty">No steps on this activity yet.</div>'))
     +levelUp

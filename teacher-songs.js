@@ -72,7 +72,7 @@ function renderTeacherSongs(){
         +`<button class="tg-seg-btn" data-open-activity data-id="${escAttr(a.id)}">Preview</button>`
         +`<button class="tg-seg-btn" data-copy-activity-link data-id="${escAttr(a.id)}">Copy link</button>`
         /* A built song (an 'sb-' id, Manage → Built songs) stays on the Songs page: no move (Song builder, Part e later). */
-        +(isBuiltSongId(a.id) ? `<span class="t-songs-off" title="Built in the console (Manage → Built songs); it stays on the Songs page">Built song</span>` : `<button class="tg-seg-btn" data-set-song-place data-id="${escAttr(a.id)}" data-state="activities" title="Take this off the Songs page and put it back on the Class activities board — in its old slot if it had one, otherwise in Built">Move to Class activities</button>`)+`</span></div>`
+        +(isBuiltSongId(a.id) ? (a.view==='quick' ? `<span class="t-songs-off" title="A chord sheet typed as text (app/quicksongs.js), made in the console; it stays on the Songs page">Quick song</span>` : `<span class="t-songs-off" title="Built in the console (Manage → Built songs); it stays on the Songs page">Built song</span>`) : `<button class="tg-seg-btn" data-set-song-place data-id="${escAttr(a.id)}" data-state="activities" title="Take this off the Songs page and put it back on the Class activities board — in its old slot if it had one, otherwise in Built">Move to Class activities</button>`)+`</span></div>`
         +`</div>`;
     }).join('');
     box.innerHTML=intro+`<div class="t-songs">${rows}</div>`;

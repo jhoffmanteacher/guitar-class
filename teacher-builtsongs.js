@@ -83,11 +83,17 @@ let teacherBsProgress = '';
 let teacherBsNote = '';
 const teacherBsPicked = { json: null, mp3: null, pdf: null };
 
+/* app/quicksongs.js's two tests of a built song doc (a QUICK SONG; one with the no-recording mark, which names no
+   file), for the console parts. A page whose app parts are older than this console part has no quick songs: false. */
+function teacherQsDoc(d){ return typeof qsIsQuickDoc === 'function' && qsIsQuickDoc(d); }
+function teacherQsNoRec(d){ return typeof qsDocNoRec === 'function' && qsDocNoRec(d); }
+
 /* The built song whose audio (or lyrics sheet, song.sheet: sheet true) is `audioId`, for the Song files rows:
    { title, entry, sheet } or null. A sheet's entry is the one the site checks it against (app/builtsongs.js). */
 function teacherBsAudioOwner(audioId){
   if(!teacherBsSongs) return null;
   for(const [, s] of teacherBsSongs){
+    if(teacherQsNoRec(s.doc)) continue;   // a quick song with no recording names no file (QS_NO_REC, app/quicksongs.js)
     const a = s.doc && s.doc.audio, sh = s.doc && s.doc.song && s.doc.song.sheet;
     if(a && a.id === audioId && typeof a.bytes === 'number' && typeof a.sha256 === 'string')
       return { title: String(s.doc.title || ''), sheet: false, entry: { file: audioId + '.mp3', bytes: a.bytes, sha256: a.sha256, durationSec: a.durationSec } };
@@ -110,6 +116,7 @@ async function teacherBsAudioUsers(audioId){
   for(const id of ids){
     const snap = await db.collection('builtSongs').doc(id).get();
     const d = snap.exists ? snap.data() || {} : null;
+    if(d && teacherQsNoRec(d)) continue;   // a quick song's no-recording mark is no file (app/quicksongs.js)
     if(d && d.audio && d.audio.id === audioId) out.push({ id, title: String(d.title || id), sheet: false });
     else if(d && d.song && d.song.sheet && d.song.sheet.id === audioId) out.push({ id, title: String(d.title || id), sheet: true });
   }
@@ -119,16 +126,18 @@ function teacherBsVerdict(id, s){
   if(!s.doc) return { ok: false, text: 'the list names it, but its song is not in the database' };
   const why = builtSongCheck(id, s.doc);
   const a = s.doc.audio || {};
+  /* A quick song with no recording has no file to clash (app/quicksongs.js); the page leaves it out of the tests too (bsKeep). */
+  if(!why.length && teacherQsNoRec(s.doc)) return { ok: true, text: 'passes today’s checks' };
   if(!why.length && typeof SONG_FILES !== 'undefined' && Object.prototype.hasOwnProperty.call(SONG_FILES, a.id)) why.push(`its audio id ${a.id} is on the site's list of song files (the list wins)`);
   if(!why.length && teacherBsSongs) for(const [oid, o] of teacherBsSongs){
-    if(oid < id && o.doc && o.doc.audio && o.doc.audio.id === a.id && o.doc.audio.sha256 !== a.sha256){ why.push(`its audio id ${a.id} is ${oid}'s, with other bytes`); break; }
+    if(oid < id && o.doc && !teacherQsNoRec(o.doc) && o.doc.audio && o.doc.audio.id === a.id && o.doc.audio.sha256 !== a.sha256){ why.push(`its audio id ${a.id} is ${oid}'s, with other bytes`); break; }
   }
   return why.length ? { ok: false, text: why[0] + (why.length > 1 ? ` (and ${why.length - 1} more)` : '') } : { ok: true, text: 'passes today’s checks' };
 }
 function teacherBsRowHtml(id){
   const s = teacherBsSongs.get(id), d = s.doc || {}, v = teacherBsVerdict(id, s);
   return `<tr><td>${escHtml(String(d.title == null ? '—' : d.title))}</td><td>${escHtml(String(d.artist || ''))}</td>`
-    + `<td>${escHtml(teacherSfLen(d.audio && d.audio.durationSec))}</td><td>${d.song && d.song.sheet ? '<span title="Has a lyrics sheet: its card has a Chords / Lyrics switch">✓</span>' : '—'}</td><td>${escHtml(teacherBsVerText(s.ver))}</td><td>${escHtml(id)}</td>`
+    + `<td>${teacherQsNoRec(d) ? '<span title="A quick song with no recording">—</span>' : escHtml(teacherSfLen(d.audio && d.audio.durationSec))}</td><td>${d.song && d.song.sheet ? '<span title="Has a lyrics sheet: its card has a Chords / Lyrics switch">✓</span>' : '—'}</td><td>${escHtml(teacherBsVerText(s.ver))}</td><td>${escHtml(id)}</td>`
     + `<td>${v.ok ? '✓ ' : '✗ '}${escHtml(v.text)}</td>`
     + `<td><button type="button" class="tg-seg-btn t-act-danger" data-tbs-act="delete" data-tbs-id="${escAttr(id)}"${teacherBsBusy ? ' disabled' : ''} aria-label="Delete ${escAttr(String(d.title == null ? id : d.title))}">Delete…</button></td></tr>`;
 }
@@ -315,6 +324,8 @@ async function teacherBsImport(jsonFile, mp3File, pdfFile){
   const extra = Object.keys(f).filter(k => !['id', 'v', 'title', 'artist', 'audio', 'song'].includes(k));
   if(extra.length){ teacherBsRefuse(`the song file has field(s) a song does not take: ${extra.slice(0, 4).join(', ')}.`); return; }
   const id = f.id, doc = { v: f.v, title: f.title, artist: f.artist, audio: f.audio, song: f.song };
+  /* A quick song (song.kind 'sheet', app/quicksongs.js) is not imported here: it will be made on its own page. */
+  if(teacherQsDoc(doc)){ teacherBsRefuse('this is a quick song (a chord sheet as text). Import takes Play Along songs only.'); return; }
   const why = builtSongCheck(id, doc);
   if(why.length){ teacherBsRefuse(why[0] + (why.length > 1 ? ` (and ${why.length - 1} more)` : '') + '.'); return; }
   const a = doc.audio;

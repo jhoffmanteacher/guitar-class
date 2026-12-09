@@ -152,9 +152,11 @@ function sbPubVerdict(id, p){
   if(!p || !p.doc) return { ok: false, text: 'the list names it, but its song is not in the database' };
   const why = builtSongCheck(id, p.doc);
   const a = p.doc.audio || {};
+  /* A quick song with no recording has no file to clash (app/quicksongs.js); a student's page leaves it out of the tests too (bsKeep). */
+  if(!why.length && teacherQsNoRec(p.doc)) return { ok: true, text: 'passes today\'s checks' };
   if(!why.length && typeof SONG_FILES !== 'undefined' && Object.prototype.hasOwnProperty.call(SONG_FILES, a.id)) why.push(`its audio id ${a.id} is on the site's list of song files (the list wins)`);
   if(!why.length && sbPublished) for(const [oid, o] of sbPublished){
-    if(oid < id && o.doc && o.doc.audio && o.doc.audio.id === a.id && o.doc.audio.sha256 !== a.sha256){ why.push(`its audio id ${a.id} is ${oid}'s, with other bytes`); break; }
+    if(oid < id && o.doc && !teacherQsNoRec(o.doc) && o.doc.audio && o.doc.audio.id === a.id && o.doc.audio.sha256 !== a.sha256){ why.push(`its audio id ${a.id} is ${oid}'s, with other bytes`); break; }
   }
   return why.length ? { ok: false, text: why[0] + (why.length > 1 ? ` (and ${why.length - 1} more)` : '') } : { ok: true, text: 'passes today\'s checks' };
 }
@@ -428,6 +430,7 @@ async function sbListDrop(id){
   return had;
 }
 async function sbUnpublish(){
+  if(sbQuickGuard()) return;   // a quick song has no draft to keep (app/quicksongs.js): Delete only, for now
   const id = sbSel, p = sbPublished && sbPublished.get(id), cur = sbDraft(), own = cur && !cur.stale ? cur : null;
   /* An imported song has no draft (or a stale one): one is rebuilt from the published doc and saved first,
      so nothing is thrown away. */
@@ -475,7 +478,7 @@ async function sbDeleteSong(){
   const id = sbSel, d = sbDraft(), p = sbPublished && sbPublished.get(id);
   if(sbBusy || !p) return;
   const title = String(p.title || '').trim();
-  const typed = prompt(`Delete "${title}"? It comes off the Songs page for every student, and ${d ? 'the draft (chart, beat) and ' : ''}its recording${p.doc && p.doc.song && p.doc.song.sheet ? ' and lyrics sheet' : ''} are deleted from the class database. Students' counts of opening it stay. This cannot be undone; ${d ? 'Unpublish keeps everything. ' : ''}Type the title to delete it:`, '');
+  const typed = prompt(`Delete "${title}"? It comes off the Songs page for every student, and ${teacherQsNoRec(p.doc) ? 'it is' : `${d ? 'the draft (chart, beat) and ' : ''}its recording${p.doc && p.doc.song && p.doc.song.sheet ? ' and lyrics sheet' : ''} are`} deleted from the class database. Students' counts of opening it stay. This cannot be undone; ${d ? 'Unpublish keeps everything. ' : ''}Type the title to delete it:`, '');
   if(typed === null) return;
   if(String(typed).trim() !== title){ sbNote = `Nothing was deleted: what you typed is not "${title}".`; teacherSbPaint(); return; }
   const gen = sbViewGen, want = sbBaseFor(id, d), was = p.doc ? sbCanon(sbPubNorm(p.doc)) : null;
@@ -501,7 +504,7 @@ async function sbDeleteSong(){
     });
     sbPublished.delete(id); sbEditing.delete(id);
     if(d) sbDrafts.delete(id);
-    const ids = [...new Set([p.doc && p.doc.audio && p.doc.audio.id, d && d.audio && d.audio.id,
+    const ids = [...new Set([p.doc && !teacherQsNoRec(p.doc) && p.doc.audio && p.doc.audio.id, d && d.audio && d.audio.id,
       p.doc && p.doc.song && p.doc.song.sheet && p.doc.song.sheet.id, d && d.sheet && d.sheet.id].filter(Boolean))];   // its recordings and its lyrics sheet
     for(const a of ids) await sbDeleteAudio(a, null);
     sbMemFor(null); sbSel = null;
@@ -517,6 +520,7 @@ async function sbDeleteSong(){
 
 /* ── An imported song's draft, rebuilt from its builtSongs doc (see the header) ── */
 function sbDraftFromDoc(id, p){
+  if(teacherQsDoc(p.doc)) throw new Error('a quick song has no Song builder draft');   // every caller asks sbQuickGuard first
   const doc = p.doc, s = doc.song, lv = s.level;
   const sections = s.sections.map(x => ({ name: x.name, label: bsSectionLabel(x, 'en'), n: x.n || null, bars: s.bars.slice(x.from - 1, x.from - 1 + x.bars),
     lyrics: Array.isArray(x.lyrics) ? x.lyrics.map(l => ({ text: l.text, bars: l.bars })) : null, copied: false }));
@@ -534,6 +538,7 @@ function sbDraftFromDoc(id, p){
 /* The draft of the selected published song: its own, or one rebuilt from the published doc and saved (also in place of
    a stale draft: that draft's own levelled copy is then deleted unless a listed song plays it). */
 async function sbEnsureDraft(id){
+  if(sbQuickGuard(id)) return null;
   const have = sbDrafts && sbDrafts.get(id);
   if(have && !have.stale) return have;
   const p = sbPublished && sbPublished.get(id);
@@ -577,7 +582,7 @@ async function sbCopyBytes(a, gen){
   return songFileReadPieces(db, a.id, { bytes: a.bytes, sha256: a.sha256 }, f => { sbProgress = `Reading the mp3… ${Math.floor(f * 100)}%`; const el = document.querySelector('[data-sb-status]'); if(el){ el.hidden = false; el.textContent = sbProgress; } }, () => sbStopped(gen));
 }
 async function sbExport(which){
-  if(sbBusy) return;
+  if(sbBusy || (which === 'pub' && sbQuickGuard())) return;
   const id = sbSel, d = sbDraft(), p = sbPublished && sbPublished.get(id);
   const doc = which === 'pub' ? p && p.doc : sbDocOf(d);
   if(!doc){ sbNote = 'Nothing to export yet: the song needs its levelled copy, a beat and a chart.'; teacherSbPaint(); return; }
@@ -615,7 +620,33 @@ async function sbExport(which){
 const SB_EXPORT_HINT = 'Two downloads: the song file (.json) and its levelled .mp3, a pair Manage → Built songs imports as they are; a song with a lyrics sheet gives its .pdf too. Reading the mp3 counts as one song download this month, unless it is loaded in this tab already, and the sheet as one more. Your browser may ask once to allow several downloads.';
 
 /* ── A published song's page ── */
+/* A quick song (song.kind 'sheet', app/quicksongs.js) on the list: never a draft, Edit, Unpublish, Export or Lyrics
+   sheet (each assumes a chart); its own page comes in stage 2. Until then: what it is, today's checks, Delete. */
+function sbQuickGuard(id){
+  const p = sbPublished && sbPublished.get(id == null ? sbSel : id);
+  if(!p || !teacherQsDoc(p.doc)) return false;
+  sbNote = 'This is a quick song (a chord sheet as text): the Song builder cannot open it. Delete takes it off.';
+  teacherSbPaint();
+  return true;
+}
+function sbQuickPubHtml(id, p){
+  const doc = p.doc, off = sbBusy ? ' disabled' : '', verdict = sbPubVerdict(id, p), s = doc.song || {}, a = doc.audio || {};
+  const lines = typeof s.text === 'string' ? qsLines(s.text) : [];
+  const chords = typeof s.text === 'string' ? qsChordNames(s.text) : [];
+  const rec = !qsIsNoRec(a);
+  return `<div class="ta-dhead"><div class="ta-meta">Song builder · Published · ${escHtml(teacherBsVerText(p.ver))} · on the Songs page</div><div class="ta-title-row"><h2 class="ta-title">${escHtml(p.title)} <span class="ta-title-id">${escHtml(p.artist)}</span></h2><div class="ta-actions"><button type="button" class="tg-seg-btn ta-act-btn t-act-danger" data-sb-act="delete-song"${off}>Delete…</button></div></div></div>`
+    + sbStatusHtml()
+    + `<dl class="sb-kv sb-pubkv">
+        <dt>Where</dt><dd>Songs page · More Play Along songs, for every student <span class="sb-hint">(Hidden in the Songs view takes it off for now)</span></dd>
+        <dt>Kind</dt><dd>Quick song: a chord sheet as text${rec ? ', with its recording' : ', no recording'}</dd>
+        <dt>Recording</dt><dd>${rec ? `${escHtml(sbLen(a.durationSec))} · ${escHtml(sbMb(a.bytes))} behind the school sign-in${Array.isArray(s.times) ? ' · chords marked as it plays' : ''}` : 'None'}</dd>
+        <dt>Sheet</dt><dd>${lines.length} line${lines.length === 1 ? '' : 's'} · ${escHtml(chords.slice(0, 24).join(' '))}${chords.length > 24 ? ' …' : ''}</dd>
+        <dt>Today's checks</dt><dd>${verdict.ok ? '<span class="sb-ok">✓</span> ' : '<span class="sb-bad">✗</span> '}${escHtml(verdict.text)}${verdict.ok ? '' : ' <span class="sb-hint">(students\' pages leave it out)</span>'}</dd>
+      </dl>`
+    + `<p class="sb-note">A quick song is not built in these seven steps, so the builder does not open it. Preview it in the Songs view. Delete removes the song${rec ? ' and its recording' : ''}.</p>`;
+}
 function sbPublishedHtml(id){
+  if(sbPublished.get(id) && teacherQsDoc(sbPublished.get(id).doc)) return sbQuickPubHtml(id, sbPublished.get(id));
   const p = sbPublished.get(id), d = sbDrafts ? sbDrafts.get(id) || null : null, doc = p.doc;
   const off = sbBusy ? ' disabled' : '', verdict = sbPubVerdict(id, p), changed = d && sbPubChanged(d, p);
   /* An imported song (no draft, or a stale one) is opened by Edit and Unpublish through a draft rebuilt from

@@ -267,7 +267,7 @@ function sbListHtml(){
       const v = typeof sbPubVerdict === 'function' ? sbPubVerdict(r.id, r.p) : { ok: true };
       const changed = r.kind === 'draft' && typeof sbPubChanged === 'function' && sbPubChanged(r.d, r.p);
       tags = '<span class="ta-tag ta-tag-sched">Published</span>' + (changed ? '<span class="ta-tag ta-tag-warn">Changes not published</span>' : '')
-        + (v.ok ? '' : '<span class="ta-tag ta-tag-warn">Fails today\'s checks</span>') + (r.kind === 'pub' ? '<span class="ta-tag ta-tag-off">Imported</span>' : '');
+        + (v.ok ? '' : '<span class="ta-tag ta-tag-warn">Fails today\'s checks</span>') + (r.kind === 'pub' ? (teacherQsDoc(r.p.doc) ? '<span class="ta-tag ta-tag-off">Quick</span>' : '<span class="ta-tag ta-tag-off">Imported</span>') : '');   // a quick song (app/quicksongs.js)
       sub = `On the Songs page · ${escHtml(teacherBsVerText(r.p.ver))}`;
     }
     else {
