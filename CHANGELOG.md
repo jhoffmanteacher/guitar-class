@@ -5,6 +5,10 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-09 — "La Bamba": the sections are named
+
+- **The "La Bamba" Play Along's sections are now Intro, Verse 1, Guitar solo, Verse 2 and Ending**, instead of Part 1 to 4, so you can jump to the solo or the second verse.
+
 ## 2026-12-08 — The site stays where you are, and Back works
 
 - **The site still opens on In class when you first come to it.** Once you move to another page (Modules, Songs, My progress), refreshing the page keeps you there instead of sending you back to In class.
