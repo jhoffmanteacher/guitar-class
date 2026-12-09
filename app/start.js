@@ -137,6 +137,10 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         // demand): a reload cuts it off between two kinds of data. And one that stopped, until its result is closed: a
         // reload drops the "failed at …" the teacher is reading. Both within SW_RELOAD_MAX_WAIT.
         if (typeof trm !== 'undefined' && trm && (trm.phase === 'running' || (trm.phase === 'done' && trm.result && !trm.result.ok))) return 'delete';
+        // The console's quick song page (teacher-quicksong.js, a console part) with changes not published, or its Publish
+        // or Delete writing: a reload loses the page (its only copy) or cuts the write between the recording and the
+        // song, and the page's own beforeunload question would stop the reload half-way. Within SW_RELOAD_MAX_WAIT.
+        if (typeof tqs !== 'undefined' && tqs && typeof tqsDirty === 'function' && (tqsDirty() || (typeof TQS_WRITES !== 'undefined' && typeof sbBusy !== 'undefined' && TQS_WRITES.includes(sbBusy)))) return 'quicksong';
         // Echo, Spot the mistake and Record mine part-way: an Echo phrase playing or an Echo
         // game on screen, a Spot game on screen, a Record mine take made, played or kept on an open card. The tests are
         // cardGamesBusy's (app/save.js; the sign-in read's redraw asks it a narrower question). Bounded by SW_RELOAD_MAX_WAIT.

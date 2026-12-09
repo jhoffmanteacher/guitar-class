@@ -988,6 +988,9 @@ let _signOutBusy = false;        // a second click during the bounded wait is no
 let _authUserSwapped = false;    // another tab signed a different student in — this page is already reloading as them
 async function signOut(anyway){
   if(_signOutBusy) return;
+  /* The console's quick song page (teacher-quicksong.js, a console part: typeof) with changes not published asks
+     BEFORE anything is signed out, and "stay" leaves everything as it was. Never on a student's page. */
+  if(IS_TEACHER_MODE && typeof tqsLeaveOk === 'function' && !tqsLeaveOk()) return;
   _signOutBusy = true;
   _signOutReloading = true;
   /* A write already in flight empties the dirty set, so flushSave() alone

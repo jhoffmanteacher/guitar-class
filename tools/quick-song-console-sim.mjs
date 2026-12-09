@@ -31,6 +31,7 @@
      builtSongs/, builtSongsMeta/list, songFiles/ (and its pieces) and songFilesUsage/. */
 import { mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
+import vm from 'node:vm';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { makeConsole, makeDb, fileOf, SRC, SRC_SEC, LEVELLED, sha, TS, putCopy } from './sb-world.mjs';
@@ -92,6 +93,14 @@ function fakePdfjs(pages){
 }
 const pdfFile = (name, key) => { const b = new TextEncoder().encode(key.padEnd(12, ' ') + '\n%PDF-1.4 made up'); return { name, size: b.length, type: 'application/pdf', arrayBuffer: async () => b.slice().buffer }; };
 const words = (lines) => lines.flatMap(([y, parts]) => parts.map(([x, s]) => ({ s, x, y, w: s.length * 6, h: 10 })));
+
+/* A function's text from a site file: from `head` to its matching close brace ('' when not found). */
+function cutFn(src, head){
+  const i = src.indexOf(head);
+  let j = i < 0 ? -1 : src.indexOf('{', i + head.length - 1), depth = 0;
+  for(; j >= 0 && j < src.length; j++){ if(src[j] === '{') depth++; else if(src[j] === '}'){ depth--; if(!depth) break; } }
+  return i >= 0 && j > i && j < src.length ? src.slice(head.startsWith('const ') ? i + head.length : i, j + 1) : '';
+}
 
 async function runCases(root){
   const out = [];
@@ -457,6 +466,62 @@ async function runCases(root){
     const on = pv();
     ok(W.run('tqs && tqs.id') === id && /data-tqs-pvnorec/.test(off) && /Pick the mp3 again to hear it here\./.test(off) && !/data-tqs-pvnorec/.test(on),
       'R2-8: the stored recording not on this tab\'s list: the preview says so in one line; listed: no line');
+    done(W);
+  }
+
+  /* 12. Review 2, R2-5: app/boot.js's signOut, cut out and run on this console: with changes not published it asks
+     BEFORE anything is signed out, and "stay" signs nothing out and keeps the page. On a student's page
+     (IS_TEACHER_MODE false) it never asks; without the console part (no tqsLeaveOk) it never asks. */
+  {
+    const boot = readFileSync(join(root, 'app', 'boot.js'), 'utf8'), fn = cutFn(boot, 'async function signOut(anyway){');
+    const stubs = (teacher) => `var IS_TEACHER_MODE = ${teacher}; var _signOutBusy = false, _signOutReloading = false, _authUserSwapped = false, currentUser = { uid: 'made-up' };
+      var __outs = 0, __reloads = 0; var auth = { signOut: async () => { __outs++; } }; async function flushBeforeLeaving(){ return true; } function showUnsavedNotice(){}
+      location.reload = () => { __reloads++; }; var __signOut = ${fn ? fn.replace(/^async function signOut/, 'async function') : 'null'};`;
+    const W = await world(root);
+    W.run(stubs(true));
+    await newSong(W, 'Sign Out Song', '', CHART);
+    W.C.box.confirmAnswer = false;
+    const n0 = W.C.box.confirms.length;
+    await W.run('__signOut()');
+    const stayed = W.C.box.confirms.length === n0 + 1 && /^Leave this quick song\? It is not published/.test(W.C.box.confirms.at(-1)) && W.run('__outs') === 0 && W.run('__reloads') === 0 && !W.run('_signOutBusy') && W.run('tqs') !== null;
+    W.C.box.confirmAnswer = true;
+    await W.run('__signOut()');
+    const left = W.C.box.confirms.length === n0 + 2 && W.run('__outs') === 1 && W.run('__reloads') === 1 && W.run('tqs') === null;
+    ok(!!fn && stayed && left, `R2-5: Sign out with a quick song not published asks first: "stay" signs nothing out and keeps the page (${stayed}); OK signs out once (${left})`);
+    const S = await world(root);
+    S.run(stubs(false));
+    await newSong(S, 'Student Page', '', CHART);
+    const s0 = S.C.box.confirms.length;
+    await S.run('__signOut()');
+    const B = vm.createContext({ sessionStorage: { clear(){} }, location: {} });
+    vm.runInContext(stubs(true).replace(/location\.reload = /, 'location.reload = '), B);
+    await vm.runInContext('__signOut()', B);
+    ok(S.C.box.confirms.length === s0 && S.run('__outs') === 1 && S.run('__reloads') === 1 && vm.runInContext('__outs + __reloads', B) === 2,
+      'R2-5: IS_TEACHER_MODE false: Sign out never asks (signed out at once); no console part loaded (no tqsLeaveOk): signed out at once');
+    done(W); done(S);
+  }
+
+  /* 13. Review 2, R2-6: app/start.js's busyReason, cut out and run on this console: the update reload waits while the
+     quick song page has changes not published, or while its Publish writes; not on a clean page. */
+  {
+    const start = readFileSync(join(root, 'app', 'start.js'), 'utf8'), body = cutFn(start, 'const busyReason = () => ');
+    const W = await world(root);
+    W.run(`var recState = {}, shuffleDrills = {}, deckDrills = {}, earDrills = {}, powerNames = {}, ecRuns = {}, ncLive = false, chcLive = false, pcState = null; function cardGamesBusy(){ return null; }
+      var anyValue = (obj, fn) => Object.keys(obj || {}).some(k => obj[k] && fn(obj[k]));
+      var __busy = ${body ? '() => ' + body : '() => "not found"'};`);
+    const B = () => { try { return W.run('__busy()'); } catch(e) { return 'threw: ' + e.message; } };
+    const seen = [['no page', B(), null]];
+    click(W, 'quick-new'); await settle(W.C); seen.push(['an empty page', B(), null]);
+    type(W, 'title', 'Reload Song'); type(W, 'text', CHART); seen.push(['typed, not published', B(), 'quicksong']);
+    let rel = null; const tx0 = W.F.db.runTransaction;
+    W.F.db.runTransaction = fn => new Promise(res => { rel = () => { W.F.db.runTransaction = tx0; res(tx0(fn)); }; });
+    click(W, 'tqs-publish'); await W.C.quiesce();
+    seen.push(['Publish writing', W.run('sbBusy') === 'publish' ? B() : 'not writing', 'quicksong']);
+    rel(); await settle(W.C);
+    seen.push(['published', W.run('tqs.listed') ? B() : 'not published', null]);
+    type(W, 'text', CHART_NORM + '\nC\nmore'); seen.push(['an edit not published', B(), 'quicksong']);
+    const good = seen.filter(([, got, want]) => got === want);
+    ok(!!body && good.length === seen.length, `R2-6: the update reload waits for the quick song page only while it has changes or writes (${good.length} of ${seen.length}): ${seen.map(([l, g]) => l + ' → ' + J(g)).join(', ')}`);
     done(W);
   }
 
