@@ -118,6 +118,15 @@ How Windows works (Jonathan, 2026-11-19: "shift work to windows"):
 
 Update this block whenever an item opens or closes.
 
+**Open 2026-12-09: quick songs** (Jonathan: a song typed as a chord sheet, with its recording; design, decisions and
+stages: `song-quick-build/design.md` in the Claude project, not in this repo). **Stage 1, the reader**, is the new part
+`app/quicksongs.js` (a `builtSongs/{id}` doc whose `song.kind` is `'sheet'`; the view and its player; the console's
+lists and preview read it). Nothing writes a quick song yet, so with none in the database students see nothing new
+(`node tools/quick-songs-sim.mjs --old <ref>` proves the page before). Proof in a browser: `node
+tools/quick-song-shots.mjs --shots <dir>`; the smoke's `quickSongWalk` clicks the controls and reloads. Next: stage 2,
+the console page that makes one (`teacher-quicksong.js`); then stage 3, `times` filled by listening at Publish. The
+stage-2 CHANGELOG entry is written in the stage-1 details file (`song-quick-build/stage1-details.md`).
+
 **Done 2026-11-27: the accessibility scan's ratchet is ON** (`A11Y_RATCHET = true`, `tools/smoke.mjs`; Jonathan's
 call of 2026-11-24, run by the scheduled cloud routine). Read: 35 more GitHub a11y runs (0 new signatures; W26 has the
 counts), 102 since 2026-11-19. Proof: a planted unlabeled `<button>` in a scratch copy → `smoke.mjs --en-only --only
