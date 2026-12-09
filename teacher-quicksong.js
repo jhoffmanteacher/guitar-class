@@ -124,7 +124,9 @@ function tqsDocOf(){
 function tqsDirty(){
   if(!tqs) return false;
   if(tqs.unpub) return true;
-  if(tqs.start != null && sbCanon(tqsDocOf()) !== tqs.start) return true;
+  /* Against the doc sealed when the page was made (a song request's title included), so a page nothing was typed in is
+     clean; the fields themselves only for a page that was never sealed. */
+  if(tqs.start != null) return sbCanon(tqsDocOf()) !== tqs.start;
   return !tqs.listed && !!(String(tqs.title).trim() || String(tqs.artist).trim() || String(tqs.text).trim() || tqs.rec);
 }
 /* Started at all (a field typed in, a chart, a file picked): the reasons show from then on, not on an empty page, nor on

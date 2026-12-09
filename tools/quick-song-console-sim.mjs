@@ -220,6 +220,17 @@ async function runCases(root){
     W.run("teacherView = 'songrequests'");
     W.run("tqsStartFromRequest('  A Made Up Request  ')"); await settle(W.C);
     ok(W.run('teacherView') === 'songbuilder' && W.run('tqs.title') === 'A Made Up Request' && W.run('tqs.artist') === '' && W.run('sbSel') === W.run('tqs.id'), 'a song request\'s "Quick song": the Song builder on a new quick song with the title filled in');
+    {
+      const n0 = W.C.box.confirms.length;
+      W.run("setTeacherView('songs')");
+      const quiet = W.run('teacherView') === 'songs' && W.C.box.confirms.length === n0 && W.run('tqs') === null;
+      W.run("teacherView = 'songrequests'"); W.run("tqsStartFromRequest('Another Made Up Request')"); await settle(W.C);
+      type(W, 'artist', 'Somebody'); W.C.box.confirmAnswer = false;
+      W.run("setTeacherView('songs')");
+      const asked = W.run('teacherView') === 'songbuilder' && W.C.box.confirms.length === n0 + 1 && W.run('tqs') !== null;
+      W.C.box.confirmAnswer = true;
+      ok(quiet && asked, `R2-4: a page opened from a song request is left without a question when nothing was typed (${quiet}), and asks once something is (${asked})`);
+    }
     done(W);
   }
 
