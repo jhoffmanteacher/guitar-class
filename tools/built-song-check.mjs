@@ -36,7 +36,7 @@ export function loadBuiltSongs(root = HERE){
     addEventListener(){}, matchMedia: () => ({ matches: false, addEventListener(){} }) };
   ctx.window = ctx; ctx.globalThis = ctx;
   vm.createContext(ctx);
-  for (const f of ['i18n.js', 'app/songfiles.js', 'app/builtsongs.js']) vm.runInContext(readFileSync(join(root, f), 'utf8'), ctx, { filename: f });
+  for (const f of ['i18n.js', 'app/songfiles.js', 'app/builtsongs.js', 'app/quicksongs.js']) vm.runInContext(readFileSync(join(root, f), 'utf8'), ctx, { filename: f });
   return {
     check: (id, doc) => vm.runInContext('builtSongCheck', ctx)(id, doc),
     expand: (id, doc) => vm.runInContext('builtSongExpand', ctx)(id, doc),

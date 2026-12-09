@@ -141,12 +141,13 @@ function makePage(files, shared = {}){
     getBoundingClientRect(){ return { top: 0, left: 0, width: 0, height: 0, bottom: 0, right: 0 }; },
   });
   const storage = () => ({ _d: {}, getItem(k){ return this._d[k] ?? null; }, setItem(k, v){ this._d[k] = String(v); }, removeItem(k){ delete this._d[k]; }, clear(){ this._d = {}; } });
+  const docListeners = {};   // what the page's load hung on the document (tools/quick-songs-sim.mjs fires the hidden-tab handler)
   const ctx = {
     console: { log(){}, warn(){}, error(){}, info(){} },
     document: { documentElement: el(), head: el(), body: el(), getElementById(){ return null; }, querySelector(){ return null; }, querySelectorAll(){ return []; },
-      createElement(){ return el(); }, createDocumentFragment(){ return el(); }, addEventListener(){}, removeEventListener(){}, fonts: { ready: Promise.resolve() }, hidden: false, visibilityState: 'visible' },
+      createElement(){ return el(); }, createDocumentFragment(){ return el(); }, addEventListener(t, f){ (docListeners[t] = docListeners[t] || []).push(f); }, removeEventListener(){}, fonts: { ready: Promise.resolve() }, hidden: false, visibilityState: 'visible' },
     localStorage: storage(), sessionStorage: storage(),
-    location: { hostname: 'localhost', href: 'http://localhost/', pathname: '/', search: '', hash: '', reload(){} },
+    location: { hostname: 'localhost', href: 'http://localhost/', pathname: '/', search: shared.search || '', hash: '', reload(){} },   // search '?teacher': a console page (IS_TEACHER_MODE)
     history: { scrollRestoration: 'auto', replaceState(){}, pushState(){} },
     navigator: { userAgent: 'node', language: 'en', onLine: true },
     setTimeout, clearTimeout, setInterval: () => 0, clearInterval(){},
@@ -172,7 +173,7 @@ function makePage(files, shared = {}){
   ctx.__fdb = F.db;
   run(`ensureDb = async () => __fdb; window.__logs = []; SITE_ERRORS.report = (k, e) => { __logs.push(String(e && e.message)); };
        window.__repaints = 0; const __rsp = refreshSongsPlayAlong; refreshSongsPlayAlong = function(){ __repaints++; return __rsp.apply(this, arguments); };`);
-  return { ctx, run, F, signIn: (uid = 'stub-uid-1') => run(`currentUser = { uid: ${JSON.stringify(uid)}, email: 'test0@example.org', displayName: 'Test 0' }`), signOut: () => run('currentUser = null') };
+  return { ctx, run, F, docListeners, signIn: (uid = 'stub-uid-1') => run(`currentUser = { uid: ${JSON.stringify(uid)}, email: 'test0@example.org', displayName: 'Test 0' }`), signOut: () => run('currentUser = null') };
 }
 
 /* The fixtures with made-up audio: { id, doc } each, audio id '<id>-<sha10>'. */
@@ -685,4 +686,7 @@ async function main(){
   }
   return bad;
 }
-process.exit(await main());
+/* tools/quick-songs-sim.mjs runs the same pages (2026-12-09): the harness is shared, and the cases run only when this
+   file is the one started. */
+export { siteFiles, makeFirestore, makeIdb, makePage, goodSongs, publish, settle, hex };
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exit(await main());

@@ -271,6 +271,7 @@ function makeConsole(consoleSrc, store){
     + 'const MODULE_MANIFEST = []; const CLASS_OPEN_THROUGH = 1;\nfunction __setDb(x){ db = x; }', box, { filename: 'prelude' });
   vm.runInContext(read('app/songfiles.js'), box, { filename: 'app/songfiles.js' });
   vm.runInContext(read('app/builtsongs.js'), box, { filename: 'app/builtsongs.js' });   // the validator and bsListOf the console's Import uses
+  vm.runInContext(read('app/quicksongs.js'), box, { filename: 'app/quicksongs.js' });   // and the quick songs' half of it (the console's Import refuses one)
   // The sim's own list: whatever the site ships on SONG_FILES is cleared, so a real entry never changes a case (review B3).
   vm.runInContext('for (const k of Object.keys(SONG_FILES)) delete SONG_FILES[k];', box);
   vm.runInContext(consoleSrc, box, { filename: 'teacher.js (all parts)' });

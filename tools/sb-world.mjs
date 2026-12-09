@@ -21,7 +21,7 @@
      4. sbOnsetEnv (pure) is remembered per record (the same made-up tone gives the same envelope); each call still
         gets a fresh object, so nothing one console adds to it (E.track) reaches another.
    Everything else is the site's own code, unmodified: every teacher-*.js part (siteParts('teacher.js')),
-   app/songfiles.js and app/builtsongs.js, i18n.js and guitar-diagrams.js, with app/boot.js's escHtml / escAttr.
+   app/songfiles.js, app/builtsongs.js and app/quicksongs.js, i18n.js and guitar-diagrams.js, with app/boot.js's escHtml / escAttr.
    The page is inert, as in the sim (painting runs into one element whose innerHTML is counted); document-level
    listeners (the Beat step's pointerdown drag and meter clicks) are KEPT, so a loop can dispatch to them.
    Made-up data only ("Test 0"); no network. */
@@ -280,7 +280,7 @@ export function makeConsole(root, opts = {}){
   const esc = ['escAttr', 'escHtml'].map(n => (BOOT.match(new RegExp(`^const ${n} = .*$`, 'm')) || [''])[0]).join('\n');
   vm.runInContext(esc + '\nlet db = null; let firebaseReady = true; async function ensureDb(){ return db; }\n'
     + 'const MODULE_MANIFEST = []; const CLASS_OPEN_THROUGH = 1;\nfunction __setDb(x){ db = x; }', box, { filename: 'prelude' });
-  for(const f of ['i18n.js', 'guitar-diagrams.js', 'app/songfiles.js', 'app/builtsongs.js']) vm.runInContext(read(f), box, { filename: f });
+  for(const f of ['i18n.js', 'guitar-diagrams.js', 'app/songfiles.js', 'app/builtsongs.js', 'app/quicksongs.js']) vm.runInContext(read(f), box, { filename: f });
   for(const f of siteParts('teacher.js', root)) vm.runInContext(read(f), box, { filename: f });
   const run = code => vm.runInContext(code, box);
   if(opts.db) run('__setDb')(opts.db);

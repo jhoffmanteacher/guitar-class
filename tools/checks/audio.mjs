@@ -876,14 +876,14 @@ async function checkBackingLoudness() {
        path becomes the device copy and a public one comes back unchanged;
      - every place a player is about to load a file asks songFileNeedsLoad()
        first: snipToggle, snipSetTier, twinPark (app/snippets.js), pcStart,
-       pcRetrack (app/cards.js);
-       snipToggle, snipSetTier, pcStart and pcRetrack hand the wait to
+       pcRetrack (app/cards.js), qsPlay (app/quicksongs.js, 2026-12-09);
+       snipToggle, snipSetTier, pcStart, pcRetrack and qsPlay hand the wait to
        songFileWaitThen();
      - (2026-12-03) EVERY snippetSrc() call in the site scripts asks
        songFileNeedsLoad() in its own function before it sets a src, is
        twinPark's path argument, or is on SNIP_SRC_ELSEWHERE with the
        function that asks for it (the count of calls pinned);
-     - snipStop() and pcStop() call songFileCancelWait() as their FIRST
+     - snipStop(), pcStop() and qsStop() call songFileCancelWait() as their FIRST
        statement, so every stop path (stopCardAudio, stopAllDemoAudio,
        playSequence, a card leaving the screen) also cancels a song still
        loading, whatever early return is added later (review B minor 1);
@@ -1003,12 +1003,12 @@ function checkSongFilesLoader() {
     for (const l of ((r.stdout || '') + (r.stderr || '')).trim().split('\n').filter(l => /✗|Error/.test(l)).slice(0, 8)) console.log(`${C.dim}      ${l}${C.reset}`);
   } else if (+m[1] !== SONG_FILES_SIM_PIN || +m[2] !== 0) fail(`song-files-sim ran ${m[1]} cases (${m[2]} failed); pinned at ${SONG_FILES_SIM_PIN}. If you changed the simulation on purpose, re-pin SONG_FILES_SIM_PIN (never lower it to hide a deleted case)`);
   const read = f => { try { return readFileSync(join(ROOT, f), 'utf8'); } catch { return ''; } };
-  const sf = stripJsComments(read('app/songfiles.js')), sn = stripJsComments(read('app/snippets.js')), cd = stripJsComments(read('app/cards.js'));
+  const sf = stripJsComments(read('app/songfiles.js')), sn = stripJsComments(read('app/snippets.js')), cd = stripJsComments(read('app/cards.js')), qs = stripJsComments(read('app/quicksongs.js'));
   if (!/const SONG_FILES_MONTH_LIMIT = 6 \* 1024 \* 1024 \* 1024;/.test(sf)) fail('app/songfiles.js: SONG_FILES_MONTH_LIMIT is not 6 GiB (6 * 1024 * 1024 * 1024; Jonathan, 2026-11-13). A change is his call: re-pin here with his words');
   const body = (src, name) => { const d = topLevelFunctionDecls(src).find(x => x.name === name); return d ? functionBodyAt(src, d.index) : ''; };
   const ss = body(sn, 'snippetSrc');
   if ((ss.match(/return songFileSrc\(/g) || []).length !== 2 || /return (?!songFileSrc\()/.test(ss)) fail('app/snippets.js: snippetSrc() must return BOTH its paths through songFileSrc(...) (a private path becomes the device copy; a public one is unchanged)');
-  for (const [file, src, name, wait] of [['app/snippets.js', sn, 'snipToggle', true], ['app/snippets.js', sn, 'snipSetTier', true], ['app/snippets.js', sn, 'twinPark', false], ['app/cards.js', cd, 'pcStart', true], ['app/cards.js', cd, 'pcRetrack', true]]) {
+  for (const [file, src, name, wait] of [['app/snippets.js', sn, 'snipToggle', true], ['app/snippets.js', sn, 'snipSetTier', true], ['app/snippets.js', sn, 'twinPark', false], ['app/cards.js', cd, 'pcStart', true], ['app/cards.js', cd, 'pcRetrack', true], ['app/quicksongs.js', qs, 'qsPlay', true]]) {
     const b = body(src, name);
     if (!b) { fail(`${file}: no ${name}()`); continue; }
     const i = b.indexOf('songFileNeedsLoad('), j = b.search(/\.src = /);
@@ -1075,7 +1075,7 @@ function checkSongFilesLoader() {
     for (const c of e.callers) if (!seen.has(c)) fail(`SNIP_SRC_ELSEWHERE lists ${c}() as a caller of ${e.fn}(), but it no longer names it: take it out of callers`);
   }
   if (snipCalls !== SNIP_SRC_CALLS_PIN) fail(`read ${snipCalls} snippetSrc() calls in ${siteJs.length} site scripts; pinned at ${SNIP_SRC_CALLS_PIN}. A new call is checked above; then re-pin (never lower it to hide one this check stopped reading)`);
-  for (const [file, src, name] of [['app/snippets.js', sn, 'snipStop'], ['app/cards.js', cd, 'pcStop']]) {
+  for (const [file, src, name] of [['app/snippets.js', sn, 'snipStop'], ['app/cards.js', cd, 'pcStop'], ['app/quicksongs.js', qs, 'qsStop']]) {
     const b = body(src, name);
     const first = (b.slice(b.indexOf('{') + 1).trim().match(/^[^;]*;/) || [''])[0];
     if (first !== 'songFileCancelWait();') fail(`${file}: ${name}()'s first statement must be songFileCancelWait(); (found ${JSON.stringify(first.slice(0, 60))}), so every stop also cancels a song still loading`);
@@ -1167,7 +1167,7 @@ function checkSongFilesLoader() {
   if (!/const h = typeof window !== 'undefined' && window\.SONG_FILE_HOST;\s*if\(h\) return \{ user: h\.user\(\) \|\| null, db: \(\) => h\.db\(\) \};/.test(sf)) fail('app/songfiles.js songFileHost() no longer takes a page\'s own window.SONG_FILE_HOST (the Song Journey pages)');
   const html = read('index.html'), a = html.indexOf('src="app/songfiles.js"'), b2 = html.indexOf('src="app/snippets.js"');
   if (a < 0 || b2 < 0 || a > b2) fail('index.html must load app/songfiles.js before app/snippets.js');
-  if (!bad) ok(`song-files-sim: ${m[1]} cases pass (pinned ${SONG_FILES_SIM_PIN}); the limit is 6 GiB; snippetSrc maps both paths; 5 player sites ask songFileNeedsLoad() first; ${snipCalls} snippetSrc() calls (pinned): ${snipAsk} ask in their own function, ${snipTwin} through twinPark, ${elseUsed.size} listed with the function that asks (their ${callerRefs} mentions all from their listed callers); snipStop and pcStop open with songFileCancelWait(); ${nClose} close paths cancel a waiting song (pinned); songfiles.js loads before snippets.js; ${jpPages} Song Journey pages load songfiles.js before journey.js, ${jpPrivate} private data-audio* path${jpPrivate === 1 ? '' : 's'} (switched ids only, nothing private elsewhere under tabs/); the Journey player's src, wait and 7 stop hooks pinned`);
+  if (!bad) ok(`song-files-sim: ${m[1]} cases pass (pinned ${SONG_FILES_SIM_PIN}); the limit is 6 GiB; snippetSrc maps both paths; 6 player sites ask songFileNeedsLoad() first; ${snipCalls} snippetSrc() calls (pinned): ${snipAsk} ask in their own function, ${snipTwin} through twinPark, ${elseUsed.size} listed with the function that asks (their ${callerRefs} mentions all from their listed callers); snipStop, pcStop and qsStop open with songFileCancelWait(); ${nClose} close paths cancel a waiting song (pinned); songfiles.js loads before snippets.js; ${jpPages} Song Journey pages load songfiles.js before journey.js, ${jpPrivate} private data-audio* path${jpPrivate === 1 ? '' : 's'} (switched ids only, nothing private elsewhere under tabs/); the Journey player's src, wait and 7 stop hooks pinned`);
 }
 
 /* ════════════════════════════════════════════════════════════════════
@@ -1280,11 +1280,25 @@ function checkSongBuilder() {
    with no srcSlow renders the four stops 0.65 / 0.85 / 0.9 / 1, all on the one
    file (data-slow stays empty), opening on 0.85; and index.html loads
    app/builtsongs.js right after app/snippets.js.
+   QUICK SONGS (2026-12-09, app/quicksongs.js: a chord sheet typed as text,
+   with its recording when it has one; a built song doc with song.kind
+   'sheet'): RUN by tools/quick-songs-sim.mjs (Node, a few seconds): with no
+   quick song the page is byte for byte the page before quick songs (its
+   state, the Songs list, every card in both languages); made-up quick
+   songs merge, list, open and leave; one bad doc per refusal; an old page
+   refuses them without throwing; the player on a virtual clock; the
+   console. Its case count is pinned (QUICK_SONGS_SIM_PIN); `--breaks` (not
+   run here) plants 36 faults; `--old <ref>` proves the page before quick
+   songs is the site at <ref>. EXECUTED here in the 0b render context: a
+   quick song opens on Normal (QS_START_RATE 1) with the one-file stops, and
+   its line rules are app/cards-sheet.js's (QS_CHORD_RE, QS_HEAD_RE); and
+   index.html loads app/quicksongs.js right after app/builtsongs.js.
    ════════════════════════════════════════════════════════════════════ */
+const QUICK_SONGS_SIM_PIN = 195;   // 2026-12-09, quick songs stage 1 (the reader): 1 old page, 6 equal, 35 merge, 35 view, 58 refused, 8 passing, 3 old, 3 lines, 34 player, 12 console
 const BUILT_SONGS_SIM_PIN = 181;   // 180 -> 181 (2026-12-03, ca-77, ca-78, ca-79): the one-file coded cards (ONE_FILE_CODED_CARDS) keep the one-file stops; the two-file case counts 32 (ca-76 added). 178 -> 180 (2026-11-25, review round 1 core R1-6): the list store handle closed on the late, blocked and throw paths. 171 -> 178 (2026-11-23, "Date added"): the day of savedAt on the activity, none without one, the doc format unchanged, kept offline and from the device copy with no doc read, an older copy read again once and not twice, a later merge that learns the day; 163 -> 171 (2026-11-20, song.capo): the capo checked (6 bad values), named first in both directions lines, chords drawn as written and sounding higher, no capo line without one, the short line (8); 148 -> 163 (2026-11-18, private chord sheets P3): song.sheet checked, expanded to a loose Lyrics view, its pdf entry handed to the loader, its id clashes refused (9 cases), and 6 broken sheet docs refused alone; 2026-11-14, Song builder Part a2: 14 zero, 63 merge and directions, 44 refused, 27 store, deep-link and tab-return cases (136 -> 139: the 15-minute tab-return throttle; -> 148, review round 1: Object.prototype names, the lyric cap, the directions line)
 const ONE_FILE_STOPS = '0.65,0.85,0.9,1', ONE_FILE_OPEN = '1';   // Jonathan, 2026-11-20: every play-along opens on Normal, 1× (was 0.85, 2026-11-14)
 function checkBuiltSongs(ctx) {
-  head('1em. Built songs: the merge is run (0 songs changes nothing; fixtures, refusals, device copy); the one-file stops are pinned');
+  head('1em. Built songs and quick songs: the merge is run (0 songs changes nothing; fixtures, refusals, device copy); the one-file stops are pinned');
   let bad = 0;
   const fail = m => { err('1em: ' + m); TALLY.problems++; bad++; };
   const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'built-songs-sim.mjs')], { encoding: 'utf8', timeout: 180000 });
@@ -1313,7 +1327,27 @@ function checkBuiltSongs(ctx) {
   }
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   if (!/<script defer src="app\/snippets\.js"><\/script>\s*<script defer src="app\/builtsongs\.js"><\/script>/.test(html)) fail('index.html must load app/builtsongs.js right after app/snippets.js');
-  if (!bad) ok(`built-songs-sim: ${m[1]} cases pass (pinned ${BUILT_SONGS_SIM_PIN}); a one-file track's stops are ${stops}, opening on ${ONE_FILE_OPEN} (executed); app/builtsongs.js loads right after app/snippets.js`);
+  /* QUICK SONGS (see the header) */
+  const q = spawnSync(process.execPath, [join(ROOT, 'tools', 'quick-songs-sim.mjs')], { encoding: 'utf8', timeout: 180000 });
+  const qm = /quick-songs-sim: (\d+) cases, (\d+) failed/.exec(q.stdout || '');
+  if (q.status !== 0 || !qm) {
+    fail('tools/quick-songs-sim.mjs failed (exit ' + q.status + ')' + (q.error ? ': ' + q.error.message : ''));
+    for (const l of ((q.stdout || '') + (q.stderr || '')).trim().split('\n').filter(l => /✗|Error/.test(l)).slice(0, 8)) console.log(`${C.dim}      ${l}${C.reset}`);
+  } else if (+qm[1] !== QUICK_SONGS_SIM_PIN || +qm[2] !== 0) fail(`quick-songs-sim ran ${qm[1]} cases (${qm[2]} failed); pinned at ${QUICK_SONGS_SIM_PIN}. If you changed the simulation on purpose, re-pin QUICK_SONGS_SIM_PIN (never lower it to hide a deleted case)`);
+  let qs = null;
+  if (ctx) {
+    try { qs = vm.runInContext(`({ start: QS_START_RATE, rates: JSON.stringify(qsRates()), chord: QS_CHORD_RE.source === PC_SHEET_CHORD_RE.source && QS_CHORD_RE.flags === PC_SHEET_CHORD_RE.flags,
+      head: QS_HEAD_RE.source === PC_SHEET_HEAD_RE.source && QS_HEAD_RE.flags === PC_SHEET_HEAD_RE.flags, max: QS_MAX_TEXT === SHEET_EDIT_MAX,
+      open: (/<div class="qs" data-id="sb-probe0001" data-rate="([^"]+)"/.exec(qsViewHtml(quickSongExpand('sb-probe0001', { v: 1, title: 'Probe', artist: '', audio: { id: 'probe-x', bytes: 9, sha256: '${'a'.repeat(64)}', durationSec: 9, centsOff: 0 }, song: { kind: 'sheet', text: 'G C' } }).activity)) || [])[1] })`, ctx); }
+    catch (e) { fail('the quick song probe would not run: ' + e.message); }
+  }
+  if (qs) {
+    if (qs.start !== 1 || qs.open !== '1') fail(`a quick song opens at ${qs.start} (QS_START_RATE) and its view at ${qs.open}; pinned 1, Normal (Jonathan, 2026-11-20: every play-along opens on Normal)`);
+    if (qs.rates !== JSON.stringify(ONE_FILE_STOPS.split(',').map(Number))) fail(`a quick song's speeds are ${qs.rates}; pinned the one-file stops ${ONE_FILE_STOPS}`);
+    if (!qs.chord || !qs.head || !qs.max) fail('app/quicksongs.js: QS_CHORD_RE, QS_HEAD_RE and QS_MAX_TEXT must be app/cards-sheet.js\'s PC_SHEET_CHORD_RE, PC_SHEET_HEAD_RE and app/sheet-text.js\'s SHEET_EDIT_MAX (a sheet would read one way here and another in the console)');
+  }
+  if (!/<script defer src="app\/builtsongs\.js"><\/script>\s*<script defer src="app\/quicksongs\.js"><\/script>/.test(html)) fail('index.html must load app/quicksongs.js right after app/builtsongs.js');
+  if (!bad) ok(`built-songs-sim: ${m[1]} cases pass (pinned ${BUILT_SONGS_SIM_PIN}); a one-file track's stops are ${stops}, opening on ${ONE_FILE_OPEN} (executed); app/builtsongs.js loads right after app/snippets.js; quick-songs-sim: ${qm[1]} cases pass (pinned ${QUICK_SONGS_SIM_PIN}); a quick song opens on Normal with the one-file stops, its line rules app/cards-sheet.js's (executed); app/quicksongs.js loads right after app/builtsongs.js`);
 }
 
 export { audioInfo, newTally, privateNote, constTableEntry, checkBackingSnippets, checkSiteMadeClick, checkSongFiles,

@@ -296,6 +296,7 @@ function makeConsole(consoleSrc, F){
   for(const f of ['i18n.js', 'guitar-diagrams.js']) vm.runInContext(read(f), box, { filename: f });   // the section names' words and the chord shapes (Part c)
   vm.runInContext(read('app/songfiles.js'), box, { filename: 'app/songfiles.js' });
   vm.runInContext(read('app/builtsongs.js'), box, { filename: 'app/builtsongs.js' });
+  vm.runInContext(read('app/quicksongs.js'), box, { filename: 'app/quicksongs.js' });   // the quick songs' half of the validator (app/builtsongs.js dispatches to it)
   vm.runInContext(consoleSrc, box, { filename: 'teacher.js (all parts)' });
   vm.runInContext('__setDb', box)(F.db);
   const run = code => vm.runInContext(code, box);

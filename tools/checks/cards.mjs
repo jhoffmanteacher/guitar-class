@@ -257,6 +257,8 @@ function checkPracticeCards(ctx) {
   for (const fn of ['stopCardAudio', 'playSequence', 'renderClassActivities']) {
     const b = body(appSrc, fn);
     if (b === null || !/\bpcStop\(\)/.test(b)) flag(`app.js: ${fn}() must call pcStop() beside snipStop() — a practice card's song would keep playing under other sound`);
+    /* 2026-12-09: a quick song's recording (app/quicksongs.js) is stopped by the same three. */
+    if (b === null || !/\bqsStop\(\)/.test(b)) flag(`app.js: ${fn}() must call qsStop() beside pcStop() — a quick song's recording would keep playing under other sound`);
   }
   /* THE LEAD (app/cards.js, 2026-11-16): every highlight PC_LEAD before the HEARD beat. Pinned by running the page's
      own functions: the default with no ?snipcal=1&lead= override, the cursor's shift from the decoder at two rates,
