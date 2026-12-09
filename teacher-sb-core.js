@@ -287,7 +287,7 @@ function sbListHtml(){
   const body = !sbDrafts ? `<div class="ta-list-empty">${escHtml(sbReadErr || 'Loading…')}</div>`
     : rows.length ? rows.map(rowHtml).join('')
     : all.length ? '<div class="ta-list-empty">No song matches.</div>'
-    : '<div class="ta-list-empty">No songs built yet. Start one with <b>New song</b>: you need the mp3.</div>';
+    : '<div class="ta-list-empty">No songs built yet. Start one with <b>New song</b> (you need the mp3), or a <b>Quick song</b>: the chords over the words, with the mp3 if you have it.</div>';
   return `<aside class="ta-list"><div class="ta-list-head"><div class="ta-list-top"><span class="ta-list-title" role="heading" aria-level="3">Song builder</span>`
     + `<span class="sb-newbtns"><button type="button" class="tg-seg-btn ta-board-btn" data-sb-act="new"${off}>+ New song</button><button type="button" class="tg-seg-btn ta-board-btn" data-sb-act="quick-new"${off} title="A chord sheet as text, with its recording if you have one: one page">+ Quick song</button></span></div>`
     + (typeof sbHealthHtml === 'function' ? sbHealthHtml() : '')

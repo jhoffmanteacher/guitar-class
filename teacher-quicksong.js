@@ -64,7 +64,7 @@ let tqsUnloadBound = false;
 /* ── The page's state ── */
 function tqsBlank(id){
   return { id, title: '', artist: '', text: '', rec: null, base: null, baseDoc: null, start: null, listed: false, unpub: false,
-    pubVer: 0, mine: new Set(), done: '', recNote: '', recBad: false, textNote: '', pdfReading: false, moved: false };
+    pubVer: 0, mine: new Set(), done: '', recNote: '', recBad: false, textNote: '', pdfReading: false, moved: false, touched: false };
 }
 /* A fresh 'sb-' id that no published song or builder draft has. */
 function tqsNewId(){
@@ -126,8 +126,9 @@ function tqsDirty(){
   if(tqs.start != null && sbCanon(tqsDocOf()) !== tqs.start) return true;
   return !tqs.listed && !!(String(tqs.title).trim() || String(tqs.artist).trim() || String(tqs.text).trim() || tqs.rec);
 }
-/* Started at all (a field typed in, a file picked): the reasons show from then on, not on an empty page. */
-function tqsStarted(){ return !!(tqs && (tqs.listed || tqs.unpub || String(tqs.title).trim() || String(tqs.artist).trim() || String(tqs.text).trim() || tqs.rec)); }
+/* Started at all (a field typed in, a chart, a file picked): the reasons show from then on, not on an empty page, nor on
+   one whose only title came from a song request. */
+function tqsStarted(){ return !!(tqs && (tqs.touched || tqs.listed || tqs.unpub || String(tqs.text).trim() || tqs.rec)); }
 
 /* ── Every reason Publish is off, by field, in plain words ── */
 function tqsPlain(m, doc){
@@ -203,8 +204,8 @@ function tqsPageHtml(){
     + `<div class="sb-field tqs-chart"><label for="tqs-text">The chart</label>`
     + `<div class="sb-hint tqs-hint-top">Paste the chords over the words. A line with only chord names is a chord line; a line like [Chorus] is a heading.</div>`
     + `<textarea id="tqs-text" class="sb-pastebox tqs-paste" data-tqs-field="text" spellcheck="false" autocomplete="off" placeholder="${escAttr('[Verse 1]\nG             D\nWords under the chords, the way the sheet looks\nEm            C\nThe next line of words')}"${off}>${escHtml(tqs.text)}</textarea>`
-    + `<div class="sb-row tqs-pdfrow"><label class="sb-btn small sb-filebtn">Read a pdf<input type="file" accept=".pdf,application/pdf" data-tqs-pdf${off}></label><span class="sb-hint">A pdf saved from Chordario or a web page: its text goes into the box.</span></div>`
-    + (tqs.textNote ? `<div class="tqs-note" role="status">${escHtml(tqs.textNote)}</div>` : '')
+    + `<div class="sb-row tqs-pdfrow"><label class="sb-btn small tqs-pdfbtn">Read a pdf…<input type="file" accept=".pdf,application/pdf" data-tqs-pdf${off}></label><span class="sb-hint">A pdf saved from Chordario or a web page: its text goes into the box.</span></div>`
+    + (tqs.textNote ? `<div class="tqs-note" role="status" data-tqs-textnote>${escHtml(tqs.textNote)}</div>` : '')
     + why('text') + `</div>`
     + `<div class="sb-field tqs-rec"><div class="sb-h">The recording <span class="tqs-opt">(optional)</span></div>${recBox}`
     + `<label class="sb-drop"><input type="file" accept=".mp3,audio/mpeg" data-tqs-mp3${off}><span><b>${rec ? 'Pick another mp3' : 'Pick the mp3'}</b> (up to 6 minutes)</span></label>`
@@ -389,7 +390,9 @@ function tqsInput(e){
   if(!tqs || !t || typeof t.matches !== 'function' || !t.matches('[data-tqs-field]')) return false;
   const f = t.dataset.tqsField;
   if(f !== 'title' && f !== 'artist' && f !== 'text') return true;
-  tqs[f] = t.value;
+  tqs[f] = t.value; tqs.touched = true;
+  /* A line about the box's last pdf is about text that is being changed now. */
+  if(f === 'text' && tqs.textNote){ tqs.textNote = ''; const n = document.querySelector('[data-tqs-textnote]'); if(n) n.remove(); }
   if(tqs.done){ tqs.done = ''; const d = document.querySelector('[data-tqs-done]'); if(d) d.remove(); }
   tqsRefresh();
   return true;
@@ -576,7 +579,7 @@ async function tqsPublish(){
     const pubDoc = JSON.parse(JSON.stringify(doc));
     if(!sbPublished) sbPublished = new Map();
     sbPublished.set(id, { title: doc.title, artist: doc.artist, ver, audioId: doc.audio.id, doc: pubDoc, at: Date.now() });
-    me.listed = true; me.unpub = false; me.pubVer = ver; me.baseDoc = JSON.parse(JSON.stringify(doc)); me.base = sbCanon(doc); me.start = me.base;
+    me.listed = true; me.unpub = false; me.pubVer = ver; me.recNote = ''; me.recBad = false; me.textNote = ''; me.baseDoc = JSON.parse(JSON.stringify(doc)); me.base = sbCanon(doc); me.start = me.base;
     /* 3. What the song no longer names: its old recording, and any this tab stored and did not publish. */
     const drop = new Set(me.mine);
     if(prev) drop.add(prev);

@@ -1747,7 +1747,9 @@ body.rail-collapsed .rail-tools .tool-popup{
    "+" buttons share the list's head; a reason sits under its own field in red; the preview is the student's view
    (app/quicksongs.js) in a box that scrolls by itself, so Publish stays near and the view's bar sticks to the box's
    top (not under the console header: see the R1-4 rule below). */
-.sb-root .sb-newbtns{display:inline-flex;gap:var(--sp-6);flex-wrap:wrap;justify-content:flex-end}
+.sb-root .ta-list-top:has(.sb-newbtns){flex-wrap:wrap}
+.sb-root .ta-list-top:has(.sb-newbtns) .ta-list-title{white-space:nowrap}
+.sb-root .sb-newbtns{display:inline-flex;gap:var(--sp-6);flex-wrap:wrap}
 .sb-root .sb-quicknote{margin-top:var(--sp-12)}
 .sb-root .tqs{display:flex;flex-direction:column;gap:var(--sp-12);min-width:0}
 .sb-root .tqs-lead{margin:0}
@@ -1760,6 +1762,10 @@ body.rail-collapsed .rail-tools .tool-popup{
 .sb-root .tqs-hint-top{margin:0 0 var(--sp-6)}
 .sb-root .tqs-paste{height:240px;font-size:var(--fs-13)}
 .sb-root .tqs-pdfrow{margin-top:var(--sp-6)}
+.sb-root .tqs-pdfbtn{position:relative;cursor:pointer}
+.sb-root .tqs-pdfbtn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.sb-root .tqs-pdfbtn:focus-within{outline:2px solid var(--purple-accent);outline-offset:2px}
+.sb-root .tqs-paste::placeholder{color:var(--text3)}
 .sb-root .tqs-rec .sb-file{margin-bottom:var(--sp-4)}
 .sb-root .tqs-rec .sb-drop{margin-top:var(--sp-6)}
 .sb-root .tqs-recflag{margin-top:var(--sp-8)}
