@@ -5,6 +5,11 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-09 — Quick songs: a song's chords and words on one page
+
+- **More of the songs you ask for can now go on Songs → More Play Along songs, faster.** Some open as a chord sheet: the chords over the words, the way a song sheet looks. Long lines scroll sideways inside the sheet, so every chord stays over its word.
+- When the song has its recording, a bar at the top stays on screen while you scroll: Play, Back 10 s, the place in the song, and Slowest, Slower, Slow and Normal. It opens on Normal. A song with no recording is the sheet alone.
+
 ## 2026-12-09 — A kept activity stays in its place when you finish it
 
 - **In class, an activity your teacher keeps in "Today's activity" now stays in the same place after you mark it complete.** It shows its ✓ there, and your next activity is right after it. Before, it moved to the end of the group.

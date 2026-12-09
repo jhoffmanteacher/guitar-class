@@ -153,6 +153,11 @@ Moved from CLAUDE.md "Where the code lives" (2026-11-26).
     (`app/cards-sheet.js`) against the song's card, refused with a reason when it does not line up; Add stores the pdf
     through the Song files writer and writes `song.sheet` in one transaction. Also `node
     tools/song-files-console-sim.mjs`.
+  - `teacher-quicksong.js` (the Quick song page, 2026-12-09): writes only `builtSongs/{id}`, `builtSongsMeta/list`,
+    `songFiles/{id}` (and its pieces) and `songFilesUsage/{month}`; Publish only when `quickSongCheck` returns [] on the
+    exact doc, ONE transaction; the reserved `QS_NO_REC` id is never uploaded or deleted. After any change `node
+    tools/quick-song-console-sim.mjs` and `--breaks` (1en pins it); a change to the page or its CSS also `node
+    tools/quick-song-console-shots.mjs --shots <dir>` (headless Chrome).
 - `teacher-sheets.js` (Manage → Lyric sheets, 2026-12-07: a play-along's lyric sheet edited as text, `sheetEdits/{id}`;
   the card draws it through `app/sheet-text.js`): `node tools/sheet-edit-smoke.mjs` (headless Chrome) and `node
   tools/sheet-text-test.mjs`; a rules change also `tools/sheet-edits-rules-test.mjs --breaks` on the emulator.
