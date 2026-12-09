@@ -18,7 +18,8 @@
    a pdf with no text said plainly; a record off pitch refused; a record levelled (the status line while it runs);
    Publish (the stub holds the song, the list and the recording's pieces); the list's "Quick" tag; an edit; the
    preview's bar sticking inside its box; R1-4: in the console's Songs view the quick song's bar sticks UNDER the
-   console header, never over it; a song request's "Quick song" button; then the STUDENT page on the same store: the
+   console header, never over it; a reason for no field drawn just above the Publish button (review 2, R2-3); a song
+   request's "Quick song" button (its page clean until something is typed: review 2, R2-4); then the STUDENT page on the same store: the
    song on Songs → More Play Along songs, opened, playing. No page error; the wall (no request leaves 127.0.0.1, no
    Firebase app starts). Exit 0 when every check passes; 1 a check failed; 2 could not run. At most two headless-Chrome
    runs at a time (tools/chrome-wall.mjs). Not part of checks.mjs (Chrome). */
@@ -286,6 +287,15 @@ async function main(){
       `the record levelled: ${rec.a && rec.a.id}, ${rec.a && rec.a.gainDb} dB, ${rec.a && rec.a.centsOff} cents; the preview has the bar; Publish on ("${rec.line}")`);
     await scrollTo('.tqs-rec'); await shot('08-ready-to-publish');
     await scrollTo('.tqs-pubrow', 'end'); await shot('09-ready-publish-button');
+    /* Review 2, R2-3: a reason that belongs to no field (here the id made a song in the site's code, for a moment) is
+       drawn just above the Publish button, whose words point above it. */
+    await js(`window.CLASS_ACTIVITIES.push({ id: tqs.id }); tqsRefresh(); true`);
+    const gen = await js(`(() => { const g = document.querySelector('[data-tqs-why="general"]'), b = document.querySelector('[data-tqs-pub]');
+      return { shown: !!g && !g.hidden, text: g ? g.textContent : '', gBottom: g ? Math.round(g.getBoundingClientRect().bottom) : 0, bTop: Math.round(b.getBoundingClientRect().top), off: b.disabled, line: document.querySelector('[data-tqs-pubwhy]').textContent }; })()`);
+    await scrollTo('.tqs-pubrow', 'end'); await shot('09b-general-reason-above-publish');
+    await js(`(() => { const l = window.CLASS_ACTIVITIES; for (let i = l.length - 1; i >= 0; i--) if (l[i] && l[i].id === tqs.id && !l[i].quick) l.splice(i, 1); tqsRefresh(); return true; })()`);
+    ok(gen.shown && gen.off && gen.gBottom <= gen.bTop && /marked above/.test(gen.line) && !(await js(`document.querySelector('[data-tqs-pub]').disabled`)),
+      `R2-3: a reason for no field sits above the Publish button (reason ends at ${gen.gBottom}, button at ${gen.bTop}; "${gen.line}"); taken away, Publish is on again`);
 
     /* Publish */
     const w0 = await js(`__writes.length`);
@@ -343,6 +353,10 @@ async function main(){
       const rq = await js(`({ title: document.querySelector('[data-tqs-field="title"]').value, artist: document.querySelector('[data-tqs-field="artist"]').value, id: tqs.id })`);
       ok(rq.title === 'A Made-Up Request' && rq.artist === '' && rq.id !== id, `a song request's "Quick song": a new quick song with the request's title ("${rq.title}"; a request has no artist)`);
       await js(`window.scrollTo(0, 0); true`); await shot('15-from-a-song-request');
+      /* Review 2, R2-4: nothing typed yet, so nothing to lose; typed in, the page has changes (used below). */
+      const clean = await js(`!tqsDirty()`);
+      await typeInto('[data-tqs-field="artist"]', 'A Made-Up Band');
+      ok(clean && await js(`tqsDirty()`), `the request's quick song: clean until something is typed (${clean}), then it has changes`);
     } else ok(false, 'the Song requests view shows a "Quick song" button on the made-up request');
     ok(await noSideways(), 'no sideways scroll on the console at 1366x657');
     const cErr = errs.filter(e => !NOISE.test(e));
@@ -355,7 +369,7 @@ async function main(){
       for (const [p, d] of __store) { if (/^builtSongs\\/|^builtSongsMeta\\/list$/.test(p) || /^songFiles\\/[^/]+$/.test(p)) docs.push([p, plain(d)]); else if (/^songFiles\\/[^/]+\\/pieces\\//.test(p)) pieces.push([p, d.i, b64(d.data.toUint8Array())]); }
       return { docs, pieces }; })()`);
     const e0 = errs.length;
-    ok(await js(`tqsDirty()`), 'the request\'s quick song is not published: the page counts it as unsaved');
+    ok(await js(`tqsDirty()`), 'the request\'s quick song, typed in and not published: the page counts it as unsaved');
     await page.send('Page.navigate', { url: `http://127.0.0.1:${port}/index.html` });
     await waitFor(`typeof devBypass === 'function' && typeof builtSongsSync === 'function' && document.readyState === 'complete'`, 20000);
     await js(`(() => { try { localStorage.clear(); } catch (e) {} return true; })()`);
