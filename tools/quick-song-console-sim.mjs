@@ -18,13 +18,14 @@
      CRLF, CR, tabs, the spaces at line ends; quickSongCheck passes on the stored doc); an edit (a later edit number);
      a recording added (the levelled copy uploaded BEFORE the transaction, id <song id>-<8 hex>; nothing written while
      it levels); the recording replaced (the old copy deleted after); removed (deleted after, the song back on the
-     no-recording mark); Unpublish (one transaction: the list and the song's delete), then Publish again (an edit number
-     past the old one); Delete… (the typed title; a wrong title deletes nothing); two songs in a row ("+ Another quick
+     no-recording mark); Delete… (the typed title; a wrong title deletes nothing), and no other path on the page deletes
+     the song (every button it draws, and the old "tqs-unpublish" route, which is gone: review 2, R2-11); two songs in a row ("+ Another quick
      song"); a song request's title. A refused doc (no chord line, a hidden character, an empty title) writes nothing
      and names its field; a record more than 10 cents off is refused in the builder's words; a failed upload writes no
      song; a transaction that loses a race keeps the other tab's list entry; another tab's change to the published
      song refuses (nothing written) and the page says so. Leaving with changes not published asks (OK and Cancel,
-     setTeacherView too); an unpublished page left deletes its recording. A published song's chord times are kept only
+     setTeacherView too); a page never published, left, deletes the copy it uploaded; a published page left keeps the
+     song's recording. A published song's chord times are kept only
      while its text and recording are the same, and the page says why when they go. Escaping. The reserved
      no-recording id is never written or deleted (a direct tqsDeleteRec('no-recording') too), and no write ever leaves
      builtSongs/, builtSongsMeta/list, songFiles/ (and its pieces) and songFilesUsage/. */
@@ -98,7 +99,7 @@ async function runCases(root){
   const allWrites = [];
   const done = W => { allWrites.push(...W.F.st.writes); ok(W.F.st.violations.length === 0, `the rules' shapes: every write passes (${W.F.st.violations.slice(0, 2).join('; ') || 'no violation'})`); };
 
-  /* 1. A new song, no recording; an edit; a recording added, replaced, removed; Unpublish; Publish again; Delete… */
+  /* 1. A new song, no recording; an edit; a recording added, replaced, removed; Delete… */
   {
     const W = await world(root);
     const id = await newSong(W, '  Made Up Song  ', ' Nobody Real ', 'Just some words with no chords at all');
@@ -153,13 +154,6 @@ async function runCases(root){
     ok(J(w5.slice(2)) === J(delCopy(idB, LEVELLED.B)) && sameSet(w5.slice(0, 2), ['set builtSongs/' + id, 'set builtSongsMeta/list']) && J(doc(W, id).audio) === J(W.run('QS_NO_REC')),
       'the recording removed: the song back on the no-recording mark, its copy deleted after the transaction');
     ok(/open now keep the old version, or lose its sound, until they reload\.$/.test(W.C.box.confirms.at(-1)), 'R2-2: the recording removed: the question says students with the song open lose its sound');
-    /* unpublish, then publish again */
-    const vBefore = list(W)[id];
-    m = W.mark(); click(W, 'tqs-unpublish'); await settle(W.C);
-    ok(sameSet(W.since(m), ['set builtSongsMeta/list', 'del builtSongs/' + id]) && !(id in list(W)) && W.run('tqs.unpub') && W.run('tqsDirty()') && /Unpublished: only on this page/.test(W.run('tqsPageHtml()')),
-      'Unpublish: one transaction, the list without it and the song deleted; the page keeps it (unpublished, counted as unsaved)');
-    m = W.mark(); await publish(W);
-    ok(sameSet(W.since(m), ['set builtSongs/' + id, 'set builtSongsMeta/list']) && list(W)[id] > vBefore && W.run('tqs.listed'), `Publish after Unpublish puts it back with a later edit number (${vBefore} -> ${list(W)[id]})`);
     /* Delete…: a wrong title deletes nothing; the typed title deletes the song */
     W.C.box.promptAnswer = 'Not the title';
     m = W.mark(); click(W, 'tqs-delete'); await settle(W.C);
@@ -262,8 +256,6 @@ async function runCases(root){
     m = W.mark(); await publish(W);
     ok(W.since(m).length === 0 && W.run('tqs.moved') && /changed, published, unpublished or deleted in another tab/.test(W.run('sbNote')) && /Load what is saved now/.test(W.run('tqsPageHtml()')),
       'another tab changed the published song: nothing written, the page says so and offers what is saved now');
-    m = W.mark(); click(W, 'tqs-unpublish'); await settle(W.C);
-    ok(W.since(m).length === 0 && id in list(W), 'Unpublish over another tab\'s change: nothing changed');
     click(W, 'tqs-reload'); await settle(W.C);
     W.run(`sbSel = null; sbOpen(${J(id)})`); await settle(W.C);
     ok(W.run('tqs && tqs.title') === 'Changed Elsewhere' && !W.run('tqsDirty()'), 'Load what is saved now: the page made again from the store');
@@ -275,7 +267,7 @@ async function runCases(root){
     done(W);
   }
 
-  /* 4. A published song with chord times (made up); an unpublished page left; the reserved id */
+  /* 4. A published song with chord times (made up); a changed page left; the reserved id */
   {
     const W = await world(root);
     const id = 'sb-timedsong0001', aid = id + '-' + sha(LEVELLED.A).slice(0, 8);
@@ -298,16 +290,11 @@ async function runCases(root){
     type(W, 'text', timed.song.text);
     click(W, 'tqs-rec-remove'); await settle(W.C);
     ok(!('times' in W.run('tqsDocOf()').song) && W.run('tqsDocOf()').audio.id === 'no-recording', 'the recording removed: the doc on the no-recording mark');
-    /* unpublish, then leave: the recording goes; the reserved id never */
-    W.run('tqs.rec = null'); type(W, 'text', timed.song.text + '\nEm\nan added line');
-    W.run(`tqs.rec = { audio: ${J(timed.audio)}, stored: true, bytes: null, url: null, name: '' };`);
-    m = W.mark(); click(W, 'tqs-unpublish'); await settle(W.C);
-    ok(sameSet(W.since(m), ['set builtSongsMeta/list', 'del builtSongs/' + id]), 'Unpublish of a song with a recording: the list and the song only; its recording kept while the page is open');
-    ok(W.F.S.has('songFiles/' + aid), 'the recording stays in the store while the unpublished page is open');
+    /* left with the recording removed and not published: asked; the published song's recording stays (it is not the page's) */
     W.C.box.confirmAnswer = true;
     m = W.mark(); W.run("setTeacherView('songs')"); await settle(W.C); await new Promise(r => setTimeout(r, 30)); await settle(W.C);
-    ok(J(W.since(m)) === J(delCopy(aid, LEVELLED.A)) && W.run('tqs') === null && /^Leave "Timed Made Up Again"\? It is unpublished, and only this page holds it: leaving deletes it and its recording\./.test(W.C.box.confirms.at(-1)),
-      'the unpublished page left (asked first): its recording deleted, nothing else written');
+    ok(W.since(m).length === 0 && W.F.S.has('songFiles/' + aid) && W.run('tqs') === null && /^Leave "Timed Made Up Again"\? Your changes are not published/.test(W.C.box.confirms.at(-1)),
+      'a published page left with its recording removed and not published (asked first): nothing written, the published song keeps its recording');
     W.run("teacherView = 'songbuilder'");
     /* A tripwire: a made-up head under the reserved id (none exists in the real store), so a delete of it would land. */
     W.F.S.set('songFiles/no-recording', { tripwire: true });
@@ -399,6 +386,77 @@ async function runCases(root){
     done(W);
   }
 
+  /* 9. Review 2, R2-11: no Unpublish. No path on the page deletes builtSongs/{id} but Delete… with the typed title: every
+     button the published page draws pressed (the right title typed into any prompt), the old route too; then Delete…
+     cancelled, then typed. In the source: no delete of its own (Delete… is the builder's sbDeleteSong, called once). */
+  {
+    const W = await world(root);
+    const id = await newSong(W, 'Kept Song', '', CHART);
+    pick(W, 'mp3', fileOf('a.mp3', SRC.A, SRC_SEC.A)); await settle(W.C);
+    await publish(W);
+    const h = W.run('tqsPageHtml()'), acts = new Set([...h.matchAll(/data-sb-act="([^"]+)"/g)].map(x => x[1]));
+    ok(!/Unpublish/.test(h) && acts.has('tqs-delete') && /To take it off students' Songs page for now, press Hidden on its row in the Songs view\. Delete… removes it for good\./.test(h),
+      `R2-11: the published page has no Unpublish, has Delete…, and names the reversible way (Hidden in the Songs view); its buttons: ${[...acts].join(', ')}`);
+    acts.add('tqs-unpublish'); acts.delete('tqs-delete');
+    W.C.box.promptAnswer = 'Kept Song'; W.C.box.confirmAnswer = true;
+    let m = W.mark();
+    for(const a of acts){ W.run(`tqsDrop(); sbSel = null; sbOpen(${J(id)})`); await settle(W.C); click(W, a); await settle(W.C); await new Promise(r => setTimeout(r, 10)); await settle(W.C); }
+    const dels = W.since(m).filter(p => /^del builtSongs\//.test(p));
+    ok(!dels.length && id in list(W) && W.F.S.has('builtSongs/' + id), `R2-11: ${acts.size} other paths pressed (${[...acts].join(', ')}): the song is never deleted (${dels.length} deletes)`);
+    W.run(`tqsDrop(); sbSel = null; sbOpen(${J(id)})`); await settle(W.C);
+    W.C.box.promptAnswer = null;
+    m = W.mark(); click(W, 'tqs-delete'); await settle(W.C);
+    const kept = W.since(m).length === 0 && W.F.S.has('builtSongs/' + id);
+    W.C.box.promptAnswer = 'Kept Song';
+    m = W.mark(); click(W, 'tqs-delete'); await settle(W.C); await new Promise(r => setTimeout(r, 10)); await settle(W.C);
+    const idA = id + '-' + sha(LEVELLED.A).slice(0, 8);
+    ok(kept && sameSet(W.since(m), ['set builtSongsMeta/list', 'del builtSongs/' + id, ...delCopy(idA, LEVELLED.A)]) && !W.F.S.has('builtSongs/' + id),
+      'R2-11: Delete… cancelled deletes nothing; with the typed title it deletes the song, its list entry and its recording');
+    const src = readFileSync(join(root, PART), 'utf8');
+    ok(!/\btx\.delete\(|\.doc\([^)]*\)\.delete\(|\brunTransaction\b[\s\S]*?\.delete\(\s*sref/.test(src) && (src.match(/\bsbDeleteSong\(/g) || []).length === 1 && !/function tqsUnpublish|tqs-unpublish/.test(src),
+      `R2-11: ${PART} deletes no document of its own (Delete… calls the builder's sbDeleteSong once; no Unpublish left)`);
+    done(W);
+  }
+
+  /* 10. A page never published that uploaded a copy (its Publish failed after the upload): left (asked), the copy goes. */
+  {
+    const W = await world(root);
+    const id = await newSong(W, 'Never Published', '', CHART);
+    pick(W, 'mp3', fileOf('a.mp3', SRC.A, SRC_SEC.A)); await settle(W.C);
+    const idA = id + '-' + sha(LEVELLED.A).slice(0, 8);
+    W.F.st.failWrite = p => p.startsWith('builtSongs/');
+    await publish(W);
+    W.F.st.failWrite = null;
+    const up = W.F.S.has('songFiles/' + idA) && !W.F.S.has('builtSongs/' + id);
+    W.C.box.confirmAnswer = true;
+    const m = W.mark(); W.run("setTeacherView('songs')"); await settle(W.C); await new Promise(r => setTimeout(r, 30)); await settle(W.C);
+    ok(up && J(W.since(m)) === J(delCopy(idA, LEVELLED.A)) && W.run('tqs') === null && /^Leave this quick song\? It is not published/.test(W.C.box.confirms.at(-1)),
+      'a page never published, left (asked first): the copy its failed Publish uploaded is deleted, nothing else written');
+    W.run("teacherView = 'songbuilder'");
+    done(W);
+  }
+
+  /* 11. Review 2, R2-8: a published song's STORED recording in the preview, when this tab's merge no longer lists the
+     song (another tab took it off, then this tab synced): one line says so, rather than only "not ready". */
+  {
+    const W = await world(root);
+    const id = 'sb-storedrec0001', aid = id + '-' + sha(LEVELLED.A).slice(0, 8);
+    putCopy(W.F, aid, LEVELLED.A, SRC_SEC.A);
+    const d = { v: 1, title: 'Stored Rec', artist: '', audio: { id: aid, bytes: LEVELLED.A.length, sha256: sha(LEVELLED.A), durationSec: SRC_SEC.A, centsOff: 0 }, song: { kind: 'sheet', text: 'G  C\nwords' } };
+    W.F.S.set('builtSongs/' + id, Object.assign({ savedAt: TS }, d));
+    W.F.S.set('builtSongsMeta/list', { songs: { [id]: 3 }, updatedAt: TS });
+    W.run('sbReadAt = 0'); await W.run('teacherSbLoad()'); await settle(W.C);
+    W.run(`sbOpen(${J(id)})`); await settle(W.C);
+    const pv = () => W.run('tqsPvHtml(tqsPvBuild().act)');
+    W.run('songFilesSetBuilt({})');
+    const off = pv();
+    W.run(`songFilesSetBuilt({ ${J(aid)}: { file: ${J(aid + '.mp3')}, bytes: ${LEVELLED.A.length}, sha256: ${J(sha(LEVELLED.A))}, durationSec: ${SRC_SEC.A} } })`);
+    const on = pv();
+    ok(W.run('tqs && tqs.id') === id && /data-tqs-pvnorec/.test(off) && /Pick the mp3 again to hear it here\./.test(off) && !/data-tqs-pvnorec/.test(on),
+      'R2-8: the stored recording not on this tab\'s list: the preview says so in one line; listed: no line');
+    done(W);
+  }
+
   /* Over every write of every case: only the allowed paths, never the reserved id. */
   const bad = allWrites.filter(w => !ALLOWED(w.path)).map(w => w.path), rsv = allWrites.filter(w => /no-recording/.test(w.path));
   ok(!bad.length && allWrites.length > 0, `every write (${allWrites.length}) is on builtSongs/, builtSongsMeta/list, songFiles/ or songFilesUsage/${bad.length ? ': ✗ ' + bad.slice(0, 3).join(', ') : ''}`);
@@ -437,7 +495,6 @@ async function main(){
       ['a record off pitch levelled anyway', 'if(pitch.cents != null && Math.abs(pitch.cents) > SB_MAX_CENTS) throw { pitch: pitch.cents };', ''],
       ['the recording uploaded after the song', "    /* 2. The song and the list, together. */", "    await new Promise(r => setTimeout(r, 0));\n    /* 2. The song and the list, together. */"],
       ['the title drawn unescaped', '<span data-tqs-head>${escHtml(doc.title || \'New quick song\')}</span>', '<span data-tqs-head>${doc.title || \'New quick song\'}</span>'],
-      ['an unpublished page left keeps its recording', "if(me.baseDoc && me.baseDoc.audio && !qsIsNoRec(me.baseDoc.audio)) me.mine.add(me.baseDoc.audio.id);", ''],
       ['the list without a new edit number', '      songs[id] = ver;\n', ''],
     ];
     const src = readFileSync(join(ROOT, PART), 'utf8');

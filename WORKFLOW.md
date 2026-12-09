@@ -125,8 +125,9 @@ lists and preview read it). Proof in a browser: `node tools/quick-song-shots.mjs
 `quickSongWalk` clicks the controls and reloads. **Stage 2, the console page** (built 2026-12-09, branch
 `quick-song-stage2`, waiting for its review): `teacher-quicksong.js`, Song builder → "+ Quick song" (also a "Quick song"
 button on a song request): title, artist, the chart pasted or read from a pdf, an optional mp3 levelled like the
-Volume step, a live preview drawn by the student renderer from the exact doc, Publish in ONE transaction; Unpublish
-and Delete… as the builder's; no drafts. Proof: `node tools/quick-song-console-sim.mjs` (and `--breaks`; 1en) and
+Volume step, a live preview drawn by the student renderer from the exact doc, Publish in ONE transaction; Delete…
+as the builder's (no Unpublish: with no drafts it lost the chart when the tab closed; Hidden in the Songs view is the
+reversible way); no drafts. Proof: `node tools/quick-song-console-sim.mjs` (and `--breaks`; 1en) and
 `node tools/quick-song-console-shots.mjs --shots <dir>` (headless Chrome). Stage 2 writes no `times`. Open for
 Jonathan: equal chord times (R1-7). Next: stage 3, `times` filled by listening at Publish.
 

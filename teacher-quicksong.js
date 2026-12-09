@@ -38,33 +38,33 @@
      3. AFTER it: a recording the song no longer names (replaced or removed), and one this tab uploaded and did not
         publish, deleted through sbDeleteAudio, which leaves any file a listed song plays.
    Reading a stored recording back for the preview counts a song download (songFilesUsage/{month}, app/songfiles.js).
-   UNPUBLISH: one transaction (the list without the song, builtSongs/{id} deleted, only while the store holds the
-   song as this page opened it). There is no draft store: the song stays on THIS PAGE, with its recording, and
-   Publish puts it back with a later edit number; leaving the page deletes its recording (asked first).
-   DELETE…: the typed title. A published song goes through the builder's own Delete… (sbDeleteSong: the list entry
-   and the song in one transaction, then its recording); an unpublished one is only this page and its recording.
+   NO UNPUBLISH (review 2, R2-11, 2026-12-09): with no draft store it deleted the stored song while only this tab kept
+   its text, so closing the tab lost the chart. The reversible way is Hidden on the song's row in the Songs view (the
+   same hiddenActivities flag as any song); the page says so under its buttons.
+   DELETE…: the typed title, the builder's own Delete… (sbDeleteSong: the list entry and the song in one transaction,
+   then its recording); the page's only code path that deletes builtSongs/{id} (the sim proves it).
    The reserved no-recording id is never uploaded and never deleted (tqsDeleteRec refuses it; the sim proves it).
    Never progress/{uid}, config/class or songDrafts. tools/quick-song-console-sim.mjs runs this part on the stub
    Firestore of tools/sb-world.mjs and checks the exact set of documents each action writes.
 
    NO DRAFT STORE: unsaved work lives in this tab. Leaving it (another song, "+ New song", another console view, a
    reload or closing the tab) with changes not published asks first (tqsLeaveOk; setTeacherView asks it, and a
-   beforeunload listener the browser's own question). While Publish, Unpublish or Delete writes, the page cannot be
+   beforeunload listener the browser's own question). While Publish or Delete writes, the page cannot be
    left (it says so).
    SAFETY. Everything the teacher typed or a file gave is escaped where it is drawn; buttons carry data-* only
    (data-sb-act, routed by sbClick in teacher-sb-core.js to tqsAct). The console is English only. */
 const TQS_PV_ID = 'qspreview';            // the preview's activity id while the page is on screen
 const TQS_TIMES_TEXT = 'This song\'s chord timing was removed because the chart changed.';
 const TQS_TIMES_REC = 'This song\'s chord timing was removed because the recording changed.';
-const TQS_WRITES = ['publish', 'unpublish', 'delete'];
-let tqs = null;        // the page: { id, title, artist, text, rec, base, baseDoc, start, listed, unpub, pubVer, mine, ... }
+const TQS_WRITES = ['publish', 'delete'];
+let tqs = null;        // the page: { id, title, artist, text, rec, base, baseDoc, start, listed, pubVer, mine, ... }
 let tqsPv = null;      // { key, node, act } the preview on screen
 let tqsPvTimer = 0;
 let tqsUnloadBound = false;
 
 /* ── The page's state ── */
 function tqsBlank(id){
-  return { id, title: '', artist: '', text: '', rec: null, base: null, baseDoc: null, start: null, listed: false, unpub: false,
+  return { id, title: '', artist: '', text: '', rec: null, base: null, baseDoc: null, start: null, listed: false,
     pubVer: 0, mine: new Set(), done: '', recNote: '', recBad: false, textNote: '', pdfReading: false, moved: false, touched: false };
 }
 /* A fresh 'sb-' id that no published song or builder draft has. */
@@ -124,7 +124,6 @@ function tqsDocOf(){
 }
 function tqsDirty(){
   if(!tqs) return false;
-  if(tqs.unpub) return true;
   /* Against the doc sealed when the page was made (a song request's title included), so a page nothing was typed in is
      clean; the fields themselves only for a page that was never sealed. */
   if(tqs.start != null) return sbCanon(tqsDocOf()) !== tqs.start;
@@ -132,7 +131,7 @@ function tqsDirty(){
 }
 /* Started at all (a field typed in, a chart, a file picked): the reasons show from then on, not on an empty page, nor on
    one whose only title came from a song request. */
-function tqsStarted(){ return !!(tqs && (tqs.touched || tqs.listed || tqs.unpub || String(tqs.text).trim() || tqs.rec)); }
+function tqsStarted(){ return !!(tqs && (tqs.touched || tqs.listed || String(tqs.text).trim() || tqs.rec)); }
 
 /* ── Every reason Publish is off, by field, in plain words ── */
 function tqsPlain(m, doc){
@@ -177,15 +176,15 @@ function tqsPubOff(doc, w){
 function tqsMetaText(){
   const p = sbPublished && sbPublished.get(tqs.id);
   if(tqs.listed) return `Song builder · Quick song · Published (${p ? teacherBsVerText(p.ver) : teacherBsVerText(tqs.pubVer)}) · on the Songs page`;
-  if(tqs.unpub) return 'Song builder · Quick song · Unpublished: only on this page until you leave it';
   return 'Song builder · Quick song · New · not published';
 }
 function tqsWhyHtml(list){ return list.map(x => escHtml(x)).join('<br>'); }
 function tqsPageHtml(){
   const off = sbBusy || tqs.pdfReading ? ' disabled' : '', doc = tqsDocOf(), w = tqsWhy(doc), started = tqsStarted();
   const why = f => `<div class="tqs-why" data-tqs-why="${f}" role="status"${started && w[f].length ? '' : ' hidden'}>${started ? tqsWhyHtml(w[f]) : ''}</div>`;
-  const acts = (tqs.listed ? `<button type="button" class="tg-seg-btn ta-act-btn" data-sb-act="tqs-unpublish"${off}>Unpublish</button>` : '')
-    + (tqs.listed || tqs.unpub ? `<button type="button" class="tg-seg-btn ta-act-btn t-act-danger" data-sb-act="tqs-delete"${off}>Delete…</button>` : '');
+  const acts = tqs.listed ? `<button type="button" class="tg-seg-btn ta-act-btn t-act-danger" data-sb-act="tqs-delete"${off}>Delete…</button>` : '';
+  /* The reversible way off the Songs page, in the console's own words (teacher-songs.js: Visible / Hidden on its row). */
+  const hide = tqs.listed ? `<div class="sb-hint tqs-hidehint" data-tqs-hidehint>To take it off students' Songs page for now, press Hidden on its row in the Songs view. Delete… removes it for good.</div>` : '';
   const rec = tqs.rec, a = rec && rec.audio;
   const recBox = rec ? `<div class="sb-file"><div class="sb-file-ic">${SB_FILE_ICON}</div><div class="sb-file-body"><div class="sb-file-name">${escHtml(rec.name || (rec.stored ? 'The song\'s recording' : 'song.mp3'))}</div>`
       + `<div class="sb-file-meta">${escHtml(sbLen(a.durationSec))} · ${escHtml(sbMb(a.bytes))}${a.gainDb != null ? ` · levelled ${escHtml((a.gainDb >= 0 ? '+' : '−') + Math.abs(Number(a.gainDb)).toFixed(1))} dB` : ''} · ${escHtml(sbCentsLine(a.centsOff))}`
@@ -197,7 +196,7 @@ function tqsPageHtml(){
       + `<div class="sb-row"><button type="button" class="sb-btn primary small" data-sb-act="tqs-another"${off}>+ Another quick song</button></div></div></div>` : '';
   const moved = tqs.moved ? `<div class="sb-flag red"><span class="fi">!</span><div class="sb-flag-body"><b>This song was changed, unpublished or deleted in another tab.</b> This page still shows your version; copy anything you need from it, then load what is saved now. <button type="button" class="sb-linkbtn" data-sb-act="tqs-reload"${off}>Load what is saved now</button></div></div>` : '';
   return `<div class="ta-dhead"><div class="ta-meta">${escHtml(tqsMetaText())}</div><div class="ta-title-row"><h2 class="ta-title"><span data-tqs-head>${escHtml(doc.title || 'New quick song')}</span> <span class="ta-title-id" data-tqs-headartist>${escHtml(doc.artist)}</span></h2>`
-    + `<div class="ta-actions">${acts}</div></div></div>`
+    + `<div class="ta-actions">${acts}</div></div>${hide}</div>`
     + sbStatusHtml() + done + moved
     + `<div class="tqs" data-tqs>`
     + `<p class="sb-note tqs-lead">A quick song is the chart as text: the chords over the words, the way a song sheet looks, with its recording when you have one. One page, then Publish.</p>`
@@ -262,7 +261,12 @@ function tqsPvBuild(){
 }
 function tqsPvHtml(act){
   const body = typeof caCardBodyBlockHtml === 'function' ? caCardBodyBlockHtml(act, false, false, false) : qsViewHtml(act);
-  return `<div class="sb-pv-title">${escHtml(act.title)}</div>${body}`;
+  /* A stored recording plays only while this tab's merge lists the song (songFileEntry); after another tab took the
+     song off and this tab synced, it would only say "not ready" (review 2, R2-8). */
+  const fid = act.quick && typeof songFileId === 'function' ? songFileId(act.quick.audio) : null;
+  const gone = fid && typeof songFileEntry === 'function' && !songFileEntry(fid)
+    ? '<p class="sb-hint tqs-pv-norec" data-tqs-pvnorec>The stored recording cannot play here now: this tab\'s list of Songs page songs does not have this song (another tab took it off, or the list is still loading). Pick the mp3 again to hear it here.</p>' : '';
+  return `<div class="sb-pv-title">${escHtml(act.title)}</div>${gone}${body}`;
 }
 function tqsPvMount(){
   clearTimeout(tqsPvTimer); tqsPvTimer = 0;
@@ -331,8 +335,7 @@ function tqsLeaveOk(next){
   if(TQS_WRITES.includes(sbBusy)){ alert('Wait a moment: the quick song is being saved.'); return false; }
   if(tqsDirty()){
     const name = String(tqs.title || '').trim();
-    const msg = tqs.unpub ? `Leave "${name}"? It is unpublished, and only this page holds it: leaving deletes it${tqs.rec ? ' and its recording' : ''}.`
-      : tqs.listed ? `Leave "${name}"? Your changes are not published, and they will be lost. Students keep the published song.`
+    const msg = tqs.listed ? `Leave "${name}"? Your changes are not published, and they will be lost. Students keep the published song.`
       : `Leave this quick song? It is not published, and it will be lost.`;
     if(!confirm(msg)) return false;
   }
@@ -362,7 +365,6 @@ function tqsAct(act, b){
   if(act === 'quick-new' || act === 'tqs-another'){ tqsStart(''); return true; }
   if(!tqs) return false;
   if(act === 'tqs-publish'){ tqsPublish(); return true; }
-  if(act === 'tqs-unpublish'){ tqsUnpublish(); return true; }
   if(act === 'tqs-delete'){ tqsDelete(); return true; }
   if(act === 'tqs-rec-remove'){ tqsRecRemove(); return true; }
   if(act === 'tqs-reload'){ tqsReload(); return true; }
@@ -583,11 +585,11 @@ async function tqsPublish(){
     });
     step = 'done';
     const prev = me.baseDoc && me.baseDoc.audio && !qsIsNoRec(me.baseDoc.audio) ? me.baseDoc.audio.id : null;
-    const again = me.listed || me.unpub;
+    const again = me.listed;
     const pubDoc = JSON.parse(JSON.stringify(doc));
     if(!sbPublished) sbPublished = new Map();
     sbPublished.set(id, { title: doc.title, artist: doc.artist, ver, audioId: doc.audio.id, doc: pubDoc, at: Date.now() });
-    me.listed = true; me.unpub = false; me.pubVer = ver; me.recNote = ''; me.recBad = false; me.textNote = ''; me.baseDoc = JSON.parse(JSON.stringify(doc)); me.base = sbCanon(doc); me.start = me.base;
+    me.listed = true; me.pubVer = ver; me.recNote = ''; me.recBad = false; me.textNote = ''; me.baseDoc = JSON.parse(JSON.stringify(doc)); me.base = sbCanon(doc); me.start = me.base;
     /* 3. What the song no longer names: its old recording, and any this tab stored and did not publish. */
     const drop = new Set(me.mine);
     if(prev) drop.add(prev);
@@ -617,59 +619,15 @@ async function tqsPublish(){
   }
 }
 
-/* ── Unpublish: off the Songs page, kept on this page ── */
-async function tqsUnpublish(){
-  if(!tqs || sbBusy || !tqs.listed) return;
-  const me = tqs, id = me.id, title = String((me.baseDoc && me.baseDoc.title) || me.title || '').trim();
-  if(!confirm(`Unpublish "${title}"? It comes off the Songs page for every student (at their next sign-in or tab return). Students who have it open now keep it until they reload. This page keeps it${me.rec ? ', with its recording,' : ''} until you leave the page, so Publish can put it back; leaving the page deletes it.`)) return;
-  const gen = sbViewGen;
-  tqsPvStop(false); sbStopSounds();
-  sbBusy = 'unpublish'; sbOpGen++; sbNote = ''; me.done = ''; me.moved = false; sbProgress = 'Taking it off the Songs page…'; teacherSbPaint();
-  try{
-    await ensureDb();
-    const ref = db.collection('builtSongsMeta').doc('list'), sref = db.collection('builtSongs').doc(id);
-    await db.runTransaction(async tx => {
-      const snap = await tx.get(ref), ss = await tx.get(sref);
-      const songs = bsListOf(snap.exists ? snap.data() : null), now = ss.exists ? Object.assign({}, ss.data() || {}) : null;
-      if(now) delete now.savedAt;
-      if(!Object.prototype.hasOwnProperty.call(songs, id) || !now || sbCanon(now) !== me.base){ sbReadAt = 0; throw { moved: true }; }
-      delete songs[id];
-      tx.set(ref, { songs, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
-      tx.delete(sref);
-    });
-    if(sbPublished) sbPublished.delete(id);
-    me.listed = false; me.unpub = true;
-    /* Its stored recording is this page's now: deleted when the page is left without publishing again. */
-    if(me.baseDoc && me.baseDoc.audio && !qsIsNoRec(me.baseDoc.audio)) me.mine.add(me.baseDoc.audio.id);
-    sbNote = `Unpublished "${title}": it is off the Songs page. It stays on this page until you leave it; Publish puts it back.`;
-    if(typeof builtSongsSync === 'function') builtSongsSync();
-  }catch(e){
-    if(e && e.moved){ me.moved = true; sbNote = 'Not unpublished: this song was changed, unpublished or deleted in another tab. Nothing was changed.'; }
-    else sbNote = 'Not unpublished: ' + (typeof teacherSfWhy === 'function' ? teacherSfWhy(e) : String((e && (e.code || e.message)) || e)) + '. Nothing was changed.';
-  }finally{
-    sbBusy = ''; sbProgress = ''; sbOpGen++;
-    if(!sbStopped(gen)) teacherSbPaint();
-  }
-}
-
 /* ── Delete…: the typed title ── */
 async function tqsDelete(){
   if(!tqs || sbBusy) return;
   const me = tqs, id = me.id;
-  if(me.listed){
-    /* The builder's own Delete… (the typed title, one transaction, then the recording), on the song as last read. */
-    if(sbSel !== id || !(sbPublished && sbPublished.has(id))){ sbNote = 'Not deleted: this song is not on the Songs page list any more (Refresh the list).'; teacherSbPaint(); return; }
-    tqsPvStop(false);
-    await sbDeleteSong();
-    if(!(sbPublished && sbPublished.has(id)) && tqs === me){ tqsDrop(); if(sbSel === id) sbSel = null; teacherSbPaint(); }
-    return;
-  }
-  if(!me.unpub) return;
-  const title = String(me.title || '').trim() || String((me.baseDoc && me.baseDoc.title) || '').trim();
-  const typed = prompt(`Delete "${title}"? It is unpublished, and only this page holds it${me.rec ? ': it and its recording are deleted from the class database' : ''}. This cannot be undone. Type the title to delete it:`, '');
-  if(typed === null) return;
-  if(String(typed).trim() !== title){ sbNote = `Nothing was deleted: what you typed is not "${title}".`; teacherSbPaint(); return; }
-  tqsDrop();
-  sbSel = null; sbNote = `Deleted "${title}".`;
-  teacherSbPaint();
+  /* A page never published has nothing stored to delete: leaving it lets it go. */
+  if(!me.listed) return;
+  /* The builder's own Delete… (the typed title, one transaction, then the recording), on the song as last read. */
+  if(sbSel !== id || !(sbPublished && sbPublished.has(id))){ sbNote = 'Not deleted: this song is not on the Songs page list any more (Refresh the list).'; teacherSbPaint(); return; }
+  tqsPvStop(false);
+  await sbDeleteSong();
+  if(!(sbPublished && sbPublished.has(id)) && tqs === me){ tqsDrop(); if(sbSel === id) sbSel = null; teacherSbPaint(); }
 }

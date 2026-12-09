@@ -840,8 +840,8 @@ async function consoleCases(files, ok, GOOD, ALLQ){
   {
     const pages = ALLQ.map(q => { run(`sbSel = ${J(q.id)}; sbEditing.clear()`); return run('sbDetailHtml()'); });
     /* Stage 2: the quick song's own page (teacher-quicksong.js), never the builder's song page or its steps. */
-    ok(pages.every(h => /data-tqs\b/.test(h) && /data-sb-act="tqs-delete"/.test(h) && /data-sb-act="tqs-unpublish"/.test(h) && !/data-sb-act="(edit|unpublish|export|delete-song)"/.test(h) && !/sb-steps|data-sb-step/.test(h) && /Quick song · Published/.test(h)) && pages[4].includes(run(`escHtml(${J(esc.doc.title)})`)) && !pages[4].includes('<b>Bold'),
-      'console: a quick song opens on its own page in the Song builder (teacher-quicksong.js): Unpublish and Delete… of its own, no Edit, Export, steps or builder Delete, its title as text');
+    ok(pages.every(h => /data-tqs\b/.test(h) && /data-sb-act="tqs-delete"/.test(h) && /data-tqs-hidehint/.test(h) && !/data-sb-act="(edit|unpublish|tqs-unpublish|export|delete-song)"/.test(h) && !/sb-steps|data-sb-step/.test(h) && /Quick song · Published/.test(h)) && pages[4].includes(run(`escHtml(${J(esc.doc.title)})`)) && !pages[4].includes('<b>Bold'),
+      'console: a quick song opens on its own page in the Song builder (teacher-quicksong.js): Delete… of its own and the line naming Hidden in the Songs view, no Unpublish (review 2, R2-11), Edit, Export, steps or builder Delete, its title as text');
     run(`sbSel = ${J(noRec.id)}; sbNote = ''; teacherSbPaint = () => {};`);
     let errs = [];
     for (const call of [`sbEnsureDraft(${J(noRec.id)})`, 'sbUnpublish()', `sbExport('pub')`]) { try { const r = await run(call); if (r) errs.push(call + ' returned a draft'); } catch (e) { errs.push(call + ': ' + e.message); } }
