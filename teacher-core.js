@@ -1498,6 +1498,8 @@ function applyTeacherViewChrome(v){
   if(typeof teacherManagePaintSide==='function') teacherManagePaintSide();
 }
 function setTeacherView(v){
+  // A quick song with changes not published (teacher-quicksong.js, no draft store) asks before the Song builder is left.
+  if(teacherView==='songbuilder' && v!=='songbuilder' && typeof tqsLeaveOk==='function' && !tqsLeaveOk()) return;
   // A jump to a unit that never got painted must not fire on a later visit.
   if(v!=='activities') activityListJump=null;
   // The Teacher view songs card plays the record — leaving the tab stops it.

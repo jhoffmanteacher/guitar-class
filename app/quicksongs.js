@@ -263,7 +263,7 @@ function qsViewHtml(a){
   const q = a.quick;
   const rec = typeof q.audio === 'string' && !!q.audio && bsNum(q.durationSec) && q.durationSec > 0;
   const timed = rec && Array.isArray(q.times);
-  return `<div class="qs" data-id="${escAttr(a.id)}" data-sig="${escAttr(qsSig(q))}" data-dur="${escAttr(String(rec ? q.durationSec : 0))}" data-rate="${QS_START_RATE}" data-at="0"${timed ? ' data-timed="1"' : ''}>`
+  return `<div class="qs" data-id="${escAttr(a.id)}" data-rate="${QS_START_RATE}" data-sig="${escAttr(qsSig(q))}" data-dur="${escAttr(String(rec ? q.durationSec : 0))}" data-at="0"${timed ? ' data-timed="1"' : ''}>`
     + (rec ? qsBarHtml(q) : '')
     + `<div class="qs-sheet" tabindex="0" role="region" aria-label="${escAttr(t('qs.titleEnd'))}">${qsSheetHtml(q.text, timed)}</div>`
     + `</div>`;

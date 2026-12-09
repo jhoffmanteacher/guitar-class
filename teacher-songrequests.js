@@ -10,7 +10,9 @@
    period, the two answers, the reason, the title they typed, its state,
    Delete). The block's buttons set the state of every request in it:
    "Adding it", "Not this one", "Back to Asked", and "Note" (a short line the
-   student sees under the state). Filter: Waiting (blocks with a request still
+   student sees under the state). "Quick song" opens the Song builder on a new
+   quick song with the block's title filled in (teacher-quicksong.js; it
+   writes nothing here). Filter: Waiting (blocks with a request still
    "asked") or All. "Copy download commands" copies one yt-dlp line per
    waiting video for Terminal (the section "Download commands" below).
 
@@ -152,7 +154,7 @@ function teacherSrGroupHtml(g){
     + `<div class="tsr-head"><div class="tsr-title">${link ? `<a href="${escAttr(link)}" target="_blank" rel="noopener noreferrer">${escHtml(name)}</a>` : escHtml(name)}`
     + ` <span class="tsr-count">${n === 1 ? '1 student asked' : `${n} students asked`}</span></div>`
     + `<div class="tsr-state">${escHtml(stateLine)}</div>`
-    + `<div class="tsr-actions">${btn('adding', 'Adding it')}${btn('declined', 'Not this one')}${btn('asked', 'Back to Asked')}${btn('note', n === 1 ? 'Note to the student' : 'Note to the students')}</div></div>`
+    + `<div class="tsr-actions">${btn('adding', 'Adding it')}${btn('declined', 'Not this one')}${btn('asked', 'Back to Asked')}${btn('note', n === 1 ? 'Note to the student' : 'Note to the students')}${btn('quick', 'Quick song')}</div></div>`
     + `<div class="t-grid-wrap"><table><thead><tr><th>When</th><th class="nc">Student</th><th>Period</th><th>Lyrics OK?</th><th>Subject OK?</th><th>Why they still want it</th><th>Title they typed</th><th>State</th><th></th></tr></thead>`
     + `<tbody>${g.rows.map(teacherSrRowHtml).join('')}</tbody></table></div></div>`;
 }
@@ -297,7 +299,15 @@ function teacherSrClick(e){
   if(act === 'savecmds'){ teacherSrSaveCommands(); return; }
   if(act === 'delete'){ teacherSrDelete(b.dataset.tsrId); return; }
   if(act === 'note'){ teacherSrSetNote(b.dataset.tsrKey); return; }
+  if(act === 'quick'){ teacherSrQuick(b.dataset.tsrKey); return; }
   if(Object.prototype.hasOwnProperty.call(TEACHER_SR_STATES, act)) teacherSrSetState(b.dataset.tsrKey, act);
+}
+/* "Quick song" on a block: the Song builder opens a new quick song (teacher-quicksong.js) with the title the students
+   typed most often (a request has no artist field). It writes nothing here; the title is a field to check, escaped
+   where it is drawn. */
+function teacherSrQuick(key){
+  const g = teacherSrGroupOf(key);
+  if(g && typeof tqsStartFromRequest === 'function') tqsStartFromRequest(g.title || '');
 }
 function teacherSrGroupOf(key){
   return teacherSrGroups(teacherSrDocs || []).find(g => g.key === key) || null;

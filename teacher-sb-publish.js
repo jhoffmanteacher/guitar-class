@@ -621,32 +621,17 @@ const SB_EXPORT_HINT = 'Two downloads: the song file (.json) and its levelled .m
 
 /* ── A published song's page ── */
 /* A quick song (song.kind 'sheet', app/quicksongs.js) on the list: never a draft, Edit, Unpublish, Export or Lyrics
-   sheet (each assumes a chart); its own page comes in stage 2. Until then: what it is, today's checks, Delete. */
+   sheet here (each assumes a chart). Its page is teacher-quicksong.js's (sbDetailHtml hands it there first); these
+   guards stand in case anything else reaches the builder's own buttons with one. */
 function sbQuickGuard(id){
   const p = sbPublished && sbPublished.get(id == null ? sbSel : id);
   if(!p || !teacherQsDoc(p.doc)) return false;
-  sbNote = 'This is a quick song (a chord sheet as text): the Song builder cannot open it. Delete takes it off.';
+  sbNote = 'This is a quick song (a chord sheet as text): the seven steps do not open it. Its own page does.';
   teacherSbPaint();
   return true;
 }
-function sbQuickPubHtml(id, p){
-  const doc = p.doc, off = sbBusy ? ' disabled' : '', verdict = sbPubVerdict(id, p), s = doc.song || {}, a = doc.audio || {};
-  const lines = typeof s.text === 'string' ? qsLines(s.text) : [];
-  const chords = typeof s.text === 'string' ? qsChordNames(s.text) : [];
-  const rec = !qsIsNoRec(a);
-  return `<div class="ta-dhead"><div class="ta-meta">Song builder · Published · ${escHtml(teacherBsVerText(p.ver))} · on the Songs page</div><div class="ta-title-row"><h2 class="ta-title">${escHtml(p.title)} <span class="ta-title-id">${escHtml(p.artist)}</span></h2><div class="ta-actions"><button type="button" class="tg-seg-btn ta-act-btn t-act-danger" data-sb-act="delete-song"${off}>Delete…</button></div></div></div>`
-    + sbStatusHtml()
-    + `<dl class="sb-kv sb-pubkv">
-        <dt>Where</dt><dd>Songs page · More Play Along songs, for every student <span class="sb-hint">(Hidden in the Songs view takes it off for now)</span></dd>
-        <dt>Kind</dt><dd>Quick song: a chord sheet as text${rec ? ', with its recording' : ', no recording'}</dd>
-        <dt>Recording</dt><dd>${rec ? `${escHtml(sbLen(a.durationSec))} · ${escHtml(sbMb(a.bytes))} behind the school sign-in${Array.isArray(s.times) ? ' · chords marked as it plays' : ''}` : 'None'}</dd>
-        <dt>Sheet</dt><dd>${lines.length} line${lines.length === 1 ? '' : 's'} · ${escHtml(chords.slice(0, 24).join(' '))}${chords.length > 24 ? ' …' : ''}</dd>
-        <dt>Today's checks</dt><dd>${verdict.ok ? '<span class="sb-ok">✓</span> ' : '<span class="sb-bad">✗</span> '}${escHtml(verdict.text)}${verdict.ok ? '' : ' <span class="sb-hint">(students\' pages leave it out)</span>'}</dd>
-      </dl>`
-    + `<p class="sb-note">A quick song is not built in these seven steps, so the builder does not open it. Preview it in the Songs view. Delete removes the song${rec ? ' and its recording' : ''}.</p>`;
-}
 function sbPublishedHtml(id){
-  if(sbPublished.get(id) && teacherQsDoc(sbPublished.get(id).doc)) return sbQuickPubHtml(id, sbPublished.get(id));
+  if(sbPublished.get(id) && teacherQsDoc(sbPublished.get(id).doc) && typeof tqsOwns === 'function' && tqsOwns(id)) return tqsPageHtml();   // teacher-quicksong.js
   const p = sbPublished.get(id), d = sbDrafts ? sbDrafts.get(id) || null : null, doc = p.doc;
   const off = sbBusy ? ' disabled' : '', verdict = sbPubVerdict(id, p), changed = d && sbPubChanged(d, p);
   /* An imported song (no draft, or a stale one) is opened by Edit and Unpublish through a draft rebuilt from

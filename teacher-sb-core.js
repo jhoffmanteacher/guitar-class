@@ -1,7 +1,8 @@
 /* ── Song builder: the console view ──────────────────────────────────────────────────────────────────────
    Jonathan builds a Play Along song himself from an mp3, with no code push. The view sits in the sidebar after
    Songs (TEACHER_NAV, teacher-core.js). Left: the songs
-   (search; All / Published / Drafts; "+ New song"). Right: the steps, Upload, Volume, Beat, Chart, Level,
+   (search; All / Published / Drafts; "+ New song", "+ Quick song"). A quick song (a chord sheet as text) opens on its own
+   one-page form, teacher-quicksong.js, never in the steps. Right: the steps, Upload, Volume, Beat, Chart, Level,
    Preview, Publish. Upload and Volume are here, Beat in teacher-sb-beat.js (the sound measurements in
    teacher-sb-dsp.js), Chart and Level in teacher-sb-chart.js, Preview and Publish, the published
    song's page (Edit, Unpublish, Delete), Export and the health line in teacher-sb-publish.js. A draft is seen by no
@@ -216,6 +217,7 @@ function teacherSbAudioOwner(audioId){
 function renderTeacherSongBuilder(){
   const box = document.getElementById('t-grid-container');
   if(!box) return;
+  const keep = typeof tqsKeepFocus === 'function' ? tqsKeepFocus() : null;   // a quick song's field keeps its caret (teacher-quicksong.js)
   box.innerHTML = `<div class="sb-root" data-sb-root>${sbViewHtml()}</div>`;
   const root = box.querySelector('[data-sb-root]');
   root.addEventListener('click', sbClick);
@@ -224,6 +226,7 @@ function renderTeacherSongBuilder(){
   sbBindKeys();
   if(typeof sbPdfMounted === 'function') sbPdfMounted(root);
   if(typeof sbSheetMounted === 'function') sbSheetMounted(root);   // a published song's Lyrics sheet row (teacher-sb-sheet.js)
+  if(typeof tqsMounted === 'function') tqsMounted(root, keep);       // a quick song's page and its preview (teacher-quicksong.js)
   const steps = sbShowsSteps();
   if(steps && sbStepOn === 3 && typeof sbBeatMounted === 'function') sbBeatMounted();
   if(steps && sbStepOn === 4 && typeof sbChartMounted === 'function') sbChartMounted();
@@ -286,7 +289,7 @@ function sbListHtml(){
     : all.length ? '<div class="ta-list-empty">No song matches.</div>'
     : '<div class="ta-list-empty">No songs built yet. Start one with <b>New song</b>: you need the mp3.</div>';
   return `<aside class="ta-list"><div class="ta-list-head"><div class="ta-list-top"><span class="ta-list-title" role="heading" aria-level="3">Song builder</span>`
-    + `<button type="button" class="tg-seg-btn ta-board-btn" data-sb-act="new"${off}>+ New song</button></div>`
+    + `<span class="sb-newbtns"><button type="button" class="tg-seg-btn ta-board-btn" data-sb-act="new"${off}>+ New song</button><button type="button" class="tg-seg-btn ta-board-btn" data-sb-act="quick-new"${off} title="A chord sheet as text, with its recording if you have one: one page">+ Quick song</button></span></div>`
     + (typeof sbHealthHtml === 'function' ? sbHealthHtml() : '')
     + (all.length ? `<input class="ta-search" data-sb-search placeholder="Search songs" aria-label="Search songs" value="${escAttr(sbQuery)}">`
       + `<div class="ta-filters">${[['all', 'All', all.length], ['pub', 'Published', nPub], ['draft', 'Drafts', nDraft]].map(([k, l, n]) => `<button type="button" class="ta-filter" data-sb-filter="${k}" aria-pressed="${sbFilter === k}">${l} ${n}</button>`).join('')}</div>` : '')
@@ -298,6 +301,7 @@ function sbStatusHtml(){
 }
 function sbDetailHtml(){
   if(sbSel === null) return sbStartHtml();
+  if(typeof tqsOwns === 'function' && tqsOwns(sbSel)) return tqsPageHtml();   // a quick song: its own page, never the steps (teacher-quicksong.js)
   const pub = sbSel !== 'new' && sbPublished ? sbPublished.get(sbSel) || null : null;
   if(pub && !sbShowsSteps()) return sbPublishedHtml(sbSel);
   const d = sbSel === 'new' ? null : sbDraft();
@@ -323,7 +327,8 @@ function sbStartHtml(){
     <ol class="sb-how"><li><span><b>Upload the mp3.</b> Kept behind the school sign-in, never on the public site.</span></li><li><span><b>Volume.</b> Measured and set to match "the cure".</span></li>
     <li><span><b>Beat.</b> Tap along, then check the bars sit on the music.</span></li><li><span><b>Chart.</b> Paste the chords; it builds the grid, and you set what is true.</span></li>
     <li><span><b>Level.</b> Full chords, power chords, or both.</span></li><li><span><b>Preview, then Publish.</b> Hear the real card, then put it on the Songs page.</span></li></ol>
-    <button type="button" class="sb-btn primary big" data-sb-act="new"${sbBusy ? ' disabled' : ''}>+ New song</button></div>`;
+    <div class="sb-row"><button type="button" class="sb-btn primary big" data-sb-act="new"${sbBusy ? ' disabled' : ''}>+ New song</button><button type="button" class="sb-btn big" data-sb-act="quick-new"${sbBusy ? ' disabled' : ''}>+ Quick song</button></div>
+    <p class="sb-note sb-quicknote"><b>Quick song:</b> paste the chords over the words (or read a pdf), add the mp3 if you have one, and publish, all on one page. Students get the chord sheet with the recording beside it.</p></div>`;
 }
 /* The step bar: steps 2 and 3 open once the one before is done; the Chart step opens as soon as the draft exists
    (so the chart can be worked on while other things are); Level once a chart is read; Preview and
@@ -464,7 +469,8 @@ function sbClick(e){
   const b = t.closest('[data-sb-act]');
   if(!b || b.disabled) return;
   const act = b.dataset.sbAct;
-  if(act === 'new'){ if(sbBusy) return; sbSaveFlush(); sbStopSounds(); sbSel = 'new'; sbNew = { title: '', artist: '' }; sbStepOn = 1; sbNote = ''; sbMemFor('new'); teacherSbPaint(); return; }
+  if(typeof tqsAct === 'function' && tqsAct(act, b)) return;   // a quick song's buttons (teacher-quicksong.js)
+  if(act === 'new'){ if(sbBusy || (typeof tqsLeaveOk === 'function' && !tqsLeaveOk())) return; sbSaveFlush(); sbStopSounds(); sbSel = 'new'; sbNew = { title: '', artist: '' }; sbStepOn = 1; sbNote = ''; sbMemFor('new'); teacherSbPaint(); return; }
   if(act === 'next1'){ sbSaveUpload(); return; }
   if(act === 'level'){ sbRunLevel(); return; }
   if(act === 'delete'){ sbDeleteDraft(); return; }
@@ -489,6 +495,7 @@ function sbInput(e){
     const n = document.querySelector('[data-sb-search]'); if(n){ n.focus(); try{ n.setSelectionRange(pos, pos); }catch(err){} }
     return;
   }
+  if(typeof tqsInput === 'function' && tqsInput(e)) return;
   if(t.matches('[data-sb-field]')){
     const d = sbDraft(), obj = d || sbNew;
     if(!obj) return;
@@ -502,6 +509,7 @@ function sbInput(e){
 }
 function sbChange(e){
   const t = e.target;
+  if(typeof tqsChange === 'function' && tqsChange(e)) return;
   if(t.matches('[data-sb-file]')){ const f = t.files && t.files[0]; if(f) sbPickFile(f); return; }
   if(typeof sbPdfChange === 'function' && sbPdfChange(e)) return;
   if(typeof sbSheetChange === 'function' && sbSheetChange(e)) return;
@@ -528,6 +536,7 @@ function teacherSbLeave(){
   if(typeof sbPreviewStop === 'function') sbPreviewStop(true);   // the preview card leaves the page's activity list too
   if(sbWorker){ const w = sbWorker; sbWorker = null; if(w.sbStop) w.sbStop(); else { try{ w.terminate(); }catch(e){} } }   // sbStop settles its promise (SB-3)
   if(typeof sbPdfLeave === 'function') sbPdfLeave();
+  if(typeof tqsLeave === 'function') tqsLeave();   // a quick song's preview (teacher-quicksong.js)
   /* SB-1: the saves that wait stop with the view (a write would stop at once: sbStopped); their edits stay marked in
      memory. Coming back reads the store first (sbReadAt = 0; a read that lands while away leaves it 0), and that
      read saves them (teacherSbLoad). */
@@ -548,6 +557,7 @@ function sbMemFor(id){
 }
 function sbOpen(id){
   if(sbBusy || id === sbSel) return;
+  if(typeof tqsLeaveOk === 'function' && !tqsLeaveOk(id)) return;   // a quick song with changes not published asks first
   sbSaveFlush();                          // SB-1: the song left keeps its last edits (stored before this one's work starts)
   sbStopSounds();
   if(typeof sbEditing !== 'undefined') sbEditing.clear();   // a published song opens on its own page again

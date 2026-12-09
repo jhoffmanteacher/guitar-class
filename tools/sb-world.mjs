@@ -211,11 +211,12 @@ export function makeDb(opts = {}){
       async commit(){ await wait(); for(const o of ops) if(o[0] !== 'delete' || S.has(o[1])) apply(o[0], o[1], o[2], o[3]); } }; },
     runTransaction: async fn => {
       const ops = [];
-      const out = await fn({ get: r => r.get(), set: (r, d, o) => { ops.push([r.path, d, o]); }, update: (r, d) => { ops.push([r.path, d, { merge: true }]); } });
+      /* delete: Unpublish of a quick song (teacher-quicksong.js) deletes inside its transaction, as Delete… does. */
+      const out = await fn({ get: r => r.get(), set: (r, d, o) => { ops.push([r.path, d, o]); }, update: (r, d) => { ops.push([r.path, d, { merge: true }]); }, delete: r => { ops.push([r.path, null, null, 'delete']); } });
       await wait();
       const bad = ops.find(([p]) => st.failWrite && st.failWrite(p));
       if(bad){ const e = new Error('unavailable'); e.code = 'unavailable'; throw e; }
-      ops.forEach(([p, d, o]) => apply('set', p, d, o));
+      ops.forEach(([p, d, o, op]) => { if(op === 'delete'){ if(S.has(p)) apply('delete', p); } else apply('set', p, d, o); });
       return out;
     } };
   return { S, st, db };

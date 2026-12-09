@@ -1743,6 +1743,37 @@ body.rail-collapsed .rail-tools .tool-popup{
 .sb-root .sb-change-h{margin-top:var(--sp-14)}
 .sb-root .sb-change-h + .sb-row{margin-bottom:var(--sp-6)}
 .sb-root .sb-editpick{gap:var(--sp-6);margin:0 0 var(--sp-8)}
+/* Quick song (teacher-quicksong.js, 2026-12-09): the one-page form for a chord sheet as text, under .sb-root. The two
+   "+" buttons share the list's head; a reason sits under its own field in red; the preview is the student's view
+   (app/quicksongs.js) in a box that scrolls by itself, so Publish stays near and the view's bar sticks to the box's
+   top (not under the console header: see the R1-4 rule below). */
+.sb-root .sb-newbtns{display:inline-flex;gap:var(--sp-6);flex-wrap:wrap;justify-content:flex-end}
+.sb-root .sb-quicknote{margin-top:var(--sp-12)}
+.sb-root .tqs{display:flex;flex-direction:column;gap:var(--sp-12);min-width:0}
+.sb-root .tqs-lead{margin:0}
+.sb-root .tqs-names{margin-top:0}
+.sb-root .tqs-opt{font-weight:400;color:var(--text3)}
+.sb-root .tqs-why{font-size:var(--fs-13);font-weight:600;color:var(--red-text);margin-top:var(--sp-4);line-height:1.4;overflow-wrap:anywhere}
+.sb-root .tqs-why[hidden]{display:none}
+.sb-root .tqs-note{font-size:var(--fs-13);color:var(--text2);margin-top:var(--sp-4);line-height:1.4;overflow-wrap:anywhere}
+.sb-root .tqs-note[hidden]{display:none}
+.sb-root .tqs-hint-top{margin:0 0 var(--sp-6)}
+.sb-root .tqs-paste{height:240px;font-size:var(--fs-13)}
+.sb-root .tqs-pdfrow{margin-top:var(--sp-6)}
+.sb-root .tqs-rec .sb-file{margin-bottom:var(--sp-4)}
+.sb-root .tqs-rec .sb-drop{margin-top:var(--sp-6)}
+.sb-root .tqs-recflag{margin-top:var(--sp-8)}
+.sb-root .tqs-pvh{margin:var(--sp-4) 0 0}
+.sb-root .tqs-pv{border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg);padding:0 var(--sp-12) var(--sp-8);max-height:calc(100vh / var(--site-fill,1) - 190px);min-height:120px;overflow:auto;min-width:0}
+.sb-root .tqs-pv .sb-pv-title{margin-top:var(--sp-10)}
+.sb-root .tqs-pv-empty{padding:var(--sp-12) 0}
+.sb-root .tqs-pubrow{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-8) var(--sp-14)}
+.sb-root .tqs-pubwhy{font-size:var(--fs-13);color:var(--text2);flex:1 1 240px;min-width:0}
+/* R1-4 (stage 1 review): in the console the document scrolls under the sticky header (.header, --hdr), so a quick
+   song's bar in the Songs view's preview sticks below it, never over it; inside the quick song page's own scrolling
+   preview box it sticks to the box's top. */
+#t-grid-container .qs-bar{top:var(--hdr)}
+#t-grid-container .tqs-pv .qs-bar{top:0}
 /* Console "Song requests" (teacher-songrequests.js): one block per video. */
 .tsr-group{border:1px solid var(--border2);border-radius:var(--radius);padding:var(--sp-10) var(--sp-12);margin:0 0 var(--sp-14);background:var(--bg)}
 .tsr-group.tsr-waiting{border-left:4px solid var(--amber-text)}
