@@ -584,7 +584,7 @@
     'qs.intro':                { en: 'Play the song with the recording, changing chords on the word under each chord name.',
                                  es: 'Toca la canci\u00f3n con la grabaci\u00f3n y cambia de acorde en la palabra que est\u00e1 debajo de cada acorde.' },
     'qs.introNoRec':           { en: 'Play the song from the sheet, changing chords on the word under each chord name.',
-                                 es: 'Toca la canci\u00f3n con la hoja y cambia de acorde en la palabra que est\u00e1 debajo de cada acorde.' },
+                                 es: 'Toca la canci\u00f3n leyendo la hoja y cambia de acorde en la palabra que est\u00e1 debajo de cada acorde.' },
     'qs.pause':                { en: 'Pause', es: 'Pausa' },
     'qs.back':                 { en: 'Back 10 s', es: 'Atr\u00e1s 10 s' },
     'qs.backAria':             { en: 'Back 10 seconds', es: 'Atr\u00e1s 10 segundos' },

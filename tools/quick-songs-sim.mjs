@@ -90,7 +90,7 @@ const STRIP = [
   ["app/explore.js", "      extras: list.filter(x => x !== main).map(x => ({ a: x.a, label: x.a.card || x.a.view === 'quick' ? (x.part || title) : t('hub.libChordPractice') })),   // a quick song: \"Chords and lyrics\"\n", "      extras: list.filter(x => x !== main).map(x => ({ a: x.a, label: x.a.card ? (x.part || title) : t('hub.libChordPractice') })),\n"],
   ["app/start.js", "        // A quick song's recording playing (app/quicksongs.js, an earlier part: qsState from qsPlay until qsStop), the\n        // same reason.\n        if (typeof qsState !== 'undefined' && qsState) return 'playing';\n", ""],
   ["app/start.js", "    if(typeof qsStop === 'function') qsStop();   // …and a quick song's recording stops now, not at its frame's backstop (app/quicksongs.js)\n", ""],
-  ["i18n.js", "    // QUICK SONGS (app/quicksongs.js, 2026-12-09): a chord sheet typed as text, with its recording when it has one.\n    // qs.intro / qs.introNoRec are the song's one directions line: at most 105 characters (BS_CAP; quickSongCheck\n    // refuses a longer one). Plain words: no praise, nothing about the site listening.\n    'qs.titleEnd':             { en: 'Chords and lyrics', es: 'Acordes y letra' },\n    'qs.intro':                { en: 'Play the song with the recording, changing chords on the word under each chord name.',\n                                 es: 'Toca la canci\\u00f3n con la grabaci\\u00f3n y cambia de acorde en la palabra que est\\u00e1 debajo de cada acorde.' },\n    'qs.introNoRec':           { en: 'Play the song from the sheet, changing chords on the word under each chord name.',\n                                 es: 'Toca la canci\\u00f3n con la hoja y cambia de acorde en la palabra que est\\u00e1 debajo de cada acorde.' },\n    'qs.pause':                { en: 'Pause', es: 'Pausa' },\n    'qs.back':                 { en: 'Back 10 s', es: 'Atr\\u00e1s 10 s' },\n    'qs.backAria':             { en: 'Back 10 seconds', es: 'Atr\\u00e1s 10 segundos' },\n    'qs.posAria':              { en: 'Place in the song', es: 'Lugar en la canci\\u00f3n' },\n    'qs.timeOf':               { en: '{at} of {dur}', es: '{at} de {dur}' },\n    'qs.tapToPlay':            { en: 'Tap to play from here', es: 'Toca para empezar desde aqu\\u00ed' },\n", ""],
+  ["i18n.js", "    // QUICK SONGS (app/quicksongs.js, 2026-12-09): a chord sheet typed as text, with its recording when it has one.\n    // qs.intro / qs.introNoRec are the song's one directions line: at most 105 characters (BS_CAP; quickSongCheck\n    // refuses a longer one). Plain words: no praise, nothing about the site listening.\n    'qs.titleEnd':             { en: 'Chords and lyrics', es: 'Acordes y letra' },\n    'qs.intro':                { en: 'Play the song with the recording, changing chords on the word under each chord name.',\n                                 es: 'Toca la canci\\u00f3n con la grabaci\\u00f3n y cambia de acorde en la palabra que est\\u00e1 debajo de cada acorde.' },\n    'qs.introNoRec':           { en: 'Play the song from the sheet, changing chords on the word under each chord name.',\n                                 es: 'Toca la canci\\u00f3n leyendo la hoja y cambia de acorde en la palabra que est\\u00e1 debajo de cada acorde.' },\n    'qs.pause':                { en: 'Pause', es: 'Pausa' },\n    'qs.back':                 { en: 'Back 10 s', es: 'Atr\\u00e1s 10 s' },\n    'qs.backAria':             { en: 'Back 10 seconds', es: 'Atr\\u00e1s 10 segundos' },\n    'qs.posAria':              { en: 'Place in the song', es: 'Lugar en la canci\\u00f3n' },\n    'qs.timeOf':               { en: '{at} of {dur}', es: '{at} de {dur}' },\n    'qs.tapToPlay':            { en: 'Tap to play from here', es: 'Toca para empezar desde aqu\\u00ed' },\n", ""],
 ]
 
 function oldFiles(files){
@@ -333,6 +333,9 @@ async function runCases(files, pristine = files){
       { nm: 'a long title', doc: set(g(), d => { d.title = 'x'.repeat(121); }), re: /the title is not 1 to 120/ },
       { nm: 'a title with a control character', doc: set(g(), d => { d.title = 'Bell' + ch(7); }), re: /the title is not 1 to 120/ },
       { nm: 'a title with " — "', doc: set(g(), d => { d.title = 'One — Two'; }), re: /the title contains " — "/ },
+      { nm: 'a title with a right-to-left override (review R1-5)', doc: set(g(), d => { d.title = 'Bidi ' + ch(0x202e) + 'evil'; }), re: /the title is not 1 to 120/ },
+      { nm: 'a title with a right-to-left mark (review R1-5)', doc: set(g(), d => { d.title = 'Mark' + ch(0x200f); }), re: /the title is not 1 to 120/ },
+      { nm: 'an artist with a left-to-right isolate (review R1-5)', doc: set(g(), d => { d.artist = 'Band ' + ch(0x2066); }), re: /the artist is not 0 to 120/ },
       { nm: 'a long artist', doc: set(g(), d => { d.artist = 'x'.repeat(121); }), re: /the artist is not 0 to 120/ },
       { nm: 'an artist that is not text', doc: set(g(), d => { d.artist = 5; }), re: /the artist is not 0 to 120/ },
       { nm: 'an artist with " — "', doc: set(g(), d => { d.artist = 'A — B'; }), re: /the artist contains " — "/ },
@@ -634,6 +637,139 @@ async function playerCases(files, ok, GOOD, ALLQ){
     T.doc.hidden = true; (tp.docListeners.visibilitychange || []).forEach(f => f()); T.doc.hidden = false;
     ok(playing(a) && tp.run('qsState') !== null, 'player: on a console page the hidden tab (the projector on the slides) leaves it playing, as a whole-song card');
     tp.run('qsStop()');
+  }
+  await reviewCases(files, ok, W, GOOD, ALLQ);
+}
+/* ── stage 1 review, round 1 (R1-1, R1-2, R1-3, R1-6): each case turns red without its fix ── */
+async function reviewCases(files, ok, W, GOOD, ALLQ){
+  const P = W.p, run = P.run, ctx = P.ctx, clock = W.clock, AUD = W.audios;
+  const rec = ALLQ[1], timed = ALLQ[2];
+  const adv = ms => clock.advance(ms, () => turns(3));
+  const el = (name, x) => { ctx[name] = x; return x; };
+  const st = () => run('qsState');
+  const playing = a => !!a && !a.paused && a.src !== '';
+  const near = (a, b, e = 0.02) => Math.abs(a - b) <= e;
+  const draw = (...qs) => { W.doc.body.innerHTML = qs.map(q => run(`caActivityCardHtml(CLASS_ACTIVITIES.find(a => a.id === ${J(q.id)}))`)).join(''); W.doc.querySelectorAll('details').forEach(d => d.setAttribute('open', '')); return qs.map(q => W.doc.querySelector(`.qs[data-id="${q.id}"]`)); };
+  const id = rec.doc.audio.id;
+  /* R1-1: a seek made while the song loads is where it starts */
+  {
+    run(`window.__loads = []; songFileLoad = (id, onP, w) => { let res, rej; const p = new Promise((a, b) => { res = a; rej = b; }); p.release = () => {}; __loads.push({ id, res, rej, p, onP }); return p; };`);
+    let [R] = draw(rec);
+    run(`sfUrls.delete(${J(id)})`);
+    el('__b', R.querySelector('.qs-play')); run('qsToggle(__b)');
+    const pos = el('__pos', R.querySelector('.qs-pos'));
+    pos.value = '40'; run('qsSeek(__pos)'); run('qsSeekDone(__pos)');
+    run(`sfUrls.set(${J(id)}, 'blob:sim-' + ${J(id)}); __loads[0].res('blob:sim-' + ${J(id)})`); await adv(300);
+    let a = AUD[AUD.length - 1];
+    ok(playing(a) && near(a.currentTime, 40.3, 0.05) && near(Number(R.querySelector('.qs-pos').value), 40.24, 0.1), `review R1-1: the slider moved to 40 s while "Loading the song…": it starts there (${a.currentTime.toFixed(2)} s, the knob at ${R.querySelector('.qs-pos').value})`);
+    run('qsStop()');
+    [R] = draw(rec);
+    R.dataset.at = '25';
+    run(`sfUrls.delete(${J(id)})`);
+    el('__b', R.querySelector('.qs-play')); run('qsToggle(__b)');
+    el('__bk', R.querySelector('.qs-back')); run('qsBack(__bk)');
+    run(`sfUrls.set(${J(id)}, 'blob:sim-' + ${J(id)}); __loads[1].res('blob:sim-' + ${J(id)})`); await adv(100);
+    a = AUD[AUD.length - 1];
+    ok(playing(a) && near(a.currentTime, 15.1, 0.05), `review R1-1: Back 10 s pressed while it loads (from 25 s): it starts at 15 s (${a.currentTime.toFixed(2)} s)`);
+    run('qsStop()');
+  }
+  /* R1-2: a chord timed at the recording's very end */
+  {
+    const endDoc = JSON.parse(J(timed.doc)); endDoc.song.times = TIMES.map((t, k) => k >= 13 ? 75 : t);
+    run(`CLASS_ACTIVITIES.push(quickSongExpand('sb-quickend001', ${J(endDoc)}).activity)`);
+    W.doc.body.innerHTML = run(`caActivityCardHtml(CLASS_ACTIVITIES.find(a => a.id === 'sb-quickend001'))`);
+    const R = W.doc.querySelector('.qs[data-id="sb-quickend001"]');
+    el('__c', R.querySelector('.qs-seek[data-i="14"]')); run('qsChordTap(null, __c)');
+    const a = AUD[AUD.length - 1], at0 = a.currentTime;
+    await adv(40);
+    const now = W.doc.querySelector('.qs-now');
+    ok(playing(a) && at0 > 74 && at0 < 75 && now && now.getAttribute('data-i') === '14', `review R1-2: stopped, a tap on a chord timed at the recording's end (75 s) plays from ${at0.toFixed(2)} s with that chord marked, never from 0:00`);
+    run('qsStop()');
+    run(`CLASS_ACTIVITIES.splice(CLASS_ACTIVITIES.findIndex(a => a.id === 'sb-quickend001'), 1)`);
+  }
+  /* R1-3: the doc changes in a sync while the song is open */
+  {
+    const swap = () => run(`(() => { const i = CLASS_ACTIVITIES.findIndex(a => a.id === ${J(timed.id)}); window.__was = CLASS_ACTIVITIES[i];
+      const d = JSON.parse(${J(J(timed.doc))}); d.song.text = 'G C\\nnew words'; d.song.times = [1, 2]; CLASS_ACTIVITIES[i] = quickSongExpand(${J(timed.id)}, d).activity; })()`);
+    const back = () => run(`CLASS_ACTIVITIES[CLASS_ACTIVITIES.findIndex(a => a.id === ${J(timed.id)})] = __was`);
+    let [R] = draw(timed);
+    swap();
+    el('__c', R.querySelector('.qs-seek[data-i="12"]'));
+    const n = AUD.length; let threw = '';
+    try { run('qsChordTap(null, __c)'); } catch (e) { threw = e.message; }
+    let V = W.doc.querySelector(`.qs[data-id="${timed.id}"]`);
+    ok(!threw && AUD.length === n && st() === null && V && V !== R && V.querySelectorAll('.qs-seek').length === 2 && V.textContent.includes('new words'),
+      `review R1-3: stopped, the doc changed in a sync: a tap on the old sheet's chord 13 plays nothing and draws the view again from the new doc (${V ? V.querySelectorAll('.qs-seek').length : 0} chords)${threw ? '; THREW ' + threw : ''}`);
+    back();
+    [R] = draw(timed);
+    el('__b', R.querySelector('.qs-play')); run('qsToggle(__b)'); const a = AUD[AUD.length - 1];
+    await adv(2600);
+    swap();
+    const marks = [];
+    for (let k = 0; k < 8; k++) { await adv(160); const m = W.doc.querySelector('.qs-now'); if (m && m.closest('.qs') === R) marks.push(m.getAttribute('data-i')); }
+    V = W.doc.querySelector(`.qs[data-id="${timed.id}"]`);
+    ok(!playing(a) && st() === null && V !== R && !R.isConnected && V.querySelectorAll('.qs-seek').length === 2 && V.querySelectorAll('.qs-now').length === 0,
+      `review R1-3: playing, the doc changed in a sync: within 30 frames the song stops and the view is drawn again from the new doc (2 chords, nothing marked); until then the old sheet keeps the old times (marks ${marks.join(',') || 'none'})`);
+    back();
+  }
+  /* R1-6: Play stops every other sound (stopAllDemoAudio, not only another quick song) */
+  {
+    run('var metroRunning = true; window.__metroStops = 0; var stopMetro = function(){ metroRunning = false; __metroStops++; };');
+    const [R] = draw(rec);
+    el('__b', R.querySelector('.qs-play')); run('qsToggle(__b)');
+    ok(run('metroRunning') === false && run('__metroStops') === 1 && playing(AUD[AUD.length - 1]), 'review R1-6: Play on a quick song stops the metronome first (stopAllDemoAudio)');
+    run('qsStop(); metroRunning = false;');
+  }
+  /* R1-6: the follow's own scroll is not a hand scroll (selfUntil) */
+  {
+    const scrolls = [];
+    W.doc.documentElement.scrollBy = o => { scrolls.push(o); clock.setTimeout(() => (W.listeners.scroll || []).slice().forEach(f => f({ type: 'scroll' })), 300); };
+    const [R] = draw(timed);
+    el('__c', R.querySelector('.qs-seek[data-i="0"]')); run('qsChordTap(null, __c)');
+    let user = 0;
+    for (let k = 0; k < 4; k++) { await adv(4000); user = Math.max(user, run('qsState ? qsState.userAt : 0')); }
+    ok(scrolls.length >= 3 && user === 0, `review R1-6: the sheet's own follow scrolls (${scrolls.length}, each firing scroll events 300 ms later) never count as a hand scroll (userAt ${user})`);
+    run('qsStop()');
+    W.doc.documentElement.scrollBy = () => {};
+  }
+  /* R1-6: the seek clamp */
+  {
+    const [R] = draw(rec);
+    R.dataset.at = '3';
+    el('__bk', R.querySelector('.qs-back')); run('qsBack(__bk)');
+    const low = R.dataset.at;
+    el('__R', R); run('qsSeekTo(__R, 999)');
+    ok(low === '0' && R.dataset.at === String(rec.doc.audio.durationSec), `review R1-6: a seek is held inside the song: Back 10 s from 3 s goes to ${low}, a seek to 999 s to ${R.dataset.at} (its length ${rec.doc.audio.durationSec})`);
+  }
+  /* R1-6: busyReason (app/start.js), cut out and run on this page: a quick song playing holds the update reload */
+  {
+    const start = files.find(([f]) => f === 'app/start.js')[1], head = 'const busyReason = () => ';
+    const i = start.indexOf(head);
+    let j = i < 0 ? -1 : start.indexOf('{', i + head.length), depth = 0;
+    for (; j >= 0 && j < start.length; j++) { if (start[j] === '{') depth++; else if (start[j] === '}') { depth--; if (!depth) break; } }
+    run(`var __busy = ${i >= 0 ? '(() => { const anyValue = (obj, fn) => Object.keys(obj || {}).some(k => obj[k] && fn(obj[k])); return () => ' + start.slice(i + head.length, j + 1) + '; })()' : '() => "not found"'};`);
+    const B = () => { try { return run('__busy()'); } catch (e) { return 'threw: ' + e.message; } };
+    const [R] = draw(rec);
+    const idle = B();
+    el('__b', R.querySelector('.qs-play')); run('qsToggle(__b)');
+    const busy = B();
+    run('qsStop()');
+    const after = B();
+    ok(i >= 0 && idle !== 'playing' && !/threw/.test(String(idle)) && busy === 'playing' && after === idle, `review R1-6: app/start.js busyReason, run here: idle ${J(idle)}, a quick song playing ${J(busy)}, stopped ${J(after)}`);
+  }
+  /* R1-6: sign-out (app/start.js's real auth callback, signed-out branch) stops a playing quick song at once */
+  {
+    const withAuth = files.map(([f, s]) => [f, f === 'app/start.js' ? 'auth = { onAuthStateChanged(f){ window.__authCb = f; } };\n' + s : s]);
+    const S = await pageWith(withAuth, [...GOOD, ...ALLQ]);
+    virtualize(S);
+    for (const idv of ['auth-wall', 'app', 'teacher-app', 'teacher-denied', 'fab-group', 'search-btn', 'user-area']) { const d = S.doc.createElement('div'); d.id = idv; S.doc.body.appendChild(d); }
+    const host = S.doc.createElement('div'); S.doc.body.appendChild(host);
+    host.innerHTML = S.p.run(`caActivityCardHtml(CLASS_ACTIVITIES.find(a => a.id === ${J(rec.id)}))`);
+    S.p.ctx.__b = host.querySelector('.qs-play'); S.p.run('qsToggle(__b)');
+    const a = S.audios[S.audios.length - 1], was = playing(a);
+    let threw = '';
+    try { S.p.run('currentUser = null'); await S.p.run('__authCb(null)'); } catch (e) { threw = e.message; }
+    ok(was && !threw && !playing(a) && S.p.run('qsState') === null && !S.p.run(`CLASS_ACTIVITIES.some(a => a.view === 'quick')`), `review R1-6: sign-out (the real auth callback) stops a playing quick song at once, not at its frame's backstop${threw ? '; THREW ' + threw : ''}`);
   }
 }
 /* The page's clock, document and <audio> made virtual (after the merge, which ran on Node's own timers). */

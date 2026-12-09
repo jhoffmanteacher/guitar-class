@@ -74,6 +74,7 @@ const QS_CTRL_RE = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u061c\u200e\u200f\u
 const QS_BACK_SEC = 10;                        // Back 10 s, in seconds of the recording
 const QS_HAND_MS = 4000;                       // a scroll by hand this recent: the sheet does not follow
 const QS_START_RATE = 1;                       // every quick song opens on Normal (checks.mjs 1em pins it)
+const QS_END_SEC = 0.25;                       // a Play this close to the end starts from the top
 
 /* ── The lines ── */
 /* app/sheet-text.js's sheetTextClean for a text that passed QS_CTRL_RE (its new-line marks are refused there). */
@@ -141,9 +142,11 @@ function quickSongCheck(id, doc){
   const extra = bsKeysOnly(doc, ['v', 'title', 'artist', 'audio', 'song', 'savedAt']);
   if(extra.length) no(`unknown field(s): ${extra.slice(0, 4).join(', ')}`);
   if(doc.v !== BS_FORMAT) return no(`format version ${JSON.stringify(doc.v)} is not one this site reads (${BS_FORMAT})`);
-  if(!bsText(doc.title, 1, 120)) no('the title is not 1 to 120 characters of plain text');
+  /* QS_CTRL_RE as well as bsText's own test (R1-5): a mark that turns text right to left would reverse the site's own words
+     beside the title and the artist ("— Chords and lyrics"), as it would the sheet's. */
+  if(!bsText(doc.title, 1, 120) || QS_CTRL_RE.test(doc.title)) no('the title is not 1 to 120 characters of plain text');
   else if(doc.title.indexOf(BS_SEP) >= 0) no('the title contains " — " (a long dash between spaces): the Songs page cuts names there');
-  if(typeof doc.artist !== 'string' || doc.artist.length > 120 || BS_CTRL_RE.test(doc.artist)) no('the artist is not 0 to 120 characters of plain text');
+  if(typeof doc.artist !== 'string' || doc.artist.length > 120 || BS_CTRL_RE.test(doc.artist) || QS_CTRL_RE.test(doc.artist)) no('the artist is not 0 to 120 characters of plain text');
   else if(doc.artist.indexOf(BS_SEP) >= 0) no('the artist contains " — " (a long dash between spaces)');
   const a = doc.audio;
   let rec = false;
@@ -202,6 +205,16 @@ function quickSongExpand(id, doc){
   return { activity: act, track: null, audio, sheet: null };
 }
 function qsIsQuick(a){ return !!a && a.view === 'quick' && bsIsObj(a.quick) && typeof a.quick.text === 'string'; }
+/* What a drawn view was drawn from (R1-3): the sheet, the recording, its length and the times, as one short string on
+   the view (data-sig). A sync that changes the doc while the song is open hands the page a NEW activity under the same
+   id: the view's controls then refuse the new one (qsActivity), and the view is drawn again from it (qsRedraw), so the
+   old sheet never meets the new times. */
+function qsSig(q){
+  const s = JSON.stringify([q.text, q.audio, q.durationSec, q.times]);
+  let h = 0x811c9dc5;
+  for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return s.length.toString(36) + '-' + h.toString(36);
+}
 
 /* ── The view ── */
 function qsClock(sec){
@@ -250,7 +263,7 @@ function qsViewHtml(a){
   const q = a.quick;
   const rec = typeof q.audio === 'string' && !!q.audio && bsNum(q.durationSec) && q.durationSec > 0;
   const timed = rec && Array.isArray(q.times);
-  return `<div class="qs" data-id="${escAttr(a.id)}" data-rate="${QS_START_RATE}" data-at="0"${timed ? ' data-timed="1"' : ''}>`
+  return `<div class="qs" data-id="${escAttr(a.id)}" data-sig="${escAttr(qsSig(q))}" data-dur="${escAttr(String(rec ? q.durationSec : 0))}" data-rate="${QS_START_RATE}" data-at="0"${timed ? ' data-timed="1"' : ''}>`
     + (rec ? qsBarHtml(q) : '')
     + `<div class="qs-sheet" tabindex="0" role="region" aria-label="${escAttr(t('qs.titleEnd'))}">${qsSheetHtml(q.text, timed)}</div>`
     + `</div>`;
@@ -259,7 +272,23 @@ function qsViewHtml(a){
 /* ── The player ── */
 let qsState = null;      // { root, id, audio, times, raf, cur, floor, floorAt, userAt, selfUntil, n, ended, off } or null
 function qsActivityById(id){ return (window.CLASS_ACTIVITIES || []).find(x => x && x.id === id && qsIsQuick(x)) || null; }
-function qsActivity(root){ return root && root.dataset ? qsActivityById(root.dataset.id) : null; }
+/* The activity this view was drawn from: null when the song is gone, or when a sync changed it since (R1-3). */
+function qsActivity(root){
+  const a = root && root.dataset ? qsActivityById(root.dataset.id) : null;
+  return a && qsSig(a.quick) === root.dataset.sig ? a : null;
+}
+/* The view drawn again from the song's activity now (R1-3): a sync changed it while it was open. Its sound stops first,
+   as any repaint of the list stops it. true when it was drawn again. */
+function qsRedraw(root){
+  if(!root || !root.isConnected || !root.dataset) return false;
+  const a = qsActivityById(root.dataset.id);
+  if(!a || qsSig(a.quick) === root.dataset.sig) return false;
+  if(qsState && qsState.root === root) qsStop();
+  else if(typeof songFileWaitingFor === 'function' && songFileWaitingFor(root)) songFileCancelWait();
+  root.insertAdjacentHTML('afterend', qsViewHtml(a));
+  root.remove();
+  return true;
+}
 function qsRootOf(el){ return el && el.closest ? el.closest('.qs') : null; }
 function qsRate(root){
   const r = Number(root && root.dataset.rate);
@@ -281,7 +310,7 @@ function qsPaint(root, playing){
 function qsShowAt(root, sec, mark){
   if(!root || !root.isConnected) return;
   const a = qsActivity(root);
-  const dur = a ? a.quick.durationSec : 0;
+  const dur = Number(root.dataset.dur) || 0;            // the view's own length: right even when a sync changed the song
   const pos = root.querySelector('.qs-pos'), time = root.querySelector('.qs-time');
   if(pos && !pos.dataset.drag){ pos.value = String(sec); pos.setAttribute('aria-valuetext', t('qs.timeOf', { at: qsClock(sec), dur: qsClock(dur) })); }
   if(time) time.textContent = qsClock(sec) + ' / ' + qsClock(dur);
@@ -316,13 +345,20 @@ function qsListen(st){
 function qsPlay(root, at, mark){
   if(!root || window.coachMicLive) return;      // same guard as pcStart: never play into a live mic
   const a = qsActivity(root);
-  const q = a && a.quick;
-  if(!q || typeof q.audio !== 'string' || !q.audio || !(q.durationSec > 0)) return;
+  if(!a){ qsRedraw(root); return; }              // the song changed under the view (R1-3): drawn again, nothing plays
+  const q = a.quick;
+  if(typeof q.audio !== 'string' || !q.audio || !(q.durationSec > 0)) return;
   if(typeof stopAllDemoAudio === 'function') stopAllDemoAudio();   // includes qsStop() (stopCardAudio)
   let from = typeof at === 'number' ? at : Number(root.dataset.at) || 0;
-  if(!(from >= 0) || from >= q.durationSec - 0.25) from = 0;      // at the end: from the top
-  // A private song not on this page yet: "Loading the song… 40%", then this press again (SONG FILES).
-  if(songFileNeedsLoad(q.audio)){ songFileWaitThen(root, q.audio, () => qsPlay(root, from, mark), qsWaitUi(root)); return; }
+  if(!(from >= 0) || from >= q.durationSec - QS_END_SEC) from = 0;      // at the end: from the top
+  /* A private song not on this page yet: "Loading the song… 40%", then this press again (SONG FILES). The place is put
+     on the view first and the press made again from the view (R1-1): a slider move or Back 10 s while it loads moves
+     data-at (qsSeekTo), and the song starts there. A chord tap's mark holds only while the place is still that chord's. */
+  if(songFileNeedsLoad(q.audio)){
+    root.dataset.at = String(from);
+    songFileWaitThen(root, q.audio, () => qsPlay(root, undefined, Number(root.dataset.at) === from ? mark : undefined), qsWaitUi(root));
+    return;
+  }
   const audio = new Audio();
   audio.preload = 'auto';
   audio.src = songFileSrc(q.audio);
@@ -353,6 +389,9 @@ function qsFrame(st){
   if(qsState !== st) return;
   /* The backstop: a redraw pulled the view out, or the song left the list (a merge), by a way nothing stopped. */
   if(!st.root.isConnected || (++st.n % 30 === 0 && !qsActivityById(st.id))){ qsStop(); return; }
+  /* The song changed under the view (a sync, R1-3): stopped and drawn again from the new song. Until then the frame
+     marks by the times it started with, on the sheet they belong to. */
+  if(st.n % 30 === 0 && !qsActivity(st.root)){ qsRedraw(st.root); return; }
   let ct = 0;
   try { ct = st.audio.currentTime || 0; } catch(e) {}
   if(st.n % 6 === 0) qsShowAt(st.root, ct, false);
@@ -442,15 +481,14 @@ function qsStopIn(el){
 /* ── The controls ── */
 function qsToggle(btn){
   const root = qsRootOf(btn);
-  if(!root) return;
+  if(!root || qsRedraw(root)) return;
   if(qsState && qsState.root === root){ qsStop(); return; }
   if(songFileWaitingFor(root)){ songFileCancelWait(); return; }   // Pause while the song is still loading: no start later
   qsPlay(root);
 }
 function qsSeekTo(root, sec, mark){
   const st = qsState && qsState.root === root ? qsState : null;
-  const a = qsActivity(root);
-  const dur = a ? a.quick.durationSec : 0;
+  const dur = Number(root.dataset.dur) || 0;
   const at = Math.max(0, Math.min(dur, Number(sec) || 0));
   if(st){
     try { st.audio.currentTime = at; } catch(e) {}
@@ -466,7 +504,7 @@ function qsSeekTo(root, sec, mark){
 }
 function qsBack(btn){
   const root = qsRootOf(btn);
-  if(!root) return;
+  if(!root || qsRedraw(root)) return;
   let now = Number(root.dataset.at) || 0;
   if(qsState && qsState.root === root){ try { now = qsState.audio.currentTime || 0; } catch(e) {} }
   qsSeekTo(root, now - QS_BACK_SEC);
@@ -475,7 +513,7 @@ function qsBack(btn){
    value alone, so the knob does not jump back under the student's hand. */
 function qsSeek(input){
   const root = qsRootOf(input);
-  if(!root) return;
+  if(!root || qsRedraw(root)) return;
   input.dataset.drag = '1';
   qsSeekTo(root, Number(input.value));
 }
@@ -496,11 +534,16 @@ function qsSetRate(btn){
 function qsChordTap(ev, btn){
   if(ev){ ev.preventDefault(); ev.stopPropagation(); }
   if(typeof hideChordPopup === 'function') hideChordPopup();
-  const root = qsRootOf(btn), a = qsActivity(root);
+  const root = qsRootOf(btn);
+  if(!root || qsRedraw(root)) return;
+  const a = qsActivity(root);
   const times = a && a.quick.times, i = Number(btn && btn.dataset.i);
   if(!Array.isArray(times) || !bsInt(i) || i < 0 || i >= times.length) return;
-  if(qsState && qsState.root === root){ qsSeekTo(root, times[i], i); return; }
-  qsPlay(root, times[i], i);
+  /* A chord timed in the recording's last moments (times may equal its length) starts at the last place a Play keeps
+     (R1-2), never back at 0:00. */
+  const at = Math.min(times[i], Math.max(0, a.quick.durationSec - QS_END_SEC - 0.05));
+  if(qsState && qsState.root === root){ qsSeekTo(root, at, i); return; }
+  qsPlay(root, at, i);
 }
 /* The chord pop-up on a timed sheet: app/chordlinks.js's own pop-up, but its last line says what a tap does here. */
 function qsChordHover(btn){
