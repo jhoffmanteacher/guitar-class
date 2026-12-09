@@ -529,7 +529,11 @@ async function tqsPublish(){
   const doc = tqsDocOf(), why = tqsWhyList(tqsWhy(doc));
   if(why.length){ sbNote = 'Not published: ' + why[0]; teacherSbPaint(); return; }
   if(me.listed && !tqsDirty()){ sbNote = 'Not published: nothing has changed since the published song.'; teacherSbPaint(); return; }
-  if(me.listed && !confirm(`Publish your changes to "${doc.title}"? Students get the new version at their next sign-in or tab return. Students who have the song open now keep the old version until they reload.`)) return;
+  /* Step 3 deletes a replaced or removed recording right after the transaction: a page still on the old version then
+     has no sound (the Song builder's own words for it). */
+  const was = me.baseDoc && me.baseDoc.audio && !qsIsNoRec(me.baseDoc.audio) ? me.baseDoc.audio.id : null;
+  const open = was && was !== doc.audio.id ? 'keep the old version, or lose its sound, until they reload' : 'keep the old version until they reload';
+  if(me.listed && !confirm(`Publish your changes to "${doc.title}"? Students get the new version at their next sign-in or tab return. Students who have the song open now ${open}.`)) return;
   const gen = sbViewGen, id = me.id, rec = me.rec, real = !qsIsNoRec(doc.audio);
   const stopped = () => sbStopped(gen) || tqs !== me;
   tqsPvStop(false); sbStopSounds();

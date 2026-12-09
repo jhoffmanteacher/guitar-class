@@ -144,12 +144,15 @@ async function runCases(root){
     const w4 = W.since(m), upB = upload(idB, LEVELLED.B), dA = delCopy(idA, LEVELLED.A);
     ok(J(w4) === J([...upB, ...w4.slice(upB.length, upB.length + 2), ...dA]) && sameSet(w4.slice(upB.length, upB.length + 2), ['set builtSongs/' + id, 'set builtSongsMeta/list']) && !W.F.S.has('songFiles/' + idA) && W.F.S.has('songFiles/' + idB),
       `the recording replaced: the new copy uploaded, the song and the list, THEN the old copy deleted (${w4.length} writes)`);
+    ok(/Students who have the song open now keep the old version, or lose its sound, until they reload\.$/.test(W.C.box.confirms.at(-1)) && /open now keep the old version until they reload\.$/.test(W.C.box.confirms.at(-2)),
+      'R2-2: the question says students with the song open lose its sound when the recording is replaced (a recording added: they keep the old version)');
     /* removed */
     click(W, 'tqs-rec-remove'); await settle(W.C);
     m = W.mark(); await publish(W);
     const w5 = W.since(m);
     ok(J(w5.slice(2)) === J(delCopy(idB, LEVELLED.B)) && sameSet(w5.slice(0, 2), ['set builtSongs/' + id, 'set builtSongsMeta/list']) && J(doc(W, id).audio) === J(W.run('QS_NO_REC')),
       'the recording removed: the song back on the no-recording mark, its copy deleted after the transaction');
+    ok(/open now keep the old version, or lose its sound, until they reload\.$/.test(W.C.box.confirms.at(-1)), 'R2-2: the recording removed: the question says students with the song open lose its sound');
     /* unpublish, then publish again */
     const vBefore = list(W)[id];
     m = W.mark(); click(W, 'tqs-unpublish'); await settle(W.C);
