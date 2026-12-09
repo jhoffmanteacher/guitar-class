@@ -34,7 +34,7 @@ import { join, resolve, dirname } from 'node:path';
 import vm from 'node:vm';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { makeConsole, makeDb, fileOf, SRC, SRC_SEC, LEVELLED, sha, TS, putCopy } from './sb-world.mjs';
+import { makeConsole, makeDb, fileOf, SRC, SRC_SEC, LEVELLED, sha, TS, putCopy, mp3Of } from './sb-world.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -522,6 +522,114 @@ async function runCases(root){
     type(W, 'text', CHART_NORM + '\nC\nmore'); seen.push(['an edit not published', B(), 'quicksong']);
     const good = seen.filter(([, got, want]) => got === want);
     ok(!!body && good.length === seen.length, `R2-6: the update reload waits for the quick song page only while it has changes or writes (${good.length} of ${seen.length}): ${seen.map(([l, g]) => l + ' → ' + J(g)).join(', ')}`);
+    done(W);
+  }
+
+  /* 14. Review 2, R2-7: guards on data that no case above turned red when broken (the reviewer's mutation numbers). */
+  {
+    const W = await world(root);
+    /* M5: the page's beforeunload listener asks while it has changes or writes, not when it is clean. */
+    const ls = {};
+    W.C.box.addEventListener = (t, f) => { (ls[t] = ls[t] || []).push(f); };
+    const unloadAsks = () => { const e = { returnValue: undefined, p: false, preventDefault(){ this.p = true; } }; (ls.beforeunload || []).forEach(f => f(e)); return e.p; };
+    const id = await newSong(W, 'Guard Song', '', CHART);
+    W.run("tqsMounted({ querySelector: s => s === '[data-tqs]' ? {} : null }, null)");   // the page mounted (this world paints into an inert box)
+    const dirtyAsks = unloadAsks();
+    /* M2: while Publish writes, the page cannot be left by another console view, even when OK would be pressed (a song
+       picked in the list is refused earlier, by sbOpen's own sbBusy test). */
+    let rel = null; const tx0 = W.F.db.runTransaction;
+    W.F.db.runTransaction = fn => new Promise(res => { rel = () => { W.F.db.runTransaction = tx0; res(tx0(fn)); }; });
+    click(W, 'tqs-publish'); await W.C.quiesce();
+    W.C.box.confirmAnswer = true;
+    const a0 = W.C.box.alerts.length, writing = W.run('sbBusy') === 'publish';
+    W.run("setTeacherView('songs')");
+    const heldView = W.run('teacherView') === 'songbuilder' && W.run('tqs && tqs.id') === id;
+    const heldPick = W.run('sbSel') === id && W.run('tqs && tqs.id') === id && W.C.box.alerts.length === a0 + 1 && /^Wait a moment: the quick song is being saved\./.test(W.C.box.alerts.at(-1));
+    const writeAsks = unloadAsks();
+    rel(); await settle(W.C);
+    ok(writing && heldView && heldPick && W.run('tqs && tqs.listed') && id in list(W), `M2: leaving for another view while Publish writes is refused and says why (${heldView}, ${heldPick}); the Publish then lands`);
+    ok(dirtyAsks && writeAsks && !unloadAsks(), `M5: the browser's own question (beforeunload): asks with changes (${dirtyAsks}) and while writing (${writeAsks}); not on the published page (${!unloadAsks()})`);
+    /* M18: picking another song in the list with changes not published asks; Cancel stays on the page. */
+    /* A broken copy that let the page go above would leave nothing to test here: back on the song's page. */
+    W.run("teacherView = 'songbuilder'"); if(W.run('tqs && tqs.id') !== id){ W.run(`sbSel = null; sbOpen(${J(id)})`); await settle(W.C); }
+    const other = W.run('tqs && tqs.id');
+    type(W, 'text', CHART_NORM + '\nAm\nanother made up line');
+    W.C.box.confirmAnswer = false;
+    const c0 = W.C.box.confirms.length;
+    W.F.S.set('builtSongs/sb-pickother00001', { v: 1, title: 'Other', artist: '', audio: W.run('Object.assign({}, QS_NO_REC)'), song: { kind: 'sheet', text: 'G\nw' }, savedAt: TS });
+    W.F.S.set('builtSongsMeta/list', { songs: Object.assign({}, list(W), { 'sb-pickother00001': 9 }), updatedAt: TS });
+    W.run('sbReadAt = 0'); await W.run('teacherSbLoad()'); await settle(W.C);
+    W.run('sbOpen("sb-pickother00001")');
+    const stay = W.run('sbSel') === other && W.run('tqs && tqs.id') === other && W.run('tqsDirty()') && W.C.box.confirms.length === c0 + 1 && /^Leave "Guard Song"\? Your changes are not published/.test(W.C.box.confirms.at(-1));
+    W.C.box.confirmAnswer = true;
+    W.run('sbOpen("sb-pickother00001")');
+    ok(stay && W.run('sbSel') === 'sb-pickother00001' && W.run('tqs && tqs.id') === 'sb-pickother00001', `M18: picking another song with changes not published asks; Cancel stays with the changes (${stay}), OK opens the other song`);
+    /* M30: the list filled by another tab (the page's own read not refreshed): the transaction refuses, nothing written. */
+    W.run(`tqsDrop(); sbSel = null; sbOpen(${J(id)})`); await settle(W.C);
+    type(W, 'title', 'Guard Song Edited');
+    const full = {}; for(let k = 0; k < W.run('BS_MAX_SONGS'); k++) full['sb-fill' + String(k).padStart(8, '0')] = 1;
+    const keep = W.F.S.get('builtSongsMeta/list');
+    W.F.S.set('builtSongsMeta/list', { songs: Object.assign(full, { [id]: list(W)[id] }), updatedAt: TS });
+    W.F.S.set('builtSongsMeta/list', { songs: Object.fromEntries(Object.entries(W.F.S.get('builtSongsMeta/list').songs).slice(-W.run('BS_MAX_SONGS'))), updatedAt: TS });
+    let m = W.mark();
+    const nid = await newSong(W, 'One Too Many', '', CHART);
+    await publish(W);
+    ok(W.since(m).length === 0 && !W.F.S.has('builtSongs/' + nid) && /the Songs page list already holds 200 built songs/.test(W.run('sbNote')), `M30: a full list (another tab): the transaction refuses a new song, nothing written (${W.run('sbNote').slice(0, 70)})`);
+    W.F.S.set('builtSongsMeta/list', keep);
+    W.run('sbReadAt = 0'); await W.run('teacherSbLoad()'); await settle(W.C);
+    done(W);
+  }
+  {
+    /* M8: a published song's chord times are dropped when its recording changes (a new mp3 picked), and the page says why. */
+    const W = await world(root);
+    const id = 'sb-timedrec00001', aid = id + '-' + sha(LEVELLED.A).slice(0, 8);
+    putCopy(W.F, aid, LEVELLED.A, SRC_SEC.A);
+    const timed = { v: 1, title: 'Timed Rec', artist: '', audio: { id: aid, bytes: LEVELLED.A.length, sha256: sha(LEVELLED.A), durationSec: SRC_SEC.A, centsOff: 0 },
+      song: { kind: 'sheet', text: 'G   C\nwords\nD   G\nmore words', times: [0.5, 2, 4, 6] } };
+    W.F.S.set('builtSongs/' + id, Object.assign({ savedAt: TS }, timed));
+    W.F.S.set('builtSongsMeta/list', { songs: { [id]: 5 }, updatedAt: TS });
+    W.run('sbReadAt = 0'); await W.run('teacherSbLoad()'); await settle(W.C);
+    W.run(`sbOpen(${J(id)})`); await settle(W.C);
+    pick(W, 'mp3', fileOf('b.mp3', SRC.B, SRC_SEC.B)); await settle(W.C);
+    const d = W.run('tqsDocOf()');
+    let m = W.mark(); await publish(W);
+    ok(W.run('tqs.rec.audio.id') !== aid && !('times' in d.song) && W.run('tqsTimes(tqsDocOf().song.text).gone') === '' && !('times' in doc(W, id).song) && W.since(m).includes('set builtSongs/' + id),
+      'M8: a new recording on a timed song: its chord times dropped (the doc and the store), so old times never play over the new recording');
+    /* M35 and M37: the published recording is never handed to delete after an edit, and sbDeleteAudio leaves a copy a listed song plays. */
+    W.run('window.__delAsked = []; window.__sda = sbDeleteAudio; sbDeleteAudio = async (a, g) => { __delAsked.push(a); return __sda(a, g); };');
+    const cur = W.run('tqs.rec.audio.id');
+    type(W, 'title', 'Timed Rec Renamed');
+    m = W.mark(); await publish(W);
+    ok(!W.run('__delAsked').includes(cur) && W.F.S.has('songFiles/' + cur) && sameSet(W.since(m), ['set builtSongs/' + id, 'set builtSongsMeta/list']), `M35: an edit keeps the published recording out of the deletes (asked to delete: ${J(W.run('__delAsked'))})`);
+    W.run('sbDeleteAudio = window.__sda;');
+    m = W.mark(); await W.run(`sbDeleteAudio(${J(cur)}, null)`); await settle(W.C);
+    ok(W.since(m).length === 0 && W.F.S.has('songFiles/' + cur), 'M37: sbDeleteAudio on a copy a listed song plays deletes nothing');
+    /* M28: a recording id another listed song has with OTHER bytes is refused by the field; Publish writes nothing. */
+    const nid = await newSong(W, 'Id Clash', '', CHART);
+    pick(W, 'mp3', fileOf('a.mp3', SRC.A, SRC_SEC.A)); await settle(W.C);
+    const mine = W.run('tqs.rec.audio.id');
+    W.run(`sbPublished.set('sb-clashother001', { title: 'x', artist: '', ver: 1, audioId: ${J(mine)}, doc: { v: 1, title: 'x', artist: '', audio: { id: ${J(mine)}, bytes: 5, sha256: ${J('e'.repeat(64))}, durationSec: 5, centsOff: 0 }, song: {} } })`);
+    m = W.mark(); await W.run('tqsPublish()'); await settle(W.C);
+    ok(/is already sb-clashother001's, with other bytes/.test(W.run('tqsWhy(tqsDocOf())').rec[0] || '') && W.since(m).length === 0 && !W.F.S.has('builtSongs/' + nid), 'M28: another listed song\'s recording id with other bytes: refused by the recording field, nothing written');
+    W.run(`sbPublished.delete('sb-clashother001')`);
+    /* M13: a recording over 6:00 is refused in the builder's words, nothing kept. */
+    click(W, 'quick-new'); await settle(W.C);
+    const long = mp3Of(500000, 77);
+    pick(W, 'mp3', fileOf('long.mp3', long, 361)); await settle(W.C);
+    ok(W.run('tqs.rec') === null && /^This song is 6:01 long; the builder takes songs up to 6:00\. Send it to Claude\.$/.test(W.run('tqs.recNote')), `M13: a recording of 6:01 refused in the builder's words (${W.run('tqs.recNote').slice(0, 60)})`);
+    done(W);
+  }
+  {
+    /* M25: a pdf read over a chart in the box asks first; Cancel keeps the chart. */
+    const W = await world(root);
+    W.C.box.__pdfjs = fakePdfjs({ 'chordsheet  ': [words([[100, [[50, 'G'], [110, 'D']]], [115, [[50, 'Made'], [80, 'up'], [100, 'words'], [140, 'here']]]])] });
+    W.run('pcSheetLoadPdfjs = async () => __pdfjs; sbPdfPageItems = async page => page.items;');
+    await newSong(W, 'Pdf Over', '', CHART);
+    W.C.box.confirmAnswer = false;
+    const c0 = W.C.box.confirms.length;
+    pick(W, 'pdf', pdfFile('made-up.pdf', 'chordsheet')); await settle(W.C);
+    ok(W.run('tqs.text') === CHART && W.C.box.confirms.length === c0 + 1 && /^Put the text of made-up\.pdf in the box, in place of the chart there now\?/.test(W.C.box.confirms.at(-1)), 'M25: a pdf over a chart asks first; Cancel keeps the chart as it was');
+    W.C.box.confirmAnswer = true;
     done(W);
   }
 
