@@ -929,6 +929,7 @@ function stopCardAudio(){
   stopPlaySeq();
   snipStop();   // a looping backing-track snippet is site-generated sound as well
   pcStop();     // …and so is a practice card's song (view:'card')
+  if(typeof qsStop === 'function') qsStop();     // …and a quick song's recording (view:'quick', app/quicksongs.js; guarded: a page holding this part without that one still stops the rest)
   chcStopAll();  // …and a Call the chord round: its song, count-in and space-bar listener
   if(typeof echoStopAll === 'function') echoStopAll();   // …and an Echo phrase (app/echo.js, a later part): its two files and count-in
   if(typeof spotStopAll === 'function') spotStopAll();   // …and a Spot the mistake line (app/drills-spot.js, a later part): its notes and count-in
@@ -969,6 +970,7 @@ function playSequence(midis, bpm, btnEl){
   if(window.coachMicLive) return;  // but no NEW demo audio while the Coach listens
   snipStop();                      // one sound at a time — the band yields to the tab
   pcStop();                        // …and so does a practice card's song
+  if(typeof qsStop === 'function') qsStop();   // …and a quick song's recording (app/quicksongs.js)
   /* ▶ Play strum brings its own clicks, so a running Metronome stops first
      (the student's popup shows Start again). Not in the
      console: that Metronome is the room's. */

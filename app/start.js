@@ -126,6 +126,9 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         // until pcStop): a reload cuts the song off mid-line and drops the
         // card's speed / Guitar / Metronome switches.
         if (pcState) return 'playing';
+        // A quick song's recording playing (app/quicksongs.js, an earlier part: qsState from qsPlay until qsStop), the
+        // same reason.
+        if (typeof qsState !== 'undefined' && qsState) return 'playing';
         // A private song still downloading (app/songfiles.js, an earlier part): a card showing "Loading the song…
         // 40%" (sfWait), or any private file in flight (sfInflight, a lyric sheet too). A reload throws the download
         // away and the song counts against the month again: its "counted once" record lasts one page.
@@ -398,5 +401,6 @@ if(auth) auth.onAuthStateChanged(async user=>{
     document.getElementById('user-area').innerHTML=`<button class="btn-sign" onclick="signIn()" data-i18n="header.signIn">${t('header.signIn')}</button>`;
     if(window.PM) PM.syncHeader(false);   // signed out: the practice-minutes strip goes with the student
     builtSongsClear();   // signed out: no built song stays on the page (app/builtsongs.js)
+    if(typeof qsStop === 'function') qsStop();   // …and a quick song's recording stops now, not at its frame's backstop (app/quicksongs.js)
   }
 });

@@ -278,6 +278,9 @@ function caNumHtml(num){
    A practice card (view:'card') draws its own body, caCardBodyHtml, and
    keeps its steps as the help ladder inside it. */
 function caCardBodyBlockHtml(a, done, focus, card){
+  /* A quick song (view:'quick', app/quicksongs.js): its directions line and its sheet, nothing else (no steps, no
+     mark row: a library song is never marked done). */
+  if(a.view === 'quick') return `<div class="ca-card-body">${caIntroHtml(a, false, 0)}${qsViewHtml(a)}</div>`;
   const openStepIdx = focus ? caFocusIdx(a)
     : caStepOpen[a.id] !== undefined ? caStepOpen[a.id] : caDefaultOpenStep(a);
   /* A paths activity (caHasPaths) before the student has picked: the chooser

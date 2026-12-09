@@ -577,6 +577,20 @@
     'bs.sec.requinto':         { en: 'Requinto', es: 'Requinto' },
     'bs.sec.outro':            { en: 'Outro', es: 'Final' },
     'bs.sec.ending':           { en: 'Ending', es: 'Final' },
+    // QUICK SONGS (app/quicksongs.js, 2026-12-09): a chord sheet typed as text, with its recording when it has one.
+    // qs.intro / qs.introNoRec are the song's one directions line: at most 105 characters (BS_CAP; quickSongCheck
+    // refuses a longer one). Plain words: no praise, nothing about the site listening.
+    'qs.titleEnd':             { en: 'Chords and lyrics', es: 'Acordes y letra' },
+    'qs.intro':                { en: 'Play the song with the recording, changing chords on the word under each chord name.',
+                                 es: 'Toca la canci\u00f3n con la grabaci\u00f3n y cambia de acorde en la palabra que est\u00e1 debajo de cada acorde.' },
+    'qs.introNoRec':           { en: 'Play the song from the sheet, changing chords on the word under each chord name.',
+                                 es: 'Toca la canci\u00f3n con la hoja y cambia de acorde en la palabra que est\u00e1 debajo de cada acorde.' },
+    'qs.pause':                { en: 'Pause', es: 'Pausa' },
+    'qs.back':                 { en: 'Back 10 s', es: 'Atr\u00e1s 10 s' },
+    'qs.backAria':             { en: 'Back 10 seconds', es: 'Atr\u00e1s 10 segundos' },
+    'qs.posAria':              { en: 'Place in the song', es: 'Lugar en la canci\u00f3n' },
+    'qs.timeOf':               { en: '{at} of {dur}', es: '{at} de {dur}' },
+    'qs.tapToPlay':            { en: 'Tap to play from here', es: 'Toca para empezar desde aqu\u00ed' },
     // The Guitar toggle only appears where a full mix has been exported (see
     // SNIPPET_TRACKS in app.js). On = the record plays the part the student
     // is learning, so they can hear whether they've got it; off = the

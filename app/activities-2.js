@@ -348,6 +348,7 @@ function caStopRoundsIn(card){
   if(typeof echoStopAll === 'function') echoStopAll(card);
   if(typeof spotStopAll === 'function') spotStopAll(card);
   if(typeof pwnStopAll === 'function') pwnStopAll(card);
+  if(typeof qsStopIn === 'function') qsStopIn(card);   // a quick song's recording (app/quicksongs.js)
   stopPlaySeqIn(card);
 }
 function caOnToggle(details){
@@ -456,7 +457,7 @@ function caSyncTopbar(){
   // Tuner / Timer / Metro, Print and Full screen as one unit, so a
   // bar too narrow for one row moves them down TOGETHER, to the right end of
   // the second row (styles.css).
-  const tools = caBarFabsHtml() + (a.kind === 'check' ? '' : caPrintBtnHtml(a)) + caFullBtnHtml();
+  const tools = caBarFabsHtml() + (a.kind === 'check' || a.view === 'quick' ? '' : caPrintBtnHtml(a)) + caFullBtnHtml();   // a quick song prints nothing yet (not in scope)
   // The bar is rebuilt on every fullscreenchange (and every render), which
   // would drop keyboard focus from the Full screen or tool button the
   // student just pressed.

@@ -4272,6 +4272,38 @@ span.tab-count-held{margin-left:var(--sp-4)}
 .pc-sheet > .pc-more{float:right;margin:0 0 0 var(--sp-10)}
 .pc[data-playing="1"] .pc-sheet > .pc-more + .pc-status:not(:empty){display:flex;align-items:center;min-height:30px;margin-top:0}
 .pc-sheet > .pc-hint,.pc-sheet > .pc-secs,.pc-sheet > .pc-sheet-bar{clear:right}
+/* QUICK SONGS (app/quicksongs.js, 2026-12-09): a chord sheet typed as text, under its directions line. The sheet
+   never wraps (a wrapped line moves its chords off their words): a long line scrolls sideways inside the sheet.
+   Chord lines and headers bold, the title big. With a recording, its bar (Play / Pause, Back 10 s, the place in the
+   song, the four speeds) sticks under the page's sticky bar (--ca-bar-h, caFitStepRow); the open card clips
+   (overflow:clip, not hidden), so the bar can stick. A marked chord (a timed sheet) is filled in the Play button's
+   colours; its ring (box-shadow) widens it without moving a letter (the chords stay over their words). */
+.ca-card:has(.qs){overflow:clip}
+.qs{margin-top:var(--sp-6)}
+.qs-bar{position:sticky;top:0;z-index:30;background:var(--bg);display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-8) var(--sp-12);padding:var(--sp-8) 0;border-bottom:1px solid var(--border);margin-bottom:var(--sp-8)}
+.ca-screen.ca-solo .ca-solo-card .qs-bar{top:var(--ca-bar-h,50px)}
+.qs-play{font-family:inherit;font-size:var(--fs-16);font-weight:700;min-height:44px;min-width:10.5em;padding:var(--sp-8) var(--sp-18);border:0;border-radius:12px;background:var(--brand);color:var(--brand-text);cursor:pointer;text-align:left}
+.qs-play:hover{background:var(--brand-hover)}
+.qs-back{font-family:inherit;font-size:var(--fs-14);font-weight:600;min-height:40px;padding:0 var(--sp-14);border:1px solid var(--border2);border-radius:999px;background:var(--bg);color:var(--text);cursor:pointer;white-space:nowrap}
+.qs-place{display:flex;align-items:center;gap:var(--sp-8);flex:1 1 200px;min-width:0}
+.qs-pos{flex:1 1 auto;min-width:0;accent-color:var(--brand)}
+.qs-time{font-variant-numeric:tabular-nums;font-size:var(--fs-14);color:var(--text2);white-space:nowrap}
+.qs-speeds{display:inline-flex;flex-wrap:wrap;gap:var(--sp-4)}
+.qs-speed{font-family:inherit;font-size:var(--fs-13);font-weight:600;min-height:36px;padding:0 var(--sp-10);border:1px solid var(--border2);border-radius:999px;background:var(--bg);color:var(--text);cursor:pointer;white-space:nowrap}
+.qs-speed:hover{border-color:var(--purple-accent)}
+.qs-speed.on{background:var(--purple-bg);border-color:var(--purple-accent);color:var(--purple-text)}
+.qs-bar .sf-line{flex-basis:100%;font-size:var(--fs-13);color:var(--text2)}
+.qs-bar .sf-line:empty{display:none}
+.qs-sheet{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:var(--fs-15);line-height:1.5;color:var(--text);overflow-x:auto;padding:var(--sp-2) var(--sp-4) var(--sp-12)}
+.qs-line{white-space:pre;min-height:1.5em}
+.qs-chords,.qs-head{font-weight:700}
+.qs-chords{color:var(--blue-text)}
+.qs-title{font-family:var(--font-display);font-size:var(--fs-20);font-weight:700;margin:var(--sp-2) 0 var(--sp-6)}
+.qs-ch{font:inherit;color:inherit;letter-spacing:inherit;padding:0;margin:0;border:0;background:none;border-radius:3px}
+button.qs-ch{cursor:pointer}
+.qs-diag{text-decoration:underline dotted;text-underline-offset:3px}
+button.qs-ch:hover{background:var(--blue-bg)}
+.qs-ch.qs-now,button.qs-ch.qs-now:hover{background:var(--brand);color:var(--brand-text);box-shadow:0 0 0 3px var(--brand)}
 /* Finished-activities group (renderClassActivities/caFinishedGroupHtml) —
    a plain <details>, closed by default, holding the same .ca-card markup
    as the main list. Deliberately quieter than .ca-card: no left accent, so

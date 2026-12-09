@@ -434,6 +434,8 @@ const SONGS_LIB_CHORD_RE = /^[A-G][#b]?(m|5|7|m7|maj7|sus2|sus4|dim|aug|6|9|add9
 /* The chords a card plays, in the order they first sound: every note of its sections with a chord name and three or
    more strings (a power chord: two or more). Single notes and two-note bass moves (B/E) are not chords. */
 function songsLibChords(a){
+  /* A quick song (app/quicksongs.js) names its chords on its sheet's chord lines. */
+  if(a && a.view === 'quick' && a.quick) return qsChordNames(a.quick.text).filter(nm => SONGS_LIB_CHORD_RE.test(nm));
   const out = [];
   ((a.card && a.card.sections) || []).forEach(s => (s.notes || []).forEach(n => {
     const nm = n && typeof n.note === 'string' ? n.note : '';
@@ -454,7 +456,9 @@ function songsLibLangOf(a, title, artist){
   const words = title + ' ' + artist;
   if(/[ᄀ-ᇿ㄰-㆏가-힯]/.test(words)) return 'ko';
   let es = 0, en = 0;
-  ((a.card && a.card.sections) || []).forEach(s => (s.rowLabels || []).forEach(l => String(l || '').toLowerCase().split(/[^a-záéíóúüñ']+/).forEach(w => {
+  /* A quick song's lyrics are its sheet's words lines (app/quicksongs.js). */
+  const lyrics = a.view === 'quick' && a.quick ? [{ rowLabels: qsWordsLines(a.quick.text) }] : ((a.card && a.card.sections) || []);
+  lyrics.forEach(s => (s.rowLabels || []).forEach(l => String(l || '').toLowerCase().split(/[^a-záéíóúüñ']+/).forEach(w => {
     if(SONGS_LIB_ES_WORDS.has(w)) es++;
     if(SONGS_LIB_EN_WORDS.has(w)) en++;
   })));
@@ -477,7 +481,7 @@ function songsLibSongs(){
     const title = m ? m[1] : short, artist = m && m[2] ? m[2] : '';
     return {
       main: main.a, title, artist,
-      extras: list.filter(x => x !== main).map(x => ({ a: x.a, label: x.a.card ? (x.part || title) : t('hub.libChordPractice') })),
+      extras: list.filter(x => x !== main).map(x => ({ a: x.a, label: x.a.card || x.a.view === 'quick' ? (x.part || title) : t('hub.libChordPractice') })),   // a quick song: "Chords and lyrics"
       chords: songsLibChords(main.a),
       added: songAddedOf(main.a) || SONG_ADDED_DEFAULT,
       isNew: !!songAddedOf(main.a) && (Date.now() - new Date(songAddedOf(main.a) + 'T00:00:00').getTime()) < SONGS_LIB_NEW_DAYS * 864e5,

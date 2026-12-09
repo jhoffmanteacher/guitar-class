@@ -138,14 +138,17 @@ document.addEventListener('visibilitychange', () => {
      in the frame loop); hidden during the count-in, the song can come in
      about a second late (timers are throttled). A looping card or a snippet
      needs rAF to loop, so those still stop, there too; a student tab stops
-     all. */
+     all. A quick song (app/quicksongs.js, 2026-12-09) is a whole recording
+     with no window: in the console it keeps playing the same way (no chord
+     is marked and the sheet does not follow while the tab is hidden). */
   if(document.hidden){
     /* The same exception for a whole-song card still LOADING its private song in the console (ca-40's first press on
        a projector PC with no copy yet): its wait ends below like every other, so nothing starts in the hidden tab or
        later by itself, but its file goes on loading, and Play plays at once when the teacher is back. */
-    if(IS_TEACHER_MODE) songFileStopWaitKeepLoading(h => { const a = h.classList && h.classList.contains('pc') ? pcActivity(h) : null; return !!(a && a.card && a.card.wholeSong); });
+    if(IS_TEACHER_MODE) songFileStopWaitKeepLoading(h => { const a = h.classList && h.classList.contains('pc') ? pcActivity(h) : null; return !!(a && a.card && a.card.wholeSong) || !!(h.classList && h.classList.contains('qs')); });   // .qs: a quick song (app/quicksongs.js) is a whole song too
     snipStop();
     if(!(IS_TEACHER_MODE && pcState && pcState.wholeSong)) pcStop();
+    if(typeof qsStop === 'function' && !(IS_TEACHER_MODE && qsState)) qsStop();   // a quick song's recording (app/quicksongs.js): the console's keeps playing for the room, as a whole-song card does
     if(typeof ncStopAll === 'function') ncStopAll();
     if(typeof chcStopAll === 'function') chcStopAll();
     if(typeof echoStopAll === 'function') echoStopAll();
@@ -268,6 +271,7 @@ function renderClassActivities(){
   // a card pulled out some other way; this is the one path we know about.)
   snipStop();
   pcStop();   // a practice card's song, same reason (pcFrame has the same backstop)
+  if(typeof qsStop === 'function') qsStop();   // a quick song's recording (app/quicksongs.js; qsFrame has the same backstop)
   if (typeof pcRecStopPlayer === 'function') pcRecStopPlayer();   // a Record card's "Play mine" take: its <audio> is never on the page
   /* …and a Play tab line in one of them: its Stop button and cursor would be on the old, detached card (another card
      opened by a deep link redraws the list under it). */

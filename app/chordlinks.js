@@ -6,9 +6,11 @@
    wrapAllChordLinks, the chord pop-up); the module dropdown, completion and
    trophy (moduleCompletion, populateModuleDropdown, renderProgressStrip);
    the report-a-problem link and modal (buildReportHref, buildIssueModalHtml);
-   scrollBehavior(). It loads right after app/builtsongs.js (which must
-   follow app/snippets.js directly): nothing in snippets.js or builtsongs.js
-   names anything here, and every later part still loads after it.
+   scrollBehavior(). It loads right after app/quicksongs.js, which follows
+   app/builtsongs.js (which must follow app/snippets.js directly): nothing in
+   those three names anything here at load (app/quicksongs.js uses the chord
+   pop-up and scrollBehavior() only when a student acts), and every later
+   part still loads after it.
    ════════════════════════════════════════════════════════════════════ */
 
 function toggleTabChoice(btn){

@@ -239,6 +239,8 @@ function bsIntro(names, lang, capo){
    by the console before Import and Publish, by every page before a merge, and by Node
    (tools/built-song-check.mjs). ── */
 function builtSongCheck(id, doc){
+  /* A QUICK SONG (song.kind 'sheet', app/quicksongs.js) is checked there, whole. */
+  if(bsIsObj(doc) && bsIsObj(doc.song) && doc.song.kind === 'sheet') return typeof quickSongCheck === 'function' ? quickSongCheck(id, doc) : ['this page cannot read a quick song (app/quicksongs.js is missing)'];
   const why = [];
   const no = m => { why.push(m); return why; };
   if(typeof id !== 'string' || !BS_ID_RE.test(id)) no(`the id ${JSON.stringify(String(id)).slice(0, 40)} is not 'sb-' and 8 to 24 lower-case letters or digits`);
@@ -256,6 +258,7 @@ function builtSongCheck(id, doc){
     const ex = bsKeysOnly(a, ['id', 'bytes', 'sha256', 'durationSec', 'centsOff', 'gainDb', 'sourceSha256']);
     if(ex.length) no(`audio has unknown field(s): ${ex.slice(0, 4).join(', ')}`);
     if(typeof a.id !== 'string' || !BS_AUDIO_ID_RE.test(a.id)) no('audio.id is not a song-file id (lower-case letters, digits and dashes, up to 80)');
+    else if(a.id === 'no-recording') no("audio.id 'no-recording' is the quick songs' no-recording mark (QS_NO_REC, app/quicksongs.js): a played song names a real file");
     if(!bsInt(a.bytes) || a.bytes <= 0 || a.bytes > BS_MAX_BYTES) no('audio.bytes is not a whole number from 1 to 36,000,000');
     if(typeof a.sha256 !== 'string' || !BS_SHA_RE.test(a.sha256)) no('audio.sha256 is not 64 lower-case hex letters');
     if(!bsNum(a.durationSec) || a.durationSec <= 0 || a.durationSec > BS_MAX_SEC) no('audio.durationSec is not a length above 0 and at most 1800 seconds');
@@ -381,6 +384,7 @@ function bsNoteOf(name, shape, beats, label, capo){
   return { frets, note: label || name, midi, beats };
 }
 function builtSongExpand(id, doc){
+  if(bsIsObj(doc.song) && doc.song.kind === 'sheet') return quickSongExpand(id, doc);   // a QUICK SONG: { activity, track: null, audio (null with no recording), sheet: null }
   const s = doc.song, meter = bsMeter(s.meter), lv = s.level, capo = s.capo || 0;
   const versions = lv.versions;
   const notesFull = versions !== 'power';          // the notes hold full chords (a power-only card holds power chords)
@@ -530,8 +534,10 @@ function bsKeep(entries){
   const coded = new Set((window.CLASS_ACTIVITIES || []).filter(a => !bsApplied.has(a.id)).map(a => a.id));
   entries.sort((x, y) => x.id < y.id ? -1 : 1).forEach(e => {
     const why = builtSongCheck(e.id, e.doc);
-    /* Its song files: the audio, and the chord sheet when it has one. Each is checked as the audio always was. */
-    const files = why.length ? [] : [['audio', e.doc.audio.id, e.doc.audio.sha256]].concat(bsIsObj(e.doc.song.sheet) ? [['sheet', e.doc.song.sheet.id, e.doc.song.sheet.sha256]] : []);
+    /* Its song files: the audio, and the chord sheet when it has one. Each is checked as the audio always was. A quick
+       song with no recording (qsDocNoRec, app/quicksongs.js) has none: its mark is no file. */
+    const noRec = !why.length && typeof qsDocNoRec === 'function' && qsDocNoRec(e.doc);
+    const files = why.length || noRec ? [] : [['audio', e.doc.audio.id, e.doc.audio.sha256]].concat(bsIsObj(e.doc.song.sheet) ? [['sheet', e.doc.song.sheet.id, e.doc.song.sheet.sha256]] : []);
     if(!why.length){
       if(coded.has(e.id) || (typeof SNIPPET_TRACKS !== 'undefined' && Object.prototype.hasOwnProperty.call(SNIPPET_TRACKS, e.id) && !bsApplied.has(e.id))) why.push('its id is already a coded activity or track');
       else for(const [what, fid, sha] of files){
@@ -558,10 +564,10 @@ function bsApply(kept){
   }
   if(typeof SNIPPET_TRACKS !== 'undefined'){
     bsApplied.forEach((_, id) => { delete SNIPPET_TRACKS[id]; });
-    kept.forEach(k => { SNIPPET_TRACKS[k.id] = k.ex.track; });
+    kept.forEach(k => { if(k.ex.track) SNIPPET_TRACKS[k.id] = k.ex.track; });   // a quick song has no track
   }
   const audio = {};
-  kept.forEach(k => { audio[k.doc.audio.id] = k.ex.audio; if(k.ex.sheet) audio[k.doc.song.sheet.id] = k.ex.sheet; });
+  kept.forEach(k => { if(k.ex.audio) audio[k.doc.audio.id] = k.ex.audio; if(k.ex.sheet) audio[k.doc.song.sheet.id] = k.ex.sheet; });   // no audio: a quick song with no recording
   if(typeof songFilesSetBuilt === 'function') songFilesSetBuilt(audio);
   bsApplied = new Map(kept.map(k => [k.id, { ver: k.ver, sha: k.doc.audio.sha256, title: k.doc.title }]));
   bsSig = sig;
