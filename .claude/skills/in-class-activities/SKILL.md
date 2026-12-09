@@ -58,7 +58,8 @@ header "Skill"), its options the skills his message or the module the class is i
 answer.
 
 Seven builds are not a plain copy, and their sections say why: a second strum-pattern check (code and the 1eh pin), a
-second speed ladder (the 1fc pin and `tools/speed-ladder-loop.mjs`), a second Echo (the 1fi check), a second Memory
+second speed ladder (the 1fc pin and `tools/speed-ladder-loop.mjs`; it remembers its student's tempo and Got it moves it
+up with no code of its own), a second Echo (the 1fi check), a second Memory
 fade (the 1fm pins), a second Spot the mistake (the 1fs pin), a new drill type, and a new deck (code and
 `i18n.js`). Say so to Jonathan before building one. A library play-along is typed by `tools/new-playalong.mjs`
 (skill `new-playalong`), not copied by hand.

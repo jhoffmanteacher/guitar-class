@@ -5,6 +5,14 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-09 — The speed ladder remembers your tempo
+
+- **"Sweet Child" — Speed Up and Memorize It now starts where you left off.** It opens on the last tempo you played or
+  picked (90, 100, 112 or 125), and Play starts there, instead of going back to 90 every time. It remembers on that
+  Chromebook, for your account only; the first time, it still starts at 90.
+- **Got it still moves you up to the next tempo**, and that new tempo is the one it remembers. Any speed ladder added
+  later works the same way.
+
 ## 2026-12-09 — Quick songs: a song's chords and words on one page
 
 - **More of the songs you ask for can now go on Songs → More Play Along songs, faster.** Some open as a chord sheet: the chords over the words, the way a song sheet looks. Long lines scroll sideways inside the sheet, so every chord stays over its word.
