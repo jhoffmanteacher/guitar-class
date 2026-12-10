@@ -4,6 +4,7 @@
 
      node tools/quick-song-console-sim.mjs            the cases; the last line is "quick-song-console-sim: N cases, M failed"
      node tools/quick-song-console-sim.mjs --breaks   also broken copies of the parts (each must turn a case red)
+     ... --breaks --only <text>                        only the broken copies whose name holds <text> (about 15 s each)
 
    The console is tools/sb-world.mjs's: every teacher-*.js part (siteParts('teacher.js'), so this part with the Song
    builder it lives in), app/songfiles.js, app/builtsongs.js, app/quicksongs.js and i18n.js in a Node vm, the page inert
@@ -54,6 +55,7 @@ import { fileURLToPath } from 'node:url';
 import { makeConsole, makeDb, fileOf, SRC, SRC_SEC, LEVELLED, sha, TS, putCopy, mp3Of, DUR } from './sb-world.mjs';
 import { synth } from './quick-song-listen-sim.mjs';
 import { lyricsCases, LYRICS_BREAKS } from './quick-song-lyrics-cases.mjs';
+import { dropGuessCases, DROP_GUESS_BREAKS } from './quick-song-drop-guess-cases.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -1012,6 +1014,10 @@ async function runCases(root){
      and what they prove are in tools/quick-song-lyrics-cases.mjs. */
   await lyricsCases({ root, world, settle, click, type, pick, ok, done, fileOf, SRC, SRC_SEC, LEVELLED, sha, TS, putCopy });
 
+  /* 17. Jonathan's asks of 2026-12-10: files dropped on the page, cuss words masked in the words heard, and the chords
+     guessed by listening with no chart (tools/quick-song-drop-guess-cases.mjs says what each case proves). */
+  await dropGuessCases({ root, world, settle, click, type, pick, ok, done, fileOf, SRC, SRC_SEC, LEVELLED, sha, music, MUSIC_TRUTH: TRUTH('A'), near, listened, publish, fakePdfjs, pdfFile, words });
+
   /* Over every write of every case: only the allowed paths, never the reserved id. */
   const bad = allWrites.filter(w => !ALLOWED(w.path)).map(w => w.path), rsv = allWrites.filter(w => /no-recording/.test(w.path));
   ok(!bad.length && allWrites.length > 0, `every write (${allWrites.length}) is on builtSongs/, builtSongsMeta/list, songFiles/ or songFilesUsage/${bad.length ? ': ✗ ' + bad.slice(0, 3).join(', ') : ''}`);
@@ -1069,9 +1075,13 @@ async function main(){
       ['a chart that says it skips chords placed anyway (review 3, R3-1)', "  if(skip) return { times: null, state: 'skips', skip };\n", '', LISTEN],
       /* stage 4: the words by listening (tools/quick-song-lyrics-cases.mjs) */
       ...LYRICS_BREAKS,
+      /* 2026-12-10: the drop, cuss words, the free guess (tools/quick-song-drop-guess-cases.mjs) */
+      ...DROP_GUESS_BREAKS,
     ];
-    console.log('\n== broken copies of ' + PART + ' and ' + LISTEN + ' (each must turn at least one case red)');
-    for(const [name, from, to, file = PART] of BREAKS){
+    const only = args.includes('--only') ? args[args.indexOf('--only') + 1] || '' : null;
+    const chosen = only == null ? BREAKS : BREAKS.filter(b => b[0].includes(only));
+    console.log('\n== broken copies of ' + PART + ' and ' + LISTEN + ' (each must turn at least one case red)' + (only == null ? '' : ` (only "${only}": ${chosen.length} of ${BREAKS.length})`));
+    for(const [name, from, to, file = PART] of chosen){
       /* the watchdog counts one run at a time: 43 broken copies of about 12 s each pass 5 minutes in all (stage 4) */
       watchdog.refresh();
       const src = readFileSync(join(ROOT, file), 'utf8');
@@ -1094,7 +1104,7 @@ async function main(){
       rmSync(dir, { recursive: true, force: true });
       if(red) console.log(`  ✓ caught: ${name} — ${red.name.slice(0, 90)}`); else { console.log(`  ✗ NOT caught: ${name}`); missed++; }
     }
-    console.log(`${missed ? '✗' : '✓'} ${BREAKS.length - missed} of ${BREAKS.length} breaks caught`);
+    console.log(`${missed ? '✗' : '✓'} ${chosen.length - missed} of ${chosen.length} breaks caught`);
   }
   return fails || missed ? 1 : 0;
 }

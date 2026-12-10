@@ -155,8 +155,10 @@ Moved from CLAUDE.md "Where the code lives" (2026-11-26).
     tools/song-files-console-sim.mjs`.
   - `teacher-quicksong.js` (the Quick song page, 2026-12-09): writes only `builtSongs/{id}`, `builtSongsMeta/list`,
     `songFiles/{id}` (and its pieces) and `songFilesUsage/{month}`; Publish only when `quickSongCheck` returns [] on the
-    exact doc, ONE transaction; the reserved `QS_NO_REC` id is never uploaded or deleted. After any change `node
-    tools/quick-song-console-sim.mjs` and `--breaks` (1en pins it); a change to the page or its CSS also `node
+    exact doc, ONE transaction; the reserved `QS_NO_REC` id is never uploaded or deleted. A pdf or an mp3 dropped anywhere
+    on the page (2026-12-10) is taken by window listeners in the CAPTURE phase, once, and never opened by the browser
+    (`tqsDropFiles`; block 17). After any change `node tools/quick-song-console-sim.mjs` and `--breaks` (1en pins it;
+    `--breaks --only <text>` runs only the broken copies named so); a change to the page or its CSS also `node
     tools/quick-song-console-shots.mjs --shots <dir>` (headless Chrome).
   - `teacher-quicksong-listen.js` (the page's listening, 2026-12-10: `song.times` worked out from the recording): writes
     nothing of its own (the times ride in the page's Publish). Times only for the exact recording and chord names they
@@ -164,10 +166,16 @@ Moved from CLAUDE.md "Where the code lives" (2026-11-26).
     that says it skips chords (`tqlSkips`: "x2", "Repeat chorus", a part with no chord line), the line names where. After a change to the
     maths `node tools/quick-song-listen-sim.mjs` and `--breaks` (1en pins it and the switch's default) and `node
     tools/quick-song-listen-report.mjs` (the public tracks, ffmpeg; each song within 3 points of the research and the
-    confidence table); after a change to its page side `node tools/quick-song-console-sim.mjs --breaks`.
+    confidence table); after a change to its page side `node tools/quick-song-console-sim.mjs --breaks`. The FREE guess
+    (2026-12-10, `tqlGuess`: the chords by listening with no chart, "Guess the chords by listening" and the chords put over
+    the words heard) writes nothing either and never replaces text in the box without the words' question; after a change
+    to it `node tools/quick-song-listen-report.mjs --guess` (2026-12-10: 80% of the public tracks' steps, 78% of their
+    bars; the change cost `TQL_GUESS_PEN` pinned in 1en).
   - `teacher-quicksong-lyrics.js` (the page's words by listening, 2026-12-10): writes none of the class's data (reading a stored recording back counts one download in `songFilesUsage`, as any play does). It opens `lyrics.html`
     (a console-only page with its own policy, in no `sw.js` list, named by no student file: 1gd) and fills the chart
-    box only when it is empty; text in the box is never replaced without the question naming what goes. After any
+    box only when it is empty; text in the box is never replaced without the question naming what goes. Cuss words and
+    slurs in English and Spanish (`TQS_WORDS_CUSS`, one list, whole words only) are masked before the words go in, and
+    listed with their times for Jonathan to check (2026-12-10). After any
     change `node tools/quick-song-console-sim.mjs --breaks` (block 16) and `node tools/quick-song-console-shots.mjs
     --shots <dir>`. A change to `lyrics/shape.js`: `node tools/lyrics-shape-sim.mjs --breaks` (1gd pins it); to
     `lyrics/page.js`, `lyrics/engine.js` or `lyrics/worker.js`: `node tools/lyrics-page-sim.mjs --breaks` (Node; the

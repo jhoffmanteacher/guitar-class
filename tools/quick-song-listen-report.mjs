@@ -10,6 +10,9 @@
                                                              8,192-point FFT every 1,024, the energy gate off: the
                                                              research had none): proves the port, number for number
      node tools/quick-song-listen-report.mjs --json <file>   also write every number to a file
+     node tools/quick-song-listen-report.mjs --guess         the FREE guess instead (tqlGuess, no chart given;
+                                                             2026-12-10): the share of the card's 0.25 s steps, and of
+                                                             its bars, where the chord guessed is the card's (below)
 
    The CODE is the page's own: teacher-quicksong-listen.js run in a bare Node vm (its maths is pure). The audio: ffmpeg
    decodes each mp3 to 32-bit float PCM at the file's own rate and channels (Node has no mp3 decoder), the way the
@@ -28,6 +31,11 @@
      LINE  the chord marked is the same chord OF THE CHART (the same line) the right chart's own placement marks, on the
            steps outside the part left out (tools/quick-song-listen-report.mjs's lineScore; review 3's measure). This is
            what the student sees: the line marked, and the sheet scrolled to it.
+   THE FREE GUESS (--guess, 2026-12-10): tqlGuess on the same features, no chart given, against the same truth. A guess
+   is right when its root is the card's chord's root (by pitch, so C# = Db) and, when the card's chord has a third, the
+   same third (a 7th, 9th, sus or add chord counts as its triad; a power chord or other chord with no third, as either
+   its major or its minor). Steps: the share of the card's 0.25 s steps; bars: the share of its bars where the guess is
+   right on most of the beats the card plays a chord on.
    Made-up data only: public tracks, no student data. */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
@@ -240,7 +248,39 @@ function table(rows, minConf){
     + ` (under 60% on ${lines.filter(x => x < 60).length} of ${lines.length}), the right chord NAME ${Math.min(...names).toFixed(0)}% to ${Math.max(...names).toFixed(0)}%. A chart that SAYS it leaves a part out ("x2", "Repeat chorus", a part with no chord line) gets no times (tqlSkips).`);
 }
 
+/* The free guess against the card (the header's THE FREE GUESS). */
+export function guessReport(){
+  const L = loadListen(), songs = prepareSongs(), want = ONLY.length ? songs.filter(s => ONLY.includes(s.key)) : songs;
+  const q = name => { const p = L.tqlParse(name); if (!p) return null; const iv = p.tones.map(x => x[0]); return { root: p.root, third: iv.includes(4) ? 4 : iv.includes(3) ? 3 : null }; };
+  const right = (truth, name) => { const a = q(truth), b = name && q(name); return !!(a && b && a.root === b.root && (a.third == null || a.third === b.third)); };
+  const rows = [];
+  for (const s of want){
+    const { chans, fs } = decode(join(ROOT, s.tr.src)), feat = L.tqlFeatures(chans, fs), g = L.tqlGuess(feat);
+    const at = t => { const c = g.find(x => x.start <= t && t < x.end); return c ? c.name : null; };
+    let ok = 0, n = 0;
+    for (let k = 0; k < feat.N; k++){ const t = (k + 0.5) * L.TQL_STEP, tr = s.truthAt(t); if (!tr) continue; n++; if (right(tr, at(t))) ok++; }
+    const upb = s.tr.beatsPerBar, nb = Math.max(...s.secs.map(x => x.fromBar - 1 + x.bars * x.reps)), bs = barStarts(s.tr, nb);
+    let bok = 0, bn = 0;
+    for (let b = 0; b < nb; b++){
+      let r = 0, m = 0;
+      for (let u = 0; u < upb; u++){ const t = bs[b] + (u + 0.5) * (bs[b + 1] - bs[b]) / upb, tr = s.truthAt(t); if (!tr) continue; m++; if (right(tr, at(t))) r++; }
+      if (!m) continue;
+      bn++; if (r * 2 > m) bok++;
+    }
+    const names = [...new Set(g.map(c => c.name))];
+    rows.push({ key: s.key, ok, n, bok, bn, chords: g.length });
+    console.log(`${s.key.padEnd(24)} ${s.cid}  steps ${String(ok).padStart(4)} of ${String(n).padStart(4)} = ${(100 * ok / n).toFixed(0).padStart(3)}% | bars ${String(bok).padStart(3)} of ${String(bn).padStart(3)} = ${(100 * bok / bn).toFixed(0).padStart(3)}% | ${g.length} chords guessed (${names.slice(0, 8).join(' ')}${names.length > 8 ? ' …' : ''})`);
+  }
+  const sum = (a, k) => a.reduce((x, r) => x + r[k], 0), band = rows.filter(r => ['let-it-be', 'sweet-child-o-mine', 'the-cure', 'seven-nation-army', 'luna'].includes(r.key));
+  const line = (a, what) => a.length && console.log(`${what}: steps ${sum(a, 'ok')} of ${sum(a, 'n')} = ${(100 * sum(a, 'ok') / sum(a, 'n')).toFixed(1)}%; bars ${sum(a, 'bok')} of ${sum(a, 'bn')} = ${(100 * sum(a, 'bok') / sum(a, 'bn')).toFixed(1)}%`);
+  console.log('');
+  line(rows, `All ${rows.length} songs`);
+  line(band, `The ${band.length} band recordings`);
+  return rows;
+}
+
 if (import.meta.url === `file://${process.argv[1]}` || resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)){
+  if (args.includes('--guess')){ const t0 = Date.now(); guessReport(); console.log(`quick-song-listen-report --guess: done in ${((Date.now() - t0) / 1000).toFixed(0)} s`); process.exit(0); }
   const t0 = Date.now();
   const rows = await report();
   const L = loadListen();

@@ -30,31 +30,34 @@ const WORDS_EN = { text: 'Morning light across the kitchen floor\nCoffee cooling
   lines: [{ text: 'Morning light across the kitchen floor', start: 4.1 }, { text: 'Coffee cooling by the door', start: 8.6 }, { text: '', start: null }, { text: 'Oh, the river knows my name', start: 21 }] };
 const WORDS_WORDS = WORDS_EN.lines.filter(l => l.text).map(l => l.text);
 
+/* One console with the made-up words tab (also block 17's, tools/quick-song-drop-guess-cases.mjs). */
+export async function lyWorldOf(x){
+  const { root, world, settle, click } = x;
+  const W = await world(root);
+  const box = W.C.box;
+  box.location.origin = ORIGIN;
+  box.__msgFns = [];
+  box.addEventListener = (t, fn) => { if(t === 'message') box.__msgFns.push(fn); };
+  const tab = { closed: false, sent: [], postMessage(msg, origin, transfer){ tab.sent.push({ msg, origin, transfer }); } };
+  box.__opened = []; box.__block = false;
+  box.open = (url, name) => { box.__opened.push([url, name]); return box.__block ? null : tab; };
+  W.run('TQS_WORDS_WAITS.ready = 400; TQS_WORDS_WAITS.hello = 15; TQS_WORDS_WAITS.watch = 15;');
+  const deliver = (data, o = {}) => { for(const fn of box.__msgFns) fn({ data, source: o.source === undefined ? tab : o.source, origin: o.origin || ORIGIN }); };
+  const sent = type => tab.sent.filter(s => s.msg && s.msg.type === type);
+  const html = () => W.run('tqsPageHtml()');
+  const st = () => W.run('tqs && tqs.words ? tqs.words.state : null');
+  const line = () => W.run('tqs && tqs.words ? tqs.words.line : null');
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const lang = v => { box.__ev = { target: { matches: s => s === '[data-tqs-wordslang]', value: v } }; W.run('sbChange(__ev)'); };
+  /* pressed, answered 'ready', the job handed over: its id */
+  const start = async () => { click(W, 'tqs-words-go'); await settle(W.C); await wait(40); deliver({ gc: 'lyrics', type: 'ready' }); await settle(W.C); await wait(5); const j = sent('job').at(-1); return j && j.msg.id; };
+  return { W, box, tab, deliver, sent, html, st, line, wait, lang, start };
+}
+
 export async function lyricsCases(x){
   const { root, world, settle, click, type, pick, ok, done, fileOf, SRC, SRC_SEC, LEVELLED, sha, TS, putCopy } = x;
   const J = JSON.stringify;
-  /* One console with the made-up words tab. */
-  async function lyWorld(){
-    const W = await world(root);
-    const box = W.C.box;
-    box.location.origin = ORIGIN;
-    box.__msgFns = [];
-    box.addEventListener = (t, fn) => { if(t === 'message') box.__msgFns.push(fn); };
-    const tab = { closed: false, sent: [], postMessage(msg, origin, transfer){ tab.sent.push({ msg, origin, transfer }); } };
-    box.__opened = []; box.__block = false;
-    box.open = (url, name) => { box.__opened.push([url, name]); return box.__block ? null : tab; };
-    W.run('TQS_WORDS_WAITS.ready = 400; TQS_WORDS_WAITS.hello = 15; TQS_WORDS_WAITS.watch = 15;');
-    const deliver = (data, o = {}) => { for(const fn of box.__msgFns) fn({ data, source: o.source === undefined ? tab : o.source, origin: o.origin || ORIGIN }); };
-    const sent = type => tab.sent.filter(s => s.msg && s.msg.type === type);
-    const html = () => W.run('tqsPageHtml()');
-    const st = () => W.run('tqs && tqs.words ? tqs.words.state : null');
-    const line = () => W.run('tqs && tqs.words ? tqs.words.line : null');
-    const wait = ms => new Promise(r => setTimeout(r, ms));
-    const lang = v => { box.__ev = { target: { matches: s => s === '[data-tqs-wordslang]', value: v } }; W.run('sbChange(__ev)'); };
-    /* pressed, answered 'ready', the job handed over: its id */
-    const start = async () => { click(W, 'tqs-words-go'); await settle(W.C); await wait(40); deliver({ gc: 'lyrics', type: 'ready' }); await settle(W.C); await wait(5); const j = sent('job').at(-1); return j && j.msg.id; };
-    return { W, box, tab, deliver, sent, html, st, line, wait, lang, start };
-  }
+  const lyWorld = () => lyWorldOf(x);
   const newWithRec = async (L, title, text) => {
     click(L.W, 'quick-new'); await settle(L.W.C);
     type(L.W, 'title', title); if(text) type(L.W, 'text', text);
