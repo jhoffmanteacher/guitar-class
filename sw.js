@@ -22,7 +22,7 @@
    progress-saving behave exactly as before.
    ════════════════════════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'guitar-class-2026-12-10-bb63ba9f02';
+const CACHE_VERSION = 'guitar-class-2026-12-10-9ba97e5fa5';
 
 /* BACKING-TRACK AUDIO (2026-10-30 rewrite). Every track lives in ONE cache that
    never changes name, AUDIO_CACHE, apart from the shell's CACHE_VERSION: a routine
@@ -115,8 +115,8 @@ const AUDIO_HASHES = {
   "audio/traditional-cielito-lindo-backing-G-120bpm-440hz-full.mp3": '5627e41e13',
   "audio/traditional-de-colores-backing-D-110bpm-440hz-full.mp3": '897de7d801',
   "audio/traditional-de-colores-backing-D-132bpm-440hz-full.mp3": '686c2d10d5',
-  "audio/traditional-house-of-the-rising-sun-backing-Am-45bpm-440hz-full.mp3": 'de3e6e1993',
-  "audio/traditional-house-of-the-rising-sun-backing-Am-54bpm-440hz-full.mp3": '859bcf742d',
+  "audio/traditional-house-of-the-rising-sun-backing-Am-45bpm-440hz-full.mp3": '53d1cb42eb',
+  "audio/traditional-house-of-the-rising-sun-backing-Am-54bpm-440hz-full.mp3": 'c680cb6687',
 };
 /* AUDIO_HASHES:END */
 const SCOPE = new URL('./', self.location.href).href;
