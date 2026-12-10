@@ -24,7 +24,10 @@
    "Repeat chorus", "(bis)", a part with no chord line, a verse without its chords) is found with its line, and 18 charts
    that write every chord out are not (sung words like "Repeat after me" included); the page's times (tqsListenClamp,
    review 3, N1) are strictly increasing, a hundredth apart, inside the recording's stated length, a placement that
-   already is left as it is, and none when the length has no room; a 6-minute recording's time in Node (printed). */
+   already is left as it is, and none when the length has no room; how close (review 3, R3-5): on chords that start on
+   the 0.25 s grid a right placement is exact (mean error and bias at most 0.1 s), the first chord at 0 when the
+   recording starts with it, and quick changes (0.5 and 0.75 s a chord) placed; a 6-minute recording's time in Node
+   (printed). */
 import { readFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -286,6 +289,20 @@ function runCases(src){
     ok(strictly(r2.times) && JSON.stringify(c2) === JSON.stringify(r2.times), `a placement already strictly increasing inside its recording (${t2.length} chords): left exactly as it is`);
     ok(L.tqsListenClamp([0, 0, 0.01, 0.01], 0.02) === null && L.tqsListenClamp([1, 2], undefined) === null && JSON.stringify(L.tqsListenClamp([3], 0)) === '[0]',
       'no room (4 chord names in 0.02 s; no length at all): no times; one chord name in a 0 s recording: at 0');
+  }
+  /* 13. how close (review 3, R3-5: the cases above allow 0.5 s, so a start a step late or rounded to whole seconds
+     passed): these chords start on the 0.25 s grid, so a right placement is exact; the first chord at 0 when the
+     recording starts with it; quick changes (half a second and 0.75 s a chord, the shortest the page places) placed */
+  {
+    const err = (times, starts) => times ? times.map((t, i) => t - starts[i]) : [9];
+    const mae = e => e.reduce((a, x) => a + Math.abs(x), 0) / e.length, bias = e => e.reduce((a, x) => a + x, 0) / e.length;
+    const lens = [2, 8, 3, 6, 1.5, 10, 4, 2, 5, 3, 7, 2];
+    const ch = song(['G', 'C', 'D', 'Em', 'Am', 'F', 'C', 'G', 'D', 'Bm', 'Em', 'D'], 2, lens), s = synth(ch, { seed: 2 }), r = place(s, ch.map(c => c[0])), e = err(r.times, s.starts);
+    ok(r.ok && mae(e) <= 0.1 && Math.abs(bias(e)) <= 0.1, `uneven lengths, chords starting on the 0.25 s grid: mean error ${mae(e).toFixed(3)} s, late or early on average by ${bias(e).toFixed(3)} s (each at most 0.1)`);
+    const ev = song(prog, 8, 4), se = synth(ev, { seed: 1 }), re = place(se, ev.map(c => c[0]));
+    ok(re.ok && re.times && re.times[0] === 0, `a recording that starts on its first chord: that chord marked from 0 s (${re.times && re.times[0]}), not a step late`);
+    const q = [1, 1.5].map(b => { const c = song(prog, 8, b), t = synth(c, { seed: 13 }), rr = place(t, c.map(x => x[0])), ee = err(rr.times, t.starts); return { b, ok: rr.ok, within: ee.filter(x => Math.abs(x) < 0.25).length, n: c.length, mae: mae(ee) }; });
+    ok(q.every(x => x.ok && x.within === x.n && x.mae <= 0.1), `quick changes (${q.map(x => `${x.b * 0.5} s a chord: ${x.ok ? 'placed' : 'refused'}, ${x.within} of ${x.n} within 0.25 s`).join('; ')}): the shortest chord the page places is half a second (TQL_MIN_STEPS ${L.TQL_MIN_STEPS} steps)`);
   }
   return { out, L };
 }
