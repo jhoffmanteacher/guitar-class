@@ -875,8 +875,9 @@ service cloud.firestore {
        no email, and isTeacher() and isSchool()'s email branch refuse every 'anonymous' token outright (round 2 of the
        review: an anonymous account can be given an email that its owner then verifies, or be linked to Google and keep
        making 'anonymous' tokens with that email); a stranger's own anonymous account gets nothing anywhere in
-       these rules (every gate needs a verified @seq.org email, the teacher's email, or a uid on config/access; the
-       one isSignedIn()-only rule is a get of the asker's own accessRequests doc, which an anonymous account never has).
+       these rules (every gate needs a verified @seq.org email, the teacher's email, or a uid on config/access). The
+       accessRequests door (isSignedIn()) stays as it was: an anonymous account reads only its own request, and files
+       one only if it holds a verified email, as any Google account can; the teacher still decides.
        What the uploader may do, all in the SONG FILES block below and nowhere else: read songFiles heads and pieces,
        and create or update them in exactly the teacher's shape. It may NOT delete anything (a shorter re-upload
        leaves old pieces past the new count; the site reads only pieces 0 … pieces-1), touch songFilesUsage, built

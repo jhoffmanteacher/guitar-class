@@ -271,8 +271,14 @@ async function verifyFile(c, id, entry) {
 async function createAccount(o) {
   if (!o.out) { warn('--create-account needs --out <a new file>.'); return 2; }
   if (o.files.length) { warn('--create-account takes no song files.'); return 2; }
-  { const out = resolve(o.out), repo = resolve(REPO);
-    if (out === repo || out.startsWith(repo + sep)) { warn(`Refusing: ${o.out} is inside the repo, which is public. Write the token file somewhere else.`); return 2; } }
+  /* Not inside this checkout or any git work tree (review round 3: compare real paths, not strings, so a symlink, another
+     checkout or a lower-case drive letter on Windows cannot get round it). The file does not exist yet: its folder does. */
+  { const real = q => { try { return realpathSync(q); } catch { return resolve(q); } };
+    const norm = q => process.platform === 'win32' ? q.toLowerCase() : q;
+    const dir = norm(real(dirname(resolve(o.out)))), repo = norm(real(REPO));
+    let up = dir, inGit = false;
+    for (;;) { if (existsSync(join(up, '.git'))) { inGit = true; break; } const next = dirname(up); if (next === up) break; up = next; }
+    if (dir === repo || dir.startsWith(repo + sep) || inGit) { warn(`Refusing: ${o.out} is inside the repo, which is public. Write the token file somewhere else.`); return 2; } }
   if (existsSync(o.out)) { warn(`Refusing: ${o.out} already exists (this never overwrites a file).`); return 2; }
   let cfg;
   try { cfg = o.emulator ? { projectId: o.project, apiKey: 'emulator-key' } : classProjectForTool(REPO); } catch (e) { warn(errText(e)); return 2; }
@@ -311,7 +317,8 @@ async function main() {
 
   let list, cfg;
   try { list = await loadList(o); } catch (e) { warn(errText(e)); return 1; }
-  try { cfg = o.emulator ? { projectId: o.project, apiKey: 'emulator-key' } : classProjectForTool(REPO); } catch (e) { warn(errText(e)); return 2; }
+  /* A dry run never signs in, so it needs neither variable (review round 3). */
+  try { cfg = o.emulator ? { projectId: o.project, apiKey: 'emulator-key' } : o.dry ? readClassProject(REPO) : classProjectForTool(REPO); } catch (e) { warn(errText(e)); return 2; }
   say(`The list has ${Object.keys(list).length} entries (${o.emulator ? 'test list' : "main's SONG_FILES"}); project ${cfg.projectId}.`);
 
   let uploaded = 0, skipped = 0, refused = 0, failed = 0;
