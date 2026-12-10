@@ -715,7 +715,7 @@ const BREAKS = [
   ['accessRequests: the email may be empty', '            && request.resource.data.email.size() > 0\n', ''],
   ['config/access: school accounts may read the list', 'match /config/access {\n      allow read: if isTeacher();', 'match /config/access {\n      allow read: if isSchool() || isSignedIn();'],
   ['accessRequests: the email_verified check dropped', "            && request.auth.token.get('email_verified', false) == true\n            && request.resource.data.at == request.time", "            && request.resource.data.at == request.time"],
-  ['isTeacher(): an unverified email accepted', "\n          && request.auth.token.email_verified == true;", ';'],
+  ['isTeacher(): an unverified email accepted', "\n          && request.auth.token.email_verified == true\n", '\n'],
   ['isTeacher(): any letter case accepted', "request.auth.token.email == 'jhoffman@seq.org'", "request.auth.token.email.lower() == 'jhoffman@seq.org'"],
   ['isTeacher(): anyone at the school accepted', "request.auth.token.email == 'jhoffman@seq.org'", "request.auth.token.email.matches('.*@seq[.]org')"],
   ['liveQuiz/current: a student may write', "match /liveQuiz/current {\n      allow read:  if isSchool();\n      allow write: if isTeacher();", "match /liveQuiz/current {\n      allow read:  if isSchool();\n      allow write: if isSignedIn();"],
