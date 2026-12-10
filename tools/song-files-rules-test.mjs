@@ -24,6 +24,18 @@
                  and of a year (UTC): 2026-11-30 23:59 (2026-11 allowed, 2026-12 refused), 2026-12-01 00:00 (the
                  reverse), 2026-12-31 23:59 and 2027-01-01 00:00 (the year rolls).
 
+     uploader    the song uploader account (isSongUploader(): one Email/Password account pinned by uid, read from the rules
+                 text, and by sign_in_provider 'password'): reads a head, lists the files, reads a piece; creates a head in
+                 the console's exact shape (uploading, then ready) and a piece of 1 and of 900,000 bytes. Refused: delete a
+                 head or a piece; a head with an extra field, pieces off by one or a client time; a piece of 900,001 bytes;
+                 any write to songFilesUsage, builtSongs, builtSongsMeta, songDrafts, sheetEdits, config/class,
+                 config/access, progress (any uid, its own too), minutes, liveQuiz, songRequests, issueReports, micTakes,
+                 siteErrors; any read of another uid's progress, config/access, config/class, builtSongsMeta/list or the
+                 counter. Impostors cannot create a head the real uploader can: the same uid signed in as custom,
+                 anonymous or google.com, another uid with a password, the same uid with no firebase claim, signed out.
+                 Not tested: an uploader with email_verified true and a @seq.org address (that is a school account by
+                 design, so it reads like any student; it is out of scope for this account's limits).
+
    One rules text since 2026-11-14 (paste-2 day): firestore.rules, where only isSchool() accounts read and count; a
    text without isSchool() fails at once (0 passed, 1 failed). The section "who may read" checks a school account, an
    outside account the teacher allowed, an outside account not allowed and an unverified @seq.org address; the last
@@ -57,6 +69,9 @@ const TEACHER = 'jhoffman@seq.org';
 /* One rules text since 2026-11-14: firestore.rules, with isSchool() as the student gate (G). A text without it is refused. */
 if (!/function isSchool\(\)/.test(RULES)) { console.log(`\n✗ ${which} has no isSchool() (the school-accounts gate, in firestore.rules since 2026-11-14): 0 passed, 1 failed`); process.exit(1); }
 const G = 'isSchool()';
+/* The uploader's uid, read from the isSongUploader() body of the file given (never hard-coded; a placeholder today). */
+const UP = (RULES.match(/function isSongUploader\(\)\s*\{[\s\S]*?request\.auth\.uid == '([^']+)'/) || [])[1];
+if (!UP) { console.log(`\n✗ ${which} has no isSongUploader() with a uid check: 0 passed, 1 failed`); process.exit(1); }
 const NOW_FN = 'function songFilesNow() { return request.time; }';
 const PIECE = 900000;
 
@@ -106,6 +121,7 @@ async function suite(rulesText, quiet) {
       await db.collection('songFiles').doc('seeded').set(head({ uploadedAt: new Date() }));
       await db.collection('songFiles').doc('seeded').collection('pieces').doc('0').set({ i: 0, data: bytes(10) });
       await db.collection('songFilesUsage').doc(M).set({ bytes: 1000 });
+      await db.collection('progress').doc('otherStudent').set({ made: 'up' });
     });
 
     say('== files: who may read');
@@ -206,6 +222,59 @@ async function suite(rulesText, quiet) {
     await t('refused: the teacher adds a field', () => U(T, M).set({ bytes: 0, note: 'x' }), false);
     await t('the teacher deletes it', () => U(T, M).delete(), true);
     await t('refused: the unverified teacher email resets it', () => U(FAKE, Mprev).set({ bytes: 0 }), false);
+
+    say('== uploader');
+    const UPTOK = { email: 'songs-uploader@example.com', email_verified: false, firebase: { sign_in_provider: 'password' } };
+    const UPL = ctx(UP, UPTOK);
+    const upHead = extra => head(extra);
+    await t('the uploader reads a head', () => F(UPL, 'seeded').get(), true);
+    await t('the uploader lists the files', () => UPL.collection('songFiles').get(), true);
+    await t('the uploader reads a piece', () => P(UPL, 'seeded', 0).get(), true);
+    await t('the uploader creates a head as uploading', () => F(UPL, 'up-song').set(upHead({ state: 'uploading' })), true);
+    await t('…and updates it to ready', () => F(UPL, 'up-song').set(upHead()), true);
+    await t('the uploader writes a piece of 1 byte', () => P(UPL, 'up-song', 0).set({ i: 0, data: bytes(1) }), true);
+    await t('the uploader writes a piece of 900,000 bytes', () => P(UPL, 'up-song', 1).set({ i: 1, data: bytes(PIECE) }), true);
+    await t('refused: the uploader deletes a head', () => F(UPL, 'up-song').delete(), false);
+    await t('refused: the uploader deletes a piece', () => P(UPL, 'up-song', 0).delete(), false);
+    await t('refused: the uploader\'s head with an extra field', () => F(UPL, 'up-extra').set(upHead({ grade: 'A' })), false);
+    await t('refused: the uploader\'s head with pieces one too few', () => F(UPL, 'up-extra').set(upHead({ pieces: 2 })), false);
+    await t('refused: the uploader\'s head with pieces one too many', () => F(UPL, 'up-extra').set(upHead({ pieces: 4 })), false);
+    await t('refused: the uploader\'s piece of 900,001 bytes', () => P(UPL, 'up-song', 2).set({ i: 2, data: bytes(PIECE + 1) }), false);
+    await t('refused: the uploader\'s head with a client time', () => F(UPL, 'up-extra').set(upHead({ uploadedAt: new Date() })), false);
+    await t('refused: the uploader creates this month\'s counter', () => U(UPL, M).set({ bytes: 5 }), false);
+    await env.withSecurityRulesDisabled(async c => { await c.firestore().collection('songFilesUsage').doc(M).set({ bytes: 1000 }); });
+    await t('refused: the uploader raises this month\'s counter', () => U(UPL, M).set({ bytes: FV.increment(5) }, { merge: true }), false);
+    await t('refused: the uploader updates this month\'s counter', () => U(UPL, M).update({ bytes: FV.increment(5) }), false);
+    for (const [label, ref, data] of [
+      ['builtSongs/sb-abcdefgh12', db => db.collection('builtSongs').doc('sb-abcdefgh12'), { title: 'made up' }],
+      ['builtSongsMeta/list', db => db.collection('builtSongsMeta').doc('list'), { ids: [] }],
+      ['songDrafts/x', db => db.collection('songDrafts').doc('x'), { title: 'made up' }],
+      ['sheetEdits/x', db => db.collection('sheetEdits').doc('x'), { title: 'made up' }],
+      ['config/class', db => db.collection('config').doc('class'), { made: 'up' }],
+      ['config/access', db => db.collection('config').doc('access'), { allow: { x: true } }],
+      ['progress/otherStudent', db => db.collection('progress').doc('otherStudent'), { made: 'up' }],
+      ['progress/<its own uid>', db => db.collection('progress').doc(UP), { made: 'up' }],
+      ['minutes/<its own uid>/days/x', db => db.collection('minutes').doc(UP).collection('days').doc('x'), { made: 'up' }],
+      ['liveQuiz/current', db => db.collection('liveQuiz').doc('current'), { made: 'up' }],
+      ['songRequests/x', db => db.collection('songRequests').doc('x'), { made: 'up' }],
+      ['issueReports/x', db => db.collection('issueReports').doc('x'), { made: 'up' }],
+      ['micTakes/x', db => db.collection('micTakes').doc('x'), { made: 'up' }],
+      ['siteErrors/x', db => db.collection('siteErrors').doc('x'), { made: 'up' }],
+    ]) await t('refused: the uploader writes ' + label, () => ref(UPL).set(data), false);
+    await t('refused: the uploader reads another uid\'s progress', () => UPL.collection('progress').doc('otherStudent').get(), false);
+    await t('refused: the uploader reads config/access', () => UPL.collection('config').doc('access').get(), false);
+    await t('refused: the uploader reads config/class', () => UPL.collection('config').doc('class').get(), false);
+    await t('refused: the uploader reads builtSongsMeta/list', () => UPL.collection('builtSongsMeta').doc('list').get(), false);
+    await t('refused: the uploader reads the counter', () => U(UPL, M).get(), false);
+    for (const [label, uid, tok] of [
+      ['the same uid as custom', UP, { email: 'songs-uploader@example.com', email_verified: false, firebase: { sign_in_provider: 'custom' } }],
+      ['the same uid as anonymous', UP, { firebase: { sign_in_provider: 'anonymous' } }],
+      ['the same uid as google.com', UP, { email: 'songs-uploader@example.com', email_verified: true, firebase: { sign_in_provider: 'google.com' } }],
+      ['another uid with a password', UP + '-other', UPTOK],
+      ['the same uid with no firebase claim', UP, { email: 'songs-uploader@example.com', email_verified: false }],
+    ]) await t('impostor refused: ' + label + ' cannot create a head', () => F(env.authenticatedContext(uid, tok).firestore(), 'imp-' + label.replace(/\W+/g, '-').toLowerCase()).set(upHead()), false);
+    await t('impostor refused: signed out cannot create a head', () => F(N, 'imp-signed-out').set(upHead()), false);
+    await t('impostor refused: the same uid as custom cannot write a piece', () => P(env.authenticatedContext(UP, { firebase: { sign_in_provider: 'custom' } }).firestore(), 'up-song', 3).set({ i: 3, data: bytes(5) }), false);
     await env.cleanup();
   }
 
@@ -235,10 +304,10 @@ async function suite(rulesText, quiet) {
 
 /* Each break: [name, old text, new text, …]. The old text must occur exactly once in the rules file. */
 const BREAKS = [
-  ['every account reads the files (gate dropped)', `    match /songFiles/{fileId} {\n      allow read: if ${G};`, '    match /songFiles/{fileId} {\n      allow read: if true;'],
-  ['every account reads the pieces (gate dropped)', `        allow read: if ${G};\n        allow create, update: if isTeacher()\n              && pieceId`, '        allow read: if true;\n        allow create, update: if isTeacher()\n              && pieceId'],
-  ['a student writes a file', "      allow create, update: if isTeacher()\n            && fileId.matches", `      allow create, update: if ${G}\n            && fileId.matches`],
-  ['a student writes a piece', "        allow create, update: if isTeacher()\n              && pieceId.matches", `        allow create, update: if ${G}\n              && pieceId.matches`],
+  ['every account reads the files (gate dropped)', `    match /songFiles/{fileId} {\n      allow read: if ${G} || isSongUploader();`, '    match /songFiles/{fileId} {\n      allow read: if true;'],
+  ['every account reads the pieces (gate dropped)', `        allow read: if ${G} || isSongUploader();\n        allow create, update: if (isTeacher() || isSongUploader())\n              && pieceId`, '        allow read: if true;\n        allow create, update: if (isTeacher() || isSongUploader())\n              && pieceId'],
+  ['a student writes a file', "      allow create, update: if (isTeacher() || isSongUploader())\n            && fileId.matches", `      allow create, update: if ${G}\n            && fileId.matches`],
+  ['a student writes a piece', "        allow create, update: if (isTeacher() || isSongUploader())\n              && pieceId.matches", `        allow create, update: if ${G}\n              && pieceId.matches`],
   ['a student deletes a file', "            && request.resource.data.uploadedAt == request.time;\n      allow delete: if isTeacher();", `            && request.resource.data.uploadedAt == request.time;\n      allow delete: if ${G};`],
   ['a student deletes a piece', "              && request.resource.data.data.size() <= 900000;\n        allow delete: if isTeacher();", `              && request.resource.data.data.size() <= 900000;\n        allow delete: if ${G};`],
   ['the id shape loosened', "fileId.matches('^[a-z0-9][a-z0-9-]{0,79}$')", "fileId.matches('^.{1,200}$')"],
@@ -268,7 +337,12 @@ const BREAKS = [
   ['the counter collection cannot be listed (get only; a tightening must show too)', `    match /songFilesUsage/{month} {\n      allow read: if ${G};`, `    match /songFilesUsage/{month} {\n      allow get: if ${G};`],
   ['the counter readable signed out', `    match /songFilesUsage/{month} {\n      allow read: if ${G};`, '    match /songFilesUsage/{month} {\n      allow read: if true;'],
   ['the teacher may not reset (a tightening must show too)', "      allow create, update: if isTeacher()\n            && request.resource.data.keys().hasOnly(['bytes'])\n            && request.resource.data.bytes is int\n            && request.resource.data.bytes >= 0;", "      allow create, update: if false;"],
-  ['the teacher may not write a file (a tightening must show too)', "      allow create, update: if isTeacher()\n            && fileId.matches", "      allow create, update: if false\n            && fileId.matches"],
+  ['the teacher may not write a file (a tightening must show too)', "      allow create, update: if (isTeacher() || isSongUploader())\n            && fileId.matches", "      allow create, update: if false\n            && fileId.matches"],
+  ['the uploader\'s sign-in method not checked', "\n          && request.auth.token.firebase.sign_in_provider == 'password';", ';'],
+  ['the uploader\'s uid not checked', `request.auth.uid == '${UP}'`, 'true'],
+  ['the uploader deletes a piece', "              && request.resource.data.data.size() <= 900000;\n        allow delete: if isTeacher();", "              && request.resource.data.data.size() <= 900000;\n        allow delete: if isTeacher() || isSongUploader();"],
+  ['the uploader creates the counter', "            && request.resource.data.bytes >= 1\n            && request.resource.data.bytes <= 50000000;", "            && request.resource.data.bytes >= 1\n            && request.resource.data.bytes <= 50000000\n            || isSongUploader();"],
+  ['anyone reads the heads (isSongUploader() replaced by true)', "      allow read: if isSchool() || isSongUploader();\n      allow create, update: if (isTeacher() || isSongUploader())\n            && fileId", "      allow read: if isSchool() || true;\n      allow create, update: if (isTeacher() || isSongUploader())\n            && fileId"],
 ];
 
 console.log(`== song-files-rules-test: ${which} (student gate ${G}) on the emulator at 127.0.0.1:${PORT}`);
