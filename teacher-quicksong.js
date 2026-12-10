@@ -357,7 +357,7 @@ function tqsDrop(){
   const ids = [...s.mine];
   if(ids.length) (async () => { for(const id of ids) await tqsDeleteRec(id); })();
 }
-/* teacherSbLeave (the view left): the preview stops and leaves the list. */
+/* teacherSbLeave (the view left): the preview stops and leaves the list, and the listening work stops (tqsListenStop). */
 function tqsLeave(){ tqsPvStop(true); tqsListenStop(tqs); }
 /* A recording nothing names any more: deleted (sbDeleteAudio leaves one a listed song plays). Never the reserved id. */
 async function tqsDeleteRec(id){
