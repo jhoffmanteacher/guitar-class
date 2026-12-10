@@ -99,7 +99,7 @@ function load(src){
   const box = { Math, Float32Array, Float64Array, Uint8Array, Uint32Array, Int32Array, Map, Set, Array, Object, Number, String, JSON };
   vm.createContext(box);
   vm.runInContext(src, box, { filename: FILE });
-  Object.assign(box, vm.runInContext('({ TQL_STEP, TQL_MIN_CONF, TQL_MIN_STEPS, TQS_MARK_DEFAULT, TQS_LISTEN_MS })', box));
+  Object.assign(box, vm.runInContext('({ TQL_STEP, TQL_MIN_CONF, TQL_MIN_STEPS, TQL_RATE, TQL_NFFT, TQL_HOP, TQS_MARK_DEFAULT, TQS_LISTEN_MS })', box));
   return box;
 }
 const QS_CHORD_RE = /^[A-G](#|b)?(maj|min|m|dim|aug|sus|add|\+|°|ø|[0-9])*(\/[A-G](#|b)?)?$/;
@@ -415,6 +415,7 @@ const BREAKS = [
   ['the slash bass ignored', 'return { root, bass: bassPc == null ? root : bassPc, tones };', 'return { root, bass: root, tones };'],
   ['a minor chord heard as major', "if(t === 'm' || t === 'min'){ if(!i) third = 3; }", "if(t === 'm' || t === 'min'){ if(!i) third = 4; }"],
   ['frame times on the wrong rate', 'const at = (f * hop + nfft / 2) / rate, kk', 'const at = (f * hop + nfft / 2) / fs, kk'],
+  ['the FFT frames not counted as work (review 7, R7-5)', 'f++; nf++;', 'f++;'],
   ['run(n) does not stop after n pieces', '        if(f < frames){ frame(); left--; continue; }', '        if(f < frames){ frame(); continue; }'],
   ['the page\'s job never looks at the clock (review 3, R3-2: pieces counted in units only)', 'while(!done && now() - t0 < TQS_LISTEN_MS) done', 'for(let u = 0; u < 24 && !done; u++) done'],
   ['the page\'s job looks at the clock too seldom (review 5)', 'const TQS_LISTEN_STEP = 8;', 'const TQS_LISTEN_STEP = 48;'],
@@ -483,11 +484,14 @@ async function pieceWork(L, chans, fs){
     return { pieces, feat, work: job.work() };
   } finally { L.__workJob = real; vm.runInContext('tqlFeatJob = __workJob', L); L.performance = performance; }
 }
-/* the case: every piece of the page's job on a 6-minute recording at most 20 ms of a slow computer's work */
+/* the case: every piece of the page's job on a 6-minute recording at most 20 ms of a slow computer's work; all its input
+   samples and every FFT frame counted as work (review 7, R7-5: with the frames uncounted, two thirds of the job, the
+   case still passed) */
 async function pieceCase(L, s){
   const { pieces, feat, work } = await pieceWork(L, s.chans, s.fs), most = Math.max(...pieces);
-  return { ok: most <= 20 && !!feat && feat.N === Math.floor(s.sec / L.TQL_STEP) && work.samples === s.chans[0].length,
-    name: `the page's features job on a 6-minute 44.1 kHz stereo recording, measured in work (${work.samples} samples, ${work.frames} FFT frames) at a slow computer's cost: ${pieces.length} pieces, the largest ${most.toFixed(1)} ms of work (at most 20; TQS_LISTEN_MS ${L.TQS_LISTEN_MS}): a key typed meanwhile waits no longer, however busy the computer` };
+  const frames = 1 + Math.floor((Math.floor(s.chans[0].length / Math.round(s.fs / L.TQL_RATE)) - L.TQL_NFFT) / L.TQL_HOP);
+  return { ok: most <= 20 && !!feat && feat.N === Math.floor(s.sec / L.TQL_STEP) && work.samples === s.chans[0].length && work.frames === frames,
+    name: `the page's features job on a 6-minute 44.1 kHz stereo recording, measured in work (${work.samples} samples, ${work.frames} FFT frames of ${frames}) at a slow computer's cost: ${pieces.length} pieces, the largest ${most.toFixed(1)} ms of work (at most 20; TQS_LISTEN_MS ${L.TQS_LISTEN_MS}): a key typed meanwhile waits no longer, however busy the computer` };
 }
 /* the 6-minute recording the piece case and the printed times use */
 const SIX = () => { const ch = song(['G', 'D', 'Em', 'C', 'Am', 'F', 'C', 'G'], 45, 2); return { ch, s: synth(ch, { seed: 12, fs: 44100, stereo: true }) }; };
