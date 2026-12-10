@@ -544,8 +544,9 @@ function tqlSkips(lines, isChord){
   let part = null, block = null, heldBy = 0;
   /* a part whose own lines say to repeat is named by that line (the mark), not by its heading */
   const endPart = () => { if(part && !part.chords && !part.mark) take({ line: part.at + 1, why: 'part', what: cut(lines[part.at].s), to: part.at + 1, asWords: part.form }); part = null; };
-  /* words between written parts only, after a block of 2+ chord lines (review 4, R4-2): not a footer, credits or a held chord */
-  const endBlock = () => { if(block && !block.chords && block.n >= 2 && firstChord >= 0 && block.at > firstChord && block.last < lastChord && heldBy >= 2) take({ line: block.at + 1, why: 'words', what: '', to: block.last + 1 }); if(block && block.nc) heldBy = block.nc; block = null; };
+  /* words between written parts only, after a block of 2+ chord lines (review 4, R4-2): not a footer, credits or a held
+     chord; nor a preamble (heldBy is 0 until a block of chord lines has ended, so the words come after the first one) */
+  const endBlock = () => { if(block && !block.chords && block.n >= 2 && block.last < lastChord && heldBy >= 2) take({ line: block.at + 1, why: 'words', what: '', to: block.last + 1 }); if(block && block.nc) heldBy = block.nc; block = null; };
   lines.forEach((l, i) => {
     if(!l || l.kind === 'title') return;
     /* before the first chord line, only a line that names a part or a chord: a title "Twice" is not a mark */
