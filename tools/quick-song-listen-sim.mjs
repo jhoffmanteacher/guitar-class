@@ -19,7 +19,8 @@
    recording); a WRONG chart (another song's chords, the same chords shuffled, one chord on another chord) is refused
    (confidence under TQL_MIN_CONF); a chart missing its intro is still placed; a chart with more chords than the
    recording has room for, silence, no chords: no times, no throw; the features in pieces equal the features in one
-   run; the same input gives the same answer; SHORTHAND (review 3, R3-1): a chart that says it leaves chords out ("x2",
+   run; the page's features job on a 6-minute 44.1 kHz stereo recording works in pieces of about TQS_LISTEN_MS (the
+   middle of its 3 longest at most 20 ms in Node: review 3, R3-2); the same input gives the same answer; SHORTHAND (review 3, R3-1): a chart that says it leaves chords out ("x2",
    "Repeat chorus", "(bis)", a part with no chord line, a verse without its chords) is found with its line, and 18 charts
    that write every chord out are not (sung words like "Repeat after me" included); a 6-minute recording's time in Node
    (printed). */
@@ -93,7 +94,7 @@ function load(src){
   const box = { Math, Float32Array, Float64Array, Uint8Array, Uint32Array, Int32Array, Map, Set, Array, Object, Number, String, JSON };
   vm.createContext(box);
   vm.runInContext(src, box, { filename: FILE });
-  Object.assign(box, vm.runInContext('({ TQL_STEP, TQL_MIN_CONF, TQL_MIN_STEPS, TQS_MARK_DEFAULT })', box));
+  Object.assign(box, vm.runInContext('({ TQL_STEP, TQL_MIN_CONF, TQL_MIN_STEPS, TQS_MARK_DEFAULT, TQS_LISTEN_MS })', box));
   return box;
 }
 const QS_CHORD_RE = /^[A-G](#|b)?(maj|min|m|dim|aug|sus|add|\+|°|ø|[0-9])*(\/[A-G](#|b)?)?$/;
@@ -285,20 +286,37 @@ const BREAKS = [
   ['a part with no chord line not found', "if(part && !part.chords && !part.mark) take(", "if(false) take("],
 ];
 
-function main(){
+/* The page's features job (tqsListenFeatRun: pieces of about TQS_LISTEN_MS, then a turn of the event loop), timed by
+   the gaps it leaves: each piece runs from one of its setTimeout calls firing to the next call (review 3, R3-2). */
+async function pieceTimes(L, chans, fs){
+  const times = [];
+  let mark = performance.now();
+  L.performance = performance;
+  L.setTimeout = (fn, ms) => { times.push(performance.now() - mark); return setTimeout(() => { mark = performance.now(); fn(); }, ms); };
+  const feat = await L.tqsListenFeatRun(chans, fs, null, () => true);
+  times.push(performance.now() - mark);
+  return { times, feat };
+}
+
+async function main(){
   const args = process.argv.slice(2);
   const src = readFileSync(join(ROOT, FILE), 'utf8');
   const t0 = Date.now();
   let res;
   try { res = runCases(src); }
   catch(e){ console.log('quick-song-listen-sim: the code would not run: ' + (e && e.stack || e)); return 1; }
-  for(const r of res.out) console.log(`  ${r.ok ? '✓' : '✗'} ${r.name}`);
-  /* the time of a 6-minute recording, printed (not a case: machines differ) */
+  /* a 6-minute recording: the page's pieces (a case), and the times (printed, not a case: machines differ) */
   {
-    const L = res.L, ch = song(['G', 'D', 'Em', 'C', 'Am', 'F', 'C', 'G'], 45, 2), s = synth(ch, { seed: 12, fs: 44100 });
+    const L = res.L, ch = song(['G', 'D', 'Em', 'C', 'Am', 'F', 'C', 'G'], 45, 2), s = synth(ch, { seed: 12, fs: 44100, stereo: true });
+    const { times, feat: pf } = await pieceTimes(L, s.chans, s.fs), top = times.slice().sort((x, y) => y - x).slice(0, 3);
+    /* the middle of the 3 longest pieces: one pause of the machine's own does not decide it */
+    res.out.push({ ok: top[1] <= 20 && pf && pf.N === Math.floor(s.sec / L.TQL_STEP),
+      name: `the page's features job on a 6-minute 44.1 kHz stereo recording: ${times.length} pieces, the 3 longest ${top.map(x => x.toFixed(0)).join(', ')} ms (the middle one at most 20; TQS_LISTEN_MS ${L.TQS_LISTEN_MS}): a key typed meanwhile waits no longer` });
     const a = Date.now(), feat = L.tqlFeatures(s.chans, s.fs), b = Date.now(), p = L.tqlPlace(feat, ch.map(c => c[0])), c = Date.now();
-    console.log(`  · a ${(s.sec / 60).toFixed(1)}-minute recording at 44.1 kHz, ${ch.length} chord names: features ${((b - a) / 1000).toFixed(2)} s, placement with its shuffles ${((c - b) / 1000).toFixed(2)} s in Node (confidence ${p.conf})`);
+    res.timing = `  · a ${(s.sec / 60).toFixed(1)}-minute recording at 44.1 kHz stereo, ${ch.length} chord names: features ${((b - a) / 1000).toFixed(2)} s in one run (${(times.reduce((x, y) => x + y, 0) / 1000).toFixed(2)} s in the page's pieces), placement with its shuffles ${((c - b) / 1000).toFixed(2)} s in Node (confidence ${p.conf})`;
   }
+  for(const r of res.out) console.log(`  ${r.ok ? '✓' : '✗'} ${r.name}`);
+  console.log(res.timing);
   const fails = res.out.filter(r => !r.ok).length;
   console.log(`quick-song-listen-sim: ${res.out.length} cases, ${fails} failed (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
   let missed = 0;
@@ -315,4 +333,4 @@ function main(){
   }
   return fails || missed ? 1 : 0;
 }
-if(resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)) process.exitCode = main();
+if(resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)) process.exitCode = await main();
