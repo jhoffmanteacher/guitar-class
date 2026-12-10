@@ -129,7 +129,14 @@ Volume step, a live preview drawn by the student renderer from the exact doc, Pu
 as the builder's (no Unpublish: with no drafts it lost the chart when the tab closed; Hidden in the Songs view is the
 reversible way); no drafts. Proof: `node tools/quick-song-console-sim.mjs` (and `--breaks`; 1en) and
 `node tools/quick-song-console-shots.mjs --shots <dir>` (headless Chrome). Stage 2 writes no `times`. Open for
-Jonathan: equal chord times (R1-7). Next: stage 3, `times` filled by listening at Publish.
+Jonathan: equal chord times (R1-7). **Stage 3, the chords placed by listening** (built 2026-12-10, branch
+`quick-song-stage3`, waiting for its review): `teacher-quicksong-listen.js` works out `song.times` from the levelled
+recording (after levelling, and once typing stops when the chord names change); a switch "Mark the chords as the song
+plays", on by default; a poor match (confidence under 0.33) publishes the still sheet with its recording and says so in
+one line. Measured on the eight public tracks: within 3 points of the research on 8 of 8 (83% of the band songs'
+time placed right); right charts 0.419 to 0.931, other songs' charts at most 0.262. Proof: `node
+tools/quick-song-listen-sim.mjs` (and `--breaks`; 1en), `node tools/quick-song-console-sim.mjs --breaks`, `node
+tools/quick-song-listen-report.mjs` (ffmpeg), `node tools/quick-song-console-shots.mjs --shots <dir>`.
 
 **Done 2026-11-27: the accessibility scan's ratchet is ON** (`A11Y_RATCHET = true`, `tools/smoke.mjs`; Jonathan's
 call of 2026-11-24, run by the scheduled cloud routine). Read: 35 more GitHub a11y runs (0 new signatures; W26 has the

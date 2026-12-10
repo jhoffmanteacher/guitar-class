@@ -5,6 +5,10 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-10 — Quick songs: the chord being played is marked
+
+- **Chord sheets in Songs → More Play Along songs can now mark the chord being played as the song plays**, so you can follow along. Tap a chord to play the song from there. A sheet with no chord marked plays as before.
+
 ## 2026-12-10 — "House of the Rising Sun": a new band sound
 
 - **The band in the "House of the Rising Sun" Play Along is now a rock organ, an electric bass and a real drum kit**, made from recorded instruments instead of computer tones. The guitar, the chords and the timing are the same, at every speed.
