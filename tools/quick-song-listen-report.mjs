@@ -7,7 +7,8 @@
      node tools/quick-song-listen-report.mjs                 the per-song table and the confidence table
      node tools/quick-song-listen-report.mjs --only luna     one or more songs (keys below)
      node tools/quick-song-listen-report.mjs --py            the research's own features (ffmpeg to 22,050 Hz mono, an
-                                                             8,192-point FFT every 1,024): proves the port, number for number
+                                                             8,192-point FFT every 1,024, the energy gate off: the
+                                                             research had none): proves the port, number for number
      node tools/quick-song-listen-report.mjs --json <file>   also write every number to a file
 
    The CODE is the page's own: teacher-quicksong-listen.js run in a bare Node vm (its maths is pure). The audio: ffmpeg
@@ -163,7 +164,7 @@ export async function report(){
     const t0 = Date.now();
     const { chans, fs } = decode(join(ROOT, s.tr.src));
     const t1 = Date.now();
-    const feat = L.tqlFeatures(chans, fs, PY ? { rate: 22050, nfft: 8192, hop: 1024 } : undefined);
+    const feat = L.tqlFeatures(chans, fs, PY ? { rate: 22050, nfft: 8192, hop: 1024, gateDb: Infinity } : undefined);
     const t2 = Date.now();
     const place = toks => { const r = L.tqlPlace(feat, toks); return { r, sc: score(L, r, toks, s.truthAt, feat.N) }; };
     const right = place(s.right);
