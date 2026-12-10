@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<!-- The words by listening (quick songs stage 4, 2026-12-10): a console-only page. Its own policy: scripts from this site only (the library is vendored), WebAssembly compiled, a Worker made from a blob (it then runs under this same policy), and network requests to this site and to the Hugging Face hosts the model downloads from, nothing else; no Firebase, no Google sign-in, no frames. tools/checks.mjs 1gd pins it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'none'; frame-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://huggingface.co https://*.hf.co https://*.huggingface.co">
+<title>The words by listening</title>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="lyrics/lyrics.css">
+</head>
+<body>
+<!-- Opened from the console's Quick song page ("Write the words by listening", teacher-quicksong-lyrics.js), which hands it the recording; or opened by its address on its own. Not linked from anywhere a student sees; in no sw.js list. Code: lyrics/page.js (this page), lyrics/shape.js (the words), lyrics/worker.js and lyrics/engine.js (Whisper, in a Worker). -->
+<main class="wrap">
+  <h1>The words by listening</h1>
+  <p class="lead">Whisper, a speech-to-text model, listens to the song in this browser and writes down the words it hears, one sung phrase a line.</p>
+  <p class="note" data-ly-privacy>The recording stays on this computer; only the model is downloaded (about 1.6 GB, the first time; the browser keeps it).</p>
+
+  <div class="panel" data-ly-from hidden>
+    <p><b>From the Quick song page:</b> <span data-ly-fromname></span></p>
+  </div>
+
+  <div class="panel" data-ly-pick>
+    <div class="row">
+      <label for="ly-file">The recording (an mp3)</label>
+      <input type="file" id="ly-file" accept=".mp3,audio/mpeg" data-ly-file>
+    </div>
+    <div class="row">
+      <label for="ly-lang">Language</label>
+      <select id="ly-lang" data-ly-lang>
+        <option value="auto">Auto (English or Spanish)</option>
+        <option value="en">English</option>
+        <option value="es">Spanish</option>
+      </select>
+      <button type="button" class="primary" data-ly-go disabled>Write the words</button>
+    </div>
+  </div>
+
+  <div class="row" data-ly-run hidden>
+    <progress data-ly-progress max="100"></progress>
+    <button type="button" data-ly-cancel>Cancel</button>
+  </div>
+  <p class="status" role="status" data-ly-status></p>
+  <div class="flag" role="alert" data-ly-error hidden></div>
+
+  <section data-ly-result hidden>
+    <h2>The words</h2>
+    <p class="note" data-ly-draft>A first draft by listening: expect wrong words. Read it against the song. The chords still go on a line above the words.</p>
+    <textarea data-ly-words spellcheck="false" aria-label="The words heard"></textarea>
+    <div class="row">
+      <button type="button" class="primary" data-ly-copy>Copy the words</button>
+      <span role="status" data-ly-copied></span>
+    </div>
+    <details data-ly-dropped hidden>
+      <summary data-ly-droppedsum></summary>
+      <p class="lead">Whisper makes these up on music: credits from the videos it learned from, sound tags, lines in silence, a line over and over. Each was left out; put back any that is really sung.</p>
+      <ul data-ly-droppedlist></ul>
+    </details>
+  </section>
+</main>
+<script src="lyrics/shape.js"></script>
+<script src="lyrics/page.js"></script>
+</body>
+</html>

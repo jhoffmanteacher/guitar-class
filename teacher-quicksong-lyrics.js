@@ -1,0 +1,185 @@
+/* ── Quick song: the words by listening (quick songs stage 4, 2026-12-10) ─────────────────────────────────────────
+   Under the recording on the Quick song page (teacher-quicksong.js), when the page has one (made in this tab, or the
+   song's stored copy): "Write the words by listening", a language (Auto first, then English, Spanish), a status line
+   while it works, Cancel, and two plain lines (a first draft, expect wrong words; the recording stays on this
+   computer, only the model is downloaded).
+   THE WORK IS NOT HERE. The button opens lyrics.html (a console-only page at the site root with its OWN
+   Content-Security-Policy: it may reach the Hugging Face hosts the model comes from, which index.html's policy, and so
+   every student page, does not allow) in a new tab, named TQS_WORDS_TAB so a second press reuses it, and hands it the
+   recording's bytes by postMessage (a transferable ArrayBuffer, a copy: this tab keeps its own), with the language.
+   Whisper runs there, in a Worker; this page stays usable. Messages: lyrics/page.js's header lists them. This page
+   takes a message only from the tab it opened (e.source) with this site's origin, and only with the id of its job.
+   Why postMessage and not a BroadcastChannel: a channel reaches every tab of the site, so a second console tab would
+   hear (and could answer) another's job; the window reference ties the two tabs together, and the bytes move without a
+   copy.
+   THE WORDS COME BACK as text, one sung phrase a line, a blank line at a long gap (lyrics/shape.js), with each line's
+   start second. Into the chart box: an EMPTY box is filled; a box with text is NEVER overwritten without a question
+   that says what would be replaced (in place of its N lines, under them, or nowhere). Each line's start second is kept
+   in page state only (tqs.wordsAt: { lines, line, lang }), never in the doc: a later stage may lay guessed chords over
+   the words. Nothing here writes to Firestore; the stored copy is only read (songFileLoadBytes, one song download).
+   STOPS: leaving the page (tqsDrop, tqsLeave), picking another mp3 (tqsPickMp3) or removing the recording
+   (tqsRecRemove) calls tqsWordsStop: the job's result is dropped and the words tab is told to stop (cancel). Its tab
+   closed meanwhile: said, and the job ends. A pop-up blocked: said, with what to do.
+   tools/quick-song-console-sim.mjs runs it (its block 16, tools/quick-song-lyrics-cases.mjs) with a made-up words tab;
+   tools/quick-song-console-shots.mjs draws it in headless Chrome with a stand-in engine. Console text, English only. */
+const TQS_WORDS_LANG_DEFAULT = 'auto';          // the language choice's start: Auto (checks.mjs 1gd pins it)
+const TQS_WORDS_LANGS = [['auto', 'Auto'], ['en', 'English'], ['es', 'Spanish']];
+const TQS_WORDS_TAB = 'gc-lyrics';
+/* How long the words tab may take to answer, how often it is asked, how often its being closed is looked for (ms).
+   An object, so the console sim can shorten them. */
+const TQS_WORDS_WAITS = { ready: 20000, hello: 250, watch: 1000 };
+let tqsWordsBound = false;
+
+/* ── Drawn under the recording (tqsPageHtml) ── */
+function tqsWordsHtml(){
+  if(!tqs || !tqs.rec) return '';
+  const w = tqs.words, busy = !!w && (w.state === 'open' || w.state === 'run');
+  const off = sbBusy || tqs.pdfReading ? ' disabled' : '', lang = tqs.wordsLang || TQS_WORDS_LANG_DEFAULT;
+  const opts = TQS_WORDS_LANGS.map(([v, n]) => `<option value="${v}"${v === lang ? ' selected' : ''}>${n}</option>`).join('');
+  return `<div class="sb-field tqs-words" data-tqs-words data-state="${w ? escAttr(w.state) : 'none'}"><div class="sb-h">The words by listening <span class="tqs-opt">(optional)</span></div>`
+    + `<div class="sb-row"><button type="button" class="sb-btn small" data-sb-act="tqs-words-go"${busy ? ' disabled' : off}>Write the words by listening</button>`
+    + `<select class="sb-input small" data-tqs-wordslang aria-label="The song's language"${busy ? ' disabled' : off}>${opts}</select>`
+    + (busy ? `<button type="button" class="sb-btn small" data-sb-act="tqs-words-cancel">Cancel</button>` : '') + `</div>`
+    + `<div class="tqs-note" role="status" data-tqs-wordsline${w && w.line ? '' : ' hidden'}>${w && w.line ? escHtml(w.line) : ''}</div>`
+    + (w && w.state === 'ask' ? tqsWordsAskHtml(w) : '')
+    + `<div class="sb-hint">A first draft by listening: expect wrong words, and read it against the song. The chords still go on a line above the words.</div>`
+    + `<div class="sb-hint">The recording stays on this computer; only the model is downloaded (about 1.6 GB, the first time). It works in a new tab.</div>`
+    + `</div>`;
+}
+/* The question when the box has text: what would be replaced, said with its line count and first line. */
+function tqsWordsAskHtml(w){
+  const lines = String(tqs.text).replace(/\s+$/, '').split('\n'), first = (lines.find(l => l.trim()) || '').trim();
+  const n = lines.length, m = w.result.lines.filter(l => l.text).length, s = k => k === 1 ? '' : 's';
+  return `<div class="sb-flag" data-tqs-wordsask><span class="fi">?</span><div class="sb-flag-body"><b>${m} line${s(m)} of words heard. The chart box already has ${n} line${s(n)}</b> (it starts “${escHtml(first.length > 60 ? first.slice(0, 60) + '…' : first)}”). Where do the words go?`
+    + `<div class="sb-row"><button type="button" class="sb-btn small" data-sb-act="tqs-words-replace">In place of the box's ${n} line${s(n)} (they are replaced)</button>`
+    + `<button type="button" class="sb-btn small" data-sb-act="tqs-words-under">Under them</button>`
+    + `<button type="button" class="sb-btn small" data-sb-act="tqs-words-keep">Nowhere: keep the box as it is</button></div></div></div>`;
+}
+/* Redraws the block alone (a full paint would lose the caret in the box being typed in). */
+function tqsWordsShow(){
+  const el = document.querySelector('[data-tqs-words]');
+  if(el) el.outerHTML = tqsWordsHtml();
+}
+/* A status line from the words tab: the line alone. */
+function tqsWordsLine(){
+  const el = document.querySelector('[data-tqs-wordsline]'), w = tqs && tqs.words;
+  if(!el || !w) return;
+  el.hidden = !w.line; el.textContent = w.line || '';
+}
+
+/* ── Buttons (tqsAct routes 'tqs-words-*' here) and the language (tqsChange) ── */
+function tqsWordsAct(act){
+  if(act === 'tqs-words-go'){ tqsWordsGo(); return true; }
+  const w = tqs && tqs.words;
+  if(act === 'tqs-words-cancel'){ if(w && (w.state === 'open' || w.state === 'run')){ tqsWordsStop(tqs); tqs.words = { id: '', state: 'stopped', line: 'Stopped.' }; tqsWordsShow(); } return true; }
+  if(!w || w.state !== 'ask') return true;
+  if(act === 'tqs-words-replace') tqsWordsFill(tqs, w, 'replace');
+  else if(act === 'tqs-words-under') tqsWordsFill(tqs, w, 'under');
+  else if(act === 'tqs-words-keep'){ w.state = 'done'; w.line = 'The box is as it was. The words are still in the words tab, to copy.'; w.result = null; tqsWordsShow(); }
+  return true;
+}
+function tqsWordsLang(v){ if(tqs) tqs.wordsLang = TQS_WORDS_LANGS.some(x => x[0] === v) ? v : TQS_WORDS_LANG_DEFAULT; }
+
+/* ── The job ── */
+function tqsWordsGo(){
+  const me = tqs;
+  if(!me || !me.rec || sbBusy || me.pdfReading) return;
+  tqsWordsStop(me);
+  const id = 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  let win = null;
+  try { win = window.open('lyrics.html#console', TQS_WORDS_TAB); } catch(e){ win = null; }
+  if(!win){
+    me.words = { id, state: 'fail', line: 'The browser blocked the new tab. Allow pop-ups for this site (the icon at the right end of the address bar), then press again.' };
+    tqsWordsShow();
+    return;
+  }
+  const w = me.words = { id, state: 'open', win, line: 'Opening the words tab…', lang: me.wordsLang || TQS_WORDS_LANG_DEFAULT, name: me.rec.name || 'the recording', ready: false, bytes: null, timers: [] };
+  tqsWordsBind();
+  const live = () => tqs === me && me.words === w;
+  const later = (fn, ms) => w.timers.push(setTimeout(() => { if(live()) fn(); }, ms));
+  /* asked until it answers (a tab opened before is reused, and its page is already loaded); given up after a while */
+  const hello = () => { if(w.ready) return; try { win.postMessage({ gc: 'lyrics', type: 'hello' }, location.origin); } catch(e){} later(hello, TQS_WORDS_WAITS.hello); };
+  hello();
+  later(() => { if(!w.ready) tqsWordsEnd(me, w, 'fail', 'The words tab did not answer. Press again.'); }, TQS_WORDS_WAITS.ready);
+  const watch = () => { if(w.state !== 'open' && w.state !== 'run') return; if(win.closed){ tqsWordsEnd(me, w, 'stopped', 'The words tab was closed before it finished.'); return; } later(watch, TQS_WORDS_WAITS.watch); };
+  later(watch, TQS_WORDS_WAITS.watch);
+  tqsWordsBytes(me).then(bytes => {
+    if(!live()) return;
+    w.bytes = bytes;
+    tqsWordsSend(me, w);
+  }, e => { if(live()) tqsWordsEnd(me, w, 'fail', 'The recording could not be read back: ' + tqsListenWhy(e) + '. Press again.'); });
+  tqsWordsShow();
+}
+/* The recording's bytes: the copy made in this tab, else the stored one read back (bounded, as the chords' reading). */
+async function tqsWordsBytes(me){
+  const rec = me.rec;
+  if(rec.bytes) return rec.bytes;
+  if(typeof songFileLoadBytes !== 'function') throw { why: 'the stored recording cannot be read here' };
+  return tqsListenWithin(songFileLoadBytes(rec.audio.id), TQS_WAITS.read, `the stored recording took more than ${tqsSecs(TQS_WAITS.read)} to read`);
+}
+/* Both the tab ready and the bytes in hand: the job goes (a copy of the bytes, moved, not cloned). */
+function tqsWordsSend(me, w){
+  if(!w.ready || !w.bytes || w.state !== 'open') return;
+  const buf = w.bytes.slice().buffer;
+  w.bytes = null;
+  try { w.win.postMessage({ gc: 'lyrics', type: 'job', id: w.id, lang: w.lang, name: String(w.name).slice(0, 200), bytes: buf }, location.origin, [buf]); }
+  catch(e){ tqsWordsEnd(me, w, 'fail', 'The recording could not be handed to the words tab. Press again.'); return; }
+  w.state = 'run'; w.line = 'The words tab has the recording…';
+  tqsWordsShow();
+}
+function tqsWordsEnd(me, w, state, line){
+  w.timers.forEach(t => clearTimeout(t)); w.timers = [];
+  w.state = state; w.line = line; w.bytes = null;
+  if(tqs === me) tqsWordsShow();
+}
+/* The page let go, another recording, the recording removed, Cancel: the job stops and its result is dropped. */
+function tqsWordsStop(s){
+  const w = s && s.words;
+  if(!w) return;
+  if(w.timers) w.timers.forEach(t => clearTimeout(t));
+  if(w.win && (w.state === 'open' || w.state === 'run')){ try { w.win.postMessage({ gc: 'lyrics', type: 'cancel', id: w.id }, location.origin); } catch(e){} }
+  s.words = null;
+}
+
+/* ── The words tab's messages ── */
+function tqsWordsBind(){
+  if(tqsWordsBound) return;
+  tqsWordsBound = true;
+  window.addEventListener('message', tqsWordsMessage);
+}
+function tqsWordsMessage(e){
+  const me = tqs, w = me && me.words, m = e && e.data;
+  if(!w || !w.win || e.source !== w.win || e.origin !== location.origin || !m || typeof m !== 'object' || m.gc !== 'lyrics') return;
+  if(m.type === 'ready'){ if(!w.ready && w.state === 'open'){ w.ready = true; tqsWordsSend(me, w); } return; }
+  if(m.id !== w.id || w.state !== 'run') return;
+  if(m.type === 'status'){ w.line = String(m.text || '').slice(0, 200); tqsWordsLine(); return; }
+  if(m.type === 'error'){ tqsWordsEnd(me, w, 'fail', 'The words tab: ' + String(m.line || 'something went wrong.').slice(0, 400)); return; }
+  if(m.type === 'stopped'){ tqsWordsEnd(me, w, 'stopped', 'Stopped in the words tab.'); return; }
+  if(m.type !== 'done') return;
+  const text = typeof m.text === 'string' ? m.text.replace(/\r\n?/g, '\n') : '';
+  const lines = Array.isArray(m.lines) ? m.lines.slice(0, 5000).map(l => ({ text: String(l && l.text || ''), start: l && typeof l.start === 'number' && isFinite(l.start) ? l.start : null })) : [];
+  if(text.length > QS_MAX_TEXT || QS_CTRL_RE.test(text) || text !== lines.map(l => l.text).join('\n')){ tqsWordsEnd(me, w, 'fail', 'The words tab sent words this page cannot take. Copy them from that tab.'); return; }
+  try { w.win.postMessage({ gc: 'lyrics', type: 'took', id: w.id }, location.origin); } catch(err){}
+  const n = lines.filter(l => l.text).length;
+  w.result = { text, lines, lang: m.lang === 'es' ? 'es' : 'en' };
+  if(!n){ w.result = null; tqsWordsEnd(me, w, 'done', 'No words were heard (an instrumental, or the words too buried in the music). Nothing was put in the box.'); return; }
+  tqsWordsEnd(me, w, 'ask', '');
+  if(!String(me.text).trim()) tqsWordsFill(me, w, 'replace');
+}
+/* The words into the chart box: in place of what is there, or under it. */
+function tqsWordsFill(me, w, how){
+  const r = w.result, was = String(me.text).replace(/\s+$/, ''), under = how === 'under' && was.trim();
+  me.text = under ? was + '\n\n' + r.text : r.text;
+  me.wordsAt = { lines: r.lines, line: under ? was.split('\n').length + 1 : 0, lang: r.lang };
+  me.touched = true; me.done = ''; me.textNote = '';
+  const n = r.lines.filter(l => l.text).length;
+  w.state = 'done'; w.result = null;
+  w.line = `${n} line${n === 1 ? '' : 's'} of words put in the chart box${under ? ', under what was there' : ''} (heard in ${r.lang === 'es' ? 'Spanish' : 'English'}). Put the chord lines over them.`;
+  if(tqs !== me) return;
+  const box = document.querySelector('[data-tqs-field="text"]');
+  if(box) box.value = me.text;
+  const note = document.querySelector('[data-tqs-textnote]'); if(note) note.remove();
+  const d = document.querySelector('[data-tqs-done]'); if(d) d.remove();
+  tqsWordsShow();
+  tqsRefresh();
+}

@@ -33,7 +33,8 @@
       No chord lines and no headings are ever made: the result is words only.
    3. THE RESULT: { text, lines: [{ text, start }] (start null on a blank line), dropped: [{ text, start, why }] }.
       Each line's start second goes back to the Quick song page, kept there in page state only.
-   Also here: lyWindows (how many 30-second windows the engine hears, for its percent), lyLangOf (the language choice
+   Also here: lyErrorKind (what an error was, from its words), lyWindows (how many 30-second windows the engine hears,
+   for its percent), lyLangOf (the language choice
    as the engine names it), and for Auto, lyLangWindows (where the engine asks "English or Spanish?") and lyLangPick
    (the answer). */
 const LY_RATE = 16000;              // Whisper hears 16 kHz mono
@@ -48,6 +49,7 @@ const LY_LOOP_SEC = 1;              // the same line again this soon: a loop
 const LY_MAX_REPEAT = 4, LY_MAX_WORD = 8;   // inside a line, the same phrase / one word repeated at most this often
 const LY_LINE_MAX_WORDS = 14;       // a longer piece is cut into lines
 const LY_LANGS = { auto: null, en: 'english', es: 'spanish' };
+const LY_MAX_SEC = 600, LY_MAX_BYTES = 60e6;    // the page hears songs up to 10 minutes, files up to 60 MB
 
 /* ── 1. The recording's quiet stretches ── */
 function lyMono(chans){
@@ -107,6 +109,17 @@ function lyLangWindows(sec){
 function lyLangPick(odds){
   const sum = (odds || []).filter(x => isFinite(x)).reduce((a, x) => a + x, 0);
   return sum > 0 ? 'es' : 'en';
+}
+
+/* What went wrong, from an error's words (the engine's own kinds pass through): 'download' (the model did not
+   arrive), 'memory' (the computer ran out), 'gpu' (the graphics chip stopped), else 'other'. */
+function lyErrorKind(kind, text){
+  if(kind === 'nogpu' || kind === 'download' || kind === 'memory' || kind === 'gpu' || kind === 'stopped') return kind;
+  const t = String(text || '');
+  if(/out of memory|\bOOM\b|allocation fail|failed to allocate|array buffer allocation|createBuffer.*(?:size|memory)|exceeds the max/i.test(t)) return 'memory';
+  if(/device (?:was )?lost|GPUDevice|webgpu.*(?:lost|fail)|navigator\.gpu/i.test(t)) return 'gpu';
+  if(/failed to fetch|network|load failed|could not locate file|status(?: code)?:? ?(?:4|5)\d\d|\b(?:404|403|429|500|502|503)\b|unauthorized|ERR_[A-Z_]+|timed? ?out/i.test(t)) return 'download';
+  return 'other';
 }
 
 /* ── 2. One piece's text ── */
