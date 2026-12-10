@@ -6,26 +6,38 @@
    copies exactly.
 
      node tools/song-upload.mjs <file> [<file>...] [--dry-run] [--force] [--no-verify]
-       --dry-run    steps 1-4 only: say what would be uploaded (id, pieces, MB). No sign-in, no network to Firebase.
+       --dry-run    steps 1-4 only: say what would be uploaded (id, pieces, MB). No sign-in, no token needed, no
+                    network to Firebase.
        --force      upload a file even when the store already has that song, matching.
-       --no-verify  skip the read-back after each upload.
-     testing only (all three together; the real project is never touched):
+       --no-verify  skip the read-back after each upload (and the check of a copy that is already there).
+     node tools/song-upload.mjs --create-account --out <file>
+       makes the uploader account ONCE (see below); writes its refresh token to <file> (mode 600, never overwrites).
+     testing only (the real project is never touched; hosts must be 127.0.0.1 or localhost):
        --emulator <authHost:port>,<firestoreHost:port> --project <id> --list-file <path to a songfiles.js>
+       (--create-account needs only --emulator and --project, no --list-file)
 
-   WHO IT SIGNS IN AS. A dedicated Firebase Email/Password account, "the song uploader", made by Jonathan in the
-   Firebase console. Its address and password come ONLY from two environment variables:
-     GC_SONG_UPLOADER_EMAIL     GC_SONG_UPLOADER_PASSWORD
-   They live in the cloud environment's variables (Project settings → Cloud environment) and never in this repo.
-   The password is never taken on the command line, never written to disk, and never printed: every message passes
-   through scrub(), which hides the password, the tokens and anything shaped like a token. The tool refuses an
-   address ending in @seq.org: the uploader must not be a school account.
+   WHO IT SIGNS IN AS. A dedicated ANONYMOUS Firebase account, "the song uploader". Its credential is the account's
+   REFRESH TOKEN, which comes ONLY from the environment variable GC_SONG_UPLOADER_TOKEN (the cloud environment's
+   variables, Project settings → Cloud environment; never this repo). Each run trades it for a short-lived id token
+   at securetoken.googleapis.com, refuses unless that token's sign_in_provider is 'anonymous', and signs in again
+   before 50 minutes on every call, reads too. Nothing is taken on the command line, written to disk (except by
+   --create-account, below) or printed: every message passes through scrub(), which hides the tokens and anything
+   shaped like a token. Email/Password sign-in stays OFF in the Firebase console, so there is no password to guess
+   (why: the comment above isSongUploader() in firestore.rules, which pins the uid AND provider 'anonymous').
+
+   MAKING THE ACCOUNT. Once, from a cloud session: node tools/song-upload.mjs --create-account --out <new file>.
+   It POSTs accounts:signUp with no email and no password (an anonymous account), writes only the refresh token
+   (one line) to the file, and prints the uid and the path, never the token. Put the file's one line into
+   GC_SONG_UPLOADER_TOKEN, delete the file, and name the printed uid in isSongUploader() (a rules paste).
+   It refuses to overwrite an existing file. Anonymous sign-in must be enabled in the console for it to work.
 
    WHAT THAT ACCOUNT CAN AND CANNOT DO. See isSongUploader() and the SONG FILES block in firestore.rules: it reads
    songFiles heads and pieces, and creates or updates them in exactly the teacher's shape. It cannot delete
    anything, so this tool never deletes: a shorter re-upload leaves the old, longer upload's extra pieces behind,
    which is harmless (the site reads only pieces 0 … pieces-1). It cannot touch songFilesUsage (the students'
    download counter, so the read-back does not either), built songs, drafts or any other path.
-   KILL SWITCH: Firebase console → Authentication → Users → that account → Disable account.
+   KILL SWITCH: Firebase console → Authentication → Users → the anonymous account with that uid → Disable account
+   (a token it already holds lasts up to an hour at most).
 
    WHAT IT UPLOADS. Only a file that is on the site's list as it stands LIVE on main (SONG_FILES in
    app/songfiles.js, fetched from GitHub; this checkout's copy is never used), matched by SHA-256 AND size, as the
@@ -35,12 +47,13 @@
 
    ORDER OF WRITES (per file): the head 'uploading'; the pieces 0 … n-1 in order (900,000 bytes each, one commit
    each); the head 'ready'. A failure part-way leaves the head 'uploading', which the site refuses to play: run the
-   tool again. Then the read-back: the head, every piece, the joined bytes' SHA-256 against the list.
+   tool again. Then the read-back: the head, every piece, the joined bytes' SHA-256 against the list. A song whose
+   head already matches is read back too; only a verified copy is "skipped", a copy that fails is uploaded again.
 
-   Exit 0: every file uploaded and verified, or skipped as already there and matching. 1: any file refused or
+   Exit 0: every file uploaded and verified, or skipped as already there and verified. 1: any file refused or
    failed (or Firestore refused). 2: usage or credential errors. Node 18+, no packages. */
 import { createHash } from 'node:crypto';
-import { readFileSync, statSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { readFileSync, statSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { join, dirname, resolve, basename } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -67,11 +80,12 @@ const say = (...a) => console.log(scrub(a.join(' ')));
 const warn = (...a) => console.error(scrub(a.join(' ')));
 const errText = e => scrub((e && e.message) || e);
 class Refused extends Error {}     // a Firestore PERMISSION_DENIED (403)
+class NotAnonymous extends Error {}
 const mb = n => (n / 1e6).toFixed(1) + ' MB';
 
 /* ── arguments ── */
 export function parseArgs(argv) {
-  const o = { files: [], dry: false, force: false, verify: true, emulator: null, project: null, listFile: null };
+  const o = { files: [], dry: false, force: false, verify: true, emulator: null, project: null, listFile: null, createAccount: false, out: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const val = () => { if (i + 1 >= argv.length) throw new Error(`${a} needs a value`); return argv[++i]; };
@@ -81,6 +95,8 @@ export function parseArgs(argv) {
     else if (a === '--emulator') o.emulator = val();
     else if (a === '--project') o.project = val();
     else if (a === '--list-file') o.listFile = val();
+    else if (a === '--create-account') o.createAccount = true;
+    else if (a === '--out') o.out = val();
     else if (a.startsWith('--')) throw new Error(`unknown option ${a}`);
     else o.files.push(a);
   }
@@ -132,24 +148,29 @@ const piecesOf = bytes => Math.ceil(bytes / PIECE);
 
 /* ── Firestore REST ── */
 function makeClient(o, cfg) {
-  const authBase = o.emulator ? `http://${o.emulator.split(',')[0]}/identitytoolkit.googleapis.com/v1` : 'https://identitytoolkit.googleapis.com/v1';
+  const authHost = o.emulator ? `http://${o.emulator.split(',')[0]}` : null;
+  const authBase = o.emulator ? `${authHost}/identitytoolkit.googleapis.com/v1` : 'https://identitytoolkit.googleapis.com/v1';
+  const tokenUrl = `${o.emulator ? `${authHost}/securetoken.googleapis.com` : 'https://securetoken.googleapis.com'}/v1/token?key=${encodeURIComponent(cfg.apiKey)}`;
   const fsHost = o.emulator ? `http://${o.emulator.split(',')[1]}` : 'https://firestore.googleapis.com';
   const docsRoot = `projects/${cfg.projectId}/databases/(default)/documents`;
   const base = `${fsHost}/v1/${docsRoot}`;
-  const c = { idToken: null, signedAt: 0, uid: null };
-  c.signIn = async (email, password) => {
+  const c = { idToken: null, signedAt: 0, uid: null, refreshToken: null, authBase };
+  c.signIn = async refreshToken => {
     let res, body;
     try {
-      res = await fetch(`${authBase}/accounts:signInWithPassword?key=${encodeURIComponent(cfg.apiKey)}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, returnSecureToken: true }) });
+      res = await fetch(tokenUrl, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(refreshToken)}` });
       body = await res.json();
     } catch (e) { throw new Error(`sign-in failed: ${errText(e)}`); }
-    if (!res.ok || !body.idToken) throw new Error(`sign-in failed: ${scrub((body && body.error && body.error.message) || 'HTTP ' + res.status)}`);
-    hide(body.idToken); hide(body.refreshToken);
-    c.idToken = body.idToken; c.signedAt = Date.now(); c.uid = body.localId;
-    c.creds = { email, password };
+    if (!res.ok || !body.id_token) throw new Error(`sign-in failed: ${scrub((body && body.error && (body.error.message || body.error)) || 'HTTP ' + res.status)}`);
+    hide(body.id_token); hide(body.refresh_token);
+    let provider;
+    try { provider = JSON.parse(Buffer.from(String(body.id_token).split('.')[1], 'base64url').toString('utf8')).firebase.sign_in_provider; } catch { provider = null; }
+    if (provider !== 'anonymous') throw new NotAnonymous("this token is not an anonymous account's");
+    c.idToken = body.id_token; c.signedAt = Date.now(); c.uid = body.user_id;
+    c.refreshToken = body.refresh_token || refreshToken;
   };
-  c.fresh = async () => { if (Date.now() - c.signedAt > TOKEN_LIFE_MS) { await c.signIn(c.creds.email, c.creds.password); say('Signed in again (the token was nearly an hour old).'); } };
+  c.fresh = async () => { if (Date.now() - c.signedAt > TOKEN_LIFE_MS) { await c.signIn(c.refreshToken); say('Signed in again (the token was nearly an hour old).'); } };
   const call = async (method, url, body) => {
     let res;
     try {
@@ -158,10 +179,10 @@ function makeClient(o, cfg) {
     if (res.status === 403) throw new Refused('PERMISSION_DENIED');
     if (res.status === 404 && method === 'GET') return null;
     const text = await res.text();
-    if (!res.ok) { let m = text; try { m = JSON.parse(text).error.message; } catch { /* keep the text */ } throw new Error(`Firestore HTTP ${res.status}: ${scrub(String(m).slice(0, 300))}`); }
+    if (!res.ok) { let m = text; try { m = JSON.parse(text).error.message; } catch { /* keep the text */ } throw new Error(`Firestore HTTP ${res.status}: ${scrub(String(m)).slice(0, 300)}`); }
     return text ? JSON.parse(text) : {};
   };
-  c.get = path => call('GET', `${base}/${path}`);
+  c.get = async path => { await c.fresh(); return call('GET', `${base}/${path}`); };
   c.commit = async (path, fields, transforms) => {
     await c.fresh();
     const write = { update: { name: `${docsRoot}/${path}`, fields } };
@@ -226,17 +247,44 @@ async function verifyFile(c, id, entry) {
   say(`${id} verified: ${n} piece${n === 1 ? '' : 's'}, ${mb(entry.bytes)}`);
 }
 
+/* --create-account: an anonymous account (no email, no password); only its refresh token is written, to a new file. */
+async function createAccount(o) {
+  if (!o.out) { warn('--create-account needs --out <a new file>.'); return 2; }
+  if (o.files.length) { warn('--create-account takes no song files.'); return 2; }
+  if (existsSync(o.out)) { warn(`Refusing: ${o.out} already exists (this never overwrites a file).`); return 2; }
+  let cfg;
+  try { cfg = o.emulator ? { projectId: o.project, apiKey: 'emulator-key' } : readClassProject(REPO); } catch (e) { warn(errText(e)); return 1; }
+  const c = makeClient(o, cfg);
+  let res, body;
+  try {
+    res = await fetch(`${c.authBase}/accounts:signUp?key=${encodeURIComponent(cfg.apiKey)}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }) });
+    body = await res.json();
+  } catch (e) { warn(`account creation failed: ${errText(e)}`); return 1; }
+  if (!res.ok || !body.refreshToken || !body.localId) { warn(`account creation failed: ${scrub((body && body.error && body.error.message) || 'HTTP ' + res.status)} (is Anonymous sign-in enabled in the console?)`); return 1; }
+  hide(body.refreshToken); hide(body.idToken);
+  try { writeFileSync(o.out, body.refreshToken + '\n', { mode: 0o600, flag: 'wx' }); }
+  catch (e) { warn(`could not write ${o.out}: ${errText(e)}; the account exists (uid ${body.localId}) but its token was not saved`); return 1; }
+  say(`Made the anonymous song uploader account: uid ${body.localId}.`);
+  say(`Its refresh token is in ${o.out} (one line, mode 600).`);
+  say(`Put this file's one line into the cloud environment variable GC_SONG_UPLOADER_TOKEN, then delete the file. The rules must name uid ${body.localId} in isSongUploader().`);
+  return 0;
+}
+
 /* ── main ── */
 async function main() {
   let o;
   try { o = parseArgs(process.argv.slice(2)); } catch (e) { warn(`${errText(e)}. Usage: node tools/song-upload.mjs <file>... [--dry-run] [--force] [--no-verify]`); return 2; }
-  const email = process.env.GC_SONG_UPLOADER_EMAIL, password = process.env.GC_SONG_UPLOADER_PASSWORD;
-  if (!email || !password) { warn('Set the environment variables GC_SONG_UPLOADER_EMAIL and GC_SONG_UPLOADER_PASSWORD (the cloud environment holds them).'); return 2; }
-  hide(password);
-  if (/@seq\.org$/i.test(email.trim())) { warn('Refusing: the song uploader must not be a school (@seq.org) account.'); return 2; }
   if (o.listFile && !o.emulator) { warn('--list-file is only for testing, together with --emulator.'); return 2; }
   if (o.project && !o.emulator) { warn('--project is only for testing, together with --emulator.'); return 2; }
-  if (o.emulator && (!/^[^,\s]+:\d+,[^,\s]+:\d+$/.test(o.emulator) || !o.project || !o.listFile)) { warn('--emulator <authHost:port>,<firestoreHost:port> needs --project <id> and --list-file <path>.'); return 2; }
+  if (o.emulator) {
+    const m = /^([^,\s:]+):(\d+),([^,\s:]+):(\d+)$/.exec(o.emulator);
+    if (!m || !o.project || (!o.listFile && !o.createAccount)) { warn(`--emulator <authHost:port>,<firestoreHost:port> needs --project <id>${o.createAccount ? '' : ' and --list-file <path>'}.`); return 2; }
+    const local = h => h === '127.0.0.1' || h === 'localhost';
+    if (!local(m[1]) || !local(m[3])) { warn('--emulator accepts only the hosts 127.0.0.1 or localhost (both parts).'); return 2; }
+  }
+  if (o.createAccount) return createAccount(o);
+  if (o.out) { warn('--out is only for --create-account.'); return 2; }
   if (!o.files.length) { warn('Give at least one file. Usage: node tools/song-upload.mjs <file>... [--dry-run] [--force] [--no-verify]'); return 2; }
 
   let list, cfg;
@@ -244,7 +292,8 @@ async function main() {
   try { cfg = o.emulator ? { projectId: o.project, apiKey: 'emulator-key' } : readClassProject(REPO); } catch (e) { warn(errText(e)); return 1; }
   say(`The list has ${Object.keys(list).length} entries (${o.emulator ? 'test list' : "main's SONG_FILES"}); project ${cfg.projectId}.`);
 
-  let uploaded = 0, skipped = 0, refused = 0;
+  let uploaded = 0, skipped = 0, refused = 0, failed = 0;
+  const tally = () => `${uploaded} uploaded, ${skipped} skipped, ${refused} refused, ${failed} failed`;
   const plan = [];
   const seen = new Set();
   for (const file of o.files) {
@@ -270,40 +319,48 @@ async function main() {
 
   if (o.dry) {
     for (const p of plan) say(`Would upload ${p.id}: ${piecesOf(p.buf.length)} piece${piecesOf(p.buf.length) === 1 ? '' : 's'}, ${mb(p.buf.length)} (as ${p.entry.file}${isSheetName(p.entry.file) ? ', a chord sheet' : ''}).`);
-    say(`dry run: ${plan.length} would be uploaded, 0 skipped, ${refused} refused`);
+    say(`dry run: ${plan.length} would be uploaded, 0 skipped, ${refused} refused, 0 failed`);
     return refused ? 1 : 0;
   }
-  if (!plan.length) { say(`0 uploaded, 0 skipped, ${refused} refused`); return refused ? 1 : 0; }
+  if (!plan.length) { say(tally()); return refused ? 1 : 0; }
+
+  const token = (process.env.GC_SONG_UPLOADER_TOKEN || '').trim();
+  if (!token) { warn('Set the environment variable GC_SONG_UPLOADER_TOKEN (the song uploader account\'s refresh token; the cloud environment holds it).'); return 2; }
+  hide(token);
 
   const c = makeClient(o, cfg);
   let code = 0;
   try {
-    await c.signIn(email, password);
+    await c.signIn(token);
     say(`Signed in as the song uploader (uid ${c.uid}).`);
     for (const { id, entry, buf } of plan) {
       let head;
       try { head = await c.get(`songFiles/${id}`); }
       catch (e) { if (e instanceof Refused) throw e; warn(`${id}: could not read the store (${errText(e)}); nothing uploaded`); refused++; continue; }
-      if (!o.force && headMatches(head, entry)) { say(`${id} is already uploaded and matches; skipped`); skipped++; continue; }
+      if (!o.force && headMatches(head, entry)) {
+        if (!o.verify) { say(`${id} is already uploaded and its head matches; skipped (not read back: --no-verify)`); skipped++; continue; }
+        try { await verifyFile(c, id, entry); say(`${id} is already uploaded and verified; skipped`); skipped++; continue; }
+        catch (e) { if (e instanceof Refused) throw e; warn(`${errText(e)}. The stored copy is not good; uploading it again.`); }
+      }
       try { await putFile(c, id, entry, buf); }
       catch (e) {
         if (e instanceof Refused) throw e;
         warn(`${id} failed: ${errText(e)}`);
         warn(`${id} is NOT ready (it stays 'uploading', which the site refuses to play). Run the tool again.`);
-        refused++; code = 1; break;
+        failed++; code = 1; break;
       }
       if (o.verify) {
         try { await verifyFile(c, id, entry); }
-        catch (e) { if (e instanceof Refused) throw e; warn(`${errText(e)}. Run the tool again.`); refused++; continue; }
+        catch (e) { if (e instanceof Refused) throw e; warn(`${errText(e)}. Run the tool again.`); failed++; code = 1; continue; }
       } else say(`${id} uploaded (not read back: --no-verify).`);
       uploaded++;
     }
   } catch (e) {
     if (e instanceof Refused) warn('Firestore refused (PERMISSION_DENIED). Are the rules with isSongUploader() pasted, and is this the account whose UID they name?');
     else warn(errText(e));
-    code = 1;
+    failed++; code = 1;
   }
-  say(`${uploaded} uploaded, ${skipped} skipped, ${refused} refused`);
+  say(tally());
   return code || (refused ? 1 : 0);
 }
 
