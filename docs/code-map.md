@@ -81,6 +81,29 @@ access rules on 2026-11-15, so the conditions that waited on them are gone.
   tools/quick-song-listen-sim.mjs` and `--breaks` after any change to the maths, 1en pins it; the page's side is in
   `quick-song-console-sim.mjs`; `node tools/quick-song-listen-report.mjs` (ffmpeg, not in checks) measures it on the
   public `audio/` tracks against their cards)
+- `teacher-quicksong-lyrics.js` (2026-12-10, quick songs stage 4) the quick song page's WORDS BY LISTENING: a block
+  under the recording (only when there is one): "Write the words by listening", a language choice (Auto, English,
+  Spanish; Auto first, 1gd pins it), a status line and two plain lines. The button opens `lyrics.html#console` in a tab
+  named `gc-lyrics`, hands it the recording by `postMessage` (the bytes transferred; a recording only stored is read
+  back once through `songFileLoadBytes`) and takes the words back: an empty chart box is filled; a box with text gets a
+  question that says what would be replaced ("In place of", "Under them", "Nowhere"). The lines' start seconds stay
+  in page state (`tqs.wordsAt`), never in the doc. Writes nothing; Cancel, another mp3, the recording removed and
+  leaving all tell the tab to stop. Loads right after `teacher-quicksong-listen.js` (`node
+  tools/quick-song-console-sim.mjs` and `--breaks` after any change: block 16, `tools/quick-song-lyrics-cases.mjs`;
+  `node tools/quick-song-console-shots.mjs --shots <dir>` walks both pages with a stand-in engine)
+- `lyrics.html` with `lyrics/` (2026-12-10, quick songs stage 4) the console-only page that runs Whisper
+  (`onnx-community/whisper-large-v3-turbo`, through the vendored `vendor/transformers-4.3.2/`) in the teacher's browser.
+  Its own Content-Security-Policy (scripts from this site, WebAssembly, a blob Worker, requests to this site and the
+  Hugging Face hosts only; checks.mjs 1gd pins it); in no `sw.js` list, linked from no student file (1gd and the
+  precache coverage's `CONSOLE_ONLY_PAGES`). `lyrics/page.js` the page (standalone: pick an mp3; or from the console:
+  the recording arrives by `postMessage`, the words go back, and if the console tab is gone they stay here with Copy);
+  `lyrics/worker.js` the Worker (made from a blob so it runs under the page's policy; Cancel = terminate);
+  `lyrics/engine.js` the ONE adapter to the library (WebGPU only; fp16 encoder + q4 decoder, about 1.6 GB, on a chip
+  with shader-f16, q4 + q4, about 0.76 GB, otherwise; Auto picks English or Spanish from the first token's odds in 3
+  windows); `lyrics/shape.js` pure: the pieces Whisper hears into lines, its made-up credits, sound tags, lines in
+  silence and loops dropped (`node tools/lyrics-shape-sim.mjs` and `--breaks` after any change, 1gd pins it). The
+  real library under the policy: `node tools/lyrics-engine-proof.mjs` (headless Chrome, a fake model host; the real
+  model never runs there)
 - `teacher-sheets.js` (2026-12-07) Manage → Lyric sheets: every sheet a card draws, edited as text; the text is read off the pdf the way a card reads it, checked against every card that uses the sheet (`pcSheetFits`), saved to `sheetEdits/{id}`; "Use the original pdf" deletes it (`node tools/sheet-edit-smoke.mjs`, headless Chrome; rules: `tools/sheet-edits-rules-test.mjs`)
 - `teacher-remove.js` Manage → a student's "⋯" (More): "Start this student over…" and "Delete this student's data…" (2026-11-14): one student, typed-name confirmation, a download offered first; the console's only write to `progress/{uid}` is its delete (`teacherRemoveDeleteProgress()`); its markers are `progressStartOver` / `progressDeleted` in `config/class`; a Start over is applied once by the student's own page at its next sign-in (`progressStartOverAtSignIn`, `app/save.js`); a page they already have open saves its old copy again (stated in the dialogs, not engineered away) (`node tools/remove-one-sim.mjs` and `node tools/save-loop.mjs` after any change to either)
 

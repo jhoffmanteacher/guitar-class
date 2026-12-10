@@ -165,6 +165,14 @@ Moved from CLAUDE.md "Where the code lives" (2026-11-26).
     maths `node tools/quick-song-listen-sim.mjs` and `--breaks` (1en pins it and the switch's default) and `node
     tools/quick-song-listen-report.mjs` (the public tracks, ffmpeg; each song within 3 points of the research and the
     confidence table); after a change to its page side `node tools/quick-song-console-sim.mjs --breaks`.
+  - `teacher-quicksong-lyrics.js` (the page's words by listening, 2026-12-10): writes nothing. It opens `lyrics.html`
+    (a console-only page with its own policy, in no `sw.js` list, named by no student file: 1gd) and fills the chart
+    box only when it is empty; text in the box is never replaced without the question naming what goes. After any
+    change `node tools/quick-song-console-sim.mjs --breaks` (block 16) and `node tools/quick-song-console-shots.mjs
+    --shots <dir>`. A change to `lyrics/shape.js`: `node tools/lyrics-shape-sim.mjs --breaks` (1gd pins it); to
+    `lyrics/engine.js`, `lyrics/worker.js` or the vendored library: `node tools/lyrics-engine-proof.mjs` (headless
+    Chrome). The model's host, the model, its dtypes and the vendored files' sha256s are pinned in 1gd: a change there
+    is re-pinned with its reason.
 - `teacher-sheets.js` (Manage → Lyric sheets, 2026-12-07: a play-along's lyric sheet edited as text, `sheetEdits/{id}`;
   the card draws it through `app/sheet-text.js`): `node tools/sheet-edit-smoke.mjs` (headless Chrome) and `node
   tools/sheet-text-test.mjs`; a rules change also `tools/sheet-edits-rules-test.mjs --breaks` on the emulator.

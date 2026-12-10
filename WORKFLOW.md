@@ -140,6 +140,13 @@ right LINE 1% to 100% of the time (under 60% on 5); a chart that says so ("x2", 
 line) publishes without times and the page names the line; the placed line says to write every part out. Proof: `node
 tools/quick-song-listen-sim.mjs` (and `--breaks`; 1en), `node tools/quick-song-console-sim.mjs --breaks`, `node
 tools/quick-song-listen-report.mjs` (ffmpeg), `node tools/quick-song-console-shots.mjs --shots <dir>`.
+**Stage 4, the words by listening** (built 2026-12-10, branch `quick-song-lyrics`, waiting for its review): a
+button on the Quick song page opens `lyrics.html` (console-only, its own policy, in no `sw.js` list), hands it the
+recording and takes the words back; Whisper large-v3-turbo runs in the teacher's browser on WebGPU (the model, about
+1.6 GB, downloads from Hugging Face once). The real model has never run here (no GPU, Hugging Face blocked): the first
+real test is the teacher's (`stage4b-details.md` in the Claude project has the three steps and every line that never
+ran for real). Proof: `node tools/lyrics-shape-sim.mjs` (and `--breaks`; 1gd), `node tools/quick-song-console-sim.mjs
+--breaks` (block 16), `node tools/quick-song-console-shots.mjs --shots <dir>`, `node tools/lyrics-engine-proof.mjs`.
 
 **Done 2026-11-27: the accessibility scan's ratchet is ON** (`A11Y_RATCHET = true`, `tools/smoke.mjs`; Jonathan's
 call of 2026-11-24, run by the scheduled cloud routine). Read: 35 more GitHub a11y runs (0 new signatures; W26 has the
