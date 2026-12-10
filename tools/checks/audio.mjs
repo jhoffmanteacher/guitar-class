@@ -168,7 +168,7 @@ const SNIPPET_FILE_OFFSET_KEYS = ['src', 'srcSlow', 'srcFull', 'srcFullSlow'];
    and no step snippet may play it (a step snippet's turtle would switch to a slow tier that is not there). Adding a
    name is a decision, made in the same commit as its track; tools/built-songs-sim.mjs's zero case pins the cards that play
    one (ONE_FILE_CODED_CARDS there). */
-const ONE_FILE_CODED_TRACKS = ['stand-by-me', 'bad-moon-rising', 'la-bamba', 'i-was-made-for-lovin-you'];   // 2026-12-08: + 'i-was-made-for-lovin-you' (ca-88). 2026-12-07: + 'la-bamba' (ca-59, La Bamba on the record). - 'highway-to-hell' (it has a slow tier and a full mix now). 2026-12-03: + 'bad-moon-rising' (ca-78, Bad Moon Rising)
+const ONE_FILE_CODED_TRACKS = ['stand-by-me', 'bad-moon-rising', 'la-bamba', 'i-was-made-for-lovin-you', 'aint-no-sunshine'];   // 2026-12-10: + 'aint-no-sunshine' (ca-89). 2026-12-08: + 'i-was-made-for-lovin-you' (ca-88). 2026-12-07: + 'la-bamba' (ca-59, La Bamba on the record). - 'highway-to-hell' (it has a slow tier and a full mix now). 2026-12-03: + 'bad-moon-rising' (ca-78, Bad Moon Rising)
 const SNIPPET_FILE_OFFSET_PINS = { 'the-cure': { src: 0.0251, srcSlow: 0.0236, srcFullSlow: -0.0264 },
   'luna': { srcSlow: -0.029, srcFullSlow: -0.031 }, 'seven-nation-army': { srcSlow: -0.0095, srcFullSlow: -0.032 } };   // luna, seven-nation-army: 2026-11-17, measured with tools/beat-audit.py
 function checkBackingSnippets() {

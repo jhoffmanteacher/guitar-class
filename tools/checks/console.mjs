@@ -241,7 +241,7 @@ async function checkSongPopularity(ctx) {
     rows = JSON.parse(rows);
   } catch (e) { flag('1ch could not run songsLibraryHtml/songsLibraryOpen: ' + e.message); return; }
   if (!rows.lib.length) flag('no library song to test (every card with library: true hidden or retired?)');
-  const ALSO_ON_SONGS = ['ca-41', 'ca-76', 'ca-77', 'ca-78', 'ca-79', 'ca-88'];   // 2026-12-08, Jonathan: "Both places" (the play-alongs that were class activities only)
+  const ALSO_ON_SONGS = ['ca-41', 'ca-76', 'ca-77', 'ca-78', 'ca-79', 'ca-88', 'ca-89'];   // 2026-12-10: + ca-89 (Ain't No Sunshine, built like ca-88). 2026-12-08, Jonathan: "Both places" (the play-alongs that were class activities only)
   if (JSON.stringify(rows.also.map(x => x.id)) !== JSON.stringify(ALSO_ON_SONGS)) flag(`the cards with alsoOnSongs are ${JSON.stringify(rows.also.map(x => x.id))}, pinned ${JSON.stringify(ALSO_ON_SONGS)} (BOTH PLACES: change the pin on purpose)`);
   for (const x of rows.also) {
     if (!x.listed) flag(`${x.id} has alsoOnSongs but is not on More Play Along songs`);

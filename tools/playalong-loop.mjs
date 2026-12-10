@@ -316,6 +316,7 @@ const METER = {
   'bad-moon-rising': '4/4',
   'highway-to-hell': '4/4',
   'i-was-made-for-lovin-you': '4/4',
+  'aint-no-sunshine': '4/4',
 };
 /* CLOCK PINS (see the header). `node tools/playalong-loop.mjs --pins` prints these lines for the site it reads. */
 const CLOCK_PINS = {
@@ -342,6 +343,7 @@ const CLOCK_PINS = {
   'bad-moon-rising': '13cc38afd130',   // 2026-12-03: a beat map Claude measured on the record (librosa beats snapped and smoothed, then 35 ms earlier as tools/beat-audit.py's three bands put it); beat-audit: 0 counted lines, constant -0 ms; not yet by ear (?snipcal=1)
   'highway-to-hell': '033549278267',   // 2026-12-07: + the slow tier (trackBpmSlow 99; the 116 bar lines and anchor unchanged): both 99 files made here with rubberband tempo=99/116, their onsets within 5 ms of the 116 grid scaled by 116/99 at six points. 2026-12-03: the beat map measured from the record (ca-79; app/snippets.js has how: the intro fitted to the riff's hits, then librosa's beats snapped and smoothed); tools/beat-audit.py: 0 counted lines, 1 weak (bar 4, 45 ms), constant -27 ms (not counted), 17 of 99 bars cannot tell
   'i-was-made-for-lovin-you': '338ed2e760f1',   // 2026-12-08: a beat map Claude measured on the record (librosa beats snapped and smoothed, then 31 ms earlier as tools/beat-audit.py's three bands put it); one file, the record raised 40 cents (ca-88)
+  'aint-no-sunshine': '0953889c8f34',   // 2026-12-10: a beat map Claude measured on the record (librosa beats snapped and smoothed, then 25 ms earlier as tools/beat-audit.py put it); one file (ca-89)
 };
 
 /* SETTLED RHYTHMS: rulings from skill song-facts that the expected answer has built in. A chart that departs from one
