@@ -121,7 +121,7 @@ export async function dropGuessCases(x){
   {
     const W = await world(root);
     const mask = t => W.run('tqsCussMask')(t);
-    const HITS = ['fuck', 'Fucking', 'MOTHERFUCKER', 'motherfuckers', 'fucked', 'shit', 'bullshit', 'shitty', 'bitch', 'bitches', 'asshole', 'dumbass', 'damn',
+    const HITS = ['fuck', 'Fucking', 'MOTHERFUCKER', 'motherfuckers', 'fucked', 'shit', 'bullshit', 'shitty', 'bitch', 'bitches', 'asshole', 'dumbass',
       'goddamn', 'pissed', 'bastards', 'cunt', 'sluts', 'whore', 'nigga', 'niggers', 'faggot', 'retarded', 'pussy',
       'puta', 'putas', 'PUTO', 'hijueputa', 'pendejo', 'pendejos', 'Pendeja', 'chingada', 'chingón', 'Chinga', 'chingadera', 'cabrón', 'cabrones', 'CABRÓN', 'cabron',
       'joder', 'jodido', 'mierda', 'coño', 'COÑO', 'verga', 'culero', 'maricón', 'maricones', 'carajo', 'pinche', 'gilipollas', 'cojones', 'malparido'];
@@ -131,7 +131,7 @@ export async function dropGuessCases(x){
     const pbad = PUNCT.filter(([a, b]) => mask(a).text !== b);
     ok(!pbad.length, `only the word is masked, the punctuation and the words around it kept: ${PUNCT.length - pbad.length} of ${PUNCT.length} lines${pbad.length ? ' ✗ ' + J(pbad.map(([a]) => mask(a).text)) : ''}`);
     const KEEP = ['class', 'classic', 'assume', 'assassin', 'bass', 'passage', 'embarrass', 'Scunthorpe', 'cocktail', 'shiitake', 'hello', 'Dickens', 'therapist', 'Mississippi',
-      'spice', 'Niger', 'document', 'putting', 'computer', 'pussycat', 'hell', 'crap', 'damned', 'dick', 'cock', 'hoe', 'prick',
+      'spice', 'Niger', 'document', 'putting', 'computer', 'pussycat', 'damn', 'Damn', 'dammit', 'damnit', 'hell', 'crap', 'damned', 'dick', 'cock', 'hoe', 'prick',
       'computadora', 'disputa', 'disputas', 'pitón', 'reputación', 'imputar', 'culpa', 'culto', 'cabra', 'chino', 'cono', 'carajillo', 'vergüenza', 'pendiente',
       'zorra', 'coger', 'concha', 'polla', 'pito', 'negro', 'gallo', 'huevo', 'perra'];
     const hit = KEEP.filter(w => mask(w).text !== w || mask('Una línea con ' + w + ' en medio.').text !== 'Una línea con ' + w + ' en medio.');
