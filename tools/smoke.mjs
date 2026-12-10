@@ -2042,9 +2042,11 @@ async function recordCompareWalk(page, run, events, stats, base) {
    rate 0.9) with NO round or section buttons and no Loop / Build / Stay switch (one round: Play starts it); Play starts
    the ladder on stop 0 with Loop and Build on; at the end of a time through (pcLadderAsk is called here instead of
    waiting 64 s: tools/speed-ladder-loop.mjs plays it for real) the song stops and the prompt shows the tempo; "Got it"
-   plays the next stop up, "Practice again" the same one, at 125 "Got it" finishes; a speed picked by hand turns Build
-   off, and Play starts the ladder again from 90; a reload brings the card back on stop 0 with every switch off
-   (nothing stored); the prompt reads in Spanish. checks.mjs 1fc runs the stop logic. A checkout without the ladder
+   plays the next stop up, "Practice again" the same one, at 125 "Got it" finishes; a speed picked by hand (100) turns
+   Build off, and Play starts the ladder again from that speed, not 90 (THE LADDER REMEMBERS, app/cards.js; Jonathan,
+   2026-12-09); the prompt reads in Spanish at the remembered 100; a reload brings the card back on that stop, stopped,
+   with every switch off (only the stop is stored, per student). tools/speed-ladder-loop.mjs also walks a close, a reload
+   and a second student. checks.mjs 1fc runs the stop logic. A checkout without the ladder
    skips it. */
 async function speedLadderWalk(page, run, events, stats, base) {
   const ID = 'ca-54';
@@ -2115,32 +2117,33 @@ async function speedLadderWalk(page, run, events, stats, base) {
     await click('.pc-ask-got');
     const done = await run('ladder:done-top', state, 10);
     if (!done || done.playing || done.ask !== null) fail('top', `Got it at 125 should close the prompt and stay stopped: ${JSON.stringify(done)}`);
-    // A speed picked by hand turns Build off; Play starts the ladder again from 90.
+    // A speed picked by hand (100, not the 125 the ladder was left on) turns Build off; Play starts the ladder again from
+    // that speed (THE LADDER REMEMBERS: never back to 90).
     await click('.pc-play');
-    await run('ladder:slider', `(() => { const r = document.querySelector('.ca-card[open][data-id="${ID}"] .pc-speed-range'); r.value = '3'; pcSetSpeedTo(r); return true; })()`, 200);
+    await run('ladder:slider', `(() => { const r = document.querySelector('.ca-card[open][data-id="${ID}"] .pc-speed-range'); r.value = '1'; pcSetSpeedTo(r); return true; })()`, 200);
     const t1 = await run('ladder:takeover', state, 10);
     if (!t1 || t1.flags !== '1/' || t1.bstop !== -1) fail('takeover', `a speed picked by hand should turn Build off and leave Loop on: ${JSON.stringify(t1)}`);
     await run('ladder:stop', `(pcStop(), 1)`, 200);
     await click('.pc-play');
     const p1 = await run('ladder:play2', state, 10);
-    if (!p1 || !p1.playing || p1.stop !== 0 || p1.bstop !== 0 || p1.flags !== '1/1') fail('play2', `Play after a hand-picked speed should start the ladder again from 90 (stop 0): ${JSON.stringify(p1)}`);
+    if (!p1 || !p1.playing || p1.stop !== 1 || p1.bstop !== 1 || p1.flags !== '1/1') fail('play2', `Play after a hand-picked speed should start the ladder again from that speed (100, stop 1), not 90: ${JSON.stringify(p1)}`);
     await run('ladder:stop2', `(pcStop(), 1)`, 200);
     // Spanish: the prompt and its buttons.
     await run('ladder:es', `(() => { setLang('es'); renderClassActivities(); caFocusActivity('${ID}'); return 1; })()`, 900);
     await click('.pc-play');
     await run('ladder:es-end', `(pcLadderAsk(pcState), 1)`, 300);
     const eq = await run('ladder:es-ask', state, 10);
-    if (!eq || !eq.ask || !/90 BPM/.test(eq.ask) || !/Lo tengo/i.test(eq.ask) || !/Practicar otra vez/.test(eq.ask)) fail('spanish', `the prompt in Spanish reads "${eq && eq.ask}"`);
+    if (!eq || !eq.ask || !/100 BPM/.test(eq.ask) || !/Lo tengo/i.test(eq.ask) || !/Practicar otra vez/.test(eq.ask)) fail('spanish', `the prompt in Spanish reads "${eq && eq.ask}"`);
     await run('ladder:es-stop', `(pcStop(), 1)`, 200);
     await run('ladder:en', `(setLang('en'), 1)`, 400);
-    // A reload: bottom stop, every switch off, no round picked (nothing is stored).
+    // A reload: the remembered stop (100, stop 1), stopped, every switch off, no round picked (only the stop is stored).
     await page.send('Page.navigate', { url: `${base}/index.html#class-activities/${ID}` });
     await sleep(3500); await pageLoaded(page);
     await run('ladder:devBypass2', 'devBypass()', 3500);
     for (let i = events.length - 1; i >= 0; i--) if (events[i].step === 'ladder:devBypass2' && /ResizeObserver loop/.test(events[i].text)) events.splice(i, 1);
     await openCard('reload');
     const r = await run('ladder:after-reload', state, 10);
-    if (!r || r.playing || r.stop !== 0 || r.round !== '' || r.flags !== '/' || r.ask !== null) fail('reload', `after a reload ${ID} should open stopped on stop 0 with nothing picked: ${JSON.stringify(r)}`);
+    if (!r || r.playing || r.stop !== 1 || r.slow !== '1' || +r.rate !== 1 || r.round !== '' || r.flags !== '/' || r.ask !== null) fail('reload', `after a reload ${ID} should open stopped on its remembered stop 1 (100: the slow file at 1x) with nothing picked: ${JSON.stringify(r)}`);
     else stats.speedLadder = (stats.speedLadder || 0) + 1;
     await run('ladder:done', `(caCloseOpen(), 1)`, 300);
   } finally {
