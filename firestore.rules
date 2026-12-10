@@ -65,6 +65,8 @@ rules_version = '2';
      songFiles/*      song recordings behind the sign-in (2026-11-14), in
                       pieces (songFiles/{id}/pieces/{i}): a school account reads,
                       only the teacher writes and deletes
+                      (and the song uploader account, isSongUploader(),
+                      2026-12-10: writes and reads song files, nothing else)
      songFilesUsage/{YYYY-MM}  the month's count of song downloads:
                       a school account reads it and raises it; the teacher resets it
      builtSongs/{id}  a Play Along song built in the console (2026-11-14):
@@ -818,14 +820,17 @@ service cloud.firestore {
 
        READ: a school account (isSchool()) reads the files and the pieces
        (since the school-accounts paste 2, 2026-11-14). WRITE: only the
-       teacher, and only in this shape: an id of lower-case letters, digits
+       teacher (and, since 2026-12-10, the song uploader account,
+       isSongUploader() above, which also reads), and only in this shape: an
+       id of lower-case letters, digits
        and dashes (up to 80); exactly these fields; a whole number of bytes
        above 0 and at most 40 pieces' worth; a 64-character lower-case hex
        SHA-256; pieces equal to the bytes over 900,000, rounded up; a length
        in seconds above 0 and at most 30 minutes; state 'uploading' (pieces on
        their way) or 'ready'; uploadedAt = the server's time. A piece's id is
        its own index (0 to 39) and holds 1 to 900,000 bytes. The teacher
-       deletes. Nobody else writes anything here.
+       deletes (the song uploader never deletes). Nobody else writes anything
+       here.
 
        THE MONTHLY COUNTER. Before a Chromebook downloads a song the site's
        code (app/songfiles.js) adds the song's size, as it counts it, to this
@@ -848,6 +853,26 @@ service cloud.firestore {
        account is not. Since the school-accounts paste 2 (2026-11-14) only
        school accounts read. And whatever a signed-in browser plays, it can
        save. */
+    /* ── THE SONG UPLOADER (2026-12-10, Jonathan: "let's make an upload helper") ──
+       One Firebase Email/Password account, made by the teacher in the Firebase console, that Claude's tool
+       tools/song-upload.mjs signs in as, so a song file on the site's list can be uploaded without the teacher's
+       console. It is pinned by its UID (never by its email: an email can be claimed again if the account is
+       deleted) AND by its sign-in method (a password; a custom or anonymous token for the same uid is refused).
+       What it may do, all in the SONG FILES block below and nowhere else: read songFiles heads and pieces, and
+       create or update them in exactly the teacher's shape. It may NOT delete anything (a shorter re-upload
+       leaves old pieces past the new count; the site reads only pieces 0 … pieces-1), touch songFilesUsage,
+       built songs, drafts, or any other path: every other block names isTeacher() or isSchool(), and this
+       account is neither (its email is not @seq.org and it is not on config/access).
+       HONEST LIMITS: whoever holds its password can overwrite a song file with other bytes (the site checks
+       every download against its list's size and SHA-256, so a wrong file is refused, not played: the song
+       goes silent until it is uploaded again) and can fill the database with files under new ids. The kill
+       switch: Firebase console → Authentication → Users → that account → Disable. Its password lives only in
+       the cloud environment's variables, never in this repo. */
+    function isSongUploader() {
+      return request.auth != null
+          && request.auth.uid == 'SONG_UPLOADER_UID_PENDING'
+          && request.auth.token.firebase.sign_in_provider == 'password';
+    }
     function songFilesNow() { return request.time; }
     function songFilesThisMonth(month) {
       return month.matches('^[0-9]{4}-[0-9]{2}$')
@@ -855,8 +880,8 @@ service cloud.firestore {
           && int(month[5:7]) == songFilesNow().month();
     }
     match /songFiles/{fileId} {
-      allow read: if isSchool();
-      allow create, update: if isTeacher()
+      allow read: if isSchool() || isSongUploader();
+      allow create, update: if (isTeacher() || isSongUploader())
             && fileId.matches('^[a-z0-9][a-z0-9-]{0,79}$')
             && request.resource.data.keys().hasOnly(['file', 'bytes', 'sha256', 'pieces', 'pieceBytes', 'durationSec', 'state', 'uploadedAt'])
             && request.resource.data.keys().hasAll(['file', 'bytes', 'sha256', 'pieces', 'pieceBytes', 'durationSec', 'state', 'uploadedAt'])
@@ -879,8 +904,8 @@ service cloud.firestore {
       allow delete: if isTeacher();
 
       match /pieces/{pieceId} {
-        allow read: if isSchool();
-        allow create, update: if isTeacher()
+        allow read: if isSchool() || isSongUploader();
+        allow create, update: if (isTeacher() || isSongUploader())
               && pieceId.matches('^[0-9]{1,2}$')
               && request.resource.data.keys().hasOnly(['i', 'data'])
               && request.resource.data.keys().hasAll(['i', 'data'])
