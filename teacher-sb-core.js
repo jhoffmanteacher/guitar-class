@@ -207,8 +207,8 @@ async function teacherSbLoad(){
 function teacherSbAudioOwner(audioId){
   if(!sbDrafts) return null;
   for(const [, d] of sbDrafts){
-    if(d.audio && d.audio.id === audioId) return { title: String(d.title || ''), sheet: false };
-    if(d.sheet && d.sheet.id === audioId) return { title: String(d.title || ''), sheet: true };
+    if(d.audio && d.audio.id === audioId) return { title: String(d.title || ''), artist: String(d.artist || ''), sheet: false };
+    if(d.sheet && d.sheet.id === audioId) return { title: String(d.title || ''), artist: String(d.artist || ''), sheet: true };
   }
   return null;
 }

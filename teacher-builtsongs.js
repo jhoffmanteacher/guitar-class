@@ -96,9 +96,9 @@ function teacherBsAudioOwner(audioId){
     if(teacherQsNoRec(s.doc)) continue;   // a quick song with no recording names no file (QS_NO_REC, app/quicksongs.js)
     const a = s.doc && s.doc.audio, sh = s.doc && s.doc.song && s.doc.song.sheet;
     if(a && a.id === audioId && typeof a.bytes === 'number' && typeof a.sha256 === 'string')
-      return { title: String(s.doc.title || ''), sheet: false, entry: { file: audioId + '.mp3', bytes: a.bytes, sha256: a.sha256, durationSec: a.durationSec } };
+      return { title: String(s.doc.title || ''), artist: String(s.doc.artist || ''), sheet: false, entry: { file: audioId + '.mp3', bytes: a.bytes, sha256: a.sha256, durationSec: a.durationSec } };
     if(sh && typeof sh === 'object' && sh.id === audioId && typeof sh.bytes === 'number' && typeof sh.sha256 === 'string')
-      return { title: String(s.doc.title || ''), sheet: true, entry: { file: audioId + '.pdf', bytes: sh.bytes, sha256: sh.sha256, durationSec: 1 } };
+      return { title: String(s.doc.title || ''), artist: String(s.doc.artist || ''), sheet: true, entry: { file: audioId + '.pdf', bytes: sh.bytes, sha256: sh.sha256, durationSec: 1 } };
   }
   return null;
 }

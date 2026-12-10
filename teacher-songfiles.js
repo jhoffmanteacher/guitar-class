@@ -225,6 +225,157 @@ function teacherSfIds(){
   if(teacherSfHeads) for(const id of teacherSfHeads.keys()) if(!ids.includes(id)) ids.push(id);
   return ids.sort();
 }
+/* ── Names, kinds, groups and sorting (2026-12-10) ─────────────────────────
+   Jonathan: "the manage song file page needs clearer names and sorting by artist/song title". DISPLAY ONLY: nothing
+   here touches an id, a hash, the list or any write. Each file is shown under its song ("AC/DC – Highway to Hell"),
+   as a plain kind ("Full mix · 116 bpm · key of A", "Lyric sheet"; "Am" is written "A minor"), with the file name in small grey under it.
+   - The song: TEACHER_SF_SONGS maps the id's song part (the audio naming convention's "<artist-slug>-<song-slug>")
+     to how a person writes it. An id it does not name still gets a group, under its song part with the dashes
+     turned into spaces ("Bill Withers Aint No Sunshine"); checks.mjs 1fv warns about every listed id it misses, so
+     add the song here when a new one goes on SONG_FILES. A built song's or a Song builder draft's file is grouped
+     under that song's own title and artist.
+   - The kind is read from the id ("-backing-<key>-<bpm>bpm-<hz>hz-<mix>", "-lyrics-sheet", "-full"), the key's
+     capitals from the list's file name ("Bb", "Am").
+   - Groups are sorted by artist, song title, "Needs attention first" (a file that differs or did not finish, then
+     one not uploaded, then one not verified on this computer) or newest upload; the choice is kept in this browser
+     (TEACHER_SF_SORT_KEY). Inside a group: the faster tempo first, the full mix before the turned-down one, the
+     lyric sheet last. "Find a song" keeps only the songs whose artist, title or file names hold the words typed
+     (accents and capitals ignored); typing repaints only the list, so the box keeps its focus. */
+const TEACHER_SF_SONGS = {
+  'ac-dc-highway-to-hell': ['AC/DC', 'Highway to Hell'],
+  'ariel-camacho-las-mananitas': ['Ariel Camacho', 'Las Mañanitas'],
+  'ben-e-king-stand-by-me': ['Ben E. King', 'Stand By Me'],
+  'bill-withers-aint-no-sunshine': ['Bill Withers', 'Ain’t No Sunshine'],
+  'chuy-montana-perdon-mama': ['Chuy Montana', 'Perdón Mamá'],
+  'creedence-clearwater-revival-bad-moon-rising': ['Creedence Clearwater Revival', 'Bad Moon Rising'],
+  'efecto-elegante-vuelve-a-la-vida': ['Efecto Elegante', 'Vuelve a la Vida'],
+  'guns-n-roses-sweet-child-o-mine': ['Guns N’ Roses', 'Sweet Child O’ Mine'],
+  'jimi-hendrix-all-along-the-watchtower': ['Jimi Hendrix', 'All Along the Watchtower'],
+  'junior-h-ella': ['Junior H', 'Ella'],
+  'kiss-i-was-made-for-lovin-you': ['KISS', 'I Was Made For Lovin’ You'],
+  'lolo-felix-arsenal-efectivo': ['Lolo Félix', 'Arsenal Efectivo'],
+  'neil-young-all-along-the-watchtower': ['Neil Young', 'All Along the Watchtower'],
+  'nirvana-smells-like-teen-spirit': ['Nirvana', 'Smells Like Teen Spirit'],
+  'olivia-rodrigo-the-cure': ['Olivia Rodrigo', 'The Cure'],
+  'peso-pluma-junior-h-luna': ['Peso Pluma & Junior H', 'Luna'],
+  'queen-dont-stop-me-now': ['Queen', 'Don’t Stop Me Now'],
+  'ritchie-valens-la-bamba': ['Ritchie Valens', 'La Bamba'],
+  'the-beatles-let-it-be': ['The Beatles', 'Let It Be'],
+  'the-white-stripes-seven-nation-army': ['The White Stripes', 'Seven Nation Army'],
+  'traditional-cielito-lindo': ['Traditional', 'Cielito Lindo'],
+  'traditional-de-colores': ['Traditional', 'De Colores'],
+  'traditional-house-of-the-rising-sun': ['Traditional', 'House of the Rising Sun'],
+  'vicente-fernandez-madrecita-querida': ['Vicente Fernández', 'Madrecita Querida'],
+};
+const TEACHER_SF_SORTS = [['artist', 'Artist'], ['title', 'Song title'], ['attention', 'Needs attention first'], ['newest', 'Newest upload']];
+const TEACHER_SF_SORT_KEY = 'gc-teacher-songfiles-sort';
+let teacherSfSort = (() => { try{ const v = localStorage.getItem(TEACHER_SF_SORT_KEY); return TEACHER_SF_SORTS.some(s => s[0] === v) ? v : 'artist'; }catch(e){ return 'artist'; } })();
+let teacherSfFind = '';         // "Find a song": the words typed (this tab only)
+const TEACHER_SF_KIND_RE = /^(.+?)-(?:backing-([a-g][b#]?m?)-(\d+)bpm-(\d+)hz-([a-z][a-z-]*)|(lyrics-sheet)|(full))$/;
+const TEACHER_SF_MIX = { full: 'Full mix', 'rhythm-down': 'Rhythm guitar turned down', 'lead-down': 'Lead guitar turned down', 'guitar-down': 'Guitar turned down', 'vocals-down': 'Singing turned down' };
+/* One id's parts: { base, key, bpm, hz, mix, sheet }; base is the whole id when the id follows no known shape. */
+function teacherSfParse(id, file){
+  const m = TEACHER_SF_KIND_RE.exec(String(id));
+  if(!m) return { base: String(id), key: '', bpm: 0, hz: 0, mix: '', sheet: /\.pdf$/i.test(String(file || '')) };
+  let key = m[2] || '';
+  const fk = key && /-backing-([A-Ga-g][b#]?m?)-\d+bpm-/.exec(String(file || ''));
+  if(fk && fk[1].toLowerCase() === key) key = fk[1];
+  else if(key) key = key.charAt(0).toUpperCase() + key.slice(1);
+  return { base: m[1], key, bpm: Number(m[3]) || 0, hz: Number(m[4]) || 0, mix: m[5] || (m[7] ? 'full' : ''), sheet: !!m[6] };
+}
+function teacherSfTitleCase(slug){ return String(slug).split('-').filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '); }
+/* The song a file belongs to: { key, artist, title, tag } (tag: '' | 'Built song' | 'Song builder draft' | 'Not on the list'). */
+function teacherSfSongOf(id, st){
+  const src = (teacherSfHeads && teacherSfHeads.get(id)) || teacherSfEntry(id) || {};
+  if(st === 'built' || st === 'draft'){
+    const o = st === 'built' ? teacherBsAudioOwner(id) : teacherSbAudioOwner(id);
+    if(o) return { key: st + ':' + String(o.title).toLowerCase() + '|' + String(o.artist || '').toLowerCase(), artist: String(o.artist || ''), title: String(o.title || ''), tag: st === 'built' ? 'Built song' : 'Song builder draft' };
+  }
+  const p = teacherSfParse(id, src.file);
+  const known = Object.prototype.hasOwnProperty.call(TEACHER_SF_SONGS, p.base) ? TEACHER_SF_SONGS[p.base] : null;
+  return { key: 'list:' + p.base, artist: known ? known[0] : '', title: known ? known[1] : teacherSfTitleCase(p.base), tag: st === 'stray' ? 'Not on the list' : '' };
+}
+/* A file's plain kind: "Full mix · 116 bpm · key of A", "Lyric sheet", "Recording" (a built song's audio). */
+function teacherSfKindOf(id, st){
+  const src = (teacherSfHeads && teacherSfHeads.get(id)) || teacherSfEntry(id) || {};
+  if(st === 'built' || st === 'draft'){
+    const o = st === 'built' ? teacherBsAudioOwner(id) : teacherSbAudioOwner(id);
+    if(o) return o.sheet ? 'Lyric sheet' : 'Recording';
+  }
+  const p = teacherSfParse(id, src.file);
+  if(p.sheet) return 'Lyric sheet';
+  const bits = [];
+  if(p.mix) bits.push(TEACHER_SF_MIX[p.mix] || teacherSfTitleCase(p.mix));
+  if(p.bpm) bits.push(p.bpm + ' bpm');
+  if(p.key) bits.push('key of ' + (/m$/.test(p.key) ? p.key.slice(0, -1) + ' minor' : p.key));
+  if(p.hz && p.hz !== 440) bits.push('tuned to ' + p.hz + ' Hz');
+  return bits.length ? bits.join(' · ') : 'Recording';
+}
+/* How much a file needs the teacher: 3 differs / unfinished / stray, 2 not uploaded, 1 not verified here, 0 fine. */
+function teacherSfNeed(id){
+  const st = teacherSfStatus(id);
+  if(st === 'differs' || st === 'unfinished' || st === 'stray') return 3;
+  if(st === 'notUp' || st === 'awaitNotUp') return 2;
+  if((st === 'match' || st === 'awaitMatch' || st === 'built') && teacherSfPassedAt(id) == null) return 1;
+  return 0;
+}
+function teacherSfUploadedMs(id){
+  const h = teacherSfHeads ? teacherSfHeads.get(id) : null, u = h && h.uploadedAt;
+  return u && typeof u.toMillis === 'function' ? u.toMillis() : u && typeof u.seconds === 'number' ? u.seconds * 1000 : 0;
+}
+function teacherSfFold(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+/* Every id in song groups, sorted: [{ key, artist, title, tag, ids, need, newest }]. */
+function teacherSfGroups(){
+  const by = new Map();
+  for(const id of teacherSfIds()){
+    const st = teacherSfStatus(id), s = teacherSfSongOf(id, st);
+    if(!by.has(s.key)) by.set(s.key, Object.assign(s, { ids: [], need: 0, newest: 0 }));
+    const g = by.get(s.key);
+    g.ids.push(id); g.need = Math.max(g.need, teacherSfNeed(id)); g.newest = Math.max(g.newest, teacherSfUploadedMs(id));
+  }
+  const fileOrder = id => { const src = (teacherSfHeads && teacherSfHeads.get(id)) || teacherSfEntry(id) || {}; const p = teacherSfParse(id, src.file); return [p.sheet ? 1 : 0, -p.bpm, p.key, p.mix === 'full' ? 0 : 1, id]; };
+  const cmpArr = (a, b) => { for(let i = 0; i < a.length; i++){ if(a[i] < b[i]) return -1; if(a[i] > b[i]) return 1; } return 0; };
+  const groups = [...by.values()];
+  groups.forEach(g => g.ids.sort((a, b) => cmpArr(fileOrder(a), fileOrder(b))));
+  const col = (a, b) => teacherSfFold(a).localeCompare(teacherSfFold(b));
+  const byArtist = (a, b) => (!a.artist - !b.artist) || col(a.artist, b.artist) || col(a.title, b.title);
+  const byTitle = (a, b) => col(a.title, b.title) || col(a.artist, b.artist);
+  const sorts = { artist: byArtist, title: byTitle, attention: (a, b) => (b.need - a.need) || byArtist(a, b), newest: (a, b) => (b.newest - a.newest) || byArtist(a, b) };
+  groups.sort((a, b) => (!!a.tag - !!b.tag) * (teacherSfSort === 'attention' || teacherSfSort === 'newest' ? 0 : 1) || (sorts[teacherSfSort] || byArtist)(a, b));
+  return groups;
+}
+/* The group's line: the sort's own field first ("AC/DC – Highway to Hell"; by title, "Highway to Hell – AC/DC"). */
+function teacherSfGroupName(g){
+  if(!g.artist) return escHtml(g.title);
+  return teacherSfSort === 'title' ? `${escHtml(g.title)} <span class="tsf-g-by">– ${escHtml(g.artist)}</span>` : `${escHtml(g.artist)} – ${escHtml(g.title)}`;
+}
+function teacherSfGroupSummary(g){
+  const up = g.ids.filter(id => teacherSfHeads && teacherSfHeads.has(id)).length;
+  const bits = [`${g.ids.length} file${g.ids.length === 1 ? '' : 's'}`];
+  if(teacherSfHeads) bits.push(up === g.ids.length ? 'all uploaded' : `${up} uploaded`);
+  const notVer = g.ids.filter(id => teacherSfNeed(id) === 1).length;
+  if(notVer) bits.push(`${notVer} not verified here`);
+  return bits.join(' · ');
+}
+function teacherSfListHtml(){
+  const groups = teacherSfGroups();
+  const words = teacherSfFold(teacherSfFind).split(/\s+/).filter(Boolean);
+  const shown = words.length ? groups.filter(g => {
+    const hay = teacherSfFold([g.artist, g.title, g.tag, ...g.ids, ...g.ids.map(id => { const s = (teacherSfHeads && teacherSfHeads.get(id)) || teacherSfEntry(id) || {}; return s.file || ''; })].join(' '));
+    return words.every(w => hay.includes(w));
+  }) : groups;
+  const count = words.length ? `<div class="tg-note" role="status">${shown.length} of ${groups.length} songs match.</div>` : '';
+  if(!shown.length) return count;
+  const body = shown.map(g => `<tbody class="tsf-group"><tr class="tsf-group-row"><th colspan="5" scope="colgroup"><span class="tsf-g-name">${teacherSfGroupName(g)}</span>`
+    + `${g.tag ? ` <span class="tsf-g-tag">${escHtml(g.tag)}</span>` : ''}<span class="tsf-g-sum">${escHtml(teacherSfGroupSummary(g))}</span></th></tr>`
+    + g.ids.map(teacherSfRowHtml).join('') + `</tbody>`).join('');
+  return count + `<div class="tg-grid-wrap"><table class="tg-table tsf-table"><thead><tr><th>File</th><th>Size</th><th>Length</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>${body}</table></div>`;
+}
+function teacherSfToolsHtml(){
+  const btns = TEACHER_SF_SORTS.map(([k, label]) => `<button type="button" class="tg-seg-btn${k === teacherSfSort ? ' on' : ''}" data-tsf-sort="${k}" aria-pressed="${k === teacherSfSort}">${label}</button>`).join('');
+  return `<div class="tsf-tools"><span class="tsf-tools-lbl" id="tsf-sort-lbl">Sort by</span><span role="group" aria-labelledby="tsf-sort-lbl">${btns}</span>`
+    + `<label class="tsf-find">Find a song <input type="search" data-tsf-find value="${escAttr(teacherSfFind)}" placeholder="artist, title or file" autocomplete="off"></label></div>`;
+}
 function teacherSfRowHtml(id){
   const entry = teacherSfEntry(id), h = teacherSfHeads ? teacherSfHeads.get(id) : null;
   const st = teacherSfStatus(id);
@@ -236,13 +387,12 @@ function teacherSfRowHtml(id){
     : entry && h && (st === 'match' || st === 'awaitMatch' || st === 'built') ? 'not verified yet' : '';
   const off = teacherSfBusy ? ' disabled' : '';
   const btn = (act, label) => `<button type="button" class="tg-seg-btn" data-tsf-act="${act}" data-tsf-id="${escAttr(id)}"${off}>${label}</button>`;
-  return `<tr>`
-    + `<td>${escHtml(id)}</td>`
-    + `<td>${escHtml(String(src.file == null ? '—' : src.file))}</td>`
-    + `<td style="white-space:nowrap">${escHtml(teacherSfMb(src.bytes))}</td>`
-    + `<td>${escHtml(teacherSfLen(src.durationSec))}</td>`
-    + `<td>${h ? escHtml(String(h.state == null ? '—' : h.state)) : '—'}</td>`
-    + `<td>${escHtml(TEACHER_SF_STATUS[st] + teacherSfOwnerText(st, id))}${chkNote ? `<div class="tg-note">${chkNote}</div>` : ''}</td>`
+  /* The kind in plain words, the file name small under it (the id, which the Delete box names, on hover). */
+  return `<tr data-tsf-row="${escAttr(id)}">`
+    + `<td class="tsf-file" title="${escAttr(id)}"><div class="tsf-kind">${escHtml(teacherSfKindOf(id, st))}</div><div class="tsf-fname">${escHtml(String(src.file == null ? '—' : src.file))}</div></td>`
+    + `<td style="white-space:nowrap">${escHtml(Number(src.bytes) > 0 && Number(src.bytes) < 1e5 ? Math.max(1, Math.round(Number(src.bytes) / 1000)) + ' KB' : teacherSfMb(src.bytes))}</td>`
+    + `<td>${/\.pdf$/i.test(String(src.file || '')) ? '—' : escHtml(teacherSfLen(src.durationSec))}</td>`
+    + `<td class="tsf-status">${escHtml(TEACHER_SF_STATUS[st] + teacherSfOwnerText(st, id))}${chkNote ? `<div class="tg-note">${chkNote}</div>` : ''}</td>`
     + `<td style="white-space:nowrap">${entry && h ? btn('verify', 'Verify') : ''}${teacherSfDownloadable(h) ? btn('download', 'Download') : ''}${h ? btn('delete', 'Delete') : ''}</td></tr>`;
 }
 function teacherSfBlockHtml(){
@@ -279,8 +429,8 @@ function teacherSfBlockHtml(){
         <button type="button" class="tg-seg-btn" data-tsf-act="verify-all"${off}>Re-check all</button>
         <button type="button" class="tg-seg-btn" data-tsf-act="refresh"${off}>Refresh</button></div>`;
   if(!ids.length) return html + '<div class="t-loading">No song files: the site’s list is empty and the store holds none.</div>';
-  return html + `<div class="tg-grid-wrap"><table class="tg-table"><thead><tr><th>Id</th><th>File</th><th>Size</th><th>Length</th><th>State</th><th>Status</th><th></th></tr></thead>`
-    + `<tbody>${ids.map(teacherSfRowHtml).join('')}</tbody></table></div>`;
+  /* One group per song (teacherSfGroups); the list alone is repainted while "Find a song" is typed in. */
+  return html + teacherSfToolsHtml() + `<div data-tsf-list>${teacherSfListHtml()}</div>`;
 }
 function teacherSfPaint(){
   if(teacherView !== 'manage') return;
@@ -291,6 +441,7 @@ function teacherSfPaint(){
     el.dataset.bound = '1';
     el.addEventListener('click', teacherSfClick);
     el.addEventListener('change', teacherSfChange);
+    el.addEventListener('input', teacherSfInput);
     /* The drop zone's handlers live on the section's element, like the two above: leaving Manage draws other
        HTML into the box, which drops this element and every listener on it. */
     el.addEventListener('dragenter', teacherSfDragEnter);
@@ -335,6 +486,12 @@ async function teacherSfLoad(){
 }
 function teacherSfClick(e){
   if(teacherView !== 'manage') return;
+  /* Sorting changes only what is drawn: it works while an upload or a Verify runs. */
+  const so = e.target && e.target.closest ? e.target.closest('[data-tsf-sort]') : null;
+  if(so){
+    if(TEACHER_SF_SORTS.some(x => x[0] === so.dataset.tsfSort)){ teacherSfSort = so.dataset.tsfSort; try{ localStorage.setItem(TEACHER_SF_SORT_KEY, teacherSfSort); }catch(err){} teacherSfPaint(); }
+    return;
+  }
   const b = e.target && e.target.closest ? e.target.closest('[data-tsf-act]') : null;
   if(!b || b.disabled) return;
   const act = b.dataset.tsfAct, id = b.dataset.tsfId;
@@ -348,6 +505,14 @@ function teacherSfClick(e){
   if(act === 'verify'){ teacherSfVerify(String(id || '')); return; }
   if(act === 'download'){ teacherSfDownload(String(id || '')); return; }
   if(act === 'delete'){ teacherSfDelete(String(id || '')); }
+}
+/* "Find a song": only the list is drawn again, so the box keeps its focus and what is typed. */
+function teacherSfInput(e){
+  const inp = e.target && e.target.closest ? e.target.closest('[data-tsf-find]') : null;
+  if(!inp || teacherView !== 'manage') return;
+  teacherSfFind = String(inp.value || '').slice(0, 100);
+  const list = document.querySelector('#t-songfiles-block [data-tsf-list]');
+  if(list) list.innerHTML = teacherSfListHtml();
 }
 function teacherSfChange(e){
   const inp = e.target && e.target.closest ? e.target.closest('[data-tsf-file]') : null;

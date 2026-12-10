@@ -1477,6 +1477,22 @@ body.rail-collapsed .rail-tools .tool-popup{
 #t-songfiles-block .tsf-drop-over,#t-builtsongs-block .tbs-drop-over{border-color:var(--purple-accent);background:var(--purple-bg);border-style:solid}
 #t-songfiles-block .tsf-drop-busy{opacity:.75}
 #t-songfiles-block .tsf-refused{margin:var(--sp-6) 0 0;padding-left:var(--sp-20)}
+/* Song files grouped by song (2026-12-10, teacher-songfiles.js "Names, kinds, groups and sorting"). */
+#t-songfiles-block .tsf-tools{display:flex;align-items:center;gap:var(--sp-8);flex-wrap:wrap;margin:var(--sp-12) var(--sp-2) var(--sp-8);font-size:var(--fs-13);color:var(--text2)}
+#t-songfiles-block .tsf-tools-lbl{font-weight:600}
+#t-songfiles-block .tsf-tools [role=group]{display:inline-flex;gap:var(--sp-4);flex-wrap:wrap}
+#t-songfiles-block .tsf-find{margin-left:auto;display:inline-flex;align-items:center;gap:var(--sp-6);font-weight:600}
+#t-songfiles-block .tsf-find input{font:inherit;font-weight:400;padding:var(--sp-4) var(--sp-8);border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);width:15em}
+#t-songfiles-block .tsf-table td{padding-top:var(--sp-6);padding-bottom:var(--sp-6);vertical-align:middle}
+#t-songfiles-block .tsf-group-row th{padding:var(--sp-12) var(--sp-12) var(--sp-6);background:var(--bg2);color:var(--text);font-size:var(--fs-15);border-bottom:1px solid var(--border2)}
+#t-songfiles-block .tsf-g-name{font-weight:700}
+#t-songfiles-block .tsf-g-by{font-weight:400;color:var(--text2)}
+#t-songfiles-block .tsf-g-tag{display:inline-block;margin-left:var(--sp-8);padding:0 var(--sp-8);border-radius:10px;background:var(--purple-bg);color:var(--text);font-size:var(--fs-12);font-weight:600}
+#t-songfiles-block .tsf-g-sum{margin-left:var(--sp-12);font-weight:400;font-size:var(--fs-13);color:var(--text2)}
+#t-songfiles-block .tsf-file{padding-left:var(--sp-24)}
+#t-songfiles-block .tsf-kind{font-weight:600;color:var(--text)}
+#t-songfiles-block .tsf-status{min-width:17.5em}
+#t-songfiles-block .tsf-fname{font-size:var(--fs-12);color:var(--text2);overflow-wrap:anywhere}
 /* Manage → Lyric sheets: a sheet as text beside its check and preview (teacher-sheets.js, 2026-12-07). */
 #t-sheets-block .tg-seg-btn{border:1px solid var(--border2);border-radius:16px}
 #t-sheets-block .tg-seg-btn.on:disabled{opacity:.5}

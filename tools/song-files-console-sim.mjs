@@ -81,6 +81,9 @@ import vm from 'node:vm';
 import { FIXTURES, withAudio, audioIdFor, importFile } from './built-songs-fixtures.mjs';
 import { siteParts } from './site-src.mjs';
 
+/* A file row of Manage → Song files (2026-12-10: rows are grouped by song, each <tr data-tsf-row="<id>">). */
+const sfRows = html => html.match(/<tr data-tsf-row="[^"]*">[\s\S]*?<\/tr>/g) || [];
+const sfRowOf = (html, id) => sfRows(html).find(r => r.startsWith(`<tr data-tsf-row="${id}">`)) || '';
 const args = process.argv.slice(2);
 const argOf = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
 const ROOT = resolve(argOf('--root') || join(dirname(fileURLToPath(import.meta.url)), '..'));
@@ -460,7 +463,7 @@ async function runCases(consoleSrc){
   /* DOWNLOAD (2026-12-07): a row whose head is 'ready' offers Download; it counts the month like Verify, reads every
      piece, checks the SHA-256 against the stored head and saves the bytes under the head's file name. */
   {
-    const rowOf = (c, id) => ((c.block._html.match(/<tr>[\s\S]*?<\/tr>/g) || []).find(r => r.includes(`<td>${id}</td>`)) || '');
+    const rowOf = (c, id) => sfRowOf(c.block._html, id);
     const clickDl = async (c, id) => { const btn = { disabled: false, dataset: { tsfAct: 'download', tsfId: id } };
       for(const fn of c.block.listeners.click || []) fn({ target: { closest: sel => sel === '[data-tsf-act]' ? btn : null } });
       for(let i = 0; i < 3000 && c.run('teacherSfBusy'); i++) await new Promise(r => setTimeout(r, 2)); await settle(); };
@@ -521,7 +524,7 @@ async function runCases(consoleSrc){
     const KEY = 'gc-teacher-songfiles-verified';
     const store = new Map();
     const saved = () => { try{ return JSON.parse(store.get(KEY) || '{}'); }catch(e){ return { bad: true }; } };
-    const rowOf = (c, id) => ((c.block._html.match(/<tr>[\s\S]*?<\/tr>/g) || []).find(r => r.includes(`<td>${id}</td>`)) || '');
+    const rowOf = (c, id) => sfRowOf(c.block._html, id);
     const clickAct = async (c, act) => { const btn = { disabled: false, dataset: { tsfAct: act } };
       for(const fn of c.block.listeners.click || []) fn({ target: { closest: sel => sel === '[data-tsf-act]' ? btn : null } });
       for(let i = 0; i < 3000 && c.run('teacherSfBusy'); i++) await new Promise(r => setTimeout(r, 2)); await settle(); };
@@ -644,7 +647,8 @@ async function runCases(consoleSrc){
   c.run('teacherSfOpen = true; teacherSfPaint()');
   {
     const html = c.block._html;
-    ok(!/<img|<script|<svg|<b>|<i>/i.test(html) && html.includes('&lt;img src=x onerror=alert(1)&gt;') && html.includes('&lt;script&gt;'), 'escape: a stored file name <img src=x onerror=alert(1)> and state <script> are drawn as text');
+    /* Since 2026-12-10 the stored state is not drawn (the status says it); the file name is, escaped. */
+    ok(!/<img|<script|<svg|<b>|<i>/i.test(html) && html.includes('&lt;img src=x onerror=alert(1)&gt;') && /in the store, not on the list/.test(sfRowOf(html, 'evil-song')), 'escape: a stored file name <img src=x onerror=alert(1)> is drawn as text; the state <script> is never drawn raw');
     ok(!html.includes('"><svg') && html.includes('data-tsf-id="x&quot;&gt;&lt;svg onload=alert(3)&gt;"'), 'escape: a stored doc id with "><svg …> is escaped in its data-tsf-id');
     ok(!/\son[a-z]+="/i.test(html.replace(/&[a-z#0-9]+;/g, '')) , 'escape: the section has no inline on…= handler');
     ok(/in the store, not on the list/.test(html), 'list: a store doc that is not on the list says so');
@@ -671,12 +675,47 @@ async function runCases(consoleSrc){
   c.run('teacherSfOpen = true; teacherSfPaint()');
   {
     const html = c.block._html;
-    const rows = html.split('<tr').slice(2);
-    const rowOf = id => rows.find(r => r.includes(`<td>${id}</td>`)) || '';
+    const rows = sfRows(html);
+    const rowOf = id => sfRowOf(html, id);
     ok(/upload not finished \(uploading\)/.test(rowOf('test-song')), 'list: an unfinished upload says "upload not finished (uploading)"');
     ok(/on the list, not uploaded/.test(rowOf('other-song')), 'list: a list entry not in the store says "on the list, not uploaded"');
     ok(/uploaded, but its size or SHA-256 is not the list/.test(rowOf('third-song')), 'list: a stored file of another size says "uploaded, but its size or SHA-256 is not the list\'s"');
     ok(rows.length === 3 && /2\.0 MB/.test(rowOf('test-song')) && /2:06/.test(rowOf('test-song')), `list: 3 rows; size in MB and length m:ss (${rows.length} rows)`);
+  }
+  done(c);
+
+  /* names and groups (2026-12-10): each file under its song, in plain words; the sort and "Find a song" */
+  const sortLs = new Map();
+  c = makeConsole(consoleSrc, sortLs); register(c);
+  c.run(`SONG_FILES['ac-dc-highway-to-hell-lyrics-sheet'] = { file: 'ac-dc-highway-to-hell-lyrics-sheet.pdf', bytes: 4463, sha256: '${'d'.repeat(64)}', durationSec: 1 };
+    SONG_FILES['ac-dc-highway-to-hell-backing-a-99bpm-440hz-rhythm-down'] = { file: 'ac-dc-highway-to-hell-backing-A-99bpm-440hz-rhythm-down.mp3', bytes: 2000, sha256: '${'e'.repeat(64)}', durationSec: 9 };
+    SONG_FILES['ac-dc-highway-to-hell-backing-a-116bpm-440hz-full'] = { file: 'ac-dc-highway-to-hell-backing-A-116bpm-440hz-full.mp3', bytes: 2000, sha256: '${'f'.repeat(64)}', durationSec: 9 };
+    SONG_FILES['the-beatles-let-it-be-backing-bb-70bpm-440hz-full'] = { file: 'the-beatles-let-it-be-backing-Bb-70bpm-440hz-full.mp3', bytes: 2000, sha256: '${'1'.repeat(64)}', durationSec: 9 };
+    SONG_FILES['jimi-hendrix-all-along-the-watchtower-backing-am-105bpm-440hz-full'] = { file: 'jimi-hendrix-all-along-the-watchtower-backing-Am-105bpm-440hz-full.mp3', bytes: 2000, sha256: '${'2'.repeat(64)}', durationSec: 9 };`);
+  await managed(c);
+  c.run('teacherSfOpen = true; teacherSfSort = "artist"; teacherSfFind = ""; teacherSfPaint()');
+  {
+    const groupsOf = html => (html.match(/<span class="tsf-g-name">[\s\S]*?<\/span><span class="tsf-g-sum">/g) || []).map(g => g.replace(/<[^>]+>/g, '').trim());
+    const html = c.block._html, gs = groupsOf(html);
+    const acdc = html.slice(html.indexOf('AC/DC – Highway to Hell'));
+    const order = ['ac-dc-highway-to-hell-backing-a-116bpm-440hz-full', 'ac-dc-highway-to-hell-backing-a-99bpm-440hz-rhythm-down', 'ac-dc-highway-to-hell-lyrics-sheet'].map(id => acdc.indexOf(`data-tsf-row="${id}"`));
+    ok(gs[0] === 'AC/DC – Highway to Hell' && /3 files/.test(acdc.slice(0, 300)) && order.every((x, i) => x > 0 && (i === 0 || x > order[i - 1])) && acdc.indexOf('data-tsf-row="the-beatles') > order[2],
+      `names: the three AC/DC files sit under "AC/DC – Highway to Hell" (3 files), the faster tempo first, the lyric sheet last; groups by artist: ${gs.join(' | ')}`);
+    ok(/<div class="tsf-kind">Full mix · 116 bpm · key of A<\/div>/.test(sfRowOf(html, 'ac-dc-highway-to-hell-backing-a-116bpm-440hz-full'))
+      && /<div class="tsf-kind">Rhythm guitar turned down · 99 bpm · key of A<\/div>/.test(sfRowOf(html, 'ac-dc-highway-to-hell-backing-a-99bpm-440hz-rhythm-down'))
+      && /<div class="tsf-kind">Lyric sheet<\/div>/.test(sfRowOf(html, 'ac-dc-highway-to-hell-lyrics-sheet'))
+      && /key of Bb</.test(sfRowOf(html, 'the-beatles-let-it-be-backing-bb-70bpm-440hz-full')) && /key of A minor</.test(sfRowOf(html, 'jimi-hendrix-all-along-the-watchtower-backing-am-105bpm-440hz-full')),
+      'names: each file\'s kind in plain words (Full mix · 116 bpm · key of A, Rhythm guitar turned down, Lyric sheet; Bb and A minor from the file name)');
+    ok(gs.indexOf('Jimi Hendrix – All Along the Watchtower') < gs.indexOf('The Beatles – Let It Be') && gs.includes('Test Song') && gs.indexOf('The Beatles – Let It Be') < gs.indexOf('Test Song'),
+      'names: an id the table does not name gets a group of its own, after the named artists');
+    c.run('teacherSfClick({ target: { closest: sel => sel === "[data-tsf-sort]" ? { dataset: { tsfSort: "title" } } : null } })');
+    const gt = groupsOf(c.block._html);
+    ok(c.run('teacherSfSort') === 'title' && sortLs.get('gc-teacher-songfiles-sort') === 'title' && gt.indexOf('All Along the Watchtower – Jimi Hendrix') >= 0 && gt.indexOf('All Along the Watchtower – Jimi Hendrix') < gt.indexOf('Highway to Hell – AC/DC') && gt.indexOf('Highway to Hell – AC/DC') < gt.indexOf('Let It Be – The Beatles'),
+      `sort: "Song title" puts the title first and orders by it, and is kept in this browser: ${gt.join(' | ')}`);
+    c.run('teacherSfFind = "BEATLES"; teacherSfPaint()');
+    const gf = groupsOf(c.block._html);
+    ok(gf.length === 1 && /Let It Be/.test(gf[0]) && /1 of \d+ songs match/.test(c.block._html), `find: "BEATLES" keeps only The Beatles (${gf.length} group)`);
+    ok(c.F.st.writes.length === 0, 'names, sort and find write nothing');
   }
   done(c);
 
@@ -849,7 +888,7 @@ async function runCases(consoleSrc){
   /* ── AWAITING SWITCH (2026-11-17, private song audio step 2): a list entry the site still plays from audio/
      ("awaitingSwitch": true) uploads and verifies like any listed file; only its two plain states read differently. */
   const regAwait = c => { for(const id of ['bat-a', 'bat-b']) c.run(`SONG_FILES['${id}'].awaitingSwitch = true;`); };
-  const rowHtml = (c, id) => ((c.block._html.match(/<tr>[\s\S]*?<\/tr>/g) || []).find(r => r.includes(`<td>${id}</td>`)) || '');
+  const rowHtml = (c, id) => sfRowOf(c.block._html, id);
   const AW_NOT = /on the site as a public file; upload it, then it can be switched/;
   const AW_OK = /uploaded, matches; ready to switch \(the site still plays the public file\)/;
 
@@ -1063,8 +1102,10 @@ async function runCases(consoleSrc){
   {
     await c.run('teacherSfLoad()'); await c.run('teacherBsLoad()'); await settle(80);
     c.run('teacherSfOpen = true; teacherSfPaint()');
-    const row = c.block._html.split('<tr').find(r => r.includes(`<td>${BAID}</td>`)) || '';
+    const row = sfRowOf(c.block._html, BAID);
     ok(/Built song: Test &lt;b&gt;bold&lt;\/b&gt; &amp; co/.test(row) && !/not on the list/.test(row), 'song files: a built song\'s audio reads "Built song: <title>", escaped, not "not on the list"');
+    ok(/<span class="tsf-g-name">(?:[^<]* – )?Test &lt;b&gt;bold&lt;\/b&gt; &amp; co<\/span> <span class="tsf-g-tag">Built song<\/span>/.test(c.block._html) && !/<b>bold/.test(c.block._html),
+      'song files: the built song\'s group line is its title, escaped, tagged "Built song" (2026-12-10)');
     ok(/Test &lt;b&gt;bold&lt;\/b&gt; &amp; co/.test(c.bblock._html) && !/<b>bold/.test(c.bblock._html) && /✓ passes today/.test(c.bblock._html), 'built: the list row is escaped and says the song passes today\'s checks');
     ok(/<td>2:06<\/td><td>—<\/td>/.test(c.bblock._html), 'built: the Lyrics column reads — for a song with no lyrics sheet');
     const n0 = c.F.st.writes.length;
@@ -1098,7 +1139,7 @@ async function runCases(consoleSrc){
       `sheet import: the audio, then the lyrics sheet (.pdf, durationSec 1, ready), then the song with song.sheet, then the list (${paths.length} writes)`);
     await c.run('teacherSfLoad()'); await c.run('teacherBsLoad()'); await settle(80);
     c.run('teacherSfOpen = true; teacherSfPaint()');
-    const row = c.block._html.split('<tr').find(r => r.includes(`<td>${SHID}</td>`)) || '';
+    const row = sfRowOf(c.block._html, SHID);
     ok(/Built song: Test Song Four \(lyrics sheet\)/.test(row) && /data-tsf-act="verify"/.test(row), 'sheet: Song files names the pdf "Built song: <title> (lyrics sheet)", checked against song.sheet (Verify offered)');
     ok(/<th>Lyrics<\/th>/.test(c.bblock._html) && /<td><span title="Has a lyrics sheet[^"]*">✓<\/span><\/td>/.test(c.bblock._html), 'sheet: Manage → Built songs has a Lyrics column, ✓ for a song with a sheet');
     const n0 = c.F.st.writes.length;
@@ -1179,7 +1220,9 @@ if(BREAKS){
     ['the head written ready from the start', "const head = teacherSfHead(id, entry, durationSec, 'uploading');", "const head = teacherSfHead(id, entry, durationSec, 'ready');"],
     ['a piece one byte short', 'Math.min(buf.length, (k + 1) * SONG_FILE_PIECE)', 'Math.min(buf.length, (k + 1) * SONG_FILE_PIECE - 1)'],
     ['uploadedAt dropped from the head', 'durationSec, state, uploadedAt: firebase.firestore.FieldValue.serverTimestamp() };', 'durationSec, state };'],
-    ['the file name not escaped', "`<td>${escHtml(String(src.file == null ? '—' : src.file))}</td>`", "`<td>${String(src.file == null ? '—' : src.file)}</td>`"],
+    ['the file name not escaped', "<div class=\"tsf-fname\">${escHtml(String(src.file == null ? '—' : src.file))}</div>", "<div class=\"tsf-fname\">${String(src.file == null ? '—' : src.file)}</div>"],
+    ['a song group\'s title drawn unescaped (2026-12-10)', "if(!g.artist) return escHtml(g.title);", "if(!g.artist) return g.title;"],
+    ['files not grouped under their song (2026-12-10)', "    if(!by.has(s.key)) by.set(s.key,", "    s.key = id; if(!by.has(s.key)) by.set(s.key,"],
     ['the id not escaped in data-tsf-id', 'data-tsf-id="${escAttr(id)}"', 'data-tsf-id="${id}"'],
     ['Verify not counted', 'try{ await songFileCount(db, songFileCost(entry.bytes)); }', 'try{ }'],
     ['a remembered pass counts for any file', 'if(r && r.sig === sig && Number.isFinite(r.at) && r.at > 0) return r.at;', 'if(r && Number.isFinite(r.at) && r.at > 0) return r.at;'],
