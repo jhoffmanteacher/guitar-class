@@ -1100,23 +1100,27 @@ function tqsGuessHtml(){
     + (btn ? `<div class="sb-hint">The page listens to the recording and writes the chords it hears, ${TQL_GUESS_ROW} a row: a first guess, major and minor chords only. Check each one against the song.</div>` : '')
     + `</div>`;
 }
-/* The question when the box has text (the words' own, R6-4 included: the box it was drawn over is kept). */
+/* The question when the box has text (the words' own, R6-4 included): it names the box as it was when asked
+   (g.askedOn, set when it is asked and asked again), however often it is drawn while typing goes on. */
 function tqsGuessAskHtml(g){
-  g.askedOn = String(tqs.text);
-  const lines = String(tqs.text).replace(/\s+$/, '').split('\n'), first = (lines.find(l => l.trim()) || '').trim();
+  const lines = String(g.askedOn).replace(/\s+$/, '').split('\n'), first = (lines.find(l => l.trim()) || '').trim();
   const n = lines.length, m = g.names, s = k => k === 1 ? '' : 's';
   return `<div class="sb-flag" data-tqs-guessask><span class="fi">?</span><div class="sb-flag-body"><b>${m} chord${s(m)} guessed. The chart box already has ${n} line${s(n)}</b> (it starts “${escHtml(first.length > 60 ? first.slice(0, 60) + '…' : first)}”). Where do the chords go?`
     + `<div class="sb-row"><button type="button" class="sb-btn small" data-sb-act="tqs-guess-replace">In place of the box's ${n} line${s(n)} (they are replaced)</button>`
     + `<button type="button" class="sb-btn small" data-sb-act="tqs-guess-under">Under them</button>`
     + `<button type="button" class="sb-btn small" data-sb-act="tqs-guess-keep">Nowhere: keep the box as it is</button></div></div></div>`;
 }
-/* In place, only when it changed (tqsRefresh calls it on every key: a full paint would lose the caret). */
+/* In place, only when it changed (tqsRefresh calls it on every key: a full paint would lose the caret, and the block
+   drawn again on every key would be a new status line each time). */
+let tqsGuessDrawn = { el: null, html: '' };
 function tqsGuessShow(){
   if(typeof document === 'undefined') return;
   const el = document.querySelector('[data-tqs-guess]');
   if(!el) return;
   const html = tqsGuessHtml();
-  if(el.outerHTML !== html) el.outerHTML = html;
+  if(tqsGuessDrawn.el === el && tqsGuessDrawn.html === html) return;
+  el.outerHTML = html;
+  tqsGuessDrawn = { el: document.querySelector('[data-tqs-guess]'), html };
 }
 /* tqsAct routes 'tqs-guess-*' here. */
 function tqsGuessAct(act){
@@ -1124,6 +1128,7 @@ function tqsGuessAct(act){
   if(act === 'tqs-guess-go'){ tqsGuessGo(); return true; }
   if(!g || g.state !== 'ask') return true;
   if((act === 'tqs-guess-replace' || act === 'tqs-guess-under') && String(me.text) !== g.askedOn){
+    g.askedOn = String(me.text);
     g.line = 'The chart box changed since the question was asked: here it is again, for the box as it is now.';
     tqsGuessShow();
     return true;
@@ -1147,7 +1152,7 @@ async function tqsGuessGo(){
   g.text = tqlChordsOnly(list); g.names = list.length;
   if(!list.length){ g.state = 'done'; g.line = 'No chords were heard: the recording is silent, or too quiet to tell. Nothing was put in the box.'; tqsGuessShow(); return; }
   if(!String(me.text).trim()){ tqsGuessFill(me, g, 'replace'); return; }
-  g.state = 'ask'; g.line = '';
+  g.state = 'ask'; g.line = ''; g.askedOn = String(me.text);
   tqsGuessShow();
 }
 function tqsGuessFill(me, g, how){

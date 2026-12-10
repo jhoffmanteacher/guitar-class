@@ -5,6 +5,7 @@
      node tools/quick-song-console-sim.mjs            the cases; the last line is "quick-song-console-sim: N cases, M failed"
      node tools/quick-song-console-sim.mjs --breaks   also broken copies of the parts (each must turn a case red)
      ... --breaks --only <text>                        only the broken copies whose name holds <text> (about 15 s each)
+     ... --breaks --shard <i>/<n>                      every n-th broken copy from the i-th (0-based): n runs side by side
 
    The console is tools/sb-world.mjs's: every teacher-*.js part (siteParts('teacher.js'), so this part with the Song
    builder it lives in), app/songfiles.js, app/builtsongs.js, app/quicksongs.js and i18n.js in a Node vm, the page inert
@@ -1079,8 +1080,9 @@ async function main(){
       ...DROP_GUESS_BREAKS,
     ];
     const only = args.includes('--only') ? args[args.indexOf('--only') + 1] || '' : null;
-    const chosen = only == null ? BREAKS : BREAKS.filter(b => b[0].includes(only));
-    console.log('\n== broken copies of ' + PART + ' and ' + LISTEN + ' (each must turn at least one case red)' + (only == null ? '' : ` (only "${only}": ${chosen.length} of ${BREAKS.length})`));
+    const sh = args.includes('--shard') ? /^(\d+)\/(\d+)$/.exec(args[args.indexOf('--shard') + 1] || '') : null;
+    const chosen = BREAKS.filter((b, i) => (only == null || b[0].includes(only)) && (!sh || i % +sh[2] === +sh[1]));
+    console.log('\n== broken copies of ' + PART + ' and ' + LISTEN + ' (each must turn at least one case red)' + (chosen.length === BREAKS.length ? '' : ` (${chosen.length} of ${BREAKS.length}${only == null ? '' : `, only "${only}"`}${sh ? `, shard ${sh[1]}/${sh[2]}` : ''})`));
     for(const [name, from, to, file = PART] of chosen){
       /* the watchdog counts one run at a time: 43 broken copies of about 12 s each pass 5 minutes in all (stage 4) */
       watchdog.refresh();

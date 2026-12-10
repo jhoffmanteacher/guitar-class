@@ -20,7 +20,8 @@
         places its chords in time and publishes (quickSongCheck passes); a box changed before the guess came back is not
         overwritten; "Guess the chords by listening" (with a recording and no chord line only) fills an empty box with
         the chords alone, asks before touching a box with text (in place of, under, nowhere; asked again if the box
-        changes under the question; its first line quoted escaped), and the song publishes. */
+        changes under the question, however often the block is drawn while typing goes on; its first line quoted escaped),
+        and the song publishes. */
 import { lyWorldOf } from './quick-song-lyrics-cases.mjs';
 
 export async function dropGuessCases(x){
@@ -242,6 +243,21 @@ export async function dropGuessCases(x){
     await ask();
     click(W, 'tqs-guess-replace'); await settle(W.C);
     ok(W.run('tqs.text') === 'G   C   D   Em\nG   C   D   Em', '"In place of": the box holds the chords alone');
+    /* the block is drawn again while typing goes on (tqsRefresh on every key): the question still names the box as it
+       was asked, and an answer after the typing is asked again, never acted on */
+    type(W, 'text', TYPED);
+    await ask();
+    const block = { html: [], set outerHTML(v){ this.html.push(String(v)); } }, d = W.C.box.document, q1 = d.querySelector;
+    const pageStub = { querySelector: () => null };
+    d.querySelector = sel => sel === '[data-tqs-guess]' ? block : sel === '[data-tqs]' ? pageStub : q1(sel);
+    type(W, 'text', TYPED + '\nTyped while the question shows');
+    type(W, 'text', TYPED + '\nTyped while the question shows\nAnd one more');
+    click(W, 'tqs-guess-replace'); await settle(W.C);
+    d.querySelector = q1;
+    ok(block.html.length === 2 && /The chart box already has 2 lines<\/b>/.test(block.html[0]) && W.run('tqs.text') === TYPED + '\nTyped while the question shows\nAnd one more'
+      && /The chart box changed since the question was asked/.test(block.html.at(-1)) && /already has 4 lines<\/b>/.test(block.html.at(-1)),
+      `the question drawn again while typing goes on (once: the second key draws nothing new; ${block.html.length} draws with the answer): it still names the 2 lines it asked about, and "In place of" after the typing asks again (4 lines), replacing nothing`);
+    click(W, 'tqs-guess-keep'); await settle(W.C);
     ok(W.since(m3).length === 0, 'the guess, asked and answered three ways: nothing written');
     done(W);
   }
@@ -270,6 +286,8 @@ export const DROP_GUESS_BREAKS = [
   ['the guess: chords put over a box changed meanwhile', '  if(me.text !== filled){', '  if(false){', P],
   ['the guess: the button fills a box with text without asking', "  if(!String(me.text).trim()){ tqsGuessFill(me, g, 'replace'); return; }", "  tqsGuessFill(me, g, 'replace'); return;", S],
   ['the guess: an answer acted on a box changed under the question', "if((act === 'tqs-guess-replace' || act === 'tqs-guess-under') && String(me.text) !== g.askedOn){", "if(false){", S],
+  ['the guess: the question re-anchored on every redraw', 'function tqsGuessAskHtml(g){\n', 'function tqsGuessAskHtml(g){\n  g.askedOn = String(tqs.text);\n', S],
+  ['the guess: the block drawn again on every key', '  if(tqsGuessDrawn.el === el && tqsGuessDrawn.html === html) return;\n', '', S],
   ['the guess: the button shown with a chord line', "  const btn = tqsHasChordLine(tqs.text) ? '' : ", '  const btn = ', S],
   ['the guess: the question\'s first line unescaped', "(it starts “${escHtml(first.length > 60 ? first.slice(0, 60) + '…' : first)}”). Where do the chords go?", "(it starts “${first}”). Where do the chords go?", S],
 ];

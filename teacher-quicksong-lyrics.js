@@ -17,9 +17,13 @@
    listed under the result, "Left out as likely made up by the listening", so a real line can be typed back in; the
    list is the tab's, checked here: text, bounded, escaped). Into the chart box: an EMPTY box is filled; a box with text
    is NEVER overwritten without a question that says what would be replaced (in place of its N lines, under them, or
-   nowhere). Each line's start second is kept
-   in page state only (tqs.wordsAt: { lines, line: the box's line, from 0, where they begin, lang }), never in the doc: a later stage may lay guessed chords over
-   the words. Nothing here writes the class's data. Reading the stored copy back (songFileLoadBytes, when this tab has
+   nowhere). Each line's start second (and end, when the tab sends one) is kept
+   in page state only (tqs.wordsAt: { lines, line: the box's line, from 0, where they begin, lang, chords }), never in the
+   doc. 2026-12-10 (Jonathan): CUSS WORDS AND SLURS, English and Spanish (TQS_WORDS_CUSS: whole words, any case, with or
+   without accents), are masked as *** before the words go anywhere, each line and its times kept; the words masked are
+   listed with their times under the result, for Jonathan to check. And a box that has NO chord line once the words are
+   in gets the chords guessed by listening over them (tqsWordsChords; teacher-quicksong-listen.js, tqlGuess and
+   tqlChordsOverWords), so an mp3 alone makes a chart; the line says they are a guess, to be checked. Nothing here writes the class's data. Reading the stored copy back (songFileLoadBytes, when this tab has
    no copy of its own) counts one song download in songFilesUsage/<month>, as any play of it does (songFileCount, the
    first read in a page; review 6, R6-11); the console sim stubs songFileLoadBytes, so its "wrote nothing" covers
    this part's own code only.
