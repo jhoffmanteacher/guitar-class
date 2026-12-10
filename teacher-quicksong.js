@@ -19,8 +19,11 @@
    THE DOC (tqsDocOf) is { v, title, artist, audio, song: { kind: 'sheet', text, times? } }. The text is the box's,
    with CRLF and CR made LF, tabs made four spaces (as the sheet counts them), the spaces at each line's end trimmed
    and the empty lines at its end dropped; title and artist trimmed. A song with no recording carries QS_NO_REC (the
-   constant itself, app/quicksongs.js). `times` is never made here: a published song's times are kept only while its
-   text and its recording are the ones they were made for; otherwise they are dropped on Publish and one line says so.
+   constant itself, app/quicksongs.js). `times` (stage 3, 2026-12-10) is worked out by LISTENING to the recording
+   (teacher-quicksong-listen.js: tqsListenTimes): only for the exact recording and chord names it was placed for, so a
+   changed chart or recording never carries old times; a published song's times are kept while both are the same.
+   The switch "Mark the chords as the song plays" (on by default) off, or a poor match, publishes no times, and one
+   line says so. Publish waits for a placement in flight.
    Publish is on only when quickSongCheck returns [] on that exact doc (and the list has room, the recording's id is
    not a site song file nor another song's with other bytes, the id is no coded activity, and the doc changed). Each
    reason is shown in plain words beside its field (tqsWhy).
@@ -54,8 +57,6 @@
    SAFETY. Everything the teacher typed or a file gave is escaped where it is drawn; buttons carry data-* only
    (data-sb-act, routed by sbClick in teacher-sb-core.js to tqsAct). The console is English only. */
 const TQS_PV_ID = 'qspreview';            // the preview's activity id while the page is on screen
-const TQS_TIMES_TEXT = 'This song\'s chord timing was removed because the chart changed.';
-const TQS_TIMES_REC = 'This song\'s chord timing was removed because the recording changed.';
 const TQS_WRITES = ['publish', 'delete'];
 let tqs = null;        // the page: { id, title, artist, text, rec, base, baseDoc, start, listed, pubVer, mine, ... }
 let tqsPv = null;      // { key, node, act } the preview on screen
@@ -65,7 +66,10 @@ let tqsUnloadBound = false;
 /* ── The page's state ── */
 function tqsBlank(id){
   return { id, title: '', artist: '', text: '', rec: null, base: null, baseDoc: null, start: null, listed: false,
-    pubVer: 0, mine: new Set(), done: '', recNote: '', recBad: false, textNote: '', pdfReading: false, moved: false, touched: false };
+    pubVer: 0, mine: new Set(), done: '', recNote: '', recBad: false, textNote: '', pdfReading: false, moved: false, touched: false,
+    /* the chord timing (teacher-quicksong-listen.js): the switch, the placement, its timer and generation, the features
+       job, Publish waiting for a placement */
+    markOn: TQS_MARK_DEFAULT, lis: null, lisGen: 0, lisTimer: 0, featJob: null, pubWait: false };
 }
 /* A fresh 'sb-' id that no published song or builder draft has. */
 function tqsNewId(){
@@ -81,6 +85,7 @@ function tqsFromPub(id, p){
   s.title = String(doc.title || ''); s.artist = String(doc.artist || ''); s.text = String(doc.song && doc.song.text || '');
   s.rec = qsIsNoRec(doc.audio) ? null : { audio: Object.assign({}, doc.audio), stored: true, bytes: null, url: null, name: '' };
   s.baseDoc = doc; s.base = sbCanon(doc); s.listed = true; s.pubVer = Number(p.ver) || 0;
+  s.markOn = tqsListenMarkOf(doc);
   return s;
 }
 function tqsSeal(s){ const was = tqs; tqs = s; s.start = sbCanon(tqsDocOf()); tqs = was; return s; }
@@ -107,20 +112,12 @@ function tqsTextOf(raw){
   while(lines.length && !lines[lines.length - 1]) lines.pop();
   return lines.join('\n');
 }
-/* The published song's times: kept only for the same text and the same recording. { keep, times, gone } */
-function tqsTimes(text){
-  const b = tqs && tqs.baseDoc, bs = b && b.song;
-  if(!bs || !Array.isArray(bs.times)) return { keep: false, times: null, gone: '' };
-  const sameRec = !!tqs.rec && !!b.audio && tqs.rec.audio.id === b.audio.id && tqs.rec.audio.sha256 === b.audio.sha256;
-  if(text === bs.text && sameRec) return { keep: true, times: bs.times, gone: '' };
-  return { keep: false, times: null, gone: text !== bs.text ? TQS_TIMES_TEXT : TQS_TIMES_REC };
-}
+/* The doc. Its times: tqsListenTimes's, for this exact text and recording (none while a placement is due). */
 function tqsDocOf(){
-  const text = tqsTextOf(tqs.text), tm = tqsTimes(text);
-  const song = { kind: QS_KIND, text };
-  if(tm.keep) song.times = tm.times.slice();
-  return { v: BS_FORMAT, title: String(tqs.title || '').trim(), artist: String(tqs.artist || '').trim(),
-    audio: tqs.rec ? Object.assign({}, tqs.rec.audio) : Object.assign({}, QS_NO_REC), song };
+  const text = tqsTextOf(tqs.text), audio = tqs.rec ? Object.assign({}, tqs.rec.audio) : Object.assign({}, QS_NO_REC);
+  const song = { kind: QS_KIND, text }, tm = tqsListenTimes(text, audio);
+  if(tm.times) song.times = tm.times.slice();
+  return { v: BS_FORMAT, title: String(tqs.title || '').trim(), artist: String(tqs.artist || '').trim(), audio, song };
 }
 function tqsDirty(){
   if(!tqs) return false;
@@ -165,6 +162,7 @@ function tqsWhyList(w){ return [].concat(w.title, w.artist, w.text, w.rec, w.gen
 function tqsPubOff(doc, w){
   if(sbBusy) return 'Wait: ' + (sbBusy === 'level' ? 'the recording is being levelled.' : 'the page is saving.');
   if(tqs.pdfReading) return 'Wait: the pdf is being read.';
+  if(tqs.pubWait) return 'Wait: the chords are being placed in time; then it publishes.';
   const all = tqsWhyList(w);
   if(!tqsStarted()) return 'Paste the chart to start.';
   if(all.length) return all.length === 1 ? 'Fix the line marked above first.' : `Fix the ${all.length} lines marked above first.`;
@@ -191,7 +189,7 @@ function tqsPageHtml(){
       + `${rec.stored ? ' · stored behind the school sign-in' : ' · uploaded when you publish'}</div></div>`
       + `<button type="button" class="sb-btn small" data-sb-act="tqs-rec-remove"${off}>Remove recording</button></div>`
     : '<div class="sb-hint">No recording: students get the sheet alone. Add one any time.</div>';
-  const tm = tqsTimes(doc.song.text), pubOff = tqsPubOff(doc, w);
+  const pubOff = tqsPubOff(doc, w);
   const done = tqs.done ? `<div class="sb-flag sb-flag-ok" data-tqs-done><span class="fi">✓</span><div class="sb-flag-body"><b>${escHtml(tqs.done)}</b>`
       + `<div class="sb-row"><button type="button" class="sb-btn primary small" data-sb-act="tqs-another"${off}>+ Another quick song</button></div></div></div>` : '';
   const moved = tqs.moved ? `<div class="sb-flag red"><span class="fi">!</span><div class="sb-flag-body"><b>This song was changed, unpublished or deleted in another tab.</b> This page still shows your version; copy anything you need from it, then load what is saved now. <button type="button" class="sb-linkbtn" data-sb-act="tqs-reload"${off}>Load what is saved now</button></div></div>` : '';
@@ -215,11 +213,11 @@ function tqsPageHtml(){
     + `<div class="sb-hint">Levelled to the site's volume ("the cure") and kept behind the school sign-in, never on the public site. A record more than 10 cents off A = 440 goes to Claude instead.</div>`
     + (tqs.recNote ? (tqs.recBad ? `<div class="sb-flag red tqs-recflag"><span class="fi">!</span><div class="sb-flag-body">${escHtml(tqs.recNote)}</div></div>` : `<div class="tqs-note" role="status">${escHtml(tqs.recNote)}</div>`) : '')
     + why('rec') + `</div>`
+    + tqsMarkHtml(doc)
     + `<div class="sb-h tqs-pvh">Preview: what students see</div><div class="tqs-pv" data-tqs-pvslot>${tqsPvEmptyHtml(doc)}</div>`
     + why('general')
     + `<div class="tqs-pubrow"><button type="button" class="sb-btn primary big" data-sb-act="tqs-publish" data-tqs-pub${pubOff ? ' disabled' : ''}>${tqs.listed ? 'Publish the changes' : 'Publish'}</button>`
     + `<div class="tqs-pubwhy" data-tqs-pubwhy role="status">${escHtml(pubOff || (tqs.listed ? 'Students get the change at their next sign-in or tab return.' : 'It goes on the Songs page under More Play Along songs.'))}</div></div>`
-    + `<div class="tqs-note tqs-times" data-tqs-times role="status"${tm.gone ? '' : ' hidden'}>${escHtml(tm.gone)}</div>`
     + `</div>`;
 }
 function tqsSeeText(doc){ return sbStudentsSee(doc.title, doc.artist).replace(/ — Play Along$/, ' — Chords and lyrics'); }
@@ -229,7 +227,7 @@ function tqsRefresh(){
   if(!tqs) return;
   const page = document.querySelector('[data-tqs]');
   if(!page) return;
-  const doc = tqsDocOf(), w = tqsWhy(doc), started = tqsStarted(), pubOff = tqsPubOff(doc, w), tm = tqsTimes(doc.song.text);
+  const doc = tqsDocOf(), w = tqsWhy(doc), started = tqsStarted(), pubOff = tqsPubOff(doc, w);
   ['title', 'artist', 'text', 'rec', 'general'].forEach(f => {
     const el = page.querySelector(`[data-tqs-why="${f}"]`);
     if(!el) return;
@@ -239,9 +237,10 @@ function tqsRefresh(){
   const btn = page.querySelector('[data-tqs-pub]'); if(btn) btn.disabled = !!pubOff;
   const pw = page.querySelector('[data-tqs-pubwhy]'); if(pw) pw.textContent = pubOff || (tqs.listed ? 'Students get the change at their next sign-in or tab return.' : 'It goes on the Songs page under More Play Along songs.');
   const see = page.querySelector('[data-tqs-see]'); if(see) see.textContent = tqsSeeText(doc);
-  const tl = page.querySelector('[data-tqs-times]'); if(tl){ tl.hidden = !tm.gone; tl.textContent = tm.gone; }
   const h = document.querySelector('[data-tqs-head]'); if(h) h.textContent = doc.title || 'New quick song';
   const ha = document.querySelector('[data-tqs-headartist]'); if(ha) ha.textContent = doc.artist;
+  tqsMarkRefresh();
+  tqsListenSoon();
   tqsPvSoon();
 }
 
@@ -314,6 +313,7 @@ function tqsMounted(root, keep){
   if(!page || !tqs){ tqsPvStop(true); return; }
   tqsBindUnload();
   tqsPvMount();
+  tqsListenSoon();
   if(keep){
     const el = root.querySelector(`[data-tqs-field="${keep.f}"]`);
     if(el && !el.disabled){ el.focus(); try{ el.setSelectionRange(keep.s, keep.e); }catch(e){} el.scrollTop = keep.top || 0; }
@@ -347,13 +347,14 @@ function tqsDrop(){
   const s = tqs;
   tqsPvStop(true);
   if(!s) return;
+  tqsListenStop(s);
   tqs = null;
   if(s.rec && s.rec.url){ try{ URL.revokeObjectURL(s.rec.url); }catch(e){} }
   const ids = [...s.mine];
   if(ids.length) (async () => { for(const id of ids) await tqsDeleteRec(id); })();
 }
 /* teacherSbLeave (the view left): the preview stops and leaves the list. */
-function tqsLeave(){ tqsPvStop(true); }
+function tqsLeave(){ tqsPvStop(true); tqsListenStop(tqs); }
 /* A recording nothing names any more: deleted (sbDeleteAudio leaves one a listed song plays). Never the reserved id. */
 async function tqsDeleteRec(id){
   if(typeof id !== 'string' || !id || id === QS_NO_REC.id) return;
@@ -408,6 +409,7 @@ function tqsChange(e){
   if(!tqs || !t || typeof t.matches !== 'function') return false;
   if(t.matches('[data-tqs-mp3]')){ const f = t.files && t.files[0]; if(f) tqsPickMp3(f); return true; }
   if(t.matches('[data-tqs-pdf]')){ const f = t.files && t.files[0]; if(f) tqsReadPdf(f); return true; }
+  if(t.matches('[data-tqs-markbox]')){ tqsMarkSet(!!t.checked); return true; }
   return t.matches('[data-tqs-field]');
 }
 function tqsRecRemove(){
@@ -506,12 +508,21 @@ async function tqsPickMp3(file){
     const level = await sbDecode(lv.bytes, fs);
     if(stopped()) throw 'stop';
     const durationSec = Math.round(level[0].length / fs * 100) / 100;
+    /* The chords' features, from the levelled copy students will hear (teacher-quicksong-listen.js); a failure here
+       keeps the recording (the placement reads the bytes again later). */
+    let feat = null;
+    try{
+      say('Listening to the recording for the chords…');
+      feat = await tqsListenFeatRun(level, fs, p => say(`Listening to the recording for the chords… ${Math.floor(p * 100)}%`), () => !stopped());
+      feat.sha = sha;
+    }catch(e){ if(e === 'stop' || stopped()) throw 'stop'; feat = null; }
     const audio = { id: me.id + '-' + sha.slice(0, 8), bytes: lv.bytes.length, sha256: sha, durationSec,
       centsOff: pitch.cents == null ? 0 : Math.round(pitch.cents * 10) / 10, gainDb: Math.round(lv.gainDb * 100) / 100, sourceSha256: srcSha };
     if(me.rec && me.rec.url){ try{ URL.revokeObjectURL(me.rec.url); }catch(e){} }
     const same = me.rec && me.rec.audio.id === audio.id && me.rec.audio.sha256 === sha;
-    me.rec = { audio, stored: !!(same && me.rec.stored), bytes: lv.bytes, url: null, name: String(file.name || 'song.mp3').slice(0, 200) };
-    me.done = '';
+    me.rec = { audio, stored: !!(same && me.rec.stored), bytes: lv.bytes, url: null, name: String(file.name || 'song.mp3').slice(0, 200), feat };
+    /* A new recording: the switch back on, its chords placed as soon as the page is drawn. */
+    me.markOn = TQS_MARK_DEFAULT; me.lis = null; me.done = '';
     me.recNote = `Levelled: ${audio.gainDb >= 0 ? '+' : ''}${audio.gainDb.toFixed(1)} dB, ${sbMb(audio.bytes)}, ${sbCentsLine(pitch.cents)}. ${me.rec.stored ? 'The same copy as the stored one.' : 'It is uploaded when you publish.'}`;
   }catch(e){
     if(tqs !== me) return;
@@ -523,13 +534,24 @@ async function tqsPickMp3(file){
   }finally{
     sbBusy = ''; sbProgress = ''; sbOpGen++;
     if(!sbStopped(gen)) teacherSbPaint();
+    if(tqs === me) tqsListenSoon(0);
   }
 }
 
 /* ── Publish (the header lists the writes) ── */
 async function tqsPublish(){
-  if(!tqs || sbBusy || tqs.pdfReading) return;
+  if(!tqs || sbBusy || tqs.pdfReading || tqs.pubWait) return;
   const me = tqs;
+  /* A placement due or in flight for this chart and recording: Publish waits for it, so the doc it writes carries the
+     times worked out for exactly what it publishes (or none, said on the page). */
+  if(tqsListenPending()){
+    me.pubWait = true; tqsRefresh();
+    try{ await tqsListenSettle(); }finally{ me.pubWait = false; }
+    if(tqs !== me) return;
+    tqsRefresh();
+    if(sbBusy || me.pdfReading) return;
+    if(tqsListenPending()){ sbNote = 'Not published yet: the chart changed while its chords were being placed. Press Publish again.'; teacherSbPaint(); return; }
+  }
   if(typeof teacherBsBusy !== 'undefined' && teacherBsBusy){ sbNote = 'Not published: an Import in Manage → Built songs is still running. Try again when it ends.'; teacherSbPaint(); return; }
   const doc = tqsDocOf(), why = tqsWhyList(tqsWhy(doc));
   if(why.length){ sbNote = 'Not published: ' + why[0]; teacherSbPaint(); return; }

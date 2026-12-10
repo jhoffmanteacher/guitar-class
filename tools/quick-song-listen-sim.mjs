@@ -1,0 +1,262 @@
+#!/usr/bin/env node
+/* quick-song-listen-sim.mjs — the quick song page's chord placing (teacher-quicksong-listen.js, quick songs stage 3,
+   2026-12-10), RUN in Node on sound this tool SYNTHESIZES itself: no files, no ffmpeg, a few seconds. checks.mjs 1en
+   runs it and pins the case count (QUICK_SONG_LISTEN_SIM_PIN).
+
+     node tools/quick-song-listen-sim.mjs            every case; the last line is "quick-song-listen-sim: N cases, M failed"
+     node tools/quick-song-listen-sim.mjs --breaks   also broken copies of the listening code (each must turn a case red)
+
+   The code is the page's own file run in a bare vm (its maths is pure: arrays in, arrays out). The sound: guitar-like
+   strummed chords (each note a fundamental and four harmonics, a strum of staggered attacks every beat, a decay), a
+   bass note, white noise 30 dB down, a silent lead-in where a case asks; the chord voicings are written out here
+   (VOICING), not taken from the code under test. The truth is the synthesis's own chord starts.
+
+   WHAT IS PROVED: chord names to notes (major, minor, 7ths, sus, dim, aug, add, power, slash bass; 2,000 generated
+   names QS_CHORD_RE takes never throw and give a unit template); a right chart is placed (each chord within 0.5 s of
+   its start), with a confidence over TQL_MIN_CONF, on even and uneven chord lengths, after a silent lead-in (the first
+   chord not pulled to 0), at 32, 44.1 and 48 kHz and in stereo; repeats in a row get their own starts, shared evenly,
+   strictly increasing; the times obey quickSongCheck's rules (one per chord name, never going back, inside the
+   recording); a WRONG chart (another song's chords, the same chords shuffled, one chord on another chord) is refused
+   (confidence under TQL_MIN_CONF); a chart missing its intro is still placed; a chart with more chords than the
+   recording has room for, silence, no chords: no times, no throw; the features in pieces equal the features in one
+   run; the same input gives the same answer; a 6-minute recording's time in Node (printed). */
+import { readFileSync } from 'node:fs';
+import { join, resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const FILE = 'teacher-quicksong-listen.js';
+
+/* ── the synthesizer (shared with tools/quick-song-console-sim.mjs and tools/quick-song-console-shots.mjs) ── */
+/* MIDI notes of each chord as a guitar plays it (low to high). Written out by hand: never the code under test. */
+export const VOICING = {
+  G: [43, 47, 50, 55, 59, 67], C: [48, 52, 55, 60, 64], D: [50, 57, 62, 66], Em: [40, 47, 52, 55, 59, 64],
+  Am: [45, 52, 57, 60, 64], F: [41, 48, 53, 57, 60, 65], 'D/F#': [42, 50, 57, 62, 66], Bm: [47, 54, 59, 62, 66],
+  A: [45, 52, 57, 61, 64], E: [40, 47, 52, 56, 59, 64], Dm: [50, 57, 62, 65], A5: [45, 52, 57], E5: [40, 47, 52],
+  D7: [50, 57, 60, 66], Cmaj7: [48, 52, 55, 59, 64], Bb: [46, 53, 58, 62, 65], Eb: [51, 55, 58, 63, 67],
+};
+/* One period of a plucked-string-like wave: a fundamental and four harmonics (1, 1/2, 1/3, 1/4, 1/5). */
+const WT = 4096, WAVE = Float64Array.from({ length: WT }, (_, i) => { const w = 2 * Math.PI * i / WT; return Math.sin(w) + 0.5 * Math.sin(2 * w) + 0.33 * Math.sin(3 * w) + 0.25 * Math.sin(4 * w) + 0.2 * Math.sin(5 * w); });
+function rand(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+/* chords: [[name, seconds], ...]. → { chans: [Float32Array] (one, or two for stereo), fs, starts: [seconds], sec }. */
+export function synth(chords, o = {}){
+  const fs = o.fs || 22050, lead = o.lead || 0, tail = o.tail == null ? 1 : o.tail, beat = o.beat || 0.5, r = rand(o.seed || 7);
+  const total = lead + chords.reduce((a, c) => a + c[1], 0) + tail, n = Math.round(total * fs), x = new Float32Array(n);
+  const starts = [];
+  let at = lead;
+  for(const [name, len] of chords){
+    starts.push(at);
+    const notes = VOICING[name];
+    if(!notes) throw new Error('no voicing for ' + name);
+    for(let b = at; b < at + len - 1e-9; b += beat){
+      const end = Math.min(at + len, b + beat);
+      notes.forEach((m, k) => {
+        const f = 440 * Math.pow(2, (m - 69) / 12), t0 = b + 0.012 * k, i0 = Math.round(t0 * fs), i1 = Math.min(n, Math.round(end * fs));
+        const amp = (k === 0 ? 0.16 : 0.1) * (0.85 + 0.3 * r()), inc = f / fs * WT, att = Math.round(0.005 * fs), dec = Math.exp(-1 / (0.6 * fs));
+        let ph = 0, env = 1;
+        for(let i = i0; i < i1; i++){
+          const j = i - i0;
+          x[i] += amp * (j < att ? j / att : 1) * env * WAVE[ph | 0];
+          env *= dec; ph += inc; if(ph >= WT) ph -= WT;
+        }
+      });
+    }
+    at += len;
+  }
+  const noise = o.noise == null ? 0.004 : o.noise;
+  for(let i = 0; i < n; i++) x[i] += noise * (r() * 2 - 1);
+  if(o.silent) x.fill(0);
+  if(o.stereo){ const y = new Float32Array(n); for(let i = 0; i < n; i++) y[i] = x[i] * 0.8; return { chans: [x, y], fs, starts, sec: n / fs }; }
+  return { chans: [x], fs, starts, sec: n / fs };
+}
+/* 16-bit stereo WAV bytes of a synth() result (the shots tool hands it to ffmpeg to make an mp3). */
+export function wavOf(s){
+  const n = s.chans[0].length, b = Buffer.alloc(44 + n * 4);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n * 4, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22);
+  b.writeUInt32LE(s.fs, 24); b.writeUInt32LE(s.fs * 4, 28); b.writeUInt16LE(4, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 4, 40);
+  for(let i = 0; i < n; i++){ for(let c = 0; c < 2; c++){ const v = Math.max(-1, Math.min(1, (s.chans[c] || s.chans[0])[i])); b.writeInt16LE(Math.round(v * 32767), 44 + i * 4 + c * 2); } }
+  return b;
+}
+/* A progression repeated to `sec` seconds, each chord `each` beats of `beat` seconds (or a list of lengths). */
+export function song(names, reps, lens, beat = 0.5){
+  const out = [];
+  for(let r = 0; r < reps; r++) names.forEach((n, i) => out.push([n, (Array.isArray(lens) ? lens[(r * names.length + i) % lens.length] : lens) * beat]));
+  return out;
+}
+
+/* ── the code ── */
+function load(src){
+  const box = { Math, Float32Array, Float64Array, Uint8Array, Uint32Array, Int32Array, Map, Set, Array, Object, Number, String, JSON };
+  vm.createContext(box);
+  vm.runInContext(src, box, { filename: FILE });
+  Object.assign(box, vm.runInContext('({ TQL_STEP, TQL_MIN_CONF, TQL_MIN_STEPS, TQS_MARK_DEFAULT })', box));
+  return box;
+}
+const QS_CHORD_RE = /^[A-G](#|b)?(maj|min|m|dim|aug|sus|add|\+|°|ø|[0-9])*(\/[A-G](#|b)?)?$/;
+
+function runCases(src){
+  const L = load(src);
+  const out = [];
+  const ok = (c, name) => { out.push({ ok: !!c, name }); return !!c; };
+  const pcs = name => { const p = L.tqlParse(name); return p ? [...new Set(p.tones.map(([iv]) => (p.root + iv) % 12))].sort((a, b) => a - b).join(',') + (p.bass !== p.root ? '/' + p.bass : '') : 'null'; };
+  /* times against the truth: how many chord starts within `tol` seconds */
+  const near = (times, starts, tol = 0.5) => times ? times.filter((t, i) => Math.abs(t - starts[i]) <= tol).length : 0;
+  const rules = (times, tokens, sec) => !!times && times.length === tokens.length && times.every((t, i) => Number.isFinite(t) && t >= 0 && t <= sec && (!i || t >= times[i - 1]));
+  const strictly = times => !!times && times.every((t, i) => !i || t > times[i - 1]);
+  const place = (s, tokens) => L.tqlPlace(L.tqlFeatures(s.chans, s.fs), tokens);
+
+  /* 1. chord names → notes */
+  const want = { C: '0,4,7', Am: '0,4,9', A5: '4,9', 'D/F#': '2,6,9/6', Cmaj7: '0,4,7,11', Bdim: '2,5,11', Dsus4: '2,7,9', Asus2: '4,9,11', E7: '2,4,8,11',
+    Cadd9: '0,2,4,7', 'C+': '0,4,8', Caug: '0,4,8', 'C°7': '0,3,6,9', Bø7: '2,5,9,11', Am7: '0,4,7,9', F6: '0,2,5,9', Bbmaj9: '0,2,5,9,10', Ebm: '3,6,10', 'G/B': '2,7,11/11',
+    Cmaj: '0,4,7', Amin: '0,4,9', C9: '0,2,4,7,10', A7sus4: '2,4,7,9', 'F#m7': '1,4,6,9', Gm11: '0,2,5,7,10', C13: '0,4,7,9,10', Csus: '0,5,7', 'Db/Ab': '1,5,8/8' };
+  const got = Object.entries(want).map(([n, w]) => [n, pcs(n), w]).filter(([, g, w]) => g !== w);
+  ok(!got.length, `${Object.keys(want).length} chord names give their notes (major, minor, 7ths, sus, dim, half-dim, aug, add, 6, 9, 11, 13, power, slash bass)${got.length ? ': ✗ ' + got.map(g => g.join(' → ') ).join('; ') : ''}`);
+  {
+    const r = rand(99), parts = ['', 'm', 'maj', 'min', 'dim', 'aug', 'sus', 'add', '+', '°', 'ø', '2', '4', '5', '6', '7', '9', '11', '13'];
+    let n = 0, bad = [];
+    for(let i = 0; i < 2000; i++){
+      let name = 'ABCDEFG'[Math.floor(r() * 7)] + ['', '#', 'b'][Math.floor(r() * 3)];
+      for(let k = Math.floor(r() * 4); k > 0; k--) name += parts[Math.floor(r() * parts.length)];
+      if(r() < 0.3) name += '/' + 'ABCDEFG'[Math.floor(r() * 7)] + ['', '#', 'b'][Math.floor(r() * 3)];
+      if(!QS_CHORD_RE.test(name)) continue;
+      n++;
+      try { const t = L.tqlTemplate(name); const len = Math.sqrt(t.reduce((a, v) => a + v * v, 0)); if(!(Math.abs(len - 1) < 1e-9) || t.some(v => !Number.isFinite(v) || v < 0)) bad.push(name); } catch(e){ bad.push(name + ' threw'); }
+    }
+    ok(n > 1500 && !bad.length, `${n} generated chord names QS_CHORD_RE takes: each a unit 12-note template, none throws${bad.length ? ': ✗ ' + bad.slice(0, 4).join(', ') : ''}`);
+    ok(L.tqlTemplate('H') === null && L.tqlParse('') === null && L.tqlTemplate('xyz') === null, 'a name with no root gives no template (never throws)');
+  }
+
+  /* 2. a right chart, even lengths (G D Em C, 4 beats each, 8 times) */
+  const prog = ['G', 'D', 'Em', 'C'];
+  {
+    const s = synth(song(prog, 8, 4), { seed: 1 }), tokens = song(prog, 8, 4).map(c => c[0]);
+    const res = place(s, tokens);
+    const nr = near(res.times, s.starts);
+    ok(res.ok && res.conf >= L.TQL_MIN_CONF && nr >= tokens.length - 1, `a right chart, even lengths: ${nr} of ${tokens.length} chords within 0.5 s of their start; confidence ${res.conf} (at least ${L.TQL_MIN_CONF})`);
+    ok(rules(res.times, tokens, s.sec) && strictly(res.times), `its times obey quickSongCheck's rules (one per chord name, ${res.times ? res.times.length : 0}; never going back; inside the ${s.sec.toFixed(1)} s recording) and go strictly up`);
+    const again = place(s, tokens);
+    ok(JSON.stringify(again) === JSON.stringify(res), 'the same recording and chart twice: the same times and the same confidence (the shuffles are seeded)');
+  }
+  /* 3. uneven lengths (1 to 10 beats) */
+  {
+    const lens = [2, 8, 3, 6, 1.5, 10, 4, 2, 5, 3, 7, 2];
+    const ch = song(['G', 'C', 'D', 'Em', 'Am', 'F', 'C', 'G', 'D', 'Bm', 'Em', 'D'], 2, lens), tokens = ch.map(c => c[0]);
+    const s = synth(ch, { seed: 2 }), res = place(s, tokens), nr = near(res.times, s.starts);
+    ok(res.ok && nr >= tokens.length - 2, `uneven lengths (0.75 s to 5 s): ${nr} of ${tokens.length} chords within 0.5 s; confidence ${res.conf}`);
+  }
+  /* 4. a silent lead-in (6 s): the first chord is placed where it starts, not at 0 */
+  {
+    const ch = song(prog, 6, 4), tokens = ch.map(c => c[0]), s = synth(ch, { seed: 3, lead: 6 }), res = place(s, tokens);
+    ok(res.ok && res.times && Math.abs(res.times[0] - 6) <= 0.5 && near(res.times, s.starts) >= tokens.length - 1,
+      `a 6 s silent lead-in: the first chord at ${res.times ? res.times[0] : '-'} s (truth 6 s); ${near(res.times, s.starts)} of ${tokens.length} within 0.5 s`);
+  }
+  /* 5. repeats in a row: "G G C C D D G G" with each name its own start, shared evenly */
+  {
+    const ch = song(['G', 'G', 'C', 'C', 'D', 'D', 'G', 'G'], 4, 4), tokens = ch.map(c => c[0]), s = synth(ch, { seed: 4 });
+    const res = place(s, tokens), nr = near(res.times, s.starts, 0.6);
+    ok(rules(res.times, tokens, s.sec) && strictly(res.times) && nr >= tokens.length - 2,
+      `repeats in a row (G G C C D D G G, 4 times): one start per chord name (${res.times ? res.times.length : 0} of ${tokens.length}), strictly increasing, ${nr} within 0.6 s (the repeat's start shared evenly)`);
+    const merged = song(['G', 'C', 'D', 'G'], 4, 8), s2 = synth(merged, { seed: 4 });
+    const r2 = place(s2, merged.map(c => c[0]));
+    ok(res.times && r2.times && res.times.filter((t, i) => i % 2 === 0).every((t, i) => Math.abs(t - r2.times[i]) <= 0.5), 'the first of each repeated pair starts where the chord itself starts (as a chart that writes it once)');
+  }
+  /* 6. wrong charts: another song's chords; the same chords shuffled; one chord on another chord */
+  {
+    const ch = song(prog, 8, 4), s = synth(ch, { seed: 5 }), feat = L.tqlFeatures(s.chans, s.fs);
+    const other = song(['Am', 'F', 'C', 'G'], 8, 4).map(c => c[0]).map(n => ({ Am: 'Bb', F: 'Eb', C: 'F', G: 'Dm' })[n]);
+    const r1 = L.tqlPlace(feat, other);
+    ok(!r1.ok && r1.conf < L.TQL_MIN_CONF, `another song's chart (Bb Eb F Dm on a song in G): refused, confidence ${r1.conf} (under ${L.TQL_MIN_CONF})`);
+    const r = rand(17), sh = ch.map(c => c[0]);
+    for(let i = sh.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [sh[i], sh[j]] = [sh[j], sh[i]]; }
+    const r2 = L.tqlPlace(feat, sh);
+    ok(!r2.ok && r2.conf < L.TQL_MIN_CONF, `the same 32 chord names in a shuffled order: refused, confidence ${r2.conf}`);
+    const one = synth([['A', 20]], { seed: 6 }), r3 = place(one, ['Eb']), r4 = place(one, ['A']);
+    ok(!r3.ok && r4.ok, `a one-chord chart: Eb on a recording of A refused (${r3.conf}); A on it kept (${r4.conf})`);
+    const r5 = L.tqlPlace(feat, song(['Am', 'F', 'C', 'G'], 8, 4).map(c => c[0]));
+    ok(!r5.ok, `a chart of the right key but another song (Am F C G on G D Em C): refused, confidence ${r5.conf}`);
+  }
+  /* 7. a chart missing its intro (the first 4 chords, a different riff, left out): still placed */
+  {
+    const ch = [...song(['Am', 'F'], 2, 4), ...song(prog, 6, 4)], tokens = ch.map(c => c[0]).slice(4), s = synth(ch, { seed: 8 });
+    const res = place(s, tokens), nr = near(res.times, s.starts.slice(4));
+    ok(res.ok && nr >= tokens.length - 6, `a chart without its intro: still placed (confidence ${res.conf}); ${nr} of ${tokens.length} chords within 0.5 s (the intro's 8 s is marked with the verse's first chords)`);
+  }
+  /* 8. no times: more chords than room, silence, no chords */
+  {
+    const s = synth(song(prog, 2, 4), { seed: 9 }), feat = L.tqlFeatures(s.chans, s.fs), many = Array.from({ length: Math.ceil(feat.N / 2) + 3 }, (_, i) => prog[i % 4]);
+    const r1 = L.tqlPlace(feat, many);
+    ok(r1.times === null && !r1.ok && r1.why === 'too short', `${many.length} chords for ${feat.N} steps (${(feat.N * L.TQL_STEP).toFixed(1)} s, half a second each at least): no times ("${r1.why}")`);
+    const quiet = synth(song(prog, 4, 4), { silent: true }), r2 = place(quiet, song(prog, 4, 4).map(c => c[0]));
+    ok(!r2.ok && r2.conf === 0, `a silent recording: no times kept (confidence ${r2.conf}), nothing thrown`);
+    const r3 = L.tqlPlace(feat, []), r4 = L.tqlPlace(null, ['G']);
+    ok(r3.times === null && r3.why === 'no chords' && r4.times === null, 'no chord names, or no features: no times, nothing thrown');
+  }
+  /* 9. the features: in pieces = in one run; sample rates; stereo */
+  {
+    const s = synth(song(prog, 3, 4), { seed: 10, fs: 44100 });
+    const a = L.tqlFeatures(s.chans, s.fs), job = L.tqlFeatJob(s.chans, s.fs);
+    let pieces = 0, prog0 = job.progress(), rising = true, last = 0;
+    while(!job.run(7)){ pieces++; const p = job.progress(); if(p < last) rising = false; last = p; if(pieces > 100000) break; }
+    const b = job.result();
+    ok(b && a.N === b.N && a.X.every((v, i) => v === b.X[i]) && pieces > 10 && prog0 === 0 && rising && job.progress() === 1,
+      `the features in ${pieces + 1} pieces of 7 equal the features in one run (${a.N} steps x 12); progress goes 0 to 1`);
+    const ch = song(prog, 6, 4), tokens = ch.map(c => c[0]);
+    const per = [32000, 44100, 48000].map(fs => { const t = synth(ch, { seed: 11, fs }); return { fs, res: place(t, tokens), starts: t.starts }; });
+    ok(per.every(p => p.res.ok && near(p.res.times, p.starts) >= tokens.length - 1) && per[0].res.times.every((t, i) => Math.abs(t - per[1].res.times[i]) <= 0.25 && Math.abs(t - per[2].res.times[i]) <= 0.25),
+      `the builder's three rates (32, 44.1, 48 kHz): each placed (${per.map(p => near(p.res.times, p.starts)).join(', ')} of ${tokens.length}), the same times within a step`);
+    const st = synth(ch, { seed: 11, stereo: true }), mono = synth(ch, { seed: 11 });
+    const rs = place(st, tokens), rm = place(mono, tokens);
+    ok(rs.ok && JSON.stringify(rs.times) === JSON.stringify(rm.times), 'stereo: the same times as mono');
+  }
+  /* 10. the switch's default (checks.mjs pins it too) */
+  ok(L.TQS_MARK_DEFAULT === true, `"Mark the chords as the song plays" is on by default (TQS_MARK_DEFAULT ${L.TQS_MARK_DEFAULT})`);
+  return { out, L };
+}
+
+/* Broken copies of the code: each must turn at least one case red. */
+const BREAKS = [
+  ['the order not tested (confidence = fit alone)', 'const conf = order * fit;', 'const conf = fit;'],
+  ['every placement kept, whatever its confidence', 'ok: c >= TQL_MIN_CONF', 'ok: true'],
+  ['repeats in a row all start together', 'times[k++] = Math.round((a + (b - a) * r / n) * 100) / 100;', 'times[k++] = Math.round(a * 100) / 100;'],
+  ['no minimum length for a chord', 'const M = o.minSteps || TQL_MIN_STEPS', 'const M = 1'],
+  ['no silence allowed before the first chord', '    D2[0] = D[0];\n', '    D2[0] = NEG;\n'],
+  ['the slash bass ignored', 'return { root, bass: bassPc == null ? root : bassPc, tones };', 'return { root, bass: root, tones };'],
+  ['a minor chord heard as major', "if(t === 'm' || t === 'min'){ if(!i) third = 3; }", "if(t === 'm' || t === 'min'){ if(!i) third = 4; }"],
+  ['frame times on the wrong rate', 'const at = (f * hop + nfft / 2) / rate, kk', 'const at = (f * hop + nfft / 2) / fs, kk'],
+  ['run(n) does not stop after n pieces', '        if(f < frames){ frame(); left--; continue; }', '        if(f < frames){ frame(); continue; }'],
+  ['the switch off by default', 'const TQS_MARK_DEFAULT = true;', 'const TQS_MARK_DEFAULT = false;'],
+  ['a seventh left out', "else if(n === 7) extra.push(seventh());", "else if(n === 7) void 0;"],
+];
+
+function main(){
+  const args = process.argv.slice(2);
+  const src = readFileSync(join(ROOT, FILE), 'utf8');
+  const t0 = Date.now();
+  let res;
+  try { res = runCases(src); }
+  catch(e){ console.log('quick-song-listen-sim: the code would not run: ' + (e && e.stack || e)); return 1; }
+  for(const r of res.out) console.log(`  ${r.ok ? '✓' : '✗'} ${r.name}`);
+  /* the time of a 6-minute recording, printed (not a case: machines differ) */
+  {
+    const L = res.L, ch = song(['G', 'D', 'Em', 'C', 'Am', 'F', 'C', 'G'], 45, 2), s = synth(ch, { seed: 12, fs: 44100 });
+    const a = Date.now(), feat = L.tqlFeatures(s.chans, s.fs), b = Date.now(), p = L.tqlPlace(feat, ch.map(c => c[0])), c = Date.now();
+    console.log(`  · a ${(s.sec / 60).toFixed(1)}-minute recording at 44.1 kHz, ${ch.length} chord names: features ${((b - a) / 1000).toFixed(2)} s, placement with its shuffles ${((c - b) / 1000).toFixed(2)} s in Node (confidence ${p.conf})`);
+  }
+  const fails = res.out.filter(r => !r.ok).length;
+  console.log(`quick-song-listen-sim: ${res.out.length} cases, ${fails} failed (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+  let missed = 0;
+  if(args.includes('--breaks')){
+    console.log('\n== broken copies of ' + FILE + ' (each must turn at least one case red)');
+    for(const [name, from, to] of BREAKS){
+      const n = src.split(from).length - 1;
+      if(n !== 1){ console.log(`  ✗ ${name}: its text is in ${FILE} ${n} times (must be once)`); missed++; continue; }
+      let red = null;
+      try { red = runCases(src.replace(from, () => to)).out.find(r => !r.ok); } catch(e){ red = { name: 'threw: ' + String(e && e.message || e).slice(0, 80) }; }
+      if(red) console.log(`  ✓ caught: ${name} — ${red.name.slice(0, 100)}`); else { console.log(`  ✗ NOT caught: ${name}`); missed++; }
+    }
+    console.log(`${missed ? '✗' : '✓'} ${BREAKS.length - missed} of ${BREAKS.length} breaks caught`);
+  }
+  return fails || missed ? 1 : 0;
+}
+if(resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)) process.exitCode = main();

@@ -1786,6 +1786,12 @@ body.rail-collapsed .rail-tools .tool-popup{
 .sb-root .tqs-rec .sb-drop{margin-top:var(--sp-6)}
 .sb-root .tqs-recflag{margin-top:var(--sp-8)}
 .sb-root .tqs-pvh{margin:var(--sp-4) 0 0}
+.sb-root .tqs-mark{margin:var(--sp-4) 0 0;min-width:0}
+.sb-root .tqs-mark[hidden]{display:none}
+.sb-root .tqs-markrow{display:inline-flex;align-items:center;gap:var(--sp-8);font-weight:600;cursor:pointer}
+.sb-root .tqs-markrow input{width:18px;height:18px;margin:0;cursor:pointer;accent-color:var(--purple-accent)}
+.sb-root .tqs-markrow input:disabled{cursor:default}
+.sb-root .tqs-markrow:has(input:disabled){color:var(--text2);cursor:default}
 .sb-root .tqs-pv{border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg);padding:0 var(--sp-12) var(--sp-8);max-height:calc(100vh / var(--site-fill,1) - 190px);min-height:120px;overflow:auto;min-width:0}
 .sb-root .tqs-pv .sb-pv-title{margin-top:var(--sp-10)}
 .sb-root .tqs-pv-empty{padding:var(--sp-12) 0}
