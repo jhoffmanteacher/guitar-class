@@ -74,7 +74,9 @@ function tqsBlank(id){
     pubVer: 0, mine: new Set(), done: '', recNote: '', recBad: false, textNote: '', pdfReading: false, moved: false, touched: false,
     /* the chord timing (teacher-quicksong-listen.js): the switch, the placement, its timer and generation, the features
        job, Publish waiting for a placement */
-    markOn: TQS_MARK_DEFAULT, lis: null, lisGen: 0, lisTimer: 0, featJob: null, pubWait: false, lisWake: null };
+    markOn: TQS_MARK_DEFAULT, lis: null, lisGen: 0, lisTimer: 0, featJob: null, pubWait: false, lisWake: null,
+    /* the chords guessed by listening (the button's state), and the line about the last files dropped on the page */
+    guess: null, dropNote: '' };
 }
 /* A fresh 'sb-' id that no published song or builder draft has. */
 function tqsNewId(){
@@ -219,6 +221,7 @@ function tqsPageHtml(){
     + (tqs.recNote ? (tqs.recBad ? `<div class="sb-flag red tqs-recflag"><span class="fi">!</span><div class="sb-flag-body">${escHtml(tqs.recNote)}</div></div>` : `<div class="tqs-note" role="status">${escHtml(tqs.recNote)}</div>`) : '')
     + why('rec') + `</div>`
     + tqsWordsHtml()
+    + tqsGuessHtml()
     + tqsMarkHtml(doc)
     + `<div class="sb-h tqs-pvh">Preview: what students see</div><div class="tqs-pv" data-tqs-pvslot>${tqsPvEmptyHtml(doc)}</div>`
     + why('general')
@@ -248,6 +251,7 @@ function tqsRefresh(){
   const h = document.querySelector('[data-tqs-head]'); if(h) h.textContent = doc.title || 'New quick song';
   const ha = document.querySelector('[data-tqs-headartist]'); if(ha) ha.textContent = doc.artist;
   tqsMarkRefresh();
+  tqsGuessShow();
   tqsPvSoon();
 }
 
@@ -378,6 +382,7 @@ function tqsAct(act, b){
   if(act === 'tqs-rec-remove'){ tqsRecRemove(); return true; }
   if(act === 'tqs-reload'){ tqsReload(); return true; }
   if(act.startsWith('tqs-words-')) return tqsWordsAct(act);
+  if(act.startsWith('tqs-guess-')) return tqsGuessAct(act);
   return false;
 }
 /* A new quick song (empty, or with a title: a song request's). */
@@ -429,6 +434,7 @@ function tqsRecRemove(){
   tqs.rec = null; tqs.done = '';
   tqs.recBad = false;
   tqsWordsStop(tqs);
+  tqs.guess = null;
   tqs.recNote = tqs.listed ? 'The recording is taken off this page. Publish takes it off the song, and then deletes it.' : 'The recording is taken off this page.';
   tqsListenWake(tqs);
   teacherSbPaint();
@@ -512,6 +518,7 @@ async function tqsPickMp3(file){
   if(!(file.size > 0) || file.size > SB_MAX_SRC_BYTES){ me.recNote = `That file is ${file.size > 0 ? sbMb(file.size) : 'empty'}; a 6-minute mp3 is far smaller. Nothing was read.`; teacherSbPaint(); return; }
   tqsPvStop(false);
   tqsWordsStop(me);
+  me.guess = null;
   sbBusy = 'level'; sbOpGen++; me.recNote = ''; me.recBad = false; sbNote = ''; sbProgress = 'Reading the mp3…';
   tqsListenWake(me);
   teacherSbPaint();

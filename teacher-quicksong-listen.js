@@ -419,6 +419,148 @@ function tqlPlace(feat, tokens, opts){
   return { times, end, conf: c, ok: c >= TQL_MIN_CONF, why: '', order: Math.round(order * 1000) / 1000, fit: Math.round(fit * 1000) / 1000 };
 }
 
+/* ── The FREE guess: chords by listening, no chart given (Jonathan, 2026-12-10: "it is forcing me to put a chord chart") ──
+   A port of the research's no-chart-guess.py (2026-12-10: Las Noches' Bm C#m D C#m loop; 77% of bars on five band
+   tracks) on this file's own 0.25 s grid: each step's 12-note vector (tqlNormRows) scored against the 24 major and minor
+   triads (tqlTemplate's shape, bass note included, centred and made unit length as the research's templates are); a
+   Viterbi pass where changing chord costs TQL_GUESS_PEN, so a chord holds; a silent step (the gate cleared it) has no
+   chord; then the same chords in a row merged, and blips under TQL_GUESS_MIN_SEC dropped (a short silence inside a
+   chord is that chord; a short chord joins its neighbour). The research found beats first; this grid has none, so the
+   penalty is per step: tools/quick-song-listen-report.mjs --guess measures it on the site's public tracks.
+   feat: tqlFeatJob's result. → [{ start, end, name }] in seconds, in order, never overlapping; [] for silence. */
+const TQL_GUESS_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B', 'Cm', 'C#m', 'Dm', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'Bbm', 'Bm'];
+const TQL_GUESS_PEN = 0.7;             // what changing chord costs, in step scores (each step scores -1..1)
+const TQL_GUESS_MIN_SEC = 1;           // a chord or a silence shorter than this is a blip
+function tqlGuess(feat, opts){
+  const o = opts || {}, pen = o.pen == null ? TQL_GUESS_PEN : o.pen, minSteps = Math.round((o.minSec == null ? TQL_GUESS_MIN_SEC : o.minSec) / TQL_STEP);
+  if(!feat || !(feat.N > 0)) return [];
+  const N = feat.N, Xn = tqlNormRows(feat), K = TQL_GUESS_NAMES.length;
+  const T = TQL_GUESS_NAMES.map(name => {
+    const t = tqlTemplate(name);
+    let m = 0, n = 0;
+    for(let i = 0; i < 12; i++) m += t[i] / 12;
+    const c = Float64Array.from(t, v => v - m);
+    for(let i = 0; i < 12; i++) n += c[i] * c[i];
+    n = Math.sqrt(n) || 1;
+    return c.map(v => v / n);
+  });
+  const silent = new Uint8Array(N);
+  let D = new Float64Array(K), D2 = new Float64Array(K);
+  const back = new Uint8Array(N * K), sc = new Float64Array(K);
+  for(let t = 0; t < N; t++){
+    let any = false;
+    for(let i = 0; i < 12; i++) if(Xn[t * 12 + i] !== 0){ any = true; break; }
+    silent[t] = any ? 0 : 1;
+    for(let c = 0; c < K; c++){ let s = 0; if(any) for(let i = 0; i < 12; i++) s += Xn[t * 12 + i] * T[c][i]; sc[c] = s; }
+    if(!t){ D.set(sc); continue; }
+    let best = 0;
+    for(let c = 1; c < K; c++) if(D[c] > D[best]) best = c;
+    for(let c = 0; c < K; c++){
+      const stay = D[c], sw = D[best] - pen;
+      if(stay >= sw){ D2[c] = stay + sc[c]; back[t * K + c] = c; } else { D2[c] = sw + sc[c]; back[t * K + c] = best; }
+    }
+    const tmp = D; D = D2; D2 = tmp;
+  }
+  const path = new Uint8Array(N);
+  let c = 0;
+  for(let k = 1; k < K; k++) if(D[k] > D[c]) c = k;
+  for(let t = N - 1; t >= 0; t--){ path[t] = c; c = back[t * K + c]; }
+  /* runs of one chord (or of silence: -1), in steps */
+  let segs = [];
+  for(let t = 0; t < N; t++){
+    const v = silent[t] ? -1 : path[t], last = segs[segs.length - 1];
+    if(last && last.v === v) last.b = t + 1; else segs.push({ v, a: t, b: t + 1 });
+  }
+  const join = s => { const out = []; for(const g of s){ const l = out[out.length - 1]; if(l && l.v === g.v) l.b = g.b; else out.push(g); } return out; };
+  /* blips, shortest first: a silence between two chords goes to the chord before it; a chord to the chord before it,
+     else the one after it, else to silence */
+  for(;;){
+    let k = -1;
+    segs.forEach((g, i) => {
+      const p = segs[i - 1], q = segs[i + 1];
+      if(g.b - g.a < minSteps && (g.v >= 0 || (p && q && p.v >= 0 && q.v >= 0)) && (k < 0 || g.b - g.a < segs[k].b - segs[k].a)) k = i;
+    });
+    if(k < 0) break;
+    const p = segs[k - 1], q = segs[k + 1];
+    segs[k].v = p && p.v >= 0 ? p.v : q && q.v >= 0 ? q.v : -1;
+    segs = join(segs);
+  }
+  const r2 = x => Math.round(x * 100) / 100;
+  return segs.filter(g => g.v >= 0).map(g => ({ start: r2(g.a * TQL_STEP), end: r2(g.b * TQL_STEP), name: TQL_GUESS_NAMES[g.v] }));
+}
+
+/* ── The guess written as a chart (the page's "Write the words" and "Guess the chords" put it in the box) ──
+   tqlChordsOverWords(lines, guess): the words heard (lines: [{ text, start, end }], a blank line { text: '' }; end may be
+   missing: then the next line's start, at most TQL_SUNG_SEC a word and TQL_SUNG_PAD after the start, as lyrics/shape.js
+   reckons it) with a chord row over each line, the rule the lead used on Las Noches (join.py, 2026-12-10): the chord
+   sounding at the line's start at column 0; each change inside the line at the same share of the line's characters as
+   of its time, moved on to the next word's start (else the last word's), a later one at the same place winning; and for
+   a stretch of TQL_GUESS_GAP_SEC or more with no words (the intro, an instrumental, the outro) rows of chord names alone,
+   TQL_GUESS_ROW a row, between blank lines. A line heard with no start gets no row.
+   tqlChordsOnly(guess): rows of chord names alone, TQL_GUESS_ROW a row, a blank line where the music stops for
+   TQL_GUESS_GAP_SEC or more. Both → text ('' for an empty guess and no words). */
+const TQL_GUESS_ROW = 4, TQL_GUESS_GAP_SEC = 2;
+const TQL_SUNG_SEC = 0.6, TQL_SUNG_PAD = 2;      // = lyrics/shape.js's LY_SUNG_SEC and LY_SUNG_PAD
+function tqlNameRows(names){
+  const out = [];
+  for(let i = 0; i < names.length; i += TQL_GUESS_ROW) out.push(names.slice(i, i + TQL_GUESS_ROW).join('   '));
+  return out;
+}
+function tqlChordsOnly(guess){
+  const g = Array.isArray(guess) ? guess : [], out = [];
+  let run = [];
+  g.forEach((c, i) => {
+    if(i && c.start - g[i - 1].end >= TQL_GUESS_GAP_SEC){ out.push(...tqlNameRows(run), ''); run = []; }
+    run.push(c.name);
+  });
+  out.push(...tqlNameRows(run));
+  return out.join('\n').replace(/\n+$/, '');
+}
+function tqlChordsOverWords(lines, guess){
+  const g = Array.isArray(guess) ? guess : [], L = Array.isArray(lines) ? lines : [], out = [];
+  const at = t => { for(const c of g) if(c.start <= t && t < c.end) return c.name; return null; };
+  const blank = () => { if(out.length && out[out.length - 1] !== '') out.push(''); };
+  let prevEnd = 0, gapOpen = false;
+  const gap = (a, b) => {
+    if(!(b - a >= TQL_GUESS_GAP_SEC)) return;
+    const names = g.filter(c => c.end > a + 0.5 && c.start < b - 0.5).map(c => c.name);
+    if(!names.length) return;
+    blank(); out.push(...tqlNameRows(names)); gapOpen = true;
+  };
+  L.forEach((l, i) => {
+    const text = String(l && l.text || '');
+    if(!text.trim()){ blank(); return; }
+    const a = l && typeof l.start === 'number' && isFinite(l.start) ? l.start : null;
+    if(a == null){ if(gapOpen){ blank(); gapOpen = false; } out.push(text); return; }
+    let next = null;
+    for(let j = i + 1; j < L.length; j++) if(L[j] && L[j].text && typeof L[j].start === 'number'){ next = L[j].start; break; }
+    const words = text.trim().split(/\s+/).length, guessEnd = Math.min(next == null ? Infinity : next, a + words * TQL_SUNG_SEC + TQL_SUNG_PAD);
+    const b = Math.max(a + 0.25, typeof l.end === 'number' && isFinite(l.end) && l.end > a ? l.end : guessEnd);
+    gap(prevEnd, a);
+    if(gapOpen){ blank(); gapOpen = false; }
+    const starts = [];
+    for(const m of text.matchAll(/\S+/g)) starts.push(m.index);
+    const marks = new Map(), first = at(a);
+    if(first) marks.set(0, first);
+    for(const c of g){
+      if(!(c.start > a && c.start < b)) continue;
+      const pos = Math.round((c.start - a) / (b - a) * text.length);
+      marks.set(starts.find(s => s >= pos) ?? starts[starts.length - 1], c.name);
+    }
+    let row = '';
+    for(const pos of [...marks.keys()].sort((x, y) => x - y)){
+      if(row.length < pos) row += ' '.repeat(pos - row.length);
+      else if(row) row += ' ';
+      row += marks.get(pos);
+    }
+    if(row) out.push(row);
+    out.push(text);
+    prevEnd = b;
+  });
+  if(g.length) gap(prevEnd, g[g.length - 1].end);
+  return out.join('\n').replace(/\n+$/, '');
+}
+
 /* ── Shorthand: a chart that says it leaves chords out (review 3, R3-1, 2026-12-10) ──
    Chord sheets on the web write a repeat instead of its chords ("Chorus x2", "Repeat chorus", "(bis)", a [Chorus]
    with nothing under it, the chords over verse 1 only). The placement cannot see that: it marks the right chord NAMES
@@ -921,4 +1063,103 @@ function tqsMarkSet(on){
   if(on) tqsListenSoon(0);
   /* off: Publish's wait for the chords ends here, and the song publishes without times */
   tqsListenWake(tqs);
+}
+
+/* ── The chords guessed by listening, with no chart (Jonathan, 2026-12-10: "it is forcing me to put a chord chart") ──
+   An mp3 alone is enough. Two ways in, both from tqlGuess on the recording's features (tqsListenFeat: those made when
+   it was levelled, else the stored copy read back once, one song download), kept per recording (rec.guess):
+     1. "Write the words by listening" (teacher-quicksong-lyrics.js) fills the box, and the box then has NO chord line:
+        a chord row goes over each line of words from the guess (tqlChordsOverWords, each line's start and end), and
+        rows of chord names alone where no words are sung (tqsWordsChords). Only while the box is as the words left it.
+     2. The button "Guess the chords by listening" (this block), drawn while the page has a recording and the box has no
+        chord line (a song with no words, or before the words): rows of chord names alone (tqlChordsOnly), TQL_GUESS_ROW
+        a row. An EMPTY box is filled; a box with text is never replaced without the question the words ask (in place of
+        its N lines, under them, or nowhere), asked again if the box changes under it.
+   Each says on the page that the chords were guessed by listening and are to be checked. The chart is then like any
+   other: stage 3 places its chords in time as usual, and Publish needs what quickSongCheck needs. Writes nothing. */
+function tqsHasChordLine(text){ return qsLines(tqsTextOf(text)).some(l => l.kind === 'chords'); }
+/* The guess for page me's recording (a promise; the same one each time for one recording). */
+function tqsGuessGet(me){
+  const rec = me && me.rec;
+  if(!rec) return Promise.reject({ why: 'there is no recording' });
+  const sha = rec.audio.sha256;
+  if(rec.guess && rec.guess.sha === sha) return rec.guess.promise;
+  const g = { sha, promise: tqsListenFeat(me, rec.audio).then(feat => tqlGuess(feat)) };
+  rec.guess = g;
+  g.promise.catch(() => { if(rec.guess === g) rec.guess = null; });
+  return g.promise;
+}
+function tqsGuessShows(){ return !!(tqs && tqs.rec && (!tqsHasChordLine(tqs.text) || (tqs.guess && tqs.guess.line))); }
+function tqsGuessHtml(){
+  if(!tqsGuessShows()) return '<div class="sb-field tqs-guess" data-tqs-guess hidden></div>';
+  const g = tqs.guess, busy = !!g && g.state === 'run', off = sbBusy || tqs.pdfReading ? ' disabled' : '';
+  const btn = tqsHasChordLine(tqs.text) ? '' : `<div class="sb-row"><button type="button" class="sb-btn small" data-sb-act="tqs-guess-go"${busy ? ' disabled' : off}>Guess the chords by listening</button></div>`;
+  return `<div class="sb-field tqs-guess" data-tqs-guess data-state="${g ? escAttr(g.state) : 'none'}"><div class="sb-h">The chords by listening <span class="tqs-opt">(optional, with no chord chart)</span></div>${btn}`
+    + `<div class="tqs-note" role="status" data-tqs-guessline${g && g.line ? '' : ' hidden'}>${g && g.line ? escHtml(g.line) : ''}</div>`
+    + (g && g.state === 'ask' ? tqsGuessAskHtml(g) : '')
+    + (btn ? `<div class="sb-hint">The page listens to the recording and writes the chords it hears, ${TQL_GUESS_ROW} a row: a first guess, major and minor chords only. Check each one against the song.</div>` : '')
+    + `</div>`;
+}
+/* The question when the box has text (the words' own, R6-4 included: the box it was drawn over is kept). */
+function tqsGuessAskHtml(g){
+  g.askedOn = String(tqs.text);
+  const lines = String(tqs.text).replace(/\s+$/, '').split('\n'), first = (lines.find(l => l.trim()) || '').trim();
+  const n = lines.length, m = g.names, s = k => k === 1 ? '' : 's';
+  return `<div class="sb-flag" data-tqs-guessask><span class="fi">?</span><div class="sb-flag-body"><b>${m} chord${s(m)} guessed. The chart box already has ${n} line${s(n)}</b> (it starts “${escHtml(first.length > 60 ? first.slice(0, 60) + '…' : first)}”). Where do the chords go?`
+    + `<div class="sb-row"><button type="button" class="sb-btn small" data-sb-act="tqs-guess-replace">In place of the box's ${n} line${s(n)} (they are replaced)</button>`
+    + `<button type="button" class="sb-btn small" data-sb-act="tqs-guess-under">Under them</button>`
+    + `<button type="button" class="sb-btn small" data-sb-act="tqs-guess-keep">Nowhere: keep the box as it is</button></div></div></div>`;
+}
+/* In place, only when it changed (tqsRefresh calls it on every key: a full paint would lose the caret). */
+function tqsGuessShow(){
+  if(typeof document === 'undefined') return;
+  const el = document.querySelector('[data-tqs-guess]');
+  if(!el) return;
+  const html = tqsGuessHtml();
+  if(el.outerHTML !== html) el.outerHTML = html;
+}
+/* tqsAct routes 'tqs-guess-*' here. */
+function tqsGuessAct(act){
+  const me = tqs, g = me && me.guess;
+  if(act === 'tqs-guess-go'){ tqsGuessGo(); return true; }
+  if(!g || g.state !== 'ask') return true;
+  if((act === 'tqs-guess-replace' || act === 'tqs-guess-under') && String(me.text) !== g.askedOn){
+    g.line = 'The chart box changed since the question was asked: here it is again, for the box as it is now.';
+    tqsGuessShow();
+    return true;
+  }
+  if(act === 'tqs-guess-replace' || act === 'tqs-guess-under') tqsGuessFill(me, g, act === 'tqs-guess-under' ? 'under' : 'replace');
+  else if(act === 'tqs-guess-keep'){ me.guess = { state: 'done', line: 'The box is as it was.' }; tqsGuessShow(); }
+  return true;
+}
+async function tqsGuessGo(){
+  const me = tqs;
+  if(!me || !me.rec || sbBusy || me.pdfReading || (me.guess && me.guess.state === 'run')) return;
+  const g = me.guess = { state: 'run', line: 'Listening to the recording for its chords…' };
+  tqsGuessShow();
+  let list = null;
+  try{ list = await tqsGuessGet(me); }
+  catch(e){
+    if(tqs === me && me.guess === g && e !== 'stop'){ g.state = 'fail'; g.line = `The chords could not be guessed (${tqsListenWhy(e)}). Press again.`; tqsGuessShow(); }
+    return;
+  }
+  if(tqs !== me || me.guess !== g) return;
+  g.text = tqlChordsOnly(list); g.names = list.length;
+  if(!list.length){ g.state = 'done'; g.line = 'No chords were heard: the recording is silent, or too quiet to tell. Nothing was put in the box.'; tqsGuessShow(); return; }
+  if(!String(me.text).trim()){ tqsGuessFill(me, g, 'replace'); return; }
+  g.state = 'ask'; g.line = '';
+  tqsGuessShow();
+}
+function tqsGuessFill(me, g, how){
+  const was = String(me.text).replace(/\s+$/, ''), under = how === 'under' && was.trim();
+  me.text = under ? was + '\n\n' + g.text : g.text;
+  me.touched = true; me.done = ''; me.textNote = '';
+  me.guess = { state: 'done', line: `${g.names} chord${g.names === 1 ? '' : 's'} guessed by listening put in the chart box${under ? ', under what was there' : ''}, ${TQL_GUESS_ROW} a row. They are a first guess: check each one against the song, and put the words under them.` };
+  if(tqs !== me) return;
+  const box = document.querySelector('[data-tqs-field="text"]');
+  if(box) box.value = me.text;
+  const note = document.querySelector('[data-tqs-textnote]'); if(note) note.remove();
+  const d = document.querySelector('[data-tqs-done]'); if(d) d.remove();
+  tqsGuessShow();
+  tqsRefresh();
 }

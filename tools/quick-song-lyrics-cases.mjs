@@ -28,6 +28,7 @@
 const ORIGIN = 'http://sim';
 const WORDS_EN = { text: 'Morning light across the kitchen floor\nCoffee cooling by the door\n\nOh, the river knows my name',
   lines: [{ text: 'Morning light across the kitchen floor', start: 4.1 }, { text: 'Coffee cooling by the door', start: 8.6 }, { text: '', start: null }, { text: 'Oh, the river knows my name', start: 21 }] };
+const WORDS_WORDS = WORDS_EN.lines.filter(l => l.text).map(l => l.text);
 
 export async function lyricsCases(x){
   const { root, world, settle, click, type, pick, ok, done, fileOf, SRC, SRC_SEC, LEVELLED, sha, TS, putCopy } = x;
@@ -100,11 +101,13 @@ export async function lyricsCases(x){
     const LEFT = [{ text: 'Thanks for watching <img src=x onerror=alert(1)>', start: 31.2, why: 'credit' }, { text: 'Gracias', start: 95, why: 'filler' }];
     L.deliver(Object.assign({ gc: 'lyrics', type: 'done', id: j.id, lang: 'en', dropped: LEFT }, WORDS_EN)); await settle(W.C);
     const at = W.run('tqs.wordsAt'), docJ = J(W.run('tqsDocOf()'));
-    ok(W.run('tqs.text') === WORDS_EN.text && W.run('tqsDocOf().song.text') === WORDS_EN.text && L.st() === 'done' && at && at.line === 0 && J(at.lines) === J(WORDS_EN.lines) && at.lang === 'en'
+    /* 2026-12-10 (Jonathan: "it is forcing me to put a chord chart"): a box with no chord line after the words gets the
+       chords guessed by listening over them, so the box holds the words' lines with chord rows among them */
+    ok(J(W.run('qsWordsLines(tqs.text)')) === J(WORDS_WORDS) && W.run('tqsHasChordLine(tqs.text)') && W.run('tqsDocOf().song.text') === W.run('tqsTextOf(tqs.text)') && L.st() === 'done' && at && at.line === 0 && J(at.lines) === J(WORDS_EN.lines) && at.lang === 'en'
       && !/"start"|4\.1|wordsAt/.test(docJ) && L.sent('took').length === 1 && L.sent('took')[0].msg.id === j.id,
-      'the words into the EMPTY box at once; each line\'s start second kept in page state only (tqs.wordsAt), not in the doc; "took" sent back');
-    ok(/3 lines of words put in the chart box \(heard in English\)\. Put the chord lines over them\./.test(L.html()) && W.run('tqs.touched') && !W.run('tqs.done'),
-      'the line says how many lines went in and to put the chord lines over them');
+      'the words into the EMPTY box at once (chord rows guessed over them); each line\'s start second kept in page state only (tqs.wordsAt), not in the doc; "took" sent back');
+    ok(/3 lines of words put in the chart box \(heard in English\), with the chords guessed by listening over them\. The chords are a first guess \(major and minor only\): check each one against the song\./.test(L.html()) && W.run('tqs.touched') && !W.run('tqs.done'),
+      'the line says how many lines went in, that the chords over them were guessed by listening, and to check them');
     /* review 6, R6-2: the lines the tab left out, listed under the result, so a real one can be typed back in */
     const left = (L.html().match(/<div class="tqs-note" data-tqs-wordsleft>([\s\S]*?)<\/div>/) || [])[1] || '';
     ok(/^Left out as likely made up by the listening \(type back any that is really sung\):<ul><li>0:31 “Thanks for watching &lt;img src=x onerror=alert\(1\)&gt;” <span class="tqs-opt">\(a made-up credit\)<\/span><\/li><li>1:35 “Gracias” <span class="tqs-opt">\(a lone word where the music is not\)<\/span><\/li><\/ul>$/.test(left)
@@ -150,7 +153,7 @@ export async function lyricsCases(x){
     click(W, 'tqs-words-under'); await settle(W.C);
     ok(W.run('tqs.text') === MORE + '\nOne more' && L.st() === 'ask' && /already has 9 lines/.test(L.html()), '"Under them" after more typing: asked again too (9 lines), the box as typed');
     click(W, 'tqs-words-replace'); await settle(W.C);
-    ok(W.run('tqs.text') === WORDS_EN.text && L.st() === 'done', 'asked again and answered on the box as it is: "In place of" replaces the 9 lines it named');
+    ok(J(W.run('qsWordsLines(tqs.text)')) === J(WORDS_WORDS) && L.st() === 'done', 'asked again and answered on the box as it is: "In place of" replaces the 9 lines it named');
     type(W, 'text', CHART);
     id = await L.start();
     L.deliver(Object.assign({ gc: 'lyrics', type: 'done', id, lang: 'en' }, WORDS_EN)); await settle(W.C);
@@ -159,7 +162,7 @@ export async function lyricsCases(x){
     id = await L.start();
     L.deliver(Object.assign({ gc: 'lyrics', type: 'done', id, lang: 'en' }, WORDS_EN)); await settle(W.C);
     click(W, 'tqs-words-replace'); await settle(W.C);
-    ok(W.run('tqs.text') === WORDS_EN.text && W.run('tqs.wordsAt.line') === 0, '"In place of": the box holds the words alone');
+    ok(J(W.run('qsWordsLines(tqs.text)')) === J(WORDS_WORDS) && W.run('tqs.wordsAt.line') === 0, '"In place of": the box holds the words alone (with the chords guessed over them)');
     type(W, 'text', CHART);
     id = await L.start();
     L.deliver({ gc: 'lyrics', type: 'done', id, text: '', lines: [], lang: 'en', dropped: [{ text: 'Thank you', start: 200, why: 'filler' }, { text: 'Subtitles by a made-up group', start: 201.5, why: 'credit' }, { text: 'na na na', start: 3, why: 'loop' }] }); await settle(W.C);

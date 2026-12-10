@@ -42,6 +42,32 @@ const TQS_WORDS_LEFT_MAX = 200, TQS_WORDS_LEFT_SHOWN = 12;
    to one a minute). An object, so the console sim can shorten them. */
 const TQS_WORDS_WAITS = { ready: 20000, hello: 250, watch: 1000, quiet: 150000 };
 let tqsWordsBound = false;
+/* Cuss words and slurs, masked in the words heard before they go in the box (Jonathan, 2026-12-10: "the word detector
+   should automatically leave out cuss words and inappropriate language in english and spanish"). Each entry is ONE
+   whole word with its endings, as a regular expression over the word in lower case with its accents taken off (ñ is
+   kept: "coño" is masked, "cono", a cone, is not). Whole words only (tqsCussMask): "class", "assume", "Scunthorpe",
+   "computadora", "disputa" and "pitón" are never touched. Left out on purpose, as everyday words in another sense:
+   hell, crap, damned, dick, cock, tit, hoe, prick, chink, coon, cum; zorra, coger, concha, polla, pito, negro, gallo,
+   huevo, perra, mamada, gonorrea. tools/quick-song-lyrics-cases.mjs runs every entry and the words that must stay. */
+const TQS_WORDS_CUSS = [
+  '(?:mother|motha|mutha|muther)?fu+c?k+(?:s|ed|er|ers|a|as|az|in|ing|ings|en|face|faces|head|heads|wit|wits|tard|tards|ery|boy|boys)?',
+  '(?:bull|horse|dip|ape|bat|chicken)?shit(?:s|e|ty|tier|tiest|ted|ting|head|heads|hole|holes|face|faces|load|loads|less|show|shows|bag|bags|stain|stains|storm|storms|ter|ters)?',
+  'bitch(?:es|y|ier|in|ing|ed|ass)?', 'son(?:of|ofa|ova)bitch(?:es)?',
+  '(?:dumb|jack|smart|bad)?ass(?:es|hole|holes|wipe|wipes|hat|hats)?', 'arse(?:s|hole|holes)?',
+  'cunts?', 'twats?', 'wank(?:er|ers|ing|ed)?', 'cocksuck(?:er|ers|ing)?', 'dickheads?', 'puss(?:y|ies)', 'bastards?',
+  'damn(?:it)?', 'dammit', 'goddam(?:n|ned|nit|mit)?', 'piss(?:ed|es|ing)?', 'whores?', 'sluts?', 'slutty',
+  'nigg(?:a|as|az|er|ers|ah|uh)', 'fag(?:s|got|gots|gy)?', 'dykes?', 'retard(?:s|ed)?', 'spics?', 'kikes?', 'wetbacks?',
+  'beaners?', 'trann(?:y|ies)',
+  'put(?:a|as|o|os|ita|itas|ito|itos|azo|azos|ada|adas|ear|eo|ero|eros)', '(?:hijue|hijoe|hijode|jue)putas?',
+  'pendej(?:o|os|a|as|ada|adas|ete|etes|azo|ear|eando)',
+  'ching(?:a|as|o|os|ar|ue|uen|ues|ado|ada|ados|adas|adera|aderas|on|ona|ones|onas|aste|ando|amos|ate|ao|azo|azos|uita|uitas)',
+  'cabr(?:on|ona|ones|onas|onazo|onazos)', 'jod(?:er|ido|ida|idos|idas|ete|anse|an|a|as|e|es|o|iendo|amos)',
+  'mierd(?:a|as|ita|itas|oso|osa|osos|osas)', 'coños?', 'verg(?:a|as|azo|azos|uiza)', 'cul(?:o|os|ero|eros|era|eras|eado)',
+  'maric(?:on|ones|ona|onas|a|as)', 'carajos?', 'pinches?', 'gilipollas', 'cojon(?:es|udo|uda|udos|udas)?',
+  'malparid(?:o|a|os|as)', 'mamahuevos?', 'jot(?:o|os)', 'sudacas?',
+];
+const TQS_WORDS_CUSS_RE = new RegExp('^(?:' + TQS_WORDS_CUSS.join('|') + ')$');
+const TQS_WORDS_MASK = '***';
 
 /* ── Drawn under the recording (tqsPageHtml) ── */
 function tqsWordsHtml(){
@@ -56,6 +82,7 @@ function tqsWordsHtml(){
     + `<div class="tqs-note" role="status" data-tqs-wordsline${w && w.line ? '' : ' hidden'}>${w && w.line ? escHtml(w.line) : ''}</div>`
     + (w && w.state === 'ask' ? tqsWordsAskHtml(w) : '')
     + (w && w.dropped && w.dropped.length && (w.state === 'ask' || w.state === 'done') ? tqsWordsLeftHtml(w.dropped) : '')
+    + (w && w.masked && w.masked.length && (w.state === 'ask' || w.state === 'done') ? tqsWordsMaskedHtml(w.masked) : '')
     + `<div class="sb-hint">A first draft by listening: expect wrong words, and read it against the song. The chords still go on a line above the words.</div>`
     + `<div class="sb-hint">The recording stays on this computer; only the model is downloaded (about 1.6 GB, the first time). It works in a new tab.</div>`
     + `</div>`;
@@ -79,6 +106,15 @@ function tqsWordsLeftHtml(list){
   return `<div class="tqs-note" data-tqs-wordsleft>Left out as likely made up by the listening (type back any that is really sung):<ul>`
     + shown.map(d => `<li>${d.start != null ? clock(d.start) + ' ' : ''}“${escHtml(d.text)}” <span class="tqs-opt">(${escHtml(TQS_WORDS_WHY[d.why] || 'left out')})</span></li>`).join('')
     + `</ul>${more > 0 ? `And ${more} more: the words tab lists them all.` : ''}</div>`;
+}
+/* The words masked as cuss words or slurs (TQS_WORDS_CUSS), in the same short list: each with its time, so a word
+   heard wrong can be typed back. */
+function tqsWordsMaskedHtml(list){
+  const shown = list.slice(0, TQS_WORDS_LEFT_SHOWN), more = list.length - shown.length;
+  const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  return `<div class="tqs-note" data-tqs-wordsmasked>Shown as ${TQS_WORDS_MASK} in the box, as cuss words or slurs (type back any that was heard wrong):<ul>`
+    + shown.map(d => `<li>${d.start != null ? clock(d.start) + ' ' : ''}“${escHtml(d.word)}”</li>`).join('')
+    + `</ul>${more > 0 ? `And ${more} more.` : ''}</div>`;
 }
 /* Redraws the block alone (a full paint would lose the caret in the box being typed in). */
 function tqsWordsShow(){
@@ -177,6 +213,17 @@ function tqsWordsStop(s){
   s.words = null;
 }
 
+/* ── Cuss words and slurs (TQS_WORDS_CUSS) ── */
+/* A word as the list is written: lower case, its accents off but ñ kept. */
+function tqsCussKey(w){ return String(w).toLowerCase().normalize('NFD').replace(/[\u0300-\u0302\u0304-\u036f]/g, '').normalize('NFC'); }
+/* text → { text, words }: each whole word on the list (a run of letters, their marks and digits, so a word inside a
+   longer one is never one) replaced by TQS_WORDS_MASK, the punctuation around it kept; words: what was masked. */
+function tqsCussMask(text){
+  const words = [];
+  const out = String(text).replace(/[\p{L}\p{M}\p{N}]+/gu, w => { if(!TQS_WORDS_CUSS_RE.test(tqsCussKey(w))) return w; words.push(w); return TQS_WORDS_MASK; });
+  return { text: out, words };
+}
+
 /* ── The words tab's messages ── */
 function tqsWordsBind(){
   if(tqsWordsBound) return;
@@ -201,34 +248,74 @@ function tqsWordsMessage(e){
   if(m.type === 'stopped'){ tqsWordsEnd(me, w, 'stopped', 'Stopped in the words tab.'); return; }
   if(m.type !== 'done') return;
   const text = typeof m.text === 'string' ? m.text.replace(/\r\n?/g, '\n') : '';
-  const lines = Array.isArray(m.lines) ? m.lines.slice(0, 5000).map(l => ({ text: String(l && l.text || ''), start: l && typeof l.start === 'number' && isFinite(l.start) ? l.start : null })) : [];
+  /* each line's start, and its end when the tab sends one (lyrics/shape.js: where its words are taken to reach) */
+  const lines = Array.isArray(m.lines) ? m.lines.slice(0, 5000).map(l => {
+    const o = { text: String(l && l.text || ''), start: l && typeof l.start === 'number' && isFinite(l.start) ? l.start : null };
+    if(o.start != null && typeof l.end === 'number' && isFinite(l.end) && l.end > o.start) o.end = l.end;
+    return o;
+  }) : [];
   if(text.length > QS_MAX_TEXT || QS_CTRL_RE.test(text) || text !== lines.map(l => l.text).join('\n')){ tqsWordsEnd(me, w, 'fail', 'The words tab sent words this page cannot take. Copy them from that tab.'); return; }
   try { w.win.postMessage({ gc: 'lyrics', type: 'took', id: w.id }, location.origin); } catch(err){}
   w.dropped = (Array.isArray(m.dropped) ? m.dropped.slice(0, TQS_WORDS_LEFT_MAX) : []).map(d => ({
     text: String(d && d.text != null ? d.text : '').replace(/\s+/g, ' ').trim().slice(0, 200),
     start: d && typeof d.start === 'number' && isFinite(d.start) && d.start >= 0 ? d.start : null,
     why: d && Object.prototype.hasOwnProperty.call(TQS_WORDS_WHY, d.why) ? d.why : '' })).filter(d => d.text && !QS_CTRL_RE.test(d.text));
+  /* cuss words and slurs masked, the lines and their times kept; the words masked listed for Jonathan to check */
+  w.masked = [];
+  lines.forEach(l => { if(!l.text) return; const c = tqsCussMask(l.text); if(c.words.length){ l.text = c.text; c.words.forEach(x => w.masked.push({ start: l.start, word: x.slice(0, 60) })); } });
+  w.dropped.forEach(d => { d.text = tqsCussMask(d.text).text; });
   const n = lines.filter(l => l.text).length;
-  w.result = { text, lines, lang: m.lang === 'es' ? 'es' : 'en' };
+  w.result = { text: lines.map(l => l.text).join('\n'), lines, lang: m.lang === 'es' ? 'es' : 'en' };
   if(!n){ w.result = null; tqsWordsEnd(me, w, 'done', 'No words were heard (an instrumental, or the words too buried in the music). Nothing was put in the box.'); return; }
   w.askedOn = String(me.text);
   tqsWordsEnd(me, w, 'ask', '');
   if(!String(me.text).trim()) tqsWordsFill(me, w, 'replace');
 }
-/* The words into the chart box: in place of what is there, or under it. */
+/* The words into the chart box: in place of what is there, or under it. A box that then has no chord line gets the
+   chords guessed by listening over the words (tqsWordsChords). */
 function tqsWordsFill(me, w, how){
   const r = w.result, was = String(me.text).replace(/\s+$/, ''), under = how === 'under' && was.trim();
   me.text = under ? was + '\n\n' + r.text : r.text;
   me.wordsAt = { lines: r.lines, line: under ? was.split('\n').length + 1 : 0, lang: r.lang };
   me.touched = true; me.done = ''; me.textNote = '';
-  const n = r.lines.filter(l => l.text).length;
+  const n = r.lines.filter(l => l.text).length, chords = !!me.rec && !tqsHasChordLine(me.text);
   w.state = 'done'; w.result = null;
-  w.line = `${n} line${n === 1 ? '' : 's'} of words put in the chart box${under ? ', under what was there' : ''} (heard in ${r.lang === 'es' ? 'Spanish' : 'English'}). Put the chord lines over them.`;
+  w.said = `${n} line${n === 1 ? '' : 's'} of words put in the chart box${under ? ', under what was there' : ''} (heard in ${r.lang === 'es' ? 'Spanish' : 'English'})`;
+  w.line = w.said + (chords ? '. Guessing the chords by listening, to put over them…' : '. Put the chord lines over them.') + tqsWordsMaskedSay(w);
+  if(chords) tqsWordsChords(me, w, r, under ? was : null);
   if(tqs !== me) return;
+  tqsWordsBox(me);
+  tqsWordsShow();
+  tqsRefresh();
+}
+function tqsWordsMaskedSay(w){
+  const k = w.masked ? w.masked.length : 0;
+  return k ? ` ${k} word${k === 1 ? '' : 's'} shown as ${TQS_WORDS_MASK}, as cuss words or slurs (listed below).` : '';
+}
+/* The box's text drawn again from the page's (the caret goes to the end; no full paint). */
+function tqsWordsBox(me){
   const box = document.querySelector('[data-tqs-field="text"]');
   if(box) box.value = me.text;
   const note = document.querySelector('[data-tqs-textnote]'); if(note) note.remove();
   const d = document.querySelector('[data-tqs-done]'); if(d) d.remove();
+}
+/* The chords guessed by listening (teacher-quicksong-listen.js: tqsGuessGet, tqlChordsOverWords) put over the words
+   just filled in, only while the box is exactly as the fill left it (a key typed meanwhile: nothing is replaced, and
+   the line says so). was: the box's text above the words ("Under them"), or null. */
+async function tqsWordsChords(me, w, r, was){
+  const filled = me.text;
+  let list = null, why = '';
+  try{ list = await tqsGuessGet(me); }catch(e){ if(e === 'stop') return; why = tqsListenWhy(e); }
+  if(tqs !== me || me.words !== w) return;
+  const end = tqsWordsMaskedSay(w);
+  if(why){ w.line = `${w.said}. The chords could not be guessed (${why}): put the chord lines over them.` + end; tqsWordsShow(); return; }
+  if(me.text !== filled){ w.line = `${w.said}. The box was changed before the chords were guessed, so none were put over the words: use "Guess the chords by listening", or write them in.` + end; tqsWordsShow(); return; }
+  const over = tqlChordsOverWords(r.lines, list);
+  if(!list.length || !tqsHasChordLine(over)){ w.line = `${w.said}. No chords were heard to put over them: put the chord lines over them.` + end; tqsWordsShow(); return; }
+  me.text = was != null ? was + '\n\n' + over : over;
+  me.wordsAt.chords = true;
+  w.line = `${w.said}, with the chords guessed by listening over them. The chords are a first guess (major and minor only): check each one against the song.` + end;
+  tqsWordsBox(me);
   tqsWordsShow();
   tqsRefresh();
 }
