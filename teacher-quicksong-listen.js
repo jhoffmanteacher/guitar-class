@@ -531,8 +531,9 @@ function tqlSkips(lines, isChord, seen){
       && ts.every(t => TQL_PARTS.has(t) || num(t) || TQL_PART_WITH.has(t));
   };
   /* a sheet with a blank line under each chord line: some chord line has, across one blank, words that are not a
-     part's name (its lyric); there a part's name across a blank from a chord line is that line's sung words */
-  const spaced = lines.some((l, i) => l && l.kind === 'chords' && lines[i + 1] && lines[i + 1].kind === 'gap'
+     part's name (its lyric); there a part's name across a blank from a chord line is that line's sung words. Not the
+     last chord line: what follows it is a footer or a closer, never the layout's lyric (review 7, R7-2) */
+  const spaced = lines.some((l, i) => l && l.kind === 'chords' && i !== lastChord && lines[i + 1] && lines[i + 1].kind === 'gap'
     && lines[i + 2] && lines[i + 2].kind === 'words' && !nameOnly(lines[i + 2].s));
   const partOf = (l, i) => {
     if(l.kind === 'head'){
