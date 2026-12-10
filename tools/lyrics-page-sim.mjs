@@ -438,6 +438,16 @@ async function runCases(src, C){
     ok(!P6.els.error.hidden && /^The model could not be found at huggingface\.co, at the version this page asks for: its files have moved or been taken down\. Pressing again will not help; send Claude this whole message\. \(Could not locate file: "https:\/\/huggingface\.co\/m\/resolve\//.test(e6) && !/internet/.test(e6)
       && sent6 && sent6.msg.kind === 'missing' && sent6.msg.line === e6,
       `the model's files not on the host: said plainly with the address, not "check the internet", and the same line to the console: "${e6.slice(0, 90)}…"`);
+    /* review 6, R6-9: the 'other' line points at what it says to send, and says nothing to send when there is none */
+    const odd = [];
+    for(const message of ['the Worker stopped: boom', '']){
+      const P7 = pageWorld(src, { replies: [{ type: 'progress', stage: 'gpu' }, { type: 'error', kind: 'other', message }] });
+      P7.job('job-7');
+      await settle(60);
+      odd.push(P7.els.error.textContent);
+    }
+    ok(J(odd) === J(['Something went wrong. Press again; if it happens again, send Claude this whole message. (the Worker stopped: boom)', 'Something went wrong. Press again.']),
+      `something unexpected: "${odd[0]}"; with no words to send: "${odd[1]}"`);
     const P4 = pageWorld(src, { hold: 3 });
     P4.job('job-2');
     await settle(40);
@@ -487,6 +497,7 @@ const BREAKS = [
   ['page', 'R6-10 "ready" without the page load\'s mark', "{ gc: 'lyrics', type: 'ready', page: LY_PAGE }", "{ gc: 'lyrics', type: 'ready' }"],
   ['engine', 'R6-5 the library\'s total, the fp32 encoder in it', "const b = p.files ? lyModelBytes(p.files, dtype) : { loaded: p.loaded, total: p.total };", "const b = { loaded: p.loaded, total: p.total };"],
   ['engine', 'R6-5 every onnx file counted', "if(path.startsWith('onnx/') && !own.some(o => path.startsWith(o))) continue;", ""],
+  ['page', 'R6-9 "send Claude this whole message" with nothing to send', "kind === 'other' && !detail ? LY_OTHER_BARE : ", ""],
   ['engine', 'R6-6 the model read from main', "device: 'webgpu', dtype, revision: LY_REVISION,", "device: 'webgpu', dtype,"],
   ['engine', 'R6-6 the cache looked up at main', "/resolve/${encodeURIComponent(revision)}/onnx/", "/resolve/main/onnx/"],
   ['shape', 'R6-6 a 404 called a download failure', "if(/could not locate file|unauthorized access to file|", "if(/^$|"],

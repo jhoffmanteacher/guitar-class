@@ -44,8 +44,9 @@ const LY_LINES = {
   silent: 'The recording is silent: there are no words to hear.',
   long: 'This recording is longer than 10 minutes; this page hears songs up to 10 minutes.',
   big: 'This file is over 60 MB; a song\'s mp3 is far smaller.',
-  other: 'Something went wrong. Press again; if it happens again, send Claude the line below.',
+  other: 'Something went wrong. Press again; if it happens again, send Claude this whole message.',
 };
+const LY_OTHER_BARE = 'Something went wrong. Press again.';   // 'other' with no words to send (review 6, R6-9)
 const LY_WHY = { credit: 'a credit Whisper makes up', tag: 'a sound tag', silence: 'heard in silence', filler: 'a lone word where the music is not', loop: 'the same line again sooner than it could be sung', cut: 'cut short in the words above: the same words over and over' };
 const LY_LANG_NAME = { en: 'English', es: 'Spanish' };
 
@@ -84,7 +85,7 @@ function lyFail(e){
   const kind = e && e.kind && LY_LINES[e.kind] ? e.kind : lyErrorKind(e && e.kind, e && (e.message || e));
   if(kind === 'stopped') return;
   const detail = String((e && (e.message || (typeof e === 'string' ? e : ''))) || '').slice(0, 200);
-  const line = LY_LINES[kind] || LY_LINES.other;
+  const line = kind === 'other' && !detail ? LY_OTHER_BARE : LY_LINES[kind] || LY_LINES.other;
   const box = lyEl('[data-ly-error]');
   box.textContent = line + (detail && (kind === 'other' || kind === 'download' || kind === 'missing' || kind === 'host' || kind === 'gpu') ? ' (' + detail + ')' : '');
   box.hidden = false;
