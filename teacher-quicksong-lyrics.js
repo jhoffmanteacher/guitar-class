@@ -13,8 +13,11 @@
    hear (and could answer) another's job; the window reference ties the two tabs together, and the bytes move without a
    copy.
    THE WORDS COME BACK as text, one sung phrase a line, a blank line at a long gap (lyrics/shape.js), with each line's
-   start second. Into the chart box: an EMPTY box is filled; a box with text is NEVER overwritten without a question
-   that says what would be replaced (in place of its N lines, under them, or nowhere). Each line's start second is kept
+   start second, and the lines the words tab left out as made up (credits, lines in silence, loops; review 6, R6-2:
+   listed under the result, "Left out as likely made up by the listening", so a real line can be typed back in; the
+   list is the tab's, checked here: text, bounded, escaped). Into the chart box: an EMPTY box is filled; a box with text
+   is NEVER overwritten without a question that says what would be replaced (in place of its N lines, under them, or
+   nowhere). Each line's start second is kept
    in page state only (tqs.wordsAt: { lines, line: the box's line, from 0, where they begin, lang }), never in the doc: a later stage may lay guessed chords over
    the words. Nothing here writes to Firestore; the stored copy is only read (songFileLoadBytes, one song download).
    STOPS: leaving the page (tqsDrop, tqsLeave), picking another mp3 (tqsPickMp3) or removing the recording
@@ -25,6 +28,9 @@
 const TQS_WORDS_LANG_DEFAULT = 'auto';          // the language choice's start: Auto (checks.mjs 1gd pins it)
 const TQS_WORDS_LANGS = [['auto', 'Auto'], ['en', 'English'], ['es', 'Spanish']];
 const TQS_WORDS_TAB = 'gc-lyrics';
+/* The lines the words tab left out, listed under the result: why each went (lyrics/shape.js's reasons), how many shown. */
+const TQS_WORDS_WHY = { credit: 'a made-up credit', tag: 'a sound tag', silence: 'heard in silence', filler: 'a lone word where the music is not', loop: 'repeated faster than it could be sung', cut: 'cut short in the box: the same words over and over' };
+const TQS_WORDS_LEFT_MAX = 200, TQS_WORDS_LEFT_SHOWN = 12;
 /* How long the words tab may take to answer, how often it is asked, how often its being closed is looked for (ms).
    An object, so the console sim can shorten them. */
 const TQS_WORDS_WAITS = { ready: 20000, hello: 250, watch: 1000 };
@@ -42,6 +48,7 @@ function tqsWordsHtml(){
     + (busy ? `<button type="button" class="sb-btn small" data-sb-act="tqs-words-cancel">Cancel</button>` : '') + `</div>`
     + `<div class="tqs-note" role="status" data-tqs-wordsline${w && w.line ? '' : ' hidden'}>${w && w.line ? escHtml(w.line) : ''}</div>`
     + (w && w.state === 'ask' ? tqsWordsAskHtml(w) : '')
+    + (w && w.dropped && w.dropped.length && (w.state === 'ask' || w.state === 'done') ? tqsWordsLeftHtml(w.dropped) : '')
     + `<div class="sb-hint">A first draft by listening: expect wrong words, and read it against the song. The chords still go on a line above the words.</div>`
     + `<div class="sb-hint">The recording stays on this computer; only the model is downloaded (about 1.6 GB, the first time). It works in a new tab.</div>`
     + `</div>`;
@@ -54,6 +61,14 @@ function tqsWordsAskHtml(w){
     + `<div class="sb-row"><button type="button" class="sb-btn small" data-sb-act="tqs-words-replace">In place of the box's ${n} line${s(n)} (they are replaced)</button>`
     + `<button type="button" class="sb-btn small" data-sb-act="tqs-words-under">Under them</button>`
     + `<button type="button" class="sb-btn small" data-sb-act="tqs-words-keep">Nowhere: keep the box as it is</button></div></div></div>`;
+}
+/* The lines the words tab left out as made up, in a short plain list (the first TQS_WORDS_LEFT_SHOWN; the tab has all). */
+function tqsWordsLeftHtml(list){
+  const shown = list.slice(0, TQS_WORDS_LEFT_SHOWN), more = list.length - shown.length;
+  const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  return `<div class="tqs-note" data-tqs-wordsleft>Left out as likely made up by the listening (type back any that is really sung):<ul>`
+    + shown.map(d => `<li>${d.start != null ? clock(d.start) + ' ' : ''}“${escHtml(d.text)}” <span class="tqs-opt">(${escHtml(TQS_WORDS_WHY[d.why] || 'left out')})</span></li>`).join('')
+    + `</ul>${more > 0 ? `And ${more} more: the words tab lists them all.` : ''}</div>`;
 }
 /* Redraws the block alone (a full paint would lose the caret in the box being typed in). */
 function tqsWordsShow(){
@@ -160,6 +175,10 @@ function tqsWordsMessage(e){
   const lines = Array.isArray(m.lines) ? m.lines.slice(0, 5000).map(l => ({ text: String(l && l.text || ''), start: l && typeof l.start === 'number' && isFinite(l.start) ? l.start : null })) : [];
   if(text.length > QS_MAX_TEXT || QS_CTRL_RE.test(text) || text !== lines.map(l => l.text).join('\n')){ tqsWordsEnd(me, w, 'fail', 'The words tab sent words this page cannot take. Copy them from that tab.'); return; }
   try { w.win.postMessage({ gc: 'lyrics', type: 'took', id: w.id }, location.origin); } catch(err){}
+  w.dropped = (Array.isArray(m.dropped) ? m.dropped.slice(0, TQS_WORDS_LEFT_MAX) : []).map(d => ({
+    text: String(d && d.text != null ? d.text : '').replace(/\s+/g, ' ').trim().slice(0, 200),
+    start: d && typeof d.start === 'number' && isFinite(d.start) && d.start >= 0 ? d.start : null,
+    why: d && Object.prototype.hasOwnProperty.call(TQS_WORDS_WHY, d.why) ? d.why : '' })).filter(d => d.text && !QS_CTRL_RE.test(d.text));
   const n = lines.filter(l => l.text).length;
   w.result = { text, lines, lang: m.lang === 'es' ? 'es' : 'en' };
   if(!n){ w.result = null; tqsWordsEnd(me, w, 'done', 'No words were heard (an instrumental, or the words too buried in the music). Nothing was put in the box.'); return; }

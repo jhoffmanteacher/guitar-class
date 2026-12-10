@@ -8,7 +8,8 @@
      origin (e.origin), and only with the id of the job it handed over. THE MESSAGES, all { gc: 'lyrics', type, ... }:
        here → console  ready (this page is listening: on load, and as the answer to hello)
                        status { id, text, pct }   the line this page shows (pct 0..1 or null)
-                       done { id, text, lines: [{ text, start }], lang, dropped }
+                       done { id, text, lines: [{ text, start }], lang, dropped: [{ text, start, why }] (the lines left
+                            out as made up, at most LY_DROPPED_SENT: the Quick song page lists them too, review 6 R6-2) }
                        error { id, kind, line }   the line this page shows
                        stopped { id }             Cancel pressed here
        console → here  hello (are you there? the console asks until ready comes: a tab it opened before is reused)
@@ -27,6 +28,7 @@
    in the browser's own cache (transformers.js: 'transformers-cache'), and the site's own service worker's copies of
    this page's files. Console text, English only. */
 const LY_TOOK_MS = 3000;        // the Quick song page answers 'took' this soon, or it is taken to be gone
+const LY_DROPPED_SENT = 200;    // the left-out lines sent back, at most
 const LY_LINES = {
   nogpu: 'This browser cannot use the computer\'s graphics chip (WebGPU), and without it Whisper is far too slow to be worth it. Use Chrome or Edge, up to date, on a computer from the last few years.',
   download: 'The model did not download. Check the internet connection, then press again: the files that finished are kept.',
@@ -38,7 +40,7 @@ const LY_LINES = {
   big: 'This file is over 60 MB; a song\'s mp3 is far smaller.',
   other: 'Something went wrong. Press again; if it happens again, send Claude the line below.',
 };
-const LY_WHY = { credit: 'a credit Whisper makes up', tag: 'a sound tag', silence: 'heard in silence', filler: 'a lone word at the start or end', loop: 'a line repeated over and over' };
+const LY_WHY = { credit: 'a credit Whisper makes up', tag: 'a sound tag', silence: 'heard in silence', filler: 'a lone word where the music is not', loop: 'the same line again sooner than it could be sung', cut: 'cut short in the words above: the same words over and over' };
 const LY_LANG_NAME = { en: 'English', es: 'Spanish' };
 
 let lyJob = null;           // the work in hand: { worker, url, consoleId }
@@ -185,7 +187,8 @@ async function lyRun(bytes, lang){
 function lySend(out, lang){
   if(!lyConsole) return;
   const c = lyConsole;
-  if(!lyToConsole({ type: 'done', text: out.text, lines: out.lines, lang, dropped: out.dropped.length })){
+  const dropped = out.dropped.slice(0, LY_DROPPED_SENT).map(d => ({ text: String(d.text).slice(0, 200), start: d.start, why: d.why }));
+  if(!lyToConsole({ type: 'done', text: out.text, lines: out.lines, lang, dropped })){
     lyEl('[data-ly-status]').textContent += ' The Quick song page is gone: copy the words here.';
     return;
   }

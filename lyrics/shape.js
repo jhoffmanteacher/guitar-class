@@ -14,18 +14,26 @@
         ("[Music]", "(música)", "*applause*"), a speaker dash or a "#" at the start out (the chart reads "# " as a
         title), spaces collapsed, a trailing period or comma out (a song sheet has none); a line whose every word is a
         chord name ("A", "E") gets its first letter small, or the chart would read it as a chord line (lyNotChords);
-      - dropped, each with its reason (the page lists them so a real line can be put back):
-          credit   a line Whisper makes up from the video subtitles it learned from: "Thanks for watching", "Please
-                   subscribe", "Subtitles by the Amara.org community", "Subtítulos realizados por la comunidad de
-                   Amara.org", "Gracias por ver", a web address, a copyright line (lyJunk; research: openai/whisper
-                   discussion 679, arXiv 2501.11378, the scraibe list of subtitle credits);
+      - dropped, each with its reason (this page and the Quick song page list them so a real line can be put back). A
+        real line dropped costs more than a made-up line kept (he must notice an absence, where a kept one is one
+        delete), so each rule asks for strong evidence (review 6, R6-2):
+          credit   a line Whisper makes up from the video subtitles it learned from, in the words those credits use:
+                   "Thanks for watching", "Please subscribe", "Subtitles by the Amara.org community", "Subtítulos
+                   realizados por la comunidad de Amara.org", "Gracias por ver", "Todos los derechos reservados", an
+                   http or www address, a line that is little more than a web address, a copyright line (lyJunk;
+                   research: openai/whisper discussion 679, arXiv 2501.11378, the scraibe list of subtitle credits); a
+                   sung line that only shares a word ("I subscribe to your love", "These lyrics by the fire") is kept;
           tag      nothing left once the sound tags are out ("[Music]", "♪");
           silence  heard where the recording is silent (most of the piece in silent frames, a frame past the
                    recording's end counted as silent);
-          filler   "Thank you", "you", "bye", "gracias"… alone as the FIRST or LAST line (the classic made-up ending);
-          loop     the same line again more than LY_MAX_RUN times in a row, or again less than LY_LOOP_SEC after
-                   itself (a sung line takes longer); inside a line, the same words over and over are cut to
-                   LY_MAX_REPEAT (a phrase of two or more words) or LY_MAX_WORD (one word) copies;
+          filler   "Thank you", "you", "bye", "gracias"… alone as the FIRST or LAST line AND where the music is not:
+                   half the piece or more in silent frames, or starting as the music ends (the classic made-up
+                   ending); a lone "Gracias" sung over the music is kept;
+          loop     the same line again sooner than it could be sung (LY_LOOP_SEC, or LY_LOOP_WORD_SEC a word for a
+                   longer line): the decoder repeating itself. A chorus line sung again and again at a singing pace is
+                   kept, however many times;
+          cut      a line kept but cut short: inside it, the same words over and over are cut to LY_MAX_REPEAT (a
+                   phrase of two or more words) or LY_MAX_WORD (one word) copies; the whole line as heard is listed;
       - split into lines (one sung phrase a line): a piece with two sentences in it is two lines; a piece longer than
         LY_LINE_MAX_WORDS words is cut at its commas, else into even parts. A line cut from a piece gets a start second
         worked out from where its first letter sits in the piece;
@@ -45,8 +53,8 @@ const LY_EDGE_PAD_SEC = 0.5;        // kept either side of the sound when the si
 const LY_WIN_SEC = 30, LY_STRIDE_SEC = 5;   // the engine's windows: 30 s, overlapping 5 s each side
 const LY_GAP_SEC = 3;               // this long between two sung lines: a blank line
 const LY_SUNG_SEC = 0.6, LY_SUNG_PAD = 2;   // the most a piece's words are taken to last (a longer piece's end is not trusted)
-const LY_MAX_RUN = 4;               // the same line in a row more often than this: the extra copies are a loop
-const LY_LOOP_SEC = 1;              // the same line again this soon: a loop
+const LY_LOOP_SEC = 1, LY_LOOP_WORD_SEC = 0.15;   // the same line again sooner than this (or this a word): a loop
+const LY_FILLER_QUIET = 0.5;        // a lone "Thank you" first or last is dropped when this much of it is in silent frames
 const LY_MAX_REPEAT = 4, LY_MAX_WORD = 8;   // inside a line, the same phrase / one word repeated at most this often
 const LY_LINE_MAX_WORDS = 14;       // a longer piece is cut into lines
 const LY_LANGS = { auto: null, en: 'english', es: 'spanish' };
@@ -147,19 +155,25 @@ function lyNotChords(text){
 }
 /* The same words as a key: no accents, no case, no punctuation. */
 function lyKey(s){ return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9ñ' ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+/* The credits' own words (on lyKey's text: no accents, no case, no punctuation). Each is a phrase a credit uses, not a
+   lone word a song may sing ("subscribe", "lyrics by", "todos los derechos", "más información" alone are kept). */
 const LY_CREDIT_RES = [
   /\b(?:thanks?|thank you)(?: (?:so|very) much)? for (?:watching|listening|viewing|your attention)\b/,
-  /\bsubscribe\b/, /\blike (?:and|&) (?:share|comment)\b/, /\b(?:hit|smash) (?:the|that) (?:like|bell)\b/,
-  /\b(?:subtitles?|captions?|transcript(?:ion)?|transcribed|translated|translation|synced|lyrics) (?:by|from|made by|provided by)\b/,
+  /\b(?:please|and|to|don't forget to|dont forget to|remember to) subscribe\b/, /\bsubscribe (?:to|for) (?:my|our|the|this) (?:channel|videos?)\b/,
+  /\blike (?:and|&) (?:share|comment)\b.*\b(?:subscribe|video|channel)\b/, /^like (?:and|&) (?:share|comment)$/, /\b(?:hit|smash) (?:the|that) (?:like|bell)\b/,
+  /^(?:subtitles?|captions?|transcript(?:ion)?|transcribed|translated|translation|synced|lyrics) (?:by|from|made by|provided by)\b/,
   /\bamara ?org\b/, /\bsubt[ií]tul/, /\buntertitel/, /\bsous titr/,
-  /\bgracias por (?:ver|mirar|escuchar|su atencion|tu atencion|vernos)\b/, /\bsuscri(?:be|bete|banse|birte)\b/,
-  /\bdale (?:a )?like\b/, /\bno olvides\b.*\b(?:like|canal|suscrib)/, /\bmas informacion\b/,
-  /\bcopyright\b|\ball rights reserved\b|\btodos los derechos\b/,
+  /\bgracias por (?:ver|mirar|escuchar|su atencion|tu atencion|vernos)\b/, /^suscri(?:be|bete|banse)\b/, /\bsuscri(?:be|bete|banse|birte|birse)\b.*\bcanal\b/,
+  /\bdale (?:a )?like\b/, /\bno olvides\b.*\b(?:like|canal|suscrib)/, /\bmas informacion\b.*\b(?:visit[ae]|sitio|pagina|web|canal|enlace)\b/,
+  /\bcopyright\b|\ball rights reserved\b|\btodos los derechos reservados\b/,
 ];
-/* Why a cleaned line is a credit Whisper makes up ('' when it is not). */
+/* Why a cleaned line is a credit Whisper makes up ('' when it is not). A web address: an http or www one anywhere; a
+   bare one ("amara.org") only in a line of at most LY_ADDR_WORDS words ("Meet me at yahoo.com tonight" is sung). */
+const LY_ADDR_WORDS = 3;
 function lyJunk(text){
   const raw = String(text);
-  if(/https?:|www\.|\b[a-z0-9-]+\.(?:com|net|org|tv|es|mx)\b|©/i.test(raw)) return 'credit';
+  if(/https?:|www\.|©/i.test(raw)) return 'credit';
+  if(/\b[a-z0-9-]+\.(?:com|net|org|tv|es|mx)\b/i.test(raw) && raw.split(' ').filter(Boolean).length <= LY_ADDR_WORDS) return 'credit';
   const k = lyKey(raw);
   return LY_CREDIT_RES.some(re => re.test(k)) ? 'credit' : '';
 }
@@ -236,13 +250,25 @@ function lyShape(segments, opts){
   });
   const dropped = [], keep = [];
   const drop = (g, why, text) => dropped.push({ text: text != null ? text : lyClean(g.raw) || g.raw.trim(), start: Math.round(g.start * 100) / 100, why });
-  const quiet = g => {
-    if(!silent || !silent.length) return false;
+  /* how much of a piece is in silent frames (0..1; null without the frames) */
+  const quietPart = g => {
+    if(!silent || !silent.length) return null;
     const a = Math.floor(g.start / LY_FRAME_SEC), b = Math.max(a + 1, Math.ceil(g.end / LY_FRAME_SEC));
     let n = 0, s = 0;
     /* a frame past the recording's end is silence: Whisper times words it makes up in the zero-padded last window there */
     for(let f = a; f < b; f++){ n++; s += f < silent.length ? silent[f] : 1; }
-    return n > 0 && s / n >= 0.8;
+    return n > 0 ? s / n : null;
+  };
+  const quiet = g => { const q = quietPart(g); return q != null && q >= 0.8; };
+  /* where the music is: the first and last frame that is not silent (seconds) */
+  let musicFrom = null, musicTo = null;
+  if(silent) for(let f = 0; f < silent.length; f++) if(!silent[f]){ if(musicFrom == null) musicFrom = f * LY_FRAME_SEC; musicTo = (f + 1) * LY_FRAME_SEC; }
+  /* a lone "Thank you" is made up only where the music is not: half of it in silence, or starting as the music ends,
+     or ending before it starts (without the frames, never) */
+  const offMusic = (g, last) => {
+    const q = quietPart(g);
+    if(q == null || musicFrom == null) return false;
+    return q >= LY_FILLER_QUIET || (last ? g.start >= musicTo - LY_FRAME_SEC : g.end <= musicFrom + LY_FRAME_SEC);
   };
   for(const g of segs){
     const text = lyClean(g.raw);
@@ -250,11 +276,13 @@ function lyShape(segments, opts){
     const junk = lyJunk(text);
     if(junk){ drop(g, junk, text); continue; }
     if(quiet(g)){ drop(g, 'silence', text); continue; }
-    keep.push(Object.assign({}, g, { text: lyDeloop(text) }));
+    const short = lyDeloop(text);
+    if(short !== text) drop(g, 'cut', text);
+    keep.push(Object.assign({}, g, { text: short }));
   }
-  /* "Thank you" alone as the first or last line */
-  while(keep.length && LY_FILLER.has(lyKey(keep[keep.length - 1].text))){ const g = keep.pop(); drop(g, 'filler', g.text); }
-  while(keep.length && LY_FILLER.has(lyKey(keep[0].text))){ const g = keep.shift(); drop(g, 'filler', g.text); }
+  /* "Thank you" alone as the first or last line, where the music is not */
+  while(keep.length && LY_FILLER.has(lyKey(keep[keep.length - 1].text)) && offMusic(keep[keep.length - 1], true)){ const g = keep.pop(); drop(g, 'filler', g.text); }
+  while(keep.length && LY_FILLER.has(lyKey(keep[0].text)) && offMusic(keep[0], false)){ const g = keep.shift(); drop(g, 'filler', g.text); }
   /* lines, each with its start, and the end its words are taken to reach */
   const lines = [];
   for(const g of keep){
@@ -265,17 +293,15 @@ function lyShape(segments, opts){
       lines.push({ text: p.text, start, end: Math.min(nextAt, Math.max(sung, start)) });
     });
   }
-  /* loops: the same line again too soon, or too many times in a row */
+  /* loops: the same line again sooner than it could be sung (a chorus sung again and again at a singing pace is kept) */
   const out = [];
-  let run = 0;
-  for(const l of lines){
-    const prev = out[out.length - 1], same = prev && lyKey(prev.text) === lyKey(l.text);
-    run = same ? run + 1 : 1;
-    const soon = same && l.start - prev.start < LY_LOOP_SEC;
-    if(soon) run--;
-    if(soon || run > LY_MAX_RUN){ dropped.push({ text: l.text, start: Math.round(l.start * 100) / 100, why: 'loop' }); continue; }
-    out.push(l);
-  }
+  lines.forEach((l, i) => {
+    /* the copy heard just before (kept or not): a chain of quick copies is one loop */
+    const prev = lines[i - 1], same = prev && lyKey(prev.text) === lyKey(l.text);
+    const soon = same && l.start - prev.start < Math.max(LY_LOOP_SEC, l.text.split(' ').length * LY_LOOP_WORD_SEC);
+    if(soon) dropped.push({ text: l.text, start: Math.round(l.start * 100) / 100, why: 'loop' });
+    else out.push(l);
+  });
   /* blank lines at long gaps */
   const res = [];
   out.forEach((l, i) => {

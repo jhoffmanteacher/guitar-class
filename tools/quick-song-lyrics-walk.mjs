@@ -37,7 +37,7 @@ const PIECES_EN = [
   { start: 12.4, end: 15.6, text: ' Sing it loud, it is not a real song.' },
   { start: 15.8, end: 18.9, text: ' Made up words to play along.' },
   { start: 21.0, end: 23.0, text: ' Thanks for watching!' },
-  { start: 23.2, end: 24.0, text: ' Thank you.' },
+  { start: 41.4, end: 42.4, text: ' Thank you.' },   // as the music ends (41 chords, a second each): made up
 ];
 const WORDS_EN = 'Rowing out on a made-up sea\nEvery word is only a test for me\n\nSing it loud, it is not a real song\nMade up words to play along';
 const PIECES_ES = [
@@ -126,10 +126,13 @@ export async function lyricsWalk(x){
   await tabShot(tab, 'w04-tab-listening');
   STANDIN.scenario = Object.assign({}, STANDIN.scenario, { hold: null });
   const filled = await waitFor(`tqs.words && tqs.words.state === 'done'`, 15000);
-  const c2 = await js(`({ box: document.querySelector('[data-tqs-field="text"]').value, text: tqs.text, at: tqs.wordsAt, line: tqs.words.line })`);
+  const c2 = await js(`({ box: document.querySelector('[data-tqs-field="text"]').value, text: tqs.text, at: tqs.wordsAt, line: tqs.words.line, left: [...document.querySelectorAll('[data-tqs-wordsleft] li')].map(l => l.textContent) })`);
   ok(filled && c2.box === WORDS_EN && c2.text === WORDS_EN && c2.at && c2.at.line === 0 && c2.at.lines.filter(l => l.text).length === 4 && c2.at.lines.every(l => l.text ? l.start > 0 : l.start === null),
     `the words into the EMPTY box (the made-up "[Music]", "Thanks for watching!" and "Thank you" left out; a blank line at the gap), each line's start kept in page state (${c2.at ? c2.at.lines.map(l => l.start).join(', ') : 'none'}): "${c2.line}"`);
+  ok(c2.left.length === 3 && /“Thank you” \(a lone word where the music is not\)$/.test(c2.left[2]),
+    `under the result, the 3 lines left out as made up (review 6, R6-2): ${c2.left.join('; ')}`);
   await scrollTo('[data-tqs-field="text"]'); await consoleShot('w05-words-in-the-box');
+  await scrollTo('[data-tqs-wordsleft]', 'center'); await consoleShot('w05b-left-out-listed');
   const t2 = await tjs(`({ words: document.querySelector('[data-ly-words]').value, status: document.querySelector('[data-ly-status]').textContent, left: [...document.querySelectorAll('[data-ly-droppedlist] li')].map(l => l.textContent), sum: document.querySelector('[data-ly-droppedsum]').textContent })`);
   ok(t2.words === WORDS_EN && /^Done: 4 lines heard, in English\. Sent to the Quick song page; they are here too, to copy\.$/.test(t2.status) && t2.left.length === 3 && t2.sum === '3 lines left out',
     `the tab: the words with Copy, "${t2.status}", ${t2.left.length} left out (${t2.left.map(l => l.replace(/^[\d:]+\s+/, '')).join('; ')})`);

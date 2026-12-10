@@ -13,7 +13,8 @@
    no job before 'ready'; the job carries a COPY of the levelled bytes (moved, the tab's own copy kept), the language
    and the file's name; a message from another window, another origin, or with another job's id is not read; the
    status line follows the tab's, escaped; the words into an EMPTY box at once, with each line's start second kept in
-   page state only (never in the doc); a box with text: a question naming its line count and first line, then "in
+   page state only (never in the doc); the lines the tab left out listed under the result (escaped, timed, with why;
+   also when no words were heard; a list that is not clean read bounded: review 6, R6-2); a box with text: a question naming its line count and first line, then "in
    place of", "under them" (the line where the words begin kept) or "nowhere"; no words heard: said, the box left; words
    the chart refuses (a hidden character): refused; the tab's error line shown, escaped; the language chosen (Spanish)
    goes with the job, an unknown value is Auto; Cancel, leaving the page, another mp3 and the recording removed each
@@ -94,13 +95,19 @@ export async function lyricsCases(x){
     L.deliver({ gc: 'lyrics', type: 'done', id: 'w-another-job', text: 'Not this job', lines: [{ text: 'Not this job', start: 1 }], lang: 'en' });
     await settle(W.C);
     ok(L.line() === 'Getting the model (once): 412 of 1,603 MB <b>x</b>' && L.st() === 'run' && W.run('tqs.text') === '', 'a status or the words with another job\'s id: not read');
-    L.deliver(Object.assign({ gc: 'lyrics', type: 'done', id: j.id, lang: 'en', dropped: 2 }, WORDS_EN)); await settle(W.C);
+    const LEFT = [{ text: 'Thanks for watching <img src=x onerror=alert(1)>', start: 31.2, why: 'credit' }, { text: 'Gracias', start: 95, why: 'filler' }];
+    L.deliver(Object.assign({ gc: 'lyrics', type: 'done', id: j.id, lang: 'en', dropped: LEFT }, WORDS_EN)); await settle(W.C);
     const at = W.run('tqs.wordsAt'), docJ = J(W.run('tqsDocOf()'));
     ok(W.run('tqs.text') === WORDS_EN.text && W.run('tqsDocOf().song.text') === WORDS_EN.text && L.st() === 'done' && at && at.line === 0 && J(at.lines) === J(WORDS_EN.lines) && at.lang === 'en'
       && !/"start"|4\.1|wordsAt/.test(docJ) && L.sent('took').length === 1 && L.sent('took')[0].msg.id === j.id,
       'the words into the EMPTY box at once; each line\'s start second kept in page state only (tqs.wordsAt), not in the doc; "took" sent back');
     ok(/3 lines of words put in the chart box \(heard in English\)\. Put the chord lines over them\./.test(L.html()) && W.run('tqs.touched') && !W.run('tqs.done'),
       'the line says how many lines went in and to put the chord lines over them');
+    /* review 6, R6-2: the lines the tab left out, listed under the result, so a real one can be typed back in */
+    const left = (L.html().match(/<div class="tqs-note" data-tqs-wordsleft>([\s\S]*?)<\/div>/) || [])[1] || '';
+    ok(/^Left out as likely made up by the listening \(type back any that is really sung\):<ul><li>0:31 “Thanks for watching &lt;img src=x onerror=alert\(1\)&gt;” <span class="tqs-opt">\(a made-up credit\)<\/span><\/li><li>1:35 “Gracias” <span class="tqs-opt">\(a lone word where the music is not\)<\/span><\/li><\/ul>$/.test(left)
+      && !/<img/.test(L.html()),
+      `under the result, the lines left out as made up, each with its time and why, escaped: "${left.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 150)}"`);
     ok(W.since(m0).length === 0, 'the words by listening wrote nothing to the store');
     done(W);
   }
@@ -131,9 +138,19 @@ export async function lyricsCases(x){
     ok(W.run('tqs.text') === WORDS_EN.text && W.run('tqs.wordsAt.line') === 0, '"In place of": the box holds the words alone');
     type(W, 'text', CHART);
     id = await L.start();
-    L.deliver({ gc: 'lyrics', type: 'done', id, text: '', lines: [], lang: 'en', dropped: 3 }); await settle(W.C);
-    ok(W.run('tqs.text') === CHART && L.st() === 'done' && /No words were heard \(an instrumental, or the words too buried in the music\)\. Nothing was put in the box\./.test(L.html()),
-      'no words heard: said, the box left as it was');
+    L.deliver({ gc: 'lyrics', type: 'done', id, text: '', lines: [], lang: 'en', dropped: [{ text: 'Thank you', start: 200, why: 'filler' }, { text: 'Subtitles by a made-up group', start: 201.5, why: 'credit' }, { text: 'na na na', start: 3, why: 'loop' }] }); await settle(W.C);
+    ok(W.run('tqs.text') === CHART && L.st() === 'done' && /No words were heard \(an instrumental, or the words too buried in the music\)\. Nothing was put in the box\./.test(L.html())
+      && /data-tqs-wordsleft>Left out[^<]*<ul>(?:<li>[^]*?<\/li>){3}<\/ul><\/div>/.test(L.html()) && /3:20 “Thank you”/.test(L.html()),
+      'no words heard: said, the box left as it was, and the 3 lines left out listed (R6-2: every line heard may have been dropped)');
+    id = await L.start();
+    const junk = [null, 7, 'text', { text: 'Bad' + String.fromCharCode(0x202e) + 'mark', start: 1, why: 'credit' }, { text: '   ', start: 2, why: 'tag' }, { text: 'No time', start: 'x', why: 'weird' },
+      ...Array.from({ length: 300 }, (_, k) => ({ text: 'Made up line ' + k + ' ' + 'x'.repeat(k === 0 ? 400 : 0), start: 10 + k, why: 'loop' }))];
+    L.deliver(Object.assign({ gc: 'lyrics', type: 'done', id, lang: 'en', dropped: junk }, WORDS_EN)); await settle(W.C);
+    const lj = W.run('tqs.words.dropped') || [], hj = L.html();
+    ok(lj.length === 195 && lj[0].text === 'No time' && lj[0].start === null && lj[0].why === '' && lj[1].text.length === 200 && (hj.match(/<li>/g) || []).length === 12
+      && /<li>“No time” <span class="tqs-opt">\(left out\)<\/span><\/li>/.test(hj) && /And 183 more: the words tab lists them all\./.test(hj),
+      `a left-out list that is not clean: at most 200 read, non-objects, blank or refused text dropped, a bad time or reason left out, each cut to 200 characters; 12 shown, "And 183 more"`);
+    click(W, 'tqs-words-keep'); await settle(W.C);
     id = await L.start();
     const bad = 'Hidden' + String.fromCharCode(0x202e) + 'mark';
     L.deliver({ gc: 'lyrics', type: 'done', id, text: bad, lines: [{ text: bad, start: 1 }], lang: 'en' }); await settle(W.C);
@@ -238,5 +255,8 @@ export const LYRICS_BREAKS = [
   ['the words: the stored copy not read', '  if(rec.bytes) return rec.bytes;\n', '  return rec.bytes;\n', P],
   ['the words: another mp3 does not stop them', '  tqsWordsStop(me);\n  sbBusy = \'level\';', '  sbBusy = \'level\';', Q],
   ['the words: leaving the page does not stop them', '  tqsWordsStop(s);\n  tqs = null;', '  tqs = null;', Q],
+  ['the words: the left-out lines not listed (R6-2)', "    + (w && w.dropped && w.dropped.length && (w.state === 'ask' || w.state === 'done') ? tqsWordsLeftHtml(w.dropped) : '')\n", '', P],
+  ['the words: a left-out line not escaped (R6-2)', '“${escHtml(d.text)}”', '“${d.text}”', P],
+  ['the words: the left-out list not bounded (R6-2)', 'm.dropped.slice(0, TQS_WORDS_LEFT_MAX)', 'm.dropped', P],
   ['the words: removing the recording does not stop them', "  tqs.recBad = false;\n  tqsWordsStop(tqs);\n", "  tqs.recBad = false;\n", Q],
 ];

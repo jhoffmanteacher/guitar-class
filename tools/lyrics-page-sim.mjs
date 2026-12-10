@@ -28,8 +28,8 @@
    the language look (one token, only <|en|> and <|es|> left, the odds read); the worker's messages in order (gpu,
    model, lang for Auto, listen, result) and an error's kind; the page: 'ready' to its opener, with this site's origin;
    a message from another origin or another window is not read (no answer, no job); the job decoded, trimmed, handed to
-   the Worker; every message to the console with this site's origin, never '*'; the words shown and sent ('done'); the
-   left-out lines drawn as TEXT (a line with markup in it stays text: innerHTML never set); 'took' said; Cancel from the
+   the Worker; every message to the console with this site's origin, never '*'; the words shown and sent ('done', with
+   the left-out lines: text, second, reason); the left-out lines drawn as TEXT (a line with markup in it stays text: innerHTML never set); 'took' said; Cancel from the
    console ends the Worker. Made-up words only. */
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
@@ -394,6 +394,8 @@ async function runCases(src, C){
     const done = toC.find(p => p.msg.type === 'done');
     ok(done && done.msg.text === 'Made up words of a song\nAnother made up line here' && done.msg.lang === 'en' && done.msg.lines.length === 2 && P3.els.words.value === done.msg.text && !P3.els.result.hidden,
       `the words shown on the page and sent back: "${done && done.msg.text.replace(/\n/g, ' / ')}"`);
+    ok(done && Array.isArray(done.msg.dropped) && done.msg.dropped.length === 1 && done.msg.dropped[0].why === 'credit' && done.msg.dropped[0].start === 9.5 && /^<img src=x onerror=alert\(1\)> Thanks for watching$/.test(done.msg.dropped[0].text),
+      `the lines left out go back with the words, each with its text, second and reason (review 6, R6-2: the Quick song page lists them): ${J(done && done.msg.dropped).slice(0, 120)}`);
     const li = P3.els.droppedlist.kids;
     ok(li.length === 1 && /<img src=x onerror=alert\(1\)>/.test(li[0].textContent) && P3.made.every(e => !e.htmlSet) && Object.values(P3.els).every(e => !e.htmlSet) && !P3.els.dropped.hidden,
       `the left-out lines drawn as text (a line with markup stays text, innerHTML never set): "${li[0] && li[0].textContent.slice(0, 70)}"`);
@@ -430,6 +432,7 @@ const BREAKS = [
   ['engine', 'the look asks for more than one token', 'max_new_tokens: 1,', 'max_new_token: 1,'],
   ['engine', 'a pipeline option misspelt (devices)', "device: 'webgpu', dtype,", "devices: 'webgpu', dtype,"],
   ['worker', 'Auto never looks for the language', "let pick = m.lang === 'en' || m.lang === 'es' ? m.lang : null;", "let pick = m.lang === 'es' ? 'es' : 'en';"],
+  ['page', 'R6-2 only the count of the left-out lines sent', "lang, dropped })){", "lang, dropped: dropped.length })){"],
   ['page', "a cancel read whatever its job id", "if(!lyConsole || m.id !== lyConsole.id) return;", "if(!lyConsole) return;"],
 ];
 

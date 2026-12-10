@@ -15,11 +15,13 @@
 
    WHAT IS PROVED: the cleaning (control and text-direction characters, sound tags, speaker dash, "#", closing period
    and comma; "(oh yeah)" and "..." kept; accents, ¿ and ¡ kept); each junk kind dropped with its reason and listed, and
-   the sung words around it kept; a "Thank you" in the middle of the song kept; one sung phrase a line (two sentences in
+   the sung words around it kept, and sung lines that only share a word with a credit kept (review 6, R6-2); a lone
+   "Thank you" first or last dropped only where the music is not (half in silence, or as the music ends), kept when
+   sung over the music; a "Thank you" in the middle of the song kept; one sung phrase a line (two sentences in
    a piece are two lines, a long piece cut at its comma or evenly, each line's start worked out and in order); a blank
    line at a gap of LY_GAP_SEC or more (a piece's end not trusted past its words), none at a shorter gap; loops (the
-   same line again within LY_LOOP_SEC, more than LY_MAX_RUN times in a row, a phrase or one word over and over inside a
-   line) cut, a chorus sung 4 times kept; pieces timed past the recording's end dropped as silence (R6-3); no chord line, heading or title in any result (the chart's OWN line rules,
+   same line again sooner than it could be sung, a phrase or one word over and over inside a line, the whole line listed
+   as cut) cut, a chorus sung 4 or 7 times at a singing pace kept; pieces timed past the recording's end dropped as silence (R6-3); no chord line, heading or title in any result (the chart's OWN line rules,
    app/quicksongs.js qsLines, run over every result; a lyric "A" or "E" alone written small), no character the chart
    refuses (QS_CTRL_RE); the quiet stretches (lyFrames, lySilence, lyTrim: a silent lead-in and tail found in a made-up
    recording, a recording with no sound at all gives nothing to hear); the windows count (lyWindows: the pipeline's own
@@ -33,7 +35,7 @@ import vm from 'node:vm';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FILE = 'lyrics/shape.js';
 const NAMES = ['lyShape', 'lyClean', 'lyJunk', 'lyDeloop', 'lySplit', 'lyNotChords', 'lyKey', 'lyMono', 'lyFrames', 'lySilence', 'lyTrim',
-  'lyWindows', 'lyLangOf', 'lyLangWindows', 'lyLangPick', 'LY_GAP_SEC', 'LY_MAX_RUN', 'LY_LOOP_SEC', 'LY_MAX_REPEAT', 'LY_MAX_WORD',
+  'lyWindows', 'lyLangOf', 'lyLangWindows', 'lyLangPick', 'LY_GAP_SEC', 'LY_LOOP_WORD_SEC', 'LY_LOOP_SEC', 'LY_MAX_REPEAT', 'LY_MAX_WORD',
   'LY_LINE_MAX_WORDS', 'LY_FRAME_SEC', 'LY_WIN_SEC', 'LY_STRIDE_SEC'];
 
 function load(src){
@@ -64,7 +66,7 @@ function runCases(src){
   const every = [];
   const shape = (segs, o) => { const r = L.lyShape(segs, o); every.push(r); return r; };
 
-  /* 1. an English song: lines, starts, a blank line at the gap, the credit and the lone "Thank you" dropped */
+  /* 1. an English song: lines, starts, a blank line at the gap, the credit dropped (the lone "Thank you": case 7) */
   {
     const r = shape(P([
       [0.0, 4.2, 'Morning light across the kitchen floor.'],
@@ -73,14 +75,13 @@ function runCases(src){
       [21.0, 24.5, 'Oh, the river knows my name.'],
       [24.9, 28.0, 'Oh, the river knows my name.'],
       [29.0, 31.0, 'Thanks for watching!'],
-      [31.5, 33.0, 'Thank you.'],
     ]), { durSec: 34 });
     ok(r.text === 'Morning light across the kitchen floor\nCoffee cooling where you left it by the door\nI keep the radio low, I keep the window wide\n\nOh, the river knows my name\nOh, the river knows my name',
       'an English song: one phrase a line, the closing periods gone, a blank line at the 8 s gap, the chorus twice: ' + JSON.stringify(r.text).slice(0, 80));
     ok(JSON.stringify(r.lines.map(l => l.start)) === JSON.stringify([0, 4.6, 9.3, null, 21, 24.9]), 'each line keeps its start second (the blank line none): ' + JSON.stringify(r.lines.map(l => l.start)));
-    ok(JSON.stringify(whys(r)) === JSON.stringify(['credit:Thanks for watching!', 'filler:Thank you']), '"Thanks for watching!" dropped as a credit, the lone "Thank you" at the end as filler, both listed: ' + JSON.stringify(whys(r)));
+    ok(JSON.stringify(whys(r)) === JSON.stringify(['credit:Thanks for watching!']), '"Thanks for watching!" dropped as a credit and listed: ' + JSON.stringify(whys(r)));
   }
-  /* 2. a Spanish song: accents, ¿ and ¡ kept; the Amara credit, "Gracias por ver" and the lone "Gracias" dropped */
+  /* 2. a Spanish song: accents, ¿ and ¡ kept; the Amara credit and "Gracias por ver" dropped */
   {
     const r = shape(P([
       [0.5, 3.0, 'Subtítulos realizados por la comunidad de Amara.org'],
@@ -88,11 +89,10 @@ function runCases(src){
       [10.4, 14.0, '¡Ay, corazón! No me dejes de querer.'],
       [14.3, 18.2, 'Mañana el sol saldrá por la montaña.'],
       [19.0, 21.0, 'Gracias por ver el video.'],
-      [22.0, 23.0, 'Gracias.'],
     ]), { durSec: 24 });
     ok(words(r).join('|') === '¿Dónde está la canción que cantábamos ayer?|¡Ay, corazón! No me dejes de querer|Mañana el sol saldrá por la montaña',
       'a Spanish song: accents, ¿ and ¡ kept, a closing "?" kept, the closing period gone: ' + words(r).join(' | ').slice(0, 90));
-    ok(JSON.stringify(r.dropped.map(d => d.why)) === JSON.stringify(['credit', 'credit', 'filler']), 'the Amara.org credit and "Gracias por ver el video" dropped as credits, the lone "Gracias" at the end as filler: ' + JSON.stringify(whys(r)));
+    ok(JSON.stringify(r.dropped.map(d => d.why)) === JSON.stringify(['credit', 'credit']), 'the Amara.org credit and "Gracias por ver el video" dropped as credits: ' + JSON.stringify(whys(r)));
   }
   /* 3. credits, one at a time between two sung lines: each dropped, the sung lines kept */
   {
@@ -101,16 +101,21 @@ function runCases(src){
       'Thank you so much for watching!', 'Thanks for listening.', 'Like and share!', '¡Suscríbete al canal!', 'Suscríbanse y denle like',
       'Subtitulado por la comunidad de Amara.org', 'Subtítulos en español de Amara.org', 'Más información www.alimmenta.com',
       'Gracias por escuchar', 'No olvides darle like y suscribirte', 'Untertitel im Auftrag des ZDF', 'Sous-titres réalisés par la communauté d\'Amara.org',
-      'Captions by an example company', 'Dale like al video', 'Subtítulos por una persona de ejemplo'];
+      'Captions by an example company', 'Dale like al video', 'Subtítulos por una persona de ejemplo',
+      'Todos los derechos reservados', 'Para más información, visite nuestro sitio web', 'Subscribe to the channel', 'Don\'t forget to like and subscribe',
+      'amara.org', 'Like, comment and subscribe', 'Lyrics by a made-up writer'];
     const miss = credits.filter(c => {
       const r = shape(P([[1, 4, 'We sang it in the morning'], [5, 7, c], [8, 11, 'We sang it in the night']]), { durSec: 12 });
       return !(words(r).join('|') === 'We sang it in the morning|We sang it in the night' && r.dropped.length === 1 && r.dropped[0].why === 'credit');
     });
     ok(!miss.length, `${credits.length - miss.length} of ${credits.length} made-up credits (English, Spanish, German, French, web addresses, ©) dropped as credits, the sung lines either side kept` + (miss.length ? ': missed ' + JSON.stringify(miss) : ''));
     const sung = ['Thank you for the summer, thank you for the rain', 'Subway lights are flashing', 'I like the way you share your bread', 'Gracias a la vida que me ha dado tanto',
-      'Like a river to the sea', 'Mira la luna', 'The end of the road is where I start', 'You watched the rain all night'];
+      'Like a river to the sea', 'Mira la luna', 'The end of the road is where I start', 'You watched the rain all night',
+      /* review 6, R6-2: sung lines the first filter took for credits */
+      'I subscribe to your love', 'Like and share my heart', 'These lyrics by the fire', 'Tenemos todos los derechos de soñar',
+      'Quiero más información de tu amor', 'Meet me at yahoo.com tonight', 'Me suscribo a tu querer'];
     const lost = sung.filter(t => L.lyJunk(L.lyClean(t)));
-    ok(!lost.length, `${sung.length - lost.length} of ${sung.length} sung lines that share a word with a credit ("thank you for", "like", "gracias a la vida", "subway") kept` + (lost.length ? ': dropped ' + JSON.stringify(lost) : ''));
+    ok(!lost.length, `${sung.length - lost.length} of ${sung.length} sung lines that share a word with a credit ("thank you for", "like", "gracias a la vida", "subway", "subscribe", "lyrics by", "todos los derechos", "más información", a .com) kept` + (lost.length ? ': dropped ' + JSON.stringify(lost) : ''));
   }
   /* 4. sound tags and ♪ */
   {
@@ -152,18 +157,31 @@ function runCases(src){
     const stereo = L.lyMono([Float32Array.from([1, 0.5, 0]), Float32Array.from([0, 0.5, 1])]);
     ok(Array.from(stereo).join(',') === '0.5,0.5,0.5', 'two channels averaged to one: ' + Array.from(stereo).join(','));
   }
-  /* 7. filler: a "Thank you" first or last dropped, one in the middle kept */
+  /* 7. filler (review 6, R6-2): a lone "Thank you" first or last dropped only where the music is not; over the music kept */
   {
-    const r = shape(P([[0, 1.5, 'Thank you.'], [2, 5, 'Hold me close tonight'], [5.5, 7, 'Thank you'], [7.5, 11, 'For every single day'], [12, 13, 'Bye.'], [13.5, 14, 'You']]), { durSec: 15 });
-    ok(words(r).join('|') === 'Hold me close tonight|Thank you|For every single day', 'a lone "Thank you" first, "Bye" and "You" last dropped as filler; a "Thank you" between sung lines kept: ' + words(r).join(' | '));
-    const only = shape(P([[0, 1, 'Thank you.']]), { durSec: 2 });
-    ok(only.text === '' && only.lines.length === 0 && only.dropped.length === 1, 'a recording where only "Thank you." was heard: no words, one listed as dropped');
+    const fs = 16000, sec = 20, mono = new Float32Array(fs * sec);
+    for(let i = 0; i < mono.length; i++){ const t = i / fs; mono[i] = t >= 2 && t < 16 ? 0.3 * Math.sin(2 * Math.PI * 220 * t) : 0.00001 * Math.sin(i); }
+    const sil = L.lySilence(L.lyFrames(mono, fs)).silent;
+    const r = shape(P([[1, 3, 'Thank you.'], [3.5, 6, 'Hold me close tonight'], [6.5, 8, 'Thank you'], [8.5, 11, 'For every single day'], [15.6, 16.8, 'Bye.']]), { silent: sil, durSec: sec });
+    ok(words(r).join('|') === 'Hold me close tonight|Thank you|For every single day' && JSON.stringify(whys(r)) === JSON.stringify(['filler:Thank you', 'filler:Bye']),
+      'a lone "Thank you" half in the silent lead-in, and "Bye" as the music ends, dropped as filler; a "Thank you" between sung lines kept: ' + words(r).join(' | ') + ' ' + JSON.stringify(whys(r)));
+    const sung = shape(P([[2.2, 3.5, 'Thank you'], [4, 7, 'For the songs you sang'], [8, 11, 'For the nights we danced'], [13, 14.5, 'Gracias']]), { silent: sil, durSec: sec });
+    ok(words(sung).join('|') === 'Thank you|For the songs you sang|For the nights we danced|Gracias' && !sung.dropped.length,
+      'a "Thank you" sung first and a "Gracias" sung last, both over the music: kept (' + JSON.stringify(whys(sung)) + ')');
+    const bare = shape(P([[0, 1.5, 'Thank you.'], [2, 5, 'Hold me close tonight'], [13.5, 14, 'You']]), { durSec: 15 });
+    ok(words(bare).length === 3 && !bare.dropped.length, 'without the frames (no evidence where the music is), no filler dropped');
+    const only = shape(P([[16.5, 17.5, 'Thank you.']]), { silent: sil, durSec: sec });
+    ok(only.text === '' && only.lines.length === 0 && only.dropped.length === 1, 'a recording where only "Thank you." was heard, after the music: no words, one listed as dropped');
   }
   /* 8. loops */
   {
+    /* review 6, R6-2: a chorus line sung again and again at a singing pace is real; the decoder's loop comes faster */
     const seven = P([1, 4, 7, 10, 13, 16, 19].map(t => [t, t + 2.5, 'Round and round we go']));
     const r = shape(seven, { durSec: 22 });
-    ok(words(r).length === L.LY_MAX_RUN && r.dropped.length === 7 - L.LY_MAX_RUN && r.dropped.every(d => d.why === 'loop'), `the same line 7 times in a row: ${words(r).length} kept (LY_MAX_RUN ${L.LY_MAX_RUN}), ${r.dropped.length} dropped as a loop`);
+    ok(words(r).length === 7 && !r.dropped.length, `the same line 7 times in a row, 3 s apart (a chorus): all ${words(r).length} kept`);
+    const fast = shape(P([0, 1.2, 2.4, 3.6, 4.8].map(t => [t, t + 1.2, 'I will follow you down to the river tonight'])), { durSec: 7 });
+    ok(words(fast).length === 1 && fast.dropped.length === 4 && fast.dropped.every(d => d.why === 'loop'),
+      `a 9-word line again every 1.2 s (faster than ${(9 * L.LY_LOOP_WORD_SEC).toFixed(2)} s, LY_LOOP_WORD_SEC ${L.LY_LOOP_WORD_SEC} a word): 1 kept, ${fast.dropped.length} dropped as a loop`);
     const four = shape(P([1, 4, 7, 10].map(t => [t, t + 2.5, 'Round and round we go'])), { durSec: 14 });
     ok(words(four).length === 4 && !four.dropped.length, 'a chorus line sung 4 times in a row: all 4 kept');
     const soon = shape(P([[1, 1.5, 'Never let me go'], [1.6, 3, 'Never let me go.'], [5.5, 8, 'Hold me']]), { durSec: 9 });
@@ -175,7 +193,8 @@ function runCases(src){
     const keep = L.lyDeloop('na na na na, hey hey, goodbye');
     ok(keep === 'na na na na, hey hey, goodbye', 'a line that repeats a little ("na na na na, hey hey") left as it is');
     const r2 = shape(P([[0, 30, Array(40).fill('la').join(' ')]]), { durSec: 31 });
-    ok(words(r2).join(' ').split(' ').length === L.LY_MAX_WORD, 'a 30-second piece of 40 "la": one line of ' + L.LY_MAX_WORD);
+    ok(words(r2).join(' ').split(' ').length === L.LY_MAX_WORD && r2.dropped.length === 1 && r2.dropped[0].why === 'cut' && r2.dropped[0].text.split(' ').length === 40,
+      'a 30-second piece of 40 "la": one line of ' + L.LY_MAX_WORD + ', the whole line as heard listed as cut (R6-2)');
   }
   /* 9. one sung phrase a line */
   {
@@ -247,13 +266,19 @@ function runCases(src){
 const BREAKS = [
   ['credits not dropped', "if(junk){ drop(g, junk, text); continue; }", "if(false){ drop(g, junk, text); continue; }"],
   ['a Spanish subtitle credit not known', '/\\bamara ?org\\b/, /\\bsubt[ií]tul/', '/\\bamara ?org\\b/'],
-  ['a web address not a credit', "if(/https?:|www\\.|\\b[a-z0-9-]+\\.(?:com|net|org|tv|es|mx)\\b|©/i.test(raw)) return 'credit';", ''],
-  ['silence not tested', 'return n > 0 && s / n >= 0.8;', 'return false;'],
+  ['a web address not a credit', "if(/https?:|www\\.|©/i.test(raw)) return 'credit';", ''],
+  ['silence not tested', 'return q != null && q >= 0.8;', 'return false;'],
   ['frames past the recording\'s end not counted (R6-3)', "for(let f = a; f < b; f++){ n++; s += f < silent.length ? silent[f] : 1; }", "for(let f = a; f < b && f < silent.length; f++){ n++; s += silent[f]; }"],
-  ['the lone "Thank you" at the end kept', "while(keep.length && LY_FILLER.has(lyKey(keep[keep.length - 1].text)))", "while(false)"],
-  ['a "Thank you" dropped anywhere (not only first or last)', "    keep.push(Object.assign({}, g, { text: lyDeloop(text) }));", "    if(!LY_FILLER.has(lyKey(text))) keep.push(Object.assign({}, g, { text: lyDeloop(text) })); else drop(g, 'filler', text);"],
-  ['no limit on a line in a row', 'if(soon || run > LY_MAX_RUN){', 'if(soon){'],
-  ['a line again too soon kept', 'const soon = same && l.start - prev.start < LY_LOOP_SEC;', 'const soon = false;'],
+  ['the lone "Thank you" at the end kept', "while(keep.length && LY_FILLER.has(lyKey(keep[keep.length - 1].text)) && offMusic(keep[keep.length - 1], true))", "while(false)"],
+  ['a lone "Gracias" dropped over the music (R6-2)', "return q >= LY_FILLER_QUIET || (last", "return true || (last"],
+  ['a lone "Thank you" dropped with no evidence (R6-2)', "if(q == null || musicFrom == null) return false;", "if(q == null || musicFrom == null) return true;"],
+  ['any line with "subscribe" a credit (R6-2)', "/\\b(?:please|and|to|don't forget to|dont forget to|remember to) subscribe\\b/,", "/\\bsubscribe\\b/,"],
+  ['a bare address in a sung line a credit (R6-2)', "raw.split(' ').filter(Boolean).length <= LY_ADDR_WORDS", "true"],
+  ['a line cut short not listed (R6-2)', "if(short !== text) drop(g, 'cut', text);", ""],
+  ['a "Thank you" dropped anywhere (not only first or last)', "    keep.push(Object.assign({}, g, { text: short }));", "    if(!LY_FILLER.has(lyKey(text))) keep.push(Object.assign({}, g, { text: short })); else drop(g, 'filler', text);"],
+  ['a chorus at a singing pace cut after 4 (R6-2)', "if(soon) dropped.push(", "if(soon || out.filter(x => lyKey(x.text) === lyKey(l.text)).length >= 4) dropped.push("],
+  ['a line again too soon kept', "const soon = same && l.start - prev.start < Math.max(LY_LOOP_SEC, l.text.split(' ').length * LY_LOOP_WORD_SEC);", 'const soon = false;'],
+  ['a long line looping 1.2 s apart kept (the word scale)', "l.text.split(' ').length * LY_LOOP_WORD_SEC", '0'],
   ['a phrase looping inside a line kept', 'if(reps > most){', 'if(false){'],
   ['sound tags kept', "s = s.replace(/\\[[^\\]]*\\]/g, ' ');", ''],
   ['every bracketed text taken for a sound tag', "LY_SOUND_RE.test(String(a != null ? a : b).trim()) ? ' ' : m", "' '"],
