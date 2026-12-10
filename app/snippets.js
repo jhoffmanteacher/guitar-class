@@ -734,15 +734,21 @@ const SNIPPET_TRACKS = {
   },
   /* House of the Rising Sun — Traditional. No rhythm-down mix, so `src` IS the full mix and there is no Guitar
      toggle. A BACKING TRACK CLAUDE MADE, not a record (public-domain songs with a made-up band). Rendered by a
-     script from the site's recorded guitar notes (audio/guitar-note-*.mp3) with a synthesized bass, drums and an
-     organ; each tier rendered at its own tempo (no time-stretch), so the grid is exact: bar 1 is at 0.600 s and
-     every bar is the same length. tools/playalong-measure.py reads it as a STEADY grid within 1 ms, tuning within 3
+     script from the site's recorded guitar notes (audio/guitar-note-*.mp3) with a bass, drums and an organ; each
+     tier rendered at its own tempo (no time-stretch), so the grid is exact: bar 1 is at 0.600 s and every bar is
+     the same length. tools/playalong-measure.py reads it as a STEADY grid within 1 ms, tuning within 3
      cents. Public files in audio/: the song and this audio are free to share. 6/8, counted in two big beats a bar
      (54 a minute); the guitar picks one chord a bar: the bass note, then up the chord and back down, six eighths.
      2026-12-07: re-rendered as the whole song from Jonathan's chart (ca-60: 171 bars, intro, six verses, interludes,
      two solos, Am-Dm outro; the guitar alone in the intro, the organ from the first interlude). The slow file's bar 1
      is at 0.720 s, the 54 file's 0.600 s scaled by 54/45, as the site plays a slow file (the 2026-12-01 slow file had
-     it at 0.600 s, 120 ms ahead of the clock). */
+     it at 0.600 s, 120 ms ahead of the clock).
+     2026-12-10: THE BAND IS SAMPLED (Jonathan picked it by ear from four samples: "sample 2"): the organ, bass and
+     drums are the FluidR3_GM soundfont (Frank Wen, MIT licence; GM programs 18 Rock Organ and 33 Electric Bass
+     (finger), and the GM drum kit) played through fluidsynth, in place of the synthesized ones; the same notes,
+     the same guitar (same script and seed), the same bar lines and length. The drums and bass start early by their
+     samples' attack delay, so they sound on the grid. Scripts, licence and the A/B with the sample: Jonathan's
+     project folder band-sounds/rerender/. */
   'house-of-the-rising-sun': {
     src:     'audio/traditional-house-of-the-rising-sun-backing-Am-54bpm-440hz-full.mp3',
     srcSlow: 'audio/traditional-house-of-the-rising-sun-backing-Am-45bpm-440hz-full.mp3',
