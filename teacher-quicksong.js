@@ -24,7 +24,9 @@
    changed chart or recording never carries old times; a published song's times are kept while both are the same.
    The switch "Mark the chords as the song plays" (on by default) off, a poor match, or a chart that says it leaves
    chords out ("x2", "Repeat chorus", a part with no chord line: tqlSkips, review 3) publishes no times, and one line
-   says so. Publish waits for a placement in flight.
+   says so. Publish waits for a placement in flight, with ways out (review 3): the switch turned off publishes at once
+   without times; after TQS_WAITS.publish it publishes without them and says so; a pdf read or an mp3 levelled
+   meanwhile stops it with a line saying why.
    Publish is on only when quickSongCheck returns [] on that exact doc (and the list has room, the recording's id is
    not a site song file nor another song's with other bytes, the id is no coded activity, and the doc changed). Each
    reason is shown in plain words beside its field (tqsWhy).
@@ -70,7 +72,7 @@ function tqsBlank(id){
     pubVer: 0, mine: new Set(), done: '', recNote: '', recBad: false, textNote: '', pdfReading: false, moved: false, touched: false,
     /* the chord timing (teacher-quicksong-listen.js): the switch, the placement, its timer and generation, the features
        job, Publish waiting for a placement */
-    markOn: TQS_MARK_DEFAULT, lis: null, lisGen: 0, lisTimer: 0, featJob: null, pubWait: false };
+    markOn: TQS_MARK_DEFAULT, lis: null, lisGen: 0, lisTimer: 0, featJob: null, pubWait: false, lisWake: null };
 }
 /* A fresh 'sb-' id that no published song or builder draft has. */
 function tqsNewId(){
@@ -163,7 +165,7 @@ function tqsWhyList(w){ return [].concat(w.title, w.artist, w.text, w.rec, w.gen
 function tqsPubOff(doc, w){
   if(sbBusy) return 'Wait: ' + (sbBusy === 'level' ? 'the recording is being levelled.' : 'the page is saving.');
   if(tqs.pdfReading) return 'Wait: the pdf is being read.';
-  if(tqs.pubWait) return 'Wait: the chords are being placed in time; then it publishes.';
+  if(tqs.pubWait) return 'Wait: the chords are being placed in time; then it publishes. Turn off "Mark the chords as the song plays" to publish now without them.';
   const all = tqsWhyList(w);
   if(!tqsStarted()) return 'Paste the chart to start.';
   if(all.length) return all.length === 1 ? 'Fix the line marked above first.' : `Fix the ${all.length} lines marked above first.`;
@@ -421,6 +423,7 @@ function tqsRecRemove(){
   tqs.rec = null; tqs.done = '';
   tqs.recBad = false;
   tqs.recNote = tqs.listed ? 'The recording is taken off this page. Publish takes it off the song, and then deletes it.' : 'The recording is taken off this page.';
+  tqsListenWake(tqs);
   teacherSbPaint();
 }
 function tqsReload(){
@@ -439,7 +442,7 @@ async function tqsReadPdf(file){
   const me = tqs, gen = sbViewGen, stale = () => sbStopped(gen) || tqs !== me;
   const name = String(file.name || 'file.pdf').slice(0, 120);
   if(!(file.size > 0) || file.size > SB_PDF_MAX_BYTES){ me.textNote = `${name} was not read: it is ${file.size > 0 ? sbMb(file.size) : 'empty'} (a pdf up to ${sbMb(SB_PDF_MAX_BYTES)}).`; teacherSbPaint(); return; }
-  me.pdfReading = true; me.textNote = `Reading ${name}…`; teacherSbPaint();
+  me.pdfReading = true; me.textNote = `Reading ${name}…`; tqsListenWake(me); teacherSbPaint();
   let doc = null;
   try{
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -481,7 +484,9 @@ async function tqsPickMp3(file){
   if(!/\.mp3$/i.test(file.name || '') && file.type !== 'audio/mpeg'){ me.recNote = 'That is not an mp3. Pick an .mp3 file.'; teacherSbPaint(); return; }
   if(!(file.size > 0) || file.size > SB_MAX_SRC_BYTES){ me.recNote = `That file is ${file.size > 0 ? sbMb(file.size) : 'empty'}; a 6-minute mp3 is far smaller. Nothing was read.`; teacherSbPaint(); return; }
   tqsPvStop(false);
-  sbBusy = 'level'; sbOpGen++; me.recNote = ''; me.recBad = false; sbNote = ''; sbProgress = 'Reading the mp3…'; teacherSbPaint();
+  sbBusy = 'level'; sbOpGen++; me.recNote = ''; me.recBad = false; sbNote = ''; sbProgress = 'Reading the mp3…';
+  tqsListenWake(me);
+  teacherSbPaint();
   const say = line => { sbProgress = line; const el = document.querySelector('[data-sb-status]'); if(el && !stopped()){ el.hidden = false; el.textContent = line; } };
   try{
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -546,13 +551,18 @@ async function tqsPublish(){
   const me = tqs;
   /* A placement due or in flight for this chart and recording: Publish waits for it, so the doc it writes carries the
      times worked out for exactly what it publishes (or none, said on the page). */
+  let late = false;
   if(tqsListenPending()){
     me.pubWait = true; tqsRefresh();
-    try{ await tqsListenSettle(); }finally{ me.pubWait = false; }
-    if(tqs !== me) return;
+    let end = '';
+    try{ end = await tqsListenSettle(TQS_WAITS.publish); }finally{ me.pubWait = false; }
+    if(tqs !== me || end === 'gone') return;
     tqsRefresh();
-    if(sbBusy || me.pdfReading) return;
-    if(tqsListenPending()){ sbNote = 'Not published yet: the chart changed while its chords were being placed. Press Publish again.'; teacherSbPaint(); return; }
+    /* review 3, R3-3: a press is never dropped without a word */
+    if(sbBusy || me.pdfReading){ sbNote = `Not published: ${me.pdfReading ? 'a pdf started being read' : sbBusy === 'level' ? 'a new mp3 started being levelled' : 'the page started saving'} while Publish waited for the chords. Press Publish again when it is done.`; teacherSbPaint(); return; }
+    if(end === 'rounds'){ sbNote = 'Not published yet: the chart changed while its chords were being placed. Press Publish again.'; teacherSbPaint(); return; }
+    /* the time limit: what the page shows now, without times (tqsDocOf gives none while one is being placed) */
+    late = end === 'time' && tqsListenPending();
   }
   if(typeof teacherBsBusy !== 'undefined' && teacherBsBusy){ sbNote = 'Not published: an Import in Manage → Built songs is still running. Try again when it ends.'; teacherSbPaint(); return; }
   const doc = tqsDocOf(), why = tqsWhyList(tqsWhy(doc));
@@ -621,7 +631,8 @@ async function tqsPublish(){
     me.mine.clear();
     for(const a of drop) await tqsDeleteRec(a);
     me.done = (again ? `Published the changes to "${doc.title}" (${teacherBsVerText(ver)}).` : `Published "${doc.title}" (${teacherBsVerText(ver)}).`)
-      + ' It is on the Songs page under More Play Along songs; students get it at their next sign-in or tab return.';
+      + ' It is on the Songs page under More Play Along songs; students get it at their next sign-in or tab return.'
+      + (late ? ` The chords were not placed within ${tqsSecs(TQS_WAITS.publish)}, so it was published without them: once the line above says they are placed, publish the changes to add them.` : '');
     if(typeof builtSongsSync === 'function') builtSongsSync();
   }catch(e){
     const where = step === 'upload' ? (w.wrote ? ' The recording did NOT finish uploading; press Publish again.' : ' Nothing was written.') : ' Nothing was written: students have what they had before. Press Publish again.';

@@ -37,7 +37,10 @@
      sheet, the chords written out are placed again; a new recording: the switch back
      on, its own times; a published song whose recording is only stored keeps its times while the chord names are the
      same, reads the stored copy back ONCE when they change (songFileLoadBytes, stubbed), and says why when it cannot
-     (block 4: signed out; block 15: offline, tried again by the switch); a published song with a recording and no
+     (block 4: signed out; block 15: offline, tried again by the switch); Publish's wait has ways out (review 3, R3-3:
+     the switch off publishes at once without times; the time limit publishes without them and says so, and they can
+     be added once placed; an mp3 or a pdf started during the wait stops it with a line; the stored copy's read is
+     bounded); a published song with a recording and no
      times opens with the switch off; leaving stops a placement due; the switch's line escaped. The reserved
      no-recording id is never written or deleted (a direct tqsDeleteRec('no-recording') too), and no write ever leaves
      builtSongs/, builtSongsMeta/list, songFiles/ (and its pieces) and songFilesUsage/. */
@@ -813,6 +816,72 @@ async function runCases(root){
     type(W, 'text', MUSIC_CHART + '\nD\nyet another line'); await listened(W);
     const hE = W.run('tqsPageHtml()');
     ok(!/<b>made up/.test(hE) && hE.includes('(&lt;b&gt;made up&lt;/b&gt; &amp; "x")'), 'the switch\'s line escaped where it is drawn (a reason with markup in it)');
+    /* Publish's wait has ways out (review 3, R3-3), on a stored copy that does not come back (held until rel()) */
+    {
+      let rel = null;
+      W.C.box.__stored = () => new Promise(r => { rel = () => r(LEVELLED.B.slice()); });
+      const tick = ms => new Promise(r => setTimeout(r, ms)), reopen = async () => { W.run(`tqsDrop(); sbSel = null; sbOpen(${J(id)})`); await settle(W.C); };
+      const waits = v => W.run(`typeof TQS_WAITS === 'object' && Object.assign(TQS_WAITS, ${J(v)})`);
+      /* 1. the switch turned off during the wait: it publishes at once, without times */
+      await reopen();
+      const T1 = MUSIC_CHART + '\nG\nwait one';
+      type(W, 'text', T1);
+      m = W.mark(); click(W, 'tqs-publish'); await tick(60); await settle(W.C);
+      const w1 = W.run('tqs.pubWait') === true && W.run('tqsListenNow().state') === 'run' && /Turn off "Mark the chords as the song plays" to publish now without them\./.test(W.run('tqsPageHtml()'));
+      markbox(W, false); await tick(60); await settle(W.C);
+      ok(w1 && !W.run('tqs.pubWait') && sameSet(W.since(m), ['set builtSongs/' + id, 'set builtSongsMeta/list']) && doc(W, id).song.text === T1 && !('times' in doc(W, id).song) && /^Published the changes/.test(W.run('tqs.done')),
+        `Publish waiting for a stored copy that does not come back (waiting, the line says how out: ${w1}): the switch turned off releases it, and the song publishes without times`);
+      if(rel) rel(); await settle(W.C);
+      /* 2. the time limit: it publishes what the page shows, without times, and says so; once placed, they can be added */
+      waits({ publish: 1000 });
+      await reopen(); markbox(W, true);
+      const T2 = MUSIC_CHART + '\nG\nwait two';
+      type(W, 'text', T2);
+      m = W.mark(); click(W, 'tqs-publish'); await tick(60);
+      const w2 = W.run('tqs.pubWait') === true;
+      await tick(1100); await settle(W.C);
+      const d2 = doc(W, id), done2 = W.run('tqs.done');
+      ok(w2 && !W.run('tqs.pubWait') && sameSet(W.since(m), ['set builtSongs/' + id, 'set builtSongsMeta/list']) && d2.song.text === T2 && !('times' in d2.song)
+        && / The chords were not placed within 1 second, so it was published without them: once the line above says they are placed, publish the changes to add them\.$/.test(done2),
+        `Publish waits at most TQS_WAITS.publish (1 s here; 30 s on the page): then the song without times, and the line says so ("…${done2.slice(-60)}")`);
+      if(rel) rel(); await listened(W);
+      ok(W.run('tqsListenNow().state') === 'ok' && W.run('tqsDirty()') && W.run('tqsPubOff(tqsDocOf(), tqsWhy(tqsDocOf()))') === '', 'the stored copy then read and the chords placed: Publish the changes adds them (the page has changes, Publish on)');
+      waits({ publish: 30000 });
+      /* 3 and 4. an mp3 levelled or a pdf read started during the wait: nothing written, and a line says why */
+      await reopen(); markbox(W, true);
+      type(W, 'text', MUSIC_CHART + '\nG\nwait three');
+      m = W.mark(); click(W, 'tqs-publish'); await tick(60);
+      const w3 = W.run('tqs.pubWait') === true;
+      pick(W, 'mp3', fileOf('a.mp3', SRC.A, SRC_SEC.A)); await tick(20);
+      const n3 = W.run('sbNote');
+      await settle(W.C);
+      ok(w3 && !W.run('tqs.pubWait') && W.since(m).length === 0 && n3 === 'Not published: a new mp3 started being levelled while Publish waited for the chords. Press Publish again when it is done.',
+        `a new mp3 picked while Publish waited: nothing written, and the line says why ("${String(n3).slice(0, 60)}…")`);
+      if(rel) rel(); await settle(W.C);
+      let pdfRel = null;
+      W.C.box.__pdfjs = { getDocument: () => ({ promise: new Promise(r => { pdfRel = () => r({ numPages: 1, getPage: async () => ({ items: [] }), destroy(){} }); }) }) };
+      W.run('pcSheetLoadPdfjs = async () => __pdfjs; sbPdfPageItems = async page => page.items;');
+      await reopen(); markbox(W, true);
+      type(W, 'text', MUSIC_CHART + '\nG\nwait four');
+      m = W.mark(); click(W, 'tqs-publish'); await tick(60);
+      const w4 = W.run('tqs.pubWait') === true;
+      pick(W, 'pdf', pdfFile('made-up.pdf', 'chordsheet')); await tick(20);
+      const n4 = W.run('sbNote');
+      if(pdfRel) pdfRel(); await settle(W.C);
+      ok(w4 && !W.run('tqs.pubWait') && W.since(m).length === 0 && n4 === 'Not published: a pdf started being read while Publish waited for the chords. Press Publish again when it is done.',
+        `a pdf read while Publish waited: nothing written, and the line says why ("${String(n4).slice(0, 60)}…")`);
+      if(rel) rel(); await settle(W.C);
+      /* 5. the stored copy's read is bounded: past TQS_WAITS.read the placement fails and says so */
+      waits({ read: 1000 });
+      await reopen(); markbox(W, true);
+      type(W, 'text', MUSIC_CHART + '\nG\nwait five');
+      await tick(WAIT + 1300); await settle(W.C);
+      const f5 = W.run('tqsListenNow()'), h5 = W.run('tqsPageHtml()');
+      ok(f5.state === 'fail' && /data-state="fail" role="status">The chords could not be placed in time \(the stored recording took more than 1 second to read\), so students get the sheet with its recording and no chord marked\.</.test(h5),
+        `a stored copy that does not come back within TQS_WAITS.read (1 s here; 90 s on the page): the placement ends and the line says so (${f5.state})`);
+      waits({ read: 90000 });
+      if(rel) rel(); await settle(W.C);
+    }
     /* a published song with a recording and no times (switched off, a poor match, or published before stage 3): it
        opens with the switch off and reads nothing; on, it reads the stored copy once and places the chords */
     const nid = 'sb-notimesong001', naid = nid + '-' + sha(LEVELLED.A).slice(0, 8);
