@@ -120,7 +120,7 @@ const SCHOOL_GATE_USES = 25;   // 6 class-wide reads + 11 student writes (progre
    write or delete rankBoard/*; the comments that described it say so; SCHOOL_GATE_USES 26 -> 24, SCHOOL_GATED 29 -> 27.
    2026-12-07 (Paste G): sheetEdits (LYRIC SHEET EDITS: a lyric sheet typed in the console, teacher-sheets.js): a
    school account gets one, the teacher lists, writes the exact shape and deletes; tools/sheet-edits-rules-test.mjs. */
-const RULES_FILE_SHA256 = '05e162606b48e9be16ba5abd695f0842fe4e011376488f99cfd5c041c7c61689';
+const RULES_FILE_SHA256 = '7a335144065194db07dca8514c81d3e19471d33c5854d7cbd22f7bcea331534d';
 const TEACHER_GATE_BODY = "return request.auth != null && request.auth.token.email == 'jhoffman@seq.org' && request.auth.token.email_verified == true && request.auth.token.firebase.sign_in_provider != 'anonymous';";
 const SIGNED_IN_BODY = "return request.auth != null;";
 const SCHOOL_GATE_BODY = "return request.auth != null && ((request.auth.token.get('email_verified', false) == true && request.auth.token.get('email', '').lower().matches('^[^@]+@seq[.]org$') && request.auth.token.firebase.sign_in_provider != 'anonymous') || (exists(/databases/$(database)/documents/config/access) && get(/databases/$(database)/documents/config/access).data.get('allow', {}).get(request.auth.uid, false) == true));";
@@ -129,7 +129,7 @@ const SCHOOL_GATE_BODY = "return request.auth != null && ((request.auth.token.ge
    same commit as the rules (and a paste). It may pass exactly the four song-file rules below and no other: 1dt reads
    isSongUploader() as a gate of its own and fails any rule outside this list that names it (review round 3: a text
    check in the emulator test could be fooled; this one reads every allow statement). */
-const SONG_UPLOADER_UID = 'SONG_UPLOADER_UID_PENDING';
+const SONG_UPLOADER_UID = 'nKeWmJOG1tc4q9zphvNSJNQExfG2';
 const SONG_UPLOADER_BODY = `return request.auth != null && request.auth.uid == '${SONG_UPLOADER_UID}' && request.auth.token.firebase.sign_in_provider == 'anonymous';`;
 const UPLOADER_GATED = [
   '/songFiles/{fileId} read',
@@ -196,7 +196,7 @@ function checkRulesFingerprint(fail) {
   if (got === RULES_FILE_SHA256) return;
   const crlf = buf.includes('\r\n') && createHash('sha256').update(buf.toString('latin1').replace(/\r\n/g, '\n'), 'latin1').digest('hex') === RULES_FILE_SHA256;
   if (crlf) { fail(`firestore.rules has Windows line endings (CRLF) in this checkout: its bytes differ from the pinned ones, although the text is the same. Check it out with LF endings (git config core.autocrlf false, then git checkout -- firestore.rules); do NOT re-pin`); return; }
-  fail(`firestore.rules changed (sha256 now ${got.slice(0, 12)}…, pinned ${RULES_FILE_SHA256.slice(0, 12)}…). A rules change is Always Reviewed (site-reviewer-deep), runs the six emulator rules tools, and needs Jonathan to paste the new text in the Firebase console. When that is the plan, set RULES_FILE_SHA256 in tools/checks.mjs to ${got} in the same commit`);
+  fail(`firestore.rules changed (sha256 now ${got.slice(0, 12)}…, pinned ${RULES_FILE_SHA256.slice(0, 12)}…). A rules change is Always Reviewed (site-reviewer-deep), runs the six emulator rules tools, and needs Jonathan to paste the new text in the Firebase console. When that is the plan, set RULES_FILE_SHA256 in tools/checks/privacy.mjs to ${got} in the same commit`);
 }
 function checkRulesSchoolGate() {
   head('1dt. School accounts: firestore.rules gates every class-wide read and student write with isSchool(); isSchool() and the gated rules are pinned; no paste-2 file');
@@ -255,8 +255,8 @@ function checkRulesSchoolGate() {
   if (twice.length) fail(`firestore.rules defines ${twice.map(n => `${n}() ${seen[n]} times`).join(', ')}: every function exactly once (a second definition, at the top or inside a block, changes what the name means there)`);
   if (builtin.length) fail(`firestore.rules defines a function named like a built-in of the rules language (${builtin.join(', ')}): that replaces the built-in (a file that redefines exists() or get() makes isSchool() true for everyone). Pick another name`);
   for (const [name, want, what] of [
-    ['isSchool', SCHOOL_GATE_BODY, 'SCHOOL_GATE_BODY: a verified email, lower case, the anchored @seq.org pattern, OR an allow-list entry that is exactly true behind exists()'],
-    ['isTeacher', TEACHER_GATE_BODY, 'TEACHER_GATE_BODY: signed in, the teacher\'s exact address, email_verified exactly true'],
+    ['isSchool', SCHOOL_GATE_BODY, 'SCHOOL_GATE_BODY: a verified email, lower case, the anchored @seq.org pattern, not an anonymous sign-in, OR an allow-list entry that is exactly true behind exists()'],
+    ['isTeacher', TEACHER_GATE_BODY, 'TEACHER_GATE_BODY: signed in, the teacher\'s exact address, email_verified exactly true, not an anonymous sign-in'],
     ['isSignedIn', SIGNED_IN_BODY, 'SIGNED_IN_BODY: signed in, nothing more (the accessRequests door)'],
     ['pmOwner', 'return isSchool() && request.auth.uid == userId;', 'isSchool() plus the owner'],
     ['isSongUploader', SONG_UPLOADER_BODY, 'SONG_UPLOADER_BODY: signed in, the pinned uid, sign-in method exactly anonymous'],
@@ -318,6 +318,15 @@ function checkRulesSchoolGate() {
     const g = gateOf(cond, b.vars);
     if (g && g.split('|').includes('school')) gated.push(key);
     if (/\bisSongUploader\s*\(/.test(cond)) uploaderAt.push(key);
+    /* The uploader passes the teacher's own shape, never a branch of its own (round 4, R4-1: a rule rewritten as
+       "teacher && shape || isSongUploader() && <weaker shape>" passed 1dt): a read is exactly "isSchool() ||
+       isSongUploader()"; a write is "(isTeacher() || isSongUploader()) && <shape>" with no top-level "||". */
+    if (UPLOADER_GATED.includes(key)) {
+      const sq = squeeze(cond), one = (sq.match(/isSongUploader\(/g) || []).length === 1;
+      const good = / read$/.test(key) ? sq === 'isSchool()||isSongUploader()'
+        : one && splitTop(cond, '||').length === 1 && sq.startsWith('(isTeacher()||isSongUploader())&&');
+      if (!good) fail(`${key}: the song uploader must pass exactly the teacher's shape: "(isTeacher() || isSongUploader()) && <shape>" with no top-level "||" (a read: exactly "isSchool() || isSongUploader()"). Found: if ${condKept.slice(0, 200)}`);
+    }
     if (!g || g.split('|').includes('signed')) open.push(`${key}: if ${condKept}`);
   }
   const allowKeywords = (blank.match(kw('allow')) || []).length;
@@ -333,7 +342,7 @@ function checkRulesSchoolGate() {
   const want = [...SCHOOL_GATED].sort(), have = [...gated].sort();
   const lost = want.filter(k => !have.includes(k)), extra = have.filter(k => !want.includes(k));
   if (lost.length || extra.length) fail(`the allow rules a school account passes differ from SCHOOL_GATED: ${lost.length ? 'no longer gated by isSchool() (or gone): ' + lost.join(', ') : ''}${lost.length && extra.length ? '; ' : ''}${extra.length ? 'new: ' + extra.join(', ') : ''}. If this is on purpose, re-pin SCHOOL_GATED (and SCHOOL_GATE_USES) and tell Jonathan to paste the rules`);
-  if (!bad) ok(`firestore.rules: ${fnDefs.length} functions, each defined once, none named like a built-in; isSchool(), isTeacher(), isSignedIn() and pmOwner() have the pinned bodies; isSchool() used ${uses} times (pinned); all ${allows} allow statements, ${blocks.length - 1} match blocks and ${fnDefs.length} functions read (as many as the keywords in the text, comments and strings taken out); ${gated.length} school-gated, exactly the pinned list; the other ${allows - gated.length} are teacher-only except the ${Object.keys(SCHOOL_GATE_EXCEPTIONS).length} stated accessRequests exceptions with their pinned conditions; no paste-2 file and no tracked file names one`);
+  if (!bad) ok(`firestore.rules: ${fnDefs.length} functions, each defined once, none named like a built-in; isSchool(), isTeacher(), isSignedIn(), pmOwner() and isSongUploader() have the pinned bodies; isSchool() used ${uses} times (pinned); all ${allows} allow statements, ${blocks.length - 1} match blocks and ${fnDefs.length} functions read (as many as the keywords in the text, comments and strings taken out); ${gated.length} school-gated, exactly the pinned list; the other ${allows - gated.length} are teacher-only (${UPLOADER_GATED.length - 2} of them also the song uploader, in the teacher's shape) except the ${Object.keys(SCHOOL_GATE_EXCEPTIONS).length} stated accessRequests exceptions with their pinned conditions; no paste-2 file and no tracked file names one`);
 }
 
 /* ════════════════════════════════════════════════════════════════════

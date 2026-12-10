@@ -122,8 +122,9 @@ A JSON file in the scratchpad; `perdon-mama.example.json` beside this file is a 
 5. Read the CHANGELOG draft and put it in the student's words (what they can now do, where it is).
 
 ## 6. Ship (Fast) and report
-A private song first: both files uploaded and verified against the list (`node tools/song-upload.mjs`, step 5; or
-Jonathan in the console's Manage → Song files); push only after both match. A new song is not a danger-zone change: commit with the `Review: Fast` trailer, then CLAUDE.md "Start here" step 8
+A private song first: both files uploaded and verified against the list (`node tools/song-upload.mjs` once the `SONG_FILES`
+entries are live on main, as the private-song paragraph at the top says; or Jonathan in the console's Manage → Song
+files); push the card only after both match. A new song is not a danger-zone change: commit with the `Review: Fast` trailer, then CLAUDE.md "Start here" step 8
 (fetch, rebase, full checks on the tip, push, `node tools/checks.mjs --live`, then `node tools/live-files.mjs` for every file). GitHub's Browser tests then run the
 English smoke and the whole `playalong-loop.mjs` (class-activities.js changed): read the result and report it.
 

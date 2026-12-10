@@ -40,8 +40,11 @@
                  payload and succeeds, so only the gate refuses it. The older plain "refused: the uploader writes X" cases
                  stay as a second net (some of their payloads would fail on shape alone). Breaks: `|| isSongUploader()`
                  added to each of those gates must turn a case red.
-                 Not tested: an uploader with email_verified true and a @seq.org address (that is a school account by
-                 design, so it reads like any student; it is out of scope for this account's limits).
+                 The teacher's head and piece SHAPE refusals run for the uploader too (round 4).
+     anonymous   anonymous tokens are never the teacher or a school account (isTeacher()/isSchool() refuse
+                 sign_in_provider 'anonymous'): the uploader with a verified @seq.org email, and other anonymous
+                 tokens with a school or the teacher's address, are refused; Google tokens with the same addresses
+                 are the controls.
 
    One rules text since 2026-11-14 (paste-2 day): firestore.rules, where only isSchool() accounts read and count; a
    text without isSchool() fails at once (0 passed, 1 failed). The section "who may read" checks a school account, an
@@ -163,11 +166,10 @@ async function suite(rulesText, quiet) {
     await t('a student cannot update a file', () => F(A, 'seeded').update({ state: 'uploading', uploadedAt: FV.serverTimestamp() }), false);
     await t('a student cannot delete a file', () => F(A, 'seeded').delete(), false);
     await t('the teacher\'s email with email_verified false cannot write a file', () => F(FAKE, 'fake-file').set(head()), false);
-    for (const [label, id] of [['an id with a capital', 'Made-up'], ['an id with a space', 'made up'], ['an id with a dot', 'made.up'], ['an id starting with a dash', '-made'], ['an id of 81 characters', 'a'.repeat(81)]]) {
-      await t('refused: ' + label, () => F(T, id).set(head()), false);
-    }
-    await t('an id of 80 characters', () => F(T, 'a'.repeat(80)).set(head()), true);
-    for (const [label, extra] of [
+    /* The head and piece SHAPE refusals run for BOTH writers, the teacher here and the song uploader in "== uploader"
+       (round 4, R4-1: a weaker uploader branch of the rule passed every case before, since these ran as the teacher only). */
+    const BAD_IDS = [['an id with a capital', 'Made-up'], ['an id with a space', 'made up'], ['an id with a dot', 'made.up'], ['an id starting with a dash', '-made'], ['an id of 81 characters', 'a'.repeat(81)]];
+    const BAD_HEADS = [
       ['an extra field', { grade: 'A' }],
       ['bytes 0', { bytes: 0, pieces: 0 }], ['bytes as a float', { bytes: 1800000.5, pieces: 3 }],
       ['bytes over 36,000,000 (41 pieces)', { bytes: 36000001, pieces: 41 }],
@@ -178,23 +180,34 @@ async function suite(rulesText, quiet) {
       ['a state the site does not know', { state: 'done' }],
       ['a client time', { uploadedAt: new Date() }],
       ['an empty file name', { file: '' }], ['a file name of 201', { file: 'f'.repeat(201) }],
-    ]) await t('refused: ' + label, () => F(T, 'shape-test').set(head(extra)), false);
-    for (const k of ['file', 'bytes', 'sha256', 'pieces', 'pieceBytes', 'durationSec', 'state', 'uploadedAt']) {
-      await t('refused: no ' + k, () => { const d = head(); delete d[k]; return F(T, 'shape-test').set(d); }, false);
-    }
+    ];
+    const HEAD_KEYS = ['file', 'bytes', 'sha256', 'pieces', 'pieceBytes', 'durationSec', 'state', 'uploadedAt'];
+    const BAD_PIECES = [
+      ['a piece of 900,001 bytes', 1, () => ({ i: 1, data: bytes(PIECE + 1) })],
+      ['an empty piece', 1, () => ({ i: 1, data: bytes(0) })],
+      ['data as a string', 1, () => ({ i: 1, data: 'abc' })],
+      ['an index that is not the id', 1, () => ({ i: 2, data: bytes(5) })],
+      ['index 40', 40, () => ({ i: 40, data: bytes(5) })],
+      ['an id "abc"', 'abc', () => ({ i: 0, data: bytes(5) })],
+      ['an id "01"', '01', () => ({ i: 1, data: bytes(5) })],
+      ['an extra field', 1, () => ({ i: 1, data: bytes(5), note: 'x' })],
+      ['no index', 1, () => ({ data: bytes(5) })],
+    ];
+    const headShapeCases = async (who, W) => {
+      for (const [label, id] of BAD_IDS) await t('refused: ' + who + label, () => F(W, id).set(head()), false);
+      for (const [label, extra] of BAD_HEADS) await t('refused: ' + who + label, () => F(W, 'shape-test').set(head(extra)), false);
+      for (const k of HEAD_KEYS) await t('refused: ' + who + 'no ' + k, () => { const d = head(); delete d[k]; return F(W, 'shape-test').set(d); }, false);
+    };
+    const pieceShapeCases = async (who, W, fileId) => {
+      for (const [label, id, data] of BAD_PIECES) await t('refused: ' + who + label, () => P(W, fileId, id).set(data()), false);
+    };
+    await headShapeCases('', T);
+    await t('an id of 80 characters', () => F(T, 'a'.repeat(80)).set(head()), true);
 
     say('== pieces');
     await t('the teacher writes piece 0 of 900,000 bytes', () => P(T, 'made-up-song-full-120', 0).set({ i: 0, data: bytes(PIECE) }), true);
     await t('the teacher writes piece 39 of 1 byte', () => P(T, 'made-up-song-full-120', 39).set({ i: 39, data: bytes(1) }), true);
-    await t('refused: a piece of 900,001 bytes', () => P(T, 'made-up-song-full-120', 1).set({ i: 1, data: bytes(PIECE + 1) }), false);
-    await t('refused: an empty piece', () => P(T, 'made-up-song-full-120', 1).set({ i: 1, data: bytes(0) }), false);
-    await t('refused: data as a string', () => P(T, 'made-up-song-full-120', 1).set({ i: 1, data: 'abc' }), false);
-    await t('refused: an index that is not the id', () => P(T, 'made-up-song-full-120', 1).set({ i: 2, data: bytes(5) }), false);
-    await t('refused: index 40', () => P(T, 'made-up-song-full-120', 40).set({ i: 40, data: bytes(5) }), false);
-    await t('refused: an id "abc"', () => P(T, 'made-up-song-full-120', 'abc').set({ i: 0, data: bytes(5) }), false);
-    await t('refused: an id "01"', () => P(T, 'made-up-song-full-120', '01').set({ i: 1, data: bytes(5) }), false);
-    await t('refused: an extra field', () => P(T, 'made-up-song-full-120', 1).set({ i: 1, data: bytes(5), note: 'x' }), false);
-    await t('refused: no index', () => P(T, 'made-up-song-full-120', 1).set({ data: bytes(5) }), false);
+    await pieceShapeCases('', T, 'made-up-song-full-120');
     await t('a student cannot write a piece', () => P(A, 'seeded', 1).set({ i: 1, data: bytes(5) }), false);
     await t('a student cannot overwrite a piece', () => P(A, 'seeded', 0).set({ i: 0, data: bytes(5) }), false);
     await t('a student cannot delete a piece', () => P(A, 'seeded', 0).delete(), false);
@@ -252,6 +265,8 @@ async function suite(rulesText, quiet) {
     await t('refused: the uploader\'s head with pieces one too many', () => F(UPL, 'up-extra').set(upHead({ pieces: 4 })), false);
     await t('refused: the uploader\'s piece of 900,001 bytes', () => P(UPL, 'up-song', 2).set({ i: 2, data: bytes(PIECE + 1) }), false);
     await t('refused: the uploader\'s head with a client time', () => F(UPL, 'up-extra').set(upHead({ uploadedAt: new Date() })), false);
+    await headShapeCases('the uploader: ', UPL);
+    await pieceShapeCases('the uploader: ', UPL, 'up-song');
     await t('refused: the uploader creates this month\'s counter', () => U(UPL, M).set({ bytes: 5 }), false);
     await env.withSecurityRulesDisabled(async c => { await c.firestore().collection('songFilesUsage').doc(M).set({ bytes: 1000 }); });
     await t('refused: the uploader raises this month\'s counter', () => U(UPL, M).set({ bytes: FV.increment(5) }, { merge: true }), false);

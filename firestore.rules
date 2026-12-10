@@ -890,7 +890,7 @@ service cloud.firestore {
        account means a new UID here and a new paste. */
     function isSongUploader() {
       return request.auth != null
-          && request.auth.uid == 'SONG_UPLOADER_UID_PENDING'
+          && request.auth.uid == 'nKeWmJOG1tc4q9zphvNSJNQExfG2'
           && request.auth.token.firebase.sign_in_provider == 'anonymous';
     }
     function songFilesNow() { return request.time; }

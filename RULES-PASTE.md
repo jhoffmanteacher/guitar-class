@@ -32,3 +32,4 @@ published 2026-11-15"). `tools/checks.mjs` 1dt pins the same text by its full sh
 - 2026-11-17 firestore.rules fe73c9cd6837: Jonathan was told on 2026-11-17 to paste it in the Firebase console (Firestore → Rules → Publish)
 - 2026-12-07 firestore.rules d61eb2015d33: Jonathan was told on 2026-12-07 to paste it in the Firebase console (Firestore → Rules → Publish)
 - 2026-12-07 firestore.rules ab323e9ea5e7: Jonathan was told on 2026-12-07 to paste it in the Firebase console (Firestore → Rules → Publish)
+- 2026-12-10 firestore.rules 7a3351440651: Jonathan was told on 2026-12-10 to paste it in the Firebase console (Firestore → Rules → Publish)

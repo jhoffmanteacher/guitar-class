@@ -6,7 +6,7 @@
    copies exactly.
 
      node tools/song-upload.mjs <file> [<file>...] [--dry-run] [--force] [--no-verify]
-       --dry-run    steps 1-4 only: say what would be uploaded (id, pieces, MB). No sign-in, no token needed, no
+       --dry-run    say what would be uploaded (id, pieces, MB). No sign-in, no token needed, no
                     network to Firebase.
        --force      upload a file even when the store already has that song, matching.
        --no-verify  skip the read-back after each upload (and the check of a copy that is already there).
@@ -62,7 +62,7 @@
    Exit 0: every file uploaded and verified, or skipped as already there and verified. 1: any file refused or
    failed (or Firestore refused). 2: usage or credential errors. Node 18+, no packages. */
 import { createHash } from 'node:crypto';
-import { readFileSync, realpathSync, statSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { readFileSync, realpathSync, statSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, openSync, writeSync, closeSync, unlinkSync } from 'node:fs';
 import { join, dirname, resolve, basename, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -283,16 +283,21 @@ async function createAccount(o) {
   let cfg;
   try { cfg = o.emulator ? { projectId: o.project, apiKey: 'emulator-key' } : classProjectForTool(REPO); } catch (e) { warn(errText(e)); return 2; }
   const c = makeClient(o, cfg);
+  /* The file is opened (new, mode 600) BEFORE the account is made, so a folder that is missing or not writable stops
+     here, with no account left behind whose token was lost (round 4, R4-2). It is removed again if the sign-up fails. */
+  let fd;
+  try { fd = openSync(o.out, 'wx', 0o600); } catch (e) { warn(`could not create ${o.out}: ${errText(e)}. No account was made.`); return 2; }
+  const drop = () => { try { closeSync(fd); } catch {} try { unlinkSync(o.out); } catch {} };
   let res, body;
   try {
     res = await fetch(`${c.authBase}/accounts:signUp?key=${encodeURIComponent(cfg.apiKey)}`, {
       redirect: 'error', method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }) });
     body = await res.json();
-  } catch (e) { warn(`account creation failed: ${errText(e)}`); return 1; }
-  if (!res.ok || !body.refreshToken || !body.localId) { warn(`account creation failed (HTTP ${res.status}): ${scrub((body && body.error && body.error.message) || '')}${body && body.error && Array.isArray(body.error.details) ? ' ' + scrub(JSON.stringify(body.error.details.map(d => d.reason || d.metadata || d['@type']))) : ''} (is Anonymous sign-in on in the console, and does the web key allow calls from outside the site?)`); return 1; }
+  } catch (e) { drop(); warn(`account creation failed: ${errText(e)}`); return 1; }
+  if (!res.ok || !body.refreshToken || !body.localId) { drop(); warn(`account creation failed (HTTP ${res.status}): ${scrub((body && body.error && body.error.message) || '')}${body && body.error && Array.isArray(body.error.details) ? ' ' + scrub(JSON.stringify(body.error.details.map(d => d.reason || d.metadata || d['@type']))) : ''} (is Anonymous sign-in on in the console, and does the web key allow calls from outside the site?)`); return 1; }
   hide(body.refreshToken); hide(body.idToken);
-  try { writeFileSync(o.out, body.refreshToken + '\n', { mode: 0o600, flag: 'wx' }); }
-  catch (e) { warn(`could not write ${o.out}: ${errText(e)}; the account exists (uid ${body.localId}) but its token was not saved`); return 1; }
+  try { writeSync(fd, body.refreshToken + '\n'); closeSync(fd); }
+  catch (e) { try { closeSync(fd); } catch {} warn(`could not write ${o.out}: ${errText(e)}; the account exists (uid ${body.localId}) but its token was not saved`); return 1; }
   say(`Made the anonymous song uploader account: uid ${body.localId}.`);
   say(`Its refresh token is in ${o.out} (one line, mode 600).`);
   say(`Put this file's one line into the cloud environment variable GC_SONG_UPLOADER_TOKEN, then delete the file. The rules must name uid ${body.localId} in isSongUploader().`);
@@ -363,7 +368,7 @@ async function main() {
   let code = 0;
   try {
     await c.signIn(token);
-    say(`Signed in as the song uploader (uid ${c.uid}).`);
+    say(`Signed in (an anonymous account, uid ${c.uid}).`);
     for (const { id, entry, buf } of plan) {
       let head;
       try { head = await c.get(`songFiles/${id}`); }
