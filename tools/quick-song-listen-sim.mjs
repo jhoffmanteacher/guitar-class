@@ -138,6 +138,32 @@ const NO_SKIPS = [
   `[Verse 1]\nG        D\nAll the times we had together\nEm       C\nTwo times two is four`,
 ];
 
+/* Written charts whose short sung lines hold a part's name ("hasta el final", "the chorus", "Solo"), or whose part says
+   no chord plays (N.C., a cappella, drums), or with a sung line in square brackets: none found (review 4, R4-1: each one
+   was taken for a part with no chord line, and the chart lost its times). The reviewer's 14, then the closing lines in
+   four layouts (under their chord line before a heading; ending the song; under a held chord; a blank line under every
+   line), then other forms. Made-up words. */
+const CO = 'C        G\nCanta conmigo esta canción', CH = 'C        G\nSing it loud and sing it clear', VE = 'G        D\nPalabras inventadas del verso\nEm       C\ny otra línea más del verso';
+const R4_WRITTEN = [
+  `[Verso 1]\nG              D\nCaminaré contigo siempre\nEm             C\nhasta el final\n\n[Coro]\n${CO}`,
+  `[Verso 1]\nG              D\nal final\nEm             C\ny no puedo olvidar\n\n[Coro]\n${CO}`,
+  `[Coro]\nG              D\nYo te quise\nEm             C\nsolo una vez\n\n[Verso 2]\nG              D\nOtra palabra nueva aqui\nEm             C\ny no puedo olvidar`,
+  `[Verso 1]\nG              D\nCaminaré contigo siempre\nEm             C\ny solo`, `[Coro]\nG              D\nCaminaré contigo siempre\nEm             C\nhasta el final`,
+  ...['the final', 'all of the break', 'solo', 'on the hook', 'and the outro', 'to the bridge', 'the chorus'].map(c => `[Verse 1]\nG              D\nThis is the end of it all\nEm             C\n${c}\n\n[Chorus]\n${CH}`),
+  `[Verse 1]\n${V}\n\n[Bridge]\nN.C.\nwords sung with no chord at all\nand more words with no chord\n\n[Chorus]\nC  G\nSing it loud`,
+  `[Verse 1]\n${V}\nC        D\nand then the break\n\n[Chorus]\n${CH}`,
+  ...['Solo', 'Final', 'FINAL', 'Coro', 'Bridge', 'Break', 'Verse 2', 'Coro:'].flatMap(c => [
+    `[Verse 1]\nG        D\nMade up words for the line\nEm       C\n${c}\n\n[Chorus]\n${CH}`, `[Verso 1]\n${VE}\n\n[Coro]\n${CO}\nAm       D\n${c}`,
+    `[Verso 1]\nG        D\nCaminaré contigo siempre\nsiempre siempre\n${c}\n\n[Coro]\n${CO}`, `[Verso 1]\nG        D\n\nCaminaré contigo siempre\n\nEm       C\n\n${c}\n\n[Coro]\n\n${CO}`]),
+  `[Verse 1]\n${V}\n\n[Bridge]\n[N.C.]\nwords sung with no chord at all\nand more of them here\n\n[Chorus]\n${CH}`,
+  `[Verse 1]\n${V}\n\n[Bridge - a cappella]\nwords sung with no chord at all\nand more of them here\n\n[Chorus]\n${CH}`,
+  `[Verso 1]\n${VE}\n\n[Puente]\n(a capela)\npalabras cantadas sin acorde\ny otra línea sin acorde\n\n[Coro]\n${CO}`,
+  `[Intro]\n(drums)\n\n[Verse 1]\n${V}`, `[Verse 1]\n${V}\n[oh yeah]\n\n[Chorus]\n${CH}`, `[Verse 1]\n${V}\n\n[Chorus]\n[oh yeah]\n${CH}`,
+  `Hook\nA Made Up Band\n\n[Verse 1]\n${V}`, `Breakdown\n\n[Verse 1]\n${V}`,
+  `Verso 1\n${VE}\n\nCoro\n${CO}\nAm       D\nFinal\n\nVerso 2\n${VE}\n\nCoro\n${CO}\nAm       D\nFinal`,
+  `VERSE 1\n${V}\nC        D\nthe end\n\nCHORUS\n${CH}\nAm       D\nto the bridge\n\nBRIDGE\nAm  F\nSomething else is happening here\nC        D\nsolo\n\nCHORUS\n${CH}`,
+];
+
 function runCases(src){
   const L = load(src);
   const out = [];
@@ -271,6 +297,8 @@ function runCases(src){
     const fa = NO_SKIPS.map(t => [t, sk(t)]).filter(([, r]) => r);
     ok(!fa.length, `${NO_SKIPS.length} charts that write every chord out (a sung "Repeat after me", "repetir", "Washington D.C.", "twice", "...", a backing vocal in brackets, [Capo 2], [Chords], a preamble, footers, a held chord, a title): none found${fa.length ? ': ✗ ' + fa.map(([t, r]) => JSON.stringify(r)).join(' | ') : ''}`);
     ok(L.tqlSkips(null, QS.chord) === null && L.tqlSkips([], QS.chord) === null, 'no lines: nothing found, nothing thrown');
+    const f4 = R4_WRITTEN.map(t => [t, sk(t)]).filter(([, r]) => r);
+    ok(!f4.length, `${R4_WRITTEN.length} written charts with a short sung line of a part's name ("hasta el final", "the chorus", "Solo", "Coro:"; four layouts), a part marked N.C., a cappella or (drums), a sung [oh yeah], a title "Hook": none found${f4.length ? ': ✗ ' + f4.slice(0, 4).map(([, r]) => JSON.stringify(r)).join(' | ') + (f4.length > 4 ? ` (+${f4.length - 4})` : '') : ''}`);
   }
   /* 11. the switch's default (checks.mjs pins it too) */
   ok(L.TQS_MARK_DEFAULT === true, `"Mark the chords as the song plays" is on by default (TQS_MARK_DEFAULT ${L.TQS_MARK_DEFAULT})`);
@@ -322,6 +350,8 @@ const BREAKS = [
   ['a seventh left out', "else if(n === 7) extra.push(seventh());", "else if(n === 7) void 0;"],
   ['a sung "repeat" taken for a mark (every word of the line not tested)', ": ts.every(ok)) return 'all';", ": true) return 'all';"],
   ['a part with no chord line not found', "if(part && !part.chords && !part.mark) take(", "if(false) take("],
+  ['a short sung line taken for a heading anywhere (review 4, R4-1)', " || i <= firstChord || !lines[i - 1] || lines[i - 1].kind !== 'gap') return false;", ') return false;'],
+  ['"N.C." not taken as written (review 4, R4-1)', "if(l.kind === 'chords' || nc){", "if(l.kind === 'chords'){"],
   ['two chords left at the same hundredth (the page\'s times only never going back)', 'c[i] = Math.max(c[i], i ? c[i - 1] + 1 : 0);', 'c[i] = Math.max(c[i], i ? c[i - 1] : 0);'],
 ];
 
