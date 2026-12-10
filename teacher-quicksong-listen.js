@@ -417,12 +417,16 @@ function tqlPlace(feat, tokens, opts){
             "repetir", "se repite", "D.C.", "D.S.", "etc.", "twice", "2 times", "dos veces", "same as" only where every
             other word is a chord, a part's name, a number or a filler ("Repeat the chorus", "G C D (repeat)"), so a
             sung "Repeat after me" or "Washington D.C." is not one;
-     part   a part's heading ([Chorus], or a line of only a part's name: "Chorus", "CORO:") with no chord line before
-            the next heading or the end (not one that names no part to play: [Capo 2], [Tuning], [Chords], [End]);
+     part   a part's heading with no chord line before the next heading or the end. A heading needs the evidence of
+            one (review 4, R4-1: a short sung line such as "hasta el final", "the chorus" or "Solo" is not one): a
+            [bracketed] line that names a part ([Chorus], [Verso 2], [A]; not [Capo 2], [Tuning], [Chords], [End], nor a
+            bracketed sung line such as [oh yeah]), or, after the chart's first chord line, a line of only a part's name
+            and numbers ("Chorus", "CORO:", "Verse 2") after a blank line and not under a chord line across that blank.
+            A part marked "N.C.", "a cappella" or "(drums)" is written: the chart says no chord plays there;
      words  two or more lines of three words or more, between gaps, with no chord line, after the chart's first chord
             line (a verse written without its chords; a page's one-line footer is not one). */
-const TQL_PARTS = new Set(('intro introduction introduccion verse verso estrofa chorus coro estribillo refrain prechorus pre-chorus precoro pre-coro '
-  + 'postchorus post-chorus bridge puente interlude interludio instrumental break breakdown solo riff requinto outro coda ending final tag hook vamp').split(' '));
+const TQL_PARTS = new Set(('intro introduction introduccion verse verso estrofa chorus coro estribillo refrain refran prechorus pre-chorus precoro pre-coro '
+  + 'postchorus post-chorus bridge puente interlude interludio instrumental break breakdown solo riff requinto outro coda ending final tag hook vamp rap').split(' '));
 const TQL_FILL = new Set(('the a an all last first second third fourth 1st 2nd 3rd 4th again to till until fade from top beginning start chords chord '
   + 'as and then of on with play more once time times x × el la los las lo de del al hasta otra vez veces dos tres cuatro primer primera primero '
   + 'segunda segundo tercera tercero ultima ultimo todo toda desde principio inicio con y e acordes acorde mismo misma mismos que como una uno se '
@@ -432,6 +436,9 @@ const TQL_INFO = new Set('capo cejilla tuning afinacion key tono tonalidad tempo
 const TQL_MULT_RE = /^(?:[x×]\d{1,2}|\d{1,2}[x×])$/i;
 /* A line can hold a mark only if it has one of these (most lines have none: the word by word test is skipped). */
 const TQL_MARK_HINT = /[x×]\s*\d|\d\s*[x×]|rep[eiíé]|rpt|bis|d\.?\s?[cs]\b|etc|\.\.\.|…|twice|times|veces|same|igual/i;
+/* The chart saying no chord is played there: "N.C.", "(N.C.)", "NC", "a cappella", "no chords", "sin acordes", a note in
+   brackets that only drums or claps play ("(drums)", "(batería)", "(count in)", "(palmas)"). */
+const TQL_NC_RE = /(?:^|[\s(\[{])(?:[Nn]\.\s?[Cc]\.?|NC)(?=$|[\s)\]}.,:;])|\b[Aa]\s?[Cc]ap+el+a\b|\b(?:[Nn]o [Cc]hords?|[Ss]in [Aa]cordes?|[Tt]acet)\b|[(\[](?:[Dd]rums?|[Bb]ater[ií]a|[Pp]ercussion|[Pp]ercusi[oó]n|[Cc]ount(?:[ -]in)?|[Cc]laps?|[Pp]almas|[Ss]ilence|[Ss]ilencio)(?: only| solo| sola)?[)\]]/;
 function tqlSkips(lines, isChord){
   if(!Array.isArray(lines)) return null;
   const chord = w => !!w && typeof isChord === 'function' && isChord(w);
@@ -464,25 +471,30 @@ function tqlSkips(lines, isChord){
     for(let m; (m = re.exec(s));) if(markIn(m[1], false)) return true;
     return false;
   };
-  /* a part's heading: [anything] that names no info, or a line of only a part's name (and numbers, fillers) */
   const words = s => String(s).trim().replace(/^\[|\]$/g, '').split(/\s+/).map(norm).filter(Boolean);
-  const partOf = l => {
+  const firstChord = lines.findIndex(l => l && l.kind === 'chords');
+  /* a part's heading (review 4, R4-1: only with the evidence of a heading, so a short sung line is never one):
+     [anything] that names a part ([Chorus], [Verso 2], [Bridge - a cappella], [A], [Part 2]); or, after the chart's
+     first chord line, a line of only a part's name and numbers ("Chorus", "CORO:", "(Coro)", "Verse 2") that starts a
+     block: after a blank line, and not under a chord line across it (a sheet with a blank line under each chord line) */
+  const partOf = (l, i) => {
     if(l.kind === 'head'){
       const ts = words(l.s);
-      if(ts.some(t => TQL_PARTS.has(t))) return true;
-      return !ts.some(t => TQL_INFO.has(t)) && !ts.every(t => t === 'end' || t === 'fin' || t === 'fine' || t === 'the');
+      return ts.some(t => TQL_PARTS.has(t)) || (ts.length > 0 && ts.every(t => t === 'part' || t === 'parte' || /^[a-h]$/.test(t) || num(t)));
     }
-    if(l.kind !== 'words' || l.s.trim().split(/\s+/).length > 4) return false;
+    if(l.kind !== 'words' || l.s.trim().split(/\s+/).length > 4 || i <= firstChord || !lines[i - 1] || lines[i - 1].kind !== 'gap') return false;
+    for(let j = i - 1; j >= 0; j--) if(lines[j] && lines[j].kind !== 'gap'){ if(lines[j].kind === 'chords') return false; break; }
     const ts = words(l.s.replace(/:\s*$/, ''));
-    return ts.length > 0 && ts.length <= 4 && ts.some(t => TQL_PARTS.has(t)) && ts.every(t => TQL_PARTS.has(t) || num(t) || TQL_FILL.has(t));
+    return ts.length > 0 && TQL_PARTS.has(ts[0]) && ts.every(t => TQL_PARTS.has(t) || num(t));
   };
+  /* a heading that names no part to play: info ([Capo 2], [Tuning], [Chords]) or the end ([End]) */
+  const infoOf = l => { const ts = words(l.s); return ts.some(t => TQL_INFO.has(t)) || ts.every(t => t === 'end' || t === 'fin' || t === 'fine' || t === 'the'); };
   const lyric = s => {
     const ws = String(s).trim().split(/\s+/);
     return ws.length >= 3 && !/https?:|www\.|\.com\b|©|copyright|tabbed by|transcri/i.test(s) && !ws.every(w => /^[(\[]?[A-G]/.test(w))
       && !((String(s).match(/-/g) || []).length >= 4 && /-{2}/.test(s));
   };
   const cut = s => { const t = String(s).trim(); return t.length > 40 ? t.slice(0, 39) + '…' : t; };
-  const firstChord = lines.findIndex(l => l && l.kind === 'chords');
   let found = null;
   const take = f => { if(!found || f.line < found.line) found = f; };
   let part = null, block = null;
@@ -494,16 +506,18 @@ function tqlSkips(lines, isChord){
     const mark = (l.kind === 'words' || l.kind === 'head') && markOf(l.s);
     if(mark) take({ line: i + 1, why: 'mark', what: cut(l.s), to: i + 1 });
     if(l.kind === 'gap'){ endBlock(); return; }
-    if(l.kind === 'head' || (l.kind === 'words' && partOf(l))){
-      endBlock();
-      if(l.kind === 'head' && !partOf(l)){ endPart(); return; }
-      endPart(); part = { at: i, chords: false, mark };
+    /* "N.C." and the like: the chart says no chord plays there, so the part and the block are written */
+    const nc = (l.kind === 'words' || l.kind === 'head') && TQL_NC_RE.test(l.s);
+    if(l.kind === 'head' && !nc && infoOf(l)){ endBlock(); endPart(); return; }
+    if(partOf(l, i)){
+      endBlock(); endPart();
+      part = { at: i, chords: nc, mark };
       return;
     }
     if(mark && part) part.mark = true;
     if(!block) block = { at: i, last: i, n: 0, chords: false };
     block.last = i;
-    if(l.kind === 'chords'){ block.chords = true; if(part) part.chords = true; }
+    if(l.kind === 'chords' || nc){ block.chords = true; if(part) part.chords = true; }
     else if(l.kind === 'words' && lyric(l.s)) block.n++;
   });
   endBlock(); endPart();
