@@ -512,22 +512,24 @@ function tqlSkips(lines, isChord){
   const infoOf = l => { const ts = words(l.s); return ts.some(t => TQL_INFO.has(t)) || ts.every(t => t === 'end' || t === 'fin' || t === 'fine' || t === 'the'); };
   /* chord names in a form the sheet reads as words: after a part's name ("Intro: G D Em C"), between bar lines, dashes
      or slashes ("| G | D |", "G - D", "G-D-Em-C", "G / / /"), or beside "N.C." ("G  D  N.C."). Every word must be one of
-     those, so a sung line (it has other words) never is. */
+     those, so a sung line (it has other words) never is; and without a part's name, two chord names or more, so a
+     strumming box ("|   A   |" over the beats on the-cure's sheet, "| D D D D |") is not one. */
   const LABEL_RE = /^(?:\[([^\]]{1,30})\]|\(([^)]{1,30})\)|([^\s:|]+(?:\s+[0-9ivx]+)?)\s*[:–—-])\s*/;
   const formOf = s => {
-    let t = String(s).trim(), label = false, n = 0, sep = false;
+    let t = String(s).trim(), label = false, sep = false;
+    const n = new Set();
     const m = LABEL_RE.exec(t);
     if(m){ const ts = words(m[1] || m[2] || m[3]); if(ts.length && TQL_PARTS.has(ts[0]) && ts.every(x => TQL_PARTS.has(x) || num(x))){ label = true; t = t.slice(m[0].length); } }
     for(const w of t.split(/\s+/).filter(Boolean)){
       const c = w.replace(/^[|:]+|[|:]+$/g, '');
       if(/\|/.test(w)) sep = true;
       if(!c || /^[\/%–—.-]+$/.test(c) || TQL_NC_RE.test(c)){ sep = true; continue; }
-      if(chord(c)){ n++; continue; }
+      if(chord(c)){ n.add(c); continue; }
       const ps = c.split(/[–—-]/);
-      if(ps.length > 1 && ps.every(p => chord(p))){ n += ps.length; sep = true; continue; }
+      if(ps.length > 1 && ps.every(p => chord(p))){ ps.forEach(p => n.add(p)); sep = true; continue; }
       return false;
     }
-    return n > 0 && (label || sep);
+    return label ? n.size > 0 : sep && n.size >= 2;
   };
   /* for the page's words only (review 4, R4-3): a part's line that holds chords in such a form, tab, or a chord with a
      note in brackets ("G (let ring)") */
