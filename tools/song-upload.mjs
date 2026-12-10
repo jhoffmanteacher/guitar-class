@@ -16,6 +16,11 @@
        --emulator <authHost:port>,<firestoreHost:port> --project <id> --list-file <path to a songfiles.js>
        (--create-account needs only --emulator and --project, no --list-file)
 
+   THE TWO VARIABLES. GC_SONG_UPLOADER_TOKEN (the secret: the account's refresh token) and GC_SONG_UPLOADER_API_KEY
+   (the uploader's own API key, restricted to Identity Toolkit and Token Service: the site's web key refuses callers
+   outside the site). An emulator run reads GC_SONG_UPLOADER_TEST_TOKEN instead, so the real token never goes to a
+   test server; no call follows a redirect.
+
    WHO IT SIGNS IN AS. A dedicated ANONYMOUS Firebase account, "the song uploader". Its credential is the account's
    REFRESH TOKEN, which comes ONLY from the environment variable GC_SONG_UPLOADER_TOKEN (the cloud environment's
    variables, Project settings → Cloud environment; never this repo). Each run trades it for a short-lived id token
@@ -25,7 +30,9 @@
    shaped like a token. Email/Password sign-in stays OFF in the Firebase console, so there is no password to guess
    (why: the comment above isSongUploader() in firestore.rules, which pins the uid AND provider 'anonymous').
 
-   MAKING THE ACCOUNT. Once, from a cloud session: node tools/song-upload.mjs --create-account --out <new file>.
+   MAKING THE ACCOUNT. Once, from a cloud session that has GC_SONG_UPLOADER_API_KEY, with Anonymous sign-in on:
+   node tools/song-upload.mjs --create-account --out <new file outside the repo> (it refuses a path inside the repo).
+   Claude copies that file to Jonathan's Downloads without reading it; he puts its line into the environment himself.
    It POSTs accounts:signUp with no email and no password (an anonymous account), writes only the refresh token
    (one line) to the file, and prints the uid and the path, never the token. Put the file's one line into
    GC_SONG_UPLOADER_TOKEN, delete the file, and name the printed uid in isSongUploader() (a rules paste).
@@ -37,7 +44,9 @@
    which is harmless (the site reads only pieces 0 … pieces-1). It cannot touch songFilesUsage (the students'
    download counter, so the read-back does not either), built songs, drafts or any other path.
    KILL SWITCH: Firebase console → Authentication → Users → the anonymous account with that uid → Disable account
-   (a token it already holds lasts up to an hour at most).
+   (a token it already holds lasts up to an hour at most). Keep the account from any automatic clean-up of old
+   anonymous accounts (an Identity Platform setting, off unless someone turns it on): it would delete the uploader.
+   Whoever holds the token can also read every private song and spend the free plan's daily reads and writes.
 
    WHAT IT UPLOADS. Only a file that is on the site's list as it stands LIVE on main (SONG_FILES in
    app/songfiles.js, fetched from GitHub; this checkout's copy is never used), matched by SHA-256 AND size, as the
@@ -53,8 +62,8 @@
    Exit 0: every file uploaded and verified, or skipped as already there and verified. 1: any file refused or
    failed (or Firestore refused). 2: usage or credential errors. Node 18+, no packages. */
 import { createHash } from 'node:crypto';
-import { readFileSync, statSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
-import { join, dirname, resolve, basename } from 'node:path';
+import { readFileSync, realpathSync, statSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { join, dirname, resolve, basename, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readSongFiles, SONG_ID_RE, SONG_BYTES_MAX, SONG_SECONDS_MAX, isSheetName } from './song-files.mjs';
@@ -104,6 +113,17 @@ export function parseArgs(argv) {
 }
 
 /* The class project's id and web key, from firebase-config.js (the block whose projectId is the class's). */
+/* The uploader's own API key (GC_SONG_UPLOADER_API_KEY). The site's web key works only from the site's own pages (its
+   application restrictions refuse every other caller, 2026-12-10), so the tool needs a key of its own, restricted to
+   the two sign-in APIs (Identity Toolkit, Token Service). An API key is not what lets anyone in (the refresh token and
+   the rules are); it only says which project the call is for. */
+export function classProjectForTool(root) {
+  const k = (process.env.GC_SONG_UPLOADER_API_KEY || '').trim();
+  if (!k) throw new Error('Set the environment variable GC_SONG_UPLOADER_API_KEY (the uploader\'s own API key; the site\'s web key refuses calls from outside the site).');
+  const cfg = readClassProject(root);
+  hide(k);
+  return { projectId: cfg.projectId, apiKey: k };
+}
 export function readClassProject(root) {
   const src = readFileSync(join(root, 'firebase-config.js'), 'utf8');
   const re = new RegExp(`projectId:\\s*["']${CLASS_PROJECT}["']`);
@@ -128,7 +148,7 @@ async function loadList(o) {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   }
   let res;
-  try { res = await fetch(LIST_URL); } catch (e) { throw new Error(`could not fetch main's song list: ${errText(e)}`); }
+  try { res = await fetch(LIST_URL, { redirect: 'error' }); } catch (e) { throw new Error(`could not fetch main's song list: ${errText(e)}`); }
   if (!res.ok) throw new Error(`could not fetch main's song list (HTTP ${res.status})`);
   const text = await res.text();
   const dir = mkdtempSync(join(tmpdir(), 'gc-song-list-'));
@@ -158,7 +178,7 @@ function makeClient(o, cfg) {
   c.signIn = async refreshToken => {
     let res, body;
     try {
-      res = await fetch(tokenUrl, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      res = await fetch(tokenUrl, { redirect: 'error', method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(refreshToken)}` });
       body = await res.json();
     } catch (e) { throw new Error(`sign-in failed: ${errText(e)}`); }
@@ -174,7 +194,7 @@ function makeClient(o, cfg) {
   const call = async (method, url, body) => {
     let res;
     try {
-      res = await fetch(url, { method, headers: { Authorization: `Bearer ${c.idToken}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+      res = await fetch(url, { redirect: 'error', method, headers: { Authorization: `Bearer ${c.idToken}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
     } catch (e) { throw new Error(errText(e)); }
     if (res.status === 403) throw new Refused('PERMISSION_DENIED');
     if (res.status === 404 && method === 'GET') return null;
@@ -251,17 +271,19 @@ async function verifyFile(c, id, entry) {
 async function createAccount(o) {
   if (!o.out) { warn('--create-account needs --out <a new file>.'); return 2; }
   if (o.files.length) { warn('--create-account takes no song files.'); return 2; }
+  { const out = resolve(o.out), repo = resolve(REPO);
+    if (out === repo || out.startsWith(repo + sep)) { warn(`Refusing: ${o.out} is inside the repo, which is public. Write the token file somewhere else.`); return 2; } }
   if (existsSync(o.out)) { warn(`Refusing: ${o.out} already exists (this never overwrites a file).`); return 2; }
   let cfg;
-  try { cfg = o.emulator ? { projectId: o.project, apiKey: 'emulator-key' } : readClassProject(REPO); } catch (e) { warn(errText(e)); return 1; }
+  try { cfg = o.emulator ? { projectId: o.project, apiKey: 'emulator-key' } : classProjectForTool(REPO); } catch (e) { warn(errText(e)); return 2; }
   const c = makeClient(o, cfg);
   let res, body;
   try {
     res = await fetch(`${c.authBase}/accounts:signUp?key=${encodeURIComponent(cfg.apiKey)}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }) });
+      redirect: 'error', method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }) });
     body = await res.json();
   } catch (e) { warn(`account creation failed: ${errText(e)}`); return 1; }
-  if (!res.ok || !body.refreshToken || !body.localId) { warn(`account creation failed: ${scrub((body && body.error && body.error.message) || 'HTTP ' + res.status)} (is Anonymous sign-in enabled in the console?)`); return 1; }
+  if (!res.ok || !body.refreshToken || !body.localId) { warn(`account creation failed (HTTP ${res.status}): ${scrub((body && body.error && body.error.message) || '')}${body && body.error && Array.isArray(body.error.details) ? ' ' + scrub(JSON.stringify(body.error.details.map(d => d.reason || d.metadata || d['@type']))) : ''} (is Anonymous sign-in on in the console, and does the web key allow calls from outside the site?)`); return 1; }
   hide(body.refreshToken); hide(body.idToken);
   try { writeFileSync(o.out, body.refreshToken + '\n', { mode: 0o600, flag: 'wx' }); }
   catch (e) { warn(`could not write ${o.out}: ${errText(e)}; the account exists (uid ${body.localId}) but its token was not saved`); return 1; }
@@ -289,7 +311,7 @@ async function main() {
 
   let list, cfg;
   try { list = await loadList(o); } catch (e) { warn(errText(e)); return 1; }
-  try { cfg = o.emulator ? { projectId: o.project, apiKey: 'emulator-key' } : readClassProject(REPO); } catch (e) { warn(errText(e)); return 1; }
+  try { cfg = o.emulator ? { projectId: o.project, apiKey: 'emulator-key' } : classProjectForTool(REPO); } catch (e) { warn(errText(e)); return 2; }
   say(`The list has ${Object.keys(list).length} entries (${o.emulator ? 'test list' : "main's SONG_FILES"}); project ${cfg.projectId}.`);
 
   let uploaded = 0, skipped = 0, refused = 0, failed = 0;
@@ -324,8 +346,10 @@ async function main() {
   }
   if (!plan.length) { say(tally()); return refused ? 1 : 0; }
 
-  const token = (process.env.GC_SONG_UPLOADER_TOKEN || '').trim();
-  if (!token) { warn('Set the environment variable GC_SONG_UPLOADER_TOKEN (the song uploader account\'s refresh token; the cloud environment holds it).'); return 2; }
+  /* The emulator never gets the real token: it reads GC_SONG_UPLOADER_TEST_TOKEN instead (review R2-5). */
+  const tokenVar = o.emulator ? 'GC_SONG_UPLOADER_TEST_TOKEN' : 'GC_SONG_UPLOADER_TOKEN';
+  const token = (process.env[tokenVar] || '').trim();
+  if (!token) { warn(`Set the environment variable ${tokenVar} (the song uploader account's refresh token${o.emulator ? ', an emulator account\'s for a test' : '; the cloud environment holds it'}).`); return 2; }
   hide(token);
 
   const c = makeClient(o, cfg);
@@ -364,6 +388,7 @@ async function main() {
   return code || (refused ? 1 : 0);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+const launched = () => { try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; } };
+if (process.argv[1] && launched()) {
   main().then(c => { process.exitCode = c; }, e => { warn(errText(e)); process.exitCode = 1; });
 }

@@ -87,11 +87,18 @@ service cloud.firestore {
        (enabling Email/Password is a single console toggle with no footprint
        in this repo) would read every student's work. Google sign-in — the
        only provider the app uses — always sets email_verified, so adding
-       this does not lock the real teacher out. */
+       this does not lock the real teacher out.
+       NOT AN ANONYMOUS SIGN-IN (2026-12-10, the song uploader's security
+       review): with the Anonymous provider on (the song uploader, below), an
+       anonymous account can be given an email and have it verified, or be
+       linked to a Google account and keep making 'anonymous' tokens that
+       carry the linked email. Such a token is never the teacher (nor a
+       school account, isSchool()). */
     function isTeacher() {
       return request.auth != null
           && request.auth.token.email == 'jhoffman@seq.org'
-          && request.auth.token.email_verified == true;
+          && request.auth.token.email_verified == true
+          && request.auth.token.firebase.sign_in_provider != 'anonymous';
     }
 
     function isSignedIn() {
@@ -139,7 +146,8 @@ service cloud.firestore {
     function isSchool() {
       return request.auth != null
           && ((request.auth.token.get('email_verified', false) == true
-               && request.auth.token.get('email', '').lower().matches('^[^@]+@seq[.]org$'))
+               && request.auth.token.get('email', '').lower().matches('^[^@]+@seq[.]org$')
+               && request.auth.token.firebase.sign_in_provider != 'anonymous')
               || (exists(/databases/$(database)/documents/config/access)
                   && get(/databases/$(database)/documents/config/access).data.get('allow', {}).get(request.auth.uid, false) == true));
     }
@@ -863,8 +871,10 @@ service cloud.firestore {
        password sign-in on an @seq.org address (a stolen token adding a password, or a stranger's sign-up that the
        address's owner verifies by one click) pass isTeacher() and isSchool(), which check the email, not the sign-in
        method; and public sign-up would answer "that address exists" for any student's address and could claim a new
-       student's address before their first Google sign-in. Keep Email/Password OFF. An anonymous account has no
-       email, so it is never isTeacher() or isSchool(); a stranger's own anonymous account gets nothing anywhere in
+       student's address before their first Google sign-in. Keep Email/Password OFF. An anonymous account starts with
+       no email, and isTeacher() and isSchool()'s email branch refuse every 'anonymous' token outright (round 2 of the
+       review: an anonymous account can be given an email that its owner then verifies, or be linked to Google and keep
+       making 'anonymous' tokens with that email); a stranger's own anonymous account gets nothing anywhere in
        these rules (every gate needs a verified @seq.org email, the teacher's email, or a uid on config/access; the
        one isSignedIn()-only rule is a get of the asker's own accessRequests doc, which an anonymous account never has).
        What the uploader may do, all in the SONG FILES block below and nowhere else: read songFiles heads and pieces,
