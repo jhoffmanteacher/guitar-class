@@ -16,6 +16,10 @@ import { ROOT, C, ok, err, head, TALLY, SHELL_FILES, LYRICS_PAGE_FILES, stripJsC
    Content-Security-Policy, so the signed-in console never runs the library and the library can reach nothing but this
    site and the Hugging Face hosts the model comes from. What the policy and the page promise is pinned here:
      - tools/lyrics-shape-sim.mjs (the words shaped from what Whisper hears, and its junk filter) runs, case count pinned;
+     - tools/lyrics-page-sim.mjs (the words tab's own code, RUN in Node: lyrics/engine.js over a stand-in library, the
+       option names and settings it gives the library read against the vendored library's own source; lyrics/worker.js;
+       lyrics/page.js's hand-off with the console: the origin and window of each message, the origin it answers to)
+       runs, case count pinned;
      - lyrics.html's policy is exactly LYRICS_CSP, before any script or style, and the page loads only its own two scripts;
      - the model's host (LY_HOST in lyrics/engine.js, written once: tools/lyrics-engine-proof.mjs swaps it) is in the
        policy's connect-src, and the model, its dtypes and the library folder are the ones pinned;
@@ -25,10 +29,11 @@ import { ROOT, C, ok, err, head, TALLY, SHELL_FILES, LYRICS_PAGE_FILES, stripJsC
      - the vendored library's files are exactly the README's table, each with its sha256 and size; the folder stays
        under 40 MB;
      - both language choices start on Auto (the console's TQS_WORDS_LANG_DEFAULT, the page's first option).
-   The browser side (no request before the press, the policy refusing another origin, the hand-off between the two tabs)
+   The browser side (no request before the press, the policy refusing another origin, the two real tabs together)
    is walked by tools/quick-song-console-shots.mjs with a stand-in engine; the real library under this policy by
    tools/lyrics-engine-proof.mjs. Neither runs here (they need Chrome). */
 const LYRICS_SHAPE_SIM_PIN = 42;   // 2026-12-10, stage 4: first count
+const LYRICS_PAGE_SIM_PIN = 27;    // 2026-12-10, review 6 (R6-1): first count: the engine over a stand-in library (its settings and every option name read against the vendored library's source), the Worker's messages, the page's hand-off (origin, source, target origin, text not HTML)
 const LYRICS_CSP = "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'none'; frame-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://huggingface.co https://*.hf.co https://*.huggingface.co";
 const LYRICS_HOST = 'https://huggingface.co/';
 const LYRICS_MODEL = 'onnx-community/whisper-large-v3-turbo';
@@ -43,15 +48,20 @@ function checkLyricsPage() {
   const fail = m => { err('1gd: ' + m); TALLY.problems++; bad++; };
   const read = f => { try { return readFileSync(join(ROOT, f), 'utf8'); } catch { fail(`${f} is missing`); return ''; } };
 
-  /* The shaping and the junk filter, run. */
-  let cases = 0;
-  const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'lyrics-shape-sim.mjs')], { encoding: 'utf8', timeout: 120000 });
-  const m = /lyrics-shape-sim: (\d+) cases, (\d+) failed/.exec(r.stdout || '');
-  if (r.status !== 0 || !m) {
-    fail(`tools/lyrics-shape-sim.mjs failed (exit ${r.status})` + (r.error ? ': ' + r.error.message : ''));
-    for (const l of ((r.stdout || '') + (r.stderr || '')).trim().split('\n').filter(l => /✗|threw|Error/.test(l)).slice(0, 8)) console.log(`${C.dim}      ${l}${C.reset}`);
-  } else if (+m[1] !== LYRICS_SHAPE_SIM_PIN || +m[2] !== 0) fail(`lyrics-shape-sim.mjs ran ${m[1]} cases (${m[2]} failed); pinned at ${LYRICS_SHAPE_SIM_PIN} — if you changed it on purpose, re-pin LYRICS_SHAPE_SIM_PIN (never lower it to hide a deleted case)`);
-  else cases = +m[1];
+  /* The shaping and the junk filter, and the words tab's own code (page, Worker, engine over a stand-in library), run. */
+  const runSim = (file, name, pin, pinName) => {
+    const r = spawnSync(process.execPath, [join(ROOT, 'tools', file)], { encoding: 'utf8', timeout: 120000 });
+    const m = new RegExp(name + ': (\\d+) cases, (\\d+) failed').exec(r.stdout || '');
+    if (r.status !== 0 || !m) {
+      fail(`tools/${file} failed (exit ${r.status})` + (r.error ? ': ' + r.error.message : ''));
+      for (const l of ((r.stdout || '') + (r.stderr || '')).trim().split('\n').filter(l => /✗|threw|Error/.test(l)).slice(0, 8)) console.log(`${C.dim}      ${l}${C.reset}`);
+      return 0;
+    }
+    if (+m[1] !== pin || +m[2] !== 0) { fail(`${file} ran ${m[1]} cases (${m[2]} failed); pinned at ${pin} — if you changed it on purpose, re-pin ${pinName} (never lower it to hide a deleted case)`); return 0; }
+    return +m[1];
+  };
+  const cases = runSim('lyrics-shape-sim.mjs', 'lyrics-shape-sim', LYRICS_SHAPE_SIM_PIN, 'LYRICS_SHAPE_SIM_PIN');
+  const pageCases = runSim('lyrics-page-sim.mjs', 'lyrics-page-sim', LYRICS_PAGE_SIM_PIN, 'LYRICS_PAGE_SIM_PIN');
 
   /* The page: its policy first, then its own two scripts and nothing else. */
   const html = read('lyrics.html');
@@ -139,7 +149,7 @@ function checkLyricsPage() {
   } catch (e) { lang = 'the part would not run: ' + (e && e.message); }
   if (lang !== LYRICS_LANG_DEFAULT) fail(`the Quick song page's language choice starts on ${JSON.stringify(lang)} (TQS_WORDS_LANG_DEFAULT in teacher-quicksong-lyrics.js); pinned ${JSON.stringify(LYRICS_LANG_DEFAULT)} (Auto: English or Spanish, heard)`);
 
-  if (!bad) ok(`lyrics-shape-sim: ${cases} cases pass (pinned ${LYRICS_SHAPE_SIM_PIN}); lyrics.html's policy exactly as pinned, first, with its own 2 scripts only; the model's host written once (${host}) and in connect-src; ${LYRICS_MODEL} with the pinned dtypes; no Firebase or Google name in its ${LYRICS_PAGE_FILES.length} files; lyrics/ = the ${listed.length} listed files; ${studentFiles} student files and sw.js name none of it; ${rows.length} vendored files match the README's sha256s (${(total / 1e6).toFixed(1)} MB, limit ${LYRICS_LIB_MAX / 1e6} MB); both language choices start on Auto`);
+  if (!bad) ok(`lyrics-shape-sim: ${cases} cases pass (pinned ${LYRICS_SHAPE_SIM_PIN}); lyrics-page-sim: ${pageCases} cases pass (pinned ${LYRICS_PAGE_SIM_PIN}); lyrics.html's policy exactly as pinned, first, with its own 2 scripts only; the model's host written once (${host}) and in connect-src; ${LYRICS_MODEL} with the pinned dtypes; no Firebase or Google name in its ${LYRICS_PAGE_FILES.length} files; lyrics/ = the ${listed.length} listed files; ${studentFiles} student files and sw.js name none of it; ${rows.length} vendored files match the README's sha256s (${(total / 1e6).toFixed(1)} MB, limit ${LYRICS_LIB_MAX / 1e6} MB); both language choices start on Auto`);
 }
 
 export { checkLyricsPage };

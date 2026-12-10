@@ -39,7 +39,8 @@ const LY_DTYPES = {
 };
 let lyT = null, lyPipe = null;
 
-/* The library, imported once and set up (tools/lyrics-engine-proof.mjs runs this very function in Chrome). */
+/* The library, imported once and set up (tools/lyrics-engine-proof.mjs runs this very function in Chrome;
+   tools/lyrics-page-sim.mjs in Node over a stand-in library, checking every setting's name against the library's). */
 async function lyEngineLib(base){
   if(lyT) return lyT;
   const T = await import(base + LY_LIB + 'transformers.min.js'), env = T.env;

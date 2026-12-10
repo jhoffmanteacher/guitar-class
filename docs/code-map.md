@@ -102,6 +102,8 @@ access rules on 2026-11-15, so the conditions that waited on them are gone.
   with shader-f16, q4 + q4, about 0.76 GB, otherwise; Auto picks English or Spanish from the first token's odds in 3
   windows); `lyrics/shape.js` pure: the pieces Whisper hears into lines, its made-up credits, sound tags, lines in
   silence and loops dropped (`node tools/lyrics-shape-sim.mjs` and `--breaks` after any change, 1gd pins it). The
+  page, the Worker and the engine RUN in Node: `node tools/lyrics-page-sim.mjs` and `--breaks` (the engine over a
+  stand-in library, its option names read against the vendored library's source; 1gd pins it). The
   real library under the policy: `node tools/lyrics-engine-proof.mjs` (headless Chrome, a fake model host; the real
   model never runs there)
 - `teacher-sheets.js` (2026-12-07) Manage → Lyric sheets: every sheet a card draws, edited as text; the text is read off the pdf the way a card reads it, checked against every card that uses the sheet (`pcSheetFits`), saved to `sheetEdits/{id}`; "Use the original pdf" deletes it (`node tools/sheet-edit-smoke.mjs`, headless Chrome; rules: `tools/sheet-edits-rules-test.mjs`)
