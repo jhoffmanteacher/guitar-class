@@ -174,6 +174,14 @@ const R4_FOOTERS = [
   `[Verse 1]\nG\nMade up words for the first line\n\nsecond line still on the G chord\nthird line still on the G chord\n\nD\nand the change comes here`,
   ...['Twice', 'Two Times\nA Made Up Band', '2 Times', 'Repeat', 'Bis', 'Etc.'].map(t => `${t}\n\n[Verse 1]\n${V}`),
 ];
+/* Parts whose chords are written in a form the sheet reads as words (review 4, R4-3): [chart, heading line]. Found at
+   the heading with asWords, so the page says why and how to write them; a part with nothing or only words under it is
+   found without. */
+const R4_AS_WORDS = [
+  [`[Intro]\n| G | D | Em | C |\n\n[Verse 1]\n${V}`, 1], [`[Intro]\nG - D - Em - C\n\n[Verse 1]\n${V}`, 1], [`[Intro]\n|: G D Em C :|\n\n[Verse 1]\n${V}`, 1],
+  [`[Verse 1]\n${V}\n\n[Instrumental]\nG / / / D / / /\n\n[Verse 2]\n${V}`, 7], [`[Verse 1]\n${V}\n\n[Ending]\nG (let ring)`, 7],
+  [`[Riff]\ne|-----0-----3-----|\nB|---1---1-----0---|\n\n[Verse 1]\n${V}`, 1], [`[Verse 1]\n${V}\n\n[Solo]\ne|-----0-----3-----|\nB|---1---1-----0---|\n\n[Verse 2]\n${V}`, 7],
+];
 
 function runCases(src){
   const L = load(src);
@@ -308,6 +316,9 @@ function runCases(src){
     const fa = NO_SKIPS.map(t => [t, sk(t)]).filter(([, r]) => r);
     ok(!fa.length, `${NO_SKIPS.length} charts that write every chord out (a sung "Repeat after me", "repetir", "Washington D.C.", "twice", "...", a backing vocal in brackets, [Capo 2], [Chords], a preamble, footers, a held chord, a title): none found${fa.length ? ': ✗ ' + fa.map(([t, r]) => JSON.stringify(r)).join(' | ') : ''}`);
     ok(L.tqlSkips(null, QS.chord) === null && L.tqlSkips([], QS.chord) === null, 'no lines: nothing found, nothing thrown');
+    const aw = R4_AS_WORDS.filter(([t, line]) => { const r = sk(t); return !r || r.why !== 'part' || r.line !== line || r.asWords !== true; });
+    const plainParts = [`[Verse 1]\n${V}\n\n[Chorus]`, `[Verse 1]\n${V}\n\n[Verse 2]\nOther made up words for verse two\nAnd one more made up line here`, `[Verse 1]\n${V}\n\n[Instrumental]\n(guitar solo over the verse)\n\n[Verse 2]\n${V}`].map(sk);
+    ok(!aw.length && plainParts.every(r => r && r.why === 'part' && r.asWords === false), `${R4_AS_WORDS.length} parts whose chords are written in a form read as words (| G | D |, G - D, |: :|, G / / /, G (let ring), a tab riff or solo): found at the heading with asWords; an empty [Chorus], a [Verse 2] of words only and a "(guitar solo …)" note without (${plainParts.map(r => r && r.asWords).join(', ')})${aw.length ? ': ✗ ' + aw.map(([t]) => JSON.stringify(sk(t))).join(' | ') : ''}`);
     const f5 = R4_FOOTERS.map(t => [t, sk(t)]).filter(([, r]) => r);
     ok(!f5.length, `${R4_FOOTERS.length} written charts with credits or a pdf's footer after the chart or at a page break, a chord held across a blank line, a title "Twice", "Two Times", "Repeat", "Bis": none found${f5.length ? ': ✗ ' + f5.map(([, r]) => JSON.stringify(r)).join(' | ') : ''}`);
     const f4 = R4_WRITTEN.map(t => [t, sk(t)]).filter(([, r]) => r);
@@ -366,6 +377,7 @@ const BREAKS = [
   ['a short sung line taken for a heading anywhere (review 4, R4-1)', " || i <= firstChord || !lines[i - 1] || lines[i - 1].kind !== 'gap') return false;", ') return false;'],
   ['a footer after the last chord line taken for a verse (review 4, R4-2)', ' && block.last < lastChord && heldBy >= 2) take(', ' && heldBy >= 2) take('],
   ['a chord held across a blank line taken for a verse without its chords (review 4, R4-2)', ' && heldBy >= 2) take(', ') take('],
+  ['a part whose chords are written as words not told apart (review 4, R4-3)', 'asWords: part.form }', 'asWords: false }'],
   ['a title that reads like a mark taken for one (review 4, R4-2)', '&& (i > firstChord || named(l.s));', ';'],
   ['"N.C." not taken as written (review 4, R4-1)', "if(l.kind === 'chords' || nc){", "if(l.kind === 'chords'){"],
   ['two chords left at the same hundredth (the page\'s times only never going back)', 'c[i] = Math.max(c[i], i ? c[i - 1] + 1 : 0);', 'c[i] = Math.max(c[i], i ? c[i - 1] : 0);'],
