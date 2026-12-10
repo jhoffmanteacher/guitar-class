@@ -14,7 +14,7 @@ import { audioHashMap, renderAudioBlock, AUDIO_BLOCK_RE, AUDIO_CACHE_NAME,
   AUDIO_HASH_CACHE_NAME } from '../sw-audio-map.mjs';
 import vm from 'node:vm';
 import { ROOT, CHECK_ONLY, LIVE_SW_URL, C, ok, warn, err, head, TALLY, MODULE_FILES, TAB_PAGES, SHELL_FILES,
-  SHELL_NOT_PRECACHED, AUDIO_FILES, IMG_FILES, SHEET_FILES, VENDOR_FILES, stripJsComments,
+  SHELL_NOT_PRECACHED, CONSOLE_ONLY_PAGES, AUDIO_FILES, IMG_FILES, SHEET_FILES, VENDOR_FILES, stripJsComments,
   maskComments } from './lib.mjs';
 
 /* ════════════════════════════════════════════════════════════════════
@@ -259,6 +259,7 @@ function checkPrecacheCoverage(src) {
   const assets = new Set([...m[1].matchAll(/'\.\/([^']+)'/g)].map(x => x[1]));
 
   const refs = new Map();             // referenced path -> first file referencing it
+  const froms = new Map();            // referenced path -> every file referencing it
   /* The trailing lookahead matters: without it `label.htmlFor='…'` in
      teacher.js reads as a reference to a file called label.html. */
   const re = /(?:^|['"(\s])(?:\.\/)?(img\/[A-Za-z0-9._-]+\.(?:svg|jpg|jpeg|png|gif|webp)|[A-Za-z0-9._-]+\.html)(?![A-Za-z0-9._-])/g;
@@ -271,10 +272,14 @@ function checkPrecacheCoverage(src) {
     text = file.endsWith('.html')
       ? text.replace(/<!--[\s\S]*?-->/g, '')
       : maskComments(text);
-    for (const r of text.matchAll(re)) if (!refs.has(r[1])) refs.set(r[1], file);
+    for (const r of text.matchAll(re)) {
+      if (!refs.has(r[1])) refs.set(r[1], file);
+      if (!froms.has(r[1])) froms.set(r[1], new Set());
+      froms.get(r[1]).add(file);
+    }
   }
 
-  let bad = 0, missing = 0;
+  let bad = 0, missing = 0, consoleOnly = 0;
   for (const [p, from] of refs) {
     /* Does it exist at all? Nothing asked this before 2026-09-08: this walk
        skipped anything not on disk as "another check's job", and there was no
@@ -286,12 +291,22 @@ function checkPrecacheCoverage(src) {
       TALLY.problems++; bad++; missing++;
       continue;
     }
+    /* A console-only page (CONSOLE_ONLY_PAGES in lib.mjs: lyrics.html, quick songs stage 4) is never precached: no
+       student opens it. The console (teacher.js) may name it; any other file named here may not. */
+    if (CONSOLE_ONLY_PAGES.includes(p)) {
+      const students = [...froms.get(p)].filter(f => f !== 'teacher.js');
+      if (students.length) {
+        err(`${students.join(', ')} names './${p}', a console-only page (CONSOLE_ONLY_PAGES in tools/checks/lib.mjs): only the console (teacher.js) may open it`);
+        TALLY.problems++; bad++;
+      } else consoleOnly++;
+      continue;
+    }
     if (!assets.has(p)) {
       err(`${from} references './${p}' but sw.js ASSETS doesn't precache it — a student who goes offline before opening it gets nothing`);
       TALLY.problems++; bad++;
     }
   }
-  if (bad === 0) ok(`every referenced img/ file and standalone page exists and is precached (${refs.size} checked)`);
+  if (bad === 0) ok(`every referenced img/ file and standalone page exists and is precached (${refs.size} checked${consoleOnly ? `; ${consoleOnly} console-only page named by the console alone, not precached: ${CONSOLE_ONLY_PAGES.join(', ')}` : ''})`);
   else if (!missing) ok(`all ${refs.size} referenced files exist on disk`);
 }
 

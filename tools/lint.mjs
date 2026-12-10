@@ -21,6 +21,7 @@
      tabs/*.html    each Song Journey page: its <script src> tags and its inline <script> blocks
      other *.html   in the repo root and tabs/: their scripts and inline blocks
      sw.js          alone, with the service-worker globals
+     lyrics.html's Worker  lyrics/shape.js, lyrics/engine.js, lyrics/worker.js, with the worker globals
    Pass 1 collects each script's own top-level names (its declarations, and what it puts on `window`).
    Pass 2 lints each script once per page it is on, with the names the page's OTHER scripts declare as globals.
    A finding on a shared script (i18n.js, tuner.js, …) is printed once, with the pages it shows on when that is
@@ -276,6 +277,11 @@ for (const html of htmlFiles()) {
   pages.push({ name: html, keys, lazyFrom, env: 'browser' });
 }
 if (existsSync(join(ROOT, 'sw.js'))) pages.push({ name: 'sw.js', keys: [scriptUnit('sw.js')], lazyFrom: 1, env: 'serviceworker' });
+/* lyrics.html's Worker (2026-12-10, quick songs stage 4): lyrics/page.js starts it from a blob that sets self.LY_BASE and
+   loads lyrics/worker.js, whose first line loads lyrics/shape.js and lyrics/engine.js with importScripts. The library
+   engine.js imports at run time (vendor/transformers-*) is not linted, like vendor/pdfjs. */
+const LY_WORKER = ['lyrics/shape.js', 'lyrics/engine.js', 'lyrics/worker.js'].filter(f => existsSync(join(ROOT, f)));
+if (LY_WORKER.length) pages.push({ name: 'lyrics.html (its Worker)', keys: LY_WORKER.map(scriptUnit), lazyFrom: LY_WORKER.length, env: 'worker' });
 
 /* ── Pass 1: each unit's own top-level names ──
    declared: its top-level declarations (var / let / const / function / class): two scripts on one page declaring
@@ -401,7 +407,7 @@ function guardPlugin() {
     } };
   } } } };
 }
-const base = env => Object.fromEntries(Object.keys(env === 'serviceworker' ? GLOBALS.serviceworker : GLOBALS.browser).map(k => [k, 'readonly']));
+const base = env => Object.fromEntries(Object.keys(env === 'serviceworker' ? GLOBALS.serviceworker : env === 'worker' ? GLOBALS.worker : GLOBALS.browser).map(k => [k, 'readonly']));
 const findings = new Map();   // dedupe key → finding
 let lintRuns = 0;
 const memo = new Map();

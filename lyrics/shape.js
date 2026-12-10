@@ -207,9 +207,7 @@ function lySplit(text){
     const ws = p.s.split(' ');
     if(ws.length <= LY_LINE_MAX_WORDS){ out.push(p); return; }
     let best = -1, bestD = Infinity;
-    let pos = 0;
     for(let i = 0; i < ws.length - 1; i++){
-      pos += ws[i].length + 1;
       if(/[,;:]$/.test(ws[i]) && i + 1 >= 3 && ws.length - i - 1 >= 3){ const d = Math.abs(i + 1 - ws.length / 2); if(d < bestD){ bestD = d; best = i; } }
     }
     const at = best >= 0 ? best + 1 : Math.ceil(ws.length / Math.ceil(ws.length / LY_LINE_MAX_WORDS));

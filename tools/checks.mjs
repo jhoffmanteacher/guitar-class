@@ -69,6 +69,7 @@
      checks/privacy.mjs          1dt 1ee 1de 1dr 1ec 1dc 1dd
      checks/practice-minutes.mjs 1dj 1cg
      checks/tooling.mjs          1fh 1cv 1dw 1eq 1ed 1ea
+     checks/lyrics.mjs           1gd
      checks/sw.mjs               2 1cp 3 1ce 1bt
      checks.mjs (this file)      1dl 1dm 1dn 1do, and the pins of 1ap, 1ct, 1cs, 1bv and 1dz */
 
@@ -124,6 +125,7 @@ import { checkRulesSchoolGate, checkRemoveOne, checkSiteErrors, checkSongRequest
 import { checkWeekendStreaks, checkPracticeMinutes } from './checks/practice-minutes.mjs';
 import { checkChromeWall, checkPartSizes, checkReviewLabels, checkTwiceEncoded, checkPracticeCopy,
   checkPlantAFault } from './checks/tooling.mjs';
+import { checkLyricsPage } from './checks/lyrics.mjs';
 import { checkLinks, bumpServiceWorker, liveCheck } from './checks/sw.mjs';
 
 /* ── Pins that other tools read or rewrite in THIS file, by regex, so they stay here (their checks import them):
@@ -393,6 +395,7 @@ function checkNeverRules(sets) {
   checkSheetText();
   checkSongFilesConsole();
   checkSongBuilder();
+  checkLyricsPage();
   checkBuiltSongs(rcCtx);
   await checkPlantAFault();
   checkRemoveOne();

@@ -50,12 +50,23 @@ try {
     .filter(f => /\.(html|css|js)$/.test(f)).sort().map(f => `tabs/${f}`);
 } catch { /* no tabs/ dir yet */ }
 
+/* The console's words page (quick songs stage 4, 2026-12-10): lyrics.html and its folder. Only the console's Quick
+   song page opens it (teacher-quicksong-lyrics.js); a teacher may also open it by its address. No file a student
+   loads names it (checks.mjs 1gd) and it is never precached (SHELL_NOT_PRECACHED below). It is in SHELL_FILES for
+   the fingerprint, because the service worker runtime-caches it cache-first and an edit must retire the old copy,
+   and for the syntax check. The library it loads (vendor/transformers-4.3.2) has its version in its path and its
+   hashes pinned by 1gd, so it is not fingerprinted. CONSOLE_ONLY_PAGES: the pages checkPrecacheCoverage lets the
+   console (teacher.js) name without a precache, and only the console. */
+const LYRICS_PAGE_FILES = ['lyrics.html', 'lyrics/lyrics.css', 'lyrics/shape.js', 'lyrics/page.js', 'lyrics/worker.js', 'lyrics/engine.js'];
+const CONSOLE_ONLY_PAGES = ['lyrics.html'];
+
 const SHELL_FILES = [
   'index.html', '404.html', 'privacy.html', 'mood-chart.html', 'tuning-sim.html', 'styles.css', 'site-fill.js', 'i18n.js', 'guitar-diagrams.js', 'class-activities.js', ...siteParts('app.js', ROOT), 'practice-minutes-config.js', 'practice-minutes.js', 'fab-tools.js', 'tuner.js', ...siteParts('coach.js', ROOT), ...siteParts('teacher.js', ROOT), 'live-quiz.js', 'live-quiz-teacher.js', 'live-changes.js', 'live-hilo.js', 'live-saw.js', 'live-strum.js', 'live-spot.js', 'config-main.js',
   'trainer-core.js', 'trainer-audio.js', 'trainer-ui.js', 'trainer-site-adapter.js',
   'firebase-config.js', 'manifest.json', 'icon.svg',
   ...MODULE_FILES,
   ...TAB_PAGES,
+  ...LYRICS_PAGE_FILES,
 ];
 
 /* Shell files deliberately NOT in sw.js ASSETS (2026-10-12). Every student's
@@ -70,11 +81,14 @@ const SHELL_FILES = [
                       direct link — WO-hear-it-first). NOT trainer-site-adapter.js:
                       index.html loads that one on every page, so it is precached
                       (Friday check R2-4, 2026-10-31).
+     lyrics.html and lyrics/*
+                      the console's words page (quick songs stage 4): only the
+                      console opens it (LYRICS_PAGE_FILES above)
    checkSwAssets() fails the push if one of these turns up in ASSETS anyway
    (one of the two lists would be wrong), and checkPrecacheCoverage() still
    fails if a shipped page starts linking mood-chart.html again — at that
    point it is student-facing and goes back in ASSETS, off this list. */
-const SHELL_NOT_PRECACHED = [...siteParts('teacher.js', ROOT), 'mood-chart.html', 'trainer-core.js', 'trainer-audio.js', 'trainer-ui.js'];
+const SHELL_NOT_PRECACHED = [...siteParts('teacher.js', ROOT), 'mood-chart.html', 'trainer-core.js', 'trainer-audio.js', 'trainer-ui.js', ...LYRICS_PAGE_FILES];
 
 /* Backing-track audio isn't in sw.js's ASSETS precache list (they're large —
    precaching them at install would bloat the offline install). The SW's fetch
@@ -414,6 +428,7 @@ function htmlTagAttrs(tag) {
 }
 
 export { ROOT, args, CHECK_ONLY, SKIP_LINKS, LIVE_ONLY, rulesGate, LIVE_SW_URL, C, ok, warn, err, head, TALLY,
-  MODULE_FILES, TAB_PAGES, SHELL_FILES, SHELL_NOT_PRECACHED, AUDIO_FILES, IMG_FILES, SHEET_FILES, VENDOR_FILES,
+  MODULE_FILES, TAB_PAGES, SHELL_FILES, SHELL_NOT_PRECACHED, LYRICS_PAGE_FILES, CONSOLE_ONLY_PAGES, AUDIO_FILES, IMG_FILES,
+  SHEET_FILES, VENDOR_FILES,
   cssDecls, cssRuleMap, decodeHtmlEntities, skipStringOrComment, loadConstObject, stripJsComments,
   topLevelFunctionDecls, functionBodyAt, maskComments, jsFunctionBody, htmlTagAttrs };
