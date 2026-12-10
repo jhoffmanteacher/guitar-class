@@ -39,25 +39,42 @@ const LY_DTYPES = {
 };
 let lyT = null, lyPipe = null;
 
+/* The library, imported once and set up (tools/lyrics-engine-proof.mjs runs this very function in Chrome). */
+async function lyEngineLib(base){
+  if(lyT) return lyT;
+  const T = await import(base + LY_LIB + 'transformers.min.js'), env = T.env;
+  env.allowLocalModels = false;
+  env.allowRemoteModels = true;
+  env.remoteHost = LY_HOST;
+  env.useBrowserCache = true;
+  env.useWasmCache = false;
+  env.backends.onnx.wasm.wasmPaths = { mjs: base + LY_LIB + 'ort-wasm-simd-threaded.asyncify.mjs', wasm: base + LY_LIB + 'ort-wasm-simd-threaded.asyncify.wasm' };
+  env.backends.onnx.wasm.numThreads = 1;
+  lyT = T;
+  return T;
+}
+/* Are this dtype's model files already in the browser's cache (the library keeps each under its address)? Only for the
+   status line's words ("from this computer"). Read here rather than with the library's ModelRegistry.is_pipeline_cached:
+   given a dtype per file, 4.3.2 looks for the fp32 encoder (tools/lyrics-engine-proof.mjs saw its metadata pass ask
+   the hub for onnx/encoder_model.onnx before it loaded encoder_model_q4.onnx). */
+const LY_DTYPE_SUFFIX = { fp32: '', fp16: '_fp16', q4: '_q4', q4f16: '_q4f16', int8: '_int8', uint8: '_uint8', q8: '_quantized', bnb4: '_bnb4' };
+async function lyEngineCached(model, dtype){
+  try {
+    const c = await caches.open('transformers-cache');
+    for(const [name, d] of Object.entries(dtype)){
+      if(!(await c.match(`${LY_HOST}${model}/resolve/main/onnx/${name}${LY_DTYPE_SUFFIX[d] || ''}.onnx`))) return false;
+    }
+    return true;
+  } catch(e){ return false; }
+}
 async function lyEngineLoad(base, onModel){
   const gpu = typeof navigator !== 'undefined' && navigator.gpu;
   const adapter = gpu ? await gpu.requestAdapter().catch(() => null) : null;
   if(!adapter) throw { kind: 'nogpu', message: gpu ? 'no WebGPU adapter' : 'no navigator.gpu' };
   const dtype = adapter.features && adapter.features.has('shader-f16') ? LY_DTYPES.f16 : LY_DTYPES.f32;
-  if(!lyT){
-    lyT = await import(base + LY_LIB + 'transformers.min.js');
-    const env = lyT.env;
-    env.allowLocalModels = false;
-    env.allowRemoteModels = true;
-    env.remoteHost = LY_HOST;
-    env.useBrowserCache = true;
-    env.useWasmCache = false;
-    env.backends.onnx.wasm.wasmPaths = { mjs: base + LY_LIB + 'ort-wasm-simd-threaded.asyncify.mjs', wasm: base + LY_LIB + 'ort-wasm-simd-threaded.asyncify.wasm' };
-    env.backends.onnx.wasm.numThreads = 1;
-  }
+  await lyEngineLib(base);
   if(lyPipe) return { dtype };
-  let cached = false;
-  try { cached = await lyT.ModelRegistry.is_pipeline_cached('automatic-speech-recognition', LY_MODEL, { device: 'webgpu', dtype }); } catch(e){ cached = false; }
+  const cached = await lyEngineCached(LY_MODEL, dtype);
   onModel(0, 0, cached);
   lyPipe = await lyT.pipeline('automatic-speech-recognition', LY_MODEL, {
     device: 'webgpu', dtype,
