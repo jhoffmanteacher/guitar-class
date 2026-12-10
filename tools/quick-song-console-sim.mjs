@@ -780,7 +780,7 @@ async function runCases(root){
       && /^The chart skips chords: the words on lines 12 to 15 have no chord line\. Write every chord out/.test(sayW), `the line for a part with no chord line and for words with none: "${sayP.slice(0, 70)}…"`);
     /* review 4, R4-3: a part whose chords are written in a form the sheet reads as words is not "skipped": the line says why */
     const sayA = W.run('tqsMarkLine')({ state: 'skips', skip: { line: 3, why: 'part', what: '[Intro]', to: 3, asWords: true } });
-    ok(sayA === 'The chart has no chord line for "[Intro]" (line 3): tab, bars like | G | D | and notes in brackets are read as words. Write its chords as a plain line of chord names to mark the chords; as it is, students get the sheet with its recording and no chord marked.',
+    ok(sayA === 'The chart has no chord line for "[Intro]" (line 3): tab, or chord names with anything else on the line (bars, dashes, slashes, "N.C.", a part\'s name, a note), are read as words. Write its chords as a plain line of chord names to mark the chords; as it is, students get the sheet with its recording and no chord marked.',
       `the line for a part whose chords are written in a form read as words: "${sayA}"`);
     const sayF = W.run('tqsMarkLine')({ state: 'skips', skip: { line: 1, why: 'form', what: '| G | D | Em | C |', to: 1 } });
     ok(sayF === 'Line 1 ("| G | D | Em | C |") is read as words, not chords: a chord line holds chord names and nothing else. Write its chords as a plain line of chord names to mark the chords; as it is, students get the sheet with its recording and no chord marked.',

@@ -204,7 +204,7 @@ const R4_FOOTERS = [
 const R4_AS_WORDS = [
   [`[Intro]\n| G | D | Em | C |\n\n[Verse 1]\n${V}`, 1], [`[Intro]\nG - D - Em - C\n\n[Verse 1]\n${V}`, 1], [`[Intro]\n|: G D Em C :|\n\n[Verse 1]\n${V}`, 1],
   [`[Verse 1]\n${V}\n\n[Instrumental]\nG / / / D / / /\n\n[Verse 2]\n${V}`, 7], [`[Verse 1]\n${V}\n\n[Ending]\nG (let ring)`, 7],
-  [`[Riff]\ne|-----0-----3-----|\nB|---1---1-----0---|\n\n[Verse 1]\n${V}`, 1], [`[Verse 1]\n${V}\n\n[Solo]\ne|-----0-----3-----|\nB|---1---1-----0---|\n\n[Verse 2]\n${V}`, 7],
+  [`[Riff]\ne|-----0-----3-----|\nB|---1---1-----0---|\n\n[Verse 1]\n${V}`, 1], [`[Intro]\nIntro: G D Em C\n\n[Verse 1]\n${V}`, 1], [`[Verse 1]\n${V}\n\n[Solo]\ne|-----0-----3-----|\nB|---1---1-----0---|\n\n[Verse 2]\n${V}`, 7],
 ];
 
 function runCases(src){
@@ -352,7 +352,7 @@ function runCases(src){
     ok(L.tqlSkips(null, QS.chord) === null && L.tqlSkips([], QS.chord) === null, 'no lines: nothing found, nothing thrown');
     const aw = R4_AS_WORDS.filter(([t, line]) => { const r = sk(t); return !r || r.why !== 'part' || r.line !== line || r.asWords !== true; });
     const plainParts = [`[Verse 1]\n${V}\n\n[Chorus]`, `[Verse 1]\n${V}\n\n[Verse 2]\nOther made up words for verse two\nAnd one more made up line here`, `[Verse 1]\n${V}\n\n[Instrumental]\n(guitar solo over the verse)\n\n[Verse 2]\n${V}`].map(sk);
-    ok(!aw.length && plainParts.every(r => r && r.why === 'part' && r.asWords === false), `${R4_AS_WORDS.length} parts whose chords are written in a form read as words (| G | D |, G - D, |: :|, G / / /, G (let ring), a tab riff or solo): found at the heading with asWords; an empty [Chorus], a [Verse 2] of words only and a "(guitar solo …)" note without (${plainParts.map(r => r && r.asWords).join(', ')})${aw.length ? ': ✗ ' + aw.map(([t]) => JSON.stringify(sk(t))).join(' | ') : ''}`);
+    ok(!aw.length && plainParts.every(r => r && r.why === 'part' && r.asWords === false), `${R4_AS_WORDS.length} parts whose chords are written in a form read as words (| G | D |, G - D, |: :|, G / / /, G (let ring), a tab riff or solo, "Intro: G D Em C" under [Intro]): found at the heading with asWords; an empty [Chorus], a [Verse 2] of words only and a "(guitar solo …)" note without (${plainParts.map(r => r && r.asWords).join(', ')})${aw.length ? ': ✗ ' + aw.map(([t]) => JSON.stringify(sk(t))).join(' | ') : ''}`);
     const f5 = R4_FOOTERS.map(t => [t, sk(t)]).filter(([, r]) => r);
     ok(!f5.length, `${R4_FOOTERS.length} written charts with credits or a pdf's footer after the chart or at a page break, a url footer, ad-lib lines between parts, a preamble, a chord held across a blank line, a title "Twice", "Two Times", "Repeat", "Bis": none found${f5.length ? ': ✗ ' + f5.map(([, r]) => JSON.stringify(r)).join(' | ') : ''}`);
     const f4 = R4_WRITTEN.map(t => [t, sk(t)]).filter(([, r]) => r);

@@ -847,10 +847,11 @@ function tqsMarkLine(m){
 }
 /* What tqlSkips found and what to do, in the box's own line numbers (the line then says what students get). A part
    whose chords are written in a form the sheet reads as words is not "skipped": the line says why it has no chord line
-   (review 4, R4-3). */
+   (review 4, R4-3), in words true of every such form: tab, bars, dashes, slashes, a part's name, a note (review 5,
+   R5-4; an N.C. line makes its part written, so it never reaches here, but the sentence stays true for it). */
 function tqsMarkSkipWhere(k){
   const fix = 'Write every chord out to mark the chords', plain = 'Write its chords as a plain line of chord names to mark the chords';
-  if(k && k.why === 'part' && k.asWords) return `The chart has no chord line for "${k.what}" (line ${k.line}): tab, bars like | G | D | and notes in brackets are read as words. ${plain}`;
+  if(k && k.why === 'part' && k.asWords) return `The chart has no chord line for "${k.what}" (line ${k.line}): tab, or chord names with anything else on the line (bars, dashes, slashes, "N.C.", a part's name, a note), are read as words. ${plain}`;
   if(k && k.why === 'form') return `Line ${k.line} ("${k.what}") is read as words, not chords: a chord line holds chord names and nothing else. ${plain}`;
   if(!k) return `The chart skips chords: it leaves a part out. ${fix}`;
   if(k.why === 'mark') return `The chart skips chords: line ${k.line} says "${k.what}". ${fix}`;
