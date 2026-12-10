@@ -134,7 +134,10 @@ Jonathan: equal chord times (R1-7). **Stage 3, the chords placed by listening** 
 recording (after levelling, and once typing stops when the chord names change); a switch "Mark the chords as the song
 plays", on by default; a poor match (confidence under 0.33) publishes the still sheet with its recording and says so in
 one line. Measured on the eight public tracks: within 3 points of the research on 8 of 8 (83% of the band songs'
-time placed right); right charts 0.419 to 0.931, other songs' charts at most 0.262. Proof: `node
+time placed right); right charts 0.419 to 0.931, other songs' charts at most 0.262. Review 3: a chart that leaves a
+part out without saying so (intro, a repeat, the last fifth) keeps its times, 24 of 24, with the chord marked on the
+right LINE 1% to 100% of the time (under 60% on 5); a chart that says so ("x2", "Repeat chorus", a part with no chord
+line) publishes without times and the page names the line; the placed line says to write every part out. Proof: `node
 tools/quick-song-listen-sim.mjs` (and `--breaks`; 1en), `node tools/quick-song-console-sim.mjs --breaks`, `node
 tools/quick-song-listen-report.mjs` (ffmpeg), `node tools/quick-song-console-shots.mjs --shots <dir>`.
 

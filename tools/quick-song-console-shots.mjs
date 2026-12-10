@@ -312,7 +312,7 @@ async function main(){
     const pl = await js(`(() => { const n = tqsListenNow(), b = document.querySelector('[data-tqs-markbox]'), l = document.querySelector('[data-tqs-markline]');
       return { state: n.state, conf: n.conf, times: n.times, on: !!b && b.checked && !b.disabled, label: b ? b.parentNode.textContent.trim() : '', line: l ? l.textContent : '', timed: !!document.querySelector('.tqs-pv .qs[data-timed="1"]') }; })()`);
     const chartN = TOKENS.length - 2, nearN = (pl.times || []).filter((t, i) => Math.abs(t - TRUTH[i]) <= 0.5).length;
-    ok(placed && pl.on && pl.label === 'Mark the chords as the song plays' && pl.line === 'Placed by listening to the recording. Play the preview: the chord being played is marked.' && pl.times.length === chartN && nearN >= chartN - 2 && pl.timed,
+    ok(placed && pl.on && pl.label === 'Mark the chords as the song plays' && pl.line === 'Placed by listening to the recording. The right line is marked only if the chart writes out every part the recording plays, repeats included.' && pl.times.length === chartN && nearN >= chartN - 2 && pl.timed,
       `stage 3: levelled, the chords placed by listening: ${nearN} of ${chartN} within 0.5 s of where they are played (the chart leaves out the ending the recording plays: its last chords are drawn over it; confidence ${pl.conf}); the switch on, its line, the preview timed${placed && pl.on && pl.timed && pl.times.length === chartN ? '' : ' ✗ ' + J({ placed, on: pl.on, label: pl.label, line: pl.line, n: (pl.times || []).length, timed: pl.timed })}`);
     await scrollTo('.tqs-rec'); await shot('08-ready-to-publish');
     await scrollTo('[data-tqs-mark]'); await shot('08b-chords-placed');

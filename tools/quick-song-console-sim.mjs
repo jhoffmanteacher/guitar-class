@@ -701,7 +701,7 @@ async function runCases(root){
     pick(W, 'mp3', fileOf('a.mp3', SRC.A, SRC_SEC.A)); await settle(W.C); await listened(W);
     const tA = W.run('tqsListenNow()'), dA = W.run('tqsDocOf()'), hA = W.run('tqsPageHtml()'), nA = near(dA.song.times, TRUTH('A'));
     ok(tA.state === 'ok' && tA.conf >= MIN && nA === 8 && dA.song.times.length === 8 && W.run('quickSongCheck(tqs.id, tqsDocOf()).length') === 0
-      && /<input type="checkbox" data-tqs-markbox checked> Mark the chords as the song plays/.test(hA) && /data-state="ok" role="status">Placed by listening to the recording\. Play the preview: the chord being played is marked\.</.test(hA),
+      && /<input type="checkbox" data-tqs-markbox checked> Mark the chords as the song plays/.test(hA) && /data-state="ok" role="status">Placed by listening to the recording\. The right line is marked only if the chart writes out every part the recording plays, repeats included\.</.test(hA),
       `times worked out after levelling: ${nA} of 8 chords within 0.5 s of where they are played (confidence ${tA.conf}, at least ${MIN}); quickSongCheck passes; the switch on and its line`);
     const pv = W.run('tqsPvBuild()'), view = W.run('qsViewHtml')(pv.act), at = W.run('qsIndexAt');
     const marked = TRUTH('A').filter((t, k) => at(pv.act.quick.times, t + 0.75) === k).length;

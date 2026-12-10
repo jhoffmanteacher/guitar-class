@@ -160,7 +160,8 @@ Moved from CLAUDE.md "Where the code lives" (2026-11-26).
     tools/quick-song-console-shots.mjs --shots <dir>` (headless Chrome).
   - `teacher-quicksong-listen.js` (the page's listening, 2026-12-10: `song.times` worked out from the recording): writes
     nothing of its own (the times ride in the page's Publish). Times only for the exact recording and chord names they
-    were placed for, never stale; under `TQL_MIN_CONF` none, and the page says so in one line. After a change to the
+    were placed for, never stale; under `TQL_MIN_CONF` none, and the page says so in one line; none either for a chart
+    that says it skips chords (`tqlSkips`: "x2", "Repeat chorus", a part with no chord line), the line names where. After a change to the
     maths `node tools/quick-song-listen-sim.mjs` and `--breaks` (1en pins it and the switch's default) and `node
     tools/quick-song-listen-report.mjs` (the public tracks, ffmpeg; each song within 3 points of the research and the
     confidence table); after a change to its page side `node tools/quick-song-console-sim.mjs --breaks`.
