@@ -381,6 +381,10 @@ async function runCases(root){
     W.C.box.__pdfjs = fakePdfjs({
       'chordsheet  ': [words([[100, [[50, 'G'], [110, 'D']]], [115, [[50, 'Made'], [80, 'up'], [100, 'words'], [140, 'here']]]])],
       'scanned     ': [[]],
+      'moises      ': [words([[60, [[50, 'MADE'], [86, 'UP'], [104, 'SONG']]], [75, [[50, 'Key:'], [80, 'G'], [90, 'major']]], [100, [[50, 'G'], [74, 'C']]], [115, [[50, 'VERSE']]],
+        [130, [[50, 'G'], [110, 'D']]], [145, [[50, 'Made'], [80, 'up'], [100, 'words'], [140, 'here']]], [160, [[50, 'CHORUS']]], [175, [[50, 'C']]], [190, [[50, 'More'], [80, 'made'], [110, 'up']]],
+        [230, [[150, 'Chords'], [190, 'generated'], [250, 'with'], [280, 'Moises.ai']]]])],
+      'parts       ': [words([[60, [[50, 'Made'], [80, 'up'], [104, 'Title']]], [80, [[50, 'Coro'], [80, '2:']]], [95, [[50, 'G'], [110, 'D']]], [110, [[50, 'Made'], [80, 'up'], [100, 'words'], [140, 'here']]]])],
     });
     W.run('pcSheetLoadPdfjs = async () => __pdfjs; sbPdfPageItems = async page => page.items;');
     click(W, 'quick-new'); await settle(W.C);
@@ -394,6 +398,14 @@ async function runCases(root){
     ok(/^scan\.pdf has no text to read: it is a picture/.test(W.run('tqs.textNote')) && W.run('tqs.text') === text, 'a pdf that is a picture: said plainly, the box kept');
     pick(W, 'pdf', { name: 'x.pdf', size: 5, type: 'application/pdf', arrayBuffer: async () => new TextEncoder().encode('hello').buffer }); await settle(W.C);
     ok(/^x\.pdf was not read: it is not a pdf\./.test(W.run('tqs.textNote')), 'a file that is not a pdf: said');
+    W.run('tqs.text = ""'); pick(W, 'pdf', pdfFile('moises.pdf', 'moises')); await settle(W.C);
+    { const t = W.run('tqs.text'), note = W.run('tqs.textNote');
+      ok(/^G\s+C\n\[Verse\]\nG\s+D\nMade up words\s+here\n\[Chorus\]\nC\nMore made up$/.test(t) && !/Key:|MADE UP SONG|Moises/.test(t) && / \(part names put in \[ \], Moises's title, key and footer lines left out\)\./.test(note),
+        `a Moises pdf: VERSE and CHORUS become [Verse] and [Chorus]; its title, "Key:" and footer lines are left out, and the line says so (${J(t)} | ${J(note)})`); }
+    W.run('tqs.text = ""'); pick(W, 'pdf', pdfFile('parts.pdf', 'parts')); await settle(W.C);
+    { const t = W.run('tqs.text'), note = W.run('tqs.textNote');
+      ok(/^Made up\s+Title\n\[Coro 2\]\nG\s+D\nMade up words\s+here$/.test(t) && / \(part names put in \[ \]\)\./.test(note),
+        `another pdf: "Coro 2:" becomes [Coro 2], its first line (a title) is kept, nothing else changes (${J(t)} | ${J(note)})`); }
     done(W);
   }
 

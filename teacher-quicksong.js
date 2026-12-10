@@ -437,6 +437,24 @@ function tqsReload(){
 }
 
 /* ── Read a pdf: its text into the box ── */
+/* A Moises pdf's layout made into the sheet's own (2026-12-10, Jonathan's Las Noches test): a line that is only a
+   part's name (VERSE, CHORUS, OUTRO, CORO …) becomes a "[Verse]" header; Moises's footer ("Chords generated with
+   Moises.ai") and its title and "Key: …" lines at the top are dropped. Other pdfs: only the part names change.
+   Returns { text, n } (n = lines changed or dropped). */
+const TQS_PART_RE = /^(intro|verse|pre-?chorus|chorus|bridge|solo|instrumental|interlude|outro|ending|coda|refrain|hook|verso|coro|estribillo|puente|final)(\s+\d{1,2})?:?$/i;
+function tqsPdfTidy(text){
+  let L = String(text).split('\n'), n = 0;
+  const moises = L.some(l => /^\s*chords generated with moises(?:\.ai)?\s*$/i.test(l));
+  if(moises){
+    const before = L.length;
+    L = L.filter(l => !/^\s*chords generated with moises(?:\.ai)?\s*$/i.test(l));
+    const k = L.findIndex(l => /^\s*key:\s*\S/i.test(l));
+    if(k >= 0 && k <= 2 && L.slice(0, k).every(l => !qsIsChords(l))) L = L.slice(k + 1);
+    n += before - L.length;
+  }
+  L = L.map(l => { const m = TQS_PART_RE.exec(l.trim()); if(!m) return l; n++; const w = m[1].toLowerCase(); return '[' + w.charAt(0).toUpperCase() + w.slice(1) + (m[2] ? ' ' + m[2].trim() : '') + ']'; });
+  return { text: L.join('\n').replace(/^\n+/, '').replace(/\n{3,}/g, '\n\n').replace(/\s+$/, ''), n };
+}
 async function tqsReadPdf(file){
   if(!tqs || sbBusy || tqs.pdfReading) return;
   const me = tqs, gen = sbViewGen, stale = () => sbStopped(gen) || tqs !== me;
@@ -459,9 +477,11 @@ async function tqsReadPdf(file){
     if(stale()) return;
     if(!text){ me.textNote = `${name} has no text to read: it is a picture (a scan or a photo). Type the chart into the box, or send the pdf to Claude to turn it into text.`; return; }
     if(String(me.text).trim() && !confirm(`Put the text of ${name} in the box, in place of the chart there now?`)){ me.textNote = ''; return; }
-    me.text = text; me.done = '';
-    const lines = text.split('\n').length;
+    const tidy = tqsPdfTidy(text);
+    me.text = tidy.text; me.done = '';
+    const lines = tidy.text.split('\n').length;
     me.textNote = `${lines} line${lines === 1 ? '' : 's'} read from ${name}`
+      + (tidy.n ? ` (part names put in [ ]${/Moises/i.test(text) ? ', Moises\'s title, key and footer lines left out' : ''})` : '')
       + (textPages < n ? `; ${n - textPages} of its pages ${n - textPages === 1 ? 'is a picture' : 'are pictures'} with no text` : '')
       + (pages > n ? `; only its first ${n} pages were read` : '')
       + '. Check that each chord sits over its word in the preview.';

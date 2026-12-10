@@ -74,11 +74,15 @@ function sbPdfTextOf(items){
       if(wordy(i => i.x + i.w <= cut) < 3 || wordy(i => i.x >= cut) < 3) cut = null;
     }
   }
-  const textOf = (arr, x0) => {
+  /* A row of chord names over a lyric row is measured in the LYRIC row's letters (at, from the row under it): a
+     sheet that sets its chords in a wider font than its words (Moises: bold chords, about 8 pt a letter, over 4.9 pt
+     words) would otherwise put each chord about a third of the way back toward the line's start. */
+  const textOf = (arr, x0, at) => {
+    const w1 = at ? at.cw : cw;
     let t = '', end = null;
     arr.slice().sort((p, q) => p.x - q.x).forEach(i => {
-      if(end == null || i.x - end > cw * 0.25){
-        const col = Math.round((i.x - x0) / cw);
+      if(end == null || i.x - end > w1 * 0.25){
+        const col = at ? at.col + Math.round((i.x - at.x) / at.cw) : Math.round((i.x - x0) / cw);
         if(t.length < col) t += ' '.repeat(Math.min(col - t.length, 120));
         else if(t && !/\s$/.test(t)) t += ' ';
       }
@@ -93,8 +97,18 @@ function sbPdfTextOf(items){
     const x0 = Math.min(...rows.map(r => Math.min(...r.items.map(i => i.x))));
     const gaps = []; for(let k = 1; k < rows.length; k++) gaps.push(rows[k].y - rows[k - 1].y);
     const typ = gaps.length ? med(gaps) : 0, out = [];
+    const chordTok = tok => /^[|/%.:-]+$/.test(tok) || (typeof sbChordish === 'function' && sbChordish(tok));
+    const chordRow = r => r.items.every(i => i.s.split(/\s+/).every(chordTok));
+    const lyricAt = (r, k) => {
+      const nx = rows[k + 1];
+      if(!chordRow(r) || !nx || chordRow(nx) || (typ > 0 && nx.y - r.y > typ * 1.7)) return null;
+      const its2 = nx.items.filter(i => i.w > 0 && i.s.length >= 2), chars = its2.reduce((a, i) => a + i.s.length, 0);
+      if(chars < 8) return null;
+      const first = nx.items.reduce((a, i) => (i.x < a.x ? i : a));
+      return { x: first.x, col: Math.round((first.x - x0) / cw), cw: its2.reduce((a, i) => a + i.w, 0) / chars };
+    };
     rows.forEach((r, k) => {
-      const t = textOf(r.items, x0);
+      const t = textOf(r.items, x0, lyricAt(r, k));
       if(junk(t)) return;
       if(k && typ > 0 && r.y - rows[k - 1].y > typ * 1.7 && out.length && out[out.length - 1] !== '') out.push('');
       out.push(t);

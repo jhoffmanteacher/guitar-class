@@ -900,6 +900,11 @@ const PAGES = {
   /* a whole line as ONE item with inner spaces, and one with leading spaces */
   oneItem: [W(72, 100, 'G        D        Em'), W(72, 112, 'Made-up words for the test'), W(72, 124, '    C'), W(72, 136, 'more made-up words')],
   oneItemText: ['G        D        Em', 'Made-up words for the test', '    C', 'more made-up words'].join('\n'),
+  /* 2026-12-10 (a Moises pdf): chord names set wider than the words (8 pt a letter in bold over 4.9 pt words), each
+     line ONE item; the chords sit over "words", "test" and "here". */
+  bold: (() => { const L = 'Made-up words for the test line here', B = (x, y, s) => ({ s, x, y, w: s.length * 8, h: 10 }), P = (x, y, s) => ({ s, x, y, w: s.length * 4.9, h: 10 });
+    return [P(72, 88, 'Test Song Title'), B(72 + 8 * 4.9, 100, 'G'), B(72 + 22 * 4.9, 100, 'Em'), B(72 + 32 * 4.9, 100, 'C'), P(72, 112, L), B(72, 124, 'VERSE'), B(72 + 4 * 4.9, 136, 'Am'), P(72, 148, 'More made-up words to sing'), B(72, 172, 'G'), B(72 + 5 * 8, 172, 'D'), B(72 + 10 * 8, 172, 'Em')]; })(),
+  boldText: ['Test Song Title', '        G             Em        C', 'Made-up words for the test line here', 'VERSE', '    Am', 'More made-up words to sing', '', 'G    D    Em'].join('\n'),
   /* "F" and "#m" as two touching items */
   touch: [W(72, 100, 'F'), W(72 + PCW, 100, '#m'), W(72 + 8 * PCW, 100, 'G'), W(72, 112, 'Made-up words here')],
   touchText: 'F#m'.padEnd(8) + 'G\nMade-up words here',
@@ -961,6 +966,10 @@ async function pdfCases(consoleSrc, check){
   {
     const t = textOf(PAGES.oneItem);
     check('pdf text: a line given as ONE item keeps its inner spaces, and an item\'s leading spaces keep its place', t === PAGES.oneItemText, JSON.stringify(t));
+  }
+  {
+    const t = textOf(PAGES.bold);
+    check('pdf text: chord names set in a wider font than the words below them (a Moises pdf) still sit over their words ("words", "test", "here"; "Am" over "made-up"); a row of chords with no words under it keeps the page\'s own spacing', t === PAGES.boldText, JSON.stringify(t));
   }
   {
     const t = textOf(PAGES.touch);
