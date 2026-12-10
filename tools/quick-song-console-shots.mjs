@@ -20,8 +20,8 @@
    a pdf with no text said plainly; a record off pitch refused; a record levelled (the status line while it runs);
    Publish (the stub holds the song, the list and the recording's pieces); the list's "Quick" tag; an edit; the
    preview's bar sticking inside its box; STAGE 3: the chords placed after levelling (the switch on, its line, the
-   times against where each chord is played), another song's chart refused (the switch greyed, one line), the switch
-   off and on, Publish carrying the times, the edit's chords placed again before it publishes, the preview and the
+   times against where each chord is played), another song's chart refused (the switch greyed, one line), a chart that
+   says it skips chords ("Repeat chorus": no times, the line names the line; review 3, R3-1), the switch off and on, Publish carrying the times, the edit's chords placed again before it publishes, the preview and the
    student's sheet marking the chord being played, and a 6-minute recording's listening TIMED in this Chrome; R1-4: in the console's Songs view the quick song's bar sticks UNDER the
    console header, never over it; a reason for no field drawn just above the Publish button (review 2, R2-3); a song
    request's "Quick song" button (its page clean until something is typed: review 2, R2-4); then the STUDENT page on the same store: the
@@ -323,6 +323,16 @@ async function main(){
     ok(lowSeen && low.off && !low.times && low.line === 'The recording and the chart do not line up well enough to mark the chords, so students get the sheet with its recording and no chord marked.',
       `another song's chart (A D E F#m) on this recording: confidence ${low.conf}, no times, the switch greyed, one line says so`);
     await scrollTo('[data-tqs-mark]'); await shot('08c-poor-match');
+    await js(`(() => { const e = document.querySelector('[data-tqs-field="text"]'); e.value = window.__keep2; e.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    await waitFor(`tqsListenNow().state === 'ok'`, 15000);
+    /* Review 3, R3-1: a chart that says it skips chords ("Repeat chorus" on its last line): no times, the switch
+       greyed, one line names the line */
+    await js(`(() => { const e = document.querySelector('[data-tqs-field="text"]'); e.value = window.__keep2.replace(/\\s+$/, '') + '\\nRepeat chorus'; e.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    const skipSeen = await waitFor(`tqsListenNow().state === 'skips'`, 5000);
+    const sk = await js(`(() => { const b = document.querySelector('[data-tqs-markbox]'); return { n: document.querySelector('[data-tqs-field="text"]').value.split('\\n').length, off: !!b && b.disabled && !b.checked, line: document.querySelector('[data-tqs-markline]').textContent, times: 'times' in tqsDocOf().song }; })()`);
+    ok(skipSeen && sk.off && !sk.times && sk.line === `The chart skips chords: line ${sk.n} says "Repeat chorus". Write every chord out to mark the chords; as it is, students get the sheet with its recording and no chord marked.`,
+      `a chart that says "Repeat chorus" (line ${sk.n}): no times, the switch greyed, the line names it: "${sk.line.slice(0, 60)}…"`);
+    await scrollTo('[data-tqs-mark]'); await shot('08e-chart-skips-chords');
     await js(`(() => { const e = document.querySelector('[data-tqs-field="text"]'); e.value = window.__keep2; e.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
     await waitFor(`tqsListenNow().state === 'ok'`, 15000);
     /* the switch off, then on */
