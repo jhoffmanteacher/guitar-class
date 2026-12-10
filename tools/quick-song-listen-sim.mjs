@@ -19,8 +19,9 @@
    recording); a WRONG chart (another song's chords, the same chords shuffled, one chord on another chord) is refused
    (confidence under TQL_MIN_CONF); a chart missing its intro is still placed; a chart with more chords than the
    recording has room for, silence, no chords: no times, no throw; the features in pieces equal the features in one
-   run; the page's features job on a 6-minute 44.1 kHz stereo recording works in pieces of about TQS_LISTEN_MS (the
-   middle of its 3 longest at most 20 ms in Node: review 3, R3-2); the same input gives the same answer; SHORTHAND (review 3, R3-1): a chart that says it leaves chords out ("x2",
+   run; the page's features job on a 6-minute 44.1 kHz stereo recording works in pieces of about TQS_LISTEN_MS (review 3,
+   R3-2: each piece at most 20 ms of WORK, its samples and FFT frames at a slow computer's cost, so a busy computer
+   cannot fail it; review 5, N5-4. The wall clock's pieces are printed, not a case); the same input gives the same answer; SHORTHAND (review 3, R3-1): a chart that says it leaves chords out ("x2",
    "Repeat chorus", "(bis)", a part with no chord line, a verse without its chords) is found with its line, and 18 charts
    that write every chord out are not (sung words like "Repeat after me" included); the page's times (tqsListenClamp,
    review 3, N1) are strictly increasing, a hundredth apart, inside the recording's stated length, a placement that
@@ -404,6 +405,10 @@ const BREAKS = [
   ['a minor chord heard as major', "if(t === 'm' || t === 'min'){ if(!i) third = 3; }", "if(t === 'm' || t === 'min'){ if(!i) third = 4; }"],
   ['frame times on the wrong rate', 'const at = (f * hop + nfft / 2) / rate, kk', 'const at = (f * hop + nfft / 2) / fs, kk'],
   ['run(n) does not stop after n pieces', '        if(f < frames){ frame(); left--; continue; }', '        if(f < frames){ frame(); continue; }'],
+  ['the page\'s job never looks at the clock (review 3, R3-2: pieces counted in units only)', 'while(!done && now() - t0 < TQS_LISTEN_MS) done', 'for(let u = 0; u < 24 && !done; u++) done'],
+  ['the page\'s job looks at the clock too seldom (review 5)', 'const TQS_LISTEN_STEP = 8;', 'const TQS_LISTEN_STEP = 48;'],
+  ['a unit of the downsampling far bigger than an FFT frame (review 5)', 'const PIECE = 2048;', 'const PIECE = 65536;'],
+  ['the page\'s pieces twice as long (review 5)', 'const TQS_LISTEN_MS = 12;', 'const TQS_LISTEN_MS = 20;'],
   ['the switch off by default', 'const TQS_MARK_DEFAULT = true;', 'const TQS_MARK_DEFAULT = false;'],
   ['a seventh left out', "else if(n === 7) extra.push(seventh());", "else if(n === 7) void 0;"],
   ['a sung "repeat" taken for a mark (every word of the line not tested)', ": ts.every(ok)) return 'all';", ": true) return 'all';"],
@@ -430,7 +435,8 @@ const BREAKS = [
 ];
 
 /* The page's features job (tqsListenFeatRun: pieces of about TQS_LISTEN_MS, then a turn of the event loop), timed by
-   the gaps it leaves: each piece runs from one of its setTimeout calls firing to the next call (review 3, R3-2). */
+   the gaps it leaves: each piece runs from one of its setTimeout calls firing to the next call (review 3, R3-2). The
+   wall clock: printed only (a busy computer stretches every piece; review 5, N5-4: 9 of 132 runs failed under load). */
 async function pieceTimes(L, chans, fs){
   const times = [];
   let mark = performance.now();
@@ -440,6 +446,37 @@ async function pieceTimes(L, chans, fs){
   times.push(performance.now() - mark);
   return { times, feat };
 }
+/* The same pieces measured in WORK (review 5): the clock the page reads is the work its job has done (job.work(): input
+   samples taken down, FFT frames made) at a slow computer's cost, so every run gives the same pieces, however busy the
+   computer. WORK_MS: headless Chrome at CPU x4 took 4.9 to 5.4 s for a 6-minute 44.1 kHz stereo recording (2026-12-10,
+   the header of tqsListenFeatRun), split as Node splits it (the downsampling about a third): 15.9 million samples x
+   0.00012 ms + 7,766 frames x 0.45 ms = 5.4 s. A piece the page cuts short at TQS_LISTEN_MS (12) is then at most
+   about 14.4 ms; one that does too much between looks at the clock (bigger steps, a unit that is not one, no look at
+   the clock) is over 20. */
+const WORK_MS = { sample: 0.00012, frame: 0.45 };
+async function pieceWork(L, chans, fs){
+  const real = vm.runInContext('tqlFeatJob', L);
+  let job = null, mark = 0;
+  const clock = () => { if(!job) return 0; const w = job.work(); return w.samples * WORK_MS.sample + w.frames * WORK_MS.frame; };
+  const pieces = [];
+  L.__workJob = (c, f, o) => (job = real(c, f, o));
+  vm.runInContext('tqlFeatJob = __workJob', L);
+  L.performance = { now: clock };
+  L.setTimeout = (fn, ms) => { pieces.push(clock() - mark); return setTimeout(() => { mark = clock(); fn(); }, ms); };
+  try {
+    const feat = await L.tqsListenFeatRun(chans, fs, null, () => true);
+    pieces.push(clock() - mark);
+    return { pieces, feat, work: job.work() };
+  } finally { L.__workJob = real; vm.runInContext('tqlFeatJob = __workJob', L); L.performance = performance; }
+}
+/* the case: every piece of the page's job on a 6-minute recording at most 20 ms of a slow computer's work */
+async function pieceCase(L, s){
+  const { pieces, feat, work } = await pieceWork(L, s.chans, s.fs), most = Math.max(...pieces);
+  return { ok: most <= 20 && !!feat && feat.N === Math.floor(s.sec / L.TQL_STEP) && work.samples === s.chans[0].length,
+    name: `the page's features job on a 6-minute 44.1 kHz stereo recording, measured in work (${work.samples} samples, ${work.frames} FFT frames) at a slow computer's cost: ${pieces.length} pieces, the largest ${most.toFixed(1)} ms of work (at most 20; TQS_LISTEN_MS ${L.TQS_LISTEN_MS}): a key typed meanwhile waits no longer, however busy the computer` };
+}
+/* the 6-minute recording the piece case and the printed times use */
+const SIX = () => { const ch = song(['G', 'D', 'Em', 'C', 'Am', 'F', 'C', 'G'], 45, 2); return { ch, s: synth(ch, { seed: 12, fs: 44100, stereo: true }) }; };
 
 async function main(){
   const args = process.argv.slice(2);
@@ -448,15 +485,14 @@ async function main(){
   let res;
   try { res = runCases(src); }
   catch(e){ console.log('quick-song-listen-sim: the code would not run: ' + (e && e.stack || e)); return 1; }
-  /* a 6-minute recording: the page's pieces (a case), and the times (printed, not a case: machines differ) */
+  /* a 6-minute recording: the page's pieces in work (a case), and the times (printed, not a case: machines differ) */
+  const six = SIX();
   {
-    const L = res.L, ch = song(['G', 'D', 'Em', 'C', 'Am', 'F', 'C', 'G'], 45, 2), s = synth(ch, { seed: 12, fs: 44100, stereo: true });
-    const { times, feat: pf } = await pieceTimes(L, s.chans, s.fs), top = times.slice().sort((x, y) => y - x).slice(0, 3);
-    /* the middle of the 3 longest pieces: one pause of the machine's own does not decide it */
-    res.out.push({ ok: top[1] <= 20 && pf && pf.N === Math.floor(s.sec / L.TQL_STEP),
-      name: `the page's features job on a 6-minute 44.1 kHz stereo recording: ${times.length} pieces, the 3 longest ${top.map(x => x.toFixed(0)).join(', ')} ms (the middle one at most 20; TQS_LISTEN_MS ${L.TQS_LISTEN_MS}): a key typed meanwhile waits no longer` });
+    const L = res.L, { ch, s } = six;
+    res.out.push(await pieceCase(L, s));
+    const { times } = await pieceTimes(L, s.chans, s.fs), top = times.slice().sort((x, y) => y - x).slice(0, 3);
     const a = Date.now(), feat = L.tqlFeatures(s.chans, s.fs), b = Date.now(), p = L.tqlPlace(feat, ch.map(c => c[0])), c = Date.now();
-    res.timing = `  · a ${(s.sec / 60).toFixed(1)}-minute recording at 44.1 kHz stereo, ${ch.length} chord names: features ${((b - a) / 1000).toFixed(2)} s in one run (${(times.reduce((x, y) => x + y, 0) / 1000).toFixed(2)} s in the page's pieces), placement with its shuffles ${((c - b) / 1000).toFixed(2)} s in Node (confidence ${p.conf})`;
+    res.timing = `  · a ${(s.sec / 60).toFixed(1)}-minute recording at 44.1 kHz stereo, ${ch.length} chord names: features ${((b - a) / 1000).toFixed(2)} s in one run (${(times.reduce((x, y) => x + y, 0) / 1000).toFixed(2)} s in the page's ${times.length} pieces, the 3 longest ${top.map(x => x.toFixed(0)).join(', ')} ms by the clock), placement with its shuffles ${((c - b) / 1000).toFixed(2)} s in Node (confidence ${p.conf})`;
   }
   for(const r of res.out) console.log(`  ${r.ok ? '✓' : '✗'} ${r.name}`);
   console.log(res.timing);
@@ -469,7 +505,11 @@ async function main(){
       const n = src.split(from).length - 1;
       if(n !== 1){ console.log(`  ✗ ${name}: its text is in ${FILE} ${n} times (must be once)`); missed++; continue; }
       let red = null;
-      try { red = runCases(src.replace(from, () => to)).out.find(r => !r.ok); } catch(e){ red = { name: 'threw: ' + String(e && e.message || e).slice(0, 80) }; }
+      try {
+        const b = runCases(src.replace(from, () => to));
+        red = b.out.find(r => !r.ok);
+        if(!red){ const pc = await pieceCase(b.L, six.s); if(!pc.ok) red = pc; }
+      } catch(e){ red = { name: 'threw: ' + String(e && e.message || e).slice(0, 80) }; }
       if(red) console.log(`  ✓ caught: ${name} — ${red.name.slice(0, 100)}`); else { console.log(`  ✗ NOT caught: ${name}`); missed++; }
     }
     console.log(`${missed ? '✗' : '✓'} ${BREAKS.length - missed} of ${BREAKS.length} breaks caught`);

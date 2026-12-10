@@ -182,7 +182,8 @@ function tqlFft(re, im, T){
 /* chans: the decoded channels (Float32Array each, the same length) at fs Hz. opts (for the report tool only):
    { rate, nfft, hop }. The job: run(n) does up to n more units of work (an FFT frame each, or 2,048 input samples
    of the downsampling: about the same work) and returns true when the features are ready; progress() is 0..1; result() then gives
-   { X: Float32Array(N x 12), N, step, sec }. Memory: the downsampled mono copy (about 16 MB for 6 minutes) and X. */
+   { X: Float32Array(N x 12), N, step, sec }; work() the samples and frames done so far. Memory: the downsampled mono
+   copy (about 16 MB for 6 minutes) and X. */
 function tqlFeatJob(chans, fs, opts){
   const o = opts || {};
   const len = chans && chans[0] ? chans[0].length : 0, sec = fs > 0 ? len / fs : 0;
@@ -198,7 +199,7 @@ function tqlFeatJob(chans, fs, opts){
      folded sound would land on the notes) and every d-th sample, streamed: out[j] = the second box's sum over input
      samples j*d + d - 1 .. j*d + 2d - 2. */
   const ring = new Float64Array(d), c0 = nc ? chans[0] : null, c1 = nc > 1 ? chans[1] : null;
-  let i0 = 0, s1 = 0, ri = 0, jj = 0, jn = 0, f = 0, done = N === 0 || nc === 0;
+  let i0 = 0, s1 = 0, ri = 0, jj = 0, jn = 0, f = 0, nf = 0, done = N === 0 || nc === 0;
   const PIECE = 2048;
   function down(upto){
     const end = Math.min(len, upto);
@@ -236,7 +237,7 @@ function tqlFeatJob(chans, fs, opts){
     const row = kk * 12;
     for(let i = 0; i < st.length; i++) X[row + (i % 12)] += Math.log1p(1000 * st[i] / (mx + 1e-12));
     cnt[kk]++;
-    f++;
+    f++; nf++;
   }
   /* Work units: the downsampling counts len / PIECE units, each frame one. */
   const units = Math.ceil(len / PIECE) + frames;
@@ -260,6 +261,8 @@ function tqlFeatJob(chans, fs, opts){
       return done;
     },
     result(){ return done ? { X, N, step: TQL_STEP, sec } : null; },
+    /* the work done so far, for the listen sim: input samples taken down (each over every channel), FFT frames made */
+    work(){ return { samples: i0, frames: nf }; },
   };
 }
 function tqlFeatures(chans, fs, opts){ const j = tqlFeatJob(chans, fs, opts); j.run(); return j.result(); }
