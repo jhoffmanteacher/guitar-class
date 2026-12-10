@@ -21,7 +21,8 @@
    Publish (the stub holds the song, the list and the recording's pieces); the list's "Quick" tag; an edit; the
    preview's bar sticking inside its box; STAGE 3: the chords placed after levelling (the switch on, its line, the
    times against where each chord is played), another song's chart refused (the switch greyed, one line), a chart that
-   says it skips chords ("Repeat chorus": no times, the line names the line; review 3, R3-1), the switch off and on, Publish carrying the times, the edit's chords placed again before it publishes, the preview and the
+   says it skips chords ("Repeat chorus": no times, the line names the line; review 3, R3-1), an intro written as bars
+   ("| G | D |": the line says why and how to write it; review 4, R4-3), the switch off and on, Publish carrying the times, the edit's chords placed again before it publishes, the preview and the
    student's sheet marking the chord being played, and a 6-minute recording's listening TIMED in this Chrome; R1-4: in the console's Songs view the quick song's bar sticks UNDER the
    console header, never over it; a reason for no field drawn just above the Publish button (review 2, R2-3); a song
    request's "Quick song" button (its page clean until something is typed: review 2, R2-4); then the STUDENT page on the same store: the
@@ -333,6 +334,14 @@ async function main(){
     ok(skipSeen && sk.off && !sk.times && sk.line === `The chart skips chords: line ${sk.n} says "Repeat chorus". Write every chord out to mark the chords; as it is, students get the sheet with its recording and no chord marked.`,
       `a chart that says "Repeat chorus" (line ${sk.n}): no times, the switch greyed, the line names it: "${sk.line.slice(0, 60)}…"`);
     await scrollTo('[data-tqs-mark]'); await shot('08e-chart-skips-chords');
+    /* Review 4, R4-3: an intro written as bars ("| G | D |", read as words): no times, and the line says why and how
+       to write it, naming the heading's line */
+    await js(`(() => { const e = document.querySelector('[data-tqs-field="text"]'); e.value = '[Intro]\\n| G | D | Em | C |\\n\\n' + window.__keep2; e.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    const awSeen = await waitFor(`tqsListenNow().state === 'skips'`, 5000);
+    const aw = await js(`(() => { const b = document.querySelector('[data-tqs-markbox]'); return { off: !!b && b.disabled && !b.checked, line: document.querySelector('[data-tqs-markline]').textContent, times: 'times' in tqsDocOf().song }; })()`);
+    ok(awSeen && aw.off && !aw.times && aw.line === 'The chart has no chord line for "[Intro]" (line 1): tab, bars like | G | D | and notes in brackets are read as words. Write its chords as a plain line of chord names to mark the chords; as it is, students get the sheet with its recording and no chord marked.',
+      `an intro written as bars ("| G | D | Em | C |"): no times, the switch greyed, the line says why: "${aw.line.slice(0, 60)}…"`);
+    await scrollTo('[data-tqs-mark]'); await shot('08f-intro-as-bars');
     await js(`(() => { const e = document.querySelector('[data-tqs-field="text"]'); e.value = window.__keep2; e.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
     await waitFor(`tqsListenNow().state === 'ok'`, 15000);
     /* the switch off, then on */
