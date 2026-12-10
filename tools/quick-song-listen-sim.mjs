@@ -28,7 +28,11 @@
    already is left as it is, and none when the length has no room; how close (review 3, R3-5): on chords that start on
    the 0.25 s grid a right placement is exact (mean error and bias at most 0.1 s), the first chord at 0 when the
    recording starts with it, and quick changes (0.5 and 0.75 s a chord) placed; a 6-minute recording's time in Node
-   (printed). */
+   (printed). THE FREE GUESS (2026-12-10, tqlGuess: no chart given): three known progressions come back in order, each
+   chord within 0.5 s; silence gives none and a silent lead-in none in it; chords hold (2 s a hair nearer another chord
+   stay put); a half-second blip goes; the guess written over the words (tqlChordsOverWords, the lead's join.py rule,
+   character by character) and alone (tqlChordsOnly, 4 a row, a blank line where the music stops), read back by the
+   sheet's own line rules. */
 import { readFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -99,7 +103,7 @@ function load(src){
   const box = { Math, Float32Array, Float64Array, Uint8Array, Uint32Array, Int32Array, Map, Set, Array, Object, Number, String, JSON };
   vm.createContext(box);
   vm.runInContext(src, box, { filename: FILE });
-  Object.assign(box, vm.runInContext('({ TQL_STEP, TQL_MIN_CONF, TQL_MIN_STEPS, TQL_RATE, TQL_NFFT, TQL_HOP, TQS_MARK_DEFAULT, TQS_LISTEN_MS })', box));
+  Object.assign(box, vm.runInContext('({ TQL_STEP, TQL_MIN_CONF, TQL_MIN_STEPS, TQL_RATE, TQL_NFFT, TQL_HOP, TQS_MARK_DEFAULT, TQS_LISTEN_MS, TQL_GUESS_ROW, TQL_GUESS_GAP_SEC })', box));
   return box;
 }
 const QS_CHORD_RE = /^[A-G](#|b)?(maj|min|m|dim|aug|sus|add|\+|°|ø|[0-9])*(\/[A-G](#|b)?)?$/;
@@ -402,6 +406,50 @@ function runCases(src){
     const q = [1, 1.5].map(b => { const c = song(prog, 8, b), t = synth(c, { seed: 13 }), rr = place(t, c.map(x => x[0])), ee = err(rr.times, t.starts); return { b, ok: rr.ok, within: ee.filter(x => Math.abs(x) < 0.25).length, n: c.length, mae: mae(ee) }; });
     ok(q.every(x => x.ok && x.within === x.n && x.mae <= 0.1), `quick changes (${q.map(x => `${x.b * 0.5} s a chord: ${x.ok ? 'placed' : 'refused'}, ${x.within} of ${x.n} within 0.25 s`).join('; ')}): the shortest chord the page places is half a second (TQL_MIN_STEPS ${L.TQL_MIN_STEPS} steps)`);
   }
+  /* 14. THE FREE GUESS (2026-12-10, Jonathan: "it is forcing me to put a chord chart"): the chords by listening with no
+     chart given (tqlGuess), and the guess written as a chart (tqlChordsOverWords: the lead's join.py rule; tqlChordsOnly) */
+  {
+    const guess = s => L.tqlGuess(L.tqlFeatures(s.chans, s.fs));
+    const names = g => g.map(c => c.name).join(' ');
+    const within = (g, starts) => g.filter((c, i) => i < starts.length && Math.abs(c.start - starts[i]) <= 0.5).length;
+    /* known progressions come back, each chord within 0.5 s of where it starts: majors and minors, in two keys */
+    const runs = [[['G', 'D', 'Em', 'C'], 1], [['Bm', 'A', 'D', 'G'], 3], [['Am', 'F', 'C', 'G'], 4]].map(([p, seed]) => {
+      const ch = song(p, 3, 4), sy = synth(ch, { seed }), g = guess(sy);
+      return { p, g, n: ch.length, ok: names(g) === ch.map(c => c[0]).join(' ') && within(g, sy.starts) === ch.length && g.every((c, i) => c.end > c.start && (!i || c.start >= g[i - 1].end)) };
+    });
+    ok(runs.every(r => r.ok), `a known progression comes back by listening alone: ${runs.map(r => `${r.p.join(' ')} x3: ${r.ok ? `${r.n} of ${r.n} chords, in order, each within 0.5 s` : '✗ ' + names(r.g).slice(0, 60)}`).join('; ')}`);
+    /* silence: no chords; a silent lead-in: the first chord where the music starts */
+    const quiet = guess(synth(song(['G', 'C'], 2, 4), { seed: 5, silent: true }));
+    const lead = synth(song(['G', 'C', 'D', 'G'], 1, 4), { seed: 6, lead: 4 }), gl = guess(lead);
+    ok(quiet.length === 0 && gl.length === 4 && Math.abs(gl[0].start - 4) <= 0.5 && names(gl) === 'G C D G', `silence gives no chord (${quiet.length}); a 4 s silent lead-in: no chord in it, the first at ${gl[0] && gl[0].start} s (${names(gl)})`);
+    /* chords hold: 2 s that fit Em only a little better than the G around them (made-up 12-note vectors, the G's and
+       Em's notes mixed 48 / 52) stay G, as changing twice costs more than they gain; 2 s that are clearly Em change */
+    {
+      const N = 24, mk = mix => { const X = new Float32Array(N * 12), g = L.tqlTemplate('G'), e = L.tqlTemplate('Em');
+        for(let t = 0; t < N; t++){ const w = t >= 8 && t < 16 ? mix : 0; for(let i = 0; i < 12; i++) X[t * 12 + i] = (1 - w) * g[i] + w * e[i]; }
+        return { X, N, step: L.TQL_STEP, sec: N * L.TQL_STEP }; };
+      const near = L.tqlGuess(mk(0.52)), far = L.tqlGuess(mk(1));
+      ok(names(near) === 'G' && names(far) === 'G Em G', `chords hold: 2 s a hair nearer Em inside G stay G (${names(near)}); 2 s of Em change (${names(far)})`);
+    }
+    /* a blip: a chord of half a second between two long ones is dropped; nothing shorter than TQL_GUESS_MIN_SEC is left */
+    const bl = synth([['G', 4], ['C', 0.5], ['G', 4], ['D', 4]], { seed: 8 }), gb = guess(bl);
+    ok(names(gb) === 'G D' && gb.every(c => c.end - c.start >= 1), `a half-second chord between two of 4 s is a blip and goes (${names(gb)}); every chord left lasts a second or more`);
+    /* the guess as a chart, on a hand-made guess (the join rule, character by character) */
+    const G = [{ start: 0, end: 2, name: 'G' }, { start: 2, end: 4, name: 'C' }, { start: 4, end: 7, name: 'D' }, { start: 7, end: 8, name: 'Em' }, { start: 8, end: 11, name: 'G' }, { start: 11, end: 12, name: 'Bb' },
+      { start: 12, end: 13, name: 'C' }, { start: 13, end: 14, name: 'D' }, { start: 14, end: 15, name: 'Em' }, { start: 15, end: 16, name: 'Am' }, { start: 16, end: 18, name: 'F#m' },
+      { start: 18, end: 19, name: 'Bm' }, { start: 19, end: 20, name: 'A' }];
+    const words = [{ text: 'Made up words for the first line', start: 4, end: 8 }, { text: 'and a second', start: 8 }, { text: '', start: null },
+      { text: 'Heard with no time', start: null }, { text: 'Short end', start: 10.5, end: 14 }];
+    const over = L.tqlChordsOverWords(words, G);
+    const WANT = 'G   C\n\nD' + ' '.repeat(27) + 'Em\nMade up words for the first line\nG\nand a second\n\nHeard with no time\nG     D\nShort end\n\nEm   Am   F#m   Bm\nA';
+    ok(over === WANT, 'over the words: the intro as a row of its own; the chord at the line\'s start at column 0 and a change at its share of the line (7 s of 4 to 8 s: column 24), moved on to the next word ("Em" over "line"); a line with no end ends at the next line\'s start (10.5 s: the change at 11 s is not over it); a line with no time gets no row; a blank line kept; two changes moved to the same word, the later wins ("D" over "end"); the outro 4 names a row, then the rest: ' + JSON.stringify(over).slice(0, 160));
+    const qsl = QS.qsLines(over), rows = qsl.filter(l => l.kind === 'chords');
+    ok(rows.length === 6 && qsl.filter(l => l.kind === 'words').map(l => l.s).join('|') === 'Made up words for the first line|and a second|Heard with no time|Short end',
+      `the sheet's own line rules read it: ${rows.length} chord lines, the 4 lines of words as they were`);
+    const only = L.tqlChordsOnly([...G.slice(0, 5), { start: 15, end: 17, name: 'Bbm' }, { start: 17, end: 18, name: 'Ebm' }, { start: 18, end: 19, name: 'C#m' }, { start: 19, end: 20, name: 'G#m' }, { start: 20, end: 21, name: 'Ab' }]);
+    ok(only === 'G   C   D   Em\nG\n\nBbm   Ebm   C#m   G#m\nAb' && QS.qsLines(only).every(l => l.kind === 'chords' || l.kind === 'gap') && L.tqlChordsOnly([]) === '' && L.tqlChordsOverWords([], []) === '',
+      `chord names alone: ${L.TQL_GUESS_ROW} a row, a blank line where the music stops for ${L.TQL_GUESS_GAP_SEC} s or more, every name a chord the sheet reads (sharps and flats too); none for no guess`);
+  }
   return { out, L };
 }
 
@@ -447,6 +495,15 @@ const BREAKS = [
   ['a held chord counted from the largest block before it, not its own (review 5, R5-3, G8)', ' if(block && block.nc) heldBy = block.nc;', ' if(block && block.nc) heldBy = Math.max(heldBy, block.nc);'],
   ['an N.C. line under a heading does not make its part written (review 5, R5-3, G16)', '    if(nc && part) part.nc = true;\n', ''],
   ['two chords left at the same hundredth (the page\'s times only never going back)', 'c[i] = Math.max(c[i], i ? c[i - 1] + 1 : 0);', 'c[i] = Math.max(c[i], i ? c[i - 1] : 0);'],
+  /* the free guess (2026-12-10) */
+  ['the guess: no cost for changing chord', 'const TQL_GUESS_PEN = 0.7;', 'const TQL_GUESS_PEN = 0;'],
+  ['the guess: blips kept', 'const TQL_GUESS_MIN_SEC = 1;', 'const TQL_GUESS_MIN_SEC = 0;'],
+  ['the guess: a silent step given a chord', '    silent[t] = any ? 0 : 1;', '    silent[t] = 0;'],
+  ['the guess: a change not moved on to a word', 'marks.set(starts.find(s => s >= pos) ?? starts[starts.length - 1], c.name);', 'marks.set(pos, c.name);'],
+  ['the guess: a line with no end not ended by the next line', 'guessEnd = Math.min(next == null ? Infinity : next, ', 'guessEnd = Math.min(Infinity, '],
+  ['the guess: every name of a stretch on one row', "for(let i = 0; i < names.length; i += TQL_GUESS_ROW) out.push(names.slice(i, i + TQL_GUESS_ROW).join('   '));", "out.push(names.join('   '));"],
+  ['the guess: no blank line where the music stops', "out.push(...tqlNameRows(run), ''); run = [];", 'out.push(...tqlNameRows(run)); run = [];'],
+  ['the guess: no intro row before the first words', '    gap(prevEnd, a);\n', ''],
 ];
 
 /* The page's features job (tqsListenFeatRun: pieces of about TQS_LISTEN_MS, then a turn of the event loop), timed by

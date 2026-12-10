@@ -10,7 +10,7 @@
                             load, so the console tells a reload from a second answer)
                        alive { id }               every LY_BEAT_MS while the console's job runs (review 6, R6-10)
                        status { id, text, pct }   the line this page shows (pct 0..1 or null)
-                       done { id, text, lines: [{ text, start }], lang, dropped: [{ text, start, why }] (the lines left
+                       done { id, text, lines: [{ text, start, end }], lang, dropped: [{ text, start, why }] (the lines left
                             out as made up, at most LY_DROPPED_SENT: the Quick song page lists them too, review 6 R6-2) }
                        error { id, kind, line }   the line this page shows
                        stopped { id }             Cancel pressed here

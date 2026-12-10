@@ -5,12 +5,16 @@
    the song picked is a quick song). Top to bottom:
      Title and Artist;
      the chart: a big paste box, and "Read a pdf" (the text of a pdf saved from Chordario or a web page, read with the
-       Song builder's own reader, sbPdfTextOf in teacher-sb-pdf.js; a pdf that is a picture is said plainly);
+       Song builder's own reader, sbPdfTextOf in teacher-sb-pdf.js; a pdf that is a picture is said plainly); a pdf or
+       an mp3 can also be DROPPED anywhere on the page (tqsDropFiles, 2026-12-10);
      the recording, optional: an mp3, measured and levelled exactly as the builder's Volume step does (sbCents, then
        sbLevel to "the cure", teacher-sb-dsp.js); a record more than 10 cents off A = 440 is refused with the
        builder's own words; "Remove recording";
      the words by listening, when there is a recording (stage 4, teacher-quicksong-lyrics.js): a button that opens
-       lyrics.html in a new tab, hands it the recording, and puts the words it hears into the chart box;
+       lyrics.html in a new tab, hands it the recording, and puts the words it hears into the chart box (cuss words and
+       slurs masked; with no chord line, the chords guessed by listening over them, 2026-12-10);
+     the chords by listening, when there is a recording and the box has no chord line (teacher-quicksong-listen.js,
+       2026-12-10): "Guess the chords by listening" writes the chords it hears, so an mp3 alone is enough;
      a LIVE PREVIEW: the student's own renderer (caCardBodyBlockHtml → qsViewHtml) drawn from the EXACT doc Publish
        would write (tqsDocOf), with the recording made in this tab (a blob URL) or the stored one;
      Publish.
@@ -205,6 +209,7 @@ function tqsPageHtml(){
     + sbStatusHtml() + done + moved
     + `<div class="tqs" data-tqs>`
     + `<p class="sb-note tqs-lead">A quick song is the chart as text: the chords over the words, the way a song sheet looks, with its recording when you have one. One page, then Publish.</p>`
+    + `<div class="tqs-note" role="status" data-tqs-dropnote${tqs.dropNote ? '' : ' hidden'}>${escHtml(tqs.dropNote)}</div>`
     + `<div class="sb-fields tqs-names">`
     + `<div class="sb-field"><label for="tqs-title">Song title</label><input id="tqs-title" class="sb-input" data-tqs-field="title" maxlength="120" autocomplete="off" value="${escAttr(tqs.title)}"${off}>${why('title')}</div>`
     + `<div class="sb-field"><label for="tqs-artist">Artist <span class="tqs-opt">(optional)</span></label><input id="tqs-artist" class="sb-input" data-tqs-field="artist" maxlength="120" autocomplete="off" value="${escAttr(tqs.artist)}"${off}>${why('artist')}</div>`
@@ -212,11 +217,11 @@ function tqsPageHtml(){
     + `<div class="sb-field tqs-chart"><label for="tqs-text">The chart</label>`
     + `<div class="sb-hint tqs-hint-top">Paste the chords over the words. A line with only chord names is a chord line; a line like [Chorus] is a heading.</div>`
     + `<textarea id="tqs-text" class="sb-pastebox tqs-paste" data-tqs-field="text" spellcheck="false" autocomplete="off" placeholder="${escAttr('[Verse 1]\nG             D\nWords under the chords, the way the sheet looks\nEm            C\nThe next line of words')}"${off}>${escHtml(tqs.text)}</textarea>`
-    + `<div class="sb-row tqs-pdfrow"><label class="sb-btn small tqs-pdfbtn">Read a pdf…<input type="file" accept=".pdf,application/pdf" data-tqs-pdf${off}></label><span class="sb-hint">A pdf saved from Chordario or a web page: its text goes into the box.</span></div>`
+    + `<div class="sb-row tqs-pdfrow"><label class="sb-btn small tqs-pdfbtn">Read a pdf…<input type="file" accept=".pdf,application/pdf" data-tqs-pdf${off}></label><span class="sb-hint">A pdf saved from Chordario or a web page: its text goes into the box. Or drop it on this page.</span></div>`
     + (tqs.textNote ? `<div class="tqs-note" role="status" data-tqs-textnote>${escHtml(tqs.textNote)}</div>` : '')
     + why('text') + `</div>`
     + `<div class="sb-field tqs-rec"><div class="sb-h">The recording <span class="tqs-opt">(optional)</span></div>${recBox}`
-    + `<label class="sb-drop"><input type="file" accept=".mp3,audio/mpeg" data-tqs-mp3${off}><span><b>${rec ? 'Pick another mp3' : 'Pick the mp3'}</b> (up to 6 minutes)</span></label>`
+    + `<label class="sb-drop"><input type="file" accept=".mp3,audio/mpeg" data-tqs-mp3${off}><span><b>${rec ? 'Pick another mp3' : 'Pick the mp3'}</b> (up to 6 minutes), or drop it on this page</span></label>`
     + `<div class="sb-hint">Levelled to the site's volume ("the cure") and kept behind the school sign-in, never on the public site. A record more than 10 cents off A = 440 goes to Claude instead.</div>`
     + (tqs.recNote ? (tqs.recBad ? `<div class="sb-flag red tqs-recflag"><span class="fi">!</span><div class="sb-flag-body">${escHtml(tqs.recNote)}</div></div>` : `<div class="tqs-note" role="status">${escHtml(tqs.recNote)}</div>`) : '')
     + why('rec') + `</div>`
@@ -323,6 +328,7 @@ function tqsMounted(root, keep){
   const page = root && root.querySelector ? root.querySelector('[data-tqs]') : null;
   if(!page || !tqs){ tqsPvStop(true); return; }
   tqsBindUnload();
+  tqsDropBind();
   tqsPvMount();
   tqsListenSoon();
   if(keep){
@@ -414,6 +420,7 @@ function tqsInput(e){
   tqs[f] = t.value; tqs.touched = true;
   /* A line about the box's last pdf is about text that is being changed now. */
   if(f === 'text' && tqs.textNote){ tqs.textNote = ''; const n = document.querySelector('[data-tqs-textnote]'); if(n) n.remove(); }
+  if(tqs.dropNote) tqsDropSay(tqs, '');
   if(tqs.done){ tqs.done = ''; const d = document.querySelector('[data-tqs-done]'); if(d) d.remove(); }
   tqsRefresh();
   return true;
@@ -578,6 +585,79 @@ async function tqsPickMp3(file){
     if(!sbStopped(gen)) teacherSbPaint();
     if(tqs === me) tqsListenSoon(0);
   }
+}
+
+/* ── Files dropped on the page (Jonathan, 2026-12-10: "allow drag/drop on quick song") ──
+   Anywhere on the window while this page is on screen: a pdf is read as the chart (tqsReadPdf), an mp3 is the
+   recording (tqsPickMp3); both in one drop, the pdf first (it may ask before replacing the box), then the mp3. Any other
+   file: a line naming it, saying what to drop. Only one pdf and one mp3 a drop (the others named). While the page is busy
+   (an mp3 levelled, a pdf read, Publish or Delete writing) a drop does nothing but say to wait. The listeners are on the
+   window in the CAPTURE phase and take a drag that carries files (teacherSfIsFileDrag) before anything else does: the
+   browser never opens a dropped file in this tab, and a drop on the page's own file inputs is handled here once (their
+   own drop is cancelled). A drag of text (inside the chart box) is left alone. While files are dragged over the window,
+   the page is outlined (.tqs-dropping), until TQS_DROP_GLOW_MS after the last dragover. */
+const TQS_DROP_GLOW_MS = 250;
+let tqsDropBound = false, tqsDropGlowTimer = 0;
+function tqsDropBind(){
+  if(tqsDropBound || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+  tqsDropBound = true;
+  window.addEventListener('dragenter', tqsFileDrag, true);
+  window.addEventListener('dragover', tqsFileDrag, true);
+  window.addEventListener('drop', tqsFileDrop, true);
+}
+/* The page on screen, and a drag of files: the page takes it. */
+function tqsDropPage(e){
+  if(!tqs || !teacherSfIsFileDrag(e) || typeof document === 'undefined') return null;
+  return document.querySelector('[data-tqs]');
+}
+function tqsFileDrag(e){
+  const page = tqsDropPage(e);
+  if(!page) return;
+  e.preventDefault();
+  try{ e.dataTransfer.dropEffect = 'copy'; }catch(err){}
+  tqsDropGlow(page, true);
+}
+function tqsFileDrop(e){
+  const page = tqsDropPage(e);
+  if(!page) return;
+  e.preventDefault();
+  e.stopPropagation();
+  tqsDropGlow(page, false);
+  tqsDropFiles(Array.from((e.dataTransfer && e.dataTransfer.files) || []));
+}
+function tqsDropGlow(page, on){
+  clearTimeout(tqsDropGlowTimer); tqsDropGlowTimer = 0;
+  if(page.classList) page.classList.toggle('tqs-dropping', on);
+  if(on) tqsDropGlowTimer = setTimeout(() => { tqsDropGlowTimer = 0; const p = document.querySelector('[data-tqs]'); if(p && p.classList) p.classList.remove('tqs-dropping'); }, TQS_DROP_GLOW_MS);
+}
+/* The line about the last drop, in place (a full paint would lose the caret). */
+function tqsDropSay(me, line){
+  me.dropNote = line;
+  if(tqs !== me || typeof document === 'undefined') return;
+  const el = document.querySelector('[data-tqs-dropnote]');
+  if(el){ el.hidden = !line; el.textContent = line; }
+}
+const tqsIsPdf = f => /\.pdf$/i.test(String(f && f.name || '')) || String(f && f.type || '') === 'application/pdf';
+const tqsIsMp3 = f => /\.mp3$/i.test(String(f && f.name || '')) || String(f && f.type || '') === 'audio/mpeg';
+/* Files dropped (an array of File, or anything with name, type, size and arrayBuffer): routed, then awaited. */
+async function tqsDropFiles(list){
+  const me = tqs, files = Array.from(list || []).filter(Boolean);
+  if(!me || !files.length) return;
+  const name = f => '"' + String(f && f.name || 'a file').slice(0, 120) + '"';
+  const names = fs => fs.length > 3 ? fs.slice(0, 3).map(name).join(', ') + ` and ${fs.length - 3} more` : fs.map(name).join(fs.length === 2 ? ' and ' : ', ');
+  if(sbBusy || me.pdfReading){
+    const what = me.pdfReading ? 'the pdf is being read' : sbBusy === 'level' ? 'the recording is being levelled' : 'the page is saving';
+    tqsDropSay(me, `Wait: ${what}. Nothing was taken from the drop; drop ${files.length === 1 ? 'it' : 'them'} again when it is done.`);
+    return;
+  }
+  const pdfs = files.filter(tqsIsPdf), mp3s = files.filter(f => !tqsIsPdf(f) && tqsIsMp3(f)), other = files.filter(f => !tqsIsPdf(f) && !tqsIsMp3(f));
+  const say = [];
+  if(other.length) say.push(`${names(other)} ${other.length === 1 ? 'is' : 'are'} not a pdf or an mp3: drop a pdf (the chart) or an mp3 (the recording).`);
+  if(pdfs.length > 1) say.push(`One pdf a drop: ${names(pdfs.slice(1))} ${pdfs.length === 2 ? 'was' : 'were'} not read.`);
+  if(mp3s.length > 1) say.push(`One mp3 a drop: ${names(mp3s.slice(1))} ${mp3s.length === 2 ? 'was' : 'were'} not taken.`);
+  tqsDropSay(me, say.join(' '));
+  if(pdfs.length) await tqsReadPdf(pdfs[0]);
+  if(mp3s.length && tqs === me && !sbBusy && !me.pdfReading) await tqsPickMp3(mp3s[0]);
 }
 
 /* ── Publish (the header lists the writes) ── */

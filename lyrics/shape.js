@@ -40,8 +40,10 @@
       - a blank line where LY_GAP_SEC or more passes between the end of one line and the start of the next (the end
         of a piece much longer than its words could take is not trusted: start + LY_SUNG_SEC a word + LY_SUNG_PAD).
       No chord lines and no headings are ever made: the result is words only.
-   3. THE RESULT: { text, lines: [{ text, start }] (start null on a blank line), dropped: [{ text, start, why }] }.
-      Each line's start second goes back to the Quick song page, kept there in page state only.
+   3. THE RESULT: { text, lines: [{ text, start, end }] (a blank line: { text: '', start: null }), dropped: [{ text,
+      start, why }] }. Each line's start second, and the second its words are taken to reach (end: the piece's end, or
+      the next line's start, at most LY_SUNG_SEC a word and LY_SUNG_PAD after the start; 2026-12-10, for the chords the
+      Quick song page guesses over the words), goes back to the Quick song page, kept there in page state only.
    Also here: lyErrorKind (what an error was, from its words), lyWindows (how many 30-second windows the engine hears,
    for its percent), lyLangOf (the language choice
    as the engine names it), and for Auto, lyLangWindows (where the engine asks "English or Spanish?") and lyLangPick
@@ -313,7 +315,7 @@ function lyShape(segments, opts){
   const res = [];
   out.forEach((l, i) => {
     if(i && l.start - out[i - 1].end >= LY_GAP_SEC) res.push({ text: '', start: null });
-    res.push({ text: lyNotChords(l.text), start: Math.round(l.start * 100) / 100 });
+    res.push({ text: lyNotChords(l.text), start: Math.round(l.start * 100) / 100, end: Math.round(l.end * 100) / 100 });
   });
   dropped.sort((a, b) => a.start - b.start);
   return { text: res.map(l => l.text).join('\n'), lines: res, dropped };

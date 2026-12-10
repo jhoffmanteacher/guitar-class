@@ -1801,6 +1801,8 @@ body.rail-collapsed .rail-tools .tool-popup{
 .sb-root .tqs-pv-empty{padding:var(--sp-12) 0}
 .sb-root .tqs-pubrow{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-8) var(--sp-14)}
 .sb-root .tqs-pubwhy{font-size:var(--fs-13);color:var(--text2);flex:1 1 240px;min-width:0}
+/* a file dragged over the Quick song page (teacher-quicksong.js, tqsDropGlow): the page outlined, where it drops */
+.sb-root .tqs.tqs-dropping{outline:3px dashed var(--purple-accent);outline-offset:6px;border-radius:var(--radius)}
 /* R1-4 (stage 1 review): in the console the document scrolls under the sticky header (.header, --hdr), so a quick
    song's bar in the Songs view's preview sticks below it, never over it; inside the quick song page's own scrolling
    preview box it sticks to the box's top. */

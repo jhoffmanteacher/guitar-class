@@ -79,7 +79,10 @@ function runCases(src){
     ok(r.text === 'Morning light across the kitchen floor\nCoffee cooling where you left it by the door\nI keep the radio low, I keep the window wide\n\nOh, the river knows my name\nOh, the river knows my name',
       'an English song: one phrase a line, the closing periods gone, a blank line at the 8 s gap, the chorus twice: ' + JSON.stringify(r.text).slice(0, 80));
     ok(JSON.stringify(r.lines.map(l => l.start)) === JSON.stringify([0, 4.6, 9.3, null, 21, 24.9]), 'each line keeps its start second (the blank line none): ' + JSON.stringify(r.lines.map(l => l.start)));
-    ok(JSON.stringify(whys(r)) === JSON.stringify(['credit:Thanks for watching!']), '"Thanks for watching!" dropped as a credit and listed: ' + JSON.stringify(whys(r)));
+    ok(JSON.stringify(whys(r)) === JSON.stringify(['credit:Thanks for watching!']), '"Thanks for watching!" dropped as a credit and listed: ' + JSON.stringify(whys(r)));    /* 2026-12-10: each line's end goes back too (the Quick song page guesses the chords over the words with it): the
+       piece's own end when it is believable, the longer line's end trusted no further than its words could be sung */
+    ok(JSON.stringify(r.lines.map(l => l.end === undefined ? 'none' : l.end)) === JSON.stringify([4.2, 8.9, 13, 'none', 24.5, 28]),
+      'each line keeps the second its words reach (the piece\'s end; the blank line none): ' + JSON.stringify(r.lines.map(l => l.end)));
   }
   /* 2. a Spanish song: accents, ¿ and ¡ kept; the Amara credit and "Gracias por ver" dropped */
   {
@@ -273,6 +276,7 @@ function runCases(src){
 
 /* Broken copies of lyrics/shape.js: each must turn at least one case red. */
 const BREAKS = [
+  ['the lines\' ends not sent back (2026-12-10)', ", end: Math.round(l.end * 100) / 100 });", " });"],
   ['credits not dropped', "if(junk){ drop(g, junk, text); continue; }", "if(false){ drop(g, junk, text); continue; }"],
   ['a Spanish subtitle credit not known', '/\\bamara ?org\\b/, /\\bsubt[ií]tul/', '/\\bamara ?org\\b/'],
   ['a web address not a credit', "if(/https?:|www\\.|©/i.test(raw)) return 'credit';", ''],
