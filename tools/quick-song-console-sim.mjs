@@ -778,6 +778,10 @@ async function runCases(root){
     const sayP = W.run('tqsMarkLine')({ state: 'skips', skip: { line: 9, why: 'part', what: '[Chorus]', to: 9 } }), sayW = W.run('tqsMarkLine')({ state: 'skips', skip: { line: 12, why: 'words', what: '', to: 15 } });
     ok(sayP === 'The chart skips chords: the part "[Chorus]" on line 9 has no chord line. Write every chord out to mark the chords; as it is, students get the sheet with its recording and no chord marked.'
       && /^The chart skips chords: the words on lines 12 to 15 have no chord line\. Write every chord out/.test(sayW), `the line for a part with no chord line and for words with none: "${sayP.slice(0, 70)}…"`);
+    /* review 4, R4-3: a part whose chords are written in a form the sheet reads as words is not "skipped": the line says why */
+    const sayA = W.run('tqsMarkLine')({ state: 'skips', skip: { line: 3, why: 'part', what: '[Intro]', to: 3, asWords: true } });
+    ok(sayA === 'The chart has no chord line for "[Intro]" (line 3): tab, bars like | G | D | and notes in brackets are read as words. Write its chords as a plain line of chord names to mark the chords; as it is, students get the sheet with its recording and no chord marked.',
+      `the line for a part whose chords are written in a form read as words: "${sayA}"`);
     type(W, 'text', MUSIC_CHART); await listened(W);
     ok(W.run('tqsListenNow().state') === 'ok' && near(W.run('tqsDocOf()').song.times, TRUTH('A')) === 8 && dec.n === ds, 'the chords written out (the "Repeat chorus" line taken out): placed again by listening, from the features this tab made');
     /* a new recording: the switch back on, its own times */
@@ -1020,6 +1024,7 @@ async function main(){
       ['the published times kept over changed chord names', "\n    && tqsListenKey(b.audio, tqsListenTokens(b.song.text)) === key) return", ") return", LISTEN],
       ['the switch ignored', "  if(!tqs.markOn) return { times: null, state: 'off', key };\n", '', LISTEN],
       ['a poor match kept', 'l.res.ok && l.times ?', 'l.times ?', LISTEN],
+      ['a part written in a form read as words called "skipped" (review 4, R4-3)', "if(k && k.why === 'part' && k.asWords) return", 'if(false) return', LISTEN],
       ['the timer left running when the page is let go', '  clearTimeout(s.lisTimer); s.lisTimer = 0;\n  s.lisGen++;', '  s.lisGen++;', LISTEN],
       ['the features made again for every chart change', '  if(rec && rec.feat && rec.feat.sha === audio.sha256) return Promise.resolve(rec.feat);\n', '', LISTEN],
       ['the switch line drawn unescaped', '${escHtml(tqsMarkLine(m))}', '${tqsMarkLine(m)}', LISTEN],
