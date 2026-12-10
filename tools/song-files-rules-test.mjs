@@ -309,6 +309,27 @@ async function suite(rulesText, quiet) {
     await t('another anonymous uid cannot write a piece', () => P(ANON2, 'up-song', 4).set({ i: 4, data: bytes(5) }), false);
     await t('another anonymous uid cannot list the files', () => ANON2.collection('songFiles').get(), false);
 
+    say('== anonymous tokens are never the teacher or a school account (review round 2: an anonymous account can be given an email and have it verified, or be linked to Google)');
+    const ANON_SCH = ctx('anonSchool', { email: 'anon-student@seq.org', email_verified: true, firebase: { sign_in_provider: 'anonymous' } });
+    const ANON_T = ctx('anonTeacher', { email: TEACHER, email_verified: true, firebase: { sign_in_provider: 'anonymous' } });
+    const UP_LINKED = ctx(UP, { email: 'linked-student@seq.org', email_verified: true, firebase: { sign_in_provider: 'anonymous' } });
+    const GOOG_SCH = ctx('googSchool', { email: 'goog-student@seq.org', email_verified: true, firebase: { sign_in_provider: 'google.com' } });
+    const GOOG_T = ctx('googTeacher', { email: TEACHER, email_verified: true, firebase: { sign_in_provider: 'google.com' } });
+    await env.withSecurityRulesDisabled(async c => { await c.firestore().collection('config').doc('class').set({ micSampling: { on: true } }); });
+    await t('control: a Google @seq.org account reads a head', () => F(GOOG_SCH, 'seeded').get(), true);
+    await t('control: a Google @seq.org account reads config/class', () => GOOG_SCH.collection('config').doc('class').get(), true);
+    await t('an anonymous token with a verified @seq.org email cannot read a head', () => F(ANON_SCH, 'seeded').get(), false);
+    await t('an anonymous token with a verified @seq.org email cannot read config/class', () => ANON_SCH.collection('config').doc('class').get(), false);
+    await t('an anonymous token with a verified @seq.org email cannot write its own progress', () => ANON_SCH.collection('progress').doc('anonSchool').set({ made: 'up' }), false);
+    await t('control: the teacher signed in with Google deletes a head', () => F(GOOG_T, 'to-delete-g').delete(), true);
+    await t('control: the teacher signed in with Google reads config/access', () => GOOG_T.collection('config').doc('access').get(), true);
+    await t('an anonymous token with the teacher\'s verified email cannot delete a head', () => F(ANON_T, 'seeded').delete(), false);
+    await t('an anonymous token with the teacher\'s verified email cannot read config/access', () => ANON_T.collection('config').doc('access').get(), false);
+    await t('an anonymous token with the teacher\'s verified email cannot read another student\'s progress', () => ANON_T.collection('progress').doc('otherStudent').get(), false);
+    await t('the uploader linked to a @seq.org Google address still writes a head (it is the uploader)', () => F(UP_LINKED, 'up-linked').set(head({ state: 'uploading' })), true);
+    await t('the uploader linked to a @seq.org Google address cannot read config/class', () => UP_LINKED.collection('config').doc('class').get(), false);
+    await t('the uploader linked to a @seq.org Google address cannot write its own progress', () => UP_LINKED.collection('progress').doc(UP).set({ made: 'up' }), false);
+
     say('== uploader: refused by the gate alone (payload proven valid by a control with the account that is allowed)');
     const audio = () => ({ id: 'sb-test0song1-full', bytes: 5040000, sha256: 'a'.repeat(64), durationSec: 210.5, centsOff: 3.2, gainDb: -1.5, sourceSha256: 'b'.repeat(64) });
     const song = () => ({ bpm: 96, meter: 4, bars: [{ t: 0.512 }, { t: 3.012 }], sections: [{ name: 'Verse', from: 1, to: 2 }],
@@ -441,6 +462,8 @@ const BREAKS = [
   ['the counter readable signed out', `    match /songFilesUsage/{month} {\n      allow read: if ${G};`, '    match /songFilesUsage/{month} {\n      allow read: if true;'],
   ['the teacher may not reset (a tightening must show too)', "      allow create, update: if isTeacher()\n            && request.resource.data.keys().hasOnly(['bytes'])\n            && request.resource.data.bytes is int\n            && request.resource.data.bytes >= 0;", "      allow create, update: if false;"],
   ['the teacher may not write a file (a tightening must show too)', "      allow create, update: if (isTeacher() || isSongUploader())\n            && fileId.matches", "      allow create, update: if false\n            && fileId.matches"],
+  ['isTeacher() takes an anonymous token', "\n          && request.auth.token.email_verified == true\n          && request.auth.token.firebase.sign_in_provider != 'anonymous';", "\n          && request.auth.token.email_verified == true;"],
+  ['isSchool() takes an anonymous token with a school email', "\n               && request.auth.token.firebase.sign_in_provider != 'anonymous')", ')'],
   ['the uploader\'s sign-in method not checked', "\n          && request.auth.token.firebase.sign_in_provider == 'anonymous';", ';'],
   ['the uploader\'s uid not checked', `request.auth.uid == '${UP}'`, 'true'],
   ['the uploader deletes a piece', "              && request.resource.data.data.size() <= 900000;\n        allow delete: if isTeacher();", "              && request.resource.data.data.size() <= 900000;\n        allow delete: if isTeacher() || isSongUploader();"],
@@ -465,6 +488,22 @@ const BREAKS = [
   ['progress write admits the uploader', "allow read, write: if isSchool() && request.auth.uid == userId;", "allow read, write: if (isSchool() || isSongUploader()) && request.auth.uid == userId;"],
 ];
 
+/* isSongUploader() may appear only in its own definition and in the songFiles block (review round 2: the cases above
+   cannot see every read the uploader might be given elsewhere). A text check, before the emulator: the songFiles block
+   runs from "match /songFiles/{fileId} {" to "match /songFilesUsage/". */
+{
+  const def = RULES.indexOf('function isSongUploader()');
+  const from = RULES.indexOf('match /songFiles/{fileId} {'), to = RULES.indexOf('match /songFilesUsage/');
+  const uses = [...RULES.matchAll(/isSongUploader\(\)/g)].map(m => m.index).filter(i => i !== def + 'function '.length);
+  /* Only lines of rule code count (an allow, a condition, a return); a comment that names the function does not. */
+  const code = i => { const a = RULES.lastIndexOf('\n', i) + 1, line = RULES.slice(a, RULES.indexOf('\n', i)); return /^\s*(allow\b|&&|\|\||return\b)/.test(line); };
+  const stray = uses.filter(code).filter(i => i < from || i > to);
+  if (def < 0 || from < 0 || to < from || stray.length) {
+    console.log(`\n✗ ${which}: isSongUploader() is used outside the songFiles block (${stray.length} place${stray.length === 1 ? '' : 's'}) or a block is missing: 0 passed, 1 failed`);
+    process.exit(1);
+  }
+  console.log(`✓ isSongUploader() is used only in the songFiles block (${uses.filter(code).length} uses there)`);
+}
 console.log(`== song-files-rules-test: ${which} (student gate ${G}) on the emulator at 127.0.0.1:${PORT}`);
 const real = await suite(RULES, false);
 console.log(`\n${real.fail ? '✗' : '✓'} ${which}: ${real.pass} passed, ${real.fail} failed`);
