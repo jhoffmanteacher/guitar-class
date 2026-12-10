@@ -143,6 +143,8 @@ const CONTRAST_SOURCES = [
   ['404.html',                'html', 'styles.css'],
   // privacy.html (2026-11-14) likewise links styles.css.
   ['privacy.html',            'html', 'styles.css'],
+  // lyrics.html (2026-12-10, quick songs stage 4): a console-only page with its own small stylesheet and palette.
+  ['lyrics/lyrics.css',       'css',  null],
 ];
 const isDarkMedia = m => /prefers-color-scheme\s*:\s*dark/.test(m);
 const isLightMedia = m => /prefers-color-scheme\s*:\s*light/.test(m);
