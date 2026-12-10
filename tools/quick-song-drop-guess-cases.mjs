@@ -287,7 +287,7 @@ export const DROP_GUESS_BREAKS = [
   ['the guess: the button fills a box with text without asking', "  if(!String(me.text).trim()){ tqsGuessFill(me, g, 'replace'); return; }", "  tqsGuessFill(me, g, 'replace'); return;", S],
   ['the guess: an answer acted on a box changed under the question', "if((act === 'tqs-guess-replace' || act === 'tqs-guess-under') && String(me.text) !== g.askedOn){", "if(false){", S],
   ['the guess: the question re-anchored on every redraw', 'function tqsGuessAskHtml(g){\n', 'function tqsGuessAskHtml(g){\n  g.askedOn = String(tqs.text);\n', S],
-  ['the guess: the block drawn again on every key', '  if(tqsGuessDrawn.el === el && tqsGuessDrawn.html === html) return;\n', '', S],
+  ['the guess: the block drawn again on every key', '  if(tqsGuessDrawn.el === el && tqsGuessDrawn.markup === html) return;\n', '', S],
   ['the guess: the button shown with a chord line', "  const btn = tqsHasChordLine(tqs.text) ? '' : ", '  const btn = ', S],
   ['the guess: the question\'s first line unescaped', "(it starts “${escHtml(first.length > 60 ? first.slice(0, 60) + '…' : first)}”). Where do the chords go?", "(it starts “${first}”). Where do the chords go?", S],
 ];

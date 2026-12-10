@@ -1112,15 +1112,15 @@ function tqsGuessAskHtml(g){
 }
 /* In place, only when it changed (tqsRefresh calls it on every key: a full paint would lose the caret, and the block
    drawn again on every key would be a new status line each time). */
-let tqsGuessDrawn = { el: null, html: '' };
+let tqsGuessDrawn = { el: null, markup: '' };
 function tqsGuessShow(){
   if(typeof document === 'undefined') return;
   const el = document.querySelector('[data-tqs-guess]');
   if(!el) return;
   const html = tqsGuessHtml();
-  if(tqsGuessDrawn.el === el && tqsGuessDrawn.html === html) return;
+  if(tqsGuessDrawn.el === el && tqsGuessDrawn.markup === html) return;
   el.outerHTML = html;
-  tqsGuessDrawn = { el: document.querySelector('[data-tqs-guess]'), html };
+  tqsGuessDrawn = { el: document.querySelector('[data-tqs-guess]'), markup: html };
 }
 /* tqsAct routes 'tqs-guess-*' here. */
 function tqsGuessAct(act){
