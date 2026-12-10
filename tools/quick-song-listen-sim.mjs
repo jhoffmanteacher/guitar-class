@@ -121,7 +121,7 @@ const SKIPS = [
   [`[Verse 1]\n${V}\n\n[Verse 2]\nOther made up words for verse two\nAnd one more made up line here`, 7, 'part'],
   [`Verse 1:\n${V}\n\nChorus:\nC   G\nSing it loud and sing it clear\n\nVerse 2:\n${V}\n\nChorus\n\nVerse 3:\n${V}`, 17, 'part'], [`${V}\n\nCORO`, 6, 'part'],
   [`[Intro]\ne|-----0-----3-----|\nB|---1---1-----0---|\n\n[Verse 1]\n${V}`, 1, 'part'],
-  [`${V}\n\nOther made up words for verse two\nAnd one more made up line here\n\n${V}`, 6, 'words'],
+  [`${V}\n\nOther made up words for verse two\nAnd one more made up line here\n\n${V}`, 6, 'words'], [`Intro x2\nG  D  Em  C\n\n[Verse 1]\n${V}`, 1, 'mark'],
 ];
 /* Charts that write every chord out, with the words a sung line may hold: no shorthand. */
 const NO_SKIPS = [
@@ -162,6 +162,17 @@ const R4_WRITTEN = [
   `Hook\nA Made Up Band\n\n[Verse 1]\n${V}`, `Breakdown\n\n[Verse 1]\n${V}`,
   `Verso 1\n${VE}\n\nCoro\n${CO}\nAm       D\nFinal\n\nVerso 2\n${VE}\n\nCoro\n${CO}\nAm       D\nFinal`,
   `VERSE 1\n${V}\nC        D\nthe end\n\nCHORUS\n${CH}\nAm       D\nto the bridge\n\nBRIDGE\nAm  F\nSomething else is happening here\nC        D\nsolo\n\nCHORUS\n${CH}`,
+];
+/* Written charts with credits or a pdf's footer after the chart or at a page break, a chord held across a blank line, or
+   a title that reads like a mark (review 4, R4-2): none found. */
+const R4_FOOTERS = [
+  `[Verse 1]\n${V}\n\nWords and music by Somebody Else\nAll rights reserved, used by permission`,
+  `[Verse 1]\n${V}\n\nPrinted from my chord book app\nPage 1 of 2 for this song`,
+  `[Verse 1]\n${V}\n\nPrinted from my chord book app today\nPage 1 of 2 of this song\n\n[Chorus]\n${CH}`,
+  `[Verso 1]\n${VE}\n\nLetra y música de Alguien Más\nTodos los derechos reservados`,
+  `[Verse 1]\n${V}\n\nThanks to everyone who sent corrections in\nPlease rate this tab if you liked it`,
+  `[Verse 1]\nG\nMade up words for the first line\n\nsecond line still on the G chord\nthird line still on the G chord\n\nD\nand the change comes here`,
+  ...['Twice', 'Two Times\nA Made Up Band', '2 Times', 'Repeat', 'Bis', 'Etc.'].map(t => `${t}\n\n[Verse 1]\n${V}`),
 ];
 
 function runCases(src){
@@ -297,6 +308,8 @@ function runCases(src){
     const fa = NO_SKIPS.map(t => [t, sk(t)]).filter(([, r]) => r);
     ok(!fa.length, `${NO_SKIPS.length} charts that write every chord out (a sung "Repeat after me", "repetir", "Washington D.C.", "twice", "...", a backing vocal in brackets, [Capo 2], [Chords], a preamble, footers, a held chord, a title): none found${fa.length ? ': ✗ ' + fa.map(([t, r]) => JSON.stringify(r)).join(' | ') : ''}`);
     ok(L.tqlSkips(null, QS.chord) === null && L.tqlSkips([], QS.chord) === null, 'no lines: nothing found, nothing thrown');
+    const f5 = R4_FOOTERS.map(t => [t, sk(t)]).filter(([, r]) => r);
+    ok(!f5.length, `${R4_FOOTERS.length} written charts with credits or a pdf's footer after the chart or at a page break, a chord held across a blank line, a title "Twice", "Two Times", "Repeat", "Bis": none found${f5.length ? ': ✗ ' + f5.map(([, r]) => JSON.stringify(r)).join(' | ') : ''}`);
     const f4 = R4_WRITTEN.map(t => [t, sk(t)]).filter(([, r]) => r);
     ok(!f4.length, `${R4_WRITTEN.length} written charts with a short sung line of a part's name ("hasta el final", "the chorus", "Solo", "Coro:"; four layouts), a part marked N.C., a cappella or (drums), a sung [oh yeah], a title "Hook": none found${f4.length ? ': ✗ ' + f4.slice(0, 4).map(([, r]) => JSON.stringify(r)).join(' | ') + (f4.length > 4 ? ` (+${f4.length - 4})` : '') : ''}`);
   }
@@ -351,6 +364,9 @@ const BREAKS = [
   ['a sung "repeat" taken for a mark (every word of the line not tested)', ": ts.every(ok)) return 'all';", ": true) return 'all';"],
   ['a part with no chord line not found', "if(part && !part.chords && !part.mark) take(", "if(false) take("],
   ['a short sung line taken for a heading anywhere (review 4, R4-1)', " || i <= firstChord || !lines[i - 1] || lines[i - 1].kind !== 'gap') return false;", ') return false;'],
+  ['a footer after the last chord line taken for a verse (review 4, R4-2)', ' && block.last < lastChord && heldBy >= 2) take(', ' && heldBy >= 2) take('],
+  ['a chord held across a blank line taken for a verse without its chords (review 4, R4-2)', ' && heldBy >= 2) take(', ') take('],
+  ['a title that reads like a mark taken for one (review 4, R4-2)', '&& (i > firstChord || named(l.s));', ';'],
   ['"N.C." not taken as written (review 4, R4-1)', "if(l.kind === 'chords' || nc){", "if(l.kind === 'chords'){"],
   ['two chords left at the same hundredth (the page\'s times only never going back)', 'c[i] = Math.max(c[i], i ? c[i - 1] + 1 : 0);', 'c[i] = Math.max(c[i], i ? c[i - 1] : 0);'],
 ];
