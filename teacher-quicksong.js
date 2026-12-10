@@ -22,8 +22,9 @@
    constant itself, app/quicksongs.js). `times` (stage 3, 2026-12-10) is worked out by LISTENING to the recording
    (teacher-quicksong-listen.js: tqsListenTimes): only for the exact recording and chord names it was placed for, so a
    changed chart or recording never carries old times; a published song's times are kept while both are the same.
-   The switch "Mark the chords as the song plays" (on by default) off, or a poor match, publishes no times, and one
-   line says so. Publish waits for a placement in flight.
+   The switch "Mark the chords as the song plays" (on by default) off, a poor match, or a chart that says it leaves
+   chords out ("x2", "Repeat chorus", a part with no chord line: tqlSkips, review 3) publishes no times, and one line
+   says so. Publish waits for a placement in flight.
    Publish is on only when quickSongCheck returns [] on that exact doc (and the list has room, the recording's id is
    not a site song file nor another song's with other bytes, the id is no coded activity, and the doc changed). Each
    reason is shown in plain words beside its field (tqsWhy).

@@ -19,7 +19,10 @@
    recording); a WRONG chart (another song's chords, the same chords shuffled, one chord on another chord) is refused
    (confidence under TQL_MIN_CONF); a chart missing its intro is still placed; a chart with more chords than the
    recording has room for, silence, no chords: no times, no throw; the features in pieces equal the features in one
-   run; the same input gives the same answer; a 6-minute recording's time in Node (printed). */
+   run; the same input gives the same answer; SHORTHAND (review 3, R3-1): a chart that says it leaves chords out ("x2",
+   "Repeat chorus", "(bis)", a part with no chord line, a verse without its chords) is found with its line, and 18 charts
+   that write every chord out are not (sung words like "Repeat after me" included); a 6-minute recording's time in Node
+   (printed). */
 import { readFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -94,6 +97,41 @@ function load(src){
   return box;
 }
 const QS_CHORD_RE = /^[A-G](#|b)?(maj|min|m|dim|aug|sus|add|\+|°|ø|[0-9])*(\/[A-G](#|b)?)?$/;
+/* The sheet's own line rules (app/quicksongs.js's qsLines, in a vm of their own: the listening file stays alone in its
+   vm, proving it pure), for the shorthand cases. */
+const QS = (() => { const b = { Object, String, Array }; vm.createContext(b); vm.runInContext(readFileSync(join(ROOT, 'app/quicksongs.js'), 'utf8'), b, { filename: 'app/quicksongs.js' }); return vm.runInContext('({ qsLines, chord: w => QS_CHORD_RE.test(w) })', b); })();
+
+/* Charts that say they leave chords out (review 3, R3-1): [chart, line, why]. Made-up words. */
+const V = 'G        D\nMade up words for the first line\nEm       C\nMade up words for the second line';
+const SKIPS = [
+  [`[Verse 1]\n${V}\n\n[Chorus x2]\nC   G\nSing it loud and sing it clear`, 7, 'mark'], [`[Verse 1]\n${V}\nx2`, 6, 'mark'],
+  [`[Verse 1]\n${V}\n\n[Chorus]\nC   G\nOh oh oh oh (x4)`, 9, 'mark'], [`[Verse 1]\n${V}\nC  G\nhey hey hey x3`, 7, 'mark'], [`[Verse 1]\n${V}\n2x`, 6, 'mark'],
+  [`[Verse 1]\n${V}\n(x 3)`, 6, 'mark'], [`[Intro]\nG  D  Em  C  (x2)\n\n[Verse 1]\n${V}`, 2, 'mark'], [`[Intro]\n| G | D | Em | C | x2\n[Verse 1]\n${V}`, 2, 'mark'],
+  [`[Verse 1]\n${V}\n\nRepeat chorus`, 7, 'mark'], [`[Verse 1]\n${V}\n\n[Repeat Chorus]`, 7, 'mark'], [`[Verso 1]\n${V}\n\nRepetir coro`, 7, 'mark'],
+  [`[Verso 1]\n${V}\n\nSe repite el coro`, 7, 'mark'], [`[Coro]\n${V}\nCielito lindo (bis)`, 6, 'mark'], [`[Coro]\n${V}\ncanta y no llores bis`, 6, 'mark'],
+  [`[Verse 1]\n${V}\nD.C. al Coda`, 6, 'mark'], [`[Verse 1]\n${V}\n(D.S.)`, 6, 'mark'], [`[Verse 1]\n${V}\nG  C  D  etc.`, 6, 'mark'], [`[Verse 1]\n${V}\nG  C  D ...`, 6, 'mark'],
+  [`[Verse 1]\n${V}\n\nChorus twice`, 7, 'mark'], [`[Coro]\n${V}\n(2 veces)`, 6, 'mark'], [`[Outro]\n${V}\nRepeat to fade`, 6, 'mark'],
+  [`[Verse 1]\n${V}\n\n[Verse 2]\n(same chords as verse 1)\nOther words for verse two go here\nAnd the second line of verse two`, 8, 'mark'],
+  [`[Verse 1]\n${V}\n\n[Chorus]\n\n[Verse 2]\n${V}`, 7, 'part'], [`[Verse 1]\n${V}\n\n[Chorus]`, 7, 'part'],
+  [`[Verse 1]\n${V}\n\n[Verse 2]\nOther made up words for verse two\nAnd one more made up line here`, 7, 'part'],
+  [`Verse 1:\n${V}\n\nChorus:\nC   G\nSing it loud and sing it clear\n\nVerse 2:\n${V}\n\nChorus\n\nVerse 3:\n${V}`, 17, 'part'], [`${V}\n\nCORO`, 6, 'part'],
+  [`[Intro]\ne|-----0-----3-----|\nB|---1---1-----0---|\n\n[Verse 1]\n${V}`, 1, 'part'],
+  [`${V}\n\nOther made up words for verse two\nAnd one more made up line here\n\n${V}`, 6, 'words'],
+];
+/* Charts that write every chord out, with the words a sung line may hold: no shorthand. */
+const NO_SKIPS = [
+  `[Intro]\nG  D  Em  C\n\n[Verse 1]\n${V}\n\n[Chorus]\nC   G\nSing it loud and sing it clear\n\n[Verse 2]\n${V}\n\n[Outro]\nG`,
+  `[Verse 1]\nG        D\nRepeat after me\nEm       C\nI said it once and I said it twice`,
+  `[Verse 1]\nG        D\nI repeat the words you said to me\nEm       C\nWashington D.C. is far away`,
+  `[Verso 1]\nG        D\nQuiero repetir tu nombre otra vez\nEm       C\nbisabuela canta en la cocina`,
+  `[Verse 1]\nG        D\nHold me close (repeat after me)\nEm       C\nNever let me go (ooh ooh)`,
+  `[Capo 2]\n[Tuning: standard]\n\n[Verse 1]\n${V}`, `[Chords]\nG: 320003\nC: x32010\n\n[Verse 1]\n${V}`,
+  `Capo 2\nStandard tuning, strum down down up\n\n[Verse 1]\n${V}`, `[Verse 1]\n${V}\n\nchordario.com`, `[Verse 1]\n${V}\n\nwww.chordario.com\nhttps://example.com/song`,
+  `${V}\n\n${V}\n\nC     G\nOne more line of words here`, `Chorus:\n\nC   G\nSing it loud and sing it clear`, `[Verse 1]\n${V}\n\n[End]`,
+  `[Verse 1]\nG\nFirst made up line of the verse\nSecond made up line of the verse`, `# My Song\n\n[Verse 1]\n${V}`,
+  `[Verse 1]\nG        D\nAnd then she said...\nEm       C\nwait for me...`, `[Verse 1]\n${V}\nYeah\nOh`,
+  `[Verse 1]\nG        D\nAll the times we had together\nEm       C\nTwo times two is four`,
+];
 
 function runCases(src){
   const L = load(src);
@@ -209,7 +247,23 @@ function runCases(src){
     const rs = place(st, tokens), rm = place(mono, tokens);
     ok(rs.ok && JSON.stringify(rs.times) === JSON.stringify(rm.times), 'stereo: the same times as mono');
   }
-  /* 10. the switch's default (checks.mjs pins it too) */
+  /* 10. shorthand (review 3, R3-1): a chart that says it leaves chords out is found, with its line; a chart that writes
+     every chord out is not, whatever its sung words say */
+  {
+    const sk = t => L.tqlSkips(QS.qsLines(t), QS.chord);
+    const miss = (why, re) => SKIPS.filter(([t, , w]) => w === why).filter(([t, line]) => { const r = sk(t); return !r || r.line !== line || r.why !== why; }).map(([t]) => t.split('\n').filter(x => re.test(x))[0] || t.slice(0, 30));
+    const n = why => SKIPS.filter(c => c[2] === why).length;
+    const m1 = miss('mark', /x\s?\d|\dx|repe|bis|D\.|etc|\.\.\.|twice|veces|same/i);
+    ok(!m1.length, `${n('mark')} charts with a line that says to repeat (x2, 2x, x 3, (x4), [Chorus x2], Repeat chorus, Repetir coro, Se repite el coro, (bis), bis, D.C., D.S., etc., "G C D ...", twice, 2 veces, same chords as, Repeat to fade): each found on its own line${m1.length ? ': ✗ ' + m1.join(' | ') : ''}`);
+    const m2 = miss('part', /\[|^[A-Z]+:?$|Chorus$/);
+    ok(!m2.length, `${n('part')} charts with a part that has no chord line ([Chorus] empty or last, [Verse 2] words only, a bare "Chorus" or "CORO", an [Intro] in tab): each found at its heading${m2.length ? ': ✗ ' + m2.join(' | ') : ''}`);
+    const m3 = miss('words', /./);
+    ok(!m3.length, `${n('words')} chart with a verse written without its chords (no headings): found at its first line${m3.length ? ': ✗ ' + m3.join(' | ') : ''}`);
+    const fa = NO_SKIPS.map(t => [t, sk(t)]).filter(([, r]) => r);
+    ok(!fa.length, `${NO_SKIPS.length} charts that write every chord out (a sung "Repeat after me", "repetir", "Washington D.C.", "twice", "...", a backing vocal in brackets, [Capo 2], [Chords], a preamble, footers, a held chord, a title): none found${fa.length ? ': ✗ ' + fa.map(([t, r]) => JSON.stringify(r)).join(' | ') : ''}`);
+    ok(L.tqlSkips(null, QS.chord) === null && L.tqlSkips([], QS.chord) === null, 'no lines: nothing found, nothing thrown');
+  }
+  /* 11. the switch's default (checks.mjs pins it too) */
   ok(L.TQS_MARK_DEFAULT === true, `"Mark the chords as the song plays" is on by default (TQS_MARK_DEFAULT ${L.TQS_MARK_DEFAULT})`);
   return { out, L };
 }
@@ -227,6 +281,8 @@ const BREAKS = [
   ['run(n) does not stop after n pieces', '        if(f < frames){ frame(); left--; continue; }', '        if(f < frames){ frame(); continue; }'],
   ['the switch off by default', 'const TQS_MARK_DEFAULT = true;', 'const TQS_MARK_DEFAULT = false;'],
   ['a seventh left out', "else if(n === 7) extra.push(seventh());", "else if(n === 7) void 0;"],
+  ['a sung "repeat" taken for a mark (every word of the line not tested)', ": ts.every(ok)) return 'all';", ": true) return 'all';"],
+  ['a part with no chord line not found', "if(part && !part.chords && !part.mark) take(", "if(false) take("],
 ];
 
 function main(){
