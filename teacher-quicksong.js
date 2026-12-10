@@ -9,6 +9,8 @@
      the recording, optional: an mp3, measured and levelled exactly as the builder's Volume step does (sbCents, then
        sbLevel to "the cure", teacher-sb-dsp.js); a record more than 10 cents off A = 440 is refused with the
        builder's own words; "Remove recording";
+     the words by listening, when there is a recording (stage 4, teacher-quicksong-lyrics.js): a button that opens
+       lyrics.html in a new tab, hands it the recording, and puts the words it hears into the chart box;
      a LIVE PREVIEW: the student's own renderer (caCardBodyBlockHtml → qsViewHtml) drawn from the EXACT doc Publish
        would write (tqsDocOf), with the recording made in this tab (a blob URL) or the stored one;
      Publish.
@@ -216,6 +218,7 @@ function tqsPageHtml(){
     + `<div class="sb-hint">Levelled to the site's volume ("the cure") and kept behind the school sign-in, never on the public site. A record more than 10 cents off A = 440 goes to Claude instead.</div>`
     + (tqs.recNote ? (tqs.recBad ? `<div class="sb-flag red tqs-recflag"><span class="fi">!</span><div class="sb-flag-body">${escHtml(tqs.recNote)}</div></div>` : `<div class="tqs-note" role="status">${escHtml(tqs.recNote)}</div>`) : '')
     + why('rec') + `</div>`
+    + tqsWordsHtml()
     + tqsMarkHtml(doc)
     + `<div class="sb-h tqs-pvh">Preview: what students see</div><div class="tqs-pv" data-tqs-pvslot>${tqsPvEmptyHtml(doc)}</div>`
     + why('general')
@@ -352,13 +355,14 @@ function tqsDrop(){
   tqsPvStop(true);
   if(!s) return;
   tqsListenStop(s);
+  tqsWordsStop(s);
   tqs = null;
   if(s.rec && s.rec.url){ try{ URL.revokeObjectURL(s.rec.url); }catch(e){} }
   const ids = [...s.mine];
   if(ids.length) (async () => { for(const id of ids) await tqsDeleteRec(id); })();
 }
 /* teacherSbLeave (the view left): the preview stops and leaves the list, and the listening work stops (tqsListenStop). */
-function tqsLeave(){ tqsPvStop(true); tqsListenStop(tqs); }
+function tqsLeave(){ tqsPvStop(true); tqsListenStop(tqs); tqsWordsStop(tqs); }
 /* A recording nothing names any more: deleted (sbDeleteAudio leaves one a listed song plays). Never the reserved id. */
 async function tqsDeleteRec(id){
   if(typeof id !== 'string' || !id || id === QS_NO_REC.id) return;
@@ -373,6 +377,7 @@ function tqsAct(act, b){
   if(act === 'tqs-delete'){ tqsDelete(); return true; }
   if(act === 'tqs-rec-remove'){ tqsRecRemove(); return true; }
   if(act === 'tqs-reload'){ tqsReload(); return true; }
+  if(act.startsWith('tqs-words-')) return tqsWordsAct(act);
   return false;
 }
 /* A new quick song (empty, or with a title: a song request's). */
@@ -414,6 +419,7 @@ function tqsChange(e){
   if(t.matches('[data-tqs-mp3]')){ const f = t.files && t.files[0]; if(f) tqsPickMp3(f); return true; }
   if(t.matches('[data-tqs-pdf]')){ const f = t.files && t.files[0]; if(f) tqsReadPdf(f); return true; }
   if(t.matches('[data-tqs-markbox]')){ tqsMarkSet(!!t.checked); return true; }
+  if(t.matches('[data-tqs-wordslang]')){ tqsWordsLang(t.value); return true; }
   return t.matches('[data-tqs-field]');
 }
 function tqsRecRemove(){
@@ -422,6 +428,7 @@ function tqsRecRemove(){
   if(tqs.rec.url){ try{ URL.revokeObjectURL(tqs.rec.url); }catch(e){} }
   tqs.rec = null; tqs.done = '';
   tqs.recBad = false;
+  tqsWordsStop(tqs);
   tqs.recNote = tqs.listed ? 'The recording is taken off this page. Publish takes it off the song, and then deletes it.' : 'The recording is taken off this page.';
   tqsListenWake(tqs);
   teacherSbPaint();
@@ -504,6 +511,7 @@ async function tqsPickMp3(file){
   if(!/\.mp3$/i.test(file.name || '') && file.type !== 'audio/mpeg'){ me.recNote = 'That is not an mp3. Pick an .mp3 file.'; teacherSbPaint(); return; }
   if(!(file.size > 0) || file.size > SB_MAX_SRC_BYTES){ me.recNote = `That file is ${file.size > 0 ? sbMb(file.size) : 'empty'}; a 6-minute mp3 is far smaller. Nothing was read.`; teacherSbPaint(); return; }
   tqsPvStop(false);
+  tqsWordsStop(me);
   sbBusy = 'level'; sbOpGen++; me.recNote = ''; me.recBad = false; sbNote = ''; sbProgress = 'Reading the mp3…';
   tqsListenWake(me);
   teacherSbPaint();

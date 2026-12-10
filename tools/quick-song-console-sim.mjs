@@ -3,7 +3,7 @@
    checked.
 
      node tools/quick-song-console-sim.mjs            the cases; the last line is "quick-song-console-sim: N cases, M failed"
-     node tools/quick-song-console-sim.mjs --breaks   also broken copies of the two parts (each must turn a case red)
+     node tools/quick-song-console-sim.mjs --breaks   also broken copies of the parts (each must turn a case red)
 
    The console is tools/sb-world.mjs's: every teacher-*.js part (siteParts('teacher.js'), so this part with the Song
    builder it lives in), app/songfiles.js, app/builtsongs.js, app/quicksongs.js and i18n.js in a Node vm, the page inert
@@ -53,6 +53,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { makeConsole, makeDb, fileOf, SRC, SRC_SEC, LEVELLED, sha, TS, putCopy, mp3Of, DUR } from './sb-world.mjs';
 import { synth } from './quick-song-listen-sim.mjs';
+import { lyricsCases, LYRICS_BREAKS } from './quick-song-lyrics-cases.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -1007,6 +1008,10 @@ async function runCases(root){
     done(W);
   }
 
+  /* 16. Stage 4 (2026-12-10): the words by listening (teacher-quicksong-lyrics.js), with a made-up words tab: the cases
+     and what they prove are in tools/quick-song-lyrics-cases.mjs. */
+  await lyricsCases({ root, world, settle, click, type, pick, ok, done, fileOf, SRC, SRC_SEC, LEVELLED, sha, TS, putCopy });
+
   /* Over every write of every case: only the allowed paths, never the reserved id. */
   const bad = allWrites.filter(w => !ALLOWED(w.path)).map(w => w.path), rsv = allWrites.filter(w => /no-recording/.test(w.path));
   ok(!bad.length && allWrites.length > 0, `every write (${allWrites.length}) is on builtSongs/, builtSongsMeta/list, songFiles/ or songFilesUsage/${bad.length ? ': ✗ ' + bad.slice(0, 3).join(', ') : ''}`);
@@ -1062,6 +1067,8 @@ async function main(){
       ['a failed read not tried again when the switch is turned on', "  if(on && tqs.lis && tqs.lis.state === 'fail') tqs.lis = null;\n", '', LISTEN],
       ['the stored copy read back for every chart change', '    if(me.rec === rec && rec) rec.feat = feat;\n', '', LISTEN],
       ['a chart that says it skips chords placed anyway (review 3, R3-1)', "  if(skip) return { times: null, state: 'skips', skip };\n", '', LISTEN],
+      /* stage 4: the words by listening (tools/quick-song-lyrics-cases.mjs) */
+      ...LYRICS_BREAKS,
     ];
     console.log('\n== broken copies of ' + PART + ' and ' + LISTEN + ' (each must turn at least one case red)');
     for(const [name, from, to, file = PART] of BREAKS){

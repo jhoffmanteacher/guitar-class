@@ -15,7 +15,7 @@
    THE WORDS COME BACK as text, one sung phrase a line, a blank line at a long gap (lyrics/shape.js), with each line's
    start second. Into the chart box: an EMPTY box is filled; a box with text is NEVER overwritten without a question
    that says what would be replaced (in place of its N lines, under them, or nowhere). Each line's start second is kept
-   in page state only (tqs.wordsAt: { lines, line, lang }), never in the doc: a later stage may lay guessed chords over
+   in page state only (tqs.wordsAt: { lines, line: the box's line, from 0, where they begin, lang }), never in the doc: a later stage may lay guessed chords over
    the words. Nothing here writes to Firestore; the stored copy is only read (songFileLoadBytes, one song download).
    STOPS: leaving the page (tqsDrop, tqsLeave), picking another mp3 (tqsPickMp3) or removing the recording
    (tqsRecRemove) calls tqsWordsStop: the job's result is dropped and the words tab is told to stop (cancel). Its tab
