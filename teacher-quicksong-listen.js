@@ -513,6 +513,9 @@ const TQS_MARK_DEFAULT = true;         // "Mark the chords as the song plays": o
 const TQS_LISTEN_WAIT = 700;           // ms after typing stops before the chords are placed again
 const TQS_LISTEN_MS = 12;              // ms of work per piece of the features job, then the page breathes (see tqsListenFeatRun)
 const TQS_LISTEN_STEP = 8;             // the job's units (an FFT frame, or 2,048 samples) between looks at the clock
+/* How long Publish waits for the chords, and how long the stored copy may take to be read back, in ms (review 3, R3-3:
+   neither had a limit). An object, so the console sim can shorten them. */
+const TQS_WAITS = { publish: 30000, read: 90000 };
 
 /* The chord names `times` counts (quickSongCheck's own), and whether the text is a chart the page can place at all
    (quickSongCheck's text rules: 1 to QS_MAX_TEXT characters, no control character, at least one chord line). */
@@ -603,7 +606,9 @@ function tqsListenFeat(me, audio, onPct){
     let bytes = rec && rec.bytes;
     if(!bytes){
       if(typeof songFileLoadBytes !== 'function') throw { why: 'the stored recording cannot be read here' };
-      bytes = await songFileLoadBytes(audio.id);
+      /* songFileLoad's own waits are bounded (the device copy 5 s, another tab's lock 60 s) but not its reads from the
+         store: a stalled one ends the placement here ('fail', said on the page); the switch off and on reads again */
+      bytes = await tqsListenWithin(songFileLoadBytes(audio.id), TQS_WAITS.read, `the stored recording took more than ${tqsSecs(TQS_WAITS.read)} to read`);
       if(!live()) throw 'stop';
     }
     const info = sbMp3Info(bytes);
@@ -619,6 +624,13 @@ function tqsListenFeat(me, audio, onPct){
   job.promise.then(() => { if(me.featJob === job) me.featJob = null; }, () => { if(me.featJob === job) me.featJob = null; });
   return job.promise;
 }
+/* p, or { why } once ms have passed. */
+function tqsListenWithin(p, ms, why){
+  let timer = 0;
+  const late = new Promise((res, rej) => { timer = setTimeout(() => rej({ why }), ms); });
+  return Promise.race([p, late]).finally(() => clearTimeout(timer));
+}
+function tqsSecs(ms){ const n = Math.round(ms / 1000); return n + (n === 1 ? ' second' : ' seconds'); }
 /* Why the stored copy could not be read back, in plain words (songFileLoad's codes). */
 function tqsListenWhy(e){
   const c = e && (e.code || '') || '';
@@ -669,16 +681,35 @@ function tqsListenGo(){
   show();
   return lis.promise;
 }
-/* Publish's wait: placements until none is due for the chart on the page (at most three rounds: the chart may change
-   while one runs). */
-async function tqsListenSettle(){
-  for(let i = 0; i < 3 && tqs && tqsListenPending(); i++) await tqsListenGo();
+/* Publish's wait: placements until none is due for the chart on the page, with ways out (review 3, R3-3). It ends at
+   once when tqsListenWake is called (the switch pressed, a recording or pdf started or removed, the page left) and then
+   looks again; never longer than ms. → 'done' (nothing due any more), 'time' (ms passed), 'rounds' (the chart's chord
+   names changed three times while it waited), 'busy' (a pdf is read or an mp3 levelled: Publish cannot write now) or
+   'gone' (the page was let go). */
+async function tqsListenSettle(ms){
+  const me = tqs;
+  if(!me) return 'gone';
+  const end = Date.now() + (ms == null ? Infinity : ms);
+  let rounds = 0, key = null;
+  while(tqs === me && tqsListenPending()){
+    if(sbBusy || me.pdfReading) return 'busy';
+    const left = end - Date.now(), k = tqsListenNow().key;
+    if(left <= 0) return 'time';
+    if(k !== key){ key = k; if(++rounds > 3) return 'rounds'; }
+    let timer = 0;
+    const wake = new Promise(r => { me.lisWake = r; if(left < Infinity) timer = setTimeout(r, left); });
+    try{ await Promise.race([tqsListenGo(), wake]); }finally{ clearTimeout(timer); me.lisWake = null; }
+  }
+  return tqs === me ? 'done' : 'gone';
 }
+/* Publish's wait looks again now (something it waits on changed). */
+function tqsListenWake(s){ const w = s && s.lisWake; if(w){ s.lisWake = null; w(); } }
 /* Everything this page started for listening, stopped (the page is let go, or the view is left). */
 function tqsListenStop(s){
   if(!s) return;
   clearTimeout(s.lisTimer); s.lisTimer = 0;
   s.lisGen++;
+  tqsListenWake(s);
 }
 
 /* ── The switch and its line (drawn only with a recording) ── */
@@ -741,4 +772,6 @@ function tqsMarkSet(on){
   tqs.done = '';
   tqsRefresh();
   if(on) tqsListenSoon(0);
+  /* off: Publish's wait for the chords ends here, and the song publishes without times */
+  tqsListenWake(tqs);
 }
