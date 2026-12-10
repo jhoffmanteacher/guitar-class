@@ -339,7 +339,7 @@ async function main(){
     await js(`(() => { const e = document.querySelector('[data-tqs-field="text"]'); e.value = '[Intro]\\n| G | D | Em | C |\\n\\n' + window.__keep2; e.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
     const awSeen = await waitFor(`tqsListenNow().state === 'skips'`, 5000);
     const aw = await js(`(() => { const b = document.querySelector('[data-tqs-markbox]'); return { off: !!b && b.disabled && !b.checked, line: document.querySelector('[data-tqs-markline]').textContent, times: 'times' in tqsDocOf().song }; })()`);
-    ok(awSeen && aw.off && !aw.times && aw.line === 'The chart has no chord line for "[Intro]" (line 1): tab, bars like | G | D | and notes in brackets are read as words. Write its chords as a plain line of chord names to mark the chords; as it is, students get the sheet with its recording and no chord marked.',
+    ok(awSeen && aw.off && !aw.times && aw.line === 'The chart has no chord line for "[Intro]" (line 1): tab, or chord names with anything else on the line (bars, dashes, slashes, "N.C.", a part\'s name, a note), are read as words. Write its chords as a plain line of chord names to mark the chords; as it is, students get the sheet with its recording and no chord marked.',
       `an intro written as bars ("| G | D | Em | C |"): no times, the switch greyed, the line says why: "${aw.line.slice(0, 60)}…"`);
     await scrollTo('[data-tqs-mark]'); await shot('08f-intro-as-bars');
     await js(`(() => { const e = document.querySelector('[data-tqs-field="text"]'); e.value = window.__keep2; e.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
