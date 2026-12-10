@@ -516,8 +516,10 @@ function rulesAnswer(tab, userId, d, cur, fault) {
 }
 const RULES_PIN = "function live() { return get(/databases/$(database)/documents/liveQuiz/current).data; } match /answers/{userId} { allow read, delete: if isTeacher(); allow get: if isSchool() && request.auth.uid == userId; allow create, update: if isSchool() && request.auth.uid == userId && request.resource.data.uid == request.auth.uid && request.resource.data.keys().hasOnly(['uid','name','sessionId','qIndex','choice','ms','at']) && request.resource.data.name is string && request.resource.data.name.size() <= 60 && request.resource.data.qIndex is int && request.resource.data.ms is number && request.resource.data.ms >= 0 && (request.resource.data.choice == null || (request.resource.data.choice is string && request.resource.data.choice.size() <= 64)) && request.resource.data.sessionId == live().sessionId && ( (live().state == 'question' && request.resource.data.qIndex == live().qIndex) || (live().state == 'lobby' && request.resource.data.qIndex == -1) ); }";
 /* isTeacher(), isSignedIn() and isSchool() (firestore.rules 76-84 and 124-130), pinned by hash: they hold addresses and
-   a pattern this file need not copy. The fake models them as "the console tab", "any tab with a uid" and schoolGate(). */
-const HELPERS_SHA256 = '367e3bf204227069ff9193df160c4c86fc6e80313d3598939e3c254342c2776c';
+   a pattern this file need not copy. The fake models them as "the console tab", "any tab with a uid" and schoolGate().
+   2026-12-10 (song uploader): isTeacher() and isSchool() also refuse an anonymous sign-in; every tab here is a Google
+   sign-in, so the fake is unchanged and only the hash moved. */
+const HELPERS_SHA256 = '7f43888fa06b0890c7b88dbdc5df89e88b17bee554959db21319edbfa00e39bb';
 function rulesDrift() {
   const base = existsSync(join(ROOT, 'firestore.rules')) ? ROOT : REPO;
   const t = readFileSync(join(base, 'firestore.rules'), 'utf8').replace(/\r\n/g, '\n');
