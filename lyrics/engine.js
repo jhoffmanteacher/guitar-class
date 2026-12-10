@@ -73,6 +73,19 @@ async function lyEngineCached(model, dtype, revision = LY_REVISION){
     return true;
   } catch(e){ return false; }
 }
+/* The download's bytes so far, of the files this dtype loads (review 6, R6-5): 4.3.2's progress_total adds up every
+   file its metadata pass sized, and that pass, given a dtype per file, sizes the fp32 encoder (about 2.5 GB) that is
+   never downloaded, so its total read about 2.5 times too large and stalled near 39%. Counted: the json files and the
+   onnx files (with their external data) of this dtype's encoder and decoder. files: { path: { loaded, total } }. */
+function lyModelBytes(files, dtype){
+  const own = Object.entries(dtype).map(([name, d]) => `onnx/${name}${LY_DTYPE_SUFFIX[d] || ''}.onnx`);
+  let loaded = 0, total = 0;
+  for(const [path, f] of Object.entries(files || {})){
+    if(path.startsWith('onnx/') && !own.some(o => path.startsWith(o))) continue;
+    loaded += Number(f && f.loaded) || 0; total += Number(f && f.total) || 0;
+  }
+  return { loaded, total };
+}
 async function lyEngineLoad(base, onModel){
   const gpu = typeof navigator !== 'undefined' && navigator.gpu;
   const adapter = gpu ? await gpu.requestAdapter().catch(() => null) : null;
@@ -84,7 +97,11 @@ async function lyEngineLoad(base, onModel){
   onModel(0, 0, cached);
   lyPipe = await lyT.pipeline('automatic-speech-recognition', LY_MODEL, {
     device: 'webgpu', dtype, revision: LY_REVISION,
-    progress_callback: p => { if(p && p.status === 'progress_total') onModel(p.loaded, p.total, cached); },
+    progress_callback: p => {
+      if(!p || p.status !== 'progress_total') return;
+      const b = p.files ? lyModelBytes(p.files, dtype) : { loaded: p.loaded, total: p.total };
+      onModel(b.loaded, b.total, cached);
+    },
   });
   return { dtype };
 }

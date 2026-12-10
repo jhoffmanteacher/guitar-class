@@ -25,7 +25,7 @@
    WHAT IS PROVED: the engine's settings (models only from LY_HOST, never local; browser cache on; no blob wasm cache;
    the ONNX Runtime files from vendor/; one thread); the dtype by the chip (shader-f16 → fp16 encoder, else q4); every
    option name the library's; the ASR call's values (30 s windows, 5 s stride, timestamps, transcribe, the language);
-   the language look (one token, only <|en|> and <|es|> left, the odds read); the model at one commit (LY_REVISION) and
+   the language look (one token, only <|en|> and <|es|> left, the odds read); the download counted over this dtype's files only (R6-5); the model at one commit (LY_REVISION) and
    the cache looked up there; every HTTP error the library words (its own table, read from the source) sorted: 404 and
    401 "missing", 403 "download", the rest "host"; the browser's own failures (review 6, R6-6); the worker's messages in order (gpu,
    model, lang for Auto, listen, result) and an error's kind; the page: 'ready' to its opener, with this site's origin;
@@ -298,7 +298,11 @@ async function runCases(src, C){
 
   /* 1. the engine */
   await safe('the engine', async () => {
-    const E = engineWorld(src, { f16: true, cachedRe: /encoder_model_fp16\.onnx$/ });
+    /* what 4.3.2's progress_total hands over mid-download: its metadata pass sized the fp32 encoder, never fetched */
+    const FILES = { 'config.json': { loaded: 2e3, total: 2e3 }, 'generation_config.json': { loaded: 0, total: 4e3 }, 'preprocessor_config.json': { loaded: 0, total: 1e3 },
+      'onnx/encoder_model.onnx': { loaded: 0, total: 2.55e9 }, 'onnx/encoder_model_fp16.onnx': { loaded: 500e6, total: 1.27e9 }, 'onnx/decoder_model_merged_q4.onnx': { loaded: 100e6, total: 334e6 } };
+    const PROG = [{ status: 'progress_total', loaded: 600002e3, total: 4154007e3, files: FILES }];
+    const E = engineWorld(src, { f16: true, cachedRe: /encoder_model_fp16\.onnx$/, progress: PROG });
     const base = tmpBase().base;
     await E.run(`lyEngineLib(${J(base)})`);
     const s = E.lib.log.sets, last = k => { const x = s.filter(z => z[0] === k); return x.length ? x[x.length - 1][1] : undefined; };
@@ -313,7 +317,8 @@ async function runCases(src, C){
     const envKeys = s.map(z => z[0]).filter(k => !k.startsWith('backends.')), wasmKeys = s.map(z => z[0]).filter(k => k.startsWith('backends.onnx.wasm.')).map(k => k.slice(19));
     ok(!has(C.env, envKeys).length && !has(C.wasm, wasmKeys).length, `every env setting is the library's own name (${envKeys.length} env, ${wasmKeys.length} wasm)` + (has(C.env, envKeys).length || has(C.wasm, wasmKeys).length ? ': NOT the library\'s: ' + [...has(C.env, envKeys), ...has(C.wasm, wasmKeys)].join(', ') : ''));
 
-    E.box.__onModel = () => {};
+    E.box.__seen = [];
+    E.box.__onModel = (l, t, c) => E.box.__seen.push([l, t, c]);
     await E.run(`lyEngineLoad(${J(base)}, __onModel)`);
     const p = E.lib.log.pipeline[0] || { opts: {} };
     ok(p.task === 'automatic-speech-recognition' && p.id === 'onnx-community/whisper-large-v3-turbo' && p.opts.device === 'webgpu' && J(p.opts.dtype) === J({ encoder_model: 'fp16', decoder_model_merged: 'q4' }),
@@ -325,6 +330,9 @@ async function runCases(src, C){
       `"already on this computer?" looks for the files at that commit, as the library keeps them: ${asks.map(u => u.replace(/^.*\/resolve\//, '')).join(', ').slice(0, 140)}`);
     const pk = Object.keys(p.opts);
     ok(pk.length && !has(C.pipeline, pk).length, `pipeline()'s options are the library's own names (${pk.join(', ')})` + (has(C.pipeline, pk).length ? ': NOT the library\'s: ' + has(C.pipeline, pk).join(', ') : ''));
+    const mb = E.box.__seen[E.box.__seen.length - 1] || [];
+    ok(E.box.__seen.length === 2 && J(E.box.__seen[0]) === J([0, 0, false]) && mb[0] === 600002e3 && mb[1] === 2e3 + 4e3 + 1e3 + 1.27e9 + 334e6,
+      `the download's "MB of MB" counts only the files this chip's dtype loads (review 6, R6-5): ${Math.round(mb[0] / 1e6)} of ${Math.round(mb[1] / 1e6)} MB, not of the library's ${Math.round(PROG[0].total / 1e6)} (its fp32 encoder is never fetched)`);
     const E2 = engineWorld(src, { f16: false });
     await E2.run(`lyEngineLoad(${J(base)}, () => {})`);
     const p2 = E2.lib.log.pipeline[0] || { opts: {} };
@@ -477,6 +485,8 @@ const BREAKS = [
   ['page', 'R6-2 only the count of the left-out lines sent', "lang, dropped })){", "lang, dropped: dropped.length })){"],
   ['page', 'R6-10 no "alive" while the job runs', "if(lyConsole && lyJob) lyToConsole({ type: 'alive' });", ""],
   ['page', 'R6-10 "ready" without the page load\'s mark', "{ gc: 'lyrics', type: 'ready', page: LY_PAGE }", "{ gc: 'lyrics', type: 'ready' }"],
+  ['engine', 'R6-5 the library\'s total, the fp32 encoder in it', "const b = p.files ? lyModelBytes(p.files, dtype) : { loaded: p.loaded, total: p.total };", "const b = { loaded: p.loaded, total: p.total };"],
+  ['engine', 'R6-5 every onnx file counted', "if(path.startsWith('onnx/') && !own.some(o => path.startsWith(o))) continue;", ""],
   ['engine', 'R6-6 the model read from main', "device: 'webgpu', dtype, revision: LY_REVISION,", "device: 'webgpu', dtype,"],
   ['engine', 'R6-6 the cache looked up at main', "/resolve/${encodeURIComponent(revision)}/onnx/", "/resolve/main/onnx/"],
   ['shape', 'R6-6 a 404 called a download failure', "if(/could not locate file|unauthorized access to file|", "if(/^$|"],
