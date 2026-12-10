@@ -5,6 +5,12 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-10 — "Ain't No Sunshine" on Songs
+
+- **"Ain't No Sunshine" by Bill Withers is on Songs → More Play Along songs.** You play along with the real record:
+  mostly Am, with quick changes to Em and G, and a bar of Dm in each verse. It opens on Full chords, and the Lyrics
+  view shows the words with the chords over them. You need to be signed in to hear it.
+
 ## 2026-12-10 — Quick songs: the chord being played is marked
 
 - **Chord sheets in Songs → More Play Along songs can now mark the chord being played as the song plays**, so you can follow along. Tap a chord to play the song from there. A sheet with no chord marked plays as before.

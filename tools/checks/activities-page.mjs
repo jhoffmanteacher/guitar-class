@@ -30,7 +30,7 @@ const CAP_2A = 105, CAP_2C = 110;
 /* A practice card's own direction line, card.directions / directions_es (Jonathan, 2026-11-27: the finish line and how it
    should sound), is the .pc-dir line, so it takes the card lines' cap (CAP_2C) and is one sentence. CARD_DIRECTIONS pins
    how many are read: 2026-11-27, 40, the 20 class cards (EN + ES). */
-const CARD_DIRECTIONS = 52;   // 2026-12-08: +2, ca-88's directions (EN + ES). 2026-12-03: +2, ca-79's directions (EN + ES). 2026-12-03: +2, ca-78's directions (EN + ES). 2026-12-03: +2, ca-77's directions (EN + ES). 2026-12-03: +2, ca-76's directions (EN + ES). 2026-11-30: +2, ca-58's directions (EN + ES)
+const CARD_DIRECTIONS = 54;   // 2026-12-10: +2, ca-89's directions (EN + ES). 2026-12-08: +2, ca-88's directions (EN + ES). 2026-12-03: +2, ca-79's directions (EN + ES). 2026-12-03: +2, ca-78's directions (EN + ES). 2026-12-03: +2, ca-77's directions (EN + ES). 2026-12-03: +2, ca-76's directions (EN + ES). 2026-11-30: +2, ca-58's directions (EN + ES)
 // Each drill's line before Start, and a practice card's own directions line (.pc-dir; Jonathan, 2026-11-10: shorten those too).
 const DRILL_DIRECTION_KEYS = ['drill.intro', 'deck.introOne', 'deck.introTwo', 'nc.intro', 'nc.introCoach', 'nc.introAnswer', 'ncp.intro', 'ncp.introCoach',
   'ncp.introAnswer', 'chc.introFollow', 'chc.introCall', 'pwn.introName', 'pwn.introFret', 'pwn.introBoth', 'echo.intro', 'spot.introNotes', 'spot.introChords',

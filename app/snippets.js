@@ -1006,6 +1006,38 @@ const SNIPPET_TRACKS = {
       225.853, 227.712, 229.573, 231.449, 233.321, 235.195,
     ],
   },
+  /* Ain't No Sunshine — Bill Withers (Play Along card ca-89, 2026-12-10; Jonathan uploaded the record, 2:06, and his
+     chord chart, for Unit 4). The RECORD, ONE file and no slow tier, like 'i-was-made-for-lovin-you' (ONE-FILE SPEEDS,
+     app/cards.js: this file at 0.65 / 0.85 / 0.9 / 1, pitch held; checks.mjs 1ak ONE_FILE_CODED_TRACKS). PRIVATE
+     (app/songfiles.js); never in audio/.
+     THE PITCH. tools/playalong-measure.py reads the record -0.6 cents from A = 440: no shift. One gain to the cure
+     (+4.05 dB, -12.55 LUFS), -1 dBFS ceiling, 192k CBR, 48 kHz, stereo, nothing trimmed or stretched (the levelling of
+     tools/new-playalong.mjs --built). The listed bytes are the file as the project folder keeps it (a provenance tag
+     in front of the same audio frames).
+     THE BEAT MAP. Counted in 4 at about 78 a minute (this map's average 78.37). The record DRIFTS (against a straight
+     grid the beat wanders up to 52 ms; playalong-measure.py says STOP for a grid), so it carries a BEAT MAP: librosa's
+     beat tracker on the whole mix (151 beats), each beat snapped to the nearest onset peak within 35 ms, then
+     smoothed by a robust straight-line fit over the nine beats around it; every 4th beat from the first is a downbeat; then the whole map moved 25 ms earlier, where
+     tools/beat-audit.py's two clear bands put the record against it (-28 / -22 ms before). Which beat is 1 came from the chords: every Dm starts on a multiple of four beats from it, and every "Am Em G" bar
+     has Em on beat 3 and G on beat 4 (chroma per beat). Bar 1 (0.600 s) is the first loud beat. Song map in these
+     bars: verse 1 1-8 (bar 1 is the sung pickup), verse 2 9-16, bridge 17-24 (the "I know" bars), verse 3 25-32,
+     outro 33-39. The band stops on Am on beat 4 of bar 38 (116.3 s) and lets it ring; bar 39 holds it. The record's
+     beats end there, so bar 39's start and its far edge (the 40th entry) carry the last bars' beat on. */
+  'aint-no-sunshine': {
+    src:     'private:bill-withers-aint-no-sunshine-backing-am-78bpm-440hz-full',
+    trackBpm: 78,
+    feltBpm: 78,
+    beatsPerBar: 4,
+    durationSec: 126.456,
+    anchor: 0.600,
+    anchorVerified: true,
+    barTimes: [
+      0.600, 3.827, 7.029, 10.225, 13.433, 16.584, 19.734, 22.920, 26.124, 29.294,
+      32.416, 35.503, 38.580, 41.657, 44.738, 47.829, 50.900, 53.938, 56.949, 59.941,
+      62.922, 65.900, 68.872, 71.873, 74.874, 77.891, 80.902, 83.916, 86.923, 89.919,
+      92.924, 95.948, 98.960, 101.969, 104.977, 107.989, 110.997, 114.012, 117.026, 120.039,
+    ],
+  },
 };
 /* Does this track have a full mix at all? Both tiers or neither — the toggle
    has to survive the Slow button. */
