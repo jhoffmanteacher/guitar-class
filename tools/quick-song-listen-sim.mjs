@@ -171,6 +171,9 @@ const R4_WRITTEN = [
   `[Verse 1]\n${V}\n\n[Bridge - a cappella]\nwords we sing alone up here\nand more of them for the bridge\n\n[Chorus]\n${CH}`,
   `[Verso 1]\n${VE}\n\n[Puente]\n(a capela)\npalabras que cantamos solos\ny otra línea del puente\n\n[Coro]\n${CO}`,
   `[Intro]\n[Capo 2]\nG  D  Em  C\n\n[Verse 1]\n${V}`,
+  /* review 5, R5-3: a bridge marked "NC" (no dots), and one marked N.C. on its own line, each of two sung stanzas */
+  `[Verse 1]\n${V}\n\n[Puente]\nNC\nwords we sing alone up here\nand more of them for the bridge\n\nanother stanza we sing up here\nand its second line goes here\n\n[Chorus]\n${CH}`,
+  `[Verse 1]\n${V}\n\n[Bridge]\nN.C.\nwords we sing alone up here\nand more of them for the bridge\n\nanother stanza we sing up here\nand its second line goes here\n\n[Chorus]\n${CH}`,
   `[Intro]\n(drums)\n\n[Verse 1]\n${V}`, `[Verse 1]\n${V}\n[oh yeah]\n\n[Chorus]\n${CH}`, `[Verse 1]\n${V}\n\n[Chorus]\n[oh yeah]\n${CH}`,
   `Hook\nA Made Up Band\n\n[Verse 1]\n${V}`, `Breakdown\n\n[Verse 1]\n${V}`,
   ...['hasta el final', 'the chorus', 'y solo'].map(c => `[Verso 1]\nG        D\nCaminaré contigo siempre\n\n${c}\n\n[Coro]\n${CO}`),
@@ -188,6 +191,8 @@ const R4_FOOTERS = [
   `[Verso 1]\n${VE}\n\nLetra y música de Alguien Más\nTodos los derechos reservados`,
   `[Verse 1]\n${V}\n\nThanks to everyone who sent corrections in\nPlease rate this tab if you liked it`,
   `[Verse 1]\nG\nMade up words for the first line\n\nsecond line still on the G chord\nthird line still on the G chord\n\nD\nand the change comes here`,
+  /* review 5, R5-3: the same held chord after a written verse of two chord lines (the held block counts from its own) */
+  `[Verse 1]\n${V}\n\n[Verse 2]\nG\nMade up words for the first line\n\nsecond line still on the G chord\nthird line still on the G chord\n\nD\nand the change comes here`,
   `[Verse 1]\n${V}\n\nsee more at www.chordsite.com today\nhttps://example.com/song made with love\n\n[Chorus]\n${CH}`,
   `[Verse 1]\n${V}\n\nYeah\nOh\n\n[Chorus]\n${CH}`, `[Verse 1]\n${V}\n\nOh yeah\nCome on\n\n[Chorus]\n${CH}`,
   `My Song\nA Made Up Band from Nowhere\nfrom their first record of songs\n\n[Verse 1]\n${V}`,
@@ -418,6 +423,9 @@ const BREAKS = [
   ['the words of an a cappella part not taken as written (review 4, R4-1)', 'chords: !!(part && part.nc), nc: 0 };', 'chords: false, nc: 0 };'],
   ['[Capo 2] under a heading ends its part (review 4, R4-1)', "if(l.kind === 'head' && !nc && infoOf(l)){ endBlock(); return; }", "if(l.kind === 'head' && !nc && infoOf(l)){ endBlock(); endPart(); return; }"],
   ['"N.C." not taken as written (review 4, R4-1)', "if(l.kind === 'chords' || nc || form){", "if(l.kind === 'chords' || form){"],
+  ['"NC" without dots not taken as N.C. (review 5, R5-3, G2)', '(?:[Nn]\\.\\s?[Cc]\\.?|NC)(?=', '(?:[Nn]\\.\\s?[Cc]\\.?)(?='],
+  ['a held chord counted from the largest block before it, not its own (review 5, R5-3, G8)', ' if(block && block.nc) heldBy = block.nc;', ' if(block && block.nc) heldBy = Math.max(heldBy, block.nc);'],
+  ['an N.C. line under a heading does not make its part written (review 5, R5-3, G16)', '    if(nc && part) part.nc = true;\n', ''],
   ['two chords left at the same hundredth (the page\'s times only never going back)', 'c[i] = Math.max(c[i], i ? c[i - 1] + 1 : 0);', 'c[i] = Math.max(c[i], i ? c[i - 1] : 0);'],
 ];
 
