@@ -51,7 +51,7 @@ let tqsWordsBound = false;
    whole word with its endings, as a regular expression over the word in lower case with its accents taken off (ñ is
    kept: "coño" is masked, "cono", a cone, is not). Whole words only (tqsCussMask): "class", "assume", "Scunthorpe",
    "computadora", "disputa" and "pitón" are never touched. Left out on purpose, as everyday words in another sense:
-   hell, crap, damned, dick, cock, tit, hoe, prick, chink, coon, cum; zorra, coger, concha, polla, pito, negro, gallo,
+   damn, dammit, damned (Jonathan, 2026-12-10: "damn is ok"), hell, crap, dick, cock, tit, hoe, prick, chink, coon, cum; zorra, coger, concha, polla, pito, negro, gallo,
    huevo, perra, mamada, gonorrea. tools/quick-song-lyrics-cases.mjs runs every entry and the words that must stay. */
 const TQS_WORDS_CUSS = [
   '(?:mother|motha|mutha|muther)?fu+c?k+(?:s|ed|er|ers|a|as|az|in|ing|ings|en|face|faces|head|heads|wit|wits|tard|tards|ery|boy|boys)?',
@@ -59,7 +59,7 @@ const TQS_WORDS_CUSS = [
   'bitch(?:es|y|ier|in|ing|ed|ass)?', 'son(?:of|ofa|ova)bitch(?:es)?',
   '(?:dumb|jack|smart|bad)?ass(?:es|hole|holes|wipe|wipes|hat|hats)?', 'arse(?:s|hole|holes)?',
   'cunts?', 'twats?', 'wank(?:er|ers|ing|ed)?', 'cocksuck(?:er|ers|ing)?', 'dickheads?', 'puss(?:y|ies)', 'bastards?',
-  'damn(?:it)?', 'dammit', 'goddam(?:n|ned|nit|mit)?', 'piss(?:ed|es|ing)?', 'whores?', 'sluts?', 'slutty',
+  'goddam(?:n|ned|nit|mit)?', 'piss(?:ed|es|ing)?', 'whores?', 'sluts?', 'slutty',
   'nigg(?:a|as|az|er|ers|ah|uh)', 'fag(?:s|got|gots|gy)?', 'dykes?', 'retard(?:s|ed)?', 'spics?', 'kikes?', 'wetbacks?',
   'beaners?', 'trann(?:y|ies)',
   'put(?:a|as|o|os|ita|itas|ito|itos|azo|azos|ada|adas|ear|eo|ero|eros)', '(?:hijue|hijoe|hijode|jue)putas?',
