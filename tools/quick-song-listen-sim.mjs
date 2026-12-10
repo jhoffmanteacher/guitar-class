@@ -160,9 +160,11 @@ const R4_WRITTEN = [
   ...['Solo', 'Final', 'FINAL', 'Coro', 'Bridge', 'Break', 'Verse 2', 'Coro:'].flatMap(c => [
     `[Verse 1]\nG        D\nMade up words for the line\nEm       C\n${c}\n\n[Chorus]\n${CH}`, `[Verso 1]\n${VE}\n\n[Coro]\n${CO}\nAm       D\n${c}`,
     `[Verso 1]\nG        D\nCaminaré contigo siempre\nsiempre siempre\n${c}\n\n[Coro]\n${CO}`, `[Verso 1]\nG        D\n\nCaminaré contigo siempre\n\nEm       C\n\n${c}\n\n[Coro]\n\n${CO}`]),
-  `[Verse 1]\n${V}\n\n[Bridge]\n[N.C.]\nwords sung with no chord at all\nand more of them here\n\n[Chorus]\n${CH}`,
-  `[Verse 1]\n${V}\n\n[Bridge - a cappella]\nwords sung with no chord at all\nand more of them here\n\n[Chorus]\n${CH}`,
-  `[Verso 1]\n${VE}\n\n[Puente]\n(a capela)\npalabras cantadas sin acorde\ny otra línea sin acorde\n\n[Coro]\n${CO}`,
+  `[Verse 1]\n${V}\n\n[Bridge]\nN.C.\nwords we sing alone up here\nand more of them for the bridge\n\n[Chorus]\n${CH}`,
+  `[Verse 1]\n${V}\n\n[Bridge]\n[N.C.]\nwords we sing alone up here\nand more of them for the bridge\n\n[Chorus]\n${CH}`,
+  `[Verse 1]\n${V}\n\n[Bridge - a cappella]\nwords we sing alone up here\nand more of them for the bridge\n\n[Chorus]\n${CH}`,
+  `[Verso 1]\n${VE}\n\n[Puente]\n(a capela)\npalabras que cantamos solos\ny otra línea del puente\n\n[Coro]\n${CO}`,
+  `[Intro]\n[Capo 2]\nG  D  Em  C\n\n[Verse 1]\n${V}`,
   `[Intro]\n(drums)\n\n[Verse 1]\n${V}`, `[Verse 1]\n${V}\n[oh yeah]\n\n[Chorus]\n${CH}`, `[Verse 1]\n${V}\n\n[Chorus]\n[oh yeah]\n${CH}`,
   `Hook\nA Made Up Band\n\n[Verse 1]\n${V}`, `Breakdown\n\n[Verse 1]\n${V}`,
   ...['hasta el final', 'the chorus', 'y solo'].map(c => `[Verso 1]\nG        D\nCaminaré contigo siempre\n\n${c}\n\n[Coro]\n${CO}`),
@@ -398,6 +400,8 @@ const BREAKS = [
   ['a line of chords read as words not found (review 4, R4-4)', "if(form) take({ line: i + 1, why: 'form'", "if(false) take({ line: i + 1, why: 'form'"],
   ['"%" on a line of its own not a mark (review 4, R4-4)', '    if(/^[\\s|:\\/]*%[\\s|:\\/%]*$/.test(s)) return true;\n', ''],
   ['a title that reads like a mark taken for one (review 4, R4-2)', '&& (i > firstChord || named(l.s));', ';'],
+  ['the words of an a cappella part not taken as written (review 4, R4-1)', 'chords: !!(part && part.nc), nc: 0 };', 'chords: false, nc: 0 };'],
+  ['[Capo 2] under a heading ends its part (review 4, R4-1)', "if(l.kind === 'head' && !nc && infoOf(l)){ endBlock(); return; }", "if(l.kind === 'head' && !nc && infoOf(l)){ endBlock(); endPart(); return; }"],
   ['"N.C." not taken as written (review 4, R4-1)', "if(l.kind === 'chords' || nc || form){", "if(l.kind === 'chords' || form){"],
   ['two chords left at the same hundredth (the page\'s times only never going back)', 'c[i] = Math.max(c[i], i ? c[i - 1] + 1 : 0);', 'c[i] = Math.max(c[i], i ? c[i - 1] : 0);'],
 ];
