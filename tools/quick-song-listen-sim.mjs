@@ -122,6 +122,7 @@ const SKIPS = [
   [`Verse 1:\n${V}\n\nChorus:\nC   G\nSing it loud and sing it clear\n\nVerse 2:\n${V}\n\nChorus\n\nVerse 3:\n${V}`, 17, 'part'], [`${V}\n\nCORO`, 6, 'part'],
   [`[Intro]\ne|-----0-----3-----|\nB|---1---1-----0---|\n\n[Verse 1]\n${V}`, 1, 'part'],
   [`${V}\n\nOther made up words for verse two\nAnd one more made up line here\n\n${V}`, 6, 'words'], [`Intro x2\nG  D  Em  C\n\n[Verse 1]\n${V}`, 1, 'mark'],
+  [`[Coro]\nG        D\noh oh oh (bis) canta conmigo\nEm       C\ny no llores`, 3, 'mark'], [`[Verse 1]\nG        D\nSing it loud (x2) and sing it clear\nEm       C\nall the way down`, 3, 'mark'],
   [`[Outro]\n${V}\nad lib`, 6, 'mark'], [`[Outro]\nG  D  (ad lib)`, 2, 'mark'], [`[Verse 1]\n${V}\n%`, 6, 'mark'], [`[Verse 1]\n${V}\n| % | % |`, 6, 'mark'],
   [`Intro: G D Em C\n\n[Verse 1]\n${V}`, 1, 'form'], [`INTRO: G  D  Em  C\n\nVerse 1\n${V}`, 1, 'form'], [`Coro: Am F C G\n\n[Verso 1]\n${V}`, 1, 'form'],
   [`| G | D | Em | C |\n\n[Verse 1]\n${V}`, 1, 'form'], [`[Verse 1]\nG    D    N.C.\nMade up words for the first line\nEm       C\nMade up words for the second line`, 2, 'form'],
@@ -164,11 +165,14 @@ const R4_WRITTEN = [
   `[Verso 1]\n${VE}\n\n[Puente]\n(a capela)\npalabras cantadas sin acorde\ny otra línea sin acorde\n\n[Coro]\n${CO}`,
   `[Intro]\n(drums)\n\n[Verse 1]\n${V}`, `[Verse 1]\n${V}\n[oh yeah]\n\n[Chorus]\n${CH}`, `[Verse 1]\n${V}\n\n[Chorus]\n[oh yeah]\n${CH}`,
   `Hook\nA Made Up Band\n\n[Verse 1]\n${V}`, `Breakdown\n\n[Verse 1]\n${V}`,
+  ...['hasta el final', 'the chorus', 'y solo'].map(c => `[Verso 1]\nG        D\nCaminaré contigo siempre\n\n${c}\n\n[Coro]\n${CO}`),
   `Verso 1\n${VE}\n\nCoro\n${CO}\nAm       D\nFinal\n\nVerso 2\n${VE}\n\nCoro\n${CO}\nAm       D\nFinal`,
   `VERSE 1\n${V}\nC        D\nthe end\n\nCHORUS\n${CH}\nAm       D\nto the bridge\n\nBRIDGE\nAm  F\nSomething else is happening here\nC        D\nsolo\n\nCHORUS\n${CH}`,
 ];
 /* Written charts with credits or a pdf's footer after the chart or at a page break, a chord held across a blank line, or
-   a title that reads like a mark (review 4, R4-2): none found. */
+   a title that reads like a mark (review 4, R4-2); a url footer at a page break, short ad-lib lines ("Yeah", "Oh yeah")
+   between parts, a preamble of two lines (review 4, R4-5: the url exemption, the three-word rule and the preamble rule
+   each had no case): none found. */
 const R4_FOOTERS = [
   `[Verse 1]\n${V}\n\nWords and music by Somebody Else\nAll rights reserved, used by permission`,
   `[Verse 1]\n${V}\n\nPrinted from my chord book app\nPage 1 of 2 for this song`,
@@ -176,6 +180,9 @@ const R4_FOOTERS = [
   `[Verso 1]\n${VE}\n\nLetra y música de Alguien Más\nTodos los derechos reservados`,
   `[Verse 1]\n${V}\n\nThanks to everyone who sent corrections in\nPlease rate this tab if you liked it`,
   `[Verse 1]\nG\nMade up words for the first line\n\nsecond line still on the G chord\nthird line still on the G chord\n\nD\nand the change comes here`,
+  `[Verse 1]\n${V}\n\nsee more at www.chordsite.com today\nhttps://example.com/song made with love\n\n[Chorus]\n${CH}`,
+  `[Verse 1]\n${V}\n\nYeah\nOh\n\n[Chorus]\n${CH}`, `[Verse 1]\n${V}\n\nOh yeah\nCome on\n\n[Chorus]\n${CH}`,
+  `My Song\nA Made Up Band from Nowhere\nfrom their first record of songs\n\n[Verse 1]\n${V}`,
   ...['Twice', 'Two Times\nA Made Up Band', '2 Times', 'Repeat', 'Bis', 'Etc.'].map(t => `${t}\n\n[Verse 1]\n${V}`),
 ];
 /* Parts whose chords are written in a form the sheet reads as words (review 4, R4-3): [chart, heading line]. Found at
@@ -328,7 +335,7 @@ function runCases(src){
     const plainParts = [`[Verse 1]\n${V}\n\n[Chorus]`, `[Verse 1]\n${V}\n\n[Verse 2]\nOther made up words for verse two\nAnd one more made up line here`, `[Verse 1]\n${V}\n\n[Instrumental]\n(guitar solo over the verse)\n\n[Verse 2]\n${V}`].map(sk);
     ok(!aw.length && plainParts.every(r => r && r.why === 'part' && r.asWords === false), `${R4_AS_WORDS.length} parts whose chords are written in a form read as words (| G | D |, G - D, |: :|, G / / /, G (let ring), a tab riff or solo): found at the heading with asWords; an empty [Chorus], a [Verse 2] of words only and a "(guitar solo …)" note without (${plainParts.map(r => r && r.asWords).join(', ')})${aw.length ? ': ✗ ' + aw.map(([t]) => JSON.stringify(sk(t))).join(' | ') : ''}`);
     const f5 = R4_FOOTERS.map(t => [t, sk(t)]).filter(([, r]) => r);
-    ok(!f5.length, `${R4_FOOTERS.length} written charts with credits or a pdf's footer after the chart or at a page break, a chord held across a blank line, a title "Twice", "Two Times", "Repeat", "Bis": none found${f5.length ? ': ✗ ' + f5.map(([, r]) => JSON.stringify(r)).join(' | ') : ''}`);
+    ok(!f5.length, `${R4_FOOTERS.length} written charts with credits or a pdf's footer after the chart or at a page break, a url footer, ad-lib lines between parts, a preamble, a chord held across a blank line, a title "Twice", "Two Times", "Repeat", "Bis": none found${f5.length ? ': ✗ ' + f5.map(([, r]) => JSON.stringify(r)).join(' | ') : ''}`);
     const f4 = R4_WRITTEN.map(t => [t, sk(t)]).filter(([, r]) => r);
     ok(!f4.length, `${R4_WRITTEN.length} written charts with a short sung line of a part's name ("hasta el final", "the chorus", "Solo", "Coro:"; four layouts), a part marked N.C., a cappella or (drums), a sung [oh yeah], a title "Hook": none found${f4.length ? ': ✗ ' + f4.slice(0, 4).map(([, r]) => JSON.stringify(r)).join(' | ') + (f4.length > 4 ? ` (+${f4.length - 4})` : '') : ''}`);
   }
