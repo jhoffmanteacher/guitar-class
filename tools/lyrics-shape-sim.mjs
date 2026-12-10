@@ -150,6 +150,15 @@ function runCases(src){
     const past = shape(P([[27, 30, 'Walking in the rain again'], [36.6, 38, 'See you'], [41, 43, 'In the next one'], [52, 55, 'I hope you liked it']]), { silent: s.silent, durSec: sec });
     ok(words(past).join('|') === 'Walking in the rain again' && JSON.stringify(past.dropped.map(d => d.why)) === JSON.stringify(['silence', 'silence', 'silence']),
       'pieces timed in the silent tail and past the recording\'s end (41 s and 52 s of a 40 s recording) dropped as silence: ' + JSON.stringify(whys(past)));
+    /* review 6, R6-8: the two numbers that decide which real lines go as "silence" */
+    const qv = new Float32Array(fs * 20);
+    for(let i = 0; i < qv.length; i++){ const t = i / fs; qv[i] = (t < 8 ? 0.3 : t < 14 ? 0.3 * Math.pow(10, -25 / 20) : 0) * Math.sin(2 * Math.PI * 220 * t) + 0.000001 * Math.sin(i); }
+    const qs = L.lySilence(L.lyFrames(qv, fs)).silent;
+    const quietVerse = shape(P([[1, 4, 'Loud line at the start'], [9, 12, 'A soft verse, sung low'], [15, 18, 'Nothing here at all']]), { silent: qs, durSec: 20 });
+    ok(words(quietVerse).join('|') === 'Loud line at the start|A soft verse, sung low' && JSON.stringify(whys(quietVerse)) === JSON.stringify(['silence:Nothing here at all']),
+      `a verse sung 25 dB under the loud part is not silence (LY_SILENT_DB 40); true silence is: ${JSON.stringify(whys(quietVerse))}`);
+    const runsOn = shape(P([[6, 11, 'A line that runs on into the rest']]), { silent: qs.map((x, f) => f * L.LY_FRAME_SEC >= 8 ? 1 : x), durSec: 20 });
+    ok(words(runsOn).length === 1, 'a line whose piece runs 60% into a silent stretch is kept (silence needs 80% of the piece)');
     const r2 = shape(P([[0.5, 3.5, 'Ooh, I saw you there']]), { durSec: sec });
     ok(words(r2).length === 1, 'without the frames, nothing is dropped for silence');
     const quiet = L.lyTrim(L.lySilence(L.lyFrames(new Float32Array(fs * 3), fs)).silent, 3);
@@ -268,6 +277,8 @@ const BREAKS = [
   ['a Spanish subtitle credit not known', '/\\bamara ?org\\b/, /\\bsubt[ií]tul/', '/\\bamara ?org\\b/'],
   ['a web address not a credit', "if(/https?:|www\\.|©/i.test(raw)) return 'credit';", ''],
   ['silence not tested', 'return q != null && q >= 0.8;', 'return false;'],
+  ['R6-8 silence 10 dB under the loud frames', 'const LY_SILENT_DB = 40;', 'const LY_SILENT_DB = 10;'],
+  ['R6-8 quiet when half the piece is silent', 'return q != null && q >= 0.8;', 'return q != null && q >= 0.5;'],
   ['frames past the recording\'s end not counted (R6-3)', "for(let f = a; f < b; f++){ n++; s += f < silent.length ? silent[f] : 1; }", "for(let f = a; f < b && f < silent.length; f++){ n++; s += silent[f]; }"],
   ['the lone "Thank you" at the end kept', "while(keep.length && LY_FILLER.has(lyKey(keep[keep.length - 1].text)) && offMusic(keep[keep.length - 1], true))", "while(false)"],
   ['a lone "Gracias" dropped over the music (R6-2)', "return q >= LY_FILLER_QUIET || (last", "return true || (last"],

@@ -129,6 +129,13 @@ export async function lyricsCases(x){
     const at = W.run('tqs.wordsAt');
     ok(W.run('tqs.text') === CHART + '\n\n' + WORDS_EN.text && at.line === 6 && W.run('tqs.text').split('\n')[at.line] === WORDS_EN.lines[0].text && at.lang === 'es' && /, under what was there \(heard in Spanish\)/.test(L.html()),
       '"Under them": the words after a blank line under the chart, the box line where they begin (index 6) kept with their starts');
+    /* review 6, R6-8: the question quotes the box's first line, which can come from a pdf off the web: escaped */
+    type(W, 'text', '<img src=x onerror=alert(1)> a pasted first line\nG C\nWords under it');
+    id = await L.start();
+    L.deliver(Object.assign({ gc: 'lyrics', type: 'done', id, lang: 'en' }, WORDS_EN)); await settle(W.C);
+    const q8 = L.html();
+    ok(L.st() === 'ask' && /\(it starts “&lt;img src=x onerror=alert\(1\)&gt; a pasted first line”\)/.test(q8) && !/<img/.test(q8), 'the question quotes the box\'s first line escaped (a "<img …>" pasted from a pdf stays text)');
+    click(W, 'tqs-words-keep'); await settle(W.C);
     /* review 6, R6-4: lines typed while the question shows are never lost to a stale count */
     type(W, 'text', CHART);
     id = await L.start();
@@ -289,6 +296,7 @@ export const LYRICS_BREAKS = [
   ['the words: the stored copy not read', '  if(rec.bytes) return rec.bytes;\n', '  return rec.bytes;\n', P],
   ['the words: another mp3 does not stop them', '  tqsWordsStop(me);\n  sbBusy = \'level\';', '  sbBusy = \'level\';', Q],
   ['the words: leaving the page does not stop them', '  tqsWordsStop(s);\n  tqs = null;', '  tqs = null;', Q],
+  ['the words: the question\'s first line not escaped (R6-8)', "escHtml(first.length > 60 ? first.slice(0, 60) + '…' : first)", "(first.length > 60 ? first.slice(0, 60) + '…' : first)", P],
   ['the words: an answer acted on a box changed under the question (R6-4)', "&& String(tqs.text) !== w.askedOn){", "&& false){", P],
   ['the words: a reloaded tab not noticed (R6-10)', "else if(w.state === 'run' && m.page !== w.page) tqsWordsEnd", "else if(false) tqsWordsEnd", P],
   ['the words: a quiet tab not noticed (R6-10)', "if(w.state === 'run' && Date.now() - w.heard > TQS_WORDS_WAITS.quiet){", "if(false){", P],
