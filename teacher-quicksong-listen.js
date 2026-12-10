@@ -416,7 +416,8 @@ function tqlPlace(feat, tokens, opts){
      mark   a line that says to repeat: "x2", "2x", "x 3", "bis" at a line's start or end or in brackets; "repeat",
             "repetir", "se repite", "D.C.", "D.S.", "etc.", "twice", "2 times", "dos veces", "same as" only where every
             other word is a chord, a part's name, a number or a filler ("Repeat the chorus", "G C D (repeat)"), so a
-            sung "Repeat after me" or "Washington D.C." is not one;
+            sung "Repeat after me" or "Washington D.C." is not one. Before the chart's first chord line, only on a line
+            that names a part or a chord ("Intro x2"): a title "Twice", "Two Times" or "Repeat" is not one (review 4, R4-2);
      part   a part's heading with no chord line before the next heading or the end. A heading needs the evidence of
             one (review 4, R4-1: a short sung line such as "hasta el final", "the chorus" or "Solo" is not one): a
             [bracketed] line that names a part ([Chorus], [Verso 2], [A]; not [Capo 2], [Tuning], [Chords], [End], nor a
@@ -424,7 +425,11 @@ function tqlPlace(feat, tokens, opts){
             and numbers ("Chorus", "CORO:", "Verse 2") after a blank line and not under a chord line across that blank.
             A part marked "N.C.", "a cappella" or "(drums)" is written: the chart says no chord plays there;
      words  two or more lines of three words or more, between gaps, with no chord line, after the chart's first chord
-            line (a verse written without its chords; a page's one-line footer is not one). */
+            line and before its last (a verse written without its chords between written parts; a footer, the credits or
+            a pdf's page footer are not one: TQL_CREDIT_RE, review 4, R4-2), and only after a written block of two chord
+            lines or more (the verse it leaves out; after a block of one chord line the words are that chord held across
+            a blank line, review 4, R4-2). A chord held so after two chord lines or more still looks like a verse without
+            its chords, and is found. */
 const TQL_PARTS = new Set(('intro introduction introduccion verse verso estrofa chorus coro estribillo refrain refran prechorus pre-chorus precoro pre-coro '
   + 'postchorus post-chorus bridge puente interlude interludio instrumental break breakdown solo riff requinto outro coda ending final tag hook vamp rap').split(' '));
 const TQL_FILL = new Set(('the a an all last first second third fourth 1st 2nd 3rd 4th again to till until fade from top beginning start chords chord '
@@ -439,6 +444,8 @@ const TQL_MARK_HINT = /[x×]\s*\d|\d\s*[x×]|rep[eiíé]|rpt|bis|d\.?\s?[cs]\b|e
 /* The chart saying no chord is played there: "N.C.", "(N.C.)", "NC", "a cappella", "no chords", "sin acordes", a note in
    brackets that only drums or claps play ("(drums)", "(batería)", "(count in)", "(palmas)"). */
 const TQL_NC_RE = /(?:^|[\s(\[{])(?:[Nn]\.\s?[Cc]\.?|NC)(?=$|[\s)\]}.,:;])|\b[Aa]\s?[Cc]ap+el+a\b|\b(?:[Nn]o [Cc]hords?|[Ss]in [Aa]cordes?|[Tt]acet)\b|[(\[](?:[Dd]rums?|[Bb]ater[ií]a|[Pp]ercussion|[Pp]ercusi[oó]n|[Cc]ount(?:[ -]in)?|[Cc]laps?|[Pp]almas|[Ss]ilence|[Ss]ilencio)(?: only| solo| sola)?[)\]]/;
+/* Lines of three words or more that are not a verse's words: a page's footer, a url, the song's credits. */
+const TQL_CREDIT_RE = /https?:|www\.|\.(?:com|net|org)\b|©|copyright|tabbed by|transcri|\bp[aá]g(?:e|ina)? ?\d+\s*(?:of|de|\/)\s*\d+|words and music|music and lyrics|lyrics by|written by|composed by|rights reserved|all rights|by permission|printed (?:from|by|with|on)|letra y m[uú]sica|m[uú]sica y letra|derechos reservados|todos los derechos/i;
 function tqlSkips(lines, isChord){
   if(!Array.isArray(lines)) return null;
   const chord = w => !!w && typeof isChord === 'function' && isChord(w);
@@ -473,6 +480,10 @@ function tqlSkips(lines, isChord){
   };
   const words = s => String(s).trim().replace(/^\[|\]$/g, '').split(/\s+/).map(norm).filter(Boolean);
   const firstChord = lines.findIndex(l => l && l.kind === 'chords');
+  let lastChord = -1;
+  lines.forEach((l, i) => { if(l && l.kind === 'chords') lastChord = i; });
+  /* a line that names a part or a chord ("Intro x2", "G D (x2)"), for a mark before the first chord line */
+  const named = s => words(s).some(t => TQL_PARTS.has(t)) || String(s).split(/\s+/).some(w => chord(raw(w)));
   /* a part's heading (review 4, R4-1: only with the evidence of a heading, so a short sung line is never one):
      [anything] that names a part ([Chorus], [Verso 2], [Bridge - a cappella], [A], [Part 2]); or, after the chart's
      first chord line, a line of only a part's name and numbers ("Chorus", "CORO:", "(Coro)", "Verse 2") that starts a
@@ -491,19 +502,21 @@ function tqlSkips(lines, isChord){
   const infoOf = l => { const ts = words(l.s); return ts.some(t => TQL_INFO.has(t)) || ts.every(t => t === 'end' || t === 'fin' || t === 'fine' || t === 'the'); };
   const lyric = s => {
     const ws = String(s).trim().split(/\s+/);
-    return ws.length >= 3 && !/https?:|www\.|\.com\b|©|copyright|tabbed by|transcri/i.test(s) && !ws.every(w => /^[(\[]?[A-G]/.test(w))
+    return ws.length >= 3 && !TQL_CREDIT_RE.test(s) && !ws.every(w => /^[(\[]?[A-G]/.test(w))
       && !((String(s).match(/-/g) || []).length >= 4 && /-{2}/.test(s));
   };
   const cut = s => { const t = String(s).trim(); return t.length > 40 ? t.slice(0, 39) + '…' : t; };
   let found = null;
   const take = f => { if(!found || f.line < found.line) found = f; };
-  let part = null, block = null;
+  let part = null, block = null, heldBy = 0;
   /* a part whose own lines say to repeat is named by that line (the mark), not by its heading */
   const endPart = () => { if(part && !part.chords && !part.mark) take({ line: part.at + 1, why: 'part', what: cut(lines[part.at].s), to: part.at + 1 }); part = null; };
-  const endBlock = () => { if(block && !block.chords && block.n >= 2 && firstChord >= 0 && block.at > firstChord) take({ line: block.at + 1, why: 'words', what: '', to: block.last + 1 }); block = null; };
+  /* words between written parts only, after a block of 2+ chord lines (review 4, R4-2): not a footer, credits or a held chord */
+  const endBlock = () => { if(block && !block.chords && block.n >= 2 && firstChord >= 0 && block.at > firstChord && block.last < lastChord && heldBy >= 2) take({ line: block.at + 1, why: 'words', what: '', to: block.last + 1 }); if(block && block.nc) heldBy = block.nc; block = null; };
   lines.forEach((l, i) => {
     if(!l || l.kind === 'title') return;
-    const mark = (l.kind === 'words' || l.kind === 'head') && markOf(l.s);
+    /* before the first chord line, only a line that names a part or a chord: a title "Twice" is not a mark */
+    const mark = (l.kind === 'words' || l.kind === 'head') && markOf(l.s) && (i > firstChord || named(l.s));
     if(mark) take({ line: i + 1, why: 'mark', what: cut(l.s), to: i + 1 });
     if(l.kind === 'gap'){ endBlock(); return; }
     /* "N.C." and the like: the chart says no chord plays there, so the part and the block are written */
@@ -515,9 +528,9 @@ function tqlSkips(lines, isChord){
       return;
     }
     if(mark && part) part.mark = true;
-    if(!block) block = { at: i, last: i, n: 0, chords: false };
+    if(!block) block = { at: i, last: i, n: 0, chords: false, nc: 0 };
     block.last = i;
-    if(l.kind === 'chords' || nc){ block.chords = true; if(part) part.chords = true; }
+    if(l.kind === 'chords' || nc){ block.chords = true; if(l.kind === 'chords') block.nc++; if(part) part.chords = true; }
     else if(l.kind === 'words' && lyric(l.s)) block.n++;
   });
   endBlock(); endPart();
