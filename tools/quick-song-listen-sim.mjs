@@ -122,6 +122,10 @@ const SKIPS = [
   [`Verse 1:\n${V}\n\nChorus:\nC   G\nSing it loud and sing it clear\n\nVerse 2:\n${V}\n\nChorus\n\nVerse 3:\n${V}`, 17, 'part'], [`${V}\n\nCORO`, 6, 'part'],
   [`[Intro]\ne|-----0-----3-----|\nB|---1---1-----0---|\n\n[Verse 1]\n${V}`, 1, 'part'],
   [`${V}\n\nOther made up words for verse two\nAnd one more made up line here\n\n${V}`, 6, 'words'], [`Intro x2\nG  D  Em  C\n\n[Verse 1]\n${V}`, 1, 'mark'],
+  [`[Outro]\n${V}\nad lib`, 6, 'mark'], [`[Outro]\nG  D  (ad lib)`, 2, 'mark'], [`[Verse 1]\n${V}\n%`, 6, 'mark'], [`[Verse 1]\n${V}\n| % | % |`, 6, 'mark'],
+  [`Intro: G D Em C\n\n[Verse 1]\n${V}`, 1, 'form'], [`INTRO: G  D  Em  C\n\nVerse 1\n${V}`, 1, 'form'], [`Coro: Am F C G\n\n[Verso 1]\n${V}`, 1, 'form'],
+  [`| G | D | Em | C |\n\n[Verse 1]\n${V}`, 1, 'form'], [`[Verse 1]\nG    D    N.C.\nMade up words for the first line\nEm       C\nMade up words for the second line`, 2, 'form'],
+  [`[Verse 1]\n${V}\nG-D-Em-C\nmore words for the second line`, 6, 'form'],
 ];
 /* Charts that write every chord out, with the words a sung line may hold: no shorthand. */
 const NO_SKIPS = [
@@ -311,6 +315,10 @@ function runCases(src){
     ok(!m1.length, `${n('mark')} charts with a line that says to repeat (x2, 2x, x 3, (x4), [Chorus x2], Repeat chorus, Repetir coro, Se repite el coro, (bis), bis, D.C., D.S., etc., "G C D ...", twice, 2 veces, same chords as, Repeat to fade): each found on its own line${m1.length ? ': ✗ ' + m1.join(' | ') : ''}`);
     const m2 = miss('part', /\[|^[A-Z]+:?$|Chorus$/);
     ok(!m2.length, `${n('part')} charts with a part that has no chord line ([Chorus] empty or last, [Verse 2] words only, a bare "Chorus" or "CORO", an [Intro] in tab): each found at its heading${m2.length ? ': ✗ ' + m2.join(' | ') : ''}`);
+    const m4 = miss('form', /./);
+    const notForm = [`[Verse 1]\nG        D\nA B C, easy as 1 2 3\nEm       C\nOh - oh - oh`, `[Verse 1]\nG        D\nD-day is coming\nEm       C\nA - E - I - O - U`,
+      `[Verse 1]\nG        D\nI give you 100 %\nEm       C\nwe ad lib all night long`, `Chords: G D Em C\nTuning: E A D G B E\nC: x32010\n\n[Verse 1]\n${V}`].filter(t => sk(t));
+    ok(!m4.length && !notForm.length, `${n('form')} charts with a line of chords the sheet reads as words ("Intro: G D Em C", "Coro: Am F C G", "| G | D | Em | C |", "G  D  N.C.", "G-D-Em-C"): each found on its line; 4 written charts with "A B C", "Oh - oh - oh", "D-day", "100 %", "we ad lib", "Chords: G D Em C", "Tuning: E A D G B E" not${m4.length ? ': ✗ ' + m4.join(' | ') : ''}${notForm.length ? ': ✗ found ' + notForm.map(t => JSON.stringify(sk(t))).join(' | ') : ''}`);
     const m3 = miss('words', /./);
     ok(!m3.length, `${n('words')} chart with a verse written without its chords (no headings): found at its first line${m3.length ? ': ✗ ' + m3.join(' | ') : ''}`);
     const fa = NO_SKIPS.map(t => [t, sk(t)]).filter(([, r]) => r);
@@ -378,8 +386,10 @@ const BREAKS = [
   ['a footer after the last chord line taken for a verse (review 4, R4-2)', ' && block.last < lastChord && heldBy >= 2) take(', ' && heldBy >= 2) take('],
   ['a chord held across a blank line taken for a verse without its chords (review 4, R4-2)', ' && heldBy >= 2) take(', ') take('],
   ['a part whose chords are written as words not told apart (review 4, R4-3)', 'asWords: part.form }', 'asWords: false }'],
+  ['a line of chords read as words not found (review 4, R4-4)', "if(form) take({ line: i + 1, why: 'form'", "if(false) take({ line: i + 1, why: 'form'"],
+  ['"%" on a line of its own not a mark (review 4, R4-4)', '    if(/^[\\s|:\\/]*%[\\s|:\\/%]*$/.test(s)) return true;\n', ''],
   ['a title that reads like a mark taken for one (review 4, R4-2)', '&& (i > firstChord || named(l.s));', ';'],
-  ['"N.C." not taken as written (review 4, R4-1)', "if(l.kind === 'chords' || nc){", "if(l.kind === 'chords'){"],
+  ['"N.C." not taken as written (review 4, R4-1)', "if(l.kind === 'chords' || nc || form){", "if(l.kind === 'chords' || form){"],
   ['two chords left at the same hundredth (the page\'s times only never going back)', 'c[i] = Math.max(c[i], i ? c[i - 1] + 1 : 0);', 'c[i] = Math.max(c[i], i ? c[i - 1] : 0);'],
 ];
 

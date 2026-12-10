@@ -412,11 +412,12 @@ function tqlPlace(feat, tokens, opts){
    with nothing under it, the chords over verse 1 only). The placement cannot see that: it marks the right chord NAMES
    on the wrong LINES (a verse over another verse), so such a chart gets no times and the page names the line.
    lines: qsLines' [{ kind, s }]; isChord(word): QS_CHORD_RE's test (the page's; a Node tool passes its own).
-   → null, or { line (from 1), why: 'mark' | 'part' | 'words', what (the line or heading, at most 40 characters), to }:
+   → null, or { line (from 1), why: 'mark' | 'part' | 'words' | 'form', what (the line or heading, at most 40 characters), to }:
      mark   a line that says to repeat: "x2", "2x", "x 3", "bis" at a line's start or end or in brackets; "repeat",
             "repetir", "se repite", "D.C.", "D.S.", "etc.", "twice", "2 times", "dos veces", "same as" only where every
             other word is a chord, a part's name, a number or a filler ("Repeat the chorus", "G C D (repeat)"), so a
-            sung "Repeat after me" or "Washington D.C." is not one. Before the chart's first chord line, only on a line
+            sung "Repeat after me" or "Washington D.C." is not one; "ad lib", and "%" on a line of its own (play the bar
+            again; review 4, R4-4). Before the chart's first chord line, only on a line
             that names a part or a chord ("Intro x2"): a title "Twice", "Two Times" or "Repeat" is not one (review 4, R4-2);
      part   a part's heading with no chord line before the next heading or the end. A heading needs the evidence of
             one (review 4, R4-1: a short sung line such as "hasta el final", "the chorus" or "Solo" is not one): a
@@ -431,18 +432,23 @@ function tqlPlace(feat, tokens, opts){
             a pdf's page footer are not one: TQL_CREDIT_RE, review 4, R4-2), and only after a written block of two chord
             lines or more (the verse it leaves out; after a block of one chord line the words are that chord held across
             a blank line, review 4, R4-2). A chord held so after two chord lines or more still looks like a verse without
-            its chords, and is found. */
+            its chords, and is found;
+     form   a line of chord names the sheet reads as words, so its chords are neither counted nor marked: after a
+            part's name ("Intro: G D Em C"), between bar lines, dashes or slashes ("| G | D |", "G - D", "G / / /"), or
+            beside "N.C." ("G  D  N.C."); review 4, R4-4. A second verse's words with no heading, no blank line and no
+            chord line (right under verse 1) are not found: no rule tried kept every written chart quiet (a chord held
+            over three lines of words looks the same). */
 const TQL_PARTS = new Set(('intro introduction introduccion verse verso estrofa chorus coro estribillo refrain refran prechorus pre-chorus precoro pre-coro '
   + 'postchorus post-chorus bridge puente interlude interludio instrumental break breakdown solo riff requinto outro coda ending final tag hook vamp rap').split(' '));
 const TQL_FILL = new Set(('the a an all last first second third fourth 1st 2nd 3rd 4th again to till until fade from top beginning start chords chord '
   + 'as and then of on with play more once time times x × el la los las lo de del al hasta otra vez veces dos tres cuatro primer primera primero '
   + 'segunda segundo tercera tercero ultima ultimo todo toda desde principio inicio con y e acordes acorde mismo misma mismos que como una uno se '
-  + 'toca tocar guitar guitarra short long pre post go back volver ir part parte end fin fine capo segno').split(' '));
-const TQL_MARKS = new Set('repeat repeats repeated rpt repetir repite repitase repeticion repetimos repetir bis twice etc d.c d.s dc ds'.split(' '));
+  + 'toca tocar guitar guitarra short long pre post go back volver ir part parte end fin fine capo segno n.c nc').split(' '));
+const TQL_MARKS = new Set('repeat repeats repeated rpt repetir repite repitase repeticion repetimos repetir bis twice etc d.c d.s dc ds adlib'.split(' '));
 const TQL_INFO = new Set('capo cejilla tuning afinacion key tono tonalidad tempo bpm strum strumming rasgueo ritmo chords acordes tab tabs tablatura lyrics letra notes notas by'.split(' '));
 const TQL_MULT_RE = /^(?:[x×]\d{1,2}|\d{1,2}[x×])$/i;
 /* A line can hold a mark only if it has one of these (most lines have none: the word by word test is skipped). */
-const TQL_MARK_HINT = /[x×]\s*\d|\d\s*[x×]|rep[eiíé]|rpt|bis|d\.?\s?[cs]\b|etc|\.\.\.|…|twice|times|veces|same|igual/i;
+const TQL_MARK_HINT = /[x×]\s*\d|\d\s*[x×]|rep[eiíé]|rpt|bis|d\.?\s?[cs]\b|etc|\.\.\.|…|twice|times|veces|same|igual|%|ad[\s-]?lib/i;
 /* The chart saying no chord is played there: "N.C.", "(N.C.)", "NC", "a cappella", "no chords", "sin acordes", a note in
    brackets that only drums or claps play ("(drums)", "(batería)", "(count in)", "(palmas)"). */
 const TQL_NC_RE = /(?:^|[\s(\[{])(?:[Nn]\.\s?[Cc]\.?|NC)(?=$|[\s)\]}.,:;])|\b[Aa]\s?[Cc]ap+el+a\b|\b(?:[Nn]o [Cc]hords?|[Ss]in [Aa]cordes?|[Tt]acet)\b|[(\[](?:[Dd]rums?|[Bb]ater[ií]a|[Pp]ercussion|[Pp]ercusi[oó]n|[Cc]ount(?:[ -]in)?|[Cc]laps?|[Pp]almas|[Ss]ilence|[Ss]ilencio)(?: only| solo| sola)?[)\]]/;
@@ -458,7 +464,7 @@ function tqlSkips(lines, isChord){
   /* One group of words (a line, or what one pair of brackets holds) → a mark in it, or ''. */
   const markIn = (text, whole) => {
     const ws = String(text).replace(/(^|[\s(\[{])([x×])\s+(\d{1,2})(?=$|[\s)\]}])/gi, '$1$2$3').replace(/(^|[\s(\[{])(\d{1,2})\s+([x×])(?=$|[\s)\]}])/gi, '$1$2$3')
-      .replace(/(\S)(\.{3,}|…)(?=\s|$)/g, '$1 $2').trim().split(/\s+/).filter(w => w && !bar(w));
+      .replace(/\bad[\s-]?lib\b/gi, 'adlib').replace(/(\S)(\.{3,}|…)(?=\s|$)/g, '$1 $2').trim().split(/\s+/).filter(w => w && !bar(w));
     const ts = ws.map(norm), at = [], dot = i => /^(?:\.{3,}|…)$/.test(ws[i]);
     ts.forEach((t, i) => {
       const prev = ts[i - 1] || '', next = ts[i + 1] || '';
@@ -475,6 +481,8 @@ function tqlSkips(lines, isChord){
   };
   const markOf = s => {
     if(!TQL_MARK_HINT.test(s)) return false;
+    /* "%" (play the bar again) on a line of its own, bar lines and all */
+    if(/^[\s|:\/]*%[\s|:\/%]*$/.test(s)) return true;
     if(markIn(s, true)) return true;
     const re = /[(\[{]([^()\[\]{}]*)[)\]}]/g;
     for(let m; (m = re.exec(s));) if(markIn(m[1], false)) return true;
@@ -555,8 +563,11 @@ function tqlSkips(lines, isChord){
     if(mark && part) part.mark = true;
     if(!block) block = { at: i, last: i, n: 0, chords: false, nc: 0 };
     block.last = i;
+    const form = l.kind === 'words' && !mark && formOf(l.s);
+    if(form) take({ line: i + 1, why: 'form', what: cut(l.s), to: i + 1 });
     if(part && l.kind === 'words' && formish(l.s)) part.form = true;
-    if(l.kind === 'chords' || nc){ block.chords = true; if(l.kind === 'chords') block.nc++; if(part) part.chords = true; }
+    /* a line of chords read as words is not a verse's words, nor the part's chord line (its chords are not counted) */
+    if(l.kind === 'chords' || nc || form){ block.chords = true; if(l.kind === 'chords') block.nc++; if(part && !form) part.chords = true; }
     else if(l.kind === 'words' && lyric(l.s)) block.n++;
   });
   endBlock(); endPart();
@@ -809,6 +820,7 @@ function tqsMarkLine(m){
 function tqsMarkSkipWhere(k){
   const fix = 'Write every chord out to mark the chords', plain = 'Write its chords as a plain line of chord names to mark the chords';
   if(k && k.why === 'part' && k.asWords) return `The chart has no chord line for "${k.what}" (line ${k.line}): tab, bars like | G | D | and notes in brackets are read as words. ${plain}`;
+  if(k && k.why === 'form') return `Line ${k.line} ("${k.what}") is read as words, not chords: a chord line holds chord names and nothing else. ${plain}`;
   if(!k) return `The chart skips chords: it leaves a part out. ${fix}`;
   if(k.why === 'mark') return `The chart skips chords: line ${k.line} says "${k.what}". ${fix}`;
   if(k.why === 'part') return `The chart skips chords: the part "${k.what}" on line ${k.line} has no chord line. ${fix}`;
