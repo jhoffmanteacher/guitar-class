@@ -175,8 +175,8 @@ function tqlFft(re, im, T){
   }
 }
 /* chans: the decoded channels (Float32Array each, the same length) at fs Hz. opts (for the report tool only):
-   { rate, nfft, hop }. The job: run(n) does up to n more pieces of work (an FFT frame each, or 16,384 input samples
-   of the downsampling) and returns true when the features are ready; progress() is 0..1; result() then gives
+   { rate, nfft, hop }. The job: run(n) does up to n more units of work (an FFT frame each, or 2,048 input samples
+   of the downsampling: about the same work) and returns true when the features are ready; progress() is 0..1; result() then gives
    { X: Float32Array(N x 12), N, step, sec }. Memory: the downsampled mono copy (about 16 MB for 6 minutes) and X. */
 function tqlFeatJob(chans, fs, opts){
   const o = opts || {};
@@ -194,7 +194,7 @@ function tqlFeatJob(chans, fs, opts){
      samples j*d + d - 1 .. j*d + 2d - 2. */
   const ring = new Float64Array(d), c0 = nc ? chans[0] : null, c1 = nc > 1 ? chans[1] : null;
   let i0 = 0, s1 = 0, ri = 0, jj = 0, jn = 0, f = 0, done = N === 0 || nc === 0;
-  const PIECE = 16384;
+  const PIECE = 2048;
   function down(upto){
     const end = Math.min(len, upto);
     for(let i = i0; i < end; i++){
@@ -511,7 +511,8 @@ function tqlSkips(lines, isChord){
 /* ══ The page's side (teacher-quicksong.js calls these; they read and write `tqs`, its page) ══════════════════════ */
 const TQS_MARK_DEFAULT = true;         // "Mark the chords as the song plays": on (checks.mjs 1en pins it)
 const TQS_LISTEN_WAIT = 700;           // ms after typing stops before the chords are placed again
-const TQS_LISTEN_SLICE = 120;          // FFT frames per piece of work (about 10 to 20 ms); then the page breathes
+const TQS_LISTEN_MS = 12;              // ms of work per piece of the features job, then the page breathes (see tqsListenFeatRun)
+const TQS_LISTEN_STEP = 8;             // the job's units (an FFT frame, or 2,048 samples) between looks at the clock
 
 /* The chord names `times` counts (quickSongCheck's own), and whether the text is a chart the page can place at all
    (quickSongCheck's text rules: 1 to QS_MAX_TEXT characters, no control character, at least one chord line). */
@@ -570,11 +571,18 @@ function tqsListenNow(){ return tqs ? tqsListenTimes(tqsTextOf(tqs.text), tqs.re
 function tqsListenPending(){ const s = tqsListenNow().state; return s === 'due' || s === 'run'; }
 
 /* ── The features of the page's recording (once per recording; a chart change only places again) ── */
-/* chans at fs → the features, in pieces (TQS_LISTEN_SLICE frames, then a turn of the event loop); live() false
-   stops it ('stop'). onPct(0..1). */
+/* chans at fs → the features, in pieces of about TQS_LISTEN_MS of work, each followed by a turn of the event loop, so a
+   key typed meanwhile waits that long at most, whatever the computer's speed (review 3, R3-2: a piece counted in units
+   took 59 ms, 181 ms at a quarter of the speed). Measured 2026-12-10 in headless Chrome on a 6-minute 44.1 kHz stereo
+   recording: the longest piece 13 ms (21 to 28 ms at CPU x4), the whole job 0.8 to 1.2 s (4.9 to 5.4 s at x4; before:
+   0.9 to 1.4 s and 4.0 to 4.4 s). live() false stops it ('stop'). onPct(0..1). */
 async function tqsListenFeatRun(chans, fs, onPct, live){
-  const job = tqlFeatJob(chans, fs);
-  while(!job.run(TQS_LISTEN_SLICE)){
+  const job = tqlFeatJob(chans, fs), now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  for(;;){
+    const t0 = now();
+    let done = job.run(TQS_LISTEN_STEP);
+    while(!done && now() - t0 < TQS_LISTEN_MS) done = job.run(TQS_LISTEN_STEP);
+    if(done) break;
     if(!live()) throw 'stop';
     if(onPct) onPct(job.progress());
     await new Promise(r => setTimeout(r, 0));
