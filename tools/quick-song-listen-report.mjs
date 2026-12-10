@@ -19,9 +19,16 @@
    The chart given is the card's chord ORDER (adjacent repeats merged), as the research gave it.
 
    CONFIDENCE TABLE: for each song, tqlPlace's conf for the right chart and for wrong ones: each of the 7 other songs'
-   charts, the chart without its intro (the chords of the card's first section), and the chart without one repeat (its
-   "Chorus 2", else "Verse 2", else one pass of the first repeated section after the intro), each with the share of
-   steps placed right. TQL_MIN_CONF is chosen from it. Made-up data only: public tracks, no student data. */
+   charts, and three SHORTENED charts that leave a part out without saying so: without its intro (the chords of the
+   card's first section), without one repeat (its "Chorus 2", else "Verse 2", else one pass of the first repeated
+   section after the intro) and without its last fifth (a "repeat to the end" written as words). TQL_MIN_CONF is chosen
+   from it. Each with two shares of its 0.25 s steps (review 3, R3-1):
+     NAME  the chord NAME marked is the true one (the research's score). It cannot see a chord marked on the wrong verse:
+           a song that repeats its chords scores the same name on any of its verses.
+     LINE  the chord marked is the same chord OF THE CHART (the same line) the right chart's own placement marks, on the
+           steps outside the part left out (tools/quick-song-listen-report.mjs's lineScore; review 3's measure). This is
+           what the student sees: the line marked, and the sheet scrolled to it.
+   Made-up data only: public tracks, no student data. */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -127,7 +134,37 @@ export function score(L, res, tokens, truthAt, N){
   return { ok, n, pct: n ? 100 * ok / n : 0 };
 }
 
-/* The eight songs with their truth and their charts (right, without the intro, without one repeat). */
+/* LINE (the header): r, the placement of the right chart with the block [a, b) of its chord names left out, against
+   rt, the right chart's own placement: the share of the steps inside rt's span and outside the block where r marks the
+   same chart chord (the same index once the block is counted back in). null when the block is not clean. */
+export function lineScore(L, rt, r, a, b, N){
+  if (a == null || !r || !r.times || !rt || !rt.times) return null;
+  const at = (times, t) => { let j = -1; for (let m = 0; m < times.length; m++) if (times[m] <= t + 1e-6) j = m; else break; return j; };
+  const t0 = rt.times[a], t1 = b < rt.times.length ? rt.times[b] : rt.end;
+  let ok = 0, n = 0;
+  for (let q = 0; q < N; q++){
+    const t = q * L.TQL_STEP;
+    if (t >= rt.end) break;
+    const iR = at(rt.times, t);
+    if (iR < 0 || (t >= t0 && t < t1)) continue;
+    n++;
+    const iP = at(r.times, t);
+    if ((iP < 0 ? -1 : iP < a ? iP : iP + (b - a)) === iR) ok++;
+  }
+  return n ? 100 * ok / n : null;
+}
+/* Where a shortened chart's block sits in the right chart: [a, b), or nulls when it is not one clean block. The intro's
+   block is at the start (its first chord is often the verse's: matching from the start would put it later). */
+function blockOf(right, part, atStart){
+  if (!part) return [null, null];
+  let a = 0;
+  if (!atStart) while (a < part.length && part[a] === right[a]) a++;
+  const b = a + (right.length - part.length);
+  return right.slice(0, a).concat(right.slice(b)).join() === part.join() ? [a, b] : [null, null];
+}
+
+/* The eight songs with their truth and their charts (right, without the intro, without one repeat, without the last
+   fifth). */
 export function prepareSongs(){
   const { tracks, acts } = siteData();
   const songs = [];
@@ -151,6 +188,8 @@ export function prepareSongs(){
     const without = tag => merged(U.filter((n, i) => !(W[i] && (tag.endsWith(':') ? W[i].startsWith(tag) : W[i] === tag))));
     songs.push({ key, cid, py, tr, secs, truthAt, right: merged(U), noIntro: without(intro), noRepeat: repTag ? without(repTag) : null,
       repLabel: rep >= 0 ? secs[rep].label + (repTag.endsWith(':') ? '' : ' (one pass)') : '', introStart: bs[0], introLabel: secs[0].label });
+    const sg = songs[songs.length - 1];
+    sg.noEnd = sg.right.slice(0, Math.round(sg.right.length * 0.8));
   }
   return songs;
 }
@@ -170,10 +209,12 @@ export async function report(){
     const right = place(s.right);
     const t3 = Date.now();
     const row = { key: s.key, card: s.cid, py: s.py, fs, sec: Math.round(feat.sec), chords: s.right.length, ok: right.sc.ok, n: right.sc.n, pct: right.sc.pct,
-      conf: right.r.conf, featMs: t2 - t1, placeMs: t3 - t2, others: [], noIntro: null, noRepeat: null };
+      conf: right.r.conf, featMs: t2 - t1, placeMs: t3 - t2, others: [], noIntro: null, noRepeat: null, noEnd: null };
     for (const o of songs) if (o !== s){ const p = place(o.right); row.others.push({ key: o.key, conf: p.r.conf, pct: p.sc.pct }); }
-    { const p = place(s.noIntro); row.noIntro = { conf: p.r.conf, pct: p.sc.pct, chords: s.noIntro.length, first: p.r.times ? p.r.times[0] : null }; }
-    if (s.noRepeat){ const p = place(s.noRepeat); row.noRepeat = { conf: p.r.conf, pct: p.sc.pct, chords: s.noRepeat.length, label: s.repLabel }; }
+    const line = (part, atStart) => { const [a, b] = blockOf(s.right, part, atStart); return lineScore(L, right.r, L.tqlPlace(feat, part), a, b, feat.N); };
+    { const p = place(s.noIntro); row.noIntro = { conf: p.r.conf, pct: p.sc.pct, line: line(s.noIntro, true), chords: s.noIntro.length, first: p.r.times ? p.r.times[0] : null }; }
+    if (s.noRepeat){ const p = place(s.noRepeat); row.noRepeat = { conf: p.r.conf, pct: p.sc.pct, line: line(s.noRepeat), chords: s.noRepeat.length, label: s.repLabel }; }
+    { const p = place(s.noEnd); row.noEnd = { conf: p.r.conf, pct: p.sc.pct, line: line(s.noEnd), chords: s.noEnd.length }; }
     rows.push(row);
     console.log(`${s.key.padEnd(24)} ${s.cid}  ${String(row.sec).padStart(3)} s ${String(row.chords).padStart(3)} chords | placed right ${String(row.ok).padStart(4)} of ${String(row.n).padStart(4)} steps = ${row.pct.toFixed(0).padStart(3)}% (research ${s.py}%, ${row.pct.toFixed(0) - s.py >= 0 ? '+' : ''}${(row.pct.toFixed(0) - s.py)}) | conf ${row.conf.toFixed(3)} | features ${row.featMs} ms, placement and its 16 shuffles ${row.placeMs} ms`);
   }
@@ -181,18 +222,22 @@ export async function report(){
 }
 
 function table(rows, minConf){
-  console.log('\nCONFIDENCE (tqlPlace conf; in brackets the share of steps placed right):');
-  console.log('song                      right         other songs\' charts (min / max)     no intro          no repeat');
+  const pc = x => x == null ? '  -' : x.toFixed(0).padStart(3);
+  const cell = p => p ? `${p.conf.toFixed(3)} [${pc(p.pct)}% ${pc(p.line)}%]` : '(none)';
+  console.log('\nCONFIDENCE (tqlPlace conf; right: [NAME%]; a shortened chart: [NAME% LINE%], the header says what each counts):');
+  console.log('song                      right         other songs\' charts (min / max)    no intro [NAME LINE]   no repeat [NAME LINE]           no last fifth [NAME LINE]');
   for (const r of rows){
     const oc = r.others.map(o => o.conf), best = r.others.reduce((a, o) => o.conf > a.conf ? o : a, r.others[0] || { conf: 0, key: '' });
-    console.log(`${r.key.padEnd(24)}  ${r.conf.toFixed(3)} [${r.pct.toFixed(0)}%]   ${Math.min(...oc).toFixed(3)} / ${Math.max(...oc).toFixed(3)} (max: ${best.key})`.padEnd(88)
-      + `${r.noIntro.conf.toFixed(3)} [${r.noIntro.pct.toFixed(0)}%]   ` + (r.noRepeat ? `${r.noRepeat.conf.toFixed(3)} [${r.noRepeat.pct.toFixed(0)}%] (${r.noRepeat.label})` : '(none)'));
+    console.log(`${r.key.padEnd(24)}  ${r.conf.toFixed(3)} [${r.pct.toFixed(0)}%]   ${Math.min(...oc).toFixed(3)} / ${Math.max(...oc).toFixed(3)} (max: ${best.key})`.padEnd(87)
+      + cell(r.noIntro).padEnd(23) + (cell(r.noRepeat) + (r.noRepeat ? ` (${r.noRepeat.label})` : '')).padEnd(32) + cell(r.noEnd));
   }
   const right = rows.map(r => r.conf), others = rows.flatMap(r => r.others.map(o => o.conf));
   const pass = right.filter(c => c >= minConf).length, refused = others.filter(c => c < minConf).length;
-  const ni = rows.filter(r => r.noIntro.conf >= minConf).length, nr = rows.filter(r => r.noRepeat && r.noRepeat.conf >= minConf).length;
-  console.log(`\nAt TQL_MIN_CONF ${minConf}: right charts kept ${pass} of ${right.length} (lowest ${Math.min(...right).toFixed(3)}); other songs' charts refused ${refused} of ${others.length} (highest ${Math.max(...others).toFixed(3)});`
-    + ` no intro kept ${ni} of ${rows.length}; no repeat kept ${nr} of ${rows.filter(r => r.noRepeat).length}.`);
+  const short = rows.flatMap(r => [r.noIntro, r.noRepeat, r.noEnd]).filter(Boolean), kept = short.filter(p => p.conf >= minConf);
+  const lines = short.map(p => p.line).filter(x => x != null), names = short.map(p => p.pct);
+  console.log(`\nAt TQL_MIN_CONF ${minConf}: right charts kept ${pass} of ${right.length} (lowest ${Math.min(...right).toFixed(3)}); other songs' charts refused ${refused} of ${others.length} (highest ${Math.max(...others).toFixed(3)}).`);
+  console.log(`Shortened charts that do not say so (no intro, no repeat, no last fifth): kept ${kept.length} of ${short.length}; the right LINE marked ${Math.min(...lines).toFixed(0)}% to ${Math.max(...lines).toFixed(0)}% of the time`
+    + ` (under 60% on ${lines.filter(x => x < 60).length} of ${lines.length}), the right chord NAME ${Math.min(...names).toFixed(0)}% to ${Math.max(...names).toFixed(0)}%. A chart that SAYS it leaves a part out ("x2", "Repeat chorus", a part with no chord line) gets no times (tqlSkips).`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}` || resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)){

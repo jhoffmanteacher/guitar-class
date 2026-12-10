@@ -26,9 +26,14 @@
                                                             chords) the chart's own chords reach.
         Under TQL_MIN_CONF the song publishes without times (a still sheet with its recording) and the page says so in
         one line. Measured 2026-12-10 (tools/quick-song-listen-report.mjs, the eight public tracks): right charts 0.419
-        to 0.931, every other song's chart 0.000 to 0.262 (56 of 56 below 0.33); a chart without its intro 0.387 to
-        0.866 and one without a repeat 0.416 to 0.792, still placing 59% to 98% of the song right, so they keep their
-        times. TQL_MIN_CONF sits between the two groups. tools/quick-song-listen-sim.mjs proves it on synthesized sound.
+        to 0.931, every other song's chart 0.000 to 0.262 (56 of 56 below 0.33); TQL_MIN_CONF sits between the two
+        groups. NOT told apart: a chart that leaves a part out WITHOUT saying so (its intro, one repeat or its last
+        fifth; 24 charts): 24 of 24 keep their times (0.355 to 0.866), and the chord marked is on the right LINE of the
+        sheet only 1% to 100% of the time (under 60% on 5 of 24: luna's three, the-cure and house-of-the-rising-sun
+        without their last fifth), though its NAME is right far more often (a verse marked over another verse of the
+        same chords). Review 3 measured the LINE; the twin lines' lengths did not tell those charts apart either, so
+        the page's line for placed times says to write every part out, and a chart that SAYS it skips gets none (4).
+        tools/quick-song-listen-sim.mjs proves the method on synthesized sound.
      4. SHORTHAND (tqlSkips, review 3, R3-1): a chart that SAYS it leaves chords out ("x2", "Repeat chorus", "(bis)", a
         part with no chord line, a verse without its chords) gets no times, whatever the confidence: the placement would
         mark the right chord names on the wrong lines. The page names the line that says so.
@@ -679,7 +684,7 @@ function tqsMarkLine(m){
     case 'due': return 'Placing the chords in time by listening to the recording…';
     case 'run': return 'Placing the chords in time by listening to the recording…' + (m.pct ? ` ${m.pct}%` : '');
     case 'skips': return `The chart skips chords: ${tqsMarkSkipWhere(m.skip)}. Write every chord out to mark the chords; as it is, students get the sheet with its recording and no chord marked.`;
-    case 'ok': return 'Placed by listening to the recording. Play the preview: the chord being played is marked.';
+    case 'ok': return 'Placed by listening to the recording. The right line is marked only if the chart writes out every part the recording plays, repeats included.';
     case 'low': return m.why === 'too short' ? 'The chart has more chords than the recording has room for (half a second each)' + none
       : m.why === 'too many' ? 'The chart has too many chords to place in time' + none
       : 'The recording and the chart do not line up well enough to mark the chords' + none;

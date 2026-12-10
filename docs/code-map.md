@@ -73,7 +73,8 @@ access rules on 2026-11-15, so the conditions that waited on them are gone.
 - `teacher-quicksong-listen.js` (2026-12-10, quick songs stage 3) the quick song page's LISTENING: `song.times` (one
   start per chord name) worked out from the levelled recording, no tapping. Pure maths first (`tqlFeatJob`: a 12-note
   vector every 0.25 s, run in pieces; `tqlPlace`: the chart's chords in order by dynamic programming, and a confidence,
-  order x fit, under `TQL_MIN_CONF` no times), then the page's side (`tqsListenTimes` keyed by the recording's sha256
+  order x fit, under `TQL_MIN_CONF` no times; `tqlSkips`: a chart that says it leaves chords out, "x2", "Repeat
+  chorus", a part with no chord line, gets no times), then the page's side (`tqsListenTimes` keyed by the recording's sha256
   and the exact chord names, so a changed chart or recording never carries old times; the switch "Mark the chords as
   the song plays", `TQS_MARK_DEFAULT` on, 1en pins it; Publish waits for a placement; a recording only stored is read
   back once through `songFileLoadBytes`); loads right after `teacher-quicksong.js` (`node
