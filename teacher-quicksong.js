@@ -225,6 +225,8 @@ function tqsPvEmptyHtml(doc){ return doc.song.text ? '' : '<p class="sb-hint tqs
 /* After an edit: the reasons, the button, the title and the preview, in place (a full paint would lose the caret). */
 function tqsRefresh(){
   if(!tqs) return;
+  /* A chart or recording changed: its chords placed again once typing stops (whether or not the page is drawn). */
+  tqsListenSoon();
   const page = document.querySelector('[data-tqs]');
   if(!page) return;
   const doc = tqsDocOf(), w = tqsWhy(doc), started = tqsStarted(), pubOff = tqsPubOff(doc, w);
@@ -240,7 +242,6 @@ function tqsRefresh(){
   const h = document.querySelector('[data-tqs-head]'); if(h) h.textContent = doc.title || 'New quick song';
   const ha = document.querySelector('[data-tqs-headartist]'); if(ha) ha.textContent = doc.artist;
   tqsMarkRefresh();
-  tqsListenSoon();
   tqsPvSoon();
 }
 

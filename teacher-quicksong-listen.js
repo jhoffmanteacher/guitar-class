@@ -25,9 +25,9 @@
           fit   = free / any                                how much of a fit by ANY chord (36 major, minor and power
                                                             chords) the chart's own chords reach.
         Under TQL_MIN_CONF the song publishes without times (a still sheet with its recording) and the page says so in
-        one line. Measured 2026-12-10 (tools/quick-song-listen-report.mjs, the eight public tracks): right charts 0.415
-        to 0.931, every other song's chart 0.000 to 0.264 (56 of 56 below 0.33); a chart without its intro 0.382 to
-        0.866 and one without a repeat 0.411 to 0.792, still placing 59% to 98% of the song right, so they keep their
+        one line. Measured 2026-12-10 (tools/quick-song-listen-report.mjs, the eight public tracks): right charts 0.419
+        to 0.931, every other song's chart 0.000 to 0.262 (56 of 56 below 0.33); a chart without its intro 0.387 to
+        0.866 and one without a repeat 0.416 to 0.792, still placing 59% to 98% of the song right, so they keep their
         times. TQL_MIN_CONF sits between the two groups. tools/quick-song-listen-sim.mjs proves it on synthesized sound.
    Everything above is PURE (arrays in, arrays out; no DOM, no site globals, no clock): the Node tools run this file
    as it is. Nothing here touches the microphone, any coach-*.js, tuner.js or trainer-*.js.
@@ -47,7 +47,7 @@ const TQL_LO = 36, TQL_HI = 84;        // C2 .. B5 (MIDI), whole octaves: column
 const TQL_GATE_DB = 30;                // a step this far under the recording's loud steps is silence (no chord fits it)
 const TQL_SHUFFLES = 16;               // shuffled orders the confidence compares with
 const TQL_MAX_CELLS = 30e6;            // states x steps the placement may take (a 6-minute song: about 10,000 chord names)
-const TQL_MIN_CONF = 0.33;             // under this, no times: between other songs' charts (at most 0.264) and right ones (at least 0.415), 2026-12-10
+const TQL_MIN_CONF = 0.33;             // under this, no times: between other songs' charts (at most 0.262) and right ones (at least 0.419), 2026-12-10
 const TQL_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 /* Any chord, for the confidence's fit: the 12 major, 12 minor and 12 power chords. */
 const TQL_ANY = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'].flatMap(r => [r, r + 'm', r + '5']);
