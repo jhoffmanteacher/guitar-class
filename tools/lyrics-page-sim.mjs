@@ -480,4 +480,5 @@ async function main(){
   }
   return fails || missed ? 1 : 0;
 }
-if(resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)) process.exit(await main());
+/* exit once stdout has flushed (a pipe on macOS writes asynchronously; checks.mjs reads the last line) */
+if(resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)){ const code = await main(); process.stdout.write('', () => process.exit(code)); }

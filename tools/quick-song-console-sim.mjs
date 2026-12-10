@@ -1098,4 +1098,8 @@ async function main(){
   }
   return fails || missed ? 1 : 0;
 }
-process.exitCode = await main();
+/* Exit when main is done (review 6, R6-7): a world a case or a broken copy leaves mid-job keeps its re-arming timers
+   alive, which would hold the process open until the watchdog said HUNG. The exit waits for stdout to flush (a pipe on
+   macOS writes asynchronously: checks.mjs reads the last line). */
+const code = await main();
+process.stdout.write('', () => process.exit(code));
