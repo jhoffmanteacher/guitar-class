@@ -424,7 +424,8 @@ function tqlPlace(feat, tokens, opts){
             [bracketed] line that names a part ([Chorus], [Verso 2], [A]; not [Capo 2], [Tuning], [Chords], [End], nor a
             bracketed sung line such as [oh yeah]), or, after the chart's first chord line, a line of only a part's name
             and numbers ("Chorus", "CORO:", "Verse 2") after a blank line and not under a chord line across that blank.
-            A part marked "N.C.", "a cappella" or "(drums)" is written: the chart says no chord plays there. asWords:
+            A part marked "N.C.", "a cappella" or "(drums)" is written, all its words with it: the chart says no chord
+            plays there. A [Capo 2] or [Tuning] line under a heading does not end its part. asWords:
             true when the part's lines hold its chords in a form the sheet reads as words (tab, "| G | D |", "G - D",
             "G (let ring)"): the page then says how to write them (review 4, R4-3);
      words  two or more lines of three words or more, between gaps, with no chord line, after the chart's first chord
@@ -557,14 +558,17 @@ function tqlSkips(lines, isChord){
     if(l.kind === 'gap'){ endBlock(); return; }
     /* "N.C." and the like: the chart says no chord plays there, so the part and the block are written */
     const nc = (l.kind === 'words' || l.kind === 'head') && TQL_NC_RE.test(l.s);
-    if(l.kind === 'head' && !nc && infoOf(l)){ endBlock(); endPart(); return; }
+    /* [Capo 2], [Tuning], [End]: not a part, and not the end of the one above ("[Intro]" then "[Capo 2]" then its chords) */
+    if(l.kind === 'head' && !nc && infoOf(l)){ endBlock(); return; }
     if(partOf(l, i)){
       endBlock(); endPart();
-      part = { at: i, chords: nc, mark, form: false };
+      part = { at: i, chords: nc, mark, form: false, nc };
       return;
     }
     if(mark && part) part.mark = true;
-    if(!block) block = { at: i, last: i, n: 0, chords: false, nc: 0 };
+    if(nc && part) part.nc = true;
+    /* in a part the chart marks a cappella ("[Bridge - a cappella]", "N.C."), every block of words is written */
+    if(!block) block = { at: i, last: i, n: 0, chords: !!(part && part.nc), nc: 0 };
     block.last = i;
     const form = l.kind === 'words' && !mark && formOf(l.s);
     if(form) take({ line: i + 1, why: 'form', what: cut(l.s), to: i + 1 });
