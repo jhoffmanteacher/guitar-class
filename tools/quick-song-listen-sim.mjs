@@ -324,8 +324,9 @@ function runCases(src){
     ok(!m2.length, `${n('part')} charts with a part that has no chord line ([Chorus] empty or last, [Verse 2] words only, a bare "Chorus" or "CORO", an [Intro] in tab): each found at its heading${m2.length ? ': ✗ ' + m2.join(' | ') : ''}`);
     const m4 = miss('form', /./);
     const notForm = [`[Verse 1]\nG        D\nA B C, easy as 1 2 3\nEm       C\nOh - oh - oh`, `[Verse 1]\nG        D\nD-day is coming\nEm       C\nA - E - I - O - U`,
-      `[Verse 1]\nG        D\nI give you 100 %\nEm       C\nwe ad lib all night long`, `Chords: G D Em C\nTuning: E A D G B E\nC: x32010\n\n[Verse 1]\n${V}`].filter(t => sk(t));
-    ok(!m4.length && !notForm.length, `${n('form')} charts with a line of chords the sheet reads as words ("Intro: G D Em C", "Coro: Am F C G", "| G | D | Em | C |", "G  D  N.C.", "G-D-Em-C"): each found on its line; 4 written charts with "A B C", "Oh - oh - oh", "D-day", "100 %", "we ad lib", "Chords: G D Em C", "Tuning: E A D G B E" not${m4.length ? ': ✗ ' + m4.join(' | ') : ''}${notForm.length ? ': ✗ found ' + notForm.map(t => JSON.stringify(sk(t))).join(' | ') : ''}`);
+      `[Verse 1]\nG        D\nI give you 100 %\nEm       C\nwe ad lib all night long`, `Chords: G D Em C\nTuning: E A D G B E\nC: x32010\n\n[Verse 1]\n${V}`,
+      `My Song\n\nSTRUMMING PATTERN\nMAIN PATTERN 144 bpm\n1 & 2 & 3 & 4 &\n|   A   |\n\nINTRO\nA5   C5\n\n[Verse 1]\n${V}`, `Strum:\n| D D D D |\n\n[Verse 1]\n${V}`].filter(t => sk(t));
+    ok(!m4.length && !notForm.length, `${n('form')} charts with a line of chords the sheet reads as words ("Intro: G D Em C", "Coro: Am F C G", "| G | D | Em | C |", "G  D  N.C.", "G-D-Em-C"): each found on its line; 6 written charts with "A B C", "Oh - oh - oh", "D-day", "100 %", "we ad lib", "Chords: G D Em C", "Tuning: E A D G B E", a strumming box "|   A   |" (the-cure's sheet), "| D D D D |" not${m4.length ? ': ✗ ' + m4.join(' | ') : ''}${notForm.length ? ': ✗ found ' + notForm.map(t => JSON.stringify(sk(t))).join(' | ') : ''}`);
     const m3 = miss('words', /./);
     ok(!m3.length, `${n('words')} chart with a verse written without its chords (no headings): found at its first line${m3.length ? ': ✗ ' + m3.join(' | ') : ''}`);
     const fa = NO_SKIPS.map(t => [t, sk(t)]).filter(([, r]) => r);
@@ -393,6 +394,7 @@ const BREAKS = [
   ['a footer after the last chord line taken for a verse (review 4, R4-2)', ' && block.last < lastChord && heldBy >= 2) take(', ' && heldBy >= 2) take('],
   ['a chord held across a blank line taken for a verse without its chords (review 4, R4-2)', ' && heldBy >= 2) take(', ') take('],
   ['a part whose chords are written as words not told apart (review 4, R4-3)', 'asWords: part.form }', 'asWords: false }'],
+  ['a strumming box taken for chords read as words (review 4, R4-4)', 'return label ? n.size > 0 : sep && n.size >= 2;', 'return label ? n.size > 0 : sep && n.size >= 1;'],
   ['a line of chords read as words not found (review 4, R4-4)', "if(form) take({ line: i + 1, why: 'form'", "if(false) take({ line: i + 1, why: 'form'"],
   ['"%" on a line of its own not a mark (review 4, R4-4)', '    if(/^[\\s|:\\/]*%[\\s|:\\/%]*$/.test(s)) return true;\n', ''],
   ['a title that reads like a mark taken for one (review 4, R4-2)', '&& (i > firstChord || named(l.s));', ';'],
