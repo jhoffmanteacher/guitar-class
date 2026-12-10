@@ -19,7 +19,7 @@
    a piece are two lines, a long piece cut at its comma or evenly, each line's start worked out and in order); a blank
    line at a gap of LY_GAP_SEC or more (a piece's end not trusted past its words), none at a shorter gap; loops (the
    same line again within LY_LOOP_SEC, more than LY_MAX_RUN times in a row, a phrase or one word over and over inside a
-   line) cut, a chorus sung 4 times kept; no chord line, heading or title in any result (the chart's OWN line rules,
+   line) cut, a chorus sung 4 times kept; pieces timed past the recording's end dropped as silence (R6-3); no chord line, heading or title in any result (the chart's OWN line rules,
    app/quicksongs.js qsLines, run over every result; a lyric "A" or "E" alone written small), no character the chart
    refuses (QS_CTRL_RE); the quiet stretches (lyFrames, lySilence, lyTrim: a silent lead-in and tail found in a made-up
    recording, a recording with no sound at all gives nothing to hear); the windows count (lyWindows: the pipeline's own
@@ -141,6 +141,10 @@ function runCases(src){
     const r = shape(P([[0.5, 3.5, 'Ooh, I saw you there'], [7, 10, 'Walking in the rain again'], [21, 24.5, 'I said I love you'], [27, 30, 'Walking in the rain again']]), { silent: s.silent, durSec: sec });
     ok(words(r).join('|') === 'Walking in the rain again|Walking in the rain again' && r.dropped.length === 2 && r.dropped.every(d => d.why === 'silence'),
       'words heard in the silent lead-in and in a silent gap dropped as silence, the sung lines kept: ' + JSON.stringify(whys(r)));
+    /* review 6, R6-3: Whisper times what it makes up in the zero-padded last window past the recording's end */
+    const past = shape(P([[27, 30, 'Walking in the rain again'], [36.6, 38, 'See you'], [41, 43, 'In the next one'], [52, 55, 'I hope you liked it']]), { silent: s.silent, durSec: sec });
+    ok(words(past).join('|') === 'Walking in the rain again' && JSON.stringify(past.dropped.map(d => d.why)) === JSON.stringify(['silence', 'silence', 'silence']),
+      'pieces timed in the silent tail and past the recording\'s end (41 s and 52 s of a 40 s recording) dropped as silence: ' + JSON.stringify(whys(past)));
     const r2 = shape(P([[0.5, 3.5, 'Ooh, I saw you there']]), { durSec: sec });
     ok(words(r2).length === 1, 'without the frames, nothing is dropped for silence');
     const quiet = L.lyTrim(L.lySilence(L.lyFrames(new Float32Array(fs * 3), fs)).silent, 3);
@@ -245,6 +249,7 @@ const BREAKS = [
   ['a Spanish subtitle credit not known', '/\\bamara ?org\\b/, /\\bsubt[ií]tul/', '/\\bamara ?org\\b/'],
   ['a web address not a credit', "if(/https?:|www\\.|\\b[a-z0-9-]+\\.(?:com|net|org|tv|es|mx)\\b|©/i.test(raw)) return 'credit';", ''],
   ['silence not tested', 'return n > 0 && s / n >= 0.8;', 'return false;'],
+  ['frames past the recording\'s end not counted (R6-3)', "for(let f = a; f < b; f++){ n++; s += f < silent.length ? silent[f] : 1; }", "for(let f = a; f < b && f < silent.length; f++){ n++; s += silent[f]; }"],
   ['the lone "Thank you" at the end kept', "while(keep.length && LY_FILLER.has(lyKey(keep[keep.length - 1].text)))", "while(false)"],
   ['a "Thank you" dropped anywhere (not only first or last)', "    keep.push(Object.assign({}, g, { text: lyDeloop(text) }));", "    if(!LY_FILLER.has(lyKey(text))) keep.push(Object.assign({}, g, { text: lyDeloop(text) })); else drop(g, 'filler', text);"],
   ['no limit on a line in a row', 'if(soon || run > LY_MAX_RUN){', 'if(soon){'],

@@ -32,7 +32,7 @@ import { ROOT, C, ok, err, head, TALLY, SHELL_FILES, LYRICS_PAGE_FILES, stripJsC
    The browser side (no request before the press, the policy refusing another origin, the two real tabs together)
    is walked by tools/quick-song-console-shots.mjs with a stand-in engine; the real library under this policy by
    tools/lyrics-engine-proof.mjs. Neither runs here (they need Chrome). */
-const LYRICS_SHAPE_SIM_PIN = 42;   // 2026-12-10, stage 4: first count
+const LYRICS_SHAPE_SIM_PIN = 43;   // 42 -> 43 (2026-12-10, review 6 R6-3, none removed): pieces timed past the recording's end are silence. 42: 2026-12-10, stage 4, first count
 const LYRICS_PAGE_SIM_PIN = 27;    // 2026-12-10, review 6 (R6-1): first count: the engine over a stand-in library (its settings and every option name read against the vendored library's source), the Worker's messages, the page's hand-off (origin, source, target origin, text not HTML)
 const LYRICS_CSP = "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'none'; frame-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://huggingface.co https://*.hf.co https://*.huggingface.co";
 const LYRICS_HOST = 'https://huggingface.co/';

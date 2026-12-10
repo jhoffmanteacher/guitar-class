@@ -20,7 +20,8 @@
                    Amara.org", "Gracias por ver", a web address, a copyright line (lyJunk; research: openai/whisper
                    discussion 679, arXiv 2501.11378, the scraibe list of subtitle credits);
           tag      nothing left once the sound tags are out ("[Music]", "♪");
-          silence  heard where the recording is silent (most of the piece in silent frames);
+          silence  heard where the recording is silent (most of the piece in silent frames, a frame past the
+                   recording's end counted as silent);
           filler   "Thank you", "you", "bye", "gracias"… alone as the FIRST or LAST line (the classic made-up ending);
           loop     the same line again more than LY_MAX_RUN times in a row, or again less than LY_LOOP_SEC after
                    itself (a sung line takes longer); inside a line, the same words over and over are cut to
@@ -239,7 +240,8 @@ function lyShape(segments, opts){
     if(!silent || !silent.length) return false;
     const a = Math.floor(g.start / LY_FRAME_SEC), b = Math.max(a + 1, Math.ceil(g.end / LY_FRAME_SEC));
     let n = 0, s = 0;
-    for(let f = a; f < b && f < silent.length; f++){ n++; s += silent[f]; }
+    /* a frame past the recording's end is silence: Whisper times words it makes up in the zero-padded last window there */
+    for(let f = a; f < b; f++){ n++; s += f < silent.length ? silent[f] : 1; }
     return n > 0 && s / n >= 0.8;
   };
   for(const g of segs){
