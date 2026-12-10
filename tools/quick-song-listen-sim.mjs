@@ -219,7 +219,7 @@ const BREAKS = [
   ['the order not tested (confidence = fit alone)', 'const conf = order * fit;', 'const conf = fit;'],
   ['every placement kept, whatever its confidence', 'ok: c >= TQL_MIN_CONF', 'ok: true'],
   ['repeats in a row all start together', 'times[k++] = Math.round((a + (b - a) * r / n) * 100) / 100;', 'times[k++] = Math.round(a * 100) / 100;'],
-  ['no minimum length for a chord', 'const M = o.minSteps || TQL_MIN_STEPS', 'const M = 1'],
+  ['no minimum length for a chord', ', M = o.minSteps || TQL_MIN_STEPS;', ', M = 1;'],
   ['no silence allowed before the first chord', '    D2[0] = D[0];\n', '    D2[0] = NEG;\n'],
   ['the slash bass ignored', 'return { root, bass: bassPc == null ? root : bassPc, tones };', 'return { root, bass: root, tones };'],
   ['a minor chord heard as major', "if(t === 'm' || t === 'min'){ if(!i) third = 3; }", "if(t === 'm' || t === 'min'){ if(!i) third = 4; }"],

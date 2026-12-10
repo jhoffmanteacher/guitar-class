@@ -1,8 +1,9 @@
-/* quick-song-console-sim.mjs — the console's quick song page (teacher-quicksong.js, quick songs stage 2, 2026-12-09)
-   run against a stub Firestore, with every write checked.
+/* quick-song-console-sim.mjs — the console's quick song page (teacher-quicksong.js, quick songs stage 2, 2026-12-09;
+   and its listening, teacher-quicksong-listen.js, stage 3, 2026-12-10) run against a stub Firestore, with every write
+   checked.
 
      node tools/quick-song-console-sim.mjs            the cases; the last line is "quick-song-console-sim: N cases, M failed"
-     node tools/quick-song-console-sim.mjs --breaks   also broken copies of the page's code (each must turn a case red)
+     node tools/quick-song-console-sim.mjs --breaks   also broken copies of the two parts (each must turn a case red)
 
    The console is tools/sb-world.mjs's: every teacher-*.js part (siteParts('teacher.js'), so this part with the Song
    builder it lives in), app/songfiles.js, app/builtsongs.js, app/quicksongs.js and i18n.js in a Node vm, the page inert
@@ -25,8 +26,17 @@
      song; a transaction that loses a race keeps the other tab's list entry; another tab's change to the published
      song refuses (nothing written) and the page says so. Leaving with changes not published asks (OK and Cancel,
      setTeacherView too); a page never published, left, deletes the copy it uploaded; a published page left keeps the
-     song's recording. A published song's chord times are kept only
-     while its text and recording are the same, and the page says why when they go. Escaping. The reserved
+     song's recording. Escaping.
+   STAGE 3, the chords placed in time (block 15; made-up chord recordings from tools/quick-song-listen-sim.mjs's synth,
+     handed out by the stub decoder for records A and B): worked out after levelling (8 of 8 within 0.5 s, quickSongCheck
+     passes); the live preview is the student's view, timed, marking the chord being played; words changed keep the
+     times, chord names changed drop them at once and place them again by themselves once typing stops (no decode
+     again); Publish carries them, and waits for a placement due; the switch (off: no times written; on again: the same
+     times); a poor match (another song's chart): no times, the switch greyed, one line; a new recording: the switch back
+     on, its own times; a published song whose recording is only stored keeps its times while the chord names are the
+     same, reads the stored copy back ONCE when they change (songFileLoadBytes, stubbed), and says why when it cannot
+     (block 4: signed out; block 15: offline, tried again by the switch); a published song with a recording and no
+     times opens with the switch off; leaving stops a placement due; the switch's line escaped. The reserved
      no-recording id is never written or deleted (a direct tqsDeleteRec('no-recording') too), and no write ever leaves
      builtSongs/, builtSongsMeta/list, songFiles/ (and its pieces) and songFilesUsage/. */
 import { mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -34,12 +44,13 @@ import { join, resolve, dirname } from 'node:path';
 import vm from 'node:vm';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { makeConsole, makeDb, fileOf, SRC, SRC_SEC, LEVELLED, sha, TS, putCopy, mp3Of } from './sb-world.mjs';
+import { makeConsole, makeDb, fileOf, SRC, SRC_SEC, LEVELLED, sha, TS, putCopy, mp3Of, DUR } from './sb-world.mjs';
+import { synth } from './quick-song-listen-sim.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const J = JSON.stringify;
-const PART = 'teacher-quicksong.js';
+const PART = 'teacher-quicksong.js', LISTEN = 'teacher-quicksong-listen.js';
 const ALLOWED = p => /^builtSongs\/sb-[a-z0-9]{8,24}$/.test(p) || p === 'builtSongsMeta/list' || /^songFiles\/[a-z0-9][a-z0-9-]{0,79}(\/pieces\/\d+)?$/.test(p) || /^songFilesUsage\/[^/]+$/.test(p);
 const CHART = '[Verse 1]\r\nG\t\tD   \r\nMade up words for a made up song  \rEm      C\nThe second line of words\n\n\n';
 const CHART_NORM = '[Verse 1]\nG        D\nMade up words for a made up song\nEm      C\nThe second line of words';
@@ -84,7 +95,41 @@ async function newSong(W, title, artist, text){
   type(W, 'title', title); type(W, 'artist', artist); type(W, 'text', text);
   return W.run('tqs.id');
 }
-async function publish(W){ click(W, 'tqs-publish'); await settle(W.C); }
+async function publish(W){ click(W, 'tqs-publish'); await settle(W.C); await listened(W); }
+/* Stage 3: every placement due or in flight run to its end (tqsListenSettle: the page's own, as Publish uses it), and
+   a Publish that waited for one finished. */
+async function listened(W){
+  for(let i = 0; i < 200; i++){
+    await W.run('tqsListenSettle()'); await settle(W.C);
+    if(!W.run('tqs') || (!W.run('tqs.pubWait') && !W.run('tqsListenPending()') && !W.run('sbBusy'))) return;
+    await new Promise(r => setTimeout(r, 5));
+  }
+}
+/* The switch "Mark the chords as the song plays" pressed (sbChange routes it). */
+const markbox = (W, on) => { W.C.box.__ev = { target: { matches: s => s === '[data-tqs-markbox]', checked: on } }; W.run('sbChange(__ev)'); };
+/* Made-up chord recordings for stage 3 (tools/quick-song-listen-sim.mjs's synth): the stub decoder hands them out for
+   records A and B (the source and its levelled copy), each exactly as long as the stub's tone for it, so the stub
+   sbLevel still knows the record. A: G C D Em twice, 1.5 s each; B: the same a second later, 1.375 s each. */
+const PROG = ['G', 'C', 'D', 'Em', 'G', 'C', 'D', 'Em'];
+const MUSIC = { A: { chords: PROG.map(n => [n, 1.5]), lead: 0 }, B: { chords: PROG.map(n => [n, 1.375]), lead: 1 } };
+const TRUTH = k => { let at = MUSIC[k].lead; return MUSIC[k].chords.map(c => { const t = at; at += c[1]; return t; }); };
+const MUSIC_CHART = '[Verse]\nG      C      D      Em\nMade up words for a made up song\nG      C      D      Em\nMore made up words';
+const near = (times, truth) => (times || []).filter((t, i) => i < truth.length && Math.abs(t - truth[i]) <= 0.5).length;
+function music(W){
+  const dec0 = W.C.box.__decode, cnt = { n: 0 }, memo = new Map();
+  const of = { [sha(SRC.A)]: 'A', [sha(LEVELLED.A)]: 'A', [sha(SRC.B)]: 'B', [sha(LEVELLED.B)]: 'B' };
+  W.C.box.__decode = (bytes, fs) => {
+    const h = sha(bytes), k = of[h];
+    if(!k) return dec0(bytes, fs);
+    cnt.n++;
+    if(!memo.has(k + fs)){
+      const s = synth(MUSIC[k].chords, { fs, lead: MUSIC[k].lead, tail: 0, seed: 5 }), x = new Float32Array(Math.round(DUR.get(h) * fs));
+      x.set(s.chans[0].subarray(0, x.length)); memo.set(k + fs, x);
+    }
+    return [memo.get(k + fs)];
+  };
+  return cnt;
+}
 
 /* pdf.js, made up: a file's bytes name its pages; each page is items laid out word by word. */
 function fakePdfjs(pages){
@@ -290,13 +335,20 @@ async function runCases(root){
     W.F.S.set('builtSongsMeta/list', { songs: { [id]: 77 }, updatedAt: TS });
     W.run('sbReadAt = 0'); await W.run('teacherSbLoad()'); await settle(W.C);
     W.run(`sbOpen(${J(id)})`); await settle(W.C);
-    ok(W.run("tqs && tqs.id") === id && J(W.run('tqsDocOf()').song.times) === J(timed.song.times) && !W.run('tqsDirty()') && W.run('tqs.rec.stored'),
-      'a published quick song with times opens on its page: the times kept while the text and the recording are the same');
+    ok(W.run("tqs && tqs.id") === id && J(W.run('tqsDocOf()').song.times) === J(timed.song.times) && !W.run('tqsDirty()') && W.run('tqs.rec.stored') && W.run('tqsListenNow().state') === 'kept' && W.run('tqs.markOn') === true,
+      'a published quick song with times opens on its page: the times kept while the recording and the chord names are the same (the switch on, "kept")');
     type(W, 'title', 'Timed Made Up Again');
-    ok(J(W.run('tqsDocOf()').song.times) === J(timed.song.times), 'the title changed: the times kept');
+    type(W, 'text', 'G   C\nother words\nD   G\nmore words');
+    ok(J(W.run('tqsDocOf()').song.times) === J(timed.song.times) && W.run('tqsListenNow().state') === 'kept' && !W.run('tqs.lisTimer'), 'the title and the words changed, the chord names not: the times kept, nothing to place');
+    /* Stage 3: the chord names changed on a recording that is only stored. The sim is signed out, so the stored copy
+       cannot be read back: no times, and the page says so in one line (stage 2's "timing was removed" line is gone). */
     type(W, 'text', timed.song.text + '\nEm\nan added line');
-    ok(!('times' in W.run('tqsDocOf()').song) && W.run('tqsTimes(tqsDocOf().song.text).gone') === "This song's chord timing was removed because the chart changed." && /This song&#39;s chord timing was removed because the chart changed\.|This song's chord timing was removed because the chart changed\./.test(W.run('tqsPageHtml()')),
-      'the text edited: the times dropped and the one line says why');
+    const due = W.run('tqsListenNow().state'), dueTimes = 'times' in W.run('tqsDocOf()').song, timer = !!W.run('tqs.lisTimer');
+    await listened(W);
+    const failed = W.run('tqsPageHtml()');
+    ok(due === 'due' && !dueTimes && timer && !('times' in W.run('tqsDocOf()').song) && W.run('tqsListenNow().state') === 'fail'
+      && /data-state="fail" role="status">The chords could not be placed in time \(the stored recording could not be read with this sign-in\), so students get the sheet with its recording and no chord marked\.</.test(failed) && !/timing was removed/.test(failed),
+      `the chord names changed on a recording only stored: no times at once (placing due), the stored copy unreadable (signed out): no times, and one line says so`);
     let m = W.mark(); await publish(W);
     ok(sameSet(W.since(m), ['set builtSongs/' + id, 'set builtSongsMeta/list']) && !('times' in doc(W, id).song) && list(W)[id] > 77, 'published without the times, a later edit number than the list\'s');
     type(W, 'text', timed.song.text);
@@ -591,10 +643,11 @@ async function runCases(root){
     W.run('sbReadAt = 0'); await W.run('teacherSbLoad()'); await settle(W.C);
     W.run(`sbOpen(${J(id)})`); await settle(W.C);
     pick(W, 'mp3', fileOf('b.mp3', SRC.B, SRC_SEC.B)); await settle(W.C);
-    const d = W.run('tqsDocOf()');
+    const d = W.run('tqsDocOf()'), dk = W.run('tqsListenNow().key') || '';
     let m = W.mark(); await publish(W);
-    ok(W.run('tqs.rec.audio.id') !== aid && !('times' in d.song) && W.run('tqsTimes(tqsDocOf().song.text).gone') === '' && !('times' in doc(W, id).song) && W.since(m).includes('set builtSongs/' + id),
-      'M8: a new recording on a timed song: its chord times dropped (the doc and the store), so old times never play over the new recording');
+    const sd = doc(W, id).song, nk = W.run('tqsListenNow()');
+    ok(W.run('tqs.rec.audio.id') !== aid && J(d.song.times) !== J(timed.song.times) && dk.includes(sha(LEVELLED.B)) && J(sd.times) !== J(timed.song.times) && J(sd.times || null) === J(nk.times || null) && nk.state !== 'kept' && W.since(m).includes('set builtSongs/' + id),
+      `M8: a new recording on a timed song: the old times never carried (the doc and the store); what is written is the new recording's own placement or none (${nk.state})`);
     /* M35 and M37: the published recording is never handed to delete after an edit, and sbDeleteAudio leaves a copy a listed song plays. */
     W.run('window.__delAsked = []; window.__sda = sbDeleteAudio; sbDeleteAudio = async (a, g) => { __delAsked.push(a); return __sda(a, g); };');
     const cur = W.run('tqs.rec.audio.id');
@@ -633,6 +686,144 @@ async function runCases(root){
     done(W);
   }
 
+  /* 15. Stage 3 (2026-12-10): the chords placed in time by listening (teacher-quicksong-listen.js), on made-up chord
+     recordings: worked out after levelling; the preview and the student's view marked; words changed keep them; chord
+     names changed place them again once typing stops; Publish carries them (and waits for one in flight); the switch;
+     a poor match; a new recording; a recording only stored, read back once; a failed read; leaving. */
+  {
+    const W = await world(root);
+    const dec = music(W), MIN = W.run('TQL_MIN_CONF'), WAIT = W.run('TQS_LISTEN_WAIT');
+    const id = await newSong(W, 'Placed Song', '', MUSIC_CHART);
+    ok(W.run('tqs.markOn') === true && /class="tqs-mark" data-tqs-mark hidden/.test(W.run('tqsPageHtml()')) && !('times' in W.run('tqsDocOf()').song),
+      'a new quick song: the switch on (TQS_MARK_DEFAULT); without a recording its row is not drawn and there are no times');
+    pick(W, 'mp3', fileOf('a.mp3', SRC.A, SRC_SEC.A)); await settle(W.C); await listened(W);
+    const tA = W.run('tqsListenNow()'), dA = W.run('tqsDocOf()'), hA = W.run('tqsPageHtml()'), nA = near(dA.song.times, TRUTH('A'));
+    ok(tA.state === 'ok' && tA.conf >= MIN && nA === 8 && dA.song.times.length === 8 && W.run('quickSongCheck(tqs.id, tqsDocOf()).length') === 0
+      && /<input type="checkbox" data-tqs-markbox checked> Mark the chords as the song plays/.test(hA) && /data-state="ok" role="status">Placed by listening to the recording\. Play the preview: the chord being played is marked\.</.test(hA),
+      `times worked out after levelling: ${nA} of 8 chords within 0.5 s of where they are played (confidence ${tA.conf}, at least ${MIN}); quickSongCheck passes; the switch on and its line`);
+    const pv = W.run('tqsPvBuild()'), view = W.run('qsViewHtml')(pv.act), at = W.run('qsIndexAt');
+    const marked = TRUTH('A').filter((t, k) => at(pv.act.quick.times, t + 0.75) === k).length;
+    ok(J(pv.act.quick.times) === J(dA.song.times) && /data-timed="1"/.test(view) && (view.match(/class="qs-ch qs-seek/g) || []).length === 8 && marked === 8,
+      `the live preview is the student's view, timed: 8 chords to mark, and half way through each chord it is the one marked (${marked} of 8)`);
+    /* words changed, chord names not: nothing placed again */
+    const gen0 = W.run('tqs.lisGen'), dec0 = dec.n;
+    type(W, 'text', MUSIC_CHART.replace('Made up words', 'Other made up words'));
+    ok(W.run('tqsListenNow().state') === 'ok' && J(W.run('tqsDocOf()').song.times) === J(dA.song.times) && !W.run('tqs.lisTimer') && W.run('tqs.lisGen') === gen0,
+      'the words changed, the chord names not: the same times at once, nothing placed again');
+    /* chord names changed: no times until placed again, by itself once typing stops */
+    type(W, 'text', MUSIC_CHART + '\nG\nan added line');
+    const s1 = W.run('tqsListenNow().state'), t1 = 'times' in W.run('tqsDocOf()').song, timer1 = !!W.run('tqs.lisTimer');
+    await new Promise(r => setTimeout(r, WAIT + 200)); await settle(W.C);
+    const fired = W.run('tqs.lisGen') === gen0 + 1;
+    await listened(W);
+    const t2 = W.run('tqsListenNow()');
+    ok(s1 === 'due' && !t1 && timer1 && fired && t2.state === 'ok' && t2.times.length === 9 && J(W.run('tqsDocOf()').song.times) === J(t2.times) && dec.n === dec0,
+      `the chord names changed: no times at once (never the old ones); placed again by itself ${WAIT} ms after typing stops (${t2.times ? t2.times.length : 0} times for 9 chord names), the recording not decoded again`);
+    /* Publish carries the times */
+    type(W, 'text', MUSIC_CHART); await listened(W);
+    let m = W.mark(); await publish(W);
+    const st = doc(W, id), s0 = Object.assign({}, st); delete s0.savedAt;
+    const ex = W.run('quickSongExpand')(id, st);
+    ok(sameSet(W.since(m).filter(p => !/^set songFiles/.test(p)), ['set builtSongs/' + id, 'set builtSongsMeta/list']) && J(st.song.times) === J(dA.song.times) && W.run('quickSongCheck')(id, s0).length === 0
+      && J(ex.activity.quick.times) === J(st.song.times) && /data-timed="1"/.test(W.run('qsViewHtml')(ex.activity)),
+      'Publish carries the times: the stored song has them, passes quickSongCheck, and the student\'s view of it is timed');
+    ok(W.run('tqsListenNow().state') === 'kept' && !W.run('tqsDirty()'), 'after Publish: the published times, kept; nothing unsaved');
+    /* the switch */
+    markbox(W, false); await settle(W.C);
+    const hOff = W.run('tqsPageHtml()');
+    ok(!('times' in W.run('tqsDocOf()').song) && W.run('tqsDirty()') && /data-state="off" role="status">Off: students get the sheet with its recording and no chord marked\./.test(hOff) && /data-tqs-markbox>/.test(hOff),
+      'the switch off: no times in the doc, the page changed, and the line says what students get');
+    m = W.mark(); await publish(W);
+    ok(sameSet(W.since(m), ['set builtSongs/' + id, 'set builtSongsMeta/list']) && !('times' in doc(W, id).song), 'Publish with the switch off writes the song with no times');
+    markbox(W, true); await settle(W.C); await listened(W);
+    ok(J(W.run('tqsDocOf()').song.times) === J(dA.song.times) && W.run('tqsListenNow().state') === 'ok' && dec.n === dec0, 'the switch on again: the same times, from the features this tab made (nothing decoded again)');
+    /* Publish pressed while a placement is due: it waits, then writes the times for the chart it publishes */
+    const TW = MUSIC_CHART + '\nEm\nthe last line';
+    type(W, 'text', TW);
+    m = W.mark(); click(W, 'tqs-publish');
+    const waiting = W.run('tqs.pubWait') === true && /Wait: the chords are being placed in time; then it publishes\./.test(W.run('tqsPageHtml()'));
+    await settle(W.C); await listened(W);
+    const tw = W.run('tqsListenNow()'), sw = doc(W, id).song;
+    ok(waiting && sw.text === TW && tw.state === 'kept' && Array.isArray(sw.times) && sw.times.length === 9 && J(sw.times) === J(W.run('tqsDocOf()').song.times) && sameSet(W.since(m), ['set builtSongs/' + id, 'set builtSongsMeta/list']),
+      `Publish pressed before the new chord names were placed: it waits ("Wait: …"), then writes the times placed for the chart it publishes (${sw.times ? sw.times.length : 0} of 9)`);
+    /* a poor match: another song's chart on this recording */
+    type(W, 'text', '[Verse]\nBb     Eb     F      Dm\nMade up words\nBb     Eb     F      Dm\nMore made up words');
+    await listened(W);
+    const low = W.run('tqsListenNow()'), hLow = W.run('tqsPageHtml()');
+    ok(low.state === 'low' && low.conf < MIN && !('times' in W.run('tqsDocOf()').song) && /data-tqs-markbox disabled>/.test(hLow)
+      && /data-state="low" role="status">The recording and the chart do not line up well enough to mark the chords, so students get the sheet with its recording and no chord marked\.</.test(hLow),
+      `another song's chart (Bb Eb F Dm) on this recording: confidence ${low.conf}, under ${MIN}: no times, the switch greyed, one line says so`);
+    m = W.mark(); await publish(W);
+    ok(sameSet(W.since(m), ['set builtSongs/' + id, 'set builtSongsMeta/list']) && !('times' in doc(W, id).song) && doc(W, id).audio.sha256 === sha(LEVELLED.A),
+      'Publish with a poor match: the song with its recording and no times');
+    /* a new recording: the switch back on, its own times */
+    type(W, 'text', MUSIC_CHART); await listened(W);
+    markbox(W, false); await settle(W.C);
+    pick(W, 'mp3', fileOf('b.mp3', SRC.B, SRC_SEC.B)); await settle(W.C);
+    const kB = W.run('tqsListenNow().key') || '', onB = W.run('tqs.markOn');
+    await listened(W);
+    const tB = W.run('tqsListenNow()'), nB = near(tB.times, TRUTH('B')), idB = id + '-' + sha(LEVELLED.B).slice(0, 8);
+    ok(onB === true && kB.includes(sha(LEVELLED.B)) && tB.state === 'ok' && nB === 8 && tB.times[0] >= 0.75 && J(tB.times) !== J(dA.song.times),
+      `a new recording (the switch was off): the switch back on, and the new recording's own times (${nB} of 8 within 0.5 s; first chord at ${tB.times && tB.times[0]} s, not the old recording's)`);
+    m = W.mark(); await publish(W);
+    ok(doc(W, id).audio.id === idB && J(doc(W, id).song.times) === J(tB.times) && !W.F.S.has('songFiles/' + id + '-' + sha(LEVELLED.A).slice(0, 8)), 'Publish: the new recording and its times; the old copy deleted after');
+    /* opened again: the recording only stored. Words changed: kept, nothing read. Chord names changed: the stored copy
+       read back ONCE (the preview's own loader), then every later change placed from it. */
+    const stored = { [idB]: LEVELLED.B };
+    W.C.box.__stored = fid => { if(!stored[fid]) throw { code: 'notready' }; return stored[fid].slice(); };
+    W.run('window.__loads = 0; window.__sflb = songFileLoadBytes; songFileLoadBytes = async fid => { __loads++; return __stored(fid); };');
+    W.run(`tqsDrop(); sbSel = null; sbOpen(${J(id)})`); await settle(W.C);
+    type(W, 'text', MUSIC_CHART.replace('More made up words', 'More words, made up'));
+    const keptS = W.run('tqs.rec.stored') && !W.run('tqs.rec.bytes') && W.run('tqsListenNow().state') === 'kept' && !W.run('tqs.lisTimer');
+    type(W, 'text', MUSIC_CHART + '\nG\nan added line'); await listened(W);
+    const r1 = W.run('tqsListenNow()'), l1 = W.run('__loads');
+    type(W, 'text', MUSIC_CHART + '\nEm\nthe last line'); await listened(W);
+    const r2 = W.run('tqsListenNow()'), l2 = W.run('__loads');
+    ok(keptS && r1.state === 'ok' && r1.times.length === 9 && l1 === 1 && r2.state === 'ok' && r2.times.length === 9 && l2 === 1,
+      `a published song opened again (its recording only stored): words changed keep the times, nothing read (${keptS}); chord names changed: the stored copy read back once (${l2} read for 2 changes), placed (${r1.state}, ${r2.state})`);
+    /* a failed read: no times, the one line names why; the switch turned off and on tries again */
+    W.C.box.__stored = () => { throw { code: 'offline' }; };
+    W.run(`tqsDrop(); sbSel = null; sbOpen(${J(id)})`); await settle(W.C);
+    type(W, 'text', MUSIC_CHART + '\nC\nanother line'); await listened(W);
+    const f1 = W.run('tqsListenNow()'), hF = W.run('tqsPageHtml()'), lf = W.run('__loads');
+    markbox(W, false); markbox(W, true); await listened(W);
+    ok(f1.state === 'fail' && !('times' in W.run('tqsDocOf()').song) && /data-state="fail" role="status">The chords could not be placed in time \(this computer is offline\), so students get the sheet with its recording and no chord marked\.</.test(hF) && W.run('__loads') === lf + 1,
+      `the stored copy could not be read: no times, the line says why; the switch off and on tries again (${W.run('__loads') - lf} more read)`);
+    W.C.box.__stored = () => { throw { why: '<b>made up</b> & "x"' }; };
+    W.run(`tqsDrop(); sbSel = null; sbOpen(${J(id)})`); await settle(W.C);
+    type(W, 'text', MUSIC_CHART + '\nD\nyet another line'); await listened(W);
+    const hE = W.run('tqsPageHtml()');
+    ok(!/<b>made up/.test(hE) && hE.includes('(&lt;b&gt;made up&lt;/b&gt; &amp; "x")'), 'the switch\'s line escaped where it is drawn (a reason with markup in it)');
+    /* a published song with a recording and no times (switched off, a poor match, or published before stage 3): it
+       opens with the switch off and reads nothing; on, it reads the stored copy once and places the chords */
+    const nid = 'sb-notimesong001', naid = nid + '-' + sha(LEVELLED.A).slice(0, 8);
+    putCopy(W.F, naid, LEVELLED.A, SRC_SEC.A); stored[naid] = LEVELLED.A;
+    W.C.box.__stored = fid => { if(!stored[fid]) throw { code: 'notready' }; return stored[fid].slice(); };
+    W.F.S.set('builtSongs/' + nid, { v: 1, title: 'No Times Yet', artist: '', audio: { id: naid, bytes: LEVELLED.A.length, sha256: sha(LEVELLED.A), durationSec: SRC_SEC.A, centsOff: 0 }, song: { kind: 'sheet', text: MUSIC_CHART }, savedAt: TS });
+    W.F.S.set('builtSongsMeta/list', { songs: Object.assign({}, list(W), { [nid]: 9 }), updatedAt: TS });
+    W.run(`tqsDrop(); sbSel = null; sbReadAt = 0`); await W.run('teacherSbLoad()'); await settle(W.C);
+    W.run(`sbOpen(${J(nid)})`); await settle(W.C); await listened(W);
+    const l3 = W.run('__loads'), offStart = W.run('tqs.markOn') === false && W.run('tqsListenNow().state') === 'off' && !W.run('tqsDirty()');
+    markbox(W, true); await settle(W.C); await listened(W);
+    const tn = W.run('tqsListenNow()');
+    m = W.mark(); await publish(W);
+    ok(offStart && l3 === W.run('__loads') - 1 && tn.state === 'ok' && near(tn.times, TRUTH('A')) === 8 && J(doc(W, nid).song.times) === J(tn.times) && sameSet(W.since(m), ['set builtSongs/' + nid, 'set builtSongsMeta/list']),
+      `a published song with a recording and no times opens with the switch off (${offStart}), reading nothing; on: the stored copy read once, the chords placed (${near(tn.times, TRUTH('A'))} of 8), and Publish writes them`);
+    /* leaving with a placement due: the timer stopped with the page */
+    type(W, 'text', MUSIC_CHART + '\nG\nan added line');
+    W.run('window.__old = tqs; window.__oldLis = tqs.lis');
+    const due0 = !!W.run('__old.lisTimer'), l4 = W.run('__loads');
+    W.C.box.confirmAnswer = true; W.run("setTeacherView('songs')"); await settle(W.C);
+    const cleared = W.run('tqs') === null && !W.run('__old.lisTimer');
+    await new Promise(r => setTimeout(r, WAIT + 100)); await settle(W.C);
+    ok(due0 && cleared && W.run('__old.lis === __oldLis') && W.run('__loads') === l4, `leaving the page with a placement due: its timer stopped with it (${cleared}), nothing read or placed after`);
+    W.run("teacherView = 'songbuilder'; songFileLoadBytes = window.__sflb;");
+    /* stage 2's line about removed timing is gone from both parts */
+    const srcs = [PART, LISTEN].map(f => readFileSync(join(root, f), 'utf8')).join('\n');
+    ok(!/timing was removed|TQS_TIMES_TEXT|function tqsTimes\b/.test(srcs), 'stage 2\'s "the chord timing was removed" line and tqsTimes are gone');
+    done(W);
+  }
+
   /* Over every write of every case: only the allowed paths, never the reserved id. */
   const bad = allWrites.filter(w => !ALLOWED(w.path)).map(w => w.path), rsv = allWrites.filter(w => /no-recording/.test(w.path));
   ok(!bad.length && allWrites.length > 0, `every write (${allWrites.length}) is on builtSongs/, builtSongsMeta/list, songFiles/ or songFilesUsage/${bad.length ? ': ✗ ' + bad.slice(0, 3).join(', ') : ''}`);
@@ -662,7 +853,6 @@ async function main(){
   if(args.includes('--breaks')){
     const BREAKS = [
       ['the reserved id deleted like a file', 'if(typeof id !== \'string\' || !id || id === QS_NO_REC.id) return;', 'if(typeof id !== \'string\' || !id) return;'],
-      ['the times kept over an edited chart', 'if(text === bs.text && sameRec) return', 'if(sameRec) return'],
       ['the stored song not compared in the transaction', 'if(me.listed ? !(onList && now && sbCanon(now) === me.base) : (onList || now))', 'if(false)'],
       ['line ends kept as typed', ".replace(/\\r\\n?/g, '\\n')", ''],
       ['leaving without asking', 'if(!confirm(msg)) return false;', ''],
@@ -672,12 +862,25 @@ async function main(){
       ['the recording uploaded after the song', "    /* 2. The song and the list, together. */", "    await new Promise(r => setTimeout(r, 0));\n    /* 2. The song and the list, together. */"],
       ['the title drawn unescaped', '<span data-tqs-head>${escHtml(doc.title || \'New quick song\')}</span>', '<span data-tqs-head>${doc.title || \'New quick song\'}</span>'],
       ['the list without a new edit number', '      songs[id] = ver;\n', ''],
+      /* stage 3 (the page's side of the listening, and its calls in the page) */
+      ['Publish without waiting for the placement', '  if(tqsListenPending()){\n    me.pubWait = true;', '  if(false){\n    me.pubWait = true;'],
+      ['a new recording keeps the switch off', 'me.markOn = TQS_MARK_DEFAULT; me.lis = null;', 'me.lis = null;'],
+      ['a chart change not placed again unless the page is drawn', "  if(!tqs) return;\n  /* A chart or recording changed: its chords placed again once typing stops (whether or not the page is drawn). */\n  tqsListenSoon();\n", "  if(!tqs) return;\n"],
+      ['the published times kept over changed chord names', "\n    && tqsListenKey(b.audio, tqsListenTokens(b.song.text)) === key) return", ") return", LISTEN],
+      ['the switch ignored', "  if(!tqs.markOn) return { times: null, state: 'off', key };\n", '', LISTEN],
+      ['a poor match kept', 'l.res.ok && l.times ?', 'l.times ?', LISTEN],
+      ['the timer left running when the page is let go', '  clearTimeout(s.lisTimer); s.lisTimer = 0;\n  s.lisGen++;', '  s.lisGen++;', LISTEN],
+      ['the features made again for every chart change', '  if(rec && rec.feat && rec.feat.sha === audio.sha256) return Promise.resolve(rec.feat);\n', '', LISTEN],
+      ['the switch line drawn unescaped', '${escHtml(tqsMarkLine(m))}', '${tqsMarkLine(m)}', LISTEN],
+      ['a published song without times opens with the switch on', 'function tqsListenMarkOf(doc){ return qsIsNoRec(doc.audio) || !!(doc.song && Array.isArray(doc.song.times)); }', 'function tqsListenMarkOf(doc){ return true; }', LISTEN],
+      ['a failed read not tried again when the switch is turned on', "  if(on && tqs.lis && tqs.lis.state === 'fail') tqs.lis = null;\n", '', LISTEN],
+      ['the stored copy read back for every chart change', '    if(me.rec === rec && rec) rec.feat = feat;\n', '', LISTEN],
     ];
-    const src = readFileSync(join(ROOT, PART), 'utf8');
-    console.log('\n== broken copies of ' + PART + ' (each must turn at least one case red)');
-    for(const [name, from, to] of BREAKS){
+    console.log('\n== broken copies of ' + PART + ' and ' + LISTEN + ' (each must turn at least one case red)');
+    for(const [name, from, to, file = PART] of BREAKS){
+      const src = readFileSync(join(ROOT, file), 'utf8');
       const n = src.split(from).length - 1;
-      if(n !== 1){ console.log(`  ✗ ${name}: its text is in ${PART} ${n} times (must be once)`); missed++; continue; }
+      if(n !== 1){ console.log(`  ✗ ${name}: its text is in ${file} ${n} times (must be once)`); missed++; continue; }
       if(name === 'the recording uploaded after the song'){
         /* this one moves the upload: the block that uploads goes after the transaction */
         const a = src.indexOf('    /* 1. The recording, before the song names it.'), b = src.indexOf(from), c = src.indexOf("    step = 'done';");
@@ -689,7 +892,7 @@ async function main(){
         if(red) console.log(`  ✓ caught: ${name} — ${red.name.slice(0, 90)}`); else { console.log(`  ✗ NOT caught: ${name}`); missed++; }
         continue;
       }
-      const dir = brokenRoot(PART, from, to);
+      const dir = brokenRoot(file, from, to);
       let red = null;
       try { red = (await runCases(dir)).find(r => !r.ok); } catch(e){ red = { name: 'threw: ' + String(e && e.message || e).slice(0, 80) }; }
       rmSync(dir, { recursive: true, force: true });
