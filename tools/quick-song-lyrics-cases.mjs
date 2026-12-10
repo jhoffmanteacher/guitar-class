@@ -15,7 +15,8 @@
    status line follows the tab's, escaped; the words into an EMPTY box at once, with each line's start second kept in
    page state only (never in the doc); the lines the tab left out listed under the result (escaped, timed, with why;
    also when no words were heard; a list that is not clean read bounded: review 6, R6-2); a box with text: a question naming its line count and first line, then "in
-   place of", "under them" (the line where the words begin kept) or "nowhere"; no words heard: said, the box left; words
+   place of", "under them" (the line where the words begin kept) or "nowhere"; typed in while it shows, the question
+   asked again with the new count, never acted on (review 6, R6-4); no words heard: said, the box left; words
    the chart refuses (a hidden character): refused; the tab's error line shown, escaped; the language chosen (Spanish)
    goes with the job, an unknown value is Auto; Cancel, leaving the page, another mp3 and the recording removed each
    tell the tab to stop (cancel, with the job's id) and drop the result (a late 'done' changes nothing); a pop-up
@@ -127,6 +128,21 @@ export async function lyricsCases(x){
     const at = W.run('tqs.wordsAt');
     ok(W.run('tqs.text') === CHART + '\n\n' + WORDS_EN.text && at.line === 6 && W.run('tqs.text').split('\n')[at.line] === WORDS_EN.lines[0].text && at.lang === 'es' && /, under what was there \(heard in Spanish\)/.test(L.html()),
       '"Under them": the words after a blank line under the chart, the box line where they begin (index 6) kept with their starts');
+    /* review 6, R6-4: lines typed while the question shows are never lost to a stale count */
+    type(W, 'text', CHART);
+    id = await L.start();
+    L.deliver(Object.assign({ gc: 'lyrics', type: 'done', id, lang: 'en' }, WORDS_EN)); await settle(W.C);
+    const MORE = CHART + '\nC      G\nA third line typed later\nTyped while it asked';
+    type(W, 'text', MORE);
+    click(W, 'tqs-words-replace'); await settle(W.C);
+    const again = L.html();
+    ok(W.run('tqs.text') === MORE && L.st() === 'ask' && /The chart box changed since the question was asked/.test(again) && /The chart box already has 8 lines<\/b>/.test(again) && /In place of the box's 8 lines/.test(again),
+      `the box typed in after the question showed (5 lines, then 8): "In place of" replaces nothing, the question asked again with 8 lines (${W.run('tqs.text').split('\n').length} lines in the box)`);
+    type(W, 'text', MORE + '\nOne more');
+    click(W, 'tqs-words-under'); await settle(W.C);
+    ok(W.run('tqs.text') === MORE + '\nOne more' && L.st() === 'ask' && /already has 9 lines/.test(L.html()), '"Under them" after more typing: asked again too (9 lines), the box as typed');
+    click(W, 'tqs-words-replace'); await settle(W.C);
+    ok(W.run('tqs.text') === WORDS_EN.text && L.st() === 'done', 'asked again and answered on the box as it is: "In place of" replaces the 9 lines it named');
     type(W, 'text', CHART);
     id = await L.start();
     L.deliver(Object.assign({ gc: 'lyrics', type: 'done', id, lang: 'en' }, WORDS_EN)); await settle(W.C);
@@ -255,6 +271,7 @@ export const LYRICS_BREAKS = [
   ['the words: the stored copy not read', '  if(rec.bytes) return rec.bytes;\n', '  return rec.bytes;\n', P],
   ['the words: another mp3 does not stop them', '  tqsWordsStop(me);\n  sbBusy = \'level\';', '  sbBusy = \'level\';', Q],
   ['the words: leaving the page does not stop them', '  tqsWordsStop(s);\n  tqs = null;', '  tqs = null;', Q],
+  ['the words: an answer acted on a box changed under the question (R6-4)', "&& String(tqs.text) !== w.askedOn){", "&& false){"],
   ['the words: the left-out lines not listed (R6-2)', "    + (w && w.dropped && w.dropped.length && (w.state === 'ask' || w.state === 'done') ? tqsWordsLeftHtml(w.dropped) : '')\n", '', P],
   ['the words: a left-out line not escaped (R6-2)', '“${escHtml(d.text)}”', '“${d.text}”', P],
   ['the words: the left-out list not bounded (R6-2)', 'm.dropped.slice(0, TQS_WORDS_LEFT_MAX)', 'm.dropped', P],

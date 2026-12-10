@@ -53,8 +53,11 @@ function tqsWordsHtml(){
     + `<div class="sb-hint">The recording stays on this computer; only the model is downloaded (about 1.6 GB, the first time). It works in a new tab.</div>`
     + `</div>`;
 }
-/* The question when the box has text: what would be replaced, said with its line count and first line. */
+/* The question when the box has text: what would be replaced, said with its line count and first line. The box's text
+   it was drawn over is kept (w.askedOn): an answer to a question the box has changed under is not acted on (review 6,
+   R6-4: typing goes on while it shows, and "In place of the box's 2 lines" must never replace 5). */
 function tqsWordsAskHtml(w){
+  w.askedOn = String(tqs.text);
   const lines = String(tqs.text).replace(/\s+$/, '').split('\n'), first = (lines.find(l => l.trim()) || '').trim();
   const n = lines.length, m = w.result.lines.filter(l => l.text).length, s = k => k === 1 ? '' : 's';
   return `<div class="sb-flag" data-tqs-wordsask><span class="fi">?</span><div class="sb-flag-body"><b>${m} line${s(m)} of words heard. The chart box already has ${n} line${s(n)}</b> (it starts “${escHtml(first.length > 60 ? first.slice(0, 60) + '…' : first)}”). Where do the words go?`
@@ -88,6 +91,11 @@ function tqsWordsAct(act){
   const w = tqs && tqs.words;
   if(act === 'tqs-words-cancel'){ if(w && (w.state === 'open' || w.state === 'run')){ tqsWordsStop(tqs); tqs.words = { id: '', state: 'stopped', line: 'Stopped.' }; tqsWordsShow(); } return true; }
   if(!w || w.state !== 'ask') return true;
+  if((act === 'tqs-words-replace' || act === 'tqs-words-under') && String(tqs.text) !== w.askedOn){
+    w.line = 'The chart box changed since the question was asked: here it is again, for the box as it is now.';
+    tqsWordsShow();
+    return true;
+  }
   if(act === 'tqs-words-replace') tqsWordsFill(tqs, w, 'replace');
   else if(act === 'tqs-words-under') tqsWordsFill(tqs, w, 'under');
   else if(act === 'tqs-words-keep'){ w.state = 'done'; w.line = 'The box is as it was. The words are still in the words tab, to copy.'; w.result = null; tqsWordsShow(); }
@@ -182,6 +190,7 @@ function tqsWordsMessage(e){
   const n = lines.filter(l => l.text).length;
   w.result = { text, lines, lang: m.lang === 'es' ? 'es' : 'en' };
   if(!n){ w.result = null; tqsWordsEnd(me, w, 'done', 'No words were heard (an instrumental, or the words too buried in the music). Nothing was put in the box.'); return; }
+  w.askedOn = String(me.text);
   tqsWordsEnd(me, w, 'ask', '');
   if(!String(me.text).trim()) tqsWordsFill(me, w, 'replace');
 }
