@@ -1,0 +1,370 @@
+/* ── Quick song: placing the chords in time by listening (stage 3 of quick songs, 2026-12-10) ─────────────────────────
+   Jonathan, 2026-12-09: "let's auto place chords too. i think they just need to be good enough." The quick song page
+   (teacher-quicksong.js) listens to its levelled recording and works out song.times by itself: one second of the
+   recording per chord name of the chart, in reading order (the format app/quicksongs.js reads; quickSongCheck checks
+   it). No tapping, no bars, no beats: the student's sheet marks the chord being played.
+
+   THE METHOD (tools/quick-song-listen-report.mjs measures it on the site's public tracks against their cards; the
+   research it ports is test2-no-beat-grid.py, 2026-12-09):
+     1. FEATURES (tqlFeatJob, once per recording): the levelled audio made mono and taken down to about 11 kHz (a
+        triangle filter whose nulls sit on the new rate's multiples, then every d-th sample); a 4096-point FFT every
+        512 samples (Hann); each semitone C2..B5 the weighted mean of the power of the bins nearest it; log1p(1000 x
+        the frame's peak share); the four octaves summed into 12 notes; the frames averaged into ONE 12-note vector
+        every TQL_STEP (0.25 s). Pure and run in chunks (the page stays responsive): a 6-minute song is about 7,750
+        FFTs.
+     2. PLACEMENT (tqlPlace, on every chart change: milliseconds): the chart's chord names IN ORDER (repeats in a row
+        merged into one stretch), each a 12-note template (tqlTemplate: its notes, their 3rd and 5th harmonics, the bass
+        note); dynamic programming over the 0.25 s grid: silence allowed before the first chord and after the last,
+        every chord at least TQL_MIN_STEPS steps (0.5 s), the order never changed. A merged stretch is shared evenly by
+        the chord names it stands for, so `times` has one start per chord name, strictly increasing.
+     3. CONFIDENCE (tqlPlace's conf, 0..1) = ORDER x FIT:
+          order = (placed - shuffled) / (free - shuffled)   how much of the gap between the chart's chords in SHUFFLED
+                                                            orders (TQL_SHUFFLES of them, the same every run) and a free
+                                                            fit (each 0.25 s its best chord of the chart) the chart's
+                                                            real order closes;
+          fit   = free / any                                how much of a fit by ANY chord (36 major, minor and power
+                                                            chords) the chart's own chords reach.
+        Under TQL_MIN_CONF the song publishes without times (a still sheet with its recording) and the page says so in
+        one line. Measured 2026-12-10 (tools/quick-song-listen-report.mjs, the eight public tracks): right charts 0.415
+        to 0.931, every other song's chart 0.000 to 0.264 (56 of 56 below 0.33); a chart without its intro 0.382 to
+        0.866 and one without a repeat 0.411 to 0.792, still placing 59% to 98% of the song right, so they keep their
+        times. TQL_MIN_CONF sits between the two groups. tools/quick-song-listen-sim.mjs proves it on synthesized sound.
+   Everything above is PURE (arrays in, arrays out; no DOM, no site globals, no clock): the Node tools run this file
+   as it is. Nothing here touches the microphone, any coach-*.js, tuner.js or trainer-*.js.
+
+   THE PAGE (below "The page's side"): the page asks tqsListenTimes() for the times of the doc it shows. They exist
+   only for the EXACT chord names of the chart and the exact recording (sha256) they were placed for, so a changed text
+   or recording never carries old times. Features come from the levelled copy decoded in this tab (tqsPickMp3), or,
+   for a published song whose recording is only stored, from the stored copy read back once (songFileLoadBytes: the
+   preview's own loader, one song download) when the chord names change or the switch is turned on. One switch, "Mark
+   the chords as the song plays", on by default; off, Publish writes no times. Publish waits for a placement in
+   flight. Console text is English only. */
+const TQL_STEP = 0.25;                 // seconds per 12-note vector (the grid the chords are placed on)
+const TQL_MIN_STEPS = 2;               // a chord lasts at least this many steps (0.5 s)
+const TQL_RATE = 11025;                // about the rate the audio is analysed at (fs / d, d a whole number)
+const TQL_NFFT = 4096, TQL_HOP = 512;  // 2.7 Hz bins at 11,025 Hz; a frame every 46 ms
+const TQL_LO = 36, TQL_HI = 84;        // C2 .. B5 (MIDI), whole octaves: column 0 is C
+const TQL_SHUFFLES = 16;               // shuffled orders the confidence compares with
+const TQL_MAX_CELLS = 30e6;            // states x steps the placement may take (a 6-minute song: about 10,000 chord names)
+const TQL_MIN_CONF = 0.33;             // under this, no times: between other songs' charts (at most 0.264) and right ones (at least 0.415), 2026-12-10
+const TQL_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+/* Any chord, for the confidence's fit: the 12 major, 12 minor and 12 power chords. */
+const TQL_ANY = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'].flatMap(r => [r, r + 'm', r + '5']);
+
+/* ── Chord names (anything QS_CHORD_RE accepts) → pitch classes. Never throws: an unknown tail is the triad. ── */
+function tqlNote(s){
+  const m = /^([A-G])(#|b)?/.exec(s || '');
+  if(!m) return null;
+  return (TQL_PC[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? 11 : 0)) % 12;
+}
+/* { root, bass, tones: [[interval, weight]] } or null when the name has no root. */
+function tqlParse(name){
+  const s = String(name || '');
+  const root = tqlNote(s);
+  if(root == null) return null;
+  const head = /^[A-G](#|b)?/.exec(s)[0];
+  const slash = s.indexOf('/', head.length);
+  const q = slash >= 0 ? s.slice(head.length, slash) : s.slice(head.length);
+  const bassPc = slash >= 0 ? tqlNote(s.slice(slash + 1)) : null;
+  const toks = q.match(/maj|min|dim|aug|sus|add|m|\+|°|ø|[0-9]+|./g) || [];
+  let third = 4, fifth = 7, power = false, maj7 = false, dim = false;
+  const extra = [];
+  const seventh = () => (dim && !maj7 ? 9 : maj7 ? 11 : 10);
+  for(let i = 0; i < toks.length; i++){
+    const t = toks[i], next = toks[i + 1], num = /^[0-9]+$/.test(next || '') ? Number(next) : null;
+    if(t === 'm' || t === 'min'){ if(!i) third = 3; }
+    else if(t === 'maj'){ maj7 = true; }
+    else if(t === 'dim' || t === '°'){ third = 3; fifth = 6; dim = true; }
+    else if(t === 'ø'){ third = 3; fifth = 6; extra.push(10); }
+    else if(t === 'aug' || t === '+'){ fifth = 8; }
+    else if(t === 'sus'){ third = null; extra.push(num === 2 ? 2 : 5); if(num != null) i++; }
+    else if(t === 'add'){ if(num != null){ extra.push(num === 9 || num === 2 ? 2 : num === 11 || num === 4 ? 5 : num === 13 || num === 6 ? 9 : 2); i++; } }
+    else if(/^[0-9]+$/.test(t)){
+      const n = Number(t);
+      if(n === 5 && !i && toks.length === 1){ power = true; third = null; }
+      else if(n === 6) extra.push(9);
+      else if(n === 7) extra.push(seventh());
+      else if(n === 9) extra.push(seventh(), 2);
+      else if(n === 11) extra.push(seventh(), 5);
+      else if(n === 13) extra.push(seventh(), 9);
+      else if(n === 2) extra.push(2);
+      else if(n === 4){ third = null; extra.push(5); }
+    }
+  }
+  /* "maj" alone (Cmaj) is the major triad; with a number its seventh is 11 (pushed above through seventh()). */
+  if(maj7 && !toks.some(x => /^[0-9]+$/.test(x))) maj7 = false;
+  const tones = [[0, 1]];
+  if(third != null) tones.push([third, 1]);
+  tones.push([fifth, 1]);
+  if(!power) extra.forEach(iv => { if(!tones.some(x => x[0] === iv)) tones.push([iv, 0.7]); });
+  return { root, bass: bassPc == null ? root : bassPc, tones };
+}
+/* The 12-note template of a chord name (unit length; null without a root): each note with its 3rd harmonic (a fifth
+   up) and 5th (a third up), and the bass, which usually plays the root (the slash note when there is one). */
+function tqlTemplate(name){
+  const p = tqlParse(name);
+  if(!p) return null;
+  const t = new Float64Array(12);
+  for(const [iv, w] of p.tones){
+    const pc = p.root + iv;
+    t[pc % 12] += w; t[(pc + 7) % 12] += 0.35 * w; t[(pc + 4) % 12] += 0.15 * w;
+  }
+  t[p.bass] += 0.4;
+  let n = 0;
+  for(let i = 0; i < 12; i++) n += t[i] * t[i];
+  n = Math.sqrt(n) || 1;
+  for(let i = 0; i < 12; i++) t[i] /= n;
+  return t;
+}
+
+/* ── Features: a recording's 12-note vector every TQL_STEP. A job run in pieces (run(frames) → true when done). ── */
+const tqlTables = new Map();
+function tqlTablesFor(rate, nfft){
+  const key = rate + '/' + nfft;
+  if(tqlTables.has(key)) return tqlTables.get(key);
+  const half = nfft >> 1;
+  const cos = new Float64Array(half), sin = new Float64Array(half);
+  for(let i = 0; i < half; i++){ cos[i] = Math.cos(-2 * Math.PI * i / nfft); sin[i] = Math.sin(-2 * Math.PI * i / nfft); }
+  const rev = new Uint32Array(nfft);
+  for(let i = 1, j = 0; i < nfft; i++){
+    let bit = nfft >> 1;
+    for(; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit; rev[i] = j;
+  }
+  const win = new Float64Array(nfft);
+  for(let i = 0; i < nfft; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (nfft - 1));
+  /* Each bin's nearest semitone (TQL_LO..TQL_HI-1) and its weight: (1 - 2 x the distance)^2, each semitone's weights
+     summing to 1 (a weighted MEAN of its bins). */
+  const bins = [], notes = [], wts = [], sums = new Float64Array(TQL_HI - TQL_LO);
+  for(let k = 1; k <= half; k++){
+    const f = k * rate / nfft, midi = 69 + 12 * Math.log2(f / 440), note = Math.round(midi);
+    if(note < TQL_LO || note >= TQL_HI) continue;
+    const near = Math.max(0, 1 - 2 * Math.abs(midi - note)) ** 2;
+    if(!(near > 0)) continue;
+    bins.push(k); notes.push(note - TQL_LO); wts.push(near); sums[note - TQL_LO] += near;
+  }
+  const w = Float64Array.from(wts, (x, i) => x / sums[notes[i]]);
+  const out = { cos, sin, rev, win, bins: Int32Array.from(bins), notes: Int32Array.from(notes), w };
+  tqlTables.set(key, out);
+  return out;
+}
+function tqlFft(re, im, T){
+  const n = re.length;
+  for(let i = 1; i < n; i++){ const j = T.rev[i]; if(i < j){ let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for(let len = 2; len <= n; len <<= 1){
+    const half = len >> 1, step = n / len;
+    for(let i = 0; i < n; i += len){
+      for(let k = 0, tw = 0; k < half; k++, tw += step){
+        const a = i + k, b = a + half, cr = T.cos[tw], ci = T.sin[tw];
+        const xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+      }
+    }
+  }
+}
+/* chans: the decoded channels (Float32Array each, the same length) at fs Hz. opts (for the report tool only):
+   { rate, nfft, hop }. The job: run(n) does up to n more FFT frames and returns true when the features are ready;
+   result() then gives { X: Float32Array(N x 12), N, step, sec }. */
+function tqlFeatJob(chans, fs, opts){
+  const o = opts || {};
+  const len = chans && chans[0] ? chans[0].length : 0, sec = fs > 0 ? len / fs : 0;
+  const d = Math.max(1, Math.round(fs / (o.rate || TQL_RATE))), rate = fs / d;
+  const nfft = o.nfft || TQL_NFFT, hop = o.hop || TQL_HOP;
+  const N = Math.max(0, Math.floor(sec / TQL_STEP));
+  const T = tqlTablesFor(rate, nfft);
+  let x = null, frames = 0, f = 0, done = N === 0;
+  const X = new Float32Array(N * 12), cnt = new Uint32Array(N);
+  const re = new Float64Array(nfft), im = new Float64Array(nfft), st = new Float64Array(TQL_HI - TQL_LO);
+  /* Mono, then a triangle filter (two boxes of d) and every d-th sample: its nulls fall on the new rate's multiples,
+     where the folded sound would land on the notes. */
+  function down(){
+    const m = Math.floor(len / d), out = new Float32Array(m), nc = chans.length, k = 1 / (nc * d * d);
+    const mono = new Float64Array(len);
+    for(let c = 0; c < nc; c++){ const ch = chans[c]; for(let i = 0; i < len; i++) mono[i] += ch[i]; }
+    /* box 1: running sum of d; box 2 over that: a triangle of 2d - 1 taps, centred on each kept sample */
+    const box = new Float64Array(len);
+    let s = 0;
+    for(let i = 0; i < len; i++){ s += mono[i]; if(i >= d) s -= mono[i - d]; box[i] = s; }
+    for(let j = 0; j < m; j++){
+      const c = j * d + d - 1;
+      let t = 0;
+      for(let q = 0; q < d; q++){ const i = c + q; if(i < len) t += box[i]; }
+      out[j] = t * k;
+    }
+    return out;
+  }
+  return {
+    N, step: TQL_STEP, sec,
+    run(budget){
+      if(done) return true;
+      if(!x){ x = down(); frames = x.length >= nfft ? 1 + Math.floor((x.length - nfft) / hop) : 0; if(budget != null && budget < 1e9) return false; }
+      const end = Math.min(frames, f + (budget == null ? frames : Math.max(1, budget)));
+      for(; f < end; f++){
+        const at = (f * hop + nfft / 2) / rate, k = Math.floor(at / TQL_STEP);
+        if(k >= N) { f = frames; break; }
+        const o0 = f * hop;
+        for(let i = 0; i < nfft; i++){ re[i] = x[o0 + i] * T.win[i]; im[i] = 0; }
+        tqlFft(re, im, T);
+        st.fill(0);
+        let mx = 0;
+        for(let b = 0; b < T.bins.length; b++){ const k2 = T.bins[b]; st[T.notes[b]] += T.w[b] * (re[k2] * re[k2] + im[k2] * im[k2]); }
+        for(let i = 0; i < st.length; i++) if(st[i] > mx) mx = st[i];
+        const row = k * 12;
+        for(let i = 0; i < st.length; i++) X[row + (i % 12)] += Math.log1p(1000 * st[i] / (mx + 1e-12));
+        cnt[k]++;
+      }
+      if(f < frames) return false;
+      for(let k = 0; k < N; k++) if(cnt[k] > 1){ const r = k * 12; for(let i = 0; i < 12; i++) X[r + i] /= cnt[k]; }
+      x = null; done = true;
+      return true;
+    },
+    result(){ return done ? { X, N, step: TQL_STEP, sec } : null; },
+  };
+}
+function tqlFeatures(chans, fs, opts){ const j = tqlFeatJob(chans, fs, opts); j.run(); return j.result(); }
+
+/* ── Placement ── */
+/* Each step's vector centred and made unit length (a silent step stays all zero: it fits no chord). */
+function tqlNormRows(feat){
+  const { X, N } = feat, out = new Float64Array(N * 12);
+  for(let t = 0; t < N; t++){
+    let m = 0;
+    for(let i = 0; i < 12; i++) m += X[t * 12 + i];
+    m /= 12;
+    let n = 0;
+    for(let i = 0; i < 12; i++){ const v = X[t * 12 + i] - m; out[t * 12 + i] = v; n += v * v; }
+    n = Math.sqrt(n);
+    if(n > 0) for(let i = 0; i < 12; i++) out[t * 12 + i] /= n;
+  }
+  return out;
+}
+/* The best placement of `seq` (indexes into the score rows S, one row of N per distinct chord) with silence before
+   and after and at least M steps a chord: { score, starts, ends } (ends[i] = the step after chord i), or null when the
+   chords cannot fit (fewer than K x M steps). The research's dynamic programming, state for state (test2). */
+function tqlAlign(S, N, seq, M){
+  const K = seq.length, NS = K * M + 2, E = K * M + 1, NEG = -1e18;
+  if(!K || N < K * M || NS * N > TQL_MAX_CELLS) return null;
+  let D = new Float64Array(NS).fill(NEG), D2 = new Float64Array(NS);
+  /* One choice bit per step for the states that have two ways in: each chord's last sub-state (stay, or come from
+     the one before it) and the state after the last chord (stay, or come from the last chord). */
+  const choice = new Uint8Array((K + 1) * N);
+  D[0] = 0; D[1] = S[seq[0]][0];
+  for(let t = 1; t < N; t++){
+    D2[0] = D[0];
+    for(let i = 0; i < K; i++){
+      const sc = S[seq[i]][t], base = 1 + i * M;
+      for(let j = 0; j < M; j++){
+        const s = base + j;
+        if(j === 0){
+          const prev = i > 0 ? base - 1 : 0;
+          if(M === 1){
+            const a = D[prev], b = D[s];
+            if(b > a){ D2[s] = b + sc; choice[i * N + t] = 1; } else D2[s] = a + sc;
+          } else D2[s] = D[prev] + sc;
+        } else if(j === M - 1){
+          const a = D[s - 1], b = D[s];
+          if(b > a){ D2[s] = b + sc; choice[i * N + t] = 1; } else D2[s] = a + sc;
+        } else D2[s] = D[s - 1] + sc;
+      }
+    }
+    { const a = D[E], b = D[E - 1]; if(b > a){ D2[E] = b; choice[K * N + t] = 1; } else D2[E] = a; }
+    const tmp = D; D = D2; D2 = tmp;
+  }
+  let s = D[E] > D[E - 1] ? E : E - 1;
+  const score = D[s];
+  if(!(score > NEG / 2)) return null;
+  const starts = new Int32Array(K).fill(-1), ends = new Int32Array(K).fill(-1);
+  for(let t = N - 1; t >= 0; t--){
+    if(s !== 0 && s !== E){
+      const i = Math.floor((s - 1) / M);
+      starts[i] = t;
+      if(ends[i] < 0) ends[i] = t + 1;
+    }
+    if(t === 0) break;
+    if(s === 0) continue;
+    if(s === E){ if(choice[K * N + t]) s = E - 1; continue; }
+    const i = Math.floor((s - 1) / M), j = (s - 1) % M;
+    if(j === 0 && M > 1) s = i > 0 ? s - 1 : 0;
+    else if(j === 0){ if(!choice[i * N + t]) s = i > 0 ? s - 1 : 0; }
+    else if(j === M - 1){ if(!choice[i * N + t]) s = s - 1; }
+    else s = s - 1;
+  }
+  return { score, starts, ends };
+}
+/* How well each step fits a chord name: its normalised vector against the chord's template. */
+function tqlRow(Xn, N, name){
+  const tp = tqlTemplate(name) || new Float64Array(12), row = new Float64Array(N);
+  for(let t = 0; t < N; t++){ let s = 0; for(let i = 0; i < 12; i++) s += Xn[t * 12 + i] * tp[i]; row[t] = s; }
+  return row;
+}
+/* A small seeded random (the shuffles are the same every run: the page and the tools agree). */
+function tqlRand(seed){
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+/* Adjacent repeats merged: [[chord, count], ...]. */
+function tqlRuns(names){
+  const out = [];
+  for(const n of names){ if(out.length && out[out.length - 1][0] === n) out[out.length - 1][1]++; else out.push([n, 1]); }
+  return out;
+}
+/* tokens: the chart's chord names in reading order (qsChordTokens). feat: tqlFeatJob's result. → {
+     times: one start (seconds, 2 decimals, strictly increasing where the stretch allows) per chord name, or null;
+     end: where the last chord stops (seconds); conf: 0..1 (see the header); ok: conf >= TQL_MIN_CONF;
+     why: '' or why there are no times ('no chords', 'too short', 'too many') }. */
+function tqlPlace(feat, tokens, opts){
+  const o = opts || {}, M = o.minSteps || TQL_MIN_STEPS;
+  const none = why => ({ times: null, end: 0, conf: 0, ok: false, why, order: 0, fit: 0 });
+  if(!feat || !(feat.N > 0) || !Array.isArray(tokens) || !tokens.length) return none('no chords');
+  const N = feat.N, Xn = tqlNormRows(feat);
+  const runs = tqlRuns(tokens.map(String));
+  const vocab = [...new Set(runs.map(r => r[0]))];
+  const S = vocab.map(name => tqlRow(Xn, N, name));
+  const idx = new Map(vocab.map((n, i) => [n, i]));
+  const seq = runs.map(r => idx.get(r[0]));
+  if(N < seq.length * M) return none('too short');
+  if((seq.length * M + 2) * N > TQL_MAX_CELLS) return none('too many');
+  const best = tqlAlign(S, N, seq, M);
+  if(!best) return none('too short');
+  /* The free fit: each step its best chord of the chart, or silence (F); and its best chord of ANY (G: the 36 major,
+     minor and power chords, and the chart's own). */
+  const U = TQL_ANY.map(name => tqlRow(Xn, N, name));
+  let free = 0, any = 0;
+  for(let t = 0; t < N; t++){
+    let m = 0, g = 0;
+    for(let v = 0; v < S.length; v++) if(S[v][t] > m) m = S[v][t];
+    for(let v = 0; v < U.length; v++) if(U[v][t] > g) g = U[v][t];
+    free += m; any += Math.max(m, g);
+  }
+  /* Shuffled orders of the same stretches (adjacent equal chords merged again): their mean score (R). */
+  const rnd = tqlRand(0x51ab + seq.length * 7919 + N);
+  let shuf = 0, nsh = 0;
+  if(vocab.length > 1){
+    for(let r = 0; r < (o.shuffles || TQL_SHUFFLES); r++){
+      const p = seq.slice();
+      for(let i = p.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); const t = p[i]; p[i] = p[j]; p[j] = t; }
+      const q = p.filter((v, i) => !i || v !== p[i - 1]);
+      const a = tqlAlign(S, N, q, M);
+      if(a){ shuf += a.score; nsh++; }
+    }
+  }
+  const sh = nsh ? shuf / nsh : 0;
+  /* conf = ORDER x FIT. Order: the share of the gap between the shuffled orders and the free fit that the chart's
+     order closes, (placed - R) / (F - R). Fit: how much of the any-chord fit the chart's chords reach, F / G. A chart of
+     one chord has no order to test: its placed score against G. */
+  const clamp = x => Math.max(0, Math.min(1, x));
+  const fit = any > 1e-9 ? clamp(free / any) : 0;
+  const order = vocab.length > 1 ? (nsh && free - sh > 1e-9 ? clamp((best.score - sh) / (free - sh)) : 0) : (free > 1e-9 ? clamp(best.score / free) : 0);
+  const conf = order * fit;
+  /* One start per chord name: a merged stretch shared evenly by its names. */
+  const times = [];
+  let k = 0;
+  runs.forEach(([, n], i) => {
+    const a = best.starts[i] * TQL_STEP, b = best.ends[i] * TQL_STEP;
+    for(let r = 0; r < n; r++) times[k++] = Math.round((a + (b - a) * r / n) * 100) / 100;
+  });
+  for(let i = 1; i < times.length; i++) if(times[i] < times[i - 1]) times[i] = times[i - 1];
+  const end = best.ends[best.ends.length - 1] * TQL_STEP;
+  const c = Math.round(conf * 1000) / 1000;
+  return { times, end, conf: c, ok: c >= TQL_MIN_CONF, why: '', order: Math.round(order * 1000) / 1000, fit: Math.round(fit * 1000) / 1000 };
+}
