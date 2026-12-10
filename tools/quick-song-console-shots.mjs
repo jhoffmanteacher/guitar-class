@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* quick-song-console-shots.mjs — the console's QUICK SONG page (teacher-quicksong.js, quick songs stage 2,
-   2026-12-09) in headless Chrome at 1366x657 against a STUB Firestore (made-up songs only; the console booted with a
+   2026-12-09; the chords placed by listening, teacher-quicksong-listen.js, stage 3, 2026-12-10) in headless Chrome at 1366x657 against a STUB Firestore (made-up songs only; the console booted with a
    stub teacher, the student page through the dev bypass; never reads live data). Every control is pressed with a real
    mouse click (CDP) or real typing (Input.insertText); files go in through the page's own file inputs
    (DOM.setFileInputFiles), so the page's routes run as written: sbClick / sbInput / sbChange → tqsAct, tqsInput,
@@ -11,13 +11,18 @@
      node tools/quick-song-console-shots.mjs --shots <dir>   also save a PNG of every state at 1366x657
      node tools/quick-song-console-shots.mjs --chrome <path> Chrome binary (or CHROME=...)
 
-   The recordings are sine tones ffmpeg makes in a temporary folder (one at 440 Hz, one at 452 Hz, 46 cents sharp, to
-   be refused); the pdfs are tools/made-pdf.mjs's (a made-up chord sheet, and one with no text at all).
+   The recordings are made in a temporary folder: the song is the made-up chart's own chords, one a second
+   (tools/quick-song-listen-sim.mjs's synth, an mp3 by ffmpeg), so the page can place them; the record refused is a
+   sine tone at 452 Hz (46 cents sharp). The pdfs are tools/made-pdf.mjs's (a made-up chord sheet, and one with no
+   text at all).
    What it checks (each line ✓/✗): the Song builder's list has "+ Quick song"; the empty page; a pasted chart drawn by
    the student's renderer in the preview; a problem shown beside its field with Publish off; a pdf read into the box,
    a pdf with no text said plainly; a record off pitch refused; a record levelled (the status line while it runs);
    Publish (the stub holds the song, the list and the recording's pieces); the list's "Quick" tag; an edit; the
-   preview's bar sticking inside its box; R1-4: in the console's Songs view the quick song's bar sticks UNDER the
+   preview's bar sticking inside its box; STAGE 3: the chords placed after levelling (the switch on, its line, the
+   times against where each chord is played), another song's chart refused (the switch greyed, one line), the switch
+   off and on, Publish carrying the times, the edit's chords placed again before it publishes, the preview and the
+   student's sheet marking the chord being played, and a 6-minute recording's listening TIMED in this Chrome; R1-4: in the console's Songs view the quick song's bar sticks UNDER the
    console header, never over it; a reason for no field drawn just above the Publish button (review 2, R2-3); a song
    request's "Quick song" button (its page clean until something is typed: review 2, R2-4); then the STUDENT page on the same store: the
    song on Songs → More Play Along songs, opened, playing. No page error; the wall (no request leaves 127.0.0.1, no
@@ -32,6 +37,7 @@ import { fileURLToPath } from 'node:url';
 import net from 'node:net';
 import { WALL_FLAGS, wallWatch, browserSlot } from './chrome-wall.mjs';
 import { madePdf } from './made-pdf.mjs';
+import { synth, wavOf } from './quick-song-listen-sim.mjs';
 
 const args = process.argv.slice(2);
 const opt = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
@@ -110,6 +116,14 @@ const CHART = [
   'G    C    G    D    G',
 ].join('\r\n');
 const CHORD_LINES = CHART.split('\r\n').filter(l => { const w = l.trim().split(/\s+/).filter(Boolean); return w.length && w.every(x => /^[A-G](#|b)?(maj|min|m|dim|aug|sus|add|\+|°|ø|[0-9])*(\/[A-G](#|b)?)?$/.test(x)); }).length;
+/* Stage 3: the chart's chord names in reading order (quickSongCheck's count), and the edit below adds two more. The
+   made-up recording plays all of them, one a second after a second of silence: the chart as pasted lacks only its
+   last two (an ending it does not write down), the edited chart has every one. */
+const isChordLine = l => { const w = l.trim().split(/\s+/).filter(Boolean); return w.length > 0 && w.every(x => /^[A-G](#|b)?(maj|min|m|dim|aug|sus|add|\+|°|ø|[0-9])*(\/[A-G](#|b)?)?$/.test(x)); };
+const EDIT_ADD = '\r\nC       D\r\nOne more made-up line at the end';
+const TOKENS = (CHART + EDIT_ADD).split('\r\n').filter(isChordLine).flatMap(l => l.trim().split(/\s+/));
+const SONG_LEAD = 1, SONG_EACH = 1;
+const TRUTH = TOKENS.map((c, i) => SONG_LEAD + i * SONG_EACH);
 const PDF_LINES = ['[Intro]', 'A    D    E    A', '[Verse]', 'A           D          E', 'A made up line read from a pdf', 'F#m         D          E', 'Another made up line for the test'];
 
 /* The console's stub store: docs, transactions, batches, Blobs and server times; everything the quick page writes lands here. */
@@ -166,7 +180,14 @@ function tones(dir){
     const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', `sine=frequency=${hz}:sample_rate=44100:duration=24`, '-af', 'volume=0.4', '-ac', '2', '-b:a', '192k', out], { encoding: 'utf8' });
     return r.status === 0 && existsSync(out) ? out : null;
   };
-  return { good: make(440, 'made-up-tone-440.mp3'), sharp: make(452, 'made-up-tone-452.mp3') };
+  /* the made-up song: every chord name of the edited chart, one a second, after a second of silence */
+  const song = (() => {
+    const wav = join(dir, 'made-up-song.wav'), out = join(dir, 'made-up-song.mp3');
+    writeFileSync(wav, wavOf(synth(TOKENS.map(c => [c, SONG_EACH]), { fs: 44100, lead: SONG_LEAD, tail: 1, seed: 21, stereo: true })));
+    const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', wav, '-ar', '44100', '-ac', '2', '-b:a', '192k', out], { encoding: 'utf8' });
+    return r.status === 0 && existsSync(out) ? out : null;
+  })();
+  return { good: song, sharp: make(452, 'made-up-tone-452.mp3') };
 }
 
 async function main(){
@@ -174,7 +195,7 @@ async function main(){
   if (!chrome){ console.error('quick-song-console-shots: no Chrome found (pass --chrome or set CHROME)'); return 2; }
   const tmp = mkdtempSync(join(tmpdir(), 'gc-quick-console-'));
   const mp3 = tones(tmp);
-  if (!mp3.good || !mp3.sharp){ console.error('quick-song-console-shots: ffmpeg could not make the made-up tones'); return 2; }
+  if (!mp3.good || !mp3.sharp){ console.error('quick-song-console-shots: ffmpeg could not make the made-up recordings'); return 2; }
   const pdfText = join(tmp, 'made-up-chords.pdf'), pdfScan = join(tmp, 'made-up-scan.pdf');
   writeFileSync(pdfText, madePdf(PDF_LINES)); writeFileSync(pdfScan, madePdf([]));
   if (SHOTS) mkdirSync(SHOTS, { recursive: true });
@@ -285,7 +306,35 @@ async function main(){
     const rec = await js(`({ a: tqs.rec && tqs.rec.audio, note: tqs.recNote, bar: !!document.querySelector('.tqs-pv .qs-bar'), pub: document.querySelector('[data-tqs-pub]').disabled, line: document.querySelector('[data-tqs-pubwhy]').textContent })`);
     ok(rec.a && new RegExp('^' + await js('tqs.id') + '-[0-9a-f]{8}$').test(rec.a.id) && Math.abs(rec.a.centsOff) <= 2 && rec.bar && !rec.pub && /^Levelled: /.test(rec.note),
       `the record levelled: ${rec.a && rec.a.id}, ${rec.a && rec.a.gainDb} dB, ${rec.a && rec.a.centsOff} cents; the preview has the bar; Publish on ("${rec.line}")`);
+    /* Stage 3: the chords placed by listening once it is levelled */
+    const placed = await waitFor(`tqsListenNow().state === 'ok'`, 30000);
+    await waitFor(`!!document.querySelector('.tqs-pv .qs[data-timed="1"]')`, 3000);
+    const pl = await js(`(() => { const n = tqsListenNow(), b = document.querySelector('[data-tqs-markbox]'), l = document.querySelector('[data-tqs-markline]');
+      return { state: n.state, conf: n.conf, times: n.times, on: !!b && b.checked && !b.disabled, label: b ? b.parentNode.textContent.trim() : '', line: l ? l.textContent : '', timed: !!document.querySelector('.tqs-pv .qs[data-timed="1"]') }; })()`);
+    const chartN = TOKENS.length - 2, nearN = (pl.times || []).filter((t, i) => Math.abs(t - TRUTH[i]) <= 0.5).length;
+    ok(placed && pl.on && pl.label === 'Mark the chords as the song plays' && pl.line === 'Placed by listening to the recording. Play the preview: the chord being played is marked.' && pl.times.length === chartN && nearN >= chartN - 2 && pl.timed,
+      `stage 3: levelled, the chords placed by listening: ${nearN} of ${chartN} within 0.5 s of where they are played (the chart leaves out the ending the recording plays: its last chords are drawn over it; confidence ${pl.conf}); the switch on, its line, the preview timed${placed && pl.on && pl.timed && pl.times.length === chartN ? '' : ' ✗ ' + J({ placed, on: pl.on, label: pl.label, line: pl.line, n: (pl.times || []).length, timed: pl.timed })}`);
     await scrollTo('.tqs-rec'); await shot('08-ready-to-publish');
+    await scrollTo('[data-tqs-mark]'); await shot('08b-chords-placed');
+    /* another song's chart on this recording: refused */
+    await js(`(() => { const e = document.querySelector('[data-tqs-field="text"]'); window.__keep2 = e.value; e.value = ${J(PDF_LINES.join('\n'))}; e.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    const lowSeen = await waitFor(`tqsListenNow().state === 'low'`, 15000);
+    const low = await js(`(() => { const n = tqsListenNow(), b = document.querySelector('[data-tqs-markbox]'); return { conf: n.conf, off: !!b && b.disabled && !b.checked, line: document.querySelector('[data-tqs-markline]').textContent, times: 'times' in tqsDocOf().song }; })()`);
+    ok(lowSeen && low.off && !low.times && low.line === 'The recording and the chart do not line up well enough to mark the chords, so students get the sheet with its recording and no chord marked.',
+      `another song's chart (A D E F#m) on this recording: confidence ${low.conf}, no times, the switch greyed, one line says so`);
+    await scrollTo('[data-tqs-mark]'); await shot('08c-poor-match');
+    await js(`(() => { const e = document.querySelector('[data-tqs-field="text"]'); e.value = window.__keep2; e.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    await waitFor(`tqsListenNow().state === 'ok'`, 15000);
+    /* the switch off, then on */
+    await click('[data-tqs-markbox]');
+    const offSeen = await waitFor(`tqsListenNow().state === 'off'`, 5000);
+    const off = await js(`({ on: document.querySelector('[data-tqs-markbox]').checked, line: document.querySelector('[data-tqs-markline]').textContent, times: 'times' in tqsDocOf().song, timed: !!document.querySelector('.tqs-pv .qs[data-timed="1"]') })`);
+    await sleep(500);
+    const offPv = await js(`!document.querySelector('.tqs-pv .qs[data-timed="1"]')`);
+    ok(offSeen && !off.on && !off.times && offPv && /^Off: students get the sheet with its recording and no chord marked\./.test(off.line), `the switch off: no times, the preview not timed, the line: "${off.line.slice(0, 60)}…"`);
+    await scrollTo('[data-tqs-mark]'); await shot('08d-switch-off');
+    await click('[data-tqs-markbox]');
+    ok(await waitFor(`tqsListenNow().state === 'ok' && document.querySelector('[data-tqs-markbox]').checked`, 5000), 'the switch on again: the same times at once');
     await scrollTo('.tqs-pubrow', 'end'); await shot('09-ready-publish-button');
     /* Review 2, R2-3: a reason that belongs to no field (here the id made a song in the site's code, for a moment) is
        drawn just above the Publish button, whose words point above it. */
@@ -307,6 +356,7 @@ async function main(){
     ok(pubd.song && pubd.song.audio.id === aid && pubd.song.song.text === CHART.replace(/\r\n/g, '\n').replace(/\t/g, '    ').split('\n').map(l => l.replace(/\s+$/, '')).join('\n') && pubd.list && pubd.list[id] > 0
       && pubd.w[0] === 'set songFiles/' + aid && pubd.w.slice(-2).sort().join() === ['set builtSongs/' + id, 'set builtSongsMeta/list'].sort().join(),
       `Publish: the recording first (${pubd.w.length - 2} writes to songFiles/${aid}), then the song and the list; the text saved normalised`);
+    ok(JSON.stringify(pubd.song.song.times) === JSON.stringify(pl.times), `stage 3: Publish carries the times (${(pubd.song.song.times || []).length} of ${chartN} chord names)`);
     ok(/^Published "Made-Up Harbour"/.test(pubd.done) && await js(`!!document.querySelector('[data-sb-act="tqs-another"]')`), `the page says it is on the Songs page and offers "+ Another quick song"`);
     await js(`window.scrollTo(0, 0); true`); await shot('10-published');
     const tag = await js(`(() => { const r = document.querySelector('.ta-list [data-sb-pick=${J(id)}]'); return r ? r.textContent : ''; })()`);
@@ -314,15 +364,25 @@ async function main(){
     await shot('11-list-quick-tag');
 
     /* editing */
-    await typeInto('[data-tqs-field="text"]', '\r\nC       D\r\nOne more made-up line at the end');
+    await typeInto('[data-tqs-field="text"]', EDIT_ADD);
+    /* stage 3: new chord names, so no times until they are placed again (TQS_LISTEN_WAIT after typing stops) */
+    await scrollTo('[data-tqs-mark]');
+    const due = await js(`({ state: tqsListenNow().state, line: document.querySelector('[data-tqs-markline]').textContent, times: 'times' in tqsDocOf().song })`);
+    ok(due.state === 'due' && !due.times && due.line === 'Placing the chords in time by listening to the recording…', `stage 3: new chord names typed: no times at once (never the old ones), the line: "${due.line}"`);
+    await shot('12b-chords-to-place-again');
     await sleep(500);
     const ed = await js(`({ meta: document.querySelector('.ta-meta').textContent, pub: document.querySelector('[data-tqs-pub]').disabled, label: document.querySelector('[data-tqs-pub]').textContent, done: !!document.querySelector('[data-tqs-done]'), dirty: tqsDirty() })`);
     ok(/Quick song · Published/.test(ed.meta) && !ed.pub && ed.label === 'Publish the changes' && !ed.done && ed.dirty, `editing the published song: "${ed.label}" on, the done line gone`);
     await js(`window.scrollTo(0, 0); true`); await shot('12-editing');
     const v0 = pubd.list[id];
-    await click('[data-tqs-pub]'); await idle(); await sleep(300);
+    await click('[data-tqs-pub]');
+    await waitFor(`!tqs.pubWait`, 30000); await idle(); await sleep(300);
     const v1 = await js(`(__store.get('builtSongsMeta/list') || {}).songs[${J(id)}]`);
     ok(v1 > v0 && (await js(`window.__confirms || []`)).some(c => /^Publish your changes to "Made-Up Harbour"/.test(c)), `the edit published after one question: edit number ${v0} -> ${v1}`);
+    const ed3 = await js(`({ stored: (__store.get('builtSongs/' + tqs.id) || {}).song.times, page: tqsListenNow() })`);
+    const nearE = (ed3.stored || []).filter((t, i) => Math.abs(t - TRUTH[i]) <= 0.5).length;
+    ok(Array.isArray(ed3.stored) && ed3.stored.length === TOKENS.length && JSON.stringify(ed3.stored) === JSON.stringify(ed3.page.times) && nearE >= TOKENS.length - 1,
+      `stage 3: the edit's two new chord names placed before it published (${ed3.stored ? ed3.stored.length : 0} times, ${nearE} of ${TOKENS.length} within 0.5 s)`);
 
     /* the preview's bar sticks inside its box */
     await scrollTo('.tqs-pv');
@@ -332,6 +392,12 @@ async function main(){
     const pvBar = await js(`(() => { const box = document.querySelector('.tqs-pv').getBoundingClientRect(), bar = document.querySelector('.tqs-pv .qs-bar').getBoundingClientRect(); return { box: Math.round(box.top), bar: Math.round(bar.top), playing: !!qsState }; })()`);
     ok(pvBar.playing && Math.abs(pvBar.bar - pvBar.box) <= 2, `the preview plays the tab's copy; scrolled inside its box, the bar sticks to the box's top (${pvBar.bar} vs ${pvBar.box})`);
     await shot('13-preview-playing-bar-sticks');
+    /* stage 3: the preview marks the chord being played */
+    await js(`(() => { const b = document.querySelector('.tqs-pv'); b.scrollTop = 0; return true; })()`);
+    await waitFor(`qsState && qsState.audio.currentTime > 6.3`, 15000);
+    const pvMark = await js(`(() => { const now = document.querySelector('.tqs-pv .qs-now'), t = qsState.audio.currentTime; return { at: t, i: now ? +now.dataset.i : -1, name: now ? now.textContent : '', want: qsIndexAt(tqsDocOf().song.times, t), truth: ${J(TRUTH)}.filter(x => x <= t).length - 1 }; })()`);
+    ok(pvMark.i >= 0 && Math.abs(pvMark.i - pvMark.want) <= 1 && Math.abs(pvMark.i - pvMark.truth) <= 1, `stage 3: the playing preview marks chord ${pvMark.i + 1} ("${pvMark.name}") at ${pvMark.at.toFixed(1)} s (the times say ${pvMark.want + 1}, the recording plays ${pvMark.truth + 1})`);
+    await scrollTo('.tqs-pvh'); await shot('13b-preview-marks-the-chord');
     await js(`qsStop(); true`);
 
     /* R1-4: the console's Songs view: the quick song's preview bar sticks UNDER the header */
@@ -358,6 +424,19 @@ async function main(){
       await typeInto('[data-tqs-field="artist"]', 'A Made-Up Band');
       ok(clean && await js(`tqsDirty()`), `the request's quick song: clean until something is typed (${clean}), then it has changes`);
     } else ok(false, 'the Song requests view shows a "Quick song" button on the made-up request');
+    /* stage 3: the listening TIMED in this Chrome on a 6-minute recording (44.1 kHz stereo, 360 chords, made in the
+       page): the features as the page makes them (in pieces, the page breathing between), then the placement */
+    const six = await js(`(async () => {
+      const fs = 44100, sec = 360, n = fs * sec, L = new Float32Array(n), R = new Float32Array(n);
+      const prog = [[43, 47, 50, 55, 59], [48, 52, 55, 60, 64], [50, 57, 62, 66], [40, 47, 52, 55, 59]], names = ['G', 'C', 'D', 'Em'];
+      for (let c = 0; c < sec; c++) prog[c % 4].forEach(m => { const f = 440 * Math.pow(2, (m - 69) / 12), w = 2 * Math.PI * f / fs; for (let i = c * fs, j = 0; i < (c + 1) * fs; i++, j++) L[i] += 0.1 * Math.sin(w * j) * Math.exp(-j / (0.6 * fs)); });
+      for (let i = 0; i < n; i++) R[i] = 0.8 * L[i];
+      const tokens = Array.from({ length: sec }, (x, c) => names[c % 4]);
+      const a = performance.now(), feat = await tqsListenFeatRun([L, R], fs, null, () => true), b = performance.now(), res = tqlPlace(feat, tokens), c = performance.now();
+      return { feat: (b - a) / 1000, place: (c - b) / 1000, conf: res.conf, ok: res.ok, near: res.times.filter((t, k) => Math.abs(t - k) <= 0.5).length };
+    })()`);
+    console.log(`  · a 6-minute recording (44.1 kHz stereo, 360 chord names) in this headless Chrome: the features ${six.feat.toFixed(2)} s in pieces as the page makes them, the placement with its shuffles ${six.place.toFixed(2)} s (confidence ${six.conf}; ${six.near} of 360 within 0.5 s)`);
+    ok(six.ok && six.near >= 356, `stage 3: a 6-minute recording placed (${six.near} of 360 within 0.5 s, confidence ${six.conf}) in ${(six.feat + six.place).toFixed(1)} s`);
     ok(await noSideways(), 'no sideways scroll on the console at 1366x657');
     const cErr = errs.filter(e => !NOISE.test(e));
     ok(!cErr.length, `the console: no page error${cErr.length ? ': ' + cErr.slice(0, 3).join(' | ') : ''}`);
@@ -391,6 +470,9 @@ async function main(){
     await sleep(300); await shot('17-student-song-open');
     await click(`.qs[data-id="${id}"] .qs-play`);
     ok(await waitFor(`qsState && qsState.audio.currentTime > 1.5`, 20000), 'the student presses Play: the recording loads from the store and plays');
+    await waitFor(`qsState && qsState.audio.currentTime > 4.4`, 15000);
+    const stMark = await js(`(() => { const q = document.querySelector('.qs[data-id=${J(id)}]'), now = q.querySelector('.qs-now'), t = qsState.audio.currentTime, a = qsActivityById(${J(id)}); return { timed: q.dataset.timed === '1', at: t, i: now ? +now.dataset.i : -1, name: now ? now.textContent : '', want: qsIndexAt(a.quick.times, t), truth: ${J(TRUTH)}.filter(x => x <= t).length - 1 }; })()`);
+    ok(stMark.timed && stMark.i >= 0 && Math.abs(stMark.i - stMark.want) <= 1 && Math.abs(stMark.i - stMark.truth) <= 1, `stage 3: the student's sheet marks the chord being played: chord ${stMark.i + 1} ("${stMark.name}") at ${stMark.at.toFixed(1)} s (the recording plays ${stMark.truth + 1})`);
     await shot('18-student-song-playing');
     await js(`qsStop(); true`);
     const sErr = errs.slice(e0).filter(e => !NOISE.test(e));
