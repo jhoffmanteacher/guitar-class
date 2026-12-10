@@ -22,8 +22,9 @@
    run; the page's features job on a 6-minute 44.1 kHz stereo recording works in pieces of about TQS_LISTEN_MS (the
    middle of its 3 longest at most 20 ms in Node: review 3, R3-2); the same input gives the same answer; SHORTHAND (review 3, R3-1): a chart that says it leaves chords out ("x2",
    "Repeat chorus", "(bis)", a part with no chord line, a verse without its chords) is found with its line, and 18 charts
-   that write every chord out are not (sung words like "Repeat after me" included); a 6-minute recording's time in Node
-   (printed). */
+   that write every chord out are not (sung words like "Repeat after me" included); the page's times (tqsListenClamp,
+   review 3, N1) are strictly increasing, a hundredth apart, inside the recording's stated length, a placement that
+   already is left as it is, and none when the length has no room; a 6-minute recording's time in Node (printed). */
 import { readFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -266,6 +267,22 @@ function runCases(src){
   }
   /* 11. the switch's default (checks.mjs pins it too) */
   ok(L.TQS_MARK_DEFAULT === true, `"Mark the chords as the song plays" is on by default (TQS_MARK_DEFAULT ${L.TQS_MARK_DEFAULT})`);
+  /* 12. the page's times (tqsListenClamp, review 3, N1): strictly increasing, a hundredth apart at least, inside the
+     recording's length; a placement that already is, left exactly as it is; none when the length has no room */
+  {
+    const s = synth([['G', 1]], { seed: 12, lead: 1, tail: 1 }), many = Array.from({ length: 280 }, () => 'G'), r = place(s, many);
+    const ties = r.times ? r.times.filter((t, i) => i && t === r.times[i - 1]).length : -1, c = r.times && L.tqsListenClamp(r.times, s.sec);
+    ok(ties > 0 && rules(c, many, s.sec) && strictly(c) && c.every((t, i) => !i || Math.round((t - c[i - 1]) * 100) >= 1),
+      `280 chord names on one chord (1 s, silence around it; 3 s in all): ${ties} of tqlPlace's times tie at a hundredth; the page's are strictly increasing, a hundredth apart at least, inside the ${s.sec.toFixed(2)} s recording`);
+    const past = L.tqsListenClamp([0, 1.5, 3, 4.5, 6, 7.5, 9, 10.5], 8.6);
+    ok(JSON.stringify(past) === '[0,1.5,3,4.5,6,7.5,8.59,8.6]', `features that run past the recording's stated length (8.6 s): the last times pulled inside it, a hundredth apart (${JSON.stringify(past)})`);
+    const first = L.tqsListenClamp([0, 0, 0, 1], 5);
+    ok(JSON.stringify(first) === '[0,0.01,0.02,1]', `three chords tied at the very start: moved later a hundredth each, not refused (${JSON.stringify(first)})`);
+    const s2 = synth(song(prog, 4, 4), { seed: 1 }), t2 = song(prog, 4, 4).map(c => c[0]), r2 = place(s2, t2), c2 = r2.times && L.tqsListenClamp(r2.times, s2.sec);
+    ok(strictly(r2.times) && JSON.stringify(c2) === JSON.stringify(r2.times), `a placement already strictly increasing inside its recording (${t2.length} chords): left exactly as it is`);
+    ok(L.tqsListenClamp([0, 0, 0.01, 0.01], 0.02) === null && L.tqsListenClamp([1, 2], undefined) === null && JSON.stringify(L.tqsListenClamp([3], 0)) === '[0]',
+      'no room (4 chord names in 0.02 s; no length at all): no times; one chord name in a 0 s recording: at 0');
+  }
   return { out, L };
 }
 
@@ -284,6 +301,7 @@ const BREAKS = [
   ['a seventh left out', "else if(n === 7) extra.push(seventh());", "else if(n === 7) void 0;"],
   ['a sung "repeat" taken for a mark (every word of the line not tested)', ": ts.every(ok)) return 'all';", ": true) return 'all';"],
   ['a part with no chord line not found', "if(part && !part.chords && !part.mark) take(", "if(false) take("],
+  ['two chords left at the same hundredth (the page\'s times only never going back)', 'c[i] = Math.max(c[i], i ? c[i - 1] + 1 : 0);', 'c[i] = Math.max(c[i], i ? c[i - 1] : 0);'],
 ];
 
 /* The page's features job (tqsListenFeatRun: pieces of about TQS_LISTEN_MS, then a turn of the event loop), timed by

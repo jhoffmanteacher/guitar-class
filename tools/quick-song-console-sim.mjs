@@ -953,6 +953,20 @@ async function runCases(root){
       W.run('teacherSbPaint()'); await settle(W.C); await listened(W);
       ok(W.run('tqsListenNow().state') === 'ok' && W.run('tqsListenNow().times.length') === 9, 'coming back to the view: the chords placed again');
       W.run('tqlFeatJob = window.__fj');
+      /* the page's times (review 3, N1): a recording whose stated length (durationSec) ends before its sound does: every
+         time inside it, strictly increasing, and quickSongCheck passes; a length with no room for the chords: no
+         times, and the line says the two do not line up */
+      await back();
+      W.run('tqs.rec.audio = Object.assign({}, tqs.rec.audio, { durationSec: 9 })');
+      type(W, 'text', MUSIC_CHART + '\nG\nshort one'); await listened(W);
+      const n1 = W.run('tqsListenNow()'), raw1 = W.run('tqs.lis.res.times') || [], d1 = W.run('tqsDocOf()');
+      ok(n1.state === 'ok' && raw1.filter(t => t > 9).length >= 2 && n1.times.every((t, i) => t <= 9 && (!i || t > n1.times[i - 1])) && J(d1.song.times) === J(n1.times) && W.run('quickSongCheck')(id, d1).length === 0,
+        `a recording stated as 9 s whose sound runs longer: ${raw1.filter(t => t > 9).length} chords heard after 9 s pulled inside it (${J(n1.times.slice(-3))}), strictly increasing; quickSongCheck passes`);
+      W.run('tqs.rec.audio = Object.assign({}, tqs.rec.audio, { durationSec: 0.05 })');
+      type(W, 'text', MUSIC_CHART + '\nC\nshort two'); await listened(W);
+      const n2 = W.run('tqsListenNow()');
+      ok(n2.state === 'low' && !('times' in W.run('tqsDocOf()').song) && /data-state="low" role="status">The recording and the chart do not line up well enough to mark the chords, so students get the sheet with its recording and no chord marked\.</.test(W.run('tqsPageHtml()')),
+        `a recording stated as 0.05 s (no room for 9 chords a hundredth apart): no times (${n2.state}), and the line says the two do not line up`);
     }
     W.run("teacherView = 'songbuilder'; songFileLoadBytes = window.__sflb;");
     /* stage 2's line about removed timing is gone from both parts */

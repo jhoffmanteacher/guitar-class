@@ -16,7 +16,8 @@
         merged into one stretch), each a 12-note template (tqlTemplate: its notes, their 3rd and 5th harmonics, the bass
         note); dynamic programming over the 0.25 s grid: silence allowed before the first chord and after the last,
         every chord at least TQL_MIN_STEPS steps (0.5 s), the order never changed. A merged stretch is shared evenly by
-        the chord names it stands for, so `times` has one start per chord name, strictly increasing.
+        the chord names it stands for, so `times` has one start per chord name, strictly increasing (the page's
+        tqsListenClamp parts any two that round to the same hundredth, within the recording's length; review 3, N1).
      3. CONFIDENCE (tqlPlace's conf, 0..1) = ORDER x FIT:
           order = (placed - shuffled) / (free - shuffled)   how much of the gap between the chart's chords in SHUFFLED
                                                             orders (TQL_SHUFFLES of them, the same every run) and a free
@@ -345,7 +346,8 @@ function tqlRuns(names){
   return out;
 }
 /* tokens: the chart's chord names in reading order (qsChordTokens). feat: tqlFeatJob's result. → {
-     times: one start (seconds, 2 decimals, strictly increasing where the stretch allows) per chord name, or null;
+     times: one start (seconds, 2 decimals, never going back; two can round to the same hundredth when a stretch holds
+       more than 100 names a second: tqsListenClamp parts them) per chord name, or null;
      end: where the last chord stops (seconds); conf: 0..1 (see the header); ok: conf >= TQL_MIN_CONF;
      why: '' or why there are no times ('no chords', 'too short', 'too many') }. */
 function tqlPlace(feat, tokens, opts){
@@ -535,11 +537,19 @@ function tqsListenKey(audio, tokens){ return audio.id + '|' + audio.sha256 + '|'
 /* The switch's start for a published song: on when it has times or no recording; off when it was published with a
    recording and no times (switched off, a poor match, or published before 2026-12-10): turning it on places them. */
 function tqsListenMarkOf(doc){ return qsIsNoRec(doc.audio) || !!(doc.song && Array.isArray(doc.song.times)); }
-/* Times no later than the recording's length and never going back (quickSongCheck's rules). */
+/* Times from 0 to the recording's length (quickSongCheck's rules) and STRICTLY increasing, a hundredth of a second
+   apart at least (review 3, N1: two equal times leave a chord that is never marked, and quickSongCheck allows them), or
+   null when the length has no room for that (the page then says the chart and the recording do not line up). The
+   features can run past durationSec (the levelled copy's length, rounded; a decoder's padding): those times are
+   pulled back inside it, each a hundredth before the next. Worked in whole hundredths, so rounding makes no tie. */
 function tqsListenClamp(times, dur){
-  const out = [];
-  for(let i = 0; i < times.length; i++) out.push(Math.max(i ? out[i - 1] : 0, Math.min(Number(dur) || 0, times[i])));
-  return out;
+  const d = Number(dur) || 0, c = times.map(t => Math.round(t * 100));
+  let D = Math.floor(d * 100);
+  if(D / 100 > d) D--;
+  for(let i = 0; i < c.length; i++) c[i] = Math.max(c[i], i ? c[i - 1] + 1 : 0);
+  for(let i = c.length - 1; i >= 0; i--) c[i] = Math.min(c[i], i < c.length - 1 ? c[i + 1] - 1 : D);
+  if(c.length && c[0] < 0) return null;
+  return c.map(x => x / 100);
 }
 
 /* The times the page's doc carries for this text and recording, and the state the switch's line tells:
