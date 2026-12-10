@@ -24,15 +24,22 @@
                  and of a year (UTC): 2026-11-30 23:59 (2026-11 allowed, 2026-12 refused), 2026-12-01 00:00 (the
                  reverse), 2026-12-31 23:59 and 2027-01-01 00:00 (the year rolls).
 
-     uploader    the song uploader account (isSongUploader(): one Email/Password account pinned by uid, read from the rules
-                 text, and by sign_in_provider 'password'): reads a head, lists the files, reads a piece; creates a head in
-                 the console's exact shape (uploading, then ready) and a piece of 1 and of 900,000 bytes. Refused: delete a
-                 head or a piece; a head with an extra field, pieces off by one or a client time; a piece of 900,001 bytes;
-                 any write to songFilesUsage, builtSongs, builtSongsMeta, songDrafts, sheetEdits, config/class,
-                 config/access, progress (any uid, its own too), minutes, liveQuiz, songRequests, issueReports, micTakes,
-                 siteErrors; any read of another uid's progress, config/access, config/class, builtSongsMeta/list or the
-                 counter. Impostors cannot create a head the real uploader can: the same uid signed in as custom,
-                 anonymous or google.com, another uid with a password, the same uid with no firebase claim, signed out.
+     uploader    the song uploader account (isSongUploader(): one ANONYMOUS account pinned by uid, read from the rules text,
+                 and by sign_in_provider 'anonymous'; its test token has no email claim): reads a head, lists the files,
+                 reads a piece; creates a head in the console's exact shape (uploading, then ready) and a piece of 1 and
+                 of 900,000 bytes. Refused: delete a head or a piece; a head with an extra field, pieces off by one or a
+                 client time; a piece of 900,001 bytes; any write to songFilesUsage; a read of the counter.
+                 Impostors cannot create a head or write a piece the real uploader can (a control proves the payload):
+                 the same uid with a password (and an email), as custom, as google.com (verified made-up gmail), with no
+                 firebase claim at all (the test decodes the token to prove the claim is absent), another uid that IS
+                 anonymous, signed out. Another anonymous uid cannot read a head, read a piece, write a piece or list.
+                 "Refused by the gate alone": for builtSongs (create, update, get, list), builtSongsMeta/list (write, read),
+                 songDrafts, sheetEdits, minutes/<uid>/days, songRequests, issueReports, micTakes, siteErrors, config/class,
+                 config/access, liveQuiz/current and progress/<uid>, the uploader's write uses a payload copied from the
+                 repo's own tests, and a control (the teacher, or a school account with the uploader's uid) writes the same
+                 payload and succeeds, so only the gate refuses it. The older plain "refused: the uploader writes X" cases
+                 stay as a second net (some of their payloads would fail on shape alone). Breaks: `|| isSongUploader()`
+                 added to each of those gates must turn a case red.
                  Not tested: an uploader with email_verified true and a @seq.org address (that is a school account by
                  design, so it reads like any student; it is out of scope for this account's limits).
 
@@ -58,6 +65,7 @@
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import firebase from 'firebase/compat/app';
 import 'firebase/compat/firestore';
+import { createMockUserToken } from '@firebase/util';
 import { readFileSync } from 'node:fs';
 
 const ARGV = process.argv.slice(2);
@@ -114,6 +122,8 @@ async function suite(rulesText, quiet) {
     const F = (db, id) => db.collection('songFiles').doc(id);
     const P = (db, id, i) => db.collection('songFiles').doc(id).collection('pieces').doc(String(i));
     const U = (db, m) => db.collection('songFilesUsage').doc(m);
+    const S_ = (db, id) => db.collection('builtSongs').doc(id);
+    const L_ = db => db.collection('builtSongsMeta').doc('list');
     const M = monthOf(Date.now()), Mprev = monthOf(Date.now() - 40 * 86400000), Mnext = monthOf(Date.now() + 40 * 86400000);
     await env.withSecurityRulesDisabled(async c => {
       const db = c.firestore();
@@ -224,7 +234,8 @@ async function suite(rulesText, quiet) {
     await t('refused: the unverified teacher email resets it', () => U(FAKE, Mprev).set({ bytes: 0 }), false);
 
     say('== uploader');
-    const UPTOK = { email: 'songs-uploader@example.com', email_verified: false, firebase: { sign_in_provider: 'password' } };
+    /* The uploader is an ANONYMOUS account pinned by uid: no email claim, sign_in_provider 'anonymous'. */
+    const UPTOK = { firebase: { sign_in_provider: 'anonymous' } };
     const UPL = ctx(UP, UPTOK);
     const upHead = extra => head(extra);
     await t('the uploader reads a head', () => F(UPL, 'seeded').get(), true);
@@ -266,15 +277,107 @@ async function suite(rulesText, quiet) {
     await t('refused: the uploader reads config/class', () => UPL.collection('config').doc('class').get(), false);
     await t('refused: the uploader reads builtSongsMeta/list', () => UPL.collection('builtSongsMeta').doc('list').get(), false);
     await t('refused: the uploader reads the counter', () => U(UPL, M).get(), false);
-    for (const [label, uid, tok] of [
-      ['the same uid as custom', UP, { email: 'songs-uploader@example.com', email_verified: false, firebase: { sign_in_provider: 'custom' } }],
-      ['the same uid as anonymous', UP, { firebase: { sign_in_provider: 'anonymous' } }],
-      ['the same uid as google.com', UP, { email: 'songs-uploader@example.com', email_verified: true, firebase: { sign_in_provider: 'google.com' } }],
-      ['another uid with a password', UP + '-other', UPTOK],
-      ['the same uid with no firebase claim', UP, { email: 'songs-uploader@example.com', email_verified: false }],
-    ]) await t('impostor refused: ' + label + ' cannot create a head', () => F(env.authenticatedContext(uid, tok).firestore(), 'imp-' + label.replace(/\W+/g, '-').toLowerCase()).set(upHead()), false);
+    /* Impostors: each must FAIL to create a head the real uploader can create (upHead() is exactly that payload). */
+    const IMP = [
+      ['the same uid with a password', UP, { email: 'songs@example.com', email_verified: true, firebase: { sign_in_provider: 'password' } }],
+      ['the same uid as custom', UP, { firebase: { sign_in_provider: 'custom' } }],
+      ['the same uid as google.com', UP, { email: 'made.up.teacher@gmail.com', email_verified: true, firebase: { sign_in_provider: 'google.com' } }],
+      /* createMockUserToken (what authenticatedContext uses) defaults firebase.sign_in_provider to 'custom'; a key that is
+         present but undefined overrides the default and JSON.stringify drops it, so the token has NO firebase claim. */
+      ['the same uid with no firebase claim', UP, { firebase: undefined }],
+      ['another uid that is anonymous', UP + '-other', UPTOK],
+    ];
+    /* Prove the "no firebase claim" token really lacks it, by decoding the token the SDK builds from the same options. */
+    const claims = (uid, tok) => JSON.parse(Buffer.from(createMockUserToken({ ...tok, sub: uid, user_id: uid }, 'demo-gc').split('.')[1], 'base64url'));
+    await t('the "no firebase claim" token, decoded, has no firebase claim (and the anonymous one has sign_in_provider anonymous)', async () => {
+      const bare = claims(UP, { firebase: undefined }), anon = claims(UP, UPTOK), dflt = claims(UP, {});
+      if ('firebase' in bare || bare.sub !== UP || anon.firebase.sign_in_provider !== 'anonymous' || 'email' in anon || dflt.firebase.sign_in_provider !== 'custom') throw new Error('token claims are not as the impostor cases assume: ' + JSON.stringify({ bare, anon, dflt }));
+    }, true);
+    await t('control: the real uploader creates the same head the impostors try', () => F(UPL, 'imp-control').set(upHead()), true);
+    for (const [label, uid, tok] of IMP) {
+      await t('impostor refused: ' + label + ' cannot create a head', () => F(ctx(uid, tok), 'imp-' + label.replace(/\W+/g, '-').toLowerCase()).set(upHead()), false);
+      await t('impostor refused: ' + label + ' cannot write a piece', () => P(ctx(uid, tok), 'up-song', 3).set({ i: 3, data: bytes(5) }), false);
+    }
     await t('impostor refused: signed out cannot create a head', () => F(N, 'imp-signed-out').set(upHead()), false);
-    await t('impostor refused: the same uid as custom cannot write a piece', () => P(env.authenticatedContext(UP, { firebase: { sign_in_provider: 'custom' } }).firestore(), 'up-song', 3).set({ i: 3, data: bytes(5) }), false);
+    await t('impostor refused: signed out cannot write a piece', () => P(N, 'up-song', 3).set({ i: 3, data: bytes(5) }), false);
+
+    /* The uid check carried by more than one case: another anonymous uid is nobody. */
+    const ANON2 = ctx(UP + '-other', UPTOK);
+    await t('control: a school account reads the head the other anonymous uid is refused', () => F(A, 'seeded').get(), true);
+    await t('another anonymous uid cannot read a head', () => F(ANON2, 'seeded').get(), false);
+    await t('another anonymous uid cannot read a piece', () => P(ANON2, 'seeded', 0).get(), false);
+    await t('another anonymous uid cannot write a piece', () => P(ANON2, 'up-song', 4).set({ i: 4, data: bytes(5) }), false);
+    await t('another anonymous uid cannot list the files', () => ANON2.collection('songFiles').get(), false);
+
+    say('== uploader: refused by the gate alone (payload proven valid by a control with the account that is allowed)');
+    const audio = () => ({ id: 'sb-test0song1-full', bytes: 5040000, sha256: 'a'.repeat(64), durationSec: 210.5, centsOff: 3.2, gainDb: -1.5, sourceSha256: 'b'.repeat(64) });
+    const song = () => ({ bpm: 96, meter: 4, bars: [{ t: 0.512 }, { t: 3.012 }], sections: [{ name: 'Verse', from: 1, to: 2 }],
+      chords: [{ bar: 1, chords: ['G', 'C'] }, { bar: 2, chords: ['D'] }], lyrics: ['Test line one', 'Test line two'] });
+    const bsDoc = extra => Object.assign({ v: 1, title: 'Test Song 0', artist: 'Test Band', audio: audio(), song: song(), savedAt: FV.serverTimestamp() }, extra || {});
+    const metaOf = n => { const songs = {}; for (let i = 0; i < n; i++) songs['sb-test' + String(i).padStart(5, '0')] = { title: 'Test Song ' + i, artist: '' }; return songs; };
+    const weekOf = ms => { const d = new Date(ms); const day = (d.getUTCDay() + 6) % 7;
+      const thu = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) + (3 - day) * 86400000; const y = new Date(thu).getUTCFullYear();
+      return y + '-W' + String(Math.floor((thu - Date.UTC(y, 0, 1)) / 86400000 / 7) + 1).padStart(2, '0'); };
+    const utcDay0 = new Date().toISOString().slice(0, 10);
+    const SCH_UP = ctx(UP, { email: 'upl-school@seq.org', email_verified: true });   /* a school account with the uploader's uid: same path, same uid, allowed by isSchool() */
+    await env.withSecurityRulesDisabled(async c => {
+      const db = c.firestore();
+      await db.collection('builtSongs').doc('sb-seeded0001').set(bsDoc({ savedAt: new Date() }));
+      await db.collection('builtSongsMeta').doc('list').set({ songs: metaOf(1), updatedAt: new Date() });
+      await db.collection('config').doc('class').set({ micSampling: { on: true } });
+    });
+    const W0 = weekOf(Date.now());
+    const sr = { uid: UP, name: 'Test Student', email: 'upl-school@seq.org', period: '4', week: W0, videoId: 'dQw4w9WgXcQ', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      lyricsOk: true, topicOk: true, why: '', title: 'Made-up Song', createdAt: FV.serverTimestamp(), state: 'asked' };
+    const ir = { uid: UP, email: 'upl-school@seq.org', name: 'Test Student', message: 'The tab does not scroll.', location: 'Module 4', moduleNum: 4, setId: 'm4w2', lang: 'en', userAgent: 'Mozilla/5.0', createdAt: FV.serverTimestamp() };
+    const take = { uid: UP, name: 'Fake Student', period: '3', mode: 'pw', game: 'pw', complete: true, durationSec: 29.5, chunks: 1, bytes: 1000, expected: [{ i: 0, t: 1000.5, from: 'G5', to: 'C5', stage: 0, bpm: 60, verdict: 'ok', readings: [] }], events: [{ t: 990.2, stage: 0 }] };
+    const se = { kind: 'error', message: 'Uncaught TypeError: made up', file: '/app/lesson.js', line: 412, col: 17, stack: 'at caStepHtml (/app/activities.js:120:9)', page: '#class-activities/ca-23', version: '2026-11-13-f60507df73', day: utcDay0, lang: 'en' };
+    const sheet = { v: 1, url: 'sheets/test-song-one.pdf', text: 'Test line one\nTest line two', editedAt: FV.serverTimestamp() };
+    const day = { seconds: 600 };
+    const BSID = 'sb-upl0song01';
+    /* builtSongs */
+    await t('refused: the uploader creates a builtSongs doc (a payload the teacher can write)', () => S_(UPL, BSID).set(bsDoc()), false);
+    await t('control: the teacher creates that same builtSongs doc', () => S_(T, BSID).set(bsDoc()), true);
+    await t('refused: the uploader updates a builtSongs doc (the same doc, a payload the teacher can write)', () => S_(UPL, BSID).set(bsDoc({ v: 2 })), false);
+    await t('control: the teacher updates it with that payload', () => S_(T, BSID).set(bsDoc({ v: 2 })), true);
+    await t('refused: the uploader GETs a builtSongs doc', () => S_(UPL, 'sb-seeded0001').get(), false);
+    await t('control: a school account GETs that builtSongs doc', () => S_(A, 'sb-seeded0001').get(), true);
+    await t('refused: the uploader lists builtSongs', () => UPL.collection('builtSongs').get(), false);
+    /* builtSongsMeta/list */
+    await t('refused: the uploader writes builtSongsMeta/list (a payload the teacher can write)', () => L_(UPL).set({ songs: metaOf(1), updatedAt: FV.serverTimestamp() }), false);
+    await t('control: the teacher writes builtSongsMeta/list with that payload', () => L_(T).set({ songs: metaOf(1), updatedAt: FV.serverTimestamp() }), true);
+    await t('refused: the uploader reads builtSongsMeta/list (it exists)', () => L_(UPL).get(), false);
+    await t('control: a school account reads builtSongsMeta/list', () => L_(A).get(), true);
+    /* songDrafts (the id must match ^sb-[a-z0-9]{8,24}$; the old 'x' failed on the id alone) */
+    await t('refused: the uploader writes songDrafts/sb-upl0draft1 (an id the teacher can write)', () => UPL.collection('songDrafts').doc('sb-upl0draft1').set({ title: 'made up' }), false);
+    await t('control: the teacher writes songDrafts/sb-upl0draft1', () => T.collection('songDrafts').doc('sb-upl0draft1').set({ title: 'made up' }), true);
+    /* sheetEdits */
+    await t('refused: the uploader writes sheetEdits/test-song-one (a payload the teacher can write)', () => UPL.collection('sheetEdits').doc('test-song-one').set(sheet), false);
+    await t('control: the teacher writes sheetEdits/test-song-one with that payload', () => T.collection('sheetEdits').doc('test-song-one').set(sheet), true);
+    /* minutes days */
+    await t('refused: the uploader writes minutes/<its own uid>/days/2026-11-16 (a payload the owner can write)', () => UPL.doc(`minutes/${UP}/days/2026-11-16`).set(day), false);
+    await t('control: a school account with that uid writes that day', () => SCH_UP.doc(`minutes/${UP}/days/2026-11-16`).set(day), true);
+    /* songRequests: the id is uid_week; the payload's email is the school control's token email (the uploader has no email claim at all) */
+    await t('refused: the uploader creates songRequests/<uid>_<week> (a payload a school account can write)', () => UPL.collection('songRequests').doc(UP + '_' + W0).set(sr), false);
+    await t('control: a school account with that uid creates that songRequest', () => SCH_UP.collection('songRequests').doc(UP + '_' + W0).set(sr), true);
+    /* issueReports */
+    await t('refused: the uploader files an issue report (a payload a school account can write)', () => UPL.collection('issueReports').add(ir), false);
+    await t('control: a school account with that uid files that report', () => SCH_UP.collection('issueReports').add(ir), true);
+    /* micTakes (collection switched on above: config/class.micSampling.on) */
+    await t('refused: the uploader saves micTakes/<uid>-pw (a take a school account can save)', () => UPL.doc(`micTakes/${UP}-pw`).set(take), false);
+    await t('control: a school account with that uid saves that take', () => SCH_UP.doc(`micTakes/${UP}-pw`).set(take), true);
+    /* siteErrors */
+    await t('refused: the uploader logs a site error (a payload a school account can write)', () => UPL.collection('siteErrors').add(se), false);
+    await t('control: a school account logs that site error', () => A.collection('siteErrors').add(se), true);
+    /* the rest of the kept list, each with the payload its allowed account writes */
+    await t('refused: the uploader writes config/class (a payload the teacher can write)', () => UPL.collection('config').doc('class').set({ micSampling: { on: false } }), false);
+    await t('control: the teacher writes config/class with that payload', () => T.collection('config').doc('class').set({ micSampling: { on: false } }), true);
+    await t('refused: the uploader writes config/access (a payload the teacher can write)', () => UPL.collection('config').doc('access').set({ allow: { someUid: true } }), false);
+    await t('control: the teacher writes config/access with that payload', () => T.collection('config').doc('access').set({ allow: { someUid: true } }), true);
+    await t('refused: the uploader writes liveQuiz/current (a payload the teacher can write)', () => UPL.doc('liveQuiz/current').set({ made: 'up' }), false);
+    await t('control: the teacher writes liveQuiz/current with that payload', () => T.doc('liveQuiz/current').set({ made: 'up' }), true);
+    await t('refused: the uploader writes progress/<its own uid> (a payload the owner can write)', () => UPL.doc(`progress/${UP}`).set({ made: 'up' }), false);
+    await t('control: a school account with that uid writes progress/<uid>', () => SCH_UP.doc(`progress/${UP}`).set({ made: 'up' }), true);
     await env.cleanup();
   }
 
@@ -306,10 +409,10 @@ async function suite(rulesText, quiet) {
 const BREAKS = [
   ['every account reads the files (gate dropped)', `    match /songFiles/{fileId} {\n      allow read: if ${G} || isSongUploader();`, '    match /songFiles/{fileId} {\n      allow read: if true;'],
   ['every account reads the pieces (gate dropped)', `        allow read: if ${G} || isSongUploader();\n        allow create, update: if (isTeacher() || isSongUploader())\n              && pieceId`, '        allow read: if true;\n        allow create, update: if (isTeacher() || isSongUploader())\n              && pieceId'],
-  ['a student writes a file', "      allow create, update: if (isTeacher() || isSongUploader())\n            && fileId.matches", `      allow create, update: if ${G}\n            && fileId.matches`],
-  ['a student writes a piece', "        allow create, update: if (isTeacher() || isSongUploader())\n              && pieceId.matches", `        allow create, update: if ${G}\n              && pieceId.matches`],
-  ['a student deletes a file', "            && request.resource.data.uploadedAt == request.time;\n      allow delete: if isTeacher();", `            && request.resource.data.uploadedAt == request.time;\n      allow delete: if ${G};`],
-  ['a student deletes a piece', "              && request.resource.data.data.size() <= 900000;\n        allow delete: if isTeacher();", `              && request.resource.data.data.size() <= 900000;\n        allow delete: if ${G};`],
+  ['a student writes a file', "      allow create, update: if (isTeacher() || isSongUploader())\n            && fileId.matches", `      allow create, update: if (${G} || isSongUploader())\n            && fileId.matches`],
+  ['a student writes a piece', "        allow create, update: if (isTeacher() || isSongUploader())\n              && pieceId.matches", `        allow create, update: if (${G} || isSongUploader())\n              && pieceId.matches`],
+  ['a student deletes a file', "            && request.resource.data.uploadedAt == request.time;\n      allow delete: if isTeacher();", `            && request.resource.data.uploadedAt == request.time;\n      allow delete: if ${G} || isSongUploader();`],
+  ['a student deletes a piece', "              && request.resource.data.data.size() <= 900000;\n        allow delete: if isTeacher();", `              && request.resource.data.data.size() <= 900000;\n        allow delete: if ${G} || isSongUploader();`],
   ['the id shape loosened', "fileId.matches('^[a-z0-9][a-z0-9-]{0,79}$')", "fileId.matches('^.{1,200}$')"],
   ['hasOnly dropped on the file', "            && request.resource.data.keys().hasOnly(['file', 'bytes', 'sha256', 'pieces', 'pieceBytes', 'durationSec', 'state', 'uploadedAt'])\n", ''],
   /* No break drops the file's hasAll: every one of its eight fields is also checked by name below it, so a missing
@@ -338,11 +441,28 @@ const BREAKS = [
   ['the counter readable signed out', `    match /songFilesUsage/{month} {\n      allow read: if ${G};`, '    match /songFilesUsage/{month} {\n      allow read: if true;'],
   ['the teacher may not reset (a tightening must show too)', "      allow create, update: if isTeacher()\n            && request.resource.data.keys().hasOnly(['bytes'])\n            && request.resource.data.bytes is int\n            && request.resource.data.bytes >= 0;", "      allow create, update: if false;"],
   ['the teacher may not write a file (a tightening must show too)', "      allow create, update: if (isTeacher() || isSongUploader())\n            && fileId.matches", "      allow create, update: if false\n            && fileId.matches"],
-  ['the uploader\'s sign-in method not checked', "\n          && request.auth.token.firebase.sign_in_provider == 'password';", ';'],
+  ['the uploader\'s sign-in method not checked', "\n          && request.auth.token.firebase.sign_in_provider == 'anonymous';", ';'],
   ['the uploader\'s uid not checked', `request.auth.uid == '${UP}'`, 'true'],
   ['the uploader deletes a piece', "              && request.resource.data.data.size() <= 900000;\n        allow delete: if isTeacher();", "              && request.resource.data.data.size() <= 900000;\n        allow delete: if isTeacher() || isSongUploader();"],
   ['the uploader creates the counter', "            && request.resource.data.bytes >= 1\n            && request.resource.data.bytes <= 50000000;", "            && request.resource.data.bytes >= 1\n            && request.resource.data.bytes <= 50000000\n            || isSongUploader();"],
   ['anyone reads the heads (isSongUploader() replaced by true)', "      allow read: if isSchool() || isSongUploader();\n      allow create, update: if (isTeacher() || isSongUploader())\n            && fileId", "      allow read: if isSchool() || true;\n      allow create, update: if (isTeacher() || isSongUploader())\n            && fileId"],
+  /* The gates the uploader must NOT pass: each break adds `|| isSongUploader()` to the gate (parenthesised, so the rest of the
+     condition still applies; songRequests, whose payload needs an email the uploader's token does not have, takes it at the
+     end of the whole condition instead). Each must turn at least one "refused: the uploader …" case red. */
+  ['builtSongs create/update admits the uploader', "      allow create, update: if isTeacher()\n            && songId.matches", "      allow create, update: if (isTeacher() || isSongUploader())\n            && songId.matches"],
+  ['builtSongs get admits the uploader', "    match /builtSongs/{songId} {\n      allow get: if isSchool();", "    match /builtSongs/{songId} {\n      allow get: if isSchool() || isSongUploader();"],
+  ['builtSongs list admits the uploader', "      allow get: if isSchool();\n      allow read: if isTeacher();\n      allow create, update: if isTeacher()\n            && songId.matches", "      allow get: if isSchool();\n      allow read: if isTeacher() || isSongUploader();\n      allow create, update: if isTeacher()\n            && songId.matches"],
+  ['builtSongsMeta write admits the uploader', "    match /builtSongsMeta/list {\n      allow read: if isSchool();\n      allow create, update: if isTeacher()", "    match /builtSongsMeta/list {\n      allow read: if isSchool();\n      allow create, update: if (isTeacher() || isSongUploader())"],
+  ['builtSongsMeta read admits the uploader', "    match /builtSongsMeta/list {\n      allow read: if isSchool();", "    match /builtSongsMeta/list {\n      allow read: if isSchool() || isSongUploader();"],
+  ['songDrafts write admits the uploader', "      allow create, update: if isTeacher()\n            && draftId.matches", "      allow create, update: if (isTeacher() || isSongUploader())\n            && draftId.matches"],
+  ['sheetEdits write admits the uploader', "      allow create, update: if isTeacher()\n            && sheetId.matches", "      allow create, update: if (isTeacher() || isSongUploader())\n            && sheetId.matches"],
+  ['minutes days write admits the uploader', "      allow create, update: if pmOwner(userId)\n            && day.matches", "      allow create, update: if (pmOwner(userId) || isSongUploader())\n            && day.matches"],
+  ['songRequests create admits the uploader (appended to the whole condition)', "            && request.resource.data.createdAt == request.time\n            && request.resource.data.state == 'asked';", "            && request.resource.data.createdAt == request.time\n            && request.resource.data.state == 'asked'\n            || isSongUploader();"],
+  ['issueReports create admits the uploader', "    match /issueReports/{reportId} {\n      allow create: if isSchool()", "    match /issueReports/{reportId} {\n      allow create: if (isSchool() || isSongUploader())"],
+  ['micTakes create admits the uploader', "      allow create, update: if isSchool()\n                            && takeId.matches", "      allow create, update: if (isSchool() || isSongUploader())\n                            && takeId.matches"],
+  ['siteErrors create admits the uploader', "      allow create: if isSchool()\n            && errorId.matches", "      allow create: if (isSchool() || isSongUploader())\n            && errorId.matches"],
+  ['config/class write admits the uploader', "      allow read:  if isSchool();\n      allow write: if isTeacher();\n    }\n\n    /* ── OUTSIDE ACCOUNTS", "      allow read:  if isSchool();\n      allow write: if isTeacher() || isSongUploader();\n    }\n\n    /* ── OUTSIDE ACCOUNTS"],
+  ['progress write admits the uploader', "allow read, write: if isSchool() && request.auth.uid == userId;", "allow read, write: if (isSchool() || isSongUploader()) && request.auth.uid == userId;"],
 ];
 
 console.log(`== song-files-rules-test: ${which} (student gate ${G}) on the emulator at 127.0.0.1:${PORT}`);
