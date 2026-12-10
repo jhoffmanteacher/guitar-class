@@ -19,7 +19,10 @@
    is NEVER overwritten without a question that says what would be replaced (in place of its N lines, under them, or
    nowhere). Each line's start second is kept
    in page state only (tqs.wordsAt: { lines, line: the box's line, from 0, where they begin, lang }), never in the doc: a later stage may lay guessed chords over
-   the words. Nothing here writes to Firestore; the stored copy is only read (songFileLoadBytes, one song download).
+   the words. Nothing here writes the class's data. Reading the stored copy back (songFileLoadBytes, when this tab has
+   no copy of its own) counts one song download in songFilesUsage/<month>, as any play of it does (songFileCount, the
+   first read in a page; review 6, R6-11); the console sim stubs songFileLoadBytes, so its "wrote nothing" covers
+   this part's own code only.
    A TAB THAT GOES AWAY: closed (win.closed, looked for each TQS_WORDS_WAITS.watch), reloaded (a 'ready' with another
    page-load mark while it works) or quiet for TQS_WORDS_WAITS.quiet (no status or 'alive'): said in one line, "Press
    again" (review 6, R6-10).

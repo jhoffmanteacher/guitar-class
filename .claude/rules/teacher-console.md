@@ -165,7 +165,7 @@ Moved from CLAUDE.md "Where the code lives" (2026-11-26).
     maths `node tools/quick-song-listen-sim.mjs` and `--breaks` (1en pins it and the switch's default) and `node
     tools/quick-song-listen-report.mjs` (the public tracks, ffmpeg; each song within 3 points of the research and the
     confidence table); after a change to its page side `node tools/quick-song-console-sim.mjs --breaks`.
-  - `teacher-quicksong-lyrics.js` (the page's words by listening, 2026-12-10): writes nothing. It opens `lyrics.html`
+  - `teacher-quicksong-lyrics.js` (the page's words by listening, 2026-12-10): writes none of the class's data (reading a stored recording back counts one download in `songFilesUsage`, as any play does). It opens `lyrics.html`
     (a console-only page with its own policy, in no `sw.js` list, named by no student file: 1gd) and fills the chart
     box only when it is empty; text in the box is never replaced without the question naming what goes. After any
     change `node tools/quick-song-console-sim.mjs --breaks` (block 16) and `node tools/quick-song-console-shots.mjs
