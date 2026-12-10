@@ -121,6 +121,11 @@ const SKIPS = [
   [`[Verse 1]\n${V}\n\n[Verse 2]\nOther made up words for verse two\nAnd one more made up line here`, 7, 'part'],
   [`Verse 1:\n${V}\n\nChorus:\nC   G\nSing it loud and sing it clear\n\nVerse 2:\n${V}\n\nChorus\n\nVerse 3:\n${V}`, 17, 'part'], [`${V}\n\nCORO`, 6, 'part'],
   [`[Intro]\ne|-----0-----3-----|\nB|---1---1-----0---|\n\n[Verse 1]\n${V}`, 1, 'part'],
+  /* review 5, R5-2: a bare name after an instrumental's chord line or a turnaround, and names with a word that says which */
+  [`[Verse 1]\n${V}\n\n[Solo]\nG  D  Em  C\n\nChorus`, 10, 'part'], [`[Verse 1]\n${V}\nG  D\n\nCHORUS:\n\n[Verse 2]\n${V}`, 8, 'part'],
+  [`[Verse 1]\n${V}\n\nPre Chorus\n\n[Chorus]\nC  G\nSing it loud`, 7, 'part'], [`[Verse 1]\n${V}\n\nLast Chorus`, 7, 'part'],
+  [`[Verse 1]\n${V}\n\nGuitar Solo\ne|-----0-----3-----|\nB|---1---1-----0---|\n\n[Verse 2]\n${V}`, 7, 'part'],
+  [`[Verso 1]\n${V}\n\nSolo de guitarra\ne|-----0-----3-----|\nB|---1---1-----0---|\n\n[Verso 2]\n${V}`, 7, 'part'],
   [`${V}\n\nOther made up words for verse two\nAnd one more made up line here\n\n${V}`, 6, 'words'], [`Intro x2\nG  D  Em  C\n\n[Verse 1]\n${V}`, 1, 'mark'],
   [`[Coro]\nG        D\noh oh oh (bis) canta conmigo\nEm       C\ny no llores`, 3, 'mark'], [`[Verse 1]\nG        D\nSing it loud (x2) and sing it clear\nEm       C\nall the way down`, 3, 'mark'],
   [`[Outro]\n${V}\nad lib`, 6, 'mark'], [`[Outro]\nG  D  (ad lib)`, 2, 'mark'], [`[Verse 1]\n${V}\n%`, 6, 'mark'], [`[Verse 1]\n${V}\n| % | % |`, 6, 'mark'],
@@ -140,6 +145,8 @@ const NO_SKIPS = [
   `[Verse 1]\nG\nFirst made up line of the verse\nSecond made up line of the verse`, `# My Song\n\n[Verse 1]\n${V}`,
   `[Verse 1]\nG        D\nAnd then she said...\nEm       C\nwait for me...`, `[Verse 1]\n${V}\nYeah\nOh`,
   `[Verse 1]\nG        D\nAll the times we had together\nEm       C\nTwo times two is four`,
+  /* a blank line under each chord line: a sung "Solo de guitarra" or "Last Chorus" across a blank is that line's words */
+  ...['Solo de guitarra', 'Last Chorus'].map(c => `[Verso 1]\nG        D\n\nCaminaré contigo siempre\n\nEm       C\n\n${c}\n\n[Coro]\n\nC        G\nCanta conmigo esta canción`),
 ];
 
 /* Written charts whose short sung lines hold a part's name ("hasta el final", "the chorus", "Solo"), or whose part says
@@ -322,7 +329,7 @@ function runCases(src){
     const m1 = miss('mark', /x\s?\d|\dx|repe|bis|D\.|etc|\.\.\.|twice|veces|same/i);
     ok(!m1.length, `${n('mark')} charts with a line that says to repeat (x2, 2x, x 3, (x4), [Chorus x2], Repeat chorus, Repetir coro, Se repite el coro, (bis), bis, D.C., D.S., etc., "G C D ...", twice, 2 veces, same chords as, Repeat to fade): each found on its own line${m1.length ? ': ✗ ' + m1.join(' | ') : ''}`);
     const m2 = miss('part', /\[|^[A-Z]+:?$|Chorus$/);
-    ok(!m2.length, `${n('part')} charts with a part that has no chord line ([Chorus] empty or last, [Verse 2] words only, a bare "Chorus" or "CORO", an [Intro] in tab): each found at its heading${m2.length ? ': ✗ ' + m2.join(' | ') : ''}`);
+    ok(!m2.length, `${n('part')} charts with a part that has no chord line ([Chorus] empty or last, [Verse 2] words only, a bare "Chorus" or "CORO" (after a lyric, an instrumental's chord line or a turnaround), "Pre Chorus", "Last Chorus", "Guitar Solo", "Solo de guitarra", an [Intro] in tab): each found at its heading${m2.length ? ': ✗ ' + m2.join(' | ') : ''}`);
     const m4 = miss('form', /./);
     const notForm = [`[Verse 1]\nG        D\nA B C, easy as 1 2 3\nEm       C\nOh - oh - oh`, `[Verse 1]\nG        D\nD-day is coming\nEm       C\nA - E - I - O - U`,
       `[Verse 1]\nG        D\nI give you 100 %\nEm       C\nwe ad lib all night long`, `Chords: G D Em C\nTuning: E A D G B E\nC: x32010\n\n[Verse 1]\n${V}`,
@@ -336,7 +343,7 @@ function runCases(src){
     const m3 = miss('words', /./);
     ok(!m3.length, `${n('words')} chart with a verse written without its chords (no headings): found at its first line${m3.length ? ': ✗ ' + m3.join(' | ') : ''}`);
     const fa = NO_SKIPS.map(t => [t, sk(t)]).filter(([, r]) => r);
-    ok(!fa.length, `${NO_SKIPS.length} charts that write every chord out (a sung "Repeat after me", "repetir", "Washington D.C.", "twice", "...", a backing vocal in brackets, [Capo 2], [Chords], a preamble, footers, a held chord, a title): none found${fa.length ? ': ✗ ' + fa.map(([t, r]) => JSON.stringify(r)).join(' | ') : ''}`);
+    ok(!fa.length, `${NO_SKIPS.length} charts that write every chord out (a sung "Repeat after me", "repetir", "Washington D.C.", "twice", "...", a backing vocal in brackets, [Capo 2], [Chords], a preamble, footers, a held chord, a title, a sung "Solo de guitarra" in a sheet with a blank line under each chord line): none found${fa.length ? ': ✗ ' + fa.map(([t, r]) => JSON.stringify(r)).join(' | ') : ''}`);
     ok(L.tqlSkips(null, QS.chord) === null && L.tqlSkips([], QS.chord) === null, 'no lines: nothing found, nothing thrown');
     const aw = R4_AS_WORDS.filter(([t, line]) => { const r = sk(t); return !r || r.why !== 'part' || r.line !== line || r.asWords !== true; });
     const plainParts = [`[Verse 1]\n${V}\n\n[Chorus]`, `[Verse 1]\n${V}\n\n[Verse 2]\nOther made up words for verse two\nAnd one more made up line here`, `[Verse 1]\n${V}\n\n[Instrumental]\n(guitar solo over the verse)\n\n[Verse 2]\n${V}`].map(sk);
@@ -397,6 +404,9 @@ const BREAKS = [
   ['a sung "repeat" taken for a mark (every word of the line not tested)', ": ts.every(ok)) return 'all';", ": true) return 'all';"],
   ['a part with no chord line not found', "if(part && !part.chords && !part.mark) take(", "if(false) take("],
   ['a short sung line taken for a heading anywhere (review 4, R4-1)', " || i <= firstChord || !lines[i - 1] || lines[i - 1].kind !== 'gap') return false;", ') return false;'],
+  ['a bare part name under any chord line across a blank taken for its words (review 5, R5-2)', '    if(spaced) for(let j = i - 1;', '    for(let j = i - 1;'],
+  ['"Pre Chorus", "Guitar Solo" not taken for a part\'s name (review 5, R5-2)', "const TQL_PART_WITH = new Set('guitar guitarra de pre post last double'.split(' '));", 'const TQL_PART_WITH = new Set();'],
+  ['a part name across a blank taken for a heading in a sheet with a blank line under each chord line (review 5, R5-2)', "&& lines[i + 2] && lines[i + 2].kind === 'words' && !nameOnly(lines[i + 2].s));", '&& false);'],
   ['a footer after the last chord line taken for a verse (review 4, R4-2)', ' && block.last < lastChord && heldBy >= 2) take(', ' && heldBy >= 2) take('],
   ['a chord held across a blank line taken for a verse without its chords (review 4, R4-2)', ' && heldBy >= 2) take(', ') take('],
   ['a part whose chords are written as words not told apart (review 4, R4-3)', 'asWords: part.form }', 'asWords: false }'],
