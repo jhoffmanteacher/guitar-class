@@ -121,17 +121,13 @@ const SKIPS = [
   [`[Verse 1]\n${V}\n\n[Chorus]\n\n[Verse 2]\n${V}`, 7, 'part'], [`[Verse 1]\n${V}\n\n[Chorus]`, 7, 'part'],
   [`[Verse 1]\n${V}\n\n[Verse 2]\nOther made up words for verse two\nAnd one more made up line here`, 7, 'part'],
   [`Verse 1:\n${V}\n\nChorus:\nC   G\nSing it loud and sing it clear\n\nVerse 2:\n${V}\n\nChorus\n\nVerse 3:\n${V}`, 17, 'part'], [`${V}\n\nCORO`, 6, 'part'],
-  [`[Intro]\ne|-----0-----3-----|\nB|---1---1-----0---|\n\n[Verse 1]\n${V}`, 1, 'part'],
   /* review 5, R5-2: a bare name after an instrumental's chord line or a turnaround, and names with a word that says which */
   [`[Verse 1]\n${V}\n\n[Solo]\nG  D  Em  C\n\nChorus`, 10, 'part'], [`[Verse 1]\n${V}\nG  D\n\nCHORUS:\n\n[Verse 2]\n${V}`, 8, 'part'],
   [`[Verse 1]\n${V}\n\nPre Chorus\n\n[Chorus]\nC  G\nSing it loud`, 7, 'part'], [`[Verse 1]\n${V}\n\nLast Chorus`, 7, 'part'],
-  [`[Verse 1]\n${V}\n\nGuitar Solo\ne|-----0-----3-----|\nB|---1---1-----0---|\n\n[Verse 2]\n${V}`, 7, 'part'],
-  [`[Verso 1]\n${V}\n\nSolo de guitarra\ne|-----0-----3-----|\nB|---1---1-----0---|\n\n[Verso 2]\n${V}`, 7, 'part'],
+  [`[Verse 1]\n${V}\n\nGuitar Solo\n\n[Verse 2]\n${V}`, 7, 'part'], [`[Verso 1]\n${V}\n\nSolo de guitarra\n\n[Verso 2]\n${V}`, 7, 'part'],
   [`${V}\n\nOther made up words for verse two\nAnd one more made up line here\n\n${V}`, 6, 'words'], [`Intro x2\nG  D  Em  C\n\n[Verse 1]\n${V}`, 1, 'mark'],
   [`[Coro]\nG        D\noh oh oh (bis) canta conmigo\nEm       C\ny no llores`, 3, 'mark'], [`[Verse 1]\nG        D\nSing it loud (x2) and sing it clear\nEm       C\nall the way down`, 3, 'mark'],
   [`[Outro]\n${V}\nad lib`, 6, 'mark'], [`[Outro]\nG  D  (ad lib)`, 2, 'mark'], [`[Verse 1]\n${V}\n%`, 6, 'mark'], [`[Verse 1]\n${V}\n| % | % |`, 6, 'mark'],
-  [`| G | D | Em | C |\n\n[Verse 1]\n${V}`, 1, 'form'], [`G - D - Em - C\n\n[Verse 1]\n${V}`, 1, 'form'], [`[Verse 1]\n${V}\nG / / / D / / /\nmore words for the second line`, 6, 'form'],
-  [`[Verse 1]\n${V}\nG-D-Em-C\nmore words for the second line`, 6, 'form'],
 ];
 /* Charts that write every chord out, with the words a sung line may hold: no shorthand. */
 const NO_SKIPS = [
@@ -199,13 +195,24 @@ const R4_FOOTERS = [
   `My Song\nA Made Up Band from Nowhere\nfrom their first record of songs\n\n[Verse 1]\n${V}`,
   ...['Twice', 'Two Times\nA Made Up Band', '2 Times', 'Repeat', 'Bis', 'Etc.'].map(t => `${t}\n\n[Verse 1]\n${V}`),
 ];
-/* Parts whose chords are written in a form the sheet reads as words (review 4, R4-3): [chart, heading line]. Found at
-   the heading with asWords, so the page says why and how to write them; a part with nothing or only words under it is
-   found without. */
-const R4_AS_WORDS = [
-  [`[Intro]\n| G | D | Em | C |\n\n[Verse 1]\n${V}`, 1], [`[Intro]\nG - D - Em - C\n\n[Verse 1]\n${V}`, 1], [`[Intro]\n|: G D Em C :|\n\n[Verse 1]\n${V}`, 1],
-  [`[Verse 1]\n${V}\n\n[Instrumental]\nG / / / D / / /\n\n[Verse 2]\n${V}`, 7], [`[Verse 1]\n${V}\n\n[Ending]\nG (let ring)`, 7],
-  [`[Riff]\ne|-----0-----3-----|\nB|---1---1-----0---|\n\n[Verse 1]\n${V}`, 1], [`[Intro]\nIntro: G D Em C\n\n[Verse 1]\n${V}`, 1], [`[Verse 1]\n${V}\n\n[Solo]\ne|-----0-----3-----|\nB|---1---1-----0---|\n\n[Verse 2]\n${V}`, 7],
+/* Lines of chord names the sheet draws as words, and tab: never found (the lead, review 7: four review rounds each found a
+   written chart refused by such a rule, so such a line is its part's chord line and the times are kept); the first
+   such line is named for the page's note (seen.drawn), tab never (no chord names to write): [chart, line named or 0].
+   Review 4's bars, dashes and slashes (found as 'form' until review 7) and its parts written so (found with asWords),
+   then review 7's: a quick change or walk inside a verse's chord line (R7-1), two labelled lines between parts
+   (R7-3), "D*" marks (R7-4), a note after the chords (N7-1), a label without a colon. */
+const DRAWN = [
+  [`| G | D | Em | C |\n\n[Verse 1]\n${V}`, 1], [`G - D - Em - C\n\n[Verse 1]\n${V}`, 1], [`[Verse 1]\n${V}\nG / / / D / / /\nmore words for the second line`, 6],
+  [`[Verse 1]\n${V}\nG-D-Em-C\nmore words for the second line`, 6],
+  [`[Intro]\n| G | D | Em | C |\n\n[Verse 1]\n${V}`, 2], [`[Intro]\nG - D - Em - C\n\n[Verse 1]\n${V}`, 2], [`[Intro]\n|: G D Em C :|\n\n[Verse 1]\n${V}`, 2],
+  [`[Verse 1]\n${V}\n\n[Instrumental]\nG / / / D / / /\n\n[Verse 2]\n${V}`, 8], [`[Verse 1]\n${V}\n\n[Ending]\nG (let ring)`, 8],
+  [`[Riff]\ne|-----0-----3-----|\nB|---1---1-----0---|\n\n[Verse 1]\n${V}`, 0], [`[Intro]\nIntro: G D Em C\n\n[Verse 1]\n${V}`, 2], [`[Verse 1]\n${V}\n\n[Solo]\ne|-----0-----3-----|\nB|---1---1-----0---|\n\n[Verse 2]\n${V}`, 0],
+  [`[Intro]\ne|-----0-----3-----|\nB|---1---1-----0---|\n\n[Verse 1]\n${V}`, 0], [`[Verse 1]\n${V}\n\nGuitar Solo\ne|-----0-----3-----|\nB|---1---1-----0---|\n\n[Verse 2]\n${V}`, 0],
+  ...['C        G/B      Am     G-A-B', 'C        Am       F-G', 'G   Em   C-D   G', 'Am   G   F-E', 'C   G/B   Am   G   F-G-C', 'F  Am-G-F-E'].flatMap(c => [
+    [`[Verse 1]\n${c}\nI keep on walking down the line\nC  G  F\nUntil the morning comes\n\n[Chorus]\n${CH}`, 2], [`[Verse 1]\n${c}\nI keep on walking down the line\n\n[Chorus]\n${CH}`, 2]]),
+  ...[['Interludio', 'Solo'], ['Intro', 'Solo'], ['Instrumental', 'Puente']].map(([a, b]) => [`[Verso 1]\n${VE}\n\n[Coro]\n${VE}\n\n${a}: Am  F  C  G\n${b}: Em  C  G  D\n\n[Verso 2]\n${VE}`, 13]),
+  [`[Intro]\nD*  A*  Bm  G\n\n[Verse 1]\n${V}`, 2], [`[Verse 1]\n${V}\n\n[Outro]\nD*`, 8], [`[Verse 1]\n${V}\n\n[Outro]\nG  A  D  G  (fade out)`, 8],
+  [`[Verse 1]\n${V}\n\n[Solo]\nBm  G  D  A  [let ring]\n\n[Verse 2]\n${V}`, 8], [`[Intro]\nIntro Am F C G\n\n[Verse 1]\n${V}`, 2],
 ];
 
 function runCases(src){
@@ -335,8 +342,7 @@ function runCases(src){
     const m1 = miss('mark', /x\s?\d|\dx|repe|bis|D\.|etc|\.\.\.|twice|veces|same/i);
     ok(!m1.length, `${n('mark')} charts with a line that says to repeat (x2, 2x, x 3, (x4), [Chorus x2], Repeat chorus, Repetir coro, Se repite el coro, (bis), bis, D.C., D.S., etc., "G C D ...", twice, 2 veces, same chords as, Repeat to fade): each found on its own line${m1.length ? ': ✗ ' + m1.join(' | ') : ''}`);
     const m2 = miss('part', /\[|^[A-Z]+:?$|Chorus$/);
-    ok(!m2.length, `${n('part')} charts with a part that has no chord line ([Chorus] empty or last, [Verse 2] words only, a bare "Chorus" or "CORO" (after a lyric, an instrumental's chord line or a turnaround), "Pre Chorus", "Last Chorus", "Guitar Solo", "Solo de guitarra", an [Intro] in tab): each found at its heading${m2.length ? ': ✗ ' + m2.join(' | ') : ''}`);
-    const m4 = miss('form', /./);
+    ok(!m2.length, `${n('part')} charts with a part that has no chord line ([Chorus] empty or last, [Verse 2] words only, a bare "Chorus" or "CORO" (after a lyric, an instrumental's chord line or a turnaround), "Pre Chorus", "Last Chorus", "Guitar Solo", "Solo de guitarra"): each found at its heading${m2.length ? ': ✗ ' + m2.join(' | ') : ''}`);
     const notForm = [`[Verse 1]\nG        D\nA B C, easy as 1 2 3\nEm       C\nOh - oh - oh`, `[Verse 1]\nG        D\nD-day is coming\nEm       C\nA - E - I - O - U`,
       `[Verse 1]\nG        D\nI give you 100 %\nEm       C\nwe ad lib all night long`, `Chords: G D Em C\nTuning: E A D G B E\nC: x32010\n\n[Verse 1]\n${V}`,
       `My Song\n\nSTRUMMING PATTERN\nMAIN PATTERN 144 bpm\n1 & 2 & 3 & 4 &\n|   A   |\n\nINTRO\nA5   C5\n\n[Verse 1]\n${V}`, `Strum:\n| D D D D |\n\n[Verse 1]\n${V}`,
@@ -344,16 +350,18 @@ function runCases(src){
          intro, an ending or a stop, so not found (the placement has no chords there, like a chart without its intro) */
       `Intro: G D Em C\n\n[Verse 1]\n${V}`, `INTRO: G  D  Em  C\n\nVerse 1\n${V}`, `Coro: Am F C G\n\n[Verso 1]\n${V}`, `[Intro] Am  F  C  G\n\n[Primera Parte]\n${V}\n\n[Final] Am  F  C  G`,
       `[Verse 1]\n${V}\n\nFinal: G D G`, `[Verse 1]\nG    D    N.C.\nMade up words for the first line\nEm       C\nMade up words for the second line`,
-      `[Verse 1]\n${V}\nN.C.   G   D\nand then it all went quiet now\n\n[Chorus]\nC  G\nHold on`, `[Verse 1]\n${V}\nG  D  (N.C.)\nand then it all went quiet now`].filter(t => sk(t));
-    ok(!m4.length && !notForm.length, `${n('form')} charts with a line of chords between bar lines, dashes or slashes the sheet reads as words ("| G | D | Em | C |", "G - D - Em - C", "G / / / D / / /", "G-D-Em-C"): each found on its line; 14 written charts not: "A B C", "Oh - oh - oh", "D-day", "100 %", "we ad lib", "Chords: G D Em C", "Tuning: E A D G B E", a strumming box "|   A   |" (the-cure's sheet), "| D D D D |", chords after a part's name ("Intro: G D Em C", "Coro:", "[Intro] Am F C G", "Final: G D G") or beside "N.C." (review 5, R5-1)${m4.length ? ': ✗ ' + m4.join(' | ') : ''}${notForm.length ? ': ✗ found ' + notForm.map(t => JSON.stringify(sk(t))).join(' | ') : ''}`);
+      `[Verse 1]\n${V}\nN.C.   G   D\nand then it all went quiet now\n\n[Chorus]\nC  G\nHold on`, `[Verse 1]\n${V}\nG  D  (N.C.)\nand then it all went quiet now`]
+      .map((t, i) => [t, i < 6 ? 0 : [1, 1, 1, 1, 7, 2, 6, 6][i - 6]]);
+    const dr = [...DRAWN, ...notForm].filter(([t, line]) => { const seen = {}, r = L.tqlSkips(QS.qsLines(t), QS.chord, seen); return r || (seen.drawn ? seen.drawn.line : 0) !== line; });
+    ok(!dr.length, `${DRAWN.length + notForm.length} written charts, none found (the lead, review 7: a line of chord names drawn as words never refuses the times): ${DRAWN.length} with such a line or tab (bars, dashes, slashes, "G-D-Em-C", |: :|, "G (let ring)", "Intro: G D Em C", tab riffs, intros and solos, a quick change or walk in a verse's chord line "C  Am  F-G", two labelled lines between parts, "D*", "(fade out)", "Intro Am F C G"), each named by its first such line and tab by none; 8 with chords after a part's name or beside "N.C." named the same; 6 not named: "A B C", "Oh - oh - oh", "D-day", "100 %", "we ad lib", "Chords: G D Em C", "Tuning: E A D G B E", a strumming box "|   A   |" (the-cure's sheet), "| D D D D |"${dr.length ? ': ✗ ' + dr.map(([t, line]) => { const seen = {}, r = L.tqlSkips(QS.qsLines(t), QS.chord, seen); return JSON.stringify({ found: r, named: seen.drawn, want: line }); }).join(' | ') : ''}`);
     const m3 = miss('words', /./);
     ok(!m3.length, `${n('words')} chart with a verse written without its chords (no headings): found at its first line${m3.length ? ': ✗ ' + m3.join(' | ') : ''}`);
     const fa = NO_SKIPS.map(t => [t, sk(t)]).filter(([, r]) => r);
     ok(!fa.length, `${NO_SKIPS.length} charts that write every chord out (a sung "Repeat after me", "repetir", "Washington D.C.", "twice", "...", a backing vocal in brackets, [Capo 2], [Chords], a preamble, footers, a held chord, a title, a sung "Solo de guitarra" in a sheet with a blank line under each chord line): none found${fa.length ? ': ✗ ' + fa.map(([t, r]) => JSON.stringify(r)).join(' | ') : ''}`);
     ok(L.tqlSkips(null, QS.chord) === null && L.tqlSkips([], QS.chord) === null, 'no lines: nothing found, nothing thrown');
-    const aw = R4_AS_WORDS.filter(([t, line]) => { const r = sk(t); return !r || r.why !== 'part' || r.line !== line || r.asWords !== true; });
-    const plainParts = [`[Verse 1]\n${V}\n\n[Chorus]`, `[Verse 1]\n${V}\n\n[Verse 2]\nOther made up words for verse two\nAnd one more made up line here`, `[Verse 1]\n${V}\n\n[Instrumental]\n(guitar solo over the verse)\n\n[Verse 2]\n${V}`].map(sk);
-    ok(!aw.length && plainParts.every(r => r && r.why === 'part' && r.asWords === false), `${R4_AS_WORDS.length} parts whose chords are written in a form read as words (| G | D |, G - D, |: :|, G / / /, G (let ring), a tab riff or solo, "Intro: G D Em C" under [Intro]): found at the heading with asWords; an empty [Chorus], a [Verse 2] of words only and a "(guitar solo …)" note without (${plainParts.map(r => r && r.asWords).join(', ')})${aw.length ? ': ✗ ' + aw.map(([t]) => JSON.stringify(sk(t))).join(' | ') : ''}`);
+    const plainParts = [`[Verse 1]\n${V}\n\n[Chorus]`, `[Verse 1]\n${V}\n\n[Verse 2]\nOther made up words for verse two\nAnd one more made up line here`, `[Verse 1]\n${V}\n\n[Instrumental]\n(guitar solo over the verse)\n\n[Verse 2]\n${V}`,
+      `[Verse 1]\n${V}\n\n[Solo]\n\n[Verse 2]\n${V}`].map(sk);
+    ok(plainParts.every(r => r && r.why === 'part' && r.line === 7 && !('asWords' in r)), `a part with nothing chord-like under it (an empty [Chorus], a [Verse 2] of words only, a "(guitar solo …)" note, an empty [Solo]): still found at its heading (${plainParts.map(r => r && r.why + '@' + r.line).join(', ')})`);
     const f5 = R4_FOOTERS.map(t => [t, sk(t)]).filter(([, r]) => r);
     ok(!f5.length, `${R4_FOOTERS.length} written charts with credits or a pdf's footer after the chart or at a page break, a url footer, ad-lib lines between parts, a preamble, a chord held across a blank line, a title "Twice", "Two Times", "Repeat", "Bis": none found${f5.length ? ': ✗ ' + f5.map(([, r]) => JSON.stringify(r)).join(' | ') : ''}`);
     const f4 = R4_WRITTEN.map(t => [t, sk(t)]).filter(([, r]) => r);
@@ -419,15 +427,17 @@ const BREAKS = [
   ['a part name across a blank taken for a heading in a sheet with a blank line under each chord line (review 5, R5-2)', "&& lines[i + 2] && lines[i + 2].kind === 'words' && !nameOnly(lines[i + 2].s));", '&& false);'],
   ['a footer after the last chord line taken for a verse (review 4, R4-2)', ' && block.last < lastChord && heldBy >= 2) take(', ' && heldBy >= 2) take('],
   ['a chord held across a blank line taken for a verse without its chords (review 4, R4-2)', ' && heldBy >= 2) take(', ') take('],
-  ['a part whose chords are written as words not told apart (review 4, R4-3)', 'asWords: part.form }', 'asWords: false }'],
   ['a strumming box taken for chords read as words (review 4, R4-4)', "return n.size >= 2 && (sep ? 'sep' : nc && 'nc');", "return n.size >= 1 && (sep ? 'sep' : nc && 'nc');"],
-  ['chords after a part\'s name or beside "N.C." found as a line read as words (review 5, R5-1)', "&& formOf(l.s) === 'sep';", '&& !!formOf(l.s);'],
-  ['a line of chords read as words not found (review 4, R4-4)', "if(form) take({ line: i + 1, why: 'form'", "if(false) take({ line: i + 1, why: 'form'"],
+  ['a line of chord names drawn as words not its part\'s chord line (the lead, review 7)', "if(l.kind === 'chords' || nc || drawn || (l.kind", "if(l.kind === 'chords' || nc || (l.kind"],
+  ['tab not its part\'s chord line (review 7)', " || drawn || (l.kind === 'words' && tabOf(l.s))){", ' || drawn){'],
+  ['the last line drawn as words named, not the first (review 7)', 'if(drawn && seen && !seen.drawn) seen.drawn', 'if(drawn && seen) seen.drawn'],
+  ['a chord with a mark after it ("D*") not drawn as words (review 7, R7-4)', "\n    || (ws => ws.some(w => /[*~^!>]$/.test(w))", "\n    || (ws => false"],
+  ['a part\'s name without a colon not a label ("Intro Am F C G", review 7)', '(?:\\s*[:–—-]|\\s+(?=\\S)))', '\\s*[:–—-])'],
   ['"%" on a line of its own not a mark (review 4, R4-4)', '    if(/^[\\s|:\\/]*%[\\s|:\\/%]*$/.test(s)) return true;\n', ''],
   ['a title that reads like a mark taken for one (review 4, R4-2)', '&& (i > firstChord || named(l.s));', ';'],
   ['the words of an a cappella part not taken as written (review 4, R4-1)', 'chords: !!(part && part.nc), nc: 0 };', 'chords: false, nc: 0 };'],
   ['[Capo 2] under a heading ends its part (review 4, R4-1)', "if(l.kind === 'head' && !nc && infoOf(l)){ endBlock(); return; }", "if(l.kind === 'head' && !nc && infoOf(l)){ endBlock(); endPart(); return; }"],
-  ['"N.C." not taken as written (review 4, R4-1)', "if(l.kind === 'chords' || nc || form){", "if(l.kind === 'chords' || form){"],
+  ['"N.C." not taken as written (review 4, R4-1)', "if(l.kind === 'chords' || nc || drawn", "if(l.kind === 'chords' || drawn"],
   ['"NC" without dots not taken as N.C. (review 5, R5-3, G2)', '(?:[Nn]\\.\\s?[Cc]\\.?|NC)(?=', '(?:[Nn]\\.\\s?[Cc]\\.?)(?='],
   ['a held chord counted from the largest block before it, not its own (review 5, R5-3, G8)', ' if(block && block.nc) heldBy = block.nc;', ' if(block && block.nc) heldBy = Math.max(heldBy, block.nc);'],
   ['an N.C. line under a heading does not make its part written (review 5, R5-3, G16)', '    if(nc && part) part.nc = true;\n', ''],
