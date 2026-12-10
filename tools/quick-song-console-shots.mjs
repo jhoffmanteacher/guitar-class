@@ -25,7 +25,10 @@
    ("| G | D |", drawn as words: placed all the same, the switch on, and one note names the line; the lead, review 7), the switch off and on, Publish carrying the times, the edit's chords placed again before it publishes, the preview and the
    student's sheet marking the chord being played, and a 6-minute recording's listening TIMED in this Chrome; R1-4: in the console's Songs view the quick song's bar sticks UNDER the
    console header, never over it; a reason for no field drawn just above the Publish button (review 2, R2-3); a song
-   request's "Quick song" button (its page clean until something is typed: review 2, R2-4); then the STUDENT page on the same store: the
+   request's "Quick song" button (its page clean until something is typed: review 2, R2-4); STAGE 4, the words by listening
+   (tools/quick-song-lyrics-walk.mjs, its header lists what it checks: the console's button and the words tab it opens,
+   lyrics.html on its own, its policy, no request before the press; the engine a stand-in served at lyrics/engine.js);
+   then the STUDENT page on the same store: the
    song on Songs → More Play Along songs, opened, playing. No page error; the wall (no request leaves 127.0.0.1, no
    Firebase app starts). Exit 0 when every check passes; 1 a check failed; 2 could not run. At most two headless-Chrome
    runs at a time (tools/chrome-wall.mjs). Not part of checks.mjs (Chrome). */
@@ -39,6 +42,7 @@ import net from 'node:net';
 import { WALL_FLAGS, wallWatch, browserSlot } from './chrome-wall.mjs';
 import { madePdf } from './made-pdf.mjs';
 import { synth, wavOf } from './quick-song-listen-sim.mjs';
+import { lyricsWalk, lyricsServe } from './quick-song-lyrics-walk.mjs';
 
 const args = process.argv.slice(2);
 const opt = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
@@ -59,6 +63,8 @@ function serve(dir){
     let p = decodeURIComponent((req.url || '/').split('?')[0].split('#')[0]);
     if (p.endsWith('/')) p += 'index.html';
     if (p === '/sw.js'){ res.writeHead(404); res.end(); return; }
+    const ly = lyricsServe(p);
+    if (ly){ res.writeHead(200, { 'content-type': ly.type, 'cache-control': 'no-store' }); res.end(ly.body); return; }
     const f = normalize(join(dir, p));
     if (!f.startsWith(dir) || !existsSync(f) || !statSync(f).isFile()){ res.writeHead(404); res.end('not found'); return; }
     res.writeHead(200, { 'content-type': MIME[extname(f).toLowerCase()] || 'application/octet-stream' });
@@ -224,7 +230,7 @@ async function main(){
     await page.send('Runtime.enable'); await page.send('Page.enable'); await page.send('DOM.enable');
     await page.send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 657, deviceScaleFactor: 1, mobile: false });
     const js = e => page.evalJs(e);
-    const shot = async (name) => { shots.push(name); if (!SHOTS) return; await sleep(120); const r = await page.send('Page.captureScreenshot', { format: 'png' }); writeFileSync(join(SHOTS, name + '.png'), Buffer.from(r.data, 'base64')); };
+    const shot = async (name, on = page) => { shots.push(name); if (!SHOTS) return; await sleep(120); const r = await on.send('Page.captureScreenshot', { format: 'png' }); writeFileSync(join(SHOTS, name + '.png'), Buffer.from(r.data, 'base64')); };
     const waitFor = async (expr, ms = 8000) => { for (let t = 0; t < ms; t += 100){ if (await js(expr).catch(() => false)) return true; await sleep(100); } return false; };
     const click = async (sel) => {
       const r = await js(`(() => { const e = document.querySelector(${J(sel)}); if (!e) return null; e.scrollIntoView({ block: 'center', inline: 'nearest' }); const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()`);
@@ -429,6 +435,9 @@ async function main(){
     ok(inList && r14.y > 100 && Math.abs(r14.top - r14.h) <= 1 && r14.sheet < r14.top, `R1-4: in the Songs view, scrolled ${r14.y} px, the quick song's bar sticks under the console header (bar ${r14.top}, header bottom ${r14.h}), the sheet runs under it`);
     await shot('14-console-songs-preview-bar-under-header');
     await js(`window.scrollTo(0, 0); true`);
+
+    /* stage 4: the words by listening, both pages, a stand-in engine (tools/quick-song-lyrics-walk.mjs) */
+    await lyricsWalk({ cdp, port, wall, page, js, click, typeInto, setFile, waitFor, shot, ok, scrollTo, idle, mp3, errs, NOISE });
 
     /* a song request's "Quick song" */
     await js(`setTeacherView('songrequests'); true`);

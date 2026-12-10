@@ -1072,6 +1072,8 @@ async function main(){
     ];
     console.log('\n== broken copies of ' + PART + ' and ' + LISTEN + ' (each must turn at least one case red)');
     for(const [name, from, to, file = PART] of BREAKS){
+      /* the watchdog counts one run at a time: 43 broken copies of about 12 s each pass 5 minutes in all (stage 4) */
+      watchdog.refresh();
       const src = readFileSync(join(ROOT, file), 'utf8');
       const n = src.split(from).length - 1;
       if(n !== 1){ console.log(`  ✗ ${name}: its text is in ${file} ${n} times (must be once)`); missed++; continue; }
