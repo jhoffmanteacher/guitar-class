@@ -360,6 +360,21 @@
     // so this heads the archive rather than replacing it.
     'ca.linkMissing':          { en: 'That link points to an activity that isn’t posted yet. Everything your class has done is below.',
                                  es: 'Ese enlace apunta a una actividad que todavía no está publicada. Abajo está todo lo que tu clase ya hizo.' },
+    // The teacher's account only (caPeekNoteHtml): a direct link opened a
+    // card students can't see, and this says why. A student following the
+    // same link gets ca.linkMissing instead.
+    'ca.peekArchived':         { en: 'Not published (archived): students can’t see this.',
+                                 es: 'No publicada (archivada): los estudiantes no la pueden ver.' },
+    'ca.peekUnplaced':         { en: 'Not published (not on the board yet): students can’t see this.',
+                                 es: 'No publicada (todavía no está en el tablero): los estudiantes no la pueden ver.' },
+    'ca.peekHidden':           { en: 'Not published (Hidden): students can’t see this.',
+                                 es: 'No publicada (oculta): los estudiantes no la pueden ver.' },
+    'ca.peekSomeStudents':     { en: 'Given to some students only: the rest of the class can’t see this.',
+                                 es: 'Solo para algunos estudiantes: el resto de la clase no la puede ver.' },
+    'ca.peekLater':            { en: 'Not published until {date}: students can’t see this yet.',
+                                 es: 'No publicada hasta {date}: los estudiantes todavía no la pueden ver.' },
+    'ca.peekNoDate':           { en: 'Not published (no date yet): students can’t see this.',
+                                 es: 'No publicada (todavía sin fecha): los estudiantes no la pueden ver.' },
     /* The heading over each module's block of activities on Today
        (renderClassActivities). {mod} is the module's own display name, taken
        from MODULE_MANIFEST and never retyped here — same wording pattern as

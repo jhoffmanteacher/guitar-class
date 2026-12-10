@@ -11,8 +11,9 @@ const CA_MERGED_IDS = { 'ca-34': 'ca-35' };
 function caFocusActivity(id){
   if(Object.prototype.hasOwnProperty.call(CA_MERGED_IDS, id)) id = CA_MERGED_IDS[id];
   // A "Play Along now" card opens here too, from the Songs page — see
-  // caIsPlayAlongOnly — and so does a pinned one, from the Keep practicing row.
-  const found = (window.CLASS_ACTIVITIES || []).find(a => a.id === id && (caIsVisible(a) || caIsPlayAlongOnly(a) || caPinReachable(a)));
+  // caIsPlayAlongOnly — and so does a pinned one, from the Keep practicing row,
+  // and, for the signed-in teacher only, one students can't see (caIsTeacherPeek).
+  const found = (window.CLASS_ACTIVITIES || []).find(a => a.id === id && (caIsVisible(a) || caIsPlayAlongOnly(a) || caPinReachable(a) || caIsTeacherPeek(a)));
   /* A link to a built song ('sb-', app/builtsongs.js) that came before the songs did: the page shows no "not posted"
      note yet, and this runs again once the merge is done (then the card, or the usual note). */
   if(!found && builtSongWait(id, () => caFocusActivity(id))){ caLinkMissingId = null; renderClassActivities(); return; }

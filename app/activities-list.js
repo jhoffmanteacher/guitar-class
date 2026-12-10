@@ -190,7 +190,7 @@ document.addEventListener('visibilitychange', () => {
        what the card was running stops first, as on a close. Nothing of it is half-saved: a check's answers are saved
        only by its last answer (ecSubmit), a step's tick when it is tapped. */
     const openA = caOpenId ? (window.CLASS_ACTIVITIES || []).find(x => x.id === caOpenId) : null;
-    if(openA && (caIsVisible(openA) || caIsPlayAlongOnly(openA) || caIsPinOnly(openA))) caSinceRepaint = true;
+    if(openA && (caIsVisible(openA) || caIsPlayAlongOnly(openA) || caIsPinOnly(openA) || caIsTeacherPeek(openA))) caSinceRepaint = true;
     else {
       const screen = document.getElementById('class-activities-screen');
       const card = openA && screen && !screen.hidden ? document.querySelector(`.ca-card[open][data-id="${CSS.escape(openA.id)}"]`) : null;
@@ -323,8 +323,12 @@ function renderClassActivities(){
   /* A pinned card that isn't on the dated list (caIsPinOnly) is the same
      kind of guest: open only while it is the open card, rendered straight
      under the Keep practicing row that opened it, no heading of its own. */
+  /* A card only the signed-in teacher can open (caIsTeacherPeek, a direct
+     link to an unpublished card) is the third guest: open only while it is
+     the open card, under a note that says why students can't see it. */
   const openCard = caOpenId && byId[caOpenId];
-  const playOnly = openCard && (caIsPlayAlongOnly(openCard) || caIsPinOnly(openCard)) ? openCard : null;
+  const peek = openCard && caIsTeacherPeek(openCard) ? openCard : null;
+  const playOnly = openCard && (caIsPlayAlongOnly(openCard) || caIsPinOnly(openCard) || peek) ? openCard : null;
   /* Opened from another card's Level up (caOpenLinkedCard): it takes THAT
      card's slot instead of a Songs heading. Only while the `from` card is on
      the page — otherwise it falls back to the heading. */
@@ -334,7 +338,7 @@ function renderClassActivities(){
   // A library song is headed with the Songs list it came from (caIsLibrarySong).
   const playOnlyHead = playOnly && caIsLibrarySong(playOnly) ? 'hub.libraryTitle' : 'hub.playAlongTitle';
   const playOnlyHtml = playOnly && !swap && !pinOpen
-    ? `<div class="ca-mod-head" role="heading" aria-level="3" data-i18n="${playOnlyHead}">${escHtml(t(playOnlyHead))}</div>${caCardOut(caActivityCardHtml, playOnly)}`
+    ? (peek ? caPeekCardHtml(peek) : `<div class="ca-mod-head" role="heading" aria-level="3" data-i18n="${playOnlyHead}">${escHtml(t(playOnlyHead))}</div>${caCardOut(caActivityCardHtml, playOnly)}`)
     : '';
   // The Keep practicing row (caPinRowHtml) plus, under it, a pin-only card
   // the student opened from it.

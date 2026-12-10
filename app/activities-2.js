@@ -379,7 +379,7 @@ function caOnToggle(details){
     const closing = (window.CLASS_ACTIVITIES || []).find(x => x.id === details.dataset.id);
     /* caSinceRepaint: something arrived while the card was open (a "Since your last visit" answer, a new day, a class settings change); the
        list catches up now, as caCloseOpen does. */
-    if(caSinceRepaint || (closing && (caIsPlayAlongOnly(closing) || caIsPinOnly(closing)))){
+    if(caSinceRepaint || (closing && (caIsPlayAlongOnly(closing) || caIsPinOnly(closing) || caIsTeacherPeek(closing)))){
       stopCardAudio();
       renderClassActivities();
       return;
@@ -707,7 +707,7 @@ function caCloseOpen(){
      dated list (caIsPinOnly, opened from the Keep practicing row) is the
      same case. */
   const closing = caOpenId ? (window.CLASS_ACTIVITIES || []).find(x => x.id === caOpenId) : null;
-  const paOnly = !!(closing && (caIsPlayAlongOnly(closing) || caIsPinOnly(closing)));
+  const paOnly = !!(closing && (caIsPlayAlongOnly(closing) || caIsPinOnly(closing) || caIsTeacherPeek(closing)));
   caSwap = null;
   caOpenId = null;
   // caSinceRepaint: something arrived while the card was open (a "Since your last visit" group, caSinceRepaintNow; a new day or a class settings change, the tab-return handler).
@@ -1208,6 +1208,39 @@ function caPinReachable(a){
    predicate is the gate's and the dated list's, and a pin must reach
    neither. */
 function caIsPinOnly(a){ return caPinReachable(a) && !caIsVisible(a); }
+/* The teacher's own direct link (#class-activities/ca-N from the calendar
+   Doc or the activity index) to a card students can't see: archived,
+   off the board, Hidden, given to other students, undated or dated later.
+   Gated on the signed-in teacher account (isGatePreviewer), never on
+   anything in the URL, so a student following the same link still gets
+   ca.linkMissing. Like caIsPinOnly, a guest on the page only while it is the
+   open card, and never read by caIsVisible, caBlockers or the dated list. */
+function caIsTeacherPeek(a){
+  if(!a || typeof isGatePreviewer !== 'function' || !isGatePreviewer()) return false;
+  return !caIsVisible(a) && !caIsPlayAlongOnly(a) && !caIsPinOnly(a);
+}
+/* Why students can't see it: the banner over a peeked card. Same order of
+   tests as caIsVisible, so it names the first thing that hides it. */
+function caPeekNoteHtml(a){
+  let key = 'ca.peekNoDate', params = null;
+  if(retiredActivityIds[a.id] === true) key = 'ca.peekArchived';
+  else if(!caBoardView().assigned[a.id]) key = 'ca.peekUnplaced';
+  else if(hiddenActivityIds[a.id] === true) key = 'ca.peekHidden';
+  else if(!caForMe(a)) key = 'ca.peekSomeStudents';
+  else if(caDate(a)) { key = 'ca.peekLater'; params = { date: caFormatDate(caDate(a)) }; }
+  const p = params ? ` data-i18n-params="${escAttr(JSON.stringify(params))}"` : '';
+  return `<div class="coach-note ca-peek-note" role="note" data-i18n="${key}"${p}>${escHtml(t(key, params || undefined))}</div>`;
+}
+/* The peeked card with its note INSIDE it, just above the card body: an
+   open card is alone on the page (caSyncSolo hides every sibling of the open
+   card), so a note beside it would never show. All three card builders
+   (plain, practice, exit check) open their body with this same div. */
+function caPeekCardHtml(a){
+  const html = caCardOut(caActivityCardHtml, a);
+  const at = html.indexOf('<div class="ca-card-body"');
+  const note = caPeekNoteHtml(a);
+  return at < 0 ? note + html : html.slice(0, at) + note + html.slice(at);
+}
 /* The row itself: one button per pin, in pin order. A pin that is also one
    of today's cards stays in the row — the row is
    the teacher's fixed list, so it shouldn't change shape on the days a
