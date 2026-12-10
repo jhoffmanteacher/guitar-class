@@ -300,7 +300,7 @@ export const LYRICS_BREAKS = [
   ['the words: refused characters taken', 'if(text.length > QS_MAX_TEXT || QS_CTRL_RE.test(text) || ', 'if(', P],
   ['the words: an unknown language passed on', "tqs.wordsLang = TQS_WORDS_LANGS.some(x => x[0] === v) ? v : TQS_WORDS_LANG_DEFAULT;", 'tqs.wordsLang = v;', P],
   ['the words: the stored copy not read', '  if(rec.bytes) return rec.bytes;\n', '  return rec.bytes;\n', P],
-  ['the words: another mp3 does not stop them', '  tqsWordsStop(me);\n  sbBusy = \'level\';', '  sbBusy = \'level\';', Q],
+  ['the words: another mp3 does not stop them', '  tqsWordsStop(me);\n  me.guess = null;\n  sbBusy = \'level\';', '  me.guess = null;\n  sbBusy = \'level\';', Q],
   ['the words: leaving the page does not stop them', '  tqsWordsStop(s);\n  tqs = null;', '  tqs = null;', Q],
   ['the words: the question\'s first line not escaped (R6-8)', "escHtml(first.length > 60 ? first.slice(0, 60) + '…' : first)", "(first.length > 60 ? first.slice(0, 60) + '…' : first)", P],
   ['the words: an answer acted on a box changed under the question (R6-4)', "&& String(tqs.text) !== w.askedOn){", "&& false){", P],
