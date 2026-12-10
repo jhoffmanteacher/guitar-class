@@ -578,15 +578,16 @@ function tqsListenPending(){ const s = tqsListenNow().state; return s === 'due' 
    key typed meanwhile waits that long at most, whatever the computer's speed (review 3, R3-2: a piece counted in units
    took 59 ms, 181 ms at a quarter of the speed). Measured 2026-12-10 in headless Chrome on a 6-minute 44.1 kHz stereo
    recording: the longest piece 13 ms (21 to 28 ms at CPU x4), the whole job 0.8 to 1.2 s (4.9 to 5.4 s at x4; before:
-   0.9 to 1.4 s and 4.0 to 4.4 s). live() false stops it ('stop'). onPct(0..1). */
+   0.9 to 1.4 s and 4.0 to 4.4 s). live() false stops it ('stop') before its next piece (review 3, R3-4: no piece
+   runs after the page is left). onPct(0..1). */
 async function tqsListenFeatRun(chans, fs, onPct, live){
   const job = tqlFeatJob(chans, fs), now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   for(;;){
+    if(!live()) throw 'stop';
     const t0 = now();
     let done = job.run(TQS_LISTEN_STEP);
     while(!done && now() - t0 < TQS_LISTEN_MS) done = job.run(TQS_LISTEN_STEP);
     if(done) break;
-    if(!live()) throw 'stop';
     if(onPct) onPct(job.progress());
     await new Promise(r => setTimeout(r, 0));
   }
@@ -595,25 +596,29 @@ async function tqsListenFeatRun(chans, fs, onPct, live){
 }
 /* The features of `audio` for page `me`: those made when it was levelled in this tab (tqsPickMp3), else decoded
    from the bytes this tab holds, else from the stored copy read back (songFileLoadBytes: the same loader, checks,
-   device copy and monthly count as the preview's Play). One job per recording at a time. */
+   device copy and monthly count as the preview's Play). One job per recording at a time. job.stop() (tqsListenStop:
+   the page let go or the view left) ends it at once, even while the stored copy is still being read or decoded: what
+   those bring back later goes unused (review 3, R3-4). */
 function tqsListenFeat(me, audio, onPct){
   const rec = me.rec;
   if(rec && rec.feat && rec.feat.sha === audio.sha256) return Promise.resolve(rec.feat);
   if(me.featJob && me.featJob.sha === audio.sha256) return me.featJob.promise;
-  const live = () => tqs === me && !!me.rec && me.rec.audio.sha256 === audio.sha256;
-  const job = { sha: audio.sha256 };
+  const job = { sha: audio.sha256, stopped: false, stop: null };
+  const halted = new Promise((res, rej) => { job.stop = () => { job.stopped = true; rej('stop'); }; });
+  halted.catch(() => {});
+  const live = () => !job.stopped && tqs === me && !!me.rec && me.rec.audio.sha256 === audio.sha256;
   job.promise = (async () => {
     let bytes = rec && rec.bytes;
     if(!bytes){
       if(typeof songFileLoadBytes !== 'function') throw { why: 'the stored recording cannot be read here' };
       /* songFileLoad's own waits are bounded (the device copy 5 s, another tab's lock 60 s) but not its reads from the
          store: a stalled one ends the placement here ('fail', said on the page); the switch off and on reads again */
-      bytes = await tqsListenWithin(songFileLoadBytes(audio.id), TQS_WAITS.read, `the stored recording took more than ${tqsSecs(TQS_WAITS.read)} to read`);
+      bytes = await tqsListenWithin(Promise.race([songFileLoadBytes(audio.id), halted]), TQS_WAITS.read, `the stored recording took more than ${tqsSecs(TQS_WAITS.read)} to read`);
       if(!live()) throw 'stop';
     }
     const info = sbMp3Info(bytes);
     if(!info) throw { why: 'the recording is not an mp3 this page can read' };
-    const chans = await sbDecode(bytes, info.sampleRate);
+    const chans = await Promise.race([sbDecode(bytes, info.sampleRate), halted]);
     if(!live()) throw 'stop';
     const feat = await tqsListenFeatRun(chans, info.sampleRate, onPct, live);
     feat.sha = audio.sha256;
@@ -665,13 +670,14 @@ function tqsListenGo(){
   lis.promise = (async () => {
     try{
       const feat = await tqsListenFeat(me, audio, p => { lis.pct = Math.floor(p * 100); show(); });
-      if(tqs !== me) return;
+      /* the page let go, or this placement stopped (tqsListenStop bumps lisGen): its result goes unused */
+      if(tqs !== me || me.lisGen !== gen) return;
       const res = tqlPlace(feat, tokens);
       lis.res = res;
       lis.times = res.times ? tqsListenClamp(res.times, audio.durationSec) : null;
       lis.state = 'done';
     }catch(e){
-      if(e !== 'stop' && tqs === me){ lis.state = 'fail'; lis.why = tqsListenWhy(e); }
+      if(e !== 'stop' && tqs === me && me.lisGen === gen){ lis.state = 'fail'; lis.why = tqsListenWhy(e); }
     }finally{
       /* Stopped half way (the recording changed, the page was let go): never left "being placed" for good. */
       if(lis.state === 'run' && me.lis === lis) me.lis = null;
@@ -685,13 +691,13 @@ function tqsListenGo(){
    once when tqsListenWake is called (the switch pressed, a recording or pdf started or removed, the page left) and then
    looks again; never longer than ms. → 'done' (nothing due any more), 'time' (ms passed), 'rounds' (the chart's chord
    names changed three times while it waited), 'busy' (a pdf is read or an mp3 levelled: Publish cannot write now) or
-   'gone' (the page was let go). */
+   'gone' (the page was let go, or the view left: nothing more is placed for it, review 3, R3-4). */
 async function tqsListenSettle(ms){
-  const me = tqs;
+  const me = tqs, gen = sbViewGen;
   if(!me) return 'gone';
   const end = Date.now() + (ms == null ? Infinity : ms);
   let rounds = 0, key = null;
-  while(tqs === me && tqsListenPending()){
+  while(tqs === me && !sbStopped(gen) && tqsListenPending()){
     if(sbBusy || me.pdfReading) return 'busy';
     const left = end - Date.now(), k = tqsListenNow().key;
     if(left <= 0) return 'time';
@@ -700,15 +706,18 @@ async function tqsListenSettle(ms){
     const wake = new Promise(r => { me.lisWake = r; if(left < Infinity) timer = setTimeout(r, left); });
     try{ await Promise.race([tqsListenGo(), wake]); }finally{ clearTimeout(timer); me.lisWake = null; }
   }
-  return tqs === me ? 'done' : 'gone';
+  return tqs === me && !sbStopped(gen) ? 'done' : 'gone';
 }
 /* Publish's wait looks again now (something it waits on changed). */
 function tqsListenWake(s){ const w = s && s.lisWake; if(w){ s.lisWake = null; w(); } }
-/* Everything this page started for listening, stopped (the page is let go, or the view is left). */
+/* Everything this page started for listening, stopped (the page is let go, or the view is left): the timer, the
+   placement (lisGen: its result unused), the features job (at once, even mid-read) and Publish's wait. Coming back to
+   the view (tqsMounted) places again what is due. */
 function tqsListenStop(s){
   if(!s) return;
   clearTimeout(s.lisTimer); s.lisTimer = 0;
   s.lisGen++;
+  if(s.featJob){ const j = s.featJob; s.featJob = null; j.stop(); }
   tqsListenWake(s);
 }
 

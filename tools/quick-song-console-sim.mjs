@@ -41,7 +41,9 @@
      the switch off publishes at once without times; the time limit publishes without them and says so, and they can
      be added once placed; an mp3 or a pdf started during the wait stops it with a line; the stored copy's read is
      bounded); a published song with a recording and no
-     times opens with the switch off; leaving stops a placement due; the switch's line escaped. The reserved
+     times opens with the switch off; leaving stops a placement due, and (review 3, R3-4) a features job before its
+     next piece, a stored copy's read at once (what it brings back is not decoded), and Publish's wait (nothing written,
+     nothing new placed; coming back places it); the switch's line escaped. The reserved
      no-recording id is never written or deleted (a direct tqsDeleteRec('no-recording') too), and no write ever leaves
      builtSongs/, builtSongsMeta/list, songFiles/ (and its pieces) and songFilesUsage/. */
 import { mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -905,6 +907,53 @@ async function runCases(root){
     const cleared = W.run('tqs') === null && !W.run('__old.lisTimer');
     await new Promise(r => setTimeout(r, WAIT + 100)); await settle(W.C);
     ok(due0 && cleared && W.run('__old.lis === __oldLis') && W.run('__loads') === l4, `leaving the page with a placement due: its timer stopped with it (${cleared}), nothing read or placed after`);
+    /* Leaving stops the work in flight (review 3, R3-4): a features job runs no further piece, a stored copy still
+       being read is let go at once (what it brings back later is not decoded), and nothing is written to the page
+       after. The features job is slowed here (2 ms a unit, counted in __runs) so there is one to leave. */
+    {
+      const tick = ms => new Promise(r => setTimeout(r, ms));
+      const back = async () => { W.run("teacherView = 'songbuilder'; tqsDrop(); sbSel = null; sbReadAt = 0"); await W.run('teacherSbLoad()'); await settle(W.C); W.run(`sbOpen(${J(id)})`); await settle(W.C); markbox(W, true); };
+      const running = async () => { for(let i = 0; i < 400 && !W.run('__runs'); i++) await tick(2); return W.run('__runs'); };
+      W.run('window.__fj = tqlFeatJob; window.__runs = 0; tqlFeatJob = (c, fs) => { const j = __fj(c, fs); return { run(u){ __runs++; const t = Date.now(); while(Date.now() - t < 2); return j.run(u); }, progress: () => j.progress(), result: () => j.result() }; };');
+      W.C.box.__stored = fid => { if(!stored[fid]) throw { code: 'notready' }; return stored[fid].slice(); };
+      /* a. another view while the features are being worked out */
+      await back();
+      type(W, 'text', MUSIC_CHART + '\nG\nleave a'); W.run('__runs = 0; tqsListenGo()');
+      const ra = await running();
+      W.run('window.__old = tqs'); W.C.box.confirmAnswer = true; W.run("setTeacherView('songs')");
+      const ra1 = W.run('__runs');
+      await tick(300); await settle(W.C);
+      ok(ra > 0 && W.run('__runs') === ra1 && W.run('__old.featJob') === null && W.run('__old.lis') === null && !W.run('__old.rec.feat'),
+        `another view opened while the features were worked out (${ra} units done): no further piece runs after (${W.run('__runs') - ra1} more units), nothing placed or kept on the page let go`);
+      /* b. another view while the stored copy is still being read */
+      await back();
+      let rel = null;
+      W.C.box.__stored = () => new Promise(r => { rel = () => r(LEVELLED.B.slice()); });
+      const lb = W.run('__loads'), db = dec.n;
+      type(W, 'text', MUSIC_CHART + '\nG\nleave b'); W.run('__runs = 0; tqsListenGo()'); await tick(30);
+      const readingB = W.run('__loads') === lb + 1 && W.run('tqsListenNow().state') === 'run' && !!W.run('tqs.featJob');
+      W.run('window.__old = tqs'); W.run("setTeacherView('songs')"); await tick(30);
+      const endedB = W.run('__old.featJob') === null && W.run('__old.lis') === null;
+      if(rel) rel(); await tick(100); await settle(W.C);
+      ok(readingB && endedB && dec.n === db && W.run('__runs') === 0 && !W.run('__old.rec.feat') && W.run('__old.lis') === null,
+        `another view opened while the stored copy was being read: the job ended at once (${endedB}), and the copy that came back later was not decoded (${dec.n - db} decodes) nor placed`);
+      W.C.box.__stored = fid => { if(!stored[fid]) throw { code: 'notready' }; return stored[fid].slice(); };
+      /* c. the view left (teacherSbLeave) with the page kept and Publish waiting: the job stops, the wait ends, nothing
+         is written and nothing new is placed; coming back places it again */
+      await back();
+      const TC = MUSIC_CHART + '\nG\nleave c';
+      type(W, 'text', TC); W.run('__runs = 0');
+      m = W.mark(); click(W, 'tqs-publish');
+      const rc = await running(), waitC = W.run('tqs.pubWait') === true;
+      W.run('teacherSbLeave()');
+      const rc1 = W.run('__runs'), gc = W.run('tqs.lisGen');
+      await tick(300); await settle(W.C);
+      ok(rc > 0 && waitC && W.run('__runs') === rc1 && W.run('tqs.lisGen') === gc && W.run('tqs.lis') === null && !W.run('tqs.pubWait') && W.since(m).length === 0 && W.run('tqsListenNow().state') === 'due',
+        `the view left (teacherSbLeave) while Publish waited on a features job (${rc} units done): no further piece (${W.run('__runs') - rc1} more), nothing placed after (${W.run('tqs.lisGen') - gc} new placements), nothing written (${W.since(m).length})`);
+      W.run('teacherSbPaint()'); await settle(W.C); await listened(W);
+      ok(W.run('tqsListenNow().state') === 'ok' && W.run('tqsListenNow().times.length') === 9, 'coming back to the view: the chords placed again');
+      W.run('tqlFeatJob = window.__fj');
+    }
     W.run("teacherView = 'songbuilder'; songFileLoadBytes = window.__sflb;");
     /* stage 2's line about removed timing is gone from both parts */
     const srcs = [PART, LISTEN].map(f => readFileSync(join(root, f), 'utf8')).join('\n');
