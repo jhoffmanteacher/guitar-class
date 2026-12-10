@@ -29,6 +29,9 @@
         to 0.931, every other song's chart 0.000 to 0.262 (56 of 56 below 0.33); a chart without its intro 0.387 to
         0.866 and one without a repeat 0.416 to 0.792, still placing 59% to 98% of the song right, so they keep their
         times. TQL_MIN_CONF sits between the two groups. tools/quick-song-listen-sim.mjs proves it on synthesized sound.
+     4. SHORTHAND (tqlSkips, review 3, R3-1): a chart that SAYS it leaves chords out ("x2", "Repeat chorus", "(bis)", a
+        part with no chord line, a verse without its chords) gets no times, whatever the confidence: the placement would
+        mark the right chord names on the wrong lines. The page names the line that says so.
    Everything above is PURE (arrays in, arrays out; no DOM, no site globals, no clock): the Node tools run this file
    as it is. Nothing here touches the microphone, any coach-*.js, tuner.js or trainer-*.js.
 
@@ -397,6 +400,109 @@ function tqlPlace(feat, tokens, opts){
   return { times, end, conf: c, ok: c >= TQL_MIN_CONF, why: '', order: Math.round(order * 1000) / 1000, fit: Math.round(fit * 1000) / 1000 };
 }
 
+/* ── Shorthand: a chart that says it leaves chords out (review 3, R3-1, 2026-12-10) ──
+   Chord sheets on the web write a repeat instead of its chords ("Chorus x2", "Repeat chorus", "(bis)", a [Chorus]
+   with nothing under it, the chords over verse 1 only). The placement cannot see that: it marks the right chord NAMES
+   on the wrong LINES (a verse over another verse), so such a chart gets no times and the page names the line.
+   lines: qsLines' [{ kind, s }]; isChord(word): QS_CHORD_RE's test (the page's; a Node tool passes its own).
+   → null, or { line (from 1), why: 'mark' | 'part' | 'words', what (the line or heading, at most 40 characters), to }:
+     mark   a line that says to repeat: "x2", "2x", "x 3", "bis" at a line's start or end or in brackets; "repeat",
+            "repetir", "se repite", "D.C.", "D.S.", "etc.", "twice", "2 times", "dos veces", "same as" only where every
+            other word is a chord, a part's name, a number or a filler ("Repeat the chorus", "G C D (repeat)"), so a
+            sung "Repeat after me" or "Washington D.C." is not one;
+     part   a part's heading ([Chorus], or a line of only a part's name: "Chorus", "CORO:") with no chord line before
+            the next heading or the end (not one that names no part to play: [Capo 2], [Tuning], [Chords], [End]);
+     words  two or more lines of three words or more, between gaps, with no chord line, after the chart's first chord
+            line (a verse written without its chords; a page's one-line footer is not one). */
+const TQL_PARTS = new Set(('intro introduction introduccion verse verso estrofa chorus coro estribillo refrain prechorus pre-chorus precoro pre-coro '
+  + 'postchorus post-chorus bridge puente interlude interludio instrumental break breakdown solo riff requinto outro coda ending final tag hook vamp').split(' '));
+const TQL_FILL = new Set(('the a an all last first second third fourth 1st 2nd 3rd 4th again to till until fade from top beginning start chords chord '
+  + 'as and then of on with play more once time times x × el la los las lo de del al hasta otra vez veces dos tres cuatro primer primera primero '
+  + 'segunda segundo tercera tercero ultima ultimo todo toda desde principio inicio con y e acordes acorde mismo misma mismos que como una uno se '
+  + 'toca tocar guitar guitarra short long pre post go back volver ir part parte end fin fine capo segno').split(' '));
+const TQL_MARKS = new Set('repeat repeats repeated rpt repetir repite repitase repeticion repetimos repetir bis twice etc d.c d.s dc ds'.split(' '));
+const TQL_INFO = new Set('capo cejilla tuning afinacion key tono tonalidad tempo bpm strum strumming rasgueo ritmo chords acordes tab tabs tablatura lyrics letra notes notas by'.split(' '));
+const TQL_MULT_RE = /^(?:[x×]\d{1,2}|\d{1,2}[x×])$/i;
+/* A line can hold a mark only if it has one of these (most lines have none: the word by word test is skipped). */
+const TQL_MARK_HINT = /[x×]\s*\d|\d\s*[x×]|rep[eiíé]|rpt|bis|d\.?\s?[cs]\b|etc|\.\.\.|…|twice|times|veces|same|igual/i;
+function tqlSkips(lines, isChord){
+  if(!Array.isArray(lines)) return null;
+  const chord = w => !!w && typeof isChord === 'function' && isChord(w);
+  const raw = w => String(w).replace(/^[(\[{"'¡¿*|:]+/, '').replace(/[)\]}"'!?:;,*|]+$/, '');
+  const norm = w => raw(w).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\.+$/, '');
+  const bar = w => /^(?:\|+|\|:|:\||[\/%–—-]+)$/.test(w);
+  const num = w => /^(?:\d+(?:st|nd|rd|th|a|o|º|ª)?|[ivx]+)$/.test(w);
+  /* One group of words (a line, or what one pair of brackets holds) → a mark in it, or ''. */
+  const markIn = (text, whole) => {
+    const ws = String(text).replace(/(^|[\s(\[{])([x×])\s+(\d{1,2})(?=$|[\s)\]}])/gi, '$1$2$3').replace(/(^|[\s(\[{])(\d{1,2})\s+([x×])(?=$|[\s)\]}])/gi, '$1$2$3')
+      .replace(/(\S)(\.{3,}|…)(?=\s|$)/g, '$1 $2').trim().split(/\s+/).filter(w => w && !bar(w));
+    const ts = ws.map(norm), at = [], dot = i => /^(?:\.{3,}|…)$/.test(ws[i]);
+    ts.forEach((t, i) => {
+      const prev = ts[i - 1] || '', next = ts[i + 1] || '';
+      if(TQL_MULT_RE.test(t) || TQL_MARKS.has(t) || ((t === 'times' || t === 'veces') && (num(prev) || ['dos', 'tres', 'cuatro', 'two', 'three', 'four'].includes(prev)))
+        || ((t === 'same' || t === 'igual') && ['as', 'que', 'al', 'a', 'chords', 'acordes'].includes(next)) || dot(i)) at.push(i);
+    });
+    if(!at.length) return '';
+    const ok = (t, i) => at.includes(i) || TQL_PARTS.has(t) || TQL_FILL.has(t) || TQL_INFO.has(t) || num(t) || chord(raw(ws[i])) || ['two', 'three', 'four', 'twice', 'same', 'igual'].includes(t);
+    /* "..." says "and so on" only after chord names ("G C D ..."); a sung line often ends with it */
+    if(at.every(dot) ? ws.some((w, i) => !dot(i) && chord(raw(w))) && ws.every((w, i) => dot(i) || chord(raw(w))) : ts.every(ok)) return 'all';
+    /* the strong marks: x2 and bis at a line's start or end */
+    if(whole && at.some(i => (i === 0 || i === ts.length - 1) && (TQL_MULT_RE.test(ts[i]) || ts[i] === 'bis'))) return 'end';
+    return '';
+  };
+  const markOf = s => {
+    if(!TQL_MARK_HINT.test(s)) return false;
+    if(markIn(s, true)) return true;
+    const re = /[(\[{]([^()\[\]{}]*)[)\]}]/g;
+    for(let m; (m = re.exec(s));) if(markIn(m[1], false)) return true;
+    return false;
+  };
+  /* a part's heading: [anything] that names no info, or a line of only a part's name (and numbers, fillers) */
+  const words = s => String(s).trim().replace(/^\[|\]$/g, '').split(/\s+/).map(norm).filter(Boolean);
+  const partOf = l => {
+    if(l.kind === 'head'){
+      const ts = words(l.s);
+      if(ts.some(t => TQL_PARTS.has(t))) return true;
+      return !ts.some(t => TQL_INFO.has(t)) && !ts.every(t => t === 'end' || t === 'fin' || t === 'fine' || t === 'the');
+    }
+    if(l.kind !== 'words' || l.s.trim().split(/\s+/).length > 4) return false;
+    const ts = words(l.s.replace(/:\s*$/, ''));
+    return ts.length > 0 && ts.length <= 4 && ts.some(t => TQL_PARTS.has(t)) && ts.every(t => TQL_PARTS.has(t) || num(t) || TQL_FILL.has(t));
+  };
+  const lyric = s => {
+    const ws = String(s).trim().split(/\s+/);
+    return ws.length >= 3 && !/https?:|www\.|\.com\b|©|copyright|tabbed by|transcri/i.test(s) && !ws.every(w => /^[(\[]?[A-G]/.test(w))
+      && !((String(s).match(/-/g) || []).length >= 4 && /-{2}/.test(s));
+  };
+  const cut = s => { const t = String(s).trim(); return t.length > 40 ? t.slice(0, 39) + '…' : t; };
+  const firstChord = lines.findIndex(l => l && l.kind === 'chords');
+  let found = null;
+  const take = f => { if(!found || f.line < found.line) found = f; };
+  let part = null, block = null;
+  /* a part whose own lines say to repeat is named by that line (the mark), not by its heading */
+  const endPart = () => { if(part && !part.chords && !part.mark) take({ line: part.at + 1, why: 'part', what: cut(lines[part.at].s), to: part.at + 1 }); part = null; };
+  const endBlock = () => { if(block && !block.chords && block.n >= 2 && firstChord >= 0 && block.at > firstChord) take({ line: block.at + 1, why: 'words', what: '', to: block.last + 1 }); block = null; };
+  lines.forEach((l, i) => {
+    if(!l || l.kind === 'title') return;
+    const mark = (l.kind === 'words' || l.kind === 'head') && markOf(l.s);
+    if(mark) take({ line: i + 1, why: 'mark', what: cut(l.s), to: i + 1 });
+    if(l.kind === 'gap'){ endBlock(); return; }
+    if(l.kind === 'head' || (l.kind === 'words' && partOf(l))){
+      endBlock();
+      if(l.kind === 'head' && !partOf(l)){ endPart(); return; }
+      endPart(); part = { at: i, chords: false, mark };
+      return;
+    }
+    if(mark && part) part.mark = true;
+    if(!block) block = { at: i, last: i, n: 0, chords: false };
+    block.last = i;
+    if(l.kind === 'chords'){ block.chords = true; if(part) part.chords = true; }
+    else if(l.kind === 'words' && lyric(l.s)) block.n++;
+  });
+  endBlock(); endPart();
+  return found;
+}
+
 /* ══ The page's side (teacher-quicksong.js calls these; they read and write `tqs`, its page) ══════════════════════ */
 const TQS_MARK_DEFAULT = true;         // "Mark the chords as the song plays": on (checks.mjs 1en pins it)
 const TQS_LISTEN_WAIT = 700;           // ms after typing stops before the chords are placed again
@@ -407,6 +513,13 @@ const TQS_LISTEN_SLICE = 120;          // FFT frames per piece of work (about 10
 function tqsListenTokens(text){ return qsChordTokens(qsLines(text)); }
 function tqsListenChartOk(text){
   return typeof text === 'string' && text.length > 0 && text.length <= QS_MAX_TEXT && !QS_CTRL_RE.test(text) && tqsListenTokens(text).length > 0;
+}
+/* Where the chart says it leaves chords out (tqlSkips on the page's own line rules), or null. */
+let tqsSkipMemo = { text: null, res: null };
+function tqsListenSkips(text){
+  /* asked several times a keystroke for the same text: one answer kept (a 40,000-character chart takes a few ms) */
+  if(tqsSkipMemo.text !== text) tqsSkipMemo = { text, res: tqlSkips(qsLines(text), w => QS_CHORD_RE.test(w)) };
+  return tqsSkipMemo.res;
 }
 /* Times belong to one recording (id and sha256) and one list of chord names: this string. */
 function tqsListenKey(audio, tokens){ return audio.id + '|' + audio.sha256 + '|' + tokens.join(' '); }
@@ -423,6 +536,7 @@ function tqsListenClamp(times, dur){
 /* The times the page's doc carries for this text and recording, and the state the switch's line tells:
      norec    no recording (no times; the row is not drawn)
      nochart  the chart cannot be placed yet (no chord line, a hidden character)
+     skips    the chart says it leaves chords out (skip: tqlSkips's answer): no times, whatever the switch
      off      the switch is off
      kept     the published times: the same recording and the same chord names
      due      to be placed (typing stopped TQS_LISTEN_WAIT ago, or the switch was turned on)
@@ -433,6 +547,8 @@ function tqsListenClamp(times, dur){
 function tqsListenTimes(text, audio){
   if(!tqs || !audio || qsIsNoRec(audio)) return { times: null, state: 'norec' };
   if(!tqsListenChartOk(text)) return { times: null, state: 'nochart' };
+  const skip = tqsListenSkips(text);
+  if(skip) return { times: null, state: 'skips', skip };
   const key = tqsListenKey(audio, tqsListenTokens(text));
   if(!tqs.markOn) return { times: null, state: 'off', key };
   const b = tqs.baseDoc;
@@ -562,6 +678,7 @@ function tqsMarkLine(m){
     case 'kept': return 'The published timing is kept: the recording and the chord names are the same.';
     case 'due': return 'Placing the chords in time by listening to the recording…';
     case 'run': return 'Placing the chords in time by listening to the recording…' + (m.pct ? ` ${m.pct}%` : '');
+    case 'skips': return `The chart skips chords: ${tqsMarkSkipWhere(m.skip)}. Write every chord out to mark the chords; as it is, students get the sheet with its recording and no chord marked.`;
     case 'ok': return 'Placed by listening to the recording. Play the preview: the chord being played is marked.';
     case 'low': return m.why === 'too short' ? 'The chart has more chords than the recording has room for (half a second each)' + none
       : m.why === 'too many' ? 'The chart has too many chords to place in time' + none
@@ -570,10 +687,17 @@ function tqsMarkLine(m){
     default: return '';
   }
 }
+/* Where tqlSkips found it, in the box's own line numbers. */
+function tqsMarkSkipWhere(k){
+  if(!k) return 'it leaves a part out';
+  if(k.why === 'mark') return `line ${k.line} says "${k.what}"`;
+  if(k.why === 'part') return `the part "${k.what}" on line ${k.line} has no chord line`;
+  return k.to > k.line ? `the words on lines ${k.line} to ${k.to} have no chord line` : `the words on line ${k.line} have no chord line`;
+}
 function tqsMarkHtml(doc){
   if(!tqs || !tqs.rec) return '<div class="tqs-mark" data-tqs-mark hidden></div>';
   const m = tqsMarkState(doc), on = !!m.times || ((m.state === 'due' || m.state === 'run' || m.state === 'nochart') && tqs.markOn);
-  const off = m.state === 'low' || m.state === 'nochart' || sbBusy ? ' disabled' : '';
+  const off = m.state === 'low' || m.state === 'skips' || m.state === 'nochart' || sbBusy ? ' disabled' : '';
   return `<div class="tqs-mark" data-tqs-mark><label class="tqs-markrow"><input type="checkbox" data-tqs-markbox${on ? ' checked' : ''}${off}> Mark the chords as the song plays</label>`
     + `<div class="tqs-note tqs-markline" data-tqs-markline data-state="${escAttr(m.state)}" role="status">${escHtml(tqsMarkLine(m))}</div></div>`;
 }

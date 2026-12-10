@@ -32,7 +32,9 @@
      passes); the live preview is the student's view, timed, marking the chord being played; words changed keep the
      times, chord names changed drop them at once and place them again by themselves once typing stops (no decode
      again); Publish carries them, and waits for a placement due; the switch (off: no times written; on again: the same
-     times); a poor match (another song's chart): no times, the switch greyed, one line; a new recording: the switch back
+     times); a poor match (another song's chart): no times, the switch greyed, one line; a chart that says it skips chords
+     ("Repeat chorus"; review 3, R3-1): no times and nothing placed, the line names the line, Publish writes a still
+     sheet, the chords written out are placed again; a new recording: the switch back
      on, its own times; a published song whose recording is only stored keeps its times while the chord names are the
      same, reads the stored copy back ONCE when they change (songFileLoadBytes, stubbed), and says why when it cannot
      (block 4: signed out; block 15: offline, tried again by the switch); a published song with a recording and no
@@ -756,6 +758,23 @@ async function runCases(root){
     m = W.mark(); await publish(W);
     ok(sameSet(W.since(m), ['set builtSongs/' + id, 'set builtSongsMeta/list']) && !('times' in doc(W, id).song) && doc(W, id).audio.sha256 === sha(LEVELLED.A),
       'Publish with a poor match: the song with its recording and no times');
+    /* a chart that says it leaves chords out (review 3, R3-1): no times and nothing placed, the switch greyed, one
+       line naming the line; Publish still writes the song with its recording; the chords written out: placed again */
+    const SK = MUSIC_CHART + '\nRepeat chorus', gs = W.run('tqs.lisGen'), ds = dec.n;
+    type(W, 'text', SK); await new Promise(r => setTimeout(r, WAIT + 100)); await settle(W.C);
+    const sk = W.run('tqsListenNow()'), hS = W.run('tqsPageHtml()');
+    ok(sk.state === 'skips' && sk.skip.line === 6 && !('times' in W.run('tqsDocOf()').song) && !W.run('tqsListenPending()') && W.run('tqs.lisGen') === gs && !W.run('tqs.lisTimer')
+      && /<input type="checkbox" data-tqs-markbox disabled> Mark the chords/.test(hS)
+      && /data-state="skips" role="status">The chart skips chords: line 6 says "Repeat chorus"\. Write every chord out to mark the chords; as it is, students get the sheet with its recording and no chord marked\.</.test(hS),
+      `a chart that says "Repeat chorus": no times and nothing placed (${sk.state}, line ${sk.skip && sk.skip.line}), the switch greyed, one line names the line and what to do`);
+    m = W.mark(); await publish(W);
+    ok(sameSet(W.since(m), ['set builtSongs/' + id, 'set builtSongsMeta/list']) && doc(W, id).song.text === SK && !('times' in doc(W, id).song) && doc(W, id).audio.sha256 === sha(LEVELLED.A) && /^Published the changes/.test(W.run('tqs.done')),
+      'Publish with a chart that skips chords: the song with its recording and no times (a still sheet)');
+    const sayP = W.run('tqsMarkLine')({ state: 'skips', skip: { line: 9, why: 'part', what: '[Chorus]', to: 9 } }), sayW = W.run('tqsMarkLine')({ state: 'skips', skip: { line: 12, why: 'words', what: '', to: 15 } });
+    ok(sayP === 'The chart skips chords: the part "[Chorus]" on line 9 has no chord line. Write every chord out to mark the chords; as it is, students get the sheet with its recording and no chord marked.'
+      && /^The chart skips chords: the words on lines 12 to 15 have no chord line\. Write every chord out/.test(sayW), `the line for a part with no chord line and for words with none: "${sayP.slice(0, 70)}…"`);
+    type(W, 'text', MUSIC_CHART); await listened(W);
+    ok(W.run('tqsListenNow().state') === 'ok' && near(W.run('tqsDocOf()').song.times, TRUTH('A')) === 8 && dec.n === ds, 'the chords written out (the "Repeat chorus" line taken out): placed again by listening, from the features this tab made');
     /* a new recording: the switch back on, its own times */
     type(W, 'text', MUSIC_CHART); await listened(W);
     markbox(W, false); await settle(W.C);
@@ -875,6 +894,7 @@ async function main(){
       ['a published song without times opens with the switch on', 'function tqsListenMarkOf(doc){ return qsIsNoRec(doc.audio) || !!(doc.song && Array.isArray(doc.song.times)); }', 'function tqsListenMarkOf(doc){ return true; }', LISTEN],
       ['a failed read not tried again when the switch is turned on', "  if(on && tqs.lis && tqs.lis.state === 'fail') tqs.lis = null;\n", '', LISTEN],
       ['the stored copy read back for every chart change', '    if(me.rec === rec && rec) rec.feat = feat;\n', '', LISTEN],
+      ['a chart that says it skips chords placed anyway (review 3, R3-1)', "  if(skip) return { times: null, state: 'skips', skip };\n", '', LISTEN],
     ];
     console.log('\n== broken copies of ' + PART + ' and ' + LISTEN + ' (each must turn at least one case red)');
     for(const [name, from, to, file = PART] of BREAKS){
