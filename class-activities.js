@@ -9246,13 +9246,15 @@ window.CLASS_ACTIVITIES = [
      ca-1's last step). Em and Am are open shapes, frets low string to high. 80 BPM, a little under ca-53's 85: the
      chord shapes are new. The title was shortened from "... — The "Sweet Child" Verse and Chorus Patterns": it ran
      to three lines on a Today tile at 1366x657 (2026-12-03 screenshots); the step labels stay short for the same
-     reason (the tile's "Step 1 of 4" line). Unplaced: BUILT until Jonathan puts it on the console board. */
+     reason (the tile's "Step 1 of 4" line). Renamed 2026-12-10 from "Strumming Em and Am — The "Sweet Child" Patterns":
+     Jonathan read it on the calendar as the Sweet Child solo; the new title says only the strums are borrowed, not the
+     song. Unplaced: BUILT until Jonathan puts it on the console board. */
   {
     id:    'ca-65',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
     view:  'focus',   // one step at a time — see VIEW above
-    title:    'Strumming Em and Am — The "Sweet Child" Patterns',
-    title_es: 'Rasgueo en Em y Am — Los patrones de "Sweet Child"',
+    title:    'Em and Am — Strums Borrowed from "Sweet Child"',
+    title_es: 'Em y Am — Rasgueos tomados de "Sweet Child"',
     intro:    'Play the "Sweet Child" verse and chorus strums again, now on the open chords Em and Am.',
     intro_es: 'Toca otra vez los rasgueos de estrofa y coro de "Sweet Child", ahora con los acordes abiertos Em y Am.',
     steps: [
