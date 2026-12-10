@@ -12,7 +12,7 @@
      the console: the block under the recording (button, Auto chosen); NO request for lyrics.html, lyrics/, the vendored
      library or any outside host before the press; the press opens the words tab (one), the job handed over (the page
      keeps its own bytes); while it works: the tab's "Getting the model (once): 412 of 1,603 MB" and "Listening: N%", the
-     console's status line following it and its Cancel; the words into the EMPTY box (the made-up credit, sound tag
+     console's status line following it and its Cancel; the words into the EMPTY box, the chords guessed over them (2026-12-10) (the made-up credit, sound tag
      and "Thank you" left out), each line's start kept in page state; the tab: the words, "left out" listed, "Sent to
      the Quick song page"; the box with text: the question, "Under them"; Cancel in the console stops the tab;
      lyrics.html ON ITS OWN: before "Write the words" it has asked for its own four files (and its icon) and nothing else (choosing a
@@ -125,10 +125,12 @@ export async function lyricsWalk(x){
   ok(listening, `then "${await tjs(`document.querySelector('[data-ly-status]').textContent`)}" (the language found first: Auto)`);
   await tabShot(tab, 'w04-tab-listening');
   STANDIN.scenario = Object.assign({}, STANDIN.scenario, { hold: null });
-  const filled = await waitFor(`tqs.words && tqs.words.state === 'done'`, 15000);
-  const c2 = await js(`({ box: document.querySelector('[data-tqs-field="text"]').value, text: tqs.text, at: tqs.wordsAt, line: tqs.words.line, left: [...document.querySelectorAll('[data-tqs-wordsleft] li')].map(l => l.textContent) })`);
-  ok(filled && c2.box === WORDS_EN && c2.text === WORDS_EN && c2.at && c2.at.line === 0 && c2.at.lines.filter(l => l.text).length === 4 && c2.at.lines.every(l => l.text ? l.start > 0 : l.start === null),
-    `the words into the EMPTY box (the made-up "[Music]", "Thanks for watching!" and "Thank you" left out; a blank line at the gap), each line's start kept in page state (${c2.at ? c2.at.lines.map(l => l.start).join(', ') : 'none'}): "${c2.line}"`);
+  /* 2026-12-10: a box with no chord line once the words are in gets the chords guessed by listening over them */
+  const filled = await waitFor(`tqs.words && tqs.words.state === 'done' && !!tqs.wordsAt && !!tqs.wordsAt.chords`, 15000);
+  const c2 = await js(`({ box: document.querySelector('[data-tqs-field="text"]').value, text: tqs.text, words: qsWordsLines(tqs.text), chords: tqsHasChordLine(tqs.text), at: tqs.wordsAt, line: tqs.words.line, left: [...document.querySelectorAll('[data-tqs-wordsleft] li')].map(l => l.textContent) })`);
+  ok(filled && c2.box === c2.text && c2.chords && c2.words.join('\n') === WORDS_EN.split('\n').filter(l => l).join('\n') && c2.at && c2.at.line === 0 && c2.at.lines.filter(l => l.text).length === 4
+    && c2.at.lines.every(l => l.text ? l.start > 0 && l.end > l.start : l.start === null && l.end === undefined),
+    `the words into the EMPTY box (the made-up "[Music]", "Thanks for watching!" and "Thank you" left out; a blank line at the gap), the chords guessed by listening over them; each line's start and end kept in page state (${c2.at ? c2.at.lines.map(l => l.text ? l.start + '-' + l.end : '').join(', ') : 'none'}): "${c2.line}"`);
   ok(c2.left.length === 3 && /“Thank you” \(a lone word where the music is not\)$/.test(c2.left[2]),
     `under the result, the 3 lines left out as made up (review 6, R6-2): ${c2.left.join('; ')}`);
   await scrollTo('[data-tqs-field="text"]'); await consoleShot('w05-words-in-the-box');

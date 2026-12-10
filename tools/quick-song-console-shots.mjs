@@ -360,6 +360,45 @@ async function main(){
     await scrollTo('[data-tqs-mark]'); await shot('08d-switch-off');
     await click('[data-tqs-markbox]');
     ok(await waitFor(`tqsListenNow().state === 'ok' && document.querySelector('[data-tqs-markbox]').checked`, 5000), 'the switch on again: the same times at once');
+    /* 2026-12-10, Jonathan: "it is forcing me to put a chord chart": with the box empty, "Guess the chords by listening"
+       writes the chords it hears, and they are placed in time as any chart's */
+    const setBox = v => js(`(() => { const e = document.querySelector('[data-tqs-field="text"]'); e.value = ${J(v)}; e.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    await setBox('');
+    const gb = await waitFor(`!!document.querySelector('[data-sb-act="tqs-guess-go"]')`, 3000);
+    await scrollTo('[data-tqs-guess]'); await shot('08g-guess-button');
+    await click('[data-sb-act="tqs-guess-go"]');
+    const guessed = await waitFor(`!!tqs.guess && tqs.guess.state === 'done' && tqsHasChordLine(document.querySelector('[data-tqs-field="text"]').value)`, 15000);
+    const gs = await js(`({ text: document.querySelector('[data-tqs-field="text"]').value, line: (document.querySelector('[data-tqs-guessline]') || {}).textContent || '', button: !!document.querySelector('[data-sb-act="tqs-guess-go"]') })`);
+    const gp = await waitFor(`tqsListenNow().state === 'ok'`, 15000);
+    ok(gb && guessed && gp && !gs.button && /chords guessed by listening put in the chart box, 4 a row\. They are a first guess/.test(gs.line),
+      `"Guess the chords by listening" on an empty box: ${gs.text.split('\n').length} rows (${J(gs.text.split('\n')[0])} first), placed in time; the button gone; the line: "${gs.line.slice(0, 70)}…"`);
+    await scrollTo('[data-tqs-guess]'); await shot('08h-chords-guessed');
+    /* "allow drag/drop on quick song": a REAL drag of a file from this disk (Input.dispatchDragEvent), dropped on the
+       chart box itself: the page outlined while it is over it, the pdf read in, the browser never leaves the page; a text
+       file dropped on the mp3 picker: the picker takes nothing, a line says what to drop */
+    const drag = async (sel, type, files) => {
+      const r = await js(`(() => { const e = document.querySelector(${J(sel)}); e.scrollIntoView({ block: 'center' }); const b = e.getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }; })()`);
+      await page.send('Input.dispatchDragEvent', { type, x: r.x, y: r.y, data: { items: [], files, dragOperationsMask: 1 } });
+    };
+    await setBox('');
+    const href0 = await js('location.href'), txt = join(tmp, 'made-up-notes.txt');
+    writeFileSync(txt, 'made up notes\n');
+    await drag('[data-tqs-field="text"]', 'dragEnter', [pdfText]); await drag('[data-tqs-field="text"]', 'dragOver', [pdfText]);
+    const glow = await js(`document.querySelector('[data-tqs]').classList.contains('tqs-dropping')`);
+    await shot('08i-file-dragged-over');
+    await drag('[data-tqs-field="text"]', 'drop', [pdfText]);
+    await idle(); await sleep(400);
+    const dr = await js(`({ href: location.href, box: document.querySelector('[data-tqs-field="text"]').value, note: tqs.textNote, glow: document.querySelector('[data-tqs]').classList.contains('tqs-dropping') })`);
+    ok(glow && !dr.glow && dr.href === href0 && dr.box === pdf.box && /lines? read from /.test(dr.note),
+      `a pdf really dragged onto the chart box: the page outlined while over it (${glow}), the pdf read in ("${dr.note.slice(0, 40)}…"), the page never left`);
+    await drag('[data-tqs-mp3]', 'dragEnter', [txt]); await drag('[data-tqs-mp3]', 'dragOver', [txt]); await drag('[data-tqs-mp3]', 'drop', [txt]);
+    await sleep(300);
+    const dt = await js(`({ href: location.href, files: document.querySelector('[data-tqs-mp3]').files.length, note: (document.querySelector('[data-tqs-dropnote]') || {}).textContent || '', rec: tqs.rec && tqs.rec.audio.id })`);
+    ok(dt.href === href0 && dt.files === 0 && dt.note === '"made-up-notes.txt" is not a pdf or an mp3: drop a pdf (the chart) or an mp3 (the recording).' && dt.rec === rec.a.id,
+      `a text file really dropped on the mp3 picker: the picker took nothing (${dt.files} files), the recording kept, the line: "${dt.note.slice(0, 50)}…"`);
+    await scrollTo('[data-tqs-dropnote]'); await shot('08j-other-file-dropped');
+    await js(`(() => { const e = document.querySelector('[data-tqs-field="text"]'); e.value = window.__keep2; e.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    await waitFor(`tqsListenNow().state === 'ok'`, 15000);
     await scrollTo('.tqs-pubrow', 'end'); await shot('09-ready-publish-button');
     /* Review 2, R2-3: a reason that belongs to no field (here the id made a song in the site's code, for a moment) is
        drawn just above the Publish button, whose words point above it. */
