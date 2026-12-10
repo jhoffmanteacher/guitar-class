@@ -44,6 +44,7 @@ const TQL_MIN_STEPS = 2;               // a chord lasts at least this many steps
 const TQL_RATE = 11025;                // about the rate the audio is analysed at (fs / d, d a whole number)
 const TQL_NFFT = 4096, TQL_HOP = 512;  // 2.7 Hz bins at 11,025 Hz; a frame every 46 ms
 const TQL_LO = 36, TQL_HI = 84;        // C2 .. B5 (MIDI), whole octaves: column 0 is C
+const TQL_GATE_DB = 30;                // a step this far under the recording's loud steps is silence (no chord fits it)
 const TQL_SHUFFLES = 16;               // shuffled orders the confidence compares with
 const TQL_MAX_CELLS = 30e6;            // states x steps the placement may take (a 6-minute song: about 10,000 chord names)
 const TQL_MIN_CONF = 0.33;             // under this, no times: between other songs' charts (at most 0.264) and right ones (at least 0.415), 2026-12-10
@@ -122,21 +123,22 @@ const tqlTables = new Map();
 function tqlTablesFor(rate, nfft){
   const key = rate + '/' + nfft;
   if(tqlTables.has(key)) return tqlTables.get(key);
-  const half = nfft >> 1;
-  const cos = new Float64Array(half), sin = new Float64Array(half);
-  for(let i = 0; i < half; i++){ cos[i] = Math.cos(-2 * Math.PI * i / nfft); sin[i] = Math.sin(-2 * Math.PI * i / nfft); }
-  const rev = new Uint32Array(nfft);
-  for(let i = 1, j = 0; i < nfft; i++){
-    let bit = nfft >> 1;
+  /* A real frame of nfft samples is FFT'd as nfft / 2 complex ones (even samples real, odd imaginary), then split. */
+  const h = nfft >> 1;
+  const cos = new Float64Array(h >> 1), sin = new Float64Array(h >> 1);
+  for(let i = 0; i < (h >> 1); i++){ cos[i] = Math.cos(-2 * Math.PI * i / h); sin[i] = Math.sin(-2 * Math.PI * i / h); }
+  const rev = new Uint32Array(h);
+  for(let i = 1, j = 0; i < h; i++){
+    let bit = h >> 1;
     for(; j & bit; bit >>= 1) j ^= bit;
     j ^= bit; rev[i] = j;
   }
   const win = new Float64Array(nfft);
   for(let i = 0; i < nfft; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (nfft - 1));
   /* Each bin's nearest semitone (TQL_LO..TQL_HI-1) and its weight: (1 - 2 x the distance)^2, each semitone's weights
-     summing to 1 (a weighted MEAN of its bins). */
+     summing to 1 (a weighted MEAN of its bins); and the bin's twiddle for the split (e^-2pi.i.k/nfft). */
   const bins = [], notes = [], wts = [], sums = new Float64Array(TQL_HI - TQL_LO);
-  for(let k = 1; k <= half; k++){
+  for(let k = 1; k <= h; k++){
     const f = k * rate / nfft, midi = 69 + 12 * Math.log2(f / 440), note = Math.round(midi);
     if(note < TQL_LO || note >= TQL_HI) continue;
     const near = Math.max(0, 1 - 2 * Math.abs(midi - note)) ** 2;
@@ -144,12 +146,14 @@ function tqlTablesFor(rate, nfft){
     bins.push(k); notes.push(note - TQL_LO); wts.push(near); sums[note - TQL_LO] += near;
   }
   const w = Float64Array.from(wts, (x, i) => x / sums[notes[i]]);
-  const out = { cos, sin, rev, win, bins: Int32Array.from(bins), notes: Int32Array.from(notes), w };
+  const wr = Float64Array.from(bins, k => Math.cos(2 * Math.PI * k / nfft)), wi = Float64Array.from(bins, k => -Math.sin(2 * Math.PI * k / nfft));
+  const out = { h, cos, sin, rev, win, bins: Int32Array.from(bins), notes: Int32Array.from(notes), w, wr, wi };
   tqlTables.set(key, out);
   return out;
 }
+/* In place, radix 2, on re/im of length T.h. */
 function tqlFft(re, im, T){
-  const n = re.length;
+  const n = T.h;
   for(let i = 1; i < n; i++){ const j = T.rev[i]; if(i < j){ let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
   for(let len = 2; len <= n; len <<= 1){
     const half = len >> 1, step = n / len;
@@ -163,8 +167,9 @@ function tqlFft(re, im, T){
   }
 }
 /* chans: the decoded channels (Float32Array each, the same length) at fs Hz. opts (for the report tool only):
-   { rate, nfft, hop }. The job: run(n) does up to n more FFT frames and returns true when the features are ready;
-   result() then gives { X: Float32Array(N x 12), N, step, sec }. */
+   { rate, nfft, hop }. The job: run(n) does up to n more pieces of work (an FFT frame each, or 16,384 input samples
+   of the downsampling) and returns true when the features are ready; progress() is 0..1; result() then gives
+   { X: Float32Array(N x 12), N, step, sec }. Memory: the downsampled mono copy (about 16 MB for 6 minutes) and X. */
 function tqlFeatJob(chans, fs, opts){
   const o = opts || {};
   const len = chans && chans[0] ? chans[0].length : 0, sec = fs > 0 ? len / fs : 0;
@@ -172,51 +177,74 @@ function tqlFeatJob(chans, fs, opts){
   const nfft = o.nfft || TQL_NFFT, hop = o.hop || TQL_HOP;
   const N = Math.max(0, Math.floor(sec / TQL_STEP));
   const T = tqlTablesFor(rate, nfft);
-  let x = null, frames = 0, f = 0, done = N === 0;
-  const X = new Float32Array(N * 12), cnt = new Uint32Array(N);
-  const re = new Float64Array(nfft), im = new Float64Array(nfft), st = new Float64Array(TQL_HI - TQL_LO);
-  /* Mono, then a triangle filter (two boxes of d) and every d-th sample: its nulls fall on the new rate's multiples,
-     where the folded sound would land on the notes. */
-  function down(){
-    const m = Math.floor(len / d), out = new Float32Array(m), nc = chans.length, k = 1 / (nc * d * d);
-    const mono = new Float64Array(len);
-    for(let c = 0; c < nc; c++){ const ch = chans[c]; for(let i = 0; i < len; i++) mono[i] += ch[i]; }
-    /* box 1: running sum of d; box 2 over that: a triangle of 2d - 1 taps, centred on each kept sample */
-    const box = new Float64Array(len);
-    let s = 0;
-    for(let i = 0; i < len; i++){ s += mono[i]; if(i >= d) s -= mono[i - d]; box[i] = s; }
-    for(let j = 0; j < m; j++){
-      const c = j * d + d - 1;
-      let t = 0;
-      for(let q = 0; q < d; q++){ const i = c + q; if(i < len) t += box[i]; }
-      out[j] = t * k;
+  const m = Math.floor(len / d), x = new Float32Array(m), nc = chans ? chans.length : 0, k = 1 / (Math.max(1, nc) * d * d);
+  const frames = m >= nfft ? 1 + Math.floor((m - nfft) / hop) : 0;
+  const X = new Float32Array(N * 12), cnt = new Uint32Array(N), E = new Float64Array(N);
+  const re = new Float64Array(nfft >> 1), im = new Float64Array(nfft >> 1), st = new Float64Array(TQL_HI - TQL_LO);
+  /* Mono, then a triangle filter (a box of d over a box of d: its nulls fall on the new rate's multiples, where the
+     folded sound would land on the notes) and every d-th sample, streamed: out[j] = the second box's sum over input
+     samples j*d + d - 1 .. j*d + 2d - 2. */
+  const ring = new Float64Array(d), c0 = nc ? chans[0] : null, c1 = nc > 1 ? chans[1] : null;
+  let i0 = 0, s1 = 0, ri = 0, jj = 0, jn = 0, f = 0, done = N === 0 || nc === 0;
+  const PIECE = 16384;
+  function down(upto){
+    const end = Math.min(len, upto);
+    for(let i = i0; i < end; i++){
+      let v = c0[i];
+      if(c1) v += c1[i];
+      for(let c = 2; c < nc; c++) v += chans[c][i];
+      s1 += v - ring[ri]; ring[ri] = v; ri = ri + 1 === d ? 0 : ri + 1;
+      if(i < d - 1) continue;
+      if(jj < m) x[jj] += s1 * k;
+      if(++jn === d){ jn = 0; jj++; }
     }
-    return out;
+    i0 = end;
   }
+  function frame(){
+    const at = (f * hop + nfft / 2) / rate, kk = Math.floor(at / TQL_STEP);
+    if(kk >= N){ f = frames; return; }
+    const o0 = f * hop;
+    const h = T.h;
+    for(let i = 0; i < h; i++){ re[i] = x[o0 + 2 * i] * T.win[2 * i]; im[i] = x[o0 + 2 * i + 1] * T.win[2 * i + 1]; }
+    tqlFft(re, im, T);
+    st.fill(0);
+    let mx = 0;
+    /* bin k of the real frame from the half-size one: X[k] = E + W^k O, E = (Z[k] + conj Z[h-k]) / 2,
+       O = (Z[k] - conj Z[h-k]) / 2i */
+    for(let b = 0; b < T.bins.length; b++){
+      const k = T.bins[b] % h, c = (h - k) % h;
+      const er = (re[k] + re[c]) / 2, ei = (im[k] - im[c]) / 2, or = (im[k] + im[c]) / 2, oi = (re[c] - re[k]) / 2;
+      const xr = er + T.wr[b] * or - T.wi[b] * oi, xi = ei + T.wr[b] * oi + T.wi[b] * or;
+      st[T.notes[b]] += T.w[b] * (xr * xr + xi * xi);
+    }
+    let e = 0;
+    for(let i = 0; i < st.length; i++){ e += st[i]; if(st[i] > mx) mx = st[i]; }
+    E[kk] += e;
+    const row = kk * 12;
+    for(let i = 0; i < st.length; i++) X[row + (i % 12)] += Math.log1p(1000 * st[i] / (mx + 1e-12));
+    cnt[kk]++;
+    f++;
+  }
+  /* Work units: the downsampling counts len / PIECE units, each frame one. */
+  const units = Math.ceil(len / PIECE) + frames;
   return {
     N, step: TQL_STEP, sec,
+    progress(){ return done ? 1 : units ? (Math.ceil(i0 / PIECE) + f) / units : 1; },
     run(budget){
-      if(done) return true;
-      if(!x){ x = down(); frames = x.length >= nfft ? 1 + Math.floor((x.length - nfft) / hop) : 0; if(budget != null && budget < 1e9) return false; }
-      const end = Math.min(frames, f + (budget == null ? frames : Math.max(1, budget)));
-      for(; f < end; f++){
-        const at = (f * hop + nfft / 2) / rate, k = Math.floor(at / TQL_STEP);
-        if(k >= N) { f = frames; break; }
-        const o0 = f * hop;
-        for(let i = 0; i < nfft; i++){ re[i] = x[o0 + i] * T.win[i]; im[i] = 0; }
-        tqlFft(re, im, T);
-        st.fill(0);
-        let mx = 0;
-        for(let b = 0; b < T.bins.length; b++){ const k2 = T.bins[b]; st[T.notes[b]] += T.w[b] * (re[k2] * re[k2] + im[k2] * im[k2]); }
-        for(let i = 0; i < st.length; i++) if(st[i] > mx) mx = st[i];
-        const row = k * 12;
-        for(let i = 0; i < st.length; i++) X[row + (i % 12)] += Math.log1p(1000 * st[i] / (mx + 1e-12));
-        cnt[k]++;
+      let left = budget == null ? Infinity : Math.max(1, budget);
+      while(!done && left > 0){
+        if(i0 < len){ down(i0 + PIECE); left--; continue; }
+        if(f < frames){ frame(); left--; continue; }
+        for(let q = 0; q < N; q++) if(cnt[q] > 1){ const r = q * 12; for(let i = 0; i < 12; i++) X[r + i] /= cnt[q]; E[q] /= cnt[q]; }
+        /* THE GATE: each frame's vector is its notes' SHARES (log1p of 1000 x its peak share), the same for a whisper as
+           for the band; a step TQL_GATE_DB under the loud steps (the 95th percentile) is a silent lead-in, a count-in's
+           hiss, a fade's tail: its vector is cleared, so it fits no chord and the silence before or after takes it. */
+        const loud = Array.from(E).filter((v, q) => cnt[q] > 0).sort((a, b) => a - b);
+        const ref = loud.length ? loud[Math.min(loud.length - 1, Math.floor(loud.length * 0.95))] : 0, gate = ref * Math.pow(10, -(o.gateDb == null ? TQL_GATE_DB : o.gateDb) / 10);
+        for(let q = 0; q < N; q++) if(cnt[q] > 0 && E[q] < gate) X.fill(0, q * 12, q * 12 + 12);
+        done = true;
       }
-      if(f < frames) return false;
-      for(let k = 0; k < N; k++) if(cnt[k] > 1){ const r = k * 12; for(let i = 0; i < 12; i++) X[r + i] /= cnt[k]; }
-      x = null; done = true;
-      return true;
+      return done;
     },
     result(){ return done ? { X, N, step: TQL_STEP, sec } : null; },
   };
@@ -367,4 +395,213 @@ function tqlPlace(feat, tokens, opts){
   const end = best.ends[best.ends.length - 1] * TQL_STEP;
   const c = Math.round(conf * 1000) / 1000;
   return { times, end, conf: c, ok: c >= TQL_MIN_CONF, why: '', order: Math.round(order * 1000) / 1000, fit: Math.round(fit * 1000) / 1000 };
+}
+
+/* ══ The page's side (teacher-quicksong.js calls these; they read and write `tqs`, its page) ══════════════════════ */
+const TQS_MARK_DEFAULT = true;         // "Mark the chords as the song plays": on (checks.mjs 1en pins it)
+const TQS_LISTEN_WAIT = 700;           // ms after typing stops before the chords are placed again
+const TQS_LISTEN_SLICE = 120;          // FFT frames per piece of work (about 10 to 20 ms); then the page breathes
+
+/* The chord names `times` counts (quickSongCheck's own), and whether the text is a chart the page can place at all
+   (quickSongCheck's text rules: 1 to QS_MAX_TEXT characters, no control character, at least one chord line). */
+function tqsListenTokens(text){ return qsChordTokens(qsLines(text)); }
+function tqsListenChartOk(text){
+  return typeof text === 'string' && text.length > 0 && text.length <= QS_MAX_TEXT && !QS_CTRL_RE.test(text) && tqsListenTokens(text).length > 0;
+}
+/* Times belong to one recording (id and sha256) and one list of chord names: this string. */
+function tqsListenKey(audio, tokens){ return audio.id + '|' + audio.sha256 + '|' + tokens.join(' '); }
+/* The switch's start for a published song: on when it has times or no recording; off when it was published with a
+   recording and no times (switched off, a poor match, or published before 2026-12-10): turning it on places them. */
+function tqsListenMarkOf(doc){ return qsIsNoRec(doc.audio) || !!(doc.song && Array.isArray(doc.song.times)); }
+/* Times no later than the recording's length and never going back (quickSongCheck's rules). */
+function tqsListenClamp(times, dur){
+  const out = [];
+  for(let i = 0; i < times.length; i++) out.push(Math.max(i ? out[i - 1] : 0, Math.min(Number(dur) || 0, times[i])));
+  return out;
+}
+
+/* The times the page's doc carries for this text and recording, and the state the switch's line tells:
+     norec    no recording (no times; the row is not drawn)
+     nochart  the chart cannot be placed yet (no chord line, a hidden character)
+     off      the switch is off
+     kept     the published times: the same recording and the same chord names
+     due      to be placed (typing stopped TQS_LISTEN_WAIT ago, or the switch was turned on)
+     run      being placed (pct: how far)
+     ok       placed with enough confidence (conf)
+     low      placed, but not well enough (conf, why): no times
+     fail     the recording could not be read back (why): no times */
+function tqsListenTimes(text, audio){
+  if(!tqs || !audio || qsIsNoRec(audio)) return { times: null, state: 'norec' };
+  if(!tqsListenChartOk(text)) return { times: null, state: 'nochart' };
+  const key = tqsListenKey(audio, tqsListenTokens(text));
+  if(!tqs.markOn) return { times: null, state: 'off', key };
+  const b = tqs.baseDoc;
+  if(b && b.song && Array.isArray(b.song.times) && b.audio && !qsIsNoRec(b.audio) && typeof b.song.text === 'string'
+    && tqsListenKey(b.audio, tqsListenTokens(b.song.text)) === key) return { times: b.song.times, state: 'kept', key };
+  const l = tqs.lis && tqs.lis.key === key ? tqs.lis : null;
+  if(l && l.state === 'done') return l.res.ok && l.times ? { times: l.times, state: 'ok', key, conf: l.res.conf } : { times: null, state: 'low', key, conf: l.res.conf, why: l.res.why };
+  if(l && l.state === 'fail') return { times: null, state: 'fail', key, why: l.why };
+  if(l) return { times: null, state: 'run', key, pct: l.pct };
+  return { times: null, state: 'due', key };
+}
+function tqsListenNow(){ return tqs ? tqsListenTimes(tqsTextOf(tqs.text), tqs.rec && tqs.rec.audio) : { times: null, state: 'norec' }; }
+/* A placement due or in flight for the page's exact chart and recording (Publish waits for it). */
+function tqsListenPending(){ const s = tqsListenNow().state; return s === 'due' || s === 'run'; }
+
+/* ── The features of the page's recording (once per recording; a chart change only places again) ── */
+/* chans at fs → the features, in pieces (TQS_LISTEN_SLICE frames, then a turn of the event loop); live() false
+   stops it ('stop'). onPct(0..1). */
+async function tqsListenFeatRun(chans, fs, onPct, live){
+  const job = tqlFeatJob(chans, fs);
+  while(!job.run(TQS_LISTEN_SLICE)){
+    if(!live()) throw 'stop';
+    if(onPct) onPct(job.progress());
+    await new Promise(r => setTimeout(r, 0));
+  }
+  if(!live()) throw 'stop';
+  return job.result();
+}
+/* The features of `audio` for page `me`: those made when it was levelled in this tab (tqsPickMp3), else decoded
+   from the bytes this tab holds, else from the stored copy read back (songFileLoadBytes: the same loader, checks,
+   device copy and monthly count as the preview's Play). One job per recording at a time. */
+function tqsListenFeat(me, audio, onPct){
+  const rec = me.rec;
+  if(rec && rec.feat && rec.feat.sha === audio.sha256) return Promise.resolve(rec.feat);
+  if(me.featJob && me.featJob.sha === audio.sha256) return me.featJob.promise;
+  const live = () => tqs === me && !!me.rec && me.rec.audio.sha256 === audio.sha256;
+  const job = { sha: audio.sha256 };
+  job.promise = (async () => {
+    let bytes = rec && rec.bytes;
+    if(!bytes){
+      if(typeof songFileLoadBytes !== 'function') throw { why: 'the stored recording cannot be read here' };
+      bytes = await songFileLoadBytes(audio.id);
+      if(!live()) throw 'stop';
+    }
+    const info = sbMp3Info(bytes);
+    if(!info) throw { why: 'the recording is not an mp3 this page can read' };
+    const chans = await sbDecode(bytes, info.sampleRate);
+    if(!live()) throw 'stop';
+    const feat = await tqsListenFeatRun(chans, info.sampleRate, onPct, live);
+    feat.sha = audio.sha256;
+    if(me.rec === rec && rec) rec.feat = feat;
+    return feat;
+  })();
+  me.featJob = job;
+  job.promise.then(() => { if(me.featJob === job) me.featJob = null; }, () => { if(me.featJob === job) me.featJob = null; });
+  return job.promise;
+}
+/* Why the stored copy could not be read back, in plain words (songFileLoad's codes). */
+function tqsListenWhy(e){
+  const c = e && (e.code || '') || '';
+  if(e && e.why) return e.why;
+  if(c === 'offline') return 'this computer is offline';
+  if(c === 'limit') return 'this month\'s song downloads are used up';
+  if(c === 'signin' || c === 'denied') return 'the stored recording could not be read with this sign-in';
+  if(c === 'notready') return 'the stored recording is not on this tab\'s list of songs (reload the page)';
+  return 'the recording could not be read (' + String(c || (e && e.message) || e).slice(0, 60) + ')';
+}
+
+/* ── Placing: when typing stops, when the switch is turned on, after a recording is levelled, and before Publish ── */
+function tqsListenSoon(ms){
+  const me = tqs;
+  if(!me) return;
+  clearTimeout(me.lisTimer); me.lisTimer = 0;
+  if(tqsListenNow().state !== 'due') return;
+  me.lisTimer = setTimeout(() => { me.lisTimer = 0; if(tqs === me) tqsListenGo(); }, ms == null ? TQS_LISTEN_WAIT : ms);
+}
+/* Place the page's chart now (a promise that settles when the placement for this chart and recording is done). */
+function tqsListenGo(){
+  const me = tqs;
+  if(!me) return Promise.resolve();
+  clearTimeout(me.lisTimer); me.lisTimer = 0;
+  const text = tqsTextOf(me.text), audio = me.rec && me.rec.audio, tm = tqsListenTimes(text, audio);
+  if(tm.state === 'run') return me.lis.promise;
+  if(tm.state !== 'due') return Promise.resolve();
+  const tokens = tqsListenTokens(text), gen = ++me.lisGen;
+  const lis = { key: tm.key, state: 'run', pct: 0, times: null, res: null, why: '', promise: null };
+  me.lis = lis;
+  const show = () => { if(tqs === me && me.lis === lis) tqsMarkRefresh(); };
+  lis.promise = (async () => {
+    try{
+      const feat = await tqsListenFeat(me, audio, p => { lis.pct = Math.floor(p * 100); show(); });
+      if(tqs !== me) return;
+      const res = tqlPlace(feat, tokens);
+      lis.res = res;
+      lis.times = res.times ? tqsListenClamp(res.times, audio.durationSec) : null;
+      lis.state = 'done';
+    }catch(e){
+      if(e !== 'stop' && tqs === me){ lis.state = 'fail'; lis.why = tqsListenWhy(e); }
+    }finally{
+      /* Stopped half way (the recording changed, the page was let go): never left "being placed" for good. */
+      if(lis.state === 'run' && me.lis === lis) me.lis = null;
+      if(tqs === me && me.lisGen === gen) tqsRefresh();
+    }
+  })();
+  show();
+  return lis.promise;
+}
+/* Publish's wait: placements until none is due for the chart on the page (at most three rounds: the chart may change
+   while one runs). */
+async function tqsListenSettle(){
+  for(let i = 0; i < 3 && tqs && tqsListenPending(); i++) await tqsListenGo();
+}
+/* Everything this page started for listening, stopped (the page is let go, or the view is left). */
+function tqsListenStop(s){
+  if(!s) return;
+  clearTimeout(s.lisTimer); s.lisTimer = 0;
+  s.lisGen++;
+}
+
+/* ── The switch and its line (drawn only with a recording) ── */
+function tqsMarkState(doc){ return tqsListenTimes(doc.song.text, doc.audio); }
+function tqsMarkLine(m){
+  const none = ', so students get the sheet with its recording and no chord marked.';
+  switch(m.state){
+    case 'nochart': return 'Once the chart has a chord line, the page places the chords in time by listening to the recording.';
+    case 'off': return 'Off: students get the sheet with its recording and no chord marked. On, the page places the chords by listening to the recording.';
+    case 'kept': return 'The published timing is kept: the recording and the chord names are the same.';
+    case 'due': return 'Placing the chords in time by listening to the recording…';
+    case 'run': return 'Placing the chords in time by listening to the recording…' + (m.pct ? ` ${m.pct}%` : '');
+    case 'ok': return 'Placed by listening to the recording. Play the preview: the chord being played is marked.';
+    case 'low': return m.why === 'too short' ? 'The chart has more chords than the recording has room for (half a second each)' + none
+      : m.why === 'too many' ? 'The chart has too many chords to place in time' + none
+      : 'The recording and the chart do not line up well enough to mark the chords' + none;
+    case 'fail': return `The chords could not be placed in time (${m.why})` + none;
+    default: return '';
+  }
+}
+function tqsMarkHtml(doc){
+  if(!tqs || !tqs.rec) return '<div class="tqs-mark" data-tqs-mark hidden></div>';
+  const m = tqsMarkState(doc), on = !!m.times || ((m.state === 'due' || m.state === 'run' || m.state === 'nochart') && tqs.markOn);
+  const off = m.state === 'low' || m.state === 'nochart' || sbBusy ? ' disabled' : '';
+  return `<div class="tqs-mark" data-tqs-mark><label class="tqs-markrow"><input type="checkbox" data-tqs-markbox${on ? ' checked' : ''}${off}> Mark the chords as the song plays</label>`
+    + `<div class="tqs-note tqs-markline" data-tqs-markline data-state="${escAttr(m.state)}" role="status">${escHtml(tqsMarkLine(m))}</div></div>`;
+}
+/* In place (a full paint would lose the caret in the chart box). */
+function tqsMarkRefresh(){
+  if(!tqs || typeof document === 'undefined') return;
+  const box = document.querySelector('[data-tqs-mark]');
+  if(!box) return;
+  const html = tqsMarkHtml(tqsDocOf());
+  const t = document.createElement('div');
+  t.innerHTML = html;
+  const fresh = t.firstElementChild;
+  if(!fresh) return;
+  box.hidden = fresh.hidden;
+  const cb = box.querySelector('[data-tqs-markbox]'), ncb = fresh.querySelector('[data-tqs-markbox]');
+  const line = box.querySelector('[data-tqs-markline]'), nline = fresh.querySelector('[data-tqs-markline]');
+  if(cb && ncb && line && nline){
+    cb.checked = ncb.checked; cb.disabled = ncb.disabled;
+    if(line.textContent !== nline.textContent) line.textContent = nline.textContent;
+    line.dataset.state = nline.dataset.state;
+  } else box.innerHTML = fresh.innerHTML;
+}
+/* The switch pressed (sbChange → tqsChange). On after a failed read: read it again. */
+function tqsMarkSet(on){
+  if(!tqs) return;
+  tqs.markOn = !!on;
+  if(on && tqs.lis && tqs.lis.state === 'fail') tqs.lis = null;
+  tqs.done = '';
+  tqsRefresh();
+  if(on) tqsListenSoon(0);
 }

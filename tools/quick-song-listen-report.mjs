@@ -174,7 +174,7 @@ export async function report(){
     { const p = place(s.noIntro); row.noIntro = { conf: p.r.conf, pct: p.sc.pct, chords: s.noIntro.length, first: p.r.times ? p.r.times[0] : null }; }
     if (s.noRepeat){ const p = place(s.noRepeat); row.noRepeat = { conf: p.r.conf, pct: p.sc.pct, chords: s.noRepeat.length, label: s.repLabel }; }
     rows.push(row);
-    console.log(`${s.key.padEnd(24)} ${s.cid}  ${String(row.sec).padStart(3)} s ${String(row.chords).padStart(3)} chords | placed right ${String(row.ok).padStart(4)} of ${String(row.n).padStart(4)} steps = ${row.pct.toFixed(0).padStart(3)}% (research ${s.py}%, ${row.pct.toFixed(0) - s.py >= 0 ? '+' : ''}${(row.pct.toFixed(0) - s.py)}) | conf ${row.conf.toFixed(3)} | features ${row.featMs} ms, placement + 8 shuffles ${row.placeMs} ms`);
+    console.log(`${s.key.padEnd(24)} ${s.cid}  ${String(row.sec).padStart(3)} s ${String(row.chords).padStart(3)} chords | placed right ${String(row.ok).padStart(4)} of ${String(row.n).padStart(4)} steps = ${row.pct.toFixed(0).padStart(3)}% (research ${s.py}%, ${row.pct.toFixed(0) - s.py >= 0 ? '+' : ''}${(row.pct.toFixed(0) - s.py)}) | conf ${row.conf.toFixed(3)} | features ${row.featMs} ms, placement and its 16 shuffles ${row.placeMs} ms`);
   }
   return rows;
 }
