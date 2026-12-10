@@ -237,10 +237,14 @@ function runCases(src){
     const s = synth(song(prog, 3, 4), { seed: 10, fs: 44100 });
     const a = L.tqlFeatures(s.chans, s.fs), job = L.tqlFeatJob(s.chans, s.fs);
     let pieces = 0, prog0 = job.progress(), rising = true, last = 0;
-    while(!job.run(7)){ pieces++; const p = job.progress(); if(p < last) rising = false; last = p; if(pieces > 100000) break; }
+    const steps = [];
+    while(!job.run(7)){ pieces++; const p = job.progress(); if(p < last) rising = false; steps.push(p - last); last = p; if(pieces > 100000) break; }
     const b = job.result();
-    ok(b && a.N === b.N && a.X.every((v, i) => v === b.X[i]) && pieces > 10 && prog0 === 0 && rising && job.progress() === 1,
-      `the features in ${pieces + 1} pieces of 7 equal the features in one run (${a.N} steps x 12); progress goes 0 to 1`);
+    /* every piece the same 7 units, the last one too (no piece does the rest of the job: R3-2's 20 ms rests on it) */
+    steps.push(job.progress() - last);
+    const unit = steps.slice().sort((x, y) => x - y)[steps.length >> 1], even = steps.every(d => d <= unit * 1.01);
+    ok(b && a.N === b.N && a.X.every((v, i) => v === b.X[i]) && pieces > 10 && prog0 === 0 && rising && even && job.progress() === 1,
+      `the features in ${pieces + 1} pieces of 7 equal the features in one run (${a.N} steps x 12); progress goes 0 to 1, no piece more than 7 units (the largest ${(Math.max(...steps) / unit).toFixed(2)} x the usual)`);
     const ch = song(prog, 6, 4), tokens = ch.map(c => c[0]);
     const per = [32000, 44100, 48000].map(fs => { const t = synth(ch, { seed: 11, fs }); return { fs, res: place(t, tokens), starts: t.starts }; });
     ok(per.every(p => p.res.ok && near(p.res.times, p.starts) >= tokens.length - 1) && per[0].res.times.every((t, i) => Math.abs(t - per[1].res.times[i]) <= 0.25 && Math.abs(t - per[2].res.times[i]) <= 0.25),
