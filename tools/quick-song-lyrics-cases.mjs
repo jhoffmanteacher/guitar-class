@@ -20,7 +20,8 @@
    the chart refuses (a hidden character): refused; the tab's error line shown, escaped; the language chosen (Spanish)
    goes with the job, an unknown value is Auto; Cancel, leaving the page, another mp3 and the recording removed each
    tell the tab to stop (cancel, with the job's id) and drop the result (a late 'done' changes nothing); a pop-up
-   blocked: said; a tab that never answers: said after TQS_WORDS_WAITS.ready; the tab closed while it works: said; a
+   blocked: said; a tab that never answers: said after TQS_WORDS_WAITS.ready; the tab closed while it works: said; the tab reloaded or
+   silent past TQS_WORDS_WAITS.quiet while it works: said (review 6, R6-10); a
    published song whose recording is only stored: its bytes read back (songFileLoadBytes, stubbed) and handed over, and
    a read that fails is said in plain words. Made-up titles, charts and words only. */
 
@@ -222,6 +223,23 @@ export async function lyricsCases(x){
     L.tab.closed = true; await L.wait(80); await settle(W.C);
     ok(L.st() === 'stopped' && /The words tab was closed before it finished\./.test(L.html()), 'the words tab closed while it works: said');
     L.tab.closed = false;
+    /* review 6, R6-10: the tab reloaded, or gone quiet, while it works: said in one line, never "Listening: 40%" for good */
+    id = await L.start();
+    L.deliver({ gc: 'lyrics', type: 'status', id, text: 'Listening: 40%', pct: 0.4 });
+    L.deliver({ gc: 'lyrics', type: 'ready' }); await settle(W.C); await L.wait(30); await settle(W.C);
+    ok(L.st() === 'run' && L.line() === 'Listening: 40%', 'a second "ready" from the same page load (one more answer to a hello) while it works: nothing changes');
+    L.deliver({ gc: 'lyrics', type: 'ready', page: 'another-load' }); await settle(W.C);
+    ok(L.st() === 'fail' && /The words tab was reloaded before it finished\. Press again\./.test(L.html()) && !/Listening: 40%/.test(L.html()),
+      'the words tab reloaded while it works ("ready" from another page load): said at once, "Press again"');
+    W.run('TQS_WORDS_WAITS.quiet = 150');
+    id = await L.start();
+    for(let k = 0; k < 6; k++){ L.deliver({ gc: 'lyrics', type: 'alive', id }); await L.wait(50); }
+    await settle(W.C);
+    const alive = L.st();
+    await L.wait(260); await settle(W.C);
+    ok(alive === 'run' && L.st() === 'fail' && /The words tab has said nothing for 0 seconds \(it was left, or the computer slept\)\. Press again\./.test(L.html()),
+      `a tab saying "alive" every 50 ms keeps the job (${alive}); silent past TQS_WORDS_WAITS.quiet (150 ms here, 150 s in the page) it is said, "Press again"`);
+    W.run('TQS_WORDS_WAITS.quiet = 150000');
     done(W);
   }
 
@@ -272,6 +290,9 @@ export const LYRICS_BREAKS = [
   ['the words: another mp3 does not stop them', '  tqsWordsStop(me);\n  sbBusy = \'level\';', '  sbBusy = \'level\';', Q],
   ['the words: leaving the page does not stop them', '  tqsWordsStop(s);\n  tqs = null;', '  tqs = null;', Q],
   ['the words: an answer acted on a box changed under the question (R6-4)', "&& String(tqs.text) !== w.askedOn){", "&& false){"],
+  ['the words: a reloaded tab not noticed (R6-10)', "else if(w.state === 'run' && m.page !== w.page) tqsWordsEnd", "else if(false) tqsWordsEnd"],
+  ['the words: a quiet tab not noticed (R6-10)', "if(w.state === 'run' && Date.now() - w.heard > TQS_WORDS_WAITS.quiet){", "if(false){"],
+  ['the words: "alive" not heard (R6-10)', "  w.heard = Date.now();\n  if(m.type === 'alive') return;", "  if(m.type === 'alive') return;"],
   ['the words: the left-out lines not listed (R6-2)', "    + (w && w.dropped && w.dropped.length && (w.state === 'ask' || w.state === 'done') ? tqsWordsLeftHtml(w.dropped) : '')\n", '', P],
   ['the words: a left-out line not escaped (R6-2)', '“${escHtml(d.text)}”', '“${d.text}”', P],
   ['the words: the left-out list not bounded (R6-2)', 'm.dropped.slice(0, TQS_WORDS_LEFT_MAX)', 'm.dropped', P],

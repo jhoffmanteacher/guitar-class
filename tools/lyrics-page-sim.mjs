@@ -30,7 +30,8 @@
    a message from another origin or another window is not read (no answer, no job); the job decoded, trimmed, handed to
    the Worker; every message to the console with this site's origin, never '*'; the words shown and sent ('done', with
    the left-out lines: text, second, reason); the left-out lines drawn as TEXT (a line with markup in it stays text: innerHTML never set); 'took' said; Cancel from the
-   console ends the Worker. Made-up words only. */
+   console ends the Worker; 'ready' marks the page load, 'alive' every 10 s while the console's job runs (review 6,
+   R6-10). Made-up words only. */
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -410,6 +411,20 @@ async function runCases(src, C){
     P4.send({ gc: 'lyrics', type: 'cancel', id: 'job-2' });
     ok(alive && P4.workers[0].terminated && /Stopped from the Quick song page/.test(P4.els.status.textContent) && !P4.els.pick.hidden,
       'a cancel with another id changes nothing; the console\'s cancel ends the Worker at once and gives the picker back');
+    /* review 6, R6-10: the console tells a reload from a second answer by the page load's mark, and hears 'alive' while
+       the job runs */
+    const marks = [...new Set(readies().map(r => r.msg.page))], other = pageWorld(src).posted.find(p => p.msg && p.msg.type === 'ready');
+    ok(marks.length === 1 && typeof marks[0] === 'string' && marks[0].length >= 6 && other && other.msg.page !== marks[0],
+      `"ready" carries this page load's mark, the same in every answer (${J(marks)}), another load's differs`);
+    const P5 = pageWorld(src, { hold: 3 });
+    P5.job('job-5');
+    await settle(40);
+    await P5.tick(35000);
+    const beats = P5.posted.filter(p => p.msg && p.msg.type === 'alive');
+    ok(beats.length === 3 && beats.every(p => p.msg.id === 'job-5' && p.target === ORIGIN), `while the job runs, "alive" with its id every 10 s (${beats.length} in 35 s, to this site's origin)`);
+    P5.send({ gc: 'lyrics', type: 'cancel', id: 'job-5' });
+    await P5.tick(35000);
+    ok(P5.posted.filter(p => p.msg && p.msg.type === 'alive').length === 3, 'after the job ends, no more "alive"');
   });
   return out;
 }
@@ -433,6 +448,8 @@ const BREAKS = [
   ['engine', 'a pipeline option misspelt (devices)', "device: 'webgpu', dtype,", "devices: 'webgpu', dtype,"],
   ['worker', 'Auto never looks for the language', "let pick = m.lang === 'en' || m.lang === 'es' ? m.lang : null;", "let pick = m.lang === 'es' ? 'es' : 'en';"],
   ['page', 'R6-2 only the count of the left-out lines sent', "lang, dropped })){", "lang, dropped: dropped.length })){"],
+  ['page', 'R6-10 no "alive" while the job runs', "if(lyConsole && lyJob) lyToConsole({ type: 'alive' });", ""],
+  ['page', 'R6-10 "ready" without the page load\'s mark', "{ gc: 'lyrics', type: 'ready', page: LY_PAGE }", "{ gc: 'lyrics', type: 'ready' }"],
   ['page', "a cancel read whatever its job id", "if(!lyConsole || m.id !== lyConsole.id) return;", "if(!lyConsole) return;"],
 ];
 

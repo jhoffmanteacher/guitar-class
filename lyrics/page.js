@@ -6,7 +6,9 @@
      over the recording's bytes and the language by postMessage (a transferable ArrayBuffer), and gets the words back
      the same way. Same origin both ways: a message is taken only from this tab's opener (e.source) with this site's
      origin (e.origin), and only with the id of the job it handed over. THE MESSAGES, all { gc: 'lyrics', type, ... }:
-       here → console  ready (this page is listening: on load, and as the answer to hello)
+       here → console  ready { page } (this page is listening: on load, and as the answer to hello; page marks this
+                            load, so the console tells a reload from a second answer)
+                       alive { id }               every LY_BEAT_MS while the console's job runs (review 6, R6-10)
                        status { id, text, pct }   the line this page shows (pct 0..1 or null)
                        done { id, text, lines: [{ text, start }], lang, dropped: [{ text, start, why }] (the lines left
                             out as made up, at most LY_DROPPED_SENT: the Quick song page lists them too, review 6 R6-2) }
@@ -29,6 +31,8 @@
    this page's files. Console text, English only. */
 const LY_TOOK_MS = 3000;        // the Quick song page answers 'took' this soon, or it is taken to be gone
 const LY_DROPPED_SENT = 200;    // the left-out lines sent back, at most
+const LY_BEAT_MS = 10000;       // 'alive' to the console this often while its job runs (it gives up after a long silence)
+const LY_PAGE = Math.random().toString(36).slice(2, 10);   // this page load's mark, in 'ready'
 const LY_LINES = {
   nogpu: 'This browser cannot use the computer\'s graphics chip (WebGPU), and without it Whisper is far too slow to be worth it. Use Chrome or Edge, up to date, on a computer from the last few years.',
   download: 'The model did not download. Check the internet connection, then press again: the files that finished are kept.',
@@ -59,7 +63,7 @@ function lyToConsole(msg){
   if(!o || !lyConsole) return false;
   try { o.postMessage(Object.assign({ gc: 'lyrics', id: lyConsole.id }, msg), location.origin); return true; } catch(e){ return false; }
 }
-function lyReady(){ const o = lyOpener(); if(o){ try { o.postMessage({ gc: 'lyrics', type: 'ready' }, location.origin); } catch(e){} } }
+function lyReady(){ const o = lyOpener(); if(o){ try { o.postMessage({ gc: 'lyrics', type: 'ready', page: LY_PAGE }, location.origin); } catch(e){} } }
 
 /* ── What the page shows ── */
 function lySay(text, pct){
@@ -252,6 +256,7 @@ lyEl('[data-ly-copy]').addEventListener('click', async () => {
   catch(e){ t.select(); said.textContent = 'Press Ctrl+C (⌘C on a Mac) to copy the selected words.'; }
 });
 window.addEventListener('pagehide', () => lyStop());
+setInterval(() => { if(lyConsole && lyJob) lyToConsole({ type: 'alive' }); }, LY_BEAT_MS);
 if(location.hash === '#console'){
   if(lyOpener()){ lyEl('[data-ly-pick]').hidden = true; lyEl('[data-ly-status]').textContent = 'Waiting for the recording from the Quick song page…'; lyReady(); }
   else lyEl('[data-ly-status]').textContent = 'The Quick song page that opened this tab is gone: choose the mp3 here.';

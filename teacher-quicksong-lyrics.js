@@ -20,6 +20,9 @@
    nowhere). Each line's start second is kept
    in page state only (tqs.wordsAt: { lines, line: the box's line, from 0, where they begin, lang }), never in the doc: a later stage may lay guessed chords over
    the words. Nothing here writes to Firestore; the stored copy is only read (songFileLoadBytes, one song download).
+   A TAB THAT GOES AWAY: closed (win.closed, looked for each TQS_WORDS_WAITS.watch), reloaded (a 'ready' with another
+   page-load mark while it works) or quiet for TQS_WORDS_WAITS.quiet (no status or 'alive'): said in one line, "Press
+   again" (review 6, R6-10).
    STOPS: leaving the page (tqsDrop, tqsLeave), picking another mp3 (tqsPickMp3) or removing the recording
    (tqsRecRemove) calls tqsWordsStop: the job's result is dropped and the words tab is told to stop (cancel). Its tab
    closed meanwhile: said, and the job ends. A pop-up blocked: said, with what to do.
@@ -31,9 +34,10 @@ const TQS_WORDS_TAB = 'gc-lyrics';
 /* The lines the words tab left out, listed under the result: why each went (lyrics/shape.js's reasons), how many shown. */
 const TQS_WORDS_WHY = { credit: 'a made-up credit', tag: 'a sound tag', silence: 'heard in silence', filler: 'a lone word where the music is not', loop: 'repeated faster than it could be sung', cut: 'cut short in the box: the same words over and over' };
 const TQS_WORDS_LEFT_MAX = 200, TQS_WORDS_LEFT_SHOWN = 12;
-/* How long the words tab may take to answer, how often it is asked, how often its being closed is looked for (ms).
-   An object, so the console sim can shorten them. */
-const TQS_WORDS_WAITS = { ready: 20000, hello: 250, watch: 1000 };
+/* How long the words tab may take to answer, how often it is asked, how often its being closed is looked for, and how
+   long it may say nothing while it works (ms; it says 'alive' every LY_BEAT_MS, a background tab's timers can be held
+   to one a minute). An object, so the console sim can shorten them. */
+const TQS_WORDS_WAITS = { ready: 20000, hello: 250, watch: 1000, quiet: 150000 };
 let tqsWordsBound = false;
 
 /* ── Drawn under the recording (tqsPageHtml) ── */
@@ -124,7 +128,13 @@ function tqsWordsGo(){
   const hello = () => { if(w.ready) return; try { win.postMessage({ gc: 'lyrics', type: 'hello' }, location.origin); } catch(e){} later(hello, TQS_WORDS_WAITS.hello); };
   hello();
   later(() => { if(!w.ready) tqsWordsEnd(me, w, 'fail', 'The words tab did not answer. Press again.'); }, TQS_WORDS_WAITS.ready);
-  const watch = () => { if(w.state !== 'open' && w.state !== 'run') return; if(win.closed){ tqsWordsEnd(me, w, 'stopped', 'The words tab was closed before it finished.'); return; } later(watch, TQS_WORDS_WAITS.watch); };
+  /* review 6, R6-10: a tab closed, or gone quiet while it works (navigated away, crashed, its computer asleep), is said */
+  const watch = () => {
+    if(w.state !== 'open' && w.state !== 'run') return;
+    if(win.closed){ tqsWordsEnd(me, w, 'stopped', 'The words tab was closed before it finished.'); return; }
+    if(w.state === 'run' && Date.now() - w.heard > TQS_WORDS_WAITS.quiet){ tqsWordsEnd(me, w, 'fail', `The words tab has said nothing for ${tqsSecs(TQS_WORDS_WAITS.quiet)} (it was left, or the computer slept). Press again.`); return; }
+    later(watch, TQS_WORDS_WAITS.watch);
+  };
   later(watch, TQS_WORDS_WAITS.watch);
   tqsWordsBytes(me).then(bytes => {
     if(!live()) return;
@@ -147,7 +157,7 @@ function tqsWordsSend(me, w){
   w.bytes = null;
   try { w.win.postMessage({ gc: 'lyrics', type: 'job', id: w.id, lang: w.lang, name: String(w.name).slice(0, 200), bytes: buf }, location.origin, [buf]); }
   catch(e){ tqsWordsEnd(me, w, 'fail', 'The recording could not be handed to the words tab. Press again.'); return; }
-  w.state = 'run'; w.line = 'The words tab has the recording…';
+  w.state = 'run'; w.line = 'The words tab has the recording…'; w.heard = Date.now();
   tqsWordsShow();
 }
 function tqsWordsEnd(me, w, state, line){
@@ -173,8 +183,16 @@ function tqsWordsBind(){
 function tqsWordsMessage(e){
   const me = tqs, w = me && me.words, m = e && e.data;
   if(!w || !w.win || e.source !== w.win || e.origin !== location.origin || !m || typeof m !== 'object' || m.gc !== 'lyrics') return;
-  if(m.type === 'ready'){ if(!w.ready && w.state === 'open'){ w.ready = true; tqsWordsSend(me, w); } return; }
+  /* 'ready' carries the page load's own mark: the same mark again is one more answer to a hello; another mark while
+     the tab works is the tab reloaded, its job gone (review 6, R6-10) */
+  if(m.type === 'ready'){
+    if(!w.ready && w.state === 'open'){ w.ready = true; w.page = m.page; tqsWordsSend(me, w); }
+    else if(w.state === 'run' && m.page !== w.page) tqsWordsEnd(me, w, 'fail', 'The words tab was reloaded before it finished. Press again.');
+    return;
+  }
   if(m.id !== w.id || w.state !== 'run') return;
+  w.heard = Date.now();
+  if(m.type === 'alive') return;
   if(m.type === 'status'){ w.line = String(m.text || '').slice(0, 200); tqsWordsLine(); return; }
   if(m.type === 'error'){ tqsWordsEnd(me, w, 'fail', 'The words tab: ' + String(m.line || 'something went wrong.').slice(0, 400)); return; }
   if(m.type === 'stopped'){ tqsWordsEnd(me, w, 'stopped', 'Stopped in the words tab.'); return; }
