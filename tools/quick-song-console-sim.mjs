@@ -778,13 +778,26 @@ async function runCases(root){
     const sayP = W.run('tqsMarkLine')({ state: 'skips', skip: { line: 9, why: 'part', what: '[Chorus]', to: 9 } }), sayW = W.run('tqsMarkLine')({ state: 'skips', skip: { line: 12, why: 'words', what: '', to: 15 } });
     ok(sayP === 'The chart skips chords: the part "[Chorus]" on line 9 has no chord line. Write every chord out to mark the chords; as it is, students get the sheet with its recording and no chord marked.'
       && /^The chart skips chords: the words on lines 12 to 15 have no chord line\. Write every chord out/.test(sayW), `the line for a part with no chord line and for words with none: "${sayP.slice(0, 70)}…"`);
-    /* review 4, R4-3: a part whose chords are written in a form the sheet reads as words is not "skipped": the line says why */
-    const sayA = W.run('tqsMarkLine')({ state: 'skips', skip: { line: 3, why: 'part', what: '[Intro]', to: 3, asWords: true } });
-    ok(sayA === 'The chart has no chord line for "[Intro]" (line 3): tab, or chord names with anything else on the line (bars, dashes, slashes, "N.C.", a part\'s name, a note), are read as words. Write its chords as a plain line of chord names to mark the chords; as it is, students get the sheet with its recording and no chord marked.',
-      `the line for a part whose chords are written in a form read as words: "${sayA}"`);
-    const sayF = W.run('tqsMarkLine')({ state: 'skips', skip: { line: 1, why: 'form', what: '| G | D | Em | C |', to: 1 } });
-    ok(sayF === 'Line 1 ("| G | D | Em | C |") is read as words, not chords: a chord line holds chord names and nothing else. Write its chords as a plain line of chord names to mark the chords; as it is, students get the sheet with its recording and no chord marked.',
-      `the line for a line of chords read as words (review 4, R4-4): "${sayF}"`);
+    /* the lead, review 7: a line of chord names the sheet draws as words (an intro as bars, "| G | C | D | Em |") never
+       refuses the times: placed, the switch on, and one note after the line names it; none with the switch off, nor
+       beside a finding */
+    const NOTE = ' Line 2 is drawn as words on the students\' sheet, so its chords are not marked: write them as a plain line of chord names to mark them.';
+    const DR = '[Intro]\n| G | C | D | Em |\n\n' + MUSIC_CHART;
+    type(W, 'text', DR); await listened(W);
+    const dr = W.run('tqsListenNow()'), hD = W.run('tqsPageHtml()');
+    ok(dr.state === 'ok' && near(dr.times, TRUTH('A')) === 8 && J(W.run('tqsDocOf()').song.times) === J(dr.times) && /<input type="checkbox" data-tqs-markbox checked> Mark the chords/.test(hD)
+      && hD.includes('data-state="ok" role="status">Placed by listening to the recording. The right line is marked only if the chart writes out every part the recording plays, repeats included.' + NOTE + '<'),
+      `an intro written as bars ("| G | C | D | Em |", drawn as words): placed (${dr.state}, ${near(dr.times, TRUTH('A'))} of 8 within 0.5 s), the switch on, and one note names line 2`);
+    markbox(W, false); await settle(W.C);
+    const hDOff = W.run('tqsPageHtml()');
+    markbox(W, true); await listened(W);
+    type(W, 'text', DR + '\nRepeat chorus'); await new Promise(r => setTimeout(r, WAIT + 100)); await settle(W.C);
+    const hSk = W.run('tqsPageHtml()');
+    const sayK = W.run('tqsMarkLine')({ state: 'kept', times: [0], drawn: { line: 4, what: 'Intro: G D Em C' } });
+    ok(/data-state="off" role="status">Off: students get the sheet with its recording and no chord marked\. On, the page places the chords by listening to the recording\.</.test(hDOff)
+      && /data-state="skips" role="status">The chart skips chords: line 9 says "Repeat chorus"\. Write every chord out to mark the chords; as it is, students get the sheet with its recording and no chord marked\.</.test(hSk)
+      && sayK === 'The published timing is kept: the recording and the chord names are the same. Line 4 is drawn as words on the students\' sheet, so its chords are not marked: write them as a plain line of chord names to mark them.',
+      `the note only beside times: none with the switch off, none beside "Repeat chorus" (no times), after the kept-timing line: "${sayK.slice(-90)}"`);
     type(W, 'text', MUSIC_CHART); await listened(W);
     ok(W.run('tqsListenNow().state') === 'ok' && near(W.run('tqsDocOf()').song.times, TRUTH('A')) === 8 && dec.n === ds, 'the chords written out (the "Repeat chorus" line taken out): placed again by listening, from the features this tab made');
     /* a new recording: the switch back on, its own times */
@@ -1027,8 +1040,9 @@ async function main(){
       ['the published times kept over changed chord names', "\n    && tqsListenKey(b.audio, tqsListenTokens(b.song.text)) === key) return", ") return", LISTEN],
       ['the switch ignored', "  if(!tqs.markOn) return { times: null, state: 'off', key };\n", '', LISTEN],
       ['a poor match kept', 'l.res.ok && l.times ?', 'l.times ?', LISTEN],
-      ['a line of chords read as words called "skipped" (review 4, R4-4)', "if(k && k.why === 'form') return", 'if(false) return', LISTEN],
-      ['a part written in a form read as words called "skipped" (review 4, R4-3)', "if(k && k.why === 'part' && k.asWords) return", 'if(false) return', LISTEN],
+      ['a line of chord names drawn as words refuses the times (the lead, review 7)', "if(drawn && seen && !seen.drawn) seen.drawn = { line: i + 1, what: cut(l.s) };", "if(drawn) take({ line: i + 1, why: 'words', what: cut(l.s), to: i + 1 });", LISTEN],
+      ['the drawn-as-words note never shown (review 7)', '  return m.drawn ? `${say} Line', '  return false ? `${say} Line', LISTEN],
+      ['the drawn-as-words note beside the switch off (review 7)', "if(m.times || m.state === 'due' || m.state === 'run') m.drawn", 'm.drawn', LISTEN],
       ['the timer left running when the page is let go', '  clearTimeout(s.lisTimer); s.lisTimer = 0;\n  s.lisGen++;', '  s.lisGen++;', LISTEN],
       ['the features made again for every chart change', '  if(rec && rec.feat && rec.feat.sha === audio.sha256) return Promise.resolve(rec.feat);\n', '', LISTEN],
       ['the switch line drawn unescaped', '${escHtml(tqsMarkLine(m))}', '${tqsMarkLine(m)}', LISTEN],

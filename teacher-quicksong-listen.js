@@ -34,14 +34,19 @@
         without their last fifth), though its NAME is right far more often (a verse marked over another verse of the
         same chords). Review 3 measured the LINE; the twin lines' lengths did not tell those charts apart either, so
         the page's line for placed times says to write every part out, and a chart that SAYS it skips gets none (4).
-        A chart whose intro, stop or ending is written on one line after its name ("Intro: Am F C G", "[Final] G D G")
-        or beside "N.C." is one of these: the sheet reads that line as words, so its chords are left out (review 5,
-        R5-1, the eight tracks: such a line at the start, in the middle or at the end, 24 of 24 kept, 0.387 to 0.907,
-        the right LINE 27% to 100%, under 60% on 2 of 24).
+        A chart with a line of chord names the sheet draws as words is one of these (its chords are left out), and so is
+        a tab intro or solo: after a part's name ("Intro: Am F C G", "[Final] G D G"), beside "N.C.", in bars or dashes
+        ("| G | D |", "C  Am  F-G"), with marks or a note ("D*", "(fade out)"); the page keeps its times and names the
+        line (4). The eight tracks (review 5, R5-1; review 7, the lead's decision): such a line at the start (the
+        intro), one of 4 chord names in the middle, two of 8 in the middle (two labelled lines, or a solo), the last
+        3 names: 32 of 32 kept, 0.387 to 0.907, the right LINE 27% to 100%, under 60% on 3 of 32 (luna's intro and
+        ending, cielito-lindo without 8 names).
         tools/quick-song-listen-sim.mjs proves the method on synthesized sound.
      4. SHORTHAND (tqlSkips, review 3, R3-1): a chart that SAYS it leaves chords out ("x2", "Repeat chorus", "(bis)", a
-        part with no chord line, a verse without its chords) gets no times, whatever the confidence: the placement would
-        mark the right chord names on the wrong lines. The page names the line that says so.
+        part with nothing chord-like under it, a verse without its chords) gets no times, whatever the confidence: the
+        placement would mark the right chord names on the wrong lines. The page names the line that says so. A line of
+        chord names the sheet draws as words ("Intro: Am F C G", "| G | D |", "C  Am  F-G") never does (the lead,
+        review 7): its times are kept, and the page names that line once.
    Everything above is PURE (arrays in, arrays out; no DOM, no site globals, no clock): the Node tools run this file
    as it is. Nothing here touches the microphone, any coach-*.js, tuner.js or trainer-*.js.
 
@@ -418,8 +423,10 @@ function tqlPlace(feat, tokens, opts){
    Chord sheets on the web write a repeat instead of its chords ("Chorus x2", "Repeat chorus", "(bis)", a [Chorus]
    with nothing under it, the chords over verse 1 only). The placement cannot see that: it marks the right chord NAMES
    on the wrong LINES (a verse over another verse), so such a chart gets no times and the page names the line.
-   lines: qsLines' [{ kind, s }]; isChord(word): QS_CHORD_RE's test (the page's; a Node tool passes its own).
-   → null, or { line (from 1), why: 'mark' | 'part' | 'words' | 'form', what (the line or heading, at most 40 characters), to }:
+   lines: qsLines' [{ kind, s }]; isChord(word): QS_CHORD_RE's test (the page's; a Node tool passes its own); seen: an
+   object or nothing, given seen.drawn = { line, what } for the first line of chord names the sheet draws as words
+   (below, "drawn").
+   → null, or { line (from 1), why: 'mark' | 'part' | 'words', what (the line or heading, at most 40 characters), to }:
      mark   a line that says to repeat: "x2", "2x", "x 3", "bis" at a line's start or end or in brackets; "repeat",
             "repetir", "se repite", "D.C.", "D.S.", "etc.", "twice", "2 times", "dos veces", "same as" only where every
             other word is a chord, a part's name, a number or a filler ("Repeat the chorus", "G C D (repeat)"), so a
@@ -433,22 +440,25 @@ function tqlPlace(feat, tokens, opts){
             and numbers ("Chorus", "CORO:", "Verse 2", "Pre Chorus", "Guitar Solo") after a blank line; in a sheet with a
             blank line under each chord line, not under a chord line across that blank (there it is that line's words).
             A part marked "N.C.", "a cappella" or "(drums)" is written, all its words with it: the chart says no chord
-            plays there. A [Capo 2] or [Tuning] line under a heading does not end its part. asWords:
-            true when the part's lines hold its chords in a form the sheet reads as words (tab, "| G | D |", "G - D",
-            "G (let ring)"): the page then says how to write them (review 4, R4-3);
+            plays there. A [Capo 2] or [Tuning] line under a heading does not end its part. A drawn line or tab is
+            the part's chord line (below);
      words  two or more lines of three words or more, between gaps, with no chord line, after the chart's first chord
             line and before its last (a verse written without its chords between written parts; a footer, the credits or
             a pdf's page footer are not one: TQL_CREDIT_RE, review 4, R4-2), and only after a written block of two chord
             lines or more (the verse it leaves out; after a block of one chord line the words are that chord held across
             a blank line, review 4, R4-2). A chord held so after two chord lines or more still looks like a verse without
             its chords, and is found;
-     form   a line of chord names the sheet reads as words, so its chords are neither counted nor marked: between
-            bar lines, dashes or slashes ("| G | D |", "G - D", "G / / /"); review 4, R4-4. Chords after a part's name
-            ("Intro: G D Em C", "[Intro] Am F C G") or beside "N.C." ("G  D  N.C.") are words on the sheet too, but not
-            found (review 5, R5-1: the usual way to write an intro or a stop; the placement then has no chords there,
-            like a chart that leaves its intro out, 3 above). A second verse's words with no heading, no blank line and no
-            chord line (right under verse 1) are not found: no rule tried kept every written chart quiet (a chord held
-            over three lines of words looks the same). */
+   drawn: a line of chord names the sheet draws as words, so its chords are neither counted nor marked: after a part's
+   name ("Intro: G D Em C", "Intro Am F C G", "[Intro] Am F C G"), beside "N.C." ("G  D  N.C."), between bar lines,
+   dashes or slashes ("| G | D |", "G - D", "C  Am  F-G", "G / / /"), with a note in brackets ("G  A  D  (fade out)")
+   or a mark after a chord ("D*  A*  Bm  G"). It is NEVER a finding (the lead, review 7, after four review rounds each
+   found a written chart refused by such a rule): it is its part's chord line, so the part is written, and the page
+   keeps the times and names the first one (seen.drawn). The placement then has no chords there, like a chart that
+   leaves its intro out (3 above). Tab ("e|---0---2---|") is a part's chord line too (not sung words: a tab intro or
+   solo is played, not left out), but not named: it has no chord names to write as a chord line. So a part refuses the
+   times only with nothing chord-like at all (no chord line, drawn line, tab or "N.C."). A second verse's words with no
+   heading, no blank line and no chord line (right under verse 1) are not found: no rule tried kept every written
+   chart quiet (a chord held over three lines of words looks the same). */
 const TQL_PARTS = new Set(('intro introduction introduccion verse verso estrofa chorus coro estribillo refrain refran prechorus pre-chorus precoro pre-coro '
   + 'postchorus post-chorus bridge puente interlude interludio instrumental break breakdown solo riff requinto outro coda ending final tag hook vamp rap').split(' '));
 const TQL_FILL = new Set(('the a an all last first second third fourth 1st 2nd 3rd 4th again to till until fade from top beginning start chords chord '
@@ -467,7 +477,7 @@ const TQL_MARK_HINT = /[x×]\s*\d|\d\s*[x×]|rep[eiíé]|rpt|bis|d\.?\s?[cs]\b|e
 const TQL_NC_RE = /(?:^|[\s(\[{])(?:[Nn]\.\s?[Cc]\.?|NC)(?=$|[\s)\]}.,:;])|\b[Aa]\s?[Cc]ap+el+a\b|\b(?:[Nn]o [Cc]hords?|[Ss]in [Aa]cordes?|[Tt]acet)\b|[(\[](?:[Dd]rums?|[Bb]ater[ií]a|[Pp]ercussion|[Pp]ercusi[oó]n|[Cc]ount(?:[ -]in)?|[Cc]laps?|[Pp]almas|[Ss]ilence|[Ss]ilencio)(?: only| solo| sola)?[)\]]/;
 /* Lines of three words or more that are not a verse's words: a page's footer, a url, the song's credits. */
 const TQL_CREDIT_RE = /https?:|www\.|\.(?:com|net|org)\b|©|copyright|tabbed by|transcri|\bp[aá]g(?:e|ina)? ?\d+\s*(?:of|de|\/)\s*\d+|words and music|music and lyrics|lyrics by|written by|composed by|rights reserved|all rights|by permission|printed (?:from|by|with|on)|letra y m[uú]sica|m[uú]sica y letra|derechos reservados|todos los derechos/i;
-function tqlSkips(lines, isChord){
+function tqlSkips(lines, isChord, seen){
   if(!Array.isArray(lines)) return null;
   const chord = w => !!w && typeof isChord === 'function' && isChord(w);
   const raw = w => String(w).replace(/^[(\[{"'¡¿*|:]+/, '').replace(/[)\]}"'!?:;,*|]+$/, '');
@@ -536,11 +546,11 @@ function tqlSkips(lines, isChord){
   /* a heading that names no part to play: info ([Capo 2], [Tuning], [Chords]) or the end ([End]) */
   const infoOf = l => { const ts = words(l.s); return ts.some(t => TQL_INFO.has(t)) || ts.every(t => t === 'end' || t === 'fin' || t === 'fine' || t === 'the'); };
   /* chord names in a form the sheet reads as words → 'sep' between bar lines, dashes or slashes ("| G | D |", "G - D",
-     "G-D-Em-C", "G / / /"), 'label' after a part's name ("Intro: G D Em C"), 'nc' beside "N.C." ("G  D  N.C."), or
-     false. Every word must be one of those, so a sung line (it has other words) never is; and without a part's name,
-     two chord names or more, so a strumming box ("|   A   |" over the beats on the-cure's sheet, "| D D D D |") is not
-     one. Only 'sep' is a 'form' finding (review 5, R5-1); all three tell a part's chords written as words (formish). */
-  const LABEL_RE = /^(?:\[([^\]]{1,30})\]|\(([^)]{1,30})\)|([^\s:|]+(?:\s+[0-9ivx]+)?)\s*[:–—-])\s*/;
+     "G-D-Em-C", "C  Am  F-G", "G / / /"), 'label' after a part's name ("Intro: G D Em C", "Intro Am F C G"), 'nc'
+     beside "N.C." ("G  D  N.C."), or false. Every word must be one of those, so a sung line (it has other words) never
+     is; and without a part's name, two chord names or more, so a strumming box ("|   A   |" over the beats on
+     the-cure's sheet, "| D D D D |") is not one. */
+  const LABEL_RE = /^(?:\[([^\]]{1,30})\]|\(([^)]{1,30})\)|([^\s:|]+(?:\s+[0-9ivx]+)?)(?:\s*[:–—-]|\s+(?=\S)))\s*/;
   const formOf = s => {
     let t = String(s).trim(), label = false, sep = false, nc = false;
     const n = new Set();
@@ -559,10 +569,14 @@ function tqlSkips(lines, isChord){
     if(label) return n.size > 0 && 'label';
     return n.size >= 2 && (sep ? 'sep' : nc && 'nc');
   };
-  /* for the page's words only (review 4, R4-3): a part's line that holds chords in such a form, tab, or a chord with a
-     note in brackets ("G (let ring)") */
-  const formish = s => formOf(s) || ((String(s).match(/-/g) || []).length >= 4 && /\|/.test(s) && /^[\sA-Ga-g#|:0-9hpbrsxv\/\\~().*-]+$/.test(s))
-    || (/[(\[]/.test(s) && (ws => ws.length > 0 && ws.every(w => chord(w.replace(/^[|:]+|[|:]+$/g, ''))))(String(s).replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').trim().split(/\s+/).filter(Boolean)));
+  /* a line of chord names the sheet draws as words: such a form, a chord with a note in brackets ("G (let ring)",
+     "D  A  Bm  G  (fade out)") or with a mark after it ("D*  A*  Bm  G", "G~"; review 7, R7-4) */
+  const drawnOf = s => !!formOf(s)
+    || (/[(\[]/.test(s) && (ws => ws.length > 0 && ws.every(w => chord(w.replace(/^[|:]+|[|:]+$/g, ''))))(String(s).replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').trim().split(/\s+/).filter(Boolean)))
+    || (ws => ws.some(w => /[*~^!>]$/.test(w)) && ws.some(w => chord(w.replace(/^[|:]+|[|:*~^!>]+$/g, '')))
+      && ws.every(w => /^[*~^!>]+$/.test(w) || chord(w.replace(/^[|:]+|[|:*~^!>]+$/g, ''))))(String(s).trim().split(/\s+/));
+  /* tab ("e|---0---2---|"): no chord names, but no sung words either: the part is played, not left out */
+  const tabOf = s => (String(s).match(/-/g) || []).length >= 4 && /\|/.test(s) && /^[\sA-Ga-g#|:0-9hpbrsxv\/\\~().*-]+$/.test(s);
   const lyric = s => {
     const ws = String(s).trim().split(/\s+/);
     return ws.length >= 3 && !TQL_CREDIT_RE.test(s) && !ws.every(w => /^[(\[]?[A-G]/.test(w))
@@ -573,7 +587,7 @@ function tqlSkips(lines, isChord){
   const take = f => { if(!found || f.line < found.line) found = f; };
   let part = null, block = null, heldBy = 0;
   /* a part whose own lines say to repeat is named by that line (the mark), not by its heading */
-  const endPart = () => { if(part && !part.chords && !part.mark) take({ line: part.at + 1, why: 'part', what: cut(lines[part.at].s), to: part.at + 1, asWords: part.form }); part = null; };
+  const endPart = () => { if(part && !part.chords && !part.mark) take({ line: part.at + 1, why: 'part', what: cut(lines[part.at].s), to: part.at + 1 }); part = null; };
   /* words between written parts only, after a block of 2+ chord lines (review 4, R4-2): not a footer, credits or a held
      chord; nor a preamble (heldBy is 0 until a block of chord lines has ended, so the words come after the first one) */
   const endBlock = () => { if(block && !block.chords && block.n >= 2 && block.last < lastChord && heldBy >= 2) take({ line: block.at + 1, why: 'words', what: '', to: block.last + 1 }); if(block && block.nc) heldBy = block.nc; block = null; };
@@ -589,7 +603,7 @@ function tqlSkips(lines, isChord){
     if(l.kind === 'head' && !nc && infoOf(l)){ endBlock(); return; }
     if(partOf(l, i)){
       endBlock(); endPart();
-      part = { at: i, chords: nc, mark, form: false, nc };
+      part = { at: i, chords: nc, mark, nc };
       return;
     }
     if(mark && part) part.mark = true;
@@ -597,11 +611,11 @@ function tqlSkips(lines, isChord){
     /* in a part the chart marks a cappella ("[Bridge - a cappella]", "N.C."), every block of words is written */
     if(!block) block = { at: i, last: i, n: 0, chords: !!(part && part.nc), nc: 0 };
     block.last = i;
-    const form = l.kind === 'words' && !mark && formOf(l.s) === 'sep';
-    if(form) take({ line: i + 1, why: 'form', what: cut(l.s), to: i + 1 });
-    if(part && l.kind === 'words' && formish(l.s)) part.form = true;
-    /* a line of chords read as words is not a verse's words, nor the part's chord line (its chords are not counted) */
-    if(l.kind === 'chords' || nc || form){ block.chords = true; if(l.kind === 'chords') block.nc++; if(part && !form) part.chords = true; }
+    /* a line of chord names drawn as words, or tab: not a verse's words; its part and block are written, and the page
+       names the first such line (the lead, review 7: such a line never costs the song its times) */
+    const drawn = l.kind === 'words' && !mark && drawnOf(l.s);
+    if(drawn && seen && !seen.drawn) seen.drawn = { line: i + 1, what: cut(l.s) };
+    if(l.kind === 'chords' || nc || drawn || (l.kind === 'words' && tabOf(l.s))){ block.chords = true; if(l.kind === 'chords') block.nc++; if(part) part.chords = true; }
     else if(l.kind === 'words' && lyric(l.s)) block.n++;
   });
   endBlock(); endPart();
@@ -624,12 +638,14 @@ function tqsListenChartOk(text){
   return typeof text === 'string' && text.length > 0 && text.length <= QS_MAX_TEXT && !QS_CTRL_RE.test(text) && tqsListenTokens(text).length > 0;
 }
 /* Where the chart says it leaves chords out (tqlSkips on the page's own line rules), or null. */
-let tqsSkipMemo = { text: null, res: null };
+let tqsSkipMemo = { text: null, res: null, drawn: null };
 function tqsListenSkips(text){
   /* asked several times a keystroke for the same text: one answer kept (a 40,000-character chart takes a few ms) */
-  if(tqsSkipMemo.text !== text) tqsSkipMemo = { text, res: tqlSkips(qsLines(text), w => QS_CHORD_RE.test(w)) };
+  if(tqsSkipMemo.text !== text){ const seen = {}; tqsSkipMemo = { text, res: tqlSkips(qsLines(text), w => QS_CHORD_RE.test(w), seen), drawn: seen.drawn || null }; }
   return tqsSkipMemo.res;
 }
+/* The chart's first line of chord names the sheet draws as words ({ line, what }), or null (tqlSkips's seen.drawn). */
+function tqsListenDrawn(text){ tqsListenSkips(text); return tqsSkipMemo.drawn; }
 /* Times belong to one recording (id and sha256) and one list of chord names: this string. */
 function tqsListenKey(audio, tokens){ return audio.id + '|' + audio.sha256 + '|' + tokens.join(' '); }
 /* The switch's start for a published song: on when it has times or no recording; off when it was published with a
@@ -830,8 +846,19 @@ function tqsListenStop(s){
 }
 
 /* ── The switch and its line (drawn only with a recording) ── */
-function tqsMarkState(doc){ return tqsListenTimes(doc.song.text, doc.audio); }
+/* With times placed or to be placed, drawn: the chart's first line of chord names drawn as words (the line names it). */
+function tqsMarkState(doc){
+  const m = tqsListenTimes(doc.song.text, doc.audio);
+  if(m.times || m.state === 'due' || m.state === 'run') m.drawn = tqsListenDrawn(doc.song.text);
+  return m;
+}
+/* The state's line, then one note when a line of chord names is drawn as words: its chords are left out, the times kept
+   (the lead, review 7). */
 function tqsMarkLine(m){
+  const say = tqsMarkSay(m);
+  return m.drawn ? `${say} Line ${m.drawn.line} is drawn as words on the students' sheet, so its chords are not marked: write them as a plain line of chord names to mark them.` : say;
+}
+function tqsMarkSay(m){
   const none = ', so students get the sheet with its recording and no chord marked.';
   switch(m.state){
     case 'nochart': return 'Once the chart has a chord line, the page places the chords in time by listening to the recording.';
@@ -848,14 +875,10 @@ function tqsMarkLine(m){
     default: return '';
   }
 }
-/* What tqlSkips found and what to do, in the box's own line numbers (the line then says what students get). A part
-   whose chords are written in a form the sheet reads as words is not "skipped": the line says why it has no chord line
-   (review 4, R4-3), in words true of every such form: tab, bars, dashes, slashes, a part's name, a note (review 5,
-   R5-4; an N.C. line makes its part written, so it never reaches here, but the sentence stays true for it). */
+/* What tqlSkips found and what to do, in the box's own line numbers (the line then says what students get). A line of
+   chord names drawn as words is never one (the lead, review 7: tqsMarkLine's note instead). */
 function tqsMarkSkipWhere(k){
-  const fix = 'Write every chord out to mark the chords', plain = 'Write its chords as a plain line of chord names to mark the chords';
-  if(k && k.why === 'part' && k.asWords) return `The chart has no chord line for "${k.what}" (line ${k.line}): tab, or chord names with anything else on the line (bars, dashes, slashes, "N.C.", a part's name, a note), are read as words. ${plain}`;
-  if(k && k.why === 'form') return `Line ${k.line} ("${k.what}") is read as words, not chords: a chord line holds chord names and nothing else. ${plain}`;
+  const fix = 'Write every chord out to mark the chords';
   if(!k) return `The chart skips chords: it leaves a part out. ${fix}`;
   if(k.why === 'mark') return `The chart skips chords: line ${k.line} says "${k.what}". ${fix}`;
   if(k.why === 'part') return `The chart skips chords: the part "${k.what}" on line ${k.line} has no chord line. ${fix}`;
