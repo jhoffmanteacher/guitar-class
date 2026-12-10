@@ -12,7 +12,11 @@
    Cancel is the page's: it terminates the Worker (nothing here needs to stop itself).
 
    THE MODEL: onnx-community/whisper-large-v3-turbo (the ONNX build of OpenAI's whisper-large-v3-turbo, multilingual,
-   from huggingface.co), on WebGPU. Its files (LY_DTYPES; sizes from the model's file list on huggingface.co, read
+   from huggingface.co), on WebGPU, at ONE commit (LY_REVISION, review 6 R6-6: read from the model's file tree on
+   huggingface.co, 2026-12-10: 360ebcd "Transformers.js - Enable external data format in Node.js", the latest; checks.mjs
+   1gd pins it), so a file renamed or re-exported on its `main` cannot change or break what the page loads. 4.3.2's
+   pipeline() still reads `main` for its file list and sizes (config.json, and the sizes for the progress total): if
+   `main` lost the model, the page says the model could not be found. Its files (LY_DTYPES; sizes from the model's file list on huggingface.co, read
    2026-12-10):
      shader-f16 on the chip  encoder fp16 (1.27 GB) + decoder q4 (334 MB): about 1.6 GB, the mix the library's own
                              WebGPU Whisper examples use and the size Jonathan was told;
@@ -33,6 +37,7 @@
 const LY_LIB = 'vendor/transformers-4.3.2/';
 const LY_HOST = 'https://huggingface.co/';
 const LY_MODEL = 'onnx-community/whisper-large-v3-turbo';
+const LY_REVISION = '360ebcde2559d60bb474678be3c1de9ef347d01a';   // the model's commit (above); a new one is re-pinned in 1gd with its reason
 const LY_DTYPES = {
   f16: { encoder_model: 'fp16', decoder_model_merged: 'q4' },
   f32: { encoder_model: 'q4', decoder_model_merged: 'q4' },
@@ -59,11 +64,11 @@ async function lyEngineLib(base){
    given a dtype per file, 4.3.2 looks for the fp32 encoder (tools/lyrics-engine-proof.mjs saw its metadata pass ask
    the hub for onnx/encoder_model.onnx before it loaded encoder_model_q4.onnx). */
 const LY_DTYPE_SUFFIX = { fp32: '', fp16: '_fp16', q4: '_q4', q4f16: '_q4f16', int8: '_int8', uint8: '_uint8', q8: '_quantized', bnb4: '_bnb4' };
-async function lyEngineCached(model, dtype){
+async function lyEngineCached(model, dtype, revision = LY_REVISION){
   try {
     const c = await caches.open('transformers-cache');
     for(const [name, d] of Object.entries(dtype)){
-      if(!(await c.match(`${LY_HOST}${model}/resolve/main/onnx/${name}${LY_DTYPE_SUFFIX[d] || ''}.onnx`))) return false;
+      if(!(await c.match(`${LY_HOST}${model}/resolve/${encodeURIComponent(revision)}/onnx/${name}${LY_DTYPE_SUFFIX[d] || ''}.onnx`))) return false;
     }
     return true;
   } catch(e){ return false; }
@@ -78,7 +83,7 @@ async function lyEngineLoad(base, onModel){
   const cached = await lyEngineCached(LY_MODEL, dtype);
   onModel(0, 0, cached);
   lyPipe = await lyT.pipeline('automatic-speech-recognition', LY_MODEL, {
-    device: 'webgpu', dtype,
+    device: 'webgpu', dtype, revision: LY_REVISION,
     progress_callback: p => { if(p && p.status === 'progress_total') onModel(p.loaded, p.total, cached); },
   });
   return { dtype };

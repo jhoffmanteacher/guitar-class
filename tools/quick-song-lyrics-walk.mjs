@@ -204,8 +204,16 @@ export async function lyricsWalk(x){
   await sjs(`document.querySelector('[data-ly-go]').click(); true`);
   await sWait(`/did not download/.test(document.querySelector('[data-ly-error]').textContent) && !document.querySelector('[data-ly-error]').hidden`, 10000);
   const e2 = await sjs(`document.querySelector('[data-ly-error]').textContent`);
-  ok(/^The model did not download\. Check the internet connection, then press again: the files that finished are kept\. \(Could not locate file/.test(e2), `the download failing: "${e2.slice(0, 100)}…"`);
+  ok(/^The model did not download: the internet connection dropped, or this network blocks huggingface\.co \(a school filter may\)\. Check the connection, then press again: the files that finished are kept\. \(Failed to fetch\)$/.test(e2), `the download failing: "${e2.slice(0, 100)}…"`);
   await tabShot(solo, 'w12-lyrics-download-failed');
+  /* review 6, R6-6: the model's files not on the host (a 404) is said plainly, not "check the internet" */
+  STANDIN.scenario = Object.assign({}, STANDIN.scenario, { fail: 'missing' });
+  await sjs(`document.querySelector('[data-ly-go]').click(); true`);
+  await sWait(`/could not be found/.test(document.querySelector('[data-ly-error]').textContent) && !document.querySelector('[data-ly-error]').hidden`, 10000);
+  const e3 = await sjs(`document.querySelector('[data-ly-error]').textContent`);
+  ok(/^The model could not be found at huggingface\.co, at the version this page asks for: its files have moved or been taken down\. Pressing again will not help; send Claude this whole message\. \(Could not locate file: "https:\/\/huggingface\.co\/onnx-community\/whisper-large-v3-turbo\/resolve\/[0-9a-f]{40}\//.test(e3),
+    `the model's files not on the host (404): "${e3.slice(0, 110)}…"`);
+  await tabShot(solo, 'w12b-lyrics-model-not-found');
   STANDIN.scenario = Object.assign({}, STANDIN.scenario, { fail: null });
 
   /* ITS POLICY: another origin refused, from the page and from a Worker made from a blob */

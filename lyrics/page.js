@@ -35,7 +35,9 @@ const LY_BEAT_MS = 10000;       // 'alive' to the console this often while its j
 const LY_PAGE = Math.random().toString(36).slice(2, 10);   // this page load's mark, in 'ready'
 const LY_LINES = {
   nogpu: 'This browser cannot use the computer\'s graphics chip (WebGPU), and without it Whisper is far too slow to be worth it. Use Chrome or Edge, up to date, on a computer from the last few years.',
-  download: 'The model did not download. Check the internet connection, then press again: the files that finished are kept.',
+  download: 'The model did not download: the internet connection dropped, or this network blocks huggingface.co (a school filter may). Check the connection, then press again: the files that finished are kept.',
+  missing: 'The model could not be found at huggingface.co, at the version this page asks for: its files have moved or been taken down. Pressing again will not help; send Claude this whole message.',
+  host: 'huggingface.co, where the model comes from, answered with an error. Press again in a few minutes; if it keeps happening, send Claude this whole message.',
   memory: 'This computer ran out of memory for the model. Close other tabs and programs, then press again, or use a computer with more memory.',
   gpu: 'The graphics chip stopped while Whisper was working. Press again; if it happens again, restart the browser.',
   decode: 'This file could not be read as a recording. Pick an mp3.',
@@ -84,7 +86,7 @@ function lyFail(e){
   const detail = String((e && (e.message || (typeof e === 'string' ? e : ''))) || '').slice(0, 200);
   const line = LY_LINES[kind] || LY_LINES.other;
   const box = lyEl('[data-ly-error]');
-  box.textContent = line + (detail && (kind === 'other' || kind === 'download' || kind === 'gpu') ? ' (' + detail + ')' : '');
+  box.textContent = line + (detail && (kind === 'other' || kind === 'download' || kind === 'missing' || kind === 'host' || kind === 'gpu') ? ' (' + detail + ')' : '');
   box.hidden = false;
   lyEl('[data-ly-status]').textContent = '';
   lyToConsole({ type: 'error', kind, line: box.textContent });

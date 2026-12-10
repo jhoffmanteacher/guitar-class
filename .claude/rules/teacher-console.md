@@ -172,7 +172,7 @@ Moved from CLAUDE.md "Where the code lives" (2026-11-26).
     --shots <dir>`. A change to `lyrics/shape.js`: `node tools/lyrics-shape-sim.mjs --breaks` (1gd pins it); to
     `lyrics/page.js`, `lyrics/engine.js` or `lyrics/worker.js`: `node tools/lyrics-page-sim.mjs --breaks` (Node; the
     engine's option names read against the vendored library's source; 1gd pins it); to `lyrics/engine.js`,
-    `lyrics/worker.js` or the vendored library also `node tools/lyrics-engine-proof.mjs` (headless Chrome). The model's host, the model, its dtypes and the vendored files' sha256s are pinned in 1gd: a change there
+    `lyrics/worker.js` or the vendored library also `node tools/lyrics-engine-proof.mjs` (headless Chrome). The model's host, the model, its commit, its dtypes and the vendored files' sha256s are pinned in 1gd: a change there
     is re-pinned with its reason.
 - `teacher-sheets.js` (Manage → Lyric sheets, 2026-12-07: a play-along's lyric sheet edited as text, `sheetEdits/{id}`;
   the card draws it through `app/sheet-text.js`): `node tools/sheet-edit-smoke.mjs` (headless Chrome) and `node

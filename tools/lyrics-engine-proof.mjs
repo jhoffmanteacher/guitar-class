@@ -19,7 +19,8 @@
         cache ('transformers-cache'), where the engine's lyEngineCached finds it (and does not find files never fetched);
      b. THE REAL PAGE: lyrics.html on its own, a made-up recording chosen, "Write the words": the real Worker, the real
         engine: a WebGPU adapter found, the library imported, the model asked for from the fake hub, which has a
-        made-up minimal Whisper config.json and no model files: the page shows the "did not download" line. The tool
+        made-up minimal Whisper config.json (at main and at the pinned commit) and no model files: the page shows the
+        "could not be found" line (a 404, review 6 R6-6; it was "did not download" before). The tool
         prints every file the library asked the hub for, with its Range header (which files that dtype means; seen
         2026-12-10: its metadata pass asks for bytes 0-0 of the fp32 onnx/encoder_model.onnx, then it fetches
         onnx/encoder_model_q4.onnx and onnx/decoder_model_merged_q4.onnx).
@@ -104,7 +105,7 @@ const PROOF_JS = `(() => {
     '      } catch (e) { r.steps.push({ device, error: String(e && (e.stack || e.message) || e).slice(0, 400) }); }',
     '    }',
     '    r.cached = (await (await caches.open("transformers-cache")).keys()).map(q => q.url.replace(LY_BASE, ""));',
-    '    r.ownCached = [await lyEngineCached("proof/tiny-add", { model: "fp32" }), await lyEngineCached("proof/tiny-add", { model: "q4" }), await lyEngineCached(LY_MODEL, LY_DTYPES.f32)];',
+    '    r.ownCached = [await lyEngineCached("proof/tiny-add", { model: "fp32" }, "main"), await lyEngineCached("proof/tiny-add", { model: "q4" }, "main"), await lyEngineCached(LY_MODEL, LY_DTYPES.f32)];',
     '  } catch (e) { r.error = String(e && (e.stack || e.message) || e).slice(0, 600); }',
     '  postMessage(r);',
     '})();',
@@ -134,7 +135,8 @@ function serve(hubLog){
       hubLog.push(req.method + ' ' + f + (req.headers.range ? ' (' + req.headers.range + ')' : ''));
       if(f === 'proof/tiny-add/resolve/main/config.json') return send(MIME['.json'], J({ model_type: 'bert', architectures: ['BertModel'] }));
       if(f === 'proof/tiny-add/resolve/main/onnx/model.onnx') return send(MIME['.onnx'], tiny);
-      if(f === 'onnx-community/whisper-large-v3-turbo/resolve/main/config.json') return send(MIME['.json'], J(WHISPER_CONFIG));
+      /* at main (4.3.2's file list) and at the pinned commit (the model's own load: LY_REVISION, review 6 R6-6) */
+      if(/^onnx-community\/whisper-large-v3-turbo\/resolve\/[^/]+\/config\.json$/.test(f)) return send(MIME['.json'], J(WHISPER_CONFIG));
       return send('text/plain', 'not on the fake hub', 404);
     }
     const file = normalize(join(ROOT, p === '/' ? 'index.html' : p));
@@ -223,11 +225,11 @@ async function main(){
     const res = await realPage({ page, base });
     const asked = hubLog.slice(h0);
     console.log('  · the real page asked the fake hub for: ' + [...new Set(asked)].join(', '));
-    ok(/^The model did not download\./.test(res.error) && asked.some(a => /whisper-large-v3-turbo\/resolve\/main\/config\.json$/.test(a)),
+    ok(/^The model could not be found at huggingface\.co/.test(res.error) && asked.some(a => /whisper-large-v3-turbo\/resolve\/[0-9a-f]{40}\/config\.json$/.test(a)),
       `the REAL page and engine: a WebGPU adapter, the library, the model asked for (${new Set(asked).size} different requests to the hub); none there: "${res.error.slice(0, 110)}…"`);
-    const files = [...new Set(asked.map(a => a.replace(/^\w+ onnx-community\/whisper-large-v3-turbo\/resolve\/main\//, '')))].filter(f => /^onnx\//.test(f));
+    const files = [...new Set(asked.map(a => a.replace(/^\w+ onnx-community\/whisper-large-v3-turbo\/resolve\/[^/]+\//, '')))].filter(f => /^onnx\//.test(f));
     console.log('  · the model files the library named for this chip: ' + (files.join(', ') || 'none (it stopped before naming them)'));
-    const pe = errs.filter(e => !/did not download|Could not locate|404/.test(e));
+    const pe = errs.filter(e => !/did not download|could not be found|Could not locate|404/.test(e));
     ok(!pe.length, `no page error${pe.length ? ': ' + pe.slice(0, 2).join(' | ') : ''}`);
     return 0;
   });

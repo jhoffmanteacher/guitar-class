@@ -25,7 +25,9 @@
    WHAT IS PROVED: the engine's settings (models only from LY_HOST, never local; browser cache on; no blob wasm cache;
    the ONNX Runtime files from vendor/; one thread); the dtype by the chip (shader-f16 → fp16 encoder, else q4); every
    option name the library's; the ASR call's values (30 s windows, 5 s stride, timestamps, transcribe, the language);
-   the language look (one token, only <|en|> and <|es|> left, the odds read); the worker's messages in order (gpu,
+   the language look (one token, only <|en|> and <|es|> left, the odds read); the model at one commit (LY_REVISION) and
+   the cache looked up there; every HTTP error the library words (its own table, read from the source) sorted: 404 and
+   401 "missing", 403 "download", the rest "host"; the browser's own failures (review 6, R6-6); the worker's messages in order (gpu,
    model, lang for Auto, listen, result) and an error's kind; the page: 'ready' to its opener, with this site's origin;
    a message from another origin or another window is not read (no answer, no job); the job decoded, trimmed, handed to
    the Worker; every message to the console with this site's origin, never '*'; the words shown and sent ('done', with
@@ -84,7 +86,11 @@ function libContract(src){
   }
   /* ONNX Runtime's wasm flags (env.backends.onnx.wasm.*), as the bundle reads them */
   const wasm = [...new Set([...src.matchAll(/\.wasm\??\.([\w$]+)/g)].map(x => x[1]))];
-  const c = { pipeline: new Set(pipeline), asr: new Set([...callWhisper, ...generate, ...genConfig]), generate: new Set([...generate, ...genConfig]), env: new Set(env), wasm: new Set(wasm), miss };
+  /* the library's words for an HTTP error from the model host: { status: words } */
+  const ht = /=\{(400:"[^"]*"(?:,\d{3}:"[^"]*")*)\}/.exec(src);
+  const httpWords = ht ? Object.fromEntries([...ht[1].matchAll(/(\d{3}):"([^"]*)"/g)].map(x => [x[1], x[2]])) : (miss.push("the HTTP error words"), {});
+  if(ht && !/Error \(\$\{[\w$]+\}\) occurred while trying to load file/.test(src)) miss.push('the words for an HTTP error with no entry');
+  const c = { httpWords, pipeline: new Set(pipeline), asr: new Set([...callWhisper, ...generate, ...genConfig]), generate: new Set([...generate, ...genConfig]), env: new Set(env), wasm: new Set(wasm), miss };
   /* known names, so a region found wrongly cannot pass everything or nothing */
   for(const [k, names] of Object.entries({ pipeline: ['progress_callback', 'revision', 'device', 'dtype'], asr: ['chunk_length_s', 'stride_length_s', 'return_timestamps', 'language', 'task'],
     generate: ['inputs', 'logits_processor', 'decoder_input_ids', 'max_new_tokens'], env: ['remoteHost', 'allowLocalModels', 'useWasmCache', 'useBrowserCache'], wasm: ['wasmPaths', 'numThreads'] }))
@@ -149,7 +155,7 @@ function makeLib(sc = {}){
 }
 const gpuOf = sc => sc.gpu === false ? undefined : { requestAdapter: async () => sc.adapter === null ? null : { features: new Set(sc.f16 ? ['shader-f16'] : []) } };
 function cachesOf(sc, log){
-  return { open: async name => ({ match: async url => { (log.cacheAsks = log.cacheAsks || []).push([name, url]); return (sc.cached || []).includes(url) ? {} : undefined; } }) };
+  return { open: async name => ({ match: async url => { (log.cacheAsks = log.cacheAsks || []).push([name, url]); return sc.cachedRe && sc.cachedRe.test(url) ? {} : undefined; } }) };
 }
 
 /* ── World 1: the engine ── */
@@ -292,7 +298,7 @@ async function runCases(src, C){
 
   /* 1. the engine */
   await safe('the engine', async () => {
-    const E = engineWorld(src, { f16: true });
+    const E = engineWorld(src, { f16: true, cachedRe: /encoder_model_fp16\.onnx$/ });
     const base = tmpBase().base;
     await E.run(`lyEngineLib(${J(base)})`);
     const s = E.lib.log.sets, last = k => { const x = s.filter(z => z[0] === k); return x.length ? x[x.length - 1][1] : undefined; };
@@ -312,6 +318,11 @@ async function runCases(src, C){
     const p = E.lib.log.pipeline[0] || { opts: {} };
     ok(p.task === 'automatic-speech-recognition' && p.id === 'onnx-community/whisper-large-v3-turbo' && p.opts.device === 'webgpu' && J(p.opts.dtype) === J({ encoder_model: 'fp16', decoder_model_merged: 'q4' }),
       `a chip with shader-f16: the ASR pipeline of ${p.id} on WebGPU, fp16 encoder + q4 decoder (${J(p.opts.dtype)})`);
+    ok(/^[0-9a-f]{40}$/.test(p.opts.revision || '') && p.opts.revision === E.run('LY_REVISION'),
+      `the model at one commit (review 6, R6-6): revision ${p.opts.revision}, not the moving "main"`);
+    const asks = (E.lib.log.cacheAsks || []).map(a => a[1]);
+    ok(asks.length === 2 && asks.every(u => u.startsWith('https://huggingface.co/onnx-community/whisper-large-v3-turbo/resolve/' + E.run('LY_REVISION') + '/onnx/')) && /encoder_model_fp16\.onnx$/.test(asks[0]),
+      `"already on this computer?" looks for the files at that commit, as the library keeps them: ${asks.map(u => u.replace(/^.*\/resolve\//, '')).join(', ').slice(0, 140)}`);
     const pk = Object.keys(p.opts);
     ok(pk.length && !has(C.pipeline, pk).length, `pipeline()'s options are the library's own names (${pk.join(', ')})` + (has(C.pipeline, pk).length ? ': NOT the library\'s: ' + has(C.pipeline, pk).join(', ') : ''));
     const E2 = engineWorld(src, { f16: false });
@@ -357,11 +368,20 @@ async function runCases(src, C){
     K2.box.onmessage({ data: { type: 'other', samples: new Float32Array(10) } });
     await settle(10);
     ok(!K2.out.length, 'the Worker ignores anything but { type: "run", samples: Float32Array }');
-    const K3 = workerWorld(src, { f16: true, loadThrow: 'Could not locate file: "https://huggingface.co/x/resolve/main/onnx/encoder_model_fp16.onnx" (status 404)' });
+    const K3 = workerWorld(src, { f16: true, loadThrow: C.httpWords['404'] + ': "https://huggingface.co/x/resolve/' + 'a'.repeat(40) + '/onnx/encoder_model_fp16.onnx".' });
     K3.box.onmessage({ data: { type: 'run', samples: new Float32Array(16000 * 5), lang: 'en' } });
     await settle(30);
     const er = K3.out.find(m => m.type === 'error');
-    ok(er && er.kind === 'download' && /status 404/.test(er.message), `a file the hub does not have: an error of kind "${er && er.kind}" with the library's words`);
+    ok(er && er.kind === 'missing' && /^Could not locate file: "https/.test(er.message), `a file the hub does not have (404): an error of kind "${er && er.kind}" with the library's words`);
+    /* review 6, R6-6: every HTTP error the library can throw, in ITS words (read from the vendored source), sorted */
+    const kinds = {};
+    for(const [code, words] of Object.entries(C.httpWords)) kinds[code] = K3.box.lyErrorKind(undefined, words + ': "https://huggingface.co/x/resolve/r/f.onnx".');
+    kinds['429'] = K3.box.lyErrorKind(undefined, 'Error (429) occurred while trying to load file: "https://huggingface.co/x".');
+    const want = code => code === '404' || code === '401' ? 'missing' : code === '403' ? 'download' : 'host';
+    const wrong = Object.entries(kinds).filter(([code, k]) => k !== want(code));
+    ok(Object.keys(kinds).length >= 10 && !wrong.length, `every HTTP error the library words (${Object.keys(kinds).length}): 404 and 401 "missing" (the model is not there), 403 "download" (a filter), the rest "host"` + (wrong.length ? ': WRONG ' + J(wrong) : ''));
+    const k2 = ['Failed to fetch', 'NetworkError when attempting to fetch resource.', 'net::ERR_INTERNET_DISCONNECTED', 'Failed to allocate a buffer: out of memory', 'GPUDevice was lost', 'Something odd'].map(t => K3.box.lyErrorKind(undefined, t));
+    ok(J(k2) === J(['download', 'download', 'download', 'memory', 'gpu', 'other']), `the browser's own failures: ${J(k2)}`);
   });
 
   /* 3. the page */
@@ -403,6 +423,13 @@ async function runCases(src, C){
     P3.send({ gc: 'lyrics', type: 'took', id: 'job-1' });
     ok(/Sent to the Quick song page/.test(P3.els.status.textContent), `"took": the page says the words reached the Quick song page ("${P3.els.status.textContent.slice(-70)}")`);
 
+    const P6 = pageWorld(src, { replies: [{ type: 'progress', stage: 'gpu' }, { type: 'error', kind: 'missing', message: 'Could not locate file: "https://huggingface.co/m/resolve/' + 'b'.repeat(40) + '/onnx/encoder_model_fp16.onnx".' }] });
+    P6.job('job-6');
+    await settle(60);
+    const e6 = P6.els.error.textContent, sent6 = P6.posted.find(p => p.msg && p.msg.type === 'error');
+    ok(!P6.els.error.hidden && /^The model could not be found at huggingface\.co, at the version this page asks for: its files have moved or been taken down\. Pressing again will not help; send Claude this whole message\. \(Could not locate file: "https:\/\/huggingface\.co\/m\/resolve\//.test(e6) && !/internet/.test(e6)
+      && sent6 && sent6.msg.kind === 'missing' && sent6.msg.line === e6,
+      `the model's files not on the host: said plainly with the address, not "check the internet", and the same line to the console: "${e6.slice(0, 90)}…"`);
     const P4 = pageWorld(src, { hold: 3 });
     P4.job('job-2');
     await settle(40);
@@ -450,6 +477,11 @@ const BREAKS = [
   ['page', 'R6-2 only the count of the left-out lines sent', "lang, dropped })){", "lang, dropped: dropped.length })){"],
   ['page', 'R6-10 no "alive" while the job runs', "if(lyConsole && lyJob) lyToConsole({ type: 'alive' });", ""],
   ['page', 'R6-10 "ready" without the page load\'s mark', "{ gc: 'lyrics', type: 'ready', page: LY_PAGE }", "{ gc: 'lyrics', type: 'ready' }"],
+  ['engine', 'R6-6 the model read from main', "device: 'webgpu', dtype, revision: LY_REVISION,", "device: 'webgpu', dtype,"],
+  ['engine', 'R6-6 the cache looked up at main', "/resolve/${encodeURIComponent(revision)}/onnx/", "/resolve/main/onnx/"],
+  ['shape', 'R6-6 a 404 called a download failure', "if(/could not locate file|unauthorized access to file|", "if(/^$|"],
+  ['page', 'R6-6 the missing line without the address', "kind === 'missing' || kind === 'host' || kind === 'gpu') ? ' (' + detail + ')'", "kind === 'gpu') ? ' (' + detail + ')'"],
+  ['shape', 'R6-8 memory errors called other', "exceeds the max/i.test(t)) return 'memory';", "exceeds the max/i.test(t)) return 'other';"],
   ['page', "a cancel read whatever its job id", "if(!lyConsole || m.id !== lyConsole.id) return;", "if(!lyConsole) return;"],
 ];
 

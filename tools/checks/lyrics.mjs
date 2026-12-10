@@ -22,7 +22,8 @@ import { ROOT, C, ok, err, head, TALLY, SHELL_FILES, LYRICS_PAGE_FILES, stripJsC
        runs, case count pinned;
      - lyrics.html's policy is exactly LYRICS_CSP, before any script or style, and the page loads only its own two scripts;
      - the model's host (LY_HOST in lyrics/engine.js, written once: tools/lyrics-engine-proof.mjs swaps it) is in the
-       policy's connect-src, and the model, its dtypes and the library folder are the ones pinned;
+       policy's connect-src, and the model, its commit (LY_REVISION), its dtypes and the library folder are the ones
+       pinned;
      - no file a student loads names the page, its folder or the library; sw.js lists none of them;
      - the page and its folder name no Firebase, Firestore or Google script;
      - lyrics/ holds exactly LYRICS_PAGE_FILES (each fingerprinted into CACHE_VERSION, never precached);
@@ -33,10 +34,11 @@ import { ROOT, C, ok, err, head, TALLY, SHELL_FILES, LYRICS_PAGE_FILES, stripJsC
    is walked by tools/quick-song-console-shots.mjs with a stand-in engine; the real library under this policy by
    tools/lyrics-engine-proof.mjs. Neither runs here (they need Chrome). */
 const LYRICS_SHAPE_SIM_PIN = 46;   // 43 -> 46 (2026-12-10, review 6 R6-2, none removed): a lone "Thank you" first or last dropped only where the music is not (its case became 4: half in silence or as the music ends dropped, over the music kept, no frames no drop, only a "Thank you" after the music), a chorus at a singing pace kept and a fast loop dropped, a line cut short listed. 42 -> 43 (2026-12-10, review 6 R6-3, none removed): pieces timed past the recording's end are silence. 42: 2026-12-10, stage 4, first count
-const LYRICS_PAGE_SIM_PIN = 31;    // 28 -> 31 (2026-12-10, review 6 R6-10): 'ready' marks the page load, 'alive' while the console's job runs and none after. 27 -> 28 (2026-12-10, review 6 R6-2): the left-out lines go back with the words. 27: 2026-12-10, review 6 (R6-1), first count: the engine over a stand-in library (its settings and every option name read against the vendored library's source), the Worker's messages, the page's hand-off (origin, source, target origin, text not HTML)
+const LYRICS_PAGE_SIM_PIN = 36;    // 31 -> 36 (2026-12-10, review 6 R6-6, none removed): the model at one commit and the cache looked up there, every HTTP error the library words sorted (404/401 missing, 403 download, the rest host), the browser's own failures (memory too, R6-8), the missing line said plainly to page and console. 28 -> 31 (2026-12-10, review 6 R6-10): 'ready' marks the page load, 'alive' while the console's job runs and none after. 27 -> 28 (2026-12-10, review 6 R6-2): the left-out lines go back with the words. 27: 2026-12-10, review 6 (R6-1), first count: the engine over a stand-in library (its settings and every option name read against the vendored library's source), the Worker's messages, the page's hand-off (origin, source, target origin, text not HTML)
 const LYRICS_CSP = "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'none'; frame-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://huggingface.co https://*.hf.co https://*.huggingface.co";
 const LYRICS_HOST = 'https://huggingface.co/';
 const LYRICS_MODEL = 'onnx-community/whisper-large-v3-turbo';
+const LYRICS_REVISION = '360ebcde2559d60bb474678be3c1de9ef347d01a';   // 2026-12-10, review 6 R6-6: the model's commit, read from its file tree on huggingface.co ("Transformers.js - Enable external data format in Node.js", the latest that day); a new one is re-pinned here with its reason
 const LYRICS_DTYPES = '{"f16":{"encoder_model":"fp16","decoder_model_merged":"q4"},"f32":{"encoder_model":"q4","decoder_model_merged":"q4"}}';   // 2026-12-10, stage 4: fp16 encoder + q4 decoder (about 1.6 GB) on a chip with shader-f16, q4 + q4 (about 0.76 GB) otherwise; transformers.js issue 1590: if whole lines go missing on real songs, the encoder goes to fp32 (re-pin here with the reason)
 const LYRICS_LIB = 'vendor/transformers-4.3.2';
 const LYRICS_LIB_MAX = 40e6;       // bytes: the brief's limit for the vendored folder
@@ -92,9 +94,10 @@ function checkLyricsPage() {
     const box = {};
     vm.createContext(box);
     vm.runInContext(engine, box, { filename: 'lyrics/engine.js' });
-    eng = { lib: vm.runInContext('LY_LIB', box), model: vm.runInContext('LY_MODEL', box), dtypes: vm.runInContext('JSON.stringify(LY_DTYPES)', box) };
+    eng = { lib: vm.runInContext('LY_LIB', box), model: vm.runInContext('LY_MODEL', box), revision: vm.runInContext('LY_REVISION', box), dtypes: vm.runInContext('JSON.stringify(LY_DTYPES)', box) };
   } catch (e) { fail(`lyrics/engine.js would not run on its own: ${e && e.message}`); }
   if (eng.model !== undefined && eng.model !== LYRICS_MODEL) fail(`lyrics/engine.js LY_MODEL is ${JSON.stringify(eng.model)}; pinned ${LYRICS_MODEL}`);
+  if (eng.revision !== undefined && eng.revision !== LYRICS_REVISION) fail(`lyrics/engine.js LY_REVISION is ${JSON.stringify(eng.revision)}; pinned ${LYRICS_REVISION} (the model's files at one commit: a new one is re-pinned with its reason)`);
   if (eng.dtypes !== undefined && eng.dtypes !== LYRICS_DTYPES) fail(`lyrics/engine.js LY_DTYPES is ${eng.dtypes}; pinned ${LYRICS_DTYPES} (the download size the teacher was told depends on it: re-pin with the reason)`);
   if (eng.lib !== undefined && eng.lib !== LYRICS_LIB + '/') fail(`lyrics/engine.js LY_LIB is ${JSON.stringify(eng.lib)}; the vendored library is ${LYRICS_LIB}/`);
 
@@ -149,7 +152,7 @@ function checkLyricsPage() {
   } catch (e) { lang = 'the part would not run: ' + (e && e.message); }
   if (lang !== LYRICS_LANG_DEFAULT) fail(`the Quick song page's language choice starts on ${JSON.stringify(lang)} (TQS_WORDS_LANG_DEFAULT in teacher-quicksong-lyrics.js); pinned ${JSON.stringify(LYRICS_LANG_DEFAULT)} (Auto: English or Spanish, heard)`);
 
-  if (!bad) ok(`lyrics-shape-sim: ${cases} cases pass (pinned ${LYRICS_SHAPE_SIM_PIN}); lyrics-page-sim: ${pageCases} cases pass (pinned ${LYRICS_PAGE_SIM_PIN}); lyrics.html's policy exactly as pinned, first, with its own 2 scripts only; the model's host written once (${host}) and in connect-src; ${LYRICS_MODEL} with the pinned dtypes; no Firebase or Google name in its ${LYRICS_PAGE_FILES.length} files; lyrics/ = the ${listed.length} listed files; ${studentFiles} student files and sw.js name none of it; ${rows.length} vendored files match the README's sha256s (${(total / 1e6).toFixed(1)} MB, limit ${LYRICS_LIB_MAX / 1e6} MB); both language choices start on Auto`);
+  if (!bad) ok(`lyrics-shape-sim: ${cases} cases pass (pinned ${LYRICS_SHAPE_SIM_PIN}); lyrics-page-sim: ${pageCases} cases pass (pinned ${LYRICS_PAGE_SIM_PIN}); lyrics.html's policy exactly as pinned, first, with its own 2 scripts only; the model's host written once (${host}) and in connect-src; ${LYRICS_MODEL} at ${LYRICS_REVISION.slice(0, 7)} with the pinned dtypes; no Firebase or Google name in its ${LYRICS_PAGE_FILES.length} files; lyrics/ = the ${listed.length} listed files; ${studentFiles} student files and sw.js name none of it; ${rows.length} vendored files match the README's sha256s (${(total / 1e6).toFixed(1)} MB, limit ${LYRICS_LIB_MAX / 1e6} MB); both language choices start on Auto`);
 }
 
 export { checkLyricsPage };

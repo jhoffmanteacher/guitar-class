@@ -120,14 +120,21 @@ function lyLangPick(odds){
   return sum > 0 ? 'es' : 'en';
 }
 
-/* What went wrong, from an error's words (the engine's own kinds pass through): 'download' (the model did not
-   arrive), 'memory' (the computer ran out), 'gpu' (the graphics chip stopped), else 'other'. */
+/* What went wrong, from an error's words (the engine's own kinds pass through): 'missing' (the model host says the file
+   is not there: 404, or 401, which huggingface.co answers for a model that is gone), 'host' (the model host answered
+   with another error), 'download' (the model did not arrive: the network, or a school filter's 403), 'memory' (the
+   computer ran out), 'gpu' (the graphics chip stopped), else 'other'. transformers.js 4.3.2 words an HTTP error
+   "Could not locate file: "<url>"." (404), "Unauthorized access to file" (401), "Forbidden access to file" (403),
+   "<Bad gateway…> error occurred while trying to load file" or "Error (<code>) occurred while trying to load file". */
 function lyErrorKind(kind, text){
-  if(kind === 'nogpu' || kind === 'download' || kind === 'memory' || kind === 'gpu' || kind === 'stopped') return kind;
+  if(kind === 'nogpu' || kind === 'download' || kind === 'missing' || kind === 'host' || kind === 'memory' || kind === 'gpu' || kind === 'stopped') return kind;
   const t = String(text || '');
   if(/out of memory|\bOOM\b|allocation fail|failed to allocate|array buffer allocation|createBuffer.*(?:size|memory)|exceeds the max/i.test(t)) return 'memory';
   if(/device (?:was )?lost|GPUDevice|webgpu.*(?:lost|fail)|navigator\.gpu/i.test(t)) return 'gpu';
-  if(/failed to fetch|network|load failed|could not locate file|status(?: code)?:? ?(?:4|5)\d\d|\b(?:404|403|429|500|502|503)\b|unauthorized|ERR_[A-Z_]+|timed? ?out/i.test(t)) return 'download';
+  if(/could not locate file|unauthorized access to file|\(status:? ?40[14]\)|status(?: code)?:? ?40[14]\b/i.test(t)) return 'missing';
+  if(/forbidden access to file|failed to fetch|network|load failed|ERR_[A-Z_]+/i.test(t)) return 'download';
+  if(/\berror(?: \(\d{3}\))? occurred while trying to load file|status(?: code)?:? ?(?:4|5)\d\d\b/i.test(t)) return 'host';
+  if(/timed? ?out/i.test(t)) return 'download';
   return 'other';
 }
 

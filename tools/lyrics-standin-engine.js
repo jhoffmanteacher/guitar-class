@@ -4,7 +4,8 @@
    messages back; what it does is set by the tool: it reads LY_BASE + '__standin.json' (served by the tool, this
    site's own origin, so lyrics.html's policy allows it), each time it needs to know:
      { gpu: true | false,           false: refused as the real engine refuses (no WebGPU adapter)
-       fail: null | 'download' | 'memory',   thrown at the model stage, with the words the library would use
+       fail: null | 'download' | 'missing' | 'memory',   thrown at the model stage, with the words the library (or the
+                                    browser) would use
        cached: false,               the model already on this computer
        totalMb: 1603,               the model's size in the status line
        odds: [ ... ],               Auto's looks (log odds of Spanish over English)
@@ -29,7 +30,8 @@ async function lyEngineLoad(base, onModel){
     onModel(total * [0, 0.257, 0.5, 0.75, 1][k], total, !!s.cached);
     if(k === 1){
       await lySiHold('model');
-      if(s.fail === 'download') throw new Error('Could not locate file: "https://huggingface.co/onnx-community/whisper-large-v3-turbo/resolve/main/onnx/encoder_model_fp16.onnx" (status 404)');
+      if(s.fail === 'download') throw new TypeError('Failed to fetch');
+      if(s.fail === 'missing') throw new Error('Could not locate file: "https://huggingface.co/onnx-community/whisper-large-v3-turbo/resolve/360ebcde2559d60bb474678be3c1de9ef347d01a/onnx/encoder_model_fp16.onnx".');
       if(s.fail === 'memory') throw new Error('Failed to allocate a buffer: out of memory');
     }
   }
