@@ -8,6 +8,20 @@
    many students have checked off the whole card, Preview and Copy link.
    No dates, no module, no #N, no Who: every student gets every song. An
    archived or deleted one (from before this view existed) shows Restore. */
+/* SORT AND FIND (Jonathan, 2026-12-10: "songs page should also be sortable better", after Manage → Song files got
+   its sort): the list sorts by song title (the old order, and the default), artist, newest added (the "Added" date
+   students see on the Songs page, songAddedOf, or SONG_ADDED_DEFAULT when a song has none), most opened (students,
+   then opens), or hidden first (Hidden, Archived and Deleted songs at the top). The choice is kept in this browser
+   (TEACHER_SONGS_SORT_KEY); a stored value that is not a sort opens on Song title. "Find a song" keeps only the songs
+   whose title, artist, id or kind ("quick song", "built song") hold every word typed (accents and capitals ignored),
+   for this tab only; typing repaints only the list, so the box keeps its focus. checks.mjs 1ch pins the five orders,
+   the default and the find. Display only: Visible / Hidden, rename and the moves write what they always wrote. */
+const TEACHER_SONGS_SORTS = [['title', 'Song title'], ['artist', 'Artist'], ['newest', 'Newest added'], ['opened', 'Most opened'], ['hidden', 'Hidden first']];
+const TEACHER_SONGS_SORT_KEY = 'gc-teacher-songs-sort';
+let teacherSongsSort = (() => { try{ const v = localStorage.getItem(TEACHER_SONGS_SORT_KEY); return TEACHER_SONGS_SORTS.some(x => x[0] === v) ? v : 'title'; }catch(e){ return 'title'; } })();
+let teacherSongsFind = '';      // "Find a song": the words typed (this tab only)
+let teacherSongsDrawn = null;   // what the last draw read: { cfg, songs, roster }
+function teacherSongsFold(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
 function renderTeacherSongs(){
   const box=document.getElementById('t-grid-container');
   const intro=`<div class="t-songs-intro">Every song here is on every student&rsquo;s Songs page, under <strong>More Play Along songs</strong> (Watchtower Strum Pattern is a link on the Watchtower Core tile instead). Hidden takes a song off that list, and the pencil renames one. <strong>Opened</strong> counts clicks on a song&rsquo;s card or link on the Songs page since Nov 1, 2026: how many students, and how many times in all. Core songs are not here &mdash; they open from their own rows on the Songs page and are managed in Class activities.</div>`;
@@ -25,63 +39,125 @@ function renderTeacherSongs(){
     teacherPaintSideTree();
     const songs=(window.CLASS_ACTIVITIES||[]).filter(a=>caIsLibraryCard(a, cfg.songLibrary||{}));
     if(!songs.length){ box.innerHTML=intro+'<div class="t-loading">No songs here yet. Use <strong>Move to Songs</strong> on a song in Class activities, or push a card with <code>library: true</code>.</div>'; return; }
-    const hidden=cfg.hiddenActivities||{};
     const roster=allStudentsRaw.filter(s=>!((cfg.archived||{})[s.uid]));
-    const short=a=>teacherActivityTitle(a,cfg).split(' — ')[0];
-    // Two cards for one song show their full titles (same rule as the Songs page).
-    const name=a=>songs.filter(b=>short(b)===short(a)).length>1 ? teacherActivityTitle(a,cfg) : short(a);
-    songs.sort((x,y)=>name(x).localeCompare(name(y)));
-    const rows=songs.map(a=>{
-      const retired=teacherActivityRetired(a.id,cfg);
-      const isHidden=hidden[a.id]===true;
-      const done=roster.filter(s=>(s.classActivities||{})[a.id]===true).length;
-      // Popularity (songsLibraryOpen, app.js): students who opened it from the
-      // Songs page, and the total opens. Only clicks since 2026-11-01 count.
-      const openers=roster.filter(s=>((s.songOpens||{})[a.id]||0)>0);
-      const opens=openers.reduce((n,s)=>n+s.songOpens[a.id],0);
-      const popTxt=`${openers.length} ${openers.length===1?'student':'students'} \u00b7 ${opens} ${opens===1?'open':'opens'}`;
-      const status=retired
-        ? `<span class="t-songs-off">${teacherActivityDeleted(a.id,cfg)?'Deleted':'Archived'} &mdash; not on the Songs page</span>`
-          +`<button class="tg-seg-btn" data-set-activity-archived data-id="${escAttr(a.id)}" data-state="restore">Restore</button>`
-        : `<div class="tg-seg">`
-          +`<button class="tg-seg-btn ${!isHidden?'on':''}" data-set-activity-hidden data-id="${escAttr(a.id)}" data-state="show" title="On every student's Songs page">Visible</button>`
-          +`<button class="tg-seg-btn ${isHidden?'on':''}" data-set-activity-hidden data-id="${escAttr(a.id)}" data-state="hide" title="Off the Songs page for everyone">Hidden</button></div>`;
-      // Rename: the box holds the name the Songs page shows; the rest of the
-      // card title (" — Play Along") rides along on data-suffix so the card
-      // keeps it. Same activityTitles rename as the Class activities board.
-      const full=teacherActivityTitle(a,cfg);
-      const suffix=name(a)===full ? '' : full.slice(name(a).length);
-      const renamed=teacherActivityRenamed(a,cfg);
-      if(activityEditId===a.id){
-        return `<div class="t-board-card t-songs-row">`
-          +`<span class="t-act-title-lbl">rename</span>`
-          +`<input type="text" class="t-act-title-edit" data-id="${escAttr(a.id)}" data-suffix="${escAttr(suffix)}" value="${escAttr(name(a))}" maxlength="100" spellcheck="false" aria-label="Rename ${escAttr(name(a))}">`
-          +`<span class="t-act-title-hint">Students see this name right away, on the Songs page and on the card, in both languages.${renamed?` Was: ${escHtml(a.title.split(' — ')[0])}`:''}</span>`
-          +`<div style="margin-top:7px;display:flex;gap:6px;flex-wrap:wrap">`
-          +`<button class="tg-seg-btn on" data-rename-save data-id="${escAttr(a.id)}">Save</button>`
-          +`<button class="tg-seg-btn" data-rename-cancel>Cancel</button>`
-          +(renamed?`<button class="tg-seg-btn" data-rename-reset data-id="${escAttr(a.id)}">Undo rename</button>`:'')
-          +`</div></div>`;
-      }
-      return `<div class="t-board-card t-songs-row${(isHidden||retired)?' t-board-dim':''}">`
-        +`<div class="t-board-row"><span class="t-songs-name">${escHtml(name(a))}</span> <button class="t-act-pencil" data-rename-activity data-id="${escAttr(a.id)}" title="Rename this song" aria-label="Rename ${escAttr(name(a))}">&#x270E;</button><span class="t-songs-id">${escHtml(a.id)}</span>`
-        /* No done line while the roster is missing (loading, or the note above says it did not load). */
-        +`<span class="t-songs-done">${roster.length?`${done} of ${roster.length} students done`:teacherRosterMissing()?'':'No student data yet'}</span>`
-        +(roster.length?`<span class="t-songs-pop" title="Students who opened this song from the Songs page, and how many times in all (since Nov 1, 2026)">Opened: ${popTxt}</span>`:'')+`</div>`
-        +`<div class="t-board-ctl">${status}<span class="t-board-ctl-sp">`
-        +`<button class="tg-seg-btn" data-open-activity data-id="${escAttr(a.id)}">Preview</button>`
-        +`<button class="tg-seg-btn" data-copy-activity-link data-id="${escAttr(a.id)}">Copy link</button>`
-        /* A built song (an 'sb-' id, Manage → Built songs) stays on the Songs page: no move (Song builder, Part e later). */
-        +(isBuiltSongId(a.id) ? (a.view==='quick' ? `<span class="t-songs-off" title="A chord sheet typed as text (app/quicksongs.js), made in the console; it stays on the Songs page">Quick song</span>` : `<span class="t-songs-off" title="Built in the console (Manage → Built songs); it stays on the Songs page">Built song</span>`) : `<button class="tg-seg-btn" data-set-song-place data-id="${escAttr(a.id)}" data-state="activities" title="Take this off the Songs page and put it back on the Class activities board — in its old slot if it had one, otherwise in Built">Move to Class activities</button>`)+`</span></div>`
-        +`</div>`;
-    }).join('');
-    box.innerHTML=intro+`<div class="t-songs">${rows}</div>`;
+    teacherSongsDrawn={ cfg, songs, roster };
+    box.innerHTML=intro+teacherSongsToolsHtml()+`<div data-tsongs-list>${teacherSongsListHtml()}</div>`;
     // Opening the editor is a full re-render — put the cursor in the box.
     if(activityEditId){
       const inp=box.querySelector('.t-act-title-edit');
       if(inp){ inp.focus(); inp.select(); }
     }
   });
+}
+function teacherSongsToolsHtml(){
+  const btns=TEACHER_SONGS_SORTS.map(([k, label])=>`<button type="button" class="tg-seg-btn${k===teacherSongsSort?' on':''}" data-tsongs-sort="${k}" aria-pressed="${k===teacherSongsSort}">${label}</button>`).join('');
+  return `<div class="t-songs-tools"><span class="t-songs-tools-lbl" id="t-songs-sort-lbl">Sort by</span><span role="group" aria-labelledby="t-songs-sort-lbl">${btns}</span>`
+    +`<label class="t-songs-find">Find a song <input type="search" data-tsongs-find value="${escAttr(teacherSongsFind)}" placeholder="title, artist or id" autocomplete="off" spellcheck="false"></label></div>`;
+}
+/* The list under the tools: the songs the find keeps, in the chosen order, and a count line while a find is typed. */
+function teacherSongsListHtml(){
+  const d=teacherSongsDrawn;
+  if(!d) return '';
+  const { cfg, songs, roster }=d;
+  const hidden=cfg.hiddenActivities||{};
+  const short=a=>teacherActivityTitle(a,cfg).split(' — ')[0];
+  // Two cards for one song show their full titles (same rule as the Songs page).
+  const name=a=>songs.filter(b=>short(b)===short(a)).length>1 ? teacherActivityTitle(a,cfg) : short(a);
+  const info=songs.map(a=>{
+    // '"Title" - Artist' (the Songs page's own split, songsLibSongs): a name without quotes is all title.
+    const m=/^["“](.+?)["”](?:\s+-\s+(.+))?$/.exec(short(a));
+    const openers=roster.filter(s=>((s.songOpens||{})[a.id]||0)>0);
+    return { a, name:name(a), title:m?m[1]:short(a), artist:m&&m[2]?m[2]:'', added:songAddedOf(a)||SONG_ADDED_DEFAULT,
+      off:(hidden[a.id]===true||teacherActivityRetired(a.id,cfg))?1:0, openers:openers.length,
+      opens:openers.reduce((n,s)=>n+s.songOpens[a.id],0),
+      kind:isBuiltSongId(a.id)?(a.view==='quick'?'quick song':'built song'):'' };
+  });
+  const col=(x,y)=>teacherSongsFold(x).localeCompare(teacherSongsFold(y));
+  const byName=(x,y)=>col(x.name,y.name);
+  const byTitle=(x,y)=>col(x.title,y.title)||byName(x,y);
+  const sorts={
+    title: byTitle,
+    artist: (x,y)=>(!x.artist-!y.artist)||col(x.artist,y.artist)||byTitle(x,y),
+    newest: (x,y)=>(x.added<y.added?1:x.added>y.added?-1:0)||byTitle(x,y),
+    opened: (x,y)=>(y.openers-x.openers)||(y.opens-x.opens)||byTitle(x,y),
+    hidden: (x,y)=>(y.off-x.off)||byTitle(x,y),
+  };
+  info.sort(sorts[teacherSongsSort]||byTitle);
+  const words=teacherSongsFold(teacherSongsFind).split(/\s+/).filter(Boolean);
+  const shown=words.length ? info.filter(s=>{
+    const hay=teacherSongsFold([s.name, s.title, s.artist, s.a.id, s.kind].join(' '));
+    return words.every(w=>hay.includes(w));
+  }) : info;
+  const count=words.length ? `<div class="tg-note" role="status">${shown.length} of ${info.length} songs match.</div>` : '';
+  return count+(shown.length ? `<div class="t-songs">${shown.map(s=>teacherSongsRowHtml(s, d)).join('')}</div>` : '');
+}
+/* "Dec 10, 2026": the date a song was added, as the row shows it. */
+function teacherSongsDay(iso){
+  const p=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');
+  if(!p) return '';
+  return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+p[2]-1]+' '+(+p[3])+', '+p[1];
+}
+function teacherSongsRowHtml(s, d){
+  const { a }=s, { cfg, roster }=d;
+  const retired=teacherActivityRetired(a.id,cfg);
+  const isHidden=(cfg.hiddenActivities||{})[a.id]===true;
+  const done=roster.filter(st=>(st.classActivities||{})[a.id]===true).length;
+  // Popularity (songsLibraryOpen, app.js): students who opened it from the
+  // Songs page, and the total opens. Only clicks since 2026-11-01 count.
+  const popTxt=`${s.openers} ${s.openers===1?'student':'students'} · ${s.opens} ${s.opens===1?'open':'opens'}`;
+  const status=retired
+    ? `<span class="t-songs-off">${teacherActivityDeleted(a.id,cfg)?'Deleted':'Archived'} &mdash; not on the Songs page</span>`
+      +`<button class="tg-seg-btn" data-set-activity-archived data-id="${escAttr(a.id)}" data-state="restore">Restore</button>`
+    : `<div class="tg-seg">`
+      +`<button class="tg-seg-btn ${!isHidden?'on':''}" data-set-activity-hidden data-id="${escAttr(a.id)}" data-state="show" title="On every student's Songs page">Visible</button>`
+      +`<button class="tg-seg-btn ${isHidden?'on':''}" data-set-activity-hidden data-id="${escAttr(a.id)}" data-state="hide" title="Off the Songs page for everyone">Hidden</button></div>`;
+  // Rename: the box holds the name the Songs page shows; the rest of the
+  // card title (" — Play Along") rides along on data-suffix so the card
+  // keeps it. Same activityTitles rename as the Class activities board.
+  const full=teacherActivityTitle(a,cfg);
+  const suffix=s.name===full ? '' : full.slice(s.name.length);
+  const renamed=teacherActivityRenamed(a,cfg);
+  if(activityEditId===a.id){
+    return `<div class="t-board-card t-songs-row">`
+      +`<span class="t-act-title-lbl">rename</span>`
+      +`<input type="text" class="t-act-title-edit" data-id="${escAttr(a.id)}" data-suffix="${escAttr(suffix)}" value="${escAttr(s.name)}" maxlength="100" spellcheck="false" aria-label="Rename ${escAttr(s.name)}">`
+      +`<span class="t-act-title-hint">Students see this name right away, on the Songs page and on the card, in both languages.${renamed?` Was: ${escHtml(a.title.split(' — ')[0])}`:''}</span>`
+      +`<div style="margin-top:7px;display:flex;gap:6px;flex-wrap:wrap">`
+      +`<button class="tg-seg-btn on" data-rename-save data-id="${escAttr(a.id)}">Save</button>`
+      +`<button class="tg-seg-btn" data-rename-cancel>Cancel</button>`
+      +(renamed?`<button class="tg-seg-btn" data-rename-reset data-id="${escAttr(a.id)}">Undo rename</button>`:'')
+      +`</div></div>`;
+  }
+  return `<div class="t-board-card t-songs-row${(isHidden||retired)?' t-board-dim':''}">`
+    +`<div class="t-board-row"><span class="t-songs-name">${escHtml(s.name)}</span> <button class="t-act-pencil" data-rename-activity data-id="${escAttr(a.id)}" title="Rename this song" aria-label="Rename ${escAttr(s.name)}">&#x270E;</button><span class="t-songs-id">${escHtml(a.id)}</span>`
+    +`<span class="t-songs-added" title="The date students see under Added on the Songs page">added ${escHtml(teacherSongsDay(s.added))}</span>`
+    /* No done line while the roster is missing (loading, or the note above says it did not load). */
+    +`<span class="t-songs-done">${roster.length?`${done} of ${roster.length} students done`:teacherRosterMissing()?'':'No student data yet'}</span>`
+    +(roster.length?`<span class="t-songs-pop" title="Students who opened this song from the Songs page, and how many times in all (since Nov 1, 2026)">Opened: ${popTxt}</span>`:'')+`</div>`
+    +`<div class="t-board-ctl">${status}<span class="t-board-ctl-sp">`
+    +`<button class="tg-seg-btn" data-open-activity data-id="${escAttr(a.id)}">Preview</button>`
+    +`<button class="tg-seg-btn" data-copy-activity-link data-id="${escAttr(a.id)}">Copy link</button>`
+    /* A built song (an 'sb-' id, Manage → Built songs) stays on the Songs page: no move (Song builder, Part e later). */
+    +(isBuiltSongId(a.id) ? (a.view==='quick' ? `<span class="t-songs-off" title="A chord sheet typed as text (app/quicksongs.js), made in the console; it stays on the Songs page">Quick song</span>` : `<span class="t-songs-off" title="Built in the console (Manage → Built songs); it stays on the Songs page">Built song</span>`) : `<button class="tg-seg-btn" data-set-song-place data-id="${escAttr(a.id)}" data-state="activities" title="Take this off the Songs page and put it back on the Class activities board — in its old slot if it had one, otherwise in Built">Move to Class activities</button>`)+`</span></div>`
+    +`</div>`;
+}
+/* A sort button: kept in this browser; the buttons change state in place and only the list is drawn again. */
+function teacherSongsSetSort(k){
+  if(teacherView!=='songs' || !TEACHER_SONGS_SORTS.some(x=>x[0]===k)) return;
+  teacherSongsSort=k;
+  try{ localStorage.setItem(TEACHER_SONGS_SORT_KEY, k); }catch(e){}
+  const box=document.getElementById('t-grid-container');
+  if(!box) return;
+  box.querySelectorAll('[data-tsongs-sort]').forEach(b=>{ const on=b.dataset.tsongsSort===k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  const list=box.querySelector('[data-tsongs-list]');
+  if(list) list.innerHTML=teacherSongsListHtml();
+}
+/* "Find a song": only the list is drawn again, so the box keeps its focus and what is typed. */
+function teacherSongsFindInput(inp){
+  if(teacherView!=='songs') return;
+  teacherSongsFind=String(inp.value||'').slice(0,100);
+  const list=document.querySelector('#t-grid-container [data-tsongs-list]');
+  if(list) list.innerHTML=teacherSongsListHtml();
 }
 /* ── Teacher view songs (Jonathan, 2026-10-22: "make it only visible to
    me … add a teacher console page 'teacher view songs' and put it on there

@@ -365,6 +365,9 @@ function teacherShellClick(e){
   if(periodFilter){ teacherSetPeriodFilter(periodFilter.dataset.period); return; }
   const period=e.target.closest('[data-set-period]');
   if(period){ teacherSetStudentPeriod(period.dataset.uid, period.dataset.value); return; }
+  // The Songs view's sort buttons (teacher-songs.js).
+  const songsSort=e.target.closest('[data-tsongs-sort]');
+  if(songsSort){ teacherSongsSetSort(songsSort.dataset.tsongsSort); return; }
   const actHidden=e.target.closest('[data-set-activity-hidden]');
   if(actHidden){ teacherSetActivityHidden(actHidden.dataset.id, actHidden.dataset.state); return; }
   // Sits inside the section heading, which is the fold toggle — matched
@@ -475,7 +478,10 @@ function teacherShellChange(e){
 
 function teacherShellInput(e){
   const q=e.target && typeof e.target.closest==='function' && e.target.closest('[data-ta-search]');
-  if(q){ activityListQuery=q.value; teacherPaintActivityList(true); }
+  if(q){ activityListQuery=q.value; teacherPaintActivityList(true); return; }
+  // The Songs view's "Find a song" box (teacher-songs.js).
+  const f=e.target && typeof e.target.closest==='function' && e.target.closest('[data-tsongs-find]');
+  if(f) teacherSongsFindInput(f);
 }
 
 function teacherShellToggle(e){

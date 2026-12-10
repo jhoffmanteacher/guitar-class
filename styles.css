@@ -1452,6 +1452,10 @@ body.rail-collapsed .rail-tools .tool-popup{
   .t-main{padding:var(--sp-12) var(--sp-16) 48px}
   /* The Songs view's "Opened: N students" label wraps instead of pushing the page sideways. */
   .t-board-row .t-songs-pop{white-space:normal;margin-left:0;min-width:0}
+  /* The Songs view's "added" date and Find a song box fit the narrow page too. */
+  .t-board-row .t-songs-added{white-space:normal;margin-left:0}
+  .t-songs-find{margin-left:0;max-width:100%}
+  .t-songs-find input{width:auto;min-width:0;flex:1}
 }
 .t-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-10);margin-bottom:var(--sp-20)}
 .t-scard{background:var(--bg3);border-radius:var(--radius);padding:var(--sp-12) var(--sp-14)}
@@ -2023,6 +2027,13 @@ body.rail-collapsed .rail-tools .tool-popup{
 /* "Opened: 9 students · 23 opens" — clicks on the Songs page (songsLibraryOpen). */
 .t-songs-pop{margin-left:var(--sp-14);font-size:var(--fs-13);color:var(--text2);white-space:nowrap}
 .t-songs-off{font-size:var(--fs-13);color:var(--text2);margin-right:var(--sp-8)}
+.t-songs-added{font-size:var(--fs-12);color:var(--text2);margin-left:var(--sp-8);white-space:nowrap}
+/* Sort and "Find a song" above the list (the same row as Manage → Song files). */
+.t-songs-tools{display:flex;align-items:center;gap:var(--sp-8);flex-wrap:wrap;margin:0 var(--sp-2) var(--sp-12);font-size:var(--fs-13);color:var(--text2)}
+.t-songs-tools-lbl{font-weight:600}
+.t-songs-tools [role=group]{display:inline-flex;gap:var(--sp-4);flex-wrap:wrap}
+.t-songs-find{margin-left:auto;display:inline-flex;align-items:center;gap:var(--sp-6);font-weight:600}
+.t-songs-find input{font:inherit;font-weight:400;padding:var(--sp-4) var(--sp-8);border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);width:15em}
 .t-board-card{background:var(--bg);border:1px solid var(--border2);border-radius:var(--radius);
   padding:9px var(--sp-10);margin-bottom:var(--sp-8);font-size:var(--fs-14);cursor:grab}
 .t-board-card:hover{border-color:var(--text3)}

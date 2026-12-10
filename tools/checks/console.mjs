@@ -317,12 +317,23 @@ async function checkSongPopularity(ctx) {
   const want = { a: { 'ca-36': 3, 'ca-42': 5, 'ca-39': 2, 'ca-34': 1000 }, b: {}, c: {} };
   if (JSON.stringify(so) !== JSON.stringify(want)) flag(`teacherFetchStudents songOpens = ${JSON.stringify(so)}, want ${JSON.stringify(want)} (whole counts 1..1000 only)`);
 
+  let songsSortN = 0;
   /* The console's Songs view itself (renderTeacherSongs) with fake rows: students
      who opened, total opens, an archived student left out, 1 vs many wording. */
   {
     const pick = name => { const m = new RegExp(`function\\s+${name}\\s*\\(`).exec(tsrc); return m ? tsrc.slice(m.index, tsrc.indexOf('{', m.index)) + jsFunctionBody(tsrc, name) : ''; };
-    const fns = ['renderTeacherSongs', 'teacherActivityTitle', 'teacherActivityRenamed', 'teacherActivityRetired', 'teacherActivityDeleted', 'teacherActivityArchived'].map(pick).join('\n');
+    const SONGS_FNS = ['renderTeacherSongs', 'teacherSongsToolsHtml', 'teacherSongsListHtml', 'teacherSongsRowHtml', 'teacherSongsDay', 'teacherSongsFold', 'teacherSongsSetSort', 'teacherSongsFindInput', 'teacherActivityTitle', 'teacherActivityRenamed', 'teacherActivityRetired', 'teacherActivityDeleted', 'teacherActivityArchived'];
+    const fns = SONGS_FNS.map(pick).join('\n');
+    const sortsLine = (/^const TEACHER_SONGS_SORTS = .*;$/m.exec(tsrc) || [''])[0];
+    const keyLine = (/^const TEACHER_SONGS_SORT_KEY = .*;$/m.exec(tsrc) || [''])[0];
+    const startLine = (/^let teacherSongsSort = .*;$/m.exec(tsrc) || [''])[0];
+    for (const [n, l] of [['TEACHER_SONGS_SORTS', sortsLine], ['TEACHER_SONGS_SORT_KEY', keyLine], ['let teacherSongsSort', startLine]]) if (!l) flag(`${n} line not found in teacher-songs.js`);
+    for (const n of SONGS_FNS) if (!pick(n)) flag(`${n}() not found`);
+    const SONGS_STATE = `${sortsLine}\n${keyLine}\nlet teacherSongsFind = '', teacherSongsDrawn = null;\nconst SONG_ADDED_DEFAULT = '2026-11-20';\nconst songAddedOf = x => (x && typeof x.added === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(x.added)) ? x.added : '';\nconst isBuiltSongId = id => /^sb-/.test(id);\nconst teacherRosterMissing = () => false;`;
     const html = run(`(() => { ${fns}
+      ${SONGS_STATE}
+      const localStorage = { getItem: () => null, setItem: () => {} };
+      ${startLine}
       const box = { innerHTML: '', querySelector: () => null };
       const document = { getElementById: () => box };
       let teacherView = 'songs', activityEditId = null;
@@ -343,6 +354,69 @@ async function checkSongPopularity(ctx) {
     const popOf = id => { const m = new RegExp('data-id="' + id + '"[\\s\\S]*?$').exec(''); const i = html.indexOf('<span class="t-songs-id">' + id + '</span>'); const j = html.indexOf('t-songs-pop', i); return i < 0 || j < 0 ? null : html.slice(html.indexOf('>', j) + 1, html.indexOf('</span>', j)); };
     const want = { 'ca-36': 'Opened: 2 students · 8 opens', 'ca-42': 'Opened: 1 student · 1 open', 'ca-37': 'Opened: 0 students · 0 opens' };
     for (const [id, w] of Object.entries(want)) { const got = popOf(id); if (got !== w) flag(`console Songs view, ${id}: "${got}" (want "${w}")`); }
+
+  /* The Songs view's sort and "Find a song" (2026-12-10): made-up songs, every sort's order, the default (no stored
+     choice, and a stored value that is not a sort, both open on Song title), a click stores the choice, and the find
+     keeps only songs holding every word (accents and capitals ignored) with a count line. */
+  {
+    const ACTS = [
+      { id: 'ca-901', title: '"Zebra Song" - Abba — Play Along', added: '2026-12-01' },
+      { id: 'ca-902', title: '"Apple Tree" - Zappa — Play Along' },
+      { id: 'sb-quick00001', view: 'quick', title: '"Mañana" - Lolo — Chords and lyrics', added: '2026-12-09' },
+      { id: 'ca-903', title: 'Banjo Tune — Play Along', added: '2026-11-25' },
+    ];
+    const res = JSON.parse(run(`(() => { ${fns}
+      ${SONGS_STATE}
+      const out = {};
+      const caIsLibraryCard = () => true, teacherPaintSideTree = () => {};
+      const loadTeacherClassConfig = () => ({ then: f => f(cfg) });
+      const teacherClassConfigReadOk = true;
+      let teacherView = 'songs', activityEditId = null;
+      const cfg = { hiddenActivities: { 'ca-903': true } };
+      const allStudentsRaw = [ { uid: 'a', songOpens: { 'ca-902': 2, 'sb-quick00001': 9 } }, { uid: 'b', songOpens: { 'ca-902': 1 } } ];
+      const store = {};
+      const order = h => [...h.matchAll(/<span class="t-songs-id">([^<]+)<\\/span>/g)].map(m => m[1]).join(',');
+      for (const stored of [null, 'bogus']) {
+        const localStorage = { getItem: () => stored, setItem: () => {} };
+        ${startLine.replace(/^let /, 'const ')}
+        out['start:' + stored] = teacherSongsSort;
+      }
+      const localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } };
+      ${startLine}
+      let listHtml = '';
+      const list = { set innerHTML(v) { listHtml = v; }, get innerHTML() { return listHtml; } };
+      const btns = [];
+      const box = { innerHTML: '', querySelector: sel => sel === '[data-tsongs-list]' ? list : null, querySelectorAll: () => btns };
+      const document = { getElementById: () => box, querySelector: () => list };
+      const window = { CLASS_ACTIVITIES: ${JSON.stringify(ACTS)} };
+      renderTeacherSongs();
+      out.drawn = order(box.innerHTML);
+      out.tools = (box.innerHTML.match(/data-tsongs-sort="[a-z]+"/g) || []).length + ':' + (box.innerHTML.match(/aria-pressed="true"/g) || []).length;
+      for (const k of ['title', 'artist', 'newest', 'opened', 'hidden']) { teacherSongsSetSort(k); out[k] = order(listHtml); }
+      out.stored = store[TEACHER_SONGS_SORT_KEY];
+      teacherSongsSetSort('nope'); out.afterBad = teacherSongsSort;
+      teacherSongsSetSort('title');
+      teacherSongsFindInput({ value: 'MANANA' }); out.find1 = order(listHtml) + '|' + (/(\\d+) of (\\d+) songs match/.exec(listHtml) || [''])[0];
+      teacherSongsFindInput({ value: 'apple ZAPPA' }); out.find2 = order(listHtml);
+      teacherSongsFindInput({ value: 'quick song' }); out.find3 = order(listHtml);
+      teacherSongsFindInput({ value: 'nothing here' }); out.find4 = order(listHtml) + '|' + (/(\\d+) of (\\d+) songs match/.exec(listHtml) || [''])[0];
+      teacherSongsFindInput({ value: '' }); out.find5 = order(listHtml) + '|' + /songs match/.test(listHtml);
+      return JSON.stringify(out);
+    })()`));
+    const want = {
+      'start:null': 'title', 'start:bogus': 'title',
+      drawn: 'ca-902,ca-903,sb-quick00001,ca-901', tools: '5:1',
+      title: 'ca-902,ca-903,sb-quick00001,ca-901',            // Apple Tree, Banjo Tune, Mañana, Zebra Song
+      artist: 'ca-901,sb-quick00001,ca-902,ca-903',           // Abba, Lolo, Zappa; no artist last
+      newest: 'sb-quick00001,ca-901,ca-903,ca-902',           // Dec 9, Dec 1, Nov 25, none (Nov 20)
+      opened: 'ca-902,sb-quick00001,ca-903,ca-901',           // 2 students, 1 student (9 opens), then 0s by title
+      hidden: 'ca-903,ca-902,sb-quick00001,ca-901',           // Hidden first, then by title
+      stored: 'hidden', afterBad: 'hidden',
+      find1: 'sb-quick00001|1 of 4 songs match', find2: 'ca-902', find3: 'sb-quick00001',
+      find4: '|0 of 4 songs match', find5: 'ca-902,ca-903,sb-quick00001,ca-901|false',
+    };
+    for (const [k, w] of Object.entries(want)) { songsSortN++; if (res[k] !== w) flag(`console Songs view sort/find, ${k}: ${JSON.stringify(res[k])} (want ${JSON.stringify(w)})`); }
+  }
   }
 
   /* The card opens whatever the write does (db not ready, Firestore not loaded,
@@ -375,7 +449,7 @@ async function checkSongPopularity(ctx) {
       if (mode === 'set rejects' && !v.caught) flag('set rejects: the write promise has no .catch — a refused write raises the global error banner');
     }
   }
-  if (bad === 0) ok(`${rows.lib.length} library cards as ${rows.songs} song rows (${rows.langs.es} Spanish, ${rows.langs.en} English), opening on Title and All; 4 sorts drawn in order; ${rows.rows.length} buttons clicked (one per library card, Core tile links included) \u2014 each writes one songOpens increment(1) merge to the student's own progress doc and opens its card; the teacher, the dev bypass and a signed-out visitor write nothing; ${core.clicks} Core Play Along clicks write nothing; the console keeps 4 of 8 doctored counts (3, "5"\u21925, 2.9\u21922, 1e9\u21921000); the console Songs view draws 3 exact count lines (an archived student left out); the card opens in 4 failure modes`);
+  if (bad === 0) ok(`${rows.lib.length} library cards as ${rows.songs} song rows (${rows.langs.es} Spanish, ${rows.langs.en} English), opening on Title and All; 4 sorts drawn in order; ${rows.rows.length} buttons clicked (one per library card, Core tile links included) \u2014 each writes one songOpens increment(1) merge to the student's own progress doc and opens its card; the teacher, the dev bypass and a signed-out visitor write nothing; ${core.clicks} Core Play Along clicks write nothing; the console keeps 4 of 8 doctored counts (3, "5"\u21925, 2.9\u21922, 1e9\u21921000); the console Songs view draws 3 exact count lines (an archived student left out), and its sort and Find a song hold ${songsSortN} cases (opens on Song title; 5 orders; the choice stored; the find ignores accents and capitals); the card opens in 4 failure modes`);
 }
 /* 1fv. EVERY CONSOLE LIST READ ASKS THE SERVER (2026-12-03, rf-console; the sweep ratchet after 17 plain list reads
    were converted). Offline, a plain collection or query get() RESOLVES EMPTY from the tab's cache (teacherFetchStudents'
