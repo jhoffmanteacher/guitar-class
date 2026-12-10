@@ -15,9 +15,12 @@ from now on"; design in the header of `app/songfiles.js`). Build with `--private
 `GC_SONG_FILES_DIR`), never into `audio/`; the track's paths are `private:<slug>-<bpm>`; both files go on the
 `SONG_FILES` list in `app/songfiles.js` (name, size, SHA-256, length) through `tools/song-files.mjs`, and checks.mjs
 1dz's `SONG_FILES_PIN` goes up by 2. `loudness.py` and `beat-audit.py` read the private folder by themselves; on
-GitHub and in a worktree without the folder, `checks.mjs` works from the list. Before the push (step 6): Jonathan
-uploads the two files in the console (Manage → Song files) and presses **Verify**; push only once Verify says both
-match (until then a student's card says the song can't load). `node tools/song-files.mjs` prints the list and
+GitHub and in a worktree without the folder, `checks.mjs` works from the list. Before the push (step 6): the two
+files are uploaded and read back, and the push waits until both match (until then a student's card says the song
+can't load). Upload them yourself: first the `SONG_FILES` entries go live on main, then `node tools/song-upload.mjs
+<file> <file>` (the song uploader account, 2026-12-10; it refuses a file not on main's list, uploads and verifies).
+It needs `GC_SONG_UPLOADER_TOKEN` and `GC_SONG_UPLOADER_API_KEY` in the environment; without them, Jonathan uploads in
+the console (Manage → Song files: Upload, then **Verify**). `node tools/song-files.mjs` prints the list and
 whether the folder's copies match. The backing and jam tracks stay public in `audio/` (no `--private`).
 
 **A BUILT song instead of a coded card** (2026-11-14, Song builder Part a2; `app/builtsongs.js`): the same steps 1 to 3,
@@ -119,8 +122,8 @@ A JSON file in the scratchpad; `perdon-mama.example.json` beside this file is a 
 5. Read the CHANGELOG draft and put it in the student's words (what they can now do, where it is).
 
 ## 6. Ship (Fast) and report
-A private song first: Jonathan uploads both files in the console (Manage → Song files: Upload, then Verify); push only
-after Verify says both match the list. A new song is not a danger-zone change: commit with the `Review: Fast` trailer, then CLAUDE.md "Start here" step 8
+A private song first: both files uploaded and verified against the list (`node tools/song-upload.mjs`, step 5; or
+Jonathan in the console's Manage → Song files); push only after both match. A new song is not a danger-zone change: commit with the `Review: Fast` trailer, then CLAUDE.md "Start here" step 8
 (fetch, rebase, full checks on the tip, push, `node tools/checks.mjs --live`, then `node tools/live-files.mjs` for every file). GitHub's Browser tests then run the
 English smoke and the whole `playalong-loop.mjs` (class-activities.js changed): read the result and report it.
 
