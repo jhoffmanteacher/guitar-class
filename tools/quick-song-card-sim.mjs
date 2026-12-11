@@ -89,7 +89,8 @@ function note(x, fs, midi, t0, t1, amp){
   for(let i = i0; i < i1; i++){ const j = i - i0; x[i] += amp * (j < att ? j / att : 1) * env * WAVE[ph | 0]; env *= dec; ph += inc; if(ph >= WT) ph -= WT; }
 }
 /* o: { meter, bpm (counted: 6/8's big beat), bars: [chord per bar], intro (bars of ticks, 2), pickup (the first chord
-   strummed through the half bar before bar 1), slow (the tempo falls by this share over the song), cutStart / cutEnd
+   strummed through the half bar before bar 1), slow (the tempo falls by this share over the song), rit ({ bars, by }: the
+   last bars slow, the last eighth by that share longer), cutStart / cutEnd
    (eighths of the file cut off at either end; cutSec: the file starts this long after bar 1's line), seed }. → { x, sec, lines: [bar 1's line, ..., the end of the last
    bar] (s, in the file), eighth (s) } */
 export function make(o){
@@ -97,7 +98,9 @@ export function make(o){
   const eighth = 60 / o.bpm / M.per, total = (intro + o.bars.length) * M.n;
   const tAt = [];
   let t = lead;
-  for(let i = 0; i <= total; i++){ tAt.push(t); const p = Math.max(0, i - intro * M.n) / (o.bars.length * M.n); t += eighth * (1 + (o.slow || 0) * p); }
+  /* rit: { bars, by }: the last `bars` bars slow down, their last eighth `by` longer (a held, slowing ending) */
+  const ritAt = o.rit ? (intro + o.bars.length - o.rit.bars) * M.n : Infinity;
+  for(let i = 0; i <= total; i++){ tAt.push(t); const p = Math.max(0, i - intro * M.n) / (o.bars.length * M.n); t += eighth * (1 + (o.slow || 0) * p + (i >= ritAt ? o.rit.by * (i - ritAt) / (o.rit.bars * M.n) : 0)); }
   const sec = tAt[total] + 1.2, x = new Float32Array(Math.round(sec * FS));
   for(let i = 0; i < intro * M.n; i++) if(M.acc[i % M.n] >= 0.6){ const i0 = Math.round(tAt[i] * FS); for(let k = 0; k < 0.01 * FS; k++) x[i0 + k] += 0.02 * (r() * 2 - 1) * (1 - k / (0.01 * FS)); }
   const strum = (name, t0, t1, a, bass) => {

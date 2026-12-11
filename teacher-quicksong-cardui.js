@@ -21,10 +21,13 @@
           'meter'  three buttons: 3 beats, 4 beats, 6/8 in two → run again with { meter }.
           'chart'  the engine's own reasons in plain words, "Publish it as a chord sheet" (the switch off) and "Fix by
                    hand".
-        UNSURE BARS (stage A decision 3, tqcuUnsure): the card's grid lined up with the onsets bar by bar (its own
-        beats of the bar and the bars beside it, ±100 ms); a bar where no shift stands out, or where the music sits
-        more than TQCU_UNSURE_MS off the grid, is unsure; the LONGEST stretch of TQCU_UNSURE_MIN or more such bars
-        (never more than one line) says "Check bars 178–184 by ear" with "Listen there": the recording from 2 s
+        UNSURE BARS (stage A decision 3, tqcuUnsure): two cheap tests per bar, each on the card's beats of the bar and
+        the bars beside it. (1) Lined up with the onsets ±100 ms (sbLocalOffset): no shift stands out, or the music
+        sits more than TQCU_UNSURE_MS off. (2) The same beats stretched or squeezed (0.8–1.25 of the grid's tempo) and
+        slid up to half a beat line up with the onsets TQCU_UNSURE_GAIN times better than the grid's own (a record
+        that slows or speeds there; test 1 alone misses a slowing end, where every shifted beat still finds a strum).
+        Bad bars with at most one good bar between them make a stretch; the LONGEST of TQCU_UNSURE_MIN or more bars
+        (never more than one line) says        (never more than one line) says "Check bars 178–184 by ear" with "Listen there": the recording from 2 s
         before its first bar with the builder's click (pcClick, as the Beat step's "Listen with clicks").
         The builder's "does not fit the builder / send to Claude" pins warning is never shown here (stage A decision
         2): the auto draft carries a pin on every bar that needs one. The 10-cent refusal is the page's, unchanged.
@@ -56,7 +59,12 @@
    sim. Everything above it in this file runs in the console page only. */
 const TQCU = { worker: true, wait: 700 };   // the engine in a Worker (the console sim runs it in line); ms after typing stops
 const TQCU_UNSURE_MS = 60;             // the music this far off the card's grid at a bar: the bar is unsure
-const TQCU_UNSURE_MIN = 2;             // bars in a row, at least, for the "check by ear" line
+const TQCU_UNSURE_MIN = 2;             // bars in a stretch, at least, for the "check by ear" line
+const TQCU_UNSURE_GAIN = 1.2;          // test 2: a stretched or squeezed grid fits the onsets this many times better
+/* Measured (scratch, 24 site recordings with their true bar lines + 10 synthetic): the four Sweet Child files' slowing
+   end (true bars 178–184) → 178–184, 176–184, 180–182, 179–184; synthetic ritardandos all four caught; no line on
+   the 6 steady recordings without a bad bar (House of the Rising Sun, De Colores, Cielito Lindo) nor on the 6
+   synthetic steady songs; misses: the Cure's last bars and Luna's free intro (a line elsewhere in those songs). */
 const TQCU_TAPS = 8;                   // taps asked for
 const TQCU_TAPS_MAX = 16;              // taps kept before they start again
 const TQCU_LISTEN_LEAD = 2;            // "Listen there" starts this many seconds before the first unsure bar
@@ -80,23 +88,33 @@ function tqcuSolve(a, job){
   }
   return out;
 }
-/* Bars the card's grid is not backed by the recording: each bar's beats with those of the bars beside it (inside the
-   card) lined up with the onsets, ±100 ms (sbLocalOffset, as sbFindBar does with no beat track); a bar where no shift
-   stands out, or the music more than TQCU_UNSURE_MS off, is unsure. → the longest stretch of TQCU_UNSURE_MIN or more
-   ({ from, to }, card bars, 1-based; the first of the longest), or null. */
+/* Bars the card's grid is not backed by the recording (the header's UNSURE BARS) → { from, to } (card bars, 1-based)
+   or null. */
 function tqcuUnsure(E, beat, nBars){
-  if(!E || !beat || !(nBars >= TQCU_UNSURE_MIN)) return null;
-  let best = null, run = 0;
-  for(let n = 1; n <= nBars + 1; n++){
-    let bad = false;
-    if(n <= nBars){
-      const g = sbGridBeats(beat, Math.max(1, n - 1), Math.min(nBars + 1, n + 2)), o = sbLocalOffset(E, g.t, g.w);
-      bad = !o.sure || Math.abs(o.ms) > TQCU_UNSURE_MS;
+  if(!E || !E.env || !beat || !(nBars >= TQCU_UNSURE_MIN)) return null;
+  const env = E.env, peak = (t) => { let m = 0; const i0 = Math.max(0, Math.round((t - 0.02 - E.t0) * E.fps)), i1 = Math.min(env.length - 1, Math.round((t + 0.02 - E.t0) * E.fps)); for(let i = i0; i <= i1; i++) if(env[i] > m) m = env[i]; return m; };
+  const bad = [];
+  for(let n = 1; n <= nBars; n++){
+    const g = sbGridBeats(beat, Math.max(1, n - 1), Math.min(nBars + 1, n + 2)), o = sbLocalOffset(E, g.t, g.w);
+    let off = !o.sure || Math.abs(o.ms) > TQCU_UNSURE_MS;
+    if(!off && g.t.length > 1){
+      const t0 = g.t[0], P = g.t[1] - g.t[0];
+      const fit = (c, d) => { let s = 0; for(let i = 0; i < g.t.length; i++) s += g.w[i] * peak(t0 + d + (g.t[i] - t0) * c); return s; };
+      let own = 0, best = 0;
+      for(let d = -0.06; d <= 0.0601; d += 0.01) own = Math.max(own, fit(1, d));
+      for(let c = 0.8; c <= 1.2501; c += 0.025) for(let d = -P / 2; d <= P / 2 + 1e-9; d += 0.01) best = Math.max(best, fit(c, d));
+      off = own > 0 ? best / own > TQCU_UNSURE_GAIN : best > 0;
     }
-    if(bad){ run++; continue; }
-    if(run >= TQCU_UNSURE_MIN && (!best || run > best.to - best.from + 1)) best = { from: n - run, to: n - 1 };
-    run = 0;
+    bad.push(off);
   }
+  let best = null, from = -1, last = -1;
+  const close = () => { if(from >= 0 && last - from + 1 >= TQCU_UNSURE_MIN && (!best || last - from > best.to - best.from)) best = { from: from + 1, to: last + 1 }; };
+  for(let i = 0; i < bad.length; i++){
+    if(!bad[i]) continue;
+    if(from >= 0 && i - last <= 2){ last = i; continue; }
+    close(); from = i; last = i;
+  }
+  close();
   return best;
 }
 /* The one line: "125 beats a minute, 4 beats a bar, 184 bars in 6 parts, Full and Power chords." (no "Practice card:") */
