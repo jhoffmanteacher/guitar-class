@@ -153,8 +153,10 @@ Moved from CLAUDE.md "Where the code lives" (2026-11-26).
     (`app/cards-sheet.js`) against the song's card, refused with a reason when it does not line up; Add stores the pdf
     through the Song files writer and writes `song.sheet` in one transaction. Also `node
     tools/song-files-console-sim.mjs`.
-  - `teacher-quicksong.js` (the Quick song page, 2026-12-09): writes only `builtSongs/{id}`, `builtSongsMeta/list`,
-    `songFiles/{id}` (and its pieces) and `songFilesUsage/{month}`; Publish only when `quickSongCheck` returns [] on the
+  - `teacher-quicksong.js` (the New song page, 2026-12-09; "Quick song" until 2026-12-11): writes only `builtSongs/{id}`,
+    `builtSongsMeta/list`, `songFiles/{id}` (and its pieces), `songFilesUsage/{month}` and, for a practice card only,
+    the builder's draft `songDrafts/{id}` (written in the same transaction; deleted in it when the song goes back to a
+    sheet); Publish only when `quickSongCheck` returns [] on the
     exact doc, ONE transaction; the reserved `QS_NO_REC` id is never uploaded or deleted. A pdf or an mp3 dropped anywhere
     on the page (2026-12-10) is taken by window listeners in the CAPTURE phase, once, and never opened by the browser
     (`tqsDropFiles`; block 17). After any change `node tools/quick-song-console-sim.mjs` and `--breaks` (1en pins it;
@@ -172,9 +174,18 @@ Moved from CLAUDE.md "Where the code lives" (2026-11-26).
     to it `node tools/quick-song-listen-report.mjs --guess` (2026-12-10: 80% of the public tracks' steps, 78% of their
     bars; the change cost `TQL_GUESS_PEN` pinned in 1en).
   - `teacher-quicksong-card.js` (the auto practice card's engine, stage A, 2026-12-11: the builder's draft from a
-    recording and a chart, no taps): pure maths, writes nothing, no page calls it yet. After any change `node
+    recording and a chart, no taps): pure maths, writes nothing. After any change `node
     tools/quick-song-card-sim.mjs` and `--breaks` (1en pins it) and `node tools/quick-song-card-report.mjs` (the public
     tracks, ffmpeg: tempo, meter, bar 1, the grid, the chords per bar, and whether `ask` caught each miss).
+  - `teacher-quicksong-cardui.js` (the New song page's "Practice card" switch, stage B, 2026-12-11): runs the engine in a
+    Worker (the engine files `importScripts`-ed with page stubs; in the page when a Worker cannot start), asks only
+    'tap' / 'meter' / 'chart', one "Check bars N–M by ear" line where the grid is not backed by the recording
+    (`tqcuUnsure`); Publish writes the card through the page's own transaction (with `songDrafts/{id}` carrying `auto`
+    { text, at, conf }); Fix by hand writes that draft (the recording uploaded first on a new song) and opens the 7
+    steps; a save in the steps drops `auto` (the builder's `sbDraftDoc` keeps no `auto`), so the song opens in the
+    steps from then on. Never `progress/{uid}` or `config/class`. After any change `node
+    tools/quick-song-console-sim.mjs` (block 18, `tools/quick-song-card-cases.mjs`) and `--breaks --only` the card
+    breaks; a change to the page `node tools/quick-song-console-shots.mjs --shots <dir>` (headless Chrome).
   - `teacher-quicksong-lyrics.js` (the page's words by listening, 2026-12-10): writes none of the class's data (reading a stored recording back counts one download in `songFilesUsage`, as any play does). It opens `lyrics.html`
     (a console-only page with its own policy, in no `sw.js` list, named by no student file: 1gd) and fills the chart
     box only when it is empty; text in the box is never replaced without the question naming what goes. Cuss words and

@@ -15,7 +15,7 @@
    (tools/quick-song-listen-sim.mjs's synth, an mp3 by ffmpeg), so the page can place them; the record refused is a
    sine tone at 452 Hz (46 cents sharp). The pdfs are tools/made-pdf.mjs's (a made-up chord sheet, and one with no
    text at all).
-   What it checks (each line ✓/✗): the Song builder's list has "+ Quick song"; the empty page; a pasted chart drawn by
+   What it checks (each line ✓/✗): the Song builder's list has ONE "+ New song" (the New song page, "Quick song" until 2026-12-11); the empty page; a pasted chart drawn by
    the student's renderer in the preview; a problem shown beside its field with Publish off; a pdf read into the box,
    a pdf with no text said plainly; a record off pitch refused; a record levelled (the status line while it runs);
    Publish (the stub holds the song, the list and the recording's pieces); the list's "Quick" tag; an edit; the
@@ -25,9 +25,11 @@
    ("| G | D |", drawn as words: placed all the same, the switch on, and one note names the line; the lead, review 7), the switch off and on, Publish carrying the times, the edit's chords placed again before it publishes, the preview and the
    student's sheet marking the chord being played, and a 6-minute recording's listening TIMED in this Chrome; R1-4: in the console's Songs view the quick song's bar sticks UNDER the
    console header, never over it; a reason for no field drawn just above the Publish button (review 2, R2-3); a song
-   request's "Quick song" button (its page clean until something is typed: review 2, R2-4); STAGE 4, the words by listening
+   request's "Make the song" button (its page clean until something is typed: review 2, R2-4); STAGE 4, the words by listening
    (tools/quick-song-lyrics-walk.mjs, its header lists what it checks: the console's button and the words tab it opens,
-   lyrics.html on its own, its policy, no request before the press; the engine a stand-in served at lyrics/engine.js);
+   lyrics.html on its own, its policy, no request before the press; the engine a stand-in served at lyrics/engine.js); the
+   PRACTICE CARD switch (auto practice card stage B, tools/quick-song-card-walk.mjs: its header lists what it checks;
+   --no-card skips it);
    then the STUDENT page on the same store: the
    song on Songs → More Play Along songs, opened, playing. No page error; the wall (no request leaves 127.0.0.1, no
    Firebase app starts). Exit 0 when every check passes; 1 a check failed; 2 could not run. At most two headless-Chrome
@@ -43,6 +45,7 @@ import { WALL_FLAGS, wallWatch, browserSlot } from './chrome-wall.mjs';
 import { madePdf } from './made-pdf.mjs';
 import { synth, wavOf } from './quick-song-listen-sim.mjs';
 import { lyricsWalk, lyricsServe } from './quick-song-lyrics-walk.mjs';
+import { cardWalk, cardMp3s } from './quick-song-card-walk.mjs';
 
 const args = process.argv.slice(2);
 const opt = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
@@ -203,6 +206,7 @@ async function main(){
   const tmp = mkdtempSync(join(tmpdir(), 'gc-quick-console-'));
   const mp3 = tones(tmp);
   if (!mp3.good || !mp3.sharp){ console.error('quick-song-console-shots: ffmpeg could not make the made-up recordings'); return 2; }
+  const cardFiles = args.includes('--no-card') ? null : cardMp3s(tmp);
   const pdfText = join(tmp, 'made-up-chords.pdf'), pdfScan = join(tmp, 'made-up-scan.pdf');
   writeFileSync(pdfText, madePdf(PDF_LINES)); writeFileSync(pdfScan, madePdf([]));
   if (SHOTS) mkdirSync(SHOTS, { recursive: true });
@@ -261,9 +265,9 @@ async function main(){
     await js(`try { currentUser = { uid: 'stub-teacher', email: TEACHER_EMAIL, displayName: 'Teacher' }; } catch (e) {} showTeacherApp({ uid: 'stub-teacher', email: TEACHER_EMAIL, displayName: 'Teacher' }).catch(e => { window.__showErr = e.message; }); true`);
     await waitFor(`!!document.querySelector('#t-grid-container [data-ta-list]')`, 20000);
     await js(`setTeacherView('songbuilder'); true`);
-    ok(await waitFor(`!!document.querySelector('[data-sb-root] [data-sb-act="quick-new"]') && sbDrafts !== null`, 10000), 'the Song builder\'s list has "+ Quick song" beside "+ New song"');
+    ok(await waitFor(`!!document.querySelector('.ta-list [data-sb-act="quick-new"]') && !document.querySelector('.ta-list [data-sb-act="new"]') && sbDrafts !== null`, 10000), 'the Song builder\'s list has ONE "+ New song" (the New song page; the 7 steps only from the start screen\'s link)');
     await click('.ta-list [data-sb-act="quick-new"]');
-    ok(await waitFor(`!!document.querySelector('[data-tqs]')`), '"+ Quick song" opens the one-page form');
+    ok(await waitFor(`!!document.querySelector('[data-tqs]')`), '"+ New song" opens the one-page form');
     const empty = await js(`({ why: [...document.querySelectorAll('[data-tqs-why]')].filter(e => !e.hidden).length, pub: document.querySelector('[data-tqs-pub]').disabled, line: document.querySelector('[data-tqs-pubwhy]').textContent, pv: !!document.querySelector('.tqs-pv-empty') })`);
     ok(empty.why === 0 && empty.pub && empty.line === 'Paste the chart to start.' && empty.pv, `the empty page: no reasons yet, Publish off ("${empty.line}"), the preview waiting`);
     await js(`window.scrollTo(0, 0); true`); await shot('01-empty-page');
@@ -421,7 +425,7 @@ async function main(){
       && pubd.w[0] === 'set songFiles/' + aid && pubd.w.slice(-2).sort().join() === ['set builtSongs/' + id, 'set builtSongsMeta/list'].sort().join(),
       `Publish: the recording first (${pubd.w.length - 2} writes to songFiles/${aid}), then the song and the list; the text saved normalised`);
     ok(JSON.stringify(pubd.song.song.times) === JSON.stringify(pl.times), `stage 3: Publish carries the times (${(pubd.song.song.times || []).length} of ${chartN} chord names)`);
-    ok(/^Published "Made-Up Harbour"/.test(pubd.done) && await js(`!!document.querySelector('[data-sb-act="tqs-another"]')`), `the page says it is on the Songs page and offers "+ Another quick song"`);
+    ok(/^Published "Made-Up Harbour"/.test(pubd.done) && await js(`!!document.querySelector('[data-sb-act="tqs-another"]')`), `the page says it is on the Songs page and offers "+ Another song"`);
     await js(`window.scrollTo(0, 0); true`); await shot('10-published');
     const tag = await js(`(() => { const r = document.querySelector('.ta-list [data-sb-pick=${J(id)}]'); return r ? r.textContent : ''; })()`);
     ok(/Published/.test(tag) && /Quick/.test(tag), `the Song builder's list: the song tagged "Published" and "Quick"`);
@@ -436,7 +440,7 @@ async function main(){
     await shot('12b-chords-to-place-again');
     await sleep(500);
     const ed = await js(`({ meta: document.querySelector('.ta-meta').textContent, pub: document.querySelector('[data-tqs-pub]').disabled, label: document.querySelector('[data-tqs-pub]').textContent, done: !!document.querySelector('[data-tqs-done]'), dirty: tqsDirty() })`);
-    ok(/Quick song · Published/.test(ed.meta) && !ed.pub && ed.label === 'Publish the changes' && !ed.done && ed.dirty, `editing the published song: "${ed.label}" on, the done line gone`);
+    ok(/New song · Published/.test(ed.meta) && !ed.pub && ed.label === 'Publish the changes' && !ed.done && ed.dirty, `editing the published song: "${ed.label}" on, the done line gone`);
     await js(`window.scrollTo(0, 0); true`); await shot('12-editing');
     const v0 = pubd.list[id];
     await click('[data-tqs-pub]');
@@ -478,19 +482,23 @@ async function main(){
     /* stage 4: the words by listening, both pages, a stand-in engine (tools/quick-song-lyrics-walk.mjs) */
     await lyricsWalk({ cdp, port, wall, page, js, click, typeInto, setFile, waitFor, shot, ok, scrollTo, idle, mp3, errs, NOISE });
 
-    /* a song request's "Quick song" */
+    /* auto practice card stage B: the Practice card switch (tools/quick-song-card-walk.mjs) */
+    if (cardFiles) await cardWalk({ js, click, typeInto, setFile, waitFor, shot, ok, scrollTo, idle, files: cardFiles });
+    else ok(false, 'ffmpeg could not make the practice card walk\'s made-up recordings');
+
+    /* a song request's "Make the song" */
     await js(`setTeacherView('songrequests'); true`);
     if (await waitFor(`!!document.querySelector('[data-tsr-act="quick"]')`, 8000)){
       await click('[data-tsr-act="quick"]');
       await waitFor(`teacherView === 'songbuilder' && !!document.querySelector('[data-tqs]')`, 8000);
       const rq = await js(`({ title: document.querySelector('[data-tqs-field="title"]').value, artist: document.querySelector('[data-tqs-field="artist"]').value, id: tqs.id })`);
-      ok(rq.title === 'A Made-Up Request' && rq.artist === '' && rq.id !== id, `a song request's "Quick song": a new quick song with the request's title ("${rq.title}"; a request has no artist)`);
+      ok(rq.title === 'A Made-Up Request' && rq.artist === '' && rq.id !== id, `a song request's "Make the song": the New song page with the request's title ("${rq.title}"; a request has no artist)`);
       await js(`window.scrollTo(0, 0); true`); await shot('15-from-a-song-request');
       /* Review 2, R2-4: nothing typed yet, so nothing to lose; typed in, the page has changes (used below). */
       const clean = await js(`!tqsDirty()`);
       await typeInto('[data-tqs-field="artist"]', 'A Made-Up Band');
       ok(clean && await js(`tqsDirty()`), `the request's quick song: clean until something is typed (${clean}), then it has changes`);
-    } else ok(false, 'the Song requests view shows a "Quick song" button on the made-up request');
+    } else ok(false, 'the Song requests view shows a "Make the song" button on the made-up request');
     /* stage 3: the listening TIMED in this Chrome on a 6-minute recording (44.1 kHz stereo, 360 chords, made in the
        page): the features as the page makes them (in pieces, the page breathing between), then the placement */
     const six = await js(`(async () => {

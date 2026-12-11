@@ -194,18 +194,18 @@ export async function cardCases(x){
     await recPick(W, 's140');
     box(W, true); await worked(W);
     const h = html(W), ask = W.run('tqcuNow().res.ask');
-    ok(ask === 'tap' && /Tap along with the beat \(8 taps\)\./.test(h) && /data-sb-act="tqc-tap"/.test(h) && /^Tap along with the beat first/.test(W.run('tqsPubOff(tqsDocOf(), tqsWhy(tqsDocOf()))')) && noWarn(h),
-      `'tap' (4/4 at 140, both octaves fit): the TAP button and its line, Publish off until it is answered (${ask})`);
+    ok(ask === 'tap' && line(W) === 'Practice card: one answer from you first (below).' && /Tap along with the beat \(8 taps\)\./.test(h) && /data-sb-act="tqc-tap"/.test(h) && /^Tap along with the beat first/.test(W.run('tqsPubOff(tqsDocOf(), tqsWhy(tqsDocOf()))')) && noWarn(h),
+      `'tap' (4/4 at 140, both octaves fit): the line says an answer is needed (no numbers yet), the TAP button and its line, Publish off until it is answered (${ask})`);
     const s = cardSong('s140'), bar = s.lines[5] - s.lines[4], beatsAt = Array.from({ length: 8 }, (_, i) => s.lines[4] + i * bar / 4 + [5, -7, 3, -2, 8, -4, 0, 6][i] / 1000);
     const j0 = jobs.length;
     click(W, 'tqc-tap');
     const a = W.audios.at(-1), d0 = W.run('tqcuNow().res.draft');
-    (a.on.loadedmetadata || []).forEach(f => f());
+    ((a && a.on.loadedmetadata) || []).forEach(f => f());
     const startOk = !!a && Math.abs(a.currentTime - Math.max(0, d0.beat.anchor - 1)) < 1e-6 && W.run('tqcuPlay && tqcuPlay.mode') === 'tap';
-    for(const t of beatsAt){ a.currentTime = t; click(W, 'tqc-tap'); }
+    for(const t of beatsAt){ if(a) a.currentTime = t; click(W, 'tqc-tap'); }
     await worked(W);
     const last = jobs.at(-1);
-    ok(startOk && a.paused && W.run('tqcuPlay') === null && jobs.length === j0 + 1 && last.ans.taps && last.ans.taps.length === 8 && W.run('tqcuNow().res.ask') === null
+    ok(startOk && a && a.paused && W.run('tqcuPlay') === null && jobs.length === j0 + 1 && last.ans.taps && last.ans.taps.length === 8 && W.run('tqcuNow().res.ask') === null
       && /^Practice card: 140 beats a minute, 4 beats a bar/.test(line(W)),
       `TAP: the first press starts the recording a second before bar 1, eight taps on the beat answer { taps } (the sound stopped), worked out again: ${line(W).slice(15, 60)}…`);
     W.run('tqsDrop()');
@@ -232,9 +232,9 @@ export async function cardCases(x){
     await recPick(W, 's100');
     box(W, true); await worked(W);
     const h = html(W);
-    ok(W.run('tqcuNow().res.ask') === 'chart' && /data-sb-act="tqc-sheet"/.test(h) && /Publish it as a chord sheet/.test(h) && /data-sb-act="tqc-fix"/.test(h) && /chart does not fit/i.test(h) && noWarn(h)
+    ok(W.run('tqcuNow().res.ask') === 'chart' && line(W) === 'Practice card: the chart and the recording do not line up (below).' && (h.match(/data-sb-act="tqc-fix"/g) || []).length === 1 && /Why: <span data-tqc-chartwhy>its chords do not match what the recording plays/.test(h) && !/confidence/.test(h) && /data-sb-act="tqc-sheet"/.test(h) && /Publish it as a chord sheet/.test(h) && /data-sb-act="tqc-fix"/.test(h) && /chart does not fit/i.test(h) && noWarn(h)
       && /^The chart does not fit the recording for a practice card/.test(W.run('tqsPubOff(tqsDocOf(), tqsWhy(tqsDocOf()))')),
-      `'chart' (a chart that is not this song): the engine's reason in words, "Publish it as a chord sheet" and "Fix by hand", Publish off`);
+      `'chart' (a chart that is not this song): the engine's reason in plain words (no confidence numbers), "Publish it as a chord sheet" and one "Fix by hand", Publish off`);
     const id = W.run('tqs.id'), m = W.mark();
     click(W, 'tqc-sheet'); await settle(W.C);
     await publish(W);
@@ -256,12 +256,12 @@ export async function cardCases(x){
       `a slowing end: ONE line "Check bars 14–17 by ear" with Listen there (${J(u)})`);
     click(W, 'tqc-listen');
     const a = W.audios.at(-1), d = W.run('tqcuNow().res.draft');
-    (a.on.loadedmetadata || []).forEach(f => f());
+    ((a && a.on.loadedmetadata) || []).forEach(f => f());
     const want = Math.max(0, W.run(`sbBarTime(${J(d.beat)}, 14)`) - 2);
-    const playing = W.run('tqcuPlay && tqcuPlay.mode') === 'listen' && Math.abs(a.currentTime - want) < 1e-6 && /data-sb-act="tqc-listen-stop"/.test(html(W));
+    const playing = !!a && W.run('tqcuPlay && tqcuPlay.mode') === 'listen' && Math.abs(a.currentTime - want) < 1e-6 && /data-sb-act="tqc-listen-stop"/.test(html(W));
     W.C.box.confirm = () => true;
     click(W, 'quick-new'); await settle(W.C);
-    ok(playing && a.paused && W.run('tqcuPlay') === null, `"Listen there" plays from 2 s before bar 14 (${want.toFixed(2)} s), with a Stop; leaving the page stops it`);
+    ok(playing && a && a.paused && W.run('tqcuPlay') === null, `"Listen there" plays from 2 s before bar 14 (${want.toFixed(2)} s), with a Stop; leaving the page stops it`);
     W.run('tqsDrop()');
   }
 
@@ -288,7 +288,7 @@ export async function cardCases(x){
       'Fix by hand on the published card, its stored draft unchanged: nothing written, the steps open, the page no longer owns the song');
     /* a save in the steps (the builder's own writer) drops auto */
     const m2 = W.mark();
-    W.run(`(() => { const d = sbDrafts.get(${J(aId)}); d.unsaved = true; })()`);
+    W.run(`(() => { const d = sbDrafts.get(${J(aId)}); if(d) d.unsaved = true; })()`);
     await W.run(`sbSaveSoon(${J(aId)}, 0)`); await settle(W.C);
     const d = draftOf(W, aId);
     ok(J(W.since(m2)) === J(['set songDrafts/' + aId]) && d && !('auto' in d), 'a save in the 7 steps: the builder\'s writer writes the draft without auto');

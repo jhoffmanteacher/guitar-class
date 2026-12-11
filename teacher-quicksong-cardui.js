@@ -394,6 +394,8 @@ function tqcuInner(){
   const n = tqcuNow(), r = n.res;
   const line = n.state === 'due' || n.state === 'run' ? 'Practice card: working out the beat and the bars from the recording…' + (n.state === 'run' && tqs.card.pct ? ` ${tqs.card.pct}%` : '')
     : n.state === 'fail' ? `Practice card: it could not be made (${n.why}).`
+    : r && r.ask === 'tap' || r && r.ask === 'meter' ? 'Practice card: one answer from you first (below).'
+    : r && r.ask === 'chart' ? 'Practice card: the chart and the recording do not line up (below).'
     : r && r.draft ? 'Practice card: ' + r.summary
     : 'Practice card: it could not be made from this chart and recording.';
   h += `<div class="tqs-note tqc-line" data-tqc-line role="status">${escHtml(line)}${tqcuNoWorker && (n.state === 'run' || n.state === 'due') ? ' (in this page: the page may pause while it works)' : ''}</div>`;
@@ -403,7 +405,7 @@ function tqcuInner(){
     else if(r.ask === 'chart' || !r.draft) h += tqcuChartHtml(r, off);
     if(r.draft && !r.ask && r.unsure) h += tqcuUnsureHtml(r.unsure, off);
   }
-  if(n.state === 'done' || n.state === 'fail')
+  if(n.state === 'fail' || (n.state === 'done' && !(r && (r.ask === 'chart' || !r.draft))))
     h += `<div class="sb-hint tqc-fix"><button type="button" class="sb-linkbtn" data-sb-act="tqc-fix"${off}>Fix by hand</button>: opens this song in the Song builder's 7 steps, for a beat or bars set by hand. Once you save a change in the steps, it opens in the steps from then on.</div>`;
   return h;
 }
@@ -428,12 +430,14 @@ function tqcuMeterHtml(r, off){
 }
 /* The engine's reasons (tqcBars's why, and tqcBeat's when it found no beat), the pins line left out (stage A decision 2). */
 function tqcuChartWhy(r){
-  const w = (r.chartWhy && r.chartWhy.length ? r.chartWhy : r.tempoWhy || []).filter(x => !/pins to stay on the beat/.test(x));
+  const plain = x => String(x).replace(/^the chart does not fit the recording well \(confidence [^)]*\)$/, 'its chords do not match what the recording plays')
+    .replace(/^the chart covers (\d+) bars of the recording's (\d+)$/, 'it covers $1 bars of the recording\'s $2');
+  const w = (r.chartWhy && r.chartWhy.length ? r.chartWhy : r.tempoWhy || []).filter(x => !/pins to stay on the beat/.test(x)).map(plain);
   const s = w.length ? w.join('; ') : 'the chart and the recording do not line up';
-  return s.charAt(0).toUpperCase() + s.slice(1) + '.';
+  return s + '.';
 }
 function tqcuChartHtml(r, off){
-  return `<div class="sb-flag tqc-ask" data-tqc-ask="chart"><span class="fi">!</span><div class="sb-flag-body"><b>The chart does not fit the recording well enough for a practice card.</b> <span data-tqc-chartwhy>${escHtml(tqcuChartWhy(r))}</span>`
+  return `<div class="sb-flag tqc-ask" data-tqc-ask="chart"><span class="fi">!</span><div class="sb-flag-body"><b>The chart does not fit the recording well enough for a practice card.</b> Why: <span data-tqc-chartwhy>${escHtml(tqcuChartWhy(r))}</span>`
     + `<div class="sb-row"><button type="button" class="sb-btn small" data-sb-act="tqc-sheet"${off}>Publish it as a chord sheet</button><button type="button" class="sb-btn small" data-sb-act="tqc-fix"${off}>Fix by hand</button></div></div></div>`;
 }
 function tqcuUnsureHtml(u, off){

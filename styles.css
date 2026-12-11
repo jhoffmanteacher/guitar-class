@@ -1793,6 +1793,15 @@ body.rail-collapsed .rail-tools .tool-popup{
 .sb-root .tqs-mark{margin:var(--sp-4) 0 0;min-width:0}
 .sb-root .tqs-mark[hidden]{display:none}
 .sb-root .tqs-markrow{display:inline-flex;align-items:center;gap:var(--sp-8);font-weight:600;cursor:pointer}
+/* The Practice card switch (teacher-quicksong-cardui.js): its summary line, its questions, the check-by-ear line */
+.sb-root .tqc{margin-bottom:var(--sp-8)}
+.sb-root .tqc-sub{margin-top:2px}
+.sb-root .tqc-line{color:var(--text);font-weight:600}
+.sb-root .tqc-ask:not(.sb-flag){border:1px solid var(--border2);background:var(--bg2);border-radius:8px;padding:var(--sp-8) var(--sp-10);margin:var(--sp-8) 0;font-size:var(--fs-13);line-height:1.4}
+.sb-root .tqc-q{margin-bottom:var(--sp-8)}
+.sb-root .tqc-taprow{align-items:center;gap:var(--sp-10)}
+.sb-root .tqc-unsure{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-8);margin:var(--sp-8) 0;font-size:var(--fs-13);line-height:1.4;border:1px solid var(--amber-text);background:var(--amber-bg);border-radius:8px;padding:var(--sp-6) var(--sp-10)}
+.sb-root .tqc-fix{margin-top:var(--sp-4)}
 .sb-root .tqs-markrow input{width:18px;height:18px;margin:0;cursor:pointer;accent-color:var(--purple-accent)}
 .sb-root .tqs-markrow input:disabled{cursor:default}
 .sb-root .tqs-markrow:has(input:disabled){color:var(--text2);cursor:default}
