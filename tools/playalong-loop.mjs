@@ -1044,8 +1044,18 @@ function viewOf(a, v) {
     CV_DRAW.forEach(k => { if (k in ov) base[k] = ov[k]; });
     card = { ...base, sections: ov.sections || rc.sections, chordGrid: v.cv === 'chords' };
   }
-  const map = rv ? null : kv ? (v.chord === 'power' ? kv.power : kv.full) : (v.chord === 'power' ? a.chordVersions.power : null);
-  const sections = card.sections.map(s => ({ ...s, notes: s.notes.map(n => (map && Array.isArray(n.frets) && Object.prototype.hasOwnProperty.call(map, n.note)) ? { ...n, note: map[n.note].note, frets: map[n.note].frets } : n) }));
+  /* A power-chord card shown in full chords (chordVersions.full, 2026-12-11; caView in app/activities.js): every power
+     chord through the full map (a note's fullAs picks a fullAlt shape), the recording's own card too, and its sheets in
+     full chords (sheet_full / sheetColumns_full). Written out here from the data, not by calling caView. */
+  const fm = v.chord !== 'power' && a.chordVersions && a.chordVersions.full ? a.chordVersions.full : null;
+  const alt = (fm && a.chordVersions.fullAlt) || {};
+  if (fm) {
+    const src = v.cv && v.cv !== ownViewOf(rc) ? rc.otherViews[v.cv] : card;
+    if (src.sheet_full) card = { ...card, sheet: src.sheet_full, sheetColumns: src.sheetColumns_full !== undefined ? src.sheetColumns_full : src.sheetColumns };
+  }
+  const map = fm || (rv ? null : kv ? (v.chord === 'power' ? kv.power : kv.full) : (v.chord === 'power' ? a.chordVersions.power : null));
+  const shapeOf = n => !map || !Array.isArray(n.frets) ? null : (fm && n.fullAs && alt[n.fullAs]) || (Object.prototype.hasOwnProperty.call(map, n.note) ? map[n.note] : null);
+  const sections = card.sections.map(s => ({ ...s, notes: s.notes.map(n => { const m = shapeOf(n); return m ? { ...n, note: m.note, frets: m.frets } : n; }) }));
   return { id: a.id, title: a.title, track, card: { ...card, sections }, bass: v.bass === 'on', bassMap: v.bass === 'on' ? a.bassNotes : null, v };
 }
 /* R5-R8: the chart of a view. */

@@ -2629,6 +2629,9 @@ async function sheetFollowWalk(page, run, events, stats) {
   await metrics(1366, 657); await sleep(400);
   const whenId = await run('sheet-follow:when:pick', `(() => { const ids = ${JSON.stringify(ids)}; return ids.find(id => { const a = CLASS_ACTIVITIES.find(x => x.id === id); return a && a.card.sheetColumns !== 1; }) || ids[0] || null; })()`, 10);
   if (whenId) {
+    /* The two-column sheet is the card's power-chord one: a power-chord card opens on Full chords and its one-column
+       full-chord sheet since 2026-12-11 (chordVersions.full), so the walk shows its Power chords, then lets go. */
+    await run(`sheet-follow:when:${whenId}:power`, `(caChordModes[${JSON.stringify(whenId)}] = 'power', 1)`, 10);
     await run(`sheet-follow:when:${whenId}:open`, `caFocusActivity(${JSON.stringify(whenId)})`, 300);
     for (let i = events.length - 1; i >= 0; i--) if (events[i].step === `sheet-follow:when:${whenId}:open` && /ResizeObserver loop/.test(events[i].text)) events.splice(i, 1);
     for (let i = 0; i < 40 && !(await run(`sheet-follow:when:${whenId}:ready`, `!!(document.querySelector('.ca-card[open] .pc-sheet-paper') || {})._sheet`, 250)); i++);
@@ -2710,7 +2713,7 @@ async function sheetFollowWalk(page, run, events, stats) {
       else if (!when.cols && !when.jumps) fail(`when:${whenId}`, 'no column change was found to check (a two-column sheet with no right column read, or the model lost its col)');
       else if (!when.bad.length) stats.sheetWhen = `${whenId}: ${when.checked} new lines (${when.cols} column change${when.cols === 1 ? "" : "s"}, read as one column) on screen when heard, ${when.tops} at the top 0.7 s after`;
     }
-    await run(`sheet-follow:when:${whenId}:close`, `(caCloseOpen(), 1)`, 300);
+    await run(`sheet-follow:when:${whenId}:close`, `(caCloseOpen(), delete caChordModes[${JSON.stringify(whenId)}], 1)`, 300);
   }
   await page.send('Emulation.clearDeviceMetricsOverride');
 }
