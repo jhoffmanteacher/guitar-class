@@ -1,8 +1,11 @@
 /* ── Song builder: the console view ──────────────────────────────────────────────────────────────────────
    Jonathan builds a Play Along song himself from an mp3, with no code push. The view sits in the sidebar after
    Songs (TEACHER_NAV, teacher-core.js). Left: the songs
-   (search; All / Published / Drafts; "+ New song", "+ Quick song"). A quick song (a chord sheet as text) opens on its own
-   one-page form, teacher-quicksong.js, never in the steps. Right: the steps, Upload, Volume, Beat, Chart, Level,
+   (search; All / Published / Drafts; ONE "+ New song", 2026-12-11: the New song page, teacher-quicksong.js, where a chord
+   sheet is made on one page and its Practice card switch makes the full card by itself, teacher-quicksong-cardui.js).
+   A song made there (a chord sheet, or a practice card whose draft has `auto` and was not saved here since) opens on
+   that page, never in the steps. The 7 steps for a NEW song: the start screen's small "Build by hand (7 steps)" link
+   only; a page's "Fix by hand" opens its draft here. Right: the steps, Upload, Volume, Beat, Chart, Level,
    Preview, Publish. Upload and Volume are here, Beat in teacher-sb-beat.js (the sound measurements in
    teacher-sb-dsp.js), Chart and Level in teacher-sb-chart.js, Preview and Publish, the published
    song's page (Edit, Unpublish, Delete), Export and the health line in teacher-sb-publish.js. A draft is seen by no
@@ -287,9 +290,9 @@ function sbListHtml(){
   const body = !sbDrafts ? `<div class="ta-list-empty">${escHtml(sbReadErr || 'Loading…')}</div>`
     : rows.length ? rows.map(rowHtml).join('')
     : all.length ? '<div class="ta-list-empty">No song matches.</div>'
-    : '<div class="ta-list-empty">No songs built yet. Start one with <b>New song</b> (you need the mp3), or a <b>Quick song</b>: the chords over the words, with the mp3 if you have it.</div>';
+    : '<div class="ta-list-empty">No songs yet. Start one with <b>New song</b>: the chords over the words, with the mp3 if you have it.</div>';
   return `<aside class="ta-list"><div class="ta-list-head"><div class="ta-list-top"><span class="ta-list-title" role="heading" aria-level="3">Song builder</span>`
-    + `<span class="sb-newbtns"><button type="button" class="tg-seg-btn ta-board-btn" data-sb-act="new"${off}>+ New song</button><button type="button" class="tg-seg-btn ta-board-btn" data-sb-act="quick-new"${off} title="A chord sheet as text, with its recording if you have one: one page">+ Quick song</button></span></div>`
+    + `<span class="sb-newbtns"><button type="button" class="tg-seg-btn ta-board-btn" data-sb-act="quick-new"${off} title="One page: the chart, the mp3 if you have one, and a Practice card switch for a class song">+ New song</button></span></div>`
     + (typeof sbHealthHtml === 'function' ? sbHealthHtml() : '')
     + (all.length ? `<input class="ta-search" data-sb-search placeholder="Search songs" aria-label="Search songs" value="${escAttr(sbQuery)}">`
       + `<div class="ta-filters">${[['all', 'All', all.length], ['pub', 'Published', nPub], ['draft', 'Drafts', nDraft]].map(([k, l, n]) => `<button type="button" class="ta-filter" data-sb-filter="${k}" aria-pressed="${sbFilter === k}">${l} ${n}</button>`).join('')}</div>` : '')
@@ -322,13 +325,13 @@ function sbDetailHtml(){
       : sbStepOn === 5 ? sbLevelPaneHtml(d) : sbStepOn === 6 ? sbPreviewPaneHtml(d) : sbPublishPaneHtml(d));
 }
 function sbStartHtml(){
-  return sbStatusHtml() + `<div class="sb-empty"><h3>Build a play-along from an mp3</h3>
-    <p class="sb-note">For a song a student asks for. One screen per step, and you check each one. Nothing reaches students until the song is published.</p>
-    <ol class="sb-how"><li><span><b>Upload the mp3.</b> Kept behind the school sign-in, never on the public site.</span></li><li><span><b>Volume.</b> Measured and set to match "the cure".</span></li>
-    <li><span><b>Beat.</b> Tap along, then check the bars sit on the music.</span></li><li><span><b>Chart.</b> Paste the chords; it builds the grid, and you set what is true.</span></li>
-    <li><span><b>Level.</b> Full chords, power chords, or both.</span></li><li><span><b>Preview, then Publish.</b> Hear the real card, then put it on the Songs page.</span></li></ol>
-    <div class="sb-row"><button type="button" class="sb-btn primary big" data-sb-act="new"${sbBusy ? ' disabled' : ''}>+ New song</button><button type="button" class="sb-btn big" data-sb-act="quick-new"${sbBusy ? ' disabled' : ''}>+ Quick song</button></div>
-    <p class="sb-note sb-quicknote"><b>Quick song:</b> paste the chords over the words (or read a pdf), add the mp3 if you have one, and publish, all on one page. Students get the chord sheet with the recording beside it.</p></div>`;
+  return sbStatusHtml() + `<div class="sb-empty"><h3>Add a song to the Songs page</h3>
+    <p class="sb-note">For a song a student asks for, or a class song. One page, and nothing reaches students until you publish.</p>
+    <ol class="sb-how"><li><span><b>The chart.</b> Paste the chords over the words, or read a pdf.</span></li><li><span><b>The mp3, if you have one.</b> Levelled to match "the cure" and kept behind the school sign-in.</span></li>
+    <li><span><b>Practice card, for a class song.</b> Turn it on: the page works out the beat, the bars, the parts and Full and Power chords by itself, and asks you only what it cannot tell.</span></li>
+    <li><span><b>Publish.</b> Students get the chord sheet with the recording, or the practice card.</span></li></ol>
+    <div class="sb-row"><button type="button" class="sb-btn primary big" data-sb-act="quick-new"${sbBusy ? ' disabled' : ''}>+ New song</button></div>
+    <p class="sb-note sb-quicknote"><button type="button" class="sb-linkbtn" data-sb-act="new"${sbBusy ? ' disabled' : ''}>Build by hand (7 steps)</button>: upload, volume, beat, chart, level, preview and publish, each checked by you, for a beat set by hand.</p></div>`;
 }
 /* The step bar: steps 2 and 3 open once the one before is done; the Chart step opens as soon as the draft exists
    (so the chart can be worked on while other things are); Level once a chart is read; Preview and
@@ -547,6 +550,7 @@ function sbStopSounds(){
   sbStopTen();
   if(typeof sbBeatStop === 'function') sbBeatStop();
   if(typeof sbPreviewStop === 'function') sbPreviewStop(false);   // the preview card's song (only that card's: never a global stopper)
+  if(typeof tqcuStopSound === 'function') tqcuStopSound();   // the New song page's taps and "Listen there" (teacher-quicksong-cardui.js)
 }
 function sbMemFor(id){
   if(typeof sbPdfSync === 'function') sbPdfSync(id);   // the pdfs (teacher-sb-pdf.js) follow too, even with the view left (W10)

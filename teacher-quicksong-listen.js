@@ -882,6 +882,8 @@ function tqsListenFeat(me, audio, onPct){
          store: a stalled one ends the placement here ('fail', said on the page); the switch off and on reads again */
       bytes = await tqsListenWithin(Promise.race([songFileLoadBytes(audio.id), halted]), TQS_WAITS.read, `the stored recording took more than ${tqsSecs(TQS_WAITS.read)} to read`);
       if(!live()) throw 'stop';
+      /* kept with the recording: the practice card decodes the same bytes (teacher-quicksong-cardui.js), no second read */
+      if(rec && me.rec === rec) rec.readBytes = bytes;
     }
     const info = sbMp3Info(bytes);
     if(!info) throw { why: 'the recording is not an mp3 this page can read' };
@@ -1028,7 +1030,8 @@ function tqsMarkSkipWhere(k){
   return `The chart skips chords: ${k.to > k.line ? `the words on lines ${k.line} to ${k.to} have` : `the words on line ${k.line} have`} no chord line. ${fix}`;
 }
 function tqsMarkHtml(doc){
-  if(!tqs || !tqs.rec) return '<div class="tqs-mark" data-tqs-mark hidden></div>';
+  /* not drawn while the Practice card switch is on (teacher-quicksong-cardui.js): a card marks its bars itself */
+  if(!tqs || !tqs.rec || (typeof tqcuActive === 'function' && tqcuActive())) return '<div class="tqs-mark" data-tqs-mark hidden></div>';
   const m = tqsMarkState(doc), on = !!m.times || ((m.state === 'due' || m.state === 'run' || m.state === 'nochart') && tqs.markOn);
   const off = m.state === 'low' || m.state === 'skips' || m.state === 'nochart' || sbBusy ? ' disabled' : '';
   return `<div class="tqs-mark" data-tqs-mark><label class="tqs-markrow"><input type="checkbox" data-tqs-markbox${on ? ' checked' : ''}${off}> Mark the chords as the song plays</label>`

@@ -185,8 +185,8 @@ async function runCases(root){
     ok(sameSet(W.since(m), ['set builtSongs/' + id, 'set builtSongsMeta/list']) && v1 > 0, `Publish (new, no recording) writes exactly the song and the list: ${J(W.since(m))}`);
     const s1 = Object.assign({}, doc(W, id)); delete s1.savedAt;
     ok(doc(W, id).savedAt === TS && J(W.run('sbCanon')(s1)) === J(W.run('sbCanon')(d0)) && W.run('builtSongCheck')(id, s1).length === 0, 'the stored song is the exact doc the page showed, savedAt the server time, and it passes builtSongCheck');
-    ok(/^Published "Made Up Song"/.test(W.run('tqs.done')) && /\+ Another quick song/.test(W.run('tqsPageHtml()')) && !W.run('tqsDirty()') && W.run('window.__syncs') === 1 && /Quick song · Published/.test(W.run('tqsPageHtml()')),
-      'after Publish: "on the Songs page", "+ Another quick song", nothing unsaved, the Songs view synced');
+    ok(/^Published "Made Up Song"/.test(W.run('tqs.done')) && /\+ Another song/.test(W.run('tqsPageHtml()')) && !W.run('tqsDirty()') && W.run('window.__syncs') === 1 && /New song · Published as a chord sheet/.test(W.run('tqsPageHtml()')),
+      'after Publish: "on the Songs page", "+ Another song", nothing unsaved, the Songs view synced');
     ok(/data-tqs-pub disabled/.test(W.run('tqsPageHtml()')) && /Nothing has changed since the published song/.test(W.run('tqsPageHtml()')), 'nothing changed: Publish is off and says so');
     /* edit */
     type(W, 'text', CHART_NORM + '\nC  G\nOne more made up line');
@@ -243,7 +243,7 @@ async function runCases(root){
     type(W, 'title', 'Second Made Up'); type(W, 'text', 'Am  F\nwords');
     m = W.mark(); await publish(W);
     ok(id2 !== id1 && sameSet(W.since(m), ['set builtSongs/' + id2, 'set builtSongsMeta/list']) && id1 in list(W) && id2 in list(W) && doc(W, id1).audio.id === idA,
-      'two songs in a row: "+ Another quick song" gives a new id; both on the list, the first untouched');
+      'two songs in a row: "+ Another song" gives a new id; both on the list, the first untouched');
     /* the record refused: more than 10 cents off */
     click(W, 'quick-new'); await settle(W.C);
     W.run('window.__cents0 = sbCents; sbCents = () => ({ cents: 23.4, n: 9 });');
@@ -272,7 +272,7 @@ async function runCases(root){
     /* leaving: Cancel keeps the page; OK lets it go */
     W.C.box.confirmAnswer = false;
     W.run("setTeacherView('songs')");
-    ok(W.run('teacherView') === 'songbuilder' && W.run('tqs') !== null && /^Leave this quick song\? It is not published/.test(W.C.box.confirms.at(-1)), 'leaving the view with a page not published: asked, and Cancel stays');
+    ok(W.run('teacherView') === 'songbuilder' && W.run('tqs') !== null && /^Leave this song\? It is not published/.test(W.C.box.confirms.at(-1)), 'leaving the view with a page not published: asked, and Cancel stays');
     click(W, 'new'); await settle(W.C);
     ok(W.run('sbSel') !== 'new' && W.run('tqs') !== null, '"+ New song" with a page not published: Cancel stays');
     W.C.box.confirmAnswer = true;
@@ -500,8 +500,11 @@ async function runCases(root){
     ok(kept && sameSet(W.since(m), ['set builtSongsMeta/list', 'del builtSongs/' + id, ...delCopy(idA, LEVELLED.A)]) && !W.F.S.has('builtSongs/' + id),
       'R2-11: Delete… cancelled deletes nothing; with the typed title it deletes the song, its list entry and its recording');
     const src = readFileSync(join(root, PART), 'utf8');
-    ok(!/\btx\.delete\(|\.doc\([^)]*\)\.delete\(|\brunTransaction\b[\s\S]*?\.delete\(\s*sref/.test(src) && (src.match(/\bsbDeleteSong\(/g) || []).length === 1 && !/function tqsUnpublish|tqs-unpublish/.test(src),
-      `R2-11: ${PART} deletes no document of its own (Delete… calls the builder's sbDeleteSong once; no Unpublish left)`);
+    /* 2026-12-11: its one delete of its own is the practice card's draft (tx.delete(dref), songDrafts/{id}) when a card is
+       published again as a chord sheet: never the song */
+    ok(!/\btx\.delete\((?!dref\))|\.doc\([^)]*\)\.delete\(|\brunTransaction\b[\s\S]*?\.delete\(\s*sref/.test(src) && (src.match(/\btx\.delete\(dref\)/g) || []).length === 1
+      && /const [^;]*\bdref = db\.collection\('songDrafts'\)\.doc\(id\)/.test(src) && (src.match(/\bsbDeleteSong\(/g) || []).length === 1 && !/function tqsUnpublish|tqs-unpublish/.test(src),
+      `R2-11: ${PART} deletes no song of its own (Delete… calls the builder's sbDeleteSong once; no Unpublish left; its one delete is the card's draft, songDrafts/{id})`);
     done(W);
   }
 
@@ -517,7 +520,7 @@ async function runCases(root){
     const up = W.F.S.has('songFiles/' + idA) && !W.F.S.has('builtSongs/' + id);
     W.C.box.confirmAnswer = true;
     const m = W.mark(); W.run("setTeacherView('songs')"); await settle(W.C); await new Promise(r => setTimeout(r, 30)); await settle(W.C);
-    ok(up && J(W.since(m)) === J(delCopy(idA, LEVELLED.A)) && W.run('tqs') === null && /^Leave this quick song\? It is not published/.test(W.C.box.confirms.at(-1)),
+    ok(up && J(W.since(m)) === J(delCopy(idA, LEVELLED.A)) && W.run('tqs') === null && /^Leave this song\? It is not published/.test(W.C.box.confirms.at(-1)),
       'a page never published, left (asked first): the copy its failed Publish uploaded is deleted, nothing else written');
     W.run("teacherView = 'songbuilder'");
     done(W);
@@ -558,7 +561,7 @@ async function runCases(root){
     W.C.box.confirmAnswer = false;
     const n0 = W.C.box.confirms.length;
     await W.run('__signOut()');
-    const stayed = W.C.box.confirms.length === n0 + 1 && /^Leave this quick song\? It is not published/.test(W.C.box.confirms.at(-1)) && W.run('__outs') === 0 && W.run('__reloads') === 0 && !W.run('_signOutBusy') && W.run('tqs') !== null;
+    const stayed = W.C.box.confirms.length === n0 + 1 && /^Leave this song\? It is not published/.test(W.C.box.confirms.at(-1)) && W.run('__outs') === 0 && W.run('__reloads') === 0 && !W.run('_signOutBusy') && W.run('tqs') !== null;
     W.C.box.confirmAnswer = true;
     await W.run('__signOut()');
     const left = W.C.box.confirms.length === n0 + 2 && W.run('__outs') === 1 && W.run('__reloads') === 1 && W.run('tqs') === null;
@@ -619,7 +622,7 @@ async function runCases(root){
     const a0 = W.C.box.alerts.length, writing = W.run('sbBusy') === 'publish';
     W.run("setTeacherView('songs')");
     const heldView = W.run('teacherView') === 'songbuilder' && W.run('tqs && tqs.id') === id;
-    const heldPick = W.run('sbSel') === id && W.run('tqs && tqs.id') === id && W.C.box.alerts.length === a0 + 1 && /^Wait a moment: the quick song is being saved\./.test(W.C.box.alerts.at(-1));
+    const heldPick = W.run('sbSel') === id && W.run('tqs && tqs.id') === id && W.C.box.alerts.length === a0 + 1 && /^Wait a moment: the song is being saved\./.test(W.C.box.alerts.at(-1));
     const writeAsks = unloadAsks();
     rel(); await settle(W.C);
     ok(writing && heldView && heldPick && W.run('tqs && tqs.listed') && id in list(W), `M2: leaving for another view while Publish writes is refused and says why (${heldView}, ${heldPick}); the Publish then lands`);
