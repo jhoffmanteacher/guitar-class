@@ -448,8 +448,19 @@ function pcSheetWhere(L, si, rep){
 }
 /* Draw every sheet on the page that has a width. A ResizeObserver redraws
    on a width change — the card opening (a closed card is 0 wide), the
-   window, the rail collapsing. */
+   window, the rail collapsing. The redraw waits for the next frame, not the
+   observer's callback: a redrawn sheet changes its column's height, which
+   can bring a page scrollbar and so change the column's width again inside
+   the observer ("ResizeObserver loop completed with undelivered
+   notifications", seen 2026-12-11 once song cards opened on Lyrics/Chords:
+   a language change with a card open). The same fix as
+   syncHeaderHeightNextFrame() in audio-ui.js: one frame late, at most one
+   redraw per column per frame. */
 let pcSheetRO = null, pcSheetCols = [];
+function pcSheetDrawNextFrame(col){
+  if(col._sheetRaf) return;
+  col._sheetRaf = requestAnimationFrame(() => { col._sheetRaf = 0; pcSheetDraw(col); });
+}
 /* The fill changing (a window resized onto or off a big screen) leaves the
    column's CSS width alone, so the observer does not fire: redraw any sheet
    drawn at another fill. */
@@ -472,7 +483,7 @@ function pcSheetScan(){
     if(typeof ResizeObserver === 'function'){
       if(!pcSheetRO) pcSheetRO = new ResizeObserver(entries => entries.forEach(en => {
         const p = en.target, w = Math.round(en.contentRect.width);
-        if(w > 0 && w !== p._sheetW){ p._sheetW = w; pcSheetDraw(p); }
+        if(w > 0 && w !== p._sheetW){ p._sheetW = w; pcSheetDrawNextFrame(p); }
       }));
       pcSheetRO.observe(paper.parentElement);   // the sheet column, not the paper (the paper takes its width from the drawing)
       paper.parentElement._sheetPaper = paper;
