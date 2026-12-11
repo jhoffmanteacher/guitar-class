@@ -571,14 +571,14 @@ const placeExplore = (toggle, screen, label, frac) => async (c) => {
    order until one whose page scrolls more than 300 px (with a Play button when the case plays it). A card whose track
    is a private song is played by busy-card through a stand-in (BUSY.card, below). */
 const placeDeepLink = (needPlay) => async (c) => {
-  const ids = await c.js(`CLASS_ACTIVITIES.filter(a => a.card${needPlay ? ' && !a.card.sheet' : ''}).map(a => a.id)`);
+  const ids = await c.js(`CLASS_ACTIVITIES.filter(a => a.card${needPlay ? ' && !a.card.sheet && !(a.card.otherViews && a.card.otherViews.lyrics)' : ''}).map(a => a.id)`);
   if (!ids.length) throw new Error('no practice-card activity');
   const tried = [];
   for (const id of ids.slice(0, 25)) {
     c.step(`deep link: #class-activities/${id}`);
-    /* The playing case takes a card drawing no sheet (`!a.card.sheet` above). A card with a lyrics view opens on its
-       sheet (2026-11-30), so its own view is picked here; the pick is saved, so the reload draws it too. */
-    if (needPlay) await c.js(`(() => { const a = CLASS_ACTIVITIES.find(x => x.id === '${id}'); if (typeof caCardViewList === 'function' && caCardViewList(a).length) { caCardViewModes['${id}'] = caCardViewOwn(caCardViewHost(a)); caCardViewSave(); } return true; })()`);
+    /* The playing case takes a card drawing no sheet (`!a.card.sheet` above) and offering none: a card with a lyrics
+       view opens on its sheet on every load since 2026-12-11 (app/cards-views.js THE CHOICE: the pick is no longer
+       saved), so a pick made here would not survive the reload. */
     await c.js(`location.hash = '#class-activities/${id}'`);
     if (!await c.until('deep link: card open', `!!document.querySelector('.ca-card[open][data-id="${id}"]')`, 8000)) { tried.push(id + ' (no card)'); continue; }
     await sleep(800);
