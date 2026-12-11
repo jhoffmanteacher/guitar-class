@@ -210,6 +210,24 @@ function validateClassActivities() {
             Object.values(v).forEach(notes);
           })(a);
         }
+        /* What Full SHOWS, read statically (R1-1, R1-2 of the 2026-12-11 review): every power-chord name in a string is
+           one the map renames, a string that says "power chords" has a _full twin (or Full would show it), and every
+           sheet the card draws has its full-chord sheet (sheet_full), or Full would draw the power-chord sheet. */
+        if (dir === 'full' && map) (function words(v, path) {
+          if (Array.isArray(v)) { v.forEach((x, i) => words(x, `${path}[${i}]`)); return; }
+          if (!v || typeof v !== 'object' || v === a.chordVersions) return;
+          for (const k of Object.keys(v)) {
+            const x = v[k];
+            if (typeof x === 'string' && !/_full(_es)?$/.test(k)) {
+              const base = k.replace(/(_es)?$/, '_full$1');
+              for (const m of x.matchAll(/(^|[^A-Za-z0-9#♯♭])([A-G][#b]?5)(?![A-Za-z0-9#♯♭])/g))
+                if (!map[m[2]] && !hasVal(v[base])) { err(`${where}${path}.${k}: names ${m[2]}, which chordVersions.full does not rename — Full would show a power chord`); TALLY.problems++; }
+              if (/power chords?|acordes? de potencia/i.test(x) && !hasVal(v[base])) { err(`${where}${path}.${k}: says power chords but has no ${base} — Full would show it`); TALLY.problems++; }
+            }
+            if (k === 'sheet' && typeof x === 'string' && !hasVal(v.sheet_full)) { err(`${where}${path}: draws ${x} with no sheet_full — Full would draw the power-chord sheet`); TALLY.problems++; }
+            words(x, `${path}.${k}`);
+          }
+        })(a, '');
         if (cv.power && cv.full) { err(`${where}: chordVersions has both "power" and "full" — a card is written in one kind of chord and maps to the other`); TALLY.problems++; }
         else if (extra.length) { err(`${where}: chordVersions has ${extra.join(', ')} — the versions are "power" (on a full-chord card) or "full" and "fullAlt" (on a power-chord card)`); TALLY.problems++; }
         const wrong = pw.filter(f => f.ver !== dir);

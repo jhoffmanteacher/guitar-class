@@ -5,6 +5,15 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-11 — Full chords on the power-chord songs
+
+- **The whole-song cards for All Along the Watchtower, "the cure", Seven Nation Army, "Luna" and Sweet Child O' Mine
+  now open on full chords**: Am G F; Am C F Dm G; Em G D C B7 A; F Am; and D C G A Em B7, ending on E. The Lyrics and
+  Chords cards, the Sweet Child speed ladder and Watchtower Strum Pattern open on full chords too, and their chord
+  sheets name the full chords.
+- **Power chords are one press away** with the Full chords / Power chords switch at the top of each card. Your
+  progress is the same in both.
+
 ## 2026-12-11 — "Ain't No Sunshine" starts with its first words
 
 - **Playing "Ain't No Sunshine" from the top, you now hear "Ain't no sunshine when she's" after the count-in.** The

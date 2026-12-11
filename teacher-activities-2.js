@@ -464,7 +464,7 @@ async function teacherSetActivityTitle(id, value){
   // Power chords one: saving it unchanged is "no rename" too, or Full-mode
   // students would get the Power chords title as a rename.
   const viewTitle=typeof caView==='function' ? caView(a).title : a.title;
-  const clear=!name || name===a.title || name===viewTitle || (!!a.title_power && name===a.title_power);
+  const clear=!name || name===a.title || name===viewTitle || (!!a.title_power && name===a.title_power) || (!!a.title_full && name===a.title_full);
   if(!teacherClassConfig.activityTitles) teacherClassConfig.activityTitles={};
   const had=Object.prototype.hasOwnProperty.call(teacherClassConfig.activityTitles, id);
   const prev=teacherClassConfig.activityTitles[id];
