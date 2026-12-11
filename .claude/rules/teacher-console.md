@@ -171,6 +171,10 @@ Moved from CLAUDE.md "Where the code lives" (2026-11-26).
     the words heard) writes nothing either and never replaces text in the box without the words' question; after a change
     to it `node tools/quick-song-listen-report.mjs --guess` (2026-12-10: 80% of the public tracks' steps, 78% of their
     bars; the change cost `TQL_GUESS_PEN` pinned in 1en).
+  - `teacher-quicksong-card.js` (the auto practice card's engine, stage A, 2026-12-11: the builder's draft from a
+    recording and a chart, no taps): pure maths, writes nothing, no page calls it yet. After any change `node
+    tools/quick-song-card-sim.mjs` and `--breaks` (1en pins it) and `node tools/quick-song-card-report.mjs` (the public
+    tracks, ffmpeg: tempo, meter, bar 1, the grid, the chords per bar, and whether `ask` caught each miss).
   - `teacher-quicksong-lyrics.js` (the page's words by listening, 2026-12-10): writes none of the class's data (reading a stored recording back counts one download in `songFilesUsage`, as any play does). It opens `lyrics.html`
     (a console-only page with its own policy, in no `sw.js` list, named by no student file: 1gd) and fills the chart
     box only when it is empty; text in the box is never replaced without the question naming what goes. Cuss words and

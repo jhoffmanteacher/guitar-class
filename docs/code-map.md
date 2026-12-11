@@ -81,6 +81,14 @@ access rules on 2026-11-15, so the conditions that waited on them are gone.
   tools/quick-song-listen-sim.mjs` and `--breaks` after any change to the maths, 1en pins it; the page's side is in
   `quick-song-console-sim.mjs`; `node tools/quick-song-listen-report.mjs` (ffmpeg, not in checks) measures it on the
   public `audio/` tracks against their cards)
+- `teacher-quicksong-card.js` (2026-12-11, the auto practice card, stage A) the ENGINE that makes the Song builder's
+  own draft from the quick song page's recording and pasted chart with no taps: `tqcBeat` (the pulse, meter and tempo
+  from the onsets' autocorrelation, then `sbAutoGrid`), `tqcBars` (the chart's chord order placed on the followed beats
+  by listening, snapped to bars, sections and lyric lines placed), `tqcDraft` (pins where the music is, a draft
+  `sbSongWhy` accepts, and `ask`: 'tap', 'meter' or 'chart' when it cannot decide). Pure maths: no DOM, no database;
+  nothing on the page calls it yet (stage B). Loads right after `teacher-quicksong-listen.js` (`node
+  tools/quick-song-card-sim.mjs` and `--breaks` after any change, 1en pins it; `node tools/quick-song-card-report.mjs`
+  (ffmpeg, not in checks) measures it on the public `audio/` tracks against their cards)
 - `teacher-quicksong-lyrics.js` (2026-12-10, quick songs stage 4) the quick song page's WORDS BY LISTENING: a block
   under the recording (only when there is one): "Write the words by listening", a language choice (Auto, English,
   Spanish; Auto first, 1gd pins it), a status line and two plain lines. The button opens `lyrics.html#console` in a tab
@@ -88,7 +96,7 @@ access rules on 2026-11-15, so the conditions that waited on them are gone.
   back once through `songFileLoadBytes`) and takes the words back: an empty chart box is filled; a box with text gets a
   question that says what would be replaced ("In place of", "Under them", "Nowhere"). The lines' start seconds stay
   in page state (`tqs.wordsAt`), never in the doc. Writes nothing; Cancel, another mp3, the recording removed and
-  leaving all tell the tab to stop. Loads right after `teacher-quicksong-listen.js` (`node
+  leaving all tell the tab to stop. Loads right after `teacher-quicksong-card.js` (`node
   tools/quick-song-console-sim.mjs` and `--breaks` after any change: block 16, `tools/quick-song-lyrics-cases.mjs`;
   `node tools/quick-song-console-shots.mjs --shots <dir>` walks both pages with a stand-in engine)
 - `lyrics.html` with `lyrics/` (2026-12-10, quick songs stage 4) the console-only page that runs Whisper

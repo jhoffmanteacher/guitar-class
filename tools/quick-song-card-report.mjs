@@ -40,6 +40,14 @@
      chords    the share of the card's counted beats (the truth's) where the card plays the true chord, and the share
                of the truth's bars whose every beat is right
      ask       what the engine would ask the teacher ('tap', 'meter', 'chart' or nothing) and why
+     miss      what a teacher listening once would hear wrong: the tempo or meter, bar 1 over 70 ms from a true bar
+               line, any bar line over 100 ms off (tempo and meter right), under 75% of the bars' chords right
+     after     when 'tap' or 'meter' was asked, the same run again with HIS ANSWER taken from the truth (the meter;
+               or eight taps on the true beats a third of the way in, a few ms of scatter), at most twice
+   THE SUMMARY counts each of these over the recordings, then again after his answers; "flagged" adds the builder's
+   own "does not fit" (over SB_PINS_MAX pins needed) to the asks. The true bar lines are carried back before the
+   card's bar 1 at its first bar's length (a draft may start in an intro the card leaves out): a bar 1 there is
+   numbered 0, -1, ...
    Made-up data only: public tracks, no student data. */
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join, resolve, dirname, basename } from 'node:path';
