@@ -281,8 +281,8 @@ const sheetOpenNoise = e => /^(today:open|song-tiles:click-|chord-grid:sheet)/.t
 /* A card with a lyrics view opens on it (app/cards-views.js, 2026-11-30). A walk about a card's chords or tab picks the
    card's OWN view first, for the ids `ids` evaluates to in the page; card-view-switch walks the opening view itself. */
 const pickOwnViews = ids => `(() => { if (typeof caCardViewList !== 'function') return 0; (${ids}).forEach(id => { const a = CLASS_ACTIVITIES.find(x => x.id === id);
-  if (a && caCardViewList(a).length) caCardViewModes[id] = caCardViewOwn(caCardViewHost(a)); }); caCardViewSave(); return 1; })()`;
-const forgetViews = `(typeof caCardViewList === 'function' && (localStorage.removeItem('caCardViews'), caCardViewModes = {}), 1)`;
+  if (a && caCardViewList(a).length) caCardViewModes[id] = caCardViewOwn(caCardViewHost(a)); }); return 1; })()`;   // for this page only (cards-views.js THE CHOICE): pick again after a reload
+const forgetViews = `(typeof caCardViewList === 'function' && (caCardViewModes = {}), 1)`;
 async function chordGridWalk(page, run, events, stats) {
   const ids = await run('chord-grid:list', `typeof pcChordGrid === 'function' ? CLASS_ACTIVITIES.filter(a => a.card && a.card.chordGrid).map(a => a.id) : []`, 50);
   if (!ids || !ids.length) return;
@@ -759,6 +759,7 @@ async function recordingWalk(page, run, events, stats, base) {
     await run('recording:' + id + ':devBypass', 'devBypass()', 3500);
     // The app downgrades this benign browser warning to console.warn (app.js, near the top); a second boot trips it.
     for (let i = events.length - 1; i >= 0; i--) if (events[i].step === 'recording:' + id + ':devBypass' && /ResizeObserver loop/.test(events[i].text)) events.splice(i, 1);
+    await run('recording:' + id + ':own-views-again', pickOwnViews(JSON.stringify(cards.map(c => c.id))), 10);   // a load opens on Lyrics/Chords again (THE CHOICE)
     await run('recording:' + id + ':reopen', "caFocusActivity('" + id + "')", 700);
     const c = await run('recording:' + id + ':after-reload', state, 10);
     if (!c || c.missing || c.track !== b.track || c.pressed[0] !== b.pressed[0]) fail(id, 'after a reload the card shows ' + (c && c.track) + ' / ' + JSON.stringify(c && c.pressed) + ', not the saved ' + b.track);
@@ -776,12 +777,12 @@ async function recordingWalk(page, run, events, stats, base) {
 
 /* Card views (card.otherViews, 2026-11-17 — the Chords / Tab / Lyrics switch,
    app/cards-views.js). checks.mjs 1er renders every view; this clicks the switch
-   for real. For each card with views: with nothing saved it opens on its lyrics
+   for real. For each card with views: it opens on its lyrics
    view when it has one, else on its own view; with the song playing, each press shows that view (a sheet, a chord
    grid or a tab), keeps the same player and audio element playing, and lights
-   the new view; the choice is saved for that card; after a page reload the
-   saved view is the one showing; the switch row is one line in English and
-   Spanish. Leaves nothing saved. A checkout without card views skips it. */
+   the new view; the choice is kept for that card on the page, never in localStorage; after a page reload the card
+   opens on its default view again (Jonathan, 2026-12-11: Lyrics/Chords "automatically selected"); the switch row is
+   one line in English and Spanish, Lyrics/Chords first. A checkout without card views skips it. */
 async function cardViewsWalk(page, run, events, stats, base) {
   const cards = await run('cardviews:list', `typeof caViewSwitchHtml === 'function' ? CLASS_ACTIVITIES.filter(a => caCardViewList(a).length > 1 && !a.teacherOnly).map(a => ({ id: a.id, own: caCardViewOwn(a.card), list: caCardViewList(a) })) : []`, 20);
   if (!cards || !cards.length) return;
@@ -792,11 +793,11 @@ async function cardViewsWalk(page, run, events, stats, base) {
              drew: q('.pc-sheet') ? 'lyrics' : q('.pc-tab [data-beat]') ? 'chords' : q('.pc-tab [data-seq]') ? 'tab' : 'nothing',
              chips: document.querySelectorAll('.ca-card[open] .pc-sec').length, secs: (L => L.rounds ? (L.rounds.length > 1 ? L.rounds.length : 0) : L.sections.length)(pcLayout(pcActivity(q('.pc')))),   /* a rounds card has a button per round; ca-54's ONE round has none (Play starts it) */
              oneLine: sw.getBoundingClientRect().height <= h * 1.5, playerTop: q('.pc-player').getBoundingClientRect().top - sw.getBoundingClientRect().bottom,
-             saved: localStorage.getItem('caCardViews'), playing: !!(pcState && pcState.root === q('.pc')),
+             saved: localStorage.getItem('caCardViews'), order: btns.map(b => b.dataset.view), playing: !!(pcState && pcState.root === q('.pc')),
              st: pcState && pcState.__smk, el: pcState && pcState.audio && pcState.audio.__smk, paused: pcState && pcState.audio ? pcState.audio.paused : null,
              lit: !!(q('.pc-tab .beat-now') || q('.pc-strip-cell.now')) }; })()`;
   const press = view => `(() => { const b = document.querySelector('.ca-card[open] .ca-view-switch button[data-view="${view}"]'); if (!b) return 0; b.click(); return 1; })()`;
-  const clear = `(localStorage.removeItem('caCardViews'), caCardViewModes = {}, 1)`;
+  const clear = `(caCardViewModes = {}, 1)`;
   await run('cardviews:open', 'openClassActivitiesScreen()', 600);
   await run('cardviews:clear', clear, 10);
   for (const { id, own, list } of cards) {
@@ -808,6 +809,7 @@ async function cardViewsWalk(page, run, events, stats, base) {
       if (!a || a.missing) { fail(id, 'the view switch is not on the card (' + lang + ')'); continue; }
       if (JSON.stringify(a.pressed) !== JSON.stringify([opens]) || a.drew !== opens || a.saved) fail(id, `opens (${lang}) with ${JSON.stringify(a.pressed)} pressed, drawing ${a.drew}, ${a.saved} saved — it should open on ${opens} with nothing saved`);
       if (!a.oneLine) fail(id, `the switch row wraps onto two lines (${lang})`);
+      if (JSON.stringify(a.order) !== JSON.stringify(list) || (list.includes('lyrics') && a.order[0] !== 'lyrics')) fail(id, `the switch's buttons are ${JSON.stringify(a.order)} (${lang}), want ${JSON.stringify(list)} with Lyrics/Chords first`);
     }
     await run('cardviews:' + id + ':en', `(setLang('en'), 1)`, 300);
     await run('cardviews:' + id + ':reopen', "caFocusActivity('" + id + "')", 500);
@@ -827,8 +829,7 @@ async function cardViewsWalk(page, run, events, stats, base) {
       if (b.chips !== b.secs) fail(id, `after pressing ${view}: ${b.chips} section buttons for ${b.secs} sections`);
       if (!b.playing || b.st !== 'st1' || b.el !== 'el1' || b.paused) fail(id, `pressing ${view} stopped or restarted the song (playing ${b.playing}, same player ${b.st === 'st1'}, same audio element ${b.el === 'el1'}, paused ${b.paused})`);
       if (!b.lit) fail(id, `after pressing ${view} nothing is lit in the new view`);
-      let saved = null; try { saved = JSON.parse(b.saved || '{}')[id]; } catch (e) { /* reported below */ }
-      if (saved !== view) fail(id, `after pressing ${view} the saved choice is ${b.saved}`);
+      if (b.saved) fail(id, `after pressing ${view} localStorage holds caCardViews ${b.saved} — the choice is for the page only`);
       last = view;
     }
     await run('cardviews:' + id + ':stop', `(() => { if (pcState) pcStop(); return 1; })()`, 100);
@@ -841,7 +842,7 @@ async function cardViewsWalk(page, run, events, stats, base) {
     for (let i = events.length - 1; i >= 0; i--) if (events[i].step === 'cardviews:' + id + ':devBypass' && /ResizeObserver loop/.test(events[i].text)) events.splice(i, 1);
     await run('cardviews:' + id + ':reopen2', "caFocusActivity('" + id + "')", 700);
     const c = await run('cardviews:' + id + ':after-reload', state, 10);
-    if (!c || c.missing || JSON.stringify(c.pressed) !== JSON.stringify([other]) || c.drew !== other) fail(id, `after a reload the card shows ${c && JSON.stringify(c.pressed)} / ${c && c.drew}, not the saved ${other}`);
+    if (!c || c.missing || JSON.stringify(c.pressed) !== JSON.stringify([opens]) || c.drew !== opens) fail(id, `after a reload (${other} picked before it) the card shows ${c && JSON.stringify(c.pressed)} / ${c && c.drew}, not its default ${opens}`);
     stats.cardViewClicks = (stats.cardViewClicks || 0) + list.length + 1;
     /* A card that opens on the lyric sheet draws a sheet at once: the page's known, harmless ResizeObserver warning
        (app/boot.js only warns on it; the sheet-follow walks drop it the same way). */

@@ -346,7 +346,7 @@ async function runCases(files){
     p.signIn(); await sync(p);
     const r = p.run(`(() => { const id = ${JSON.stringify(g.id)}; const a = CLASS_ACTIVITIES.find(x => x.id === id);
       const out = { has: !!a, list: a && caCardViewList(a).join(','), own: a && caCardViewMode(a), entry: songFileEntry(${JSON.stringify(d1.song.sheet.id)}), audio: songFileEntry(${JSON.stringify(d1.audio.id)}) };
-      const sw = caCardBodyHtml(a); out.buttons = (sw.match(/data-view="/g) || []).length; out.chordsFirst = /data-view="chords"[^>]*>[^<]*<\\/button><button[^>]*data-view="lyrics"/.test(sw);
+      const sw = caCardBodyHtml(a); out.buttons = (sw.match(/data-view="/g) || []).length; out.lyricsFirst = /data-view="lyrics"[^>]*>[^<]*<\\/button><button[^>]*data-view="chords"/.test(sw);   // Lyrics/Chords on the left (Jonathan, 2026-12-11)
       caCardViewModes[id] = 'lyrics';
       const v = caView(a), L = pcLayout(v);
       out.viewSheet = v.card.sheet; out.viewRead = v.card.sheetRead; out.viewCols = v.card.sheetColumns; out.sameSecs = L && L.sections.length === pcLayout(a).sections.length;
@@ -354,7 +354,7 @@ async function runCases(files){
       setLang('es'); out.esSheet = caCardBodyHtml(a).includes('data-sheet="private:'); setLang('en');
       delete caCardViewModes[id];
       return out; })()`);
-    ok(r.has && r.list === 'chords,lyrics' && r.own === 'lyrics' && r.buttons === 2 && r.chordsFirst, `sheet: merged, the card offers Chords / Lyrics, opens on Lyrics (${r.list}, ${r.buttons} buttons)`);
+    ok(r.has && r.list === 'lyrics,chords' && r.own === 'lyrics' && r.buttons === 2 && r.lyricsFirst, `sheet: merged, the card offers Lyrics/Chords then Tab, opens on Lyrics/Chords (${r.list}, ${r.buttons} buttons)`);
     ok(r.entry && r.entry.file === d1.song.sheet.id + '.pdf' && r.entry.bytes === 123456 && r.entry.sha256 === sha && r.audio && r.audio.sha256 === d1.audio.sha256, 'sheet: the merge hands the pdf\'s entry to app/songfiles.js beside the audio\'s');
     ok(r.viewSheet === 'private:' + d1.song.sheet.id && r.viewRead === 'loose' && r.viewCols === 1 && r.sameSecs && r.sheetHtml && r.esSheet, 'sheet: in Lyrics the card draws the private sheet, read loose, over the same sections (EN and ES)');
     /* The sheet's id is checked as the audio's is: not on SONG_FILES, not another song's file with other bytes. */

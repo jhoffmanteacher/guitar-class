@@ -6377,8 +6377,23 @@ window.CLASS_ACTIVITIES = [
 
      Full chords / Power chords switch, like ca-35: open Em, Am and D, or
      Module 3's shapes in frets 5-9 (E5 on the A string, A5 on the low E,
-     D5 on the A string — ca-35's A5 and D5, ca-37's E5). Opens on Power
-     chords. */
+     D5 on the A string — ca-35's A5 and D5, ca-37's E5). Opened on Power
+     chords until 2026-12-11; now on Full chords (Jonathan: "we should name
+     full chords and not power chords"; Ella is planned for Semester 2's first
+     days with open Em and Am).
+     THE LYRICS VIEW (2026-12-11, Jonathan: "can you make chords/lyrics for
+     ella"): his chart (pasted that day), retyped
+     with its accents as a PRIVATE sheet like Ain't No Sunshine's:
+     'private:junior-h-ella-lyrics-sheet' on SONG_FILES, read loose. Its Em7
+     is Em; its D#m7 passing chords (the bass walking up to E, written on
+     four lines) are left out; the card's D bar that ends each lap is named on the
+     last line of each four. Every name sits on the syllable that Whisper's
+     word times (his office PC, 295 of 295 chart words matched) put on that
+     bar's downbeat; they agree with his chart's own Em7 / Am placements.
+     Em is named on the first two lines of a lap (one change, R3: the dot
+     steps to the second line at bar 3). He kept every line ("i'm okay with
+     those lines as long as there aren't any bad words"). The song is not
+     public domain: never a sheet in sheets/, never lyrics in this file. */
   {
     id:    'ca-39',
     view:  'card',    // one screen: Play song + tab + checks — see CARD above
@@ -6386,8 +6401,7 @@ window.CLASS_ACTIVITIES = [
     songLang: 'es',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
     added: '2026-10-20',    // the Songs page's "Date added" — see LIBRARY above
     optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
-    chordStart: 'power',   // opens on Power chords until the student picks — see CHORD VERSIONS above
-    chordVersions: {
+    chordVersions: {    // no chordStart: opens on Full chords (Jonathan, 2026-12-11: "we should name full chords") — see CHORD VERSIONS above
       power: {
         Em: { frets: [['G', 9], ['D', 9], ['A', 7]], note: 'E5', midi: [64, 59, 52] },
         Am: { frets: [['D', 7], ['A', 7], ['E', 5]], note: 'A5', midi: [57, 52, 45] },
@@ -6406,6 +6420,16 @@ window.CLASS_ACTIVITIES = [
       slowest: true,    // Slowest / Slower / Slow / Normal
       caption:    'The song in order',
       caption_es: 'La canción en orden',
+      otherViews: {
+        lyrics: {
+          sheet: 'private:junior-h-ella-lyrics-sheet',   // his chart retyped, behind the sign-in (THE LYRICS VIEW above)
+          sheetRead: 'loose',
+          caption:    'Lyrics and chords',
+          caption_es: 'Letra y acordes',
+          directions:    'Play the whole song from the sheet with the band without stopping, changing on the word under each chord.',
+          directions_es: 'Toca toda la canción con la hoja y la banda sin detenerte, cambiando de acorde en la palabra bajo cada nombre.',
+        },
+      },
       sections: [
         {
           label: 'Intro', label_es: 'Intro',

@@ -5,6 +5,15 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-11 — "Ella" with the words, and Lyrics/Chords first
+
+- **"Ella" by Junior H now has a Lyrics/Chords view**: the words with Em, Am and D over them, and a marker that moves
+  with the band. It opens there, on full chords (Em, Am, D); the Power chords switch is still one press away. You need
+  to be signed in to see the sheet.
+- **On every song with words, the switch now reads Lyrics/Chords and Tab**, with Lyrics/Chords on the left, and the
+  song opens on Lyrics/Chords each time you come back to it. ("Tab" is the chord view that used to be called Chords.
+  On the three songs that also have a tab of every strum, it is called Chord tab.)
+
 ## 2026-12-10 — "Ain't No Sunshine" on Songs
 
 - **"Ain't No Sunshine" by Bill Withers is on Songs → More Play Along songs.** You play along with the real record:

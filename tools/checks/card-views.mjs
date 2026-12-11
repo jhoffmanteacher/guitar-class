@@ -301,10 +301,10 @@ function checkRecordingVersions(ctx) {
      opens on the lyrics view when the card has one, else on the card's own view (pinned: EXPECT), where caView()
      hands back the card itself, unchanged;
    - no card without the field draws a switch;
-   - nothing is saved: app/cards-views.js (comments stripped) names no progress write, sessionStorage or Firestore,
-     writes one localStorage key, and its press neither stops the song nor redraws the page (no stopCardAudio, pcStop,
-     renderClassActivities). What a press does in a browser mid-song is tools/playalong-loop.mjs R17 and
-     tools/smoke.mjs (click, reload, remembered).
+   - nothing is saved: app/cards-views.js (comments stripped) names no progress write, sessionStorage, Firestore or
+     localStorage (since 2026-12-11 the choice lasts for the page only: every load opens on the lyrics view), and its
+     press neither stops the song nor redraws the page (no stopCardAudio, pcStop, renderClassActivities). What a press
+     does in a browser mid-song is tools/playalong-loop.mjs R17 and tools/smoke.mjs (click, reload, back to the default).
    - a power-chord card's Tab (tabOwn) is the card's own chords written as tab: no sections of its own, the card's
      notes, every one a chord shape, every fret drawn (Jonathan, 2026-11-18; it was the roots card's tab);
    - BOTH SWITCHES (Jonathan, 2026-11-18; ca-29, Watchtower): a card with the Jimi / Neil recording switch has views in
@@ -319,12 +319,13 @@ function checkCardViews(ctx, i18nTable) {
   head('1er. Card views: one practice card as chords, tab or lyrics, with a switch');
   // tabOwn: the Tab view is the card's own power chords written as tab (Jonathan, 2026-11-18, W23 question 3): no sections of its own, every note a chord shape, every fret drawn.
   // rec: a card with the Jimi / Neil switch too (Jonathan, 2026-11-18, W23 question 1): each other recording's own views.
-  const EXPECT = { 'ca-29': { own: 'chords', list: ['chords', 'tab', 'lyrics'], tabOwn: true, rec: { neil: { own: 'chords', list: ['chords', 'tab'], tabOwn: true } } },
-    'ca-30': { own: 'chords', list: ['chords', 'tab', 'lyrics'], tabOwn: true }, 'ca-32': { own: 'chords', list: ['chords', 'tab'], tabOwn: true }, 'ca-33': { own: 'chords', list: ['chords', 'tab', 'lyrics'], tabOwn: true },
-    'ca-60': { own: 'chords', list: ['chords', 'lyrics'] }, 'ca-62': { own: 'chords', list: ['chords', 'lyrics'] }, 'ca-77': { own: 'chords', list: ['chords', 'lyrics'] }, 'ca-79': { own: 'chords', list: ['chords', 'lyrics'] }, 'ca-88': { own: 'chords', list: ['chords', 'lyrics'] }, 'ca-89': { own: 'chords', list: ['chords', 'lyrics'] } };   // 2026-12-10: ca-89, Ain't No Sunshine, Jonathan's chart retyped as a PRIVATE lyric sheet read loose   // 2026-12-08: ca-88, I Was Made For Lovin' You, Jonathan's chart retyped as a PRIVATE lyric sheet read loose   // 2026-12-07: ca-62, Let It Be, Jonathan's chart as a PRIVATE lyric sheet read loose, opening on Full chords   // 2026-12-07: ca-79, Highway to Hell, Jonathan's chart retyped as text, a PRIVATE lyric sheet read loose   // 2026-12-07: ca-77, Stand By Me, Jonathan's chart as a PRIVATE lyric sheet read loose, with the Full / Power switch   // 2026-12-07: House of the Rising Sun, Jonathan's lyric sheet, with the Full / Power switch   // 2026-12-01: ca-54 (lyrics, chords, tab since 2026-11-24) is the lyric sheet only
+  const EXPECT = { 'ca-29': { own: 'chords', list: ['lyrics', 'chords', 'tab'], tabOwn: true, rec: { neil: { own: 'chords', list: ['chords', 'tab'], tabOwn: true } } },
+    'ca-30': { own: 'chords', list: ['lyrics', 'chords', 'tab'], tabOwn: true }, 'ca-32': { own: 'chords', list: ['chords', 'tab'], tabOwn: true }, 'ca-33': { own: 'chords', list: ['lyrics', 'chords', 'tab'], tabOwn: true },
+    'ca-60': { own: 'chords', list: ['lyrics', 'chords'] }, 'ca-62': { own: 'chords', list: ['lyrics', 'chords'] }, 'ca-77': { own: 'chords', list: ['lyrics', 'chords'] }, 'ca-79': { own: 'chords', list: ['lyrics', 'chords'] }, 'ca-88': { own: 'chords', list: ['lyrics', 'chords'] }, 'ca-89': { own: 'chords', list: ['lyrics', 'chords'] }, 'ca-39': { own: 'chords', list: ['lyrics', 'chords'] } };   // 2026-12-11: ca-39, Ella, Jonathan's chart retyped as a PRIVATE lyric sheet read loose; every list starts with lyrics (Lyrics/Chords on the left)   // 2026-12-10: ca-89, Ain't No Sunshine, Jonathan's chart retyped as a PRIVATE lyric sheet read loose   // 2026-12-08: ca-88, I Was Made For Lovin' You, Jonathan's chart retyped as a PRIVATE lyric sheet read loose   // 2026-12-07: ca-62, Let It Be, Jonathan's chart as a PRIVATE lyric sheet read loose, opening on Full chords   // 2026-12-07: ca-79, Highway to Hell, Jonathan's chart retyped as text, a PRIVATE lyric sheet read loose   // 2026-12-07: ca-77, Stand By Me, Jonathan's chart as a PRIVATE lyric sheet read loose, with the Full / Power switch   // 2026-12-07: House of the Rising Sun, Jonathan's lyric sheet, with the Full / Power switch   // 2026-12-01: ca-54 (lyrics, chords, tab since 2026-11-24) is the lyric sheet only
   const VIEW_KEYS = { tab: ['counts'], chords: ['everyStrum', 'restWord'], lyrics: ['sheet', 'sheetChords', 'sheetColumns', 'sheetNamedAgain', 'sheetRead', 'directions', 'directions_es'] };   // directions: the Lyrics view says how to read the sheet (Jonathan, 2026-11-30)
   const COMMON = ['caption', 'caption_es', 'sections'];
-  const LABEL = { chords: 'ca.viewChords', tab: 'ca.viewTab', lyrics: 'ca.viewLyrics' };
+  // The button names (Jonathan, 2026-12-11): Lyrics/Chords; the chord grid is the Tab, or the Chord tab beside a Tab of every strum.
+  const LABEL = (list, v) => v === 'lyrics' ? 'ca.viewLyrics' : v === 'tab' ? 'ca.viewTab' : list.includes('tab') ? 'ca.viewChordTab' : 'ca.viewTab';
   let bad = 0, renders = 0, located = 0, swOff = 0, labelled = 0, follows = 0;
   const flag = m => { err('1er: ' + m); TALLY.problems++; bad++; };
   if (!ctx) { flag('cannot run — the 0b render context is unavailable'); return; }
@@ -497,7 +498,7 @@ function checkCardViews(ctx, i18nTable) {
             if (sws.length !== 1) { flag(`${where}: ${sws.length} view switches, want 1`); continue; }
             const btns = [...sws[0].matchAll(/<button [^>]*aria-pressed="(true|false)"[^>]*data-view="([a-z]+)"[^>]*>([^<]*)</g)];
             if (J(btns.map(m => m[2])) !== J(exp.list)) flag(`${where}: the switch's buttons are ${J(btns.map(m => m[2]))}, want ${J(exp.list)}`);
-            btns.forEach(m => { const want = i18nTable[LABEL[m[2]]] && i18nTable[LABEL[m[2]]][lang]; if (m[3] !== want) flag(`${where}: the ${m[2]} button reads "${m[3]}", want "${want}" (i18n ${LABEL[m[2]]})`); });
+            btns.forEach(m => { const k = LABEL(exp.list, m[2]), want = i18nTable[k] && i18nTable[k][lang]; if (m[3] !== want) flag(`${where}: the ${m[2]} button reads "${m[3]}", want "${want}" (i18n ${k})`); });
             const pressed = btns.filter(m => m[1] === 'true').map(m => m[2]);
             if (J(pressed) !== J([shown])) flag(`${where}: pressed ${J(pressed)}, want ${J([shown])}`);
             const isSheet = /<div class="pc-sheet"/.test(html), isTab = /<div class="tab pc-tab/.test(html);
@@ -543,8 +544,8 @@ function checkCardViews(ctx, i18nTable) {
   try { vsrc = stripJsComments(readFileSync(join(ROOT, 'app/cards-views.js'), 'utf8')); } catch (e) { flag('app/cards-views.js unreadable: ' + e.message); }
   const store = vsrc.match(/\b(flushSave|saveProgress|scheduleSave|progress\/|caSteps|onCaStepChange|sessionStorage|firestore|firebase|db\.collection|setDoc|updateDoc)\b/g);
   if (store) flag(`app/cards-views.js names a save or another store (${[...new Set(store)].join(', ')}): the choice is a localStorage convenience only`);
-  const keys = [...vsrc.matchAll(/localStorage\.setItem\(\s*([A-Za-z_'"][^,]*),/g)].map(m => m[1].trim());
-  if (J(keys) !== J(['CA_CARD_VIEWS_KEY']) || !/const CA_CARD_VIEWS_KEY = 'caCardViews';/.test(vsrc)) flag(`app/cards-views.js writes localStorage ${J(keys)}; want one key, CA_CARD_VIEWS_KEY = 'caCardViews'`);
+  // THE CHOICE (Jonathan, 2026-12-11: Lyrics/Chords "automatically selected"): kept for the page only, never in localStorage.
+  if (/\blocalStorage\b/.test(vsrc)) flag('app/cards-views.js touches localStorage — the view choice is kept for the page only, so every load opens on the view the card opens on (Jonathan, 2026-12-11)');
   const press = jsFunctionBody(vsrc, 'caSetCardView'), swap = jsFunctionBody(vsrc, 'caCardViewSwap');
   if (press === null || swap === null) flag('app/cards-views.js: caSetCardView() / caCardViewSwap() not found');
   else if (/\b(stopCardAudio|pcStop|pcStart|renderClassActivities|caTeacherRedraw|stopAllDemoAudio)\s*\(/.test(press + swap)) flag('app/cards-views.js: a view press stops the song or redraws the page — it swaps the view in place, the song keeps playing');

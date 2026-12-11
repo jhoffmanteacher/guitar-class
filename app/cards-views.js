@@ -11,9 +11,15 @@
                  VIRTUAL CARD (caCardViewCard): the card with its display fields (VIEW_FIELDS) swapped for the
                  view's. Its sections are the card's own, section for section (label, fromBar, bars, reps; 1er), so
                  pcLayout gives the same window and pcLocate the same section, lap and beat at every moment.
-     THE CHOICE  Remembered per card on this device (`localStorage.caCardViews`, { id: view }), like the Full /
-                 Power switch (caChordModes): a per-viewer convenience, never written to progress/{uid}. Storage that
-                 throws or comes back empty opens the card on the view it opens on (above).
+     THE CHOICE  Kept for the page only (caCardViewModes, { id: view }): a press holds while the page is open (the
+                 other switches redraw the card and keep it), and every page load opens the card on the view it opens
+                 on (above). Jonathan, 2026-12-11: the Lyrics/Chords view should be "automatically selected"; until
+                 then the choice was remembered per card on the device (localStorage.caCardViews, now ignored).
+                 Never written to progress/{uid} or any store.
+     THE NAMES   The switch reads Lyrics/Chords, then Tab (Jonathan, 2026-12-11: "it should say 'tab' not 'chords'.
+                 the 'lyrics' should actually say 'Lyrics/Chords' and be on the left"). The chord grid is the "Tab";
+                 on the three cards that also have a Tab view of every strum (ca-29, ca-30, ca-33) the grid is
+                 "Chord tab" so the two stay apart (caCardViewLabel).
      THE SWITCH  caView() (app/activities.js) lays the chosen view over the card, so every reader (the player, the
                  sheet, the console) sees it. A press does NOT redraw the page or stop the song (the other switches
                  do: they change the track or the notes). caSetCardView swaps three things in place from a fresh
@@ -36,15 +42,14 @@
    otherViews.lyrics: its pdf in the private song-file store ('private:<id>'), read loose (sheetRead 'loose',
    pcSheetAlign in app/cards-sheet.js), one column unless the doc says two. Its own view is Chords; it opens on
    Lyrics. */
-const CA_CARD_VIEWS_KEY = 'caCardViews';
-const CA_CARD_VIEW_NAMES = ['chords', 'tab', 'lyrics'];   // the switch's order
-const CA_CARD_VIEW_LABELS = { chords: 'ca.viewChords', tab: 'ca.viewTab', lyrics: 'ca.viewLyrics' };
+const CA_CARD_VIEW_NAMES = ['lyrics', 'chords', 'tab'];   // the switch's order: Lyrics/Chords on the left (THE NAMES)
+// A view's button name (THE NAMES): the chord grid is the Tab, or the Chord tab beside a Tab of every strum.
+function caCardViewLabel(list, n){
+  return n === 'lyrics' ? 'ca.viewLyrics' : n === 'tab' ? 'ca.viewTab' : list.includes('tab') ? 'ca.viewChordTab' : 'ca.viewTab';
+}
 // The fields that say what a card DRAWS (not how it plays): a view replaces exactly these.
 const CA_CARD_VIEW_FIELDS = ['caption', 'caption_es', 'sections', 'chordGrid', 'everyStrum', 'restWord', 'counts', 'sheet', 'sheetChords', 'sheetColumns', 'sheetNamedAgain', 'sheetRead'];
-let caCardViewModes = (() => {
-  try { const v = JSON.parse(localStorage.getItem(CA_CARD_VIEWS_KEY) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
-  catch(e) { return {}; }
-})();
+let caCardViewModes = {};   // THE CHOICE: this page only
 function caCardViewOwn(card){ return card && card.sheet ? 'lyrics' : card && card.chordGrid ? 'chords' : 'tab'; }
 // The card the views belong to: the recording shown, with that recording's own views (RECORDINGS), else the card.
 function caCardViewHost(a){
@@ -101,7 +106,7 @@ function caViewSwitchHtml(a){
   const cur = caCardViewMode(raw);
   return `<div class="ca-chord-switch ca-view-switch" role="group" aria-label="${escAttr(t('ca.viewSwitch'))}">`
     + caSwitchLabelHtml(raw, 'ca.viewSwitch')
-    + list.map(n => `<button type="button" class="snip-toggle${n === cur ? ' on' : ''}" aria-pressed="${n === cur ? 'true' : 'false'}" data-view="${n}" onclick="caSetCardView(${jsonAttrArg(raw.id)},${jsonAttrArg(n)},this)">${escHtml(t(CA_CARD_VIEW_LABELS[n]))}</button>`).join('')
+    + list.map(n => `<button type="button" class="snip-toggle${n === cur ? ' on' : ''}" aria-pressed="${n === cur ? 'true' : 'false'}" data-view="${n}" onclick="caSetCardView(${jsonAttrArg(raw.id)},${jsonAttrArg(n)},this)">${escHtml(t(caCardViewLabel(list, n)))}</button>`).join('')
     + `</div>`;
 }
 /* The visible name before a row of buttons, on a card with both switches (RECORDINGS): "Recording" and "Show the
@@ -112,25 +117,21 @@ function caSwitchLabelHtml(a, key){
   const both = typeof caHasRecordingVersions === 'function' && caHasRecordingVersions(raw) && caCardViewList(raw).length > 1;
   return both ? `<span class="ca-switch-label" aria-hidden="true">${escHtml(t(key))}</span>` : '';
 }
-function caCardViewSave(){ try { localStorage.setItem(CA_CARD_VIEWS_KEY, JSON.stringify(caCardViewModes)); } catch(e) {} }
 /* A recording press (caSetRecordingMode, after the new recording is stored): every card of the song keeps its stored
    view where that recording has it, else drops it and opens as that recording does (Chords on ca-29: Neil has no
    Lyrics). */
 function caCardViewsFollowRecording(group){
-  let changed = false;
   (window.CLASS_ACTIVITIES || []).forEach(a => {
     if(!a || a.recordingGroup !== group || !Object.prototype.hasOwnProperty.call(caCardViewModes, a.id)) return;
-    if(!caCardViewList(a).includes(caCardViewModes[a.id])){ delete caCardViewModes[a.id]; changed = true; }
+    if(!caCardViewList(a).includes(caCardViewModes[a.id])) delete caCardViewModes[a.id];
   });
-  if(changed) caCardViewSave();
 }
 /* A press: remember it, then swap the view in place on every copy of the card on the page (`btn`'s first). */
 function caSetCardView(id, name, btn){
   const raw = (window.CLASS_ACTIVITIES || []).find(x => x.id === id);
   if(!raw || !caCardViewList(raw).includes(name)) return;
   const had = caCardViewMode(raw);
-  caCardViewModes[id] = name;          // stored either way, like the chord switch
-  caCardViewSave();
+  caCardViewModes[id] = name;          // kept either way, for this page (THE CHOICE)
   if(had === name) return;
   const mine = btn && btn.closest ? btn.closest('.pc') : null;
   const roots = Array.from(document.querySelectorAll('.pc')).filter(r => r.dataset.id === id);
