@@ -10,6 +10,8 @@ see `WORKFLOW.md` and the git commit log.
 - **"Ain't No Sunshine" by Bill Withers is on Songs → More Play Along songs.** You play along with the real record:
   mostly Am, with quick changes to Em and G, and a bar of Dm in each verse. It opens on Full chords, and the Lyrics
   view shows the words with the chords over them. You need to be signed in to hear it.
+- **Its chord marker now changes with the band.** It ran a beat late at first. The song starts on "gone", after the
+  first words.
 
 ## 2026-12-10 — Quick songs: the chord being played is marked
 

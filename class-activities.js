@@ -12176,13 +12176,13 @@ window.CLASS_ACTIVITIES = [
   },
   /* "Ain't No Sunshine" - Bill Withers — Play Along (2026-12-10; Jonathan uploaded the record and his chord chart for
      Unit 4, Open Chords). A practice card on the RECORD (track 'aint-no-sunshine' in app/snippets.js: its comment has
-     the pitch, the beat map and how the chords were read), bars 1-39, the whole song, and it loops (no Song Journey
+     the pitch, the beat map and how the chords were read), bars 1-38, the whole song from "gone", and it loops (no Song Journey
      page, so not `wholeSong`). ONE file, like ca-88: the four stops are that file at 0.65 / 0.85 / 0.9 / 1. THE CHORDS:
-     Jonathan's chart (a Chordario sheet), placed on the record by chroma per beat; its sevenths (Am7, Em7, G7, Dm7) are
+     Jonathan's chart (a Chordario sheet), placed on the record by the bass, note by note (2026-12-10: the first build read chroma and ran a beat late); its sevenths (Am7, Em7, G7, Dm7) are
      played as Am, Em, G and Dm. Each sung line is two bars: "Am Am Am G | Am Am Em G" or "Am | Em", and each verse's
-     third line is "Dm | Am Am Em G". Bar 1 (the sung pickup) reads Em, G, then Am on beat 4. His chart has two more
-     "Anytime she goes away" lines than the record: the record plays three after verse 3, then stops on Am on beat 4 of
-     bar 38 and lets it ring (bar 39). Opens on Full chords; a Lyrics view of his chart retyped so the dot follows
+     third line is "Dm | Am Am Em G". The sung pickup before bar 1 is not played. His chart has two more
+     "Anytime she goes away" lines than the record: the record plays three after verse 3, then stops on Am at bar 38 and
+     lets it ring. Opens on Full chords; a Lyrics view of his chart retyped so the dot follows
      (private sheet bill-withers-aint-no-sunshine-lyrics-sheet). Full chords: open shapes; power chords: frets 3-9. */
   {
     id:    'ca-89',
@@ -12230,11 +12230,9 @@ window.CLASS_ACTIVITIES = [
           label: 'Verse 1', label_es: 'Estrofa 1',
           caption: 'Verse 1 · Am, Em and G, then Dm', caption_es: 'Estrofa 1 · Am, Em y G, luego Dm',
           caption_power: 'Verse 1 · A5, E5 and G5, then D5', caption_power_es: 'Estrofa 1 · A5, E5 y G5, luego D5',
-          fromBar: 1, bars: 8,
+          fromBar: 1, bars: 7,
           notes: [
-            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 2 },
-            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
-            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 3 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 2 },
             { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 1 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 3 },
@@ -12253,7 +12251,7 @@ window.CLASS_ACTIVITIES = [
         {
           label: 'Verse 2', label_es: 'Estrofa 2',
           caption: 'Verse 2 · the same chords as Verse 1', caption_es: 'Estrofa 2 · los mismos acordes de la Estrofa 1',
-          fromBar: 9, bars: 8,
+          fromBar: 8, bars: 8,
           notes: [
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 3 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
@@ -12277,7 +12275,7 @@ window.CLASS_ACTIVITIES = [
           label: 'Bridge', label_es: 'Puente',
           caption: 'Bridge · Am for seven bars, then Am, Em and G', caption_es: 'Puente · Am por siete compases, luego Am, Em y G',
           caption_power: 'Bridge · A5 for seven bars, then A5, E5 and G5', caption_power_es: 'Puente · A5 por siete compases, luego A5, E5 y G5',
-          fromBar: 17, bars: 8,
+          fromBar: 16, bars: 8,
           notes: [
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 30 },
             { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 1 },
@@ -12287,7 +12285,7 @@ window.CLASS_ACTIVITIES = [
         {
           label: 'Verse 3', label_es: 'Estrofa 3',
           caption: 'Verse 3 · the same chords as Verse 1', caption_es: 'Estrofa 3 · los mismos acordes de la Estrofa 1',
-          fromBar: 25, bars: 8,
+          fromBar: 24, bars: 8,
           notes: [
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 3 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
@@ -12311,7 +12309,7 @@ window.CLASS_ACTIVITIES = [
           label: 'Outro', label_es: 'Final',
           caption: 'Outro · Am, G, Am, Em and G three times, then Am', caption_es: 'Final · Am, G, Am, Em y G tres veces, luego Am',
           caption_power: 'Outro · A5, G5, A5, E5 and G5 three times, then A5', caption_power_es: 'Final · A5, G5, A5, E5 y G5 tres veces, luego A5',
-          fromBar: 33, bars: 7,
+          fromBar: 32, bars: 7,
           notes: [
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 3 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
@@ -12327,7 +12325,8 @@ window.CLASS_ACTIVITIES = [
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 2 },
             { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 1 },
-            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 5 }
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 4 }
           ]
         }
       ],
