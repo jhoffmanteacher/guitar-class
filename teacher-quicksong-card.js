@@ -51,7 +51,8 @@
            and the bass alone outvotes the chord).
         d. THE BARS: bar 1 is moved to the bar the first chord starts in (from its first beat over TQC_EDGE of the
            run's median beat; an intro before the first loud beat is kept), the next bar when that beat is in the
-           bar's second half (a pickup) or the bar starts before the file; the last bar is the one the last chord
+           bar's second half (a pickup) or the bar starts before the file (more than SB_DRIFT_MS before: a hair
+           before, bar 1 starts at 0); the last bar is the one the last chord
            ends in, never one that ends after the file. A bar's beats become the split from SB_SPLITS whose parts
            (each its most-heard chord) agree with the most beats ('G', 'G:2 C:2', 'G:3 C:1'; tqcBarString). The
            chart's sections and lyric lines keep their order; each starts on the bar line nearest where its first
@@ -402,11 +403,13 @@ function tqcBars(text, beat, feat, durationSec, opts){
   const first = beats[b0], lastB = beats[bN];
   let bar1 = first.bar, barN = lastB.bar;
   if(first.k * 2 >= bpb && bar1 < barN) bar1++;
-  while(bar1 < barN && tqcLineAt(best.bt, bar1, track) < 0) bar1++;
+  while(bar1 < barN && tqcLineAt(best.bt, bar1, track) < -SB_DRIFT_MS / 1000) bar1++;
   while(barN > bar1 && tqcLineAt(best.bt, barN + 1, track) > durationSec + 0.05) barN--;
   const nBars = barN - bar1 + 1;
-  if(nBars < 1 || tqcLineAt(best.bt, bar1, track) < 0) return fail('the chart\'s chords could not be placed inside the recording');
-  const outBeat = tqcRenumber(best.bt, bar1, track);
+  if(nBars < 1 || tqcLineAt(best.bt, bar1, track) < -SB_DRIFT_MS / 1000) return fail('the chart\'s chords could not be placed inside the recording');
+  /* a bar 1 a hair before the file starts (within SB_DRIFT_MS) starts at 0: the bar is kept, a few ms late */
+  const outBeat = Object.assign({}, tqcRenumber(best.bt, bar1, track));
+  if(outBeat.anchor < 0) outBeat.anchor = 0;
   /* the chord on every beat of bars bar1..barN */
   const perBeat = new Array(nBars * bpb).fill('');
   runs.forEach((r, i) => { for(let b = p.starts[i]; b < p.ends[i]; b++){ const x = beats[b], at = (x.bar - bar1) * bpb + x.k; if(at >= 0 && at < perBeat.length) perBeat[at] = r.name; } });

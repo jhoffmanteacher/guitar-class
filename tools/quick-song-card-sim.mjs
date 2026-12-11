@@ -28,10 +28,11 @@
      grid     bar 1 on the true bar 1 (the first chord after the quiet intro), every bar line within 30 ms
      chords   every bar's chord right, the sections where the chart puts them
      draft    the builder's own sbSongWhy finds nothing to refuse; Full and Power; untaught chords kept, never asked
-     edges    a PICKUP (the first chord strummed through the half bar before bar 1: bar 1 stays on its bar line); a record that SLOWS 3% (the pins keep
-              every bar line within 30 ms); a file that starts mid-bar (bar 1 is the first whole bar, never before the
-              file) and one that ends mid-bar (the last bar inside the file); a WRONG chart and a chart in SHORTHAND
-              ("Repeat chorus") ask 'chart' with the reason; silence asks 'tap' and makes no draft
+     edges    a PICKUP (the first chord strummed through the half bar before bar 1: bar 1 stays on its bar line); a
+              record that SLOWS 3% (the pins keep every bar line within 30 ms); a file that starts a fifth of a beat
+              into bar 1 (bar 1 is the next bar, never before the file) or 15 ms into it (the bar kept, bar 1 at most
+              50 ms in), and one that ends mid-bar (the last bar inside the file); a WRONG chart and a chart in
+              SHORTHAND ("Repeat chorus") ask 'chart' with the reason; silence asks 'tap' and makes no draft
      bars     tqcBarString: a bar's beats to a split the builder takes (SB_SPLITS), in each meter
    Prints "quick-song-card-sim: N cases, F failed" and exits 1 on any failure. */
 import { readFileSync } from 'node:fs';
@@ -55,7 +56,7 @@ const BREAKS = [
   ['change-score', [['if(k === 0) return TQC_ON_BAR;', 'if(k === 0) return TQC_OFF_BEAT;']]],
   ['no-pickup', [['if(first.k * 2 >= bpb && bar1 < barN) bar1++;', '']]],
   ['no-pins', [['let beat = tqcTrackPins(a.E, bb.beat, a.durationSec);', 'let beat = bb.beat;'], ['for(let round = 0; round < 3; round++){', 'for(let round = 0; round < 0; round++){']]],
-  ['start-clamp', [['while(bar1 < barN && tqcLineAt(best.bt, bar1, track) < 0) bar1++;', '']]],
+  ['start-clamp', [['while(bar1 < barN && tqcLineAt(best.bt, bar1, track) < -SB_DRIFT_MS / 1000) bar1++;', ''], ['if(outBeat.anchor < 0) outBeat.anchor = 0;', '']]],
   ['end-clamp', [['while(barN > bar1 && tqcLineAt(best.bt, barN + 1, track) > durationSec + 0.05) barN--;', ''], ['while(n > 0 && sbBarTime(beat, n + 1) > durationSec + 0.05){', 'while(false){']]],
   ['no-chart-ask', [["ask: why.length ? 'chart' : null, why, placeConf", 'ask: null, why, placeConf']]],
   ['no-skips', [['if(sk) why.push(', 'if(false) why.push(']]],
@@ -89,7 +90,7 @@ function note(x, fs, midi, t0, t1, amp){
 }
 /* o: { meter, bpm (counted: 6/8's big beat), bars: [chord per bar], intro (bars of ticks, 2), pickup (the first chord
    strummed through the half bar before bar 1), slow (the tempo falls by this share over the song), cutStart / cutEnd
-   (eighths of the file cut off at either end), seed }. → { x, sec, lines: [bar 1's line, ..., the end of the last
+   (eighths of the file cut off at either end; cutSec: the file starts this long after bar 1's line), seed }. → { x, sec, lines: [bar 1's line, ..., the end of the last
    bar] (s, in the file), eighth (s) } */
 export function make(o){
   const M = METERS[o.meter], r = rand(o.seed || 11), intro = o.intro == null ? 2 : o.intro, lead = 0.4;
@@ -118,7 +119,7 @@ export function make(o){
   });
   for(let i = 0; i < x.length; i++) x[i] += 0.002 * (r() * 2 - 1);
   let lines = o.bars.map((_, b) => tAt[(intro + b) * M.n]).concat([tAt[total]]), out = x;
-  if(o.cutStart){ const c = tAt[intro * M.n + o.cutStart]; out = x.slice(Math.round(c * FS)); lines = lines.map(v => v - c); }
+  if(o.cutStart || o.cutSec){ const c = o.cutSec != null ? tAt[intro * M.n] + o.cutSec : tAt[intro * M.n + o.cutStart]; out = x.slice(Math.round(c * FS)); lines = lines.map(v => v - c); }
   if(o.cutEnd){ const e = tAt[total - o.cutEnd] - (x.length - out.length) / FS; out = out.slice(0, Math.round(e * FS)); }
   return { x: out, sec: out.length / FS, lines, eighth, per: M.per };
 }
@@ -201,16 +202,16 @@ function main(src){
   /* edges */
   songCase(S, 'pickup', { meter: '4/4', bpm: 100, pickup: true, seed: 3 }, {});
   songCase(S, 'slows 3%', { meter: '4/4', bpm: 100, slow: 0.03, seed: 5 }, { tol: 0.03 });
-  {
-    const bars = PROG.verse.concat(PROG.chorus), s = make({ meter: '4/4', bpm: 100, bars, cutStart: 3, seed: 9 });
+  for(const [label, cutSec, bar, n] of [['starts a fifth of a beat into bar 1', 0.12, 1, 15], ['starts a hair after bar 1\'s line', 0.015, 0, 16]]){
+    const bars = PROG.verse.concat(PROG.chorus), s = make({ meter: '4/4', bpm: 100, bars, cutSec, seed: 9 });
     const { r } = run(S, s, chartOf(PROG.verse, PROG.chorus));
     const d = r.draft;
-    check('starts mid-bar: a draft', !!d, (r.why || []).join('; '));
     if(d){
-      check('starts mid-bar: bar 1 is the first whole bar, inside the file', d.beat.anchor >= 0 && Math.abs(d.beat.anchor - s.lines[1]) <= 0.03, `anchor ${d.beat.anchor.toFixed(3)}, bar 2 at ${s.lines[1].toFixed(3)}`);
+      const k = d.chart.sections.reduce((m, x) => m + x.bars.length, 0), want = Math.max(0, s.lines[bar]);
+      check(`${label}: bar 1 ${bar ? 'is the first whole bar' : 'kept, from at most 50 ms in'}, inside the file`, d.beat.anchor >= 0 && Math.abs(d.beat.anchor - want) <= (bar ? 0.03 : 0.05) && k === n, `anchor ${d.beat.anchor.toFixed(3)} for ${want.toFixed(3)}, ${k} bars for ${n}`);
       const why = S.sbSongWhy(d, 'sb-simcheck1');
-      check('starts mid-bar: the builder takes the draft', !why.length, why.join('; '));
-    }
+      check(`${label}: the builder takes the draft`, !why.length, why.join('; '));
+    } else check(`${label}: a draft`, false, (r.why || []).join('; '));
   }
   {
     const bars = PROG.verse.concat(PROG.chorus), s = make({ meter: '4/4', bpm: 100, bars, cutEnd: 4, seed: 13 });
