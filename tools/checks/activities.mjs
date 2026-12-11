@@ -418,6 +418,10 @@ function validateClassActivities() {
             chordChartSteps++;
           }
         }
+        /* CHART NOTE (step.chartNote, 2026-12-11): one line drawn after the charts, so only on a step with charts; its
+           Spanish twin like every step line. */
+        reqEs(sWhere, s, 'chartNote');
+        if (('chartNote' in s || 'chartNote_es' in s) && !('chordCharts' in s)) { err(`${a.id} step ${si + 1}: chartNote on a step with no chordCharts — the note is drawn after the charts, so it would never show`); TALLY.problems++; }
         if (s.video) {
           if (!s.video.id || /placeholder/i.test(s.video.id)) { err(`${sWhere}: video.id is missing or a placeholder — verify via oEmbed before shipping (see CLAUDE.md "Videos")`); TALLY.problems++; }
           if (s.video.label) reqEs(sWhere, s.video, 'label');

@@ -5,6 +5,15 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-11 — Open chord steps: the chart and the directions side by side
+
+- **The chord-shape steps of the open-chord activities now show the chord chart with the directions right beside
+  it**, and no tab box under them. This is every step that teaches one chord or a change between two or three
+  chords: Em and Am, the Em to Am change, G, C and D, A, E and D7, Hover and Land, and Guide Fingers. The strumming
+  steps still have their strum pattern.
+- The first two chord steps keep their tip on reading the chart (what the numbers, the O and the X mean), and the
+  Em to Am change keeps its tip on how the fingers move, now under the directions.
+
 ## 2026-12-11 — Full chords on the power-chord songs
 
 - **The whole-song cards for All Along the Watchtower, "the cure", Seven Nation Army, "Luna" and Sweet Child O' Mine

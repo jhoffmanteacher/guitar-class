@@ -696,7 +696,7 @@ const TEACHER_STEP_PART_HTML = {
     return `<a class="rp-trigger" href="${escAttr(url)}" target="_blank" rel="noopener">&#x25B6; ${vLabel}</a>`;
   },
   // The chord charts (step.chordCharts) — same builder as caStepHtml(), caChordChartsHtml() in app/activities.js.
-  chordCharts: (a, s) => caChordChartsHtml(s.chordCharts),
+  chordCharts: (a, s) => caChordChartsHtml(s.chordCharts, s.chartNote || ''),
   // suppressCoach: the Listening Coach mic-check button opens a panel
   // that's also inside #app — pointless (and confusing) to show here.
   // noRevealDelay: the preview has no arming pass (caArmTabReveals runs

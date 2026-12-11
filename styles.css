@@ -3788,6 +3788,17 @@ body.ca-full:has(#class-activities-screen:not([hidden])) .app-layout .main{zoom:
       pushed a last step's "Mark complete" under the pinned Got it row: ca-66 and ca-72, step 4). */
   body.ca-wide .ca-screen.ca-solo .ca-solo-card .ca-step-detail > .ca-chord-charts[data-n="3"]:has(+ .tab){grid-template-columns:repeat(3,auto);column-gap:var(--sp-14)}
   body.ca-wide .ca-screen.ca-solo .ca-solo-card .ca-chord-charts[data-n="3"]:has(+ .tab) .chord-box svg{width:120px}
+  /*  Charts and nothing else (caChartsSide, .ca-step-detail--charts-side; Jonathan, 2026-12-11: "put directions and
+      chord chart side by side"): the charts left, the directions, their tap dots and the chartNote right, top
+      aligned; the charts keep their own-row sizes (200px, 180px for three). The last row (1fr) takes the charts'
+      extra height so the right column stays packed. Every other part (Mark complete, the Journey door) spans both. */
+  body.ca-wide .ca-screen.ca-solo .ca-solo-card .ca-step:not(.ca-step-collapsed) > .ca-step-detail--charts-side{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:40px;align-items:start;margin-top:var(--sp-8)}
+  body.ca-wide .ca-screen.ca-solo .ca-solo-card .ca-step-detail--charts-side > *{grid-column:1/-1}
+  body.ca-wide .ca-screen.ca-solo .ca-solo-card .ca-step-detail--charts-side > .ca-step-dir,
+  body.ca-wide .ca-screen.ca-solo .ca-solo-card .ca-step-detail--charts-side > .rep-dots,
+  body.ca-wide .ca-screen.ca-solo .ca-solo-card .ca-step-detail--charts-side > .ca-chart-note{grid-column:2}
+  body.ca-wide .ca-screen.ca-solo .ca-solo-card .ca-step-detail--charts-side > .ca-chord-charts{grid-column:1;grid-row:1/span 4;margin:0;justify-content:flex-start}
+  body.ca-wide .ca-screen.ca-solo .ca-solo-card .ca-step-detail--charts-side > .ca-chart-note{font-size:var(--fs-18);margin:var(--sp-12) 0 0}
   /* c. Got it in one place: the Back / Got it row is pinned to the bottom
         of the screen, the same spot on every step. The column's bottom
         padding (--ca-nav-h + 12px, above; --ca-nav-h is never set, so 72px)
@@ -3912,6 +3923,8 @@ body.ca-full:has(#class-activities-screen:not([hidden])) .app-layout .main{zoom:
 .ca-chord-charts{gap:var(--sp-14) var(--sp-20)}
 .ca-chord-charts .chord-box svg{width:120px;height:auto}
 .ca-chord-charts .chord-box-label{font-size:var(--fs-16)}
+/* step.chartNote: one line on reading the chart or moving the fingers, after the charts (caChordChartsHtml). */
+.ca-chart-note{margin:var(--sp-6) 0 0;color:var(--text2);font-size:var(--fs-15);line-height:1.4}
 /* A drawn strum pattern (buildStrum, step.strum — ca-46): two bars to a row,
    one column per eighth note. min-width:0 keeps the columns equal. The
    playing strum lights up through the shared .beat-now class. */

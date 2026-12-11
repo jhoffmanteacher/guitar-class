@@ -538,15 +538,25 @@ function caStepVideoUrl(video){
    a chord link. A name that is not a CHORD_DIAGRAMS key draws nothing
    (checks.mjs 1d refuses one before it ships). The size and the place beside
    a tab or a strum board are styles.css's (".ca-chord-charts"); data-n is
-   how many charts the step draws. */
-function caChordChartsHtml(names){
+   how many charts the step draws. `note` (step.chartNote, already in the
+   reader's language, plain text): one line drawn after the charts, as
+   .ca-chart-note; a wide Focus step with charts and nothing else sets it
+   under its directions, beside the charts (caChartsSide below). */
+function caChordChartsHtml(names, note){
   const has = n => typeof n === 'string' && typeof CHORD_DIAGRAMS !== 'undefined' && Object.prototype.hasOwnProperty.call(CHORD_DIAGRAMS, n);
   const list = (Array.isArray(names) ? names : []).filter(has).slice(0, 4);
   if(!list.length) return '';
   return `<div class="chord-diagrams ca-chord-charts" data-n="${list.length}">`
     + list.map(n => `<div class="chord-box">${localChordSvg(n) || ''}<div class="chord-box-label">${escHtml(n)}</div></div>`).join('')
-    + `</div>`;
+    + `</div>`
+    + (note ? `<p class="ca-chart-note">${escHtml(note)}</p>` : '');
 }
+/* A step whose plan is the charts alone (no tab, strum board, drill…): the
+   wide Focus step lays its directions out beside the charts (styles.css,
+   .ca-step-detail--charts-side; Jonathan, 2026-12-11: "put directions and
+   chord chart side by side"). A class, not a :has() list of every other
+   part, so a part added later can't slip into the side-by-side grid. */
+function caChartsSide(plan){ return plan.length === 1 && plan[0] === 'chordCharts'; }
 /* The student's drawers, one per CA_STEP_PARTS name: (a, step, si, focus). */
 const CA_STEP_PART_HTML = {
   figure: (a, step) => `<span class="step-figure"><img src="${escAttr(step.figure)}" alt="${escAttr(step.figureAlt ? tf(step, 'figureAlt') : '')}" width="${CA_FIGURE_SIZE.width}" height="${CA_FIGURE_SIZE.height}"></span>`,
@@ -556,7 +566,7 @@ const CA_STEP_PART_HTML = {
     return `<button type="button" class="rp-trigger" onclick="loadPanel('youtube','${escAttr(url)}','${escAttr(t('nav.classActivities'))}','YouTube')">&#x25B6; ${vLabel}</button>`;
   },
   // ONE builder, shared with the console's preview: caChordChartsHtml() above.
-  chordCharts: (a, step) => caChordChartsHtml(step.chordCharts),
+  chordCharts: (a, step) => caChordChartsHtml(step.chordCharts, step.chartNote ? tf(step, 'chartNote') : ''),
   // defaultLinesPerPage: a long tab shows two rows at a time (buildPagedTabBody).
   tab: (a, step, si) => buildTab(step.tab, { keyPrefix: `bpm:ca:${a.id}:${si}:tab`, defaultLinesPerPage: CA_TAB_LINES_PER_PAGE }),
   /* A drawn strum pattern (step.strum, ca-46) — ONE builder, buildStrum(),
@@ -593,7 +603,8 @@ function caStepHtml(a, step, si, isOpen, isDone, opts){
   const pos = (opts && opts.pos !== undefined) ? opts.pos : si;
   const total = (opts && opts.total) || (a.steps || []).length;
   // The step's parts, in plan order (THE STEP PLAN, above).
-  const parts = caStepPlan(step).map(name => CA_STEP_PART_HTML[name](a, step, si, focus));
+  const plan = caStepPlan(step);
+  const parts = plan.map(name => CA_STEP_PART_HTML[name](a, step, si, focus));
   // The Journey door lives in the LAST step and nowhere else (see caJourneyLinkHtml).
   if(si === (a.steps || []).length - 1) parts.push(caJourneyLinkHtml(a));
   // Step text is first-party authored HTML, same trust level as module step
@@ -625,7 +636,7 @@ function caStepHtml(a, step, si, isOpen, isDone, opts){
       + `<span class="ca-step-status" aria-hidden="true">${caStepStatusHtml(pos + 1, isDone)}</span>`
       + `<span class="ca-step-label">${escHtml(caStepHeadText(step, pos, total))}</span>`
       + `</div>`
-      + `<div class="ca-step-detail">${detailHtml}</div>`
+      + `<div class="ca-step-detail${caChartsSide(plan) ? ' ca-step-detail--charts-side' : ''}">${detailHtml}</div>`
       + `</li>`;
   }
   return `<li class="ca-step${isDone ? ' ca-step-done' : ''}${isOpen ? '' : ' ca-step-collapsed'}" data-idx="${si}">`

@@ -146,9 +146,12 @@ function checkFigureDimensions(ctx) {
         flag('1v: a snippet drawer (CA_STEP_PART_HTML / TEACHER_STEP_PART_HTML) no longer calls buildSnippet() — the step would lose its snippet player');
       if (!/buildStrum\(\s*step\.strum\s*,/.test(String(P.draw.strum)) || !/buildStrum\(\s*s\.strum\s*,/.test(String(T.draw.strum)))
         flag('1v: a strum drawer (CA_STEP_PART_HTML / TEACHER_STEP_PART_HTML) no longer calls buildStrum(<step>.strum, …)');
-      /* The chord charts (step.chordCharts, 2026-12-03): one builder on both sides, so the two can't drift. */
-      if (!/caChordChartsHtml\(\s*step\.chordCharts\s*\)/.test(String(P.draw.chordCharts)) || !/caChordChartsHtml\(\s*s\.chordCharts\s*\)/.test(String(T.draw.chordCharts)))
+      /* The chord charts (step.chordCharts, 2026-12-03): one builder on both sides, so the two can't drift. Its note
+         (step.chartNote, 2026-12-11) goes to the same builder as its second argument, on both sides. */
+      if (!/caChordChartsHtml\(\s*step\.chordCharts\s*[,)]/.test(String(P.draw.chordCharts)) || !/caChordChartsHtml\(\s*s\.chordCharts\s*[,)]/.test(String(T.draw.chordCharts)))
         flag('1v: a chordCharts drawer (CA_STEP_PART_HTML / TEACHER_STEP_PART_HTML) no longer calls caChordChartsHtml(<step>.chordCharts) — the two renderers would draw the charts differently, or not at all');
+      if (!/caChordChartsHtml\(\s*step\.chordCharts\s*,[^)]*step\.chartNote/.test(String(P.draw.chordCharts)) || !/caChordChartsHtml\(\s*s\.chordCharts\s*,[^)]*s\.chartNote/.test(String(T.draw.chordCharts)))
+        flag('1v: a chordCharts drawer (CA_STEP_PART_HTML / TEACHER_STEP_PART_HTML) no longer passes <step>.chartNote to caChordChartsHtml — the note under the charts would be lost on that side');
       if (P.size.width !== W || P.size.height !== H) flag(`1v: app.js CA_FIGURE_SIZE is ${P.size.width}x${P.size.height}, not the ${W}x${H} board every img/ca-*.svg is drawn on`);
       /* The opening tag of each part as that side draws it; '' = draws nothing. The student's round count is
          drawn in the done row (caListenRoundsRowHtml), so it is looked for there. */
@@ -175,7 +178,7 @@ function checkFigureDimensions(ctx) {
       let figure = 'img/ca-plan-test.svg';
       try { const f = readdirSync(join(ROOT, 'img')).filter(x => /^ca-.*\.svg$/.test(x)).sort()[0]; if (f) figure = 'img/' + f; } catch { /* the name is enough */ }
       const pick = f => { for (const a of P.acts) for (const st of a.steps || []) if (st && st[f]) return st[f]; return undefined; };
-      const all = { text: 'Play it.', label: 'Every field', figure, video: pick('video') || { id: 'aaaaaaaaaaa', start: 5 }, chordCharts: pick('chordCharts') || ['Em', 'Am'], tab: pick('tab'), strum: pick('strum'), listenRounds: 2, snippet: pick('snippet'), drill: pick('drill') };
+      const all = { text: 'Play it.', label: 'Every field', figure, video: pick('video') || { id: 'aaaaaaaaaaa', start: 5 }, chordCharts: pick('chordCharts') || ['Em', 'Am'], chartNote: pick('chartNote') || 'A note on the chart.', tab: pick('tab'), strum: pick('strum'), listenRounds: 2, snippet: pick('snippet'), drill: pick('drill') };
       const lacking = names.filter(n => all[n] === undefined);
       if (lacking.length) flag(`1v: no activity step has ${lacking.join(', ')} to build the every-field step from — add a value for it here`);
       const synth = { id: 'ca-plan-test', title: 'Plan test', steps: [all, { text: 'The last step.' }] };
@@ -189,6 +192,9 @@ function checkFigureDimensions(ctx) {
           const boxes = [...html.matchAll(/<div class="chord-box">(<svg[\s\S]*?<\/svg>)<div class="chord-box-label">([^<]*)<\/div><\/div>/g)];
           const got = boxes.map(m => m[2]).join(), want = all.chordCharts.join();
           if (got !== want || boxes.some(m => !/role="img"/.test(m[1]))) flag(`1v: ${side} draws the chord charts [${got}] (${boxes.length} boxes), not one labelled chord box per name [${want}]`);
+          /* The chart note (step.chartNote, 2026-12-11), escaped, right after the charts' box. */
+          const noteHtml = String(all.chartNote).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');   // escHtml (app/boot.js)
+          if (!html.includes(`</div><p class="ca-chart-note">${noteHtml}</p>`)) flag(`1v: ${side} does not draw the step's chartNote ("${all.chartNote}") as <p class="ca-chart-note"> after the charts`);
         }
         for (const [side, html] of [['caStepHtml', r.sHtml], ['teacherActivityStepHtml', r.tHtml]]) {
           const img = (html.match(/<img\b[^>]*>/) || [''])[0];
@@ -198,13 +204,15 @@ function checkFigureDimensions(ctx) {
       } catch (e) { flag(`1v: a renderer threw on the every-field step — ${e.message}`); }
       /* Every real step. */
       const NOT_DRAWN = /^(label|text|path|figureAlt)(?:_power)?(?:_es)?$/, offPlanKeys = new Set();
+      /* Keys a part's own drawer reads (checked above on both sides), not parts of their own. */
+      const PART_KEYS = { chartNote: 'chordCharts', chartNote_es: 'chordCharts' };
       for (const a of P.acts) (a.steps || []).forEach((st, si) => {
         if (!st) return;
         realSteps++;
         /* The plan against the step itself (review R1-1, 2026-12-03): a field the step carries that no plan name
            covers is drawn by neither renderer as far as this check knows, and a plan test that hides a field
            the step has would drop it on both sides. The keys allowed outside the plan are a whitelist. */
-        const unplanned = Object.keys(st).filter(k => !names.includes(k) && !NOT_DRAWN.test(k));
+        const unplanned = Object.keys(st).filter(k => !names.includes(k) && !NOT_DRAWN.test(k) && !(PART_KEYS[k] && st[PART_KEYS[k]]));
         for (const k of Object.keys(st)) { const m = NOT_DRAWN.exec(k); if (m) offPlanKeys.add(m[1]); }
         if (unplanned.length) flag(`1v: ${a.id} step ${si + 1} carries ${unplanned.join(', ')}, which CA_STEP_PARTS does not plan: neither renderer is checked to draw it (add it to the plan and both drawer tables; NOT_DRAWN here is only for a key NEITHER renderer reads, and a key that changes how a part draws goes to that part's drawer on both sides)`);
         const present = names.filter(n => n === 'video' ? !!(st.video && st.video.id) : !!st[n]);

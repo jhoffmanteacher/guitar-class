@@ -212,8 +212,14 @@
    for each, finger numbers in the dots, X and O over the strings, the name
    under it, from guitar-diagrams.js (the site's one source for chord
    images), in both renderers (caChordChartsHtml). In a Focus step on a
-   wide screen the charts sit beside the step's tab or strum board, or in a
-   row of their own when it has neither. The names are not translated. This
+   wide screen the charts sit beside the step's tab or strum board; a step
+   with charts and nothing else puts its directions beside them, the charts
+   left (Jonathan, 2026-12-11: no tab box on a chord-shape step, "put
+   directions and chord chart side by side"). A chord-shape step carries NO
+   tab that only repeats its chart. `chartNote` / `chartNote_es` (optional,
+   a step with chordCharts only): one short line on reading the chart or
+   moving the fingers, drawn under the directions (ca-63, ca-64). The names
+   are not translated. This
    is the ONE drawn picture a step may carry: activities still carry no
    `figure` (see the step schema below), because a note-map picture with a
    sentence under it did not help in class, while reading a chord chart is
@@ -9103,9 +9109,9 @@ window.CLASS_ACTIVITIES = [
      numbers"; "Frets Am and Em cleanly". Jonathan, 2026-12-03: "key skills are still strumming and new skill is open
      chords and switching between them using proper fingering"; "make clear titles of the different skill each class
      activity teaches". THE SKILL: fret each shape with the chart's fingers so every string rings. THE LADDER copies
-     ca-34's first steps (one chord column per tab, "Pick the A chord one string at a time…", three times in a row),
-     with a chord chart beside each (`chordCharts`, CHORD CHARTS above): the Em caption says what the dots' numbers
-     and the O mean, the Am caption what the X means — the first time a student meets a chart. Then both on a strum
+     ca-34's first steps ("Pick the A chord one string at a time…", three times in a row), with a chord chart beside
+     each (`chordCharts`, CHORD CHARTS above) and no tab (2026-12-11): the Em step's chartNote says what the dots'
+     numbers and the O mean, the Am step's what the X means — the first time a student meets a chart. Then both on a strum
      board, four downs a bar (ca-46 / ca-53's board), four bars each, at 60. FINGERINGS are guitar-diagrams.js's
      CHORD_DIAGRAMS, the site's one source. The lead's design, for Jonathan to review. No `journey`, no video.
      Unplaced: BUILT until Jonathan puts it on the console board. */
@@ -9124,13 +9130,8 @@ window.CLASS_ACTIVITIES = [
         text:    'Pick the Em chord one string at a time, all six ringing, three times in a row.',
         text_es: 'Toca el acorde Em cuerda por cuerda, las seis sin zumbido, tres veces seguidas.',
         chordCharts: ['Em'],
-        tab: {
-          caption:    'Em chord · the number in each dot is the finger · O is an open string',
-          caption_es: 'Acorde Em · el número en cada punto es el dedo · O es una cuerda al aire',
-          notes: [
-            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64] }
-          ]
-        },
+        chartNote:    'The number in each dot is the finger to use. O is a string you play open.',
+        chartNote_es: 'El número en cada punto es el dedo que usas. O es una cuerda que tocas al aire.',
       },
       {
         label:    'Practice — The Am chord',
@@ -9138,13 +9139,8 @@ window.CLASS_ACTIVITIES = [
         text:    'Pick the Am chord one string at a time, A string to high e, all ringing, three times in a row.',
         text_es: 'Toca el acorde Am cuerda por cuerda, de la cuerda La a la mi aguda, sin zumbido, tres veces seguidas.',
         chordCharts: ['Am'],
-        tab: {
-          caption:    'Am chord · X is a string you don\'t play: the low E',
-          caption_es: 'Acorde Am · X es una cuerda que no tocas: la Mi grave',
-          notes: [
-            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64] }
-          ]
-        },
+        chartNote:    'X is a string you don\'t play: here, the low E.',
+        chartNote_es: 'X es una cuerda que no tocas: aquí, la Mi grave.',
       },
       {
         label:    'Practice — Strum Em and Am',
@@ -9173,7 +9169,8 @@ window.CLASS_ACTIVITIES = [
      finger 3 on the D string, both at fret 2; Am has them on the D and G strings, fret 2, and adds finger 1 on the B
      string, fret 1. So fingers 2 and 3 keep their shape and move together one string toward the floor, then finger 1
      lands (Module 4's "Am ↔ Em Switch" says the same in its Stuck line). THE LADDER is the chord-change ladder: the
-     change with no tempo on a two-column chord tab (Em, Am), counted in clean changes; one strum a bar (D.......) at
+     change with no tempo beside the two charts (no tab since 2026-12-11; its chartNote says how the fingers move),
+     counted in clean changes; one strum a bar (D.......) at
      60; four downs a bar; then ca-1's no-ceiling rung ("raise the BPM by 10 three times"). Charts for both chords on
      every step. The lead's design, for Jonathan to review. No `journey`, no video. Unplaced: BUILT until Jonathan
      puts it on the console board. */
@@ -9192,14 +9189,8 @@ window.CLASS_ACTIVITIES = [
         text:    'Switch from Em to Am and back 5 times in a row, each chord ringing clean after each change.',
         text_es: 'Cambia de Em a Am y de vuelta 5 veces seguidas, cada acorde limpio tras cada cambio.',
         chordCharts: ['Em', 'Am'],
-        tab: {
-          caption:    'Em to Am · fingers 2 and 3 move together one string toward the floor · finger 1 lands on the B string',
-          caption_es: 'De Em a Am · los dedos 2 y 3 bajan juntos una cuerda hacia el piso · el dedo 1 cae en la cuerda Si',
-          notes: [
-            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64] },
-            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64] }
-          ]
-        },
+        chartNote:    'Fingers 2 and 3 move together one string toward the floor, then finger 1 lands on the B string.',
+        chartNote_es: 'Los dedos 2 y 3 bajan juntos una cuerda hacia el piso y luego el dedo 1 cae en la cuerda Si.',
       },
       {
         label:    'Practice — One strum a bar',
@@ -9359,8 +9350,8 @@ window.CLASS_ACTIVITIES = [
   },
   /* ca-66 — Open Chords — G, C and D (2026-12-03). The three shapes that, with Em, are the chords of "Stand By Me"
      (Jonathan's own chart, 2026-12-03: G G Em Em C D G G). Same ladder as ca-63: one step per shape (chart + pick
-     string by string, ca-34's line; the caption says which strings to leave out: C skips the low E, D skips the low
-     E and A), then all three on a strum board, four downs a bar, two bars each, at 60. FINGERINGS are
+     string by string, ca-34's line, which says which strings to play; the chart's X marks the ones to leave out; no
+     tab since 2026-12-11), then all three on a strum board, four downs a bar, two bars each, at 60. FINGERINGS are
      CHORD_DIAGRAMS (guitar-diagrams.js). The lead's design, for Jonathan to review. No `journey`, no video.
      Unplaced: BUILT until Jonathan puts it on the console board. */
   {
@@ -9378,13 +9369,6 @@ window.CLASS_ACTIVITIES = [
         text:    'Pick the G chord one string at a time, all six ringing, three times in a row.',
         text_es: 'Toca el acorde G cuerda por cuerda, las seis sin zumbido, tres veces seguidas.',
         chordCharts: ['G'],
-        tab: {
-          caption:    'G chord · all six strings',
-          caption_es: 'Acorde G · las seis cuerdas',
-          notes: [
-            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67] }
-          ]
-        },
       },
       {
         label:    'Practice — The C chord',
@@ -9392,13 +9376,6 @@ window.CLASS_ACTIVITIES = [
         text:    'Pick the C chord one string at a time, A string to high e, all ringing, three times in a row.',
         text_es: 'Toca el acorde C cuerda por cuerda, de la cuerda La a la mi aguda, sin zumbido, tres veces seguidas.',
         chordCharts: ['C'],
-        tab: {
-          caption:    'C chord · don\'t play the low E string',
-          caption_es: 'Acorde C · no toques la cuerda Mi grave',
-          notes: [
-            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64] }
-          ]
-        },
       },
       {
         label:    'Practice — The D chord',
@@ -9406,13 +9383,6 @@ window.CLASS_ACTIVITIES = [
         text:    'Pick the D chord one string at a time, D string to high e, all ringing, three times in a row.',
         text_es: 'Toca el acorde D cuerda por cuerda, de la cuerda Re a la mi aguda, sin zumbido, tres veces seguidas.',
         chordCharts: ['D'],
-        tab: {
-          caption:    'D chord · don\'t play the low E or A string',
-          caption_es: 'Acorde D · no toques las cuerdas Mi grave ni La',
-          notes: [
-            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66] }
-          ]
-        },
       },
       {
         label:    'Practice — Strum G, C and D',
@@ -9911,7 +9881,8 @@ window.CLASS_ACTIVITIES = [
   },
   /* ca-72 — Open Chords — A, E and D7 (2026-12-03). A and E are in "Highway to Hell" (played in A: A, D, G, E —
      Jonathan, 2026-12-03), A also in "Bad Moon Rising" (D, A, G), D7 in "Cielito Lindo" (G, D7, C). Same ladder as
-     ca-63 and ca-66: one step per shape (A copies ca-34's A step word for word; D7 skips the low E and A strings),
+     ca-63 and ca-66: one step per shape, chart and directions, no tab since 2026-12-11 (A copies ca-34's A step word
+     for word; D7 skips the low E and A strings),
      then the three on a strum board, four downs a bar, two bars each, at 60 — no song's bar order is claimed (those
      charts are still being measured). FINGERINGS are CHORD_DIAGRAMS (guitar-diagrams.js). "D7" is a chord name, not
      a series number: 1l reads only a number that stands alone. The lead's design, for Jonathan to review. No
@@ -9931,13 +9902,6 @@ window.CLASS_ACTIVITIES = [
         text:    'Pick the A chord one string at a time, A string to high e, all ringing, three times in a row.',
         text_es: 'Toca el acorde A cuerda por cuerda, de la cuerda La a la mi aguda, sin zumbido, tres veces seguidas.',
         chordCharts: ['A'],
-        tab: {
-          caption:    'A chord · don\'t play the low E string',
-          caption_es: 'Acorde A · no toques la cuerda Mi grave',
-          notes: [
-            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] }
-          ]
-        },
       },
       {
         label:    'Practice — The E chord',
@@ -9945,13 +9909,6 @@ window.CLASS_ACTIVITIES = [
         text:    'Pick the E chord one string at a time, all six ringing, three times in a row.',
         text_es: 'Toca el acorde E cuerda por cuerda, las seis sin zumbido, tres veces seguidas.',
         chordCharts: ['E'],
-        tab: {
-          caption:    'E chord · all six strings',
-          caption_es: 'Acorde E · las seis cuerdas',
-          notes: [
-            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 1], ['B', 0], ['e', 0]], note: 'E', midi: [40, 47, 52, 56, 59, 64] }
-          ]
-        },
       },
       {
         label:    'Practice — The D7 chord',
@@ -9959,13 +9916,6 @@ window.CLASS_ACTIVITIES = [
         text:    'Pick the D7 chord one string at a time, D string to high e, all ringing, three times in a row.',
         text_es: 'Toca el acorde D7 cuerda por cuerda, de la cuerda Re a la mi aguda, sin zumbido, tres veces seguidas.',
         chordCharts: ['D7'],
-        tab: {
-          caption:    'D7 chord · don\'t play the low E or A string',
-          caption_es: 'Acorde D7 · no toques las cuerdas Mi grave ni La',
-          notes: [
-            { frets: [['D', 0], ['G', 2], ['B', 1], ['e', 2]], note: 'D7', midi: [50, 57, 60, 66] }
-          ]
-        },
       },
       {
         label:    'Practice — Strum A, E and D7',
@@ -11824,7 +11774,8 @@ window.CLASS_ACTIVITIES = [
      arch would be great", then Gyms 8 and 9 as proposed). THE SKILL: a chord shape that arrives all at once, every
      finger together, instead of one finger at a time. Make the shape, lift it just off the strings, land it. G, C
      and D (CHORD_DIAGRAMS fingerings), the "Stand By Me" chords with Em from ca-66. Step 2 strums each chord twice
-     (two bars) so the lift and the landing happen on the same chord before it has to change. The lead's design.
+     (two bars) so the lift and the landing happen on the same chord before it has to change. Step 1 has charts and
+     directions only (its chord tab dropped 2026-12-11). The lead's design.
      Unplaced: BUILT until Jonathan puts it on the console board. */
   {
     id:    'ca-86',
@@ -11841,15 +11792,6 @@ window.CLASS_ACTIVITIES = [
         text:    'Make the chord, lift your fingers just off the strings, then land them together: 3 clean landings each.',
         text_es: 'Haz el acorde, levanta los dedos apenas y aterrízalos juntos: 3 aterrizajes limpios por acorde.',
         chordCharts: ['G', 'C', 'D'],
-        tab: {
-          caption:    'G · C · D · keep the shape while your fingers float',
-          caption_es: 'G · C · D · mantén la forma mientras los dedos flotan',
-          notes: [
-            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67] },
-            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64] },
-            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66] }
-          ]
-        },
       },
       {
         label:    'Land on the 1',
@@ -11890,7 +11832,8 @@ window.CLASS_ACTIVITIES = [
      same place in both chords stays down and guides the change. From CHORD_DIAGRAMS: Em to E, fingers 2 and 3 stay
      (A and D strings, fret 2) and finger 1 lands on the G string, fret 1; C to Am, fingers 1 and 2 stay (B string,
      fret 1; D string, fret 2) and only finger 3 moves (A string, fret 3, to G string, fret 2); A to D, finger 1 stays
-     on the G string, fret 2. E, A and D are the "Highway to Hell" and "Bad Moon Rising" chords. The lead's design.
+     on the G string, fret 2. E, A and D are the "Highway to Hell" and "Bad Moon Rising" chords. Steps 1 to 3 have
+     charts and directions only (their chord tabs dropped 2026-12-11). The lead's design.
      Unplaced: BUILT until Jonathan puts it on the console board. */
   {
     id:    'ca-87',
@@ -11907,14 +11850,6 @@ window.CLASS_ACTIVITIES = [
         text:    'Switch Em to E and back 8 times, fingers 2 and 3 staying down, only finger 1 moving.',
         text_es: 'Cambia de Em a E y de vuelta 8 veces, los dedos 2 y 3 abajo, solo el dedo 1 se mueve.',
         chordCharts: ['Em', 'E'],
-        tab: {
-          caption:    'Em to E · fingers 2 and 3 stay · finger 1 lands on the G string, fret 1',
-          caption_es: 'De Em a E · los dedos 2 y 3 se quedan · el dedo 1 cae en la cuerda Sol, traste 1',
-          notes: [
-            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64] },
-            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 1], ['B', 0], ['e', 0]], note: 'E', midi: [40, 47, 52, 56, 59, 64] }
-          ]
-        },
       },
       {
         label:    'C to Am',
@@ -11922,14 +11857,6 @@ window.CLASS_ACTIVITIES = [
         text:    'Switch C to Am and back 8 times, fingers 1 and 2 staying down, only finger 3 moving.',
         text_es: 'Cambia de C a Am y de vuelta 8 veces, los dedos 1 y 2 abajo, solo el dedo 3 se mueve.',
         chordCharts: ['C', 'Am'],
-        tab: {
-          caption:    'C to Am · fingers 1 and 2 stay · finger 3 moves from the A string, fret 3, to the G string, fret 2',
-          caption_es: 'De C a Am · los dedos 1 y 2 se quedan · el dedo 3 pasa de la cuerda La, traste 3, a la Sol, traste 2',
-          notes: [
-            { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64] },
-            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64] }
-          ]
-        },
       },
       {
         label:    'A to D',
@@ -11937,14 +11864,6 @@ window.CLASS_ACTIVITIES = [
         text:    'Switch A to D and back 8 times, finger 1 never leaving the G string, fret 2.',
         text_es: 'Cambia de A a D y de vuelta 8 veces, sin que el dedo 1 deje la cuerda Sol, traste 2.',
         chordCharts: ['A', 'D'],
-        tab: {
-          caption:    'A to D · finger 1 stays on the G string, fret 2 · fingers 2 and 3 move',
-          caption_es: 'De A a D · el dedo 1 se queda en la cuerda Sol, traste 2 · los dedos 2 y 3 se mueven',
-          notes: [
-            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] },
-            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66] }
-          ]
-        },
       },
       {
         label:    'The circuit',
