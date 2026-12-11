@@ -404,7 +404,7 @@ function tqcuInner(){
     if(r.draft && !r.ask && r.unsure) h += tqcuUnsureHtml(r.unsure, off);
   }
   if(n.state === 'done' || n.state === 'fail')
-    h += `<div class="sb-hint tqc-fix"><button type="button" class="sb-linkbtn" data-sb-act="tqc-fix"${off}>Fix by hand</button>: opens this song in the Song builder's 7 steps, for a beat or bars set by hand. Once you save a change there, the song opens there from then on.</div>`;
+    h += `<div class="sb-hint tqc-fix"><button type="button" class="sb-linkbtn" data-sb-act="tqc-fix"${off}>Fix by hand</button>: opens this song in the Song builder's 7 steps, for a beat or bars set by hand. Once you save a change in the steps, it opens in the steps from then on.</div>`;
   return h;
 }
 function tqcuTapHtml(r, off){
@@ -678,6 +678,6 @@ async function tqcuFix(){
   sbStepOn = chartAsk ? 4 : 3;
   const d = sbDraft();
   while(sbStepOn > 1 && !sbStepReady(d, sbStepOn)) sbStepOn--;
-  sbNote = 'The song is open in the Song builder\'s 7 steps. Students keep what is published until you publish here. Once you save a change in the steps, the song opens here from then on.';
+  sbNote = 'The song is open in the Song builder\'s 7 steps. Students keep what is published until you publish here. Once you save a change in the steps, the song opens in the steps from then on (not on the New song page).';
   teacherSbPaint();
 }

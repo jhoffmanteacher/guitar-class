@@ -112,7 +112,9 @@ function tqsFromPub(id, p, auto){
 function tqsSeal(s){ const was = tqs; tqs = s; s.start = tqsStateKey(); tqs = was; return s; }
 /* What the page would publish, as one string: the doc, and whether it is the practice card (the switch on while the card
    is not worked out yet is a change too). */
-function tqsStateKey(){ return sbCanon(tqsDocOf()) + (typeof tqcuActive === 'function' && tqcuActive() ? '|card' : ''); }
+/* A practice card's key adds its chart text: the text the draft keeps (auto.text) is the page's, even where the card the
+   engine makes of a changed text comes out the same (a chord the recording does not play there). */
+function tqsStateKey(){ return sbCanon(tqsDocOf()) + (typeof tqcuActive === 'function' && tqcuActive() ? '|card|' + sbHash(tqsTextOf(tqs.text)) : ''); }
 /* Does the page own the song picked (sbDetailHtml asks)? A published quick song picked in the list gets its page here,
    made from the store as last read; a page with nothing changed follows the store when another tab changed the song,
    letting its own stored copies go (tqsDrop: one a failed Publish uploaded, then Remove recording took off the page). */

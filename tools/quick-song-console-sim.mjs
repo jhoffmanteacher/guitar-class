@@ -22,7 +22,7 @@
      a recording added (the levelled copy uploaded BEFORE the transaction, id <song id>-<8 hex>; nothing written while
      it levels); the recording replaced (the old copy deleted after); removed (deleted after, the song back on the
      no-recording mark); Delete… (the typed title; a wrong title deletes nothing), and no other path on the page deletes
-     the song (every button it draws, and the old "tqs-unpublish" route, which is gone: review 2, R2-11); two songs in a row ("+ Another quick
+     the song (every button it draws, and the old "tqs-unpublish" route, which is gone: review 2, R2-11); two songs in a row ("+ Another
      song"); a song request's title. A refused doc (no chord line, a hidden character, an empty title) writes nothing
      and names its field; a record more than 10 cents off is refused in the builder's words; a failed upload writes no
      song; a transaction that loses a race keeps the other tab's list entry; another tab's change to the published
@@ -47,7 +47,10 @@
      next piece, a stored copy's read at once (what it brings back is not decoded), and Publish's wait (nothing written,
      nothing new placed; coming back places it); the switch's line escaped. The reserved
      no-recording id is never written or deleted (a direct tqsDeleteRec('no-recording') too), and no write ever leaves
-     builtSongs/, builtSongsMeta/list, songFiles/ (and its pieces) and songFilesUsage/. */
+     builtSongs/, builtSongsMeta/list, songFiles/ (and its pieces) and songFilesUsage/ (and, block 18, songDrafts/: the
+     practice card's draft).
+   BLOCK 18, the Practice card switch (auto practice card stage B, 2026-12-11): tools/quick-song-card-cases.mjs says what
+     each case proves. */
 import { mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import vm from 'node:vm';
@@ -57,12 +60,13 @@ import { makeConsole, makeDb, fileOf, SRC, SRC_SEC, LEVELLED, sha, TS, putCopy, 
 import { synth } from './quick-song-listen-sim.mjs';
 import { lyricsCases, LYRICS_BREAKS } from './quick-song-lyrics-cases.mjs';
 import { dropGuessCases, DROP_GUESS_BREAKS } from './quick-song-drop-guess-cases.mjs';
+import { cardCases, CARD_BREAKS } from './quick-song-card-cases.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const J = JSON.stringify;
 const PART = 'teacher-quicksong.js', LISTEN = 'teacher-quicksong-listen.js';
-const ALLOWED = p => /^builtSongs\/sb-[a-z0-9]{8,24}$/.test(p) || p === 'builtSongsMeta/list' || /^songFiles\/[a-z0-9][a-z0-9-]{0,79}(\/pieces\/\d+)?$/.test(p) || /^songFilesUsage\/[^/]+$/.test(p);
+const ALLOWED = p => /^builtSongs\/sb-[a-z0-9]{8,24}$/.test(p) || /^songDrafts\/sb-[a-z0-9]{8,24}$/.test(p) || p === 'builtSongsMeta/list' || /^songFiles\/[a-z0-9][a-z0-9-]{0,79}(\/pieces\/\d+)?$/.test(p) || /^songFilesUsage\/[^/]+$/.test(p);
 const CHART = '[Verse 1]\r\nG\t\tD   \r\nMade up words for a made up song  \rEm      C\nThe second line of words\n\n\n';
 const CHART_NORM = '[Verse 1]\nG        D\nMade up words for a made up song\nEm      C\nThe second line of words';
 
@@ -169,7 +173,7 @@ async function runCases(root){
     const W = await world(root);
     const id = await newSong(W, '  Made Up Song  ', ' Nobody Real ', 'Just some words with no chords at all');
     const html0 = W.run('tqsPageHtml()');
-    ok(/^sb-[a-z0-9]{12}$/.test(id) && W.run('sbSel') === id && !W.run('sbPublished.has(sbSel)'), `"+ Quick song" opens a new quick song with a fresh 'sb-' id not on the list (${id})`);
+    ok(/^sb-[a-z0-9]{12}$/.test(id) && W.run('sbSel') === id && !W.run('sbPublished.has(sbSel)'), `"+ New song" opens the New song page on a fresh song with a fresh 'sb-' id not on the list (${id})`);
     ok(/data-tqs-why="text" role="status">No chord line yet: a chord line is a line with only chord names, like G  D  Em  C</.test(html0) && /data-tqs-pub disabled/.test(html0),
       'a chart with no chord line: the reason in plain words beside the chart, Publish off');
     let m = W.mark();
@@ -229,7 +233,7 @@ async function runCases(root){
     done(W);
   }
 
-  /* 2. A recording on a new song; "+ Another quick song"; the recording refused; a request's title; escaping */
+  /* 2. A recording on a new song; "+ Another song"; the recording refused; a request's title; escaping */
   {
     const W = await world(root);
     const id1 = await newSong(W, 'First Made Up', '', CHART);
@@ -281,7 +285,7 @@ async function runCases(root){
     /* a song request's title */
     W.run("teacherView = 'songrequests'");
     W.run("tqsStartFromRequest('  A Made Up Request  ')"); await settle(W.C);
-    ok(W.run('teacherView') === 'songbuilder' && W.run('tqs.title') === 'A Made Up Request' && W.run('tqs.artist') === '' && W.run('sbSel') === W.run('tqs.id'), 'a song request\'s "Quick song": the Song builder on a new quick song with the title filled in');
+    ok(W.run('teacherView') === 'songbuilder' && W.run('tqs.title') === 'A Made Up Request' && W.run('tqs.artist') === '' && W.run('sbSel') === W.run('tqs.id'), 'a song request\'s "Make the song": the Song builder\'s New song page with the title filled in');
     {
       const n0 = W.C.box.confirms.length;
       W.run("setTeacherView('songs')");
@@ -1022,9 +1026,13 @@ async function runCases(root){
      guessed by listening with no chart (tools/quick-song-drop-guess-cases.mjs says what each case proves). */
   await dropGuessCases({ root, world, settle, click, type, pick, ok, done, fileOf, SRC, SRC_SEC, LEVELLED, sha, music, MUSIC_TRUTH: TRUTH('A'), near, listened, publish, fakePdfjs, pdfFile, words });
 
+  /* 18. Auto practice card stage B (2026-12-11): the Practice card switch (tools/quick-song-card-cases.mjs says what
+     each case proves; its songDrafts/{id} writes are the builder's draft the card is made from). */
+  await cardCases({ root, world, settle, click, type, pick, ok, done, fileOf, sha, upload, publish, listened });
+
   /* Over every write of every case: only the allowed paths, never the reserved id. */
   const bad = allWrites.filter(w => !ALLOWED(w.path)).map(w => w.path), rsv = allWrites.filter(w => /no-recording/.test(w.path));
-  ok(!bad.length && allWrites.length > 0, `every write (${allWrites.length}) is on builtSongs/, builtSongsMeta/list, songFiles/ or songFilesUsage/${bad.length ? ': ✗ ' + bad.slice(0, 3).join(', ') : ''}`);
+  ok(!bad.length && allWrites.length > 0, `every write (${allWrites.length}) is on builtSongs/, builtSongsMeta/list, songDrafts/ (the practice card's draft), songFiles/ or songFilesUsage/${bad.length ? ': ✗ ' + bad.slice(0, 3).join(', ') : ''}`);
   ok(!rsv.length, `the reserved no-recording id: never written or deleted (${rsv.length} writes name it)`);
   return out;
 }
@@ -1081,6 +1089,8 @@ async function main(){
       ...LYRICS_BREAKS,
       /* 2026-12-10: the drop, cuss words, the free guess (tools/quick-song-drop-guess-cases.mjs) */
       ...DROP_GUESS_BREAKS,
+      /* 2026-12-11: the Practice card switch (tools/quick-song-card-cases.mjs) */
+      ...CARD_BREAKS,
     ];
     const only = args.includes('--only') ? args[args.indexOf('--only') + 1] || '' : null;
     const sh = args.includes('--shard') ? /^(\d+)\/(\d+)$/.exec(args[args.indexOf('--shard') + 1] || '') : null;
