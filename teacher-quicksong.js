@@ -186,7 +186,7 @@ function tqsWhy(doc){
   const a = doc.audio, rec = !qsIsNoRec(a);
   if(rec && typeof SONG_FILES !== 'undefined' && Object.prototype.hasOwnProperty.call(SONG_FILES, a.id)) put('rec', `The recording's id ${a.id} is on the site's list of song files: pick the mp3 again.`);
   if(rec && sbPublished) for(const [oid, o] of sbPublished) if(oid !== tqs.id && o.doc && !teacherQsNoRec(o.doc) && o.doc.audio && o.doc.audio.id === a.id && o.doc.audio.sha256 !== a.sha256){ put('rec', `The recording's id ${a.id} is already ${oid}'s, with other bytes: pick the mp3 again.`); break; }
-  if(Array.isArray(window.CLASS_ACTIVITIES) && window.CLASS_ACTIVITIES.some(x => x && x.id === tqs.id && !(typeof bsApplied !== 'undefined' && bsApplied.has(tqs.id)))) put('general', `The id ${tqs.id} is already a song in the site's code: start another quick song.`);
+  if(Array.isArray(window.CLASS_ACTIVITIES) && window.CLASS_ACTIVITIES.some(x => x && x.id === tqs.id && !(typeof bsApplied !== 'undefined' && bsApplied.has(tqs.id)))) put('general', `The id ${tqs.id} is already a song in the site's code: start another song.`);
   if(!tqs.listed && sbPublished && !sbPublished.has(tqs.id) && sbPublished.size >= BS_MAX_SONGS) put('general', `The Songs page list already holds ${BS_MAX_SONGS} built songs, the most it can.`);
   return out;
 }

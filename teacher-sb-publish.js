@@ -626,7 +626,7 @@ const SB_EXPORT_HINT = 'Two downloads: the song file (.json) and its levelled .m
 function sbQuickGuard(id){
   const p = sbPublished && sbPublished.get(id == null ? sbSel : id);
   if(!p || !teacherQsDoc(p.doc)) return false;
-  sbNote = 'This is a quick song (a chord sheet as text): the seven steps do not open it. Its own page does.';
+  sbNote = 'This is a chord sheet made on the New song page: the seven steps do not open it. That page does.';
   teacherSbPaint();
   return true;
 }

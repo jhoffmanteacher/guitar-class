@@ -1504,7 +1504,7 @@ function applyTeacherViewChrome(v){
   if(typeof teacherManagePaintSide==='function') teacherManagePaintSide();
 }
 function setTeacherView(v){
-  // A quick song with changes not published (teacher-quicksong.js, no draft store) asks before the Song builder is left.
+  // The New song page with changes not published (teacher-quicksong.js; only a practice card keeps a draft, written at Publish) asks before the Song builder is left.
   if(teacherView==='songbuilder' && v!=='songbuilder' && typeof tqsLeaveOk==='function' && !tqsLeaveOk()) return;
   // A jump to a unit that never got painted must not fire on a later visit.
   if(v!=='activities') activityListJump=null;
