@@ -902,9 +902,10 @@ function pcStart(root, si, rep, keepBuild, recPass){
   audio.addEventListener('error', () => pcAudioError(st, audio), { once: true });
   const begin = () => {
     if(pcState !== st) return;
-    try { audio.currentTime = snipTimeAtBars(st.win, L.sections[si].fromBar + fromRep * L.sections[si].bars - L.firstBar); } catch(e) {}
+    const pk = pcPickup(st, si);       // A SUNG PICKUP: the start is its first beat, not bar 1's line
+    try { audio.currentTime = pk ? pk.from : snipTimeAtBars(st.win, L.sections[si].fromBar + fromRep * L.sections[si].bars - L.firstBar); } catch(e) {}
     pcSparePark(st);                   // loads and parks during the count-in
-    pcCountIn(st, si);
+    pcCountIn(st, si, pk);
   };
   if(audio.readyState >= 1) begin();
   else audio.addEventListener('loadedmetadata', begin, { once: true });
@@ -939,7 +940,27 @@ function pcParkTwin(st){
    live-band beat map can be several per cent off that bar.
    chcBeatSec (app/drills-call.js) is the arithmetic Call the chord's own
    count-in already uses for its first bar. */
-function pcCountIn(st, si){
+/* A SUNG PICKUP. A track whose record sings before its bar 1 (tr.pickupBeats beats, the first at
+   tr.pickupAt, file seconds on the barTimes clock) plays those words on a start at the song's bar 1:
+   the count-in's bar, then the clicks of that bar's beats before the pickup ("1, 2, 3, 4, 1"), and
+   the band comes in on the pickup's first beat. Any other start (a later section, a later lap of the
+   first, a loop's next lap) begins on its own bar line, as before. The cursor waits on bar 1 (pcLocate
+   lights nothing before it). Returns { extra: clicks after the count-in's bar, at: the pickup's first
+   beat, from: where the file is started, PC_PICKUP_LEAD before it } or null. ca-89 (Jonathan,
+   2026-12-11: the first words were cut off after the count-in). */
+const PC_PICKUP_LEAD = 0.15;
+function pcPickup(st, si){
+  const tr = st.L.tr, S = st.L.sections[si];
+  if(!(tr.pickupBeats > 0) || typeof tr.pickupAt !== 'number' || !isFinite(tr.pickupAt)) return null;
+  if(S.fromBar + (st.fromRep || 0) * S.bars !== 1) return null;
+  const sub = clickSub(tr), extra = tr.beatsPerBar * sub - Math.round(tr.pickupBeats * sub);
+  if(!(extra >= 0)) return null;
+  const bar1 = Array.isArray(tr.barTimes) && tr.barTimes.length ? tr.barTimes[0] : tr.anchor;
+  const scale = (st.root.dataset.slow === '1' && tr.srcSlow) ? tr.trackBpm / tr.trackBpmSlow : 1;   // snippetWindow's clock
+  const at = snipTimeAtBars(st.win, 1 - st.L.firstBar) - (bar1 - tr.pickupAt) * scale;
+  return { extra, at, from: Math.max(0, at - PC_PICKUP_LEAD) };
+}
+function pcCountIn(st, si, pk){
   const ctx = getAudioCtx();
   try { ctx.resume(); } catch(e) {}
   const n = st.L.tr.beatsPerBar * clickSub(st.L.tr);   // six on a 6/8 track — see CLICK IN SIX
@@ -952,11 +973,14 @@ function pcCountIn(st, si){
      a section tap or a speed switch mid count-in leaves the rest still
      clicking (over the next count-in, at the old tempo). */
   st.clicks = [];
-  for(let k = 0; k < n; k++){
+  const total = n + (pk ? pk.extra : 0);   // A SUNG PICKUP: its bar's beats before the words click too
+  for(let k = 0; k < total; k++){
     st.clicks.push(pcClick(t0 + k * beat, true));
-    st.timers.push(setTimeout(() => { if(pcState === st) pcStatus(st.root, escHtml(t('ca.cardCountIn', {n: k + 1}))); }, (0.1 + k * beat) * 1000));
+    st.timers.push(setTimeout(() => { if(pcState === st) pcStatus(st.root, escHtml(t('ca.cardCountIn', {n: k % n + 1}))); }, (0.1 + k * beat) * 1000));
   }
-  st.timers.push(setTimeout(() => { if(pcState === st) pcGo(st, si); }, (0.1 + n * beat) * 1000));
+  // The file starts PC_PICKUP_LEAD before the pickup's first beat, so that beat lands where the next click would.
+  const early = pk ? (pk.at - pk.from) / pcRate(st.root) : 0;
+  st.timers.push(setTimeout(() => { if(pcState === st) pcGo(st, si); }, Math.max(0, 0.1 + total * beat - early) * 1000));
 }
 // +5 dB (10^(5/20)) on the in-song click of the play-along cards:
 // practice cards (pcScheduleClick) and snippet cards (snipScheduleClick), and
