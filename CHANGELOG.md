@@ -5,6 +5,12 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-11 — "Ain't No Sunshine" starts with its first words
+
+- **Playing "Ain't No Sunshine" from the top, you now hear "Ain't no sunshine when she's" after the count-in.** The
+  count-in is "1, 2, 3, 4, 1", then the record sings those words before the first chord. Before, the song started on
+  "gone" and the first words were cut off.
+
 ## 2026-12-11 — "Ella" with the words, and Lyrics/Chords first
 
 - **"Ella" by Junior H now has a Lyrics/Chords view**: the words with Em, Am and D over them, and a marker that moves

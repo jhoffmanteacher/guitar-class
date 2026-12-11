@@ -354,6 +354,16 @@ function checkBackingSnippets() {
     // window on that song out by a growing amount as it plays.
     if (!oneFile && Number(tr.trackBpmSlow) >= Number(tr.trackBpm))
       flag(`SNIPPET_TRACKS['${name}']: trackBpmSlow (${tr.trackBpmSlow}) must be below trackBpm (${tr.trackBpm}) — the Slow toggle is the slower file`);
+    /* A SUNG PICKUP (pcPickup, app/cards.js): words the record sings before bar 1. Both fields or neither; fewer
+       beats than a bar; the first beat inside the file and before bar 1, about pickupBeats beats before it. */
+    if (tr.pickupBeats !== undefined || tr.pickupAt !== undefined) {
+      const bar1 = Array.isArray(tr.barTimes) && tr.barTimes.length ? tr.barTimes[0] : tr.anchor;
+      const bpb = Number(tr.beatsPerBar), beat = (Array.isArray(tr.barTimes) && tr.barTimes.length > 1 ? tr.barTimes[1] - tr.barTimes[0] : bpb * 60 / tr.feltBpm) / bpb;
+      const pb = tr.pickupBeats, pa = tr.pickupAt;
+      if (!Number.isInteger(pb) || pb < 1 || pb >= bpb) flag(`SNIPPET_TRACKS['${name}'].pickupBeats: ${JSON.stringify(pb)} is not a whole number of beats from 1 to ${bpb - 1} — pcPickup would ignore the pickup`);
+      else if (typeof pa !== 'number' || !Number.isFinite(pa) || pa < 0 || pa >= bar1) flag(`SNIPPET_TRACKS['${name}'].pickupAt: ${JSON.stringify(pa)} is not a time in the file before bar 1 (${bar1} s)`);
+      else if (Math.abs((bar1 - pa) / beat - pb) > 0.25) flag(`SNIPPET_TRACKS['${name}']: the pickup at ${pa} s is ${((bar1 - pa) / beat).toFixed(2)} beats before bar 1, not ${pb} — the band would come in off the count-in's click`);
+    }
     if (!tr.anchorVerified) unverified++;
   }
 

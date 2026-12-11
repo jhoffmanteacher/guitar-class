@@ -1022,8 +1022,10 @@ const SNIPPET_TRACKS = {
      (Jonathan, 2026-12-10: "the dot is off ... take a listen to the bass"; the first map, from chroma per beat, put
      every bar line and chord one beat late). The bass, read note by note (pyin under 180 Hz, per eighth), plays
      A A E G in each "Am Em G" bar and walks C, D into every Em and G, G# back into Am on beat 4, so it changes root on
-     that beat 1. The three beats before bar 1 (0.60 to 2.99 s) are the sung pickup "Ain't no sunshine when she's"; the
-     card starts on "gone". Song map in these bars: verse 1 1-7, verse 2 8-15, bridge 16-23 (the "I know" bars),
+     that beat 1. The three beats before bar 1 (0.60, 1.40, 2.21 s on the beat map) are the sung pickup "Ain't no
+     sunshine when she's" (the file is silent before 0.55 s): pickupBeats / pickupAt (A SUNG PICKUP, app/cards.js), so a
+     start at bar 1 counts in "1, 2, 3, 4, 1" and the record comes in on those words (Jonathan, 2026-12-11: they were
+     cut off). The card's bar 1 is "gone". Song map in these bars: verse 1 1-7, verse 2 8-15, bridge 16-23 (the "I know" bars),
      verse 3 24-31, outro 32-38. Bar 38 (116.3 s) is the band's last Am, left to ring; the record's beats end there,
      so its far edge (the 39th entry) carries the last bars' beat on. */
   'aint-no-sunshine': {
@@ -1034,6 +1036,8 @@ const SNIPPET_TRACKS = {
     durationSec: 126.456,
     anchor: 3.019,
     anchorVerified: true,
+    pickupBeats: 3,
+    pickupAt: 0.600,
     barTimes: [
       3.019, 6.202, 9.412, 12.641, 15.799, 18.938, 22.120, 25.322, 28.499, 31.634,
       34.730, 37.810, 40.891, 43.966, 47.056, 50.133, 53.185, 56.197, 59.192, 62.177,

@@ -106,6 +106,13 @@
          only queued clicks and how many have anything else. With the
          Metronome off, no click but the count-in. Every click's peak gain is at least CLICK_FLOOR, and an in-song
          click at least CLICK_VS_COUNTIN of the count-in click of the same pitch.
+     R11b A SUNG PICKUP (2026-12-11, ca-89): a track whose record sings before its bar 1 says so (pickupBeats: how
+         many beats; pickupAt: the first one, in seconds of the record-tempo file, on the barTimes clock; the slow
+         file's time is that times R3's stretch). A start at the song's bar 1 (the first section's first lap) then
+         counts the bar, then the beats of the next bar before the pickup (4/4 with a 3-beat pickup: 4 + 1 clicks;
+         a count in 6/8 is three clicks a beat), all at bar 1's tempo; the file starts no later than the pickup's
+         first beat and at most PICKUP_LEAD_MAX before it, and that beat is heard one click-length after the last
+         click. Until bar 1 nothing is lit (the chart starts there). Any other start counts one bar as R11 says.
      R12 On a lyric sheet the mark is on the n-th chord name of the PDF, n counting the chord CHANGES of the
          chart from the top of the song, laps included (a rest is not a change; a section listed in
          card.sheetNamedAgain counts its first chord again on every lap). "This bar" lights the cell of the
@@ -845,6 +852,8 @@ const PAGE_SRC = String.raw`(() => {
             const end = V.t + op.max;
             while (V.t < end && !primary()){ await frame(op.dt); observe(); }
             if (!primary()) ev.timedOut = true;
+            /* R11b: a start with a sung pickup plays before the card's first bar; the walk's times count from bar 1. */
+            while (V.t < end && primary() && pcState && pcState.win && primary()._ct < pcState.win.edges[0] - 1e-6){ await frame(op.dt); observe(); }
           } else if (op.op === 'untilBefore'){
             /* Run until the element that is playing is op.lead real ms (within three frames) before a count of its file. */
             const end = V.t + op.max;
@@ -1225,6 +1234,14 @@ function tierOf(M, stop, guitar) {
 }
 /* Real milliseconds a stretch of the song takes at a setting. */
 function msFor(M, stop, fromBar0, toBar0) { const T = tierOf(M, stop, false); return (T.clock.time(toBar0) - T.clock.time(fromBar0)) / T.rate * 1000; }
+/* R11b: the pickup of a start, or null. T (a tierOf) gives `at`, the pickup's first beat in that file's seconds. */
+const PICKUP_LEAD_MAX = 0.2;
+function pickupOf(M, si, rep, T) {
+  const tr = M.tr, S = M.chart.secs[si];
+  if (!(tr.pickupBeats > 0) || typeof tr.pickupAt !== 'number' || S.fromBar + rep * S.bars !== 1) return null;
+  const bar1 = Array.isArray(tr.barTimes) && tr.barTimes.length ? tr.barTimes[0] : tr.anchor;
+  return { extra: M.meter.steps - tr.pickupBeats * M.meter.sub, at: T ? T.clock.time(0) - (bar1 - tr.pickupAt) * T.clock.scale : null };
+}
 function countInMs(M, stop) { const T = tierOf(M, stop, false), ch = M.chart; return 100 + (T.clock.time(ch.endBar - 1) - T.clock.time(ch.firstBar - 1)) / ch.totalBars / T.rate * 1000 + 200; }
 
 function planWalks(M) {
@@ -1620,6 +1637,7 @@ function judge(M, W, res) {
      first bar of the lap. A cursor that reads behind the decoder never reads back past it. passLap: the lap's first
      bar, also tried while a lap's two files overlap (the page may already be on the new one). */
   let passFrom = -Infinity, passLap = -Infinity;
+  let pickNow = null;   // R11b: the pickup of the pass playing now (until bar 1), or null
   /* What may be lit when file f is at time ct, playing at rate r (R9). */
   const expectAt = (f, ct, r, floor) => {
     const c = clk(f);
@@ -1689,6 +1707,7 @@ function judge(M, W, res) {
       const cs = e.state.counts;
       if (o.counts ? !(cs.cls && cs.cells > 0 && cs.shown === cs.cells) : (cs.cls || cs.shown > 0)) bad(`the Counts switch set ${o.counts ? 'on' : 'off'}: ${cs.shown} of the ${cs.cells} count cells of the TAB are on screen${cs.cls ? '' : ' (the TAB is not marked counts-on)'}`);
     }
+    if (o.start || o.stop) pickNow = null;
     if (o.start) { const S0 = ch.secs[o.start.si]; passFrom = S0.fromBar - 1 + o.start.rep * S0.bars; passLap = S0.fromBar - 1; phase = 'countin'; pendStart = { ...o.start, t: e.t }; pendLoopFrom = o.start.si; lastPlaceKey = null; order = -1; lastAud = null; silentFrom = null; starts.push({ t: e.t, stop: expStop, si: o.start.si, rep: o.start.rep, firstAud: null }); }
     else if (o.stop) { phase = 'stopped'; lastAud = null; silentFrom = null; }
     else if (o.sw && phase === 'play') { pendSwitch = { t: e.t, kind: o.sw, from: lastAud }; }
@@ -1742,9 +1761,12 @@ function judge(M, W, res) {
     if (phase === 'countin' && pendStart) {
       const S = ch.secs[pendStart.si], wantCt = T1.clock.time(S.fromBar - 1 + pendStart.rep * S.bars);
       const tolS = (W.kind === 'song' || W.coarse ? STEP_MS : FINE_MS) / 1000 + 0.002;
-      if (c1a < wantCt - 0.002 || c1a > wantCt + tolS) bad(`${at}: started ${(c1a - wantCt >= 0 ? '+' : '') + (c1a - wantCt).toFixed(3)} s from the first beat of ${S.label}${pendStart.rep ? ' lap ' + (pendStart.rep + 1) : ''}`);
+      const pk = pickupOf(M, pendStart.si, pendStart.rep, T1);
+      if (pk) { if (c1a < pk.at - PICKUP_LEAD_MAX - 0.002 || c1a > pk.at + tolS) bad(`${at}: started ${(c1a - pk.at >= 0 ? '+' : '') + (c1a - pk.at).toFixed(3)} s from the first beat of the sung pickup before ${S.label} (R11b: at most ${PICKUP_LEAD_MAX} s before it)`); }
+      else if (c1a < wantCt - 0.002 || c1a > wantCt + tolS) bad(`${at}: started ${(c1a - wantCt >= 0 ? '+' : '') + (c1a - wantCt).toFixed(3)} s from the first beat of ${S.label}${pendStart.rep ? ' lap ' + (pendStart.rep + 1) : ''}`);
+      pickNow = pk;
       const s = starts[starts.length - 1];
-      if (s) s.firstAud = t0;
+      if (s) { s.firstAud = t0; s.firstCt = c1a; s.firstRate = a1.rate; s.pickup = pk; }
       pendStart = null;
     }
     if (pendSwitch) {
@@ -1803,6 +1825,7 @@ function judge(M, W, res) {
            sheet's last chord name, R12); any other state fails (until 2026-11-17 the strip stepped one bar past,
            KNOWN sheetPastEnd). */
         const bar1 = T1.clock.bars(ct) + 1;
+        if (bar1 < ch.firstBar - 1e-6 && pickNow && ct >= pickNow.at - PICKUP_LEAD_MAX - 0.01) { if (!litEmpty(k)) bad(`${where}: a cell is lit during the sung pickup, before bar 1 (R11b)`); continue; }
         if (bar1 < ch.firstBar - 1e-6) { bad(`${where}: the file is playing ${((T1.clock.time(ch.firstBar - 1) - ct)).toFixed(3)} s before the card's first bar`); continue; }
         if (ch.sheet && bar1 < ch.endBar && T1.clock.bars(ct + lead0 * a1.rate) + 1 >= ch.endBar - 1e-9) {
           const [pill, names] = k.misc.split('~'), L = ch.secs[ch.secs.length - 1], lastTok = ch.tok[L.i][L.reps - 1][L.notes.length - 1];
@@ -1922,10 +1945,12 @@ function judge(M, W, res) {
     const S0 = ch.secs[s.si], b0 = S0.fromBar - 1 + s.rep * S0.bars;
     const beat = (T.clock.time(b0 + 1) - T.clock.time(b0)) / meter.steps / T.rate;
     stats.clicks += mine.length;
-    if (mine.length !== meter.steps) { bad(`${what}: ${mine.length} clicks, a bar of ${M.meterName} is counted in ${meter.steps}`); return; }
+    const pk = s.pickup, want = meter.steps + (pk ? pk.extra : 0);
+    if (mine.length !== want) { bad(`${what}: ${mine.length} clicks, a bar of ${M.meterName} is counted in ${meter.steps}${pk ? ` and the ${pk.extra} before the sung pickup (R11b)` : ''}`); return; }
+    const heard = pk ? s.firstAud / 1000 + (pk.at - s.firstCt) / s.firstRate : go.t / 1000;   // R11b: the pickup's first beat, heard (from the first place the walk read)
     const misfit = (b) => {
       for (let j = 1; j < mine.length; j++) if (!near(mine[j].at - mine[j - 1].at, b, 0.0015)) return `click ${j + 1} comes ${(mine[j].at - mine[j - 1].at).toFixed(4)} s after click ${j}`;
-      if (!near(go.t / 1000 - mine[mine.length - 1].at, b, 0.0015)) return `the song comes in ${(go.t / 1000 - mine[mine.length - 1].at).toFixed(4)} s after the last click`;
+      if (!near(heard - mine[mine.length - 1].at, b, 0.0015)) return `the ${pk ? "sung pickup's first beat is heard" : 'song comes in'} ${(heard - mine[mine.length - 1].at).toFixed(4)} s after the last click`;
       return '';
     };
     const off = misfit(beat);

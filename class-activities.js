@@ -12204,7 +12204,8 @@ window.CLASS_ACTIVITIES = [
      page, so not `wholeSong`). ONE file, like ca-88: the four stops are that file at 0.65 / 0.85 / 0.9 / 1. THE CHORDS:
      Jonathan's chart (a Chordario sheet), placed on the record by the bass, note by note (2026-12-10: the first build read chroma and ran a beat late); its sevenths (Am7, Em7, G7, Dm7) are
      played as Am, Em, G and Dm. Each sung line is two bars: "Am Am Am G | Am Am Em G" or "Am | Em", and each verse's
-     third line is "Dm | Am Am Em G". The sung pickup before bar 1 is not played. His chart has two more
+     third line is "Dm | Am Am Em G". The sung pickup before bar 1 ("Ain't no sunshine when she's") plays after the
+     count-in on a start from the top (pickupBeats / pickupAt on the track, A SUNG PICKUP in app/cards.js). His chart has two more
      "Anytime she goes away" lines than the record: the record plays three after verse 3, then stops on Am at bar 38 and
      lets it ring. Opens on Full chords; a Lyrics view of his chart retyped so the dot follows
      (private sheet bill-withers-aint-no-sunshine-lyrics-sheet). Full chords: open shapes; power chords: frets 3-9. */
