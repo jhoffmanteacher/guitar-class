@@ -427,7 +427,7 @@ function tqcBars(text, beat, feat, durationSec, opts){
   if(!sections.length) return fail('the chart\'s sections could not be placed');
   sections[0].from = 0;
   const outSecs = sections.map((x, i) => {
-    const s = read.sections[x.si], to = i + 1 < sections.length ? sections[i + 1].from : nBars, n = to - x.from;
+    const s = read.sections[x.si], to = i + 1 < sections.length ? sections[i + 1].from : nBars;
     let lyrics = null;
     if(s.lyrics && s.lyrics.some(l => l.text)){
       /* each line from the bar line nearest its first token, inside the section */
