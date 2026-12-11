@@ -31,8 +31,10 @@ function teacherSheetUses(){
     if(!c) return;
     const add = (url, own) => { if(typeof url !== 'string' || !sheetEditId(url)) return; if(!m.has(url)) m.set(url, []); m.get(url).push({ a, own }); };
     if(c.sheet) add(c.sheet, true);
+    if(c.sheet_full) add(c.sheet_full, true);   // its sheet in full chords (a power-chord card's Full chords switch, 2026-12-11)
     const lv = c.otherViews && c.otherViews.lyrics;
     if(lv && lv.sheet) add(lv.sheet, false);
+    if(lv && lv.sheet_full) add(lv.sheet_full, false);
   });
   return m;
 }

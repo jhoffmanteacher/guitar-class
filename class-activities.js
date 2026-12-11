@@ -12538,3 +12538,104 @@ window.CLASS_ACTIVITIES = [
     sections: sections(power, null, powerCaps)
   });
 })();
+
+/* FULL CHORDS ON THE POWER-CHORD SONG CARDS (Jonathan, 2026-12-11: "we should name full chords and not power chords";
+   "can we add a switch to the existing activities for full chords now?" — Semester 2 starts on open chords). Each card
+   below is written in power chords and keeps its data; `chordVersions.full` gives it the Full chords / Power chords
+   switch the other way round (FULL CHORDS beside caView, app/activities.js). It opens on Full chords; Power chords is
+   the card as it was. Same ids, checks, tick keys, sections and beats in both.
+   The full chords are the song's own (song-facts): Watchtower Am G F (F is the small F, xx3211, as on ca-62), "the cure"
+   Am C F Dm G, Luna F Am, Sweet Child D C G, A in the chorus, Em in the solos and outro, and E on its last chord (the
+   record's last bars, bars 178-183, sound G#, not G: a per-bar chroma read, 2026-12-11), and Seven Nation Army
+   Em G D C, A in its G – A part. A power chord on B (Seven Nation Army's riff, Sweet Child's first solo) is B7, the
+   open shape the course teaches (Module 4), not a B barre.
+   NOT HERE, on purpose: ca-37 (Arsenal Efectivo: its full chords are Bm and Bb barres, and Jonathan chose power chords),
+   ca-41 (Smells Like Teen Spirit: F Bb Ab Db, all barres), ca-42 (Vuelve a la Vida: Bb, Eb and Gm barres), ca-40
+   (teacher-only, a power-chord teaching card; ca-29 is its song with the switch), and the strum-pattern cards ca-46,
+   ca-52, ca-53, ca-55 (Unit 4 has their open-chord versions, ca-65 and ca-69). */
+(function(){
+  const list = window.CLASS_ACTIVITIES;
+  const find = id => list.find(a => a.id === id);
+  const S = {   // the open shapes the cards already use (ca-60, ca-62, ca-63 ...), and B7
+    Am: { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64] },
+    A:  { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64] },
+    B7: { frets: [['A', 2], ['D', 1], ['G', 2], ['B', 0], ['e', 2]], note: 'B7', midi: [47, 51, 57, 59, 66] },
+    C:  { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], note: 'C', midi: [48, 52, 55, 60, 64] },
+    D:  { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66] },
+    Dm: { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 1]], note: 'Dm', midi: [50, 57, 62, 65] },
+    E:  { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 1], ['B', 0], ['e', 0]], note: 'E', midi: [40, 47, 52, 56, 59, 64] },
+    Em: { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64] },
+    F:  { frets: [['D', 3], ['G', 2], ['B', 1], ['e', 1]], note: 'F', midi: [53, 57, 60, 65] },
+    G:  { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67] }
+  };
+  const WATCHTOWER = { A5: S.Am, G5: S.G, F5: S.F };
+  const CURE = { A5: S.Am, C5: S.C, F5: S.F, D5: S.Dm, G5: S.G };
+  const SEVEN = { E5: S.Em, G5: S.G, D5: S.D, C5: S.C, B5: S.B7, A5: S.A };
+  const LUNA = { F5: S.F, A5: S.Am };
+  const SWEET = { D5: S.D, C5: S.C, G5: S.G, A5: S.A, E5: S.Em, B5: S.B7 };
+  const WHOLE = { caption_full: 'The whole song in full chords', caption_full_es: 'La canción completa con acordes completos' };
+  const SHEET_INTRO = { intro_full: 'Play the whole song in full chords from the chord sheet, following the dot.',
+    intro_full_es: 'Toca la canción completa con acordes completos desde la hoja de acordes, siguiendo el punto.' };
+  const give = (id, full, fields, card, alt) => {
+    const a = find(id);
+    if(!a) return;
+    a.chordVersions = alt ? { full, fullAlt: alt } : { full };
+    Object.assign(a, fields || {});
+    if(card) Object.assign(a.card, card);
+    return a;
+  };
+  // The whole-song cards: title, intro and caption say full chords; the Tab view's caption too.
+  const whole = (id, full, song, names, names_es, cardExtra, alt) => {
+    const a = give(id, full, {
+      title_full: song + ' — The Whole Song in Full Chords', title_full_es: song + ' — Toda con acordes completos',
+      intro_full: 'Play the whole song in full chords: ' + names + '.', intro_full_es: 'Toca la canción completa con acordes completos: ' + names_es + '.'
+    }, { ...WHOLE, ...(cardExtra || {}) }, alt);
+    if(a && a.card.otherViews && a.card.otherViews.tab) Object.assign(a.card.otherViews.tab, WHOLE);
+    return a;
+  };
+  whole('ca-29', WATCHTOWER, 'All Along the Watchtower', 'Am, G and F', 'Am, G y F');
+  whole('ca-30', CURE, '"the cure"', 'Am, C, F, Dm and G', 'Am, C, F, Dm y G');
+  whole('ca-31', SEVEN, 'Seven Nation Army', 'Em, G, D, C, B7 and A', 'Em, G, D, C, B7 y A',
+    { caption_full: 'The whole song in full chords · the riff and G – A', caption_full_es: 'La canción completa con acordes completos · el riff y G – A' });
+  whole('ca-32', LUNA, '"Luna"', 'F and Am', 'F y Am');
+  whole('ca-33', SWEET, 'Sweet Child O\' Mine', 'D, C, G, A, Em, B7 and E', 'D, C, G, A, Em, B7 y E', null, { E: S.E });
+  /* Sweet Child's last chord is E, not Em: the notes after the Ending's last A5 (ca-45 and ca-54 share these sections). */
+  const sc = find('ca-33');
+  const end = sc && sc.card.sections.find(s => s.label === 'Ending');
+  if(end){
+    const lastA = end.notes.map(n => n.note).lastIndexOf('A5');
+    end.notes.forEach((n, i) => { if(i > lastA && n.note === 'E5') n.fullAs = 'E'; });
+    end.caption_full = 'Ending — Em G A, then G and A in one bar, then E to the end';
+    end.caption_full_es = 'Cierre — Em G A, luego G y A en un compás, y E hasta el final';
+  }
+  // Neil Young's recording of ca-29 (built above): its captions say full chords too; its notes are renamed by the same map.
+  const w = find('ca-29'), neil = w && w.recordingVersions && w.recordingVersions.neil && w.recordingVersions.neil.card;
+  if(neil){
+    const nc = { caption_full: 'The whole song in full chords · strum down on each number, up on each + · the chords change where Neil Young changes them',
+      caption_full_es: 'La canción completa con acordes completos · rasguea hacia abajo en cada número y hacia arriba en cada + · los acordes cambian donde Neil Young los cambia' };
+    Object.assign(neil, nc);
+    if(neil.otherViews && neil.otherViews.tab) Object.assign(neil.otherViews.tab, nc);
+  }
+  // The lyric-sheet cards and the speed ladder play the same sections (shared above), so the same maps.
+  give('ca-38', WATCHTOWER, SHEET_INTRO);
+  give('ca-44', CURE, SHEET_INTRO);
+  give('ca-45', SWEET, SHEET_INTRO, null, { E: S.E });
+  give('ca-54', SWEET, null, null, { E: S.E });
+  /* The lyric sheets in full chords: the same sheet as words and chord lines, every power chord renamed (Sweet Child's
+     last name E), typed as a TEXT sheet and made into a pdf by the site's own sheetTextPdf (app/sheet-text.js), so it is
+     one column of Courier, the console's typed-sheet look. Same number of names in the same order as the power sheet, so
+     sheetChords and sheetNamedAgain hold in both (checks.mjs 1er, tools/sheet-align-test.mjs). */
+  const FULL_SHEET = {
+    'sheets/all-along-the-watchtower.pdf': 'sheets/all-along-the-watchtower-full-chords.pdf',
+    'sheets/the-cure.pdf': 'sheets/the-cure-full-chords.pdf',
+    'sheets/sweet-child-o-mine.pdf': 'sheets/sweet-child-o-mine-full-chords.pdf',
+    'sheets/sweet-child-o-mine-verse-chorus.pdf': 'sheets/sweet-child-o-mine-verse-chorus-full-chords.pdf'
+  };
+  const fullSheet = c => { if(c && FULL_SHEET[c.sheet]){ c.sheet_full = FULL_SHEET[c.sheet]; if(c.sheetColumns !== 1) c.sheetColumns_full = 1; } };
+  ['ca-38', 'ca-44', 'ca-45', 'ca-54'].forEach(id => { const a = find(id); if(a) fullSheet(a.card); });
+  ['ca-29', 'ca-30', 'ca-33'].forEach(id => { const a = find(id); if(a && a.card.otherViews) fullSheet(a.card.otherViews.lyrics); });
+  give('ca-58', WATCHTOWER, {
+    intro_full: 'Strum the Watchtower chords with the band: down, down on Am and F, then up-down-up on G.',
+    intro_full_es: 'Rasguea los acordes de Watchtower con la banda: abajo-abajo en Am y F, arriba-abajo-arriba en G.'
+  });
+})();

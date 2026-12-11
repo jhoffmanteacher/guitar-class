@@ -1759,7 +1759,9 @@ async function checkMemoryFade(ctx, i18nTable) {
   /* The test copy: ca-54 without the ladder, with card.fade (four times through), in the list while the check runs. */
   run(`(() => { const L = window.CLASS_ACTIVITIES.find(a => a.id === 'ca-54'); const c = Object.assign({}, L.card, { fade: { passes: 4 } });
     for (const k of ['fadeClimb', 'rounds', 'startStop', 'slowestRate', 'buildLaps', 'recordCompare']) delete c[k];
-    window.__fmTest = Object.assign({}, L, { id: 'ca-fm-test', title: 'test', card: c }); window.CLASS_ACTIVITIES.push(window.__fmTest); })()`);
+    window.__fmTest = Object.assign({}, L, { id: 'ca-fm-test', title: 'test', card: c }); window.CLASS_ACTIVITIES.push(window.__fmTest);
+    /* Pinned on the card's own power chords (ca-54 opens on Full chords since 2026-12-11; the fade is the same in both). */
+    caChordModes['ca-fm-test'] = 'power'; caChordModes['ca-54'] = 'power'; })()`);
   const card = run('window.__fmTest');
   const own = ['Verse 1', 'Chorus 1'].map(l => host.card.sections.find(x => x.label === l)), S = card.card.sections || [];
   is(S.length === 2 && own.every((v, i) => v && S[i] && S[i].notes === v.notes && S[i].fromBar === v.fromBar && S[i].bars === v.bars && S[i].reps === v.reps && S[i].label === v.label), 'the test copy plays ca-33\'s Verse 1 then Chorus 1: the same notes arrays, fromBar, bars, reps and labels');
@@ -1889,7 +1891,7 @@ async function checkMemoryFade(ctx, i18nTable) {
     is(rendered === 4 && counts0 > 0 && beats0 > 0, `rendered ${rendered} of 4 fade cards, ${beats0} beat cells, ${counts0} count cells`);
     is((doc.selectorProblems || []).length === 0, `sim-dom could not read a selector: ${(doc.selectorProblems || []).join(', ')}`);
   } catch (e) { flag('running the fade threw: ' + (e && e.stack || e)); }
-  finally { run('setLang(' + JSON.stringify(saveLang) + ')'); run('pcState = null'); run('window.CLASS_ACTIVITIES = window.CLASS_ACTIVITIES.filter(a => a.id !== "ca-fm-test"); delete window.__fmTest'); for (const k of ['__fmCard', '__fmRoot', '__fmSt', '__fmLog', '__fmOther', '__fmORoot', '__fmOSt', '__fmLad', '__fmLRoot', '__fmLSt']) delete ctx[k]; }
+  finally { run('setLang(' + JSON.stringify(saveLang) + ')'); run('pcState = null'); run('window.CLASS_ACTIVITIES = window.CLASS_ACTIVITIES.filter(a => a.id !== "ca-fm-test"); delete window.__fmTest; delete caChordModes["ca-fm-test"]; delete caChordModes["ca-54"]'); for (const k of ['__fmCard', '__fmRoot', '__fmSt', '__fmLog', '__fmOther', '__fmORoot', '__fmOSt', '__fmLad', '__fmLRoot', '__fmLSt']) delete ctx[k]; }
   // A page without app/fade.js (a failed load) still draws ca-54 with no fade bar: every hook is guarded.
   try {
     const P = appPage(ROOT, { without: ['app/fade.js'] });

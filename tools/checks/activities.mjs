@@ -167,22 +167,54 @@ function validateClassActivities() {
         if (!v || typeof v !== 'object') return;
         for (const k of Object.keys(v)) {
           if (path === '' && (k === 'chordVersions' || k === 'keyVersions')) continue;
-          const m = /^(.+)_power(_es)?$/.exec(k);
-          if (m) pw.push({ path, obj: v, base: m[1], es: !!m[2], k });
+          const m = /^(.+)_(power|full)(_es)?$/.exec(k);
+          if (m) pw.push({ path, obj: v, base: m[1], ver: m[2], es: !!m[3], k });
           walk(v[k], `${path}.${k}`);
         }
       })(a, '');
       if ('chordVersions' in a) {
-        const map = a.chordVersions && a.chordVersions.power;
-        const extra = a.chordVersions && Object.keys(a.chordVersions).filter(k => k !== 'power');
-        if (!map || typeof map !== 'object' || !Object.keys(map).length) { err(`${where}: chordVersions needs a non-empty "power" map ({ <chord>: { frets, note, midi } })`); TALLY.problems++; }
+        /* Either direction (FULL CHORDS beside caView, 2026-12-11): `power` on a card written in full chords, or `full`
+           (+ `fullAlt`, the shapes a note picks with fullAs) on a card written in power chords — never both, and never
+           `full` with key versions (caView renames through one map). A `full` map is keyed by the power chords the card
+           plays and each shape is a full chord on that root: its lowest note is the root, its name starts with it. */
+        const cv = a.chordVersions || {};
+        const dir = cv.power ? 'power' : cv.full ? 'full' : null;
+        const extra = Object.keys(cv).filter(k => dir === 'full' ? !['full', 'fullAlt'].includes(k) : k !== 'power');
+        const PCN = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+        const rootOf = nm => { const m = /^([A-G])([#b♯♭]?)/.exec(String(nm || '')); return m ? (PCN[m[1]] + ({ '#': 1, '♯': 1, b: 11, '♭': 11 }[m[2]] || 0)) % 12 : null; };
+        const shapeOk = (label, c) => {
+          if (!c || !Array.isArray(c.frets)) { err(`${where}: ${label} needs frets / note / midi`); TALLY.problems++; return false; }
+          caChordProblems(c).forEach(p => { err(`${where}: ${label}: ${p}`); TALLY.problems++; });
+          if (!hasVal(c.note)) { err(`${where}: ${label} is missing "note"`); TALLY.problems++; return false; }
+          return true;
+        };
+        const map = dir && cv[dir];
+        if (!map || typeof map !== 'object' || !Object.keys(map).length) { err(`${where}: chordVersions needs a non-empty "power" map ({ <chord>: { frets, note, midi } }), or a "full" map on a power-chord card`); TALLY.problems++; }
         else Object.entries(map).forEach(([name, c]) => {
-          if (!c || !Array.isArray(c.frets)) { err(`${where}: chordVersions.power['${name}'] needs frets / note / midi`); TALLY.problems++; return; }
-          caChordProblems(c).forEach(p => { err(`${where}: chordVersions.power['${name}']: ${p}`); TALLY.problems++; });
-          if (!hasVal(c.note)) { err(`${where}: chordVersions.power['${name}'] is missing "note"`); TALLY.problems++; }
+          if (!shapeOk(`chordVersions.${dir}['${name}']`, c) || dir !== 'full') return;
+          const lo = Array.isArray(c.midi) && c.midi.length ? Math.min(...c.midi) % 12 : null;
+          if (!/^[A-G][#b]?5$/.test(name)) { err(`${where}: chordVersions.full['${name}'] — a full map is keyed by the power chords the card plays (A5, D5 ...)`); TALLY.problems++; }
+          else if (rootOf(c.note) !== rootOf(name) || lo !== rootOf(name)) { err(`${where}: chordVersions.full['${name}'] is ${c.note} with its lowest note on another root — a full chord for ${name} is built on ${name.replace(/5$/, '')}`); TALLY.problems++; }
         });
-        if (extra && extra.length) { err(`${where}: chordVersions has ${extra.join(', ')} — the only version is "power"`); TALLY.problems++; }
-      } else if (pw.length) { err(`${where}: has ${pw[0].k} but no chordVersions — the power text would never show`); TALLY.problems++; }
+        if (dir === 'full') {
+          const alt = cv.fullAlt || {};
+          if ('fullAlt' in cv && (typeof alt !== 'object' || !Object.keys(alt).length)) { err(`${where}: chordVersions.fullAlt must be a non-empty map ({ <name>: { frets, note, midi } }) or left out`); TALLY.problems++; }
+          Object.entries(alt).forEach(([name, c]) => { if (shapeOk(`chordVersions.fullAlt['${name}']`, c) && c.note !== name) { err(`${where}: chordVersions.fullAlt['${name}'] is named ${c.note} — the key is the name it shows`); TALLY.problems++; } });
+          if ('keyVersions' in a) { err(`${where}: chordVersions.full with keyVersions — caView renames through one map`); TALLY.problems++; }
+          // Every note that plays a power chord has a full shape, and every fullAs names a fullAlt shape on the same root.
+          (function notes(v) {
+            if (Array.isArray(v)) { v.forEach(notes); return; }
+            if (!v || typeof v !== 'object' || v === a.chordVersions) return;
+            if (Array.isArray(v.frets) && /^[A-G][#b]?5$/.test(String(v.note || '')) && map && !map[v.note]) { err(`${where}: plays ${v.note} but chordVersions.full has no shape for it — it would stay a power chord in Full`); TALLY.problems++; }
+            if ('fullAs' in v && (!alt[v.fullAs] || rootOf(v.fullAs) !== rootOf(v.note))) { err(`${where}: a ${v.note} note has fullAs '${v.fullAs}', which is not a chordVersions.fullAlt shape on its root`); TALLY.problems++; }
+            Object.values(v).forEach(notes);
+          })(a);
+        }
+        if (cv.power && cv.full) { err(`${where}: chordVersions has both "power" and "full" — a card is written in one kind of chord and maps to the other`); TALLY.problems++; }
+        else if (extra.length) { err(`${where}: chordVersions has ${extra.join(', ')} — the versions are "power" (on a full-chord card) or "full" and "fullAlt" (on a power-chord card)`); TALLY.problems++; }
+        const wrong = pw.filter(f => f.ver !== dir);
+        if (dir && wrong.length) { err(`${where}: has ${wrong[0].k} but its switch shows ${dir} chords — the ${wrong[0].ver} text would never show`); TALLY.problems++; }
+      } else if (pw.length) { err(`${where}: has ${pw[0].k} but no chordVersions — the ${pw[0].ver} text would never show`); TALLY.problems++; }
       if ('chordStart' in a) {
         if (a.chordStart !== 'power' && a.chordStart !== 'full') { err(`${where}: chordStart "${a.chordStart}" — 'power' or 'full' (or leave it off for full)`); TALLY.problems++; }
         else if (!('chordVersions' in a)) { err(`${where}: chordStart without chordVersions — there is no other version to start on`); TALLY.problems++; }
@@ -284,7 +316,14 @@ function validateClassActivities() {
         }
       }
       for (const f of pw) {
-        const twin = f.es ? `${f.base}_power` : `${f.base}_power_es`;
+        // A sheet and its column count are files and numbers, not words: no Spanish twin, and the file must be in the repo.
+        if (f.ver === 'full' && (f.base === 'sheet' || f.base === 'sheetColumns') && !f.es) {
+          if (f.base === 'sheet' && !(typeof f.obj[f.k] === 'string' && /^sheets\/[^/]+\.pdf$/.test(f.obj[f.k]) && existsSync(join(ROOT, f.obj[f.k])))) { err(`${where}${f.path}: ${f.k} "${f.obj[f.k]}" must be a PDF in sheets/ that is in the repo`); TALLY.problems++; }
+          if (f.base === 'sheet' && !hasVal(f.obj.sheet)) { err(`${where}${f.path}: ${f.k} without a sheet — there is no sheet for it to replace`); TALLY.problems++; }
+          if (f.base === 'sheetColumns' && ![1, 2].includes(f.obj[f.k])) { err(`${where}${f.path}: ${f.k} must be 1 or 2`); TALLY.problems++; }
+          continue;
+        }
+        const twin = f.es ? `${f.base}_${f.ver}` : `${f.base}_${f.ver}_es`;
         if (!hasVal(f.obj[twin])) { err(`${where}${f.path}: ${f.k} has no ${twin} — write both, or the switch shows the other version's words in one language`); TALLY.problems++; }
       }
     }

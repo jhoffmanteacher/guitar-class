@@ -1084,7 +1084,24 @@ let caChordModes = (() => {
   try { const v = JSON.parse(localStorage.getItem(CA_CHORD_MODES_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; }
   catch(e) { return {}; }
 })();
-function caHasChordVersions(a){ return !!(a && a.chordVersions && a.chordVersions.power && typeof a.chordVersions.power === 'object'); }
+/* FULL CHORDS ON A POWER-CHORD CARD (Jonathan, 2026-12-11: "we should name full chords and not power chords"; "can we
+   add a switch to the existing activities for full chords now?"). The other direction of the same switch: a card WRITTEN
+   in power chords (the Semester 1 whole-song cards, ca-29 to ca-33 and their sheets) opts in with
+     chordVersions: { full: { <power chord>: { frets, note, midi } },     // A5 -> the Am shape, named 'Am'
+                      fullAlt: { <name>: { frets, note, midi } } }        // optional: a shape a note picks by name
+   and opens on Full chords (chordStart: 'power' would open it on its own power chords). In Full every chord note the
+   `full` map names becomes the full shape, keeping its beats; a note that carries `fullAs: '<name>'` becomes
+   fullAlt[name] instead (Sweet Child's last E is E, the solo's E5 is Em); every power-chord NAME in a string ("Verse 1
+   — D5 C5 G5", "[A5]") is renamed by the same map; and any field with a `_full` twin (title_full, caption_full_es...)
+   replaces the base field. In Power the card is itself. Ids, checks, tick keys and beats never move (the Full / Power
+   contract above); checks.mjs 1d checks the maps and the `_full` pairs, 1er every view in both modes. */
+function caHasChordVersions(a){ const cv = a && a.chordVersions; return !!(cv && ((cv.power && typeof cv.power === 'object') || (cv.full && typeof cv.full === 'object'))); }
+// The map a chord mode lays over the card, or null when the mode is the card's own chords.
+function caChordMap(a, mode){
+  if(!caHasChordVersions(a)) return null;
+  const m = mode === 'power' ? a.chordVersions.power : a.chordVersions.full;
+  return m && typeof m === 'object' ? m : null;
+}
 function caChordMode(a){
   if(!caHasChordVersions(a)) return 'full';
   const m = caChordModes[a.id] || a.chordStart;
@@ -1162,35 +1179,39 @@ const caChordViews = new WeakMap();   // raw activity -> Map('<key>|<mode>' -> v
 function caView(a){
   if(!a || a.__chordView) return a;
   const power = caChordMode(a) === 'power';
+  const toFull = !power && !!caChordMap(a, 'full');   // a power-chord card shown in full chords (FULL CHORDS above)
   const k = caKeyMode(a);
   const kv = (k && k !== a.key) ? a.keyVersions[k] : null;
   const bass = caBassMode(a) === 'on';   // alternating bass — see BASS NOTES below
   const rec = caRecordingMode(a);
   const rv = (rec && rec !== a.recording) ? a.recordingVersions[rec] : null;
   const vw = typeof caCardViewPick === 'function' ? caCardViewPick(a) : null;   // Chords / Tab / Lyrics — CARD VIEWS, app/cards-views.js
-  if(!power && !kv && !bass && !rv && !vw) return a;
+  if(!power && !toFull && !kv && !bass && !rv && !vw) return a;
   const combo = (kv ? k : '') + '|' + (power ? 'power' : 'full') + (bass ? '|bass' : '') + (rv ? '|rec:' + rec : '') + (vw ? '|view:' + vw : '');
   let byCombo = caChordViews.get(a);
   if(!byCombo){ byCombo = new Map(); caChordViews.set(a, byCombo); }
   const hit = byCombo.get(combo);
   if(hit) return hit;
-  const map = kv ? ((power ? kv.power : kv.full) || {}) : (power ? a.chordVersions.power : {});
+  const map = kv ? ((power ? kv.power : kv.full) || {}) : (power ? (caChordMap(a, 'power') || {}) : toFull ? caChordMap(a, 'full') : {});
+  const alt = toFull && a.chordVersions.fullAlt && typeof a.chordVersions.fullAlt === 'object' ? a.chordVersions.fullAlt : {};
   const keys = Object.keys(map).sort((x, y) => y.length - x.length);
-  const re = keys.length ? new RegExp('\\[(' + keys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\]', 'g') : null;
+  const alts = keys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  /* "[A]" marks; on a power-chord card shown in full chords every power-chord NAME, bracketed or not ("Intro — D5 C5"):
+     a letter and a 5 standing alone is a chord name in every string these cards hold. */
+  const re = !keys.length ? null : toFull ? new RegExp('(^|[^A-Za-z0-9#♯♭])(' + alts + ')(?![A-Za-z0-9#♯♭])', 'g') : new RegExp('\\[(' + alts + ')\\]', 'g');
+  const twin = toFull ? /^(.+)_full(_es)?$/ : power ? /^(.+)_power(_es)?$/ : null;
   const walk = v => {
-    if(typeof v === 'string') return re ? v.replace(re, (m, k) => `[${map[k].note}]`) : v;
+    if(typeof v === 'string') return !re ? v : toFull ? v.replace(re, (m, pre, k) => pre + map[k].note) : v.replace(re, (m, k) => `[${map[k].note}]`);
     if(Array.isArray(v)) return v.map(walk);
     if(v && typeof v === 'object'){
       // The maps themselves are data, not content: never rename inside them.
       if(v === a.chordVersions || v === a.keyVersions || v === a.bassNotes || v === a.recordingVersions) return v;
-      if(Array.isArray(v.frets) && Object.prototype.hasOwnProperty.call(map, v.note)){
-        const c = map[v.note];
-        return { ...v, frets: c.frets.map(f => f.slice()), midi: c.midi.slice(), note: c.note };
-      }
+      const c = Array.isArray(v.frets) ? (toFull && v.fullAs && alt[v.fullAs]) || (Object.prototype.hasOwnProperty.call(map, v.note) ? map[v.note] : null) : null;
+      if(c) return { ...v, frets: c.frets.map(f => f.slice()), midi: c.midi.slice(), note: c.note };
       const out = {};
       Object.keys(v).forEach(k => { out[k] = walk(v[k]); });
-      if(power) Object.keys(v).forEach(k => {
-        const m = /^(.+)_power(_es)?$/.exec(k);
+      if(twin) Object.keys(v).forEach(k => {
+        const m = twin.exec(k);
         if(m) out[m[1] + (m[2] || '')] = out[k];
       });
       return out;
@@ -1199,8 +1220,11 @@ function caView(a){
   };
   const view = walk(a);
   if(kv && view.card) view.card = { ...view.card, track: kv.track };
-  if(rv && view.card) view.card = { ...view.card, ...rv.card, track: rv.track };   // the recording's own bars, form and rhythm
-  if(rv) ['title', 'title_es', 'intro', 'intro_es'].forEach(f => { if(rv[f]) view[f] = rv[f]; });   // its own name and blurb, where it has them (ca-40)
+  /* The recording's own bars, form and rhythm. In full chords they are renamed by the same walk first (ca-29's Neil
+     Young card is written in power chords too); with no chord map the walk hands them back unchanged. */
+  const rw = rv && toFull ? walk({ ...rv }) : rv;
+  if(rv && view.card) view.card = { ...view.card, ...rw.card, track: rv.track };
+  if(rv) ['title', 'title_es', 'intro', 'intro_es'].forEach(f => { if(rw[f]) view[f] = rw[f]; });   // its own name and blurb, where it has them (ca-40)
   if(bass && view.card) view.card = { ...view.card, __bass: a.bassNotes };
   if(vw && view.card) view.card = caCardViewCard(view.card, vw);   // the view's sections and how it draws them, the recording's own (CARD VIEWS, RECORDINGS); never with the key / chord / bass versions (1er)
   view.__chordView = true;

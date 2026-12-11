@@ -22,7 +22,8 @@
              first mismatch, false on it, null after
      pdf     (default; --no-cards skips) a made-up one-column sheet written here as a real pdf (Courier): the app's own
              pcSheetModel gives the chord names, their lines and the header / repeat marks the loose read needs
-     cards   (default; --no-cards skips) the four coded sheet cards (ca-38, ca-44, ca-45, ca-54; ca-56 was deleted 2026-12-01): their PDFs read through
+     cards   (default; --no-cards skips) the four coded sheet cards (ca-38, ca-44, ca-45, ca-54; ca-56 was deleted 2026-12-01), and each
+             one's full-chord sheet (sheet_full) against the card in Full, every name exactly its change's chord: their PDFs read through
              the vendored pdf.js in Node and the app's own pcSheetModel, then pcSheetAlign gives pcSheetMap's map
              exactly (tok and start, every note of every lap)
    --breaks  runs the made-up cases against broken copies of pcSheetAlign; each must turn at least one case red.
@@ -294,6 +295,28 @@ async function cardsCheck(){
       const same = r.ok && r.sameTok && r.sameStart && r.names === r.count;
       rows.push({ card: true, ok: same, line: `${id}: ${r.names} chord names, ${r.count} changes; loose read ${r.ok ? 'ok' : 'NOT ok: ' + r.why}; skipped ${r.skipped}, folded ${r.folded}, cycled ${r.cycled}; tok ${r.sameTok ? 'identical' : 'DIFFERENT'}, start ${r.sameStart ? 'identical' : 'DIFFERENT'}; marks: ${r.marks || 'none'}` });
     } catch (e) { rows.push({ card: true, ok: false, line: `${id}: threw ${String(e && e.message || e).slice(0, 200)}` }); }
+    /* Its sheet in full chords (card.sheet_full, the Full chords switch on a power-chord card, 2026-12-11): read the
+       same way, against the card in Full. Every name is EXACTLY the chord the card plays at that change (not only the
+       same root, as a power name on a full sheet would pass), one name per change as sheetChords says, and the loose
+       read gives pcSheetMap's map. */
+    try {
+      const f = await page.run(`(async () => {
+        const a = CLASS_ACTIVITIES.find(x => x.id === __id);
+        if(!a.card.sheet_full) return null;
+        caChordModes[a.id] = 'full';
+        try {
+          const v = caView(a), L = pcLayout(v);
+          const model = await pcSheetModel(v.card.sheet, v.card.sheetColumns);
+          const al = pcSheetAlign(L, model), m = pcSheetMap(L);
+          const off = model.toks.map((T, i) => m.start[i] && T.name === m.start[i].name ? null : i + 1 + ': sheet ' + T.name + ', card ' + (m.start[i] && m.start[i].name)).filter(Boolean);
+          return { sheet: v.card.sheet, names: model.toks.length, count: m.count, want: v.card.sheetChords, off, ok: al.ok, why: al.why, sameTok: JSON.stringify(al.tok) === JSON.stringify(m.tok), sameStart: JSON.stringify(al.start) === JSON.stringify(m.start) };
+        } finally { delete caChordModes[a.id]; }
+      })()`);
+      if (f) {
+        const same = f.names === f.count && f.count === f.want && !f.off.length && f.ok && f.sameTok && f.sameStart;
+        rows.push({ card: true, ok: same, line: `${id} in full chords (${f.sheet}): ${f.names} chord names, ${f.count} changes, sheetChords ${f.want}; ${f.off.length ? f.off.length + ' names differ from the card (' + f.off.slice(0, 3).join('; ') + ')' : 'every name the chord the card plays'}; loose read ${f.ok ? 'ok' : 'NOT ok: ' + f.why}; tok ${f.sameTok ? 'identical' : 'DIFFERENT'}, start ${f.sameStart ? 'identical' : 'DIFFERENT'}` });
+      }
+    } catch (e) { rows.push({ card: true, ok: false, line: `${id} in full chords: threw ${String(e && e.message || e).slice(0, 200)}` }); }
   }
   return { rows };
 }
