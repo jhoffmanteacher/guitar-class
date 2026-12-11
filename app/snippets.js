@@ -1014,28 +1014,31 @@ const SNIPPET_TRACKS = {
      (+4.05 dB, -12.55 LUFS), -1 dBFS ceiling, 192k CBR, 48 kHz, stereo, nothing trimmed or stretched (the levelling of
      tools/new-playalong.mjs --built). The listed bytes are the file as the project folder keeps it (a provenance tag
      in front of the same audio frames).
-     THE BEAT MAP. Counted in 4 at about 78 a minute (this map's average 78.37). The record DRIFTS (against a straight
-     grid the beat wanders up to 52 ms; playalong-measure.py says STOP for a grid), so it carries a BEAT MAP: librosa's
-     beat tracker on the whole mix (151 beats), each beat snapped to the nearest onset peak within 35 ms, then
-     smoothed by a robust straight-line fit over the nine beats around it; every 4th beat from the first is a downbeat; then the whole map moved 25 ms earlier, where
-     tools/beat-audit.py's two clear bands put the record against it (-28 / -22 ms before). Which beat is 1 came from the chords: every Dm starts on a multiple of four beats from it, and every "Am Em G" bar
-     has Em on beat 3 and G on beat 4 (chroma per beat). Bar 1 (0.600 s) is the first loud beat. Song map in these
-     bars: verse 1 1-8 (bar 1 is the sung pickup), verse 2 9-16, bridge 17-24 (the "I know" bars), verse 3 25-32,
-     outro 33-39. The band stops on Am on beat 4 of bar 38 (116.3 s) and lets it ring; bar 39 holds it. The record's
-     beats end there, so bar 39's start and its far edge (the 40th entry) carry the last bars' beat on. */
+     THE BEAT MAP. Counted in 4 at about 78 a minute. The record DRIFTS (against a straight grid the beat wanders up to
+     52 ms; playalong-measure.py says STOP for a grid), so it carries a BEAT MAP: librosa's beat tracker on the whole
+     mix (151 beats), each beat snapped to the nearest onset peak within 35 ms, then smoothed by a robust straight-line
+     fit over the nine beats around it; every 4th beat from the fourth (3.04 s) is a downbeat; then the whole map moved
+     25 ms earlier, where tools/beat-audit.py's bands put the record against it. WHICH BEAT IS 1 came from the BASS
+     (Jonathan, 2026-12-10: "the dot is off ... take a listen to the bass"; the first map, from chroma per beat, put
+     every bar line and chord one beat late). The bass, read note by note (pyin under 180 Hz, per eighth), plays
+     A A E G in each "Am Em G" bar and walks C, D into every Em and G, G# back into Am on beat 4, so it changes root on
+     that beat 1. The three beats before bar 1 (0.60 to 2.99 s) are the sung pickup "Ain't no sunshine when she's"; the
+     card starts on "gone". Song map in these bars: verse 1 1-7, verse 2 8-15, bridge 16-23 (the "I know" bars),
+     verse 3 24-31, outro 32-38. Bar 38 (116.3 s) is the band's last Am, left to ring; the record's beats end there,
+     so its far edge (the 39th entry) carries the last bars' beat on. */
   'aint-no-sunshine': {
     src:     'private:bill-withers-aint-no-sunshine-backing-am-78bpm-440hz-full',
     trackBpm: 78,
     feltBpm: 78,
     beatsPerBar: 4,
     durationSec: 126.456,
-    anchor: 0.600,
+    anchor: 3.019,
     anchorVerified: true,
     barTimes: [
-      0.600, 3.827, 7.029, 10.225, 13.433, 16.584, 19.734, 22.920, 26.124, 29.294,
-      32.416, 35.503, 38.580, 41.657, 44.738, 47.829, 50.900, 53.938, 56.949, 59.941,
-      62.922, 65.900, 68.872, 71.873, 74.874, 77.891, 80.902, 83.916, 86.923, 89.919,
-      92.924, 95.948, 98.960, 101.969, 104.977, 107.989, 110.997, 114.012, 117.026, 120.039,
+      3.019, 6.202, 9.412, 12.641, 15.799, 18.938, 22.120, 25.322, 28.499, 31.634,
+      34.730, 37.810, 40.891, 43.966, 47.056, 50.133, 53.185, 56.197, 59.192, 62.177,
+      65.159, 68.128, 71.122, 74.120, 77.139, 80.146, 83.163, 86.174, 89.173, 92.170,
+      95.191, 98.210, 101.218, 104.225, 107.237, 110.245, 113.258, 116.275, 119.289,
     ],
   },
 };
