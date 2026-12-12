@@ -5,6 +5,17 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-11 — Tuning Simulator: the pegs as you see them from your seat
+
+- **The peg in the Tuning Simulator is now a guitar headstock drawn the way you see it when you look down at your
+  guitar**: the headstock to the left, and the low E, A and D pegs facing up at you. The peg for the string you are
+  tuning is circled, and it turns as you press Tighten or Loosen: counterclockwise to tighten and raise the note,
+  clockwise to loosen and lower it.
+- The G, B and high e pegs are on the underside, so for those strings the picture shows the headstock from below.
+  Looking at the end of the peg, those pegs also tighten counterclockwise.
+- The line under the picture names the three pegs on that side, with the string you are tuning in bold (in Spanish
+  too).
+
 ## 2026-12-11 — Open chord steps: the chart and the directions side by side
 
 - **The chord-shape steps of the open-chord activities now show the chord chart with the directions right beside
