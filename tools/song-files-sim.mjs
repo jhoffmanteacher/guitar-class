@@ -64,7 +64,9 @@ function makeFirestore(){
       st.reads++; if (/\/pieces\//.test(path)) { st.pieceReads++; }
       await later(path);
       if (st.offline) throw err('unavailable');
-      if (st.deny) throw err('permission-denied');
+      if (st.deny || (st.denyCountRead && path.startsWith('songFilesUsage/'))) throw err('permission-denied');
+      // Only the month's count read fails, with this Firestore code (a guest's dropped connection at that read).
+      if (st.countReadErr && path.startsWith('songFilesUsage/')) throw err(st.countReadErr);
       // Firestore's own failure (a quota, a timeout, an internal error) on a piece read, every time.
       if (st.serverErr && /\/pieces\//.test(path)) throw err(st.serverErr);
       // A failure on this side (no Firestore code: a TypeError, an IndexedDB DOMException whose code is a number).
@@ -285,6 +287,71 @@ async function suite(src, quiet){
     out.api.songFileWaitThen(h5, 'private:jp', () => r5++);
     for (let i = 0; i < 20; i++) await tick();
     ok('host: a press with nobody signed in on the page shows the Journey sign-in line ("on the class site": the page has no sign-in button) in the box\'s own .sf-line, and never plays', h5.querySelector('sf-line').text === 'journey.sfSignIn' && r5 === 0 && sh5.fs.st.reads === 0, h5.querySelector('sf-line').text);
+  }
+
+  say('== a guest (the preview link, app/guest.js): downloads, reads the month\'s count and honours the limit, never raises it');
+  { /* On a Song Journey page (the host's user is anonymous) and on the class site (boot.js isGuestUser()). */
+    const shG = newShared(); putFile(shG.fs, 'jp', BIG);
+    const tabG = makeTab(src, shG, { win: { SONG_FILE_HOST: { user: () => ({ uid: 'g', isAnonymous: true }), db: () => shG.fs.db } }, noEnsureDb: true }); register(tabG, 'jp', BIG);
+    const urlG = await tabG.api.songFileLoad('jp');
+    ok('guest (Journey page, anonymous host user): the song loads, the month\'s count is read (5 reads: head, count, 3 pieces) and never raised (0 writes)', /^blob:/.test(urlG) && shG.fs.st.writes === 0 && usage(shG) === 0 && shG.fs.st.reads === 5, `${shG.fs.st.writes} writes, ${shG.fs.st.reads} reads`);
+    const shC = newShared(); putFile(shC.fs, 'jp', BIG);
+    const tabC = makeTab(src, shC); register(tabC, 'jp', BIG);
+    tabC.ctx.isGuestUser = () => true;
+    shC.fs.st.denyCount = true;
+    ok('guest (class site, isGuestUser()): the song loads even where a count WRITE would be refused, no write', /^blob:/.test(await tabC.api.songFileLoad('jp')) && shC.fs.st.writes === 0 && shC.fs.st.reads === 5, `${shC.fs.st.writes} writes, ${shC.fs.st.reads} reads`);
+    const shD = newShared(); putFile(shD.fs, 'jp', BIG);
+    const tabD = makeTab(src, shD); register(tabD, 'jp', BIG);
+    tabD.ctx.isGuestUser = () => false;
+    await tabD.api.songFileLoad('jp');
+    ok('not a guest (a student, or the dev bypass): the count is read and raised as before', shD.fs.st.writes === 1 && usage(shD) === cost && shD.fs.st.reads === 5, `${shD.fs.st.writes} writes, ${shD.fs.st.reads} reads`);
+    /* The month's limit: a guest stops exactly where a student does (R2-1). */
+    const L = 6 * 2 ** 30;
+    const guestAt = async start => {
+      const s = newShared(); putFile(s.fs, 'jp', BIG);
+      const tab = makeTab(src, s); register(tab, 'jp', BIG);
+      tab.ctx.isGuestUser = () => true;
+      s.fs.docs.set('songFilesUsage/' + tab.api.songFileMonth(), { bytes: start });
+      return { c: await code(tab.api.songFileLoad('jp')), s };
+    };
+    const gUnder = await guestAt(L - cost);
+    ok('guest exactly at the limit: allowed, and the count is NOT raised', gUnder.c === 'resolved' && usage(gUnder.s) === L - cost && gUnder.s.fs.st.writes === 0, gUnder.c + ' ' + usage(gUnder.s));
+    const gOver = await guestAt(L - cost + 1);
+    ok('guest one byte over the limit: limit, no piece read, nothing written', gOver.c === 'limit' && gOver.s.fs.st.pieceReads === 0 && gOver.s.fs.st.writes === 0 && usage(gOver.s) === L - cost + 1, gOver.c);
+    /* The rules let a guest read only the server's month (R3-1): a device date in another month has the count READ refused. */
+    const shH = newShared(); putFile(shH.fs, 'jp', BIG); shH.fs.st.denyCountRead = true;
+    const tabH = makeTab(src, shH); register(tabH, 'jp', BIG);
+    tabH.ctx.isGuestUser = () => true;
+    const cH = await code(tabH.api.songFileLoad('jp'));
+    ok('guest whose count read is refused (a device date in another month): the date line (clock), no piece read, nothing written', cH === 'clock' && shH.fs.st.pieceReads === 0 && shH.fs.st.writes === 0, `${cH} pieces ${shH.fs.st.pieceReads}`);
+    const shI = newShared(); putFile(shI.fs, 'jp', BIG); shI.fs.st.denyCountRead = true;
+    const tabI = makeTab(src, shI); register(tabI, 'jp', BIG);
+    tabI.ctx.isGuestUser = () => false;
+    const cI = await code(tabI.api.songFileLoad('jp'));
+    ok('control: a student whose count read is refused is not told "clock" (the date line is for a refused count write): denied', cI === 'denied' && shI.fs.st.pieceReads === 0, cI);
+    /* Only a REFUSED count read is a date line: a guest whose connection drops at that read is offline, not "clock". */
+    const shJ = newShared(); putFile(shJ.fs, 'jp', BIG); shJ.fs.st.countReadErr = 'unavailable';
+    const tabJ = makeTab(src, shJ); register(tabJ, 'jp', BIG);
+    tabJ.ctx.isGuestUser = () => true;
+    const cJ = await code(tabJ.api.songFileLoad('jp'));
+    ok('guest whose count read fails offline (unavailable): the offline line, not clock; no piece read, nothing written', cJ === 'offline' && shJ.fs.st.pieceReads === 0 && shJ.fs.st.writes === 0, `${cJ} pieces ${shJ.fs.st.pieceReads}`);
+    /* A guest's skipped count is not remembered as a count (R2-2): a student who signs in on the same page is counted. */
+    const shE = newShared(); putFile(shE.fs, 'jp', BIG);
+    const tabE = makeTab(src, shE); register(tabE, 'jp', BIG);
+    let guestNow = true; tabE.ctx.isGuestUser = () => guestNow;
+    shE.fs.st.dropAtPiece = 1;
+    const cE1 = await code(tabE.api.songFileLoad('jp'));
+    guestNow = false;
+    const cE2 = await code(tabE.api.songFileLoad('jp'));
+    ok('a guest\'s load that failed, then a student on the same page loads the song: the student IS counted', cE1 === 'offline' && cE2 === 'resolved' && usage(shE) === cost && shE.fs.st.writes === 1, `${cE1} ${cE2} usage ${usage(shE)}`);
+    const shF = newShared(); putFile(shF.fs, 'jp', BIG);
+    const tabF = makeTab(src, shF); register(tabF, 'jp', BIG);
+    let guestF = false; tabF.ctx.isGuestUser = () => guestF;
+    shF.fs.st.dropAtPiece = 1;
+    const cF1 = await code(tabF.api.songFileLoad('jp'));
+    guestF = true;
+    const cF2 = await code(tabF.api.songFileLoad('jp'));
+    ok('control: a student\'s failed load stays counted (the count only runs high); a guest\'s retry on the page adds nothing', cF1 === 'offline' && cF2 === 'resolved' && usage(shF) === cost && shF.fs.st.writes === 1, `${cF1} ${cF2} usage ${usage(shF)}`);
   }
 
   say('== a built song\'s audio (app/builtsongs.js hands its entries to songFilesSetBuilt)');
@@ -767,7 +834,16 @@ const BREAKS = [
   ['B2: a built entry wins over the list', "  if(Object.prototype.hasOwnProperty.call(SONG_FILES, id)) return SONG_FILES[id];\n  return Object.prototype", "  if(Object.prototype.hasOwnProperty.call(sfBuilt, id)) return sfBuilt[id];\n  return Object.prototype"],
   ['B3: a song taken off the list keeps its loaded copy', "    if(sfUrls.has(id) && (!now || now.sha256 !== was.sha256 || now.bytes !== was.bytes)){", "    if(sfUrls.has(id) && now && (now.sha256 !== was.sha256 || now.bytes !== was.bytes)){"],
   /* Review round 2 (2026-11-14): the reviewer's plants that the round-1 sim missed, and the round-2 fixes. */
-  ['PL1: marked counted before the count is written', "      await songFileCount(db, songFileCost(entry.bytes));\n      sfCounted.add(key);", "      sfCounted.add(key);\n      await songFileCount(db, songFileCost(entry.bytes));"],
+  ['G1: a guest counts like a student', "  if(sfIsGuest(songFileHost().user)) return null;\n", ''],
+  ['G5: a guest skips the read and the limit as well', "  const ref = db.collection('songFilesUsage').doc(songFileMonth());\n  let snap;", "  const ref = db.collection('songFilesUsage').doc(songFileMonth());\n  if(sfIsGuest(songFileHost().user)) return null;\n  let snap;"],
+  ['G6: a guest\'s skipped count is remembered as counted', "      if((await songFileCount(db, songFileCost(entry.bytes))) !== null) sfCounted.add(key);", "      await songFileCount(db, songFileCost(entry.bytes)); sfCounted.add(key);"],
+  ['G7: a guest\'s refused count read is let through as a free download', "  try { snap = await ref.get(); }\n  catch(e){ if(e && e.code === 'permission-denied' && sfIsGuest(songFileHost().user)) throw songFileErr('clock'); throw e; }", "  try { snap = await ref.get(); }\n  catch(e){ if(e && e.code === 'permission-denied' && sfIsGuest(songFileHost().user)) snap = { exists: false }; else throw e; }"],
+  ['G8: a refused count read is a clock line for a student too', "e.code === 'permission-denied' && sfIsGuest(songFileHost().user)) throw songFileErr('clock')", "e.code === 'permission-denied') throw songFileErr('clock')"],
+  ['G9: any failed count read of a guest is a clock line (offline too)', "e.code === 'permission-denied' && sfIsGuest(songFileHost().user)) throw songFileErr('clock')", "sfIsGuest(songFileHost().user)) throw songFileErr('clock')"],
+  ['G2: a Journey page never asks its host user whether it is a guest', "  return !!(user && user.isAnonymous === true);", "  return false;"],
+  ['G3: the class site never asks isGuestUser()', "  if(typeof isGuestUser === 'function') return isGuestUser();\n", ''],
+  ['G4: every signed-in user is a guest', "  return !!(user && user.isAnonymous === true);", "  return !!user;"],
+  ['PL1: marked counted before the count is written', "      if((await songFileCount(db, songFileCost(entry.bytes))) !== null) sfCounted.add(key);", "      sfCounted.add(key);\n      await songFileCount(db, songFileCost(entry.bytes));"],
   ['PC2: a failed wait leaves the button on Stop', "    if(!mine()) return;\n    end();\n    const code", "    if(!mine()) return;\n    sfWait = null;\n    const code"],
   ['PL4: an unfinished upload remembered as broken', "      throw songFileErr('missing', h ? 'the stored file is not the one on the list' : 'not uploaded');", "      { sfBroken.set(key, 'notready'); throw songFileErr('missing', h ? 'the stored file is not the one on the list' : 'not uploaded'); }"],
   ['m1: the broken-file memory checked before the device copy', "  let blob = await fromCopy();\n  if(blob) return blob;", "  if(sfBroken.has(key)) throw songFileErr('notready', 'x');\n  let blob = await fromCopy();\n  if(blob) return blob;"],

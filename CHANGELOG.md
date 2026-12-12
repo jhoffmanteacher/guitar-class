@@ -5,6 +5,16 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-12 — A guest link for visitors
+
+- **A guest link from your teacher opens a look-only view of the site.** You can open every module and look at the whole
+  course, and you see the class activities that are out today, with a bar at the top that says "Guest view. Nothing
+  you do here is saved." Nothing you tick, type or play is saved, and no student's work or name is shown.
+- **It ends by itself.** Guest view ends at the end of the day you opened it, or sooner when you press "Leave guest
+  view". After that, the site goes back to the normal sign-in screen.
+- **If the link does not open**, the page says so: "This guest link is not open" (it was turned off, it ended, or it was
+  copied wrong), or "No internet connection" or "The site did not answer", each with a "Try again" button.
+
 ## 2026-12-12 — Tuning: Module 1 points to the Tuning Simulator, and a new class activity
 
 - **Module 1, Set 2 has a new last step in the tuner section: "Practice: the Tuning Simulator."** It links to the

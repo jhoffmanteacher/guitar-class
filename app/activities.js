@@ -429,7 +429,7 @@ function caCleanTicks(raw){
    app/save.js): after a Delete they are old, and they stay put until then. */
 const CA_STEPS_LEGACY_KEY = 'caStepsToday';
 function caAdoptLocalTicks(){
-  if(!currentUser || progressLoadFailed || isDevBypassUser() || !progressDeviceLocalOk()) return;
+  if(!currentUser || progressLoadFailed || isLookOnlyUser() || !progressDeviceLocalOk()) return;
   try{
     const k = _uidKey(CA_STEPS_LEGACY_KEY);
     const saved = JSON.parse(localStorage.getItem(k) || 'null');

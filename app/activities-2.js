@@ -1216,7 +1216,7 @@ function caIsPinOnly(a){ return caPinReachable(a) && !caIsVisible(a); }
    ca.linkMissing. Like caIsPinOnly, a guest on the page only while it is the
    open card, and never read by caIsVisible, caBlockers or the dated list. */
 function caIsTeacherPeek(a){
-  if(!a || typeof isGatePreviewer !== 'function' || !isGatePreviewer()) return false;
+  if(!a || typeof isGatePreviewer !== 'function' || !isGatePreviewer() || isGuestUser()) return false;   // a guest sees released cards only, like a student
   return !caIsVisible(a) && !caIsPlayAlongOnly(a) && !caIsPinOnly(a);
 }
 /* Why students can't see it: the banner over a peeked card. Same order of

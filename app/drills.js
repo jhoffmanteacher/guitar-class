@@ -21,7 +21,7 @@ function savePracticeLog(){
   savePracticeLogLocal();   // offline/dev-bypass copy, always
   // Firestore write-through — but not for the dev-bypass user, whose uid the
   // Firestore rules reject (same guard pattern as bumpPracticeStreak).
-  if(currentUser && !isDevBypassUser()) queueSave('practiceLog');
+  if(currentUser && !isLookOnlyUser()) queueSave('practiceLog');
 }
 function repsToday(sid){
   const e = practiceLog[sid];
@@ -396,7 +396,7 @@ function sdSaveBest(c, n){
   // Firestore rejects the dev-bypass uid — session best above still counts.
   // Teacher mode is previewing a student's activity, not practising: the
   // session best above is enough, nothing is filed on the teacher's own doc.
-  if(!currentUser || (typeof isDevBypassUser === 'function' && isDevBypassUser())) return;
+  if(!currentUser || (typeof isLookOnlyUser === 'function' && isLookOnlyUser())) return;
   if(IS_TEACHER_MODE) return;
   if(!games.sd) games.sd = {};
   if((games.sd[sdPileKey(c)] || 0) >= n) return;
@@ -985,7 +985,7 @@ function dkBest(id){
 }
 function dkSaveBest(id, n){
   try{ if((parseInt(sessionStorage.getItem('dkBest:'+id),10)||0) < n) sessionStorage.setItem('dkBest:'+id, String(n)); }catch(e){}
-  if(!currentUser || (typeof isDevBypassUser === 'function' && isDevBypassUser())) return;
+  if(!currentUser || (typeof isLookOnlyUser === 'function' && isLookOnlyUser())) return;
   if(IS_TEACHER_MODE) return;   // preview, not practice — see sdSaveBest
   if(!games.dk) games.dk = {};
   if((games.dk[id]||0) >= n) return;

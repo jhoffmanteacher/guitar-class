@@ -610,6 +610,7 @@ let lqRestoring = null;
 function lqStartListening(){
   if(lqUnsub) return;
   if(typeof IS_TEACHER_MODE !== 'undefined' && IS_TEACHER_MODE) return;   // the dashboard has its own listeners
+  if(typeof isGuestUser === 'function' && isGuestUser()) return;   // a guest sees no live game and the rules give it no read
   lqEnsureDb().then(()=>{
     if(!lqDb || lqUnsub) return;
     lqUnsub = lqDoc().onSnapshot(
@@ -661,7 +662,7 @@ function lqAnnouncePresence(s){
   if(s.state !== 'lobby') return;              // mid-game arrivals join by answering
   if(lqJoinedId === s.sessionId) return;
   if(!lqCanPlayHere() || !lqUid()) return;
-  if(typeof isDevBypassUser === 'function' && isDevBypassUser()) return;
+  if(typeof isLookOnlyUser === 'function' && isLookOnlyUser()) return;
   lqJoinedId = s.sessionId;
   lqWriteAnswer(s, -1, null, 0).catch(()=>{ lqJoinedId = null; });
 }
@@ -675,7 +676,7 @@ function lqAnnouncePresence(s){
    than locking the student out of the round. */
 function lqRestoreMyAnswer(s){
   if(!lqCanPlayHere() || !lqUid()) return;
-  if(typeof isDevBypassUser === 'function' && isDevBypassUser()) return;
+  if(typeof isLookOnlyUser === 'function' && isLookOnlyUser()) return;
   const key = s.sessionId + ':' + s.qIndex;
   lqRestoring = key;
   lqEnsureDb().then(()=>{
@@ -1355,7 +1356,7 @@ function lqAnswer(choiceId){
   if(lqRestoring === s.sessionId + ':' + s.qIndex) return;   // still reading back a pick made before a reload
   if(Number(s.limitSec) && lqSecsLeft(s) === 0) return;
   if(!lqUid()) return;
-  if(typeof isDevBypassUser === 'function' && isDevBypassUser()){
+  if(typeof isLookOnlyUser === 'function' && isLookOnlyUser()){
     lqSendError = false; lqMyAnswer = { qIndex: s.qIndex, choice: choiceId };
     lqRenderStudent(); return;
   }

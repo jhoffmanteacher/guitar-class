@@ -418,7 +418,7 @@ async function micRecSaveNow(rec, meta){
     if (isFinite(shift)) doc.recClockShiftMs = shift;
   }
   const pcm = micRecPcm16(rec);
-  if (isDevBypassUser()){
+  if (isLookOnlyUser()){
     if (micRecLocal()){ micRecLocalOffer(doc, pcm, rec); return; }   // local recording mode: files, never Firestore
     console.info('[micRec] dev bypass — not uploading', doc, pcm.length + ' samples'); return;
   }

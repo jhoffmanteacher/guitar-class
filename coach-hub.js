@@ -187,7 +187,7 @@ function fretLoop(){
    dev bypass (Firestore rejects that uid). Best = first-try hits out of 10;
    ties keep the earlier entry (level recorded for context, not compared). */
 function fretSaveRound(g){
-  if (typeof saveGames !== 'function' || !currentUser || isDevBypassUser()) return;
+  if (typeof saveGames !== 'function' || !currentUser || isLookOnlyUser()) return;
   const score = g.results.filter(Boolean).length;
   const old = (games.fret && games.fret.best) || 0;
   const isNewBest = score > old;
@@ -643,7 +643,7 @@ function arcadeStreakAlive(lastDay, today){
 }
 const ARCADE_XP_BASE = 10, ARCADE_XP_BEST_BONUS = 5, ARCADE_DAILY_XP_GOAL = 30;
 function awardArcadeXp(gotNewBest){
-  if (!currentUser || isDevBypassUser()) return;
+  if (!currentUser || isLookOnlyUser()) return;
   const today = dayStr(new Date());
   const m = games.meta || (games.meta = { xp: 0, xpToday: 0, xpDay: null, streak: { count: 0, lastDay: null } });
   if (m.xpDay !== today){ m.xpToday = 0; m.xpDay = today; }

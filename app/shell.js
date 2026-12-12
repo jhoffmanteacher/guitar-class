@@ -146,7 +146,7 @@ async function submitIssueReport(){
    class-activity reminder rather than stack two dialogs. */
 function maybeShowPeriodPicker(){
   if(studentPeriod || periodOverride) return false;          // answered, or the teacher already tagged them
-  if(isDevBypassUser() || isGatePreviewer()) return false;    // dev bypass and the teacher previewing the student app
+  if(isLookOnlyUser() || isGatePreviewer()) return false;    // dev bypass and the teacher previewing the student app
   if(progressLoadFailed) return false;                        // never ask a question we can't save the answer to
   if(document.getElementById('period-overlay')) return false;
   const ov=document.createElement('div');
@@ -219,7 +219,7 @@ function closePeriodPicker(){
 // dev-bypass user can preview every set/review without working through the
 // sequential gate — they're checking content, not taking the class.
 function isGatePreviewer(){
-  if(typeof isDevBypassUser==='function' && isDevBypassUser()) return true;
+  if(typeof isLookOnlyUser==='function' && isLookOnlyUser()) return true;
   return !!(currentUser && typeof TEACHER_EMAIL!=='undefined' && currentUser.email===TEACHER_EMAIL);
 }
 

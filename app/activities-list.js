@@ -175,6 +175,9 @@ document.addEventListener('visibilitychange', () => {
     return;
   }
   if(!currentUser || IS_TEACHER_MODE || accessLocked) return;   // accessLocked: the access screen, not the app (app/boot.js)
+  /* A guest whose boot is not finished has not written its pass yet: this read would be refused, and its refusal
+     would make the boot's own read fail ("link not open" for a good link). The boot reads the settings itself. */
+  if(isGuestUser() && !appIsOnScreen()) return;
   const before = classConfigSignature();
   loadClassConfig().then(() => {
     const today = caTodayStr(), newDay = today !== caSeenDay;
@@ -761,7 +764,7 @@ function caSinceLastVisit(today){
   /* The localhost dev bypass has no Firestore: window.__caWorkDays (an array
      of 'YYYY-MM-DD', localhost only) stands in for the day records, so a
      preview or a driving script can walk the group. */
-  if(isDevBypassUser()){
+  if(isLookOnlyUser()){
     const w = IS_LOCALHOST && Array.isArray(window.__caWorkDays) ? window.__caWorkDays : [];
     return w.filter(d => typeof d === 'string' && d >= from && d < today).sort().pop() || null;
   }

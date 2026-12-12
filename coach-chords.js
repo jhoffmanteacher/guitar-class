@@ -1314,7 +1314,7 @@ function ccRenderDone(){
     } catch(e){}
     /* Cross-session best → the student's progress doc. Skipped in dev bypass
        (Firestore rejects that uid; the session best above still counts). */
-    if (typeof saveGames === 'function' && currentUser && !isDevBypassUser() && cc.isNewBest){
+    if (typeof saveGames === 'function' && currentUser && !isLookOnlyUser() && cc.isNewBest){
       games[ccGameKey()] = { bestBpm: ccScoreBpm(), progression: cc.chords, at: new Date().toISOString().slice(0, 10) };
       /* Saved on its own — see shFinish. awardArcadeXp is the only other
          saveGames() on this path, and it is gated on a finished round. */

@@ -1261,7 +1261,7 @@ function srCheckComplete(ids){
   // Same guard as bumpPracticeStreak/awardArcadeXp — the dev-bypass uid is
   // rejected by the Firestore rules, so skip the write (and the XP) rather
   // than let queueSave retry a doomed save.
-  if(!currentUser || (typeof isDevBypassUser === 'function' && isDevBypassUser())) return;
+  if(!currentUser || (typeof isLookOnlyUser === 'function' && isLookOnlyUser())) return;
   ids = ids || srStoredTodayIds();
   if(!ids.length || !ids.every(sid => daysSinceLastRep(sid) === 0)) return;
   const today = dayStr(new Date());

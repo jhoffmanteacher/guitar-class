@@ -198,7 +198,7 @@ function ntrFinish(){
   } catch(e){}
   /* Cross-session best → the student's progress doc. Skipped in dev bypass
      (Firestore rejects that uid; the session best above still counts). */
-  if (typeof saveGames === 'function' && currentUser && !isDevBypassUser()){
+  if (typeof saveGames === 'function' && currentUser && !isLookOnlyUser()){
     const old = (games.ntr && games.ntr.best) || 0;
     const isNewBest = ntr.score > old;
     if (isNewBest) games.ntr = { best: ntr.score, at: new Date().toISOString().slice(0, 10) };
@@ -368,7 +368,7 @@ function psFinish(){
   } catch(e){}
   /* Cross-session best → the student's progress doc. Skipped in dev bypass
      (Firestore rejects that uid; the session best above still counts). */
-  if (typeof saveGames === 'function' && currentUser && !isDevBypassUser()){
+  if (typeof saveGames === 'function' && currentUser && !isLookOnlyUser()){
     const old = (games.ps && games.ps.best) || 0;
     const isNewBest = s.round > old;
     if (isNewBest) games.ps = { best: s.round, at: new Date().toISOString().slice(0, 10) };
@@ -701,7 +701,7 @@ function psgFinish(){
   } catch(e){}
   /* Cross-session best → the student's progress doc. Skipped in dev bypass
      (Firestore rejects that uid; the session best above still counts). */
-  if (typeof saveGames === 'function' && currentUser && !isDevBypassUser()){
+  if (typeof saveGames === 'function' && currentUser && !isLookOnlyUser()){
     const old = (games.psg && games.psg.best) || 0;
     const isNewBest = s.round > old;
     if (isNewBest) games.psg = { best: s.round, at: new Date().toISOString().slice(0, 10) };
@@ -967,7 +967,7 @@ function fzFinish(){
   } catch(e){}
   /* Cross-session best → the student's progress doc. Skipped in dev bypass
      (Firestore rejects that uid; the session best above still counts). */
-  if (typeof saveGames === 'function' && currentUser && !isDevBypassUser()){
+  if (typeof saveGames === 'function' && currentUser && !isLookOnlyUser()){
     const old = (games.fz && games.fz.best) || 0;
     const isNewBest = fz.score > old;
     if (isNewBest) games.fz = { best: fz.score, deck: fz.deck, at: new Date().toISOString().slice(0, 10) };

@@ -334,7 +334,7 @@ function lqCcSend(s){
   const result = lqCcResultFor(s);
   const choice = lqCcChoice(result);
   const qIndex = s.qIndex, key = lqCcRound.key;
-  if(typeof isDevBypassUser === 'function' && isDevBypassUser()){
+  if(typeof isLookOnlyUser === 'function' && isLookOnlyUser()){
     lqCcRound.sent = true; lqCcRound.result = result;
     lqMyAnswer = { qIndex, choice }; lqCcStop(); lqRenderStudent(); return;
   }

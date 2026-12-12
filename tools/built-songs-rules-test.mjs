@@ -249,13 +249,13 @@ async function suite(rulesText, quiet) {
    null' cases above hold that behaviour. */
 const P = '            && request.resource.data.';
 const BREAKS = [
-  ['every account gets a built song (gate dropped)', `    match /builtSongs/{songId} {\n      allow get: if ${G};`, '    match /builtSongs/{songId} {\n      allow get: if true;'],
-  ['a school account lists the built songs (get widened to read)', `    match /builtSongs/{songId} {\n      allow get: if ${G};`, `    match /builtSongs/{songId} {\n      allow read: if ${G};`],
-  ['every account lists the built songs', `    match /builtSongs/{songId} {\n      allow get: if ${G};\n      allow read: if isTeacher();`, `    match /builtSongs/{songId} {\n      allow get: if ${G};\n      allow read: if isSignedIn();`],
+  ['every account gets a built song (gate dropped)', `    match /builtSongs/{songId} {\n      allow get: if ${G} || isGuest();`, '    match /builtSongs/{songId} {\n      allow get: if true;'],
+  ['a school account lists the built songs (get widened to read)', `    match /builtSongs/{songId} {\n      allow get: if ${G} || isGuest();`, `    match /builtSongs/{songId} {\n      allow read: if ${G} || isGuest();`],
+  ['every account lists the built songs', `    match /builtSongs/{songId} {\n      allow get: if ${G} || isGuest();\n      allow read: if isTeacher();`, `    match /builtSongs/{songId} {\n      allow get: if ${G} || isGuest();\n      allow read: if isSignedIn();`],
   ['a student writes a built song', "      allow create, update: if isTeacher()\n            && songId.matches", `      allow create, update: if ${G}\n            && songId.matches`],
   ['anyone deletes a song re-saved as v 2 (review R1-5, P5)', "            && request.resource.data.savedAt == request.time;\n      allow delete: if isTeacher();", "            && request.resource.data.savedAt == request.time;\n      allow delete: if isTeacher() || resource.data.v > 1;"],
   ['a student deletes a built song', "            && request.resource.data.savedAt == request.time;\n      allow delete: if isTeacher();", `            && request.resource.data.savedAt == request.time;\n      allow delete: if ${G};`],
-  ['the list readable by every account', `    match /builtSongsMeta/list {\n      allow read: if ${G};`, '    match /builtSongsMeta/list {\n      allow read: if true;'],
+  ['the list readable by every account', `    match /builtSongsMeta/list {\n      allow read: if ${G} || isGuest();`, '    match /builtSongsMeta/list {\n      allow read: if true;'],
   ['a student writes the list', "      allow create, update: if isTeacher()\n            && request.resource.data.keys().hasOnly(['songs', 'updatedAt'])", `      allow create, update: if ${G}\n            && request.resource.data.keys().hasOnly(['songs', 'updatedAt'])`],
   ['a student deletes the list', "            && request.resource.data.updatedAt == request.time;\n      allow delete: if isTeacher();", `            && request.resource.data.updatedAt == request.time;\n      allow delete: if ${G};`],
   ['a student reads a draft', "    match /songDrafts/{draftId} {\n      allow read, delete: if isTeacher();", `    match /songDrafts/{draftId} {\n      allow read, delete: if ${G};`],
@@ -311,7 +311,7 @@ const BREAKS = [
   ['the list cap 201', 'request.resource.data.songs.size() <= 200', 'request.resource.data.songs.size() <= 201'],
   ['a client time on the list', "\n            && request.resource.data.updatedAt == request.time;", ';'],
   ['the teacher may not write a song (a tightening must show too)', "      allow create, update: if isTeacher()\n            && songId.matches", "      allow create, update: if false\n            && songId.matches"],
-  ['the teacher may not list the songs (a tightening must show too)', `      allow get: if ${G};\n      allow read: if isTeacher();`, `      allow get: if ${G};\n      allow read: if false;`],
+  ['the teacher may not list the songs (a tightening must show too)', `      allow get: if ${G} || isGuest();\n      allow read: if isTeacher();`, `      allow get: if ${G} || isGuest();\n      allow read: if false;`],
   ['the teacher may not write the list (a tightening must show too)', "      allow create, update: if isTeacher()\n            && request.resource.data.keys().hasOnly(['songs', 'updatedAt'])", "      allow create, update: if false\n            && request.resource.data.keys().hasOnly(['songs', 'updatedAt'])"],
   ['the teacher may not read a draft (a tightening must show too)', "    match /songDrafts/{draftId} {\n      allow read, delete: if isTeacher();", "    match /songDrafts/{draftId} {\n      allow delete: if isTeacher();"],
   ['the teacher may not delete a song (a tightening must show too)', "            && request.resource.data.savedAt == request.time;\n      allow delete: if isTeacher();", "            && request.resource.data.savedAt == request.time;\n      allow delete: if false;"],

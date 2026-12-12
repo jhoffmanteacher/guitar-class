@@ -653,7 +653,7 @@ function rnFinish(complete){
   }
   /* Cross-session best + unlocks → the student's progress doc. Skipped in
      dev bypass (Firestore rejects that uid; the session best still counts). */
-  if (typeof saveGames === 'function' && currentUser && !isDevBypassUser()){
+  if (typeof saveGames === 'function' && currentUser && !isLookOnlyUser()){
     const g = (games.rn && games.rn.songs && games.rn.songs[song.id]) || { acc: 0, tier: -1 };
     const isNewBest = s.acc > g.acc || cleared > g.tier;
     if (isNewBest){

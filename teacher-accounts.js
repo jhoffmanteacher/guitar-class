@@ -242,6 +242,8 @@ function teacherAccessWriteStart(){ teacherAccessBusy = true; teacherAccessWrite
 /* Called by renderTeacherManage after it draws: fills the placeholder from
    what is in memory, then reads again when that is over 15 s old. */
 function teacherAccessMount(){
+  /* The Guest link box above this one (teacher-guestlink.js, loaded after this part). */
+  if(typeof teacherGuestMount === 'function') teacherGuestMount();
   const el = document.getElementById('t-access-block');
   if(!el) return;
   teacherAccessPaint();

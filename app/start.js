@@ -276,7 +276,11 @@ document.addEventListener('visibilitychange', () => { if(!document.hidden && acc
    nothing unless a retry is running). */
 window.addEventListener('online', progressLoadRetryOnline);
 /* Built songs: read their list again when the tab comes back, at most once every 15 minutes (BS_RETURN_MS, app/builtsongs.js). */
-document.addEventListener('visibilitychange', () => { if(!document.hidden) builtSongsSyncSoon(); });
+document.addEventListener('visibilitychange', () => { if(!document.hidden && !(isGuestUser() && !appIsOnScreen())) builtSongsSyncSoon(); });   // a guest still booting reads after its pass (app/guest.js)
+/* A guest tab that stayed open comes back on a later day (a lid shut overnight, the back-forward cache): its day is over
+   (guestResumeCheck, app/guest.js): it signs out, and the signed-out answer reloads the tab to the sign-in screen. */
+document.addEventListener('visibilitychange', guestResumeCheck);
+window.addEventListener('pageshow', e => { if(e.persisted) guestResumeCheck(); });
 /* Usage counts (app/save.js countToolOpen): the opens not sent yet go as the tab goes out of sight (a lid shut, another
    tab, a Song Journey page opened in a new tab, the page closing). Nothing pending, nothing sent. */
 document.addEventListener('visibilitychange', () => { if(document.hidden) flushToolOpens(); });
@@ -319,9 +323,23 @@ if(auth) auth.onAuthStateChanged(async user=>{
        tab in the moment before this page goes. */
     if(currentUser && !isDevBypassUser() && currentUser.uid !== user.uid){
       _authUserSwapped = true;
-      try { sessionStorage.clear(); } catch(e){}
+      guestSessionClearKeepCode();   // clears the session, but not a guest link's code still waiting for its pass (app/guest.js)
       location.reload();
       return;
+    }
+    /* A "guest link not open" or "no internet" card is on screen and a sign-in reaches this tab (a student with Google, or
+       another guest, in another tab): the card goes, by a reload that boots the new user. Its Leave button never signs a
+       student out (app/guest.js). */
+    /* Another tab's NEW guest: join it, never run this card's own (maybe old) kept code, which the rules would refuse and
+       the card would sign the new guest out. */
+    if(guestCardUp && !IS_TEACHER_MODE){ if(user.isAnonymous === true) guestPendingClear(); location.reload(); return; }
+    /* An anonymous user is a guest (app/guest.js). On the console it is not an account: the normal sign-in screen. On the
+       student site a guest session left from an earlier day (a shared browser) is signed out; the null branch below then
+       shows the sign-in screen. A guest that is still STARTING in another tab (its pass and day stamp not written yet) is
+       not a leftover: this tab waits for that tab and loads again (guestAwaitOtherTab). */
+    if(user.isAnonymous === true){
+      if(IS_TEACHER_MODE){ guestConsoleSignedOut(); return; }
+      if(guestDayEnded(user)){ if(guestStartingElsewhere()) guestAwaitOtherTab(); else guestEndDay(); return; }
     }
     currentUser = user;
     // They're in — but showApp() is still two Firestore round trips away.
@@ -342,15 +360,23 @@ if(auth) auth.onAuthStateChanged(async user=>{
        own 5-minute cap so a Firestore read that never returns still can't pin
        a tab to the old build for the rest of the day. */
     window.__authBootPending = true;
-    setAuthWallChecking(SW_UPDATE_BOOT ? 'auth.updating' : 'auth.loading');
+    /* A guest (app/guest.js): an anonymous user, never on the console. A real Google user who opened a guest link keeps
+       their own session: the code is dropped. */
+    const guest = isGuestUser();
+    if(!guest && guestCodeThisLoad) guestPendingClear();
+    setAuthWallChecking(guest ? 'guest.opening' : (SW_UPDATE_BOOT ? 'auth.updating' : 'auth.loading'));
     document.getElementById('user-area').innerHTML = userHeaderHtml(user);
     if(window.PM) PM.syncHeader(false);   // hidden until showApp: no app behind it yet, and never on the teacher console
     startAuthStallTimer();   // ...but don't strand them there if the load never finishes
     try{
       /* Built songs (app/builtsongs.js): one read of their list, started here and not waited for; the Songs page,
          the console's Songs view and a deep link to one pick them up when it lands. */
-      builtSongsSync();
+      if(!guest) builtSongsSync();   // a guest's list read waits for its pass (guestBoot, app/guest.js)
       if(IS_TEACHER_MODE){ await ensureTeacherJs(); showTeacherApp(user); clearAuthStallTimer(); }
+      else if(guest){
+        /* No progress, no start-over, no access screen: the pass, the class settings, then the app with the guest bar. */
+        if(await guestBoot(user)){ clearAuthStallTimer(); showApp(user); }
+      }
       else {
         /* The legacy ticks are folded in after the settings read: its comparison with this Chromebook's reset marker
            (app/save.js progressDeviceReset) clears copies a Delete made old before anything kept here is sent. */
@@ -382,11 +408,18 @@ if(auth) auth.onAuthStateChanged(async user=>{
        Can't loop: after the reload currentUser starts null. signOut()'s own
        path skips this (it reloads itself), and so does the dev bypass, which
        never signed in to Firebase. */
+    /* A guest card (offline, or "not open") is on screen and another tab signs its anonymous user out: the card stays. A reload
+       here would keep the code and sign a NEW guest in on its own: two tabs doing that to each other never stop, and a card
+       left open would pull the next person's plain tab into guest view. Only "Try again" starts a guest sign-in again
+       (app/guest.js). */
+    if(guestCardUp && !IS_TEACHER_MODE){ currentUser = null; window.__authBootPending = false; return; }
     if(currentUser && !isDevBypassUser() && !_signOutReloading){
-      try { sessionStorage.clear(); } catch(e){}
+      guestSessionClearKeepCode();   // as above
       location.reload();
       return;
     }
+    /* A visit by guest link: sign in anonymously, then this handler runs again with that user (app/guest.js). */
+    if(guestWanted()){ guestBegin(); return; }
     window.__authBootPending = false;
     progressLoadRetryStop();   // a retry of the last student's read never reaches the next one (app/save.js)
     currentUser = null; progress = {}; responses = {}; completed = {}; completedDeletes = new Map(); classActivities = {}; classActivitiesDeletes = new Map(); caStepDone = {}; caStepDeletes = new Map(); exitChecks = {}; games = {}; streak = { count:0, lastDay:null }; gamesAccessOn = true; micSampling = { on: false, max: 0 }; micTakesCount = Infinity; studentPeriod = ''; periodOverride = ''; moduleOpenThrough = 0; hiddenActivityIds = {}; activityForMe = {}; activityDates = {}; activityTitles = {}; activityNumbers = {}; activityBoard = {}; activityBoardOn = false; activityClears = {}; retiredActivityIds = {}; optionalActivityIds = {}; activityPins = []; songLibraryIds = {}; classSongIds = {}; progressLoadFailed = false;

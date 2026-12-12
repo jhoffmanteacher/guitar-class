@@ -214,6 +214,24 @@
                           es: 'No se pudo revisar ahora. Presiona Revisar otra vez en un momento.' },
     'access.cantAsk':   { en: 'This account cannot send a request. Sign in with your school account.',
                           es: 'Esta cuenta no puede enviar una solicitud. Inicia sesión con tu cuenta de la escuela.' },
+    /* The guest preview link (app/guest.js): a look-only visit by a secret link, no Google sign-in. */
+    'guest.opening':    { en: 'Opening guest view…', es: 'Abriendo la vista de invitado…' },
+    'guest.name':       { en: 'Guest', es: 'Invitado' },
+    // The header's round letter: the first letter of guest.name, so a language switch changes it.
+    'guest.initial':    { en: 'G', es: 'I' },
+    'guest.bar':        { en: 'Guest view. Nothing you do here is saved.',
+                          es: 'Vista de invitado. Nada de lo que hagas aquí se guarda.' },
+    'guest.leave':      { en: 'Leave guest view', es: 'Salir de la vista de invitado' },
+    'guest.retry':      { en: 'Try again', es: 'Intentar de nuevo' },
+    'guest.closedTitle':{ en: 'This guest link is not open', es: 'Este enlace de invitado no está abierto' },
+    'guest.closedBody': { en: 'It was turned off, it has ended, or it was copied wrong. Ask the person who sent it for a new link.',
+                          es: 'Se apagó, ya terminó o se copió mal. Pide un enlace nuevo a la persona que te lo envió.' },
+    'guest.offlineTitle':{ en: 'No internet connection', es: 'No hay conexión a internet' },
+    'guest.slowTitle':  { en: 'The site did not answer', es: 'El sitio no respondió' },
+    'guest.offline':    { en: 'Try again when you are back online.',
+                          es: 'Inténtalo de nuevo cuando vuelvas a tener conexión.' },
+    'guest.slowBody':   { en: 'Wait a moment, then try again.',
+                          es: 'Espera un momento y vuelve a intentarlo.' },
     /* "Which class are you in?" — the one-time period tag (app.js
        maybeShowPeriodPicker). Periods 4 and 7 are the only two classes, so
        the two buttons are the whole question. The body line promises it is
@@ -1815,6 +1833,8 @@
     // next tick retries (flushSave in tabs/journey.js keeps them dirty). saveFailed is for the Google scripts never loading.
     'journey.saveRetry':     { en: 'Not saved yet — check the internet connection. It keeps trying on its own; don’t close this page yet.',
                                es: 'Todavía no se guardó — revisa la conexión a internet. Sigue intentando solo; no cierres esta página todavía.' },
+    // A guest's tick on a Song Journey page (the guest preview link, app/guest.js): the page looks saved and is not.
+    'journey.guest':         { en: 'Guest view: this is not saved.', es: 'Vista de invitado: esto no se guarda.' },
     'journey.signin':        { en: 'Sign in on the class site to save your progress',
                                es: 'Inicia sesión en el sitio de la clase para guardar tu progreso' },
     // A private song's sign-in line on a Song Journey page, which has no sign-in button (app/songfiles.js songFileShow).

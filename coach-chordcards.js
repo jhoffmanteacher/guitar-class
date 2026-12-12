@@ -369,7 +369,7 @@ function cbFinish(){
      (Firestore rejects that uid; the session best above still counts).
      v:2 marks a score from the 10-card round — a v:1 record is from the old
      90-second block and is read as no best at all rather than as a wall. */
-  if (typeof saveGames === 'function' && currentUser && !isDevBypassUser()){
+  if (typeof saveGames === 'function' && currentUser && !isLookOnlyUser()){
     const old = cbSavedBest(games);
     const isNewBest = cb.score > old;
     if (isNewBest) games.cb = { v: 2, best: cb.score, deck: cb.deck, dir: cb.dir, level: cb.topLevel, at: new Date().toISOString().slice(0, 10) };
@@ -725,7 +725,7 @@ function cdFinish(){
      (Firestore rejects that uid; the session best above still counts).
      v:2 marks a score from the 10-card round — a v:1 record is from the old
      60-second block and is read as no best at all rather than as a wall. */
-  if (typeof saveGames === 'function' && currentUser && !isDevBypassUser()){
+  if (typeof saveGames === 'function' && currentUser && !isLookOnlyUser()){
     const old = cdSavedBest(games);
     const isNewBest = cd.score > old;
     if (isNewBest) games.cd = { v: 2, best: cd.score, deck: cd.deck, level: cd.topLevel, at: new Date().toISOString().slice(0, 10) };

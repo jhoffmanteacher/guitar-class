@@ -473,7 +473,7 @@ console.log('per-Chromebook marker');
     const parts = [lineOf(APP, 'const RESET_SEEN_KEY = '), extractFn(APP, 'progressMarkersOf'), extractFn(APP, 'progressSeenGet'), extractFn(APP, 'progressClearDevice'), extractFn(APP, 'progressDeviceReset')];
     student = (ls, uid) => {
       const lsApi = { getItem: k => (ls.has(k) ? ls.get(k) : null), setItem: (k, v) => { ls.set(k, String(v)); }, removeItem: k => { ls.delete(k); }, key: i => [...ls.keys()][i] ?? null, get length(){ return ls.size; } };
-      const sctx = vm.createContext({ localStorage: lsApi, currentUser: { uid }, IS_TEACHER_MODE: false, isDevBypassUser: () => false, appIsOnScreen: () => false, Number, Math, String });
+      const sctx = vm.createContext({ localStorage: lsApi, currentUser: { uid }, IS_TEACHER_MODE: false, isDevBypassUser: () => false, isLookOnlyUser: () => false, isGuestUser: () => false, appIsOnScreen: () => false, Number, Math, String });
       vm.runInContext(parts.join('\n') + '\nlet progressMarkers = null, progressDeviceSure = null, progressDeviceReadSeen = 0, progressLogFromDevice = false, progressDeviceCleared = 0, progressDocFound = true, practiceLog = {}, lastModuleNum = 1, lastSetId = null;', sctx, { filename: 'app/save.js (cut out)' });
       return cfg => { vm.runInContext(`progressMarkers = progressMarkersOf(${JSON.stringify(cfg)}, ${JSON.stringify(uid)}); progressDeviceSure = null; progressDeviceReset();`, sctx); };
     };

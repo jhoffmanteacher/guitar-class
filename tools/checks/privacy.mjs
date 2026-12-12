@@ -46,7 +46,7 @@ const SITE_ERRORS_SIM_PIN = 161;
       a dirty tree, and a CRLF checkout fails with a line that says so; a
       missing file fails). ANY change to the file fails until it is
       re-pinned in the same commit, which is the moment the change is
-      Always Reviewed (site-reviewer-deep), runs the six emulator rules
+      Always Reviewed (site-reviewer-deep), runs the emulator rules
       tools, and is handed to Jonathan to paste.
    2. THE TEXT READING below, a second layer that catches common slips and
       explains them. It is known NOT to be a proof: it reads the text with
@@ -92,6 +92,15 @@ const SITE_ERRORS_SIM_PIN = 161;
        path and the operations) is exactly the pinned one, so dropping the
        gate from one block, or adding a student block, fails here until it
        is re-pinned on purpose (and Jonathan pastes the rules);
+     - THE GUEST LINK (2026-12-12; firestore.rules, isGuest(), config/guest, guestPasses): isGuest() and its two helpers
+     guestCfg() and guestLinkOpen() have pinned bodies (GUEST_BODY, GUEST_CFG_BODY, GUEST_LINK_BODY); the allow rules
+     that name isGuest() are exactly GUEST_GATED (seven look-only reads: six, and the song download counter's read
+     songFilesUsage, which a guest only READS and never raises: a leaked link must not be able to fill it), each with its
+     pinned whole condition (exactly "isSchool() [|| isSongUploader()] || isGuest()", except the counter's: "isSchool() || (isGuest() && songFilesThisMonth(month))", the server's month only); isGuest() is named that many times outside its definition (a use inside another
+     function, or a second use in a rule, fails); guestLinkOpen() is named exactly in isGuest() and the pass's
+     create/update; the pass rules (guestPasses get, create and update) are stated exceptions with their WHOLE
+     condition pinned, like accessRequests; config/guest and the pass's teacher rules are teacher-only, which 1dt
+     already accepts (config/guest's whole shape is pinned by tools/guest-rules-test.mjs, not here);
      - no paste-2 file exists, and no tracked file names one (the old
        second-file name, built below from two halves so this file does not
        name it).
@@ -100,7 +109,7 @@ const SITE_ERRORS_SIM_PIN = 161;
    accessRequests), and teacher-only rules (a new or wider isTeacher()
    rule stays green). Those are held by the emulator tools, rules-core-test
    and song-requests-rules-test above all, on GitHub after every push.
-   The emulator half is the six rules tools (.github/workflows/rules.yml),
+   The emulator half is the rules tools (.github/workflows/rules.yml),
    which since 2026-11-14 refuse a rules text without isSchool().
    ════════════════════════════════════════════════════════════════════ */
 const SCHOOL_GATE_USES = 25;   // 6 class-wide reads + 11 student writes (progress counts once: read, write); 2026-11-13 +2: songRequests (a student's create, and the read of their own); 2026-11-14 +5: song files (read the files, read the pieces, read the month's counter, create it, raise it); 2026-11-14 +2: built songs (get one song, read the list); 2026-11-17 -2: rankBoard closed (its read and its write); 2026-12-07 +1: a lyric sheet edit (get one, sheetEdits)
@@ -119,8 +128,16 @@ const SCHOOL_GATE_USES = 25;   // 6 class-wide reads + 11 student writes (progre
    2026-11-17 (Paste F): the rankBoard block is removed (the class rank, unused since 2026-11-13): no account may read,
    write or delete rankBoard/*; the comments that described it say so; SCHOOL_GATE_USES 26 -> 24, SCHOOL_GATED 29 -> 27.
    2026-12-07 (Paste G): sheetEdits (LYRIC SHEET EDITS: a lyric sheet typed in the console, teacher-sheets.js): a
-   school account gets one, the teacher lists, writes the exact shape and deletes; tools/sheet-edits-rules-test.mjs. */
-const RULES_FILE_SHA256 = '7a335144065194db07dca8514c81d3e19471d33c5854d7cbd22f7bcea331534d';
+   school account gets one, the teacher lists, writes the exact shape and deletes; tools/sheet-edits-rules-test.mjs.
+   2026-12-12 (Paste H): guest link: config/guest (teacher only), guestPasses/{uid}, isGuest() and "|| isGuest()" on
+   look-only reads (six at first, seven since round 2, below: GUEST_GATED; a guest never raises the song download
+   counter); tools/guest-rules-test.mjs. 2026-12-12 (Paste H, before it was pasted): the counter's three rules were
+   first drafted with "|| isGuest()" and taken out again, so they are as at 3e90b46. 2026-12-12 (Paste H, round 2,
+   before it was pasted): the counter's READ gains "|| isGuest()" (GUEST_GATED 6 -> 7: a guest honours the month's
+   limit like a student); its create and update stay as at 3e90b46, so a guest never raises it. 2026-12-12 (Paste H, round 3, before it was
+   pasted): that read becomes "isSchool() || (isGuest() && songFilesThisMonth(month))": a guest reads only the
+   server's month, so a wrong device date is refused and the loader stops it ('clock') like a student. */
+const RULES_FILE_SHA256 = '4db9fc8bec8a84be25501ced556f2248a4870c8069c7f3259d296e6d603ab0c3';
 const TEACHER_GATE_BODY = "return request.auth != null && request.auth.token.email == 'jhoffman@seq.org' && request.auth.token.email_verified == true && request.auth.token.firebase.sign_in_provider != 'anonymous';";
 const SIGNED_IN_BODY = "return request.auth != null;";
 const SCHOOL_GATE_BODY = "return request.auth != null && ((request.auth.token.get('email_verified', false) == true && request.auth.token.get('email', '').lower().matches('^[^@]+@seq[.]org$') && request.auth.token.firebase.sign_in_provider != 'anonymous') || (exists(/databases/$(database)/documents/config/access) && get(/databases/$(database)/documents/config/access).data.get('allow', {}).get(request.auth.uid, false) == true));";
@@ -137,6 +154,25 @@ const UPLOADER_GATED = [
   '/songFiles/{fileId}/pieces/{pieceId} read',
   '/songFiles/{fileId}/pieces/{pieceId} create,update',
 ];
+/* THE GUEST LINK (2026-12-12): isGuest() = an anonymous sign-in whose guestPasses/{uid} pass holds config/guest's code while
+   the link is open (firestore.rules; tools/guest-rules-test.mjs). The three function bodies are pinned. It may pass exactly
+   the seven allow rules below, each with its WHOLE condition pinned (the value; keys are "path ops"): a look-only read as
+   "isSchool() || isGuest()" (the song-file reads also keep "|| isSongUploader()"). The song download counter
+   (songFilesUsage): a guest READS the server's month's (the pinned condition ends "|| (isGuest() && songFilesThisMonth(month))":
+   a wrong device date is refused and the loader stops it, so it honours the month's limit) but never creates or raises it
+   (those two rules have no isGuest()), so a leaked link cannot fill the month's count and stop every student's song downloads. 1dt fails any other rule that names isGuest(), and any use outside an allow rule. */
+const GUEST_CFG_BODY = "return get(/databases/$(database)/documents/config/guest).data;";
+const GUEST_LINK_BODY = "return exists(/databases/$(database)/documents/config/guest) && guestCfg().get('on', false) == true && (guestCfg().get('until', null) == null || request.time < guestCfg().get('until', null));";
+const GUEST_BODY = "return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous' && guestLinkOpen() && exists(/databases/$(database)/documents/guestPasses/$(request.auth.uid)) && get(/databases/$(database)/documents/guestPasses/$(request.auth.uid)).data.get('code', '') == guestCfg().get('code', 'none');";
+const GUEST_GATED = {
+  '/config/class read': 'isSchool() || isGuest()',
+  '/songFiles/{fileId} read': 'isSchool() || isSongUploader() || isGuest()',
+  '/songFiles/{fileId}/pieces/{pieceId} read': 'isSchool() || isSongUploader() || isGuest()',
+  '/builtSongs/{songId} get': 'isSchool() || isGuest()',
+  '/builtSongsMeta/list read': 'isSchool() || isGuest()',
+  '/sheetEdits/{sheetId} get': 'isSchool() || isGuest()',
+  '/songFilesUsage/{month} read': 'isSchool() || (isGuest() && songFilesThisMonth(month))',
+};
 /* The allow rules a school account passes, as "path ops" (the path under /databases/{database}/documents). 28 rules
    (29 until 2026-11-17, when the rankBoard block, read and create/update, was removed). */
 const SCHOOL_GATED = [
@@ -186,6 +222,17 @@ const SCHOOL_GATE_EXCEPTIONS = {
       "&& request.auth.token.get('email_verified', false) == true",
       '&& request.resource.data.at == request.time', "&& request.resource.data.status == 'asked'"].join(' ') },
 };
+/* The guest's own pass (2026-12-12): created, updated and got by the visitor's anonymous account for its own uid, with no
+   isSchool() in front on purpose (a guest is not a school account). WHOLE conditions pinned. The teacher-only rules of
+   guestPasses and config/guest need no entry (1dt accepts isTeacher()). */
+SCHOOL_GATE_EXCEPTIONS['/guestPasses/{userId} get'] = { why: 'a guest reads its own pass (anonymous sign-in, its own uid)',
+  cond: "request.auth != null && request.auth.uid == userId && request.auth.token.firebase.sign_in_provider == 'anonymous'" };
+SCHOOL_GATE_EXCEPTIONS['/guestPasses/{userId} create,update'] = { why: 'a visitor writes its own pass while the link is open, with the current code, in exactly two keys',
+  cond: ['request.auth != null', '&& request.auth.uid == userId', "&& request.auth.token.firebase.sign_in_provider == 'anonymous'",
+    "&& request.resource.data.keys().hasOnly(['code', 'at'])", "&& request.resource.data.keys().hasAll(['code', 'at'])",
+    '&& request.resource.data.code is string', "&& request.resource.data.code.matches('^[0-9a-f]{32}$')",
+    '&& request.resource.data.at == request.time', '&& guestLinkOpen()',
+    "&& request.resource.data.code == guestCfg().get('code', 'none')"].join(' ') };
 /* Names a rules file must never define as a function: the language's own functions and globals. */
 const RULES_BUILTIN_NAMES = ['exists', 'existsAfter', 'get', 'getAfter', 'debug', 'string', 'int', 'float', 'bool', 'path', 'math', 'timestamp', 'duration', 'latlng', 'hashing', 'request', 'resource', 'database', 'map', 'list', 'set', 'bytes', 'true', 'false', 'null'];
 /* 1dt, the guard that cannot be talked around: the bytes of firestore.rules against RULES_FILE_SHA256. No git, no
@@ -196,7 +243,7 @@ function checkRulesFingerprint(fail) {
   if (got === RULES_FILE_SHA256) return;
   const crlf = buf.includes('\r\n') && createHash('sha256').update(buf.toString('latin1').replace(/\r\n/g, '\n'), 'latin1').digest('hex') === RULES_FILE_SHA256;
   if (crlf) { fail(`firestore.rules has Windows line endings (CRLF) in this checkout: its bytes differ from the pinned ones, although the text is the same. Check it out with LF endings (git config core.autocrlf false, then git checkout -- firestore.rules); do NOT re-pin`); return; }
-  fail(`firestore.rules changed (sha256 now ${got.slice(0, 12)}…, pinned ${RULES_FILE_SHA256.slice(0, 12)}…). A rules change is Always Reviewed (site-reviewer-deep), runs the six emulator rules tools, and needs Jonathan to paste the new text in the Firebase console. When that is the plan, set RULES_FILE_SHA256 in tools/checks/privacy.mjs to ${got} in the same commit`);
+  fail(`firestore.rules changed (sha256 now ${got.slice(0, 12)}…, pinned ${RULES_FILE_SHA256.slice(0, 12)}…). A rules change is Always Reviewed (site-reviewer-deep), runs the emulator rules tools, and needs Jonathan to paste the new text in the Firebase console. When that is the plan, set RULES_FILE_SHA256 in tools/checks/privacy.mjs to ${got} in the same commit`);
 }
 function checkRulesSchoolGate() {
   head('1dt. School accounts: firestore.rules gates every class-wide read and student write with isSchool(); isSchool() and the gated rules are pinned; no paste-2 file');
@@ -260,6 +307,9 @@ function checkRulesSchoolGate() {
     ['isSignedIn', SIGNED_IN_BODY, 'SIGNED_IN_BODY: signed in, nothing more (the accessRequests door)'],
     ['pmOwner', 'return isSchool() && request.auth.uid == userId;', 'isSchool() plus the owner'],
     ['isSongUploader', SONG_UPLOADER_BODY, 'SONG_UPLOADER_BODY: signed in, the pinned uid, sign-in method exactly anonymous'],
+    ['guestCfg', GUEST_CFG_BODY, 'GUEST_CFG_BODY: the config/guest document'],
+    ['guestLinkOpen', GUEST_LINK_BODY, 'GUEST_LINK_BODY: config/guest exists, on exactly true, until empty or still ahead'],
+    ['isGuest', GUEST_BODY, 'GUEST_BODY: an anonymous sign-in, the link open, a pass that exists and holds config/guest\'s code'],
   ]) {
     const all = fnDefs.filter(d => d.name === name);
     if (all.length !== 1) { if (!twice.includes(name)) fail(`firestore.rules defines ${name}() ${all.length} times: exactly once`); continue; }
@@ -292,14 +342,14 @@ function checkRulesSchoolGate() {
     const alts = splitTop(e, '||');
     if (alts.length > 1) { const ks = alts.map(x => gateOf(x, vars)); return ks.includes(null) ? null : [...new Set(ks.flatMap(k => k.split('|')))].sort().join('|'); }
     const parts = splitTop(e, '&&').map(p => { while (wrapped(p)) p = p.slice(1, -1).trim(); return p.replace(/\s+/g, '').replace(/==true$/, ''); });
-    const tokens = [['school', 'isSchool()'], ...vars.map(v => ['school', `pmOwner(${v})`]), ['teacher', 'isTeacher()'], ['false', 'false'], ['signed', 'isSignedIn()'], ['uploader', 'isSongUploader()']];
+    const tokens = [['school', 'isSchool()'], ...vars.map(v => ['school', `pmOwner(${v})`]), ['teacher', 'isTeacher()'], ['false', 'false'], ['signed', 'isSignedIn()'], ['uploader', 'isSongUploader()'], ['guest', 'isGuest()']];
     for (const [k, tok] of tokens) if (parts.includes(tok)) return k;
     /* A part that is itself an "a || b" in brackets, e.g. (isTeacher() || isSongUploader()) && <shape>: its own gate,
        when every alternative in it has one (song uploader, 2026-12-10). */
     for (const p of splitTop(e, '&&')) { let q = p.trim(); while (wrapped(q)) q = q.slice(1, -1).trim(); if (splitTop(q, '||').length > 1) { const k = gateOf(q, vars); if (k) return k; } }
     return null;
   };
-  const gated = [], open = [], unread = [], keys = [], uploaderAt = [];
+  const gated = [], open = [], unread = [], keys = [], uploaderAt = [], guestAt = [], guestConds = {};
   let allows = 0;
   for (const b of blocks) for (const m of b.own.matchAll(/(?<=(?:^|[;{}])\s*)allow\b/g)) {   // a statement (after ; { } or the start), not a field named allow
     allows++;
@@ -318,12 +368,13 @@ function checkRulesSchoolGate() {
     const g = gateOf(cond, b.vars);
     if (g && g.split('|').includes('school')) gated.push(key);
     if (/\bisSongUploader\s*\(/.test(cond)) uploaderAt.push(key);
+    if (/\bisGuest\s*\(/.test(cond)) { guestAt.push(key); guestConds[key] = condKept; }
     /* The uploader passes the teacher's own shape, never a branch of its own (round 4, R4-1: a rule rewritten as
        "teacher && shape || isSongUploader() && <weaker shape>" passed 1dt): a read is exactly "isSchool() ||
        isSongUploader()"; a write is "(isTeacher() || isSongUploader()) && <shape>" with no top-level "||". */
     if (UPLOADER_GATED.includes(key)) {
       const sq = squeeze(cond), one = (sq.match(/isSongUploader\(/g) || []).length === 1;
-      const good = / read$/.test(key) ? sq === 'isSchool()||isSongUploader()'
+      const good = / read$/.test(key) ? sq === 'isSchool()||isSongUploader()' + (GUEST_GATED[key] ? '||isGuest()' : '')
         : one && splitTop(cond, '||').length === 1 && sq.startsWith('(isTeacher()||isSongUploader())&&');
       if (!good) fail(`${key}: the song uploader must pass exactly the teacher's shape: "(isTeacher() || isSongUploader()) && <shape>" with no top-level "||" (a read: exactly "isSchool() || isSongUploader()"). Found: if ${condKept.slice(0, 200)}`);
     }
@@ -339,10 +390,18 @@ function checkRulesSchoolGate() {
     if (gone.length || more.length) fail(`the allow rules that name isSongUploader() differ from UPLOADER_GATED (the song uploader may pass the four song-file rules only): ${more.length ? 'new: ' + more.join(', ') : ''}${gone.length && more.length ? '; ' : ''}${gone.length ? 'gone: ' + gone.join(', ') : ''}`); }
   { const named = (blank.match(/\bisSongUploader\s*\(/g) || []).length - 1;
     if (named !== UPLOADER_GATED.length) fail(`firestore.rules names isSongUploader() ${named} times outside its definition; pinned at ${UPLOADER_GATED.length} (one per UPLOADER_GATED rule). A use inside another function or a second use in a rule widens the uploader: take it out`); }
+  { const w = Object.keys(GUEST_GATED).sort(), h = [...guestAt].sort();
+    const gone = w.filter(k => !h.includes(k)), more = h.filter(k => !w.includes(k));
+    if (gone.length || more.length) fail(`the allow rules that name isGuest() differ from GUEST_GATED (a guest may pass the seven look-only reads only): ${more.length ? 'new: ' + more.join(', ') : ''}${gone.length && more.length ? '; ' : ''}${gone.length ? 'gone: ' + gone.join(', ') : ''}`);
+    for (const k of w) if (guestConds[k] !== undefined && squeeze(guestConds[k]) !== squeeze(GUEST_GATED[k])) fail(`${k}: the guest's rule is not its pinned condition "${GUEST_GATED[k]}" (if the change is meant, copy the whole condition into GUEST_GATED). Found: if ${guestConds[k].slice(0, 220)}`);
+    const named = (blank.match(/\bisGuest\s*\(/g) || []).length - 1;
+    if (named !== Object.keys(GUEST_GATED).length) fail(`firestore.rules names isGuest() ${named} times outside its definition; pinned at ${Object.keys(GUEST_GATED).length} (one per GUEST_GATED rule). A use inside another function or a second use in a rule widens the guest: take it out`);
+    const linkNamed = (blank.match(/\bguestLinkOpen\s*\(/g) || []).length - 1;
+    if (linkNamed !== 2) fail(`firestore.rules names guestLinkOpen() ${linkNamed} times outside its definition; pinned at 2 (isGuest() and the pass's create/update)`); }
   const want = [...SCHOOL_GATED].sort(), have = [...gated].sort();
   const lost = want.filter(k => !have.includes(k)), extra = have.filter(k => !want.includes(k));
   if (lost.length || extra.length) fail(`the allow rules a school account passes differ from SCHOOL_GATED: ${lost.length ? 'no longer gated by isSchool() (or gone): ' + lost.join(', ') : ''}${lost.length && extra.length ? '; ' : ''}${extra.length ? 'new: ' + extra.join(', ') : ''}. If this is on purpose, re-pin SCHOOL_GATED (and SCHOOL_GATE_USES) and tell Jonathan to paste the rules`);
-  if (!bad) ok(`firestore.rules: ${fnDefs.length} functions, each defined once, none named like a built-in; isSchool(), isTeacher(), isSignedIn(), pmOwner() and isSongUploader() have the pinned bodies; isSchool() used ${uses} times (pinned); all ${allows} allow statements, ${blocks.length - 1} match blocks and ${fnDefs.length} functions read (as many as the keywords in the text, comments and strings taken out); ${gated.length} school-gated, exactly the pinned list; the other ${allows - gated.length} are teacher-only (${UPLOADER_GATED.length - 2} of them also the song uploader, in the teacher's shape) except the ${Object.keys(SCHOOL_GATE_EXCEPTIONS).length} stated accessRequests exceptions with their pinned conditions; no paste-2 file and no tracked file names one`);
+  if (!bad) ok(`firestore.rules: ${fnDefs.length} functions, each defined once, none named like a built-in; isSchool(), isTeacher(), isSignedIn(), pmOwner() and isSongUploader() and the guest link's three functions have the pinned bodies; isSchool() used ${uses} times (pinned); all ${allows} allow statements, ${blocks.length - 1} match blocks and ${fnDefs.length} functions read (as many as the keywords in the text, comments and strings taken out); ${gated.length} school-gated, exactly the pinned list; the other ${allows - gated.length} are teacher-only (${UPLOADER_GATED.length - 2} of them also the song uploader, in the teacher's shape) except the ${Object.keys(SCHOOL_GATE_EXCEPTIONS).length} stated exceptions (accessRequests, guestPasses) with their pinned conditions; ${guestAt.length} rules name isGuest(), exactly GUEST_GATED with their pinned conditions; no paste-2 file and no tracked file names one`);
 }
 
 /* ════════════════════════════════════════════════════════════════════

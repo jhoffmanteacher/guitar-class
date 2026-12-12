@@ -56,7 +56,7 @@ function renderTeacherManage(){
     const archCount=allStudentsRaw.filter(s=>arch[s.uid]).length;
     const pausedCount=allStudentsRaw.filter(s=>paused[s.uid]).length;
     // One section at a time: these five, and `head` + the roster as Students (teacher-manage-layout.js).
-    const panes={backup:teacherBackupPanelHtml(), songs:'<div id="t-songfiles-block"></div>', built:'<div id="t-builtsongs-block"></div>', sheets:'<div id="t-sheets-block"></div>', accounts:'<div id="t-access-block"></div>'};
+    const panes={backup:teacherBackupPanelHtml(), songs:'<div id="t-songfiles-block"></div>', built:'<div id="t-builtsongs-block"></div>', sheets:'<div id="t-sheets-block"></div>', accounts:'<div id="t-guest-block"></div><div id="t-access-block"></div>'};
     /* No roster yet (still loading, or the first load failed; then it is read again every minute, unless the rules
        refused it): the student list and Open everyone through are worked out from it, so neither is drawn, and the
        list's place says why. An empty roster read as "No students yet", and Open for all as "Everyone is already

@@ -19,7 +19,7 @@ var pmDocPeriod = '', pmDocPeriodUid = '';
 var pmResetRead = null;
 window.PM_HOST = {
   ui: false,
-  user: function(){ return (fbUser && fbDb && typeof firebase !== 'undefined') ? firebase.auth().currentUser : null; },
+  user: function(){ return (fbUser && fbDb && !fbUser.isAnonymous && typeof firebase !== 'undefined') ? firebase.auth().currentUser : null; },   // an anonymous (guest) user is look-only: no minutes
   db: function(){ return fbDb; },
   /* Seconds other pages left on this Chromebook are picked up only when this page's settings read has answered and
      holds no Delete newer than the one this Chromebook cleared its copies for (gc-resetSeen:<uid>, written by the main
@@ -1477,6 +1477,8 @@ function queueSave(){
      onerror. */
   if(sdkFailed){ setSaveMsg('journey.saveFailed'); return; }
   if(!fbUser){ pendingSave = true; return; }
+  /* A guest (the guest preview link) looks only: nothing is saved, and the page says so on every click. */
+  if(fbUser.isAnonymous === true){ dirty = false; setSaveMsg('journey.guest'); return; }
   setSaveMsg('journey.saving');
   clearTimeout(saveTimer);
   saveTimer = setTimeout(function(){ flushSave(); }, 800);
@@ -1509,6 +1511,7 @@ function swap45SwapLayers(map){
    lands, so it writes the layers clicked this load rather than nothing. */
 function flushSave(closing){
   if(!fbUser || !dirty) return;
+  if(fbUser.isAnonymous === true){ dirty = false; return; }   // a guest looks only: never written
   if(readState === 'pending' && !closing) return;   // the read's settle flushes (stays dirty)
   var ready = readyToSave();
   /* An empty map in a merge REPLACES the stored one (see checks.mjs 1bo). */
@@ -1687,6 +1690,44 @@ function loadFirestoreSdk(){
   return firestoreLoad;
 }
 
+function journeyGuestDayEnded(user){
+  var d = new Date(), today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  var v = '';
+  try { v = localStorage.getItem('gcGuestDay') || ''; } catch(e){ v = ''; }
+  return v !== user.uid + '|' + today;
+}
+/* A guest that is still STARTING in another tab (app/guest.js: gcGuestDay = "starting|<ms>" until its pass is written) is
+   not a leftover. This page waits for it (a signed-out page meanwhile) and loads again when the stamp lands; bounded. */
+function journeyGuestStarting(){
+  var v = '';
+  try { v = localStorage.getItem('gcGuestDay') || ''; } catch(e){ v = ''; }
+  var m = /^starting\|(\d+)$/.exec(v);
+  return !!m && Math.abs(Date.now() - Number(m[1])) < 60000;
+}
+var journeyGuestWaiting = false;
+function journeyGuestWait(){
+  if(journeyGuestWaiting) return;
+  journeyGuestWaiting = true;
+  /* Not once a real account is here (a student signed in on the class site meanwhile): no reload under their work. */
+  function over(){ try { var u = firebase.auth().currentUser; return !!(u && u.isAnonymous !== true); } catch(e){ return false; } }
+  window.addEventListener('storage', function(e){
+    if(!over() && ((e.key === 'gcGuestDay' && !/^starting\|/.test(e.newValue || '')) || e.key === null)) location.reload();
+  });
+  setTimeout(function(){ if(!over()) location.reload(); }, 61000);
+}
+/* A page left open comes back (tab return, back-forward cache) on a later day: the guest's day is over, as at load. */
+function journeyGuestResume(){
+  if(document.hidden || typeof firebase === 'undefined' || journeyGuestStarting()) return;
+  try {
+    var u = firebase.auth().currentUser;
+    if(u && u.isAnonymous === true && journeyGuestDayEnded(u)){
+      try { localStorage.removeItem('gcGuestDay'); } catch(e){}
+      firebase.auth().signOut().catch(function(){});
+    }
+  } catch(e){}
+}
+document.addEventListener('visibilitychange', journeyGuestResume);
+window.addEventListener('pageshow', function(e){ if(e.persisted) journeyGuestResume(); });
 window.addEventListener('load', function(){
   if(typeof firebase === 'undefined' || typeof firebaseConfig === 'undefined'){
     /* The Firebase scripts themselves were blocked or offline — same
@@ -1706,6 +1747,16 @@ window.addEventListener('load', function(){
     jpSongAuth(user);     // a private song loading for the last student stops (PRIVATE SONG FILES, ensurePlayer)
     readState = 'pending';
     pmResetRead = null;   // practice minutes: this sign-in's settings read decides again (PM_HOST.localOk)
+    /* A guest session left from an earlier day (a shared browser) is not a visit: signed out, and this page is a signed-out
+       page. The same test as the class site's (guestDayEnded, app/guest.js: gcGuestDay is "uid|YYYY-MM-DD", the device's date). */
+    if(user && user.isAnonymous === true && journeyGuestDayEnded(user)){
+      if(journeyGuestStarting()) journeyGuestWait();
+      else {
+        try { localStorage.removeItem('gcGuestDay'); } catch(e){}
+        try { firebase.auth().signOut().catch(function(){}); } catch(e){}
+      }
+      user = null;
+    }
     if(!user){
       var wasSettled = authSettled;
       authSettled = true; pendingSave = false; setSaveMsg('journey.signin');
@@ -1756,6 +1807,13 @@ window.addEventListener('load', function(){
          live-quiz.js's own auth hook because this page's Firebase boot (and
          its Firestore SDK load) is journey.js's, and by this line both have
          actually landed. */
+      if(user.isAnonymous === true){
+        /* A guest (the guest preview link; app/guest.js): look-only. No live-game banner, no minutes, no read or write of
+           progress, no activity gate. fbUser and fbDb stay set so a private song file still loads (SONG_FILE_HOST). */
+        if(pendingSave || dirty) setSaveMsg('journey.guest');   // ticks made while the page was booting are dropped: say so
+        pendingSave = false; dirty = false; readState = 'done';
+        return { guest: true };
+      }
       if(typeof lqStartListening === 'function') lqStartListening();
       /* Anything rated while we were still booting has been sitting in the
          DOM unsaved (dirty). It is written once the read below has settled,
@@ -1767,6 +1825,7 @@ window.addEventListener('load', function(){
       pmLoadWeekGoals(fbDb);
       return fbDb.collection('progress').doc(user.uid).get();
     }).then(function(doc){
+      if(doc && doc.guest === true) return;   // a guest has no progress to paint and no gate
       /* A read that lands after a DIFFERENT student has signed in (shared
          Chromebook, another tab) is not this page's student any more: paint
          nothing and decide nothing from it, or the last student's ✓s — and

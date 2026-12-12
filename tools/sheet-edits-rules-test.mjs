@@ -142,9 +142,9 @@ async function suite(rulesText, quiet) {
 const P = '            && request.resource.data.';
 const M = '    match /sheetEdits/{sheetId} {\n';
 const BREAKS = [
-  ['every account gets a sheet (gate dropped)', `${M}      allow read, delete: if isTeacher();\n      allow get: if ${G};`, `${M}      allow read, delete: if isTeacher();\n      allow get: if true;`],
-  ['any signed-in account gets a sheet', `${M}      allow read, delete: if isTeacher();\n      allow get: if ${G};`, `${M}      allow read, delete: if isTeacher();\n      allow get: if isSignedIn();`],
-  ['a school account lists the sheets (get widened to read)', `${M}      allow read, delete: if isTeacher();\n      allow get: if ${G};`, `${M}      allow read, delete: if isTeacher();\n      allow read: if ${G};`],
+  ['every account gets a sheet (gate dropped)', `${M}      allow read, delete: if isTeacher();\n      allow get: if ${G} || isGuest();`, `${M}      allow read, delete: if isTeacher();\n      allow get: if true;`],
+  ['any signed-in account gets a sheet', `${M}      allow read, delete: if isTeacher();\n      allow get: if ${G} || isGuest();`, `${M}      allow read, delete: if isTeacher();\n      allow get: if isSignedIn();`],
+  ['a school account lists the sheets (get widened to read)', `${M}      allow read, delete: if isTeacher();\n      allow get: if ${G} || isGuest();`, `${M}      allow read, delete: if isTeacher();\n      allow read: if ${G};`],
   ['every account lists the sheets', `${M}      allow read, delete: if isTeacher();`, `${M}      allow delete: if isTeacher();\n      allow read: if isSignedIn();`],
   ['a student writes a sheet', "      allow create, update: if isTeacher()\n            && sheetId.matches", `      allow create, update: if ${G}\n            && sheetId.matches`],
   ['a student deletes a sheet', `${M}      allow read, delete: if isTeacher();`, `${M}      allow read, delete: if ${G};`],
@@ -168,7 +168,7 @@ const BREAKS = [
   ['the text cap dropped', `${P}text.size() <= 40000\n`, ''],
   ['the text cap 40,001', 'request.resource.data.text.size() <= 40000', 'request.resource.data.text.size() <= 40001'],
   ['a client time on a sheet', "\n            && request.resource.data.editedAt == request.time;", ';'],
-  ['the teacher may not list the sheets (a tightening must show too)', `${M}      allow read, delete: if isTeacher();\n      allow get: if ${G};`, `${M}      allow delete: if isTeacher();\n      allow get: if ${G};`],
+  ['the teacher may not list the sheets (a tightening must show too)', `${M}      allow read, delete: if isTeacher();\n      allow get: if ${G} || isGuest();`, `${M}      allow delete: if isTeacher();\n      allow get: if ${G} || isGuest();`],
   ['the teacher may not write a sheet (a tightening must show too)', "      allow create, update: if isTeacher()\n            && sheetId.matches", "      allow create, update: if false\n            && sheetId.matches"],
   ['the teacher may not delete a sheet (a tightening must show too)', `${M}      allow read, delete: if isTeacher();`, `${M}      allow read: if isTeacher();`],
 ];

@@ -93,7 +93,7 @@ function ncLoadProg(c){
 function ncSaveProg(c, prog){
   const ansBpm = NC_ANS_BPM[prog.ans];
   try { sessionStorage.setItem('nc:' + ncProgKey(c), JSON.stringify({ lv: prog.lv, bpm: prog.bpm, ansBpm })); } catch(e){}
-  if(!currentUser || (typeof isDevBypassUser === 'function' && isDevBypassUser())) return;
+  if(!currentUser || (typeof isLookOnlyUser === 'function' && isLookOnlyUser())) return;
   if(IS_TEACHER_MODE) return;   // previewing isn't practising
   if(!games.nc) games.nc = {};
   games.nc[ncProgKey(c)] = { lv: prog.lv, bpm: prog.bpm, ansBpm, at: dayStr(new Date()) };
