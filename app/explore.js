@@ -871,9 +871,12 @@ function toggleSearch(){
 }
 /* `toPrevious`: the panel's ✕ and Escape go back one entry, to the page Search
    was opened from, like the browser's Back (exitOverlayHash). Without it —
-   closeTopPanels on the way to a set — it leaves for Modules. */
+   closeTopPanels on the way to a result's lesson, set or module — it leaves
+   for Modules by REPLACING the #search entry (as searchGoActivity does), so
+   Back from there returns to the page Search was opened from, not to an
+   empty search box. */
 function closeSearchPanel(toPrevious){
-  if(location.hash === '#search'){ toPrevious ? exitOverlayHash() : exitExploreHash(); return; }  // the router finishes the job
+  if(location.hash === '#search'){ toPrevious ? exitOverlayHash() : exitExploreHash(true); return; }  // the router finishes the job
   searchClosePanel();
 }
 function searchClosePanel(){

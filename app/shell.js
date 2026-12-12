@@ -1147,8 +1147,8 @@ function goExploreHash(hash){
 /* Leave the explore pages and land on the practice view (Modules): a new
    entry, like any other page change, so Back returns to the page just left.
    `replace`: the SITE closing a page the student can't stay on (Games turned
-   off, Games failed to load) rewrites the entry instead, so Back doesn't
-   reopen it. Synchronous either way: the router has run when this returns. */
+   off, Games failed to load) or Search left for a result's lesson or set
+   rewrites the entry instead, so Back doesn't reopen it. Synchronous either way: the router has run when this returns. */
 function exitExploreHash(replace){
   if(location.hash){
     const url = location.pathname + location.search;
