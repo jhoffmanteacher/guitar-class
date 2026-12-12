@@ -14,7 +14,8 @@ import { siteParts } from './site-src.mjs';
 
 /* opts.without: app parts (as listed in index.html, e.g. 'app/cards-sheet.js') to leave out, as on a page
    whose copy of that file failed to load (checks.mjs 1er, W24). opts.search: the page's location.search, read as
-   the scripts load ('?teacher' is the console's mode, IS_TEACHER_MODE; checks.mjs 1cc, SONGS OPEN ON). */
+   the scripts load ('?teacher' is the console's mode, IS_TEACHER_MODE; checks.mjs 1cc, SONGS OPEN ON). opts.local:
+   { key: string } already in localStorage when the scripts load, as on a reload (checks.mjs 1cc, a stored pick). */
 export function appPage(root, opts = {}){
   const stubStyle = () => ({ setProperty(){}, removeProperty(){}, getPropertyValue(){ return ''; } });
   const el = () => ({
@@ -32,7 +33,7 @@ export function appPage(root, opts = {}){
     console: { log(){}, warn(){}, error(){}, info(){} },
     document: { documentElement: el(), head: el(), body: el(), getElementById(){ return null; }, querySelector(){ return null; }, querySelectorAll(){ return []; },
       createElement(){ return el(); }, createDocumentFragment(){ return el(); }, addEventListener(){}, removeEventListener(){}, fonts: { ready: Promise.resolve() }, hidden: false, visibilityState: 'visible' },
-    localStorage: storage(), sessionStorage: storage(),
+    localStorage: Object.assign(storage(), { _d: Object.assign({}, opts.local || {}) }), sessionStorage: storage(),
     location: { hostname: 'localhost', href: 'http://localhost/', pathname: '/', search: opts.search || '', hash: '', reload(){} },
     history: { scrollRestoration: 'auto', replaceState(){}, pushState(){} },
     navigator: { userAgent: 'node', language: 'en', onLine: true },

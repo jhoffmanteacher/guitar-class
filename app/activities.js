@@ -1084,16 +1084,24 @@ function caOpenLinkedCard(from, id){
    Nothing else moves: same id, same steps, same checks, same tick keys,
    same beats, so progress is shared by both versions and a student can
    switch mid-song. The choice is a per-viewer convenience in localStorage
-   (`caChordModes`, { id: 'power' | 'full' }). Until a student picks, the
-   card opens on its own `chordStart` when its data names one, else on the
-   class setting (SONGS OPEN ON, below; Full chords unless the console says
+   (`caChordModes`, { id: { mode: 'power' | 'full', under } }: `under` is the
+   class setting the pick was made under, SONGS OPEN ON below). Until a
+   student picks, the card opens on its own `chordStart` when its data names
+   one, else on the class setting (Full chords unless the console says
    Power). ONE transform, called at
    the top of caHeroCardHtml, caActivityCardHtml, caCardBodyHtml and
    teacher.js's renderTeacherActivityDetail, so the two renderers can't
    disagree. checks.mjs 1d validates the map and the `_power` twins. */
 const CA_CHORD_MODES_KEY = 'caChordModes';
+/* A pick stored before 2026-12-12 is a bare 'full' / 'power': read it as made under Full, the only setting there had
+   been. A bare string set in memory later (the console's previews and sheet layouts, the checks) holds as it is. */
 let caChordModes = (() => {
-  try { const v = JSON.parse(localStorage.getItem(CA_CHORD_MODES_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; }
+  try {
+    const v = JSON.parse(localStorage.getItem(CA_CHORD_MODES_KEY) || '{}');
+    if(!v || typeof v !== 'object') return {};
+    Object.keys(v).forEach(k => { if(typeof v[k] === 'string') v[k] = { mode: v[k], under: 'full' }; });
+    return v;
+  }
   catch(e) { return {}; }
 })();
 /* FULL CHORDS ON A POWER-CHORD CARD (Jonathan, 2026-12-11: "we should name full chords and not power chords"; "can we
@@ -1121,13 +1129,17 @@ function caChordMap(a, mode){
    Songs view (teacherSetChordDefault, teacher-songs.js, through teacherWriteConfig). A student page is handed it by
    loadClassConfig (app/save.js) through caSetClassChordStart; the console reads its own copy of the doc
    (teacherClassConfig). What a card opens on, in order:
-     1. this viewer's own pick (caChordModes, stored by a press) wins;
+     1. this viewer's own pick (caChordModes, stored by a press) wins, while the class setting is still the one it was
+        made under (review R1-5, 2026-12-12: the picks live per browser, a shared Chromebook's and last year's too, so
+        a setting Jonathan changes must reach them); after a change the card opens the class's way until the student
+        picks again, and a change back brings the old pick back;
      2. else the card's own `chordStart`, when its data names one: kept on purpose, a teaching choice made for that
         card (ca-35 and ca-36, Jonathan 2026-10-16; ca-51, ca-59 and ca-61 by the new-playalong rule, "chordStart:
         'power' unless every full chord is an open chord the class knows"); a built song names one only when the
         Song builder's Opens on says Power (app/builtsongs.js);
      3. else the class setting.
-   checks.mjs 1cc runs all three on every card that has both versions, with the setting absent, Full and Power. */
+   checks.mjs 1cc runs all three on every card that has both versions, with the setting absent, Full and Power, and a
+   pick made under each setting through a reload. */
 let caClassChordStart = 'full';
 function caSetClassChordStart(v){ caClassChordStart = v === 'power' ? 'power' : 'full'; }
 function caClassChordDefault(){
@@ -1136,7 +1148,8 @@ function caClassChordDefault(){
 }
 function caChordMode(a){
   if(!caHasChordVersions(a)) return 'full';
-  const m = caChordModes[a.id];
+  const s = caChordModes[a.id];
+  const m = s && typeof s === 'object' ? ((s.under === 'power' ? 'power' : 'full') === caClassChordDefault() ? s.mode : null) : s;
   if(m === 'power' || m === 'full') return m;
   if(a.chordStart === 'power' || a.chordStart === 'full') return a.chordStart;
   return caClassChordDefault();
@@ -1332,18 +1345,23 @@ function caChordSwitchHtml(a){
   const p = caChordMode(a) === 'power';
   return `<div class="ca-chord-switch ca-chords-row" role="group" aria-label="${escAttr(t('ca.chordVersion'))}">`
     + `<span class="ca-switch-label" aria-hidden="true">${escHtml(t('ca.chordVersion'))}</span>`
-    + `<button type="button" class="snip-toggle${p ? '' : ' on'}" aria-pressed="${p ? 'false' : 'true'}" onclick="caSetChordMode(${jsonAttrArg(a.id)},'full')">${escHtml(t('ca.chordFull'))}</button>`
-    + `<button type="button" class="snip-toggle${p ? ' on' : ''}" aria-pressed="${p ? 'true' : 'false'}" onclick="caSetChordMode(${jsonAttrArg(a.id)},'power')">${escHtml(t('ca.chordPower'))}</button>`
+    + `<button type="button" class="snip-toggle${p ? '' : ' on'}" aria-pressed="${p ? 'false' : 'true'}" onclick="caSetChordMode(${jsonAttrArg(a.id)},'full','${p ? 'power' : 'full'}')">${escHtml(t('ca.chordFull'))}</button>`
+    + `<button type="button" class="snip-toggle${p ? ' on' : ''}" aria-pressed="${p ? 'true' : 'false'}" onclick="caSetChordMode(${jsonAttrArg(a.id)},'power','${p ? 'power' : 'full'}')">${escHtml(t('ca.chordPower'))}</button>`
     + `</div>`;
 }
 /* Redraw in the other version. stopCardAudio first: the tab or song that
    was playing belongs to markup about to be replaced. Not the full sweep —
-   a metronome the student started stays on (see the two silencers). */
-function caSetChordMode(id, mode){
+   a metronome the student started stays on (see the two silencers).
+   `drawn` is the mode the pressed card was drawn in (caChordSwitchHtml): a card left open in a hidden tab while the
+   class setting changed is drawn in the old mode (activities-list.js holds the redraw), and a press is judged by what
+   the student sees, so Power still redraws and a press of the button already shown pressed stores nothing (review
+   R1-1, 2026-12-12). The pick is stored with the class setting it was made under (SONGS OPEN ON). */
+function caSetChordMode(id, mode, drawn){
   const want = mode === 'power' ? 'power' : 'full';
   const a = (window.CLASS_ACTIVITIES || []).find(x => x.id === id);
-  if(a && caChordMode(a) === want) return;
-  caChordModes[id] = want;   // stored either way: the card's own start may be 'power'
+  const shown = drawn === 'power' || drawn === 'full' ? drawn : a ? caChordMode(a) : null;
+  if(shown === want) return;
+  caChordModes[id] = { mode: want, under: caClassChordDefault() };   // stored either way: the card's own start may be 'power'
   try { localStorage.setItem(CA_CHORD_MODES_KEY, JSON.stringify(caChordModes)); } catch(e) {}
   stopCardAudio();
   if(IS_TEACHER_MODE && caTeacherRedraw(id)) return;

@@ -11,7 +11,8 @@ see `WORKFLOW.md` and the git commit log.
   ("Acordes" in Spanish), at the top of the card. On All Along the Watchtower they used to sit next to Jimi Hendrix and
   Neil Young and looked like two more recordings; Recording and "Show the song as" are now on the line under them.
 - **Your teacher can now choose whether song cards open on Full chords or Power chords** for the whole class. Right now
-  they open the same way as before. When you press Full chords or Power chords on a card yourself, your pick stays.
+  they open the same way as before. When you press Full chords or Power chords on a card yourself, your pick stays
+  until your teacher changes that choice; then the card opens your teacher's way until you pick again.
 
 ## 2026-12-12 — Just Like Heaven: a Play Along with three guitar parts
 

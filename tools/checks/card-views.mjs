@@ -423,6 +423,66 @@ async function checkSongsOpenOnLoad() {
     if (got !== want) flag('Songs open on: after loadClassConfig reads ' + what + ', ca-29 opens on ' + got + ' chords, expected ' + want + ' — app/save.js must hand config/class.chordDefault to caSetClassChordStart on every successful read');
   }
   if (!bad) ok('1cc: Songs open on, the real loadClassConfig (stub database): ' + READS.length + ' of ' + READS.length + ' reads open ca-29 right (' + READS.map(r => r[2] + ' -> ' + r[1]).join('; ') + ')');
+  /* A PICK HOLDS ONLY UNDER THE SETTING IT WAS MADE UNDER (review R1-5, caChordMode), and A PRESS IS JUDGED BY THE CARD
+     AS DRAWN (review R1-1, caSetChordMode). Each case a page of its own (opts.local: what this browser stored before,
+     as on a reload), the setting brought by the real loadClassConfig, a press made by running the switch's own onclick
+     from caChordSwitchHtml. ca-29 follows the setting; ca-35 keeps its own Power. */
+  const page = (local) => {
+    const Q = appPage(ROOT, local ? { local: { caChordModes: local } } : {});
+    Q.run('currentUser = { uid: "made-up-uid", email: "made-up@example.test" }; ensureDb = async () => {};'
+      + ' db = { collection: () => ({ doc: () => ({ get: async () => ({ exists: true, data: () => globalThis.__ccDoc }) }) }) };');
+    return Q;
+  };
+  const setting = async (Q, v) => { Q.ctx.__ccDoc = v === 'power' ? { chordDefault: 'power' } : {}; await Q.run('loadClassConfig()'); };
+  const mode = (Q, id) => Q.run('caChordMode(CLASS_ACTIVITIES.find(a => a.id === ' + J(id) + '))');
+  const unAttr = s => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const presses = (Q, id) => {
+    const h = String(Q.run('caChordSwitchHtml(CLASS_ACTIVITIES.find(a => a.id === ' + J(id) + '))'));
+    const on = {};
+    for (const m of h.matchAll(/onclick="([^"]*)">([^<]*)</g)) on[/power/i.test(m[2]) ? 'power' : 'full'] = unAttr(m[1]);
+    return on;
+  };
+  const stored = (Q, id) => { const v = JSON.parse(Q.ctx.localStorage.getItem('caChordModes') || '{}')[id]; return v === undefined ? 'nothing' : J(v); };
+  let cases = 0;
+  const expect = (what, got, want) => { cases++; if (got !== want) flag('Songs open on: ' + what + ' — got ' + got + ', expected ' + want); };
+  try {
+    let Q = page(J({ 'ca-29': 'full', 'ca-35': 'full' }));
+    await setting(Q, 'full');
+    expect('a pick stored before picks carried a setting (ca-29 Full), class on Full: ca-29 opens on', mode(Q, 'ca-29'), 'full');
+    expect('the same old pick on ca-35 (Full over its own Power), class on Full: ca-35 opens on', mode(Q, 'ca-35'), 'full');
+    await setting(Q, 'power');
+    expect('the old ca-29 Full pick counts as made under Full; the class flips to Power: ca-29 opens on', mode(Q, 'ca-29'), 'power');
+    expect('the old ca-35 Full pick, the class flips to Power: ca-35 opens on (its own start)', mode(Q, 'ca-35'), 'power');
+    Q = page(null);
+    await setting(Q, 'full');
+    Q.run(presses(Q, 'ca-35').full);
+    expect('class on Full, a press of Full on ca-35: stored', stored(Q, 'ca-35'), J({ mode: 'full', under: 'full' }));
+    expect('class on Full, after the press: ca-35 opens on', mode(Q, 'ca-35'), 'full');
+    await setting(Q, 'power');
+    expect('a pick made under Full, the class flips to Power: ca-35 opens on (the pick waits)', mode(Q, 'ca-35'), 'power');
+    await setting(Q, 'full');
+    expect('the class flips back to Full: ca-35 opens on (the pick holds again)', mode(Q, 'ca-35'), 'full');
+    Q = page(null);
+    await setting(Q, 'power');
+    Q.run(presses(Q, 'ca-29').full);
+    expect('class on Power, a press of Full on ca-29: stored', stored(Q, 'ca-29'), J({ mode: 'full', under: 'power' }));
+    await setting(Q, 'power');
+    expect('a pick made under Power, another read of Power: ca-29 opens on', mode(Q, 'ca-29'), 'full');
+    Q = page(Q.ctx.localStorage.getItem('caChordModes'));
+    await setting(Q, 'power');
+    expect('the same pick after a reload, class on Power: ca-29 opens on', mode(Q, 'ca-29'), 'full');
+    /* R1-1: ca-29 drawn on Full, then a tab return brings Power while the card stays drawn (its redraw held). */
+    for (const btn of ['power', 'full']) {
+      Q = page(null);
+      await setting(Q, 'full');
+      const drawn = presses(Q, 'ca-29');
+      await setting(Q, 'power');
+      Q.run(drawn[btn]);
+      expect('ca-29 drawn on Full, the class then set to Power, a press of the drawn card\'s ' + btn + ' button: stored', stored(Q, 'ca-29'), btn === 'power' ? J({ mode: 'power', under: 'power' }) : 'nothing');
+    }
+  } catch (e) { flag('Songs open on: the stored-pick cases threw — ' + e.message); }
+  if (cases !== 13) flag('Songs open on: ' + cases + ' stored-pick cases ran, expected 13');
+  else if (!bad) ok('1cc: Songs open on, stored picks: ' + cases + ' of 13 cases (an old pick reads as made under Full; a pick holds only under the setting it was made under, through a reload; a press on a card drawn before the setting changed is judged by the card as drawn)');
 }
 
 /* 1er. CARD VIEWS (Jonathan, 2026-11-17: "chords/tab switch"; app/cards-views.js). A practice card with

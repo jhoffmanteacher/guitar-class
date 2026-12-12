@@ -54,7 +54,9 @@ function renderTeacherSongs(){
    power chords are default for all songs ... next year i can toggle it on to show power chords"). One class-wide
    switch, config/class.chordDefault ('full' | 'power'; absent reads as Full, the default): what every card with the
    Full chords / Power chords switch opens on until a student picks (caChordMode, app/activities.js, which reads this
-   console's teacherClassConfig too, so the previews here follow at once). A card whose own data pins it to power chords
+   console's teacherClassConfig too, so the previews here follow at once, except a card this browser picked a version of
+   under the current setting). A pick holds only under the setting it was made under: after a change, every card opens
+   the new way until the student picks again (review R1-5). A card whose own data pins it to power chords
    keeps them (chordStart, SONGS OPEN ON in app/activities.js); the note names those cards, read from the data. A
    student page reads the setting when it loads config/class. Written only here, through teacherWriteConfig,
    cell-checked on its one cell like the Games switch; nothing else of the class settings or a student's progress. */
@@ -67,7 +69,7 @@ function teacherSongsChordHtml(cfg){
   return `<div class="tg-class">`
     +`<div class="tg-class-lbl" id="t-songs-chords-lbl">Songs open on</div>`
     +`<div class="tg-seg" role="group" aria-labelledby="t-songs-chords-lbl">${seg('full','Full chords')}${seg('power','Power chords')}</div></div>`
-    +`<div class="tg-note">Every song card with a Full chords / Power chords switch, Core songs and Play Along songs, opens this way until a student picks one; a student&rsquo;s own pick stays.${own} A student sees a change the next time they load the site or come back to its tab.</div>`;
+    +`<div class="tg-note">Every song card with a Full chords / Power chords switch, Core songs and Play Along songs, opens this way until a student picks one. A student&rsquo;s own pick lasts until you change this setting; then their cards open the new way until they pick again.${own} A student sees a change the next time they load the site or come back to its tab.</div>`;
 }
 async function teacherSetChordDefault(v){
   if(v!=='full' && v!=='power') return;
