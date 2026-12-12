@@ -488,7 +488,8 @@
    "Bad Moon Rising" (`ca-78`) and "Highway to Hell" (`ca-79`), and Chord
    Switching Speed (`ca-80` to `ca-84`); Finger Gyms 7 to 9 for open chords (`ca-85`
    to `ca-87`, 2026-12-07); "I Was Made For Lovin' You" (`ca-88`, 2026-12-08) and
-   "Ain't No Sunshine" (`ca-89`, 2026-12-10); the next new activity is `ca-90`.
+   "Ain't No Sunshine" (`ca-89`, 2026-12-10); "Open Chords — The Easy F" (`ca-91`, 2026-12-12;
+   `ca-90` is the "Just Like Heaven" card, built the same day); the next new activity is `ca-92`.
    `ca-34` ("Las Mañanitas — A, E7 and D", the chord ladder) was merged into
    `ca-35`, the Las Mañanitas Play Along, as its help ladder on 2026-12-07
    (Jonathan: "combine the two las mananitas songs"); never reuse the id. A
@@ -12288,6 +12289,73 @@ window.CLASS_ACTIVITIES = [
     },
     // No help ladder: a practice card is its checks and nothing else (Jonathan, 2026-10-07).
     steps: [],
+  },
+  /* ca-91 — Open Chords — The Easy F (2026-12-12). Jonathan, 2026-12-12: "move F back because we'll teach the easy F
+     shape (3 fingers) right after C", then "make a card for F". The Semester 2 calendar's F day (Day 7, the day after
+     C) has one-minute changes C to F and an F check-off; until this card, that day pointed at the small F on the
+     Let It Be card (ca-62). THE SHAPE is CHORD_DIAGRAMS 'F' (guitar-diagrams.js), the small F xx3211: finger 3 on the
+     D string, fret 3; finger 2 on the G string, fret 2; finger 1 flat across the B and high e strings, fret 1. THE
+     CHANGE: against CHORD_DIAGRAMS 'C' (x32010), finger 1 stays on the B string at fret 1 and lies flat over the high
+     e, and fingers 2 and 3 each move one string toward the floor (proved by a script over CHORD_DIAGRAMS, 3 of 3
+     fingers). THE LADDER is the chord-change ladder of ca-63 + ca-64: the shape picked string by string (chart and
+     directions, no tab, 2026-12-11 layout); the change with no tempo; one-minute changes counted (the calendar's
+     drill); then C and F in time, four downs a bar, raising the BPM by 10 three times (ca-64's no-ceiling rung).
+     ca-90 is left for the "Just Like Heaven" card being built the same day. No `journey`, no video. Unplaced: BUILT
+     until Jonathan puts it on the console board. */
+  {
+    id:    'ca-91',
+    forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
+    view:  'focus',   // one step at a time — see VIEW above
+    title:    'Open Chords — The Easy F',
+    title_es: 'Acordes abiertos — El F fácil',
+    intro:    'You can fret C; now learn the easy F, three fingers on four strings, and change between the two.',
+    intro_es: 'Ya trasteas C; ahora aprende el F fácil, tres dedos en cuatro cuerdas, y cambia entre los dos.',
+    steps: [
+      {
+        label:    'Practice — The F chord',
+        label_es: 'Practica — El acorde F',
+        text:    'Pick the F chord one string at a time, D string to high e, all ringing, three times in a row.',
+        text_es: 'Toca el acorde F cuerda por cuerda, de la cuerda Re a la mi aguda, sin zumbido, tres veces seguidas.',
+        chordCharts: ['F'],
+        chartNote:    'Finger 1 lies flat across the B and high e strings, both at fret 1.',
+        chartNote_es: 'El dedo 1 va plano sobre las cuerdas Si y mi aguda, las dos en el traste 1.',
+      },
+      {
+        label:    'Practice — C to F, no tempo',
+        label_es: 'Practica — De C a F, sin tempo',
+        text:    'Switch from C to F and back 5 times in a row, each chord ringing clean after each change.',
+        text_es: 'Cambia de C a F y de vuelta 5 veces seguidas, cada acorde limpio tras cada cambio.',
+        chordCharts: ['C', 'F'],
+        chartNote:    'Finger 1 stays on the B string and lies flat over the high e; fingers 2 and 3 each move one string toward the floor.',
+        chartNote_es: 'El dedo 1 se queda en la cuerda Si y se pone plano sobre la mi aguda; los dedos 2 y 3 bajan una cuerda hacia el piso.',
+      },
+      {
+        label:    'Practice — One-minute changes',
+        label_es: 'Practica — Cambios en un minuto',
+        text:    'Count your clean chords in one minute of C, F, C, F, one strum each, then go again and beat it.',
+        text_es: 'Cuenta tus acordes limpios en un minuto de C, F, C, F, un rasgueo cada uno, y repite para superarlo.',
+        chordCharts: ['C', 'F'],
+      },
+      {
+        label:    'Practice — C and F in time',
+        label_es: 'Practica — C y F a tiempo',
+        text:    'Play all eight bars without stopping, four downs a bar, and raise the BPM by 10 three times.',
+        text_es: 'Toca los ocho compases sin detenerte, un rasgueo abajo por tiempo, y sube el BPM 10 puntos tres veces.',
+        chordCharts: ['C', 'F'],
+        strum: {
+          caption:    'Four downs a bar · C · F · two bars each',
+          caption_es: 'Un rasgueo abajo en cada tiempo · C · F · dos compases cada uno',
+          pattern: 'D.D.D.D.',
+          chords: {
+            C: { frets: [['A', 3], ['D', 2], ['G', 0], ['B', 1], ['e', 0]], midi: [48, 52, 55, 60, 64] },
+            F: { frets: [['D', 3], ['G', 2], ['B', 1], ['e', 1]], midi: [53, 57, 60, 65] }
+          },
+          bars: ['C', 'C', 'F', 'F', 'C', 'C', 'F', 'F'],
+          barsPerRow: 4,
+          bpm: 60,         // the start of the climb: 70, 80, 90 are the three raises
+        },
+      },
+    ],
   },
 ];
 
