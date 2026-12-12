@@ -33,6 +33,9 @@
               into bar 1 (bar 1 is the next bar, never before the file) or 15 ms into it (the bar kept, bar 1 at most
               50 ms in), and one that ends mid-bar (the last bar inside the file); a WRONG chart and a chart in
               SHORTHAND ("Repeat chorus") ask 'chart' with the reason; silence asks 'tap' and makes no draft
+     unread   a chord line the builder's reader cannot read (Ddim: refused; "Em Cdim": taken as words) asks 'chart' and
+              names the line, never left out unsaid (Friday check R1-1); a wordless part before the first header is an
+              Intro (R1-6); a lyric joined at the trimmed end stays within BS_MAX_LYRIC (R1-4)
      bars     tqcBarString: a bar's beats to a split the builder takes (SB_SPLITS), in each meter
    Prints "quick-song-card-sim: N cases, F failed" and exits 1 on any failure. */
 import { readFileSync } from 'node:fs';
@@ -64,6 +67,9 @@ const BREAKS = [
   ['split', [['if(!best || hit > best.hit) best = { hit, parts };', 'if(!best) best = { hit, parts };']]],
   ['no-floor', [['let s = -TQC_FLOOR;', 'let s = 0;']]],
   ['no-vote', [["if(tb.ask === 'meter' && !o.meter){", 'if(false){']]],
+  ['unread-ok', [["lost.forEach(b => why.push(", "lost.forEach(b => (b => b)("], ["if((l.kind === 'lyric' || l.kind === 'skipped') && qsIsChords(l.text)) why.push(", "if(false) why.push("]]],
+  ['no-intro', [["return intro ? 'intro' : 'verse';", "return 'verse';"]]],
+  ['trim-long', [["+ l.text).slice(0, BS_MAX_LYRIC);", "+ l.text);"]]],
 ];
 
 /* ── the synthesizer ── */
@@ -237,12 +243,32 @@ function main(src){
     check('a chart in shorthand asks \'chart\' and says where', short.ask === 'chart' && short.why.some(w => /leaves chords out at line 9/.test(w)), `ask ${short.ask} (${short.why.join('; ')})`);
     const unt = PROG.verse.map(c => c === 'Em' ? 'Bb' : c), s2 = make({ meter: '4/4', bpm: 100, bars: unt.concat(PROG.chorus), seed: 19 });
     const u = run(S, s2, chartOf(unt, PROG.chorus)).r;
+    /* R1-1: a chord line the builder cannot read: asked, the line named, not pre-left-out for Fix by hand */
+    const ref = run(S, s, '[Verse]\nG C D G\nEm C Ddim G\n\n[Chorus]\nC D G Em\nC D G G\n').r;
+    check('a refused chord line (Ddim) asks \'chart\' and names line 3', ref.ask === 'chart' && ref.why.some(w => /^line 3 has a chord the practice card cannot read \("Ddim"\)$/.test(w)) && !(ref.draft && ref.draft.chart.left.includes(3)),
+      `ask ${ref.ask} (${ref.why.join('; ')}), left ${ref.draft && JSON.stringify(ref.draft.chart.left)}`);
+    const wd = run(S, s, '[Verse]\nG C D G\nEm Cdim\nD G\n\n[Chorus]\nC D G Em\nC D G G\n').r;
+    check('a chord line read as words ("Em Cdim") asks \'chart\' and names line 3', wd.ask === 'chart' && wd.why.some(w => /^line 3 is chord names the practice card cannot read; it took them as words \("Em Cdim"\)$/.test(w)),
+      `ask ${wd.ask} (${wd.why.join('; ')})`);
+    /* R1-6: the chords before the first header are an Intro; a chart with no header is one Verse */
+    const it = run(S, s, 'G C D G\n\n[Verse]\nEm C D G\n\n[Verse]\nC D G Em\nC D G G\n').r;
+    const its = it.draft ? it.draft.chart.sections.map(x => x.name + (x.n ? x.n : '')).join(' ') : 'no draft';
+    check('a wordless part before the first header is an Intro (Intro, Verse, Verse 2)', its === 'intro verse verse2' && !it.ask, `${its}, ask ${it.ask} (${it.why.join('; ')})`);
+    const one = run(S, s, 'G C D G\nEm C D G\nC D G Em\nC D G G\n').r;
+    check('a chart with no header is one Verse', one.draft && one.draft.chart.sections.map(x => x.name).join(' ') === 'verse', one.draft ? one.draft.chart.sections.map(x => x.name).join(' ') : 'no draft');
     check('an untaught chord is kept, nothing asked', u.draft && !u.ask && u.draft.chart.kept.includes('Bb') && !S.sbSongWhy(u.draft, 'sb-simcheck1').length, u.draft ? `kept ${JSON.stringify(u.draft.chart.kept)}, ask ${u.ask} (${u.why.join('; ')})` : 'no draft');
   }
   {
     const x = new Float32Array(FS * 20), E = S.sbOnsetEnv(x, FS);
     const r = S.tqcDraft({ E, mono: x, fs: FS, durationSec: 20, feat: S.tqlFeatures([x], FS), text: chartOf(PROG.verse, PROG.chorus), title: 's', artist: 's', audio: null });
     check('silence: no draft, asks \'tap\'', !r.draft && r.ask === 'tap', `ask ${r.ask}`);
+  }
+  /* R1-4: the last bars trimmed past the file: a lyric joined onto the one before stays within BS_MAX_LYRIC */
+  {
+    const chart = { sections: [{ name: 'verse', bars: ['G', 'C', 'D'], lyrics: [{ text: 'a'.repeat(100), bars: 2 }, { text: 'b'.repeat(100), bars: 1 }] }] };
+    const cut = S.tqcTrimEnd(chart, { meter: '4/4', bpm: 60, anchor: 0, pins: [] }, 10), ly = chart.sections[0].lyrics;
+    check('the end trimmed: a joined lyric stays within BS_MAX_LYRIC', cut === 1 && ly.length === 1 && ly[0].bars === 2 && ly[0].text.length === S.BS_MAX_LYRIC && ly[0].text.startsWith('a'.repeat(100) + ' / b'),
+      `cut ${cut}, ${JSON.stringify(ly.map(l => ({ len: l.text.length, bars: l.bars })))}`);
   }
   /* bars */
   const B = [[['G', 'G', 'C', 'C'], '4/4', 'G:2 C:2'], [['G', 'C', 'C', 'C'], '4/4', 'G:1 C:3'], [['G', 'G', 'G', 'G'], '4/4', 'G'],

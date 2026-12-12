@@ -59,8 +59,9 @@
            chord was placed (a stretch of one chord shared by several of the chart's tokens is shared evenly).
         e. TRUST (conf, why): tqlPlace's own confidence on the same tokens (ORDER x FIT, 0..1; under TQL_MIN_CONF the
            chart does not fit the recording); the share of changes the placement put off a bar line; the bars the card
-           covers against the bars that fit in the recording; and the chart's own shorthand (tqlSkips: a part left
-           out). Any of these past its line → ask 'chart' with the reason.
+           covers against the bars that fit in the recording; the chart's own shorthand (tqlSkips: a part left
+           out); and a chord line the builder's reader cannot read (refused, or taken as words: dim, aug, °…). Any
+           of these past its line → ask 'chart' with the reason.
       → { chart (the draft's chart), beat (bar 1 and the pins moved), bars, conf, ask, why, ... }
    3. THE DRAFT (tqcDraft): { title, artist, audio, beat, chart, level, step, auto } in the builder's draft shape
       (teacher-sb-core.js): sbSongOf(d) makes its song and sbSongWhy(d, id) has no reason left. The level is Full and
@@ -341,12 +342,13 @@ function tqcRenumber(beat, n, track){
   const pins = (beat.pins || []).map(p => ({ bar: p.bar - n + 1, t: p.t })).filter(p => p.bar > 1);
   return Object.assign({}, beat, { anchor: Math.round(t * 10000) / 10000, pins });
 }
-/* A chart's section with no name the builder knows: a name from its header's words, else 'verse' (a chart with no
-   headers at all is one verse). */
+/* A chart's section with no name the builder knows: a name from its header's words. No header (only ever the chords
+   before the first one): 'intro' when it has no words and headed parts follow, else 'verse' (a chart with no headers
+   at all is one verse). */
 const TQC_ALIAS = [[/hook|post[\s-]?chorus/i, 'chorus'], [/rap|spoken|hablado/i, 'verse'], [/tag|vamp|fade/i, 'outro'], [/break(?:down)?|instrumental|turnaround/i, 'interlude'], [/lead|melod/i, 'solo']];
-function tqcNameOf(label){
+function tqcNameOf(label, intro){
   const l = String(label || '');
-  if(!l.trim()) return 'verse';
+  if(!l.trim()) return intro ? 'intro' : 'verse';
   for(const [re, name] of TQC_ALIAS) if(re.test(l)) return name;
   return 'interlude';
 }
@@ -444,7 +446,7 @@ function tqcBars(text, beat, feat, durationSec, opts){
       });
       lyrics = lines.map((l, k) => ({ text: l.text.slice(0, BS_MAX_LYRIC), bars: (k + 1 < lines.length ? lines[k + 1].at : to) - l.at }));
     }
-    return { name: s.name || tqcNameOf(s.label), label: s.label, n: s.n, bars: bars.slice(x.from, to), lyrics, copied: s.copied || '', unnamed: !s.name };
+    return { name: s.name || tqcNameOf(s.label, x.si === 0 && read.sections.length > 1 && !s.lyrics), label: s.label, n: s.n, bars: bars.slice(x.from, to), lyrics, copied: s.copied || '', unnamed: !s.name };
   });
   sections = tqcJoinSections(outSecs, BS_MAX_SECTIONS);
   /* trust */
@@ -459,9 +461,14 @@ function tqcBars(text, beat, feat, durationSec, opts){
   if(cover < TQC_COVER) why.push(`the chart covers ${nBars} bars of the recording's ${recBars}`);
   const lines = typeof qsLines === 'function' ? qsLines(text) : null, sk = lines ? tqlSkips(lines, w => QS_CHORD_RE.test(w)) : null;
   if(sk) why.push(`the chart leaves chords out at line ${sk.line} ("${sk.what}")`);
+  /* a chord line the sheet reads but the builder's reader does not (dim, °, aug, +, ø, add11, 9sus4…): refused, or
+     taken as words. Either way its chords would be missing from the card, so it is asked, never left out unsaid. */
+  const lost = read.bad.filter(b => b.why === 'symbol' || b.why === 'crowded');
+  lost.forEach(b => why.push(b.why === 'symbol' ? `line ${b.line} has a chord the practice card cannot read ("${b.sym}")` : `line ${b.line} has more chords in a bar than the bar has beats ("${b.sym}")`));
+  if(typeof qsIsChords === 'function') read.lines.forEach(l => { if((l.kind === 'lyric' || l.kind === 'skipped') && qsIsChords(l.text)) why.push(`line ${l.n} is chord names the practice card cannot read; it took them as words ("${l.text.trim().slice(0, 40)}")`); });
   const conf = Math.round(pl.conf * Math.max(0, 1 - Math.max(0, offShare - TQC_MIN_OFF)) * Math.min(1, cover / TQC_COVER) * 1000) / 1000;
   const chart = { text: String(text), meter, fmt: read.fmt, sections: sections.map(s => ({ name: s.name, label: s.label, n: s.n || null, bars: s.bars, lyrics: s.lyrics, copied: s.copied })),
-    left: read.bad.map(b => b.line), kept: [], edited: false, powerAt: null };
+    left: read.bad.filter(b => !lost.includes(b)).map(b => b.line), kept: [], edited: false, powerAt: null };
   return { chart, beat: outBeat, bars, nBars, recBars, bar1Was: bar1, phase: best.j, conf, ask: why.length ? 'chart' : null, why, placeConf: pl.conf, offShare, cover, skips: sk,
     tokens: toks.length, runs: runs.length, folds: read.folds, refused: read.bad };
 }
@@ -559,7 +566,7 @@ function tqcTrimEnd(chart, beat, durationSec){
     if(s.lyrics && s.lyrics.length){
       const l = s.lyrics[s.lyrics.length - 1];
       l.bars--;
-      if(l.bars <= 0){ s.lyrics.pop(); const k = s.lyrics[s.lyrics.length - 1]; if(k && l.text) k.text = (k.text ? k.text + ' / ' : '') + l.text; if(!s.lyrics.length) s.lyrics = null; }
+      if(l.bars <= 0){ s.lyrics.pop(); const k = s.lyrics[s.lyrics.length - 1]; if(k && l.text) k.text = ((k.text ? k.text + ' / ' : '') + l.text).slice(0, BS_MAX_LYRIC); if(!s.lyrics.length) s.lyrics = null; }
     }
     if(!s.bars.length) chart.sections.pop();
     n--; cut++;
