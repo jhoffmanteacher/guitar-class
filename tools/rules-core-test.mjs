@@ -632,7 +632,7 @@ async function suite(rulesText, quiet) {
 /* Each break: [name, old text, new text, …]. The old text must occur exactly once in the rules file. */
 const PROGRESS_TEACHER = '      allow read: if isTeacher();\n      allow delete: if isTeacher();\n    }\n\n    /* Class-wide';
 const PT = s => '      allow read: if isTeacher();\n' + s + '    }\n\n    /* Class-wide';
-const CONFIG_BLOCK = 'match /config/class {\n      allow read:  if isSchool();\n      allow write: if isTeacher();\n    }';
+const CONFIG_BLOCK = 'match /config/class {\n      allow read:  if isSchool() || isGuest();\n      allow write: if isTeacher();\n    }';
 /* The teacher's minutes deletes (2026-11-14): each line is found once by the line after it. */
 const PM_DAY_DEL = "      allow delete: if isTeacher();\n      allow create, update: if pmOwner(userId)\n            && day.matches(";
 const PM_WEEK_DEL = "      allow delete: if isTeacher();\n      allow create, update: if pmOwner(userId)\n            && week.matches(";
@@ -666,7 +666,7 @@ const BREAKS = [
   ['rankBoard: a block with only the teacher\'s delete put back', WB_END, WB_END + '    match /rankBoard/{tag} {\n      allow delete: if isTeacher();\n    }\n'],
   ['progress: the owner may no longer delete (a tightening must show too)', 'allow read, write: if isSchool() && request.auth.uid == userId;', 'allow read, create, update: if isSchool() && request.auth.uid == userId;'],
   ['progress: a size rule added (a tightening must show too)', 'allow read, write: if isSchool() && request.auth.uid == userId;', 'allow read, delete: if isSchool() && request.auth.uid == userId;\n      allow create, update: if isSchool() && request.auth.uid == userId && !request.resource.data.keys().hasAny([\'blob\']);'],
-  ['config/class: a student may write', CONFIG_BLOCK, 'match /config/class {\n      allow read:  if isSchool();\n      allow write: if isSignedIn();\n    }'],
+  ['config/class: a student may write', CONFIG_BLOCK, 'match /config/class {\n      allow read:  if isSchool() || isGuest();\n      allow write: if isSignedIn();\n    }'],
   ['config/class: signed-out read', CONFIG_BLOCK, 'match /config/class {\n      allow read:  if true;\n      allow write: if isTeacher();\n    }'],
   ['config/class: read by the teacher only (a tightening)', CONFIG_BLOCK, 'match /config/class {\n      allow read:  if isTeacher();\n      allow write: if isTeacher();\n    }'],
   ['config: every doc under config/ (config/{doc})', 'match /config/class {', 'match /config/{doc} {'],
@@ -677,7 +677,7 @@ const BREAKS = [
   ['accessRequests: the asker may set its own status', "&& request.resource.data.status == 'asked';", "&& request.resource.data.status is string;"],
   ['accessRequests: the name check against the token dropped', "            && request.resource.data.name == request.auth.token.get('name', '')\n", ''],
   ['accessRequests: the email check against the token dropped', "            && request.resource.data.email == request.auth.token.get('email', '')\n", ''],
-  ['accessRequests: the server-time check dropped', '            && request.resource.data.at == request.time\n', ''],
+  ['accessRequests: the server-time check dropped', "            && request.resource.data.at == request.time\n            && request.resource.data.status == 'asked'", "            && request.resource.data.status == 'asked'"],
   ['accessRequests: the name cap dropped', "            && request.resource.data.name.size() <= 200\n            && request.resource.data.name == request.auth.token", "            && request.resource.data.name == request.auth.token"],
   ['accessRequests: the asker may update (ask again)', 'match /accessRequests/{userId} {\n      allow get: if isSignedIn() && request.auth.uid == userId;', 'match /accessRequests/{userId} {\n      allow get: if isSignedIn() && request.auth.uid == userId;\n      allow update: if isSignedIn() && request.auth.uid == userId;'],
   ['accessRequests: any signed-in account may list them', 'match /accessRequests/{userId} {\n      allow get: if isSignedIn() && request.auth.uid == userId;', 'match /accessRequests/{userId} {\n      allow read: if isSignedIn();'],
@@ -689,7 +689,7 @@ const BREAKS = [
   ['isSchool(): the allow list matches everything', ".data.get('allow', {}).get(request.auth.uid, false) == true", ".data.get('allow', {}).size() >= 0"],
   ['isSchool(): any value in the list counts (not only true)', ".data.get('allow', {}).get(request.auth.uid, false) == true", ".data.get('allow', {}).get(request.auth.uid, false) != false"],
   ['isSchool(): exists() dropped (a missing list is an evaluation error)', "(exists(/databases/$(database)/documents/config/access)\n                  && get(", "(get("],
-  ['config/class read left on isSignedIn()', "match /config/class {\n      allow read:  if isSchool();", "match /config/class {\n      allow read:  if isSignedIn();"],
+  ['config/class read left on isSignedIn()', "match /config/class {\n      allow read:  if isSchool() || isGuest();", "match /config/class {\n      allow read:  if isSignedIn();"],
   ['liveQuiz/current read left on isSignedIn()', "match /liveQuiz/current {\n      allow read:  if isSchool();", "match /liveQuiz/current {\n      allow read:  if isSignedIn();"],
   ['answers own get left on isSignedIn()', "allow get: if isSchool() && request.auth.uid == userId;", "allow get: if isSignedIn() && request.auth.uid == userId;"],
   ['micTakesMeta/count read left on isSignedIn()', "allow read:   if isSchool();\n      allow create: if isTeacher()", "allow read:   if isSignedIn();\n      allow create: if isTeacher()"],

@@ -1497,6 +1497,12 @@ body.rail-collapsed .rail-tools .tool-popup{
 #t-songfiles-block .tsf-kind{font-weight:600;color:var(--text)}
 #t-songfiles-block .tsf-status{min-width:17.5em}
 #t-songfiles-block .tsf-fname{font-size:var(--fs-12);color:var(--text2);overflow-wrap:anywhere}
+/* Manage → Accounts → Guest link box (teacher-guestlink.js, 2026-12-12). */
+.tg-guest{border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);padding:var(--sp-14) var(--sp-16);margin-bottom:var(--sp-12)}
+.tg-guest .tg-seg-btn{border:1px solid var(--border2);border-radius:16px}
+.tg-guest .tg-seg .tg-seg-btn{border:0}
+.tg-guest-row{display:flex;align-items:center;gap:var(--sp-8);flex-wrap:wrap;margin-top:var(--sp-8)}
+.tg-guest-link{flex:1 1 24em;min-width:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:var(--fs-13);padding:var(--sp-4) var(--sp-8);border:1px solid var(--border2);border-radius:8px;background:var(--bg);color:var(--text)}
 /* Manage → Lyric sheets: a sheet as text beside its check and preview (teacher-sheets.js, 2026-12-07). */
 #t-sheets-block .tg-seg-btn{border:1px solid var(--border2);border-radius:16px}
 #t-sheets-block .tg-seg-btn.on:disabled{opacity:.5}
@@ -1924,6 +1930,7 @@ body.rail-collapsed .rail-tools .tool-popup{
 .paused-card p{margin:0 0 var(--sp-12);color:var(--text2);line-height:1.6}
 .paused-card .paused-safe{font-size:var(--fs-14)}
 .paused-card .btn-sign{margin-top:var(--sp-8)}
+.paused-card .btn-sign + .btn-sign{margin-left:var(--sp-8)}
 .tr-meta{font-size:var(--fs-13);color:var(--text2);margin-bottom:var(--sp-12)}
 .tr-list{display:flex;flex-direction:column;gap:var(--sp-12)}
 .tr-card{border:1px solid var(--border2);border-radius:var(--radius);padding:var(--sp-14) var(--sp-16);background:var(--bg)}
@@ -6212,3 +6219,11 @@ body.lq-invite-open{overflow:hidden}
 @keyframes tickPop{0%{transform:scale(1)}35%{transform:scale(1.22)}70%{transform:scale(.95)}100%{transform:scale(1)}}
 @keyframes tickRing{0%{transform:scale(1);opacity:.6}100%{transform:scale(1.8);opacity:0}}
 @media (prefers-reduced-motion:reduce){.tick-pop,.tick-pop::after{animation:none}.tick-pop::after{display:none}}
+
+/* The guest preview link (app/guest.js): a bar under the header on every page. --hdr takes its height in
+   (syncHeaderHeight, app/audio-ui.js); an open In class card folds the header away but keeps this bar. */
+.guest-bar{display:flex;align-items:center;justify-content:center;gap:var(--sp-12);padding:var(--sp-4) var(--sp-16);background:var(--bg3);color:var(--text);border-bottom:1px solid var(--border2);font-size:var(--fs-14);line-height:1.3}
+.guest-bar[hidden]{display:none}
+.guest-bar-btn{padding:2px var(--sp-12);font-size:var(--fs-13);border:1px solid var(--border2);border-radius:20px;background:var(--bg);color:var(--text);cursor:pointer}
+.guest-bar-btn:hover{background:var(--bg2)}
+body.guest-on.ca-fold:has(#class-activities-screen:not([hidden])){--hdr:var(--guest-h,0px)}

@@ -111,7 +111,7 @@ function srNextWeekDay(week){
 let srState = { uid: '', status: 'idle', list: [] };
 let srLoadGen = 0;
 function srCanSend(){
-  return !!(firebaseReady && currentUser && !isDevBypassUser() && !(typeof IS_TEACHER_MODE !== 'undefined' && IS_TEACHER_MODE));
+  return !!(firebaseReady && currentUser && !isLookOnlyUser() && !(typeof IS_TEACHER_MODE !== 'undefined' && IS_TEACHER_MODE));
 }
 function srMine(){
   return (currentUser && srState.uid === currentUser.uid) ? srState : { uid: '', status: 'idle', list: [] };

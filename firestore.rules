@@ -68,13 +68,23 @@ rules_version = '2';
                       (and the song uploader account, isSongUploader(),
                       2026-12-10: writes and reads song files, nothing else)
      songFilesUsage/{YYYY-MM}  the month's count of song downloads:
-                      a school account reads it and raises it; the teacher resets it
+                      a school account reads it and raises it; a guest (isGuest())
+                      reads this month's only; the teacher resets it
      builtSongs/{id}  a Play Along song built in the console (2026-11-14):
                       a school account gets one by id (no list); only the
                       teacher lists, writes and deletes
      builtSongsMeta/list  the list of built songs: a school account reads,
                       the teacher writes
      songDrafts/{id}  a song the teacher is still building: teacher only
+     config/guest     the GUEST LINK's switch (2026-12-12): on or off, the secret
+                      code, an end date; teacher only (read and write)
+     guestPasses/{uid}  a visitor's pass: the visitor's own anonymous account
+                      writes it (while the link is open, with the right code),
+                      the teacher reads and deletes. A pass with the current
+                      code (isGuest()) lets that account LOOK at the site:
+                      config/class, song files, built songs, lyric sheet edits,
+                      this month's song download count (read);
+                      it writes nothing at all but its own pass.
 
    Anything not matched below is denied by default. Do not add a catch-all.
    ══════════════════════════════════════════════════════════════════════ */
@@ -152,6 +162,113 @@ service cloud.firestore {
                   && get(/databases/$(database)/documents/config/access).data.get('allow', {}).get(request.auth.uid, false) == true));
     }
 
+    /* ── THE GUEST LINK (2026-12-12, Jonathan: a look-only preview for people without an @seq.org account) ──
+       A secret link (the site's address with ?guest=<code>) that lets a visitor LOOK at the student site: the
+       modules, the class activities that are out, the Songs page with the private recordings, built songs, lyric
+       sheets, games and tools. Nothing a guest does is saved. The teacher turns it on and off, gives it an end date
+       and makes a new link (the old one stops) in the console (Manage -> Accounts, teacher-guestlink.js).
+
+       config/guest   { on, code, until, changedAt }    the switch; the teacher alone reads and writes it, in exactly
+                      this shape: on true or false; code 32 lower-case hex characters; until a timestamp or null (no
+                      end date); changedAt = the server's time.
+       guestPasses/{uid}  { code, at }                   the visitor's pass. The site signs the visitor in
+                      ANONYMOUSLY (Firebase's Anonymous provider, which must stay ON: it is also the song uploader's)
+                      and the account writes ITS OWN pass: its own uid, an 'anonymous' sign-in, a code that equals
+                      config/guest.code RIGHT NOW, while the link is open, and exactly the two fields (at = the
+                      server's time). The owner may get its own pass; the teacher reads, lists and deletes them.
+                      Nobody else reads one, and a guest cannot list them.
+
+       THE LINK IS OPEN when config/guest exists, on is true, and until is empty or still ahead of the server's time.
+       isGuest() = an anonymous sign-in whose pass holds the code config/guest holds now, while the link is open.
+       A new code, switching the link off, or the end date passing locks every old pass out AT ONCE (no pass needs
+       deleting). Only a new code shuts old passes out for good: with the link off or past its end date a pass still
+       holds the code, so turning the link on again, or a later end date, lets every pass with that code back in.
+
+       WHAT isGuest() PASSES, and nothing else (1dt pins this list, GUEST_GATED in tools/checks/privacy.mjs):
+         config/class read · songFiles/{id} read · songFiles/{id}/pieces/{i} read · builtSongs/{id} get ·
+         builtSongsMeta/list read · sheetEdits/{id} get · songFilesUsage/{month} read, for the CURRENT month only
+         (songFilesThisMonth(month), the server's clock). A guest READS the month's download counter (so the site's song
+         loader stops it at the same limit as a student) but never creates or raises it: the loader skips the raise for a
+         guest, the rules refuse it, so a leaked link cannot fill the counter. A guest whose device date is in another
+         month asks for a month the rules refuse to read, and the loader stops it ('clock'), as it does a student whose
+         count is refused, so a wrong device date does not let a guest past the limit.
+       NOT passed: progress, practice minutes, the Top 5 board, the live quiz, mic takes, song requests, problem
+       reports, the error log, config/access, accessRequests, the roster, the console. isSchool(), isTeacher(),
+       isSignedIn() and isSongUploader() are unchanged: a guest is one more "|| isGuest()" on the rules above.
+       COST: isGuest() runs only after isSchool() fails and checks the sign-in method first (a Google account costs
+       no lookup here), then looks up config/guest and the visitor's pass; exists() and get() each count as a lookup
+       call (the repeated guestCfg() gets are cached), so that is four calls. With isSchool()'s allow-list exists()
+       and get() a guest's read uses six of the ten lookup calls a request may make (measured on the emulator): four
+       are left for anything a guest path adds.
+
+       HONEST LIMITS (the link is a secret, not a login):
+       - Anyone the link is forwarded to gets in, until the teacher turns it off, lets it end, or makes a new one.
+         The rules cannot tell who holds the link.
+       - A guest can play the PRIVATE recordings (song files), see built songs, lyric sheets and the class settings
+         document config/class (its uid-keyed maps are opaque, as for a student). Whatever a browser plays, it can
+         save.
+       - Reads cost the free plan MORE than a student's do: each guest read also makes the rules' own lookups of
+         config/access, config/guest and the guest's pass (about six document reads per request, which Firebase counts
+         against the free plan's daily reads; an @seq.org student's read makes none). A guest's downloads are NOT
+         counted: the site's loader reads the month's counter for a guest and refuses at the limit, as for a student,
+         but never raises it, and a guest can read the song file pieces directly without the
+         loader at all. So the month's count runs LOW by whatever guests download, and many guest devices can eat into
+         the 4 GiB margin under the free plan's 10 GiB, which the class's saving shares. In return a leaked link cannot
+         fill the counter and stop song downloads for the class.
+       - One anonymous account can rewrite its own pass without limit (the pass rule allows an update with the server's
+         time) and can loop the look-only reads, so a leaked link can spend the free plan's DAILY writes and reads,
+         which every student's saving and loading share; the rules cannot limit reads at all. The kill switch is turning
+         the link off or making a new link in the console: that stops the loop, but the day's quota does not come back.
+       - A pass is one small document per visitor; passes pile up until the teacher deletes them (a new code does
+         not delete them, it only makes them useless).
+       - The Anonymous sign-in provider must stay ON (Firebase console -> Authentication -> Sign-in method). Turned
+         off, no visitor can open the link (the song uploader stops too). Email/Password must stay OFF (see
+         isSongUploader() below). isTeacher() and isSchool() refuse an 'anonymous' token whatever email it carries,
+         so a guest, even one linked to a Google account, is never taken for the teacher or a student.
+       - Anyone can make an anonymous token; only the pass (the code) separates a guest from a stranger. */
+    function guestCfg() {
+      return get(/databases/$(database)/documents/config/guest).data;
+    }
+    function guestLinkOpen() {
+      return exists(/databases/$(database)/documents/config/guest)
+          && guestCfg().get('on', false) == true
+          && (guestCfg().get('until', null) == null || request.time < guestCfg().get('until', null));
+    }
+    function isGuest() {
+      return request.auth != null
+          && request.auth.token.firebase.sign_in_provider == 'anonymous'
+          && guestLinkOpen()
+          && exists(/databases/$(database)/documents/guestPasses/$(request.auth.uid))
+          && get(/databases/$(database)/documents/guestPasses/$(request.auth.uid)).data.get('code', '') == guestCfg().get('code', 'none');
+    }
+    match /config/guest {
+      allow read, delete: if isTeacher();
+      allow create, update: if isTeacher()
+            && request.resource.data.keys().hasOnly(['on', 'code', 'until', 'changedAt'])
+            && request.resource.data.keys().hasAll(['on', 'code', 'until', 'changedAt'])
+            && request.resource.data.on is bool
+            && request.resource.data.code is string
+            && request.resource.data.code.matches('^[0-9a-f]{32}$')
+            && (request.resource.data.until == null || request.resource.data.until is timestamp)
+            && request.resource.data.changedAt == request.time;
+    }
+    match /guestPasses/{userId} {
+      allow get: if request.auth != null
+            && request.auth.uid == userId
+            && request.auth.token.firebase.sign_in_provider == 'anonymous';
+      allow read, delete: if isTeacher();
+      allow create, update: if request.auth != null
+            && request.auth.uid == userId
+            && request.auth.token.firebase.sign_in_provider == 'anonymous'
+            && request.resource.data.keys().hasOnly(['code', 'at'])
+            && request.resource.data.keys().hasAll(['code', 'at'])
+            && request.resource.data.code is string
+            && request.resource.data.code.matches('^[0-9a-f]{32}$')
+            && request.resource.data.at == request.time
+            && guestLinkOpen()
+            && request.resource.data.code == guestCfg().get('code', 'none');
+    }
+
     /* One document per student, keyed by uid.
 
        A student reads and writes ONLY their own, and only a school account
@@ -206,7 +323,7 @@ service cloud.firestore {
        guard is there to stop an accident, not an attacker — and only the
        teacher can write this doc at all. */
     match /config/class {
-      allow read:  if isSchool();
+      allow read:  if isSchool() || isGuest();
       allow write: if isTeacher();
     }
 
@@ -827,7 +944,9 @@ service cloud.firestore {
                                       against this month's song downloads
 
        READ: a school account (isSchool()) reads the files and the pieces
-       (since the school-accounts paste 2, 2026-11-14). WRITE: only the
+       (since the school-accounts paste 2, 2026-11-14), and, since the guest
+       link (2026-12-12), so does a guest holding the link's code (isGuest(),
+       THE GUEST LINK above). WRITE: only the
        teacher (and, since 2026-12-10, the song uploader account,
        isSongUploader() above, which also reads), and only in this shape: an
        id of lower-case letters, digits
@@ -859,8 +978,10 @@ service cloud.firestore {
        keep working; the teacher's Reset undoes it). So only a heavy month of
        HONEST use is kept under the free plan's downloads; a determined
        account is not. Since the school-accounts paste 2 (2026-11-14) only
-       school accounts read. And whatever a signed-in browser plays, it can
-       save. */
+       school accounts read; since the guest link (2026-12-12) a guest with the
+       link's code (isGuest(), THE GUEST LINK above) reads the CURRENT month's counter too,
+       but never creates or raises it. And whatever a signed-in browser plays, it
+       can save. */
     /* ── THE SONG UPLOADER (2026-12-10, Jonathan: "let's make an upload helper") ──
        One ANONYMOUS Firebase account (no email, no password) that Claude's tool tools/song-upload.mjs signs in as,
        so a song file on the site's list can be uploaded without the teacher's console. It is pinned by its UID AND
@@ -874,14 +995,17 @@ service cloud.firestore {
        student's address before their first Google sign-in. Keep Email/Password OFF. An anonymous account starts with
        no email, and isTeacher() and isSchool()'s email branch refuse every 'anonymous' token outright (round 2 of the
        review: an anonymous account can be given an email that its owner then verifies, or be linked to Google and keep
-       making 'anonymous' tokens with that email); a stranger's own anonymous account gets nothing anywhere in
-       these rules (every gate needs a verified @seq.org email, the teacher's email, or a uid on config/access). The
+       making 'anonymous' tokens with that email); a stranger's own anonymous account gets nothing in these
+       rules unless it holds the guest link's code (isGuest(), THE GUEST LINK above: the six look-only reads and
+       the counter's read) or is the uploader (every other gate needs a verified @seq.org email, the teacher's email, or a
+       uid on config/access). The
        accessRequests door (isSignedIn()) stays as it was: an anonymous account reads only its own request, and files
        one only if it holds a verified email, as any Google account can; the teacher still decides.
        What the uploader may do, all in the SONG FILES block below and nowhere else: read songFiles heads and pieces,
        and create or update them in exactly the teacher's shape. It may NOT delete anything (a shorter re-upload
        leaves old pieces past the new count; the site reads only pieces 0 … pieces-1), touch songFilesUsage, built
-       songs, drafts, or any other path.
+       songs, drafts, or any other path (STATED LIMIT: holding the guest link's code it is a guest like any
+       anonymous account: it can write its own pass and then read what a guest reads).
        HONEST LIMITS: whoever holds its token can overwrite a song file with other bytes (the site checks every
        download against its list's size and SHA-256, so a wrong file is refused, not played: the song goes silent
        until it is uploaded again), fill the database with files under new ids, and spend the free plan's daily
@@ -900,7 +1024,7 @@ service cloud.firestore {
           && int(month[5:7]) == songFilesNow().month();
     }
     match /songFiles/{fileId} {
-      allow read: if isSchool() || isSongUploader();
+      allow read: if isSchool() || isSongUploader() || isGuest();
       allow create, update: if (isTeacher() || isSongUploader())
             && fileId.matches('^[a-z0-9][a-z0-9-]{0,79}$')
             && request.resource.data.keys().hasOnly(['file', 'bytes', 'sha256', 'pieces', 'pieceBytes', 'durationSec', 'state', 'uploadedAt'])
@@ -924,7 +1048,7 @@ service cloud.firestore {
       allow delete: if isTeacher();
 
       match /pieces/{pieceId} {
-        allow read: if isSchool() || isSongUploader();
+        allow read: if isSchool() || isSongUploader() || isGuest();
         allow create, update: if (isTeacher() || isSongUploader())
               && pieceId.matches('^[0-9]{1,2}$')
               && request.resource.data.keys().hasOnly(['i', 'data'])
@@ -940,7 +1064,7 @@ service cloud.firestore {
       }
     }
     match /songFilesUsage/{month} {
-      allow read: if isSchool();
+      allow read: if isSchool() || (isGuest() && songFilesThisMonth(month));
       allow create: if isSchool()
             && songFilesThisMonth(month)
             && request.resource.data.keys().hasOnly(['bytes'])
@@ -1008,7 +1132,7 @@ service cloud.firestore {
        (Part a2). Every school account can read every built song, lyrics
        included, and whatever a signed-in browser shows, it can save. */
     match /builtSongs/{songId} {
-      allow get: if isSchool();
+      allow get: if isSchool() || isGuest();
       allow read: if isTeacher();
       allow create, update: if isTeacher()
             && songId.matches('^sb-[a-z0-9]{8,24}$')
@@ -1047,7 +1171,7 @@ service cloud.firestore {
       allow delete: if isTeacher();
     }
     match /builtSongsMeta/list {
-      allow read: if isSchool();
+      allow read: if isSchool() || isGuest();
       allow create, update: if isTeacher()
             && request.resource.data.keys().hasOnly(['songs', 'updatedAt'])
             && request.resource.data.songs is map
@@ -1068,7 +1192,7 @@ service cloud.firestore {
        in app/sheet-text.js). */
     match /sheetEdits/{sheetId} {
       allow read, delete: if isTeacher();
-      allow get: if isSchool();
+      allow get: if isSchool() || isGuest();
       allow create, update: if isTeacher()
             && sheetId.matches('^[a-z0-9][a-z0-9-]{0,79}$')
             && request.resource.data.keys().hasOnly(['v', 'url', 'text', 'editedAt'])

@@ -179,7 +179,7 @@ try {
         window.__stubDb = { collection: (c) => ({ doc: (id) => ({
           get: async () => ({ exists: !!window.__stub.docs[c + '/' + id], data: () => window.__stub.docs[c + '/' + id] }),
           set: async (d, o) => { window.__stub.sets.push({ c, id, d: JSON.parse(JSON.stringify(d)), o }); window.__stub.docs[c + '/' + id] = Object.assign({}, window.__stub.docs[c + '/' + id], d); } }) }) };
-        window.isDevBypassUser = () => false; window.ensureDb = async () => window.__stubDb;
+        window.isDevBypassUser = () => false; window.isLookOnlyUser = () => false; window.isGuestUser = () => false; window.ensureDb = async () => window.__stubDb;
         /* a real Firebase user exists: tell anyone watching sign-in state so */
         auth = { onAuthStateChanged: (cb) => { setTimeout(() => cb({ uid: 'dev-user' }), 0); return () => {}; } }; })()`);
     }

@@ -667,7 +667,7 @@ async function checkUsageCounts(ctx) {
     const w = { log: [], timers: [], opened: [] };
     const user = 'user' in o ? o.user : STU;
     const c = vm.createContext({
-      IS_TEACHER_MODE: !!o.console, TEACHER_EMAIL: 'teach@x.test', isDevBypassUser: () => !!o.bypass,
+      IS_TEACHER_MODE: !!o.console, TEACHER_EMAIL: 'teach@x.test', isDevBypassUser: () => !!o.bypass, isLookOnlyUser: () => !!o.bypass, isGuestUser: () => false,
       currentUser: user, auth: { currentUser: user }, swap45Done: !!o.marked,
       db: { collection: col => ({ doc: id => ({ set: (data, opt) => { if (o.throws) throw new Error('sync'); w.log.push({ col, id, data: JSON.parse(JSON.stringify(data)), merge: !!(opt && opt.merge) }); return Promise.resolve(); } }) }) },
       firebase: { firestore: { FieldValue: { increment: n => ({ __inc: n }) } } },

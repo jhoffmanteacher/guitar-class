@@ -150,7 +150,7 @@ let _swap45P = null;      // the swap45Commit() in flight, shared by every calle
    it is known to be; otherwise one transaction (shared by concurrent
    callers). Rejects on any failure, leaving the doc as it was. */
 function swap45Commit(){
-  if(swap45Done || !currentUser || isDevBypassUser()) return Promise.resolve();
+  if(swap45Done || !currentUser || isLookOnlyUser()) return Promise.resolve();
   if(_swap45P) return _swap45P;
   const user = currentUser;
   const p = _swap45P = (async () => {
@@ -175,7 +175,7 @@ function swap45Commit(){
 /* loadProgress()'s half: the stored doc as this session should see it. */
 function swap45OnLoad(stored){
   if(swap45Marked(stored)){ swap45Done = true; return stored; }
-  if(!currentUser || isDevBypassUser()) return stored;   // never reached — dev bypass loads no doc
+  if(!currentUser || isLookOnlyUser()) return stored;   // never reached — dev bypass loads no doc
   /* Every unmarked doc is committed now: the move when swap45Patch has one,
      the marker alone when it doesn't. Teacher mode never loads a student
      doc; if it ever did, its first save's gate would commit instead. */
@@ -293,7 +293,7 @@ function progressWorkSnapshot(){
 /* Called by the sign-in (app/start.js) once the app is on screen, when that sign-in's read failed. */
 function progressLoadRetryStart(){
   progressLoadRetryStop();
-  if(!progressLoadFailed || !currentUser || IS_TEACHER_MODE || isDevBypassUser()) return;
+  if(!progressLoadFailed || !currentUser || IS_TEACHER_MODE || isLookOnlyUser()) return;
   _loadRetry = { user: currentUser, n: 0, timer: null, reading: false, base: progressWorkSnapshot() };
   progressLoadNoticeShow();
   progressLoadRetryLater();
@@ -559,7 +559,7 @@ function progressSeenGet(uid){
 }
 /* PM_HOST.localOk (app/boot.js), Hear It First, caAdoptLocalTicks: may something kept on this Chromebook for the
    student be used now? The localhost dev bypass reads no class settings and has no marker: always. */
-function progressDeviceLocalOk(){ return progressDeviceSure === true || isDevBypassUser(); }
+function progressDeviceLocalOk(){ return progressDeviceSure === true || isLookOnlyUser(); }
 /* Rep strips and review cards from practiceLog again, when it changed under a drawn app. */
 function progressRepsRedraw(){
   document.querySelectorAll('.rep-strip[data-sid]').forEach(el => refreshRepStrips(el.dataset.sid));
@@ -583,7 +583,7 @@ function progressLogMerge(old, cur){
 /* Called with the markers of a settings read that worked (loadClassConfig), while this page has not compared. */
 function progressDeviceReset(){
   const uid = currentUser && currentUser.uid;
-  if(!uid || IS_TEACHER_MODE || isDevBypassUser() || progressDeviceSure === true) return;
+  if(!uid || IS_TEACHER_MODE || isLookOnlyUser() || progressDeviceSure === true) return;
   const m = progressMarkers, top = Math.max(m.over, m.del), seen = progressSeenGet(uid), drawn = appIsOnScreen();
   if(top > seen){
     const n = progressClearDevice(m.del > seen);
@@ -623,7 +623,7 @@ function progressDeviceUnsure(){
 }
 /* Called once per sign-in, after loadProgress() and loadClassConfig() (app/start.js). Never throws. */
 async function progressStartOverAtSignIn(){
-  if(!currentUser || IS_TEACHER_MODE || isDevBypassUser()) return;
+  if(!currentUser || IS_TEACHER_MODE || isLookOnlyUser()) return;
   if(progressDeviceSure !== true) progressDeviceUnsure();   // the settings read failed: see progressDeviceReset
   if(progressLoadFailed || !progressMarkers.ok) return;
   const user = currentUser;
@@ -740,7 +740,7 @@ async function loadClassConfig(){
     progressDeviceReset();
     const ms = d.micSampling || {};
     const msMax = Number(ms.max);
-    micSampling = { on: ms.on === true && msMax > 0, max: msMax > 0 ? msMax : 0 };
+    micSampling = { on: ms.on === true && msMax > 0 && !isGuestUser(), max: msMax > 0 ? msMax : 0 };   // a guest is never asked to record a take, and may not read the take counter
     if(micSampling.on){
       db.collection('micTakesMeta').doc('count').get()
         .then(c => { micTakesCount = c.exists ? (Number(c.data().n) || 0) : 0; })
@@ -1087,7 +1087,7 @@ function queueSave(...keys){
      retries and a "save failed" flash. Say plainly that nothing is being saved
      (the local place mirror above still runs, which is what devBypass's
      restoreLocalPlace() reads back). */
-  if(isDevBypassUser()){ _dirtyKeys.clear(); setSaveMsg('save.notSaving'); return; }
+  if(isLookOnlyUser()){ _dirtyKeys.clear(); if(!isGuestUser()) setSaveMsg('save.notSaving'); return; }   // a guest is told once, by the guest bar, not by a "check the internet" line
   _saveFailCount = 0;   // a fresh user action gets its own full retry budget
   clearTimeout(saveTimer);
   setSaveMsg('save.saving');
@@ -1095,6 +1095,7 @@ function queueSave(...keys){
 }
 async function flushSave(){
   if(!currentUser) return;
+  if(isLookOnlyUser()){ _dirtyKeys.clear(); return; }   // belt and braces: queueSave already sends nothing for dev bypass or a guest
   const keys = _dirtyKeys; _dirtyKeys = new Set();
   if(!keys.size) return;
   let flushDone;
@@ -1275,7 +1276,7 @@ function dayStr(d){
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 function bumpPracticeStreak(){
-  if(!currentUser || isDevBypassUser()) return;
+  if(!currentUser || isLookOnlyUser()) return;
   const today = dayStr(new Date());
   if(streak.lastDay === today) return;
   streak.count = dayStreakContinues(streak.lastDay, today) ? (streak.count || 0) + 1 : 1;
@@ -1367,6 +1368,7 @@ function flushToolOpens(){
   if(!p) return null;
   try {
     clearTimeout(p.timer);
+    if(isLookOnlyUser()) return null;   // a guest or the dev bypass counts nothing
     // Still this student, for the page AND for Firebase (a tab frozen across a switch hears of it late).
     if(!(currentUser && currentUser.uid === p.uid && auth && auth.currentUser && auth.currentUser.uid === p.uid)) return null;
     if(!db || typeof firebase === 'undefined' || !firebase.firestore || !firebase.firestore.FieldValue) return null;

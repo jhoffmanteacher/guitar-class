@@ -134,6 +134,12 @@ Moved from CLAUDE.md "Where the code lives" (2026-11-26).
 - `teacher-accounts.js` (requests to join, `accessRequests`; the allow list `config/access`, teacher-only, every write
   merges one key; the roster's outside accounts): `node tools/access-sim.mjs`. The rules are `firestore.rules`, with
   the `isSchool()` gate pinned by 1dt.
+- `teacher-guestlink.js` (Manage → Accounts, the Guest link box at the top, 2026-12-12): the guest preview link's switch. Reads
+  and writes only `config/guest` (teacher-only, NOT `config/class`): the whole doc each time, exactly `on`, `code` (32 hex),
+  `until` (Timestamp, end of the chosen day in this browser's zone, or null), `changedAt` (server time). No inline handlers.
+  Every write is one transaction that reads the doc fresh (a stale tab must not bring back a revoked code).
+  `node tools/guestlink-sim.mjs` (Node: two consoles, read-back failures, the date limits) and `node
+  tools/console-guestlink-shots.mjs --shots <dir>` (headless Chrome).
 - `teacher-songfiles.js` (Song files: Upload, List, Verify, Download, Delete): the console's only writer of the `songFiles`
   store, and Jonathan's click only. Song files are left out of the backup on purpose. `node
   tools/song-files-console-sim.mjs`.

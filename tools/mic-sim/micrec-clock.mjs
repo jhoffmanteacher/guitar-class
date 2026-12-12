@@ -51,7 +51,7 @@ function makeVm(){
     setTimeout: () => 0, clearTimeout(){}, Promise, Math, JSON, Object, Array, Float32Array, Int16Array, Uint8Array, Number, String, isFinite,
     document: { getElementById: () => null },
     IS_TEACHER_MODE: false, currentUser: { uid: 'test-0', displayName: 'Test 0' }, periodOverride: '', studentPeriod: '4',
-    coachMicLatencyMs: () => 50, getLang: () => 'en', isDevBypassUser: () => true, micRecLocal: () => false, micRecWanted: () => true,
+    coachMicLatencyMs: () => 50, getLang: () => 'en', isDevBypassUser: () => true, isLookOnlyUser: () => true, micRecLocal: () => false, micRecWanted: () => true,
     coachCtx: null, coachStream: null, __clock: clock
   };
   vm.createContext(ctx);

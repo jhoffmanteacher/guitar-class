@@ -395,7 +395,7 @@ function shFinish(complete){
   }
   /* Cross-session best → the student's progress doc. Skipped in dev bypass
      (Firestore rejects that uid; the session best above still counts). */
-  if (typeof saveGames === 'function' && currentUser && !isDevBypassUser()){
+  if (typeof saveGames === 'function' && currentUser && !isLookOnlyUser()){
     // games.sh is keyed by pattern id — a best on "reggae" must not be
     // shadowed by (or silently overwrite) a higher score on "downs".
     const old = (games.sh && games.sh[pat.id] && games.sh[pat.id].best) || 0;
@@ -1005,7 +1005,7 @@ function rrScore(kind){
    Skipped in dev bypass (Firestore rejects that uid; the session
    points above still count). */
 function rrSetDone(ptsTotal){
-  if (typeof saveGames !== 'function' || !currentUser || isDevBypassUser()) return;
+  if (typeof saveGames !== 'function' || !currentUser || isLookOnlyUser()) return;
   const today = rrDayStr(new Date());
   const g = games.rr || {};
   if (g.lastDay !== today){
@@ -1365,7 +1365,7 @@ function srFinish(complete){
   }
   /* Cross-session best → the student's progress doc. Skipped in dev bypass
      (Firestore rejects that uid; the session best above still counts). */
-  if (typeof saveGames === 'function' && currentUser && !isDevBypassUser()){
+  if (typeof saveGames === 'function' && currentUser && !isLookOnlyUser()){
     // games.sr is keyed by pattern id — same rule as Strum Hero's games.sh.
     const old = (games.sr && games.sr[pat.id] && games.sr[pat.id].best) || 0;
     const isNewBest = s.acc > old;

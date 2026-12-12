@@ -104,7 +104,7 @@ function drillGateBest(sid){
 function sdRecordSkillBest(c, n){
   if(!c || !c.skill) return;
   drillSkillSession[c.skill] = Math.max(drillSkillSession[c.skill] || 0, n);
-  if(!currentUser || (typeof isDevBypassUser === 'function' && isDevBypassUser())) return;
+  if(!currentUser || (typeof isLookOnlyUser === 'function' && isLookOnlyUser())) return;
   if(!games.drillSkill) games.drillSkill = {};
   const prev = games.drillSkill[c.skill] || {};
   if((prev.best || 0) >= n) return;
@@ -180,7 +180,7 @@ function drillGateMarkAnyway(sid, wid){
       override: true,
       overrideAt: dayStr(new Date())
     });
-    if(typeof saveGames === 'function' && currentUser && !isDevBypassUser()) saveGames();
+    if(typeof saveGames === 'function' && currentUser && !isLookOnlyUser()) saveGames();
   }
   drillGateBypass = true;
   toggleSkill(sid, wid, 'gotit');
@@ -199,7 +199,7 @@ function coachGateMarkAnyway(sid, wid){
       override: true,
       overrideAt: dayStr(new Date())
     });
-    if(typeof saveGames === 'function' && currentUser && !isDevBypassUser()) saveGames();
+    if(typeof saveGames === 'function' && currentUser && !isLookOnlyUser()) saveGames();
   }
   coachGateBypass = true;
   toggleSkill(sid, wid, 'gotit');
@@ -1195,7 +1195,12 @@ function syncHeaderHeight(){
      is never written, or #app is sized for no header for a frame, the page
      overflows and the header resizes again inside this observer
      ("ResizeObserver loop"). */
-  if(h && h.offsetHeight) document.documentElement.style.setProperty('--hdr', h.offsetHeight + 'px');
+  /* A guest's bar (app/guest.js) sits under the header and counts with it; the open-activity fold keeps it
+     (styles.css body.guest-on.ca-fold). */
+  const g = document.getElementById('guest-bar');
+  const gh = (g && !g.hidden && g.offsetHeight) || 0;
+  document.documentElement.style.setProperty('--guest-h', gh + 'px');
+  if(h && h.offsetHeight) document.documentElement.style.setProperty('--hdr', (h.offsetHeight + gh) + 'px');
 }
 window.addEventListener('resize', syncHeaderHeight);
 syncHeaderHeight();

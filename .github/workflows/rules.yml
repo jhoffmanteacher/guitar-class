@@ -17,6 +17,11 @@
 #   tools/sheet-edits-rules-test.mjs  lyric sheet edits (Manage -> Lyric sheets):
 #                              a school account gets one sheet by id, only the
 #                              teacher lists and writes (with --breaks)
+#   tools/guest-rules-test.mjs  the guest link (config/guest, guestPasses,
+#                              isGuest()): a visitor with the link's code
+#                              LOOKS only, every other path refused, a new
+#                              code or the link off locks old passes out
+#                              (with --breaks)
 #
 # Job "emu-loops" (2026-11-26): the site's own pages on the real Firebase JS
 # SDK against the Auth AND Firestore emulators (tools/emu-site.mjs):
@@ -117,6 +122,7 @@ jobs:
             tools/song-files-rules-test.mjs --breaks
             tools/built-songs-rules-test.mjs --breaks
             tools/sheet-edits-rules-test.mjs --breaks
+            tools/guest-rules-test.mjs --breaks
         run: |
           # GitHub runs this with -e and pipefail; one tool failing must not stop the others.
           set +e +o pipefail

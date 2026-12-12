@@ -103,7 +103,7 @@ function fvCanOpen(id){
   const raw = (window.CLASS_ACTIVITIES || []).find(x => x && x.id === id);
   if(!raw || raw.view !== 'card' || !raw.card) return null;
   let may = false;
-  try { may = caIsVisible(raw) || caIsPlayAlongOnly(raw) || isGatePreviewer(); } catch(e){ may = false; }
+  try { may = caIsVisible(raw) || caIsPlayAlongOnly(raw) || (isGatePreviewer() && !isGuestUser()); } catch(e){ may = false; }
   if(!may) return null;
   const v = caView(raw), L = v && pcLayout(v);
   if(!L) return null;

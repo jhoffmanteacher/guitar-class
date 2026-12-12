@@ -61,6 +61,8 @@ const box = {
     addEventListener() {}, removeEventListener() {}, contains: () => true, body: { appendChild() {} }, createElement: () => ({ addEventListener() {} }) },
   firebaseReady: true, currentUser: null, IS_TEACHER_MODE: false, teacherView: 'songrequests', studentPeriod: '4', periodOverride: '',
   isDevBypassUser: () => !!(box.currentUser && box.currentUser.uid === 'dev-user'),
+  isLookOnlyUser: () => !!(box.currentUser && box.currentUser.uid === 'dev-user'),
+  isGuestUser: () => false,
   openOverlay() {}, closeOverlay() {},
   firebase: { firestore: { FieldValue: { serverTimestamp: () => '<server time>' } } },
 };

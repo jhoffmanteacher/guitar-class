@@ -1185,7 +1185,7 @@ function nrFinish(complete){
   /* Cross-session best + unlocks + adaptive stage + weak map → the
      student's progress doc. Skipped in dev bypass (Firestore rejects that
      uid; sessionStorage still carries the session). */
-  if (typeof saveGames === 'function' && currentUser && !isDevBypassUser()){
+  if (typeof saveGames === 'function' && currentUser && !isLookOnlyUser()){
     if (!games.nr) games.nr = {};
     if (!games.nr.levels) games.nr.levels = {};
     let dirty = false, isNewBest = false;

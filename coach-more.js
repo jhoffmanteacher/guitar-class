@@ -143,7 +143,7 @@ function fgFinish(s, complete, nPerfect, nGood, nPitch, total){
   if (s.acc > fgBestSession(s.level)){
     try { sessionStorage.setItem(fgBestKey(s.level), String(s.acc)); } catch(e){}
   }
-  if (typeof saveGames === 'function' && currentUser && !isDevBypassUser()){
+  if (typeof saveGames === 'function' && currentUser && !isLookOnlyUser()){
     if (!games.fg) games.fg = {};
     if (!games.fg.levels) games.fg.levels = {};
     let isNewBest = false;
@@ -458,7 +458,7 @@ function pdFinish(){
   } catch(e){}
   /* Cross-session best → the student's progress doc. Skipped in dev bypass
      (Firestore rejects that uid; the session best above still counts). */
-  if (typeof saveGames === 'function' && currentUser && !isDevBypassUser()){
+  if (typeof saveGames === 'function' && currentUser && !isLookOnlyUser()){
     const old = (games.pd && games.pd.best) || 0;
     const isNewBest = pd.score > old;
     if (isNewBest) games.pd = { best: pd.score, at: new Date().toISOString().slice(0, 10) };
@@ -823,7 +823,7 @@ function bcFinish(){
   } catch(e){}
   /* Cross-session best → the student's progress doc. Skipped in dev bypass
      (Firestore rejects that uid; the session best above still counts). */
-  if (typeof saveGames === 'function' && currentUser && !isDevBypassUser()){
+  if (typeof saveGames === 'function' && currentUser && !isLookOnlyUser()){
     const old = (games.bc && games.bc.best) || 0;
     const isNewBest = bc.score > old;
     if (isNewBest) games.bc = { best: bc.score, deck: bc.deck, at: new Date().toISOString().slice(0, 10) };

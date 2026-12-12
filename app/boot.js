@@ -220,7 +220,7 @@ const SITE_ERRORS = (function(){
     if(pollT){ try{ clearTimeout(pollT); }catch(_){} pollT = null; }
   }
   function ready(){
-    try{ return !!(db && auth && auth.currentUser); }catch(_){ return false; }
+    try{ return !!(db && auth && auth.currentUser && auth.currentUser.isAnonymous !== true); }catch(_){ return false; }   // a guest (anonymous) never writes the log
   }
   /* One write at a time: the next is sent only after the last one landed,
      so a page whose write is refused (rules not published) makes exactly
@@ -602,14 +602,15 @@ let periodOverride = '';   // config/class.periodOverrides[uid] — teacher's co
 /* Practice minutes (practice-minutes.js, settings in practice-minutes-config.js).
    The engine is page-agnostic — the Journey pages host it too — so this is the
    whole of what it asks of the main site: who is signed in (never the ?teacher
-   console, and only a real Firebase user, so the localhost dev bypass counts
+   console, and only a real Firebase user that is not anonymous (a guest, or a tab still waiting on another tab's guest start,
+   before currentUser is set), so the localhost dev bypass counts
    nothing), the Firestore handle, and "draw the UI". `period` below is read by the Top 5: this
    week's minutes are ranked inside the student's class period. Every callback reads app state when called, so nothing here runs before
    sign-in. practice-minutes.js loads after this file and picks the object up. */
 window.PM_HOST = {
   ui: true,
   /* accessLocked (the access screen): no user, so nothing counts, loads or retries for an account the rules refuse. */
-  user: () => ((typeof IS_TEACHER_MODE !== 'undefined' && IS_TEACHER_MODE) || accountPaused || accessLocked) ? null : (auth && auth.currentUser) || null,
+  user: () => ((typeof IS_TEACHER_MODE !== 'undefined' && IS_TEACHER_MODE) || accountPaused || accessLocked || isGuestUser() || !!(auth && auth.currentUser && auth.currentUser.isAnonymous === true)) ? null : (auth && auth.currentUser) || null,
   db: () => ensureDb(),
   period: () => periodOverride || studentPeriod || '',
   /* Seconds other pages left on this Chromebook are picked up only once this page has compared its copies with the
@@ -788,7 +789,7 @@ function loadScriptOnce(src){
    into parts by tools/split-site.mjs). tools/site-src.mjs reads these two
    lines, so each stays ONE line that starts the line, and neither name may appear in any other comment. */
 const COACH_JS_PARTS = ['coach-core.js', 'coach-score.js', 'coach-recordings.js', 'coach-hub.js', 'coach-chords.js', 'coach-chordcards.js', 'coach-ear.js', 'coach-strum.js', 'coach-runner.js', 'coach-noterunner.js', 'coach-more.js', 'coach-strumcheck.js'];
-const TEACHER_JS_PARTS = ['teacher-core.js', 'teacher-activities.js', 'teacher-activities-2.js', 'teacher-songs.js', 'teacher-config.js', 'teacher-manage.js', 'teacher-manage-layout.js', 'teacher-mic.js', 'teacher-students.js', 'teacher-usage.js', 'teacher-spotcheck.js', 'teacher-backup.js', 'teacher-errors.js', 'teacher-livegames.js', 'teacher-livemusic.js', 'teacher-accounts.js', 'teacher-songrequests.js', 'teacher-songfiles.js', 'teacher-builtsongs.js', 'teacher-remove.js', 'teacher-sb-dsp.js', 'teacher-sb-core.js', 'teacher-sb-beat.js', 'teacher-sb-chart.js', 'teacher-sb-pdf.js', 'teacher-sb-publish.js', 'teacher-sb-sheet.js', 'teacher-quicksong.js', 'teacher-quicksong-listen.js', 'teacher-quicksong-card.js', 'teacher-quicksong-cardui.js', 'teacher-quicksong-lyrics.js', 'teacher-sheets.js'];
+const TEACHER_JS_PARTS = ['teacher-core.js', 'teacher-activities.js', 'teacher-activities-2.js', 'teacher-songs.js', 'teacher-config.js', 'teacher-manage.js', 'teacher-manage-layout.js', 'teacher-mic.js', 'teacher-students.js', 'teacher-usage.js', 'teacher-spotcheck.js', 'teacher-backup.js', 'teacher-errors.js', 'teacher-livegames.js', 'teacher-livemusic.js', 'teacher-accounts.js', 'teacher-guestlink.js', 'teacher-songrequests.js', 'teacher-songfiles.js', 'teacher-builtsongs.js', 'teacher-remove.js', 'teacher-sb-dsp.js', 'teacher-sb-core.js', 'teacher-sb-beat.js', 'teacher-sb-chart.js', 'teacher-sb-pdf.js', 'teacher-sb-publish.js', 'teacher-sb-sheet.js', 'teacher-quicksong.js', 'teacher-quicksong-listen.js', 'teacher-quicksong-card.js', 'teacher-quicksong-cardui.js', 'teacher-quicksong-lyrics.js', 'teacher-sheets.js'];
 /* One after another, each only when the one before it has run: a later part uses what an earlier part defines.
    Every file keeps its own loadScriptOnce promise, so a part that failed to load is the only one fetched again
    on the next try, and a part that already ran never runs twice (a second run would redeclare its consts). */
@@ -905,6 +906,10 @@ function moduleI18nComplete(num){
 // Builds the signed-in user header. Escapes name/email/photoURL — Google
 // account values are user-controlled and go into innerHTML.
 function userHeaderHtml(user){
+  /* A guest has no name: "Guest" where a student's name is, and no Sign out (the guest bar leaves, app/guest.js). */
+  if(user && user.isAnonymous === true && !IS_TEACHER_MODE){
+    return `<div class="avatar-init" aria-hidden="true" data-i18n="guest.initial">${escHtml(t('guest.initial'))}</div><span class="user-name" data-i18n="guest.name">${escHtml(t('guest.name'))}</span>`;
+  }
   const av = user.photoURL
     ? `<img src="${escAttr(user.photoURL)}" class="avatar" alt="">`
     : `<div class="avatar-init">${escHtml((user.displayName||'?')[0].toUpperCase())}</div>`;
@@ -1173,6 +1178,13 @@ function devBypass(){
 // write under this uid — features that persist to Firestore (progress,
 // skills, etc.) should hide their save affordance rather than let it silently fail.
 function isDevBypassUser(){ return !!(currentUser && currentUser.uid==='dev-user'); }
+/* The guest preview link (app/guest.js): a visitor with the secret link is signed in ANONYMOUSLY. Not on the console.
+   A guest is a real Firebase user, so unlike the dev bypass it signs in and out and reloads like a student. */
+function isGuestUser(){ return !!(currentUser && currentUser.isAnonymous === true && !IS_TEACHER_MODE); }
+/* Nothing saves, nothing counts, nothing live: the dev bypass (no Firebase user, the rules refuse its uid) and a guest
+   (the rules let it write only its own pass; the song-file counter is read but never raised for a guest). Every "does this write?" test asks this. The
+   few that mean the dev bypass alone (the sign-in swap, the date gate, the access screen) ask isDevBypassUser(). */
+function isLookOnlyUser(){ return isDevBypassUser() || isGuestUser(); }
 if(IS_LOCALHOST){
   const _devBtn = document.getElementById('dev-bypass-btn');
   if(_devBtn) _devBtn.style.display='';

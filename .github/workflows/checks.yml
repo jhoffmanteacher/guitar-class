@@ -20,7 +20,7 @@
 # quiz, a shared Chromebook), and, since 2026-11-25, the ones nothing else ran
 # automatically: the kill switch and the update reload (kill-switch/proof.mjs),
 # the Tuning Simulator's rounds (tuning-sim-proof.mjs), the sign-in domain
-# screen (access-sim.mjs), the console's backup (backup-proof.mjs) and a
+# screen (access-sim.mjs), the console's guest link box (guestlink-sim.mjs, 35 cases, about 3 s), the console's backup (backup-proof.mjs) and a
 # switch to the panel already open (stay-proof.mjs), a recorded take's clock
 # (mic-sim/micrec-clock.mjs) and the teacher console when its first reads fail
 # (console-load-loop.mjs, 160 cases, about 12 s); each takes seconds.
@@ -178,6 +178,9 @@ jobs:
       - name: The sign-in domain screen (tools/access-sim.mjs)
         if: always()
         run: node tools/access-sim.mjs
+      - name: The console's guest link box (tools/guestlink-sim.mjs)
+        if: always()
+        run: node tools/guestlink-sim.mjs
       - name: The console's backup (tools/backup-proof.mjs)
         if: always()
         run: node tools/backup-proof.mjs

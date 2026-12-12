@@ -53,7 +53,7 @@ function renderAll(){
    badge makes that visible so preview mode can't be mistaken for student view. */
 function syncPreviewNote(){
   const pn = document.getElementById('preview-note');
-  if(pn) pn.hidden = !isGatePreviewer();
+  if(pn) pn.hidden = !isGatePreviewer() || isGuestUser();   // a guest has the guest bar instead
 }
 
 /* Chord, string-fretboard and single-note diagram renderers live in

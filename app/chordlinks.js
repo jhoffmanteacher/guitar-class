@@ -553,7 +553,7 @@ function buildReportHref(a){
 // a Firestore write isn't possible: Firebase failed to load, or the student is the dev-bypass user
 // (whose uid Firestore rules reject, same convention as progress saves).
 function handleReportClick(a){
-  if(firebaseReady && currentUser && !isDevBypassUser()){
+  if(firebaseReady && currentUser && !isLookOnlyUser()){
     openIssueModal();
     return false;
   }

@@ -58,7 +58,7 @@
     var key = 'hif:v1:' + uid();
     function localGet() { try { var s = localStorage.getItem(key); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
     function localSet(p) { try { localStorage.setItem(key, JSON.stringify(p)); } catch (e) { /* storage blocked */ } }
-    function cloudOk() { return typeof isDevBypassUser === 'function' && !isDevBypassUser() && typeof ensureDb === 'function'; }
+    function cloudOk() { return typeof isLookOnlyUser === 'function' && !isLookOnlyUser() && typeof ensureDb === 'function'; }
     function newer(a, b) {
       if (!a) return b; if (!b) return a;
       return (b.sessions || 0) > (a.sessions || 0) || ((b.sessions || 0) === (a.sessions || 0) && String(b.lastSession || '') > String(a.lastSession || '')) ? b : a;

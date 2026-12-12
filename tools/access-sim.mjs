@@ -96,7 +96,7 @@ async function studentRun(lang, scenario) {
 function swap45OnLoad(d){ return d; } function caCleanTicks(){ return {}; } function loadLocalPracticeLog(){ return []; } function savePracticeLogLocal(){} function restoreLocalPlace(){}
 function restoreClassConfigFromCache(){} function applyActivityGate(){} function refreshSongsPlayAlong(){} function repaintModuleGate(){} function appIsOnScreen(){ return false; } function applyGamesAccess(){}
 function caReduceForMe(){ return {}; } function caCleanPins(){ return []; }\n`;
-  const code = ESC + '\nasync function ensureDb(){}\nfunction isDevBypassUser(){ return false; }\nfunction signOut(){ __signedOut(); }\n' + STUBS
+  const code = ESC + '\nasync function ensureDb(){}\nfunction isDevBypassUser(){ return false; }\nfunction isGuestUser(){ return false; }\nfunction isLookOnlyUser(){ return false; }\nfunction signOut(){ __signedOut(); }\n' + STUBS
     + slice(SAVE, 'let progressLoadFailed = false;', '/* ── Module 4/5 swap') + '\n'
     + slice(SAVE, 'function resetLoadedProgress(){', '/* ── Games access') + '\n'
     + slice(SAVE, 'async function loadClassConfig(){', '/* moduleOpenThrough changed under') + '\n'

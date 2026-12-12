@@ -47,7 +47,12 @@
    run high, never low). A song already on the device costs nothing. The
    month is the UTC calendar month (the rules check it with the server's
    clock). The console's Verify counts what it reads too, and shows the
-   month's count; its Reset sets it to 0.
+   month's count; its Reset sets it to 0. A GUEST (the preview link) READS it
+   and stops at the limit like a student, but never raises it (sfIsGuest): the
+   rules do not let it, so a leaked link cannot fill the counter. The rules let a
+   guest read only the server's month, so a guest whose device date is in another
+   month has its read refused and stops with 'clock', as a student does. A guest's
+   downloads are therefore not counted (the HONEST LIMITS in firestore.rules).
    WHEN IT TRIPS: a song that is not on the device yet shows one line, "This
    song can't load until next month…" (sf.limit). Songs already on a device
    still play. Saving, the games, the public tracks, everything else, work as
@@ -196,6 +201,14 @@ function songFileHost(){
   return { user: typeof currentUser !== 'undefined' ? currentUser : null, db: () => (typeof ensureDb === 'function' ? ensureDb() : null) };
 }
 
+/* A guest: an anonymous sign-in on the preview link. The class site asks isGuestUser() (app/boot.js: not on the console);
+   a Song Journey page has no boot.js, so its own host's user decides (an anonymous account there is a guest: the rules
+   would refuse it the count anyway). The dev bypass has no isAnonymous flag, so it is not a guest here. */
+function sfIsGuest(user){
+  if(typeof isGuestUser === 'function') return isGuestUser();
+  return !!(user && user.isAnonymous === true);
+}
+
 /* ── The device copy (IndexedDB) ── */
 let sfDbOpen = null;
 function sfIdb(){
@@ -315,12 +328,19 @@ async function songFileReadPieces(db, id, expect, onProgress, stop){
   return out;
 }
 /* Add a download's cost to this month's count, unless that passes the limit.
-   Returns the month's count before it, or throws 'limit'. */
+   Returns the month's count before it, or throws 'limit'. A guest (below) gets null: its download was not counted. */
 async function songFileCount(db, cost){
   const ref = db.collection('songFilesUsage').doc(songFileMonth());
-  const snap = await ref.get();
+  let snap;
+  /* A guest's read is allowed only for the server's month (the rules' songFilesThisMonth), so a refused read of the
+     count means this device's date is wrong: stop it like a student whose count is refused, not as a free download. */
+  try { snap = await ref.get(); }
+  catch(e){ if(e && e.code === 'permission-denied' && sfIsGuest(songFileHost().user)) throw songFileErr('clock'); throw e; }
   const used = snap.exists ? Number((snap.data() || {}).bytes) || 0 : 0;
   if(used + cost > SONG_FILES_MONTH_LIMIT) throw songFileErr('limit');
+  /* A guest (the preview link, app/guest.js) READS the count and stops at the limit like a student, but never raises it:
+     the rules let it only look (a leaked link must not be able to fill the counter and stop every student's downloads). */
+  if(sfIsGuest(songFileHost().user)) return null;
   /* The read passed, so the account may count; a refused count then means the
      month in the id is not the server's month: this device's date is wrong.
      The race: two Chromebooks that both read the count before
@@ -408,8 +428,9 @@ async function sfLoadOnce(id, entry, progress, wanted){
       throw songFileErr('missing', h ? 'the stored file is not the one on the list' : 'not uploaded');
     if(gone()) throw songFileErr('cancelled');
     if(!sfCounted.has(key)){
-      await songFileCount(db, songFileCost(entry.bytes));
-      sfCounted.add(key);
+      /* A guest's download is not counted (null): do not remember it as counted, or a student who signs in on the same
+         page and loads the song would not be counted either. */
+      if((await songFileCount(db, songFileCost(entry.bytes))) !== null) sfCounted.add(key);
     }
     let bytes;
     try { bytes = await songFileReadPieces(db, id, entry, progress, gone); }

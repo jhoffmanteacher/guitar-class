@@ -211,7 +211,7 @@ function coachRenderReport(){
      and in a locked set's read-only preview: a preview writes nothing, and a
      saved skill level there would open the check-off gate before the set
      unlocks. The report still shows; a consented recording is coachFinish's. */
-  if (typeof saveGames === 'function' && currentUser && !isDevBypassUser() && coach.drillId && !coachInPreview()){
+  if (typeof saveGames === 'function' && currentUser && !isLookOnlyUser() && coach.drillId && !coachInPreview()){
     if (!games.coach) games.coach = {};
     const prevAttempts = (games.coach[coach.drillId] && games.coach[coach.drillId].attempts) || 0;
     games.coach[coach.drillId] = { level: overallLevel, attempts: prevAttempts + 1, at: new Date().toISOString().slice(0, 10) };
