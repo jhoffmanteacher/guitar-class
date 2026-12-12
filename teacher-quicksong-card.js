@@ -65,8 +65,8 @@
       → { chart (the draft's chart), beat (bar 1 and the pins moved), bars, conf, ask, why, ... }
    3. THE DRAFT (tqcDraft): { title, artist, audio, beat, chart, level, step, auto } in the builder's draft shape
       (teacher-sb-core.js): sbSongOf(d) makes its song and sbSongWhy(d, id) has no reason left. The level is Full and
-      Power with the switch when every chord has both shapes (sbShapeOf), else Full; it opens on Full; the whole
-      song. Chords the class has not been taught are kept (chart.kept: the card shows their diagram), never asked.
+      Power with the switch when every chord has both shapes (sbShapeOf), else Full; it opens on the class setting (level start 'full':
+      Songs open on, Full chords unless the console says Power); the whole song. Chords the class has not been taught are kept (chart.kept: the card shows their diagram), never asked.
       THE METER VOTE (tqcMeterVote): when the onsets left the meter open, the chart is placed in 4/4, 3/4 and 6/8
       and the meter whose chord changes land on its bar lines wins (the chart's chord changes are bar lines far
       more often than the onsets' accents say).

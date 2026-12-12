@@ -293,7 +293,7 @@ function sbPublishBtnHtml(d){
   return `<button type="button" class="sb-btn primary" data-sb-act="publish"${sbBusy || why.length || same ? ' disabled' : ''}${why.length ? ` title="${escAttr(why[0])}"` : ''}>${label}</button>`;
 }
 function sbLevelLine(song){
-  const lv = song.level, v = lv.versions === 'both' ? `Full and power chords, opens on ${lv.start === 'power' ? 'Power' : 'Full'} chords` : lv.versions === 'power' ? 'Power chords only' : 'Full chords only';
+  const lv = song.level, v = lv.versions === 'both' ? `Full and power chords, opens on ${lv.start === 'power' ? 'Power chords' : 'the class setting (Songs open on, in the Songs view)'}` : lv.versions === 'power' ? 'Power chords only' : 'Full chords only';
   const r = song.range, secs = song.sections;
   return v + '; ' + (r ? `sections ${bsSectionLabel(secs[r.from], 'en')} to ${bsSectionLabel(secs[r.to], 'en')}` : 'the whole song') + ', looping at its end';
 }

@@ -31,8 +31,8 @@
    same chord one more bar), Remove bar, a new section from a bar, a section edge moved one bar, a section joined to
    the one before, its name and number, a lyric line's words. Undo steps back (this tab only).
 
-   THE LEVEL: Full chords only / Power chords only / Both with the switch (and which one it opens on); the whole
-   song or a from-to range of sections (a range, no free ticks). The card always loops.
+   THE LEVEL: Full chords only / Power chords only / Both with the switch (and what it opens on: the class setting,
+   the Songs view's Songs open on, or always Power: start 'full' / 'power', app/builtsongs.js); the whole song or a from-to range of sections (a range, no free ticks). The card always loops.
 
    Saved in the draft (songDrafts/{id}; teacher only) as
      chart: { text, meter, fmt, sections: [{ name|null, label, n|null, bars: ['G', 'G:2 C:2', '-'], lyrics:
@@ -665,7 +665,7 @@ function sbLevelPaneHtml(d){
   const lv = d.level || { versions: 'full' }, off = sbBusy ? ' disabled' : '', names = sbChartChords(ch.sections);
   const powers = [...new Set(names.map(n => bsChordName(n).q === '5' ? n : bsPowerName(n)))];
   const opt = (v, t, sub) => `<button type="button" class="sb-opt${lv.versions === v ? ' on' : ''}" data-sb-act="level-versions" data-sb-v="${v}" role="radio" aria-checked="${lv.versions === v}"${off}><span class="sb-radio"></span><span><span class="sb-opt-t">${t}</span><span class="sb-opt-d">${sub}</span></span></button>`;
-  const both = lv.versions === 'both' ? `<div class="sb-row sb-opens"><span class="sb-hint" style="margin:0">Opens on</span><span class="sb-seg">${[['full', 'Full chords'], ['power', 'Power chords']].map(([v, l]) => `<button type="button" class="${(lv.start || 'full') === v ? 'on' : ''}" data-sb-act="level-start" data-sb-v="${v}" aria-pressed="${(lv.start || 'full') === v}"${off}>${l}</button>`).join('')}</span></div>` : '';
+  const both = lv.versions === 'both' ? `<div class="sb-row sb-opens"><span class="sb-hint" style="margin:0">Opens on</span><span class="sb-seg">${[['full', 'The class setting'], ['power', 'Power chords']].map(([v, l]) => `<button type="button" class="${(lv.start || 'full') === v ? 'on' : ''}" data-sb-act="level-start" data-sb-v="${v}" aria-pressed="${(lv.start || 'full') === v}"${off}>${l}</button>`).join('')}</span></div>` : '';
   const r = lv.range, whole = !r;
   let g = 0;
   const rows = ch.sections.map((s, i) => {
