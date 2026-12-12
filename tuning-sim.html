@@ -99,9 +99,8 @@ h1{font-size:1.5rem;margin:0;letter-spacing:-0.01em;flex-basis:100%}
 .lcd-status{text-align:center;font-size:.875rem;font-weight:600;min-height:20px;margin-top:6px}
 
 /* ── the peg ── Tighten turns it counterclockwise (the note goes up), Loosen turns it clockwise (the note goes down).
-   The picture is the headstock as the player sees it looking down (Jonathan, 2026-12-11): headstock to the left, the
-   low E, A and D pegs facing up at you. G, B and high e are underneath, so for those the picture flips to the view
-   from below; every peg tightens counterclockwise looking at its end. */
+   The picture is the headstock as the player sees it (Jonathan, 2026-12-11): headstock to the left, all six buttons
+   facing the player: low E, A, D in front, high e, B, G behind them. */
 .peg-panel{display:grid;grid-template-columns:1fr 168px 1fr;gap:10px;align-items:center;margin-top:14px}
 .peg-btn{min-height:76px;border-radius:var(--radius);border:1px solid var(--border2);background:var(--bg2);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 8px;font-size:1rem;font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none}
 .peg-btn .pl{display:inline-flex;align-items:center;gap:6px;line-height:1.2}
@@ -116,11 +115,11 @@ h1{font-size:1.5rem;margin:0;letter-spacing:-0.01em;flex-basis:100%}
 .peg-btn.held small,.peg-btn.held small b{color:var(--purple-text)}
 .peg-btn:disabled{opacity:.5;cursor:default}
 .peg-view{display:flex;flex-direction:column;align-items:center;gap:2px}
-.peg-svg{width:168px;height:104px;display:block}
+.peg-svg{width:168px;height:120px;display:block}
 .peg-svg g.rot{transform-box:fill-box;transform-origin:center;transition:transform .12s linear}
 .peg-svg .halo{fill:none;stroke:var(--purple-accent);stroke-width:2}
-.peg-cap{margin:0;font-size:.75rem;line-height:1.25;color:var(--text2);text-align:center}
-.peg-cap b{font-weight:700;color:var(--text)}
+.peg-svg .pl text{fill:var(--text2);font-size:9px;font-weight:600;text-anchor:middle;dominant-baseline:central;font-family:inherit}
+.peg-svg .pl text.on{fill:var(--purple-text);font-weight:800;font-size:10px}
 .peg-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
 .peg-foot .btn{white-space:nowrap;flex-shrink:0}
 .btn{min-height:44px;padding:0 16px;border-radius:var(--radius-sm);border:1px solid var(--border2);background:var(--bg2);font-size:.9375rem;cursor:pointer}
@@ -216,29 +215,26 @@ h2{font-size:1.5rem;margin:0 0 12px;line-height:1.2;min-height:1.2em}
       <div class="peg-panel">
         <button type="button" class="peg-btn" id="peg-up" data-dir="1"><span class="pl"><svg viewBox="0 0 40 40" aria-hidden="true"><g transform="translate(40,0) scale(-1,1)"><path class="arc" d="M8.74 13.5 A13 13 0 1 1 13.5 31.26"/><polygon points="7.44,27.76 15.75,27.36 11.25,35.16"/></g></svg><span data-t="tighten">Tighten</span></span><small><b data-t="tightenTurn">turn counterclockwise</b><br><span data-t="tightenSub">note goes up</span></small></button>
         <div class="peg-view">
-          <svg class="peg-svg" viewBox="0 0 168 104" aria-hidden="true">
+          <svg class="peg-svg" viewBox="0 0 168 120" aria-hidden="true">
             <g id="peg-hs">
-              <path d="M128 40H168V66H142C134 66 130 63 126 58Z" fill="#a8743f" stroke="#5b3a1f" stroke-width="1"/>
-              <rect x="132" y="34" width="36" height="6" fill="#3b2a20"/>
-              <g stroke="#c9c9c9" stroke-width="1"><line x1="150" y1="34" x2="150" y2="40"/><line x1="166" y1="34" x2="166" y2="40"/></g>
-              <circle cx="158" cy="37" r="1.3" fill="#eee"/>
-              <path d="M128 40L6 52.4Q1 61.4 6 70.4L128 58Z" fill="#8a5a33" stroke="#5b3a1f" stroke-width="1"/>
-              <line x1="128" y1="41.2" x2="6" y2="53.6" stroke="#2b1d14" stroke-width="2.2"/>
-              <rect x="128" y="32" width="4" height="8" fill="#efe8d6" stroke="#b9b09a" stroke-width=".6"/>
-              <g stroke="#b8935a" stroke-width="1"><line x1="130" y1="33.5" x2="27" y2="43.4"/><line x1="130" y1="33.5" x2="64" y2="39.7"/><line x1="130" y1="33.5" x2="101" y2="36.0"/></g>
-              <g fill="#d9dbdc" stroke="#7d8083" stroke-width=".8"><rect x="21" y="39.4" width="6" height="11" rx="1.2"/><rect x="21" y="42.4" width="6" height="3" fill="#b8935a" stroke="none"/><rect x="58" y="35.7" width="6" height="11" rx="1.2"/><rect x="58" y="38.7" width="6" height="3" fill="#b8935a" stroke="none"/><rect x="95" y="32.0" width="6" height="11" rx="1.2"/><rect x="95" y="35.0" width="6" height="3" fill="#b8935a" stroke="none"/></g>
-              <g fill="#b9bcbe" stroke="#7d8083" stroke-width=".8"><rect x="16" y="67.4" width="16" height="6" rx="1.2"/><rect x="53" y="63.7" width="16" height="6" rx="1.2"/><rect x="90" y="60.0" width="16" height="6" rx="1.2"/></g>
-              <g fill="#c7c9ca" stroke="#5c5f61" stroke-width="1.2"><g class="pb"><rect x="9" y="54.9" width="30" height="11" rx="5.5"/><circle cx="24" cy="60.4" r="1.7"/></g><g class="pb"><rect x="46" y="51.2" width="30" height="11" rx="5.5"/><circle cx="61" cy="56.7" r="1.7"/></g><g class="pb"><rect x="83" y="47.5" width="30" height="11" rx="5.5"/><circle cx="98" cy="53.0" r="1.7"/></g></g>
+              <path d="M122 16H168V36H122Z" fill="#a8743f" stroke="#5b3a1f" stroke-width="1"/>
+              <path d="M124 16L8 12Q3 12 3 17V29Q3 34 8 34L124 36Z" fill="#8a3b26" stroke="#4e1f14" stroke-width="1"/>
+              <rect x="9" y="17" width="106" height="14" rx="4" fill="#d5d8da" stroke="#8a8d90" stroke-width=".8"/>
+              <g fill="#e2c46a" stroke="#8a7330" stroke-width=".7"><circle cx="39" cy="24" r="3.2"/><circle cx="73" cy="24" r="3.2"/><circle cx="107" cy="24" r="3.2"/></g>
+              <g fill="#9a9d9f"><circle cx="13.5" cy="24" r="1.6"/><circle cx="111.5" cy="24" r="1.6"/></g>
+              <g fill="#cfd2d4" stroke="#8a8d90" stroke-width=".7"><rect x="25.5" y="29" width="5" height="9" rx="1"/><rect x="59.5" y="29" width="5" height="9" rx="1"/><rect x="93.5" y="29" width="5" height="9" rx="1"/></g>
+              <g fill="#e3eaec" stroke="#8a979c" stroke-width="1.1"><g class="pb"><rect x="28" y="81" width="20" height="14" rx="4.5"/></g><g class="pb"><rect x="62" y="81" width="20" height="14" rx="4.5"/></g><g class="pb"><rect x="96" y="81" width="20" height="14" rx="4.5"/></g></g>
+              <g fill="#f1f5f6" stroke="#6f7c81" stroke-width="1.2"><g class="pb"><rect x="16" y="38" width="24" height="16" rx="5.5"/></g><g class="pb"><rect x="50" y="38" width="24" height="16" rx="5.5"/></g><g class="pb"><rect x="84" y="38" width="24" height="16" rx="5.5"/></g></g>
+              <g class="pl"><text x="28" y="68">E</text><text x="62" y="68">A</text><text x="96" y="68">D</text><text x="38" y="108">e</text><text x="72" y="108">B</text><text x="106" y="108">G</text></g>
             </g>
-            <g id="peg-at" transform="translate(24 60.4)">
-              <circle class="halo" r="21"/>
+            <g id="peg-at" transform="translate(28 46)">
+              <circle class="halo" r="18"/>
               <g class="rot" id="peg-rot">
-                <rect x="-20" y="-6.5" width="40" height="13" rx="6.5" fill="#eeefef" stroke="#4d5052" stroke-width="1.6"/>
-                <circle r="2.6" fill="#74777a"/>
+                <rect x="-14" y="-9" width="28" height="18" rx="6.5" fill="#f8fafb" stroke="#4d5052" stroke-width="1.6"/>
+                <line x1="-8" y1="0" x2="8" y2="0" stroke="#a3aeb2" stroke-width="1.4" stroke-linecap="round"/>
               </g>
             </g>
           </svg>
-          <p class="peg-cap" id="peg-cap" aria-hidden="true"></p>
         </div>
         <button type="button" class="peg-btn" id="peg-down" data-dir="-1"><span class="pl"><svg viewBox="0 0 40 40" aria-hidden="true"><path class="arc" d="M8.74 13.5 A13 13 0 1 1 13.5 31.26"/><polygon points="7.44,27.76 15.75,27.36 11.25,35.16"/></svg><span data-t="loosen">Loosen</span></span><small><b data-t="loosenTurn">turn clockwise</b><br><span data-t="loosenSub">note goes down</span></small></button>
       </div>
@@ -370,7 +366,7 @@ const I = {
     stOther:'The tuner shows {x}. You need {y}.',
     loosen:'Loosen', loosenTurn:'turn clockwise', loosenSub:'note goes down',
     tighten:'Tighten', tightenTurn:'turn counterclockwise', tightenSub:'note goes up',
-    pluck:'Pluck again', pegAbove:'From above:', pegBelow:'From below:',
+    pluck:'Pluck again',
     score:'Level {l} of {m} · Strings tuned: {n}',
     tTune:'Tune this string', tShows:'The tuner shows', strName:'{a} string',
     p2:'Is the {a} string too low or too high?',
@@ -396,7 +392,7 @@ const I = {
     stOther:'El afinador muestra {x}. Necesitas {y}.',
     loosen:'Aflojar', loosenTurn:'gira en sentido horario', loosenSub:'la nota baja',
     tighten:'Apretar', tightenTurn:'gira en sentido antihorario', tightenSub:'la nota sube',
-    pluck:'Tocar otra vez', pegAbove:'Desde arriba:', pegBelow:'Desde abajo:',
+    pluck:'Tocar otra vez',
     score:'Nivel {l} de {m} · Cuerdas afinadas: {n}',
     tTune:'Afina esta cuerda', tShows:'El afinador muestra', strName:'cuerda {a}',
     p2:'¿La cuerda {a} está muy baja o muy alta?',
@@ -457,7 +453,7 @@ S.level = loadLevel();
 const $ = id => document.getElementById(id);
 const el = { ring:$('ring'), score:$('score'), prompt:$('prompt'), tStr:$('t-str'), tShows:$('t-shows'), qpop:$('qpop'), qpopQ:$('qpop-q'), qpopAns:$('qpop-ans'),
   feedback:$('feedback'), note2:$('note2'), snark:$('snark'), lcd:$('lcd'), note:$('note'), needle:$('needle'), status:$('status'), hz:$('hz'),
-  pegRot:$('peg-rot'), pegHs:$('peg-hs'), pegAt:$('peg-at'), pegCap:$('peg-cap'), pegUp:$('peg-up'), pegDown:$('peg-down'), pluck:$('pluck'), soundSw:$('sound-sw'), restart:$('restart-btn') };
+  pegRot:$('peg-rot'), pegHs:$('peg-hs'), pegAt:$('peg-at'), pegUp:$('peg-up'), pegDown:$('peg-down'), pluck:$('pluck'), soundSw:$('sound-sw'), restart:$('restart-btn') };
 
 /* ── timers: everything started here is stopped in stopAll() ── */
 let doneTimer = 0, nextTimer = 0, holdTimer = 0, popTimer = 0;
@@ -686,19 +682,17 @@ function tick(dir, size){
   followPitch();
   updateDisplay();
 }
-/* The picture: the headstock from the player's seat looking down, tip to the left. Pegs left to right are low E, A, D
-   (top side, facing up at the player); for G, B and high e the headstock flips to the view from below (high e, B, G).
-   Only the scene flips: the turning button (#peg-at, #peg-rot) is never inside the flip, so counterclockwise on the
-   screen stays counterclockwise (a mirror would show it backwards). */
-const PEG_X = [24, 61, 98];
+/* The picture: the headstock from the player's seat, like Jonathan's photo (2026-12-11): the side of the headstock with
+   its tuner plate, tip to the left; the low E, A and D buttons right in front, the high e, B and G buttons behind them
+   (lower and smaller), all six facing the player. The button for the string being tuned is circled and turns; Tighten
+   turns every one of them counterclockwise. The back row is only scaled down, never mirrored. */
+const PEG_SPOTS = [[28, 46, 1], [62, 46, 1], [96, 46, 1], [106, 88, 0.8], [72, 88, 0.8], [38, 88, 0.8]];   // x, y, size by string: low E, A, D, G, B, high e
 function pegScene(){
   if (!S.round) return;
-  const idx = S.round.idx, top = idx <= 2, slot = top ? idx : 5 - idx;
-  const yc = 40 + (128 - PEG_X[slot]) * 0.1 + 10;
-  if (top) el.pegHs.removeAttribute('transform'); else el.pegHs.setAttribute('transform', 'matrix(1 0 0 -1 0 104)');
-  el.pegAt.setAttribute('transform', 'translate(' + PEG_X[slot] + ' ' + (top ? yc : 104 - yc).toFixed(1) + ')');
-  el.pegHs.querySelectorAll('.pb').forEach((b, i) => { b.style.visibility = i === slot ? 'hidden' : ''; });
-  el.pegCap.innerHTML = esc(T(top ? 'pegAbove' : 'pegBelow')) + ' ' + (top ? [0, 1, 2] : [5, 4, 3]).map(i => i === idx ? '<b>' + esc(nameOf(i)) + '</b>' : esc(nameOf(i))).join(' · ');
+  const idx = S.round.idx, [x, y, k] = PEG_SPOTS[idx], slot = idx <= 2 ? idx : 3 + (5 - idx);
+  el.pegAt.setAttribute('transform', 'translate(' + x + ' ' + y + ')' + (k === 1 ? '' : ' scale(' + k + ')'));
+  el.pegHs.querySelectorAll('.pb').forEach((b, i) => { b.style.visibility = i === (idx <= 2 ? idx + 3 : 5 - idx) ? 'hidden' : ''; });
+  el.pegHs.querySelectorAll('.pl text').forEach((t, i) => t.classList.toggle('on', i === slot));
 }
 /* Holding speeds up a little, so a student can overshoot and has to come back. */
 function holdDelay(ms){ return ms < 400 ? 130 : ms < 1000 ? 100 : ms < 1800 ? 72 : 52; }
