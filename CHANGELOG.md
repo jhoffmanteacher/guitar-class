@@ -5,6 +5,14 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-12 — Song cards: a Chords row, and your teacher picks how songs open
+
+- **On a song card with Full chords and Power chords, those two buttons now have a row of their own, named "Chords"**
+  ("Acordes" in Spanish), at the top of the card. On All Along the Watchtower they used to sit next to Jimi Hendrix and
+  Neil Young and looked like two more recordings; Recording and "Show the song as" are now on the line under them.
+- **Your teacher can now choose whether song cards open on Full chords or Power chords** for the whole class. Right now
+  they open the same way as before. When you press Full chords or Power chords on a card yourself, your pick stays.
+
 ## 2026-12-12 — Just Like Heaven: a Play Along with three guitar parts
 
 - **New class activity, "Just Like Heaven" - The Cure — Play Along (ca-90)**, for Open Chords. It plays the record and
