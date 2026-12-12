@@ -1492,7 +1492,12 @@ function pcToggleHelp(btn){
    popup (metronome, timer, tuner), the video viewer or the live
    quiz's join banner is open, while a "Turn on the microphone" panel is on
    screen, a mic listens (coachMicLive) or a Call-the-chord round owns the
-   space bar (chcLive). Space on a focused button, link or <summary> keeps
+   space bar (chcLive), on the card's "More practice help" ladder (its band
+   snippets and tabs are players of their own: a press there is not "this
+   card" and keeps its focus, so Space presses that snippet's button, as in
+   a lesson step), or while a band snippet sounds and the card is silent
+   (snipState: Space would stop it and start the card instead).
+   Space on a focused button, link or <summary> keeps
    its own meaning (it presses THAT control), so a Play button reached with
    Tab is never toggled twice.
    A MOUSE OR TOUCH press on a card control leaves Chrome's focus on it, and
@@ -1515,8 +1520,11 @@ function pcToggleHelp(btn){
 let pcKeyLast = null, pcKeyPressRoot = null, pcKeyClickRoot = null;
 function pcKeyNote(e){
   const tg = e && e.target;
-  const r = tg && tg.closest ? tg.closest('.pc') : null;
+  // The help ladder's band snippets and tabs (pcHelpHtml) are players of their own: a press there is not "this card".
+  const help = tg && tg.closest ? tg.closest('.pc-help') : null;
+  const r = tg && tg.closest && !help ? tg.closest('.pc') : null;
   if(r) pcKeyLast = r;
+  else if(help) pcKeyLast = null;
   // The card a pointer press started in (null outside every card): pcKeyPointerUp reads it, wherever the press ends.
   if(e && e.type === 'pointerdown'){ pcKeyPressRoot = r && r.dataset.preview !== '1' ? r : null; pcKeyClickRoot = null; }
 }
@@ -1584,6 +1592,10 @@ function pcKeydown(e){
   // Arrows inside a widget that uses them itself (the tool popups' radio groups, a tab strip).
   if(tg && (act === 'prev' || act === 'next') && tg.closest('[role="radiogroup"], [role="tablist"], [role="listbox"], [role="menu"], [role="slider"]')) return;
   if(act === 'play' && e.key !== 'k' && e.key !== 'K' && tg && tg.closest('button, a[href], summary, [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitem"], [role="option"]')) return;
+  // Inside the help ladder every key keeps its own meaning (Space presses the focused snippet or tab button, as in a lesson step).
+  if(tg && tg.closest('.pc-help')) return;
+  // A band snippet sounding (a help step's or a lesson step's) owns the keys while the card is silent: Space must not stop it and start the card.
+  if(!pcState && snipState) return;
   if(pcKeyBlocked()) return;
   const root = pcKeyRoot();
   if(!root) return;

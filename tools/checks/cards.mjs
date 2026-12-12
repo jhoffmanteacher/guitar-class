@@ -410,7 +410,7 @@ const FOLD_ASSERTS = 28;
    with IS_TEACHER_MODE true: nothing happens) and no set ever renders with the
    class. Pinned counts below; the page test was proved red by 28 mutations
    (2026-11-13, one per guard), the 2026-11-13 fix round's cases by more. */
-const DB_CASES = 781, DB_KEY_PRESSES = 358, DB_TICK_CHECKS = 36, DB_SEQ_CLICKS = 12;
+const DB_CASES = 807, DB_KEY_PRESSES = 370, DB_TICK_CHECKS = 36, DB_SEQ_CLICKS = 12;
 /* Every .tick-pop rule in styles.css and what it sets (position and display with their values): the pop scales and
    fades (the keyframes, checked apart), its ring is placed absolutely on ::after, and reduced motion turns both off. */
 const DB_POP_CSS = {
@@ -884,6 +884,37 @@ const DB_PAGE_TEST_SRC = String.raw`(function(){
       plainBtn.focus(); pcKeyClick({ type: 'click', target: A.chips[2], detail: 1 }); advance(0);
       check(DOC.activeElement === plainBtn, 'the focus the click moved outside the card (a dialog it opened) was taken away');
       DOC.activeElement = body;
+
+      /* The "More practice help" ladder (pcHelpHtml, ca-35; Friday check 2026-12-12): its band snippets and tabs are
+         players of their own. A press there keeps its focus (Space presses that snippet's button, as in a lesson step)
+         and does not make the card "last touched"; no card key acts from inside it; and while a band snippet sounds
+         (snipState) and no card plays, the keys leave it alone (Space used to stop it and start the whole card). */
+      const help = A.pc.appendChild(E('div', ['pc-help']));
+      const hStep = help.appendChild(E('details', ['pc-help-step'], { open: '' }));
+      hStep.appendChild(E('summary'));
+      const hBody = hStep.appendChild(E('div', ['pc-help-body']));
+      const snipBtn = hBody.appendChild(E('div', ['snip'])).appendChild(E('button', ['snip-play']));
+      const hTabBody = hBody.appendChild(E('div', ['tab'])).appendChild(E('div', ['tab-body']));
+      const snipKeep = snipState;
+      try {
+        only(A); pcKeyLast = null; snipState = null;
+        const held = pointer(snipBtn);
+        check(held && DOC.activeElement === snipBtn, 'a pointer press on a help snippet\'s button let its focus go (Space must press THAT button, not the card)');
+        check(pcKeyLast === null, 'a pointer press on a help snippet made the card the last touched');
+        press({ target: snipBtn }, '', 'Space on a help snippet\'s button (it presses the snippet)');
+        [['ArrowRight', 'ArrowRight'], ['ArrowLeft', 'ArrowLeft'], ['l', 'KeyL'], ['k', 'KeyK'], ['>', 'Period']].forEach(([k, c]) =>
+          press({ key: k, code: c, shiftKey: k === '>', target: snipBtn }, '', k + ' on a help snippet\'s button'));
+        press({ key: 'ArrowRight', code: 'ArrowRight', target: hTabBody }, '', 'Right inside a help step\'s tab');
+        snipState = { card: snipBtn.parentNode };
+        press({}, '', 'Space while a band snippet sounds and no card plays');
+        press({ key: 'ArrowRight', code: 'ArrowRight' }, '', 'Right while a band snippet sounds and no card plays');
+        pcState = { root: A.pc, si: 0, loopFrom: 0 };
+        press({}, 'pcToggle:ca-18', 'Space on a playing card while snipState is set (Stop still answers)');
+        pcState = null; snipState = null;
+        press({}, 'pcToggle:ca-18', 'Space once the snippet has stopped');
+        only(A, B); pcKeyNote({ target: B.tabBody }); pcKeyNote({ type: 'pointerdown', target: snipBtn }); pcKeyPointerUp({ type: 'pointerup', target: snipBtn }); advance(0);
+        press({}, '', 'two cards on screen, the last press on A\'s help ladder: no card is "last touched"');
+      } finally { snipState = snipKeep; help.remove(); only(A); pcKeyLast = null; DOC.activeElement = body; }
     }
 
     /* ══ B15: the tick ══ */
