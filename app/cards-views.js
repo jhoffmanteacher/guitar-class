@@ -18,8 +18,8 @@
                  Never written to progress/{uid} or any store.
      THE NAMES   The switch reads Lyrics/Chords, then Tab (Jonathan, 2026-12-11: "it should say 'tab' not 'chords'.
                  the 'lyrics' should actually say 'Lyrics/Chords' and be on the left"). The chord grid is the "Tab";
-                 on the three cards that also have a Tab view of every strum (ca-29, ca-30, ca-33) the grid is
-                 "Chord tab" so the two stay apart (caCardViewLabel).
+                 on the four cards that also have a Tab view of every strum (ca-29, ca-30, ca-32, ca-33) the grid
+                 is "Chord tab" so the two stay apart (caCardViewLabel).
      THE SWITCH  caView() (app/activities.js) lays the chosen view over the card, so every reader (the player, the
                  sheet, the console) sees it. A press does NOT redraw the page or stop the song (the other switches
                  do: they change the track or the notes). caSetCardView swaps three things in place from a fresh
