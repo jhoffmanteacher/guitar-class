@@ -402,6 +402,29 @@ function checkRecordingVersions(ctx) {
   if (bad === 0) ok(n + ' cards with recording versions, ' + rendered + ' renders (each recording + nothing stored) \u2014 right track, sections, switch and Guitar switch every time; the switch named "Recording" on ' + EXPECT.named.join(', ') + ' only (' + named + ' renders); ' + strumRenders + ' every-strum renders draw ' + strumNames + ' chord names (the Neil cards pinned at 128 each, every lap A5 x4 G5 x3 F5 x6 G5 x3); ' + readbacks + ' title / intro / directions read-backs in EN + ES; ' + consoleReads + ' console titles run through teacherActivityTitle; Songs open on: ' + openCards + ' cards with both chord versions, ' + opens + ' opens (setting absent / full / power / junk, a pick over each), ' + EXPECT.follow.length + ' follow the setting, Full by default, and ' + Object.keys(EXPECT.own).length + ' keep their own power chords (' + Object.keys(EXPECT.own).join(', ') + '); ' + builtOpens + ' built-song opens; ' + consoleOpens + ' console opens and the console switch pressed right on 4 docs');
 }
 
+/* 1cc, SONGS OPEN ON on a student page (review R1-2, 2026-12-12). ONE line in loadClassConfig (app/save.js) hands
+   config/class.chordDefault to the cards (caSetClassChordStart); without it students stay on Full whatever the console
+   says, and the console's own previews (teacherClassConfig) would never show it. RUN the real loadClassConfig in a page
+   of its own, a made-up user and a stub database, one read after another as tab returns do: a doc that says Power opens
+   ca-29 on Power; a failed read after it keeps Power (the last value); a doc without the field opens it on Full. */
+async function checkSongsOpenOnLoad() {
+  const J = JSON.stringify;
+  let bad = 0;
+  const flag = m => { err('1cc: ' + m); TALLY.problems++; bad++; };
+  let P;
+  try { P = appPage(ROOT); } catch (e) { flag('Songs open on: the app page did not load — ' + e.message); return; }
+  P.run('currentUser = { uid: "made-up-uid", email: "made-up@example.test" }; ensureDb = async () => {};'
+    + ' db = { collection: () => ({ doc: () => ({ get: async () => { if (globalThis.__ccDoc === "FAIL") throw new Error("offline (made up)"); return { exists: true, data: () => globalThis.__ccDoc }; } }) }) };');
+  const READS = [[{ chordDefault: 'power' }, 'power', 'a doc that says Power'], ['FAIL', 'power', 'a failed read after Power'], [{}, 'full', 'a doc without the field']];
+  for (const [doc, want, what] of READS) {
+    P.ctx.__ccDoc = doc;
+    try { await P.run('loadClassConfig()'); } catch (e) { flag('Songs open on: loadClassConfig threw on ' + what + ' — ' + e.message); continue; }
+    const got = P.run('caChordMode(CLASS_ACTIVITIES.find(a => a.id === "ca-29"))');
+    if (got !== want) flag('Songs open on: after loadClassConfig reads ' + what + ', ca-29 opens on ' + got + ' chords, expected ' + want + ' — app/save.js must hand config/class.chordDefault to caSetClassChordStart on every successful read');
+  }
+  if (!bad) ok('1cc: Songs open on, the real loadClassConfig (stub database): ' + READS.length + ' of ' + READS.length + ' reads open ca-29 right (' + READS.map(r => r[2] + ' -> ' + r[1]).join('; ') + ')');
+}
+
 /* 1er. CARD VIEWS (Jonathan, 2026-11-17: "chords/tab switch"; app/cards-views.js). A practice card with
    `card.otherViews` shows the same song as chords, tab or the lyric sheet, with a switch, and the song keeps playing
    through a press. What can go wrong is quiet: a view whose sections do not line up with the card's (the highlight
@@ -1262,4 +1285,4 @@ function checkChordGridCards(ctx) {
   if (bad === 0) ok(`${CHORD_GRID_CARDS.length} chord-grid cards (pinned) — ${sections} grid sections, ${events} chord/rest onsets all on the eighth grid, ${labelled} lyric lines keep their row; ca-29 renders 98 chord names (one per strum) and 392 data-beat on beat columns only; ${rowsSeen} grid rows across both views each 4 bars wide with their bar lines, staff edge and 0..N beat run; ${col0Rows} rows open on a label at column 0 (${heldLabels} held "(Chord)", pinned); ${restWords} rest words; ${bassMarks} alternating-bass notes (pinned) on beat 1, root / 5th as worked out from the notes, across ${CHORD_GRID_BASS_CARDS.length} bass card(s) x chord views, none with the bass off, the directions in EN + ES; the cursor steps once per beat; the 6/8 click and count-in sound six a bar (1 and 4 accented), 4/4 four; ca-10 untouched`);
 }
 
-export { inOwnViews, checkRecordingVersions, checkCardViews, checkSheetCards, checkChordGridCards };
+export { inOwnViews, checkRecordingVersions, checkSongsOpenOnLoad, checkCardViews, checkSheetCards, checkChordGridCards };

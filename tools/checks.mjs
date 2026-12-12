@@ -103,7 +103,7 @@ import { checkActivitySize, checkHappyBirthdayRhythm, checkShortResponseBudget, 
 import { checkPracticeCards, checkLoopSpeed, checkSongHelp, checkSpeedLadder, checkReleaseDay, checkRecordCompare,
   checkMemoryFade, checkCardKeysAndTickPop, checkNoChecklist, checkFullscreenBack,
   checkFoldedActivity } from './checks/cards.mjs';
-import { inOwnViews, checkRecordingVersions, checkCardViews, checkSheetCards,
+import { inOwnViews, checkRecordingVersions, checkSongsOpenOnLoad, checkCardViews, checkSheetCards,
   checkChordGridCards } from './checks/card-views.mjs';
 import { checkOneLineDirections, checkTodayByDate, checkKeepToday,
   checkSinceLastVisit } from './checks/activities-page.mjs';
@@ -323,6 +323,7 @@ function checkNeverRules(sets) {
   checkSheetCards();
   inOwnViews(rcCtx, () => checkChordGridCards(rcCtx));
   inOwnViews(rcCtx, () => checkRecordingVersions(rcCtx));
+  await checkSongsOpenOnLoad();
   checkCardViews(rcCtx, i18nTable);
   checkNoteCallPower(rcCtx);
   checkChordCall(rcCtx);
