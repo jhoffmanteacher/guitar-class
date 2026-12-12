@@ -782,13 +782,15 @@ async function recordingWalk(page, run, events, stats, base) {
    grid or a tab), keeps the same player and audio element playing, and lights
    the new view; the choice is kept for that card on the page, never in localStorage; after a page reload the card
    opens on its default view again (Jonathan, 2026-12-11: Lyrics/Chords "automatically selected"); the switch row is
-   one line in English and Spanish, Lyrics/Chords first. A checkout without card views skips it. */
+   one line in English and Spanish, Lyrics/Chords first among the rhythm views. A card with parts (ca-90, THE PARTS
+   in app/cards-views.js) lists its parts first; a rhythm view is pressed through the Rhythm button. A checkout without
+   card views skips it. */
 async function cardViewsWalk(page, run, events, stats, base) {
   const cards = await run('cardviews:list', `typeof caViewSwitchHtml === 'function' ? CLASS_ACTIVITIES.filter(a => caCardViewList(a).length > 1 && !a.teacherOnly).map(a => ({ id: a.id, own: caCardViewOwn(a.card), list: caCardViewList(a) })) : []`, 20);
   if (!cards || !cards.length) return;
   const fail = (id, text) => events.push({ step: 'cardviews:' + id, kind: 'card-view-switch', text });
   const state = `(() => { const q = s => document.querySelector('.ca-card[open] ' + s); const sw = q('.ca-view-switch'); if (!sw) return { missing: true };
-    const btns = [...sw.querySelectorAll('button')], h = btns.length ? btns[0].getBoundingClientRect().height : 0;
+    const btns = [...sw.querySelectorAll('button[data-view]')], h = btns.length ? btns[0].getBoundingClientRect().height : 0;   /* THE PARTS (ca-90): the Rhythm button has no data-view */
     return { pressed: btns.filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.view),
              drew: q('.pc-sheet') ? 'lyrics' : q('.pc-tab [data-beat]') ? 'chords' : q('.pc-tab [data-seq]') ? 'tab' : 'nothing',
              chips: document.querySelectorAll('.ca-card[open] .pc-sec').length, secs: (L => L.rounds ? (L.rounds.length > 1 ? L.rounds.length : 0) : L.sections.length)(pcLayout(pcActivity(q('.pc')))),   /* a rounds card has a button per round; ca-54's ONE round has none (Play starts it) */
@@ -796,7 +798,11 @@ async function cardViewsWalk(page, run, events, stats, base) {
              saved: localStorage.getItem('caCardViews'), order: btns.map(b => b.dataset.view), playing: !!(pcState && pcState.root === q('.pc')),
              st: pcState && pcState.__smk, el: pcState && pcState.audio && pcState.audio.__smk, paused: pcState && pcState.audio ? pcState.audio.paused : null,
              lit: !!(q('.pc-tab .beat-now') || q('.pc-strip-cell.now')) }; })()`;
-  const press = view => `(() => { const b = document.querySelector('.ca-card[open] .ca-view-switch button[data-view="${view}"]'); if (!b) return 0; b.click(); return 1; })()`;
+  /* THE PARTS (app/cards-views.js, ca-90): a part shown hides the rhythm row, so a rhythm view is pressed after Rhythm. */
+  const press = view => `(() => { const q = () => document.querySelector('.ca-card[open] .ca-view-switch button[data-view="${view}"]'); let b = q();
+    if (!b) { const r = document.querySelector('.ca-card[open] .ca-view-switch button[data-part="rhythm"]'); if (r && r.getAttribute('aria-pressed') !== 'true') { r.click(); b = q(); } }
+    if (!b) return 0; b.click(); return 1; })()`;
+  const PARTS = ['advanced', 'lead'], drawsAs = v => PARTS.includes(v) ? 'tab' : v;   // a part draws a tab
   const clear = `(caCardViewModes = {}, 1)`;
   await run('cardviews:open', 'openClassActivitiesScreen()', 600);
   await run('cardviews:clear', clear, 10);
@@ -809,7 +815,7 @@ async function cardViewsWalk(page, run, events, stats, base) {
       if (!a || a.missing) { fail(id, 'the view switch is not on the card (' + lang + ')'); continue; }
       if (JSON.stringify(a.pressed) !== JSON.stringify([opens]) || a.drew !== opens || a.saved) fail(id, `opens (${lang}) with ${JSON.stringify(a.pressed)} pressed, drawing ${a.drew}, ${a.saved} saved — it should open on ${opens} with nothing saved`);
       if (!a.oneLine) fail(id, `the switch row wraps onto two lines (${lang})`);
-      if (JSON.stringify(a.order) !== JSON.stringify(list) || (list.includes('lyrics') && a.order[0] !== 'lyrics')) fail(id, `the switch's buttons are ${JSON.stringify(a.order)} (${lang}), want ${JSON.stringify(list)} with Lyrics/Chords first`);
+      if (JSON.stringify(a.order) !== JSON.stringify(list) || (list.includes('lyrics') && a.order.filter(v => !PARTS.includes(v))[0] !== 'lyrics')) fail(id, `the switch's buttons are ${JSON.stringify(a.order)} (${lang}), want ${JSON.stringify(list)} with Lyrics/Chords first`);
     }
     await run('cardviews:' + id + ':en', `(setLang('en'), 1)`, 300);
     await run('cardviews:' + id + ':reopen', "caFocusActivity('" + id + "')", 500);
@@ -825,7 +831,7 @@ async function cardViewsWalk(page, run, events, stats, base) {
       if (!await run('cardviews:' + id + ':press-' + view, press(view), 700)) { fail(id, 'no ' + view + ' button'); continue; }
       const b = await run('cardviews:' + id + ':after-' + view, state, 10);
       if (!b || b.missing) { fail(id, 'the switch is gone after pressing ' + view); continue; }
-      if (JSON.stringify(b.pressed) !== JSON.stringify([view]) || b.drew !== view) fail(id, `after pressing ${view}: ${JSON.stringify(b.pressed)} pressed, drawing ${b.drew}`);
+      if (JSON.stringify(b.pressed) !== JSON.stringify([view]) || b.drew !== drawsAs(view)) fail(id, `after pressing ${view}: ${JSON.stringify(b.pressed)} pressed, drawing ${b.drew}`);
       if (b.chips !== b.secs) fail(id, `after pressing ${view}: ${b.chips} section buttons for ${b.secs} sections`);
       if (!b.playing || b.st !== 'st1' || b.el !== 'el1' || b.paused) fail(id, `pressing ${view} stopped or restarted the song (playing ${b.playing}, same player ${b.st === 'st1'}, same audio element ${b.el === 'el1'}, paused ${b.paused})`);
       if (!b.lit) fail(id, `after pressing ${view} nothing is lit in the new view`);
