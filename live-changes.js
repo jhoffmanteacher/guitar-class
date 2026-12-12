@@ -64,11 +64,14 @@
    extra press. Points for the round: 1000 x (caught - extra) / changes,
    never below 0. So pressing all the time scores nothing, and a student who
    catches every change and never presses in between scores 1000. One press
-   catches at most one change. Two windows CAN overlap: Sweet Child's Solo 2,
-   Outro and Ending have a C D G bar, one beat (about 0.47 s) per chord, so a
+   catches at most one change. Two windows CAN overlap: Sweet Child's Solo 2
+   and Outro have a C D G bar, one beat (about 0.47 s) per chord, so a
    press there goes to the EARLIEST change it can still catch, which is the
    pairing that catches the most (tools/live-changes-sim.mjs tests that spot).
-   Everywhere else in the four songs the changes are 0.78 s or more apart.
+   Everywhere else in the four songs the changes are 0.75 s or more apart
+   (the closest, 0.751 s, in Watchtower's Verse 3 and Outro; measured with
+   lqCcPlan over all 36 sections, 2026-12-12), wider than the 0.6 s window
+   (LQ_CC_EARLY + LQ_CC_LATE), so no other two windows overlap.
 
    ── The session doc (liveQuiz/current) while a round is open ──
      target  { song, si }  the song id and the section's index in its card
