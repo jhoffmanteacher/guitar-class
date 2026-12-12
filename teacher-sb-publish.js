@@ -675,6 +675,10 @@ function sbPubAct(act, b){
   if(act === 'edit-done'){
     if(sbBusy) return true;
     sbStopSounds(); sbEditing.delete(sbSel); sbNote = '';
+    /* a chord sheet with a draft saved in the steps (no `auto`) always opens in the steps (tqsOwns): back to the list
+       instead. A draft the New song page wrote (Fix by hand left without a save) goes back to that page. */
+    const qp = sbPublished && sbPublished.get(sbSel), qd = sbDrafts && sbDrafts.get(sbSel);
+    if(qp && qp.doc && typeof teacherQsDoc === 'function' && teacherQsDoc(qp.doc) && qd && !qd.auto && !qd.stale){ sbSel = null; sbNote = 'Your draft is kept. Students keep the chord sheet until you publish from the 7 steps.'; }
     teacherSbPaint();
     return true;
   }

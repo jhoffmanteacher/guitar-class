@@ -398,7 +398,7 @@ async function checkSongPopularity(ctx) {
       teacherSongsSetSort('title');
       teacherSongsFindInput({ value: 'MANANA' }); out.find1 = order(listHtml) + '|' + (/(\\d+) of (\\d+) songs match/.exec(listHtml) || [''])[0];
       teacherSongsFindInput({ value: 'apple ZAPPA' }); out.find2 = order(listHtml);
-      teacherSongsFindInput({ value: 'quick song' }); out.find3 = order(listHtml);
+      teacherSongsFindInput({ value: 'chord sheet' }); out.find3 = order(listHtml);
       teacherSongsFindInput({ value: 'nothing here' }); out.find4 = order(listHtml) + '|' + (/(\\d+) of (\\d+) songs match/.exec(listHtml) || [''])[0];
       teacherSongsFindInput({ value: '' }); out.find5 = order(listHtml) + '|' + /songs match/.test(listHtml);
       return JSON.stringify(out);

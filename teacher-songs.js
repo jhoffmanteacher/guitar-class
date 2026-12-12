@@ -13,8 +13,9 @@
    students see on the Songs page, songAddedOf, or SONG_ADDED_DEFAULT when a song has none), most opened (students,
    then opens), or hidden first (Hidden, Archived and Deleted songs at the top). The choice is kept in this browser
    (TEACHER_SONGS_SORT_KEY); a stored value that is not a sort opens on Song title. "Find a song" keeps only the songs
-   whose title, artist, id or kind ("quick song", "built song") hold every word typed (accents and capitals ignored),
-   for this tab only; typing repaints only the list, so the box keeps its focus. checks.mjs 1ch pins the five orders,
+   whose title, artist, id or kind ("chord sheet", "practice card", both "song builder") hold every word typed (accents and capitals ignored),
+   for this tab only (the tags read Chord sheet and Practice card, both made in the Song builder; "Quick song" retired,
+   Jonathan 2026-12-12); typing repaints only the list, so the box keeps its focus. checks.mjs 1ch pins the five orders,
    the default and the find. Display only: Visible / Hidden, rename and the moves write what they always wrote. */
 const TEACHER_SONGS_SORTS = [['title', 'Song title'], ['artist', 'Artist'], ['newest', 'Newest added'], ['opened', 'Most opened'], ['hidden', 'Hidden first']];
 const TEACHER_SONGS_SORT_KEY = 'gc-teacher-songs-sort';
@@ -70,7 +71,7 @@ function teacherSongsListHtml(){
     return { a, name:name(a), title:m?m[1]:short(a), artist:m&&m[2]?m[2]:'', added:songAddedOf(a)||SONG_ADDED_DEFAULT,
       off:(hidden[a.id]===true||teacherActivityRetired(a.id,cfg))?1:0, openers:openers.length,
       opens:openers.reduce((n,s)=>n+s.songOpens[a.id],0),
-      kind:isBuiltSongId(a.id)?(a.view==='quick'?'quick song':'built song'):'' };
+      kind:isBuiltSongId(a.id)?(a.view==='quick'?'chord sheet song builder':'practice card song builder'):'' };
   });
   const col=(x,y)=>teacherSongsFold(x).localeCompare(teacherSongsFold(y));
   const byName=(x,y)=>col(x.name,y.name);
@@ -138,7 +139,7 @@ function teacherSongsRowHtml(s, d){
     +`<button class="tg-seg-btn" data-open-activity data-id="${escAttr(a.id)}">Preview</button>`
     +`<button class="tg-seg-btn" data-copy-activity-link data-id="${escAttr(a.id)}">Copy link</button>`
     /* A built song (an 'sb-' id, Manage → Built songs) stays on the Songs page: no move (Song builder, Part e later). */
-    +(isBuiltSongId(a.id) ? (a.view==='quick' ? `<span class="t-songs-off" title="A chord sheet typed as text (app/quicksongs.js), made in the console; it stays on the Songs page">Quick song</span>` : `<span class="t-songs-off" title="Built in the console (Manage → Built songs); it stays on the Songs page">Built song</span>`) : `<button class="tg-seg-btn" data-set-song-place data-id="${escAttr(a.id)}" data-state="activities" title="Take this off the Songs page and put it back on the Class activities board — in its old slot if it had one, otherwise in Built">Move to Class activities</button>`)+`</span></div>`
+    +(isBuiltSongId(a.id) ? (a.view==='quick' ? `<span class="t-songs-off" title="Made in the Song builder: students get the chords over the words (app/quicksongs.js); it stays on the Songs page">Chord sheet</span>` : `<span class="t-songs-off" title="Made in the Song builder: students get a practice card that plays along (Manage → Built songs); it stays on the Songs page">Practice card</span>`) : `<button class="tg-seg-btn" data-set-song-place data-id="${escAttr(a.id)}" data-state="activities" title="Take this off the Songs page and put it back on the Class activities board — in its old slot if it had one, otherwise in Built">Move to Class activities</button>`)+`</span></div>`
     +`</div>`;
 }
 /* A sort button: kept in this browser; the buttons change state in place and only the list is drawn again. */

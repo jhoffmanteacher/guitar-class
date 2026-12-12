@@ -127,6 +127,10 @@ function tqsOwns(id){
   /* steps opened on it (Fix by hand, Edit): the page lets it go, also when Fix by hand has already dropped the page
      (a song published as a chord sheet is still `quick`) */
   if(typeof sbEditing !== 'undefined' && sbEditing.has(id)){ if(tqs && tqs.id === id) tqsDrop(); return false; }
+  /* a chord sheet whose draft was SAVED in the 7 steps (no `auto`: Fix by hand, then a save there) is the steps' work
+     now: it opens in the steps, as tqcuFix's note says, never on the page, which would refuse its card Publish and
+     Fix by hand (Jonathan, 2026-12-12: "fix the one rare thing with your rec"). A stale draft stays with the page. */
+  if(quick && typeof sbEditing !== 'undefined' && sbDrafts){ const sd = sbDrafts.get(id); if(sd && !sd.auto && !sd.stale){ if(tqs && tqs.id === id) tqsDrop(); sbEditing.add(id); return false; } }
   const auto = !quick && typeof tqcuAutoDraft === 'function' ? tqcuAutoDraft(id) : null;
   if(tqs && tqs.id === id){
     if((quick || auto) && tqs.listed && !tqsDirty() && !sbBusy && sbCanon(p.doc) !== tqs.base){ tqsDrop(); tqs = tqsSeal(tqsFromPub(id, p, auto)); }

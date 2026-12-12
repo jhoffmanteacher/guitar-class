@@ -813,7 +813,7 @@ async function consoleCases(files, ok, GOOD, ALLQ){
   const [noRec, rec, timed] = ALLQ, esc = ALLQ[4];
   const doc = new MDocument(); ctx.document = doc;
   doc.body.innerHTML = '<div id="t-grid-container"></div>';
-  ok(ALLQ.every(q => run(`teacherActivityKindLabel(CLASS_ACTIVITIES.find(a => a.id === ${J(q.id)}))`) === 'Quick song (chords and lyrics)'), 'console: the activity list calls each a "Quick song (chords and lyrics)"');
+  ok(ALLQ.every(q => run(`teacherActivityKindLabel(CLASS_ACTIVITIES.find(a => a.id === ${J(q.id)}))`) === 'Chord sheet (chords and lyrics)'), 'console: the activity list calls each a "Chord sheet (chords and lyrics)"');
   {
     let err = '';
     try { run(`teacherView = 'songs'; activityDetailFrom = 'songs'; renderTeacherActivityDetail(${J(timed.id)})`); } catch (e) { err = e.message; }
@@ -826,8 +826,8 @@ async function consoleCases(files, ok, GOOD, ALLQ){
     let err = '';
     try { run('renderTeacherSongs()'); await settle(); } catch (e) { err = e.message; }
     const html = doc.getElementById('t-grid-container').innerHTML;
-    const tags = (html.match(/>Quick song<\/span>/g) || []).length;
-    ok(!err && tags === ALLQ.length && (html.match(/>Built song<\/span>/g) || []).length === GOOD.length, `console: the Songs view tags ${tags} quick songs "Quick song" and ${GOOD.length} built songs "Built song"${err ? ': THREW ' + err : ''}`);
+    const tags = (html.match(/>Chord sheet<\/span>/g) || []).length;
+    ok(!err && tags === ALLQ.length && (html.match(/>Practice card<\/span>/g) || []).length === GOOD.length, `console: the Songs view tags ${tags} quick songs "Chord sheet" and ${GOOD.length} built songs "Practice card"${err ? ': THREW ' + err : ''}`);
   }
   /* the Song builder and Built songs, on the store as read */
   const pub = q => ({ title: q.doc.title, artist: q.doc.artist, ver: 1, audioId: q.doc.audio.id, doc: q.doc, at: 0 });

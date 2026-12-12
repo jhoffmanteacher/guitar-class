@@ -332,6 +332,32 @@ export async function cardCases(x){
     ok(W.since(m3).length === 0 && W.run('tqs') === null && W.run('sbShowsSteps()') && /open in the Song builder's 7 steps/.test(W.run('sbNote')),
       `and Fix by hand again: nothing to write, the steps open (${J(W.run('sbNote'))})`);
   }
+  /* Jonathan, 2026-12-12 ("fix the one rare thing with your rec"): a song published as a CHORD SHEET whose draft was then
+     SAVED in the 7 steps (no auto) opens in the steps from then on, never on the page (which refused its card Publish and
+     Fix by hand as "changed in another tab"); "← The published song" goes back to the list, the draft kept */
+  {
+    const W = await cardWorld();
+    click(W, 'quick-new'); await settle(W.C);
+    type(W, 'title', 'Made Up Saved Sheet'); type(W, 'artist', 'Made Up Band'); type(W, 'text', CARD_CHART);
+    await recPick(W, 's100');
+    await publish(W);
+    const id = W.run('tqs.id');
+    box(W, true); await worked(W);
+    click(W, 'tqc-fix'); await settle(W.C);
+    W.run(`(() => { const d = sbDrafts.get(${J(id)}); if(d) d.unsaved = true; })()`);
+    await W.run(`sbSaveSoon(${J(id)}, 0)`); await settle(W.C);
+    const d = draftOf(W, id), kind = (songOf(W, id) && songOf(W, id).song || {}).kind;
+    click(W, 'edit-done'); await settle(W.C);
+    ok(kind === 'sheet' && d && !('auto' in d) && W.run('sbSel') === null && W.run('tqs') === null && /draft is kept/.test(W.run('sbNote')) && !!draftOf(W, id),
+      `a chord sheet's draft saved in the 7 steps, then "← The published song": back to the list, the draft kept (${J(W.run('sbNote'))})`);
+    const m = W.mark();
+    W.run(`sbOpen(${J(id)})`); await settle(W.C);
+    ok(W.since(m).length === 0 && W.run('tqs') === null && W.run('sbShowsSteps()') && W.run(`sbEditing.has(${J(id)})`) && !/data-tqs-field/.test(W.C.grid._html),
+      'picked again: it opens in the 7 steps, not on the New song page, nothing written');
+    const V = await again(W);
+    V.run(`sbSel = null; sbOpen(${J(id)})`); await settle(V.C);
+    ok(V.run('tqs') === null && V.run('sbShowsSteps()') && !V.run(`tqsOwns(${J(id)})`), 'and in a fresh console: the steps, not the page');
+  }
   /* every store's writes into the sim's over-all checks (allowed paths, the reserved id), and its rules check */
   worlds.forEach(W => done(W));
 }

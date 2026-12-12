@@ -335,13 +335,8 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
   - Ain't No Sunshine's lyric sheet (ca-89): f50dcdb4 gave it new bytes (sha `e9578fdb…`, the copy in project files
     `aint-no-sunshine/` matches) and said it needs uploading again. Not confirmed uploaded; the Friday check's upload
     was blocked by auto mode. Until it is, ca-89's Lyrics view refuses the old file.
-  - Quick song words: "God damn" (two words) is not masked; "goddamn" is. His call.
   - ca-29 (Watchtower) now has three switches; the Full / Power pair sits unlabelled on the Recording row and the
     switches take two rows (1er's one-row rule was switched off for these cards in e5be2a31). How to label it: his call.
-  - Console Songs view still tags chord-sheet songs "Quick song" (and Find answers "quick song") though the builder
-    page now says "New song". The new word: his call.
-  - New song page: a song published as a chord sheet whose draft was later SAVED in the 7 steps still refuses card
-    Publish and Fix by hand ("changed in another tab"); the fix is to open such a song in the steps (routing call).
   Not fixed, small: a power-chord-only chart gets a Full/Power switch that changes nothing (teacher-quicksong-card.js
   ~610); sheets.js ~279 drops a later page's first lyric line if it starts with the title (no sheet hits it today);
   the "check bars by ear" line caught 19 of 20 synthetic slowing endings. Process: bf60c383 changed `app/save.js`
