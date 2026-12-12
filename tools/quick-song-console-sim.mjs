@@ -393,6 +393,8 @@ async function runCases(root){
         [130, [[50, 'G'], [110, 'D']]], [145, [[50, 'Made'], [80, 'up'], [100, 'words'], [140, 'here']]], [160, [[50, 'CHORUS']]], [175, [[50, 'C']]], [190, [[50, 'More'], [80, 'made'], [110, 'up']]],
         [230, [[150, 'Chords'], [190, 'generated'], [250, 'with'], [280, 'Moises.ai']]]])],
       'parts       ': [words([[60, [[50, 'Made'], [80, 'up'], [104, 'Title']]], [80, [[50, 'Coro'], [80, '2:']]], [95, [[50, 'G'], [110, 'D']]], [110, [[50, 'Made'], [80, 'up'], [100, 'words'], [140, 'here']]]])],
+      'moiseslow   ': [words([[60, [[50, 'MADE'], [86, 'UP'], [104, 'SONG']]], [72, [[50, 'Made'], [80, 'Up'], [104, 'Band']]], [84, [[50, 'Tempo:'], [90, '92']]], [96, [[50, 'Key:'], [80, 'G'], [90, 'major']]],
+        [110, [[50, 'G'], [74, 'C']]], [125, [[50, 'More'], [80, 'made'], [110, 'up']]], [230, [[150, 'Chords'], [190, 'generated'], [250, 'with'], [280, 'Moises.ai']]]])],
     });
     W.run('pcSheetLoadPdfjs = async () => __pdfjs; sbPdfPageItems = async page => page.items;');
     click(W, 'quick-new'); await settle(W.C);
@@ -414,6 +416,12 @@ async function runCases(root){
     { const t = W.run('tqs.text'), note = W.run('tqs.textNote');
       ok(/^Made up\s+Title\n\[Coro 2\]\nG\s+D\nMade up words\s+here$/.test(t) && / \(part names put in \[ \]\)\./.test(note),
         `another pdf: "Coro 2:" becomes [Coro 2], its first line (a title) is kept, nothing else changes (${J(t)} | ${J(note)})`); }
+    /* Friday check R1-8: a Moises pdf whose "Key:" line is past its first three lines keeps its title and key lines, and
+       the line says only that the footer was left out */
+    W.run('tqs.text = ""'); pick(W, 'pdf', pdfFile('moiseslow.pdf', 'moiseslow')); await settle(W.C);
+    { const t = W.run('tqs.text'), note = W.run('tqs.textNote');
+      ok(/^MADE\s+UP\s+SONG\n/.test(t) && /Key:/.test(t) && !/Moises/.test(t) && / \(Moises's footer line left out\)\./.test(note) && !/title, key/.test(note) && !/part names/.test(note),
+        `a Moises pdf with its title and key lines kept: the line says only the footer was left out (${J(t)} | ${J(note)})`); }
     done(W);
   }
 
