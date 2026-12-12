@@ -70,8 +70,9 @@ function checkRecordingVersions(ctx) {
   // strum: the Neil versions of ca-29 and ca-40 draw a strum on every eighth, each with its chord name (16 x 8 sections); titled: ca-40's Neil version has its own title and intro
   // named: the cards whose recording switch sits beside a Chords / Tab / Lyrics switch and carries its name (2026-11-18)
   const EXPECT = { cards: 3, groups: 1, start: 'jimi', strum: { 'ca-29': 128, 'ca-40': 128 }, titled: ['ca-40'], named: ['ca-29'],
+                   fullOpen: ['ca-30', 'ca-31', 'ca-32', 'ca-33', 'ca-38', 'ca-39', 'ca-44', 'ca-45', 'ca-54', 'ca-58'],   // open on Full chords with nothing stored (ca-29: per recording)
                    lap: 'A5 A5 A5 A5 G5 G5 G5 F5 F5 F5 F5 F5 F5 G5 G5 G5' };   // the bass's chord on each of a lap's 16 eighths (A 1 + 2 + · G 3 + 4 · F + after 4 ... · G + after 3 in bar 2)
-  let bad = 0, n = 0, rendered = 0, strumRenders = 0, strumNames = 0, readbacks = 0, consoleReads = 0, named = 0;
+  let bad = 0, n = 0, rendered = 0, strumRenders = 0, strumNames = 0, readbacks = 0, consoleReads = 0, named = 0, fullOpen = 0;
   const flag = m => { err(m); TALLY.problems++; bad++; };
   let appSrc = '', TRACKS = {}, activities = [];
   try { appSrc = siteSource('app.js', ROOT); TRACKS = loadConstObject(appSrc, 'SNIPPET_TRACKS'); }
@@ -249,6 +250,23 @@ function checkRecordingVersions(ctx) {
         if (/data-guitar="1"/.test(html) !== hasFull) flag(w + ': the Guitar switch is ' + (hasFull ? 'missing' : 'offered') + ' but ' + exp.track + (hasFull ? ' has' : ' has no') + ' full mix');
       }
     }
+    /* OPENS ON FULL CHORDS (e5be2a31 and d374b4f8, 2026-12-11): with nothing stored, each of these cards opens on Full
+       chords and plays no power chord. ca-29 is read per recording above; this pins the rest, ca-39 (its own chords are
+       the full ones, a Power map over them) included. Every card with chordVersions.full must be listed. */
+    for (const id of EXPECT.fullOpen) {
+      const a = acts.find(x => x && x.id === id);
+      if (!a) { flag(id + ': not found — 1cc pins it to open on Full chords'); continue; }
+      let got;
+      try { got = vm.runInContext('(function(){ const a = CLASS_ACTIVITIES.find(x => x.id === ' + J(id) + '); const had = caChordModes[a.id]; delete caChordModes[a.id]; try { const v = caView(a); return { mode: caChordMode(a), notes: v.card.sections.flatMap(s => s.notes).filter(n => !n.rest).map(n => n.note) }; } finally { if (had !== undefined) caChordModes[a.id] = had; } })()', ctx); }
+      catch (e) { flag(id + ' [nothing stored]: rendering threw ' + e.message); continue; }
+      fullOpen++;
+      const fives = got.notes.filter(nm => /^[A-G][#b]?5$/.test(nm));
+      if (got.mode !== 'full') flag(id + ' [nothing stored]: opens on ' + got.mode + ' chords, expected Full (chordStart ' + J(a.chordStart) + ')');
+      if (!got.notes.length) flag(id + ' [nothing stored]: no notes in its view');
+      if (fives.length) flag(id + ' [nothing stored]: plays ' + fives.length + ' power chords (' + [...new Set(fives)].join(' ') + ') — it must open on Full chords');
+    }
+    const unlisted = acts.filter(x => x && x.chordVersions && x.chordVersions.full && !EXPECT.fullOpen.includes(x.id) && x.id !== 'ca-29').map(x => x.id);
+    if (unlisted.length) flag(unlisted.join(', ') + ': chordVersions.full but not in 1cc\'s fullOpen list — add it (it opens on Full chords) or say why not');
   }
   // The four switches must go through caTeacherRedraw: running it (below) proves
   // the helper, this proves they call it.
@@ -305,7 +323,8 @@ function checkRecordingVersions(ctx) {
   }
   if (n !== EXPECT.cards) flag('1cc sees ' + n + ' card' + (n === 1 ? '' : 's') + ' with recording versions, expected ' + EXPECT.cards + ' (ca-26, ca-29, ca-40) \u2014 change the pin on purpose, or restore the card');
   if (Object.keys(groups).length !== EXPECT.groups) flag('1cc sees ' + Object.keys(groups).length + ' recording groups, expected ' + EXPECT.groups);
-  if (bad === 0) ok(n + ' cards with recording versions, ' + rendered + ' renders (each recording + nothing stored) \u2014 right track, sections, switch and Guitar switch every time; the switch named "Recording" on ' + EXPECT.named.join(', ') + ' only (' + named + ' renders); ' + strumRenders + ' every-strum renders draw ' + strumNames + ' chord names (the Neil cards pinned at 128 each, every lap A5 x4 G5 x3 F5 x6 G5 x3); ' + readbacks + ' title / intro / directions read-backs in EN + ES; ' + consoleReads + ' console titles run through teacherActivityTitle');
+  if (ctx && fullOpen !== EXPECT.fullOpen.length) flag('1cc read ' + fullOpen + ' of ' + EXPECT.fullOpen.length + ' cards pinned to open on Full chords');
+  if (bad === 0) ok(n + ' cards with recording versions, ' + rendered + ' renders (each recording + nothing stored) \u2014 right track, sections, switch and Guitar switch every time; the switch named "Recording" on ' + EXPECT.named.join(', ') + ' only (' + named + ' renders); ' + strumRenders + ' every-strum renders draw ' + strumNames + ' chord names (the Neil cards pinned at 128 each, every lap A5 x4 G5 x3 F5 x6 G5 x3); ' + readbacks + ' title / intro / directions read-backs in EN + ES; ' + consoleReads + ' console titles run through teacherActivityTitle; ' + fullOpen + ' more cards open on Full chords with no power chord (' + EXPECT.fullOpen.join(', ') + ')');
 }
 
 /* 1er. CARD VIEWS (Jonathan, 2026-11-17: "chords/tab switch"; app/cards-views.js). A practice card with
