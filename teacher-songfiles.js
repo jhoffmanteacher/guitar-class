@@ -293,7 +293,9 @@ function teacherSfSongOf(id, st){
   }
   const p = teacherSfParse(id, src.file);
   const known = Object.prototype.hasOwnProperty.call(TEACHER_SF_SONGS, p.base) ? TEACHER_SF_SONGS[p.base] : null;
-  return { key: 'list:' + p.base, artist: known ? known[0] : '', title: known ? known[1] : teacherSfTitleCase(p.base), tag: st === 'stray' ? 'Not on the list' : '' };
+  // A stray copy gets a group of its own: a group takes its tag from its first id, so one stray that sorts first
+  // would tag its song's listed files "Not on the list" and sink them in the sort.
+  return { key: (st === 'stray' ? 'stray:' : 'list:') + p.base, artist: known ? known[0] : '', title: known ? known[1] : teacherSfTitleCase(p.base), tag: st === 'stray' ? 'Not on the list' : '' };
 }
 /* A file's plain kind: "Full mix · 116 bpm · key of A", "Lyric sheet", "Recording" (a built song's audio). */
 function teacherSfKindOf(id, st){

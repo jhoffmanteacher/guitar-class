@@ -719,6 +719,29 @@ async function runCases(consoleSrc){
   }
   done(c);
 
+  /* a stray copy of a listed song (2026-12-12, Friday check R1-2): an old 100 bpm file left in the store sorts before
+     the listed 116 bpm one; it must not tag the listed files "Not on the list" nor sink their song in the Artist sort */
+  c = makeConsole(consoleSrc);
+  c.run(`SONG_FILES['ac-dc-highway-to-hell-backing-a-116bpm-440hz-full'] = { file: 'ac-dc-highway-to-hell-backing-A-116bpm-440hz-full.mp3', bytes: 2000, sha256: '${'f'.repeat(64)}', durationSec: 9 };
+    SONG_FILES['ac-dc-highway-to-hell-backing-a-99bpm-440hz-rhythm-down'] = { file: 'ac-dc-highway-to-hell-backing-A-99bpm-440hz-rhythm-down.mp3', bytes: 2000, sha256: '${'e'.repeat(64)}', durationSec: 9 };
+    SONG_FILES['the-beatles-let-it-be-backing-bb-70bpm-440hz-full'] = { file: 'the-beatles-let-it-be-backing-Bb-70bpm-440hz-full.mp3', bytes: 2000, sha256: '${'1'.repeat(64)}', durationSec: 9 };`);
+  c.F.S.set('songFiles/ac-dc-highway-to-hell-backing-a-100bpm-440hz-full', { file: 'ac-dc-highway-to-hell-backing-A-100bpm-440hz-full.mp3', bytes: 2000, sha256: 'a'.repeat(64), pieces: 1, pieceBytes: PIECE, durationSec: 9, state: 'ready', uploadedAt: TS });
+  await managed(c);
+  c.run('teacherSfOpen = true; teacherSfFind = ""; teacherSfPaint()');
+  {
+    const groups = (c.block._html.match(/<tbody class="tsf-group">[\s\S]*?<\/tbody>/g) || []).map(t => ({
+      name: ((/<span class="tsf-g-name">([\s\S]*?)<\/span>/.exec(t) || ['', ''])[1]).replace(/<[^>]+>/g, '').trim(),
+      tag: (/<span class="tsf-g-tag">([^<]*)</.exec(t) || ['', ''])[1],
+      ids: [...t.matchAll(/data-tsf-row="([^"]*)"/g)].map(m => m[1]) }));
+    const desc = groups.map(g => `${g.name}${g.tag ? ' [' + g.tag + ']' : ''} (${g.ids.length})`).join(' | ');
+    const stray = 'ac-dc-highway-to-hell-backing-a-100bpm-440hz-full';
+    ok(groups.length === 3 && groups[0].name === 'AC/DC – Highway to Hell' && !groups[0].tag && groups[0].ids.length === 2 && !groups[0].ids.includes(stray)
+      && groups[1].name === 'The Beatles – Let It Be' && !groups[1].tag
+      && groups[2].name === 'AC/DC – Highway to Hell' && groups[2].tag === 'Not on the list' && groups[2].ids.join() === stray,
+      `names: a stray copy gets its own "Not on the list" group; its song's listed files stay untagged and sorted by artist: ${desc}`);
+  }
+  done(c);
+
   /* reset */
   c = makeConsole(consoleSrc); register(c);
   c.F.S.set('songFilesUsage/' + MONTH(), { bytes: 123456789 });
