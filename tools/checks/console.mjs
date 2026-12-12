@@ -317,7 +317,7 @@ async function checkSongPopularity(ctx) {
   const want = { a: { 'ca-36': 3, 'ca-42': 5, 'ca-39': 2, 'ca-34': 1000 }, b: {}, c: {} };
   if (JSON.stringify(so) !== JSON.stringify(want)) flag(`teacherFetchStudents songOpens = ${JSON.stringify(so)}, want ${JSON.stringify(want)} (whole counts 1..1000 only)`);
 
-  let songsSortN = 0;
+  let songsSortN = 0, sfSortN = 0;
   /* The console's Songs view itself (renderTeacherSongs) with fake rows: students
      who opened, total opens, an archived student left out, 1 vs many wording. */
   {
@@ -417,6 +417,23 @@ async function checkSongPopularity(ctx) {
     };
     for (const [k, w] of Object.entries(want)) { songsSortN++; if (res[k] !== w) flag(`console Songs view sort/find, ${k}: ${JSON.stringify(res[k])} (want ${JSON.stringify(w)})`); }
   }
+  /* Manage → Song files' sort default (teacher-songfiles.js, 2026-12-10; pinned 2026-12-12): with no stored choice,
+     a stored value that is not a sort, or storage blocked, it opens on Artist; a stored sort is kept. */
+  {
+    const sfLines = ['const TEACHER_SF_SORTS = ', 'const TEACHER_SF_SORT_KEY = ', 'let teacherSfSort = '].map(p => { const i = tsrc.indexOf('\n' + p); return i < 0 ? '' : tsrc.slice(i + 1, tsrc.indexOf('\n', i + 1)); });
+    if (sfLines.some(l => !l)) flag('Song files sort lines (TEACHER_SF_SORTS, TEACHER_SF_SORT_KEY, let teacherSfSort) not found in teacher-songfiles.js');
+    else {
+      const sfRes = JSON.parse(run(`(() => { const out = {};
+        for (const stored of [null, 'bogus', 'title', 'throw']) {
+          const localStorage = { getItem: () => { if (stored === 'throw') throw new Error('blocked'); return stored; } };
+          ${sfLines.join('\n').replace(/^let /m, 'const ')}
+          out['start:' + stored] = teacherSfSort;
+        }
+        return JSON.stringify(out); })()`));
+      const sfWant = { 'start:null': 'artist', 'start:bogus': 'artist', 'start:title': 'title', 'start:throw': 'artist' };
+      for (const [k, w] of Object.entries(sfWant)) { sfSortN++; if (sfRes[k] !== w) flag(`console Song files sort, ${k}: ${JSON.stringify(sfRes[k])} (want ${JSON.stringify(w)})`); }
+    }
+  }
   }
 
   /* The card opens whatever the write does (db not ready, Firestore not loaded,
@@ -449,7 +466,7 @@ async function checkSongPopularity(ctx) {
       if (mode === 'set rejects' && !v.caught) flag('set rejects: the write promise has no .catch — a refused write raises the global error banner');
     }
   }
-  if (bad === 0) ok(`${rows.lib.length} library cards as ${rows.songs} song rows (${rows.langs.es} Spanish, ${rows.langs.en} English), opening on Title and All; 4 sorts drawn in order; ${rows.rows.length} buttons clicked (one per library card, Core tile links included) \u2014 each writes one songOpens increment(1) merge to the student's own progress doc and opens its card; the teacher, the dev bypass and a signed-out visitor write nothing; ${core.clicks} Core Play Along clicks write nothing; the console keeps 4 of 8 doctored counts (3, "5"\u21925, 2.9\u21922, 1e9\u21921000); the console Songs view draws 3 exact count lines (an archived student left out), and its sort and Find a song hold ${songsSortN} cases (opens on Song title; 5 orders; the choice stored; the find ignores accents and capitals); the card opens in 4 failure modes`);
+  if (bad === 0) ok(`${rows.lib.length} library cards as ${rows.songs} song rows (${rows.langs.es} Spanish, ${rows.langs.en} English), opening on Title and All; 4 sorts drawn in order; ${rows.rows.length} buttons clicked (one per library card, Core tile links included) \u2014 each writes one songOpens increment(1) merge to the student's own progress doc and opens its card; the teacher, the dev bypass and a signed-out visitor write nothing; ${core.clicks} Core Play Along clicks write nothing; the console keeps 4 of 8 doctored counts (3, "5"\u21925, 2.9\u21922, 1e9\u21921000); the console Songs view draws 3 exact count lines (an archived student left out), and its sort and Find a song hold ${songsSortN} cases (opens on Song title; 5 orders; the choice stored; the find ignores accents and capitals); Manage → Song files' sort holds ${sfSortN} start cases (opens on Artist; a stored sort kept); the card opens in 4 failure modes`);
 }
 /* 1fv. EVERY CONSOLE LIST READ ASKS THE SERVER (2026-12-03, rf-console; the sweep ratchet after 17 plain list reads
    were converted). Offline, a plain collection or query get() RESOLVES EMPTY from the tab's cache (teacherFetchStudents'
