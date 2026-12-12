@@ -233,16 +233,25 @@ function makeConsole(consoleSrc, store){
     : { getItem: () => null, setItem() {}, removeItem() {} };
   const els = {};
   const mkEl = id => {
-    const el = { id, dataset: {}, listeners: {}, paints: [], _html: '',
+    const el = { id, dataset: {}, listeners: {}, paints: [], _html: '', _find: null,
       addEventListener(type, fn){ (this.listeners[type] = this.listeners[type] || []).push(fn); },
-      querySelector: () => null, querySelectorAll: () => [] };
-    Object.defineProperty(el, 'innerHTML', { get(){ return this._html; }, set(v){ this._html = String(v); this.paints.push(this._html); } });
+      querySelector(sel){ return sel === '[data-tsf-find]' ? this._find : null; }, querySelectorAll: () => [] };
+    /* Each paint makes a new "Find a song" box (when the HTML holds one): its value from the HTML, a caret, focus()
+       that makes it document.activeElement (R1-3: a repaint must hand the focus and caret to the new box). */
+    const findOf = html => {
+      const m = /<input type="search" data-tsf-find value="([^"]*)"/.exec(html);
+      if(!m) return null;
+      const inp = { value: m[1], selectionStart: m[1].length, selectionEnd: m[1].length, selectionDirection: 'none',
+        focus(){ env.active = inp; }, setSelectionRange(a, b, d){ inp.selectionStart = a; inp.selectionEnd = b; inp.selectionDirection = d || 'none'; } };
+      return inp;
+    };
+    Object.defineProperty(el, 'innerHTML', { get(){ return this._html; }, set(v){ this._html = String(v); this.paints.push(this._html); this._find = findOf(this._html); } });
     return el;
   };
   els['t-grid-container'] = mkEl('t-grid-container');
   els['t-songfiles-block'] = mkEl('t-songfiles-block');
   els['t-builtsongs-block'] = mkEl('t-builtsongs-block');
-  const env = { promptAnswer: null, confirmAnswer: true, prompts: [], confirms: [], durations: new Map(), blobs: new Map(), saves: [], urlN: 0, audioMade: 0, win: [] };
+  const env = { active: null, promptAnswer: null, confirmAnswer: true, prompts: [], confirms: [], durations: new Map(), blobs: new Map(), saves: [], urlN: 0, audioMade: 0, win: [] };
   class Audio {
     constructor(){ this.l = {}; env.audioMade++; }
     addEventListener(t, f){ this.l[t] = f; }
@@ -258,7 +267,7 @@ function makeConsole(consoleSrc, store){
     removeEventListener(t, f){ const i = env.win.findIndex(x => x[0] === t && x[1] === f); if(i >= 0) env.win.splice(i, 1); },
     URL: { createObjectURL(f){ const u = 'blob:sim/' + (++env.urlN); env.durations.set(u, f && f.__dur); env.blobs.set(u, f); return u; }, revokeObjectURL() {} },
     // The section's element exists only while the Manage HTML painted into the box holds its slot.
-    document: { getElementById: id => (id === 't-songfiles-block' || id === 't-builtsongs-block') ? (els['t-grid-container']._html.includes(`id="${id}"`) ? els[id] : null) : (els[id] || null),
+    document: { get activeElement(){ return env.active; }, getElementById: id => (id === 't-songfiles-block' || id === 't-builtsongs-block') ? (els['t-grid-container']._html.includes(`id="${id}"`) ? els[id] : null) : (els[id] || null),
       querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, createElement: () => { const el = { addEventListener() {}, setAttribute() {}, appendChild() {}, style: {}, remove() {},
         click(){ env.saves.push({ name: el.download, blob: env.blobs.get(el.href) }); } }; return el; },
       body: { appendChild() {} }, documentElement: { style: {} } },
@@ -447,6 +456,25 @@ async function runCases(consoleSrc){
     ok(lim.ok === false && /limit/.test(lim.text) && c.F.st.pieceReads === pr && c.F.st.writes.length === w0 && c.F.S.get('songFilesUsage/' + MONTH()).bytes === LIMIT - cost + 1,
       `verify: one byte over the month's limit says so, reads no piece and counts nothing (${JSON.stringify(lim.text)})`);
     ok(/Song downloads this month \(\d{4}-\d{2}\): 6\.0 GiB of 6\.0 GiB \(100%\)/.test(c.block._html), 'verify: the month line shows GiB with one decimal and %');
+  }
+  done(c);
+
+  /* "Find a song" while a Verify runs (2026-12-12, Friday check R1-3): each piece repaints the whole block; the box
+     being typed in gets its focus and caret back, and a box nobody is typing in never takes the focus */
+  c = makeConsole(consoleSrc); register(c);
+  await uploaded(c);
+  {
+    c.run('teacherSfOpen = true; teacherSfFind = "tes s"; teacherSfPaint()');
+    const box0 = c.block._find;
+    box0.focus(); box0.setSelectionRange(2, 4, 'forward');
+    const p0 = c.block.paints.length;
+    await c.run('teacherSfVerify')('test-song'); await settle();
+    const box1 = c.block._find, painted = c.block.paints.length - p0;
+    ok(painted >= 4 && box1 && box1 !== box0 && c.env.active === box1 && box1.value === 'tes s' && box1.selectionStart === 2 && box1.selectionEnd === 4 && box1.selectionDirection === 'forward',
+      `find: a Verify repaints the block ${painted} times and the new "Find a song" box keeps the focus, the words and the caret (2-4) (focused: ${c.env.active === box1 ? 'the new box' : c.env.active === box0 ? 'the old, removed box' : String(c.env.active)})`);
+    c.env.active = null;
+    await c.run('teacherSfVerify')('test-song'); await settle();
+    ok(c.env.active === null, 'find: a Verify never moves the focus into the box when nobody is typing in it');
   }
   done(c);
 

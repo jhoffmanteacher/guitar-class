@@ -240,7 +240,8 @@ function teacherSfIds(){
      one not uploaded, then one not verified on this computer) or newest upload; the choice is kept in this browser
      (TEACHER_SF_SORT_KEY). Inside a group: the faster tempo first, the full mix before the turned-down one, the
      lyric sheet last. "Find a song" keeps only the songs whose artist, title or file names hold the words typed
-     (accents and capitals ignored); typing repaints only the list, so the box keeps its focus. */
+     (accents and capitals ignored); typing repaints only the list, so the box keeps its focus, and a whole-block
+     repaint (each piece of an upload, a Verify or a Download) gives the box its focus and caret back (teacherSfPaint). */
 const TEACHER_SF_SONGS = {
   'ac-dc-highway-to-hell': ['AC/DC', 'Highway to Hell'],
   'ariel-camacho-las-mananitas': ['Ariel Camacho', 'Las Mañanitas'],
@@ -438,7 +439,16 @@ function teacherSfPaint(){
   if(teacherView !== 'manage') return;
   const el = document.getElementById('t-songfiles-block');
   if(!el) return;
+  /* An upload, a Verify or a Download repaints the whole block on every piece, "Find a song" included: if the box
+     is being typed in, the new box gets its focus and caret back (its value is teacherSfFind, kept by teacherSfInput). */
+  const oldFind = el.querySelector('[data-tsf-find]');
+  const typing = oldFind && document.activeElement === oldFind ? [oldFind.selectionStart, oldFind.selectionEnd, oldFind.selectionDirection] : null;
   el.innerHTML = teacherSfBlockHtml();
+  const newFind = typing ? el.querySelector('[data-tsf-find]') : null;
+  if(newFind){
+    newFind.focus({ preventScroll: true });
+    try{ if(typing[0] != null) newFind.setSelectionRange(typing[0], typing[1], typing[2] || 'none'); }catch(e){}
+  }
   if(!el.dataset.bound){
     el.dataset.bound = '1';
     el.addEventListener('click', teacherSfClick);
