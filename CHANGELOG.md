@@ -5,6 +5,12 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-12 — Ain't No Sunshine: the lyric sheet follows the record
+
+- **Ain't No Sunshine (ca-89), Lyrics/Chords**: each chord name now sits over the word the singer is on when the band
+  changes (G on "she's" and "goes", Em on "And", Dm on "long" and "home"), and the words match the record ("And she's
+  always gone too long", "Hey, I oughta leave the young thing alone").
+
 ## 2026-12-12 — Friday check fixes
 
 - **Back after a Search result** now returns to the page you searched from, not to an empty Search box.

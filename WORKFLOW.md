@@ -332,9 +332,6 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
 
 - [ ] **Friday check 2026-12-12: findings left open** (72 Fast commits reviewed, 4 areas, Opus xhigh; the 18 fixes
   shipped the same night with `Review: Friday check`). Waiting for Jonathan:
-  - Ain't No Sunshine's lyric sheet (ca-89): f50dcdb4 gave it new bytes (sha `e9578fdb…`, the copy in project files
-    `aint-no-sunshine/` matches) and said it needs uploading again. Not confirmed uploaded; the Friday check's upload
-    was blocked by auto mode. Until it is, ca-89's Lyrics view refuses the old file.
   - ca-29 (Watchtower) now has three switches; the Full / Power pair sits unlabelled on the Recording row and the
     switches take two rows (1er's one-row rule was switched off for these cards in e5be2a31). How to label it: his call.
   Not fixed, small: a power-chord-only chart gets a Full/Power switch that changes nothing (teacher-quicksong-card.js
