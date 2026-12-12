@@ -345,7 +345,7 @@ async function main(){
       /* The console's Songs view lists them (the console merges too), Visible / Hidden, no Move to Class activities. */
       await js(`setTeacherView('songs')`);
       const sv = await waitFor(`/Test Song Four/.test((document.getElementById('t-grid-container') || {}).innerText || '') && /Test Six Eight/.test(document.getElementById('t-grid-container').innerText)`, 10000);
-      const svInfo = await js(`(() => { const g = document.getElementById('t-grid-container'); return { move: g.querySelectorAll('[data-set-song-place][data-id^="sb-"]').length, hide: g.querySelectorAll('[data-set-activity-hidden][data-id^="sb-"]').length, label: (g.innerText.match(/Built song/g) || []).length }; })()`);
+      const svInfo = await js(`(() => { const g = document.getElementById('t-grid-container'); return { move: g.querySelectorAll('[data-set-song-place][data-id^="sb-"]').length, hide: g.querySelectorAll('[data-set-activity-hidden][data-id^="sb-"]').length, label: (g.innerText.match(/Practice card/g) || []).length }; })()`);
       check(`the console's Songs view lists both built songs with Visible / Hidden and no Move to Class activities (${JSON.stringify(svInfo)})`, sv && svInfo.move === 0 && svInfo.hide === 4 && svInfo.label === 2);
       await shot('console-songs-view-en');
       await js(`fetch('/__e2e/store', { method: 'POST', body: __storeOut('') }).then(r => r.ok)`);
