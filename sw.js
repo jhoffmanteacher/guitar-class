@@ -22,7 +22,7 @@
    progress-saving behave exactly as before.
    ════════════════════════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'guitar-class-2026-12-12-c873303cc5';
+const CACHE_VERSION = 'guitar-class-2026-12-12-ceb0f29357';
 
 /* BACKING-TRACK AUDIO (2026-10-30 rewrite). Every track lives in ONE cache that
    never changes name, AUDIO_CACHE, apart from the shell's CACHE_VERSION: a routine
@@ -232,6 +232,7 @@ const PRECACHE_CRITICAL = [
   './live-saw.js',
   './live-strum.js',
   './live-spot.js',
+  './fingerview-site-adapter.js',
   './trainer-site-adapter.js'
 ];
 
@@ -316,6 +317,7 @@ const ASSETS = [
   './live-strum.js',
   './live-spot.js',
   './trainer-site-adapter.js',
+  './fingerview-site-adapter.js',
   './config-main.js',
   './firebase-config.js',
   './manifest.json',

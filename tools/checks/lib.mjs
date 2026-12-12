@@ -63,6 +63,7 @@ const CONSOLE_ONLY_PAGES = ['lyrics.html'];
 const SHELL_FILES = [
   'index.html', '404.html', 'privacy.html', 'mood-chart.html', 'tuning-sim.html', 'styles.css', 'site-fill.js', 'i18n.js', 'guitar-diagrams.js', 'class-activities.js', ...siteParts('app.js', ROOT), 'practice-minutes-config.js', 'practice-minutes.js', 'fab-tools.js', 'tuner.js', ...siteParts('coach.js', ROOT), ...siteParts('teacher.js', ROOT), 'live-quiz.js', 'live-quiz-teacher.js', 'live-changes.js', 'live-hilo.js', 'live-saw.js', 'live-strum.js', 'live-spot.js', 'config-main.js',
   'trainer-core.js', 'trainer-audio.js', 'trainer-ui.js', 'trainer-site-adapter.js',
+  'fingerview-core.js', 'fingerview-ui.js', 'fingerview.css', 'fingerview-site-adapter.js',
   'firebase-config.js', 'manifest.json', 'icon.svg',
   ...MODULE_FILES,
   ...TAB_PAGES,
@@ -81,6 +82,10 @@ const SHELL_FILES = [
                       direct link — WO-hear-it-first). NOT trainer-site-adapter.js:
                       index.html loads that one on every page, so it is precached
                       (Friday check R2-4, 2026-10-31).
+     fingerview-core.js, fingerview-ui.js, fingerview.css
+                      Finger View (hidden; loaded only by its direct link ?fv=<card id>).
+                      NOT fingerview-site-adapter.js: every page loads that one, so it
+                      is precached like trainer-site-adapter.js (checks.mjs 1ge).
      lyrics.html and lyrics/*
                       the console's words page (quick songs stage 4): only the
                       console opens it (LYRICS_PAGE_FILES above)
@@ -88,7 +93,7 @@ const SHELL_FILES = [
    (one of the two lists would be wrong), and checkPrecacheCoverage() still
    fails if a shipped page starts linking mood-chart.html again — at that
    point it is student-facing and goes back in ASSETS, off this list. */
-const SHELL_NOT_PRECACHED = [...siteParts('teacher.js', ROOT), 'mood-chart.html', 'trainer-core.js', 'trainer-audio.js', 'trainer-ui.js', ...LYRICS_PAGE_FILES];
+const SHELL_NOT_PRECACHED = [...siteParts('teacher.js', ROOT), 'mood-chart.html', 'trainer-core.js', 'trainer-audio.js', 'trainer-ui.js', 'fingerview-core.js', 'fingerview-ui.js', 'fingerview.css', ...LYRICS_PAGE_FILES];
 
 /* Backing-track audio isn't in sw.js's ASSETS precache list (they're large —
    precaching them at install would bloat the offline install). The SW's fetch

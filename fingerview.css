@@ -1,0 +1,37 @@
+/* fingerview.css — Finger View (hidden; fingerview-site-adapter.js loads it only with ?fv=<card id>).
+   Designed and measured at 1366x657: nothing scrolls. The stage (the canvas) is 16:9, as wide as fits beside
+   the controls column; the canvas draws its own light palette in both site palettes, while the controls here
+   follow the site's palette (styles.css tokens). A bigger screen enlarges it all (site-fill.js): every vh / vw
+   is divided by var(--site-fill,1). */
+.fv{position:fixed;inset:0;z-index:var(--z-screen);background:var(--bg2);color:var(--text);
+  font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --fv-ctrl-w:330px;
+  --fv-w:min(calc(100vw / var(--site-fill,1) - 36px - var(--fv-ctrl-w)), calc((100vh / var(--site-fill,1) - 98px) * 16 / 9))}
+.fv-box{box-sizing:border-box;height:100%;display:flex;flex-direction:column;gap:8px;padding:8px 12px}
+.fv-head{display:flex;align-items:center;gap:12px;height:40px;flex:none;min-width:0}
+.fv-title{margin:0;font-size:var(--fs-20);font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.fv-tag{flex:none;font-size:var(--fs-13);font-weight:600;color:var(--purple-text);background:var(--purple-bg);border:1px solid var(--purple-border);border-radius:999px;padding:3px 11px}
+.fv-close{margin-left:auto;flex:none;font:inherit;font-size:var(--fs-15);font-weight:600;padding:7px 16px;border-radius:var(--radius-btn);border:1px solid var(--border2);background:var(--bg);color:var(--text);cursor:pointer}
+.fv-main{display:flex;gap:12px;flex:1;min-height:0}
+.fv-stagecol{flex:none;width:var(--fv-w);display:flex;flex-direction:column;gap:6px}
+.fv-stage{display:block;width:var(--fv-w);height:calc(var(--fv-w) * 9 / 16);border-radius:10px;border:1px solid var(--border2);background:#ffffff}
+.fv-now{margin:0;height:28px;font-size:var(--fs-18);font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fv-ctrls{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.fv-dir{margin:0;font-size:var(--fs-16);color:var(--text)}
+.fv-row{display:flex;gap:8px}
+.fv-row > *{flex:1;min-width:0}
+.fv-row > .fv-play{flex:1.5}
+.fv-play,.fv-btn,.fv-seg{font:inherit;cursor:pointer;border-radius:var(--radius-btn);min-height:40px;padding:6px 10px}
+.fv-play{font-size:var(--fs-17);font-weight:700;background:var(--brand);color:var(--brand-text);border:1px solid var(--brand)}
+.fv-play:hover{background:var(--brand-hover)}
+.fv-btn{font-size:var(--fs-15);font-weight:600;background:var(--bg);color:var(--text);border:1px solid var(--border2)}
+.fv-btn:disabled{opacity:.45;cursor:default}
+.fv-group{display:flex;flex-direction:column;gap:6px}
+.fv-lab{font-size:var(--fs-14);font-weight:600;color:var(--text2)}
+.fv-segs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.fv-seg{font-size:var(--fs-15);background:var(--bg);color:var(--text);border:1px solid var(--border2);min-width:0}
+.fv-seg[aria-pressed="true"]{background:var(--purple-bg);color:var(--purple-text);border-color:var(--purple-accent);font-weight:700}
+.fv-legend{margin:0;padding:0 0 0 18px;font-size:var(--fs-15);color:var(--text2);display:flex;flex-direction:column;gap:4px}
+.fv-cant{align-items:stretch}
+.fv-cant-line{margin:24px 0 0;font-size:var(--fs-18);color:var(--text)}
+.fv button:focus-visible{outline:3px solid var(--purple-accent);outline-offset:2px}

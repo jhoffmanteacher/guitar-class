@@ -145,6 +145,8 @@ const CONTRAST_SOURCES = [
   ['privacy.html',            'html', 'styles.css'],
   // lyrics.html (2026-12-10, quick songs stage 4): a console-only page with its own small stylesheet and palette.
   ['lyrics/lyrics.css',       'css',  null],
+  // fingerview.css (2026-12-12, Finger View, hidden): loaded beside styles.css and reads its tokens.
+  ['fingerview.css',          'css',  'styles.css'],
 ];
 const isDarkMedia = m => /prefers-color-scheme\s*:\s*dark/.test(m);
 const isLightMedia = m => /prefers-color-scheme\s*:\s*light/.test(m);

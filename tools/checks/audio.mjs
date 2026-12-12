@@ -937,7 +937,7 @@ const SNIP_SRC_ELSEWHERE = [
   { file: 'live-changes.js', fn: 'lqCcPickSong', via: [['lqCcLoadFor', 'songFileNeedsLoad(src)', 'songFileLoad(']], callers: ['lqCcPickerHtml'],
     why: 'hands the path to lqCcLoadFor, which only loads it (no <audio>); its one caller is the strip\'s song button (lqCcPickerHtml\'s onclick)' },
 ];
-const SNIP_SRC_CALLS_PIN = 14;   // snippetSrc( calls outside its own definition (2026-12-03): cards 4, snippets 3, echo 3, live-changes 2, cards-loop 1, drills-call 1
+const SNIP_SRC_CALLS_PIN = 15;   // snippetSrc( calls outside its own definition (2026-12-03): cards 4, snippets 3, echo 3, live-changes 2, cards-loop 1, drills-call 1; fingerview-ui 1 (2026-12-12, fvPlay asks first)
 /* 1ev. THE LOOSE READ of a lyric sheet (2026-11-18, app/cards-sheet.js pcSheetAlign; the Lyrics view of a private
    song, card.sheetRead 'loose'). RUN by tools/sheet-align-test.mjs (Node, under a second): made-up layouts and
    made-up chord lines (no lyrics) through the real pcSheetAlign, rule by rule (R1 names folded, R2 the chord boxes

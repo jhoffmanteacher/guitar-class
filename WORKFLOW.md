@@ -118,6 +118,15 @@ How Windows works (Jonathan, 2026-11-19: "shift work to windows"):
 
 Update this block whenever an item opens or closes.
 
+**Open 2026-12-12: Finger View** (hidden prototype; work order `fingering-view/WORK-ORDER-fingering-view.md` in the
+Claude project files, not in this repo). Part 1 shipped: `fingerview-site-adapter.js` (on every page, does nothing
+without `?fv=<card id>`; returns in the console), `fingerview-core.js` / `fingerview-ui.js` / `fingerview.css` (loaded
+on demand). Open it signed in on the student site: `/?fv=ca-10`. Sound only through the card's song and `playNote()`;
+`stopCardAudio()` stops it. Proofs: `node tools/fingerview-proof.mjs` (inside checks 1ge) and
+`node tools/fingerview-e2e.mjs --shots <dir>` (headless Chrome). Waiting on Jonathan: the defaults in `FV_DEFAULTS`
+(Normal speed, record plays the guitar, dot travels, 1 bar lead-in, 8 beats of TAB on screen) and finger numbers (no
+card note has one). Next: Part 2 chord songs (ca-89, ca-62), Part 3 teacher-only Save video.
+
 **Open 2026-12-09: quick songs** (Jonathan: a song typed as a chord sheet, with its recording; design, decisions and
 stages: `song-quick-build/design.md` in the Claude project, not in this repo). **Stage 1, the reader**, is the new part
 `app/quicksongs.js` (a `builtSongs/{id}` doc whose `song.kind` is `'sheet'`; the view and its player; the console's
@@ -397,6 +406,11 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
 
 Newest first, 5 lines at most each ("About this file"). Older entries: `docs/workflow-history-to-2026-11-18.md`,
 section 3; what is live since 2026-11-17: "Where things stand".
+
+- **2026-12-12 — Finger View, Part 1** (work order `fingering-view/WORK-ORDER-fingering-view.md`). Hidden view
+  `?fv=<card id>`: TAB lane over a neck, a dot on each note in time with the record (Seven Nation Army riff ca-10);
+  Speed and Guitar as the card's, Back/Next note, Esc and every silencer close or stop it. Check 1ge (no link to it, no
+  storage or mic, sound only through `playNote()`, `FV_DEFAULTS` pinned, proof counts). Review: Fast.
 
 - **2026-12-03 — Review findings cleared** (website ideas list, item 10). Update reload: holds for Live game rounds, a live
   answer still being sent, Name the power chord's round of ten, the console's open question and auto-Reveal; a throw

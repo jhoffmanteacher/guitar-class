@@ -17,7 +17,8 @@
    the others. The pages:
      index.html     its <script src> tags (the app parts, i18n.js, …) and the scripts it loads LATER on demand:
                     the arcade parts (COACH_JS_PARTS), the console parts (TEACHER_JS_PARTS), module-N.js and the
-                    "Hear It First" files trainer-site-adapter.js loads (its `var need = [...]` line)
+                    "Hear It First" files trainer-site-adapter.js loads (its `var need = [...]` line) and the Finger View
+                    files fingerview-site-adapter.js loads (its literal loadScriptOnce('fingerview…') names)
      tabs/*.html    each Song Journey page: its <script src> tags and its inline <script> blocks
      other *.html   in the repo root and tabs/: their scripts and inline blocks
      sw.js          alone, with the service-worker globals
@@ -266,8 +267,20 @@ for (const html of htmlFiles()) {
     const need = /var need = \[([^\]]*)\]/.exec(adapter);
     const trainer = need ? [...need[1].matchAll(/'([^']+)'/g)].map(x => x[1]) : [];
     if (adapter && !need) console.error('lint: trainer-site-adapter.js has no `var need = [...]` line: the Hear It First files are not linted');
+    /* Finger View (2026-12-12): the files fingerview-site-adapter.js loads, and the ones those load, by their literal
+       loadScriptOnce('…') names (no `need` list there). */
+    const fvFiles = [];
+    for (let grew = true, from = ['fingerview-site-adapter.js']; grew;) {
+      grew = false;
+      for (const f of from) {
+        const src = existsSync(join(ROOT, f)) ? read(f) : '';
+        for (const m of src.matchAll(/loadScriptOnce\('(fingerview[\w-]*\.js)'\)/g)) if (!fvFiles.includes(m[1])) { fvFiles.push(m[1]); grew = true; }
+      }
+      from = fvFiles.slice();
+    }
+    if (existsSync(join(ROOT, 'fingerview-site-adapter.js')) && !fvFiles.length) console.error("lint: fingerview-site-adapter.js loads no loadScriptOnce('fingerview…') file: the Finger View files are not linted");
     const modules = readdirSync(ROOT).filter(f => /^module-\d+\.js$/.test(f)).sort((a, b) => parseInt(a.slice(7)) - parseInt(b.slice(7)));
-    for (const rel of [...siteParts('coach.js', ROOT), ...siteParts('teacher.js', ROOT), ...trainer, ...modules]) {
+    for (const rel of [...siteParts('coach.js', ROOT), ...siteParts('teacher.js', ROOT), ...trainer, ...fvFiles, ...modules]) {
       if (existsSync(join(ROOT, rel)) && !keys.includes(rel)) keys.push(scriptUnit(rel));
     }
   }

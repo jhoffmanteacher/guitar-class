@@ -129,3 +129,16 @@ access rules on 2026-11-15, so the conditions that waited on them are gone.
 ## Parts added since the table was written
 
 **Parts the table above does not name yet** (2026-11-25 sweep): app `app/songrequests.js` (song requests), `app/songhelp.js` (2026-11-25: the "song did not load" help pop-up and its "Clear saved songs and reload" button; it never reloads over unsaved work; `checks.mjs` 1fe), `app/cards-views.js` and `app/cards-loop.js` (the practice card's views and its Loop / Build up speed / speed ladder); console `teacher-livemusic.js`, `teacher-manage-layout.js`, `teacher-songrequests.js`.
+
+**Finger View** (hidden; nothing on the site links to it; opens only with `?fv=<card id>`, as the "Hear It First" trainer
+does with its own adapter):
+- `fingerview-site-adapter.js` the one small file every page loads (precached); it does nothing without `?fv=<card id>`,
+  and then loads the other three on demand
+- `fingerview-core.js` the pure engine: no DOM, loads in Node as `FV_CORE`; it works in bars from the card's window via
+  `pcLayout`
+- `fingerview-ui.js` the overlay: one 1280x720 canvas, a TAB lane and the neck (`trainerFretboardSvg`); its own transport
+  over the site's `snippetSrc`, `pcStopAttrs`, `pcWindow` and `pcLeadShift`; `playNote()` for steps; `FV_DEFAULTS`
+- `fingerview.css` its layout, measured at 1366x657
+- Tools: `tools/fingerview-proof.mjs` (Node only, about half a second; `checks.mjs` 1ge runs it) and
+  `tools/fingerview-e2e.mjs` (headless Chrome through `tools/chrome-wall.mjs`, about a minute, `--shots <dir>`; not in
+  `checks.mjs`, not on GitHub yet)
