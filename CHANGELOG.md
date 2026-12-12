@@ -5,6 +5,13 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-12 — Friday check fixes
+
+- **Back after a Search result** now returns to the page you searched from, not to an empty Search box.
+- **Today's activities** no longer show the same card twice when an optional card is the next one to do.
+- **Las Mañanitas (ca-35)**: after you click a band snippet in "More practice help", the space bar plays or stops that
+  snippet, not the whole song from the top, and the arrow keys leave the card alone.
+
 ## 2026-12-11 — Tuning Simulator: the pegs as you see them from your seat
 
 - **The peg in the Tuning Simulator is now a guitar headstock drawn the way you see it from your seat**: the headstock
@@ -45,7 +52,7 @@ see `WORKFLOW.md` and the git commit log.
   to be signed in to see the sheet.
 - **On every song with words, the switch now reads Lyrics/Chords and Tab**, with Lyrics/Chords on the left, and the
   song opens on Lyrics/Chords each time you come back to it. ("Tab" is the chord view that used to be called Chords.
-  On the three songs that also have a tab of every strum, it is called Chord tab.)
+  On the four songs that also have a tab of every strum, it is called Chord tab.)
 
 ## 2026-12-10 — "Ain't No Sunshine" on Songs
 
