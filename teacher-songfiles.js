@@ -262,6 +262,7 @@ const TEACHER_SF_SONGS = {
   'queen-dont-stop-me-now': ['Queen', 'Don’t Stop Me Now'],
   'ritchie-valens-la-bamba': ['Ritchie Valens', 'La Bamba'],
   'the-beatles-let-it-be': ['The Beatles', 'Let It Be'],
+  'the-cure-just-like-heaven': ['The Cure', 'Just Like Heaven'],
   'the-white-stripes-seven-nation-army': ['The White Stripes', 'Seven Nation Army'],
   'traditional-cielito-lindo': ['Traditional', 'Cielito Lindo'],
   'traditional-de-colores': ['Traditional', 'De Colores'],
