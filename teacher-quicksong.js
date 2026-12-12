@@ -766,7 +766,9 @@ async function tqsPublish(){
   const cw = cardMode ? tqcuPubOff() : '';
   if(cw){ sbNote = 'Not published: ' + cw; teacherSbPaint(); return; }
   const card = cardMode ? tqcuReadyDraft() : null, auto = card ? tqcuAutoOf() : null, cardBase = me.cardBase;
-  const doc = tqsDocOf(), why = tqsWhyList(tqsWhy(doc));
+  /* pubKey: the page's state as written, its clean mark after the writes (a chord placed or a box typed in while the
+     writes run is a change still to publish) */
+  const doc = tqsDocOf(), why = tqsWhyList(tqsWhy(doc)), pubKey = tqsStateKey();
   if(why.length){ sbNote = 'Not published: ' + why[0]; teacherSbPaint(); return; }
   if(me.listed && !tqsDirty()){ sbNote = 'Not published: nothing has changed since the published song.'; teacherSbPaint(); return; }
   /* Step 3 deletes a replaced or removed recording right after the transaction: a page still on the old version then
@@ -840,7 +842,7 @@ async function tqsPublish(){
     if(!sbPublished) sbPublished = new Map();
     sbPublished.set(id, { title: doc.title, artist: doc.artist, ver, audioId: doc.audio.id, doc: pubDoc, at: Date.now() });
     me.listed = true; me.pubVer = ver; me.recNote = ''; me.recBad = false; me.textNote = ''; me.baseDoc = JSON.parse(JSON.stringify(doc)); me.base = sbCanon(doc);
-    if(tqs === me) me.start = tqsStateKey();
+    if(tqs === me) me.start = pubKey;
     /* 3. What the song no longer names: its old recording, and any this tab stored and did not publish. */
     const drop = new Set(me.mine);
     if(prev) drop.add(prev);

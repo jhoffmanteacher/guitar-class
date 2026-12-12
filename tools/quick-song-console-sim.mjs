@@ -891,6 +891,22 @@ async function runCases(root){
         `Publish waits at most TQS_WAITS.publish (1 s here; 30 s on the page): then the song without times, and the line says so ("…${done2.slice(-60)}")`);
       if(rel) rel(); await listened(W);
       ok(W.run('tqsListenNow().state') === 'ok' && W.run('tqsDirty()') && W.run('tqsPubOff(tqsDocOf(), tqsWhy(tqsDocOf()))') === '', 'the stored copy then read and the chords placed: Publish the changes adds them (the page has changes, Publish on)');
+      /* Friday check R1-3: the same, but the chords are placed WHILE the transaction runs: the clean mark is what was
+         written (no times), so the page still has the times to publish */
+      {
+        let rel2 = null;
+        W.C.box.__stored = () => new Promise(r => { rel2 = () => r(LEVELLED.B.slice()); });
+        await reopen(); markbox(W, true);
+        type(W, 'text', MUSIC_CHART + '\nG\nwait two b');
+        const tx0 = W.F.db.runTransaction;
+        let held = false;
+        W.F.db.runTransaction = async fn => { if(!held){ held = true; if(rel2) rel2(); for(let i = 0; i < 400 && W.run('tqsListenNow().state') !== 'ok'; i++) await tick(5); } return tx0(fn); };
+        m = W.mark(); click(W, 'tqs-publish'); await tick(1100); await settle(W.C);
+        W.F.db.runTransaction = tx0;
+        const d2b = doc(W, id);
+        ok(held && !('times' in d2b.song) && W.run('tqsListenNow().state') === 'ok' && !!W.run('tqsDocOf()').song.times && W.run('tqsDirty()') && W.run('tqsPubOff(tqsDocOf(), tqsWhy(tqsDocOf()))') === '',
+          `the chords placed while Publish's writes run: published without them, and the page then has changes with Publish on (dirty ${W.run('tqsDirty()')}, Publish off says ${J(W.run('tqsPubOff(tqsDocOf(), tqsWhy(tqsDocOf()))'))})`);
+      }
       waits({ publish: 30000 });
       /* 3 and 4. an mp3 levelled or a pdf read started during the wait: nothing written, and a line says why */
       await reopen(); markbox(W, true);
