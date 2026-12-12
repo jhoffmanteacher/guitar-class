@@ -1,0 +1,184 @@
+/* tools/checks/fingerview.mjs — Finger View (hidden: ?fv=<card id>, 2026-12-12).
+   Sections: 1ge.
+   Part of tools/checks.mjs: tools/checks.mjs imports this and runs it in its main(), in its fixed order. Shared helpers
+   and the run's counts (TALLY) are in ./lib.mjs. */
+
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
+import vm from 'node:vm';
+import { siteParts } from '../site-src.mjs';
+import { ROOT, C, ok, err, head, TALLY, SHELL_FILES, SHELL_NOT_PRECACHED, stripJsComments } from './lib.mjs';
+
+/* ═════════════════════════════════════════════════════════════════
+   1ge. FINGER VIEW. A view inside the app that shows where the fingers go while a practice card's song plays
+   (fingerview-site-adapter.js, fingerview-core.js, fingerview-ui.js, fingerview.css). Hidden: nothing links to it.
+   What it promises is pinned here, each by running or reading the real files:
+     - nothing links to it: `fv=`, `fvOpen` or a Finger View file name in class-activities.js, a module-N.js, tabs/*,
+       an app / arcade / console part or the text of an i18n.js string fails. Allowed: index.html's one tag, sw.js's
+       two list lines, the one guarded line in stopCardAudio() (FV_SILENCER_LINE), the fv.* keys;
+     - the adapter does nothing at all without the flag (RUN in a vm whose window records every call: no listener,
+       timer, storage read, request or element), and nothing on the teacher console; with the flag it waits (positive
+       control, so the recorder is not blind); it loads each on-demand file by a literal name;
+     - the adapter is in sw.js PRECACHE_CRITICAL (above trainer-site-adapter.js, which stays last) and ASSETS; the
+       three on-demand files are in no sw.js list and in SHELL_FILES and SHELL_NOT_PRECACHED;
+     - a Finger View file writes no storage, names no Firebase or Firestore, asks for no microphone, calls no fetch(
+       and names no outside address; it makes no sound but playNote() and the song's Audio element (no AudioContext
+       of its own, no createBufferSource( or createOscillator(): "playNote() is the only door");
+     - FV_DEFAULTS is the pinned object (RUN: the ui file in a vm); the stage colours are styles.css's light palette;
+     - every fv.* string has English and Spanish and no "!";
+     - tools/fingerview-proof.mjs runs (about half a second) and its counts are the pinned ones.
+   The browser side (real clicks, the song's clock, the eight ways out, layout at 1366x657) is
+   tools/fingerview-e2e.mjs, which needs Chrome and does not run here. */
+const FV_DEFAULTS_PIN = '{"stop":3,"guitar":true,"travel":true,"leadInBars":1,"laneBeats":8}';   // 2026-12-12, Part 1: opens on Normal and "Record plays it", the dot travels, one bar of lead-in, 8 beats in the lane (work order defaults; Jonathan may change any)
+const FV_SILENCER_LINE = "if(typeof fvStop === 'function') fvStop();";
+const FV_ON_DEMAND = ['fingerview-core.js', 'fingerview-ui.js', 'fingerview.css'];
+const FV_FILES = ['fingerview-site-adapter.js', 'fingerview-core.js', 'fingerview-ui.js', 'fingerview.css'];
+/* tools/fingerview-proof.mjs --json, its FV_PINS line (2026-12-12, Part 1: first pin). */
+const FV_PROOF_PIN = { 'ca10.midi': 7, 'ca10.noteFiles': 5, 'ca10.events': 84, 'ca10.dot': 84, 'ca10.lane': 84, 'ca10.pcLocate': 84, 'ca10.ring': 71, 'ca10.noRing': 12,
+  'ca10.lands': 83, 'ca10.stops': 8, 'ca10.timing': 672, 'single.cards': 10, 'single.events': 1844, 'single.ok': 1844, 'neck.places': 78 };
+/* The stage's colours: styles.css :root (the light palette) token for each FV_STAGE key. */
+const FV_STAGE_TOKENS = { bg: '--bg', ground: '--bg2', text: '--text', text2: '--text2', text3: '--text3', dot: '--purple-accent', dotSoft: '--purple-bg', line: '--purple-border' };
+
+export function checkFingerView() {
+  head('1ge. Finger View (hidden, ?fv=): linked from nowhere, quiet without its flag, playNote() its only voice, defaults and proof counts pinned');
+  let bad = 0;
+  const fail = m => { err('1ge: ' + m); TALLY.problems++; bad++; };
+  const read = f => { try { return readFileSync(join(ROOT, f), 'utf8'); } catch { return null; } };
+  for (const f of FV_FILES) if (read(f) == null) fail(`${f} is missing`);
+  if (bad) return;
+
+  /* ── Nothing links to it ── */
+  const LINK = /[?&]fv=|\bfvOpen\b|fingerview/i;
+  const studentFiles = ['class-activities.js', ...readdirSync(ROOT).filter(f => /^module-\d+\.js$/.test(f)),
+    ...(existsSync(join(ROOT, 'tabs')) ? readdirSync(join(ROOT, 'tabs')).filter(f => /\.(js|html|css)$/.test(f)).map(f => 'tabs/' + f) : []),
+    ...siteParts('app.js', ROOT), ...siteParts('coach.js', ROOT), ...siteParts('teacher.js', ROOT)];
+  let scanned = 0, silencer = 0;
+  for (const f of studentFiles) {
+    const src = read(f);
+    if (src == null) continue;
+    scanned++;
+    src.split('\n').forEach((line, i) => {
+      if (!LINK.test(line)) return;
+      if (f === 'app/audio-ui.js' && line.trim().startsWith(FV_SILENCER_LINE)) { silencer++; return; }
+      fail(`${f}:${i + 1} names Finger View (a link to a hidden view): ${line.trim().slice(0, 120)}`);
+    });
+  }
+  /* stopCardAudio() holds the one line, inside that function. */
+  const au = read('app/audio-ui.js') || '';
+  const sca = /function stopCardAudio\(\)\{([\s\S]*?)\n\}/.exec(au);
+  if (silencer !== 1 || !sca || !sca[1].includes(FV_SILENCER_LINE)) fail(`stopCardAudio() (app/audio-ui.js) must hold exactly one "${FV_SILENCER_LINE}" (found ${silencer} in the file${sca && sca[1].includes(FV_SILENCER_LINE) ? ', in the function' : ', none in the function'})`);
+  /* i18n: no string's TEXT names the view's address or files. */
+  const i18nCtx = { window: {}, document: { documentElement: {}, querySelectorAll: () => [] }, localStorage: { getItem: () => null, setItem() {} }, CustomEvent: class {} };
+  i18nCtx.window = i18nCtx;
+  let dict = null;
+  try {
+    const src = read('i18n.js').replace(/const I18N = \{/, 'const I18N = globalThis.__I18N = {');
+    vm.createContext(i18nCtx); vm.runInContext(src, i18nCtx);
+    dict = i18nCtx.__I18N;
+  } catch (e) { fail('i18n.js could not be read in a vm: ' + e.message); }
+  let fvKeys = 0;
+  if (dict) {
+    for (const [k, v] of Object.entries(dict)) {
+      for (const lang of ['en', 'es']) if (v && typeof v[lang] === 'string' && LINK.test(v[lang])) fail(`i18n.js '${k}' (${lang}) names Finger View's address or files: ${v[lang].slice(0, 80)}`);
+      if (!k.startsWith('fv.')) continue;
+      fvKeys++;
+      if (!v || typeof v.en !== 'string' || !v.en || typeof v.es !== 'string' || !v.es) fail(`i18n.js '${k}' needs both English and Spanish`);
+      else if (/!/.test(v.en + v.es)) fail(`i18n.js '${k}' holds an exclamation point (student text is plain)`);
+    }
+  }
+  const index = read('index.html') || '';
+  const tags = [...index.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<script\b[^>]*\bsrc="([^"]*fingerview[^"]*)"/g)].map(m => m[1]);
+  if (tags.length !== 1 || tags[0] !== 'fingerview-site-adapter.js') fail(`index.html must load exactly one Finger View script, fingerview-site-adapter.js (found: ${tags.join(', ') || 'none'})`);
+
+  /* ── sw.js lists ── */
+  const sw = read('sw.js') || '';
+  const list = name => { const m = new RegExp('const ' + name + ' = \\[([\\s\\S]*?)\\];').exec(sw); return m ? [...m[1].matchAll(/'\.\/([^']+)'/g)].map(x => x[1]) : null; };
+  const pre = list('PRECACHE_CRITICAL'), assets = list('ASSETS');
+  if (!pre || !assets) fail('sw.js PRECACHE_CRITICAL or ASSETS could not be read');
+  else {
+    if (!pre.includes('fingerview-site-adapter.js') || !assets.includes('fingerview-site-adapter.js')) fail('fingerview-site-adapter.js must be in sw.js PRECACHE_CRITICAL and ASSETS: every page loads it');
+    if (pre[pre.length - 1] !== 'trainer-site-adapter.js') fail("sw.js PRECACHE_CRITICAL must end with './trainer-site-adapter.js' (tools/sw-audio-proof.mjs plants a fault on that line): put new lines above it");
+    for (const f of FV_ON_DEMAND) if (pre.includes(f) || assets.includes(f)) fail(`${f} is in an sw.js list: it loads only with ?fv=, so no student's install downloads it (SHELL_NOT_PRECACHED)`);
+  }
+  for (const f of FV_FILES) if (!SHELL_FILES.includes(f)) fail(`${f} is not in SHELL_FILES (tools/checks/lib.mjs): an edit would not retire the cached copy`);
+  for (const f of FV_ON_DEMAND) if (!SHELL_NOT_PRECACHED.includes(f)) fail(`${f} is not in SHELL_NOT_PRECACHED (tools/checks/lib.mjs)`);
+  if (SHELL_NOT_PRECACHED.includes('fingerview-site-adapter.js')) fail('fingerview-site-adapter.js is in SHELL_NOT_PRECACHED: every page loads it, so it is precached');
+
+  /* ── The adapter, RUN: quiet without the flag ── */
+  const adapter = read('fingerview-site-adapter.js');
+  const runAdapter = (href, teacher) => {
+    const calls = [];
+    const rec = name => function () { calls.push(name); return name === 'setInterval' || name === 'setTimeout' ? 1 : undefined; };
+    const el = () => new Proxy({}, { get: (t, k) => { calls.push('element.' + String(k)); return () => el(); }, set: (t, k) => { calls.push('element.' + String(k) + '='); return true; } });
+    const ctx = {
+      location: { href }, setInterval: rec('setInterval'), setTimeout: rec('setTimeout'), addEventListener: rec('addEventListener'),
+      fetch: rec('fetch'), loadScriptOnce: rec('loadScriptOnce'),
+      document: new Proxy({}, { get: (t, k) => { calls.push('document.' + String(k)); return typeof k === 'string' ? () => el() : undefined; } }),
+      localStorage: new Proxy({}, { get: (t, k) => { calls.push('localStorage.' + String(k)); return () => null; } }),
+      sessionStorage: new Proxy({}, { get: (t, k) => { calls.push('sessionStorage.' + String(k)); return () => null; } }),
+    };
+    if (teacher) ctx.IS_TEACHER_MODE = true;
+    ctx.window = ctx;
+    try { vm.createContext(ctx); vm.runInContext(adapter, ctx); } catch (e) { calls.push('threw: ' + e.message); }
+    return calls;
+  };
+  const none = runAdapter('https://example.test/index.html', false);
+  const other = runAdapter('https://example.test/index.html?hif=1#ca-10', false);
+  const teacher = runAdapter('https://example.test/index.html?teacher&fv=ca-10', true);
+  const flagged = runAdapter('https://example.test/index.html?fv=ca-10', false);
+  if (none.length) fail(`the adapter does something without fv= in the address: ${none.slice(0, 4).join(', ')}`);
+  if (other.length) fail(`the adapter does something with another flag and no fv=: ${other.slice(0, 4).join(', ')}`);
+  if (teacher.length) fail(`the adapter does something on the teacher console: ${teacher.slice(0, 4).join(', ')}`);
+  if (!flagged.includes('setInterval')) fail('with ?fv= the adapter does not start waiting for sign-in (the recorder above may be blind)');
+  const adCode = stripJsComments(adapter);
+  for (const f of ['fingerview-core.js', 'fingerview-ui.js']) if (!adCode.includes(`loadScriptOnce('${f}')`)) fail(`the adapter must load ${f} with a literal loadScriptOnce('${f}') (tools/never-blocks.mjs and tools/lint.mjs read it)`);
+  if (!/loadCss\('fingerview\.css'\)/.test(adCode)) fail("the adapter must load fingerview.css by its literal name");
+
+  /* ── What the files may not do ── */
+  const BANNED = [
+    [/\b(localStorage|sessionStorage|indexedDB)\b/, 'touches storage'],
+    [/firebase|firestore|ensureDb\b|\.collection\(/i, 'names Firebase or Firestore'],
+    [/getUserMedia|coachAcquireMic|mediaDevices/, 'asks for the microphone'],
+    [/\bfetch\(|XMLHttpRequest|sendBeacon/, 'sends a request'],
+    [/https?:\/\//, 'names an outside address'],
+    [/new\s+(window\.)?(webkit)?AudioContext|createBufferSource\(|createOscillator\(/, "makes sound its own way (playNote() is the only door)"],
+  ];
+  for (const f of FV_FILES) {
+    const code = f.endsWith('.css') ? read(f).replace(/\/\*[\s\S]*?\*\//g, '') : stripJsComments(read(f));
+    for (const [re, what] of BANNED) { const m = re.exec(code); if (m) fail(`${f} ${what}: "${m[0]}"`); }
+  }
+
+  /* ── FV_DEFAULTS and the stage colours, RUN ── */
+  let defaults = null, stage = null;
+  try {
+    const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
+    vm.runInContext(read('fingerview-ui.js') + '\n;globalThis.__d = JSON.stringify(FV_DEFAULTS); globalThis.__s = FV_STAGE;', ctx);
+    defaults = ctx.__d; stage = ctx.__s;
+  } catch (e) { fail('fingerview-ui.js could not be run in a vm: ' + e.message); }
+  if (defaults != null && defaults !== FV_DEFAULTS_PIN) fail(`FV_DEFAULTS changed.\n      want: ${FV_DEFAULTS_PIN}\n      have: ${defaults}\n      A default is Jonathan's call: re-pin FV_DEFAULTS_PIN (tools/checks/fingerview.mjs) only with his say-so, and say so in the commit`);
+  const css = read('styles.css') || '';
+  const rootBlock = (/:root\s*\{([\s\S]*?)\n\}/.exec(css) || [])[1] || '';
+  if (stage) for (const [k, tok] of Object.entries(FV_STAGE_TOKENS)) {
+    const m = new RegExp(tok.replace(/-/g, '\\-') + ':\\s*(#[0-9a-fA-F]{3,8})').exec(rootBlock);
+    if (!m) fail(`styles.css :root has no ${tok}`);
+    else if (String(stage[k]).toLowerCase() !== m[1].toLowerCase()) fail(`FV_STAGE.${k} is ${stage[k]}, styles.css's light ${tok} is ${m[1]}: the stage draws the site's light palette`);
+  }
+
+  /* ── The proof tool ── */
+  const t0 = Date.now();
+  const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'fingerview-proof.mjs'), '--json'], { encoding: 'utf8', timeout: 120000 });
+  const ms = Date.now() - t0;
+  const pinLine = ((r.stdout || '').split('\n').find(l => l.startsWith('FV_PINS ')) || '').slice(8);
+  let got = null; try { got = JSON.parse(pinLine); } catch { /* none */ }
+  if (r.status !== 0 || !got) {
+    fail(`tools/fingerview-proof.mjs failed (exit ${r.status})` + (r.error ? ': ' + r.error.message : '') + ' — replay: node tools/fingerview-proof.mjs');
+    for (const l of ((r.stdout || '') + (r.stderr || '')).split('\n').filter(l => /FAIL|Error/.test(l)).slice(0, 8)) console.log(`${C.dim}      ${l}${C.reset}`);
+  } else {
+    for (const [k, v] of Object.entries(FV_PROOF_PIN)) if (got[k] !== v) fail(`fingerview-proof's ${k} is ${got[k]}; pinned at ${v}: if a card changed on purpose, re-pin FV_PROOF_PIN (never lower one to hide a lost case)`);
+    for (const k of Object.keys(got)) if (!(k in FV_PROOF_PIN)) fail(`fingerview-proof reports ${k} = ${got[k]}, which FV_PROOF_PIN does not pin`);
+  }
+  if (!bad) ok(`1ge: nothing links to Finger View (${scanned} student-side files and every i18n string read; the one stopCardAudio() line); the adapter is quiet without fv= and on the console (run 4 ways); `
+    + `no storage, Firebase, microphone, request or second voice in its ${FV_FILES.length} files; FV_DEFAULTS and the stage palette pinned; ${fvKeys} fv.* strings in both languages; `
+    + `fingerview-proof: ${got['ca10.dot']} of 84 riff notes, ${got['single.ok']} of ${got['single.events']} single-note card notes, ${got['ca10.timing']} note times within 1 ms (${ms} ms)`);
+}

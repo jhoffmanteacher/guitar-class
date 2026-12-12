@@ -525,9 +525,9 @@ function validateClassActivities() {
   /* `forUnit` is a CONSOLE-ONLY hint: no student-side file may name it, comments included (a student read of it
      would make an author's note change what a student sees). Every app and arcade part, i18n.js, index.html (its
      inline scripts), the stand-alone student scripts (tuner.js, fab-tools.js, site-fill.js, guitar-diagrams.js), the
-     live-*.js and trainer-*.js parts, and every .js / .html under tabs/. A computed key is out of a grep's reach. */
+     live-*.js, trainer-*.js and fingerview-*.js parts, and every .js / .html under tabs/. A computed key is out of a grep's reach. */
   {
-    const rootJs = readdirSync(ROOT).filter(f => /^(live|trainer)-.*\.js$/.test(f));
+    const rootJs = readdirSync(ROOT).filter(f => /^(live|trainer|fingerview)-.*\.js$/.test(f));
     const tabFiles = readdirSync(join(ROOT, 'tabs')).filter(f => /\.(js|html)$/.test(f)).map(f => 'tabs/' + f);
     /* Review 2026-12-03 (R2-1): the hand-kept list missed practice-minutes.js, which index.html loads on every
        student page. So every local script index.html tags is read too (class-activities.js itself carries the

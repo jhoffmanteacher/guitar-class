@@ -136,7 +136,9 @@ and `playSequence()` calls `snipStop()`.
 **Two silencers, and picking the wrong one takes the student's metronome
 with it.**
 - `stopCardAudio()` stops what the SITE is playing at a card's request: tab
-  player, backing-track loop, chord strums, ear drill.
+  player, backing-track loop, chord strums, ear drill, Finger View's song (one guarded line in `stopCardAudio()`:
+  `if(typeof fvStop === 'function') fvStop();`). Finger View has no sound code of its own: the song's own Audio
+  element (`snippetSrc` at the card's speed stop) and `playNote()` for a stepped note.
 - `stopAllDemoAudio()` is that plus `stopMetro()`. The FAB metronome is a
   tool the student started themselves, with its own Start/Stop, that no card
   owns.

@@ -5,6 +5,12 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-12 — Finger View (hidden; nothing changes for students)
+
+- Nothing new to see on any page. A hidden view for Jonathan's videos, opened only by a link with `?fv=` and the card
+  id: the Seven Nation Army riff (ca-10) scrolls as TAB above a guitar neck, and a dot moves to the fret and string of
+  each note as the record plays. No page, card or menu links to it.
+
 ## 2026-12-12 — Ain't No Sunshine: the lyric sheet follows the record
 
 - **Ain't No Sunshine (ca-89), Lyrics/Chords**: each chord name now sits over the word the singer is on when the band
