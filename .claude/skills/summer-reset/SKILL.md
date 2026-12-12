@@ -108,9 +108,9 @@ same edit:
   `m3w2-s5`).
 
 **Module 1 Set 2 reorder: string names and guitar parts before tuning.** The
-tuning video (step 1) needs string names (step 7) and tuning pegs (step 2), the
-two tuning cards sit apart at steps 5–6, and ~1,000 words come before the first
-guitar-in-hands challenge (step 10 of 13).
+tuning video (step 1) needs string names (step 8) and tuning pegs (step 2), the
+tuning cards sit apart at steps 5–7 (the Tuning Simulator step, appended 2026-12-12, is 7), and ~1,000 words come
+before the first guitar-in-hands challenge (step 11 of 14).
 It crosses a section boundary (string names is `b·sec1`, tuning is `b·sec0`)
 and moves progress keys, so it needs a one-time move, and `rule-zero-proof.mjs`'s
 "sections are fixed in every regime" rule (checks.mjs 1dl) refuses it until that

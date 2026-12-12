@@ -17,7 +17,7 @@
        and the circle of notes (ringMove, up = clockwise on the circle) gives the same way,
        and as many steps as letters between the two notes (worked out here from the
        pitch, not from the circle), for every round; the most letters a level draws is
-       its LEVEL_LETTERS (the "up to {m} steps" message)
+       its LEVEL_LETTERS (the "up to {m}" message, said through stepsText())
      - no string comes twice in a row
      - turning the peg toward the right answer reaches the tuner showing the string's
        own letter AND the sticky green band (the same +-8 in / +-11 out numbers as

@@ -5,6 +5,17 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-12 — Tuning: Module 1 points to the Tuning Simulator, and a new class activity
+
+- **Module 1, Set 2 has a new last step in the tuner section: "Practice: the Tuning Simulator."** It links to the
+  simulator and says what to press: Tighten turns the circled peg counterclockwise and the note goes up, Loosen turns it
+  clockwise and the note goes down. You've got it when you reach Level 2.
+- The "Read the tuner" step and the Tune-Up challenge now say which way the peg turns: looking at the end of the peg,
+  counterclockwise tightens. The note-circle step now says its arrows show the note going up or down, not the way the
+  peg turns, and the first video step names all three tuning cards at the end of the section.
+- A new class activity, "Tuning Simulator," is ready for the teacher to place: practice in the simulator, then loosen
+  and retune your low E string, then tune all six strings.
+
 ## 2026-12-12 — Song cards: a Chords row, and your teacher picks how songs open
 
 - **On a song card with Full chords and Power chords, those two buttons now have a row of their own, named "Chords"**
