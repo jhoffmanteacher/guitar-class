@@ -231,7 +231,7 @@ function teacherSfIds(){
    as a plain kind ("Full mix · 116 bpm · key of A", "Lyric sheet"; "Am" is written "A minor"), with the file name in small grey under it.
    - The song: TEACHER_SF_SONGS maps the id's song part (the audio naming convention's "<artist-slug>-<song-slug>")
      to how a person writes it. An id it does not name still gets a group, under its song part with the dashes
-     turned into spaces ("Bill Withers Aint No Sunshine"); checks.mjs 1fv warns about every listed id it misses, so
+     turned into spaces ("Bill Withers Aint No Sunshine"); checks.mjs 1dy warns about every listed id it misses, so
      add the song here when a new one goes on SONG_FILES. A built song's or a Song builder draft's file is grouped
      under that song's own title and artist.
    - The kind is read from the id ("-backing-<key>-<bpm>bpm-<hz>hz-<mix>", "-lyrics-sheet", "-full"), the key's
