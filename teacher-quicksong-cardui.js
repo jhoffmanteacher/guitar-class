@@ -26,9 +26,9 @@
         sits more than TQCU_UNSURE_MS off. (2) The same beats stretched or squeezed (0.8–1.25 of the grid's tempo) and
         slid up to half a beat line up with the onsets TQCU_UNSURE_GAIN times better than the grid's own (a record
         that slows or speeds there; test 1 alone misses a slowing end, where every shifted beat still finds a strum).
-        Bad bars with at most one good bar between them make a stretch; the LONGEST of TQCU_UNSURE_MIN or more bars
-        (never more than one line) says        (never more than one line) says "Check bars 178–184 by ear" with "Listen there": the recording from 2 s
-        before its first bar with the builder's click (pcClick, as the Beat step's "Listen with clicks").
+        Bad bars with at most one good bar between them make a stretch; the LONGEST stretch of TQCU_UNSURE_MIN or more
+        bars gets the one line (never more than one): "Check bars 178–184 by ear", with "Listen there" (the recording
+        from 2 s before its first bar, with the builder's click: pcClick, as the Beat step's "Listen with clicks").
         The builder's "does not fit the builder / send to Claude" pins warning is never shown here (stage A decision
         2): the auto draft carries a pin on every bar that needs one. The 10-cent refusal is the page's, unchanged.
         Everything else is automatic: chords not taught yet kept (the card shows their diagrams), sections named from
