@@ -84,7 +84,9 @@
                                      caption_power_es?, chart? }]  back to back; `chart` (bars, like loop) overrides
                                      the loop for that section
      versions                     "both" (Full chords notes + a Power chords switch; default), "power" or "full"
-     chordStart                   "power" (default when versions is both) or "full"
+     chordStart                   "power" (default when versions is both) or "full"; "full" writes NO chordStart, so
+                                  the card opens on the class's Songs open on (Full chords unless the console says
+                                  Power; SONGS OPEN ON, app/activities.js): a card's own chordStart wins over it
      shapes, powerShapes          optional per-chord overrides: { "C#m": "A4" } = root on the A string, fret 4
      library                      true (default: More Play Along songs, for everyone, from the push)
      intro, intro_es, intro_power, intro_power_es   optional: one line each; a default is written from the loop
@@ -588,7 +590,9 @@ const secJs = sections.map(s => [
   '        }',
 ].join('\n')).join(',\n');
 const powerMap = withPower ? [
-  `    chordStart: ${q(chordStart)},   // opens on ${chordStart === 'power' ? 'Power' : 'Full'} chords until the student picks — see CHORD VERSIONS above`,
+  chordStart === 'power'
+    ? `    chordStart: 'power',   // opens on Power chords until the student picks, whatever the class's Songs open on — see CHORD VERSIONS above`
+    : `    // no chordStart: opens on the class's Songs open on (Full chords unless the console says Power) until the student picks`,
   '    chordVersions: {',
   '      power: {',
   ...names.map(n => `        ${q(n)}: { frets: ${fretsJs(POWER[n].frets)}, note: ${q(POWER[n].note)}, midi: [${POWER[n].midi.join(', ')}] },`),
@@ -642,7 +646,7 @@ const changelog = [
   `## ${date} — A new Play Along song: "${S.song}"`,
   '',
   `- **"${S.song}" by ${S.artist} is ${library ? 'on the Songs page under "More Play Along songs."' : 'a new class activity.'}** You play along with the real recording for the whole song, from the intro to the last chord.${L ? ` It uses ${NUM_EN[loopNames.length]} chords in one ${NUM_EN[L] || L}-bar loop: ${list(loopNames, 'and')}.` : ''}`,
-  ...(withPower ? [`- **Pick Power chords or Full chords at the top of the card.** It opens on ${chordStart === 'power' ? 'Power' : 'Full'} chords (${pw}, ${span(POWER)}). The chords and the beat counts are the same either way.`] : []),
+  ...(withPower ? [`- **Pick Power chords or Full chords at the top of the card.** ${chordStart === 'power' ? `It opens on Power chords (${pw}, ${span(POWER)}).` : `It opens on Full chords, or on Power chords (${pw}, ${span(POWER)}) when your teacher sets songs to open on Power chords.`} The chords and the beat counts are the same either way.`] : []),
   `- It has the same speed slider, Metronome and "Tap a section to start the song there" as the other Play Along songs. There are no lyrics on the card.`,
   '',
 ].join('\n');
