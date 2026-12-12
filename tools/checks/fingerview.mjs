@@ -30,13 +30,16 @@ import { ROOT, C, ok, err, head, TALLY, SHELL_FILES, SHELL_NOT_PRECACHED, stripJ
      - tools/fingerview-proof.mjs runs (about half a second) and its counts are the pinned ones.
    The browser side (real clicks, the song's clock, the eight ways out, layout at 1366x657) is
    tools/fingerview-e2e.mjs, which needs Chrome and does not run here. */
-const FV_DEFAULTS_PIN = '{"stop":3,"guitar":true,"travel":true,"leadInBars":1,"laneBeats":8}';   // 2026-12-12, Part 1: opens on Normal and "Record plays it", the dot travels, one bar of lead-in, 8 beats in the lane (work order defaults; Jonathan may change any)
+const FV_DEFAULTS_PIN = '{"stop":3,"guitar":true,"travel":true,"leadInBars":1,"laneBeats":8,"part":"whole","nextBeats":1}';   // 2026-12-12, Part 1: opens on Normal and "Record plays it", the dot travels, one bar of lead-in, 8 beats in the lane; Part 2: the Part picker on Whole song, the next chord's rings in the last beat (work order defaults; Jonathan may change any)
 const FV_SILENCER_LINE = "if(typeof fvStop === 'function') fvStop();";
 const FV_ON_DEMAND = ['fingerview-core.js', 'fingerview-ui.js', 'fingerview.css'];
 const FV_FILES = ['fingerview-site-adapter.js', 'fingerview-core.js', 'fingerview-ui.js', 'fingerview.css'];
 /* tools/fingerview-proof.mjs --json, its FV_PINS line (2026-12-12, Part 1: first pin). */
 const FV_PROOF_PIN = { 'ca10.midi': 7, 'ca10.noteFiles': 5, 'ca10.events': 84, 'ca10.dot': 84, 'ca10.lane': 84, 'ca10.pcLocate': 84, 'ca10.ring': 71, 'ca10.noRing': 12,
-  'ca10.lands': 83, 'ca10.stops': 8, 'ca10.timing': 672, 'single.cards': 10, 'single.events': 1844, 'single.ok': 1844, 'neck.places': 78 };
+  'ca10.lands': 83, 'ca10.stops': 8, 'ca10.timing': 672, 'single.cards': 10, 'single.events': 1844, 'single.ok': 1844, 'neck.places': 78,
+  /* Part 2 (2026-12-12): the two chord songs, and ca-35's longer neck. */
+  'ca89.starts': 65, 'ca89.changes': 64, 'ca89.shapes': 65, 'ca89.library': 4, 'ca89.rings': 176, 'ca89.timing': 260,
+  'ca62.starts': 132, 'ca62.changes': 127, 'ca62.shapes': 132, 'ca62.library': 4, 'ca62.rings': 355, 'ca62.timing': 528, 'neck35.places': 90 };
 /* The stage's colours: styles.css :root (the light palette) token for each FV_STAGE key. */
 const FV_STAGE_TOKENS = { bg: '--bg', ground: '--bg2', text: '--text', text2: '--text2', text3: '--text3', dot: '--purple-accent', dotSoft: '--purple-bg', line: '--purple-border' };
 

@@ -19,9 +19,19 @@
    fret (0 = open). A note's `finger` is shown only when the card note itself
    carries one (1..4); none is ever worked out here.
 
+   ── Chords (Part 2) ──
+   One event per chord START inside a section pass: neighbours with the same
+   name are one chord. A start that only carries the same chord on (across a
+   pass or section line, no rest between) is marked `carry`: it is not a
+   change, so it gets no rings, no new stack in the lane and no step. Its
+   places are the card's own frets (a card's `frets` lists only the strings it
+   plays); its fingers come from the chord library (passed in, never typed
+   here) and only when the card's shape is EXACTLY the library's shape.
+
    ── What fvStateAt() answers (the view draws only this) ──
-     cur     the event sounding now (a note), or -1 (a rest, a gap, before the
-             first note, after the last)
+     cur     the event sounding now (a note, or the first event of the chord
+             sounding now), or -1 (a rest, a gap, before the first, after the
+             last)
      next    the next note to sound after this place, or -1
      dot     the bright dot: { from, to, k } (k 0..1 along a travel; k = 1 is
              sitting on `to`), or null when nothing is bright
@@ -30,8 +40,15 @@
      pulse   bars since the sounding note began (the view turns it into a
              short pulse), or -1
      trail   [{ dot, age }] where the dot was a little earlier, age 0..1
-     lane    [{ i, dx, places, passed }] the numbers in the TAB lane, dx in
-             bars from the playhead (0 = on it)
+     lane    [{ i, dx, places, passed, kind, name }] the numbers in the TAB
+             lane, dx in bars from the playhead (0 = on it)
+     chord   the chord sounding now, or null: { i, name, dots: [{ s, f,
+             finger? }] (the fretted places still in place), open: [s],
+             muted: [s], moving: [{ from, to, k, finger }] (a finger with one
+             dot in both shapes, on its way to the next chord's place) }
+     rings   the next chord's fretted places during its last counted beat(s)
+             before the change, less those the same finger already holds
+     nextName the next chord's name while a chord sounds, or null
    ══════════════════════════════════════════════════════════════════════ */
 (function (root, factory) {
   var api = factory();
@@ -47,6 +64,47 @@
   var EPS = 1e-9;
 
   function samePlace(a, b) { return !!a && !!b && a.s === b.s && a.f === b.f; }
+  /* The chord library's fingers for a card shape, or null when the shapes
+     differ in any string. lib is CHORD_DIAGRAMS: { name: { chord: [[string
+     number 6..1 (6 = low E), fret or 'x', finger]] } }. */
+  function libraryFingers(lib, name, frets) {
+    var d = lib && Object.prototype.hasOwnProperty.call(lib, name) ? lib[name] : null;
+    if (!d || !Array.isArray(d.chord) || d.chord.length !== 6) return null;
+    var want = {};
+    for (var i = 0; i < d.chord.length; i++) {
+      var row = d.chord[i], si = 6 - Number(row[0]);
+      if (!(si >= 0 && si <= 5) || Object.prototype.hasOwnProperty.call(want, si)) return null;
+      want[si] = row[1] === 'x' ? null : { f: Number(row[1]), finger: Number(row[2]) || 0 };
+    }
+    for (var s = 0; s < 6; s++) {
+      var w = want[s], has = Object.prototype.hasOwnProperty.call(frets, s);
+      if (w === null ? has : (!has || frets[s] !== w.f)) return null;
+    }
+    var out = {};
+    for (var s2 = 0; s2 < 6; s2++) if (want[s2] && want[s2].f > 0 && want[s2].finger > 0) out[s2] = want[s2].finger;
+    return out;
+  }
+  /* A card chord note's places (low E first), or null when a fret is not a string and a whole fret. */
+  function chordShape(n, lib) {
+    var frets = {}, places = [];
+    for (var i = 0; i < n.frets.length; i++) {
+      var pair = n.frets[i];
+      if (!Array.isArray(pair) || !Object.prototype.hasOwnProperty.call(STRING_INDEX, pair[0])) return null;
+      var si = STRING_INDEX[pair[0]], f = Number(pair[1]);
+      if (!(f >= 0) || Math.floor(f) !== f || Object.prototype.hasOwnProperty.call(frets, si)) return null;
+      frets[si] = f;
+    }
+    var fing = libraryFingers(lib, String(n.note || ''), frets);
+    var muted = [];
+    for (var s = 0; s < 6; s++) {
+      if (!Object.prototype.hasOwnProperty.call(frets, s)) { muted.push(s); continue; }
+      var p = { s: s, f: frets[s] };
+      if (fing && fing[s]) p.finger = fing[s];
+      places.push(p);
+    }
+    if (!places.length) return null;
+    return { places: places, muted: muted, fingers: !!fing };
+  }
   function placeOfNote(n) {
     if (!n || typeof n.string !== 'string' || !Object.prototype.hasOwnProperty.call(STRING_INDEX, n.string)) return null;
     var f = Number(n.fret);
@@ -56,24 +114,48 @@
     return p;
   }
 
-  /* One event per note and per rest, every pass of every section, in play
-     order. L is pcLayout(a): { sections: [{ notes, fromBar, bars, reps,
-     beatEnds }], firstBar, tr: { beatsPerBar } }. A chord note makes
-     hasChords true and is left out (Part 1 opens single-note cards only). */
-  function fvTimeline(L) {
+  /* One event per note, per rest and per chord start, every pass of every
+     section, in play order. L is pcLayout(a): { sections: [{ notes, fromBar,
+     bars, reps, beatEnds }], firstBar, tr: { beatsPerBar } }. o.chords is the
+     chord library (CHORD_DIAGRAMS) for the fingers. */
+  function fvTimeline(L, o) {
+    var lib = o && o.chords;
     var bpb = L && L.tr && L.tr.beatsPerBar > 0 ? L.tr.beatsPerBar : 4;
-    var events = [], bad = 0, hasChords = false, maxFret = 0;
+    var events = [], bad = 0, hasChords = false, hasNotes = false, maxFret = 0;
+    var prevSounding = null;   // the last event in play order (a rest included), for `carry`
     (L && L.sections || []).forEach(function (S, si) {
       var notes = S.notes || [];
       for (var rep = 0; rep < S.reps; rep++) {
         var passAt = (S.fromBar - L.firstBar) + rep * S.bars;
+        var inPass = null;       // the chord event this pass is holding (same-name neighbours fold into it)
         for (var ni = 0; ni < notes.length; ni++) {
           var n = notes[ni];
           var b0 = ni ? S.beatEnds[ni - 1] : 0, b1 = S.beatEnds[ni];
           var ev = { i: events.length, si: si, rep: rep, ni: ni, at: passAt + b0 / bpb, len: (b1 - b0) / bpb, places: [], midi: [] };
-          if (n && n.rest) ev.kind = 'rest';
-          else if (n && Array.isArray(n.frets)) { hasChords = true; continue; }
+          if (n && n.rest) { ev.kind = 'rest'; inPass = null; }
+          else if (n && Array.isArray(n.frets)) {
+            hasChords = true;
+            var name = String(n.note || '');
+            if (inPass && inPass.name === name) { inPass.len = ev.at + ev.len - inPass.at; continue; }
+            var sh = chordShape(n, lib);
+            if (!sh) { bad++; inPass = null; prevSounding = null; continue; }
+            ev.kind = 'chord';
+            ev.name = name;
+            ev.places = sh.places;
+            ev.muted = sh.muted;
+            ev.fingers = sh.fingers;
+            ev.midi = (Array.isArray(n.midi) ? n.midi : []).map(Number);
+            ev.carry = !!(prevSounding && prevSounding.kind === 'chord' && prevSounding.name === name
+                          && Math.abs(prevSounding.at + prevSounding.len - ev.at) < 1e-6);
+            sh.places.forEach(function (p) { if (p.f > maxFret) maxFret = p.f; });
+            inPass = ev;
+            prevSounding = ev;
+            events.push(ev);
+            continue;
+          }
           else {
+            hasNotes = true;
+            inPass = null;
             var p = placeOfNote(n);
             if (!p) { bad++; continue; }
             ev.kind = 'note';
@@ -82,15 +164,19 @@
             ev.name = n.note || '';
             if (p.f > maxFret) maxFret = p.f;
           }
+          prevSounding = ev;
           events.push(ev);
         }
       }
     });
     events.forEach(function (e, i) { e.i = i; });
+    /* A chord's head: the first event of the run of starts it carries on through. */
+    events.forEach(function (e, i) { e.head = e.kind === 'chord' && e.carry ? events[i - 1].head : i; });
     var last = (L && L.sections || [])[(L && L.sections || []).length - 1];
     var endBars = last ? (last.fromBar - L.firstBar) + last.bars * last.reps : 0;
-    return { events: events, bpb: bpb, endBars: endBars, maxFret: maxFret, bad: bad, hasChords: hasChords,
-             sounding: events.filter(function (e) { return e.kind !== 'rest'; }).length };
+    return { events: events, bpb: bpb, endBars: endBars, maxFret: maxFret, bad: bad, hasChords: hasChords, hasNotes: hasNotes,
+             sounding: events.filter(function (e) { return e.kind !== 'rest'; }).length,
+             changes: events.filter(function (e, i) { return e.kind === 'chord' && !e.carry && i > 0 && events.slice(0, i).some(function (x) { return x.kind !== 'rest'; }); }).length };
   }
 
   /* Index of the last event that has started by `bars` (-1 before the first). */
@@ -102,24 +188,33 @@
     }
     return ans;
   }
+  /* A place a step lands on and the lane shows: a note, or a chord that changes (not a carry). */
+  function isStep(e) { return e.kind === 'note' || (e.kind === 'chord' && !e.carry); }
   function nextSounding(T, from) {
-    for (var i = from; i < T.events.length; i++) if (T.events[i].kind !== 'rest') return i;
+    for (var i = Math.max(0, from); i < T.events.length; i++) if (isStep(T.events[i])) return i;
     return -1;
   }
   function prevSounding(T, from) {
-    for (var i = from; i >= 0; i--) if (T.events[i].kind !== 'rest') return i;
+    for (var i = from; i >= 0; i--) if (isStep(T.events[i])) return i;
     return -1;
   }
+  /* The event sounding at `bars` (a chord answers with its head), or -1; k = startedAt(T, bars). */
+  function soundingAt(T, bars, k) {
+    var e = k >= 0 ? T.events[k] : null;
+    if (!e || e.kind === 'rest' || bars >= e.at + e.len - EPS) return -1;
+    return e.kind === 'chord' ? e.head : k;
+  }
 
-  /* Where the bright dot is at `bars`, or null. o.travel (on/off) and
-     o.travelBars (the travel's length; never more than a third of the gap). */
+  /* Where the bright dot is at `bars` while a NOTE sounds, or null. o.travel
+     (on/off) and o.travelBars (the travel's length; never more than a third
+     of the gap). It travels only to a next note, never into a chord. */
   function dotAt(T, bars, o) {
     var k = startedAt(T, bars), ev = T.events;
-    var cur = k >= 0 && ev[k].kind !== 'rest' && bars < ev[k].at + ev[k].len - EPS ? k : -1;
-    if (cur < 0) return null;
+    var cur = soundingAt(T, bars, k);
+    if (cur < 0 || ev[cur].kind !== 'note') return null;
     var here = ev[cur].places[0];
     var nx = cur + 1 < ev.length ? cur + 1 : -1;
-    if (o && o.travel && nx >= 0 && ev[nx].kind !== 'rest') {
+    if (o && o.travel && nx >= 0 && ev[nx].kind === 'note') {
       var gap = ev[nx].at - ev[cur].at;
       var tw = Math.min(o.travelBars || 0, gap / 3);
       if (tw > 0 && bars > ev[nx].at - tw) {
@@ -128,20 +223,59 @@
     }
     return { from: here, to: here, k: 1 };
   }
+  /* Does `held` (a chord's dots, or a note's one place) already have this finger on this string and fret? */
+  function holds(held, p) {
+    for (var i = 0; i < held.length; i++) if (samePlace(held[i], p) && (held[i].finger || 0) === (p.finger || 0)) return true;
+    return false;
+  }
+  /* The chord picture at `bars` for the chord whose head is h. */
+  function chordAt(T, bars, h, next, o) {
+    var ev = T.events, c = ev[h];
+    var dots = c.places.filter(function (p) { return p.f > 0; });
+    var open = c.places.filter(function (p) { return p.f === 0; }).map(function (p) { return p.s; });
+    var moving = [];
+    var nx = next >= 0 ? ev[next] : null;
+    if (o.travel && nx && nx.kind === 'chord' && c.fingers && nx.fingers) {
+      var tw = Math.min(o.travelBars || 0, (nx.at - c.at) / 3);
+      if (tw > 0 && bars > nx.at - tw) {
+        var k = Math.min(1, Math.max(0, (bars - (nx.at - tw)) / tw));
+        var nxDots = nx.places.filter(function (p) { return p.f > 0; });
+        for (var f = 1; f <= 4; f++) {
+          var a = dots.filter(function (p) { return p.finger === f; }), b = nxDots.filter(function (p) { return p.finger === f; });
+          if (a.length === 1 && b.length === 1 && !samePlace(a[0], b[0])) moving.push({ from: a[0], to: b[0], k: k, finger: f });
+        }
+        dots = dots.filter(function (p) { return !moving.some(function (m) { return m.from === p; }); });
+      }
+    }
+    return { i: h, name: c.name, dots: dots, open: open, muted: c.muted.slice(), moving: moving, fingers: !!c.fingers };
+  }
 
   /* Everything the picture needs at `bars`. o: { travel, travelBars,
-     trailBars, laneAhead, laneBehind } (bars). */
+     trailBars, laneAhead, laneBehind, nextBeats } (bars, except nextBeats:
+     counted beats). */
   function fvStateAt(T, bars, o) {
     o = o || {};
     var ev = T.events, k = startedAt(T, bars);
-    var cur = k >= 0 && ev[k].kind !== 'rest' && bars < ev[k].at + ev[k].len - EPS ? k : -1;
+    var cur = soundingAt(T, bars, k);
     var next = nextSounding(T, k + 1);
+    var curEv = cur >= 0 ? ev[cur] : null, nxEv = next >= 0 ? ev[next] : null;
     var dot = dotAt(T, bars, o);
-    var here = cur >= 0 ? ev[cur].places[0] : null;
+    var here = curEv && curEv.kind === 'note' ? curEv.places[0] : null;
     var ring = null;
-    if (next >= 0) {
-      var np = ev[next].places[0];
+    if (nxEv && nxEv.kind === 'note') {
+      var np = nxEv.places[0];
       if (!here || !samePlace(here, np)) ring = np;
+    }
+    var chord = curEv && curEv.kind === 'chord' ? chordAt(T, bars, cur, next, o) : null;
+    /* The next chord's rings: its last counted beat(s) before the change, or the whole of a shorter chord or note. */
+    var rings = [];
+    if (nxEv && nxEv.kind === 'chord') {
+      var nb = (o.nextBeats > 0 ? o.nextBeats : 1) / T.bpb;
+      var w = curEv ? Math.min(nb, nxEv.at - curEv.at) : nb;
+      if (bars >= nxEv.at - w - EPS) {
+        var held = chord ? curEv.places : (here ? [here] : []);
+        rings = nxEv.places.filter(function (p) { return p.f > 0 && !holds(held, p); });
+      }
     }
     var trail = [];
     if (o.travel && o.trailBars > 0 && dot) {
@@ -155,18 +289,20 @@
     for (var i = Math.max(0, startedAt(T, bars - behind)); i < ev.length; i++) {
       var dx = ev[i].at - bars;
       if (dx > ahead) break;
-      if (dx < -behind || ev[i].kind === 'rest') continue;
-      lane.push({ i: i, dx: dx, places: ev[i].places, passed: dx < -EPS });
+      if (dx < -behind || !isStep(ev[i])) continue;
+      lane.push({ i: i, dx: dx, places: ev[i].places, passed: dx < -EPS, kind: ev[i].kind, name: ev[i].name || '' });
     }
-    return { cur: cur, last: k, next: next, dot: dot, ring: ring, pulse: cur >= 0 ? bars - ev[cur].at : -1, trail: trail, lane: lane };
+    return { cur: cur, last: k, next: next, dot: dot, ring: ring, pulse: cur >= 0 ? bars - ev[cur].at : -1, trail: trail, lane: lane,
+             chord: chord, rings: rings, nextName: chord && nxEv && nxEv.kind === 'chord' ? nxEv.name : null };
   }
 
-  /* Back one / Next one from a place: the sounding event to step to, or -1. */
+  /* Back one / Next one from a place: the event to step to (a note or a chord that changes), or -1. */
   function fvStep(T, bars, dir) {
     var k = startedAt(T, bars);
     if (dir > 0) return nextSounding(T, k + 1);
-    var onStart = k >= 0 && Math.abs(T.events[k].at - bars) < 1e-6;
-    return prevSounding(T, onStart ? k - 1 : k);
+    var h = k >= 0 ? (T.events[k].kind === 'chord' ? T.events[k].head : k) : -1;
+    var onStart = h >= 0 && Math.abs(T.events[h].at - bars) < 1e-6;
+    return prevSounding(T, onStart ? h - 1 : h);
   }
   function fvFirst(T) { return nextSounding(T, 0); }
   function fvLast(T) { return prevSounding(T, T.events.length - 1); }
@@ -174,6 +310,6 @@
   return {
     LANE_ORDER: LANE_ORDER, STRING_INDEX: STRING_INDEX,
     fvTimeline: fvTimeline, fvStateAt: fvStateAt, fvStep: fvStep, fvFirst: fvFirst, fvLast: fvLast,
-    samePlace: samePlace, startedAt: startedAt
+    samePlace: samePlace, startedAt: startedAt, libraryFingers: libraryFingers, isStep: isStep
   };
 });

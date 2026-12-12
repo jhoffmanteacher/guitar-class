@@ -3,7 +3,7 @@
    No browser: the whole student app runs in a Node vm (tools/sim-app-page.mjs) with the view's two files loaded
    after it, exactly as fingerview-site-adapter.js loads them on the page.
 
-     node tools/fingerview-proof.mjs              every proof (about 2 seconds)
+     node tools/fingerview-proof.mjs              every proof (under a second)
      node tools/fingerview-proof.mjs --root <dir> a scratch copy of the site (a planted fault)
      node tools/fingerview-proof.mjs --json       also one JSON line of every count (checks.mjs 1ge pins them)
 
@@ -16,13 +16,16 @@
      R3  the slow file is the same recording stretched by trackBpm / trackBpmSlow (a one-file track has one clock)
      R4  a file's fileOffset (by its key: src, srcSlow, srcFull, srcFullSlow) is added to every bar line of it
    Separately, the engine is checked against the site's own pcLocate(): the note the engine lights is the note the
-   card's cursor names.
+   card's cursor names. Part 2 (sections 5-9): the chord songs ca-89 and ca-62 (chord starts, shapes, the library's
+   fingers, the rings, the clock at every stop), every practice card and the other versions caView() can return, and
+   a made-up Song builder song.
    Exit 0: every proof holds. 1: one failed. 2: could not run. */
 import { readFileSync, existsSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { appPage } from './sim-app-page.mjs';
+import { FIXTURES, withAudio, audioIdFor } from './built-songs-fixtures.mjs';
 
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf('--' + n); if (i >= 0 && args[i + 1]) return args[i + 1]; const a = args.find(x => x.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) : d; };
@@ -264,6 +267,253 @@ console.log('\n4. Who may open a song');
   line(!r.student.vis && !r.student.pa && !r.student.prev && !r.student.opens, 'a made-up student account: a card that caIsVisible() and caIsPlayAlongOnly() both refuse does not open');
   line(r.teacher.prev && r.teacher.opens, "the same card opens for the teacher's account (isGatePreviewer())");
   line(!r.unknown && !r.notCard, 'an unknown id and an activity that is not a practice card do not open');
+}
+
+/* ═══ 5-6. Chord songs (Part 2): ca-89 and ca-62 ═══
+   Worked out here from the card's notes and CHORD_DIAGRAMS read as data: the chord starts (same-name neighbours in a
+   pass are one chord; a start that carries the same chord on across a pass or section line is not a change), the
+   library shapes, the finger rows and the rings at each change. The engine is then held against each. */
+const LIB = run('CHORD_DIAGRAMS');
+/* A card shape as { s: fret } (low E = 0), from its frets pairs. */
+const shapeOf = n => Object.fromEntries(n.frets.map(([l, f]) => [LETTER_S[l], f]));
+/* The library's fingers for a card shape when the shapes are the same in all six strings, else null. */
+function ownFingers(name, shape) {
+  const d = LIB[name];
+  if (!d) return null;
+  const want = {};
+  d.chord.forEach(([num, fret, finger]) => { want[6 - num] = fret === 'x' ? null : { f: fret, finger }; });
+  for (let st = 0; st < 6; st++) {
+    const w = want[st], has = st in shape;
+    if (w === null ? has : (!w || !has || shape[st] !== w.f)) return null;
+  }
+  const out = {};
+  for (let st = 0; st < 6; st++) if (want[st] && want[st].f > 0) out[st] = want[st].finger;
+  return out;
+}
+/* The finger row, low E first: x not played, O open, else the finger. */
+function fingerRow(name) {
+  const rows = {};
+  LIB[name].chord.forEach(([num, fret, finger]) => { rows[6 - num] = fret === 'x' ? 'x' : fret === 0 ? 'O' : String(finger); });
+  return [0, 1, 2, 3, 4, 5].map(st => rows[st]).join(' ');
+}
+function ownChords(card) {
+  const out = [];
+  let prev = null;
+  (card.sections || []).forEach((S, si) => {
+    const reps = Math.max(1, S.reps || 1), bars = Math.max(1, S.bars || 1), from = Math.max(1, S.fromBar || 1);
+    for (let rep = 0; rep < reps; rep++) {
+      let beat = 0, hold = null;
+      (S.notes || []).forEach((n, ni) => {
+        const len = n.beats > 0 ? n.beats : 1;
+        if (n.rest || !Array.isArray(n.frets)) { hold = null; prev = { rest: true }; beat += len; return; }
+        if (hold && hold.name === n.note) { hold.beats += len; beat += len; return; }
+        const c = { si, rep, ni, name: n.note, shape: shapeOf(n), midi: n.midi, bar: from + rep * bars, beat, beats: len };
+        c.carry = !!(prev && !prev.rest && prev.name === c.name);
+        out.push(c);
+        hold = c; prev = c;
+        beat += len;
+      });
+    }
+  });
+  return out;
+}
+/* The rings at the change into chord b from chord a: b's fretted places the same finger does not already hold. */
+function ownRings(a, b) {
+  const fa = ownFingers(a.name, a.shape) || {}, fb = ownFingers(b.name, b.shape) || {};
+  return Object.keys(b.shape).map(Number).filter(st => b.shape[st] > 0 && !(st in a.shape && a.shape[st] === b.shape[st] && (fa[st] || 0) === (fb[st] || 0))).length;
+}
+function chordSong(id, want) {
+  const tag = id.replace('-', '');
+  const raw = run(`window.CLASS_ACTIVITIES.find(x => x.id === ${JSON.stringify(id)})`);
+  const v = run(`caView(window.CLASS_ACTIVITIES.find(x => x.id === ${JSON.stringify(id)}))`);
+  const vw = run(`typeof caCardViewPick === 'function' ? caCardViewPick(window.CLASS_ACTIVITIES.find(x => x.id === ${JSON.stringify(id)})) : null`);
+  const sameNotes = JSON.stringify(v.card.sections.map(S => S.notes)) === JSON.stringify(raw.card.sections.map(S => S.notes));
+  line(sameNotes && (!want.view || vw === want.view), `caView() on a fresh page gives the ${vw || 'card\'s own'} view, and its notes are the card's own`);
+  const own = ownChords(v.card), T = run(`fvCanOpen(${JSON.stringify(id)}).T`);
+  const ev = T.events.filter(e => e.kind === 'chord');
+  const perSec = v.card.sections.map((S, si) => own.filter(c => c.si === si).length);
+  const changes = own.filter((c, i) => i > 0 && !c.carry).length;
+  pins[tag + '.starts'] = ev.length; pins[tag + '.changes'] = T.changes;
+  line(ev.length === own.length && own.length === want.starts && T.changes === changes && changes === want.changes && JSON.stringify(perSec) === JSON.stringify(want.perSec || perSec),
+    `${ev.length} chord starts (${perSec.join(', ')}), ${T.changes} changes; worked out here ${own.length} and ${changes} (${want.starts} and ${want.changes} expected)`);
+  /* At each start: the engine's shape is the card's frets, the strings it leaves out are X, and pcLocate() names a note of that chord. */
+  let shapeOk = 0;
+  ev.forEach((e, i) => {
+    const c = own[i];
+    if (!c) return;
+    const places = Object.fromEntries(e.places.map(p => [p.s, p.f]));
+    const muted = [0, 1, 2, 3, 4, 5].filter(st => !(st in c.shape));
+    const pl = run(`(() => { const L = fvCanOpen(${JSON.stringify(id)}).L; const r = pcLocate(L, ${e.at} + 1e-7); return r && { r, n: L.sections[r.si].notes[r.ni] }; })()`);
+    if (e.name === c.name && JSON.stringify(places) === JSON.stringify(c.shape) && JSON.stringify(e.muted) === JSON.stringify(muted)
+        && pl && pl.r.si === c.si && pl.r.rep === c.rep && pl.n && pl.n.note === c.name && JSON.stringify(shapeOf(pl.n)) === JSON.stringify(c.shape)) shapeOk++;
+  });
+  ofN(tag + '.shapes', shapeOk, want.starts, "chord starts where the engine's shape is the card's frets (X on the strings it leaves out) and the site's pcLocate() names a note of that chord");
+  /* The library: each chord the song uses equals CHORD_DIAGRAMS' shape, and the engine's fingers are the library's. */
+  const names = [...new Set(own.map(c => c.name))];
+  let libOk = 0;
+  names.forEach(nm => {
+    const c = own.find(x => x.name === nm), e = ev[own.indexOf(c)], f = ownFingers(nm, c.shape);
+    const got = Object.fromEntries(e.places.filter(p => p.f > 0).map(p => [p.s, p.finger]));
+    if (f && e.fingers && JSON.stringify(got) === JSON.stringify(f) && fingerRow(nm) === want.rows[nm]) libOk++;
+  });
+  ofN(tag + '.library', libOk, names.length, `chords (${names.join(', ')}) equal the library's shape, the engine's finger numbers are its own, and the finger rows read ${names.map(n => n + ' ' + fingerRow(n)).join(' · ')}`);
+  /* The rings: just before each change, in its last counted beat, the engine shows the next shape's places the same finger does not hold. */
+  let rings = 0, ringOk = 0, before = 0, perChange = {};
+  for (let i = 1; i < own.length; i++) {
+    if (own[i].carry) continue;
+    const want1 = ownRings(own[i - 1], own[i]);
+    const key = own[i - 1].name + '>' + own[i].name;
+    perChange[key] = want1;
+    rings += want1;
+    const at = ev[i].at, oneBeat = 1 / T.bpb, head = ev[ev[i - 1].head];
+    const w = Math.min(oneBeat, at - head.at);
+    const st = C.fvStateAt(T, at - 1e-6, { travel: true, travelBars: 0.06, nextBeats: 1 });
+    const st0 = C.fvStateAt(T, at - w - 1e-4, { travel: true, travelBars: 0.06, nextBeats: 1 });
+    const fb = ownFingers(own[i].name, own[i].shape) || {};
+    const rset = st.rings.map(r => r.s + ':' + r.f + ':' + (r.finger || 0)).sort().join(' ');
+    const wset = Object.keys(own[i].shape).map(Number).filter(s2 => own[i].shape[s2] > 0 && !(s2 in own[i - 1].shape && own[i - 1].shape[s2] === own[i].shape[s2] && ((ownFingers(own[i - 1].name, own[i - 1].shape) || {})[s2] || 0) === (fb[s2] || 0))).map(s2 => s2 + ':' + own[i].shape[s2] + ':' + (fb[s2] || 0)).sort().join(' ');
+    if (rset === wset && st.nextName === own[i].name) ringOk++;
+    /* A chord of one beat or less shows the rings for its whole length, so before it the rings are the change into it. */
+    if (st0.rings.length === 0 || st0.next !== ev[i].i) before++;
+  }
+  pins[tag + '.rings'] = rings;
+  line(rings === want.rings && ringOk === changes && before === changes,
+    `${rings} rings over ${changes} changes (${want.rings} expected): at ${ringOk} of ${changes} the engine's rings are those places with the library's fingers and "Next:" names the chord; before its last beat, none at ${before} of ${changes}`);
+  if (want.ringsPer) {
+    const bad = Object.entries(want.ringsPer).filter(([k, n]) => k in perChange && perChange[k] !== n);
+    line(!bad.length, `rings per change as listed: ${Object.entries(want.ringsPer).filter(([k]) => k in perChange).map(([k]) => k.replace('>', '→') + ' ' + perChange[k]).join(', ')}`);
+  }
+  /* The clock: every chord start on the file the view plays, at every stop, against R1-R4 here. */
+  const tr = run(`SNIPPET_TRACKS[${JSON.stringify(v.card.track)}]`);
+  let close = 0, total = 0, worst = 0;
+  const rates = [];
+  for (let stop = 0; stop < 4; stop++) {
+    const vc = viewClock(id, stop, false);
+    rates.push(Number(vc.rate));
+    const slow = vc.slow === '1';
+    let k = 0;
+    T.events.forEach((e, i) => {
+      if (e.kind !== 'chord') return;
+      const c = own[k++];
+      total++;
+      const d = Math.abs(vc.times[i] - noteTime(tr, c.bar, c.beat, slow, false));
+      worst = Math.max(worst, d);
+      if (d < 0.001) close++;
+    });
+  }
+  const first = run(`fvCanOpen(${JSON.stringify(id)}).T.events.find(e => e.kind === 'chord').at`);
+  const firstT = viewClock(id, 3, false).times[T.events.findIndex(e => e.kind === 'chord')];
+  line(first === 0 && Math.abs(firstT - want.bar1) < 0.001 && Math.abs(barLine(tr, 1, false, false) - want.bar1) < 1e-9, `the first chord starts on bar 1's line, ${firstT.toFixed(3)} s on the file (${want.bar1} expected)`);
+  pins[tag + '.timing'] = close;
+  line(close === total && total === want.starts * 4, `${close} of ${total} chord starts (${want.starts} x 4 stops) on that stop's file within 1 ms of the arithmetic here (worst ${(worst * 1000).toFixed(3)} ms)`);
+  if (want.oneFile) line(JSON.stringify(rates) === JSON.stringify(run('PC_ONE_FILE_RATES')), `one file: the four stops play it at ${rates.join(', ')} (PC_ONE_FILE_RATES)`);
+  return { T, own };
+}
+console.log('\n5. ca-89 "Ain\'t No Sunshine" (one private file, a sung pickup)');
+chordSong('ca-89', { starts: 65, perSec: [14, 16, 3, 16, 16], changes: 64, rings: 176, bar1: 3.019, oneFile: true, view: 'lyrics',
+  rows: { Am: 'x O 2 3 1 O', Em: 'O 2 3 O O O', G: '2 1 O O O 3', Dm: 'x x O 2 3 1' },
+  ringsPer: { 'Am>Em': 2, 'Em>G': 3, 'G>Am': 3, 'Am>G': 3, 'Em>Dm': 3, 'Dm>Am': 3 } });
+console.log('\n6. ca-62 "Let It Be" (public normal and slow files)');
+chordSong('ca-62', { starts: 132, changes: 127, rings: 355, bar1: 0.631, view: 'lyrics',
+  rows: { C: 'x 3 2 O 1 O', G: '2 1 O O O 3', Am: 'x O 2 3 1 O', F: 'x x 3 2 1 1' },
+  ringsPer: { 'C>G': 3, 'Am>F': 3, 'F>C': 2, 'G>F': 4, 'C>Am': 1, 'C>F': 3 } });
+
+/* ═══ 7. Every practice card ═══ */
+console.log('\n7. Every practice card, as caView() returns it on a fresh page');
+{
+  const ids = run(`window.CLASS_ACTIVITIES.filter(a => a.view === 'card' && a.card).map(a => a.id)`);
+  let total = 0, ok = 0, single = 0, chordOnly = 0, both = 0, withChords = 0, allFingers = 0, placesOk = true, refused = [];
+  const plain = [];
+  let maxFret = 0, maxId = '';
+  for (const id of ids) {
+    const r = run(`(() => { const ok = fvCanOpen(${JSON.stringify(id)}); return ok && { v: ok.v, T: ok.T }; })()`);
+    if (!r) { refused.push(id); continue; }
+    const T = r.T, notes = T.events.filter(e => e.kind === 'note').length, chords = T.events.filter(e => e.kind === 'chord');
+    if (chords.length && notes) both += T.events.length; else if (chords.length) chordOnly += T.events.length; else single += T.events.length;
+    if (chords.length) {
+      withChords++;
+      const miss = [...new Set(chords.filter(e => !e.fingers).map(e => e.name))];
+      const ownMiss = [...new Set(ownChords(r.v.card).filter(c => !ownFingers(c.name, c.shape)).map(c => c.name))];
+      if (JSON.stringify(miss.slice().sort()) !== JSON.stringify(ownMiss.slice().sort())) placesOk = false;
+      if (miss.length) plain.push(`${id} (${miss.join(', ')})`); else allFingers++;
+    }
+    if (T.maxFret > maxFret) { maxFret = T.maxFret; maxId = id; }
+    /* The site's answer at every event start, in one call (pcLocate() and the note it names). */
+    const locs = run(`(() => { const ok = fvCanOpen(${JSON.stringify(id)}); return ok.T.events.map(e => { const pl = pcLocate(ok.L, e.at + 1e-7); return pl && { si: pl.si, rep: pl.rep, ni: pl.ni, n: ok.L.sections[pl.si].notes[pl.ni] }; }); })()`);
+    T.events.forEach((e, ei) => {
+      total++;
+      const pl = locs[ei], n = pl && pl.n;
+      let same = pl && pl.si === e.si && pl.rep === e.rep && pl.ni === e.ni;
+      if (same && e.kind === 'chord') same = n.note === e.name && JSON.stringify(shapeOf(n)) === JSON.stringify(Object.fromEntries(e.places.map(p => [p.s, p.f])));
+      else if (same && e.kind === 'note') same = e.places[0].s === LETTER_S[n.string] && e.places[0].f === n.fret;
+      else if (same && e.kind === 'rest') same = !!n.rest;
+      if (same) ok++;
+      if (e.places.some(p => !(p.f >= 0 && p.f <= Math.max(12, T.maxFret)))) placesOk = false;
+    });
+  }
+  /* Not pinned in checks 1ge: a new card moves these, and a new card is not a Finger View change. The proof is that
+     every event agrees, and that the engine's plain chords are the ones worked out here. */
+  line(!refused.length, `${ids.length} practice cards, every one opens for a previewer${refused.length ? ' (refused: ' + refused.join(', ') + ')' : ''}`);
+  line(ok === total && total > 0,
+    `${ok} of ${total} events of every pass agree with the site's pcLocate() (${single} on single-note cards, ${chordOnly} on chord cards, ${both} on cards with both)`);
+  line(placesOk, `every place a card uses is on the neck the view draws (12 frets, or the card's highest: ${maxId} to fret ${maxFret}); the engine's plain chords are the ones worked out here`);
+  {
+    const nk = JSON.parse(run(`(() => { fvS = { ok: fvCanOpen('ca-35') }; fvBuildNeck(() => {}); const n = fvS.neck; fvS = null; return JSON.stringify({ maxFret: n.maxFret, count: n.count, want: n.want, places: Object.keys(n.places).length }); })()`));
+    pins['neck35.places'] = nk.places;
+    line(nk.maxFret === 14 && nk.count === nk.want && nk.places === 90, `ca-35's neck runs to fret ${nk.maxFret}: ${nk.places} places (6 strings x frets 0 to 14) read from trainerFretboardSvg()`);
+  }
+  line(withChords > 0, `${allFingers} of ${withChords} chord cards have the library's fingers for every chord; plain dots on ${plain.join('; ')}`);
+}
+/* ═══ 8. The other versions caView() can return ═══ */
+console.log('\n8. The other versions caView() can return (a stored choice, as a student\'s switch leaves it)');
+{
+  const r = JSON.parse(run(`(() => {
+    const out = [];
+    const cards = window.CLASS_ACTIVITIES.filter(a => a.view === 'card' && a.card);
+    const tryView = (a, label, set, undo) => {
+      set();
+      try {
+        const v = caView(a);
+        if (v === a) { out.push({ id: a.id, label, same: true }); return; }
+        const L = pcLayout(v), T = L && FV_CORE.fvTimeline(L, { chords: CHORD_DIAGRAMS });
+        let agree = 0, n = 0;
+        if (T) T.events.forEach(e => { n++; const pl = pcLocate(L, e.at + 1e-7); if (pl && pl.si === e.si && pl.rep === e.rep && pl.ni === e.ni) agree++; });
+        out.push({ id: a.id, label, n, agree, bad: T ? T.bad : -1 });
+      } finally { undo(); }
+    };
+    /* One stored choice at a time, put back after (the switches' own maps: caChordModes, caKeyModes, caBassModes,
+       caCardViewModes by card id; caRecordingModes by recording group). */
+    const setOne = (map, k, val) => { const had = Object.prototype.hasOwnProperty.call(map, k), was = map[k]; return [() => { map[k] = val; }, () => { if (had) map[k] = was; else delete map[k]; }]; };
+    cards.forEach(a => {
+      if (caHasChordVersions(a)) ['power', 'full'].forEach(m => tryView(a, 'chords:' + m, ...setOne(caChordModes, a.id, m)));
+      if (caHasKeyVersions(a)) caKeyList(a).forEach(k => tryView(a, 'key:' + k, ...setOne(caKeyModes, a.id, k)));
+      if (caHasRecordingVersions(a)) caRecordingList(a).forEach(rc => tryView(a, 'recording:' + rc, ...setOne(caRecordingModes, a.recordingGroup, rc)));
+      if (caHasBass(a)) tryView(a, 'bass:on', ...setOne(caBassModes, a.id, 'on'));
+      caCardViewList(a).forEach(vw => tryView(a, 'view:' + vw, ...setOne(caCardViewModes, a.id, vw)));
+    });
+    return JSON.stringify(out);
+  })()`));
+  const tried = r.filter(x => !x.same), good = tried.filter(x => x.n > 0 && x.agree === x.n && x.bad === 0);
+  line(tried.length > 0 && good.length === tried.length, `${good.length} of ${tried.length} other versions (${[...new Set(tried.map(x => x.label.split(':')[0]))].join(', ')}) give an engine timeline whose every event agrees with pcLocate() (${tried.reduce((a, x) => a + x.n, 0)} events)`);
+}
+
+/* ═══ 9. A made-up Song builder song ═══ */
+console.log('\n9. A made-up Song builder song (tools/built-songs-fixtures.mjs), put on the page as builtSongsSync() would');
+{
+  const f = FIXTURES.fourFour, sha = 'a'.repeat(64), d = withAudio(f.doc, 1000, sha);
+  d.audio.id = audioIdFor(f.id, sha);
+  const r = JSON.parse(run(`(() => {
+    const kept = bsKeep([{ id: ${JSON.stringify(f.id)}, ver: 1, doc: ${JSON.stringify(d)} }]);
+    bsApply(kept);
+    const ok = fvCanOpen(${JSON.stringify(f.id)});
+    let agree = 0;
+    if (ok) ok.T.events.forEach(e => { const pl = pcLocate(ok.L, e.at + 1e-7); if (pl && pl.si === e.si && pl.rep === e.rep && pl.ni === e.ni) agree++; });
+    const out = { kept: kept.length, opens: !!ok, n: ok ? ok.T.events.length : 0, chords: ok ? ok.T.events.filter(e => e.kind === 'chord').length : 0,
+                  fingers: ok ? ok.T.events.filter(e => e.kind === 'chord' && e.fingers).length : 0, agree, listed: fvSongList().some(x => x.id === ${JSON.stringify(f.id)}) };
+    bsApply([]);
+    return JSON.stringify(out);
+  })()`));
+  line(r.kept === 1 && r.opens && r.n > 0 && r.agree === r.n && r.listed, `${f.id} opens by its id and is on the Song picker's list: ${r.agree} of ${r.n} events agree with pcLocate(), ${r.chords} chord starts (${r.fingers} with the library's fingers)`);
 }
 
 console.log(`\nfingerview-proof: ${failed ? failed + ' FAILED' : 'all proofs hold'}`);

@@ -246,7 +246,11 @@ try {
           /* The middle of a travel: half the travel before the next note. */
           const nx = notes[3], tw = Math.min(0.12, (noteTime(nx, false, c.guitar) - noteTime(o, false, c.guitar)) / 3);
           const mid = await at(noteTime(nx, c.slow, c.guitar) - heardShift(c.rate) - tw / 2);
-          check('mid-travel: the dot is between two places with its trail showing', mid.d.dot && mid.d.dot.k > 0 && mid.d.dot.k < 1 && mid.d.trail > 0, `k ${mid.d.dot && mid.d.dot.k.toFixed(2)}, trail ${mid.d.trail}`);
+          check('mid-travel: the dot is between two places, drawn lifted (smaller and faded, not a fretted note) with a streak back to where it left', mid.d.dot && mid.d.dot.k > 0 && mid.d.dot.k < 1 && mid.d.streak && mid.d.dot.lifted, `k ${mid.d.dot && mid.d.dot.k.toFixed(2)}, streak ${mid.d.streak}, lifted ${mid.d.dot && mid.d.dot.lifted}`);
+          /* Just after it lands, the short trail behind it. */
+          const landed = await at(noteTime(nx, c.slow, c.guitar) - heardShift(c.rate) + 0.04);
+          check('just after landing: the dot full size on its note, the short trail behind it', landed.d.dot && landed.d.dot.k === 1 && !landed.d.dot.lifted && landed.d.trail > 0, `trail ${landed.d.trail}`);
+          await at(noteTime(nx, c.slow, c.guitar) - heardShift(c.rate) - tw / 2);
           await p.shot('03-mid-travel-trail-1366');
         }
       }
@@ -392,10 +396,10 @@ try {
     await q.close();
   }
   for (const lang of ['en', 'es']) {
-    const q = await newPage(`${base}/index.html?fv=ca-62&fvdebug=1`, { lang });
+    const q = await newPage(`${base}/index.html?fv=no-such-card&fvdebug=1`, { lang });
     await q.until(`!!document.querySelector('.fv-cant-line')`, 25000);
     const txt = await q.ev(`document.querySelector('.fv-cant-line').textContent`);
-    check(`${lang}: a card this part cannot show (ca-62, chords) shows the one line and a Close button`, (lang === 'en' ? /^Finger View can't open this song\.$/ : /^Vista de dedos no puede abrir esta canción\.$/).test(txt) && (await q.ev(`!!document.querySelector('#fv-root .fv-close')`)), txt);
+    check(`${lang}: an id that is no practice card shows the one line and a Close button`, (lang === 'en' ? /^Finger View can't open this song\.$/ : /^Vista de dedos no puede abrir esta canción\.$/).test(txt) && (await q.ev(`!!document.querySelector('#fv-root .fv-close')`)), txt);
     await q.shot(`${lang === 'en' ? '' : 'es-'}10-cant-open-1366`);
     await q.close();
   }
@@ -413,6 +417,225 @@ try {
     const L = JSON.parse(await q.ev(`(() => { const de = document.documentElement, z = parseFloat(getComputedStyle(de).zoom) || 1; const out = [...document.querySelectorAll('#fv-root button, #fv-root .fv-stage')].filter(e => { const b = e.getBoundingClientRect(); return b.right * z > 2560.5 || b.bottom * z > 1300.5; }).length; return JSON.stringify({ z, sx: de.scrollWidth - de.clientWidth, sy: de.scrollHeight - de.clientHeight, out }); })()`));
     check('2560x1300: enlarged, nothing cut off, nothing scrolls', L.z > 1 && L.out === 0 && L.sx <= 0 && L.sy <= 0, JSON.stringify(L));
     await q.shot('12-big-screen-2560x1300');
+    await q.close();
+  }
+
+  /* ───── 6. Chord songs (Part 2): ca-62, ca-89 (private), a card with plain dots, ca-35's longer neck ───── */
+  console.log('\n6. Chord songs');
+  /* R1-R4 for any track, and the card's chord starts worked out here (same-name neighbours in a pass are one). */
+  const lineOf = (tr, k, slow) => {
+    const scale = slow && tr.srcSlow ? tr.trackBpm / tr.trackBpmSlow : 1, key = slow && tr.srcSlow ? 'srcSlow' : 'src';
+    const off = (tr.fileOffset && typeof tr.fileOffset[key] === 'number') ? tr.fileOffset[key] : 0;
+    let rec;
+    if (Array.isArray(tr.barTimes) && tr.barTimes.length > 1) { const bt = tr.barTimes, last = bt.length - 1; rec = k - 1 <= last ? bt[k - 1] : bt[last] + (k - 1 - last) * (bt[last] - bt[0]) / last; }
+    else rec = tr.anchor + (k - 1) * tr.beatsPerBar * 60 / tr.feltBpm;
+    return rec * scale + off;
+  };
+  const timeOf = (tr, bar, beat, slow) => { const bpb = tr.beatsPerBar, k = bar + Math.floor(beat / bpb + 1e-9), inBar = beat - (k - bar) * bpb, a = lineOf(tr, k, slow), b = lineOf(tr, k + 1, slow); return a + (b - a) * inBar / bpb; };
+  const chordStarts = (card) => {
+    const out = [];
+    card.sections.forEach((S, si) => { const reps = Math.max(1, S.reps || 1), bars = Math.max(1, S.bars || 1);
+      for (let rep = 0; rep < reps; rep++) { let beat = 0, hold = null;
+        S.notes.forEach((n) => { const len = n.beats > 0 ? n.beats : 1;
+          if (!Array.isArray(n.frets)) { hold = null; beat += len; return; }
+          if (hold && hold.name === n.note) { hold.beats += len; beat += len; return; }
+          hold = { si, rep, name: n.note, frets: n.frets, midi: n.midi, bar: S.fromBar + rep * bars, beat, beats: len }; out.push(hold); beat += len; }); } });
+    return out;
+  };
+  const lum = (hex) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const pick = (q, which, value) => q.ev(`(() => { const el = document.querySelector('#fv-root [data-pick=${which}]'); el.focus(); el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+  const measure = (q) => q.ev(`(() => {
+      const de = document.documentElement, box = document.querySelector('.fv-box'), cv = document.querySelector('.fv-stage');
+      const r = cv.getBoundingClientRect(), scale = r.width / ${K.W};
+      const sizes = [], g = cv.getContext('2d'), ft = g.fillText;
+      g.fillText = function () { const m = /(\\d+(?:\\.\\d+)?)px/.exec(this.font); if (m) sizes.push(+m[1]); return ft.apply(this, arguments); };
+      __fv.seek(__fv.timeline().events.find(e => e.kind === 'chord').at + 0.01);
+      g.fillText = ft;
+      const out = [...document.querySelectorAll('#fv-root button, #fv-root select, #fv-root .fv-now, #fv-root .fv-legend, #fv-root .fv-dir')].filter(e => { const b = e.getBoundingClientRect(); return b.left < 0 || b.top < 0 || b.right > innerWidth + 0.5 || b.bottom > innerHeight + 0.5; }).length;
+      return JSON.stringify({ sx: de.scrollWidth - de.clientWidth, sy: de.scrollHeight - de.clientHeight, bx: box.scrollWidth - box.clientWidth, by: box.scrollHeight - box.clientHeight,
+        ctrl: document.querySelector('.fv-ctrls').scrollHeight - document.querySelector('.fv-ctrls').clientHeight, legend: document.querySelectorAll('.fv-legend li').length, w: r.width, scale, minPx: Math.min(...sizes) * scale, out });
+    })()`).then(JSON.parse);
+  /* The seconds the decoder must show for the beat heard at file time t (THE LEAD). */
+  const decoderAt = (t, rate) => t - (K.lead - K.lat) * rate + 0.0005 * rate;
+  const atQ = (q, t) => q.ev(`(() => { const el = window.__fvFake.els[window.__fvFake.els.length - 1]; el.currentTime = ${t}; window.__fvFake.frame(); return JSON.stringify({ d: __fv.drawn(), e: __fv.engine(), s: __fv.state() }); })()`).then(JSON.parse);
+
+  for (const lang of ['en', 'es']) {
+    const en = lang === 'en', pre = en ? '' : 'es-';
+    const q = await newPage(`${base}/index.html?fv=ca-62&fvdebug=1`, { lang });
+    if (!(await opened(q))) throw new Error('ca-62 did not open: ' + JSON.stringify(q.errors.slice(0, 3)));
+    await sleep(300);
+    await q.ev('window.__fvMark = 1');
+    await q.shot(pre + '21-ca62-opens-1366');
+    if (en) check('ca-62 opens on Whole song and Normal (FV_DEFAULTS part, stop)', await q.ev(`__fv.state().part === null && __fv.state().stop === 3 && document.querySelector('[data-pick=part]').value === '' && __fv.defaults.part === 'whole' && __fv.defaults.nextBeats === 1`));
+    const M = await measure(q);
+    check(`${lang}: ca-62 at 1366x657: nothing scrolls, every control inside, stage ${M.w.toFixed(1)} px, smallest stage text ${M.minPx.toFixed(1)} px, the ${M.legend}-line legend fits`,
+      M.sx <= 0 && M.sy <= 0 && M.bx <= 0 && M.by <= 0 && M.ctrl <= 0 && M.out === 0 && M.w >= 960 && M.minPx >= 14 && M.legend === 4, JSON.stringify(M));
+    const D = JSON.parse(await q.ev(`JSON.stringify({ card: caView(window.CLASS_ACTIVITIES.find(x => x.id === 'ca-62')).card, dot: FV_STAGE.dot, bg: FV_STAGE.bg })`));
+    const tr62 = await q.ev(`SNIPPET_TRACKS[${JSON.stringify(D.card.track)}]`);
+    const own = chordStarts(D.card);
+    await q.ev(FAKE); await q.ev('window.__fvFake.on = true');
+    await q.click('.fv-play');
+    if (en) {
+      /* Every chord start at Normal: the chord drawn is the card's, every fretted dot on its string and fret (within 1 px of
+         the site's neck drawing), the pixel there the dot's colour. */
+      const probe = JSON.parse(await q.ev(`(() => { const all = []; for (let s = 0; s < 6; s++) for (let f = 0; f <= 12; f++) all.push({ s, f }); const svg = trainerFretboardSvg({ maxFret: 12, fretNumbers: false, dots: all }, { theme: 'web' }); const c = [...svg.matchAll(/<circle cx="([\\d.]+)" cy="([\\d.]+)"/g)].slice(-all.length); const k = ${K.neck.w} / 900; return JSON.stringify(all.map((p, i) => ({ s: p.s, f: p.f, x: ${K.neck.x} + c[i][1] * k, y: ${K.neck.y} + c[i][2] * k }))); })()`));
+      const where = (st, f) => probe.find((x) => x.s === st && x.f === f);
+      let ok = 0, px = 0, worst = 0;
+      for (const c of own) {
+        const r = await atQ(q, decoderAt(timeOf(tr62, c.bar, c.beat, false), 1));
+        const want = c.frets.filter(([, f]) => f > 0).map(([l, f]) => ({ s: LETTER_S[l], f }));
+        const dots = (r.d.chord && r.d.chord.dots) || [];
+        let good = r.d.chord && r.d.chord.name === c.name && dots.length === want.length;
+        for (const w of want) { const d = dots.find((x) => x.s === w.s && x.f === w.f), e = where(w.s, w.f); if (!d || !e) { good = false; continue; } const off = Math.hypot(d.x - e.x, d.y - e.y); worst = Math.max(worst, off); if (off > 1) good = false; }
+        if (good) ok++;
+        if (dots.length) { const pxv = JSON.parse(await q.ev(`JSON.stringify([...document.querySelector('.fv-stage').getContext('2d').getImageData(Math.round(${dots[0].x}) + 6, Math.round(${dots[0].y}) - 6, 1, 1).data].slice(0, 3))`)); if ('#' + pxv.map((v) => v.toString(16).padStart(2, '0')).join('') === D.dot) px++; }
+      }
+      check(`${ok} of ${own.length} ca-62 chord starts: the chord drawn is the card's, every fretted dot on its string and fret (worst ${worst.toFixed(3)} px)`, ok === own.length && own.length === 132);
+      check(`${px} of ${own.length} chord starts: the pixel inside a dot is the dot's colour`, px === own.length);
+      /* The finger number: tall enough and clear against the dot. */
+      check(`a finger number is ${(22 * M.scale).toFixed(1)} px tall as shown (at least 14) at ${contrast(D.dot, D.bg).toFixed(2)}:1 against the dot (at least 4.5)`, 22 * M.scale >= 14 && contrast(D.dot, D.bg) >= 4.5);
+    }
+    const seekTo = async (c, dBeats) => atQ(q, decoderAt(timeOf(tr62, c.bar, c.beat + dBeats, false), 1));
+    const idx = (a, b) => own.findIndex((c, i) => i > 0 && own[i - 1].name === a && c.name === b);
+    let r = await seekTo(own[3], own[3].beats / 2); await q.shot(pre + '22-ca62-mid-chord-1366');
+    const gf = idx('G', 'F'), ca = idx('C', 'Am');
+    r = await seekTo(own[gf], -0.5); await q.shot(pre + '23-ca62-last-beat-G-to-F-1366');
+    const nextWord = en ? 'Next: F' : 'Sigue: F';
+    check(`${lang}: the last beat before G to F: 4 rings and "${nextWord}"`, r.d.rings.length === 4 && r.d.label && r.d.label.next === nextWord, `${r.d.rings.length} rings, ${JSON.stringify(r.d.label)}`);
+    r = await seekTo(own[ca], -0.5);
+    check(`${lang}: the last beat before C to Am: 1 ring`, r.d.rings.length === 1, `${r.d.rings.length}`);
+    await q.shot(pre + '24-ca62-last-beat-C-to-Am-1366');
+    const fi = own.findIndex((c) => c.name === 'F');
+    r = await seekTo(own[fi], 0.25);
+    check(`${lang}: F: two dots numbered 1 and two X at the nut`, r.d.chord.dots.filter((d) => d.finger === 1).length === 2 && r.d.chord.muted.length === 2, JSON.stringify(r.d.chord.dots.map((d) => d.finger)));
+    await q.shot(pre + '25-ca62-F-1366');
+    /* A step: pause, Next chord, the card's own notes strummed from the lowest up. */
+    await q.click('.fv-play');
+    await q.ev(`(() => { window.__fvNotes = []; const pn = window.playNote; window.playNote = function (m, g, w) { window.__fvNotes.push({ m, g, w: w || 0 }); return pn.apply(this, arguments); }; window.__fvPN = pn; return true; })()`);
+    await q.click('[data-act=next]');
+    const step = JSON.parse(await q.ev(`(() => { const r = { notes: window.__fvNotes, e: __fv.engine(), now: document.querySelector('.fv-now').textContent }; window.playNote = window.__fvPN; return JSON.stringify(r); })()`));
+    const sc = step.e && step.e.cur >= 0 ? await q.ev(`JSON.stringify(__fv.timeline().events[${step.e.cur}])`).then(JSON.parse) : null;
+    const gaps = step.notes.slice(1).map((n, i) => n.w - step.notes[i].w);
+    const sortedMidi = sc ? sc.midi.slice().sort((a, b) => a - b) : [];
+    if (en) check('Next chord: paused, on the next chord, its card notes strummed once from the lowest up, 35 ms apart, at chordGain(n, true)',
+      sc && sc.kind === 'chord' && JSON.stringify(step.notes.map((n) => n.m)) === JSON.stringify(sortedMidi) && gaps.every((g) => Math.abs(g - 0.035) < 1e-6) && (await q.ev(`Math.abs(${step.notes[0] ? step.notes[0].g : 0} - chordGain(${sortedMidi.length}, true)) < 1e-9`)) && step.now === sc.name,
+      `${step.notes.length} notes, gaps ${gaps.map((g) => (g * 1000).toFixed(1)).join('/')} ms, now "${step.now}"`);
+    await q.shot(pre + '26-ca62-stepped-1366');
+    /* A part: the Part picker, then Play plays that section once and stops at its end. */
+    await pick(q, 'part', '3');
+    const ps = JSON.parse(await q.ev(`JSON.stringify({ s: __fv.state(), url: location.search, L: (() => { const L = fvCanOpen('ca-62').L, S = L.sections[3]; return { from: S.fromBar - L.firstBar, to: S.fromBar - L.firstBar + S.bars * S.reps, bar: S.fromBar + S.bars * S.reps }; })() })`));
+    if (en) check('the Part picker: the 4th part, its number in the address (part=4), paused one bar before it', ps.s.part === 3 && /[?&]part=4\b/.test(ps.url) && Math.abs(ps.s.pos - (ps.L.from - 1)) < 1e-9 && !ps.s.playing);
+    await q.click('.fv-play');
+    r = await atQ(q, decoderAt(lineOf(tr62, ps.L.bar, false), 1) + 0.01);
+    if (en) check('the part plays once and stops at its last bar', !r.s.playing && r.s.ended && Math.abs(r.s.pos - ps.L.to) < 1e-9 && (await q.ev('window.__fvFake.playing() === 0')));
+    await q.ev(`__fv.seek(${ps.L.from} + 0.3), true`);
+    await q.shot(pre + '27-ca62-one-part-1366');
+    /* The Song picker: every card this account opens, the one on screen picked; a pick shows that song without a reload. */
+    const sp = JSON.parse(await q.ev(`JSON.stringify({ n: document.querySelectorAll('[data-pick=song] option').length, want: fvSongList().length, sel: document.querySelector('[data-pick=song]').value })`));
+    if (en) check(`the Song picker lists ${sp.n} songs (every practice card this account can open), on ca-62`, sp.n === sp.want && sp.n >= 38 && sp.sel === 'ca-62', JSON.stringify(sp));
+    await q.ev(`document.querySelector('[data-pick=song]').focus(), true`);
+    await q.shot(pre + '28-song-picker-1366');
+    await pick(q, 'song', 'ca-89');
+    await q.until('__fv.state().neck && __fv.state().neck.ready && __fv.state().id === "ca-89"', 5000);
+    const sw = JSON.parse(await q.ev(`JSON.stringify({ s: __fv.state(), url: location.search, mark: window.__fvMark })`));
+    if (en) check('picking ca-89: no reload, fv=ca-89 in the address (no part), Normal, Whole song, stopped', sw.mark === 1 && /[?&]fv=ca-89\b/.test(sw.url) && !/part=/.test(sw.url) && sw.s.stop === 3 && sw.s.part === null && !sw.s.playing);
+    await q.shot(pre + '31-ca89-opens-1366');
+    /* ca-89's file is behind the sign-in: a made-up signed-in host and a download that never ends hold "Loading the song…". */
+    const SRC = await q.ev(`SNIPPET_TRACKS['aint-no-sunshine'].src`), AID = SRC.replace(/^private:/, '');
+    await q.ev(`(() => { window.SONG_FILE_HOST = { user: () => ({ uid: 'made-up-fv-user' }), db: () => null }; window.__fvJob = { listeners: new Set(), waiters: 0, direct: 0, promise: new Promise(() => {}) }; sfInflight.set(${JSON.stringify(AID)}, window.__fvJob); return true; })()`);
+    const waiting = () => q.ev(`!!__fv.state().waiting && songFileWaitingFor(document.getElementById('fv-root')) && window.__fvJob.waiters === 1`);
+    const notWaiting = () => q.ev(`(() => { const s = window.__fv && __fv.state(); return (!s || !s.waiting) && sfWait === null && window.__fvJob.waiters === 0 && window.__fvFake.playing() === 0; })()`);
+    await q.click('.fv-play');
+    const line = await q.ev(`document.querySelector('#fv-root .sf-line').textContent`);
+    if (en) check('Play on ca-89 before its file is here: the site\'s own "Loading the song…" line, Play reads Pause', (await waiting()) && /^Loading the song/.test(line) && (await q.ev(`document.querySelector('.fv-play').textContent === 'Pause'`)), line);
+    await q.shot(pre + '32-ca89-loading-1366');
+    if (en) {
+      const outs = [
+        ['Pause', () => q.click('.fv-play')],
+        ['a hidden tab', () => q.ev(`(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden; return true; })()`)],
+        ['pagehide', () => q.ev(`window.dispatchEvent(new Event('pagehide'))`)],
+        ['a language change', () => q.ev(`(setLang('es'), setLang('en'), true)`)],
+        ["the site's silencer stopCardAudio()", () => q.ev('(stopCardAudio(), true)')],
+        ['Next chord', () => q.click('[data-act=next]')],
+        ['a new part', () => pick(q, 'part', '1')],
+        ['a new song', () => pick(q, 'song', 'ca-62')],
+        ['Esc', () => q.key('Escape', 'Escape', 27)],
+        ['Close', () => q.click('.fv-close')],
+      ];
+      let n = 0;
+      for (const [name, fn] of outs) {
+        if (!(await q.ev(`!!document.getElementById('fv-root') && __fv.state().id === 'ca-89'`))) { if (await q.ev(`!!document.getElementById('fv-root')`)) await q.ev('fvClose(), true'); await q.ev(`(fvOpen('ca-89', { debug: true }), true)`); await q.until('__fv.state().neck && __fv.state().neck.ready', 5000); }
+        await q.ev(`__fv.seek(0), true`);
+        await q.click('.fv-play');
+        const was = await waiting();
+        await fn();
+        const ok = was && (await notWaiting());
+        if (ok) n++;
+        check(`ca-89 loading: ${name} cancels the wait (and starts nothing)`, ok);
+      }
+      check('every way out cancels a private song\'s wait', n === outs.length, `${n} of ${outs.length}`);
+      if (!(await q.ev(`!!document.getElementById('fv-root') && __fv.state().id === 'ca-89'`))) { if (await q.ev(`!!document.getElementById('fv-root')`)) await q.ev('fvClose(), true'); await q.ev(`(fvOpen('ca-89', { debug: true }), true)`); await q.until('__fv.state().neck && __fv.state().neck.ready', 5000); }
+    } else await q.click('.fv-play');
+    /* The file "arrives": it stands in under its own path, as tools/playalong-loop.mjs walks a private track. */
+    await q.ev(`(sfInflight.delete(${JSON.stringify(AID)}), sfUrls.set(${JSON.stringify(AID)}, ${JSON.stringify(SRC)}), true)`);
+    const D89 = JSON.parse(await q.ev(`JSON.stringify({ card: caView(window.CLASS_ACTIVITIES.find(x => x.id === 'ca-89')).card, tr: SNIPPET_TRACKS['aint-no-sunshine'] })`));
+    const own89 = chordStarts(D89.card);
+    if (en) {
+      let heard = 0;
+      for (const stop of STOPS) {
+        await q.click(`[data-act=stop][data-stop="${stop}"]`);
+        await q.click('.fv-play');
+        const c = JSON.parse(await q.ev(`JSON.stringify({ rate: parseFloat(__fv.state().rate), src: __fv.state().audio && __fv.state().audio.src })`));
+        for (const o of own89) {
+          const rr = await atQ(q, decoderAt(timeOf(D89.tr, o.bar, o.beat, false), c.rate));
+          const want = o.frets.filter(([, f]) => f > 0).map(([l, f]) => LETTER_S[l] + ':' + f).sort().join(' ');
+          if (rr.d.chord && rr.d.chord.name === o.name && rr.d.chord.dots.map((d) => d.s + ':' + d.f).sort().join(' ') === want) heard++;
+        }
+        await q.click('.fv-play');
+        if (stop === 0) check('the private file plays under its own path (the stand-in)', /private:/.test(c.src || ''), c.src);
+      }
+      check(`${heard} of ${own89.length * 4} ca-89 chord starts at the 4 stops: the chord drawn is the one heard`, heard === own89.length * 4 && own89.length === 65);
+      await q.click('[data-act=stop][data-stop="3"]');
+    }
+    const dm = own89.findIndex((c) => c.name === 'Dm');
+    await q.click('.fv-play');
+    await atQ(q, decoderAt(timeOf(D89.tr, own89[dm].bar, own89[dm].beat + 1, false), 1));
+    await q.click('.fv-play');
+    await q.shot(pre + '33-ca89-Dm-1366');
+    /* A card whose chords have no library shape: plain dots, no finger number, no finger line in the legend. */
+    await pick(q, 'song', 'ca-37');
+    await q.until('__fv.state().neck && __fv.state().neck.ready && __fv.state().id === "ca-37"', 5000);
+    r = JSON.parse(await q.ev(`JSON.stringify(__fv.seek(__fv.timeline().events.find(e => e.kind === 'chord' && !e.fingers).at + 0.01))`));
+    const leg = JSON.parse(await q.ev(`JSON.stringify({ line: [...document.querySelectorAll('.fv-legend li')].some(li => /number in a dot/.test(li.textContent)), any: __fv.timeline().events.some(e => e.kind === 'chord' && e.fingers), plain: [...new Set(__fv.timeline().events.filter(e => e.kind === 'chord' && !e.fingers).map(e => e.name))] })`));
+    if (en) check(`ca-37: a chord with no library shape (${leg.plain.join(', ')}) has plain dots, no finger numbers; the finger line is in the legend only while one of its chords has the library's fingers`,
+      r.chord && r.chord.dots.length > 0 && r.chord.dots.every((d) => !d.finger) && leg.line === leg.any, JSON.stringify({ dots: r.chord && r.chord.dots.map((d) => d.s + ':' + d.f), leg }));
+    await q.shot(pre + '34-ca37-plain-dots-1366');
+    /* ca-35 goes to fret 14: the neck goes there too. */
+    await pick(q, 'song', 'ca-35');
+    await q.until('__fv.state().neck && __fv.state().neck.ready && __fv.state().id === "ca-35"', 5000);
+    const hi = JSON.parse(await q.ev(`JSON.stringify((() => { const T = __fv.timeline(); const e = T.events.find(x => x.places.some(p => p.f === 14)); const d = __fv.seek(e.at + 0.01); return { max: __fv.state().neck.maxFret, has14: !!__fv.places()['0:14'], drawn: (d.chord ? d.chord.dots : d.dot ? [d.dot] : []).some(x => x.f === 14) }; })())`));
+    if (en) check('ca-35: the neck runs to fret 14 and its fret-14 note is drawn there', hi.max === 14 && hi.has14 && hi.drawn, JSON.stringify(hi));
+    await q.shot(pre + '35-ca35-longer-neck-1366');
+    check(`no page error (chord songs, ${lang})`, q.realErrors().length === 0, q.realErrors().slice(0, 3).join(' | '));
+    await q.close();
+  }
+  for (const id of ['ca-62', 'ca-89']) {
+    const q = await newPage(`${base}/index.html?fv=${id}&fvdebug=1`, { dark: true });
+    await opened(q); await sleep(300);
+    await q.ev(`__fv.seek(__fv.timeline().events.find(e => e.kind === 'chord').at + 0.3), true`);
+    const c = await q.ev(`JSON.stringify([...document.querySelector('.fv-stage').getContext('2d').getImageData(5, 5, 1, 1).data].slice(0, 3))`);
+    check(`dark palette, ${id}: the stage stays light`, c === '[255,255,255]', c);
+    await q.shot(`36-${id}-dark-palette-1366`);
+    await q.close();
+  }
+  {
+    const q = await newPage(`${base}/index.html?fv=ca-62&fvdebug=1`, { w: 2560, h: 1300 });
+    await opened(q); await sleep(500);
+    await q.ev(`__fv.seek(__fv.timeline().events.find(e => e.kind === 'chord').at + 0.3), true`);
+    const L = JSON.parse(await q.ev(`(() => { const de = document.documentElement, z = parseFloat(getComputedStyle(de).zoom) || 1; const out = [...document.querySelectorAll('#fv-root button, #fv-root select, #fv-root .fv-stage')].filter(e => { const b = e.getBoundingClientRect(); return b.right * z > 2560.5 || b.bottom * z > 1300.5; }).length; return JSON.stringify({ z, sx: de.scrollWidth - de.clientWidth, sy: de.scrollHeight - de.clientHeight, out }); })()`));
+    check('ca-62 at 2560x1300: enlarged, nothing cut off, nothing scrolls', L.z > 1 && L.out === 0 && L.sx <= 0 && L.sy <= 0, JSON.stringify(L));
+    await q.shot('37-ca62-big-screen-2560x1300');
     await q.close();
   }
 } catch (e) {
