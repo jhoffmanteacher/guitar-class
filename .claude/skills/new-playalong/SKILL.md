@@ -74,6 +74,21 @@ replaces it.
 - **Sections** are your call, on laps of the loop: band alone vs singing from the strip, named Intro, Verse N,
   Interlude, Solo, Ending. A one-beat chord the chart does not have is a bass walk, not a chord (ca-51's "A").
 
+### The song check (do it on every record before shipping; cloud threads too)
+"Song check" is Jonathan's name (2026-12-12) for the whole audio analysis: the tempo, beats and bars above PLUS where
+the singing falls, checked against his chart. One command does both, in a cloud thread, with none of his computers:
+`python3 tools/song-check.py <upload.mp3> --slug <slug> --lang en|es [--chart chart.txt] [--track <slug> | --grid
+ANCHOR,BPM,BEATS]`. Files go to `/tmp/song-check/<slug>/`: `measure.txt` (this step's report), `words.json`,
+`lines.txt` (each sung line with bar.beat once a grid is known), `gaps.txt` (band-alone stretches, held words "?"),
+`chart.txt` (each chart line found on the record, each chord over the word it sits on and when, lines not sung,
+sung lines not on the chart). First run in a container: about 30 s to set up and 1 minute to fetch the Whisper model
+(Hugging Face, allowed in the Default cloud environment since 2026-12-12); then about 0.6 x the song's length.
+- Timing, not words: Whisper mishears on a band mix. Lines marked "?? too fast to be sung" and anything after the
+  song ends are invented: ignore them.
+- Fix the chart's timing yourself from what it finds; don't ask him (Jonathan, 2026-12-10). Place chord changes from
+  the BASS (measure.txt, beat-audit), never from the word times alone: the overall sound reads a beat late (ca-89).
+- Re-run only the chart step after editing the chart: `--words /tmp/song-check/<slug>/<slug>.words.json --no-measure`.
+
 ## 3. Stop and ask Jonathan when
 - **The record drifts mid-song** (STEADY past 30 ms before the ending). It needs a beat map (`barTimes`): the
   repo's `tools/beat-map.py` needs a Moises export with the click on, and librosa (used for Teen Spirit) is not

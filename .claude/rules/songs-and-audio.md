@@ -28,7 +28,8 @@ audio, Journey clicks, `playNote` or `audio/`; skill `new-playalong` before a ne
   `app/cards-sheet.js` / `app/snippets.js`: `node tools/playalong-loop.mjs` (`--only <id>` for one card; headless
   Chrome) and report its summary line.
 - **A new Play Along song (skill `new-playalong`):** measure the record first (`python3 tools/playalong-measure.py
-  <mp3>`): bar 1 is the first LOUD beat 1; the meter comes from the chord changes (3/4 or 6/8 when both fit: ask
+  <mp3>`, or the whole song check with `python3 tools/song-check.py <mp3>`, which adds where the singing falls against
+  the chart, Whisper in the cloud): bar 1 is the first LOUD beat 1; the meter comes from the chord changes (3/4 or 6/8 when both fit: ask
   Jonathan); a chord comes from his chart only (read a picture's chords back to him first). `node
   tools/new-playalong.mjs <spec> --from <mp3>` types the card, track and pins. A `library: true` card is live for every
   student on push; a BUILT song (an Import file, Manage → Built songs) goes live when Jonathan imports it, with no push.
