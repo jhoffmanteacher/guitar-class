@@ -62,16 +62,17 @@ projected stage (`?teacher=true` → **Live quiz**), its control strip and Previ
     page.
 - **"Hear the chord change"** (`changes`, `type:'changes'`, Jonathan 2026-11-20; its own file, `live-changes.js`,
   loaded after `live-quiz.js` on index.html only, every call into it behind a `typeof` guard). The CONSOLE plays a
-  section of Sweet Child, "the cure" or Watchtower (the sections and chord changes of ca-33 / ca-30 / ca-29, the
-  fast full mix) on the room speakers (his call); each student presses the space bar at each chord change; a press
+  section of Sweet Child, "the cure" or Watchtower (the sections and chord changes of the power-chord cards ca-33 /
+  ca-30 / ca-29, the fast full mix) or Stand By Me (the open-chord card ca-77, its one file) on the room speakers
+  (his call); each student presses the space bar at each chord change; a press
   counts from 0 to 0.5 s after the change (his call), plus `LQ_CC_EARLY` 0.1 s for timing error. The console puts
   the song on the database's clock (`cc.clk` pings, `cc.t0`); each Chromebook times its own presses against that
   and writes ONE `choice` "cc:caught/changes/extra" when the section is over (fits the answer rule; NO rules change);
   Reveal fires itself 2.5 s after the song stops (`lqTeacherRevealChanges`, points `1000 x (caught - extra) /
   changes`, capped at the console's own count). The console's song stops on every way out (Reveal, End, Clear,
   Exit preview, a new round, leaving the view in `setTeacherView`). After any change to it, its branches here, or
-  the three cards' sections / chords / beat maps: `node tools/live-changes-sim.mjs` (checks.mjs 1ey runs it and pins
-  29 sections, 458 changes).
+  the four cards' sections / chords / beat maps: `node tools/live-changes-sim.mjs` (checks.mjs 1ey runs it and pins
+  36 sections, 502 changes).
   - **Only students who joined count** (2026-11-23): a page sends its result only when the game screen was open on it
     at some moment of the game (`lqCcJoinedId`) or the student pressed this round; one who dismissed the invite and
     never opened it sends nothing, so adds nothing to `players` or "% caught". A student who joined and pressed
