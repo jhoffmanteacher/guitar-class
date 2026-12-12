@@ -258,7 +258,8 @@ function checkRecordingVersions(ctx) {
        songs"; caChordMode in app/activities.js, the console's Songs view). With nothing stored for a card, a card with
        both chord versions opens on the class setting (config/class.chordDefault, handed to a student page by
        caSetClassChordStart; the console reads teacherClassConfig): 'power' opens it on Power chords, absent, 'full' or
-       anything else on Full. A card whose own data names chordStart keeps it; a stored pick wins over both. RUN on
+       anything else on Full. A card whose own data names chordStart keeps it; a pick wins over both (one a press stored holds only under the
+       class setting it was made under: checkSongsOpenOnLoad, below). RUN on
        every such card, with the setting absent, 'full', 'power' and junk, and with a pick stored over 'power': the mode,
        and the notes as caView draws them (none of the names that mode's map renames left: no power chord in Full on a
        card written in power chords, no full chord in Power on a card written in full chords; the same count). The same
