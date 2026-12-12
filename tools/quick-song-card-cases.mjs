@@ -28,7 +28,9 @@
      E. Fix by hand on a new song: the recording uploaded, then songDrafts/{id} (with `auto`) in a transaction, the
         7 steps open on it (Beat step); on the published card with its stored draft unchanged: nothing written, the
         steps open, the song marked as being edited (the page no longer owns it). A save in the steps (the builder's own
-        writer) drops `auto`: a fresh console then opens the song in the steps, not on the page. */
+        writer) drops `auto`: a fresh console then opens the song in the steps, not on the page. On a song published
+        as a CHORD SHEET (Friday check R1-2): the steps open at once; left without a save, the page publishes the card
+        over the draft Fix by hand wrote, and Fix by hand opens the steps again. */
 import { make } from './quick-song-card-sim.mjs';
 import { makeConsole, mp3Of, DUR, LEVELLED_BY_SEC } from './sb-world.mjs';
 
@@ -295,6 +297,40 @@ export async function cardCases(x){
     const V = await again(W);
     V.run(`sbSel = null; sbOpen(${J(aId)})`); await settle(V.C);
     ok(V.run('tqs') === null && V.run('sbSel') === aId && !V.run(`tqsOwns(${J(aId)})`), 'saved in the steps, the song opens in the steps from then on (a fresh console), not on the page');
+  }
+  /* Friday check R1-2: Fix by hand on a song PUBLISHED AS A CHORD SHEET opens the steps (not the page again); left
+     without a save, the page publishes the card over the draft Fix by hand wrote, and Fix by hand works again */
+  {
+    const W = await cardWorld();
+    click(W, 'quick-new'); await settle(W.C);
+    type(W, 'title', 'Made Up Sheet Song'); type(W, 'artist', 'Made Up Band'); type(W, 'text', CARD_CHART);
+    await recPick(W, 's100');
+    await publish(W);
+    const id = W.run('tqs.id'), kind = (songOf(W, id) && songOf(W, id).song || {}).kind;
+    box(W, true); await worked(W);
+    const m = W.mark();
+    click(W, 'tqc-fix'); await settle(W.C);
+    const w = W.since(m), d = draftOf(W, id), page1 = W.run('tqs') !== null || /data-tqs-field/.test(W.C.grid._html);
+    W.run('teacherSbPaint()'); await settle(W.C);
+    ok(kind === 'sheet' && J(w) === J(['set songDrafts/' + id]) && d && d.auto && !page1 && W.run('tqs') === null && W.run('sbShowsSteps()') && W.run(`sbEditing.has(${J(id)})`),
+      `Fix by hand on a song published as a chord sheet: its draft (with auto) written, the 7 steps painted at once (not the New song page first) and on the next paint (${J(w)}, page first ${page1})`);
+    /* the stored copy read back from the store (as `again` does: the Song files reader needs a sign-in the sim has not) */
+    W.C.box.__stored = fid => { const h = W.F.S.get('songFiles/' + fid); if(!h || h.state !== 'ready') throw { code: 'notready' }; const out = new Uint8Array(h.bytes); for(let i = 0; i < h.pieces; i++) out.set(W.F.S.get(`songFiles/${fid}/pieces/${i}`).data.u8, i * 900000); return out; };
+    W.run('songFileLoadBytes = async fid => __stored(fid);');
+    click(W, 'edit-done'); await settle(W.C);
+    const base = W.run(`sbBaseOf(sbDrafts.get(${J(id)}))`);
+    ok(W.run('tqs && tqs.id') === id && W.run('tqs.cardBase') === base, 'the steps left without a save: the New song page again, holding the draft Fix by hand wrote as its card draft');
+    box(W, true); await worked(W);
+    const m2 = W.mark();
+    await publish(W);
+    const w2 = W.since(m2), b2 = songOf(W, id), d2 = draftOf(W, id);
+    ok(J(w2.slice().sort()) === J(tx(id).sort()) && b2 && b2.song && !b2.song.kind && d2 && d2.auto && !W.run('tqs.moved') && /as a practice card\./.test(W.run('tqs.done')),
+      `then Publish with the switch on: the card published, its draft replaced in the same transaction (${J(w2)}; ${J(W.run('sbNote'))})`);
+    const m3 = W.mark();
+    click(W, 'tqc-fix'); await settle(W.C);
+    W.run('teacherSbPaint()'); await settle(W.C);
+    ok(W.since(m3).length === 0 && W.run('tqs') === null && W.run('sbShowsSteps()') && /open in the Song builder's 7 steps/.test(W.run('sbNote')),
+      `and Fix by hand again: nothing to write, the steps open (${J(W.run('sbNote'))})`);
   }
   /* every store's writes into the sim's over-all checks (allowed paths, the reserved id), and its rules check */
   worlds.forEach(W => done(W));

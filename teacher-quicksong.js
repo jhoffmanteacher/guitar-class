@@ -106,6 +106,9 @@ function tqsFromPub(id, p, auto){
   s.rec = qsIsNoRec(doc.audio) ? null : { audio: Object.assign({}, doc.audio), stored: true, bytes: null, url: null, name: '' };
   s.baseDoc = doc; s.base = sbCanon(doc); s.listed = true; s.pubVer = Number(p.ver) || 0;
   s.markOn = tqsListenMarkOf(doc);
+  /* a chord sheet whose card draft this page wrote (Fix by hand left without a save): Publish checks and replaces it, or
+     deletes it with the sheet, as for a card. A draft saved in the 7 steps (no `auto`) is not the page's: left alone. */
+  { const sd = !auto && typeof sbDrafts !== 'undefined' && sbDrafts ? sbDrafts.get(id) : null; if(sd && sd.auto) s.cardBase = sbBaseOf(sd); }
   if(auto){ s.text = ''; s.markOn = TQS_MARK_DEFAULT; tqcuFromDraft(s, auto); }
   return s;
 }
@@ -121,10 +124,11 @@ function tqsStateKey(){ return sbCanon(tqsDocOf()) + (typeof tqcuActive === 'fun
 function tqsOwns(id){
   if(id == null) return false;
   const p = sbPublished ? sbPublished.get(id) : null, quick = !!(p && p.doc && teacherQsDoc(p.doc));
+  /* steps opened on it (Fix by hand, Edit): the page lets it go, also when Fix by hand has already dropped the page
+     (a song published as a chord sheet is still `quick`) */
+  if(typeof sbEditing !== 'undefined' && sbEditing.has(id)){ if(tqs && tqs.id === id) tqsDrop(); return false; }
   const auto = !quick && typeof tqcuAutoDraft === 'function' ? tqcuAutoDraft(id) : null;
   if(tqs && tqs.id === id){
-    /* steps opened on it (Fix by hand, Edit): the page lets it go */
-    if(typeof sbEditing !== 'undefined' && sbEditing.has(id)){ tqsDrop(); return false; }
     if((quick || auto) && tqs.listed && !tqsDirty() && !sbBusy && sbCanon(p.doc) !== tqs.base){ tqsDrop(); tqs = tqsSeal(tqsFromPub(id, p, auto)); }
     return true;
   }
