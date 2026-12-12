@@ -188,10 +188,10 @@ function checkTodayByDate(ctx) {
   if (!ctx) { flag('1cq cannot run — the 0b render context is unavailable'); return; }
   const run = x => vm.runInContext(x, ctx);
   const J = JSON.stringify;
-  const EXPECT_RENDERS = 30;
+  const EXPECT_RENDERS = 31;
   let renders = 0, asserts = 0;
   const STATE = ['activityDates', 'classActivities', 'activityBoard', 'activityBoardOn', 'optionalActivityIds', 'hiddenActivityIds', 'keepTodayActivityIds',
-    'retiredActivityIds', 'activityForMe', 'activityPins', 'caOpenId', 'caSwap', 'studentPeriod', 'periodOverride', 'currentUser',
+    'retiredActivityIds', 'activityForMe', 'activityPins', 'activityClears', 'caSinceRead', 'caOpenId', 'caSwap', 'studentPeriod', 'periodOverride', 'currentUser',
     'songLibraryIds', 'classSongIds', 'caTodoOpen', 'caFinishedOpen', '_resumeCardClosed', 'caTodayStr',
     // Functions stubbed for the toast, resume-card and deep-link runs (no saving, no scrolling, no sticky bar: the 0b DOM stub has none).
     'onClassActivityChange', 'stopCardAudio', 'scrollPaneTop', 'gateToast', 'resumeSongPick', 'caScrollToActivity', 'caSyncTopbar'];
@@ -233,7 +233,7 @@ function checkTodayByDate(ctx) {
     });
     ctx.__s = { board, dates, done, opt, hidden, forMe, keep, toasts, today: TODAY };
     run(`activityBoard = __s.board; activityBoardOn = true; activityDates = __s.dates; classActivities = __s.done; optionalActivityIds = __s.opt;
-      hiddenActivityIds = __s.hidden; keepTodayActivityIds = __s.keep; retiredActivityIds = {}; activityForMe = __s.forMe; activityPins = []; caOpenId = null; caSwap = null;
+      hiddenActivityIds = __s.hidden; keepTodayActivityIds = __s.keep; retiredActivityIds = {}; activityForMe = __s.forMe; activityPins = []; activityClears = {}; caOpenId = null; caSwap = null;
       studentPeriod = '4'; periodOverride = ''; currentUser = null; songLibraryIds = {}; classSongIds = {}; caTodoOpen = true; caFinishedOpen = false;
       _resumeCardClosed = false; caTodayStr = () => __s.today;
       onClassActivityChange = (id, d) => { if (d) classActivities[id] = true; else delete classActivities[id]; };
@@ -447,6 +447,16 @@ function checkTodayByDate(ctx) {
       r = render([[A, MA, D.d2, false, true, 'keep'], [B, MA, D.d7], [C, MA, D.d8, true, false, 'keep'], [Dd, MA, D.d9, true]], lang);
       want(J(r.today) === J([C, B, A, Dd]) && r.hero === B && r.todo.length === 0 && done(r, C, r.sum[C] && r.sum[C].chip) && done(r, Dd),
         `${lang} kept finished card and a lifted hero: Today ${J(r.today)}, hero ${r.hero}, fold ${J(r.todo)}; expected ${J([C, B, A, Dd])} (${C} done and kept first, hero ${B} next, optional ${A}, unkept done ${Dd} last), empty fold`);
+      /* 14. The lifted hero is drawn ONCE (Friday check, 2026-12-12). A (required, today) is cleared by the teacher for
+         this student and B (optional, today) is the only pending card left, so B is the hero. A sorts first, so B is
+         lifted above it; it must leave its own slot, not show twice (Today was [B, A, B]). caSinceRead is a finished
+         read with no last visit, so the signed-in render starts no Firestore read. */
+      setUp([[A, MA, D.d9], [B, MA, D.d9, false, true]], lang); renders++;
+      run(`currentUser = { uid: 'test-0', email: 'test0@example.com' }; activityClears = { 'test-0': { ${J(A)}: true } };
+        caSinceRead = { key: 'test-0|' + __s.today, state: 'ok', at: 0, last: null };`);
+      r = page('renderClassActivities()');
+      want(J(r.today) === J([B, A]) && r.hero === B && J(r.todayIds) === J([B, A]) && r.todo.length === 0,
+        `${lang} cleared required card and an optional hero: Today ${J(r.today)}, caTodayIds ${J(r.todayIds)}, hero ${r.hero}, fold ${J(r.todo)}; expected ${J([B, A])} (the hero once, first), hero ${B}, empty fold`);
     }
   } catch (e) {
     flag('1cq: the page threw — ' + e.message);

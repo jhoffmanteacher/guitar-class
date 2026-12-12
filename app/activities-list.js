@@ -458,6 +458,8 @@ function renderClassActivities(){
        Today keep their slots, so the hero goes in right after them (before the first card really pending). */
     const firstPending = (todayPending.find(a => !isDone(a)) || {}).id || (since && since.ids[0]) || ((restGroups[0] && restGroups[0].cards[0]) || {}).id || null;
     if(heroPick && firstPending !== heroPick.id){
+      // The hero may already be in Today, below a cleared required card of the same day: take it out so it draws once.
+      todayPending = todayPending.filter(a => a.id !== heroPick.id);
       const at = todayPending.findIndex(a => !isDone(a));
       const cut = at < 0 ? todayPending.length : at;
       todayPending = todayPending.slice(0, cut).concat([heroPick], todayPending.slice(cut));
