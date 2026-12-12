@@ -292,7 +292,7 @@ function caCardBodyBlockHtml(a, done, focus, card){
   const stepsHtml = (card || chooser) ? '' : route.map((si, pos) => caStepHtml(a, steps[si], si, si === openStepIdx, caStepDone[`${a.id}:${si}`] === true, { pos, total: route.length })).join('');
   const markLabel = done ? t('ca.completed') : t('ca.markComplete');
   return `<div class="ca-card-body">
-      ${card ? caCardBodyHtml(a) : caKeySwitchHtml(a) + caChordSwitchHtml(a) + caIntroHtml(a, focus, chooser ? 0 : openStepIdx)}
+      ${card ? caCardBodyHtml(a) : caChordSwitchHtml(a) + caKeySwitchHtml(a) + caIntroHtml(a, focus, chooser ? 0 : openStepIdx)}
       ${chooser ? caPathChooserHtml(a) : stepsHtml && focus ? caStepRowHtml(a, openStepIdx) : caPathRowHtml(a)}
       ${stepsHtml ? `<ol class="ca-steps">${stepsHtml}</ol>` : ''}
       ${chooser ? '' : caMarkRowHtml(a, done, markLabel)}
@@ -1085,8 +1085,9 @@ function caOpenLinkedCard(from, id){
    same beats, so progress is shared by both versions and a student can
    switch mid-song. The choice is a per-viewer convenience in localStorage
    (`caChordModes`, { id: 'power' | 'full' }). Until a student picks, the
-   card opens on `chordStart` ('power' on ca-34 and ca-35),
-   else Full. ONE transform, called at
+   card opens on its own `chordStart` when its data names one, else on the
+   class setting (SONGS OPEN ON, below; Full chords unless the console says
+   Power). ONE transform, called at
    the top of caHeroCardHtml, caActivityCardHtml, caCardBodyHtml and
    teacher.js's renderTeacherActivityDetail, so the two renderers can't
    disagree. checks.mjs 1d validates the map and the `_power` twins. */
@@ -1100,7 +1101,7 @@ let caChordModes = (() => {
    in power chords (the Semester 1 whole-song cards, ca-29 to ca-33 and their sheets) opts in with
      chordVersions: { full: { <power chord>: { frets, note, midi } },     // A5 -> the Am shape, named 'Am'
                       fullAlt: { <name>: { frets, note, midi } } }        // optional: a shape a note picks by name
-   and opens on Full chords (chordStart: 'power' would open it on its own power chords). In Full every chord note the
+   and opens on the class setting (SONGS OPEN ON, below; chordStart: 'power' would pin it to its own power chords). In Full every chord note the
    `full` map names becomes the full shape, keeping its beats; a note that carries `fullAs: '<name>'` becomes
    fullAlt[name] instead (Sweet Child's last E is E, the solo's E5 is Em); every power-chord NAME in a string ("Verse 1
    — D5 C5 G5", "[A5]") is renamed by the same map; and any field with a `_full` twin (title_full, caption_full_es...)
@@ -1113,10 +1114,32 @@ function caChordMap(a, mode){
   const m = mode === 'power' ? a.chordVersions.power : a.chordVersions.full;
   return m && typeof m === 'object' ? m : null;
 }
+/* SONGS OPEN ON (Jonathan, 2026-12-12: "the teacher console could have a switch to turn on which of either full and
+   power chords are default for all songs. now that we're passing the power chords unit, we can show the real chord
+   names and next year i can toggle it on to show power chords"). config/class.chordDefault: 'power' opens every card
+   with both versions on Power chords, anything else (absent: the default) on Full chords. Written only by the console's
+   Songs view (teacherSetChordDefault, teacher-songs.js, through teacherWriteConfig). A student page is handed it by
+   loadClassConfig (app/save.js) through caSetClassChordStart; the console reads its own copy of the doc
+   (teacherClassConfig). What a card opens on, in order:
+     1. this viewer's own pick (caChordModes, stored by a press) wins;
+     2. else the card's own `chordStart`, when its data names one: kept on purpose, a teaching choice made for that
+        card (ca-35 and ca-36, Jonathan 2026-10-16; ca-51, ca-59 and ca-61 by the new-playalong rule, "chordStart:
+        'power' unless every full chord is an open chord the class knows"); a built song names one only when the
+        Song builder's Opens on says Power (app/builtsongs.js);
+     3. else the class setting.
+   checks.mjs 1cc runs all three on every card that has both versions, with the setting absent, Full and Power. */
+let caClassChordStart = 'full';
+function caSetClassChordStart(v){ caClassChordStart = v === 'power' ? 'power' : 'full'; }
+function caClassChordDefault(){
+  if(IS_TEACHER_MODE && typeof teacherClassConfig !== 'undefined' && teacherClassConfig) return teacherClassConfig.chordDefault === 'power' ? 'power' : 'full';
+  return caClassChordStart;
+}
 function caChordMode(a){
   if(!caHasChordVersions(a)) return 'full';
-  const m = caChordModes[a.id] || a.chordStart;
-  return m === 'power' ? 'power' : 'full';
+  const m = caChordModes[a.id];
+  if(m === 'power' || m === 'full') return m;
+  if(a.chordStart === 'power' || a.chordStart === 'full') return a.chordStart;
+  return caClassChordDefault();
 }
 /* ── Key versions: one activity, two keys ──
    Madrecita Querida (ca-36): the record is in F, so full chords would be
@@ -1301,13 +1324,16 @@ function caSetRecordingMode(id, r){
   caOpenId = id;
   renderClassActivities();
 }
+/* THE CHORDS ROW (Jonathan, 2026-12-12): the pair is its own row, named "Chords" on every card that has it (CSS
+   .ca-chords-row, the first switch row on a practice card: caCardBodyHtml). On ca-29 it used to sit unnamed on the
+   Recording row and read as two more recordings. */
 function caChordSwitchHtml(a){
   if(!caHasChordVersions(a)) return '';
   const p = caChordMode(a) === 'power';
-  const id = escAttr(a.id);
-  return `<div class="ca-chord-switch" role="group" aria-label="${escAttr(t('ca.chordVersion'))}">`
-    + `<button type="button" class="snip-toggle${p ? '' : ' on'}" aria-pressed="${p ? 'false' : 'true'}" onclick="caSetChordMode('${id}','full')">${escHtml(t('ca.chordFull'))}</button>`
-    + `<button type="button" class="snip-toggle${p ? ' on' : ''}" aria-pressed="${p ? 'true' : 'false'}" onclick="caSetChordMode('${id}','power')">${escHtml(t('ca.chordPower'))}</button>`
+  return `<div class="ca-chord-switch ca-chords-row" role="group" aria-label="${escAttr(t('ca.chordVersion'))}">`
+    + `<span class="ca-switch-label" aria-hidden="true">${escHtml(t('ca.chordVersion'))}</span>`
+    + `<button type="button" class="snip-toggle${p ? '' : ' on'}" aria-pressed="${p ? 'false' : 'true'}" onclick="caSetChordMode(${jsonAttrArg(a.id)},'full')">${escHtml(t('ca.chordFull'))}</button>`
+    + `<button type="button" class="snip-toggle${p ? ' on' : ''}" aria-pressed="${p ? 'true' : 'false'}" onclick="caSetChordMode(${jsonAttrArg(a.id)},'power')">${escHtml(t('ca.chordPower'))}</button>`
     + `</div>`;
 }
 /* Redraw in the other version. stopCardAudio first: the tab or song that

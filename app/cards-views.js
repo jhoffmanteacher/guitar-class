@@ -37,17 +37,18 @@
                  shown, with its views; everything below reads it, so the switch offers only what that recording
                  has. A recording press keeps the stored view where the new recording has it, else the one
                  that recording opens on (caCardViewsFollowRecording). The two rows of buttons sit on one line, each with its visible name
-                 (CSS .ca-switch-label). Never with the key / chord / bass versions (1er).
+                 (CSS .ca-switch-label), under the card's Chords row (ca-29: THE CHORDS ROW, app/activities.js). Never
+                 with the key / bass versions, nor with a power map (1er).
      THE PARTS   A song can be played as more than one guitar PART (Jonathan, 2026-12-12, Just Like Heaven ca-90:
                  "a rhythm part and the lead part", "a switch to move between the two", "an advanced rhythm part as
                  well"). Each other part is a view too (CA_CARD_PART_VIEWS: `advanced`, `lead`), drawn as tab note by
                  note over the card's own sections, so a press keeps the song playing like any view. The card's own
-                 view and its Lyrics view are the RHYTHM part. The switch then has two rows on one line: "Part"
-                 (Rhythm, Advanced rhythm, Lead) and, in Rhythm only, "Show the song as" (Lyrics/Chords, Tab). The
-                 Rhythm button goes back to the rhythm view last shown on this page (caCardRhythmModes), else the one
-                 the card opens on. A part is written as played, so caView takes it from the card as written, never
-                 renamed by the Full / Power switch, and the Full / Power row is hidden while a part shows (CSS
-                 .ca-part-switch[data-part]).
+                 view and its Lyrics view are the RHYTHM part. The switch then has two rows on one line, under the
+                 card's Chords row: "Part" (Rhythm, Advanced rhythm, Lead) and, in Rhythm only, "Show the song as"
+                 (Lyrics/Chords, Tab). The Rhythm button goes back to the rhythm view last shown on this page
+                 (caCardRhythmModes), else the one the card opens on. A part is written as played, so caView takes it
+                 from the card as written, never renamed by the Full / Power switch, and the Chords row is hidden
+                 while a part shows (CSS .ca-part-switch[data-part]).
    Built songs (app/builtsongs.js) hold no tab. One with a chord sheet (song.sheet) gets
    otherViews.lyrics: its pdf in the private song-file store ('private:<id>'), read loose (sheetRead 'loose',
    pcSheetAlign in app/cards-sheet.js), one column unless the doc says two. Its own view is Chords; it opens on
@@ -146,7 +147,8 @@ function caSetCardPart(id, btn){
   caSetCardView(id, list.includes(last) && !caCardViewIsPart(last) ? last : caCardViewDefault(raw), btn);
 }
 /* The visible name before a row of buttons, on a card with both switches (RECORDINGS): "Recording" and "Show the
-   song as" tell the two rows apart. aria-hidden: the group's own aria-label says the same. Nothing on any other card.
+   song as" tell the two rows apart. aria-hidden: the group's own aria-label says the same. Nothing on any other card
+   (the Chords row names itself on every card that has it: THE CHORDS ROW, caChordSwitchHtml in app/activities.js).
    Read from the raw activity by id: `a` may be the caView copy, whose card is the view's (no chordGrid in Tab). */
 function caSwitchLabelHtml(a, key){
   const raw = a && ((window.CLASS_ACTIVITIES || []).find(x => x.id === a.id) || a);

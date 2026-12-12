@@ -67,7 +67,7 @@
    Hidden / Visible, Optional / Required, pin / unpin, set and clear a release date, Who for one student and Back to
    whole class, rename, Play Along, Keep in Today's activities, move a song to Songs and back, a student's Open through, period, games and paused,
    the class games switch, Hide all / Show all, a gate Clear, Clear all, Open everyone through N, archive a student,
-   a teacher-only song to Class activities. That is 25 of the 32 `await teacherWriteConfig(` call sites; the run counts
+   a teacher-only song to Class activities, the Songs view's Songs open on (2026-12-12). That is 26 of the 33 `await teacherWriteConfig(` call sites; the run counts
    them off the async stack and fails (on 200+ schedules, no --family) if a covered one was never called. Not driven: the one-time
    board migration (teacherMigrateActivityBoard), mic sampling (teacherSetMicSampling), the practice-minutes goal
    (teacherSetPmWeekGoal), and one student's removal (2026-11-14, teacher-remove.js: teacherRemoveSettings, cell-checked
@@ -170,6 +170,7 @@
          unticking removes it (Delete removes it too, M7; Archive keeps it)
      M17 Open through: moduleOpenThrough[uid] = N; Auto removes it
      M18 class games: gamesEnabled; a student's games: gameOverrides[uid] true/false, Default removes it
+     M29 Songs open on (the Songs view, 2026-12-12): chordDefault = 'full' / 'power', the one the screen did not show
      M19 period: periodOverrides[uid]; Auto removes it; paused[uid] = true, Active removes it
      M20 every accepted write moves configVersion on by exactly one
      M21 Hide all / Show all on unit U: every live card the screen showed in U (M4) Hidden / Visible
@@ -1163,6 +1164,8 @@ const M = {
       case 'openThrough': if (a.value === 'auto') M.delIn(doc, 'moduleOpenThrough', a.uid); else M.setIn(doc, 'moduleOpenThrough', a.uid, Number(a.value)); break;
       // M18: class games: gamesEnabled = on/off. A student's games: gameOverrides[uid] = true/false; Default removes it.
       case 'classGames': doc.gamesEnabled = !!a.on; break;
+      // M29: Songs open on: chordDefault = 'full' / 'power' (absent reads as Full).
+      case 'chordDefault': doc.chordDefault = a.v; break;
       case 'studentGames': if (a.state === 'default') M.delIn(doc, 'gameOverrides', a.uid); else M.setIn(doc, 'gameOverrides', a.uid, a.state === 'on'); break;
       // M19: a student's period: periodOverrides[uid] = 4 / 7 / CAS; Auto removes it. Paused: paused[uid] = true; Active removes it.
       case 'period': if (a.value === 'auto') M.delIn(doc, 'periodOverrides', a.uid); else M.setIn(doc, 'periodOverrides', a.uid, a.value); break;
@@ -1197,7 +1200,7 @@ const M = {
    purpose, and a gap changes neither the order nor any #N students see (#N is counted along the order). */
 const DOC_KEYS = new Set(['configVersion', 'gamesEnabled', 'gameOverrides', 'activityBoard', 'activityBoardSeeded', 'activityDates', 'hiddenActivities', 'optionalActivities',
   'archivedActivities', 'deletedActivities', 'activityPins', 'activityStudents', 'activityTitles', 'playAlongActivities', 'keepTodayActivities', 'activityNumbers', 'activityClears', 'songLibrary',
-  'classSongs', 'archived', 'paused', 'periodOverrides', 'moduleOpenThrough', 'pmWeekGoals', 'micSampling']);
+  'classSongs', 'archived', 'paused', 'periodOverrides', 'moduleOpenThrough', 'pmWeekGoals', 'micSampling', 'chordDefault']);
 function corruption(doc, gaps, dups) {
   const out = [];
   Object.keys(doc).forEach(k => { if (!DOC_KEYS.has(k)) out.push(`a key the console never writes: ${k}`); });
@@ -1239,7 +1242,7 @@ const ACTIVITY_WRITES = ['move', 'move', 'move', 'unassign', 'delete', 'archive'
   'moduleHidden', 'clear', 'keepToday'];
 const MANAGE_WRITES = ['period', 'openThrough', 'paused', 'openAll', 'studentArchived'];
 const GAMES_WRITES = ['classGames', 'studentGames'];
-const OTHER_WRITES = { clearAll: 'students', classSong: 'tsongs' };
+const OTHER_WRITES = { clearAll: 'students', classSong: 'tsongs', chordDefault: 'songs' };
 const TEACHER_ONLY_ID = 'ca-40';
 const BOARD_WRITES = new Set(['move', 'unassign', 'delete']);
 const WRITERS = {
@@ -1259,6 +1262,7 @@ const WRITERS = {
   keepToday: (c, a) => c.teacherSetActivityKeepToday(a.id, a.on),
   openThrough: (c, a) => c.teacherSetStudentOpenThrough(a.uid, a.value),
   classGames: (c, a) => c.teacherSetClassGames(a.on),
+  chordDefault: (c, a) => c.teacherSetChordDefault(a.v),
   period: (c, a) => c.teacherSetStudentPeriod(a.uid, a.value),
   studentGames: (c, a) => c.teacherSetStudentGames(a.uid, a.state),
   paused: (c, a) => c.teacherSetStudentPaused(a.uid, a.state),
@@ -1411,6 +1415,7 @@ function resolveClick(step, cfg, label, n) {
     case 'classSong': return W('classSong', { id: TEACHER_ONLY_ID, on: map('classSongs')[TEACHER_ONLY_ID] !== true });
     case 'openThrough': return W('openThrough', { uid, value: r[2] < 0.3 ? 'auto' : String(2 + Math.floor(r[3] * 11)) });
     case 'classGames': return W('classGames', { on: cfg.gamesEnabled === false });
+    case 'chordDefault': return W('chordDefault', { v: cfg.chordDefault === 'power' ? 'full' : 'power' });
     case 'period': return W('period', { uid, value: pick(['4', '7', 'CAS', 'auto'], r[2]) });
     case 'studentGames': return W('studentGames', { uid, state: pick(['default', 'on', 'off'], r[2]) });
     case 'paused': return W('paused', { uid, state: map('paused')[uid] === true ? 'active' : 'paused' });
@@ -1455,6 +1460,7 @@ function depsOf(act) {
     case 'paused': return [P('paused.' + a.uid)];
     case 'studentGames': return [P('gameOverrides.' + a.uid)];
     case 'classGames': return [P('gamesEnabled')];
+    case 'chordDefault': return [P('chordDefault')];
     default: return null;
   }
 }

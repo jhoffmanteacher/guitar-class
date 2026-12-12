@@ -2404,14 +2404,21 @@ body.rail-collapsed .rail-tools .tool-popup{
 .ca-chord-switch:has(+ .ca-bass-switch){display:inline-flex;vertical-align:middle;margin-right:var(--sp-16)}
 .ca-chord-switch.ca-bass-switch{display:inline-flex;vertical-align:middle}
 /* A card with the Recording switch AND the Chords / Tab / Lyrics switch (ca-29, CARD VIEWS, app/cards-views.js):
-   both on one line, each named ("Recording", "Show the song as"); measured one line at 1366x657, EN and ES. */
+   both on one line, each named ("Recording", "Show the song as"), under the Chords row (below). */
 .ca-switch-label{align-self:center;font-size:var(--fs-13);color:var(--text2);margin-right:var(--sp-2);white-space:nowrap}
-/* THE PARTS (app/cards-views.js, ca-90): "Part" and, in Rhythm, "Show the song as" on one line, each named. While
-   another part shows (data-part) the Full / Power row is hidden: a part is written as played. */
+/* THE CHORDS ROW (caChordSwitchHtml, Jonathan 2026-12-12): Full chords / Power chords is its own row, named "Chords",
+   on every card that has it, so it never reads as more buttons of the switch beside it (on ca-29 it sat on the
+   Recording row and read as two more recordings). After the inline rules above, which it outranks by coming later:
+   the bass switch (ca-35) and the key switch (ca-36) go to the line under it. Each row measured one line at
+   1366x657, EN and ES, on every card with the row (2026-12-12). */
+.ca-chord-switch.ca-chords-row{display:flex;margin-right:0}
+/* THE PARTS (app/cards-views.js, ca-90): "Part" and, in Rhythm, "Show the song as" on one line, each named, under the
+   Chords row. While another part shows (data-part) the Chords row is hidden: a part is written as played. The hiding
+   rule outranks the Chords row's display:flex above by specificity (0,7,0 against 0,2,0), not by order. */
 .ca-part-switch{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--sp-16);row-gap:var(--sp-6);margin:0 0 var(--sp-10)}
 .ca-part-row{display:flex;flex-wrap:wrap;gap:var(--sp-6)}
 .pc:has(> .ca-part-switch[data-part]) > .ca-chord-switch:not(.ca-key-switch):not(.ca-bass-switch):not(.ca-view-switch){display:none}
-@media print{.ca-part-switch,.ca-chord-switch,.ca-key-switch + .ca-chord-switch,.ca-chord-switch:has(+ .ca-bass-switch),.ca-chord-switch.ca-bass-switch{display:none}}
+@media print{.ca-part-switch,.ca-chord-switch,.ca-key-switch + .ca-chord-switch,.ca-chord-switch:has(+ .ca-bass-switch),.ca-chord-switch.ca-bass-switch,.ca-chord-switch.ca-chords-row{display:none}}
 /* The TAB board never scrolls sideways: it fills the card and a long phrase
    wraps into stacked systems (renderTabBlock, TAB_MAX_COLS). --tab-cell-h is
    the string-row height; the staff box reads it too, so one override resizes

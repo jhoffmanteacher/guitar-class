@@ -577,7 +577,9 @@ function renderTeacherActivityDetail(id){
   if(!raw){ host.innerHTML=`${back}<div class="t-loading">Could not find that activity — it may have been renamed or removed.</div>`; return; }
   /* The Full chords / Power chords switch (chordVersions — caView in app.js):
      the preview draws the version the switch shows, through the same
-     transform the student card uses, so the two can't disagree. */
+     transform the student card uses, so the two can't disagree. Until the
+     teacher presses it, that is what a student opens on (the class's Songs
+     open on, read from teacherClassConfig: SONGS OPEN ON, app/activities.js). */
   const a=typeof caView==='function'?caView(raw):raw;
   // A check has no steps — its detail page is a results grid, see below.
   if(a.kind==='check') return renderTeacherCheckDetail(a, back, host);
@@ -664,7 +666,7 @@ function renderTeacherActivityDetail(id){
   })();
   const preview=info.join('')
     +(a.intro?`<div class="coach-tip" style="margin:0 2px 16px">${escHtml(a.intro)}</div>`:'')
-    +(isCard||isQuick?'':(typeof caKeySwitchHtml==='function'?caKeySwitchHtml(a):'')+(typeof caChordSwitchHtml==='function'?caChordSwitchHtml(a):''))
+    +(isCard||isQuick?'':(typeof caChordSwitchHtml==='function'?caChordSwitchHtml(a):'')+(typeof caKeySwitchHtml==='function'?caKeySwitchHtml(a):''))
     +(isCard ? caCardBodyHtml(a,{preview:true})
       : isQuick ? qsViewHtml(a)
       : (a.view==='focus' && taFocusPreviewOn[a.id]) ? focusPreviewHtml()

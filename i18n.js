@@ -743,7 +743,8 @@
     'ca.sheetMismatch':        { en: 'The sheet has {sheet} chord names and the card plays {card} chord changes (first difference: chord {at}). The dot stays off until they match.',
                                  es: 'La hoja tiene {sheet} acordes y la tarjeta toca {card} cambios de acorde (primera diferencia: acorde {at}). El punto no aparece hasta que coincidan.' },
     'ca.cardHelp':             { en: 'More practice help', es: 'Más ayuda para practicar' },
-    'ca.chordVersion':         { en: 'Chord version', es: 'Versión de los acordes' },
+    // The Chords row's name, on screen and as its group's label (THE CHORDS ROW, app/activities.js; Jonathan, 2026-12-12).
+    'ca.chordVersion':         { en: 'Chords', es: 'Acordes' },
     'ca.chordFull':            { en: 'Full chords', es: 'Acordes completos' },
     'ca.chordPower':           { en: 'Power chords', es: 'Acordes de potencia' },
     'ca.bassVersion':          { en: 'Bass notes', es: 'Notas de bajo' },

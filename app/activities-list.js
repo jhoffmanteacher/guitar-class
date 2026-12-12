@@ -106,6 +106,7 @@ function classConfigSignature(){
     retiredActivityIds, activityClears, optionalActivityIds, playAlongActivityIds, keepTodayActivityIds, activityPins, activityTitles,
     activityNumbers, periodOverride, moduleOpenThrough,
     songLibraryIds, classSongIds,   // a Move to Songs / Move to Class activities changes which cards show
+    caClassChordStart,   // the console's Songs open on: what a card with both chord versions opens on (SONGS OPEN ON, app/activities.js)
     gamesAccessOn]);   // the free-play hero's Games button follows it
 }
 /* The local day this page last brought In-Class Activities and the search

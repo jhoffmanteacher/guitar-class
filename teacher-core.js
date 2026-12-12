@@ -365,7 +365,9 @@ function teacherShellClick(e){
   if(periodFilter){ teacherSetPeriodFilter(periodFilter.dataset.period); return; }
   const period=e.target.closest('[data-set-period]');
   if(period){ teacherSetStudentPeriod(period.dataset.uid, period.dataset.value); return; }
-  // The Songs view's sort buttons (teacher-songs.js).
+  // The Songs view's Songs open on switch and its sort buttons (teacher-songs.js).
+  const chordDefault=e.target.closest('[data-set-chord-default]');
+  if(chordDefault){ teacherSetChordDefault(chordDefault.dataset.state); return; }
   const songsSort=e.target.closest('[data-tsongs-sort]');
   if(songsSort){ teacherSongsSetSort(songsSort.dataset.tsongsSort); return; }
   const actHidden=e.target.closest('[data-set-activity-hidden]');

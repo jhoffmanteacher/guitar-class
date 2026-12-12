@@ -65,7 +65,9 @@
                           section's bars (a line with text '' is bars with no words). Shown over its row of the
                           chord grid, the same in English and Spanish, escaped where drawn
      level      { versions: 'full' | 'power' | 'both', start?: 'full' | 'power' } — Full chords only, Power
-                chords only, or both with the switch (start = which one it opens on; needed with 'both')
+                chords only, or both with the switch (start: needed with 'both'; 'power' pins the card to Power
+                chords, 'full' leaves it on the class's Songs open on, Full unless the console says Power: SONGS
+                OPEN ON, app/activities.js)
      capo       optional 1-9 (Sailor Song: capo 4 with G shapes): the fret the capo goes on.
                 The chords are then named and shaped AS PLAYED with the capo (C, Em, G), checked as written; the
                 directions line starts "Put a capo on fret N and" (one sentence, verb first) and a tapped chord sounds N half steps higher, as the
@@ -428,7 +430,7 @@ function builtSongExpand(id, doc){
     const power = {};
     used.forEach(n => { power[n] = bsNoteOf(n, s.chords[n].power, undefined, bsChordName(n).q === '5' ? n : bsPowerName(n), capo); delete power[n].beats; });
     act.chordVersions = { power };
-    act.chordStart = lv.start;
+    if(lv.start === 'power') act.chordStart = 'power';   // else the class setting decides (SONGS OPEN ON, app/activities.js): Full by default, as before
     act.intro_power = bsIntro(powerNames, 'en', capo); act.intro_power_es = bsIntro(powerNames, 'es', capo);
   }
   /* THE LYRICS VIEW (song.sheet): the card's sections, drawn as the teacher's pdf, read loose (CARD VIEWS,

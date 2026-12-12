@@ -107,7 +107,9 @@
    `intro_power`, each with its `_power_es`) is shown instead of the base
    field. Same steps, checks, ticks and beats either way — caView in app.js.
    `chordStart: 'power'` opens the card on Power chords until the student
-   picks; without it the card opens on Full chords.
+   picks; without it the card opens on the class setting (SONGS OPEN ON
+   beside caView, app/activities.js: the console's Songs view, Full chords
+   unless it says Power).
    checks.mjs 1d checks the shapes and the `_power` / `_power_es` pairs.
 
    OPTIONAL — `optional: true` (optional; the only value). The card starts
@@ -6408,7 +6410,7 @@ window.CLASS_ACTIVITIES = [
     songLang: 'es',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
     added: '2026-10-20',    // the Songs page's "Date added" — see LIBRARY above
     optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
-    chordVersions: {    // no chordStart: opens on Full chords (Jonathan, 2026-12-11: "we should name full chords") — see CHORD VERSIONS above
+    chordVersions: {    // no chordStart: opens on the class setting, Full chords by default (Jonathan, 2026-12-11: "we should name full chords") — see CHORD VERSIONS above
       power: {
         Em: { frets: [['G', 9], ['D', 9], ['A', 7]], note: 'E5', midi: [64, 59, 52] },
         Am: { frets: [['D', 7], ['A', 7], ['E', 5]], note: 'A5', midi: [57, 52, 45] },
@@ -8307,8 +8309,8 @@ window.CLASS_ACTIVITIES = [
      is two bars (the chart names it once). A verse starts on its E, the bar of the first sung word. The track has no
      melody and no singing. It OPENS ON THE LYRICS VIEW (Jonathan, 2026-12-07: "lyrics over chords ... default the
      play along to that version"): his chart as is, the dot on the chord being played; the sheet's 164 chord names
-     are the card's 164 chord changes (checks.mjs 1er). Opens on Full chords (the sheet names them); the Power switch
-     stays. Full chords: frets 0-3; power chords: frets 5-10. */
+     are the card's 164 chord changes (checks.mjs 1er). Opens on Full chords by default (the sheet names them; the class
+     setting, CHORD VERSIONS above); the Power switch stays. Full chords: frets 0-3; power chords: frets 5-10. */
   {
     id:    'ca-60',
     view:  'card',    // one screen: Play song + tab + checks — see CARD above
@@ -8316,7 +8318,7 @@ window.CLASS_ACTIVITIES = [
     songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
     added: '2026-12-01',    // the Songs page's "Date added" — see LIBRARY above
     optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
-    chordVersions: {    // no chordStart: opens on Full chords, the names on the lyric sheet — see CHORD VERSIONS above
+    chordVersions: {    // no chordStart: opens on the class setting, Full chords by default, the names on the lyric sheet — see CHORD VERSIONS above
       power: {
         'Am': { frets: [['D', 7], ['A', 7], ['E', 5]], note: 'A5', midi: [57, 52, 45] },
         'C': { frets: [['D', 10], ['A', 10], ['E', 8]], note: 'C5', midi: [60, 55, 48] },
@@ -8835,7 +8837,7 @@ window.CLASS_ACTIVITIES = [
     songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
     added: '2026-12-02',    // the Songs page's "Date added" — see LIBRARY above
     optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
-    chordVersions: {   // no chordStart: opens on Full chords (Jonathan, 2026-12-07) — see CHORD VERSIONS above
+    chordVersions: {   // no chordStart: opens on the class setting, Full chords by default (Jonathan, 2026-12-07) — see CHORD VERSIONS above
       power: {
         'C': { frets: [['G', 5], ['D', 5], ['A', 3]], note: 'C5', midi: [60, 55, 48] },
         'G': { frets: [['D', 5], ['A', 5], ['E', 3]], note: 'G5', midi: [55, 50, 43] },
@@ -10316,8 +10318,8 @@ window.CLASS_ACTIVITIES = [
      cielito lindo, vienen bajando, / un par de ojitos negros, cielito lindo, de contrabando"); chorus G G C C
      D7 D7 G G, G G D7 D7 D7 D7 G G ("Ay, ay, ay, ay, canta y no llores, / porque cantando se alegran, cielito
      lindo, los corazones"). Simplified: the G7 some charts put in chorus bar 2 is played as G. The track has no
-     melody and no singing, so the sections are laps of the chord chart. Opens on Full chords (no `chordStart`:
-     the unit teaches open chords); the Power chords switch uses ca-36's shapes. Full chords: frets 0-3; power
+     melody and no singing, so the sections are laps of the chord chart. Opens on Full chords by default (no `chordStart`:
+     the unit teaches open chords; the class setting decides, CHORD VERSIONS above); the Power chords switch uses ca-36's shapes. Full chords: frets 0-3; power
      chords: frets 3-7. */
   {
     id:    'ca-76',
@@ -10328,7 +10330,7 @@ window.CLASS_ACTIVITIES = [
     songLang: 'es',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
     added: '2026-12-03',    // the Songs page's "Date added" — see LIBRARY above
     optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
-    chordVersions: {   // no chordStart: opens on Full chords (the open chords) until the student picks — see CHORD VERSIONS above
+    chordVersions: {   // no chordStart: opens on the class setting, Full chords by default (the open chords) until the student picks — see CHORD VERSIONS above
       power: {
         G:  { frets: [['D', 5], ['A', 5], ['E', 3]], note: 'G5', midi: [55, 50, 43] },
         C:  { frets: [['G', 5], ['D', 5], ['A', 3]], note: 'C5', midi: [60, 55, 48] },
@@ -10474,7 +10476,7 @@ window.CLASS_ACTIVITIES = [
      power chords are his file's `power` shapes (G5 on the low E string, E5, C5 and D5 on the A string).
      OPENS ON FULL CHORDS, on purpose: his file says `start: 'power'` (the built song opens on Power chords), but Unit 4
      teaches open chords, so this class card has no chordStart (CHORD VERSIONS above: without it the card opens on
-     Full chords) and the Power chords switch stays one press away.
+     the class setting, Full chords by default) and the Power chords switch stays one press away.
      THE LYRICS VIEW (Jonathan, 2026-12-07: "make the typical lyrics over chords play along and default the play along
      to that version"; and "Behind sign-in" for the sheet): his chords-over-lyrics chart (the Song builder's pdf, two
      columns), PRIVATE like the record: 'private:ben-e-king-stand-by-me-lyrics-sheet', on SONG_FILES under an id of its
@@ -10494,7 +10496,7 @@ window.CLASS_ACTIVITIES = [
     songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
     added: '2026-12-03',    // the Songs page's "Date added" — see LIBRARY above
     optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
-    chordVersions: {    // no chordStart: opens on Full chords (Unit 4 teaches open chords; his file starts on power) — see CHORD VERSIONS above
+    chordVersions: {    // no chordStart: opens on the class setting, Full chords by default (Unit 4 teaches open chords; his file starts on power) — see CHORD VERSIONS above
       power: {
         'G': { frets: [['D', 5], ['A', 5], ['E', 3]], note: 'G5', midi: [55, 50, 43] },
         'Em': { frets: [['G', 9], ['D', 9], ['A', 7]], note: 'E5', midi: [64, 59, 52] },
@@ -10662,8 +10664,8 @@ window.CLASS_ACTIVITIES = [
      D. The record and his chart agree on every section's length (intro 4 bars, verses 16, choruses 8, solo 16, outro
      8). Same-chord bars in a row are one note of their beats added up (the grid draws each chord once anyway).
      Full chords: open D, A and G; power chords: D5 and A5 on the A and low E strings, G5 on the low E string (ca-61's).
-     OPENS ON FULL CHORDS: Unit 4 teaches open chords, so no chordStart (CHORD VERSIONS above); the Power chords switch
-     stays one press away. No lyrics and no lyric sheet: the song is not public domain. */
+     OPENS ON FULL CHORDS by default: Unit 4 teaches open chords, so no chordStart (CHORD VERSIONS above: the class
+     setting decides); the Power chords switch stays one press away. No lyrics and no lyric sheet: the song is not public domain. */
   {
     id:    'ca-78',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
@@ -10673,7 +10675,7 @@ window.CLASS_ACTIVITIES = [
     songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
     added: '2026-12-03',    // the Songs page's "Date added" — see LIBRARY above
     optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
-    chordVersions: {    // no chordStart: opens on Full chords (Unit 4 teaches open chords) — see CHORD VERSIONS above
+    chordVersions: {    // no chordStart: opens on the class setting, Full chords by default (Unit 4 teaches open chords) — see CHORD VERSIONS above
       power: {
         'D': { frets: [['G', 7], ['D', 7], ['A', 5]], note: 'D5', midi: [62, 57, 50] },
         'A': { frets: [['D', 7], ['A', 7], ['E', 5]], note: 'A5', midi: [57, 52, 45] },
@@ -10874,8 +10876,8 @@ window.CLASS_ACTIVITIES = [
      Same-chord beats in a row are one note of their beats added up (the grid draws each chord once anyway). Full chords:
      open A, D, G, E; the power chords (A5 E5, D5 A5, G5 E3, E5 A7) are the typer's smallest hand move
      (tools/new-playalong.mjs).
-     OPENS ON FULL CHORDS: no chordStart (CHORD VERSIONS above: without it the card opens on Full chords); the Power
-     chords switch stays one press away.
+     OPENS ON FULL CHORDS by default: no chordStart (CHORD VERSIONS above: without it the card opens on the class
+     setting, Full chords by default); the Power chords switch stays one press away.
      THE LYRICS VIEW (Jonathan, 2026-12-07, the same as ca-77): his chords-over-lyrics chart, PRIVATE like the record:
      'private:ac-dc-highway-to-hell-lyrics-sheet', on SONG_FILES, uploaded by him in Manage → Song files. His pdf was a
      picture (no text, so nothing to follow), so the lead retyped it as a text pdf in the Song builder sheet look
@@ -10896,7 +10898,7 @@ window.CLASS_ACTIVITIES = [
     songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
     added: '2026-12-03',    // the Songs page's "Date added" — see LIBRARY above
     optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
-    chordVersions: {    // no chordStart: opens on Full chords (Unit 4 teaches open chords) — see CHORD VERSIONS above
+    chordVersions: {    // no chordStart: opens on the class setting, Full chords by default (Unit 4 teaches open chords) — see CHORD VERSIONS above
       power: {
         'A': { frets: [['D', 7], ['A', 7], ['E', 5]], note: 'A5', midi: [57, 52, 45] },
         'D': { frets: [['G', 7], ['D', 7], ['A', 5]], note: 'D5', midi: [62, 57, 50] },
@@ -11910,7 +11912,7 @@ window.CLASS_ACTIVITIES = [
     songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
     added: '2026-12-08',    // the Songs page's "Date added" — see LIBRARY above
     optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
-    chordVersions: {    // no chordStart: opens on Full chords (Unit 4 teaches open chords) — see CHORD VERSIONS above
+    chordVersions: {    // no chordStart: opens on the class setting, Full chords by default (Unit 4 teaches open chords) — see CHORD VERSIONS above
       power: {
         'Em': { frets: [['G', 9], ['D', 9], ['A', 7]], note: 'E5', midi: [64, 59, 52] },
         'Am': { frets: [['D', 7], ['A', 7], ['E', 5]], note: 'A5', midi: [57, 52, 45] },
@@ -12127,7 +12129,7 @@ window.CLASS_ACTIVITIES = [
      third line is "Dm | Am Am Em G". The sung pickup before bar 1 ("Ain't no sunshine when she's") plays after the
      count-in on a start from the top (pickupBeats / pickupAt on the track, A SUNG PICKUP in app/cards.js). His chart has two more
      "Anytime she goes away" lines than the record: the record plays three after verse 3, then stops on Am at bar 38 and
-     lets it ring. Opens on Full chords; a Lyrics view of his chart retyped so the dot follows
+     lets it ring. Opens on Full chords by default (the class setting); a Lyrics view of his chart retyped so the dot follows
      (private sheet bill-withers-aint-no-sunshine-lyrics-sheet). Full chords: open shapes; power chords: frets 3-9. */
   {
     id:    'ca-89',
@@ -12138,7 +12140,7 @@ window.CLASS_ACTIVITIES = [
     songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
     added: '2026-12-10',    // the Songs page's "Date added" — see LIBRARY above
     optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
-    chordVersions: {    // no chordStart: opens on Full chords (Unit 4 teaches open chords) — see CHORD VERSIONS above
+    chordVersions: {    // no chordStart: opens on the class setting, Full chords by default (Unit 4 teaches open chords) — see CHORD VERSIONS above
       power: {
         'Em': { frets: [['G', 9], ['D', 9], ['A', 7]], note: 'E5', midi: [64, 59, 52] },
         'G': { frets: [['D', 5], ['A', 5], ['E', 3]], note: 'G5', midi: [55, 50, 43] },
@@ -14214,8 +14216,8 @@ window.CLASS_ACTIVITIES = [
 /* FULL CHORDS ON THE POWER-CHORD SONG CARDS (Jonathan, 2026-12-11: "we should name full chords and not power chords";
    "can we add a switch to the existing activities for full chords now?" — Semester 2 starts on open chords). Each card
    below is written in power chords and keeps its data; `chordVersions.full` gives it the Full chords / Power chords
-   switch the other way round (FULL CHORDS beside caView, app/activities.js). It opens on Full chords; Power chords is
-   the card as it was. Same ids, checks, tick keys, sections and beats in both.
+   switch the other way round (FULL CHORDS beside caView, app/activities.js). It opens on the class setting (SONGS OPEN
+   ON, app/activities.js), Full chords by default; Power chords is the card as it was. Same ids, checks, tick keys, sections and beats in both.
    The full chords are the song's own (song-facts): Watchtower Am G F (F is the small F, xx3211, as on ca-62), "the cure"
    Am C F Dm G, Luna F Am, Sweet Child D C G, A in the chorus, Em in the solos and outro, and E on its last chord (the
    record's last bars, bars 178-183, sound G#, not G: a per-bar chroma read, 2026-12-11), and Seven Nation Army

@@ -13,6 +13,7 @@ import vm from 'node:vm';
 import { CHORD_GRID_CARDS } from '../checks.mjs';
 import { ROOT, ok, err, head, TALLY, loadConstObject, stripJsComments, jsFunctionBody } from './lib.mjs';
 import { loadI18nTable } from './i18n.mjs';
+import { FIXTURES as BUILT_FIXTURES } from '../built-songs-fixtures.mjs';
 
 /* 1cc. RECORDING VERSIONS (Jonathan, 2026-10-30 — ca-26, ca-29, ca-40; caView
    in app.js). A card can play another RECORDING of its song: the Jimi
@@ -70,9 +71,12 @@ function checkRecordingVersions(ctx) {
   // strum: the Neil versions of ca-29 and ca-40 draw a strum on every eighth, each with its chord name (16 x 8 sections); titled: ca-40's Neil version has its own title and intro
   // named: the cards whose recording switch sits beside a Chords / Tab / Lyrics switch and carries its name (2026-11-18)
   const EXPECT = { cards: 3, groups: 1, start: 'jimi', strum: { 'ca-29': 128, 'ca-40': 128 }, titled: ['ca-40'], named: ['ca-29'],
-                   fullOpen: ['ca-30', 'ca-31', 'ca-32', 'ca-33', 'ca-38', 'ca-39', 'ca-44', 'ca-45', 'ca-54', 'ca-58'],   // open on Full chords with nothing stored (ca-29: per recording)
+                   // SONGS OPEN ON (2026-12-12): the cards with both chord versions that open on the class setting (Full unless it says Power) ...
+                   follow: ['ca-29', 'ca-30', 'ca-31', 'ca-32', 'ca-33', 'ca-38', 'ca-39', 'ca-44', 'ca-45', 'ca-54', 'ca-58', 'ca-60', 'ca-62', 'ca-76', 'ca-77', 'ca-78', 'ca-79', 'ca-88', 'ca-89', 'ca-90'],   // ca-90 (Just Like Heaven, 81341b91): written in full chords, no chordStart ("opening on Full chords"), so it follows
+                   // ... and the ones whose own chordStart keeps them where they are, whatever the setting.
+                   own: { 'ca-35': 'power', 'ca-36': 'power', 'ca-51': 'power', 'ca-59': 'power', 'ca-61': 'power' },
                    lap: 'A5 A5 A5 A5 G5 G5 G5 F5 F5 F5 F5 F5 F5 G5 G5 G5' };   // the bass's chord on each of a lap's 16 eighths (A 1 + 2 + · G 3 + 4 · F + after 4 ... · G + after 3 in bar 2)
-  let bad = 0, n = 0, rendered = 0, strumRenders = 0, strumNames = 0, readbacks = 0, consoleReads = 0, named = 0, fullOpen = 0;
+  let bad = 0, n = 0, rendered = 0, strumRenders = 0, strumNames = 0, readbacks = 0, consoleReads = 0, named = 0, opens = 0, openCards = 0, builtOpens = 0, consoleOpens = 0;
   const flag = m => { err(m); TALLY.problems++; bad++; };
   let appSrc = '', TRACKS = {}, activities = [];
   try { appSrc = siteSource('app.js', ROOT); TRACKS = loadConstObject(appSrc, 'SNIPPET_TRACKS'); }
@@ -250,23 +254,93 @@ function checkRecordingVersions(ctx) {
         if (/data-guitar="1"/.test(html) !== hasFull) flag(w + ': the Guitar switch is ' + (hasFull ? 'missing' : 'offered') + ' but ' + exp.track + (hasFull ? ' has' : ' has no') + ' full mix');
       }
     }
-    /* OPENS ON FULL CHORDS (e5be2a31 and d374b4f8, 2026-12-11): with nothing stored, each of these cards opens on Full
-       chords and plays no power chord. ca-29 is read per recording above; this pins the rest, ca-39 (its own chords are
-       the full ones, a Power map over them) included. Every card with chordVersions.full must be listed. */
-    for (const id of EXPECT.fullOpen) {
-      const a = acts.find(x => x && x.id === id);
-      if (!a) { flag(id + ': not found — 1cc pins it to open on Full chords'); continue; }
-      let got;
-      try { got = vm.runInContext('(function(){ const a = CLASS_ACTIVITIES.find(x => x.id === ' + J(id) + '); const had = caChordModes[a.id]; delete caChordModes[a.id]; try { const v = caView(a); return { mode: caChordMode(a), notes: v.card.sections.flatMap(s => s.notes).filter(n => !n.rest).map(n => n.note) }; } finally { if (had !== undefined) caChordModes[a.id] = had; } })()', ctx); }
-      catch (e) { flag(id + ' [nothing stored]: rendering threw ' + e.message); continue; }
-      fullOpen++;
-      const fives = got.notes.filter(nm => /^[A-G][#b]?5$/.test(nm));
-      if (got.mode !== 'full') flag(id + ' [nothing stored]: opens on ' + got.mode + ' chords, expected Full (chordStart ' + J(a.chordStart) + ')');
-      if (!got.notes.length) flag(id + ' [nothing stored]: no notes in its view');
-      if (fives.length) flag(id + ' [nothing stored]: plays ' + fives.length + ' power chords (' + [...new Set(fives)].join(' ') + ') — it must open on Full chords');
+    /* SONGS OPEN ON (Jonathan, 2026-12-12: "a switch to turn on which of either full and power chords are default for all
+       songs"; caChordMode in app/activities.js, the console's Songs view). With nothing stored for a card, a card with
+       both chord versions opens on the class setting (config/class.chordDefault, handed to a student page by
+       caSetClassChordStart; the console reads teacherClassConfig): 'power' opens it on Power chords, absent, 'full' or
+       anything else on Full. A card whose own data names chordStart keeps it; a stored pick wins over both. RUN on
+       every such card, with the setting absent, 'full', 'power' and junk, and with a pick stored over 'power': the mode,
+       and the notes as caView draws them (none of the names that mode's map renames left: no power chord in Full on a
+       card written in power chords, no full chord in Power on a card written in full chords; the same count). The same
+       on a built song of each start (a Song builder start of 'full' follows the setting, 'power' keeps it: app/builtsongs.js)
+       and in a console page (IS_TEACHER_MODE: the setting read from teacherClassConfig). THE DEFAULT is pinned twice: a
+       page that has read no setting opens every card that follows it on Full (caClassChordStart's first value), and the
+       console's Songs open on shows Full pressed on a doc without the field (teacherSongsChordHtml, run). Pinned: the
+       cards that follow the setting and the ones that keep their own start (EXPECT.follow / EXPECT.own). It was OPENS
+       ON FULL CHORDS (e5be2a31 and d374b4f8, 2026-12-11): the ten whole-song cards and ca-39 open on Full chords with
+       nothing stored, still true with the setting absent. */
+    {
+      const ABSENT = '(absent)';
+      const both = vm.runInContext('(window.CLASS_ACTIVITIES || []).filter(a => caHasChordVersions(a)).map(a => a.id)', ctx);
+      const pinned = EXPECT.follow.concat(Object.keys(EXPECT.own)).sort();
+      if (J([...both].sort()) !== J(pinned)) flag('Songs open on: the cards with both chord versions are ' + J([...both].sort()) + ', pinned ' + J(pinned) + ' — put a new card in 1cc\'s follow list (it opens on the class setting) or its own list (its chordStart keeps it), on purpose');
+      for (const id of EXPECT.follow) { const a = acts.find(x => x && x.id === id); if (a && 'chordStart' in a) flag(id + ': pinned to follow Songs open on, but its data names chordStart ' + J(a.chordStart) + ' (which wins over the class setting)'); }
+      for (const [id, st] of Object.entries(EXPECT.own)) { const a = acts.find(x => x && x.id === id); if (a && a.chordStart !== st) flag(id + ': pinned to keep chordStart ' + J(st) + ', its data says ' + J(a && a.chordStart)); }
+      const first = vm.runInContext('caClassChordStart', ctx);
+      if (first !== 'full') flag('Songs open on: a page that has read no setting holds ' + J(first) + ' — the default is Full chords (Jonathan, 2026-12-12: "now that we\'re passing the power chords unit, we can show the real chord names"); change it only on purpose');
+      /* One card under one setting: the mode, and the chord notes caView draws (the names the mode's map renames: none
+         left; a single note of a tab, ca-35's requinto, is not a chord and keeps its name). */
+      const probe = (c, setting, pick, ids, built) => vm.runInContext('(function(){ const was = caClassChordStart; caSetClassChordStart(' + (setting === ABSENT ? 'undefined' : J(setting)) + ');'
+        + ' try { return ' + J(ids) + '.map(id => { const a = ' + (built ? 'window.__ccBuilt[id]' : '(window.CLASS_ACTIVITIES || []).find(x => x.id === id)') + '; const had = caChordModes[id]; ' + (pick ? 'caChordModes[id] = ' + J(pick) : 'delete caChordModes[id]') + ';'
+        + ' try { const m = caChordMode(a), map = caChordMap(a, m) || {}, v = caView(a), notes = n => n.card.sections.flatMap(s => s.notes).filter(t => !t.rest && Array.isArray(t.frets)).map(t => t.note);'
+        + ' const got = notes(v); return { id, mode: m, n: got.length, n0: notes(a).length, left: got.filter(t => Object.prototype.hasOwnProperty.call(map, t)) }; }'
+        + ' finally { if (had === undefined) delete caChordModes[id]; else caChordModes[id] = had; } }); } finally { caClassChordStart = was; } })()', c);
+      const judge = (where, r, setting, pick, ownStart) => {
+        const want = pick || ownStart || (setting === 'power' ? 'power' : 'full');
+        if (r.mode !== want) flag(where + ': opens on ' + r.mode + ' chords, expected ' + want + (pick ? ' (the stored pick)' : ownStart ? ' (its own chordStart)' : ' (the class setting ' + setting + ')'));
+        if (!r.n || r.n !== r.n0) flag(where + ': caView draws ' + r.n + ' notes, the card has ' + r.n0);
+        if (r.left.length) flag(where + ': ' + r.left.length + ' notes still named ' + [...new Set(r.left)].join(' ') + ' in ' + r.mode + ' chords — the view did not rename them');
+      };
+      const SETTINGS = [ABSENT, 'full', 'power', 'junk'];
+      for (const setting of SETTINGS) {
+        let rs;
+        try { rs = probe(ctx, setting, null, both); } catch (e) { flag('Songs open on [' + setting + ']: rendering threw ' + e.message); continue; }
+        for (const r of rs) { opens++; judge(r.id + ' [setting ' + setting + ', nothing stored]', r, setting, null, EXPECT.own[r.id] || null); }
+      }
+      for (const pick of ['full', 'power']) {
+        let rs;
+        try { rs = probe(ctx, pick === 'full' ? 'power' : 'full', pick, both); } catch (e) { flag('Songs open on [pick ' + pick + ']: rendering threw ' + e.message); continue; }
+        for (const r of rs) { opens++; judge(r.id + ' [' + pick + ' picked]', r, pick === 'full' ? 'power' : 'full', pick, null); }
+      }
+      openCards = both.length;
+      /* A built song of each start (the made-up fixtures; app/builtsongs.js): 'full' follows the setting, 'power' keeps Power. */
+      try {
+        const bs = Object.values(BUILT_FIXTURES).filter(f => f.doc.song.level && f.doc.song.level.versions === 'both');
+        const starts = new Set(bs.map(f => f.doc.song.level.start));
+        if (!starts.has('full') || !starts.has('power')) flag('Songs open on: the built-song fixtures no longer hold a both-versions song of each start (full and power) — 1cc cannot check app/builtsongs.js');
+        vm.runInContext('window.__ccBuilt = {}', ctx);
+        for (const f of bs) vm.runInContext('window.__ccBuilt[' + J(f.id) + '] = builtSongExpand(' + J(f.id) + ', ' + J(f.doc) + ').activity', ctx);
+        try {
+          for (const setting of SETTINGS) for (const r of probe(ctx, setting, null, bs.map(f => f.id), true)) {
+            const f = bs.find(x => x.id === r.id);
+            builtOpens++;
+            judge('built song ' + r.id + ' (Song builder opens on ' + f.doc.song.level.start + ') [setting ' + setting + ']', r, setting, null, f.doc.song.level.start === 'power' ? 'power' : null);
+          }
+        } finally { vm.runInContext('delete window.__ccBuilt', ctx); }
+      } catch (e) { flag('Songs open on: the built songs could not be checked — ' + e.message); }
+      /* A console page (IS_TEACHER_MODE): caChordMode reads the console's own teacherClassConfig, and the Songs view's
+         switch (teacherSongsChordHtml, lifted out of teacher.js and run) shows the setting, Full on a doc without it. */
+      try {
+        const T = appPage(ROOT, { search: '?teacher' });
+        if (T.run('IS_TEACHER_MODE') !== true) flag('Songs open on: the console page did not start in teacher mode (sim-app-page opts.search)');
+        const tsrc = siteSource('teacher.js', ROOT);
+        const lift = nm => { const m = new RegExp('function\\s+' + nm + '\\s*\\(').exec(tsrc), b = jsFunctionBody(tsrc, nm); return m && b ? tsrc.slice(m.index, tsrc.indexOf('{', m.index)) + b : null; };
+        const lifted = ['teacherActivityRenamed', 'teacherActivityTitle', 'teacherSongsChordHtml'].map(lift);
+        if (lifted.some(x => !x)) flag('teacher.js: teacherSongsChordHtml / teacherActivityTitle not found — 1cc cannot run the Songs open on switch (renamed? update this check with it)');
+        else {
+          vm.runInContext(lifted.join('\n'), T.ctx);
+          for (const [doc, want] of [[{}, 'full'], [{ chordDefault: 'full' }, 'full'], [{ chordDefault: 'power' }, 'power'], [{ chordDefault: 'junk' }, 'full']]) {
+            T.run('globalThis.teacherClassConfig = ' + J(doc));
+            const h = String(T.run('teacherSongsChordHtml(teacherClassConfig)'));
+            const pressed = [...h.matchAll(/data-state="(full|power)" aria-pressed="true"/g)].map(m => m[1]);
+            if (J(pressed) !== J([want])) flag('the console\'s Songs open on, config/class ' + J(doc) + ': pressed ' + J(pressed) + ', expected ' + J([want]));
+            const named = [...h.matchAll(/(\d+) songs always open on power chords|One song always opens on power chords/g)];
+            if (named.length !== 1 || (named[0][1] ? +named[0][1] : 1) !== Object.keys(EXPECT.own).length) flag('the console\'s Songs open on note does not name the ' + Object.keys(EXPECT.own).length + ' songs that keep their own power chords');
+            for (const r of probe(T.ctx, ABSENT, null, both)) { consoleOpens++; judge(r.id + ' [console, config/class ' + J(doc) + ']', r, want, null, EXPECT.own[r.id] || null); }
+          }
+        }
+      } catch (e) { flag('Songs open on: the console page could not be checked — ' + e.message); }
     }
-    const unlisted = acts.filter(x => x && x.chordVersions && x.chordVersions.full && !EXPECT.fullOpen.includes(x.id) && x.id !== 'ca-29').map(x => x.id);
-    if (unlisted.length) flag(unlisted.join(', ') + ': chordVersions.full but not in 1cc\'s fullOpen list — add it (it opens on Full chords) or say why not');
   }
   // The four switches must go through caTeacherRedraw: running it (below) proves
   // the helper, this proves they call it.
@@ -323,8 +397,9 @@ function checkRecordingVersions(ctx) {
   }
   if (n !== EXPECT.cards) flag('1cc sees ' + n + ' card' + (n === 1 ? '' : 's') + ' with recording versions, expected ' + EXPECT.cards + ' (ca-26, ca-29, ca-40) \u2014 change the pin on purpose, or restore the card');
   if (Object.keys(groups).length !== EXPECT.groups) flag('1cc sees ' + Object.keys(groups).length + ' recording groups, expected ' + EXPECT.groups);
-  if (ctx && fullOpen !== EXPECT.fullOpen.length) flag('1cc read ' + fullOpen + ' of ' + EXPECT.fullOpen.length + ' cards pinned to open on Full chords');
-  if (bad === 0) ok(n + ' cards with recording versions, ' + rendered + ' renders (each recording + nothing stored) \u2014 right track, sections, switch and Guitar switch every time; the switch named "Recording" on ' + EXPECT.named.join(', ') + ' only (' + named + ' renders); ' + strumRenders + ' every-strum renders draw ' + strumNames + ' chord names (the Neil cards pinned at 128 each, every lap A5 x4 G5 x3 F5 x6 G5 x3); ' + readbacks + ' title / intro / directions read-backs in EN + ES; ' + consoleReads + ' console titles run through teacherActivityTitle; ' + fullOpen + ' more cards open on Full chords with no power chord (' + EXPECT.fullOpen.join(', ') + ')');
+  const wantOpens = (EXPECT.follow.length + Object.keys(EXPECT.own).length) * 6;
+  if (ctx && opens !== wantOpens) flag('1cc ran Songs open on ' + opens + ' times, expected ' + wantOpens + ' (each card with both chord versions: four settings and two picks)');
+  if (bad === 0) ok(n + ' cards with recording versions, ' + rendered + ' renders (each recording + nothing stored) \u2014 right track, sections, switch and Guitar switch every time; the switch named "Recording" on ' + EXPECT.named.join(', ') + ' only (' + named + ' renders); ' + strumRenders + ' every-strum renders draw ' + strumNames + ' chord names (the Neil cards pinned at 128 each, every lap A5 x4 G5 x3 F5 x6 G5 x3); ' + readbacks + ' title / intro / directions read-backs in EN + ES; ' + consoleReads + ' console titles run through teacherActivityTitle; Songs open on: ' + openCards + ' cards with both chord versions, ' + opens + ' opens (setting absent / full / power / junk, a pick over each), ' + EXPECT.follow.length + ' follow the setting, Full by default, and ' + Object.keys(EXPECT.own).length + ' keep their own power chords (' + Object.keys(EXPECT.own).join(', ') + '); ' + builtOpens + ' built-song opens; ' + consoleOpens + ' console opens and the console switch pressed right on 4 docs');
 }
 
 /* 1er. CARD VIEWS (Jonathan, 2026-11-17: "chords/tab switch"; app/cards-views.js). A practice card with
@@ -366,8 +441,17 @@ function checkRecordingVersions(ctx) {
    - THE PARTS (Jonathan, 2026-12-12, Just Like Heaven ca-90): `advanced` and `lead` are views that are another guitar
      part, drawn as tab, allowed beside the Full / Power switch (with a lyrics view): every rule above runs on them;
      the render draws the "Part" row (Rhythm and each part) and, in Rhythm only, the "Show the song as" row, each named,
-     ONE pressed part and, in Rhythm, ONE pressed view; data-part on the switch while a part shows (the CSS hides Full /
-     Power then); and in Full AND Power each part plays its notes exactly as written (never renamed by caView).
+     ONE pressed part and, in Rhythm, ONE pressed view; data-part on the switch while a part shows (the CSS hides the
+     Chords row then); and in Full AND Power each part plays its notes exactly as written (never renamed by caView).
+   - THE CHORDS ROW (Jonathan, 2026-12-12; caChordSwitchHtml): on every card with the Full / Power switch, in every
+     render below, the switch is ONE row of its own: the first switch on the card, its name first ("Chords", EN + ES,
+     i18n ca.chordVersion), then the two buttons with one pressed; on a card with the recording switch too (ca-29)
+     the Recording and "Show the song as" switches come right after it, side by side (adjacent: the CSS sibling rule
+     puts the two on one line); on a card with parts (ca-90) the Part switch comes right after it (both children of
+     .pc: the CSS that hides the Chords row while a part shows reads them as siblings), so the row names read
+     "Chords", "Part" and, in Rhythm, "Show the song as". Each row measured one line at 1366x657, EN and ES, on every
+     card with the row (2026-12-12, the follow-up screenshots). Since e5be2a31 (2026-12-11) the pair had sat unnamed on
+     ca-29's Recording row and pushed "Show the song as" to a second line.
    Pinned: five cards, each Chords as its own view (ca-30 and ca-33 then Tab and Lyrics, ca-32 then Tab, ca-29 Tab and
    Lyrics on Jimi's recording and Tab on Neil's, ca-60 then Lyrics, with the Full / Power switch). */
 function checkCardViews(ctx, i18nTable) {
@@ -386,6 +470,25 @@ function checkCardViews(ctx, i18nTable) {
   const flag = m => { err('1er: ' + m); TALLY.problems++; bad++; };
   if (!ctx) { flag('cannot run — the 0b render context is unavailable'); return; }
   const run = x => vm.runInContext(x, ctx);
+  /* THE CHORDS ROW in one render (header): the card's Full / Power switch is its own row, the first switch, its name
+     first, two buttons, one pressed. Returns the html without that row. `where` null: read only. */
+  let chordRows = 0;
+  const chordsRow = (html, where) => {
+    const m = /<div class="ca-chord-switch ca-chords-row"[^>]*>([\s\S]*?)<\/div>/.exec(html);
+    if (!where) return { rest: m ? html.replace(m[0], '') : html };
+    const has = run('caHasChordVersions(window.__eqCard)');
+    if (!m) { if (has) flag(`${where}: no Chords row (ca-chords-row) on a card with the Full / Power switch`); return { rest: html }; }
+    if (!has) flag(`${where}: a Chords row on a card without chordVersions`);
+    chordRows++;
+    const lang = run('getLang()'), name = i18nTable['ca.chordVersion'][lang];
+    const first = html.search(/<div class="(?:ca-chord-switch|ca-view-switch)/);   // the part switch (ca-90) is a ca-view-switch alone
+    if (first !== m.index) flag(`${where}: the Chords row is not the card's first switch row`);
+    if (!new RegExp('^<span class="ca-switch-label"[^>]*>' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '</span><button').test(m[1])) flag(`${where}: the Chords row does not start with its name "${name}" (i18n ca.chordVersion, ${lang})`);
+    const btns = [...m[1].matchAll(/<button [^>]*aria-pressed="(true|false)"/g)].map(b => b[1]);
+    if (btns.length !== 2 || btns.filter(b => b === 'true').length !== 1) flag(`${where}: the Chords row has ${btns.length} buttons (${btns.join(', ')}), want Full chords and Power chords with one pressed`);
+    if ((html.match(/ca-chords-row/g) || []).length !== 1) flag(`${where}: ${(html.match(/ca-chords-row/g) || []).length} Chords rows, want 1`);
+    return { rest: html.replace(m[0], '') };
+  };
   for (const fn of ['caCardViewList', 'caCardViewMode', 'caCardViewCard', 'caViewSwitchHtml', 'caSetCardView', 'caView', 'caCardBodyHtml', 'pcLayout', 'pcLocate', 'pcSheetMap'])
     if (run('typeof ' + fn) !== 'function') { flag(fn + '() not found in the app script (renamed? update 1er)'); return; }
   const J = JSON.stringify;
@@ -550,7 +653,7 @@ function checkCardViews(ctx, i18nTable) {
         const exp = expOf(a, rec);
         if (!exp) {
           const h = String(run('caCardBodyHtml(window.__eqCard)'));
-          if (/ca-view-switch|ca-switch-label/.test(h)) flag(`${tag} (${lang}): draws a Chords / Tab / Lyrics switch (or its label), but it has no otherViews (or is not pinned in 1er's EXPECT)`);
+          if (/ca-view-switch/.test(chordsRow(h, tag + ' (' + lang + ')').rest) || /ca-switch-label/.test(chordsRow(h, null).rest)) flag(`${tag} (${lang}): draws a Chords / Tab / Lyrics switch (or a row name other than its Chords row's), but it has no otherViews (or is not pinned in 1er's EXPECT)`);
           else swOff++;
           continue;
         }
@@ -575,12 +678,19 @@ function checkCardViews(ctx, i18nTable) {
                 ? run('(() => { const v = caView(window.__eqCard), n = s => s.card.sections.flatMap(x => x.notes).filter(t => !t.rest); return v !== window.__eqCard && n(v).length === n(window.__eqCard).length && !n(v).some(t => /^[A-G][#b]?5$/.test(t.note)); })()')
                 : run('caView(window.__eqCard) === window.__eqCard')) : true;
             } catch (e) { flag(`${where}: rendering threw ${e.message}`); continue; }
-            /* Both switches on one card (RECORDINGS): each row named, "Recording" in the recording switch and "Show the
-               song as" in the view switch (i18n, this language); no name on a card with one switch. */
+            /* The row names drawn (i18n, this language), in order: the Chords row's, then each row of a card with both
+               switches (RECORDINGS) or with parts (THE PARTS); no other name on a card with the view switch alone. */
             const labs = [...html.matchAll(/<span class="ca-switch-label"[^>]*>([^<]*)</g)].map(m => m[1]);
             const partShown = exp.parts && PART_VIEWS.includes(shown);
-            /* THE PARTS: "Part" always, "Show the song as" in Rhythm only. */
-            const wantLabs = a.recordingVersions ? [i18nTable['ca.recordingVersion'][lang], i18nTable['ca.viewSwitch'][lang]] : exp.parts ? [i18nTable['ca.partSwitch'][lang], ...(partShown ? [] : [i18nTable['ca.viewSwitch'][lang]])] : [];
+            chordsRow(html, where);
+            /* The Chords row's name first on every card with the Full / Power switch; then RECORDINGS: "Recording" and
+               "Show the song as"; THE PARTS: "Part" always, "Show the song as" in Rhythm only. */
+            const wantLabs = (run('caHasChordVersions(window.__eqCard)') ? [i18nTable['ca.chordVersion'][lang]] : []).concat(a.recordingVersions ? [i18nTable['ca.recordingVersion'][lang], i18nTable['ca.viewSwitch'][lang]] : exp.parts ? [i18nTable['ca.partSwitch'][lang], ...(partShown ? [] : [i18nTable['ca.viewSwitch'][lang]])] : []);
+            /* ca-29: Recording and "Show the song as" side by side right under the Chords row (one line: the CSS sibling rule). */
+            if (a.recordingVersions && !/<\/div><div class="ca-chord-switch ca-key-switch ca-rec-switch"[\s\S]*?<\/button><\/div><div class="ca-chord-switch ca-view-switch"/.test(html)) flag(`${where}: the Recording switch is not right after the Chords row with "Show the song as" right after it — the two would not share one line`);
+            /* ca-90: the Part switch right after the Chords row, both children of .pc (the CSS hides the Chords row by that while a part shows). */
+            if (exp.parts && a.chordVersions && !/^<div class="pc"[^>]*><div class="ca-chord-switch ca-chords-row"[^>]*>(?:(?!<\/?div)[\s\S])*<\/div><div class="ca-view-switch ca-part-switch"/.test(html)) flag(`${where}: the Part switch is not right after the Chords row, both children of the card — the CSS would not hide the Chords row while a part shows`);
+
             if (J(labs) !== J(wantLabs)) flag(`${where}: the switch rows are named ${J(labs)}, want ${J(wantLabs)}`);
             labelled += labs.length;
             renders++;
@@ -696,7 +806,7 @@ function checkCardViews(ctx, i18nTable) {
       if (bare.length) flag(`${f}: ${bare.length} st.sheet flag(s) taken from a card without typeof pcSheetHtml: ${bare.join(' | ')} (W24 R1-1)`);
     }
   }
-  if (!bad) ok(`1er: ${withViews.length} card${withViews.length === 1 ? "" : "s"} with views (${withViews.map(a => a.id + ': ' + EXPECT[a.id].list.join(' / ') + Object.entries(EXPECT[a.id].rec || {}).map(([r, e]) => ', ' + r + ' ' + e.list.join(' / ')).join('')).join('; ')}), shape and sections line up in each recording; Tab on the power-chord cards is the card's own chords as tab (${tabFrets} frets drawn); ${labelled} switch-row names on the cards with both switches; ${partsAsWritten} part renders play their notes as written (Full and Power); ${follows} recording presses keep a view the new recording has, else the card's own; ${located} sixteenths located at the same section, lap and beat in every view; ${renders} renders (nothing / junk / each view stored, EN + ES, student + console): one switch, one pressed button, the view drawn, default the card's own; ${swOff} renders of the other cards draw no switch; nothing saved, the song not stopped`);
+  if (!bad) ok(`1er: ${withViews.length} card${withViews.length === 1 ? "" : "s"} with views (${withViews.map(a => a.id + ': ' + EXPECT[a.id].list.join(' / ') + Object.entries(EXPECT[a.id].rec || {}).map(([r, e]) => ', ' + r + ' ' + e.list.join(' / ')).join('')).join('; ')}), shape and sections line up in each recording; Tab on the power-chord cards is the card's own chords as tab (${tabFrets} frets drawn); ${labelled} switch-row names (Chords, Recording, Part, Show the song as); ${partsAsWritten} part renders play their notes as written (Full and Power); ${follows} recording presses keep a view the new recording has, else the card's own; ${located} sixteenths located at the same section, lap and beat in every view; ${renders} renders (nothing / junk / each view stored, EN + ES, student + console): one switch, one pressed button, the view drawn, default the card's own; ${swOff} renders of the other cards draw no view switch; ${chordRows} renders draw the Chords row (its own row, first, named, one of two pressed; on ca-29 Recording and "Show the song as" side by side under it; on ca-90 the Part switch right under it); nothing saved, the song not stopped`);
 }
 
 

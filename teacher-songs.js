@@ -39,16 +39,53 @@ function renderTeacherSongs(){
     // Moving a song here or back changes the tree's counts.
     teacherPaintSideTree();
     const songs=(window.CLASS_ACTIVITIES||[]).filter(a=>caIsLibraryCard(a, cfg.songLibrary||{}));
-    if(!songs.length){ box.innerHTML=intro+'<div class="t-loading">No songs here yet. Use <strong>Move to Songs</strong> on a song in Class activities, or push a card with <code>library: true</code>.</div>'; return; }
+    if(!songs.length){ box.innerHTML=intro+`<div data-tsongs-chords>${teacherSongsChordHtml(cfg)}</div>`+'<div class="t-loading">No songs here yet. Use <strong>Move to Songs</strong> on a song in Class activities, or push a card with <code>library: true</code>.</div>'; return; }
     const roster=allStudentsRaw.filter(s=>!((cfg.archived||{})[s.uid]));
     teacherSongsDrawn={ cfg, songs, roster };
-    box.innerHTML=intro+teacherSongsToolsHtml()+`<div data-tsongs-list>${teacherSongsListHtml()}</div>`;
+    box.innerHTML=intro+`<div data-tsongs-chords>${teacherSongsChordHtml(cfg)}</div>`+teacherSongsToolsHtml()+`<div data-tsongs-list>${teacherSongsListHtml()}</div>`;
     // Opening the editor is a full re-render — put the cursor in the box.
     if(activityEditId){
       const inp=box.querySelector('.t-act-title-edit');
       if(inp){ inp.focus(); inp.select(); }
     }
   });
+}
+/* SONGS OPEN ON (Jonathan, 2026-12-12: "the teacher console could have a switch to turn on which of either full and
+   power chords are default for all songs ... next year i can toggle it on to show power chords"). One class-wide
+   switch, config/class.chordDefault ('full' | 'power'; absent reads as Full, the default): what every card with the
+   Full chords / Power chords switch opens on until a student picks (caChordMode, app/activities.js, which reads this
+   console's teacherClassConfig too, so the previews here follow at once). A card whose own data pins it to power chords
+   keeps them (chordStart, SONGS OPEN ON in app/activities.js); the note names those cards, read from the data. A
+   student page reads the setting when it loads config/class. Written only here, through teacherWriteConfig,
+   cell-checked on its one cell like the Games switch; nothing else of the class settings or a student's progress. */
+function teacherSongsChordHtml(cfg){
+  const cur=cfg && cfg.chordDefault==='power' ? 'power' : 'full';
+  const seg=(v,label)=>`<button type="button" class="tg-seg-btn${cur===v?' on':''}" data-set-chord-default data-state="${v}" aria-pressed="${cur===v}">${label}</button>`;
+  const pinned=v=>(window.CLASS_ACTIVITIES||[]).filter(a=>a && a.chordStart===v && typeof caHasChordVersions==='function' && caHasChordVersions(a))
+    .map(a=>teacherActivityTitle(a,cfg||{}).split(' — ')[0]).sort((x,y)=>x.localeCompare(y));
+  const own=['power','full'].map(v=>{ const p=pinned(v); return p.length ? ` ${p.length===1?'One song always opens':`${p.length} songs always open`} on ${v} chords, as ${p.length===1?'it was':'they were'} made: ${escHtml(p.join(', '))}.` : ''; }).join('');
+  return `<div class="tg-class">`
+    +`<div class="tg-class-lbl" id="t-songs-chords-lbl">Songs open on</div>`
+    +`<div class="tg-seg" role="group" aria-labelledby="t-songs-chords-lbl">${seg('full','Full chords')}${seg('power','Power chords')}</div></div>`
+    +`<div class="tg-note">Every song card with a Full chords / Power chords switch, Core songs and Play Along songs, opens this way until a student picks one; a student&rsquo;s own pick stays.${own} A student sees a change the next time they load the site or come back to its tab.</div>`;
+}
+async function teacherSetChordDefault(v){
+  if(v!=='full' && v!=='power') return;
+  const prev=teacherClassConfig.chordDefault;
+  if((prev==='power'?'power':'full')===v) return;
+  teacherClassConfig.chordDefault=v;
+  teacherSongsChordPaint();   // shown now, as the Games switch does
+  try{
+    await teacherWriteConfig({chordDefault:v}, {chordDefault:prev});
+  }catch(e){
+    if(prev===undefined) delete teacherClassConfig.chordDefault; else teacherClassConfig.chordDefault=prev;
+    teacherSongsChordPaint();
+    teacherConfigSaveFailed(e, 'Could not save that change — check your connection and Firestore rules.');
+  }
+}
+function teacherSongsChordPaint(){
+  const blk=teacherView==='songs' ? document.querySelector('#t-grid-container [data-tsongs-chords]') : null;
+  if(blk) blk.innerHTML=teacherSongsChordHtml(teacherClassConfig);
 }
 function teacherSongsToolsHtml(){
   const btns=TEACHER_SONGS_SORTS.map(([k, label])=>`<button type="button" class="tg-seg-btn${k===teacherSongsSort?' on':''}" data-tsongs-sort="${k}" aria-pressed="${k===teacherSongsSort}">${label}</button>`).join('');

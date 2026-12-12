@@ -32,7 +32,7 @@ import { ROOT, ok, err, head, TALLY, MODULE_FILES, stripJsComments, maskComments
    deliberately, after a look at whether it can pass a `base` or needs the
    strict default.
    ═════════════════════════════════════════════════════════════════ */
-const CONFIG_WRITERS = 32;   // teacherWriteConfig() call sites in teacher.js — 32nd: teacherSetActivityKeepToday (teacher-activities-2.js, the "Keep in Today's activities" box beside the release date; cell-checked on its one keepTodayActivities cell, as Play Along), 2026-11-16; 29th-31st (teacher-remove.js, 2026-11-14): the Delete dialog's "console settings for this student" step (cell-checked on exactly the student's cells it removes) and the two markers, progressDeleted and progressStartOver (each cell-checked on its one uid cell); 28th: lqgWrite (teacher-livegames.js, the Live In-Class Games list; cell-checked on the one liveGames cell each change was worked out from: the order array, one name, one removed flag), 2026-11-13; 27th: teacherSetPmWeekGoal (cell-checked on its pmWeekGoals week cell, one cell, the Practice minutes "This week's goal" box), 2026-11-09; 26th: teacherSetModuleHidden (cell-checked on each hiddenActivities row it writes), 2026-10-22; 25th: teacherSetClassSong (cell-checked on its classSongs row), 2026-10-22; 22nd/23rd: teacherSetActivityStudent (cell-checked on one student's tick) and teacherSetActivityWholeClass (strict), 2026-10-13; 24th: teacherSetSongPlace (cell-checked on its songLibrary row), 2026-10-20
+const CONFIG_WRITERS = 33;   // teacherWriteConfig() call sites in teacher.js — 33rd: teacherSetChordDefault (teacher-songs.js, the Songs view's "Songs open on" Full chords / Power chords switch, config/class.chordDefault; cell-checked on its one cell, as the Games switch), 2026-12-12; 32nd: teacherSetActivityKeepToday (teacher-activities-2.js, the "Keep in Today's activities" box beside the release date; cell-checked on its one keepTodayActivities cell, as Play Along), 2026-11-16; 29th-31st (teacher-remove.js, 2026-11-14): the Delete dialog's "console settings for this student" step (cell-checked on exactly the student's cells it removes) and the two markers, progressDeleted and progressStartOver (each cell-checked on its one uid cell); 28th: lqgWrite (teacher-livegames.js, the Live In-Class Games list; cell-checked on the one liveGames cell each change was worked out from: the order array, one name, one removed flag), 2026-11-13; 27th: teacherSetPmWeekGoal (cell-checked on its pmWeekGoals week cell, one cell, the Practice minutes "This week's goal" box), 2026-11-09; 26th: teacherSetModuleHidden (cell-checked on each hiddenActivities row it writes), 2026-10-22; 25th: teacherSetClassSong (cell-checked on its classSongs row), 2026-10-22; 22nd/23rd: teacherSetActivityStudent (cell-checked on one student's tick) and teacherSetActivityWholeClass (strict), 2026-10-13; 24th: teacherSetSongPlace (cell-checked on its songLibrary row), 2026-10-20
 function checkConfigWriteGuard() {
   head('1ai. Every config/class write goes through the stale-write guard');
   let bad = 0;
@@ -322,7 +322,7 @@ async function checkSongPopularity(ctx) {
      who opened, total opens, an archived student left out, 1 vs many wording. */
   {
     const pick = name => { const m = new RegExp(`function\\s+${name}\\s*\\(`).exec(tsrc); return m ? tsrc.slice(m.index, tsrc.indexOf('{', m.index)) + jsFunctionBody(tsrc, name) : ''; };
-    const SONGS_FNS = ['renderTeacherSongs', 'teacherSongsToolsHtml', 'teacherSongsListHtml', 'teacherSongsRowHtml', 'teacherSongsDay', 'teacherSongsFold', 'teacherSongsSetSort', 'teacherSongsFindInput', 'teacherActivityTitle', 'teacherActivityRenamed', 'teacherActivityRetired', 'teacherActivityDeleted', 'teacherActivityArchived'];
+    const SONGS_FNS = ['renderTeacherSongs', 'teacherSongsToolsHtml', 'teacherSongsListHtml', 'teacherSongsRowHtml', 'teacherSongsDay', 'teacherSongsFold', 'teacherSongsSetSort', 'teacherSongsFindInput', 'teacherSongsChordHtml', 'teacherActivityTitle', 'teacherActivityRenamed', 'teacherActivityRetired', 'teacherActivityDeleted', 'teacherActivityArchived'];
     const fns = SONGS_FNS.map(pick).join('\n');
     const sortsLine = (/^const TEACHER_SONGS_SORTS = .*;$/m.exec(tsrc) || [''])[0];
     const keyLine = (/^const TEACHER_SONGS_SORT_KEY = .*;$/m.exec(tsrc) || [''])[0];
@@ -391,7 +391,9 @@ async function checkSongPopularity(ctx) {
       const window = { CLASS_ACTIVITIES: ${JSON.stringify(ACTS)} };
       renderTeacherSongs();
       out.drawn = order(box.innerHTML);
-      out.tools = (box.innerHTML.match(/data-tsongs-sort="[a-z]+"/g) || []).length + ':' + (box.innerHTML.match(/aria-pressed="true"/g) || []).length;
+      // The sort buttons and the one pressed among them (the Songs open on switch above them has its own pressed button).
+      out.tools = (box.innerHTML.match(/data-tsongs-sort="[a-z]+"/g) || []).length + ':' + (box.innerHTML.match(/data-tsongs-sort="[a-z]+" aria-pressed="true"/g) || []).length;
+      out.chords = (box.innerHTML.match(/data-tsongs-chords/g) || []).length + ':' + (box.innerHTML.match(/data-set-chord-default data-state="full" aria-pressed="true"/g) || []).length;
       for (const k of ['title', 'artist', 'newest', 'opened', 'hidden']) { teacherSongsSetSort(k); out[k] = order(listHtml); }
       out.stored = store[TEACHER_SONGS_SORT_KEY];
       teacherSongsSetSort('nope'); out.afterBad = teacherSongsSort;
@@ -406,6 +408,7 @@ async function checkSongPopularity(ctx) {
     const want = {
       'start:null': 'title', 'start:bogus': 'title',
       drawn: 'ca-902,ca-903,sb-quick00001,ca-901', tools: '5:1',
+      chords: '1:1',                                          // Songs open on, above the sort: Full pressed (no chordDefault)
       title: 'ca-902,ca-903,sb-quick00001,ca-901',            // Apple Tree, Banjo Tune, Mañana, Zebra Song
       artist: 'ca-901,sb-quick00001,ca-902,ca-903',           // Abba, Lolo, Zappa; no artist last
       newest: 'sb-quick00001,ca-901,ca-903,ca-902',           // Dec 9, Dec 1, Nov 25, none (Nov 20)
