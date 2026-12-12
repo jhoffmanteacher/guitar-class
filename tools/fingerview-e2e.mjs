@@ -257,9 +257,9 @@ try {
           const nx = notes[3], tw = Math.min(0.12, (noteTime(nx, false, c.guitar) - noteTime(o, false, c.guitar)) / 3);
           const mid = await at(noteTime(nx, c.slow, c.guitar) - heardShift(c.rate) - tw / 2);
           check('mid-travel: the dot is between two places, drawn lifted (smaller and faded, not a fretted note) with a streak back to where it left', mid.d.dot && mid.d.dot.k > 0 && mid.d.dot.k < 1 && mid.d.streak && mid.d.dot.lifted, `k ${mid.d.dot && mid.d.dot.k.toFixed(2)}, streak ${mid.d.streak}, lifted ${mid.d.dot && mid.d.dot.lifted}`);
-          /* Just after it lands, the short trail behind it. */
+          /* Just after it lands: full size on its note, and no trail of discs behind it (dropped 2026-12-12, less going on). */
           const landed = await at(noteTime(nx, c.slow, c.guitar) - heardShift(c.rate) + 0.04);
-          check('just after landing: the dot full size on its note, the short trail behind it', landed.d.dot && landed.d.dot.k === 1 && !landed.d.dot.lifted && landed.d.trail > 0, `trail ${landed.d.trail}`);
+          check('just after landing: the dot full size on its note, nothing left behind it', landed.d.dot && landed.d.dot.k === 1 && !landed.d.dot.lifted && landed.d.trail === 0 && !landed.d.streak, `trail ${landed.d.trail}`);
           await at(noteTime(nx, c.slow, c.guitar) - heardShift(c.rate) - tw / 2);
           await p.shot('03-mid-travel-trail-1366');
         }

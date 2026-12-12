@@ -55,9 +55,13 @@ const FV_STRUM_SEC = 0.035;
 const FV_LANE_BEATS = FV_DEFAULTS.laneBeats;
 /* Play starts the record this many bars before the part (or at the file's start). */
 const FV_LEAD_IN_BARS = FV_DEFAULTS.leadInBars;
-/* The dot travels to the next place, with a short trail. */
+/* The dot travels to the next place. (No trail of discs behind it since 2026-12-12: Jonathan, "there's a lot going on
+   so it's confusing"; the streak below shows the move.) */
 const FV_TRAVEL = FV_DEFAULTS.travel;
-const FV_TRAVEL_SEC = 0.12, FV_TRAIL_SEC = 0.25, FV_PULSE_SEC = 0.18;
+const FV_TRAVEL_SEC = 0.12, FV_PULSE_SEC = 0.18;
+/* The next note's or chord's green dots are very faded (Jonathan, 2026-12-12: "the upcoming fret should be very faded
+   as well"): the disc at `disc`, its finger number or O, in the same green, at `mark`. */
+const FV_NEXT_FADE = Object.freeze({ disc: 0.22, mark: 0.6 });
 /* A dot on its way to the next place is a finger in the air: smaller and faded, with a faint streak back to where it
    left, so a paused picture or a video frame never shows it as a note fretted between the two (Jonathan, 2026-12-12:
    "there's nothing fretted at the 8th fret"; "maybe a movement line blurring dot a little would be helpful"). */
@@ -540,9 +544,8 @@ function fvDraw(bars){
   const headX = FV_LANE.left + (FV_LANE.right - FV_LANE.left) * FV_LANE.headAt;
   const pxPerBar = (FV_LANE.right - headX) / laneAhead;
   const travel = FV_TRAVEL && !s.reduce;
-  /* The trail is movement: drawn only while the song plays (a paused or stepped picture shows where the finger is). */
   const st = FV_CORE.fvStateAt(T, bars, {
-    travel, travelBars: FV_TRAVEL_SEC / spb, trailBars: s.playing ? FV_TRAIL_SEC / spb : 0,
+    travel, travelBars: FV_TRAVEL_SEC / spb, trailBars: 0,
     laneAhead, laneBehind: (headX - FV_LANE.left) / pxPerBar, nextBeats: FV_NEXT_BEATS
   });
   s.last = st;
@@ -616,30 +619,17 @@ function fvDraw(bars){
   if(nk && st.ring){
     const p = fvPlace(st.ring);
     if(p){
-      g.fillStyle = FV_STAGE.next; g.strokeStyle = FV_STAGE.bg; g.lineWidth = 3;
-      g.beginPath(); g.arc(p.x, p.y, p.r * 1.15, 0, Math.PI * 2); g.fill(); g.stroke();
-      if(st.ring.f === 0){ g.fillStyle = FV_STAGE.bg; g.font = 'bold ' + font(20); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('O', p.x, p.y + 1); }
+      fvNextDot(g, p, st.ring.f === 0 ? 'O' : '', font(20));
       drawn.ring = { x: p.x, y: p.y, s: st.ring.s, f: st.ring.f };
     }
   }
-  /* The trail, then the dot. */
+  /* The dot. */
   const at = d => {
     const a = fvPlace(d.from), b = fvPlace(d.to);
     if(!a || !b) return null;
     const k = d.k < 1 ? d.k * d.k * (3 - 2 * d.k) : 1;   // ease in and out; lands exactly on k = 1
     return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, r: b.r };
   };
-  if(nk && st.trail.length && !(st.dot && st.dot.k < 1)){
-    st.trail.forEach(tp => {
-      const q = at(tp.dot);
-      if(!q) return;
-      g.globalAlpha = 0.35 * (1 - tp.age);
-      g.fillStyle = FV_STAGE.dot;
-      g.beginPath(); g.arc(q.x, q.y, q.r * (1.1 - 0.4 * tp.age), 0, Math.PI * 2); g.fill();
-      drawn.trail++;
-    });
-    g.globalAlpha = 1;
-  }
   if(nk && st.dot){
     const q = at(st.dot);
     if(q){
@@ -674,6 +664,20 @@ function fvDraw(bars){
   if(prevKey !== key){ s.navKey = key; if(!s.playing) fvPaintControls(); }
 }
 
+/* A next note's or chord's place: a very faded green disc, its finger number or O in the same green. */
+function fvNextDot(g, p, mark, fontCss){
+  g.save();
+  g.globalAlpha = FV_NEXT_FADE.disc;
+  g.fillStyle = FV_STAGE.next;
+  g.beginPath(); g.arc(p.x, p.y, p.r * 1.15, 0, Math.PI * 2); g.fill();
+  if(mark){
+    g.globalAlpha = FV_NEXT_FADE.mark;
+    g.font = fontCss.startsWith('bold') ? fontCss : 'bold ' + fontCss;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(mark, p.x, p.y + 1);
+  }
+  g.restore();
+}
 /* A chord on the neck: its dots (finger numbers only when the engine found the library's exact shape), O and X at
    the nut, a finger on its way to the next chord, the next chord's rings, and the chord's name with "Next: G". */
 function fvDrawChord(st, drawn, spb, font){
@@ -688,9 +692,7 @@ function fvDrawChord(st, drawn, spb, font){
   st.rings.forEach(r => {
     const p = fvPlace(r);
     if(!p) return;
-    g.fillStyle = FV_STAGE.next; g.strokeStyle = FV_STAGE.bg; g.lineWidth = 3;
-    g.beginPath(); g.arc(p.x, p.y, p.r * 1.15, 0, Math.PI * 2); g.fill(); g.stroke();
-    if(r.finger){ g.fillStyle = FV_STAGE.bg; g.font = 'bold ' + font(22); g.fillText(String(r.finger), p.x, p.y + 1); }
+    fvNextDot(g, p, r.finger ? String(r.finger) : '', 'bold ' + font(22));
     drawn.rings.push({ s: r.s, f: r.f, x: p.x, y: p.y, finger: r.finger || null });
   });
   const c = st.chord;
