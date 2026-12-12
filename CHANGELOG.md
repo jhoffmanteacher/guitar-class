@@ -8,10 +8,11 @@ see `WORKFLOW.md` and the git commit log.
 ## 2026-12-11 — Tuning Simulator: the pegs as you see them from your seat
 
 - **The peg in the Tuning Simulator is now a guitar headstock drawn the way you see it from your seat**: the headstock
-  to the left with its tuner plate, the low E, A and D buttons right in front of you, and the high e, B and G buttons
-  behind them. All six buttons face you, and each one has its string's letter under it.
+  to the left, tipped a little so you can see its top edge and tuner plate. The low E, A and D buttons stick out on the
+  top and the high e, B and G buttons on the bottom, all six facing you, with each string's letter on the headstock.
 - The button for the string you are tuning is circled, and it turns as you press Tighten or Loosen: counterclockwise
-  to tighten and raise the note, clockwise to loosen and lower it. This is the same for all six strings.
+  to tighten and raise the note, clockwise to loosen and lower it. While it turns, the circle becomes an arrow that
+  shows which way. This is the same for all six strings.
 
 ## 2026-12-11 — Open chord steps: the chart and the directions side by side
 
