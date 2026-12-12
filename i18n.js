@@ -3384,7 +3384,17 @@
     'fv.legend.ring':        { en: 'The ring shows the next note.', es: 'El aro muestra la nota siguiente.' },
     'fv.prevNote':           { en: 'Back one note', es: 'Nota anterior' },
     'fv.nextNote':           { en: 'Next note', es: 'Nota siguiente' },
-    'fv.cantOpen':           { en: "Finger View can't open this song.", es: 'Vista de dedos no puede abrir esta canción.' }
+    'fv.cantOpen':           { en: "Finger View can't open this song.", es: 'Vista de dedos no puede abrir esta canción.' },
+    'fv.directions.chords':  { en: 'Watch where the fingers go for each chord, then play along with the song.', es: 'Mira dónde van los dedos en cada acorde y luego toca con la canción.' },
+    'fv.next':               { en: 'Next: {chord}', es: 'Sigue: {chord}' },
+    'fv.legend.fingers':     { en: 'The number in a dot is the finger to use.', es: 'El número en un punto es el dedo que usas.' },
+    'fv.legend.x':           { en: "X is a string you don't play.", es: 'X es una cuerda que no tocas.' },
+    'fv.legend.rings':       { en: 'The rings show the next chord.', es: 'Los aros muestran el acorde siguiente.' },
+    'fv.prevChord':          { en: 'Back one chord', es: 'Acorde anterior' },
+    'fv.nextChord':          { en: 'Next chord', es: 'Acorde siguiente' },
+    'fv.song':               { en: 'Song', es: 'Canción' },
+    'fv.part':               { en: 'Part', es: 'Parte' },
+    'fv.partWhole':          { en: 'Whole song', es: 'Canción completa' }
   };
 
   let lang = 'en';

@@ -123,9 +123,13 @@ Claude project files, not in this repo). Part 1 shipped: `fingerview-site-adapte
 without `?fv=<card id>`; returns in the console), `fingerview-core.js` / `fingerview-ui.js` / `fingerview.css` (loaded
 on demand). Open it signed in on the student site: `/?fv=ca-10`. Sound only through the card's song and `playNote()`;
 `stopCardAudio()` stops it. Proofs: `node tools/fingerview-proof.mjs` (inside checks 1ge) and
-`node tools/fingerview-e2e.mjs --shots <dir>` (headless Chrome). Waiting on Jonathan: the defaults in `FV_DEFAULTS`
-(Normal speed, record plays the guitar, dot travels, 1 bar lead-in, 8 beats of TAB on screen) and finger numbers (no
-card note has one). Next: Part 2 chord songs (ca-89, ca-62), Part 3 teacher-only Save video.
+`node tools/fingerview-e2e.mjs --shots <dir>` (headless Chrome). Part 2 shipped the same day: every practice card
+opens (`/?fv=ca-62`, `/?fv=ca-89`), chord dots with the library's finger numbers only for an exact `CHORD_DIAGRAMS`
+shape (22 of 28 chord cards; plain dots on ca-35, 37, 41, 42, 51, 88), O and X at the nut, "Next: G" and rings in the
+last beat, Song and Part pickers (`&part=<n>`). A gliding dot is drawn lifted with a streak (Jonathan, 2026-12-12).
+Waiting on Jonathan: the defaults in `FV_DEFAULTS` (Normal speed, record plays the guitar, dot travels, 1 bar lead-in,
+8 beats of TAB on screen, Whole song, rings 1 beat ahead) and finger numbers for riffs (no card note has one). Next:
+Part 3 teacher-only Save video.
 
 **Open 2026-12-09: quick songs** (Jonathan: a song typed as a chord sheet, with its recording; design, decisions and
 stages: `song-quick-build/design.md` in the Claude project, not in this repo). **Stage 1, the reader**, is the new part

@@ -135,9 +135,11 @@ does with its own adapter):
 - `fingerview-site-adapter.js` the one small file every page loads (precached); it does nothing without `?fv=<card id>`,
   and then loads the other three on demand
 - `fingerview-core.js` the pure engine: no DOM, loads in Node as `FV_CORE`; it works in bars from the card's window via
-  `pcLayout`
+  `pcLayout`; notes and chord starts (a chord's fingers only when its shape is exactly `CHORD_DIAGRAMS`', passed in)
 - `fingerview-ui.js` the overlay: one 1280x720 canvas, a TAB lane and the neck (`trainerFretboardSvg`); its own transport
-  over the site's `snippetSrc`, `pcStopAttrs`, `pcWindow` and `pcLeadShift`; `playNote()` for steps; `FV_DEFAULTS`
+  over the site's `snippetSrc`, `pcStopAttrs`, `pcWindow` and `pcLeadShift`; a private song through
+  `songFileNeedsLoad` / `songFileWaitThen`; `playNote()` for steps (a chord strummed from the card's own midi); the Song
+  and Part pickers; `FV_DEFAULTS`
 - `fingerview.css` its layout, measured at 1366x657
 - Tools: `tools/fingerview-proof.mjs` (Node only, about half a second; `checks.mjs` 1ge runs it) and
   `tools/fingerview-e2e.mjs` (headless Chrome through `tools/chrome-wall.mjs`, about a minute, `--shots <dir>`; not in
