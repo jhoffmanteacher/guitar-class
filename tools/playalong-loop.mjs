@@ -324,6 +324,7 @@ const METER = {
   'highway-to-hell': '4/4',
   'i-was-made-for-lovin-you': '4/4',
   'aint-no-sunshine': '4/4',
+  'just-like-heaven': '4/4',
 };
 /* CLOCK PINS (see the header). `node tools/playalong-loop.mjs --pins` prints these lines for the site it reads. */
 const CLOCK_PINS = {
@@ -351,6 +352,7 @@ const CLOCK_PINS = {
   'highway-to-hell': '033549278267',   // 2026-12-07: + the slow tier (trackBpmSlow 99; the 116 bar lines and anchor unchanged): both 99 files made here with rubberband tempo=99/116, their onsets within 5 ms of the 116 grid scaled by 116/99 at six points. 2026-12-03: the beat map measured from the record (ca-79; app/snippets.js has how: the intro fitted to the riff's hits, then librosa's beats snapped and smoothed); tools/beat-audit.py: 0 counted lines, 1 weak (bar 4, 45 ms), constant -27 ms (not counted), 17 of 99 bars cannot tell
   'i-was-made-for-lovin-you': '338ed2e760f1',   // 2026-12-08: a beat map Claude measured on the record (librosa beats snapped and smoothed, then 31 ms earlier as tools/beat-audit.py's three bands put it); one file, the record raised 40 cents (ca-88)
   'aint-no-sunshine': '973353b8e093',   // 2026-12-10: a beat map Claude measured on the record (librosa beats snapped and smoothed, then 25 ms earlier as tools/beat-audit.py put it; beat 1 from the bass, Jonathan: "the dot is off"); one file (ca-89)
+  'just-like-heaven': '25a0c1d0ff6a',   // 2026-12-12: a beat map Claude measured on the record (librosa beats, every 4th a bar line, beat 1 from the bass, then 27 ms earlier as tools/beat-audit.py put it); one file (ca-90)
 };
 
 /* SETTLED RHYTHMS: rulings from skill song-facts that the expected answer has built in. A chart that departs from one
@@ -733,8 +735,8 @@ const PAGE_SRC = String.raw`(() => {
       caFocusActivity(id);
       let root = theRoot();
       if (!root || root.dataset.id !== id) return { ok: false, why: 'the card did not open' };
-      const press = function(sel, idx){
-        const b = theRoot().querySelectorAll(sel + ' button')[idx];
+      const press = function(sel, idx, btns){
+        const b = theRoot().querySelectorAll(sel + (btns || ' button'))[idx];
         if (!b) return false;
         if (b.getAttribute('aria-pressed') !== 'true') b.click();
         return true;
@@ -744,12 +746,17 @@ const PAGE_SRC = String.raw`(() => {
       if (view.key != null && !press('.ca-key-switch:not(.ca-rec-switch)', view.key)) miss.push('key');
       if (view.chord != null && !press('.ca-chord-switch:not(.ca-key-switch):not(.ca-bass-switch):not(.ca-view-switch)', view.chord)) miss.push('chords');
       if (view.bass != null && !press('.ca-bass-switch', view.bass)) miss.push('bass');
-      if (view.cv != null && !press('.ca-view-switch', view.cv)) miss.push('card view');
+      if (view.cv != null && !press('.ca-view-switch', view.cv, ' button[data-view]')) {
+        /* THE PARTS: a part shown (kept from an earlier walk on this page) hides the rhythm row: Rhythm first. */
+        const rb = theRoot().querySelector('.ca-view-switch button[data-part="rhythm"]');
+        if (!rb || rb.getAttribute('aria-pressed') === 'true') miss.push('card view');
+        else { rb.click(); if (!press('.ca-view-switch', view.cv, ' button[data-view]')) miss.push('card view'); }
+      }   // the Rhythm button (THE PARTS) has no data-view
       root = theRoot();
       if (!root || root.dataset.id !== id) return { ok: false, why: 'the card closed after a view switch' };
-      const pressed = function(sel){ const bs = root.querySelectorAll(sel + ' button'); for (let i = 0; i < bs.length; i++) if (bs[i].getAttribute('aria-pressed') === 'true') return i; return -1; };
+      const pressed = function(sel, btns){ const bs = root.querySelectorAll(sel + (btns || ' button')); for (let i = 0; i < bs.length; i++) if (bs[i].getAttribute('aria-pressed') === 'true') return i; return -1; };
       return { ok: !miss.length, why: miss.length ? 'no switch for: ' + miss.join(', ') : '', sheet: !!root.querySelector('.pc-sheet'),
-        got: { rec: pressed('.ca-rec-switch'), key: pressed('.ca-key-switch:not(.ca-rec-switch)'), chord: pressed('.ca-chord-switch:not(.ca-key-switch):not(.ca-bass-switch):not(.ca-view-switch)'), bass: pressed('.ca-bass-switch'), cv: pressed('.ca-view-switch') },
+        got: { rec: pressed('.ca-rec-switch'), key: pressed('.ca-key-switch:not(.ca-rec-switch)'), chord: pressed('.ca-chord-switch:not(.ca-key-switch):not(.ca-bass-switch):not(.ca-view-switch)'), bass: pressed('.ca-bass-switch'), cv: pressed('.ca-view-switch', ' button[data-view]') },
         hasGuitar: !!root.querySelector('.pc-guitar:not(.pc-counts)'), hasLoop: !!root.querySelector('.pc-loop-sw[data-loop-sw="loop"]'), hasBuild: !!root.querySelector('.pc-loop-sw[data-loop-sw="build"]'), hasSlider: !!root.querySelector('.pc-speed-range'), hasCounts: !!root.querySelector('.pc-counts'),
         sections: root.querySelectorAll('.pc-sec').length, state: snap(root),
         /* R4: the speed control as it opens: each stop's name and rate (* = the stop it is on), the slider's value. */
@@ -879,7 +886,7 @@ const PAGE_SRC = String.raw`(() => {
             ev.probe = { t: V.t, el: V.els.indexOf(a), nEls: V.els.length, file: a ? a._file : null, ct: a ? a._ct : null, rate: a ? a.playbackRate : null, playing: !!pcState,
               seq: lit && lit.dataset.seq != null ? +lit.dataset.seq : null, beat: lit && lit.dataset.beat != null ? +lit.dataset.beat : null, page: pg ? +pg.dataset.page : null,
               drawn: !!(paper && paper._sheet && paper._sheet.ok), pill: pi, strip: Array.prototype.findIndex.call(root.querySelectorAll('.pc-strip-cell'), function(c){ return c.classList.contains('now'); }),
-              pressed: Array.prototype.filter.call(root.querySelectorAll('.ca-view-switch button'), function(b){ return b.getAttribute('aria-pressed') === 'true'; }).map(function(b){ return b.dataset.view; }),
+              pressed: Array.prototype.filter.call(root.querySelectorAll('.ca-view-switch button[data-view]'), function(b){ return b.getAttribute('aria-pressed') === 'true'; }).map(function(b){ return b.dataset.view; }),
               loop: root.dataset.loop || '', loopSw: lsw ? lsw.getAttribute('aria-checked') : null,
               counting: !!(pcState && pcState.counting), where: root.querySelector('.pc-sheet-where') ? root.querySelector('.pc-sheet-where').textContent : null,
               /* R17: the switch row on screen, under the In class page's sticky bar (the card's top after a press into Chords or Tab). */
@@ -988,7 +995,8 @@ function fileIndex(tracks) {
 
 /* R17: a card's views (card.otherViews): its own is a sheet's lyrics, a chord grid's chords, else tab; the switch's
    order; what a view replaces (everything a card DRAWS, never how it plays). */
-const CV_ORDER = ['lyrics', 'chords', 'tab'];   // Lyrics/Chords on the left (Jonathan, 2026-12-11; app/cards-views.js CA_CARD_VIEW_NAMES)
+const CV_ORDER = ['advanced', 'lead', 'lyrics', 'chords', 'tab'];   // the parts first (THE PARTS, ca-90), then Lyrics/Chords on the left (Jonathan, 2026-12-11; app/cards-views.js CA_CARD_VIEW_NAMES)
+const CV_PARTS = ['advanced', 'lead'];   // THE PARTS (app/cards-views.js): drawn as written, reached from Rhythm by their own button; Rhythm reached by its data-part button
 const CV_DRAW = ['caption', 'caption_es', 'sections', 'chordGrid', 'everyStrum', 'restWord', 'counts', 'sheet', 'sheetChords', 'sheetColumns', 'sheetNamedAgain', 'sheetRead'];
 function ownViewOf(c) { return c.sheet ? 'lyrics' : c.chordGrid ? 'chords' : 'tab'; }
 /* R17 with recordings (both switches, ca-29, 2026-11-18): the card of a recording, with that recording's OWN views
@@ -1053,7 +1061,7 @@ function viewOf(a, v) {
     const src = v.cv && v.cv !== ownViewOf(rc) ? rc.otherViews[v.cv] : card;
     if (src.sheet_full) card = { ...card, sheet: src.sheet_full, sheetColumns: src.sheetColumns_full !== undefined ? src.sheetColumns_full : src.sheetColumns };
   }
-  const map = fm || (rv ? null : kv ? (v.chord === 'power' ? kv.power : kv.full) : (v.chord === 'power' ? a.chordVersions.power : null));
+  const map = v.cv && CV_PARTS.includes(v.cv) ? null : fm || (rv ? null : kv ? (v.chord === 'power' ? kv.power : kv.full) : (v.chord === 'power' ? a.chordVersions.power : null));
   const shapeOf = n => !map || !Array.isArray(n.frets) ? null : (fm && n.fullAs && alt[n.fullAs]) || (Object.prototype.hasOwnProperty.call(map, n.note) ? map[n.note] : null);
   const sections = card.sections.map(s => ({ ...s, notes: s.notes.map(n => { const m = shapeOf(n); return m ? { ...n, note: m.note, frets: m.frets } : n; }) }));
   return { id: a.id, title: a.title, track, card: { ...card, sections }, bass: v.bass === 'on', bassMap: v.bass === 'on' ? a.bassNotes : null, v };
@@ -1455,7 +1463,11 @@ function planWalks(M) {
      as far down as it goes just before the press: after a press into Chords or Tab the switch row must be back on
      screen under the sticky bar (caCardViewReveal, Jonathan 2026-11-18). */
   if (M.cvCharts && M.view.v.cv) {
-    const others = Object.keys(M.cvCharts).filter(n => n !== M.view.v.cv);
+    /* THE PARTS: from a part, a rhythm view is reached by the Rhythm button, which goes to the rhythm view the card
+       opens on (nothing pressed in Rhythm yet on this fresh page); the other rhythm views are a second press away. */
+    const fromPart = CV_PARTS.includes(M.view.v.cv), rhythmHome = M.cvCharts.lyrics ? 'lyrics' : Object.keys(M.cvCharts).find(n => !CV_PARTS.includes(n));
+    const cvSel = to => fromPart && !CV_PARTS.includes(to) ? '.ca-view-switch button[data-part="rhythm"]' : `.ca-view-switch button[data-view="${to}"]`;
+    const others = Object.keys(M.cvCharts).filter(n => n !== M.view.v.cv && (!fromPart || CV_PARTS.includes(n) || n === rhythmHome));
     const si = ch.secs.findIndex(S => S.reps > 1) >= 0 ? ch.secs.findIndex(S => S.reps > 1) : 0, S = ch.secs[si];
     others.forEach((to, k) => {
       const ops = setup('slower', hasFull, false, null);
@@ -1463,7 +1475,7 @@ function planWalks(M) {
       // Into the second lap (or the second bar), on the second half of beat 2: one frame later is still that beat.
       const at = S.fromBar - 1 + (S.reps > 1 ? S.bars : 1) + 1.45 / M.meter.beats;
       ops.push(startOp(si), { op: 'untilAudible', max: 60000, dt: FINE_MS }, { op: 'run', ms: msFor(M, 'slower', S.fromBar - 1, at), dt: FINE_MS },
-        { op: 'scrollDown' }, { op: 'probe' }, { op: 'click', sel: `.ca-view-switch button[data-view="${to}"]`, sw: 'view' }, { op: 'run', ms: FINE_MS, dt: FINE_MS }, { op: 'probe' });
+        { op: 'scrollDown' }, { op: 'probe' }, { op: 'click', sel: cvSel(to), sw: 'view' }, { op: 'run', ms: FINE_MS, dt: FINE_MS }, { op: 'probe' });
       if (to === 'lyrics') ops.push({ op: 'waitSheet', max: 15000 }, { op: 'run', ms: FINE_MS, dt: FINE_MS }, { op: 'probe' });
       ops.push({ op: 'run', ms: msFor(M, 'slower', at, at + 1.5), dt: FINE_MS }, { op: 'probe' }, { op: 'click', sel: '.pc-play', stop: true });
       walks.push({ kind: 'viewSwap', name: `view switch mid-section · ${M.view.v.cv} -> ${to}${k === 0 && M.open.hasLoop ? ' · loop this part on' : ''}`, stop: 'slower', guitar: hasFull, ops, to, span: 'none', metro: false, fresh: true });
@@ -1476,7 +1488,7 @@ function planWalks(M) {
       let sj = -1;
       ch.secs.forEach((S2, i) => { if (i > 0 && S2.reps > 1) sj = i; });
       if (sj < 0) sj = ch.secs.length - 1;
-      const Sj = ch.secs[sj], lyr = { op: 'click', sel: '.ca-view-switch button[data-view="lyrics"]', sw: 'view' };
+      const Sj = ch.secs[sj], lyr = { op: 'click', sel: cvSel('lyrics'), sw: 'view' };
       const count = setup('slower', hasFull, false, null);
       count.push(startOp(sj), { op: 'run', ms: 300, dt: FINE_MS }, lyr, { op: 'run', ms: FINE_MS, dt: FINE_MS }, { op: 'waitSheet', max: 15000 }, { op: 'run', ms: FINE_MS, dt: FINE_MS }, { op: 'probe' }, { op: 'click', sel: '.pc-play', stop: true });
       walks.push({ kind: 'viewSwapStill', still: 'count', si: sj, name: `Lyrics pressed in the count-in · ${M.view.v.cv} -> lyrics · ${Sj.label} (section ${sj + 1} of ${ch.secs.length})`, stop: 'slower', guitar: hasFull, ops: count, to: 'lyrics', span: 'none', metro: false, fresh: true });
@@ -2514,7 +2526,7 @@ async function main() {
       for (const [f, fi] of Object.entries(files)) dur[f] = tracks[fi.key].durationSec * (fi.slow ? tracks[fi.key].trackBpm / tracks[fi.key].trackBpmSlow : 1) + 2;
       for (const W of planWalks(M)) {
         if (SETTING && !W.name.includes(SETTING)) continue;
-        if (W.fresh) { o = await openIt(); if (!o.ok) { console.log(`✗ ${label} · ${W.name}: could not reopen the card: ${o.why}`); (isBuilt ? totalsBuilt : W.loopWalk ? totalsLoop : totals).failed++; continue; } M.open = o; M.scan = o.scan; if (!o.scan.sheet) M.tables = checkDrawing(x.chart, o.scan, x.meter, x.view).tables; }
+        if (W.fresh) { o = await openIt(); if (!o.ok) { console.log(`✗ ${label} · ${W.name}: could not reopen the card: ${o.why}`); (isBuilt ? totalsBuilt : W.loopWalk ? totalsLoop : totalsMain).failed++; continue; }   /* totalsMain: the block's own `totals` is declared below (2026-12-12: a failed reopen threw) */ M.open = o; M.scan = o.scan; if (!o.scan.sheet) M.tables = checkDrawing(x.chart, o.scan, x.meter, x.view).tables; }
         const res = await step(`${label}: ${W.name}`, `__pl.walk(${JSON.stringify({ ops: W.ops, dur, lateNeverLoad: !!W.lateNeverLoad, watchSpeed: W.loopSi != null })})`);
         if (W.kind === 'endStop') {
           /* Only one thing is judged: after the song's end (and six seconds more), nothing plays. */

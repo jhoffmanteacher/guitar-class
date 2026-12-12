@@ -1237,7 +1237,9 @@ function caView(a){
   if(rv && view.card) view.card = { ...view.card, ...rw.card, track: rv.track };
   if(rv) ['title', 'title_es', 'intro', 'intro_es'].forEach(f => { if(rw[f]) view[f] = rw[f]; });   // its own name and blurb, where it has them (ca-40)
   if(bass && view.card) view.card = { ...view.card, __bass: a.bassNotes };
-  if(vw && view.card) view.card = caCardViewCard(view.card, vw);   // the view's sections and how it draws them, the recording's own (CARD VIEWS, RECORDINGS); never with the key / chord / bass versions (1er)
+  /* A part (THE PARTS, app/cards-views.js) is written as played: its notes from the card as written, never renamed. */
+  const asWritten = vw && typeof caCardViewIsPart === 'function' && caCardViewIsPart(vw) ? (rv ? rv.card : a.card) : null;
+  if(vw && view.card) view.card = caCardViewCard(asWritten ? { ...view.card, otherViews: asWritten.otherViews } : view.card, vw);   // the view's sections and how it draws them, the recording's own (CARD VIEWS, RECORDINGS); never with the key / chord / bass versions (1er)
   view.__chordView = true;
   byCombo.set(combo, view);
   return view;

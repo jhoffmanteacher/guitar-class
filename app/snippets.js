@@ -1045,6 +1045,47 @@ const SNIPPET_TRACKS = {
       95.191, 98.210, 101.218, 104.225, 107.237, 110.245, 113.258, 116.275, 119.289,
     ],
   },
+  /* Just Like Heaven — The Cure (Play Along card ca-90, 2026-12-12; Jonathan uploaded the record, 3:20, his chord chart
+     and two tabs, for Unit 4). The RECORD, ONE file and no slow tier, like 'aint-no-sunshine' (ONE-FILE SPEEDS,
+     app/cards.js: this file at 0.65 / 0.85 / 0.9 / 1, pitch held; checks.mjs 1ak ONE_FILE_CODED_TRACKS). PRIVATE
+     (app/songfiles.js); never in audio/.
+     THE PITCH. tools/playalong-measure.py reads the record +3.9 cents from A = 440: no shift. One gain to the cure
+     (+1.15 dB, -12.50 LUFS), -1 dBFS ceiling, 192k CBR, 48 kHz, stereo, nothing trimmed or stretched (the levelling of
+     tools/new-playalong.mjs --built).
+     THE BEAT MAP. Counted in 4 at about 151 a minute. The record drifts (85 ms against a straight grid), so it carries
+     a BEAT MAP: librosa's beat tracker on the whole mix (476 beats), every 4th beat a bar line; the first four bar
+     lines carried back from the next beats (the drums alone open the record). WHICH BEAT IS 1 came from the BASS (the
+     lesson of 'aint-no-sunshine'): the bass changes root on beat 1 of every bar, A, E, B, D, from 0.84 s on. Past
+     189.5 s the tracker loses the last chord's ring, so the last bars carry the song's beat (0.398 s) on. Then the
+     whole map moved 27 ms earlier, where tools/beat-audit.py's bands put the record against it.
+     THE FORM. The record is the single edit: it opens one bar into the album tab and leaves out the interlude's
+     climb and last riff lap (album tab bars 58-65). Song map in card bars (checked against the singing with Whisper):
+     intro 1-31 (the riff from bar 17), verse 1 32-48 ("Show me" on the D of bar 32), interlude 49-56, verse 2 57-72,
+     chorus 73-82, piano solo 83-98, verse 3 99-114, last chorus 115-122 (the last D, "heaven", at bar 121). */
+  'just-like-heaven': {
+    src:     'private:the-cure-just-like-heaven-backing-a-151bpm-440hz-full',
+    trackBpm: 151,
+    feltBpm: 151,
+    beatsPerBar: 4,
+    durationSec: 199.968,
+    anchor: 0.814,
+    anchorVerified: true,
+    barTimes: [
+      0.814, 2.376, 3.940, 5.507, 7.080, 8.646, 10.207, 11.762, 13.319, 14.878,
+      16.444, 18.014, 19.585, 21.156, 22.722, 24.288, 25.866, 27.445, 29.015, 30.587,
+      32.161, 33.734, 35.307, 36.880, 38.448, 40.014, 41.592, 43.163, 44.744, 46.326,
+      47.908, 49.496, 51.083, 52.663, 54.242, 55.827, 57.409, 58.989, 60.572, 62.151,
+      63.723, 65.301, 66.893, 68.489, 70.083, 71.671, 73.259, 74.844, 76.436, 78.032,
+      79.626, 81.221, 82.811, 84.401, 85.990, 87.583, 89.178, 90.769, 92.363, 93.960,
+      95.557, 97.151, 98.744, 100.337, 101.931, 103.521, 105.121, 106.715, 108.320, 109.914,
+      111.501, 113.086, 114.685, 116.278, 117.875, 119.471, 121.065, 122.656, 124.256, 125.859,
+      127.462, 129.072, 130.679, 132.279, 133.880, 135.482, 137.087, 138.692, 140.300, 141.902,
+      143.499, 145.096, 146.696, 148.297, 149.902, 151.504, 153.106, 154.708, 156.307, 157.901,
+      159.492, 161.090, 162.692, 164.297, 165.905, 167.514, 169.119, 170.718, 172.323, 173.929,
+      175.543, 177.153, 178.762, 180.356, 181.949, 183.536, 185.134, 186.731, 188.322, 189.901,
+      191.493, 193.084, 194.675,
+    ],
+  },
 };
 /* Does this track have a full mix at all? Both tiers or neither — the toggle
    has to survive the Slow button. */

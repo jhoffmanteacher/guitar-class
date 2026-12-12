@@ -5,6 +5,16 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-12 — Just Like Heaven: a Play Along with three guitar parts
+
+- **New class activity, "Just Like Heaven" - The Cure — Play Along (ca-90)**, for Open Chords. It plays the record and
+  shows the song in order: A, E, Bm and D a bar each, with F#m and G in the chorus, in full chords or power chords.
+- A **Part** switch picks what you play with the band: **Rhythm** (the chords, as Lyrics/Chords or as Tab),
+  **Advanced rhythm** (two-note shapes on the low strings, in the record's rhythm) or **Lead** (the guitar riff and
+  chord shapes, note by note). Switching parts keeps the song playing at the same place.
+- Find it on the Songs page under **More Play Along songs**; it also becomes a class activity once your teacher
+  places and dates it.
+
 ## 2026-12-12 — Finger View (hidden; nothing changes for students)
 
 - Nothing new to see on any page. A hidden view for Jonathan's videos, opened only by a link with `?fv=` and the card

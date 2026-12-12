@@ -38,18 +38,31 @@
                  has. A recording press keeps the stored view where the new recording has it, else the one
                  that recording opens on (caCardViewsFollowRecording). The two rows of buttons sit on one line, each with its visible name
                  (CSS .ca-switch-label). Never with the key / chord / bass versions (1er).
+     THE PARTS   A song can be played as more than one guitar PART (Jonathan, 2026-12-12, Just Like Heaven ca-90:
+                 "a rhythm part and the lead part", "a switch to move between the two", "an advanced rhythm part as
+                 well"). Each other part is a view too (CA_CARD_PART_VIEWS: `advanced`, `lead`), drawn as tab note by
+                 note over the card's own sections, so a press keeps the song playing like any view. The card's own
+                 view and its Lyrics view are the RHYTHM part. The switch then has two rows on one line: "Part"
+                 (Rhythm, Advanced rhythm, Lead) and, in Rhythm only, "Show the song as" (Lyrics/Chords, Tab). The
+                 Rhythm button goes back to the rhythm view last shown on this page (caCardRhythmModes), else the one
+                 the card opens on. A part is written as played, so caView takes it from the card as written, never
+                 renamed by the Full / Power switch, and the Full / Power row is hidden while a part shows (CSS
+                 .ca-part-switch[data-part]).
    Built songs (app/builtsongs.js) hold no tab. One with a chord sheet (song.sheet) gets
    otherViews.lyrics: its pdf in the private song-file store ('private:<id>'), read loose (sheetRead 'loose',
    pcSheetAlign in app/cards-sheet.js), one column unless the doc says two. Its own view is Chords; it opens on
    Lyrics. */
-const CA_CARD_VIEW_NAMES = ['lyrics', 'chords', 'tab'];   // the switch's order: Lyrics/Chords on the left (THE NAMES)
-// A view's button name (THE NAMES): the chord grid is the Tab, or the Chord tab beside a Tab of every strum.
+const CA_CARD_VIEW_NAMES = ['advanced', 'lead', 'lyrics', 'chords', 'tab'];   // the switch's order: the parts first, as their row comes first (THE PARTS); then Lyrics/Chords on the left (THE NAMES)
+const CA_CARD_PART_VIEWS = ['advanced', 'lead'];   // the views that are another guitar part (THE PARTS)
+function caCardViewIsPart(n){ return CA_CARD_PART_VIEWS.includes(n); }
+// A view's button name (THE NAMES): the chord grid is the Tab, or the Chord tab beside a Tab of every strum; a part its own name.
 function caCardViewLabel(list, n){
-  return n === 'lyrics' ? 'ca.viewLyrics' : n === 'tab' ? 'ca.viewTab' : list.includes('tab') ? 'ca.viewChordTab' : 'ca.viewTab';
+  return n === 'advanced' ? 'ca.viewAdvanced' : n === 'lead' ? 'ca.viewLead' : n === 'lyrics' ? 'ca.viewLyrics' : n === 'tab' ? 'ca.viewTab' : list.includes('tab') ? 'ca.viewChordTab' : 'ca.viewTab';
 }
 // The fields that say what a card DRAWS (not how it plays): a view replaces exactly these.
 const CA_CARD_VIEW_FIELDS = ['caption', 'caption_es', 'sections', 'chordGrid', 'everyStrum', 'restWord', 'counts', 'sheet', 'sheetChords', 'sheetColumns', 'sheetNamedAgain', 'sheetRead'];
 let caCardViewModes = {};   // THE CHOICE: this page only
+let caCardRhythmModes = {};   // THE PARTS: the rhythm view last shown, { id: view }, for the Rhythm button (this page only)
 function caCardViewOwn(card){ return card && card.sheet ? 'lyrics' : card && card.chordGrid ? 'chords' : 'tab'; }
 // The card the views belong to: the recording shown, with that recording's own views (RECORDINGS), else the card.
 function caCardViewHost(a){
@@ -104,10 +117,33 @@ function caViewSwitchHtml(a){
   const list = caCardViewList(raw);
   if(list.length < 2) return '';
   const cur = caCardViewMode(raw);
+  if(list.some(caCardViewIsPart)) return caPartSwitchHtml(raw, list, cur);
   return `<div class="ca-chord-switch ca-view-switch" role="group" aria-label="${escAttr(t('ca.viewSwitch'))}">`
     + caSwitchLabelHtml(raw, 'ca.viewSwitch')
     + list.map(n => `<button type="button" class="snip-toggle${n === cur ? ' on' : ''}" aria-pressed="${n === cur ? 'true' : 'false'}" data-view="${n}" onclick="caSetCardView(${jsonAttrArg(raw.id)},${jsonAttrArg(n)},this)">${escHtml(t(caCardViewLabel(list, n)))}</button>`).join('')
     + `</div>`;
+}
+/* THE PARTS: "Part" (Rhythm, then each part) and, in Rhythm, "Show the song as" (its views), in one .ca-view-switch
+   so a press swaps both rows at once. data-part names the part shown when it is not Rhythm (the CSS hides Full /
+   Power then). The Rhythm button carries data-part="rhythm", not a data-view: the rhythm view it goes to is the
+   one last shown (caSetCardPart). */
+function caPartSwitchHtml(raw, list, cur){
+  const id = jsonAttrArg(raw.id);
+  const rhythm = list.filter(n => !caCardViewIsPart(n)), part = caCardViewIsPart(cur) ? cur : '';
+  const btn = (on, attr, click, key) => `<button type="button" class="snip-toggle${on ? ' on' : ''}" aria-pressed="${on ? 'true' : 'false'}" ${attr} onclick="${click}">${escHtml(t(key))}</button>`;
+  const row = (key, inner) => `<div class="ca-part-row" role="group" aria-label="${escAttr(t(key))}"><span class="ca-switch-label" aria-hidden="true">${escHtml(t(key))}</span>${inner}</div>`;
+  return `<div class="ca-view-switch ca-part-switch"${part ? ` data-part="${part}"` : ''}>`
+    + row('ca.partSwitch', btn(!part, 'data-part="rhythm"', `caSetCardPart(${id},this)`, 'ca.viewRhythm')
+      + list.filter(caCardViewIsPart).map(n => btn(n === cur, `data-view="${n}"`, `caSetCardView(${id},${jsonAttrArg(n)},this)`, caCardViewLabel(list, n))).join(''))
+    + (!part && rhythm.length > 1 ? row('ca.viewSwitch', rhythm.map(n => btn(n === cur, `data-view="${n}"`, `caSetCardView(${id},${jsonAttrArg(n)},this)`, caCardViewLabel(rhythm, n))).join('')) : '')
+    + `</div>`;
+}
+/* The Rhythm button (THE PARTS): back to the rhythm view last shown on this page, else the one the card opens on. */
+function caSetCardPart(id, btn){
+  const raw = (window.CLASS_ACTIVITIES || []).find(x => x.id === id);
+  if(!raw) return;
+  const list = caCardViewList(raw), last = caCardRhythmModes[id];
+  caSetCardView(id, list.includes(last) && !caCardViewIsPart(last) ? last : caCardViewDefault(raw), btn);
 }
 /* The visible name before a row of buttons, on a card with both switches (RECORDINGS): "Recording" and "Show the
    song as" tell the two rows apart. aria-hidden: the group's own aria-label says the same. Nothing on any other card.
@@ -132,11 +168,14 @@ function caSetCardView(id, name, btn){
   if(!raw || !caCardViewList(raw).includes(name)) return;
   const had = caCardViewMode(raw);
   caCardViewModes[id] = name;          // kept either way, for this page (THE CHOICE)
+  if(!caCardViewIsPart(name)) caCardRhythmModes[id] = name;   // THE PARTS: where the Rhythm button goes back to
   if(had === name) return;
   const mine = btn && btn.closest ? btn.closest('.pc') : null;
   const roots = Array.from(document.querySelectorAll('.pc')).filter(r => r.dataset.id === id);
   if(mine && !roots.includes(mine)) roots.unshift(mine);
-  roots.forEach(root => caCardViewSwap(root, raw, name, root === mine && document.activeElement === btn));
+  // The button to give the focus back to after the swap: the Rhythm button for a press of it (THE PARTS), else the view's.
+  const focus = btn && btn.dataset && btn.dataset.part ? '[data-part="rhythm"]' : `[data-view="${name}"]`;
+  roots.forEach(root => caCardViewSwap(root, raw, name, root === mine && document.activeElement === btn ? focus : ''));
   if(typeof pcSheetScan === 'function') pcSheetScan();   // a sheet left the page: let its observer go; a sheet came: draw it
   if(mine && name !== 'lyrics') caCardViewReveal(mine);
 }
@@ -208,5 +247,5 @@ function caCardViewSwap(root, raw, name, refocus){
     const where = root.querySelector('.pc-sheet-where');
     if(where && typeof pcSheetWhere === 'function') where.textContent = pcSheetWhere(L, si, 0);
   }
-  if(refocus){ const b = root.querySelector(`.ca-view-switch [data-view="${name}"]`); if(b) b.focus({ preventScroll: true }); }
+  if(refocus){ const b = root.querySelector('.ca-view-switch ' + refocus); if(b) b.focus({ preventScroll: true }); }
 }

@@ -390,7 +390,10 @@ function checkSongLibrary() {
     const okCore = CORE_LIBRARY_OK.includes(a.id);
     const t = core.find(id => track === id || track.startsWith(id + '-'));
     if (t && !okCore) why.push(`track "${track}"`);
-    const w = coreWords.find(cw => fold(a.title).includes(cw));
+    /* A title can name a Core song's words as the BAND: ca-90 is "Just Like Heaven" by The Cure, not Olivia Rodrigo's
+       "the cure" (2026-12-12). Its track is checked above all the same. */
+    const BAND_NOT_SONG = { 'ca-90': 'the cure' };
+    const w = coreWords.find(cw => fold(a.title).includes(cw) && BAND_NOT_SONG[a.id] !== cw);
     if (w && !okCore) why.push(`title names "${w}"`);
     if (why.length) flag(`${a.id}: a Core song's card is marked \`library\` (${why.join(', ')}) — Core songs keep their class activities and stay out of the library`);
   }

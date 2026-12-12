@@ -757,6 +757,10 @@
     'ca.viewChordTab':         { en: 'Chord tab', es: 'Tab de acordes' },
     'ca.viewTab':              { en: 'Tab', es: 'Tab' },
     'ca.viewLyrics':           { en: 'Lyrics/Chords', es: 'Letra/Acordes' },
+    'ca.partSwitch':           { en: 'Part', es: 'Parte' },
+    'ca.viewRhythm':           { en: 'Rhythm', es: 'Ritmo' },
+    'ca.viewAdvanced':         { en: 'Advanced rhythm', es: 'Ritmo avanzado' },
+    'ca.viewLead':             { en: 'Lead', es: 'Punteo' },
     'ca.cardHelpNote':         { en: 'The step-by-step help. Open any step.', es: 'La ayuda paso a paso. Abre cualquier paso.' },
 
     // ── Exit checks (kind:'check' class activities — see class-activities.js) ──
