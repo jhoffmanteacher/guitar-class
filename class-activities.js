@@ -491,7 +491,8 @@
    Switching Speed (`ca-80` to `ca-84`); Finger Gyms 7 to 9 for open chords (`ca-85`
    to `ca-87`, 2026-12-07); "I Was Made For Lovin' You" (`ca-88`, 2026-12-08) and
    "Ain't No Sunshine" (`ca-89`, 2026-12-10); "Open Chords — The Easy F" (`ca-91`, 2026-12-12;
-   `ca-90` is the "Just Like Heaven" card, built the same day); the next new activity is `ca-92`.
+   `ca-90` is the "Just Like Heaven" card, built the same day); "Tuning Simulator" (`ca-92`, 2026-12-12);
+   the next new activity is `ca-93`.
    `ca-34` ("Las Mañanitas — A, E7 and D", the chord ladder) was merged into
    `ca-35`, the Las Mañanitas Play Along, as its help ladder on 2026-12-07
    (Jonathan: "combine the two las mananitas songs"); never reuse the id. A
@@ -14041,6 +14042,44 @@ window.CLASS_ACTIVITIES = [
           barsPerRow: 4,
           bpm: 60,         // the start of the climb: 70, 80, 90 are the three raises
         },
+      },
+    ],
+  },
+  /* ca-92 — Tuning Simulator (2026-12-12, Jonathan: "a class activity for using the simulator. i might get new
+     students"). Practice the tuner and the peg in the Tuning Simulator (tuning-sim.html, its headstock drawn the way the
+     player sees it: Tighten turns the circled peg counterclockwise), then tune a real guitar the same way. Unit 1 work;
+     no forUnit (that is the Unit 4 batch's). Unplaced: BUILT until Jonathan puts it on the console board. */
+  {
+    id:    'ca-92',
+    view:  'focus',   // one step at a time — see VIEW above
+    title:    'Tuning Simulator',
+    title_es: 'Simulador de afinación',
+    intro:    'Practice the tuner and the peg on the screen, then tune your own guitar the same way.',
+    intro_es: 'Practica el afinador y la clavija en la pantalla, y luego afina tu guitarra de la misma forma.',
+    steps: [
+      {
+        label:    'Read the tuner',
+        label_es: 'Lee el afinador',
+        text:    'Tune three strings in a row with no mistakes in the <a href="tuning-sim.html">Tuning Simulator</a>.',
+        text_es: 'Afina tres cuerdas seguidas sin fallar en el <a href="tuning-sim.html">Simulador de afinación</a>.',
+      },
+      {
+        label:    'Use the circle',
+        label_es: 'Usa el círculo',
+        text:    'Keep going to Level 3, using the circle of notes to choose Too low or Too high.',
+        text_es: 'Sigue hasta el Nivel 3, usando el círculo de notas para elegir «Muy baja» o «Muy alta».',
+      },
+      {
+        label:    'Your low E string',
+        label_es: 'Tu cuerda Mi grave',
+        text:    'Loosen your low E string half a turn, then turn the peg counterclockwise until E is green.',
+        text_es: 'Afloja tu cuerda Mi grave media vuelta y gira la clavija en sentido antihorario hasta ver E en verde.',
+      },
+      {
+        label:    'All six strings',
+        label_es: 'Las seis cuerdas',
+        text:    'Tune all six strings to green, low E to high e, checking the letter before the needle.',
+        text_es: 'Afina las seis cuerdas en verde, de Mi grave a mi aguda, revisando la letra antes que la aguja.',
       },
     ],
   },

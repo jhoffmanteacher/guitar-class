@@ -387,7 +387,7 @@ const I = {
     wayDownN:'At the start the tuner showed {x}. The string is {y}. On the circle, {y} is {s} down from {x}. Loosen to go down.',
     wayWrong:'Other way. ', wayOk:'Right.',
     done:'The {a} string is in tune.',
-    levelUp:'Level {l}. Now a string can start up to {m} steps from its own note. Use the circle to choose Too low or Too high.',
+    levelUp:'Level {l}. Now a string can start up to {m} from its own note. Use the circle to choose Too low or Too high.',
     ringLabel:'Circle of notes', startOver:'Start over', secTuner:'Tuner', secQuestion:'Question',
     step1:'{n} step', stepN:'{n} steps', ringUp:'↻ up', ringDown:'↺ down'
   },
@@ -413,7 +413,7 @@ const I = {
     wayDownN:'Al principio el afinador mostraba {x}. La cuerda es {y}. En el círculo, {y} está {s} abajo de {x}. Afloja para bajar.',
     wayWrong:'Al revés. ', wayOk:'Correcto.',
     done:'La cuerda {a} está afinada.',
-    levelUp:'Nivel {l}. Ahora una cuerda puede empezar a un máximo de {m} pasos de su propia nota. Usa el círculo para elegir Muy baja o Muy alta.',
+    levelUp:'Nivel {l}. Ahora una cuerda puede empezar a un máximo de {m} de su propia nota. Usa el círculo para elegir Muy baja o Muy alta.',
     ringLabel:'Círculo de notas', startOver:'Empezar de nuevo', secTuner:'Afinador', secQuestion:'Pregunta',
     step1:'{n} paso', stepN:'{n} pasos', ringUp:'↻ sube', ringDown:'↺ baja'
   }
@@ -667,7 +667,7 @@ function finishRound(){
   let leveled = false;
   if (S.clean >= CLEAN_TO_LEVEL_UP && S.level < LEVELS.length) {
     S.level++; S.clean = 0; saveLevel(); leveled = true;
-    S.note = T('levelUp', { l: S.level, m: LEVEL_LETTERS[S.level - 1] });
+    S.note = T('levelUp', { l: S.level, m: stepsText(LEVEL_LETTERS[S.level - 1]) });
   }
   stopHold();
   render();
