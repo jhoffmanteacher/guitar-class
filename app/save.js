@@ -783,6 +783,10 @@ async function loadClassConfig(){
     // {} like the renames: losing it shows the shipped teaching order,
     // which is a cosmetic fallback. See caNumber().
     activityNumbers = d.activityNumbers || {};
+    // The console's Songs open on (teacher-songs.js): what a card with both chord versions opens on until the
+    // student picks. Cosmetic like the renames: a failed read keeps the last value (Full on a page that never read
+    // one). See SONGS OPEN ON, app/activities.js.
+    if(typeof caSetClassChordStart === 'function') caSetClassChordStart(d.chordDefault);
     // Per-student activity-gate clears (teacher.js Class activities /
     // Students view) — uid -> { activityId -> true }, see caBlockers().
     // Same "must not fail open" rule as activityDates above: a failed read
