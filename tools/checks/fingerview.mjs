@@ -41,7 +41,7 @@ const FV_PROOF_PIN = { 'ca10.midi': 7, 'ca10.noteFiles': 5, 'ca10.events': 84, '
   'ca89.starts': 65, 'ca89.changes': 64, 'ca89.shapes': 65, 'ca89.library': 4, 'ca89.rings': 176, 'ca89.timing': 260,
   'ca62.starts': 132, 'ca62.changes': 127, 'ca62.shapes': 132, 'ca62.library': 4, 'ca62.rings': 355, 'ca62.timing': 528, 'neck35.places': 90 };
 /* The stage's colours: styles.css :root (the light palette) token for each FV_STAGE key. */
-const FV_STAGE_TOKENS = { bg: '--bg', ground: '--bg2', text: '--text', text2: '--text2', text3: '--text3', dot: '--purple-accent', dotSoft: '--purple-bg', line: '--purple-border' };
+const FV_STAGE_TOKENS = { bg: '--bg', ground: '--bg2', text: '--text', text2: '--text2', text3: '--text3', dot: '--purple-accent', dotSoft: '--purple-bg', line: '--purple-border', next: '--green-text' };
 
 export function checkFingerView() {
   head('1ge. Finger View (hidden, ?fv=): linked from nowhere, quiet without its flag, playNote() its only voice, defaults and proof counts pinned');

@@ -28,8 +28,10 @@
    Chord songs (Part 2): a chord's fretted places are dots, its open strings
    an O and its unplayed strings an X at the nut, with the finger number in a
    dot only when the card's shape is exactly CHORD_DIAGRAMS' (the engine reads
-   both, the view types none). "Next: G" beside the chord's name; rings at the
-   next shape's places in the last counted beat. A Part picker and a Song
+   both, the view types none). "Next: G" beside the chord's name; the next
+   shape's places as green dots (FV_STAGE.next) in the last counted beat. Every
+   place is a filled dot, an open string's too (Jonathan: colours, not filled
+   against not filled). A Part picker and a Song
    picker; a song behind the sign-in loads through songFileWaitThen().
 
    Every way out stops the sound and the frame loop (code-hygiene rule 4):
@@ -78,7 +80,10 @@ function fvStreak(g, ax, ay, x, y, r){
 const FV_STAGE = Object.freeze({
   W: 1280, H: 720,
   bg: '#ffffff', ground: '#f7f6f2', text: '#1e1c28', text2: '#545266', text3: '#575569',
-  dot: '#5b52a8', dotSoft: '#eeedfe', line: '#c5c0ee'
+  dot: '#5b52a8', dotSoft: '#eeedfe', line: '#c5c0ee',
+  /* The next note's or chord's places: filled, in their own colour (Jonathan, 2026-12-12: "could the fingers be
+     different colors instead of filled and not filled"). Every place is a filled dot now, open strings too. */
+  next: '#3b6d11'
 });
 /* Where things sit on the canvas (canvas pixels). */
 const FV_LANE = Object.freeze({ left: 76, right: 1252, top: 72, gap: 46, headAt: 0.25, letterX: 40 });
@@ -374,12 +379,6 @@ function fvKeydown(e){
 
 /* ── The page around the stage ── */
 function fvEsc(s){ return typeof escHtml === 'function' ? escHtml(s) : String(s); }
-const FV_STOP_KEYS = ['ca.cardSlowest', 'ca.cardSlower', 'ca.cardSlow', 'ca.cardNormal'];
-function fvStops(){
-  const c = fvS.ok.v.card, tr = fvS.ok.L.tr;
-  /* The card shows four stops when it has `slowest` or one file; else its two-way switch (Slower, Normal). */
-  return (c.slowest || !tr.srcSlow) ? [0, 1, 2, 3] : [1, 3];
-}
 function fvRender(){
   const s = fvS;
   if(!s) return;
@@ -392,12 +391,12 @@ function fvRender(){
     return;
   }
   const v = s.ok.v;
-  const stops = fvStops().map(i => `<button type="button" class="fv-seg" data-act="stop" data-stop="${i}" aria-pressed="false">${fvEsc(t(FV_STOP_KEYS[i]))}</button>`).join('');
-  const guitar = s.hasFull
-    ? `<div class="fv-group" role="group" aria-label="${fvEsc(t('ca.cardGuitarAria'))}"><span class="fv-lab">${fvEsc(t('ca.cardGuitarAria'))}</span><div class="fv-segs fv-segs-2">`
-      + `<button type="button" class="fv-seg" data-act="guitar" data-on="1" aria-pressed="false">${fvEsc(t('ca.snipGuitarOn'))}</button>`
-      + `<button type="button" class="fv-seg" data-act="guitar" data-on="" aria-pressed="false">${fvEsc(t('ca.snipGuitarOff'))}</button></div></div>`
-    : '';
+  /* The speed and Guitar controls are the play-along card's own (pcSpeed3Html / pcSpeedSwitchHtml / pcGuitarSwitchHtml,
+     app/cards.js), the same look (Jonathan, 2026-12-12: "make the speed selector look like the play along. no need for
+     different looks"). Their inline handlers look for a card (.pc) and do nothing here; fvWire() listens instead. */
+  const tr = s.ok.L.tr, card = s.ok.v.card;
+  const speed = (card.slowest || pcOneFile(tr)) ? pcSpeed3Html(tr, true, card, false, s.stop) : pcSpeedSwitchHtml(true, false);
+  const guitar = s.hasFull ? pcGuitarSwitchHtml() : '';
   const T = s.ok.T;
   /* The legend: only the lines this song uses (code-hygiene rule 5). */
   const notes = T.events.filter(e => e.kind === 'note'), chords = T.events.filter(e => e.kind === 'chord');
@@ -428,8 +427,7 @@ function fvRender(){
     +     `<p class="fv-dir">${fvEsc(t(T.hasChords ? 'fv.directions.chords' : 'fv.directions.riff'))}</p>`
     +     `<div class="fv-row"><button type="button" class="fv-play" data-act="play"></button><button type="button" class="fv-btn" data-act="over">${fvEsc(t('rep.startOver'))}</button></div>`
     +     `<div class="sf-line" role="status"></div>`
-    +     `<div class="fv-group" role="group" aria-label="${fvEsc(t('ca.cardSpeedLabel'))}"><span class="fv-lab">${fvEsc(t('ca.cardSpeedLabel'))}</span><div class="fv-segs">${stops}</div></div>`
-    +     guitar
+    +     `<div class="fv-speed">${speed}${guitar}</div>`
     +     `<div class="fv-row"><button type="button" class="fv-btn" data-act="prev">&#x2190; ${fvEsc(t(chordSteps ? 'fv.prevChord' : 'fv.prevNote'))}</button><button type="button" class="fv-btn" data-act="next">${fvEsc(t(chordSteps ? 'fv.nextChord' : 'fv.nextNote'))} &#x2192;</button></div>`
     +     (legend ? `<ul class="fv-legend">${legend}</ul>` : '')
     +   `</div>`
@@ -445,6 +443,12 @@ function fvRender(){
 }
 function fvWire(){
   fvS.root.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', fvAct));
+  const range = fvS.root.querySelector('.fv-speed .pc-speed-range');
+  if(range) range.addEventListener('change', () => fvSetStop(parseInt(range.value, 10)));
+  const two = fvS.root.querySelector('.fv-speed .pc-speed:not(.pc-guitar)');
+  if(two) two.addEventListener('click', () => fvSetStop(fvS.stop === 3 ? 1 : 3));
+  const gtr = fvS.root.querySelector('.fv-speed .pc-guitar');
+  if(gtr) gtr.addEventListener('click', () => fvSetGuitar(!fvS.guitar));
   fvS.root.querySelectorAll('[data-pick]').forEach(sel => sel.addEventListener('change', e => {
     const el = e.currentTarget;
     if(el.dataset.pick === 'song') fvPickSong(el.value); else fvPickPart(el.value === '' ? null : el.value);
@@ -455,8 +459,6 @@ function fvAct(e){
   if(act === 'close') fvClose();
   else if(act === 'play') fvToggle();
   else if(act === 'over') fvStartOver();
-  else if(act === 'stop') fvSetStop(parseInt(b.dataset.stop, 10));
-  else if(act === 'guitar') fvSetGuitar(b.dataset.on === '1');
   else if(act === 'prev') fvStepBy(-1);
   else if(act === 'next') fvStepBy(1);
 }
@@ -471,8 +473,18 @@ function fvPaintControls(stepped){
     play.innerHTML = (on ? '' : '&#x25B6; ') + fvEsc(t(on ? 'qs.pause' : 'ca.cardPlay'));
     play.classList.toggle('playing', on);
   }
-  s.root.querySelectorAll('[data-act="stop"]').forEach(b => b.setAttribute('aria-pressed', String(parseInt(b.dataset.stop, 10) === s.stop)));
-  s.root.querySelectorAll('[data-act="guitar"]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.on === '1') === s.guitar)));
+  /* The card's controls, painted the way the card paints them (pcSpeedShow, pcSetSpeed, pcSetGuitar). */
+  const range = q('.fv-speed .pc-speed-range');
+  if(range && parseInt(range.value, 10) !== s.stop){ range.value = String(s.stop); pcSpeedShow(range); }
+  const sw = (b, on) => {
+    if(!b) return;
+    b.setAttribute('aria-checked', String(on));
+    const labs = b.querySelectorAll('.pc-speed-lab');
+    if(labs[0]) labs[0].classList.toggle('on', !on);
+    if(labs[1]) labs[1].classList.toggle('on', on);
+  };
+  sw(q('.fv-speed .pc-speed:not(.pc-guitar)'), s.stop === 3);
+  sw(q('.fv-speed .pc-guitar'), s.guitar);
   const T = s.ok.T, prev = q('[data-act="prev"]'), next = q('[data-act="next"]');
   /* While the song plays a press pauses it and steps from where it is, so both stay on. */
   if(prev) prev.disabled = !s.playing && FV_CORE.fvStep(T, s.pos, -1) < 0;
@@ -600,14 +612,13 @@ function fvDraw(bars){
     for(let f = 0; f <= nk.maxFret; f++){ const p = nk.places['0:' + f]; if(p) g.fillText(String(f), p.x, FV_NECK.y + nk.h + 22); }
   }
 
-  /* The ring: the next note's place. */
+  /* The next note's place: a green dot (FV_STAGE.next); drawn.ring keeps its old name for the tools. */
   if(nk && st.ring){
     const p = fvPlace(st.ring);
     if(p){
-      g.strokeStyle = FV_STAGE.dot; g.lineWidth = 3; g.globalAlpha = 0.75;
-      g.beginPath(); g.arc(p.x, p.y, p.r * 1.15, 0, Math.PI * 2); g.stroke();
-      if(st.ring.f === 0){ g.fillStyle = FV_STAGE.dot; g.font = 'bold ' + font(20); g.fillText('O', p.x, p.y + 1); }
-      g.globalAlpha = 1;
+      g.fillStyle = FV_STAGE.next; g.strokeStyle = FV_STAGE.bg; g.lineWidth = 3;
+      g.beginPath(); g.arc(p.x, p.y, p.r * 1.15, 0, Math.PI * 2); g.fill(); g.stroke();
+      if(st.ring.f === 0){ g.fillStyle = FV_STAGE.bg; g.font = 'bold ' + font(20); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('O', p.x, p.y + 1); }
       drawn.ring = { x: p.x, y: p.y, s: st.ring.s, f: st.ring.f };
     }
   }
@@ -639,9 +650,9 @@ function fvDraw(bars){
       if(lifted){ const a = fvPlace(st.dot.from); if(a && fvStreak(g, a.x, a.y, q.x, q.y, r)) drawn.streak = true; g.globalAlpha = FV_LIFT.alpha; }
       if(grow > 0){ g.globalAlpha = 0.25; g.fillStyle = FV_STAGE.dot; g.beginPath(); g.arc(q.x, q.y, r * 1.35, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }
       if(open){
-        g.fillStyle = FV_STAGE.dotSoft; g.strokeStyle = FV_STAGE.dot; g.lineWidth = 5;
+        g.fillStyle = FV_STAGE.dot; g.strokeStyle = FV_STAGE.bg; g.lineWidth = 3;
         g.beginPath(); g.arc(q.x, q.y, r, 0, Math.PI * 2); g.fill(); g.stroke();
-        g.fillStyle = FV_STAGE.dot; g.font = 'bold ' + font(22); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('O', q.x, q.y + 1);
+        g.fillStyle = FV_STAGE.bg; g.font = 'bold ' + font(22); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('O', q.x, q.y + 1);
       } else {
         g.fillStyle = FV_STAGE.dot; g.strokeStyle = FV_STAGE.bg; g.lineWidth = 3;
         g.beginPath(); g.arc(q.x, q.y, r, 0, Math.PI * 2); g.fill(); g.stroke();
@@ -673,13 +684,13 @@ function fvDrawChord(st, drawn, spb, font){
     if(fing){ g.fillStyle = FV_STAGE.bg; g.font = 'bold ' + font(22); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(fing), x, y + 1); }
   };
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  /* The rings first, so a finger arriving covers its ring. */
+  /* The next chord's green dots first, so a finger arriving covers its dot. */
   st.rings.forEach(r => {
     const p = fvPlace(r);
     if(!p) return;
-    g.strokeStyle = FV_STAGE.dot; g.lineWidth = 3;
-    g.beginPath(); g.arc(p.x, p.y, p.r * 1.15, 0, Math.PI * 2); g.stroke();
-    if(r.finger){ g.fillStyle = FV_STAGE.dot; g.font = 'bold ' + font(22); g.fillText(String(r.finger), p.x, p.y + 1); }
+    g.fillStyle = FV_STAGE.next; g.strokeStyle = FV_STAGE.bg; g.lineWidth = 3;
+    g.beginPath(); g.arc(p.x, p.y, p.r * 1.15, 0, Math.PI * 2); g.fill(); g.stroke();
+    if(r.finger){ g.fillStyle = FV_STAGE.bg; g.font = 'bold ' + font(22); g.fillText(String(r.finger), p.x, p.y + 1); }
     drawn.rings.push({ s: r.s, f: r.f, x: p.x, y: p.y, finger: r.finger || null });
   });
   const c = st.chord;
@@ -690,9 +701,9 @@ function fvDrawChord(st, drawn, spb, font){
     c.open.forEach(si => {
       const p = fvPlace({ s: si, f: 0 });
       if(!p) return;
-      g.fillStyle = FV_STAGE.dotSoft; g.strokeStyle = FV_STAGE.dot; g.lineWidth = 4;
-      g.beginPath(); g.arc(p.x, p.y, p.r, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.fillStyle = FV_STAGE.dot; g.font = 'bold ' + font(20); g.fillText('O', p.x, p.y + 1);
+      g.fillStyle = FV_STAGE.dot; g.strokeStyle = FV_STAGE.bg; g.lineWidth = 3;
+      g.beginPath(); g.arc(p.x, p.y, p.r * 1.15, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = FV_STAGE.bg; g.font = 'bold ' + font(20); g.fillText('O', p.x, p.y + 1);
       out.open.push({ s: si, x: p.x, y: p.y });
     });
     c.muted.forEach(si => {

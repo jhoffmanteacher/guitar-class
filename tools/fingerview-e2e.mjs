@@ -167,6 +167,16 @@ try {
     };
     page.key = async (key, code, vk) => { for (const type of ['keyDown', 'keyUp']) await page.send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: vk, text: type === 'keyDown' && key === ' ' ? ' ' : undefined }); await sleep(30); };
     page.st = () => page.ev('window.__fv && __fv.state()');
+    /* The speed and Guitar controls are the play-along card's own: a real click on stop i's tick (the range under it
+       takes it, as on a card), and on the Guitar switch when it is not already where it should be. */
+    page.stop = async (i) => {
+      const r = await page.ev(`(() => { const t = document.querySelectorAll('#fv-root .fv-speed .pc-speed-tick')[${i}]; if (!t) return null; const q = t.getBoundingClientRect(); const z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1; return { x: (q.left + q.width / 2) * z, y: (q.top + q.height / 2) * z }; })()`);
+      if (!r) return false;
+      for (const type of ['mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', { type, x: r.x, y: r.y, button: 'left', clickCount: 1 });
+      await sleep(60);
+      return true;
+    };
+    page.guitar = async (on) => { const st = await page.st(); if (st && st.guitar !== on) await page.click('#fv-root .fv-speed .pc-guitar'); };
     return page;
   }
   const opened = (p) => p.until(`!!document.getElementById('fv-root') && !!window.__fv && !!__fv.state() && (!__fv.state().open || (__fv.state().neck && __fv.state().neck.ready))`, 25000);
@@ -190,7 +200,7 @@ try {
   await sleep(300);
   await p.shot('01-opens-1366');
   const K = JSON.parse(await p.ev(`JSON.stringify({ card: window.CLASS_ACTIVITIES.find(x => x.id === 'ca-10').card, tr: SNIPPET_TRACKS['seven-nation-army'], lead: PC_LEAD, lat: SNIP_OUTPUT_LATENCY, neck: FV_NECK, W: FV_STAGE.W, dot: FV_STAGE.dot })`));
-  check('the view opens on Normal and "Record plays it" (FV_DEFAULTS)', await p.ev(`(() => { const s = __fv.state(); return s.stop === 3 && s.guitar === true && document.querySelector('[data-act=stop][data-stop="3"]').getAttribute('aria-pressed') === 'true' && document.querySelector('[data-act=guitar][data-on="1"]').getAttribute('aria-pressed') === 'true'; })()`));
+  check('the view opens on Normal and "Record plays it" (FV_DEFAULTS)', await p.ev(`(() => { const s = __fv.state(); return s.stop === 3 && s.guitar === true && document.querySelector('.fv-speed .pc-speed-range').value === '3' && document.querySelector('.fv-speed .pc-speed-x.on') === document.querySelectorAll('.fv-speed .pc-speed-x')[3] && document.querySelector('.fv-speed .pc-guitar').getAttribute('aria-checked') === 'true'; })()`));
   check('the canvas stays readable by code (toDataURL after the neck is drawn)', await p.ev(`(() => { try { return document.querySelector('.fv-stage').toDataURL().length > 1000; } catch (e) { return false; } })()`));
 
   /* R1-R4 (tools/fingerview-proof.mjs): the note times on one file, here. */
@@ -214,7 +224,7 @@ try {
   await p.ev('window.__fvFake.on = true');
   let heard = 0, dotNear = 0, pixel = 0, laneOn = 0, worst = 0;
   for (const stop of STOPS) {
-    await p.click(`[data-act=stop][data-stop="${stop}"]`);
+    await p.stop(stop);
     if (stop === 3) await p.shot('05-speed-normal-1366'); else await p.shot(`05-speed-${['slowest', 'slower', 'slow'][stop]}-1366`);
     const before = await p.ev('window.__fvFake.stopAll');
     await p.click('.fv-play');
@@ -264,7 +274,7 @@ try {
   check('the six strings are in the same top-to-bottom order in the lane and on the neck', await p.ev(`(() => { const d = __fv.drawn(), P = __fv.places(); const lane = ['e','B','G','D','A','E'].map(l => d.laneY[l]); const neck = [5,4,3,2,1,0].map(s => P[s + ':0'].y); return lane.every((y, i) => !i || y > lane[i - 1]) && neck.every((y, i) => !i || y > neck[i - 1]); })()`));
 
   /* Paused, stepped, the end, Guitar off. */
-  await p.click('[data-act=stop][data-stop="3"]');
+  await p.stop(3);
   await p.click('.fv-play');
   await at(noteTime(notes[5], false, true) - heardShift(1) + 0.05);
   await p.click('.fv-play');
@@ -281,12 +291,12 @@ try {
   await at(endT);
   check('the end of the part stops the song and the frame loop', await p.ev(`!__fv.state().playing && __fv.state().ended && !__fv.state().raf && window.__fvFake.playing() === 0`));
   await p.shot('08-the-end-1366');
-  await p.click('[data-act=guitar][data-on=""]');
+  await p.guitar(false);
   await p.click('[data-act=over]');   // the next press plays the file the switch picked
   check('Guitar "You play it" picks the rhythm-down file', await p.ev(`/rhythm-down/.test(__fv.state().src) && __fv.state().guitar === false && __fv.state().playing`));
   await p.click('.fv-play');
   await p.shot('09-guitar-you-play-it-1366');
-  await p.click('[data-act=guitar][data-on="1"]');
+  await p.guitar(true);
 
   /* Every way out. */
   console.log('\n3. Every way out');
@@ -336,7 +346,7 @@ try {
   check('with the view open over a play-along card, the space bar does not start the card', await p.ev('pcState === null'));
   /* use the view a little: speed, step, play, pause */
   await p.ev('window.__fvFake.on = true');
-  await p.click('[data-act=stop][data-stop="1"]'); await p.click('[data-act=next]'); await p.click('.fv-play'); await p.ev('window.__fvFake.frame()'); await p.click('.fv-play');
+  await p.stop(1); await p.click('[data-act=next]'); await p.click('.fv-play'); await p.ev('window.__fvFake.frame()'); await p.click('.fv-play');
   await p.ev('window.__fvFake.on = false');
   await p.click('.fv-close');
   const keysAfter = await p.ev(`(async () => JSON.stringify({ l: Object.keys(localStorage).sort(), s: Object.keys(sessionStorage).sort(), i: indexedDB.databases ? (await indexedDB.databases()).map(d => d.name).sort() : [] }))()`);
@@ -388,9 +398,9 @@ try {
       await q.click('.fv-play'); await q.shot('es-06-paused-1366');
       await q.click('[data-act=next]'); await q.shot('es-07-stepped-1366');
       await q.click('.fv-play'); await at2(barLine(25, false, true) - heardShift(1) + 0.01); await q.shot('es-08-the-end-1366');
-      for (const stop of [0, 1, 2]) { await q.click(`[data-act=stop][data-stop="${stop}"]`); await q.shot(`es-05-speed-${['slowest', 'slower', 'slow'][stop]}-1366`); }
-      await q.click('[data-act=stop][data-stop="3"]');
-      await q.click('[data-act=guitar][data-on=""]'); await q.shot('es-09-guitar-you-play-it-1366');
+      for (const stop of [0, 1, 2]) { await q.stop(stop); await q.shot(`es-05-speed-${['slowest', 'slower', 'slow'][stop]}-1366`); }
+      await q.stop(3);
+      await q.guitar(false); await q.shot('es-09-guitar-you-play-it-1366');
       check('no page error (Spanish walk)', q.realErrors().length === 0, q.realErrors().slice(0, 3).join(' | '));
     }
     await q.close();
@@ -584,7 +594,7 @@ try {
     if (en) {
       let heard = 0;
       for (const stop of STOPS) {
-        await q.click(`[data-act=stop][data-stop="${stop}"]`);
+        await q.stop(stop);
         await q.click('.fv-play');
         const c = JSON.parse(await q.ev(`JSON.stringify({ rate: parseFloat(__fv.state().rate), src: __fv.state().audio && __fv.state().audio.src })`));
         for (const o of own89) {
@@ -596,7 +606,7 @@ try {
         if (stop === 0) check('the private file plays under its own path (the stand-in)', /private:/.test(c.src || ''), c.src);
       }
       check(`${heard} of ${own89.length * 4} ca-89 chord starts at the 4 stops: the chord drawn is the one heard`, heard === own89.length * 4 && own89.length === 65);
-      await q.click('[data-act=stop][data-stop="3"]');
+      await q.stop(3);
     }
     const dm = own89.findIndex((c) => c.name === 'Dm');
     await q.click('.fv-play');
