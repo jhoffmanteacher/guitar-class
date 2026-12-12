@@ -3377,15 +3377,15 @@
     'lq.cc.notSent':         { en: "Your presses didn't send yet. Trying again…", es: 'Tus pulsaciones aún no se enviaron. Intentando de nuevo…' },
     'lq.cc.stageRound':      { en: 'Question {n} — results', es: 'Pregunta {n}: resultados' },
     'lq.cc.stageCaught':     { en: 'of the {n} chord changes caught', es: 'de los {n} cambios de acorde atrapados' },
-    // Finger View (2026-12-12, fingerview-ui.js): hidden, opened only by ?fv=<card id>. Nothing links to it yet.
-    'fv.title':              { en: 'Finger View', es: 'Vista de dedos' },
+    // Fretboard Animation, first called Finger View (2026-12-12, fingerview-ui.js): hidden, opened only by ?fv=<card id>. Nothing links to it yet.
+    'fv.title':              { en: 'Fretboard Animation', es: 'Animación del diapasón' },   // renamed from Finger View (Jonathan, 2026-12-12)
     'fv.directions.riff':    { en: 'Watch where the finger goes, then play along with the song.', es: 'Mira dónde va el dedo y luego toca con la canción.' },
     'fv.stageName':          { en: 'Guitar neck and TAB', es: 'Mástil de la guitarra y TAB' },
     'fv.legend.open':        { en: 'O is a string you play open.', es: 'O es una cuerda que tocas al aire.' },
     'fv.legend.ring':        { en: 'The green dot shows the next note.', es: 'El punto verde muestra la nota siguiente.' },
     'fv.prevNote':           { en: 'Back one note', es: 'Nota anterior' },
     'fv.nextNote':           { en: 'Next note', es: 'Nota siguiente' },
-    'fv.cantOpen':           { en: "Finger View can't open this song.", es: 'Vista de dedos no puede abrir esta canción.' },
+    'fv.cantOpen':           { en: "Fretboard Animation can't open this song.", es: 'La animación del diapasón no puede abrir esta canción.' },
     'fv.directions.chords':  { en: 'Watch where the fingers go for each chord, then play along with the song.', es: 'Mira dónde van los dedos en cada acorde y luego toca con la canción.' },
     'fv.next':               { en: 'Next: {chord}', es: 'Sigue: {chord}' },
     'fv.legend.fingers':     { en: 'The number in a dot is the finger to use.', es: 'El número en un punto es el dedo que usas.' },

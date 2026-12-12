@@ -409,7 +409,7 @@ try {
     const q = await newPage(`${base}/index.html?fv=no-such-card&fvdebug=1`, { lang });
     await q.until(`!!document.querySelector('.fv-cant-line')`, 25000);
     const txt = await q.ev(`document.querySelector('.fv-cant-line').textContent`);
-    check(`${lang}: an id that is no practice card shows the one line and a Close button`, (lang === 'en' ? /^Finger View can't open this song\.$/ : /^Vista de dedos no puede abrir esta canción\.$/).test(txt) && (await q.ev(`!!document.querySelector('#fv-root .fv-close')`)), txt);
+    check(`${lang}: an id that is no practice card shows the one line and a Close button`, (lang === 'en' ? /^Fretboard Animation can't open this song\.$/ : /^La animación del diapasón no puede abrir esta canción\.$/).test(txt) && (await q.ev(`!!document.querySelector('#fv-root .fv-close')`)), txt);
     await q.shot(`${lang === 'en' ? '' : 'es-'}10-cant-open-1366`);
     await q.close();
   }
