@@ -355,8 +355,10 @@ async function renderSongsHub(){
    (songsFavToggle; the save, the look-only rule and the shared-Chromebook rule: Song favorites at the end of
    app/save.js). The star is keyed by the song's ENGLISH title (songsFavKeyOf), so a song starred in Spanish is starred
    in English. Show "My favorites" keeps only the starred songs; with none starred it says how to star one (or, after a
-   failed sign-in read, that the stars have not loaded: progressLoadFailed; the strip too). A new student's list draws
-   no star filled, and a reload opens on All songs as before.
+   failed sign-in read, that the stars have not loaded: progressLoadFailed; the strip too). After a failed read with
+   stars on the page (this session's taps), My favorites shows them with a line under them that the others have not
+   loaded, and the strip says "1 favorite, others not loaded". A new student's list draws no star filled, and a reload
+   opens on All songs as before.
    PROGRESS (Jonathan, same day, "Both"; then "remove core songs from the strip" and "songs should only get marked
    complete if they are in the class activity"): a strip at the end of the Find row, "N of M class songs done" with a
    thin bar and the number of favorites, over the WHOLE list (not what Show, Genre or Find keep). M = the songs that
@@ -725,12 +727,15 @@ function songsLibraryHtml(rows){
   /* My favorites with no star anywhere on the list: how to star one (not "no song matches"); after a failed sign-in
      read, that the stars have not loaded (not "no favorites"). */
   const none = show === 'fav' && !all.some(s => songFavs[s.favKey] === true) ? t(progressLoadFailed ? 'hub.favNotLoaded' : 'hub.favNone') : t('hub.noMatch');
+  /* My favorites after a failed sign-in read, with stars on the page (this session's own taps): the rows, then a line
+     that says the others have not loaded (review R2-3; the strip says it too). */
+  const favNote = show === 'fav' && progressLoadFailed && songs.length ? `<p class="sh-lib-fav-note">${escHtml(t('hub.favOthersNotLoaded'))}</p>` : '';
   return `<div class="sh-lib-head"><div class="sh-lib-count" role="status">${count}</div><div class="sh-lib-tools">${showBar}${langBar}${genreSel}</div></div>`
     + (songs.length ? `<div class="sh-lib-wrap"><table class="sh-lib-table"><thead><tr><th scope="col" class="sh-lib-c-fav"><span class="sr-only">${t('hub.favCol')}</span></th><th scope="col" class="sh-lib-c-play"><span class="sr-only">${t('hub.playAlong')}</span></th>`
     + head('title', t('hub.libColSong'), 'sh-lib-c-title') + head('artist', t('hub.sort.artist'), 'sh-lib-c-artist') + head('genre', t('hub.libColGenre'), 'sh-lib-c-genre') + head('level', t('hub.libColLevel'), 'sh-lib-c-level')
     + `<th scope="col" class="sh-lib-c-vers">${t('hub.libColVersions')}</th>` + head('chords', t('hub.libColChords'), 'sh-lib-c-chords')
     + head('added', t('hub.libColAdded'), 'sh-lib-c-added') + `<th scope="col" class="sh-lib-c-prog">${t('hub.libColProgress')}</th></tr></thead>`
-    + `<tbody>${songs.map(row).join('')}</tbody></table></div>`
+    + `<tbody>${songs.map(row).join('')}</tbody></table></div>${favNote}`
     : `<p class="sh-lib-none">${escHtml(none)}</p>`);
 }
 /* The star at the start of a row (FAVORITES, above): a toggle button whose label names the song; its title says what a
@@ -767,7 +772,10 @@ function songsProgHtml(all){
   const pct = m ? Math.round(n / m * 100) : 0;
   const played = m ? `<span class="sh-prog-played">${escHtml(t(m === 1 ? 'hub.progPlayedOne' : 'hub.progPlayed', { n, all: m }))}</span>`
     + `<span class="sh-prog-bar" aria-hidden="true"><b style="width:${pct}%"></b></span>` : '';
-  const favTxt = favs === 0 ? t(progressLoadFailed ? 'hub.favCountNotLoaded' : 'hub.favCountNone') : t(favs === 1 ? 'hub.favCountOne' : 'hub.favCount', { n: favs });
+  /* After a failed sign-in read the stars on the page are only this session's taps: the others have not loaded. */
+  const favTxt = favs === 0 ? t(progressLoadFailed ? 'hub.favCountNotLoaded' : 'hub.favCountNone')
+    : progressLoadFailed ? t(favs === 1 ? 'hub.favCountOneNotLoaded' : 'hub.favCountNotLoadedN', { n: favs })
+    : t(favs === 1 ? 'hub.favCountOne' : 'hub.favCount', { n: favs });
   return played + `<span class="sh-prog-favs"><span class="sh-fav-ico" aria-hidden="true">${SONGS_FAV_STAR}</span>${escHtml(favTxt)}</span>`;
 }
 function songsProgPaint(all){

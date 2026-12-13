@@ -745,7 +745,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 /* inline-flex drops the space before the arrow: keep a gap. */
 .sh-ver-ext{margin-left:.3em;font-size:0.85em;opacity:0.7}
 .sh-ver-link.sh-ver-vid::before{content:'\25B6';display:inline-block;margin-right:4px;font-size:0.75em;color:var(--green-text);text-decoration:none}
-.sh-lib-none{margin:var(--sp-10) var(--sp-2) var(--sp-16);color:var(--text2)}
+.sh-lib-none,.sh-lib-fav-note{margin:var(--sp-10) var(--sp-2) var(--sp-16);color:var(--text2)}
 .sh-lib-chords{display:flex;flex-wrap:wrap;gap:var(--sp-4)}
 .sh-lib-chords span{font-size:var(--fs-13);font-weight:600;background:var(--bg3);color:var(--text);border-radius:6px;padding:1px var(--sp-6)}
 .sh-lib-new{font-size:var(--fs-12);font-weight:700;background:var(--amber-bg);color:var(--amber-text);border-radius:6px;padding:1px var(--sp-6);vertical-align:1px;white-space:nowrap}
