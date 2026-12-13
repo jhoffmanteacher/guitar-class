@@ -8,6 +8,17 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-13 — Songs: favorites and progress
+
+- **Star your favorite songs.** Each song on the Songs page has a star at the start of its row. Tap it to add the
+  song to your favorites; tap it again to take it off. Your stars are saved with your work, so you see them on any
+  Chromebook you sign in to.
+- **My favorites** is a new Show button: it keeps only the songs you starred.
+- **See how far you have come.** The top of the song list says how many Play Along songs you have played (the Core
+  songs are not counted there) and how many favorites you have.
+- **A Progress column** shows, for each song with cards, how many of its cards you have finished, with a small bar.
+  It takes the place of the Done check.
+
 ## 2026-12-13 — Song requests: told when the song is on the site
 
 - **When a song you asked for is on the Songs page,** your list of song requests says "On the site", and the song's

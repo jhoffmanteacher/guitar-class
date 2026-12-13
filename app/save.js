@@ -195,6 +195,7 @@ function resetLoadedProgress(){
   if(currentUser) progressDeviceReadSeen = progressSeenGet(currentUser.uid);
   progress={}; lastModuleNum=1; lastSetId=null; responses={}; completed={}; classActivities={}; caStepDone={}; exitChecks={}; games={};
   streak={ count:0, lastDay:null }; practiceLog=unsure ? {} : loadLocalPracticeLog(); songReady={}; songReadyAt={}; studentPeriod='';
+  songFavs = songFavsFromDoc(null);   // no stars read: only this session's own taps (Song favorites, the end of this file)
   progressLogFromDevice = !unsure;
   progressLogAside = unsure ? progressLogCopy() : null;
   if(!unsure) restoreLocalPlace();
@@ -204,6 +205,7 @@ async function loadProgress(){
   progressLoadFailed = false;
   progressLoadDenied = false;
   swap45Done = false;
+  songFavsMine = {};   // a sign-in read: no tap of this session yet (Song favorites, the end of this file)
   progressDocFound = false; progressStartOverApplied = 0; progressDocHasLog = false;   // Start over (progressStartOverAtSignIn)
   try{
     await ensureDb();
@@ -257,6 +259,7 @@ function progressApplyDoc(doc){
       songReady     = data.songReady || {};
       songReadyAt   = data.songReadyAt || {};
       studentPeriod = data.period || '';
+      songFavs      = songFavsFromDoc(data.songFavs);   // the stars, then this session's own taps (Song favorites, the end of this file)
     } else resetLoadedProgress();
 }
 
@@ -1406,3 +1409,95 @@ function countJourneyLinkClick(e){
   } catch(e2) { /* a count is never worth an error */ }
 }
 
+/* ── Song favorites: the stars on the Songs page ──────────────────────────
+   (Jonathan, 2026-12-13: "a favorites button for students to build a favorites menu of their own".) A star on a
+   Songs row puts songFavs[<song key>] = true in the student's OWN progress doc; taking it off deletes that key. The
+   key is the song's ENGLISH title folded by songsSongKey (songsFavKeyOf, app/explore.js), the same in both
+   languages. A tap is ONE merge-write of that one key, { name, email, songFavs: { <key>: true } } or the same with
+   FieldValue.delete(): never part of flushSave()'s payload (a failed progress load cannot touch it, 1bo), never
+   shown as "saving", never throws. The console's Songs view counts, per song, the students who starred it
+   (teacherFetchStudents keeps only what songFavsClean keeps).
+   LOOK-ONLY: a guest, the dev bypass, the teacher previewing the student page (isGatePreviewer) and the console
+   (IS_TEACHER_MODE): the star flips for this page only and nothing is written.
+   OPTIMISTIC: the star flips at once. A write that fails (refused, or the Firestore SDK never loads) flips it back,
+   unless the student has tapped that star again since (the newer tap decides), and nothing else changes. Offline,
+   the write waits in Firestore's own queue for the connection; a tab closed first, or a Sign out (the page reloads:
+   signOut does not wait for a star, as for the usage counts), loses it: a star, not work.
+   SHARED CHROMEBOOK: a tap writes only while BOTH this page and Firebase have the student signed in whose page made
+   it (checked before and after the SDK load), so a star can never land in the next student's doc. The stars in memory
+   (songFavs) and this session's own taps (songFavsMine) belong to one student: loadProgress empties the taps at every
+   sign-in read, before anything is drawn, and the signed-out branch (app/start.js) empties both.
+   LOADING: the sign-in read gives songFavs (songFavsClean: only keys of songsSongKey's shape with the value true,
+   at most SONG_FAVS_MAX); a failed read leaves none and writes none. The late load after a failed read
+   (progressLoadRetryNow) applies the doc and then this session's own taps on top (songFavsFromDoc), so a star made
+   before the doc came back stays as the student left it. A tap is not a "change" that stops that late load
+   (progressWorkSnapshot leaves songFavs out): the late load replaces nothing a tap made.
+   Start over keeps songFavs (it is in no START_OVER_GROUPS group, like songOpens and toolOpens); Delete removes it
+   with the doc; the backup and "Download this student's data" carry the doc as stored. The write can create the
+   doc (name and email ride along, as songsLibraryOpen's do: no nameless row in the console); Module 4/5: the marker
+   rule of flushToolOpens above (the note at the top of this file). Proofs: checks.mjs 1ch, tools/save-loop.mjs
+   (directed F1-F3), tools/shared-chromebook-loop.mjs (family fav). */
+const SONG_FAVS_MAX = 200;
+const SONG_FAV_KEY_RE = /^[a-z0-9]+(?: [a-z0-9]+)*$/;
+let songFavs = {};        // the signed-in student's stars: { <song key>: true }
+let songFavsMine = {};    // this session's own taps: { <song key>: { on, seq } }, laid over a doc that loads late
+let songFavSeq = 0;
+function songFavIsKey(k){ return typeof k === 'string' && k.length > 0 && k.length <= 80 && SONG_FAV_KEY_RE.test(k); }
+/* A student-written map, kept the careful way: only song keys with the value true, at most SONG_FAVS_MAX of them.
+   The console's roster read (teacherFetchStudents, teacher-core.js) keeps the same rule, written out there: harnesses
+   lift that function alone into their own context. */
+function songFavsClean(raw){
+  const out = {};
+  if(!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  let n = 0;
+  for(const k of Object.keys(raw)){
+    if(n >= SONG_FAVS_MAX) break;
+    if(raw[k] === true && songFavIsKey(k)){ out[k] = true; n++; }
+  }
+  return out;
+}
+/* The doc's stars with this session's own taps on top. */
+function songFavsFromDoc(raw){
+  const out = songFavsClean(raw);
+  Object.keys(songFavsMine).forEach(k => { if(songFavsMine[k].on) out[k] = true; else delete out[k]; });
+  return out;
+}
+/* Star (on) or unstar one song: memory first, then the write. Returns the write's promise (true when Firestore took
+   it, false when it failed and the star was put back, null when nothing was sent), or null for a key that is no song
+   key. Never rejects, never throws. `repaint` is called after a failed write puts the star back. */
+function songFavSet(key, on, repaint){
+  try {
+    if(!songFavIsKey(key)) return null;
+    on = on === true;
+    if(on) songFavs[key] = true; else delete songFavs[key];
+    const seq = ++songFavSeq;
+    songFavsMine[key] = { on, seq };
+    if(IS_TEACHER_MODE || !currentUser || !currentUser.uid || isGatePreviewer()) return null;   // look-only: this page only
+    const uid = currentUser.uid;
+    const stillHere = () => !!(currentUser && currentUser.uid === uid && auth && auth.currentUser && auth.currentUser.uid === uid);
+    if(!stillHere()) return null;   // Firebase has moved on to another student: this page is about to reload
+    const p = songFavWrite(uid, key, on, stillHere).catch(() => false);
+    return p.then(ok => {
+      if(ok !== false) return ok;
+      /* Put the star back: only for the same student, and only when this is still their last tap on that star. */
+      const mine = songFavsMine[key];
+      if(currentUser && currentUser.uid === uid && mine && mine.seq === seq){
+        if(on) delete songFavs[key]; else songFavs[key] = true;
+        delete songFavsMine[key];
+        if(typeof repaint === 'function'){ try { repaint(); } catch(e) {} }
+      }
+      return false;
+    });
+  } catch(e) { return null; }
+}
+/* The write itself: one merge-write of one key to the student's own doc. Resolves true, null (not this student any
+   more: nothing sent) or rejects. */
+async function songFavWrite(uid, key, on, stillHere){
+  await ensureDb();
+  if(!db || typeof firebase === 'undefined' || !firebase.firestore || !firebase.firestore.FieldValue) throw new Error('songFavs: Firestore not available');
+  if(!stillHere()) return null;
+  const data = { name: currentUser.displayName || '', email: currentUser.email || '', songFavs: { [key]: on ? true : firebase.firestore.FieldValue.delete() } };
+  if(swap45Done) data.migrations = { swap45: true };
+  await db.collection('progress').doc(uid).set(data, { merge: true });
+  return true;
+}

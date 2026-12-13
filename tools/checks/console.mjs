@@ -163,6 +163,7 @@ function checkRosterSkipsTrainerStub() {
      two-letter songLang on every card with `library`; a Core row's Play Along (a card that is not a library card)
      counts nothing.
    Pinned: every library card (1 button each), 3 non-counted sign-ins, 8 doctored values. */
+const FAV_CASES = 22;   // 2026-12-13: the Songs page's favorites and progress (FAVORITES AND PROGRESS below)
 async function checkSongPopularity(ctx) {
   head('1ch. Song popularity: a Songs-page click counts once, for students only; the console reads it safely');
   let bad = 0;
@@ -331,17 +332,26 @@ async function checkSongPopularity(ctx) {
   const body = at < 0 ? null : jsFunctionBody(tsrc, 'teacherFetchStudents');
   if (body === null) { flag('teacherFetchStudents() not found'); return; }
   const fnSrc = tsrc.slice(at, tsrc.indexOf('{', at)) + body;
+  /* songFavs (2026-12-13, the Songs page's stars): only keys of the song-key shape with the value true, at most 200. */
+  const FAV_MANY = Object.fromEntries(Array.from({ length: 250 }, (_, i) => ['song ' + i, true]));
   const DOCS = [
-    ['a', { name: 'A', songOpens: { 'ca-36': 3, 'ca-42': '5', 'ca-35': -2, 'ca-37': 'x', 'ca-39': 2.9, 'ca-34': 1e9, 'ca-99': NaN, 'ca-98': 0 } }],
-    ['b', { name: 'B', songOpens: 'lots' }],
-    ['c', { name: 'C' }],
+    ['a', { name: 'A', songOpens: { 'ca-36': 3, 'ca-42': '5', 'ca-35': -2, 'ca-37': 'x', 'ca-39': 2.9, 'ca-34': 1e9, 'ca-99': NaN, 'ca-98': 0 },
+      songFavs: { 'sweet child o mine': true, 'la bamba': 'yes', 'luna': 1, 'Bad Key': true, 'x.y': true, '': true, 'two  spaces': true, ' lead': true, '12 bar blues in e': true, ['a'.repeat(81)]: true, 'ella': false, 'zz <b>': true } }],
+    ['b', { name: 'B', songOpens: 'lots', songFavs: 'lots' }],
+    ['c', { name: 'C', songFavs: ['la bamba'] }],
+    ['d', { name: 'D', songFavs: FAV_MANY }],
   ];
   const vctx = vm.createContext({ ensureDb: async () => {}, swap45Marked: () => true, swap45Remap: d => d, String, Object, Array, Promise, Number, Math, currentUser: null,
     db: { collection: () => ({ get: async () => ({ forEach: fn => DOCS.forEach(([id, data]) => fn({ id, data: () => data })) }) }) } });
   const got = await vm.runInContext('(' + fnSrc + ')()', vctx);
   const so = Object.fromEntries(got.map(x => [x.uid, x.songOpens]));
-  const want = { a: { 'ca-36': 3, 'ca-42': 5, 'ca-39': 2, 'ca-34': 1000 }, b: {}, c: {} };
+  const want = { a: { 'ca-36': 3, 'ca-42': 5, 'ca-39': 2, 'ca-34': 1000 }, b: {}, c: {}, d: {} };
   if (JSON.stringify(so) !== JSON.stringify(want)) flag(`teacherFetchStudents songOpens = ${JSON.stringify(so)}, want ${JSON.stringify(want)} (whole counts 1..1000 only)`);
+  const sf = Object.fromEntries(got.map(x => [x.uid, x.songFavs]));
+  const favA = JSON.stringify(sf.a), favD = sf.d ? Object.keys(sf.d) : [];
+  const favOk = favA === JSON.stringify({ 'sweet child o mine': true, '12 bar blues in e': true }) && JSON.stringify(sf.b) === '{}' && JSON.stringify(sf.c) === '{}'
+    && favD.length === 200 && favD.every((k, i) => k === 'song ' + i);
+  if (!favOk) flag(`teacherFetchStudents songFavs = a ${favA}, b ${JSON.stringify(sf.b)}, c ${JSON.stringify(sf.c)}, d ${favD.length} keys (want a's 2 song keys of 12 doctored entries, nothing from a string or an array, the first 200 of 250)`);
 
   let songsSortN = 0, sfSortN = 0;
   /* The console's Songs view itself (renderTeacherSongs) with fake rows: students
@@ -370,9 +380,9 @@ async function checkSongPopularity(ctx) {
       // The sidebar's units tree repaints from renderTeacherSongs; the tree is not what this check is about.
       const teacherPaintSideTree = () => {};
       const allStudentsRaw = [
-        { uid: 'u-a', songOpens: { 'ca-36': 5, 'ca-42': 1 }, classActivities: {} },
-        { uid: 'u-b', songOpens: { 'ca-36': 3 }, classActivities: {} },
-        { uid: 'u-arch', songOpens: { 'ca-36': 100, 'ca-42': 9 }, classActivities: {} },
+        { uid: 'u-a', songOpens: { 'ca-36': 5, 'ca-42': 1 }, classActivities: {}, songFavs: { 'sweet child o mine': true, 'smoke on the water': true } },
+        { uid: 'u-b', songOpens: { 'ca-36': 3 }, classActivities: {}, songFavs: { 'sweet child o mine': true } },
+        { uid: 'u-arch', songOpens: { 'ca-36': 100, 'ca-42': 9 }, classActivities: {}, songFavs: { 'sweet child o mine': true, 'smoke on the water': true } },
         { uid: 'u-none', songOpens: {}, classActivities: {} } ];
       renderTeacherSongs();
       return box.innerHTML;
@@ -380,6 +390,13 @@ async function checkSongPopularity(ctx) {
     const popOf = id => { const m = new RegExp('data-id="' + id + '"[\\s\\S]*?$').exec(''); const i = html.indexOf('data-tsongs-row="' + id + '"'); const j = html.indexOf('t-songs-pop', i); return i < 0 || j < 0 ? null : html.slice(html.indexOf('>', j) + 1, html.indexOf('</span>', j)); };
     const want = { 'ca-36': '2 opened, 8 times', 'ca-42': '1 opened, 1 time', 'ca-37': '0 opened, 0 times' };
     for (const [id, w] of Object.entries(want)) { const got = popOf(id); if (got !== w) flag(`console Songs view, ${id}: "${got}" (want "${w}")`); }
+    /* Favorites (2026-12-13): the students who starred the song, the archived one left out; a Core row (its card's id)
+       and a videos-only row ("song:<key>") alike; 0 on a song nobody starred. */
+    const favOf = rid => { const i = html.indexOf('data-tsongs-row="' + rid + '"'); const j = html.indexOf('class="t-songs-fav', i); const e = html.indexOf('</tr>', i); return i < 0 || j < 0 || j > e ? null : (/^(\d+) favorites?$/.exec(html.slice(html.indexOf('>', j) + 1, html.indexOf('</span>', j))) || [])[1] || null; };
+    const FAV_WANT = { 'ca-33': '2', 'song:smoke on the water': '1', 'ca-59': '0' };
+    for (const [rid, w] of Object.entries(FAV_WANT)) { const got = favOf(rid); if (got !== w) flag(`console Songs view, Favorites on ${rid}: ${JSON.stringify(got)} (want ${w}: the roster's stars, the archived student left out)`); }
+    if (!/<th>Students<\/th><th><span class="sr-only">Open<\/span><\/th>/.test(html) || !/<td class="t-songs-c-stu">(?:(?!<\/td>).)*class="t-songs-fav[^"]*"[^>]*>2 favorites<\/span><\/td>/.test(html))
+      flag('console Songs view: the favorites must be the Students cell\'s last line ("2 favorites"), no column of their own');
     /* ONE LIST (2026-12-13): the module data's songs are rows too (their videos only), and no song name shows quotes
        or a card id. */
     const songRows = (html.match(/data-tsongs-row="song:/g) || []).length;
@@ -405,7 +422,7 @@ async function checkSongPopularity(ctx) {
       const teacherClassConfigReadOk = true;
       let teacherView = 'songs', activityEditId = null;
       const cfg = { hiddenActivities: { 'ca-903': true } };
-      const allStudentsRaw = [ { uid: 'a', songOpens: { 'ca-902': 2, 'sb-quick00001': 9 } }, { uid: 'b', songOpens: { 'ca-902': 1 } } ];
+      const allStudentsRaw = [ { uid: 'a', songOpens: { 'ca-902': 2, 'sb-quick00001': 9 }, songFavs: { 'banjo tune': true, 'zebra song': true } }, { uid: 'b', songOpens: { 'ca-902': 1 }, songFavs: { 'banjo tune': true } } ];
       const store = {};
       const order = h => [...h.matchAll(/data-tsongs-row="([^"]+)"/g)].map(m => m[1]).join(',');
       /* Genres (2026-12-13): a made-up order and map in place of SONG_GENRE_ORDER / songGenreFor (app/explore.js). */
@@ -430,7 +447,10 @@ async function checkSongPopularity(ctx) {
       // The sort buttons and the one pressed among them (the Songs open on switch above them has its own pressed button).
       out.tools = (box.innerHTML.match(/data-tsongs-sort="[a-z]+"/g) || []).length + ':' + (box.innerHTML.match(/data-tsongs-sort="[a-z]+" aria-pressed="true"/g) || []).length;
       out.chords = (box.innerHTML.match(/data-tsongs-chords/g) || []).length + ':' + (box.innerHTML.match(/data-set-chord-default data-state="full" aria-pressed="true"/g) || []).length;
-      for (const k of ['title', 'artist', 'genre', 'level', 'newest', 'opened', 'hidden']) { teacherSongsSetSort(k); out[k] = order(listHtml); }
+      for (const k of ['title', 'artist', 'genre', 'level', 'newest', 'opened', 'fav', 'hidden']) {
+        teacherSongsSetSort(k); out[k] = order(listHtml);
+        if (k === 'fav') out.favCounts = [...listHtml.matchAll(/class="t-songs-fav[^"]*"[^>]*>(\\d+) favorites?</g)].map(m => m[1]).join(',');
+      }
       out.genreOpts = (box.innerHTML.match(/<option value="/g) || []).length;
       out.stored = store[TEACHER_SONGS_SORT_KEY];
       teacherSongsSetSort('nope'); out.afterBad = teacherSongsSort;
@@ -446,7 +466,7 @@ async function checkSongPopularity(ctx) {
     })()`));
     const want = {
       'start:null': 'title', 'start:bogus': 'title',
-      drawn: 'ca-902,ca-903,sb-quick00001,ca-901', tools: '7:1', genreOpts: 4,
+      drawn: 'ca-902,ca-903,sb-quick00001,ca-901', tools: '8:1', genreOpts: 4,
       chords: '1:1',                                          // Songs open on, above the sort: Full pressed (no chordDefault)
       title: 'ca-902,ca-903,sb-quick00001,ca-901',            // Apple Tree, Banjo Tune, Mañana, Zebra Song
       artist: 'ca-901,sb-quick00001,ca-902,ca-903',           // Abba, Lolo, Zappa; no artist last
@@ -454,6 +474,8 @@ async function checkSongPopularity(ctx) {
       level: 'ca-901,ca-902,ca-903,sb-quick00001',            // Easy (Zebra), Medium (Apple), Hard (Banjo), none last
       newest: 'sb-quick00001,ca-901,ca-903,ca-902',           // Dec 9, Dec 1, Nov 25, none (Nov 20)
       opened: 'ca-902,sb-quick00001,ca-903,ca-901',           // 2 students, 1 student (9 opens), then 0s by title
+      fav: 'ca-903,ca-901,ca-902,sb-quick00001',              // Banjo Tune 2 stars, Zebra Song 1, then 0s by title (2026-12-13)
+      favCounts: '2,1,0,0',
       hidden: 'ca-903,ca-902,sb-quick00001,ca-901',           // Hidden first, then by title
       stored: 'hidden', afterBad: 'hidden',
       genreRock: 'ca-902,sb-quick00001|2 of 4 songs match', genreBad: 'ca-902,ca-903,sb-quick00001,ca-901',
@@ -511,7 +533,172 @@ async function checkSongPopularity(ctx) {
       if (mode === 'set rejects' && !v.caught) flag('set rejects: the write promise has no .catch — a refused write raises the global error banner');
     }
   }
-  if (bad === 0) ok(`${rows.lib.length} library cards as ${rows.songs} song rows (${rows.langs.es} Spanish, ${rows.langs.en} English), opening on Title, All and All genres; 6 sorts drawn in order; ${rows.rows.length} buttons clicked (one per library card, Core tile links included) \u2014 each writes one songOpens increment(1) merge to the student's own progress doc and opens its card; the teacher, the dev bypass and a signed-out visitor write nothing; ${core.clicks} Core Play Along clicks write nothing; the console keeps 4 of 8 doctored counts (3, "5"\u21925, 2.9\u21922, 1e9\u21921000); the console Songs view draws 3 exact count lines (an archived student left out), and its sort, Genre and Find a song hold ${songsSortN} cases (opens on Song title; 7 orders; one genre kept; the choice stored; the find ignores accents and capitals); Manage → Song files' sort holds ${sfSortN} start cases (opens on Artist; a stored sort kept); the card opens in 4 failure modes`);
+  /* FAVORITES AND PROGRESS (Jonathan, 2026-12-13: "a favorites button for students to build a favorites menu of their
+     own"; progress trackers, "Both"; "remove core songs from the strip"). Run for real in the 0b context, every star
+     clicked through its own onclick, against a fake Firestore that logs every write:
+     - the defaults: Show All songs, one star per row and none drawn pressed for a new student, "No favorites yet";
+     - every row's star names its own song key, once (no two rows share one);
+     - a star: ONE merge-write of { name, email, songFavs: { <key>: true } } to the student's own doc (migrations.swap45
+       riding along once swap45Done), drawn pressed at once, "1 favorite"; taking it off: the same write with
+       FieldValue.delete(); My favorites keeps exactly the starred rows, and with none its own line (EN and ES);
+     - look-only (the teacher on the student page, the dev bypass, a guest) and a signed-out page: the star flips on
+       the page and NOTHING is written; Firebase on another student (before the tap, and during the SDK load): nothing;
+     - a refused write puts the star back; a refused write that a newer tap has overtaken does not;
+     - the strip counts only the Play Along songs that are not Core (a done Core card does not count), and each row's
+       "X of Y cards" is its own card plus every card its Versions column links (worked out from the markup), X the
+       done ones; a row with no card draws nothing (0, 1 and many, in English and Spanish). */
+  let favCases = 0;
+  {
+    let F = null;
+    try {
+      F = JSON.parse(await run(`(async () => {
+        const keep = { u: currentUser, d: db, f: window.firebase, gp: isGatePreviewer, a: auth, sw: swap45Done, ca: classActivities, sf: songFavs, sm: songFavsMine, show: songsLibShow, ed: ensureDb };
+        const lentEmail = typeof TEACHER_EMAIL === 'undefined';
+        if (lentEmail) globalThis.TEACHER_EMAIL = 'jhoffman@seq.org';
+        const out = {};
+        const log = [], DEL = { __del: true };
+        let plan = [];   // per write: 'ok' | 'reject' | a deferred { p }
+        window.firebase = { firestore: Object.assign(() => fakeDb, { FieldValue: { increment: n => ({ __inc: n }), delete: () => DEL } }) };
+        var fakeDb = { collection: c => ({ doc: id => ({ set: (data, opt) => { log.push({ c, id, data: JSON.parse(JSON.stringify(data)), merge: !!(opt && opt.merge) });
+          const how = plan.shift() || 'ok'; if (how === 'ok') return Promise.resolve(); if (how === 'reject') return Promise.reject(Object.assign(new Error('refused'), { code: 'permission-denied' })); return how.p; } }) }) };
+        const flush = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
+        const unAttr = v => v.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+        const ROW_RE = /<tr class="sh-lib-song[ "]/g;
+        const stars = h => [...h.matchAll(/<button type="button" class="sh-fav-btn" aria-pressed="(true|false)"[^>]*onclick="([^"]*)"/g)].map(m => ({ on: m[1] === 'true', h: unAttr(m[2]) }));
+        const click = (h, key) => { const st = stars(h).find(x => x.h === 'songsFavToggle(' + JSON.stringify(key) + ')'); if (!st) return false; new Function(st.h)(); return true; };
+        const titles = h => [...h.matchAll(/<span class="sh-lib-title">([^<]*)/g)].map(m => unAttr(m[1]));
+        const stripTxt = () => songsProgHtml(songsAllSongs()).replace(/<[^>]+>/g, '|').replace(/\\|+/g, '|').replace(/^\\||\\|$/g, '');
+        try {
+          songsTakeModuleSongs();
+          db = fakeDb; swap45Done = false; songFavs = {}; songFavsMine = {}; classActivities = {};
+          const stu = { uid: 'stu-1', email: 'stu@x.test', displayName: 'Stu' };
+          currentUser = stu; auth = { currentUser: { uid: 'stu-1' } }; isGatePreviewer = () => false;
+          /* The defaults: a new student. */
+          let h = songsLibraryHtml();
+          const rowsN = (h.match(ROW_RE) || []).length;
+          out.def = { show: songsLibShow, rows: rowsN, stars: stars(h).length, pressed: stars(h).filter(x => x.on).length, strip: stripTxt() };
+          const keys = stars(h).map(x => (/^songsFavToggle\\("([a-z0-9 ]+)"\\)$/.exec(x.h) || [])[1] || null);
+          out.keysOk = keys.every(Boolean) && new Set(keys).size === keys.length;
+          /* A star, then a second with the Module 4/5 marker known. */
+          click(h, 'sweet child o mine'); await flush();
+          h = songsLibraryHtml();
+          out.star1 = { log: log.slice(), mem: JSON.stringify(songFavs), pressed: stars(h).filter(x => x.on).map(x => x.h), strip: stripTxt() };
+          log.length = 0; swap45Done = true;
+          click(h, 'la bamba'); await flush();
+          out.star2 = { log: log.slice() };
+          log.length = 0; swap45Done = false;
+          /* My favorites: the two starred rows; then each taken off. */
+          songsLibShow = 'fav';
+          h = songsLibraryHtml();
+          out.fav2 = { titles: titles(h), count: (/class="sh-lib-count" role="status">([^<]*)</.exec(h) || [])[1] };
+          click(h, 'sweet child o mine'); await flush();
+          out.unstar = { log: log.slice(), mem: JSON.stringify(songFavs) };
+          log.length = 0;
+          h = songsLibraryHtml(); out.fav1 = titles(h);
+          click(h, 'la bamba'); await flush(); log.length = 0;
+          h = songsLibraryHtml();
+          out.fav0 = { rows: (h.match(ROW_RE) || []).length, none: (/<p class="sh-lib-none">([^<]*)</.exec(h) || [])[1] || null, strip: stripTxt() };
+          setLang('es'); out.fav0es = (/<p class="sh-lib-none">([^<]*)</.exec(songsLibraryHtml()) || [])[1] || null; out.stripEs = stripTxt(); setLang('en');
+          songsLibShow = 'all';
+          /* A refused write puts the star back; one a newer tap overtook does not. */
+          plan = ['reject'];
+          h = songsLibraryHtml(); click(h, 'luna'); const midOn = songFavs['luna'] === true; await flush();
+          out.refused = { mid: midOn, after: songFavs['luna'] === true, writes: log.length };
+          log.length = 0;
+          let failLater; const deferred = { p: new Promise((_, rej) => { failLater = () => rej(new Error('refused late')); }) };
+          deferred.p.catch(() => {});
+          plan = [deferred, 'ok', 'ok'];
+          songsFavToggle('luna'); songsFavToggle('luna'); songsFavToggle('luna');   // star (fails late), off, star again
+          await flush(); failLater(); await flush();
+          out.overtaken = { on: songFavs['luna'] === true, writes: log.length };
+          log.length = 0; plan = [];
+          /* Nothing written: look-only users, a signed-out page, Firebase on another student. */
+          out.none = {};
+          const who = [['teacher', { uid: 't-1', email: TEACHER_EMAIL, displayName: 'T' }, { uid: 't-1' }],
+            ['dev bypass', { uid: 'dev-user', email: 'dev@test.local', displayName: 'Dev User' }, { uid: 'dev-user' }],   // even with Firebase agreeing: look-only alone must stop it
+            ['guest', { uid: 'g-1', isAnonymous: true, email: null, displayName: '' }, { uid: 'g-1' }],
+            ['signed out', null, null],
+            ['Firebase on another student', stu, { uid: 'stu-2' }]];
+          for (const [k, u, au] of who) {
+            currentUser = u; auth = au ? { currentUser: au } : { currentUser: null }; isGatePreviewer = keep.gp; songFavs = {}; songFavsMine = {};
+            songsFavToggle('la bamba'); await flush();
+            out.none[k] = { writes: log.length, flipped: songFavs['la bamba'] === true };
+            log.length = 0;
+          }
+          /* Firebase moves on while the Firestore SDK loads: nothing is written. */
+          currentUser = stu; auth = { currentUser: { uid: 'stu-1' } }; isGatePreviewer = () => false; songFavs = {}; songFavsMine = {};
+          ensureDb = async () => { auth = { currentUser: { uid: 'stu-2' } }; return db; };
+          songsFavToggle('la bamba'); await flush();
+          out.none['moved on during the SDK load'] = { writes: log.length, flipped: true };
+          ensureDb = keep.ed; log.length = 0;
+          /* The SDK never loads (no db, no SDK to load): the star goes back. */
+          auth = { currentUser: { uid: 'stu-1' } }; db = null; songFavs = {}; songFavsMine = {};
+          const fr = typeof firebaseReady === 'undefined' ? undefined : firebaseReady;
+          songsFavToggle('la bamba'); await flush();
+          out.noSdk = { on: songFavs['la bamba'] === true, writes: log.length, firebaseReady: fr };
+          db = fakeDb; songFavs = {}; songFavsMine = {};
+          /* PROGRESS: one non-Core card done and one Core card done; the strip counts the first only. */
+          const all = songsAllSongs();
+          const play = all.filter(r => r.main && !r.core), core = all.filter(r => r.core && r.main);
+          out.M = play.length; out.withMain = all.filter(r => r.main).length; out.coreN = core.length;
+          classActivities = { [play[0].main.id]: true, [core[0].main.id]: true };
+          out.strip1 = stripTxt();
+          classActivities = {};
+          play.filter(r => r.favKey !== 'all along the watchtower').slice(0, 2).forEach(r => { classActivities[r.main.id] = true; });
+          classActivities['ca-58'] = true;   // the Strum pattern card on the Watchtower row (a link in its Versions column)
+          /* Each row's "X of Y cards" against its own markup: its card + every card its Versions column opens. */
+          const doneNow = Object.assign({}, classActivities);
+          const rowsOut = [];
+          const rowsHtml = songsLibraryHtml().split('<tr class="sh-lib-song').slice(1);
+          for (const rh of rowsHtml) {
+            const main = (/class="sh-lib-play[^"]*"[^>]*onclick="(?:songsLibraryOpen|songsHubOpenCard)\\(&quot;([^&]+)&quot;\\)"/.exec(rh) || [])[1] || null;
+            const vers = (/<td class="sh-lib-c-vers">([\\s\\S]*?)<\\/td>/.exec(rh) || [])[1] || '';
+            const linked = [...vers.matchAll(/onclick="(?:songsLibraryOpen|songsHubOpenCard)\\(&quot;([^&]+)&quot;\\)"/g)].map(m => m[1]);
+            const ids = main ? [...new Set([main, ...linked])] : [];
+            const txt = ((/<td class="sh-lib-c-prog">([\\s\\S]*?)<\\/td>/.exec(rh) || [])[1] || '').replace(/<[^>]+>/g, '');
+            const n = ids.filter(id => doneNow[id] === true).length;
+            rowsOut.push({ title: (/<span class="sh-lib-title">([^<]*)/.exec(rh) || [])[1], ids, txt, want: !ids.length ? '' : n + ' of ' + ids.length + (ids.length === 1 ? ' card' : ' cards') });
+          }
+          out.rowProg = rowsOut;
+          setLang('es');
+          const wes = songsAllSongs().find(r => r.favKey === 'all along the watchtower');
+          out.rowEs = songsRowProgHtml(wes).replace(/<[^>]+>/g, '');
+          setLang('en');
+        } finally {
+          currentUser = keep.u; db = keep.d; if (keep.f === undefined) delete window.firebase; else window.firebase = keep.f; isGatePreviewer = keep.gp; auth = keep.a; swap45Done = keep.sw;
+          classActivities = keep.ca; songFavs = keep.sf; songFavsMine = keep.sm; songsLibShow = keep.show; ensureDb = keep.ed; if (lentEmail) delete globalThis.TEACHER_EMAIL;
+        }
+        return JSON.stringify(out);
+      })()`));
+    } catch (e) { flag('1ch favorites could not run: ' + e.message); }
+    if (F) {
+      const W = (name, cond, got) => { favCases++; if (!cond) flag(`1ch favorites, ${name}: got ${typeof got === 'string' ? got : JSON.stringify(got)}`); };
+      const oneWrite = (lg, key, val, marker) => lg.length === 1 && lg[0].c === 'progress' && lg[0].id === 'stu-1' && lg[0].merge === true
+        && Object.keys(lg[0].data).sort().join() === (marker ? 'email,migrations,name,songFavs' : 'email,name,songFavs') && lg[0].data.name === 'Stu' && lg[0].data.email === 'stu@x.test'
+        && JSON.stringify(lg[0].data.songFavs) === JSON.stringify({ [key]: val }) && (!marker || JSON.stringify(lg[0].data.migrations) === '{"swap45":true}');
+      W('the defaults (Show All songs; one star per row; none pressed for a new student; "No favorites yet")', F.def.show === 'all' && F.def.rows === rows.songs && F.def.stars === F.def.rows && F.def.pressed === 0 && /\|No favorites yet$/.test(F.def.strip), F.def);
+      W('every star names its own song key, once', F.keysOk, F.keysOk);
+      W('a star is ONE merge-write of { name, email, songFavs: { key: true } } to the student\'s own doc', oneWrite(F.star1.log, 'sweet child o mine', true, false), F.star1.log);
+      W('a star is drawn pressed at once, and the strip says "1 favorite"', F.star1.mem === '{"sweet child o mine":true}' && F.star1.pressed.length === 1 && F.star1.pressed[0] === 'songsFavToggle("sweet child o mine")' && /\|1 favorite$/.test(F.star1.strip), F.star1);
+      W('with the Module 4/5 marker known, the write carries migrations.swap45', oneWrite(F.star2.log, 'la bamba', true, true), F.star2.log);
+      W('My favorites keeps exactly the starred songs', JSON.stringify(F.fav2.titles) === JSON.stringify(['La Bamba', "Sweet Child O' Mine"]) && F.fav2.count === '2 of ' + rows.songs + ' songs', F.fav2);
+      W('taking a star off is the same write with FieldValue.delete()', oneWrite(F.unstar.log, 'sweet child o mine', { __del: true }, false) && F.unstar.mem === '{"la bamba":true}', F.unstar);
+      W('taken off, the row leaves My favorites', JSON.stringify(F.fav1) === JSON.stringify(['La Bamba']), F.fav1);
+      W('My favorites with none: no row, the line that says how (EN and ES), "No favorites yet"', F.fav0.rows === 0 && F.fav0.none === 'You have no favorites yet. Tap the star next to a song to add it here.' && F.fav0es === 'Todavía no tienes favoritas. Toca la estrella junto a una canción para agregarla aquí.' && /\|No favorites yet$/.test(F.fav0.strip) && /\|Todavía no tienes favoritas$/.test(F.stripEs), [F.fav0, F.fav0es, F.stripEs]);
+      W('a refused write puts the star back', F.refused.mid === true && F.refused.after === false && F.refused.writes === 1, F.refused);
+      W('a refused write a newer tap overtook does not undo it', F.overtaken.on === true && F.overtaken.writes === 3, F.overtaken);
+      for (const [k, v] of Object.entries(F.none)) W(`${k}: the star flips on the page and nothing is written`, v.writes === 0 && v.flipped === true, v);
+      W('the Firestore SDK never loads: the star goes back, nothing written', F.noSdk.on === false && F.noSdk.writes === 0, F.noSdk);
+      W('the strip leaves the Core songs out (M = the songs with a Play Along card, less the 6 Core; a done Core card does not count)', F.M === F.withMain - 6 && F.coreN === 6 && F.strip1.startsWith(`1 of ${F.M} Play Along songs played|`), [F.M, F.withMain, F.coreN, F.strip1]);
+      const badRows = F.rowProg.filter(r => r.txt !== r.want);
+      const multi = F.rowProg.filter(r => r.ids.length > 1), empty = F.rowProg.filter(r => !r.ids.length);
+      W(`every row's "X of Y cards" is its card plus the cards its Versions column links, the done ones counted (${F.rowProg.length} rows)`, !badRows.length && F.rowProg.length === rows.songs, badRows.slice(0, 3));
+      W('0, 1 and many: a row with no card draws nothing, "0 of 1 card", "1 of 2 cards" (Watchtower: its card and the Strum pattern)', empty.length > 0 && F.rowProg.some(r => r.txt === '0 of 1 card') && F.rowProg.some(r => r.title === 'All Along the Watchtower' && r.txt === '1 of 2 cards'), { empty: empty.length, multi: multi.map(r => r.title + ':' + r.txt) });
+      W('Spanish: "1 de 2 tarjetas"', F.rowEs === '1 de 2 tarjetas', F.rowEs);
+    }
+  }
+  if (bad === 0) ok(`${rows.lib.length} library cards as ${rows.songs} song rows (${rows.langs.es} Spanish, ${rows.langs.en} English), opening on Title, All and All genres; 6 sorts drawn in order; ${rows.rows.length} buttons clicked (one per library card, Core tile links included) \u2014 each writes one songOpens increment(1) merge to the student's own progress doc and opens its card; the teacher, the dev bypass and a signed-out visitor write nothing; ${core.clicks} Core Play Along clicks write nothing; the console keeps 4 of 8 doctored counts (3, "5"\u21925, 2.9\u21922, 1e9\u21921000); the console Songs view draws 3 exact count lines (an archived student left out), and its sort, Genre and Find a song hold ${songsSortN} cases (opens on Song title; 7 orders; one genre kept; the choice stored; the find ignores accents and capitals); Manage → Song files' sort holds ${sfSortN} start cases (opens on Artist; a stored sort kept); the card opens in 4 failure modes; favorites and progress hold ${favCases} of ${FAV_CASES} cases (a star is one merge-write of its English key, off is a delete, look-only and another student write nothing, a refused write is put back, My favorites keeps the starred rows, the strip leaves the 6 Core songs out, every row's X of Y cards read off its own markup); the console keeps 2 of 12 doctored stars and 200 of 250, and counts Favorites per song (archived left out) with a Most favorited sort`);
+  if (favCases !== FAV_CASES) flag(`1ch favorites ran ${favCases} cases, pinned ${FAV_CASES}`);
 }
 /* 1fv. EVERY CONSOLE LIST READ ASKS THE SERVER (2026-12-03, rf-console; the sweep ratchet after 17 plain list reads
    were converted). Offline, a plain collection or query get() RESOLVES EMPTY from the tab's cache (teacherFetchStudents'

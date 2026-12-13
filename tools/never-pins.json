@@ -95,6 +95,13 @@
    ],
    "why": "Jonathan 2026-11-27 (build this part): light usage counts, toolOpens increment()s in the student's own progress doc, merged like songOpens (app/save.js flushToolOpens); review R1-3: the write's promise is returned for the Tuning Simulator's wait; review R1-6: the payload carries migrations.swap45 once swap45Done (a record re-created after a Delete is born marked)",
    "date": "2026-11-27"
+  },
+  "app/save.js|songFavWrite": {
+   "value": [
+    "380a87159a2c"
+   ],
+   "why": "Jonathan 2026-12-13: Songs page favorites. One merge-write of songFavs.<key> (true, or FieldValue.delete()) with name and email to the signed-in student's own doc (app/save.js songFavWrite); look-only users and another student write nothing; never in flushSave. Proofs: checks.mjs 1ch, tools/save-loop.mjs F1-F3, tools/shared-chromebook-loop.mjs family fav.",
+   "date": "2026-12-13"
   }
  },
  "SWITCH_READS": {

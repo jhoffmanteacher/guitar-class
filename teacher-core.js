@@ -740,13 +740,20 @@ async function teacherFetchStudents(){
       const toolRaw=(data.toolOpens&&typeof data.toolOpens==='object')?data.toolOpens:{};
       const toolOpens={};
       Object.keys(toolRaw).forEach(k=>{ const n=Math.floor(Number(toolRaw[k])); if(Number.isFinite(n)&&n>0) toolOpens[k]=Math.min(n,1000); });
+      // songFavs (the Songs page's stars, written by the student's own page, app/save.js songFavSet; the Songs view's
+      // Favorites count, teacher-songs.js): the same care as the page's own songFavsClean: only keys of the song-key
+      // shape (songsSongKey: a-z 0-9 words, one space between, at most 80 characters) with the value true, at most 200.
+      const favRaw=(data.songFavs&&typeof data.songFavs==='object'&&!Array.isArray(data.songFavs))?data.songFavs:{};
+      const songFavs={};
+      let favN=0;
+      Object.keys(favRaw).forEach(k=>{ if(favN<200&&favRaw[k]===true&&k.length<=80&&/^[a-z0-9]+(?: [a-z0-9]+)*$/.test(k)){ songFavs[k]=true; favN++; } });
       // Module steps marked done (completed, `${setId}-…` → true), counted only: the Usage view's "steps done".
       const doneRaw=(data.completed&&typeof data.completed==='object')?data.completed:{};
       const stepsDone=Object.keys(doneRaw).filter(k=>doneRaw[k]===true).length;
       // The last day the student marked ANY skill "I've got it" (streak.lastDay, bumpPracticeStreak in app/save.js), a YYYY-MM-DD string or '': what the Week-later checks view measures a week from (teacher-spotcheck.js).
       const gotItDayRaw=data.streak&&typeof data.streak==='object'?data.streak.lastDay:null;
       const lastGotItDay=(typeof gotItDayRaw==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(gotItDayRaw))?gotItDayRaw:'';
-      out.push({uid:doc.id,skills,name:String(data.name||''),email:String(data.email||''),responses:data.responses||{},coachSkill:gamesData.coachSkill||{},drillSkill:gamesData.drillSkill||{},classActivities:data.classActivities||{},exitChecks:data.exitChecks||{},period:data.period||'',songOpens,toolOpens,stepsDone,lastGotItDay,
+      out.push({uid:doc.id,skills,name:String(data.name||''),email:String(data.email||''),responses:data.responses||{},coachSkill:gamesData.coachSkill||{},drillSkill:gamesData.drillSkill||{},classActivities:data.classActivities||{},exitChecks:data.exitChecks||{},period:data.period||'',songOpens,toolOpens,songFavs,stepsDone,lastGotItDay,
         // Step ticks (caSteps, `<id>:<n>`), only to tell "started" from "not started" on an
         // activity's Students tab — keys are tested with startsWith, never shown.
         caSteps:(data.caSteps&&typeof data.caSteps==='object')?data.caSteps:{},
