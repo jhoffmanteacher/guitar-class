@@ -751,7 +751,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 .sh-lib-new{font-size:var(--fs-12);font-weight:700;background:var(--amber-bg);color:var(--amber-text);border-radius:6px;padding:1px var(--sp-6);vertical-align:1px;white-space:nowrap}
 /* FAVORITES and PROGRESS (2026-12-13, songsLibraryHtml): the star at the start of each row (an outline, filled gold
    when pressed), the same star in the My favorites button and the strip; the strip at the end of the Find row
-   ("N of M Play Along songs played", its bar, the favorites); each row's small bar and "X of Y cards", where the lone
+   ("N of M class songs done", its bar, the favorites); each row's small bar and "X of Y cards", where the lone
    Done check was. */
 .sh-lib-table td.sh-lib-c-fav,.sh-lib-table th.sh-lib-c-fav{padding-right:0}
 .sh-fav-btn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:none;color:var(--text2);cursor:pointer}

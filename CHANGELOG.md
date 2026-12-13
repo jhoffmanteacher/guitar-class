@@ -14,10 +14,11 @@ month to the top of that file, so a session adding an entry here reads a short f
   song to your favorites; tap it again to take it off. Your stars are saved with your work, so you see them on any
   Chromebook you sign in to.
 - **My favorites** is a new Show button: it keeps only the songs you starred.
-- **See how far you have come.** The top of the song list says how many Play Along songs you have played (the Core
-  songs are not counted there) and how many favorites you have.
-- **A Progress column** shows, for each song with cards, how many of its cards you have finished, with a small bar.
-  It takes the place of the Done check.
+- **See how far you have come.** The top of the song list says how many of the class songs you have done and how
+  many favorites you have. A class song is one your teacher gives in class, with a Mark complete button; the Core
+  songs and the extra songs on the Songs list are not counted there.
+- **A Progress column** shows, for each song, how many of its cards you have marked complete, with a small bar. A
+  song with no Mark complete (an extra song) shows nothing there. It takes the place of the Done check.
 
 ## 2026-12-13 — Song requests: told when the song is on the site
 

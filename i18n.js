@@ -1777,8 +1777,9 @@
     'hub.noMatch':           { en: 'No song matches. Try fewer letters, or press All songs.', es: 'Ninguna canción coincide. Prueba con menos letras o toca Todas las canciones.' },
     // FAVORITES and PROGRESS (Jonathan, 2026-12-13; songsLibraryHtml, app/explore.js): the star on each row (its label
     // names the song; its title says what a press does), the Show button, the line under My favorites with no star yet,
-    // the strip at the top of the list (Play Along songs done, not counting the Core songs; the favorites) and each row's
-    // "X of Y cards". "Favoritas": canciones.
+    // the strip at the top of the list (the class songs done: a Play Along card that is a class activity, with Mark
+    // complete, not counting the Core songs; the favorites) and each row's "X of Y cards" (the cards with Mark
+    // complete). "Favoritas": canciones.
     'hub.favCol':            { en: 'Favorite', es: 'Favorita' },
     'hub.favAria':           { en: 'Favorite: {song}', es: 'Favorita: {song}' },
     'hub.favAdd':            { en: 'Add to my favorites', es: 'Agregar a mis favoritas' },
@@ -1792,8 +1793,8 @@
     'hub.favCountNone':      { en: 'No favorites yet', es: 'Todavía no tienes favoritas' },
     'hub.favCountOne':       { en: '1 favorite', es: '1 favorita' },
     'hub.favCount':          { en: '{n} favorites', es: '{n} favoritas' },
-    'hub.progPlayed':        { en: '{n} of {all} Play Along songs played', es: 'Tocaste {n} de {all} canciones para tocar con la banda' },
-    'hub.progPlayedOne':     { en: '{n} of 1 Play Along song played', es: 'Tocaste {n} de 1 canción para tocar con la banda' },
+    'hub.progPlayed':        { en: '{n} of {all} class songs done', es: 'Terminaste {n} de {all} canciones de la clase' },
+    'hub.progPlayedOne':     { en: '{n} of 1 class song done', es: 'Terminaste {n} de 1 canción de la clase' },
     'hub.libColProgress':    { en: 'Progress', es: 'Progreso' },
     'hub.cardsOf':           { en: '{n} of {all} cards', es: '{n} de {all} tarjetas' },
     'hub.cardsOfOne':        { en: '{n} of 1 card', es: '{n} de 1 tarjeta' },
