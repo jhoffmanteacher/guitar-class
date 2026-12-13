@@ -739,9 +739,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 .sh-ver-links{column-gap:var(--sp-12)}
 .sh-vers + .sh-ver-links{margin-top:var(--sp-4)}
 .sh-ver{font-size:var(--fs-12);font-weight:600;color:var(--text);border:1px solid var(--border2);border-radius:6px;padding:0 var(--sp-6);white-space:nowrap}
-.sh-ver-link{font-family:inherit;font-size:var(--fs-13);padding:var(--sp-2) 0;border:0;background:none;color:var(--blue-text);text-decoration:underline;cursor:pointer;text-align:left;text-underline-offset:3px;text-decoration-thickness:1px}
+/* At least 24px tall (WCAG 2.2 target size, the a11y ratchet): the links sit 4px apart in a wrapped row. */
+.sh-ver-link{display:inline-flex;align-items:center;min-height:24px;font-family:inherit;font-size:var(--fs-13);padding:var(--sp-2) 0;border:0;background:none;color:var(--blue-text);text-decoration:underline;cursor:pointer;text-align:left;text-underline-offset:3px;text-decoration-thickness:1px}
 .sh-ver-link:hover{color:var(--text)}
-.sh-ver-ext{font-size:0.85em;opacity:0.7}
+/* inline-flex drops the space before the arrow: keep a gap. */
+.sh-ver-ext{margin-left:.3em;font-size:0.85em;opacity:0.7}
 .sh-ver-link.sh-ver-vid::before{content:'\25B6';display:inline-block;margin-right:4px;font-size:0.75em;color:var(--green-text);text-decoration:none}
 .sh-lib-none{margin:var(--sp-10) var(--sp-2) var(--sp-16);color:var(--text2)}
 .sh-lib-chords{display:flex;flex-wrap:wrap;gap:var(--sp-4)}
