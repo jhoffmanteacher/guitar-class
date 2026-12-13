@@ -1424,7 +1424,7 @@ function countJourneyLinkClick(e){
    back to what the stored doc is known to hold (songFavsSaved: the doc as read, then every star write Firestore took;
    after a failed read, only those), unless the student has tapped that star again since (the newer tap decides), and
    nothing else changes. Not "the opposite of the failed tap": two taps that both fail would end on the wrong side
-   (review R1-1; tools/save-loop.mjs F4, F5). Offline,
+   (review R1-1; tools/save-loop.mjs F4, F5; a landed star then a refused tap: F6). Offline,
    the write waits in Firestore's own queue for the connection; a tab closed first, or a Sign out (the page reloads:
    signOut does not wait for a star, as for the usage counts), loses it: a star, not work.
    SHARED CHROMEBOOK: a tap writes only while BOTH this page and Firebase have the student signed in whose page made
@@ -1442,7 +1442,7 @@ function countJourneyLinkClick(e){
    with the doc; the backup and "Download this student's data" carry the doc as stored. The write can create the
    doc (name and email ride along, as songsLibraryOpen's do: no nameless row in the console); Module 4/5: the marker
    rule of flushToolOpens above (the note at the top of this file). Proofs: checks.mjs 1ch, tools/save-loop.mjs
-   (directed F1-F5), tools/shared-chromebook-loop.mjs (family fav). */
+   (directed F1-F6), tools/shared-chromebook-loop.mjs (family fav). */
 const SONG_FAVS_MAX = 200;
 const SONG_FAV_KEY_RE = /^[a-z0-9]+(?: [a-z0-9]+)*$/;
 let songFavs = {};        // the signed-in student's stars: { <song key>: true }
