@@ -294,7 +294,7 @@ function checkManageLayout() {
    GAMES_MIC_KEYS; 2026-12-03), the fold stores nothing, and the five headings are in
    i18n.js in both languages. tools/smoke.mjs opens the fold and a game in it for real. */
 const GAMES_GROUP_KEYS = ['chords', 'rhythm', 'fingers', 'notes', 'more'];
-const GAMES_MIC_KEYS = ['power', 'fret', 'cc', 'radar', 'noterunner', 'fingergym', 'simonguitar'];
+const GAMES_MIC_KEYS = ['power', 'fret', 'cc', 'radar', 'noterunner', 'fretrunner', 'fingergym', 'simonguitar'];
 function checkGamesGroups() {
   head('1ei. Games page groups: every game in one group, Power Chord Switch first, "More games" closed');
   let bad = 0;

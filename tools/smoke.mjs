@@ -1247,6 +1247,7 @@ async function setupScreensWalk(page, run, events, stats) {
     ['Strum Radar, pattern', 'sr-body', `SH_PATTERNS.map((_, i) => i)`, i => `gamesShow('radar'); srPickPat(${i})`],
     ['Pentatonic Simon on guitar', 'psg-body', `[0]`, () => `gamesShow('simonguitar')`],
     ['Finger Gym, level', 'nr-body', `FG_LEVELS.map((_, i) => i)`, i => `gamesShow('fingergym'); fgPick(${i})`],
+    ['Note Runner: Fretboard, level', 'nr-body', `FB_LEVELS.map((_, i) => i)`, i => `gamesShow('fretrunner'); fbPick(${i})`],
     ['Riff Runner, My guitar, song', 'rn-body', `RN_SONGS.map((_, i) => i).filter(i => rnSongUnlocked(i))`, i => `gamesShow('runner'); rnPick(${i}); rnSetMode(true)`],
     ['Note Runner, level', 'nr-body', `NR_LEVELS.map((_, i) => i)`, i => `gamesShow('noterunner'); nrPick(${i})`]];
   const probe = body => `(() => { const sc = document.getElementById('games-screen'), want = t('micpre.setup');
