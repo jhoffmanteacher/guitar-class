@@ -5,6 +5,15 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-13 — Songs: genres and a shorter Versions column
+
+- **Every song has a genre**, in a new Genre column: Rock, Pop, Latin rock & pop, Regional Mexican, Soul & R&B, Blues,
+  Reggae, Folk & country, Traditional & holiday, or TV & film. Click the Genre column head to sort by it.
+- **A Genre drop-down** beside the Show and language buttons keeps one genre on the list. It shows how many songs each
+  genre has.
+- **The Versions column is shorter:** "Full / Power chords" is one tag, two recordings are one tag ("Jimi Hendrix /
+  Neil Young"), two keys are one tag ("Key of G / F"), and the backing track for solos is now "Solo track".
+
 ## 2026-12-13 — Note Runner: Fretboard: falling notes and steps
 
 - **Notes fall onto the neck.** In Note Runner: Fretboard each note now falls down the column over its fret and lands

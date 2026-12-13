@@ -868,7 +868,7 @@ function checkLessonTwoCol(sets, ctx) {
    - every inline handler on the list compiles.
    The Core songs' best card (below) is unchanged. tools/smoke.mjs (songListWalk) presses Find, Show and a Play
    Along in a real browser. */
-const SONG_LIST_CASES = 19;
+const SONG_LIST_CASES = 23;
 function checkSongTiles(ctx) {
   head('1es. Songs: one list of every song, one row each, with a Versions column');
   let bad = 0, cases = 0;
@@ -891,11 +891,22 @@ function checkSongTiles(ctx) {
       const pick = r => r && { main: r.main ? r.main.id : null, core: r.core, tag: r.tag, sg: !!r.sg, vers: songsVersionsHtml(r) };
       out.pins = {};
       for (const k of ['la bamba', 'let it be', 'sweet child o mine', 'just like heaven', 'all along the watchtower', 'madrecita querida', 'smoke on the water']) out.pins[k] = pick(by(k));
+      out.genres = rows.map(r => [r.key, r.genre]);
+      out.genreKeys = Object.values(SONG_GENRES).flat();
+      const tally = rs => SONG_GENRE_ORDER.map(g => rs.filter(r => r.genre === g).length).join(',');
+      out.tallyEn = tally(rows);
+      songsLibGenre = 'reggae';
+      const rg = songsLibraryHtml();
+      out.reggaeRows = (rg.match(/<tr class="sh-lib-song[ "]/g) || []).length;
+      out.reggaeSel = /<option value="reggae" selected>/.test(rg);
+      songsLibGenre = 'all';
+      out.genreOpts = (html0 => (html0.match(/<option value="/g) || []).length)(songsLibraryHtml());
       setLang('es');
+      out.tallyEs = tally(songsAllSongs());
       out.es = { watch: songsVersionsHtml(by('all along the watchtower')), sweet: songsVersionsHtml(by('sweet child o mine')) };
       setLang('en');
       const html = songsLibraryHtml();
-      out.handlers = [...html.matchAll(/onclick="([^"]*)"/g)].map(m => m[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&'));
+      out.handlers = [...html.matchAll(/on(?:click|change)="([^"]*)"/g)].map(m => m[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&'));
       out.bad = out.handlers.filter(h => { try { new Function(h); return false; } catch (e) { return true; } });
       out.smokeRow = /<tr class="sh-lib-song">(?:(?!<\\/tr>).)*?class="sh-lib-title">Smoke on the Water<(?:(?!<\\/tr>).)*?<\\/tr>/.exec(html);
       out.smokeRow = out.smokeRow ? out.smokeRow[0] : '';
@@ -914,14 +925,28 @@ function checkSongTiles(ctx) {
   const P = L.pins, W = (k, c, m) => { cases++; if (!c) flag(`${k}: ${m} — got ${JSON.stringify(P[k])}`); };
   W('la bamba', P['la bamba'] && P['la bamba'].main === 'ca-59' && P['la bamba'].sg && !P['la bamba'].core && has(P['la bamba'].vers, '>Tutorial</button>'), 'one row: its Play Along card ca-59 and its Tutorial video, not Core');
   W('let it be', P['let it be'] && P['let it be'].main === 'ca-62' && P['let it be'].core && P['let it be'].tag === 'Core' && has(P['let it be'].vers, "songsHubVid(", "'journey')"), 'one row: Core, its Play Along ca-62, its Song Journey');
-  W('sweet child o mine', P['sweet child o mine'] && P['sweet child o mine'].main === 'ca-33' && P['sweet child o mine'].core && has(P['sweet child o mine'].vers, '<span class="sh-ver">Full chords</span>', '<span class="sh-ver">Power chords</span>', "'journey')", "'backing')") && !/>Single notes<|>Speed Up and Memorize It<|&quot;ca-28&quot;|&quot;ca-54&quot;/.test(P['sweet child o mine'].vers), 'one row: Core, its Play Along ca-33, Full and Power chords, Song Journey and the backing track for solos; with nothing released, no link to a card students cannot open (Single notes ca-28, Speed Up ca-54)');
+  W('sweet child o mine', P['sweet child o mine'] && P['sweet child o mine'].main === 'ca-33' && P['sweet child o mine'].core && has(P['sweet child o mine'].vers, '<span class="sh-ver">Full / Power chords</span>', "'journey')", "'backing')\">Solo track (Em)</button>") && !/>Single notes<|>Speed Up and Memorize It<|&quot;ca-28&quot;|&quot;ca-54&quot;/.test(P['sweet child o mine'].vers), 'one row: Core, its Play Along ca-33, one "Full / Power chords" tag, Song Journey and the Solo track (Em); with nothing released, no link to a card students cannot open (Single notes ca-28, Speed Up ca-54)');
   W('just like heaven', P['just like heaven'] && P['just like heaven'].main === 'ca-90' && P['just like heaven'].sg && has(P['just like heaven'].vers, '<span class="sh-ver">Advanced rhythm</span>', '<span class="sh-ver">Lead</span>'), 'one row: ca-90 with its parts Advanced rhythm and Lead as versions');
-  W('all along the watchtower', P['all along the watchtower'] && P['all along the watchtower'].main === 'ca-29' && has(P['all along the watchtower'].vers, '<span class="sh-ver">Jimi Hendrix</span>', '<span class="sh-ver">Neil Young</span>', 'songsLibraryOpen(&quot;ca-58&quot;)">Strum pattern</button>') && !has(P['all along the watchtower'].vers, '>Lyrics/Chords<', '>Tab<'), 'its two recordings as versions, the Strum pattern card as a link, and never its views (Lyrics/Chords, Tab)');
-  W('madrecita querida', P['madrecita querida'] && has(P['madrecita querida'].vers, '<span class="sh-ver">Key of G</span>', '<span class="sh-ver">Key of F</span>'), 'its two keys as versions');
+  W('all along the watchtower', P['all along the watchtower'] && P['all along the watchtower'].main === 'ca-29' && has(P['all along the watchtower'].vers, '<span class="sh-ver">Jimi Hendrix / Neil Young</span>', 'songsLibraryOpen(&quot;ca-58&quot;)">Strum pattern</button>') && !has(P['all along the watchtower'].vers, '>Lyrics/Chords<', '>Tab<'), 'its two recordings as one tag, the Strum pattern card as a link, and never its views (Lyrics/Chords, Tab)');
+  W('madrecita querida', P['madrecita querida'] && has(P['madrecita querida'].vers, '<span class="sh-ver">Key of G / F</span>'), 'its two keys as one tag');
   W('smoke on the water', P['smoke on the water'] && !P['smoke on the water'].main && !P['smoke on the water'].vers.includes('class="sh-ver"') && has(P['smoke on the water'].vers, '>Tutorial</button>', '>Original <span') && L.smokeRow && !L.smokeRow.includes('sh-lib-play'), 'a song with videos only: no Play Along button, no version tags, Tutorial and Original links');
   cases++;
-  if (!has(L.es.watch, '<span class="sh-ver">Acordes completos</span>', '<span class="sh-ver">Acordes de potencia</span>', '>Recorrido de la canción</button>', '>Patrón de rasgueo</button>') || !has(L.es.sweet, '>Pista para solos (Em)</button>'))
+  if (!has(L.es.watch, '<span class="sh-ver">Acordes completos / de potencia</span>', '>Recorrido de la canción</button>', '>Patrón de rasgueo</button>') || !has(L.es.sweet, '>Pista para solos (Em)</button>'))
     flag(`Spanish: the Versions column is not in Spanish (${L.es.watch.slice(0, 200)} … ${L.es.sweet.slice(0, 200)})`);
+  /* GENRE (Jonathan, 2026-12-13: "make them both sortable by genre", "add a drop down genre menu"): every song on
+     the list has a genre from SONG_GENRES (none falls to "Other"), every SONG_GENRES title is a real song, the
+     Spanish page gives the same genres (a few titles are Spanish there), and the drop-down filters. */
+  cases++;
+  const noGenre = L.genres.filter(([, g]) => g === 'other').map(([k]) => k);
+  if (noGenre.length) flag(`${noGenre.length} of ${L.genres.length} songs have no genre (add each to SONG_GENRES in app/explore.js): ${JSON.stringify(noGenre)}`);
+  cases++;
+  const ghost = L.genreKeys.filter(k => !L.keys.includes(k));
+  if (ghost.length) flag(`SONG_GENRES names songs that are not on the list (renamed? merge key typo?): ${JSON.stringify(ghost)}`);
+  cases++;
+  if (L.tallyEs !== L.tallyEn) flag(`the Spanish page sorts songs into other genres (counts per genre EN ${L.tallyEn}, ES ${L.tallyEs})`);
+  cases++;
+  const nReggae = L.genres.filter(([, g]) => g === 'reggae').length;
+  if (!L.reggaeSel || L.reggaeRows !== nReggae || nReggae < 2 || L.genreOpts < 5) flag(`the Genre drop-down: Reggae picked shows ${L.reggaeRows} rows (want ${nReggae}), selected ${L.reggaeSel}, ${L.genreOpts} options`);
   cases++;
   if (L.bad.length || L.handlers.length < 100) flag(`${L.bad.length} of ${L.handlers.length} inline handlers on the list do not compile: ${JSON.stringify(L.bad.slice(0, 3))}`);
   /* CORE TILES OPEN THE BEST CARD (Jonathan, 2026-12-08): the REAL songsPlayAlongCard(slug) with nothing assigned or

@@ -193,7 +193,8 @@ async function checkSongPopularity(ctx) {
            button, a second card of the same song or a card on the same track (ca-58 on the Watchtower row) as a
            link in the Versions column. Each one is clicked through its own onclick; together they must open every
            library card exactly once. */
-        out.defaults = { sort: songsLibSort, lang: songsLibLang, show: songsLibShow, find: songsFind };
+        out.defaults = { sort: songsLibSort, lang: songsLibLang, show: songsLibShow, find: songsFind, genre: songsLibGenre };
+        out.genreOrder = SONG_GENRE_ORDER.slice();
         songsTakeModuleSongs();
         const lib = (window.CLASS_ACTIVITIES || []).filter(caIsLibrarySong);
         const markup = songsLibraryHtml();
@@ -214,7 +215,7 @@ async function checkSongPopularity(ctx) {
           songsLibSort = k;
           const html = songsLibraryHtml(), all = order();
           const drawn = [...html.matchAll(/<span class="sh-lib-title">([^<]*)/g)].map(m => m[1].trim());
-          out.sorts[k] = drawn.map(n => all.find(x => escHtml(x.title) === n)).map(x => x && { t: x.title, a: x.artist, d: x.added, c: x.chords.length });
+          out.sorts[k] = drawn.map(n => all.find(x => escHtml(x.title) === n)).map(x => x && { t: x.title, a: x.artist, d: x.added, c: x.chords.length, g: x.genre });
           out.sorts[k + ':pressed'] = (html.match(/aria-pressed="true" title="[^"]*" onclick="songsLibSetSort\\(&quot;([a-z]+)&quot;\\)/) || [])[1] || '';
         }
         songsLibSort = 'title';
@@ -267,7 +268,7 @@ async function checkSongPopularity(ctx) {
   if (rows.alsoCore !== false) flag(`alsoOnSongs on a Core song's whole-song card puts it on More Play Along songs (got ${rows.alsoCore})`);
   if (rows.rows.length !== rows.lib.length) flag(`the Songs page has ${rows.rows.length} buttons that open a library card for ${rows.lib.length} library cards (want one each)`);
   if (rows.cards !== rows.songs || rows.mains !== rows.withMain) flag(`songsLibraryHtml drew ${rows.cards} song rows with ${rows.mains} Play Along buttons for ${rows.songs} songs, ${rows.withMain} with a card (want one row per song and one button per song with a card)`);
-  if (rows.defaults.sort !== 'title' || rows.defaults.lang !== 'all' || rows.defaults.show !== 'all' || rows.defaults.find !== '') flag(`the song list opens on sort "${rows.defaults.sort}", language "${rows.defaults.lang}", show "${rows.defaults.show}", find "${rows.defaults.find}" (want "title", "all", "all" and "")`);
+  if (rows.defaults.sort !== 'title' || rows.defaults.lang !== 'all' || rows.defaults.show !== 'all' || rows.defaults.find !== '' || rows.defaults.genre !== 'all') flag(`the song list opens on sort "${rows.defaults.sort}", language "${rows.defaults.lang}", show "${rows.defaults.show}", find "${rows.defaults.find}", genre "${rows.defaults.genre}" (want "title", "all", "all", "" and "all")`);
   if (rows.shows.all !== rows.songs || rows.shows.core !== 6 || rows.coreN !== 6 || rows.shows.play !== rows.withMain) flag(`Show drew ${JSON.stringify(rows.shows)} rows (want all ${rows.songs}, core 6 of ${rows.coreN}, play ${rows.withMain})`);
   const FIND_WANT = { 'sweet': ["Sweet Child O' Mine"], 'SWEET child': ["Sweet Child O' Mine"], 'mañanitas': ['Las Mañanitas'], 'mananitas': ['Las Mañanitas'], 'guns roses': ["Sweet Child O' Mine"], 'zzqq': [] };
   for (const [q, want] of Object.entries(FIND_WANT)) {
@@ -279,9 +280,11 @@ async function checkSongPopularity(ctx) {
   const inOrder = (k, ok2) => { const l = rows.sorts[k]; if (l.some(x => !x) || l.length !== rows.songs) { flag(`sort ${k}: drew ${l.length} rows, some not matched to a song`); return; } for (let i = 1; i < l.length; i++) if (!ok2(l[i - 1], l[i])) { flag(`sort ${k}: "${l[i - 1].t}" before "${l[i].t}" is out of order`); return; } };
   inOrder('title', (a, b) => cmpB(a.t, b.t) <= 0);
   inOrder('artist', (a, b) => (!a.a - !b.a) < 0 || ((!a.a === !b.a) && (cmpB(a.a, b.a) < 0 || (cmpB(a.a, b.a) === 0 && cmpB(a.t, b.t) <= 0))));
+  const gi = g => rows.genreOrder.indexOf(g);
+  inOrder('genre', (a, b) => gi(a.g) < gi(b.g) || (a.g === b.g && cmpB(a.t, b.t) <= 0));
   inOrder('added', (a, b) => a.d > b.d || (a.d === b.d && cmpB(a.t, b.t) <= 0));
   inOrder('chords', (a, b) => (!a.c - !b.c) < 0 || ((!a.c === !b.c) && (a.c < b.c || (a.c === b.c && cmpB(a.t, b.t) <= 0))));
-  for (const k of ['title', 'artist', 'added', 'chords']) if (rows.sorts[k + ':pressed'] !== k) flag(`sort ${k}: the pressed button is "${rows.sorts[k + ':pressed']}"`);
+  for (const k of ['title', 'artist', 'genre', 'added', 'chords']) if (rows.sorts[k + ':pressed'] !== k) flag(`sort ${k}: the pressed button is "${rows.sorts[k + ':pressed']}"`);
   const nLang = l => Object.values(rows.langOf).filter(x => x === l).length;
   if (rows.langs.all !== rows.songs || rows.langs.es !== nLang('es') || rows.langs.en !== nLang('en')) flag(`language buttons drew ${JSON.stringify(rows.langs)} rows for ${JSON.stringify(rows.langOf)}`);
   rows.rows.forEach((r, i) => {
@@ -343,14 +346,14 @@ async function checkSongPopularity(ctx) {
      who opened, total opens, an archived student left out, 1 vs many wording. */
   {
     const pick = name => { const m = new RegExp(`function\\s+${name}\\s*\\(`).exec(tsrc); return m ? tsrc.slice(m.index, tsrc.indexOf('{', m.index)) + jsFunctionBody(tsrc, name) : ''; };
-    const SONGS_FNS = ['renderTeacherSongs', 'teacherSongsToolsHtml', 'teacherSongsListHtml', 'teacherSongsRowHtml', 'teacherSongsDay', 'teacherSongsFold', 'teacherSongsSetSort', 'teacherSongsFindInput', 'teacherSongsChordHtml', 'teacherActivityTitle', 'teacherActivityRenamed', 'teacherActivityRetired', 'teacherActivityDeleted', 'teacherActivityArchived'];
+    const SONGS_FNS = ['renderTeacherSongs', 'teacherSongsToolsHtml', 'teacherSongsGenreName', 'teacherSongsRows', 'teacherSongsListHtml', 'teacherSongsRowHtml', 'teacherSongsListPaint', 'teacherSongsSetGenre', 'teacherSongsDay', 'teacherSongsFold', 'teacherSongsSetSort', 'teacherSongsFindInput', 'teacherSongsChordHtml', 'teacherActivityTitle', 'teacherActivityRenamed', 'teacherActivityRetired', 'teacherActivityDeleted', 'teacherActivityArchived'];
     const fns = SONGS_FNS.map(pick).join('\n');
     const sortsLine = (/^const TEACHER_SONGS_SORTS = .*;$/m.exec(tsrc) || [''])[0];
     const keyLine = (/^const TEACHER_SONGS_SORT_KEY = .*;$/m.exec(tsrc) || [''])[0];
     const startLine = (/^let teacherSongsSort = .*;$/m.exec(tsrc) || [''])[0];
     for (const [n, l] of [['TEACHER_SONGS_SORTS', sortsLine], ['TEACHER_SONGS_SORT_KEY', keyLine], ['let teacherSongsSort', startLine]]) if (!l) flag(`${n} line not found in teacher-songs.js`);
     for (const n of SONGS_FNS) if (!pick(n)) flag(`${n}() not found`);
-    const SONGS_STATE = `${sortsLine}\n${keyLine}\nlet teacherSongsFind = '', teacherSongsDrawn = null;\nconst SONG_ADDED_DEFAULT = '2026-11-20';\nconst songAddedOf = x => (x && typeof x.added === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(x.added)) ? x.added : '';\nconst isBuiltSongId = id => /^sb-/.test(id);\nconst teacherRosterMissing = () => false;`;
+    const SONGS_STATE = `${sortsLine}\n${keyLine}\nlet teacherSongsFind = '', teacherSongsDrawn = null, teacherSongsGenre = 'all', teacherSongsModulesAsked = true;\nconst SONG_ADDED_DEFAULT = '2026-11-20';\nconst songAddedOf = x => (x && typeof x.added === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(x.added)) ? x.added : '';\nconst isBuiltSongId = id => /^sb-/.test(id);\nconst teacherRosterMissing = () => false;`;
     const html = run(`(() => { ${fns}
       ${SONGS_STATE}
       const localStorage = { getItem: () => null, setItem: () => {} };
@@ -372,9 +375,14 @@ async function checkSongPopularity(ctx) {
       renderTeacherSongs();
       return box.innerHTML;
     })()`);
-    const popOf = id => { const m = new RegExp('data-id="' + id + '"[\\s\\S]*?$').exec(''); const i = html.indexOf('<span class="t-songs-id">' + id + '</span>'); const j = html.indexOf('t-songs-pop', i); return i < 0 || j < 0 ? null : html.slice(html.indexOf('>', j) + 1, html.indexOf('</span>', j)); };
-    const want = { 'ca-36': 'Opened: 2 students · 8 opens', 'ca-42': 'Opened: 1 student · 1 open', 'ca-37': 'Opened: 0 students · 0 opens' };
+    const popOf = id => { const m = new RegExp('data-id="' + id + '"[\\s\\S]*?$').exec(''); const i = html.indexOf('data-tsongs-row="' + id + '"'); const j = html.indexOf('t-songs-pop', i); return i < 0 || j < 0 ? null : html.slice(html.indexOf('>', j) + 1, html.indexOf('</span>', j)); };
+    const want = { 'ca-36': '2 opened, 8 times', 'ca-42': '1 opened, 1 time', 'ca-37': '0 opened, 0 times' };
     for (const [id, w] of Object.entries(want)) { const got = popOf(id); if (got !== w) flag(`console Songs view, ${id}: "${got}" (want "${w}")`); }
+    /* ONE LIST (2026-12-13): the module data's songs are rows too (their videos only), and no song name shows quotes
+       or a card id. */
+    const songRows = (html.match(/data-tsongs-row="song:/g) || []).length;
+    const quoted = [...html.matchAll(/<span class="t-songs-name">([^<]*)</g)].map(m => m[1]).filter(n => /^(&quot;|["“])|\bca-\d+\b/.test(n));
+    if (songRows < 30 || quoted.length) flag(`console Songs view: ${songRows} rows from the module data (want 30+), ${quoted.length} names with quotes or an id ${JSON.stringify(quoted.slice(0, 3))}`);
 
   /* The Songs view's sort and "Find a song" (2026-12-10): made-up songs, every sort's order, the default (no stored
      choice, and a stored value that is not a sort, both open on Song title), a click stores the choice, and the find
@@ -390,13 +398,17 @@ async function checkSongPopularity(ctx) {
       ${SONGS_STATE}
       const out = {};
       const caIsLibraryCard = () => true, teacherPaintSideTree = () => {};
+      const songsTakeModuleSongs = undefined, caIsAlsoOnSongs = undefined;   // the made-up library cards alone
       const loadTeacherClassConfig = () => ({ then: f => f(cfg) });
       const teacherClassConfigReadOk = true;
       let teacherView = 'songs', activityEditId = null;
       const cfg = { hiddenActivities: { 'ca-903': true } };
       const allStudentsRaw = [ { uid: 'a', songOpens: { 'ca-902': 2, 'sb-quick00001': 9 } }, { uid: 'b', songOpens: { 'ca-902': 1 } } ];
       const store = {};
-      const order = h => [...h.matchAll(/<span class="t-songs-id">([^<]+)<\\/span>/g)].map(m => m[1]).join(',');
+      const order = h => [...h.matchAll(/data-tsongs-row="([^"]+)"/g)].map(m => m[1]).join(',');
+      /* Genres (2026-12-13): a made-up order and map in place of SONG_GENRE_ORDER / songGenreFor (app/explore.js). */
+      const SONG_GENRE_ORDER = ['rock', 'pop', 'other'];
+      const songGenreFor = t => ({ 'Zebra Song': 'pop', 'Apple Tree': 'rock', 'Mañana': 'rock' })[t] || 'other';
       for (const stored of [null, 'bogus']) {
         const localStorage = { getItem: () => stored, setItem: () => {} };
         ${startLine.replace(/^let /, 'const ')}
@@ -415,10 +427,13 @@ async function checkSongPopularity(ctx) {
       // The sort buttons and the one pressed among them (the Songs open on switch above them has its own pressed button).
       out.tools = (box.innerHTML.match(/data-tsongs-sort="[a-z]+"/g) || []).length + ':' + (box.innerHTML.match(/data-tsongs-sort="[a-z]+" aria-pressed="true"/g) || []).length;
       out.chords = (box.innerHTML.match(/data-tsongs-chords/g) || []).length + ':' + (box.innerHTML.match(/data-set-chord-default data-state="full" aria-pressed="true"/g) || []).length;
-      for (const k of ['title', 'artist', 'newest', 'opened', 'hidden']) { teacherSongsSetSort(k); out[k] = order(listHtml); }
+      for (const k of ['title', 'artist', 'genre', 'newest', 'opened', 'hidden']) { teacherSongsSetSort(k); out[k] = order(listHtml); }
+      out.genreOpts = (box.innerHTML.match(/<option value="/g) || []).length;
       out.stored = store[TEACHER_SONGS_SORT_KEY];
       teacherSongsSetSort('nope'); out.afterBad = teacherSongsSort;
       teacherSongsSetSort('title');
+      teacherSongsSetGenre('rock'); out.genreRock = order(listHtml) + '|' + (/(\\d+) of (\\d+) songs match/.exec(listHtml) || [''])[0];
+      teacherSongsSetGenre('bogus'); out.genreBad = order(listHtml);
       teacherSongsFindInput({ value: 'MANANA' }); out.find1 = order(listHtml) + '|' + (/(\\d+) of (\\d+) songs match/.exec(listHtml) || [''])[0];
       teacherSongsFindInput({ value: 'apple ZAPPA' }); out.find2 = order(listHtml);
       teacherSongsFindInput({ value: 'chord sheet' }); out.find3 = order(listHtml);
@@ -428,14 +443,16 @@ async function checkSongPopularity(ctx) {
     })()`));
     const want = {
       'start:null': 'title', 'start:bogus': 'title',
-      drawn: 'ca-902,ca-903,sb-quick00001,ca-901', tools: '5:1',
+      drawn: 'ca-902,ca-903,sb-quick00001,ca-901', tools: '6:1', genreOpts: 4,
       chords: '1:1',                                          // Songs open on, above the sort: Full pressed (no chordDefault)
       title: 'ca-902,ca-903,sb-quick00001,ca-901',            // Apple Tree, Banjo Tune, Mañana, Zebra Song
       artist: 'ca-901,sb-quick00001,ca-902,ca-903',           // Abba, Lolo, Zappa; no artist last
+      genre: 'ca-902,sb-quick00001,ca-901,ca-903',            // rock (Apple Tree, Mañana), pop, other
       newest: 'sb-quick00001,ca-901,ca-903,ca-902',           // Dec 9, Dec 1, Nov 25, none (Nov 20)
       opened: 'ca-902,sb-quick00001,ca-903,ca-901',           // 2 students, 1 student (9 opens), then 0s by title
       hidden: 'ca-903,ca-902,sb-quick00001,ca-901',           // Hidden first, then by title
       stored: 'hidden', afterBad: 'hidden',
+      genreRock: 'ca-902,sb-quick00001|2 of 4 songs match', genreBad: 'ca-902,ca-903,sb-quick00001,ca-901',
       find1: 'sb-quick00001|1 of 4 songs match', find2: 'ca-902', find3: 'sb-quick00001',
       find4: '|0 of 4 songs match', find5: 'ca-902,ca-903,sb-quick00001,ca-901|false',
     };
@@ -490,7 +507,7 @@ async function checkSongPopularity(ctx) {
       if (mode === 'set rejects' && !v.caught) flag('set rejects: the write promise has no .catch — a refused write raises the global error banner');
     }
   }
-  if (bad === 0) ok(`${rows.lib.length} library cards as ${rows.songs} song rows (${rows.langs.es} Spanish, ${rows.langs.en} English), opening on Title and All; 4 sorts drawn in order; ${rows.rows.length} buttons clicked (one per library card, Core tile links included) \u2014 each writes one songOpens increment(1) merge to the student's own progress doc and opens its card; the teacher, the dev bypass and a signed-out visitor write nothing; ${core.clicks} Core Play Along clicks write nothing; the console keeps 4 of 8 doctored counts (3, "5"\u21925, 2.9\u21922, 1e9\u21921000); the console Songs view draws 3 exact count lines (an archived student left out), and its sort and Find a song hold ${songsSortN} cases (opens on Song title; 5 orders; the choice stored; the find ignores accents and capitals); Manage → Song files' sort holds ${sfSortN} start cases (opens on Artist; a stored sort kept); the card opens in 4 failure modes`);
+  if (bad === 0) ok(`${rows.lib.length} library cards as ${rows.songs} song rows (${rows.langs.es} Spanish, ${rows.langs.en} English), opening on Title, All and All genres; 5 sorts drawn in order; ${rows.rows.length} buttons clicked (one per library card, Core tile links included) \u2014 each writes one songOpens increment(1) merge to the student's own progress doc and opens its card; the teacher, the dev bypass and a signed-out visitor write nothing; ${core.clicks} Core Play Along clicks write nothing; the console keeps 4 of 8 doctored counts (3, "5"\u21925, 2.9\u21922, 1e9\u21921000); the console Songs view draws 3 exact count lines (an archived student left out), and its sort, Genre and Find a song hold ${songsSortN} cases (opens on Song title; 6 orders; one genre kept; the choice stored; the find ignores accents and capitals); Manage → Song files' sort holds ${sfSortN} start cases (opens on Artist; a stored sort kept); the card opens in 4 failure modes`);
 }
 /* 1fv. EVERY CONSOLE LIST READ ASKS THE SERVER (2026-12-03, rf-console; the sweep ratchet after 17 plain list reads
    were converted). Offline, a plain collection or query get() RESOLVES EMPTY from the tab's cache (teacherFetchStudents'

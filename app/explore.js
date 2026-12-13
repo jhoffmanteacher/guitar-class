@@ -344,17 +344,19 @@ async function renderSongsHub(){
    column is left out.
    COUNTING: a Play Along card on the Songs list opens through songsLibraryOpen (the song-open count); a Core song's
    card that is not a library card opens through songsHubOpenCard, counting nothing (as the Core tiles did). */
-const SONGS_LIB_SORTS = ['title', 'artist', 'added', 'chords'];
+const SONGS_LIB_SORTS = ['title', 'artist', 'genre', 'added', 'chords'];
 const SONGS_LIB_SHOWS = ['all', 'core', 'play'];
 const SONGS_LIB_NEW_DAYS = 7;
 let songsLibSort = 'title';
 let songsLibLang = 'all';
 let songsLibShow = 'all';
+let songsLibGenre = 'all';   // the Genre drop-down: 'all' or a SONG_GENRE_ORDER id
 let songsFind = '';
 let songsModuleEntries = [];   // the module data's songs, { song, idx into songsHubList }; filled by renderSongsHub
 function songsLibSetSort(k){ if(SONGS_LIB_SORTS.includes(k)) songsLibSort = k; songsLibRepaint(); }
 function songsLibSetLang(k){ songsLibLang = (k === 'es' || k === 'en') ? k : 'all'; songsLibRepaint(); }
 function songsLibSetShow(k){ songsLibShow = SONGS_LIB_SHOWS.includes(k) ? k : 'all'; songsLibRepaint(); }
+function songsLibSetGenre(k){ songsLibGenre = SONG_GENRE_ORDER.includes(k) ? k : 'all'; songsLibRepaint(); }
 function songsFindSet(v){ songsFind = String(v || '').slice(0, 80); songsLibRepaint(); }
 function songsLibRepaint(){
   const lib = document.querySelector('#songs-screen .sh-lib-slot');
@@ -424,6 +426,37 @@ function songsLibSongs(){
     };
   });
 }
+/* GENRES (Jonathan, 2026-12-13: "make them both sortable by genre", "add a drop down genre menu"). Every song's genre,
+   by its merge key (songsSongKey of its title): the student Songs page's Genre column and drop-down, and the console's
+   Songs view. Claude's first sort, for Jonathan to adjust: change a line here. A song not listed (a new built song)
+   reads 'other'. SONG_GENRE_ORDER is the drop-down's order; each name is 'hub.genre.<id>' in i18n.js. checks.mjs 1es
+   fails a song on the list with no genre here, and a line here that is no song. */
+const SONG_GENRE_ORDER = ['rock', 'pop', 'latin', 'regional', 'soul', 'blues', 'reggae', 'folk', 'traditional', 'tv', 'other'];
+const SONG_GENRES = {
+  'rock': ['all along the watchtower', 'back in black', 'bad moon rising', 'blitzkrieg bop', 'brown eyed girl', 'come as you are',
+    'crazy train', 'hey jude', 'highway to hell', 'hotel california', 'i was made for lovin you', 'just like heaven',
+    'knockin on heaven s door', 'let it be', 'purple haze', 'seven nation army', 'smells like teen spirit', 'smoke on the water',
+    'sweet child o mine', 'wonderwall', 'zombie'],
+  'pop': ['beat it', 'i m yours', 'mad world', 'riptide', 'sailor song', 'shallow', 'the cure'],
+  'latin': ['de musica ligera', 'la bamba', 'oye mi amor'],
+  'regional': ['arsenal efectivo', 'ella', 'ella baila sola', 'esta danada', 'las mananitas', 'luna', 'madrecita querida',
+    'perdon mama', 'vuelve a la vida'],
+  'soul': ['ain t no sunshine', 'stand by me'],
+  'blues': ['12 bar blues in e', 'boom boom'],
+  'reggae': ['buffalo soldier', 'no woman no cry', 'three little birds'],
+  'folk': ['blackbird', 'hallelujah', 'house of the rising sun', 'wagon wheel'],
+  'traditional': ['cielito lindo', 'de colores', 'happy birthday', 'jingle bells', 'mary had a little lamb', 'twinkle twinkle'],
+  'tv': ['the simpsons theme'],
+};
+const SONG_GENRE_OF = Object.fromEntries(Object.entries(SONG_GENRES).flatMap(([g, keys]) => keys.map(k => [k, g])));
+function songGenreOf(title){ return SONG_GENRE_OF[songsSongKey(title)] || 'other'; }
+function songGenreName(g){ return t('hub.genre.' + (SONG_GENRE_ORDER.includes(g) ? g : 'other')); }
+/* A row's genre: by the module song's ENGLISH title first (the Spanish page names a few songs in Spanish: "Blues de 12
+   compases"), else by the row's title. The Songs page and the console's Songs view both use it. */
+function songGenreFor(title, sg){
+  const en = sg ? songGenreOf(String(sg.name || '').split(' \u2014 ')[0].replace(/^["\u201c\u201d]+|["\u201c\u201d]+$/g, '')) : 'other';
+  return en !== 'other' ? en : songGenreOf(title);
+}
 /* A song's key for merging rows: its title with accents, case, quotes and marks folded ("Ella" and "ELLA!" match). */
 function songsSongKey(title){ return searchFold(String(title || '')).replace(/[^a-z0-9]+/g, ' ').trim(); }
 /* A module-data song's title and artist: its name split at " — ", the title's quotes taken off. */
@@ -471,6 +504,7 @@ function songsAllSongs(){
   });
   return [...rows.values()].map(r => {
     if(r.main) r.chords = songsCardChords(r.main);
+    r.genre = songGenreFor(r.title, r.sg);
     r.hay = searchFold([r.title, r.artist, r.sg ? bothLangs(r.sg, 'name') : ''].join(' '));
     return r;
   });
@@ -481,11 +515,12 @@ function songsVersionsHtml(r){
   const a = r.main;
   if(a){
     if(a.view === 'quick') tags.push(t('hub.verSheet'));
-    else if(caHasChordVersions(a)) tags.push(t('ca.chordFull'), t('ca.chordPower'));
+    else if(caHasChordVersions(a)) tags.push(t('hub.verFullPower'));
     else if(r.chords.length) tags.push(r.chords.every(c => /5$/.test(c)) ? t('ca.chordPower') : t('ca.chordFull'));
     if(typeof caCardViewList === 'function'){ const vl = caCardViewList(a); if(vl.includes('advanced')) tags.push(t('ca.viewAdvanced')); if(vl.includes('lead')) tags.push(t('ca.viewLead')); }
-    if(caHasRecordingVersions(a)) caRecordingList(a).forEach(k => { const v = k === a.recording ? tf(a, 'recordingLabel') : tf(a.recordingVersions[k], 'label'); if(v) tags.push(v); });
-    if(caHasKeyVersions(a)) caKeyList(a).forEach(k => tags.push(t('ca.keyOf', { key: k })));
+    /* Two recordings or two keys: one tag each ("Jimi Hendrix / Neil Young", "Key of G / F"). */
+    if(caHasRecordingVersions(a)) tags.push(caRecordingList(a).map(k => k === a.recording ? tf(a, 'recordingLabel') : tf(a.recordingVersions[k], 'label')).filter(Boolean).join(' / '));
+    if(caHasKeyVersions(a)) tags.push(t('ca.keyOf', { key: caKeyList(a).join(' / ') }));
     if(caHasBass(a)) tags.push(t('ca.bassOn'));
     /* The song's other cards on the same track that a student can open now (In-Class Activities or the Songs
        list), in board order; a second library card of the same title (extras) after them. */
@@ -503,7 +538,7 @@ function songsVersionsHtml(r){
   const sg = r.sg;
   if(sg){
     if(sg.journeyUrl) links.push({ label: t('songs.songJourney'), on: `songsHubVid(${r.idx},'journey')`, title: t('songs.oneSongLayers') });
-    if(sg.backingUrl) links.push({ label: t('hub.backingSolos') + (sg.backingKey ? ` (${sg.backingKey})` : ''), on: `songsHubVid(${r.idx},'backing')` });
+    if(sg.backingUrl) links.push({ label: t('hub.verSolo') + (sg.backingKey ? ` (${sg.backingKey})` : ''), on: `songsHubVid(${r.idx},'backing')` });
     if(sg.tutorialUrl) links.push({ label: t('songs.tutorial'), on: `songsHubVid(${r.idx},'tutorial')`, vid: true });
     if(sg.originalUrl) links.push({ label: t('songs.original'), on: `songsHubVid(${r.idx},'original')`, vid: true, title: t('songs.opensYoutube'), ext: true });
   }
@@ -525,11 +560,18 @@ function songsLibraryHtml(){
     artist: (x, y) => (!x.artist - !y.artist) || cmp(x.artist, y.artist) || byTitle(x, y),
     added:  (x, y) => cmp(y.added, x.added) || byTitle(x, y),
     chords: (x, y) => (!x.chords.length - !y.chords.length) || (x.chords.length - y.chords.length) || byTitle(x, y),
+    genre:  (x, y) => (SONG_GENRE_ORDER.indexOf(x.genre) - SONG_GENRE_ORDER.indexOf(y.genre)) || byTitle(x, y),
   };
   const sortKey = SORTS[songsLibSort] ? songsLibSort : 'title';
-  const songs = all.filter(s => (lang === 'all' || s.lang === lang) && (show === 'all' || (show === 'core' ? s.core : !!s.main))
+  const genre = SONG_GENRE_ORDER.includes(songsLibGenre) ? songsLibGenre : 'all';
+  const songs = all.filter(s => (lang === 'all' || s.lang === lang) && (show === 'all' || (show === 'core' ? s.core : !!s.main)) && (genre === 'all' || s.genre === genre)
     && words.every(w => s.hay.includes(w))).sort(SORTS[sortKey]);
   const toggle = (k, cur, fn, label) => `<button type="button" class="sh-lib-btn sh-sort-btn" aria-pressed="${k === cur}" onclick="${fn}(${jsonAttrArg(k)})">${label}</button>`;
+  /* The Genre drop-down: every genre on the list, in SONG_GENRE_ORDER, with its count. */
+  const genres = SONG_GENRE_ORDER.filter(g => all.some(s => s.genre === g));
+  const genreSel = `<label class="sh-genre"><span class="sr-only">${t('hub.genreLabel')}</span><select class="sh-genre-sel" onchange="songsLibSetGenre(this.value)">`
+    + `<option value="all"${genre === 'all' ? ' selected' : ''}>${escHtml(t('hub.genreAll'))}</option>`
+    + genres.map(g => `<option value="${g}"${genre === g ? ' selected' : ''}>${escHtml(songGenreName(g))} (${all.filter(s => s.genre === g).length})</option>`).join('') + `</select></label>`;
   const showBar = `<div class="sh-sort-row" role="group" aria-label="${escAttr(t('hub.show'))}">${SONGS_LIB_SHOWS.map(k => toggle(k, show, 'songsLibSetShow', t('hub.show.' + k))).join('')}</div>`;
   const langBar = hasBoth ? `<div class="sh-sort-row" role="group" aria-label="${escAttr(t('hub.libLang'))}">${['all', 'es', 'en'].map(k => toggle(k, lang, 'songsLibSetLang', t('hub.libLang.' + k))).join('')}</div>` : '';
   /* A column head is the sort button for its column (aria-sort on the th, aria-pressed on the button); its title
@@ -548,15 +590,16 @@ function songsLibraryHtml(){
       + (s.isNew ? ` <span class="sh-lib-new">${t('hub.libNew')}</span>` : '')
       + (s.artist ? `<span class="sh-lib-artist-sm">${escHtml(s.artist)}</span>` : '') + `</td>`
       + `<td class="sh-lib-c-artist">${escHtml(s.artist)}</td>`
+      + `<td class="sh-lib-c-genre">${escHtml(songGenreName(s.genre))}</td>`
       + `<td class="sh-lib-c-vers">${songsVersionsHtml(s)}</td>`
       + `<td class="sh-lib-c-chords">${s.chords.length ? `<span class="sh-lib-chords">${s.chords.map(c => `<span>${escHtml(c)}</span>`).join('')}</span>` : ''}</td>`
       + `<td class="sh-lib-c-added">${escHtml(day(s.added))}</td>`
       + `<td class="sh-lib-c-done">${s.done ? `<svg class="sh-play-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${escAttr(t('hub.playAlongDone'))}"><path d="M5 12.5l4.5 4.5L19 7"/></svg>` : ''}</td></tr>`;
   };
   const count = songs.length === all.length ? t('hub.groupCount', { n: all.length }) : t('hub.countOf', { n: songs.length, all: all.length });
-  return `<div class="sh-lib-head"><div class="sh-lib-count" role="status">${count}</div><div class="sh-lib-tools">${showBar}${langBar}</div></div>`
+  return `<div class="sh-lib-head"><div class="sh-lib-count" role="status">${count}</div><div class="sh-lib-tools">${showBar}${langBar}${genreSel}</div></div>`
     + (songs.length ? `<div class="sh-lib-wrap"><table class="sh-lib-table"><thead><tr><th scope="col" class="sh-lib-c-play"><span class="sr-only">${t('hub.playAlong')}</span></th>`
-    + head('title', t('hub.libColSong'), 'sh-lib-c-title') + head('artist', t('hub.sort.artist'), 'sh-lib-c-artist')
+    + head('title', t('hub.libColSong'), 'sh-lib-c-title') + head('artist', t('hub.sort.artist'), 'sh-lib-c-artist') + head('genre', t('hub.libColGenre'), 'sh-lib-c-genre')
     + `<th scope="col" class="sh-lib-c-vers">${t('hub.libColVersions')}</th>` + head('chords', t('hub.libColChords'), 'sh-lib-c-chords')
     + head('added', t('hub.libColAdded'), 'sh-lib-c-added') + `<th scope="col" class="sh-lib-c-done"><span class="sr-only">${t('hub.playAlongDone')}</span></th></tr></thead>`
     + `<tbody>${songs.map(row).join('')}</tbody></table></div>`

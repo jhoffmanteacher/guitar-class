@@ -702,6 +702,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 .sh-lib-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-4) var(--sp-16);margin:var(--sp-12) 0 var(--sp-8)}
 .sh-lib-tools{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-6) var(--sp-16)}
 .sh-lib-tools .sh-sort-row{margin:0}
+.sh-genre-sel{font-family:inherit;font-size:var(--fs-14-5);padding:var(--sp-4) var(--sp-8);border:1px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);cursor:pointer}
 .sh-lib-wrap{overflow-x:auto;margin-bottom:var(--sp-10);background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-card)}
 .sh-lib-table{width:100%;border-collapse:collapse;font-size:var(--fs-15)}
 .sh-lib-table th{text-align:left;font-weight:600;font-size:var(--fs-13);color:var(--text2);padding:var(--sp-6) var(--sp-10);border-bottom:1px solid var(--border2);white-space:nowrap}
@@ -717,7 +718,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 .sh-lib-play{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;border:0;background:var(--brand);color:var(--brand-text);font-size:var(--fs-12);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,0.12)}
 .sh-lib-play:hover{filter:brightness(1.1)}
 .sh-lib-title{font-weight:700;color:var(--text)}
-.sh-lib-c-artist,.sh-lib-c-added{color:var(--text2)}
+.sh-lib-c-artist,.sh-lib-c-added,.sh-lib-c-genre{color:var(--text2)}
 .sh-lib-c-added{white-space:nowrap}
 .sh-lib-artist-sm{display:none}
 /* THE SONG LIST (2026-12-13): the Find box above it, the count, the Core / Focus tag beside a title, and the
@@ -741,7 +742,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 .sh-lib-chords{display:flex;flex-wrap:wrap;gap:var(--sp-4)}
 .sh-lib-chords span{font-size:var(--fs-13);font-weight:600;background:var(--bg3);color:var(--text);border-radius:6px;padding:1px var(--sp-6)}
 .sh-lib-new{font-size:var(--fs-12);font-weight:700;background:var(--amber-bg);color:var(--amber-text);border-radius:6px;padding:1px var(--sp-6);vertical-align:1px;white-space:nowrap}
-@media(max-width:760px){.sh-lib-c-artist,.sh-lib-c-added{display:none}
+@media(max-width:760px){.sh-lib-c-artist,.sh-lib-c-added,.sh-lib-c-genre{display:none}
   .sh-lib-artist-sm{display:block;font-size:var(--fs-13);color:var(--text2)}
   .sh-lib-table th,.sh-lib-table td{padding:var(--sp-6)}}
 .sh-lib-btn{display:inline-flex;align-items:center;gap:var(--sp-8);min-height:40px;padding:var(--sp-6) var(--sp-16);font-family:inherit;font-size:var(--fs-15);font-weight:600;
@@ -1419,10 +1420,7 @@ body.rail-collapsed .rail-tools .tool-popup{
   .t-side-items,.t-side-items[hidden]{display:flex;gap:var(--sp-4)}
   .t-side-row .t-side-item{padding-right:var(--sp-10)}
   .t-main{padding:var(--sp-12) var(--sp-16) 48px}
-  /* The Songs view's "Opened: N students" label wraps instead of pushing the page sideways. */
-  .t-board-row .t-songs-pop{white-space:normal;margin-left:0;min-width:0}
-  /* The Songs view's "added" date and Find a song box fit the narrow page too. */
-  .t-board-row .t-songs-added{white-space:normal;margin-left:0}
+  /* The Songs view's Find a song box fits the narrow page too. */
   .t-songs-find{margin-left:0;max-width:100%}
   .t-songs-find input{width:auto;min-width:0;flex:1}
 }
@@ -2004,17 +2002,28 @@ body.rail-collapsed .rail-tools .tool-popup{
 
 /* One card. draggable, so the grip is a hint rather than the handle —
    the whole card drags, which is far easier to hit on a trackpad. */
-/* Teacher console Songs view (renderTeacherSongs in teacher.js) — reuses the
-   board's card, row and control styles; these only lay out the name line. */
+/* Teacher console Songs view (renderTeacherSongs in teacher-songs.js): one table row per song; it reuses the
+   console table (.tg-table) and the board's buttons. */
 .t-songs-intro{font-size:var(--fs-14);color:var(--text2);margin:var(--sp-4) var(--sp-2) var(--sp-12);line-height:1.45}
-.t-songs{display:flex;flex-direction:column;gap:var(--sp-10)}
+.t-songs{margin-top:var(--sp-6)}
+/* One row per song (ONE LIST in teacher-songs.js): Song, Artist, Genre, On the Songs page, Added, Students, buttons. */
+.t-songs-table td{vertical-align:middle}
+.t-songs-c-song{min-width:12em}
+.t-songs-part{font-size:var(--fs-13);color:var(--text2)}
+.t-songs-tag{display:inline-block;margin-left:var(--sp-6);padding:0 var(--sp-6);border-radius:var(--radius-sm);background:var(--bg3);font-size:var(--fs-12);color:var(--text2)}
+.t-songs-c-stu,.t-songs-c-genre{white-space:nowrap}
+.t-songs-c-stu .t-songs-done,.t-songs-c-stu .t-songs-pop{display:block}
+/* Preview and Copy link on one line, Move to activities under them: the table fits 1366 beside the menu. */
+.t-songs-c-acts{min-width:12.5em;text-align:right}
+.t-songs-c-acts .tg-seg-btn{white-space:nowrap;margin:var(--sp-2) 0 var(--sp-2) var(--sp-4)}
+.t-songs-genre{display:inline-flex;align-items:center;gap:var(--sp-6);font-weight:600}
+.t-songs-genre select{font:inherit;font-weight:400;padding:var(--sp-4) var(--sp-8);border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text)}
 .t-songs-name{font-weight:600}
-.t-songs-id{font-size:var(--fs-12);color:var(--text2)}
-.t-songs-done{margin-left:auto;font-size:var(--fs-13);color:var(--text2)}
+.t-songs-done{font-size:var(--fs-13);color:var(--text2)}
 /* "Opened: 9 students · 23 opens" — clicks on the Songs page (songsLibraryOpen). */
-.t-songs-pop{margin-left:var(--sp-14);font-size:var(--fs-13);color:var(--text2);white-space:nowrap}
+.t-songs-pop{font-size:var(--fs-13);color:var(--text2)}
 .t-songs-off{font-size:var(--fs-13);color:var(--text2);margin-right:var(--sp-8)}
-.t-songs-added{font-size:var(--fs-12);color:var(--text2);margin-left:var(--sp-8);white-space:nowrap}
+.t-songs-added{font-size:var(--fs-13);color:var(--text2);white-space:nowrap}
 /* Sort and "Find a song" above the list (the same row as Manage → Song files). */
 .t-songs-tools{display:flex;align-items:center;gap:var(--sp-8);flex-wrap:wrap;margin:0 var(--sp-2) var(--sp-12);font-size:var(--fs-13);color:var(--text2)}
 .t-songs-tools-lbl{font-weight:600}

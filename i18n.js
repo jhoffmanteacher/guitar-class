@@ -1720,7 +1720,7 @@
     // heads an undated "Play Along now" card with this title.
     'hub.playAlongTitle':    { en: 'Play Along with the TAB/Chords', es: 'Toca con la TAB y los acordes' },
     'hub.playAlong':         { en: 'Play Along', es: 'Toca con la canción' },
-    'hub.backingSolos':      { en: 'Backing track for solos', es: 'Pista para solos' },
+    'hub.verSolo':           { en: 'Solo track', es: 'Pista para solos' },
     'hub.playAlongDone':     { en: 'Done', es: 'Terminada' },
     // The song library (2026-10-20, caIsLibrarySong in app.js): every
     // `library: true` practice card, for the whole class.
@@ -1740,6 +1740,7 @@
     'hub.sortBy':            { en: 'Sort by', es: 'Ordenar por' },
     'hub.sort.title':        { en: 'Title', es: 'Título' },
     'hub.sort.artist':       { en: 'Artist', es: 'Artista' },
+    'hub.sort.genre':        { en: 'Genre', es: 'Género' },
     'hub.sort.added':        { en: 'Date added', es: 'Fecha de alta' },
     'hub.groupCount':        { en: '{n} songs', es: '{n} canciones' },   // the song list's count (all shown)
     // THE SONG LIST (Jonathan, 2026-12-13, "One A–Z list of every song"; songsLibraryHtml, app/explore.js): the Find
@@ -1752,6 +1753,21 @@
     'hub.show.play':         { en: 'Play Along', es: 'Toca con la canción' },
     'hub.countOf':           { en: '{n} of {all} songs', es: '{n} de {all} canciones' },
     'hub.libColVersions':    { en: 'Versions', es: 'Versiones' },
+    'hub.libColGenre':       { en: 'Genre', es: 'Género' },
+    'hub.genreLabel':        { en: 'Genre', es: 'Género' },
+    'hub.genreAll':          { en: 'All genres', es: 'Todos los géneros' },
+    'hub.verFullPower':      { en: 'Full / Power chords', es: 'Acordes completos / de potencia' },
+    'hub.genre.rock':        { en: 'Rock', es: 'Rock' },
+    'hub.genre.pop':         { en: 'Pop', es: 'Pop' },
+    'hub.genre.latin':       { en: 'Latin rock & pop', es: 'Rock y pop latino' },
+    'hub.genre.regional':    { en: 'Regional Mexican', es: 'Regional mexicano' },
+    'hub.genre.soul':        { en: 'Soul & R&B', es: 'Soul y R&B' },
+    'hub.genre.blues':       { en: 'Blues', es: 'Blues' },
+    'hub.genre.reggae':      { en: 'Reggae', es: 'Reggae' },
+    'hub.genre.folk':        { en: 'Folk & country', es: 'Folk y country' },
+    'hub.genre.traditional': { en: 'Traditional & holiday', es: 'Tradicional y de fiestas' },
+    'hub.genre.tv':          { en: 'TV & film', es: 'Cine y TV' },
+    'hub.genre.other':       { en: 'Other', es: 'Otro' },
     'hub.verSingleNotes':    { en: 'Single notes', es: 'Notas individuales' },
     'hub.verSheet':          { en: 'Chord sheet', es: 'Hoja de acordes' },
     'hub.noMatch':           { en: 'No song matches. Try fewer letters, or press All songs.', es: 'Ninguna canción coincide. Prueba con menos letras o toca Todas las canciones.' },

@@ -457,6 +457,9 @@ function teacherShellChange(e){
   if(actDate){ if(!actDate.dataset.typing) teacherCommitActivityDate(actDate); return; }
   const actNum=e.target.closest('[data-board-number]');
   if(actNum){ teacherMoveActivityToNumber(actNum.dataset.id, actNum.value); return; }
+  // The Songs view's Genre drop-down (teacher-songs.js).
+  const songsGenre=e.target.closest('[data-tsongs-genre]');
+  if(songsGenre){ teacherSongsSetGenre(songsGenre.value); return; }
   // "Assign to…" / "Move to…" — both append at the end of the section
   // they name, same as dropping a card on a section's empty space.
   const moveSel=e.target.closest('[data-move-activity]');
