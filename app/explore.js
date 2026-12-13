@@ -354,8 +354,9 @@ async function renderSongsHub(){
    button at the start of every row (aria-pressed; its label names the song) stars the song for this student
    (songsFavToggle; the save, the look-only rule and the shared-Chromebook rule: Song favorites at the end of
    app/save.js). The star is keyed by the song's ENGLISH title (songsFavKeyOf), so a song starred in Spanish is starred
-   in English. Show "My favorites" keeps only the starred songs; with none starred it says how to star one. A new
-   student's list draws no star filled, and a reload opens on All songs as before.
+   in English. Show "My favorites" keeps only the starred songs; with none starred it says how to star one (or, after a
+   failed sign-in read, that the stars have not loaded: progressLoadFailed; the strip too). A new student's list draws
+   no star filled, and a reload opens on All songs as before.
    PROGRESS (Jonathan, same day, "Both"; then "remove core songs from the strip"): a strip at the end of the Find row,
    "N of M Play Along songs played" with a thin bar and the number of favorites, over the WHOLE list (not what Show,
    Genre or Find keep). M = the songs with a Play Along card that are not Core (r.main && !r.core); N = those whose
@@ -588,11 +589,14 @@ function songsAllSongs(){
     return r;
   });
 }
-/* A song's star key (FAVORITES, above): the module song's ENGLISH name, else the card's own English title (the
-   shipped one: not a console rename, not the power-chord view, not Spanish), cut at " — ", its quotes and " - Artist"
-   taken off, folded by songsSongKey. The same in both languages (checks.mjs 1es); the console's Songs view counts
-   the stars with it. */
+/* A song's star key (FAVORITES, above): the module song's ENGLISH name, else a built song's id ("sb " + the letters
+   after "sb-": the teacher can correct its title and publish it again, review R1-3), else the card's own English
+   title (the shipped one: not a console rename, not the power-chord view, not Spanish), cut at " — ", its quotes and
+   " - Artist" taken off, folded by songsSongKey. The same in both languages (checks.mjs 1es, which also pins every
+   key on the list: a key that changes leaves the stars stored under it shown nowhere); the console's Songs view
+   counts the stars with it. A title with no a-z or 0-9 folds to '': no star is drawn (songsFavBtnHtml). */
 function songsFavKeyOf(sg, a){
+  if(!sg && a && typeof isBuiltSongId === 'function' && isBuiltSongId(a.id)) return 'sb ' + a.id.slice(3);
   const raw = a ? ((window.CLASS_ACTIVITIES || []).find(x => x.id === a.id) || a) : null;
   const name = sg ? String(sg.name || '') : String((raw && raw.title) || '');
   const short = name.split(' \u2014 ')[0];
@@ -709,8 +713,9 @@ function songsLibraryHtml(rows){
       + `<td class="sh-lib-c-prog">${songsRowProgHtml(s)}</td></tr>`;
   };
   const count = songs.length === all.length ? t('hub.groupCount', { n: all.length }) : t('hub.countOf', { n: songs.length, all: all.length });
-  /* My favorites with no star anywhere on the list: how to star one (not "no song matches"). */
-  const none = show === 'fav' && !all.some(s => songFavs[s.favKey] === true) ? t('hub.favNone') : t('hub.noMatch');
+  /* My favorites with no star anywhere on the list: how to star one (not "no song matches"); after a failed sign-in
+     read, that the stars have not loaded (not "no favorites"). */
+  const none = show === 'fav' && !all.some(s => songFavs[s.favKey] === true) ? t(progressLoadFailed ? 'hub.favNotLoaded' : 'hub.favNone') : t('hub.noMatch');
   return `<div class="sh-lib-head"><div class="sh-lib-count" role="status">${count}</div><div class="sh-lib-tools">${showBar}${langBar}${genreSel}</div></div>`
     + (songs.length ? `<div class="sh-lib-wrap"><table class="sh-lib-table"><thead><tr><th scope="col" class="sh-lib-c-fav"><span class="sr-only">${t('hub.favCol')}</span></th><th scope="col" class="sh-lib-c-play"><span class="sr-only">${t('hub.playAlong')}</span></th>`
     + head('title', t('hub.libColSong'), 'sh-lib-c-title') + head('artist', t('hub.sort.artist'), 'sh-lib-c-artist') + head('genre', t('hub.libColGenre'), 'sh-lib-c-genre') + head('level', t('hub.libColLevel'), 'sh-lib-c-level')
@@ -723,6 +728,7 @@ function songsLibraryHtml(rows){
    press does. */
 const SONGS_FAV_STAR = '<svg class="sh-fav-svg" viewBox="0 0 24 24" focusable="false"><path d="M12 2.9l2.75 5.86 6.42.78-4.73 4.42 1.2 6.36L12 17.2l-5.64 3.12 1.2-6.36L2.83 9.54l6.42-.78z"/></svg>';
 function songsFavBtnHtml(s){
+  if(!songFavIsKey(s.favKey)) return '';   // no key the save takes: a button would do nothing
   const on = songFavs[s.favKey] === true;
   return `<button type="button" class="sh-fav-btn" aria-pressed="${on}" aria-label="${escAttr(t('hub.favAria', { song: s.title }))}" title="${escAttr(t(on ? 'hub.favRemove' : 'hub.favAdd'))}" onclick="songsFavToggle(${jsonAttrArg(s.favKey)})">${SONGS_FAV_STAR}</button>`;
 }
@@ -746,11 +752,12 @@ function songsRowProgHtml(s){
 function songsProgHtml(all){
   const play = all.filter(r => r.main && !r.core);
   const n = play.filter(r => r.done).length, m = play.length;
-  const favs = all.filter(r => songFavs[r.favKey] === true).length;
+  /* Songs, not rows: a console rename can split one song into two rows that share one key (review R1-2). */
+  const favs = new Set(all.filter(r => songFavs[r.favKey] === true).map(r => r.favKey)).size;
   const pct = m ? Math.round(n / m * 100) : 0;
   const played = m ? `<span class="sh-prog-played">${escHtml(t(m === 1 ? 'hub.progPlayedOne' : 'hub.progPlayed', { n, all: m }))}</span>`
     + `<span class="sh-prog-bar" aria-hidden="true"><b style="width:${pct}%"></b></span>` : '';
-  const favTxt = favs === 0 ? t('hub.favCountNone') : t(favs === 1 ? 'hub.favCountOne' : 'hub.favCount', { n: favs });
+  const favTxt = favs === 0 ? t(progressLoadFailed ? 'hub.favCountNotLoaded' : 'hub.favCountNone') : t(favs === 1 ? 'hub.favCountOne' : 'hub.favCount', { n: favs });
   return played + `<span class="sh-prog-favs"><span class="sh-fav-ico" aria-hidden="true">${SONGS_FAV_STAR}</span>${escHtml(favTxt)}</span>`;
 }
 function songsProgPaint(all){

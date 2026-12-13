@@ -163,7 +163,7 @@ function checkRosterSkipsTrainerStub() {
      two-letter songLang on every card with `library`; a Core row's Play Along (a card that is not a library card)
      counts nothing.
    Pinned: every library card (1 button each), 3 non-counted sign-ins, 8 doctored values. */
-const FAV_CASES = 22;   // 2026-12-13: the Songs page's favorites and progress (FAVORITES AND PROGRESS below)
+const FAV_CASES = 28;   // 2026-12-13: the Songs page's favorites and progress (FAVORITES AND PROGRESS below); 28 after review R1
 async function checkSongPopularity(ctx) {
   head('1ch. Song popularity: a Songs-page click counts once, for students only; the console reads it safely');
   let bad = 0;
@@ -373,17 +373,19 @@ async function checkSongPopularity(ctx) {
       const box = { innerHTML: '', querySelector: () => null };
       const document = { getElementById: () => box };
       let teacherView = 'songs', activityEditId = null;
-      const cfg = { archived: { 'u-arch': true } };
+      // La Bamba's card renamed by the teacher (review R1-4): the console's row title changes, the star key does not.
+      const bambaRaw = (window.CLASS_ACTIVITIES || []).find(a => a.id === 'ca-59');
+      const cfg = { archived: { 'u-arch': true }, activityTitles: { 'ca-59': { en: bambaRaw.title.replace(/^"([^"]+)"/, '"$1 (riff)"'), base: bambaRaw.title } } };
       const loadTeacherClassConfig = () => ({ then: f => f(cfg) });
       // A read that reached Firestore (teacher-config.js): on a failed one the view refuses to draw (TEACHER-A-4, 2026-11-25).
       const teacherClassConfigReadOk = true;
       // The sidebar's units tree repaints from renderTeacherSongs; the tree is not what this check is about.
       const teacherPaintSideTree = () => {};
       const allStudentsRaw = [
-        { uid: 'u-a', songOpens: { 'ca-36': 5, 'ca-42': 1 }, classActivities: {}, songFavs: { 'sweet child o mine': true, 'smoke on the water': true } },
-        { uid: 'u-b', songOpens: { 'ca-36': 3 }, classActivities: {}, songFavs: { 'sweet child o mine': true } },
-        { uid: 'u-arch', songOpens: { 'ca-36': 100, 'ca-42': 9 }, classActivities: {}, songFavs: { 'sweet child o mine': true, 'smoke on the water': true } },
-        { uid: 'u-none', songOpens: {}, classActivities: {} } ];
+        { uid: 'u-a', songOpens: { 'ca-36': 5, 'ca-42': 1 }, classActivities: {}, songFavs: { 'sweet child o mine': true, 'smoke on the water': true, 'all along the watchtower': true, 'la bamba': true } },
+        { uid: 'u-b', songOpens: { 'ca-36': 3 }, classActivities: {}, songFavs: { 'sweet child o mine': true, 'all along the watchtower': true, 'la bamba riff': true } },
+        { uid: 'u-arch', songOpens: { 'ca-36': 100, 'ca-42': 9 }, classActivities: {}, songFavs: { 'sweet child o mine': true, 'smoke on the water': true, 'all along the watchtower': true } },
+        { uid: 'u-none', songOpens: {}, classActivities: {}, songFavs: { 'la bamba riff': true } } ];
       renderTeacherSongs();
       return box.innerHTML;
     })()`);
@@ -391,9 +393,12 @@ async function checkSongPopularity(ctx) {
     const want = { 'ca-36': '2 opened, 8 times', 'ca-42': '1 opened, 1 time', 'ca-37': '0 opened, 0 times' };
     for (const [id, w] of Object.entries(want)) { const got = popOf(id); if (got !== w) flag(`console Songs view, ${id}: "${got}" (want "${w}")`); }
     /* Favorites (2026-12-13): the students who starred the song, the archived one left out; a Core row (its card's id)
-       and a videos-only row ("song:<key>") alike; 0 on a song nobody starred. */
+       and a videos-only row ("song:<key>") alike; 0 on a song nobody starred. Review R1-4: the Watchtower Strum
+       Pattern card (ca-58, coreTile: no star of its own) counts Watchtower's stars; La Bamba's card renamed by the
+       teacher counts the stars of the song's key ('la bamba'), never of its new title ('la bamba riff'), as the
+       module song's own row (now apart: its title no longer matches) does. */
     const favOf = rid => { const i = html.indexOf('data-tsongs-row="' + rid + '"'); const j = html.indexOf('class="t-songs-fav', i); const e = html.indexOf('</tr>', i); return i < 0 || j < 0 || j > e ? null : (/^(\d+) favorites?$/.exec(html.slice(html.indexOf('>', j) + 1, html.indexOf('</span>', j))) || [])[1] || null; };
-    const FAV_WANT = { 'ca-33': '2', 'song:smoke on the water': '1', 'ca-59': '0' };
+    const FAV_WANT = { 'ca-33': '2', 'song:smoke on the water': '1', 'ca-29': '2', 'ca-58': '2', 'ca-59': '1', 'song:la bamba': '1', 'ca-36': '0' };
     for (const [rid, w] of Object.entries(FAV_WANT)) { const got = favOf(rid); if (got !== w) flag(`console Songs view, Favorites on ${rid}: ${JSON.stringify(got)} (want ${w}: the roster's stars, the archived student left out)`); }
     if (!/<th>Students<\/th><th><span class="sr-only">Open<\/span><\/th>/.test(html) || !/<td class="t-songs-c-stu">(?:(?!<\/td>).)*class="t-songs-fav[^"]*"[^>]*>2 favorites<\/span><\/td>/.test(html))
       flag('console Songs view: the favorites must be the Students cell\'s last line ("2 favorites"), no column of their own');
@@ -422,7 +427,8 @@ async function checkSongPopularity(ctx) {
       const teacherClassConfigReadOk = true;
       let teacherView = 'songs', activityEditId = null;
       const cfg = { hiddenActivities: { 'ca-903': true } };
-      const allStudentsRaw = [ { uid: 'a', songOpens: { 'ca-902': 2, 'sb-quick00001': 9 }, songFavs: { 'banjo tune': true, 'zebra song': true } }, { uid: 'b', songOpens: { 'ca-902': 1 }, songFavs: { 'banjo tune': true } } ];
+      /* A built song's stars are under its id ('sb quick00001'), never its title ('manana'; review R1-3). */
+      const allStudentsRaw = [ { uid: 'a', songOpens: { 'ca-902': 2, 'sb-quick00001': 9 }, songFavs: { 'banjo tune': true, 'zebra song': true, 'sb quick00001': true, 'manana': true } }, { uid: 'b', songOpens: { 'ca-902': 1 }, songFavs: { 'banjo tune': true, 'sb quick00001': true } } ];
       const store = {};
       const order = h => [...h.matchAll(/data-tsongs-row="([^"]+)"/g)].map(m => m[1]).join(',');
       /* Genres (2026-12-13): a made-up order and map in place of SONG_GENRE_ORDER / songGenreFor (app/explore.js). */
@@ -474,8 +480,8 @@ async function checkSongPopularity(ctx) {
       level: 'ca-901,ca-902,ca-903,sb-quick00001',            // Easy (Zebra), Medium (Apple), Hard (Banjo), none last
       newest: 'sb-quick00001,ca-901,ca-903,ca-902',           // Dec 9, Dec 1, Nov 25, none (Nov 20)
       opened: 'ca-902,sb-quick00001,ca-903,ca-901',           // 2 students, 1 student (9 opens), then 0s by title
-      fav: 'ca-903,ca-901,ca-902,sb-quick00001',              // Banjo Tune 2 stars, Zebra Song 1, then 0s by title (2026-12-13)
-      favCounts: '2,1,0,0',
+      fav: 'ca-903,sb-quick00001,ca-901,ca-902',              // Banjo Tune 2 stars, Mañana 2 (by its id), Zebra Song 1, Apple Tree 0 (2026-12-13)
+      favCounts: '2,2,1,0',
       hidden: 'ca-903,ca-902,sb-quick00001,ca-901',           // Hidden first, then by title
       stored: 'hidden', afterBad: 'hidden',
       genreRock: 'ca-902,sb-quick00001|2 of 4 songs match', genreBad: 'ca-902,ca-903,sb-quick00001,ca-901',
@@ -546,13 +552,16 @@ async function checkSongPopularity(ctx) {
      - a refused write puts the star back; a refused write that a newer tap has overtaken does not;
      - the strip counts only the Play Along songs that are not Core (a done Core card does not count), and each row's
        "X of Y cards" is its own card plus every card its Versions column links (worked out from the markup), X the
-       done ones; a row with no card draws nothing (0, 1 and many, in English and Spanish). */
+       done ones; a row with no card draws nothing (0, 1 and many, in English and Spanish);
+     - review R1 (2026-12-13): a Hidden card is not counted; a teacher's rename keeps the star; the strip counts songs,
+       not rows; My favorites in Spanish; a Find that matches nothing under My favorites; a failed sign-in read says
+       the stars have not loaded. */
   let favCases = 0;
   {
     let F = null;
     try {
       F = JSON.parse(await run(`(async () => {
-        const keep = { u: currentUser, d: db, f: window.firebase, gp: isGatePreviewer, a: auth, sw: swap45Done, ca: classActivities, sf: songFavs, sm: songFavsMine, ss: songFavsSaved, show: songsLibShow, ed: ensureDb };
+        const keep = { u: currentUser, d: db, f: window.firebase, gp: isGatePreviewer, a: auth, sw: swap45Done, ca: classActivities, sf: songFavs, sm: songFavsMine, ss: songFavsSaved, show: songsLibShow, ed: ensureDb, at: activityTitles, hid: hiddenActivityIds, find: songsFind, plf: progressLoadFailed };
         const lentEmail = typeof TEACHER_EMAIL === 'undefined';
         if (lentEmail) globalThis.TEACHER_EMAIL = 'jhoffman@seq.org';
         const out = {};
@@ -664,9 +673,48 @@ async function checkSongPopularity(ctx) {
           const wes = songsAllSongs().find(r => r.favKey === 'all along the watchtower');
           out.rowEs = songsRowProgHtml(wes).replace(/<[^>]+>/g, '');
           setLang('en');
+          /* Review R1 (2026-12-13), each on its own fault:
+             - a hidden card is no card a student can open: the Watchtower row counts 2 cards, 1 with its Strum pattern
+               card (ca-58) Hidden, and links it no more;
+             - a teacher's rename keeps the star: Arsenal Efectivo (ca-37, no module song) renamed keeps its key, its
+               stored star still drawn pressed; La Bamba's card (ca-59) renamed splits the song into two rows with one
+               key, and the strip still says "1 favorite" (songs, not rows);
+             - My favorites in Spanish keeps the row whose list key is Spanish ("Blues de 12 compases en E");
+             - My favorites with a star but a Find that matches nothing: "No song matches", not "no favorites yet";
+             - a failed sign-in read: My favorites and the strip say the stars have not loaded (EN and ES). */
+          classActivities = {}; songFavs = {}; songsLibShow = 'all';
+          const watch = () => songsAllSongs().find(r => r.favKey === 'all along the watchtower');
+          hiddenActivityIds = {}; const hidOff = songsRowProgHtml(watch()).replace(/<[^>]+>/g, '');
+          hiddenActivityIds = { 'ca-58': true }; const w2 = watch();
+          out.hidden = { off: hidOff, on: songsRowProgHtml(w2).replace(/<[^>]+>/g, ''), link: songsVersionsHtml(w2).includes('ca-58') };
+          hiddenActivityIds = keep.hid;
+          const arsenal = window.CLASS_ACTIVITIES.find(a => a.id === 'ca-37'), bamba = window.CLASS_ACTIVITIES.find(a => a.id === 'ca-59');
+          const keyOf37 = () => (songsAllSongs().find(r => r.main && r.main.id === 'ca-37') || {}).favKey;
+          const k37 = keyOf37();
+          activityTitles = { 'ca-37': { en: '"Arsenal (live)" - Grupo X \u2014 Play Along', base: arsenal.title } };
+          songFavs = { [k37]: true };
+          const h37 = songsLibraryHtml();
+          out.rename = { before: k37, after: keyOf37(), pressed: stars(h37).filter(x => x.on).map(x => x.h), title: titles(h37).includes('Arsenal (live)') };
+          activityTitles = { 'ca-59': { en: bamba.title.replace(/^"([^"]+)"/, '"$1 (riff)"'), base: bamba.title } };
+          songFavs = { 'la bamba': true };
+          out.split = { rows: songsAllSongs().filter(r => r.favKey === 'la bamba').length, strip: stripTxt().split('|').pop() };
+          activityTitles = keep.at;
+          setLang('es');
+          const esRow = songsAllSongs().find(r => r.key !== r.favKey);
+          songFavs = esRow ? { [esRow.favKey]: true } : {};
+          songsLibShow = 'fav';
+          out.favEsRow = { want: esRow ? esRow.title : null, got: titles(songsLibraryHtml()) };
+          setLang('en');
+          songFavs = { 'la bamba': true }; songsFind = 'zzzq';
+          out.favFind = (/<p class="sh-lib-none">([^<]*)</.exec(songsLibraryHtml()) || [])[1] || null;
+          songsFind = ''; songFavs = {}; progressLoadFailed = true;
+          out.notLoaded = { none: (/<p class="sh-lib-none">([^<]*)</.exec(songsLibraryHtml()) || [])[1] || null, strip: stripTxt().split('|').pop() };
+          setLang('es');
+          out.notLoadedEs = { none: (/<p class="sh-lib-none">([^<]*)</.exec(songsLibraryHtml()) || [])[1] || null, strip: stripTxt().split('|').pop() };
+          setLang('en'); progressLoadFailed = keep.plf; songsLibShow = 'all';
         } finally {
           currentUser = keep.u; db = keep.d; if (keep.f === undefined) delete window.firebase; else window.firebase = keep.f; isGatePreviewer = keep.gp; auth = keep.a; swap45Done = keep.sw;
-          classActivities = keep.ca; songFavs = keep.sf; songFavsMine = keep.sm; songFavsSaved = keep.ss; songsLibShow = keep.show; ensureDb = keep.ed; if (lentEmail) delete globalThis.TEACHER_EMAIL;
+          classActivities = keep.ca; songFavs = keep.sf; songFavsMine = keep.sm; songFavsSaved = keep.ss; songsLibShow = keep.show; ensureDb = keep.ed; activityTitles = keep.at; hiddenActivityIds = keep.hid; songsFind = keep.find; progressLoadFailed = keep.plf; setLang('en'); if (lentEmail) delete globalThis.TEACHER_EMAIL;
         }
         return JSON.stringify(out);
       })()`));
@@ -684,7 +732,7 @@ async function checkSongPopularity(ctx) {
       W('My favorites keeps exactly the starred songs', JSON.stringify(F.fav2.titles) === JSON.stringify(['La Bamba', "Sweet Child O' Mine"]) && F.fav2.count === '2 of ' + rows.songs + ' songs', F.fav2);
       W('taking a star off is the same write with FieldValue.delete()', oneWrite(F.unstar.log, 'sweet child o mine', { __del: true }, false) && F.unstar.mem === '{"la bamba":true}', F.unstar);
       W('taken off, the row leaves My favorites', JSON.stringify(F.fav1) === JSON.stringify(['La Bamba']), F.fav1);
-      W('My favorites with none: no row, the line that says how (EN and ES), "No favorites yet"', F.fav0.rows === 0 && F.fav0.none === 'You have no favorites yet. Tap the star next to a song to add it here.' && F.fav0es === 'Todavía no tienes favoritas. Toca la estrella junto a una canción para agregarla aquí.' && /\|No favorites yet$/.test(F.fav0.strip) && /\|Todavía no tienes favoritas$/.test(F.stripEs), [F.fav0, F.fav0es, F.stripEs]);
+      W('My favorites with none: no row, the line that says how (EN and ES), "No favorites yet"', F.fav0.rows === 0 && F.fav0.none === 'You have no favorites yet. Press All songs, then the star next to a song.' && F.fav0es === 'Todavía no tienes favoritas. Toca Todas las canciones y luego la estrella junto a una canción.' && /\|No favorites yet$/.test(F.fav0.strip) && /\|Todavía no tienes favoritas$/.test(F.stripEs), [F.fav0, F.fav0es, F.stripEs]);
       W('a refused write puts the star back', F.refused.mid === true && F.refused.after === false && F.refused.writes === 1, F.refused);
       W('a refused write a newer tap overtook does not undo it', F.overtaken.on === true && F.overtaken.writes === 3, F.overtaken);
       for (const [k, v] of Object.entries(F.none)) W(`${k}: the star flips on the page and nothing is written`, v.writes === 0 && v.flipped === true, v);
@@ -695,6 +743,13 @@ async function checkSongPopularity(ctx) {
       W(`every row's "X of Y cards" is its card plus the cards its Versions column links, the done ones counted (${F.rowProg.length} rows)`, !badRows.length && F.rowProg.length === rows.songs, badRows.slice(0, 3));
       W('0, 1 and many: a row with no card draws nothing, "0 of 1 card", "1 of 2 cards" (Watchtower: its card and the Strum pattern)', empty.length > 0 && F.rowProg.some(r => r.txt === '0 of 1 card') && F.rowProg.some(r => r.title === 'All Along the Watchtower' && r.txt === '1 of 2 cards'), { empty: empty.length, multi: multi.map(r => r.title + ':' + r.txt) });
       W('Spanish: "1 de 2 tarjetas"', F.rowEs === '1 de 2 tarjetas', F.rowEs);
+      W('a Hidden card is not counted or linked (Watchtower: 2 cards, 1 with its Strum pattern card Hidden)', F.hidden.off === '0 of 2 cards' && F.hidden.on === '0 of 1 card' && F.hidden.link === false, F.hidden);
+      W('a teacher\'s rename keeps the star (Arsenal Efectivo renamed: same key, its star still pressed)', F.rename.before === 'arsenal efectivo' && F.rename.after === F.rename.before && F.rename.title && JSON.stringify(F.rename.pressed) === JSON.stringify(['songsFavToggle("arsenal efectivo")']), F.rename);
+      W('the strip counts songs, not rows (La Bamba renamed into two rows with one key, one star: "1 favorite")', F.split.rows === 2 && F.split.strip === '1 favorite', F.split);
+      W('My favorites in Spanish keeps the starred row whose list key is Spanish', !!F.favEsRow.want && JSON.stringify(F.favEsRow.got) === JSON.stringify([F.favEsRow.want]), F.favEsRow);
+      W('My favorites with a star and a Find that matches nothing: "No song matches"', F.favFind === 'No song matches. Try fewer letters, or press All songs.', F.favFind);
+      W('a failed sign-in read: My favorites and the strip say the stars have not loaded (EN and ES)', F.notLoaded.none === 'Your favorites have not loaded. Check the internet connection.' && F.notLoaded.strip === 'Favorites not loaded'
+        && F.notLoadedEs.none === 'Tus favoritas no se cargaron. Revisa la conexión a internet.' && F.notLoadedEs.strip === 'Favoritas sin cargar', [F.notLoaded, F.notLoadedEs]);
     }
   }
   if (bad === 0) ok(`${rows.lib.length} library cards as ${rows.songs} song rows (${rows.langs.es} Spanish, ${rows.langs.en} English), opening on Title, All and All genres; 6 sorts drawn in order; ${rows.rows.length} buttons clicked (one per library card, Core tile links included) \u2014 each writes one songOpens increment(1) merge to the student's own progress doc and opens its card; the teacher, the dev bypass and a signed-out visitor write nothing; ${core.clicks} Core Play Along clicks write nothing; the console keeps 4 of 8 doctored counts (3, "5"\u21925, 2.9\u21922, 1e9\u21921000); the console Songs view draws 3 exact count lines (an archived student left out), and its sort, Genre and Find a song hold ${songsSortN} cases (opens on Song title; 7 orders; one genre kept; the choice stored; the find ignores accents and capitals); Manage → Song files' sort holds ${sfSortN} start cases (opens on Artist; a stored sort kept); the card opens in 4 failure modes; favorites and progress hold ${favCases} of ${FAV_CASES} cases (a star is one merge-write of its English key, off is a delete, look-only and another student write nothing, a refused write is put back, My favorites keeps the starred rows, the strip leaves the 6 Core songs out, every row's X of Y cards read off its own markup); the console keeps 2 of 12 doctored stars and 200 of 250, and counts Favorites per song (archived left out) with a Most favorited sort`);
