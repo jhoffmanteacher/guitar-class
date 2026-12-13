@@ -1790,6 +1790,11 @@
     // not "no favorites" (My favorites with no star on the page, and the strip). No "reload" (save.notSaving).
     'hub.favNotLoaded':      { en: 'Your favorites have not loaded. Check the internet connection.', es: 'Tus favoritas no se cargaron. Revisa la conexión a internet.' },
     'hub.favCountNotLoaded': { en: 'Favorites not loaded', es: 'Favoritas sin cargar' },
+    // The same failed read with stars on the page (this session's own taps): those are shown, the others not loaded
+    // (the strip, and the line under My favorites' rows).
+    'hub.favCountOneNotLoaded': { en: '1 favorite, others not loaded', es: '1 favorita, las demás sin cargar' },
+    'hub.favCountNotLoadedN': { en: '{n} favorites, others not loaded', es: '{n} favoritas, las demás sin cargar' },
+    'hub.favOthersNotLoaded': { en: 'Your other favorites have not loaded. Check the internet connection.', es: 'Tus otras favoritas no se cargaron. Revisa la conexión a internet.' },
     'hub.favCountNone':      { en: 'No favorites yet', es: 'Todavía no tienes favoritas' },
     'hub.favCountOne':       { en: '1 favorite', es: '1 favorita' },
     'hub.favCount':          { en: '{n} favorites', es: '{n} favoritas' },
