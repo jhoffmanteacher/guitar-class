@@ -1416,7 +1416,7 @@ body.rail-collapsed .rail-tools .tool-popup{
 .tg-seg-btn.t-studentview-btn{border:1px solid var(--border2);border-radius:16px}
 /* An action that stands on its own looks like a button, not grey text (2026-12-13, the console review); a .tg-seg-btn
    inside a .tg-seg pill group keeps its pill look. The "Needs you" line's items (teacher-accounts.js) too. */
-#t-backup-btn,.ta-set-btns>.tg-seg-btn,.tg-seg-btn.t-btn,.t-needs-you .t-needs-btn,
+#t-backup-btn,.ta-set-btns>.tg-seg-btn,.tg-seg-btn.t-btn,.t-needs-you .t-needs-btn,.stu-jump .t-jump-btn,
 #t-grid-container .tg-seg-btn[data-tsr-act="refresh"],#t-grid-container .tg-seg-btn[data-access-allow-cas],
 #t-grid-container .tg-seg-btn[data-clear-all-blockers],#t-grid-container .tg-seg-btn[data-set-activity-clear],
 #t-grid-container .tg-seg-btn[data-lqg-remove]{border:1px solid var(--border2);border-radius:16px}
@@ -2357,6 +2357,9 @@ body.rail-collapsed .rail-tools .tool-popup{
 }
 .stu-back{font-family:inherit;font-size:var(--fs-14);font-weight:600;color:var(--green-text);background:none;border:0;cursor:pointer;padding:var(--sp-4) var(--sp-2);margin-bottom:var(--sp-14);display:inline-flex;align-items:center;gap:var(--sp-4)}
 .stu-back:hover{text-decoration:underline}
+.tg-ids-hidden .tg-acc-idcol{display:none}
+.stu-jump{display:flex;flex-wrap:wrap;gap:var(--sp-6) var(--sp-8);margin:var(--sp-8) 0 var(--sp-12)}
+.stu-section-head{scroll-margin-top:var(--sp-12)}
 .stu-detail-name{font-size:var(--fs-22);font-weight:500;font-family:var(--font-display);margin-bottom:var(--sp-2)}
 .stu-detail-email{font-size:var(--fs-14);color:var(--text2);margin-bottom:var(--sp-16)}
 .stu-section-head{font-size:var(--fs-16);font-weight:600;color:var(--text);margin:22px var(--sp-2) var(--sp-8);font-family:var(--font-display)}
