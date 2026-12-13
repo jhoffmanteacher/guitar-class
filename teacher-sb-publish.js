@@ -316,7 +316,7 @@ function sbPublishPaneHtml(d){
     ['Chart', `${s.sections.length} section${s.sections.length === 1 ? '' : 's'}, ${s.bars.length} bars, ${escHtml(Object.keys(s.chords).join(' '))} `
       + (barsOff ? `<span class="sb-warn">${barsOff.n} bars; the recording has ${barsOff.rec} (this does not stop Publish)</span>${open.n ? ' ' : ''}` : '')
       + (open.n ? `<span class="sb-warn">${open.n} thing${open.n === 1 ? '' : 's'} at the Chart step still want${open.n === 1 ? 's' : ''} a look (this does not stop Publish)</span>` : barsOff ? '' : ok(''))],
-    ['Level', escHtml(sbLevelLine(s))],
+    ['Chords & parts', escHtml(sbLevelLine(s))],
     ['Lyrics', s.sheet ? `a lyrics sheet (${escHtml(sbKbMb(s.sheet.bytes))}), kept ${ok('')}${p && sbPubChanged(d, p) ? ' <span class="sb-hint">After you publish, press Check it again under Lyrics sheet on the song\'s page: a chart change can make the sheet stop following the song.</span>' : ''}`
       : 'none (a sheet is added on the published song\'s page)'],
     ['Checks', checkWhy.length ? bad(escHtml(checkWhy[0]) + (checkWhy.length > 1 ? ` (and ${checkWhy.length - 1} more)` : '')) : 'passes every check a student\'s page runs ' + ok('')],
@@ -324,7 +324,7 @@ function sbPublishPaneHtml(d){
   const same = p && !sbPubChanged(d, p);
   return `<div class="sb-cols c3"><div>
       <div class="sb-h">${same ? 'Published, and nothing has changed since' : why.length ? 'Not ready to publish' : 'Ready to publish'}</div>
-      <dl class="sb-kv sb-pubkv">${rows.map(([k, h]) => `<dt>${k}</dt><dd>${h}</dd>`).join('')}</dl>
+      <dl class="sb-kv sb-pubkv">${rows.map(([k, h]) => `<dt>${escHtml(k)}</dt><dd>${h}</dd>`).join('')}</dl>
       ${sbBeatTooMuch(b.pinsNeeded) ? sbNoFitHtml(b.pinsNeeded) + '<p class="sb-hint">This does not stop Publish.</p>' : ''}
       ${why.length && !same ? `<div class="sb-flag red"><span class="fi">!</span><div class="sb-flag-body"><b>Publish is off until:</b><ul class="sb-list">${why.slice(0, 6).map(w => `<li>${escHtml(w)}</li>`).join('')}</ul>${why.length > 6 ? `and ${why.length - 6} more.` : ''}</div></div>` : ''}
     </div><div>
@@ -562,10 +562,10 @@ async function sbEditAt(k){
   while(sbStepOn > 1 && !sbStepReady(sbDraft(), sbStepOn)) sbStepOn--;
   teacherSbPaint();
 }
-const SB_EDIT_STEPS = [[1, 'Upload'], [2, 'Volume'], [3, 'Beat'], [4, 'Chart'], [5, 'Level'], [6, 'Preview']];   // Preview holds the Publish button
+const SB_EDIT_STEPS = [[1, 'Upload'], [2, 'Volume'], [3, 'Beat'], [4, 'Chart'], [5, 'Chords & parts'], [6, 'Preview']];   // Preview holds the Publish button
 function sbEditChoiceHtml(off){
   return `<div class="sb-row sb-editpick" role="group" aria-label="Edit: open which step"><span class="sb-hint" style="margin:0">Edit, opening on:</span>`
-    + SB_EDIT_STEPS.map(([k, l]) => `<button type="button" class="sb-btn small${k === 4 ? ' primary' : ''}" data-sb-act="edit-step" data-sb-v="${k}"${off}>${l}</button>`).join('') + `</div>`;
+    + SB_EDIT_STEPS.map(([k, l]) => `<button type="button" class="sb-btn small${k === 4 ? ' primary' : ''}" data-sb-act="edit-step" data-sb-v="${k}"${off}>${escHtml(l)}</button>`).join('') + `</div>`;
 }
 
 /* ── Export: the Import file of one song, and its mp3 ── */

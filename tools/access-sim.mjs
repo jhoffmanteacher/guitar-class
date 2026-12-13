@@ -355,7 +355,7 @@ console.log('== the console block (teacher-accounts.js)');
   check('Delete a request whose account IS allowed (askerB): the request goes, the account stays allowed', deletes[1] === 'accessRequests/askerB' && sets.length === setsBefore && T.allow.askerB === true);
   await T.teacherRefreshAccessBadge(); await settle();
   const side = dom.els['t-access-alert'];
-  check('the dashboard line from the badge query\'s count (the fake answers 2): "2 accounts are asking to join." with Open Manage', !!side && side.innerHTML.includes('2 accounts are asking to join.') && side.innerHTML.includes('data-access-open'), side && side.innerHTML);
+  check('the "Needs you" line from the badge query\'s count (the fake answers 2): "2 accounts are asking to join" as a button that opens Accounts', !!side && side.innerHTML.includes('2 accounts are asking to join') && side.innerHTML.includes('data-access-open'), side && side.innerHTML);
   denied = true;
   // a fresh load after the rules refuse (not pasted): the block says so, it does not say "nobody"
   ctx.__T.teacherAccessLoad && await (async () => { vm.runInContext('teacherAccessAt = 0;', ctx); await T.teacherAccessLoad(); T.teacherAccessPaint(); })();

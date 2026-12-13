@@ -373,7 +373,8 @@ async function main() {
         if (!m.el || (mk[1] && !mk[1].test(m.text))) fail('view:' + v, 'its own content is not on screen (' + mk[0] + (mk[1] ? ' ' + mk[1] : '') + '): ' + JSON.stringify(m.text.slice(0, 80)));
       }
       if (r.sideways > 0) fail('view:' + v, 'page scrolls sideways by ' + r.sideways + 'px at 1366');
-      if ((v === 'skills') !== (r.legend !== 'none' && r.tabs !== 'none')) fail('view:' + v, 'the Skills grid legend/set tabs are ' + r.legend + '/' + r.tabs);
+      if ((v === 'skills') !== (r.legend !== 'none')) fail('view:' + v, 'the Skills grid legend is ' + r.legend);
+      if ((v === 'skills' || v === 'responses') !== (r.tabs !== 'none')) fail('view:' + v, 'the set tabs (Skills grid and Responses only) are ' + r.tabs);
       const e = errsSince(n0); if (e.length) fail('view:' + v, 'page error: ' + e[0]);
       stats.views++;
       if (v === 'skills') await shot('05-skills-grid-1366');

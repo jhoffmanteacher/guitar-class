@@ -86,9 +86,9 @@ function teacherErrorsCounts(m, max, byKeyDesc){
 function teacherErrorsHtml(docs, more, future, latest){
   const groups = teacherErrorGroups(docs);
   const head = `<div class="tg-note">
-      <button class="tg-seg-btn" onclick="renderTeacherErrors()">Refresh</button>
-      <button class="tg-seg-btn" onclick="teacherErrorsDeleteOld()">Delete older than ${TEACHER_ERRORS_KEEP_DAYS} days</button>
-      <button class="tg-seg-btn" onclick="teacherErrorsSendTest()">Send a test entry</button>
+      <button class="tg-seg-btn t-btn" onclick="renderTeacherErrors()">Refresh</button>
+      <button class="tg-seg-btn t-btn" onclick="teacherErrorsDeleteOld()">Delete older than ${TEACHER_ERRORS_KEEP_DAYS} days</button>
+      <button class="tg-seg-btn t-btn" onclick="teacherErrorsSendTest()">Send a test entry</button>
     </div>
     <div class="tg-note">Errors the site hit on students' devices (and on this console), with no names: at most 5 per page load, each message once per load. A count is page loads that hit it.${more ? ` More than ${TEACHER_ERRORS_READ_MAX} are logged: only the newest ${TEACHER_ERRORS_READ_MAX} are counted here, so the counts on the oldest day shown may be low.` : ''}</div>`
     + (future ? `<div class="tg-note">${future >= TEACHER_ERRORS_READ_MAX ? `${TEACHER_ERRORS_READ_MAX} or more entries` : future === 1 ? '1 entry' : `${future} entries`} with an impossible date (after ${escHtml(latest || '')}) ${future === 1 ? 'was' : 'were'} hidden. "Delete older than ${TEACHER_ERRORS_KEEP_DAYS} days" deletes them too.</div>` : '')
@@ -123,7 +123,7 @@ function teacherErrorsFailHtml(e, what){
     return '<div class="t-loading">The error log is not switched on yet: its rules are not published. Paste firestore.rules into the Firebase console (Firestore Database → Rules → Publish), then press Refresh.</div>';
   }
   return `<div class="t-loading">Could not ${escHtml(what)} the error log. Check your connection and press Refresh.</div>`
-    + '<div class="tg-note"><button class="tg-seg-btn" onclick="renderTeacherErrors()">Refresh</button></div>';
+    + '<div class="tg-note"><button class="tg-seg-btn t-btn" onclick="renderTeacherErrors()">Refresh</button></div>';
 }
 async function renderTeacherErrors(){
   const box = document.getElementById('t-grid-container');

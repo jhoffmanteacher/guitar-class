@@ -287,7 +287,7 @@ for(const f of ['waiting', 'all']){
   ok(p.songs === 0 && p.lines.length === 0 && /<button[^>]*data-tsr-act="copycmds"[^>]* disabled>No waiting songs to download<\/button>/.test(h) && !h.includes('savecmds'),
     'download: 0 waiting → no commands, the button is off and says "No waiting songs to download"');
   h = run(`teacherSrHtml(${JSON.stringify(hostile)})`);
-  ok(/data-tsr-act="copycmds"[^>]*>Copy download commands \(1 song\)<\/button>/.test(h) && h.includes('11 waiting requests have no valid video and are left out.'),
+  ok(/data-tsr-act="copycmds"[^>]*>Copy for Terminal: download 1 mp3<\/button>/.test(h) && h.includes('11 waiting requests have no valid video and are left out.'),
     'download: the button counts songs ("1 song") and the note counts the requests left out (11)');
   h = run(`teacherSrHtml(${JSON.stringify([req(1, B, 'asked'), req(2, 'x', 'asked')])})`);
   ok(h.includes('1 waiting request has no valid video and is left out.'), 'download: one request left out reads "1 waiting request has … is left out."');
