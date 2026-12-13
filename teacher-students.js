@@ -651,6 +651,13 @@ function renderTeacherStudents(){
     <div class="tr-meta" style="margin-top:10px">Each bar spans the full 13-module course. Tick marks are module boundaries. Green is skills finished; amber is skills still being worked on. On the right: the furthest module started, then skills finished out of the whole course — "M5 34 / ${universe.total}" means 34 finished, with Module 5 the furthest started. Amber skills are not in that number. Click a student to see their work.</div>`;
 }
 
+/* The jump links under a student's name: scroll the window to a section's heading (smooth unless the teacher asked for less motion). */
+function teacherStudentJump(id){
+  const el=document.getElementById(id);
+  if(!el) return;
+  const calm=window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({behavior:calm?'auto':'smooth', block:'start'});
+}
 function renderTeacherStudentDetail(uid){
   const box=document.getElementById('t-grid-container');
   // Fall back to the unfiltered roster: this is an explicit uid lookup, not
@@ -771,7 +778,7 @@ function renderTeacherStudentDetail(uid){
     return {id, name:a?teacherActivityTitle(a,teacherClassConfig):id, r};
   }).sort((x,y)=>String(y.r.at||'').localeCompare(String(x.r.at||'')));
   const exitChecksHtml=ecEntries.length
-    ? `<div class="stu-section-head" role="heading" aria-level="4">Exit checks</div>`
+    ? `<div class="stu-section-head" role="heading" aria-level="4" id="stu-sec-exit">Exit checks</div>`
       +ecEntries.map(e=>`<div class="tr-card"><div class="tr-name">Exit check &middot; ${escHtml(e.name)}</div>`
         +`${Number(e.r.score)||0}/${Number(e.r.total)||0}${e.r.at?` &mdash; ${escHtml(e.r.at)}`:''}`
         +`${Number(e.r.attempts)>1?` <span style="opacity:.6">(${Number(e.r.attempts)} attempts)</span>`:''}</div>`).join('')
@@ -784,7 +791,7 @@ function renderTeacherStudentDetail(uid){
   // activity/check detail pages use.
   const blockers=teacherBlockersFor(stu, teacherClassConfig);
   const gateHtml=blockers.length
-    ? `<div class="stu-section-head" role="heading" aria-level="4" style="margin-top:0">Today's activity</div>
+    ? `<div class="stu-section-head" role="heading" aria-level="4" id="stu-sec-today" style="margin-top:0">Today's activity</div>
        <div class="tg-note">${blockers.length} not yet done or cleared — In-Class Activities opens first when they sign in. Nothing else is locked.
          <button type="button" class="tg-seg-btn" data-clear-all-blockers data-uid="${escAttr(stu.uid)}" style="margin-left:8px">Clear all</button>
        </div>
@@ -804,10 +811,16 @@ function renderTeacherStudentDetail(uid){
     : `Finished: ${tally.got} of ${universe.total} skills (green).`
       +(tally.working?` Still working on ${tally.working} more (amber) — not counted in the ${tally.got}. The Module-by-module progress rows below count both.`:'');
 
+  // Jump links: only the sections drawn for this student (Today's activity needs a blocker, Exit checks a turned-in check).
+  const jumpLinks=[[blockers.length,'stu-sec-today','Today'],[1,'stu-sec-written','Written answers'],[ecEntries.length,'stu-sec-exit','Exit checks'],
+    [1,'stu-sec-progress','Progress by module'],[1,'stu-sec-review','Module Review'],[1,'stu-sec-skills','Skills']].filter(x=>x[0]);
+  const jumpHtml=`<nav class="stu-jump" aria-label="Sections on this page">${jumpLinks.map(x=>`<button type="button" class="tg-seg-btn t-jump-btn" onclick="teacherStudentJump('${x[1]}')">${x[2]}</button>`).join('')}</nav>`;
+
   box.innerHTML = `
     ${back}
     <div class="stu-detail-name" role="heading" aria-level="3">${escHtml(displayName)}${teacherPeriodPillHtml(stu)}${teacherBlockedBadgeHtml(stu)}</div>
     <div class="stu-detail-email">${escHtml(email)}</div>
+    ${jumpHtml}
     ${openThrough?`<div class="tg-note" style="margin:6px 0 12px">Open through Module ${openThrough} (set in Manage).</div>`:''}
     ${gateHtml}
     <div class="stu-chart" style="margin-bottom:22px">
@@ -825,17 +838,17 @@ function renderTeacherStudentDetail(uid){
       <div class="tr-meta" style="margin:6px 0 0">${countCaption}</div>
     </div>
 
-    <div class="stu-section-head" role="heading" aria-level="4" style="margin-top:0">Written responses</div>
+    <div class="stu-section-head" role="heading" aria-level="4" id="stu-sec-written" style="margin-top:0">Written responses</div>
     ${responsesHtml}
     ${exitChecksHtml}
 
-    <div class="stu-section-head" role="heading" aria-level="4">Module-by-module progress</div>
+    <div class="stu-section-head" role="heading" aria-level="4" id="stu-sec-progress">Module-by-module progress</div>
     ${modRows}
 
-    <div class="stu-section-head" role="heading" aria-level="4">Module Review self-ratings</div>
+    <div class="stu-section-head" role="heading" aria-level="4" id="stu-sec-review">Module Review self-ratings</div>
     ${reviewsNote}${reviewsHtml}
 
-    <div class="stu-section-head" role="heading" aria-level="4">Skills</div>
+    <div class="stu-section-head" role="heading" aria-level="4" id="stu-sec-skills">Skills</div>
     ${skillsHtml}
   `;
   window.scrollTo({top:0});
