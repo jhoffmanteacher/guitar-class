@@ -335,7 +335,7 @@
                                            // says "every strum shows its chord
                                            // name" (ca.cardStrumDirections), never
                                            // the each-name-once line.
-       sheet: 'sheets/<song>.pdf',         // optional (ca-38, 2026-10-19): show
+       sheet: 'sheets/<song>.pdf',         // optional (2026-10-19; ca-54): show
                                            // this chord sheet PDF instead of the
                                            // tab, drawn as is (lyrics included),
                                            // with a dot on the chord being played.
@@ -349,13 +349,12 @@
                                            // not its layer's play-along (1bn).
                                            // Every page of the PDF is read and
                                            // stacked (2026-11-03).
-       sheetColumns: 1,                    // optional (ca-44, 2026-11-03): the
+       sheetColumns: 1,                    // optional (2026-11-03): the
                                            // sheet is ONE column of chords over
                                            // lyrics — read line by line, no
                                            // gutter. Left out = two columns,
-                                           // each page left column first (ca-38,
-                                           // ca-45).
-       sheetNamedAgain: ['Verse 1'],       // optional (ca-45, 2026-11-03): sections
+                                           // each page left column first.
+       sheetNamedAgain: ['Verse 1'],       // optional (2026-11-03): sections
                                            // where the sheet names the first
                                            // chord of every lap, even while it
                                            // is still ringing; the dot steps onto it.
@@ -498,6 +497,14 @@
    (Jonathan: "combine the two las mananitas songs"); never reuse the id. A
    saved link to it opens ca-35 (CA_MERGED_IDS, app/activities.js), and any
    student who finished it keeps a harmless orphan key, as with ca-9.
+   `ca-38`, `ca-44` and `ca-45` (the "Lyrics and Chords" cards of Watchtower,
+   "the cure" and Sweet Child) were retired on 2026-12-13 (Jonathan: "let's
+   eliminate redundancies"): each was its whole-song card (ca-29, ca-30,
+   ca-33) shown as his chord sheet, and those cards' Lyrics/Chords view is the
+   same sheet on the same sections. The sheets live on as those views (CARD
+   VIEWS, near the end of this file). Never reuse the ids. A saved link to one
+   opens its whole-song card (CA_MERGED_IDS), which opens on Lyrics/Chords; a
+   student's tick on one stays in Firestore as a harmless orphan key.
 
    ORDER AND MODULE PLACEMENT LIVE ON THE CONSOLE BOARD, NOT IN THIS FILE
    (2026-09-16). config/class.activityBoard — { id -> { module, pos } },
@@ -6242,129 +6249,6 @@ window.CLASS_ACTIVITIES = [
     // No help ladder: a practice card is its checks and nothing else (Jonathan, 2026-10-07).
     steps: [],
   },
-  /* All Along the Watchtower — Lyrics and Chords (Jonathan, 2026-10-19).
-     ca-29 shown as Jonathan's own chord sheet (sheets/all-along-the-watchtower.pdf,
-     saved from his Word doc) instead of the tab: the lyrics and chords as he
-     wrote them, and a dot that steps from chord to chord in the card's rhythm
-     on the Hendrix track. The sections are ca-29's — the SAME objects, joined
-     right after this array — so a change to ca-29's rhythm or bars moves
-     this card's dot too. The sheet's 224 chord names are the card's 224
-     chord changes, in reading order (checks.mjs 1bf2). */
-  {
-    id:    'ca-38',
-    view:  'card',    // one screen: Play song + sheet + checks — see CARD above
-    title:    'All Along the Watchtower — Lyrics and Chords',
-    title_es: 'All Along the Watchtower — Letra y acordes',
-    intro:    'Play the whole song in power chords from the chord sheet, following the dot.',
-    intro_es: 'Toca la canción completa con acordes de potencia desde la hoja de acordes, siguiendo el punto.',
-    card: {
-      wholeSong: true,  // stops at the end of the song instead of looping
-      track: 'all-along-the-watchtower',
-      slowest: true,    // four-way speed control: Slowest / Slower / Slow / Normal
-      sheet: 'sheets/all-along-the-watchtower.pdf',
-      sheetChords: 224, // chord names on the sheet = chord changes in the notes (checks.mjs 1bf2)
-      caption:    'Lyrics and chords · bar 1: G on 3 · bar 2: G on the + after 3',
-      caption_es: 'Letra y acordes · compás 1: G en el 3 · compás 2: G en el + después del 3',
-      directions:    'Play the whole song from the sheet with the band without stopping, changing on the word under each chord.',
-      directions_es: 'Toca toda la canción con la hoja y la banda sin detenerte, cambiando de acorde en la palabra bajo cada nombre.',
-      sections: null,   // ca-29's — joined after the array, below
-      checks: [
-        { label: 'The whole song, slower', label_es: 'La canción completa, más lenta',
-          text:    'Play the whole song with the band from the sheet without stopping.',
-          text_es: 'Toca la canción completa con la banda desde la hoja, sin detenerte.' },
-        { levelUp: true,
-          text:    'Slide the speed to Normal and play the whole song with the band from the sheet.',
-          text_es: 'Desliza la velocidad a «Normal» y toca la canción completa con la banda desde la hoja.' }
-      ]
-    },
-    // No help ladder: a practice card is its checks and nothing else (Jonathan, 2026-10-07).
-    steps: [],
-  },
-  /* "the cure" — Lyrics and Chords (Jonathan, 2026-11-03: "build those two"
-     — the lyric-sheet play-alongs for "the cure" and Sweet Child, after
-     ca-38). ca-30 shown as Jonathan's own power-chord sheet
-     (sheets/the-cure.pdf, from his "the cure (power chords)" Word doc,
-     2026-10-16), with the dot stepping through ca-30's rhythm. The web copy
-     leaves off the doc's "CHORDS" legend line, which is not a chord change;
-     nothing else changed — his 94 chord names are ca-30's 94 changes as
-     written. One column over three pages: card.sheetColumns 1. Sections are
-     ca-30's by reference, joined after the array. */
-  {
-    id:    'ca-44',
-    view:  'card',    // one screen: Play song + sheet + checks — see CARD above
-    title:    '"the cure" — Lyrics and Chords',
-    title_es: '"the cure" — Letra y acordes',
-    intro:    'Play the whole song in power chords from the chord sheet, following the dot.',
-    intro_es: 'Toca la canción completa con acordes de potencia desde la hoja de acordes, siguiendo el punto.',
-    card: {
-      wholeSong: true,  // stops at the end of the song instead of looping
-      track: 'the-cure',
-      slowest: true,    // four-way speed control: Slowest / Slower / Slow / Normal
-      sheet: 'sheets/the-cure.pdf',
-      sheetColumns: 1,  // one column of chords over lyrics, three pages
-      sheetChords: 94,  // chord names on the sheet = chord changes in the notes (checks.mjs 1bf2)
-      caption:    'Lyrics and chords · 4 big beats per chord, 2 for C5 and G5 in the refrains and bridge',
-      caption_es: 'Letra y acordes · 4 tiempos lentos por acorde, 2 para C5 y G5 en los estribillos y el puente',
-      directions:    'Play the whole song from the sheet with the band without stopping, changing on the word under each chord.',
-      directions_es: 'Toca toda la canción con la hoja y la banda sin detenerte, cambiando de acorde en la palabra bajo cada nombre.',
-      sections: null,   // ca-30's — joined after the array, below
-      checks: [
-        { label: 'The whole song, slower', label_es: 'La canción completa, más lenta',
-          text:    'Play the whole song with the band from the sheet without stopping.',
-          text_es: 'Toca la canción completa con la banda desde la hoja, sin detenerte.' },
-        { levelUp: true,
-          text:    'Slide the speed to Normal and play the whole song with the band from the sheet.',
-          text_es: 'Desliza la velocidad a «Normal» y toca la canción completa con la banda desde la hoja.' }
-      ]
-    },
-    // No help ladder: a practice card is its checks and nothing else (Jonathan, 2026-10-07).
-    steps: [],
-  },
-  /* Sweet Child O' Mine — Lyrics and Chords (Jonathan, 2026-11-03, with
-     ca-44). ca-33 shown as Jonathan's power-chord sheet
-     (sheets/sweet-child-o-mine.pdf, from his "Sweet Child O' Mine (power
-     chords)" Word doc, 2026-10-16). His chords came from his open-chord
-     draft and did not follow the record; his call (2026-11-03) was to fix the
-     web copy's chord NAMES to ca-33, lyrics untouched. His D5s at the start
-     of each intro line, verse half and riff lap stay, though that D5 is
-     still ringing (Jonathan, same day: "the D5 is missing from the
-     beginning of each verse", then yes to the rest) — card.sheetNamedAgain
-     tells the dot to step onto them. Otherwise
-     Solo 2 and every outro lap end C5 D5 G5 in one bar, the outro runs seven
-     laps, and the ending is E5 | G5 | A5 | G5 A5 | E5 — the A#5 and its
-     diagram are gone. 152 names = ca-33's 143 changes + those 9 D5s. Two columns over two
-     pages. Sections are ca-33's by reference, joined after the array. */
-  {
-    id:    'ca-45',
-    view:  'card',    // one screen: Play song + sheet + checks — see CARD above
-    title:    'Sweet Child O\' Mine — Lyrics and Chords',
-    title_es: 'Sweet Child O\' Mine — Letra y acordes',
-    intro:    'Play the whole song in power chords from the chord sheet, following the dot.',
-    intro_es: 'Toca la canción completa con acordes de potencia desde la hoja de acordes, siguiendo el punto.',
-    card: {
-      wholeSong: true,  // stops at the end of the song instead of looping
-      track: 'sweet-child-o-mine',
-      slowest: true,    // four-way speed control: Slowest / Slower / Slow / Normal
-      sheet: 'sheets/sweet-child-o-mine.pdf',
-      sheetNamedAgain: ['Intro', 'Verse 1', 'Riff 1', 'Verse 2', 'Riff 2'],   // every lap opens on the sheet's D5, though it is still ringing (Jonathan, 2026-11-03)
-      sheetChords: 152, // chord names on the sheet = 143 chord changes + 9 D5s named again (checks.mjs 1bf2)
-      caption:    'Lyrics and chords · each verse chord lasts 2 bars',
-      caption_es: 'Letra y acordes · cada acorde de la estrofa dura 2 compases',
-      directions:    'Play the whole song from the sheet with the band without stopping, changing on the word under each chord.',
-      directions_es: 'Toca toda la canción con la hoja y la banda sin detenerte, cambiando de acorde en la palabra bajo cada nombre.',
-      sections: null,   // ca-33's — joined after the array, below
-      checks: [
-        { label: 'The whole song, slower', label_es: 'La canción completa, más lenta',
-          text:    'Play the whole song with the band from the sheet without stopping.',
-          text_es: 'Toca la canción completa con la banda desde la hoja, sin detenerte.' },
-        { levelUp: true,
-          text:    'Slide the speed to Normal and play the whole song with the band from the sheet.',
-          text_es: 'Desliza la velocidad a «Normal» y toca la canción completa con la banda desde la hoja.' }
-      ]
-    },
-    // No help ladder: a practice card is its checks and nothing else (Jonathan, 2026-10-07).
-    steps: [],
-  },
   /* Ella — Play Along (Jonathan, 2026-10-19: "draft a play along for ella
      by junior h as well", with the record). A practice card on the RECORD
      (track 'ella' in app.js — its comment has how the grid and the song map
@@ -7511,8 +7395,8 @@ window.CLASS_ACTIVITIES = [
      plays one section of a song and the student keeps one beat AHEAD of the
      chord changes — Follow shows the next chord in a big box, Call hides it
      and the student picks it. The drill reads the play-along card's own
-     sections (ca-29 Watchtower, ca-33 Sweet Child; the SAME objects ca-38 and
-     ca-45 read for their lyric sheets), so a change to the card's chords or
+     sections (ca-29 Watchtower, ca-33 Sweet Child; the SAME objects their
+     Lyrics/Chords views read), so a change to the card's chords or
      bars moves the drill too. Focus view, label + drill on every step, no
      text: the widget carries its own directions and pass line. Engine:
      renderChordCall in app.js. Sweet Child's Call step uses the Intro, not the
@@ -7596,8 +7480,8 @@ window.CLASS_ACTIVITIES = [
   },
   /* Call the Chord — "the cure" (2026-11-05; Day 38, which Jonathan turned into a
      practice day: "you propose something"). The same Follow and Call drill as
-     ca-48 on the song's own play-along card (ca-30, the same sections ca-44's
-     lyric sheet reads): the verses (A5 C5 F5, four beats a chord) and the
+     ca-48 on the song's own play-along card (ca-30, the same sections its
+     Lyrics/Chords view reads): the verses (A5 C5 F5, four beats a chord) and the
      chorus (D5 F5 C5 G5). Data only — no new engine. Luna has two chords and
      Seven Nation Army is a one-bar riff whose changes come closer than a beat,
      so neither makes a fair Call step. Focus view, label + drill on every step,
@@ -8004,7 +7888,7 @@ window.CLASS_ACTIVITIES = [
       buildLaps: 1,        // a round climbs one stop after ONE time through (Build up speed's usual is two)
       sheet: 'sheets/sweet-child-o-mine-verse-chorus.pdf',
       sheetColumns: 1,     // one column, read line by line
-      sheetNamedAgain: ['Verse 1'],   // the second lap opens on the sheet's D5, though it is still ringing (as ca-45)
+      sheetNamedAgain: ['Verse 1'],   // the second lap opens on the sheet's D5, though it is still ringing (as ca-33's Lyrics view)
       sheetChords: 14,     // chord names on the sheet = 13 chord changes + 1 D5 named again (checks.mjs 1bf2)
       caption:    'Lyrics and chords · verse and chorus',
       caption_es: 'Letra y acordes · estrofa y coro',
@@ -14085,18 +13969,6 @@ window.CLASS_ACTIVITIES = [
   },
 ];
 
-/* Each lyric-sheet card plays its play-along card's sections from its chord
-   sheet (see ca-38, ca-44, ca-45 above): ca-38 is ca-29's, ca-44 ca-30's,
-   ca-45 ca-33's. The same array, not a copy: a sheet card can't drift from
-   its play-along. */
-(function(){
-  const list = window.CLASS_ACTIVITIES;
-  [['ca-29', 'ca-38'], ['ca-30', 'ca-44'], ['ca-33', 'ca-45']].forEach(([f, t]) => {
-    const from = list.find(a => a.id === f), to = list.find(a => a.id === t);
-    if(from && to) to.card.sections = from.card.sections;
-  });
-})();
-
 /* ca-54 (the speed ladder) plays ca-33's Verse 1 and Chorus 1: the same section objects, not copies, so it cannot drift
    from the play-along. Found by label; a missing one leaves the card with no sections, which checks.mjs 1bf2 reports. */
 (function(){
@@ -14117,15 +13989,14 @@ window.CLASS_ACTIVITIES = [
      question 3; until then Tab was the roots card's tab, one pluck per bar:
      ca-28, ca-24, ca-27).
    - ca-33 (Sweet Child O' Mine in power chords; its own view is Chords):
-     Tab, and Lyrics = ca-45's sheet (ca-45 already plays ca-33's sections,
-     above, so the lyrics view keeps the card's own sections and the chord
-     count 1bf2 holds).
-   - ca-30 ("the cure" in power chords; Chords): Tab, and Lyrics = ca-44's
-     sheet (ca-44 plays ca-30's sections, above, as ca-45 does ca-33's).
+     Tab, and Lyrics = his Sweet Child sheet (the view keeps the card's own
+     sections, so the chord count 1bf2 holds).
+   - ca-30 ("the cure" in power chords; Chords): Tab, and Lyrics = his
+     "the cure" sheet, on the card's own sections.
    - ca-32 ("Luna" in power chords; Chords): Tab.
    - ca-29 (All Along the Watchtower in power chords; Chords), on Jimi
-     Hendrix's recording: Tab, and Lyrics = ca-38's sheet (ca-38 plays ca-29's
-     sections, above). It also has the Jimi / Neil Young recording switch, so
+     Hendrix's recording: Tab, and Lyrics = his Watchtower sheet, on the card's own
+     sections. It also has the Jimi / Neil Young recording switch, so
      each recording has its own views (Jonathan, 2026-11-18, W23 question 1;
      RECORDINGS in app/cards-views.js): Neil's are set where his card is
      built, below (Tab, his own power chords; no lyric sheet follows his
@@ -14136,12 +14007,39 @@ window.CLASS_ACTIVITIES = [
   const find = id => list.find(a => a.id === id);
   // The named fields of another card, the same values (its texts are checked where that card is written).
   const take = (c, fields) => { const o = {}; fields.forEach(f => { if(c[f] !== undefined) o[f] = c[f]; }); return o; };
-  [['ca-33', 'ca-45'], ['ca-30', 'ca-44'], ['ca-32', null], ['ca-29', 'ca-38']].forEach(([h, l]) => {
-    const host = find(h), sheet = l && find(l);
-    if(!host || (l && !sheet)) return;
+  /* The Lyrics views: Jonathan's own power-chord sheets. Each was a card of its own until 2026-12-13 (ca-38
+     Watchtower, ca-44 "the cure", ca-45 Sweet Child, "Lyrics and Chords"), playing these same cards' sections; Jonathan
+     retired them that day ("let's eliminate redundancies"): the view here is the same sheet, the same dot, the same
+     song. RETIRED IDS (top of this file) has where their links go.
+     - Watchtower: sheets/all-along-the-watchtower.pdf, saved from his Word doc (2026-10-19); its 224 chord names are
+       ca-29's 224 chord changes, in reading order (checks.mjs 1bf2). No Neil Young version: the pdf follows Jimi's form.
+     - "the cure": sheets/the-cure.pdf, from his "the cure (power chords)" Word doc (2026-11-03). The web copy leaves off
+       the doc's "CHORDS" legend line, which is not a chord change; his 94 chord names are ca-30's 94 changes as written.
+       One column over three pages (sheetColumns 1).
+     - Sweet Child: sheets/sweet-child-o-mine.pdf, from his "Sweet Child O' Mine (power chords)" Word doc. His chords came
+       from his open-chord draft and did not follow the record; his call (2026-11-03) was to fix the web copy's chord
+       NAMES to ca-33, lyrics untouched. His D5s at the start of each intro line, verse half and riff lap stay, though
+       that D5 is still ringing ("the D5 is missing from the beginning of each verse"): sheetNamedAgain tells the dot to
+       step onto them. 152 names = ca-33's 143 changes + those 9 D5s. Two columns over two pages. */
+  const READ_SHEET = { directions: 'Play the whole song from the sheet with the band without stopping, changing on the word under each chord.',
+    directions_es: 'Toca toda la canción con la hoja y la banda sin detenerte, cambiando de acorde en la palabra bajo cada nombre.' };   // how to read the sheet (Jonathan, 2026-11-30)
+  const LYRICS = {
+    'ca-29': { caption: 'Lyrics and chords · bar 1: G on 3 · bar 2: G on the + after 3',
+      caption_es: 'Letra y acordes · compás 1: G en el 3 · compás 2: G en el + después del 3',
+      sheet: 'sheets/all-along-the-watchtower.pdf', sheetChords: 224, ...READ_SHEET },
+    'ca-30': { caption: 'Lyrics and chords · 4 big beats per chord, 2 for C5 and G5 in the refrains and bridge',
+      caption_es: 'Letra y acordes · 4 tiempos lentos por acorde, 2 para C5 y G5 en los estribillos y el puente',
+      sheet: 'sheets/the-cure.pdf', sheetChords: 94, sheetColumns: 1, ...READ_SHEET },
+    'ca-33': { caption: 'Lyrics and chords · each verse chord lasts 2 bars',
+      caption_es: 'Letra y acordes · cada acorde de la estrofa dura 2 compases',
+      sheet: 'sheets/sweet-child-o-mine.pdf', sheetChords: 152, sheetNamedAgain: ['Intro', 'Verse 1', 'Riff 1', 'Verse 2', 'Riff 2'], ...READ_SHEET }
+  };
+  ['ca-33', 'ca-30', 'ca-32', 'ca-29'].forEach(h => {
+    const host = find(h);
+    if(!host) return;
     // Tab: the card's own sections (none given here) drawn note by note, its own caption: its power chords as tab.
     host.card.otherViews = { tab: take(host.card, ['caption', 'caption_es']) };
-    if(sheet) host.card.otherViews.lyrics = take(sheet.card, ['caption', 'caption_es', 'sheet', 'sheetChords', 'sheetColumns', 'sheetNamedAgain', 'directions', 'directions_es']);   // its directions say how to read the sheet (Jonathan, 2026-11-30)
+    if(LYRICS[h]) host.card.otherViews.lyrics = { ...LYRICS[h] };
   });
 })();
 
@@ -14155,7 +14053,7 @@ window.CLASS_ACTIVITIES = [
    change based on the selection"). Each card carries recordingVersions.neil
    (see RECORDING VERSIONS beside caView in app.js); this fills in its `card`
    fields, which replace the Jimi card's sections and caption when the
-   student picks Neil. ca-38 (the lyric sheet) has no Neil version: its PDF
+   student picks Neil. The Lyrics view (the sheet) has no Neil version: its PDF
    has 224 chord names for Jimi's form, and this recording's form is
    different.
 
@@ -14240,7 +14138,7 @@ window.CLASS_ACTIVITIES = [
     everyStrum: true,   // a strum on every eighth, each with its chord name, like Jimi's (Jonathan, 2026-10-30)
     ...cap29,
     sections: sections(power, null, powerCaps),
-    // Its own views (CARD VIEWS, above; RECORDINGS in app/cards-views.js): Tab, these power chords written as tab. No Lyrics: ca-38's sheet follows Jimi's form.
+    // Its own views (CARD VIEWS, above; RECORDINGS in app/cards-views.js): Tab, these power chords written as tab. No Lyrics: the Watchtower sheet follows Jimi's form.
     otherViews: { tab: { ...cap29 } }
   });
   // ca-40's Neil title and intro are on its recordingVersions.neil entry (version level), above.
@@ -14287,8 +14185,6 @@ window.CLASS_ACTIVITIES = [
   const LUNA = { F5: S.F, A5: S.Am };
   const SWEET = { D5: S.D, C5: S.C, G5: S.G, A5: S.A, E5: S.Em, B5: S.B7 };
   const WHOLE = { caption_full: 'The whole song in full chords', caption_full_es: 'La canción completa con acordes completos' };
-  const SHEET_INTRO = { intro_full: 'Play the whole song in full chords from the chord sheet, following the dot.',
-    intro_full_es: 'Toca la canción completa con acordes completos desde la hoja de acordes, siguiendo el punto.' };
   const give = (id, full, fields, card, alt) => {
     const a = find(id);
     if(!a) return;
@@ -14312,7 +14208,7 @@ window.CLASS_ACTIVITIES = [
     { caption_full: 'The whole song in full chords · the riff and G – A', caption_full_es: 'La canción completa con acordes completos · el riff y G – A' });
   whole('ca-32', LUNA, '"Luna"', 'F and Am', 'F y Am');
   whole('ca-33', SWEET, 'Sweet Child O\' Mine', 'D, C, G, A, Em, B7 and E', 'D, C, G, A, Em, B7 y E', null, { E: S.E });
-  /* Sweet Child's last chord is E, not Em: the notes after the Ending's last A5 (ca-45 and ca-54 share these sections). */
+  /* Sweet Child's last chord is E, not Em: the notes after the Ending's last A5 (its Lyrics view and ca-54 share these sections). */
   const sc = find('ca-33');
   const end = sc && sc.card.sections.find(s => s.label === 'Ending');
   if(end){
@@ -14329,10 +14225,7 @@ window.CLASS_ACTIVITIES = [
     Object.assign(neil, nc);
     if(neil.otherViews && neil.otherViews.tab) Object.assign(neil.otherViews.tab, nc);
   }
-  // The lyric-sheet cards and the speed ladder play the same sections (shared above), so the same maps.
-  give('ca-38', WATCHTOWER, SHEET_INTRO);
-  give('ca-44', CURE, SHEET_INTRO);
-  give('ca-45', SWEET, SHEET_INTRO, null, { E: S.E });
+  // The speed ladder plays the same sections (shared above), so the same maps.
   give('ca-54', SWEET, null, null, { E: S.E });
   /* The lyric sheets in full chords: the same sheet as words and chord lines, every power chord renamed (Sweet Child's
      last name E), typed as a TEXT sheet and made into a pdf by the site's own sheetTextPdf (app/sheet-text.js), so it is
@@ -14345,7 +14238,7 @@ window.CLASS_ACTIVITIES = [
     'sheets/sweet-child-o-mine-verse-chorus.pdf': 'sheets/sweet-child-o-mine-verse-chorus-full-chords.pdf'
   };
   const fullSheet = c => { if(c && FULL_SHEET[c.sheet]){ c.sheet_full = FULL_SHEET[c.sheet]; if(c.sheetColumns !== 1) c.sheetColumns_full = 1; } };
-  ['ca-38', 'ca-44', 'ca-45', 'ca-54'].forEach(id => { const a = find(id); if(a) fullSheet(a.card); });
+  ['ca-54'].forEach(id => { const a = find(id); if(a) fullSheet(a.card); });
   ['ca-29', 'ca-30', 'ca-33'].forEach(id => { const a = find(id); if(a && a.card.otherViews) fullSheet(a.card.otherViews.lyrics); });
   give('ca-58', WATCHTOWER, {
     intro_full: 'Strum the Watchtower chords with the band: down, down on Am and F, then up-down-up on G.',

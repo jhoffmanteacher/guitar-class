@@ -208,7 +208,8 @@ step's tab.
   first. **`card.sheetColumns: 1`** reads a one-column chord-over-lyric sheet
   line by line with no gutter split (ca-44; without it a chord line's wide gaps
   split it into two columns).
-- Three sheet cards: ca-38 (ca-29's sections, 224 names), ca-44 (ca-30's, 94),
+- Retired 2026-12-13 into ca-29, ca-30 and ca-33's Lyrics/Chords views (a song's sheet is a view now, never a second
+  card; CA_MERGED_IDS sends old links on). History: three sheet cards: ca-38 (ca-29's sections, 224 names), ca-44 (ca-30's, 94),
   ca-45 (ca-33's, 143). Each shares its play-along card's sections by
   reference (one IIFE after the array), so a ca-29 rhythm edit moves ca-38's
   dot too.

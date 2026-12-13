@@ -427,7 +427,7 @@ function checkJourneyRetired() {
   const block = /const SONG_JOURNEYS = \[([\s\S]*?)\n\];/.exec(appSrc);
   const ids = block ? [...block[1].matchAll(/\bid:\s*'([^']+)'/g)].map(m => m[1]) : [];
   if (!ids.length) { flag('1bn cannot read the SONG_JOURNEYS ids from app.js'); return; }
-  /* A lyric-sheet card (card.sheet — ca-38) is another view of a whole song,
+  /* A lyric-sheet card (card.sheet — ca-54; ca-38 until 2026-12-13) is another view of a whole song,
      not its layer's play-along: it has no journey, so no link can pick it
      over the real one and the Journey page draws no second tab for it. */
   activities.filter(a => a && a.view === 'card' && a.card && a.card.sheet).forEach(a => {

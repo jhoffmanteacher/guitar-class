@@ -247,7 +247,7 @@ async function runCases(files){
     const two = res.filter(r => !r.one), one = res.filter(r => r.one);
     const verTracks = res.reduce((n, r) => n + r.vt, 0);
     /* 32 -> 33 (2026-12-07): ca-79, Highway to Hell, has a slow tier now. */
-    ok(two.length === 32 && two.every(r => r.ok) && verTracks === VERSION_TRACKS_PIN, `zero: every coded practice card keeps its two-file stops (no data-one-file, opens on Normal, ${two.filter(r => r.ok).length} of ${two.length} cards; ${verTracks} key and recording version tracks read, pinned ${VERSION_TRACKS_PIN}, each the same kind as its card; failing: ${two.filter(r => !r.ok).map(r => r.id).join(', ') || 'none'})`);
+    ok(two.length === 29 && two.every(r => r.ok) && verTracks === VERSION_TRACKS_PIN, `zero: every coded practice card keeps its two-file stops (no data-one-file, opens on Normal, ${two.filter(r => r.ok).length} of ${two.length} cards; ${verTracks} key and recording version tracks read, pinned ${VERSION_TRACKS_PIN}, each the same kind as its card; failing: ${two.filter(r => !r.ok).map(r => r.id).join(', ') || 'none'})`);
     ok(JSON.stringify(one.map(r => r.id)) === JSON.stringify(ONE_FILE_CODED_CARDS) && one.every(r => r.ok), `zero: the one-file coded cards ${ONE_FILE_CODED_CARDS.join(', ')} keep the one-file stops 0.65 / 0.85 / 0.9 / 1 on one file, opening on Normal (${one.filter(r => r.ok).length} of ${one.length}; found one-file: ${one.map(r => r.id).join(', ') || 'none'}; failing: ${one.filter(r => !r.ok).map(r => r.id).join(', ') || 'none'})`);
   }
 

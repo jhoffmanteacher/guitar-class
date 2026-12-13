@@ -1,5 +1,5 @@
 /* ══ CARD VIEWS — one practice card, the song as chords, tab or lyrics ══
-   A song can also be offered as separate cards (Sweet Child: ca-28 tab, ca-33 chords, ca-45 lyrics). A card with
+   A song's other ways of showing it are its views, not separate cards (Sweet Child's ca-45, its lyric sheet, was retired into ca-33's Lyrics view, 2026-12-13). A card with
    `card.otherViews` (class-activities.js, CARD note; checks.mjs 1er) gets a Chords / Tab / Lyrics switch in the row
    of the card's other switches. Everything else on the card stays as it is when the view changes: the track, the
    speed, Guitar, the Metronome, the section buttons, Loop this part, Build up speed, full screen, and the place in

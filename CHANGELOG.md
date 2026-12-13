@@ -5,6 +5,13 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-13 — One card for each song
+
+- **The three "Lyrics and Chords" cards are gone.** "All Along the Watchtower", "the cure" and "Sweet Child O' Mine"
+  each had a separate Lyrics and Chords card that showed the same chord sheet as the Lyrics/Chords view of the song's
+  whole-song card. Open the whole-song card instead. It opens on Lyrics/Chords. An old link to a Lyrics and Chords
+  card opens the whole-song card.
+
 ## 2026-12-13 — Fretboard Animation: one song list
 
 - **The Song menu in Fretboard Animation lists each song once, as the whole song**, in A to Z order, the same songs as

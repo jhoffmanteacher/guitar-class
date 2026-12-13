@@ -710,7 +710,8 @@ try {
       label: (() => { const d = document.createElement('div'); d.innerHTML = caCardBodyHtml(cards[0]); return d.querySelector('.ca-fv-open').textContent; })() });
   })()`));
   check(`the button on every practice card a student opens (${btns.student} of ${btns.cards}), on none in the console's previews (${btns.preview}), named "Fretboard Animation"`,
-    btns.cards >= 39 && btns.student === btns.cards && btns.preview === 0 && btns.label === 'Fretboard Animation', JSON.stringify(btns));
+    btns.cards >= 36 && btns.student === btns.cards   // 36 since 2026-12-13: ca-38, ca-44 and ca-45 retired into their cards' Lyrics views
+      && btns.preview === 0 && btns.label === 'Fretboard Animation', JSON.stringify(btns));
   await p.ev(`(caFocusActivity('ca-62'), true)`);
   await p.until(`!!document.querySelector('.ca-card[open] .pc[data-id="ca-62"] .ca-fv-open')`, 10000);
   await sleep(400);

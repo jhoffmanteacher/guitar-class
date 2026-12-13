@@ -22,7 +22,8 @@
              first mismatch, false on it, null after
      pdf     (default; --no-cards skips) a made-up one-column sheet written here as a real pdf (Courier): the app's own
              pcSheetModel gives the chord names, their lines and the header / repeat marks the loose read needs
-     cards   (default; --no-cards skips) the four coded sheet cards (ca-38, ca-44, ca-45, ca-54; ca-56 was deleted 2026-12-01), and each
+     cards   (default; --no-cards skips) the five coded sheets: ca-54's own and the Lyrics/Chords views of ca-29, ca-30,
+             ca-33 and ca-60 (until 2026-12-13 those three were cards of their own, ca-38, ca-44 and ca-45; ca-56 was deleted 2026-12-01), and each
              one's full-chord sheet (sheet_full) against the card in Full, every name exactly its change's chord: their PDFs read through
              the vendored pdf.js in Node and the app's own pcSheetModel, then pcSheetAlign gives pcSheetMap's map
              exactly (tok and start, every note of every lap)
@@ -261,7 +262,10 @@ async function cardsCheck(){
   const page = appPage(ROOT);
   page.ctx.pdfjsLib = { GlobalWorkerOptions: {}, getDocument: src => lib.getDocument(typeof src === 'string' ? { data: src === 'made-up.pdf' ? page.ctx.__made : new Uint8Array(readFileSync(join(ROOT, src))), isEvalSupported: false } : src) };
   page.ctx.loadScriptOnce = () => Promise.resolve();
-  const ids = page.run('CLASS_ACTIVITIES.filter(a => a && a.view === "card" && a.card && a.card.sheet).map(a => a.id)');
+  /* A coded sheet: a card's own (card.sheet) or its Lyrics/Chords view's in sheets/ (a private: sheet is not in the repo). */
+  const ids = page.run('CLASS_ACTIVITIES.filter(a => a && a.view === "card" && a.card && (a.card.sheet || (a.card.otherViews && a.card.otherViews.lyrics && /^sheets\\//.test(a.card.otherViews.lyrics.sheet || "")))).map(a => a.id)');
+  /* The card as it shows its sheet: its own, or the Lyrics view laid over it (caView reads caCardViewModes). */
+  page.run(`window.__sheetView = (a, mode) => { if(!a.card.sheet) caCardViewModes[a.id] = 'lyrics'; caChordModes[a.id] = mode; try { return caView(a); } finally { delete caChordModes[a.id]; } }`);
   const rows = [];
   /* A made-up one-column sheet, written here as a real pdf (Courier, as the sheets are): the chord boxes' labels, a
      title line, headers, chord lines over made-up words, and "(Repeat to end)". Read by the app's own pcSheetPage /
@@ -281,12 +285,13 @@ async function cardsCheck(){
     const same = r.names === want.names && r.lines === want.lines && r.marks === want.marks && r.ok && r.skipped === 4 && r.cycled === 2 && r.folded === 1;
     rows.push({ ok: same, line: `a made-up pdf (Courier, one column): ${r.names.split(' ').length} chord names on ${new Set(r.lines).size} lines, marks ${r.marks || 'none'}; loose read ${r.ok ? 'ok' : 'NOT ok: ' + r.why}, skipped ${r.skipped}, folded ${r.folded}, cycled ${r.cycled}${same ? '' : ' — expected ' + J(want) + ', skipped 4, folded 1, cycled 2'}` });
   } catch (e) { rows.push({ ok: false, line: `a made-up pdf: threw ${String(e && e.message || e).slice(0, 200)}` }); }
-  if (ids.length !== 4) rows.push({ ok: false, line: `expected 4 coded sheet cards (ca-38, ca-44, ca-45, ca-54; ca-56 deleted 2026-12-01), found ${ids.length}: ${J(ids)}` });
+  if (ids.length !== 5) rows.push({ ok: false, line: `expected 5 coded sheets (ca-54's own; the Lyrics views of ca-29, ca-30, ca-33 and ca-60), found ${ids.length}: ${J(ids)}` });
   for (const id of ids) {
     try {
       page.ctx.__id = id;
       const r = await page.run(`(async () => {
-        const a = CLASS_ACTIVITIES.find(x => x.id === __id), L = pcLayout(a);
+        // As written: a card written in power chords has chordVersions.full (ca-29, ca-30, ca-33, ca-54); ca-60 is written in full.
+        const raw = CLASS_ACTIVITIES.find(x => x.id === __id), a = __sheetView(raw, raw.chordVersions && raw.chordVersions.full ? 'power' : 'full'), L = pcLayout(a);
         const model = await pcSheetModel(a.card.sheet, a.card.sheetColumns);
         const al = pcSheetAlign(L, model), m = pcSheetMap(L);
         return { names: model.toks.length, marks: (model.marks || []).map(x => x.kind + '@' + x.at).join(' '), ok: al.ok, why: al.why, skipped: al.skipped, folded: al.folded, cycled: al.cycled,
@@ -302,10 +307,10 @@ async function cardsCheck(){
     try {
       const f = await page.run(`(async () => {
         const a = CLASS_ACTIVITIES.find(x => x.id === __id);
-        if(!a.card.sheet_full) return null;
+        if(!(a.card.sheet ? a.card : a.card.otherViews.lyrics).sheet_full) return null;
         caChordModes[a.id] = 'full';
         try {
-          const v = caView(a), L = pcLayout(v);
+          const v = __sheetView(a, 'full'), L = pcLayout(v);
           const model = await pcSheetModel(v.card.sheet, v.card.sheetColumns);
           const al = pcSheetAlign(L, model), m = pcSheetMap(L);
           const off = model.toks.map((T, i) => m.start[i] && T.name === m.start[i].name ? null : i + 1 + ': sheet ' + T.name + ', card ' + (m.start[i] && m.start[i].name)).filter(Boolean);

@@ -13,7 +13,7 @@
               (sheetTextPdf), FOLLOWS every card that uses it, in each chord set (the judge: pcSheetFits). The private
               sheet (not in the repo) cannot be read here: the editor says so and stays usable.
      TEXT     a sheet typed from a card's own chord changes ([section] + one chord line a lap) follows that card,
-              loose (ca-77) and one-name-per-change (ca-44); its chord tokens read back from the pdf are the text box's,
+              loose (ca-77) and one-name-per-change (ca-30's Lyrics view; the card ca-44 until 2026-12-13); its chord tokens read back from the pdf are the text box's,
               in order (teacherSheetTextToks = model.toks, name by name).
      EDITS    on ca-60's sheet: a chord renamed is a ✗ naming the text box's line, Save off; Undo is ✓ again; a lyric
               word changed is ✓ and Save writes sheetEdits/house-of-the-rising-sun = { v, url, text, editedAt } and
@@ -195,7 +195,7 @@ async function main(){
     console.log('text typed from a card');
     const typed = await js(`(async () => {
       const out = {};
-      for (const [id, url] of [['ca-77', 'private:ben-e-king-stand-by-me-lyrics-sheet'], ['ca-44', 'sheets/the-cure.pdf']]){
+      for (const [id, url] of [['ca-77', 'private:ben-e-king-stand-by-me-lyrics-sheet'], ['ca-30', 'sheets/the-cure.pdf']]){
         const uses = (teacherSheetUses().get(url) || []).filter(u => u.a.id === id);
         const ly = teacherSheetLayouts(url, uses)[0];
         if (!ly){ out[id] = { err: 'no layout' }; continue; }

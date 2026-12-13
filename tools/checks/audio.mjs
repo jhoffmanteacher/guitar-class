@@ -942,12 +942,12 @@ const SNIP_SRC_CALLS_PIN = 16;   // snippetSrc( calls outside its own definition
    song, card.sheetRead 'loose'). RUN by tools/sheet-align-test.mjs (Node, under a second): made-up layouts and
    made-up chord lines (no lyrics) through the real pcSheetAlign, rule by rule (R1 names folded, R2 the chord boxes
    above the first header, R3 a name written again, R4 "(Repeat to end)"), each with planted faults that must be a
-   mismatch naming the place; a made-up sheet written as a real pdf (its marks and lines read by pcSheetModel); then the four coded sheet cards (ca-38, ca-44, ca-45, ca-54), their real PDFs read through
+   mismatch naming the place; a made-up sheet written as a real pdf (its marks and lines read by pcSheetModel); then the coded sheets (ca-54's own; the Lyrics views of ca-29, ca-30, ca-33 and ca-60), their real PDFs read through
    the vendored pdf.js and the app's own pcSheetModel: the loose read gives pcSheetMap's map exactly. The case
    count is pinned (SHEET_ALIGN_PIN) so a deleted case fails here; `node tools/sheet-align-test.mjs --breaks` turns
    18 broken copies of pcSheetAlign red, one at a time. The source pin: pcSheetDraw uses pcSheetAlign only where
    card.sheetRead is 'loose', and the view switch carries sheetRead (CA_CARD_VIEW_FIELDS). */
-const SHEET_ALIGN_PIN = 52;   // 2026-12-11: +4, each coded sheet card's full-chord sheet (sheet_full) read against the card in Full chords, every name exactly its change's chord. 2026-12-07: +5, a chord held over a bar line named at one line's end and the next's start (Let It Be ca-62): 3 cases and 2 planted. 2026-12-01: -1, ca-56 deleted with its card (folded into ca-54; Jonathan: "remove the leftover activity"), not a lost case. 2026-11-30: +1, ca-56's sheet (the memory fade on ca-54's sheet). 2026-11-24: +1, ca-54's sheet (the four coded sheet cards)
+const SHEET_ALIGN_PIN = 53;   // 2026-12-13: +1, ca-60's Lyrics view (sheets/house-of-the-rising-sun.pdf) read too: the coded sheets are now ca-54's own and every sheets/ Lyrics view (ca-38, ca-44 and ca-45 retired into the views of ca-29, ca-30 and ca-33). 2026-12-11: +4, each coded sheet card's full-chord sheet (sheet_full) read against the card in Full chords, every name exactly its change's chord. 2026-12-07: +5, a chord held over a bar line named at one line's end and the next's start (Let It Be ca-62): 3 cases and 2 planted. 2026-12-01: -1, ca-56 deleted with its card (folded into ca-54; Jonathan: "remove the leftover activity"), not a lost case. 2026-11-30: +1, ca-56's sheet (the memory fade on ca-54's sheet). 2026-11-24: +1, ca-54's sheet (the four coded sheet cards)
 function checkSheetAlign() {
   head('1ev. Lyric sheets: the loose read (pcSheetAlign) is run on made-up chord lines and on the four coded sheets');
   let bad = 0;
@@ -959,7 +959,7 @@ function checkSheetAlign() {
     for (const l of ((r.stdout || '') + (r.stderr || '')).trim().split('\n').filter(l => /✗|Error/.test(l)).slice(0, 8)) console.log(`${C.dim}      ${l}${C.reset}`);
   } else {
     if (+m[1] !== SHEET_ALIGN_PIN || +m[2] !== 0) fail(`sheet-align-test ran ${m[1]} cases (${m[2]} failed); pinned at ${SHEET_ALIGN_PIN}. If you changed the test on purpose, re-pin SHEET_ALIGN_PIN (never lower it to hide a deleted case)`);
-    if (+m[3] !== 8 || +m[4] !== 8) fail(`${m[3]} of ${m[4]} coded sheet reads are the same through the loose read (expected 8 of 8: the four sheet cards, each in power and in full chords; ca-56 deleted 2026-12-01)`);
+    if (+m[3] !== 9 || +m[4] !== 9) fail(`${m[3]} of ${m[4]} coded sheet reads are the same through the loose read (expected 9 of 9: ca-54's sheet and the Lyrics views of ca-29, ca-30 and ca-33, each in power and in full chords, and ca-60's, written in full; ca-56 deleted 2026-12-01)`);
   }
   const read = f => { try { return readFileSync(join(ROOT, f), 'utf8'); } catch { return ''; } };
   /* The judge is pcSheetFits (2026-12-07: shared with the console's Lyric sheets check, teacher-sheets.js); pcSheetDraw

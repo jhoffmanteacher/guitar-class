@@ -315,7 +315,7 @@ const T = '2025-11-10', Y = '2025-11-09', D4 = '2025-11-06', D5 = '2025-11-05', 
    ladder, four Focus ladders (ca-46 with its paths; a spare stands in for one that is the card under test), spread
    over every group. [id, date, done] */
 const OTHERS = [['ca-10', T, false], ['ca-14', Y, false], ['ca-48', D4, false], ['ca-50', D5, false], ['ca-46', D20, false],
-  ['ca-52', D4, true], ['ca-15', D20, true], ['ca-49', D10, false], ['ca-54', T, true], ['ca-44', D5, true]];
+  ['ca-52', D4, true], ['ca-15', D20, true], ['ca-49', D10, false], ['ca-54', T, true], ['ca-24', D5, true]];   // ca-24 since 2026-12-13 (ca-44, retired)
 const SPARE = ['ca-43', 'ca-23', 'ca-20'];
 const PLACE = {   // the card under test: its date, done, and whether "Since your last visit" is on (the dev user)
   today: { date: T, done: false }, todayDone: { date: T, done: true }, yesterday: { date: Y, done: false },

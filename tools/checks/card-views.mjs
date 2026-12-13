@@ -72,7 +72,7 @@ function checkRecordingVersions(ctx) {
   // named: the cards whose recording switch sits beside a Chords / Tab / Lyrics switch and carries its name (2026-11-18)
   const EXPECT = { cards: 3, groups: 1, start: 'jimi', strum: { 'ca-29': 128, 'ca-40': 128 }, titled: ['ca-40'], named: ['ca-29'],
                    // SONGS OPEN ON (2026-12-12): the cards with both chord versions that open on the class setting (Full unless it says Power) ...
-                   follow: ['ca-29', 'ca-30', 'ca-31', 'ca-32', 'ca-33', 'ca-38', 'ca-39', 'ca-44', 'ca-45', 'ca-54', 'ca-58', 'ca-60', 'ca-62', 'ca-76', 'ca-77', 'ca-78', 'ca-79', 'ca-88', 'ca-89', 'ca-90'],   // ca-90 (Just Like Heaven, 81341b91): written in full chords, no chordStart ("opening on Full chords"), so it follows
+                   follow: ['ca-29', 'ca-30', 'ca-31', 'ca-32', 'ca-33', 'ca-39', 'ca-54', 'ca-58', 'ca-60', 'ca-62', 'ca-76', 'ca-77', 'ca-78', 'ca-79', 'ca-88', 'ca-89', 'ca-90'],   // ca-90 (Just Like Heaven, 81341b91): written in full chords, no chordStart ("opening on Full chords"), so it follows
                    // ... and the ones whose own chordStart keeps them where they are, whatever the setting.
                    own: { 'ca-35': 'power', 'ca-36': 'power', 'ca-51': 'power', 'ca-59': 'power', 'ca-61': 'power' },
                    lap: 'A5 A5 A5 A5 G5 G5 G5 F5 F5 F5 F5 F5 F5 G5 G5 G5' };   // the bass's chord on each of a lap's 16 eighths (A 1 + 2 + · G 3 + 4 · F + after 4 ... · G + after 3 in bar 2)

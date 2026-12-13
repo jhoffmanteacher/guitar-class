@@ -275,8 +275,9 @@ const sheetOpenNoise = e => /^(today:open|song-tiles:click-|chord-grid:sheet)/.t
    drift out of line between rows (the 2026-10-26 phone-width bug: 32 columns
    with a count in each pushed the board 78px past a 390px screen), and for a
    row that opens on no visible label at column 0 (a chord, the rest word, or a
-   held "(Chord)" — 1bv works out which). ca-38's
-   "This bar" strip must light beat cells only and its dot must fill once per
+   held "(Chord)" — 1bv works out which). A lyric sheet's (the first
+   whole-song card's Lyrics/Chords view, ca-29's; until 2026-12-13 the card
+   ca-38) "This bar" strip must light beat cells only and its dot must fill once per
    beat, never on a "+". */
 /* A card with a lyrics view opens on it (app/cards-views.js, 2026-11-30). A walk about a card's chords or tab picks the
    card's OWN view first, for the ids `ids` evaluates to in the page; card-view-switch walks the opening view itself. */
@@ -394,8 +395,8 @@ async function chordGridWalk(page, run, events, stats) {
     }
   }
   await page.send('Emulation.clearDeviceMetricsOverride');
-  // The lyric sheet (ca-38): "This bar" lights beat cells only; the dot fills once per beat.
-  const sheet = await run('chord-grid:sheet', `(() => { const a = CLASS_ACTIVITIES.find(x => x.card && x.card.sheet); if (!a) return null; caFocusActivity(a.id); const root = document.querySelector('.ca-card[open] .pc'); const L = pcLayout(pcActivity(root)); const bpb = L.tr.beatsPerBar; const fake = { currentTime: 0, paused: false, ended: false, playbackRate: 1, src: 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=', play(){ return Promise.resolve(); }, pause(){} }; const st = { root, L, audio: fake, win: pcWindow(L, false), loopFrom: 0, fromRep: 0, wholeSong: true, sheet: true, raf: 0, timers: [], lastBeat: -1, counting: false, si: -1, seq: -1, rep: -1, beat: -1, key: '', row: null, sheetLine: null, stripKey: null, passFrom: 0 };
+  // A lyric sheet (ca-29's Lyrics/Chords view; ca-38 until 2026-12-13): "This bar" lights beat cells only; the dot fills once per beat.
+  const sheet = await run('chord-grid:sheet', `(() => { const a = CLASS_ACTIVITIES.find(x => x.card && x.card.otherViews && x.card.otherViews.lyrics && /^sheets\\//.test(x.card.otherViews.lyrics.sheet || '')); if (!a) return null; caCardViewModes[a.id] = 'lyrics'; caFocusActivity(a.id); const root = document.querySelector('.ca-card[open] .pc'); const L = pcLayout(pcActivity(root)); const bpb = L.tr.beatsPerBar; const fake = { currentTime: 0, paused: false, ended: false, playbackRate: 1, src: 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=', play(){ return Promise.resolve(); }, pause(){} }; const st = { root, L, audio: fake, win: pcWindow(L, false), loopFrom: 0, fromRep: 0, wholeSong: true, sheet: true, raf: 0, timers: [], lastBeat: -1, counting: false, si: -1, seq: -1, rep: -1, beat: -1, key: '', row: null, sheetLine: null, stripKey: null, passFrom: 0 };
       const paper = root.querySelector('.pc-sheet-paper'); const map = pcSheetMap(L); const tk = { x0: 0, x1: 10, y0: 0, y1: 10, name: 'x' };
       paper._sheet = { ok: true, map, model: { crop: { x: 0, y: 0 }, toks: Array.from({ length: map.count + 1 }, () => tk) }, scale: 1 };
       const hits = [], oMark = window.pcSheetMark; window.pcSheetMark = function(pp, idx, hit){ hits.push(!!hit); return null; };
@@ -2572,14 +2573,15 @@ async function fillWalk(page, run, events, stats) {
   await page.send('Emulation.clearDeviceMetricsOverride');
 }
 
-/* A lyric sheet keeps the line being played in view, full screen or not (2026-11-16, ca-45: "does not scroll
+/* A lyric sheet keeps the line being played in view, full screen or not (2026-11-16, ca-45, now ca-33's Lyrics view: "does not scroll
    properly in full-screen mode"). Full screen zooms .main (--ca-zoom) and pcFollow measured in zoomed pixels but
    scrolled in the box's own, so every follow went 1.37x too far. For every sheet card, at 1366x657 (full screen:
    the real button, then the Chromebook's 1366x768) and 2560x1300 (the fill), normal and full screen: from the top,
-   the sheet's last chord line; from the bottom, its middle one. pcFollow(line, true) must leave the line where it
+   the sheet's last chord line; from the bottom, its middle one. "Every sheet card": a card's own sheet (ca-54) and every
+   Lyrics/Chords view on a sheet in sheets/ (ca-29, ca-30, ca-33, ca-60; a private: sheet needs the sign-in's files). pcFollow(line, true) must leave the line where it
    aims (12 px under the sticky bars or 12 px above the bottom, within 2 px) unless the scroll hit an end. */
 async function sheetFollowWalk(page, run, events, stats) {
-  const ids = await run('sheet-follow:list', `CLASS_ACTIVITIES.filter(a => a.card && a.card.sheet && !a.teacherOnly).map(a => a.id)`, 10) || [];
+  const ids = await run('sheet-follow:list', `CLASS_ACTIVITIES.filter(a => a.card && !a.teacherOnly && (a.card.sheet || (a.card.otherViews && a.card.otherViews.lyrics && /^sheets\\//.test(a.card.otherViews.lyrics.sheet || '')))).map(a => a.id)`, 10) || [];
   const fail = (w, text) => events.push({ step: 'sheet-follow:' + w, kind: 'sheet-follow', text });
   await page.send('Page.bringToFront').catch(() => {}); await page.send('Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
   const metrics = (w, h) => page.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false, screenWidth: w, screenHeight: Math.max(h, 768) });
@@ -2592,7 +2594,7 @@ async function sheetFollowWalk(page, run, events, stats) {
   for (const [w, h, fw, fh] of [[1366, 657, 1366, 768], [2560, 1300, 2560, 1300]]) {
     for (const id of ids) {
       await metrics(w, h); await sleep(400);
-      await run(`sheet-follow:${id}:open`, `caFocusActivity(${JSON.stringify(id)})`, 300);
+      await run(`sheet-follow:${id}:open`, `(() => { const a = CLASS_ACTIVITIES.find(x => x.id === ${JSON.stringify(id)}); if (a && !a.card.sheet) caCardViewModes[a.id] = 'lyrics'; return caFocusActivity(a.id); })()`, 300);
       /* The page's known, harmless ResizeObserver warning (app/boot.js only warns on it; the other walks drop it
          at their own opening step too): three lines here, one per sheet, were counted as error events (2026-11-16). */
       for (let i = events.length - 1; i >= 0; i--) if (events[i].step === 'sheet-follow:' + id + ':open' && /ResizeObserver loop/.test(events[i].text)) events.splice(i, 1);

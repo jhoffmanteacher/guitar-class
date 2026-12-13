@@ -658,7 +658,7 @@ const DB_PAGE_TEST_SRC = String.raw`(function(){
       const B = card('ca-24');
       const S = card('ca-10', 'switch');
       const One = card('ca-36', 'single');
-      const Sheet = card('ca-38', 'sheet');
+      const Sheet = card('ca-33', 'sheet');   // a lyric sheet (ca-33's Lyrics/Chords view)
       const ALL = [A, B, S, One, Sheet];
       const only = (...open) => { ALL.forEach(c => { c.det.open = open.includes(c); }); };
       const log = [];
@@ -737,7 +737,7 @@ const DB_PAGE_TEST_SRC = String.raw`(function(){
       only(Sheet);
       press({ key: 'ArrowRight', code: 'ArrowRight' }, '', 'Right on a stopped lyric sheet (no pager)');
       pcState = { root: Sheet.pc, si: 0, loopFrom: 0 };
-      press({ key: 'ArrowRight', code: 'ArrowRight' }, 'pcFromSection:ca-38:1', 'Right on a playing lyric sheet');
+      press({ key: 'ArrowRight', code: 'ArrowRight' }, 'pcFromSection:ca-33:1', 'Right on a playing lyric sheet');
       pcState = null;
 
       // The traps.
@@ -1104,7 +1104,7 @@ const DB_PAGE_TEST_SRC = String.raw`(function(){
    caOnToggle resets the switches when a card closes (pcLoopReset), so every opening starts off. Every string the
    part uses is in i18n.js in English and Spanish. The behaviour itself (laps on the bar line, the steps) is
    tools/playalong-loop.mjs's (R15) and the smoke's. */
-const EB_CARDS_WITH = 36, EB_CARDS_WITHOUT = 3;   // 2026-12-12: +1, ca-90 (Just Like Heaven, a new Play Along card with section buttons). 2026-12-10: +1, ca-89 (Ain't No Sunshine, a new Play Along card with section buttons). 2026-12-08: +1, ca-88 (I Was Made For Lovin' You, a new Play Along card with section buttons). 2026-12-03: +1, ca-79 (Highway to Hell, a new Play Along card with section buttons). 2026-12-03: +1, ca-78 (Bad Moon Rising, a new Play Along card with section buttons). 2026-12-03: +1, ca-77 (Stand By Me, a new Play Along card with section buttons). 2026-12-03: +1, ca-76 (Cielito Lindo Play Along, section buttons).  2026-12-01: +4, ca-59..ca-62 (four new Play Along cards, each with section buttons).  2026-12-01: -1, ca-56 deleted. 2026-11-30: +1, ca-58 (the Watchtower strum pattern, ca-40's sections).  2026-11-26: ca-56 (the memory fade) draws no section buttons and no switches. 2026-11-24: ca-54 (the speed ladder, ONE round) draws no section buttons and no switches (1fc)
+const EB_CARDS_WITH = 33, EB_CARDS_WITHOUT = 3;   // 2026-12-13: -3, ca-38, ca-44 and ca-45 retired into ca-29, ca-30 and ca-33's Lyrics/Chords views. 2026-12-12: +1, ca-90 (Just Like Heaven, a new Play Along card with section buttons). 2026-12-10: +1, ca-89 (Ain't No Sunshine, a new Play Along card with section buttons). 2026-12-08: +1, ca-88 (I Was Made For Lovin' You, a new Play Along card with section buttons). 2026-12-03: +1, ca-79 (Highway to Hell, a new Play Along card with section buttons). 2026-12-03: +1, ca-78 (Bad Moon Rising, a new Play Along card with section buttons). 2026-12-03: +1, ca-77 (Stand By Me, a new Play Along card with section buttons). 2026-12-03: +1, ca-76 (Cielito Lindo Play Along, section buttons).  2026-12-01: +4, ca-59..ca-62 (four new Play Along cards, each with section buttons).  2026-12-01: -1, ca-56 deleted. 2026-11-30: +1, ca-58 (the Watchtower strum pattern, ca-40's sections).  2026-11-26: ca-56 (the memory fade) draws no section buttons and no switches. 2026-11-24: ca-54 (the speed ladder, ONE round) draws no section buttons and no switches (1fc)
 const EB_STRINGS = ['pc.loop', 'pc.build', 'pc.buildTitle', 'pc.hold', 'pc.holdTitle', 'pc.looping', 'pc.lapOf', 'pc.lapAt', 'pc.keys.loop'];
 function checkLoopSpeed(ctx, i18nTable) {
   head('1eb. Loop this part / Build up speed: only on cards with section buttons, off by default, nothing stored');
@@ -1584,7 +1584,7 @@ function checkSpeedLadder(ctx, i18nTable) {
    (pcLoopReset, app/cards-loop.js). Every other day it is drawn byte for byte as with no date at all (Normal, switches
    off), and never on a library card, ca-54's rounds or the console preview. RUN, not read: every view:'card' entry is
    drawn with its date set to today, to yesterday and to nothing. The real browser walk is tools/smoke.mjs. */
-const FJ_RELEASE_CARDS = 0, FJ_ASSERTS = 124;   // 2026-12-12: +3, ca-90 (Just Like Heaven) drawn today / yesterday / undated. 2026-12-10: +3, ca-89 (Ain't No Sunshine) drawn today / yesterday / undated. 2026-12-08: +3, ca-88 (I Was Made For Lovin' You) drawn today / yesterday / undated. 2026-12-03: +3, ca-79 (Highway to Hell) drawn today / yesterday / undated. 2026-12-03: +3, ca-78 (Bad Moon Rising) drawn today / yesterday / undated. 2026-12-03: +3, ca-77 (Stand By Me) drawn today / yesterday / undated. 2026-12-03: +3, ca-76 (Cielito Lindo Play Along) drawn today / yesterday / undated.  2026-12-01: +12, ca-59..ca-62 (four new Play Along cards) drawn today / yesterday / undated.  2026-12-01: -3, ca-56 deleted (folded into ca-54). 2026-11-30: +3, ca-58 drawn today / yesterday / undated.  2026-11-29: release day switched off (PC_RELEASE_DAY_SLOW false): every card draws as undated; was 18 cards, 144
+const FJ_RELEASE_CARDS = 0, FJ_ASSERTS = 115;   // 2026-12-13: -9, ca-38, ca-44 and ca-45 retired (Lyrics/Chords views of ca-29, ca-30, ca-33). 2026-12-12: +3, ca-90 (Just Like Heaven) drawn today / yesterday / undated. 2026-12-10: +3, ca-89 (Ain't No Sunshine) drawn today / yesterday / undated. 2026-12-08: +3, ca-88 (I Was Made For Lovin' You) drawn today / yesterday / undated. 2026-12-03: +3, ca-79 (Highway to Hell) drawn today / yesterday / undated. 2026-12-03: +3, ca-78 (Bad Moon Rising) drawn today / yesterday / undated. 2026-12-03: +3, ca-77 (Stand By Me) drawn today / yesterday / undated. 2026-12-03: +3, ca-76 (Cielito Lindo Play Along) drawn today / yesterday / undated.  2026-12-01: +12, ca-59..ca-62 (four new Play Along cards) drawn today / yesterday / undated.  2026-12-01: -3, ca-56 deleted (folded into ca-54). 2026-11-30: +3, ca-58 drawn today / yesterday / undated.  2026-11-29: release day switched off (PC_RELEASE_DAY_SLOW false): every card draws as undated; was 18 cards, 144
 function checkReleaseDay(ctx) {
   head('1fj. Release day: a class card dated today opens with Build up speed on, on its bottom stop; every other day as before');
   let bad = 0, asserts = 0, on = 0;
@@ -1678,7 +1678,7 @@ function checkReleaseDay(ctx) {
    - app/cards-rec.js (comments left out) has no fetch, XHR, beacon, socket, Firebase / Firestore, localStorage,
      sessionStorage, IndexedDB, Cache Storage, download attribute or <a> link: nothing of a take is saved or sent.
    The browser walks: tools/smoke.mjs recordCompareWalk, tools/stop-loop.mjs rec@card / model@card. */
-const FT_CARDS = ['ca-18', 'ca-54'], FT_ASSERTS = 203;   // 2026-12-12: +4, ca-90 (Just Like Heaven) drawn EN + ES, student and preview. 2026-12-10: +4, ca-89 (Ain't No Sunshine) drawn EN + ES, student and preview. 2026-12-08: +4, ca-88 (I Was Made For Lovin' You) drawn EN + ES, student and preview. 2026-12-03: +4, ca-79 (Highway to Hell) drawn EN + ES, student and preview. 2026-12-03: +4, ca-78 (Bad Moon Rising) drawn EN + ES, student and preview. 2026-12-03: +4, ca-77 (Stand By Me) drawn EN + ES, student and preview. 2026-12-03: +4, ca-76 drawn EN + ES, student and preview. 2026-12-03: +1, pcStart's song-file wait restarts the same run (keepBuild, recPass). 2026-12-01: +16, ca-59..ca-62 drawn EN + ES, student and preview.  2026-12-01: -4, ca-56 deleted (folded into ca-54). 2026-11-30: +4, ca-58 drawn EN + ES, student and preview
+const FT_CARDS = ['ca-18', 'ca-54'], FT_ASSERTS = 191;   // 2026-12-13: -12, ca-38, ca-44 and ca-45 retired (Lyrics/Chords views of ca-29, ca-30, ca-33). 2026-12-12: +4, ca-90 (Just Like Heaven) drawn EN + ES, student and preview. 2026-12-10: +4, ca-89 (Ain't No Sunshine) drawn EN + ES, student and preview. 2026-12-08: +4, ca-88 (I Was Made For Lovin' You) drawn EN + ES, student and preview. 2026-12-03: +4, ca-79 (Highway to Hell) drawn EN + ES, student and preview. 2026-12-03: +4, ca-78 (Bad Moon Rising) drawn EN + ES, student and preview. 2026-12-03: +4, ca-77 (Stand By Me) drawn EN + ES, student and preview. 2026-12-03: +4, ca-76 drawn EN + ES, student and preview. 2026-12-03: +1, pcStart's song-file wait restarts the same run (keepBuild, recPass). 2026-12-01: +16, ca-59..ca-62 drawn EN + ES, student and preview.  2026-12-01: -4, ca-56 deleted (folded into ca-54). 2026-11-30: +4, ca-58 drawn EN + ES, student and preview
 function checkRecordCompare(ctx, i18nTable) {
   head('1ft. Record and compare: Record mine / Play mine / Play the model on ca-18 and ca-54 only; one passage; nothing saved or sent');
   let bad = 0, asserts = 0;
@@ -1976,7 +1976,9 @@ function checkCardKeysAndTickPop(ctx, sets, i18nTable) {
   // The tooltips on a rendered card: a tab card with sections and the four-stop slider, and a lyric sheet.
   const acts = run('window.CLASS_ACTIVITIES || []');
   const tabCard = acts.find(a => a && a.view === 'card' && a.card && !a.card.sheet && a.card.slowest && (a.card.sections || []).length > 2 && !a.teacherOnly);
-  const sheetCard = acts.find(a => a && a.view === 'card' && a.card && a.card.sheet && (a.card.sections || []).length > 1);
+  // The lyric sheet: a whole-song card's Lyrics/Chords view, the view it opens on (the "Lyrics and Chords" cards, ca-38,
+  // ca-44 and ca-45, were retired into those views on 2026-12-13).
+  const sheetCard = acts.find(a => a && a.view === 'card' && a.card && a.card.otherViews && a.card.otherViews.lyrics && (a.card.sections || []).length > 1);
   const saveLang = run('getLang()');
   let tips = 0, previews = 0;
   try {

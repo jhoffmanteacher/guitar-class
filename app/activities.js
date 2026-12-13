@@ -6,8 +6,10 @@
    the teacher console's Class activities table ("Copy link"). */
 let caLinkMissingId = null;   // an id from the URL that isn't on the page
 /* A card merged into another (RETIRED IDS, class-activities.js): a saved link to the old id opens the card it went
-   into. ca-34, the Las Mañanitas chord ladder, is ca-35's help ladder since 2026-12-07. */
-const CA_MERGED_IDS = { 'ca-34': 'ca-35' };
+   into. ca-34, the Las Mañanitas chord ladder, is ca-35's help ladder since 2026-12-07. ca-38, ca-44 and ca-45, the
+   "Lyrics and Chords" cards, are the Lyrics/Chords views of ca-29, ca-30 and ca-33 since 2026-12-13 (those cards open
+   on that view). */
+const CA_MERGED_IDS = { 'ca-34': 'ca-35', 'ca-38': 'ca-29', 'ca-44': 'ca-30', 'ca-45': 'ca-33' };
 function caFocusActivity(id){
   if(Object.prototype.hasOwnProperty.call(CA_MERGED_IDS, id)) id = CA_MERGED_IDS[id];
   // A "Play Along now" card opens here too, from the Songs page — see

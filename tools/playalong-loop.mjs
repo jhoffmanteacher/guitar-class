@@ -5,7 +5,7 @@
    say is sounding at that moment.
 
      node tools/playalong-loop.mjs                 every card, every setting (4 to 5 minutes)
-     node tools/playalong-loop.mjs --only ca-38    one card (comma-separated ids; 10 to 40 seconds each)
+     node tools/playalong-loop.mjs --only ca-29    one card (comma-separated ids; 10 to 40 seconds each)
      node tools/playalong-loop.mjs --setting lap   only the walks whose name contains this text
      node tools/playalong-loop.mjs --verbose       every issue of a failed walk, not the first few
      node tools/playalong-loop.mjs --json <file>   every walk and every issue
@@ -358,8 +358,9 @@ const CLOCK_PINS = {
 /* SETTLED RHYTHMS: rulings from skill song-facts that the expected answer has built in. A chart that departs from one
    fails the run; change the ruling there first, with Jonathan, never here alone. `pattern` is one chord root per
    eighth note where a strum STARTS and "." where none does, repeated through every section of every card of the
-   track except the named exceptions. Several cards share one chart definition in class-activities.js (ca-29 and
-   ca-38; ca-30 and ca-44; ca-33 and ca-45), so comparing cards cannot see a change made to that one definition:
+   track except the named exceptions. A card and its views share one chart definition in class-activities.js (ca-29,
+   ca-30 and ca-33 and their Lyrics/Chords views; until 2026-12-13 those views were the cards ca-38, ca-44 and ca-45),
+   so comparing them cannot see a change made to that one definition:
    this can, for the song it covers. */
 const SETTLED_RHYTHMS = [
   { track: 'all-along-the-watchtower', except: ['ca-26', 'ca-40', 'ca-58'], pattern: 'AAAAGGGGFFF..GGG',

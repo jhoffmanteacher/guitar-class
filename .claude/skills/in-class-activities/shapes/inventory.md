@@ -46,14 +46,14 @@ in order: you have done all of them before." A new review circuit copies the ste
 | ca-35 | "Las Mañanitas" - Ariel Camacho y Los Plebes del Rancho — Play Along | 4 Library play-along |
 | ca-36 | "Madrecita Querida" - Vicente Fernández — Play Along | 4 Library play-along |
 | ca-37 | "Arsenal Efectivo" - Lolo Félix — Play Along | 4 Library play-along |
-| ca-38 | All Along the Watchtower — Lyrics and Chords | 3 Lyric sheet |
+| ca-38 | All Along the Watchtower — Lyrics and Chords | RETIRED 2026-12-13: ca-29's Lyrics/Chords view |
 | ca-39 | "Ella" - Junior H — Play Along | 4 Library play-along |
 | ca-40 | All Along the Watchtower in Power Chords — 1 Strum per Chord | 2 Whole-song (teacher only) |
 | ca-41 | "Smells Like Teen Spirit" - Nirvana — Play Along | 4 Library play-along (`library: false`) |
 | ca-42 | "Vuelve a la Vida" - Efecto Elegante — Play Along | 4 Library play-along |
 | ca-43 | Power Chords on the Low E and A Strings in Time | 11 Drill ladder (notecall power) |
-| ca-44 | "the cure" — Lyrics and Chords | 3 Lyric sheet |
-| ca-45 | Sweet Child O' Mine — Lyrics and Chords | 3 Lyric sheet |
+| ca-44 | "the cure" — Lyrics and Chords | RETIRED 2026-12-13: ca-30's Lyrics/Chords view |
+| ca-45 | Sweet Child O' Mine — Lyrics and Chords | RETIRED 2026-12-13: ca-33's Lyrics/Chords view |
 | ca-46 | Strum Pattern — Down, Down-Up, Up-Down-Up | 9 Strum-pattern ladder (paths) |
 | ca-48 | Call the Chord | 11 Drill ladder (chordcall) |
 | ca-49 | Name the Power Chord | 11 Drill ladder (notecall + pcname) |

@@ -318,7 +318,7 @@ function pcSheetMap(L){
    `why` says where in one line, with `table` the card's sections lap by lap (what the card plays, what the sheet
    names there; ok true, false, or null after the first mismatch). For the console (P4, English).
    On a sheet written one name per change it gives pcSheetMap's map exactly (tools/sheet-align-test.mjs, the three
-   coded sheet cards). The coded sheet cards (ca-38, ca-44, ca-45) keep pcSheetMap: no 'loose' on them. */
+   coded sheet cards). The coded sheets (ca-54's own; the Lyrics views of ca-29, ca-30 and ca-33, the cards ca-38, ca-44 and ca-45 until 2026-12-13) keep pcSheetMap: no 'loose' on them. */
 const PC_SHEET_HEAD_RE = /^\[[^\[\]]{1,40}\]$/;
 const PC_SHEET_REPEAT_RE = /^\(?\s*(repeat\s+(to|till|until)\s+(the\s+)?(end|fade)|repetir\s+hasta\s+el\s+final)\s*\)?$/i;
 const PC_SHEET_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };

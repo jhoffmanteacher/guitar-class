@@ -1,5 +1,10 @@
 ## 3. Lyric-sheet card
 
+> **Retired as a card kind for whole songs (2026-12-13, Jonathan: "let's eliminate redundancies").** ca-38, ca-44 and
+> ca-45 were the same songs as ca-29, ca-30 and ca-33, whose Lyrics/Chords view shows the same sheet. A song's lyric
+> sheet now goes in its card's `card.otherViews.lyrics` (CARD VIEWS at the end of class-activities.js), never a second
+> card. Only ca-54 (the speed ladder) keeps a `card.sheet` of its own. The skeleton below is history.
+
 **For:** the same whole song read from Jonathan's own chords-over-lyrics PDF, a dot on the chord being played.
 
 **Skeleton** (from `ca-44`):

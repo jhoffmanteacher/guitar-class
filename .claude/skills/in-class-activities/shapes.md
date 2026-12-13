@@ -14,7 +14,7 @@ RETIRED IDS note names it; read it again before you use it).
 |---|---|---|---|---|
 | 1 | Song part card | one or two parts of a Core song with the band, looping, leading to its whole-song card | `ca-18` "the cure" — Intro, Verse and Chorus | 5 |
 | 2 | Whole-song play-along (Core song) | a Core song start to finish with the band, roots (Layer 2) or power chords (Layer 3) | `ca-30` "the cure" — The Whole Song in Power Chords (roots: `ca-24`) | 11 |
-| 3 | Lyric-sheet card | the same whole song read from Jonathan's chords-over-lyrics PDF | `ca-44` "the cure" — Lyrics and Chords | 3 |
+| 3 | Lyric-sheet card (retired 2026-12-13: a song's sheet is now its card's Lyrics/Chords view) | the same whole song read from Jonathan's chords-over-lyrics PDF | ca-30's Lyrics view (the card `ca-44` until 2026-12-13) | 3 |
 | 4 | Library play-along (Songs page) | a song a student asked for, on "More Play Along songs" | `ca-51` "Perdón Mamá" - Chuy Montana — Play Along | 7 |
 | 5 | Speed ladder | climbing one passage to record speed, stop by stop | `ca-54` Sweet Child O' Mine — Speed Ladder | 1 |
 | 6 | Tab ladder | a tune, a reading line or a set of chords learned from tab, step by step | `ca-1` Playing Happy Birthday — The Whole Song (chords: `ca-34`) | 4 |

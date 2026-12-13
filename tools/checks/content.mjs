@@ -523,12 +523,13 @@ function checkBeatsClaimMatchesTab() {
    renumber can move it out from under the check — the 2026-10-12
    Modules 4/5 swap did exactly that — and the other places would stay
    green on their own. CURE_CHORUS_PLACES pins how many places it
-   reads: the practice-card chorus sections (ca-18, ca-24, ca-30, and
-   ca-44 — the lyric sheet, which plays ca-30's sections, 2026-11-03), the
-   module play-along, and the Journey page's two tabs. Bump it only when a
+   reads: the practice-card chorus sections (ca-18, ca-24, ca-30; ca-44,
+   the lyric-sheet card that played ca-30's sections, was a seventh until it
+   was retired into ca-30's Lyrics view, 2026-12-13), the module play-along,
+   and the Journey page's two tabs. Bump it only when a
    place is deliberately added or removed.
    ════════════════════════════════════════════════════════════════════ */
-const CURE_CHORUS_PLACES = 7;
+const CURE_CHORUS_PLACES = 6;
 function checkCureChorusOrder() {
   head('1az. "the cure" chorus stays in root order D F C G, twice');
   let checked = 0, bad = 0;
