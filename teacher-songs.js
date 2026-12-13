@@ -18,8 +18,9 @@
    FAVORITES (Jonathan, 2026-12-13: "a favorites button for students to build a favorites menu of their own"): every
    row, the videos-only ones too, counts the students on the roster (archived ones left out, as everywhere here) who
    starred the song on their Songs page: progress/{uid}.songFavs, read by teacherFetchStudents through songFavsClean,
-   keyed by the song's English title (songsFavKeyOf in app/explore.js: the student page's own key). Two Songs-list
-   cards of one song show the same count. Display only: nothing here writes it. */
+   keyed by the song's English title, or a built song's id (songsFavKeyOf in app/explore.js: the student page's own
+   key). Two Songs-list cards of one song show the same count; so does a card that is a link on a Core song's row
+   (coreTile: the Watchtower Strum Pattern, which has no star of its own). Display only: nothing here writes it. */
 /* SORT, GENRE AND FIND (Jonathan, 2026-12-10: "songs page should also be sortable better"; 2026-12-13 "sortable by
    genre"): the list sorts by song title (the default), artist, genre (SONG_GENRE_ORDER, then title), difficulty (Easy first, SONG_LEVELS), newest added
    (the "Added" date students see on the Songs page, songAddedOf, or SONG_ADDED_DEFAULT when a song has none), most
@@ -124,7 +125,8 @@ function teacherSongsGenreName(g){
   const names={ rock:'Rock', pop:'Pop', latin:'Latin rock & pop', regional:'Regional Mexican', soul:'Soul & R&B', blues:'Blues', reggae:'Reggae', folk:'Folk & country', traditional:'Traditional & holiday', tv:'TV & film' };
   return names[g] || 'Other';
 }
-/* Every song, one row each (ONE LIST, above): { key, a, lib, also, core, sg, title, artist, name, part, genre, added }.
+/* Every song, one row each (ONE LIST, above): { key, a, lib, also, core, sg, title, artist, name, part, genre, added }
+   (and favSg on a coreTile card: its host song).
    A Play Along card on the Songs list is its own row; the module data's songs and the class cards on Songs join the
    row of the same title, or make their own. */
 function teacherSongsRows(cfg, songs){
@@ -168,8 +170,8 @@ function teacherSongsRows(cfg, songs){
   }
   rows.forEach(r=>{ r.genre=typeof songGenreFor==='function' ? songGenreFor(r.title, r.sg) : 'other'; r.level=typeof songLevelFor==='function' ? songLevelFor(r.title, r.sg) : ''; });
   /* A card that is a link on a Core song's row on the Songs page (coreTile: the Watchtower Strum Pattern) takes that
-     song's genre. */
-  rows.forEach(r=>{ if(r.a && r.a.coreTile){ const host=rows.find(x=>x.sg && typeof songJourneySlug==='function' && songJourneySlug(x.sg)===r.a.coreTile); if(host){ r.genre=host.genre; r.level=host.level; } } });
+     song's genre, and its favorites: it has no star of its own there, so it counts the song's (favSg, FAVORITES). */
+  rows.forEach(r=>{ if(r.a && r.a.coreTile){ const host=rows.find(x=>x.sg && typeof songJourneySlug==='function' && songJourneySlug(x.sg)===r.a.coreTile); if(host){ r.genre=host.genre; r.level=host.level; r.favSg=host.sg; } } });
   return rows;
 }
 /* The list under the tools: the songs the genre and the find keep, in the chosen order, and a count line. */
@@ -183,7 +185,7 @@ function teacherSongsListHtml(){
     const a=r.a;
     const openers=a ? roster.filter(s=>((s.songOpens||{})[a.id]||0)>0) : [];
     // Favorites: the students who starred this song (FAVORITES, above), by the student page's own key.
-    const favKey=typeof songsFavKeyOf==='function' ? songsFavKeyOf(r.sg, a) : '';
+    const favKey=typeof songsFavKeyOf==='function' ? songsFavKeyOf(r.favSg||r.sg, a) : '';
     const favs=favKey ? roster.filter(s=>(s.songFavs||{})[favKey]===true).length : 0;
     return { ...r, favs, off:(r.lib && (hidden[a.id]===true||teacherActivityRetired(a.id,cfg)))?1:0, openers:openers.length,
       opens:openers.reduce((n,s)=>n+s.songOpens[a.id],0),
