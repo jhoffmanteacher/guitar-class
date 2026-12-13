@@ -588,8 +588,8 @@ function checkSongRequests() {
        in English and in Spanish.
    ════════════════════════════════════════════════════════════════════ */
 const PRIVACY_NOTICE_SHA = {
-  en: '2b2cefb42b860bfd7833c0dc1e7e8f008e651fb93a914e80f35f88d0450f5708',   // 2026-11-27: the recorder sentence covers the two practice cards (WORK-ORDER-spot-record-wording Part 3)
-  es: '5de6b24e98377be7fa6a5134ff1eb52c0acb2569f3838bccf39e93d0d82d8689',
+  en: 'b171613da3344052c9c11ff92305db3a4b4df5dc0f468bd9edde02667ae6ede5',   // 2026-12-13: "the songs you add to your favorites" (Songs page stars, review R1-6)
+  es: '1cadd5a11b875a415d766af393172b2bc2637b777310e6e3a1194a332026b0ce',
 };
 function privacyNoticeText(html, lang) {
   const m = html.match(new RegExp(`<section data-notice lang="${lang}"[^>]*>([\\s\\S]*?)</section>`));
