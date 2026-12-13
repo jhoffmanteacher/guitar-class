@@ -19,8 +19,10 @@
    row, the videos-only ones too, counts the students on the roster (archived ones left out, as everywhere here) who
    starred the song on their Songs page: progress/{uid}.songFavs, read by teacherFetchStudents through songFavsClean,
    keyed by the song's English title, or a built song's id (songsFavKeyOf in app/explore.js: the student page's own
-   key). Two Songs-list cards of one song show the same count; so does a card that is a link on a Core song's row
-   (coreTile: the Watchtower Strum Pattern, which has no star of its own). Display only: nothing here writes it. */
+   key). Two Songs-list cards of one song show the same count, a built song titled like a song on the list too (the
+   page shows them as one song, under the first one's key: teacherSongsRows); so does a card that is a link on a Core
+   song's row (coreTile: the Watchtower Strum Pattern, which has no star of its own). Display only: nothing here
+   writes it. */
 /* SORT, GENRE AND FIND (Jonathan, 2026-12-10: "songs page should also be sortable better"; 2026-12-13 "sortable by
    genre"): the list sorts by song title (the default), artist, genre (SONG_GENRE_ORDER, then title), difficulty (Easy first, SONG_LEVELS), newest added
    (the "Added" date students see on the Songs page, songAddedOf, or SONG_ADDED_DEFAULT when a song has none), most
@@ -126,7 +128,8 @@ function teacherSongsGenreName(g){
   return names[g] || 'Other';
 }
 /* Every song, one row each (ONE LIST, above): { key, a, lib, also, core, sg, title, artist, name, part, genre, added }
-   (and favSg on a coreTile card: its host song).
+   (and favSg / favA, whose stars the row counts: a row that shares its title with an earlier one, that row's; a
+   coreTile card, its host song's).
    A Play Along card on the Songs list is its own row; the module data's songs and the class cards on Songs join the
    row of the same title, or make their own. */
 function teacherSongsRows(cfg, songs){
@@ -168,6 +171,11 @@ function teacherSongsRows(cfg, songs){
       add({ key, a:main, lib:false, also:false, core, sg, title, artist, name:title, part:'', added:songAddedOf(sg)||SONG_ADDED_DEFAULT });
     });
   }
+  /* A row that shares its title with an earlier row (two Songs-list cards of one song, or a built song titled like a
+     song already on the list) is ONE song on the Songs page, keyed by that earlier row: its module song, else its card
+     (songsFavKeyOf). So it counts that row's stars, not its own id's (review R2-1: a built song so titled was keyed
+     'sb <id>', a key no student's star is stored under). */
+  rows.forEach(r=>{ const lead=byKey.get(r.key); if(lead && lead!==r){ r.favSg=r.favSg||lead.sg; r.favA=lead.a; } });
   rows.forEach(r=>{ r.genre=typeof songGenreFor==='function' ? songGenreFor(r.title, r.sg) : 'other'; r.level=typeof songLevelFor==='function' ? songLevelFor(r.title, r.sg) : ''; });
   /* A card that is a link on a Core song's row on the Songs page (coreTile: the Watchtower Strum Pattern) takes that
      song's genre, and its favorites: it has no star of its own there, so it counts the song's (favSg, FAVORITES). */
@@ -185,7 +193,7 @@ function teacherSongsListHtml(){
     const a=r.a;
     const openers=a ? roster.filter(s=>((s.songOpens||{})[a.id]||0)>0) : [];
     // Favorites: the students who starred this song (FAVORITES, above), by the student page's own key.
-    const favKey=typeof songsFavKeyOf==='function' ? songsFavKeyOf(r.favSg||r.sg, a) : '';
+    const favKey=typeof songsFavKeyOf==='function' ? songsFavKeyOf(r.favSg||r.sg, r.favA||a) : '';
     const favs=favKey ? roster.filter(s=>(s.songFavs||{})[favKey]===true).length : 0;
     return { ...r, favs, off:(r.lib && (hidden[a.id]===true||teacherActivityRetired(a.id,cfg)))?1:0, openers:openers.length,
       opens:openers.reduce((n,s)=>n+s.songOpens[a.id],0),
