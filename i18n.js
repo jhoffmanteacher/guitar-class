@@ -1784,7 +1784,11 @@
     'hub.favAdd':            { en: 'Add to my favorites', es: 'Agregar a mis favoritas' },
     'hub.favRemove':         { en: 'Take off my favorites', es: 'Quitar de mis favoritas' },
     'hub.show.fav':          { en: 'My favorites', es: 'Mis favoritas' },
-    'hub.favNone':           { en: 'You have no favorites yet. Tap the star next to a song to add it here.', es: 'Todavía no tienes favoritas. Toca la estrella junto a una canción para agregarla aquí.' },
+    'hub.favNone':           { en: 'You have no favorites yet. Press All songs, then the star next to a song.', es: 'Todavía no tienes favoritas. Toca Todas las canciones y luego la estrella junto a una canción.' },
+    // The sign-in read of the student's work failed (progressLoadFailed): the stars may be there, only not read, so
+    // not "no favorites" (My favorites with no star on the page, and the strip). No "reload" (save.notSaving).
+    'hub.favNotLoaded':      { en: 'Your favorites have not loaded. Check the internet connection.', es: 'Tus favoritas no se cargaron. Revisa la conexión a internet.' },
+    'hub.favCountNotLoaded': { en: 'Favorites not loaded', es: 'Favoritas sin cargar' },
     'hub.favCountNone':      { en: 'No favorites yet', es: 'Todavía no tienes favoritas' },
     'hub.favCountOne':       { en: '1 favorite', es: '1 favorita' },
     'hub.favCount':          { en: '{n} favorites', es: '{n} favoritas' },

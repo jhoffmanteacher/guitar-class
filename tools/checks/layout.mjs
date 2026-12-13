@@ -903,6 +903,10 @@ function checkLessonTwoCol(sets, ctx) {
      is the same on the Spanish page as on the English one, row by row (rows matched by card id and module entry, not
      by title: a few titles are Spanish there), unique, a key the save accepts (songFavIsKey), and on the English page
      the row's own list key.
+     The keys on the list today are pinned (FAV_KEYS_PINNED, review R1-3): a key that disappears or changes fails,
+     because the stars students stored under it would be counted and shown nowhere (a song added is fine). A built
+     song (an 'sb-' id) is keyed by its id, so a title corrected and published again keeps its key; a title that
+     folds to no key draws no star.
    The Core songs' best card (below) is unchanged. tools/smoke.mjs (songListWalk) presses Find, Show and a Play
    Along in a real browser. */
 /* Each plant runs alone: [title, artist] built songs in this order, the rows added, and the rows of those titles
@@ -916,9 +920,21 @@ const SONG_LIST_PLANTS = {
   '"Bad Moon Rising" by CCR (the module song\'s artist; its coded card ca-78 says Creedence Clearwater Revival)': { list: [['Bad Moon Rising', 'CCR']], add: 1, rows: [' +module: card', 'CCR: P0'] },
 };
 /* 35: main's 26 (genre, difficulty) + 4 (review fixes: title and artist, Luna, Find) + 5 (the one planted case became
-   one case per SONG_LIST_PLANTS entry, 6), 2026-12-13; + 3 (favorites: one key per row in EN and ES, unique, the
-   list key), same day. */
-const SONG_LIST_CASES = 38;
+   one case per SONG_LIST_PLANTS entry, 6), 2026-12-13; + 5 (favorites: one key per row in EN and ES, unique, the
+   list key, the pinned keys, a built song's id key), same day. */
+const SONG_LIST_CASES = 40;
+/* Every star key on the list on 2026-12-13 (58 songs; progress/{uid}.songFavs stores these). Take one out only for a
+   song that left the site, never to make a renamed key pass: keep the old key instead (songsFavKeyOf). */
+const FAV_KEYS_PINNED = ['12 bar blues in e', 'ain t no sunshine', 'all along the watchtower', 'arsenal efectivo', 'back in black',
+  'bad moon rising', 'beat it', 'blackbird', 'blitzkrieg bop', 'boom boom', 'brown eyed girl', 'buffalo soldier', 'cielito lindo',
+  'come as you are', 'crazy train', 'de colores', 'de musica ligera', 'ella', 'ella baila sola', 'esta danada', 'hallelujah',
+  'happy birthday', 'hey jude', 'highway to hell', 'hotel california', 'house of the rising sun', 'i m yours',
+  'i was made for lovin you', 'jingle bells', 'just like heaven', 'knockin on heaven s door', 'la bamba', 'las mananitas',
+  'let it be', 'luna', 'mad world', 'madrecita querida', 'mary had a little lamb', 'no woman no cry', 'oye mi amor', 'perdon mama',
+  'purple haze', 'riptide', 'sailor song', 'seven nation army', 'shallow', 'smells like teen spirit', 'smoke on the water',
+  'stand by me', 'sweet child o mine', 'the cure', 'the simpsons theme', 'three little birds', 'twinkle twinkle',
+  'vuelve a la vida', 'wagon wheel', 'wonderwall', 'zombie'];
+const FAV_KEYS_PINNED_N = 58;
 function checkSongTiles(ctx) {
   head('1es. Songs: one list of every song, one row each, with a Versions column');
   let bad = 0, cases = 0;
@@ -990,6 +1006,18 @@ function checkSongTiles(ctx) {
       const rowsEs = songsAllSongs();
       out.favEs = rowsEs.map(r => [rowId(r), r.favKey, r.key]);
       out.favValid = rows.concat(rowsEs).filter(r => !songFavIsKey(r.favKey)).map(r => r.title);
+      /* A built song published again with its title corrected keeps its key; a title that folds to nothing draws no
+         star (made-up cards, taken off again). */
+      const mkPin = (id, title) => ({ id, view: 'card', library: true, optional: true, title: '"' + title + '" - Gigi — Play along', title_es: '"' + title + '" - Gigi — Toca', card: { track: id, sections: [] }, steps: [] });
+      const keyOfId = id => (songsAllSongs().find(r => r.main && r.main.id === id) || {}).favKey;
+      const acts = window.CLASS_ACTIVITIES;
+      try {
+        acts.push(mkPin('sb-pin00001', 'Sailor Snog')); const k1 = keyOfId('sb-pin00001');
+        acts[acts.length - 1] = mkPin('sb-pin00001', 'Sailer Song'); out.builtKeys = [k1, keyOfId('sb-pin00001')];
+        acts[acts.length - 1] = mkPin('ca-990', '\uc0ac\ub791');
+        const kr = songsAllSongs().find(r => r.main && r.main.id === 'ca-990');
+        out.noKey = kr ? { key: kr.favKey, star: songsFavBtnHtml(kr) } : null;
+      } finally { while (acts.length && /^(sb-pin00001|ca-990)$/.test(acts[acts.length - 1].id)) acts.pop(); }
       out.tallyEs = tally(rowsEs);
       out.levelEs = rowsEs.map(r => r.level).join(',');
       out.es = { watch: songsVersionsHtml(by('all along the watchtower')), sweet: songsVersionsHtml(by('sweet child o mine')) };
@@ -1073,6 +1101,12 @@ function checkSongTiles(ctx) {
   const favNotKey = L.favEn.filter(([, fk, k]) => fk !== k);
   if (favNotKey.length) flag(`${favNotKey.length} English rows whose favorite key is not their list key: ${JSON.stringify(favNotKey.slice(0, 3))}`);
   cases++;
+  const favGone = FAV_KEYS_PINNED.filter(k => !favKeys.includes(k));
+  if (favGone.length || FAV_KEYS_PINNED.length !== FAV_KEYS_PINNED_N) flag(`favorite keys gone from the list (renamed or removed): ${JSON.stringify(favGone)} of ${FAV_KEYS_PINNED.length} pinned (want ${FAV_KEYS_PINNED_N}). Stars students stored under those keys would be orphaned: counted and shown nowhere. Keep each song's key (songsFavKeyOf in app/explore.js)`);
+  cases++;
+  if (!L.builtKeys || L.builtKeys[0] !== 'sb pin00001' || L.builtKeys[1] !== L.builtKeys[0] || !L.noKey || L.noKey.key !== '' || L.noKey.star !== '')
+    flag(`a built song's star key must be its id, kept when its title is corrected (got ${JSON.stringify(L.builtKeys)}), and a title that folds to no key must draw no star (got ${JSON.stringify(L.noKey)})`);
+  cases++;
   if (L.bad.length || L.handlers.length < 100) flag(`${L.bad.length} of ${L.handlers.length} inline handlers on the list do not compile: ${JSON.stringify(L.bad.slice(0, 3))}`);
   /* CORE TILES OPEN THE BEST CARD (Jonathan, 2026-12-08): the REAL songsPlayAlongCard(slug) with nothing assigned or
      dated gives each Core song's power-chord whole-song card (pinned; Let It Be its library card), and caIsPlayAlongOnly() lets it open; Hidden
@@ -1105,7 +1139,7 @@ function checkSongTiles(ctx) {
     if (r.hid2 !== null) flag(`ca-31 and ca-25 Hidden: the tile must find no card, got ${r.hid2}`);
   } catch (e) { flag('the Core best-card run threw — ' + e.message); }
   if (cases !== SONG_LIST_CASES) flag(`ran ${cases} cases, pinned ${SONG_LIST_CASES}`);
-  if (!bad) ok(`1es: the song list run for real: ${L.n} songs, one row each (${L.module.length} from the module data, ${L.lib.length} Songs-list songs, ${L.libCards.length} of ${L.libCards.length} Songs-list cards on a row by id, merged by title and artist; the Student choice line left off; ${Object.keys(SONG_LIST_PLANTS).length} plants of same-title built songs, each alone, kept apart or merged as pinned); La Bamba, Let It Be, Sweet Child, Just Like Heaven, Watchtower, Madrecita and a video-only song read right in the Versions column (tags inside the card, links outside it, never a view), in Spanish too; ${L.handlers.length} inline handlers compile; ${L.favEn.length} of ${L.favEn.length} rows keep one favorite key in English and Spanish (${esKeyDiff} with another list key in Spanish), unique, the English list key; with nothing assigned the 6 Core songs open their best card (the power-chord cards ca-29..ca-33, openable before release, and Let It Be's ca-62; Hidden falls back a layer, a one-layer link still waits)`);
+  if (!bad) ok(`1es: the song list run for real: ${L.n} songs, one row each (${L.module.length} from the module data, ${L.lib.length} Songs-list songs, ${L.libCards.length} of ${L.libCards.length} Songs-list cards on a row by id, merged by title and artist; the Student choice line left off; ${Object.keys(SONG_LIST_PLANTS).length} plants of same-title built songs, each alone, kept apart or merged as pinned); La Bamba, Let It Be, Sweet Child, Just Like Heaven, Watchtower, Madrecita and a video-only song read right in the Versions column (tags inside the card, links outside it, never a view), in Spanish too; ${L.handlers.length} inline handlers compile; ${L.favEn.length} of ${L.favEn.length} rows keep one favorite key in English and Spanish (${esKeyDiff} with another list key in Spanish), unique, the English list key, ${FAV_KEYS_PINNED.length - favGone.length} of ${FAV_KEYS_PINNED_N} pinned keys still there, a built song keyed by its id, no star for no key; with nothing assigned the 6 Core songs open their best card (the power-chord cards ca-29..ca-33, openable before release, and Let It Be's ca-62; Hidden falls back a layer, a one-layer link still waits)`);
 }
 
 export { checkSiteFill, checkNoClickMidSeek, checkJourneySaveRetry, checkManageLayout, checkGamesGroups,
