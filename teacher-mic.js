@@ -84,9 +84,9 @@ async function renderTeacherMic(){
     </div>
     <div class="tg-note">
       Stop after <input type="number" id="t-mic-max" min="1" max="500" value="${max}" style="width:5em"> takes
-      <button class="tg-seg-btn" onclick="teacherSetMicSampling(${on})">Save</button>
+      <button class="tg-seg-btn t-btn" onclick="teacherSetMicSampling(${on})">Save</button>
       · Collected so far: <b>${count}</b>
-      <button class="tg-seg-btn" onclick="teacherResetMicCount()">Reset counter</button>
+      <button class="tg-seg-btn t-btn" onclick="teacherResetMicCount()">Reset counter</button>
     </div>
     <div class="tg-note">When this is on, each student is asked once per device before a Listening Coach check, a Note Runner round, a Power Chord Switch game, Note Hunt, Riff Runner's Wait Mode or Pentatonic Simon Guitar Hero. Only students who say “Yes, save it” are recorded, with a red label on screen while it records. Each student keeps one take per game; a newer take replaces it. Students load the setting when they open the site.</div>`;
   if(readErr){ box.innerHTML = ctl + `<div class="t-loading">${escHtml(readErr)}</div>`; return; }
@@ -109,9 +109,9 @@ async function renderTeacherMic(){
     return `<tr><td>${teacherMicLabel(i)}</td><td class="nc" title="${escAttr(who || d.uid || '')}">${escHtml(who || (d.uid || '').slice(0,8))}</td>`+
       `<td>${escHtml(d.period || '')}</td><td>${escHtml(game)}</td><td>${escHtml(String(d.bpm || ''))}</td>`+
       `<td>${escHtml(String(d.durationSec || ''))} s</td><td>${right} / ${exp.length}</td><td>${escHtml(when)}</td>`+
-      `<td><button class="tg-seg-btn" onclick="teacherMicDownloadWav(${i})">Download WAV</button> `+
-      `<button class="tg-seg-btn" onclick="teacherMicDownloadJson(${i})">Download data</button> `+
-      `<button class="tg-seg-btn" onclick="teacherMicDelete(${i})">Delete</button></td></tr>`;
+      `<td><button class="tg-seg-btn t-btn" onclick="teacherMicDownloadWav(${i})">Download WAV</button> `+
+      `<button class="tg-seg-btn t-btn" onclick="teacherMicDownloadJson(${i})">Download data</button> `+
+      `<button class="tg-seg-btn t-btn" onclick="teacherMicDelete(${i})">Delete</button></td></tr>`;
   }).join('');
   box.innerHTML = ctl + `<div class="tg-note" style="margin:12px 0 16px"><button class="tp-btn primary" id="t-mic-dl-every" style="flex:none;padding:8px 16px;margin-right:10px" onclick="teacherMicDownloadEverything()">Download everything (${takes.length})</button>
       One click: measures every recording, then saves ONE .zip with each recording's WAV and data plus the results. <b>No names go in the zip:</b> the files are T01, T02… in the order of this table. Nothing is changed or deleted. Then, on the Mac: <code>node tools/mic-sim/takes-in.mjs</code></div>

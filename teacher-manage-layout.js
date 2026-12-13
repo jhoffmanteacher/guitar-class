@@ -129,12 +129,14 @@ function teacherManageBind(){
    (teacher-accounts.js). */
 function teacherManagePaintSide(){
   if(typeof document === 'undefined' || !document.querySelectorAll) return;
+  if(typeof teacherPaintPageTitle === 'function') teacherPaintPageTitle();
   document.querySelectorAll('#t-side [data-manage-section]').forEach(b => {
     const k = b.dataset.manageSection, on = teacherView === 'manage' && k === teacherManageSection;
     b.classList.toggle('on', on);
     if(on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     if(k !== 'backup') return;
     const due = typeof teacherBackupLastLine === 'function' && !!teacherBackupLastLine().due;
+    if(typeof teacherSetNeedsYou === 'function') teacherSetNeedsYou('backup', due);   // the "Needs you" line (teacher-accounts.js)
     let d = b.querySelector('.t-side-due');
     if(due && !d){ d = document.createElement('span'); d.className = 't-side-due'; d.textContent = 'due'; b.appendChild(d); }
     if(!due && d) d.remove();

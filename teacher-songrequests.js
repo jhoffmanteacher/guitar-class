@@ -9,11 +9,11 @@
    with "N students asked", the link, and one row per request (when, student,
    period, the two answers, the reason, the title they typed, its state,
    Delete). The block's buttons set the state of every request in it:
-   "Adding it", "Not this one", "Back to Asked", and "Note" (a short line the
+   "Adding it", "Not this one", "Back to Waiting", and "Note" (a short line the
    student sees under the state). "Make the song" opens the Song builder's New
    song page with the block's title filled in (teacher-quicksong.js; it
    writes nothing here). Filter: Waiting (blocks with a request still
-   "asked") or All. "Copy download commands" copies one yt-dlp line per
+   "asked") or All. "Copy for Terminal" copies one yt-dlp line per
    waiting video for Terminal (the section "Download commands" below).
 
    WRITES. Field-level updates only (state, note), in one batch per click; the
@@ -154,16 +154,16 @@ function teacherSrGroupHtml(g){
     + `<div class="tsr-head"><div class="tsr-title">${link ? `<a href="${escAttr(link)}" target="_blank" rel="noopener noreferrer">${escHtml(name)}</a>` : escHtml(name)}`
     + ` <span class="tsr-count">${n === 1 ? '1 student asked' : `${n} students asked`}</span></div>`
     + `<div class="tsr-state">${escHtml(stateLine)}</div>`
-    + `<div class="tsr-actions">${btn('adding', 'Adding it')}${btn('declined', 'Not this one')}${btn('asked', 'Back to Asked')}${btn('note', n === 1 ? 'Note to the student' : 'Note to the students')}${btn('quick', 'Make the song')}</div></div>`
+    + `<div class="tsr-actions">${btn('adding', 'Adding it')}${btn('declined', 'Not this one')}${btn('asked', 'Back to Waiting')}${btn('note', n === 1 ? 'Note to the student' : 'Note to the students')}${btn('quick', 'Make the song')}</div></div>`
     + `<div class="t-grid-wrap"><table><thead><tr><th>When</th><th class="nc">Student</th><th>Period</th><th>Lyrics OK?</th><th>Subject OK?</th><th>Why they still want it</th><th>Title they typed</th><th>State</th><th></th></tr></thead>`
     + `<tbody>${g.rows.map(teacherSrRowHtml).join('')}</tbody></table></div></div>`;
 }
 /* ── Download commands (2026-11-15) ──
-   "Copy download commands" puts one yt-dlp line per distinct video still
+   "Copy for Terminal" puts one yt-dlp line per distinct video still
    waiting (a block with a request in state 'asked', the Waiting filter's
    rule) on the clipboard, after one line that makes and enters a folder; the
    teacher pastes them into Terminal to get the mp3s for building Play Along
-   songs. "Save as .txt" gives the same text as a file. These lines are run by
+   songs. "Save as a file" gives the same text as a file. These lines are run by
    a shell, so the ONLY value in them is a video id that matches
    TEACHER_SR_ID_RE, checked again where the line is built: nothing a student
    typed (title, reason, name), not even in a comment. A waiting request with
@@ -195,8 +195,8 @@ function teacherSrDownloadHtml(docs){
   /* The block buttons' pill border (styles.css .tsr-actions), inline: styles.css is the students' too. */
   const pill = ' style="border:1px solid var(--border2);border-radius:16px;margin-right:6px"';
   const btn = p.songs
-    ? `<button type="button" class="tg-seg-btn" data-tsr-act="copycmds"${pill}>Copy download commands (${teacherSrPlural(p.songs, 'song', 'songs')})</button>`
-      + `<button type="button" class="tg-seg-btn" data-tsr-act="savecmds"${pill}>Save as .txt</button>`
+    ? `<button type="button" class="tg-seg-btn" data-tsr-act="copycmds"${pill}>Copy for Terminal: download ${teacherSrPlural(p.songs, 'mp3', 'mp3s')}</button>`
+      + `<button type="button" class="tg-seg-btn" data-tsr-act="savecmds"${pill}>Save as a file</button>`
     : `<button type="button" class="tg-seg-btn" data-tsr-act="copycmds"${pill} disabled>No waiting songs to download</button>`;
   const bad = p.noVideo ? ` <span class="tsr-count">${teacherSrPlural(p.noVideo, 'waiting request has', 'waiting requests have')} no valid video and ${p.noVideo === 1 ? 'is' : 'are'} left out.</span>` : '';
   return `<div class="tg-note">${btn}${bad}</div>`;
@@ -402,6 +402,7 @@ function teacherPaintSongRequestsBadge(n){
   const btn = document.querySelector('#t-side [data-view="songrequests"]');
   if(!btn) return;
   let b = btn.querySelector('.t-reports-badge');
+  if(typeof teacherSetNeedsYou === 'function') teacherSetNeedsYou('songrequests', !n ? '' : n >= TEACHER_SR_BADGE_MAX ? `${TEACHER_SR_BADGE_MAX - 1}+` : String(n));   // the "Needs you" line (teacher-accounts.js)
   if(!n){
     if(b) b.remove();
     btn.removeAttribute('aria-label');

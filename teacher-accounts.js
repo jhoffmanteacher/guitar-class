@@ -412,16 +412,49 @@ function teacherPaintAccessBadge(n){
       btn.setAttribute('aria-label', `Accounts, ${label} asking to join`);
     }
   }
+  teacherSetNeedsYou('accounts', n ? label : '');
+}
+/* "Needs you" (2026-12-13, the console review): ONE line above every page with each thing that is waiting, so an alert
+   never sits only on a sidebar badge below the bottom of a Chromebook screen. Each item is a button that opens its
+   page. The counts are the ones the badges already read (teacherPaintAccessBadge above, teacherPaintReportsBadge in
+   teacher-core.js, teacherPaintSongRequestsBadge in teacher-songrequests.js) and Backup's "due"
+   (teacherManagePaintSide, teacher-manage-layout.js). Nothing waiting: no line. The element keeps the id the
+   accounts-only line had (t-access-alert) and the Accounts button keeps data-access-open, so the tools that walk it
+   still find it. */
+const teacherNeedsYou = { songrequests: '', reports: '', accounts: '', backup: false };
+function teacherSetNeedsYou(k, v){
+  if(teacherNeedsYou[k] === v) return;
+  teacherNeedsYou[k] = v;
+  teacherPaintNeedsYou();
+}
+function teacherNeedsYouItems(){
+  const w = teacherNeedsYou, items = [];
+  const one = v => v === '1';
+  if(w.songrequests) items.push(['songrequests', `${w.songrequests} song request${one(w.songrequests) ? '' : 's'} waiting`]);
+  if(w.reports) items.push(['reports', `${w.reports} new problem report${one(w.reports) ? '' : 's'}`]);
+  if(w.accounts) items.push(['accounts', `${w.accounts} account${one(w.accounts) ? ' is' : 's are'} asking to join`]);
+  if(w.backup) items.push(['backup', 'Backup is due']);
+  return items;
+}
+function teacherPaintNeedsYou(){
+  if(typeof document === 'undefined' || !document.getElementById) return;
+  const items = teacherNeedsYouItems();
   let line = document.getElementById('t-access-alert');
   const summ = document.getElementById('t-summary');
-  if(!n){ if(line) line.remove(); return; }
+  if(!items.length){ if(line) line.remove(); return; }
   if(!line && summ && summ.parentNode){
     line = document.createElement('div');
     line.id = 't-access-alert';
-    line.className = 'tg-note';
+    line.className = 'tg-note t-needs-you';
     line.setAttribute('role', 'status');
     summ.parentNode.insertBefore(line, summ);
-    line.addEventListener('click', e => { if(e.target && e.target.closest && e.target.closest('[data-access-open]')) teacherManageOpen('accounts'); });
+    line.addEventListener('click', e => {
+      const b = e.target && e.target.closest ? e.target.closest('[data-needs-open]') : null;
+      if(!b) return;
+      if(b.closest('[data-access-open]')) teacherManageOpen('accounts');
+      else if(b.dataset.needsOpen === 'backup') teacherManageOpen('backup');
+      else setTeacherView(b.dataset.needsOpen);
+    });
   }
-  if(line) line.innerHTML = `<strong>${escHtml(label)} account${n === 1 ? ' is' : 's are'} asking to join.</strong> <button class="tg-seg-btn" data-access-open>Open Manage</button>`;
+  if(line) line.innerHTML = `<strong>Needs you:</strong> ` + items.map(([k, t]) => `<button type="button" class="tg-seg-btn t-needs-btn" data-needs-open="${k}"${k === 'accounts' ? ' data-access-open' : ''}>${escHtml(t)}</button>`).join('');
 }

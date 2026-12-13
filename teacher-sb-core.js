@@ -69,7 +69,7 @@
    before its next step. A hidden tab stops the sounds. The console is English only. */
 const SB_MAX_SEC = 360;                 // 6:00
 const SB_MAX_SRC_BYTES = 60000000;      // an mp3 this big is not a 6-minute song
-const SB_STEPS = ['Upload', 'Volume', 'Beat', 'Chart', 'Level', 'Preview', 'Publish'];
+const SB_STEPS = ['Upload', 'Volume', 'Beat', 'Chart', 'Chords & parts', 'Preview', 'Publish'];
 const SB_BUILT_STEPS = 7;               // every step
 const SB_CURE = 'audio/olivia-rodrigo-the-cure-backing-Am-144bpm-440hz-full.mp3';
 const SB_TOLD_MAX = 3;                  // songs a re-read's line names one by one (teacherSbLoad); more are counted
@@ -282,7 +282,7 @@ function sbListHtml(){
         + (sbPitchBlocked(d) ? '<span class="ta-tag ta-tag-warn">Pitch: send to Claude</span>' : '')
         + (d && d.beat && sbBeatTooMuch(d.beat.pinsNeeded) ? '<span class="ta-tag ta-tag-warn">Beat: send to Claude</span>' : '')
         + (d.beat && d.beat.driftOff > 0 ? '<span class="ta-tag ta-tag-warn">Check the beat</span>' : '');
-      sub = `Step ${step} of 7 · ${SB_STEPS[step - 1]} · ${escHtml(sbWhen(d.savedAt))}`;
+      sub = `Step ${step} of 7 · ${escHtml(SB_STEPS[step - 1])} · ${escHtml(sbWhen(d.savedAt))}`;
     }
     return `<button type="button" class="ta-row${r.id === sbSel ? ' is-sel' : ''}" data-sb-pick="${escAttr(r.id)}"${off}><div class="ta-row-main"><div class="ta-row-top">${tags}</div>`
       + `<div class="ta-row-title">${escHtml(r.title || 'Untitled')}${r.artist ? ` <span class="sb-li-artist">· ${escHtml(r.artist)}</span>` : ''}</div><div class="ta-row-done">${sub}</div></div></button>`;
@@ -331,7 +331,7 @@ function sbStartHtml(){
     <li><span><b>Practice card, for a class song.</b> Turn it on: the page works out the beat, the bars, the parts and Full and Power chords by itself, and asks you only what it cannot tell.</span></li>
     <li><span><b>Publish.</b> Students get the chord sheet with the recording, or the practice card.</span></li></ol>
     <div class="sb-row"><button type="button" class="sb-btn primary big" data-sb-act="quick-new"${sbBusy ? ' disabled' : ''}>+ New song</button></div>
-    <p class="sb-note sb-quicknote"><button type="button" class="sb-linkbtn" data-sb-act="new"${sbBusy ? ' disabled' : ''}>Build by hand (7 steps)</button>: upload, volume, beat, chart, level, preview and publish, each checked by you, for a beat set by hand.</p></div>`;
+    <p class="sb-note sb-quicknote"><button type="button" class="sb-linkbtn" data-sb-act="new"${sbBusy ? ' disabled' : ''}>Build by hand (7 steps)</button>: upload, volume, beat, chart, chords &amp; parts, preview and publish, each checked by you, for a beat set by hand.</p></div>`;
 }
 /* The step bar: steps 2 and 3 open once the one before is done; the Chart step opens as soon as the draft exists
    (so the chart can be worked on while other things are); Level once a chart is read; Preview and
@@ -358,7 +358,7 @@ function sbStepsHtml(d){
     const warn = (k === 2 && sbPitchBlocked(d)) || (k === 3 && d && d.beat && d.beat.driftOff > 0) || (k === 4 && sbHasChart(d) && sbChartOpen(d, sbChartReadOf(d)).n > 0);
     const cls = (done ? ' done' : '') + (k === sbStepOn ? ' on' : '') + (warn ? ' warn' : '');
     const why = !built ? ' title="Not built yet: it comes in a later update"' : !ready ? ' title="Finish the step before it first"' : '';
-    return `<button type="button" class="sb-step${cls}" role="tab" aria-selected="${k === sbStepOn}" data-sb-step="${k}"${ready && built && !sbBusy ? '' : ' disabled'}${why}><span class="sb-n">${warn ? '!' : done && k !== sbStepOn ? '✓' : k}</span>${s}</button>`;
+    return `<button type="button" class="sb-step${cls}" role="tab" aria-selected="${k === sbStepOn}" data-sb-step="${k}"${ready && built && !sbBusy ? '' : ' disabled'}${why}><span class="sb-n">${warn ? '!' : done && k !== sbStepOn ? '✓' : k}</span>${escHtml(s)}</button>`;
   }).join('') + `</div>`;
 }
 function sbNavHtml(d){
@@ -366,9 +366,9 @@ function sbNavHtml(d){
   if(sbStepOn === 1) return `<button type="button" class="sb-btn primary" data-sb-act="next1"${off}>Next: Volume →</button>`;
   if(sbStepOn === 2) return `<button type="button" class="sb-btn" data-sb-step="1"${off}>← Upload</button><button type="button" class="sb-btn primary" data-sb-step="3"${off || !sbStepReady(d, 3) ? ' disabled' : ''}>Next: Beat →</button>`;
   if(sbStepOn === 3) return `<button type="button" class="sb-btn" data-sb-step="2"${off}>← Volume</button><button type="button" class="sb-btn primary" data-sb-step="4"${off}>Next: Chart →</button>`;
-  if(sbStepOn === 4) return `<button type="button" class="sb-btn" data-sb-step="3"${off || !sbStepReady(d, 3) ? ' disabled' : ''}>← Beat</button><button type="button" class="sb-btn primary" data-sb-step="5"${off || !sbStepReady(d, 5) ? ' disabled' : ''}>Next: Level →</button>`;
+  if(sbStepOn === 4) return `<button type="button" class="sb-btn" data-sb-step="3"${off || !sbStepReady(d, 3) ? ' disabled' : ''}>← Beat</button><button type="button" class="sb-btn primary" data-sb-step="5"${off || !sbStepReady(d, 5) ? ' disabled' : ''}>Next: Chords &amp; parts →</button>`;
   if(sbStepOn === 5) return `<button type="button" class="sb-btn" data-sb-step="4"${off}>← Chart</button><button type="button" class="sb-btn primary" data-sb-step="6"${off || !sbStepReady(d, 6) ? ' disabled' : ''}${sbStepReady(d, 6) ? '' : ' title="The song does not pass the checks yet: the box below says why"'}>Next: Preview →</button>`;
-  if(sbStepOn === 6) return `<button type="button" class="sb-btn" data-sb-step="5"${off}>← Level</button>${sbPublishBtnHtml(d)}`;   // Publish from Preview
+  if(sbStepOn === 6) return `<button type="button" class="sb-btn" data-sb-step="5"${off}>← Chords &amp; parts</button>${sbPublishBtnHtml(d)}`;   // Publish from Preview
   return `<button type="button" class="sb-btn" data-sb-step="6"${off || !sbStepReady(d, 6) ? ' disabled' : ''}>← Preview</button>${sbPublishBtnHtml(d)}`;
 }
 const SB_LOCK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';

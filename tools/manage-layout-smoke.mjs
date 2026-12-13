@@ -170,7 +170,7 @@ async function main(){
         const h = el => el ? Math.round(el.getBoundingClientRect().height) : 0;
         const between = (a, b) => (a && b) ? Math.round(b.getBoundingClientRect().bottom - a.getBoundingClientRect().top) : 0;
         const bk = document.getElementById('t-backup');
-        const stuLbl = [...document.querySelectorAll('.tg-class-lbl')].find(x => /Student access/.test(x.textContent));
+        const stuLbl = [...document.querySelectorAll('.tg-class-lbl')].find(x => /^Sort$/.test(x.textContent.trim()));   // the roster's first row since 2026-12-13 (its "Student access" heading box went)
         const stuFirst = stuLbl && stuLbl.parentElement, table = document.querySelector('[data-tview="manage"]');
         const note = table && table.previousElementSibling;
         const r = {

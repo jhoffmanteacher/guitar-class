@@ -1411,8 +1411,14 @@ body.rail-collapsed .rail-tools .tool-popup{
 .t-topbar-tools{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-8) var(--sp-10)}
 .t-refresh-bar{display:inline-flex;align-items:center;flex-wrap:wrap;gap:var(--sp-8);font-size:var(--fs-13);color:var(--text2)}
 .t-title{font-size:var(--fs-18);font-weight:500;margin-bottom:var(--sp-2);font-family:var(--font-display)}
-.t-sub{font-size:var(--fs-13);color:var(--text2)}
 .tg-seg-btn.t-studentview-btn{border:1px solid var(--border2);border-radius:16px}
+/* An action that stands on its own looks like a button, not grey text (2026-12-13, the console review); a .tg-seg-btn
+   inside a .tg-seg pill group keeps its pill look. The "Needs you" line's items (teacher-accounts.js) too. */
+#t-backup-btn,.ta-set-btns>.tg-seg-btn,.tg-seg-btn.t-btn,.t-needs-you .t-needs-btn,
+#t-grid-container .tg-seg-btn[data-tsr-act="refresh"],#t-grid-container .tg-seg-btn[data-access-allow-cas],
+#t-grid-container .tg-seg-btn[data-clear-all-blockers],#t-grid-container .tg-seg-btn[data-set-activity-clear],
+#t-grid-container .tg-seg-btn[data-lqg-remove]{border:1px solid var(--border2);border-radius:16px}
+.t-needs-you{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-6) var(--sp-8);margin-bottom:var(--sp-12)}
 @media(max-width:900px){
   .t-shell{grid-template-columns:minmax(0,1fr)}
   .t-side{position:static;height:auto;display:flex;gap:var(--sp-4);overflow-x:auto;overflow-y:hidden;padding:var(--sp-8) var(--sp-10);border-right:0;border-bottom:1px solid var(--border)}
@@ -1444,6 +1450,9 @@ body.rail-collapsed .rail-tools .tool-popup{
 .tg-class{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-16);flex-wrap:wrap;padding:var(--sp-14) var(--sp-16);border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);margin-bottom:var(--sp-8)}
 .tg-class-lbl{font-weight:600;font-size:var(--fs-15)}
 .tg-note{font-size:var(--fs-13);color:var(--text2);line-height:1.5;margin:0 var(--sp-2) var(--sp-16)}
+/* A long explanation folded to one line (Manage → Student access, 2026-12-13, the console review). */
+.tg-note.tg-fold>summary{cursor:pointer;font-weight:600;color:var(--text)}
+.tg-note.tg-fold[open]>summary{margin-bottom:var(--sp-6)}
 /* Manage → Song files: the drop zone for many .mp3 files (teacher-songfiles.js, W21) */
 /* Manage → Song files and Built songs: their action buttons look like buttons (Jonathan, 2026-11-17: they read as plain text beside the usage line). Same outline as the Students rows' (.tsr-actions). */
 #t-songfiles-block .tg-seg-btn,#t-builtsongs-block .tg-seg-btn{border:1px solid var(--border2);border-radius:16px}
@@ -1921,7 +1930,9 @@ body.rail-collapsed .rail-tools .tool-popup{
 .t-grid-wrap tbody tr:last-child{border-bottom:none}
 .t-grid-wrap tbody tr:hover td{background:var(--bg2)}
 .t-grid-wrap td{padding:var(--sp-8);text-align:center;vertical-align:middle}
-.t-grid-wrap td.nc{text-align:left;font-size:var(--fs-15);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+.t-grid-wrap td.nc{text-align:left;font-size:var(--fs-15);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+/* A skill sentence or an activity title in the first column wraps instead of being cut (2026-12-13, the console review). */
+.t-grid-wrap td.nc.nc-wrap{white-space:normal;overflow:visible;max-width:560px;min-width:360px}
 .t-act-title-edit{width:100%;box-sizing:border-box;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--purple-accent);border-radius:5px;padding:5px 7px}
 .t-act-title-lbl{display:block;font-size:var(--fs-12);font-weight:400;color:var(--text3);margin:var(--sp-6) 0 var(--sp-2)}
 .t-act-title-hint{display:block;font-size:var(--fs-12);font-weight:400;color:var(--text3);margin-top:5px}
@@ -2298,7 +2309,7 @@ body.rail-collapsed .rail-tools .tool-popup{
    like Open Chords (24 skills) visibly takes more of the bar than String
    Changing (4). --namecol/--rightcol/--gap are scoped to .stu-chart so the
    roster rows, the axis header, and the tick overlay all line up in one grid. */
-.stu-chart{--namecol:140px;--rightcol:110px;--gap:12px;position:relative;margin-bottom:var(--sp-4)}
+.stu-chart{--namecol:260px;--rightcol:110px;--gap:12px;position:relative;margin-bottom:var(--sp-4)}
 .stu-axis{display:grid;grid-template-columns:var(--namecol) 1fr var(--rightcol);column-gap:var(--gap);align-items:end;height:16px;margin-bottom:var(--sp-2)}
 .stu-axis-track{position:relative;height:100%}
 .stu-axis-num{position:absolute;bottom:0;transform:translateX(-50%);font-size:var(--fs-11);color:var(--text2);white-space:nowrap;line-height:1}

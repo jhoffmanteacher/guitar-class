@@ -70,13 +70,9 @@ function renderTeacherManage(){
           <button class="tg-seg-btn" data-open-all-through>Open for all</button>
         </div>
       </div>`;
+    /* 2026-12-13 (the console review): the page title already names the page, so the heading box went and Show
+       archived joined the Sort row; the long explanation folds into one line, so the first student is on screen. */
     const head=`
-      <div class="tg-class">
-        <div class="tg-class-lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.15em"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg> Student access</div>
-        <div class="tg-seg">
-          <button class="tg-seg-btn ${teacherShowArchived?'on':''}" data-toggle-archived>${teacherShowArchived?'Hiding nothing':'Show archived'}${archCount?` (${archCount})`:''}</button>
-        </div>
-      </div>
       <div class="tg-class">
         <div class="tg-class-lbl">Sort</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -88,9 +84,12 @@ function renderTeacherManage(){
           <button class="tg-seg-btn ${teacherManageNameBy==='first'?'on':''}" data-manage-sort="name" data-value="first">First name</button>
           <button class="tg-seg-btn ${teacherManageNameBy==='last'?'on':''}" data-manage-sort="name" data-value="last">Last name</button>
         </div>
+        <div class="tg-seg">
+          <button class="tg-seg-btn ${teacherShowArchived?'on':''}" data-toggle-archived>${teacherShowArchived?'Hiding nothing':'Show archived'}${archCount?` (${archCount})`:''}</button>
+        </div>
         </div>
       </div>${openAll}
-      <div class="tg-note"><strong>Paused</strong> students can sign in but see a "your access is paused" message instead of the site — use it for a temporary hold, then un-pause. <strong>Archived</strong> students are hidden from every dashboard view; their work is kept and comes back if you restore them. Pausing takes effect the next time that student loads the site. <strong>Period</strong> is whatever the student picked when they first signed in — set 4, 7, or CAS here to correct a wrong tap, or Auto to go back to their own answer. <strong>Open through</strong> lets one student skip ahead: every module up to the one you pick opens (all sets in the modules before it, Set 1 of the one you pick), without marking anything done. Auto removes it. Modules they've already worked in stay open either way.${CLASS_OPEN_THROUGH>1?` <strong>Class-wide:</strong> every student is already open through Module ${CLASS_OPEN_THROUGH} and starts there (CLASS_OPEN_THROUGH in config-main.js), so Auto means Module ${CLASS_OPEN_THROUGH}.`:''} This list always shows everyone, whatever the period filter above is set to.</div>`;
+      <details class="tg-note tg-fold"><summary>What Paused, Archived, Period and Open through do</summary><strong>Paused</strong> students can sign in but see a "your access is paused" message instead of the site — use it for a temporary hold, then un-pause. <strong>Archived</strong> students are hidden from every dashboard view; their work is kept and comes back if you restore them. Pausing takes effect the next time that student loads the site. <strong>Period</strong> is whatever the student picked when they first signed in — set 4, 7, or CAS here to correct a wrong tap, or Auto to go back to their own answer. <strong>Open through</strong> lets one student skip ahead: every module up to the one you pick opens (all sets in the modules before it, Set 1 of the one you pick), without marking anything done. Auto removes it. Modules they've already worked in stay open either way.${CLASS_OPEN_THROUGH>1?` <strong>Class-wide:</strong> every student is already open through Module ${CLASS_OPEN_THROUGH} and starts there, so Auto means Module ${CLASS_OPEN_THROUGH}.`:''} This list always shows everyone, whatever the period filter above is set to.</details>`;
     if(allStudentsRaw.length===0){ box.innerHTML=teacherManageLayoutHtml(panes, head+`<div class="t-loading">${rosterMissing?teacherRosterMissingLine():'No students yet — they’ll appear here once they sign in.'}</div>`); teacherAccessMount(); teacherSongFilesMount(); teacherBuiltSongsMount(); teacherSheetsMount(); return; }
     const nameOf=s=>(s.name||s.email||s.uid);
     const byLast=teacherManageNameBy==='last';
@@ -164,7 +163,7 @@ function renderTeacherManage(){
       ? `<div class="tg-note">${pausedCount} paused · ${archCount} archived</div>` : '';
     const keepY=box.querySelector('[data-tview="manage"]') ? window.scrollY : null;
     box.innerHTML=teacherManageLayoutHtml(panes, head+
-      `<div class="tg-grid-wrap" data-tview="manage"><table class="tg-table"><thead><tr><th>Student</th><th>Period</th><th>Open through</th><th>Access</th><th>Roster</th><th>Right now</th><th><span class="sr-only">More</span></th></tr></thead><tbody>${rows}</tbody></table></div>`+summary);
+      `<div class="tg-grid-wrap" data-tview="manage"><table class="tg-table"><thead><tr><th>Student</th><th>Period</th><th>Open through</th><th>Access</th><th>Roster</th><th>Status</th><th><span class="sr-only">More</span></th></tr></thead><tbody>${rows}</tbody></table></div>`+summary);
     teacherAccessMount(); teacherSongFilesMount(); teacherBuiltSongsMount(); teacherSheetsMount();
     if(keepY!==null) window.scrollTo({top:keepY});
   });

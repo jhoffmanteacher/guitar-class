@@ -950,6 +950,7 @@ function teacherPaintRosterNote(){
 const TEACHER_REFRESH_MS=60000;
 const TEACHER_AUTO_REFRESH_VIEWS=['activities','students','skills','responses','trouble'];
 // Views where student progress isn't on screen at all — no Refresh bar.
+const TEACHER_NO_PERIOD_VIEWS=['songbuilder','manage','mic','errors','reports'];   // pages that never read the period filter: applyTeacherViewChrome hides it there
 const TEACHER_NO_REFRESH_BAR_VIEWS=['livequiz','mic','reports','tsongs','minutes','errors','songrequests','songbuilder'];   // minutes, errors, songrequests: their own Refresh (renderTeacherMinutes, renderTeacherErrors, renderTeacherSongRequests); songbuilder reads its drafts itself
 let teacherStudentsAt=0;          // when the roster on screen was read (ms); 0 = not yet
 let teacherRefreshing=false;      // a read is out — no overlapping fetches
@@ -1157,6 +1158,7 @@ function teacherPaintReportsBadge(n){
   const btn=document.querySelector('#t-side [data-view="reports"]');
   if(!btn) return;
   let b=btn.querySelector('.t-reports-badge');
+  if(typeof teacherSetNeedsYou==='function') teacherSetNeedsYou('reports', !n ? '' : n>=TEACHER_REPORTS_BADGE_MAX ? `${TEACHER_REPORTS_BADGE_MAX-1}+` : String(n));   // the "Needs you" line (teacher-accounts.js)
   if(!n){
     if(b) b.remove();
     btn.removeAttribute('aria-label');
@@ -1499,14 +1501,36 @@ function applyTeacherViewChrome(v){
     if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
   });
   const legend=document.getElementById('t-legend'); if(legend) legend.style.display = v==='skills' ? '' : 'none';
-  // Only the skills grid is per-set: every other view hides the set tabs
-  // and the skill summary.
+  // Only the skills grid and Responses are per-set: every other view hides the
+  // set tabs (Responses got them 2026-12-13, the console review: it had no way
+  // to pick a set), and only the skills grid shows the skill summary.
   const classWide = v!=='skills';
-  const tabs=document.getElementById('t-week-tabs'); if(tabs) tabs.style.display = classWide ? 'none' : '';
+  const tabs=document.getElementById('t-week-tabs'); if(tabs) tabs.style.display = (classWide && v!=='responses') ? 'none' : '';
   const summ=document.getElementById('t-summary'); if(summ) summ.style.display = classWide ? 'none' : '';
+  // The All / P4 / P7 / CAS filter only where it changes what is shown (2026-12-13, the console review). The
+  // filter keeps its value on the pages that hide it.
+  const pf=document.getElementById('t-period-filter'); if(pf) pf.style.display = TEACHER_NO_PERIOD_VIEWS.includes(v) ? 'none' : '';
   // Which tree row is lit depends on the view.
   teacherPaintSideTree();
   if(typeof teacherManagePaintSide==='function') teacherManagePaintSide();
+  teacherPaintPageTitle();
+}
+/* The page title names the page that is open (2026-12-13, the console review: every page used to say "Class
+   progress"). The label comes from the sidebar item, so the two always agree; on Manage, the section's tab label
+   (teacherManagePaintSide calls this again when the section changes). */
+function teacherPageTitle(v){
+  if(v==='manage' && typeof TEACHER_MANAGE_SECTIONS!=='undefined' && typeof teacherManageSection!=='undefined'){
+    const s=TEACHER_MANAGE_SECTIONS.find(x=>x[0]===teacherManageSection);
+    if(s) return s[1];
+  }
+  for(const g of TEACHER_NAV) for(const it of g.items) if(it[0]===v) return it[1];
+  return 'Teacher console';
+}
+function teacherPaintPageTitle(){
+  const t=document.querySelector('#teacher-app .t-title');
+  if(!t) return;
+  const label=teacherPageTitle(teacherView);
+  if(t.textContent!==label) t.textContent=label;
 }
 function setTeacherView(v){
   // The New song page with changes not published (teacher-quicksong.js; only a practice card keeps a draft, written at Publish) asks before the Song builder is left.
@@ -1687,8 +1711,9 @@ function renderTeacherTrouble(){
     const ids=[];
     SETS.forEach(w=>{ if(w.moduleNum===m.num && w.skills) w.skills.forEach(sk=>ids.push(sk.id)); });
     if(!ids.length) return '';
-    let gotit=0;
-    allStudents.forEach(s=>ids.forEach(id=>{ if(s.skills[id]==='gotit') gotit++; }));
+    let gotit=0, touched=0;
+    allStudents.forEach(s=>ids.forEach(id=>{ const st=s.skills[id]; if(st==='gotit') gotit++; if(st==='gotit'||st==='working') touched++; }));
+    if(!touched) return '';   // a module nobody has started: no bar (2026-12-13, the console review)
     const pct=Math.round(gotit/(ids.length*total)*100);
     const pillClass=pct>=70?'pp-hi':pct>=40?'pp-mid':'pp-lo';
     const fill=pct>=70?'var(--green-text)':pct>=40?'var(--amber-text)':'#a32d2d';
@@ -1724,15 +1749,17 @@ function renderTeacherTrouble(){
     ? `<div class="t-grid-wrap"><table><thead><tr><th class="nc">Skill</th><th>Where</th><th>Class has it</th></tr></thead><tbody>${
         worst.map(r=>{
           const pillClass=r.pct>=70?'pp-hi':r.pct>=40?'pp-mid':'pp-lo';
-          return `<tr><td class="nc" title="${escAttr(r.text)}">${escHtml(abbreviate(r.text))}</td><td>${escHtml(r.where)}</td><td><span class="ppill ${pillClass}">${r.pct}%</span></td></tr>`;
+          return `<tr><td class="nc nc-wrap">${escHtml(r.text)}</td><td>${escHtml(r.where)}</td><td><span class="ppill ${pillClass}">${r.pct}%</span></td></tr>`;
         }).join('')
       }</tbody></table></div>`
     : '<div class="t-loading">No skills have been started by anyone yet.</div>';
 
+  /* The skills first, the module bars under them (2026-12-13, the console review: the list is why the page is opened,
+     and it used to start under 13 bars). */
   box.innerHTML = `
-    <div class="tr-meta">Per-module average completion, then the class's least-mastered skills (lowest first) — skills no one has started yet are left out so the list stays focused.</div>
-    ${modBars}
-    <div class="t-scard-lbl" role="heading" aria-level="3" style="margin:16px 0 8px">Least-mastered skills</div>
-    ${skillTable}`;
+    <div class="tr-meta">The class's least-mastered skills (lowest first), then each started module's average. Skills and modules no one has started yet are left out.</div>
+    <div class="t-scard-lbl" role="heading" aria-level="3" style="margin:8px 0 8px">Least-mastered skills</div>
+    ${skillTable}
+    ${modBars ? `<div class="t-scard-lbl" role="heading" aria-level="3" style="margin:16px 0 8px">By module</div>${modBars}` : ''}`;
 }
 
