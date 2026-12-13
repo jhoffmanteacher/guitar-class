@@ -5,6 +5,13 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-13 — Note Runner: Fretboard shows only the neck
+
+- **Note Runner: Fretboard is now just the guitar neck.** The scrolling track and the race lane are gone. The purple dot
+  is the note to play, and it grows for a moment on its beat. The beat dots over the neck keep the time after the
+  count-in, and the faded dot shows the next note.
+- The mixed-note scale levels are now one note a beat.
+
 ## 2026-12-13 — Songs: one list of every song
 
 - **The Songs page is now one A to Z list of every song on the site.** The Core songs, the Play Along songs and the

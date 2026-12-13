@@ -590,7 +590,7 @@ async function nrStart(){
 }
 
 function nrRenderPlay(){
-  if (nr && nr.fb){ fbRenderPlay(); return; }   // the neck under the track: coach-fretrunner.js
+  if (nr && nr.fb){ fbRenderPlay(); return; }   // the neck alone: coach-fretrunner.js
   const body = nrBody();
   if (!body || !nr) return;
   const s = nr;
@@ -709,7 +709,7 @@ function nrLoop(){
         }
       }
     }
-    if (s.fb) fbNeckFrame(s, curBeat);   // the Fretboard round's purple and faded dots
+    if (s.fb) fbNeckFrame(s, curBeat);   // the Fretboard round's purple and faded dots, and the pulse
   }
 
   if (s.phase === 'play'){
@@ -887,12 +887,11 @@ function nrRaceSlip(){
   s.raceSlip = Math.min(0.18, (s.raceSlip || 0) + 0.05);
 }
 
-/* gateKey: the pass line's label (Note Runner's is "unlock"; the Fretboard round unlocks nothing). */
-function nrRaceHtml(gateKey){
+function nrRaceHtml(){
   return `<div class="nr-race" id="nr-race" role="img" aria-label="${t('games.nr.race.aria')}">
        <div class="nr-race-lane">
          <div class="nr-race-ground" aria-hidden="true"></div>
-         <div class="nr-race-gate" style="left:${NR_PASS}%" data-lbl="${t(gateKey || 'games.nr.race.unlock')}" aria-hidden="true"></div>
+         <div class="nr-race-gate" style="left:${NR_PASS}%" data-lbl="${t('games.nr.race.unlock')}" aria-hidden="true"></div>
          <div class="nr-runner" id="nr-runner">${NR_RUNNER_SVG}</div>
        </div>
        <span class="nr-race-flag" aria-hidden="true">&#x1F3C1;</span>
