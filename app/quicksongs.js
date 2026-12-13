@@ -444,7 +444,7 @@ function qsFollow(st, el){
   let moved = false;
   if(room > 40 && (lr.top < top + 4 || lowest > bottom - 4)){
     const delta = lr.top - (top + room / 3);
-    const zoom = isDoc || !box.offsetHeight ? 1 : box.getBoundingClientRect().height / box.offsetHeight;
+    const zoom = isDoc ? 1 : pcBoxZoom(box);   // app/cards.js: its rect over its own (fractional) layout height
     st.selfUntil = Date.now() + 1000;
     box.scrollBy({ top: delta / (zoom > 0 ? zoom : 1), behavior: typeof scrollBehavior === 'function' ? scrollBehavior() : 'auto' });
     moved = true;

@@ -11,6 +11,8 @@ see `WORKFLOW.md` and the git commit log.
   each had a separate Lyrics and Chords card that showed the same chord sheet as the Lyrics/Chords view of the song's
   whole-song card. Open the whole-song card instead. It opens on Lyrics/Chords. An old link to a Lyrics and Chords
   card opens the whole-song card.
+- **In full screen, a lyric sheet that jumps a long way now stops with the line exactly where it should be.** It used to
+  stop a couple of pixels short.
 
 ## 2026-12-13 — Fretboard Animation: one song list
 

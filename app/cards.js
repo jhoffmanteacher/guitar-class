@@ -1246,6 +1246,20 @@ function pcFollowPlan(row, force, keep, toTop){
 /* Makes a pcFollowPlan's scroll; returns how far the content moves up, in
    getBoundingClientRect pixels, once the scroll ends (the box's end can stop
    it short of the plan). */
+/* How many getBoundingClientRect pixels one of the box's own pixels is: its rect's height over its own layout height.
+   The layout height is the computed one, which keeps its fraction: offsetHeight is a whole number, so the ratio was off
+   by up to 0.1%, and a long jump in full screen (the top of a lyric sheet to its last line, about 4,400 px) stopped
+   2 px short (smoke, sheet-follow, ca-33's Lyrics view, 2026-12-13). Not currentCSSZoom: that counts the zoom of the
+   boxes around it too (the big-screen fill), which the rect pixels already share. Also app/quicksongs.js. */
+function pcBoxZoom(box){
+  if(!box || !box.offsetHeight) return 1;
+  const cs = getComputedStyle(box), n = v => parseFloat(v) || 0;
+  let h = n(cs.height);
+  if(h > 0 && cs.boxSizing !== 'border-box') h += n(cs.paddingTop) + n(cs.paddingBottom) + n(cs.borderTopWidth) + n(cs.borderBottomWidth);
+  if(!(h > 0)) h = box.offsetHeight;
+  const z = box.getBoundingClientRect().height / h;
+  return z > 0 ? z : 1;
+}
 function pcFollowScroll(p, jump){
   const box = p.box;
   /* Every number above is a getBoundingClientRect one, which counts the
@@ -1253,8 +1267,8 @@ function pcFollowScroll(p, jump){
      screen zooms .main (body.ca-full, --ca-zoom, 1.37 on a Chromebook), so
      each follow there scrolled 1.37 times too far: a jump back to the top of
      a lyric sheet's second column left the line half a screen low (ca-45).
-     Measured, not read from --ca-zoom; 1 everywhere else. */
-  const zoom = p.isDoc || !box.offsetHeight ? 1 : box.getBoundingClientRect().height / box.offsetHeight;
+     Measured, not read from --ca-zoom; 1 everywhere else (pcBoxZoom). */
+  const zoom = p.isDoc ? 1 : pcBoxZoom(box);
   const by = p.delta / (zoom > 0 ? zoom : 1), from = box.scrollTop;
   const to = Math.max(0, Math.min(box.scrollHeight - box.clientHeight, from + by));
   box.scrollBy({ top: by, behavior: jump ? 'auto' : scrollBehavior() });
