@@ -357,12 +357,15 @@ async function renderSongsHub(){
    in English. Show "My favorites" keeps only the starred songs; with none starred it says how to star one (or, after a
    failed sign-in read, that the stars have not loaded: progressLoadFailed; the strip too). A new student's list draws
    no star filled, and a reload opens on All songs as before.
-   PROGRESS (Jonathan, same day, "Both"; then "remove core songs from the strip"): a strip at the end of the Find row,
-   "N of M Play Along songs played" with a thin bar and the number of favorites, over the WHOLE list (not what Show,
-   Genre or Find keep). M = the songs with a Play Along card that are not Core (r.main && !r.core); N = those whose
-   card is done (songsCardDone). Each row with a card ends in a small bar and "X of Y cards": Y = its Play Along card
-   and the song's other cards the Versions column links (songsRowCards), X = the done ones. A row with no card draws
-   nothing there. The bar took the place of the lone Done check. checks.mjs 1ch pins the counts. */
+   PROGRESS (Jonathan, same day, "Both"; then "remove core songs from the strip" and "songs should only get marked
+   complete if they are in the class activity"): a strip at the end of the Find row, "N of M class songs done" with a
+   thin bar and the number of favorites, over the WHOLE list (not what Show, Genre or Find keep). M = the songs that
+   are not Core whose Play Along card is a class activity a student can mark complete (songsCardMarkable: an
+   alsoOnSongs card; never a Songs-list library card, which has no Mark complete); N = those whose card is done
+   (songsCardDone). Each row ends in a small bar and "X of Y cards": Y = the cards among its Play Along card and the
+   song's other cards the Versions column links (songsRowCards) that have Mark complete, X = the done ones. A row with
+   none of those (a library card's row, a song with no card) draws nothing there. The bar took the place of the lone
+   Done check. checks.mjs 1ch pins the counts. */
 const SONGS_LIB_SORTS = ['title', 'artist', 'genre', 'level', 'added', 'chords'];
 const SONGS_LIB_SHOWS = ['all', 'core', 'play', 'fav'];
 const SONGS_LIB_NEW_DAYS = 7;
@@ -603,9 +606,14 @@ function songsFavKeyOf(sg, a){
   const m = /^["\u201c](.+?)["\u201d](?:\s+-\s+.+)?$/.exec(short);
   return songsSongKey(m ? m[1] : short.replace(/^["\u201c\u201d]+|["\u201c\u201d]+$/g, ''));
 }
-/* Is this card done? The one rule the Songs page counts by: the student's own classActivities mark (Mark complete;
-   an exit check's filing). */
-function songsCardDone(a){ return !!(a && classActivities[a.id] === true); }
+/* Can a student mark this card complete? (PROGRESS, above.) A class activity's card: not a Songs-list library card
+   where the console has it now (caIsLibraryCard: caMarkRowHtml draws no Mark complete there), not a quick song (no
+   mark row at all). */
+function songsCardMarkable(a){ return !!a && a.view !== 'quick' && !caIsLibraryCard(a); }
+/* Is this card done? The one rule the Songs page counts by: a card the student can mark complete, with their own
+   classActivities mark (Mark complete; an exit check's filing). An old mark on a card that is now a library card
+   counts nothing. */
+function songsCardDone(a){ return songsCardMarkable(a) && classActivities[a.id] === true; }
 /* The song's other cards on the same track that this student can open now (In-Class Activities or the Songs list), in
    board order: the Versions column's links, and with the row's own card and its extras the cards PROGRESS counts. */
 function songsRowOtherCards(r){
@@ -616,7 +624,8 @@ function songsRowOtherCards(r){
     && retiredActivityIds[x.id] !== true && hiddenActivityIds[x.id] !== true && caForMe(x) && (caIsLibrarySong(x) || caIsVisible(x) || caIsPlayAlongOnly(x)))
     .sort((x, y) => (caNumber(x) || 999) - (caNumber(y) || 999));
 }
-/* Every card a row's "X of Y cards" counts: its Play Along card, the other cards on its track, its extras. */
+/* Every card of a row: its Play Along card, the other cards on its track, its extras. "X of Y cards" counts the ones
+   with Mark complete among them (songsRowProgHtml). */
 function songsRowCards(r){
   if(!r.main) return [];
   const out = [r.main], seen = new Set([r.main.id]);
@@ -739,9 +748,10 @@ function songsFavToggle(key){
   songFavSet(key, songFavs[key] !== true, songsLibRepaint);
   songsLibRepaint();
 }
-/* A row's "X of Y cards" with its bar (PROGRESS, above); nothing for a row with no card. */
+/* A row's "X of Y cards" with its bar (PROGRESS, above): only the cards a student can mark complete; nothing for a row
+   with none. */
 function songsRowProgHtml(s){
-  const cards = songsRowCards(s);
+  const cards = songsRowCards(s).filter(songsCardMarkable);
   if(!cards.length) return '';
   const n = cards.filter(songsCardDone).length, all = cards.length;
   const pct = Math.round(n / all * 100);
@@ -750,8 +760,8 @@ function songsRowProgHtml(s){
 }
 /* The strip (PROGRESS, above): over the whole list, whatever Show, Genre and Find keep. */
 function songsProgHtml(all){
-  const play = all.filter(r => r.main && !r.core);
-  const n = play.filter(r => r.done).length, m = play.length;
+  const play = all.filter(r => !r.core && songsCardMarkable(r.main));
+  const n = play.filter(r => songsCardDone(r.main)).length, m = play.length;
   /* Songs, not rows: a console rename can split one song into two rows that share one key (review R1-2). */
   const favs = new Set(all.filter(r => songFavs[r.favKey] === true).map(r => r.favKey)).size;
   const pct = m ? Math.round(n / m * 100) : 0;
