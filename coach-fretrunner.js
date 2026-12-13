@@ -124,10 +124,10 @@ function fbGenAll(lv){
     (pat.rests || []).forEach(beat => out.push({ rest: true, beat: b * 4 + beat }));
     pat.ev.forEach(ev => {
       out.push(note(sc[idx], b * 4 + ev[0], ev[1]));
-      let next = idx, tries = 0;
-      do {
-        next = Math.max(0, Math.min(sc.length - 1, idx + [1, -1, 2, -2, 3, -3, 0][Math.floor(Math.random() * 7)]));
-      } while (++tries < 8 && next === idx && same >= 1);
+      /* Every place a step can reach; after one repeat, the same note is not among them. */
+      const moves = [...new Set([1, -1, 2, -2, 3, -3, 0].map(d => Math.max(0, Math.min(sc.length - 1, idx + d))))]
+        .filter(j => same < 1 || j !== idx);
+      const next = moves[Math.floor(Math.random() * moves.length)];
       same = next === idx ? same + 1 : 0;
       idx = next;
     });
@@ -253,12 +253,13 @@ function fbNeck(s){
     if (c) places[(6 - d.s) + ':' + d.f] = { x: +c[1], y: +c[2], r: +c[3] * 1.15 };   // keyed by site string number
   });
   const r = (places['1:1'] || { r: 14 }).r;
-  /* The columns: a line on every fret wire (the nut included) and at the last fret's far edge, from the neck's top up. */
+  /* The columns: a line on every fret wire, from the nut to the last fret's far
+     edge, from the neck's top up. A fretted dot sits half a fret past its wire
+     (the open-string dot sits left of the nut, at no fixed distance). */
+  const half = (places['1:2'].x - places['1:1'].x) / 2;
   const xs = [];
-  for (let f = 0; f <= maxFret; f++){
-    const a = places['1:' + f], b = places['1:' + (f + 1)];
-    if (a) xs.push(b ? (a.x + b.x) / 2 : a.x + (a.x - places['1:' + (f - 1)].x) / 2);
-  }
+  for (let f = 1; f <= maxFret; f++) xs.push(places['1:' + f].x - half);
+  xs.push(places['1:' + maxFret].x + half);
   const top = Math.min(...Object.values(places).map(p => p.y));
   const cols = xs.map(x => `<line x1="${x}" y1="${top}" x2="${x}" y2="${-FB_FALL.units}" class="fb-col"/>`).join('');
   const dots = s.playable.map((n, i) => `<g id="fb-n-${i}" class="fb-note" style="display:none"><circle r="${r}"/>${n.fret === 0

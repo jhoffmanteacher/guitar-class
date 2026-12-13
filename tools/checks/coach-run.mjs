@@ -1,6 +1,6 @@
 /* tools/checks/coach-run.mjs — the arcade run in 1ca's sandbox: the notes decide, done screens, count-in, mic start,
    chord ranks, tone test, take saving.
-   Sections: 1cx, 1ag, 1fg, 1ep, 1ck, 1cy, 1ex.
+   Sections: 1cx, 1ag, 1fg, 1ep, 1ck, 1cy, 1ex, 1gh.
    Part of tools/checks.mjs (cut into one file per area on 2026-12-05; section numbers, headings and run order
    unchanged): tools/checks.mjs imports these and runs them in its main(), in its fixed order. Shared helpers and the
    run's counts (TALLY) are in ./lib.mjs. */
@@ -1363,5 +1363,110 @@ function checkCoachTakeSave() {
   else ok(`coach-take-save: ${m[1]} of ${COACH_TAKE_SAVE_PIN} ways out of a recorded take (finish, I'm done, close, hidden tab, …) stop the mic and save or keep the right take`);
 }
 
+/* ════════════════════════════════════════════════════════════════════
+   1gh. NOTE RUNNER: FRETBOARD (coach-fretrunner.js; 2026-12-13 site review: no committed test read the game). Run in
+   1ca's loaded scripts (COACH_SANDBOX), nothing in a browser:
+   - FB_LEVELS: the 4 scale levels, then one level a Riff Runner song (RN_SONGS), in that order, every one marked fb.
+   - The steps each level has (fbSteps) are pinned: beats 1 and 3, every beat, every note, with a step left out when
+     it keeps the same notes as the next one. Each step's notes (fbGen) are the whole round's (fbGenAll) that its
+     rule keeps.
+   - fbPick(i) opens the level on its FIRST step, the game is nr.fb, and an unknown step falls back to the first.
+   - The level screen draws one step button a step (none for a one-step level), exactly one pressed, the chosen one.
+   - The mixed-note walk (fbGenAll on em-mix / am-mix): 3000 rounds each, every note in the level's scale, never the
+     same place three times running.
+   - The fall columns (fbNeck): the first line is ON the nut (trainerFretboardSvg's own nut, its rect's centre),
+     one line a fret wire after it, fret width apart.
+   - The results screen: a pass with a next step offers "Next: <step>" for this level; a pass on the last step and a
+     fail offer no next step.
+   ════════════════════════════════════════════════════════════════════ */
+function checkFretRunner() {
+  head('1gh. Note Runner: Fretboard: its levels, the steps of each, the default step, the mixed-note walk, the fall columns (run)');
+  let bad = 0;
+  const fail = m => { err('1gh (Note Runner: Fretboard): ' + m); TALLY.problems++; bad++; };
+  if (!COACH_SANDBOX) { fail("1ca's sandbox did not load, so the game was NOT run"); return; }
+  const { run } = COACH_SANDBOX;
+  const STEPS_PIN = { 'em-run': 'strong all', 'em-mix': 'strong all', 'am-run': 'strong all', 'am-mix': 'strong all',
+    'song-sna': 'strong all', 'song-watchtower': 'strong beat all', 'song-luna': 'strong all', 'song-sweetchild': 'all' };
+  let r;
+  try {
+    r = JSON.parse(run(`(() => {
+      const out = { levels: [], songs: RN_SONGS.map(s => 'song-' + s.id), picks: [], walks: {}, cols: null, done: [] };
+      const keep = typeof nr === 'undefined' ? null : nr;
+      try {
+        FB_LEVELS.forEach((lv, i) => {
+          const steps = fbSteps(lv).map(st => st.id);
+          const all = fbGenAll(lv).filter(n => !n.rest);
+          const sub = [];   /* each step's notes are the whole round's its rule keeps (the scale runs and songs are fixed, so read the same round) */
+          if (!/-mix$/.test(lv.id)) for (const id of steps) {
+            const got = fbGen({ ...lv, step: id }).filter(n => !n.rest).map(n => n.beat + ':' + n.midi).join(' ');
+            const want = all.filter(n => FB_STEPS.find(x => x.id === id).keep(n.beat)).map(n => n.beat + ':' + n.midi).join(' ');
+            sub.push(got === want ? 'ok' : id + ' differs');
+          }
+          out.levels.push({ id: lv.id, fb: lv.fb === true, steps: steps.join(' '), sub: sub.filter(x => x !== 'ok') });
+          fbSetup(); fbPick(i);
+          const html = document.getElementById('nr-body').innerHTML || '';
+          const btns = (html.match(/class="tp-btn fb-step[^"]*"/g) || []).length;
+          const pressed = (html.match(/aria-pressed="true"/g) || []).length;
+          const onFirst = nr.lv.step;
+          const pressedIsFirst = steps.length < 2 || new RegExp('aria-pressed="true" onclick="fbPick\\\\(' + i + ', &quot;' + steps[0] + '&quot;\\\\)"').test(html);
+          fbPick(i, 'all'); const all2 = nr.lv.step;
+          fbPick(i, 'nonsense'); const junk = nr.lv.step;
+          out.picks.push({ id: lv.id, game: nr.fb === true && nr.level === i, onFirst, all2, junk, btns, pressed, pressedIsFirst });
+        });
+        for (const id of ['em-mix', 'am-mix']) {
+          const lv = FB_LEVELS.find(l => l.id === id), places = new Set(lv.scale.map(p => p[0] + ':' + p[1]));
+          let triples = 0, outside = 0, notes = 0;
+          for (let k = 0; k < 3000; k++) {
+            const ns = fbGenAll(lv).filter(n => !n.rest);
+            ns.forEach((n, j) => { notes++; if (!places.has(n.string + ':' + n.fret)) outside++;
+              if (j >= 2 && n.midi === ns[j - 1].midi && n.midi === ns[j - 2].midi) triples++; });
+          }
+          out.walks[id] = { triples, outside, notes };
+        }
+        fbSetup(); fbPick(0);
+        const s = { notes: fbGen(nr.lv), playable: fbGen(nr.lv).filter(n => !n.rest) };
+        const svg = fbNeck(s).svg;
+        const nut = svg.match(/<rect x="([\\d.]+)" y="[\\d.-]+" width="5"/);
+        const xs = [...svg.matchAll(/<line x1="([\\d.]+)" y1="[\\d.-]+" x2="[\\d.]+" y2="[\\d.-]+" class="fb-col"/g)].map(m => +m[1]);
+        out.cols = { nut: nut ? +nut[1] + 2.5 : null, xs };
+        const runDone = (step, passed) => { fbSetup(); fbPick(5, step); Object.assign(nr, { errs: [], acc: passed ? 90 : 50, passed,
+          playable: fbGen(nr.lv).filter(n => !n.rest).map(n => ({ ...n, result: 'perfect' })) });
+          fbRenderDone(1, 0, 0, 1); const h = document.getElementById('nr-body').innerHTML || '';
+          return [step, passed, (h.match(/fbPick\\(5, &quot;(\\w+)&quot;\\)">Next: /) || [])[1] || '-', /fbPick\\(6\\)/.test(h)].join(' '); };
+        out.done = [runDone('strong', true), runDone('beat', true), runDone('all', true), runDone('strong', false)];
+      } finally { nr = keep; }
+      return JSON.stringify(out);
+    })()`));
+  } catch (e) { fail('the game threw: ' + e.message); return; }
+  const ids = r.levels.map(l => l.id).join(' ');
+  const wantIds = ['em-run', 'em-mix', 'am-run', 'am-mix', ...r.songs].join(' ');
+  if (ids !== wantIds) fail(`FB_LEVELS is ${ids}, want ${wantIds} (the scales, then one level a Riff Runner song)`);
+  for (const l of r.levels) {
+    if (!l.fb) fail(`level ${l.id} is not marked fb`);
+    if (!(l.id in STEPS_PIN)) fail(`level ${l.id} has no pinned steps: add it to STEPS_PIN with the steps it should have`);
+    else if (l.steps !== STEPS_PIN[l.id]) fail(`level ${l.id} has the steps "${l.steps}", pinned "${STEPS_PIN[l.id]}"`);
+    if (l.sub.length) fail(`level ${l.id}: a step's notes are not the whole round's its rule keeps (${l.sub.join(', ')})`);
+  }
+  for (const p of r.picks) {
+    const first = (STEPS_PIN[p.id] || '').split(' ')[0], n = (STEPS_PIN[p.id] || '').split(' ').length;
+    if (!p.game) fail(`fbPick(${p.id}) did not open the level in the fretboard game`);
+    if (p.onFirst !== first) fail(`fbPick(${p.id}) opens on step ${p.onFirst}, want its first step ${first}`);
+    if (p.all2 !== 'all') fail(`fbPick(${p.id}, 'all') opens on ${p.all2}`);
+    if (p.junk !== first) fail(`fbPick(${p.id}, an unknown step) opens on ${p.junk}, want the first step ${first}`);
+    const wantBtns = n < 2 ? 0 : n;
+    if (p.btns !== wantBtns || p.pressed !== (wantBtns ? 1 : 0) || !p.pressedIsFirst) fail(`level screen of ${p.id}: ${p.btns} step buttons, ${p.pressed} pressed${p.pressedIsFirst ? '' : ', not the first step'} (want ${wantBtns}, ${wantBtns ? 1 : 0} pressed, the first)`);
+  }
+  for (const [id, w] of Object.entries(r.walks)) {
+    if (w.triples) fail(`${id}: the same note three times running ${w.triples} times in 3000 rounds (${w.notes} notes)`);
+    if (w.outside) fail(`${id}: ${w.outside} notes outside the scale`);
+  }
+  const xs = r.cols.xs, gap = xs.length > 2 ? xs[2] - xs[1] : 0;
+  if (r.cols.nut == null || !xs.length || Math.abs(xs[0] - r.cols.nut) > 0.01) fail(`the first fall column line is at x=${xs[0]}, the nut at ${r.cols.nut}: want it on the nut`);
+  if (xs.length !== 13 || xs.some((x, i) => i && Math.abs(x - xs[i - 1] - gap) > 0.01)) fail(`${xs.length} column lines (want 13 for frets 0-12), not one fret apart: ${xs.join(', ')}`);
+  const wantDone = ['strong true beat false', 'beat true all false', 'all true - true', 'strong false - true'];
+  if (r.done.join(' | ') !== wantDone.join(' | ')) fail(`the results screen offers ${r.done.join(' | ')}; want ${wantDone.join(' | ')} (step, passed, next step offered, Next level offered)`);
+  if (!bad) ok(`1gh: ${r.levels.length} levels (4 scales + ${r.songs.length} songs), steps as pinned, each step's notes the ones its rule keeps; ${r.picks.length} level screens open on the first step with one pressed button (an unknown step too); 6000 mixed rounds (${r.walks['em-mix'].notes + r.walks['am-mix'].notes} notes) never repeat a note three times or leave the scale; 13 fall columns from the nut, a fret apart; 4 results screens offer the right next step`);
+}
+
 export { checkToneTest, checkChordBlitzRanks, checkCoachNotesDecide, checkClampedSteps, checkCountIn, checkMicStart,
-  checkCoachTakeSave };
+  checkCoachTakeSave, checkFretRunner };

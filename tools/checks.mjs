@@ -64,7 +64,7 @@
      checks/save.mjs             1bo 1bw 1bl
      checks/live.mjs             1cb 1cw 1cm 1dk 1cu 1ey 1ez 1ga 1gb 1fd 1gc 1di
      checks/coach-verdicts.mjs   1ca 1ck 1du 1ew
-     checks/coach-run.mjs        1cx 1ag 1fg 1ep 1ck 1cy 1ex
+     checks/coach-run.mjs        1cx 1ag 1fg 1ep 1ck 1cy 1ex 1gh
      checks/coach-strum.mjs      1eh 1cl
      checks/privacy.mjs          1dt 1ee 1de 1dr 1ec 1dc 1dd
      checks/practice-minutes.mjs 1dj 1cg
@@ -119,7 +119,7 @@ import { checkLiveQuizTimerRepaint, checkLiveQuizAutoReveal, checkLiveQuizNoName
   checkStopLoopLiveHold, checkLiveQuizHideNames } from './checks/live.mjs';
 import { checkCoachVerdicts } from './checks/coach-verdicts.mjs';
 import { checkToneTest, checkChordBlitzRanks, checkCoachNotesDecide, checkClampedSteps, checkCountIn, checkMicStart,
-  checkCoachTakeSave } from './checks/coach-run.mjs';
+  checkCoachTakeSave, checkFretRunner } from './checks/coach-run.mjs';
 import { checkStrumCheck, checkPwTakeEvaluator } from './checks/coach-strum.mjs';
 import { checkRulesSchoolGate, checkRemoveOne, checkSiteErrors, checkSongRequests, checkPrivacyNotice,
   checkNoStudentDataHook, checkMicZipsAnonymous } from './checks/privacy.mjs';
@@ -405,6 +405,7 @@ function checkNeverRules(sets) {
   await checkPlantAFault();
   checkRemoveOne();
   checkCoachTakeSave();
+  checkFretRunner();
   checkNeverRules(rcSets);
   await checkBackingLoudness();
   checkSiteFill();
