@@ -2412,7 +2412,7 @@ async function lessonTwoColWalk(page, run, events, stats) {
    language button pressed and shown pressed; every library button opens its own card; a reload opens on the
    defaults again. FAVORITES (2026-12-13): one star per row, none pressed; a real click on the first row's star presses
    it and the strip says "1 favorite"; My favorites keeps that row alone (and is the Show button shown pressed); its
-   star clicked again takes the row away, the "tap the star" line shows and the focus lands on My favorites; All songs
+   star clicked again takes the row away, the "no favorites yet" line shows and the focus lands on My favorites; All songs
    brings every row back; a star made before the reload is gone after it (the walk runs under the dev bypass, which
    writes nothing). A checkout without the list skips it. */
 async function songListWalk(page, run, events, stats, base) {
@@ -2498,7 +2498,7 @@ async function songListWalk(page, run, events, stats, base) {
       if (!f2 || f2.missing || f2.n !== 1 || !f1 || f2.titles[0] !== f1.starred || !f2.pressed.includes('songsLibSetShow("fav")') || f2.pressed.length !== 3 || f2.starsOn !== 1)
         fail(w, `My favorites should keep the starred row alone and be shown pressed: ${JSON.stringify(f2 && { missing: f2.missing, n: f2.n, titles: f2.titles, pressed: f2.pressed })}`);
       const f3 = await run('song-list:fav-off:' + w, `(() => { const b = document.querySelector('#songs-screen tr.sh-lib-song .sh-fav-btn[aria-pressed="true"]'); if (!b) return null; b.focus(); b.click(); return ${state}; })()`, 300);
-      if (!f3 || f3.n !== 0 || !f3.none || f3.starsOn !== 0 || f3.focusOn !== 'songsLibSetShow("fav")') fail(w, `the star clicked off under My favorites should take the row away, show the "tap the star" line and put the focus on My favorites: ${JSON.stringify(f3 && { n: f3.n, none: f3.none, focus: f3.focusOn })}`);
+      if (!f3 || f3.n !== 0 || !f3.none || f3.starsOn !== 0 || f3.focusOn !== 'songsLibSetShow("fav")') fail(w, `the star clicked off under My favorites should take the row away, show the "no favorites yet" line and put the focus on My favorites: ${JSON.stringify(f3 && { n: f3.n, none: f3.none, focus: f3.focusOn })}`);
       const f4 = await run('song-list:fav-all:' + w, `(() => { songsLibSetShow('all'); return ${state}; })()`, 300);
       if (!f4 || f4.n !== s0.n || f4.starsOn !== 0) fail(w, `All songs should bring back all ${s0.n} rows with no star pressed: ${JSON.stringify(f4 && { n: f4.n, on: f4.starsOn })}`);
       if (f1 && f2 && f3 && f4 && f1.starsOn === 1 && f2.n === 1 && f3.n === 0 && f4.n === s0.n) stats.songListFav = (stats.songListFav || 0) + 1;

@@ -100,7 +100,7 @@
    "value": [
     "380a87159a2c"
    ],
-   "why": "Jonathan 2026-12-13: Songs page favorites. One merge-write of songFavs.<key> (true, or FieldValue.delete()) with name and email to the signed-in student's own doc (app/save.js songFavWrite); look-only users and another student write nothing; never in flushSave. Proofs: checks.mjs 1ch, tools/save-loop.mjs F1-F3, tools/shared-chromebook-loop.mjs family fav.",
+   "why": "Jonathan 2026-12-13: Songs page favorites. One merge-write of songFavs.<key> (true, or FieldValue.delete()) with name and email to the signed-in student's own doc (app/save.js songFavWrite); look-only users and another student write nothing; never in flushSave. Proofs: checks.mjs 1ch, tools/save-loop.mjs F1-F6, tools/shared-chromebook-loop.mjs family fav.",
    "date": "2026-12-13"
   }
  },
