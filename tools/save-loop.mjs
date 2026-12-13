@@ -245,8 +245,9 @@
      F1-F5 (2026-12-13) the Songs page's favorites (app/save.js Song favorites, songsFavToggle): F1 a star and an unstar
      with a tick between, each star one merge-write of one key (true / FieldValue.delete()) with name and email, the
      tick's save carrying none; F2 a star made offline after a failed sign-in read survives the late load with the doc's
-     own; F3 a refused star goes back on the page and the next one lands; F4/F5 two refused taps on one star (on-off,
-     and off-on on a stored star) leave the page on what the stored doc holds. See favChecks().
+     own, and the Songs page's strip, drawn again by the late load, no longer says the stars have not loaded; F3 a
+     refused star goes back on the page and the next one lands; F4/F5 two refused taps on one star (on-off, and off-on
+     on a stored star) leave the page on what the stored doc holds. See favChecks().
      See directedChecks(). A failure prints "✗ FAIL directed …" and exits 1.
 
    Reading a FAIL line: case index, family, the stored value, the values the oracle accepts, and the replay command. */
@@ -1916,7 +1917,9 @@ async function directedChecks(){
         songFavs; the rest of the doc moves only by the tick.
      F2 a failed sign-in read, then a star while OFFLINE (queued, F12): when the Wi-Fi is back the late load keeps the
         star on the page with the doc's own (the session's taps are laid over the loaded doc), the stored doc holds both,
-        and a rep after the load is sent from the stored value (47 -> 48).
+        and a rep after the load is sent from the stored value (47 -> 48). The Songs page is open (renderSongsHub): its
+        strip says "1 favorite, others not loaded" offline, and "2 favorites" once the late load has drawn the page
+        again (redrawAllViews; review R2-5).
      F3 a REFUSED write: the star goes back on the page and nothing is stored; the next star (network up) lands.
      F4, F5 two taps on one star, both REFUSED (review R1-1): F4 on then off a star the doc lacks, F5 off then on Luna,
         which the doc holds. The page ends on the stored doc's own stars ({ luna }), nothing is stored.
@@ -1958,15 +1961,23 @@ async function favChecks(out, fail){
   /* F2 */
   {
     let mid = null, end = null;
+    /* The strip's favorites line as the open Songs page shows it (#songs-screen-body, drawn by renderSongsHub). */
+    const stripFavs = t => { const h = String(t.run("document.getElementById('songs-screen-body').innerHTML") || '');
+      const m = /<span class="sh-prog-favs">[\s\S]*?<\/svg><\/span>([^<]*)<\/span>/.exec(h); return m ? m[1] : null; };
     const { world, tab, stored } = await directedRun('F2 a star offline before the late load', START, [{ phase: 'refused', until: T0 + 3000 }, { phase: 'offline', until: T0 + 30000 }], [
+      { at: 100, what: '(the app is on screen)', code: "document.getElementById('app').style.display = 'block'" },
       { at: 4000, what: 'stars La Bamba (offline: the write waits)', code: 'songsFavToggle("la bamba")' },
-      { at: 20000, what: '(reads the page, offline)', probe: t => { mid = { failed: t.run('progressLoadFailed'), favs: pageFavs(t) }; } },
-      { at: 36000, what: '(reads the page, back online)', probe: t => { end = { failed: t.run('progressLoadFailed'), favs: pageFavs(t) }; } },
+      /* Every module file already ran in this tab; the stub DOM never loads a <script>, so loadModuleData is told so. */
+      { at: 5000, what: 'opens the Songs page', code: 'MODULE_MANIFEST.forEach(m => { _moduleLoads[m.num] = _moduleLoads[m.num] || Promise.resolve(); }); renderSongsHub()' },
+      { at: 20000, what: '(reads the page, offline)', probe: t => { mid = { failed: t.run('progressLoadFailed'), favs: pageFavs(t), strip: stripFavs(t) }; } },
+      { at: 36000, what: '(reads the page, back online)', probe: t => { end = { failed: t.run('progressLoadFailed'), favs: pageFavs(t), strip: stripFavs(t) }; } },
       { at: 38000, what: 'logs a rep on m6w1-s1', code: 'logPracticeRep("m6w1-s1")' },
       { at: 40000, what: 'hides the tab', hide: true }
     ], 55000);
-    out.checks += 4; out.favN += 4;
+    out.checks += 5; out.favN += 5;
     if (!mid || mid.failed !== true || mid.favs !== '{"la bamba":true}') fail(`directed F2: setup — offline after a failed read the page should show only the session's star; at 20 s ${JSON.stringify(mid)}`);
+    if (!mid || !end || mid.strip !== '1 favorite, others not loaded' || end.strip !== '2 favorites')
+      fail(`directed F2: the Songs page's strip — offline after the failed read ${JSON.stringify(mid && mid.strip)} (want "1 favorite, others not loaded"), after the late load ${JSON.stringify(end && end.strip)} (want "2 favorites": the late load draws the open page again)`);
     if (!end || end.failed !== false || canon(JSON.parse(end.favs)) !== canon({ luna: true, 'la bamba': true }))
       fail(`directed F2 a star offline before the late load: back online the page must hold the doc's star and the session's (luna, la bamba); at 36 s ${JSON.stringify(end)}`);
     if (canon(stored && stored.songFavs) !== canon({ luna: true, 'la bamba': true })) fail(`directed F2: stored songFavs ${JSON.stringify(stored && stored.songFavs)} (want luna and la bamba: the doc's star is never wiped)`);
