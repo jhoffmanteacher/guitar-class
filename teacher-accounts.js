@@ -62,6 +62,7 @@
 const TEACHER_ACCESS_REQ_MAX = 200;     // newest requests read for the list
 const TEACHER_ACCESS_BADGE_MAX = 100;   // waiting requests counted for the badge ("99+")
 const TEACHER_ACCESS_SCHOOL_RE = /^[^@]+@seq\.org$/i;   // mirrors firestore.rules isSchool()'s pattern
+let teacherAccessShowIds = false;        // the Account id columns are drawn but hidden until this is on (memory only)
 let teacherAccessAllow = null;          // { uid: true } from config/access; null = not read
 let teacherAccessAllowErr = '';         // '' | 'denied' | 'failed'
 let teacherAccessReqs = null;           // [{ uid, name, email, at, status }] newest first; null = not read
@@ -170,7 +171,7 @@ function teacherAccessModel(students, cfg, allow, reqs){
 }
 
 function teacherAccessBlockHtml(){
-  const head = '<div class="tg-class-lbl">Accounts by sign-in domain</div>';
+  const head = '<div class="tg-class-lbl">Who gets in</div>';
   if(!allStudentsRaw) return `<div class="tg-note">${head} Loading…</div>`;
   if(teacherAccessAllowErr === 'denied' || teacherAccessReqErr === 'denied')
     return `<div class="tg-note">${head} The allow list cannot be read yet: the rules for it (config/access and accessRequests) are not pasted into the Firebase console. Everyone who can sign in still uses the site as before.</div>`;
@@ -181,6 +182,7 @@ function teacherAccessBlockHtml(){
   const nm = (s, fallback) => { const c = teacherAccessClean(s, 80); return c ? `<bdi title="${escAttr(teacherAccessClean(s, 300))}">${escHtml(c)}</bdi>` : `<i>${escHtml(fallback)}</i>`; };
   const em = s => { const c = teacherAccessClean(s, 80); return c ? `<bdi title="${escAttr(teacherAccessClean(s, 320))}">${escHtml(c)}</bdi>` : '<i>no email saved</i>'; };
   const idCell = uid => `<code class="tg-acc-id">${escHtml(uid)}</code>`;
+  const idTd = uid => `<td class="tg-acc-idcol">${idCell(uid)}</td>`;
   const per = p => !p ? 'No period' : p === 'CAS' ? 'CAS' : (p === '4' || p === '7') ? 'Period ' + p : escHtml(teacherAccessClean(p, 12));
   const btn = (label, attr, uid, on) => `<button class="tg-seg-btn${on ? ' on' : ''}" ${attr} data-uid="${escAttr(uid)}"${teacherAccessBusy ? ' disabled' : ''}>${label}</button>`;
   const lines = [];
@@ -193,16 +195,17 @@ function teacherAccessBlockHtml(){
     ? 'Student progress did not load, so the roster’s accounts are not listed or counted here. Requests to join are below. Refresh below tries again.'
     : 'Loading student progress… The roster’s accounts are listed and counted here once it is in. Requests to join are below.');
   else {
-    lines.push(`${m.total} roster account${m.total === 1 ? '' : 's'}: ${m.school} @seq.org, ${m.outside} not. Of those ${m.outside}: ${m.outsideAllowed} allowed, ${m.lockedOut} would be locked out once the rules let in only school accounts.`);
+    lines.push(`${m.total} roster account${m.total === 1 ? '' : 's'}: ${m.school} @seq.org, ${m.outside} not. Of those ${m.outside}: ${m.outsideAllowed} allowed, ${m.lockedOut} would be locked out once only school accounts are let in.`);
     lines.push(` <span>(Roster as of ${escHtml(rosterAt || 'the console\'s first load')}. Refresh below reads the roster and the lists again.)</span>`);
   }
-  let html = `<div class="tg-note tg-access" data-access-block>${head}<div>${lines.join('')}</div>`;
+  let html = `<div class="tg-note tg-access${teacherAccessShowIds ? '' : ' tg-ids-hidden'}" data-access-block>${head}<div>${lines.join('')}</div>`;
+  html += `<div><button type="button" class="tg-seg-btn t-btn" data-access-ids-toggle aria-pressed="${teacherAccessShowIds}">${teacherAccessShowIds ? 'Hide account ids' : 'Show account ids'}</button></div>`;
   if(teacherAccessNote) html += `<div><strong>${escHtml(teacherAccessNote)}</strong></div>`;
   /* 1. waiting requests */
   html += `<h4>Asking to join (${m.waiting.length})</h4>`;
   html += m.waiting.length
-    ? `<table class="tg-table"><thead><tr><th>Name</th><th>Email</th><th>Asked</th><th>Account id</th><th></th></tr></thead><tbody>` + m.waiting.map(r =>
-        `<tr><td>${nm(r.name, 'no name')}</td><td>${em(r.email)}${teacherAccessIsSchool(r.email) ? ' <strong>This is a school address: a school account should never need to ask. Check before you allow it.</strong>' : ''}</td><td>${escHtml(teacherAccessWhen(r.at))}</td><td>${idCell(r.uid)}</td>`
+    ? `<table class="tg-table"><thead><tr><th>Name</th><th>Email</th><th>Asked</th><th class="tg-acc-idcol">Account id</th><th></th></tr></thead><tbody>` + m.waiting.map(r =>
+        `<tr><td>${nm(r.name, 'no name')}</td><td>${em(r.email)}${teacherAccessIsSchool(r.email) ? ' <strong>This is a school address: a school account should never need to ask. Check before you allow it.</strong>' : ''}</td><td>${escHtml(teacherAccessWhen(r.at))}</td>${idTd(r.uid)}`
         + `<td><div class="tg-seg">${btn('Allow', 'data-access-decide data-state="allowed"', r.uid, false)}${btn('Decline', 'data-access-decide data-state="declined"', r.uid, false)}${btn('Delete', 'data-access-del', r.uid, false)}</div></td></tr>`).join('') + `</tbody></table>`
     : '<div>Nobody is waiting.</div>';
   if(m.waiting.length >= TEACHER_ACCESS_REQ_MAX) html += `<div>Showing ${TEACHER_ACCESS_REQ_MAX} of the waiting requests: answer some and press Refresh for the rest.</div>`;
@@ -211,17 +214,17 @@ function teacherAccessBlockHtml(){
     html += `<h4>Already using the site, not @seq.org (${m.rows.length})</h4>`;
     if(m.rows.length){
       html += m.casToAllow.length ? `<div>${btn(`Allow all ${m.casToAllow.length} in CAS`, 'data-access-allow-cas', '', false)} The period is what the student picked (or your correction): check the names before you allow them.</div>` : '';
-      html += `<table class="tg-table"><thead><tr><th>Name</th><th>Email</th><th>Period</th><th>Account id</th><th>Access</th></tr></thead><tbody>` + m.rows.map(r =>
-        `<tr><td>${nm(r.name, 'no name')}</td><td>${em(r.email)}</td><td>${per(r.period)}</td><td>${idCell(r.uid)}</td>`
+      html += `<table class="tg-table"><thead><tr><th>Name</th><th>Email</th><th>Period</th><th class="tg-acc-idcol">Account id</th><th>Access</th></tr></thead><tbody>` + m.rows.map(r =>
+        `<tr><td>${nm(r.name, 'no name')}</td><td>${em(r.email)}</td><td>${per(r.period)}</td>${idTd(r.uid)}`
         + `<td><div class="tg-seg">${btn('Allowed', 'data-access-set data-state="on"', r.uid, r.allowed)}${btn('Locked out', 'data-access-set data-state="off"', r.uid, !r.allowed)}</div></td></tr>`).join('') + `</tbody></table>`;
     } else html += '<div>Every roster account is @seq.org.</div>';
   }
   /* 3. decided requests, and allowed accounts nobody above explains */
   const decided = m.decided.filter(r => !m.rows.some(x => x.uid === r.uid));
   if(decided.length){
-    html += `<h4>Answered requests (${decided.length})</h4><table class="tg-table"><thead><tr><th>Name</th><th>Email</th><th>Asked</th><th>Account id</th><th>Access</th></tr></thead><tbody>` + decided.map(r => {
+    html += `<h4>Answered requests (${decided.length})</h4><table class="tg-table"><thead><tr><th>Name</th><th>Email</th><th>Asked</th><th class="tg-acc-idcol">Account id</th><th>Access</th></tr></thead><tbody>` + decided.map(r => {
       const on = !!teacherAccessAllow[r.uid];
-      return `<tr><td>${nm(r.name, 'no name')}</td><td>${em(r.email)}</td><td>${escHtml(teacherAccessWhen(r.at))}</td><td>${idCell(r.uid)}</td>`
+      return `<tr><td>${nm(r.name, 'no name')}</td><td>${em(r.email)}</td><td>${escHtml(teacherAccessWhen(r.at))}</td>${idTd(r.uid)}`
         + `<td><div class="tg-seg">${btn('Allowed', 'data-access-decide data-state="allowed"', r.uid, on)}${btn('Declined', 'data-access-decide data-state="declined"', r.uid, !on)}${btn('Delete', 'data-access-del', r.uid, false)}</div></td></tr>`;
     }).join('') + `</tbody></table>`;
   }
@@ -265,6 +268,7 @@ function teacherAccessPaint(){
       if(t.closest('[data-access-allow-cas]')){ teacherAccessAllowCas(); return; }
       const del = t.closest('[data-access-del]');
       if(del){ teacherAccessDeleteRequest(del.dataset.uid); return; }
+      if(t.closest('[data-access-ids-toggle]')){ teacherAccessShowIds = !teacherAccessShowIds; teacherAccessPaint(); return; }
       if(t.closest('[data-access-refresh]')){ teacherAccessRefreshAll(); }
     });
   }

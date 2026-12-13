@@ -167,7 +167,7 @@ function teacherBsBlockHtml(){
       <button type="button" class="tg-seg-btn" data-tbs-act="refresh"${off}>Refresh</button></div>`;
   const lines = [teacherBsReadErr, teacherBsProgress, teacherBsNote].filter(Boolean);
   if(lines.length) html += `<div class="tg-note" role="status">${lines.map(l => `<b>${escHtml(l)}</b>`).join('<br>')}</div>`;
-  html += `<div class="tg-note">Play Along songs kept in the class database: every student sees them under Songs → More Play Along songs, with no code push. Import takes a song file (.json) and its .mp3 that Claude prepared (the .mp3 only when the database does not have it yet); importing the same song again replaces it. The Song builder publishes, unpublishes and deletes them (Delete… on a row opens it there); Hidden in the Songs view takes one off students' pages.</div>
+  html += `<div class="tg-note">Play Along songs kept on the site: every student sees them under Songs → More Play Along songs. Import takes the two files Claude made for a song (the .mp3 only when the site does not have it yet); importing the same song again replaces it. The Song builder publishes, unpublishes and deletes them (Delete… on a row opens it there); Hidden in the Songs view takes one off students' pages.</div>
       <div class="tbs-drop" data-tbs-drop>
         <div class="tbs-drop-msg">Drop the song's files here, all at once: the song file (.json), plus its .mp3 and its lyrics sheet (.pdf) only if the database does not have them yet. A song file alone is enough when it does.</div>
         <input type="file" multiple accept=".json,.mp3,.pdf,application/json,audio/mpeg,application/pdf" data-tbs-file="all" aria-label="Pick the song's files"${off}>
