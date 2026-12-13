@@ -5,6 +5,11 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-13 — Note Runner: Fretboard: small fixes
+
+- **Mixed notes never play the same note three times in a row**, as the level promised (it happened now and then).
+- **The first fall column starts at the nut**, so the open strings sit to its left and fret 1 to its right.
+
 ## 2026-12-13 — Fixes from the site review
 
 - **Ella's Lyrics/Chords view:** the dot now moves down to the second line of each verse when the singing gets
