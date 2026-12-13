@@ -39,10 +39,11 @@ let classConfigLoadDenied = false;
        student with no doc yet gets it created already marked by that first
        save; loading writes nothing for them. Every save carries the marker
        too, so a page still open after the teacher's Delete re-creates the
-       doc marked. So does the usage counts' toolOpens write
-       (flushToolOpens, the end of this file), but only once this page knows
-       the stored doc is marked (swap45Done): a tool tap is the likeliest
-       write after a Delete. The two other writes
+       doc marked. So do the usage counts' toolOpens write
+       (flushToolOpens, the end of this file) and the Songs page's star
+       (songFavWrite, Song favorites at the very end), but only once this
+       page knows the stored doc is marked (swap45Done): a tool tap is the
+       likeliest write after a Delete. The two other writes
        that can create a doc, the Songs row's songOpens +1 (app/explore.js)
        and Hear It First's trainer field, do not: what they create holds no
        Module 4/5 key, so the next load marks it with nothing to move, and
