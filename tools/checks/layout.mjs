@@ -898,7 +898,11 @@ function checkLessonTwoCol(sets, ctx) {
    - the Versions column: the tags inside the card (Full / Power chords, parts, recordings, keys) and the links
      (the song's other cards, Song Journey, videos), in English and Spanish; a song with videos only has no Play
      Along button and no tags;
-   - every inline handler on the list compiles.
+   - every inline handler on the list compiles;
+   - FAVORITES (Jonathan, 2026-12-13): every row's star key (songsFavKeyOf, the key progress/{uid}.songFavs stores)
+     is the same on the Spanish page as on the English one, row by row (rows matched by card id and module entry, not
+     by title: a few titles are Spanish there), unique, a key the save accepts (songFavIsKey), and on the English page
+     the row's own list key.
    The Core songs' best card (below) is unchanged. tools/smoke.mjs (songListWalk) presses Find, Show and a Play
    Along in a real browser. */
 /* Each plant runs alone: [title, artist] built songs in this order, the rows added, and the rows of those titles
@@ -912,8 +916,9 @@ const SONG_LIST_PLANTS = {
   '"Bad Moon Rising" by CCR (the module song\'s artist; its coded card ca-78 says Creedence Clearwater Revival)': { list: [['Bad Moon Rising', 'CCR']], add: 1, rows: [' +module: card', 'CCR: P0'] },
 };
 /* 35: main's 26 (genre, difficulty) + 4 (review fixes: title and artist, Luna, Find) + 5 (the one planted case became
-   one case per SONG_LIST_PLANTS entry, 6), 2026-12-13. */
-const SONG_LIST_CASES = 35;
+   one case per SONG_LIST_PLANTS entry, 6), 2026-12-13; + 3 (favorites: one key per row in EN and ES, unique, the
+   list key), same day. */
+const SONG_LIST_CASES = 38;
 function checkSongTiles(ctx) {
   head('1es. Songs: one list of every song, one row each, with a Versions column');
   let bad = 0, cases = 0;
@@ -979,8 +984,12 @@ function checkSongTiles(ctx) {
       try {
         for (const q of ['aint', 'ain\u2019t', 'Sweet Child O\u2019 Mine', 'heavens', 'mananitas']) { songsFind = q; out.finds[q] = [...songsLibraryHtml().matchAll(/<span class="sh-lib-title">([^<]*)/g)].map(m => m[1]); }
       } finally { songsFind = keepFind; }
+      const rowId = r => (r.main ? r.main.id : '') + '|' + (r.sg ? r.idx : '');
+      out.favEn = rows.map(r => [rowId(r), r.favKey, r.key]);
       setLang('es');
       const rowsEs = songsAllSongs();
+      out.favEs = rowsEs.map(r => [rowId(r), r.favKey, r.key]);
+      out.favValid = rows.concat(rowsEs).filter(r => !songFavIsKey(r.favKey)).map(r => r.title);
       out.tallyEs = tally(rowsEs);
       out.levelEs = rowsEs.map(r => r.level).join(',');
       out.es = { watch: songsVersionsHtml(by('all along the watchtower')), sweet: songsVersionsHtml(by('sweet child o mine')) };
@@ -1050,6 +1059,19 @@ function checkSongTiles(ctx) {
   cases++;
   const nReggae = L.genres.filter(([, g]) => g === 'reggae').length;
   if (!L.reggaeSel || L.reggaeRows !== nReggae || nReggae < 2 || L.genreOpts < 5) flag(`the Genre drop-down: Reggae picked shows ${L.reggaeRows} rows (want ${nReggae}), selected ${L.reggaeSel}, ${L.genreOpts} options`);
+  /* FAVORITES: one star key per row, the same in both languages. */
+  cases++;
+  const esBy = new Map(L.favEs.map(([id, k]) => [id, k]));
+  const favDiff = L.favEn.filter(([id, k]) => esBy.get(id) !== k).map(([id, k]) => `${id}: EN "${k}", ES "${esBy.get(id)}"`);
+  const esKeyDiff = L.favEs.filter(([, fk, k]) => fk !== k).length;
+  if (favDiff.length || L.favEs.length !== L.favEn.length || new Set(L.favEn.map(x => x[0])).size !== L.favEn.length)
+    flag(`a row's favorite key changes with the language (a star would not follow the student across EN/ES): ${favDiff.length} of ${L.favEn.length} rows differ, ${L.favEs.length} Spanish rows: ${JSON.stringify(favDiff.slice(0, 3))}`);
+  cases++;
+  const favKeys = L.favEn.map(x => x[1]), favTwice = favKeys.filter((k, i) => favKeys.indexOf(k) !== i);
+  if (favTwice.length || L.favValid.length) flag(`favorite keys drawn twice ${JSON.stringify(favTwice)} or refused by songFavIsKey ${JSON.stringify(L.favValid)}`);
+  cases++;
+  const favNotKey = L.favEn.filter(([, fk, k]) => fk !== k);
+  if (favNotKey.length) flag(`${favNotKey.length} English rows whose favorite key is not their list key: ${JSON.stringify(favNotKey.slice(0, 3))}`);
   cases++;
   if (L.bad.length || L.handlers.length < 100) flag(`${L.bad.length} of ${L.handlers.length} inline handlers on the list do not compile: ${JSON.stringify(L.bad.slice(0, 3))}`);
   /* CORE TILES OPEN THE BEST CARD (Jonathan, 2026-12-08): the REAL songsPlayAlongCard(slug) with nothing assigned or
@@ -1083,7 +1105,7 @@ function checkSongTiles(ctx) {
     if (r.hid2 !== null) flag(`ca-31 and ca-25 Hidden: the tile must find no card, got ${r.hid2}`);
   } catch (e) { flag('the Core best-card run threw — ' + e.message); }
   if (cases !== SONG_LIST_CASES) flag(`ran ${cases} cases, pinned ${SONG_LIST_CASES}`);
-  if (!bad) ok(`1es: the song list run for real: ${L.n} songs, one row each (${L.module.length} from the module data, ${L.lib.length} Songs-list songs, ${L.libCards.length} of ${L.libCards.length} Songs-list cards on a row by id, merged by title and artist; the Student choice line left off; ${Object.keys(SONG_LIST_PLANTS).length} plants of same-title built songs, each alone, kept apart or merged as pinned); La Bamba, Let It Be, Sweet Child, Just Like Heaven, Watchtower, Madrecita and a video-only song read right in the Versions column (tags inside the card, links outside it, never a view), in Spanish too; ${L.handlers.length} inline handlers compile; with nothing assigned the 6 Core songs open their best card (the power-chord cards ca-29..ca-33, openable before release, and Let It Be's ca-62; Hidden falls back a layer, a one-layer link still waits)`);
+  if (!bad) ok(`1es: the song list run for real: ${L.n} songs, one row each (${L.module.length} from the module data, ${L.lib.length} Songs-list songs, ${L.libCards.length} of ${L.libCards.length} Songs-list cards on a row by id, merged by title and artist; the Student choice line left off; ${Object.keys(SONG_LIST_PLANTS).length} plants of same-title built songs, each alone, kept apart or merged as pinned); La Bamba, Let It Be, Sweet Child, Just Like Heaven, Watchtower, Madrecita and a video-only song read right in the Versions column (tags inside the card, links outside it, never a view), in Spanish too; ${L.handlers.length} inline handlers compile; ${L.favEn.length} of ${L.favEn.length} rows keep one favorite key in English and Spanish (${esKeyDiff} with another list key in Spanish), unique, the English list key; with nothing assigned the 6 Core songs open their best card (the power-chord cards ca-29..ca-33, openable before release, and Let It Be's ca-62; Hidden falls back a layer, a one-layer link still waits)`);
 }
 
 export { checkSiteFill, checkNoClickMidSeek, checkJourneySaveRetry, checkManageLayout, checkGamesGroups,

@@ -1721,7 +1721,6 @@
     'hub.playAlongTitle':    { en: 'Play Along with the TAB/Chords', es: 'Toca con la TAB y los acordes' },
     'hub.playAlong':         { en: 'Play Along', es: 'Toca con la canción' },
     'hub.verSolo':           { en: 'Solo track', es: 'Pista para solos' },
-    'hub.playAlongDone':     { en: 'Done', es: 'Terminada' },
     // The song library (2026-10-20, caIsLibrarySong in app.js): every
     // `library: true` practice card, for the whole class.
     'hub.libraryTitle':      { en: 'More Play Along songs', es: 'Más canciones para tocar con la banda' },
@@ -1776,6 +1775,24 @@
     'hub.verSingleNotes':    { en: 'Single notes', es: 'Notas individuales' },
     'hub.verSheet':          { en: 'Chord sheet', es: 'Hoja de acordes' },
     'hub.noMatch':           { en: 'No song matches. Try fewer letters, or press All songs.', es: 'Ninguna canción coincide. Prueba con menos letras o toca Todas las canciones.' },
+    // FAVORITES and PROGRESS (Jonathan, 2026-12-13; songsLibraryHtml, app/explore.js): the star on each row (its label
+    // names the song; its title says what a press does), the Show button, the line under My favorites with no star yet,
+    // the strip at the top of the list (Play Along songs done, not counting the Core songs; the favorites) and each row's
+    // "X of Y cards". "Favoritas": canciones.
+    'hub.favCol':            { en: 'Favorite', es: 'Favorita' },
+    'hub.favAria':           { en: 'Favorite: {song}', es: 'Favorita: {song}' },
+    'hub.favAdd':            { en: 'Add to my favorites', es: 'Agregar a mis favoritas' },
+    'hub.favRemove':         { en: 'Take off my favorites', es: 'Quitar de mis favoritas' },
+    'hub.show.fav':          { en: 'My favorites', es: 'Mis favoritas' },
+    'hub.favNone':           { en: 'You have no favorites yet. Tap the star next to a song to add it here.', es: 'Todavía no tienes favoritas. Toca la estrella junto a una canción para agregarla aquí.' },
+    'hub.favCountNone':      { en: 'No favorites yet', es: 'Todavía no tienes favoritas' },
+    'hub.favCountOne':       { en: '1 favorite', es: '1 favorita' },
+    'hub.favCount':          { en: '{n} favorites', es: '{n} favoritas' },
+    'hub.progPlayed':        { en: '{n} of {all} Play Along songs played', es: 'Tocaste {n} de {all} canciones para tocar con la banda' },
+    'hub.progPlayedOne':     { en: '{n} of 1 Play Along song played', es: 'Tocaste {n} de 1 canción para tocar con la banda' },
+    'hub.libColProgress':    { en: 'Progress', es: 'Progreso' },
+    'hub.cardsOf':           { en: '{n} of {all} cards', es: '{n} de {all} tarjetas' },
+    'hub.cardsOfOne':        { en: '{n} of 1 card', es: '{n} de 1 tarjeta' },
 
     // ── Song requests, top of the Songs page (app/songrequests.js) ──
     'sr.btn':                { en: 'Request a song', es: 'Pedir una canción' },

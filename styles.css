@@ -693,14 +693,15 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 .song-vid-btn .svb-play{color:var(--green-text);font-size:var(--fs-12);line-height:1}
 /* Song Journey is the course's own deep content — blue on every row. */
 .song-vid-btn.journey{color:var(--blue-text)}
-.sh-play-check{width:1em;height:1em;color:var(--green-text)}
 .legend{display:flex;gap:var(--sp-14);margin:var(--sp-14) var(--sp-2) -4px}
 .sh-ver-link:focus-visible,.sh-lib-btn:focus-visible,.sh-find-input:focus-visible{outline:2px solid var(--blue-text);outline-offset:2px}
 /* More Play Along songs: the song list (songsLibraryHtml, Jonathan 2026-12-02, mockup B): a table, one row per
    song; each column head is its sort button; the language buttons beside the heading. Under 760px the artist sits
    under the title and the Added column is left out. .sh-lib-btn is the sort buttons' look (both sort bars). */
-.sh-lib-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-4) var(--sp-16);margin:var(--sp-12) 0 var(--sp-8)}
-.sh-lib-tools{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-6) var(--sp-16)}
+/* The count, Show, Language and Genre flow as one row that wraps (.sh-lib-tools is display:contents since the fourth
+   Show button, My favorites, 2026-12-13): two lines at 1366, not three. */
+.sh-lib-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-8) var(--sp-16);margin:var(--sp-12) 0 var(--sp-8)}
+.sh-lib-tools{display:contents}
 .sh-lib-tools .sh-sort-row{margin:0}
 .sh-genre-sel{font-family:inherit;font-size:var(--fs-14-5);padding:var(--sp-4) var(--sp-8);border:1px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);cursor:pointer}
 .sh-lib-wrap{overflow-x:auto;margin-bottom:var(--sp-10);background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-card)}
@@ -713,8 +714,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 .sh-lib-sort[aria-pressed="true"]{color:var(--text);text-decoration:underline;text-underline-offset:4px}
 .sh-lib-sort:focus-visible,.sh-lib-play:focus-visible{outline:2px solid var(--blue-text);outline-offset:2px}
 .sh-lib-arrow{display:inline-block;min-width:0.8em}
-.sh-lib-c-play,.sh-lib-c-done{width:1%;white-space:nowrap}
-.sh-lib-c-done{text-align:center}
+.sh-lib-c-fav,.sh-lib-c-play,.sh-lib-c-prog{width:1%;white-space:nowrap}
 .sh-lib-play{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;border:0;background:var(--brand);color:var(--brand-text);font-size:var(--fs-12);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,0.12)}
 .sh-lib-play:hover{filter:brightness(1.1)}
 .sh-lib-title{font-weight:700;color:var(--text)}
@@ -749,6 +749,29 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 .sh-lib-chords{display:flex;flex-wrap:wrap;gap:var(--sp-4)}
 .sh-lib-chords span{font-size:var(--fs-13);font-weight:600;background:var(--bg3);color:var(--text);border-radius:6px;padding:1px var(--sp-6)}
 .sh-lib-new{font-size:var(--fs-12);font-weight:700;background:var(--amber-bg);color:var(--amber-text);border-radius:6px;padding:1px var(--sp-6);vertical-align:1px;white-space:nowrap}
+/* FAVORITES and PROGRESS (2026-12-13, songsLibraryHtml): the star at the start of each row (an outline, filled gold
+   when pressed), the same star in the My favorites button and the strip; the strip at the end of the Find row
+   ("N of M Play Along songs played", its bar, the favorites); each row's small bar and "X of Y cards", where the lone
+   Done check was. */
+.sh-lib-table td.sh-lib-c-fav,.sh-lib-table th.sh-lib-c-fav{padding-right:0}
+.sh-fav-btn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:none;color:var(--text2);cursor:pointer}
+.sh-fav-btn:hover{background:var(--bg2);color:var(--amber-text)}
+.sh-fav-btn:focus-visible{outline:2px solid var(--blue-text);outline-offset:2px}
+.sh-fav-svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+.sh-fav-btn[aria-pressed="true"]{color:var(--amber-text)}
+.sh-fav-btn[aria-pressed="true"] .sh-fav-svg,.sh-prog-favs .sh-fav-svg,.sh-sort-btn .sh-fav-svg{fill:#f2b01e}
+.sh-fav-ico{display:inline-flex;color:var(--amber-text)}
+.sh-fav-ico .sh-fav-svg{width:1.05em;height:1.05em}
+.sh-sort-btn .sh-fav-ico{margin-right:var(--sp-6)}
+.sh-sort-btn[aria-pressed="true"] .sh-fav-ico{color:inherit}
+.sh-prog{flex:1 1 300px;min-width:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--sp-2) var(--sp-12);font-size:var(--fs-13);color:var(--text2)}
+.sh-prog-played{font-weight:600;color:var(--text)}
+.sh-prog-bar{display:inline-block;width:110px;height:6px;border-radius:3px;background:var(--bg3);overflow:hidden;flex-shrink:0}
+.sh-prog-bar b{display:block;height:100%;background:var(--green-text)}
+.sh-prog-favs{display:inline-flex;align-items:center;gap:var(--sp-4);font-weight:600;white-space:nowrap}
+.sh-row-prog{display:inline-flex;flex-direction:column;align-items:flex-start;gap:var(--sp-4);font-size:var(--fs-12);color:var(--text2)}
+.sh-prog-bar--row{width:62px;height:5px}
+.sh-row-prog.full .sh-row-prog-txt{color:var(--green-text);font-weight:600}
 @media(max-width:760px){.sh-lib-c-artist,.sh-lib-c-added,.sh-lib-c-genre{display:none}
   .sh-lib-artist-sm{display:block;font-size:var(--fs-13);color:var(--text2)}
   .sh-lib-table th,.sh-lib-table td{padding:var(--sp-6)}}
@@ -918,6 +941,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
    it is what .main > * actually matches; .set-eyebrow is two levels in.) */
 .app-layout .main > #week-panels{margin-top:0}
 @media(min-width:1240px){.app-layout .main{margin:0 auto}}
+/* The Songs page (2026-12-13): its one table of every song gained a star column and a Progress column, and at 1000px
+   the Spanish table scrolled sideways at 1366x657 (82px). Its column is lifted to 1120px while it is open: at 1366
+   that still leaves the rail (88px, or 252px open) its room, and the list fits in both languages (tools/smoke.mjs
+   songListWalk measures it). */
+.app-layout .main:has(#songs-screen:not([hidden])){max-width:1120px}
 /* ══ OFFLINE BANNER — the page makes room for it (2026-11-14) ══════════
    The offline banner (app/boot.js, "Offline banner") is a full-width bar
    along the bottom; while it shows, <html> has .offline-on and --offline-h
@@ -2028,13 +2056,13 @@ body.rail-collapsed .rail-tools .tool-popup{
    console table (.tg-table) and the board's buttons. */
 .t-songs-intro{font-size:var(--fs-14);color:var(--text2);margin:var(--sp-4) var(--sp-2) var(--sp-12);line-height:1.45}
 .t-songs{margin-top:var(--sp-6)}
-/* One row per song (ONE LIST in teacher-songs.js): Song, Artist, Genre, Difficulty, On the Songs page, Added, Students, buttons. */
+/* One row per song (ONE LIST in teacher-songs.js): Song, Artist, Genre, Difficulty, On the Songs page, Added, Students (its last line the favorites), buttons. */
 .t-songs-table td{vertical-align:middle}
 .t-songs-c-song{min-width:12em}
 .t-songs-part{font-size:var(--fs-13);color:var(--text2)}
 .t-songs-tag{display:inline-block;margin-left:var(--sp-6);padding:0 var(--sp-6);border-radius:var(--radius-sm);background:var(--bg3);font-size:var(--fs-12);color:var(--text2)}
 .t-songs-c-stu,.t-songs-c-genre{white-space:nowrap}
-.t-songs-c-stu .t-songs-done,.t-songs-c-stu .t-songs-pop{display:block}
+.t-songs-c-stu .t-songs-done,.t-songs-c-stu .t-songs-pop,.t-songs-c-stu .t-songs-fav{display:block}
 /* Preview and Copy link on one line, Move to activities under them: the table fits 1366 beside the menu. */
 .t-songs-c-acts{min-width:12.5em;text-align:right}
 .t-songs-c-acts .tg-seg-btn{white-space:nowrap;margin:var(--sp-2) 0 var(--sp-2) var(--sp-4)}
@@ -2045,6 +2073,9 @@ body.rail-collapsed .rail-tools .tool-popup{
 /* "Opened: 9 students · 23 opens" — clicks on the Songs page (songsLibraryOpen). */
 .t-songs-pop{font-size:var(--fs-13);color:var(--text2)}
 .t-songs-off{font-size:var(--fs-13);color:var(--text2);margin-right:var(--sp-8)}
+/* Favorites (FAVORITES in teacher-songs.js): the Students cell's last line, how many students starred the song; 0 is grey. */
+.t-songs-fav{font-size:var(--fs-13);color:var(--text2)}
+.t-songs-fav.on{font-weight:600;color:var(--text)}
 .t-songs-added{font-size:var(--fs-13);color:var(--text2);white-space:nowrap}
 /* Sort and "Find a song" above the list (the same row as Manage → Song files). */
 .t-songs-tools{display:flex;align-items:center;gap:var(--sp-8);flex-wrap:wrap;margin:0 var(--sp-2) var(--sp-12);font-size:var(--fs-13);color:var(--text2)}

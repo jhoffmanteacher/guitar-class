@@ -308,10 +308,14 @@ async function renderSongsHub(){
   if(srBar) srBar.insertAdjacentHTML('beforeend', '<div class="sr-box sr-box--bar" id="sr-slot" hidden></div>');
   /* The Find box sits OUTSIDE the list's slot: the list is redrawn on every letter typed, and the box keeps its
      focus and caret. */
+  /* The progress strip (PROGRESS, below) sits at the end of the same row, in its own slot: it is drawn again with
+     the list (songsLibRepaint, refreshSongsPlayAlong) and after a star. */
+  const all = songsAllSongs();
   const findHtml = `<div class="sh-find-row"><label class="sh-find-label" for="sh-find-input">${t('hub.find')}</label>`
-    + `<input type="search" id="sh-find-input" class="sh-find-input" autocomplete="off" spellcheck="false" placeholder="${escAttr(t('hub.findPlaceholder'))}" value="${escAttr(songsFind)}" oninput="songsFindSet(this.value)"></div>`;
+    + `<input type="search" id="sh-find-input" class="sh-find-input" autocomplete="off" spellcheck="false" placeholder="${escAttr(t('hub.findPlaceholder'))}" value="${escAttr(songsFind)}" oninput="songsFindSet(this.value)">`
+    + `<div class="sh-prog" id="sh-prog">${songsProgHtml(all)}</div></div>`;
   p.innerHTML = `${srBar ? '<div class="sr-box" id="sr-list-slot" hidden></div>' : '<div class="sr-box" id="sr-slot" hidden></div>'}
-    ${findHtml}<div class="sh-lib-slot">${songsLibraryHtml()}</div>`;
+    ${findHtml}<div class="sh-lib-slot">${songsLibraryHtml(all)}</div>`;
   if(typeof srLoad === 'function') srLoad();
 }
 /* THE SONG LIST (Jonathan, 2026-12-13, "One A–Z list of every song"): every song on the site once, in one table.
@@ -326,8 +330,8 @@ async function renderSongsHub(){
        Journey and its backing track for solos. A song with no card is a row with no Play Along button. Its language
        is its card's, else the entry's own `lang: 'es'` (given where the title can't tell: Ella Baila Sola, Oye Mi
        Amor), else Spanish when its title or artist has á é í ó ú ñ ¿ ¡.
-   Columns: Play Along (the round button, opens the main card) · Song (title, Core / Focus / New tags) · Artist ·
-   Versions · Chords · Added · Done.
+   Columns: the star (FAVORITES, below) · Play Along (the round button, opens the main card) · Song (title, Core /
+   Focus / New tags) · Artist · Genre · Difficulty · Versions · Chords · Added · Progress (PROGRESS, below).
    VERSIONS (Jonathan, same day: "Let's also have a column of what type of version exists"): what is different about
    the ways to play this song, never the card's views (Lyrics/Chords and Tab are two ways to READ the same part).
      - plain tags, the versions INSIDE the Play Along card: Full chords / Power chords (both when the card has the
@@ -339,15 +343,27 @@ async function renderSongsHub(){
        of the same song (songsLibSongs' `extras`, or a second Songs-list song merged into the row), the Song
        Journey, the backing track for solos, the Tutorial and the Original video.
    The column heads sort (songsLibSort: Song A-Z, Artist A-Z, Chords fewest first, Added newest first); Show (All,
-   Core songs, Play Along) and Language (All, Spanish, English; only when both are on the list) filter; the Find
-   box (outside the slot, in renderSongsHub) keeps rows whose title or artist holds every word typed (songsFindFold:
-   accents, case and apostrophes folded). Kept while the page is open, never stored: a reload opens on Song A-Z,
-   All, All and an empty Find box (checks.mjs 1ch pins the defaults). Under 760px the artist moves under the title
-   and the Added column is left out.
+   Core songs, Play Along, My favorites) and Language (All, Spanish, English; only when both are on the list)
+   filter; the Find box (outside the slot, in renderSongsHub) keeps rows whose title or artist holds every word typed
+   (songsFindFold: accents, case and apostrophes folded). Kept while the page is open, never stored: a reload opens on
+   Song A-Z, All, All and an empty Find box (checks.mjs 1ch pins the defaults). Under 760px the artist moves under the
+   title and the Added column is left out.
    COUNTING: a Play Along card on the Songs list opens through songsLibraryOpen (the song-open count); a Core song's
-   card that is not a library card opens through songsHubOpenCard, counting nothing (as the Core tiles did). */
+   card that is not a library card opens through songsHubOpenCard, counting nothing (as the Core tiles did).
+   FAVORITES (Jonathan, 2026-12-13: "a favorites button for students to build a favorites menu of their own"): a star
+   button at the start of every row (aria-pressed; its label names the song) stars the song for this student
+   (songsFavToggle; the save, the look-only rule and the shared-Chromebook rule: Song favorites at the end of
+   app/save.js). The star is keyed by the song's ENGLISH title (songsFavKeyOf), so a song starred in Spanish is starred
+   in English. Show "My favorites" keeps only the starred songs; with none starred it says how to star one. A new
+   student's list draws no star filled, and a reload opens on All songs as before.
+   PROGRESS (Jonathan, same day, "Both"; then "remove core songs from the strip"): a strip at the end of the Find row,
+   "N of M Play Along songs played" with a thin bar and the number of favorites, over the WHOLE list (not what Show,
+   Genre or Find keep). M = the songs with a Play Along card that are not Core (r.main && !r.core); N = those whose
+   card is done (songsCardDone). Each row with a card ends in a small bar and "X of Y cards": Y = its Play Along card
+   and the song's other cards the Versions column links (songsRowCards), X = the done ones. A row with no card draws
+   nothing there. The bar took the place of the lone Done check. checks.mjs 1ch pins the counts. */
 const SONGS_LIB_SORTS = ['title', 'artist', 'genre', 'level', 'added', 'chords'];
-const SONGS_LIB_SHOWS = ['all', 'core', 'play'];
+const SONGS_LIB_SHOWS = ['all', 'core', 'play', 'fav'];
 const SONGS_LIB_NEW_DAYS = 7;
 let songsLibSort = 'title';
 let songsLibLang = 'all';
@@ -365,8 +381,15 @@ function songsLibRepaint(){
   if(!lib) return;
   // The list is redrawn whole: put keyboard focus back on the button that was pressed (same onclick), not on <body>.
   const f = document.activeElement, on = f && lib.contains(f) ? f.getAttribute('onclick') : null;
-  lib.innerHTML = songsLibraryHtml();
-  if(on){ const b = [...lib.querySelectorAll('button')].find(x => x.getAttribute('onclick') === on); if(b) b.focus(); }
+  const all = songsAllSongs();
+  lib.innerHTML = songsLibraryHtml(all);
+  songsProgPaint(all);
+  if(on){
+    const b = [...lib.querySelectorAll('button')].find(x => x.getAttribute('onclick') === on);
+    /* A star taken off under My favorites takes its row away: the focus goes to the Show button that is pressed. */
+    const back = b || (/^songsFavToggle\(/.test(on) ? lib.querySelector('.sh-lib-head .sh-sort-btn[aria-pressed="true"][onclick^="songsLibSetShow"]') : null);
+    if(back) back.focus();
+  }
 }
 const SONGS_LIB_CHORD_RE = /^[A-G][#b]?(m|5|7|m7|maj7|sus2|sus4|dim|aug|6|9|add9)?$/;
 /* The chords a card plays, in the order they first sound: every note of its sections with a chord name and three or
@@ -424,7 +447,7 @@ function songsLibSongs(){
       added: songAddedOf(main.a) || SONG_ADDED_DEFAULT,
       isNew: !!songAddedOf(main.a) && (Date.now() - new Date(songAddedOf(main.a) + 'T00:00:00').getTime()) < SONGS_LIB_NEW_DAYS * 864e5,
       lang: songsLibLangOf(main.a, title, artist),
-      done: classActivities[main.a.id] === true,
+      done: songsCardDone(main.a),
     };
   });
 }
@@ -505,7 +528,8 @@ function songsCardChords(a){
   return out;
 }
 /* Every song on the site, one entry per song (THE SONG LIST, above):
-   { key, title, artist, main, extras, sg, idx, core, tag, chords, added, isNew, lang, done, hay }. */
+   { key, favKey, title, artist, main, extras, sg, idx, core, tag, chords, added, isNew, lang, done, hay }. key merges
+   the rows (the title on screen, so it is Spanish where the title is); favKey is the star's key (English always). */
 function songsAllSongs(){
   const rows = new Map();
   const isNew = d => !!d && (Date.now() - new Date(d + 'T00:00:00').getTime()) < SONGS_LIB_NEW_DAYS * 864e5;
@@ -544,7 +568,7 @@ function songsAllSongs(){
       const best = coreSix ? songsCoreBestCard(songJourneySlug(sg)) : null;
       if(best && best !== have.main){
         have.extras = [extra(have.main), ...have.extras].filter(x => x.a !== best);
-        Object.assign(have, { main: best, done: classActivities[best.id] === true, lang: sg.lang || songsLibLangOf(best, have.title, have.artist) });
+        Object.assign(have, { main: best, done: songsCardDone(best), lang: sg.lang || songsLibLangOf(best, have.title, have.artist) });
       }
       return;
     }
@@ -553,15 +577,47 @@ function songsAllSongs(){
     add(tk, ak, { title, artist, main, extras: [], sg, idx, core: coreSix, tag,
       chords: main ? songsCardChords(main) : [], added, isNew: isNew(songAddedOf(sg)),
       lang: sg.lang || (main ? songsLibLangOf(main, title, artist) : (/[áéíóúñ¿¡]/i.test(title + ' ' + artist) ? 'es' : 'en')),
-      done: !!(main && classActivities[main.id] === true) });
+      done: songsCardDone(main) });
   });
   return [...rows.values()].map(r => {
     if(r.main) r.chords = songsCardChords(r.main);
     r.genre = songGenreFor(r.title, r.sg);
     r.level = songLevelFor(r.title, r.sg);
     r.hay = songsFindFold([r.title, r.artist, r.sg ? bothLangs(r.sg, 'name') : ''].join(' '));
+    r.favKey = songsFavKeyOf(r.sg, r.main);
     return r;
   });
+}
+/* A song's star key (FAVORITES, above): the module song's ENGLISH name, else the card's own English title (the
+   shipped one: not a console rename, not the power-chord view, not Spanish), cut at " — ", its quotes and " - Artist"
+   taken off, folded by songsSongKey. The same in both languages (checks.mjs 1es); the console's Songs view counts
+   the stars with it. */
+function songsFavKeyOf(sg, a){
+  const raw = a ? ((window.CLASS_ACTIVITIES || []).find(x => x.id === a.id) || a) : null;
+  const name = sg ? String(sg.name || '') : String((raw && raw.title) || '');
+  const short = name.split(' \u2014 ')[0];
+  const m = /^["\u201c](.+?)["\u201d](?:\s+-\s+.+)?$/.exec(short);
+  return songsSongKey(m ? m[1] : short.replace(/^["\u201c\u201d]+|["\u201c\u201d]+$/g, ''));
+}
+/* Is this card done? The one rule the Songs page counts by: the student's own classActivities mark (Mark complete;
+   an exit check's filing). */
+function songsCardDone(a){ return !!(a && classActivities[a.id] === true); }
+/* The song's other cards on the same track that this student can open now (In-Class Activities or the Songs list), in
+   board order: the Versions column's links, and with the row's own card and its extras the cards PROGRESS counts. */
+function songsRowOtherCards(r){
+  const a = r.main, track = a && a.card && a.card.track;
+  if(!track) return [];
+  const skip = new Set([a.id, ...r.extras.map(x => x.a.id)]);
+  return (window.CLASS_ACTIVITIES || []).filter(x => !skip.has(x.id) && x.view === 'card' && x.card && x.card.track === track
+    && retiredActivityIds[x.id] !== true && hiddenActivityIds[x.id] !== true && caForMe(x) && (caIsLibrarySong(x) || caIsVisible(x) || caIsPlayAlongOnly(x)))
+    .sort((x, y) => (caNumber(x) || 999) - (caNumber(y) || 999));
+}
+/* Every card a row's "X of Y cards" counts: its Play Along card, the other cards on its track, its extras. */
+function songsRowCards(r){
+  if(!r.main) return [];
+  const out = [r.main], seen = new Set([r.main.id]);
+  [...songsRowOtherCards(r), ...r.extras.map(x => x.a)].forEach(x => { if(x && !seen.has(x.id)){ seen.add(x.id); out.push(x); } });
+  return out;
 }
 /* The Versions cell (VERSIONS, above): the plain tags first, then the links. */
 function songsVersionsHtml(r){
@@ -577,12 +633,8 @@ function songsVersionsHtml(r){
     if(caHasKeyVersions(a)) tags.push(t('ca.keyOf', { key: caKeyList(a).join(' / ') }));
     if(caHasBass(a)) tags.push(t('ca.bassOn'));
     /* The song's other cards on the same track that a student can open now (In-Class Activities or the Songs
-       list), in board order; a second library card of the same song (extras) after them. */
-    const track = a.card && a.card.track;
-    const skip = new Set([a.id, ...r.extras.map(x => x.a.id)]);
-    const others = track ? (window.CLASS_ACTIVITIES || []).filter(x => !skip.has(x.id) && x.view === 'card' && x.card && x.card.track === track
-      && retiredActivityIds[x.id] !== true && hiddenActivityIds[x.id] !== true && caForMe(x) && (caIsLibrarySong(x) || caIsVisible(x) || caIsPlayAlongOnly(x)))
-      .sort((x, y) => (caNumber(x) || 999) - (caNumber(y) || 999)) : [];
+       list), in board order (songsRowOtherCards); a second library card of the same song (extras) after them. */
+    const others = songsRowOtherCards(r);
     others.forEach(x => { const full = caTitle(x), cut = full.lastIndexOf(' — ');
       /* A Layer 2 whole-song card ("The Whole Song": one note at a time, the roots or the riff) says what it is. */
       const single = x.card.wholeSong && Number(x.journeyLayer) === 2;
@@ -600,8 +652,9 @@ function songsVersionsHtml(r){
   const linkHtml = links.map(l => `<button type="button" class="sh-ver-link${l.vid ? ' sh-ver-vid' : ''}"${l.title ? ` title="${escAttr(l.title)}"` : ''} onclick="${l.on}">${escHtml(l.label)}${l.ext ? ' <span class="sh-ver-ext" aria-hidden="true">&#x2197;</span>' : ''}</button>`).join('');
   return (tagHtml ? `<span class="sh-vers">${tagHtml}</span>` : '') + (linkHtml ? `<span class="sh-ver-links">${linkHtml}</span>` : '');
 }
-function songsLibraryHtml(){
-  const all = songsAllSongs();
+/* `rows`: songsAllSongs() when the caller has it already (the strip is drawn from the same rows). */
+function songsLibraryHtml(rows){
+  const all = rows || songsAllSongs();
   if(!all.length) return '';
   const hasBoth = all.some(s => s.lang === 'es') && all.some(s => s.lang === 'en');
   const lang = hasBoth ? songsLibLang : 'all';
@@ -620,7 +673,8 @@ function songsLibraryHtml(){
   };
   const sortKey = SORTS[songsLibSort] ? songsLibSort : 'title';
   const genre = SONG_GENRE_ORDER.includes(songsLibGenre) ? songsLibGenre : 'all';
-  const songs = all.filter(s => (lang === 'all' || s.lang === lang) && (show === 'all' || (show === 'core' ? s.core : !!s.main)) && (genre === 'all' || s.genre === genre)
+  const shows = { all: () => true, core: s => s.core, play: s => !!s.main, fav: s => songFavs[s.favKey] === true };
+  const songs = all.filter(s => (lang === 'all' || s.lang === lang) && shows[show](s) && (genre === 'all' || s.genre === genre)
     && words.every(w => s.hay.includes(w))).sort(SORTS[sortKey]);
   const toggle = (k, cur, fn, label) => `<button type="button" class="sh-lib-btn sh-sort-btn" aria-pressed="${k === cur}" onclick="${fn}(${jsonAttrArg(k)})">${label}</button>`;
   /* The Genre drop-down: every genre on the list, in SONG_GENRE_ORDER, with its count. */
@@ -628,7 +682,7 @@ function songsLibraryHtml(){
   const genreSel = `<label class="sh-genre"><span class="sr-only">${t('hub.genreLabel')}</span><select class="sh-genre-sel" onchange="songsLibSetGenre(this.value)">`
     + `<option value="all"${genre === 'all' ? ' selected' : ''}>${escHtml(t('hub.genreAll'))}</option>`
     + genres.map(g => `<option value="${g}"${genre === g ? ' selected' : ''}>${escHtml(songGenreName(g))} (${all.filter(s => s.genre === g).length})</option>`).join('') + `</select></label>`;
-  const showBar = `<div class="sh-sort-row" role="group" aria-label="${escAttr(t('hub.show'))}">${SONGS_LIB_SHOWS.map(k => toggle(k, show, 'songsLibSetShow', t('hub.show.' + k))).join('')}</div>`;
+  const showBar = `<div class="sh-sort-row" role="group" aria-label="${escAttr(t('hub.show'))}">${SONGS_LIB_SHOWS.map(k => toggle(k, show, 'songsLibSetShow', (k === 'fav' ? `<span class="sh-fav-ico" aria-hidden="true">${SONGS_FAV_STAR}</span>` : '') + t('hub.show.' + k))).join('')}</div>`;
   const langBar = hasBoth ? `<div class="sh-sort-row" role="group" aria-label="${escAttr(t('hub.libLang'))}">${['all', 'es', 'en'].map(k => toggle(k, lang, 'songsLibSetLang', t('hub.libLang.' + k))).join('')}</div>` : '';
   /* A column head is the sort button for its column (aria-sort on the th, aria-pressed on the button); its title
      says the order ("Fewest chords", "Date added": newest first). */
@@ -640,6 +694,7 @@ function songsLibraryHtml(){
     const open = s.main ? ((caIsLibrarySong(s.main) ? 'songsLibraryOpen(' : 'songsHubOpenCard(') + jsonAttrArg(s.main.id) + ')') : '';
     const play = s.main ? `<button type="button" class="sh-lib-play${s.done ? ' done' : ''}" aria-label="${escAttr(t('hub.playAlong') + ': ' + s.title)}" title="${escAttr(t('hub.playAlong'))}" onclick="${open}"><span aria-hidden="true">&#x25B6;</span></button>` : '';
     return `<tr class="sh-lib-song${s.core ? ' sh-core-song' : ''}">`
+      + `<td class="sh-lib-c-fav">${songsFavBtnHtml(s)}</td>`
       + `<td class="sh-lib-c-play">${play}</td>`
       + `<td class="sh-lib-c-title"><span class="sh-lib-title">${escHtml(s.title)}</span>`
       + (s.tag ? ` <span class="sh-lib-tag${s.core ? ' sh-lib-tag-core' : ''}">${escHtml(s.tag)}</span>` : '')
@@ -651,16 +706,58 @@ function songsLibraryHtml(){
       + `<td class="sh-lib-c-vers">${songsVersionsHtml(s)}</td>`
       + `<td class="sh-lib-c-chords">${s.chords.length ? `<span class="sh-lib-chords">${s.chords.map(c => `<span>${escHtml(c)}</span>`).join('')}</span>` : ''}</td>`
       + `<td class="sh-lib-c-added">${escHtml(day(s.added))}</td>`
-      + `<td class="sh-lib-c-done">${s.done ? `<svg class="sh-play-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${escAttr(t('hub.playAlongDone'))}"><path d="M5 12.5l4.5 4.5L19 7"/></svg>` : ''}</td></tr>`;
+      + `<td class="sh-lib-c-prog">${songsRowProgHtml(s)}</td></tr>`;
   };
   const count = songs.length === all.length ? t('hub.groupCount', { n: all.length }) : t('hub.countOf', { n: songs.length, all: all.length });
+  /* My favorites with no star anywhere on the list: how to star one (not "no song matches"). */
+  const none = show === 'fav' && !all.some(s => songFavs[s.favKey] === true) ? t('hub.favNone') : t('hub.noMatch');
   return `<div class="sh-lib-head"><div class="sh-lib-count" role="status">${count}</div><div class="sh-lib-tools">${showBar}${langBar}${genreSel}</div></div>`
-    + (songs.length ? `<div class="sh-lib-wrap"><table class="sh-lib-table"><thead><tr><th scope="col" class="sh-lib-c-play"><span class="sr-only">${t('hub.playAlong')}</span></th>`
+    + (songs.length ? `<div class="sh-lib-wrap"><table class="sh-lib-table"><thead><tr><th scope="col" class="sh-lib-c-fav"><span class="sr-only">${t('hub.favCol')}</span></th><th scope="col" class="sh-lib-c-play"><span class="sr-only">${t('hub.playAlong')}</span></th>`
     + head('title', t('hub.libColSong'), 'sh-lib-c-title') + head('artist', t('hub.sort.artist'), 'sh-lib-c-artist') + head('genre', t('hub.libColGenre'), 'sh-lib-c-genre') + head('level', t('hub.libColLevel'), 'sh-lib-c-level')
     + `<th scope="col" class="sh-lib-c-vers">${t('hub.libColVersions')}</th>` + head('chords', t('hub.libColChords'), 'sh-lib-c-chords')
-    + head('added', t('hub.libColAdded'), 'sh-lib-c-added') + `<th scope="col" class="sh-lib-c-done"><span class="sr-only">${t('hub.playAlongDone')}</span></th></tr></thead>`
+    + head('added', t('hub.libColAdded'), 'sh-lib-c-added') + `<th scope="col" class="sh-lib-c-prog">${t('hub.libColProgress')}</th></tr></thead>`
     + `<tbody>${songs.map(row).join('')}</tbody></table></div>`
-    : `<p class="sh-lib-none">${escHtml(t('hub.noMatch'))}</p>`);
+    : `<p class="sh-lib-none">${escHtml(none)}</p>`);
+}
+/* The star at the start of a row (FAVORITES, above): a toggle button whose label names the song; its title says what a
+   press does. */
+const SONGS_FAV_STAR = '<svg class="sh-fav-svg" viewBox="0 0 24 24" focusable="false"><path d="M12 2.9l2.75 5.86 6.42.78-4.73 4.42 1.2 6.36L12 17.2l-5.64 3.12 1.2-6.36L2.83 9.54l6.42-.78z"/></svg>';
+function songsFavBtnHtml(s){
+  const on = songFavs[s.favKey] === true;
+  return `<button type="button" class="sh-fav-btn" aria-pressed="${on}" aria-label="${escAttr(t('hub.favAria', { song: s.title }))}" title="${escAttr(t(on ? 'hub.favRemove' : 'hub.favAdd'))}" onclick="songsFavToggle(${jsonAttrArg(s.favKey)})">${SONGS_FAV_STAR}</button>`;
+}
+/* A star pressed: flipped at once (the list and the strip drawn again, the focus kept on the star), then saved
+   (songFavSet, app/save.js), which puts it back and draws again if the write fails. */
+function songsFavToggle(key){
+  if(typeof key !== 'string' || !songFavIsKey(key)) return;
+  songFavSet(key, songFavs[key] !== true, songsLibRepaint);
+  songsLibRepaint();
+}
+/* A row's "X of Y cards" with its bar (PROGRESS, above); nothing for a row with no card. */
+function songsRowProgHtml(s){
+  const cards = songsRowCards(s);
+  if(!cards.length) return '';
+  const n = cards.filter(songsCardDone).length, all = cards.length;
+  const pct = Math.round(n / all * 100);
+  return `<span class="sh-row-prog${n === all ? ' full' : ''}"><span class="sh-prog-bar sh-prog-bar--row" aria-hidden="true"><b style="width:${pct}%"></b></span>`
+    + `<span class="sh-row-prog-txt">${escHtml(t(all === 1 ? 'hub.cardsOfOne' : 'hub.cardsOf', { n, all }))}</span></span>`;
+}
+/* The strip (PROGRESS, above): over the whole list, whatever Show, Genre and Find keep. */
+function songsProgHtml(all){
+  const play = all.filter(r => r.main && !r.core);
+  const n = play.filter(r => r.done).length, m = play.length;
+  const favs = all.filter(r => songFavs[r.favKey] === true).length;
+  const pct = m ? Math.round(n / m * 100) : 0;
+  const played = m ? `<span class="sh-prog-played">${escHtml(t(m === 1 ? 'hub.progPlayedOne' : 'hub.progPlayed', { n, all: m }))}</span>`
+    + `<span class="sh-prog-bar" aria-hidden="true"><b style="width:${pct}%"></b></span>` : '';
+  const favTxt = favs === 0 ? t('hub.favCountNone') : t(favs === 1 ? 'hub.favCountOne' : 'hub.favCount', { n: favs });
+  return played + `<span class="sh-prog-favs"><span class="sh-fav-ico" aria-hidden="true">${SONGS_FAV_STAR}</span>${escHtml(favTxt)}</span>`;
+}
+function songsProgPaint(all){
+  const el = document.getElementById('sh-prog');
+  if(!el) return;
+  const html = songsProgHtml(all || songsAllSongs());
+  if(songsSlotDiffers(el, html)) el.innerHTML = html;
 }
 /* ── Play Along ──
    Each Core song row's first link opens that song's WHOLE-SONG practice card
@@ -763,7 +860,11 @@ function refreshSongsPlayAlong(){
   const screen = document.getElementById('songs-screen');
   if(!screen || screen.hidden) return;
   const lib = screen.querySelector('.sh-lib-slot');
-  if(lib){ const html = songsLibraryHtml(); if(songsSlotDiffers(lib, html)) lib.innerHTML = html; }
+  if(!lib) return;
+  const all = songsAllSongs();
+  const html = songsLibraryHtml(all);
+  if(songsSlotDiffers(lib, html)) lib.innerHTML = html;
+  songsProgPaint(all);
 }
 let songsHubList = [];
 function songsHubVid(idx, kind){

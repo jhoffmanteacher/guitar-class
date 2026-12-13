@@ -242,6 +242,10 @@
      the refusal flag (progressLoadDenied); L16a/L16b the late load draws the page again (the rail's module progress, the
      module picker) and asks the period question only when the doc holds none, never while the read has failed (L16b:
      a doc with a period). See loadRetryChecks().
+     F1-F3 (2026-12-13) the Songs page's favorites (app/save.js Song favorites, songsFavToggle): F1 a star and an unstar
+     with a tick between, each star one merge-write of one key (true / FieldValue.delete()) with name and email, the
+     tick's save carrying none; F2 a star made offline after a failed sign-in read survives the late load with the doc's
+     own; F3 a refused star goes back on the page and the next one lands. See favChecks().
      See directedChecks(). A failure prints "✗ FAIL directed …" and exits 1.
 
    Reading a FAIL line: case index, family, the stored value, the values the oracle accepts, and the replay command. */
@@ -1898,7 +1902,97 @@ async function directedChecks(){
     for (const f of tab.faults) fail(`D2 a new student: site code ${f} (R12)`);
   }
   await loadRetryChecks(out, fail);
+  await favChecks(out, fail);
   return out;
+}
+/* ─────────────────────────── the Songs page's favorites (2026-12-13) ───────────────────────────
+   A star on the Songs page (app/save.js songFavSet / songFavWrite) is ONE merge-write of songFavs.<key> = true, or
+   FieldValue.delete() to take it off, with name and email (and the Module 4/5 marker once the page knows it); it is
+   never in flushSave's payload. One tab each, the site's own entry point (songsFavToggle, app/explore.js); the start
+   doc holds one star (Luna).
+     F1 network up: a star (La Bamba), a tick saved, the star taken off Luna. Stored songFavs is exactly { la bamba };
+        two writes carry songFavs, each only name, email, songFavs (one key) and the marker; the tick's save carries no
+        songFavs; the rest of the doc moves only by the tick.
+     F2 a failed sign-in read, then a star while OFFLINE (queued, F12): when the Wi-Fi is back the late load keeps the
+        star on the page with the doc's own (the session's taps are laid over the loaded doc), the stored doc holds both,
+        and a rep after the load is sent from the stored value (47 -> 48).
+     F3 a REFUSED write: the star goes back on the page and nothing is stored; the next star (network up) lands.
+   A failure prints "✗ FAIL directed F…". */
+async function favChecks(out, fail){
+  const START = Object.assign(initialDoc(null, 'returning'), { songFavs: { luna: true } });
+  const favWrites = world => world.landed.filter(w => w.path === 'progress/' + USER.uid && w.data && Object.prototype.hasOwnProperty.call(w.data, 'songFavs'));
+  const shapeOk = w => w.kind === 'set' && Object.keys(w.data).filter(k => k !== 'migrations').sort().join() === 'email,name,songFavs'
+    && w.data.name === USER.displayName && w.data.email === USER.email && Object.keys(w.data.songFavs).length === 1
+    && (!w.data.migrations || canon(w.data.migrations) === canon({ swap45: true }));
+  const pageFavs = t => t.run('JSON.stringify(songFavs)');
+  const same = (stored, f) => canon(stored && stored[f]) === canon(START[f]);
+  out.favN = 0;
+  /* F1 */
+  {
+    const tick = 'm7w1-b-sec1-1';
+    let pre = null, mid = null;
+    const { world, tab, stored } = await directedRun('F1 a star and an unstar', START, [], [
+      { at: 2000, what: '(reads the page after the sign-in)', probe: t => { pre = pageFavs(t); } },
+      { at: 3000, what: 'stars La Bamba', code: 'songsFavToggle("la bamba")' },
+      { at: 4000, what: `ticks ${tick}`, code: `onCompleteChange(${JSON.stringify(tick)}, true)` },
+      { at: 7000, what: 'takes the star off Luna', code: 'songsFavToggle("luna")' },
+      { at: 9000, what: '(reads the page)', probe: t => { mid = pageFavs(t); } },
+      { at: 10000, what: 'hides the tab', hide: true }
+    ], 20000);
+    out.checks += 4; out.favN += 4;
+    const fw = favWrites(world);
+    if (pre !== '{"luna":true}' || mid !== '{"la bamba":true}') fail(`directed F1: the page's stars — after the sign-in ${pre} (want {"luna":true}), after the taps ${mid} (want {"la bamba":true})`);
+    if (canon(stored && stored.songFavs) !== canon({ 'la bamba': true })) fail(`directed F1 a star and an unstar: stored songFavs ${JSON.stringify(stored && stored.songFavs)} (want exactly {"la bamba":true})`);
+    if (fw.length !== 2 || !fw.every(shapeOk) || fw[0].data.songFavs['la bamba'] !== true || !(fw[1].data.songFavs.luna instanceof FieldDelete))
+      fail(`directed F1: the star writes — ${fw.length} landed (want 2: la bamba true, luna FieldValue.delete()), each only name, email, songFavs and the marker: ${fw.map(w => summarize(w.data)).join(' | ')}`);
+    const tickW = world.landed.filter(w => w.path === 'progress/' + USER.uid && w.data && w.data.completed && w.data.completed[tick] === true);
+    if (!tickW.length || tickW.some(w => Object.prototype.hasOwnProperty.call(w.data, 'songFavs')) || !(stored && stored.completed && stored.completed[tick] === true))
+      fail(`directed F1: the tick's save — ${tickW.length} landed, songFavs in it: ${tickW.some(w => 'songFavs' in w.data)}, stored ${JSON.stringify(stored && stored.completed && stored.completed[tick])}`);
+    for (const f of ['skills', 'exitChecks', 'games', 'responses', 'caSteps', 'classActivities', 'practiceLog', 'streak'])
+      if (!same(stored, f)) fail(`directed F1: ${f} changed: ${String(JSON.stringify(stored && stored[f])).slice(0, 200)}`);
+    for (const f of tab.faults) fail(`directed F1: site code ${f} (R12)`);
+  }
+  /* F2 */
+  {
+    let mid = null, end = null;
+    const { world, tab, stored } = await directedRun('F2 a star offline before the late load', START, [{ phase: 'refused', until: T0 + 3000 }, { phase: 'offline', until: T0 + 30000 }], [
+      { at: 4000, what: 'stars La Bamba (offline: the write waits)', code: 'songsFavToggle("la bamba")' },
+      { at: 20000, what: '(reads the page, offline)', probe: t => { mid = { failed: t.run('progressLoadFailed'), favs: pageFavs(t) }; } },
+      { at: 36000, what: '(reads the page, back online)', probe: t => { end = { failed: t.run('progressLoadFailed'), favs: pageFavs(t) }; } },
+      { at: 38000, what: 'logs a rep on m6w1-s1', code: 'logPracticeRep("m6w1-s1")' },
+      { at: 40000, what: 'hides the tab', hide: true }
+    ], 55000);
+    out.checks += 4; out.favN += 4;
+    if (!mid || mid.failed !== true || mid.favs !== '{"la bamba":true}') fail(`directed F2: setup — offline after a failed read the page should show only the session's star; at 20 s ${JSON.stringify(mid)}`);
+    if (!end || end.failed !== false || canon(JSON.parse(end.favs)) !== canon({ luna: true, 'la bamba': true }))
+      fail(`directed F2 a star offline before the late load: back online the page must hold the doc's star and the session's (luna, la bamba); at 36 s ${JSON.stringify(end)}`);
+    if (canon(stored && stored.songFavs) !== canon({ luna: true, 'la bamba': true })) fail(`directed F2: stored songFavs ${JSON.stringify(stored && stored.songFavs)} (want luna and la bamba: the doc's star is never wiped)`);
+    const fw = favWrites(world);
+    if (fw.length !== 1 || !shapeOk(fw[0]) || fw[0].data.songFavs['la bamba'] !== true) fail(`directed F2: the star writes — ${fw.map(w => summarize(w.data)).join(' | ')} (want one: la bamba true, only name, email, songFavs)`);
+    const rep = stored && stored.practiceLog && stored.practiceLog['m6w1-s1'];
+    if (!rep || rep.reps !== START.practiceLog['m6w1-s1'].reps + 1) fail(`directed F2: the rep after the load must be sent from the stored value (47 -> 48); stored ${rep && rep.reps}`);
+    for (const f of ['skills', 'exitChecks', 'games', 'responses', 'completed', 'caSteps', 'classActivities'])
+      if (!same(stored, f)) fail(`directed F2: ${f} changed: ${String(JSON.stringify(stored && stored[f])).slice(0, 200)}`);
+    for (const f of tab.faults) fail(`directed F2: site code ${f} (R12)`);
+  }
+  /* F3 */
+  {
+    let mid = null, end = null;
+    const { world, tab, stored } = await directedRun('F3 a refused star', START, [{ phase: 'up', until: T0 + 2500 }, { phase: 'refused', until: T0 + 6000 }], [
+      { at: 3000, what: 'stars La Bamba (the server refuses it)', code: 'songsFavToggle("la bamba")' },
+      { at: 5500, what: '(reads the page after the refusal)', probe: t => { mid = pageFavs(t); } },
+      { at: 8000, what: 'stars Seven Nation Army (network up)', code: 'songsFavToggle("seven nation army")' },
+      { at: 11000, what: '(reads the page)', probe: t => { end = pageFavs(t); } },
+      { at: 12000, what: 'hides the tab', hide: true }
+    ], 20000);
+    out.checks += 3; out.favN += 3;
+    if (mid !== '{"luna":true}') fail(`directed F3 a refused star: the refused star must go back on the page; at 5.5 s ${mid}`);
+    if (canon(JSON.parse(end || '{}')) !== canon({ luna: true, 'seven nation army': true }) || canon(stored && stored.songFavs) !== canon({ luna: true, 'seven nation army': true }))
+      fail(`directed F3: the next star must land; page ${end}, stored ${JSON.stringify(stored && stored.songFavs)} (want luna and seven nation army, no la bamba)`);
+    const fw = favWrites(world);
+    if (fw.length !== 1 || !fw.every(shapeOk)) fail(`directed F3: the star writes that landed — ${fw.map(w => summarize(w.data)).join(' | ')} (want one, only name, email, songFavs and the marker)`);
+    for (const f of tab.faults) fail(`directed F3: site code ${f} (R12)`);
+  }
 }
 /* ─────────────────────────── the late load (2026-11-16) ───────────────────────────
    After a failed sign-in read the page reads progress/{uid} again in the background while the student has changed
@@ -3352,7 +3446,7 @@ async function main(){
     const d = await directedChecks();
     directedBad = d.fails.length;
     for (const m of d.fails) console.log(`✗ FAIL directed (seed ${BASE_SEED}): ${m}`);
-    console.log(`  directed checks: ${d.checks - Math.min(d.checks, d.fails.length)} of ${d.checks} hold (D1 the place a student opened is the place stored; D2 a new student's doc is marked once, ${d.txRuns} transaction(s) for three saves, and a tick made offline waits for the reconnect; L1-L5, L7-L16 (L8: ${d.busyN} of ${d.busyAll} busy sources) the late load after a failed sign-in read; L6 the Wi-Fi back during the last save retry; L9u the usage counts)`);
+    console.log(`  directed checks: ${d.checks - Math.min(d.checks, d.fails.length)} of ${d.checks} hold (D1 the place a student opened is the place stored; D2 a new student's doc is marked once, ${d.txRuns} transaction(s) for three saves, and a tick made offline waits for the reconnect; L1-L5, L7-L16 (L8: ${d.busyN} of ${d.busyAll} busy sources) the late load after a failed sign-in read; L6 the Wi-Fi back during the last save retry; L9u the usage counts; F1-F3 the Songs page's favorites, ${d.favN} checks)`);
   }
   /* The reset cases (Start over / Delete): with every full run, or alone with --reset. */
   let resetBad = 0, resetN = 0;
