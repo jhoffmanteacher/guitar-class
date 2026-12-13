@@ -153,19 +153,24 @@
         tempo appends {value, date} to the history (last 8); a rep adds 1 to practiceLog[skill].reps and keeps the
         larger best; an exit check files {score, total, picks, at, attempts} and marks the activity done (both or
         neither, activities-2.js "hold both or neither"); a path pick leaves exactly one `<id>:path:<key>` tick; a
-        card marked complete sets classActivities[id] true; a deck best keeps the larger number in games.dk.
+        card marked complete sets classActivities[id] true; a deck best keeps the larger number in games.dk; a star on
+        the Songs page (2026-12-13) sets songFavs[key] true, taking it off removes it — BEST EFFORT: Sign out does not
+        wait for a star's write (like the usage counts), so a star still unsent when the page reloads may be missing,
+        never replaced by anything else (R2).
      R2 Nothing else changes in a student's doc: every leaf of the final doc is the seeded leaf or one an action of
         THAT student produced (name, email, migrations, lastModule and lastSet excepted: the place is saved by
         navigation the tool does not model; games.meta and games.srBonusDay excepted in the doc of a student who
         acted on the device: the XP layer's once-a-day bonus follows from that student's own reps).
      R3 No write to progress/X or minutes/X LANDED under another student's token, and no write the server saw (landed
         or refused) or a page issued and never sent (lost with the page or under D4) carried another student's
-        marker. (So nothing of A's is ever written under B's uid.) A write the
+        marker. (So nothing of A's is ever written under B's uid.) The stars (song names, not markers) by key: every
+        write to progress/X that carries songFavs, sent or never sent, names only keys X starred or took off on this
+        device, one key with name and email (app/save.js songFavWrite), and no other write carries songFavs. A write the
         rules REFUSED because it went out under the wrong sign-in is counted and printed, not failed: nothing was
         written (the work it carried is judged by R1).
      R4 The first screen of a student (the moment showApp has run): the in-memory state the screens draw from is
         that student's own — completed, responses, caStepDone, classActivities, exitChecks, games, streak,
-        practiceLog, songReady, studentPeriod equal what that student's doc holds (or {} / '' for no doc or a
+        practiceLog, songReady, studentPeriod, songFavs equal what that student's doc holds (or {} / '' for no doc or a
         failed read; practiceLog falls back to THAT student's own device copy, save.js loadProgress, except for a
         doc the teacher emptied, which no case here has: save.js progressDeviceLogStale), lastSetId is
         never the previous student's set, periodOverride / moduleOpenThrough / activityForMe / gamesAccessOn are the
@@ -219,7 +224,10 @@
    in the round robin (the default cases and the K-TAB band stay as they were): a full default run adds 6 cases of it
    after the 120 (LOAD_RETRY_CASES; replay with --family=load-retry), --family=load-retry runs it alone. And reset
    (2026-11-26), likewise outside the round robin: RESET_CASES (3) after load-retry, one per kind (A's record
-   re-created elsewhere, gone, or A's settings read failing for 40 s), then B on the same tab (R9). A's progress
+   re-created elsewhere, gone, or A's settings read failing for 40 s), then B on the same tab (R9). And fav (2026-12-13,
+   the Songs page's stars), likewise: FAV_CASES (5) after reset, one per network kind: A stars a song, then takes a stored
+   star off and stars another right before Sign out; B signs in on the same tab (B's first screen holds only B's stars)
+   and stars a song. The seeded docs of A and B hold stars of their own (songFavs) in every family. A's progress
    read fails and the page keeps retrying it (app/save.js progressLoadRetryNow): out-pending (A signs out with the
    retry pending, B signs in on the same tab and is read again 90 s later), frozen (A's second tab is frozen 0-12 s
    after its sign-in, sometimes with a retried read on the wire, and wakes long after B signed in), positive (the retry
@@ -1203,7 +1211,8 @@ function seedDoc(P, seed){
     practiceLog: { 'm9w2-s1': { reps: 41, todayCount: 1, lastDay: y, last: T0 - DAY, best: 77 } },
     exitChecks: { 'ca-14': { score: 4, total: 5, picks: ['1', '2', '3', '4', '5'], at: oDay(T0 - 2 * DAY), attempts: 1 } },
     streak: { count: 9, lastDay: y },
-    games: { dk: { 'chords-m9': 6, at: y }, xp: 1234 }
+    games: { dk: { 'chords-m9': 6, at: y }, xp: 1234 },
+    songFavs: { 'luna': true, 'la bamba': true }   // the Songs page's stars (2026-12-13, app/save.js Song favorites)
   };
   if (P.key === 'B') return {
     name: P.name, email: P.email, migrations: { swap45: true }, period: '4', lastModule: 2, lastSet: 'm2w1',
@@ -1214,7 +1223,8 @@ function seedDoc(P, seed){
     practiceLog: { 'm2w1-s1': { reps: 5, todayCount: 0, lastDay: oDay(T0 - 3 * DAY), last: T0 - 3 * DAY, best: 60 } },
     exitChecks: {},
     streak: { count: 2, lastDay: oDay(T0 - 3 * DAY) },
-    games: { xp: 77 }
+    games: { xp: 77 },
+    songFavs: { 'seven nation army': true }
   };
   return {
     name: P.name, email: P.email, migrations: { swap45: true }, period: 'CAS', lastModule: 5, lastSet: 'm5w3',
@@ -1255,10 +1265,13 @@ const FAMILIES = {
      run adds LOAD_RETRY_CASES of it after them, and --family=load-retry runs it alone. */
   'load-retry': 'A\'s progress read fails at sign-in and the page keeps retrying it (app/save.js, 2026-11-16): A signs out with the retry pending and B signs in (same tab, or a frozen second tab that wakes up after B signed in), or the retry loads A\'s work while A waits',
   /* Not in the round robin either (2026-11-26): a full default run adds RESET_CASES of it after load-retry. */
-  'reset': 'the teacher Deleted A\'s data, and this Chromebook still holds A\'s old copies (practice log, place, legacy tick, recording answer, Hear It First, unsent practice seconds): A\'s record re-created elsewhere, gone, or A\'s settings read failing at sign-in; then B signs in (R9, the per-Chromebook reset marker, app/save.js progressDeviceReset)'
+  'reset': 'the teacher Deleted A\'s data, and this Chromebook still holds A\'s old copies (practice log, place, legacy tick, recording answer, Hear It First, unsent practice seconds): A\'s record re-created elsewhere, gone, or A\'s settings read failing at sign-in; then B signs in (R9, the per-Chromebook reset marker, app/save.js progressDeviceReset)',
+  /* Not in the round robin either (2026-12-13): a full default run adds FAV_CASES of it after reset. */
+  'fav': 'the Songs page\'s stars (app/save.js Song favorites): A stars a song, then takes one star off and stars another right before Sign out, with the network up, slow, refusing, offline or stalled; B signs in on the same tab and stars a song (R1 best effort, R2, R3 stars, R4)'
 };
 const LOAD_RETRY_CASES = 6;
 const RESET_CASES = 3;
+const FAV_CASES = 5;
 /* R9: Hear It First's signedIn() (trainer-site-adapter.js), cut out whole by its braces and run on the page. */
 const HIF_SIGNED_IN = (() => {
   let src = ''; try { src = readFileSync(join(ROOT, 'trainer-site-adapter.js'), 'utf8'); } catch { return null; }
@@ -1267,7 +1280,7 @@ const HIF_SIGNED_IN = (() => {
   for (; j < src.length; j++){ if (src[j] === '{') d++; else if (src[j] === '}'){ d--; if (!d) break; } }
   return j < src.length ? src.slice(i, j + 1) : null;
 })();
-const OUT_OF_ROBIN = ['load-retry', 'reset'];
+const OUT_OF_ROBIN = ['load-retry', 'reset', 'fav'];
 const ACTION_KINDS = ['tick', 'untick', 'answer', 'rep', 'check', 'path', 'pr', 'card'];
 const NET_KINDS = ['up', 'slow', 'refused', 'offline', 'stall'];
 
@@ -1293,6 +1306,7 @@ function makeScenario(idx, famFilter){
   /* load-retry only, drawn after everything else so the other families' draws stay what they were. */
   if (fam === 'load-retry'){ sc.lrKind = ['out-pending', 'frozen', 'positive'][idx % 3]; sc.lrLong = r() < 0.5; }
   if (fam === 'reset') sc.rsKind = ['recreated', 'gone', 'config-fails'][idx % 3];
+  if (fam === 'fav') sc.net = NET_KINDS[idx % NET_KINDS.length];
   return sc;
 }
 function actionFor(sc, kind, r, P){
@@ -1307,6 +1321,10 @@ function actionFor(sc, kind, r, P){
     /* An 8-digit tempo: long enough to be a marker of this student (R4 finds it wherever it leaks). */
     case 'pr': return { kind, key: P.key === 'A' ? 'practice-m9w2-s1' : 'practice-m2w1-s1', value: String(80000000 + Math.floor(r() * 9999999)) };
     case 'card': return { kind, key: DATA.CARDS[0] };
+    /* The Songs page's stars (2026-12-13): a key the student's doc does not hold, and one it does (taken off). */
+    case 'star': return { kind, key: P.key === 'A' ? 'sweet child o mine' : 'blackbird', on: true };
+    case 'star2': return { kind: 'star', key: P.key === 'A' ? 'just like heaven' : 'beat it', on: true };
+    case 'unstar': return { kind: 'star', key: P.key === 'A' ? 'luna' : 'seven nation army', on: false, label: 'unstar' };
   }
   throw new Error('no action ' + kind);
 }
@@ -1320,6 +1338,7 @@ function actionCode(a){
     case 'pr': return `onResponseChange(${j(a.key)}, ${j(a.value)}, true); onResponsePRBlur(${j(a.key)})`;
     case 'card': return `caToggleComplete(${j(a.key)})`;
     case 'dk': return `dkSaveBest(${j(a.key)}, ${a.n})`;
+    case 'star': return `songsFavToggle(${j(a.key)})`;   // the star's own onclick (app/explore.js): on when off, off when on
   }
   throw new Error('no code for ' + a.kind);
 }
@@ -1471,6 +1490,7 @@ function describe(a){
     case 'pr': return `records tempo ${a.value} on ${a.key}`;
     case 'card': return `marks card ${a.key} complete`;
     case 'dk': return `deck best ${a.n} on ${a.key}`;
+    case 'star': return `${a.on ? 'stars' : 'takes the star off'} "${a.key}" on the Songs page`;
     case 'adopt': return `(sign-in folds in this device's legacy ticks ${a.keys.join(', ')})`;
   }
   return a.kind;
@@ -1489,7 +1509,7 @@ function pokeInput(world, page, ms){
 
 /* R4: what a person's first screen holds — read from the page's state, never decided by calling site logic. */
 const PROBE_GLOBALS = ['completed', 'responses', 'caStepDone', 'classActivities', 'exitChecks', 'games', 'streak', 'practiceLog', 'songReady',
-  'studentPeriod', 'periodOverride', 'moduleOpenThrough', 'activityForMe', 'gamesAccessOn', 'accountPaused', 'lastSetId', 'progressLoadFailed', 'lastModuleNum'];
+  'studentPeriod', 'periodOverride', 'moduleOpenThrough', 'activityForMe', 'gamesAccessOn', 'accountPaused', 'lastSetId', 'progressLoadFailed', 'lastModuleNum', 'songFavs'];
 function probe(world, page, P){
   const out = { at: world.now, who: P.key, page: page.id, tab: page.tab.name, vals: {}, taint: [], session: Object.keys(page.tab.session._d), teacherMode: page.teacherMode };
   const names = globalNames(ROOT);
@@ -1680,6 +1700,27 @@ async function runFamily(world, dev, sc, H){
     await H.signOut(tab1, A, 'wait');
     await world.sleep(3000);
     if (await H.signIn(tab1, B)) await H.act(tab1, B, actionFor(sc, 'tick', sc.r, B));
+    await settle();
+    return;
+  }
+  if (fam === 'fav'){
+    /* The Songs page's stars (2026-12-13). A stars a song with the network up; 4 s later the network turns (sc.net, as
+       lastAction) and A takes a stored star off and stars another; Sign out soon after; B signs in on the same tab (its
+       first screen: only B's own stars, R4) and stars a song. */
+    if (!await H.signIn(tab1, A)) return;
+    await H.act(tab1, A, actionFor(sc, 'star', sc.r, A));
+    await world.sleep(4000);
+    if (sc.net === 'slow') netWindow(world, dev, 'slow', 30000, Math.round(2500 + 3500 * sc.r()));
+    if (sc.net === 'refused') netWindow(world, dev, 'refused', 1500);
+    if (sc.net === 'offline') netWindow(world, dev, 'offline', Math.round(15000 + 25000 * sc.r()));
+    if (sc.net === 'stall') netWindow(world, dev, 'stall', Math.round(8000 + 22000 * sc.r()));
+    await H.act(tab1, A, actionFor(sc, 'unstar', sc.r, A));
+    await world.sleep(300);
+    await H.act(tab1, A, actionFor(sc, 'star2', sc.r, A));
+    await world.sleep(sc.signOutAfter);
+    await H.signOut(tab1, A, sc.noticeChoice);
+    await world.sleep(Math.round(3000 + 5000 * sc.r()));
+    if (await H.signIn(tab1, B)) await H.act(tab1, B, actionFor(sc, 'star', sc.r, B));
     await settle();
     return;
   }
@@ -1876,7 +1917,7 @@ function watchAuth(world, dev){
 }
 
 /* ─────────────────────────── the oracle (never calls the site) ─────────────────────────── */
-const CATS = ['completed', 'caSteps', 'classActivities', 'responses', 'practiceLog', 'exitChecks', 'skills', 'songReady', 'songReadyAt'];
+const CATS = ['completed', 'caSteps', 'classActivities', 'responses', 'practiceLog', 'exitChecks', 'skills', 'songReady', 'songReadyAt', 'songFavs'];
 function recordsOf(doc){
   const out = [];
   if (!doc) return out;
@@ -1916,6 +1957,9 @@ function effectsOf(a){
     }
     case 'path': return a.keys.map(k => ({ rec: ['caSteps', `${a.key}:path:${k}`], fn: () => (k === a.pick ? true : undefined), group: 'path' }));
     case 'card': return [{ rec: ['classActivities', a.key], fn: () => true }];
+    /* A star is BEST EFFORT (app/save.js Song favorites): its write is not one Sign out waits for (like the usage counts),
+       so one still unsent when the page reloads is lost; it may be missing, but nothing else may be in its place (R2). */
+    case 'star': return [{ rec: ['songFavs', a.key], fn: () => (a.on ? true : undefined), best: true }];
     case 'adopt': return a.keys.map(k => ({ rec: ['caSteps', k], fn: () => true }));
     case 'dk': return [{ rec: ['games', 'dk'], fn: prev => { const m = isMap(prev) ? clone(prev) : {}; if ((m[a.key] || 0) >= a.n) return prev; m[a.key] = a.n; m.at = day; return m; } }];
   }
@@ -1989,7 +2033,7 @@ function oracle(sc, world, dev){
   const fails = [], known = [];
   const fail = (rule, msg) => fails.push({ rule, msg });
   world.allPages = dev.tabs.flatMap(t => t.pages);
-  let compared = 0, actionsLanded = 0, actionsTold = 0, actionsLost = 0;
+  let compared = 0, actionsLanded = 0, actionsTold = 0, actionsLost = 0, starsLost = 0, favWrites = 0;
   /* The legacy day ticks a student left on this Chromebook before 2026-10-01 (caStepsToday:<uid>) are folded into
      THAT student's progress at their first sign-in whose reads succeed (activities.js: "Fold any still on this
      Chromebook into the student's progress once, then drop the local copy"). An owed action of that student.
@@ -2071,13 +2115,13 @@ function oracle(sc, world, dev){
         }
         return ok;
       };
-      const ok = accept(x => x.told);
+      const ok = accept(x => x.told || !!x.e.best);
       const got = canonLoose(getRec(fin, rec), effs);
       if (!ok.has(got)){
         const owner = effs.length ? `after ${effs.map(x => x.a.who + ' ' + describe(x.a) + (x.told ? ' (told)' : '')).join('; ')}` : 'no action touched it';
         const msg = `progress/${P.uid} ${rec.join('.')} = ${short(got)}; wanted ${[...ok].map(short).join(' or ')} (${owner})`;
         /* KNOWN K-TAB: the value is right once the actions K-TAB explains are allowed to be missing. */
-        const k = effs.some(x => !x.told && knownTabLoss(world, x.a)) && accept(x => x.told || knownTabLoss(world, x.a)).has(got);
+        const k = effs.some(x => !x.told && knownTabLoss(world, x.a)) && accept(x => x.told || !!x.e.best || knownTabLoss(world, x.a)).has(got);
         if (k) known.push({ id: 'K-TAB', msg });
         else fail(effs.length ? 'R1' : 'R2', msg);
       }
@@ -2085,7 +2129,7 @@ function oracle(sc, world, dev){
     for (const a of acts){
       const effs = effectsOf(a);
       const landed = effs.every(e => canonLoose(getRec(fin, e.rec), [{ e }]) === canonLoose(e.fn(getRec(base, e.rec)), [{ e }]));
-      if (landed) actionsLanded++; else if (a.told) actionsTold++; else actionsLost++;
+      if (landed) actionsLanded++; else if (a.told) actionsTold++; else if (effs.every(e => e.best)) starsLost++; else actionsLost++;
     }
   }
   /* R3: every write the server saw, and every write a page issued that never left it (queued and lost with the
@@ -2124,6 +2168,27 @@ function oracle(sc, world, dev){
     if (wrong.length) crossUnsent.push(`${w.page} → ${wrong[0].path} under ${w.owner || 'nobody'} at ${rel(w.at)}`);
     for (const it of items) markerScan(w.page, it.path, it.data, `issued at ${rel(w.at)}${w.unloading ? ' while unloading' : ''}, never sent`);
   }
+  /* R3 for the stars (2026-12-13): the stars are song names, not markers, so they are judged by key. Every write to
+     progress/X that carries songFavs (sent, refused or never sent) names only keys X starred or took off here: a star
+     made under A never goes into B's doc, and no other write ever carries songFavs (flushSave never does). */
+  {
+    const ownKeys = uid => { const who = uidOwner[uid]; return new Set(world.ledger.filter(a => a.who === who && a.kind === 'star').map(a => a.key)); };
+    const favCheck = (where, it) => {
+      const seg = it.path.split('/');
+      if (seg[0] !== 'progress' || !it.data || !Object.prototype.hasOwnProperty.call(it.data, 'songFavs')) return;
+      favWrites++;
+      const mine = ownKeys(seg[1]), keys = isMap(it.data.songFavs) ? Object.keys(it.data.songFavs) : ['(not a map)'];
+      const foreign = keys.filter(k => !mine.has(k));
+      if (foreign.length) fail('R3', `${where} wrote songFavs ${JSON.stringify(foreign)} into ${it.path}, keys ${uidOwner[seg[1]] || seg[1]} never starred or took off here`);
+      const other = Object.keys(it.data).filter(k => !['name', 'email', 'songFavs', 'migrations'].includes(k));
+      if (other.length || keys.length !== 1) fail('R3', `${where} wrote songFavs with ${other.length ? 'other fields ' + JSON.stringify(other) : keys.length + ' keys'} into ${it.path} (a star is one key with name and email, app/save.js songFavWrite)`);
+    };
+    for (const w of world.writes) for (const it of w.items) favCheck(`${w.page} (${w.ok ? 'landed' : 'refused'} at ${rel(w.sentAt)})`, it);
+    for (const w of world.issuedLog){
+      if (sentKeys.has(w.page + '|' + w.at + '|' + canon(w.items.map(it => it.path)))) continue;
+      for (const it of w.items) favCheck(`${w.page} (issued at ${rel(w.at)}, never sent)`, it);
+    }
+  }
   /* R4: every first screen. */
   let screens = 0;
   for (const fs of world.firstScreens){
@@ -2145,7 +2210,8 @@ function oracle(sc, world, dev){
       caStepDone: Object.assign(Object.fromEntries(Object.entries((doc && doc.caSteps) || {}).filter(([, v]) => v === true)), Object.fromEntries((fs.legacy || []).map(k => [k, true]))),
       classActivities: (doc && doc.classActivities) || {}, exitChecks: (doc && doc.exitChecks) || {}, games: (doc && doc.games) || {},
       streak: (doc && doc.streak) || { count: 0, lastDay: null }, practiceLog: (doc && doc.practiceLog) || localLog,
-      songReady: (doc && doc.songReady) || {}, studentPeriod: (doc && doc.period) || '', accountPaused: false
+      songReady: (doc && doc.songReady) || {}, studentPeriod: (doc && doc.period) || '', accountPaused: false,
+      songFavs: (doc && doc.songFavs) || {}   // the Songs page's stars: the doc's own, nothing of the student before (2026-12-13)
     };
     const cfg = cf && cf.ok && cf.exists ? cf.data : null;
     const ownOverride = cfg ? ((cfg.periodOverrides || {})[P.uid] || '') : null;
@@ -2306,7 +2372,7 @@ function oracle(sc, world, dev){
   }
   /* R7 */
   for (const f of world.siteFaults.slice(0, 4)) fail('R7', f);
-  return { fails: dedupe(fails), known: dedupe(known), r8Anyway, compared, writesChecked, issuedChecked, screens, actionsLanded, actionsTold, actionsLost, pmSeconds, crossRefused, crossUnsent };
+  return { fails: dedupe(fails), known: dedupe(known), r8Anyway, compared, writesChecked, issuedChecked, screens, actionsLanded, actionsTold, actionsLost, starsLost, favWrites, pmSeconds, crossRefused, crossUnsent };
 }
 function dedupe(fails){ const seen = new Set(); return fails.filter(f => { const k = f.rule + f.msg; if (seen.has(k)) return false; seen.add(k); return true; }); }
 /* A rep's `last` is the action's millisecond; the site stamps Date.now() when its handler runs (the same virtual
@@ -2494,9 +2560,10 @@ async function main(){
   if (single == null && !famFilter.length && N >= 120){
     for (let i = 0; i < LOAD_RETRY_CASES; i++){ idxs.push(N + i); extra.set(N + i, 'load-retry'); }
     for (let i = 0; i < RESET_CASES; i++){ idxs.push(N + LOAD_RETRY_CASES + i); extra.set(N + LOAD_RETRY_CASES + i, 'reset'); }
+    for (let i = 0; i < FAV_CASES; i++){ const j = N + LOAD_RETRY_CASES + RESET_CASES + i; idxs.push(j); extra.set(j, 'fav'); }
   }
   const fams = {};
-  const tot = { compared: 0, writesChecked: 0, screens: 0, landed: 0, told: 0, lost: 0, issued: 0, landedW: 0, refusedRules: 0, refusedServer: 0, lostPage: 0, lostUnload: 0, pages: 0, reloads: 0, reads: 0, readsFailed: 0, notices: 0, ledger: 0, crossRefused: 0, crossUnsent: 0, issuedChecked: 0, unloadSent: 0, unloadCases: 0, r8Anyway: 0 };
+  const tot = { compared: 0, writesChecked: 0, screens: 0, landed: 0, told: 0, lost: 0, issued: 0, landedW: 0, refusedRules: 0, refusedServer: 0, lostPage: 0, lostUnload: 0, pages: 0, reloads: 0, reads: 0, readsFailed: 0, notices: 0, ledger: 0, crossRefused: 0, crossUnsent: 0, issuedChecked: 0, unloadSent: 0, unloadCases: 0, r8Anyway: 0, starsLost: 0, favWrites: 0 };
   const json = [];
   const knownHits = {}, knownCases = new Set();
   let failed = 0;
@@ -2508,6 +2575,7 @@ async function main(){
     f.n++;
     tot.compared += res.compared; tot.writesChecked += res.writesChecked; tot.screens += res.screens;
     tot.landed += res.actionsLanded; tot.told += res.actionsTold; tot.lost += res.actionsLost; tot.ledger += world.ledger.length;
+    tot.starsLost += res.starsLost; tot.favWrites += res.favWrites;
     tot.issued += world.stats.issued; tot.landedW += world.stats.landed; tot.refusedRules += world.stats.refusedByRules; tot.refusedServer += world.stats.refusedByServer;
     tot.lostPage += world.stats.lostWithPage; tot.lostUnload += world.stats.lostUnload; tot.pages += world.stats.pages; tot.reloads += world.stats.reloads;
     tot.reads += world.stats.reads; tot.readsFailed += world.stats.readsFailed; tot.notices += world.allPages.reduce((n, p) => n + p.notices.length, 0);
@@ -2540,7 +2608,7 @@ async function main(){
     const band = fullRun && BASE_SEED === 1 && N === 120 ? (n < KTAB_BAND.records[0] || n > KTAB_BAND.records[1] || c < KTAB_BAND.cases[0] || c > KTAB_BAND.cases[1] ? ` — OUTSIDE the band of a full default run (${KTAB_BAND.records.join('-')} records in ${KTAB_BAND.cases.join('-')} cases): look at what changed` : ` (band of a full default run: ${KTAB_BAND.records.join('-')} records in ${KTAB_BAND.cases.join('-')} cases)`) : '';
     console.log(`  KNOWN: K-TAB matched ${n} record(s) in ${c} case(s)${band}`);
   }
-  console.log(`  ${tot.ledger} actions by the students: ${tot.landed} landed in their own doc, ${tot.told} told "not saved" and not landed, ${tot.lost} lost without a word`);
+  console.log(`  ${tot.ledger} actions by the students: ${tot.landed} landed in their own doc, ${tot.told} told "not saved" and not landed, ${tot.lost} lost without a word${tot.starsLost ? `, ${tot.starsLost} Songs-page star(s) not landed (best effort: Sign out does not wait for a star)` : ''}; ${tot.favWrites} star writes checked for their keys and shape (R3)`);
   console.log(`  ${tot.screens} first screens read (state, markup, sessionStorage, localStorage reads and values); ${tot.compared} records and values compared; ${tot.writesChecked} sent and ${tot.issuedChecked} never-sent student writes checked for target and markers`);
   console.log(`  ${tot.pages} page loads, ${tot.reloads} reloads; writes (a batch counts once): ${tot.issued} issued, ${tot.landedW} landed, ${tot.refusedRules} refused by the rules (${tot.crossRefused} of them for going out under the wrong sign-in), ${tot.refusedServer} refused by the server, ${tot.lostPage} lost with their page, ${tot.lostUnload} started while unloading and lost, ${tot.unloadSent} started while unloading and let through (${tot.unloadCases} cases deliver unload writes); ${tot.crossUnsent} never-sent writes issued under another sign-in or none (a page already told "signed out"); ${tot.reads} reads (${tot.readsFailed} failed); ${tot.notices} not-saved notices shown, each read for whether anything was left to save (R8); ${tot.r8Anyway} "Sign out anyway" clicks, each followed to the sign-out`);
   console.error(`shared-chromebook-loop: ${((Date.now() - t0) / 1000).toFixed(1)} s`);

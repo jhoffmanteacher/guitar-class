@@ -14,18 +14,24 @@
      - a song in the module data with no card: its videos and Song Journey only ("Videos only").
    Plain Song and Artist columns (no quotes, no ids, no file names) and a Genre (songGenreFor, SONG_GENRES in
    app/explore.js: the same genres as the Songs page). Done and Opened count the row's card. An archived or deleted
-   card (from before this view existed) shows Restore. */
+   card (from before this view existed) shows Restore.
+   FAVORITES (Jonathan, 2026-12-13: "a favorites button for students to build a favorites menu of their own"): every
+   row, the videos-only ones too, counts the students on the roster (archived ones left out, as everywhere here) who
+   starred the song on their Songs page: progress/{uid}.songFavs, read by teacherFetchStudents through songFavsClean,
+   keyed by the song's English title (songsFavKeyOf in app/explore.js: the student page's own key). Two Songs-list
+   cards of one song show the same count. Display only: nothing here writes it. */
 /* SORT, GENRE AND FIND (Jonathan, 2026-12-10: "songs page should also be sortable better"; 2026-12-13 "sortable by
    genre"): the list sorts by song title (the default), artist, genre (SONG_GENRE_ORDER, then title), difficulty (Easy first, SONG_LEVELS), newest added
    (the "Added" date students see on the Songs page, songAddedOf, or SONG_ADDED_DEFAULT when a song has none), most
-   opened (students, then opens), or hidden first (Hidden, Archived and Deleted songs at the top). The sort is kept in
+   opened (students, then opens), most favorited (students who starred it, 2026-12-13), or hidden first (Hidden,
+   Archived and Deleted songs at the top). The sort is kept in
    this browser (TEACHER_SONGS_SORT_KEY); a stored value that is not a sort opens on Song title. The Genre drop-down
    keeps one genre (this tab only). "Find a song" keeps only the songs whose title, artist, genre, id or kind ("chord
    sheet", "practice card", both "song builder", "core", "videos only") hold every word typed (accents and capitals
    ignored), for this tab only; typing repaints only the list, so the box keeps its focus. checks.mjs 1ch pins the
-   seven orders, the default, the genre and the find. Display only: Visible / Hidden, rename and the moves write what
+   eight orders, the default, the genre and the find. Display only: Visible / Hidden, rename and the moves write what
    they always wrote. */
-const TEACHER_SONGS_SORTS = [['title', 'Song title'], ['artist', 'Artist'], ['genre', 'Genre'], ['level', 'Easiest first'], ['newest', 'Newest added'], ['opened', 'Most opened'], ['hidden', 'Hidden first']];
+const TEACHER_SONGS_SORTS = [['title', 'Song title'], ['artist', 'Artist'], ['genre', 'Genre'], ['level', 'Easiest first'], ['newest', 'Newest added'], ['opened', 'Most opened'], ['fav', 'Most favorited'], ['hidden', 'Hidden first']];
 const TEACHER_SONGS_SORT_KEY = 'gc-teacher-songs-sort';
 let teacherSongsSort = (() => { try{ const v = localStorage.getItem(TEACHER_SONGS_SORT_KEY); return TEACHER_SONGS_SORTS.some(x => x[0] === v) ? v : 'title'; }catch(e){ return 'title'; } })();
 let teacherSongsFind = '';      // "Find a song": the words typed (this tab only)
@@ -35,7 +41,7 @@ let teacherSongsModulesAsked = false;   // the module data (the module songs' ro
 function teacherSongsFold(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
 function renderTeacherSongs(){
   const box=document.getElementById('t-grid-container');
-  const intro=`<div class="t-songs-intro">Every song on the site, one row each, as students find it on their Songs page. <strong>Visible / Hidden</strong>, the pencil and <strong>Move to activities</strong> work on the Play Along songs; Core songs and class songs are managed in Class activities. Under <strong>Students</strong>, &ldquo;opened&rdquo; counts clicks on the Songs page since Nov 1, 2026: how many students, and how many times in all.</div>`;
+  const intro=`<div class="t-songs-intro">Every song on the site, one row each, as students find it on their Songs page. <strong>Visible / Hidden</strong>, the pencil and <strong>Move to activities</strong> work on the Play Along songs; Core songs and class songs are managed in Class activities. Under <strong>Students</strong>, &ldquo;opened&rdquo; counts clicks on the Songs page since Nov 1, 2026: how many students, and how many times in all. Its last line, <strong>favorites</strong>, counts the students who starred the song on their Songs page.</div>`;
   if(!box.querySelector('.t-songs')) box.innerHTML='<div class="t-loading">Loading…</div>';
   loadTeacherClassConfig().then(cfg=>{
     if(teacherView!=='songs') return;   // switched views mid-flight
@@ -176,7 +182,10 @@ function teacherSongsListHtml(){
   const info=teacherSongsRows(cfg, songs).map(r=>{
     const a=r.a;
     const openers=a ? roster.filter(s=>((s.songOpens||{})[a.id]||0)>0) : [];
-    return { ...r, off:(r.lib && (hidden[a.id]===true||teacherActivityRetired(a.id,cfg)))?1:0, openers:openers.length,
+    // Favorites: the students who starred this song (FAVORITES, above), by the student page's own key.
+    const favKey=typeof songsFavKeyOf==='function' ? songsFavKeyOf(r.sg, a) : '';
+    const favs=favKey ? roster.filter(s=>(s.songFavs||{})[favKey]===true).length : 0;
+    return { ...r, favs, off:(r.lib && (hidden[a.id]===true||teacherActivityRetired(a.id,cfg)))?1:0, openers:openers.length,
       opens:openers.reduce((n,s)=>n+s.songOpens[a.id],0),
       kind:[a && isBuiltSongId(a.id)?(a.view==='quick'?'chord sheet song builder':'practice card song builder'):'', r.core?'core':'', a?'':'videos only'].join(' ') };
   });
@@ -191,6 +200,7 @@ function teacherSongsListHtml(){
     level: (x,y)=>(li(x.level)-li(y.level))||byTitle(x,y),   // Easy first; no level last
     newest: (x,y)=>(x.added<y.added?1:x.added>y.added?-1:0)||byTitle(x,y),
     opened: (x,y)=>(y.openers-x.openers)||(y.opens-x.opens)||byTitle(x,y),
+    fav: (x,y)=>(y.favs-x.favs)||byTitle(x,y),
     hidden: (x,y)=>(y.off-x.off)||byTitle(x,y),
   };
   info.sort(sorts[teacherSongsSort]||byTitle);
@@ -249,9 +259,12 @@ function teacherSongsRowHtml(s, d){
   // Popularity (songsLibraryOpen): students who opened the card from the Songs page, and the total opens. Only clicks
   // since 2026-11-01 count. No numbers while the roster is missing (loading, or the note above says it did not load).
   const popTxt=`${s.openers} opened, ${s.opens} ${s.opens===1?'time':'times'}`;
-  const students=!a ? '' : roster.length
+  /* Favorites (FAVORITES, above): a third line under Students while the roster is in, on every row (a videos-only song
+     can be starred too). A line, not a column: the table fits 1366 beside the menu with its buttons. */
+  const favLine=roster.length ? `<span class="t-songs-fav${s.favs?' on':''}" title="Students who starred this song on their Songs page">${s.favs} ${s.favs===1?'favorite':'favorites'}</span>` : '';
+  const students=(!a ? '' : roster.length
     ? `<span class="t-songs-done">${done} of ${roster.length} done</span><span class="t-songs-pop" title="Students who opened this song from the Songs page, and how many times in all (since Nov 1, 2026)">${popTxt}</span>`
-    : (teacherRosterMissing() ? '' : '<span class="t-songs-done">No student data yet</span>');
+    : (teacherRosterMissing() ? '' : '<span class="t-songs-done">No student data yet</span>'))+favLine;
   const acts=!a ? '' : `<button class="tg-seg-btn" data-open-activity data-id="${escAttr(a.id)}" title="Open the card as a student sees it">Preview</button>`
     +`<button class="tg-seg-btn" data-copy-activity-link data-id="${escAttr(a.id)}">Copy link</button>`
     /* A built song (an 'sb-' id, Manage → Built songs) stays on the Songs page: no move. */
@@ -260,7 +273,8 @@ function teacherSongsRowHtml(s, d){
     +`<td class="t-songs-c-song">${song}</td><td>${escHtml(s.artist)}</td><td class="t-songs-c-genre">${escHtml(teacherSongsGenreName(s.genre))}</td>`
     +`<td>${s.level ? `<span class="sh-level sh-level-${s.level}">${s.level[0].toUpperCase()+s.level.slice(1)}</span>` : ''}</td>`
     +`<td>${place}</td><td class="t-songs-added" title="The date students see under Added on the Songs page">${escHtml(teacherSongsDay(s.added))}</td>`
-    +`<td class="t-songs-c-stu">${students}</td><td class="t-songs-c-acts">${acts}</td></tr>`;
+    +`<td class="t-songs-c-stu">${students}</td>`
+    +`<td class="t-songs-c-acts">${acts}</td></tr>`;
 }
 /* Only the list is drawn again (sort, genre, find), so the tools keep their focus. */
 function teacherSongsListPaint(){

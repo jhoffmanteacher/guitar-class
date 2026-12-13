@@ -236,8 +236,13 @@ const STUB = String.raw`(() => {
     for (let k = 0; k < u.steps; k++) completed['m1w1-b-sec0-' + k] = true;
     skillIds.slice(0, u.got).forEach(id => { skills[id] = 'gotit'; });
     if (u.minutes) store.set('minutes/stub-uid-' + n + '/weeks/2026-W45', { seconds: u.minutes * 60 });
+    // The Songs page's stars (2026-12-13), made up by index (FAV_WANT below works them out apart from the console).
+    const songFavs = {};
+    if (i % 3 === 0) songFavs['sweet child o mine'] = true;
+    if (i % 4 === 0) songFavs['la bamba'] = true;
+    if (i % 5 === 0) songFavs['smoke on the water'] = true;
     const stu = { uid: 'stub-uid-' + n, name: HOSTILE[n] || 'Test Student ' + n, email: 'student' + n + '@example.test', period,
-      classActivities: done, caSteps: steps, exitChecks, skills, responses: {}, migrations: { swap45: true }, toolOpens: u.tools, completed };
+      classActivities: done, caSteps: steps, exitChecks, skills, responses: {}, migrations: { swap45: true }, toolOpens: u.tools, completed, songFavs };
     if (spotAgo(i) !== null) stu.streak = { count: 1, lastDay: day(-spotAgo(i)) };
     students.push(stu);
   }
@@ -382,7 +387,7 @@ async function main() {
     }
     await xss('every sidebar view');
 
-    // ── Songs view: one list of every song (2026-12-13), sort, Genre and "Find a song" (teacher-songs.js) at 1366x657 ──
+    // ── Songs view: one list of every song (2026-12-13), sort (Most favorited too), Genre and "Find a song" (teacher-songs.js) at 1366x657 ──
     {
       const n0 = pageErrors.length;
       await js(`document.querySelector('#t-side [data-view="songs"]').click()`); await sleep(400);
@@ -398,8 +403,14 @@ async function main() {
           on: [...box.querySelectorAll('[data-tsongs-sort][aria-pressed="true"]')].map(b => b.dataset.tsongsSort),
           stored: localStorage.getItem('gc-teacher-songs-sort'), status: (box.querySelector('[data-tsongs-list] [role=status]') || {}).textContent || '',
           focus: document.activeElement && document.activeElement.matches('[data-tsongs-find]'),
-          sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth }; })()`);
+          sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          // The table's buttons inside its own box (2026-12-13): a column too many pushes Preview / Copy link / Move to
+          // activities past the box's right edge, cut off with no page scroll (the box itself is 20 px narrower than the
+          // table on main too, with nothing cut: so the buttons are measured, not the box).
+          clipped: (w => w ? [...w.querySelectorAll('.t-songs-c-acts button')].filter(b => b.getBoundingClientRect().right > w.getBoundingClientRect().right + 0.5).length : -1)(box.querySelector('.t-songs')),
+          buttons: box.querySelectorAll('.t-songs .t-songs-c-acts button').length }; })()`);
       const r0 = await read();
+      if (r0.clipped !== 0 || r0.buttons < 20) fail('songs-sort', r0.clipped + ' of ' + r0.buttons + ' row buttons (Preview, Copy link, Move to activities) cut off at the right of the Songs table at 1366');
       const all = r0.ids.slice().sort().join();
       if (JSON.stringify(r0.on) !== '["title"]') fail('songs-sort', 'the Songs view opened on ' + JSON.stringify(r0.on) + ', not Song title');
       if (r0.ids.length < 50 || !r0.ids.some(x => x.startsWith('song:')) || r0.genre !== 'all') fail('songs-sort', 'the Songs view should list every song (50+, the videos-only ones too) on All genres: ' + JSON.stringify({ n: r0.ids.length, genre: r0.genre }));
@@ -409,12 +420,28 @@ async function main() {
       if (r0.names.some(nm => /^["“]|\bca-\d+\b|\.(mp3|pdf)\b/.test(nm))) fail('songs-sort', 'a song name shows quotes, an id or a file name: ' + JSON.stringify(r0.names.filter(nm => /^["“]|\bca-\d+\b|\.(mp3|pdf)\b/.test(nm)).slice(0, 3)));
       await shot('songs-01-sort-and-find-1366x657');
       let sorts = 0;
-      for (const k of ['artist', 'genre', 'level', 'newest', 'opened', 'hidden', 'title']) {
+      let favRows = null;
+      for (const k of ['artist', 'genre', 'level', 'newest', 'opened', 'fav', 'hidden', 'title']) {
         await js(`document.querySelector('[data-tsongs-sort="${k}"]').click()`); await sleep(150);
         const r = await read();
+        /* Most favorited (2026-12-13): the stub's stars (STUB, by index), counted here apart from the console over the
+           30 made-up students less the archived stub-uid-05: Sweet Child (ca-33) 10, La Bamba (ca-59) 7, Smoke on the
+           Water (a videos-only row) 5, every other row 0, in that order. */
+        if (k === 'fav') {
+          const FAV_WANT = { 'ca-33': 0, 'ca-59': 0, 'song:smoke on the water': 0 };
+          for (let i = 1; i <= 30; i++) { if (i === 5) continue; if (i % 3 === 0) FAV_WANT['ca-33']++; if (i % 4 === 0) FAV_WANT['ca-59']++; if (i % 5 === 0) FAV_WANT['song:smoke on the water']++; }
+          // The count is the Students cell's last line ("10 favorites"), on every row.
+          favRows = await js(`[...document.querySelectorAll('#t-grid-container [data-tsongs-list] [data-tsongs-row]')].map(e => [e.dataset.tsongsRow, ((/^(\\d+) favorites?$/.exec((e.querySelector('.t-songs-c-stu .t-songs-fav') || {}).textContent || '') || [])[1]) || null])`);
+          const head = favRows.length > 0 && favRows.every(([, v]) => v !== null);
+          const top = favRows.slice(0, 3).map(([id, v]) => id + ':' + v).join(), wantTop = Object.entries(FAV_WANT).map(([id, v]) => id + ':' + v).join();
+          const rest = favRows.slice(3).filter(([, v]) => v !== '0');
+          if (!head || top !== wantTop || rest.length) fail('songs-fav', 'Most favorited: want ' + wantTop + ' first and 0 on every other row, a favorites line in the Students cell of every row; got ' + top + ', ' + rest.length + ' other rows not 0 ' + JSON.stringify(rest.slice(0, 3)) + ', every row has one: ' + head);
+          await shot('songs-05-most-favorited-1366x657');
+        }
         if (JSON.stringify(r.on) !== JSON.stringify([k]) || r.stored !== k) fail('songs-sort', k + ': pressed ' + JSON.stringify(r.on) + ', stored ' + r.stored);
         if (r.ids.slice().sort().join() !== all) fail('songs-sort', k + ': the list lost or gained a song');
         if (r.sideways > 0) fail('songs-sort', k + ': the page scrolls sideways by ' + r.sideways + 'px');
+        if (r.clipped !== 0) fail('songs-sort', k + ': ' + r.clipped + ' of ' + r.buttons + ' row buttons cut off at the right of the Songs table');
         if (k === 'artist') await shot('songs-02-sorted-by-artist-1366x657');
         sorts++;
       }
@@ -447,7 +474,7 @@ async function main() {
       if (JSON.stringify(rb.on) !== '["artist"]') fail('songs-sort', 'back on Songs the sort is ' + JSON.stringify(rb.on) + ', not the Artist just picked');
       await js(`document.querySelector('[data-tsongs-sort="title"]').click()`); await sleep(100);
       const e = errsSince(n0); if (e.length) fail('songs-sort', 'page error: ' + e[0]);
-      stats.songsSort = { songs: r0.ids.length, sorts, found: rf.ids.length, word, genre: gv, genreRows: rg.ids.length };
+      stats.songsSort = { songs: r0.ids.length, buttons: r0.buttons, sorts, found: rf.ids.length, word, genre: gv, genreRows: rg.ids.length, favTop: favRows ? favRows.slice(0, 3).map(([, v]) => v).join('/') : null };
     }
 
     // ── Usage (teacher-usage.js, 2026-11-27): both tables against the stub's made-up roster, worked out here ──
@@ -1867,7 +1894,7 @@ async function main() {
   if (stats.tree) console.log(`  units tree: ${stats.tree.rows} rows adding up to the board's ${stats.tree.cards} cards, ${stats.tree.clicks} row clicks (Songs, list with a search, Arrange board), ${stats.tree.repaints} repaints after a write, ${stats.tree.reloads} reloads with the fold kept`);
   if (stats.widths) console.log(`  column widths at 1366: sidebar ${Math.round(stats.widths.at1366.side)}, list ${Math.round(stats.widths.at1366.list)}, detail ${Math.round(stats.widths.at1366.detail)}; at 1920: ${Math.round(stats.widths.at1920.side)}, ${Math.round(stats.widths.at1920.list)}, ${Math.round(stats.widths.at1920.detail)}`);
   if (stats.big) console.log(`  2560x1300: ${stats.big} view switches, the console at factor 1 with no sideways scroll, Live In-Class Games filling (1.874) and the next view back at 1; Student view's student site ${stats.studentView ? 'fills (' + stats.studentView + ') and is 1 at 1366x657' : 'NOT checked'}`);
-  if (stats.songsSort) console.log(`  Songs view at 1366x657: ${stats.songsSort.songs} songs, opens on Song title; ${stats.songsSort.sorts} sorts each pressed, stored and the same songs; "${stats.songsSort.word}" typed in Find a song keeps ${stats.songsSort.found} with the focus kept and the count line; Genre "${stats.songsSort.genre}" keeps ${stats.songsSort.genreRows} songs, All genres all again; Artist kept after leaving the view`);
+  if (stats.songsSort) console.log(`  Songs view at 1366x657: ${stats.songsSort.songs} songs, opens on Song title; ${stats.songsSort.sorts} sorts each pressed, stored and the same songs; "${stats.songsSort.word}" typed in Find a song keeps ${stats.songsSort.found} with the focus kept and the count line; Genre "${stats.songsSort.genre}" keeps ${stats.songsSort.genreRows} songs, All genres all again; Artist kept after leaving the view; Most favorited puts the made-up stars first (${stats.songsSort.favTop}, every other row 0); none of the ${stats.songsSort.buttons} row buttons cut off at the right in any order`);
   if (stats.usage) console.log(`  Usage at 1366x657: ${stats.usage.tools} tool rows equal to the stub worked out here under All (${stats.usage.openedAll} opened, the rest "0 students" last) and P7 (${stats.usage.openedP7} opened); the minutes read from the view's button; ${stats.usage.minRows} minutes rows in ${stats.usage.groups} periods sorted by minutes, each with the stub's numbers; 9 rho lines equal to a second implementation`);
   if (stats.spot) console.log(`  Week-later checks at 1366x657: P7 ${stats.spot.rows} rows of ${stats.spot.pool} who can be drawn (worked out here), the never-checked student first, the same list in a second tab; ${stats.spot.marks} marks and the summary (${stats.spot.checks} checks, ${stats.spot.held} held, ${stats.spot.skipped} skipped) worked out here, Undo, sizes 3 / 8 (${stats.spot.size8} rows), Draw again by fewest checks; different skills (${stats.spot.distinct}, each = the most possible); the explainer two sentences, the rest behind "How rows are picked"; P4 ${stats.spot.p4} row (the 7-day boundary); CAS empty; All asks for a period`);
   if (stats.forUnit && stats.forUnit.got) console.log(`  Built for Unit N at 1366x657: groups ${JSON.stringify(stats.forUnit.groups)}; Assign all put ${stats.forUnit.got.length} cards at Unit 4 pos ${stats.forUnit.got.map(e => e && e.pos).join(', ')} after the ${stats.forUnit.posBefore} already there, in id order, in ${stats.forUnit.writes} teacherWriteConfig writes (${stats.forUnit.tx} transactions, ${stats.forUnit.sets} config/class sets), keys changed: ${stats.forUnit.changed.join(', ')}; a student page: ${stats.forUnit.student.filter(s => s.assigned && !s.visible).length} of ${stats.forUnit.student.length} assigned and not visible`);
