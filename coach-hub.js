@@ -487,6 +487,8 @@ const GAME_ICO = {
   roulette:   gIco('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v6.5M12 14.5V21M3 12h6.5M14.5 12H21"/>'),
   // Note Runner — a note travelling, speed lines behind it.
   noterunner: gIco('<circle cx="9" cy="17" r="3"/><path d="M12 17V4l7 2.5"/><path d="M2 9h3.5M2 13h2.5"/>'),
+  // Note Runner: Fretboard — a neck with one note lit.
+  fretrunner: gIco('<path d="M2 7h20M2 12h20M2 17h20"/><path d="M7 5v14M13 5v14M19 5v14"/><circle cx="10" cy="12" r="2.4" fill="currentColor" stroke="none"/>'),
   // Riff Runner — a running figure.
   runner:     gIco('<circle cx="15.5" cy="4.5" r="2"/><path d="M14 8.5 10.5 10.5l1.5 4-3 6"/><path d="M12 14.5l4 1 1.5 5"/><path d="M14 8.5 17.5 10l3 2.5"/><path d="M10.5 10.5 6.5 12"/>'),
   // Finger Gym: The Ladder — four steps climbing, one per finger.
@@ -534,6 +536,9 @@ const GAMES_META = [
     body:'nr-body', setup:() => nrSetup(), foot:true, records:true },
   { key:'fingergym', cls:'gc-fingergym', ico:GAME_ICO.fingergym, titleKey:'games.fg.title',    guitar:true, mic:true,  descKey:'games.fg.desc',
     body:'nr-body', setup:() => fgSetup(), foot:true },
+  /* Note Runner: Fretboard (coach-fretrunner.js) shares Note Runner's #nr-body too. */
+  { key:'fretrunner', cls:'gc-fretrun', ico:GAME_ICO.fretrunner, titleKey:'games.fb.title', guitar:true, mic:true,  descKey:'games.fb.desc',
+    body:'nr-body', setup:() => fbSetup(), foot:true },
   { key:'simonguitar', cls:'gc-simonguitar', ico:GAME_ICO.simonguitar, titleKey:'games.psg.title', guitar:true, mic:true, descKey:'games.psg.desc',
     body:'psg-body', setup:() => psgSetup() },
   /* Tuning Simulator is a page of its own (tuning-sim.html), not a view in this panel: its
@@ -575,7 +580,7 @@ const GAMES_GROUPS = [
   { key:'chords',  headKey:'games.hub.groupChords',  games:['power', 'cc'] },
   { key:'rhythm',  headKey:'games.hub.groupRhythm',  games:['radar', 'strum', 'patterndet'] },
   { key:'fingers', headKey:'games.hub.groupFingers', games:['fingergym'] },
-  { key:'notes',   headKey:'games.hub.groupNotes',   games:['noterunner', 'fret', 'fretzap'] },
+  { key:'notes',   headKey:'games.hub.groupNotes',   games:['noterunner', 'fretrunner', 'fret', 'fretzap'] },
   { key:'more',    headKey:'games.hub.groupMore',    fold:true,
     games:['roulette', 'simonguitar', 'simon', 'tuningsim', 'runner', 'blitz', 'detective', 'riffid', 'buildchord'] },
 ];

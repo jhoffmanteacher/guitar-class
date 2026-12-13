@@ -330,6 +330,7 @@ function nrPick(i){
 
 function nrRenderReady(msg){
   if (nr && nr.gym){ fgRenderReady(msg); return; }
+  if (nr && nr.fb){ fbRenderReady(msg); return; }
   const body = nrBody();
   if (!body || !nr) return;
   const lv = NR_LEVELS[nr.level];
@@ -434,6 +435,7 @@ function nrHearStop(){
    every event carries chord:true + a display name (root + "5"). ── */
 function nrGen(lv){
   if (lv.gym) return fgGen(lv);
+  if (lv.fb) return fbGen(lv);
   const pool = [];
   lv.strings.forEach(str => {
     for (let f = 0; f <= lv.maxFret; f++)
@@ -521,13 +523,13 @@ async function nrStart(){
   const body = nrBody();
   if (!body) return;
   // Collection is on and this device hasn't answered yet: ask first.
-  // Never for a Finger Gym round: it is not recorded (see below).
-  if (!s.gym && micRecShouldAsk()){ body.innerHTML = micRecAskHtml('nr'); return; }
+  // Never for a Finger Gym or Fretboard round: neither is recorded (see below).
+  if (!s.gym && !s.fb && micRecShouldAsk()){ body.innerHTML = micRecAskHtml('nr'); return; }
   coachClose();
   coachEvictTuner();
   nrHearStop();
   body.innerHTML = `<div class="coach-tip rn-center">${t('games.common.startingMic')}</div>`;
-  if (!coachStream && !(await coachAcquireMic({ el: body, records: !s.gym }))){
+  if (!coachStream && !(await coachAcquireMic({ el: body, records: !s.gym && !s.fb }))){
     if (nr === s){ s.phase = 'ready'; nrRenderReady(coachMicFailMsg()); }
     return;
   }
@@ -574,8 +576,9 @@ async function nrStart(){
   /* A consented recording runs from here to the end of the round. Not a
      Finger Gym round: it would save to the same micTakes/<uid>-nr doc and
      overwrite the student's Note Runner take, and at ~67 s it runs past
-     the 30 s cap while `expected` lists every note. */
-  if (!s.gym && micRecStart('nr')){ const b = nrBody(); if (b) b.insertAdjacentHTML('afterbegin', micRecBadgeHtml()); }
+     the 30 s cap while `expected` lists every note. Not a Fretboard round
+     either (coach-fretrunner.js): the same doc. */
+  if (!s.gym && !s.fb && micRecStart('nr')){ const b = nrBody(); if (b) b.insertAdjacentHTML('afterbegin', micRecBadgeHtml()); }
   /* coachCountIn beeps 4 clicks and sets s.listenStart = beat 1. The
      clicks stop there — see the header comment. */
   coachCountIn(s, 'nr-count', () => {
@@ -587,6 +590,7 @@ async function nrStart(){
 }
 
 function nrRenderPlay(){
+  if (nr && nr.fb){ fbRenderPlay(); return; }   // the neck under the track: coach-fretrunner.js
   const body = nrBody();
   if (!body || !nr) return;
   const s = nr;
@@ -705,6 +709,7 @@ function nrLoop(){
         }
       }
     }
+    if (s.fb) fbNeckFrame(s, curBeat);   // the Fretboard round's purple and faded dots
   }
 
   if (s.phase === 'play'){
@@ -742,6 +747,8 @@ function nrLoop(){
           let k = s.laps.length - 1;
           while (k > 0 && beat < s.laps[k].beat) k--;
           barEl.textContent = t('games.fg.lapBpm', {lap: k + 1, total: s.laps.length, bpm: Math.round(60000 / s.laps[k].beatMs)});
+        } else if (s.fb){
+          barEl.textContent = fbBarText(s, beat);
         } else {
           barEl.textContent = t('games.nr.barOfTotal', {bar: bar + 1, total: nrLv(s).bars});
         }
@@ -880,11 +887,12 @@ function nrRaceSlip(){
   s.raceSlip = Math.min(0.18, (s.raceSlip || 0) + 0.05);
 }
 
-function nrRaceHtml(){
+/* gateKey: the pass line's label (Note Runner's is "unlock"; the Fretboard round unlocks nothing). */
+function nrRaceHtml(gateKey){
   return `<div class="nr-race" id="nr-race" role="img" aria-label="${t('games.nr.race.aria')}">
        <div class="nr-race-lane">
          <div class="nr-race-ground" aria-hidden="true"></div>
-         <div class="nr-race-gate" style="left:${NR_PASS}%" data-lbl="${t('games.nr.race.unlock')}" aria-hidden="true"></div>
+         <div class="nr-race-gate" style="left:${NR_PASS}%" data-lbl="${t(gateKey || 'games.nr.race.unlock')}" aria-hidden="true"></div>
          <div class="nr-runner" id="nr-runner">${NR_RUNNER_SVG}</div>
        </div>
        <span class="nr-race-flag" aria-hidden="true">&#x1F3C1;</span>
@@ -1123,7 +1131,7 @@ function nrFinish(complete){
   if (rec && complete){
     const lv = nrLv(s) || {};
     micRecSave(rec, {
-      // A Finger Gym round never records (nrStart), so this is always Note Runner.
+      // A Finger Gym or Fretboard round never records (nrStart), so this is always Note Runner.
       fields: { game: 'nr', level: s.level, bpm: lv.bpm || null, chords: !!s.chordMode,
                 beatMs: Math.round(s.beatMs * 100) / 100, goodMs: s.goodMs, perfectMs: s.perfectMs,
                 score: s.score, eventTimes: 'played (arrival - micLatencyMs)' },
@@ -1141,6 +1149,8 @@ function nrFinish(complete){
   s.passed = s.acc >= NR_PASS;
   // Finger Gym keeps its own bests (games.fg) and has no weak map or stage.
   if (s.gym){ fgFinish(s, complete, nPerfect, nGood, nPitch, total); return; }
+  // A Fretboard round saves nothing (coach-fretrunner.js).
+  if (s.fb){ fbRenderDone(nPerfect, nGood, nPitch, total); return; }
   s.prevBest = nrBestMerged(s.level);
 
   /* Weak-map upkeep: misses and wrong notes charge a position up; clean

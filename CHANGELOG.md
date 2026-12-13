@@ -5,6 +5,15 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-13 — Note Runner: Fretboard, a new game
+
+- **A new game in "Notes on the fretboard": Note Runner: Fretboard.** It plays like Note Runner, but the notes on the
+  track are plain dots with no fret numbers, and a guitar neck under the track shows where to play. The purple dot on
+  the neck is the note to play now, and the faded dot is the next one. The mic checks each note and the beat.
+- **Levels:** the Em pentatonic scale in open position and the Am pentatonic scale at fret 5, each up and down and then
+  as mixed notes, and the riffs from four class songs: "Seven Nation Army", "All Along the Watchtower", "Luna" and
+  "Sweet Child O' Mine". Every level is open. Score 80% to pass a level. Scores are not saved yet.
+
 ## 2026-12-13 — Fretboard Animation in every song
 
 - **Every play-along song has a "Fretboard Animation" button** (in Spanish, "Animación del diapasón"). It sits beside
