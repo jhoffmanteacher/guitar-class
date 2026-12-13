@@ -382,13 +382,22 @@ async function checkSongPopularity(ctx) {
       // The sidebar's units tree repaints from renderTeacherSongs; the tree is not what this check is about.
       const teacherPaintSideTree = () => {};
       const allStudentsRaw = [
-        { uid: 'u-a', songOpens: { 'ca-36': 5, 'ca-42': 1 }, classActivities: {}, songFavs: { 'sweet child o mine': true, 'smoke on the water': true, 'all along the watchtower': true, 'la bamba': true } },
-        { uid: 'u-b', songOpens: { 'ca-36': 3 }, classActivities: {}, songFavs: { 'sweet child o mine': true, 'all along the watchtower': true, 'la bamba riff': true } },
+        { uid: 'u-a', songOpens: { 'ca-36': 5, 'ca-42': 1 }, classActivities: {}, songFavs: { 'sweet child o mine': true, 'smoke on the water': true, 'all along the watchtower': true, 'la bamba': true, 'arsenal efectivo': true } },
+        { uid: 'u-b', songOpens: { 'ca-36': 3 }, classActivities: {}, songFavs: { 'sweet child o mine': true, 'all along the watchtower': true, 'la bamba riff': true, 'arsenal efectivo': true } },
         { uid: 'u-arch', songOpens: { 'ca-36': 100, 'ca-42': 9 }, classActivities: {}, songFavs: { 'sweet child o mine': true, 'smoke on the water': true, 'all along the watchtower': true } },
         { uid: 'u-none', songOpens: {}, classActivities: {}, songFavs: { 'la bamba riff': true } } ];
-      renderTeacherSongs();
+      /* Review R2-1: a built song (made up, taken off again) titled like Arsenal Efectivo (ca-37). The Songs page shows
+         it as part of that one song, under its key; the console's own row for it counts that key's stars. */
+      const acts = window.CLASS_ACTIVITIES, arsenalRaw = acts.find(a => a.id === 'ca-37');
+      acts.push({ id: 'sb-dupe0001', view: 'card', library: true, optional: true, title: arsenalRaw.title, title_es: arsenalRaw.title_es || arsenalRaw.title, card: { track: 'sb-dupe0001', sections: [] }, steps: [] });
+      try {
+        renderTeacherSongs();
+        const pageRow = songsAllSongs().find(r => r.main && (r.main.id === 'sb-dupe0001' || r.extras.some(x => x.a.id === 'sb-dupe0001')));
+        globalThis.__dupePageKey = pageRow ? pageRow.favKey : null;
+      } finally { const i = acts.findIndex(a => a.id === 'sb-dupe0001'); if (i >= 0) acts.splice(i, 1); }
       return box.innerHTML;
     })()`);
+    const dupePageKey = run('globalThis.__dupePageKey');
     const popOf = id => { const m = new RegExp('data-id="' + id + '"[\\s\\S]*?$').exec(''); const i = html.indexOf('data-tsongs-row="' + id + '"'); const j = html.indexOf('t-songs-pop', i); return i < 0 || j < 0 ? null : html.slice(html.indexOf('>', j) + 1, html.indexOf('</span>', j)); };
     const want = { 'ca-36': '2 opened, 8 times', 'ca-42': '1 opened, 1 time', 'ca-37': '0 opened, 0 times' };
     for (const [id, w] of Object.entries(want)) { const got = popOf(id); if (got !== w) flag(`console Songs view, ${id}: "${got}" (want "${w}")`); }
@@ -396,10 +405,12 @@ async function checkSongPopularity(ctx) {
        and a videos-only row ("song:<key>") alike; 0 on a song nobody starred. Review R1-4: the Watchtower Strum
        Pattern card (ca-58, coreTile: no star of its own) counts Watchtower's stars; La Bamba's card renamed by the
        teacher counts the stars of the song's key ('la bamba'), never of its new title ('la bamba riff'), as the
-       module song's own row (now apart: its title no longer matches) does. */
+       module song's own row (now apart: its title no longer matches) does. Review R2-1: a built song titled like
+       Arsenal Efectivo (sb-dupe0001) counts Arsenal Efectivo's stars, the key the Songs page shows it under. */
     const favOf = rid => { const i = html.indexOf('data-tsongs-row="' + rid + '"'); const j = html.indexOf('class="t-songs-fav', i); const e = html.indexOf('</tr>', i); return i < 0 || j < 0 || j > e ? null : (/^(\d+) favorites?$/.exec(html.slice(html.indexOf('>', j) + 1, html.indexOf('</span>', j))) || [])[1] || null; };
-    const FAV_WANT = { 'ca-33': '2', 'song:smoke on the water': '1', 'ca-29': '2', 'ca-58': '2', 'ca-59': '1', 'song:la bamba': '1', 'ca-36': '0' };
+    const FAV_WANT = { 'ca-33': '2', 'song:smoke on the water': '1', 'ca-29': '2', 'ca-58': '2', 'ca-59': '1', 'song:la bamba': '1', 'ca-36': '0', 'ca-37': '2', 'sb-dupe0001': '2' };
     for (const [rid, w] of Object.entries(FAV_WANT)) { const got = favOf(rid); if (got !== w) flag(`console Songs view, Favorites on ${rid}: ${JSON.stringify(got)} (want ${w}: the roster's stars, the archived student left out)`); }
+    if (dupePageKey !== 'arsenal efectivo') flag(`review R2-1: the Songs page should show the built song titled like Arsenal Efectivo under the song's key "arsenal efectivo" (the key the console counts for its row), got ${JSON.stringify(dupePageKey)}`);
     if (!/<th>Students<\/th><th><span class="sr-only">Open<\/span><\/th>/.test(html) || !/<td class="t-songs-c-stu">(?:(?!<\/td>).)*class="t-songs-fav[^"]*"[^>]*>2 favorites<\/span><\/td>/.test(html))
       flag('console Songs view: the favorites must be the Students cell\'s last line ("2 favorites"), no column of their own');
     /* ONE LIST (2026-12-13): the module data's songs are rows too (their videos only), and no song name shows quotes
