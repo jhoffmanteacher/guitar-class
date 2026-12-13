@@ -344,7 +344,7 @@ async function renderSongsHub(){
    column is left out.
    COUNTING: a Play Along card on the Songs list opens through songsLibraryOpen (the song-open count); a Core song's
    card that is not a library card opens through songsHubOpenCard, counting nothing (as the Core tiles did). */
-const SONGS_LIB_SORTS = ['title', 'artist', 'genre', 'added', 'chords'];
+const SONGS_LIB_SORTS = ['title', 'artist', 'genre', 'level', 'added', 'chords'];
 const SONGS_LIB_SHOWS = ['all', 'core', 'play'];
 const SONGS_LIB_NEW_DAYS = 7;
 let songsLibSort = 'title';
@@ -457,6 +457,30 @@ function songGenreFor(title, sg){
   const en = sg ? songGenreOf(String(sg.name || '').split(' \u2014 ')[0].replace(/^["\u201c\u201d]+|["\u201c\u201d]+$/g, '')) : 'other';
   return en !== 'other' ? en : songGenreOf(title);
 }
+/* DIFFICULTY (Jonathan, 2026-12-13: "difficulty"; Easy / Medium / Hard, sortable). Claude's first sort, for Jonathan
+   to adjust (the list he saw: /mnt/project-files/songs-one-list/difficulty-and-genres-draft.md). Easy: 2 to 4 chords
+   students know, a steady strum, no barre. Medium: a quick change, a riff, an F, 5+ chords or a tricky strum. Hard:
+   barre chords, fast riffs or lead, fingerpicking. Keys as in SONG_GENRES; a song not listed has no level (a new built
+   song). checks.mjs 1es fails a coded song with none, and a line here that is no song. */
+const SONG_LEVEL_ORDER = ['easy', 'medium', 'hard'];
+const SONG_LEVELS = {
+  'easy': ['12 bar blues in e', 'ain t no sunshine', 'all along the watchtower', 'bad moon rising', 'cielito lindo', 'de colores',
+    'happy birthday', 'jingle bells', 'knockin on heaven s door', 'la bamba', 'las mananitas', 'luna', 'mad world',
+    'madrecita querida', 'mary had a little lamb', 'perdon mama', 'riptide', 'seven nation army', 'shallow',
+    'smoke on the water', 'stand by me', 'the cure', 'three little birds', 'twinkle twinkle', 'wagon wheel', 'zombie'],
+  'medium': ['arsenal efectivo', 'beat it', 'blitzkrieg bop', 'boom boom', 'brown eyed girl', 'buffalo soldier', 'come as you are',
+    'de musica ligera', 'ella', 'ella baila sola', 'esta danada', 'hallelujah', 'highway to hell', 'house of the rising sun',
+    'i was made for lovin you', 'i m yours', 'just like heaven', 'let it be', 'no woman no cry', 'oye mi amor', 'sailor song',
+    'smells like teen spirit', 'sweet child o mine', 'vuelve a la vida', 'wonderwall'],
+  'hard': ['back in black', 'blackbird', 'crazy train', 'hey jude', 'hotel california', 'purple haze', 'the simpsons theme'],
+};
+const SONG_LEVEL_OF = Object.fromEntries(Object.entries(SONG_LEVELS).flatMap(([l, keys]) => keys.map(k => [k, l])));
+/* A row's level: by the module song's English title first, else the row's title (as songGenreFor); '' when unlisted. */
+function songLevelFor(title, sg){
+  const en = sg ? SONG_LEVEL_OF[songsSongKey(String(sg.name || '').split(' \u2014 ')[0].replace(/^["\u201c\u201d]+|["\u201c\u201d]+$/g, ''))] : '';
+  return en || SONG_LEVEL_OF[songsSongKey(title)] || '';
+}
+function songLevelName(l){ return SONG_LEVEL_ORDER.includes(l) ? t('hub.level.' + l) : ''; }
 /* A song's key for merging rows: its title with accents, case, quotes and marks folded ("Ella" and "ELLA!" match). */
 function songsSongKey(title){ return searchFold(String(title || '')).replace(/[^a-z0-9]+/g, ' ').trim(); }
 /* A module-data song's title and artist: its name split at " — ", the title's quotes taken off. */
@@ -505,6 +529,7 @@ function songsAllSongs(){
   return [...rows.values()].map(r => {
     if(r.main) r.chords = songsCardChords(r.main);
     r.genre = songGenreFor(r.title, r.sg);
+    r.level = songLevelFor(r.title, r.sg);
     r.hay = searchFold([r.title, r.artist, r.sg ? bothLangs(r.sg, 'name') : ''].join(' '));
     return r;
   });
@@ -561,6 +586,8 @@ function songsLibraryHtml(){
     added:  (x, y) => cmp(y.added, x.added) || byTitle(x, y),
     chords: (x, y) => (!x.chords.length - !y.chords.length) || (x.chords.length - y.chords.length) || byTitle(x, y),
     genre:  (x, y) => (SONG_GENRE_ORDER.indexOf(x.genre) - SONG_GENRE_ORDER.indexOf(y.genre)) || byTitle(x, y),
+    /* Easy first; a song with no level last. */
+    level:  (x, y) => ((SONG_LEVEL_ORDER.indexOf(x.level) + 4) % 4 - (SONG_LEVEL_ORDER.indexOf(y.level) + 4) % 4) || byTitle(x, y),
   };
   const sortKey = SORTS[songsLibSort] ? songsLibSort : 'title';
   const genre = SONG_GENRE_ORDER.includes(songsLibGenre) ? songsLibGenre : 'all';
@@ -591,6 +618,7 @@ function songsLibraryHtml(){
       + (s.artist ? `<span class="sh-lib-artist-sm">${escHtml(s.artist)}</span>` : '') + `</td>`
       + `<td class="sh-lib-c-artist">${escHtml(s.artist)}</td>`
       + `<td class="sh-lib-c-genre">${escHtml(songGenreName(s.genre))}</td>`
+      + `<td class="sh-lib-c-level">${s.level ? `<span class="sh-level sh-level-${s.level}">${escHtml(songLevelName(s.level))}</span>` : ''}</td>`
       + `<td class="sh-lib-c-vers">${songsVersionsHtml(s)}</td>`
       + `<td class="sh-lib-c-chords">${s.chords.length ? `<span class="sh-lib-chords">${s.chords.map(c => `<span>${escHtml(c)}</span>`).join('')}</span>` : ''}</td>`
       + `<td class="sh-lib-c-added">${escHtml(day(s.added))}</td>`
@@ -599,7 +627,7 @@ function songsLibraryHtml(){
   const count = songs.length === all.length ? t('hub.groupCount', { n: all.length }) : t('hub.countOf', { n: songs.length, all: all.length });
   return `<div class="sh-lib-head"><div class="sh-lib-count" role="status">${count}</div><div class="sh-lib-tools">${showBar}${langBar}${genreSel}</div></div>`
     + (songs.length ? `<div class="sh-lib-wrap"><table class="sh-lib-table"><thead><tr><th scope="col" class="sh-lib-c-play"><span class="sr-only">${t('hub.playAlong')}</span></th>`
-    + head('title', t('hub.libColSong'), 'sh-lib-c-title') + head('artist', t('hub.sort.artist'), 'sh-lib-c-artist') + head('genre', t('hub.libColGenre'), 'sh-lib-c-genre')
+    + head('title', t('hub.libColSong'), 'sh-lib-c-title') + head('artist', t('hub.sort.artist'), 'sh-lib-c-artist') + head('genre', t('hub.libColGenre'), 'sh-lib-c-genre') + head('level', t('hub.libColLevel'), 'sh-lib-c-level')
     + `<th scope="col" class="sh-lib-c-vers">${t('hub.libColVersions')}</th>` + head('chords', t('hub.libColChords'), 'sh-lib-c-chords')
     + head('added', t('hub.libColAdded'), 'sh-lib-c-added') + `<th scope="col" class="sh-lib-c-done"><span class="sr-only">${t('hub.playAlongDone')}</span></th></tr></thead>`
     + `<tbody>${songs.map(row).join('')}</tbody></table></div>`

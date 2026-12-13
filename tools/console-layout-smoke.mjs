@@ -408,7 +408,7 @@ async function main() {
       if (r0.names.some(nm => /^["“]|\bca-\d+\b|\.(mp3|pdf)\b/.test(nm))) fail('songs-sort', 'a song name shows quotes, an id or a file name: ' + JSON.stringify(r0.names.filter(nm => /^["“]|\bca-\d+\b|\.(mp3|pdf)\b/.test(nm)).slice(0, 3)));
       await shot('songs-01-sort-and-find-1366x657');
       let sorts = 0;
-      for (const k of ['artist', 'genre', 'newest', 'opened', 'hidden', 'title']) {
+      for (const k of ['artist', 'genre', 'level', 'newest', 'opened', 'hidden', 'title']) {
         await js(`document.querySelector('[data-tsongs-sort="${k}"]').click()`); await sleep(150);
         const r = await read();
         if (JSON.stringify(r.on) !== JSON.stringify([k]) || r.stored !== k) fail('songs-sort', k + ': pressed ' + JSON.stringify(r.on) + ', stored ' + r.stored);

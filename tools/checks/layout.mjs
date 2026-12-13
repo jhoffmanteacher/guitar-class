@@ -868,7 +868,7 @@ function checkLessonTwoCol(sets, ctx) {
    - every inline handler on the list compiles.
    The Core songs' best card (below) is unchanged. tools/smoke.mjs (songListWalk) presses Find, Show and a Play
    Along in a real browser. */
-const SONG_LIST_CASES = 23;
+const SONG_LIST_CASES = 26;
 function checkSongTiles(ctx) {
   head('1es. Songs: one list of every song, one row each, with a Versions column');
   let bad = 0, cases = 0;
@@ -892,6 +892,9 @@ function checkSongTiles(ctx) {
       out.pins = {};
       for (const k of ['la bamba', 'let it be', 'sweet child o mine', 'just like heaven', 'all along the watchtower', 'madrecita querida', 'smoke on the water']) out.pins[k] = pick(by(k));
       out.genres = rows.map(r => [r.key, r.genre]);
+      out.levels = rows.map(r => [r.key, r.level]);
+      out.levelKeys = Object.values(SONG_LEVELS).flat();
+      out.levelEn = rows.map(r => r.level).join(',');
       out.genreKeys = Object.values(SONG_GENRES).flat();
       const tally = rs => SONG_GENRE_ORDER.map(g => rs.filter(r => r.genre === g).length).join(',');
       out.tallyEn = tally(rows);
@@ -902,7 +905,9 @@ function checkSongTiles(ctx) {
       songsLibGenre = 'all';
       out.genreOpts = (html0 => (html0.match(/<option value="/g) || []).length)(songsLibraryHtml());
       setLang('es');
-      out.tallyEs = tally(songsAllSongs());
+      const rowsEs = songsAllSongs();
+      out.tallyEs = tally(rowsEs);
+      out.levelEs = rowsEs.map(r => r.level).join(',');
       out.es = { watch: songsVersionsHtml(by('all along the watchtower')), sweet: songsVersionsHtml(by('sweet child o mine')) };
       setLang('en');
       const html = songsLibraryHtml();
@@ -944,6 +949,16 @@ function checkSongTiles(ctx) {
   if (ghost.length) flag(`SONG_GENRES names songs that are not on the list (renamed? merge key typo?): ${JSON.stringify(ghost)}`);
   cases++;
   if (L.tallyEs !== L.tallyEn) flag(`the Spanish page sorts songs into other genres (counts per genre EN ${L.tallyEn}, ES ${L.tallyEs})`);
+  /* DIFFICULTY (Jonathan, 2026-12-13): every song on the list has a level from SONG_LEVELS, every SONG_LEVELS title is
+     a real song, and the Spanish page gives the same levels. */
+  cases++;
+  const noLevel = L.levels.filter(([, l]) => !l).map(([k]) => k);
+  if (noLevel.length) flag(`${noLevel.length} of ${L.levels.length} songs have no difficulty (add each to SONG_LEVELS in app/explore.js): ${JSON.stringify(noLevel)}`);
+  cases++;
+  const ghostL = L.levelKeys.filter(k => !L.keys.includes(k)), twiceL = L.levelKeys.filter((k, i) => L.levelKeys.indexOf(k) !== i);
+  if (ghostL.length || twiceL.length) flag(`SONG_LEVELS names songs that are not on the list ${JSON.stringify(ghostL)} or a song twice ${JSON.stringify(twiceL)}`);
+  cases++;
+  if (L.levelEs !== L.levelEn) flag('the Spanish page gives some songs another difficulty');
   cases++;
   const nReggae = L.genres.filter(([, g]) => g === 'reggae').length;
   if (!L.reggaeSel || L.reggaeRows !== nReggae || nReggae < 2 || L.genreOpts < 5) flag(`the Genre drop-down: Reggae picked shows ${L.reggaeRows} rows (want ${nReggae}), selected ${L.reggaeSel}, ${L.genreOpts} options`);

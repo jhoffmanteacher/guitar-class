@@ -5,6 +5,11 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-13 — Songs: difficulty
+
+- **A new Difficulty column** on the Songs page says how hard each song is: Easy, Medium or Hard. Click the column head
+  to see the easiest songs first.
+
 ## 2026-12-13 — Songs: genres and a shorter Versions column
 
 - **Every song has a genre**, in a new Genre column: Rock, Pop, Latin rock & pop, Regional Mexican, Soul & R&B, Blues,

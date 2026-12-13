@@ -1741,6 +1741,7 @@
     'hub.sort.title':        { en: 'Title', es: 'Título' },
     'hub.sort.artist':       { en: 'Artist', es: 'Artista' },
     'hub.sort.genre':        { en: 'Genre', es: 'Género' },
+    'hub.sort.level':        { en: 'Easiest first', es: 'Más fácil primero' },
     'hub.sort.added':        { en: 'Date added', es: 'Fecha de alta' },
     'hub.groupCount':        { en: '{n} songs', es: '{n} canciones' },   // the song list's count (all shown)
     // THE SONG LIST (Jonathan, 2026-12-13, "One A–Z list of every song"; songsLibraryHtml, app/explore.js): the Find
@@ -1754,6 +1755,10 @@
     'hub.countOf':           { en: '{n} of {all} songs', es: '{n} de {all} canciones' },
     'hub.libColVersions':    { en: 'Versions', es: 'Versiones' },
     'hub.libColGenre':       { en: 'Genre', es: 'Género' },
+    'hub.libColLevel':       { en: 'Difficulty', es: 'Dificultad' },
+    'hub.level.easy':        { en: 'Easy', es: 'Fácil' },
+    'hub.level.medium':      { en: 'Medium', es: 'Media' },
+    'hub.level.hard':        { en: 'Hard', es: 'Difícil' },
     'hub.genreLabel':        { en: 'Genre', es: 'Género' },
     'hub.genreAll':          { en: 'All genres', es: 'Todos los géneros' },
     'hub.verFullPower':      { en: 'Full / Power chords', es: 'Acordes completos / de potencia' },

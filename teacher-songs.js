@@ -16,16 +16,16 @@
    app/explore.js: the same genres as the Songs page). Done and Opened count the row's card. An archived or deleted
    card (from before this view existed) shows Restore. */
 /* SORT, GENRE AND FIND (Jonathan, 2026-12-10: "songs page should also be sortable better"; 2026-12-13 "sortable by
-   genre"): the list sorts by song title (the default), artist, genre (SONG_GENRE_ORDER, then title), newest added
+   genre"): the list sorts by song title (the default), artist, genre (SONG_GENRE_ORDER, then title), difficulty (Easy first, SONG_LEVELS), newest added
    (the "Added" date students see on the Songs page, songAddedOf, or SONG_ADDED_DEFAULT when a song has none), most
    opened (students, then opens), or hidden first (Hidden, Archived and Deleted songs at the top). The sort is kept in
    this browser (TEACHER_SONGS_SORT_KEY); a stored value that is not a sort opens on Song title. The Genre drop-down
    keeps one genre (this tab only). "Find a song" keeps only the songs whose title, artist, genre, id or kind ("chord
    sheet", "practice card", both "song builder", "core", "videos only") hold every word typed (accents and capitals
    ignored), for this tab only; typing repaints only the list, so the box keeps its focus. checks.mjs 1ch pins the
-   six orders, the default, the genre and the find. Display only: Visible / Hidden, rename and the moves write what
+   seven orders, the default, the genre and the find. Display only: Visible / Hidden, rename and the moves write what
    they always wrote. */
-const TEACHER_SONGS_SORTS = [['title', 'Song title'], ['artist', 'Artist'], ['genre', 'Genre'], ['newest', 'Newest added'], ['opened', 'Most opened'], ['hidden', 'Hidden first']];
+const TEACHER_SONGS_SORTS = [['title', 'Song title'], ['artist', 'Artist'], ['genre', 'Genre'], ['level', 'Easiest first'], ['newest', 'Newest added'], ['opened', 'Most opened'], ['hidden', 'Hidden first']];
 const TEACHER_SONGS_SORT_KEY = 'gc-teacher-songs-sort';
 let teacherSongsSort = (() => { try{ const v = localStorage.getItem(TEACHER_SONGS_SORT_KEY); return TEACHER_SONGS_SORTS.some(x => x[0] === v) ? v : 'title'; }catch(e){ return 'title'; } })();
 let teacherSongsFind = '';      // "Find a song": the words typed (this tab only)
@@ -160,10 +160,10 @@ function teacherSongsRows(cfg, songs){
       add({ key, a:main, lib:false, also:false, core, sg, title, artist, name:title, part:'', added:songAddedOf(sg)||SONG_ADDED_DEFAULT });
     });
   }
-  rows.forEach(r=>{ r.genre=typeof songGenreFor==='function' ? songGenreFor(r.title, r.sg) : 'other'; });
+  rows.forEach(r=>{ r.genre=typeof songGenreFor==='function' ? songGenreFor(r.title, r.sg) : 'other'; r.level=typeof songLevelFor==='function' ? songLevelFor(r.title, r.sg) : ''; });
   /* A card that is a link on a Core song's row on the Songs page (coreTile: the Watchtower Strum Pattern) takes that
      song's genre. */
-  rows.forEach(r=>{ if(r.a && r.a.coreTile){ const host=rows.find(x=>x.sg && typeof songJourneySlug==='function' && songJourneySlug(x.sg)===r.a.coreTile); if(host) r.genre=host.genre; } });
+  rows.forEach(r=>{ if(r.a && r.a.coreTile){ const host=rows.find(x=>x.sg && typeof songJourneySlug==='function' && songJourneySlug(x.sg)===r.a.coreTile); if(host){ r.genre=host.genre; r.level=host.level; } } });
   return rows;
 }
 /* The list under the tools: the songs the genre and the find keep, in the chosen order, and a count line. */
@@ -183,10 +183,12 @@ function teacherSongsListHtml(){
   const col=(x,y)=>teacherSongsFold(x).localeCompare(teacherSongsFold(y));
   const byTitle=(x,y)=>col(x.title,y.title)||col(x.part,y.part)||col(x.name,y.name);
   const gi=g=>{ const i=order.indexOf(g); return i<0 ? order.length : i; };
+  const li=l=>{ const i=['easy','medium','hard'].indexOf(l); return i<0 ? 3 : i; };
   const sorts={
     title: byTitle,
     artist: (x,y)=>(!x.artist-!y.artist)||col(x.artist,y.artist)||byTitle(x,y),
     genre: (x,y)=>(gi(x.genre)-gi(y.genre))||byTitle(x,y),
+    level: (x,y)=>(li(x.level)-li(y.level))||byTitle(x,y),   // Easy first; no level last
     newest: (x,y)=>(x.added<y.added?1:x.added>y.added?-1:0)||byTitle(x,y),
     opened: (x,y)=>(y.openers-x.openers)||(y.opens-x.opens)||byTitle(x,y),
     hidden: (x,y)=>(y.off-x.off)||byTitle(x,y),
@@ -197,11 +199,11 @@ function teacherSongsListHtml(){
   const shown=info.filter(s=>{
     if(genre!=='all' && s.genre!==genre) return false;
     if(!words.length) return true;
-    const hay=teacherSongsFold([s.name, s.title, s.part, s.artist, teacherSongsGenreName(s.genre), s.a?s.a.id:'', s.kind].join(' '));
+    const hay=teacherSongsFold([s.name, s.title, s.part, s.artist, teacherSongsGenreName(s.genre), s.level, s.a?s.a.id:'', s.kind].join(' '));
     return words.every(w=>hay.includes(w));
   });
   const count=`<div class="tg-note" role="status">${shown.length===info.length ? `${info.length} songs` : `${shown.length} of ${info.length} songs match.`}</div>`;
-  return count+`<div class="tg-grid-wrap t-songs"><table class="tg-table t-songs-table"><thead><tr><th>Song</th><th>Artist</th><th>Genre</th><th>On the Songs page</th><th>Added</th><th>Students</th><th><span class="sr-only">Open</span></th></tr></thead>`
+  return count+`<div class="tg-grid-wrap t-songs"><table class="tg-table t-songs-table"><thead><tr><th>Song</th><th>Artist</th><th>Genre</th><th>Difficulty</th><th>On the Songs page</th><th>Added</th><th>Students</th><th><span class="sr-only">Open</span></th></tr></thead>`
     +`<tbody>${shown.map(s=>teacherSongsRowHtml(s, d)).join('')}</tbody></table></div>`;
 }
 /* "Dec 10, 2026": the date a song was added, as the row shows it. */
@@ -222,7 +224,7 @@ function teacherSongsRowHtml(s, d){
     const full=teacherActivityTitle(a,cfg);
     const suffix=full.slice(s.name.length);
     const renamed=teacherActivityRenamed(a,cfg);
-    return `<tr class="t-songs-row" data-tsongs-row="${escAttr(rowId)}"><td colspan="7">`
+    return `<tr class="t-songs-row" data-tsongs-row="${escAttr(rowId)}"><td colspan="8">`
       +`<span class="t-act-title-lbl">rename</span>`
       +`<input type="text" class="t-act-title-edit" data-id="${escAttr(a.id)}" data-suffix="${escAttr(suffix)}" value="${escAttr(s.name)}" maxlength="100" spellcheck="false" aria-label="Rename ${escAttr(s.title)}">`
       +`<span class="t-act-title-hint">Students see this name right away, on the Songs page and on the card, in both languages. Write it as "Song title" - Artist.${renamed?` Was: ${escHtml(a.title.split(' — ')[0])}`:''}</span>`
@@ -256,6 +258,7 @@ function teacherSongsRowHtml(s, d){
     +(lib && !isBuiltSongId(a.id) ? `<button class="tg-seg-btn" data-set-song-place data-id="${escAttr(a.id)}" data-state="activities" title="Move to Class activities: take this off the Songs page and put it back on the Class activities board, in its old slot if it had one, otherwise in Built">Move to activities</button>` : '');
   return `<tr class="t-songs-row${(isHidden||retired)?' t-board-dim':''}" data-tsongs-row="${escAttr(rowId)}">`
     +`<td class="t-songs-c-song">${song}</td><td>${escHtml(s.artist)}</td><td class="t-songs-c-genre">${escHtml(teacherSongsGenreName(s.genre))}</td>`
+    +`<td>${s.level ? `<span class="sh-level sh-level-${s.level}">${s.level[0].toUpperCase()+s.level.slice(1)}</span>` : ''}</td>`
     +`<td>${place}</td><td class="t-songs-added" title="The date students see under Added on the Songs page">${escHtml(teacherSongsDay(s.added))}</td>`
     +`<td class="t-songs-c-stu">${students}</td><td class="t-songs-c-acts">${acts}</td></tr>`;
 }

@@ -719,6 +719,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 .sh-lib-play:hover{filter:brightness(1.1)}
 .sh-lib-title{font-weight:700;color:var(--text)}
 .sh-lib-c-artist,.sh-lib-c-added,.sh-lib-c-genre{color:var(--text2)}
+/* The Difficulty column's tag (songLevelFor in app/explore.js): green Easy, amber Medium, red Hard. */
+.sh-level{display:inline-block;padding:1px var(--sp-8);border-radius:var(--radius-sm);font-size:var(--fs-13);font-weight:600;white-space:nowrap}
+.sh-level-easy{background:var(--green-bg);color:var(--green-text)}
+.sh-level-medium{background:var(--amber-bg);color:var(--amber-text)}
+.sh-level-hard{background:var(--red-bg);color:var(--red-text)}
 .sh-lib-c-added{white-space:nowrap}
 .sh-lib-artist-sm{display:none}
 /* THE SONG LIST (2026-12-13): the Find box above it, the count, the Core / Focus tag beside a title, and the
@@ -2006,7 +2011,7 @@ body.rail-collapsed .rail-tools .tool-popup{
    console table (.tg-table) and the board's buttons. */
 .t-songs-intro{font-size:var(--fs-14);color:var(--text2);margin:var(--sp-4) var(--sp-2) var(--sp-12);line-height:1.45}
 .t-songs{margin-top:var(--sp-6)}
-/* One row per song (ONE LIST in teacher-songs.js): Song, Artist, Genre, On the Songs page, Added, Students, buttons. */
+/* One row per song (ONE LIST in teacher-songs.js): Song, Artist, Genre, Difficulty, On the Songs page, Added, Students, buttons. */
 .t-songs-table td{vertical-align:middle}
 .t-songs-c-song{min-width:12em}
 .t-songs-part{font-size:var(--fs-13);color:var(--text2)}

@@ -215,7 +215,7 @@ async function checkSongPopularity(ctx) {
           songsLibSort = k;
           const html = songsLibraryHtml(), all = order();
           const drawn = [...html.matchAll(/<span class="sh-lib-title">([^<]*)/g)].map(m => m[1].trim());
-          out.sorts[k] = drawn.map(n => all.find(x => escHtml(x.title) === n)).map(x => x && { t: x.title, a: x.artist, d: x.added, c: x.chords.length, g: x.genre });
+          out.sorts[k] = drawn.map(n => all.find(x => escHtml(x.title) === n)).map(x => x && { t: x.title, a: x.artist, d: x.added, c: x.chords.length, g: x.genre, l: x.level });
           out.sorts[k + ':pressed'] = (html.match(/aria-pressed="true" title="[^"]*" onclick="songsLibSetSort\\(&quot;([a-z]+)&quot;\\)/) || [])[1] || '';
         }
         songsLibSort = 'title';
@@ -282,9 +282,11 @@ async function checkSongPopularity(ctx) {
   inOrder('artist', (a, b) => (!a.a - !b.a) < 0 || ((!a.a === !b.a) && (cmpB(a.a, b.a) < 0 || (cmpB(a.a, b.a) === 0 && cmpB(a.t, b.t) <= 0))));
   const gi = g => rows.genreOrder.indexOf(g);
   inOrder('genre', (a, b) => gi(a.g) < gi(b.g) || (a.g === b.g && cmpB(a.t, b.t) <= 0));
+  const li = l => { const i = ['easy', 'medium', 'hard'].indexOf(l); return i < 0 ? 3 : i; };
+  inOrder('level', (a, b) => li(a.l) < li(b.l) || (a.l === b.l && cmpB(a.t, b.t) <= 0));
   inOrder('added', (a, b) => a.d > b.d || (a.d === b.d && cmpB(a.t, b.t) <= 0));
   inOrder('chords', (a, b) => (!a.c - !b.c) < 0 || ((!a.c === !b.c) && (a.c < b.c || (a.c === b.c && cmpB(a.t, b.t) <= 0))));
-  for (const k of ['title', 'artist', 'genre', 'added', 'chords']) if (rows.sorts[k + ':pressed'] !== k) flag(`sort ${k}: the pressed button is "${rows.sorts[k + ':pressed']}"`);
+  for (const k of ['title', 'artist', 'genre', 'level', 'added', 'chords']) if (rows.sorts[k + ':pressed'] !== k) flag(`sort ${k}: the pressed button is "${rows.sorts[k + ':pressed']}"`);
   const nLang = l => Object.values(rows.langOf).filter(x => x === l).length;
   if (rows.langs.all !== rows.songs || rows.langs.es !== nLang('es') || rows.langs.en !== nLang('en')) flag(`language buttons drew ${JSON.stringify(rows.langs)} rows for ${JSON.stringify(rows.langOf)}`);
   rows.rows.forEach((r, i) => {
@@ -409,6 +411,7 @@ async function checkSongPopularity(ctx) {
       /* Genres (2026-12-13): a made-up order and map in place of SONG_GENRE_ORDER / songGenreFor (app/explore.js). */
       const SONG_GENRE_ORDER = ['rock', 'pop', 'other'];
       const songGenreFor = t => ({ 'Zebra Song': 'pop', 'Apple Tree': 'rock', 'Mañana': 'rock' })[t] || 'other';
+      const songLevelFor = t => ({ 'Zebra Song': 'easy', 'Banjo Tune': 'hard', 'Apple Tree': 'medium' })[t] || '';
       for (const stored of [null, 'bogus']) {
         const localStorage = { getItem: () => stored, setItem: () => {} };
         ${startLine.replace(/^let /, 'const ')}
@@ -427,7 +430,7 @@ async function checkSongPopularity(ctx) {
       // The sort buttons and the one pressed among them (the Songs open on switch above them has its own pressed button).
       out.tools = (box.innerHTML.match(/data-tsongs-sort="[a-z]+"/g) || []).length + ':' + (box.innerHTML.match(/data-tsongs-sort="[a-z]+" aria-pressed="true"/g) || []).length;
       out.chords = (box.innerHTML.match(/data-tsongs-chords/g) || []).length + ':' + (box.innerHTML.match(/data-set-chord-default data-state="full" aria-pressed="true"/g) || []).length;
-      for (const k of ['title', 'artist', 'genre', 'newest', 'opened', 'hidden']) { teacherSongsSetSort(k); out[k] = order(listHtml); }
+      for (const k of ['title', 'artist', 'genre', 'level', 'newest', 'opened', 'hidden']) { teacherSongsSetSort(k); out[k] = order(listHtml); }
       out.genreOpts = (box.innerHTML.match(/<option value="/g) || []).length;
       out.stored = store[TEACHER_SONGS_SORT_KEY];
       teacherSongsSetSort('nope'); out.afterBad = teacherSongsSort;
@@ -443,11 +446,12 @@ async function checkSongPopularity(ctx) {
     })()`));
     const want = {
       'start:null': 'title', 'start:bogus': 'title',
-      drawn: 'ca-902,ca-903,sb-quick00001,ca-901', tools: '6:1', genreOpts: 4,
+      drawn: 'ca-902,ca-903,sb-quick00001,ca-901', tools: '7:1', genreOpts: 4,
       chords: '1:1',                                          // Songs open on, above the sort: Full pressed (no chordDefault)
       title: 'ca-902,ca-903,sb-quick00001,ca-901',            // Apple Tree, Banjo Tune, Mañana, Zebra Song
       artist: 'ca-901,sb-quick00001,ca-902,ca-903',           // Abba, Lolo, Zappa; no artist last
       genre: 'ca-902,sb-quick00001,ca-901,ca-903',            // rock (Apple Tree, Mañana), pop, other
+      level: 'ca-901,ca-902,ca-903,sb-quick00001',            // Easy (Zebra), Medium (Apple), Hard (Banjo), none last
       newest: 'sb-quick00001,ca-901,ca-903,ca-902',           // Dec 9, Dec 1, Nov 25, none (Nov 20)
       opened: 'ca-902,sb-quick00001,ca-903,ca-901',           // 2 students, 1 student (9 opens), then 0s by title
       hidden: 'ca-903,ca-902,sb-quick00001,ca-901',           // Hidden first, then by title
@@ -507,7 +511,7 @@ async function checkSongPopularity(ctx) {
       if (mode === 'set rejects' && !v.caught) flag('set rejects: the write promise has no .catch — a refused write raises the global error banner');
     }
   }
-  if (bad === 0) ok(`${rows.lib.length} library cards as ${rows.songs} song rows (${rows.langs.es} Spanish, ${rows.langs.en} English), opening on Title, All and All genres; 5 sorts drawn in order; ${rows.rows.length} buttons clicked (one per library card, Core tile links included) \u2014 each writes one songOpens increment(1) merge to the student's own progress doc and opens its card; the teacher, the dev bypass and a signed-out visitor write nothing; ${core.clicks} Core Play Along clicks write nothing; the console keeps 4 of 8 doctored counts (3, "5"\u21925, 2.9\u21922, 1e9\u21921000); the console Songs view draws 3 exact count lines (an archived student left out), and its sort, Genre and Find a song hold ${songsSortN} cases (opens on Song title; 6 orders; one genre kept; the choice stored; the find ignores accents and capitals); Manage → Song files' sort holds ${sfSortN} start cases (opens on Artist; a stored sort kept); the card opens in 4 failure modes`);
+  if (bad === 0) ok(`${rows.lib.length} library cards as ${rows.songs} song rows (${rows.langs.es} Spanish, ${rows.langs.en} English), opening on Title, All and All genres; 6 sorts drawn in order; ${rows.rows.length} buttons clicked (one per library card, Core tile links included) \u2014 each writes one songOpens increment(1) merge to the student's own progress doc and opens its card; the teacher, the dev bypass and a signed-out visitor write nothing; ${core.clicks} Core Play Along clicks write nothing; the console keeps 4 of 8 doctored counts (3, "5"\u21925, 2.9\u21922, 1e9\u21921000); the console Songs view draws 3 exact count lines (an archived student left out), and its sort, Genre and Find a song hold ${songsSortN} cases (opens on Song title; 7 orders; one genre kept; the choice stored; the find ignores accents and capitals); Manage → Song files' sort holds ${sfSortN} start cases (opens on Artist; a stored sort kept); the card opens in 4 failure modes`);
 }
 /* 1fv. EVERY CONSOLE LIST READ ASKS THE SERVER (2026-12-03, rf-console; the sweep ratchet after 17 plain list reads
    were converted). Offline, a plain collection or query get() RESOLVES EMPTY from the tab's cache (teacherFetchStudents'
