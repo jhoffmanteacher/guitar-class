@@ -901,7 +901,7 @@ const DESIGN_ONE_OFFS = {
       'clamp(1.5rem,3.6vw / var(--site-fill,1),3rem)',
       'clamp(1.75rem, calc(95cqi / var(--strum-cols,16)), 84px)', 'clamp(1.75rem,4.4vw / var(--site-fill,1),3.5rem)', 'clamp(1.75rem,4vw / var(--site-fill,1),3.25rem)',
       'clamp(1rem, calc(30cqi / var(--strum-cols,16)), 1.5rem)', 'clamp(1rem,2.2vw / var(--site-fill,1),1.75rem)', 'clamp(1rem,2vw / var(--site-fill,1),1.5rem)',
-      'clamp(2.75rem,8vw / var(--site-fill,1),6rem)', 'var(--t-card)', 'var(--t-label)', 'var(--t-page)', 'var(--t-sec)'],
+      'clamp(2.75rem,8vw / var(--site-fill,1),6rem)', 'var(--t-label)', 'var(--t-page)', 'var(--t-sec)'],
     z: ['0', '1', '2', '3', '4', '5', '6', '30', '40', '45', '51', '90', '95', '130', '140', '200', '300', '1000'],
   },
   'tabs/journey-theme.css': { fs: ['0.7813rem', '0.9063rem', '1.05rem', '1.75rem', '1.875rem', '16px', '18px'], z: ['120', '130', '140'] },

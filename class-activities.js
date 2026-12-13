@@ -173,9 +173,9 @@
    app/explore.js; checks.mjs 1ch fails the push without one). A built song
    has none: its language is read from its title, artist and lyrics.
    `coreTile: '<journey slug>'` with `tileLink` / `tileLink_es` (2026-12-02,
-   only ca-58): a library card that is not a song of its own. It is left off
-   More Play Along songs and shows as a small link with those words on that
-   Core song's tile (songsCoreTileLinksHtml, app/explore.js).
+   only ca-58): a library card that is not a song of its own. It is no row of
+   its own on the Songs list; it shows as a link with those words in the
+   Versions column of that Core song's row (songsVersionsHtml, app/explore.js).
 
    ALSO ON SONGS — `alsoOnSongs: true` (optional; the only value; Jonathan,
    2026-12-08: "Both places"). On a song card that is a class activity
@@ -6448,7 +6448,7 @@ window.CLASS_ACTIVITIES = [
     view:  'card',    // one screen: Play song + chord grid + checks — see CARD above
     library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY above
     songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
-    coreTile: 'all-along-the-watchtower',   // not on More Play Along songs: a small link on the Watchtower Core tile (songsCoreTileLinksHtml)
+    coreTile: 'all-along-the-watchtower',   // no row of its own on the Songs list: a link in the Watchtower row's Versions column (songsVersionsHtml)
     tileLink: 'Strum pattern',
     tileLink_es: 'Patrón de rasgueo',
     added: '2026-11-30',    // the Songs page's "Date added" — see LIBRARY above

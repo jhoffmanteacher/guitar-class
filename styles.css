@@ -676,22 +676,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 .smeta{font-size:var(--fs-14);color:var(--text2);margin-top:1px}
 .stag{font-size:var(--fs-12);padding:var(--sp-2) 0;border-radius:10px;flex-shrink:0;white-space:nowrap;background:transparent;color:var(--text2)}
 .stag-core{padding:var(--sp-2) var(--sp-8);background:var(--blue-bg);color:var(--blue-text)}
-/* ── Songs hub two-tier layout: Core card pinned on top, then the Choice
-      menu in collapsible difficulty groups (first group open by default) ── */
-.sh-sec-title{font-size:var(--t-sec);font-weight:600;margin:var(--sp-16) var(--sp-2) var(--sp-8);font-family:var(--font-display)}
-.sh-group{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-card);margin-bottom:var(--sp-10);overflow:hidden}
-.sh-group-head{width:100%;display:flex;align-items:center;gap:var(--sp-8);padding:var(--sp-12) var(--sp-14);font-size:var(--fs-15);font-weight:600;font-family:inherit;line-height:inherit;background:var(--bg);border:none;color:var(--text);cursor:pointer;text-align:left}
-.sh-group-head::before{content:'▸';font-size:var(--fs-13);color:var(--text2);transition:transform .15s;flex-shrink:0}
-.sh-group.open .sh-group-head::before{transform:rotate(90deg)}
-.sh-group-head:hover{background:var(--bg2)}
-.sh-group-sub{font-size:var(--fs-13);font-weight:400;color:var(--text2)}
-.sh-group-count{margin-left:auto;font-size:var(--fs-13);font-weight:500;color:var(--text2);white-space:nowrap}
+/* ── Songs page: the song list's section heads and its toggle rows (Show, Language) ── */
 .sh-sort-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-8);margin:0 0 var(--sp-10)}
-.sh-sort-label{font-size:var(--fs-13);font-weight:600;color:var(--text2)}
 .sh-sort-btn{min-height:34px;padding:var(--sp-4) var(--sp-12);font-size:var(--fs-14)}
 .sh-sort-btn[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
-.sh-group-body{display:none;padding:0 var(--sp-14) var(--sp-4);border-top:1px solid var(--border)}
-.sh-group.open .sh-group-body{display:block}
 /* flex-shrink:0 keeps the buttons from being squeezed, but on its own it let a
    Core row's three buttons run past the row on a narrow phone — Spanish only,
    since "Recorrido de la canción" is ~2x the width of "Song Journey" (found
@@ -705,48 +693,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 .song-vid-btn .svb-play{color:var(--green-text);font-size:var(--fs-12);line-height:1}
 /* Song Journey is the course's own deep content — blue on every row. */
 .song-vid-btn.journey{color:var(--blue-text)}
-/* Play Along (a Core song row's first link): the same pill as the song links,
-   outlined so it reads as the thing to press, with a check once the card is
-   done. Its slot is refreshed in place, so it must not be a flex item itself. */
-.sh-play-slot{display:contents}
-.song-vid-btn.sh-play-btn{border-color:var(--border2);color:var(--text)}
 .sh-play-check{width:1em;height:1em;color:var(--green-text)}
 .legend{display:flex;gap:var(--sp-14);margin:var(--sp-14) var(--sp-2) -4px}
-/* ── Songs as tiles (Look 1, Part 3, Jonathan, 2026-11-17) ──
-   The six Core songs, three to a row at 1366x657 (one column under 760px): a
-   colour block with a note (decoration: aria-hidden, colours by position, no
-   art or photos), the title, the artist, ONE main button (Play Along, or Song
-   Journey when no play-along can open) and the other links small under it
-   (songsCoreActsHtml). Every tile in a row the same height. */
-.sh-core-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-12);margin-bottom:var(--sp-6)}
-@media(max-width:760px){.sh-core-grid{grid-template-columns:minmax(0,1fr)}}
-.sh-tile{display:flex;min-width:0;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-card);overflow:hidden}
-.sh-tile-pic{flex:0 0 56px;display:flex;align-items:center;justify-content:center;color:#fff;background:var(--sh-tile,#7a2e2e);flex-basis:52px}
-.sh-tile-pic svg{width:26px;height:26px}
-.sh-core-grid > .sh-tile:nth-child(6n+1){--sh-tile:#8a2f2f}
-.sh-core-grid > .sh-tile:nth-child(6n+2){--sh-tile:#2b5e88}
-.sh-core-grid > .sh-tile:nth-child(6n+3){--sh-tile:#6a3f9e}
-.sh-core-grid > .sh-tile:nth-child(6n+4){--sh-tile:#3c6b1d}
-.sh-core-grid > .sh-tile:nth-child(6n+5){--sh-tile:#9c4f0b}
-.sh-core-grid > .sh-tile:nth-child(6n+6){--sh-tile:#1e6b67}
-.sh-tile-body{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-2);padding:var(--sp-10) var(--sp-12) var(--sp-10) var(--sp-14)}
-.sh-tile-name{font-weight:700;font-size:var(--t-card);color:var(--text);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sh-tile-artist{font-size:var(--fs-14);color:var(--text2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sh-tile-acts{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-6);margin-top:var(--sp-8);max-width:100%}
-.sh-tile .song-vid-btn.sh-play-btn,.sh-tile .song-vid-btn.sh-tile-main{font-size:var(--fs-15);font-weight:700;padding:var(--sp-8) var(--sp-16);min-height:40px;border-radius:var(--radius-btn);
-  background:var(--brand);border-color:var(--brand);color:var(--brand-text);box-shadow:0 1px 2px rgba(0,0,0,0.12)}
-.sh-tile .song-vid-btn.sh-play-btn .svb-play{color:inherit}
-.sh-tile .song-vid-btn.sh-play-btn:hover,.sh-tile .song-vid-btn.sh-tile-main:hover{filter:brightness(1.1)}
-.sh-tile .song-vid-btn.sh-play-btn .sh-play-check{color:inherit}
-.sh-tile-links{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-12);max-width:100%}
-.sh-tile-link{font-family:inherit;font-size:var(--fs-13);padding:var(--sp-6) 0;border:0;background:none;color:var(--blue-text);text-decoration:underline;cursor:pointer;text-align:left;text-underline-offset:3px;text-decoration-thickness:1px}
-.sh-tile-link:hover{color:var(--text)}
-.sh-tile-link:focus-visible,.sh-lib-btn:focus-visible{outline:2px solid var(--blue-text);outline-offset:2px}
+.sh-ver-link:focus-visible,.sh-lib-btn:focus-visible,.sh-find-input:focus-visible{outline:2px solid var(--blue-text);outline-offset:2px}
 /* More Play Along songs: the song list (songsLibraryHtml, Jonathan 2026-12-02, mockup B): a table, one row per
    song; each column head is its sort button; the language buttons beside the heading. Under 760px the artist sits
    under the title and the Added column is left out. .sh-lib-btn is the sort buttons' look (both sort bars). */
-.sh-lib-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--sp-4) var(--sp-16);margin:var(--sp-16) 0 var(--sp-8)}
-.sh-lib-head .sh-sec-title{margin:0 var(--sp-2)}
+.sh-lib-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-4) var(--sp-16);margin:var(--sp-12) 0 var(--sp-8)}
 .sh-lib-tools{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-6) var(--sp-16)}
 .sh-lib-tools .sh-sort-row{margin:0}
 .sh-lib-wrap{overflow-x:auto;margin-bottom:var(--sp-10);background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-card)}
@@ -767,8 +720,24 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 .sh-lib-c-artist,.sh-lib-c-added{color:var(--text2)}
 .sh-lib-c-added{white-space:nowrap}
 .sh-lib-artist-sm{display:none}
-.sh-lib-extras{display:block}
-.sh-lib-extras .sh-tile-link{padding:var(--sp-2) 0}
+/* THE SONG LIST (2026-12-13): the Find box above it, the count, the Core / Focus tag beside a title, and the
+   Versions column: plain tags (versions inside the Play Along card) over links (everything that opens on its own). */
+.sh-find-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-6) var(--sp-12);margin:var(--sp-4) 0 0}
+.sh-find-label{font-size:var(--fs-15);font-weight:600;color:var(--text)}
+.sh-find-input{flex:0 1 340px;min-width:0;min-height:40px;padding:var(--sp-6) var(--sp-12);font-family:inherit;font-size:var(--fs-15);color:var(--text);background:var(--bg);border:1px solid var(--border2);border-radius:var(--radius-btn)}
+.sh-lib-count{font-size:var(--fs-14);font-weight:600;color:var(--text2);margin:0 var(--sp-2)}
+.sh-lib-tag{font-size:var(--fs-12);font-weight:700;background:var(--bg3);color:var(--text2);border-radius:6px;padding:1px var(--sp-6);vertical-align:1px;white-space:nowrap}
+.sh-lib-tag-core{background:var(--blue-bg);color:var(--blue-text)}
+.sh-lib-c-vers{min-width:190px}
+.sh-vers,.sh-ver-links{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-4) var(--sp-6)}
+.sh-ver-links{column-gap:var(--sp-12)}
+.sh-vers + .sh-ver-links{margin-top:var(--sp-4)}
+.sh-ver{font-size:var(--fs-12);font-weight:600;color:var(--text);border:1px solid var(--border2);border-radius:6px;padding:0 var(--sp-6);white-space:nowrap}
+.sh-ver-link{font-family:inherit;font-size:var(--fs-13);padding:var(--sp-2) 0;border:0;background:none;color:var(--blue-text);text-decoration:underline;cursor:pointer;text-align:left;text-underline-offset:3px;text-decoration-thickness:1px}
+.sh-ver-link:hover{color:var(--text)}
+.sh-ver-ext{font-size:0.85em;opacity:0.7}
+.sh-ver-link.sh-ver-vid::before{content:'\25B6';display:inline-block;margin-right:4px;font-size:0.75em;color:var(--green-text);text-decoration:none}
+.sh-lib-none{margin:var(--sp-10) var(--sp-2) var(--sp-16);color:var(--text2)}
 .sh-lib-chords{display:flex;flex-wrap:wrap;gap:var(--sp-4)}
 .sh-lib-chords span{font-size:var(--fs-13);font-weight:600;background:var(--bg3);color:var(--text);border-radius:6px;padding:1px var(--sp-6)}
 .sh-lib-new{font-size:var(--fs-12);font-weight:700;background:var(--amber-bg);color:var(--amber-text);border-radius:6px;padding:1px var(--sp-6);vertical-align:1px;white-space:nowrap}

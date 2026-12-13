@@ -1103,7 +1103,7 @@ MODULE_SONGS[6] = [
       { name: '"Let It Be" — The Beatles', added: '2026-05-21', meta: 'C–G–Am–F · slow, even pattern', meta_es: 'C–G–Am–F · patrón lento y parejo', type: 'Core', core: true, journeyUrl: 'tabs/let-it-be.html',
         originalUrl: 'https://www.youtube.com/watch?v=CGj85pVzRJs',
         tutorialUrl: 'https://www.youtube.com/watch?v=gGt0akED_UU' },
-      { name: '"Oye Mi Amor" — Maná', added: '2026-07-02', meta: 'Syncopated Latin strum on the verse · Bm (four-finger shape)–A', meta_es: 'Rasgueo latino sincopado en la estrofa · Bm (forma de cuatro dedos)–A', type: 'Choice', core: false, level: 2,
+      { name: '"Oye Mi Amor" — Maná', added: '2026-07-02', lang: 'es', meta: 'Syncopated Latin strum on the verse · Bm (four-finger shape)–A', meta_es: 'Rasgueo latino sincopado en la estrofa · Bm (forma de cuatro dedos)–A', type: 'Choice', core: false, level: 2,
         originalUrl: 'https://www.youtube.com/watch?v=UlkG3DmZJEI',
         tutorialUrl: 'https://www.youtube.com/watch?v=F4BbTdP2v70' },
       { name: '"Está Dañada" — Iván Cornejo', added: '2026-08-07', meta: 'Sierreño strum · current Spanish-language style', meta_es: 'Rasgueo sierreño · estilo actual en español', type: 'Choice', core: false, level: 3,

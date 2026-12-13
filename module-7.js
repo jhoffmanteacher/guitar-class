@@ -1026,7 +1026,7 @@ MODULE_SONGS[7] = [
         tutorialUrl: 'https://www.youtube.com/watch?v=Tnm1jWVLaC8' },
       { name: '"Happy Birthday"', added: '2026-05-20', meta: 'Play it entirely with barre chords', meta_es: 'Tócala por completo con acordes con cejilla', type: 'Focus', core: true,
         tutorialUrl: 'https://www.youtube.com/watch?v=wwiLAOjj16w&start=46' },
-      { name: '"Oye Mi Amor" — Maná', added: '2026-07-02', meta: 'Full barre-chord progression · Bm–A', meta_es: 'Progresión completa de acordes con cejilla · Bm–A', type: 'Choice', core: false, level: 3,
+      { name: '"Oye Mi Amor" — Maná', added: '2026-07-02', lang: 'es', meta: 'Full barre-chord progression · Bm–A', meta_es: 'Progresión completa de acordes con cejilla · Bm–A', type: 'Choice', core: false, level: 3,
         originalUrl: 'https://www.youtube.com/watch?v=UlkG3DmZJEI',
         tutorialUrl: 'https://www.youtube.com/watch?v=F4BbTdP2v70' },
       { name: '"Está Dañada" — Iván Cornejo', added: '2026-08-07', meta: 'C#m–E–A · barre the C#m instead of using a capo', meta_es: 'C#m–E–A · haz cejilla en el C#m en lugar de usar capo', type: 'Choice', core: false, level: 3,

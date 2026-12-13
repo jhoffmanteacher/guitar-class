@@ -990,7 +990,7 @@ MODULE_SONGS[11] = [
       { name: '"All Along the Watchtower" — Dylan / Hendrix', added: '2026-05-20', meta: 'Find the key from Am–G–F', meta_es: 'Encuentra la tonalidad a partir de Am–G–F', type: 'Core', core: true, journeyUrl: 'tabs/all-along-the-watchtower.html',
         originalUrl: 'https://www.youtube.com/watch?v=bT7Hj-ea0VE',
         tutorialUrl: 'https://www.youtube.com/watch?v=Tnm1jWVLaC8' },
-      { name: '"Oye Mi Amor" — Maná', added: '2026-07-02', meta: 'Bm and barre practice with numerals', meta_es: 'Práctica de Bm y cejilla con números romanos', type: 'Choice', core: false, level: 3,
+      { name: '"Oye Mi Amor" — Maná', added: '2026-07-02', lang: 'es', meta: 'Bm and barre practice with numerals', meta_es: 'Práctica de Bm y cejilla con números romanos', type: 'Choice', core: false, level: 3,
         originalUrl: 'https://www.youtube.com/watch?v=UlkG3DmZJEI',
         tutorialUrl: 'https://www.youtube.com/watch?v=F4BbTdP2v70' },
       { name: '"House of the Rising Sun" — The Animals', added: '2026-05-29', meta: 'Number an A-minor-family progression', meta_es: 'Numera una progresión de la familia de A menor', type: 'Choice', core: false, level: 2,

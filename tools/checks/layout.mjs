@@ -406,7 +406,7 @@ function checkGamesGroups() {
    or a Level up swap (FOLD_DEFAULT_CASES cases rendered through both real callers, the student's choice made
    by the real caOnModFoldToggle on the fold's own data-fold-key). */
 const HEADING_CLASSES = ['set-eyebrow-title', 'stp-sec-label', 'stp-part-title', 'jl-title', 'review-head',
-  'mr-assess-head', 'ca-today-head', 'ca-hero-title', 'ca-card-title', 'ca-mod-head', 'resume-title', 'sh-sec-title',
+  'mr-assess-head', 'ca-today-head', 'ca-hero-title', 'ca-card-title', 'ca-mod-head', 'resume-title',
   'rp-meta-title', 'games-logo', 'games-section-head', 'games-game-title', 'tp-title',
   't-title', 'ta-list-title', 't-board-head', 'ta-roll-head', 'stu-section-head', 'stu-set-head', 'stu-detail-name'];
 /* Each kind (its listed class, else its first class, else its tag) -> 'levelxcount ...' in source order of levels. */
@@ -414,7 +414,7 @@ const HEADING_ROLE_PINS = {
   '<span>': '2x1 3x1 4x1', 'ca-card-title': '3x2', 'ca-hero-title': '3x2', 'ca-mod-head': '3x3', 'ca-today-head': '3x2',
   'games-game-title': '3x1', 'games-logo': '2x2', 'games-section-head': '3x1', 'jl-title': '3x1', 'mr-assess-head': '3x1',
   'rail-sec-label': '4x1', 'resume-title': '3x1', 'review-head': '3x1', 'rp-meta-title': '2x1',
-  'set-eyebrow-title': '2x2', 'sh-sec-title': '3x3', 'stp-part-title': '3x1', 'stp-sec-label': '3x1 4x1', 'stu-detail-name': '3x1',
+  'set-eyebrow-title': '2x2', 'stp-part-title': '3x1', 'stp-sec-label': '3x1 4x1', 'stu-detail-name': '3x1',
   'stu-section-head': '3x3 4x6 5x2', 'stu-set-head': '6x1', 't-board-forunit-head': '4x1', 't-board-head': '3x2', 't-scard-lbl': '3x2 5x2', 't-title': '2x1',
   'ta-list-title': '3x2', 'ta-roll-head': '3x1', 'tp-title': '2x3',
 };
@@ -856,49 +856,74 @@ function checkLessonTwoCol(sets, ctx) {
   if (!pd || pd.get('display') !== 'none') flag('.step-done-gotit must be display:none outside One step view (All steps and print read as before)');
   if (!bad) ok(`1et: ${steps} lesson steps rendered (EN + ES), ${two} two-column: the mark matches "diagrams or a figure, no tab" both ways, diagrams drawn once, figures in the media column, the got-it copy exactly where the text has one; ${dotted} with tap dots, one set each, after the text's got-it line and (${besideN}) beside Mark done at 1100px in One step view, (${listN}) still after it in All steps view at 1100px; the two-column grid, the sticky Mark done row and the hidden copy read from styles.css`);
 }
-/* 1es. THE CORE SONGS AS TILES (Look 1, Part 3, Jonathan, 2026-11-17). Each of
-   the six Core songs is a tile with ONE main button: Play Along when
-   songsPlayAlongCard() finds a card at that moment, otherwise Song Journey;
-   under it, small, the backing track and (only beside Play Along) the Song
-   Journey. Never two main buttons, never a Play Along that opens nothing.
-   Runs the REAL songsCoreActsHtml in the 0b context for a song with and
-   without an openable card, with and without a backing track, and reads the
-   three-column grid from styles.css. tools/smoke.mjs (songTilesWalk) clicks
-   each tile's main button and each library button in a real browser. */
+/* 1es. THE SONG LIST (Jonathan, 2026-12-13: "can we have a menu of all the songs on the website... like where is
+   sweet child?"; he picked "One A–Z list of every song", then "Let's also have a column of what type of version
+   exists"). Runs the REAL songsTakeModuleSongs + songsAllSongs + songsLibraryHtml in the 0b context:
+   - every song in the module data (but the Module 1 "Student choice" line) and every song on the Songs list is
+     exactly one row (merged by title); the pinned merges (La Bamba, Let It Be, Sweet Child, Just Like Heaven) hold
+     their card, their videos and their Core tag;
+   - the Versions column: the tags inside the card (Full / Power chords, parts, recordings, keys) and the links
+     (the song's other cards, Song Journey, videos), in English and Spanish; a song with videos only has no Play
+     Along button and no tags;
+   - every inline handler on the list compiles.
+   The Core songs' best card (below) is unchanged. tools/smoke.mjs (songListWalk) presses Find, Show and a Play
+   Along in a real browser. */
+const SONG_LIST_CASES = 19;
 function checkSongTiles(ctx) {
-  head('1es. Songs: the six Core songs are tiles, one main button each (Play Along only when a card can open, else Song Journey)');
+  head('1es. Songs: one list of every song, one row each, with a Versions column');
   let bad = 0, cases = 0;
   const flag = m => { err('1es: ' + m); TALLY.problems++; bad++; };
   if (!ctx) { flag('cannot run — the 0b render context is unavailable'); return; }
   const run = x => vm.runInContext(x, ctx);
-  if (run('typeof songsCoreActsHtml') !== 'function') { flag('songsCoreActsHtml() not found in app/explore.js (renamed? update 1es with it)'); return; }
-  let res;
+  if (run('typeof songsAllSongs') !== 'function' || run('typeof songsTakeModuleSongs') !== 'function') { flag('songsAllSongs() / songsTakeModuleSongs() not found in app/explore.js (renamed? update 1es with it)'); return; }
+  let L;
   try {
-    res = JSON.parse(run(`(() => {
-      const keep = songsPlayAlongCard, stand = (window.CLASS_ACTIVITIES || []).find(a => a.view === 'card' && !caIsLibraryCard(a));
-      const out = [];
-      try {
-        for (const card of [true, false]) for (const backing of [true, false]) {
-          songsPlayAlongCard = () => card ? stand : null;
-          const sg = { name: '"Song" — Band', journeyUrl: 'tabs/the-cure.html', backingUrl: backing ? 'https://www.youtube.com/watch?v=x' : '', backingKey: backing ? 'Am' : '' };
-          const h = String(songsCoreActsHtml(sg, 3));
-          const main = h.split('<div class="sh-tile-links">')[0], links = h.includes('<div class="sh-tile-links">') ? h.split('<div class="sh-tile-links">')[1] : '';
-          out.push({ card, backing, mains: (main.match(/<button\\b/g) || []).length, play: /sh-play-btn/.test(main), playOpens: /songsHubOpenCard\\(/.test(main), journeyMain: /class="song-vid-btn journey sh-tile-main"[^>]*onclick="songsHubVid\\(3,'journey'\\)"/.test(main),
-            backingLink: /class="sh-tile-link" onclick="songsHubVid\\(3,'backing'\\)"/.test(links), journeyLink: /class="sh-tile-link" onclick="songsHubVid\\(3,'journey'\\)"/.test(links) });
-        }
-      } finally { songsPlayAlongCard = keep; }
+    L = JSON.parse(run(`(() => {
+      const out = {};
+      songsTakeModuleSongs();
+      const rows = songsAllSongs();
+      out.n = rows.length;
+      out.keys = rows.map(r => r.key);
+      out.module = songsModuleEntries.map(e => songsSongKey(songsNameParts(e.song).title));
+      out.request = songsHubList.filter(s => s.request === true).length;
+      out.lib = songsLibSongs().map(s => songsSongKey(s.title));
+      const by = k => rows.find(r => r.key === k) || null;
+      const pick = r => r && { main: r.main ? r.main.id : null, core: r.core, tag: r.tag, sg: !!r.sg, vers: songsVersionsHtml(r) };
+      out.pins = {};
+      for (const k of ['la bamba', 'let it be', 'sweet child o mine', 'just like heaven', 'all along the watchtower', 'madrecita querida', 'smoke on the water']) out.pins[k] = pick(by(k));
+      setLang('es');
+      out.es = { watch: songsVersionsHtml(by('all along the watchtower')), sweet: songsVersionsHtml(by('sweet child o mine')) };
+      setLang('en');
+      const html = songsLibraryHtml();
+      out.handlers = [...html.matchAll(/onclick="([^"]*)"/g)].map(m => m[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&'));
+      out.bad = out.handlers.filter(h => { try { new Function(h); return false; } catch (e) { return true; } });
+      out.smokeRow = /<tr class="sh-lib-song">(?:(?!<\\/tr>).)*?class="sh-lib-title">Smoke on the Water<(?:(?!<\\/tr>).)*?<\\/tr>/.exec(html);
+      out.smokeRow = out.smokeRow ? out.smokeRow[0] : '';
       return JSON.stringify(out);
     })()`));
-  } catch (e) { flag('the tile renderer threw — ' + e.message); return; }
-  for (const r of res) {
-    cases++;
-    const w = `${r.card ? 'a play-along can open' : 'no play-along'}, ${r.backing ? 'a backing track' : 'no backing track'}`;
-    if (r.mains !== 1) flag(`${w}: ${r.mains} main buttons, want exactly 1`);
-    if (r.card && !(r.play && r.playOpens && !r.journeyMain)) flag(`${w}: the main button must be Play Along (songsHubOpenCard), got ${JSON.stringify(r)}`);
-    if (!r.card && !(r.journeyMain && !r.play)) flag(`${w}: with no card the main button must be Song Journey and no Play Along may show, got ${JSON.stringify(r)}`);
-    if (r.backingLink !== r.backing) flag(`${w}: the small backing-track link is ${r.backingLink ? 'shown' : 'missing'}`);
-    if (r.journeyLink !== r.card) flag(`${w}: the small Song Journey link must show beside Play Along only, it is ${r.journeyLink ? 'shown' : 'missing'}`);
-  }
+  } catch (e) { flag('the song list threw — ' + e.message); return; }
+  cases++;
+  const dup = L.keys.filter((k, i) => L.keys.indexOf(k) !== i);
+  if (dup.length) flag(`songs drawn twice: ${JSON.stringify(dup)} (one row per song)`);
+  cases++;
+  const missM = L.module.filter(k => !L.keys.includes(k)), missL = L.lib.filter(k => !L.keys.includes(k));
+  if (missM.length || missL.length) flag(`songs left off the list: module data ${JSON.stringify(missM)}, Songs-list cards ${JSON.stringify(missL)}`);
+  cases++;
+  if (L.request !== 1 || L.keys.some(k => /student choice/.test(k))) flag(`the Module 1 "Student choice" line must stay off the list (${L.request} request lines in the data)`);
+  const has = (h, ...xs) => xs.every(x => h.includes(x));
+  const P = L.pins, W = (k, c, m) => { cases++; if (!c) flag(`${k}: ${m} — got ${JSON.stringify(P[k])}`); };
+  W('la bamba', P['la bamba'] && P['la bamba'].main === 'ca-59' && P['la bamba'].sg && !P['la bamba'].core && has(P['la bamba'].vers, '>Tutorial</button>'), 'one row: its Play Along card ca-59 and its Tutorial video, not Core');
+  W('let it be', P['let it be'] && P['let it be'].main === 'ca-62' && P['let it be'].core && P['let it be'].tag === 'Core' && has(P['let it be'].vers, "songsHubVid(", "'journey')"), 'one row: Core, its Play Along ca-62, its Song Journey');
+  W('sweet child o mine', P['sweet child o mine'] && P['sweet child o mine'].main === 'ca-33' && P['sweet child o mine'].core && has(P['sweet child o mine'].vers, '<span class="sh-ver">Full chords</span>', '<span class="sh-ver">Power chords</span>', "'journey')", "'backing')") && !/>Single notes<|>Speed Up and Memorize It<|&quot;ca-28&quot;|&quot;ca-54&quot;/.test(P['sweet child o mine'].vers), 'one row: Core, its Play Along ca-33, Full and Power chords, Song Journey and the backing track for solos; with nothing released, no link to a card students cannot open (Single notes ca-28, Speed Up ca-54)');
+  W('just like heaven', P['just like heaven'] && P['just like heaven'].main === 'ca-90' && P['just like heaven'].sg && has(P['just like heaven'].vers, '<span class="sh-ver">Advanced rhythm</span>', '<span class="sh-ver">Lead</span>'), 'one row: ca-90 with its parts Advanced rhythm and Lead as versions');
+  W('all along the watchtower', P['all along the watchtower'] && P['all along the watchtower'].main === 'ca-29' && has(P['all along the watchtower'].vers, '<span class="sh-ver">Jimi Hendrix</span>', '<span class="sh-ver">Neil Young</span>', 'songsLibraryOpen(&quot;ca-58&quot;)">Strum pattern</button>') && !has(P['all along the watchtower'].vers, '>Lyrics/Chords<', '>Tab<'), 'its two recordings as versions, the Strum pattern card as a link, and never its views (Lyrics/Chords, Tab)');
+  W('madrecita querida', P['madrecita querida'] && has(P['madrecita querida'].vers, '<span class="sh-ver">Key of G</span>', '<span class="sh-ver">Key of F</span>'), 'its two keys as versions');
+  W('smoke on the water', P['smoke on the water'] && !P['smoke on the water'].main && !P['smoke on the water'].vers.includes('class="sh-ver"') && has(P['smoke on the water'].vers, '>Tutorial</button>', '>Original <span') && L.smokeRow && !L.smokeRow.includes('sh-lib-play'), 'a song with videos only: no Play Along button, no version tags, Tutorial and Original links');
+  cases++;
+  if (!has(L.es.watch, '<span class="sh-ver">Acordes completos</span>', '<span class="sh-ver">Acordes de potencia</span>', '>Recorrido de la canción</button>', '>Patrón de rasgueo</button>') || !has(L.es.sweet, '>Pista para solos (Em)</button>'))
+    flag(`Spanish: the Versions column is not in Spanish (${L.es.watch.slice(0, 200)} … ${L.es.sweet.slice(0, 200)})`);
+  cases++;
+  if (L.bad.length || L.handlers.length < 100) flag(`${L.bad.length} of ${L.handlers.length} inline handlers on the list do not compile: ${JSON.stringify(L.bad.slice(0, 3))}`);
   /* CORE TILES OPEN THE BEST CARD (Jonathan, 2026-12-08): the REAL songsPlayAlongCard(slug) with nothing assigned or
      dated gives each Core song's power-chord whole-song card (pinned; Let It Be its library card), and caIsPlayAlongOnly() lets it open; Hidden
      falls back a layer, both Hidden gives none; a one-layer link (openSongLink) to an unreleased layer still finds none. */
@@ -929,12 +954,8 @@ function checkSongTiles(ctx) {
     if (r.hidLib !== null) flag(`ca-62 Hidden: the Let It Be tile must fall back to Song Journey, got ${r.hidLib}`);
     if (r.hid2 !== null) flag(`ca-31 and ca-25 Hidden: the tile must find no card, got ${r.hid2}`);
   } catch (e) { flag('the Core best-card run threw — ' + e.message); }
-  const g = cssRuleMap(readFileSync(join(ROOT, 'styles.css'), 'utf8')).get('.sh-core-grid'), d = g && g.get('');
-  cases++;
-  if (!d || d.get('display') !== 'grid' || (d.get('grid-template-columns') || '').replace(/\s+/g, '') !== 'repeat(3,minmax(0,1fr))')
-    flag(`.sh-core-grid must be display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) (three tiles to a row), found ${JSON.stringify(d ? Object.fromEntries(d) : null)}`);
-  if (cases !== 12) flag(`ran ${cases} cases, pinned 12`);
-  if (!bad) ok(`1es: songsCoreActsHtml run for real in 4 cases (a play-along or not × a backing track or not): one main button each, Play Along only when a card can open, else Song Journey, the small links right; with nothing assigned the 6 Core tiles open their best card (the power-chord cards ca-29..ca-33, openable before release, and Let It Be's ca-62; Hidden falls back a layer, a one-layer link still waits); three tiles to a row (styles.css)`);
+  if (cases !== SONG_LIST_CASES) flag(`ran ${cases} cases, pinned ${SONG_LIST_CASES}`);
+  if (!bad) ok(`1es: the song list run for real: ${L.n} songs, one row each (${L.module.length} from the module data, ${L.lib.length} Songs-list cards, merged by title; the Student choice line left off); La Bamba, Let It Be, Sweet Child, Just Like Heaven, Watchtower, Madrecita and a video-only song read right in the Versions column (tags inside the card, links outside it, never a view), in Spanish too; ${L.handlers.length} inline handlers compile; with nothing assigned the 6 Core songs open their best card (the power-chord cards ca-29..ca-33, openable before release, and Let It Be's ca-62; Hidden falls back a layer, a one-layer link still waits)`);
 }
 
 export { checkSiteFill, checkNoClickMidSeek, checkJourneySaveRetry, checkManageLayout, checkGamesGroups,

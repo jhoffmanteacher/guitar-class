@@ -5,6 +5,20 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-13 — Songs: one list of every song
+
+- **The Songs page is now one A to Z list of every song on the site.** The Core songs, the Play Along songs and the
+  songs with videos are all in the same table, one row each. A Core song has a "Core" tag beside its title. Sweet
+  Child O' Mine is under S.
+- **Find a song:** type part of a title or an artist in the box at the top. Accents and capital letters don't matter.
+- **Show:** All songs, Core songs, or only the songs you can Play Along with. The language buttons and the sorting
+  column heads work as before.
+- **A new Versions column** shows the ways to play each song: Full chords or Power chords, the parts (Advanced rhythm,
+  Lead), the recordings (Jimi Hendrix, Neil Young) and the keys. Under them are links to the song's other cards you
+  can open now (for example Single notes or Strum pattern), its Song Journey, its backing track for solos, and its
+  Tutorial and Original videos.
+- A song with videos only has no round Play Along button.
+
 ## 2026-12-13 — One card for each song
 
 - **The three "Lyrics and Chords" cards are gone.** "All Along the Watchtower", "the cure" and "Sweet Child O' Mine"

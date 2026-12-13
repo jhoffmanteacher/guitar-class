@@ -928,7 +928,7 @@ MODULE_SONGS[10] = [
       { name: '"Beat It" — Michael Jackson', added: '2026-05-20', meta: 'The Em pentatonic solo — name the key by ear (the record sits a half step low)', meta_es: 'El solo de pentatónica de Em — nombra la tonalidad de oído (la grabación suena medio tono abajo)', type: 'Choice', core: false, level: 2,
         originalUrl: 'https://www.youtube.com/watch?v=oRdxUFDoQe0',
         tutorialUrl: 'https://www.youtube.com/watch?v=B5M5tVc7XZA' },
-      { name: '"Ella Baila Sola" — Eslabon Armado × Peso Pluma', added: '2026-07-09', meta: 'Hear major vs minor in the progression', meta_es: 'Escucha mayor vs. menor en la progresión', type: 'Choice', core: false, level: 2,
+      { name: '"Ella Baila Sola" — Eslabon Armado × Peso Pluma', added: '2026-07-09', lang: 'es', meta: 'Hear major vs minor in the progression', meta_es: 'Escucha mayor vs. menor en la progresión', type: 'Choice', core: false, level: 2,
         originalUrl: 'https://www.youtube.com/watch?v=lZiaYpD9ZrI',
         tutorialUrl: 'https://www.youtube.com/watch?v=fciArjRISjc' },
       { name: '"House of the Rising Sun" — The Animals', added: '2026-05-29', meta: 'A minor — the classic minor-key sound', meta_es: 'A menor — el sonido clásico de tonalidad menor', type: 'Choice', core: false, level: 2,

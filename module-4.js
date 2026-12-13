@@ -1700,7 +1700,7 @@ MODULE_SONGS[4] = [
       { name: '"No Woman No Cry" — Bob Marley', added: '2026-05-21', meta: 'C–G–Am–F — a slow reggae strum', meta_es: 'C–G–Am–F — un rasgueo lento de reggae', type: 'Choice', core: false, level: 2,
         originalUrl: 'https://www.youtube.com/watch?v=IT8XvzIfi4U',
         tutorialUrl: 'https://www.youtube.com/watch?v=qK4NutAn3rg' },
-      { name: '"Ella Baila Sola" — Eslabon Armado × Peso Pluma', added: '2026-07-09', meta: 'Capo 1 · C–D–B7–Em vamp — current sierreño hit', meta_es: 'Capo 1 · vamp C–D–B7–Em — éxito actual de sierreño', type: 'Choice', core: false, level: 2,
+      { name: '"Ella Baila Sola" — Eslabon Armado × Peso Pluma', added: '2026-07-09', lang: 'es', meta: 'Capo 1 · C–D–B7–Em vamp — current sierreño hit', meta_es: 'Capo 1 · vamp C–D–B7–Em — éxito actual de sierreño', type: 'Choice', core: false, level: 2,
         originalUrl: 'https://www.youtube.com/watch?v=lZiaYpD9ZrI',
         tutorialUrl: 'https://www.youtube.com/watch?v=fciArjRISjc' },
       { name: '"Hallelujah" — Leonard Cohen', added: '2026-05-21', meta: 'C–Am–F–G — a slow song to play start to finish', meta_es: 'C–Am–F–G — una canción lenta para tocar de principio a fin', type: 'Choice', core: false, level: 2,

@@ -156,10 +156,12 @@ function checkRosterSkipsTrainerStub() {
      (and still open the card); a Core song row writes nothing;
    - teacherFetchStudents keeps only whole counts 1..1000 per song from a
      student-written map (strings, negatives, NaN, huge numbers, a non-object).
-   - the song list (2026-12-02): one row and one Play Along per song, every library card opened by exactly one
-     button (a card's small link, a Core tile's link included), the default sort Title and language All, each of
-     the four sorts drawn in its order, the language buttons' counts, and a two-letter songLang on every card
-     with `library`.
+   - the song list (2026-12-02; every song on the site since 2026-12-13): one row per song and one Play Along per
+     song with a card, every library card opened by exactly one button (a row's Play Along, a link in the Versions
+     column: ca-58 on the Watchtower row), the defaults (Song A-Z, All songs, All languages, an empty Find), each of
+     the four sorts drawn in its order, the language and Show buttons' counts, the Find box on six queries, and a
+     two-letter songLang on every card with `library`; a Core row's Play Along (a card that is not a library card)
+     counts nothing.
    Pinned: every library card (1 button each), 3 non-counted sign-ins, 8 doctored values. */
 async function checkSongPopularity(ctx) {
   head('1ch. Song popularity: a Songs-page click counts once, for students only; the console reads it safely');
@@ -186,23 +188,27 @@ async function checkSongPopularity(ctx) {
         /* No HTML parser here: take each row's onclick attributes out of the
            markup and un-escape them the way the browser does before running. */
         const unAttr = v => v.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-        /* The song list since 2026-12-02 evening (mockup B; song cards for one evening before it): every handler that opens a
-           library card, in the rows (the Play Along button, a second card of the same song as a small link) and on
-           the Core tiles (a card with coreTile, ca-58).
-           Each one is clicked through its own onclick; together they must open every library card exactly once. */
-        out.defaults = { sort: songsLibSort, lang: songsLibLang };
+        /* THE SONG LIST since 2026-12-13 (one A-Z list of every song): the module data's songs are on it too
+           (songsTakeModuleSongs, as the page does). Every handler that opens a library card: a row's Play Along
+           button, a second card of the same song or a card on the same track (ca-58 on the Watchtower row) as a
+           link in the Versions column. Each one is clicked through its own onclick; together they must open every
+           library card exactly once. */
+        out.defaults = { sort: songsLibSort, lang: songsLibLang, show: songsLibShow, find: songsFind };
+        songsTakeModuleSongs();
         const lib = (window.CLASS_ACTIVITIES || []).filter(caIsLibrarySong);
-        const markup = songsLibraryHtml() + [...new Set(lib.map(a => a.coreTile).filter(Boolean))].map(songsCoreTileLinksHtml).join('');
-        out.cards = (songsLibraryHtml().match(/<tr class="sh-lib-song">/g) || []).length;
-        out.mains = (songsLibraryHtml().match(/class="sh-lib-play/g) || []).length;
-        out.songs = songsLibSongs().length;
+        const markup = songsLibraryHtml();
+        const ROW_RE = /<tr class="sh-lib-song[ "]/g;
+        out.cards = (markup.match(ROW_RE) || []).length;
+        out.mains = (markup.match(/class="sh-lib-play/g) || []).length;
+        out.songs = songsAllSongs().length;
+        out.withMain = songsAllSongs().filter(x => x.main).length;
         [...markup.matchAll(/onclick="([^"]*songsLibraryOpen[^"]*)"/g)].forEach(m => {
           const h = unAttr(m[1]);
           log.length = 0; opened.length = 0; new Function(h)();
           out.rows.push({ n: 1, res: [{ log: log.slice(), opened: opened.slice() }] });
         });
         /* The sort and language buttons, run for real: each order is checked on the songs it drew. */
-        const order = () => songsLibSongs();
+        const order = () => songsAllSongs();
         out.sorts = {};
         for (const k of SONGS_LIB_SORTS) {
           songsLibSort = k;
@@ -213,8 +219,16 @@ async function checkSongPopularity(ctx) {
         }
         songsLibSort = 'title';
         out.langs = {};
-        for (const k of ['all', 'es', 'en']) { songsLibLang = k; out.langs[k] = (songsLibraryHtml().match(/<tr class="sh-lib-song">/g) || []).length; }
+        for (const k of ['all', 'es', 'en']) { songsLibLang = k; out.langs[k] = (songsLibraryHtml().match(ROW_RE) || []).length; }
         songsLibLang = 'all';
+        /* Show (All songs, Core songs, Play Along) and the Find box, run for real. */
+        out.shows = {};
+        for (const k of SONGS_LIB_SHOWS) { songsLibShow = k; out.shows[k] = (songsLibraryHtml().match(ROW_RE) || []).length; }
+        songsLibShow = 'all';
+        out.coreN = songsAllSongs().filter(x => x.core).length;
+        out.finds = {};
+        for (const q of ['sweet', 'SWEET child', 'mañanitas', 'mananitas', 'guns roses', 'zzqq']) { songsFind = q; const h = songsLibraryHtml(); out.finds[q] = [...h.matchAll(/<span class="sh-lib-title">([^<]*)/g)].map(m => m[1]); out.finds[q + ':none'] = h.includes('class="sh-lib-none"'); }
+        songsFind = '';
         out.langOf = Object.fromEntries(order().map(x => [x.title, x.lang]));
         out.noLang = (window.CLASS_ACTIVITIES || []).filter(a => (a.library === true || a.library === false) && !(typeof a.songLang === 'string' && /^[a-z]{2}$/.test(a.songLang))).map(a => a.id);
         for (const [k, user, prev] of [['teacher', { uid: 't', email: TEACHER_EMAIL }, null], ['bypass', { uid: 'd', email: 'dev@x' }, true], ['signed out', null, false]]) {
@@ -252,8 +266,14 @@ async function checkSongPopularity(ctx) {
   if (rows.alsoHidden !== false) flag(`a Hidden card with alsoOnSongs is still on More Play Along songs (got ${rows.alsoHidden})`);
   if (rows.alsoCore !== false) flag(`alsoOnSongs on a Core song's whole-song card puts it on More Play Along songs (got ${rows.alsoCore})`);
   if (rows.rows.length !== rows.lib.length) flag(`the Songs page has ${rows.rows.length} buttons that open a library card for ${rows.lib.length} library cards (want one each)`);
-  if (rows.cards !== rows.songs || rows.mains !== rows.songs) flag(`songsLibraryHtml drew ${rows.cards} song rows with ${rows.mains} Play Along buttons for ${rows.songs} songs (want one row and one button per song)`);
-  if (rows.defaults.sort !== 'title' || rows.defaults.lang !== 'all') flag(`the song list opens on sort "${rows.defaults.sort}", language "${rows.defaults.lang}" (want "title" and "all")`);
+  if (rows.cards !== rows.songs || rows.mains !== rows.withMain) flag(`songsLibraryHtml drew ${rows.cards} song rows with ${rows.mains} Play Along buttons for ${rows.songs} songs, ${rows.withMain} with a card (want one row per song and one button per song with a card)`);
+  if (rows.defaults.sort !== 'title' || rows.defaults.lang !== 'all' || rows.defaults.show !== 'all' || rows.defaults.find !== '') flag(`the song list opens on sort "${rows.defaults.sort}", language "${rows.defaults.lang}", show "${rows.defaults.show}", find "${rows.defaults.find}" (want "title", "all", "all" and "")`);
+  if (rows.shows.all !== rows.songs || rows.shows.core !== 6 || rows.coreN !== 6 || rows.shows.play !== rows.withMain) flag(`Show drew ${JSON.stringify(rows.shows)} rows (want all ${rows.songs}, core 6 of ${rows.coreN}, play ${rows.withMain})`);
+  const FIND_WANT = { 'sweet': ["Sweet Child O' Mine"], 'SWEET child': ["Sweet Child O' Mine"], 'mañanitas': ['Las Mañanitas'], 'mananitas': ['Las Mañanitas'], 'guns roses': ["Sweet Child O' Mine"], 'zzqq': [] };
+  for (const [q, want] of Object.entries(FIND_WANT)) {
+    const got = (rows.finds[q] || []).map(x => x.replace(/&#39;/g, "'"));
+    if (JSON.stringify(got) !== JSON.stringify(want) || rows.finds[q + ':none'] !== !want.length) flag(`Find "${q}" drew ${JSON.stringify(got)} (want ${JSON.stringify(want)}, the no-match line ${want.length ? 'off' : 'on'})`);
+  }
   if (rows.noLang.length) flag(`cards with \`library\` and no two-letter songLang: ${rows.noLang.join(', ')} (class-activities.js, LIBRARY)`);
   const cmpB = (x, y) => x.localeCompare(y, undefined, { sensitivity: 'base' });
   const inOrder = (k, ok2) => { const l = rows.sorts[k]; if (l.some(x => !x) || l.length !== rows.songs) { flag(`sort ${k}: drew ${l.length} rows, some not matched to a song`); return; } for (let i = 1; i < l.length; i++) if (!ok2(l[i - 1], l[i])) { flag(`sort ${k}: "${l[i - 1].t}" before "${l[i].t}" is out of order`); return; } };
@@ -279,25 +299,26 @@ async function checkSongPopularity(ctx) {
     if (v.writes !== 0) flag(`${k}: a Songs-page click wrote ${v.writes} time(s) \u2014 only students count`);
     if (v.opened.length !== 1) flag(`${k}: the card did not open (${JSON.stringify(v.opened)})`);
   }
-  /* A Core song's Play Along (songsPlayAlongBtn, the Core rows) must not count:
-     render it for every Core song with a play-along and click it. */
+  /* A Core song's Play Along (a Core row whose card is not a library card) must not count: draw the list and click
+     every Core row's Play Along button. */
   const core = JSON.parse(run(`(() => {
-    const keepDb = db, keepH = songsHubOpenCard, keepU = currentUser, keepGp = isGatePreviewer, keepCard = songsPlayAlongCard, keepFb = window.firebase; let writes = 0, clicks = 0;
+    const keepDb = db, keepH = songsHubOpenCard, keepU = currentUser, keepGp = isGatePreviewer, keepFb = window.firebase; let writes = 0; const clicks = [];
     db = { collection: () => ({ doc: () => ({ set: () => { writes++; return Promise.resolve(); } }) }) };
     window.firebase = { firestore: Object.assign(() => db, { FieldValue: { increment: n => ({ __inc: n }) } }) };
-    songsHubOpenCard = () => { clicks++; }; currentUser = { uid: 'stu-1', email: 'stu@x.test' }; isGatePreviewer = () => false;
+    songsHubOpenCard = id => { clicks.push(id); }; currentUser = { uid: 'stu-1', email: 'stu@x.test' }; isGatePreviewer = () => false;
     const unAttr = v => v.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-    /* A Core play-along shows only once released (dated); stand one in so the
-       Core row's own button is drawn and clicked whatever today's board says. */
-    const stand = (window.CLASS_ACTIVITIES || []).find(a => a.view === 'card' && !caIsLibraryCard(a));
-    songsPlayAlongCard = () => stand;
     try {
-      [...String(songsPlayAlongBtn('the-cure') || '').matchAll(/onclick="([^"]*)"/g)].forEach(m => new Function(unAttr(m[1]))());
-    } finally { db = keepDb; songsHubOpenCard = keepH; currentUser = keepU; isGatePreviewer = keepGp; songsPlayAlongCard = keepCard; if (keepFb === undefined) delete window.firebase; else window.firebase = keepFb; }
+      songsTakeModuleSongs();
+      const html = songsLibraryHtml();
+      [...html.matchAll(/<tr class="sh-lib-song sh-core-song">(.*?)<\\/tr>/g)].forEach(r => {
+        const m = /class="sh-lib-play[^"]*"[^>]*onclick="(songsHubOpenCard[^"]*)"/.exec(r[1]);
+        if (m) new Function(unAttr(m[1]))();
+      });
+    } finally { db = keepDb; songsHubOpenCard = keepH; currentUser = keepU; isGatePreviewer = keepGp; if (keepFb === undefined) delete window.firebase; else window.firebase = keepFb; }
     return JSON.stringify({ writes, clicks });
   })()`));
-  if (core.clicks === 0) flag('no Core song Play Along button rendered \u2014 1ch cannot prove Core rows do not count');
-  if (core.writes !== 0) flag(`clicking ${core.clicks} Core song Play Along button(s) wrote ${core.writes} count(s) \u2014 only "More Play Along songs" rows count`);
+  if (core.clicks.length !== 5) flag(`${core.clicks.length} Core rows open a card that is not a library card (${JSON.stringify(core.clicks)}); pinned 5 (the power-chord cards; Let It Be's ca-62 is a library card and counts)`);
+  if (core.writes !== 0) flag(`clicking ${core.clicks.length} Core song Play Along button(s) wrote ${core.writes} count(s) \u2014 only library cards count`);
   // teacherFetchStudents keeps only sane counts.
   let tsrc = '';
   try { tsrc = siteSource('teacher.js', ROOT); } catch { flag('teacher.js unreadable'); return; }

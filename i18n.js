@@ -1707,9 +1707,6 @@
     // ── ♪ Songs hub panel ──
     'hub.allSongs':          { en: 'All the songs', es: 'Todas las canciones' },
     'hub.loading':           { en: 'Loading the song list…', es: 'Cargando la lista de canciones…' },
-    'hub.legendCore':        { en: 'Core — everyone learns these', es: 'Principales — todos las aprenden' },
-    'hub.legendChoice':      { en: 'Choice menu', es: 'Menú a elección' },
-    'hub.backing':           { en: 'Backing', es: 'Pista' },
     'hub.tagCore':           { en: 'Core', es: 'Principal' },
     'hub.tagChoice':         { en: 'Choice', es: 'A elección' },
     /* Song-list badges. All four agree with "canción" (feminine). "Complementaria"
@@ -1725,7 +1722,6 @@
     'hub.playAlong':         { en: 'Play Along', es: 'Toca con la canción' },
     'hub.backingSolos':      { en: 'Backing track for solos', es: 'Pista para solos' },
     'hub.playAlongDone':     { en: 'Done', es: 'Terminada' },
-    'hub.coreTitle':         { en: 'Core songs', es: 'Canciones principales' },
     // The song library (2026-10-20, caIsLibrarySong in app.js): every
     // `library: true` practice card, for the whole class.
     'hub.libraryTitle':      { en: 'More Play Along songs', es: 'Más canciones para tocar con la banda' },
@@ -1742,19 +1738,23 @@
     'hub.libLang.en':        { en: 'English', es: 'Inglés' },
     'hub.libChordPractice':  { en: 'Chord practice', es: 'Práctica de acordes' },
     'hub.sortBy':            { en: 'Sort by', es: 'Ordenar por' },
-    'hub.sort.default':      { en: 'Level', es: 'Nivel' },
     'hub.sort.title':        { en: 'Title', es: 'Título' },
     'hub.sort.artist':       { en: 'Artist', es: 'Artista' },
     'hub.sort.added':        { en: 'Date added', es: 'Fecha de alta' },
-    'hub.choiceTitle':       { en: 'Choice menu', es: 'Menú a elección' },
-    'hub.groupRiffs':        { en: 'First riffs & single notes', es: 'Primeros riffs y notas individuales' },
-    'hub.groupChords':       { en: 'Chord & strumming songs', es: 'Canciones con acordes y rasgueo' },
-    'hub.groupAdv':          { en: 'Advanced', es: 'Avanzadas' },
-    'hub.groupStart':        { en: 'start in Modules {a}–{b}', es: 'empiezan en los Módulos {a}–{b}' },
-    // {a}/{b} are a module number or a range ("1–3"): Open Chords (4) comes
-    // before the pentatonic scales (5), so two groups skip a number.
-    'hub.groupStartAnd':     { en: 'start in Modules {a} and {b}', es: 'empiezan en los Módulos {a} y {b}' },
-    'hub.groupCount':        { en: '{n} songs', es: '{n} canciones' },
+    'hub.groupCount':        { en: '{n} songs', es: '{n} canciones' },   // the song list's count (all shown)
+    // THE SONG LIST (Jonathan, 2026-12-13, "One A–Z list of every song"; songsLibraryHtml, app/explore.js): the Find
+    // box, the Show buttons, the count when some are left out, the Versions column, the line when nothing matches.
+    'hub.find':              { en: 'Find a song', es: 'Buscar una canción' },
+    'hub.findPlaceholder':   { en: 'Song or artist', es: 'Canción o artista' },
+    'hub.show':              { en: 'Show', es: 'Mostrar' },
+    'hub.show.all':          { en: 'All songs', es: 'Todas las canciones' },
+    'hub.show.core':         { en: 'Core songs', es: 'Principales' },
+    'hub.show.play':         { en: 'Play Along', es: 'Toca con la canción' },
+    'hub.countOf':           { en: '{n} of {all} songs', es: '{n} de {all} canciones' },
+    'hub.libColVersions':    { en: 'Versions', es: 'Versiones' },
+    'hub.verSingleNotes':    { en: 'Single notes', es: 'Notas individuales' },
+    'hub.verSheet':          { en: 'Chord sheet', es: 'Hoja de acordes' },
+    'hub.noMatch':           { en: 'No song matches. Try fewer letters, or press All songs.', es: 'Ninguna canción coincide. Prueba con menos letras o toca Todas las canciones.' },
 
     // ── Song requests, top of the Songs page (app/songrequests.js) ──
     'sr.btn':                { en: 'Request a song', es: 'Pedir una canción' },
