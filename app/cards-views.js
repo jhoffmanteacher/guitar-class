@@ -124,6 +124,14 @@ function caViewSwitchHtml(a){
     + list.map(n => `<button type="button" class="snip-toggle${n === cur ? ' on' : ''}" aria-pressed="${n === cur ? 'true' : 'false'}" data-view="${n}" onclick="caSetCardView(${jsonAttrArg(raw.id)},${jsonAttrArg(n)},this)">${escHtml(t(caCardViewLabel(list, n)))}</button>`).join('')
     + `</div>`;
 }
+/* FRETBOARD ANIMATION (Jonathan, 2026-12-13, "not the card but within the song"): one button on every practice card a
+   student opens, after the "Show the song as" row (on the same line when that row is a plain one), that opens the
+   Fretboard Animation view over the song, through the one function the view's small every-page file defines (its
+   checks: 1ge). Not in the console's previews, and nothing when that file is missing. Guests get it too. */
+function fvCardButtonHtml(a, preview){
+  if(preview || !a || !a.card || (typeof IS_TEACHER_MODE !== 'undefined' && IS_TEACHER_MODE) || typeof window.fvLaunchFromCard !== 'function') return '';
+  return `<button type="button" class="snip-toggle ca-fv-open" onclick="fvLaunchFromCard(${jsonAttrArg(a.id)})">${escHtml(t('fv.title'))}</button>`;
+}
 /* THE PARTS: "Part" (Rhythm, then each part) and, in Rhythm, "Show the song as" (its views), in one .ca-view-switch
    so a press swaps both rows at once. data-part names the part shown when it is not Rhythm (the CSS hides Full /
    Power then). The Rhythm button carries data-part="rhythm", not a data-view: the rhythm view it goes to is the

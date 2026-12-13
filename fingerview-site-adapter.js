@@ -16,6 +16,11 @@
    are in no sw.js list (tools/checks/lib.mjs SHELL_NOT_PRECACHED). This file
    is in PRECACHE_CRITICAL and ASSETS, because every page loads it.
    tools/checks/fingerview.mjs pins all of it.
+
+   THE BUTTON IN THE SONG (Jonathan, 2026-12-13, "not the card but within the song"): every practice card a student
+   opens carries a "Fretboard Animation" button (fvCardButtonHtml, app/cards-views.js) that calls fvLaunchFromCard()
+   below. Defining that function runs nothing: still no listener, timer, storage read or request until it is pressed.
+   A guest (look-only) visitor gets the same button.
    ══════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -24,6 +29,15 @@
     var m = new RegExp('[?&#]' + name + '=([^&#]*)').exec(window.location.href || '');
     return m ? decodeURIComponent(m[1]) : null;
   }
+
+  /* The button on a practice card: stop the card's song, load the view's files, open the view on that card. The
+     card is on screen, so the view trusts it (fromCard), whatever the class's release settings say. */
+  window.fvLaunchFromCard = function (id) {
+    if (!id || (typeof IS_TEACHER_MODE !== 'undefined' && IS_TEACHER_MODE)) return;
+    try { if (typeof stopAllDemoAudio === 'function') stopAllDemoAudio(); } catch (e) { /* nothing playing */ }
+    launch(id, { fromCard: true });
+  };
+
   var cardId = param('fv');
   if (!cardId) return;
   if (typeof IS_TEACHER_MODE !== 'undefined' && IS_TEACHER_MODE) return;
@@ -35,7 +49,7 @@
   }
   var waited = 0, poll = setInterval(function () {
     waited += 300;
-    if (signedIn()) { clearInterval(poll); launch(); }
+    if (signedIn()) { clearInterval(poll); launch(cardId, { debug: param('fvdebug') === '1', part: param('part') }); }
     else if (waited > 15 * 60 * 1000) clearInterval(poll);
   }, 300);
 
@@ -52,13 +66,13 @@
     });
   }
 
-  function launch() {
+  function launch(id, opts) {
     /* Each name literal, so tools/never-blocks.mjs's loadedScripts() and tools/lint.mjs find it. */
     Promise.all([loadCss('fingerview.css'), loadScriptOnce('fingerview-core.js')])
       .then(function () { return loadScriptOnce('fingerview-ui.js'); })
       .then(function () {
         if (!window.FV_CORE || typeof fvOpen !== 'function') throw new Error('Finger View files missing');
-        fvOpen(cardId, { debug: param('fvdebug') === '1', part: param('part') });
+        fvOpen(id, opts);
       })
       .catch(function (e) {
         if (window.console) console.warn('Finger View could not start:', e && e.message);

@@ -2424,8 +2424,12 @@ body.rail-collapsed .rail-tools .tool-popup{
    rule outranks the Chords row's display:flex above by specificity (0,7,0 against 0,2,0), not by order. */
 .ca-part-switch{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--sp-16);row-gap:var(--sp-6);margin:0 0 var(--sp-10)}
 .ca-part-row{display:flex;flex-wrap:wrap;gap:var(--sp-6)}
+/* FRETBOARD ANIMATION: the button that opens the view over the song (fvCardButtonHtml, app/cards-views.js), on the
+   "Show the song as" line when the card has a plain one, else on its own line above the directions. */
+.pc > .ca-fv-open{display:inline-flex;vertical-align:middle;margin:0 0 var(--sp-10)}
+.pc > .ca-view-switch:has(+ .ca-fv-open){display:inline-flex;vertical-align:middle;margin-right:var(--sp-16)}
 .pc:has(> .ca-part-switch[data-part]) > .ca-chord-switch:not(.ca-key-switch):not(.ca-bass-switch):not(.ca-view-switch){display:none}
-@media print{.ca-part-switch,.ca-chord-switch,.ca-key-switch + .ca-chord-switch,.ca-chord-switch:has(+ .ca-bass-switch),.ca-chord-switch.ca-bass-switch,.ca-chord-switch.ca-chords-row{display:none}}
+@media print{.pc > .ca-fv-open,.ca-part-switch,.ca-chord-switch,.ca-key-switch + .ca-chord-switch,.ca-chord-switch:has(+ .ca-bass-switch),.ca-chord-switch.ca-bass-switch,.ca-chord-switch.ca-chords-row{display:none}}
 /* The TAB board never scrolls sideways: it fills the card and a long phrase
    wraps into stacked systems (renderTabBlock, TAB_MAX_COLS). --tab-cell-h is
    the string-row height; the staff box reads it too, so one override resizes

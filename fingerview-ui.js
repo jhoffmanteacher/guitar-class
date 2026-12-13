@@ -102,8 +102,8 @@ let fvS = null;   // the open view, or null
 function fvCanOpen(id){
   const raw = (window.CLASS_ACTIVITIES || []).find(x => x && x.id === id);
   if(!raw || raw.view !== 'card' || !raw.card) return null;
-  let may = false;
-  try { may = caIsVisible(raw) || caIsPlayAlongOnly(raw) || (isGatePreviewer() && !isGuestUser()); } catch(e){ may = false; }
+  let may = !!(fvS && fvS.fromCard === id);   /* opened by the song's own button: the card is on screen (fvLaunchFromCard) */
+  try { may = may || caIsVisible(raw) || caIsPlayAlongOnly(raw) || (isGatePreviewer() && !isGuestUser()); } catch(e){ /* may stays */ }
   if(!may) return null;
   const v = caView(raw), L = v && pcLayout(v);
   if(!L) return null;
@@ -129,7 +129,8 @@ function fvOpen(id, opts){
   document.body.appendChild(root);
   const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   fvS = { root, id, debug: !!opts.debug, reduce, playing: false, audio: null, raf: 0, pos: 0, ended: false,
-          stop: FV_DEFAULTS.stop, guitar: FV_DEFAULTS.guitar, part: null, neck: null, ok: null, drawn: null, last: null, listeners: [] };
+          stop: FV_DEFAULTS.stop, guitar: FV_DEFAULTS.guitar, part: null, neck: null, ok: null, drawn: null, last: null, listeners: [],
+          fromCard: opts.fromCard ? id : null };
   fvListen(document, 'visibilitychange', () => { if(document.hidden) fvStop(); });
   fvListen(window, 'pagehide', () => fvStop());
   fvListen(window, 'gc-langchange', () => { fvStop(); fvRender(); });

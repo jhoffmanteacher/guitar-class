@@ -5,6 +5,13 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-13 — Fretboard Animation in every song
+
+- **Every play-along song has a "Fretboard Animation" button** (in Spanish, "Animación del diapasón"). It sits beside
+  Lyrics/Chords and Tab, or above the directions on a song without them. It opens a picture of the guitar neck under
+  the tab, and a dot shows where your fingers go while the song plays. Close takes you back to the song.
+- **Guest view has it too.**
+
 ## 2026-12-12 — A guest link for visitors
 
 - **A guest link from your teacher opens a look-only view of the site.** You can open every module and look at the whole

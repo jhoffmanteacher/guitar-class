@@ -12,11 +12,14 @@ import { ROOT, C, ok, err, head, TALLY, SHELL_FILES, SHELL_NOT_PRECACHED, stripJ
 
 /* ═════════════════════════════════════════════════════════════════
    1ge. FINGER VIEW. A view inside the app that shows where the fingers go while a practice card's song plays
-   (fingerview-site-adapter.js, fingerview-core.js, fingerview-ui.js, fingerview.css). Hidden: nothing links to it.
+   (fingerview-site-adapter.js, fingerview-core.js, fingerview-ui.js, fingerview.css). Jonathan named it "Fretboard
+   Animation" (2026-12-12). Since 2026-12-13 one door opens it: the "Fretboard Animation" button in every practice
+   card's song (fvCardButtonHtml, app/cards-views.js, calling fvLaunchFromCard). Nothing else links to it.
    What it promises is pinned here, each by running or reading the real files:
-     - nothing links to it: `fv=`, `fvOpen` or a Finger View file name in class-activities.js, a module-N.js, tabs/*,
-       an app / arcade / console part or the text of an i18n.js string fails. Allowed: index.html's one tag, sw.js's
-       two list lines, the one guarded line in stopCardAudio() (FV_SILENCER_LINE), the fv.* keys;
+     - nothing else links to it: `fv=`, `fvOpen`, `fvLaunchFromCard` or a Finger View file name in class-activities.js,
+       a module-N.js, tabs/*, an app / arcade / console part or the text of an i18n.js string fails. Allowed:
+       index.html's one tag, sw.js's two list lines, the one guarded line in stopCardAudio() (FV_SILENCER_LINE), the
+       lines of fvCardButtonHtml() (exactly one fvLaunchFromCard( call), the fv.* keys;
      - the adapter does nothing at all without the flag (RUN in a vm whose window records every call: no listener,
        timer, storage read, request or element), and nothing on the teacher console; with the flag it waits (positive
        control, so the recorder is not blind); it loads each on-demand file by a literal name;
@@ -33,6 +36,7 @@ import { ROOT, C, ok, err, head, TALLY, SHELL_FILES, SHELL_NOT_PRECACHED, stripJ
 const FV_DEFAULTS_PIN = '{"stop":3,"guitar":true,"travel":true,"leadInBars":1,"laneBeats":8,"part":"whole","nextBeats":1}';   // 2026-12-12, Part 1: opens on Normal and "Record plays it", the dot travels, one bar of lead-in, 8 beats in the lane; Part 2: the Part picker on Whole song, the next chord's rings in the last beat (work order defaults; Jonathan may change any)
 const FV_SILENCER_LINE = "if(typeof fvStop === 'function') fvStop();";
 const FV_ON_DEMAND = ['fingerview-core.js', 'fingerview-ui.js', 'fingerview.css'];
+const FV_BUTTON_FILE = 'app/cards-views.js';   // the song's Fretboard Animation button (fvCardButtonHtml)
 const FV_FILES = ['fingerview-site-adapter.js', 'fingerview-core.js', 'fingerview-ui.js', 'fingerview.css'];
 /* tools/fingerview-proof.mjs --json, its FV_PINS line (2026-12-12, Part 1: first pin). */
 const FV_PROOF_PIN = { 'ca10.midi': 7, 'ca10.noteFiles': 5, 'ca10.events': 84, 'ca10.dot': 84, 'ca10.lane': 84, 'ca10.pcLocate': 84, 'ca10.ring': 71, 'ca10.noRing': 12,
@@ -44,7 +48,7 @@ const FV_PROOF_PIN = { 'ca10.midi': 7, 'ca10.noteFiles': 5, 'ca10.events': 84, '
 const FV_STAGE_TOKENS = { bg: '--bg', ground: '--bg2', text: '--text', text2: '--text2', text3: '--text3', dot: '--purple-accent', dotSoft: '--purple-bg', line: '--purple-border', next: '--green-text' };
 
 export function checkFingerView() {
-  head('1ge. Finger View (hidden, ?fv=): linked from nowhere, quiet without its flag, playNote() its only voice, defaults and proof counts pinned');
+  head('1ge. Fretboard Animation (?fv=, and the song\'s own button): linked from nowhere else, quiet without its flag, playNote() its only voice, defaults and proof counts pinned');
   let bad = 0;
   const fail = m => { err('1ge: ' + m); TALLY.problems++; bad++; };
   const read = f => { try { return readFileSync(join(ROOT, f), 'utf8'); } catch { return null; } };
@@ -52,7 +56,15 @@ export function checkFingerView() {
   if (bad) return;
 
   /* ── Nothing links to it ── */
-  const LINK = /[?&]fv=|\bfvOpen\b|fingerview/i;
+  const LINK = /[?&]fv=|\bfvOpen\b|\bfvLaunchFromCard\b|fingerview/i;
+  /* THE ONE DOOR (Jonathan, 2026-12-13, "yes" to a button, "not the card but within the song"): the song's
+     "Fretboard Animation" button, fvCardButtonHtml() in app/cards-views.js, calls fvLaunchFromCard(). Only lines
+     inside that function may name it; every other line in a student-side file still may not. */
+  const cv = read(FV_BUTTON_FILE) || '';
+  const btnFn = /\nfunction fvCardButtonHtml\(a, preview\)\{\n([\s\S]*?)\n\}\n/.exec(cv);
+  const btnLines = new Set();
+  if (btnFn) { const from = cv.slice(0, btnFn.index + 1).split('\n').length + 1, n = btnFn[1].split('\n').length; for (let k = 0; k < n; k++) btnLines.add(from + k); }
+  let doors = 0;
   const studentFiles = ['class-activities.js', ...readdirSync(ROOT).filter(f => /^module-\d+\.js$/.test(f)),
     ...(existsSync(join(ROOT, 'tabs')) ? readdirSync(join(ROOT, 'tabs')).filter(f => /\.(js|html|css)$/.test(f)).map(f => 'tabs/' + f) : []),
     ...siteParts('app.js', ROOT), ...siteParts('coach.js', ROOT), ...siteParts('teacher.js', ROOT)];
@@ -64,9 +76,11 @@ export function checkFingerView() {
     src.split('\n').forEach((line, i) => {
       if (!LINK.test(line)) return;
       if (f === 'app/audio-ui.js' && line.trim().startsWith(FV_SILENCER_LINE)) { silencer++; return; }
+      if (f === FV_BUTTON_FILE && btnLines.has(i + 1)) { if (/fvLaunchFromCard\(/.test(line)) doors++; return; }
       fail(`${f}:${i + 1} names Finger View (a link to a hidden view): ${line.trim().slice(0, 120)}`);
     });
   }
+  if (!btnFn || doors !== 1) fail(`fvCardButtonHtml() (${FV_BUTTON_FILE}) must hold exactly one call fvLaunchFromCard(…), the song's button (found ${btnFn ? doors : 'no such function'})`);
   /* stopCardAudio() holds the one line, inside that function. */
   const au = read('app/audio-ui.js') || '';
   const sca = /function stopCardAudio\(\)\{([\s\S]*?)\n\}/.exec(au);
@@ -181,7 +195,7 @@ export function checkFingerView() {
     for (const [k, v] of Object.entries(FV_PROOF_PIN)) if (got[k] !== v) fail(`fingerview-proof's ${k} is ${got[k]}; pinned at ${v}: if a card changed on purpose, re-pin FV_PROOF_PIN (never lower one to hide a lost case)`);
     for (const k of Object.keys(got)) if (!(k in FV_PROOF_PIN)) fail(`fingerview-proof reports ${k} = ${got[k]}, which FV_PROOF_PIN does not pin`);
   }
-  if (!bad) ok(`1ge: nothing links to Finger View (${scanned} student-side files and every i18n string read; the one stopCardAudio() line); the adapter is quiet without fv= and on the console (run 4 ways); `
+  if (!bad) ok(`1ge: one door to Fretboard Animation, the song's button (fvCardButtonHtml), nothing else links to it (${scanned} student-side files and every i18n string read; the one stopCardAudio() line); the adapter is quiet without fv= and on the console (run 4 ways); `
     + `no storage, Firebase, microphone, request or second voice in its ${FV_FILES.length} files; FV_DEFAULTS and the stage palette pinned; ${fvKeys} fv.* strings in both languages; `
     + `fingerview-proof: ${got['ca10.dot']} of 84 riff notes, ${got['single.ok']} of ${got['single.events']} single-note card notes, ${got['ca10.timing']} note times within 1 ms (${ms} ms)`);
 }

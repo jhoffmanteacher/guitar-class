@@ -356,6 +356,46 @@ try {
   check('…and with the view closed the same space bar does start the card (the test is not blind)', await p.ev('pcState !== null'));
   await p.ev('stopAllDemoAudio(), true');
   check('Close took fv out of the address', await p.ev(`!/[?&]fv=/.test(location.href)`));
+
+  /* THE BUTTON IN THE SONG (Jonathan, 2026-12-13): every practice card a student opens carries "Fretboard Animation";
+     a real click opens the view on that song, and Close goes back to the song. */
+  console.log('\n4b. The Fretboard Animation button in the song');
+  const btns = JSON.parse(await p.ev(`(() => {
+    const cards = CLASS_ACTIVITIES.filter(a => a && a.view === 'card' && a.card);
+    const n = (html) => { const d = document.createElement('div'); d.innerHTML = html; return d.querySelectorAll('.pc > .ca-fv-open').length; };
+    return JSON.stringify({ cards: cards.length, student: cards.filter(a => n(caCardBodyHtml(a)) === 1).length, preview: cards.filter(a => n(caCardBodyHtml(a, { preview: true })) > 0).length,
+      label: (() => { const d = document.createElement('div'); d.innerHTML = caCardBodyHtml(cards[0]); return d.querySelector('.ca-fv-open').textContent; })() });
+  })()`));
+  check(`the button on every practice card a student opens (${btns.student} of ${btns.cards}), on none in the console's previews (${btns.preview}), named "Fretboard Animation"`,
+    btns.cards >= 39 && btns.student === btns.cards && btns.preview === 0 && btns.label === 'Fretboard Animation', JSON.stringify(btns));
+  await p.ev(`(caFocusActivity('ca-62'), true)`);
+  await p.until(`!!document.querySelector('.ca-card[open] .pc[data-id="ca-62"] .ca-fv-open')`, 10000);
+  await sleep(400);
+  await p.shot('40-ca62-song-with-button-1366');
+  const sa0 = await p.ev('window.__fvFake.stopAll');
+  await p.click('.ca-card[open] .pc[data-id="ca-62"] .ca-fv-open');
+  await p.until(`!!document.querySelector('#fv-root .fv-stage')`, 10000);
+  await sleep(500);
+  const fb = JSON.parse(await p.ev(`JSON.stringify({ sel: document.querySelector('#fv-root [data-pick=song]').value, cant: !!document.querySelector('.fv-cant-line'), stopAll: window.__fvFake.stopAll, url: location.search, from: fvS && fvS.fromCard })`));
+  check('a real click on it opens the view on that song (ca-62), the song stopped first, the address left alone', fb.sel === 'ca-62' && !fb.cant && fb.stopAll > sa0 && !/[?&]fv=/.test(fb.url) && fb.from === 'ca-62', JSON.stringify(fb));
+  await p.shot('41-ca62-opened-from-the-song-1366');
+  await p.click('.fv-close');
+  check('Close goes back to the same song, still open', await p.ev(`!document.getElementById('fv-root') && !!document.querySelector('.ca-card[open] .pc[data-id="ca-62"] .ca-fv-open')`));
+  /* A guest (look-only) visitor: a real click on the button opens the view; and the view trusts the card on screen even
+     where the class's release settings would not let a guest open it by address (ca-40 is not out on this made-up page,
+     so it is opened through fvLaunchFromCard, the function the button calls). */
+  const g = JSON.parse(await p.ev(`(() => { window.__fvRealGuest = window.isGuestUser; window.isGuestUser = () => true; const raw = CLASS_ACTIVITIES.find(a => a.id === 'ca-40'); return JSON.stringify({ guest: isGuestUser(), out: !!(caIsVisible(raw) || caIsPlayAlongOnly(raw)) }); })()`));
+  await p.ev(`(caFocusActivity('ca-62'), true)`);
+  await p.until(`!!document.querySelector('.ca-card[open] .pc[data-id="ca-62"] .ca-fv-open')`, 10000);
+  await p.click('.ca-card[open] .pc[data-id="ca-62"] .ca-fv-open');
+  const g1 = await p.until(`!!document.querySelector('#fv-root .fv-stage') && document.querySelector('#fv-root [data-pick=song]').value === 'ca-62'`, 10000);
+  await p.click('.fv-close');
+  await p.ev(`(fvLaunchFromCard('ca-40'), true)`);
+  await p.until(`!!document.querySelector('#fv-root .fv-stage, #fv-root .fv-cant-line')`, 10000);
+  const g2 = JSON.parse(await p.ev(`JSON.stringify({ stage: !!document.querySelector('#fv-root .fv-stage'), sel: document.querySelector('#fv-root [data-pick=song]') && document.querySelector('#fv-root [data-pick=song]').value, byAddress: (() => { const keep = fvS; fvS = null; const r = !!fvCanOpen('ca-40'); fvS = keep; return r; })() })`));
+  check('a guest: a real click on the button opens the view (ca-62), and the view opens on a song on screen that the guest could not open by address (ca-40)', g.guest && !g.out && g1 && g2.stage && g2.sel === 'ca-40' && !g2.byAddress, JSON.stringify({ g, g1, g2 }));
+  if (await p.ev(`!!document.getElementById('fv-root')`)) await p.click('.fv-close');
+  await p.ev('(window.isGuestUser = window.__fvRealGuest, true)');
   await p.send('Page.reload', {});
   await sleep(1500);
   for (let i = 0; i < 40; i++) { if (await p.ev(`typeof devBypass === 'function' && document.readyState !== 'loading'`).catch(() => false)) break; await sleep(250); }
