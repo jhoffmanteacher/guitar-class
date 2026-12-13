@@ -1419,14 +1419,19 @@ function countJourneyLinkClick(e){
    (teacherFetchStudents keeps only what songFavsClean keeps).
    LOOK-ONLY: a guest, the dev bypass, the teacher previewing the student page (isGatePreviewer) and the console
    (IS_TEACHER_MODE): the star flips for this page only and nothing is written.
-   OPTIMISTIC: the star flips at once. A write that fails (refused, or the Firestore SDK never loads) flips it back,
-   unless the student has tapped that star again since (the newer tap decides), and nothing else changes. Offline,
+   OPTIMISTIC: the star flips at once. A write that fails (refused, or the Firestore SDK never loads) puts the star
+   back to what the stored doc is known to hold (songFavsSaved: the doc as read, then every star write Firestore took;
+   after a failed read, only those), unless the student has tapped that star again since (the newer tap decides), and
+   nothing else changes. Not "the opposite of the failed tap": two taps that both fail would end on the wrong side
+   (review R1-1; tools/save-loop.mjs F4, F5). Offline,
    the write waits in Firestore's own queue for the connection; a tab closed first, or a Sign out (the page reloads:
    signOut does not wait for a star, as for the usage counts), loses it: a star, not work.
    SHARED CHROMEBOOK: a tap writes only while BOTH this page and Firebase have the student signed in whose page made
    it (checked before and after the SDK load), so a star can never land in the next student's doc. The stars in memory
-   (songFavs) and this session's own taps (songFavsMine) belong to one student: loadProgress empties the taps at every
-   sign-in read, before anything is drawn, and the signed-out branch (app/start.js) empties both.
+   (songFavs), this session's own taps (songFavsMine) and what the stored doc holds (songFavsSaved) belong to one
+   student: loadProgress empties the taps at every sign-in read and the read sets the other two, before anything is
+   drawn; the signed-out branch (app/start.js) empties all three; a write's answer changes them only while the page
+   still has the student who tapped.
    LOADING: the sign-in read gives songFavs (songFavsClean: only keys of songsSongKey's shape with the value true,
    at most SONG_FAVS_MAX); a failed read leaves none and writes none. The late load after a failed read
    (progressLoadRetryNow) applies the doc and then this session's own taps on top (songFavsFromDoc), so a star made
@@ -1436,11 +1441,12 @@ function countJourneyLinkClick(e){
    with the doc; the backup and "Download this student's data" carry the doc as stored. The write can create the
    doc (name and email ride along, as songsLibraryOpen's do: no nameless row in the console); Module 4/5: the marker
    rule of flushToolOpens above (the note at the top of this file). Proofs: checks.mjs 1ch, tools/save-loop.mjs
-   (directed F1-F3), tools/shared-chromebook-loop.mjs (family fav). */
+   (directed F1-F5), tools/shared-chromebook-loop.mjs (family fav). */
 const SONG_FAVS_MAX = 200;
 const SONG_FAV_KEY_RE = /^[a-z0-9]+(?: [a-z0-9]+)*$/;
 let songFavs = {};        // the signed-in student's stars: { <song key>: true }
 let songFavsMine = {};    // this session's own taps: { <song key>: { on, seq } }, laid over a doc that loads late
+let songFavsSaved = {};   // what the stored doc is known to hold: { <song key>: true } (OPTIMISTIC, above)
 let songFavSeq = 0;
 function songFavIsKey(k){ return typeof k === 'string' && k.length > 0 && k.length <= 80 && SONG_FAV_KEY_RE.test(k); }
 /* A student-written map, kept the careful way: only song keys with the value true, at most SONG_FAVS_MAX of them.
@@ -1456,15 +1462,17 @@ function songFavsClean(raw){
   }
   return out;
 }
-/* The doc's stars with this session's own taps on top. */
+/* The doc's stars with this session's own taps on top. Also keeps the doc's own as what the stored doc holds
+   (songFavsSaved): the read's two callers, progressApplyDoc and resetLoadedProgress (no doc, or a failed read: none). */
 function songFavsFromDoc(raw){
-  const out = songFavsClean(raw);
+  songFavsSaved = songFavsClean(raw);
+  const out = Object.assign({}, songFavsSaved);
   Object.keys(songFavsMine).forEach(k => { if(songFavsMine[k].on) out[k] = true; else delete out[k]; });
   return out;
 }
 /* Star (on) or unstar one song: memory first, then the write. Returns the write's promise (true when Firestore took
    it, false when it failed and the star was put back, null when nothing was sent), or null for a key that is no song
-   key. Never rejects, never throws. `repaint` is called after a failed write puts the star back. */
+   key. Never rejects, never throws. `repaint` is called after a failed write puts the star back (to songFavsSaved). */
 function songFavSet(key, on, repaint){
   try {
     if(!songFavIsKey(key)) return null;
@@ -1478,11 +1486,14 @@ function songFavSet(key, on, repaint){
     if(!stillHere()) return null;   // Firebase has moved on to another student: this page is about to reload
     const p = songFavWrite(uid, key, on, stillHere).catch(() => false);
     return p.then(ok => {
+      const same = !!(currentUser && currentUser.uid === uid);
+      if(ok === true && same){ if(on) songFavsSaved[key] = true; else delete songFavsSaved[key]; }   // Firestore took it
       if(ok !== false) return ok;
-      /* Put the star back: only for the same student, and only when this is still their last tap on that star. */
+      /* Put the star back to what the stored doc holds: only for the same student, and only when this is still their
+         last tap on that star. */
       const mine = songFavsMine[key];
-      if(currentUser && currentUser.uid === uid && mine && mine.seq === seq){
-        if(on) delete songFavs[key]; else songFavs[key] = true;
+      if(same && mine && mine.seq === seq){
+        if(songFavsSaved[key] === true) songFavs[key] = true; else delete songFavs[key];
         delete songFavsMine[key];
         if(typeof repaint === 'function'){ try { repaint(); } catch(e) {} }
       }
