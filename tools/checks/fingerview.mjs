@@ -30,14 +30,21 @@ import { ROOT, C, ok, err, head, TALLY, SHELL_FILES, SHELL_NOT_PRECACHED, stripJ
        of its own, no createBufferSource( or createOscillator(): "playNote() is the only door");
      - FV_DEFAULTS is the pinned object (RUN: the ui file in a vm); the stage colours are styles.css's light palette;
      - every fv.* string has English and Spanish and no "!";
-     - tools/fingerview-proof.mjs runs (about half a second) and its counts are the pinned ones.
+     - tools/fingerview-proof.mjs runs (about half a second) and its counts are the pinned ones;
+     - Save video (Part 3, fingerview-video.js): FV_VIDEO is the pinned object (RUN in a vm); MediaRecorder and
+       captureStream appear in no other site file; fingerview-ui.js loads it in exactly one place, behind
+       fvTeacher() (isGatePreviewer() && !isGuestUser(): the teacher's account or the dev bypass, never a guest), and draws its slot only there; the
+       file asks the same before it draws a button; no screen capture.
    The browser side (real clicks, the song's clock, the eight ways out, layout at 1366x657) is
    tools/fingerview-e2e.mjs, which needs Chrome and does not run here. */
 const FV_DEFAULTS_PIN = '{"stop":3,"guitar":true,"travel":true,"leadInBars":1,"laneBeats":8,"part":"whole","nextBeats":1}';   // 2026-12-12, Part 1: opens on Normal and "Record plays it", the dot travels, one bar of lead-in, 8 beats in the lane; Part 2: the Part picker on Whole song, the next chord's rings in the last beat (work order defaults; Jonathan may change any)
 const FV_SILENCER_LINE = "if(typeof fvStop === 'function') fvStop();";
-const FV_ON_DEMAND = ['fingerview-core.js', 'fingerview-ui.js', 'fingerview.css'];
+const FV_ON_DEMAND = ['fingerview-core.js', 'fingerview-ui.js', 'fingerview.css', 'fingerview-video.js'];
 const FV_BUTTON_FILE = 'app/cards-views.js';   // the song's Fretboard Animation button (fvCardButtonHtml)
-const FV_FILES = ['fingerview-site-adapter.js', 'fingerview-core.js', 'fingerview-ui.js', 'fingerview.css'];
+const FV_FILES = ['fingerview-site-adapter.js', 'fingerview-core.js', 'fingerview-ui.js', 'fingerview.css', 'fingerview-video.js'];
+/* Part 3 (2026-12-12): the video's numbers (work order defaults: 1280x720, 30 pictures a second, about 2.5 Mbit/s
+   picture and 128 kbit/s sound, a 2-second title card, a 1-second hold, MP4 first, then WebM). */
+const FV_VIDEO_PIN = '{"w":1280,"h":720,"fps":30,"videoBps":2500000,"audioBps":128000,"titleSec":2,"holdSec":1,"syncSec":0,"types":["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4;codecs=avc1,mp4a.40.2","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"]}';
 /* tools/fingerview-proof.mjs --json, its FV_PINS line (2026-12-12, Part 1: first pin). */
 const FV_PROOF_PIN = { 'ca10.midi': 7, 'ca10.noteFiles': 5, 'ca10.events': 84, 'ca10.dot': 84, 'ca10.lane': 84, 'ca10.pcLocate': 84, 'ca10.ring': 71, 'ca10.noRing': 12,
   'ca10.lands': 83, 'ca10.stops': 8, 'ca10.timing': 672, 'single.cards': 10, 'single.events': 1844, 'single.ok': 1844, 'neck.places': 78,
@@ -156,7 +163,7 @@ export function checkFingerView() {
   const BANNED = [
     [/\b(localStorage|sessionStorage|indexedDB)\b/, 'touches storage'],
     [/firebase|firestore|ensureDb\b|\.collection\(/i, 'names Firebase or Firestore'],
-    [/getUserMedia|coachAcquireMic|mediaDevices/, 'asks for the microphone'],
+    [/getUserMedia|getDisplayMedia|coachAcquireMic|mediaDevices/, 'asks for the microphone, the camera or the screen'],
     [/\bfetch\(|XMLHttpRequest|sendBeacon/, 'sends a request'],
     [/https?:\/\//, 'names an outside address'],
     [/new\s+(window\.)?(webkit)?AudioContext|createBufferSource\(|createOscillator\(/, "makes sound its own way (playNote() is the only door)"],
@@ -182,6 +189,34 @@ export function checkFingerView() {
     else if (String(stage[k]).toLowerCase() !== m[1].toLowerCase()) fail(`FV_STAGE.${k} is ${stage[k]}, styles.css's light ${tok} is ${m[1]}: the stage draws the site's light palette`);
   }
 
+  /* ── Save video (Part 3): teacher only, its numbers pinned ── */
+  let video = null;
+  try {
+    const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
+    vm.runInContext(read('fingerview-video.js') + '\n;globalThis.__v = JSON.stringify(FV_VIDEO);', ctx);
+    video = ctx.__v;
+  } catch (e) { fail('fingerview-video.js could not be run in a vm: ' + e.message); }
+  if (video != null && video !== FV_VIDEO_PIN) fail(`FV_VIDEO changed.\n      want: ${FV_VIDEO_PIN}\n      have: ${video}\n      Re-pin FV_VIDEO_PIN (tools/checks/fingerview.mjs) only with a measured reason (syncSec: tools/fingerview-e2e.mjs --video) or Jonathan's say-so`);
+  /* Of the Finger View files, only the teacher-only one records (the site's own Record and compare, app/cards-rec.js,
+     has its own MediaRecorder; it is not Finger View's). */
+  const recorderFiles = FV_FILES.filter(f => f.endsWith('.js') && /\bMediaRecorder\b|\bcaptureStream\b/.test(stripJsComments(read(f))));
+  const strayRec = recorderFiles.filter(f => f !== 'fingerview-video.js');
+  if (strayRec.length) fail(`MediaRecorder or captureStream appears in ${strayRec.join(', ')}: of the Finger View files only fingerview-video.js (teacher only) may record`);
+  if (!recorderFiles.includes('fingerview-video.js')) fail('fingerview-video.js names no MediaRecorder or captureStream (the scan above may be blind)');
+  const uiCode = stripJsComments(read('fingerview-ui.js'));
+  const loads = uiCode.split('\n').filter(l => l.includes("'fingerview-video.js'"));
+  if (loads.length !== 1 || !/^\s*if\(fvTeacher\(\)\) loadScriptOnce\('fingerview-video\.js'\)/.test(loads[0])) fail(`fingerview-ui.js must load fingerview-video.js in exactly one place, as "if(fvTeacher()) loadScriptOnce('fingerview-video.js')…" (found ${loads.length}: ${loads.map(l => l.trim().slice(0, 80)).join(' | ')})`);
+  if (!/function fvTeacher\(\)\{ try \{ return isGatePreviewer\(\) && !isGuestUser\(\); \} catch\(e\)\{ return false; \} \}/.test(uiCode)) fail('fingerview-ui.js: fvTeacher() must be exactly isGatePreviewer() && !isGuestUser() (false when it throws): the teacher\'s account or the dev bypass');
+  const slots = uiCode.split('\n').filter(l => l.includes('fv-video'));
+  if (slots.length !== 1 || !/\(fvTeacher\(\) \? `<div class="fv-video"><\/div>` : ''\)/.test(slots[0])) fail('fingerview-ui.js must draw the Save video slot in one place, only when fvTeacher()');
+  for (const f of ['fingerview-site-adapter.js', 'fingerview-core.js', 'index.html', 'sw.js', ...studentFiles]) {
+    const src = read(f);
+    if (src && src.includes('fingerview-video')) fail(`${f} names fingerview-video.js: only fingerview-ui.js loads it, for the teacher`);
+  }
+  const vidCode = stripJsComments(read('fingerview-video.js'));
+  const mount = /function fvVideoMount\(\)\{([\s\S]*?)\n\}/.exec(vidCode);
+  if (!mount || !/if\(!s \|\| !s\.ok \|\| !fvTeacher\(\)\) return;/.test(mount[1])) fail('fingerview-video.js: fvVideoMount() must return before drawing anything unless fvTeacher()');
+
   /* ── The proof tool ── */
   const t0 = Date.now();
   const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'fingerview-proof.mjs'), '--json'], { encoding: 'utf8', timeout: 120000 });
@@ -196,6 +231,6 @@ export function checkFingerView() {
     for (const k of Object.keys(got)) if (!(k in FV_PROOF_PIN)) fail(`fingerview-proof reports ${k} = ${got[k]}, which FV_PROOF_PIN does not pin`);
   }
   if (!bad) ok(`1ge: one door to Fretboard Animation, the song's button (fvCardButtonHtml), nothing else links to it (${scanned} student-side files and every i18n string read; the one stopCardAudio() line); the adapter is quiet without fv= and on the console (run 4 ways); `
-    + `no storage, Firebase, microphone, request or second voice in its ${FV_FILES.length} files; FV_DEFAULTS and the stage palette pinned; ${fvKeys} fv.* strings in both languages; `
+    + `no storage, Firebase, microphone, request or second voice in its ${FV_FILES.length} files; FV_DEFAULTS, FV_VIDEO and the stage palette pinned; Save video teacher-only (one guarded load, recorder in 1 file); ${fvKeys} fv.* strings in both languages; `
     + `fingerview-proof: ${got['ca10.dot']} of 84 riff notes, ${got['single.ok']} of ${got['single.events']} single-note card notes, ${got['ca10.timing']} note times within 1 ms (${ms} ms)`);
 }

@@ -4,6 +4,9 @@
      node tools/fingerview-e2e.mjs                  the whole walk (about a minute)
      node tools/fingerview-e2e.mjs --shots <dir>    where the pictures go (default: a temp folder)
      node tools/fingerview-e2e.mjs --chrome <path>  Chrome binary (or CHROME=…)
+     node tools/fingerview-e2e.mjs --video          Save video (Part 3) instead, in real time (about 3 minutes): the
+                                                    videos go in <shots>/videos/. Reads the files with ffmpeg and
+                                                    ffprobe when they are installed (and says so when they are not)
 
    Serves this checkout, starts headless Chrome through tools/chrome-wall.mjs (the wall: no request may leave
    127.0.0.1; the two-run lock), signs in through the dev bypass (localhost only) as tools/trainer-e2e.mjs does, and
@@ -32,9 +35,17 @@
      · the storage key lists are the same before the view opened and after it closed; no page error
      · after Close a reload does not reopen the view
    Pictures: the work order's list, English and Spanish, one in the dark palette, one at 2560x1300.
+   --video (Part 3, the dev bypass is the teacher's account here): saves ca-10 whole at Normal and one ca-62 part
+   (English and Spanish) for real, then checks each FILE: the type the browser chose, size and MB a minute, Chrome's
+   <video> element plays it (its size, the length it shows, a skip), one picture and one sound track, the length,
+   silence under the title card, the title card against the canvas's own, where the song sits in the file (its sound
+   lined up against the song's own file), picture against sound (the frame where each step's playhead number turns
+   the dot's colour, against that step's sound in the file: within 50 ms), and for ca-10 the dot at each note's place;
+   Stop and discard, a hidden tab and stopCardAudio() leave no file and no sound; a student account (the same page
+   with isGatePreviewer() answering false before the view opens) gets no button and never requests the file.
    Exit 0 when every check passes, 1 when one fails, 2 when it cannot run. */
 import { createServer } from 'node:http';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, statSync, rmSync } from 'node:fs';
 import { tmpdir, platform } from 'node:os';
 import { join, extname, normalize, resolve, dirname } from 'node:path';
@@ -46,6 +57,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const opt = (n, d) => { const a = args.find((x) => x.startsWith('--' + n + '=')); if (a) return a.slice(n.length + 3); const i = args.indexOf('--' + n); return i >= 0 && args[i + 1] ? args[i + 1] : d; };
 const SHOTS = resolve(opt('shots', join(tmpdir(), 'fv-e2e-shots')));
+const VIDEO = args.includes('--video');
 mkdirSync(SHOTS, { recursive: true });
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.pdf': 'application/pdf' };
@@ -64,8 +76,18 @@ function serve(dir) {
     if (p.endsWith('/')) p += 'index.html';
     const f = normalize(join(dir, p));
     if (!f.startsWith(dir) || !existsSync(f) || !statSync(f).isFile()) { res.writeHead(404); res.end('not found'); return; }
-    res.writeHead(200, { 'content-type': MIME[extname(f).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store' });
-    res.end(readFileSync(f));
+    const type = MIME[extname(f).toLowerCase()] || 'application/octet-stream', body = readFileSync(f);
+    /* Byte ranges, as the site's host serves them: a real <audio> can only seek in a file served this way (--video). */
+    const rg = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (rg && (rg[1] || rg[2])) {
+      const a = rg[1] ? +rg[1] : Math.max(0, body.length - +rg[2]), b = rg[1] && rg[2] ? Math.min(+rg[2], body.length - 1) : body.length - 1;
+      if (a > b || a >= body.length) { res.writeHead(416, { 'content-range': `bytes */${body.length}` }); res.end(); return; }
+      res.writeHead(206, { 'content-type': type, 'cache-control': 'no-store', 'accept-ranges': 'bytes', 'content-range': `bytes ${a}-${b}/${body.length}`, 'content-length': b - a + 1 });
+      res.end(body.subarray(a, b + 1));
+      return;
+    }
+    res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store', 'accept-ranges': 'bytes', 'content-length': body.length });
+    res.end(body);
   });
   return new Promise((r) => srv.listen(0, '127.0.0.1', () => r({ srv, port: srv.address().port })));
 }
@@ -180,6 +202,327 @@ try {
     return page;
   }
   const opened = (p) => p.until(`!!document.getElementById('fv-root') && !!window.__fv && !!__fv.state() && (!__fv.state().open || (__fv.state().neck && __fv.state().neck.ready))`, 25000);
+
+  /* ───── --video: Save video (Part 3), the teacher's account only. Real time: about 3 minutes. ───── */
+  async function videoWalk() {
+    const VID = join(SHOTS, 'videos');
+    mkdirSync(VID, { recursive: true });
+    const ff = spawnSync('ffprobe', ['-version']).status === 0 && spawnSync('ffmpeg', ['-version']).status === 0;
+    if (!ff) console.log('  (no ffmpeg/ffprobe on this machine: the checks that read the file\'s frames and sound are skipped and said so)');
+    const run = (cmd, a, max = 512 * 1024 * 1024) => { const r = spawnSync(cmd, a, { maxBuffer: max }); if (r.status !== 0) throw new Error(cmd + ' failed: ' + String(r.stderr).slice(0, 300)); return r.stdout; };
+    const probe = (f) => JSON.parse(run('ffprobe', ['-v', 'error', '-show_entries', 'stream=index,codec_type,codec_name,width,height:format=duration,format_name', '-of', 'json', f]).toString());
+    const ptsOf = (f) => run('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'frame=best_effort_timestamp_time', '-of', 'csv=p=0', f]).toString().trim().split('\n').map(Number);
+    const pcm = (f, ss) => { const b = run('ffmpeg', ['-v', 'error', ...(ss ? ['-ss', String(ss)] : []), '-i', f, '-map', '0:a:0', '-ac', '1', '-ar', '8000', '-f', 'f32le', '-']); return new Float32Array(b.buffer, b.byteOffset, b.length / 4); };
+    const rms = (x, a, b) => { let s = 0, n = 0; for (let i = Math.max(0, Math.floor(a * 8000)); i < Math.min(x.length, Math.floor(b * 8000)); i++) { s += x[i] * x[i]; n++; } return n ? Math.sqrt(s / n) : 0; };
+    const clock = (sec) => { const s = Math.max(0, Math.round(sec)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+    const TRACK = `(() => { if (window.__fvEls) return true; const A = window.Audio; window.__fvEls = []; window.Audio = function () { const a = new A(...arguments); window.__fvEls.push(a); return a; }; window.Audio.prototype = A.prototype; return true; })()`;
+    const sounding = (q) => q.ev(`window.__fvEls.filter(a => !a.paused && a.getAttribute('src')).length`);
+    const vstate = async (q) => JSON.parse(await q.ev('JSON.stringify(__fv.video())'));
+    const ready = (q) => q.until('!!document.querySelector("#fv-root .fv-vsave") && !!(window.__fv && __fv.video)', 15000);
+    const hide = (q) => q.ev(`(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden; return true; })()`);
+    const enabled = (q) => q.ev(`JSON.stringify([...document.querySelectorAll('#fv-root button, #fv-root select')].filter(b => !b.disabled && !b.hidden && b.getClientRects().length).map(b => b.className))`).then(JSON.parse);
+    /* The file, out of the page's memory, 4 MB at a time. */
+    const saveBlob = async (q, url, file) => {
+      await q.ev(`(() => { const b = __fv.videoBlob(); if (!b || !${JSON.stringify(url)}.startsWith('blob:')) throw new Error('no saved file'); window.__vb = b; return b.size; })()`);
+      const size = await q.ev('window.__vb.size'), parts = [];
+      for (let o = 0; o < size; o += 4 << 20) parts.push(Buffer.from(await q.ev(`new Promise(r => { const f = new FileReader(); f.onload = () => r(String(f.result).split(',')[1] || ''); f.readAsDataURL(window.__vb.slice(${o}, ${o + (4 << 20)})); })`), 'base64'));
+      const buf = Buffer.concat(parts);
+      writeFileSync(file, buf);
+      return buf.length;
+    };
+    /* Chrome's own <video> element: plays it? its size, the length it shows, and whether it can skip. */
+    const inChrome = (q, url) => q.ev(`(async () => {
+      const v = document.createElement('video'); v.muted = true; v.src = ${JSON.stringify(url)};
+      await new Promise((res, rej) => { v.onloadedmetadata = res; v.onerror = () => rej(new Error('video error ' + (v.error && v.error.code))); setTimeout(() => rej(new Error('no metadata in 10 s')), 10000); });
+      const out = { w: v.videoWidth, h: v.videoHeight, duration: isFinite(v.duration) ? v.duration : String(v.duration) };
+      await v.play(); await new Promise(r => setTimeout(r, 1000)); out.played = v.currentTime; v.pause();
+      const to = 8; let seeked = false; v.currentTime = to;
+      await new Promise(r => { v.onseeked = () => { seeked = true; r(); }; setTimeout(r, 6000); });
+      out.seek = { seeked, at: v.currentTime };
+      v.removeAttribute('src'); v.load();
+      return JSON.stringify(out);
+    })()`).then(JSON.parse);
+    /* The stage's picture, 160x90, from the canvas. */
+    const canvasSmall = (q, prep) => q.ev(`(() => { ${prep || ''}; const c = document.createElement('canvas'); c.width = 160; c.height = 90; c.getContext('2d').drawImage(document.querySelector('.fv-stage'), 0, 0, 160, 90); const d = [...c.getContext('2d').getImageData(0, 0, 160, 90).data].filter((v, i) => i % 4 !== 3); return JSON.stringify(d); })()`).then(JSON.parse);
+    const frameSmall = (f, t) => [...run('ffmpeg', ['-v', 'error', '-ss', String(t), '-i', f, '-frames:v', '1', '-vf', 'scale=160:90', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'])];
+    const diff = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; };
+    const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const barLine = (tr, k) => { const bt = tr.barTimes, last = bt.length - 1; return (k - 1 <= last ? bt[k - 1] : bt[last] + (k - 1 - last) * (bt[last] - bt[0]) / last); };
+    const vpick = (q, which, value) => q.ev(`(() => { const el = document.querySelector('#fv-root [data-pick=${which}]'); el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+    const titleShot = async (q, name) => { const d = await q.ev(`(() => { fvVideoTitle(); const u = document.querySelector('.fv-stage').toDataURL('image/png'); fvDraw(fvS.pos); return u.split(',')[1]; })()`); writeFileSync(join(SHOTS, name + '.png'), Buffer.from(d, 'base64')); shots++; };
+
+    /* Everything one saved video is checked for. `steps`: [{ fileT (song file seconds), s, f, place: {x, y} }]. */
+    async function checkFile(q, label, file, o) {
+      const pr = probe(file);
+      const vs = pr.streams.filter((s) => s.codec_type === 'video'), as = pr.streams.filter((s) => s.codec_type === 'audio');
+      const pts = ptsOf(file);
+      const A = pcm(file);
+      const audioLen = A.length / 8000, picLen = pts[pts.length - 1] + 1 / o.fps;
+      const len = Math.max(audioLen, picLen);
+      check(`${label}: one picture track (${vs.map((s) => s.codec_name).join()}) ${vs[0] ? vs[0].width + 'x' + vs[0].height : ''} and one sound track (${as.map((s) => s.codec_name).join()})`, vs.length === 1 && as.length === 1 && vs[0].width === 1280 && vs[0].height === 720);
+      check(`${label}: its length is within 0.5 s of ${o.want.toFixed(2)} s (title ${o.title} s + the lead-in and the song ${o.song.toFixed(2)} s + hold ${o.hold} s)`, Math.abs(len - o.want) <= 0.5, `sound ${audioLen.toFixed(2)} s, pictures ${picLen.toFixed(2)} s (${pts.length} pictures); the file's header says ${pr.format.duration || 'no length'}`);
+      const quiet = rms(A, 0.1, o.title - 0.15), loud = rms(A, o.title + 0.6, Math.min(len - o.hold, o.title + 8));
+      check(`${label}: silent during the title card, not silent after it`, quiet < 0.002 && loud > 0.02, `rms ${quiet.toFixed(5)} then ${loud.toFixed(4)}`);
+      /* The title card: the file's picture at 1 s against the canvas's own title card (and, as a control, a song picture). */
+      const tFile = frameSmall(file, Math.min(1, o.title / 2)), song = frameSmall(file, o.title + 3);
+      const dTitle = diff(tFile, o.titlePic), dSong = diff(song, o.titlePic);
+      check(`${label}: the first second's picture is the title card`, dTitle < 6 && dSong > dTitle * 3, `mean difference ${dTitle.toFixed(2)} of 255 (a song picture: ${dSong.toFixed(2)})`);
+      /* Where the song is in the file: line the file's sound up against the song's own file (file time = song time + D). */
+      const S = pcm(o.songFile);
+      const from = o.t0 + 0.5, to = Math.min(o.t0 + 12, S.length / 8000 - 1), sr = 8000;
+      const d0 = o.title - o.t0;
+      let best = -2, bestD = 0;
+      const a0 = Math.floor(from * sr), a1 = Math.floor(to * sr);
+      let ss = 0; for (let i = a0; i < a1; i++) ss += S[i] * S[i];
+      for (let lag = Math.floor((d0 - 0.15) * sr); lag <= Math.floor((d0 + 0.8) * sr); lag++) {
+        let c = 0, vv = 0;
+        for (let i = a0; i < a1; i++) { const v = A[i + lag] || 0; c += S[i] * v; vv += v * v; }
+        const r = c / Math.sqrt(ss * vv || 1);
+        if (r > best) { best = r; bestD = lag / sr; }
+      }
+      check(`${label}: the song's own file lines up with the file's sound`, best > 0.6, `correlation ${best.toFixed(3)} at ${bestD.toFixed(4)} s (the song started ${(bestD - d0).toFixed(3)} s after the title card)`);
+      /* Picture against sound: the frame where each step's number on the playhead turns the dot's colour (it turns
+         when the step is HEARD), against where the step sounds in the file. */
+      const HX = o.headX, CX = HX - 15, CY = o.laneTop - 20, CW = 50, CH = 5 * o.gap + 40;
+      const raw = run('ffmpeg', ['-v', 'error', '-i', file, '-map', '0:v:0', '-fps_mode', 'passthrough', '-vf', `crop=${CW}:${CH}:${CX}:${CY}`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']);
+      const fsz = CW * CH * 3, nF = Math.floor(raw.length / fsz);
+      const dot = hexRgb(o.dotHex), ink = hexRgb(o.textHex);
+      /* The number's dark pixels right on the playhead (10 px left of it to 12 px right): the step's number is dark
+         while it comes in and turns the dot's colour when HEARD, so the dark pixels there vanish at that frame. (The
+         playhead line is the dot's colour too, which is why the dark ones are counted, not the coloured ones.) */
+      const darkAt = (k, row) => {
+        const y0 = o.laneTop + row * o.gap - CY; let n = 0;
+        for (let y = y0 - 14; y <= y0 + 14; y++) for (let x = 5; x <= 27; x++) {
+          const i = k * fsz + (y * CW + x) * 3;
+          if (Math.abs(raw[i] - ink[0]) + Math.abs(raw[i + 1] - ink[1]) + Math.abs(raw[i + 2] - ink[2]) < 90) n++;
+        }
+        return n;
+      };
+      const offs = [];
+      let found = 0;
+      for (const st of o.steps) {
+        const e = bestD + st.fileT / 1, row = 5 - st.s;
+        let k = pts.findIndex((t) => t >= e - 0.2);
+        if (k < 1) continue;
+        let flip = -1;
+        for (; k < Math.min(nF, pts.length) && pts[k] <= e + 0.2; k++) if (darkAt(k, row) < 6 && darkAt(k - 1, row) >= 15) { flip = k; break; }
+        if (flip < 0) continue;
+        found++;
+        offs.push(pts[flip] - e);
+        o.trace && o.trace.push([+e.toFixed(3), +((pts[flip] - e) * 1000).toFixed(1)]);
+      }
+      const ms = offs.map((x) => x * 1000).sort((a, b) => a - b);
+      const mean = ms.reduce((a, b) => a + b, 0) / (ms.length || 1);
+      check(`${label}: picture against sound, in the file: each step's playhead number turns the dot's colour within 50 ms of its sound`, found === o.steps.length && ms.length && ms[0] >= -50 && ms[ms.length - 1] <= 50,
+        `${found} of ${o.steps.length} steps found; first picture after the sound: min ${ms[0] && ms[0].toFixed(1)} ms, median ${ms.length ? ms[ms.length >> 1].toFixed(1) : '-'} ms, mean ${mean.toFixed(1)} ms, max ${ms.length ? ms[ms.length - 1].toFixed(1) : '-'} ms (pictures come every ${(1000 / o.fps).toFixed(1)} ms, so a perfect file reads 0 to ${(1000 / o.fps).toFixed(0)})`);
+      /* The bright dot at each step's place, 60 ms after it sounds in the file (half-size pictures). */
+      if (o.dots) {
+        const want = o.steps.map((st) => pts.findIndex((t) => t >= bestD + st.fileT + 0.06));
+        const sel = want.map((k) => `eq(n\\,${k})`).join('+');
+        const half = run('ffmpeg', ['-v', 'error', '-i', file, '-map', '0:v:0', '-fps_mode', 'passthrough', '-vf', `select='${sel}',scale=640:360`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']);
+        const hs = 640 * 360 * 3;
+        let at = 0;
+        const order = want.map((k, i) => ({ k, i })).sort((a, b) => a.k - b.k);
+        const frameOf = new Map(); let idx = 0; for (const x of order) { if (!frameOf.has(x.k)) frameOf.set(x.k, idx++); }
+        o.steps.forEach((st, i) => {
+          const fi = frameOf.get(want[i]);
+          if (fi == null || (fi + 1) * hs > half.length) return;
+          const x = Math.round(st.place.x / 2), y = Math.round(st.place.y / 2), j = fi * hs + (y * 640 + x) * 3;
+          if (Math.abs(half[j] - dot[0]) + Math.abs(half[j + 1] - dot[1]) + Math.abs(half[j + 2] - dot[2]) < 90) at++;
+        });
+        check(`${label}: 60 ms after each note sounds in the file, the bright dot is at that note's place`, at === o.steps.length, `${at} of ${o.steps.length}`);
+      }
+      return { len, audioLen, picLen, pictures: pts.length, D: bestD, corr: best, offsets: ms, header: pr.format.duration || null, format: pr.format.format_name, codecs: [...vs, ...as].map((s) => s.codec_name) };
+    }
+
+    const TRACE = process.env.FV_TRACE ? [] : null;   // FV_TRACE=1: print each ca-10 note's picture-against-sound offset
+    let ext = 'webm', r10 = null, v1 = null, ch10 = null, bytes10 = 0, want10 = 0;
+    {
+    /* ── 1. ca-10, whole song, Normal, English: the full save ── */
+    console.log('\nV1. Save video: ca-10 whole song at Normal (real time)');
+    const p = await newPage(`${base}/index.html?fv=ca-10&fvdebug=1`);
+    if (!(await opened(p)) || !(await ready(p))) throw new Error('the view or its Save video button did not open');
+    await p.ev(TRACK);
+    await sleep(300);
+    await p.shot('40-video-button-1366');
+    const K = JSON.parse(await p.ev(`JSON.stringify({ card: window.CLASS_ACTIVITIES.find(x => x.id === 'ca-10').card, tr: SNIPPET_TRACKS['seven-nation-army'], lead: PC_LEAD, headX: FV_LANE.left + (FV_LANE.right - FV_LANE.left) * FV_LANE.headAt, laneTop: FV_LANE.top, gap: FV_LANE.gap, dot: FV_STAGE.dot, text: FV_STAGE.text, places: __fv.places(), src: snippetSrc(fvS.ok.L.tr, fvS.root.dataset.slow === '1', fvS.root.dataset.guitar === '1'), V: FV_VIDEO })`));
+    const v0 = await vstate(p);
+    console.log(`  the browser records: ${v0.type || 'nothing'}`);
+    const first = Math.min(...K.card.sections.map((s) => s.fromBar)), end = Math.max(...K.card.sections.map((s) => s.fromBar + s.bars * s.reps));
+    /* One bar of lead-in before the first bar, as far back as the file goes. */
+    const leadIn = barLine(K.tr, first + 1) - barLine(K.tr, first);
+    const t0 = Math.max(0, barLine(K.tr, first) - leadIn);
+    const songSec = barLine(K.tr, end) - t0;
+    want10 = K.V.titleSec + songSec + K.V.holdSec;
+    const line0 = await p.ev(`document.querySelector('#fv-root .fv-vline').textContent`);
+    check(`the teacher's view has Save video and the line "${line0}"`, !!v0.type && line0.includes('Keep this tab in front') && [clock(want10 - 0.5), clock(want10), clock(want10 + 0.5)].some((c) => line0.includes('about ' + c + '.')), `want about ${clock(want10)}`);
+    check(`the constants are the work order's (1280x720, ${K.V.fps} pictures a second, ${K.V.videoBps / 1e6} Mbit/s, ${K.V.audioBps / 1000} kbit/s, title ${K.V.titleSec} s, hold ${K.V.holdSec} s)`, K.V.w === 1280 && K.V.h === 720 && K.V.fps === 30 && K.V.videoBps === 2500000 && K.V.audioBps === 128000 && K.V.titleSec === 2 && K.V.holdSec === 1);
+    await p.click('.fv-vsave');
+    await sleep(900);
+    await p.shot('41-video-title-card-while-saving-1366');
+    await p.until(`__fv.video().phase === 'song'`, 8000);
+    await sleep(8000);
+    await p.shot('42-video-saving-1366');
+    const on = await enabled(p);
+    check('while it saves, every control is off but Stop and discard', on.length === 1 && /fv-vstop/.test(on[0]), JSON.stringify(on));
+    const sline = await p.ev(`document.querySelector('#fv-root .fv-vline').textContent`);
+    const sm = /^Saving the video… (\d):(\d\d) of (\d):(\d\d)$/.exec(sline);
+    check(`the saving line counts the time ("${sline}")`, sm && Math.abs(+sm[3] * 60 + +sm[4] - want10) <= 1 && +sm[1] * 60 + +sm[2] >= 9);
+    await p.key(' ', 'Space', 32);
+    await p.key('ArrowRight', 'ArrowRight', 39);
+    const vs1 = await vstate(p), st1 = await p.st();
+    check('Space and the arrows do nothing while it saves', vs1.state === 'saving' && !st1.playing, `video ${vs1.state}, view playing ${st1.playing}`);
+    const tStart = Date.now();
+    if (!(await p.until(`__fv.video().state === 'ready'`, (want10 + 30) * 1000))) throw new Error('the video did not finish');
+    await sleep(200);
+    await p.shot('43-video-ready-1366');
+    v1 = await vstate(p);
+    ext = /mp4/.test(v1.type) ? 'mp4' : 'webm';
+    const link = JSON.parse(await p.ev(`JSON.stringify((() => { const a = document.querySelector('#fv-root .fv-vget'); return { href: a.href, name: a.getAttribute('download'), shown: !a.hidden, line: document.querySelector('#fv-root .fv-vline').textContent }; })())`));
+    check(`ready: "${link.line}" and a Download link named ${link.name}`, link.shown && link.href.startsWith('blob:') && link.name === `fretboard-animation-ca-10-whole-normal-en.${ext}` && link.line === 'The video is ready.');
+    check('the view is as it was before the press: on its place, not playing, its controls back on', await p.ev(`(() => { const s = __fv.state(); return !s.playing && !s.recording && s.pos === -1 && !document.querySelector('[data-act=play]').disabled && !document.querySelector('[data-pick=song]').disabled; })()`), JSON.stringify(await p.st()));
+    check('no song left playing after the save', (await sounding(p)) === 0);
+    const file10 = join(VID, link.name);
+    bytes10 = await saveBlob(p, link.href, file10);
+    ch10 = await inChrome(p, link.href);
+    check(`Chrome's <video> element plays it: ${ch10.w}x${ch10.h}`, ch10.w === 1280 && ch10.h === 720 && ch10.played > 0.3, `played ${ch10.played.toFixed(2)} s in 1 s; length shown: ${ch10.duration}; skip to 8 s: ${ch10.seek.seeked ? 'yes, at ' + ch10.seek.at.toFixed(2) : 'no'}`);
+    console.log(`  the file: ${v1.type}, ${(bytes10 / 1e6).toFixed(2)} MB for ${want10.toFixed(1)} s = ${(bytes10 / 1e6 / (want10 / 60)).toFixed(2)} MB a minute; a 4-minute song: about ${(bytes10 / 1e6 / (want10 / 60) * 4).toFixed(0)} MB (saved in ${((Date.now() - tStart) / 1000).toFixed(0)} s after the bars started)`);
+    const notes = [];
+    K.card.sections.forEach((s) => { for (let rep = 0; rep < s.reps; rep++) { let beat = 0; s.notes.forEach((n) => { notes.push({ n, bar: s.fromBar + rep * s.bars, beat }); beat += n.beats; }); } });
+    const LETTER_S = { E: 0, A: 1, D: 2, G: 3, B: 4, e: 5 };
+    const noteTime = (o) => { const bpb = K.tr.beatsPerBar, k = o.bar + Math.floor(o.beat / bpb + 1e-9), inBar = o.beat - (k - o.bar) * bpb, a = barLine(K.tr, k), b = barLine(K.tr, k + 1); return a + (b - a) * inBar / bpb; };
+    const titlePic10 = await canvasSmall(p, 'fvVideoTitle()');
+    await p.ev('fvDraw(fvS.pos), true');
+    if (ff) {
+      r10 = await checkFile(p, 'ca-10 video', file10, { fps: K.V.fps, want: want10, title: K.V.titleSec, hold: K.V.holdSec, song: songSec, titlePic: titlePic10, trace: TRACE, songFile: join(ROOT, decodeURIComponent(new URL(K.src, base).pathname)), t0,
+        headX: K.headX, laneTop: K.laneTop, gap: K.gap, dotHex: K.dot, textHex: K.text, dots: true,
+        steps: notes.map((o) => { const s = LETTER_S[o.n.string]; return { fileT: noteTime(o), s, f: o.n.fret, place: K.places[s + ':' + o.n.fret] }; }) });
+    }
+    check('no page error (ca-10 save)', p.realErrors().length === 0, p.realErrors().slice(0, 3).join(' | '));
+
+    /* ── 2. Stop and discard; a hidden tab ── */
+    console.log('\nV2. Stop and discard, a hidden tab, a silencer');
+    await p.click('.fv-vsave');
+    await p.until(`__fv.video().phase === 'song'`, 8000);
+    await sleep(1500);
+    await p.click('.fv-vstop');
+    await sleep(500);
+    const vd = await vstate(p);
+    check('Stop and discard: no file, no sound, the button back', vd.state === 'idle' && !vd.url && (await sounding(p)) === 0 && (await p.ev(`!document.querySelector('.fv-vsave').hidden && document.querySelector('.fv-vget').hidden`)), JSON.stringify(vd));
+    check('a new save freed the last file (its address no longer opens in a <video>)', await p.ev(`new Promise(r => { const v = document.createElement('video'); v.muted = true; v.onerror = () => r(true); v.onloadedmetadata = () => r(false); v.src = ${JSON.stringify(link.href)}; setTimeout(() => r(false), 5000); })`));
+    await p.click('.fv-vsave');
+    await p.until(`__fv.video().phase === 'song'`, 8000);
+    await sleep(1000);
+    await hide(p);
+    await sleep(400);
+    const vh = await vstate(p);
+    const hline = await p.ev(`document.querySelector('#fv-root .fv-vline').textContent`);
+    check(`a hidden tab stops the run and throws it away: "${hline}"`, vh.state === 'stopped' && !vh.url && (await sounding(p)) === 0 && hline.startsWith('The video stopped because this tab was not in front.'));
+    await p.shot('44-video-hidden-tab-1366');
+    await p.click('.fv-vsave');
+    await p.until(`__fv.video().phase === 'song'`, 8000);
+    await p.ev('stopCardAudio(), true');
+    await sleep(300);
+    const vsil = await vstate(p);
+    check('the site\'s silencer (stopCardAudio) stops the run and throws it away, with its line', vsil.state === 'stopped' && (await sounding(p)) === 0 && (await p.ev(`document.querySelector('#fv-root .fv-vline').textContent`)).startsWith('The video stopped before the end'));
+    /* Title cards from the canvas: whole song at Normal, and one part at Slower. */
+    await p.close();
+    if (TRACE) console.log('  TRACE ' + JSON.stringify(TRACE));
+    }
+
+    /* ── 3. ca-62, one part, Normal: the chord song saved the same way ── */
+    console.log('\nV3. Save video: ca-62, one part at Normal');
+    for (const lang of ['en', 'es']) {
+      const q = await newPage(`${base}/index.html?fv=ca-62&fvdebug=1`, { lang });
+      if (!(await opened(q)) || !(await ready(q))) throw new Error('ca-62 did not open');
+      await q.ev(TRACK);
+      ext = /mp4/.test((await vstate(q)).type) ? 'mp4' : 'webm';
+      const pre = lang === 'es' ? 'es-' : '';
+      /* The shortest part of 8 bars or more with at least three chord steps (the test video Jonathan gets). */
+      const P = JSON.parse(await q.ev(`JSON.stringify((() => { const L = fvS.ok.L, T = fvS.ok.T; const opts = L.sections.map((S, i) => { const from = S.fromBar - L.firstBar, to = from + S.bars * S.reps; const steps = T.events.filter(e => FV_CORE.isStep(e) && e.at >= from - 1e-9 && e.at < to - 1e-9); return { i, from, to, bars: S.bars * S.reps, steps: steps.length }; }).filter(o => o.steps >= 3); const long = opts.filter(o => o.bars >= 8).sort((a, b) => a.bars - b.bars || a.i - b.i); return long[0] || opts.sort((a, b) => b.bars - a.bars)[0]; })())`));
+      await titleShot(q, `${pre}47-title-card-whole-normal-${lang}`);
+      await vpick(q, 'part', String(P.i));
+      await sleep(200);
+      await q.click('[data-act=stop][data-stop="1"]');
+      await titleShot(q, `${pre}48-title-card-part-slower-${lang}`);
+      await q.click('[data-act=stop][data-stop="3"]');
+      const K2 = JSON.parse(await q.ev(`JSON.stringify((() => { const L = fvS.ok.L, T = fvS.ok.T, w = fvS.win; const from = ${P.from} - 1, to = ${P.to}; const t0 = Math.max(0, fvTimeAt(from)); return { tr: L.tr, t0, end: fvTimeAt(to), steps: T.events.filter(e => FV_CORE.isStep(e) && e.at >= ${P.from} - 1e-9 && e.at < to - 1e-9).map(e => ({ fileT: snipTimeAtBars(w, e.at), s: e.places[0].s, f: e.places[0].f, name: e.name })), src: snippetSrc(L.tr, fvS.root.dataset.slow === '1', fvS.root.dataset.guitar === '1'), headX: FV_LANE.left + (FV_LANE.right - FV_LANE.left) * FV_LANE.headAt, laneTop: FV_LANE.top, gap: FV_LANE.gap, dot: FV_STAGE.dot, text: FV_STAGE.text, V: FV_VIDEO }; })())`));
+      /* Its length from the track's own bar lines (not the view's arithmetic): one bar of lead-in to the part's end. */
+      const fb = (await q.ev('fvS.ok.L.firstBar'));
+      const a = barLine(K2.tr, fb + P.from - 1), b = barLine(K2.tr, fb + P.to);
+      const want62 = K2.V.titleSec + (b - Math.max(0, a)) + K2.V.holdSec;
+      await q.click('.fv-vsave');
+      await sleep(4500);
+      await q.shot(pre + '45-ca62-part-saving-1366');
+      if (!(await q.until(`__fv.video().state === 'ready'`, (want62 + 30) * 1000))) throw new Error('the ca-62 video did not finish: ' + await q.ev(`JSON.stringify({ v: __fv.video(), els: __fvEls.map(a => ({ p: a.paused, e: a.ended, t: a.currentTime, d: a.duration, rs: a.readyState, err: a.error && a.error.code })), win: __fv.win() && __fv.win().edges && __fv.win().edges.slice(-3) })`));
+      await sleep(200);
+      await q.shot(pre + '46-ca62-part-ready-1366');
+      const lk = JSON.parse(await q.ev(`JSON.stringify((() => { const a = document.querySelector('#fv-root .fv-vget'); return { href: a.href, name: a.getAttribute('download'), line: document.querySelector('#fv-root .fv-vline').textContent }; })())`));
+      check(`ca-62 (${lang}), part ${P.i + 1} (${P.bars} bars, ${P.steps} chord steps): ready, "${lk.line}", named ${lk.name}`, lk.name === `fretboard-animation-ca-62-part${P.i + 1}-normal-${lang}.${ext}` && lk.line === (lang === 'es' ? 'El video está listo.' : 'The video is ready.'));
+      const f62 = join(VID, lk.name);
+      const by62 = await saveBlob(q, lk.href, f62);
+      const ch62 = await inChrome(q, lk.href);
+      check(`ca-62 (${lang}): Chrome's <video> element plays it, ${ch62.w}x${ch62.h}`, ch62.w === 1280 && ch62.h === 720 && ch62.played > 0.3, `length shown: ${ch62.duration}; skip to 8 s: ${ch62.seek.seeked ? 'yes, at ' + ch62.seek.at.toFixed(2) : 'no'}; ${(by62 / 1e6).toFixed(2)} MB`);
+      if (ff && lang === 'en') {
+        const tp = await canvasSmall(q, 'fvVideoTitle()');
+        await q.ev('fvDraw(fvS.pos), true');
+        await checkFile(q, `ca-62 part ${P.i + 1} video`, f62, { fps: K2.V.fps, want: want62, title: K2.V.titleSec, hold: K2.V.holdSec, song: b - Math.max(0, a), titlePic: tp, songFile: join(ROOT, decodeURIComponent(new URL(K2.src, base).pathname)), t0: K2.t0,
+          headX: K2.headX, laneTop: K2.laneTop, gap: K2.gap, dotHex: K2.dot, textHex: K2.text, dots: false, steps: K2.steps });
+      }
+      if (lang === 'es') {
+        await q.click('.fv-vsave');
+        await sleep(2500);
+        await hide(q);
+        await sleep(300);
+        await q.shot('es-44-video-hidden-tab-1366');
+        check('Spanish: the hidden-tab line', (await q.ev(`document.querySelector('#fv-root .fv-vline').textContent`)).startsWith('El video se detuvo porque esta pestaña no estaba al frente.'));
+      }
+      check(`no page error (ca-62 save, ${lang})`, q.realErrors().length === 0, q.realErrors().slice(0, 3).join(' | '));
+      await q.close();
+    }
+
+    /* ── 4. A song behind the sign-in: one more line ── */
+    for (const lang of ['en', 'es']) {
+      const q = await newPage(`${base}/index.html?fv=ca-89&fvdebug=1`, { lang });
+      await opened(q); await ready(q); await sleep(300);
+      const note = await q.ev(`(document.querySelector('#fv-root .fv-vnote') || {}).textContent || ''`);
+      check(`ca-89 (${lang}): the private-song line under Save video`, lang === 'en' ? note === "This video will hold the song's recording. On the site, students hear it only after signing in." : note.startsWith('Este video llevará la grabación'), note);
+      await q.shot((lang === 'es' ? 'es-' : '') + '49-ca89-private-song-line-1366');
+      await q.close();
+    }
+
+    /* ── 5. A made-up student account: no button, the file never requested ── */
+    console.log('\nV4. A student account');
+    {
+      /* The dev bypass is a previewer; a student account is the same page with isGatePreviewer() answering false
+         from before the view opens (the one thing that tells the two apart here). */
+      const q = await newPage(`${base}/index.html`);
+      await q.until(`typeof appIsOnScreen === 'function' && appIsOnScreen() && !!currentUser`, 20000);
+      await q.ev(`(() => { window.isGatePreviewer = () => false; history.replaceState(history.state, '', 'index.html?fv=ca-10&fvdebug=1'); const s = document.createElement('script'); s.src = 'fingerview-site-adapter.js?student=1'; document.head.appendChild(s); return true; })()`);
+      await opened(q); await sleep(1500);
+      const r = JSON.parse(await q.ev(`JSON.stringify({ open: !!(window.__fv && __fv.state() && __fv.state().open), slot: !!document.querySelector('#fv-root .fv-video'), button: !!document.querySelector('#fv-root .fv-vsave'), defined: typeof fvVideoSave !== 'undefined', prev: isGatePreviewer() })`));
+      const asked = q.requested.filter((u) => /fingerview-video\.js/.test(u));
+      check('a student account: the view opens, no Save video, fingerview-video.js never requested', r.open && !r.slot && !r.button && !r.defined && !r.prev && asked.length === 0, JSON.stringify({ ...r, requested: asked.length }));
+      await q.shot('50-video-student-no-button-1366');
+      await q.close();
+    }
+    /* ── 6. A guest (look-only) visitor: a gate previewer too (app/guest.js), and still no Save video ── */
+    console.log('\nV5. A guest');
+    {
+      const q = await newPage(`${base}/index.html`);
+      await q.until(`typeof appIsOnScreen === 'function' && appIsOnScreen() && !!currentUser`, 20000);
+      await q.ev(`(() => { window.isGuestUser = () => true; history.replaceState(history.state, '', 'index.html?fv=ca-10&fvdebug=1'); const s = document.createElement('script'); s.src = 'fingerview-site-adapter.js?guest=1'; document.head.appendChild(s); return true; })()`);
+      await opened(q); await sleep(1500);
+      const r = JSON.parse(await q.ev(`JSON.stringify({ open: !!(window.__fv && __fv.state() && __fv.state().open), slot: !!document.querySelector('#fv-root .fv-video'), button: !!document.querySelector('#fv-root .fv-vsave'), defined: typeof fvVideoSave !== 'undefined', prev: isGatePreviewer(), guest: isGuestUser() })`));
+      const asked = q.requested.filter((u) => /fingerview-video\.js/.test(u));
+      check('a guest: the view opens, no Save video, fingerview-video.js never requested (a guest is a gate previewer too)', r.open && r.prev && r.guest && !r.slot && !r.button && !r.defined && asked.length === 0, JSON.stringify({ ...r, requested: asked.length }));
+      await q.close();
+    }
+    if (r10) console.log(`  VIDEO_SUMMARY ${JSON.stringify({ type: v1.type, bytes: bytes10, mbPerMin: +(bytes10 / 1e6 / (want10 / 60)).toFixed(2), len: +r10.len.toFixed(3), want: +want10.toFixed(3), header: r10.header, D: r10.D, offsets: { min: r10.offsets[0], max: r10.offsets[r10.offsets.length - 1] }, chrome: ch10 })}`);
+  }
+
+  if (VIDEO) await videoWalk();
+  else {
 
   /* ───── 1. a normal visit loads none of the view ───── */
   console.log('\n1. Hidden: a page without fv=');
@@ -417,6 +760,10 @@ try {
     && gr.name === 'rhythm' && gr.on === 'rhythm' && gr.notes === 0 && gr.chords > 0 && gr.gpartInAddress === null
     && ga.name === 'advanced' && ga.on === 'advanced' && ga.chords > 0 && ga.gpartInAddress === 'advanced'
     && new Set(gp.map(x => x.notes + '/' + x.chords + '/' + x.maxFret)).size === 3, JSON.stringify(gp.map(x => [x.name, x.notes, x.chords, x.maxFret, x.gpartInAddress])));
+  /* Save video's title card and file name for a guitar part at a slower speed (the run itself: --video). */
+  await p.stop(0);
+  const vt = JSON.parse(await p.ev(`(() => { try { const s = fvS, g = s.g, seen = []; const ft = g.fillText; g.fillText = function (x) { seen.push(String(x)); return ft.apply(this, arguments); }; fvVideoTitle(); g.fillText = ft; const name = fvVideoName('video/webm;codecs=vp9,opus'); fvDraw(s.pos); return JSON.stringify({ seen, name }); } catch (e) { return JSON.stringify({ err: String(e && e.message) }); } })()`));
+  check('Save video for Advanced rhythm at the slowest stop: the title card says the part and the speed, the file is named for them', !vt.err && vt.seen.includes('Advanced rhythm \u00b7 0.65\u00d7') && vt.name === 'fretboard-animation-ca-90-advanced-whole-slowest-en.webm', JSON.stringify(vt));
   await p.click('.fv-close');
   check('a song without other guitar parts shows no Part switch (ca-62)', await p.ev(`(fvOpen('ca-62', { debug: true }), !document.querySelector('#fv-root [data-gpart]'))`));
   await p.ev('fvClose(), true');
@@ -712,6 +1059,7 @@ try {
     await q.shot('37-ca62-big-screen-2560x1300');
     await q.close();
   }
+  }   // the walk without --video
 } catch (e) {
   console.error('fingerview-e2e: ' + (e && e.stack || e));
   results.push({ name: 'ran to the end', ok: false });

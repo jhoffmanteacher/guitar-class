@@ -3453,7 +3453,18 @@
     'fv.nextChord':          { en: 'Next chord', es: 'Acorde siguiente' },
     'fv.song':               { en: 'Song', es: 'Canción' },
     'fv.part':               { en: 'Section', es: 'Sección' },   // the song's sections; "Part" is the guitar part (ca-90's Part switch, 2026-12-13)
-    'fv.partWhole':          { en: 'Whole song', es: 'Canción completa' }
+    'fv.partWhole':          { en: 'Whole song', es: 'Canción completa' },
+    /* Save video (fingerview-video.js, Part 3): the teacher's account only. */
+    'fv.video.save':         { en: 'Save video', es: 'Guardar video' },
+    'fv.video.about':        { en: 'The song plays once while the video is made: about {time}. Keep this tab in front.', es: 'La canción suena una vez mientras se hace el video: unos {time}. Deja esta pestaña al frente.' },
+    'fv.video.saving':       { en: 'Saving the video… {now} of {total}', es: 'Guardando el video… {now} de {total}' },
+    'fv.video.stop':         { en: 'Stop and discard', es: 'Detener y descartar' },
+    'fv.video.ready':        { en: 'The video is ready.', es: 'El video está listo.' },
+    'fv.video.download':     { en: 'Download', es: 'Descargar' },
+    'fv.video.hidden':       { en: 'The video stopped because this tab was not in front. Press Save video to start again.', es: 'El video se detuvo porque esta pestaña no estaba al frente. Presiona Guardar video para empezar de nuevo.' },
+    'fv.video.stopped':      { en: 'The video stopped before the end, so it was not kept. Press Save video to start again.', es: 'El video se detuvo antes del final, así que no se guardó. Presiona Guardar video para empezar de nuevo.' },
+    'fv.video.unsupported':  { en: 'This browser cannot save a video.', es: 'Este navegador no puede guardar un video.' },
+    'fv.video.privateNote':  { en: "This video will hold the song's recording. On the site, students hear it only after signing in.", es: 'Este video llevará la grabación de la canción. En el sitio, los estudiantes la oyen solo después de iniciar sesión.' }
   };
 
   let lang = 'en';

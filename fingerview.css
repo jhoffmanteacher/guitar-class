@@ -37,3 +37,10 @@
 .fv-cant{align-items:stretch}
 .fv-cant-line{margin:24px 0 0;font-size:var(--fs-18);color:var(--text)}
 .fv button:focus-visible,.fv-select:focus-visible{outline:3px solid var(--purple-accent);outline-offset:2px}
+/* Save video (Part 3): the teacher's account only (fingerview-video.js). */
+.fv-video{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--border2);padding-top:10px}
+.fv-vline,.fv-vnote{margin:0;font-size:var(--fs-14);color:var(--text2)}
+a.fv-btn{display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
+.fv-video [hidden]{display:none}
+.fv a:focus-visible{outline:3px solid var(--purple-accent);outline-offset:2px}
+.fv-seg:disabled,.fv-play:disabled,.fv-close:disabled,.fv-select:disabled{opacity:.45;cursor:default}

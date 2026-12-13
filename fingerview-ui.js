@@ -34,6 +34,11 @@
    against not filled). A Part picker and a Song
    picker; a song behind the sign-in loads through songFileWaitThen().
 
+   Save video (Part 3): for the teacher's account only (isGatePreviewer()), a
+   slot under the controls and fingerview-video.js, loaded on demand here; the
+   view calls fvVideoHook() from fvStop() and fvClose(), and fvPaintControls()
+   asks fvVideoPaint() first. A student's account never loads that file.
+
    Every way out stops the sound and the frame loop (code-hygiene rule 4):
    Pause, the end of the part, Close, Esc, a hidden tab, pagehide, a language
    change (redrawn, place kept), a sign-out, a step, a new part or song, and
@@ -244,6 +249,7 @@ function fvWatchSignOut(){
 function fvClose(){
   if(!fvS) return;
   fvStop();
+  if(typeof fvVideoHook === 'function') fvVideoHook('close');   // frees a saved video's memory
   const s = fvS;
   fvS = null;
   s.listeners.forEach(f => f());
@@ -357,6 +363,7 @@ function fvStop(){
   const s = fvS;
   if(!s) return;
   if(s.waiting) songFileCancelWait();   // a song still loading for the view: its wait ends here too
+  if(typeof fvVideoHook === 'function') fvVideoHook('stop');   // a video being saved is thrown away (fingerview-video.js, teacher only)
   const was = s.playing;
   s.playing = false;
   if(s.raf){ cancelAnimationFrame(s.raf); s.raf = 0; }
@@ -483,17 +490,23 @@ function fvRender(){
     +     `<div class="fv-speed">${speed}${guitar}</div>`
     +     `<div class="fv-row"><button type="button" class="fv-btn" data-act="prev">&#x2190; ${fvEsc(t(chordSteps ? 'fv.prevChord' : 'fv.prevNote'))}</button><button type="button" class="fv-btn" data-act="next">${fvEsc(t(chordSteps ? 'fv.nextChord' : 'fv.nextNote'))} &#x2192;</button></div>`
     +     (legend ? `<ul class="fv-legend">${legend}</ul>` : '')
+    +     (fvTeacher() ? `<div class="fv-video"></div>` : '')
     +   `</div>`
     + `</div></div>`;
   s.canvas = s.root.querySelector('.fv-stage');
   s.g = s.canvas.getContext('2d');
   fvWire();
+  /* Save video: the teacher's account only. A literal name, so tools/lint.mjs and tools/never-blocks.mjs find it. */
+  if(fvTeacher()) loadScriptOnce('fingerview-video.js').then(() => { if(fvS === s && typeof fvVideoMount === 'function') fvVideoMount(); }).catch(() => { /* the view works without it */ });
   fvBuildNeck(() => { if(fvS === s) fvDraw(s.pos); });
   fvDraw(s.pos);
   fvPaintControls();
   if(typeof openOverlay === 'function' && !s.overlayOpen){ openOverlay(s.root, s.root.querySelector('.fv-play')); s.overlayOpen = true; }
   else { const p = s.root.querySelector('.fv-play'); if(p) try { p.focus({ preventScroll: true }); } catch(e){ p.focus(); } }
 }
+/* The teacher's account or the dev bypass: a gate previewer that is not a guest (a guest link's visitor is a gate
+   previewer too, app/guest.js, and gets no Save video). */
+function fvTeacher(){ try { return isGatePreviewer() && !isGuestUser(); } catch(e){ return false; } }
 function fvWire(){
   fvS.root.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', fvAct));
   const range = fvS.root.querySelector('.fv-speed .pc-speed-range');
@@ -520,6 +533,7 @@ function fvAct(e){
 function fvPaintControls(stepped){
   const s = fvS;
   if(!s || !s.ok || !s.root.isConnected) return;
+  if(typeof fvVideoPaint === 'function' && fvVideoPaint()) return;   // a video is being saved: its panel only
   const q = sel => s.root.querySelector(sel);
   const play = q('.fv-play');
   if(play){
@@ -594,6 +608,7 @@ function fvDraw(bars){
   const headX = FV_LANE.left + (FV_LANE.right - FV_LANE.left) * FV_LANE.headAt;
   const pxPerBar = (FV_LANE.right - headX) / laneAhead;
   const travel = FV_TRAVEL && !s.reduce;
+  const moving = s.playing || !!s.recording;   // a video being saved draws as the song playing
   const st = FV_CORE.fvStateAt(T, bars, {
     travel, travelBars: FV_TRAVEL_SEC / spb, trailBars: 0,
     laneAhead, laneBehind: (headX - FV_LANE.left) / pxPerBar, nextBeats: FV_NEXT_BEATS
@@ -684,7 +699,7 @@ function fvDraw(bars){
     const q = at(st.dot);
     if(q){
       const ps = st.pulse * spb, lifted = st.dot.k < 1;
-      const grow = !lifted && s.playing && !s.reduce && ps >= 0 && ps < FV_PULSE_SEC ? 0.35 * (1 - ps / FV_PULSE_SEC) : 0;
+      const grow = !lifted && moving && !s.reduce && ps >= 0 && ps < FV_PULSE_SEC ? 0.35 * (1 - ps / FV_PULSE_SEC) : 0;
       const r = q.r * 1.15 * (1 + grow) * (lifted ? FV_LIFT.scale : 1);
       const to = st.dot.to, open = st.dot.k === 1 && to.f === 0;
       if(lifted){ const a = fvPlace(st.dot.from); if(a && fvStreak(g, a.x, a.y, q.x, q.y, r)) drawn.streak = true; g.globalAlpha = FV_LIFT.alpha; }
@@ -711,7 +726,7 @@ function fvDraw(bars){
   const now = s.root.querySelector('.fv-now');
   if(now){ const txt = fvNowText(st); if(now.textContent !== txt) now.textContent = txt; }
   const prevKey = s.navKey, key = String(st.last);
-  if(prevKey !== key){ s.navKey = key; if(!s.playing) fvPaintControls(); }
+  if(prevKey !== key){ s.navKey = key; if(!moving) fvPaintControls(); }
 }
 
 /* A next note's or chord's place: a very faded green disc, its finger number or O in the same green. */
@@ -748,7 +763,7 @@ function fvDrawChord(st, drawn, spb, font){
   const c = st.chord;
   if(c){
     const ps = st.pulse * spb;
-    const grow = s.playing && !s.reduce && ps >= 0 && ps < FV_PULSE_SEC ? 0.25 * (1 - ps / FV_PULSE_SEC) : 0;
+    const grow = (s.playing || s.recording) && !s.reduce && ps >= 0 && ps < FV_PULSE_SEC ? 0.25 * (1 - ps / FV_PULSE_SEC) : 0;
     const out = { i: c.i, name: c.name, dots: [], open: [], muted: [], moving: [] };
     c.open.forEach(si => {
       const p = fvPlace({ s: si, f: 0 });
@@ -806,7 +821,7 @@ function fvDebugHook(){
     state: () => {
       const s = fvS;
       if(!s) return null;
-      return { id: s.id, open: !!s.ok, playing: s.playing, waiting: !!s.waiting, part: s.part, pos: s.pos, ended: s.ended, stop: s.stop, guitar: s.guitar,
+      return { id: s.id, open: !!s.ok, playing: s.playing, waiting: !!s.waiting, recording: !!s.recording, part: s.part, pos: s.pos, ended: s.ended, stop: s.stop, guitar: s.guitar,
                slow: s.root.dataset.slow, rate: s.root.dataset.rate, src: s.src, raf: !!s.raf,
                audio: s.audio ? { paused: s.audio.paused, src: s.audio.src, rate: s.audio.playbackRate, t: s.audio.currentTime } : null,
                neck: s.neck ? { ready: s.neck.ready, count: s.neck.count, want: s.neck.want, maxFret: s.neck.maxFret } : null };
