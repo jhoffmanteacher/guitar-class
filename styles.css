@@ -1815,7 +1815,11 @@ body.rail-collapsed .rail-tools .tool-popup{
 .tsr-count{font-weight:500;font-size:var(--fs-13);color:var(--text2);margin-left:var(--sp-6)}
 .tsr-state{font-size:var(--fs-13);font-weight:600;color:var(--text2)}
 .tsr-actions{display:flex;flex-wrap:wrap;gap:var(--sp-6)}
-.tsr-actions .tg-seg-btn,.tsr-group td .tg-seg-btn{border:1px solid var(--border2);border-radius:16px}
+.tsr-actions .tg-seg-btn,.tsr-group td .tg-seg-btn,.tsr-pick .tg-seg-btn{border:1px solid var(--border2);border-radius:16px}
+.tsr-pick{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-6) var(--sp-10);margin:0 0 var(--sp-8)}
+.tsr-pick label{display:flex;align-items:center;gap:var(--sp-8);font-size:var(--fs-14);font-weight:600}
+.tsr-pick select{font:inherit;font-weight:400;max-width:min(520px,100%);padding:var(--sp-4) var(--sp-8);border:1px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg);color:var(--text)}
+.tsr-pick-hint{flex-basis:100%;font-size:var(--fs-13);font-weight:400;color:var(--text2)}
 .tsr-group .t-grid-wrap td{text-align:left}
 .tsr-why{max-width:280px;overflow-wrap:anywhere}
 .tsr-email{font-size:var(--fs-12);font-weight:400;color:var(--text2);white-space:normal;overflow-wrap:anywhere}
@@ -3464,6 +3468,16 @@ li.step.step-flash{animation:stepFlash 2.6s ease-out}
 .sr-state-declined{color:var(--red-text)}
 .sr-note{flex-basis:100%;font-size:var(--fs-13);color:var(--text2);overflow-wrap:anywhere}
 .sr-modal{width:min(520px,100%)}
+.sr-song-link{font:inherit;color:var(--blue-text);background:none;border:0;padding:0;margin:0;text-align:left;text-decoration:underline;cursor:pointer;overflow-wrap:anywhere}
+.sr-song-link:focus-visible{outline:2px solid var(--blue-text);outline-offset:2px}
+.sr-state-added{color:var(--green-text)}
+.sr-added-body{margin:var(--sp-10) 0 0;font-size:var(--fs-15);line-height:1.45;color:var(--text);overflow-wrap:anywhere}
+.sr-added-list{list-style:none;margin:var(--sp-4) 0 0;padding:0}
+.sr-added-list li{display:flex;align-items:center;gap:var(--sp-12);padding:var(--sp-8) 0;border-top:1px solid var(--border)}
+.sr-added-list .sr-added-body{flex:1;min-width:0;margin:0}
+.sr-added-actions{gap:var(--sp-10)}
+.sr-added-close{font-family:inherit;font-size:var(--fs-14-5);font-weight:600;padding:var(--sp-8) var(--sp-18);border-radius:20px;border:1px solid var(--border2);background:var(--bg);color:var(--text);cursor:pointer}
+.sr-added-close:hover{background:var(--bg2)}
 /* The song help pop-up (app/songhelp.js, 2026-11-25), in the .daily5-overlay/.daily5-modal shell. Fits 1366x657
    without scrolling in both languages and both states (tools/smoke.mjs songHelpWalk measures it). */
 .song-help{width:min(520px,100%);font-size:var(--fs-15);line-height:1.4;color:var(--text)}

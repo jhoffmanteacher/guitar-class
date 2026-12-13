@@ -13,8 +13,11 @@
                  far in the future, two weeks either side; signed out
      read        a student gets and lists (where uid == theirs) their own; not another's, not the whole pile;
                  signed out; an account with the teacher's email but email_verified false
-     update      a student cannot change their own (state, reason) or delete it; the teacher changes the state
-                 and the note, and nothing else (a reason, a title, the uid, a state the site does not know,
+     update      a student cannot change their own (state, reason, song) or delete it; the teacher changes the state
+                 (asked, adding, declined, added), the note and the song, and nothing else; 'added' needs a song
+                 in songsSongKey's shape (lowercase a-z0-9, single spaces, up to 80: capital, hyphen, double space,
+                 edge spaces, empty, 81, a number and a line break refused); a song cannot be taken off an 'added'
+                 request without changing the state (a reason, a title, the uid, a state the site does not know,
                  a note over 200); the teacher deletes, and the student may then ask again the same week
      clock       the same rules with request.time replaced by a fixed moment (songRequestNow()), to test the
                  week maths at its edges: 30 minutes after a Monday 00:00 UTC (last week still accepted, next
@@ -196,6 +199,31 @@ async function suite(rulesText, quiet) {
     await t('the teacher empties the note', () => R(T, 'uidA_' + W).update({ note: '' }), true);
     await t('the teacher cannot write a note of 201 characters', () => R(T, 'uidA_' + W).update({ note: 'n'.repeat(201) }), false);
     await t('the teacher cannot write a note as a number', () => R(T, 'uidA_' + W).update({ note: 5 }), false);
+    /* "On the site" (2026-12-13): state 'added' and `song`, the Songs-page key of the song (songsSongKey: lowercase a-z0-9, single spaces). uidB's request is 'asked' here. */
+    const DEL = () => firebase.firestore.FieldValue.delete();
+    await t('the teacher cannot set "added" with no song', () => R(T, 'uidB_' + W).update({ state: 'added' }), false);
+    await t('…nor a song with a capital letter', () => R(T, 'uidB_' + W).update({ state: 'added', song: 'Let It Be' }), false);
+    await t('…nor a song with a hyphen', () => R(T, 'uidB_' + W).update({ state: 'added', song: 'let-it-be' }), false);
+    await t('…nor a song with two spaces in a row', () => R(T, 'uidB_' + W).update({ state: 'added', song: 'let  it be' }), false);
+    await t('…nor a song with a space at the start', () => R(T, 'uidB_' + W).update({ state: 'added', song: ' let it be' }), false);
+    await t('…nor a song with a space at the end', () => R(T, 'uidB_' + W).update({ state: 'added', song: 'let it be ' }), false);
+    await t('…nor an empty song', () => R(T, 'uidB_' + W).update({ state: 'added', song: '' }), false);
+    await t('…nor a song of 81 characters', () => R(T, 'uidB_' + W).update({ state: 'added', song: 'a'.repeat(81) }), false);
+    await t('…nor a song as a number', () => R(T, 'uidB_' + W).update({ state: 'added', song: 5 }), false);
+    await t('…nor a song with a line break', () => R(T, 'uidB_' + W).update({ state: 'added', song: 'let it\nbe' }), false);
+    await t('the teacher sets "added" with a song', () => R(T, 'uidB_' + W).update({ state: 'added', song: 'let it be' }), true);
+    await t('the student reads their own request that is "added"', () => R(B, 'uidB_' + W).get(), true);
+    await t('the student cannot change the song of their own', () => R(B, 'uidB_' + W).update({ song: 'wonderwall' }), false);
+    await t('the teacher adds a note to an "added" request', () => R(T, 'uidB_' + W).update({ note: 'It is under Songs.' }), true);
+    await t('the teacher changes the song of an "added" request', () => R(T, 'uidB_' + W).update({ song: 'wonderwall' }), true);
+    await t('the teacher cannot take the song off an "added" request', () => R(T, 'uidB_' + W).update({ song: DEL() }), false);
+    await t('the teacher sets "added" with a song of 80 characters', () => R(T, 'uidB_' + W).update({ state: 'added', song: 'a'.repeat(80) }), true);
+    await t('the teacher sets "added" on two in one batch (a block)', () => { const b = T.batch(); b.update(R(T, 'uidB_' + W), { state: 'added', song: 'let it be' }); b.update(R(T, 'uidC_' + W), { state: 'added', song: 'let it be' }); return b.commit(); }, true);
+    await t('the teacher sets it back to "asked" and deletes the song', () => R(T, 'uidB_' + W).update({ state: 'asked', song: DEL() }), true);
+    await t('…and the same for the other in a batch ("adding", song deleted)', () => R(T, 'uidC_' + W).update({ state: 'adding', song: DEL() }), true);
+    await t('the teacher cannot write the song and the uid', () => R(T, 'uidB_' + W).update({ state: 'added', song: 'let it be', uid: 'uidA' }), false);
+    await t('the teacher puts uidB\'s request back as it was ("asked", no song)', () => R(T, 'uidB_' + W).update({ state: 'asked' }), true);
+    await t('the teacher puts uidC\'s request back as it was ("asked")', () => R(T, 'uidC_' + W).update({ state: 'asked' }), true);
     await t('the teacher cannot set a state the site does not know ("done")', () => R(T, 'uidA_' + W).update({ state: 'done' }), false);
     await t('the teacher cannot change the reason', () => R(T, 'uidB_' + W).update({ why: 'changed' }), false);
     await t('the teacher cannot change the title', () => R(T, 'uidA_' + W).update({ title: 'changed' }), false);
@@ -242,7 +270,7 @@ async function suite(rulesText, quiet) {
 
 /* Each break: [name, old text, new text, …]. The old text must occur exactly once in the rules file. */
 const BREAKS = [
-  ['a student may update (create-only dropped)', "      allow update: if isTeacher()\n            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'note'])", "      allow update: if isSignedIn()\n            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'note'])"],
+  ['a student may update (create-only dropped)', "      allow update: if isTeacher()\n            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'note', 'song'])", "      allow update: if isSignedIn()\n            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'note', 'song'])"],
   ['the id is not tied to the signer and the week', "            && requestId == request.auth.uid + '_' + request.resource.data.week\n", ''],
   ['the email is not tied to the sign-in token (R1-1)', "            && request.resource.data.email == request.auth.token.email\n", ''],
   ['the reason rule loses (?s): a reason over two lines refused (review R2 plant p3)', "request.resource.data.why.matches('(?s).*[^ \\t\\r\\n].*')", "request.resource.data.why.matches('.*[^ \\t\\r\\n].*')"],
@@ -251,7 +279,7 @@ const BREAKS = [
   ['a reason of only spaces accepted (R1-3)', "request.resource.data.why.matches('(?s).*[^ \\t\\r\\n].*')", 'request.resource.data.why.size() > 0'],
   ['the id only has to START with uid_week (R1-2, plant m1)', "            && requestId == request.auth.uid + '_' + request.resource.data.week\n", "            && requestId.matches(request.auth.uid + '_' + request.resource.data.week + '.*')\n"],
   ['a student may delete a declined request (R1-2, plant m2)', "    match /songRequests/{requestId} {\n", "    match /songRequests/{requestId} {\n      allow delete: if request.auth != null && resource.data.uid == request.auth.uid && resource.data.state == 'declined';\n"],
-  ['the teacher may change the name and email (R1-2, plant m3)', ".diff(resource.data).affectedKeys().hasOnly(['state', 'note'])", ".diff(resource.data).affectedKeys().hasOnly(['state', 'note', 'name', 'email'])"],
+  ['the teacher may change the name and email (R1-2, plant m3)', ".diff(resource.data).affectedKeys().hasOnly(['state', 'note', 'song'])", ".diff(resource.data).affectedKeys().hasOnly(['state', 'note', 'song', 'name', 'email'])"],
   ['the uid field is not checked', "            && request.resource.data.uid == request.auth.uid\n            && request.resource.data.week is string", "            && request.resource.data.week is string"],
   ['any week accepted (the week check dropped)', "            && songRequestWeekOk(request.resource.data.week)\n", ''],
   ['the week window widened to two weeks ahead', "songRequestNow() < monday + duration.value(8, 'd')", "songRequestNow() < monday + duration.value(15, 'd')"],
@@ -269,10 +297,15 @@ const BREAKS = [
   ['every signed-in account reads every request', `allow read: if ${G} && resource.data.uid == request.auth.uid;`, 'allow read: if isSignedIn();'],
   ['the create gate back to isSignedIn() (an outside account not allowed may ask)', '      allow create: if isSchool()\n            && request.resource.data.keys().hasOnly([\'uid\', \'name\', \'email\', \'period\', \'week\'', '      allow create: if isSignedIn()\n            && request.resource.data.keys().hasOnly([\'uid\', \'name\', \'email\', \'period\', \'week\''],
   ['the own-read gate back to isSignedIn()', 'allow read: if isSchool() && resource.data.uid == request.auth.uid;', 'allow read: if isSignedIn() && resource.data.uid == request.auth.uid;'],
-  ['the teacher may change any field', ".diff(resource.data).affectedKeys().hasOnly(['state', 'note'])", ".diff(resource.data).affectedKeys().size() >= 0"],
-  ['the teacher may set any state', "request.resource.data.state in ['asked', 'adding', 'declined']\n            && (!('note'", "request.resource.data.state is string\n            && (!('note'"],
-  ['the teacher may not delete (a tightening must show too)', "allow read, delete: if isTeacher();\n      allow update: if isTeacher()\n            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'note'])", "allow read: if isTeacher();\n      allow update: if isTeacher()\n            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'note'])"],
-  ['the teacher may not read (a tightening must show too)', "allow read, delete: if isTeacher();\n      allow update: if isTeacher()\n            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'note'])", "allow delete: if isTeacher();\n      allow update: if isTeacher()\n            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'note'])"],
+  ['the teacher may change any field', ".diff(resource.data).affectedKeys().hasOnly(['state', 'note', 'song'])", ".diff(resource.data).affectedKeys().size() >= 0"],
+  ['the teacher may set any state', "request.resource.data.state in ['asked', 'adding', 'declined', 'added']\n            && (!('note'", "request.resource.data.state is string\n            && (!('note'"],
+  ['the teacher may not delete (a tightening must show too)', "allow read, delete: if isTeacher();\n      allow update: if isTeacher()\n            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'note', 'song'])", "allow read: if isTeacher();\n      allow update: if isTeacher()\n            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'note', 'song'])"],
+  ['the teacher may not read (a tightening must show too)', "allow read, delete: if isTeacher();\n      allow update: if isTeacher()\n            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'note', 'song'])", "allow delete: if isTeacher();\n      allow update: if isTeacher()\n            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'note', 'song'])"],
+  ['"added" needs no song (2026-12-13)', "\n            && (request.resource.data.state != 'added' || 'song' in request.resource.data);", ';'],
+  ['the song shape loosened to anything (2026-12-13)', "request.resource.data.song.matches('^[a-z0-9]+( [a-z0-9]+)*$')", "request.resource.data.song.matches('.*')"],
+  ['the song cap raised to 800 (2026-12-13)', 'request.resource.data.song.size() <= 80', 'request.resource.data.song.size() <= 800'],
+  ['the teacher may not set "added" (a tightening must show too, 2026-12-13)', "request.resource.data.state in ['asked', 'adding', 'declined', 'added']", "request.resource.data.state in ['asked', 'adding', 'declined']"],
+  ['the teacher may not write a song (a tightening must show too, 2026-12-13)', "affectedKeys().hasOnly(['state', 'note', 'song'])", "affectedKeys().hasOnly(['state', 'note'])"],
 ];
 
 console.log(`== song-requests-rules-test: ${which} (student gate ${G}) on the emulator at 127.0.0.1:${PORT}`);

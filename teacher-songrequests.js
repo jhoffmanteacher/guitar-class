@@ -9,22 +9,28 @@
    with "N students asked", the link, and one row per request (when, student,
    period, the two answers, the reason, the title they typed, its state,
    Delete). The block's buttons set the state of every request in it:
-   "Adding it", "Not this one", "Back to Waiting", and "Note" (a short line the
-   student sees under the state). "Make the song" opens the Song builder's New
+   "Adding it", "Not this one", "Back to Waiting", "On the site…" (a picker
+   of every song on the Songs page and Save: the state becomes "On the site"
+   and the request carries `song`, that song's Songs-page key, so the student
+   is told and the name opens the song) and "Note" (a short line the student
+   sees under the state). "Make the song" opens the Song builder's New
    song page with the block's title filled in (teacher-quicksong.js; it
    writes nothing here). Filter: Waiting (blocks with a request still
    "asked") or All. "Copy for Terminal" copies one yt-dlp line per
    waiting video for Terminal (the section "Download commands" below).
 
-   WRITES. Field-level updates only (state, note), in one batch per click; the
-   rules let the teacher change nothing else. Delete removes one request,
+   WRITES. Field-level updates only (state, note, song), in one batch per
+   click; the rules let the teacher change nothing else. Every state but
+   "On the site" deletes `song` (FieldValue.delete()) from a request that has
+   one; "On the site" needs a song (the rules refuse it without). Delete removes one request,
    after a confirm; a deleted request of this week gives the student their
    turn back. While a write is out, the block's buttons are off. A read that
    started before a write finished is thrown away and read again, and an
    older read never replaces a newer one (teacherSrReadGen), so the screen
    never goes back to a state from before the click.
 
-   THE BADGE on the sidebar item counts requests still "asked" (at most 99+),
+   THE BADGE on the sidebar item counts requests still "asked" (at most 99+;
+   "On the site" is answered, not waiting: not counted, hidden by Waiting),
    at the Reports badge's moments: teacherRefreshReportsBadge() calls
    teacherRefreshSongRequestsBadge() (teacher-core.js), and this view repaints
    it from what it read.
@@ -40,7 +46,11 @@
 const TEACHER_SR_READ_MAX = 500;
 const TEACHER_SR_BADGE_MAX = 100;     // shown as "99+" at this many
 const TEACHER_SR_ID_RE = /^[A-Za-z0-9_-]{11}$/;
-const TEACHER_SR_STATES = {asked:'Waiting', adding:'Adding it', declined:'Not this one'};
+const TEACHER_SR_SONG_RE = /^[a-z0-9]+( [a-z0-9]+)*$/;   // a songsSongKey(); firestore.rules pins the same shape
+const TEACHER_SR_STATES = {asked:'Waiting', adding:'Adding it', declined:'Not this one', added:'On the site'};
+/* The states a block's plain buttons set (no song needed); "On the site" goes through the picker. */
+const TEACHER_SR_PLAIN = ['adding', 'declined', 'asked'];
+const TEACHER_SR_DEL = '\u0000delete';   // in a write's fields: this field is deleted (FieldValue.delete())
 /* A state the rules allow ('asked' for anything else: a doc of the wrong shape counts as waiting). */
 function teacherSrState(s){ return Object.prototype.hasOwnProperty.call(TEACHER_SR_STATES, s) ? s : 'asked'; }
 let teacherSrDocs = null;             // the last read: [{id, ...fields}]; null = not read yet
@@ -52,6 +62,9 @@ let teacherSrWritesOpen = 0;
 let teacherSrBusy = new Set();        // video ids (and doc ids) with a write out
 let teacherSrBadgeReq = 0;
 let teacherSrBound = false;
+let teacherSrPickKey = '';            // the block whose "On the site" picker is open ('' = none)
+let teacherSrPickVal = '';            // what the picker's box was last set to (a repaint keeps it)
+let teacherSrPickSongs = null;        // the picker's songs: [{key, label}] A-Z; null = still loading
 
 /* Requests → blocks by video id. Each block: the video id ('' when the doc's
    id has the wrong shape: such docs each get their own block), its requests
@@ -147,16 +160,78 @@ function teacherSrGroupHtml(g){
   const link = g.videoId ? 'https://www.youtube.com/watch?v=' + g.videoId : '';
   const name = g.title || (g.videoId ? 'YouTube video ' + g.videoId : 'A request with no valid video');
   const states = new Set(g.rows.map(r => teacherSrStateLabel(r.state)));
-  const stateLine = states.size === 1 ? [...states][0] : 'Mixed: ' + [...states].join(', ');
+  let stateLine = states.size === 1 ? [...states][0] : 'Mixed: ' + [...states].join(', ');
+  const linked = [...new Set(g.rows.filter(r => teacherSrState(r.state) === 'added' && r.song).map(r => teacherSrSongTitle(r.song)))];
+  if(linked.length) stateLine += ': ' + linked.join(', ');
   const busy = teacherSrBusy.has(g.key);
   const btn = (act, label) => `<button type="button" class="tg-seg-btn" data-tsr-act="${act}" data-tsr-key="${escAttr(g.key)}"${busy ? ' disabled' : ''}>${label}</button>`;
   return `<div class="tsr-group${g.waiting ? ' tsr-waiting' : ''}">`
     + `<div class="tsr-head"><div class="tsr-title">${link ? `<a href="${escAttr(link)}" target="_blank" rel="noopener noreferrer">${escHtml(name)}</a>` : escHtml(name)}`
     + ` <span class="tsr-count">${n === 1 ? '1 student asked' : `${n} students asked`}</span></div>`
     + `<div class="tsr-state">${escHtml(stateLine)}</div>`
-    + `<div class="tsr-actions">${btn('adding', 'Adding it')}${btn('declined', 'Not this one')}${btn('asked', 'Back to Waiting')}${btn('note', n === 1 ? 'Note to the student' : 'Note to the students')}${btn('quick', 'Make the song')}</div></div>`
+    + `<div class="tsr-actions">${btn('adding', 'Adding it')}${btn('pick', 'On the site…')}${btn('declined', 'Not this one')}${btn('asked', 'Back to Waiting')}${btn('note', n === 1 ? 'Note to the student' : 'Note to the students')}${btn('quick', 'Make the song')}</div></div>${teacherSrPickHtml(g)}`
     + `<div class="t-grid-wrap"><table><thead><tr><th>When</th><th class="nc">Student</th><th>Period</th><th>Lyrics OK?</th><th>Subject OK?</th><th>Why they still want it</th><th>Title they typed</th><th>State</th><th></th></tr></thead>`
     + `<tbody>${g.rows.map(teacherSrRowHtml).join('')}</tbody></table></div></div>`;
+}
+/* ── "On the site…": the song picker (2026-12-13) ──
+   A block's picker lists every song a student finds on the Songs page, A-Z by title, "Title – Artist". The console
+   has not loaded a student's own copies of the class settings (activityTitles, hiddenActivityIds, songLibraryIds in
+   app/*.js), so songsAllSongs() alone would miss a renamed card, show a hidden or archived one and mis-place a song
+   moved to Class activities. The list is therefore the Songs view's own (teacherSongsRows in teacher-songs.js, read
+   with this console's class settings) without the songs the Songs view marks Hidden, Archived or Deleted; when the
+   settings could not be read it falls back to songsAllSongs(). Both give the same `key`, songsSongKey(title): what
+   the student's page looks the song up by. A song with no Play Along card is listed too: the student's Open then
+   shows the Songs page with the song found. The key is written to the request as `song`. */
+async function teacherSrLoadSongs(){
+  let rows = [];
+  try{
+    if(typeof ensureAllModuleData === 'function') await ensureAllModuleData();
+    let cfg = (typeof teacherClassConfigLoaded !== 'undefined' && teacherClassConfigLoaded && teacherClassConfigReadOk) ? teacherClassConfig : null;
+    if(!cfg && typeof loadTeacherClassConfig === 'function'){ cfg = await loadTeacherClassConfig(); if(!teacherClassConfigReadOk) cfg = null; }
+    if(cfg && typeof teacherSongsRows === 'function'){
+      const hidden = cfg.hiddenActivities || {};
+      const songs = (window.CLASS_ACTIVITIES || []).filter(a => caIsLibraryCard(a, cfg.songLibrary || {}));
+      /* Not a card that is only a link on a Core song's row (coreTile: the Watchtower Strum Pattern): the Songs page has no row for it. */
+      rows = teacherSongsRows(cfg, songs).filter(r => !(r.a && r.a.coreTile) && !(r.lib && r.a && (hidden[r.a.id] === true || teacherActivityRetired(r.a.id, cfg))));
+    } else if(typeof songsAllSongs === 'function'){
+      songsTakeModuleSongs();
+      rows = songsAllSongs();
+    }
+  }catch(e){ rows = []; }
+  const seen = new Set(), out = [];
+  rows.forEach(r => {
+    const key = String(r && r.key || '');
+    if(!key || !TEACHER_SR_SONG_RE.test(key) || key.length > 80 || seen.has(key)) return;
+    seen.add(key);
+    const title = String(r.title || '').trim() || key;
+    out.push({key, title, label: r.artist ? `${title} – ${r.artist}` : title});
+  });
+  out.sort((a, b) => a.title.localeCompare(b.title, undefined, {sensitivity:'base'}) || a.label.localeCompare(b.label));
+  if(out.length) teacherSrPickSongs = out;
+  return out;
+}
+/* A song's title for the state line: its Songs-page title once the list is in, else the key itself. */
+function teacherSrSongTitle(key){
+  const s = (teacherSrPickSongs || []).find(x => x.key === key);
+  return s ? s.title : String(key);
+}
+/* The block's own title ("the song they asked for"), as a Songs-page key, picks the song when the list has it. */
+function teacherSrPickHtml(g){
+  if(teacherSrPickKey !== g.key) return '';
+  const busy = teacherSrBusy.has(g.key);
+  if(!teacherSrPickSongs) return `<div class="tsr-pick">Loading the song list…</div>`;
+  if(!teacherSrPickSongs.length) return `<div class="tsr-pick">The song list could not be loaded, so no song can be picked. Reload the console and try again. <button type="button" class="tg-seg-btn" data-tsr-act="pickcancel">Cancel</button></div>`;
+  const want = typeof songsSongKey === 'function' ? songsSongKey(g.title) : '';
+  const cur = (g.rows.find(r => teacherSrState(r.state) === 'added' && r.song) || {}).song || '';
+  const has = k => !!k && teacherSrPickSongs.some(x => x.key === k);
+  const pre = has(teacherSrPickVal) ? teacherSrPickVal : has(cur) ? cur : has(want) ? want : '';
+  const dis = busy ? ' disabled' : '';
+  return `<div class="tsr-pick"><label>Which song is it? <select data-tsr-pick-sel aria-label="Song on the Songs page"${dis}>`
+    + `<option value=""${pre ? '' : ' selected'}>Choose a song…</option>`
+    + teacherSrPickSongs.map(x => `<option value="${escAttr(x.key)}"${x.key === pre ? ' selected' : ''}>${escHtml(x.label)}</option>`).join('')
+    + `</select></label><button type="button" class="tg-seg-btn" data-tsr-act="savesong" data-tsr-key="${escAttr(g.key)}"${dis}>Save</button>`
+    + `<button type="button" class="tg-seg-btn" data-tsr-act="pickcancel"${dis}>Cancel</button>`
+    + `<span class="tsr-pick-hint">Save sets every request in this block to "On the site" and the students are told next time they sign in. Hidden and archived songs are not listed.</span></div>`;
 }
 /* ── Download commands (2026-11-15) ──
    "Copy for Terminal" puts one yt-dlp line per distinct video still
@@ -267,7 +342,11 @@ function teacherSrFailHtml(e){
 async function renderTeacherSongRequests(){
   const box = document.getElementById('t-grid-container');
   if(!box) return;
-  if(!teacherSrBound){ box.addEventListener('click', teacherSrClick); teacherSrBound = true; }
+  if(!teacherSrBound){
+    box.addEventListener('click', teacherSrClick);
+    box.addEventListener('change', e => { const sel = e.target.closest && e.target.closest('[data-tsr-pick-sel]'); if(sel) teacherSrPickVal = String(sel.value || ''); });
+    teacherSrBound = true;
+  }
   if(teacherSrDocs && teacherView === 'songrequests') teacherSrPaint();
   else box.innerHTML = '<div class="t-loading">Loading song requests…</div>';
   const gen = ++teacherSrReadGen, wgen = teacherSrWriteGen;
@@ -286,6 +365,11 @@ async function renderTeacherSongRequests(){
   if(wgen !== teacherSrWriteGen){ renderTeacherSongRequests(); return; }   // overlapped a write: its result may be older than the screen
   teacherSrDocs = docs;
   if(teacherView === 'songrequests') teacherSrPaint();
+  /* A request "On the site" names its song by title: read the song list once for that. */
+  if(!teacherSrPickSongs && docs.some(d => teacherSrState(d.state) === 'added' && d.song)){
+    await teacherSrLoadSongs();
+    if(gen === teacherSrReadGen && teacherView === 'songrequests') teacherSrPaint();
+  }
 }
 function teacherSrClick(e){
   if(teacherView !== 'songrequests') return;
@@ -300,7 +384,10 @@ function teacherSrClick(e){
   if(act === 'delete'){ teacherSrDelete(b.dataset.tsrId); return; }
   if(act === 'note'){ teacherSrSetNote(b.dataset.tsrKey); return; }
   if(act === 'quick'){ teacherSrQuick(b.dataset.tsrKey); return; }
-  if(Object.prototype.hasOwnProperty.call(TEACHER_SR_STATES, act)) teacherSrSetState(b.dataset.tsrKey, act);
+  if(act === 'pick'){ teacherSrPickOpen(b.dataset.tsrKey); return; }
+  if(act === 'pickcancel'){ teacherSrPickKey = ''; teacherSrPickVal = ''; teacherSrPaint(); return; }
+  if(act === 'savesong'){ teacherSrSaveSong(b.dataset.tsrKey); return; }
+  if(TEACHER_SR_PLAIN.includes(act)) teacherSrSetState(b.dataset.tsrKey, act);
 }
 /* "Make the song" on a block: the Song builder opens a New song page (teacher-quicksong.js) with the title the students
    typed most often (a request has no artist field). It writes nothing here; the title is a field to check, escaped
@@ -313,7 +400,9 @@ function teacherSrGroupOf(key){
   return teacherSrGroups(teacherSrDocs || []).find(g => g.key === key) || null;
 }
 /* One batch of field-level updates for a block's requests; `fields` is
-   {state} or {note}. The local copy changes only after the batch lands. */
+   {state}, {note}, {state, song} or {state, song: TEACHER_SR_DEL}. A song that is TEACHER_SR_DEL is deleted
+   (FieldValue.delete()) from the requests that have one and left alone on the rest. The local copy changes only
+   after the batch lands. */
 async function teacherSrWrite(key, rows, fields, done){
   if(!rows.length) return;
   teacherSrBusy.add(key); teacherSrWritesOpen++;
@@ -322,17 +411,24 @@ async function teacherSrWrite(key, rows, fields, done){
   try{
     await ensureDb();
     const batch = db.batch();
-    rows.forEach(r => batch.update(db.collection('songRequests').doc(String(r.id)), fields));
+    rows.forEach(r => {
+      const f = Object.assign({}, fields);
+      Object.keys(f).forEach(k => { if(f[k] === TEACHER_SR_DEL){ if(r[k] === undefined) delete f[k]; else f[k] = firebase.firestore.FieldValue.delete(); } });
+      batch.update(db.collection('songRequests').doc(String(r.id)), f);
+    });
     await batch.commit();
   }catch(e){ err = e || new Error('failed'); }
   teacherSrBusy.delete(key); teacherSrWritesOpen--; teacherSrWriteGen++;
   teacherSrCmdBox = '';   // the copied list may be out of date now
   if(!err){
     const ids = new Set(rows.map(r => String(r.id)));
-    (teacherSrDocs || []).forEach(d => { if(ids.has(String(d.id))) Object.assign(d, fields); });
+    (teacherSrDocs || []).forEach(d => {
+      if(!ids.has(String(d.id))) return;
+      Object.keys(fields).forEach(k => { if(fields[k] === TEACHER_SR_DEL) delete d[k]; else d[k] = fields[k]; });
+    });
     teacherSrNote = done;
   } else {
-    teacherSrNote = 'Nothing was saved: ' + (err.code === 'permission-denied' ? 'the rules refused it (are the song request rules published?)'
+    teacherSrNote = 'Nothing was saved: ' + (err.code === 'permission-denied' ? (fields.state === 'added' ? 'the rules refused it. "On the site" needs the newest firestore.rules pasted into the Firebase console (Firestore Database → Rules → Publish): paste the whole file, then try again.' : 'the rules refused it (are the song request rules published?)')
       : err.code === 'not-found' ? 'a request in this block was deleted meanwhile (the list is read again)'
       : 'a connection problem (' + String(err.code || err.message || err) + ')') + '.';
   }
@@ -342,9 +438,34 @@ async function teacherSrWrite(key, rows, fields, done){
 function teacherSrSetState(key, state){
   const g = teacherSrGroupOf(key);
   if(!g || teacherSrBusy.has(key)) return;
-  const rows = g.rows.filter(r => r.id && r.state !== state);
+  const rows = g.rows.filter(r => r.id && (r.state !== state || r.song !== undefined));   // a leftover song goes too
   if(!rows.length){ teacherSrNote = `Already "${teacherSrStateLabel(state)}".`; teacherSrPaint(); return; }
-  teacherSrWrite(key, rows, {state}, `${rows.length === 1 ? '1 request' : rows.length + ' requests'} set to "${teacherSrStateLabel(state)}".`);
+  teacherSrPickKey = '';
+  teacherSrWrite(key, rows, {state, song: TEACHER_SR_DEL}, `${rows.length === 1 ? '1 request' : rows.length + ' requests'} set to "${teacherSrStateLabel(state)}".`);
+}
+/* "On the site…": open the block's picker (the song list is read first), Save writes it. */
+async function teacherSrPickOpen(key){
+  const g = teacherSrGroupOf(key);
+  if(!g || teacherSrBusy.has(key)) return;
+  teacherSrPickKey = key; teacherSrPickVal = '';
+  teacherSrNote = '';
+  teacherSrPaint();
+  await teacherSrLoadSongs();
+  if(teacherSrPickKey !== key) return;
+  teacherSrPaint();
+  const sel = document.querySelector('#t-grid-container [data-tsr-pick-sel]');
+  if(sel){ try{ sel.focus(); }catch(e){} }
+}
+function teacherSrSaveSong(key){
+  const g = teacherSrGroupOf(key);
+  if(!g || teacherSrBusy.has(key)) return;
+  const sel = document.querySelector('#t-grid-container [data-tsr-pick-sel]');
+  const song = sel ? String(sel.value || '') : '';
+  if(!song || !TEACHER_SR_SONG_RE.test(song) || song.length > 80){ teacherSrNote = 'Choose a song first.'; teacherSrPaint(); return; }
+  const rows = g.rows.filter(r => r.id && (r.state !== 'added' || r.song !== song));
+  if(!rows.length){ teacherSrNote = `Already "On the site" as ${teacherSrSongTitle(song)}.`; teacherSrPickKey = ''; teacherSrPaint(); return; }
+  teacherSrPickKey = '';
+  teacherSrWrite(key, rows, {state: 'added', song}, `${rows.length === 1 ? '1 request' : rows.length + ' requests'} set to "On the site" as ${teacherSrSongTitle(song)}.`);
 }
 function teacherSrSetNote(key){
   const g = teacherSrGroupOf(key);

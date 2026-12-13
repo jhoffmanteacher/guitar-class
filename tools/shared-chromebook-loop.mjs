@@ -125,6 +125,8 @@
        fields), the console's own preferences (gc-teacher-*, teacherSideTree, gc-lq-limits, gc-lq-autoreveal, gc-lq-hidenames).
      Per STUDENT (must never reach the next student):
        keys named with the uid: practiceLog:<uid>, gc-lastModule:<uid>, gc-lastSet:<uid>, gc-srPicks:<uid>,
+       gc-srSeen:<uid> (2026-12-13: the song requests already told as "On the site", app/songrequests.js srSeenRead; one list per student, written only
+       by a page showing that student),
        caStepsToday:<uid> (legacy), micRecConsent:<uid> (coach-core.js: "keyed by uid so the next student on a
        shared Chromebook is asked for themselves"), pm:q:<uid>:<page>, pm:c|t|t5|b|w:<uid>, hif:v1:<uid>,
        gc-ladderStop:<uid> (2026-12-09: the stop each speed ladder was left on, app/cards.js THE LADDER REMEMBERS;
@@ -1546,6 +1548,7 @@ function seedDevice(world, dev, sc){
   ls['gc-lastModule:' + A] = '9';
   ls['gc-lastSet:' + A] = 'm9w2';
   ls['gc-srPicks:' + A] = JSON.stringify({ day: oDay(T0), ids: ['m9w2-s1'] });
+  ls['gc-srSeen:' + A] = JSON.stringify([A + '_2026-W46|let it be']);   // 2026-12-13: the song-request pop-up's "told already" list (app/songrequests.js)
   ls['micRecConsent:' + A] = 'yes';
   ls['caStepsToday:' + A] = JSON.stringify({ day: oDay(T0), done: { 'ca-18:2': true } });
   world.legacy = { A: { 'ca-18:2': true } };

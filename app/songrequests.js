@@ -21,11 +21,27 @@
    stored as a link, and nothing here fetches YouTube.
 
    STATES the student sees: asked → "Asked", adding → "Your teacher is adding
-   it", declined → "Not this one" (teacher-songrequests.js sets them).
+   it", declined → "Not this one", added → "On the site" (teacher-songrequests.js
+   sets them). "added" carries `song`, the Songs-page key of the song the
+   teacher linked (songsSongKey in app/explore.js: lowercase a-z0-9 and single
+   spaces; SR_SONG_RE, the same shape firestore.rules pins). In the list the
+   request's name then opens that song (srOpenSong).
+
+   THE POP-UP (2026-12-13): once per page load, after sign-in, a real student
+   (srCanSend(), not the teacher previewing, not paused) whose list holds an
+   "added" request they have not been told about gets one small dialog: "A song
+   you asked for is on the site", with Open it and Close (srAddedStart, started
+   from app/start.js after showApp). It waits while any overlay is open or the
+   activity gate is up (a two-second look, at most 5 minutes), never stacks on
+   another dialog, and marks each request it names as seen the moment it
+   appears (srSeen*, localStorage gc-srSeen:<uid>, via _uidKey: one list per
+   student, only "<request id>|<song key>" of requests still "added", the rest
+   dropped on the next read, so a song the teacher re-links is told again).
 
    ON A SHARED CHROMEBOOK: the list lives in memory only (srState), tagged with
-   the uid it was read for and drawn only for that uid; nothing goes to
-   localStorage or sessionStorage. Sign-out reloads the page.
+   the uid it was read for and drawn only for that uid. The one thing kept on
+   the device is the seen list above, under the student's own uid key (read and
+   written only while that student is signed in). Sign-out reloads the page.
 
    NOT OPEN YET: until the rules block is published, the list read is refused
    (permission-denied) and the box says requests are not open yet, with no
@@ -37,6 +53,9 @@ const SR_WHY_MAX = 200;
 const SR_TITLE_MAX = 80;
 const SR_HOSTS = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com'];
 const SR_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+const SR_SONG_MAX = 80;
+const SR_SONG_RE = /^[a-z0-9]+( [a-z0-9]+)*$/;   // a songsSongKey(); firestore.rules pins the same shape
+function srSongKey(r){ const k = r && typeof r.song === 'string' ? r.song : ''; return k && k.length <= SR_SONG_MAX && SR_SONG_RE.test(k) ? k : ''; }
 
 /* A pasted YouTube link → { id, url } (url = the one link this site stores),
    or null. Accepts youtube.com/watch?v=, youtu.be/, youtube.com/shorts/,
@@ -121,7 +140,7 @@ function srThisWeek(list){
   return w ? (list || []).find(r => r.week === w) || null : null;
 }
 function srStateLabel(state){
-  return t(state === 'adding' ? 'sr.stateAdding' : state === 'declined' ? 'sr.stateDeclined' : 'sr.stateAsked');
+  return t(state === 'adding' ? 'sr.stateAdding' : state === 'declined' ? 'sr.stateDeclined' : state === 'added' ? 'sr.stateAdded' : 'sr.stateAsked');
 }
 /* The student's own requests, newest week first, at most SR_LIST_SHOWN (in
    #sr-list-slot at the top of the Songs page,
@@ -133,8 +152,10 @@ function srListHtml(list){
   const rows = list.slice(0, SR_LIST_SHOWN).map(r => {
     const id = SR_ID_RE.test(String(r.videoId || '')) ? r.videoId : '';
     const name = r.title ? escHtml(r.title) : escHtml(t('sr.untitled'));
-    const link = id ? `<a href="${escAttr('https://www.youtube.com/watch?v=' + id)}" target="_blank" rel="noopener noreferrer">${name}</a>` : name;
-    const st = r.state === 'adding' || r.state === 'declined' ? r.state : 'asked';
+    const song = r.state === 'added' ? srSongKey(r) : '';
+    const link = song ? `<button type="button" class="sr-song-link" onclick="srOpenSong(${jsonAttrArg(song)})">${name}</button>`
+      : id ? `<a href="${escAttr('https://www.youtube.com/watch?v=' + id)}" target="_blank" rel="noopener noreferrer">${name}</a>` : name;
+    const st = r.state === 'adding' || r.state === 'declined' || r.state === 'added' ? r.state : 'asked';
     const note = r.note ? `<div class="sr-note">${escHtml(t('sr.note', { note: r.note }))}</div>` : '';
     return `<li class="sr-item"><span class="sr-item-name">${link}</span><span class="sr-state sr-state-${st}">${escHtml(srStateLabel(st))}</span>${note}</li>`;
   }).join('');
@@ -311,4 +332,152 @@ async function srSend(){
   document.querySelectorAll('#sr-overlay input[type="radio"]').forEach(el => { el.disabled = true; });
   clearTimeout(srCloseTimer);
   srCloseTimer = setTimeout(srClose, 2500);
+}
+
+/* ── Opening the song a request is now on the site as ──
+   The same click the Songs page row makes (songsLibraryHtml): a main card opens (a library card through
+   songsLibraryOpen, which counts the open; any other, a Core song's, through songsHubOpenCard). A song on the page
+   with no card: the Songs page with the Find box holding its title. A key the page does not know: the Songs page.
+   The module songs are read in first (ensureAllModuleData + songsTakeModuleSongs), as the Songs page does. */
+async function srOpenSong(key){
+  srAddedClose();
+  key = String(key == null ? '' : key);
+  let row = null;
+  try{
+    if(typeof ensureAllModuleData === 'function') await ensureAllModuleData();
+    songsTakeModuleSongs();
+    row = songsAllSongs().find(r => r.key === key) || null;
+  }catch(e){ row = null; }
+  if(!currentUser) return;
+  if(row && row.main){
+    if(caIsLibrarySong(row.main)) songsLibraryOpen(row.main.id); else songsHubOpenCard(row.main.id);
+    return;
+  }
+  if(row) songsFindSet(row.title);
+  goExploreHash('songs');
+  const inp = document.getElementById('sh-find-input');
+  if(inp && row) inp.value = songsFind;   // the page was already open: its box is outside the redrawn list
+}
+
+/* ── The pop-up: "A song you asked for is on the site" ── */
+const SR_SEEN_KEY = 'gc-srSeen';
+const SR_SEEN_MAX = 50;
+/* The ids this device has told THIS student about: "<request id>|<song key>". A signed-out page has no uid key. */
+function srSeenRead(){
+  if(!currentUser) return [];
+  try{
+    const v = JSON.parse(localStorage.getItem(_uidKey(SR_SEEN_KEY)));
+    return Array.isArray(v) ? v.filter(x => typeof x === 'string').slice(0, SR_SEEN_MAX) : [];
+  }catch(e){ return []; }
+}
+function srSeenWrite(list){
+  if(!currentUser) return;
+  try{
+    if(list.length) localStorage.setItem(_uidKey(SR_SEEN_KEY), JSON.stringify(list.slice(0, SR_SEEN_MAX)));
+    else localStorage.removeItem(_uidKey(SR_SEEN_KEY));
+  }catch(e){ /* storage blocked: told again next load */ }
+}
+/* The "added" requests of a list that have a valid song key: [{ id, song, title }] (title: what the student typed). */
+function srAddedOf(list){
+  const out = [];
+  (list || []).forEach(r => {
+    const song = r && r.state === 'added' ? srSongKey(r) : '';
+    if(song && r.id) out.push({ id: String(r.id), song, title: String(r.title || '') });
+  });
+  return out;
+}
+/* What a pop-up shows for these (added and not yet seen) requests: one entry per song, with the Songs-page title
+   when the song is found, else the title the student typed, else the list's untitled line. */
+function srAddedEntries(items){
+  let rows = [];
+  try{ songsTakeModuleSongs(); rows = songsAllSongs(); }catch(e){ rows = []; }
+  const seen = new Set(), out = [];
+  items.forEach(it => {
+    if(seen.has(it.song)) return;
+    seen.add(it.song);
+    const row = rows.find(r => r.key === it.song);
+    out.push({ song: it.song, title: (row && row.title) || it.title || t('sr.untitled') });
+  });
+  return out;
+}
+function srAddedHtml(entries){
+  const open = e => `<button type="button" class="panel-next-btn" onclick="srOpenSong(${jsonAttrArg(e.song)})" aria-label="${escAttr(t('sr.addedOpen') + ': ' + e.title)}">${escHtml(t('sr.addedOpen'))}</button>`;
+  const close = `<button type="button" class="sr-added-close" onclick="srAddedClose()">${escHtml(t('sr.addedClose'))}</button>`;
+  const body = entries.length === 1
+    ? `<p class="sr-added-body">${escHtml(t('sr.addedBody', { title: entries[0].title }))}</p><div class="issue-actions sr-added-actions">${open(entries[0])}${close}</div>`
+    : `<ul class="sr-added-list">${entries.map(e => `<li><span class="sr-added-body">${escHtml(t('sr.addedBody', { title: e.title }))}</span>${open(e)}</li>`).join('')}</ul><div class="issue-actions sr-added-actions">${close}</div>`;
+  return `<div class="daily5-head"><h3 id="sr-added-title" style="font:inherit;margin:0">${escHtml(t('sr.addedTitle'))}</h3></div>${body}`;
+}
+function srAddedEsc(e){ if(e.key === 'Escape') srAddedClose(); }
+function srAddedClose(){
+  const ov = document.getElementById('sr-added-overlay');
+  if(!ov) return;
+  ov.remove();
+  document.removeEventListener('keydown', srAddedEsc);
+  closeOverlay();
+}
+function srAddedShow(entries){
+  const ov = document.createElement('div');
+  ov.className = 'daily5-overlay';
+  ov.id = 'sr-added-overlay';
+  ov.innerHTML = `<div class="daily5-modal sr-modal" role="dialog" aria-modal="true" aria-labelledby="sr-added-title">${srAddedHtml(entries)}</div>`;
+  ov.addEventListener('click', e => { if(e.target === ov) srAddedClose(); });
+  document.body.appendChild(ov);
+  document.addEventListener('keydown', srAddedEsc);
+  openOverlay(ov, ov.querySelector('.panel-next-btn') || ov.querySelector('button'));
+}
+/* Something already on top of the page, or the page not up yet: another dialog (every one is a .daily5-overlay or
+   marks #app inert through openOverlay), the video overlay, the activity gate (it would send the student back from
+   Songs), or no app on screen. */
+function srAddedBlocked(){
+  const app = document.getElementById('app');
+  if(!app || app.style.display === 'none' || app.inert) return true;
+  if(document.querySelector('.daily5-overlay')) return true;
+  const vid = document.getElementById('video-overlay');
+  if(vid && !vid.hidden) return true;
+  return document.body.classList.contains('ca-gated');
+}
+let srAddedStarted = false;
+let srAddedTimer = null;
+/* One look per two seconds while something is in the way, at most SR_ADDED_TRIES times (5 minutes): then this load
+   does without. Each look reads the list as it is now (the Songs page may have read it again meanwhile). */
+const SR_ADDED_TRIES = 150;
+function srAddedTry(uid, tries){
+  srAddedTimer = null;
+  if(!srCanSend() || isGatePreviewer() || currentUser.uid !== uid) return;
+  const s = srMine();
+  if(s.status === 'idle' || s.status === 'loading'){   // the Songs page's own read is in flight: look again
+    if(tries < SR_ADDED_TRIES) srAddedTimer = setTimeout(() => srAddedTry(uid, tries + 1), 2000);
+    return;
+  }
+  if(s.status !== 'ready') return;
+  const added = srAddedOf(s.list);
+  const seenNow = srSeenRead();
+  const keyOf = it => it.id + '|' + it.song;
+  const pending = added.filter(it => !seenNow.includes(keyOf(it)));
+  const kept = seenNow.filter(k => added.some(it => keyOf(it) === k));
+  if(!pending.length){ if(kept.length !== seenNow.length) srSeenWrite(kept); return; }
+  if(srAddedBlocked()){
+    if(tries < SR_ADDED_TRIES) srAddedTimer = setTimeout(() => srAddedTry(uid, tries + 1), 2000);
+    return;
+  }
+  srSeenWrite(kept.concat(pending.map(keyOf)));   // told now, whichever button (or Escape) closes it
+  srAddedShow(srAddedEntries(pending));
+}
+/* Called once per sign-in from app/start.js, after showApp. Reads the student's requests (srLoad: the one query the
+   Songs page makes), and only when one is "added" and new loads the module songs for the titles. */
+async function srAddedStart(){
+  if(srAddedStarted) return;
+  srAddedStarted = true;
+  if(!srCanSend() || isGatePreviewer()) return;
+  const uid = currentUser.uid;
+  await srLoad();
+  if(!currentUser || currentUser.uid !== uid) return;
+  if(srMine().status !== 'ready'){ if(srMine().status === 'loading') srAddedTry(uid, 0); return; }
+  const seen = srSeenRead();
+  if(srAddedOf(srMine().list).some(it => !seen.includes(it.id + '|' + it.song))){
+    try{ if(typeof ensureAllModuleData === 'function') await ensureAllModuleData(); }catch(e){ /* titles fall back to what the student typed */ }
+  }
+  if(!currentUser || currentUser.uid !== uid) return;
+  srAddedTry(uid, 0);
 }

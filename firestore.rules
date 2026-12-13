@@ -841,7 +841,7 @@ service cloud.firestore {
 
        songRequests/{uid}_{week}  { uid, name, email, period, week, videoId,
                                     url, lyricsOk, topicOk, why, title,
-                                    createdAt, state [, note] }
+                                    createdAt, state [, note] [, song] }
        ONE REQUEST PER STUDENT PER WEEK (Jonathan, 2026-11-13). The doc id is
        the student's uid, "_" and the ISO week ('2026-W47', Monday first, the
        week practice minutes uses), and a student may only CREATE: a second
@@ -865,8 +865,12 @@ service cloud.firestore {
 
        A student reads only their own (the page queries where uid == theirs;
        one equality, no composite index). The teacher reads all, deletes, and
-       updates only `state` (asked, adding, declined) and `note` (a short
-       line to the student, up to 200). Nobody else updates.
+       updates only `state` (asked, adding, declined, added), `note` (a short
+       line to the student, up to 200) and `song` (2026-12-13: the Songs-page
+       key of the song a request is now on the site as, songsSongKey() in
+       app/explore.js: lowercase a-z and 0-9 with single spaces, up to 80;
+       state 'added' needs it, so the student's page can open that song).
+       Nobody else updates.
 
        HONEST LIMITS: one account makes at most one request per week, two at
        a week boundary (the week before or after is accepted for one day).
@@ -920,10 +924,14 @@ service cloud.firestore {
       allow read: if isSchool() && resource.data.uid == request.auth.uid;
       allow read, delete: if isTeacher();
       allow update: if isTeacher()
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'note'])
-            && request.resource.data.state in ['asked', 'adding', 'declined']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'note', 'song'])
+            && request.resource.data.state in ['asked', 'adding', 'declined', 'added']
             && (!('note' in request.resource.data)
-                || (request.resource.data.note is string && request.resource.data.note.size() <= 200));
+                || (request.resource.data.note is string && request.resource.data.note.size() <= 200))
+            && (!('song' in request.resource.data)
+                || (request.resource.data.song is string && request.resource.data.song.size() <= 80
+                    && request.resource.data.song.matches('^[a-z0-9]+( [a-z0-9]+)*$')))
+            && (request.resource.data.state != 'added' || 'song' in request.resource.data);
     }
 
     /* ── SONG FILES (2026-11-14; app/songfiles.js, teacher-songfiles.js) ──

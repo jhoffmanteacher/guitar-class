@@ -388,7 +388,12 @@ if(auth) auth.onAuthStateChanged(async user=>{
            two reads above, no read of its own (accessRefusedAtBoot in
            app/boot.js). */
         if(accessRefusedAtBoot(user)) showAccessScreen(user);
-        else if(accountPaused) showPausedScreen(user); else showApp(user);
+        else if(accountPaused) showPausedScreen(user);
+        else {
+          showApp(user);
+          /* "A song you asked for is on the site": once per page load, a student only (app/songrequests.js). Not waited for. */
+          if(typeof srAddedStart === 'function') srAddedStart().catch(() => {});
+        }
         /* The read above failed: keep trying it while the student changes nothing (app/save.js). Only a student
            whose app is on screen: the access and paused screens have nothing to load into. */
         if(progressLoadFailed && appIsOnScreen()) progressLoadRetryStart();

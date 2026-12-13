@@ -137,7 +137,7 @@ const SCHOOL_GATE_USES = 25;   // 6 class-wide reads + 11 student writes (progre
    limit like a student); its create and update stay as at 3e90b46, so a guest never raises it. 2026-12-12 (Paste H, round 3, before it was
    pasted): that read becomes "isSchool() || (isGuest() && songFilesThisMonth(month))": a guest reads only the
    server's month, so a wrong device date is refused and the loader stops it ('clock') like a student. */
-const RULES_FILE_SHA256 = '4db9fc8bec8a84be25501ced556f2248a4870c8069c7f3259d296e6d603ab0c3';
+const RULES_FILE_SHA256 = 'cfc2a04d6790da18cb4da8e398c32b010b6d7bf14c88f644fc4dc70850099166';
 const TEACHER_GATE_BODY = "return request.auth != null && request.auth.token.email == 'jhoffman@seq.org' && request.auth.token.email_verified == true && request.auth.token.firebase.sign_in_provider != 'anonymous';";
 const SIGNED_IN_BODY = "return request.auth != null;";
 const SCHOOL_GATE_BODY = "return request.auth != null && ((request.auth.token.get('email_verified', false) == true && request.auth.token.get('email', '').lower().matches('^[^@]+@seq[.]org$') && request.auth.token.firebase.sign_in_provider != 'anonymous') || (exists(/databases/$(database)/documents/config/access) && get(/databases/$(database)/documents/config/access).data.get('allow', {}).get(request.auth.uid, false) == true));";
@@ -548,8 +548,10 @@ function checkSiteErrors() {
    shared Chromebook). Its count of cases is pinned so deleting one to get
    green fails here. The emulator half is tools/song-requests-rules-test.mjs
    (it needs Java; GitHub runs it after every push, .github/workflows/rules.yml).
+   2026-12-13 "On the site": +47 cases (143 → 190): the new state and its song, the student's row and pop-up, the
+   console's picker and writes (see the sim's header).
    ════════════════════════════════════════════════════════════════════ */
-const SONG_REQUESTS_SIM_PIN = 143;
+const SONG_REQUESTS_SIM_PIN = 190;
 function checkSongRequests() {
   head('1dr. Song requests: the link parser, the form, the escaping and the rules caps are run');
   const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'song-requests-sim.mjs')], { encoding: 'utf8', timeout: 120000 });

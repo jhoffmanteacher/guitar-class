@@ -1812,6 +1812,12 @@
     'sr.stateAdding':        { en: 'Your teacher is adding it', es: 'Tu maestro la va a agregar' },
     'sr.stateDeclined':      { en: 'Not this one', es: 'Esta no' },
     'sr.note':               { en: 'Your teacher says: {note}', es: 'Tu maestro dice: {note}' },
+    'sr.stateAdded':         { en: 'On the site', es: 'Ya está en el sitio' },
+    // The pop-up after sign-in when a song asked for is on the Songs page ({title}: the song's title).
+    'sr.addedTitle':         { en: 'A song you asked for is on the site', es: 'Una canción que pediste ya está en el sitio' },
+    'sr.addedBody':          { en: '{title} is on the Songs page now.', es: '{title} ya está en la página de canciones.' },
+    'sr.addedOpen':          { en: 'Open it', es: 'Abrirla' },
+    'sr.addedClose':         { en: 'Close', es: 'Cerrar' },
 
     // ── 🔁 Keep practicing panel ──
     'kp.loading':            { en: 'Loading…', es: 'Cargando…' },

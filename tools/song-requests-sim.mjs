@@ -9,7 +9,10 @@
    console view), with the site's own escHtml / escAttr lines from app/boot.js, the real i18n.js, and the week
    maths of practice-minutes.js (its `calc` functions, cut out by their own lines), in a vm with a stub page.
 
-   What it proves (each case prints ✓ or ✗):
+   What it proves (each case prints ✓ or ✗; the last block, "added", is "On the site" of 2026-12-13: the song's shape and
+   cap equal in the page, the console and the rules; the list row that opens the song; the pop-up once per page load
+   (only a student, the seen list per uid and pruned, never over a dialog or the gate, title fallbacks, EN and ES words,
+   escaping); the console's picker, Save, the other buttons deleting `song`, a refused Save naming the rules paste):
      links    srParseYouTube on a table of pasted links: every form a student copies from YouTube is
               accepted and gives the right 11-character id and the one stored link; javascript:, data:, ftp:,
               look-alike hosts (youtube.com.evil.example, notyoutube.com, youtube.co, an @ trick, a backslash,
@@ -54,11 +57,12 @@ const calcFrom = PMSRC.indexOf('  var calc = {};'), calcTo = PMSRC.indexOf('\n',
 if(!/escHtml/.test(escSrc) || calcFrom < 0 || calcTo < calcFrom) { console.log('song-requests-sim: could not find escHtml/escAttr in app/boot.js or calc in practice-minutes.js'); process.exit(1); }
 const calcSrc = `var PM = (function(){ ${PMSRC.slice(calcFrom, calcTo)}\n return { calc: calc }; })();`;
 const els = {};
+const LS = {};   // the stub page's localStorage
 const box = {
-  console: { log() {}, warn() {}, error() {} }, URL, Object, setTimeout: () => 0, clearTimeout() {},
-  localStorage: { getItem: () => null, setItem() {} }, CustomEvent: function(){}, dispatchEvent() {},
+  console: { log() {}, warn() {}, error() {} }, URL, Object, setTimeout: (f, ms) => { (box.__timers = box.__timers || []).push([f, ms]); return 0; }, clearTimeout() {},
+  localStorage: { getItem: k => (k in LS ? LS[k] : null), setItem(k, v) { LS[k] = String(v); }, removeItem(k) { delete LS[k]; } }, CustomEvent: function(){}, dispatchEvent() {},
   document: { documentElement: {}, querySelectorAll: () => [], querySelector: () => null, getElementById: id => els[id] || null,
-    addEventListener() {}, removeEventListener() {}, contains: () => true, body: { appendChild() {} }, createElement: () => ({ addEventListener() {} }) },
+    addEventListener() {}, removeEventListener() {}, contains: () => true, body: { appendChild() {}, classList: { contains: () => false } }, createElement: () => ({ addEventListener() {} }) },
   firebaseReady: true, currentUser: null, IS_TEACHER_MODE: false, teacherView: 'songrequests', studentPeriod: '4', periodOverride: '',
   isDevBypassUser: () => !!(box.currentUser && box.currentUser.uid === 'dev-user'),
   isLookOnlyUser: () => !!(box.currentUser && box.currentUser.uid === 'dev-user'),
@@ -72,6 +76,8 @@ const run = (code, file) => vm.runInContext(code, box, file ? { filename: file }
 try {
   run(read('i18n.js'), 'i18n.js');
   run(escSrc + '\nvar currentUser = null, db = null; async function ensureDb(){ return db; }');
+  /* From other parts (boot.js, lesson.js, shell.js, explore.js): the same lines, so the code under test finds them. */
+  run("function _uidKey(base){ return (currentUser && currentUser.uid) ? base+':'+currentUser.uid : base; }\nconst jsonAttrArg = s => escAttr(JSON.stringify(String(s)));\nfunction isGatePreviewer(){ return isLookOnlyUser() || !!(currentUser && currentUser.email === 'teacher@example.test'); }");
   run(calcSrc, 'practice-minutes.js (calc)');
   run(read('app/songrequests.js'), 'app/songrequests.js');
   run(read('teacher-songrequests.js'), 'teacher-songrequests.js');
@@ -422,6 +428,203 @@ run('setLang("en")');
   run('srPaint()');
   ok(els['sr-slot'].innerHTML.includes('srOpen') && els['sr-slot'].innerHTML.includes('Made-up Old Song'), 'one plain slot (no bar): the line, the button and the list together, as before');
   for (const k of Object.keys(els)) delete els[k];
+}
+
+/* ══ added: "On the site" (2026-12-13). A request the teacher answers with a song: the console's picker and its
+   writes, the student's list row, the pop-up once per page load, the seen list per student. ══ */
+{
+  /* the rules and the code agree on the song's shape */
+  const rules = read('firestore.rules');
+  const blk = (rules.match(/match \/songRequests\/\{requestId\} \{[\s\S]*?\n    \}/) || [''])[0];
+  const reSrc = run('SR_SONG_RE.source');
+  ok(blk.includes(`matches('${reSrc}')`) && run('TEACHER_SR_SONG_RE.source') === reSrc && blk.includes(`song.size() <= ${run('SR_SONG_MAX')}`) && run('SR_SONG_MAX') === 80,
+    `added: the song's shape ${reSrc} and cap 80 are the same in the page, the console and the rules`);
+  ok(blk.includes("state in ['asked', 'adding', 'declined', 'added']") && blk.includes("hasOnly(['state', 'note', 'song'])") && blk.includes("state != 'added' || 'song' in request.resource.data"),
+    "added: the rules let the teacher set 'added', change only state, note and song, and need a song for 'added'");
+  ok(run('TEACHER_SR_STATES.added') === 'On the site' && JSON.stringify(run('TEACHER_SR_PLAIN')) === '["adding","declined","asked"]', "added: the console's state label is \"On the site\"; the plain buttons never set it");
+  ok(run('t("sr.stateAdded")') === 'On the site' && run('setLang("es"); t("sr.stateAdded")') === 'Ya está en el sitio', 'added: the list state reads "On the site" / "Ya está en el sitio"');
+  run('setLang("en")');
+
+  /* the student's list: the name opens the song */
+  const GOOD = 'let it be';
+  const mk = (n, extra) => Object.assign({ id: `fake-uid-1_2026-W${40 + n}`, uid: 'fake-uid-1', week: `2026-W${40 + n}`, videoId: ID, title: 'Made-up ' + n, state: 'added', song: GOOD }, extra);
+  run(`__setUser({ uid: 'fake-uid-1', displayName: 'Test Student', email: 's1@x.test' });`);
+  const h1 = run(`srListHtml(${JSON.stringify([mk(1)])})`);
+  ok(/<button type="button" class="sr-song-link" onclick="srOpenSong\(&quot;let it be&quot;\)">Made-up 1<\/button>/.test(h1) && !/href=/.test(h1) && h1.includes('sr-state-added') && h1.includes('>On the site<'),
+    "added: the list row's name is a button that opens the song (no YouTube link), the state reads \"On the site\"");
+  const bad = [mk(2, { song: EVIL }), mk(3, { song: 'Let It Be' }), mk(4, { song: 'a'.repeat(81) }), mk(5, { song: 5 }), mk(6, { state: 'asked' })];
+  const hb = run(`srListHtml(${JSON.stringify(bad)})`);
+  ok(!RAW.test(hb) && !/srOpenSong/.test(hb) && (hb.match(/href="[^"]*"/g) || []).length === 5, "added: a song that is not a key (markup, a capital, 81 characters, a number) or a request not 'added' gets no button: the YouTube link as before (5 of 5)");
+  run('setLang("es")');
+  ok(run(`srListHtml(${JSON.stringify([mk(1)])})`).includes('>Ya está en el sitio<'), 'added: the Spanish list row reads "Ya está en el sitio"');
+  run('setLang("en")');
+
+  /* the pop-up */
+  const entry = (n, extra) => mk(n, extra);
+  const SONGS = [{ key: 'let it be', title: 'Let It Be' }, { key: 'wonderwall', title: 'Wonderwall' }];
+  /* songsAllSongs / songsSongKey stand in for app/explore.js (a lookup by key; the key of an ASCII title). */
+  run(`function songsTakeModuleSongs(){}  function songsAllSongs(){ return ${JSON.stringify(SONGS)}; }  function songsSongKey(x){ return String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }`);
+  run('var __shown = []; srAddedShow = function(e){ __shown.push(e); }');
+  els.app = { style: { display: 'block' }, inert: false };
+  const seenKey = u => 'gc-srSeen:' + u;
+  const seenList = u => { try { return JSON.parse(LS[seenKey(u)]); } catch (e) { return null; } };
+  const tryShow = (uid, list, tag) => {
+    run(`__setUser({ uid: ${JSON.stringify(uid)}, displayName: 'T', email: '${uid}@x.test' }); srState = { uid: ${JSON.stringify(uid)}, status: 'ready', list: ${JSON.stringify(list)} }; __shown.length = 0; srAddedTry(${JSON.stringify(uid)}, 0);`);
+    return run('__shown.slice()');
+  };
+  for (const k of Object.keys(LS)) delete LS[k];
+  let shown = tryShow('fake-uid-1', [entry(1), entry(2, { song: 'wonderwall' }), entry(3, { state: 'asked', song: undefined })]);
+  ok(shown.length === 1 && shown[0].length === 2 && shown[0][0].song === 'let it be' && shown[0][0].title === 'Let It Be' && shown[0][1].title === 'Wonderwall',
+    `added pop-up: 2 added requests of 3 → one pop-up, 2 songs, with the Songs-page titles (${JSON.stringify(shown)})`);
+  ok((seenList('fake-uid-1') || []).join() === 'fake-uid-1_2026-W41|let it be,fake-uid-1_2026-W42|wonderwall', `added pop-up: both marked seen the moment it showed, under the student's own key (${LS[seenKey('fake-uid-1')]})`);
+  shown = tryShow('fake-uid-1', [entry(1), entry(2, { song: 'wonderwall' })]);
+  ok(shown.length === 0, 'added pop-up: the same two again (a second look in the same load, or the next load) show nothing');
+  shown = tryShow('fake-uid-1', [entry(1), entry(2, { song: 'wonderwall' }), entry(8, { song: 'wonderwall', title: '' })]);
+  ok(shown.length === 1 && shown[0].length === 1 && shown[0][0].song === 'wonderwall', 'added pop-up: a new added request for a song shows alone');
+  ok((seenList('fake-uid-1') || []).length === 3, 'added pop-up: three seen now');
+  shown = tryShow('fake-uid-1', [entry(1, { song: 'wonderwall' })]);
+  ok(shown.length === 1 && shown[0][0].song === 'wonderwall', 'added pop-up: the same request re-linked to another song is told again');
+  LS[seenKey('fake-uid-1')] = JSON.stringify(['fake-uid-1_2026-W41|wonderwall', 'fake-uid-1_2026-W30|gone', 'fake-uid-1_2026-W31|let it be']);
+  shown = tryShow('fake-uid-1', [entry(1, { song: 'wonderwall' }), entry(3, { state: 'declined', song: undefined })]);
+  ok((seenList('fake-uid-1') || []).join() === 'fake-uid-1_2026-W41|wonderwall' && shown.length === 0, 'added pop-up: nothing new → nothing shown, and ids no longer in the list (or no longer added) are dropped from the stored list');
+  shown = tryShow('fake-uid-1', []);
+  ok(!(seenKey('fake-uid-1') in LS), 'added pop-up: no added request left → the stored key is removed');
+  /* a second student on the same Chromebook */
+  shown = tryShow('fake-uid-2', [entry(1, { uid: 'fake-uid-2', id: 'fake-uid-2_2026-W41' })]);
+  ok(shown.length === 1 && (seenList('fake-uid-2') || []).join() === 'fake-uid-2_2026-W41|let it be', 'added pop-up: another student on this device is told for their own request');
+  shown = tryShow('fake-uid-1', [entry(1)]);
+  ok(shown.length === 1 && Object.keys(LS).join() === `${seenKey('fake-uid-2')},${seenKey('fake-uid-1')}`, 'added pop-up: the first student is still told (the second student\'s list never counted for them); one key per student, nothing else stored');
+  /* typed title, then the untitled line, for a song the page does not know */
+  for (const k of Object.keys(LS)) delete LS[k];
+  shown = tryShow('fake-uid-1', [entry(1, { song: 'no such song', title: 'Typed Title' }), entry(2, { song: 'other missing', title: '' })]);
+  ok(shown.length === 1 && shown[0].map(e => e.title).join('|') === 'Typed Title|YouTube video', `added pop-up: an unknown song shows the title the student typed, then the list's untitled line (${shown[0] && shown[0].map(e => e.title).join('|')})`);
+  /* two requests for one song: one line */
+  for (const k of Object.keys(LS)) delete LS[k];
+  shown = tryShow('fake-uid-1', [entry(1), entry(2)]);
+  ok(shown.length === 1 && shown[0].length === 1 && (seenList('fake-uid-1') || []).length === 2, 'added pop-up: two requests for the same song are one line, both marked seen');
+  /* not over another dialog, not behind the gate, not before the app is up */
+  for (const k of Object.keys(LS)) delete LS[k];
+  const cases = [
+    ['another dialog is open', () => { els.app.inert = true; }, () => { els.app.inert = false; }],
+    ['the app is not on screen', () => { els.app.style.display = 'none'; }, () => { els.app.style.display = 'block'; }],
+    ['the activity gate is up', () => { box.document.body.classList.contains = () => true; }, () => { box.document.body.classList.contains = () => false; }],
+  ];
+  for (const [label, on, off] of cases) {
+    on(); run('__timers = []');
+    shown = tryShow('fake-uid-1', [entry(1)]);
+    const waited = run('__timers.length') === 1 && run('__timers[0][1]') === 2000;
+    ok(shown.length === 0 && waited && !(seenKey('fake-uid-1') in LS), `added pop-up: not shown while ${label}; looks again in 2 s; nothing marked seen`);
+    off();
+  }
+  run('__timers = []');
+  shown = tryShow('fake-uid-1', [entry(1)]);
+  ok(shown.length === 1, 'added pop-up: shown once the way is clear');
+  /* who gets it */
+  const startCalls = async (u) => {
+    run(`__setUser(${JSON.stringify(u)}); srAddedStarted = false; srState = { uid: '', status: 'idle', list: [] }; var __loads = 0; srLoad = async function(){ __loads++; }; true`);
+    await run('srAddedStart()');
+    return run('__loads');
+  };
+  ok(await startCalls({ uid: 'dev-user', displayName: 'Dev', email: '' }) === 0, 'added pop-up: the dev bypass is never asked');
+  ok(await startCalls({ uid: 'fake-teacher', displayName: 'T', email: 'teacher@example.test' }) === 0, 'added pop-up: the teacher previewing the student site is never asked');
+  run('IS_TEACHER_MODE = true');
+  ok(await startCalls({ uid: 'fake-uid-1', displayName: 'T', email: 't@x.test' }) === 0, 'added pop-up: the console is never asked');
+  run('IS_TEACHER_MODE = false');
+  ok(await startCalls({ uid: 'fake-uid-1', displayName: 'T', email: 't@x.test' }) === 1, 'added pop-up: a student is asked: one list read');
+  ok(await run('(async () => { await srAddedStart(); return __loads; })()') === 1, 'added pop-up: only once per page load (a second start reads nothing)');
+  /* the dialog's words, English and Spanish, no exclamation point, every value escaped */
+  const html = (lang, entries) => run(`setLang(${JSON.stringify(lang)}); srAddedHtml(${JSON.stringify(entries)})`);
+  const one = html('en', [{ song: 'let it be', title: 'Let It Be' }]);
+  ok(one.includes('A song you asked for is on the site') && one.includes('Let It Be is on the Songs page now.') && one.includes('>Open it<') && one.includes('>Close<') && !/!/.test(one.replace(/&[a-z]+;|<[^>]*>/g, '')),
+    'added pop-up (English): title, "{title} is on the Songs page now.", Open it, Close, no exclamation point');
+  const es = html('es', [{ song: 'let it be', title: 'Let It Be' }]);
+  ok(es.includes('Una canción que pediste ya está en el sitio') && es.includes('Let It Be ya está en la página de canciones.') && es.includes('>Abrirla<') && es.includes('>Cerrar<') && !/!/.test(es.replace(/&[a-z]+;|<[^>]*>/g, '')),
+    'added pop-up (Spanish): title, "{title} ya está en la página de canciones.", Abrirla, Cerrar, no exclamation point');
+  run('setLang("en")');
+  const evil = html('en', [{ song: 'let it be', title: EVIL }, { song: 'wonderwall', title: 'Wonderwall' }]);
+  ok(!RAW.test(evil) && evil.includes(run(`escHtml(${JSON.stringify(EVIL)})`)) && (evil.match(/srOpenSong\(&quot;[a-z ]+&quot;\)/g) || []).length === 2 && (evil.match(/ on[a-z]+="/g) || []).length === 3,
+    'added pop-up: a typed title is escaped; two songs, two Open buttons with their key as a JSON argument, one Close; no other handler');
+
+  /* the console: block, filters, picker */
+  const at = s => ({ seconds: s, nanoseconds: 0 });
+  const cdocs = [
+    { id: 'fake-uid-1_2026-W46', uid: 'fake-uid-1', email: 's1@x.test', period: '4', week: '2026-W46', videoId: ID, lyricsOk: true, topicOk: true, why: '', title: 'Let It Be', state: 'added', song: 'let it be', createdAt: at(1763000001) },
+    { id: 'fake-uid-2_2026-W46', uid: 'fake-uid-2', email: 's2@x.test', period: '7', week: '2026-W46', videoId: ID, lyricsOk: true, topicOk: true, why: '', title: 'Let It Be', state: 'added', song: 'let it be', createdAt: at(1763000002) },
+    { id: 'fake-uid-3_2026-W46', uid: 'fake-uid-3', email: 's3@x.test', period: '4', week: '2026-W46', videoId: 'aaaaaaaaaaa', lyricsOk: true, topicOk: true, why: '', title: 'Wonderwall', state: 'asked', createdAt: at(1763000003) },
+  ];
+  run(`teacherSrPickSongs = ${JSON.stringify([{ key: 'let it be', title: 'Let It Be', label: 'Let It Be – The Test Band' }, { key: 'wonderwall', title: 'Wonderwall', label: 'Wonderwall' }])}; teacherSrPickKey = ''; teacherSrFilter = 'waiting';`);
+  const w = run(`teacherSrHtml(${JSON.stringify(cdocs)})`);
+  ok(w.includes('Waiting (1)') && w.includes('All (3)') && !w.includes('Let It Be') && w.includes('Wonderwall'), 'added console: "On the site" is not waiting: Waiting (1), the Waiting filter hides that block');
+  run('teacherSrFilter = "all";');
+  const a = run(`teacherSrHtml(${JSON.stringify(cdocs)})`);
+  ok(a.includes('On the site: Let It Be') && a.includes('data-tsr-act="pick"') && a.includes('On the site…') && !/ on[a-z]+="/i.test(a.replace(/ data-[a-z-]+="[^"]*"/g, '')),
+    'added console: the block says "On the site: <title>", every block has an "On the site…" button, no inline handler');
+  ok(run(`teacherSrState('added')`) === 'added' && run(`teacherSrStateLabel('added')`) === 'On the site', 'added console: teacherSrState keeps "added"');
+  run(`teacherSrPickKey = ${JSON.stringify(run(`teacherSrGroups(${JSON.stringify(cdocs)})`).find(g => g.title === 'Wonderwall').key)};`);
+  const p = run(`teacherSrHtml(${JSON.stringify(cdocs)})`);
+  ok(/<select data-tsr-pick-sel[^>]*>/.test(p) && p.includes('<option value="let it be">Let It Be – The Test Band</option>') && p.includes('<option value="wonderwall" selected>Wonderwall</option>') && p.includes('data-tsr-act="savesong"') && p.includes('Choose a song…'),
+    "added console: the picker lists the songs \"Title – Artist\", pre-selects the song whose key is the block's title, has Save");
+  run(`teacherSrPickKey = ${JSON.stringify(run(`teacherSrGroups(${JSON.stringify(cdocs)})`).find(g => g.title === 'Wonderwall').key)}; teacherSrPickSongs = [{ key: 'let it be', title: ${JSON.stringify(EVIL)}, label: ${JSON.stringify(EVIL + ' – ' + EVIL)} }];`);
+  const pe = run(`teacherSrHtml(${JSON.stringify(cdocs)})`);
+  ok(!RAW.test(pe) && pe.includes(run(`escHtml(${JSON.stringify(EVIL + ' – ' + EVIL)})`)), 'added console: a hostile song title is escaped in the picker');
+  /* writes */
+  const ops = [];
+  const mkDb = (mode) => ({ collection: n => ({ doc: id => ({ path: n + '/' + id }) }), batch: () => { const mine = []; return { update: (ref, f) => mine.push([ref.path, f]), commit: async () => { if (mode) { const e = new Error('x'); e.code = mode; throw e; } ops.push(...mine); } }; } });
+  box.__db = mkDb(''); run('db = __db;');
+  box.firebase.firestore.FieldValue.delete = () => '<delete>';
+  const wdocs = JSON.parse(JSON.stringify(cdocs));
+  run(`teacherSrDocs = ${JSON.stringify(wdocs)}; teacherView = 'other'; teacherSrWritesOpen = 0; teacherSrBusy = new Set(); teacherSrPickSongs = ${JSON.stringify(SONGS.map(x => ({ key: x.key, title: x.title, label: x.title })))};`);
+  const gkey = ttl => run(`teacherSrGroups(teacherSrDocs).find(g => g.title === ${JSON.stringify(ttl)}).key`);
+  const sel = v => { els['t-grid-container'] = { querySelector: () => null, addEventListener() {}, innerHTML: '' }; box.document.querySelector = q => (/data-tsr-pick-sel/.test(q) ? { value: v } : null); };
+  /* Save "On the site" on the Wonderwall block (1 request, asked) */
+  sel('wonderwall');
+  run(`teacherSrSaveSong(${JSON.stringify(gkey('Wonderwall'))})`);
+  await new Promise(r => setImmediate(r));
+  ok(ops.length === 1 && ops[0][0] === 'songRequests/fake-uid-3_2026-W46' && JSON.stringify(ops[0][1]) === '{"state":"added","song":"wonderwall"}', `added console: Save writes {state:'added', song} on the block's request (${JSON.stringify(ops)})`);
+  ok(run('teacherSrDocs.find(d => d.id === "fake-uid-3_2026-W46").state') === 'added' && run('teacherSrDocs.find(d => d.id === "fake-uid-3_2026-W46").song') === 'wonderwall' && /set to "On the site" as Wonderwall/.test(run('teacherSrNote')), `added console: after the write the screen's copy and the note agree ("${run('teacherSrNote')}")`);
+  /* Save on a two-request block already added with that song: nothing to write; another song: both change */
+  ops.length = 0; sel('let it be');
+  run(`teacherSrSaveSong(${JSON.stringify(gkey('Let It Be'))})`);
+  await new Promise(r => setImmediate(r));
+  ok(ops.length === 0 && /^Already "On the site" as Let It Be/.test(run('teacherSrNote')), 'added console: Save with the song they already have writes nothing');
+  sel('wonderwall');
+  run(`teacherSrSaveSong(${JSON.stringify(gkey('Let It Be'))})`);
+  await new Promise(r => setImmediate(r));
+  ok(ops.length === 2 && ops.every(o => o[1].state === 'added' && o[1].song === 'wonderwall'), 'added console: Save with another song sets it on every request of the block in one batch (2 of 2)');
+  /* Save with nothing chosen */
+  ops.length = 0; sel('');
+  run(`teacherSrSaveSong(${JSON.stringify(gkey('Let It Be'))})`);
+  ok(ops.length === 0 && run('teacherSrNote') === 'Choose a song first.', 'added console: Save with "Choose a song…" writes nothing and says so');
+  /* the other buttons delete the song (only where there is one) */
+  run(`teacherSrSetState(${JSON.stringify(gkey('Let It Be'))}, 'asked')`);
+  await new Promise(r => setImmediate(r));
+  ok(ops.length === 2 && ops.every(o => o[1].state === 'asked' && o[1].song === '<delete>') && run('teacherSrDocs.filter(d => d.song !== undefined).length') === 1, 'added console: "Back to Waiting" sets the state and deletes `song` on both requests; the screen copy has no song (only Wonderwall\'s left: 1)');
+  ops.length = 0;
+  run(`teacherSrSetState(${JSON.stringify(gkey('Wonderwall'))}, 'declined')`);
+  await new Promise(r => setImmediate(r));
+  ok(ops.length === 1 && ops[0][1].state === 'declined' && ops[0][1].song === '<delete>', '"Not this one" on an added request deletes its song too');
+  ops.length = 0;
+  run(`teacherSrSetState(${JSON.stringify(gkey('Wonderwall'))}, 'adding')`);
+  await new Promise(r => setImmediate(r));
+  ok(ops.length === 1 && JSON.stringify(ops[0][1]) === '{"state":"adding"}', '"Adding it" on a request with no song writes the state alone (no delete of a field that is not there)');
+  /* a refused write */
+  const addedBefore = run('teacherSrDocs.filter(d => d.state === "added").length');
+  ops.length = 0; box.__db = mkDb('permission-denied'); run('db = __db;'); sel('wonderwall');
+  run(`teacherSrSaveSong(${JSON.stringify(gkey('Let It Be'))})`);
+  await new Promise(r => setImmediate(r));
+  ok(ops.length === 0 && /^Nothing was saved: the rules refused it\. "On the site" needs the newest firestore\.rules pasted into the Firebase console/.test(run('teacherSrNote')), `added console: a refused Save says the rules paste is needed ("${run('teacherSrNote').slice(0, 110)}…")`);
+  ok(run('teacherSrDocs.filter(d => d.state === "added").length') === addedBefore && addedBefore === 0, 'added console: a refused Save changes nothing on screen (0 added before, 0 after)');
+  /* the plain click path never sets 'added' without a song */
+  run('teacherView = "songrequests"');
+  els['t-grid-container'] = { querySelector: () => null, addEventListener() {}, innerHTML: '' };
+  box.__db = mkDb(''); run('db = __db;');
+  run(`teacherSrClick({ target: { closest: q => (q === '[data-tsr-act]' ? { disabled: false, dataset: { tsrAct: 'added', tsrKey: ${JSON.stringify(gkey('Let It Be'))} } } : null) } })`);
+  await new Promise(r => setImmediate(r));
+  ok(run('teacherSrDocs.filter(d => d.state === "added").length') === 0 && ops.length === 0, "added console: a click that names act 'added' without the picker does nothing");
+  run('teacherView = "other"');
+  delete els['t-grid-container']; box.document.querySelector = () => null;
+  for (const k of Object.keys(LS)) delete LS[k];
+  run(`__setUser(null)`);
 }
 if(WALK){
   console.log('\n── The form, state by state ──');
