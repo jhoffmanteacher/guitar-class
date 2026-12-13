@@ -552,7 +552,7 @@ async function checkSongPopularity(ctx) {
     let F = null;
     try {
       F = JSON.parse(await run(`(async () => {
-        const keep = { u: currentUser, d: db, f: window.firebase, gp: isGatePreviewer, a: auth, sw: swap45Done, ca: classActivities, sf: songFavs, sm: songFavsMine, show: songsLibShow, ed: ensureDb };
+        const keep = { u: currentUser, d: db, f: window.firebase, gp: isGatePreviewer, a: auth, sw: swap45Done, ca: classActivities, sf: songFavs, sm: songFavsMine, ss: songFavsSaved, show: songsLibShow, ed: ensureDb };
         const lentEmail = typeof TEACHER_EMAIL === 'undefined';
         if (lentEmail) globalThis.TEACHER_EMAIL = 'jhoffman@seq.org';
         const out = {};
@@ -570,7 +570,7 @@ async function checkSongPopularity(ctx) {
         const stripTxt = () => songsProgHtml(songsAllSongs()).replace(/<[^>]+>/g, '|').replace(/\\|+/g, '|').replace(/^\\||\\|$/g, '');
         try {
           songsTakeModuleSongs();
-          db = fakeDb; swap45Done = false; songFavs = {}; songFavsMine = {}; classActivities = {};
+          db = fakeDb; swap45Done = false; songFavs = {}; songFavsMine = {}; songFavsSaved = {}; classActivities = {};
           const stu = { uid: 'stu-1', email: 'stu@x.test', displayName: 'Stu' };
           currentUser = stu; auth = { currentUser: { uid: 'stu-1' } }; isGatePreviewer = () => false;
           /* The defaults: a new student. */
@@ -620,23 +620,23 @@ async function checkSongPopularity(ctx) {
             ['signed out', null, null],
             ['Firebase on another student', stu, { uid: 'stu-2' }]];
           for (const [k, u, au] of who) {
-            currentUser = u; auth = au ? { currentUser: au } : { currentUser: null }; isGatePreviewer = keep.gp; songFavs = {}; songFavsMine = {};
+            currentUser = u; auth = au ? { currentUser: au } : { currentUser: null }; isGatePreviewer = keep.gp; songFavs = {}; songFavsMine = {}; songFavsSaved = {};
             songsFavToggle('la bamba'); await flush();
             out.none[k] = { writes: log.length, flipped: songFavs['la bamba'] === true };
             log.length = 0;
           }
           /* Firebase moves on while the Firestore SDK loads: nothing is written. */
-          currentUser = stu; auth = { currentUser: { uid: 'stu-1' } }; isGatePreviewer = () => false; songFavs = {}; songFavsMine = {};
+          currentUser = stu; auth = { currentUser: { uid: 'stu-1' } }; isGatePreviewer = () => false; songFavs = {}; songFavsMine = {}; songFavsSaved = {};
           ensureDb = async () => { auth = { currentUser: { uid: 'stu-2' } }; return db; };
           songsFavToggle('la bamba'); await flush();
           out.none['moved on during the SDK load'] = { writes: log.length, flipped: true };
           ensureDb = keep.ed; log.length = 0;
           /* The SDK never loads (no db, no SDK to load): the star goes back. */
-          auth = { currentUser: { uid: 'stu-1' } }; db = null; songFavs = {}; songFavsMine = {};
+          auth = { currentUser: { uid: 'stu-1' } }; db = null; songFavs = {}; songFavsMine = {}; songFavsSaved = {};
           const fr = typeof firebaseReady === 'undefined' ? undefined : firebaseReady;
           songsFavToggle('la bamba'); await flush();
           out.noSdk = { on: songFavs['la bamba'] === true, writes: log.length, firebaseReady: fr };
-          db = fakeDb; songFavs = {}; songFavsMine = {};
+          db = fakeDb; songFavs = {}; songFavsMine = {}; songFavsSaved = {};
           /* PROGRESS: one non-Core card done and one Core card done; the strip counts the first only. */
           const all = songsAllSongs();
           const play = all.filter(r => r.main && !r.core), core = all.filter(r => r.core && r.main);
@@ -666,7 +666,7 @@ async function checkSongPopularity(ctx) {
           setLang('en');
         } finally {
           currentUser = keep.u; db = keep.d; if (keep.f === undefined) delete window.firebase; else window.firebase = keep.f; isGatePreviewer = keep.gp; auth = keep.a; swap45Done = keep.sw;
-          classActivities = keep.ca; songFavs = keep.sf; songFavsMine = keep.sm; songsLibShow = keep.show; ensureDb = keep.ed; if (lentEmail) delete globalThis.TEACHER_EMAIL;
+          classActivities = keep.ca; songFavs = keep.sf; songFavsMine = keep.sm; songFavsSaved = keep.ss; songsLibShow = keep.show; ensureDb = keep.ed; if (lentEmail) delete globalThis.TEACHER_EMAIL;
         }
         return JSON.stringify(out);
       })()`));

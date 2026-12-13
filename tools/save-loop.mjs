@@ -242,10 +242,11 @@
      the refusal flag (progressLoadDenied); L16a/L16b the late load draws the page again (the rail's module progress, the
      module picker) and asks the period question only when the doc holds none, never while the read has failed (L16b:
      a doc with a period). See loadRetryChecks().
-     F1-F3 (2026-12-13) the Songs page's favorites (app/save.js Song favorites, songsFavToggle): F1 a star and an unstar
+     F1-F5 (2026-12-13) the Songs page's favorites (app/save.js Song favorites, songsFavToggle): F1 a star and an unstar
      with a tick between, each star one merge-write of one key (true / FieldValue.delete()) with name and email, the
      tick's save carrying none; F2 a star made offline after a failed sign-in read survives the late load with the doc's
-     own; F3 a refused star goes back on the page and the next one lands. See favChecks().
+     own; F3 a refused star goes back on the page and the next one lands; F4/F5 two refused taps on one star (on-off,
+     and off-on on a stored star) leave the page on what the stored doc holds. See favChecks().
      See directedChecks(). A failure prints "✗ FAIL directed …" and exits 1.
 
    Reading a FAIL line: case index, family, the stored value, the values the oracle accepts, and the replay command. */
@@ -1917,6 +1918,8 @@ async function directedChecks(){
         star on the page with the doc's own (the session's taps are laid over the loaded doc), the stored doc holds both,
         and a rep after the load is sent from the stored value (47 -> 48).
      F3 a REFUSED write: the star goes back on the page and nothing is stored; the next star (network up) lands.
+     F4, F5 two taps on one star, both REFUSED (review R1-1): F4 on then off a star the doc lacks, F5 off then on Luna,
+        which the doc holds. The page ends on the stored doc's own stars ({ luna }), nothing is stored.
    A failure prints "✗ FAIL directed F…". */
 async function favChecks(out, fail){
   const START = Object.assign(initialDoc(null, 'returning'), { songFavs: { luna: true } });
@@ -1992,6 +1995,22 @@ async function favChecks(out, fail){
     const fw = favWrites(world);
     if (fw.length !== 1 || !fw.every(shapeOk)) fail(`directed F3: the star writes that landed — ${fw.map(w => summarize(w.data)).join(' | ')} (want one, only name, email, songFavs and the marker)`);
     for (const f of tab.faults) fail(`directed F3: site code ${f} (R12)`);
+  }
+  /* F4, F5 (review R1-1, 2026-12-13): two taps on one star, both REFUSED. The page must end on what the stored doc
+     holds (app/save.js songFavsSaved), not on the opposite of the last tap. F4 a star that was off: on, off; F5 a star
+     the doc holds (Luna): off, on. */
+  for (const [id, key, label] of [['F4', 'la bamba', 'stars La Bamba and takes it off'], ['F5', 'luna', 'takes the star off Luna and puts it back']]){
+    let mid = null;
+    const { world, tab, stored } = await directedRun(`${id} two refused taps`, START, [{ phase: 'up', until: T0 + 2500 }, { phase: 'refused', until: T0 + 8000 }], [
+      { at: 3000, what: `${label}: the first tap (the server refuses it)`, code: `songsFavToggle(${JSON.stringify(key)})` },
+      { at: 3300, what: 'the second tap (the server refuses it)', code: `songsFavToggle(${JSON.stringify(key)})` },
+      { at: 7000, what: '(reads the page after both refusals)', probe: t => { mid = pageFavs(t); } },
+      { at: 9000, what: 'hides the tab', hide: true }
+    ], 20000);
+    out.checks += 2; out.favN += 2;
+    if (mid !== '{"luna":true}') fail(`directed ${id} two refused taps (${label}): the page must show what the stored doc holds, {"luna":true}; at 7 s ${mid}`);
+    if (canon(stored && stored.songFavs) !== canon({ luna: true }) || favWrites(world).length) fail(`directed ${id}: stored songFavs ${JSON.stringify(stored && stored.songFavs)}, ${favWrites(world).length} star writes landed (want {"luna":true}, none)`);
+    for (const f of tab.faults) fail(`directed ${id}: site code ${f} (R12)`);
   }
 }
 /* ─────────────────────────── the late load (2026-11-16) ───────────────────────────
@@ -3446,7 +3465,7 @@ async function main(){
     const d = await directedChecks();
     directedBad = d.fails.length;
     for (const m of d.fails) console.log(`✗ FAIL directed (seed ${BASE_SEED}): ${m}`);
-    console.log(`  directed checks: ${d.checks - Math.min(d.checks, d.fails.length)} of ${d.checks} hold (D1 the place a student opened is the place stored; D2 a new student's doc is marked once, ${d.txRuns} transaction(s) for three saves, and a tick made offline waits for the reconnect; L1-L5, L7-L16 (L8: ${d.busyN} of ${d.busyAll} busy sources) the late load after a failed sign-in read; L6 the Wi-Fi back during the last save retry; L9u the usage counts; F1-F3 the Songs page's favorites, ${d.favN} checks)`);
+    console.log(`  directed checks: ${d.checks - Math.min(d.checks, d.fails.length)} of ${d.checks} hold (D1 the place a student opened is the place stored; D2 a new student's doc is marked once, ${d.txRuns} transaction(s) for three saves, and a tick made offline waits for the reconnect; L1-L5, L7-L16 (L8: ${d.busyN} of ${d.busyAll} busy sources) the late load after a failed sign-in read; L6 the Wi-Fi back during the last save retry; L9u the usage counts; F1-F5 the Songs page's favorites, ${d.favN} checks)`);
   }
   /* The reset cases (Start over / Delete): with every full run, or alone with --reset. */
   let resetBad = 0, resetN = 0;

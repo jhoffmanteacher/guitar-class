@@ -426,7 +426,7 @@ if(auth) auth.onAuthStateChanged(async user=>{
     window.__authBootPending = false;
     progressLoadRetryStop();   // a retry of the last student's read never reaches the next one (app/save.js)
     currentUser = null; progress = {}; responses = {}; completed = {}; completedDeletes = new Map(); classActivities = {}; classActivitiesDeletes = new Map(); caStepDone = {}; caStepDeletes = new Map(); exitChecks = {}; games = {}; streak = { count:0, lastDay:null }; gamesAccessOn = true; micSampling = { on: false, max: 0 }; micTakesCount = Infinity; studentPeriod = ''; periodOverride = ''; moduleOpenThrough = 0; hiddenActivityIds = {}; activityForMe = {}; activityDates = {}; activityTitles = {}; activityNumbers = {}; activityBoard = {}; activityBoardOn = false; activityClears = {}; retiredActivityIds = {}; optionalActivityIds = {}; activityPins = []; songLibraryIds = {}; classSongIds = {}; progressLoadFailed = false;
-    songFavs = {}; songFavsMine = {};   // the Songs page's stars and this session's taps go with the student (app/save.js, Song favorites)
+    songFavs = {}; songFavsMine = {}; songFavsSaved = {};   // the Songs page's stars, this session's taps and what the doc holds go with the student (app/save.js, Song favorites)
     document.body.classList.remove('ca-gated');   // next sign-in recomputes it fresh — don't leave a stale gate showing over the sign-in wall
     if(typeof gamesResetForUser === 'function') gamesResetForUser();   // Note Runner's module caches must not leak into the next signed-in user
     if(typeof lqStopListening === 'function') lqStopListening();       // and the live-quiz listener must not keep firing under the next student
