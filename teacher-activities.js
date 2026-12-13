@@ -166,7 +166,7 @@ function teacherActivityPlace(id){
         : 'A Songs-page song \u2014 every student can open it from the Songs page, under More Play Along songs.')+noGate;
   }
   if(a && caIsTeacherSong(a, cfg.classSongs||{}))
-    return 'A Teacher view songs card \u2014 no student sees it until you use Move to Class activities.'+noGate;
+    return 'A Teacher-only songs card \u2014 no student sees it until you use Move to Class activities.'+noGate;
   const view=teacherBoardView(cfg);
   if(!view.assigned[id]) return 'Built \u2014 not assigned to a unit yet, so no student sees it.';
   const sec=view.sections.find(s=>s.ids.includes(id)||s.retiredIds.includes(id));
@@ -411,7 +411,7 @@ function teacherActivityCtlKit(cfg, activities){
     // A teacher-only card moved here goes back the same way — see
     // teacherSetClassSong. Its board slot is kept for the next trip.
     : a.teacherOnly===true
-    ? `<button class="tg-seg-btn" data-tvs-share data-id="${escAttr(a.id)}" data-state="teacher" title="Take this off the board and students' In-Class Activities, back to the Teacher view songs tab only">Move to Teacher view songs</button>`
+    ? `<button class="tg-seg-btn" data-tvs-share data-id="${escAttr(a.id)}" data-state="teacher" title="Take this off the board and students' In-Class Activities, back to the Teacher-only songs tab only">Move to Teacher-only songs</button>`
     : '';
   // Where a card can be sent without a drag. Used as "Assign to" in Built
   // and "Move to" in Assigned; both append at the end of the section they
@@ -801,7 +801,7 @@ function teacherBoardPinsHtml(cfg, kit, allActivities){
       // to Teacher view songs keep the pin.
       const raw=allActivities.find(x=>x.id===id);
       if(raw && caIsLibraryCard(raw, cfg.songLibrary||{})) return 'moved to Songs';
-      if(raw && caIsTeacherSong(raw, cfg.classSongs||{})) return 'Teacher view songs only';
+      if(raw && caIsTeacherSong(raw, cfg.classSongs||{})) return 'Teacher-only songs';
       return 'not on the site';
     }
     if(teacherActivityRetired(id,cfg)) return teacherActivityDeleted(id,cfg)?'deleted':'archived';
@@ -1188,7 +1188,7 @@ function teacherActivityHeadHtml(a, cfg){
   const retired=teacherActivityRetired(a.id,cfg), del=teacherActivityDeleted(a.id,cfg);
   const date=(cfg.activityDates||{})[a.id]||'';
   const today=dayStr(new Date());
-  const meta=[lib?'Songs page':tsong?'Teacher view songs':unit===null?'Built, not assigned':unit===0?'Unsorted':`Unit ${unit}`];
+  const meta=[lib?'Songs page':tsong?'Teacher-only songs':unit===null?'Built, not assigned':unit===0?'Unsorted':`Unit ${unit}`];
   if(view.number[a.id]) meta.push('#'+view.number[a.id]);
   meta.push(date ? (date<=today?`Released ${teacherShortDate(date)}`:`Scheduled ${teacherShortDate(date)}`) : 'No release date');
   meta.push(teacherActivityKindLabel(a));
@@ -1214,7 +1214,7 @@ function teacherActivityHeadHtml(a, cfg){
     else if(retired) more.push(item(`data-set-activity-archived data-id="${id}" data-state="restore"`,'Restore')+item(`data-delete-activity data-id="${id}"`,'Delete','t-act-danger'));
     else more.push(item(`data-set-activity-archived data-id="${id}" data-state="archive"`,'Archive')+item(`data-delete-activity data-id="${id}"`,'Delete','t-act-danger'));
   } else {
-    more.push(item(`data-ta-goto-view="${lib?'songs':'tsongs'}"`, lib?'Open the Songs tab':'Open Teacher view songs'));
+    more.push(item(`data-ta-goto-view="${lib?'songs':'tsongs'}"`, lib?'Open the Songs tab':'Open Teacher-only songs'));
   }
   return `<div class="ta-meta">${meta.map(escHtml).join(' · ')}${tags.map(([c,t])=>` <span class="ta-tag ${c}">${t}</span>`).join('')}</div>`
     +`<div class="ta-title-row"><h2 class="ta-title">${escHtml(teacherActivityTitle(a,cfg))} <span class="ta-title-id">(${escHtml(a.id)})</span></h2>`
@@ -1232,7 +1232,7 @@ function teacherActivitySettingsHtml(a, cfg){
   if(caIsLibraryCard(raw, cfg.songLibrary||{}) || caIsTeacherSong(raw, cfg.classSongs||{})){
     const lib=caIsLibraryCard(raw, cfg.songLibrary||{});
     return `<div class="tg-note">${escHtml(teacherActivityPlace(a.id))}</div>`
-      +row('Managed on', `<button type="button" class="tg-seg-btn ta-act-btn" data-ta-goto-view="${lib?'songs':'tsongs'}">${lib?'Songs tab':'Teacher view songs tab'}</button>`, lib?'Rename it, hide it, or move it back to Class activities there.':'Move it to Class activities there.')
+      +row('Managed on', `<button type="button" class="tg-seg-btn ta-act-btn" data-ta-goto-view="${lib?'songs':'tsongs'}">${lib?'Songs tab':'Teacher-only songs tab'}</button>`, lib?'Rename it, hide it, or move it back to Class activities there.':'Move it to Class activities there.')
       +row('Student link', linkRow(a));
   }
   const acts=teacherActivityListActivities(cfg);

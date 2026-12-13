@@ -196,24 +196,31 @@ async function main(){
 
     console.log('default and tabs');
     ok(await js(selTab) === 'students' && await js(shownPane) === 'students', `opens on Students: tab [${await js(selTab)}], section [${await js(shownPane)}]`);
-    ok(await js(`[...document.querySelectorAll('[data-manage-tab]')].map(b => b.textContent.trim()).join(' | ')`).then(t => { console.log('    tabs: ' + t); return /^Student access \| Accounts \(2 waiting\) \| Song files \| Built songs \| Lyric sheets \| Backup due$/.test(t); }), 'the tabs read Student access · Accounts (2 waiting) · Song files · Built songs · Lyric sheets · Backup due');
-    ok(await js(`document.querySelector('[data-manage-tabs]').getAttribute('role') === 'tablist' && [...document.querySelectorAll('[data-manage-tab]')].every(b => b.tagName === 'BUTTON' && b.getAttribute('role') === 'tab' && document.getElementById(b.getAttribute('aria-controls')).getAttribute('role') === 'tabpanel')`), 'a tablist of 6 real buttons, each controlling a tabpanel');
+    ok(await js(`[...document.querySelectorAll('[data-manage-tab]')].map(b => b.textContent.trim()).join(' | ')`).then(t => { console.log('    tabs: ' + t); return /^Roster \| Who gets in \(2 waiting\) \| Backup due$/.test(t); }), 'the tabs read Roster · Who gets in (2 waiting) · Backup due (2026-12-13: only the set-up sections)');
+    ok(await js(`document.querySelector('[data-manage-tabs]').getAttribute('role') === 'tablist' && [...document.querySelectorAll('[data-manage-tab]')].every(b => b.tagName === 'BUTTON' && b.getAttribute('role') === 'tab' && document.getElementById(b.getAttribute('aria-controls')).getAttribute('role') === 'tabpanel')`), 'a tablist of 3 real buttons, each controlling a tabpanel');
     ok(await noSideways(), 'no sideways scroll at 1440×900');
     await shot('01-students-1440');
 
     const writes0 = await js(`window.__writes.length`);
-    for (const k of ['accounts', 'songs', 'built', 'sheets', 'backup', 'students']){
+    for (const k of ['accounts', 'backup', 'students']){
       await js(`document.querySelector('[data-manage-tab="${k}"]').click(); true`);
       ok(await js(shownPane) === k && await js(selTab) === k, `click ${k}: only ${k} is shown (${await js(shownPane)})`);
     }
+    /* 2026-12-13: Song files, Import a song and Lyric sheets are rail pages with NO tab strip; leaving them back to a set-up section draws it again. */
+    for (const k of ['songs', 'built', 'sheets']){
+      await js(`document.querySelector('#t-side [data-manage-section="${k}"]').click(); true`); await sleep(150);
+      ok(await js(shownPane) === k && await js(`document.querySelectorAll('[data-manage-tab]').length === 0 && !document.querySelector('[data-manage-tabs]')`), `rail ${k}: only ${k} is shown, no tab strip (${await js(shownPane)})`);
+    }
+    await js(`document.querySelector('#t-side [data-manage-section="students"]').click(); true`); await sleep(150);
+    ok(await js(`document.querySelectorAll('[data-manage-tab]').length === 3 && ${selTab.replace(/^\s+/, '')} === 'students'`), 'back on Roster the three-tab strip is drawn again');
     ok(await js(`window.__writes.length`) === writes0, `switching sections wrote nothing (${await js(`window.__writes.length`) - writes0} writes)`);
 
     console.log('keyboard');
     await js(`document.querySelector('[data-manage-tab="students"]').focus(); true`);
     const key = async k => { await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code: k }); await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code: k }); await sleep(60); return js(`[document.activeElement.dataset.manageTab, ${shownPane}].join('/')`); };
     const seq = [await key('ArrowRight'), await key('ArrowRight'), await key('End'), await key('ArrowRight'), await key('ArrowLeft'), await key('Home')];
-    ok(seq.join(' ') === 'accounts/accounts songs/songs backup/backup students/students backup/backup students/students', 'Right, Right, End, Right, Left, Home: ' + seq.join(' '));
-    ok(await js(`[...document.querySelectorAll('[data-manage-tab]')].map(b => b.tabIndex).join()`) === '0,-1,-1,-1,-1,-1', 'only the selected tab is in the Tab order');
+    ok(seq.join(' ') === 'accounts/accounts backup/backup backup/backup students/students backup/backup students/students', 'Right, Right, End, Right, Left, Home: ' + seq.join(' '));
+    ok(await js(`[...document.querySelectorAll('[data-manage-tab]')].map(b => b.tabIndex).join()`) === '0,-1,-1', 'only the selected tab is in the Tab order');
 
     console.log('Students: one action per feature');
     const cfg = `JSON.parse(JSON.stringify(__store.get('config/class')))`;
@@ -240,13 +247,13 @@ async function main(){
     await js(`document.querySelector('[data-manage-tab="accounts"]').click(); true`);
     await shot('03-accounts-1440');
     act(await clickWait('[data-access-decide][data-uid="test-req-1"][data-state="allowed"]', `__store.get('accessRequests/test-req-1').status === 'allowed' && __store.get('config/access').allow['test-req-1'] === true`), 'Asking to join: Allow Test Request 1 → request allowed, allow list written');
-    ok(await waitFor(`/Accounts \\(1 waiting\\)/.test(document.querySelector('[data-manage-tab="accounts"]').textContent)`), 'the tab now reads ' + await js(`document.querySelector('[data-manage-tab="accounts"]').textContent`));
+    ok(await waitFor(`/Who gets in \\(1 waiting\\)/.test(document.querySelector('[data-manage-tab="accounts"]').textContent)`), 'the tab now reads ' + await js(`document.querySelector('[data-manage-tab="accounts"]').textContent`));
     act(await clickWait('[data-access-set][data-uid="test-uid-19"][data-state="on"]', `__store.get('config/access').allow['test-uid-19'] === true`), 'Not @seq.org: Test 19 → Allowed written');
     act(await clickWait('#t-access-block [data-access-refresh]', `/Roster as of/.test(document.getElementById('t-access-block').textContent) && !document.querySelector('#t-access-block [data-access-refresh][disabled]')`), 'Refresh reads the lists again');
     ok(await js(shownPane) === 'accounts', 'the writes kept Accounts shown');
 
     console.log('Song files');
-    await js(`document.querySelector('[data-manage-tab="songs"]').click(); true`);
+    await js(`document.querySelector('#t-side [data-manage-section="songs"]').click(); true`);
     /* Open from the start since 2026-11-17 (Jonathan could not find the upload behind "Show song files"): the drop zone is there with no click; Hide then Show still work. */
     ok(await js(`!!document.querySelector('#t-songfiles-block [data-tsf-drop]') && /Hide song files/.test(document.querySelector('[data-tsf-act="toggle"]').textContent)`), 'Song files is open on arrival: the drop zone is on the page');
     ok(await clickWait('[data-tsf-act="toggle"]', `/Show song files/.test(document.querySelector('[data-tsf-act="toggle"]').textContent) && !document.querySelector('#t-songfiles-block [data-tsf-drop]')`), 'Hide song files → the list closes');
@@ -255,7 +262,7 @@ async function main(){
     await shot('04-songfiles-1440');
 
     console.log('Backup');
-    await js(`document.querySelector('[data-manage-tab="backup"]').click(); true`);
+    await js(`document.querySelector('#t-side [data-manage-section="backup"]').click(); true`);   // the strip is gone on the Song files page (2026-12-13)
     await shot('05-backup-1440');
     act(await clickWait('#t-backup-btn', `teacherBackupState.kind === 'saved' || teacherBackupState.kind === 'failed'`) && await js(`teacherBackupState.kind`) === 'saved', 'Download a backup → ' + await js(`teacherBackupState.kind + ': ' + teacherBackupState.text`));
     ok(await js(`document.querySelector('[data-manage-tab="backup"]').textContent.trim()`) === 'Backup', 'the Backup tab drops "due" once a backup is saved');
@@ -269,7 +276,7 @@ async function main(){
     await js(`document.querySelector('#t-access-alert [data-access-open]').click(); true`);
     ok(await waitFor(`teacherView === 'manage' && ${shownPane} === 'accounts'`), `"Open Manage" lands on Accounts (${await js(shownPane)})`);
     /* The sidebar's Manage group (2026-12-07): one item per section, then Games; an item opens its own section and is the one lit. */
-    ok(await js(`[...document.querySelectorAll('#t-side-items-manage .t-side-item')].map(b => b.textContent.trim()).join(' | ')`).then(t => { console.log('    sidebar: ' + t); return /^Student access \| Accounts\s*\d+ \| Song files \| Built songs \| Lyric sheets \| Backup( due)? \| Games$/.test(t); }), 'the sidebar\'s Manage group lists the six sections, then Games');
+    ok(await js(`[...document.querySelectorAll('#t-side-items-manage .t-side-item')].map(b => b.textContent.trim()).join(' | ')`).then(t => { console.log('    sidebar: ' + t); return /^Roster \| Who gets in\s*\d+ \| Games on\/off \| Backup( due)?$/.test(t); }), 'the sidebar\'s Manage group lists Roster, Who gets in, Games on/off, Backup (2026-12-13)');
     for (const k of ['built', 'songs', 'sheets', 'backup', 'accounts', 'students']){
       await js(`setTeacherView('students'); true`); await sleep(150);
       await js(`document.querySelector('#t-side [data-manage-section="${k}"]').click(); true`);
@@ -277,13 +284,29 @@ async function main(){
     }
     await js(`document.querySelector('#t-side [data-manage-section="built"]').click(); true`);
     ok(await js(shownPane) === 'built' && await js(`document.querySelector('#t-side [data-manage-section="built"]').getAttribute('aria-current')`) === 'page' && !await js(`document.querySelector('#t-side [data-manage-section="students"]').hasAttribute('aria-current')`), 'within Manage, a sidebar item switches the section and moves the lit item');
-    await js(`document.querySelector('[data-manage-tab="songs"]').click(); true`);
-    ok(await js(`document.querySelector('#t-side .t-vt.on').dataset.manageSection`) === 'songs', 'a tab click moves the lit sidebar item too');
-    await js(`document.querySelector('#t-side [data-side-group-fold]').click(); true`);
-    ok(await js(`document.getElementById('t-side-items-manage').hidden && document.querySelector('[data-side-group-fold]').getAttribute('aria-expanded') === 'false' && localStorage.getItem('gc-teacher-side-manage') === '0'`), 'the Manage heading folds the group (remembered)');
+    await js(`document.querySelector('#t-side [data-manage-section="students"]').click(); document.querySelector('[data-manage-tab="backup"]').click(); true`);   // the strip returns on a set-up section
+    ok(await js(`document.querySelector('#t-side .t-vt.on').dataset.manageSection`) === 'backup', 'a tab click moves the lit sidebar item too');
+    await js(`document.querySelector('#t-side [data-side-group-fold="manage"]').click(); true`);
+    ok(await js(`document.getElementById('t-side-items-manage').hidden && document.querySelector('#t-side [data-side-group-fold="manage"]').getAttribute('aria-expanded') === 'false' && localStorage.getItem('gc-teacher-side-manage') === '0'`), 'the Manage heading folds the group (remembered)');
     await shot('07-sidebar-folded-1440');
-    await js(`document.querySelector('#t-side [data-side-group-fold]').click(); true`);
-    ok(await js(`!document.getElementById('t-side-items-manage').hidden && document.querySelector('[data-side-group-fold]').getAttribute('aria-expanded') === 'true'`), 'and opens it again');
+    await js(`document.querySelector('#t-side [data-side-group-fold="manage"]').click(); true`);
+    ok(await js(`!document.getElementById('t-side-items-manage').hidden && document.querySelector('#t-side [data-side-group-fold="manage"]').getAttribute('aria-expanded') === 'true'`), 'and opens it again');
+    /* Behind the scenes (2026-12-13, review R1-7): starts folded; showing a page inside it opens it once and stores nothing; a
+       fold the teacher picks holds through repaints of the same page; the two folds keep their own state. */
+    await js(`setTeacherView('students'); true`); await sleep(150);
+    /* The Song files and Import a song clicks above opened Behind the scenes by themselves: they must have stored nothing.
+       (That it starts folded is 1el's.) Put it back folded, in memory only, for the steps below. */
+    ok(await js(`!document.getElementById('t-side-items-backstage').hidden && localStorage.getItem('gc-teacher-side-backstage') === null`), 'Song files and Import a song opened Behind the scenes by themselves and stored nothing');
+    await js(`teacherSideBackstageOpen = false; teacherPaintSideGroup('backstage', false); true`);
+    await js(`setTeacherView('errors'); true`); await sleep(300);
+    ok(await js(`!document.getElementById('t-side-items-backstage').hidden && document.querySelector('#t-side [data-view="errors"]').classList.contains('on') && localStorage.getItem('gc-teacher-side-backstage') === null`), 'opening Error log opens Behind the scenes by itself, lights Error log, stores nothing');
+    await js(`document.querySelector('#t-side [data-side-group-fold="backstage"]').click(); true`);
+    ok(await js(`document.getElementById('t-side-items-backstage').hidden && localStorage.getItem('gc-teacher-side-backstage') === '0' && localStorage.getItem('gc-teacher-side-manage') !== '0' && !document.getElementById('t-side-items-manage').hidden`), 'its heading folds it (stored), and Manage stays open');
+    await js(`applyTeacherViewChrome('errors'); teacherManagePaintSide(); true`); await sleep(200);
+    ok(await js(`document.getElementById('t-side-items-backstage').hidden`), 'a repaint of the same page keeps the fold the teacher picked');
+    await js(`document.querySelector('#t-side [data-side-group-fold="backstage"]').click(); true`);
+    ok(await js(`!document.getElementById('t-side-items-backstage').hidden && localStorage.getItem('gc-teacher-side-backstage') === '1'`), 'and opens it again (stored)');
+    await js(`setTeacherView('manage'); teacherManageOpen('backup'); true`); await sleep(200);
     await js(`document.querySelector('[data-manage-tab="students"]').click(); true`);
 
     console.log('sizes');
@@ -294,8 +317,8 @@ async function main(){
       await shot(`07-students-${w}`);
       if (w !== 1366 || !SHOTS) continue;
       for (const k of ['accounts', 'songs', 'built', 'sheets', 'backup']){ await js(`document.querySelector('#t-side [data-manage-section="${k}"]').click(); window.scrollTo(0, 0); document.getElementById('t-side').scrollTop = 9999; true`); await sleep(250); await shot(`08-${k}-1366`); }
-      await js(`document.querySelector('#t-side [data-side-group-fold]').click(); true`); await sleep(150); await shot('09-manage-folded-1366');
-      await js(`document.querySelector('#t-side [data-side-group-fold]').click(); document.querySelector('#t-side [data-manage-section="students"]').click(); true`); await sleep(250);
+      await js(`document.querySelector('#t-side [data-side-group-fold="manage"]').click(); true`); await sleep(150); await shot('09-manage-folded-1366');
+      await js(`document.querySelector('#t-side [data-side-group-fold="manage"]').click(); document.querySelector('#t-side [data-manage-section="students"]').click(); true`); await sleep(250);
     }
     const e = errs.filter(x => !NOISE.test(x || ''));
     ok(!e.length, 'no page error' + (e.length ? ': ' + e[0] : ''));

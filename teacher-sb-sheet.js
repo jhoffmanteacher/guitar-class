@@ -165,7 +165,7 @@ async function sbSheetCheckStored(){
     const c = e && e.code;
     sbSh.reading = false;
     sbSh.file = { name: 'The sheet the song has', bytes: null, sha256: '' };
-    sbSh.res = { key: '', refuse: c === 'limit' ? 'The stored sheet cannot be read: this month\'s song downloads are at the limit (Manage → Song files).'
+    sbSh.res = { key: '', refuse: c === 'limit' ? 'The stored sheet cannot be read: this month\'s song downloads are at the limit (see Song files, under Behind the scenes).'
       : c === 'missing' || c === 'bad' ? 'The stored sheet is missing or damaged in the database: add the pdf again.'
       : 'The stored sheet could not be read: ' + (typeof teacherSfWhy === 'function' ? teacherSfWhy(e) : String((e && (e.code || e.message)) || e)) + '.' };
     if(!sbStopped(gen)) teacherSbPaint();
@@ -243,7 +243,7 @@ function sbSheetAct(act){
 async function sbSheetWrite(kind){
   const id = sbSel, p = sbPublished && sbPublished.get(id);
   if(sbBusy || !p || !p.doc || !p.doc.song) return;
-  if(typeof teacherBsBusy !== 'undefined' && teacherBsBusy){ sbNote = 'Nothing was changed: an Import in Manage → Built songs is still running. Try again when it ends.'; teacherSbPaint(); return; }
+  if(typeof teacherBsBusy !== 'undefined' && teacherBsBusy){ sbNote = 'Nothing was changed: an import on the Import a song page is still running. Try again when it ends.'; teacherSbPaint(); return; }
   const cur = p.doc.song.sheet && typeof p.doc.song.sheet === 'object' ? p.doc.song.sheet : null;
   const f = sbSh.id === id ? sbSh.file : null, res = f ? sbSh.res : null;
   let sheet = null;

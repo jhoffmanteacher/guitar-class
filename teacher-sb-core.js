@@ -950,7 +950,7 @@ async function sbLoadLevel(){
   }catch(e){
     if(sbMem.id === id) sbMem.failed = a.sha256;
     const c = e && e.code;
-    sbNote = c === 'limit' ? 'The levelled copy cannot load: this month\'s song downloads are at the limit (Manage → Song files).'
+    sbNote = c === 'limit' ? 'The levelled copy cannot load: this month\'s song downloads are at the limit (see Song files, under Behind the scenes).'
       : c === 'missing' || c === 'bad' ? 'The levelled copy is missing or damaged in the database. Pick the mp3 again (step 1) and level it again.'
       : 'Could not load the levelled copy: ' + (typeof teacherSfWhy === 'function' ? teacherSfWhy(e) : String((e && (e.code || e.message)) || e)) + '. Click the step\'s name above to try again.';
     return false;

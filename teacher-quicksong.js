@@ -767,7 +767,7 @@ async function tqsPublish(){
     /* the time limit: what the page shows now, without times (tqsDocOf gives none while one is being placed) */
     late = end === 'time' && tqsListenPending();
   }
-  if(typeof teacherBsBusy !== 'undefined' && teacherBsBusy){ sbNote = 'Not published: an Import in Manage → Built songs is still running. Try again when it ends.'; teacherSbPaint(); return; }
+  if(typeof teacherBsBusy !== 'undefined' && teacherBsBusy){ sbNote = 'Not published: an import on the Import a song page is still running. Try again when it ends.'; teacherSbPaint(); return; }
   /* The practice card (teacher-quicksong-cardui.js): its draft ready and no question open, else nothing is written. */
   const cw = cardMode ? tqcuPubOff() : '';
   if(cw){ sbNote = 'Not published: ' + cw; teacherSbPaint(); return; }

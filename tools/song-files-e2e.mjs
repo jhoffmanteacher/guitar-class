@@ -209,8 +209,8 @@ async function main(){
       await sleep(600);
       const listed = await js(`document.querySelector(${JSON.stringify(CONSOLE.view)}).innerText`);
       check('the console lists it as uploaded and matching', listed.includes(ID) && CONSOLE.matches.test(listed), listed.slice(0, 300));
-      // Manage opens on its Students tab: show the Song files tab for the screenshots
-      await js(`(() => { const t = document.getElementById('tm-tab-songs'); if (t) t.click(); return !!t; })()`);
+      // Manage opens on Roster: show the Song files page for the screenshots (its own rail page since 2026-12-13, no tab)
+      await js(`teacherManageOpen('songs'); true`);
       await sleep(300);
       await shot('console-song-files-en');
       const vbtn = await js(`(() => { const b = document.querySelector(${JSON.stringify(CONSOLE.verify)}); if (b) b.click(); return !!b; })()`);

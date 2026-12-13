@@ -12,7 +12,7 @@
                     Then Jonathan uploads them in the console (Manage → Song files) and presses Verify before the push.
      node tools/new-playalong.mjs <spec.json> --built --from <upload.mp3>    a BUILT SONG (Song builder, Part a2)
      node tools/new-playalong.mjs <spec.json> --built [--from <upload.mp3>] --dry-run
-                    instead of a card: the Import file and the stored copy, for Manage → Built songs → Import.
+                    instead of a card: the Import file and the stored copy, for Behind the scenes → Import a song → Import.
                     See "THE BUILT MODE" below. It edits NO repo file.
 
    THE BUILT MODE (--built, 2026-11-14; format: the header of app/builtsongs.js, "THE CHART" and "THE AUDIO").
@@ -495,7 +495,7 @@ except RuntimeError as e:
     console.log(`  wrote ${mp3Path}\n  wrote ${jsonPath}`);
     const chk = spawnSync(process.execPath, [join(HERE, 'tools', 'built-song-check.mjs'), jsonPath, '--audio', mp3Path, '--root', ROOT], { encoding: 'utf8' });
     process.stdout.write(chk.stdout || ''); process.stderr.write(chk.stderr || '');
-    console.log('next (Jonathan): console → Manage → Built songs → pick both files → Import; then open it as a student');
+    console.log('next (Jonathan): console → Behind the scenes → Import a song → pick both files → Import; then open it as a student');
     process.exitCode = chk.status === null ? 2 : chk.status;
   } finally {
     rmSync(stageDir, { recursive: true, force: true });

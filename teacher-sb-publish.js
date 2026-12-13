@@ -338,7 +338,7 @@ function sbPublishPaneHtml(d){
 async function sbPublish(){
   const d = sbDraft(), id = sbSel;
   if(sbBusy || !d || !sbIsDraftId(id)) return;
-  if(typeof teacherBsBusy !== 'undefined' && teacherBsBusy){ sbNote = 'Not published: an Import in Manage → Built songs is still running. Try again when it ends.'; teacherSbPaint(); return; }
+  if(typeof teacherBsBusy !== 'undefined' && teacherBsBusy){ sbNote = 'Not published: an import on the Import a song page is still running. Try again when it ends.'; teacherSbPaint(); return; }
   const why = sbPublishWhy(d, id);
   if(why.length){ sbNote = 'Not published: ' + why[0]; teacherSbPaint(); return; }
   const doc = sbDocOf(d), was = sbPublished && sbPublished.get(id);
@@ -607,17 +607,17 @@ async function sbExport(which){
     teacherMicSaveFile(base + '.json', new Blob([JSON.stringify(file, null, 1)], { type: 'application/json' }));
     teacherMicSaveFile(base + '.mp3', new Blob([bytes], { type: 'audio/mpeg' }));
     if(pdf) teacherMicSaveFile(base + '.pdf', new Blob([pdf], { type: 'application/pdf' }));
-    sbNote = `Saved ${base}.json${pdf ? `, ${base}.mp3 and ${base}.pdf (its lyrics sheet)` : ` and ${base}.mp3`} (${which === 'pub' ? `the published ${teacherBsVerText(p.ver)}` : 'this draft'}): the ${pdf ? 'files' : 'pair'} Manage → Built songs imports as they are, and Claude's tools/built-song-check.mjs checks.`;
+    sbNote = `Saved ${base}.json${pdf ? `, ${base}.mp3 and ${base}.pdf (its lyrics sheet)` : ` and ${base}.mp3`} (${which === 'pub' ? `the published ${teacherBsVerText(p.ver)}` : 'this draft'}): the ${pdf ? 'files' : 'pair'} that Import a song (Behind the scenes) takes as they are, and Claude's tools/built-song-check.mjs checks.`;
   }catch(e){
     const c = e && e.code;
     sbNote = e === 'stop' ? 'Stopped: you left the Song builder. Nothing was saved.'
-      : 'Nothing was saved: ' + (c === 'limit' ? 'this month\'s song downloads are at the limit (Manage → Song files)' : c === 'missing' || c === 'bad' ? 'the levelled copy or the lyrics sheet is missing or damaged in the database' : (typeof teacherSfWhy === 'function' ? teacherSfWhy(e) : String((e && (e.code || e.message)) || e))) + '.';
+      : 'Nothing was saved: ' + (c === 'limit' ? 'this month\'s song downloads are at the limit (see Song files, under Behind the scenes)' : c === 'missing' || c === 'bad' ? 'the levelled copy or the lyrics sheet is missing or damaged in the database' : (typeof teacherSfWhy === 'function' ? teacherSfWhy(e) : String((e && (e.code || e.message)) || e))) + '.';
   }finally{
     sbBusy = ''; sbProgress = ''; sbOpGen++;
     if(!sbStopped(gen)) teacherSbPaint();
   }
 }
-const SB_EXPORT_HINT = 'Two downloads: the song file (.json) and its levelled .mp3, a pair Manage → Built songs imports as they are; a song with a lyrics sheet gives its .pdf too. Reading the mp3 counts as one song download this month, unless it is loaded in this tab already, and the sheet as one more. Your browser may ask once to allow several downloads.';
+const SB_EXPORT_HINT = 'Two downloads: the song file (.json) and its levelled .mp3, a pair that Import a song (Behind the scenes) takes as it is; a song with a lyrics sheet gives its .pdf too. Reading the mp3 counts as one song download this month, unless it is loaded in this tab already, and the sheet as one more. Your browser may ask once to allow several downloads.';
 
 /* ── A published song's page ── */
 /* A quick song (song.kind 'sheet', app/quicksongs.js) on the list: never a draft, Edit, Unpublish, Export or Lyrics
@@ -655,8 +655,8 @@ function sbPublishedHtml(id){
     ? `<p class="sb-note">Edit opens the steps again, on the step you pick; students keep this song until you publish the change. Unpublish takes it off students' pages and keeps your work. Delete removes the song, the draft and the recording.</p>`
     : d && canDraft
     ? `<p class="sb-note">This song was imported after your draft was last saved, so Edit starts from the imported song and replaces the draft. Students keep this song until you publish a change. Unpublish takes it off students' pages and keeps it here as a draft. Delete removes the song, the draft and the recording.</p>`
-    : canDraft ? `<p class="sb-note">This song came in through Manage → Built songs (Import), so it has no draft yet. Edit or Unpublish first makes one from the published song: its sections, bars, lyrics, chord shapes, level and beat come back as they are. What cannot come back: the chart's original text, the taps, the loudness numbers and the original mp3 (pick that at step 1 only to level the song again). Students keep this song until you publish a change.</p>`
-    : `<p class="sb-note">This song came in through Manage → Built songs (Import) and fails today's checks, so the builder cannot open it: send its file to Claude, or Delete it. Hidden in the Songs view takes it off students' pages for now.</p>`;
+    : canDraft ? `<p class="sb-note">This song came in through Import a song (Behind the scenes), so it has no draft yet. Edit or Unpublish first makes one from the published song: its sections, bars, lyrics, chord shapes, level and beat come back as they are. What cannot come back: the chart's original text, the taps, the loudness numbers and the original mp3 (pick that at step 1 only to level the song again). Students keep this song until you publish a change.</p>`
+    : `<p class="sb-note">This song came in through Import a song (Behind the scenes) and fails today's checks, so the builder cannot open it: send its file to Claude, or Delete it. Hidden in the Songs view takes it off students' pages for now.</p>`;
   return `<div class="ta-dhead"><div class="ta-meta">Song builder · Published · ${escHtml(teacherBsVerText(p.ver))} · on the Songs page</div><div class="ta-title-row"><h2 class="ta-title">${escHtml(p.title)} <span class="ta-title-id">${escHtml(p.artist)}</span></h2><div class="ta-actions">${acts}</div></div></div>`
     + sbStatusHtml()
     + (changed ? `<div class="sb-flag"><span class="fi">!</span><div class="sb-flag-body"><b>The draft has changes that are not published.</b> Students still get the ${escHtml(teacherBsVerText(p.ver))}. <button type="button" class="sb-linkbtn" data-sb-act="edit"${off}>Carry on editing</button></div></div>` : '')

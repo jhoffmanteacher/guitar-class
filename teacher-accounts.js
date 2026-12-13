@@ -409,7 +409,7 @@ function teacherPaintAccessBadge(n){
       if(!b){ b = document.createElement('span'); b.className = 'stu-period stu-blocked t-access-badge'; b.setAttribute('aria-hidden', 'true'); btn.appendChild(b); }
       b.textContent = label;
       b.title = `${label} asking to join`;
-      btn.setAttribute('aria-label', `Accounts, ${label} asking to join`);
+      btn.setAttribute('aria-label', `Who gets in, ${label} asking to join`);
     }
   }
   teacherSetNeedsYou('accounts', n ? label : '');

@@ -353,7 +353,7 @@ async function main() {
       skills: ['td.nc[data-open-student]'], trouble: ['.tr-meta', /least-mastered skills/], minutes: ['.pm-t-table'], responses: ['.t-loading', /written a response/],
       manage: ['[data-set-open-through]'], games: ['[data-set-games]'], mic: ['.tg-class', /Collect mic recordings/], reports: ['.t-loading', /issue reports/],
       errors: ['.t-loading', /No errors logged/], songrequests: ['.t-loading', /No song requests/], songbuilder: ['[data-sb-root]'],
-      usage: ['[data-tview="usage"]', /Which tools students open/], spotcheck: ['[data-tview="spotcheck"]', /Week-later checks/] };
+      usage: ['[data-tview="usage"]', /Which tools students open/], spotcheck: ['[data-tview="spotcheck"]', /Spot checks/] };
     const views = await js(`[...new Set([...document.querySelectorAll('#t-side [data-view]')].map(b => b.dataset.view))]`);
     if (JSON.stringify(views.slice().sort()) !== JSON.stringify(Object.keys(MARKERS).sort())) fail('sidebar', 'the sidebar views are ' + JSON.stringify(views) + ', expected ' + JSON.stringify(Object.keys(MARKERS)));
     for (const v of views) {
@@ -1660,7 +1660,7 @@ async function main() {
       const docB = withAudio(FIXTURES.beatMap.doc, 800000, hex('b')); docB.audio.id = B + '-bbbbbbbbbb';
       docB.song.sheet = { id: 'sheet-' + B + '-bbbbbbbb', bytes: 2345, sha256: hex('c') };
       await js(`__store.set('builtSongs/${A}', ${JSON.stringify(docA)}); __store.set('builtSongs/${B}', ${JSON.stringify(docB)});
-        __store.set('builtSongsMeta/list', { songs: { '${A}': 3, '${B}': 2 } }); sbReadAt = 0;`);
+        __store.set('builtSongsMeta/list', { songs: { '${A}': 3, '${B}': 2 } }); sbReadAt = 0; teacherBsReadAt = 0;`);   // teacherBsReadAt: Manage's built-songs list is read at most every 15 s, and a fast walk visits Manage just before this (2026-12-13)
       await js(`setTeacherView('songbuilder')`);
       for (let i = 0; i < 60; i++) { await sleep(100); if (await js(`!!(sbPublished && sbPublished.has('${A}'))`)) break; }
       const LINES = ['G C D Em', 'Test Song Four', '[Intro]', 'G C G C', '[Verse 1]', 'G D Em C', 'Test words for a line', 'G7 D Em C', 'Test words again', '[Chorus]', 'D G C D G C', 'Test more words here', 'D G C D G'];
