@@ -5,6 +5,15 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-13 — Note Runner: Fretboard: falling notes and steps
+
+- **Notes fall onto the neck.** In Note Runner: Fretboard each note now falls down the column over its fret and lands
+  on its string on its beat. Play the note when it lands. A falling note is small and faded, and it grows to full
+  size when it lands, so you can see the next few notes coming.
+- **Each scale and song has steps.** Step 1 plays only the notes on beats 1 and 3, step 2 every note on a beat, and
+  the last step the whole riff. Pick a step on the level screen. Score 80% and the results screen offers the next
+  step. A riff that is all on the beat has two steps.
+
 ## 2026-12-13 — Note Runner: Fretboard shows only the neck
 
 - **Note Runner: Fretboard is now just the guitar neck.** The scrolling track and the race lane are gone. The purple dot
