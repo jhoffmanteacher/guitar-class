@@ -332,7 +332,7 @@ function teacherSpotList(st, per, today, pool){
 }
 function teacherSpotHeadHtml(info){
   const ids=Object.keys(info), play=ids.filter(id=>info[id].playable).length;
-  return `<h3 class="us-t-head">Week-later checks</h3>`
+  return `<h3 class="us-t-head">Spot checks</h3>`
     +`<div class="sc-t-howto" data-spot-howto>Ask each student to play the skill once: no backing track, no help, no second try. Then mark what you heard.</div>`
     +`<div class="tr-meta sc-t-explain" data-spot-explain>Each row is a skill the student marked “I’ve got it” at least a week ago. A week is counted from the last day the student marked ANY skill “I’ve got it”, so a student who marked anything in the last ${TEACHER_SPOT_MIN_DAYS} days is not drawn yet.</div>`
     +`<details class="tg-help sc-t-more" data-spot-more${teacherSpotMoreOpen?' open':''}><summary>How rows are picked</summary><div class="tg-note">`

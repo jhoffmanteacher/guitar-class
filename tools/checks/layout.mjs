@@ -218,8 +218,14 @@ function checkJourneySaveRetry() {
    manage and everything else can live under that"): FIVE sections, Built songs its own after Song files, and the
    sidebar's "Set up" group is now "Manage": TEACHER_NAV (teacher-core.js) holds one item per section, in this order,
    each ['manage', <the section's label>, <key>], then Games; the group starts open. Later 2026-12-07: SIX, Lyric
-   sheets (teacher-sheets.js) after Built songs. */
-const MANAGE_SECTIONS_WANT = ['students', 'accounts', 'songs', 'built', 'sheets', 'backup'];   // 2026-12-07: + Lyric sheets (teacher-sheets.js)
+   sheets (teacher-sheets.js) after Built songs.
+   2026-12-13 (Jonathan picked the console review's new left panel): five rail groups (In class, Songs, Students, Manage,
+   Behind the scenes). Manage's rail group is Roster, Who gets in, Games on/off, Backup; Song files and Import a song sit in
+   the second fold (Behind the scenes, starts folded), Lyric sheets in Songs. The tab strip is Roster | Who gets in | Backup
+   only: 3 tabs when a set-up section is shown, NONE when Song files, Import a song or Lyric sheets is. */
+const MANAGE_SECTIONS_WANT = ['students', 'accounts', 'songs', 'built', 'sheets', 'backup'];
+const TABS_WANT = ['students', 'accounts', 'backup'];   // 2026-12-13: the strip carries only the set-up sections
+const MANAGE_LABELS_WANT = ['Roster', 'Who gets in', 'Song files', 'Import a song', 'Lyric sheets', 'Backup'];   // 2026-12-07: + Lyric sheets (teacher-sheets.js)
 function checkManageLayout() {
   head('1el. Manage: one section at a time, Students by default');
   let bad = 0;
@@ -229,7 +235,7 @@ function checkManageLayout() {
   if (!src) return;
   const run = stored => {
     const ls = stored === 'THROW' ? { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } } : { getItem: () => stored, setItem() {} };
-    const box = { localStorage: ls, escHtml: s => String(s), teacherBackupLastLine: () => ({ due: false }), teacherView: 'manage' };
+    const box = { localStorage: ls, escHtml: s => String(s), escAttr: s => String(s), teacherBackupLastLine: () => ({ due: false }), teacherView: 'manage' };
     vm.createContext(box);
     vm.runInContext(src + `\n;this.__out = { keys: TEACHER_MANAGE_SECTIONS.map(s => s[0]), def: TEACHER_MANAGE_DEFAULT,
       labels: TEACHER_MANAGE_SECTIONS.map(s => s[1]),
@@ -238,10 +244,11 @@ function checkManageLayout() {
   };
   const shown = html => {
     const tabs = [...html.matchAll(/<button [^>]*role="tab"[^>]*data-manage-tab="(\w+)"[^>]*aria-selected="(true|false)"/g)].map(m => [m[1], m[2] === 'true']);
-    const panes = [...html.matchAll(/<div role="tabpanel"[^>]*data-manage-pane="(\w+)"( hidden)?>(.*?)<\/div>(?=<div role="tabpanel"|$)/g)].map(m => [m[1], !m[2], m[3]]);
+    const panes = [...html.matchAll(/<div role="(?:tabpanel|region)"[^>]*data-manage-pane="(\w+)"( hidden)?>(.*?)<\/div>(?=<div role="(?:tabpanel|region)"|$)/g)].map(m => [m[1], !m[2], m[3]]);
     return { tabs, panes, tab: tabs.filter(t => t[1]).map(t => t[0]), pane: panes.filter(p => p[1]).map(p => p[0]) };
   };
   const cases = [['nothing saved', null, 'students'], ['saved junk', 'constructor', 'students'], ['storage throws', 'THROW', 'students'], ['saved Accounts', 'accounts', 'accounts'], ['saved Backup', 'backup', 'backup']];
+  const noStrip = [['saved Song files', 'songs'], ['saved Import a song', 'built'], ['saved Lyric sheets', 'sheets']];
   let n = 0, labels = null;
   for (const [name, stored, want] of cases) {
     let r;
@@ -249,22 +256,41 @@ function checkManageLayout() {
     if (r.keys.join() !== MANAGE_SECTIONS_WANT.join()) { flag(`the sections are [${r.keys.join(', ')}]; want [${MANAGE_SECTIONS_WANT.join(', ')}] in that order`); return; }
     if (r.def !== 'students') { flag(`TEACHER_MANAGE_DEFAULT is '${r.def}'; Manage opens on Students by default (Jonathan, 2026-11-15)`); return; }
     const s = shown(r.html);
-    const N = MANAGE_SECTIONS_WANT.length;
-    if (s.tabs.length !== N || s.panes.length !== N) { flag(`${name}: drew ${s.tabs.length} tabs and ${s.panes.length} sections; want ${N} and ${N}`); continue; }
+    const N = MANAGE_SECTIONS_WANT.length, T = TABS_WANT.length;
+    if (s.tabs.length !== T || s.panes.length !== N) { flag(`${name}: drew ${s.tabs.length} tabs and ${s.panes.length} sections; want ${T} and ${N}`); continue; }
+    if (s.tabs.map(t => t[0]).join() !== TABS_WANT.join()) { flag(`${name}: the tabs are [${s.tabs.map(t => t[0]).join(', ')}]; want [${TABS_WANT.join(', ')}] (Roster | Who gets in | Backup)`); continue; }
     if (s.tab.join() !== want || s.pane.join() !== want) flag(`${name}: selected tab [${s.tab.join(', ')}], shown section [${s.pane.join(', ')}]; want exactly '${want}'`);
     const own = { students: 'STUDENTS', accounts: 'ACC', songs: 'SONGS', built: 'BUILT', sheets: 'SHEETS', backup: 'BACKUP' };
     for (const [k, , inner] of s.panes) if (inner !== `<i>${own[k]}</i>`) flag(`${name}: section '${k}' holds "${inner.slice(0, 60)}", not what it was given`);
     n++;
     if (n === 1) labels = r.labels;
   }
-  /* The sidebar's Manage group: its items are the sections, in order, with the tabs' labels, then Games. */
+  let nNoStrip = 0;
+  for (const [name, stored] of noStrip) {
+    let r;
+    try { r = run(stored); } catch (e) { flag(`teacher-manage-layout.js would not run (${name}): ${e.message}`); return; }
+    const s = shown(r.html);
+    if (s.tabs.length !== 0 || /data-manage-tabs/.test(r.html)) flag(`${name}: drew ${s.tabs.length} tabs; Song files, Import a song and Lyric sheets are pages of their own and carry NO tab strip`);
+    else if (s.pane.join() !== stored) flag(`${name}: shown section [${s.pane.join(', ')}]; want '${stored}'`);
+    else nNoStrip++;
+  }
+  if (labels && labels.join() !== MANAGE_LABELS_WANT.join()) flag(`the section labels are [${(labels || []).join(', ')}]; want [${MANAGE_LABELS_WANT.join(', ')}] (2026-12-13)`);
+  /* The sidebar's Manage group (2026-12-13): Roster, Who gets in, Games on/off, Backup; the second fold, Behind the scenes, holds
+     Song files and Import a song; Lyric sheets is in Songs. Labels are the sections' own (the page title reads them). */
   const core = read('teacher-core.js');
   const navM = /\nconst TEACHER_NAV=\[([\s\S]*?)\n\];/.exec(core);
   const line = navM ? (navM[1].split('\n').find(l => /group:'Manage'/.test(l)) || '') : '';
-  const items = [...line.matchAll(/\['(\w+)','([^']*)'(?:,'(\w+)')?\]/g)].map(m => [m[1], m[2], m[3] || '']);
-  const wantItems = MANAGE_SECTIONS_WANT.map((k, i) => ['manage', (labels || [])[i], k]).concat([['games', 'Games', '']]);
+  const lineBack = navM ? (navM[1].split('\n').find(l => /group:'Behind the scenes'/.test(l)) || '') : '';
+  const itemsOf = l => [...l.matchAll(/\['(\w+)','([^']*)'(?:,'(\w+)')?\]/g)].map(m => [m[1], m[2], m[3] || '']);
+  const items = itemsOf(line);
+  const lab = k => (labels || [])[MANAGE_SECTIONS_WANT.indexOf(k)];
+  const wantItems = [['manage', lab('students'), 'students'], ['manage', lab('accounts'), 'accounts'], ['games', 'Games on/off', ''], ['manage', lab('backup'), 'backup']];
+  const wantBack = itemsOf(lineBack).filter(i => i[0] === 'manage');
+  if (JSON.stringify(wantBack) !== JSON.stringify([['manage', lab('songs'), 'songs'], ['manage', lab('built'), 'built']])) flag(`the "Behind the scenes" group's Manage items are ${JSON.stringify(wantBack)}; want Song files then Import a song, with the sections' labels`);
+  if (!/group:'Songs'[^\n]*\['manage','Lyric sheets','sheets'\]/.test(navM ? navM[1] : '')) flag(`the Songs group must carry ['manage','Lyric sheets','sheets']`);
+  if (!/group:'Behind the scenes', fold:'backstage'/.test(navM ? navM[1] : '') || !/gc-teacher-side-backstage'\)==='1'/.test(core)) flag(`the "Behind the scenes" fold (key 'gc-teacher-side-backstage', '1' = open) must start folded`);
   if (!line) flag(`teacher-core.js TEACHER_NAV has no group:'Manage' (the sidebar group that replaced "Set up", 2026-12-07)`);
-  else if (JSON.stringify(items) !== JSON.stringify(wantItems)) flag(`the sidebar's Manage group is ${JSON.stringify(items)}; want one item per section with its tab's label, in order, then Games: ${JSON.stringify(wantItems)}`);
+  else if (JSON.stringify(items) !== JSON.stringify(wantItems)) flag(`the sidebar's Manage group is ${JSON.stringify(items)}; want Roster, Who gets in, Games on/off, Backup: ${JSON.stringify(wantItems)}`);
   /* Every sidebar item has its icon (teacherNavItemHtml: TEACHER_NAV_ICON[v-sec] for a Manage section, else [v]); Lyric sheets
      had none until 2026-12-07 (review item 14). */
   const iconM = /\nconst TEACHER_NAV_ICON=\{([\s\S]*?)\n\};/.exec(core);
@@ -279,7 +305,7 @@ function checkManageLayout() {
   const paints = (manage.match(/box\.innerHTML=teacherManageLayoutHtml\(panes, head\+/g) || []).length;
   if (paints !== 3) flag(`renderTeacherManage paints through teacherManageLayoutHtml ${paints} times; want all 3 (no students, all archived, the roster)`);
   if (!/data-access-open\]'\)\) teacherManageOpen\('accounts'\);/.test(acc)) flag(`the dashboard's "Open Manage" (requests to join, teacher-accounts.js) no longer opens Manage on Accounts (teacherManageOpen('accounts'))`);
-  if (!bad) ok(`Manage: ${n} of ${cases.length} storage cases open the right one of ${MANAGE_SECTIONS_WANT.length} sections (Student access by default); 3 of 3 paints sectioned; "Open Manage" → Accounts; the sidebar's Manage group lists the ${items.length - 1} sections then Games, open by default; ${allItems.length} of ${allItems.length} sidebar items have an icon`);
+  if (!bad) ok(`Manage: ${n} of ${cases.length} storage cases open the right one of ${MANAGE_SECTIONS_WANT.length} sections (Roster by default); 3 of 3 paints sectioned; "Open Manage" → Accounts; the sidebar's Manage group lists Roster, Who gets in, Games on/off, Backup (open by default), Behind the scenes holds Song files and Import a song (folded); tab strip: 3 tabs on ${n} set-up cases, none on ${nNoStrip} of ${noStrip.length} song pages; ${allItems.length} of ${allItems.length} sidebar items have an icon`);
 }
 
 /* 1ei. The Games page is grouped by what each game teaches (Jonathan, 2026-11-14): chord switching, rhythm and

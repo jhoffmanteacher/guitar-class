@@ -134,7 +134,7 @@ Moved from CLAUDE.md "Where the code lives" (2026-11-26).
 - `teacher-accounts.js` (requests to join, `accessRequests`; the allow list `config/access`, teacher-only, every write
   merges one key; the roster's outside accounts): `node tools/access-sim.mjs`. The rules are `firestore.rules`, with
   the `isSchool()` gate pinned by 1dt.
-- `teacher-guestlink.js` (Manage → Accounts, the Guest link box at the top, 2026-12-12): the guest preview link's switch. Reads
+- `teacher-guestlink.js` (Manage → Who gets in, section key `accounts`, the Guest link box at the top, 2026-12-12): the guest preview link's switch. Reads
   and writes only `config/guest` (teacher-only, NOT `config/class`): the whole doc each time, exactly `on`, `code` (32 hex),
   `until` (Timestamp, end of the chosen day in this browser's zone, or null), `changedAt` (server time). No inline handlers.
   Every write is one transaction that reads the doc fresh (a stale tab must not bring back a revoked code).
@@ -143,7 +143,7 @@ Moved from CLAUDE.md "Where the code lives" (2026-11-26).
 - `teacher-songfiles.js` (Song files: Upload, List, Verify, Download, Delete): the console's only writer of the `songFiles`
   store, and Jonathan's click only. Song files are left out of the backup on purpose. `node
   tools/song-files-console-sim.mjs`.
-- `teacher-builtsongs.js` (Built songs: the list with today's verdict, and Import of a .json, its .mp3 and any sheet .pdf (one drop or pick takes them all) prepared with
+- `teacher-builtsongs.js` (Import a song, under Behind the scenes; was Built songs: the list with today's verdict, and Import of a .json, its .mp3 and any sheet .pdf (one drop or pick takes them all) prepared with
   `tools/new-playalong.mjs`: the audio through the Song files writer, then `builtSongs/{id}`, then the list). Song
   files names a built song's audio and refuses to delete it. `node tools/song-files-console-sim.mjs`.
 - `teacher-sb-*.js` (the Song builder: drafts in `songDrafts/{id}`, the levelled 192k copy (`vendor/lamejs`, console

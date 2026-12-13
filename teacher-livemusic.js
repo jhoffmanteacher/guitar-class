@@ -77,7 +77,7 @@ function lqMusicIn(){
     }, e => {
       lqmLoading = null;
       const code = e && e.code;
-      lqmErr = code === 'notready' || code === 'missing' ? 'not uploaded yet: Manage → Song files, upload the Queen mp3'
+      lqmErr = code === 'notready' || code === 'missing' ? 'not uploaded yet: Song files (Behind the scenes), upload the Queen mp3'
         : code === 'limit' ? 'this month\'s song downloads are used up'
         : code === 'signin' ? 'sign in to play it'
         : 'it did not load (' + (code || 'error') + ')';

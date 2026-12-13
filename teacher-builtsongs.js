@@ -162,7 +162,7 @@ async function teacherBsDeleteVia(id){
 function teacherBsBlockHtml(){
   const busy = !!teacherBsBusy, off = busy ? ' disabled' : '';
   const ids = teacherBsSongs ? [...teacherBsSongs.keys()].sort() : [];
-  let html = `<div class="tg-class"><div class="tg-class-lbl">Built songs</div>
+  let html = `<div class="tg-class"><div class="tg-class-lbl">Import a song</div>
       <span style="font-size:0.8125rem;color:var(--text2)">${teacherBsSongs ? `${ids.length} on the Songs page list` : 'Not read yet.'}</span>
       <button type="button" class="tg-seg-btn" data-tbs-act="refresh"${off}>Refresh</button></div>`;
   const lines = [teacherBsReadErr, teacherBsProgress, teacherBsNote].filter(Boolean);

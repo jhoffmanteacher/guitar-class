@@ -122,7 +122,7 @@
         songRequests/<id>, builtSongs/<id>, builtSongsMeta/list, songDrafts/<id>.
         A built song restored without its audio plays nothing: its songFiles
         entry (audio.id) must still be there, or be uploaded again from the
-        Mac (Manage → Song files) with the same bytes (the SHA-256 is checked).
+        Mac (Behind the scenes → Song files) with the same bytes (the SHA-256 is checked).
      3. A restored doc REPLACES what is there: anything the student saved after
         the backup is lost. Have the student sign out first. Restore
         config/class only with every console closed (a console holding the
@@ -166,9 +166,9 @@ const TEACHER_BACKUP_LEFT_OUT = [
   {path:'weekBoard/*, rankBoard/*', why:'the practice boards: the Top 5 board is rebuilt by each student’s own page from their minutes; the class rank board is no longer used (since 2026-11-13) and nobody can read it (closed 2026-11-17)'},
   {path:'each student’s private board tag (under minutes, beside the weeks and days)', why:'the teacher’s account may not read it (firestore.rules: on purpose, so nothing the teacher reads ties a name to the Top 5 board); a student who has none gets a new one from their own page'},
   {path:'minutesBoard/*', why:'no rules block: nobody can read it'},
-  {path:'songFiles/* and songFiles/*/pieces/*', why:'the song recordings (about 216 MB of mp3s), the built songs’ audio and the Song builder drafts’ levelled copies among them: far too big for this file, and not student work; the mp3s themselves are kept on the teacher’s Mac and go back in through Manage → Song files'},
-  {path:'songFilesUsage/*', why:'this month’s count of song downloads; Manage → Song files can reset it; not student work'},
-  {path:'siteErrors/*', why:'the anonymous error log (no names): site faults, not student work; shown in Tools → Error log'},
+  {path:'songFiles/* and songFiles/*/pieces/*', why:'the song recordings (about 216 MB of mp3s), the built songs’ audio and the Song builder drafts’ levelled copies among them: far too big for this file, and not student work; the mp3s themselves are kept on the teacher’s Mac and go back in through Behind the scenes → Song files'},
+  {path:'songFilesUsage/*', why:'this month’s count of song downloads; Behind the scenes → Song files can reset it; not student work'},
+  {path:'siteErrors/*', why:'the anonymous error log (no names): site faults, not student work; shown in Behind the scenes → Error log'},
 ];
 
 let teacherBackupGen = 0;

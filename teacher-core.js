@@ -316,7 +316,8 @@ function teacherShellClick(e){
   const sideUnit=e.target.closest('#t-side [data-side-unit]');
   if(sideUnit){ teacherOpenUnitFromSide(sideUnit.dataset.sideUnit); return; }
   if(e.target.closest('#t-side [data-side-fold]')){ teacherToggleSideTree(); return; }
-  if(e.target.closest('#t-side [data-side-group-fold]')){ teacherToggleSideGroup(); return; }
+  const sideFold=e.target.closest('#t-side [data-side-group-fold]');
+  if(sideFold){ teacherToggleSideGroup(sideFold.dataset.sideGroupFold); return; }
   const navBtn=e.target.closest('#t-side [data-view]');
   // A Manage item opens Manage on its section (teacher-manage-layout.js).
   if(navBtn && navBtn.dataset.manageSection){ teacherManageOpen(navBtn.dataset.manageSection); return; }
@@ -1172,8 +1173,8 @@ function teacherPaintReportsBadge(n){
     btn.appendChild(b);
   }
   b.textContent=label;
-  b.title=`${label} new since you last opened Reports`;
-  btn.setAttribute('aria-label', `Reports, ${label} new`);
+  b.title=`${label} new since you last opened Problem reports`;
+  btn.setAttribute('aria-label', `Problem reports, ${label} new`);
 }
 
 function renderTeacherSummary(){
@@ -1380,7 +1381,9 @@ let taFocusPreviewPath={};   // id -> path key picked in the preview (paths acti
    The Manage group (2026-12-07, was "Set up" with one Manage item): one item
    per Manage section, each [view, label, section] with view 'manage', then
    Games; its heading folds it (teacherToggleSideGroup, open by default,
-   remembered per browser). The sections: teacher-manage-layout.js. */
+   remembered per browser). 2026-12-13 (the console review's new left panel): five groups, In class / Songs /
+   Students / Manage / Behind the scenes; Behind the scenes is a second fold that starts folded and opens by itself
+   when the page shown is in it (teacherRevealShownRow). The sections: teacher-manage-layout.js. */
 const TEACHER_NAV_ICON={
   activities:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3h6v2a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/><path d="m9 13 2 2 4-4"/>',
   songs:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
@@ -1407,10 +1410,11 @@ const TEACHER_NAV_ICON={
   reports:'<path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4"/><circle cx="12" cy="17" r="0.6" fill="currentColor" stroke="none"/>',
 };
 const TEACHER_NAV=[
-  {group:'Teach', items:[['activities','Class activities'],['songs','Songs'],['songbuilder','Song builder'],['songrequests','Song requests'],['tsongs','Teacher view songs'],['livequiz','Live In-Class Games']]},
-  {group:'Students', items:[['students','Students'],['skills','Skills grid'],['trouble','Trouble spots'],['spotcheck','Week-later checks'],['minutes','Practice minutes'],['responses','Responses'],['usage','Usage']]},
-  {group:'Manage', fold:'manage', items:[['manage','Student access','students'],['manage','Accounts','accounts'],['manage','Song files','songs'],['manage','Built songs','built'],['manage','Lyric sheets','sheets'],['manage','Backup','backup'],['games','Games']]},
-  {group:'Tools', items:[['mic','Mic recordings'],['errors','Error log'],['reports','Reports']]},
+  {group:'In class', items:[['activities','Class activities'],['livequiz','Live In-Class Games'],['tsongs','Teacher-only songs']]},
+  {group:'Songs', items:[['songs','Songs'],['songrequests','Song requests'],['songbuilder','Song builder'],['manage','Lyric sheets','sheets']]},
+  {group:'Students', items:[['students','Students'],['skills','Skills grid'],['minutes','Practice minutes'],['spotcheck','Spot checks'],['trouble','Trouble spots'],['responses','Written answers'],['reports','Problem reports']]},
+  {group:'Manage', fold:'manage', items:[['manage','Roster','students'],['manage','Who gets in','accounts'],['games','Games on/off'],['manage','Backup','backup']]},
+  {group:'Behind the scenes', fold:'backstage', items:[['manage','Song files','songs'],['manage','Import a song','built'],['usage','What students use'],['mic','Mic recordings'],['errors','Error log']]},
 ];
 /* The units tree under Class activities (2026-11-09). One row per group the
    Class activities list shows: "Built, not assigned" first, then the units
@@ -1419,9 +1423,14 @@ const TEACHER_NAV=[
    nothing. Open or folded is remembered per browser; it starts open. */
 let teacherSideTreeOpen=true;
 try{ teacherSideTreeOpen=localStorage.getItem('teacherSideTree')!=='0'; }catch(e){}
-/* A group that folds (Manage): open unless this browser folded it. */
+/* A group that folds (Manage; Behind the scenes, 2026-12-13): Manage is open unless this browser folded it. */
 let teacherSideGroupOpen=true;
 try{ teacherSideGroupOpen=localStorage.getItem('gc-teacher-side-manage')!=='0'; }catch(e){}
+/* Behind the scenes starts FOLDED unless this browser opened it ('1' = open). */
+let teacherSideBackstageOpen=false;
+try{ teacherSideBackstageOpen=localStorage.getItem('gc-teacher-side-backstage')==='1'; }catch(e){}
+const TEACHER_SIDE_FOLD_KEYS={manage:'gc-teacher-side-manage', backstage:'gc-teacher-side-backstage'};
+function teacherSideFoldOpen(fold){ return fold==='backstage' ? teacherSideBackstageOpen : teacherSideGroupOpen; }
 function teacherNavItemHtml(v, label, sec){
   const icon=TEACHER_NAV_ICON[sec && sec!=='students' ? v+'-'+sec : v]||'';
   const btn=`<button type="button" class="t-vt t-side-item" data-view="${v}"${sec?` data-manage-section="${sec}"`:''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg><span class="t-side-label">${escHtml(label)}</span></button>`;
@@ -1435,17 +1444,43 @@ function teacherNavHtml(){
     const items=g.items.map(([v,label,sec])=>teacherNavItemHtml(v, label, sec)).join('');
     if(!g.fold) return `<div class="t-side-group" role="group" aria-label="${escAttr(g.group)}"><div class="t-side-head" aria-hidden="true">${escHtml(g.group)}</div>${items}</div>`;
     // The heading is the fold button; the items sit in one box under it.
-    const o=teacherSideGroupOpen;
-    return `<div class="t-side-group" role="group" aria-label="${escAttr(g.group)}"><button type="button" class="t-side-head t-side-head-fold" data-side-group-fold aria-expanded="${o}" aria-controls="t-side-items-${g.fold}" title="${o?'Fold':'Show'} ${escAttr(g.group)}"><span class="t-side-head-name">${escHtml(g.group)}</span><span class="t-side-caret" aria-hidden="true"></span></button>`
+    const o=teacherSideFoldOpen(g.fold);
+    return `<div class="t-side-group" role="group" aria-label="${escAttr(g.group)}"><button type="button" class="t-side-head t-side-head-fold" data-side-group-fold="${g.fold}" aria-expanded="${o}" aria-controls="t-side-items-${g.fold}" title="${o?'Fold':'Show'} ${escAttr(g.group)}"><span class="t-side-head-name">${escHtml(g.group)}</span><span class="t-side-caret" aria-hidden="true"></span></button>`
       +`<div class="t-side-items" id="t-side-items-${g.fold}"${o?'':' hidden'}>${items}</div></div>`;
   }).join('');
 }
-function teacherToggleSideGroup(){
-  teacherSideGroupOpen=!teacherSideGroupOpen;
-  try{ localStorage.setItem('gc-teacher-side-manage', teacherSideGroupOpen?'1':'0'); }catch(e){}
-  const box=document.getElementById('t-side-items-manage'); if(box) box.hidden=!teacherSideGroupOpen;
-  const f=document.querySelector('#t-side [data-side-group-fold]');
-  if(f){ f.setAttribute('aria-expanded', String(teacherSideGroupOpen)); f.title=(teacherSideGroupOpen?'Fold':'Show')+' Manage'; }
+/* Sets one folding group open or shut on screen (the rows, the heading's state). */
+function teacherPaintSideGroup(fold, open){
+  const box=document.getElementById('t-side-items-'+fold); if(box) box.hidden=!open;
+  const f=document.querySelector('#t-side [data-side-group-fold="'+fold+'"]');
+  const g=TEACHER_NAV.find(x=>x.fold===fold);
+  if(f){ f.setAttribute('aria-expanded', String(open)); f.title=(open?'Fold':'Show')+' '+(g?g.group:''); }
+}
+/* A click on a group's heading: fold or show that group, remembered per browser. */
+function teacherToggleSideGroup(fold){
+  if(fold!=='backstage') fold='manage';
+  const open=!teacherSideFoldOpen(fold);
+  if(fold==='backstage') teacherSideBackstageOpen=open; else teacherSideGroupOpen=open;
+  try{ localStorage.setItem(TEACHER_SIDE_FOLD_KEYS[fold], open?'1':'0'); }catch(e){}
+  teacherPaintSideGroup(fold, open);
+}
+/* The page shown sits inside a folded group: open that group so the lit row is visible. Writes nothing to
+   localStorage (the teacher's own fold choice stays as it was). Called from applyTeacherViewChrome and
+   teacherManagePaintSide. */
+let teacherRevealLast='';   // the page last revealed: a repaint of the same page never reopens a group the teacher folded (review R1-1)
+function teacherRevealShownRow(){
+  if(typeof document==='undefined' || !document.getElementById) return;
+  const sec=(teacherView==='manage' && typeof teacherManageSection!=='undefined') ? teacherManageSection : null;
+  const key=teacherView+'|'+(sec||'');
+  if(key===teacherRevealLast) return;
+  teacherRevealLast=key;
+  for(const g of TEACHER_NAV){
+    if(!g.fold || teacherSideFoldOpen(g.fold)) continue;
+    const hit=g.items.some(([v,,s])=>v===teacherView && (v!=='manage' || s===sec));
+    if(!hit) continue;
+    if(g.fold==='backstage') teacherSideBackstageOpen=true; else teacherSideGroupOpen=true;
+    teacherPaintSideGroup(g.fold, true);
+  }
 }
 /* The tree's rows, from the list's own groups so the two cannot disagree:
    Built first, then every other group in the list's order, each with the
@@ -1512,6 +1547,7 @@ function applyTeacherViewChrome(v){
   const pf=document.getElementById('t-period-filter'); if(pf) pf.style.display = TEACHER_NO_PERIOD_VIEWS.includes(v) ? 'none' : '';
   // Which tree row is lit depends on the view.
   teacherPaintSideTree();
+  teacherRevealShownRow();
   if(typeof teacherManagePaintSide==='function') teacherManagePaintSide();
   teacherPaintPageTitle();
 }

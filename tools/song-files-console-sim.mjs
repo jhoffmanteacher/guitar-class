@@ -999,7 +999,7 @@ async function runCases(consoleSrc){
   c = makeConsole(consoleSrc); register(c);
   await managed(c);
   {
-    ok(c.grid._html.includes('id="t-builtsongs-block"') && /Built songs/.test(c.bblock._html), 'built: Manage draws the <div id="t-builtsongs-block"> slot and paints the section');
+    ok(c.grid._html.includes('id="t-builtsongs-block"') && /Import a song/.test(c.bblock._html), 'built: Manage draws the <div id="t-builtsongs-block"> slot and paints the section');
     const src = c.run('renderTeacherManage.toString()');
     const nSf = (src.match(/teacherSongFilesMount\(\)/g) || []).length, nBs = (src.match(/teacherBuiltSongsMount\(\)/g) || []).length;
     ok(nSf >= 1 && nBs === nSf, `built: every Manage paint that mounts Song files mounts Built songs too (${nBs} of ${nSf})`);
