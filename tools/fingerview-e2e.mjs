@@ -954,7 +954,13 @@ try {
     await q.shot(pre + '27-ca62-one-part-1366');
     /* The Song picker: every card this account opens, the one on screen picked; a pick shows that song without a reload. */
     const sp = JSON.parse(await q.ev(`JSON.stringify({ n: document.querySelectorAll('[data-pick=song] option').length, want: fvSongList().length, sel: document.querySelector('[data-pick=song]').value })`));
-    if (en) check(`the Song picker lists ${sp.n} songs (every practice card this account can open), on ca-62`, sp.n === sp.want && sp.n >= 38 && sp.sel === 'ca-62', JSON.stringify(sp));
+    if (en) check(`the Song picker lists ${sp.n} songs (whole songs only, one per song, as the Songs page has them), on ca-62`, sp.n === sp.want && sp.n >= 20 && sp.sel === 'ca-62', JSON.stringify(sp));
+    /* Whole songs only (Jonathan, 2026-12-13): every entry is a Core song's best whole-song card or a library song's
+       main card, no song twice, none of the riff / section / strum / drill cards; sorted by name. */
+    const wl = JSON.parse(await q.ev(`(() => { const L = fvSongList(), core = new Set(CLASS_ACTIVITIES.filter(a => a.card && a.card.wholeSong && a.journey).map(a => songsCoreBestCard(a.journey)).filter(Boolean).map(a => a.id)), lib = new Set(songsLibSongs().map(x => x.main.id)); const bare = x => x.title.replace(/^["\u201c]/, ''); return JSON.stringify({ n: L.length, ids: L.map(x => x.id), notWhole: L.filter(x => !core.has(x.id) && !lib.has(x.id)).map(x => x.id), twice: L.length - new Set(L.map(x => x.title.replace(/["\u201c\u201d]/g, '').toLowerCase())).size, sorted: L.every((x, i) => !i || bare(L[i - 1]).localeCompare(bare(x), undefined, { sensitivity: 'base' }) <= 0), drills: ['ca-10', 'ca-13', 'ca-18', 'ca-19', 'ca-20', 'ca-40', 'ca-54', 'ca-58'].filter(id => L.some(x => x.id === id)) }); })()`));
+    if (en) check(`…every one a whole song (${wl.n - wl.notWhole.length} of ${wl.n}), no song twice, no riff / section / strum / drill card, sorted by name`, wl.notWhole.length === 0 && wl.twice === 0 && wl.drills.length === 0 && wl.sorted, JSON.stringify(wl));
+    const fromRiff = JSON.parse(await q.ev(`(() => { const keep = fvS.id; fvS.id = 'ca-10'; const L = fvSongList(); fvS.id = keep; return JSON.stringify({ first: L[0] && L[0].id, n: L.length }); })()`));
+    if (en) check('…and the song on screen is always in it (a riff opened from its own button: first, under its own title)', fromRiff.first === 'ca-10' && fromRiff.n === wl.n + 1, JSON.stringify(fromRiff));
     await q.ev(`document.querySelector('[data-pick=song]').focus(), true`);
     await q.shot(pre + '28-song-picker-1366');
     await pick(q, 'song', 'ca-89');

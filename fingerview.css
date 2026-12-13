@@ -10,7 +10,6 @@
 .fv-box{box-sizing:border-box;height:100%;display:flex;flex-direction:column;gap:8px;padding:8px 12px}
 .fv-head{display:flex;align-items:center;gap:12px;height:40px;flex:none;min-width:0}
 .fv-title{margin:0;font-size:var(--fs-20);font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.fv-tag{flex:none;font-size:var(--fs-13);font-weight:600;color:var(--purple-text);background:var(--purple-bg);border:1px solid var(--purple-border);border-radius:999px;padding:3px 11px}
 .fv-pick{flex:none;display:flex;align-items:center;gap:6px;min-width:0}
 .fv-pick:first-of-type{margin-left:auto}
 .fv-select{font:inherit;font-size:var(--fs-15);height:36px;max-width:260px;padding:4px 8px;border-radius:var(--radius-btn);border:1px solid var(--border2);background:var(--bg);color:var(--text)}

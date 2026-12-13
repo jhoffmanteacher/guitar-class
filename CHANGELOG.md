@@ -5,6 +5,14 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-13 — Fretboard Animation: one song list
+
+- **The Song menu in Fretboard Animation lists each song once, as the whole song**, in A to Z order, the same songs as
+  the Songs page. Riffs, single sections and strum drills are no longer in the list. A riff you opened from its own
+  button stays in the list while you are on it.
+- **The heading now says "Fretboard Animation"**, and the Song menu beside it names the song, so the song's title is
+  no longer shown twice.
+
 ## 2026-12-13 — Note Runner: Fretboard, a new game
 
 - **A new game in "Notes on the fretboard": Note Runner: Fretboard.** It plays like Note Runner, but the notes on the

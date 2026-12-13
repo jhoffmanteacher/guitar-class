@@ -140,9 +140,37 @@ function fvCardView(raw, gpart){
   try { return caView(raw); }
   finally { if(had) caCardViewModes[raw.id] = keep; else delete caCardViewModes[raw.id]; }
 }
-/* The Song picker's list: every practice card this account can open, in the site's order. */
+/* The Song picker's list (Jonathan, 2026-12-13: "the song list on the fingerboard animation page should only have
+   full song versions", "eliminate redundancies"): ONE entry per song, the whole song, as the Songs page has it: each
+   Core song's best whole-song card (songsCoreBestCard, its Songs tile) and each library song's main card
+   (songsLibSongs); no riff, section, strum or drill card, no second version of a song. Named by the song alone (the
+   part of the title before " — "), sorted by that name. The song on screen is always in the list, under its own
+   title when it is not a whole song (a riff card's button). */
+function fvSongName(a){
+  const full = caTitle(a), cut = full.indexOf(' \u2014 ');
+  return cut > 0 ? full.slice(0, cut) : full;
+}
 function fvSongList(){
-  return (window.CLASS_ACTIVITIES || []).filter(a => a && a.view === 'card' && a.card && fvCanOpen(a.id)).map(a => ({ id: a.id, title: caTitle(a) }));
+  const acts = window.CLASS_ACTIVITIES || [];
+  const picked = [];
+  const add = a => { if(a && a.view === 'card' && a.card && !picked.includes(a)) picked.push(a); };
+  if(typeof songsCoreBestCard === 'function') [...new Set(acts.filter(a => a && a.card && a.card.wholeSong && a.journey).map(a => a.journey))].forEach(slug => add(songsCoreBestCard(slug)));
+  if(typeof songsLibSongs === 'function') songsLibSongs().forEach(x => add(x.main));
+  const seen = new Set(), out = [];
+  picked.filter(a => fvCanOpen(a.id)).forEach(a => {
+    const name = fvSongName(a), key = (a.card.track || '') + '|' + name.replace(/["\u201c\u201d]/g, '').toLowerCase();
+    if(seen.has(key)) return;
+    seen.add(key);
+    out.push({ id: a.id, title: name });
+  });
+  const bare = x => x.title.replace(/^["\u201c]/, '');
+  out.sort((x, y) => bare(x).localeCompare(bare(y), undefined, { sensitivity: 'base' }));
+  const cur = fvS && fvS.id;
+  if(cur && !out.some(x => x.id === cur)){
+    const a = acts.find(x => x && x.id === cur);
+    if(a && fvCanOpen(cur)) out.unshift({ id: cur, title: caTitle(a) });
+  }
+  return out;
 }
 
 /* ── Opening and closing ── */
@@ -442,7 +470,6 @@ function fvRender(){
     if(typeof openOverlay === 'function' && !s.overlayOpen){ openOverlay(s.root, s.root.querySelector('.fv-close')); s.overlayOpen = true; }
     return;
   }
-  const v = s.ok.v;
   /* The speed and Guitar controls are the play-along card's own (pcSpeed3Html / pcSpeedSwitchHtml / pcGuitarSwitchHtml,
      app/cards.js), the same look (Jonathan, 2026-12-12: "make the speed selector look like the play along. no need for
      different looks"). Their inline handlers look for a card (.pc) and do nothing here; fvWire() listens instead. */
@@ -478,7 +505,9 @@ function fvRender(){
       + `</div>`
     : '';
   s.root.innerHTML = `<div class="fv-box">`
-    + `<div class="fv-head"><h2 id="fv-title" class="fv-title">${fvEsc(caTitle(v))}</h2><span class="fv-tag">${fvEsc(t('fv.title'))}</span>${songPick}${partPick}${close}</div>`
+    /* The heading is the view's name: the Song picker beside it names the song (2026-12-13, "eliminate redundancies":
+       the song's title was there twice). */
+    + `<div class="fv-head"><h2 id="fv-title" class="fv-title">${fvEsc(t('fv.title'))}</h2>${songPick}${partPick}${close}</div>`
     + `<div class="fv-main">`
     +   `<div class="fv-stagecol"><canvas class="fv-stage" width="${FV_STAGE.W}" height="${FV_STAGE.H}" role="img" aria-label="${fvEsc(t('fv.stageName'))}"></canvas>`
     +   `<p class="fv-now" aria-live="off"></p></div>`
