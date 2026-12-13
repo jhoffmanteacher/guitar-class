@@ -1041,7 +1041,7 @@ async function teacherSetActivityPin(id, state){
   if(state==='on'){
     if(cur.includes(id)) return;
     if(cur.length>=TEACHER_PINS_MAX){
-      alert('Keep practicing holds '+TEACHER_PINS_MAX+' cards at most. Unpin one first.');
+      alert('Keep practicing holds '+TEACHER_PINS_MAX+' cards at most. Take one out first.');
       // The Pinned checkbox already shows a tick: draw it clear again.
       if(teacherView==='activities') renderTeacherActivities({cached:true});
       return;
@@ -1058,7 +1058,7 @@ async function teacherSetActivityPin(id, state){
     await teacherWriteConfig({activityPins: next}, {activityPins: had?prev:undefined});
   }catch(e){
     if(had) cfg.activityPins=prev; else delete cfg.activityPins;
-    teacherConfigSaveFailed(e, 'Could not save that pin — check your connection and Firestore rules.');
+    teacherConfigSaveFailed(e, 'Could not save that Keep practicing change — check your connection and Firestore rules.');
   }
   if(teacherView==='activities') renderTeacherActivities();
 }

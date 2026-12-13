@@ -389,7 +389,7 @@ function teacherActivityCtlKit(cfg, activities){
     if(a.kind==='check') return '';
     const at=pins.indexOf(a.id);
     return `<label class="t-board-keep" title="Ticked: the card sits on the Keep practicing row at the top of students' In-Class Activities page — no release date needed. It never blocks and never counts as one of today's activities. ${TEACHER_PINS_MAX} at most.">`
-      +`<input type="checkbox" data-set-activity-pin-box data-id="${escAttr(a.id)}"${at>=0?' checked':''}> Pinned to Keep practicing${at>=0?` (${at+1} of ${TEACHER_PINS_MAX})`:''}</label>`;
+      +`<input type="checkbox" data-set-activity-pin-box data-id="${escAttr(a.id)}"${at>=0?' checked':''}> In Keep practicing${at>=0?` (${at+1} of ${TEACHER_PINS_MAX})`:''}</label>`;
   };
   /* Who: the whole class (the default), or only the students ticked here
      — config/class.activityStudents, id -> { uid -> true }. Students
@@ -626,7 +626,7 @@ function teacherBoardBuiltCardHtml(a, cfg, kit){
   if(hidden[a.id]===true) strays.push('Hidden');
   if(optional[a.id]===true) strays.push('Optional');
   if(optional[a.id]===false) strays.push('Required');
-  if(pins.includes(a.id)) strays.push('Pinned');
+  if(pins.includes(a.id)) strays.push('Keep practicing');
   return `<div class="t-board-card${isRetired?' t-board-retired':''}"${isRetired?'':' draggable="true"'} data-board-card data-id="${escAttr(a.id)}">`
     +`<div class="t-board-row">${isRetired?'':'<span class="t-board-grip" aria-hidden="true">&#x2630;</span>'}${titleBlock(a)}</div>`
     // A leftover date or Hidden flag on an unplaced card decides nothing
@@ -812,10 +812,10 @@ function teacherBoardPinsHtml(cfg, kit, allActivities){
   const chips=pins.map((id,i)=>{
     const a=byId[id]||allActivities.find(x=>x.id===id), off=why(id);
     return `<span class="t-pin-chip${off?' t-pin-off':''}">${i+1}. ${escHtml(a?teacherActivityTitle(a,cfg):id)}${off?` <em>(${escHtml(off)} — students don't see it)</em>`:''}`
-      +` <button class="tg-seg-btn" data-set-activity-pin data-id="${escAttr(id)}" data-state="off" aria-label="Unpin ${escAttr(a?teacherActivityTitle(a,cfg):id)}">Unpin</button></span>`;
+      +` <button class="tg-seg-btn" data-set-activity-pin data-id="${escAttr(id)}" data-state="off" aria-label="Take ${escAttr(a?teacherActivityTitle(a,cfg):id)} out of Keep practicing">Take out</button></span>`;
   }).join('');
   return `<div class="tg-note t-pins-note"><strong>Keep practicing row (${pins.length} of ${TEACHER_PINS_MAX}):</strong> `
-    +(pins.length?chips:`empty — students see no row. Tick <strong>Pinned to Keep practicing</strong> on an assigned card to add one.`)
+    +(pins.length?chips:`empty — students see no row. Tick <strong>In Keep practicing</strong> on an assigned card to add one.`)
     +`</div>`;
 }
 
@@ -824,8 +824,8 @@ function teacherBoardHelpHtml(){
   return `<details class="tg-help" data-board-help${boardHelpOpen?' open':''}><summary>How this page works</summary>`
     +`<div class="tg-note">A card shows to students only when all four are true: it is <strong>assigned</strong> to a unit here, its <strong>release date</strong> has arrived, it is not <strong>Hidden</strong>, and it is not <strong>Archived</strong>. Publish now dates it today; scheduling a later day holds it until then; Unpublish clears the date. A card's date stays editable once it's live, so you can move it to another day without unpublishing first — type a future day and it goes back to Scheduled. Use Hidden to pull back something already live, then un-hide any time — the date and the Hidden switch are independent, either one hides. <strong>Hide all</strong> on a unit's heading sets every card in it to Hidden at once (<strong>Show all</strong> undoes it); after that, any one card can still be set back to Visible on its own.<br><br>`
     +`<strong>Required / Optional</strong> decides whether a live card sends students to In-Class Activities when they sign in. Neither one locks any part of the site. Until a student finishes a Required card (the default) or you clear it for them, In-Class Activities opens first when they sign in, Today's activity shows it ahead of Optional cards, and the console marks them Pending. An Optional card still shows, tagged “Optional”, and students can still do it and mark it done, but it never opens first and never counts as Pending. Switch it either way at any time.<br><br>`
-    +`<strong>Archive</strong> takes a card off students' In-Class Activities page for good but keeps its place in its unit, its date and its name, so Restore puts it back exactly where it was (unpinned, if it was pinned). Archived cards hold no #number, so the ones after them count down by one. <strong>Delete</strong> also clears the date, rename and per-student gate clears, and takes the card off the board entirely — it comes back in Built, blank, to be placed and published from scratch. Neither one removes the activity from the site's code (only an update does) and neither touches what students have already finished, so the Done counts survive both.<br><br>`
-    +`<strong>Pinned to Keep practicing</strong> (a checkbox) puts an assigned card on the <strong>Keep practicing</strong> row at the top of students' In-Class Activities page, up to ${TEACHER_PINS_MAX} cards, in the order you pinned them — for a card you reuse on many days, so you don't have to re-date it. A pin needs no release date. It never blocks the site and never counts as one of today's activities, and a pinned card stays on the row on the days it is also one of today's activities. Hidden, Archive and Delete still win (Archive and Delete also unpin, and Restore does not pin it again). Students' Done marks are untouched.<br><br>`
+    +`<strong>Archive</strong> takes a card off students' In-Class Activities page for good but keeps its place in its unit, its date and its name, so Restore puts it back exactly where it was (taken out of Keep practicing, if it was in it). Archived cards hold no #number, so the ones after them count down by one. <strong>Delete</strong> also clears the date, rename and per-student gate clears, and takes the card off the board entirely — it comes back in Built, blank, to be placed and published from scratch. Neither one removes the activity from the site's code (only an update does) and neither touches what students have already finished, so the Done counts survive both.<br><br>`
+    +`<strong>In Keep practicing</strong> (a checkbox) puts an assigned card on the <strong>Keep practicing</strong> row at the top of students' In-Class Activities page, up to ${TEACHER_PINS_MAX} cards, in the order you added them — for a card you reuse on many days, so you don't have to re-date it. A card in Keep practicing needs no release date. It never blocks the site and never counts as one of today's activities, and it stays on the row on the days it is also one of today's activities. Hidden, Archive and Delete still win (Archive and Delete also take it out of Keep practicing, and Restore does not put it back). Students' Done marks are untouched.<br><br>`
     +`<strong>Built for Unit N</strong> groups the built cards that were made for that unit; <strong>Assign all</strong> puts them at the end of the unit in that order and changes nothing else: a card with no date stays hidden from students until you date it, unless it still carries a pin or Play Along now (the card says "Carries").<br><br>`
     +`<strong>Un-assign</strong> sends a card back to Built without clearing anything. The &#x270E; renames an activity for everyone, in both languages, until the Spanish twin ships. Copy link gives you a URL that opens the site straight to that one activity, card already open — paste it into Classroom. Type over a <strong>#number</strong> to move a card to that position; a number inside a title, like Finger Gym 2, is part of the name and stays put.</div></details>`;
 }
@@ -841,7 +841,7 @@ function teacherBoardArchToggle(key, open){ boardArchOpen[key]=!!open; }
 
 /* ── Class activities: the list + tabbed detail ────
    The screen the tab opens on. LEFT, the list: a search box, six filters
-   (Units — the default — / This week / Pinned / Kept in Today / Not dated /
+   (Units — the default — / This week / Keep practicing / Kept in Today / Not dated /
    All)
    and one row per card with its #N, date, title and a done bar. RIGHT, the
    picked activity: a header, then three tabs — Preview (the default; what
@@ -862,7 +862,7 @@ let activityUnitOpen={};             // unit key -> true/false; unset = only the
 let activityListJump=null;           // a group key: the next list paint scrolls to that unit's heading, then clears this
 let activityDetailTab='preview';     // the tab the next activity opens on: the last one used
 /* Pinned and Kept in Today: each carries its count (teacherPaintFilterCounts). */
-const TA_FILTERS=[['units','Units'],['week','This week'],['pins','Pinned'],['kept','Kept in Today'],['undated','Not dated'],['all','All']];
+const TA_FILTERS=[['units','Units'],['week','This week'],['pins','Keep practicing'],['kept','Kept in Today'],['undated','Not dated'],['all','All']];
 const TA_FILTER_COUNTED=['pins','kept'];
 const TA_TABS=['preview','students','settings'];
 // The cards this list (and the board) holds: not a Songs-page song, not a teacher-only card.
@@ -973,10 +973,10 @@ function teacherActivityRowHtml(r){
   if(r.hidden && !r.archived && !r.deleted) tags.push(['Hidden','warn']);
   if(r.optional && r.assigned) tags.push(['Optional','']);
   if(r.date && r.date>today && r.assigned) tags.push(['Scheduled','sched']);
-  if(r.pin>=0 && r.date) tags.push(['Pinned','']);
+  if(r.pin>=0 && r.date) tags.push(['Keep practicing','']);
   if(r.kept) tags.push(['Kept in Today','']);
   const num=r.isCheck ? '<span class="ta-row-num ta-row-check">Check</span>' : `<span class="ta-row-num">${r.num?'#'+r.num:'—'}</span>`;
-  const when=r.date ? teacherShortDate(r.date) : (r.pin>=0 ? 'Pinned' : 'No date');
+  const when=r.date ? teacherShortDate(r.date) : (r.pin>=0 ? 'Keep practicing' : 'No date');
   let bar='';
   // Counted here, for the rows actually drawn — not for every card on every
   // keystroke of a search.
@@ -1024,7 +1024,7 @@ function teacherActivityListBodyHtml(cfg, model){
     return html || `<div class="ta-list-empty">${q?'Nothing matches that search.':'No activities yet.'}</div>`;
   }
   const ids=teacherActivityFilterIds(model, activityListFilter).filter(id=>teacherActivityMatches(R[id], q));
-  const empty={week:'Nothing is dated this week.', pins:'Nothing is pinned. Tick Pinned to Keep practicing on an activity\u2019s Settings tab.', kept:'Nothing is kept in Today. Tick Keep in Today\u2019s activities beside an activity\u2019s release date.', undated:'Every assigned activity has a date.', all:'No activities yet.'}[activityListFilter];
+  const empty={week:'Nothing is dated this week.', pins:'Nothing is in Keep practicing. Tick In Keep practicing on an activity\u2019s Settings tab.', kept:'Nothing is kept in Today. Tick Keep in Today\u2019s activities beside an activity\u2019s release date.', undated:'Every assigned activity has a date.', all:'No activities yet.'}[activityListFilter];
   return ids.length ? ids.map(id=>teacherActivityRowHtml(R[id])).join('') : `<div class="ta-list-empty">${q?'Nothing matches that search.':empty}</div>`;
 }
 function teacherActivityListHeadHtml(){
@@ -1081,7 +1081,7 @@ function teacherOpenUnitFromSide(key){
   }
   setTeacherView('activities');
 }
-/* The counts on Pinned and Kept in Today: repainted with the rows, so a
+/* The counts on Keep practicing and Kept in Today: repainted with the rows, so a
    tick on the Settings tab moves them at once. The head itself is never
    redrawn here (the search box keeps focus). */
 function teacherPaintFilterCounts(model){
@@ -1199,7 +1199,7 @@ function teacherActivityHeadHtml(a, cfg){
   const pins=teacherActivityPins(cfg), at=pins.indexOf(a.id);
   const placed=unit!==null && !retired;
   const pinBtn=(a.kind!=='check' && (placed || at>=0))
-    ? `<button type="button" class="tg-seg-btn ta-act-btn${at>=0?' on':''}" data-set-activity-pin data-id="${escAttr(a.id)}" data-state="${at>=0?'off':'on'}" aria-pressed="${at>=0}" title="${at>=0?'On the Keep practicing row at the top of students’ In-Class Activities page — click to unpin':`Put this on the Keep practicing row at the top of students’ In-Class Activities page — no release date needed. ${TEACHER_PINS_MAX} at most.`}">${at>=0?`Pinned ${at+1} of ${TEACHER_PINS_MAX}`:'Pin to Keep practicing'}</button>`
+    ? `<button type="button" class="tg-seg-btn ta-act-btn${at>=0?' on':''}" data-set-activity-pin data-id="${escAttr(a.id)}" data-state="${at>=0?'off':'on'}" aria-pressed="${at>=0}" title="${at>=0?'On the Keep practicing row at the top of students’ In-Class Activities page — click to take it out':`Put this on the Keep practicing row at the top of students’ In-Class Activities page — no release date needed. ${TEACHER_PINS_MAX} at most.`}">${at>=0?`In Keep practicing (${at+1} of ${TEACHER_PINS_MAX})`:'Add to Keep practicing'}</button>`
     : '';
   const isHidden=(cfg.hiddenActivities||{})[a.id]===true;
   const item=(attrs,label,cls)=>`<button type="button" class="ta-more-item${cls?' '+cls:''}" role="menuitem" ${attrs}>${label}</button>`;
@@ -1266,7 +1266,7 @@ function teacherActivitySettingsHtml(a, cfg){
     if(kit.hidden[a.id]===true) strays.push('Hidden');
     if(kit.optional[a.id]===true) strays.push('Optional');
     if(kit.optional[a.id]===false) strays.push('Required');
-    if(kit.pins.includes(a.id)) strays.push('Pinned');
+    if(kit.pins.includes(a.id)) strays.push('Keep practicing');
     if(kit.keepToday[a.id]===true) strays.push('Kept in Today');
     html+=row('Unit', retired ? '' : kit.moveSelect(a,'Assign to…',null), 'Not assigned to a unit yet, so no student sees it. Assign it, then set its release date here.'+(strays.length?` It carries: ${strays.join(' · ')} — no effect until it’s assigned.`:''))
       +row('Name', nameHtml, nameNote)
