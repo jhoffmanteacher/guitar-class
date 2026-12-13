@@ -4964,13 +4964,14 @@ body.games-open{overflow:hidden}
 .games-card.gc-fretrun::before{background:var(--purple-accent)}
 #nr-body > .fb-head{max-width:640px;margin:var(--sp-10) auto var(--sp-4);font-size:var(--fs-15);color:var(--text2)}
 .fb-beats{justify-content:center}
-.fb-stage{position:relative;margin:var(--sp-4) 0 var(--sp-8)}
+.fb-stage{position:relative;margin:var(--sp-4) 0}
 .fb-neck{display:flex;justify-content:center}
-.fb-neck svg{display:block;overflow:visible;width:100%;max-width:1080px;height:auto}
-.fb-dot-cur circle{fill:var(--purple-accent);stroke:var(--bg);stroke-width:3}
-.fb-dot-cur text{fill:var(--bg)}
-.fb-dot-next circle{fill:var(--green-text)}
-.fb-dot-next text{fill:var(--green-text)}
+.fb-neck svg{display:block;overflow:visible;width:100%;max-width:800px;height:auto}
+.fb-col{stroke:var(--text2);stroke-width:1.5;opacity:.18}
+.fb-note circle{fill:var(--purple-accent);stroke:var(--bg);stroke-width:3}
+.fb-note text{fill:var(--bg)}
+.fb-steps{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-8)}
+.fb-step.on{background:var(--purple-accent);color:var(--bg);border-color:var(--purple-accent)}
 .fb-now{margin:0;min-height:1.3em;text-align:center;font-size:var(--fs-17);font-weight:600;color:var(--text)}
 .fb-foot{display:flex;align-items:center;gap:var(--sp-12);margin-top:var(--sp-4)}
 .fb-foot .coach-tip{margin:0}

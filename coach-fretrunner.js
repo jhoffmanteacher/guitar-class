@@ -11,23 +11,29 @@
    and nrRenderPlay()'s redirects, the neck frame and the lap line in
    nrLoop(), no recording in nrStart(), and the early return in nrFinish().
 
-   The screen is the neck alone (Jonathan, 2026-12-13, on the first version,
-   which kept Note Runner's scrolling track over a smaller neck: "it's
-   confusing now. a fretboard only version would be good"). No track, no
-   race lane. The neck (trainerFretboardSvg(), the same drawing as the
-   hidden Fretboard Animation view) is drawn in the Fretboard Animation's
-   quiet style: the note to play now is one solid purple dot (an open string
-   carries a white O), the note after it a very faded green dot (FV_NEXT_FADE's
-   22%), and nothing else (Jonathan, 2026-12-12: "there's a lot going on so
-   it's confusing"). The time: the count-in, the four beat dots over the
-   neck, and the purple dot itself, which moves to its note FB_HOLD_BEATS
-   after the note before it (or halfway between them, when that comes
-   sooner), so it is there ahead of its beat, and grows for a moment ON its
-   beat (the Fretboard Animation's pulse, FV_PULSE_SEC; none with reduced
-   motion). The neck keeps the id nr-track, which nrLoop() looks for, and
-   holds Note Runner's count-in digit and combo pop. With no track, the
-   mixed-note levels are quarter notes only: a rhythm can't be read off a
-   dot.
+   The screen is the neck with the notes falling onto it (Jonathan,
+   2026-12-13: the first version kept Note Runner's scrolling track over a
+   smaller neck, "it's confusing now. a fretboard only version would be
+   good"; then "is there a way for the notes to be coming towards the user?
+   like guitar hero?", and of two drawings he picked "Falling notes"). Above
+   the neck (trainerFretboardSvg(), the same drawing as the hidden Fretboard
+   Animation view) each fret has a faint column; every note falls straight
+   down its fret's column, FB_FALL.beats ahead of its beat, and lands on its
+   string ON its beat, where it grows for a moment (the Fretboard
+   Animation's pulse; none with reduced motion) and then goes. A note is the
+   Animation's purple dot (an open string carries a white O), fainter the
+   farther it has to fall, and nothing else is drawn. The count-in and the
+   four beat dots over the neck keep the time. The stage keeps the id
+   nr-track, which nrLoop() looks for, and holds Note Runner's count-in
+   digit and combo pop.
+
+   Steps (Jonathan, 2026-12-13: "will it get progressively harder?", "like it
+   will show some notes in a riff, skipping some to build the player up?"):
+   each level is played in up to three steps, FB_STEPS: only the notes on
+   beats 1 and 3, then every note on a beat, then every note. A step that
+   would play the same notes as the next one is left out (Seven Nation Army
+   is all on the beat: two steps). 80% offers the next step; every step is
+   open.
 
    Levels (Jonathan, 2026-12-13: "use the songs we have on the site and
    notes from the Em and Am pentatonic scales to start with"): the Em
@@ -51,19 +57,44 @@ const FB_LEVELS = [
   { id: 'am-mix', nameKey: 'games.fb.lv.amMix', metaKey: 'games.fb.meta.am', scale: FB_AM_PENTA, tiers: ['q'], bpm: 66, bars: 4 }
 ].concat(RN_SONGS.map(song => ({ id: 'song-' + song.id, song, bpm: song.bpm,
     bars: song.loopBeats * song.laps / 4 }))).map(l => ({ fb: true, ...l }));
-/* How long the purple dot stays on a note after its beat, in beats (or half
-   the gap to the next note, when that is shorter). */
+/* How long a landed note stays on the neck after its beat, in beats (or half
+   the gap to the next note, when that is shorter); the line under the neck
+   names a note until then too. */
 const FB_HOLD_BEATS = 0.35;
-/* The next note's dot: the Fretboard Animation's FV_NEXT_FADE (disc, and its O). */
-const FB_NEXT_FADE = Object.freeze({ disc: 0.22, mark: 0.6 });
+/* The fall: a note appears `beats` before its beat, `units` (the neck
+   drawing's own units; the neck is 200 tall) above the neck, drawn at
+   `farAlpha` there and `nearAlpha` just before it lands, and `size` of a
+   landed dot all the way down, so a note passing over other strings never
+   looks fretted there (the Fretboard Animation's rule for a gliding dot).
+   It lands full size and solid. */
+const FB_FALL = Object.freeze({ beats: 4, units: 150, farAlpha: 0.3, nearAlpha: 0.7, size: 0.7 });
+/* The steps, easiest first: which notes each one keeps (beats count from the round's start; beat 0 is a bar's 1). */
+const FB_STEPS = [
+  { id: 'strong', keep: b => Number.isInteger(b) && b % 2 === 0 },
+  { id: 'beat',   keep: b => Number.isInteger(b) },
+  { id: 'all',    keep: () => true }
+];
 /* On its beat the purple dot grows by `grow` and shrinks back over `ms`: the Fretboard Animation's pulse (0.35, 0.18 s). */
 const FB_PULSE = Object.freeze({ grow: 0.35, ms: 180 });
 
 function fbIsSong(lv){ return !!lv.song; }
 function fbName(lv){ return lv.song ? lv.song.title : t(lv.nameKey); }
 
-/* One round's notes, in time order: { string, fret, midi, beat, dur }. */
+/* One round's notes for the level's step (lv.step, an FB_STEPS id; the last
+   step when none), in time order: { string, fret, midi, beat, dur }. */
 function fbGen(lv){
+  const st = FB_STEPS.find(x => x.id === lv.step) || FB_STEPS[FB_STEPS.length - 1];
+  return fbGenAll(lv).filter(n => n.rest || st.keep(n.beat));
+}
+/* The steps this level has: a step is left out when it keeps the same notes as the next one. */
+function fbSteps(lv){
+  const all = fbGenAll(lv).filter(n => !n.rest);
+  const counts = FB_STEPS.map(st => all.filter(n => st.keep(n.beat)).length);
+  return FB_STEPS.filter((st, i) => i === FB_STEPS.length - 1 || (counts[i] > 0 && counts[i] < counts[i + 1]));
+}
+function fbStepName(lv, id){ return t(id === 'all' ? (lv.song ? 'games.fb.step.allRiff' : 'games.fb.step.allScale') : 'games.fb.step.' + id); }
+/* Every note of one round, in time order. */
+function fbGenAll(lv){
   const note = (p, beat, dur) => ({ string: p[0], fret: p[1], midi: STRING_OPEN_MIDI[p[0]] + p[1], beat, dur });
   if (lv.song){
     const song = lv.song, out = [];
@@ -105,13 +136,10 @@ function fbGen(lv){
   return out;
 }
 
-/* "Frets 0 to 3 · 23 notes · 66 BPM" */
+/* "Frets 0 to 3 · 23 notes · 66 BPM" (the notes of the step lv.step, or of the whole level). */
 function fbMeta(lv){
-  const notes = lv.song ? lv.song.notes.length * lv.song.laps : lv.run ? lv.scale.length * 2 - 1 : lv.bars * 4;
-  const parts = [lv.song ? t(lv.song.subKey) : t(lv.metaKey)];
-  if (notes) parts.push(t('games.fb.meta.notes', {n: notes}));
-  parts.push(lv.bpm + ' BPM');
-  return parts.join(' &middot; ');
+  const notes = fbGen(lv).filter(n => !n.rest).length;
+  return [lv.song ? t(lv.song.subKey) : t(lv.metaKey), t('games.fb.meta.notes', {n: notes}), lv.bpm + ' BPM'].join(' &middot; ');
 }
 
 function fbSetup(){
@@ -139,11 +167,13 @@ function fbRenderHome(){
      <div class="rn-songs">${idx.filter(i => fbIsSong(FB_LEVELS[i])).map(card).join('')}</div>`;
 }
 
-function fbPick(i){
+/* Level i at step `step` (an FB_STEPS id; the level's first step when none or not its own). */
+function fbPick(i, step){
   if (!nr || !nr.fb || !FB_LEVELS[i]) return;
   nrHearStop();
+  const steps = fbSteps(FB_LEVELS[i]);
   nr.level = i;
-  nr.lv = FB_LEVELS[i];
+  nr.lv = { ...FB_LEVELS[i], step: (steps.find(st => st.id === step) || steps[0]).id };
   nr.phase = 'ready';
   fbRenderReady();
 }
@@ -155,6 +185,7 @@ function fbRenderReady(msg){
   body.innerHTML =
     `${msg ? `<div class="coach-tip rn-center">${msg}</div>` : ''}
      <div class="coach-tip rn-center"><strong>${fbName(lv)}</strong><br>${fbMeta(lv)}</div>
+     ${fbStepsHtml(lv)}
      <div class="coach-tip rn-center">${t('games.fb.readyHow')}</div>
      ${coachSetupLineHtml(true)}
      <div class="rn-center">
@@ -169,7 +200,15 @@ function fbRenderReady(msg){
      <div class="coach-tip rn-center">${t('games.fb.clickNote')}</div>`;
 }
 
-/* ── The play screen: the score, the beat dots and the neck ── */
+/* The step picker: one button a step, the chosen one pressed. */
+function fbStepsHtml(lv){
+  const steps = fbSteps(lv);
+  if (steps.length < 2) return '';
+  return `<div class="rn-center fb-steps" role="group" aria-label="${escAttr(t('games.fb.stepsLabel'))}">${steps.map((st, j) =>
+    `<button type="button" class="tp-btn fb-step${st.id === lv.step ? ' on' : ''}" aria-pressed="${st.id === lv.step}" onclick="fbPick(${nr.level}, ${jsonAttrArg(st.id)})">${t('games.fb.stepN', {n: j + 1})}: ${fbStepName(lv, st.id)}</button>`).join('')}</div>`;
+}
+
+/* ── The play screen: the score, the beat dots, the falling notes and the neck ── */
 function fbRenderPlay(){
   const body = nrBody();
   if (!body || !nr) return;
@@ -190,13 +229,16 @@ function fbRenderPlay(){
        <button type="button" class="tp-btn coach-stop" onclick="nrFinish()">&#x25A0; ${t('games.common.stop')}</button>
        <span class="coach-tip">${t('games.fb.tipPlay')}</span>
      </div>`;
+  s.fbEls = s.playable.map((_, i) => document.getElementById('fb-n-' + i));
+  s.fbShown = s.playable.map(() => '');
   fbNeckFrame(s, -Infinity);
 }
 
 /* The neck for this round's notes: the site's own drawing (theme 'css', so
    it follows the site's palette), its places read back from a probe with a
-   dot on every string and fret (as fvBuildNeck() does), and two marks of
-   our own at the end: the next note's faded dot under the purple one. */
+   dot on every string and fret (as the Fretboard Animation does), drawn
+   with FB_FALL.units of room above it: a faint column over every fret (its
+   lines on the fret wires) and one hidden dot a note. */
 function fbNeck(s){
   const maxFret = Math.max(12, ...s.notes.filter(n => !n.rest).map(n => n.fret));
   const labels = [6, 5, 4, 3, 2, 1].map(fretStringName);
@@ -211,60 +253,67 @@ function fbNeck(s){
     if (c) places[(6 - d.s) + ':' + d.f] = { x: +c[1], y: +c[2], r: +c[3] * 1.15 };   // keyed by site string number
   });
   const r = (places['1:1'] || { r: 14 }).r;
-  const mark = (id, cls) => `<g id="${id}" class="${cls}" style="display:none"><circle r="${r}"/><text text-anchor="middle" dominant-baseline="central" font-size="${Math.round(r * 1.1)}" font-weight="700"></text></g>`;
+  /* The columns: a line on every fret wire (the nut included) and at the last fret's far edge, from the neck's top up. */
+  const xs = [];
+  for (let f = 0; f <= maxFret; f++){
+    const a = places['1:' + f], b = places['1:' + (f + 1)];
+    if (a) xs.push(b ? (a.x + b.x) / 2 : a.x + (a.x - places['1:' + (f - 1)].x) / 2);
+  }
+  const top = Math.min(...Object.values(places).map(p => p.y));
+  const cols = xs.map(x => `<line x1="${x}" y1="${top}" x2="${x}" y2="${-FB_FALL.units}" class="fb-col"/>`).join('');
+  const dots = s.playable.map((n, i) => `<g id="fb-n-${i}" class="fb-note" style="display:none"><circle r="${r}"/>${n.fret === 0
+    ? `<text text-anchor="middle" dominant-baseline="central" font-size="${Math.round(r * 1.1)}" font-weight="700">O</text>` : ''}</g>`).join('');
   const svg = trainerFretboardSvg({ ...spec, dots: [] })
-    .replace(/<\/svg>$/, mark('fb-next', 'fb-dot-next') + mark('fb-cur', 'fb-dot-cur') + '</svg>');
-  return { svg, places, maxFret };
+    .replace(/viewBox="0 0 ([\d.]+) ([\d.]+)"/, (m, w, h) => `viewBox="0 ${-FB_FALL.units} ${w} ${+h + FB_FALL.units}"`)
+    .replace(/<\/svg>$/, cols + dots + '</svg>');
+  return { svg, places, maxFret, top };
 }
 
-/* Which note the purple dot is on: the first one whose beat (plus the hold)
-   is still to come. Called every frame from nrLoop() with the scroll's beat;
-   the neck changes only when that note changes. */
+/* One frame, at beat curBeat of the round (nrLoop() passes the scroll's
+   beat): every note within FB_FALL.beats of its beat is drawn on its way
+   down its column, a landed note stays on its place for its hold (growing
+   for a moment on its beat), and the line under the neck names the note
+   being played or coming next. Only notes whose picture changed are written. */
 function fbNeckFrame(s, curBeat){
-  if (!s || !s.fb || !s.fbNeck) return;
-  const P = s.playable || s.notes.filter(n => !n.rest);
+  if (!s || !s.fb || !s.fbNeck || !s.fbEls) return;
+  const P = s.playable, nk = s.fbNeck, pulseOk = nrRaceMotionOk();
+  for (let i = 0; i < P.length; i++){
+    const n = P[i], g = s.fbEls[i];
+    if (!g) continue;
+    const p = nk.places[n.string + ':' + n.fret], nx = P[i + 1];
+    const dt = n.beat - curBeat;
+    const hold = Math.min(FB_HOLD_BEATS, nx ? (nx.beat - n.beat) / 2 : FB_HOLD_BEATS);
+    let want = '';
+    if (p && dt <= FB_FALL.beats && dt > -hold){
+      if (dt >= 0){
+        const k = dt / FB_FALL.beats;
+        const y = p.y - k * (p.y + FB_FALL.units - p.r);
+        want = `translate(${p.x} ${y.toFixed(1)}) scale(${FB_FALL.size})|${(FB_FALL.nearAlpha - k * (FB_FALL.nearAlpha - FB_FALL.farAlpha)).toFixed(2)}`;
+      } else {
+        const ms = -dt * s.beatMs;
+        const grow = pulseOk && ms < FB_PULSE.ms ? FB_PULSE.grow * (1 - ms / FB_PULSE.ms) : 0;
+        want = `translate(${p.x} ${p.y}) scale(${(1 + grow).toFixed(3)})|1`;
+      }
+    }
+    if (want === s.fbShown[i]) continue;
+    s.fbShown[i] = want;
+    if (!want){ g.style.display = 'none'; continue; }
+    const parts = want.split('|');
+    g.style.display = '';
+    g.setAttribute('transform', parts[0]);
+    g.setAttribute('opacity', parts[1]);
+  }
+  /* The line under the neck: the note on the neck now, else the next to land. */
   let k = Math.max(0, s.fbK);
   while (k < P.length){
     const n = P[k], nx = P[k + 1];
-    const hold = Math.min(FB_HOLD_BEATS, nx ? (nx.beat - n.beat) / 2 : FB_HOLD_BEATS);
-    if (curBeat >= n.beat + hold) k++; else break;
+    if (curBeat >= n.beat + Math.min(FB_HOLD_BEATS, nx ? (nx.beat - n.beat) / 2 : FB_HOLD_BEATS)) k++; else break;
   }
   if (k !== s.fbK){
     s.fbK = k;
-    fbNeckDots(s, P, k);
+    const now = document.getElementById('fb-now');
+    if (now) now.textContent = P[k] ? fbPlaceText(P[k]) : '';
   }
-  /* The pulse on the beat: the purple dot grows, then shrinks back. */
-  const n = P[k], g = s.fbCur;
-  if (!n || !g) return;
-  const ms = (curBeat - n.beat) * s.beatMs;
-  const grow = nrRaceMotionOk() && ms >= 0 && ms < FB_PULSE.ms ? FB_PULSE.grow * (1 - ms / FB_PULSE.ms) : 0;
-  if (grow !== s.fbGrow){
-    s.fbGrow = grow;
-    g.setAttribute('transform', 'translate(' + s.fbCurAt.x + ' ' + s.fbCurAt.y + ') scale(' + (1 + grow) + ')');
-  }
-}
-function fbNeckDots(s, P, k){
-  s.fbCur = fbSetDot('fb-cur', P[k], 1, 1);
-  s.fbCurAt = s.fbCur && s.fbNeck.places[P[k].string + ':' + P[k].fret];
-  s.fbGrow = 0;
-  const nx = P[k + 1];
-  fbSetDot('fb-next', nx && !(P[k] && nx.string === P[k].string && nx.fret === P[k].fret) ? nx : null, FB_NEXT_FADE.disc, FB_NEXT_FADE.mark);
-  const now = document.getElementById('fb-now');
-  if (now) now.textContent = P[k] ? fbPlaceText(P[k]) : '';
-}
-/* Shows note n's dot (or hides it, with no n); returns the dot's <g>, or null when hidden. */
-function fbSetDot(id, n, discAlpha, markAlpha){
-  const g = document.getElementById(id);
-  if (!g) return null;
-  const p = n && nr && nr.fbNeck && nr.fbNeck.places[n.string + ':' + n.fret];
-  if (!p){ g.style.display = 'none'; return null; }
-  g.style.display = '';
-  g.setAttribute('transform', 'translate(' + p.x + ' ' + p.y + ')');
-  g.querySelector('circle').setAttribute('fill-opacity', String(discAlpha));
-  const tx = g.querySelector('text');
-  tx.textContent = n.fret === 0 ? 'O' : '';
-  tx.setAttribute('fill-opacity', String(markAlpha));
-  return g;
 }
 /* "A string, fret 7" / "A string, open": under the neck, for a screen reader
    when the round is over, and for anyone who wants it in words. */
@@ -289,6 +338,8 @@ function fbRenderDone(nPerfect, nGood, nPitch, total){
   if (!body || !nr || !nr.fb) return;
   const s = nr;
   const nxt = s.level + 1 < FB_LEVELS.length ? s.level + 1 : -1;
+  const steps = fbSteps(s.lv), sj = steps.findIndex(st => st.id === s.lv.step);
+  const nextStep = sj >= 0 && sj + 1 < steps.length ? steps[sj + 1] : null;
   let biasLine = '';
   if (s.errs.length >= 4){
     const med = tunerMedian(s.errs) * 1000;
@@ -308,8 +359,9 @@ function fbRenderDone(nPerfect, nGood, nPitch, total){
      <div class="nr-marks">${marks}</div>
      ${biasLine}
      <div class="rn-center">
-       <button type="button" class="coach-start" onclick="fbPick(${s.level})">&#x21BB; ${t('games.nr.tryAgainButton')}</button>
-       ${nxt >= 0 ? `<button type="button" class="coach-start" onclick="fbPick(${nxt})">${t('games.nr.nextLevelButton')} &#x2192;</button>` : ''}
+       <button type="button" class="coach-start" onclick="fbPick(${s.level}, ${jsonAttrArg(s.lv.step)})">&#x21BB; ${t('games.nr.tryAgainButton')}</button>
+       ${s.passed && nextStep ? `<button type="button" class="coach-start" onclick="fbPick(${s.level}, ${jsonAttrArg(nextStep.id)})">${t('games.fb.nextStep', {name: fbStepName(s.lv, nextStep.id)})} &#x2192;</button>`
+         : nxt >= 0 ? `<button type="button" class="coach-start" onclick="fbPick(${nxt})">${t('games.nr.nextLevelButton')} &#x2192;</button>` : ''}
        <button type="button" class="tp-btn" onclick="fbRenderHome()">&#x2190; ${t('games.nr.allLevelsButton')}</button>
      </div>`;
 }
