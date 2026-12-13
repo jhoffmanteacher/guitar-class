@@ -1,4 +1,4 @@
-/* tools/checks/fingerview.mjs — Finger View (hidden: ?fv=<card id>, 2026-12-12).
+/* tools/checks/fingerview.mjs — Finger View, now Fretboard Animation (2026-12-12; one door since 2026-12-13).
    Sections: 1ge.
    Part of tools/checks.mjs: tools/checks.mjs imports this and runs it in its main(), in its fixed order. Shared helpers
    and the run's counts (TALLY) are in ./lib.mjs. */
@@ -84,7 +84,7 @@ export function checkFingerView() {
       if (!LINK.test(line)) return;
       if (f === 'app/audio-ui.js' && line.trim().startsWith(FV_SILENCER_LINE)) { silencer++; return; }
       if (f === FV_BUTTON_FILE && btnLines.has(i + 1)) { if (/fvLaunchFromCard\(/.test(line)) doors++; return; }
-      fail(`${f}:${i + 1} names Finger View (a link to a hidden view): ${line.trim().slice(0, 120)}`);
+      fail(`${f}:${i + 1} names Finger View (a second door into the view): ${line.trim().slice(0, 120)}`);
     });
   }
   if (!btnFn || doors !== 1) fail(`fvCardButtonHtml() (${FV_BUTTON_FILE}) must hold exactly one call fvLaunchFromCard(…), the song's button (found ${btnFn ? doors : 'no such function'})`);

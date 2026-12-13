@@ -132,8 +132,9 @@ access rules on 2026-11-15, so the conditions that waited on them are gone.
 
 **Parts the table above does not name yet** (2026-11-25 sweep): app `app/songrequests.js` (song requests), `app/songhelp.js` (2026-11-25: the "song did not load" help pop-up and its "Clear saved songs and reload" button; it never reloads over unsaved work; `checks.mjs` 1fe), `app/cards-views.js` and `app/cards-loop.js` (the practice card's views and its Loop / Build up speed / speed ladder); console `teacher-livemusic.js`, `teacher-manage-layout.js`, `teacher-songrequests.js`.
 
-**Finger View** (hidden; nothing on the site links to it; opens only with `?fv=<card id>`, as the "Hear It First" trainer
-does with its own adapter):
+**Finger View**, now **Fretboard Animation** (one door: the "Fretboard Animation" button in every practice card's song,
+`fvCardButtonHtml()` in `app/cards-views.js`; also `?fv=<card id>`, as the "Hear It First" trainer does with its own
+adapter):
 - `fingerview-site-adapter.js` the one small file every page loads (precached); it does nothing without `?fv=<card id>`,
   and then loads the other three on demand
 - `fingerview-core.js` the pure engine: no DOM, loads in Node as `FV_CORE`; it works in bars from the card's window via

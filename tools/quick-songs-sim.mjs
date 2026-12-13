@@ -818,7 +818,7 @@ async function consoleCases(files, ok, GOOD, ALLQ){
     let err = '';
     try { run(`teacherView = 'songs'; activityDetailFrom = 'songs'; renderTeacherActivityDetail(${J(timed.id)})`); } catch (e) { err = e.message; }
     const box = doc.getElementById('t-grid-container');
-    ok(!err && box.querySelector('.qs[data-id="' + timed.id + '"]') && box.querySelectorAll('.qs-seek').length === TOKENS.length && box.textContent.includes('Quick song: students see this chord sheet and play the recording beside it') && !box.querySelector('.ca-steps'),
+    ok(!err && box.querySelector('.qs[data-id="' + timed.id + '"]') && box.querySelectorAll('.qs-seek').length === TOKENS.length && box.textContent.includes('Chord sheet: students see this sheet and play the recording beside it') && !box.querySelector('.ca-steps'),
       `console: the activity's preview is the student's view (the sheet, the bar, ${box.querySelectorAll('.qs-seek').length} chord taps)${err ? ': THREW ' + err : ''}`);
   }
   {
@@ -836,13 +836,13 @@ async function consoleCases(files, ok, GOOD, ALLQ){
   {
     const list = run('sbListHtml()');
     const rowOf = q => { const i = list.indexOf(run(`escHtml(${J(q.doc.title)})`)); return i < 0 ? '' : list.slice(Math.max(0, list.lastIndexOf('<', list.lastIndexOf('data-sb-', i)) - 400), i + 600); };
-    ok(ALLQ.every(q => /ta-tag-off">Quick</.test(rowOf(q))) && (list.match(/ta-tag-off">Quick</g) || []).length === ALLQ.length && (list.match(/ta-tag-off">Imported</g) || []).length === GOOD.length,
-      `console: the Song builder's list tags the quick songs "Quick" (${(list.match(/ta-tag-off">Quick</g) || []).length}), the imported ones "Imported"`);
+    ok(ALLQ.every(q => /ta-tag-off">Chord sheet</.test(rowOf(q))) && (list.match(/ta-tag-off">Chord sheet</g) || []).length === ALLQ.length && (list.match(/ta-tag-off">Imported</g) || []).length === GOOD.length,
+      `console: the Song builder's list tags the quick songs "Chord sheet" (${(list.match(/ta-tag-off">Chord sheet</g) || []).length}), the imported ones "Imported"`);
     const verd = ALLQ.map(q => run(`sbPubVerdict(${J(q.id)}, sbPublished.get(${J(q.id)}))`)), tv = ALLQ.map(q => run(`teacherBsVerdict(${J(q.id)}, teacherBsSongs.get(${J(q.id)}))`));
     ok(verd.every(v => v.ok) && tv.every(v => v.ok), `console: every quick song passes today's checks in the Song builder and in Built songs (three share the no-recording mark, never a clash): ${verd.filter(v => v.ok).length} + ${tv.filter(v => v.ok).length} of ${ALLQ.length * 2}`);
     ok(run(`teacherBsAudioOwner('no-recording')`) === null && run(`teacherBsAudioOwner(${J(rec.doc.audio.id)}).title`) === rec.doc.title, 'console: Song files: the no-recording mark is no file of any song; a quick recording is its song\'s');
     const row = run(`teacherBsRowHtml(${J(noRec.id)})`);
-    ok(/<span title="A quick song with no recording">—<\/span>/.test(row) && /✓ passes today/.test(row), 'console: Built songs: a quick song with no recording has no length, and passes');
+    ok(/<span title="A chord sheet with no recording">—<\/span>/.test(row) && /✓ passes today/.test(row), 'console: Built songs: a quick song with no recording has no length, and passes');
   }
   {
     const pages = ALLQ.map(q => { run(`sbSel = ${J(q.id)}; sbEditing.clear()`); return run('sbDetailHtml()'); });
@@ -870,7 +870,7 @@ async function consoleCases(files, ok, GOOD, ALLQ){
     ctx.__file = { size: text.length, text: async () => text };
     const w0 = C.shared.fs.st.writes;
     await run('teacherBsImport(__file, null, null)'); await settle();
-    ok(/^this is a quick song/.test(run('__refused')) && C.shared.fs.st.writes === w0, `console: Built songs' Import refuses a quick song file and writes nothing (${J(run('__refused')).slice(0, 60)})`);
+    ok(/^this is a chord sheet/.test(run('__refused')) && C.shared.fs.st.writes === w0, `console: Built songs' Import refuses a quick song file and writes nothing (${J(run('__refused')).slice(0, 60)})`);
   }
 }
 

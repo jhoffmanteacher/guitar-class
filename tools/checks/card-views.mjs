@@ -894,16 +894,15 @@ function checkCardViews(ctx, i18nTable) {
 }
 
 
-/* 1bf2. LYRIC-SHEET CARDS (card.sheet — ca-38, Jonathan 2026-10-19). The
-   card draws a chord sheet PDF and walks a dot over its chord names in
-   reading order: name n is the card's n-th chord CHANGE. If the card's
-   notes change (ca-38 shares ca-29's sections, so a ca-29 edit counts) the
-   dot walks onto the wrong chords with nothing to say so but the console
-   preview. Checked here, without opening the PDF (the preview compares the
-   PDF itself; 1ev reads the three PDFs through pdf.js in Node):
+/* 1bf2. LYRIC-SHEET CARDS (card.sheet — first ca-38, Jonathan 2026-10-19; since 2026-12-13 ca-54 alone: the
+   Watchtower, "the cure" and Sweet Child sheets are Lyrics VIEWS of ca-29, ca-30 and ca-33, whose chord count 1er
+   holds). The card draws a chord sheet PDF and walks a dot over its chord names in reading order: name n is the
+   card's n-th chord CHANGE. If the card's notes change (ca-54 shares ca-33's sections, so a ca-33 edit counts) the
+   dot walks onto the wrong chords with nothing to say so but the console preview. Checked here, without opening the
+   PDF (the preview compares the PDF itself; 1ev reads the coded PDFs through pdf.js in Node):
    - the PDF exists under sheets/ and pdf.js is vendored where app.js loads it;
    - `sheetChords` is set and equals the chord changes the notes make;
-   - `sheetColumns` is 1 or left out (ca-44 is the one-column sheet);
+   - `sheetColumns` is 1 or left out (ca-54's sheet is one column);
    - `sheetNamedAgain` names real sections that start on a still-ringing chord;
    - the renderer is wired: caCardBodyHtml() builds pcSheetHtml(), pcFrame()
      feeds pcSheetStrip(), pcStop() calls pcSheetStopped(). */

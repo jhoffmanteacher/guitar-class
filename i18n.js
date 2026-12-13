@@ -736,7 +736,7 @@
     'fade.show':               { en: 'Show it', es: 'Mostrar' },
     'fade.showTitle':          { en: 'Show the chord names again until the next time through.', es: 'Muestra los acordes otra vez hasta la próxima vez.' },
     'fade.done':               { en: 'Done: you played it from memory. Press Play song to start again.', es: 'Listo: la tocaste de memoria. Presiona «Tocar la canción» para empezar otra vez.' },
-    // Lyric-sheet practice card (card.sheet, ca-38 — 2026-10-19)
+    // Lyric-sheet practice card (card.sheet: ca-54 and a card's Lyrics view — 2026-10-19)
     'ca.sheetDirections':      { en: 'Press Play song, strum the way the recording does and change chords on the word under each name.',
                                  es: 'Presiona «Tocar la canción», rasguea como la grabación y cambia de acorde en la palabra bajo cada nombre.' },
     'ca.sheetTapHint':         { en: 'Tap a section, or any chord on the sheet, to start the song there.',
@@ -3470,7 +3470,7 @@
     'lq.cc.notSent':         { en: "Your presses didn't send yet. Trying again…", es: 'Tus pulsaciones aún no se enviaron. Intentando de nuevo…' },
     'lq.cc.stageRound':      { en: 'Question {n} — results', es: 'Pregunta {n}: resultados' },
     'lq.cc.stageCaught':     { en: 'of the {n} chord changes caught', es: 'de los {n} cambios de acorde atrapados' },
-    // Fretboard Animation, first called Finger View (2026-12-12, fingerview-ui.js): hidden, opened only by ?fv=<card id>. Nothing links to it yet.
+    // Fretboard Animation, first called Finger View (2026-12-12, fingerview-ui.js): opened by a practice card's "Fretboard Animation" button (2026-12-13) or ?fv=<card id>.
     'fv.title':              { en: 'Fretboard Animation', es: 'Animación del diapasón' },   // renamed from Finger View (Jonathan, 2026-12-12)
     'fv.directions.riff':    { en: 'Watch where the finger goes, then play along with the song.', es: 'Mira dónde va el dedo y luego toca con la canción.' },
     'fv.stageName':          { en: 'Guitar neck and TAB', es: 'Mástil de la guitarra y TAB' },
@@ -3479,6 +3479,7 @@
     'fv.prevNote':           { en: 'Back one note', es: 'Nota anterior' },
     'fv.nextNote':           { en: 'Next note', es: 'Nota siguiente' },
     'fv.cantOpen':           { en: "Fretboard Animation can't open this song.", es: 'La animación del diapasón no puede abrir esta canción.' },
+    'fv.cantLoad':           { en: "Fretboard Animation didn't load. Check the internet connection and try again.", es: 'La animación del diapasón no se cargó. Revisa la conexión a internet e inténtalo de nuevo.' },   // fingerview-site-adapter.js: its files failed (offline)
     'fv.directions.chords':  { en: 'Watch where the fingers go for each chord, then play along with the song.', es: 'Mira dónde van los dedos en cada acorde y luego toca con la canción.' },
     'fv.next':               { en: 'Next: {chord}', es: 'Sigue: {chord}' },
     'fv.legend.fingers':     { en: 'The number in a dot is the finger to use.', es: 'El número en un punto es el dedo que usas.' },

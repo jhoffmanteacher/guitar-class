@@ -21,7 +21,7 @@
        would write (tqsDocOf), with the recording made in this tab (a blob URL) or the stored one;
      Publish.
    Entry points (2026-12-11): the Song builder's ONE "+ New song" (its list and its start screen; the 7 steps for a new
-   song only behind the start screen's "Build by hand (7 steps)"); a quick song in that list (tagged "Quick") and a
+   song only behind the start screen's "Build by hand (7 steps)"); a quick song in that list (tagged "Chord sheet") and a
    practice card made here (tqcuAutoDraft) open here, never in the seven steps; a song request's "Make the song" button
    (teacher-songrequests.js) opens a new one with the title the students typed (a request has no artist).
 

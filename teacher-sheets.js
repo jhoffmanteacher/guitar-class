@@ -11,7 +11,8 @@
    when it is words, becomes the title. Every change is CHECKED after a short pause: the text is made into the pdf a card would
    draw (sheetTextPdf), read as a card reads it (pcSheetRead, one column), and judged against EVERY card that uses the
    sheet, in each of its chord sets (Full, Power), with the card's own read (pcSheetFits: the loose read or one name per
-   change). ✓ "follows" or ✗ the first place it does not, with the text box's line number. The preview draws the pdf.
+   change). ✓ "follows" or ✗ the first place it does not, with the text box's line number; under a ✓, a card's names
+   the dot never reaches (a chord held as one note under two names; Save stays on). The preview draws the pdf.
      Save (only on ✓, and only when the text is not what is stored): sheetEdits/{id} = { v: 1, url, text, editedAt }.
      Undo changes: back to the stored text (or the pdf's).
      Use the original pdf (an edit stored; one OK / Cancel): deletes sheetEdits/{id}.
@@ -92,7 +93,13 @@ async function teacherSheetJudge(url, text){
   for(const ly of lays){
     const tag = ly.a.id + (ly.modes > 1 ? (ly.mode === 'power' ? ' (Power)' : ' (Full)') : '');
     const f = pcSheetFits(ly.card, ly.L, model);
-    if(f.ok){ res.cards.push(tag); continue; }
+    if(f.ok){
+      res.cards.push(tag);
+      /* Fits, but names the dot never reaches (pcSheetAlign's unlit): said under the ✓, Save stays on. */
+      const u = f.loose ? f.map.unlit || [] : [];
+      if(u.length && !res.unlit) res.unlit = { tag, n: u.length, name: model.toks[u[0]].name, at: u[0] + 1, line: lineOf(u[0]) };
+      continue;
+    }
     res.ok = false;
     if(f.loose){
       res.why = f.map.why;
@@ -236,6 +243,7 @@ async function teacherSheetSeed(url, one){
   try{
     const out = [];
     let title = '';
+    const headLines = [];   // page 1's first lines, as flat lower-case text: what a later page's running head repeats
     for(const [pi, P] of model.pages.entries()){
       const words = await teacherSheetSeedToks(P.page);
       const cw = med(words.filter(w => w.s.length >= 2).map(w => (w.x1 - w.x0) / w.s.length)) || 5;
@@ -278,7 +286,17 @@ async function teacherSheetSeed(url, one){
           const flat = t.trim().replace(/\s+/g, ' ');
           const first = pageFirst; pageFirst = false;
           if(PAGE_NO.test(flat)) return;
-          if(pi > 0 && first && title && flat.toLowerCase().indexOf(title.toLowerCase()) === 0) return;
+          /* A later page's running head: the title alone, with only a page mark after it ("(cont.)", "(2)", "- 2",
+             "2/3"), or with one of page 1's first lines after the title, past a mark ("House of the Rising Sun ·
+             Traditional"). A lyric line that merely starts with the title ("Hello, it's me" under "Hello") is kept, and
+             so is the title said again ("Let it be, let it be", "Let it be (let it be)"): a comma is no mark, page 1's
+             first line (the title) is not matched again, and only a page mark counts in brackets (Friday check
+             2026-12-12; review 2026-12-13 R3-1). */
+          if(pi > 0 && first && title && flat.toLowerCase().indexOf(title.toLowerCase()) === 0){
+            const rest = flat.slice(title.length).trim(), tail = rest.replace(/^[·•|:,\-–—]\s*/, ''), inBr = /^[(\[].*[)\]]$/.test(rest) ? rest.slice(1, -1).trim().toLowerCase() : null;
+            if(/^([(\[]\s*(cont(\.|inued|['’]?d\.?)?|(p(age|g)?\.?\s*)?\d+(\s*(\/|of)\s*\d+)?)\s*[)\]]|[-–—]?\s*\d+(\s*(\/|of)\s*\d+)?)?$/i.test(rest) || (tail !== rest && headLines.slice(1).includes(tail.toLowerCase())) || (inBr !== null && headLines.slice(1).includes(inBr))) return;
+          }
+          if(pi === 0 && flat && headLines.length < 4) headLines.push(flat.toLowerCase());
           if(i && pitch > 0 && L.y - lines[i - 1].y > pitch * 1.7 && out.length && out[out.length - 1] !== '') out.push('');
           if(!title && flat) title = flat;
           out.push(t.replace(/\s+$/, ''));
@@ -418,13 +436,19 @@ function teacherSheetsListHtml(){
     + (rows ? `<div class="tg-grid-wrap"><table class="tg-table"><thead><tr><th>Song</th><th>Cards</th><th>Sheet</th><th>Students see</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
       : '<div class="t-loading">No card has a lyric sheet.</div>');
 }
+/* Under a ✓: names the dot never reaches on one of the cards (pcSheetAlign's unlit; 2026-12-13 review, Ella ca-39). */
+function teacherSheetUnlitHtml(u){
+  return `<p class="tsh-verdict tsh-bad">${escHtml(u.tag)}: ${u.n} chord name${u.n === 1 ? '' : 's'} never ${u.n === 1 ? 'lights' : 'light'} (from chord ${u.at}, ${escHtml(u.name)}). The card plays that chord as one long note, and the dot moves only when a note starts.`
+    + (u.line ? ` <button type="button" class="tsh-line" data-tsh-act="line" data-tsh-line="${u.line}">Line ${u.line}</button>` : '') + '</p>';
+}
 function teacherSheetSideHtml(){
   const r = tsh.res, changed = tsh.text !== (tsh.saved == null ? tsh.base : tsh.saved);
   let verdict;
   if(tsh.seeding) verdict = '<p class="tsh-verdict">Reading the sheet’s pdf…</p>';
   else if(!r || tsh.checking && !r) verdict = '<p class="tsh-verdict">Checking…</p>';
   else if(r.refuse) verdict = `<p class="tsh-verdict tsh-bad">✗ ${escHtml(r.refuse)}</p>`;
-  else if(r.ok) verdict = `<p class="tsh-verdict tsh-ok">✓ The sheet follows the song: ${r.names} chord names, checked on ${escHtml(r.cards.join(', '))}.</p>`;
+  else if(r.ok) verdict = `<p class="tsh-verdict tsh-ok">✓ The sheet follows the song: ${r.names} chord names, checked on ${escHtml(r.cards.join(', '))}.</p>`
+    + (r.unlit ? teacherSheetUnlitHtml(r.unlit) : '');
   else verdict = `<p class="tsh-verdict tsh-bad">✗ ${r.failed ? escHtml(r.failed) + ': ' : ''}${escHtml(r.why)}${r.line ? ` <button type="button" class="tsh-line" data-tsh-act="line" data-tsh-line="${r.line}">Line ${r.line}</button>` : ''}</p>`;
   const stale = tsh.checking || !r || r.text !== tsh.text;
   const canSave = !tsh.busy && !stale && r && r.ok && tsh.text !== tsh.saved && (tsh.saved != null || tsh.text !== tsh.base);

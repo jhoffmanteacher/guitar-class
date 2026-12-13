@@ -55,9 +55,12 @@
                                title, step, the source mp3's facts, the levelled
                                copy's songFiles entry, volume, pitch, beat, chart
                                (its pasted text, sections, lyric lines), level.
-     Before the rules for those two (paste 1), for songRequests, for the days
-     and for the built-songs block are published the teacher cannot read them:
-     that one refusal (permission-denied) on any of these seven leaves it out
+     sheetEdits/*              (2026-12-13) the lyric sheets as the teacher typed
+                               them (Manage → Lyric sheets, teacher-sheets.js):
+                               { v, url, text, editedAt }, keyed by sheet id.
+     Before the rules for those two (paste 1), for songRequests, for the days,
+     for the built-songs block and for sheetEdits are published the teacher cannot read them:
+     that one refusal (permission-denied) on any of these eight leaves it out
      and the header says so (notReadable), instead of failing the whole
      backup. Any other failure on them fails it, like every other read.
    LEFT OUT, and why: TEACHER_BACKUP_LEFT_OUT below (also written into the file).
@@ -77,7 +80,8 @@
        "minutesDays": { "<uid>/<YYYY-MM-DD>": fields },
        "issueReports": { id: fields }, "accessRequests": { uid: fields },
        "songRequests": { id: fields }, "builtSongs": { id: fields },
-       "builtSongsMeta": { "list": fields }, "songDrafts": { id: fields } }
+       "builtSongsMeta": { "list": fields }, "songDrafts": { id: fields },
+       "sheetEdits": { id: fields } }
    (builtSongsMeta holds its one doc under the key "list", as config holds "class" and "access"; its count is
    counts.builtSongsMeta, 0 or 1, and a refusal is named "builtSongsMeta/list" in notReadable.)
    (2026-11-27) When this browser keeps Week-later check marks (teacher-spotcheck.js: they are not in the database
@@ -119,7 +123,8 @@
         Bytes, a reference → a doc ref …) and set()s each doc at its path:
         progress/<uid>, config/class, config/access,
         minutes/<uid>/weeks/<week>, minutes/<uid>/days/<day>, issueReports/<id>, accessRequests/<uid>,
-        songRequests/<id>, builtSongs/<id>, builtSongsMeta/list, songDrafts/<id>.
+        songRequests/<id>, builtSongs/<id>, builtSongsMeta/list, songDrafts/<id>,
+        sheetEdits/<id>.
         A built song restored without its audio plays nothing: its songFiles
         entry (audio.id) must still be there, or be uploaded again from the
         Mac (Behind the scenes → Song files) with the same bytes (the SHA-256 is checked).
@@ -156,9 +161,10 @@ const TEACHER_BACKUP_LABEL = {
   'builtSongs': 'built songs (builtSongs)',
   'builtSongsMeta/list': 'the built songs list (builtSongsMeta/list)',
   'songDrafts': 'song builder drafts (songDrafts)',
+  'sheetEdits': 'lyric sheet edits (sheetEdits)',
 };
 // The optional reads that page a whole collection (each page wraps its own read in teacherBackupGet).
-const TEACHER_BACKUP_PAGED_OPTIONAL = ['accessRequests', 'songRequests', 'builtSongs', 'songDrafts'];
+const TEACHER_BACKUP_PAGED_OPTIONAL = ['accessRequests', 'songRequests', 'builtSongs', 'songDrafts', 'sheetEdits'];
 const TEACHER_BACKUP_LEFT_OUT = [
   {path:'micTakes/* and micTakes/*/chunks/*', why:'mic recordings: large audio, saved by Mic recordings → Download all (with each take’s data)'},
   {path:'micTakesMeta/count', why:'a counter Mic recordings can reset; not student work'},
@@ -169,6 +175,8 @@ const TEACHER_BACKUP_LEFT_OUT = [
   {path:'songFiles/* and songFiles/*/pieces/*', why:'the song recordings (about 216 MB of mp3s), the built songs’ audio and the Song builder drafts’ levelled copies among them: far too big for this file, and not student work; the mp3s themselves are kept on the teacher’s Mac and go back in through Behind the scenes → Song files'},
   {path:'songFilesUsage/*', why:'this month’s count of song downloads; Behind the scenes → Song files can reset it; not student work'},
   {path:'siteErrors/*', why:'the anonymous error log (no names): site faults, not student work; shown in Behind the scenes → Error log'},
+  {path:'config/guest', why:'the guest link’s secret code: left out so no backup file holds a working link; Manage → Who gets in makes a new one'},
+  {path:'guestPasses/*', why:'guests’ passes: each holds that secret code, and a guest’s page writes a new one each time it opens the link'},
 ];
 
 let teacherBackupGen = 0;
@@ -433,6 +441,7 @@ async function teacherBackupReadAll(gen){
     counts.builtSongsMeta=listSnap.exists?1:0;
   }
   await optionalColl('songDrafts', 'Reading song builder drafts…');
+  await optionalColl('sheetEdits', 'Reading lyric sheet edits…');
 
   return {collections, counts, notReadable};
 }
@@ -461,7 +470,7 @@ function teacherBackupFileText(read, now, site){
     project,
     counts:read.counts,
     notReadable:read.notReadable||[],
-    encoding:'Firestore types are tagged objects: {"__type":"timestamp",seconds,nanoseconds,iso}, {"__type":"bytes",base64}, {"__type":"geopoint",latitude,longitude}, {"__type":"reference",path}, {"__type":"number",value:"NaN"|"Infinity"|"-Infinity"|"-0"}, and {"__type":"map",value} for a stored map that has its own "__type" key. Docs are RAW, as stored (no Module 4/5 remap). "minutesWeeks" holds each student’s practice weeks, keyed "<uid>/<weekId>" (that doc’s path is minutes, uid, weeks, weekId); "minutesDays" their practice days, keyed "<uid>/<YYYY-MM-DD>" (minutes, uid, days, day). "builtSongs" and "songDrafts" are keyed by doc id; "builtSongsMeta" holds the one doc builtSongsMeta/list under the key "list". The built songs and drafts hold their charts only: their audio is in songFiles, left out. See teacher-backup.js for how to restore.',
+    encoding:'Firestore types are tagged objects: {"__type":"timestamp",seconds,nanoseconds,iso}, {"__type":"bytes",base64}, {"__type":"geopoint",latitude,longitude}, {"__type":"reference",path}, {"__type":"number",value:"NaN"|"Infinity"|"-Infinity"|"-0"}, and {"__type":"map",value} for a stored map that has its own "__type" key. Docs are RAW, as stored (no Module 4/5 remap). "minutesWeeks" holds each student’s practice weeks, keyed "<uid>/<weekId>" (that doc’s path is minutes, uid, weeks, weekId); "minutesDays" their practice days, keyed "<uid>/<YYYY-MM-DD>" (minutes, uid, days, day). "builtSongs", "songDrafts" and "sheetEdits" are keyed by doc id; "builtSongsMeta" holds the one doc builtSongsMeta/list under the key "list". The built songs and drafts hold their charts only: their audio is in songFiles, left out. See teacher-backup.js for how to restore.',
     leftOut:TEACHER_BACKUP_LEFT_OUT,
     collections:read.collections,
   };
@@ -477,6 +486,7 @@ function teacherBackupSummary(counts, notReadable){
     + ('songRequests' in counts ? `, ${n('songRequests','song request','song requests')}` : '')
     + ('builtSongs' in counts ? `, ${n('builtSongs','built song','built songs')}` : '')
     + ('songDrafts' in counts ? `, ${n('songDrafts','song builder draft','song builder drafts')}` : '')
+    + ('sheetEdits' in counts ? `, ${n('sheetEdits','lyric sheet edit','lyric sheet edits')}` : '')
     + ((notReadable||[]).length ? ` (not readable yet, their rules are not pasted: ${notReadable.map(c=>TEACHER_BACKUP_LABEL[c]||c).join(', ')})` : '');
   return `${n('progress','student','students')}, ${n(TEACHER_BACKUP_WEEKS,'practice week','practice weeks')}${TEACHER_BACKUP_DAYS in counts ? ', '+n(TEACHER_BACKUP_DAYS,'practice day','practice days') : ''}, ${n('issueReports','problem report','problem reports')}, ${counts.config?'the class settings':'no class settings doc (there is none yet)'}${extra}`;
 }

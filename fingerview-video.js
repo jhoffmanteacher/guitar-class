@@ -1,9 +1,10 @@
 /* ══════════════════════════════════════════════════════════════════════
    fingerview-video.js — Fretboard Animation (first called Finger View): Save video (teacher only). Loaded on
-   demand by fingerview-ui.js, and only when isGatePreviewer() is true (the
-   teacher's account, the localhost dev bypass). A student's account never
-   loads this file and never sees the button. Without it the view works
-   exactly as before.
+   demand by fingerview-ui.js, and only when fvTeacher() is true: isGatePreviewer()
+   && !isGuestUser() (the teacher's account, the localhost dev bypass; a guest
+   link's visitor is a gate previewer too and is left out). A student's or a
+   guest's account never loads this file and never sees the button. Without it
+   the view works exactly as before.
 
    One press records the view's stage canvas and the song's own recording into
    ONE video file, in real time, in the page's memory:
@@ -135,8 +136,9 @@ function fvVideoPaint(){
   else if(fvV.state === 'stopped' && fvV.why) txt = t(fvV.why);
   else txt = t('fv.video.about', { time: fvVideoClock(fvVideoPlan().total) });
   if(line.textContent !== txt) line.textContent = txt;
-  /* While it runs, every other control of the view is off. */
-  s.root.querySelectorAll('button, select').forEach(b => {
+  /* While it runs, every other control of the view is off (the speed slider too: a new stop swaps the bar lines the
+     run's picture reads while its sound keeps the first file). */
+  s.root.querySelectorAll('button, select, input').forEach(b => {
     if(b === stop || b === save) return;
     if(busy){ if(!b.disabled){ b.disabled = true; b.dataset.fvVideoOff = '1'; } }
     else if(b.dataset.fvVideoOff){ b.disabled = false; delete b.dataset.fvVideoOff; }

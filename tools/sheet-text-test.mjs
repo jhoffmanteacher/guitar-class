@@ -7,7 +7,8 @@
      node tools/sheet-text-test.mjs --breaks   also broken copies of app/sheet-text.js, each must turn a case red
 
    The cases:
-     ids       sheetEditId: a sheet in sheets/ is its name, a private sheet 'p-' + its id; anything else none
+     ids       sheetEditId: a sheet in sheets/ is its name, a private sheet 'p-' + its id; anything else none;
+               sheets/p-x.pdf is 'p--x', never private:x's 'p-x'
      lines     sheetTextLines: a title, a header, a chord line, words, a gap; tabs and CRLF; a BOM, zero-width marks,
                Word's line break, U+2028 and Unicode spaces (sheetTextClean)
      pdf       the bytes are ASCII; every object and the xref sit at the offsets the xref and startxref name
@@ -16,10 +17,15 @@
                back as the loose read's marks; Windows-1252 letters (’ “ ” – é ñ) come back as typed; an unbalanced ( and a \ survive
      columns   a chord over a word: its x is the word's letter column (Courier)
      pages     a long sheet makes pages; a chord line is never the last line of a page when words follow it
-     wide      a line too wide for the page makes the type smaller, never wraps it
+     wide      a line too wide for the page makes the type smaller, never wraps it; one too wide at 6 pt widens the
+               page, and every chord on it is read back
      model     pcSheetModel with an edit draws the edit (its key is the edit's); with none, the pdf; sheetEditGet reads
                sheetEdits/<id> only when signed in
-     cap       sheetEditOf refuses an empty text, a text over SHEET_EDIT_MAX and a non-string */
+     cap       sheetEditOf refuses an empty text, a text over SHEET_EDIT_MAX and a non-string
+     seed      (2026-12-13) the console's teacherSheetSeed (teacher-sheets.js, the editor's starting text) on a made-up
+               two-page sheet titled "Hello": a page 2 that starts "Hello, it's me", "Hello, hello" or "Hello (hello)"
+               keeps that line; a page 2 that starts with the bare title drops it (a running head); House of the Rising Sun's running head
+               ("<title> · Traditional") is dropped. `--sheets FILE` runs a changed copy of teacher-sheets.js. */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -28,6 +34,8 @@ import { appPage } from './sim-app-page.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = readFileSync(join(ROOT, 'app/sheet-text.js'), 'utf8');
+const sheetsArg = process.argv.indexOf('--sheets');
+const TS_SRC = readFileSync(sheetsArg > 0 ? process.argv[sheetsArg + 1] : join(ROOT, 'teacher-sheets.js'), 'utf8');
 const J = JSON.stringify;
 const require = createRequire(import.meta.url);
 const lib = require(join(ROOT, 'vendor/pdfjs/pdf.min.js'));
@@ -35,9 +43,11 @@ lib.GlobalWorkerOptions.workerSrc = join(ROOT, 'vendor/pdfjs/pdf.worker.min.js')
 
 function makePage(src){
   const page = appPage(ROOT, { without: ['app/sheet-text.js'] });
-  page.ctx.pdfjsLib = { GlobalWorkerOptions: {}, getDocument: s => lib.getDocument(typeof s === 'string' ? { data: new Uint8Array(readFileSync(join(ROOT, s))), isEvalSupported: false, verbosity: 0 } : Object.assign({ isEvalSupported: false, verbosity: 0 }, s)) };
+  page.ctx.__made = {};   // made-up pdfs by name (the seed cases)
+  page.ctx.pdfjsLib = { GlobalWorkerOptions: {}, getDocument: s => lib.getDocument(typeof s === 'string' ? { data: page.ctx.__made[s] || new Uint8Array(readFileSync(join(ROOT, s))), isEvalSupported: false, verbosity: 0 } : Object.assign({ isEvalSupported: false, verbosity: 0 }, s)) };
   page.ctx.loadScriptOnce = () => Promise.resolve();
   page.run(src);   // the real app/sheet-text.js, or a broken copy, in its place in the page
+  page.run(TS_SRC);   // the console's teacher-sheets.js, for teacherSheetSeed (the seed cases)
   return page;
 }
 
@@ -65,8 +75,8 @@ async function suite(page, quiet){
   const run = e => page.run(e);
   page.ctx.__text = TEXT;
   // ids
-  const ids = run(`[sheetEditId('sheets/the-cure.pdf'), sheetEditId('private:ben-e-king-stand-by-me-lyrics-sheet'), sheetEditId('sheets/The-Cure.pdf'), sheetEditId('https://x.test/a.pdf'), sheetEditId('sheets/../x.pdf'), sheetEditId('sheets/a/b.pdf'), sheetEditId('private:' + 'a'.repeat(80)), sheetEditId(null)]`);
-  t('ids: sheets/the-cure.pdf → the-cure, a private sheet → p-<id>, anything else none', J(ids) === J(['the-cure', 'p-ben-e-king-stand-by-me-lyrics-sheet', null, null, null, null, null, null]), J(ids));
+  const ids = run(`[sheetEditId('sheets/the-cure.pdf'), sheetEditId('private:ben-e-king-stand-by-me-lyrics-sheet'), sheetEditId('sheets/The-Cure.pdf'), sheetEditId('https://x.test/a.pdf'), sheetEditId('sheets/../x.pdf'), sheetEditId('sheets/a/b.pdf'), sheetEditId('private:' + 'a'.repeat(80)), sheetEditId(null), sheetEditId('sheets/p-x.pdf'), sheetEditId('private:x'), sheetEditId('private:-x')]`);
+  t('ids: sheets/the-cure.pdf → the-cure, a private sheet → p-<id>, sheets/p-x.pdf → p--x (not private:x\'s), anything else none', J(ids) === J(['the-cure', 'p-ben-e-king-stand-by-me-lyrics-sheet', null, null, null, null, null, null, 'p--x', 'p-x', null]), J(ids));
   // lines
   const kinds = run(`sheetTextLines(__text).map(l => l.kind).join(' ')`);
   t('lines: title, words, gap, head, chords, gap, head, chords, words, chords, words, gap, head, chords, words', kinds === 'title words gap head chords gap head chords words chords words gap head chords words', kinds);
@@ -102,8 +112,11 @@ async function suite(page, quiet){
   const pg = run(`(() => { const lines = []; for (let i = 0; i < 60; i++){ lines.push('[Verse ' + i + ']', 'G       C', 'words for line ' + i, ''); } const L = sheetTextLayout(lines.join('\\n')); return { n: L.length, lastChords: L.slice(0, -1).filter(p => /^G\\s+C$/.test(p[p.length - 1].s)).length, lastHead: L.slice(0, -1).filter(p => /^\\[Verse/.test(p[p.length - 1].s)).length, inside: L.every(p => p.every(r => r.y >= 40 && r.y <= 792)) }; })()`);
   t('pages: 60 verses make pages; no page ends on a chord line or a header with words under it; every line on its page', pg.n >= 3 && pg.lastChords === 0 && pg.lastHead === 0 && pg.inside, J(pg));
   // wide
-  const wide = run(`(() => { const L = sheetTextLayout('x'.repeat(130) + '\\nG'); const r = L[0][0]; return { size: r.size, right: r.x + r.s.length * 0.6 * r.size, lines: L[0].length }; })()`);
-  t('wide: a 130-letter line makes the type smaller and fits the page, not wrapped', wide.size < 10.5 && wide.size >= 6 && wide.right <= 612 - 48 + 1e-6 && wide.lines === 2, J(wide));
+  const wide = run(`(() => { const L = sheetTextLayout('x'.repeat(130) + '\\nG'); const r = L[0][0]; return { size: r.size, right: r.x + r.s.length * 0.6 * r.size, lines: L[0].length, w: L.w }; })()`);
+  t('wide: a 130-letter line makes the type smaller and fits the page, not wrapped', wide.size < 10.5 && wide.size >= 6 && wide.right <= 612 - 48 + 1e-6 && wide.lines === 2 && wide.w === 612, J(wide));
+  /* Dec 7 review item 9: a 180-letter chord line at 6 pt ran past the letter page, and pdf.js read no chord out there. */
+  const far = await run(`(async () => { const t = ['# T', '[Verse]', 'G' + ' '.repeat(178) + 'C', 'la '.repeat(60), 'D   Em'].join('\\n'); const L = sheetTextLayout(t); const m = await pcSheetRead(async () => ({ data: sheetTextPdf(t) }), true); const r = L[0][2]; return { names: m.toks.map(x => x.name).join(' '), size: r.size, w: L.w, right: r.x + r.s.length * 0.6 * r.size }; })()`);
+  t('wide: a 180-letter chord line widens the page at 6 pt and every chord on it is read', far.names === 'G C D Em' && far.size === 6 && far.right <= far.w - 48 + 1e-6, J(far));
   // model
   const mo = await run(`(async () => {
     const real = sheetEditGet;
@@ -134,11 +147,34 @@ async function suite(page, quiet){
   // cap
   const cap = run(`[sheetEditOf({ text: '' }), sheetEditOf({ text: 'x'.repeat(SHEET_EDIT_MAX + 1) }), sheetEditOf({ text: 5 }), sheetEditOf(null), !!sheetEditOf({ text: 'G\\nla' })]`);
   t('cap: an empty, too long or not-text edit is no edit; a real one is', J(cap) === J([null, null, null, null, true]), J(cap));
+  // seed: a later page's first line that starts with the title (Friday check 2026-12-12)
+  const seed = await run(`(async () => {
+    const base = ['# Hello', '', 'G       C', 'words to start'];
+    for (let i = 0; i < 140; i++) base.push('words for line ' + i);
+    const out = {};
+    for (const [name, first] of [['later', "Hello, it's me I was wondering"], ['head', 'Hello'], ['twice', 'Hello, hello'], ['echo', 'Hello (hello)']]){
+      let L, P2 = '';
+      for (let k = 4; k < base.length && P2 !== first; k++){ L = base.slice(); L.splice(k, 0, first); const lay = sheetTextLayout(L.join('\\n')); P2 = lay[1] && lay[1][0] ? lay[1][0].s : ''; }
+      __made['made/' + name + '.pdf'] = sheetTextPdf(L.join('\\n'));
+      const text = await teacherSheetSeed('made/' + name + '.pdf');
+      out[name] = { p2: P2, kept: text.split('\\n').filter(l => l.trim() === first).length, lines: text.split('\\n').filter(l => /^words for line/.test(l)).length };
+    }
+    const house = await teacherSheetSeed('sheets/house-of-the-rising-sun.pdf');
+    out.house = { first: house.split('\\n')[0], heads: house.split('\\n').filter(l => /^House of the Rising Sun/i.test(l.trim())).length };
+    return out;
+  })()`);
+  t('seed: a later page that starts "Hello, it\'s me" (the title is "Hello") keeps that line, and every other line', seed.later.p2 === "Hello, it's me I was wondering" && seed.later.kept === 1 && seed.later.lines === 140, J(seed.later));
+  t('seed: a later page that starts with the bare title drops it (a running head)', seed.head.p2 === 'Hello' && seed.head.kept === 0 && seed.head.lines === 140, J(seed.head));
+  t('seed: a later page that starts with the title said twice ("Hello, hello") keeps that line (review 2026-12-13 R3-1)', seed.twice.p2 === 'Hello, hello' && seed.twice.kept === 1 && seed.twice.lines === 140, J(seed.twice));
+  t('seed: a later page that starts with the title and its echo ("Hello (hello)") keeps that line (review 2026-12-13 R3-1)', seed.echo.p2 === 'Hello (hello)' && seed.echo.kept === 1 && seed.echo.lines === 140, J(seed.echo));
+  t('seed: House of the Rising Sun\'s running head ("… · Traditional") is dropped; its title is the first line', seed.house.first === '# House of the Rising Sun' && seed.house.heads === 0, J(seed.house));
   return { pass, fail, red };
 }
 
 const BREAKS = [
   ['a private sheet keeps its plain id', "id = 'p-' + url.slice(8);", 'id = url.slice(8);'],
+  ['sheets/p-x.pdf shares private:x\'s id (Dec 7 review item 11)', "m[1].indexOf('p-') === 0 ? 'p--' + m[1].slice(2) : m[1]", 'm[1]'],
+  ['the page never widens (Dec 7 review item 9)', "/MediaBox [0 0 ${pages.w} ", "/MediaBox [0 0 ${SHEET_PDF.W} "],
   ['a chord line drawn in the words font', "font: l.kind === 'words' ? 'F1' : 'F2'", "font: 'F1'"],
   ['a chord line parted from its words at a page end', "next && (next.kind === 'words' || next.kind === 'chords') ? 2 : 1", '1'],
   ['brackets not escaped', "if(b === 40 || b === 41 || b === 92)", 'if(b === 92)'],

@@ -934,7 +934,7 @@ function stopCardAudio(){
   if(typeof echoStopAll === 'function') echoStopAll();   // …and an Echo phrase (app/echo.js, a later part): its two files and count-in
   if(typeof spotStopAll === 'function') spotStopAll();   // …and a Spot the mistake line (app/drills-spot.js, a later part): its notes and count-in
   if(typeof pcRecStopAll === 'function') pcRecStopAll();   // …and a practice card's take playing back (Play mine, app/cards-rec.js, a later part)
-  if(typeof fvStop === 'function') fvStop();   // …and Finger View's song (fingerview-ui.js, hidden, loaded only with ?fv=)
+  if(typeof fvStop === 'function') fvStop();   // …and Fretboard Animation's song (fingerview-ui.js, loaded on demand: a card's button or ?fv=)
   pwnStopAll();  // …and a Name the power chord round's pending advance (a focus-view Next re-renders the card under it)
   ncStopAll();  //…and a Note Call round's clicks (and its mic, if the Coach is on) —
                 // a focus-view Next re-renders the card, which would orphan its loop

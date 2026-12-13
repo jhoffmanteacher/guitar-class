@@ -17,8 +17,8 @@
      R4  a file's fileOffset (by its key: src, srcSlow, srcFull, srcFullSlow) is added to every bar line of it
    Separately, the engine is checked against the site's own pcLocate(): the note the engine lights is the note the
    card's cursor names. Part 2 (sections 5-9): the chord songs ca-89 and ca-62 (chord starts, shapes, the library's
-   fingers, the rings, the clock at every stop), every practice card and the other versions caView() can return, and
-   a made-up Song builder song.
+   fingers, the rings, the clock at every stop), every practice card and the other versions caView() can return,
+   a made-up Song builder song, and made-up chord layouts (section 10: a fold or a carry needs the same frets).
    Exit 0: every proof holds. 1: one failed. 2: could not run. */
 import { readFileSync, existsSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
@@ -44,6 +44,39 @@ try {
 } catch (e) { console.error('fingerview-proof: could not load the site: ' + (e && e.stack || e)); process.exit(2); }
 const run = code => page.run(code);
 const C = run('FV_CORE');
+/* Every sounding note of every pass is an engine event, or folds into the chord event just before it in that pass with
+   the SAME name and the SAME frets (a note folded into a different voicing has no event, so the pcLocate() lines below
+   never see it: ca-90's Lead, 2026-12-13). Worked out from the card's notes, not the engine's rule. And a chord start
+   is a carry (no rings, no lane number) exactly when the event before it is the same name and frets and ends where it
+   starts. In-page, as fvProofCover(L, T) -> { notes, covered, missed: ['si/rep/ni', ...], starts, carryOk }. */
+run(`globalThis.fvProofCover = function (L, T) {
+  const S_OF = { E: 0, A: 1, D: 2, G: 3, B: 4, e: 5 }, at = {};
+  T.events.forEach(e => { at[e.si + '/' + e.rep + '/' + e.ni] = e; });
+  let notes = 0, covered = 0;
+  const missed = [];
+  L.sections.forEach((S, si) => {
+    for (let rep = 0; rep < S.reps; rep++) {
+      let hold = null;
+      S.notes.forEach((n, ni) => {
+        const e = at[si + '/' + rep + '/' + ni];
+        if (e) { hold = e; if (!n.rest) { notes++; covered++; } return; }
+        if (n.rest) { hold = null; return; }
+        notes++;
+        const own = Array.isArray(n.frets) ? n.frets.map(p => S_OF[p[0]] + ':' + p[1]).sort().join(',') : null;
+        const held = hold && hold.kind === 'chord' ? hold.places.map(p => p.s + ':' + p.f).sort().join(',') : undefined;
+        if (own !== null && hold && hold.kind === 'chord' && hold.name === n.note && held === own) covered++;
+        else { missed.push(si + '/' + rep + '/' + ni); hold = null; }
+      });
+    }
+  });
+  const key = e => e.places.map(p => p.s + ':' + p.f).sort().join(',');
+  const starts = T.events.filter(e => e.kind === 'chord');
+  const carryOk = starts.filter(e => {
+    const b = T.events[e.i - 1];
+    return !!e.carry === !!(b && b.kind === 'chord' && b.name === e.name && key(b) === key(e) && Math.abs(b.at + b.len - e.at) < 1e-6);
+  }).length;
+  return { notes, covered, missed, starts: starts.length, carryOk };
+}; true`);
 console.log(`fingerview-proof: ${ROOT}`);
 
 /* ── R1-R4: the bar lines of one file, worked out here ── */
@@ -252,26 +285,34 @@ console.log('\n4. Who may open a song');
 {
   const r = JSON.parse(run(`(() => {
     const a = window.CLASS_ACTIVITIES.find(x => x.id === 'ca-10');
-    const saved = { user: currentUser, hidden: hiddenActivityIds };
+    const saved = { user: currentUser, hidden: hiddenActivityIds, pins: activityPins };
     currentUser = { uid: 'made-up-student', email: 'made-up-student@example.test' };
+    /* A "Keep practicing" pin (caIsPinOnly) opens the card by its id, as the page does; a Hidden card stays shut even
+       when pinned. */
+    activityPins = ['ca-10'];
+    const pinned = { pinOnly: caIsPinOnly(a), opens: !!fvCanOpen('ca-10') };
     hiddenActivityIds = Object.assign({}, hiddenActivityIds, { 'ca-10': true });
+    pinned.hiddenOpens = !!fvCanOpen('ca-10');
+    activityPins = saved.pins;
     const student = { vis: caIsVisible(a), pa: caIsPlayAlongOnly(a), prev: isGatePreviewer(), opens: !!fvCanOpen('ca-10') };
     /* The teacher's address is firebase-config.js's, which this page does not load: a made-up one stands in. */
     if (typeof TEACHER_EMAIL === 'undefined') globalThis.TEACHER_EMAIL = 'made-up-teacher@example.test';
     currentUser = { uid: 'teacher', email: TEACHER_EMAIL };
     const teacher = { prev: isGatePreviewer(), opens: !!fvCanOpen('ca-10') };
-    currentUser = saved.user; hiddenActivityIds = saved.hidden;
+    currentUser = saved.user; hiddenActivityIds = saved.hidden; activityPins = saved.pins;
     const unknown = !!fvCanOpen('no-such-card'), notCard = !!fvCanOpen((window.CLASS_ACTIVITIES.find(x => x.view !== 'card') || {}).id);
-    return JSON.stringify({ student, teacher, unknown, notCard });
+    return JSON.stringify({ student, teacher, unknown, notCard, pinned });
   })()`));
   line(!r.student.vis && !r.student.pa && !r.student.prev && !r.student.opens, 'a made-up student account: a card that caIsVisible() and caIsPlayAlongOnly() both refuse does not open');
   line(r.teacher.prev && r.teacher.opens, "the same card opens for the teacher's account (isGatePreviewer())");
+  line(r.pinned.pinOnly && r.pinned.opens && !r.pinned.hiddenOpens, 'a made-up student account: a card it reaches only by a "Keep practicing" pin (caIsPinOnly) opens by its id (a reload); the same card Hidden does not');
   line(!r.unknown && !r.notCard, 'an unknown id and an activity that is not a practice card do not open');
 }
 
 /* ═══ 5-6. Chord songs (Part 2): ca-89 and ca-62 ═══
-   Worked out here from the card's notes and CHORD_DIAGRAMS read as data: the chord starts (same-name neighbours in a
-   pass are one chord; a start that carries the same chord on across a pass or section line is not a change), the
+   Worked out here from the card's notes and CHORD_DIAGRAMS read as data: the chord starts (neighbours in a pass with
+   the same name and frets are one chord; a start that carries the same chord, same frets, on across a pass or section
+   line is not a change), the
    library shapes, the finger rows and the rings at each change. The engine is then held against each. */
 const LIB = run('CHORD_DIAGRAMS');
 /* A card shape as { s: fret } (low E = 0), from its frets pairs. */
@@ -306,9 +347,10 @@ function ownChords(card) {
       (S.notes || []).forEach((n, ni) => {
         const len = n.beats > 0 ? n.beats : 1;
         if (n.rest || !Array.isArray(n.frets)) { hold = null; prev = { rest: true }; beat += len; return; }
-        if (hold && hold.name === n.note) { hold.beats += len; beat += len; return; }
+        const sh = JSON.stringify(shapeOf(n));
+        if (hold && hold.name === n.note && JSON.stringify(hold.shape) === sh) { hold.beats += len; beat += len; return; }
         const c = { si, rep, ni, name: n.note, shape: shapeOf(n), midi: n.midi, bar: from + rep * bars, beat, beats: len };
-        c.carry = !!(prev && !prev.rest && prev.name === c.name);
+        c.carry = !!(prev && !prev.rest && prev.name === c.name && JSON.stringify(prev.shape) === sh);
         out.push(c);
         hold = c; prev = c;
         beat += len;
@@ -423,6 +465,8 @@ console.log('\n7. Every practice card, as caView() returns it on a fresh page');
 {
   const ids = run(`window.CLASS_ACTIVITIES.filter(a => a.view === 'card' && a.card).map(a => a.id)`);
   let total = 0, ok = 0, single = 0, chordOnly = 0, both = 0, withChords = 0, allFingers = 0, placesOk = true, refused = [];
+  let coverN = 0, coverOk = 0, carryN = 0, carryOk = 0;
+  const coverMiss = [];
   const plain = [];
   let maxFret = 0, maxId = '';
   for (const id of ids) {
@@ -439,6 +483,9 @@ console.log('\n7. Every practice card, as caView() returns it on a fresh page');
     }
     if (T.maxFret > maxFret) { maxFret = T.maxFret; maxId = id; }
     /* The site's answer at every event start, in one call (pcLocate() and the note it names). */
+    const cv = run(`(() => { const ok = fvCanOpen(${JSON.stringify(id)}); return fvProofCover(ok.L, ok.T); })()`);
+    coverN += cv.notes; coverOk += cv.covered; carryN += cv.starts; carryOk += cv.carryOk;
+    if (cv.missed.length) coverMiss.push(`${id} ${cv.missed.slice(0, 3).join(' ')}`);
     const locs = run(`(() => { const ok = fvCanOpen(${JSON.stringify(id)}); return ok.T.events.map(e => { const pl = pcLocate(ok.L, e.at + 1e-7); return pl && { si: pl.si, rep: pl.rep, ni: pl.ni, n: ok.L.sections[pl.si].notes[pl.ni] }; }); })()`);
     T.events.forEach((e, ei) => {
       total++;
@@ -456,6 +503,8 @@ console.log('\n7. Every practice card, as caView() returns it on a fresh page');
   line(!refused.length, `${ids.length} practice cards, every one opens for a previewer${refused.length ? ' (refused: ' + refused.join(', ') + ')' : ''}`);
   line(ok === total && total > 0,
     `${ok} of ${total} events of every pass agree with the site's pcLocate() (${single} on single-note cards, ${chordOnly} on chord cards, ${both} on cards with both)`);
+  line(coverN > 0 && coverOk === coverN, `${coverOk} of ${coverN} sounding notes of every pass are an engine event or fold into the chord just before it with the same name and frets${coverMiss.length ? ' (missed: ' + coverMiss.join('; ') + ')' : ''}`);
+  line(carryN > 0 && carryOk === carryN, `${carryOk} of ${carryN} chord starts are a carry exactly when the chord before them has the same name and frets and ends where they start`);
   line(placesOk, `every place a card uses is on the neck the view draws (12 frets, or the card's highest: ${maxId} to fret ${maxFret}); the engine's plain chords are the ones worked out here`);
   {
     const nk = JSON.parse(run(`(() => { fvS = { ok: fvCanOpen('ca-35') }; fvBuildNeck(() => {}); const n = fvS.neck; fvS = null; return JSON.stringify({ maxFret: n.maxFret, count: n.count, want: n.want, places: Object.keys(n.places).length }); })()`));
@@ -478,7 +527,8 @@ console.log('\n8. The other versions caView() can return (a stored choice, as a 
         const L = pcLayout(v), T = L && FV_CORE.fvTimeline(L, { chords: CHORD_DIAGRAMS });
         let agree = 0, n = 0;
         if (T) T.events.forEach(e => { n++; const pl = pcLocate(L, e.at + 1e-7); if (pl && pl.si === e.si && pl.rep === e.rep && pl.ni === e.ni) agree++; });
-        out.push({ id: a.id, label, n, agree, bad: T ? T.bad : -1 });
+        const cv = T ? fvProofCover(L, T) : { notes: 0, covered: 0, missed: [], starts: 0, carryOk: 0 };
+        out.push({ id: a.id, label, n, agree, bad: T ? T.bad : -1, cn: cv.notes, cok: cv.covered, cmiss: cv.missed.slice(0, 3), sn: cv.starts, sok: cv.carryOk });
       } finally { undo(); }
     };
     /* One stored choice at a time, put back after (the switches' own maps: caChordModes, caKeyModes, caBassModes,
@@ -494,7 +544,13 @@ console.log('\n8. The other versions caView() can return (a stored choice, as a 
     return JSON.stringify(out);
   })()`));
   const tried = r.filter(x => !x.same), good = tried.filter(x => x.n > 0 && x.agree === x.n && x.bad === 0);
+  const cn = tried.reduce((a, x) => a + (x.cn || 0), 0), cok = tried.reduce((a, x) => a + (x.cok || 0), 0);
+  const cmiss = tried.filter(x => x.cmiss && x.cmiss.length).map(x => `${x.id} ${x.label} ${x.cmiss.join(' ')}`);
+  const sn = tried.reduce((a, x) => a + (x.sn || 0), 0), sok = tried.reduce((a, x) => a + (x.sok || 0), 0);
+  const smiss = tried.filter(x => x.sok !== x.sn).map(x => `${x.id} ${x.label}`);
   line(tried.length > 0 && good.length === tried.length, `${good.length} of ${tried.length} other versions (${[...new Set(tried.map(x => x.label.split(':')[0]))].join(', ')}) give an engine timeline whose every event agrees with pcLocate() (${tried.reduce((a, x) => a + x.n, 0)} events)`);
+  line(cn > 0 && cok === cn, `${cok} of ${cn} sounding notes of every pass of those versions are an engine event or fold into the chord just before it with the same name and frets${cmiss.length ? ' (missed: ' + cmiss.join('; ') + ')' : ''}`);
+  line(sn > 0 && sok === sn, `${sok} of ${sn} chord starts of those versions are a carry exactly when the chord before them has the same name and frets and ends where they start${smiss.length ? ' (wrong on ' + smiss.join(', ') + ')' : ''}`);
 }
 
 /* ═══ 9. A made-up Song builder song ═══ */
@@ -514,6 +570,37 @@ console.log('\n9. A made-up Song builder song (tools/built-songs-fixtures.mjs), 
     return JSON.stringify(out);
   })()`));
   line(r.kept === 1 && r.opens && r.n > 0 && r.agree === r.n && r.listed, `${f.id} opens by its id and is on the Song picker's list: ${r.agree} of ${r.n} events agree with pcLocate(), ${r.chords} chord starts (${r.fingers} with the library's fingers)`);
+}
+
+/* ═══ 10. Made-up chord layouts: a chord folds or carries only on the SAME frets ═══
+   No card has a chord name played in two voicings back to back, so sections 5-8 cannot see an engine that compares
+   strings and not frets (a fret-blind sameShape stayed green, 2026-12-13). Each answer is worked out here by hand:
+   one bar per chord, 4/4. */
+console.log('\n10. Made-up chord layouts: a chord folds or carries only on the same frets');
+{
+  const OPEN = [['D', 0], ['G', 2], ['B', 3], ['e', 2]], HIGH = [['D', 7], ['G', 7], ['B', 7], ['e', 5]];
+  const SHUFFLED = [['e', 2], ['B', 3], ['D', 0], ['G', 2]];
+  const lay = (list, reps) => ({ firstBar: 1, tr: { beatsPerBar: 4 }, sections: [{ notes: list.map(f => ({ note: 'D', frets: f })),
+    fromBar: 1, bars: list.length, reps: reps || 1, beatEnds: list.map((_, i) => 4 * (i + 1)) }] });
+  const chords = (list, reps) => JSON.parse(run(`JSON.stringify(FV_CORE.fvTimeline(${JSON.stringify(lay(list, reps))}, { chords: CHORD_DIAGRAMS }).events
+    .filter(e => e.kind === 'chord').map(e => ({ at: e.at, len: e.len, carry: !!e.carry, frets: e.places.map(p => p.s + ':' + p.f).join(',') })))`));
+  const show = r => JSON.stringify(r.map(e => `${e.frets}@${e.at}+${e.len}${e.carry ? ' carry' : ''}`));
+  const OPEN_F = '2:0,3:2,4:3,5:2', HIGH_F = '2:7,3:7,4:7,5:5';
+  let r = chords([OPEN, HIGH]);
+  line(r.length === 2 && r[0].frets === OPEN_F && r[1].frets === HIGH_F && r[1].at === 1 && !r[1].carry,
+    `D open then D at the 7th fret, back to back: 2 chord starts, the second not a carry (got ${show(r)})`);
+  r = chords([OPEN, SHUFFLED]);
+  line(r.length === 1 && r[0].frets === OPEN_F && r[0].len === 2,
+    `D open, then the same frets listed in another order: 1 chord start, 2 bars long, its places low E first (got ${show(r)})`);
+  r = chords([OPEN, HIGH, HIGH]);
+  line(r.length === 2 && r[1].frets === HIGH_F && r[1].len === 2,
+    `D open, then D at the 7th fret twice: the third folds into the second, 2 chord starts (got ${show(r)})`);
+  r = chords([OPEN, HIGH], 2);
+  line(r.length === 4 && r.every(e => !e.carry),
+    `D open then D at the 7th fret, two passes: 4 chord starts, none a carry (pass 2's D open follows the 7th-fret D) (got ${show(r)})`);
+  r = chords([OPEN], 2);
+  line(r.length === 2 && !r[0].carry && r[1].carry,
+    `D open, two passes: 2 chord starts, the second a carry (got ${show(r)})`);
 }
 
 console.log(`\nfingerview-proof: ${failed ? failed + ' FAILED' : 'all proofs hold'}`);

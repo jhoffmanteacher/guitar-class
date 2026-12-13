@@ -5,7 +5,8 @@
    (.github/workflows/rules.yml).
 
    sheetEdits/{sheetId}: a play-along's lyric sheet as the teacher typed it in the console: { v: 1, url, text, editedAt }.
-   The id is the sheet's file name in sheets/ without .pdf, or 'p-' and its private song-file id. The cases:
+   The id is the sheet's file name in sheets/ without .pdf ('p--' and the rest for a name starting 'p-'), or 'p-' and
+   its private song-file id (sheetEditId, app/sheet-text.js). The cases:
      read        a school account, an outside account the teacher allowed, an outside account not allowed, an
                  unverified @seq.org address, the teacher's email unverified, and signed out: each gets one sheet or
                  is refused (the last four are). Nobody lists the collection but the teacher.

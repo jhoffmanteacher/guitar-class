@@ -21,7 +21,8 @@
    with a hostile title); since 2026-11-14 songFiles/* with 2 pieces and songFilesUsage/* (left out: never read);
    since 2026-11-16 (Song builder Part d) builtSongs/* (two, one with a hostile title and lyric line),
    builtSongsMeta/list naming both, songDrafts/* (two, one with a hostile chart text) and the first song's audio
-   under songFiles/sb-… (never read).
+   under songFiles/sb-… (never read); since 2026-12-13 sheetEdits/* (two, one with a hostile text), config/guest and
+   guestPasses/* (left out: never read).
    It answers doc get, collection get, orderBy(documentId) + limit + startAfter (by id), where(documentId, '>=' | '<=', id),
    with 0–3 ms latency, and a
    fresh deep copy on every data() (so the code under test cannot change the store). Every write method (set, update,
@@ -56,6 +57,12 @@
                   still saved, without it, notReadable names exactly it, not retried; all three refused → saved;
                   none stored (no list doc) → counts 0; unavailable or hung on each → failed, no file; a draft
                   value the file cannot hold → failed, no file, its hostile key escaped in the row
+     sheets       (2026-12-13) sheetEdits: N of N in the file, a hostile text byte for byte, counted in the saved line;
+                  refused alone → saved without it, notReadable names it; unavailable or hung → failed; none → count 0.
+                  config/guest and guestPasses/* (they hold the guest link's secret code) are never read, both are in
+                  the left-out list, and the code is nowhere in the file
+     coverage     (2026-12-13) every top-level `match /…` in firestore.rules is a collection the file holds or a path
+                  of the left-out list, never both
      panel        the row's HTML escapes the status text; Manage's Backup section is teacherBackupPanelHtml(). */
 import { readFileSync, existsSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
@@ -189,6 +196,14 @@ function makeStore(opts = {}){
     S.set('config/access', { allow: { 'fake-uid-005': true, 'fake-outside-1': true } });
     for(let q = 0; q < (opts.requests ?? 3); q++) S.set('accessRequests/fake-ask-' + String(q).padStart(3, '0'), { name: q === 1 ? '<img src=x onerror=alert(3)> \u202Eevil' : 'Test Asker ' + q, email: `asker${q}@example.test`, at: new Timestamp(1762950000 + q, 0), status: q === 2 ? 'declined' : 'asked' });
   }
+  /* (2026-12-13) Two lyric sheet edits (one with a hostile text), in the file; the guest link's doc and a guest's pass,
+     left out (the secret code stays out of every backup file): never read. */
+  if(!opts.noSheets){
+    S.set('sheetEdits/test-sheet', { v: 1, url: 'sheets/test-sheet.pdf', text: 'Test Song\n\nG  C\n</pre><img src=x onerror=alert(7)> "la" & la', editedAt: new Timestamp(1765600000, 3) });
+    S.set('sheetEdits/p-test-private', { v: 1, url: 'private:test-private', text: 'Private Test\nD A', editedAt: new Timestamp(1765600100, 0) });
+  }
+  S.set('config/guest', { on: true, code: '0123456789abcdef0123456789abcdef', until: null, changedAt: new Timestamp(1765500000, 0) });
+  S.set('guestPasses/fake-guest-1', { code: '0123456789abcdef0123456789abcdef', at: new Timestamp(1765500100, 0) });
   if(opts.unwritable) S.get('progress/fake-uid-003').skills['<img src=x onerror=alert(2)>'] = () => 1;
   return S;
 }
@@ -203,6 +218,7 @@ function collOf(path){
   if(p.length === 2 && p[0] === 'builtSongs') return 'builtSongs';
   if(path === 'builtSongsMeta/list') return 'builtSongsMeta';
   if(p.length === 2 && p[0] === 'songDrafts') return 'songDrafts';
+  if(p.length === 2 && p[0] === 'sheetEdits') return 'sheetEdits';
   if(p.length === 4 && p[0] === 'minutes' && p[2] === 'weeks') return 'minutesWeeks';
   if(p.length === 4 && p[0] === 'minutes' && p[2] === 'days') return 'minutesDays';
   return null;
@@ -313,11 +329,11 @@ console.log('\n1. A whole backup (300 students, issueReports empty, every Firest
   ok(j.date === f.name.slice(20, 30), `header date ${j.date} = the file name's`);
   ok(j.site === 'guitar-class-2026-11-13-abc123' && j.project === 'stub-project', `site ${j.site}, project ${j.project}`);
   // Counts vs the stub
-  const want = { config: 0, progress: 0, 'minutesWeeks': 0, minutesDays: 0, issueReports: 0, accessRequests: 0, songRequests: 0, builtSongs: 0, builtSongsMeta: 0, songDrafts: 0 };
+  const want = { config: 0, progress: 0, 'minutesWeeks': 0, minutesDays: 0, issueReports: 0, accessRequests: 0, songRequests: 0, builtSongs: 0, builtSongsMeta: 0, songDrafts: 0, sheetEdits: 0 };
   for(const p of S.keys()){ const k = collOf(p); if(k) want[k]++; }
   let countOk = 0;
   for(const k of Object.keys(want)){ if(j.counts[k] === want[k] && Object.keys(j.collections[k] || {}).length === want[k]) countOk++; else console.log(`     ${k}: header ${j.counts[k]}, file ${Object.keys(j.collections[k] || {}).length}, stub ${want[k]}`); }
-  ok(countOk === 10 && Object.keys(j.counts).length === 10 && want.config === 2 && Array.isArray(j.notReadable) && !j.notReadable.length, `header counts = stub counts for ${countOk} of 10 collections (config holds class + access; notReadable empty) (${Object.entries(want).map(([k, v]) => k + ' ' + v).join(', ')})`);
+  ok(countOk === 11 && Object.keys(j.counts).length === 11 && want.config === 2 && Array.isArray(j.notReadable) && !j.notReadable.length, `header counts = stub counts for ${countOk} of 11 collections (config holds class + access; notReadable empty) (${Object.entries(want).map(([k, v]) => k + ' ' + v).join(', ')})`);
   /* The Song builder (2026-11-16): N of N per collection, the hostile title / lyric / chart text byte for byte. */
   for(const [k, n] of [['builtSongs', 2], ['builtSongsMeta', 1], ['songDrafts', 2]])
     ok(want[k] === n && j.counts[k] === n && Object.keys(j.collections[k] || {}).length === n, `${k}: ${Object.keys(j.collections[k] || {}).length} of ${want[k]} stub docs in the file, header count ${j.counts[k]}`);
@@ -328,6 +344,15 @@ console.log('\n1. A whole backup (300 students, issueReports empty, every Firest
   ok(dr1 && dr1.chart.text === '[Verse]\nG C <img src=x onerror=alert(5)>\n"words" & </textarea>' && dr1.beat.pins.length === 2 && dr1.audio.sha256 === 'f'.repeat(64) && (j.collections.songDrafts['sb-test0draft02'] || {}).audio === null,
     'a draft is in the file byte for byte (hostile chart text, beat pins, its levelled copy\'s ENTRY; the other draft\'s audio null)');
   ok(/2 built songs/.test(s.text) && /2 song builder drafts/.test(s.text), `the saved line counts 2 built songs and 2 song builder drafts`);
+  /* Lyric sheet edits (2026-12-13): N of N in the file, the hostile text byte for byte, counted in the saved line. */
+  const se1 = (j.collections.sheetEdits || {})['test-sheet'];
+  ok(want.sheetEdits === 2 && j.counts.sheetEdits === 2 && Object.keys(j.collections.sheetEdits || {}).length === 2 && se1 && se1.text === 'Test Song\n\nG  C\n</pre><img src=x onerror=alert(7)> "la" & la' && se1.editedAt.__type === 'timestamp' && /2 lyric sheet edits/.test(s.text),
+    `sheetEdits: ${Object.keys(j.collections.sheetEdits || {}).length} of ${want.sheetEdits} stub docs in the file (the hostile text byte for byte, a tagged editedAt), the saved line counts them`);
+  /* The guest link (2026-12-13): its doc and the passes hold the secret code, so neither is read or in the file. */
+  const guestReads = c.st.reads.filter(p => /^config\/guest$|^guestPasses/.test(p)).length;
+  const guestLeft = (j.leftOut || []).filter(x => x.path === 'config/guest' || x.path === 'guestPasses/*').length;
+  ok(guestReads === 0 && guestLeft === 2 && !('guest' in j.collections.config) && !('guestPasses' in j.collections) && !f.text.includes('0123456789abcdef0123456789abcdef'),
+    `guest link: reads of config/guest and guestPasses ${guestReads} (of ${c.st.reads.length}), left-out entries ${guestLeft} of 2, the secret code in the file: ${f.text.includes('0123456789abcdef0123456789abcdef') ? 'yes' : 'no'}`);
   ok(want.issueReports === 0 && j.collections.issueReports && !Object.keys(j.collections.issueReports).length, 'the empty collection (issueReports) is in the file, empty, count 0');
   // Round trip
   let same = 0, total = 0; const bad = [];
@@ -411,6 +436,7 @@ for(const [coll, code, label] of [
   ['config/access', 'unavailable', 'allow list'], ['accessRequests', 'unavailable', 'requests to join'], ['config/access', 'hang', 'allow list'],
   ['builtSongs', 'unavailable', 'built songs (builtSongs)'], ['builtSongsMeta/list', 'unavailable', 'the built songs list'], ['songDrafts', 'unavailable', 'song builder drafts'],
   ['builtSongs', 'hang', 'built songs (builtSongs)'], ['builtSongsMeta/list', 'hang', 'the built songs list'], ['songDrafts', 'hang', 'song builder drafts'],
+  ['sheetEdits', 'unavailable', 'lyric sheet edits'], ['sheetEdits', 'hang', 'lyric sheet edits'],
 ]){
   const S = makeStore({ students: 40, reports: 3 });
   const c = makeConsole(S, { fail: { [coll]: code === 'hang' ? { hang: true } : { code } } });
@@ -530,6 +556,66 @@ for(const [coll, key, label] of [['builtSongs', 'builtSongs', 'built songs (buil
   const j = JSON.parse(((await fileOf(c)) || { text: '{}' }).text);
   ok(state(c).kind === 'saved' && j.counts.builtSongs === 0 && j.counts.builtSongsMeta === 0 && j.counts.songDrafts === 0 && j.collections.builtSongsMeta && !Object.keys(j.collections.builtSongsMeta).length && /0 built songs/.test(state(c).text),
     `no built songs yet (no list doc): ${state(c).kind}, counts ${j.counts.builtSongs}/${j.counts.builtSongsMeta}/${j.counts.songDrafts}, builtSongsMeta empty`);
+}
+
+/* ══ 3f. Lyric sheet edits refused (the sheetEdits rules not pasted yet); none stored ══ */
+console.log('\n3f. sheetEdits refused (its rules not pasted yet): the backup still saves; none stored → count 0');
+{
+  const S = makeStore({ students: 20, reports: 2 });
+  const c = makeConsole(S, { fail: { sheetEdits: { code: 'permission-denied' } } });
+  await c.run('teacherBackupStart()');
+  const s = state(c);
+  const f = await fileOf(c);
+  const j = f ? JSON.parse(f.text) : {};
+  ok(s.kind === 'saved' && c.saved.length === 1 && j.collections && !('sheetEdits' in j.collections) && !('sheetEdits' in j.counts) && j.counts.progress === 20 && j.counts.songDrafts === 2,
+    `sheetEdits refused: ${s.kind}, files ${c.saved.length}; the file has no sheetEdits (collection or count) and holds everything else`);
+  ok(JSON.stringify(j.notReadable) === '["sheetEdits"]' && /not readable yet/.test(s.text) && s.text.includes('lyric sheet edits (sheetEdits)') && !/\d+ lyric sheet edits?,/.test(s.text),
+    `notReadable ${JSON.stringify(j.notReadable)}; the saved line names it`);
+  ok(c.st.reads.filter(p => p === 'sheetEdits').length === 1 && c.st.writes === 0, `sheetEdits: permission-denied not retried (${c.st.reads.filter(p => p === 'sheetEdits').length} read), writes ${c.st.writes}`);
+}
+{
+  const S = makeStore({ students: 5, noSheets: true });
+  const c = makeConsole(S);
+  await c.run('teacherBackupStart()');
+  const j = JSON.parse(((await fileOf(c)) || { text: '{}' }).text);
+  ok(state(c).kind === 'saved' && j.counts.sheetEdits === 0 && j.collections.sheetEdits && !Object.keys(j.collections.sheetEdits).length && /0 lyric sheet edits/.test(state(c).text),
+    `no lyric sheet edits yet: ${state(c).kind}, count ${j.counts.sheetEdits}, sheetEdits empty`);
+}
+
+/* ══ 3g. Every collection firestore.rules names is in the file or in the left-out list (2026-12-13) ══
+   sheetEdits shipped (2026-12-07) in neither, and config/guest and guestPasses (2026-12-12) too: a new rules block
+   fails here until the backup reads it or TEACHER_BACKUP_LEFT_OUT says why not. Each top-level `match /…` of the
+   rules (with or without a space before its `{`), {wildcards} as * ({x=**} as **), must be IN THE FILE or a path of a
+   left-out entry. In the file (2026-12-13 review R4-7) means both: a real backup run over the stub read it (its
+   collection, the path less a last /*, a * standing for any id, or a document under it) and the saved file's
+   `collections` has its key (the path's first part: config for config/class; the minutes weeks and days under their
+   own keys). A TEACHER_BACKUP_LABEL entry alone, with nothing reading the collection, is not in the file. */
+console.log('\n3g. Every firestore.rules collection is backed up or listed as left out');
+{
+  const rules = readFileSync(join(ROOT, 'firestore.rules'), 'utf8');
+  const paths = [...rules.matchAll(/^    match \/(.+?)\s*\{\s*(?:\/\/.*)?$/gm)].map(m => m[1].replace(/\{[^}=]*=\*\*\}/g, '**').replace(/\{[^}]*\}/g, '*'));
+  const c = makeConsole(makeStore({ students: 5 }));
+  await c.run('teacherBackupStart()');
+  const j = JSON.parse(((await fileOf(c)) || { text: '{}' }).text), inFile = Object.keys(j.collections || {});
+  const reads = c.st.reads;
+  const leftTokens = c.run('TEACHER_BACKUP_LEFT_OUT').flatMap(x => x.path.split(/,\s*|\s+and\s+/));
+  const leftText = c.run('TEACHER_BACKUP_LEFT_OUT').map(x => x.path).join(' | ');
+  // The minutes subcollections have their own file names; the umbrella match only grants what the three below spell out.
+  const alias = { 'minutes/*/weeks/*': c.run('TEACHER_BACKUP_WEEKS'), 'minutes/*/days/*': c.run('TEACHER_BACKUP_DAYS') };
+  const wasRead = p => {
+    const coll = p.replace(/\/\*$/, ''), re = new RegExp('^' + coll.split('/').map(x => x === '*' ? '[^/]+' : x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('/') + '(?:/|$)');
+    return reads.some(r => re.test(r));
+  };
+  const read = [], left = [], both = [], neither = [], umbrella = [];
+  for(const p of paths){
+    if(p === 'minutes/*/**'){ umbrella.push(p); continue; }
+    const filed = inFile.includes(p in alias ? alias[p] : p.split('/')[0]);
+    const isRead = filed && wasRead(p);
+    const isLeft = leftTokens.includes(p) || (p === 'minutes/*/meta/board' && /private board tag/.test(leftText));
+    (isRead && isLeft ? both : isRead ? read : isLeft ? left : neither).push(isRead || isLeft ? p : `${p} [read by the run: ${wasRead(p)}, its key in the file: ${filed}]`);
+  }
+  ok(state(c).kind === 'saved' && paths.length >= 20 && neither.length === 0 && both.length === 0,
+    `firestore.rules top-level paths: ${paths.length - umbrella.length} (+${umbrella.length} umbrella); in the file (read by the run and held by the saved file; ${reads.length} reads, ${inFile.length} collections in the file) ${read.length}, left out ${left.length}, in both ${both.length}${both.length ? ' (' + both.join(', ') + ')' : ''}, in neither ${neither.length}${neither.length ? ' (' + neither.join(', ') + ')' : ''}`);
 }
 
 /* ══ 4. A value the file cannot hold ══ */

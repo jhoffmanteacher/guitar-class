@@ -1,7 +1,8 @@
 /* ══════════════════════════════════════════════════════════════════════
-   fingerview-ui.js — Finger View: the view. Loaded on demand by
-   fingerview-site-adapter.js (only with ?fv=<card id> in the address), after
-   fingerview-core.js. Hidden from students: nothing on the site links here.
+   fingerview-ui.js — Fretboard Animation (first called Finger View): the view.
+   Loaded on demand by fingerview-site-adapter.js (the song's "Fretboard
+   Animation" button on a practice card, or ?fv=<card id> in the address),
+   after fingerview-core.js.
 
    An overlay over the app (role="dialog", aria-modal, openOverlay()) with ONE
    canvas, 1280x720, always light: the TAB lane at the top (fret numbers
@@ -101,14 +102,16 @@ const FV_NECK = Object.freeze({ x: 20, y: 360, w: 1240 });
 let fvS = null;   // the open view, or null
 
 /* ── Who may open which card ──
-   The same test the site's own card links use (caCardLinkHtml), and the
-   teacher's account / the dev bypass for any card (isGatePreviewer). Returns
+   The same test the site's own card links use (caCardLinkHtml), plus a
+   "Keep practicing" pin (caIsPinOnly: the page opens a pinned card too, so a
+   reload after a Section pick on its view still opens it), and the teacher's
+   account / the dev bypass for any card (isGatePreviewer). Returns
    { a: the raw entry, v: what the card would play (caView), L, T } or null. */
 function fvCanOpen(id, gpart){
   const raw = (window.CLASS_ACTIVITIES || []).find(x => x && x.id === id);
   if(!raw || raw.view !== 'card' || !raw.card) return null;
   let may = !!(fvS && fvS.fromCard === id);   /* opened by the song's own button: the card is on screen (fvLaunchFromCard) */
-  try { may = may || caIsVisible(raw) || caIsPlayAlongOnly(raw) || (isGatePreviewer() && !isGuestUser()); } catch(e){ /* may stays */ }
+  try { may = may || caIsVisible(raw) || caIsPlayAlongOnly(raw) || caIsPinOnly(raw) || (isGatePreviewer() && !isGuestUser()); } catch(e){ /* may stays */ }
   if(!may) return null;
   const v = fvCardView(raw, gpart), L = v && pcLayout(v);
   if(!L) return null;
@@ -424,8 +427,9 @@ function fvRetrack(){
   fvSetRootClock();
   if(was) fvPlay(); else { fvDraw(fvS.pos); fvPaintControls(); }
 }
-function fvSetStop(i){ if(!fvS || fvS.stop === i) return; fvS.stop = i; fvRetrack(); }
-function fvSetGuitar(on){ if(!fvS || fvS.guitar === on) return; fvS.guitar = on; fvRetrack(); }
+/* Never while a video is being saved (its controls are off; this holds if one is reached anyway). */
+function fvSetStop(i){ if(!fvS || fvS.recording || fvS.stop === i) return; fvS.stop = i; fvRetrack(); }
+function fvSetGuitar(on){ if(!fvS || fvS.recording || fvS.guitar === on) return; fvS.guitar = on; fvRetrack(); }
 /* Back one / Next one: pause, move to that note's or chord's start, show it, sound it once through playNote().
    A chord is the card's own notes (its midi list), strummed from the lowest string up as strumChord() does. */
 function fvStepBy(dir){

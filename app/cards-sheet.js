@@ -1,5 +1,6 @@
 /* ══ LYRIC SHEET — a practice card drawn as a chord sheet PDF ═══════════
-   (ca-38.) `card.sheet` names a PDF in sheets/ — the teacher's own chord
+   (ca-54; a card's Lyrics view, CARD VIEWS in app/cards-views.js, the same
+   way.) `card.sheet` names a PDF in sheets/ — the teacher's own chord
    sheet, saved from Word — and the card shows it AS IS, lyrics and
    all, in place of the tab. Everything else is the practice card unchanged:
    Play song, the four speeds, the Guitar switch, the Metronome, the checks,
@@ -19,7 +20,8 @@
    order, a two-column page column by column. Chord n on the sheet is the
    card's n-th chord CHANGE (a repeated strum of the same chord is the same
    chord name), so the sheet must have exactly one name per change —
-   checks.mjs 1bf2 holds that, and the console preview says so if it breaks.
+   checks.mjs 1bf2 holds that on a sheet card and 1er on a Lyrics view, and
+   the console preview says so if it breaks.
    pdf.js (vendor/pdfjs, Mozilla, Apache-2.0) draws the page; it loads only
    when a sheet card is on screen. Vendored, not a CDN: the CSP in
    index.html runs scripts from this origin only (plus Google/Firebase). */
@@ -46,7 +48,7 @@ function pcSheetLoadPdfjs(){
   });
 }
 /* One parse per PDF: EVERY page ("the cure" runs to three
-   pages, Sweet Child to two; ca-38 is one), and every chord name on them in
+   pages, Sweet Child to two; Watchtower is one), and every chord name on them in
    reading order. The pages are stacked into one tall sheet: each is cropped
    to its words (pages share one left/right edge so they line up) and placed
    under the one before, so a token's x0/y0 are in that sheet's PDF points
@@ -399,6 +401,13 @@ function pcSheetAlign(L, model){
     const off = Math.floor((x.beat - c.beat) / bpb + 1e-6);
     return seq[o.from + Math.min(o.k - 1, Math.floor(off * o.k / c.bars + 1e-6))];
   })));
+  /* The song's names the dot never reaches. The dot moves only at a note's start, so a run of names over ONE held note
+     lights only the first (2026-12-13 review, Ella ca-39: Em held 4 bars as one note, named on two lines). `ok` stays
+     as it is (the dot is still drawn); tools/sheet-align-test.mjs fails on any, and the console's check says so. */
+  const lit = new Set();
+  tok.forEach(reps => reps.forEach(row => row.forEach(v => lit.add(v))));
+  const unlit = [];
+  for(let i = skip; i < toks.length; i++) if(!lit.has(i)) unlit.push(i);
   // A tap on a name starts the lap of the bar it names (the first time the song reaches it).
   const start = [];
   own.forEach((o, n) => {
@@ -417,7 +426,7 @@ function pcSheetAlign(L, model){
       sheet: mine.filter(n => own[n]).map(n => seq.slice(own[n].from, own[n].from + own[n].k).map(i => toks[i].name).join(' ')),
       ok: bad < 0 || mine.every(n => n < bad) ? true : mine.length && mine[0] > bad ? null : false };
   });
-  return { ok, why, table, tok, start, count: ch.length, skipped: skip,
+  return { ok, why, table, tok, start, count: ch.length, skipped: skip, unlit,
     cycled: own.filter(o => o.from >= real).length, folded: own.filter((o, n) => toks[seq[o.from]].name !== ch[n].name).length };
 }
 function pcSheetHtml(a, L, preview){
@@ -652,7 +661,7 @@ function pcSheetStrip(st, loc, barsIn){
      beats, 1e-6 of a beat, inside the lap). Rounding the bar on its own, 1e-6
      of a BAR, would let a read point a few millionths of a
      beat before a bar line take the next bar's names and light no cell, for
-     one frame (ca-45 at Slowest, with PC_LEAD 0; at a lap's or a section's
+     one frame (Sweet Child's sheet at Slowest, with PC_LEAD 0; at a lap's or a section's
      start, and past the song's end, too). */
   const beat = Math.max(0, Math.min(Math.round(S.bars * bpb) - 1, Math.floor(local + 1e-6)));
   /* Cells per beat: two ("1 +"), or on a 6/8 track three, every one counted and lit (COUNT IN SIX, app/cards.js):

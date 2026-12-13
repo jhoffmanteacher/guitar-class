@@ -27,7 +27,8 @@
               'tap' asked, and right once the taps (eight, on the true beats, a few ms of scatter) are given
      grid     bar 1 on the true bar 1 (the first chord after the quiet intro), every bar line within 30 ms
      chords   every bar's chord right, the sections where the chart puts them
-     draft    the builder's own sbSongWhy finds nothing to refuse; Full and Power; untaught chords kept, never asked
+     draft    the builder's own sbSongWhy finds nothing to refuse; Full and Power; untaught chords kept, never asked; a
+              chart of power chords only gets Full only (no switch that changes nothing)
      edges    a PICKUP (the first chord strummed through the half bar before bar 1: bar 1 stays on its bar line); a
               record that SLOWS 3% (the pins keep every bar line within 30 ms); a file that starts a fifth of a beat
               into bar 1 (bar 1 is the next bar, never before the file) or 15 ms into it (the bar kept, bar 1 at most
@@ -51,6 +52,7 @@ const FS = 22050;
 
 /* Planted faults: [name, [[from, to], ...]]. Each must turn the run red. */
 const BREAKS = [
+  ['power-switch', [["shapes.every(s => s && s.full && s.power) && !same ? 'both' : 'full'", "shapes.every(s => s && s.full && s.power) ? 'both' : 'full'"]]],
   ['no-six', [["meter = half || six > TQC_SIX ? '6/8' : '3/4';", "meter = '3/4';"], ['if(ht != null && Math.abs(ht) > TQC_TRIPLE / 2){', 'if(false){']]],
   ['no-triple', [['  const { triple, six } = m;', '  const six = m.six, triple = -1;']]],
   ['octave', [['P = in2 && (!in1 || t1 > TQC_CENTRE * Math.SQRT2) ? 2 * P0 : P0;', 'P = P0;']]],
@@ -207,6 +209,12 @@ function main(src){
     check('draft: the builder\'s shape (step, auto, beat fields)', d.step === 6 && d.auto && d.auto.at === 'tqc-1' && Number.isFinite(d.beat.pinsNeeded) && d.beat.driftFor === 'b'.repeat(64), JSON.stringify({ step: d.step, auto: d.auto && d.auto.at, pins: d.beat.pinsNeeded }));
     const song = S.sbSongOf(d);
     check('draft: sbSongOf makes a song of the chart\'s bars', song && Array.isArray(song.bars) && song.bars.length === 16 && song.sections.length === 2, song ? `${song.bars.length} bars, ${song.sections.length} sections` : 'none');
+  }
+  /* A chart of power chords only (Friday check 2026-12-12): Full and Power would be the same shapes, so no switch. */
+  {
+    const P5 = { verse: ['E5', 'A5', 'E5', 'A5', 'E5', 'E5', 'A5', 'E5'], chorus: ['A5', 'E5', 'A5', 'E5', 'A5', 'A5', 'E5', 'E5'] };
+    const out = songCase(S, 'power chords only', { meter: '4/4', bpm: 100, seed: 23, bars: P5.verse.concat(P5.chorus), chart: chartOf(P5.verse, P5.chorus) }, { bars: P5.verse.concat(P5.chorus) });
+    if(out) check('power chords only: Full chords only, no Full / Power switch that changes nothing', out.d.level.versions === 'full' && out.d.level.range === null, JSON.stringify(out.d.level));
   }
   /* edges */
   songCase(S, 'pickup', { meter: '4/4', bpm: 100, pickup: true, seed: 3 }, {});

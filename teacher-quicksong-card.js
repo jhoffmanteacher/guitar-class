@@ -614,7 +614,10 @@ function tqcDraft(a, opts){
     driftOff: drift.filter(w => w.sure && !w.pinned && Math.abs(w.ms) > SB_DRIFT_MS).length, driftFor: audio ? audio.sha256 : null, pinsNeeded: need ? need.pins : null });
   const names = sbChartChords(bb.chart.sections);
   const shapes = names.map(sbShapeOf);
-  const level = { versions: shapes.every(s => s && s.full && s.power) ? 'both' : 'full', start: 'full', range: null };
+  /* Both versions only when they differ: a chart of power chords only (each 5 chord's full shape IS its power shape,
+     sbShapeOf) would get a Full / Power switch that changes nothing (Friday check 2026-12-12). */
+  const same = shapes.every(s => s && s.full && s.power && JSON.stringify(s.full.frets) === JSON.stringify(s.power.frets));
+  const level = { versions: shapes.every(s => s && s.full && s.power) && !same ? 'both' : 'full', start: 'full', range: null };
   bb.chart.kept = names.filter((n, i) => shapes[i] && !shapes[i].taught);
   const fits = !sbBeatTooMuch(need ? need.pins : null);
   const why = tb.why.concat(bb.why);

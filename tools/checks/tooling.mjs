@@ -1,6 +1,6 @@
 /* tools/checks/tooling.mjs — the tools around the site: the Chrome wall, part sizes, review labels, twice-encoded
-   text, the practice copy, plant a fault.
-   Sections: 1fh, 1cv, 1dw, 1eq, 1ed, 1ea.
+   text, the practice copy, plant a fault, the a11y ratchet's switch.
+   Sections: 1fh, 1cv, 1dw, 1eq, 1ed, 1ea, 1gg.
    Part of tools/checks.mjs (cut into one file per area on 2026-12-05; section numbers, headings and run order
    unchanged): tools/checks.mjs imports these and runs them in its main(), in its fixed order. Shared helpers and the
    run's counts (TALLY) are in ./lib.mjs. */
@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { reviewLabelReport } from '../review-labels.mjs';
 import vm from 'node:vm';
-import { ROOT, ok, warn, err, head, TALLY, maskComments } from './lib.mjs';
+import { ROOT, ok, warn, err, head, TALLY, maskComments, jsFunctionBody } from './lib.mjs';
 /* ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
    1fh. EVERY CHROME TOOL GOES THROUGH THE WALL (2026-11-26, tools/chrome-wall.mjs). A test page on 127.0.0.1 gets the
    CLASS Firebase project's settings; before the wall, ten tools' pages loaded the real SDK and four sent answered
@@ -721,5 +721,62 @@ async function checkPlantAFault() {
   } catch (e) { say(e.message); }
 }
 
+/* 1gg. THE ACCESSIBILITY RATCHET STAYS ON (2026-12-13; WORKFLOW "no checks pin of A11Y_RATCHET = true"). The ratchet
+   (a finding whose signature tools/a11y-baseline.json lacks fails the run) is ON since 2026-11-27 by one const in
+   tools/smoke.mjs, `const A11Y_RATCHET = true;`, read as `const ratchet = A11Y_RATCHET || args.includes('--a11y-ratchet')`.
+   GitHub's a11y job (.github/workflows/browser.yml, `node tools/smoke.mjs --only a11y --a11y-out …`) passes no
+   --a11y-ratchet, so that const is its only switch: set to false, the ratchet would go off there with no red. Read from
+   the code with comments blanked; turning it off is Jonathan's call (CLAUDE.md "Accessibility scan").
+   What the switch does is RUN too (2026-12-13 review R4-6): smoke.mjs's own a11yReport (with a11ySig, a11yLastCompound,
+   A11Y_SIG_KEEP and the A11Y_RATCHET line, cut out of the file) gets one screen with two findings, one in a made-up
+   baseline and one not, and must return one 'a11y-new' event; with no readable baseline, one 'a11y-setup' event. And
+   GitHub's step "node tools/smoke.mjs --only a11y" (.github/workflows/browser.yml) must run that command with no
+   continue-on-error on the step or its job and no `|| true`, so the failure it returns fails the job. */
+function checkA11yRatchetPin() {
+  head('1gg. The accessibility ratchet stays on (A11Y_RATCHET = true in tools/smoke.mjs)');
+  let src = '', yml = '';
+  try { src = maskComments(readFileSync(join(ROOT, 'tools', 'smoke.mjs'), 'utf8')); } catch { /* missing: red below */ }
+  try { yml = readFileSync(join(ROOT, '.github', 'workflows', 'browser.yml'), 'utf8'); } catch { /* missing: red below */ }
+  const set = src.match(/\bconst A11Y_RATCHET\s*=\s*([^;\n]*);/g) || [];
+  const on = set.length === 1 && /=\s*true;$/.test(set[0]);
+  const used = /const ratchet = A11Y_RATCHET \|\| args\.includes\('--a11y-ratchet'\);/.test(src);
+  const bad = [];
+  if (!(on && used)) bad.push(`tools/smoke.mjs must set \`const A11Y_RATCHET = true;\` once (found: ${set.length ? set.join(' | ') : 'none'}) and read it as \`const ratchet = A11Y_RATCHET || args.includes('--a11y-ratchet');\`${used ? '' : ' (that line is gone)'}: the accessibility ratchet is ON since 2026-11-27 and GitHub's a11y job turns it on through that const alone. Turning it off is Jonathan's call (CLAUDE.md "Accessibility scan")`);
+  /* Run the real a11yReport: a new signature must come back as an error event. */
+  let ran = '';
+  try {
+    const fn = n => { const m = new RegExp(`function\\s+${n}\\s*\\([^)]*\\)`).exec(src), b = jsFunctionBody(src, n); if (!m || !b) throw new Error(`no function ${n}`); return m[0] + ' ' + b; };
+    const keep = /^const A11Y_SIG_KEEP = \[[^\]\n]*\];/m.exec(src);
+    if (!keep || set.length !== 1) throw new Error('no single A11Y_SIG_KEEP / A11Y_RATCHET line');
+    const code = [set[0], keep[0], fn('a11yLastCompound'), fn('a11ySig'), fn('a11yReport'), 'this.a11yReport = a11yReport;'].join('\n');
+    const found = { axe: '1gg', excluded: [], screens: { 'en:home': { unsure: [], errored: [], rules: [{ id: 'image-alt', impact: 'critical', help: '',
+      nodes: [{ target: 'img.pinned', html: '<img class="pinned">' }, { target: 'img.fresh', html: '<img class="fresh">' }] }] } } };
+    const kinds = baseline => {
+      const ctx = { say(){}, LANGS: ['en', 'es'], A11Y_NOT_SCANNED: '', opt: () => null, args: [], A11Y_BASELINE: 'a11y-baseline.json', writeFileSync(){}, console: { log(){}, error(){} },
+        readFileSync: () => { if (!baseline) throw new Error('ENOENT'); return JSON.stringify(baseline); } };
+      vm.createContext(ctx); vm.runInContext(code, ctx);
+      return ctx.a11yReport(found).map(e => e.kind).join(',');
+    };
+    ran = 'new:' + kinds({ version: 2, screens: ['en:home'], findings: { 'image-alt|img.pinned': { screens: ['en:home'], html: '' } } }) + ' none:' + kinds(null);
+  } catch (e) { ran = 'could not run: ' + e.message; }
+  if (ran !== 'new:a11y-new none:a11y-setup') bad.push(`tools/smoke.mjs's own a11yReport, one finding in the baseline and one not, then no baseline: ${JSON.stringify(ran)}, want "new:a11y-new none:a11y-setup" (a new signature and a missing baseline each fail the run)`);
+  /* GitHub's a11y step: present, running the scan, not allowed to fail quietly. */
+  const lines = yml.split('\n'), at = lines.findIndex(l => /^\s*- name: node tools\/smoke\.mjs --only a11y\s*$/.test(l));
+  let stepTxt = '', jobHead = '';
+  if (at >= 0) {
+    const ind = lines[at].indexOf('-');
+    let end = at + 1;
+    while (end < lines.length && !(lines[end].trim() && (lines[end].search(/\S/) < ind || (lines[end].search(/\S/) === ind && lines[end].trim().startsWith('-'))))) end++;
+    stepTxt = lines.slice(at, end).join('\n');
+    let j = at; while (j > 0 && !/^  [\w-]+:\s*$/.test(lines[j])) j--;
+    jobHead = lines.slice(j, lines.findIndex((l, i) => i > j && /^\s+steps:\s*$/.test(l))).join('\n');
+  }
+  if (at < 0 || !/node tools\/smoke\.mjs --only a11y\b/.test(stepTxt.split('\n').slice(1).join('\n')) || /continue-on-error:\s*(?!false\b)\S/.test(stepTxt + '\n' + jobHead) || /\|\|\s*(?:true\b|:(?=\s|$)|exit 0\b)/.test(stepTxt))
+    bad.push(`.github/workflows/browser.yml: the step "node tools/smoke.mjs --only a11y" must run \`node tools/smoke.mjs --only a11y\` with no continue-on-error on the step or its job and no \`|| true\` (step found: ${at >= 0}): otherwise a new signature fails nothing on GitHub`);
+  if (!bad.length) { ok('1gg: tools/smoke.mjs sets A11Y_RATCHET = true once and the a11y run reads it (GitHub passes no --a11y-ratchet); its a11yReport, run, returns 1 a11y-new event for 1 new signature of 2 and 1 a11y-setup with no baseline; GitHub\'s a11y step runs it with no continue-on-error'); return; }
+  for (const b of bad) err('1gg: ' + b);
+  TALLY.problems++;
+}
+
 export { checkChromeWall, checkPartSizes, checkReviewLabels, checkTwiceEncoded, checkPracticeCopy,
-  checkPlantAFault };
+  checkPlantAFault, checkA11yRatchetPin };

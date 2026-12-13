@@ -171,7 +171,9 @@
    It also has `songLang: 'es' | 'en'` (2026-12-02; another code shows under
    All only): the Songs page's song cards filter by it (songsLibLangOf,
    app/explore.js; checks.mjs 1ch fails the push without one). A built song
-   has none: its language is read from its title, artist and lyrics.
+   has none: its language is read from its title, artist and lyrics. A Core
+   song's whole-song cards carry it where the words can't tell (Luna: ca-27,
+   ca-32; checks.mjs 1es).
    `coreTile: '<journey slug>'` with `tileLink` / `tileLink_es` (2026-12-02,
    only ca-58): a library card that is not a song of its own. It is no row of
    its own on the Songs list; it shows as a link with those words in the
@@ -3666,6 +3668,7 @@ window.CLASS_ACTIVITIES = [
     view:  'card',    // one screen: Play song + tab + checks — see CARD above
     journey: 'luna',   // the button renders under the Level up check — see JOURNEY above
     journeyLayer: 2,
+    songLang: 'es',      // sung in Spanish: the Songs page's Core Luna row is a Spanish song (songsLibLangOf, app/explore.js)
     title:    '"Luna" — The Whole Song',
     title_es: '"Luna" — La canción completa',
     intro:    'Play the "Luna" loop, F F A A, with the band for the whole song.',
@@ -4803,6 +4806,7 @@ window.CLASS_ACTIVITIES = [
     view:  'card',    // one screen: Play song + tab + checks — see CARD above
     journey: 'luna',   // the button renders under the Level up check — see JOURNEY above
     journeyLayer: 3,
+    songLang: 'es',      // sung in Spanish: the Songs page's Core Luna row is a Spanish song (songsLibLangOf, app/explore.js)
     title:    '"Luna" — The Whole Song in Power Chords',
     title_es: '"Luna" — Toda con acordes de potencia',
     intro:    'Play the whole song in power chords: the same roots, with two more strings added.',
@@ -6284,8 +6288,11 @@ window.CLASS_ACTIVITIES = [
      last line of each four. Every name sits on the syllable that Whisper's
      word times (his office PC, 295 of 295 chart words matched) put on that
      bar's downbeat; they agree with his chart's own Em7 / Am placements.
-     Em is named on the first two lines of a lap (one change, R3: the dot
-     steps to the second line at bar 3). He kept every line ("i'm okay with
+     Em is named on the first two lines of a verse lap (one change, R3), so
+     each verse Em is written as two 4-beat notes, one per name: the dot
+     moves only at a note's start, and as one 8-beat note the second name
+     never lit (2026-12-13 review). The dot steps to the second line at the
+     lap's bar 3. He kept every line ("i'm okay with
      those lines as long as there aren't any bad words"). The song is not
      public domain: never a sheet in sheets/, never lyrics in this file. */
   {
@@ -6343,21 +6350,26 @@ window.CLASS_ACTIVITIES = [
           label: 'Verse 1', label_es: 'Estrofa 1',
           caption: 'Verse 1 · the chords repeat every 8 bars', caption_es: 'Estrofa 1 · los acordes se repiten cada 8 compases',
           fromBar: 27, bars: 40,
-          rows: [3, 3, 3, 3, 3],
+          rows: [4, 4, 4, 4, 4],
           notes: [
-            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 8 },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 4 },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 4 },
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 6 },
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 },
-            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 8 },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 4 },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 4 },
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 6 },
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 },
-            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 8 },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 4 },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 4 },
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 6 },
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 },
-            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 8 },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 4 },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 4 },
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 6 },
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 },
-            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 8 },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 4 },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 4 },
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 6 },
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 }
           ]
@@ -6380,18 +6392,22 @@ window.CLASS_ACTIVITIES = [
           label: 'Verse 2', label_es: 'Estrofa 2',
           caption: 'Verse 2 · the same chords as verse 1', caption_es: 'Estrofa 2 · los mismos acordes que la estrofa 1',
           fromBar: 83, bars: 32,
-          rows: [3, 3, 3, 3],
+          rows: [4, 4, 4, 4],
           notes: [
-            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 8 },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 4 },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 4 },
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 6 },
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 },
-            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 8 },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 4 },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 4 },
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 6 },
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 },
-            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 8 },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 4 },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 4 },
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 6 },
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 },
-            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 8 },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 4 },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 4 },
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 6 },
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 2 }
           ]
@@ -13956,8 +13972,8 @@ window.CLASS_ACTIVITIES = [
       {
         label:    'Your low E string',
         label_es: 'Tu cuerda Mi grave',
-        text:    'Loosen your low E string half a turn, then turn the peg counterclockwise until E is green.',
-        text_es: 'Afloja tu cuerda Mi grave media vuelta y gira la clavija en sentido antihorario hasta ver E en verde.',
+        text:    'Loosen low E half a turn (clockwise, looking at the end of the peg), then tighten it until E is green.',
+        text_es: 'Afloja Mi grave media vuelta (en sentido horario, mirando la punta) y apriétalo hasta ver E en verde.',
       },
       {
         label:    'All six strings',
@@ -13990,7 +14006,7 @@ window.CLASS_ACTIVITIES = [
      ca-28, ca-24, ca-27).
    - ca-33 (Sweet Child O' Mine in power chords; its own view is Chords):
      Tab, and Lyrics = his Sweet Child sheet (the view keeps the card's own
-     sections, so the chord count 1bf2 holds).
+     sections, so the chord count 1er holds).
    - ca-30 ("the cure" in power chords; Chords): Tab, and Lyrics = his
      "the cure" sheet, on the card's own sections.
    - ca-32 ("Luna" in power chords; Chords): Tab.
@@ -14012,7 +14028,8 @@ window.CLASS_ACTIVITIES = [
      retired them that day ("let's eliminate redundancies"): the view here is the same sheet, the same dot, the same
      song. RETIRED IDS (top of this file) has where their links go.
      - Watchtower: sheets/all-along-the-watchtower.pdf, saved from his Word doc (2026-10-19); its 224 chord names are
-       ca-29's 224 chord changes, in reading order (checks.mjs 1bf2). No Neil Young version: the pdf follows Jimi's form.
+       ca-29's 224 chord changes, in reading order (checks.mjs 1er; 1ev reads the pdf). No Neil Young version: the pdf
+       follows Jimi's form.
      - "the cure": sheets/the-cure.pdf, from his "the cure (power chords)" Word doc (2026-11-03). The web copy leaves off
        the doc's "CHORDS" legend line, which is not a chord change; his 94 chord names are ca-30's 94 changes as written.
        One column over three pages (sheetColumns 1).

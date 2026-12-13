@@ -83,7 +83,7 @@ const SHELL_FILES = [
                       index.html loads that one on every page, so it is precached
                       (Friday check R2-4, 2026-10-31).
      fingerview-core.js, fingerview-ui.js, fingerview.css, fingerview-video.js (the last for the teacher only)
-                      Finger View (hidden; loaded only by its direct link ?fv=<card id>).
+                      Fretboard Animation (loaded on demand: a practice card's button or ?fv=<card id>).
                       NOT fingerview-site-adapter.js: every page loads that one, so it
                       is precached like trainer-site-adapter.js (checks.mjs 1ge).
      lyrics.html and lyrics/*

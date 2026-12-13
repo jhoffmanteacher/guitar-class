@@ -597,7 +597,7 @@ function caCardBodyHtml(a, opts){
   if(!L) return '';
   const preview = !!(opts && opts.preview);
   /* A card with `card.sheet` shows that chord sheet PDF in place of the tab
-     (ca-38 — see LYRIC SHEET, app/cards-sheet.js). The sheet is drawn after the HTML is in
+     (ca-54, and a card's Lyrics view — see LYRIC SHEET, app/cards-sheet.js). The sheet is drawn after the HTML is in
      the page, so the builder only queues a scan; every caller (the student
      card, the hero card, the console preview) gets it the same way. */
   const sheet = !!a.card.sheet && typeof pcSheetHtml === 'function';   /* the sheet is app/cards-sheet.js, a later part: a page with the new cards.js without it draws the tab (W24 review R1-1) */
@@ -1266,7 +1266,7 @@ function pcFollowScroll(p, jump){
      scroll box's own CSS zoom; scrollBy counts in the box's own pixels. Full
      screen zooms .main (body.ca-full, --ca-zoom, 1.37 on a Chromebook), so
      each follow there scrolled 1.37 times too far: a jump back to the top of
-     a lyric sheet's second column left the line half a screen low (ca-45).
+     a lyric sheet's second column left the line half a screen low (Sweet Child's sheet).
      Measured, not read from --ca-zoom; 1 everywhere else (pcBoxZoom). */
   const zoom = p.isDoc ? 1 : pcBoxZoom(box);
   const by = p.delta / (zoom > 0 ? zoom : 1), from = box.scrollTop;

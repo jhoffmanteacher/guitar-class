@@ -653,7 +653,7 @@ function renderTeacherActivityDetail(id){
   if(isCard) info.push(`<div class="ta-info">Practice card: students see this one screen. It counts as done once every numbered check is ticked; Level up is extra. Ticks here are not saved.</div>`);
   /* A quick song (view:'quick', app/quicksongs.js): the preview is the student's own view, qsViewHtml. */
   const isQuick=a.view==='quick' && typeof qsViewHtml==='function';
-  if(isQuick) info.push(`<div class="ta-info">Quick song: students see this chord sheet${a.quick&&a.quick.audio?' and play the recording beside it':''}. It has no steps and is never marked done.</div>`);
+  if(isQuick) info.push(`<div class="ta-info">Chord sheet: students see this sheet${a.quick&&a.quick.audio?' and play the recording beside it':''}. It has no steps and is never marked done.</div>`);
   /* Practice card (view:'card'): the preview IS the student card —
      caCardBodyHtml() in app.js, the one body renderer both sides call (same
      shape as an exit check's caCheckBodyHtml), so it can't drift. The song

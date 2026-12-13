@@ -885,16 +885,35 @@ function checkLessonTwoCol(sets, ctx) {
 /* 1es. THE SONG LIST (Jonathan, 2026-12-13: "can we have a menu of all the songs on the website... like where is
    sweet child?"; he picked "One A–Z list of every song", then "Let's also have a column of what type of version
    exists"). Runs the REAL songsTakeModuleSongs + songsAllSongs + songsLibraryHtml in the 0b context:
-   - every song in the module data (but the Module 1 "Student choice" line) and every song on the Songs list is
-     exactly one row (merged by title); the pinned merges (La Bamba, Let It Be, Sweet Child, Just Like Heaven) hold
-     their card, their videos and their Core tag;
+   - every song in the module data (but the Module 1 "Student choice" line) is on a row, and every Songs-list CARD
+     (each song's main card and its extras) is on exactly one row, by card id, so a card a merge drops goes red; a
+     Core row opens songsCoreBestCard; made-up built songs, planted one set at a time (SONG_LIST_PLANTS): two "Creep"s
+     by two artists are two rows, also with a no-artist "Creep" first or last; a "Luna" by another band is its own
+     row, alone, so the loose title-only merge (coded() in songsAllSongs) is the path it walks; a "Luna" by Peso
+     Pluma is a link on the Core row, never its Play Along; a "Bad Moon Rising" by CCR (the module song's own artist)
+     leaves the module song on its coded card; the pinned merges (La Bamba, Let It Be, Sweet Child,
+     Just Like Heaven) hold their card, their videos and their Core tag;
+   - Find folds apostrophes, straight or curly, and accents ("aint", "ain’t", "Sweet Child O’ Mine", "heavens",
+     "mananitas" each find their song);
    - the Versions column: the tags inside the card (Full / Power chords, parts, recordings, keys) and the links
      (the song's other cards, Song Journey, videos), in English and Spanish; a song with videos only has no Play
      Along button and no tags;
    - every inline handler on the list compiles.
    The Core songs' best card (below) is unchanged. tools/smoke.mjs (songListWalk) presses Find, Show and a Play
    Along in a real browser. */
-const SONG_LIST_CASES = 26;
+/* Each plant runs alone: [title, artist] built songs in this order, the rows added, and the rows of those titles
+   (artist shown for a planted main or a Core row; P<n> = the n-th plant, "card" = a real card). */
+const SONG_LIST_PLANTS = {
+  '"Creep" by Radiohead, then by TLC': { list: [['Creep', 'Radiohead'], ['Creep', 'TLC']], add: 2, rows: ['Radiohead: P0', 'TLC: P1'] },
+  '"Creep" with no artist first, then by Radiohead and by TLC': { list: [['Creep', ''], ['Creep', 'Radiohead'], ['Creep', 'TLC']], add: 2, rows: ['Radiohead: P0 + P1', 'TLC: P2'] },
+  '"Creep" by Radiohead and by TLC, then with no artist': { list: [['Creep', 'Radiohead'], ['Creep', 'TLC'], ['Creep', '']], add: 2, rows: ['Radiohead: P0 + P2', 'TLC: P1'] },
+  '"Luna" by Zoé alone (another band)': { list: [['Luna', 'Zoé']], add: 1, rows: ['Peso Pluma, Junior H +module CORE: card', 'Zoé: P0'] },
+  '"Luna" by Peso Pluma, Junior H (the Core song\'s artist)': { list: [['Luna', 'Peso Pluma, Junior H']], add: 0, rows: ['Peso Pluma, Junior H +module CORE: card + P0'] },
+  '"Bad Moon Rising" by CCR (the module song\'s artist; its coded card ca-78 says Creedence Clearwater Revival)': { list: [['Bad Moon Rising', 'CCR']], add: 1, rows: [' +module: card', 'CCR: P0'] },
+};
+/* 35: main's 26 (genre, difficulty) + 4 (review fixes: title and artist, Luna, Find) + 5 (the one planted case became
+   one case per SONG_LIST_PLANTS entry, 6), 2026-12-13. */
+const SONG_LIST_CASES = 35;
 function checkSongTiles(ctx) {
   head('1es. Songs: one list of every song, one row each, with a Versions column');
   let bad = 0, cases = 0;
@@ -910,13 +929,37 @@ function checkSongTiles(ctx) {
       const rows = songsAllSongs();
       out.n = rows.length;
       out.keys = rows.map(r => r.key);
+      out.titles = rows.map(r => r.tk);
       out.module = songsModuleEntries.map(e => songsSongKey(songsNameParts(e.song).title));
       out.request = songsHubList.filter(s => s.request === true).length;
       out.lib = songsLibSongs().map(s => songsSongKey(s.title));
+      /* Cards, not titles: every Songs-list card (each song's main card and its extras) is on some row, once. */
+      const cardsOf = rs => rs.flatMap(r => [r.main, ...r.extras.map(x => x.a)]).filter(Boolean).map(a => a.id);
+      const libCards = () => songsLibSongs().flatMap(s => [s.main, ...s.extras.map(x => x.a)]).map(a => a.id);
+      out.libCards = libCards(); out.rowCards = cardsOf(rows);
+      const coreWrong = rs => rs.filter(r => r.core && r.main !== songsCoreBestCard(songJourneySlug(r.sg))).map(r => r.title + ' opens ' + (r.main && r.main.id));
+      out.coreWrong = coreWrong(rows);
+      /* Planted (made-up built songs, taken out again): two songs with one title by two artists are two rows; a built
+         song titled like a Core song never takes over the Core row (by another artist: its own row; by the same
+         artist: a link on the Core row). */
+      const keepCA = window.CLASS_ACTIVITIES;
+      const mk = (id, title) => ({ id, view: 'card', library: true, optional: true, title, title_es: title, intro: 'x', intro_es: 'x',
+        card: { track: id, caption: 'c', caption_es: 'c', sections: [{ label: 'A', fromBar: 1, bars: 1, notes: [{ note: 'C', frets: [['A', 3], ['D', 2], ['B', 1]], beats: 4 }] }], checks: [] }, steps: [] });
+      const P = id => /^sb-es1plant\\d$/.test(id) ? 'P' + id.slice(-1) : null;
+      out.plant = {};
+      try {
+        for (const [name, { list }] of Object.entries(${JSON.stringify(SONG_LIST_PLANTS)})) {
+          window.CLASS_ACTIVITIES = keepCA.concat(list.map(([t, ar], i) => mk('sb-es1plant' + i, '"' + t + '"' + (ar ? ' - ' + ar : '') + ' — Play Along')));
+          const pr = songsAllSongs(), tks = list.map(([t]) => songsSongKey(t)), pc = cardsOf(pr);
+          out.plant[name] = { add: pr.length - rows.length, lost: libCards().filter(id => !pc.includes(id)), twice: pc.filter((id, i) => pc.indexOf(id) !== i), coreWrong: coreWrong(pr),
+            rows: pr.filter(r => tks.includes(r.tk)).map(r => { const m = r.main && P(r.main.id);
+              return (m || r.core ? r.artist : '') + (r.sg ? ' +module' : '') + (r.core ? ' CORE' : '') + ': ' + (m || (r.main ? 'card' : 'none')) + r.extras.map(x => P(x.a.id)).filter(Boolean).map(p => ' + ' + p).join(''); }).sort() };
+        }
+      } finally { window.CLASS_ACTIVITIES = keepCA; }
       const by = k => rows.find(r => r.key === k) || null;
-      const pick = r => r && { main: r.main ? r.main.id : null, core: r.core, tag: r.tag, sg: !!r.sg, vers: songsVersionsHtml(r) };
+      const pick = r => r && { main: r.main ? r.main.id : null, core: r.core, tag: r.tag, sg: !!r.sg, lang: r.lang, vers: songsVersionsHtml(r) };
       out.pins = {};
-      for (const k of ['la bamba', 'let it be', 'sweet child o mine', 'just like heaven', 'all along the watchtower', 'madrecita querida', 'smoke on the water']) out.pins[k] = pick(by(k));
+      for (const k of ['la bamba', 'let it be', 'sweet child o mine', 'just like heaven', 'all along the watchtower', 'madrecita querida', 'smoke on the water', 'luna']) out.pins[k] = pick(by(k));
       out.genres = rows.map(r => [r.key, r.genre]);
       out.levels = rows.map(r => [r.key, r.level]);
       out.levelKeys = Object.values(SONG_LEVELS).flat();
@@ -930,6 +973,12 @@ function checkSongTiles(ctx) {
       out.reggaeSel = /<option value="reggae" selected>/.test(rg);
       songsLibGenre = 'all';
       out.genreOpts = (html0 => (html0.match(/<option value="/g) || []).length)(songsLibraryHtml());
+      /* Find folds apostrophes, straight or curly, on both sides; accents stay folded. */
+      out.finds = {};
+      const keepFind = songsFind;
+      try {
+        for (const q of ['aint', 'ain\u2019t', 'Sweet Child O\u2019 Mine', 'heavens', 'mananitas']) { songsFind = q; out.finds[q] = [...songsLibraryHtml().matchAll(/<span class="sh-lib-title">([^<]*)/g)].map(m => m[1]); }
+      } finally { songsFind = keepFind; }
       setLang('es');
       const rowsEs = songsAllSongs();
       out.tallyEs = tally(rowsEs);
@@ -945,11 +994,19 @@ function checkSongTiles(ctx) {
     })()`));
   } catch (e) { flag('the song list threw — ' + e.message); return; }
   cases++;
-  const dup = L.keys.filter((k, i) => L.keys.indexOf(k) !== i);
-  if (dup.length) flag(`songs drawn twice: ${JSON.stringify(dup)} (one row per song)`);
+  const dup = L.keys.filter((k, i) => L.keys.indexOf(k) !== i), dupC = L.rowCards.filter((k, i) => L.rowCards.indexOf(k) !== i);
+  if (dup.length || dupC.length) flag(`songs drawn twice: rows ${JSON.stringify(dup)}, cards ${JSON.stringify(dupC)} (one row per song, each card once)`);
   cases++;
-  const missM = L.module.filter(k => !L.keys.includes(k)), missL = L.lib.filter(k => !L.keys.includes(k));
-  if (missM.length || missL.length) flag(`songs left off the list: module data ${JSON.stringify(missM)}, Songs-list cards ${JSON.stringify(missL)}`);
+  const missM = L.module.filter(k => !L.titles.includes(k)), missL = L.libCards.filter(id => !L.rowCards.includes(id));
+  if (missM.length || missL.length) flag(`songs left off the list: module data ${JSON.stringify(missM)}, Songs-list cards ${JSON.stringify(missL)} (no row opens or links them)`);
+  cases++;
+  if (L.coreWrong.length) flag(`a Core row does not open its best card (songsCoreBestCard): ${JSON.stringify(L.coreWrong)}`);
+  for (const [name, want] of Object.entries(SONG_LIST_PLANTS)) {
+    cases++;
+    const g = L.plant[name], wantRows = [...want.rows].sort();
+    if (!g || g.add !== want.add || g.lost.length || g.twice.length || g.coreWrong.length || JSON.stringify(g.rows) !== JSON.stringify(wantRows))
+      flag(`planted built ${name}: ${g ? `${g.add} rows added (want ${want.add}), rows ${JSON.stringify(g.rows)} (want ${JSON.stringify(wantRows)}), cards left off ${JSON.stringify(g.lost)}, cards twice ${JSON.stringify(g.twice)}, Core rows taken over ${JSON.stringify(g.coreWrong)}` : 'not run'}`);
+  }
   cases++;
   if (L.request !== 1 || L.keys.some(k => /student choice/.test(k))) flag(`the Module 1 "Student choice" line must stay off the list (${L.request} request lines in the data)`);
   const has = (h, ...xs) => xs.every(x => h.includes(x));
@@ -960,7 +1017,12 @@ function checkSongTiles(ctx) {
   W('just like heaven', P['just like heaven'] && P['just like heaven'].main === 'ca-90' && P['just like heaven'].sg && has(P['just like heaven'].vers, '<span class="sh-ver">Advanced rhythm</span>', '<span class="sh-ver">Lead</span>'), 'one row: ca-90 with its parts Advanced rhythm and Lead as versions');
   W('all along the watchtower', P['all along the watchtower'] && P['all along the watchtower'].main === 'ca-29' && has(P['all along the watchtower'].vers, '<span class="sh-ver">Jimi Hendrix / Neil Young</span>', 'songsLibraryOpen(&quot;ca-58&quot;)">Strum pattern</button>') && !has(P['all along the watchtower'].vers, '>Lyrics/Chords<', '>Tab<'), 'its two recordings as one tag, the Strum pattern card as a link, and never its views (Lyrics/Chords, Tab)');
   W('madrecita querida', P['madrecita querida'] && has(P['madrecita querida'].vers, '<span class="sh-ver">Key of G / F</span>'), 'its two keys as one tag');
+  W('luna', P['luna'] && P['luna'].main === 'ca-32' && P['luna'].core && P['luna'].lang === 'es', 'Core, its Play Along ca-32, a Spanish song (songLang on ca-27 and ca-32: the Spanish button shows it)');
   W('smoke on the water', P['smoke on the water'] && !P['smoke on the water'].main && !P['smoke on the water'].vers.includes('class="sh-ver"') && has(P['smoke on the water'].vers, '>Tutorial</button>', '>Original <span') && L.smokeRow && !L.smokeRow.includes('sh-lib-play'), 'a song with videos only: no Play Along button, no version tags, Tutorial and Original links');
+  cases++;
+  const FIND_WANT = { 'aint': "Ain't No Sunshine", 'ain\u2019t': "Ain't No Sunshine", 'Sweet Child O\u2019 Mine': "Sweet Child O' Mine", 'heavens': "Knockin' on Heaven's Door", 'mananitas': 'Las Mañanitas' };
+  const findBad = Object.entries(FIND_WANT).filter(([q, want]) => !(L.finds[q] || []).includes(want)).map(([q]) => q + ' -> ' + JSON.stringify(L.finds[q]));
+  if (findBad.length) flag(`Find must fold apostrophes (straight or curly) and accents: ${findBad.join('; ')}`);
   cases++;
   if (!has(L.es.watch, '<span class="sh-ver">Acordes completos / de potencia</span>', '>Recorrido de la canción</button>', '>Patrón de rasgueo</button>') || !has(L.es.sweet, '>Pista para solos (Em)</button>'))
     flag(`Spanish: the Versions column is not in Spanish (${L.es.watch.slice(0, 200)} … ${L.es.sweet.slice(0, 200)})`);
@@ -1021,7 +1083,7 @@ function checkSongTiles(ctx) {
     if (r.hid2 !== null) flag(`ca-31 and ca-25 Hidden: the tile must find no card, got ${r.hid2}`);
   } catch (e) { flag('the Core best-card run threw — ' + e.message); }
   if (cases !== SONG_LIST_CASES) flag(`ran ${cases} cases, pinned ${SONG_LIST_CASES}`);
-  if (!bad) ok(`1es: the song list run for real: ${L.n} songs, one row each (${L.module.length} from the module data, ${L.lib.length} Songs-list cards, merged by title; the Student choice line left off); La Bamba, Let It Be, Sweet Child, Just Like Heaven, Watchtower, Madrecita and a video-only song read right in the Versions column (tags inside the card, links outside it, never a view), in Spanish too; ${L.handlers.length} inline handlers compile; with nothing assigned the 6 Core songs open their best card (the power-chord cards ca-29..ca-33, openable before release, and Let It Be's ca-62; Hidden falls back a layer, a one-layer link still waits)`);
+  if (!bad) ok(`1es: the song list run for real: ${L.n} songs, one row each (${L.module.length} from the module data, ${L.lib.length} Songs-list songs, ${L.libCards.length} of ${L.libCards.length} Songs-list cards on a row by id, merged by title and artist; the Student choice line left off; ${Object.keys(SONG_LIST_PLANTS).length} plants of same-title built songs, each alone, kept apart or merged as pinned); La Bamba, Let It Be, Sweet Child, Just Like Heaven, Watchtower, Madrecita and a video-only song read right in the Versions column (tags inside the card, links outside it, never a view), in Spanish too; ${L.handlers.length} inline handlers compile; with nothing assigned the 6 Core songs open their best card (the power-chord cards ca-29..ca-33, openable before release, and Let It Be's ca-62; Hidden falls back a layer, a one-layer link still waits)`);
 }
 
 export { checkSiteFill, checkNoClickMidSeek, checkJourneySaveRetry, checkManageLayout, checkGamesGroups,

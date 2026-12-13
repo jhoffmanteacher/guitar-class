@@ -68,7 +68,7 @@
      checks/coach-strum.mjs      1eh 1cl
      checks/privacy.mjs          1dt 1ee 1de 1dr 1ec 1dc 1dd
      checks/practice-minutes.mjs 1dj 1cg
-     checks/tooling.mjs          1fh 1cv 1dw 1eq 1ed 1ea
+     checks/tooling.mjs          1fh 1cv 1dw 1eq 1ed 1ea 1gg
      checks/lyrics.mjs           1gd
      checks/fingerview.mjs       1ge
      checks/sw.mjs               2 1cp 3 1ce 1bt
@@ -125,7 +125,7 @@ import { checkRulesSchoolGate, checkRemoveOne, checkSiteErrors, checkSongRequest
   checkNoStudentDataHook, checkMicZipsAnonymous } from './checks/privacy.mjs';
 import { checkWeekendStreaks, checkPracticeMinutes } from './checks/practice-minutes.mjs';
 import { checkChromeWall, checkPartSizes, checkReviewLabels, checkTwiceEncoded, checkPracticeCopy,
-  checkPlantAFault } from './checks/tooling.mjs';
+  checkPlantAFault, checkA11yRatchetPin } from './checks/tooling.mjs';
 import { checkLyricsPage } from './checks/lyrics.mjs';
 import { checkFingerView } from './checks/fingerview.mjs';
 import { checkLinks, bumpServiceWorker, liveCheck } from './checks/sw.mjs';
@@ -377,6 +377,7 @@ function checkNeverRules(sets) {
   checkLiveSaw();
   checkStopLoopLiveHold();
   checkChromeWall();
+  checkA11yRatchetPin();
   checkCoachVerdicts();
   checkCoachNotesDecide();   // 1fg, in 1ca's sandbox
   checkToneTest();

@@ -1,9 +1,11 @@
 /* ══════════════════════════════════════════════════════════════════════
-   fingerview-site-adapter.js — Finger View: the ONE small file every page
-   loads. Hidden from students: nothing on the site links to it.
+   fingerview-site-adapter.js — Fretboard Animation (first called Finger
+   View): the ONE small file every page loads. Students reach it from one door,
+   the "Fretboard Animation" button in a practice card's song (below).
 
-   It does nothing at all unless the address carries  ?fv=<card id>  (no
-   listener, no timer, no storage read, no request). With it, and never on the
+   Apart from that button it does nothing at all unless the address carries
+   ?fv=<card id>  (no listener, no timer, no storage read, no request). With
+   it (the view writes it there itself on a Section or Part pick), and never on the
    teacher console, it waits for a signed-in app that is on screen (as the
    "Hear It First" adapter, trainer-site-adapter.js, does), then loads the
    view's stylesheet and its two scripts on demand and opens the view on that
@@ -31,13 +33,18 @@
     return m ? decodeURIComponent(m[1]) : null;
   }
 
-  /* The button on a practice card: stop the card's song, load the view's files, open the view on that card. The
-     card is on screen, so the view trusts it (fromCard), whatever the class's release settings say. */
+  /* The button on a practice card: load the view's files, then stop the card's song and open the view on that card
+     (files that can't load leave the song playing and say so). The card is on screen, so the view trusts it
+     (fromCard), whatever the class's release settings say. A student who goes to another page while the files load
+     gets no view (and keeps the song): `from` is the page the button was pressed on. */
   window.fvLaunchFromCard = function (id) {
     if (!id || (typeof IS_TEACHER_MODE !== 'undefined' && IS_TEACHER_MODE)) return;
-    try { if (typeof stopAllDemoAudio === 'function') stopAllDemoAudio(); } catch (e) { /* nothing playing */ }
-    launch(id, { fromCard: true });
+    launch(id, { fromCard: true }, window.location.hash);
   };
+
+  /* The stylesheet's one load, shared by every press (loadCss). Above the early return: the button works with or
+     without ?fv= in the address. */
+  var cssLoad = null;
 
   var cardId = param('fv');
   if (!cardId) return;
@@ -54,29 +61,44 @@
     else if (waited > 15 * 60 * 1000) clearInterval(poll);
   }, 300);
 
+  /* The view opens only once its stylesheet is in: without it the view lies unstyled below the fold while the page
+     behind it is inert. Every press shares the one promise, so a second press while it loads waits for it too; a
+     failed load drops the dead <link> and the promise (as loadScriptOnce does), so the next press fetches it again. */
   function loadCss(href) {
-    return new Promise(function (resolve) {
-      if (document.querySelector('link[data-fv-css]')) { resolve(); return; }
+    if (cssLoad) return cssLoad;
+    cssLoad = new Promise(function (resolve, reject) {
       var l = document.createElement('link');
       l.rel = 'stylesheet';
       l.href = href;
       l.setAttribute('data-fv-css', '1');
       l.onload = function () { resolve(); };
-      l.onerror = function () { resolve(); };
+      l.onerror = function () { l.remove(); cssLoad = null; reject(new Error(href + ' failed to load')); };
       document.head.appendChild(l);
     });
+    return cssLoad;
   }
 
-  function launch(id, opts) {
+  function launch(id, opts, from) {
     /* Each name literal, so tools/never-blocks.mjs's loadedScripts() and tools/lint.mjs find it. */
     Promise.all([loadCss('fingerview.css'), loadScriptOnce('fingerview-core.js')])
       .then(function () { return loadScriptOnce('fingerview-ui.js'); })
       .then(function () {
         if (!window.FV_CORE || typeof fvOpen !== 'function') throw new Error('Finger View files missing');
-        fvOpen(id, opts);
       })
-      .catch(function (e) {
+      /* Two handlers, not a .catch: only a load failure blames the internet. A throw inside fvOpen is a code error,
+         so it is left to reject unhandled, and the site's safety net (app/boot.js) shows its banner and logs it, as
+         any other code error; the half-open view is closed first so the page behind it is not left inert. */
+      .then(function () {
+        if (opts.fromCard && window.location.hash !== from) return;
+        if (opts.fromCard) { try { if (typeof stopAllDemoAudio === 'function') stopAllDemoAudio(); } catch (e) { /* nothing playing */ } }
+        try { fvOpen(id, opts); } catch (e) {
+          try { if (typeof fvClose === 'function') fvClose(); } catch (e2) { /* already gone */ }
+          throw e;
+        }
+      }, function (e) {
         if (window.console) console.warn('Finger View could not start:', e && e.message);
+        /* Offline, or a file that failed: the view's files are not precached (SHELL_NOT_PRECACHED). */
+        try { if (typeof gateToast === 'function' && typeof t === 'function') gateToast(t('fv.cantLoad')); } catch (e2) { /* no toast here */ }
       });
   }
 })();

@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import vm from 'node:vm';
-import { ROOT, C, ok, err, head, TALLY, jsFunctionBody } from './lib.mjs';
+import { ROOT, C, ok, err, head, TALLY, jsFunctionBody, stripJsComments } from './lib.mjs';
 import { COACH_SANDBOX } from './coach-verdicts.mjs';
 /* 1eh. The strum-pattern check (coach-strumcheck.js, 2026-11-14; Jonathan: judge "both on chords and strumming pattern", "listens to
    pattern in the right slot", "strum in rest counts against", "medium strict", "check chord on the first down strum only"). Pinned and
@@ -854,7 +854,8 @@ async function checkStrumCheck() {
             micRecStop = keep.stop; micRecSave = keep.save;
             out.meta = !!(meta && meta.fields && meta.fields.game);
             if (meta) out.shape = 'game=' + meta.fields.game + ' ended=' + meta.fields.ended + ' expected=' + (meta.expected || []).map(e => e.kind + ':' + (e.targets || []).length).join(',') +
-              ' events=' + (meta.events || []).map(e => e.kind).join(',') + (meta.events || []).filter(e => e.kind === 'ok' || e.kind === 'wrong').map(e => typeof e.midi === 'number' && 'attackT' in e && Array.isArray(e.readings) && typeof e.floorT === 'number' ? '' : ' (a verdict lacks midi, attackT, readings or floorT)').join('');
+              ' events=' + (meta.events || []).map(e => e.kind).join(',') + (meta.events || []).filter(e => e.kind === 'ok' || e.kind === 'wrong').map(e => typeof e.midi === 'number' && 'attackT' in e && Array.isArray(e.readings) && typeof e.floorT === 'number' ? '' : ' (a verdict lacks midi, attackT, readings or floorT)').join('') +
+              (meta.fields.listener && meta.fields.listener.ownMs === COACH_OWN_MS && meta.fields.listener.ownFloor === COACH_OWN_FLOOR ? '' : ' (the listener stamp lacks ownMs / ownFloor: COACH_OWN_MS, COACH_OWN_FLOOR)');
             micRecPcm16 = () => new Int16Array(4);
             db = { collection: c => ({ doc: id => ref(c + '/' + id) }), runTransaction: async fn => fn({ get: async () => ({ exists: false }), update: (x, v) => put('count', v), set: (x, v) => put('count', v) }) };
             try { localStorage.removeItem('micRecSaved'); } catch (e) {}
@@ -870,8 +871,34 @@ async function checkStrumCheck() {
         n.gameTakes++;
         if (!r.meta || !r.sets.includes(`micTakes/test-student-0-${mode}`) || r.warned.length) { fail(`${mode}: the game's take did not save through micRecSaveNow (meta built: ${r.meta}; written: ${JSON.stringify(r.sets)}; warned: ${JSON.stringify(r.warned)}), so its identity was not checked`); continue; }
         if (!r.ids || r.ids.length || r.idVals.length) fail(`${mode}: the saved take carries the student's identity beyond uid: keys ${JSON.stringify(r.ids)}, values ${JSON.stringify(r.idVals)} (a take stores no name, email or photo)`);
-        if (ONE_NOTE_SHAPE[mode] && !ONE_NOTE_SHAPE[mode].test(r.shape || '')) fail(`${mode}: the one-note game's saved take is "${r.shape}", want ${ONE_NOTE_SHAPE[mode]} (its mode, its own end, every prompt with its targets, every verdict with midi, attackT, readings and floorT)`);
+        if (ONE_NOTE_SHAPE[mode] && !ONE_NOTE_SHAPE[mode].test(r.shape || '')) fail(`${mode}: the one-note game's saved take is "${r.shape}", want ${ONE_NOTE_SHAPE[mode]} (its mode, its own end, every prompt with its targets, every verdict with midi, attackT, readings and floorT, the listener stamp with ownMs and ownFloor)`);
         n.idScans++;
+      }
+      /* GAMES-5 (2026-12-13 review): a Note Runner: Fretboard round (nr.fb, coach-fretrunner.js) runs nrStart too, and its take
+         would go to the same micTakes/<uid>-nr doc and overwrite the student's Note Runner take. Read from the source so it holds
+         while that game changes: every micRecStart('nr') in the arcade parts sits in an if whose condition, up to the call, has
+         `!<x>.fb` (and `!<x>.gym`, a Finger Gym round: the same doc), and coach-fretrunner.js never starts an 'nr' take. Only one
+         shape passes (2026-12-13 review R4-5): `if (` terms joined by `&&` alone, then the call as the last term or as the first
+         thing in the if's body; a term is a name, `!name` or a call with flat arguments. So `!s.gym && !s.fb || micRecStart(…)`,
+         a ternary, an `else`, or a statement between the if and the call (`;` or a new line) is red. */
+      {
+        const parts = (/const COACH_JS_PARTS = \[([^\]]*)\]/.exec(readFileSync(join(ROOT, 'app/boot.js'), 'utf8')) || [, ''])[1].match(/[\w.-]+\.js/g) || [];
+        let calls = 0;
+        for (const f of parts) {
+          const src = stripJsComments(readFileSync(join(ROOT, f), 'utf8'));
+          for (const m of src.matchAll(/micRecStart\(\s*['"]nr['"]/g)) {
+            calls++;
+            const before = src.slice(Math.max(0, src.lastIndexOf('\n', m.index - 1) - 400), m.index);
+            const cond = before.slice(before.search(/\bif\s*\((?![\s\S]*\bif\s*\()/));
+            const shape = /^if\s*\(([\s\S]*?)(?:&&|\)\s*\{?)\s*$/.exec(cond);
+            const terms = shape ? shape[1].split('&&').map(x => x.trim()) : [];
+            const guarded = !!shape && terms.every(x => /^!?\s*[\w$]+(?:\.[\w$]+)*(?:\([^()]*\))?$/.test(x)) &&
+              terms.some(x => /^!\s*[\w$.]+\.fb$/.test(x)) && terms.some(x => /^!\s*[\w$.]+\.gym$/.test(x));
+            if (f === 'coach-fretrunner.js') fail(`${f} starts an 'nr' take: a Fretboard round would overwrite the student's Note Runner take (micTakes/<uid>-nr)`);
+            else if (!guarded) fail(`${f}: micRecStart('nr') is not inside an if that skips a Fretboard round (!<x>.fb) and a Finger Gym round (!<x>.gym), written as terms joined by && alone, the call last or first in the if's body: either round would overwrite the student's Note Runner take (micTakes/<uid>-nr). Condition read: ${JSON.stringify(cond.slice(-120))}`);
+          }
+        }
+        if (!calls) fail(`no micRecStart('nr') in the arcade parts (${parts.length} read): Note Runner no longer records, or it moved; re-read GAMES-5 before re-pinning`);
       }
       /* The one-note games' STARTS (2026-12-07), through their real start functions with the mic stubbed (acquire and resume succeed, no
          stream): with the one-time question due, the start draws the question for ITS game and records nothing; micRecConsent(true, <game>)
@@ -971,6 +998,58 @@ async function checkStrumCheck() {
         n.noteStarts++;
         const want = { ended: 'end', keep: true, reached: [false, true, true, true, true] };
         if (JSON.stringify(r) !== JSON.stringify(want)) fail(`a short Simon run after a longer saved take: ${JSON.stringify(r)}, want ${JSON.stringify(want)} (psgFinish asks to keep a longer take; a 2 s take is not saved over a 30 s one, and is saved with no take, over a 5 s one, at 12 s, or from a Stop / cap)`);
+      }
+      /* Storage full (Dec 7 review item 5): getItem works, setItem throws. The real micRecConsent keeps "Yes" for the page, so the
+         next Start records instead of asking again (the question looped and the game could not be played); the real micRecRevoke
+         over an older stored "yes" still stops recording. A "no" wins wherever it is (2026-12-13 review R4-1 to R4-3): a "No thanks"
+         another tab writes later stops a "yes" kept here (otherNo); once a write works the kept answer is dropped, so a Stop that
+         was written and then removed by a teacher's Delete asks again instead of bringing the old "yes" back (stopThenDelete); a
+         Stop that does not fit over a stored "yes" removes it and is written in its room, so every tab reads it (stopRoom); a
+         "no" that cannot be written is sent on the BroadcastChannel, a page that keeps an answer listens, a "no" heard stops it and
+         a "yes" heard is never taken (bc: a stand-in channel). */
+      {
+        const r = JSON.parse(run(`(() => { const ls = localStorage, keep = { set: ls.setItem, u: currentUser, ms: micSampling, mc: micTakesCount, ab: micRecAbort, fs: micRecFootSync, nr: nrStart, pv: typeof isGatePreviewer === 'function' ? isGatePreviewer : null, loc: micRecLocal, bc: typeof BroadcastChannel === 'undefined' ? undefined : BroadcastChannel };
+          const out = {}; let k = '';
+          try {
+            currentUser = { uid: 'stu-full-storage' }; micSampling = { on: true, max: 40 }; micTakesCount = 0; micRecLocal = () => false;
+            if (keep.pv) isGatePreviewer = () => false;
+            micRecAbort = () => {}; micRecFootSync = () => {}; nrStart = () => {};
+            k = micRecAskKey(); ls.removeItem(k);
+            ls.setItem = () => { throw new Error('QuotaExceededError'); };
+            out.before = micRecShouldAsk();
+            micRecConsent(true, 'nr');
+            out.afterYes = [micRecShouldAsk(), micRecWanted()];
+            ls.setItem = keep.set; ls.setItem(k, 'yes'); ls.setItem = () => { throw new Error('QuotaExceededError'); };
+            micRecRevoke();
+            out.afterStop = micRecWanted();
+            const fresh = () => { ls.setItem = keep.set; ls.removeItem(k); Object.keys(micRecAnswerMem).forEach(x => delete micRecAnswerMem[x]); ls.setItem = () => { throw new Error('QuotaExceededError'); }; };
+            const now = () => [micRecShouldAsk(), micRecWanted()];
+            fresh(); micRecConsent(true, 'nr'); ls.setItem = keep.set; ls.setItem(k, 'no');
+            out.otherNo = now();
+            fresh(); micRecConsent(true, 'nr'); ls.setItem = keep.set; micRecRevoke(); ls.removeItem(k);
+            out.stopThenDelete = now();
+            fresh(); ls.setItem = keep.set; ls.setItem(k, 'yes'); ls.setItem = (key, v) => { if (ls.getItem(key) !== null) throw new Error('QuotaExceededError'); keep.set.call(ls, key, v); };
+            micRecRevoke();
+            out.stopRoom = [ls.getItem(k), micRecAnswerMem[k] || ''].join(',');
+            const chans = [], posted = [];
+            BroadcastChannel = class { constructor(name){ this.name = name; this.onmessage = null; chans.push(this); } postMessage(d){ posted.push(JSON.parse(JSON.stringify(d))); } close(){} };
+            if (typeof micRecAnswerChan !== 'undefined') micRecAnswerChan = null;
+            fresh(); micRecConsent(true, 'nr');
+            const heard = d => chans.forEach(c => { if (typeof c.onmessage === 'function') c.onmessage({ data: d }); });
+            out.bc = { listens: chans.length === 1 && chans[0].name === 'micRecAnswer' && typeof chans[0].onmessage === 'function', yesSent: posted.length };
+            heard({ k, answer: 'no' });
+            out.bc.heardNo = now();
+            fresh(); heard({ k, answer: 'yes' });
+            out.bc.heardYes = now();
+            fresh(); micRecConsent(false, 'nr');
+            out.bc.sent = posted.map(d => (d.k === k ? 'k' : 'other') + ':' + d.answer).join(',');
+          } finally { ls.setItem = keep.set; if (k) ls.removeItem(k); currentUser = keep.u; micSampling = keep.ms; micTakesCount = keep.mc; micRecAbort = keep.ab; micRecFootSync = keep.fs; nrStart = keep.nr; if (keep.pv) isGatePreviewer = keep.pv; micRecLocal = keep.loc; if (typeof micRecAnswerMem === 'object') Object.keys(micRecAnswerMem).forEach(x => delete micRecAnswerMem[x]);
+            if (keep.bc === undefined) delete globalThis.BroadcastChannel; else BroadcastChannel = keep.bc; if (typeof micRecAnswerChan !== 'undefined') micRecAnswerChan = null; }
+          return JSON.stringify(out); })()`));
+        n.noteStarts++;
+        const want = { before: true, afterYes: [false, true], afterStop: false, otherNo: [false, false], stopThenDelete: [true, false], stopRoom: 'no,',
+          bc: { listens: true, yesSent: 0, heardNo: [false, false], heardYes: [true, false], sent: 'k:no' } };
+        if (JSON.stringify(r) !== JSON.stringify(want)) fail(`the one-time question with the Chromebook's storage full (setItem throws): ${JSON.stringify(r)}, want ${JSON.stringify(want)} (a "Yes" is kept for the page, so Start records instead of asking again; "Stop recording" stops even over an older stored yes; a "no" another tab wrote stops a kept "yes"; a written Stop drops the kept "yes", so a Delete after it asks again; a Stop that does not fit over a stored yes takes its room (stored "no", nothing kept); an unwritten "no" is sent and heard, a "yes" never)`);
       }
     }
     /* Two full rounds tick ca-52's step (Jonathan, 2026-11-14: "2 full rounds"), through the real caStepHtml, scFinish and scCountRound:
@@ -1302,7 +1381,7 @@ async function checkStrumCheck() {
     run(`setLang('en')`);
   } catch (e) { fail('stopped on an error: ' + (e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e)); }
   /* pinned totals, so a renamed function cannot turn this into a check of nothing */
-  if (n.noteStarts !== 6) fail(`ran ${n.noteStarts} one-note game starts, caps, stops and short ends (want 6: Note Hunt, Riff Runner's Wait Mode, Pentatonic Simon Guitar Hero, a cap, a Stop, a short Simon run after a longer take)`);
+  if (n.noteStarts !== 7) fail(`ran ${n.noteStarts} one-note game starts, caps, stops and short ends (want 7: Note Hunt, Riff Runner's Wait Mode, Pentatonic Simon Guitar Hero, a cap, a Stop, a short Simon run after a longer take, the question with the storage full)`);
   if (n.gameTakes !== 6 || n.idScans !== 9) fail(`ran ${n.gameTakes} other games' takes (want 6: pw, coach, nr, fret, rnw, psg) and ${n.idScans} no-identity scans of a saved take (want 9: this check's 3 rounds and those 6 games)`);
   if (n.saves !== 4 || n.tempos !== 4 || n.sweeps !== 2 || n.onsets !== 14 || n.chords !== 15 || n.lines !== 10 || n.pins !== 18 || n.again !== 3 || n.reads !== 3 || n.nothing !== 8 || n.life !== 6 || n.restExtras !== 71 || n.bar1Extras !== 24 || n.lockCases !== 9 || n.lateTraps !== 6) fail(`ran ${n.saves} take saves (want 4), ${n.tempos} tempo opens (want 4), ${n.sweeps} sweep-and-report rounds (want 2), ${n.onsets} onsets (want 14), ${n.chords} chord cases (15), ${n.lines} end lines (10), ${n.pins} pins (18), ${n.again} strums on a called slot (3), ${n.reads} chord-reading frames (3), ${n.nothing} "could not hear" end screens (8), ${n.life} lifecycle cases (6), ${n.restExtras} extra strums on a rest (71), ${n.bar1Extras} extras on bar 1's first rest (24), ${n.lockCases} lock cases and floors (9), ${n.lateTraps} late starters with a strum heard twice (6)`);
   if (!bad) ok(`1eh: one listening step (ca-52, ${PIN.pattern}, rests on slots ${PIN.rests}) of ${n.strumSteps} strum steps; one button, in a row under the board, none in the console, never disabled; the step's slider drawn at ${PIN.startBpm}, the only tempo control, one tempo with the check; no block element and no per-bar sentence (their strings gone); the tempo controls locked during a round and given back on every exit; its own ratios ${PIN.ratio} / ${PIN.hfRatio} through its own scHearStrum (Strum Radar's still 1.4 / 1.7, run); the pattern-shape grid (a player 0.8 of an eighth late kept on his own 18 slots, with or without the click; one extra strum on a rest called an extra through the grid search, ${n.restExtras} cases, rule AD; one on bar 1's first rest leaves bar 2 right, ${n.bar1Extras} cases; the lock taken in the right cases and right players whose beat moves keep their bars; a late starter with a strum heard twice not trapped a bar off, ${n.lateTraps} rounds); the too-noisy gate at count-in level ${PIN.gate.level} (a quiet count-in with loud clicks not gated, a noisy one gated, the first ${PIN.gate.skip} ms left out; a gated round colours nothing, says one line and still counts); the take's beat and gate fields; window ${PIN.win} of an eighth (${n.onsets} onsets run); chord read on the 1 only, rule ${PIN.rule}: the octave vote, then c (${n.chords} scripted cases, two from real takes); the Metronome's click only with headphones (32 a round, all cleared by Stop), its beat dot and the frame around the board on the same click-grid clock (32 beats, 8 bars' 1s, none with it off, cleared on every exit); local recording mode only on this computer's host with the dev bypass (files, no Firestore; another host or a real account unchanged); two full rounds tick ca-52's step (round 1 <id>:0:r1, round 2 the step; Stopped, short and other steps write nothing; no Mark done button); a whole finish saved nothing else; its take saved through micRecSaveNow into a strict Firestore stub (3 rounds); the one-note games (Note Hunt, Riff Runner's Wait Mode, Pentatonic Simon Guitar Hero: 3 starts that ask first, record under their own mode with the red label and drop the capture on leaving; their takes saved with prompts and verdicts, at the 30 s cap or the game's own end); the real sweep and its one-line end screen on a missed strum and an extra (EN + ES); end lines at 0, 1 and many bars in both languages; the round's life on a made-up clock (${n.life} ways through a real round: the mic off, no timer left and the capture let go after each; a take saved only with a finished bar, complete only when played to the end); "could not hear any strums" only when nothing was heard inside the bars (${n.nothing} end screens, EN + ES); the chord readings' gate, clarity and end (${n.reads} frames); a called slot keeps its verdict (${n.again}); grace ${PIN.missGrace} ms, clarity ${PIN.clarity}, longest take ${PIN.recMax} s`);

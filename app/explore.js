@@ -287,8 +287,8 @@ function songsTakeModuleSongs(){
   const entries = [...byName.values()];
   /* ONE LIST (Jonathan, 2026-12-13: "can we have a menu of all the songs on the website. they are currently all in
      different places"; he picked "One A–Z list of every song"). The song list (songsAllSongs, below) merges these
-     with the Play Along cards by title: one row per song. The Module 1 "Student choice" line (request: true) is a
-     lesson item, not a song: it is not on the list. */
+     with the Play Along cards by title and artist: one row per song. The Module 1 "Student choice" line
+     (request: true) is a lesson item, not a song: it is not on the list. */
   songsHubList = entries.map(e => e.song);
   songsModuleEntries = entries.map((e, idx) => ({ song: e.song, idx })).filter(x => x.song.request !== true);
 }
@@ -315,7 +315,9 @@ async function renderSongsHub(){
   if(typeof srLoad === 'function') srLoad();
 }
 /* THE SONG LIST (Jonathan, 2026-12-13, "One A–Z list of every song"): every song on the site once, in one table.
-   A row is a SONG, from up to three places, merged by its title (songsSongKey: accents, case and marks folded):
+   A row is a SONG, from up to three places, merged by its title (songsSongKey: accents, case and marks folded) and
+   its artist (two songs of one title by two artists are two rows; a built or quick song merges only with the same
+   artist or none, so it never takes over a Core row; songsAllSongs):
      - a Play Along card on the Songs list (caIsLibrarySong: `library`, `alsoOnSongs`, built and quick songs), from
        songsLibSongs below;
      - a Core song (the six, core:true and not Focus): its Play Along is songsCoreBestCard(slug), the highest-layer
@@ -334,14 +336,14 @@ async function renderSongsHub(){
        song's chord sheet;
      - links, everything else for the song that opens on its own: the song's other cards a student can open now
        (the same track: The Whole Song, The Riff, Speed Up and Memorize It, Strum pattern...), a second library card
-       of the same title (songsLibSongs' `extras`), the Song Journey, the backing track for solos, the Tutorial and
-       the Original video.
+       of the same song (songsLibSongs' `extras`, or a second Songs-list song merged into the row), the Song
+       Journey, the backing track for solos, the Tutorial and the Original video.
    The column heads sort (songsLibSort: Song A-Z, Artist A-Z, Chords fewest first, Added newest first); Show (All,
    Core songs, Play Along) and Language (All, Spanish, English; only when both are on the list) filter; the Find
-   box (outside the slot, in renderSongsHub) keeps rows whose title or artist holds every word typed (searchFold:
-   accents and case folded). Kept while the page is open, never stored: a reload opens on Song A-Z, All, All and an
-   empty Find box (checks.mjs 1ch pins the defaults). Under 760px the artist moves under the title and the Added
-   column is left out.
+   box (outside the slot, in renderSongsHub) keeps rows whose title or artist holds every word typed (songsFindFold:
+   accents, case and apostrophes folded). Kept while the page is open, never stored: a reload opens on Song A-Z,
+   All, All and an empty Find box (checks.mjs 1ch pins the defaults). Under 760px the artist moves under the title
+   and the Added column is left out.
    COUNTING: a Play Along card on the Songs list opens through songsLibraryOpen (the song-open count); a Core song's
    card that is not a library card opens through songsHubOpenCard, counting nothing (as the Core tiles did). */
 const SONGS_LIB_SORTS = ['title', 'artist', 'genre', 'level', 'added', 'chords'];
@@ -483,6 +485,10 @@ function songLevelFor(title, sg){
 function songLevelName(l){ return SONG_LEVEL_ORDER.includes(l) ? t('hub.level.' + l) : ''; }
 /* A song's key for merging rows: its title with accents, case, quotes and marks folded ("Ella" and "ELLA!" match). */
 function songsSongKey(title){ return searchFold(String(title || '')).replace(/[^a-z0-9]+/g, ' ').trim(); }
+/* The Find box's fold: searchFold (accents and case), then apostrophes dropped, straight or curly (' ’ ‘ ʼ `), on the
+   query and the song alike, so "aint", "ain't" and "ain’t" all find "Ain't No Sunshine". The site search keeps
+   searchFold alone: its highlighter needs one character out for each one in. */
+function songsFindFold(s){ return searchFold(String(s || '')).replace(/['’‘ʼ`]/g, ''); }
 /* A module-data song's title and artist: its name split at " — ", the title's quotes taken off. */
 function songsNameParts(sg){
   const nm = tf(sg, 'name'), cut = nm.indexOf(' — ');
@@ -503,25 +509,48 @@ function songsCardChords(a){
 function songsAllSongs(){
   const rows = new Map();
   const isNew = d => !!d && (Date.now() - new Date(d + 'T00:00:00').getTime()) < SONGS_LIB_NEW_DAYS * 864e5;
+  /* Same song? The same title, and the same artist or one of them with none. A module song and a coded Songs-list
+     card of the same title are the same song whatever their artists say (CCR / Creedence Clearwater Revival, The
+     Animals / Traditional): coded(), below; a built or quick song ('sb-') needs the artist too, so a built "Luna" by
+     another band never takes over the Core row. A row's key is unique: the title, then title and artist when the
+     title is taken. */
+  const same = (r, tk, ak) => r.tk === tk && (!ak || !r.ak || ak === r.ak);
+  const coded = r => !r.sg && r.main && !isBuiltSongId(r.main.id);
+  const extra = a => { const full = caTitle(a), cut = full.indexOf(' — ');
+    return { a, label: a.card || a.view === 'quick' ? (cut > 0 ? full.slice(cut + 3) : full) : t('hub.libChordPractice') }; };
+  const add = (tk, ak, row) => { let key = tk; for(let n = 2; rows.has(key); n++) key = tk + ' ' + (ak && n === 2 ? ak : n); rows.set(key, Object.assign(row, { key, tk, ak })); };
   songsLibSongs().forEach(s => {
-    const key = songsSongKey(s.title);
-    if(!rows.has(key)) rows.set(key, { ...s, key, sg: null, idx: -1, core: false, tag: '' });
+    const tk = songsSongKey(s.title), ak = songsSongKey(s.artist);
+    const have = [...rows.values()].find(r => same(r, tk, ak));
+    // A second Songs-list card of the same song (another quote mark, or one with no artist) stays reachable: a link.
+    // A row with no artist that takes one takes its key too, so a third card of the title by another artist stays apart.
+    if(have){ have.extras.push(extra(s.main), ...s.extras); if(!have.artist){ have.artist = s.artist; have.ak = ak; } return; }
+    add(tk, ak, { ...s, sg: null, idx: -1, core: false, tag: '' });
   });
   songsModuleEntries.forEach(({ song: sg, idx }) => {
     const { title, artist } = songsNameParts(sg);
-    const key = songsSongKey(title);
+    const tk = songsSongKey(title), ak = songsSongKey(artist);
     const coreSix = sg.core === true && sg.type !== 'Focus';
     const tag = sg.core === true ? songTypeLabel(sg.type, sg.core) : '';
-    const have = rows.get(key);
+    /* A coded Songs-list card of the title first (same artist, then any), so a built song by the module song's own
+       artist never pulls the module song (tag, videos) off its coded card; then any row of the same song. */
+    const all = [...rows.values()];
+    const have = all.find(r => coded(r) && same(r, tk, ak)) || all.find(r => coded(r) && r.tk === tk) || all.find(r => same(r, tk, ak));
     if(have){
-      if(have.sg) return;   // a second module song of the same title: the first one met keeps the row
+      if(have.sg) return;   // a second module song of the same song: the first one met keeps the row
       Object.assign(have, { sg, idx, core: coreSix, tag, lang: sg.lang || have.lang });
-      if(!have.artist) have.artist = artist;
+      if(!have.artist){ have.artist = artist; have.ak = ak; }
+      /* A Core row opens the song's best card (CORE TILES); a Songs-list card that held the row becomes a link. */
+      const best = coreSix ? songsCoreBestCard(songJourneySlug(sg)) : null;
+      if(best && best !== have.main){
+        have.extras = [extra(have.main), ...have.extras].filter(x => x.a !== best);
+        Object.assign(have, { main: best, done: classActivities[best.id] === true, lang: sg.lang || songsLibLangOf(best, have.title, have.artist) });
+      }
       return;
     }
     const main = coreSix ? songsCoreBestCard(songJourneySlug(sg)) : null;
     const added = songAddedOf(sg) || SONG_ADDED_DEFAULT;
-    rows.set(key, { key, title, artist, main, extras: [], sg, idx, core: coreSix, tag,
+    add(tk, ak, { title, artist, main, extras: [], sg, idx, core: coreSix, tag,
       chords: main ? songsCardChords(main) : [], added, isNew: isNew(songAddedOf(sg)),
       lang: sg.lang || (main ? songsLibLangOf(main, title, artist) : (/[áéíóúñ¿¡]/i.test(title + ' ' + artist) ? 'es' : 'en')),
       done: !!(main && classActivities[main.id] === true) });
@@ -530,7 +559,7 @@ function songsAllSongs(){
     if(r.main) r.chords = songsCardChords(r.main);
     r.genre = songGenreFor(r.title, r.sg);
     r.level = songLevelFor(r.title, r.sg);
-    r.hay = searchFold([r.title, r.artist, r.sg ? bothLangs(r.sg, 'name') : ''].join(' '));
+    r.hay = songsFindFold([r.title, r.artist, r.sg ? bothLangs(r.sg, 'name') : ''].join(' '));
     return r;
   });
 }
@@ -548,7 +577,7 @@ function songsVersionsHtml(r){
     if(caHasKeyVersions(a)) tags.push(t('ca.keyOf', { key: caKeyList(a).join(' / ') }));
     if(caHasBass(a)) tags.push(t('ca.bassOn'));
     /* The song's other cards on the same track that a student can open now (In-Class Activities or the Songs
-       list), in board order; a second library card of the same title (extras) after them. */
+       list), in board order; a second library card of the same song (extras) after them. */
     const track = a.card && a.card.track;
     const skip = new Set([a.id, ...r.extras.map(x => x.a.id)]);
     const others = track ? (window.CLASS_ACTIVITIES || []).filter(x => !skip.has(x.id) && x.view === 'card' && x.card && x.card.track === track
@@ -577,7 +606,7 @@ function songsLibraryHtml(){
   const hasBoth = all.some(s => s.lang === 'es') && all.some(s => s.lang === 'en');
   const lang = hasBoth ? songsLibLang : 'all';
   const show = SONGS_LIB_SHOWS.includes(songsLibShow) ? songsLibShow : 'all';
-  const words = searchFold(songsFind).split(/\s+/).filter(Boolean);
+  const words = songsFindFold(songsFind).split(/\s+/).filter(Boolean);
   const cmp = (x, y) => x.localeCompare(y, undefined, { sensitivity: 'base' });
   const byTitle = (x, y) => cmp(x.title, y.title);
   const SORTS = {

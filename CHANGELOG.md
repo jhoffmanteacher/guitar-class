@@ -5,6 +5,21 @@ Notable changes to the Guitar Class site. Newest first.
 For the full session-by-session history (and the reasoning behind each change),
 see `WORKFLOW.md` and the git commit log.
 
+## 2026-12-13 — Fixes from the site review
+
+- **Ella's Lyrics/Chords view:** the dot now moves down to the second line of each verse when the singing gets
+  there. It used to stay on the line above for two bars.
+- **Fretboard Animation:** Just Like Heaven's Lead part shows the right frets in the five places where a chord comes
+  back in a new shape. A pinned song's animation opens again after a reload. If the animation can't load (no
+  internet), a message says so and the song keeps playing.
+- **Songs page:** Find ignores apostrophes, so "aint" finds Ain't No Sunshine. Luna is listed under Spanish. Two
+  songs with the same title by different artists each get their own row.
+- **An old link to a retired "Lyrics and Chords" card** always opens the song's Lyrics view.
+- **Tuning Simulator activity, step 3** says which way loosens the string: clockwise, looking at the end of the peg.
+- **The recording question** no longer comes back on every Start on a Chromebook whose storage is full, and a "No
+  thanks" or "Stop recording" in any tab always wins.
+- **Lyric sheets:** a very long line keeps all its chords.
+
 ## 2026-12-13 — Songs: difficulty
 
 - **A new Difficulty column** on the Songs page says how hard each song is: Easy, Medium or Hard. Click the column head
@@ -26,7 +41,7 @@ see `WORKFLOW.md` and the git commit log.
   size when it lands, so you can see the next few notes coming.
 - **Each scale and song has steps.** Step 1 plays only the notes on beats 1 and 3, step 2 every note on a beat, and
   the last step the whole riff. Pick a step on the level screen. Score 80% and the results screen offers the next
-  step. A riff that is all on the beat has two steps.
+  step. A riff that is all on the beat has two steps, or one when every note is on beat 1 or 3.
 
 ## 2026-12-13 — Note Runner: Fretboard shows only the neck
 

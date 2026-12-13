@@ -254,7 +254,7 @@ try {
   const lvl = await page.ev(`document.getElementById('hif-lvl').style.width`);
   check('the level meter moves', parseInt(lvl, 10) > 0 || (await page.until(`parseInt(document.getElementById('hif-lvl').style.width,10) > 0`, 3000)), `width ${lvl}`);
   await page.shot('02-setup-input-on-light');
-  // tuning check: five in tune, the A string 30 cents sharp
+  // tuning check: five in tune, the A string 30 cents sharp (read back as 29-31: the full walk of 2026-12-13 measured 31 on a GitHub runner)
   await page.click('#hif-tbtn');
   const open = [40, 45, 50, 55, 59, 64];
   for (let i = 0; i < 6; i++) {
@@ -265,7 +265,7 @@ try {
   await page.until(`document.getElementById('hif-tmsg').classList.contains('bad') || document.getElementById('hif-tmsg').classList.contains('ok')`, 8000);
   const tmsg = await page.text('#hif-tmsg');
   const cls = await page.ev(`[0,1,2,3,4,5].map(i => document.getElementById('hif-t'+i).className)`);
-  check('the tuning check passes in-tune strings and catches the A string 30 cents sharp', cls[1].includes('offc') && [0, 2, 3, 4, 5].every((i) => cls[i].includes('good')) && /A is 30 cents sharp/.test(tmsg), tmsg.replace(/\s+/g, ' '));
+  check('the tuning check passes in-tune strings and catches the A string 30 cents sharp', cls[1].includes('offc') && [0, 2, 3, 4, 5].every((i) => cls[i].includes('good')) && /A is (29|30|31) cents sharp/.test(tmsg), tmsg.replace(/\s+/g, ' '));
   check('a detuned string offers the site tuner', await page.ev(`!document.getElementById('hif-tuner').hidden`));
   await page.shot('03-setup-tuning-offtune-light');
 

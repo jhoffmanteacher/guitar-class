@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { siteSource } from '../site-src.mjs';
 import { join } from 'node:path';
 import vm from 'node:vm';
-import { ROOT, args, C, ok, err, head, TALLY, decodeHtmlEntities, loadConstObject, stripJsComments } from './lib.mjs';
+import { ROOT, args, C, ok, err, head, TALLY, decodeHtmlEntities, loadConstObject, stripJsComments, jsFunctionBody } from './lib.mjs';
 import { COACH_SANDBOX } from './coach-verdicts.mjs';
 /* ════════════════════════════════════════════════════════════════════
    1cx. THE PITCH DETECTORS AGAINST MADE-UP TONES (2026-11-13). tools/tone-test.mjs cuts the REAL coachDetectPitch
@@ -21,9 +21,53 @@ import { COACH_SANDBOX } from './coach-verdicts.mjs';
    tuner's high-e silence bar) and compares with what they read on 2026-11-13.
    An accidental edit to the pitch code fails here at the next commit, not in class. Not a spec: a deliberate change
    re-pins in the tool (--measure) with its reason. The deep listening tests stay in tools/mic-sim/.
+   Source pin (Dec 7 review item 6): coachSettlePitch's target vote over the room ("overRoom", the student's own last
+   note left out of the room level) still refuses a target in the same pitch class as the student's own last right
+   note(s): `!sameAsOwn`. Without it a note still ringing from the last answer, an octave from the next target, passes
+   as the next answer. No tool plays that case, so the line is pinned as written, with the one write that feeds it
+   (`st.ownMidis = targets.slice();`, the only write to ownMidis in the arcade parts: a reset on each pluck would empty
+   it; 2026-12-13 review R4-4), and the case is RUN in 1ca's loaded scripts (COACH_SANDBOX): the real coachSettlePitch,
+   its onset and pitch reads stubbed, hears a right note (52), then 750 ms later a new pluck too quiet to stand out
+   over the room but over the room less the student's own note; read an octave up for a target an octave up (64) it
+   is refused, read as 55 for a target 55 (control) it is taken.
    ════════════════════════════════════════════════════════════════════ */
+function checkSameAsOwnPin() {
+  const src = stripJsComments(siteSource('coach.js', ROOT));
+  const body = jsFunctionBody(src, 'coachSettlePitch') || '';
+  const own = /const sameAsOwn = st\.ownMidis && st\.ownMidis\.some\(o => \(targets\[j\] - o\) % 12 === 0\);/.test(body);
+  const used = /if \(\(targetStandsOut \|\| \(overRoom && !sameAsOwn\)\) &&/.test(body);
+  const fed = /st\.ownMidis = targets\.slice\(\);/.test(body);
+  const writes = (src.match(/\bownMidis\s*(?:[-+*\/%&|^?]{0,3}=(?!=)|:(?!:))|\bdelete\b[^;\n]*\bownMidis\b/g) || []).length;
+  let ran = '';
+  if (!COACH_SANDBOX) ran = "1ca's sandbox did not load, so the case was NOT run";
+  else {
+    try {
+      ran = COACH_SANDBOX.run(`(() => {
+        const keep = { on: coachOnsetTick, pr: coachPitchReadings, bg: coachBgPrev };
+        try {
+          let plk = null, reads = [];
+          coachOnsetTick = s => { if (plk == null) return false; s.onsetT = plk; plk = null; return true; };
+          coachPitchReadings = () => { const out = reads; reads = []; return out; };
+          const pluck = (st, t0, lvl, bg, target, heard) => { plk = t0; coachBgPrev = bg; reads = [0, 1, 2].map(i => ({ t: t0 + 100 + 30 * i, midi: heard }));
+            return coachSettlePitch(st, [target], lvl, 0, 1); };
+          const bg2 = 0.5, lvl2 = COACH_STANDOUT_TARGET * bg2 * (1 + COACH_OWN_FLOOR) / 2, out = [];
+          for (const next of [64, 55]) { const st = {}; out.push(pluck(st, 1000, 1, 0.01, 52, 52) + '>' + pluck(st, 1750, lvl2, bg2, next, next)); }
+          return out.join(' ');
+        } finally { coachOnsetTick = keep.on; coachPitchReadings = keep.pr; coachBgPrev = keep.bg; }
+      })()`);
+    } catch (e) { ran = 'the case threw: ' + e.message; }
+  }
+  const caseOk = ran === '52>null 52>55';
+  if (own && used && fed && writes === 1 && caseOk) return true;
+  if (!(own && used)) err("1cx: coach-core.js coachSettlePitch no longer refuses a target in the pitch class of the student's own last note on the room vote (want `const sameAsOwn = st.ownMidis && st.ownMidis.some(o => (targets[j] - o) % 12 === 0);` and `if ((targetStandsOut || (overRoom && !sameAsOwn)) &&`; Dec 7 review item 6). A deliberate change re-pins here with its reason");
+  if (!fed || writes !== 1) err(`1cx: coachSettlePitch must remember the student's right note as \`st.ownMidis = targets.slice();\` and nothing else in the arcade parts may write ownMidis (found the write: ${fed}; writes to ownMidis: ${writes}, want 1). Without it, or with a reset on each pluck, !sameAsOwn refuses nothing (2026-12-13 review R4-4)`);
+  if (!caseOk) err(`1cx: the real coachSettlePitch, a right note 52 then a new pluck 750 ms later that stands out only over the room less the student's own note: ${JSON.stringify(ran)}, want "52>null 52>55" (read an octave up for a target an octave up it is refused; 55 for a target 55 it is taken). The !sameAsOwn guard does not work`);
+  TALLY.problems++;
+  return false;
+}
 function checkToneTest() {
   head('1cx. The pitch detectors read made-up tones as they did (tools/tone-test.mjs)');
+  const pinned = checkSameAsOwnPin();
   const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'tone-test.mjs')], { encoding: 'utf8', timeout: 120000 });
   const lines = (r.stdout || '').trim().split('\n');
   const last = lines[lines.length - 1] || '';
@@ -36,7 +80,7 @@ function checkToneTest() {
     for (const l of [...lines.slice(-8), ...(named ? [named] : []), ...errLines.slice(-4).filter(l => l !== named)]) if (l) console.log(`${C.dim}      ${l}${C.reset}`);
     return;
   }
-  ok(last.replace(/^tone-test: ✓ — /, ''));
+  if (pinned) ok(last.replace(/^tone-test: ✓ — /, '') + '; coachSettlePitch keeps !sameAsOwn on the room vote (pinned, with its one ownMidis write; run: a pluck an octave from the last right note refused, 1 control taken)');
 }
 
 /* ════════════════════════════════════════════════════════════════════

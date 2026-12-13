@@ -7,11 +7,24 @@
 let caLinkMissingId = null;   // an id from the URL that isn't on the page
 /* A card merged into another (RETIRED IDS, class-activities.js): a saved link to the old id opens the card it went
    into. ca-34, the Las Mañanitas chord ladder, is ca-35's help ladder since 2026-12-07. ca-38, ca-44 and ca-45, the
-   "Lyrics and Chords" cards, are the Lyrics/Chords views of ca-29, ca-30 and ca-33 since 2026-12-13 (those cards open
-   on that view). */
+   "Lyrics and Chords" cards, are the Lyrics/Chords views of ca-29, ca-30 and ca-33 since 2026-12-13: an old link
+   opens that view (caMergedOpenLyrics). */
 const CA_MERGED_IDS = { 'ca-34': 'ca-35', 'ca-38': 'ca-29', 'ca-44': 'ca-30', 'ca-45': 'ca-33' };
+/* The Lyrics view, for this page only. ca-29 opens on Lyrics only on its own recording (Jimi Hendrix; Neil Young's
+   has Tab only), so a viewer whose pick is Neil sees Jimi on this card (caRecordingThisPage, memory only); the stored
+   pick (caRecordingModes) is not touched. The next open by any other way (caFocusActivity: the card's own link, the
+   Songs page, search) drops it, and so does a reload, so those open on Neil again. */
+function caMergedOpenLyrics(id){
+  const a = (window.CLASS_ACTIVITIES || []).find(x => x.id === id);
+  if(!a || typeof caCardViewList !== 'function') return;
+  if(caHasRecordingVersions(a) && caRecordingMode(a) !== a.recording) caRecordingThisPage[a.id] = a.recording;
+  if(caCardViewList(a).includes('lyrics')) caCardViewModes[a.id] = 'lyrics';
+  else delete caRecordingThisPage[a.id];
+}
 function caFocusActivity(id){
-  if(Object.prototype.hasOwnProperty.call(CA_MERGED_IDS, id)) id = CA_MERGED_IDS[id];
+  if(Object.prototype.hasOwnProperty.call(CA_MERGED_IDS, id)){ id = CA_MERGED_IDS[id]; caMergedOpenLyrics(id); }
+  // A normal open: the viewer's own recording again, not an old link's (caMergedOpenLyrics).
+  else delete caRecordingThisPage[id];
   // A "Play Along now" card opens here too, from the Songs page — see
   // caIsPlayAlongOnly — and so does a pinned one, from the Keep practicing row,
   // and, for the signed-in teacher only, one students can't see (caIsTeacherPeek).
@@ -1219,9 +1232,10 @@ let caRecordingModes = (() => {
 })();
 function caHasRecordingVersions(a){ return !!(a && a.recording && a.recordingGroup && a.recordingVersions && typeof a.recordingVersions === 'object' && Object.keys(a.recordingVersions).length); }
 function caRecordingList(a){ return caHasRecordingVersions(a) ? [a.recording].concat(Object.keys(a.recordingVersions)) : []; }
+let caRecordingThisPage = {};   // { card id: recording }, memory only: an old link's card until it opens another way (caMergedOpenLyrics)
 function caRecordingMode(a){
   if(!caHasRecordingVersions(a)) return null;
-  const r = caRecordingModes[a.recordingGroup] || a.recordingStart || a.recording;
+  const r = caRecordingThisPage[a.id] || caRecordingModes[a.recordingGroup] || a.recordingStart || a.recording;
   return caRecordingList(a).includes(r) ? r : a.recording;
 }
 const caChordViews = new WeakMap();   // raw activity -> Map('<key>|<mode>' -> view)
@@ -1331,6 +1345,7 @@ function caTeacherRedraw(id){
 function caSetRecordingMode(id, r){
   const a = (window.CLASS_ACTIVITIES || []).find(x => x.id === id);
   if(!a || !caRecordingList(a).includes(r) || caRecordingMode(a) === r) return;
+  caRecordingThisPage = {};   // a pick of the viewer's own ends an old link's page-only recording
   caRecordingModes[a.recordingGroup] = r;
   try { localStorage.setItem(CA_RECORDING_MODES_KEY, JSON.stringify(caRecordingModes)); } catch(e) {}
   if(typeof caCardViewsFollowRecording === 'function') caCardViewsFollowRecording(a.recordingGroup);   // a view the new recording lacks: back to the card's own (CARD VIEWS)

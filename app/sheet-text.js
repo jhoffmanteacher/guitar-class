@@ -18,7 +18,9 @@
    LYRIC SHEET's word boxes (pcSheetPage: "the sheets are Courier") are exact. One column, letter pages, a chord line
    never parted from the line under it by a page break; an edited sheet is always read one column (pcSheetModel), the
    card's sheetColumns is for its pdf. A line longer than the page is wide makes the type smaller (down to 6 pt),
-   never wrapped: wrapping would move the chords off their words.
+   never wrapped: wrapping would move the chords off their words. A line still too long at 6 pt (over 143 letters)
+   makes the page wider instead: pdf.js reads no text past the page's edge, so a chord out there was lost (Dec 7
+   review item 9). Every sheet with no such line is drawn on a letter page, byte for byte as before.
 
    WHO SEES IT: sheetEdits/{id} is read with get() by a signed-in school account (firestore.rules); signed out, or when
    the read fails (offline, refused, slower than 5 s), the card draws its pdf as before. One read per sheet per tab
@@ -29,7 +31,9 @@
    still wins until "Use the original pdf" (Manage → Lyric sheets) deletes it, so a thread that ships a new pdf for a
    sheet tells Jonathan to press it.
    The id (sheetEditId): a sheet in sheets/ is its file name without .pdf ('the-cure'); a private sheet is 'p-' and
-   its song-file id. Characters past Latin-1 that Windows-1252 has (’ “ ” – — …) are kept; any other is drawn as '?'
+   its song-file id. A file in sheets/ whose name starts 'p-' is 'p--' and the rest (sheets/p-x.pdf → 'p--x'), so it
+   never shares an edit with private:x ('p-x'): a song-file id starts with a letter or digit. No id stored before this
+   changes (no file in sheets/ started 'p-'; 2026-12-13). Characters past Latin-1 that Windows-1252 has (’ “ ” – — …) are kept; any other is drawn as '?'
    (the standard pdf fonts have no others). */
 const SHEET_EDIT_COLL = 'sheetEdits';
 const SHEET_EDIT_MAX = 40000;           // characters in one sheet's text (firestore.rules holds the same)
@@ -38,8 +42,8 @@ function sheetEditId(url){
   if(typeof url !== 'string') return null;
   let id = null;
   const m = /^sheets\/([a-z0-9][a-z0-9-]*)\.pdf$/.exec(url);
-  if(m) id = m[1];
-  else if(url.indexOf('private:') === 0) id = 'p-' + url.slice(8);
+  if(m) id = m[1].indexOf('p-') === 0 ? 'p--' + m[1].slice(2) : m[1];
+  else if(/^private:[a-z0-9]/.test(url)) id = 'p-' + url.slice(8);
   return id && SHEET_EDIT_ID_RE.test(id) ? id : null;
 }
 /* A stored edit, checked before it is used: { text, hash } or null. */
@@ -121,13 +125,15 @@ function sheetPdfStr(s){
   return out + ')';
 }
 function sheetPdfNum(n){ return String(Math.round(n * 100) / 100); }
-/* The page layout: [[{ font, size, x, y, s }]] one array of runs per page. Pure (tools/sheet-text-test.mjs). */
+/* The page layout: [[{ font, size, x, y, s }]] one array of runs per page, and .w the page width (letter, or wider for
+   a line too long at 6 pt). Pure (tools/sheet-text-test.mjs). */
 function sheetTextLayout(text){
   const P = SHEET_PDF, lines = sheetTextLines(text);
   const lead = s => s.replace(/^\s+/, '').length ? s.length - s.replace(/^\s+/, '').length : 0;
   const longest = Math.max(1, ...lines.filter(l => l.kind !== 'title').map(l => l.s.length));
   const fs = Math.max(P.FS_MIN, Math.min(P.FS, Math.floor((P.W - 2 * P.L) / (0.6 * longest) * 2) / 2));
   const step = fs * 1.3, cw = fs * 0.6;
+  const w = Math.max(P.W, Math.ceil(2 * P.L + cw * longest));
   const pages = [[]];
   let y = P.H - P.T;
   const room = need => { if(y - need < P.B && pages[pages.length - 1].length){ pages.push([]); y = P.H - P.T; } };
@@ -148,7 +154,9 @@ function sheetTextLayout(text){
     const n = lead(l.s);
     pages[pages.length - 1].push({ font: l.kind === 'words' ? 'F1' : 'F2', size: fs, x: P.L + n * cw, y, s: l.s.slice(n) });
   });
-  return pages.filter((p, i) => p.length || i === 0);
+  const out = pages.filter((p, i) => p.length || i === 0);
+  out.w = w;
+  return out;
 }
 /* The text as a pdf: Uint8Array. Standard fonts (not embedded): Courier, Courier-Bold, Helvetica-Bold, Windows-1252. */
 function sheetTextPdf(text){
@@ -165,7 +173,7 @@ function sheetTextPdf(text){
     const cn = objs.length + 1;
     objs.push(`<< /Length ${body.length} >>\nstream\n${body}\nendstream`);
     const pn = objs.length + 1;
-    objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${SHEET_PDF.W} ${SHEET_PDF.H}] /Resources << /Font << ${fontRes} >> >> /Contents ${cn} 0 R >>`);
+    objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pages.w} ${SHEET_PDF.H}] /Resources << /Font << ${fontRes} >> >> /Contents ${cn} 0 R >>`);
     kids.push(pn + ' 0 R');
   });
   objs[1] = `<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${kids.length} >>`;

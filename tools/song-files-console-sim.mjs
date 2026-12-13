@@ -1207,6 +1207,29 @@ async function runCases(consoleSrc){
     await importSheet(c, jsonOf(importFile(BID, sdoc)), null, null);
     const w3 = c.F.st.writes.slice(n2).map(x => x.path);
     ok(!w3.some(p => p.startsWith('songFiles/')) && w3.includes('builtSongs/' + BID) && w3.includes('builtSongsMeta/list') && /Imported/.test(c.bblock._html), `import of the song file alone: the stored audio and sheet are used, nothing uploaded (${w3.length} writes)`);
+    // the song file ALONE whose audio length is not the stored audio's (2026-12-13): refused, nothing written
+    const n2b = c.F.st.writes.length;
+    const ldoc = JSON.parse(JSON.stringify(sdoc)); ldoc.audio.durationSec = 140;
+    await importSheet(c, jsonOf(importFile(BID, ldoc)), null, null);
+    ok(c.F.st.writes.length === n2b && /Nothing was imported: the audio in the database \(.+\) is 2:06 long, the song file says 2:20\./.test(c.bblock._html.replace(/&#39;|&quot;/g, "'")),
+      `import of the song file alone, its audio 140 s against the stored 125.5 s: refused in one line, ${c.F.st.writes.length - n2b} writes`);
+    // two lengths that read the same as m:ss (2:06) though 0.6 s apart: each with its tenths (2026-12-13 review R4-8); apart, m:ss alone
+    const unq = () => c.bblock._html.replace(/&#39;|&quot;/g, "'");
+    ldoc.audio.durationSec = 126.1;
+    const n2d = c.F.st.writes.length;
+    await importSheet(c, jsonOf(importFile(BID, ldoc)), null, null);
+    ok(c.F.st.writes.length === n2d && /Nothing was imported: the audio in the database \(.+\) is 2:06 \(125\.5 s\) long, the song file says 2:06 \(126\.1 s\)\./.test(unq()),
+      `import of the song file alone, its audio 126.1 s against the stored 125.5 s (both 2:06): refused, the two lengths told apart (${c.F.st.writes.length - n2d} writes)`);
+    await importSheet(c, jsonOf(importFile(BID, sdoc)), fileOf(SONG, 126.1), null);
+    ok(c.F.st.writes.length === n2d && /Nothing was imported: this browser reads the \.mp3 as 2:06 \(126\.1 s\), the song file says 2:06 \(125\.5 s\)\./.test(unq()),
+      `an .mp3 read as 126.1 s for a song file of 125.5 s (both 2:06): refused, the two lengths told apart (${c.F.st.writes.length - n2d} writes)`);
+    await importSheet(c, jsonOf(importFile(BID, sdoc)), fileOf(SONG, 140), null);
+    ok(c.F.st.writes.length === n2d && /Nothing was imported: this browser reads the \.mp3 as 2:20, the song file says 2:06\./.test(unq()),
+      `an .mp3 read as 140 s for a song file of 125.5 s: refused with m:ss alone (${c.F.st.writes.length - n2d} writes)`);
+    ldoc.audio.durationSec = 125.9;
+    const n2c = c.F.st.writes.length;
+    await importSheet(c, jsonOf(importFile(BID, ldoc)), null, null);
+    ok(c.F.st.writes.length > n2c && /Imported/.test(c.bblock._html), `the same within 0.5 s (125.9 against 125.5): imported (${c.F.st.writes.length - n2c} writes)`);
     // A LYRICS SHEET ON THE LIST (2026-12-07, ca-77): Song files uploads a .pdf the list names, length 1, never read as audio
     const LPDF = (() => { const x = PDFB.slice(); x[50] ^= 7; return x; })();
     c.run(`SONG_FILES['list-sheet'] = { file: 'list-sheet.pdf', bytes: ${LPDF.length}, sha256: '${sha(LPDF)}', durationSec: 1 };`);
@@ -1329,6 +1352,7 @@ if(BREAKS){
     ['Import without the SHA-256 check', "if(sha !== a.sha256){ teacherBsEnd(", "if(false){ teacherBsEnd("],
     ['Import without the size check', "if(mp3File && mp3File.size !== a.bytes){", "if(false){"],
     ['Import without the length check', "if(dur == null || Math.abs(dur - a.durationSec) > 0.5){", "if(dur == null){"],
+    ['Import with no .mp3 skips the stored length check', "}else if(!buf && typeof h.durationSec === 'number' && Math.abs(h.durationSec - a.durationSec) > 0.5){", "}else if(false){"],
     ['an audio id on SONG_FILES imported', "if(typeof SONG_FILES !== 'undefined' && Object.prototype.hasOwnProperty.call(SONG_FILES, a.id)){ teacherBsRefuse(", "if(false){ teacherBsRefuse("],
     ['another song\'s audio id taken', "if(oid !== id && o.doc && o.doc.audio && o.doc.audio.id === a.id && o.doc.audio.sha256 !== a.sha256){ teacherBsRefuse(", "if(false){ teacherBsRefuse("],
     ['the list written before the song', "    step = 'song';", "    step = 'song'; await db.collection('builtSongsMeta').doc('list').set({ songs: { [id]: 1 }, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });"],

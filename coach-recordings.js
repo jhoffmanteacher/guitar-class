@@ -20,7 +20,9 @@
      · and this student, on this device, has answered "Yes, save it" to the
        one-time question (localStorage, keyed by uid so the next student on
        a shared Chromebook is asked for themselves — "No thanks" is never
-       asked again).
+       asked again; with the storage full, the answer is kept for the
+       page's life instead: micRecAnswerMem, where a "no" from any place
+       wins, and its one known limit).
    Then a Listening Coach take, a strum-pattern check round (saved under the
    Coach's id, marked game 'strumcheck'), a Note Runner round (not a Finger Gym
    round, which shares Note Runner's engine), a Power Chord Switch game
@@ -41,10 +43,50 @@ const MICREC_CHUNK = 600000;          // bytes per chunks/{i} doc (Firestore's c
 const MICREC_ASK_KEY = 'micRecConsent';
 let micRec = null;                    // the capture in progress, or a stopped one awaiting save
 
+/* An answer this page could not write to localStorage (storage full: getItem works, setItem throws), by key: kept for
+   the page's life so the question does not come back on every Start (Dec 7 review item 5). Not kept past a reload.
+   A "no" wins wherever it is (2026-12-13 review R4-1, R4-2): kept here (a "Stop recording" that could not be written
+   still stops over an older stored yes), in storage (a "No thanks" or a Stop another tab wrote later stops a yes kept
+   here), or sent by another tab of this browser that could not write it (BroadcastChannel 'micRecAnswer', heard from
+   this page's first read of the answer or its first kept answer: micRecHearNo). A "no" that does not fit first
+   removes the stored answer (which frees the room it needs) and is written again, so a tab that has not read its
+   answer yet reads the "no" too; only if that also fails is it kept here and sent. A "yes" is never sent: a tab
+   records only on its own "yes" or a stored one. A capture already running is not stopped by another tab's "no"
+   (with working storage it is not either); that tab's next Start reads it.
+   KNOWN LIMIT: a teacher's Delete applied by another page of this student (progressClearDevice in app/save.js)
+   removes only a stored answer, so a "yes" kept here still records in this page until it is reloaded, even after
+   storage frees (a kept "yes" is never written later: writing it would undo the Delete). */
+const micRecAnswerMem = {};
+let micRecAnswerChan = null;
 function micRecAskKey(){ return MICREC_ASK_KEY + ':' + (currentUser ? currentUser.uid : ''); }
+function micRecHearNo(){
+  if (micRecAnswerChan || typeof BroadcastChannel !== 'function') return micRecAnswerChan;
+  try {
+    micRecAnswerChan = new BroadcastChannel('micRecAnswer');
+    micRecAnswerChan.onmessage = e => {
+      const d = e && e.data;
+      if (d && d.answer === 'no' && typeof d.k === 'string' && d.k.indexOf(MICREC_ASK_KEY + ':') === 0) micRecAnswerMem[d.k] = 'no';
+    };
+  } catch(e){ micRecAnswerChan = null; }
+  return micRecAnswerChan;
+}
 function micRecAnswer(){
-  try { return localStorage.getItem(micRecAskKey()) || ''; }
-  catch(e){ return 'no'; }            // can't remember an answer: never ask, never record
+  micRecHearNo();
+  const k = micRecAskKey(), kept = micRecAnswerMem[k] || '';
+  let stored;
+  try { stored = localStorage.getItem(k) || ''; }
+  catch(e){ stored = 'no'; }          // can't remember an answer: never ask, never record
+  return kept === 'no' || stored === 'no' ? 'no' : (kept || stored);
+}
+function micRecRemember(answer){
+  const k = micRecAskKey();
+  try { localStorage.setItem(k, answer); delete micRecAnswerMem[k]; return; } catch(e){ /* storage full: below */ }
+  if (answer === 'no'){
+    try { localStorage.removeItem(k); localStorage.setItem(k, 'no'); delete micRecAnswerMem[k]; return; } catch(e){ /* kept and sent below */ }
+  }
+  micRecAnswerMem[k] = answer;
+  const ch = micRecHearNo();
+  if (ch && answer === 'no'){ try { ch.postMessage({ k, answer }); } catch(e){ /* the other tabs read it at their reload */ } }
 }
 function micRecOpen(){
   return typeof micSampling !== 'undefined' && micSampling && micSampling.on === true &&
@@ -113,7 +155,7 @@ function micRecAskHtml(game){
 /* The answer is remembered, then the take the student pressed Start for
    goes ahead (still inside their click, so the mic prompt can open). */
 function micRecConsent(yes, game){
-  try { localStorage.setItem(micRecAskKey(), yes ? 'yes' : 'no'); } catch(e){}
+  micRecRemember(yes ? 'yes' : 'no');
   micRecFootSync();
   if (game === 'nr') nrStart(); else if (game === 'pw') ccStart(!!(cc && cc.pendingAgain)); else if (game === 'sc') scStart();
   else if (game === 'fret') fretStart(); else if (game === 'rnw') rnStart(); else if (game === 'psg') psgStart(); else coachStartCheck();
@@ -124,7 +166,7 @@ function micRecBadgeHtml(){
 /* A "yes" can be taken back: this take is dropped unsaved and none after it
    is recorded (the answer becomes "no", which is never asked again). */
 function micRecRevoke(){
-  try { localStorage.setItem(micRecAskKey(), 'no'); } catch(e){}
+  micRecRemember('no');
   micRecAbort();
   micRecFootSync();
 }
@@ -289,7 +331,7 @@ function micRecNoteEnd(st, how){
     fields: Object.assign(fields, { game: rec.mode, ended: how, eventTimes: 'page (performance.now() when the game read the frame; no mic delay taken off)',
       /* the listeners' numbers the take was heard with (coach-core.js), so a replay can tell a take made under another rule */
       listener: { pitchGate: COACH_PITCH_GATE, onsetRatio: CHK_ONSET_RATIO, hfRatio: CHK_HF_RATIO, refractMs: COACH_ONSET_REFRACT,
-        attackSkipMs: COACH_ATTACK_SKIP, standout: COACH_STANDOUT, standoutTarget: COACH_STANDOUT_TARGET } }),
+        attackSkipMs: COACH_ATTACK_SKIP, standout: COACH_STANDOUT, standoutTarget: COACH_STANDOUT_TARGET, ownMs: COACH_OWN_MS, ownFloor: COACH_OWN_FLOOR } }),
     expected: ev.filter(e => e.kind === 'prompt').map(e => Object.assign({ i: i++ }, e)),
     events: ev.filter(e => e.kind !== 'prompt')
   });

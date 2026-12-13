@@ -97,7 +97,7 @@ h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUIn
 fs.writeFileSync(out + '.wav', Buffer.concat([h, Buffer.from(pcm.buffer)]));
 fs.writeFileSync(out + '.json', JSON.stringify(Object.assign(fields, {
   game, ended: game === 'psg' ? 'end' : 'cap', eventTimes: 'page (performance.now() when the game read the frame; no mic delay taken off)',
-  listener: { pitchGate: 0.004, onsetRatio: 1.4, hfRatio: 1.7, refractMs: 140, attackSkipMs: 70, standout: 3, standoutTarget: 2 },
+  listener: { pitchGate: 0.004, onsetRatio: 1.4, hfRatio: 1.7, refractMs: 140, attackSkipMs: 70, standout: 3, standoutTarget: 2, ownMs: 1500, ownFloor: 0.7 },
   expected, events, uid: 'fake', period: '3', mode: game, micLatencyMs: 50, sampleRate: R, srcSampleRate: 48000, durationSec: DUR,
   micLabel: 'Internal Microphone (Built-in)', userAgent: 'Mozilla/5.0 (X11; CrOS x86_64 16093.68.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36',
   frameMeanMs: 33.4, frameMaxMs: 90, lang: 'en', recClock: 2, recClockShiftMs: 88.1, chunks: 1, savedAt: '2026-12-07T17:00:00.000Z'

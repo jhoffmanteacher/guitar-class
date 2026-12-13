@@ -20,7 +20,7 @@
      - builtSongCheck(id, doc) passes; its audio id is not on SONG_FILES (the tracked list wins); no other built
        song uses that audio id with other bytes; the list has room (at most 200 songs, the rules' cap);
      - the .mp3's size and SHA-256 are the file's `audio` entry, and its length (as this browser reads it) is
-       within 0.5 s of audio.durationSec (when one is picked).
+       within 0.5 s of audio.durationSec (when one is picked; with none, the stored audio's length must be, 2026-12-13).
    Then, in this order:
      1. the audio goes into songFiles/{audio.id} through the Song files writer (teacherSfPutFile in
         teacher-songfiles.js: head 'uploading', the pieces, stale pieces removed, head 'ready'), skipped when the
@@ -137,7 +137,7 @@ function teacherBsVerdict(id, s){
 function teacherBsRowHtml(id){
   const s = teacherBsSongs.get(id), d = s.doc || {}, v = teacherBsVerdict(id, s);
   return `<tr><td>${escHtml(String(d.title == null ? '—' : d.title))}</td><td>${escHtml(String(d.artist || ''))}</td>`
-    + `<td>${teacherQsNoRec(d) ? '<span title="A quick song with no recording">—</span>' : escHtml(teacherSfLen(d.audio && d.audio.durationSec))}</td><td>${d.song && d.song.sheet ? '<span title="Has a lyrics sheet: its card has a Chords / Lyrics switch">✓</span>' : '—'}</td><td>${escHtml(teacherBsVerText(s.ver))}</td><td>${escHtml(id)}</td>`
+    + `<td>${teacherQsNoRec(d) ? '<span title="A chord sheet with no recording">—</span>' : escHtml(teacherSfLen(d.audio && d.audio.durationSec))}</td><td>${d.song && d.song.sheet ? '<span title="Has a lyrics sheet: its card has a Chords / Lyrics switch">✓</span>' : '—'}</td><td>${escHtml(teacherBsVerText(s.ver))}</td><td>${escHtml(id)}</td>`
     + `<td>${v.ok ? '✓ ' : '✗ '}${escHtml(v.text)}</td>`
     + `<td><button type="button" class="tg-seg-btn t-act-danger" data-tbs-act="delete" data-tbs-id="${escAttr(id)}"${teacherBsBusy ? ' disabled' : ''} aria-label="Delete ${escAttr(String(d.title == null ? id : d.title))}">Delete…</button></td></tr>`;
 }
@@ -307,6 +307,12 @@ function teacherBsEnd(note){
     if(typeof teacherSfLoad === 'function' && !teacherSfBusy) teacherSfLoad();   // Song files shows the audio it may have stored
   }
 }
+/* Two lengths a refusal compares, as m:ss; with the tenths too when the two read the same (stored 124.6 s and 125.2 s
+   are both 2:05, refused at 0.5 s apart: 2026-12-13 review R4-8). */
+function teacherBsTwoLens(a, b){
+  const x = teacherSfLen(a), y = teacherSfLen(b);
+  return x === y && x !== '—' ? [`${x} (${Number(a).toFixed(1)} s)`, `${y} (${Number(b).toFixed(1)} s)`] : [x, y];
+}
 /* A file refused before anything is written: one line, nothing else. */
 function teacherBsRefuse(line){ teacherBsNote = 'Nothing was imported: ' + line; teacherBsPaint(); }
 
@@ -325,7 +331,7 @@ async function teacherBsImport(jsonFile, mp3File, pdfFile){
   if(extra.length){ teacherBsRefuse(`the song file has field(s) a song does not take: ${extra.slice(0, 4).join(', ')}.`); return; }
   const id = f.id, doc = { v: f.v, title: f.title, artist: f.artist, audio: f.audio, song: f.song };
   /* A quick song (song.kind 'sheet', app/quicksongs.js) is not imported here: it will be made on its own page. */
-  if(teacherQsDoc(doc)){ teacherBsRefuse('this is a quick song (a chord sheet as text). Import takes Play Along songs only.'); return; }
+  if(teacherQsDoc(doc)){ teacherBsRefuse('this is a chord sheet (typed as text). Import takes Play Along songs only.'); return; }
   const why = builtSongCheck(id, doc);
   if(why.length){ teacherBsRefuse(why[0] + (why.length > 1 ? ` (and ${why.length - 1} more)` : '') + '.'); return; }
   const a = doc.audio;
@@ -360,7 +366,8 @@ async function teacherBsImport(jsonFile, mp3File, pdfFile){
       const sha = sfHex(await crypto.subtle.digest('SHA-256', buf));
       if(sha !== a.sha256){ teacherBsEnd(`Nothing was imported: the .mp3's SHA-256 (${sha.slice(0, 12)}…) is not the song file's. Is it the .mp3 that came with it?`); return; }
       const dur = await teacherSfDuration(mp3File);
-      if(dur == null || Math.abs(dur - a.durationSec) > 0.5){ teacherBsEnd(`Nothing was imported: this browser reads the .mp3 as ${dur == null ? 'no length at all' : teacherSfLen(dur)}, the song file says ${teacherSfLen(a.durationSec)}.`); return; }
+      const lens = teacherBsTwoLens(dur, a.durationSec);
+      if(dur == null || Math.abs(dur - a.durationSec) > 0.5){ teacherBsEnd(`Nothing was imported: this browser reads the .mp3 as ${dur == null ? 'no length at all' : lens[0]}, the song file says ${lens[1]}.`); return; }
     }
     const entry = { file: a.id + '.mp3', bytes: a.bytes, sha256: a.sha256 };
     const sentry = sh ? { file: sh.id + '.pdf', bytes: sh.bytes, sha256: sh.sha256 } : null;
@@ -383,6 +390,10 @@ async function teacherBsImport(jsonFile, mp3File, pdfFile){
     if(!teacherSfHeadMatches(h, entry)){
       if(!buf){ teacherBsEnd(`Nothing was imported: the song's audio (${a.id}) is not in the database. Add its .mp3 too.`); return; }
       await teacherSfPutFile(a.id, entry, buf, Math.round(a.durationSec * 100) / 100, w);
+    }else if(!buf && typeof h.durationSec === 'number' && Math.abs(h.durationSec - a.durationSec) > 0.5){
+      /* No .mp3 to read, so the stored audio's length stands in for the browser's reading (the same 0.5 s as above). */
+      const lens = teacherBsTwoLens(h.durationSec, a.durationSec);
+      teacherBsEnd(`Nothing was imported: the audio in the database (${a.id}) is ${lens[0]} long, the song file says ${lens[1]}. Is it the song file that goes with that audio?`); return;
     }
     if(sh && !sheetStored){ step = 'sheet'; await teacherSfPutFile(sh.id, sentry, pbuf, 1, w); }
     step = 'song';

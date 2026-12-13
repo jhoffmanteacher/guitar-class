@@ -1,7 +1,8 @@
 /* ══════════════════════════════════════════════════════════════════════
    fingerview-core.js — Finger View: the pure engine. NO DOM, NO clock, NO
-   audio, NO site global, NO prose. Hidden (fingerview-site-adapter.js opens
-   it from ?fv=<card id>; nothing links to it).
+   audio, NO site global, NO prose. Loaded on demand by
+   fingerview-site-adapter.js (a practice card's "Fretboard Animation" button,
+   or ?fv=<card id>).
 
    Loads two ways, like trainer-core.js: as a classic <script> (one global,
    FV_CORE) and from Node (require) so tools/fingerview-proof.mjs runs the
@@ -21,9 +22,11 @@
 
    ── Chords (Part 2) ──
    One event per chord START inside a section pass: neighbours with the same
-   name are one chord. A start that only carries the same chord on (across a
-   pass or section line, no rest between) is marked `carry`: it is not a
-   change, so it gets no rings, no new stack in the lane and no step. Its
+   name AND the same frets are one chord (a Lead part plays one name in a new
+   voicing next to the old one: that is a new start). A start that only
+   carries the same chord on (same name and frets, across a pass or section
+   line, no rest between) is marked `carry`: it is not a change, so it gets
+   no rings, no new stack in the lane and no step. Its
    places are the card's own frets (a card's `frets` lists only the strings it
    plays); its fingers come from the chord library (passed in, never typed
    here) and only when the card's shape is EXACTLY the library's shape.
@@ -64,6 +67,12 @@
   var EPS = 1e-9;
 
   function samePlace(a, b) { return !!a && !!b && a.s === b.s && a.f === b.f; }
+  /* Two chords' places (low E first, as chordShape() lists them) are the same frets. */
+  function sameShape(a, b) {
+    if (!a || !b || a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (!samePlace(a[i], b[i])) return false;
+    return true;
+  }
   /* The chord library's fingers for a card shape, or null when the shapes
      differ in any string. lib is CHORD_DIAGRAMS: { name: { chord: [[string
      number 6..1 (6 = low E), fret or 'x', finger]] } }. */
@@ -127,7 +136,7 @@
       var notes = S.notes || [];
       for (var rep = 0; rep < S.reps; rep++) {
         var passAt = (S.fromBar - L.firstBar) + rep * S.bars;
-        var inPass = null;       // the chord event this pass is holding (same-name neighbours fold into it)
+        var inPass = null;       // the chord event this pass is holding (same name and frets fold into it)
         for (var ni = 0; ni < notes.length; ni++) {
           var n = notes[ni];
           var b0 = ni ? S.beatEnds[ni - 1] : 0, b1 = S.beatEnds[ni];
@@ -136,8 +145,8 @@
           else if (n && Array.isArray(n.frets)) {
             hasChords = true;
             var name = String(n.note || '');
-            if (inPass && inPass.name === name) { inPass.len = ev.at + ev.len - inPass.at; continue; }
             var sh = chordShape(n, lib);
+            if (inPass && inPass.name === name && sh && sameShape(inPass.places, sh.places)) { inPass.len = ev.at + ev.len - inPass.at; continue; }
             if (!sh) { bad++; inPass = null; prevSounding = null; continue; }
             ev.kind = 'chord';
             ev.name = name;
@@ -146,6 +155,7 @@
             ev.fingers = sh.fingers;
             ev.midi = (Array.isArray(n.midi) ? n.midi : []).map(Number);
             ev.carry = !!(prevSounding && prevSounding.kind === 'chord' && prevSounding.name === name
+                          && sameShape(prevSounding.places, sh.places)
                           && Math.abs(prevSounding.at + prevSounding.len - ev.at) < 1e-6);
             sh.places.forEach(function (p) { if (p.f > maxFret) maxFret = p.f; });
             inPass = ev;

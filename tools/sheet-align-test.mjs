@@ -18,6 +18,11 @@
      R4      "(Repeat to end)" after the last chord line plays that line again for every change left, ending mid-line
              too; planted: no repeat line (runs out), a repeat line with a chord line after it (not final: runs out),
              a change in a later round that is not the line's (a mismatch)
+     unlit   (2026-12-13 review, Ella ca-39) a chord held as ONE note under two names: ok, and the second name is
+             listed in unlit (the dot moves only at a note's start); the same chord as two notes: none unlit; the
+             chord boxes' labels and a line played round again are never counted; the sheet's last name and two laps
+             written out, exact lists (review 2026-12-13 R3-2). Every coded sheet: 0 unlit (with names = changes and
+             tok identical this always holds: a self-test of pcSheetAlign's count, not a guard on the data)
      ends    a sheet with names after the card's last change: a mismatch; the table: one row per lap, ok before the
              first mismatch, false on it, null after
      pdf     (default; --no-cards skips) a made-up one-column sheet written here as a real pdf (Courier): the app's own
@@ -100,6 +105,7 @@ function suite(api, quiet){
     ok('exact: the same start as pcSheetMap', J(r.start) === J(m.start), J(r.start) + ' vs ' + J(m.start));
     ok('exact: the table has one row per lap (3), all ok', r.table.length === 3 && r.table.every(x => x.ok === true), J(r.table));
     ok('exact: the rest bar keeps the dot on the chord before it', tokAt(r, 1, 0, 2) === tokAt(r, 1, 0, 1));
+    ok('exact: every name lit (unlit [])', J(r.unlit) === '[]', J(r.unlit));
   }
 
   say('== R1: names folded to what a card can name');
@@ -122,6 +128,7 @@ function suite(api, quiet){
     ok('R2: 7 labels skipped, the song follows', r.ok && r.skipped === 7, r.why + ' skipped ' + r.skipped);
     ok('R2: the dot starts on the first name under [Intro] (index 7)', tokAt(r, 0, 0, 0) === 7, String(tokAt(r, 0, 0, 0)));
     ok('R2: a skipped label starts nothing (no start)', r.start.slice(0, 7).every(x => !x) && !!r.start[7]);
+    ok('R2: the skipped labels are not counted as names never lit', J(r.unlit) === '[]', J(r.unlit));
     const f1 = A(L, ['D E7 G A A7 Em Bm', 'D E7', 'G A']);
     ok('R2 planted: the same labels with no header are read as the song: a mismatch', !f1.ok && f1.skipped === 0, f1.why);
     const f2 = A(L, ['[Intro]', 'D E7', 'Bm', '[Verse]', 'G A']);
@@ -164,6 +171,28 @@ function suite(api, quiet){
     const L5 = layout([['Riff', ['D5', 'G5'], 2]], 4, { again: ['Riff'] });
     const r5 = A(L5, ['[Riff]', 'D5 G5', 'D5 G5']), m5 = api.pcSheetMap(L5);
     ok('R3: a section named again every lap (pcSheetMap\'s nameAgain) maps as pcSheetMap does', r5.ok && J(r5.tok) === J(m5.tok), r5.why + J(r5.tok) + J(m5.tok));
+  }
+
+  say('== unlit: a name the dot never reaches');
+  /* 2026-12-13 review (Ella ca-39): a 6/8 song counted in 2, one lap = Em held 4 bars as ONE note, Am 3 bars, D 1 bar,
+     the sheet naming Em on two lines. The dot moves only at a note's start, so the second Em never lights; ok stays
+     true (the dot is drawn) and unlit names it. Written as two 4-beat Em notes, every name lights. */
+  { const held = (notes, reps = 1) => { let acc = 0; return { tr: { beatsPerBar: 2 }, firstBar: 1, totalBars: 8 * reps,
+      sections: [{ s: { label: 'Verse' }, notes, fromBar: 1, bars: 8, reps, beatEnds: notes.map(n => (acc += n.beats)) }] }; };
+    const sh = ['[Verse]', 'Em', 'Em', 'Am', 'D'];
+    const r1 = A(held([{ note: 'Em', beats: 8 }, { note: 'Am', beats: 6 }, { note: 'D', beats: 2 }]), sh);
+    ok('unlit: Em:8 named on two lines: ok, and the second Em is never lit (unlit [1])', r1.ok && J(r1.unlit) === '[1]', r1.why + ' unlit ' + J(r1.unlit));
+    const r2 = A(held([{ note: 'Em', beats: 4 }, { note: 'Em', beats: 4 }, { note: 'Am', beats: 6 }, { note: 'D', beats: 2 }]), sh);
+    ok('unlit: the same Em written Em:4 Em:4: every name lit, the dot on line 2 from bar 3', r2.ok && J(r2.unlit) === '[]' && tokAt(r2, 0, 0, 1) === 1, r2.why + ' unlit ' + J(r2.unlit));
+    const r3 = A(layout([['Verse', ['G', 'A']], ['Outro', ['D', 'E', 'G', 'A'], 3]]), ['[Verse]', 'G A', '[Outro]', 'D E7 G A', '(Repeat to end)']);
+    ok('unlit: a line played round again ("(Repeat to end)") leaves no name unlit', r3.ok && J(r3.unlit) === '[]', J(r3.unlit));
+    /* Review 2026-12-13 R3-2: the sheet's LAST name never lit (D held 2 bars, named twice), and two laps written out
+       (every unlit name counted, not only the first). Exact lists, so a count that skips the last name or stops at
+       one is red. */
+    const r4 = A(held([{ note: 'Em', beats: 8 }, { note: 'Am', beats: 4 }, { note: 'D', beats: 4 }]), ['[Verse]', 'Em', 'Am', 'D', 'D']);
+    ok('unlit: D:4 named on the last two lines: ok, and the sheet\'s last name is never lit (unlit [3])', r4.ok && J(r4.unlit) === '[3]', r4.why + ' unlit ' + J(r4.unlit));
+    const r5 = A(held([{ note: 'Em', beats: 8 }, { note: 'Am', beats: 8 }], 2), ['[Verse]', 'Em', 'Em', 'Am', 'Em', 'Em', 'Am']);
+    ok('unlit: two laps written out, Em:8 named twice in each: ok, and both second Ems never lit (unlit [1,4])', r5.ok && J(r5.unlit) === '[1,4]', r5.why + ' unlit ' + J(r5.unlit));
   }
 
   say('== R4: "(Repeat to end)"');
@@ -219,6 +248,10 @@ const BREAKS = [
   ['R4: a repeat line anywhere counts', "m.kind === 'repeat' && m.at === toks.length", "m.kind === 'repeat'"],
   ['R4: the whole sheet goes round again, not the last line', "seq.filter(i => toks[i].line === last)", "seq.slice()"],
   ['ends: names left over pass', "  if(!why && p < real){", "  if(false){"],
+  ['unlit: not counted', "  for(let i = skip; i < toks.length; i++) if(!lit.has(i)) unlit.push(i);", ''],
+  ['unlit: the sheet\'s last name never counted (review 2026-12-13 R3-2)', "  for(let i = skip; i < toks.length; i++) if(!lit.has(i))", "  for(let i = skip; i < toks.length - 1; i++) if(!lit.has(i))"],
+  ['unlit: only the first unlit name counted (review 2026-12-13 R3-2)', "if(!lit.has(i)) unlit.push(i);", "if(!lit.has(i) && !unlit.length) unlit.push(i);"],
+  ['unlit: the chord boxes\' labels above the first header counted too', "  for(let i = skip; i < toks.length; i++) if(!lit.has(i))", "  for(let i = 0; i < toks.length; i++) if(!lit.has(i))"],
   ['ends: the table marks the rows after a mismatch as failed', "mine.length && mine[0] > bad ? null : false", "false"],
 ];
 
@@ -295,10 +328,10 @@ async function cardsCheck(){
         const model = await pcSheetModel(a.card.sheet, a.card.sheetColumns);
         const al = pcSheetAlign(L, model), m = pcSheetMap(L);
         return { names: model.toks.length, marks: (model.marks || []).map(x => x.kind + '@' + x.at).join(' '), ok: al.ok, why: al.why, skipped: al.skipped, folded: al.folded, cycled: al.cycled,
-          sameTok: JSON.stringify(al.tok) === JSON.stringify(m.tok), sameStart: JSON.stringify(al.start) === JSON.stringify(m.start), count: m.count };
+          sameTok: JSON.stringify(al.tok) === JSON.stringify(m.tok), sameStart: JSON.stringify(al.start) === JSON.stringify(m.start), count: m.count, unlit: al.unlit.length };
       })()`);
-      const same = r.ok && r.sameTok && r.sameStart && r.names === r.count;
-      rows.push({ card: true, ok: same, line: `${id}: ${r.names} chord names, ${r.count} changes; loose read ${r.ok ? 'ok' : 'NOT ok: ' + r.why}; skipped ${r.skipped}, folded ${r.folded}, cycled ${r.cycled}; tok ${r.sameTok ? 'identical' : 'DIFFERENT'}, start ${r.sameStart ? 'identical' : 'DIFFERENT'}; marks: ${r.marks || 'none'}` });
+      const same = r.ok && r.sameTok && r.sameStart && r.names === r.count && r.unlit === 0;
+      rows.push({ card: true, ok: same, line: `${id}: ${r.names} chord names, ${r.count} changes, ${r.unlit} never lit; loose read ${r.ok ? 'ok' : 'NOT ok: ' + r.why}; skipped ${r.skipped}, folded ${r.folded}, cycled ${r.cycled}; tok ${r.sameTok ? 'identical' : 'DIFFERENT'}, start ${r.sameStart ? 'identical' : 'DIFFERENT'}; marks: ${r.marks || 'none'}` });
     } catch (e) { rows.push({ card: true, ok: false, line: `${id}: threw ${String(e && e.message || e).slice(0, 200)}` }); }
     /* Its sheet in full chords (card.sheet_full, the Full chords switch on a power-chord card, 2026-12-11): read the
        same way, against the card in Full. Every name is EXACTLY the chord the card plays at that change (not only the
@@ -314,12 +347,12 @@ async function cardsCheck(){
           const model = await pcSheetModel(v.card.sheet, v.card.sheetColumns);
           const al = pcSheetAlign(L, model), m = pcSheetMap(L);
           const off = model.toks.map((T, i) => m.start[i] && T.name === m.start[i].name ? null : i + 1 + ': sheet ' + T.name + ', card ' + (m.start[i] && m.start[i].name)).filter(Boolean);
-          return { sheet: v.card.sheet, names: model.toks.length, count: m.count, want: v.card.sheetChords, off, ok: al.ok, why: al.why, sameTok: JSON.stringify(al.tok) === JSON.stringify(m.tok), sameStart: JSON.stringify(al.start) === JSON.stringify(m.start) };
+          return { sheet: v.card.sheet, names: model.toks.length, count: m.count, want: v.card.sheetChords, off, ok: al.ok, why: al.why, unlit: al.unlit.length, sameTok: JSON.stringify(al.tok) === JSON.stringify(m.tok), sameStart: JSON.stringify(al.start) === JSON.stringify(m.start) };
         } finally { delete caChordModes[a.id]; }
       })()`);
       if (f) {
-        const same = f.names === f.count && f.count === f.want && !f.off.length && f.ok && f.sameTok && f.sameStart;
-        rows.push({ card: true, ok: same, line: `${id} in full chords (${f.sheet}): ${f.names} chord names, ${f.count} changes, sheetChords ${f.want}; ${f.off.length ? f.off.length + ' names differ from the card (' + f.off.slice(0, 3).join('; ') + ')' : 'every name the chord the card plays'}; loose read ${f.ok ? 'ok' : 'NOT ok: ' + f.why}; tok ${f.sameTok ? 'identical' : 'DIFFERENT'}, start ${f.sameStart ? 'identical' : 'DIFFERENT'}` });
+        const same = f.names === f.count && f.count === f.want && !f.off.length && f.ok && f.sameTok && f.sameStart && f.unlit === 0;
+        rows.push({ card: true, ok: same, line: `${id} in full chords (${f.sheet}): ${f.names} chord names, ${f.count} changes, ${f.unlit} never lit, sheetChords ${f.want}; ${f.off.length ? f.off.length + ' names differ from the card (' + f.off.slice(0, 3).join('; ') + ')' : 'every name the chord the card plays'}; loose read ${f.ok ? 'ok' : 'NOT ok: ' + f.why}; tok ${f.sameTok ? 'identical' : 'DIFFERENT'}, start ${f.sameStart ? 'identical' : 'DIFFERENT'}` });
       }
     } catch (e) { rows.push({ card: true, ok: false, line: `${id} in full chords: threw ${String(e && e.message || e).slice(0, 200)}` }); }
   }
