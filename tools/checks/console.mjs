@@ -163,7 +163,7 @@ function checkRosterSkipsTrainerStub() {
      two-letter songLang on every card with `library`; a Core row's Play Along (a card that is not a library card)
      counts nothing.
    Pinned: every library card (1 button each), 3 non-counted sign-ins, 8 doctored values. */
-const FAV_CASES = 29;   // 2026-12-13: the Songs page's favorites and progress (FAVORITES AND PROGRESS below); 28 after review R1, 29 with the class songs only
+const FAV_CASES = 30;   // 2026-12-13: the Songs page's favorites and progress (FAVORITES AND PROGRESS below); 28 after review R1, 30 after R2
 async function checkSongPopularity(ctx) {
   head('1ch. Song popularity: a Songs-page click counts once, for students only; the console reads it safely');
   let bad = 0;
@@ -558,7 +558,8 @@ async function checkSongPopularity(ctx) {
        the done ones; a row with none draws nothing (0, 1 and many, in English and Spanish);
      - review R1 (2026-12-13): a Hidden card is not counted; a teacher's rename keeps the star; the strip counts songs,
        not rows; My favorites in Spanish; a Find that matches nothing under My favorites; a failed sign-in read says
-       the stars have not loaded. */
+       the stars have not loaded; with stars on the page (review R2-3) My favorites shows them with the line that the
+       others have not loaded under them, and the strip says "1 favorite, others not loaded". */
   let favCases = 0, favM = '?';
   {
     let F = null;
@@ -732,7 +733,17 @@ async function checkSongPopularity(ctx) {
           out.notLoaded = { none: (/<p class="sh-lib-none">([^<]*)</.exec(songsLibraryHtml()) || [])[1] || null, strip: stripTxt().split('|').pop() };
           setLang('es');
           out.notLoadedEs = { none: (/<p class="sh-lib-none">([^<]*)</.exec(songsLibraryHtml()) || [])[1] || null, strip: stripTxt().split('|').pop() };
-          setLang('en'); progressLoadFailed = keep.plf; songsLibShow = 'all';
+          setLang('en');
+          /* Review R2-3: the same failed read with this session's stars on the page (one, then two). */
+          songsLibShow = 'fav'; songFavs = { 'la bamba': true };
+          const hNL = songsLibraryHtml(), noteOf = h => (/<\\/table><\\/div><p class="sh-lib-fav-note">([^<]*)</.exec(h) || [])[1] || null;
+          out.someNotLoaded = { rows: (hNL.match(ROW_RE) || []).length, note: noteOf(hNL), strip: stripTxt().split('|').pop() };
+          songFavs = { 'la bamba': true, 'luna': true }; out.someNotLoaded.strip2 = stripTxt().split('|').pop();
+          setLang('es'); songFavs = { 'la bamba': true };
+          out.someNotLoadedEs = { note: noteOf(songsLibraryHtml()), strip: stripTxt().split('|').pop() };
+          setLang('en'); progressLoadFailed = false;
+          out.someNotLoaded.after = { note: noteOf(songsLibraryHtml()), strip: stripTxt().split('|').pop() };
+          progressLoadFailed = keep.plf; songsLibShow = 'all';
         } finally {
           currentUser = keep.u; db = keep.d; if (keep.f === undefined) delete window.firebase; else window.firebase = keep.f; isGatePreviewer = keep.gp; auth = keep.a; swap45Done = keep.sw;
           classActivities = keep.ca; songFavs = keep.sf; songFavsMine = keep.sm; songFavsSaved = keep.ss; songsLibShow = keep.show; ensureDb = keep.ed; activityTitles = keep.at; hiddenActivityIds = keep.hid; songsFind = keep.find; progressLoadFailed = keep.plf; activityDates = keep.dates; songLibraryIds = keep.sl; setLang('en'); if (lentEmail) delete globalThis.TEACHER_EMAIL;
@@ -777,6 +788,10 @@ async function checkSongPopularity(ctx) {
       W('My favorites with a star and a Find that matches nothing: "No song matches"', F.favFind === 'No song matches. Try fewer letters, or press All songs.', F.favFind);
       W('a failed sign-in read: My favorites and the strip say the stars have not loaded (EN and ES)', F.notLoaded.none === 'Your favorites have not loaded. Check the internet connection.' && F.notLoaded.strip === 'Favorites not loaded'
         && F.notLoadedEs.none === 'Tus favoritas no se cargaron. Revisa la conexión a internet.' && F.notLoadedEs.strip === 'Favoritas sin cargar', [F.notLoaded, F.notLoadedEs]);
+      const NL = F.someNotLoaded, NLes = F.someNotLoadedEs;
+      W('a failed sign-in read with stars on the page: My favorites shows them with the line that the others have not loaded, the strip "1 favorite, others not loaded" (EN and ES); gone once the read is in (review R2-3)',
+        NL.rows === 1 && NL.note === 'Your other favorites have not loaded. Check the internet connection.' && NL.strip === '1 favorite, others not loaded' && NL.strip2 === '2 favorites, others not loaded'
+        && NLes.note === 'Tus otras favoritas no se cargaron. Revisa la conexión a internet.' && NLes.strip === '1 favorita, las demás sin cargar' && NL.after.note === null && NL.after.strip === '1 favorite', [NL, NLes]);
     }
   }
   if (bad === 0) ok(`${rows.lib.length} library cards as ${rows.songs} song rows (${rows.langs.es} Spanish, ${rows.langs.en} English), opening on Title, All and All genres; 6 sorts drawn in order; ${rows.rows.length} buttons clicked (one per library card, Core tile links included) \u2014 each writes one songOpens increment(1) merge to the student's own progress doc and opens its card; the teacher, the dev bypass and a signed-out visitor write nothing; ${core.clicks} Core Play Along clicks write nothing; the console keeps 4 of 8 doctored counts (3, "5"\u21925, 2.9\u21922, 1e9\u21921000); the console Songs view draws 3 exact count lines (an archived student left out), and its sort, Genre and Find a song hold ${songsSortN} cases (opens on Song title; 7 orders; one genre kept; the choice stored; the find ignores accents and capitals); Manage → Song files' sort holds ${sfSortN} start cases (opens on Artist; a stored sort kept); the card opens in 4 failure modes; favorites and progress hold ${favCases} of ${FAV_CASES} cases (a star is one merge-write of its English key, off is a delete, look-only and another student write nothing, a refused write is put back, My favorites keeps the starred rows, the strip counts the ${favM} class songs with Mark complete (not the 6 Core songs, not a library card), every row's X of Y cards read off its own markup, its cards with Mark complete only); the console keeps 2 of 12 doctored stars and 200 of 250, and counts Favorites per song (archived left out) with a Most favorited sort`);
