@@ -47,6 +47,10 @@
      offline-close    a tick made offline in a tab closed before the reconnect is lost (no offline persistence)
      toolarge a 1.1 MB answer: the whole save is refused, the page says so, nothing lands; once the answer is
              short again the next save lands the tick that waited
+     star    (2026-12-13, review R1-9) the Songs page's stars through the student's own taps (songsFavToggle): a key
+             with spaces lands as one map key, a second beside it, an un-star is a delete() nested in the merged set,
+             the tick saved before is kept, name and email ride along; a reload shows the stored star. Part A's
+             "F4 song keys" checks the same two writes on the SDK alone
    --plants: the same cases on in-memory copies of a site file with one fault planted (never the file itself); every
    plant must turn a case red that is green on the real code. --plant=<n>, --only=<a,b,...> (part A is "sdk").
 
@@ -59,7 +63,9 @@
    blocked; both kept by a worker thread, which prints where the tool was stuck), and a preflight stops it at once
    (exit 2) when the SDK cannot reach both emulators (--no-preflight skips it).
    Last run: 2026-11-26, a cloud session with the emulator jar fetched by hand (firebase-tools 15.36.0, Firestore
-   emulator 1.22.0): 45 passed, 0 failed, 7 of 7 breaks caught, 89 s. GitHub run 45885160639 (6 plants then): 45 passed, 6 of 6, 83 s. */
+   emulator 1.22.0): 45 passed, 0 failed, 7 of 7 breaks caught, 89 s. GitHub run 45885160639 (6 plants then): 45 passed, 6 of 6, 83 s.
+   2026-12-13 (the star case and its two plants, a cloud session, the jar fetched by hand): 49 passed, 0 failed, 9 of 9
+   breaks caught, 119 s. */
 import { readFileSync } from 'node:fs';
 import { emuArgs, loadSdk, emulator, makeWorld, makeDevice, makePage, rawClient, signInPage, waitScreen, until, sleep, waitSaved, closeAll, setOnline, wall, makeRunner, step, watchdog, preflight } from './emu-site.mjs';
 
@@ -157,6 +163,15 @@ async function suite(groups, plant, quiet, prefix){
       const f4c = await errSync(() => ref.set({ completed: { a: FV.delete() } }));
       d = await doc(S.c.uid);
       check('F4 delete() nested in update(), or in a set without merge, is refused and changes nothing', f4b !== 'ok' && f4c !== 'ok' && same(d, { completed: { a: true } }), `update ${f4b}, set ${f4c}, stored ${short(d)}`);
+    });
+    /* The Songs page's star (app/save.js songFavWrite, 2026-12-13; review R1-9): a song key has spaces, and a merged set
+       carries it as a map key (never a dotted path). */
+    await A_('F4 song keys', async (ref, FV) => {
+      await seed({ songFavs: { 'sweet child o mine': true, 'la bamba': true }, completed: { a: true } });
+      await step(ref.set({ songFavs: { 'la bamba': FV.delete() } }, { merge: true }), 'a merged set: delete() on a key with spaces');
+      await step(ref.set({ songFavs: { 'just like heaven': true } }, { merge: true }), 'a merged set: a key with spaces');
+      const d = await doc(S.c.uid);
+      check('F4 song keys: delete() nested in a merged set removes the key with spaces, a merged key with spaces is added, the rest kept', same(d, { songFavs: { 'sweet child o mine': true, 'just like heaven': true }, completed: { a: true } }), short(d));
     });
     await A_('F5', async (ref) => {
       await seed({ games: { dk: { x: 1 }, coach: { n: 1 } }, other: 1 });
@@ -415,6 +430,35 @@ async function suite(groups, plant, quiet, prefix){
     });
   }
 
+  if (B('star')){
+    say('== part B: the Songs page\'s stars');
+    /* review R1-9 (2026-12-13): the student's own star taps (songsFavToggle, app/explore.js -> songFavSet ->
+       songFavWrite, app/save.js) on the real SDK and rules: one merged set of one key (true, or a nested delete()) with
+       name and email; keys with spaces; the work saved before is kept; a reload shows the stars. */
+    await R.case('stars', async () => {
+      const who = acct(), dev = await makeDevice(world, 'STAR');
+      const first = await open(dev, who), s = first.s, uid = first.uid;
+      let p = first.p, q = null;
+      try {
+        check('stars: the app', s === 'app', `${s}${pageNote(p)}`);
+        p.run(`onCompleteChange(${JSON.stringify(K1)}, true)`); await saved(p);
+        const favsNow = async () => { const d = await doc(uid); return d && d.songFavs; };
+        p.run('songsFavToggle("sweet child o mine")');
+        const one = await until(async () => same(await favsNow(), { 'sweet child o mine': true }), 15000);
+        p.run('songsFavToggle("just like heaven")');
+        p.run('songsFavToggle("sweet child o mine")');
+        const two = await until(async () => same(await favsNow(), { 'just like heaven': true }), 15000);
+        const d = await doc(uid);
+        check('a star lands as one key with spaces; a second lands beside it; taking the first off removes it (delete() nested in the merged set); the tick saved before is kept, name and email ride along',
+          one && two && d && same(d.completed, { [K1]: true }) && d.email === who.email && d.name === who.name && same(state(p, 'songFavs'), { 'just like heaven': true }),
+          `first ${!!one}, then ${!!two}; stored ${short(d)}; page ${short(state(p, 'songFavs'))}`);
+        await shut(p); p = null;
+        ({ p: q } = await open(dev, who));
+        check('…a reload (a fresh SDK) shows the stored star', same(state(q, '{ f: songFavs, failed: progressLoadFailed }'), { f: { 'just like heaven': true }, failed: false }), short(state(q, '{ f: songFavs, failed: progressLoadFailed }')));
+      } finally { await shut(p, q); }
+    });
+  }
+
   if (B('offline')){
     say('== part B: the Wi-Fi drops and comes back');
     await R.case('offline, then online', async () => {
@@ -515,10 +559,12 @@ const PLANTS = [
   { name: 'the Module 4/5 move merges instead of replacing (old keys come back)', groups: ['swap45'], site: [{ file: 'app/save.js', from: "tx.update(ref, Object.assign(swap45Patch(d) || {}, { 'migrations.swap45': true }));", to: 'tx.set(ref, Object.assign(swap45Remap(d), { migrations: { swap45: true } }), { merge: true });' }] },
   { name: 'the student\'s page reads the Start over marker under the wrong name', groups: ['startover'], site: [{ file: 'app/save.js', from: 'over: num(((d && d.progressStartOver) || {})[uid])', to: 'over: num(((d && d.progressStartover) || {})[uid])' }] },
   { name: 'Sign out does not wait for the last save', groups: ['signout'], site: [{ file: 'app/boot.js', from: 'await withTimeout((async()=>{ if(_flushP) await _flushP; await flushSave(); })(), ms);', to: 'await withTimeout(Promise.resolve(), ms);' }] },
+  { name: 'the star write without {merge:true} (the doc replaced; a nested delete() refused)', groups: ['star'], site: [{ file: 'app/save.js', from: "  await db.collection('progress').doc(uid).set(data, { merge: true });\n  return true;", to: "  await db.collection('progress').doc(uid).set(data);\n  return true;" }] },
+  { name: 'the star write names its key as a dotted path (set() keeps the dot: a field "songFavs.<key>", not the map)', groups: ['star'], site: [{ file: 'app/save.js', from: "songFavs: { [key]: on ? true : firebase.firestore.FieldValue.delete() } };", to: "['songFavs.' + key]: on ? true : firebase.firestore.FieldValue.delete() };" }] },
   { name: 'showApp throws once the app is on screen (review plant P-F)', groups: ['new'], site: [{ file: 'app/boot.js', from: "  document.getElementById('app').style.display='block';\n  document.getElementById('fab-group')", to: "  document.getElementById('app').style.display='block';\n  throw new Error('planted: showApp');\n  document.getElementById('fab-group')" }] },
 ];
 
-const ALL = ['sdk', 'new', 'reload', 'device2', 'untick', 'check', 'swap45', 'race45', 'startover', 'signout', 'offline', 'offline-signout', 'offline-close', 'toolarge'];
+const ALL = ['sdk', 'new', 'reload', 'device2', 'untick', 'check', 'swap45', 'race45', 'startover', 'signout', 'star', 'offline', 'offline-signout', 'offline-close', 'toolarge'];
 const groups = ONLY.length ? ALL.filter(g => ONLY.includes(g)) : ALL;
 console.log(`== progress-emu-loop: ${A.rules.split('/').pop()} on the emulators (Firestore ${A.fsHost}, Auth ${A.authHost}), project ${A.project}; Firebase JS SDK ${sdk.version} (index.html loads ${sdk.siteVersion}); site ${A.site}; a case may take ${CASE_MS / 1000} s, the run ${DEADLINE} s`);
 const versionBad = sdk.version !== sdk.siteVersion ? 1 : 0;
