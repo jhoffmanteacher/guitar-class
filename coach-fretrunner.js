@@ -5,24 +5,29 @@
    the fretboard view instead of the fret number"). Built ON Note Runner,
    the way the Finger Gym is (coach-more.js): the game puts `fb: true` and
    its own level object (`lv`) on the shared `nr` state and renders into
-   the same #nr-body, so the count-in, the race lane, the mic grading
-   (onset + YIN, the mic offset) and the results maths are Note Runner's
-   own code. The hooks in coach-noterunner.js are nrGen()'s `lv.fb`
-   branch, nrRenderReady()'s and nrRenderPlay()'s redirects, the neck
-   frame and the lap line in nrLoop(), no recording in nrStart(), and the
-   early return in nrFinish().
+   the same #nr-body, so the count-in, the mic grading (onset + YIN, the
+   mic offset) and the results maths are Note Runner's own code. The hooks
+   in coach-noterunner.js are nrGen()'s `lv.fb` branch, nrRenderReady()'s
+   and nrRenderPlay()'s redirects, the neck frame and the lap line in
+   nrLoop(), no recording in nrStart(), and the early return in nrFinish().
 
-   The screen: Note Runner's scrolling track still carries the rhythm (each
-   note is a plain dot on its string's line, with no fret number and no
-   note name), and under it the neck (trainerFretboardSvg(), the same
-   drawing as the hidden Fretboard Animation view) shows WHERE, in the
-   Fretboard Animation's quiet style: the note to play now is one solid
-   purple dot (an open string carries a white O), the note after it a very
-   faded green dot (FV_NEXT_FADE's 22%), and nothing else (Jonathan,
-   2026-12-12: "there's a lot going on so it's confusing"). The purple dot
-   moves on to the next note FB_HOLD_BEATS after a note's beat (or halfway
-   to the next note, when that comes sooner), so it is on the note before
-   the note reaches the line.
+   The screen is the neck alone (Jonathan, 2026-12-13, on the first version,
+   which kept Note Runner's scrolling track over a smaller neck: "it's
+   confusing now. a fretboard only version would be good"). No track, no
+   race lane. The neck (trainerFretboardSvg(), the same drawing as the
+   hidden Fretboard Animation view) is drawn in the Fretboard Animation's
+   quiet style: the note to play now is one solid purple dot (an open string
+   carries a white O), the note after it a very faded green dot (FV_NEXT_FADE's
+   22%), and nothing else (Jonathan, 2026-12-12: "there's a lot going on so
+   it's confusing"). The time: the count-in, the four beat dots over the
+   neck, and the purple dot itself, which moves to its note FB_HOLD_BEATS
+   after the note before it (or halfway between them, when that comes
+   sooner), so it is there ahead of its beat, and grows for a moment ON its
+   beat (the Fretboard Animation's pulse, FV_PULSE_SEC; none with reduced
+   motion). The neck keeps the id nr-track, which nrLoop() looks for, and
+   holds Note Runner's count-in digit and combo pop. With no track, the
+   mixed-note levels are quarter notes only: a rhythm can't be read off a
+   dot.
 
    Levels (Jonathan, 2026-12-13: "use the songs we have on the site and
    notes from the Em and Am pentatonic scales to start with"): the Em
@@ -41,9 +46,9 @@ const FB_AM_PENTA = [[6,5],[6,8],[5,5],[5,7],[4,5],[4,7],[3,5],[3,7],[2,5],[2,8]
 const FB_RUN_BARS = 6;
 const FB_LEVELS = [
   { id: 'em-run', nameKey: 'games.fb.lv.emRun', metaKey: 'games.fb.meta.em', scale: FB_EM_PENTA, run: true, bpm: 66, bars: FB_RUN_BARS },
-  { id: 'em-mix', nameKey: 'games.fb.lv.emMix', metaKey: 'games.fb.meta.em', scale: FB_EM_PENTA, tiers: ['q', 'long'], bpm: 66, bars: 4 },
+  { id: 'em-mix', nameKey: 'games.fb.lv.emMix', metaKey: 'games.fb.meta.em', scale: FB_EM_PENTA, tiers: ['q'], bpm: 66, bars: 4 },
   { id: 'am-run', nameKey: 'games.fb.lv.amRun', metaKey: 'games.fb.meta.am', scale: FB_AM_PENTA, run: true, bpm: 66, bars: FB_RUN_BARS },
-  { id: 'am-mix', nameKey: 'games.fb.lv.amMix', metaKey: 'games.fb.meta.am', scale: FB_AM_PENTA, tiers: ['q', 'long'], bpm: 66, bars: 4 }
+  { id: 'am-mix', nameKey: 'games.fb.lv.amMix', metaKey: 'games.fb.meta.am', scale: FB_AM_PENTA, tiers: ['q'], bpm: 66, bars: 4 }
 ].concat(RN_SONGS.map(song => ({ id: 'song-' + song.id, song, bpm: song.bpm,
     bars: song.loopBeats * song.laps / 4 }))).map(l => ({ fb: true, ...l }));
 /* How long the purple dot stays on a note after its beat, in beats (or half
@@ -51,6 +56,8 @@ const FB_LEVELS = [
 const FB_HOLD_BEATS = 0.35;
 /* The next note's dot: the Fretboard Animation's FV_NEXT_FADE (disc, and its O). */
 const FB_NEXT_FADE = Object.freeze({ disc: 0.22, mark: 0.6 });
+/* On its beat the purple dot grows by `grow` and shrinks back over `ms`: the Fretboard Animation's pulse (0.35, 0.18 s). */
+const FB_PULSE = Object.freeze({ grow: 0.35, ms: 180 });
 
 function fbIsSong(lv){ return !!lv.song; }
 function fbName(lv){ return lv.song ? lv.song.title : t(lv.nameKey); }
@@ -100,7 +107,7 @@ function fbGen(lv){
 
 /* "Frets 0 to 3 · 23 notes · 66 BPM" */
 function fbMeta(lv){
-  const notes = lv.song ? lv.song.notes.length * lv.song.laps : lv.run ? lv.scale.length * 2 - 1 : 0;
+  const notes = lv.song ? lv.song.notes.length * lv.song.laps : lv.run ? lv.scale.length * 2 - 1 : lv.bars * 4;
   const parts = [lv.song ? t(lv.song.subKey) : t(lv.metaKey)];
   if (notes) parts.push(t('games.fb.meta.notes', {n: notes}));
   parts.push(lv.bpm + ' BPM');
@@ -159,22 +166,14 @@ function fbRenderReady(msg){
        <input type="range" id="nr-off" min="0" max="250" step="5" value="${nrOffset()}" oninput="nrSetOffset(this.value)">
        <span id="nr-off-lbl">${nrOffset()} ms</span></div>
      <div class="coach-tip rn-center">${t('games.nr.offsetTip')}</div>
-     <div class="coach-tip rn-center">${t('games.nr.clickNote')}</div>`;
+     <div class="coach-tip rn-center">${t('games.fb.clickNote')}</div>`;
 }
 
-/* ── The play screen: Note Runner's track with plain dots, and the neck ── */
+/* ── The play screen: the score, the beat dots and the neck ── */
 function fbRenderPlay(){
   const body = nrBody();
   if (!body || !nr) return;
   const s = nr;
-  const names = { 1: 'e', 2: 'B', 3: 'G', 4: 'D', 5: 'A', 6: 'E' };
-  const lanes = [1, 2, 3, 4, 5, 6].map(str => {
-    const toks = s.notes.map((n, i) => (n.rest || n.string !== str) ? ''
-      : `<span class="rn-token nr-token fb-token" id="nr-n-${i}">${n.dur > 1 ? '<span class="nr-tail"></span>' : ''}</span>`).join('');
-    return `<div class="rn-lane nr-lane fb-lane"><span class="rn-lane-name">${str} ${names[str]}</span>${toks}</div>`;
-  });
-  const rests = s.notes.map((n, i) => n.rest
-    ? `<span class="rn-token nr-token nr-rest" id="nr-n-${i}"><span class="rn-token-fret">&#x1D13D;</span></span>` : '').join('');
   const neck = fbNeck(s);
   s.fbNeck = neck;
   s.fbK = -1;
@@ -184,10 +183,8 @@ function fbRenderPlay(){
        <span class="sh-combo" id="nr-combo">&nbsp;</span>
        <span class="sh-bar" id="nr-bar">${t('games.nr.getReady')}</span>
      </div>
-     <div class="cc-beats" id="nr-beats">${'<span class="cc-pip"></span>'.repeat(4)}</div>
-     ${nrRaceHtml('games.fb.racePass')}
-     <div class="rn-track nr-track fb-track" id="nr-track">${lanes.join('')}${rests}<div class="rn-hitline"></div><div class="rn-count" id="nr-count">&nbsp;</div></div>
-     <div class="fb-neck" id="fb-neck">${neck.svg}</div>
+     <div class="cc-beats fb-beats" id="nr-beats">${'<span class="cc-pip"></span>'.repeat(4)}</div>
+     <div class="fb-stage" id="nr-track"><div class="fb-neck">${neck.svg}</div><div class="rn-count" id="nr-count">&nbsp;</div></div>
      <p class="fb-now" id="fb-now" aria-live="off"></p>
      <div class="fb-foot">
        <button type="button" class="tp-btn coach-stop" onclick="nrFinish()">&#x25A0; ${t('games.common.stop')}</button>
@@ -232,25 +229,42 @@ function fbNeckFrame(s, curBeat){
     const hold = Math.min(FB_HOLD_BEATS, nx ? (nx.beat - n.beat) / 2 : FB_HOLD_BEATS);
     if (curBeat >= n.beat + hold) k++; else break;
   }
-  if (k === s.fbK) return;
-  s.fbK = k;
-  fbSetDot('fb-cur', P[k], 1, 1);
+  if (k !== s.fbK){
+    s.fbK = k;
+    fbNeckDots(s, P, k);
+  }
+  /* The pulse on the beat: the purple dot grows, then shrinks back. */
+  const n = P[k], g = s.fbCur;
+  if (!n || !g) return;
+  const ms = (curBeat - n.beat) * s.beatMs;
+  const grow = nrRaceMotionOk() && ms >= 0 && ms < FB_PULSE.ms ? FB_PULSE.grow * (1 - ms / FB_PULSE.ms) : 0;
+  if (grow !== s.fbGrow){
+    s.fbGrow = grow;
+    g.setAttribute('transform', 'translate(' + s.fbCurAt.x + ' ' + s.fbCurAt.y + ') scale(' + (1 + grow) + ')');
+  }
+}
+function fbNeckDots(s, P, k){
+  s.fbCur = fbSetDot('fb-cur', P[k], 1, 1);
+  s.fbCurAt = s.fbCur && s.fbNeck.places[P[k].string + ':' + P[k].fret];
+  s.fbGrow = 0;
   const nx = P[k + 1];
   fbSetDot('fb-next', nx && !(P[k] && nx.string === P[k].string && nx.fret === P[k].fret) ? nx : null, FB_NEXT_FADE.disc, FB_NEXT_FADE.mark);
   const now = document.getElementById('fb-now');
   if (now) now.textContent = P[k] ? fbPlaceText(P[k]) : '';
 }
+/* Shows note n's dot (or hides it, with no n); returns the dot's <g>, or null when hidden. */
 function fbSetDot(id, n, discAlpha, markAlpha){
   const g = document.getElementById(id);
-  if (!g) return;
+  if (!g) return null;
   const p = n && nr && nr.fbNeck && nr.fbNeck.places[n.string + ':' + n.fret];
-  if (!p){ g.style.display = 'none'; return; }
+  if (!p){ g.style.display = 'none'; return null; }
   g.style.display = '';
   g.setAttribute('transform', 'translate(' + p.x + ' ' + p.y + ')');
   g.querySelector('circle').setAttribute('fill-opacity', String(discAlpha));
   const tx = g.querySelector('text');
   tx.textContent = n.fret === 0 ? 'O' : '';
   tx.setAttribute('fill-opacity', String(markAlpha));
+  return g;
 }
 /* "A string, fret 7" / "A string, open": under the neck, for a screen reader
    when the round is over, and for anyone who wants it in words. */
