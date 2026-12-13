@@ -156,7 +156,8 @@
         card marked complete sets classActivities[id] true; a deck best keeps the larger number in games.dk; a star on
         the Songs page (2026-12-13) sets songFavs[key] true, taking it off removes it — BEST EFFORT: Sign out does not
         wait for a star's write (like the usage counts), so a star still unsent when the page reloads may be missing,
-        never replaced by anything else (R2).
+        never replaced by anything else (R2); but A's first star in family fav, made 4 s before the network turns and
+        long before Sign out, MUST land when the network is up or slow (review R1-8).
      R2 Nothing else changes in a student's doc: every leaf of the final doc is the seeded leaf or one an action of
         THAT student produced (name, email, migrations, lastModule and lastSet excepted: the place is saved by
         navigation the tool does not model; games.meta and games.srBonusDay excepted in the doc of a student who
@@ -225,8 +226,8 @@
    after the 120 (LOAD_RETRY_CASES; replay with --family=load-retry), --family=load-retry runs it alone. And reset
    (2026-11-26), likewise outside the round robin: RESET_CASES (3) after load-retry, one per kind (A's record
    re-created elsewhere, gone, or A's settings read failing for 40 s), then B on the same tab (R9). And fav (2026-12-13,
-   the Songs page's stars), likewise: FAV_CASES (5) after reset, one per network kind: A stars a song, then takes a stored
-   star off and stars another right before Sign out; B signs in on the same tab (B's first screen holds only B's stars)
+   the Songs page's stars), likewise: FAV_CASES (5) after reset, one per network kind: A stars a song (it must land when
+   the network is up or slow), then takes a stored star off and stars another right before Sign out (best effort); B signs in on the same tab (B's first screen holds only B's stars)
    and stars a song. The seeded docs of A and B hold stars of their own (songFavs) in every family. A's progress
    read fails and the page keeps retrying it (app/save.js progressLoadRetryNow): out-pending (A signs out with the
    retry pending, B signs in on the same tab and is read again 90 s later), frozen (A's second tab is frozen 0-12 s
@@ -1708,7 +1709,11 @@ async function runFamily(world, dev, sc, H){
        lastAction) and A takes a stored star off and stars another; Sign out soon after; B signs in on the same tab (its
        first screen: only B's own stars, R4) and stars a song. */
     if (!await H.signIn(tab1, A)) return;
-    await H.act(tab1, A, actionFor(sc, 'star', sc.r, A));
+    /* A's first star has 4 s with the network up and no Sign out after it: with the network up or slow it MUST land
+       (review R1-8); refused, offline and stall may turn before its write is out, so there it stays best effort. */
+    const first = actionFor(sc, 'star', sc.r, A);
+    if (sc.net === 'up' || sc.net === 'slow') first.must = true;
+    await H.act(tab1, A, first);
     await world.sleep(4000);
     if (sc.net === 'slow') netWindow(world, dev, 'slow', 30000, Math.round(2500 + 3500 * sc.r()));
     if (sc.net === 'refused') netWindow(world, dev, 'refused', 1500);
@@ -1958,8 +1963,9 @@ function effectsOf(a){
     case 'path': return a.keys.map(k => ({ rec: ['caSteps', `${a.key}:path:${k}`], fn: () => (k === a.pick ? true : undefined), group: 'path' }));
     case 'card': return [{ rec: ['classActivities', a.key], fn: () => true }];
     /* A star is BEST EFFORT (app/save.js Song favorites): its write is not one Sign out waits for (like the usage counts),
-       so one still unsent when the page reloads is lost; it may be missing, but nothing else may be in its place (R2). */
-    case 'star': return [{ rec: ['songFavs', a.key], fn: () => (a.on ? true : undefined), best: true }];
+       so one still unsent when the page reloads is lost; it may be missing, but nothing else may be in its place (R2).
+       Not a star made long before Sign out with the network up or slow (a.must, family fav): that one must land. */
+    case 'star': return [{ rec: ['songFavs', a.key], fn: () => (a.on ? true : undefined), best: !a.must }];
     case 'adopt': return a.keys.map(k => ({ rec: ['caSteps', k], fn: () => true }));
     case 'dk': return [{ rec: ['games', 'dk'], fn: prev => { const m = isMap(prev) ? clone(prev) : {}; if ((m[a.key] || 0) >= a.n) return prev; m[a.key] = a.n; m.at = day; return m; } }];
   }
