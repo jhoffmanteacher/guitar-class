@@ -20,6 +20,9 @@ see `WORKFLOW.md` and the git commit log.
   Lyrics/Chords and Tab, or above the directions on a song without them. It opens a picture of the guitar neck under
   the tab, and a dot shows where your fingers go while the song plays. Close takes you back to the song.
 - **Guest view has it too.**
+- **Just Like Heaven has all three guitar parts in Fretboard Animation.** A Part switch (Rhythm, Advanced rhythm, Lead)
+  sits at the top of the controls, and the animation opens on the part the song is showing. The menu that picks a
+  piece of the song is now called "Section".
 
 ## 2026-12-12 — A guest link for visitors
 

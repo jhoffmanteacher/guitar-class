@@ -3452,7 +3452,7 @@
     'fv.prevChord':          { en: 'Back one chord', es: 'Acorde anterior' },
     'fv.nextChord':          { en: 'Next chord', es: 'Acorde siguiente' },
     'fv.song':               { en: 'Song', es: 'Canción' },
-    'fv.part':               { en: 'Part', es: 'Parte' },
+    'fv.part':               { en: 'Section', es: 'Sección' },   // the song's sections; "Part" is the guitar part (ca-90's Part switch, 2026-12-13)
     'fv.partWhole':          { en: 'Whole song', es: 'Canción completa' }
   };
 

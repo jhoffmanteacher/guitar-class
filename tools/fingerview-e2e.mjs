@@ -396,6 +396,30 @@ try {
   check('a guest: a real click on the button opens the view (ca-62), and the view opens on a song on screen that the guest could not open by address (ca-40)', g.guest && !g.out && g1 && g2.stage && g2.sel === 'ca-40' && !g2.byAddress, JSON.stringify({ g, g1, g2 }));
   if (await p.ev(`!!document.getElementById('fv-root')`)) await p.click('.fv-close');
   await p.ev('(window.isGuestUser = window.__fvRealGuest, true)');
+  /* GUITAR PARTS (Jonathan, 2026-12-13): Just Like Heaven (ca-90) in Rhythm, Advanced rhythm and Lead, by the card's own
+     Part switch; the view opens on the part the card shows; the card behind keeps its own choice. */
+  await p.ev(`(caFocusActivity('ca-90'), true)`);
+  await p.until(`!!document.querySelector('.ca-card[open] .pc[data-id="ca-90"] .ca-fv-open')`, 10000);
+  await p.click('.ca-card[open] .pc[data-id="ca-90"] [data-view="lead"]');
+  await sleep(300);
+  await p.click('.ca-card[open] .pc[data-id="ca-90"] .ca-fv-open');
+  await p.until(`!!document.querySelector('#fv-root .fv-stage')`, 10000);
+  const gp = [];
+  for (const name of ['lead', 'rhythm', 'advanced']) {
+    if (name !== 'lead') await p.click(`#fv-root [data-gpart="${name}"]`);
+    await sleep(250);
+    gp.push(JSON.parse(await p.ev(`(() => { const T = fvS.ok.T; return JSON.stringify({ name: fvS.gpart, on: [...document.querySelectorAll('#fv-root [data-gpart].on')].map(b => b.dataset.gpart).join(), buttons: [...document.querySelectorAll('#fv-root [data-gpart]')].map(b => b.textContent).join('|'), notes: T.events.filter(e => e.kind === 'note').length, chords: T.events.filter(e => e.kind === 'chord').length, bad: T.bad, maxFret: T.maxFret, gpartInAddress: new URLSearchParams(location.search).get('gpart'), card: caCardViewModes['ca-90'] }); })()`)));
+    await p.shot(`43-ca90-${name}-1366`);
+  }
+  const [gl, gr, ga] = gp;
+  check('Just Like Heaven: the Part switch (Rhythm | Advanced rhythm | Lead), opened on the part the card shows (Lead), each part its own notes, none it cannot place; the card keeps its own choice',
+    gp.every(x => x.buttons === 'Rhythm|Advanced rhythm|Lead' && x.bad === 0 && x.card === 'lead') && gl.name === 'lead' && gl.on === 'lead' && gl.notes > 0 && gl.gpartInAddress === null
+    && gr.name === 'rhythm' && gr.on === 'rhythm' && gr.notes === 0 && gr.chords > 0 && gr.gpartInAddress === null
+    && ga.name === 'advanced' && ga.on === 'advanced' && ga.chords > 0 && ga.gpartInAddress === 'advanced'
+    && new Set(gp.map(x => x.notes + '/' + x.chords + '/' + x.maxFret)).size === 3, JSON.stringify(gp.map(x => [x.name, x.notes, x.chords, x.maxFret, x.gpartInAddress])));
+  await p.click('.fv-close');
+  check('a song without other guitar parts shows no Part switch (ca-62)', await p.ev(`(fvOpen('ca-62', { debug: true }), !document.querySelector('#fv-root [data-gpart]'))`));
+  await p.ev('fvClose(), true');
   await p.send('Page.reload', {});
   await sleep(1500);
   for (let i = 0; i < 40; i++) { if (await p.ev(`typeof devBypass === 'function' && document.readyState !== 'loading'`).catch(() => false)) break; await sleep(250); }

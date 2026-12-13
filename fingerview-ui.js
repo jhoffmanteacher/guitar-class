@@ -99,17 +99,41 @@ let fvS = null;   // the open view, or null
    The same test the site's own card links use (caCardLinkHtml), and the
    teacher's account / the dev bypass for any card (isGatePreviewer). Returns
    { a: the raw entry, v: what the card would play (caView), L, T } or null. */
-function fvCanOpen(id){
+function fvCanOpen(id, gpart){
   const raw = (window.CLASS_ACTIVITIES || []).find(x => x && x.id === id);
   if(!raw || raw.view !== 'card' || !raw.card) return null;
   let may = !!(fvS && fvS.fromCard === id);   /* opened by the song's own button: the card is on screen (fvLaunchFromCard) */
   try { may = may || caIsVisible(raw) || caIsPlayAlongOnly(raw) || (isGatePreviewer() && !isGuestUser()); } catch(e){ /* may stays */ }
   if(!may) return null;
-  const v = caView(raw), L = v && pcLayout(v);
+  const v = fvCardView(raw, gpart), L = v && pcLayout(v);
   if(!L) return null;
   const T = FV_CORE.fvTimeline(L, { chords: typeof CHORD_DIAGRAMS !== 'undefined' ? CHORD_DIAGRAMS : null });
   if(T.bad || !T.sounding) return null;
   return { a: raw, v, L, T };
+}
+/* GUITAR PARTS (Jonathan, 2026-12-13: "for just like heaven make fretboard animation for rhythm advanced and lead
+   tab"). A card whose song has other guitar parts (THE PARTS, app/cards-views.js: ca-90's Advanced rhythm and Lead)
+   gets the card's own Part switch here too: Rhythm, then each part. Rhythm is the card's rhythm view (the one shown,
+   else the card's own). The view opens on the part the card shows. */
+function fvGuitarParts(raw){
+  if(typeof caCardViewList !== 'function' || typeof caCardViewIsPart !== 'function') return [];
+  const parts = caCardViewList(raw).filter(caCardViewIsPart);
+  return parts.length ? ['rhythm', ...parts] : [];
+}
+function fvCardPart(raw){
+  return fvGuitarParts(raw).length && caCardViewIsPart(caCardViewMode(raw)) ? caCardViewMode(raw) : 'rhythm';
+}
+/* What the card plays for guitar part `gpart` (null: what it plays now): caView() itself, with the card's stored view
+   set to that part for the one call and put back at once, so the card behind keeps its own choice. */
+function fvCardView(raw, gpart){
+  const parts = fvGuitarParts(raw);
+  if(!parts.length || !gpart || typeof caCardViewModes === 'undefined') return caView(raw);
+  const cur = caCardViewMode(raw);
+  const want = parts.includes(gpart) && gpart !== 'rhythm' ? gpart : (caCardViewIsPart(cur) ? caCardViewOwn(caCardViewHost(raw)) : cur);
+  const had = Object.prototype.hasOwnProperty.call(caCardViewModes, raw.id), keep = caCardViewModes[raw.id];
+  caCardViewModes[raw.id] = want;
+  try { return caView(raw); }
+  finally { if(had) caCardViewModes[raw.id] = keep; else delete caCardViewModes[raw.id]; }
 }
 /* The Song picker's list: every practice card this account can open, in the site's order. */
 function fvSongList(){
@@ -136,29 +160,44 @@ function fvOpen(id, opts){
   fvListen(window, 'gc-langchange', () => { fvStop(); fvRender(); });
   fvListen(root, 'keydown', fvKeydown);
   fvWatchSignOut();
-  fvLoadSong(id, opts.part);
+  fvLoadSong(id, opts.part, opts.gpart);
   if(fvS.debug) fvDebugHook();
 }
 /* Show song `id` at its start, on Normal, the Guitar switch as the card opens and the part `part` (a section
-   number from 1, as &part= gives it; anything else is Whole song). */
-function fvLoadSong(id, part){
+   number from 1, as &part= gives it; anything else is Whole song); guitar part `gpart` (GUITAR PARTS; &gpart=), else
+   the one the card shows. `keep` (a Part switch press): the speed, the Guitar switch and the section stay. */
+function fvLoadSong(id, part, gpart, keep){
   const s = fvS;
   fvStop();
   s.id = id;
-  s.ok = fvCanOpen(id);
-  s.stop = FV_DEFAULTS.stop;
-  s.guitar = FV_DEFAULTS.guitar;
+  const raw = (window.CLASS_ACTIVITIES || []).find(x => x && x.id === id);
+  const parts = raw ? fvGuitarParts(raw) : [];
+  s.gpart = !parts.length ? null : parts.includes(gpart) ? gpart : fvCardPart(raw);
+  s.ok = fvCanOpen(id, s.gpart);
+  if(!keep){
+    s.stop = FV_DEFAULTS.stop;
+    s.guitar = FV_DEFAULTS.guitar;
+  }
+  const sec = keep ? s.part : null;
   s.part = null;
   s.ended = false;
   s.src = null;
   if(s.ok){
     const n = parseInt(part, 10), secs = s.ok.L.sections;
     if(secs.length > 1 && n >= 1 && n <= secs.length && String(n) === String(part).trim()) s.part = n - 1;
+    if(keep && sec != null && sec < secs.length) s.part = sec;
     s.pos = fvPartFrom() - fvLeadInBars();
     s.hasFull = snippetHasFull(s.ok.L.tr);
     fvSetRootClock();
   }
   fvRender();
+}
+/* The Part switch (GUITAR PARTS): stop, show that guitar part of the same song at the same section and speed. */
+function fvPickGuitarPart(name){
+  const s = fvS;
+  if(!s || !s.ok || !name || name === s.gpart) return;
+  fvLoadSong(s.id, null, name, true);
+  fvSetAddress();
 }
 /* The Song picker: stop, show that song, its id in the address without a reload. */
 function fvPickSong(id){
@@ -184,6 +223,7 @@ function fvSetAddress(){
     const u = new URL(window.location.href);
     u.searchParams.set('fv', fvS.id);
     if(fvS.part == null) u.searchParams.delete('part'); else u.searchParams.set('part', String(fvS.part + 1));
+    if(!fvS.gpart || fvS.gpart === 'rhythm') u.searchParams.delete('gpart'); else u.searchParams.set('gpart', fvS.gpart);
     history.replaceState(history.state, '', u.pathname + u.search + u.hash);
   } catch(e){ /* history not available */ }
 }
@@ -213,7 +253,7 @@ function fvClose(){
   /* Drop the flag from the address without a reload, so a reload does not reopen the view. */
   try {
     const u = new URL(window.location.href);
-    ['fv', 'fvdebug', 'part'].forEach(k => u.searchParams.delete(k));
+    ['fv', 'fvdebug', 'part', 'gpart'].forEach(k => u.searchParams.delete(k));
     history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash);
   } catch(e){ /* history not available */ }
 }
@@ -423,12 +463,20 @@ function fvRender(){
       + `<option value=""${s.part == null ? ' selected' : ''}>${fvEsc(t('fv.partWhole'))}</option>`
       + secs.map((S, i) => `<option value="${i}"${s.part === i ? ' selected' : ''}>${fvEsc(tf(S.s, 'label') || String(i + 1))}</option>`).join('') + `</select></label>`
     : '';
+  /* GUITAR PARTS: the card's own Part switch, the same look (the card's .ca-part-row, its strings). */
+  const gparts = fvGuitarParts(s.ok.a);
+  const gpartRow = gparts.length
+    ? `<div class="ca-part-row fv-gparts" role="group" aria-label="${fvEsc(t('ca.partSwitch'))}"><span class="ca-switch-label" aria-hidden="true">${fvEsc(t('ca.partSwitch'))}</span>`
+      + gparts.map(n => `<button type="button" class="snip-toggle${n === s.gpart ? ' on' : ''}" aria-pressed="${n === s.gpart ? 'true' : 'false'}" data-gpart="${n}">${fvEsc(t(n === 'rhythm' ? 'ca.viewRhythm' : caCardViewLabel(gparts, n)))}</button>`).join('')
+      + `</div>`
+    : '';
   s.root.innerHTML = `<div class="fv-box">`
     + `<div class="fv-head"><h2 id="fv-title" class="fv-title">${fvEsc(caTitle(v))}</h2><span class="fv-tag">${fvEsc(t('fv.title'))}</span>${songPick}${partPick}${close}</div>`
     + `<div class="fv-main">`
     +   `<div class="fv-stagecol"><canvas class="fv-stage" width="${FV_STAGE.W}" height="${FV_STAGE.H}" role="img" aria-label="${fvEsc(t('fv.stageName'))}"></canvas>`
     +   `<p class="fv-now" aria-live="off"></p></div>`
     +   `<div class="fv-ctrls">`
+    +     gpartRow
     +     `<p class="fv-dir">${fvEsc(t(T.hasChords ? 'fv.directions.chords' : 'fv.directions.riff'))}</p>`
     +     `<div class="fv-row"><button type="button" class="fv-play" data-act="play"></button><button type="button" class="fv-btn" data-act="over">${fvEsc(t('rep.startOver'))}</button></div>`
     +     `<div class="sf-line" role="status"></div>`
@@ -454,6 +502,7 @@ function fvWire(){
   if(two) two.addEventListener('click', () => fvSetStop(fvS.stop === 3 ? 1 : 3));
   const gtr = fvS.root.querySelector('.fv-speed .pc-guitar');
   if(gtr) gtr.addEventListener('click', () => fvSetGuitar(!fvS.guitar));
+  fvS.root.querySelectorAll('[data-gpart]').forEach(b => b.addEventListener('click', () => fvPickGuitarPart(b.dataset.gpart)));
   fvS.root.querySelectorAll('[data-pick]').forEach(sel => sel.addEventListener('change', e => {
     const el = e.currentTarget;
     if(el.dataset.pick === 'song') fvPickSong(el.value); else fvPickPart(el.value === '' ? null : el.value);
