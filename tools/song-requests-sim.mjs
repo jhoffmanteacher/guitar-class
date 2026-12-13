@@ -508,6 +508,9 @@ run('setLang("en")');
     ['another dialog is open', () => { els.app.inert = true; }, () => { els.app.inert = false; }],
     ['the app is not on screen', () => { els.app.style.display = 'none'; }, () => { els.app.style.display = 'block'; }],
     ['the activity gate is up', () => { box.document.body.classList.contains = () => true; }, () => { box.document.body.classList.contains = () => false; }],
+    /* R1-1 (review 2026-12-13): the Games screen, Live In-Class Games and its invite are aria-modal, not .daily5-overlay. */
+    ['a shown aria-modal screen is up (Games, the live-game invite)', () => { box.document.__qsaWas = box.document.querySelectorAll; box.document.querySelectorAll = q => (/aria-modal/.test(q) ? [{ closest: () => null, getClientRects: () => [{}] }] : []); }, () => { box.document.querySelectorAll = box.document.__qsaWas; }],
+    ['the student is typing in a box', () => { box.document.activeElement = { tagName: 'INPUT' }; }, () => { box.document.activeElement = null; }],
   ];
   for (const [label, on, off] of cases) {
     on(); run('__timers = []');
@@ -538,8 +541,8 @@ run('setLang("en")');
   ok(one.includes('A song you asked for is on the site') && one.includes('Let It Be is on the Songs page now.') && one.includes('>Open it<') && one.includes('>Close<') && !/!/.test(one.replace(/&[a-z]+;|<[^>]*>/g, '')),
     'added pop-up (English): title, "{title} is on the Songs page now.", Open it, Close, no exclamation point');
   const es = html('es', [{ song: 'let it be', title: 'Let It Be' }]);
-  ok(es.includes('Una canción que pediste ya está en el sitio') && es.includes('Let It Be ya está en la página de canciones.') && es.includes('>Abrirla<') && es.includes('>Cerrar<') && !/!/.test(es.replace(/&[a-z]+;|<[^>]*>/g, '')),
-    'added pop-up (Spanish): title, "{title} ya está en la página de canciones.", Abrirla, Cerrar, no exclamation point');
+  ok(es.includes('Una canción que pediste ya está en el sitio') && es.includes('Let It Be ya está en la página Canciones.') && es.includes('>Abrirla<') && es.includes('>Cerrar<') && !/!/.test(es.replace(/&[a-z]+;|<[^>]*>/g, '')),
+    'added pop-up (Spanish): title, "{title} ya está en la página Canciones.", Abrirla, Cerrar, no exclamation point');
   run('setLang("en")');
   const evil = html('en', [{ song: 'let it be', title: EVIL }, { song: 'wonderwall', title: 'Wonderwall' }]);
   ok(!RAW.test(evil) && evil.includes(run(`escHtml(${JSON.stringify(EVIL)})`)) && (evil.match(/srOpenSong\(&quot;[a-z ]+&quot;\)/g) || []).length === 2 && (evil.match(/ on[a-z]+="/g) || []).length === 3,

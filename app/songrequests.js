@@ -16,7 +16,7 @@
    practice minutes uses: PM.calc, Monday first, the student's local date).
    firestore.rules "SONG REQUESTS" pins the shape, makes the doc create-only for
    students (a second request the same week is refused) and lets the teacher
-   change only `state` and `note`. The page sends the 11-character video id
+   change only `state`, `note` and `song`. The page sends the 11-character video id
    and the one link built from it (srParseYouTube); pasted text is never
    stored as a link, and nothing here fetches YouTube.
 
@@ -346,7 +346,7 @@ async function srOpenSong(key){
   try{
     if(typeof ensureAllModuleData === 'function') await ensureAllModuleData();
     songsTakeModuleSongs();
-    row = songsAllSongs().find(r => r.key === key) || null;
+    row = srRowFor(songsAllSongs(), key);
   }catch(e){ row = null; }
   if(!currentUser) return;
   if(row && row.main){
@@ -357,6 +357,13 @@ async function srOpenSong(key){
   goExploreHash('songs');
   const inp = document.getElementById('sh-find-input');
   if(inp && row) inp.value = songsFind;   // the page was already open: its box is outside the redrawn list
+}
+
+/* The Songs-page row for a key. The console writes the key from the English title; a page in Spanish keys its
+   module songs by the Spanish one ("12-bar blues in E"), so the English name of a row's module song matches too. */
+function srRowFor(rows, key){
+  const en = r => r && r.sg ? songsSongKey(String(r.sg.name || '').split(' \u2014 ')[0].replace(/^["\u201c\u201d]+|["\u201c\u201d]+$/g, '')) : '';
+  return (rows || []).find(r => r.key === key) || (rows || []).find(r => en(r) === key) || null;
 }
 
 /* ── The pop-up: "A song you asked for is on the site" ── */
@@ -395,7 +402,7 @@ function srAddedEntries(items){
   items.forEach(it => {
     if(seen.has(it.song)) return;
     seen.add(it.song);
-    const row = rows.find(r => r.key === it.song);
+    const row = srRowFor(rows, it.song);
     out.push({ song: it.song, title: (row && row.title) || it.title || t('sr.untitled') });
   });
   return out;
@@ -424,15 +431,23 @@ function srAddedShow(entries){
   ov.addEventListener('click', e => { if(e.target === ov) srAddedClose(); });
   document.body.appendChild(ov);
   document.addEventListener('keydown', srAddedEsc);
-  openOverlay(ov, ov.querySelector('.panel-next-btn') || ov.querySelector('button'));
+  /* Focus on Close, not Open it: the pop-up can come up while the student is typing elsewhere, and a Space or
+     Enter meant for that must not open a song (song help does the same). */
+  openOverlay(ov, ov.querySelector('.sr-added-close'));
 }
-/* Something already on top of the page, or the page not up yet: another dialog (every one is a .daily5-overlay or
-   marks #app inert through openOverlay), the video overlay, the activity gate (it would send the student back from
-   Songs), or no app on screen. */
+/* Something already on top of the page, or the page not up yet: another dialog (a .daily5-overlay, #app made inert
+   by openOverlay, or any shown [aria-modal="true"]: the Games screen, Live In-Class Games and its "Join the game"
+   invite, as songHelpOtherOverlay tests), the Find panel, the student typing in a box, the video overlay, the
+   activity gate (it would send the student back from Songs), or no app on screen. */
 function srAddedBlocked(){
   const app = document.getElementById('app');
   if(!app || app.style.display === 'none' || app.inert) return true;
   if(document.querySelector('.daily5-overlay')) return true;
+  if(Array.from(document.querySelectorAll('[aria-modal="true"]')).some(el => !el.closest('[hidden]') && el.getClientRects().length > 0)) return true;
+  const find = document.getElementById('search-panel');
+  if(find && !find.hidden) return true;
+  const act = document.activeElement;
+  if(act && (/^(INPUT|TEXTAREA|SELECT)$/.test(act.tagName || '') || act.isContentEditable)) return true;
   const vid = document.getElementById('video-overlay');
   if(vid && !vid.hidden) return true;
   return document.body.classList.contains('ca-gated');

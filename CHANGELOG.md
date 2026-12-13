@@ -8,8 +8,8 @@ see `WORKFLOW.md` and the git commit log.
 ## 2026-12-13 — Song requests: told when the song is on the site
 
 - **When a song you asked for is on the Songs page,** your list of song requests says "On the site", and the song's
-  name opens it. The next time you sign in, a small message tells you once: "A song you asked for is on the site",
-  with Open it and Close. It does not come back for the same song. It is in English and Spanish.
+  name opens it. The next time you open the site, a small message tells you once: "A song you asked for is on the site",
+  with Open it and Close. It does not come back for the same song on this Chromebook. It is in English and Spanish.
 - **For your teacher:** in the console's Song requests, each block has a new button, "On the site…". Pick the song from
   the list and Save, and every student who asked for it is told.
 

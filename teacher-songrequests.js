@@ -207,7 +207,9 @@ async function teacherSrLoadSongs(){
     out.push({key, title, label: r.artist ? `${title} – ${r.artist}` : title});
   });
   out.sort((a, b) => a.title.localeCompare(b.title, undefined, {sensitivity:'base'}) || a.label.localeCompare(b.label));
-  if(out.length) teacherSrPickSongs = out;
+  /* An empty list is kept only when the picker waits for it (the "could not be loaded" line, with Cancel); otherwise
+     the next open tries again. */
+  if(out.length || teacherSrPickKey) teacherSrPickSongs = out;
   return out;
 }
 /* A song's title for the state line: its Songs-page title once the list is in, else the key itself. */
@@ -226,12 +228,12 @@ function teacherSrPickHtml(g){
   const has = k => !!k && teacherSrPickSongs.some(x => x.key === k);
   const pre = has(teacherSrPickVal) ? teacherSrPickVal : has(cur) ? cur : has(want) ? want : '';
   const dis = busy ? ' disabled' : '';
-  return `<div class="tsr-pick"><label>Which song is it? <select data-tsr-pick-sel aria-label="Song on the Songs page"${dis}>`
+  return `<div class="tsr-pick"><label>Which song is it? <select data-tsr-pick-sel${dis}>`
     + `<option value=""${pre ? '' : ' selected'}>Choose a song…</option>`
     + teacherSrPickSongs.map(x => `<option value="${escAttr(x.key)}"${x.key === pre ? ' selected' : ''}>${escHtml(x.label)}</option>`).join('')
     + `</select></label><button type="button" class="tg-seg-btn" data-tsr-act="savesong" data-tsr-key="${escAttr(g.key)}"${dis}>Save</button>`
     + `<button type="button" class="tg-seg-btn" data-tsr-act="pickcancel"${dis}>Cancel</button>`
-    + `<span class="tsr-pick-hint">Save sets every request in this block to "On the site" and the students are told next time they sign in. Hidden and archived songs are not listed.</span></div>`;
+    + `<span class="tsr-pick-hint">Save sets every request in this block to "On the site" and the students are told next time they open the site. Hidden and archived songs are not listed.</span></div>`;
 }
 /* ── Download commands (2026-11-15) ──
    "Copy for Terminal" puts one yt-dlp line per distinct video still
@@ -448,6 +450,7 @@ async function teacherSrPickOpen(key){
   const g = teacherSrGroupOf(key);
   if(!g || teacherSrBusy.has(key)) return;
   teacherSrPickKey = key; teacherSrPickVal = '';
+  if(teacherSrPickSongs && !teacherSrPickSongs.length) teacherSrPickSongs = null;   // a failed read: "Loading…" while it tries again
   teacherSrNote = '';
   teacherSrPaint();
   await teacherSrLoadSongs();
