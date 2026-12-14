@@ -320,8 +320,9 @@ async function renderSongsHub(){
 }
 /* THE SONG LIST (Jonathan, 2026-12-13, "One A–Z list of every song"): every song on the site once, in one table.
    A row is a SONG, from up to three places, merged by its title (songsSongKey: accents, case and marks folded) and
-   its artist (two songs of one title by two artists are two rows; a built or quick song merges only with the same
-   artist or none, so it never takes over a Core row; songsAllSongs):
+   its artist, the English ones on both pages, so the Spanish page has the same rows (two songs of one title by two
+   artists are two rows; a built or quick song merges only with the same artist or none, so it never takes over a
+   Core row; songsAllSongs):
      - a Play Along card on the Songs list (caIsLibrarySong: `library`, `alsoOnSongs`, built and quick songs), from
        songsLibSongs below;
      - a Core song (the six, core:true and not Focus): its Play Along is songsCoreBestCard(slug), the highest-layer
@@ -354,12 +355,12 @@ async function renderSongsHub(){
    button at the start of every row (aria-pressed; its label names the song) stars the song for this student
    (songsFavToggle; the save, the look-only rule and the shared-Chromebook rule: Song favorites at the end of
    app/save.js). The star is keyed by the song's ENGLISH title (songsFavKeyOf; a second song of the title by another
-   artist adds its artist: SONG_FAV_KEEPS), so a song starred in Spanish is starred in English. Show "My favorites"
-   keeps only the starred songs; with none starred it says how to star one (or, after a failed sign-in read, that the
-   stars have not loaded: progressLoadFailed; the strip too). After a failed read with stars on the page (this
-   session's taps), My favorites shows them with a line under them that the others have not loaded, and the strip
-   says "1 favorite, others not loaded". A new student's list draws no star filled, and a reload opens on All songs as
-   before.
+   artist adds its artist: SONG_FAV_KEEPS) on rows merged in English, so a song starred in Spanish is starred in
+   English. Show "My favorites" keeps only the starred songs; with none starred it says how to star one (or, after a
+   failed sign-in read, that the stars have not loaded: progressLoadFailed; the strip too). After a failed read with
+   stars on the page (this session's taps), My favorites shows them with a line under them that the others have not
+   loaded, and the strip says "1 favorite, others not loaded". A new student's list draws no star filled, and a reload
+   opens on All songs as before.
    PROGRESS (Jonathan, same day, "Both"; then "remove core songs from the strip" and "songs should only get marked
    complete if they are in the class activity"): a strip at the end of the Find row, "N of M class songs done" with a
    thin bar and the number of favorites, over the WHOLE list (not what Show, Genre or Find keep). M = the songs that
@@ -433,22 +434,33 @@ function songsLibLangOf(a, title, artist){
   if(es !== en) return es > en ? 'es' : 'en';
   return /[áéíóúñ¿¡]/i.test(words) ? 'es' : 'en';
 }
-/* The library's songs, one entry per song: { main, extras, title, artist, chords, added, lang, done }. */
+/* A card's title in English, as caTitle gives it on the English page (the teacher's rename, else the title of the view
+   on screen) and as the console's Songs view reads it (teacherActivityTitle): the song list merges by it in both
+   languages (review R3-1). */
+function songsCardTitleEn(a){
+  const raw = (window.CLASS_ACTIVITIES || []).find(x => x.id === a.id) || a;
+  const o = activityTitles[raw.id];
+  return o && o.en && o.base === raw.title ? o.en : caView(raw).title;
+}
+/* The library's songs, one entry per song: { main, extras, title, artist, titleEn, artistEn, chords, added, lang,
+   done }. Cards are grouped by their ENGLISH title, so the Spanish page has the English page's songs (a Spanish title
+   can name the artist another way: "Tradicional", "Creedence"); title and artist are the main card's, in the
+   student's language; titleEn and artistEn are what songsAllSongs merges by (review R3-1). */
 function songsLibSongs(){
   const cards = (window.CLASS_ACTIVITIES || []).filter(a => caIsLibrarySong(a) && !a.coreTile);
   const groups = new Map();
+  const cutOf = full => { const cut = full.indexOf(' — '); return { short: cut > 0 ? full.slice(0, cut) : full, part: cut > 0 ? full.slice(cut + 3) : '' }; };
+  const split = short => { const m = /^["“](.+?)["”](?:\s+-\s+(.+))?$/.exec(short); return { title: m ? m[1] : short, artist: m && m[2] ? m[2] : '' }; };
   cards.forEach(a => {
-    const full = caTitle(a), cut = full.indexOf(' — ');
-    const short = cut > 0 ? full.slice(0, cut) : full;
-    if(!groups.has(short)) groups.set(short, []);
-    groups.get(short).push({ a, part: cut > 0 ? full.slice(cut + 3) : '' });
+    const en = cutOf(songsCardTitleEn(a)).short, shown = cutOf(caTitle(a));
+    if(!groups.has(en)) groups.set(en, []);
+    groups.get(en).push({ a, short: shown.short, part: shown.part });
   });
-  return [...groups.entries()].map(([short, list]) => {
+  return [...groups.entries()].map(([shortEn, list]) => {
     const main = (list.find(x => x.a.card) || list[0]);
-    const m = /^["“](.+?)["”](?:\s+-\s+(.+))?$/.exec(short);
-    const title = m ? m[1] : short, artist = m && m[2] ? m[2] : '';
+    const { title, artist } = split(main.short), en = split(shortEn);
     return {
-      main: main.a, title, artist,
+      main: main.a, title, artist, titleEn: en.title, artistEn: en.artist,
       extras: list.filter(x => x !== main).map(x => ({ a: x.a, label: x.a.card || x.a.view === 'quick' ? (x.part || title) : t('hub.libChordPractice') })),   // a quick song: "Chords and lyrics"
       chords: songsLibChords(main.a),
       added: songAddedOf(main.a) || SONG_ADDED_DEFAULT,
@@ -519,9 +531,10 @@ function songsSongKey(title){ return searchFold(String(title || '')).replace(/[^
    query and the song alike, so "aint", "ain't" and "ain’t" all find "Ain't No Sunshine". The site search keeps
    searchFold alone: its highlighter needs one character out for each one in. */
 function songsFindFold(s){ return searchFold(String(s || '')).replace(/['’‘ʼ`]/g, ''); }
-/* A module-data song's title and artist: its name split at " — ", the title's quotes taken off. */
-function songsNameParts(sg){
-  const nm = tf(sg, 'name'), cut = nm.indexOf(' — ');
+/* A module-data song's title and artist: its name split at " — ", the title's quotes taken off; in the student's
+   language, or in English with `en` (what the song list merges by, review R3-1). */
+function songsNameParts(sg, en){
+  const nm = en ? String(sg.name || '') : tf(sg, 'name'), cut = nm.indexOf(' — ');
   return { title: (cut > 0 ? nm.slice(0, cut) : nm).replace(/^["“”]+|["“”]+$/g, ''), artist: cut > 0 ? nm.slice(cut + 3) : '' };
 }
 /* The chords a card shows as it opens: a card with the Full / Power switch names them the way it opens
@@ -535,8 +548,11 @@ function songsCardChords(a){
   return out;
 }
 /* Every song on the site, one entry per song (THE SONG LIST, above):
-   { key, favKey, title, artist, main, extras, sg, idx, core, tag, chords, added, isNew, lang, done, hay }. key merges
-   the rows (the title on screen, so it is Spanish where the title is); favKey is the star's key (English always). */
+   { key, favKey, title, artist, artistEn, main, extras, sg, idx, core, tag, chords, added, isNew, lang, done, hay }.
+   key merges the rows: the ENGLISH title and artist in both languages (tk, ak), so the Spanish page has the English
+   page's rows and each row the same star (review R3-1: "Blues de 12 compases en E" and a built "12-bar blues in E"
+   were two rows in Spanish, one in English); title and artist are shown in the student's language. favKey is the
+   star's key (English always). */
 function songsAllSongs(){
   const rows = new Map();
   const isNew = d => !!d && (Date.now() - new Date(d + 'T00:00:00').getTime()) < SONGS_LIB_NEW_DAYS * 864e5;
@@ -551,16 +567,16 @@ function songsAllSongs(){
     return { a, label: a.card || a.view === 'quick' ? (cut > 0 ? full.slice(cut + 3) : full) : t('hub.libChordPractice') }; };
   const add = (tk, ak, row) => { let key = tk; for(let n = 2; rows.has(key); n++) key = tk + ' ' + (ak && n === 2 ? ak : n); rows.set(key, Object.assign(row, { key, tk, ak })); };
   songsLibSongs().forEach(s => {
-    const tk = songsSongKey(s.title), ak = songsSongKey(s.artist);
+    const tk = songsSongKey(s.titleEn), ak = songsSongKey(s.artistEn);
     const have = [...rows.values()].find(r => same(r, tk, ak));
     // A second Songs-list card of the same song (another quote mark, or one with no artist) stays reachable: a link.
     // A row with no artist that takes one takes its key too, so a third card of the title by another artist stays apart.
-    if(have){ have.extras.push(extra(s.main), ...s.extras); if(!have.artist){ have.artist = s.artist; have.ak = ak; } return; }
+    if(have){ have.extras.push(extra(s.main), ...s.extras); if(!have.artistEn){ have.artistEn = s.artistEn; have.ak = ak; } if(!have.artist) have.artist = s.artist; return; }
     add(tk, ak, { ...s, sg: null, idx: -1, core: false, tag: '' });
   });
   songsModuleEntries.forEach(({ song: sg, idx }) => {
-    const { title, artist } = songsNameParts(sg);
-    const tk = songsSongKey(title), ak = songsSongKey(artist);
+    const { title, artist } = songsNameParts(sg), en = songsNameParts(sg, true);
+    const tk = songsSongKey(en.title), ak = songsSongKey(en.artist);
     const coreSix = sg.core === true && sg.type !== 'Focus';
     const tag = sg.core === true ? songTypeLabel(sg.type, sg.core) : '';
     /* A coded Songs-list card of the title first (same artist, then any), so a built song by the module song's own
@@ -570,7 +586,8 @@ function songsAllSongs(){
     if(have){
       if(have.sg) return;   // a second module song of the same song: the first one met keeps the row
       Object.assign(have, { sg, idx, core: coreSix, tag, lang: sg.lang || have.lang });
-      if(!have.artist){ have.artist = artist; have.ak = ak; }
+      if(!have.artistEn){ have.artistEn = en.artist; have.ak = ak; }
+      if(!have.artist) have.artist = artist;
       /* A Core row opens the song's best card (CORE TILES); a Songs-list card that held the row becomes a link. */
       const best = coreSix ? songsCoreBestCard(songJourneySlug(sg)) : null;
       if(best && best !== have.main){
@@ -581,7 +598,7 @@ function songsAllSongs(){
     }
     const main = coreSix ? songsCoreBestCard(songJourneySlug(sg)) : null;
     const added = songAddedOf(sg) || SONG_ADDED_DEFAULT;
-    add(tk, ak, { title, artist, main, extras: [], sg, idx, core: coreSix, tag,
+    add(tk, ak, { title, artist, artistEn: en.artist, main, extras: [], sg, idx, core: coreSix, tag,
       chords: main ? songsCardChords(main) : [], added, isNew: isNew(songAddedOf(sg)),
       lang: sg.lang || (main ? songsLibLangOf(main, title, artist) : (/[áéíóúñ¿¡]/i.test(title + ' ' + artist) ? 'es' : 'en')),
       done: songsCardDone(main) });
