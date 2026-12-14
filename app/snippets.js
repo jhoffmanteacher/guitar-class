@@ -1086,8 +1086,8 @@ const SNIPPET_TRACKS = {
       191.493, 193.084, 194.675,
     ],
   },
-  /* MAGGOT BRAIN (ca-93, 2026-12-14). Funkadelic's record from 0:30 (Jonathan's file), shifted +28.3 cents to A = 440,
-     cut after the first ~4 minutes (his "maybe the first 3 or 4") with a 3.7 s fade, one private file levelled to the
+  /* MAGGOT BRAIN (ca-93, 2026-12-14). Funkadelic's record from 0:30 (Jonathan's file), AS RECORDED: about 28 cents under A = 440 and NOT
+     shifted (the first copy's +28.3 cents rubberband shift sounded bad and "sped up" to Jonathan, 2026-12-14). Cut after the first ~4 minutes (his "maybe the first 3 or 4") with a 3.7 s fade, one private file levelled to the
      cure. 6/4 (his tab: quarter = 135), 6 beats a bar, the 8-bar loop Em Em D D Bm Bm C C all the way. THE BEAT MAP: the
      record drifts (playalong-measure STEADY 198 ms), so every beat was placed by a search that looks for the
      arpeggio's own next note (the pitch his tab gives for that beat) near a librosa beat; 213 of 216 bars of the
@@ -1095,7 +1095,7 @@ const SNIPPET_TRACKS = {
      Song map: intro 1-16 (rhythm guitar alone), solo 1 17-48 (the official tab's Solo 1 starts at bar 17 too),
      solo 2 49-88. Measured 130.8 a minute on average. */
   'maggot-brain': {
-    src:     'private:funkadelic-maggot-brain-backing-em-131bpm-440hz-full',
+    src:     'private:funkadelic-maggot-brain-backing-em-131bpm-433hz-full',
     trackBpm: 131,
     feltBpm: 131,
     beatsPerBar: 6,

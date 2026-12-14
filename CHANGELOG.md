@@ -11,7 +11,8 @@ month to the top of that file, so a session adding an entry here reads a short f
 ## 2026-12-14 — "Maggot Brain" by Funkadelic, with a Rhythm part and a Lead part
 
 - **New on Songs → More Play Along songs: "Maggot Brain" - Funkadelic**, played with the record (the first four
-  minutes). Sign in to hear it.
+  minutes). Sign in to hear it. The record is a little under standard tuning (about a quarter of a half step
+  flat), as it was recorded.
 - **Rhythm** is the picked arpeggio over Em, D, Bm and C, one note a beat, with the finger to use under each note.
 - **Lead** is the guitar solo, made simpler: the main notes in order, around the 12th fret, with the bends left out.
 - Both parts open in **Fretboard Animation** from the card: pick Rhythm or Lead there too.
