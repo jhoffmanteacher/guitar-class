@@ -382,22 +382,35 @@ async function checkSongPopularity(ctx) {
       // The sidebar's units tree repaints from renderTeacherSongs; the tree is not what this check is about.
       const teacherPaintSideTree = () => {};
       const allStudentsRaw = [
-        { uid: 'u-a', songOpens: { 'ca-36': 5, 'ca-42': 1 }, classActivities: {}, songFavs: { 'sweet child o mine': true, 'smoke on the water': true, 'all along the watchtower': true, 'la bamba': true, 'arsenal efectivo': true } },
-        { uid: 'u-b', songOpens: { 'ca-36': 3 }, classActivities: {}, songFavs: { 'sweet child o mine': true, 'all along the watchtower': true, 'la bamba riff': true, 'arsenal efectivo': true } },
-        { uid: 'u-arch', songOpens: { 'ca-36': 100, 'ca-42': 9 }, classActivities: {}, songFavs: { 'sweet child o mine': true, 'smoke on the water': true, 'all along the watchtower': true } },
+        { uid: 'u-a', songOpens: { 'ca-36': 5, 'ca-42': 1 }, classActivities: {}, songFavs: { 'sweet child o mine': true, 'smoke on the water': true, 'all along the watchtower': true, 'la bamba': true, 'arsenal efectivo': true, 'luna': true, 'sb luna0001': true, 'creep tlc': true } },
+        { uid: 'u-b', songOpens: { 'ca-36': 3 }, classActivities: {}, songFavs: { 'sweet child o mine': true, 'all along the watchtower': true, 'la bamba riff': true, 'arsenal efectivo': true, 'sb luna0001': true, 'creep': true, 'creep tlc': true } },
+        { uid: 'u-arch', songOpens: { 'ca-36': 100, 'ca-42': 9 }, classActivities: {}, songFavs: { 'sweet child o mine': true, 'smoke on the water': true, 'all along the watchtower': true, 'luna': true } },
         { uid: 'u-none', songOpens: {}, classActivities: {}, songFavs: { 'la bamba riff': true } } ];
       /* Review R2-1: a built song (made up, taken off again) titled like Arsenal Efectivo (ca-37). The Songs page shows
          it as part of that one song, under its key; the console's own row for it counts that key's stars. */
       const acts = window.CLASS_ACTIVITIES, arsenalRaw = acts.find(a => a.id === 'ca-37');
       acts.push({ id: 'sb-dupe0001', view: 'card', library: true, optional: true, title: arsenalRaw.title, title_es: arsenalRaw.title_es || arsenalRaw.title, card: { track: 'sb-dupe0001', sections: [] }, steps: [] });
+      /* Review R1-5: rows merge by title AND artist, as on the Songs page (made up, taken off again). A built "Luna" by
+         another band is a row of its own that counts its id's stars, never the Core Luna row (ca-32, Luna's stars);
+         two coded "Creep"s by two artists, with SONG_FAV_KEEPS's line 'creep': 'radiohead' planted, count "creep" and
+         "creep tlc", the keys the Songs page stars them under. */
+      const mkSong = (id, title) => ({ id, view: 'card', library: true, optional: true, title, title_es: title, card: { track: id, sections: [] }, steps: [] });
+      acts.push(mkSong('sb-luna0001', '"Luna" - Zo\u00e9 \u2014 Play Along'), mkSong('ca-9941', '"Creep" - Radiohead \u2014 Play Along'), mkSong('ca-9942', '"Creep" - TLC \u2014 Play Along'));
+      SONG_FAV_KEEPS.creep = 'radiohead';
       try {
         renderTeacherSongs();
         const pageRow = songsAllSongs().find(r => r.main && (r.main.id === 'sb-dupe0001' || r.extras.some(x => x.a.id === 'sb-dupe0001')));
         globalThis.__dupePageKey = pageRow ? pageRow.favKey : null;
-      } finally { const i = acts.findIndex(a => a.id === 'sb-dupe0001'); if (i >= 0) acts.splice(i, 1); }
+        const pageRows = songsAllSongs();
+        globalThis.__r15 = { rows: teacherSongsRows(cfg, acts.filter(a => caIsLibraryCard(a, cfg.songLibrary || {}))).filter(r => r.title === 'Luna' || r.title === 'Creep').map(r => (r.a ? r.a.id : 'song:' + r.key) + (r.core ? ' Core' : '')).sort(),
+          page: Object.fromEntries(['ca-32', 'sb-luna0001', 'ca-9941', 'ca-9942'].map(id => [id, (pageRows.find(r => r.main && r.main.id === id) || {}).favKey || null])) };
+      } finally {
+        for (const id of ['sb-dupe0001', 'sb-luna0001', 'ca-9941', 'ca-9942']) { const i = acts.findIndex(a => a.id === id); if (i >= 0) acts.splice(i, 1); }
+        delete SONG_FAV_KEEPS.creep;
+      }
       return box.innerHTML;
     })()`);
-    const dupePageKey = run('globalThis.__dupePageKey');
+    const dupePageKey = run('globalThis.__dupePageKey'), r15 = JSON.parse(run('JSON.stringify(globalThis.__r15 || null)'));
     const popOf = id => { const m = new RegExp('data-id="' + id + '"[\\s\\S]*?$').exec(''); const i = html.indexOf('data-tsongs-row="' + id + '"'); const j = html.indexOf('t-songs-pop', i); return i < 0 || j < 0 ? null : html.slice(html.indexOf('>', j) + 1, html.indexOf('</span>', j)); };
     const want = { 'ca-36': '2 opened, 8 times', 'ca-42': '1 opened, 1 time', 'ca-37': '0 opened, 0 times' };
     for (const [id, w] of Object.entries(want)) { const got = popOf(id); if (got !== w) flag(`console Songs view, ${id}: "${got}" (want "${w}")`); }
@@ -408,8 +421,12 @@ async function checkSongPopularity(ctx) {
        module song's own row (now apart: its title no longer matches) does. Review R2-1: a built song titled like
        Arsenal Efectivo (sb-dupe0001) counts Arsenal Efectivo's stars, the key the Songs page shows it under. */
     const favOf = rid => { const i = html.indexOf('data-tsongs-row="' + rid + '"'); const j = html.indexOf('class="t-songs-fav', i); const e = html.indexOf('</tr>', i); return i < 0 || j < 0 || j > e ? null : (/^(\d+) favorites?$/.exec(html.slice(html.indexOf('>', j) + 1, html.indexOf('</span>', j))) || [])[1] || null; };
-    const FAV_WANT = { 'ca-33': '2', 'song:smoke on the water': '1', 'ca-29': '2', 'ca-58': '2', 'ca-59': '1', 'song:la bamba': '1', 'ca-36': '0', 'ca-37': '2', 'sb-dupe0001': '2' };
+    const FAV_WANT = { 'ca-33': '2', 'song:smoke on the water': '1', 'ca-29': '2', 'ca-58': '2', 'ca-59': '1', 'song:la bamba': '1', 'ca-36': '0', 'ca-37': '2', 'sb-dupe0001': '2',
+      'ca-32': '1', 'sb-luna0001': '2', 'ca-9941': '1', 'ca-9942': '2' };
     for (const [rid, w] of Object.entries(FAV_WANT)) { const got = favOf(rid); if (got !== w) flag(`console Songs view, Favorites on ${rid}: ${JSON.stringify(got)} (want ${w}: the roster's stars, the archived student left out)`); }
+    const R15_ROWS = ['ca-32 Core', 'ca-9941', 'ca-9942', 'sb-luna0001'], R15_PAGE = { 'ca-32': 'luna', 'sb-luna0001': 'sb luna0001', 'ca-9941': 'creep', 'ca-9942': 'creep tlc' };
+    if (!r15 || JSON.stringify(r15.rows) !== JSON.stringify(R15_ROWS) || JSON.stringify(r15.page) !== JSON.stringify(R15_PAGE))
+      flag(`review R1-5: the console's Songs rows must merge by title and artist as the Songs page does: Luna and Creep rows ${JSON.stringify(r15 && r15.rows)} (want ${JSON.stringify(R15_ROWS)}: the Core Luna row is ca-32, the built Luna by Zo\u00e9 its own row), the Songs page's star keys ${JSON.stringify(r15 && r15.page)} (want ${JSON.stringify(R15_PAGE)}, the keys the console counts above)`);
     if (dupePageKey !== 'arsenal efectivo') flag(`review R2-1: the Songs page should show the built song titled like Arsenal Efectivo under the song's key "arsenal efectivo" (the key the console counts for its row), got ${JSON.stringify(dupePageKey)}`);
     if (!/<th>Students<\/th><th><span class="sr-only">Open<\/span><\/th>/.test(html) || !/<td class="t-songs-c-stu">(?:(?!<\/td>).)*class="t-songs-fav[^"]*"[^>]*>2 favorites<\/span><\/td>/.test(html))
       flag('console Songs view: the favorites must be the Students cell\'s last line ("2 favorites"), no column of their own');
@@ -805,7 +822,7 @@ async function checkSongPopularity(ctx) {
         && NLes.note === 'Tus otras favoritas no se cargaron. Revisa la conexión a internet.' && NLes.strip === '1 favorita, las demás sin cargar' && NL.after.note === null && NL.after.strip === '1 favorite', [NL, NLes]);
     }
   }
-  if (bad === 0) ok(`${rows.lib.length} library cards as ${rows.songs} song rows (${rows.langs.es} Spanish, ${rows.langs.en} English), opening on Title, All and All genres; 6 sorts drawn in order; ${rows.rows.length} buttons clicked (one per library card, Core tile links included) \u2014 each writes one songOpens increment(1) merge to the student's own progress doc and opens its card; the teacher, the dev bypass and a signed-out visitor write nothing; ${core.clicks} Core Play Along clicks write nothing; the console keeps 4 of 8 doctored counts (3, "5"\u21925, 2.9\u21922, 1e9\u21921000); the console Songs view draws 3 exact count lines (an archived student left out), and its sort, Genre and Find a song hold ${songsSortN} cases (opens on Song title; 7 orders; one genre kept; the choice stored; the find ignores accents and capitals); Manage → Song files' sort holds ${sfSortN} start cases (opens on Artist; a stored sort kept); the card opens in 4 failure modes; favorites and progress hold ${favCases} of ${FAV_CASES} cases (a star is one merge-write of its English key, off is a delete, look-only and another student write nothing, a refused write is put back, My favorites keeps the starred rows, the strip counts the ${favM} class songs with Mark complete (not the 6 Core songs, not a library card), every row's X of Y cards read off its own markup, its cards with Mark complete only); the console keeps 2 of 12 doctored stars and 200 of 250, and counts Favorites per song (archived left out) with a Most favorited sort`);
+  if (bad === 0) ok(`${rows.lib.length} library cards as ${rows.songs} song rows (${rows.langs.es} Spanish, ${rows.langs.en} English), opening on Title, All and All genres; 6 sorts drawn in order; ${rows.rows.length} buttons clicked (one per library card, Core tile links included) \u2014 each writes one songOpens increment(1) merge to the student's own progress doc and opens its card; the teacher, the dev bypass and a signed-out visitor write nothing; ${core.clicks} Core Play Along clicks write nothing; the console keeps 4 of 8 doctored counts (3, "5"\u21925, 2.9\u21922, 1e9\u21921000); the console Songs view draws 3 exact count lines (an archived student left out), and its sort, Genre and Find a song hold ${songsSortN} cases (opens on Song title; 7 orders; one genre kept; the choice stored; the find ignores accents and capitals); Manage → Song files' sort holds ${sfSortN} start cases (opens on Artist; a stored sort kept); the card opens in 4 failure modes; favorites and progress hold ${favCases} of ${FAV_CASES} cases (a star is one merge-write of its English key, off is a delete, look-only and another student write nothing, a refused write is put back, My favorites keeps the starred rows, the strip counts the ${favM} class songs with Mark complete (not the 6 Core songs, not a library card), every row's X of Y cards read off its own markup, its cards with Mark complete only); the console keeps 2 of 12 doctored stars and 200 of 250, and counts Favorites per song (archived left out) with a Most favorited sort; its rows merge by title and artist as the Songs page's do (a built Luna by another band is its own row, never the Core Luna row; two Creeps by two artists count their own keys, review R1-5)`);
   if (favCases !== FAV_CASES) flag(`1ch favorites ran ${favCases} cases, pinned ${FAV_CASES}`);
 }
 /* 1fv. EVERY CONSOLE LIST READ ASKS THE SERVER (2026-12-03, rf-console; the sweep ratchet after 17 plain list reads
