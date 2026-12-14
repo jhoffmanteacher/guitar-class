@@ -914,7 +914,9 @@ function checkLessonTwoCol(sets, ctx) {
      cards by Radiohead and by TLC, with SONG_FAV_KEEPS's line 'creep': 'radiohead' planted, are keyed "creep" and
      "creep tlc" in both languages, and a star on TLC's presses its star alone and keeps its row alone under My
      favorites (same title, another artist: their stars never mix); a made-up module song "Creep" by another artist,
-     which lands on Radiohead's row, leaves that row "creep" (the row's card decides the artist, review R3-4).
+     which lands on Radiohead's row, leaves that row "creep" (the row's card decides the artist, review R3-4); with a
+     keeper "Zork" - Alpha Hidden, a "Zork" with no artist that opens Beta's row keys it "zork beta" (a card that
+     names no artist: the row's, review R4-5).
    The Core songs' best card (below) is unchanged. tools/smoke.mjs (songListWalk) presses Find, Show and a Play
    Along in a real browser. */
 /* Each plant runs alone: [title, artist] built songs in this order, the rows added, and the rows of those titles
@@ -935,8 +937,9 @@ const SONG_LIST_PLANTS = {
    list key, the pinned keys, a built song's id key), same day; + 1 (same title, another artist: two star keys), same
    day; + 2 (review R3-1: two plants whose song is named another way in Spanish; every plant also run in Spanish),
    2026-12-14; + 1 (review R3-4: a module song on another artist's card keeps the card's key), same day; + 1 (review
-   R4-1: a plant only the list's English-title merge puts on ca-60's row), same day. */
-const SONG_LIST_CASES = 45;
+   R4-1: a plant only the list's English-title merge puts on ca-60's row), same day; + 1 (review R4-5: a row whose card
+   names no artist keys by the row's artist), same day. */
+const SONG_LIST_CASES = 46;
 /* Every star key on the list on 2026-12-13 (58 songs; progress/{uid}.songFavs stores these). Take one out only for a
    song that left the site, never to make a renamed key pass: keep the old key instead (songsFavKeyOf). */
 const FAV_KEYS_PINNED = ['12 bar blues in e', 'ain t no sunshine', 'all along the watchtower', 'arsenal efectivo', 'back in black',
@@ -1021,6 +1024,19 @@ function checkSongTiles(ctx) {
         songsLibShow = 'all'; out.sameTitle.pressed = stars(songsLibraryHtml()).map(m => m[2] + ':' + m[1]).sort();
         songsLibShow = 'fav'; out.sameTitle.favRows = stars(songsLibraryHtml()).map(m => m[2]);
       } finally { delete SONG_FAV_KEEPS.creep; window.CLASS_ACTIVITIES = keepCA; songFavs = keepFavs; songsLibShow = keepShow; setLang('en'); }
+      /* Review R4-5: made-up coded "Zork" - Alpha (the keeper), "Zork" and "Zork" - Beta. With Alpha Hidden the
+         no-artist card opens the row Beta's card is a link on: the key takes the row's artist, so Beta's song keeps
+         "zork beta" and never shows the keeper's stars. All taken off again. */
+      const keepHid = hiddenActivityIds;
+      out.keeper = {};
+      try {
+        window.CLASS_ACTIVITIES = keepCA.concat([mk('ca-9913', '"Zork" - Alpha — Play Along'), mk('ca-9914', '"Zork" — Play Along'), mk('ca-9915', '"Zork" - Beta — Play Along')]);
+        SONG_FAV_KEEPS.zork = 'alpha';
+        const keysOf = () => { const rs = songsAllSongs(); return ['ca-9913', 'ca-9914', 'ca-9915'].map(id => (rs.find(r => r.main && (r.main.id === id || r.extras.some(x => x.a.id === id))) || {}).favKey || null); };
+        out.keeper.shown = keysOf();
+        hiddenActivityIds = { 'ca-9913': true };
+        out.keeper.en = keysOf(); setLang('es'); out.keeper.es = keysOf(); setLang('en');
+      } finally { delete SONG_FAV_KEEPS.zork; hiddenActivityIds = keepHid; window.CLASS_ACTIVITIES = keepCA; setLang('en'); }
       const by = k => rows.find(r => r.key === k) || null;
       const pick = r => r && { main: r.main ? r.main.id : null, core: r.core, tag: r.tag, sg: !!r.sg, lang: r.lang, vers: songsVersionsHtml(r) };
       out.pins = {};
@@ -1095,6 +1111,10 @@ function checkSongTiles(ctx) {
   cases++;
   if (JSON.stringify(ST.mod) !== '["creep","creep tlc"]' || JSON.stringify(ST.modEs) !== JSON.stringify(ST.mod))
     flag(`a module song "Creep" by another artist (made up) lands on Radiohead's row: the row's card must decide its star key, so Radiohead's stars stay under "creep" (review R3-4). Keys EN ${JSON.stringify(ST.mod)} (want ["creep","creep tlc"]), ES ${JSON.stringify(ST.modEs)}`);
+  cases++;
+  const KP = L.keeper || {};
+  if (JSON.stringify(KP.shown) !== '["zork","zork","zork beta"]' || JSON.stringify(KP.en) !== '[null,"zork beta","zork beta"]' || JSON.stringify(KP.es) !== JSON.stringify(KP.en))
+    flag(`made-up coded "Zork" - Alpha (the keeper, SONG_FAV_KEEPS 'zork': 'alpha'), "Zork" and "Zork" - Beta: with Alpha Hidden the no-artist card opens Beta's row, which must keep "zork beta" (the row's artist when its card names none, review R4-5). Keys of Alpha, no artist, Beta: shown ${JSON.stringify(KP.shown)} (want ["zork","zork","zork beta"]), Alpha Hidden EN ${JSON.stringify(KP.en)} (want [null,"zork beta","zork beta"]), ES ${JSON.stringify(KP.es)}`);
   cases++;
   if (L.request !== 1 || L.keys.some(k => /student choice/.test(k))) flag(`the Module 1 "Student choice" line must stay off the list (${L.request} request lines in the data)`);
   const has = (h, ...xs) => xs.every(x => h.includes(x));
