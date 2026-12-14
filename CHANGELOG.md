@@ -10,6 +10,8 @@ month to the top of that file, so a session adding an entry here reads a short f
 
 ## 2026-12-13 — Songs: favorites and progress
 
+## 2026-12-14 — Songs: favorites and progress
+
 - **Star your favorite songs.** Each song on the Songs page has a star at the start of its row. Tap it to add the
   song to your favorites; tap it again to take it off. Your stars are saved with your work, so you see them on any
   Chromebook you sign in to.
