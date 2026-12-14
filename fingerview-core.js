@@ -55,6 +55,10 @@
              stay: they lift away), arrive (during the change, the next
              chord's places no dot moves to and none holds: they come down),
              nextFingers (the next chord has the library's fingers) }
+     hold    a note picked from a held shape (HELD SHAPES, a section's
+             holdRows), or null: { key, dots (the shape's places still down),
+             lit (the place picked now), moving, stay, leave, arrive, k } as
+             chord has them; the fingers move only when the shape changes
      soon    true in the next chord's last counted beat(s) (the rings' time)
      rings   the next chord's fretted places during its last counted beat(s)
              before the change, less those the same finger already holds
@@ -130,6 +134,29 @@
     return p;
   }
 
+  /* HELD SHAPES (Jonathan, 2026-12-14, Maggot Brain ca-93: "should maggot brain show the whole bar shape with the
+     note being played highlighted?"). A section with `holdRows: true` is an arpeggio picked from a chord shape held
+     down: each tab row (section.rows, notes per row) is one shape. The shape = every fretted place a row's notes
+     use, each with the note's own finger. Returns an array (one per note: the row's shape { key, places }) or null.
+     The shape object is shared by the row's notes, so the same row twice (reps) is the same object. */
+  function holdShapesOf(S, notes) {
+    var raw = S && S.s;
+    if (!raw || raw.holdRows !== true || !Array.isArray(raw.rows)) return null;
+    var out = [], at = 0;
+    raw.rows.forEach(function (cnt) {
+      var places = [];
+      for (var j = at; j < at + cnt && j < notes.length; j++) {
+        var p = notes[j] && !notes[j].rest && !Array.isArray(notes[j].frets) ? placeOfNote(notes[j]) : null;
+        if (p && p.f > 0 && !places.some(function (q) { return samePlace(q, p); })) places.push(p);
+      }
+      places.sort(function (a, b) { return a.s - b.s; });
+      var shape = places.length ? { key: places.map(function (p) { return p.s + ':' + p.f + ':' + (p.finger || 0); }).join(' '), places: places } : null;
+      for (var k = at; k < at + cnt; k++) out[k] = shape;
+      at += cnt;
+    });
+    return out;
+  }
+
   /* One event per note, per rest and per chord start, every pass of every
      section, in play order. L is pcLayout(a): { sections: [{ notes, fromBar,
      bars, reps, beatEnds }], firstBar, tr: { beatsPerBar } }. o.chords is the
@@ -137,10 +164,11 @@
   function fvTimeline(L, o) {
     var lib = o && o.chords;
     var bpb = L && L.tr && L.tr.beatsPerBar > 0 ? L.tr.beatsPerBar : 4;
-    var events = [], bad = 0, hasChords = false, hasNotes = false, maxFret = 0;
+    var events = [], bad = 0, hasChords = false, hasNotes = false, hasHolds = false, maxFret = 0;
     var prevSounding = null;   // the last event in play order (a rest included), for `carry`
     (L && L.sections || []).forEach(function (S, si) {
       var notes = S.notes || [];
+      var rowShapes = holdShapesOf(S, notes);   // HELD SHAPES (below): one per tab row, or null
       for (var rep = 0; rep < S.reps; rep++) {
         var passAt = (S.fromBar - L.firstBar) + rep * S.bars;
         var inPass = null;       // the chord event this pass is holding (same name and frets fold into it)
@@ -179,6 +207,7 @@
             ev.places = [p];
             ev.midi = [Number(n.midi)];
             ev.name = n.note || '';
+            if (rowShapes && rowShapes[ni]) { ev.hold = rowShapes[ni]; hasHolds = true; }
             if (p.f > maxFret) maxFret = p.f;
           }
           prevSounding = ev;
@@ -191,7 +220,7 @@
     events.forEach(function (e, i) { e.head = e.kind === 'chord' && e.carry ? events[i - 1].head : i; });
     var last = (L && L.sections || [])[(L && L.sections || []).length - 1];
     var endBars = last ? (last.fromBar - L.firstBar) + last.bars * last.reps : 0;
-    return { events: events, bpb: bpb, endBars: endBars, maxFret: maxFret, bad: bad, hasChords: hasChords, hasNotes: hasNotes,
+    return { events: events, bpb: bpb, endBars: endBars, maxFret: maxFret, bad: bad, hasChords: hasChords, hasNotes: hasNotes, hasHolds: hasHolds,
              sounding: events.filter(function (e) { return e.kind !== 'rest'; }).length,
              changes: events.filter(function (e, i) { return e.kind === 'chord' && !e.carry && i > 0 && events.slice(0, i).some(function (x) { return x.kind !== 'rest'; }); }).length };
   }
@@ -231,7 +260,7 @@
     if (cur < 0 || ev[cur].kind !== 'note') return null;
     var here = ev[cur].places[0];
     var nx = cur + 1 < ev.length ? cur + 1 : -1;
-    if (o && o.travel && nx >= 0 && ev[nx].kind === 'note') {
+    if (o && o.travel && nx >= 0 && ev[nx].kind === 'note' && !ev[cur].hold) {
       var gap = ev[nx].at - ev[cur].at;
       var tw = Math.min(o.travelBars || 0, gap / 3);
       if (tw > 0 && bars > ev[nx].at - tw) {
@@ -274,6 +303,40 @@
              k: k, stay: stay, leave: leave, arrive: arrive, nextFingers: !!(nxDots && nx.fingers) };
   }
 
+  /* The held shape at `bars` while note `cur` sounds (HELD SHAPES), or null: { key, dots (the places still down), lit
+     (the place picked now), moving, stay, leave, arrive, k } as chordAt has them. The fingers move only when the next
+     note starts a different shape: a finger with one place in both shapes glides, the rest lift off or come down. */
+  function holdAt(T, bars, cur, o) {
+    var ev = T.events, c = ev[cur], h = c.hold;
+    if (!h) return null;
+    var dots = h.places.slice(), moving = [], stay = [], leave = [], arrive = [], k = -1;
+    var nx = cur + 1 < ev.length && ev[cur + 1].kind === 'note' && ev[cur + 1].hold && ev[cur + 1].hold.key !== h.key ? ev[cur + 1] : null;
+    var nxDots = nx ? nx.hold.places : null;
+    if (nxDots) stay = dots.filter(function (p) { return holds(nxDots, p); });
+    if (o.travel && nxDots) {
+      var tw = Math.min(o.travelBars || 0, (nx.at - c.at) / 3);
+      if (tw > 0 && bars > nx.at - tw) k = Math.min(1, Math.max(0, (bars - (nx.at - tw)) / tw));
+    }
+    if (k >= 0) {
+      for (var f = 1; f <= 4; f++) {
+        var a = dots.filter(function (p) { return p.finger === f && !holds(nxDots, p); }),
+            b = nxDots.filter(function (p) { return p.finger === f && !holds(h.places, p); });
+        /* Pair the nearest places first: a finger laying down a small barre glides to its nearest place and the
+           rest of the barre comes down; a barre lifting to one place glides from its nearest and the rest lift. */
+        while (a.length && b.length) {
+          var bi = 0, bj = 0, bd = Infinity;
+          a.forEach(function (p, i) { b.forEach(function (q, j) { var d = Math.abs(p.s - q.s) + 0.3 * Math.abs(p.f - q.f); if (d < bd) { bd = d; bi = i; bj = j; } }); });
+          moving.push({ from: a[bi], to: b[bj], k: k, finger: f });
+          a.splice(bi, 1); b.splice(bj, 1);
+        }
+      }
+      dots = dots.filter(function (p) { return !moving.some(function (m) { return m.from === p; }); });
+      leave = dots.filter(function (p) { return stay.indexOf(p) < 0; });
+      arrive = nxDots.filter(function (p) { return !holds(h.places, p) && !moving.some(function (m) { return m.to === p; }); });
+    }
+    return { key: h.key, dots: dots, lit: c.places[0], moving: moving, stay: stay, leave: leave, arrive: arrive, k: k };
+  }
+
   /* Everything the picture needs at `bars`. o: { travel, travelBars,
      trailBars, laneAhead, laneBehind, nextBeats } (bars, except nextBeats:
      counted beats). */
@@ -291,14 +354,20 @@
       if (!here || !samePlace(here, np)) ring = np;
     }
     var chord = curEv && curEv.kind === 'chord' ? chordAt(T, bars, cur, next, o) : null;
+    var hold = curEv && curEv.kind === 'note' && curEv.hold ? holdAt(T, bars, cur, o) : null;
+    /* Inside a held shape the next note is already down: no ring for it. */
+    if (hold && ring && nxEv.hold && nxEv.hold.key === curEv.hold.key) ring = null;
+    /* The next held shape's new places: rings over its last counted beat(s), as a chord's. */
+    if (hold && nxEv && nxEv.hold && nxEv.hold.key !== curEv.hold.key) ring = null;
     /* The next chord's rings: its last counted beat(s) before the change, or the whole of a shorter chord or note. */
     var rings = [], soon = false;
-    if (nxEv && nxEv.kind === 'chord') {
+    var nxShape = hold && nxEv && nxEv.hold && nxEv.hold.key !== hold.key;
+    if ((nxEv && nxEv.kind === 'chord') || nxShape) {
       var nb = (o.nextBeats > 0 ? o.nextBeats : 1) / T.bpb;
       var w = curEv ? Math.min(nb, nxEv.at - curEv.at) : nb;
       if (bars >= nxEv.at - w - EPS) {
-        var held = chord ? curEv.places : (here ? [here] : []);
-        rings = nxEv.places.filter(function (p) { return p.f > 0 && !holds(held, p); });
+        var held = chord ? curEv.places : hold ? curEv.hold.places : (here ? [here] : []);
+        rings = (nxShape ? nxEv.hold.places : nxEv.places).filter(function (p) { return p.f > 0 && !holds(held, p); });
         soon = true;
       }
     }
@@ -318,7 +387,7 @@
       lane.push({ i: i, dx: dx, places: ev[i].places, passed: dx < -EPS, kind: ev[i].kind, name: ev[i].name || '' });
     }
     return { cur: cur, last: k, next: next, dot: dot, ring: ring, pulse: cur >= 0 ? bars - ev[cur].at : -1, trail: trail, lane: lane,
-             chord: chord, rings: rings, soon: soon, nextName: chord && nxEv && nxEv.kind === 'chord' ? nxEv.name : null };
+             chord: chord, hold: hold, rings: rings, soon: soon, nextName: chord && nxEv && nxEv.kind === 'chord' ? nxEv.name : null };
   }
 
   /* Back one / Next one from a place: the event to step to (a note or a chord that changes), or -1. */

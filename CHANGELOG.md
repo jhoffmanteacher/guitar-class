@@ -8,6 +8,12 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-14 — Fretboard Animation: Maggot Brain's Rhythm shows the whole chord shape
+
+- **Maggot Brain → Fretboard Animation → Rhythm** now shows the whole chord shape held down (Em, D, Bm, C) with its
+  finger numbers, faded, and the note being picked bright gold. The fingers move only when the chord changes. The
+  Lead part still shows one note at a time.
+
 ## 2026-12-14 — "Maggot Brain" by Funkadelic, with a Rhythm part and a Lead part
 
 - **New on Songs → More Play Along songs: "Maggot Brain" - Funkadelic**, played with the record (the first four

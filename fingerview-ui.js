@@ -787,7 +787,7 @@ function fvDraw(bars){
   s.last = st;
   const c = s.cam = fvCamAt(bars);
   const drawn = { bars, headX, cam: { tx: c.tx, dist: c.dist }, laneY: {}, lane: [], names: [], frets: [], dot: null, ring: null, trail: 0, streak: false,
-                  streaks: 0, chord: null, rings: [], label: null, stayLine: '' };
+                  streaks: 0, chord: null, hold: null, rings: [], label: null, stayLine: '' };
   const curEv = st.cur >= 0 ? T.events[st.cur] : null;
   /* Seconds since the last pick or strum that is still sounding (a chord carried on is strummed again). */
   const lastEv = st.last >= 0 ? T.events[st.last] : null;
@@ -816,9 +816,10 @@ function fvDraw(bars){
   /* What comes next: quiet dark discs at the next note's or chord's places that differ from now, fading as the
      fingers arrive. */
   const chord = st.chord, ck = chord && chord.k >= 0 ? fvEase(chord.k) : -1;
+  const hold = st.hold, hk = hold && hold.k >= 0 ? fvEase(hold.k) : -1;   // HELD SHAPES (fingerview-core.js)
   const ghosts = [];
   if(st.ring) ghosts.push({ p: st.ring, a: st.dot && st.dot.k < 1 ? 1 - fvEase(st.dot.k) : 1, kind: 'ring' });
-  st.rings.forEach(r => ghosts.push({ p: r, a: ck >= 0 ? 1 - ck : 1, kind: 'rings' }));
+  st.rings.forEach(r => ghosts.push({ p: r, a: ck >= 0 ? 1 - ck : hk >= 0 ? 1 - hk : 1, kind: 'rings' }));
   ghosts.forEach(gh => {
     const pl = fvPlaceIn(c, gh.p);
     if(gh.kind === 'ring') drawn.ring = { x: pl.x, y: pl.y, s: gh.p.s, f: gh.p.f };
@@ -833,11 +834,34 @@ function fvDraw(bars){
      one left) }. */
   const discs = [];
   const at = p => { const x = fvSpotX(p.f); return { x, y: fvSY(p.s, x) }; };
-  if(st.dot){
+  /* A held shape: the picked note bright, the rest of the shape dim with its finger numbers; at a shape change the
+     fingers glide (or lift off and come down) as a chord's do. */
+  const litGoes = hold && hk >= 0 && hold.moving.some(m => FV_CORE.samePlace(m.from, hold.lit));
+  const litLeaves = hold && hk >= 0 && hold.leave.some(p => FV_CORE.samePlace(p, hold.lit));
+  if(hold){
+    const stayOn = st.soon || hk >= 0;
+    hold.dots.forEach(p => {
+      if(FV_CORE.samePlace(p, hold.lit)) return;
+      const A = at(p), leaving = hk >= 0 && hold.leave.indexOf(p) >= 0;
+      discs.push({ x: A.x, y: A.y, lift: leaving ? hk * 0.9 : 0, a: (leaving ? 1 - hk : 1) * FV_HELD_DIM, dim: true, finger: p.finger, s: p.s, f: p.f,
+                   tag: 'held', stay: stayOn && hold.stay.indexOf(p) >= 0 });
+    });
+    hold.moving.forEach(m => {
+      const A = at(m.from), B = at(m.to), k = fvEase(m.k);
+      discs.push({ x: fvLerp(A.x, B.x, k), y: fvLerp(A.y, B.y, k), lift: Math.sin(Math.PI * k), a: fvLerp(FV_MOVING_LIT, FV_HELD_DIM, k), dim: true, finger: m.finger,
+                   from: A, to: B, k, tag: 'moving', m });
+    });
+    if(hk >= 0) hold.arrive.forEach(p => {
+      const A = at(p);
+      discs.push({ x: A.x, y: A.y, lift: (1 - hk) * 0.9, a: hk * FV_HELD_DIM, dim: true, finger: p.finger, s: p.s, f: p.f, tag: 'arrive' });
+    });
+  }
+  if(st.dot && !litGoes){
     const d = st.dot, A = at(d.from), B = at(d.to), same = FV_CORE.samePlace(d.from, d.to);
     const k = d.k < 1 && !same ? fvEase(d.k) : 1;
     const lifted = k < 1;
-    discs.push({ x: fvLerp(A.x, B.x, k), y: fvLerp(A.y, B.y, k), lift: lifted ? Math.sin(Math.PI * k) : 0, a: 1, finger: lifted ? null : d.to.finger,
+    discs.push({ x: fvLerp(A.x, B.x, k), y: fvLerp(A.y, B.y, k), lift: litLeaves ? hk * 0.9 : lifted ? Math.sin(Math.PI * k) : 0, a: litLeaves ? 1 - hk : 1,
+                 finger: lifted ? null : d.to.finger,
                  open: !lifted && d.to.f === 0, s: d.to.s, from: lifted ? A : null, to: B, k, tag: 'note', f: d.to.f });
   }
   if(chord){
@@ -866,6 +890,7 @@ function fvDraw(bars){
       const ended = [];
       if(curEv.kind === 'note' && before.dot && before.dot.k < 1 && !FV_CORE.samePlace(before.dot.from, before.dot.to)) ended.push(before.dot);
       if(curEv.kind === 'chord' && before.chord && before.chord.k >= 0) before.chord.moving.forEach(m => ended.push(m));
+      if(curEv.hold && before.hold && before.hold.k >= 0) before.hold.moving.forEach(m => ended.push(m));
       ended.forEach(m => streaks.push({ A: at(m.from), B: at(m.to), p: 1, after: dt / FV_STREAK_FADE_SEC }));
     }
   }
@@ -887,7 +912,7 @@ function fvDraw(bars){
     if(d.lift > 0.04) fvOnBoard(g, c, d.x + 0.1 * d.lift, d.y - 0.12 * d.lift, FV_NECK.discZ, () => {
       g.globalAlpha = 0.4 * d.lift * d.a; g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, R * 95, 0, Math.PI * 2); g.fill();
     });
-    if(press > 0.85){
+    if(press > 0.85 && !d.dim){
       const q = fvP(c, d.x, d.y, z), rr = q[2] * (0.62 + 0.2 * pulse);
       g.globalAlpha = d.a; g.drawImage(glow, q[0] - rr, q[1] - rr, rr * 2, rr * 2); g.globalAlpha = 1;
     }
@@ -911,6 +936,14 @@ function fvDraw(bars){
     chord.open.forEach(si => { const q = fvPlaceIn(c, { s: si, f: 0 }); out.open.push({ s: si, x: q.x, y: q.y }); });
     chord.muted.forEach(si => { const q = fvPlaceIn(c, { s: si, f: 0 }); out.muted.push({ s: si, x: q.x, y: q.y }); });
     drawn.chord = out;
+  }
+  if(hold){
+    const out = { key: hold.key, lit: { s: hold.lit.s, f: hold.lit.f }, dots: [], moving: 0, stay: [] };
+    discs.forEach(d => {
+      if(d.tag === 'held'){ const q = q0(d); out.dots.push({ s: d.s, f: d.f, x: q.x, y: q.y, r: q.r, finger: d.finger || null, a: d.a, stay: !!d.stay }); if(d.stay) out.stay.push(d.finger); }
+      else if(d.tag === 'moving') out.moving++;
+    });
+    drawn.hold = out;
   }
 
   fvDrawLane(g, st, drawn, headX, pxPerBar);
@@ -956,6 +989,10 @@ function fvNutX(g, c, si){
    from its fretted place toward the bridge (a chord strummed from the low E up). */
 /* String shake: a small, quick shimmer on the played strings only (Jonathan 2026-12-14: "less string vibration ... it
    makes it look like the whole image is vibrating"; was 0.05 in, 0.6 s). The gold glow keeps its own 0.6 s fade. */
+/* HELD SHAPES: the rest of a held shape is drawn at this strength under the bright picked note (Jonathan, 2026-12-14:
+   "show the whole bar shape with the note being played highlighted"); a finger on its way to the next shape starts
+   at FV_MOVING_LIT and settles to the held strength as it lands. */
+const FV_HELD_DIM = 0.42, FV_MOVING_LIT = 0.85;
 const FV_SHAKE = Object.freeze({ amp: 0.012, decaySec: 0.22 });
 function fvDrawStrings(g, c, ev, sinceSec, moving, drawn){
   const s = fvS, XE = s.neck.xEnd;

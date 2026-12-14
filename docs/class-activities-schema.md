@@ -403,6 +403,12 @@ numbered check ticked). Shape
       rows: [7, 9],                     // optional: notes per tab row, to
                                         // end a row where the phrase ends
                                         // (must add up to notes.length)
+      holdRows: true,                   // optional, with rows: each row is an
+                                        // arpeggio picked from ONE chord shape
+                                        // held down; the Fretboard Animation
+                                        // shows the whole shape, the picked
+                                        // note bright (ca-93; fingerview-core.js
+                                        // HELD SHAPES)
       rowLabels, rowLabels_es,          // optional, with rows: one line printed
                                         // over each row — the lyric (ca-35)
       reps: 2, repLabel, repLabel_es,   // optional: the band plays these

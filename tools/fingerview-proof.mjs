@@ -252,6 +252,35 @@ console.log('\n2. Every practice card with single notes only');
   ofN('single.ok', ok, events, "notes of every pass on them: the engine's dot, the site's pcLocate() and the note's time on the file (within 1 ms) all agree");
 }
 
+/* ═══ 2b. Held shapes (HELD SHAPES, fingerview-core.js; Maggot Brain ca-93's Rhythm) ═══ */
+console.log('\n2b. Held shapes (an arpeggio picked from a chord shape held down)');
+{
+  const ids = run(`window.CLASS_ACTIVITIES.filter(a => a.view === 'card' && a.card && (a.card.sections || []).some(s => s.holdRows)).map(a => a.id)`);
+  let cards = 0, notes = 0, ok = 0, changes = 0, glide = 0, still = 0, inShape = 0;
+  for (const id of ids) {
+    const T = run(`FV_CORE.fvTimeline(pcLayout(caView(window.CLASS_ACTIVITIES.find(x => x.id === ${JSON.stringify(id)}))))`);
+    cards++;
+    T.events.forEach((e, i) => {
+      if (e.kind !== 'note') return;
+      notes++;
+      const o = { travel: true, travelBars: 0.06 };
+      const st = C.fvStateAt(T, e.at + 1e-6, o);
+      /* On each note: the shape is down, the picked place bright and one of the shape's places, nothing moving. */
+      if (st.hold && C.samePlace(st.hold.lit, e.places[0]) && st.hold.dots.some(p => C.samePlace(p, e.places[0])) && st.hold.k === -1 && st.dot.k === 1) ok++;
+      const nx = T.events[i + 1];
+      if (nx && nx.kind === 'note' && nx.hold && e.hold) {
+        const mid = C.fvStateAt(T, nx.at - 0.01, o);
+        if (nx.hold.key === e.hold.key) { inShape++; if (mid.hold.k === -1 && mid.dot.k === 1 && !mid.ring) still++; }
+        else { changes++; if (mid.hold.k > 0 && mid.hold.moving.length > 0) glide++; }
+      }
+    });
+  }
+  pins['hold.cards'] = cards; pins['hold.notes'] = notes;
+  ofN('hold.ok', ok, notes, 'notes picked from a held shape: the whole shape down, the picked place bright and in it, no finger moving');
+  ofN('hold.still', still, inShape, 'note-to-note steps inside one shape: no finger moves, no glide, no ring for a place already down');
+  ofN('hold.glide', glide, changes, 'shape changes: the fingers glide to the next shape just before it');
+}
+
 /* ═══ 3. The neck: the angled neck's places (THE LOOK, 2026-12-14), worked out here from the fret rule ═══ */
 console.log('\n3. The neck');
 {

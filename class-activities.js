@@ -13787,6 +13787,7 @@ window.CLASS_ACTIVITIES = [
           caption: 'Intro · the arpeggio twice through Em, D, Bm and C', caption_es: 'Intro · el arpegio dos veces por Em, D, Bm y C',
           fromBar: 1, bars: 16,
           rows: [12, 12, 12, 12, 12, 12, 12, 12],   // a row per two bars: one chord
+          holdRows: true,   // each row is one chord shape held down for its two bars
           notes: [
             { string: 'A', fret: 7, note: 'E', midi: 52, beats: 1, finger: 1 },
             { string: 'D', fret: 9, note: 'B', midi: 59, beats: 1, finger: 3 },
@@ -13891,6 +13892,7 @@ window.CLASS_ACTIVITIES = [
           caption: 'Solo 1, part 1 · the same arpeggio, twice', caption_es: 'Solo 1, parte 1 · el mismo arpegio, dos veces',
           fromBar: 17, bars: 16,
           rows: [12, 12, 12, 12, 12, 12, 12, 12],   // a row per two bars: one chord
+          holdRows: true,   // each row is one chord shape held down for its two bars
           notes: [
             { string: 'A', fret: 7, note: 'E', midi: 52, beats: 1, finger: 1 },
             { string: 'D', fret: 9, note: 'B', midi: 59, beats: 1, finger: 3 },
@@ -13995,6 +13997,7 @@ window.CLASS_ACTIVITIES = [
           caption: 'Solo 1, part 2 · the same arpeggio, twice', caption_es: 'Solo 1, parte 2 · el mismo arpegio, dos veces',
           fromBar: 33, bars: 16,
           rows: [12, 12, 12, 12, 12, 12, 12, 12],   // a row per two bars: one chord
+          holdRows: true,   // each row is one chord shape held down for its two bars
           notes: [
             { string: 'A', fret: 7, note: 'E', midi: 52, beats: 1, finger: 1 },
             { string: 'D', fret: 9, note: 'B', midi: 59, beats: 1, finger: 3 },
@@ -14099,6 +14102,7 @@ window.CLASS_ACTIVITIES = [
           caption: 'Solo 2, part 1 · the same arpeggio, twice', caption_es: 'Solo 2, parte 1 · el mismo arpegio, dos veces',
           fromBar: 49, bars: 16,
           rows: [12, 12, 12, 12, 12, 12, 12, 12],   // a row per two bars: one chord
+          holdRows: true,   // each row is one chord shape held down for its two bars
           notes: [
             { string: 'A', fret: 7, note: 'E', midi: 52, beats: 1, finger: 1 },
             { string: 'D', fret: 9, note: 'B', midi: 59, beats: 1, finger: 3 },
@@ -14203,6 +14207,7 @@ window.CLASS_ACTIVITIES = [
           caption: 'Solo 2, part 2 · the same arpeggio, three times', caption_es: 'Solo 2, parte 2 · el mismo arpegio, tres veces',
           fromBar: 65, bars: 24,
           rows: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],   // a row per two bars: one chord
+          holdRows: true,   // each row is one chord shape held down for its two bars
           notes: [
             { string: 'A', fret: 7, note: 'E', midi: 52, beats: 1, finger: 1 },
             { string: 'D', fret: 9, note: 'B', midi: 59, beats: 1, finger: 3 },
