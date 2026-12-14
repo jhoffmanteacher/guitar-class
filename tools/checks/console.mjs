@@ -425,13 +425,28 @@ async function checkSongPopularity(ctx) {
           const hidRows = songsAllSongs();
           globalThis.__r15.hid = Object.fromEntries(['sb-zork0001', 'sb-house001'].map(id => [id, (hidRows.find(r => r.main && (r.main.id === id || r.extras.some(x => x.a.id === id))) || {}).favKey || null]));
         } finally { hiddenActivityIds = keepHid; }
+        /* Review R4-3: a Hidden card whose song is a module song (ca-41, a class card on Songs; ca-62, Let It Be's
+           Songs-list card) keeps its own row, the module song joined: its opens, Done and Preview, its Core tag; the
+           song never drawn twice (a card row and a videos-only row). */
+        const keepCfgHid = cfg.hiddenActivities;
+        try {
+          cfg.hiddenActivities = Object.assign({}, keepCfgHid, { 'ca-41': true, 'ca-62': true });
+          renderTeacherSongs();
+          const h = box.innerHTML, rowOf = rid => { const i = h.indexOf('data-tsongs-row="' + rid + '"'); return i < 0 ? null : h.slice(i, h.indexOf('</tr>', i)); };
+          const r41 = rowOf('ca-41'), r62 = rowOf('ca-62');
+          globalThis.__r43 = { ca41: !!r41 && r41.includes('class="t-songs-pop"') && r41.includes('data-open-activity data-id="ca-41"') && r41.includes('Class activity too'),
+            song41: !!rowOf('song:smells like teen spirit'), ca62: !!r62 && r62.includes('<span class="t-songs-tag">Core</span>') && r62.includes('data-open-activity data-id="ca-62"'),
+            letItBe: h.split('<span class="t-songs-name">Let It Be</span>').length - 1 };
+        } finally { cfg.hiddenActivities = keepCfgHid; renderTeacherSongs(); }
       } finally {
         for (const id of ['sb-dupe0001', 'sb-luna0001', 'ca-9941', 'ca-9942', 'sb-dupe0002', 'ca-9943', 'sb-zork0001', 'sb-house001', 'ca-9944', 'sb-zza00001', 'sb-zzb00001']) { const i = acts.findIndex(a => a.id === id); if (i >= 0) acts.splice(i, 1); }
         delete SONG_FAV_KEEPS.creep;
       }
       return box.innerHTML;
     })()`);
-    const dupePageKey = run('globalThis.__dupePageKey'), r15 = JSON.parse(run('JSON.stringify(globalThis.__r15 || null)'));
+    const dupePageKey = run('globalThis.__dupePageKey'), r15 = JSON.parse(run('JSON.stringify(globalThis.__r15 || null)')), r43 = JSON.parse(run('JSON.stringify(globalThis.__r43 || null)'));
+    if (!r43 || !r43.ca41 || r43.song41 || !r43.ca62 || r43.letItBe !== 1)
+      flag(`review R4-3: with ca-41 and ca-62 Hidden, each keeps its own console row with its module song (opens, Preview; Let It Be's Core tag), the song on one row: got ${JSON.stringify(r43)} (want ca-41's row with its counts and Preview, no "song:smells like teen spirit" row, ca-62's row Core with Preview, Let It Be once)`);
     const popOf = id => { const m = new RegExp('data-id="' + id + '"[\\s\\S]*?$').exec(''); const i = html.indexOf('data-tsongs-row="' + id + '"'); const j = html.indexOf('t-songs-pop', i); return i < 0 || j < 0 ? null : html.slice(html.indexOf('>', j) + 1, html.indexOf('</span>', j)); };
     const want = { 'ca-36': '2 opened, 8 times', 'ca-42': '1 opened, 1 time', 'ca-37': '0 opened, 0 times' };
     for (const [id, w] of Object.entries(want)) { const got = popOf(id); if (got !== w) flag(`console Songs view, ${id}: "${got}" (want "${w}")`); }

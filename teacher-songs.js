@@ -159,8 +159,18 @@ function teacherSongsRows(cfg, songs){
   const also=a=>typeof caIsAlsoOnSongs==='function' && caIsAlsoOnSongs(a) && !songs.includes(a);
   // A Songs-list card is a row of its own; a class card on Songs (alsoOnSongs) joins its song.
   const card=a=>{
-    const s=short(a), p=split(s), tk=keyOf(p.title), ak=keyOf(p.artist);
+    const s=short(a), p=split(s), tk=keyOf(p.title), ak=keyOf(p.artist), full=teacherActivityTitle(a,cfg);
     const g=met.find(x=>same(x,tk,ak));
+    // Two Songs-list cards for one song show their part names (same rule as the Songs page).
+    const part=!also(a) && songs.filter(b=>short(b)===s).length>1 && full.length>s.length ? full.slice(s.length).replace(/^\s*—\s*/,'') : '';
+    /* A Hidden or Archived card (walked last, below) takes its song's row that has no card, a module song the Songs
+       page shows with videos only, as the module song would take the card were it shown (a coded card: any artist):
+       the row keeps its song (its key, its Core tag) and shows the card's opens, Done and Preview (review R4-3). */
+    const bare=!onPage(a) && !a.coreTile && (g ? rows.find(r=>r.song===g && !r.a) : !isBuiltSongId(a.id) && rows.find(r=>!r.a && r.sg && r.song.tk===tk));
+    if(bare){
+      Object.assign(bare, { a, lib:!also(a), also:also(a), title:p.title, artist:p.artist||bare.artist, name:s, part, added:songAddedOf(a)||SONG_ADDED_DEFAULT });
+      return;
+    }
     if(also(a)){
       // A card of a song already here is a link on that song's row on the Songs page: no row of its own.
       if(g){ if(!g.ak && ak) g.ak=ak; g.cards.push(a); return; }
@@ -171,11 +181,7 @@ function teacherSongsRows(cfg, songs){
     // it is a link on that card's row); a Hidden one leaves it the row.
     const alone=g && onPage(a) && rows.find(r=>r.song===g && r.also);
     if(alone){ rows.splice(rows.indexOf(alone),1); if(g.first===alone) g.first=null; }
-    const full=teacherActivityTitle(a,cfg);
-    // Two cards for one song show their part names (same rule as the Songs page).
-    const dup=songs.filter(b=>short(b)===s).length>1;
-    add({ tk, ak, a, lib:true, also:false, core:false, sg:null, title:p.title, artist:p.artist, name:s,
-      part:dup && full.length>s.length ? full.slice(s.length).replace(/^\s*—\s*/,'') : '', added:songAddedOf(a)||SONG_ADDED_DEFAULT }, g);
+    add({ tk, ak, a, lib:true, also:false, core:false, sg:null, title:p.title, artist:p.artist, name:s, part, added:songAddedOf(a)||SONG_ADDED_DEFAULT }, g);
   };
   /* One walk in the site's order, the Songs page's (songsLibSongs walks CLASS_ACTIVITIES; review R3-3). The cards
      students see on the Songs page shape the songs first; the ones it lists no row for (Hidden, Archived, Deleted; a
