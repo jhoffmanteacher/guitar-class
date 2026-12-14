@@ -829,6 +829,8 @@ function lqSyncInvite(){
   // trapped by it.
   el.addEventListener('click', ev => { if(ev.target === el) lqDismissInvite(); });
   el.addEventListener('keydown', ev => { if(ev.key === 'Escape') lqDismissInvite(); });
+  // The "song you asked for" pop-up (app/songrequests.js) steps aside and waits until the invite is gone.
+  if(typeof srAddedYield === 'function'){ try { srAddedYield(); } catch(e){} }
   document.body.appendChild(el);
   document.body.classList.add('lq-invite-open');
   if(typeof applyI18n === 'function') applyI18n(el);

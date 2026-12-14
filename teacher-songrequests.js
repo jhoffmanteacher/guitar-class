@@ -64,6 +64,7 @@ let teacherSrBadgeReq = 0;
 let teacherSrBound = false;
 let teacherSrPickKey = '';            // the block whose "On the site" picker is open ('' = none)
 let teacherSrPickVal = '';            // what the picker's box was last set to (a repaint keeps it)
+let teacherSrPickPartial = false;     // the last song list read missed a module (some songs may be missing)
 let teacherSrPickSongs = null;        // the picker's songs: [{key, label}] A-Z; null = still loading
 
 /* Requests → blocks by video id. Each block: the video id ('' when the doc's
@@ -183,9 +184,10 @@ function teacherSrGroupHtml(g){
    the student's page looks the song up by. A song with no Play Along card is listed too: the student's Open then
    shows the Songs page with the song found. The key is written to the request as `song`. */
 async function teacherSrLoadSongs(){
-  let rows = [];
+  let rows = [], allIn = true;
   try{
-    if(typeof ensureAllModuleData === 'function') await ensureAllModuleData();
+    /* ensureAllModuleData() never throws: a module that fails to load makes it answer false, and the list is short. */
+    if(typeof ensureAllModuleData === 'function') allIn = (await ensureAllModuleData()) !== false;
     let cfg = (typeof teacherClassConfigLoaded !== 'undefined' && teacherClassConfigLoaded && teacherClassConfigReadOk) ? teacherClassConfig : null;
     if(!cfg && typeof loadTeacherClassConfig === 'function'){ cfg = await loadTeacherClassConfig(); if(!teacherClassConfigReadOk) cfg = null; }
     if(cfg && typeof teacherSongsRows === 'function'){
@@ -209,7 +211,7 @@ async function teacherSrLoadSongs(){
   out.sort((a, b) => a.title.localeCompare(b.title, undefined, {sensitivity:'base'}) || a.label.localeCompare(b.label));
   /* An empty list is kept only when the picker waits for it (the "could not be loaded" line, with Cancel); otherwise
      the next open tries again. */
-  if(out.length || teacherSrPickKey) teacherSrPickSongs = out;
+  if(out.length || teacherSrPickKey){ teacherSrPickSongs = out; teacherSrPickPartial = !allIn; }
   return out;
 }
 /* A song's title for the state line: its Songs-page title once the list is in, else the key itself. */
@@ -233,6 +235,7 @@ function teacherSrPickHtml(g){
     + teacherSrPickSongs.map(x => `<option value="${escAttr(x.key)}"${x.key === pre ? ' selected' : ''}>${escHtml(x.label)}</option>`).join('')
     + `</select></label><button type="button" class="tg-seg-btn" data-tsr-act="savesong" data-tsr-key="${escAttr(g.key)}"${dis}>Save</button>`
     + `<button type="button" class="tg-seg-btn" data-tsr-act="pickcancel"${dis}>Cancel</button>`
+    + (teacherSrPickPartial ? `<span class="tsr-pick-hint">Some songs could not be loaded, so the list may be short. Cancel and open the picker again to try again.</span>` : '')
     + `<span class="tsr-pick-hint">Save sets every request in this block to "On the site" and the students are told next time they open the site. Hidden and archived songs are not listed.</span></div>`;
 }
 /* ── Download commands (2026-11-15) ──

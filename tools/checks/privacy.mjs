@@ -551,7 +551,7 @@ function checkSiteErrors() {
    2026-12-13 "On the site": +47 cases (143 → 190): the new state and its song, the student's row and pop-up, the
    console's picker and writes (see the sim's header).
    ════════════════════════════════════════════════════════════════════ */
-const SONG_REQUESTS_SIM_PIN = 192;
+const SONG_REQUESTS_SIM_PIN = 195;
 function checkSongRequests() {
   head('1dr. Song requests: the link parser, the form, the escaping and the rules caps are run');
   const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'song-requests-sim.mjs')], { encoding: 'utf8', timeout: 120000 });

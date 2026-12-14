@@ -32,9 +32,10 @@
    "added" request they have not been told about gets one small dialog: "A song
    you asked for is on the site", with Open it and Close (srAddedStart, started
    from app/start.js after showApp). It waits while any overlay is open or the
-   activity gate is up (a two-second look, at most 5 minutes), never stacks on
-   another dialog, and marks each request it names as seen the moment it
-   appears (srSeen*, localStorage gc-srSeen:<uid>, via _uidKey: one list per
+   activity gate, the Find panel or a focused text box is up (a two-second
+   look, at most 5 minutes), steps aside for a live-game invite that arrives
+   after it (srAddedYield), and marks each request it names as seen the moment
+   it appears (taken back if it goes away unclosed: srAddedUnmark) (srSeen*, localStorage gc-srSeen:<uid>, via _uidKey: one list per
    student, only "<request id>|<song key>" of requests still "added", the rest
    dropped on the next read, so a song the teacher re-links is told again).
 
@@ -418,11 +419,32 @@ function srAddedHtml(entries){
 function srAddedEsc(e){ if(e.key === 'Escape') srAddedClose(); }
 function srAddedClose(){
   const ov = document.getElementById('sr-added-overlay');
+  srAddedShownKeys = null;   // the student closed it (or opened a song): told
   if(!ov) return;
   ov.remove();
   document.removeEventListener('keydown', srAddedEsc);
   closeOverlay();
 }
+/* The keys the open pop-up marked seen, and its student: null when none is open. Taken off the seen list again when
+   the pop-up goes away without the student closing it: a live-game invite arriving on top of it (srAddedYield, from
+   lqSyncInvite in live-quiz.js), or the page unloading (a deploy reload, the tab closed). The next look, or the next
+   load, tells them again. */
+let srAddedShownKeys = null;
+function srAddedUnmark(){
+  const k = srAddedShownKeys;
+  srAddedShownKeys = null;
+  if(!k || !currentUser || currentUser.uid !== k.uid) return;
+  srSeenWrite(srSeenRead().filter(x => !k.keys.includes(x)));
+}
+/* A dialog the student did not open (the live-game invite) is coming up: the pop-up steps aside and waits for it. */
+function srAddedYield(){
+  if(!document.getElementById('sr-added-overlay')) return;
+  const uid = srAddedShownKeys && srAddedShownKeys.uid;
+  srAddedUnmark();
+  srAddedClose();
+  if(uid && currentUser && currentUser.uid === uid){ clearTimeout(srAddedTimer); srAddedTimer = setTimeout(() => srAddedTry(uid, 0), 2000); }
+}
+window.addEventListener('pagehide', () => { if(document.getElementById('sr-added-overlay')) srAddedUnmark(); });
 function srAddedShow(entries){
   const ov = document.createElement('div');
   ov.className = 'daily5-overlay';
@@ -478,6 +500,7 @@ function srAddedTry(uid, tries){
   }
   srSeenWrite(kept.concat(pending.map(keyOf)));   // told now, whichever button (or Escape) closes it
   srAddedShow(srAddedEntries(pending));
+  srAddedShownKeys = { uid, keys: pending.map(keyOf) };
 }
 /* Called once per sign-in from app/start.js, after showApp. Reads the student's requests (srLoad: the one query the
    Songs page makes), and only when one is "added" and new loads the module songs for the titles. */

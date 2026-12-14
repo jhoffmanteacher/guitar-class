@@ -67,7 +67,7 @@ const box = {
   isDevBypassUser: () => !!(box.currentUser && box.currentUser.uid === 'dev-user'),
   isLookOnlyUser: () => !!(box.currentUser && box.currentUser.uid === 'dev-user'),
   isGuestUser: () => false,
-  openOverlay() {}, closeOverlay() {},
+  openOverlay() {}, closeOverlay() {}, addEventListener() {},
   firebase: { firestore: { FieldValue: { serverTimestamp: () => '<server time>' } } },
 };
 box.window = box;
@@ -464,7 +464,7 @@ run('setLang("en")');
   const SONGS = [{ key: 'let it be', title: 'Let It Be' }, { key: 'wonderwall', title: 'Wonderwall' }];
   /* songsAllSongs / songsSongKey stand in for app/explore.js (a lookup by key; the key of an ASCII title). */
   run(`function songsTakeModuleSongs(){}  function songsAllSongs(){ return ${JSON.stringify(SONGS)}; }  function songsSongKey(x){ return String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }`);
-  run('var __shown = []; srAddedShow = function(e){ __shown.push(e); }');
+  run('var __shown = []; var __realShow = srAddedShow; srAddedShow = function(e){ __shown.push(e); }');
   els.app = { style: { display: 'block' }, inert: false };
   const seenKey = u => 'gc-srSeen:' + u;
   const seenList = u => { try { return JSON.parse(LS[seenKey(u)]); } catch (e) { return null; } };
@@ -547,6 +547,37 @@ run('setLang("en")');
   const evil = html('en', [{ song: 'let it be', title: EVIL }, { song: 'wonderwall', title: 'Wonderwall' }]);
   ok(!RAW.test(evil) && evil.includes(run(`escHtml(${JSON.stringify(EVIL)})`)) && (evil.match(/srOpenSong\(&quot;[a-z ]+&quot;\)/g) || []).length === 2 && (evil.match(/ on[a-z]+="/g) || []).length === 3,
     'added pop-up: a typed title is escaped; two songs, two Open buttons with their key as a JSON argument, one Close; no other handler');
+
+  /* R2-2 (review 2026-12-13): the round-1 fixes, each guarded here. */
+  ok(run(`(srRowFor([{ key: 'blues de 12 compases en e', title: 'Blues de 12 compases en E', sg: { name: '12-Bar Blues in E' } }, { key: 'other', title: 'Other' }], '12 bar blues in e') || {}).title`) === 'Blues de 12 compases en E'
+    && run(`(srRowFor([{ key: 'x', sg: { name: 'Let It Be' } }, { key: 'let it be', title: 'Exact' }], 'let it be') || {}).title`) === 'Exact'
+    && run(`srRowFor([{ key: 'x', sg: { name: 'Y' } }], 'let it be')`) === null,
+    'added pop-up: a Spanish page finds the song by its English key (the console writes English keys); an exact key wins; an unknown key finds nothing');
+  {
+    let focused = null;
+    const wasCreate = box.document.createElement, wasOpen = box.openOverlay;
+    box.document.createElement = () => ({ addEventListener() {}, querySelector: q => ({ sel: q }) });
+    box.openOverlay = (ov, el) => { focused = el && el.sel; };
+    run(`__realShow([{ song: 'let it be', title: 'Let It Be' }])`);
+    box.document.createElement = wasCreate; box.openOverlay = wasOpen;
+    ok(focused === '.sr-added-close', `added pop-up: focus starts on Close, not Open it (a Space meant for another box opens nothing) (${focused})`);
+  }
+  {
+    for (const k of Object.keys(LS)) delete LS[k];
+    run('__timers = []');
+    shown = tryShow('fake-uid-1', [entry(1)]);
+    const markedAtShow = (seenList('fake-uid-1') || []).length === 1;
+    els['sr-added-overlay'] = { remove() {} };
+    run('__timers = []; srAddedYield()');
+    const unmarked = !(seenKey('fake-uid-1') in LS);
+    const again = run('__timers.length') === 1 && run('__timers[0][1]') === 2000;
+    shown = tryShow('fake-uid-1', [entry(1)]);
+    run('srAddedClose()');
+    run('srAddedUnmark()');   // what the page's pagehide does: after a real Close nothing is taken back
+    delete els['sr-added-overlay'];
+    ok(markedAtShow && unmarked && again && shown.length === 1 && (seenList('fake-uid-1') || []).length === 1,
+      'added pop-up: a live-game invite arriving on top makes it step aside, un-told, and look again in 2 s; after the student closes it, an unload takes nothing back');
+  }
 
   /* the console: block, filters, picker */
   const at = s => ({ seconds: s, nanoseconds: 0 });
