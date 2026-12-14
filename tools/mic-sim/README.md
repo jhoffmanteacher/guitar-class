@@ -265,6 +265,14 @@ script.
   session. On model takes the summary replay gave the audio replay's verdict on 924 of 960 changes (heard or not:
   950 of 960). A summary cannot test a change to `coachDetectPitch`, the mic chain or the window sizes: keep the
   audio (outside the repo) for those.
+  **`--keep-anon=<folder>`** (2026-12-14, CQT bake-off work order) keeps it: the anonymized copy (`T01.wav` +
+  `T01.json`, ..., exactly what `anon-takes.mjs` wrote) is copied into the folder right after step 2, then the run goes on
+  as before. Jonathan's copy: `node tools/mic-sim/takes-in.mjs --out=<temp folder> --keep-anon=~/Documents/guitar-class-anon-audio`
+  (`--out` so the summaries in the repo stay as they are), then `node tools/mic-sim/replay-takes.mjs
+  ~/Documents/guitar-class-anon-audio` replays any rule from the audio. Before anything is read it refuses (exit 2,
+  nothing copied) a folder inside any git checkout, a folder that is not empty, and a path through a
+  `guitar-class-private` or `student-data` folder; with it, the first line counts the recordings zips in Downloads and
+  Documents. Without the option the run and its output are byte-identical to before (proved on made-up takes).
 - **When to ask Jonathan for new takes:** `closed-loop.mjs` (its REAL TAKES section) and `replay-takes.mjs` print
   "ASK JONATHAN" with the reasons (no summaries; the
   detector changed; no take was graded at today's strum ratios; or, as a backup, the newest take is older than the

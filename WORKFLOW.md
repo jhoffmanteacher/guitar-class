@@ -342,6 +342,12 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
 Newest first, 5 lines at most each ("About this file"). Older entries: `docs/workflow-history-to-2026-11-18.md`,
 section 3; what is live since 2026-11-17: "Where things stand".
 
+- **2026-12-14 — The recordings intake can keep the anonymized audio** (work order "CQT bake-off", Part 1). `node
+  tools/mic-sim/takes-in.mjs --keep-anon=<folder>` copies what `anon-takes.mjs` wrote (`T01.wav` + `T01.json`, ...) out of
+  the repo, so a detector or spectral judge can be re-tested from audio (`replay-takes.mjs <folder>`) without a new
+  download. Refuses (exit 2, before anything is read) a folder in any git checkout, a non-empty one, a private or
+  student-data path. Without it: byte-identical output and summaries (made-up takes). Tools only. Review: Fast.
+
 - **2026-12-12 — Finger View, Part 1** (work order `fingering-view/WORK-ORDER-fingering-view.md`). Hidden view
   `?fv=<card id>`: TAB lane over a neck, a dot on each note in time with the record (Seven Nation Army riff ca-10);
   Speed and Guitar as the card's, Back/Next note, Esc and every silencer close or stop it. Check 1ge (no link to it, no

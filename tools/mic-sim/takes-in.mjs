@@ -28,11 +28,20 @@
    Coach and Note Runner takes without rewriting the Power Chord Switch summaries already in the repo; --games=fret,rnw,psg only the one-note
    games'. --out=<folder> writes the summaries there instead of tools/mic-sim/takes/ (a trial run, or made-up takes: fake-onenote-take.mjs)
    and commits nothing.
+   --keep-anon=<folder> (2026-12-14, work order CQT bake-off) also KEEPS the anonymized audio: right after step 2, every file anon-takes.mjs
+   wrote (T01.wav + T01.json, ...: no name, no console file name) is copied into <folder>, so a change a summary cannot judge (the pitch
+   detector, the mic chain, the window sizes, a judge that needs the spectrum) can be replayed later without a new download:
+   node tools/mic-sim/replay-takes.mjs <folder>. A leading ~ is read as the home folder. Before anything else is read, it refuses (exit 2,
+   nothing unzipped, nothing copied) a folder inside a git checkout (this repo or any other: audio is never committed), a folder that exists
+   and is not empty (the console numbers takes newest first, so two downloads in one folder would mix their T-numbers), and any path with
+   a folder named guitar-class-private or student-data in it (~/Documents/guitar-class-private/ holds the raw downloads with names). With
+   --keep-anon the first line also counts the recordings zips in Downloads and Documents (a count, never a file name). Without it, nothing
+   about the run or its output changes.
 
    It prints counts and fingerprints only: never a name, a file name from the console, or a path inside the recordings. */
-import { readdirSync, statSync, mkdtempSync, rmSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readdirSync, statSync, mkdtempSync, rmSync, writeFileSync, mkdirSync, existsSync, copyFileSync, realpathSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { join, dirname, resolve } from 'node:path';
+import { join, dirname, resolve, sep, relative, isAbsolute } from 'node:path';
 import { tmpdir, homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { loadAudio, loadSummaries, summarize, replayAll, todayRatios, askReasons, baseSite, TAKES_DIR } from './replay-takes.mjs';
@@ -41,14 +50,46 @@ import { summarizeOneNote, loadOneNoteSummaries, oneNoteLine, ONE_NOTE_KINDS } f
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const fail = m => { console.error('takes-in: ' + m); process.exit(1); };
+/* --keep-anon=<folder> (header): the folder to keep the anonymized audio in, or null when the option is absent. Every refusal exits 2 before
+   anything is read or copied. */
+function keepAnonFolder(given){
+  if (!given.length) return null;
+  const refuse = m => { console.error('takes-in: --keep-anon refused, nothing copied: ' + m); process.exit(2); };
+  if (given.length > 1) refuse('give it once');
+  let p = given[0].slice('--keep-anon='.length);
+  if (!p) refuse('it needs a folder');
+  if (p === '~' || p.startsWith('~/')) p = join(homedir(), p.slice(1));
+  const abs = resolve(p);
+  /* The nearest folder that exists, symlinks resolved: where the new folder would really land. */
+  let have = abs;
+  while (!existsSync(have) && dirname(have) !== have) have = dirname(have);
+  const real = join(realpathSync(have), relative(have, abs));
+  const parts = [abs, real].flatMap(x => x.split(sep));
+  if (parts.some(s => /^(guitar-class-private|student-data)$/i.test(s))) refuse('that path is in a guitar-class-private or student-data folder, which is for the raw downloads with names');
+  const inside = (root, x) => { const r = relative(root, x); return r === '' || (!r.startsWith('..') && !isAbsolute(r)); };
+  const repo = realpathSync(join(HERE, '..', '..'));
+  const top = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: existsSync(real) && statSync(real).isDirectory() ? real : realpathSync(have), encoding: 'utf8' });
+  if (inside(repo, real) || (top.status === 0 && top.stdout.trim())) refuse('that folder is inside a git checkout' + (inside(repo, real) ? ' (this repo)' : '') + ': anonymized audio is kept outside every repo, so it can never be committed');
+  if (existsSync(abs)){
+    if (!statSync(abs).isDirectory()) refuse('that path is a file, not a folder');
+    if (readdirSync(abs).length) refuse('that folder is not empty: give a new or empty folder');
+  }
+  return abs;
+}
 const args = process.argv.slice(2);
 const GAMES = ['pw', 'coach', 'nr', ...ONE_NOTE_KINDS];
 const gamesArg = (args.find(a => a.startsWith('--games=')) || '--games=' + GAMES.join(',')).slice(8).split(',');
-for (const a of args.filter(x => x.startsWith('--'))) if (a !== '--no-commit' && !a.startsWith('--games=') && !a.startsWith('--out=')) fail('unknown option ' + a);
+for (const a of args.filter(x => x.startsWith('--'))) if (a !== '--no-commit' && !a.startsWith('--games=') && !a.startsWith('--out=') && !a.startsWith('--keep-anon=')) fail('unknown option ' + a);
 if (gamesArg.some(g => !GAMES.includes(g))) fail('--games takes ' + GAMES.join(', '));
 const outArg = args.find(a => a.startsWith('--out='));
 const OUT = outArg ? resolve(outArg.slice(6)) : TAKES_DIR;
 if (outArg && !outArg.slice(6)) fail('--out= needs a folder');
+const KEEP = keepAnonFolder(args.filter(a => a.startsWith('--keep-anon=')));
+if (KEEP){
+  /* Counts only: how many recordings zips the no-path search below can see, so a run that keeps audio says which download it could mean. */
+  const zips = dir => { try { return readdirSync(dir).filter(f => /^mic-recordings.*\.zip$/i.test(f)).length; } catch (e){ return 0; } };
+  console.log(`--keep-anon: ${zips(join(homedir(), 'Downloads'))} recordings zip(s) in ~/Downloads, ${zips(join(homedir(), 'Documents'))} in ~/Documents`);
+}
 let what = args.find(a => !a.startsWith('--'));
 if (!what){
   const found = [];
@@ -81,6 +122,14 @@ try {
   const an = spawnSync(process.execPath, [join(HERE, 'anon-takes.mjs'), raw, anon], { encoding: 'utf8' });
   if (an.status !== 0) fail('the anonymizer stopped, so nothing was written: ' + (an.stderr || '').trim());
   console.log('anonymized: ' + (an.stdout || '').trim().split('\n')[0]);
+  if (KEEP){
+    /* Only what anon-takes.mjs wrote (T01.wav, T01.json, ...), checked again for emptiness now that the run is this far. */
+    const files = readdirSync(anon).filter(f => /^T\d+\.(wav|json)$/i.test(f));
+    mkdirSync(KEEP, { recursive: true });
+    if (readdirSync(KEEP).length){ console.error('takes-in: --keep-anon refused, nothing copied: that folder is not empty any more'); process.exit(2); }
+    files.forEach(f => copyFileSync(join(anon, f), join(KEEP, f)));
+    console.log(`kept the anonymized audio: ${files.length} files (${files.filter(f => /\.wav$/i.test(f)).length} .wav) in ${KEEP.replace(homedir(), '~')}`);
+  }
 
   const loaded = loadAudio(anon, true), total = loaded.total;
   const takes = gamesArg.includes('pw') ? loaded.takes : [];
