@@ -928,6 +928,9 @@ const SONG_LIST_PLANTS = {
   '"Luna" by Zoé alone (another band)': { list: [['Luna', 'Zoé']], add: 1, rows: ['Peso Pluma, Junior H +module CORE: card', 'Zoé: P0'] },
   '"Luna" by Peso Pluma, Junior H (the Core song\'s artist)': { list: [['Luna', 'Peso Pluma, Junior H']], add: 0, rows: ['Peso Pluma, Junior H +module CORE: card + P0'] },
   '"Bad Moon Rising" by CCR (the module song\'s artist; its coded card ca-78 says Creedence Clearwater Revival)': { list: [['Bad Moon Rising', 'CCR']], add: 1, rows: [' +module: card', 'CCR: P0'] },
+  /* Two made-up MODULE songs of one title (review 2026-12-13 Q1-2): the row that takes the first one's artist takes
+     its key too (the module pass's `have.ak = ak`), so the second stays a song of its own. */
+  '"Creep" with no artist, and module songs "Creep" by Radiohead and by TLC': { list: [['Creep', '']], mod: [['Creep', 'Radiohead'], ['Creep', 'TLC']], keeps: { creep: 'radiohead' }, add: 2, rows: ['Radiohead +module: P0', ' +module: none'] },
   '"12-bar blues in E" with no artist (the module song\'s name is Spanish on the Spanish page)': { list: [['12-bar blues in E', '']], add: 0, rows: [' +module: P0'] },
   '"House of the Rising Sun" by Traditional (ca-60\'s artist, "Tradicional" in its Spanish title)': { list: [['House of the Rising Sun', 'Traditional']], add: 0, rows: [' +module: card + P0'] },
   '"House Of The Rising Sun" by Traditional (ca-60\'s title in other capitals, so songsLibSongs keeps it apart and the list merges it by the English title and artist)': { list: [['House Of The Rising Sun', 'Traditional']], add: 0, rows: [' +module: card + P0'] },
@@ -941,7 +944,7 @@ const SONG_LIST_PLANTS = {
    names no artist keys by the row's artist), same day; + 5 (VIDEO-ONLY SONGS: the list has no row without a card, the
    list and the page split the rows, the site search, the page refused but for the teacher, no app part calls it),
    2026-12-14. */
-const SONG_LIST_CASES = 51;
+const SONG_LIST_CASES = 52;
 /* Every star key on the list on 2026-12-13 (58 songs; progress/{uid}.songFavs stores these), split on 2026-12-14 when
    the songs with no card left the students' list (VIDEO-ONLY SONGS, app/explore.js): FAV_KEYS_PINNED, the 23 keys of
    the list, must each stay on it; FAV_KEYS_VIDEO_ONLY, the 35 of the songs with no card, must each still be some row's
@@ -998,8 +1001,12 @@ async function checkSongTiles(ctx) {
         card: { track: id, caption: 'c', caption_es: 'c', sections: [{ label: 'A', fromBar: 1, bars: 1, notes: [{ note: 'C', frets: [['A', 3], ['D', 2], ['B', 1]], beats: 4 }] }], checks: [] }, steps: [] });
       const P = id => /^sb-es1plant\\d$/.test(id) ? 'P' + id.slice(-1) : null;
       out.plant = {};
+      const keepME = songsModuleEntries;
       try {
-        for (const [name, { list }] of Object.entries(${JSON.stringify(SONG_LIST_PLANTS)})) {
+        for (const [name, { list, mod, keeps }] of Object.entries(${JSON.stringify(SONG_LIST_PLANTS)})) {
+          /* mod: made-up MODULE songs too (review 2026-12-13 Q1-2), put back after the plant's last read (below). */
+          Object.assign(SONG_FAV_KEEPS, keeps || {});   // as a real second song of a title needs its SONG_FAV_KEEPS line
+          songsModuleEntries = keepME.concat((mod || []).map(([t, ar], i) => ({ song: { name: '"' + t + '" — ' + ar, type: 'Choice' }, idx: 9000 + i })));
           window.CLASS_ACTIVITIES = keepCA.concat(list.map(([t, ar], i) => mk('sb-es1plant' + i, '"' + t + '"' + (ar ? ' - ' + ar : '') + ' — Play Along')));
           const pr = songsAllRows(), tks = list.map(([t]) => songsSongKey(t)), pc = cardsOf(pr);
           const fk = pr.filter(r => tks.includes(r.tk)).map(r => r.favKey);
@@ -1007,13 +1014,14 @@ async function checkSongTiles(ctx) {
           const favBy = rs => Object.fromEntries(rs.flatMap(r => [r.main, ...r.extras.map(x => x.a)].filter(Boolean).map(a => [a.id, r.favKey]).concat(r.sg ? [['module song ' + r.idx, r.favKey]] : [])));
           const fEn = favBy(pr);
           setLang('es'); const fEs = favBy(songsAllRows()); setLang('en');
+          Object.keys(keeps || {}).forEach(k => delete SONG_FAV_KEEPS[k]);
           out.plant[name] = { add: pr.length - rows.length, lost: libCards().filter(id => !pc.includes(id)), twice: pc.filter((id, i) => pc.indexOf(id) !== i), coreWrong: coreWrong(pr),
             favTwice: fk.filter((k, i) => fk.indexOf(k) !== i),
             esDiff: Object.keys(Object.assign({}, fEn, fEs)).filter(id => fEn[id] !== fEs[id]).map(id => id + ': EN ' + JSON.stringify(fEn[id]) + ', ES ' + JSON.stringify(fEs[id])),
             rows: pr.filter(r => tks.includes(r.tk)).map(r => { const m = r.main && P(r.main.id);
               return (m || r.core ? r.artist : '') + (r.sg ? ' +module' : '') + (r.core ? ' CORE' : '') + ': ' + (m || (r.main ? 'card' : 'none')) + r.extras.map(x => P(x.a.id)).filter(Boolean).map(p => ' + ' + p).join(''); }).sort() };
         }
-      } finally { window.CLASS_ACTIVITIES = keepCA; setLang('en'); }
+      } finally { window.CLASS_ACTIVITIES = keepCA; songsModuleEntries = keepME; delete SONG_FAV_KEEPS.creep; setLang('en'); }
       /* Same title, another artist: two made-up coded cards (not built: a built song is keyed by its id), with
          SONG_FAV_KEEPS's line planted; TLC's starred. All taken off again. */
       const keepFavs = songFavs, keepShow = songsLibShow;

@@ -35,7 +35,8 @@
    --breaks  runs the made-up cases against broken copies of pcSheetAlign; each must turn at least one case red.
 
    Made-up data only; nothing leaves the process. */
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import vm from 'node:vm';
 import { madePdf } from './made-pdf.mjs';
@@ -193,6 +194,9 @@ function suite(api, quiet){
     ok('unlit: D:4 named on the last two lines: ok, and the sheet\'s last name is never lit (unlit [3])', r4.ok && J(r4.unlit) === '[3]', r4.why + ' unlit ' + J(r4.unlit));
     const r5 = A(held([{ note: 'Em', beats: 8 }, { note: 'Am', beats: 8 }], 2), ['[Verse]', 'Em', 'Em', 'Am', 'Em', 'Em', 'Am']);
     ok('unlit: two laps written out, Em:8 named twice in each: ok, and both second Ems never lit (unlit [1,4])', r5.ok && J(r5.unlit) === '[1,4]', r5.why + ' unlit ' + J(r5.unlit));
+    /* Review 2026-12-13 Q1-5: three laps, so a count capped at two is red too. */
+    const r6 = A(held([{ note: 'Em', beats: 8 }, { note: 'Am', beats: 8 }], 3), ['[Verse]', 'Em', 'Em', 'Am', 'Em', 'Em', 'Am', 'Em', 'Em', 'Am']);
+    ok('unlit: three laps written out: all three second Ems never lit (unlit [1,4,7])', r6.ok && J(r6.unlit) === '[1,4,7]', r6.why + ' unlit ' + J(r6.unlit));
   }
 
   say('== R4: "(Repeat to end)"');
@@ -251,10 +255,13 @@ const BREAKS = [
   ['unlit: not counted', "  for(let i = skip; i < toks.length; i++) if(!lit.has(i)) unlit.push(i);", ''],
   ['unlit: the sheet\'s last name never counted (review 2026-12-13 R3-2)', "  for(let i = skip; i < toks.length; i++) if(!lit.has(i))", "  for(let i = skip; i < toks.length - 1; i++) if(!lit.has(i))"],
   ['unlit: only the first unlit name counted (review 2026-12-13 R3-2)', "if(!lit.has(i)) unlit.push(i);", "if(!lit.has(i) && !unlit.length) unlit.push(i);"],
+  ['unlit: the count stops at two (review 2026-12-13 Q1-5)', "if(!lit.has(i)) unlit.push(i);", "if(!lit.has(i) && unlit.length < 2) unlit.push(i);"],
   ['unlit: the chord boxes\' labels above the first header counted too', "  for(let i = skip; i < toks.length; i++) if(!lit.has(i))", "  for(let i = 0; i < toks.length; i++) if(!lit.has(i))"],
   ['ends: the table marks the rows after a mismatch as failed', "mine.length && mine[0] > bad ? null : false", "false"],
 ];
 
+/* Cards with a private lyric sheet (cardsCheck, THE PRIVATE SHEETS): a new one gets its entry and this count. */
+const PRIVATE_SHEET_CARDS = 7;
 const real = suite(load(SRC), false);
 let cardsLine = '';
 if (!process.argv.includes('--no-cards')) {
@@ -355,6 +362,57 @@ async function cardsCheck(){
         rows.push({ card: true, ok: same, line: `${id} in full chords (${f.sheet}): ${f.names} chord names, ${f.count} changes, ${f.unlit} never lit, sheetChords ${f.want}; ${f.off.length ? f.off.length + ' names differ from the card (' + f.off.slice(0, 3).join('; ') + ')' : 'every name the chord the card plays'}; loose read ${f.ok ? 'ok' : 'NOT ok: ' + f.why}; tok ${f.sameTok ? 'identical' : 'DIFFERENT'}, start ${f.sameStart ? 'identical' : 'DIFFERENT'}` });
       }
     } catch (e) { rows.push({ card: true, ok: false, line: `${id} in full chords: threw ${String(e && e.message || e).slice(0, 200)}` }); }
+  }
+  /* THE PRIVATE SHEETS (review 2026-12-07 RP-3, 2026-12-13 DATA-2). A card's private lyric sheet is not in the repo,
+     so nothing above reads it; a card edit could strand its dot and every check stayed green (Let It Be, Stand By Me,
+     Highway to Hell on 2026-12-07; Ella on 2026-12-13). tools/private-sheets.json holds, per private sheet, what the
+     app's own pcSheetRead gave for the pdf: its chord names with their line numbers and the header / repeat marks. No
+     words. Each entry carries the pdf's sha256: it must equal the SONG_FILES entry's, so a new pdf needs a new entry
+     (`--private-sheets <folder of the pdfs>` writes them). Every card with a private sheet is read against its entry
+     in Full and in Power: the loose read ok and no name the dot never reaches. */
+  const privPath = join(ROOT, 'tools/private-sheets.json');
+  const privIds = page.run('CLASS_ACTIVITIES.filter(a => a && a.view === "card" && a.card && a.card.otherViews && a.card.otherViews.lyrics && /^private:/.test(a.card.otherViews.lyrics.sheet || "")).map(a => [a.id, a.card.otherViews.lyrics.sheet.slice(8)])');
+  const listed = page.run('(() => { const o = {}; Object.keys(SONG_FILES).forEach(k => { o[k] = { file: SONG_FILES[k].file, sha256: SONG_FILES[k].sha256 }; }); return o; })()');
+  const at = process.argv.indexOf('--private-sheets');
+  if (at >= 0) {
+    const dir = process.argv[at + 1], out = {};
+    if (!dir || !existsSync(dir)) { console.log('usage: node tools/sheet-align-test.mjs --private-sheets <folder holding the private sheets\' pdfs, named as SONG_FILES names them>'); process.exit(2); }
+    for (const [id, key] of privIds) {
+      if (out[key]) continue;
+      const f = join(dir, listed[key].file);
+      if (!existsSync(f)) { console.log(`  ✗ ${key}: ${listed[key].file} is not in ${dir}`); process.exit(2); }
+      const bytes = readFileSync(f), sha = createHash('sha256').update(bytes).digest('hex');
+      if (sha !== listed[key].sha256) { console.log(`  ✗ ${key}: ${f} is not the listed file (sha256 ${sha.slice(0, 12)}, SONG_FILES says ${listed[key].sha256.slice(0, 12)})`); process.exit(2); }
+      page.ctx.__priv = new Uint8Array(bytes); page.ctx.__id = id;
+      const m = await page.run(`(async () => { const a = __sheetView(CLASS_ACTIVITIES.find(x => x.id === __id), 'full'); const model = await pcSheetRead(async () => ({ data: __priv }), a.card.sheetColumns === 1); return { toks: model.toks.map(T => [T.name, T.line]), marks: (model.marks || []).map(x => [x.kind, x.at]) }; })()`);
+      out[key] = { sha256: sha, toks: m.toks, marks: m.marks };
+      console.log(`  ${key} (${id}): ${m.toks.length} chord names, ${m.marks.length} marks`);
+    }
+    writeFileSync(privPath, '{\n' + Object.keys(out).sort().map(k => `  ${J(k)}: ${J(out[k])}`).join(',\n') + '\n}\n');
+    console.log(`wrote tools/private-sheets.json: ${Object.keys(out).length} sheets (chord names, line numbers and marks only)`);
+    process.exit(0);
+  }
+  let priv = {};
+  try { priv = JSON.parse(readFileSync(privPath, 'utf8')); } catch (e) { rows.push({ ok: false, line: `tools/private-sheets.json: ${String(e && e.message || e).slice(0, 120)}` }); }
+  const used = new Set(privIds.map(x => x[1])), extra = Object.keys(priv).filter(k => !used.has(k));
+  rows.push({ ok: privIds.length === PRIVATE_SHEET_CARDS && !extra.length, line: `${privIds.length} cards with a private lyric sheet (pinned ${PRIVATE_SHEET_CARDS}); entries in tools/private-sheets.json no card uses: ${extra.length ? J(extra) : 'none'}` });
+  for (const [id, key] of privIds) {
+    try {
+      const fx = priv[key];
+      if (!fx) { rows.push({ ok: false, line: `${id}: its private sheet ${key} has no entry in tools/private-sheets.json (write it: --private-sheets <folder of the pdfs>)` }); continue; }
+      if (!listed[key] || fx.sha256 !== listed[key].sha256) { rows.push({ ok: false, line: `${id}: tools/private-sheets.json has ${key} as read from pdf ${String(fx.sha256).slice(0, 12)}, SONG_FILES lists ${listed[key] ? listed[key].sha256.slice(0, 12) : 'no such file'}: a new pdf needs its entry written again (--private-sheets <folder of the pdfs>)` }); continue; }
+      page.ctx.__id = id; page.ctx.__fx = J(fx);
+      const r = await page.run(`(() => {
+        const raw = CLASS_ACTIVITIES.find(x => x.id === __id), fx = JSON.parse(__fx);
+        const model = { toks: fx.toks.map(([name, line]) => ({ name, line })), marks: fx.marks.map(([kind, at]) => ({ kind, at })) };
+        return ['full', 'power'].filter(mode => mode === 'full' || (raw.chordVersions && raw.chordVersions.power)).map(mode => {
+          const L = pcLayout(__sheetView(raw, mode)), al = pcSheetAlign(L, model);
+          return { mode, ok: al.ok, why: al.why, unlit: al.unlit.map(i => (i + 1) + ' ' + model.toks[i].name), names: model.toks.length - al.skipped };
+        });
+      })()`);
+      const bad = r.filter(x => !x.ok || x.unlit.length);
+      rows.push({ ok: r.length > 0 && !bad.length, line: `${id} against its private sheet's chord names (${key.replace(/-lyrics-sheet$/, '')}): ` + r.map(x => `${x.mode} ${x.ok ? 'ok' : 'NOT ok: ' + x.why}, ${x.names - x.unlit.length} of ${x.names} names lit${x.unlit.length ? ' (never lit: chord ' + x.unlit.slice(0, 4).join(', chord ') + ')' : ''}`).join('; ') });
+    } catch (e) { rows.push({ ok: false, line: `${id} against its private sheet: threw ${String(e && e.message || e).slice(0, 200)}` }); }
   }
   return { rows };
 }

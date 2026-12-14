@@ -8,6 +8,12 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-14 — Lyric sheets: chord names on the word
+
+- **Just Like Heaven's lyric sheet has six chord names moved onto the word where the band changes** ("promise" twice
+  in verse 1; "had", "glow", "said", "ever" and the last "you" in verse 2). They sat up to a second off the word.
+- **I Was Made For Lovin' You: both Em names at the top of the lyric sheet light now.** The dot skipped the second.
+
 ## 2026-12-14 — Songs: one less Show button
 
 - **The Songs page no longer has a "Play Along" button under Show.** Every song on the list now has a card to play

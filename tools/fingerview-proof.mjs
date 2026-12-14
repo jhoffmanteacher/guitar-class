@@ -595,6 +595,15 @@ console.log('\n10. Made-up chord layouts: a chord folds or carries only on the s
   r = chords([OPEN, HIGH, HIGH]);
   line(r.length === 2 && r[1].frets === HIGH_F && r[1].len === 2,
     `D open, then D at the 7th fret twice: the third folds into the second, 2 chord starts (got ${show(r)})`);
+  /* One string apart (review 2026-12-13 Q1-3): OPEN and HIGH differ on every string, so a sameShape that compared only
+     some of the strings still told them apart. These differ from OPEN on the top string alone and on the lowest alone. */
+  const LAST = [['D', 0], ['G', 2], ['B', 3], ['e', 5]], FIRST = [['D', 4], ['G', 2], ['B', 3], ['e', 2]];
+  r = chords([OPEN, LAST]);
+  line(r.length === 2 && r[1].frets === '2:0,3:2,4:3,5:5' && !r[1].carry,
+    `D open, then the same but the top string at fret 5: 2 chord starts (got ${show(r)})`);
+  r = chords([OPEN, FIRST]);
+  line(r.length === 2 && r[1].frets === '2:4,3:2,4:3,5:2' && !r[1].carry,
+    `D open, then the same but the lowest string at fret 4: 2 chord starts (got ${show(r)})`);
   r = chords([OPEN, HIGH], 2);
   line(r.length === 4 && r.every(e => !e.carry),
     `D open then D at the 7th fret, two passes: 4 chord starts, none a carry (pass 2's D open follows the 7th-fret D) (got ${show(r)})`);

@@ -773,6 +773,11 @@ function checkA11yRatchetPin() {
   }
   if (at < 0 || !/node tools\/smoke\.mjs --only a11y\b/.test(stepTxt.split('\n').slice(1).join('\n')) || /continue-on-error:\s*(?!false\b)\S/.test(stepTxt + '\n' + jobHead) || /\|\|\s*(?:true\b|:(?=\s|$)|exit 0\b)/.test(stepTxt))
     bad.push(`.github/workflows/browser.yml: the step "node tools/smoke.mjs --only a11y" must run \`node tools/smoke.mjs --only a11y\` with no continue-on-error on the step or its job and no \`|| true\` (step found: ${at >= 0}): otherwise a new signature fails nothing on GitHub`);
+  /* The events must reach the run's exit code, and the step must run and keep that code (review 2026-12-13 Q2-1). */
+  if (!/if \(now\.stats\.a11y\) report\.push\(\.\.\.a11yReport\(now\.stats\.a11y\)\);/.test(src) || !/if \(report\.length\) \{\s*exitCode = 1;/.test(src))
+    bad.push('tools/smoke.mjs must push a11yReport\'s events onto the report (`if (now.stats.a11y) report.push(...a11yReport(now.stats.a11y));`) and a report with any event must set exitCode = 1: otherwise the scan prints and a new signature fails nothing');
+  if (at >= 0 && (/^\s*if:/m.test(stepTxt) || /\bexit 0\b|\bset \+e\b|;\s*true\b/.test(stepTxt)))
+    bad.push('.github/workflows/browser.yml: the step "node tools/smoke.mjs --only a11y" must have no `if:` and no `exit 0`, `set +e` or `; true` after the run: otherwise a new signature fails nothing on GitHub');
   if (!bad.length) { ok('1gg: tools/smoke.mjs sets A11Y_RATCHET = true once and the a11y run reads it (GitHub passes no --a11y-ratchet); its a11yReport, run, returns 1 a11y-new event for 1 new signature of 2 and 1 a11y-setup with no baseline; GitHub\'s a11y step runs it with no continue-on-error'); return; }
   for (const b of bad) err('1gg: ' + b);
   TALLY.problems++;
