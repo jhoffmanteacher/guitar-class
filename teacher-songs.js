@@ -128,8 +128,8 @@ function teacherSongsGenreName(g){
   return names[g] || 'Other';
 }
 /* Every song, one row each (ONE LIST, above): { key, a, lib, also, core, sg, title, artist, name, part, genre, added }
-   (and favSg / favA, whose stars the row counts: its song's module song and Play Along card on the Songs page; a
-   coreTile card, its host song's).
+   (and favSg / favA / favAk, whose stars the row counts: its song's module song, Play Along card and artist on the
+   Songs page; a coreTile card, its host song's).
    A Play Along card on the Songs list is its own row; the module data's songs and the class cards on Songs join the
    row of the same SONG, or make their own. Same song is the Songs page's rule (songsAllSongs in app/explore.js): the
    same title, and the same artist or one of them with none; a module song takes a coded card of its title first
@@ -142,6 +142,7 @@ function teacherSongsRows(cfg, songs){
   // A song: { tk, ak, key, sg, main, first, cards } (main: the card its Songs-page row opens; first: its first row here;
   // cards: its Songs-list cards, the class cards on Songs that are links on its row there included).
   const rows=[], met=[];
+  let late=false;   // walking the cards the Songs page lists no row for (below): they hand no song an artist
   const same=(g,tk,ak)=>g.tk===tk && (!ak || !g.ak || ak===g.ak);
   const coded=g=>!g.sg && g.main && !isBuiltSongId(g.main.id);
   // The song a row joins, or a new one; a song's key is unique: the title, then title and artist when it is taken.
@@ -151,7 +152,7 @@ function teacherSongsRows(cfg, songs){
       for(let n=2; met.some(x=>x.key===key); n++) key=r.tk+' '+(r.ak && n===2 ? r.ak : n);
       g={ tk:r.tk, ak:r.ak, key, sg:r.sg, main:r.a, first:null, cards:[] };
       met.push(g);
-    }else if(!g.ak && r.ak) g.ak=r.ak;   // a song with no artist that meets one takes it (as the Songs page's row)
+    }else if(!g.ak && r.ak && !late) g.ak=r.ak;   // a song with no artist that meets one takes it (as the Songs page's row)
     if(!g.first) g.first=r;
     r.song=g; r.key=g.key; rows.push(r);
     if(r.a && !r.sg) g.cards.push(r.a);
@@ -173,7 +174,7 @@ function teacherSongsRows(cfg, songs){
     }
     if(also(a)){
       // A card of a song already here is a link on that song's row on the Songs page: no row of its own.
-      if(g){ if(!g.ak && ak) g.ak=ak; g.cards.push(a); return; }
+      if(g){ if(!g.ak && ak && !late) g.ak=ak; g.cards.push(a); return; }
       add({ tk, ak, a, lib:false, also:true, core:false, sg:null, title:p.title, artist:p.artist, name:s, part:'', added:songAddedOf(a)||SONG_ADDED_DEFAULT });
       return;
     }
@@ -234,15 +235,17 @@ function teacherSongsRows(cfg, songs){
   }
   // A song only such cards make (no card students see, no module song) opens the first of them, as before.
   const shaped=met.length;
+  late=true;
   walk.filter(a=>!onPage(a)).forEach(card);
   met.slice(shaped).forEach(pickMain);
-  // Every row counts its song's stars: the key of the song's row on the Songs page (songsFavKeyOf).
-  rows.forEach(r=>{ r.favSg=r.song.sg; r.favA=r.song.main; });
+  /* Every row counts its song's stars: the key of the song's row on the Songs page (songsFavKeyOf), its artist the
+     song's (ak: the Songs page row's merged artistEn, folded; review R4-5). */
+  rows.forEach(r=>{ r.favSg=r.song.sg; r.favA=r.song.main; r.favAk=r.song.ak; });
   rows.forEach(r=>{ r.genre=typeof songGenreFor==='function' ? songGenreFor(r.title, r.sg) : 'other'; r.level=typeof songLevelFor==='function' ? songLevelFor(r.title, r.sg) : ''; });
   /* A card that is a link on a Core song's row on the Songs page (coreTile: the Watchtower Strum Pattern) takes that
      song's genre, and its favorites: it has no star of its own there, so it counts the song's (favSg and favA: the
      key's artist comes from the card the song's row opens, review R3-4; FAVORITES). */
-  rows.forEach(r=>{ if(r.a && r.a.coreTile){ const host=rows.find(x=>x.sg && typeof songJourneySlug==='function' && songJourneySlug(x.sg)===r.a.coreTile); if(host){ r.genre=host.genre; r.level=host.level; r.favSg=host.sg; r.favA=host.favA; } } });
+  rows.forEach(r=>{ if(r.a && r.a.coreTile){ const host=rows.find(x=>x.sg && typeof songJourneySlug==='function' && songJourneySlug(x.sg)===r.a.coreTile); if(host){ r.genre=host.genre; r.level=host.level; r.favSg=host.sg; r.favA=host.favA; r.favAk=host.favAk; } } });
   return rows;
 }
 /* The list under the tools: the songs the genre and the find keep, in the chosen order, and a count line. */
@@ -256,7 +259,7 @@ function teacherSongsListHtml(){
     const a=r.a;
     const openers=a ? roster.filter(s=>((s.songOpens||{})[a.id]||0)>0) : [];
     // Favorites: the students who starred this song (FAVORITES, above), by the student page's own key.
-    const favKey=typeof songsFavKeyOf==='function' ? songsFavKeyOf(r.favSg||r.sg, r.favA||a) : '';
+    const favKey=typeof songsFavKeyOf==='function' ? songsFavKeyOf(r.favSg, r.favA, r.favAk) : '';
     const favs=favKey ? roster.filter(s=>(s.songFavs||{})[favKey]===true).length : 0;
     return { ...r, favs, off:(r.lib && (hidden[a.id]===true||teacherActivityRetired(a.id,cfg)))?1:0, openers:openers.length,
       opens:openers.reduce((n,s)=>n+s.songOpens[a.id],0),

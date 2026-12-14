@@ -608,7 +608,7 @@ function songsAllSongs(){
     r.genre = songGenreFor(r.title, r.sg);
     r.level = songLevelFor(r.title, r.sg);
     r.hay = songsFindFold([r.title, r.artist, r.sg ? bothLangs(r.sg, 'name') : ''].join(' '));
-    r.favKey = songsFavKeyOf(r.sg, r.main);
+    r.favKey = songsFavKeyOf(r.sg, r.main, r.artistEn);
     return r;
   });
 }
@@ -624,12 +624,14 @@ const SONG_FAV_KEEPS = {};
    after "sb-": the teacher can correct its title and publish it again, review R1-3), else the card's own English
    title (the shipped one: not a console rename, not the power-chord view, not Spanish), cut at " — ", its quotes and
    " - Artist" taken off, folded by songsSongKey; then, only for a title in SONG_FAV_KEEPS whose keeper it is not, an
-   English artist after it: the card's (the one the row opens), else the module song's. A module song can land on the
-   row of a card by another artist (coded(), songsAllSongs): the card's artist keeps that row's key (review R3-4). The
+   English artist after it: the card's (the one the row opens), else the row's (rowArtist: songsAllSongs' merged
+   artistEn, the artist another card of the row or its module song gave it, review R4-5), else the module song's. A
+   module song can land on the row of a card by another artist (coded(), songsAllSongs): the card's artist keeps that
+   row's key (review R3-4). The
    same in both languages (checks.mjs 1es, which also pins every key on the list: a key that changes leaves the stars
    stored under it shown nowhere); the console's Songs view counts the stars with it. A title with no a-z or 0-9 folds
    to '': no star is drawn (songsFavBtnHtml). */
-function songsFavKeyOf(sg, a){
+function songsFavKeyOf(sg, a, rowArtist){
   if(!sg && a && typeof isBuiltSongId === 'function' && isBuiltSongId(a.id)) return 'sb ' + a.id.slice(3);
   const raw = a ? ((window.CLASS_ACTIVITIES || []).find(x => x.id === a.id) || a) : null;
   const name = sg ? String(sg.name || '') : String((raw && raw.title) || '');
@@ -639,7 +641,7 @@ function songsFavKeyOf(sg, a){
   if(!Object.prototype.hasOwnProperty.call(SONG_FAV_KEEPS, key)) return key;
   // A card's artist follows " - " after its quoted title; a module song's, " — " in its name.
   const cm = raw ? /^["\u201c](.+?)["\u201d](?:\s+-\s+(.+))?$/.exec(String(raw.title || '').split(' \u2014 ')[0]) : null;
-  const artist = songsSongKey((cm && cm[2]) || (sg && cut >= 0 ? name.slice(cut + 3) : ''));
+  const artist = songsSongKey((cm && cm[2]) || rowArtist || (sg && cut >= 0 ? name.slice(cut + 3) : ''));
   return artist && artist !== SONG_FAV_KEEPS[key] ? (key + ' ' + artist).slice(0, 80).trim() : key;
 }
 /* Can a student mark this card complete? (PROGRESS, above.) A class activity's card: not a Songs-list library card
