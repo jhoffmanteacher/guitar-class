@@ -444,7 +444,22 @@ function srAddedYield(){
   srAddedClose();
   if(uid && currentUser && currentUser.uid === uid){ clearTimeout(srAddedTimer); srAddedTimer = setTimeout(() => srAddedTry(uid, 0), 2000); }
 }
-window.addEventListener('pagehide', () => { if(document.getElementById('sr-added-overlay')) srAddedUnmark(); });
+/* pagehide may only put the page in the back/forward cache: the keys are kept, and a page shown again with the
+   pop-up still open writes them back (so a pop-up closed after Back, then Forward, stays told). */
+let srAddedHiddenKeys = null;
+window.addEventListener('pagehide', () => {
+  if(!document.getElementById('sr-added-overlay')) return;
+  srAddedHiddenKeys = srAddedShownKeys;
+  srAddedUnmark();
+  srAddedShownKeys = srAddedHiddenKeys;
+});
+window.addEventListener('pageshow', e => {
+  const k = srAddedHiddenKeys;
+  srAddedHiddenKeys = null;
+  if(!e || !e.persisted || !k || !document.getElementById('sr-added-overlay') || !currentUser || currentUser.uid !== k.uid) return;
+  const seen = srSeenRead();
+  srSeenWrite(seen.concat(k.keys.filter(x => !seen.includes(x))));
+});
 function srAddedShow(entries){
   const ov = document.createElement('div');
   ov.className = 'daily5-overlay';

@@ -772,6 +772,9 @@ function lqSyncInvite(){
     return;
   }
   if(el) return;
+  // The "song you asked for" pop-up (app/songrequests.js) steps aside first, so the focus saved below is the
+  // student's own control, not the pop-up's Close button that is about to go.
+  if(typeof srAddedYield === 'function'){ try { srAddedYield(); } catch(e){} }
   _lqInviteReturnFocus = document.activeElement;
 
   // DOM nodes, not innerHTML — this runs on the Journey pages too, which
@@ -829,8 +832,6 @@ function lqSyncInvite(){
   // trapped by it.
   el.addEventListener('click', ev => { if(ev.target === el) lqDismissInvite(); });
   el.addEventListener('keydown', ev => { if(ev.key === 'Escape') lqDismissInvite(); });
-  // The "song you asked for" pop-up (app/songrequests.js) steps aside and waits until the invite is gone.
-  if(typeof srAddedYield === 'function'){ try { srAddedYield(); } catch(e){} }
   document.body.appendChild(el);
   document.body.classList.add('lq-invite-open');
   if(typeof applyI18n === 'function') applyI18n(el);

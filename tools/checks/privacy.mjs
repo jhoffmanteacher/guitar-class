@@ -549,7 +549,8 @@ function checkSiteErrors() {
    green fails here. The emulator half is tools/song-requests-rules-test.mjs
    (it needs Java; GitHub runs it after every push, .github/workflows/rules.yml).
    2026-12-13 "On the site": +47 cases (143 → 190): the new state and its song, the student's row and pop-up, the
-   console's picker and writes (see the sim's header).
+   console's picker and writes (see the sim's header). Review rounds 1-2: +5 (190 → 195): the aria-modal and typing
+   waits, the Spanish key match, focus on Close, stepping aside for a live-game invite.
    ════════════════════════════════════════════════════════════════════ */
 const SONG_REQUESTS_SIM_PIN = 195;
 function checkSongRequests() {

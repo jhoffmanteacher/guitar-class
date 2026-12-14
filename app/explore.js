@@ -203,7 +203,7 @@ function leaveTopPanelForSet(){
    need the whole catalogue. Modules are small and the SW caches them.
    Resolves true only when EVERY module actually loaded — Daily Review uses
    that to avoid persisting a picks snapshot computed from a partial
-   catalogue (a script that 404'd on flaky wifi). Other callers ignore it. */
+   catalogue (a script that 404'd on flaky wifi). The console's song-request picker (teacher-songrequests.js) says when it is false; other callers ignore it. */
 function ensureAllModuleData(){
   return Promise.all(MODULE_MANIFEST.map(m => loadModuleData(m.num).then(() => true).catch(() => false)))
     .then(flags => flags.every(Boolean));
