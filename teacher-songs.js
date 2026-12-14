@@ -177,16 +177,18 @@ function teacherSongsRows(cfg, songs){
       add({ tk, ak, a, lib:false, also:true, core:false, sg:null, title:p.title, artist:p.artist, name:s, part:'', added:songAddedOf(a)||SONG_ADDED_DEFAULT });
       return;
     }
-    // A class card met first gives up its row to a Songs-list card of its song that students see (on the Songs page
-    // it is a link on that card's row); a Hidden one leaves it the row.
+    // A class card on Songs met first gives up its row here to a Songs-list card of its song that students see (a
+    // Hidden one leaves it the row). On the Songs page it is the other way round: the class card met first opens the
+    // song's row and this card is a link on it, so the row counts the class card's key (pickMain, below).
     const alone=g && onPage(a) && rows.find(r=>r.song===g && r.also);
     if(alone){ rows.splice(rows.indexOf(alone),1); if(g.first===alone) g.first=null; }
     add({ tk, ak, a, lib:true, also:false, core:false, sg:null, title:p.title, artist:p.artist, name:s, part, added:songAddedOf(a)||SONG_ADDED_DEFAULT }, g);
   };
   /* One walk in the site's order, the Songs page's (songsLibSongs walks CLASS_ACTIVITIES; review R3-3). The cards
      students see on the Songs page shape the songs first; the ones it lists no row for (Hidden, Archived, Deleted; a
-     coreTile card) join after the module songs, below, so they never hand a song their artist or take its module
-     song (review R3-2). */
+     coreTile card) join after the module songs, below, so no module song meets a song they shaped or an artist they
+     gave it (review R3-2): they join the songs as they stand (a card-less module-song row they take, review R4-3) or
+     make songs of their own. */
   const walk=(window.CLASS_ACTIVITIES||[]).filter(a=>songs.includes(a) || also(a));
   songs.forEach(a=>{ if(!walk.includes(a)) walk.push(a); });
   const seen=a=>(cfg.hiddenActivities||{})[a.id]!==true && !teacherActivityRetired(a.id,cfg);
