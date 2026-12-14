@@ -893,7 +893,8 @@ function checkLessonTwoCol(sets, ctx) {
      Pluma is a link on the Core row, never its Play Along; a "Bad Moon Rising" by CCR (the module song's own artist)
      leaves the module song on its coded card; a "12-bar blues in E" with no artist takes the module song (its
      Spanish name is "Blues de 12 compases en E") and a "House of the Rising Sun" by Traditional is a link on ca-60's
-     row (its Spanish title says "Tradicional"); each plant is run in Spanish too, and every card and module song keeps
+     row (its Spanish title says "Tradicional"), also in other capitals (review R4-1: songsLibSongs keeps that one
+     apart, so only the list's English-title merge joins it); each plant is run in Spanish too, and every card and module song keeps
      its row's star key there (review R3-1: rows merge by the ENGLISH title and artist on both pages); the pinned
      merges (La Bamba, Let It Be, Sweet Child, Just Like Heaven) hold their card, their videos and their Core tag;
    - Find folds apostrophes, straight or curly, and accents ("aint", "ain’t", "Sweet Child O’ Mine", "heavens",
@@ -927,13 +928,15 @@ const SONG_LIST_PLANTS = {
   '"Bad Moon Rising" by CCR (the module song\'s artist; its coded card ca-78 says Creedence Clearwater Revival)': { list: [['Bad Moon Rising', 'CCR']], add: 1, rows: [' +module: card', 'CCR: P0'] },
   '"12-bar blues in E" with no artist (the module song\'s name is Spanish on the Spanish page)': { list: [['12-bar blues in E', '']], add: 0, rows: [' +module: P0'] },
   '"House of the Rising Sun" by Traditional (ca-60\'s artist, "Tradicional" in its Spanish title)': { list: [['House of the Rising Sun', 'Traditional']], add: 0, rows: [' +module: card + P0'] },
+  '"House Of The Rising Sun" by Traditional (ca-60\'s title in other capitals, so songsLibSongs keeps it apart and the list merges it by the English title and artist)': { list: [['House Of The Rising Sun', 'Traditional']], add: 0, rows: [' +module: card + P0'] },
 };
 /* 35: main's 26 (genre, difficulty) + 4 (review fixes: title and artist, Luna, Find) + 5 (the one planted case became
    one case per SONG_LIST_PLANTS entry, 6), 2026-12-13; + 5 (favorites: one key per row in EN and ES, unique, the
    list key, the pinned keys, a built song's id key), same day; + 1 (same title, another artist: two star keys), same
    day; + 2 (review R3-1: two plants whose song is named another way in Spanish; every plant also run in Spanish),
-   2026-12-14; + 1 (review R3-4: a module song on another artist's card keeps the card's key), same day. */
-const SONG_LIST_CASES = 44;
+   2026-12-14; + 1 (review R3-4: a module song on another artist's card keeps the card's key), same day; + 1 (review
+   R4-1: a plant only the list's English-title merge puts on ca-60's row), same day. */
+const SONG_LIST_CASES = 45;
 /* Every star key on the list on 2026-12-13 (58 songs; progress/{uid}.songFavs stores these). Take one out only for a
    song that left the site, never to make a renamed key pass: keep the old key instead (songsFavKeyOf). */
 const FAV_KEYS_PINNED = ['12 bar blues in e', 'ain t no sunshine', 'all along the watchtower', 'arsenal efectivo', 'back in black',
