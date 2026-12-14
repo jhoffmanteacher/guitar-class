@@ -8,6 +8,11 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-14 — Fretboard Animation: calmer strings
+
+- When you play a note or chord, its strings now give only a small, quick shimmer instead of a big shake, so the
+  picture stays still. The played strings still light up gold.
+
 ## 2026-12-14 — Fretboard Animation: a new look
 
 - **Fretboard Animation now shows a guitar neck at an angle, as you see it when you look down at your own guitar**:

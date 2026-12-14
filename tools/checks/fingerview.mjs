@@ -55,6 +55,7 @@ const FV_PROOF_PIN = { 'ca10.midi': 7, 'ca10.noteFiles': 5, 'ca10.events': 84, '
 /* The stage's own palette (THE LOOK, Jonathan 2026-12-14: "lock this in as the way to make the animations"; the
    approved mock-up's colours, page-draft-4.html): a dark stage, the same in the site's light and dark palettes. Until
    2026-12-14 the stage drew styles.css's light palette and this pinned each colour to its :root token. */
+const FV_SHAKE_PIN = '{"amp":0.012,"decaySec":0.22}';
 const FV_STAGE_PIN = '{"W":1280,"H":720,"bg":"#15131f","glowIn":"#4b3f7e","glowMid":"#2a2348","glowOut":"#13111c","text":"#ffffff","text2":"rgba(255,255,255,0.7)","text3":"rgba(255,255,255,0.55)","line":"rgba(255,255,255,0.28)","dot":"#f5b52e","dotLift":"#ffd676","dotEdge":"#fff6da","ink":"#2a1c05","next":"rgba(16,13,24,0.8)","nextEdge":"rgba(255,255,255,0.75)","nextInk":"rgba(255,255,255,0.9)","stay":"#9be36a"}';
 
 export function checkFingerView() {
@@ -177,14 +178,16 @@ export function checkFingerView() {
   }
 
   /* ── FV_DEFAULTS and the stage colours, RUN ── */
-  let defaults = null, stage = null;
+  let defaults = null, stage = null, shake = null;
   try {
     const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
-    vm.runInContext(read('fingerview-ui.js') + '\n;globalThis.__d = JSON.stringify(FV_DEFAULTS); globalThis.__s = FV_STAGE;', ctx);
-    defaults = ctx.__d; stage = ctx.__s;
+    vm.runInContext(read('fingerview-ui.js') + '\n;globalThis.__d = JSON.stringify(FV_DEFAULTS); globalThis.__s = FV_STAGE; globalThis.__k = JSON.stringify(FV_SHAKE);', ctx);
+    defaults = ctx.__d; stage = ctx.__s; shake = ctx.__k;
   } catch (e) { fail('fingerview-ui.js could not be run in a vm: ' + e.message); }
   if (defaults != null && defaults !== FV_DEFAULTS_PIN) fail(`FV_DEFAULTS changed.\n      want: ${FV_DEFAULTS_PIN}\n      have: ${defaults}\n      A default is Jonathan's call: re-pin FV_DEFAULTS_PIN (tools/checks/fingerview.mjs) only with his say-so, and say so in the commit`);
   if (stage && JSON.stringify(stage) !== FV_STAGE_PIN) fail(`FV_STAGE changed.\n      want: ${FV_STAGE_PIN}\n      have: ${JSON.stringify(stage)}\n      The stage's look is Jonathan's (2026-12-14): re-pin FV_STAGE_PIN (tools/checks/fingerview.mjs) only with his say-so`);
+  /* String shake: small and short (Jonathan 2026-12-14, "less string vibration ... looks like the whole image is vibrating"). */
+  if (shake != null && shake !== FV_SHAKE_PIN) fail(`FV_SHAKE changed.\n      want: ${FV_SHAKE_PIN}\n      have: ${shake}\n      He asked for less string shake (2026-12-14): re-pin FV_SHAKE_PIN (tools/checks/fingerview.mjs) only with his say-so`);
   /* The canvas's CSS ground is the stage's own dark, so nothing flashes white before the first frame. */
   const fvCss = read('fingerview.css') || '';
   const stageCss = /\.fv-stage\{[^}]*background:\s*(#[0-9a-fA-F]{3,8})/.exec(fvCss);

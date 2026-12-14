@@ -954,19 +954,22 @@ function fvNutX(g, c, si){
 }
 /* The six strings: wound ones thicker and bronze. A string played now glows gold and shakes after the pick or strum,
    from its fretted place toward the bridge (a chord strummed from the low E up). */
+/* String shake: a small, quick shimmer on the played strings only (Jonathan 2026-12-14: "less string vibration ... it
+   makes it look like the whole image is vibrating"; was 0.05 in, 0.6 s). The gold glow keeps its own 0.6 s fade. */
+const FV_SHAKE = Object.freeze({ amp: 0.012, decaySec: 0.22 });
 function fvDrawStrings(g, c, ev, sinceSec, moving, drawn){
   const s = fvS, XE = s.neck.xEnd;
   drawn.hot = [];
   for(let si = 0; si < 6; si++){
-    let amp = 0, from = 0;
+    let glow = 0, amp = 0, from = 0;
     const pl = ev ? ev.places.find(p => p.s === si) : null;
     if(pl && sinceSec >= 0){
       const dt = sinceSec - (ev.kind === 'chord' ? si * 0.018 : 0);
-      if(dt >= 0) amp = 0.05 * Math.exp(-dt / 0.6);
+      if(dt >= 0){ glow = Math.exp(-dt / 0.6); amp = FV_SHAKE.amp * Math.exp(-dt / FV_SHAKE.decaySec); }
       from = pl.f > 0 ? fvFX(pl.f) : 0;
     }
-    const hot = Math.min(1, amp / 0.012);
-    const shake = moving && !s.reduce && amp > 0.004;
+    const hot = Math.min(1, glow * 4.2);
+    const shake = moving && !s.reduce && amp > 0.001;
     const tSec = (s.pos || 0) * fvSecPerBar();
     const pts = [fvP(c, -0.28, fvSY(si, 0), 0.09)];
     const N = shake ? 28 : 8;
