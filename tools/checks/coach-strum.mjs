@@ -1034,7 +1034,7 @@ async function checkStrumCheck() {
             const chans = [], posted = [];
             BroadcastChannel = class { constructor(name){ this.name = name; this.onmessage = null; chans.push(this); } postMessage(d){ posted.push(JSON.parse(JSON.stringify(d))); } close(){} };
             if (typeof micRecAnswerChan !== 'undefined') micRecAnswerChan = null;
-            fresh(); micRecConsent(true, 'nr');
+            fresh(); micRecShouldAsk(); const readListens = chans.length; micRecConsent(true, 'nr');
             const heard = d => chans.forEach(c => { if (typeof c.onmessage === 'function') c.onmessage({ data: d }); });
             out.bc = { listens: chans.length === 1 && chans[0].name === 'micRecAnswer' && typeof chans[0].onmessage === 'function', yesSent: posted.length };
             heard({ k, answer: 'no' });
@@ -1043,12 +1043,14 @@ async function checkStrumCheck() {
             out.bc.heardYes = now();
             fresh(); micRecConsent(false, 'nr');
             out.bc.sent = posted.map(d => (d.k === k ? 'k' : 'other') + ':' + d.answer).join(',');
+            /* One channel a page, open from its first READ of the answer (review 2026-12-13 Q2-2): [after one read, at the end]. */
+            out.bc.chans = [readListens, chans.length];
           } finally { ls.setItem = keep.set; if (k) ls.removeItem(k); currentUser = keep.u; micSampling = keep.ms; micTakesCount = keep.mc; micRecAbort = keep.ab; micRecFootSync = keep.fs; nrStart = keep.nr; if (keep.pv) isGatePreviewer = keep.pv; micRecLocal = keep.loc; if (typeof micRecAnswerMem === 'object') Object.keys(micRecAnswerMem).forEach(x => delete micRecAnswerMem[x]);
             if (keep.bc === undefined) delete globalThis.BroadcastChannel; else BroadcastChannel = keep.bc; if (typeof micRecAnswerChan !== 'undefined') micRecAnswerChan = null; }
           return JSON.stringify(out); })()`));
         n.noteStarts++;
         const want = { before: true, afterYes: [false, true], afterStop: false, otherNo: [false, false], stopThenDelete: [true, false], stopRoom: 'no,',
-          bc: { listens: true, yesSent: 0, heardNo: [false, false], heardYes: [true, false], sent: 'k:no' } };
+          bc: { listens: true, yesSent: 0, heardNo: [false, false], heardYes: [true, false], sent: 'k:no', chans: [1, 1] } };
         if (JSON.stringify(r) !== JSON.stringify(want)) fail(`the one-time question with the Chromebook's storage full (setItem throws): ${JSON.stringify(r)}, want ${JSON.stringify(want)} (a "Yes" is kept for the page, so Start records instead of asking again; "Stop recording" stops even over an older stored yes; a "no" another tab wrote stops a kept "yes"; a written Stop drops the kept "yes", so a Delete after it asks again; a Stop that does not fit over a stored yes takes its room (stored "no", nothing kept); an unwritten "no" is sent and heard, a "yes" never)`);
       }
     }

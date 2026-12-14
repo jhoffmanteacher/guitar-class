@@ -11236,7 +11236,9 @@ window.CLASS_ACTIVITIES = [
           caption_power: 'Intro · E5, then four lines of A5 and D5 back to E5', caption_power_es: 'Intro · E5, luego cuatro líneas de A5 y D5 de vuelta a E5',
           fromBar: 1, bars: 18,
           notes: [
-            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 16 },
+            // Em for 4 bars, written as two notes of 2 bars: the lyric sheet names it twice ("Em  Em"), and the dot moves only at a note's start (review 2026-12-13)
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 8 },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 8 },
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 4 },
             { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 1 },
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 3 },
