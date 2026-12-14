@@ -232,8 +232,9 @@ function teacherSongsRows(cfg, songs){
   rows.forEach(r=>{ r.favSg=r.song.sg; r.favA=r.song.main; });
   rows.forEach(r=>{ r.genre=typeof songGenreFor==='function' ? songGenreFor(r.title, r.sg) : 'other'; r.level=typeof songLevelFor==='function' ? songLevelFor(r.title, r.sg) : ''; });
   /* A card that is a link on a Core song's row on the Songs page (coreTile: the Watchtower Strum Pattern) takes that
-     song's genre, and its favorites: it has no star of its own there, so it counts the song's (favSg, FAVORITES). */
-  rows.forEach(r=>{ if(r.a && r.a.coreTile){ const host=rows.find(x=>x.sg && typeof songJourneySlug==='function' && songJourneySlug(x.sg)===r.a.coreTile); if(host){ r.genre=host.genre; r.level=host.level; r.favSg=host.sg; } } });
+     song's genre, and its favorites: it has no star of its own there, so it counts the song's (favSg and favA: the
+     key's artist comes from the card the song's row opens, review R3-4; FAVORITES). */
+  rows.forEach(r=>{ if(r.a && r.a.coreTile){ const host=rows.find(x=>x.sg && typeof songJourneySlug==='function' && songJourneySlug(x.sg)===r.a.coreTile); if(host){ r.genre=host.genre; r.level=host.level; r.favSg=host.sg; r.favA=host.favA; } } });
   return rows;
 }
 /* The list under the tools: the songs the genre and the find keep, in the chosen order, and a count line. */

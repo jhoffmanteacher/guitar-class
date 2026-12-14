@@ -912,7 +912,8 @@ function checkLessonTwoCol(sets, ctx) {
      folds to no key draws no star. Each planted same-title case keeps one key per row; two made-up coded "Creep"
      cards by Radiohead and by TLC, with SONG_FAV_KEEPS's line 'creep': 'radiohead' planted, are keyed "creep" and
      "creep tlc" in both languages, and a star on TLC's presses its star alone and keeps its row alone under My
-     favorites (same title, another artist: their stars never mix).
+     favorites (same title, another artist: their stars never mix); a made-up module song "Creep" by another artist,
+     which lands on Radiohead's row, leaves that row "creep" (the row's card decides the artist, review R3-4).
    The Core songs' best card (below) is unchanged. tools/smoke.mjs (songListWalk) presses Find, Show and a Play
    Along in a real browser. */
 /* Each plant runs alone: [title, artist] built songs in this order, the rows added, and the rows of those titles
@@ -931,8 +932,8 @@ const SONG_LIST_PLANTS = {
    one case per SONG_LIST_PLANTS entry, 6), 2026-12-13; + 5 (favorites: one key per row in EN and ES, unique, the
    list key, the pinned keys, a built song's id key), same day; + 1 (same title, another artist: two star keys), same
    day; + 2 (review R3-1: two plants whose song is named another way in Spanish; every plant also run in Spanish),
-   2026-12-14. */
-const SONG_LIST_CASES = 43;
+   2026-12-14; + 1 (review R3-4: a module song on another artist's card keeps the card's key), same day. */
+const SONG_LIST_CASES = 44;
 /* Every star key on the list on 2026-12-13 (58 songs; progress/{uid}.songFavs stores these). Take one out only for a
    song that left the site, never to make a renamed key pass: keep the old key instead (songsFavKeyOf). */
 const FAV_KEYS_PINNED = ['12 bar blues in e', 'ain t no sunshine', 'all along the watchtower', 'arsenal efectivo', 'back in black',
@@ -1004,6 +1005,14 @@ function checkSongTiles(ctx) {
         const keysOf = () => { const rs = songsAllSongs(); return ['ca-9911', 'ca-9912'].map(id => (rs.find(r => r.main && r.main.id === id) || {}).favKey || null); };
         out.sameTitle.en = keysOf();
         setLang('es'); out.sameTitle.es = keysOf(); setLang('en');
+        /* A module song of the title by another artist (made up, taken off again) lands on the first coded card's row,
+           Radiohead's (coded() in songsAllSongs): the row's card, not the module song, decides its star key, so
+           Radiohead's stars stay under "creep" (review R3-4). */
+        const keepMod = songsModuleEntries.slice();
+        try {
+          songsModuleEntries.push({ song: { name: '"Creep" — Rdhd', type: 'Choice', added: '2026-01-01' }, idx: -1 });
+          out.sameTitle.mod = keysOf(); setLang('es'); out.sameTitle.modEs = keysOf(); setLang('en');
+        } finally { songsModuleEntries.length = 0; keepMod.forEach(e => songsModuleEntries.push(e)); }
         songFavs = { [out.sameTitle.en[1]]: true };
         const stars = h => [...h.matchAll(/class="sh-fav-btn" aria-pressed="(true|false)"[^>]*onclick="songsFavToggle\\(&quot;([^&]*)&quot;\\)"/g)].filter(m => /^creep/.test(m[2]));
         songsLibShow = 'all'; out.sameTitle.pressed = stars(songsLibraryHtml()).map(m => m[2] + ':' + m[1]).sort();
@@ -1080,6 +1089,9 @@ function checkSongTiles(ctx) {
   const ST = L.sameTitle || {};
   if (JSON.stringify(ST.en) !== '["creep","creep tlc"]' || JSON.stringify(ST.es) !== JSON.stringify(ST.en) || JSON.stringify(ST.pressed) !== '["creep tlc:true","creep:false"]' || JSON.stringify(ST.favRows) !== '["creep tlc"]')
     flag(`same title, another artist (made-up coded "Creep" by Radiohead and by TLC, SONG_FAV_KEEPS 'creep': 'radiohead'): their stars must not mix. Keys EN ${JSON.stringify(ST.en)} (want ["creep","creep tlc"]), ES ${JSON.stringify(ST.es)}; TLC starred, stars pressed ${JSON.stringify(ST.pressed)} (want ["creep tlc:true","creep:false"]), My favorites keeps ${JSON.stringify(ST.favRows)} (want ["creep tlc"])`);
+  cases++;
+  if (JSON.stringify(ST.mod) !== '["creep","creep tlc"]' || JSON.stringify(ST.modEs) !== JSON.stringify(ST.mod))
+    flag(`a module song "Creep" by another artist (made up) lands on Radiohead's row: the row's card must decide its star key, so Radiohead's stars stay under "creep" (review R3-4). Keys EN ${JSON.stringify(ST.mod)} (want ["creep","creep tlc"]), ES ${JSON.stringify(ST.modEs)}`);
   cases++;
   if (L.request !== 1 || L.keys.some(k => /student choice/.test(k))) flag(`the Module 1 "Student choice" line must stay off the list (${L.request} request lines in the data)`);
   const has = (h, ...xs) => xs.every(x => h.includes(x));
