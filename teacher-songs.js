@@ -139,7 +139,8 @@ function teacherSongsRows(cfg, songs){
   const short=a=>teacherActivityTitle(a,cfg).split(' — ')[0];
   const split=s=>{ const m=/^["“](.+?)["”](?:\s+-\s+(.+))?$/.exec(s); return m ? { title:m[1], artist:m[2]||'' } : { title:s, artist:'' }; };
   const keyOf=x=>typeof songsSongKey==='function' ? songsSongKey(x) : teacherSongsFold(x).replace(/[^a-z0-9]+/g,' ').trim();
-  // A song: { tk, ak, key, sg, main, first } (main: the card its Songs-page row opens; first: its first row here).
+  // A song: { tk, ak, key, sg, main, first, cards } (main: the card its Songs-page row opens; first: its first row here;
+  // cards: its Songs-list cards, the class cards on Songs that are links on its row there included).
   const rows=[], met=[];
   const same=(g,tk,ak)=>g.tk===tk && (!ak || !g.ak || ak===g.ak);
   const coded=g=>!g.sg && g.main && !isBuiltSongId(g.main.id);
@@ -148,18 +149,17 @@ function teacherSongsRows(cfg, songs){
     if(!g){
       let key=r.tk;
       for(let n=2; met.some(x=>x.key===key); n++) key=r.tk+' '+(r.ak && n===2 ? r.ak : n);
-      g={ tk:r.tk, ak:r.ak, key, sg:r.sg, main:r.a, first:r };
+      g={ tk:r.tk, ak:r.ak, key, sg:r.sg, main:r.a, first:r, cards:[] };
       met.push(g);
     }else if(!g.ak && r.ak) g.ak=r.ak;   // a song with no artist that meets one takes it (as the Songs page's row)
     r.song=g; r.key=g.key; rows.push(r);
+    if(r.a && !r.sg) g.cards.push(r.a);
   };
   songs.forEach(a=>{
     const s=short(a), p=split(s), full=teacherActivityTitle(a,cfg), tk=keyOf(p.title), ak=keyOf(p.artist);
     // Two cards for one song show their part names (same rule as the Songs page).
     const dup=songs.filter(b=>short(b)===s).length>1;
     const g=met.find(x=>same(x,tk,ak));
-    // The Songs page opens a song's first card with a practice card (songsLibSongs' main) among cards of one name.
-    if(g && !g.main.card && a.card && short(g.main)===s) g.main=a;
     add({ tk, ak, a, lib:true, also:false, core:false, sg:null, title:p.title, artist:p.artist, name:s,
       part:dup && full.length>s.length ? full.slice(s.length).replace(/^\s*—\s*/,'') : '', added:songAddedOf(a)||SONG_ADDED_DEFAULT }, g);
   });
@@ -167,8 +167,18 @@ function teacherSongsRows(cfg, songs){
     const p=split(short(a)), tk=keyOf(p.title), ak=keyOf(p.artist);
     // A card of a song already here is a link on that song's row on the Songs page: no row of its own.
     const g=met.find(x=>same(x,tk,ak));
-    if(g){ if(!g.ak && ak) g.ak=ak; return; }
+    if(g){ if(!g.ak && ak) g.ak=ak; g.cards.push(a); return; }
     add({ tk, ak, a, lib:false, also:true, core:false, sg:null, title:p.title, artist:p.artist, name:short(a), part:'', added:songAddedOf(a)||SONG_ADDED_DEFAULT });
+  });
+  /* The card a song's Songs-page row opens (songsLibSongs, songsAllSongs): its first card in the site's order that
+     students can see (not Hidden, Archived or Deleted; never a coreTile card, a link on its Core song's row), the
+     first with a practice card among those of that card's name. A built song is keyed by its id, so a built song
+     and a coded card of one song count the stars of the one the page opens. */
+  const at=new Map((window.CLASS_ACTIVITIES||[]).map((a,i)=>[a, i]));
+  const seen=a=>(cfg.hiddenActivities||{})[a.id]!==true && !teacherActivityRetired(a.id,cfg);
+  met.forEach(g=>{
+    const own=g.cards.filter(a=>!a.coreTile), list=(own.some(seen) ? own.filter(seen) : own).sort((x,y)=>(at.get(x)??1e9)-(at.get(y)??1e9));
+    if(list.length) g.main=list.find(a=>a.card && short(a)===short(list[0])) || list[0];
   });
   if(typeof songsTakeModuleSongs==='function'){
     songsTakeModuleSongs();
