@@ -1750,7 +1750,6 @@
     'hub.show':              { en: 'Show', es: 'Mostrar' },
     'hub.show.all':          { en: 'All songs', es: 'Todas las canciones' },
     'hub.show.core':         { en: 'Core songs', es: 'Principales' },
-    'hub.show.play':         { en: 'Play Along', es: 'Toca con la canción' },
     'hub.countOf':           { en: '{n} of {all} songs', es: '{n} de {all} canciones' },
     'hub.libColVersions':    { en: 'Versions', es: 'Versiones' },
     'hub.libColGenre':       { en: 'Genre', es: 'Género' },

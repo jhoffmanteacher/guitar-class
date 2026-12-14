@@ -372,7 +372,7 @@ async function renderSongsHub(){
    none of those (a library card's row) draws nothing there. The bar took the place of the lone
    Done check. checks.mjs 1ch pins the counts. */
 const SONGS_LIB_SORTS = ['title', 'artist', 'genre', 'level', 'added', 'chords'];
-const SONGS_LIB_SHOWS = ['all', 'core', 'play', 'fav'];
+const SONGS_LIB_SHOWS = ['all', 'core', 'fav'];   /* "Play Along" left 2026-12-14: every listed song has a card, so it matched All */
 const SONGS_LIB_NEW_DAYS = 7;
 let songsLibSort = 'title';
 let songsLibLang = 'all';
@@ -771,7 +771,7 @@ function songsLibraryHtml(rows){
   };
   const sortKey = SORTS[songsLibSort] ? songsLibSort : 'title';
   const genre = SONG_GENRE_ORDER.includes(songsLibGenre) ? songsLibGenre : 'all';
-  const shows = { all: () => true, core: s => s.core, play: s => !!s.main, fav: s => songFavs[s.favKey] === true };
+  const shows = { all: () => true, core: s => s.core, fav: s => songFavs[s.favKey] === true };
   const songs = all.filter(s => (lang === 'all' || s.lang === lang) && shows[show](s) && (genre === 'all' || s.genre === genre)
     && words.every(w => s.hay.includes(w))).sort(SORTS[sortKey]);
   const toggle = (k, cur, fn, label) => `<button type="button" class="sh-lib-btn sh-sort-btn" aria-pressed="${k === cur}" onclick="${fn}(${jsonAttrArg(k)})">${label}</button>`;

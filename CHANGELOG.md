@@ -8,6 +8,11 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-14 — Songs: one less Show button
+
+- **The Songs page no longer has a "Play Along" button under Show.** Every song on the list now has a card to play
+  along with, so it showed the same songs as All songs.
+
 ## 2026-12-14 — Songs: only the songs you can play along with
 
 - **The Songs list now shows only songs you can play along with.** Every row has a Play Along button. The songs that

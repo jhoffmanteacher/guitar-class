@@ -2478,7 +2478,7 @@ async function songListWalk(page, run, events, stats, base) {
       }
       /* Show, the column heads and the language buttons: each pressed, it is the one shown pressed and the rows are
          drawn again; the defaults last. */
-      for (const [fn, k] of [['songsLibSetShow', 'core'], ['songsLibSetShow', 'play'], ['songsLibSetShow', 'all'], ['songsLibSetSort', 'artist'], ['songsLibSetSort', 'genre'], ['songsLibSetSort', 'level'], ['songsLibSetSort', 'added'], ['songsLibSetSort', 'chords'], ['songsLibSetLang', 'es'], ['songsLibSetLang', 'en'], ['songsLibSetLang', 'all'], ['songsLibSetSort', 'title']]) {
+      for (const [fn, k] of [['songsLibSetShow', 'core'], ['songsLibSetShow', 'all'], ['songsLibSetSort', 'artist'], ['songsLibSetSort', 'genre'], ['songsLibSetSort', 'level'], ['songsLibSetSort', 'added'], ['songsLibSetSort', 'chords'], ['songsLibSetLang', 'es'], ['songsLibSetLang', 'en'], ['songsLibSetLang', 'all'], ['songsLibSetSort', 'title']]) {
         const r = await run(`song-list:${fn}-${k}:` + w, `(() => { const b = [...document.querySelectorAll('#songs-screen .sh-lib-slot button[onclick^="songsLibSet"]')].find(x => (x.getAttribute('onclick') || '') === ${JSON.stringify(`${fn}("${k}")`)});
           if (!b) return { missing: true }; b.click(); return ${state}; })()`, 300);
         if (!r || r.missing) { fail(w, `no ${fn}("${k}") button on the song list`); continue; }
