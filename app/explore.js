@@ -480,7 +480,7 @@ const SONG_GENRE_ORDER = ['rock', 'pop', 'latin', 'regional', 'soul', 'blues', '
 const SONG_GENRES = {
   'rock': ['all along the watchtower', 'back in black', 'bad moon rising', 'blitzkrieg bop', 'brown eyed girl', 'come as you are',
     'crazy train', 'hey jude', 'highway to hell', 'hotel california', 'i was made for lovin you', 'just like heaven',
-    'knockin on heaven s door', 'let it be', 'purple haze', 'seven nation army', 'smells like teen spirit', 'smoke on the water',
+    'knockin on heaven s door', 'let it be', 'maggot brain', 'purple haze', 'seven nation army', 'smells like teen spirit', 'smoke on the water',
     'sweet child o mine', 'wonderwall', 'zombie'],
   'pop': ['beat it', 'i m yours', 'mad world', 'riptide', 'sailor song', 'shallow', 'the cure'],
   'latin': ['de musica ligera', 'la bamba', 'oye mi amor'],
@@ -517,7 +517,7 @@ const SONG_LEVELS = {
     'de musica ligera', 'ella', 'ella baila sola', 'esta danada', 'hallelujah', 'highway to hell', 'house of the rising sun',
     'i was made for lovin you', 'i m yours', 'just like heaven', 'let it be', 'no woman no cry', 'oye mi amor', 'sailor song',
     'smells like teen spirit', 'sweet child o mine', 'vuelve a la vida', 'wonderwall'],
-  'hard': ['back in black', 'blackbird', 'crazy train', 'hey jude', 'hotel california', 'purple haze', 'the simpsons theme'],
+  'hard': ['back in black', 'blackbird', 'crazy train', 'hey jude', 'hotel california', 'maggot brain', 'purple haze', 'the simpsons theme'],
 };
 const SONG_LEVEL_OF = Object.fromEntries(Object.entries(SONG_LEVELS).flatMap(([l, keys]) => keys.map(k => [k, l])));
 /* A row's level: by the module song's English title first, else the row's title (as songGenreFor); '' when unlisted. */

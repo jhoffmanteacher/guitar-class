@@ -46,9 +46,9 @@ const FV_FILES = ['fingerview-site-adapter.js', 'fingerview-core.js', 'fingervie
 /* Part 3 (2026-12-12): the video's numbers (work order defaults: 1280x720, 30 pictures a second, about 2.5 Mbit/s
    picture and 128 kbit/s sound, a 2-second title card, a 1-second hold, MP4 first, then WebM). */
 const FV_VIDEO_PIN = '{"w":1280,"h":720,"fps":30,"videoBps":2500000,"audioBps":128000,"titleSec":2,"holdSec":1,"syncSec":0,"types":["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4;codecs=avc1,mp4a.40.2","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"]}';
-/* tools/fingerview-proof.mjs --json, its FV_PINS line (2026-12-12, Part 1: first pin). */
+/* tools/fingerview-proof.mjs --json, its FV_PINS line (2026-12-12, Part 1: first pin; 2026-12-14: single +1 card, +528 notes, ca-93 Maggot Brain, 88 bars x 6 arpeggio notes). */
 const FV_PROOF_PIN = { 'ca10.midi': 7, 'ca10.noteFiles': 5, 'ca10.events': 84, 'ca10.dot': 84, 'ca10.lane': 84, 'ca10.pcLocate': 84, 'ca10.ring': 71, 'ca10.noRing': 12,
-  'ca10.lands': 83, 'ca10.stops': 8, 'ca10.timing': 672, 'single.cards': 10, 'single.events': 1844, 'single.ok': 1844, 'neck.places': 78,
+  'ca10.lands': 83, 'ca10.stops': 8, 'ca10.timing': 672, 'single.cards': 11, 'single.events': 2372, 'single.ok': 2372, 'neck.places': 78,
   /* Part 2 (2026-12-12): the two chord songs, and ca-35's longer neck. */
   'ca89.starts': 65, 'ca89.changes': 64, 'ca89.shapes': 65, 'ca89.library': 4, 'ca89.rings': 176, 'ca89.timing': 260,
   'ca62.starts': 132, 'ca62.changes': 127, 'ca62.shapes': 132, 'ca62.library': 4, 'ca62.rings': 355, 'ca62.timing': 528, 'neck35.places': 90 };
