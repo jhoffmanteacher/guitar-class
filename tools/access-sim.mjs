@@ -95,7 +95,8 @@ async function studentRun(lang, scenario) {
   const STUBS = `var swap45Done=false, progress={}, lastModuleNum=1, lastSetId=null, responses={}, completed={}, classActivities={}, caStepDone={}, exitChecks={}, games={}, streak={}, practiceLog=[], songReady={}, songReadyAt={}, studentPeriod='', accountPaused=false, periodOverride='', moduleOpenThrough=0, micSampling={}, micTakesCount=0, gamesAccessOn=true, hiddenActivityIds={}, activityDates={}, activityTitles={}, activityNumbers={}, activityClears={}, retiredActivityIds={}, optionalActivityIds={}, activityForMe={}, playAlongActivityIds={}, songLibraryIds={}, classSongIds={}, activityPins=[], activityBoard={}, activityBoardOn=false;
 function swap45OnLoad(d){ return d; } function caCleanTicks(){ return {}; } function loadLocalPracticeLog(){ return []; } function savePracticeLogLocal(){} function restoreLocalPlace(){}
 function restoreClassConfigFromCache(){} function applyActivityGate(){} function refreshSongsPlayAlong(){} function repaintModuleGate(){} function appIsOnScreen(){ return false; } function applyGamesAccess(){}
-function caReduceForMe(){ return {}; } function caCleanPins(){ return []; }\n`;
+function caReduceForMe(){ return {}; } function caCleanPins(){ return []; }
+var songFavs={}; function songFavsFromDoc(){ return {}; }\n`;
   const code = ESC + '\nasync function ensureDb(){}\nfunction isDevBypassUser(){ return false; }\nfunction isGuestUser(){ return false; }\nfunction isLookOnlyUser(){ return false; }\nfunction signOut(){ __signedOut(); }\n' + STUBS
     + slice(SAVE, 'let progressLoadFailed = false;', '/* ── Module 4/5 swap') + '\n'
     + slice(SAVE, 'function resetLoadedProgress(){', '/* ── Games access') + '\n'
