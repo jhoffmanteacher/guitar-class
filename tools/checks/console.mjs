@@ -358,14 +358,14 @@ async function checkSongPopularity(ctx) {
      who opened, total opens, an archived student left out, 1 vs many wording. */
   {
     const pick = name => { const m = new RegExp(`function\\s+${name}\\s*\\(`).exec(tsrc); return m ? tsrc.slice(m.index, tsrc.indexOf('{', m.index)) + jsFunctionBody(tsrc, name) : ''; };
-    const SONGS_FNS = ['renderTeacherSongs', 'teacherSongsToolsHtml', 'teacherSongsGenreName', 'teacherSongsRows', 'teacherSongsListHtml', 'teacherSongsRowHtml', 'teacherSongsListPaint', 'teacherSongsSetGenre', 'teacherSongsDay', 'teacherSongsFold', 'teacherSongsSetSort', 'teacherSongsFindInput', 'teacherSongsChordHtml', 'teacherActivityTitle', 'teacherActivityRenamed', 'teacherActivityRetired', 'teacherActivityDeleted', 'teacherActivityArchived'];
+    const SONGS_FNS = ['renderTeacherSongs', 'teacherSongsToolsHtml', 'teacherSongsGenreName', 'teacherSongsRows', 'teacherSongsListHtml', 'teacherSongsRowHtml', 'teacherSongsListPaint', 'teacherSongsSetGenre', 'teacherSongsDay', 'teacherSongsFold', 'teacherSongsSetSort', 'teacherSongsFindInput', 'teacherSongsChordHtml', 'teacherSongsVideoOnlyRows', 'teacherSongsVideoOnlyBtnHtml', 'teacherSongsVideoOnlyBodyHtml', 'teacherSongsVideoOnlyPageHtml', 'teacherActivityTitle', 'teacherActivityRenamed', 'teacherActivityRetired', 'teacherActivityDeleted', 'teacherActivityArchived'];
     const fns = SONGS_FNS.map(pick).join('\n');
     const sortsLine = (/^const TEACHER_SONGS_SORTS = .*;$/m.exec(tsrc) || [''])[0];
     const keyLine = (/^const TEACHER_SONGS_SORT_KEY = .*;$/m.exec(tsrc) || [''])[0];
     const startLine = (/^let teacherSongsSort = .*;$/m.exec(tsrc) || [''])[0];
     for (const [n, l] of [['TEACHER_SONGS_SORTS', sortsLine], ['TEACHER_SONGS_SORT_KEY', keyLine], ['let teacherSongsSort', startLine]]) if (!l) flag(`${n} line not found in teacher-songs.js`);
     for (const n of SONGS_FNS) if (!pick(n)) flag(`${n}() not found`);
-    const SONGS_STATE = `${sortsLine}\n${keyLine}\nlet teacherSongsFind = '', teacherSongsDrawn = null, teacherSongsGenre = 'all', teacherSongsModulesAsked = true;\nconst SONG_ADDED_DEFAULT = '2026-11-20';\nconst songAddedOf = x => (x && typeof x.added === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(x.added)) ? x.added : '';\nconst isBuiltSongId = id => /^sb-/.test(id);\nconst teacherRosterMissing = () => false;`;
+    const SONGS_STATE = `${sortsLine}\n${keyLine}\nlet teacherSongsFind = '', teacherSongsDrawn = null, teacherSongsGenre = 'all', teacherSongsModulesAsked = true, teacherSongsVideoOnly = false;\nconst SONG_ADDED_DEFAULT = '2026-11-20';\nconst songAddedOf = x => (x && typeof x.added === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(x.added)) ? x.added : '';\nconst isBuiltSongId = id => /^sb-/.test(id);\nconst teacherRosterMissing = () => false;`;
     const html = run(`(() => { ${fns}
       ${SONGS_STATE}
       const localStorage = { getItem: () => null, setItem: () => {} };
@@ -418,6 +418,13 @@ async function checkSongPopularity(ctx) {
       SONG_FAV_KEEPS.creep = 'radiohead'; SONG_FAV_KEEPS.quux = 'alpha';
       try {
         renderTeacherSongs();
+        /* VIDEO-ONLY SONGS (2026-12-14): the rows with no card leave the table for their own page. The button's count,
+           the page's rows (the songs, by key), and the page drawn in place of the list (its way back, no list). */
+        const listHtml = box.innerHTML;
+        teacherSongsVideoOnly = true; renderTeacherSongs();
+        globalThis.__vo = { btn: (/data-tsongs-videoonly="open"[^>]*>([^<]*)</.exec(listHtml) || [])[1] || null, rows: teacherSongsVideoOnlyRows().map(r => songsSongKey(r.title)).sort(),
+          page: { back: box.innerHTML.includes('data-tsongs-videoonly="close"'), list: box.innerHTML.includes('data-tsongs-list'), slot: box.innerHTML.includes('data-tsongs-vo-slot') } };
+        teacherSongsVideoOnly = false; renderTeacherSongs();
         const pageRow = songsAllSongs().find(r => r.main && (r.main.id === 'sb-dupe0001' || r.extras.some(x => x.a.id === 'sb-dupe0001')));
         globalThis.__dupePageKey = pageRow ? pageRow.favKey : null;
         const pageRows = songsAllSongs();
@@ -461,7 +468,7 @@ async function checkSongPopularity(ctx) {
        module song's own row (now apart: its title no longer matches) does. Review R2-1: a built song titled like
        Arsenal Efectivo (sb-dupe0001) counts Arsenal Efectivo's stars, the key the Songs page shows it under. */
     const favOf = rid => { const i = html.indexOf('data-tsongs-row="' + rid + '"'); const j = html.indexOf('class="t-songs-fav', i); const e = html.indexOf('</tr>', i); return i < 0 || j < 0 || j > e ? null : (/^(\d+) favorites?$/.exec(html.slice(html.indexOf('>', j) + 1, html.indexOf('</span>', j))) || [])[1] || null; };
-    const FAV_WANT = { 'ca-33': '2', 'song:smoke on the water': '1', 'ca-29': '2', 'ca-58': '2', 'ca-59': '1', 'song:la bamba': '1', 'ca-36': '0', 'ca-37': '2', 'sb-dupe0001': '2',
+    const FAV_WANT = { 'ca-33': '2', 'ca-29': '2', 'ca-58': '2', 'ca-59': '1', 'ca-36': '0', 'ca-37': '2', 'sb-dupe0001': '2',
       'ca-32': '1', 'sb-luna0001': '2', 'ca-9941': '1', 'ca-9942': '2', 'sb-dupe0002': '2', 'ca-9943': '2', 'sb-zork0001': '2', 'sb-house001': '1', 'ca-60': '1',
       'sb-zza00001': '1', 'sb-zzb00001': '2', 'ca-9946': '2', 'ca-9947': '2' };
     for (const [rid, w] of Object.entries(FAV_WANT)) { const got = favOf(rid); if (got !== w) flag(`console Songs view, Favorites on ${rid}: ${JSON.stringify(got)} (want ${w}: the roster's stars, the archived student left out)`); }
@@ -479,7 +486,18 @@ async function checkSongPopularity(ctx) {
        or a card id. */
     const songRows = (html.match(/data-tsongs-row="song:/g) || []).length;
     const quoted = [...html.matchAll(/<span class="t-songs-name">([^<]*)</g)].map(m => m[1]).filter(n => /^(&quot;|["“])|\bca-\d+\b/.test(n));
-    if (songRows < 30 || quoted.length) flag(`console Songs view: ${songRows} rows from the module data (want 30+), ${quoted.length} names with quotes or an id ${JSON.stringify(quoted.slice(0, 3))}`);
+    if (quoted.length) flag(`console Songs view: ${quoted.length} names with quotes or an id ${JSON.stringify(quoted.slice(0, 3))}`);
+    /* VIDEO-ONLY SONGS (2026-12-14; re-pinned from "30+ module-data rows in the table"): no row without a card in the
+       table; those songs are on the Video-only songs page, the button says how many, and the page replaces the list.
+       In this run (cards planted, ca-59 renamed, ca-60 Hidden) the page holds the 35 of the students' check plus La
+       Bamba's module song (its card renamed to "La Bamba (riff)", so the song is apart from it): 36; Smoke on the Water
+       and La Bamba among them, with their stars counted nowhere (FAV_WANT has no row for them now). */
+    const VO = JSON.parse(run('JSON.stringify(globalThis.__vo || null)'));
+    const VO_N = 36;
+    if (songRows !== 0 || !VO || VO.rows.length !== VO_N || VO.btn !== `Video-only songs (hidden from students): ${VO_N}` || !VO.rows.includes('smoke on the water') || !VO.rows.includes('la bamba')
+      || !VO.page.back || VO.page.list || !VO.page.slot)
+      flag(`console Songs view, video-only songs: ${songRows} rows with no card in the table (want 0); the page ${JSON.stringify(VO)} (want ${VO_N} rows with smoke on the water and la bamba, the button "Video-only songs (hidden from students): ${VO_N}", the page with its way back and no list)`);
+    if (VO) for (const k of VO.rows) if (html.includes(`data-tsongs-row="song:${k}"`)) flag(`console Songs view: "${k}" is both on the Video-only songs page and in the table`);
 
   /* The Songs view's sort and "Find a song" (2026-12-10): made-up songs, every sort's order, the default (no stored
      choice, and a stored value that is not a sort, both open on Song title), a click stores the choice, and the find
@@ -519,7 +537,7 @@ async function checkSongPopularity(ctx) {
       const list = { set innerHTML(v) { listHtml = v; }, get innerHTML() { return listHtml; } };
       const btns = [];
       const box = { innerHTML: '', querySelector: sel => sel === '[data-tsongs-list]' ? list : null, querySelectorAll: () => btns };
-      const document = { getElementById: () => box, querySelector: () => list };
+      const document = { getElementById: () => box, querySelector: sel => /data-tsongs-list/.test(sel) ? list : null };
       const window = { CLASS_ACTIVITIES: ${JSON.stringify(ACTS)} };
       renderTeacherSongs();
       out.drawn = order(box.innerHTML);
@@ -772,9 +790,11 @@ async function checkSongPopularity(ctx) {
                ca-26 Hidden, and links it no more;
              - a teacher's rename keeps the star: Arsenal Efectivo (ca-37, no module song) renamed keeps its key, its
                stored star still drawn pressed; La Bamba's card (ca-59) renamed splits the song into two rows with one
-               key, and the strip still says "1 favorite" (songs, not rows);
-             - My favorites in Spanish keeps the row whose title is Spanish ("Blues de 12 compases en E", keyed by
-               its English title like every row since review R3-1);
+               key (a made-up second La Bamba card holds the song's row since 2026-12-14), and the strip still says
+               "1 favorite" (songs, not rows);
+             - My favorites in Spanish keeps the row whose title is Spanish (a made-up "Canción de Zorba" since
+               2026-12-14: "Blues de 12 compases en E" has no card and left the list), keyed by its English title like
+               every row since review R3-1;
              - My favorites with a star but a Find that matches nothing: "No song matches", not "no favorites yet";
              - a failed sign-in read: My favorites and the strip say the stars have not loaded (EN and ES). */
           classActivities = {}; songFavs = {}; songsLibShow = 'all';
@@ -791,16 +811,26 @@ async function checkSongPopularity(ctx) {
           songFavs = { [k37]: true };
           const h37 = songsLibraryHtml();
           out.rename = { before: k37, after: keyOf37(), pressed: stars(h37).filter(x => x.on).map(x => x.h), title: titles(h37).includes('Arsenal (live)') };
-          activityTitles = { 'ca-59': { en: bamba.title.replace(/^"([^"]+)"/, '"$1 (riff)"'), base: bamba.title } };
-          songFavs = { 'la bamba': true };
-          out.split = { rows: songsAllSongs().filter(r => r.favKey === 'la bamba').length, strip: stripTxt().split('|').pop() };
-          activityTitles = keep.at;
-          setLang('es');
-          const esRow = songsAllSongs().find(r => songsSongKey(r.title) !== r.favKey);
-          songFavs = esRow ? { [esRow.favKey]: true } : {};
-          songsLibShow = 'fav';
-          out.favEsRow = { want: esRow ? esRow.title : null, got: titles(songsLibraryHtml()) };
-          setLang('en');
+          /* Since 2026-12-14 a row with no card is off the list (VIDEO-ONLY SONGS), so La Bamba's module song no longer
+             stays on as a second row of its own: a made-up second card of La Bamba's title (taken off again) holds the
+             song's row, and ca-59 renamed is the other row, with the same key. */
+          const vacts = window.CLASS_ACTIVITIES;
+          vacts.push({ id: 'ca-9951', view: 'card', library: true, optional: true, songLang: 'es', title: bamba.title, title_es: bamba.title_es || bamba.title, card: { track: 'ca-9951', sections: [] }, steps: [] });
+          try {
+            activityTitles = { 'ca-59': { en: bamba.title.replace(/^"([^"]+)"/, '"$1 (riff)"'), base: bamba.title } };
+            songFavs = { 'la bamba': true };
+            out.split = { rows: songsAllSongs().filter(r => r.favKey === 'la bamba').length, strip: stripTxt().split('|').pop() };
+          } finally { const i = vacts.findIndex(a => a.id === 'ca-9951'); if (i >= 0) vacts.splice(i, 1); activityTitles = keep.at; }
+          /* The one row whose Spanish title is not its key ("Blues de 12 compases en E") has no card and left the list
+             (2026-12-14): a made-up card with a Spanish title of its own (taken off again) stands in for it. */
+          vacts.push({ id: 'ca-9952', view: 'card', library: true, optional: true, songLang: 'en', title: '"Zorba Song" - Gigi \u2014 Play Along', title_es: '"Canci\u00f3n de Zorba" - Gigi \u2014 Toca con la canci\u00f3n', card: { track: 'ca-9952', sections: [] }, steps: [] });
+          try {
+            setLang('es');
+            const esRow = songsAllSongs().find(r => songsSongKey(r.title) !== r.favKey);
+            songFavs = esRow ? { [esRow.favKey]: true } : {};
+            songsLibShow = 'fav';
+            out.favEsRow = { want: esRow ? esRow.title : null, got: titles(songsLibraryHtml()) };
+          } finally { const i = vacts.findIndex(a => a.id === 'ca-9952'); if (i >= 0) vacts.splice(i, 1); setLang('en'); }
           songFavs = { 'la bamba': true }; songsFind = 'zzzq';
           out.favFind = (/<p class="sh-lib-none">([^<]*)</.exec(songsLibraryHtml()) || [])[1] || null;
           songsFind = ''; songFavs = {}; progressLoadFailed = true;

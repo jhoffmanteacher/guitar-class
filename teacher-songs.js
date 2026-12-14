@@ -11,12 +11,14 @@
        board (caBoardOrder skips them);
      - a class card also on Songs (alsoOnSongs) or a Core song (core: true, not Focus; its Play Along is its
        highest-layer whole-song card): Preview and Copy link; the card is managed in Class activities;
-     - a song in the module data with no card: its videos and Song Journey only ("Videos only").
+     - a song in the module data that joins no card's row: none here since 2026-12-14. It is not on the students'
+       Songs page any more (VIDEO-ONLY SONGS in app/explore.js); the button above the list, "Video-only songs (hidden
+       from students)", opens the page that lists them (teacherSongsShowVideoOnly, below).
    Plain Song and Artist columns (no quotes, no ids, no file names) and a Genre (songGenreFor, SONG_GENRES in
    app/explore.js: the same genres as the Songs page). Done and Opened count the row's card. An archived or deleted
    card (from before this view existed) shows Restore.
    FAVORITES (Jonathan, 2026-12-13: "a favorites button for students to build a favorites menu of their own"): every
-   row, the videos-only ones too, counts the students on the roster (archived ones left out, as everywhere here) who
+   row counts the students on the roster (archived ones left out, as everywhere here) who
    starred the song on their Songs page: progress/{uid}.songFavs, read by teacherFetchStudents through songFavsClean,
    keyed by the song's English title, or a built song's id (songsFavKeyOf in app/explore.js: the student page's own
    key). Two Songs-list cards of one song show the same count, a built song of a listed song's title and artist too
@@ -30,7 +32,7 @@
    Archived and Deleted songs at the top). The sort is kept in
    this browser (TEACHER_SONGS_SORT_KEY); a stored value that is not a sort opens on Song title. The Genre drop-down
    keeps one genre (this tab only). "Find a song" keeps only the songs whose title, artist, genre, id or kind ("chord
-   sheet", "practice card", both "song builder", "core", "videos only") hold every word typed (accents and capitals
+   sheet", "practice card", both "song builder", "core") hold every word typed (accents and capitals
    ignored), for this tab only; typing repaints only the list, so the box keeps its focus. checks.mjs 1ch pins the
    eight orders, the default, the genre and the find. Display only: Visible / Hidden, rename and the moves write what
    they always wrote. */
@@ -41,10 +43,16 @@ let teacherSongsFind = '';      // "Find a song": the words typed (this tab only
 let teacherSongsGenre = 'all';  // the Genre drop-down (this tab only)
 let teacherSongsDrawn = null;   // what the last draw read: { cfg, songs, roster }
 let teacherSongsModulesAsked = false;   // the module data (the module songs' rows) asked for once
+/* VIDEO-ONLY SONGS (Jonathan, 2026-12-14: "Move them to a different page but hide it"). The module data's songs that
+   join no card's row are not on the students' Songs page (app/explore.js) and not in this list. One button above the
+   list opens their page in place of the list: the students' own page renderer (songsVideoOnlyHtml, which draws only
+   for the teacher in the console), fed this view's rows with no card, so it lists exactly the songs this list leaves
+   out. "Back to all songs" and the Songs item in the menu bring the list back (setTeacherView). Display only. */
+let teacherSongsVideoOnly = false;
 function teacherSongsFold(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
 function renderTeacherSongs(){
   const box=document.getElementById('t-grid-container');
-  const intro=`<div class="t-songs-intro">Every song on the site, one row each, as students find it on their Songs page. <strong>Visible / Hidden</strong>, the pencil and <strong>Move to activities</strong> work on the Play Along songs; Core songs and class songs are managed in Class activities. Under <strong>Students</strong>, &ldquo;opened&rdquo; counts clicks on the Songs page since Nov 1, 2026: how many students, and how many times in all. Its last line, <strong>favorites</strong>, counts the students who starred the song on their Songs page.</div>`;
+  const intro=`<div class="t-songs-intro">Every song on the students&rsquo; Songs page, one row each, as they find it there. The songs with videos and no card to play along with are not on that page: <strong>Video-only songs</strong>, after Find a song, lists them. <strong>Visible / Hidden</strong>, the pencil and <strong>Move to activities</strong> work on the Play Along songs; Core songs and class songs are managed in Class activities. Under <strong>Students</strong>, &ldquo;opened&rdquo; counts clicks on the Songs page since Nov 1, 2026: how many students, and how many times in all. Its last line, <strong>favorites</strong>, counts the students who starred the song on their Songs page.</div>`;
   if(!box.querySelector('.t-songs')) box.innerHTML='<div class="t-loading">Loading…</div>';
   loadTeacherClassConfig().then(cfg=>{
     if(teacherView!=='songs') return;   // switched views mid-flight
@@ -60,7 +68,8 @@ function renderTeacherSongs(){
     const songs=(window.CLASS_ACTIVITIES||[]).filter(a=>caIsLibraryCard(a, cfg.songLibrary||{}));
     const roster=allStudentsRaw.filter(s=>!((cfg.archived||{})[s.uid]));
     teacherSongsDrawn={ cfg, songs, roster };
-    box.innerHTML=intro+`<div data-tsongs-chords>${teacherSongsChordHtml(cfg)}</div>`+teacherSongsToolsHtml()+`<div data-tsongs-list>${teacherSongsListHtml()}</div>`;
+    box.innerHTML=teacherSongsVideoOnly ? teacherSongsVideoOnlyPageHtml()
+      : intro+`<div data-tsongs-chords>${teacherSongsChordHtml(cfg)}</div>`+teacherSongsToolsHtml()+`<div data-tsongs-list>${teacherSongsListHtml()}</div>`;
     // Opening the editor is a full re-render — put the cursor in the box.
     if(activityEditId){
       const inp=box.querySelector('.t-act-title-edit');
@@ -120,7 +129,8 @@ function teacherSongsToolsHtml(){
     +order.map(g=>`<option value="${g}"${teacherSongsGenre===g?' selected':''}>${escHtml(teacherSongsGenreName(g))}</option>`).join('')+`</select></label>`;
   return `<div class="t-songs-tools"><span class="t-songs-tools-lbl" id="t-songs-sort-lbl">Sort by</span><span role="group" aria-labelledby="t-songs-sort-lbl">${btns}</span>`
     +genres
-    +`<label class="t-songs-find">Find a song <input type="search" data-tsongs-find value="${escAttr(teacherSongsFind)}" placeholder="title or artist" autocomplete="off" spellcheck="false"></label></div>`;
+    +`<label class="t-songs-find">Find a song <input type="search" data-tsongs-find value="${escAttr(teacherSongsFind)}" placeholder="title or artist" autocomplete="off" spellcheck="false"></label>`
+    +`<span class="t-songs-vo-btn" data-tsongs-vo-slot>${teacherSongsVideoOnlyBtnHtml()}</span></div>`;
 }
 /* A genre's name, always in English here (the console is in English). */
 function teacherSongsGenreName(g){
@@ -255,7 +265,8 @@ function teacherSongsListHtml(){
   const { cfg, songs, roster }=d;
   const hidden=cfg.hiddenActivities||{};
   const order=typeof SONG_GENRE_ORDER!=='undefined' ? SONG_GENRE_ORDER : [];
-  const info=teacherSongsRows(cfg, songs).map(r=>{
+  // Only the songs with a card: the others are on the Video-only songs page (VIDEO-ONLY SONGS, above).
+  const info=teacherSongsRows(cfg, songs).filter(r=>r.a).map(r=>{
     const a=r.a;
     const openers=a ? roster.filter(s=>((s.songOpens||{})[a.id]||0)>0) : [];
     // Favorites: the students who starred this song (FAVORITES, above), by the student page's own key.
@@ -263,7 +274,7 @@ function teacherSongsListHtml(){
     const favs=favKey ? roster.filter(s=>(s.songFavs||{})[favKey]===true).length : 0;
     return { ...r, favs, off:(r.lib && (hidden[a.id]===true||teacherActivityRetired(a.id,cfg)))?1:0, openers:openers.length,
       opens:openers.reduce((n,s)=>n+s.songOpens[a.id],0),
-      kind:[a && isBuiltSongId(a.id)?(a.view==='quick'?'chord sheet song builder':'practice card song builder'):'', r.core?'core':'', a?'':'videos only'].join(' ') };
+      kind:[isBuiltSongId(a.id)?(a.view==='quick'?'chord sheet song builder':'practice card song builder'):'', r.core?'core':''].join(' ') };
   });
   const col=(x,y)=>teacherSongsFold(x).localeCompare(teacherSongsFold(y));
   const byTitle=(x,y)=>col(x.title,y.title)||col(x.part,y.part)||col(x.name,y.name);
@@ -330,13 +341,13 @@ function teacherSongsRowHtml(s, d){
       : `<div class="tg-seg">`
         +`<button class="tg-seg-btn ${!isHidden?'on':''}" data-set-activity-hidden data-id="${escAttr(a.id)}" data-state="show" title="On every student's Songs page">Visible</button>`
         +`<button class="tg-seg-btn ${isHidden?'on':''}" data-set-activity-hidden data-id="${escAttr(a.id)}" data-state="hide" title="Off the Songs page for everyone">Hidden</button></div>`)
-    : `<span class="t-songs-off">${s.core ? 'Core song' : s.also ? 'Class activity too' : a ? 'Class activity' : 'Videos only'}</span>`;
+    : `<span class="t-songs-off">${s.core ? 'Core song' : s.also ? 'Class activity too' : 'Class activity'}</span>`;
   const done=a ? roster.filter(st=>(st.classActivities||{})[a.id]===true).length : 0;
   // Popularity (songsLibraryOpen): students who opened the card from the Songs page, and the total opens. Only clicks
   // since 2026-11-01 count. No numbers while the roster is missing (loading, or the note above says it did not load).
   const popTxt=`${s.openers} opened, ${s.opens} ${s.opens===1?'time':'times'}`;
-  /* Favorites (FAVORITES, above): a third line under Students while the roster is in, on every row (a videos-only song
-     can be starred too). A line, not a column: the table fits 1366 beside the menu with its buttons. */
+  /* Favorites (FAVORITES, above): a third line under Students while the roster is in, on every row. A line, not a
+     column: the table fits 1366 beside the menu with its buttons. */
   const favLine=roster.length ? `<span class="t-songs-fav${s.favs?' on':''}" title="Students who starred this song on their Songs page">${s.favs} ${s.favs===1?'favorite':'favorites'}</span>` : '';
   const students=(!a ? '' : roster.length
     ? `<span class="t-songs-done">${done} of ${roster.length} done</span><span class="t-songs-pop" title="Students who opened this song from the Songs page, and how many times in all (since Nov 1, 2026)">${popTxt}</span>`
@@ -352,10 +363,38 @@ function teacherSongsRowHtml(s, d){
     +`<td class="t-songs-c-stu">${students}</td>`
     +`<td class="t-songs-c-acts">${acts}</td></tr>`;
 }
-/* Only the list is drawn again (sort, genre, find), so the tools keep their focus. */
+/* Only the list is drawn again (sort, genre, find), so the tools keep their focus. The Video-only songs button's count
+   and that page are drawn again with it (the module data comes in after the first draw). */
 function teacherSongsListPaint(){
   const list=document.querySelector('#t-grid-container [data-tsongs-list]');
   if(list) list.innerHTML=teacherSongsListHtml();
+  const vo=document.querySelector('#t-grid-container [data-tsongs-vo-slot]');
+  if(vo) vo.innerHTML=teacherSongsVideoOnly ? teacherSongsVideoOnlyBodyHtml() : teacherSongsVideoOnlyBtnHtml();
+}
+/* The rows of this view with no card: the songs the students' Songs page leaves out (VIDEO-ONLY SONGS, above). */
+function teacherSongsVideoOnlyRows(){
+  const d=teacherSongsDrawn;
+  return d ? teacherSongsRows(d.cfg, d.songs).filter(r=>!r.a) : [];
+}
+function teacherSongsVideoOnlyBtnHtml(){
+  const n=teacherSongsVideoOnlyRows().length;
+  return `<button type="button" class="tg-seg-btn" data-tsongs-videoonly="open" title="The songs with videos and no card to play along with. Students do not see them.">Video-only songs (hidden from students): ${n}</button>`;
+}
+function teacherSongsVideoOnlyBodyHtml(){
+  const rows=teacherSongsVideoOnlyRows().map(r=>({ title:r.title, artist:r.artist, genre:r.genre, level:r.level, sg:r.sg }));
+  return typeof songsVideoOnlyHtml==='function' ? songsVideoOnlyHtml(rows) : '';
+}
+function teacherSongsVideoOnlyPageHtml(){
+  return `<div class="t-songs-vo"><div class="t-songs-vo-back"><button type="button" class="tg-seg-btn" data-tsongs-videoonly="close">&larr; Back to all songs</button></div>`
+    +`<div data-tsongs-vo-slot>${teacherSongsVideoOnlyBodyHtml()}</div></div>`;
+}
+/* The button and "Back to all songs": the whole view is drawn again (the list, or the page). */
+function teacherSongsShowVideoOnly(on){
+  if(teacherView!=='songs') return;
+  teacherSongsVideoOnly=!!on;
+  renderTeacherSongs();
+  const back=document.querySelector(on ? '#t-grid-container [data-tsongs-videoonly="close"]' : '#t-grid-container [data-tsongs-videoonly="open"]');
+  if(back) back.focus();
 }
 /* A sort button: kept in this browser; the buttons change state in place and only the list is drawn again. */
 function teacherSongsSetSort(k){

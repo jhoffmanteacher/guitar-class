@@ -8,6 +8,15 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-14 — Songs: only the songs you can play along with
+
+- **The Songs list now shows only songs you can play along with.** Every row has a Play Along button. The songs that
+  had only a Tutorial and an Original video, and no card to play, are off the list and out of the search. A song you
+  starred that left the list is still saved; it comes back with its star if it gets a card.
+- **For your teacher:** in the console's Songs view, the button "Video-only songs (hidden from students)" opens a page
+  that lists those songs, with their genre, difficulty and video links. Students cannot open that page. Nothing was
+  deleted, so a song can come back to the Songs page when it gets a card.
+
 ## 2026-12-14 — Songs: favorites and progress
 
 - **Star your favorite songs.** Each song on the Songs page has a star at the start of its row. Tap it to add the

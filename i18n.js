@@ -1775,6 +1775,14 @@
     'hub.verSingleNotes':    { en: 'Single notes', es: 'Notas individuales' },
     'hub.verSheet':          { en: 'Chord sheet', es: 'Hoja de acordes' },
     'hub.noMatch':           { en: 'No song matches. Try fewer letters, or press All songs.', es: 'Ninguna canción coincide. Prueba con menos letras o toca Todas las canciones.' },
+    // VIDEO-ONLY SONGS (Jonathan, 2026-12-14: "Move them to a different page but hide it"; songsVideoOnlyHtml,
+    // app/explore.js): the page of the songs with videos and no card, shown only in the teacher console. Its title, the
+    // line under it, its links column, the line with no song on it, and what anyone else sees in its place.
+    'hub.videoOnly.title':   { en: 'Video-only songs', es: 'Canciones solo con videos' },
+    'hub.videoOnly.intro':   { en: 'These songs have videos but no card to play along with, so students do not see them on the Songs page or in the search. Nothing is deleted: a song goes back on the Songs page when it gets a card.', es: 'Estas canciones tienen videos pero no tienen una tarjeta para tocar con la canción, así que los estudiantes no las ven en la página de Canciones ni en la búsqueda. No se borra nada: una canción vuelve a la página de Canciones cuando tiene una tarjeta.' },
+    'hub.videoOnly.links':   { en: 'Videos and links', es: 'Videos y enlaces' },
+    'hub.videoOnly.none':    { en: 'Every song has a card to play along with.', es: 'Todas las canciones tienen una tarjeta para tocar con la canción.' },
+    'hub.videoOnly.refused': { en: 'This page is only for the teacher.', es: 'Esta página es solo para el maestro.' },
     // FAVORITES and PROGRESS (Jonathan, 2026-12-13; songsLibraryHtml, app/explore.js): the star on each row (its label
     // names the song; its title says what a press does), the Show button, the line under My favorites with no star yet,
     // the strip at the top of the list (the class songs done: a Play Along card that is a class activity, with Mark

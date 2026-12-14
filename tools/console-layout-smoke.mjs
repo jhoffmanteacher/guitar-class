@@ -392,7 +392,8 @@ async function main() {
       const n0 = pageErrors.length;
       await js(`document.querySelector('#t-side [data-view="songs"]').click()`); await sleep(400);
       // The module songs' rows come in once every module's data is loaded (the list is drawn again then).
-      for (let i = 0; i < 80; i++) { if (await js(`typeof songsModuleEntries !== 'undefined' && songsModuleEntries.length > 0 && document.querySelectorAll('[data-tsongs-row^="song:"]').length > 0`).catch(() => false)) break; await sleep(100); }
+      // Since 2026-12-14 they are not rows here (the songs with no card): the Video-only songs button counts them then.
+      for (let i = 0; i < 80; i++) { if (await js(`typeof songsModuleEntries !== 'undefined' && songsModuleEntries.length > 0 && /: [1-9]\\d*$/.test((document.querySelector('[data-tsongs-videoonly="open"]') || {}).textContent || '')`).catch(() => false)) break; await sleep(100); }
       await sleep(200);
       const read = () => js(`(() => { const box = document.getElementById('t-grid-container');
         return { ids: [...box.querySelectorAll('[data-tsongs-list] [data-tsongs-row]')].map(e => e.dataset.tsongsRow),
@@ -413,7 +414,8 @@ async function main() {
       if (r0.clipped !== 0 || r0.buttons < 20) fail('songs-sort', r0.clipped + ' of ' + r0.buttons + ' row buttons (Preview, Copy link, Move to activities) cut off at the right of the Songs table at 1366');
       const all = r0.ids.slice().sort().join();
       if (JSON.stringify(r0.on) !== '["title"]') fail('songs-sort', 'the Songs view opened on ' + JSON.stringify(r0.on) + ', not Song title');
-      if (r0.ids.length < 50 || !r0.ids.some(x => x.startsWith('song:')) || r0.genre !== 'all') fail('songs-sort', 'the Songs view should list every song (50+, the videos-only ones too) on All genres: ' + JSON.stringify({ n: r0.ids.length, genre: r0.genre }));
+      // Every song with a card (20+), none without one (2026-12-14: those are on the Video-only songs page, below).
+      if (r0.ids.length < 20 || r0.ids.some(x => x.startsWith('song:')) || r0.genre !== 'all') fail('songs-sort', 'the Songs view should list every song with a card (20+) and no videos-only row, on All genres: ' + JSON.stringify({ n: r0.ids.length, videosOnly: r0.ids.filter(x => x.startsWith('song:')).length, genre: r0.genre }));
       // A song made in the Song builder (an sb- id, the stub's made-up ones) has no genre yet: Other.
       const noGenre = r0.ids.filter((id, i) => !/^sb-/.test(id) && (!r0.genres[i] || r0.genres[i] === 'Other'));
       if (noGenre.length) fail('songs-sort', noGenre.length + ' songs with no genre: ' + JSON.stringify(noGenre.slice(0, 3)));
@@ -425,16 +427,18 @@ async function main() {
         await js(`document.querySelector('[data-tsongs-sort="${k}"]').click()`); await sleep(150);
         const r = await read();
         /* Most favorited (2026-12-13): the stub's stars (STUB, by index), counted here apart from the console over the
-           30 made-up students less the archived stub-uid-05: Sweet Child (ca-33) 10, La Bamba (ca-59) 7, Smoke on the
-           Water (a videos-only row) 5, every other row 0, in that order. */
+           30 made-up students less the archived stub-uid-05: Sweet Child (ca-33) 10, La Bamba (ca-59) 7, every other row
+           0, in that order. The stub's 5 stars on Smoke on the Water (no card) are counted nowhere since 2026-12-14: the
+           song is on the Video-only songs page, not in this list. */
         if (k === 'fav') {
-          const FAV_WANT = { 'ca-33': 0, 'ca-59': 0, 'song:smoke on the water': 0 };
-          for (let i = 1; i <= 30; i++) { if (i === 5) continue; if (i % 3 === 0) FAV_WANT['ca-33']++; if (i % 4 === 0) FAV_WANT['ca-59']++; if (i % 5 === 0) FAV_WANT['song:smoke on the water']++; }
+          const FAV_WANT = { 'ca-33': 0, 'ca-59': 0 };
+          for (let i = 1; i <= 30; i++) { if (i === 5) continue; if (i % 3 === 0) FAV_WANT['ca-33']++; if (i % 4 === 0) FAV_WANT['ca-59']++; }
+          const nTop = Object.keys(FAV_WANT).length;
           // The count is the Students cell's last line ("10 favorites"), on every row.
           favRows = await js(`[...document.querySelectorAll('#t-grid-container [data-tsongs-list] [data-tsongs-row]')].map(e => [e.dataset.tsongsRow, ((/^(\\d+) favorites?$/.exec((e.querySelector('.t-songs-c-stu .t-songs-fav') || {}).textContent || '') || [])[1]) || null])`);
           const head = favRows.length > 0 && favRows.every(([, v]) => v !== null);
-          const top = favRows.slice(0, 3).map(([id, v]) => id + ':' + v).join(), wantTop = Object.entries(FAV_WANT).map(([id, v]) => id + ':' + v).join();
-          const rest = favRows.slice(3).filter(([, v]) => v !== '0');
+          const top = favRows.slice(0, nTop).map(([id, v]) => id + ':' + v).join(), wantTop = Object.entries(FAV_WANT).map(([id, v]) => id + ':' + v).join();
+          const rest = favRows.slice(nTop).filter(([, v]) => v !== '0');
           if (!head || top !== wantTop || rest.length) fail('songs-fav', 'Most favorited: want ' + wantTop + ' first and 0 on every other row, a favorites line in the Students cell of every row; got ' + top + ', ' + rest.length + ' other rows not 0 ' + JSON.stringify(rest.slice(0, 3)) + ', every row has one: ' + head);
           await shot('songs-05-most-favorited-1366x657');
         }
@@ -473,8 +477,41 @@ async function main() {
       const rb = await read();
       if (JSON.stringify(rb.on) !== '["artist"]') fail('songs-sort', 'back on Songs the sort is ' + JSON.stringify(rb.on) + ', not the Artist just picked');
       await js(`document.querySelector('[data-tsongs-sort="title"]').click()`); await sleep(100);
+      /* VIDEO-ONLY SONGS (2026-12-14): the button opens the page in place of the list (the songs with no card: the
+         number on the button, Smoke on the Water with its Tutorial and Original links), no sideways scroll at 1366;
+         "Back to all songs" brings the list back, and so does the Songs item in the menu. The stub boots the console
+         without the sign-in callback, so the teacher is put in currentUser here as app/start.js does; a student there
+         gets the page's refusal. */
+      let voStats = null;
+      {
+        await js(`(window.__keepCU = currentUser, currentUser = { uid: 'stub-teacher', email: TEACHER_EMAIL }, 1)`);
+        const btnTxt = await js(`(document.querySelector('[data-tsongs-videoonly="open"]') || {}).textContent || ''`);
+        const nBtn = Number((/: (\d+)$/.exec(btnTxt) || [])[1] || -1);
+        await js(`document.querySelector('[data-tsongs-videoonly="open"]').click()`); await sleep(300);
+        const readVo = () => js(`(() => { const box = document.getElementById('t-grid-container'); const rows = [...box.querySelectorAll('tr.sh-vo-song')];
+          const smoke = rows.find(r => (r.querySelector('.sh-lib-title') || {}).textContent === 'Smoke on the Water');
+          return { rows: rows.length, list: !!box.querySelector('[data-tsongs-list]'), back: !!box.querySelector('[data-tsongs-videoonly="close"]'), title: (box.querySelector('.sh-vo-title') || {}).textContent || '',
+            smoke: smoke ? [...smoke.querySelectorAll('a.sh-ver-link')].map(a => a.textContent + '|' + a.getAttribute('href').slice(0, 24) + '|' + a.target) : null,
+            refused: !!box.querySelector('.sh-lib-none'), sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth }; })()`);
+        const v1 = await readVo();
+        if (nBtn < 20 || v1.rows !== nBtn || v1.list || !v1.back || v1.title !== 'Video-only songs' || !v1.smoke || !v1.smoke.includes('Tutorial|https://www.youtube.com/|_blank') || !v1.smoke.some(x => /^Original\|https:\/\/www\.youtube/.test(x)) || v1.sideways > 0)
+          fail('songs-videoonly', 'the Video-only songs page: ' + JSON.stringify({ button: btnTxt, ...v1 }));
+        await shot('songs-06-video-only-1366x657');
+        await js(`(currentUser = { uid: 'stub-uid-01', email: 'student01@example.test' }, document.querySelector('[data-tsongs-videoonly="close"]').click(), 1)`); await sleep(300);
+        await js(`document.querySelector('[data-tsongs-videoonly="open"]').click()`); await sleep(300);
+        const vStu = await readVo();
+        if (vStu.rows !== 0 || !vStu.refused) fail('songs-videoonly', 'with a student account the page must refuse: ' + JSON.stringify(vStu));
+        await js(`(currentUser = window.__keepCU, delete window.__keepCU, document.querySelector('[data-tsongs-videoonly="close"]').click(), 1)`); await sleep(300);
+        const v2 = await read();
+        if (v2.ids.length !== r0.ids.length) fail('songs-videoonly', 'Back to all songs shows ' + v2.ids.length + ' of ' + r0.ids.length + ' songs');
+        await js(`document.querySelector('[data-tsongs-videoonly="open"]').click()`); await sleep(200);
+        await js(`document.querySelector('#t-side [data-view="songs"]').click()`); await sleep(400);
+        const v3 = await read();
+        if (v3.ids.length !== r0.ids.length) fail('songs-videoonly', 'the Songs menu item from the Video-only songs page shows ' + v3.ids.length + ' of ' + r0.ids.length + ' songs');
+        voStats = { button: nBtn, rows: v1.rows, studentRefused: vStu.refused, back: v2.ids.length, menu: v3.ids.length };
+      }
       const e = errsSince(n0); if (e.length) fail('songs-sort', 'page error: ' + e[0]);
-      stats.songsSort = { songs: r0.ids.length, buttons: r0.buttons, sorts, found: rf.ids.length, word, genre: gv, genreRows: rg.ids.length, favTop: favRows ? favRows.slice(0, 3).map(([, v]) => v).join('/') : null };
+      stats.songsSort = { songs: r0.ids.length, buttons: r0.buttons, sorts, found: rf.ids.length, word, genre: gv, genreRows: rg.ids.length, favTop: favRows ? favRows.slice(0, 2).map(([, v]) => v).join('/') : null, videoOnly: voStats };
     }
 
     // ── Usage (teacher-usage.js, 2026-11-27): both tables against the stub's made-up roster, worked out here ──

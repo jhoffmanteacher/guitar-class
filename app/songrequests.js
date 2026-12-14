@@ -337,8 +337,9 @@ async function srSend(){
 
 /* ── Opening the song a request is now on the site as ──
    The same click the Songs page row makes (songsLibraryHtml): a main card opens (a library card through
-   songsLibraryOpen, which counts the open; any other, a Core song's, through songsHubOpenCard). A song on the page
-   with no card: the Songs page with the Find box holding its title. A key the page does not know: the Songs page.
+   songsLibraryOpen, which counts the open; any other, a Core song's, through songsHubOpenCard). A key the page does
+   not know: the Songs page. That includes a song with no card: since 2026-12-14 it is not on the page (VIDEO-ONLY
+   SONGS, app/explore.js), and the console's picker no longer offers one (teacherSrLoadSongs).
    The module songs are read in first (ensureAllModuleData + songsTakeModuleSongs), as the Songs page does. */
 async function srOpenSong(key){
   srAddedClose();

@@ -938,21 +938,28 @@ const SONG_LIST_PLANTS = {
    day; + 2 (review R3-1: two plants whose song is named another way in Spanish; every plant also run in Spanish),
    2026-12-14; + 1 (review R3-4: a module song on another artist's card keeps the card's key), same day; + 1 (review
    R4-1: a plant only the list's English-title merge puts on ca-60's row), same day; + 1 (review R4-5: a row whose card
-   names no artist keys by the row's artist), same day. */
-const SONG_LIST_CASES = 46;
-/* Every star key on the list on 2026-12-13 (58 songs; progress/{uid}.songFavs stores these). Take one out only for a
-   song that left the site, never to make a renamed key pass: keep the old key instead (songsFavKeyOf). */
-const FAV_KEYS_PINNED = ['12 bar blues in e', 'ain t no sunshine', 'all along the watchtower', 'arsenal efectivo', 'back in black',
-  'bad moon rising', 'beat it', 'blackbird', 'blitzkrieg bop', 'boom boom', 'brown eyed girl', 'buffalo soldier', 'cielito lindo',
-  'come as you are', 'crazy train', 'de colores', 'de musica ligera', 'ella', 'ella baila sola', 'esta danada', 'hallelujah',
-  'happy birthday', 'hey jude', 'highway to hell', 'hotel california', 'house of the rising sun', 'i m yours',
-  'i was made for lovin you', 'jingle bells', 'just like heaven', 'knockin on heaven s door', 'la bamba', 'las mananitas',
-  'let it be', 'luna', 'mad world', 'madrecita querida', 'mary had a little lamb', 'no woman no cry', 'oye mi amor', 'perdon mama',
-  'purple haze', 'riptide', 'sailor song', 'seven nation army', 'shallow', 'smells like teen spirit', 'smoke on the water',
-  'stand by me', 'sweet child o mine', 'the cure', 'the simpsons theme', 'three little birds', 'twinkle twinkle',
-  'vuelve a la vida', 'wagon wheel', 'wonderwall', 'zombie'];
-const FAV_KEYS_PINNED_N = 58;
-function checkSongTiles(ctx) {
+   names no artist keys by the row's artist), same day; + 5 (VIDEO-ONLY SONGS: the list has no row without a card, the
+   list and the page split the rows, the site search, the page refused but for the teacher, no app part calls it),
+   2026-12-14. */
+const SONG_LIST_CASES = 51;
+/* Every star key on the list on 2026-12-13 (58 songs; progress/{uid}.songFavs stores these), split on 2026-12-14 when
+   the songs with no card left the students' list (VIDEO-ONLY SONGS, app/explore.js): FAV_KEYS_PINNED, the 23 keys of
+   the list, must each stay on it; FAV_KEYS_VIDEO_ONLY, the 35 of the songs with no card, must each still be some row's
+   key (on the Video-only songs page, or back on the list with a card), and the page holds exactly these. Take one out
+   only for a song that left the site, never to make a renamed key pass: keep the old key instead (songsFavKeyOf); a
+   song that gets a card moves from the second list to the first. */
+const FAV_KEYS_PINNED = ['ain t no sunshine', 'all along the watchtower', 'arsenal efectivo', 'bad moon rising', 'cielito lindo',
+  'de colores', 'ella', 'highway to hell', 'house of the rising sun', 'i was made for lovin you', 'just like heaven', 'la bamba',
+  'las mananitas', 'let it be', 'luna', 'madrecita querida', 'perdon mama', 'seven nation army', 'smells like teen spirit',
+  'stand by me', 'sweet child o mine', 'the cure', 'vuelve a la vida'];
+const FAV_KEYS_PINNED_N = 23;
+const FAV_KEYS_VIDEO_ONLY = ['12 bar blues in e', 'back in black', 'beat it', 'blackbird', 'blitzkrieg bop', 'boom boom', 'brown eyed girl',
+  'buffalo soldier', 'come as you are', 'crazy train', 'de musica ligera', 'ella baila sola', 'esta danada', 'hallelujah',
+  'happy birthday', 'hey jude', 'hotel california', 'i m yours', 'jingle bells', 'knockin on heaven s door', 'mad world',
+  'mary had a little lamb', 'no woman no cry', 'oye mi amor', 'purple haze', 'riptide', 'sailor song', 'shallow',
+  'smoke on the water', 'the simpsons theme', 'three little birds', 'twinkle twinkle', 'wagon wheel', 'wonderwall', 'zombie'];
+const FAV_KEYS_VIDEO_ONLY_N = 35;
+async function checkSongTiles(ctx) {
   head('1es. Songs: one list of every song, one row each, with a Versions column');
   let bad = 0, cases = 0;
   const flag = m => { err('1es: ' + m); TALLY.problems++; bad++; };
@@ -964,7 +971,13 @@ function checkSongTiles(ctx) {
     L = JSON.parse(run(`(() => {
       const out = {};
       songsTakeModuleSongs();
-      const rows = songsAllSongs();
+      /* Every row, the video-only ones too (songsAllRows: the merge); the students' list and the Video-only songs page
+         split them (VIDEO-ONLY SONGS, 2026-12-14). */
+      const rows = songsAllRows();
+      const shown = songsAllSongs(), vo = songsVideoOnlySongs();
+      out.shown = shown.map(r => r.key); out.vo = vo.map(r => r.key).sort();
+      out.shownNoCard = shown.filter(r => !r.main).map(r => r.key); out.voCard = vo.filter(r => r.main).map(r => r.key);
+      out.shownGenres = shown.map(r => r.genre);
       out.n = rows.length;
       out.keys = rows.map(r => r.key);
       out.titles = rows.map(r => r.tk);
@@ -988,12 +1001,12 @@ function checkSongTiles(ctx) {
       try {
         for (const [name, { list }] of Object.entries(${JSON.stringify(SONG_LIST_PLANTS)})) {
           window.CLASS_ACTIVITIES = keepCA.concat(list.map(([t, ar], i) => mk('sb-es1plant' + i, '"' + t + '"' + (ar ? ' - ' + ar : '') + ' — Play Along')));
-          const pr = songsAllSongs(), tks = list.map(([t]) => songsSongKey(t)), pc = cardsOf(pr);
+          const pr = songsAllRows(), tks = list.map(([t]) => songsSongKey(t)), pc = cardsOf(pr);
           const fk = pr.filter(r => tks.includes(r.tk)).map(r => r.favKey);
           /* The same plant on the Spanish page: every card and module song keeps its row's star key. */
           const favBy = rs => Object.fromEntries(rs.flatMap(r => [r.main, ...r.extras.map(x => x.a)].filter(Boolean).map(a => [a.id, r.favKey]).concat(r.sg ? [['module song ' + r.idx, r.favKey]] : [])));
           const fEn = favBy(pr);
-          setLang('es'); const fEs = favBy(songsAllSongs()); setLang('en');
+          setLang('es'); const fEs = favBy(songsAllRows()); setLang('en');
           out.plant[name] = { add: pr.length - rows.length, lost: libCards().filter(id => !pc.includes(id)), twice: pc.filter((id, i) => pc.indexOf(id) !== i), coreWrong: coreWrong(pr),
             favTwice: fk.filter((k, i) => fk.indexOf(k) !== i),
             esDiff: Object.keys(Object.assign({}, fEn, fEs)).filter(id => fEn[id] !== fEs[id]).map(id => id + ': EN ' + JSON.stringify(fEn[id]) + ', ES ' + JSON.stringify(fEs[id])),
@@ -1048,22 +1061,23 @@ function checkSongTiles(ctx) {
       out.genreKeys = Object.values(SONG_GENRES).flat();
       const tally = rs => SONG_GENRE_ORDER.map(g => rs.filter(r => r.genre === g).length).join(',');
       out.tallyEn = tally(rows);
-      songsLibGenre = 'reggae';
+      /* Soul (2026-12-14; Reggae until then: its three songs have no card and left the list). */
+      songsLibGenre = 'soul';
       const rg = songsLibraryHtml();
-      out.reggaeRows = (rg.match(/<tr class="sh-lib-song[ "]/g) || []).length;
-      out.reggaeSel = /<option value="reggae" selected>/.test(rg);
+      out.soulRows = (rg.match(/<tr class="sh-lib-song[ "]/g) || []).length;
+      out.soulSel = /<option value="soul" selected>/.test(rg);
       songsLibGenre = 'all';
       out.genreOpts = (html0 => (html0.match(/<option value="/g) || []).length)(songsLibraryHtml());
       /* Find folds apostrophes, straight or curly, on both sides; accents stay folded. */
       out.finds = {};
       const keepFind = songsFind;
       try {
-        for (const q of ['aint', 'ain\u2019t', 'Sweet Child O\u2019 Mine', 'heavens', 'mananitas']) { songsFind = q; out.finds[q] = [...songsLibraryHtml().matchAll(/<span class="sh-lib-title">([^<]*)/g)].map(m => m[1]); }
+        for (const q of ['aint', 'ain\u2019t', 'Sweet Child O\u2019 Mine', 'lovin you', 'mananitas']) { songsFind = q; out.finds[q] = [...songsLibraryHtml().matchAll(/<span class="sh-lib-title">([^<]*)/g)].map(m => m[1]); }
       } finally { songsFind = keepFind; }
       const rowId = r => (r.main ? r.main.id : '') + '|' + (r.sg ? r.idx : '');
       out.favEn = rows.map(r => [rowId(r), r.favKey, r.key]);
       setLang('es');
-      const rowsEs = songsAllSongs();
+      const rowsEs = songsAllRows();
       out.favEs = rowsEs.map(r => [rowId(r), r.favKey, r.key]);
       out.favValid = rows.concat(rowsEs).filter(r => !songFavIsKey(r.favKey)).map(r => r.title);
       /* A built song published again with its title corrected keeps its key; a title that folds to nothing draws no
@@ -1087,6 +1101,8 @@ function checkSongTiles(ctx) {
       out.bad = out.handlers.filter(h => { try { new Function(h); return false; } catch (e) { return true; } });
       out.smokeRow = /<tr class="sh-lib-song">(?:(?!<\\/tr>).)*?class="sh-lib-title">Smoke on the Water<(?:(?!<\\/tr>).)*?<\\/tr>/.exec(html);
       out.smokeRow = out.smokeRow ? out.smokeRow[0] : '';
+      out.listRows = (html.match(/<tr class="sh-lib-song[ "]/g) || []).length;
+      out.listPlays = (html.match(/class="sh-lib-play/g) || []).length;
       return JSON.stringify(out);
     })()`));
   } catch (e) { flag('the song list threw — ' + e.message); return; }
@@ -1126,9 +1142,13 @@ function checkSongTiles(ctx) {
   W('all along the watchtower', P['all along the watchtower'] && P['all along the watchtower'].main === 'ca-29' && has(P['all along the watchtower'].vers, '<span class="sh-ver">Jimi Hendrix / Neil Young</span>', 'songsLibraryOpen(&quot;ca-58&quot;)">Strum pattern</button>') && !has(P['all along the watchtower'].vers, '>Lyrics/Chords<', '>Tab<'), 'its two recordings as one tag, the Strum pattern card as a link, and never its views (Lyrics/Chords, Tab)');
   W('madrecita querida', P['madrecita querida'] && has(P['madrecita querida'].vers, '<span class="sh-ver">Key of G / F</span>'), 'its two keys as one tag');
   W('luna', P['luna'] && P['luna'].main === 'ca-32' && P['luna'].core && P['luna'].lang === 'es', 'Core, its Play Along ca-32, a Spanish song (songLang on ca-27 and ca-32: the Spanish button shows it)');
-  W('smoke on the water', P['smoke on the water'] && !P['smoke on the water'].main && !P['smoke on the water'].vers.includes('class="sh-ver"') && has(P['smoke on the water'].vers, '>Tutorial</button>', '>Original <span') && L.smokeRow && !L.smokeRow.includes('sh-lib-play'), 'a song with videos only: no Play Along button, no version tags, Tutorial and Original links');
+  /* VIDEO-ONLY SONGS (2026-12-14; until then "a song with videos only: a row with no Play Along button, its Tutorial
+     and Original links"): Smoke on the Water has no card, so it is not on the students' list at all. Its links are on
+     the Video-only songs page (VO, below). */
+  W('smoke on the water', P['smoke on the water'] && !P['smoke on the water'].main && P['smoke on the water'].sg && !L.smokeRow && !L.shown.includes('smoke on the water') && L.vo.includes('smoke on the water'), 'a song with videos only: off the students\' list, on the Video-only songs page');
   cases++;
-  const FIND_WANT = { 'aint': "Ain't No Sunshine", 'ain\u2019t': "Ain't No Sunshine", 'Sweet Child O\u2019 Mine': "Sweet Child O' Mine", 'heavens': "Knockin' on Heaven's Door", 'mananitas': 'Las Mañanitas' };
+  // 'lovin you' (2026-12-14) in place of 'heavens': Knockin' on Heaven's Door has no card and left the list.
+  const FIND_WANT = { 'aint': "Ain't No Sunshine", 'ain\u2019t': "Ain't No Sunshine", 'Sweet Child O\u2019 Mine': "Sweet Child O' Mine", 'lovin you': "I Was Made For Lovin' You", 'mananitas': 'Las Mañanitas' };
   const findBad = Object.entries(FIND_WANT).filter(([q, want]) => !(L.finds[q] || []).includes(want)).map(([q]) => q + ' -> ' + JSON.stringify(L.finds[q]));
   if (findBad.length) flag(`Find must fold apostrophes (straight or curly) and accents: ${findBad.join('; ')}`);
   cases++;
@@ -1156,8 +1176,8 @@ function checkSongTiles(ctx) {
   cases++;
   if (L.levelEs !== L.levelEn) flag('the Spanish page gives some songs another difficulty');
   cases++;
-  const nReggae = L.genres.filter(([, g]) => g === 'reggae').length;
-  if (!L.reggaeSel || L.reggaeRows !== nReggae || nReggae < 2 || L.genreOpts < 5) flag(`the Genre drop-down: Reggae picked shows ${L.reggaeRows} rows (want ${nReggae}), selected ${L.reggaeSel}, ${L.genreOpts} options`);
+  const nSoul = L.shownGenres.filter(g => g === 'soul').length;
+  if (!L.soulSel || L.soulRows !== nSoul || nSoul < 2 || L.genreOpts < 5) flag(`the Genre drop-down: Soul picked shows ${L.soulRows} rows (want ${nSoul} of the students' list), selected ${L.soulSel}, ${L.genreOpts} options`);
   /* FAVORITES: one star key per row, the same in both languages. */
   cases++;
   const esBy = new Map(L.favEs.map(([id, k]) => [id, k]));
@@ -1172,13 +1192,20 @@ function checkSongTiles(ctx) {
   const favNotKey = L.favEn.filter(([, fk, k]) => fk !== k);
   if (favNotKey.length) flag(`${favNotKey.length} English rows whose favorite key is not their list key: ${JSON.stringify(favNotKey.slice(0, 3))}`);
   cases++;
-  const favGone = FAV_KEYS_PINNED.filter(k => !favKeys.includes(k));
-  if (favGone.length || FAV_KEYS_PINNED.length !== FAV_KEYS_PINNED_N) flag(`favorite keys gone from the list (renamed or removed): ${JSON.stringify(favGone)} of ${FAV_KEYS_PINNED.length} pinned (want ${FAV_KEYS_PINNED_N}). Stars students stored under those keys would be orphaned: counted and shown nowhere. Keep each song's key (songsFavKeyOf in app/explore.js)`);
+  /* Re-pinned 2026-12-14 (VIDEO-ONLY SONGS): the 58 keys of 2026-12-13 split into the 23 on the students' list
+     (FAV_KEYS_PINNED: each must stay there) and the 35 of the songs with no card (FAV_KEYS_VIDEO_ONLY: each must still
+     be some row's key, on the Video-only songs page or back on the list, so the stars stored under it come back with
+     the song). favKeys are every row's (songsAllRows). */
+  const shownFav = new Set(L.favEn.filter(([, , k]) => L.shown.includes(k)).map(x => x[1]));
+  const favGone = FAV_KEYS_PINNED.filter(k => !shownFav.has(k)), voGone = FAV_KEYS_VIDEO_ONLY.filter(k => !favKeys.includes(k));
+  if (favGone.length || FAV_KEYS_PINNED.length !== FAV_KEYS_PINNED_N || voGone.length || FAV_KEYS_VIDEO_ONLY.length !== FAV_KEYS_VIDEO_ONLY_N)
+    flag(`favorite keys gone from the students' list (renamed or removed): ${JSON.stringify(favGone)} of ${FAV_KEYS_PINNED.length} pinned (want ${FAV_KEYS_PINNED_N}); keys of the video-only songs gone from every row: ${JSON.stringify(voGone)} of ${FAV_KEYS_VIDEO_ONLY.length} pinned (want ${FAV_KEYS_VIDEO_ONLY_N}). Stars students stored under those keys would be orphaned: counted and shown nowhere. Keep each song's key (songsFavKeyOf in app/explore.js)`);
   cases++;
   if (!L.builtKeys || L.builtKeys[0] !== 'sb pin00001' || L.builtKeys[1] !== L.builtKeys[0] || !L.noKey || L.noKey.key !== '' || L.noKey.star !== '')
     flag(`a built song's star key must be its id, kept when its title is corrected (got ${JSON.stringify(L.builtKeys)}), and a title that folds to no key must draw no star (got ${JSON.stringify(L.noKey)})`);
   cases++;
-  if (L.bad.length || L.handlers.length < 100) flag(`${L.bad.length} of ${L.handlers.length} inline handlers on the list do not compile: ${JSON.stringify(L.bad.slice(0, 3))}`);
+  /* 90 (2026-12-14; 100 until then): the students' list lost its 35 video-only rows and their links; 95 today. */
+  if (L.bad.length || L.handlers.length < 90) flag(`${L.bad.length} of ${L.handlers.length} inline handlers on the list do not compile: ${JSON.stringify(L.bad.slice(0, 3))}`);
   /* CORE TILES OPEN THE BEST CARD (Jonathan, 2026-12-08): the REAL songsPlayAlongCard(slug) with nothing assigned or
      dated gives each Core song's power-chord whole-song card (pinned; Let It Be its library card), and caIsPlayAlongOnly() lets it open; Hidden
      falls back a layer, both Hidden gives none; a one-layer link (openSongLink) to an unreleased layer still finds none. */
@@ -1209,8 +1236,63 @@ function checkSongTiles(ctx) {
     if (r.hidLib !== null) flag(`ca-62 Hidden: the Let It Be tile must fall back to Song Journey, got ${r.hidLib}`);
     if (r.hid2 !== null) flag(`ca-31 and ca-25 Hidden: the tile must find no card, got ${r.hid2}`);
   } catch (e) { flag('the Core best-card run threw — ' + e.message); }
+  /* VIDEO-ONLY SONGS (Jonathan, 2026-12-14: "Move them to a different page but hide it"), run for real:
+     - the students' list: no row without a card (songsAllSongs, and the drawn list: one Play Along button a row);
+     - the list and the Video-only songs page split every row: none on both, none on neither, and the page holds the
+       35 songs pinned (FAV_KEYS_VIDEO_ONLY; a song that gets a card leaves it: re-pin on purpose);
+     - the site search (buildSearchIndex, real) indexes no video-only song and every module song on the list;
+     - the page refuses anyone but the teacher in the console: the real renderer here (a student's page), then its own
+       source run with the mode and the account set (a student with ?teacher, the teacher on the student page, signed
+       out); for the teacher in the console it draws the 35 rows, Smoke on the Water with its Tutorial and Original;
+     - no app part calls it: its one appearance in the app's code is its definition (no rail entry, no route). */
+  let voOk = 0;
+  cases++;
+  if (L.shownNoCard.length || L.listRows !== L.shown.length || L.listPlays !== L.listRows) flag(`the students' Songs list must have 0 video-only rows: ${L.shownNoCard.length} rows with no card ${JSON.stringify(L.shownNoCard.slice(0, 3))}, ${L.listRows} rows drawn with ${L.listPlays} Play Along buttons for ${L.shown.length} songs`);
+  else voOk++;
+  cases++;
+  const both = L.shown.filter(k => L.vo.includes(k)), neither = L.keys.filter(k => !L.shown.includes(k) && !L.vo.includes(k));
+  if (both.length || neither.length || L.voCard.length || JSON.stringify(L.vo) !== JSON.stringify([...FAV_KEYS_VIDEO_ONLY].sort()))
+    flag(`the Video-only songs page: ${L.vo.length} songs ${JSON.stringify(L.vo)} (pinned ${FAV_KEYS_VIDEO_ONLY.length}: ${JSON.stringify([...FAV_KEYS_VIDEO_ONLY].sort().filter(k => !L.vo.includes(k)))} missing), on the list too ${JSON.stringify(both)}, on neither ${JSON.stringify(neither)}, with a card ${JSON.stringify(L.voCard)}`);
+  else voOk++;
+  let S = null;
+  try {
+    S = JSON.parse(await run(`(async () => {
+      const keepE = ensureAllModuleData; ensureAllModuleData = async () => true;
+      let ix = [];
+      try { ix = await buildSearchIndex(); } finally { ensureAllModuleData = keepE; }
+      songsTakeModuleSongs();
+      const found = new Set(ix.filter(e => e.kind === 'song').map(e => e.title));
+      const shownNames = songsAllSongs().flatMap(r => r.sgNames), voNames = songsVideoOnlySongs().flatMap(r => r.sgNames);
+      return JSON.stringify({ songs: found.size, vo: voNames.length, shown: shownNames.length, voFound: voNames.filter(n => found.has(n)), shownLost: shownNames.filter(n => !found.has(n)) });
+    })()`));
+  } catch (e) { flag('the site search run threw — ' + e.message); }
+  cases++;
+  if (!S || S.voFound.length || S.shownLost.length || S.vo < 35 || !S.shown) flag(`the site search must index no video-only song and every module song on the list: ${JSON.stringify(S)}`);
+  else voOk++;
+  const appSrc = siteSource('app.js', ROOT);
+  const pick = name => { const m = new RegExp(`function\\s+${name}\\s*\\(`).exec(appSrc); return m ? appSrc.slice(m.index, appSrc.indexOf('{', m.index)) + jsFunctionBody(appSrc, name) : ''; };
+  const voSrc = pick('songsVideoOnlyAllowed') + '\n' + pick('songsVideoOnlyHtml');
+  const REFUSED = '<p class="sh-lib-none">This page is only for the teacher.</p>';
+  let V = null;
+  try {
+    const as = (mode, user) => run(`(() => { const IS_TEACHER_MODE = ${mode}, currentUser = ${JSON.stringify(user)}, TEACHER_EMAIL = 'teacher@x.test';
+      ${voSrc}
+      return songsVideoOnlyHtml(); })()`);
+    V = { real: run('songsVideoOnlyHtml()'), stuConsole: as(true, { uid: 's', email: 'stu@x.test' }), teacherApp: as(false, { uid: 't', email: 'teacher@x.test' }), out: as(true, null), teacher: as(true, { uid: 't', email: 'teacher@x.test' }) };
+  } catch (e) { flag('the Video-only songs page threw — ' + e.message); }
+  cases++;
+  const refusedAll = V && ['real', 'stuConsole', 'teacherApp', 'out'].every(k => V[k] === REFUSED);
+  const tRows = V ? (V.teacher.match(/<tr class="sh-vo-song">/g) || []).length : 0;
+  const smokeVo = V ? (/<tr class="sh-vo-song">(?:(?!<\/tr>).)*?>Smoke on the Water<(?:(?!<\/tr>).)*?<\/tr>/.exec(V.teacher) || [''])[0] : '';
+  if (!voSrc.includes('function songsVideoOnlyHtml') || !refusedAll || tRows !== FAV_KEYS_VIDEO_ONLY_N || !/href="https:\/\/www\.youtube\.com\/[^"]*"[^>]*>Tutorial<\/a>/.test(smokeVo) || !/>Original<\/a>/.test(smokeVo))
+    flag(`the Video-only songs page must refuse anyone but the teacher in the console and list the ${FAV_KEYS_VIDEO_ONLY_N} songs for the teacher: ${V ? JSON.stringify({ real: V.real.slice(0, 80), stuConsole: V.stuConsole.slice(0, 80), teacherApp: V.teacherApp.slice(0, 80), signedOut: V.out.slice(0, 80), teacherRows: tRows, smoke: smokeVo.slice(0, 300) }) : 'not run'}`);
+  else voOk++;
+  cases++;
+  const voCalls = (maskComments(appSrc).match(/\bsongsVideoOnlyHtml\s*\(/g) || []).length;
+  if (voCalls !== 1) flag(`songsVideoOnlyHtml appears ${voCalls} times in the app's code (want 1, its definition): only the teacher console may draw the Video-only songs page`);
+  else voOk++;
   if (cases !== SONG_LIST_CASES) flag(`ran ${cases} cases, pinned ${SONG_LIST_CASES}`);
-  if (!bad) ok(`1es: the song list run for real: ${L.n} songs, one row each (${L.module.length} from the module data, ${L.lib.length} Songs-list songs, ${L.libCards.length} of ${L.libCards.length} Songs-list cards on a row by id, merged by title and artist; the Student choice line left off; ${Object.keys(SONG_LIST_PLANTS).length} plants of same-title built songs, each alone, kept apart or merged as pinned, every star key the same in Spanish); La Bamba, Let It Be, Sweet Child, Just Like Heaven, Watchtower, Madrecita and a video-only song read right in the Versions column (tags inside the card, links outside it, never a view), in Spanish too; ${L.handlers.length} inline handlers compile; ${L.favEn.length} of ${L.favEn.length} rows keep one favorite key in English and Spanish (${esKeyDiff} with another list key in Spanish), unique, the English list key, ${FAV_KEYS_PINNED.length - favGone.length} of ${FAV_KEYS_PINNED_N} pinned keys still there, a built song keyed by its id, no star for no key, two coded "Creep"s by two artists starred apart (SONG_FAV_KEEPS planted); with nothing assigned the 6 Core songs open their best card (the power-chord cards ca-29..ca-33, openable before release, and Let It Be's ca-62; Hidden falls back a layer, a one-layer link still waits)`);
+  if (!bad) ok(`1es: the song list run for real: ${L.n} songs, one row each (${L.module.length} from the module data, ${L.lib.length} Songs-list songs, ${L.libCards.length} of ${L.libCards.length} Songs-list cards on a row by id, merged by title and artist; the Student choice line left off; ${Object.keys(SONG_LIST_PLANTS).length} plants of same-title built songs, each alone, kept apart or merged as pinned, every star key the same in Spanish); La Bamba, Let It Be, Sweet Child, Just Like Heaven, Watchtower, Madrecita and a video-only song off the list read right in the Versions column (tags inside the card, links outside it, never a view), in Spanish too; ${L.handlers.length} inline handlers compile; ${L.favEn.length} of ${L.favEn.length} rows keep one favorite key in English and Spanish (${esKeyDiff} with another list key in Spanish), unique, the English list key, ${FAV_KEYS_PINNED.length - favGone.length} of ${FAV_KEYS_PINNED_N} pinned keys still on the list and ${FAV_KEYS_VIDEO_ONLY.length - voGone.length} of ${FAV_KEYS_VIDEO_ONLY_N} of the video-only songs kept, a built song keyed by its id, no star for no key, two coded "Creep"s by two artists starred apart (SONG_FAV_KEEPS planted); with nothing assigned the 6 Core songs open their best card (the power-chord cards ca-29..ca-33, openable before release, and Let It Be's ca-62; Hidden falls back a layer, a one-layer link still waits); VIDEO-ONLY SONGS ${voOk} of 5: the students' list ${L.shown.length} songs, 0 with no card, the Video-only songs page the other ${L.vo.length} of ${L.n}, the site search ${S ? S.songs : '?'} song entries with none of the ${S ? S.vo : '?'} video-only ones, the page refused 4 of 4 times for anyone but the teacher in the console and drawn with ${FAV_KEYS_VIDEO_ONLY_N} rows for the teacher, called by no app part`);
 }
 
 export { checkSiteFill, checkNoClickMidSeek, checkJourneySaveRetry, checkManageLayout, checkGamesGroups,

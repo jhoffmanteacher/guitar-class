@@ -286,7 +286,7 @@ function songsTakeModuleSongs(){
   Object.keys(MS).forEach(m => MS[m].forEach(sg => noteSong(sg, Number(m))));
   const entries = [...byName.values()];
   /* ONE LIST (Jonathan, 2026-12-13: "can we have a menu of all the songs on the website. they are currently all in
-     different places"; he picked "One A–Z list of every song"). The song list (songsAllSongs, below) merges these
+     different places"; he picked "One A–Z list of every song"). The song list (songsAllRows, below) merges these
      with the Play Along cards by title and artist: one row per song. The Module 1 "Student choice" line
      (request: true) is a lesson item, not a song: it is not on the list. */
   songsHubList = entries.map(e => e.song);
@@ -322,13 +322,14 @@ async function renderSongsHub(){
    A row is a SONG, from up to three places, merged by its title (songsSongKey: accents, case and marks folded) and
    its artist, the English ones on both pages, so the Spanish page has the same rows (two songs of one title by two
    artists are two rows; a built or quick song merges only with the same artist or none, so it never takes over a
-   Core row; songsAllSongs):
+   Core row; songsAllRows):
      - a Play Along card on the Songs list (caIsLibrarySong: `library`, `alsoOnSongs`, built and quick songs), from
        songsLibSongs below;
      - a Core song (the six, core:true and not Focus): its Play Along is songsCoreBestCard(slug), the highest-layer
        whole-song card, released or not (CORE TILES, below), tagged "Core";
      - a song in the module data (Choice, Focus, Supp, the Module 1 sets): its videos (Tutorial, Original), its Song
-       Journey and its backing track for solos. A song with no card is a row with no Play Along button. Its language
+       Journey and its backing track for solos. A song with no card is not on the list since 2026-12-14 (VIDEO-ONLY
+       SONGS, after songsAllRows: the teacher console lists those on a page of their own). Its language
        is its card's, else the entry's own `lang: 'es'` (given where the title can't tell: Ella Baila Sola, Oye Mi
        Amor), else Spanish when its title or artist has á é í ó ú ñ ¿ ¡.
    Columns: the star (FAVORITES, below) · Play Along (the round button, opens the main card) · Song (title, Core /
@@ -368,7 +369,7 @@ async function renderSongsHub(){
    alsoOnSongs card; never a Songs-list library card, which has no Mark complete); N = those whose card is done
    (songsCardDone). Each row ends in a small bar and "X of Y cards": Y = the cards among its Play Along card and the
    song's other cards the Versions column links (songsRowCards) that have Mark complete, X = the done ones. A row with
-   none of those (a library card's row, a song with no card) draws nothing there. The bar took the place of the lone
+   none of those (a library card's row) draws nothing there. The bar took the place of the lone
    Done check. checks.mjs 1ch pins the counts. */
 const SONGS_LIB_SORTS = ['title', 'artist', 'genre', 'level', 'added', 'chords'];
 const SONGS_LIB_SHOWS = ['all', 'core', 'play', 'fav'];
@@ -445,7 +446,7 @@ function songsCardTitleEn(a){
 /* The library's songs, one entry per song: { main, extras, title, artist, titleEn, artistEn, chords, added, lang,
    done }. Cards are grouped by their ENGLISH title, so the Spanish page has the English page's songs (a Spanish title
    can name the artist another way: "Tradicional", "Creedence"); title and artist are the main card's, in the
-   student's language; titleEn and artistEn are what songsAllSongs merges by (review R3-1). */
+   student's language; titleEn and artistEn are what songsAllRows merges by (review R3-1). */
 function songsLibSongs(){
   const cards = (window.CLASS_ACTIVITIES || []).filter(a => caIsLibrarySong(a) && !a.coreTile);
   const groups = new Map();
@@ -547,13 +548,14 @@ function songsCardChords(a){
   raw.forEach(nm => { const v = map[nm] && typeof map[nm].note === 'string' ? map[nm].note : nm; if(!out.includes(v)) out.push(v); });
   return out;
 }
-/* Every song on the site, one entry per song (THE SONG LIST, above):
-   { key, favKey, title, artist, artistEn, main, extras, sg, idx, core, tag, chords, added, isNew, lang, done, hay }.
-   key merges the rows: the ENGLISH title and artist in both languages (tk, ak), so the Spanish page has the English
-   page's rows and each row the same star (review R3-1: "Blues de 12 compases en E" and a built "12-bar blues in E"
-   were two rows in Spanish, one in English); title and artist are shown in the student's language. favKey is the
-   star's key (English always). */
-function songsAllSongs(){
+/* Every song on the site, one entry per song (THE SONG LIST, above), the video-only ones too (VIDEO-ONLY SONGS,
+   below: the students' list is songsAllSongs):
+   { key, favKey, title, artist, artistEn, main, extras, sg, sgNames, idx, core, tag, chords, added, isNew, lang, done,
+   hay }. key merges the rows: the ENGLISH title and artist in both languages (tk, ak), so the Spanish page has the
+   English page's rows and each row the same star (review R3-1: "Blues de 12 compases en E" and a built "12-bar blues
+   in E" were two rows in Spanish, one in English); title and artist are shown in the student's language. favKey is the
+   star's key (English always). sgNames: the name of every module song on the row (the site search reads it). */
+function songsAllRows(){
   const rows = new Map();
   const isNew = d => !!d && (Date.now() - new Date(d + 'T00:00:00').getTime()) < SONGS_LIB_NEW_DAYS * 864e5;
   /* Same song? The same title, and the same artist or one of them with none. A module song and a coded Songs-list
@@ -565,7 +567,7 @@ function songsAllSongs(){
   const coded = r => !r.sg && r.main && !isBuiltSongId(r.main.id);
   const extra = a => { const full = caTitle(a), cut = full.indexOf(' — ');
     return { a, label: a.card || a.view === 'quick' ? (cut > 0 ? full.slice(cut + 3) : full) : t('hub.libChordPractice') }; };
-  const add = (tk, ak, row) => { let key = tk; for(let n = 2; rows.has(key); n++) key = tk + ' ' + (ak && n === 2 ? ak : n); rows.set(key, Object.assign(row, { key, tk, ak })); };
+  const add = (tk, ak, row) => { let key = tk; for(let n = 2; rows.has(key); n++) key = tk + ' ' + (ak && n === 2 ? ak : n); rows.set(key, Object.assign(row, { key, tk, ak, sgNames: row.sg ? [row.sg.name] : [] })); };
   songsLibSongs().forEach(s => {
     const tk = songsSongKey(s.titleEn), ak = songsSongKey(s.artistEn);
     const have = [...rows.values()].find(r => same(r, tk, ak));
@@ -584,6 +586,7 @@ function songsAllSongs(){
     const all = [...rows.values()];
     const have = all.find(r => coded(r) && same(r, tk, ak)) || all.find(r => coded(r) && r.tk === tk) || all.find(r => same(r, tk, ak));
     if(have){
+      have.sgNames.push(sg.name);
       if(have.sg) return;   // a second module song of the same song: the first one met keeps the row
       Object.assign(have, { sg, idx, core: coreSix, tag, lang: sg.lang || have.lang });
       if(!have.artistEn){ have.artistEn = en.artist; have.ak = ak; }
@@ -612,7 +615,51 @@ function songsAllSongs(){
     return r;
   });
 }
-/* SAME TITLE, ANOTHER ARTIST (2026-12-13): two songs of one title by two artists are two rows (songsAllSongs), so
+/* VIDEO-ONLY SONGS (Jonathan, 2026-12-14, of the module data's songs that have no card to play, only their Tutorial
+   and Original videos: "Move them to a different page but hide it"). The students' Songs list (songsAllSongs) and the
+   site search (buildSearchIndex) leave out every row with no Play Along card (no main). A module song that merges
+   into a row with a card stays on that row, with its videos, genre and difficulty. The rows left out are listed on a
+   page of their own (songsVideoOnlyHtml) that only the teacher console shows: the Songs view's "Video-only songs
+   (hidden from students)" button (teacher-songs.js). It has no rail or nav entry, no hash route and no search entry,
+   and the renderer refuses anyone but the teacher in the console (songsVideoOnlyAllowed). The module data is not
+   changed, and SONG_GENRES / SONG_LEVELS keep their lines, so a song comes back on the list the day it gets a card.
+   A star a student stored for one of these songs stays in their progress: it is shown and counted nowhere while the
+   song is off the list, and nothing is written. checks.mjs 1es pins both lists and the refusal. */
+function songsAllSongs(){ return songsAllRows().filter(r => !!r.main); }
+function songsVideoOnlySongs(){ return songsAllRows().filter(r => !r.main); }
+function songsVideoOnlyAllowed(){
+  return typeof IS_TEACHER_MODE !== 'undefined' && IS_TEACHER_MODE === true && !!currentUser
+    && typeof TEACHER_EMAIL !== 'undefined' && currentUser.email === TEACHER_EMAIL;
+}
+/* The page: Song, Artist, Genre, Difficulty and the song's links (Tutorial, Original, Song Journey, Solo track), A to Z
+   by title. Plain links that open in a new tab: the video viewer (loadPanel) is part of the student app, which the
+   console keeps hidden. `rows`: the console's own rows with no card ({ title, artist, genre, level, sg }), else
+   songsVideoOnlySongs(). */
+function songsVideoOnlyHtml(rows){
+  if(!songsVideoOnlyAllowed()) return `<p class="sh-lib-none">${escHtml(t('hub.videoOnly.refused'))}</p>`;
+  const list = (rows || songsVideoOnlySongs()).slice().sort((x, y) => String(x.title).localeCompare(String(y.title), undefined, { sensitivity: 'base' }));
+  const link = (url, label, vid, title) => url ? `<a class="sh-ver-link${vid ? ' sh-ver-vid' : ''}" href="${escAttr(url)}" target="_blank" rel="noopener noreferrer"${title ? ` title="${escAttr(title)}"` : ''}>${escHtml(label)}</a>` : '';
+  const row = s => {
+    const sg = s.sg || {};
+    const links = [link(sg.tutorialUrl, t('songs.tutorial'), true), link(sg.originalUrl, t('songs.original'), true, t('songs.opensYoutube')),
+      link(sg.journeyUrl, t('songs.songJourney')), link(sg.backingUrl, t('hub.verSolo') + (sg.backingKey ? ` (${sg.backingKey})` : ''))].join('');
+    return `<tr class="sh-vo-song"><td class="sh-lib-c-title"><span class="sh-lib-title">${escHtml(s.title)}</span></td>`
+      + `<td class="sh-lib-c-artist">${escHtml(s.artist || '')}</td>`
+      + `<td class="sh-lib-c-genre">${escHtml(songGenreName(s.genre))}</td>`
+      + `<td class="sh-lib-c-level">${s.level ? `<span class="sh-level sh-level-${s.level}">${escHtml(songLevelName(s.level))}</span>` : ''}</td>`
+      + `<td class="sh-lib-c-vers">${links ? `<span class="sh-ver-links">${links}</span>` : ''}</td></tr>`;
+  };
+  return `<div class="sh-vo"><h3 class="sh-vo-title">${escHtml(t('hub.videoOnly.title'))}</h3>`
+    + `<p class="sh-vo-intro">${escHtml(t('hub.videoOnly.intro'))}</p>`
+    + `<div class="sh-lib-count" role="status">${escHtml(t('hub.groupCount', { n: list.length }))}</div>`
+    + (list.length ? `<div class="sh-lib-wrap"><table class="sh-lib-table sh-vo-table"><thead><tr>`
+      + `<th scope="col" class="sh-lib-c-title">${t('hub.libColSong')}</th><th scope="col" class="sh-lib-c-artist">${t('hub.sort.artist')}</th>`
+      + `<th scope="col" class="sh-lib-c-genre">${t('hub.libColGenre')}</th><th scope="col" class="sh-lib-c-level">${t('hub.libColLevel')}</th>`
+      + `<th scope="col" class="sh-lib-c-vers">${t('hub.videoOnly.links')}</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>`
+      : `<p class="sh-lib-none">${escHtml(t('hub.videoOnly.none'))}</p>`)
+    + `</div>`;
+}
+/* SAME TITLE, ANOTHER ARTIST (2026-12-13): two songs of one title by two artists are two rows (songsAllRows), so
    they need two star keys. The song that had the title's key first keeps it, with the stars stored under it; every
    other song of that title adds its artist ("creep" and "creep tlc"). Which song keeps it is written here, the title's
    key -> the keeper's artist folded by songsSongKey ('creep': 'radiohead'), never worked out from the list's order: a
@@ -624,9 +671,9 @@ const SONG_FAV_KEEPS = {};
    after "sb-": the teacher can correct its title and publish it again, review R1-3), else the card's own English
    title (the shipped one: not a console rename, not the power-chord view, not Spanish), cut at " — ", its quotes and
    " - Artist" taken off, folded by songsSongKey; then, only for a title in SONG_FAV_KEEPS whose keeper it is not, an
-   English artist after it: the card's (the one the row opens), else the row's (rowArtist: songsAllSongs' merged
+   English artist after it: the card's (the one the row opens), else the row's (rowArtist: songsAllRows' merged
    artistEn, the artist another card of the row or its module song gave it, review R4-5), else the module song's. A
-   module song can land on the row of a card by another artist (coded(), songsAllSongs): the card's artist keeps that
+   module song can land on the row of a card by another artist (coded(), songsAllRows): the card's artist keeps that
    row's key (review R3-4). The
    same in both languages (checks.mjs 1es, which also pins every key on the list: a key that changes leaves the stars
    stored under it shown nowhere); the console's Songs view counts the stars with it. A title with no a-z or 0-9 folds
@@ -1048,10 +1095,16 @@ async function buildSearchIndex(){
   /* Songs — also indexed by the chords named in their meta text, so a query
      like "G C D" can find every song playable with just those shapes.
      Module 1's songs live on SETS; modules 2+ live in MODULE_SONGS. Dedup by
-     name (a song taught in multiple modules only needs one entry to search). */
+     name (a song taught in multiple modules only needs one entry to search).
+     A song with no card to play is not indexed (VIDEO-ONLY SONGS: only the
+     module songs on a row of the students' Songs list, by name; the Module 1
+     "Student choice" line is a lesson item and stays). */
+  songsTakeModuleSongs();
+  const songShown = new Set(songsAllSongs().flatMap(r => r.sgNames));
   const songSeen = new Map();
   const indexSong = (song, moduleNum, wid) => {
     if(!song || !song.name) return;
+    if(song.request !== true && !songShown.has(song.name)) return;
     // Chord names are matched against the always-English `meta` (chord
     // symbols aren't translated), but the indexed/displayed text uses
     // tf() so Spanish-mode search matches the meta_es wording too.

@@ -371,6 +371,9 @@ function teacherShellClick(e){
   if(chordDefault){ teacherSetChordDefault(chordDefault.dataset.state); return; }
   const songsSort=e.target.closest('[data-tsongs-sort]');
   if(songsSort){ teacherSongsSetSort(songsSort.dataset.tsongsSort); return; }
+  // Its "Video-only songs (hidden from students)" button and that page's way back (teacher-songs.js).
+  const songsVo=e.target.closest('[data-tsongs-videoonly]');
+  if(songsVo){ teacherSongsShowVideoOnly(songsVo.dataset.tsongsVideoonly==='open'); return; }
   const actHidden=e.target.closest('[data-set-activity-hidden]');
   if(actHidden){ teacherSetActivityHidden(actHidden.dataset.id, actHidden.dataset.state); return; }
   // Sits inside the section heading, which is the fold toggle — matched
@@ -1595,7 +1598,7 @@ function setTeacherView(v){
   if(v==='students') studentDetailUid=null; // clicking the tab always starts back at the roster
   // Songs always starts back at its list, nothing mid-rename. An activity
   // picked in the Class activities list stays picked for the way back.
-  if(v==='songs'){ if(activityDetailFrom!=='activities') activityDetailId=null; activityEditId=null; }
+  if(v==='songs'){ if(activityDetailFrom!=='activities') activityDetailId=null; activityEditId=null; if(typeof teacherSongsVideoOnly!=='undefined') teacherSongsVideoOnly=false; }
   /* Class activities opens on its list + detail split. The activity picked
      there stays picked when you come back to the tab; one opened from
      somewhere else (Songs, a student's page) does not — the list's own pick

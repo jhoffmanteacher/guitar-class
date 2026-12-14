@@ -334,7 +334,7 @@ function checkNeverRules(sets) {
   await checkSongPopularity(rcCtx);
   await checkUsageCounts(rcCtx);
   checkConsoleListReads();
-  checkSongTiles(rcCtx);
+  await checkSongTiles(rcCtx);
   checkLessonTwoCol(rcSets, rcCtx);
   checkRailDefault(rcCtx);
   checkPowerChordPopups(rcSets, rcCtx);

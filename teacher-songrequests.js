@@ -181,8 +181,8 @@ function teacherSrGroupHtml(g){
    moved to Class activities. The list is therefore the Songs view's own (teacherSongsRows in teacher-songs.js, read
    with this console's class settings) without the songs the Songs view marks Hidden, Archived or Deleted; when the
    settings could not be read it falls back to songsAllSongs(). Both give the same `key`, songsSongKey(title): what
-   the student's page looks the song up by. A song with no Play Along card is listed too: the student's Open then
-   shows the Songs page with the song found. The key is written to the request as `song`. */
+   the student's page looks the song up by. A song with no Play Along card is not listed (2026-12-14): it is not on
+   the student's Songs page any more (VIDEO-ONLY SONGS, app/explore.js). The key is written to the request as `song`. */
 async function teacherSrLoadSongs(){
   let rows = [], allIn = true;
   try{
@@ -194,7 +194,7 @@ async function teacherSrLoadSongs(){
       const hidden = cfg.hiddenActivities || {};
       const songs = (window.CLASS_ACTIVITIES || []).filter(a => caIsLibraryCard(a, cfg.songLibrary || {}));
       /* Not a card that is only a link on a Core song's row (coreTile: the Watchtower Strum Pattern): the Songs page has no row for it. */
-      rows = teacherSongsRows(cfg, songs).filter(r => !(r.a && r.a.coreTile) && !(r.lib && r.a && (hidden[r.a.id] === true || teacherActivityRetired(r.a.id, cfg))));
+      rows = teacherSongsRows(cfg, songs).filter(r => r.a && !r.a.coreTile && !(r.lib && (hidden[r.a.id] === true || teacherActivityRetired(r.a.id, cfg))));
     } else if(typeof songsAllSongs === 'function'){
       songsTakeModuleSongs();
       rows = songsAllSongs();

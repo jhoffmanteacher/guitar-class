@@ -2438,7 +2438,9 @@ async function songListWalk(page, run, events, stats, base) {
       await run('song-list:open:' + lang, toSongs, 1800);
       const s0 = await run('song-list:state:' + lang, `typeof songsAllSongs === 'function' && document.getElementById('sh-find-input') ? ${state} : null`, 10);
       if (!s0) return;   // a checkout without the list
-      if (s0.n < 50 || s0.core !== 6 || !s0.vers) fail(w, `want every song (50+) with 6 Core rows and version tags: ${JSON.stringify({ n: s0.n, core: s0.core, vers: s0.vers })}`);
+      /* Every song with a card (20+; the songs with videos only left the list on 2026-12-14 for the console's Video-only
+         songs page), each with its Play Along button. */
+      if (s0.n < 20 || s0.plays !== s0.n || s0.core !== 6 || !s0.vers) fail(w, `want every song with a card (20+), each with a Play Along button, 6 Core rows and version tags: ${JSON.stringify({ n: s0.n, plays: s0.plays, core: s0.core, vers: s0.vers })}`);
       if (s0.wide) fail(w, 'the song list scrolls sideways at 1366x657');
       if (!defaultsOk(s0)) fail(w, `the list should open on Song A-Z, All songs, All languages and an empty Find box: ${JSON.stringify({ find: s0.find, pressed: s0.pressed })}`);
       /* Find: real typing into the box. */
@@ -2480,13 +2482,15 @@ async function songListWalk(page, run, events, stats, base) {
         const r = await run(`song-list:${fn}-${k}:` + w, `(() => { const b = [...document.querySelectorAll('#songs-screen .sh-lib-slot button[onclick^="songsLibSet"]')].find(x => (x.getAttribute('onclick') || '') === ${JSON.stringify(`${fn}("${k}")`)});
           if (!b) return { missing: true }; b.click(); return ${state}; })()`, 300);
         if (!r || r.missing) { fail(w, `no ${fn}("${k}") button on the song list`); continue; }
-        const rowsOk = k === 'core' ? r.n === 6 && r.core === 6 : k === 'play' ? r.n === r.plays && r.n > 0 && r.n < s0.n : r.n > 0;
+        // Play Along keeps every row since 2026-12-14: no row without a card is left on the list.
+        const rowsOk = k === 'core' ? r.n === 6 && r.core === 6 : k === 'play' ? r.n === r.plays && r.n === s0.n : r.n > 0;
         if (!r.pressed.includes(`${fn}("${k}")`) || r.pressed.length !== 3 || !rowsOk) fail(w, `${fn}("${k}"): ${JSON.stringify({ pressed: r.pressed, n: r.n, core: r.core, plays: r.plays })}`);
         else stats.songLibSorts = (stats.songLibSorts || 0) + 1;
       }
-      /* The Genre drop-down (2026-12-13): Reggae picked keeps only reggae rows; All genres brings every row back. */
-      const g1 = await run('song-list:genre-reggae:' + w, `(() => { const sel = document.querySelector('#songs-screen .sh-genre-sel'); if (!sel) return null; sel.value = 'reggae'; sel.dispatchEvent(new Event('change', { bubbles: true })); return ${state}; })()`, 300);
-      if (!g1 || g1.genre !== 'reggae' || g1.n < 2 || g1.genres.length !== 1) fail(w, `Genre: Reggae should keep only the reggae songs: ${JSON.stringify(g1 && { genre: g1.genre, n: g1.n, genres: g1.genres })}`);
+      /* The Genre drop-down (2026-12-13): Soul picked keeps only soul rows (Reggae until 2026-12-14, when its songs, all
+         video-only, left the list); All genres brings every row back. */
+      const g1 = await run('song-list:genre-soul:' + w, `(() => { const sel = document.querySelector('#songs-screen .sh-genre-sel'); if (!sel) return null; sel.value = 'soul'; sel.dispatchEvent(new Event('change', { bubbles: true })); return ${state}; })()`, 300);
+      if (!g1 || g1.genre !== 'soul' || g1.n < 2 || g1.genres.length !== 1) fail(w, `Genre: Soul should keep only the soul songs: ${JSON.stringify(g1 && { genre: g1.genre, n: g1.n, genres: g1.genres })}`);
       const g2 = await run('song-list:genre-all:' + w, `(() => { const sel = document.querySelector('#songs-screen .sh-genre-sel'); sel.value = 'all'; sel.dispatchEvent(new Event('change', { bubbles: true })); return ${state}; })()`, 300);
       if (!g2 || g2.genre !== 'all' || g2.n !== s0.n) fail(w, `Genre: All genres should bring back all ${s0.n} rows: ${JSON.stringify(g2 && { genre: g2.genre, n: g2.n })}`);
       else stats.songListGenre = (stats.songListGenre || 0) + 1;
