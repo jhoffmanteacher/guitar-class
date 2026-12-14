@@ -353,12 +353,13 @@ async function renderSongsHub(){
    FAVORITES (Jonathan, 2026-12-13: "a favorites button for students to build a favorites menu of their own"): a star
    button at the start of every row (aria-pressed; its label names the song) stars the song for this student
    (songsFavToggle; the save, the look-only rule and the shared-Chromebook rule: Song favorites at the end of
-   app/save.js). The star is keyed by the song's ENGLISH title (songsFavKeyOf), so a song starred in Spanish is starred
-   in English. Show "My favorites" keeps only the starred songs; with none starred it says how to star one (or, after a
-   failed sign-in read, that the stars have not loaded: progressLoadFailed; the strip too). After a failed read with
-   stars on the page (this session's taps), My favorites shows them with a line under them that the others have not
-   loaded, and the strip says "1 favorite, others not loaded". A new student's list draws no star filled, and a reload
-   opens on All songs as before.
+   app/save.js). The star is keyed by the song's ENGLISH title (songsFavKeyOf; a second song of the title by another
+   artist adds its artist: SONG_FAV_KEEPS), so a song starred in Spanish is starred in English. Show "My favorites"
+   keeps only the starred songs; with none starred it says how to star one (or, after a failed sign-in read, that the
+   stars have not loaded: progressLoadFailed; the strip too). After a failed read with stars on the page (this
+   session's taps), My favorites shows them with a line under them that the others have not loaded, and the strip
+   says "1 favorite, others not loaded". A new student's list draws no star filled, and a reload opens on All songs as
+   before.
    PROGRESS (Jonathan, same day, "Both"; then "remove core songs from the strip" and "songs should only get marked
    complete if they are in the class activity"): a strip at the end of the Find row, "N of M class songs done" with a
    thin bar and the number of favorites, over the WHOLE list (not what Show, Genre or Find keep). M = the songs that
@@ -594,19 +595,32 @@ function songsAllSongs(){
     return r;
   });
 }
+/* SAME TITLE, ANOTHER ARTIST (2026-12-13): two songs of one title by two artists are two rows (songsAllSongs), so
+   they need two star keys. The song that had the title's key first keeps it, with the stars stored under it; every
+   other song of that title adds its artist ("creep" and "creep tlc"). Which song keeps it is written here, the title's
+   key -> the keeper's artist folded by songsSongKey ('creep': 'radiohead'), never worked out from the list's order: a
+   card hidden, moved or added would hand the stored stars to another song, and the console (which lists hidden cards
+   too) would count other keys. Empty while no two songs share a title; checks.mjs 1es fails a key drawn twice (add
+   the title here then). A built song is keyed by its id and never needs a line. */
+const SONG_FAV_KEEPS = {};
 /* A song's star key (FAVORITES, above): the module song's ENGLISH name, else a built song's id ("sb " + the letters
    after "sb-": the teacher can correct its title and publish it again, review R1-3), else the card's own English
    title (the shipped one: not a console rename, not the power-chord view, not Spanish), cut at " — ", its quotes and
-   " - Artist" taken off, folded by songsSongKey. The same in both languages (checks.mjs 1es, which also pins every
-   key on the list: a key that changes leaves the stars stored under it shown nowhere); the console's Songs view
-   counts the stars with it. A title with no a-z or 0-9 folds to '': no star is drawn (songsFavBtnHtml). */
+   " - Artist" taken off, folded by songsSongKey; then its English artist after it only for a title in SONG_FAV_KEEPS
+   whose keeper it is not. The same in both languages (checks.mjs 1es, which also pins every key on the list: a key
+   that changes leaves the stars stored under it shown nowhere); the console's Songs view counts the stars with it. A
+   title with no a-z or 0-9 folds to '': no star is drawn (songsFavBtnHtml). */
 function songsFavKeyOf(sg, a){
   if(!sg && a && typeof isBuiltSongId === 'function' && isBuiltSongId(a.id)) return 'sb ' + a.id.slice(3);
   const raw = a ? ((window.CLASS_ACTIVITIES || []).find(x => x.id === a.id) || a) : null;
   const name = sg ? String(sg.name || '') : String((raw && raw.title) || '');
-  const short = name.split(' \u2014 ')[0];
-  const m = /^["\u201c](.+?)["\u201d](?:\s+-\s+.+)?$/.exec(short);
-  return songsSongKey(m ? m[1] : short.replace(/^["\u201c\u201d]+|["\u201c\u201d]+$/g, ''));
+  const cut = name.indexOf(' \u2014 '), short = cut >= 0 ? name.slice(0, cut) : name;
+  const m = /^["\u201c](.+?)["\u201d](?:\s+-\s+(.+))?$/.exec(short);
+  const key = songsSongKey(m ? m[1] : short.replace(/^["\u201c\u201d]+|["\u201c\u201d]+$/g, ''));
+  if(!Object.prototype.hasOwnProperty.call(SONG_FAV_KEEPS, key)) return key;
+  // A module song's artist follows " — " in its name; a card's, " - " after its quoted title.
+  const artist = songsSongKey(sg ? (cut >= 0 ? name.slice(cut + 3) : '') : (m && m[2]) || '');
+  return artist && artist !== SONG_FAV_KEEPS[key] ? (key + ' ' + artist).slice(0, 80).trim() : key;
 }
 /* Can a student mark this card complete? (PROGRESS, above.) A class activity's card: not a Songs-list library card
    where the console has it now (caIsLibraryCard: caMarkRowHtml draws no Mark complete there), not a quick song (no

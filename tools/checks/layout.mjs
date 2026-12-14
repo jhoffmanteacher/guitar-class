@@ -906,7 +906,10 @@ function checkLessonTwoCol(sets, ctx) {
      The keys on the list today are pinned (FAV_KEYS_PINNED, review R1-3): a key that disappears or changes fails,
      because the stars students stored under it would be counted and shown nowhere (a song added is fine). A built
      song (an 'sb-' id) is keyed by its id, so a title corrected and published again keeps its key; a title that
-     folds to no key draws no star.
+     folds to no key draws no star. Each planted same-title case keeps one key per row; two made-up coded "Creep"
+     cards by Radiohead and by TLC, with SONG_FAV_KEEPS's line 'creep': 'radiohead' planted, are keyed "creep" and
+     "creep tlc" in both languages, and a star on TLC's presses its star alone and keeps its row alone under My
+     favorites (same title, another artist: their stars never mix).
    The Core songs' best card (below) is unchanged. tools/smoke.mjs (songListWalk) presses Find, Show and a Play
    Along in a real browser. */
 /* Each plant runs alone: [title, artist] built songs in this order, the rows added, and the rows of those titles
@@ -921,8 +924,9 @@ const SONG_LIST_PLANTS = {
 };
 /* 35: main's 26 (genre, difficulty) + 4 (review fixes: title and artist, Luna, Find) + 5 (the one planted case became
    one case per SONG_LIST_PLANTS entry, 6), 2026-12-13; + 5 (favorites: one key per row in EN and ES, unique, the
-   list key, the pinned keys, a built song's id key), same day. */
-const SONG_LIST_CASES = 40;
+   list key, the pinned keys, a built song's id key), same day; + 1 (same title, another artist: two star keys), same
+   day. */
+const SONG_LIST_CASES = 41;
 /* Every star key on the list on 2026-12-13 (58 songs; progress/{uid}.songFavs stores these). Take one out only for a
    song that left the site, never to make a renamed key pass: keep the old key instead (songsFavKeyOf). */
 const FAV_KEYS_PINNED = ['12 bar blues in e', 'ain t no sunshine', 'all along the watchtower', 'arsenal efectivo', 'back in black',
@@ -972,11 +976,28 @@ function checkSongTiles(ctx) {
         for (const [name, { list }] of Object.entries(${JSON.stringify(SONG_LIST_PLANTS)})) {
           window.CLASS_ACTIVITIES = keepCA.concat(list.map(([t, ar], i) => mk('sb-es1plant' + i, '"' + t + '"' + (ar ? ' - ' + ar : '') + ' — Play Along')));
           const pr = songsAllSongs(), tks = list.map(([t]) => songsSongKey(t)), pc = cardsOf(pr);
+          const fk = pr.filter(r => tks.includes(r.tk)).map(r => r.favKey);
           out.plant[name] = { add: pr.length - rows.length, lost: libCards().filter(id => !pc.includes(id)), twice: pc.filter((id, i) => pc.indexOf(id) !== i), coreWrong: coreWrong(pr),
+            favTwice: fk.filter((k, i) => fk.indexOf(k) !== i),
             rows: pr.filter(r => tks.includes(r.tk)).map(r => { const m = r.main && P(r.main.id);
               return (m || r.core ? r.artist : '') + (r.sg ? ' +module' : '') + (r.core ? ' CORE' : '') + ': ' + (m || (r.main ? 'card' : 'none')) + r.extras.map(x => P(x.a.id)).filter(Boolean).map(p => ' + ' + p).join(''); }).sort() };
         }
       } finally { window.CLASS_ACTIVITIES = keepCA; }
+      /* Same title, another artist: two made-up coded cards (not built: a built song is keyed by its id), with
+         SONG_FAV_KEEPS's line planted; TLC's starred. All taken off again. */
+      const keepFavs = songFavs, keepShow = songsLibShow;
+      out.sameTitle = {};
+      try {
+        window.CLASS_ACTIVITIES = keepCA.concat([mk('ca-9911', '"Creep" - Radiohead — Play Along'), mk('ca-9912', '"Creep" - TLC — Play Along')]);
+        SONG_FAV_KEEPS.creep = 'radiohead';
+        const keysOf = () => { const rs = songsAllSongs(); return ['ca-9911', 'ca-9912'].map(id => (rs.find(r => r.main && r.main.id === id) || {}).favKey || null); };
+        out.sameTitle.en = keysOf();
+        setLang('es'); out.sameTitle.es = keysOf(); setLang('en');
+        songFavs = { [out.sameTitle.en[1]]: true };
+        const stars = h => [...h.matchAll(/class="sh-fav-btn" aria-pressed="(true|false)"[^>]*onclick="songsFavToggle\\(&quot;([^&]*)&quot;\\)"/g)].filter(m => /^creep/.test(m[2]));
+        songsLibShow = 'all'; out.sameTitle.pressed = stars(songsLibraryHtml()).map(m => m[2] + ':' + m[1]).sort();
+        songsLibShow = 'fav'; out.sameTitle.favRows = stars(songsLibraryHtml()).map(m => m[2]);
+      } finally { delete SONG_FAV_KEEPS.creep; window.CLASS_ACTIVITIES = keepCA; songFavs = keepFavs; songsLibShow = keepShow; setLang('en'); }
       const by = k => rows.find(r => r.key === k) || null;
       const pick = r => r && { main: r.main ? r.main.id : null, core: r.core, tag: r.tag, sg: !!r.sg, lang: r.lang, vers: songsVersionsHtml(r) };
       out.pins = {};
@@ -1041,9 +1062,13 @@ function checkSongTiles(ctx) {
   for (const [name, want] of Object.entries(SONG_LIST_PLANTS)) {
     cases++;
     const g = L.plant[name], wantRows = [...want.rows].sort();
-    if (!g || g.add !== want.add || g.lost.length || g.twice.length || g.coreWrong.length || JSON.stringify(g.rows) !== JSON.stringify(wantRows))
-      flag(`planted built ${name}: ${g ? `${g.add} rows added (want ${want.add}), rows ${JSON.stringify(g.rows)} (want ${JSON.stringify(wantRows)}), cards left off ${JSON.stringify(g.lost)}, cards twice ${JSON.stringify(g.twice)}, Core rows taken over ${JSON.stringify(g.coreWrong)}` : 'not run'}`);
+    if (!g || g.add !== want.add || g.lost.length || g.twice.length || g.coreWrong.length || g.favTwice.length || JSON.stringify(g.rows) !== JSON.stringify(wantRows))
+      flag(`planted built ${name}: ${g ? `${g.add} rows added (want ${want.add}), rows ${JSON.stringify(g.rows)} (want ${JSON.stringify(wantRows)}), cards left off ${JSON.stringify(g.lost)}, cards twice ${JSON.stringify(g.twice)}, Core rows taken over ${JSON.stringify(g.coreWrong)}, star keys on two rows ${JSON.stringify(g.favTwice)}` : 'not run'}`);
   }
+  cases++;
+  const ST = L.sameTitle || {};
+  if (JSON.stringify(ST.en) !== '["creep","creep tlc"]' || JSON.stringify(ST.es) !== JSON.stringify(ST.en) || JSON.stringify(ST.pressed) !== '["creep tlc:true","creep:false"]' || JSON.stringify(ST.favRows) !== '["creep tlc"]')
+    flag(`same title, another artist (made-up coded "Creep" by Radiohead and by TLC, SONG_FAV_KEEPS 'creep': 'radiohead'): their stars must not mix. Keys EN ${JSON.stringify(ST.en)} (want ["creep","creep tlc"]), ES ${JSON.stringify(ST.es)}; TLC starred, stars pressed ${JSON.stringify(ST.pressed)} (want ["creep tlc:true","creep:false"]), My favorites keeps ${JSON.stringify(ST.favRows)} (want ["creep tlc"])`);
   cases++;
   if (L.request !== 1 || L.keys.some(k => /student choice/.test(k))) flag(`the Module 1 "Student choice" line must stay off the list (${L.request} request lines in the data)`);
   const has = (h, ...xs) => xs.every(x => h.includes(x));
@@ -1096,7 +1121,7 @@ function checkSongTiles(ctx) {
     flag(`a row's favorite key changes with the language (a star would not follow the student across EN/ES): ${favDiff.length} of ${L.favEn.length} rows differ, ${L.favEs.length} Spanish rows: ${JSON.stringify(favDiff.slice(0, 3))}`);
   cases++;
   const favKeys = L.favEn.map(x => x[1]), favTwice = favKeys.filter((k, i) => favKeys.indexOf(k) !== i);
-  if (favTwice.length || L.favValid.length) flag(`favorite keys drawn twice ${JSON.stringify(favTwice)} or refused by songFavIsKey ${JSON.stringify(L.favValid)}`);
+  if (favTwice.length || L.favValid.length) flag(`favorite keys drawn twice ${JSON.stringify(favTwice)} (two songs of one title by two artists: add the title to SONG_FAV_KEEPS in app/explore.js with the artist of the song that had it first) or refused by songFavIsKey ${JSON.stringify(L.favValid)}`);
   cases++;
   const favNotKey = L.favEn.filter(([, fk, k]) => fk !== k);
   if (favNotKey.length) flag(`${favNotKey.length} English rows whose favorite key is not their list key: ${JSON.stringify(favNotKey.slice(0, 3))}`);
@@ -1139,7 +1164,7 @@ function checkSongTiles(ctx) {
     if (r.hid2 !== null) flag(`ca-31 and ca-25 Hidden: the tile must find no card, got ${r.hid2}`);
   } catch (e) { flag('the Core best-card run threw — ' + e.message); }
   if (cases !== SONG_LIST_CASES) flag(`ran ${cases} cases, pinned ${SONG_LIST_CASES}`);
-  if (!bad) ok(`1es: the song list run for real: ${L.n} songs, one row each (${L.module.length} from the module data, ${L.lib.length} Songs-list songs, ${L.libCards.length} of ${L.libCards.length} Songs-list cards on a row by id, merged by title and artist; the Student choice line left off; ${Object.keys(SONG_LIST_PLANTS).length} plants of same-title built songs, each alone, kept apart or merged as pinned); La Bamba, Let It Be, Sweet Child, Just Like Heaven, Watchtower, Madrecita and a video-only song read right in the Versions column (tags inside the card, links outside it, never a view), in Spanish too; ${L.handlers.length} inline handlers compile; ${L.favEn.length} of ${L.favEn.length} rows keep one favorite key in English and Spanish (${esKeyDiff} with another list key in Spanish), unique, the English list key, ${FAV_KEYS_PINNED.length - favGone.length} of ${FAV_KEYS_PINNED_N} pinned keys still there, a built song keyed by its id, no star for no key; with nothing assigned the 6 Core songs open their best card (the power-chord cards ca-29..ca-33, openable before release, and Let It Be's ca-62; Hidden falls back a layer, a one-layer link still waits)`);
+  if (!bad) ok(`1es: the song list run for real: ${L.n} songs, one row each (${L.module.length} from the module data, ${L.lib.length} Songs-list songs, ${L.libCards.length} of ${L.libCards.length} Songs-list cards on a row by id, merged by title and artist; the Student choice line left off; ${Object.keys(SONG_LIST_PLANTS).length} plants of same-title built songs, each alone, kept apart or merged as pinned); La Bamba, Let It Be, Sweet Child, Just Like Heaven, Watchtower, Madrecita and a video-only song read right in the Versions column (tags inside the card, links outside it, never a view), in Spanish too; ${L.handlers.length} inline handlers compile; ${L.favEn.length} of ${L.favEn.length} rows keep one favorite key in English and Spanish (${esKeyDiff} with another list key in Spanish), unique, the English list key, ${FAV_KEYS_PINNED.length - favGone.length} of ${FAV_KEYS_PINNED_N} pinned keys still there, a built song keyed by its id, no star for no key, two coded "Creep"s by two artists starred apart (SONG_FAV_KEEPS planted); with nothing assigned the 6 Core songs open their best card (the power-chord cards ca-29..ca-33, openable before release, and Let It Be's ca-62; Hidden falls back a layer, a one-layer link still waits)`);
 }
 
 export { checkSiteFill, checkNoClickMidSeek, checkJourneySaveRetry, checkManageLayout, checkGamesGroups,
