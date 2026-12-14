@@ -891,8 +891,11 @@ function checkLessonTwoCol(sets, ctx) {
      by two artists are two rows, also with a no-artist "Creep" first or last; a "Luna" by another band is its own
      row, alone, so the loose title-only merge (coded() in songsAllSongs) is the path it walks; a "Luna" by Peso
      Pluma is a link on the Core row, never its Play Along; a "Bad Moon Rising" by CCR (the module song's own artist)
-     leaves the module song on its coded card; the pinned merges (La Bamba, Let It Be, Sweet Child,
-     Just Like Heaven) hold their card, their videos and their Core tag;
+     leaves the module song on its coded card; a "12-bar blues in E" with no artist takes the module song (its
+     Spanish name is "Blues de 12 compases en E") and a "House of the Rising Sun" by Traditional is a link on ca-60's
+     row (its Spanish title says "Tradicional"); each plant is run in Spanish too, and every card and module song keeps
+     its row's star key there (review R3-1: rows merge by the ENGLISH title and artist on both pages); the pinned
+     merges (La Bamba, Let It Be, Sweet Child, Just Like Heaven) hold their card, their videos and their Core tag;
    - Find folds apostrophes, straight or curly, and accents ("aint", "ain’t", "Sweet Child O’ Mine", "heavens",
      "mananitas" each find their song);
    - the Versions column: the tags inside the card (Full / Power chords, parts, recordings, keys) and the links
@@ -921,12 +924,15 @@ const SONG_LIST_PLANTS = {
   '"Luna" by Zoé alone (another band)': { list: [['Luna', 'Zoé']], add: 1, rows: ['Peso Pluma, Junior H +module CORE: card', 'Zoé: P0'] },
   '"Luna" by Peso Pluma, Junior H (the Core song\'s artist)': { list: [['Luna', 'Peso Pluma, Junior H']], add: 0, rows: ['Peso Pluma, Junior H +module CORE: card + P0'] },
   '"Bad Moon Rising" by CCR (the module song\'s artist; its coded card ca-78 says Creedence Clearwater Revival)': { list: [['Bad Moon Rising', 'CCR']], add: 1, rows: [' +module: card', 'CCR: P0'] },
+  '"12-bar blues in E" with no artist (the module song\'s name is Spanish on the Spanish page)': { list: [['12-bar blues in E', '']], add: 0, rows: [' +module: P0'] },
+  '"House of the Rising Sun" by Traditional (ca-60\'s artist, "Tradicional" in its Spanish title)': { list: [['House of the Rising Sun', 'Traditional']], add: 0, rows: [' +module: card + P0'] },
 };
 /* 35: main's 26 (genre, difficulty) + 4 (review fixes: title and artist, Luna, Find) + 5 (the one planted case became
    one case per SONG_LIST_PLANTS entry, 6), 2026-12-13; + 5 (favorites: one key per row in EN and ES, unique, the
    list key, the pinned keys, a built song's id key), same day; + 1 (same title, another artist: two star keys), same
-   day. */
-const SONG_LIST_CASES = 41;
+   day; + 2 (review R3-1: two plants whose song is named another way in Spanish; every plant also run in Spanish),
+   2026-12-14. */
+const SONG_LIST_CASES = 43;
 /* Every star key on the list on 2026-12-13 (58 songs; progress/{uid}.songFavs stores these). Take one out only for a
    song that left the site, never to make a renamed key pass: keep the old key instead (songsFavKeyOf). */
 const FAV_KEYS_PINNED = ['12 bar blues in e', 'ain t no sunshine', 'all along the watchtower', 'arsenal efectivo', 'back in black',
@@ -977,12 +983,17 @@ function checkSongTiles(ctx) {
           window.CLASS_ACTIVITIES = keepCA.concat(list.map(([t, ar], i) => mk('sb-es1plant' + i, '"' + t + '"' + (ar ? ' - ' + ar : '') + ' — Play Along')));
           const pr = songsAllSongs(), tks = list.map(([t]) => songsSongKey(t)), pc = cardsOf(pr);
           const fk = pr.filter(r => tks.includes(r.tk)).map(r => r.favKey);
+          /* The same plant on the Spanish page: every card and module song keeps its row's star key. */
+          const favBy = rs => Object.fromEntries(rs.flatMap(r => [r.main, ...r.extras.map(x => x.a)].filter(Boolean).map(a => [a.id, r.favKey]).concat(r.sg ? [['module song ' + r.idx, r.favKey]] : [])));
+          const fEn = favBy(pr);
+          setLang('es'); const fEs = favBy(songsAllSongs()); setLang('en');
           out.plant[name] = { add: pr.length - rows.length, lost: libCards().filter(id => !pc.includes(id)), twice: pc.filter((id, i) => pc.indexOf(id) !== i), coreWrong: coreWrong(pr),
             favTwice: fk.filter((k, i) => fk.indexOf(k) !== i),
+            esDiff: Object.keys(Object.assign({}, fEn, fEs)).filter(id => fEn[id] !== fEs[id]).map(id => id + ': EN ' + JSON.stringify(fEn[id]) + ', ES ' + JSON.stringify(fEs[id])),
             rows: pr.filter(r => tks.includes(r.tk)).map(r => { const m = r.main && P(r.main.id);
               return (m || r.core ? r.artist : '') + (r.sg ? ' +module' : '') + (r.core ? ' CORE' : '') + ': ' + (m || (r.main ? 'card' : 'none')) + r.extras.map(x => P(x.a.id)).filter(Boolean).map(p => ' + ' + p).join(''); }).sort() };
         }
-      } finally { window.CLASS_ACTIVITIES = keepCA; }
+      } finally { window.CLASS_ACTIVITIES = keepCA; setLang('en'); }
       /* Same title, another artist: two made-up coded cards (not built: a built song is keyed by its id), with
          SONG_FAV_KEEPS's line planted; TLC's starred. All taken off again. */
       const keepFavs = songFavs, keepShow = songsLibShow;
@@ -1062,8 +1073,8 @@ function checkSongTiles(ctx) {
   for (const [name, want] of Object.entries(SONG_LIST_PLANTS)) {
     cases++;
     const g = L.plant[name], wantRows = [...want.rows].sort();
-    if (!g || g.add !== want.add || g.lost.length || g.twice.length || g.coreWrong.length || g.favTwice.length || JSON.stringify(g.rows) !== JSON.stringify(wantRows))
-      flag(`planted built ${name}: ${g ? `${g.add} rows added (want ${want.add}), rows ${JSON.stringify(g.rows)} (want ${JSON.stringify(wantRows)}), cards left off ${JSON.stringify(g.lost)}, cards twice ${JSON.stringify(g.twice)}, Core rows taken over ${JSON.stringify(g.coreWrong)}, star keys on two rows ${JSON.stringify(g.favTwice)}` : 'not run'}`);
+    if (!g || g.add !== want.add || g.lost.length || g.twice.length || g.coreWrong.length || g.favTwice.length || g.esDiff.length || JSON.stringify(g.rows) !== JSON.stringify(wantRows))
+      flag(`planted built ${name}: ${g ? `${g.add} rows added (want ${want.add}), rows ${JSON.stringify(g.rows)} (want ${JSON.stringify(wantRows)}), cards left off ${JSON.stringify(g.lost)}, cards twice ${JSON.stringify(g.twice)}, Core rows taken over ${JSON.stringify(g.coreWrong)}, star keys on two rows ${JSON.stringify(g.favTwice)}, star keys that change on the Spanish page ${JSON.stringify(g.esDiff)} (a star would not follow the student across EN/ES)` : 'not run'}`);
   }
   cases++;
   const ST = L.sameTitle || {};
@@ -1164,7 +1175,7 @@ function checkSongTiles(ctx) {
     if (r.hid2 !== null) flag(`ca-31 and ca-25 Hidden: the tile must find no card, got ${r.hid2}`);
   } catch (e) { flag('the Core best-card run threw — ' + e.message); }
   if (cases !== SONG_LIST_CASES) flag(`ran ${cases} cases, pinned ${SONG_LIST_CASES}`);
-  if (!bad) ok(`1es: the song list run for real: ${L.n} songs, one row each (${L.module.length} from the module data, ${L.lib.length} Songs-list songs, ${L.libCards.length} of ${L.libCards.length} Songs-list cards on a row by id, merged by title and artist; the Student choice line left off; ${Object.keys(SONG_LIST_PLANTS).length} plants of same-title built songs, each alone, kept apart or merged as pinned); La Bamba, Let It Be, Sweet Child, Just Like Heaven, Watchtower, Madrecita and a video-only song read right in the Versions column (tags inside the card, links outside it, never a view), in Spanish too; ${L.handlers.length} inline handlers compile; ${L.favEn.length} of ${L.favEn.length} rows keep one favorite key in English and Spanish (${esKeyDiff} with another list key in Spanish), unique, the English list key, ${FAV_KEYS_PINNED.length - favGone.length} of ${FAV_KEYS_PINNED_N} pinned keys still there, a built song keyed by its id, no star for no key, two coded "Creep"s by two artists starred apart (SONG_FAV_KEEPS planted); with nothing assigned the 6 Core songs open their best card (the power-chord cards ca-29..ca-33, openable before release, and Let It Be's ca-62; Hidden falls back a layer, a one-layer link still waits)`);
+  if (!bad) ok(`1es: the song list run for real: ${L.n} songs, one row each (${L.module.length} from the module data, ${L.lib.length} Songs-list songs, ${L.libCards.length} of ${L.libCards.length} Songs-list cards on a row by id, merged by title and artist; the Student choice line left off; ${Object.keys(SONG_LIST_PLANTS).length} plants of same-title built songs, each alone, kept apart or merged as pinned, every star key the same in Spanish); La Bamba, Let It Be, Sweet Child, Just Like Heaven, Watchtower, Madrecita and a video-only song read right in the Versions column (tags inside the card, links outside it, never a view), in Spanish too; ${L.handlers.length} inline handlers compile; ${L.favEn.length} of ${L.favEn.length} rows keep one favorite key in English and Spanish (${esKeyDiff} with another list key in Spanish), unique, the English list key, ${FAV_KEYS_PINNED.length - favGone.length} of ${FAV_KEYS_PINNED_N} pinned keys still there, a built song keyed by its id, no star for no key, two coded "Creep"s by two artists starred apart (SONG_FAV_KEEPS planted); with nothing assigned the 6 Core songs open their best card (the power-chord cards ca-29..ca-33, openable before release, and Let It Be's ca-62; Hidden falls back a layer, a one-layer link still waits)`);
 }
 
 export { checkSiteFill, checkNoClickMidSeek, checkJourneySaveRetry, checkManageLayout, checkGamesGroups,

@@ -731,7 +731,8 @@ async function checkSongPopularity(ctx) {
              - a teacher's rename keeps the star: Arsenal Efectivo (ca-37, no module song) renamed keeps its key, its
                stored star still drawn pressed; La Bamba's card (ca-59) renamed splits the song into two rows with one
                key, and the strip still says "1 favorite" (songs, not rows);
-             - My favorites in Spanish keeps the row whose list key is Spanish ("Blues de 12 compases en E");
+             - My favorites in Spanish keeps the row whose title is Spanish ("Blues de 12 compases en E", keyed by
+               its English title like every row since review R3-1);
              - My favorites with a star but a Find that matches nothing: "No song matches", not "no favorites yet";
              - a failed sign-in read: My favorites and the strip say the stars have not loaded (EN and ES). */
           classActivities = {}; songFavs = {}; songsLibShow = 'all';
@@ -753,7 +754,7 @@ async function checkSongPopularity(ctx) {
           out.split = { rows: songsAllSongs().filter(r => r.favKey === 'la bamba').length, strip: stripTxt().split('|').pop() };
           activityTitles = keep.at;
           setLang('es');
-          const esRow = songsAllSongs().find(r => r.key !== r.favKey);
+          const esRow = songsAllSongs().find(r => songsSongKey(r.title) !== r.favKey);
           songFavs = esRow ? { [esRow.favKey]: true } : {};
           songsLibShow = 'fav';
           out.favEsRow = { want: esRow ? esRow.title : null, got: titles(songsLibraryHtml()) };
@@ -815,7 +816,7 @@ async function checkSongPopularity(ctx) {
       W('a Hidden card is not counted or linked (Watchtower: 2 cards, 1 with its Layer 1 card Hidden)', F.hidden.off === '0 of 2 cards' && F.hidden.on === '0 of 1 card' && F.hidden.link === false, F.hidden);
       W('a teacher\'s rename keeps the star (Arsenal Efectivo renamed: same key, its star still pressed)', F.rename.before === 'arsenal efectivo' && F.rename.after === F.rename.before && F.rename.title && JSON.stringify(F.rename.pressed) === JSON.stringify(['songsFavToggle("arsenal efectivo")']), F.rename);
       W('the strip counts songs, not rows (La Bamba renamed into two rows with one key, one star: "1 favorite")', F.split.rows === 2 && F.split.strip === '1 favorite', F.split);
-      W('My favorites in Spanish keeps the starred row whose list key is Spanish', !!F.favEsRow.want && JSON.stringify(F.favEsRow.got) === JSON.stringify([F.favEsRow.want]), F.favEsRow);
+      W('My favorites in Spanish keeps the starred row whose title is Spanish', !!F.favEsRow.want && JSON.stringify(F.favEsRow.got) === JSON.stringify([F.favEsRow.want]), F.favEsRow);
       W('My favorites with a star and a Find that matches nothing: "No song matches"', F.favFind === 'No song matches. Try fewer letters, or press All songs.', F.favFind);
       W('a failed sign-in read: My favorites and the strip say the stars have not loaded (EN and ES)', F.notLoaded.none === 'Your favorites have not loaded. Check the internet connection.' && F.notLoaded.strip === 'Favorites not loaded'
         && F.notLoadedEs.none === 'Tus favoritas no se cargaron. Revisa la conexión a internet.' && F.notLoadedEs.strip === 'Favoritas sin cargar', [F.notLoaded, F.notLoadedEs]);
