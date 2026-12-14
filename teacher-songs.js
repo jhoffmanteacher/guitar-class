@@ -2,8 +2,8 @@
    area of the teacher console instead of the class activities part") ──
    ONE LIST (Jonathan, 2026-12-13: "put all songs in one menu in teacher console too. the current songs console is very
    hard to navigate", "the file names make reading it hard", "make them both sortable by genre"): every song on the
-   site, one row each, as the student Songs page lists it (songsAllSongs in app/explore.js merges by title the same way,
-   songsSongKey). A row comes from up to three places:
+   site, one row each, as the student Songs page lists it (songsAllSongs in app/explore.js merges by title and artist
+   the same way, songsSongKey: teacherSongsRows). A row comes from up to three places:
      - a Play Along card on the Songs list (caIsLibraryCard with THIS console's songLibrary; Hidden, Archived and
        Deleted ones too, so they can come back). Each such card is its own row (two cards of one title show their part
        names), with its controls: Visible / Hidden (the same hiddenActivities flag the board writes), the pencil
@@ -19,10 +19,10 @@
    row, the videos-only ones too, counts the students on the roster (archived ones left out, as everywhere here) who
    starred the song on their Songs page: progress/{uid}.songFavs, read by teacherFetchStudents through songFavsClean,
    keyed by the song's English title, or a built song's id (songsFavKeyOf in app/explore.js: the student page's own
-   key). Two Songs-list cards of one song show the same count, a built song titled like a song on the list too (the
-   page shows them as one song, under the first one's key: teacherSongsRows); so does a card that is a link on a Core
-   song's row (coreTile: the Watchtower Strum Pattern, which has no star of its own). Display only: nothing here
-   writes it. */
+   key). Two Songs-list cards of one song show the same count, a built song of a listed song's title and artist too
+   (the page shows them as one song, under its key: teacherSongsRows); so does a card that is a link on a Core song's
+   row (coreTile: the Watchtower Strum Pattern, which has no star of its own). A song of the same title by another
+   artist is a song of its own, with its own count. Display only: nothing here writes it. */
 /* SORT, GENRE AND FIND (Jonathan, 2026-12-10: "songs page should also be sortable better"; 2026-12-13 "sortable by
    genre"): the list sorts by song title (the default), artist, genre (SONG_GENRE_ORDER, then title), difficulty (Easy first, SONG_LEVELS), newest added
    (the "Added" date students see on the Songs page, songAddedOf, or SONG_ADDED_DEFAULT when a song has none), most
@@ -128,54 +128,78 @@ function teacherSongsGenreName(g){
   return names[g] || 'Other';
 }
 /* Every song, one row each (ONE LIST, above): { key, a, lib, also, core, sg, title, artist, name, part, genre, added }
-   (and favSg / favA, whose stars the row counts: a row that shares its title with an earlier one, that row's; a
+   (and favSg / favA, whose stars the row counts: its song's module song and Play Along card on the Songs page; a
    coreTile card, its host song's).
    A Play Along card on the Songs list is its own row; the module data's songs and the class cards on Songs join the
-   row of the same title, or make their own. */
+   row of the same SONG, or make their own. Same song is the Songs page's rule (songsAllSongs in app/explore.js): the
+   same title, and the same artist or one of them with none; a module song takes a coded card of its title first
+   (same artist, then any), then any row of the same song. So a built "Luna" by another band is its own row, never
+   the Core Luna row (review R1-5). Rows of one song count one song's stars (review R2-1). */
 function teacherSongsRows(cfg, songs){
   const short=a=>teacherActivityTitle(a,cfg).split(' — ')[0];
   const split=s=>{ const m=/^["“](.+?)["”](?:\s+-\s+(.+))?$/.exec(s); return m ? { title:m[1], artist:m[2]||'' } : { title:s, artist:'' }; };
   const keyOf=x=>typeof songsSongKey==='function' ? songsSongKey(x) : teacherSongsFold(x).replace(/[^a-z0-9]+/g,' ').trim();
-  const rows=[], byKey=new Map();
-  const add=r=>{ rows.push(r); if(!byKey.has(r.key)) byKey.set(r.key, r); };
+  // A song: { tk, ak, key, sg, main, first } (main: the card its Songs-page row opens; first: its first row here).
+  const rows=[], met=[];
+  const same=(g,tk,ak)=>g.tk===tk && (!ak || !g.ak || ak===g.ak);
+  const coded=g=>!g.sg && g.main && !isBuiltSongId(g.main.id);
+  // The song a row joins, or a new one; a song's key is unique: the title, then title and artist when it is taken.
+  const add=(r, g)=>{
+    if(!g){
+      let key=r.tk;
+      for(let n=2; met.some(x=>x.key===key); n++) key=r.tk+' '+(r.ak && n===2 ? r.ak : n);
+      g={ tk:r.tk, ak:r.ak, key, sg:r.sg, main:r.a, first:r };
+      met.push(g);
+    }else if(!g.ak && r.ak) g.ak=r.ak;   // a song with no artist that meets one takes it (as the Songs page's row)
+    r.song=g; r.key=g.key; rows.push(r);
+  };
   songs.forEach(a=>{
-    const s=short(a), p=split(s), full=teacherActivityTitle(a,cfg);
+    const s=short(a), p=split(s), full=teacherActivityTitle(a,cfg), tk=keyOf(p.title), ak=keyOf(p.artist);
     // Two cards for one song show their part names (same rule as the Songs page).
     const dup=songs.filter(b=>short(b)===s).length>1;
-    add({ key:keyOf(p.title), a, lib:true, also:false, core:false, sg:null, title:p.title, artist:p.artist, name:s,
-      part:dup && full.length>s.length ? full.slice(s.length).replace(/^\s*—\s*/,'') : '', added:songAddedOf(a)||SONG_ADDED_DEFAULT });
+    const g=met.find(x=>same(x,tk,ak));
+    // The Songs page opens a song's first card with a practice card (songsLibSongs' main) among cards of one name.
+    if(g && !g.main.card && a.card && short(g.main)===s) g.main=a;
+    add({ tk, ak, a, lib:true, also:false, core:false, sg:null, title:p.title, artist:p.artist, name:s,
+      part:dup && full.length>s.length ? full.slice(s.length).replace(/^\s*—\s*/,'') : '', added:songAddedOf(a)||SONG_ADDED_DEFAULT }, g);
   });
   (window.CLASS_ACTIVITIES||[]).filter(a=>typeof caIsAlsoOnSongs==='function' && caIsAlsoOnSongs(a) && !songs.includes(a)).forEach(a=>{
-    const s=short(a), p=split(s);
-    if(byKey.has(keyOf(p.title))) return;
-    add({ key:keyOf(p.title), a, lib:false, also:true, core:false, sg:null, title:p.title, artist:p.artist, name:s, part:'', added:songAddedOf(a)||SONG_ADDED_DEFAULT });
+    const p=split(short(a)), tk=keyOf(p.title), ak=keyOf(p.artist);
+    // A card of a song already here is a link on that song's row on the Songs page: no row of its own.
+    const g=met.find(x=>same(x,tk,ak));
+    if(g){ if(!g.ak && ak) g.ak=ak; return; }
+    add({ tk, ak, a, lib:false, also:true, core:false, sg:null, title:p.title, artist:p.artist, name:short(a), part:'', added:songAddedOf(a)||SONG_ADDED_DEFAULT });
   });
   if(typeof songsTakeModuleSongs==='function'){
     songsTakeModuleSongs();
     songsModuleEntries.forEach(({ song:sg })=>{
       const nm=String(sg.name||''), cut=nm.indexOf(' — ');
       const title=(cut>0 ? nm.slice(0,cut) : nm).replace(/^["“”]+|["“”]+$/g,''), artist=cut>0 ? nm.slice(cut+3) : '';
-      const key=keyOf(title), core=sg.core===true && sg.type!=='Focus';
-      const have=byKey.get(key);
-      if(have){
-        if(have.sg) return;   // a second module song of the same title: the first one met keeps the row
-        have.sg=sg; have.core=core;
-        if(!have.artist) have.artist=artist;
-        return;
-      }
+      const tk=keyOf(title), ak=keyOf(artist), core=sg.core===true && sg.type!=='Focus';
       /* A Core song's Play Along: its highest-layer whole-song card that is not archived or deleted (the Songs page's
          songsCoreBestCard, read with this console's settings). */
       const slug=core && typeof songJourneySlug==='function' ? songJourneySlug(sg) : '';
       const main=slug ? (window.CLASS_ACTIVITIES||[]).filter(a=>a.view==='card' && a.card && a.card.wholeSong && a.journey===slug && !teacherActivityRetired(a.id,cfg))
         .sort((x,y)=>(Number(y.journeyLayer)||0)-(Number(x.journeyLayer)||0))[0] || null : null;
-      add({ key, a:main, lib:false, also:false, core, sg, title, artist, name:title, part:'', added:songAddedOf(sg)||SONG_ADDED_DEFAULT });
+      const g=met.find(x=>coded(x) && same(x,tk,ak)) || met.find(x=>coded(x) && x.tk===tk) || met.find(x=>same(x,tk,ak));
+      if(g){
+        if(g.sg) return;   // a second module song of the same song: the first one met keeps the row
+        g.sg=sg;
+        /* The Songs page's row opens the Core song's best card: when the row met is another card's (a built song by
+           the Core song's own artist), that card stays a plain Songs-list row, and the best card is the Core row. */
+        const have=main && main!==g.main ? rows.find(r=>r.a===main) : g.first;
+        if(main && main!==g.main) g.main=main;
+        if(!have){ add({ tk, ak, a:main, lib:false, also:false, core, sg, title, artist, name:title, part:'', added:songAddedOf(sg)||SONG_ADDED_DEFAULT }, g); return; }
+        have.sg=sg; have.core=core;
+        if(!have.artist) have.artist=artist;
+        if(!g.ak) g.ak=ak;
+        return;
+      }
+      add({ tk, ak, a:main, lib:false, also:false, core, sg, title, artist, name:title, part:'', added:songAddedOf(sg)||SONG_ADDED_DEFAULT });
     });
   }
-  /* A row that shares its title with an earlier row (two Songs-list cards of one song, or a built song titled like a
-     song already on the list) is ONE song on the Songs page, keyed by that earlier row: its module song, else its card
-     (songsFavKeyOf). So it counts that row's stars, not its own id's (review R2-1: a built song so titled was keyed
-     'sb <id>', a key no student's star is stored under). */
-  rows.forEach(r=>{ const lead=byKey.get(r.key); if(lead && lead!==r){ r.favSg=r.favSg||lead.sg; r.favA=lead.a; } });
+  // Every row counts its song's stars: the key of the song's row on the Songs page (songsFavKeyOf).
+  rows.forEach(r=>{ r.favSg=r.song.sg; r.favA=r.song.main; });
   rows.forEach(r=>{ r.genre=typeof songGenreFor==='function' ? songGenreFor(r.title, r.sg) : 'other'; r.level=typeof songLevelFor==='function' ? songLevelFor(r.title, r.sg) : ''; });
   /* A card that is a link on a Core song's row on the Songs page (coreTile: the Watchtower Strum Pattern) takes that
      song's genre, and its favorites: it has no star of its own there, so it counts the song's (favSg, FAVORITES). */
