@@ -1,439 +1,13 @@
 /* ════════════════════════════════════════════════════════════════════
-   Guitar Class — In-Class Activities (teacher-curated, day-specific work
-   pushed out alongside the self-paced modules)
+   Guitar Class — In-Class Activities: the data (window.CLASS_ACTIVITIES). An entry lands undated and hidden; the
+   console's date, board, pins, hide, archive and delete (config/class) decide what students see.
 
-   An activity's entry lands on main UNDATED and invisible to students — this
-   file carries no release date at all. The teacher sets (or edits, or clears)
-   the release date from the Class activities view in teacher.js, which
-   writes it to config/class.activityDates ({ id -> 'YYYY-MM-DD' } in
-   Firestore). app.js's caIsVisible() gates the student-facing list (and the
-   "unfinished activities" reminder popup) on that date having arrived
-   (local calendar day); an activity with no entry in activityDates — which
-   is every activity the moment it's authored — simply never shows. No
-   draft/staging state needed: pushing early to get checks/review out of the
-   way is fine and expected, since the console date is what actually turns it
-   on. The teacher's Class activities view lists every activity regardless of
-   date, with a note distinguishing "no date — hidden from students" from a
-   future-scheduled one, and always has full access to the separate manual
-   "hide" toggle (config/class.hiddenActivities, read by loadClassConfig() in
-   app.js) for pulling something back temporarily after it's gone live — that
-   toggle and the date gate are independent, either one hides.
-
-   Retiring one for good is the console's Archive / Delete pair
-   (config/class.archivedActivities / .deletedActivities, same read path):
-   Archive keeps its date, rename and its place on the board so Restore puts
-   it back unchanged, Delete clears all of that — and takes it off the board
-   — so a restored one comes back blank, in Built.
-   Both hide it from students and stop it gating the site; neither removes
-   the entry from THIS file — a card only really leaves the course by being
-   deleted here and pushed. Otherwise activities never retire: this file is
-   a permanent archive, rendered in the console board's order (app.js sorts,
-   this file doesn't need to be kept in any order).
-
-   PINS — nothing to write here either. A card Jonathan reuses on many days
-   (the song play-along cards, ca-23) can be PINNED from the console board:
-   config/class.activityPins, an ordered array of up to 4 ids (Jonathan,
-   2026-10-10). Students get a "Keep practicing" row (ES «Sigue
-   practicando») above Today's activity — one button per pin, in pin order,
-   opening the card exactly as a tap on it would. A pin stands in for the
-   release date for THAT ROW ONLY: the card stays off the dated list, never
-   counts as one of Today's activities, never blocks and writes no completion data
-   (caPinReachable / caIsPinOnly / caPinRowHtml in app.js). It must still be
-   assigned on the board, not Hidden, not archived/deleted, and not an exit
-   check. A pinned card that is also one of today's cards stays in the row
-   that day (Jonathan, 2026-10-13 — see caPinRowHtml). Delete unpins;
-   Archive keeps the pin but hides it.
-
-   JOURNEY — `journey: '<slug>'` (optional; one of the six SONG_JOURNEYS ids
-   in app.js: seven-nation-army, all-along-the-watchtower, sweet-child-o-mine,
-   luna, let-it-be, the-cure; optional `journeyLayer: <n>` to land on a
-   specific layer). Set it on an activity whose steps send the student to
-   that Song Journey page. Two things happen: the card renders an "Open the
-   Song Journey page" button in its LAST step, and only there (both
-   renderers), and that one
-   Journey page stays OPEN behind the activity gate while this activity is
-   pending — journey.js exempts a page any pending activity names, since the
-   page is part of the work. Every other Journey page stays gated as usual.
-   checks.mjs 1d validates the slug (and the layer against JOURNEY_LAYERS).
-   A whole-song card (`card.wholeSong`) never renders the Journey button — it IS
-   the play-along; its `journey` + `journeyLayer` are how links to that song and
-   layer find it (the Songs page row, "Take it to a song", "About this set"). On
-   any other activity the button renders only while the song has no whole-song
-   card students can open.
-   Write the steps to match: only the LAST step may name the Song Journey
-   page (EN "Song Journey", ES "Recorrido de la canción") — an earlier step
-   that says "open the Song Journey page" points at a button it doesn't
-   have. checks.mjs 1ba fails the push on one (Jonathan, 2026-09-25).
-
-   VIEW — `view: 'focus'` (optional; the only value). Shows the steps one at
-   a time instead of as the accordion: numbered step buttons across the top
-   of the card (done ones green with a check, later ones locked until the
-   step before is marked done), only the current step on screen, and a
-   "Got it — next step" button under it where Mark done used to be. Pure
-   presentation (caIsFocus in app.js) — the same steps, ticks and Mark
-   complete, which shows only on the last step until the card is complete
-   (2026-09-27) — so it can be added to or taken off any activity at any time
-   without touching saved progress. Leave it off and the card is the usual
-   accordion. The console preview still lists every step, with a note.
-   checks.mjs 1d rejects any value but 'focus' and 'card'. (Jonathan,
-   2026-09-25: ca-20, ca-21; ca-10 and ca-18 were Focus view until they
-   became practice cards, below. 2026-10-01: every remaining step ladder —
-   ca-1 to ca-8, ca-11, ca-12, ca-17 — got Focus view too.)
-
-   PATHS — `paths: [{ key, label, label_es, blurb, blurb_es }, …]` plus
-   `path: '<key>'` on the steps that belong to each path (Jonathan,
-   2026-11-04; ca-46). Focus view only. ONE flat `steps` array, as always:
-   a tagged step is on its path, an untagged step is SHARED and comes after
-   whichever path the student took. The student picks on a chooser card —
-   one card per path with its label, blurb, the path's first `strum` board
-   as a silent preview, its step names (the shared ones in grey) and a
-   Start button — then walks that path's steps and the shared ones, one at
-   a time; "Change path" over the steps brings the chooser back. Ticks,
-   BPM and drill state hang off a step's FLAT index as before, so a step
-   keeps its tick however it is reached and switching paths loses nothing.
-   The pick itself is saved with the ticks (`<id>:path:<key>` in caSteps).
-   `key` is lower-case letters/digits/hyphens, unique in the activity;
-   every path needs at least one step and every `path` tag must name a
-   listed path (checks.mjs 1d). 1bb counts the longest route (one path +
-   the shared steps), not the flat array. caRoute / caPathChooserHtml in
-   app.js; the console preview groups the steps by path.
-
-   CHORD VERSIONS — `chordVersions: { power: { <chord>: { frets, note,
-   midi } } }` (optional; Jonathan, 2026-10-16: ca-34, ca-35). The card gets
-   a Full chords / Power chords switch. In power mode every chord note whose
-   `note` the map names becomes the mapped shape (its `beats` kept), every
-   "[A]"-style mark in a string becomes "[A5]", and any field with a
-   `_power` twin (`text_power`, `label_power`, `caption_power`,
-   `intro_power`, each with its `_power_es`) is shown instead of the base
-   field. Same steps, checks, ticks and beats either way — caView in app.js.
-   `chordStart: 'power'` opens the card on Power chords until the student
-   picks; without it the card opens on the class setting (SONGS OPEN ON
-   beside caView, app/activities.js: the console's Songs view, Full chords
-   unless it says Power).
-   checks.mjs 1d checks the shapes and the `_power` / `_power_es` pairs.
-
-   OPTIONAL — `optional: true` (optional; the only value). The card starts
-   out Optional — shown, tagged Optional, never sent to first at sign-in —
-   until the teacher switches it to Required on the console board, which
-   stores an explicit false in config/class.optionalActivities. A card given
-   to individual students (the board's "Who" picker) is Optional by default
-   too, with or without this field. (Jonathan, 2026-10-14: ca-34.)
-   caIsOptional (app.js), teacherActivityOptional (teacher.js) and
-   journeyOptional (tabs/journey.js) read it.
-
-   FOR UNIT — `forUnit: <n>` (optional; a whole number that is a unit's
-   `num` in MODULE_MANIFEST, config-main.js; Unit N = Module N). Says which
-   unit the card was BUILT for, so the teacher can place a batch at once:
-   the console board's Built column groups such cards under "Built for
-   Unit N · <name> (count)" with one "Assign all N to Unit N" button, which
-   puts them at the end of that unit in id order through the board's own
-   mover (teacherAssignAllForUnit / teacherMoveActivity, teacher-activities*.js).
-   An author's hint for the CONSOLE ONLY: no student code reads it (checks.mjs
-   1d fails the push if a student-side file names it: the app, arcade, live
-   and trainer parts, index.html, tuner.js, i18n.js, anything under tabs/), so the card still arrives in Built, unplaced and invisible to
-   students, exactly like a card without it; it changes nothing about order,
-   #N, the date gate or the activity gate, and once the card is on the board
-   the field means nothing. Not on a `library: true` card or a `teacherOnly`
-   card (neither is on the board when it ships; 1d). (Jonathan, 2026-12-03:
-   new Unit 4 activities should "go in unit 4 in the management dashboard
-   for me to take a look at later".)
-
-   LISTEN ROUNDS — `listenRounds: <n>` on a step whose `strum` has
-   `listen: true` (Jonathan, 2026-11-14: ca-52, "2 full rounds"). The step has
-   no Mark done button: it ticks itself once the student has finished n FULL
-   rounds with the strum-pattern check (every bar reached; a Stopped round
-   does not count; any score). Round 1 is kept as the caSteps tick
-   `<id>:<si>:r1`, the step's own tick `<id>:<si>` is the last round, both
-   through onCaStepChange (coach-strumcheck.js scCountRound). checks.mjs 1eh.
-
-   LIBRARY — `library: true` or `library: false` (optional; any card but an
-   exit check; Jonathan, 2026-10-20). Marks the card as a SONG the console
-   can move between Class activities and the Songs page ("Move to Songs" /
-   "Move to Class activities", stored in config/class.songLibrary, which
-   wins over this field). The value is only where it starts: true starts on
-   the Songs page, false starts as a class activity. On the Songs page it is
-   on the "More Play Along
-   songs" list for the WHOLE class as soon as it ships — no board slot,
-   release date or "Play Along now" needed, and no #N. A song one student
-   asked for goes here too: nobody is assigned anything (Jonathan,
-   2026-10-20). A library card is NOT a class activity: it never appears on
-   the Class activities board or on In-Class Activities. The teacher
-   console's Songs view manages it (Visible / Hidden, Preview, Copy link).
-   NEVER on a Core song's card (Jonathan: "those have class activities") —
-   caIsLibraryCard (app.js) ignores the field on any card with `journey`,
-   `card.wholeSong` or `card.sheet`, and checks.mjs 1bq fails the push if a
-   Core song's card is marked, by journey, track or title.
-   A card with `library` also has `added: 'YYYY-MM-DD'` (2026-11-23): the
-   day it reached the Songs page (`library: false`: the day the card was
-   added). The Songs page's "Date added" sorts its More Play Along songs by
-   it, newest first (app/explore.js); tools/new-playalong.mjs writes today's
-   date; checks.mjs 1fa fails the push without one.
-   It also has `songLang: 'es' | 'en'` (2026-12-02; another code shows under
-   All only): the Songs page's song cards filter by it (songsLibLangOf,
-   app/explore.js; checks.mjs 1ch fails the push without one). A built song
-   has none: its language is read from its title, artist and lyrics. A Core
-   song's whole-song cards carry it where the words can't tell (Luna: ca-27,
-   ca-32; checks.mjs 1es).
-   `coreTile: '<journey slug>'` with `tileLink` / `tileLink_es` (2026-12-02,
-   only ca-58): a library card that is not a song of its own. It is no row of
-   its own on the Songs list; it shows as a link with those words in the
-   Versions column of that Core song's row (songsVersionsHtml, app/explore.js).
-
-   ALSO ON SONGS — `alsoOnSongs: true` (optional; the only value; Jonathan,
-   2026-12-08: "Both places"). On a song card that is a class activity
-   (`library: false`, or moved to Class activities in the console): the card
-   is ALSO a row on the Songs page's More Play Along songs for everyone,
-   from the push, and stays a class activity on the board (placed, dated,
-   Who, Mark complete as usual). One card, one completion key: a student who
-   finishes it in either place sees it done in both. Opened from the Songs
-   page before it is released, it plays as a Play Along (caIsPlayAlongOnly).
-   Hidden, Archive and Delete take it off both. caIsAlsoOnSongs in
-   app/activities-2.js; checks.mjs 1ch pins the cards that carry it.
-
-   TEACHER ONLY — `teacherOnly: true` (optional; the only value; Jonathan,
-   2026-10-22: "make it only visible to me … a teacher console page"). The
-   card is for the teacher to put up on the projector: it is listed only on
-   the console's "Teacher view songs" tab, where it plays in full. Students
-   never see it — caBoardOrder (app.js) skips it, so it can never be placed
-   on the Class activities board, dated, numbered or pinned, and it blocks
-   nothing. That tab's "Move to Class activities" button (config/class.
-   classSongs, id -> true) puts it on the Class activities board as an
-   ordinary card — assigned, dated, Hidden and Who all as usual;
-   "Teacher only" (or the board's "Move to Teacher view songs") takes it
-   back off. While it is teacher-only, that button is the whole switch. A whole-song teacher-only card carries no
-   `journey` / `journeyLayer` (checks.mjs 1bn), so it never stands in for
-   its song's real play-along. First one: ca-40.
-
-   METRONOME — `metronome: <bpm>` (optional; whole number, 40–220). Tapping
-   the card open starts the Metro tool at that tempo, so every step is
-   played to a click. The student can stop it or change the tempo like any
-   other time; Play tab still silences it while the answer plays. (Jonathan,
-   2026-10-02: ca-21.) checks.mjs 1d checks the range.
-
-   CHORD CHARTS — `chordCharts: ['Em', 'Am']` on a step (optional; 1 to 4
-   chord names, each a key of CHORD_DIAGRAMS in guitar-diagrams.js, no name
-   twice; 2026-12-03, for Unit 4's open chords). The step draws a chord box
-   for each, finger numbers in the dots, X and O over the strings, the name
-   under it, from guitar-diagrams.js (the site's one source for chord
-   images), in both renderers (caChordChartsHtml). In a Focus step on a
-   wide screen the charts sit beside the step's tab or strum board; a step
-   with charts and nothing else puts its directions beside them, the charts
-   left (Jonathan, 2026-12-11: no tab box on a chord-shape step, "put
-   directions and chord chart side by side"). A chord-shape step carries NO
-   tab that only repeats its chart. `chartNote` / `chartNote_es` (optional,
-   a step with chordCharts only): one short line on reading the chart or
-   moving the fingers, drawn under the directions (ca-63, ca-64). The names
-   are not translated. This
-   is the ONE drawn picture a step may carry: activities still carry no
-   `figure` (see the step schema below), because a note-map picture with a
-   sentence under it did not help in class, while reading a chord chart is
-   the first skill of the open-chords unit and the chart comes from the same
-   source as every other chord box on the site. checks.mjs 1d checks the
-   names; 1v runs both renderers over a step with charts.
-
-   CARD — `view: 'card'` plus a `card` object: the PRACTICE CARD (Jonathan,
-   2026-09-27; ca-18 and ca-10). THE DEFAULT FOR EVERY SONG ACTIVITY with a
-   backing track (Jonathan, 2026-10-01: ca-18's format "works much better
-   for students") — ca-13, ca-19 and ca-20 were rebuilt to it that day.
-   ca-18 is the model to match. One screen instead of a ladder: the song's
-   tab, one "Play song" button that plays the real backing track and moves
-   the tab note by note, a speed control (with `slowest: true`, which every
-   card has, a four-stop slider — Slowest / Slower / Slow / Normal — whose
-   only visible words are "Slower" at the left end and "Normal" at the
-   right; without it, a Slower / Normal switch; every card opens on Normal
-   since 2026-11-20, PC_START_NORMAL in app/cards.js, but ca-54's ladder,
-   which opens on its bottom stop, and a card on its release day, which
-   opens on its bottom stop with Build up speed on: RELEASE DAY in
-   app/cards.js), the Metronome (a click on every counted beat, made by the
-   site), a Guitar switch where the track has a full mix, and a Mark
-   complete button (no checklist since 2026-11-10 — Jonathan: "get rid of the
-   checklists on the activities"; an extra song, `library`, has no Mark
-   complete either). The slides teach the rungs; the card is what students
-   practise with. No practice card has a help ladder any more (Jonathan,
-   2026-10-07): `steps: []`, which checks.mjs 1d allows only on a
-   `view: 'card'` activity, so "More practice help" never renders. One
-   exception since 2026-12-07: ca-35, Las Mañanitas, keeps the steps of the
-   chord ladder it was merged with (ca-34) as its help ladder.
-   Complete = the student pressed Mark complete (until 2026-11-10: every
-   numbered check ticked). Shape
-   (caCardBodyHtml / pcLayout in app.js; checks.mjs 1bf):
-     card: {
-       track: 'the-cure',                  // a SNIPPET_TRACKS key
-       caption, caption_es,                // the tab's heading
-       directions, directions_es,          // optional (Jonathan, 2026-11-27): the
-                                           // card's own direction line (.pc-dir):
-                                           // its finish line, the main numbered
-                                           // check in its own count and words,
-                                           // then how it should sound ("each
-                                           // pluck on the beat"). One sentence,
-                                           // verb first, one rendered line at
-                                           // 1366x657 (1cs). Left out = the
-                                           // generic line (ca.cardDirections and
-                                           // its chord / strum / sheet twins).
-                                           // Every class card has one but ca-54
-                                           // (its rounds line); no library card does.
-       recordCompare: true,                // optional (Jonathan, 2026-11-27; ca-18 and ca-54
-                                           // ONLY, checks.mjs 1ft): a row of three
-                                           // buttons under the player, Record mine /
-                                           // Play mine / Play the model. One passage
-                                           // (the section tapped last, the last
-                                           // section before a tap; a rounds card's
-                                           // round), recorded from the band's first
-                                           // bar to the passage's end, 75 s at most,
-                                           // kept in memory only and gone when the
-                                           // card closes. Nothing saved or sent.
-                                           // RECORD AND COMPARE in app/cards-rec.js.
-       slowest: true,                     // optional: a Slowest option beside
-                                           // Slower / Slow / Normal — the slow file at
-                                           // 0.8x, pitch held (ca-18, ca-10)
-       wholeSong: true,                    // optional: stop at the end of the
-                                           // song instead of looping — for a
-                                           // card that IS the whole record
-                                           // (ca-24 to ca-33)
-       counts: true,                       // optional (ca-29, 2026-10-21): a
-                                           // Counts switch in the TAB head, off
-                                           // by default, that shows the count
-                                           // each note starts on ("1 + 2 + 3 + 4 +")
-                                           // under the TAB. Worked out from the
-                                           // notes' beats — nothing to type. Only
-                                           // for the sections that are NOT a chord
-                                           // grid (below): a grid always shows its
-                                           // count, and a card made only of grid
-                                           // sections shows no switch (ca-41 keeps
-                                           // it for its single-note verses).
-       chordGrid: true,                    // optional (2026-10-26, Jonathan): draw
-                                           // the card's CHORD sections as a chord
-                                           // grid. The record's strumming is not
-                                           // consistent through a song and the
-                                           // strum patterns are taught on the
-                                           // slides, so the TAB stops drawing
-                                           // every strum: each chord appears ONCE,
-                                           // at the beat or "+" where it really
-                                           // starts (consecutive same-name notes
-                                           // fold into one), four bars to a row
-                                           // whatever the meter, a bar line
-                                           // between bars, and the cursor moves on
-                                           // the BEATS only (data-beat), never on
-                                           // a "+". Display only: no `notes`
-                                           // array changes, so audio, beat totals
-                                           // and the Journey whole-song tabs stay.
-                                           // Explicit, never inferred: a riff
-                                           // played as chords (ca-31) is not one.
-                                           // A section holds only chords and rests
-                                           // and every chord starts on an eighth
-                                           // (checks.mjs 1bv). Single-note cards
-                                           // never set it. `rows` without
-                                           // rowLabels are ignored (four-bar rows);
-                                           // a lyric line (rowLabels) keeps its row
-                                           // where it starts on a bar line.
-                                           // Chord cards say "change chords where
-                                           // each chord name starts" — each name is
-                                           // drawn once (ca.cardChordDirections).
-       everyStrum: true,                   // optional (ca-29 and its Neil Young
-                                           // version, 2026-10-28 / 10-30): keep
-                                           // consecutive same-name notes as
-                                           // separate events, so every strum
-                                           // shows its chord name. Such a card
-                                           // says "every strum shows its chord
-                                           // name" (ca.cardStrumDirections), never
-                                           // the each-name-once line.
-       sheet: 'sheets/<song>.pdf',         // optional (2026-10-19; ca-54): show
-                                           // this chord sheet PDF instead of the
-                                           // tab, drawn as is (lyrics included),
-                                           // with a dot on the chord being played.
-                                           // The sheet's chord names, in reading
-                                           // order, must be one per chord CHANGE
-                                           // in the notes. sheetChords: <n> says
-                                           // how many the sheet has; checks.mjs
-                                           // 1bf2 holds the notes to it, and the
-                                           // console preview checks the PDF. A
-                                           // sheet card has no `journey` — it is
-                                           // not its layer's play-along (1bn).
-                                           // Every page of the PDF is read and
-                                           // stacked (2026-11-03).
-       sheetColumns: 1,                    // optional (2026-11-03): the
-                                           // sheet is ONE column of chords over
-                                           // lyrics — read line by line, no
-                                           // gutter. Left out = two columns,
-                                           // each page left column first.
-       sheetNamedAgain: ['Verse 1'],       // optional (2026-11-03): sections
-                                           // where the sheet names the first
-                                           // chord of every lap, even while it
-                                           // is still ringing; the dot steps onto it.
-                                           // Counts in sheetChords (1bf2).
-       otherViews: { tab: {...}, lyrics: {...} },  // optional (2026-11-17, Jonathan:
-                                           // "chords/tab switch"): the card's OTHER
-                                           // views of the same song, and a Chords /
-                                           // Tab / Lyrics switch on the card to
-                                           // change between them while the song
-                                           // plays (app/cards-views.js). A view's
-                                           // name is tab (note by note), chords
-                                           // (the chord grid) or lyrics (a sheet);
-                                           // the card's own view (sheet -> lyrics,
-                                           // chordGrid -> chords, else tab) is not
-                                           // listed. A card with a lyrics view opens on it, any other on its own. Each view
-                                           // holds what that view needs: caption +
-                                           // _es, sections (left out = the card's
-                                           // own), and for chords everyStrum /
-                                           // restWord, for tab counts, for lyrics
-                                           // sheet / sheetChords / sheetColumns /
-                                           // sheetNamedAgain. Its sections must be
-                                           // the card's own, section for section
-                                           // (label, fromBar, bars, reps), so the
-                                           // place in the song maps exactly.
-                                           // Filled by reference at the END of this
-                                           // file from the song's other cards: no
-                                           // new music. checks.mjs 1er.
-       sections: [{                       // back to back, in song order
-         label, label_es,                  // the tap-to-start button ("Chorus")
-         caption, caption_es,              // the heading over its tab page
-         chordGrid: false,                 // optional: leave THIS section as a
-                                           // note-by-note tab on a chordGrid card
-                                           // (ca-41's verses, ca-35's solo)
-         lineEnd: true, // optional: on the Song Journey page's whole-song tab the next section starts a new line
-         fromBar: 21, bars: 8,             // bars of the RECORD, felt pulse,
-                                           // like a snippet window
-         rows: [7, 9],                     // optional: notes per tab row, to
-                                           // end a row where the phrase ends
-                                           // (must add up to notes.length)
-         rowLabels, rowLabels_es,          // optional, with rows: one line printed
-                                           // over each row — the lyric (ca-35)
-         reps: 2, repLabel, repLabel_es,   // optional: the band plays these
-                                           // notes `reps` times; the tab shows
-                                           // them once, with "Verse 1 of 2"
-         notes: [ { string, fret, note, midi, beats? } ],  // one pass;
-                                           // a power chord is { frets:
-                                           // [['D', 2], ['A', 0]], note: 'A5',
-                                           // midi: [52, 45], beats? } (ca-29..33);
-                                           // beats must add up to bars x the
-                                           // track's beatsPerBar; a REST is
-                                           // { rest: true, beats } — an empty
-                                           // column the highlight still stops
-                                           // on, so the next note lights on
-                                           // time (ca-41's verses, 2026-10-25).
-                                           // A chord grid draws a rest as the
-                                           // word "Stop"; restWord: false on the
-                                           // card leaves the gap empty (ca-29)
-       }],
-       checks: [                           // NOT SHOWN since 2026-11-10 (Jonathan:
-                                           // "get rid of the checklists on the
-                                           // activities"): the card ends in Mark
-                                           // complete; only the Level up's card /
-                                           // Journey link still renders. Kept as data.
-         { label, label_es, text, text_es },            // numbered checks
-         { levelUp: true, text, text_es },               // last, exactly one (a card with `rounds`, ca-54, has NONE:
-                                                         // record speed is its target; checks.mjs 1bf, 1fc);
-         // slot: n (optional) keeps the tick key `<id>:c<n>` a check had
-         // before earlier checks were removed (ca-25)
-         // card: 'ca-N' (optional, Level up only) — a button that opens that
-         // practice card. It renders only once the target is posted or set
-         // to Play Along now (caCardLinkHtml). The text is one line that
-         // names the card ("Play the whole song on the Whole Song card.");
-         // the old "once it is posted" / "cuando esté publicada" went with
-         // the one-line rule (2026-11-10)
-       ],                                  // the only place the Song Journey
-     }                                     // page may be named (its button
-                                           // renders there)
+   READ ONLY WHAT YOU NEED (this file is ~14,000 lines):
+     node tools/ca.mjs ca-62            prints one activity (its lines, numbered)
+     node tools/ca.mjs --list           id, first line and title of every activity
+   Every field (journey, view, paths, chordVersions, optional, forUnit, listenRounds, library, alsoOnSongs,
+   teacherOnly, metronome, chordCharts, card, …), the full SCHEMA and EXIT CHECKS: docs/class-activities-schema.md.
+   How the page and the two step renderers work: skill in-class-activities.
 
    FOUR STEPS — A SOFT RULE (Jonathan, 2026-09-25; made soft 2026-10-01):
    aim for four steps or fewer — usually Learn / Practice pairs ending on an
@@ -570,204 +144,11 @@
    Set/skill/song/etc." comment there). Never ship an English-only string;
    add both in the same edit.
 
-   SCHEMA
-   {
-     id:      'ca-17',           // permanent — next unused 'ca-<n>' counter
-     number:  3,                 // OPTIONAL, legacy — see above. The "#N"
-                                  // a student sees comes from the console
-                                  // board now; this only seeds a board that
-                                  // has never been written. Never bake a
-                                  // "#N - " prefix into title itself.
-     title:    'Power Chord Relay',
-     title_es: 'Relevo de acordes de potencia',
-     intro:    'ONE short line, verb first: what the student plays today.',
-                 // (Jonathan, 2026-11-10: every direction in an activity is
-                 // one line — "students don't read them anyway". checks.mjs
-                 // 1cs caps the length; see "ONE LINE" below.)
-     intro_es: '…',
-     // OPTIONAL — a rough minutes estimate, rendered by caChunkMetaHtml()
-     // (app.js) as "· about {n} min" on the collapsed card, alongside the
-     // step count. No default and no formula: leave it unset unless you
-     // actually know how long the activity runs (practice-chunks work
-     // order, 2026-09-19 — don't invent a value for an existing activity).
-     minutes:  15,
-     steps: [
-       {
-         // OPTIONAL step head. Without it the head reads "Step 4"; with it,
-         // "Step 4: Tune it back". Plain escaped text, a few words, no
-         // markup and no "Step N" prefix of its own — the renderer adds
-         // that. Worth having on a long ladder a student navigates by
-         // jumping around (a circuit); pointless on a short one they just
-         // walk top to bottom. Rendered by caStepHeadText() in app.js AND
-         // renderTeacherActivityDetail() in teacher.js — two renderers,
-         // patch both (see CLAUDE.md).
-         label:    'Tune it back',
-         label_es: 'Vuelve a afinar',
-         // text renders as TRUSTED HTML (same trust level as module step
-         // content — first-party authored files, not escaped).
-         // ONE LINE (Jonathan, 2026-11-10: "students don't read them
-         // anyway"). Every step text, intro, check text and bassDirections in
-         // this file is ONE sentence, verb first, with what to play and the
-         // finish line together: "Play Line 1 into Line 2 four times without
-         // stopping." It is one rendered line at 1366x657 in English and
-         // Spanish (checks.mjs 1cs caps the length). No <ol>/<ul>, no
-         // "You've got it when:" / "Lo tienes cuando:" label, no fix-it line,
-         // no definition (use the plain word). KEEP THE COUNT: the tap dots
-         // are read from the whole line (caStepHtml passes wholeLine to
-         // wrapGotItWhen; repCountFromGotIt reads a digit or two–five /
-         // dos–cinco before "times / in a row / back to back / veces /
-         // seguidas"), and 1bg holds English and Spanish to the same count.
-         // A step whose drill widget already says what to do AND when it is
-         // done carries no text (ca-23: its pass line is under Start). The
-         // "Name the fret" shuffle steps keep one line, the finish line the
-         // drill does not show: "Get 7 of 10 on your first pass, then try for
-         // 9 of 10." Modules keep the
-         // list and got-it rules (CLAUDE.md). The Learn / Practice labels
-         // (2026-09-23: "Learn — " / "Aprende — ", "Practice — " /
-         // "Practica — ") still name the steps of the newer ladders.
-         text:    'One line: what to play and when it counts as done.',
-         text_es: '…',
-         // Optional — a step can carry video and/or tab together:
-         video:  { id: 'YOUTUBE_ID', start: 45,       // oEmbed-verified at
-                   label: 'Fingerstyle guitar',         // authoring time, NEVER
-                   label_es: 'Guitarra fingerstyle' },  // from memory (see
-                                                         // CLAUDE.md "Videos").
-                                                         // label/label_es are
-                                                         // optional — falls
-                                                         // back to the
-                                                         // generic "Watch"
-                                                         // button text.
-         // Activities carry no figures (Jonathan, 2026-09-23). No "map" /
-         // orientation step of any kind — a step is a Learn step (look,
-         // listen, say) or a Practice step (one thing, one standard). The
-         // tab is the picture. checks.mjs 1d errors on any `figure` key.
-         // The one exception: chord charts drawn by guitar-diagrams.js
-         // (`chordCharts: ['Em', 'Am']`, 2026-12-03; CHORD CHARTS above).
-         tab: {                                      // optional — same spec
-           caption: '…', caption_es: '…',             // shape as module step
-           // either notes: [...] directly, or phrases: [{ label, label_es,
-           // notes: [...] }, …]; each note is { string, fret, note, midi }
-           // (string one of e/B/G/D/A/E). Renders via the existing
-           // buildTab() — Play-tab, BPM control, beat cursor, Listening
-           // Coach button all come for free, no new audio code.
-           // Optional `finger: 1-4` on a note swaps the note-name button
-           // under that column for the fretting finger in a light-purple
-           // circle — the Finger Gym convention (fret on the line, circled
-           // finger below, NO note name; Jonathan 2026-08-26, matching the
-           // Finger Gym teacher deck). Keep `note` anyway — the Coach card
-           // and the button tooltip still use it. Fingering rule: finger =
-           // fret within the hand position, a shift restarts at finger 1,
-           // the Spiders repeat 1-2-3-4 every round. checks.mjs (1c) fails
-           // the push on a finger outside 1-4.
-           notes: [ { string: 'E', fret: 0, note: 'E', midi: 40 } ],
-         },
-         // Optional — a drawn strum pattern instead of a tab (ca-46,
-         // Jonathan 2026-11-03): arrows over the count, the chord name over
-         // each bar, ▶ Play strum sounds it with the tab's cursor. Built by
-         // buildStrum() in app.js for both step renderers; checks.mjs 1d
-         // recomputes every chord's midi from its frets.
-         strum: {
-           caption: '…', caption_es: '…',
-           pattern: 'D.DU.UDU',   // 8 eighth notes (1 + 2 + 3 + 4 +): D down, U up,
-                                  // . the hand moves but misses, - a stop (the hand
-                                  // waits for the next 1); starts on D or U
-           chords: { D5: { frets: [['A', 5], ['D', 7], ['G', 7]], midi: [50, 57, 62] } },
-           bars: ['D5', 'D5'],    // one chord name per bar, each one in `chords`
-           barsPerRow: 4,         // optional: 1, 2 or 4 bars to a row (default 2)
-         },
-         // Optional — the real backing track, looping the exact bars this
-         // step drills, so a student practising eight bars of the verse
-         // hears those eight bars over and over instead of being turned
-         // loose on the whole five-minute record.
-         //
-         // The window is in BARS of the song, counted from bar 1, using the
-         // FELT pulse the course teaches ("the cure" reads 144 BPM and the
-         // room counts 72, one chord per bar). Put it on the step whose tab
-         // it matches and make the two agree: an eight-bar tab wants an
-         // eight-bar window, or the loop comes round while the student is
-         // mid-phrase and they will assume they are the ones who are wrong.
-         //
-         // `track` is a key of SNIPPET_TRACKS in app.js, which holds the
-         // mp3 paths (fast and slow rhythm-down mixes, plus an optional
-         // fast/slow full-mix pair for the Guitar toggle), the tempo
-         // arithmetic, and the one measured number — the track's `anchor`,
-         // its first downbeat — that places every window on every step of
-         // that song. There are no metronome mp3s (deleted 2026-10-01): the
-         // site makes the click itself. The card renders Slowest, Slow
-         // (turtle), Metronome and, where a full mix exists, Guitar toggles
-         // off the same files the Song Journey page uses, and the student
-         // can only ever hear one thing at a time: starting the band stops
-         // the tab player, and starting the tab stops the band.
-         //
-         // Built by buildSnippet() in app.js, called from caStepHtml()
-         // there AND from renderTeacherActivityDetail() in teacher.js —
-         // one builder, so a step field cannot go invisible in the
-         // teacher's preview (CLAUDE.md, two renderers). Validated by
-         // checks.mjs 1ak: unknown track, a non-positive fromBar/bars, or
-         // a window running off the end of the file fails the push.
-         snippet: { track: 'the-cure', fromBar: 5, bars: 8,
-                    label:    'The verse, with the band',
-                    label_es: 'La estrofa, con la banda' },
-       },
-       // …
-     ],
-   }
-
-   ── EXIT CHECKS (kind: 'check') ──
-   A check is an activity with `kind: 'check'`, no `number`, no `steps`, and
-   a `check` object. It is dated/hidden/renamed from the console like any
-   other activity. It never takes a #N slot — the student sees
-   "Exit check · <title>" (i18n `check.prefix`), so don't bake that prefix
-   into `title` any more than you'd bake in "#N - ". Result lands on
-   progress/{uid}.exitChecks[id] = { score, total, picks, at, attempts } and
-   also sets classActivities[id] = true, so the console's existing Done
-   count keeps working. One try unless `retake: true`.
-
-   The body is the quiz — a check has no step ladder, no print button and no
-   "Mark complete" button, because submitting IS the completion. Engine is
-   the ec* functions in app.js; the student card and the teacher console's
-   preview share caCheckBodyHtml() on purpose (see CLAUDE.md — this is one
-   card, not a new step field, so there is nothing to fork). checks.mjs (1y)
-   recomputes every answer key from the fretboard, so a typo in an `answer`
-   fails the push rather than marking a right answer wrong in class.
-
-   {
-     id:    'ca-14',
-     kind:  'check',
-     title: '…', title_es: '…',
-     intro: '…', intro_es: '…',
-     check: {
-       type: 'nextNote',            // 'nextNote' | 'noteName'
-       bpm: 80,                     // nextNote only; playback tempo
-       retake: false,               // optional — unlimited retries, latest kept
-       // nextNote items — the site plays `notes` and shows their frets, the
-       // student picks the note that comes next. Each note is the same
-       // { string, fret, note, midi } shape a step `tab` uses, and midi must
-       // equal OPEN[string] + fret (1y checks it).
-       items: [
-         { label: '…', label_es: '…',
-           notes:  [ { string:'E', fret:0, note:'E', midi:40 }, … ],   // played + shown
-           answer: { string:'E', fret:5, note:'A', midi:45 },           // the next note
-           choices: [ { fret:5, note:'A' }, { fret:4, note:'G#' }, … ] // >=3, distinct
-                                    // frets, exactly one matching `answer`,
-                                    // shuffled at render by mcOrder
-         }
-       ]
-       // noteName items — one fret lights up on the string diagram with its
-       // name hidden, the student names it. Choices are always the seven
-       // naturals A–G in alphabetical order, NOT shuffled (same tap-the-name
-       // row as the shuffle drill), so items carry no `choices`.
-       //   string: 'lowE'  (diagram kind — lowE|A|D|G|B|highE — at check level)
-       //   items: [ { fret: 3, answer: 'G' }, … ]
-     }
-   }
-
-   The schema above is documentation, not a template to copy live.
    ════════════════════════════════════════════════════════════════════ */
 window.CLASS_ACTIVITIES = [
   {
     id:    'ca-1',
-    view:  'focus',   // one step at a time — see VIEW above (added 2026-10-01)
+    view:  'focus',   // one step at a time — see VIEW in the schema doc (added 2026-10-01)
     number: 2,
     title:    'Playing Happy Birthday — The Whole Song',
     title_es: 'Tocando Happy Birthday — La canción completa',
@@ -932,7 +313,7 @@ window.CLASS_ACTIVITIES = [
   },
   {
     id:    'ca-2',
-    view:  'focus',   // one step at a time — see VIEW above (added 2026-10-01)
+    view:  'focus',   // one step at a time — see VIEW in the schema doc (added 2026-10-01)
     number: 3,
     title:    'Finger Gym 1',
     title_es: 'Gimnasio de Dedos 1',
@@ -1022,7 +403,7 @@ window.CLASS_ACTIVITIES = [
   },
   {
     id:    'ca-3',
-    view:  'focus',   // one step at a time — see VIEW above (added 2026-10-01)
+    view:  'focus',   // one step at a time — see VIEW in the schema doc (added 2026-10-01)
     number: 5,
     title:    'Finger Gym 2 — Down the Ladder',
     title_es: 'Gimnasio de Dedos 2 — Bajando la Escalera',
@@ -1119,7 +500,7 @@ window.CLASS_ACTIVITIES = [
   },
   {
     id:    'ca-4',
-    view:  'focus',   // one step at a time — see VIEW above (added 2026-10-01)
+    view:  'focus',   // one step at a time — see VIEW in the schema doc (added 2026-10-01)
     number: 6,
     title:    'Finger Gym 3 — Up the Neck',
     title_es: 'Gimnasio de Dedos 3 — Subiendo el mástil',
@@ -1204,7 +585,7 @@ window.CLASS_ACTIVITIES = [
   },
   {
     id:    'ca-5',
-    view:  'focus',   // one step at a time — see VIEW above (added 2026-10-01)
+    view:  'focus',   // one step at a time — see VIEW in the schema doc (added 2026-10-01)
     number: 7,
     title:    'Finger Gym 4 — Fingers Down',
     title_es: 'Gimnasio de Dedos 4 — Dedos abajo',
@@ -1286,7 +667,7 @@ window.CLASS_ACTIVITIES = [
   },
   {
     id:    'ca-6',
-    view:  'focus',   // one step at a time — see VIEW above (added 2026-10-01)
+    view:  'focus',   // one step at a time — see VIEW in the schema doc (added 2026-10-01)
     number: 8,
     title:    'Finger Gym 5 — The Skip',
     title_es: 'Gimnasio de Dedos 5 — El salto',
@@ -1370,7 +751,7 @@ window.CLASS_ACTIVITIES = [
   },
   {
     id:    'ca-7',
-    view:  'focus',   // one step at a time — see VIEW above (added 2026-10-01)
+    view:  'focus',   // one step at a time — see VIEW in the schema doc (added 2026-10-01)
     number: 9,
     title:    'Finger Gym 6 — The Meet',
     title_es: 'Gimnasio de Dedos 6 — La competencia',
@@ -1455,7 +836,7 @@ window.CLASS_ACTIVITIES = [
   },
   {
     id:    'ca-8',
-    view:  'focus',   // one step at a time — see VIEW above (added 2026-10-01)
+    view:  'focus',   // one step at a time — see VIEW in the schema doc (added 2026-10-01)
     number: 1,
     title:    'Happy Birthday — First Notes',
     title_es: 'Happy Birthday — Primeras notas',
@@ -1527,7 +908,7 @@ window.CLASS_ACTIVITIES = [
     ],
   },
   /* Seven Nation Army riff, the Song Journey's Layer 2 line as a class day.
-     REBUILT 2026-09-27 as a PRACTICE CARD (view:'card' — see CARD above),
+     REBUILT 2026-09-27 as a PRACTICE CARD (view:'card' — see CARD in the schema doc),
      the second one after ca-18: one screen with the riff's tab, driven note
      by note by one Play song button over the band, two checks (four laps on
      Slower, four on Normal) and a Level up. The loop is the band's first 24
@@ -1549,7 +930,7 @@ window.CLASS_ACTIVITIES = [
      ca-25 and ca-31 — change all three together. */
   {
     id:    'ca-10',
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
     number: 10,
     title:    'Seven Nation Army — The Riff',
     title_es: 'Seven Nation Army — El riff',
@@ -1597,7 +978,7 @@ window.CLASS_ACTIVITIES = [
   },
   {
     id:    'ca-11',
-    view:  'focus',   // one step at a time — see VIEW above (added 2026-10-01)
+    view:  'focus',   // one step at a time — see VIEW in the schema doc (added 2026-10-01)
     number: 4,
     title:    'Notes on the Low E String',
     title_es: 'Notas en la cuerda Mi grave',
@@ -1693,7 +1074,7 @@ window.CLASS_ACTIVITIES = [
      IDS) so a student who had only ticked ca-16 still meets the note names. */
   {
     id:    'ca-17',
-    view:  'focus',   // one step at a time — see VIEW above (added 2026-10-01)
+    view:  'focus',   // one step at a time — see VIEW in the schema doc (added 2026-10-01)
     number: 13,
     title:    'Notes on the A String, Then Happy Birthday',
     title_es: 'Notas en la cuerda La, y luego Happy Birthday',
@@ -1904,7 +1285,7 @@ window.CLASS_ACTIVITIES = [
      the player, out of order in time. ca-17 is untouched. */
   {
     id:    'ca-22',
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'A String Notes — Cards and Play-Along',
     title_es: 'Notas de la cuerda La — Cartas y tocar a la par',
     intro:    'Practice the note names on the A string until you know each one without looking.',
@@ -2032,7 +1413,7 @@ window.CLASS_ACTIVITIES = [
   },
   {
     id:    'ca-12',
-    view:  'focus',   // one step at a time — see VIEW above (added 2026-10-01)
+    view:  'focus',   // one step at a time — see VIEW in the schema doc (added 2026-10-01)
     number: 11,
     title:    'Sub Day Circuit',
     title_es: 'Circuito para el día con suplente',
@@ -2138,7 +1519,7 @@ window.CLASS_ACTIVITIES = [
   /* "the cure" intro and verse on the low E string alone — A at fret 5, C at
      fret 8, F at fret 1 — the first "the cure" class day. ca-19 then moves
      the verse onto two strings and ca-18 adds the chorus.
-     REBUILT 2026-10-01 as a PRACTICE CARD (view:'card' — see CARD above),
+     REBUILT 2026-10-01 as a PRACTICE CARD (view:'card' — see CARD in the schema doc),
      the ca-18 model (Jonathan: that format "works much better for
      students"). Was five ladder steps with numbered lists. Same notes and
      the same record bars as the old snippets: intro 1–4, verse 5–12 played
@@ -2149,7 +1530,7 @@ window.CLASS_ACTIVITIES = [
      keyed to the id, so nobody's saved progress moves. */
   {
     id:    'ca-13',
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
     number: 12,
     title:    '"the cure" — Intro and Verse on the Low E',
     title_es: '"the cure" — Intro y estrofa en la cuerda Mi grave',
@@ -2251,7 +1632,7 @@ window.CLASS_ACTIVITIES = [
      shares a day with ca-17 (Notes on the A String). ca-18, the next class
      day, re-teaches this and adds the chorus; the overlap is intended
      (Jonathan, 2026-09-16).
-     REBUILT 2026-10-01 as a PRACTICE CARD (view:'card' — see CARD above),
+     REBUILT 2026-10-01 as a PRACTICE CARD (view:'card' — see CARD in the schema doc),
      the ca-18 model. Was six ladder steps. The card is ca-18's intro and
      verses exactly (the intro is the verse's own A C A C, so nothing new is
      asked); the chorus stays new on ca-18. Its help ladder (the old A·C
@@ -2260,7 +1641,7 @@ window.CLASS_ACTIVITIES = [
      id. */
   {
     id:    'ca-19',
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
     number: 14,
     title:    '"the cure" — The Verse on Two Strings',
     title_es: '"the cure" — La estrofa en dos cuerdas',
@@ -2361,7 +1742,7 @@ window.CLASS_ACTIVITIES = [
      the low E at fret 1 and the open A string, two bars each, one pluck per
      bar in the 6/8 felt-in-2 pulse (Jonathan's Moises chord chart,
      2026-09-23). The bass reads F F A A all the way through the record.
-     REBUILT 2026-10-01 as a PRACTICE CARD (view:'card' — see CARD above),
+     REBUILT 2026-10-01 as a PRACTICE CARD (view:'card' — see CARD in the schema doc),
      the ca-18 model; was four Focus-view steps. The loop is written once
      with a "Lap 1 of 4" badge (bars 1–16 of the steady-tempo grid — the
      120 BPM intro sits before bar 1). The card's own Metronome clicks the
@@ -2371,7 +1752,7 @@ window.CLASS_ACTIVITIES = [
      2026-10-07 with every other help ladder. */
   {
     id:    'ca-20',
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
     title:    '"Luna" — The Bassline',
     title_es: '"Luna" — La línea de bajo',
     intro:    'Play the "Luna" loop with the band: F at fret 1 on the low E string, then the open A string.',
@@ -2423,7 +1804,7 @@ window.CLASS_ACTIVITIES = [
      consecutive class days, not a replacement (Jonathan, 2026-09-16).
      (ca-19, the two-string verse alone, sits between them — 2026-09-16)
      REBUILT 2026-09-25 as four Focus-view steps, then REBUILT AGAIN
-     2026-09-27 as the first PRACTICE CARD (view:'card' — see CARD above):
+     2026-09-27 as the first PRACTICE CARD (view:'card' — see CARD in the schema doc):
      students were doing what was taught directly and stopping there, so the
      slides now teach the rungs and this card is one screen — the song's tab
      driven by one Play song button, three checks and a Level up. Bars are the
@@ -2437,7 +1818,7 @@ window.CLASS_ACTIVITIES = [
      2026-10-07 with every other help ladder. */
   {
     id:    'ca-18',
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
     number: 15,
     title:    '"the cure" — Intro, Verse and Chorus',
     title_es: '"the cure" — Intro, estrofa y coro',
@@ -2588,8 +1969,8 @@ window.CLASS_ACTIVITIES = [
      69–80, three laps like the other two. */
   {
     id:    'ca-24',
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    journey: 'the-cure',   // the button renders under the Level up check — see JOURNEY above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    journey: 'the-cure',   // the button renders under the Level up check — see JOURNEY in the schema doc
     journeyLayer: 2,
     title:    '"the cure" — The Whole Song',
     title_es: '"the cure" — La canción completa',
@@ -3004,8 +2385,8 @@ window.CLASS_ACTIVITIES = [
      a four-note picture of its own (low E and A lines), same flags. */
   {
     id:    'ca-21',
-    view:  'focus',   // one step at a time — see VIEW above
-    metronome: 60,    // opening the card starts the Metro tool at 60 BPM — see METRONOME above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
+    metronome: 60,    // opening the card starts the Metro tool at 60 BPM — see METRONOME in the schema doc
     title:    'Sight-Reading TAB — Low E and A Strings',
     title_es: 'Lectura a primera vista de TAB — Cuerdas Mi grave y La',
     intro:    'Play each line of TAB the first time you see it, one note on each click.',
@@ -3184,7 +2565,7 @@ window.CLASS_ACTIVITIES = [
      / ca-17 / ca-22, which teach the names. */
   {
     id:    'ca-23',
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Low E and A Notes in Time',
     title_es: 'Notas de las cuerdas Mi grave y La a tiempo',
     intro:    'Play each note as its name comes up, then turn off Show answer and pass Level 3.',
@@ -3234,8 +2615,8 @@ window.CLASS_ACTIVITIES = [
      ca-25 and ca-31 — change all three together. */
   {
     id:    'ca-25',
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    journey: 'seven-nation-army',   // the button renders under the Level up check — see JOURNEY above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    journey: 'seven-nation-army',   // the button renders under the Level up check — see JOURNEY in the schema doc
     journeyLayer: 2,
     title:    'Seven Nation Army — The Whole Song',
     title_es: 'Seven Nation Army — La canción completa',
@@ -3507,8 +2888,8 @@ window.CLASS_ACTIVITIES = [
     recordingVersions: {
       neil: { label: 'Neil Young', label_es: 'Neil Young', track: 'all-along-the-watchtower-neil', card: null }
     },
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    journey: 'all-along-the-watchtower',   // the button renders under the Level up check — see JOURNEY above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    journey: 'all-along-the-watchtower',   // the button renders under the Level up check — see JOURNEY in the schema doc
     journeyLayer: 2,
     title:    'All Along the Watchtower — The Whole Song',
     title_es: 'All Along the Watchtower — La canción completa',
@@ -3665,8 +3046,8 @@ window.CLASS_ACTIVITIES = [
      the two sung parts. */
   {
     id:    'ca-27',
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    journey: 'luna',   // the button renders under the Level up check — see JOURNEY above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    journey: 'luna',   // the button renders under the Level up check — see JOURNEY in the schema doc
     journeyLayer: 2,
     songLang: 'es',      // sung in Spanish: the Songs page's Core Luna row is a Spanish song (songsLibLangOf, app/explore.js)
     title:    '"Luna" — The Whole Song',
@@ -3782,8 +3163,8 @@ window.CLASS_ACTIVITIES = [
      files. */
   {
     id:    'ca-28',
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    journey: 'sweet-child-o-mine',   // the button renders under the Level up check — see JOURNEY above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    journey: 'sweet-child-o-mine',   // the button renders under the Level up check — see JOURNEY in the schema doc
     journeyLayer: 2,
     title:    'Sweet Child O\' Mine — The Whole Song',
     title_es: 'Sweet Child O\' Mine — La canción completa',
@@ -4020,8 +3401,8 @@ window.CLASS_ACTIVITIES = [
     recordingVersions: {
       neil: { label: 'Neil Young', label_es: 'Neil Young', track: 'all-along-the-watchtower-neil', card: null }
     },
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    journey: 'all-along-the-watchtower',   // the button renders under the Level up check — see JOURNEY above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    journey: 'all-along-the-watchtower',   // the button renders under the Level up check — see JOURNEY in the schema doc
     journeyLayer: 3,
     title:    'All Along the Watchtower — The Whole Song in Power Chords',
     title_es: 'All Along the Watchtower — Toda con acordes de potencia',
@@ -4030,7 +3411,7 @@ window.CLASS_ACTIVITIES = [
     card: {
       wholeSong: true,  // stops at the end of the song instead of looping
       track: 'all-along-the-watchtower',
-      chordGrid: true,  // chord grid: cursor on the beats only (2026-10-26) — see CARD above
+      chordGrid: true,  // chord grid: cursor on the beats only (2026-10-26) — see CARD in the schema doc
       everyStrum: true, // every strum gets its own chord name (A5 x4, G5 x4, F5 x3, G5 x3), not one per chord (Jonathan, 2026-10-28)
       restWord: false,  // the bar-2 rest is left empty, no "Stop" word (Jonathan, 2026-10-28)
       slowest: true,    // four-way speed control (Slow added 2026-10-09): Slowest / Slower / Slow / Normal — the student picks
@@ -4220,8 +3601,8 @@ window.CLASS_ACTIVITIES = [
      strum per beat, four per chord (two where C and G share a bar). */
   {
     id:    'ca-30',
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    journey: 'the-cure',   // the button renders under the Level up check — see JOURNEY above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    journey: 'the-cure',   // the button renders under the Level up check — see JOURNEY in the schema doc
     journeyLayer: 3,
     title:    '"the cure" — The Whole Song in Power Chords',
     title_es: '"the cure" — Toda con acordes de potencia',
@@ -4230,7 +3611,7 @@ window.CLASS_ACTIVITIES = [
     card: {
       wholeSong: true,  // stops at the end of the song instead of looping
       track: 'the-cure',
-      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD above
+      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD in the schema doc
       slowest: true,    // four-way speed control (Slow added 2026-10-09): Slowest / Slower / Slow / Normal — the student picks
       caption:    'The whole song in power chords',
       caption_es: 'La canción completa con acordes de potencia',
@@ -4552,8 +3933,8 @@ window.CLASS_ACTIVITIES = [
      ca-25 and ca-31 — change all three together. */
   {
     id:    'ca-31',
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    journey: 'seven-nation-army',   // the button renders under the Level up check — see JOURNEY above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    journey: 'seven-nation-army',   // the button renders under the Level up check — see JOURNEY in the schema doc
     journeyLayer: 3,
     title:    'Seven Nation Army — The Whole Song in Power Chords',
     title_es: 'Seven Nation Army — Toda con acordes de potencia',
@@ -4803,8 +4184,8 @@ window.CLASS_ACTIVITIES = [
      this card. */
   {
     id:    'ca-32',
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    journey: 'luna',   // the button renders under the Level up check — see JOURNEY above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    journey: 'luna',   // the button renders under the Level up check — see JOURNEY in the schema doc
     journeyLayer: 3,
     songLang: 'es',      // sung in Spanish: the Songs page's Core Luna row is a Spanish song (songsLibLangOf, app/explore.js)
     title:    '"Luna" — The Whole Song in Power Chords',
@@ -4814,7 +4195,7 @@ window.CLASS_ACTIVITIES = [
     card: {
       wholeSong: true,  // stops at the end of the song instead of looping
       track: 'luna',
-      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD above
+      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD in the schema doc
       slowest: true,    // four-way speed control (Slow added 2026-10-09): Slowest / Slower / Slow / Normal — the student picks
       caption:    'The whole song in power chords',
       caption_es: 'La canción completa con acordes de potencia',
@@ -4934,8 +4315,8 @@ window.CLASS_ACTIVITIES = [
      strumming pattern (card.chordGrid, 2026-10-26). */
   {
     id:    'ca-33',
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    journey: 'sweet-child-o-mine',   // the button renders under the Level up check — see JOURNEY above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    journey: 'sweet-child-o-mine',   // the button renders under the Level up check — see JOURNEY in the schema doc
     journeyLayer: 3,
     title:    'Sweet Child O\' Mine — The Whole Song in Power Chords',
     title_es: 'Sweet Child O\' Mine — Toda con acordes de potencia',
@@ -4944,7 +4325,7 @@ window.CLASS_ACTIVITIES = [
     card: {
       wholeSong: true,  // stops at the end of the song instead of looping
       track: 'sweet-child-o-mine',
-      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD above
+      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD in the schema doc
       slowest: true,    // four-way speed control (Slow added 2026-10-09): Slowest / Slower / Slow / Normal — the student picks
       caption:    'The whole song in power chords',
       caption_es: 'La canción completa con acordes de potencia',
@@ -5185,11 +4566,11 @@ window.CLASS_ACTIVITIES = [
      version. */
   {
     id:    'ca-35',
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY in the schema doc
     songLang: 'es',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
-    added: '2026-10-20',    // the Songs page's "Date added" — see LIBRARY above
-    optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
+    added: '2026-10-20',    // the Songs page's "Date added" — see LIBRARY in the schema doc
+    optional: true,   // Optional until switched to Required on the board — see OPTIONAL in the schema doc
     /* Full chords / Power chords switch (Jonathan, 2026-10-16) — see
        caView in app.js. Module 3's shapes, all in frets 5-9 so the hand
        barely moves: A5 on the low E string, E5 and D5 on the A string. */
@@ -5240,7 +4621,7 @@ window.CLASS_ACTIVITIES = [
          with no Song Journey page. So it loops — after the last chorus it
          goes back to the section the student started from. */
       track: 'las-mananitas',
-      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD above
+      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD in the schema doc
       slowest: true,    // Slowest / Slower / Slow / Normal
       caption:    'The song in order',
       caption_es: 'La canción en orden',
@@ -5863,11 +5244,11 @@ window.CLASS_ACTIVITIES = [
      ca-35; since 2026-10-20 a library song, on the Songs page for everyone. */
   {
     id:    'ca-36',
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY in the schema doc
     songLang: 'es',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
-    added: '2026-10-20',    // the Songs page's "Date added" — see LIBRARY above
-    optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
+    added: '2026-10-20',    // the Songs page's "Date added" — see LIBRARY in the schema doc
+    optional: true,   // Optional until switched to Required on the board — see OPTIONAL in the schema doc
     /* Key of G / Key of F switch — see KEY VERSIONS beside caView in app.js.
        The record is in F; the G track is the same record raised two half
        steps, so the chords below are G, C, D7 and F maps them back. */
@@ -5904,7 +5285,7 @@ window.CLASS_ACTIVITIES = [
     intro_es: 'Toca Madrecita Querida con la banda, de la primera estrofa al último acorde.',
     card: {
       track: 'madrecita-querida',
-      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD above
+      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD in the schema doc
       slowest: true,    // Slowest / Slower / Slow / Normal
       caption:    'The song in order',
       caption_es: 'La canción en orden',
@@ -6093,18 +5474,18 @@ window.CLASS_ACTIVITIES = [
      by ear. */
   {
     id:    'ca-37',
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY in the schema doc
     songLang: 'es',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
-    added: '2026-10-20',    // the Songs page's "Date added" — see LIBRARY above
-    optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
+    added: '2026-10-20',    // the Songs page's "Date added" — see LIBRARY in the schema doc
+    optional: true,   // Optional until switched to Required on the board — see OPTIONAL in the schema doc
     title:    '"Arsenal Efectivo" - Lolo Félix — Play Along',
     title_es: '"Arsenal Efectivo" - Lolo Félix — Toca con la canción',
     intro:    'Play Arsenal Efectivo with the band using B5, E5, A5 and Bb5, all between frets 5 and 9.',
     intro_es: 'Toca Arsenal Efectivo con la banda con B5, E5, A5 y Bb5, todos entre los trastes 5 y 9.',
     card: {
       track: 'arsenal-efectivo',
-      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD above
+      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD in the schema doc
       slowest: true,    // Slowest / Slower / Slow / Normal
       caption:    'The song in order',
       caption_es: 'La canción en orden',
@@ -6297,12 +5678,12 @@ window.CLASS_ACTIVITIES = [
      public domain: never a sheet in sheets/, never lyrics in this file. */
   {
     id:    'ca-39',
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY in the schema doc
     songLang: 'es',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
-    added: '2026-10-20',    // the Songs page's "Date added" — see LIBRARY above
-    optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
-    chordVersions: {    // no chordStart: opens on the class setting, Full chords by default (Jonathan, 2026-12-11: "we should name full chords") — see CHORD VERSIONS above
+    added: '2026-10-20',    // the Songs page's "Date added" — see LIBRARY in the schema doc
+    optional: true,   // Optional until switched to Required on the board — see OPTIONAL in the schema doc
+    chordVersions: {    // no chordStart: opens on the class setting, Full chords by default (Jonathan, 2026-12-11: "we should name full chords") — see CHORD VERSIONS in the schema doc
       power: {
         Em: { frets: [['G', 9], ['D', 9], ['A', 7]], note: 'E5', midi: [64, 59, 52] },
         Am: { frets: [['D', 7], ['A', 7], ['E', 5]], note: 'A5', midi: [57, 52, 45] },
@@ -6317,7 +5698,7 @@ window.CLASS_ACTIVITIES = [
     intro_power_es: 'Toca Ella con la banda: E5, A5 y D5 en el mismo orden de principio a fin.',
     card: {
       track: 'ella',
-      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD above
+      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD in the schema doc
       slowest: true,    // Slowest / Slower / Slow / Normal
       caption:    'The song in order',
       caption_es: 'La canción en orden',
@@ -6461,20 +5842,20 @@ window.CLASS_ACTIVITIES = [
      so the list's button reads the whole title. It started teacher-only, like ca-40, the same day. */
   {
     id:    'ca-58',
-    view:  'card',    // one screen: Play song + chord grid + checks — see CARD above
-    library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY above
+    view:  'card',    // one screen: Play song + chord grid + checks — see CARD in the schema doc
+    library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY in the schema doc
     songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
     coreTile: 'all-along-the-watchtower',   // no row of its own on the Songs list: a link in the Watchtower row's Versions column (songsVersionsHtml)
     tileLink: 'Strum pattern',
     tileLink_es: 'Patrón de rasgueo',
-    added: '2026-11-30',    // the Songs page's "Date added" — see LIBRARY above
+    added: '2026-11-30',    // the Songs page's "Date added" — see LIBRARY in the schema doc
     title:    'Watchtower Strum Pattern',
     title_es: 'Patrón de rasgueo de Watchtower',
     intro:    'Strum the Watchtower power chords with the band: down, down on A5 and F5, then up-down-up on G5.',
     intro_es: 'Rasguea los acordes de Watchtower con la banda: abajo-abajo en A5 y F5, arriba-abajo-arriba en G5.',
     card: {
       track: 'all-along-the-watchtower',   // no wholeSong: a library card loops (caIsSongCard refuses wholeSong)
-      chordGrid: true,  // chord grid: cursor on the beats — see CARD above
+      chordGrid: true,  // chord grid: cursor on the beats — see CARD in the schema doc
       everyStrum: true, // every strum gets its own chord name, like ca-29
       restWord: false,  // the gap before G5 is left empty, no "Stop" word, like ca-29
       slowest: true,    // Slowest / Slower / Slow / Normal — the student picks
@@ -6650,7 +6031,7 @@ window.CLASS_ACTIVITIES = [
      rhythm: one strum per chord, on the beat it lands (A5 . G5 . | F5 . G5 .),
      the rhythm ca-29 had before the method book's rhythm replaced it on
      2026-10-15. ca-29 now plays the record's rhythm (2026-10-26).
-     TEACHER-ONLY (see TEACHER ONLY above): no `journey` / `journeyLayer`
+     TEACHER-ONLY (see TEACHER ONLY in the schema doc): no `journey` / `journeyLayer`
      on purpose — it is not its layer's play-along, so no song link picks it
      and the Journey page draws no tab for it (checks.mjs 1bn). */
   {
@@ -6675,8 +6056,8 @@ window.CLASS_ACTIVITIES = [
         card: null
       }
     },
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    teacherOnly: true,   // console's "Teacher view songs" tab only, until moved to Class activities — see TEACHER ONLY above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    teacherOnly: true,   // console's "Teacher view songs" tab only, until moved to Class activities — see TEACHER ONLY in the schema doc
     title:    'All Along the Watchtower in Power Chords — 1 Strum per Chord',
     title_es: 'All Along the Watchtower con acordes de potencia — 1 rasgueo por acorde',
     intro:    'Play the Watchtower power chords with the band for the whole song, one strum on each chord.',
@@ -6684,7 +6065,7 @@ window.CLASS_ACTIVITIES = [
     card: {
       wholeSong: true,  // stops at the end of the song instead of looping
       track: 'all-along-the-watchtower',
-      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD above
+      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD in the schema doc
       slowest: true,    // Slowest / Slower / Slow / Normal — the student picks
       caption:    'The whole song in power chords · 2 beats per chord',
       caption_es: 'La canción completa con acordes de potencia · 2 tiempos por acorde',
@@ -6817,7 +6198,7 @@ window.CLASS_ACTIVITIES = [
      e fret 1 (F) on the "+" after 2, ringing through the rest of the lap.
      Read off the guitar stem: both hits land within 0.05 beat of those
      spots in every lap of verses 1 and 2. A rest fills beat 1 so the
-     highlight lands on time (the `rest` note, see CARD above). Verse 3 on
+     highlight lands on time (the `rest` note, see CARD in the schema doc). Verse 3 on
      the record has no guitar; the card plays the verse part there too
      (Jonathan's call). The pre-choruses (bars 21-28, 57-64, 101-108) play
      the same two notes plucked long (Jonathan, 2026-11-24): C on beat 1, F
@@ -6830,18 +6211,18 @@ window.CLASS_ACTIVITIES = [
      on the "+" after beat 2, between F5 and Gb5 (Jonathan, 2026-11-24). */
   {
     id:    'ca-41',
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    library: false,   // starts as a class activity; the console can move it to the Songs page — see LIBRARY above
-    alsoOnSongs: true,   // also a row on the Songs page's More Play Along songs, and still a class activity — see ALSO ON SONGS above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    library: false,   // starts as a class activity; the console can move it to the Songs page — see LIBRARY in the schema doc
+    alsoOnSongs: true,   // also a row on the Songs page's More Play Along songs, and still a class activity — see ALSO ON SONGS in the schema doc
     songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
-    added: '2026-10-25',    // the Songs page's "Date added" — see LIBRARY above
+    added: '2026-10-25',    // the Songs page's "Date added" — see LIBRARY in the schema doc
     title:    '"Smells Like Teen Spirit" - Nirvana — Play Along',
     title_es: '"Smells Like Teen Spirit" - Nirvana — Toca con la canción',
     intro:    'Play Smells Like Teen Spirit with the band: F5, Bb5, Ab5 and Db5, and single notes in the verses.',
     intro_es: 'Toca Smells Like Teen Spirit con la banda: F5, Bb5, Ab5 y Db5, y notas sueltas en las estrofas.',
     card: {
       track: 'smells-like-teen-spirit',
-      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD above
+      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD in the schema doc
       slowest: true,    // Slowest / Slower / Slow / Normal
       counts: true,     // Counts switch: for the tab sections (verses, pre-choruses, interludes) — the chord-grid sections always show their count row
       caption:    'The song in order',
@@ -7063,18 +6444,18 @@ window.CLASS_ACTIVITIES = [
      page like Ella (library). */
   {
     id:    'ca-42',
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY in the schema doc
     songLang: 'es',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
-    added: '2026-10-26',    // the Songs page's "Date added" — see LIBRARY above
-    optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
+    added: '2026-10-26',    // the Songs page's "Date added" — see LIBRARY in the schema doc
+    optional: true,   // Optional until switched to Required on the board — see OPTIONAL in the schema doc
     title:    '"Vuelve a la Vida" - Efecto Elegante — Play Along',
     title_es: '"Vuelve a la Vida" - Efecto Elegante — Toca con la canción',
     intro:    'Play Vuelve a la Vida with the band using five power chords: Bb5, G5, Eb5, C5 and F5.',
     intro_es: 'Toca Vuelve a la Vida con la banda con cinco acordes de potencia: Bb5, G5, Eb5, C5 y F5.',
     card: {
       track: 'vuelve-a-la-vida',
-      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD above
+      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD in the schema doc
       slowest: true,    // Slowest / Slower / Slow / Normal
       caption:    'The song in order',
       caption_es: 'La canción en orden',
@@ -7208,7 +6589,7 @@ window.CLASS_ACTIVITIES = [
      only, so the 5th always has a string above it. */
   {
     id:    'ca-43',
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Power Chords on the Low E and A Strings in Time',
     title_es: 'Acordes de potencia en las cuerdas Mi grave y La a tiempo',
     intro:    'Play each power chord as its name comes up, then turn off Show answer and pass Level 3.',
@@ -7269,7 +6650,7 @@ window.CLASS_ACTIVITIES = [
      are 3..6 whatever the student's route reads. */
   {
     id:    'ca-46',
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Strum Pattern — Down, Down-Up, Up-Down-Up',
     title_es: 'Patrón de rasgueo — abajo, abajo-arriba, arriba-abajo-arriba',
     intro:    'Learn one strum pattern, then play it through the chords of "Sweet Child O\' Mine" with a video.',
@@ -7420,7 +6801,7 @@ window.CLASS_ACTIVITIES = [
      D5 C5 G5 chords in 10, which is what "8 of 10" needs. */
   {
     id:    'ca-48',
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Call the Chord',
     title_es: 'Di el acorde',
     steps: [
@@ -7468,7 +6849,7 @@ window.CLASS_ACTIVITIES = [
      same day). Step count and order are unchanged: ticks are keyed by index. */
   {
     id:    'ca-49',
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Name the Power Chord',
     title_es: 'Nombra el acorde de potencia',
     steps: [
@@ -7505,7 +6886,7 @@ window.CLASS_ACTIVITIES = [
      drills of ca-48 and ca-50. */
   {
     id:    'ca-50',
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Call the Chord: "the cure"',
     title_es: 'Di el acorde: "the cure"',
     steps: [
@@ -7566,12 +6947,12 @@ window.CLASS_ACTIVITIES = [
      the low E, B5 and C#5 on the A string). Opens on Power chords. */
   {
     id:    'ca-51',
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY in the schema doc
     songLang: 'es',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
-    added: '2026-11-09',    // the Songs page's "Date added" — see LIBRARY above
-    optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
-    chordStart: 'power',   // opens on Power chords until the student picks — see CHORD VERSIONS above
+    added: '2026-11-09',    // the Songs page's "Date added" — see LIBRARY in the schema doc
+    optional: true,   // Optional until switched to Required on the board — see OPTIONAL in the schema doc
+    chordStart: 'power',   // opens on Power chords until the student picks — see CHORD VERSIONS in the schema doc
     chordVersions: {
       power: {
         'C#m': { frets: [['G', 6], ['D', 6], ['A', 4]], note: 'C#5', midi: [61, 56, 49] },
@@ -7588,7 +6969,7 @@ window.CLASS_ACTIVITIES = [
     intro_power_es: 'Toca Perdón Mamá con la banda: C#5, B5, F#5 y A5 en la misma vuelta de ocho compases de principio a fin.',
     card: {
       track: 'perdon-mama',
-      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD above
+      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD in the schema doc
       slowest: true,    // Slowest / Slower / Slow / Normal
       caption:    'The song in order',
       caption_es: 'La canción en orden',
@@ -7768,7 +7149,7 @@ window.CLASS_ACTIVITIES = [
      No `journey`: a strum drill, like ca-46. */
   {
     id:    'ca-53',
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Strum Pattern — The Chorus',
     title_es: 'Patrón de rasgueo — El coro',
     intro:    'Learn the chorus strum pattern of "Sweet Child O\' Mine", then play it through the chorus chords.',
@@ -7839,7 +7220,7 @@ window.CLASS_ACTIVITIES = [
      until Jonathan puts it on the console board. */
   {
     id:    'ca-55',
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Echo — Power Chord Strums',
     title_es: 'Eco — Rasgueos con acordes de potencia',
     intro:    'Hear a short power-chord strum, then play it back in time.',
@@ -7889,7 +7270,7 @@ window.CLASS_ACTIVITIES = [
      speed, the assessment's target): plain checks, no Level up; no Song Journey button. */
   {
     id:    'ca-54',
-    view:  'card',    // one screen: Play song + sheet + checks — see CARD above
+    view:  'card',    // one screen: Play song + sheet + checks — see CARD in the schema doc
     title:    '"Sweet Child" — Speed Up and Memorize It',   // Jonathan, 2026-12-01 (was "Sweet Child O' Mine — Speed Ladder")
     title_es: '"Sweet Child" — Acelera y memorízala',
     intro:    'Climb to record speed on the verse and chorus as the chord names fade.',
@@ -7937,7 +7318,7 @@ window.CLASS_ACTIVITIES = [
      dates it on the console board. */
   {
     id:    'ca-57',
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Spot the Mistake',
     title_es: 'Encuentra el error',
     steps: [
@@ -7972,12 +7353,12 @@ window.CLASS_ACTIVITIES = [
      Full chords: frets 1-3; power chords: frets 1-5. */
   {
     id:    'ca-59',
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY in the schema doc
     songLang: 'es',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
-    added: '2026-12-01',    // the Songs page's "Date added" — see LIBRARY above
-    optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
-    chordStart: 'power',   // opens on Power chords until the student picks — see CHORD VERSIONS above
+    added: '2026-12-01',    // the Songs page's "Date added" — see LIBRARY in the schema doc
+    optional: true,   // Optional until switched to Required on the board — see OPTIONAL in the schema doc
+    chordStart: 'power',   // opens on Power chords until the student picks — see CHORD VERSIONS in the schema doc
     chordVersions: {
       power: {
         'C': { frets: [['G', 5], ['D', 5], ['A', 3]], note: 'C5', midi: [60, 55, 48] },
@@ -7993,7 +7374,7 @@ window.CLASS_ACTIVITIES = [
     intro_power_es: 'Toca La Bamba con la banda: C5, F5, G5 y F5, dos tiempos cada uno, la misma vuelta de principio a fin.',
     card: {
       track: 'la-bamba',
-      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD above
+      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD in the schema doc
       slowest: true,    // one file: the four stops 0.65 / 0.85 / 0.9 / 1 (ONE-FILE SPEEDS, app/cards.js)
       caption:    'The song in order',
       caption_es: 'La canción en orden',
@@ -8214,12 +7595,12 @@ window.CLASS_ACTIVITIES = [
      setting, CHORD VERSIONS above); the Power switch stays. Full chords: frets 0-3; power chords: frets 5-10. */
   {
     id:    'ca-60',
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY in the schema doc
     songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
-    added: '2026-12-01',    // the Songs page's "Date added" — see LIBRARY above
-    optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
-    chordVersions: {    // no chordStart: opens on the class setting, Full chords by default, the names on the lyric sheet — see CHORD VERSIONS above
+    added: '2026-12-01',    // the Songs page's "Date added" — see LIBRARY in the schema doc
+    optional: true,   // Optional until switched to Required on the board — see OPTIONAL in the schema doc
+    chordVersions: {    // no chordStart: opens on the class setting, Full chords by default, the names on the lyric sheet — see CHORD VERSIONS in the schema doc
       power: {
         'Am': { frets: [['D', 7], ['A', 7], ['E', 5]], note: 'A5', midi: [57, 52, 45] },
         'C': { frets: [['D', 10], ['A', 10], ['E', 8]], note: 'C5', midi: [60, 55, 48] },
@@ -8237,7 +7618,7 @@ window.CLASS_ACTIVITIES = [
     intro_power_es: 'Toca House of the Rising Sun con la banda desde la hoja de letra: A5, C5, D5, F5 y E5.',
     card: {
       track: 'house-of-the-rising-sun',
-      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD above
+      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD in the schema doc
       slowest: true,    // Slowest / Slower / Slow / Normal
       caption:    'The song in order',
       caption_es: 'La canción en orden',
@@ -8569,12 +7950,12 @@ window.CLASS_ACTIVITIES = [
      singing, so the sections are laps of the chord chart. Full chords: frets 2-3; power chords: frets 3-7. */
   {
     id:    'ca-61',
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY in the schema doc
     songLang: 'es',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
-    added: '2026-12-01',    // the Songs page's "Date added" — see LIBRARY above
-    optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
-    chordStart: 'power',   // opens on Power chords until the student picks — see CHORD VERSIONS above
+    added: '2026-12-01',    // the Songs page's "Date added" — see LIBRARY in the schema doc
+    optional: true,   // Optional until switched to Required on the board — see OPTIONAL in the schema doc
+    chordStart: 'power',   // opens on Power chords until the student picks — see CHORD VERSIONS in the schema doc
     chordVersions: {
       power: {
         'G': { frets: [['D', 5], ['A', 5], ['E', 3]], note: 'G5', midi: [55, 50, 43] },
@@ -8590,7 +7971,7 @@ window.CLASS_ACTIVITIES = [
     intro_power_es: 'Toca De Colores con la banda: D5, A5 y G5, tres tiempos por compás, de principio a fin.',
     card: {
       track: 'de-colores',
-      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD above
+      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD in the schema doc
       slowest: true,    // Slowest / Slower / Slow / Normal
       caption:    'The song in order',
       caption_es: 'La canción en orden',
@@ -8733,12 +8114,12 @@ window.CLASS_ACTIVITIES = [
      is not public domain: never a sheet in the public sheets/ folder, never lyrics in this file. */
   {
     id:    'ca-62',
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY above. A Core song: Jonathan's exception (2026-12-02), checks.mjs 1bq CORE_LIBRARY_OK
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY in the schema doc. A Core song: Jonathan's exception (2026-12-02), checks.mjs 1bq CORE_LIBRARY_OK
     songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
-    added: '2026-12-02',    // the Songs page's "Date added" — see LIBRARY above
-    optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
-    chordVersions: {   // no chordStart: opens on the class setting, Full chords by default (Jonathan, 2026-12-07) — see CHORD VERSIONS above
+    added: '2026-12-02',    // the Songs page's "Date added" — see LIBRARY in the schema doc
+    optional: true,   // Optional until switched to Required on the board — see OPTIONAL in the schema doc
+    chordVersions: {   // no chordStart: opens on the class setting, Full chords by default (Jonathan, 2026-12-07) — see CHORD VERSIONS in the schema doc
       power: {
         'C': { frets: [['G', 5], ['D', 5], ['A', 3]], note: 'C5', midi: [60, 55, 48] },
         'G': { frets: [['D', 5], ['A', 5], ['E', 3]], note: 'G5', midi: [55, 50, 43] },
@@ -8754,7 +8135,7 @@ window.CLASS_ACTIVITIES = [
     intro_power_es: 'Toca Let It Be con la banda: C5, G5, A5 y F5, casi siempre dos tiempos por acorde, de principio a fin.',
     card: {
       track: 'let-it-be',
-      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD above
+      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD in the schema doc
       slowest: true,    // Slowest / Slower / Slow / Normal
       caption:    'The song in order',
       caption_es: 'La canción en orden',
@@ -9022,7 +8403,7 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-63',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Open Chords — Em and Am',
     title_es: 'Acordes abiertos — Em y Am',
     intro:    'Your power chords used two or three strings; today you fret Em and Am, open chords on up to six.',
@@ -9081,7 +8462,7 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-64',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Chord Switching — Em to Am',
     title_es: 'Cambios de acordes — De Em a Am',
     intro:    'You can fret Em and Am one at a time; now change between them, fingers 2 and 3 moving as one shape.',
@@ -9172,7 +8553,7 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-65',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Em and Am — Strums Borrowed from "Sweet Child"',
     title_es: 'Em y Am — Rasgueos tomados de "Sweet Child"',
     intro:    'Play the "Sweet Child" verse and chorus strums again, now on the open chords Em and Am.',
@@ -9261,7 +8642,7 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-66',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Open Chords — G, C and D',
     title_es: 'Acordes abiertos — G, C y D',
     intro:    'You can fret Em and Am; now add G, C and D, which with Em are the chords of "Stand By Me".',
@@ -9324,7 +8705,7 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-67',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Chord Switching — G, Em, C and D, One Change at a Time',
     title_es: 'Cambios de acordes — G, Em, C y D, un cambio a la vez',
     intro:    'You know the shapes of G, Em, C and D; now practice each change of "Stand By Me" on its own.',
@@ -9419,7 +8800,7 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-68',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Chord Switching in Time — The "Stand By Me" Chords',
     title_es: 'Cambios de acordes a tiempo — Los acordes de "Stand By Me"',
     intro:    'You practiced each change on its own; now play the whole "Stand By Me" loop in time.',
@@ -9505,7 +8886,7 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-69',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Strumming G, Em, C and D — Down, Down-Up, Up-Down-Up',
     title_es: 'Rasgueo en G, Em, C y D — abajo, abajo-arriba, arriba-abajo-arriba',
     intro:    'Play the "Sweet Child" verse strum you know, now through the chords of "Stand By Me".',
@@ -9604,7 +8985,7 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-70',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Strum Pattern — Down, Down-Up, Down, Down-Up',
     title_es: 'Patrón de rasgueo — abajo, abajo-arriba, abajo, abajo-arriba',
     intro:    'Add a new strum pattern to the ones you know, then play it on Em, Am, G, C and D.',
@@ -9699,7 +9080,7 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-71',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Strum Pattern — Down, Down, Down-Up-Down-Up',
     title_es: 'Patrón de rasgueo — abajo, abajo, abajo-arriba-abajo-arriba',
     intro:    'Add a new strum pattern to the ones you know, then play it on Em, Am, G, C and D.',
@@ -9794,7 +9175,7 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-72',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Open Chords — A, E and D7',
     title_es: 'Acordes abiertos — A, E y D7',
     intro:    'You can fret G, C and D; now add A and E, for "Highway to Hell", and D7, for "Cielito Lindo".',
@@ -9861,7 +9242,7 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-73',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Chord Switching in Time — The "Bad Moon Rising" Chords',
     title_es: 'Cambios de acordes a tiempo — Los acordes de "Bad Moon Rising"',
     intro:    'Change between D and A in time, then add G and play the chords of "Bad Moon Rising".',
@@ -9965,7 +9346,7 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-74',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Chord Switching in Time — The "Highway to Hell" Chords',
     title_es: 'Cambios de acordes a tiempo — Los acordes de "Highway to Hell"',
     intro:    'Change from A to E and from A to D, then play A, D, G and E in time.',
@@ -10069,7 +9450,7 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-75',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Chord Switching in Three — The "Cielito Lindo" Chords',
     title_es: 'Cambios de acordes en tres tiempos — Los acordes de "Cielito Lindo"',
     intro:    'Change between G, D7 and C, three strums a bar, then play the start of the "Cielito Lindo" chorus.',
@@ -10225,13 +9606,13 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-76',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    library: false,   // starts as a class activity; the console can move it to the Songs page — see LIBRARY above
-    alsoOnSongs: true,   // also a row on the Songs page's More Play Along songs, and still a class activity — see ALSO ON SONGS above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    library: false,   // starts as a class activity; the console can move it to the Songs page — see LIBRARY in the schema doc
+    alsoOnSongs: true,   // also a row on the Songs page's More Play Along songs, and still a class activity — see ALSO ON SONGS in the schema doc
     songLang: 'es',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
-    added: '2026-12-03',    // the Songs page's "Date added" — see LIBRARY above
-    optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
-    chordVersions: {   // no chordStart: opens on the class setting, Full chords by default (the open chords) until the student picks — see CHORD VERSIONS above
+    added: '2026-12-03',    // the Songs page's "Date added" — see LIBRARY in the schema doc
+    optional: true,   // Optional until switched to Required on the board — see OPTIONAL in the schema doc
+    chordVersions: {   // no chordStart: opens on the class setting, Full chords by default (the open chords) until the student picks — see CHORD VERSIONS in the schema doc
       power: {
         G:  { frets: [['D', 5], ['A', 5], ['E', 3]], note: 'G5', midi: [55, 50, 43] },
         C:  { frets: [['G', 5], ['D', 5], ['A', 3]], note: 'C5', midi: [60, 55, 48] },
@@ -10246,7 +9627,7 @@ window.CLASS_ACTIVITIES = [
     intro_power_es: 'Toca Cielito Lindo con la banda: G5, C5 y D5, tres tiempos por compás, de principio a fin.',
     card: {
       track: 'cielito-lindo',
-      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD above
+      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD in the schema doc
       slowest: true,    // Slowest / Slower / Slow / Normal
       caption:    'The song in order',
       caption_es: 'La canción en orden',
@@ -10391,13 +9772,13 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-77',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    library: false,   // starts as a class activity; the console can move it to the Songs page — see LIBRARY above
-    alsoOnSongs: true,   // also a row on the Songs page's More Play Along songs, and still a class activity — see ALSO ON SONGS above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    library: false,   // starts as a class activity; the console can move it to the Songs page — see LIBRARY in the schema doc
+    alsoOnSongs: true,   // also a row on the Songs page's More Play Along songs, and still a class activity — see ALSO ON SONGS in the schema doc
     songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
-    added: '2026-12-03',    // the Songs page's "Date added" — see LIBRARY above
-    optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
-    chordVersions: {    // no chordStart: opens on the class setting, Full chords by default (Unit 4 teaches open chords; his file starts on power) — see CHORD VERSIONS above
+    added: '2026-12-03',    // the Songs page's "Date added" — see LIBRARY in the schema doc
+    optional: true,   // Optional until switched to Required on the board — see OPTIONAL in the schema doc
+    chordVersions: {    // no chordStart: opens on the class setting, Full chords by default (Unit 4 teaches open chords; his file starts on power) — see CHORD VERSIONS in the schema doc
       power: {
         'G': { frets: [['D', 5], ['A', 5], ['E', 3]], note: 'G5', midi: [55, 50, 43] },
         'Em': { frets: [['G', 9], ['D', 9], ['A', 7]], note: 'E5', midi: [64, 59, 52] },
@@ -10413,7 +9794,7 @@ window.CLASS_ACTIVITIES = [
     intro_power_es: 'Toca Stand By Me con la banda: G5, E5, C5 y D5 en la misma vuelta de ocho compases de principio a fin.',
     card: {
       track: 'stand-by-me',
-      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD above
+      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD in the schema doc
       slowest: true,    // one file: the four stops 0.65 / 0.85 / 0.9 / 1 (ONE-FILE SPEEDS, app/cards.js)
       caption:    'The song in order',
       caption_es: 'La canción en orden',
@@ -10570,13 +9951,13 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-78',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    library: false,   // starts as a class activity; the console can move it to the Songs page — see LIBRARY above
-    alsoOnSongs: true,   // also a row on the Songs page's More Play Along songs, and still a class activity — see ALSO ON SONGS above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    library: false,   // starts as a class activity; the console can move it to the Songs page — see LIBRARY in the schema doc
+    alsoOnSongs: true,   // also a row on the Songs page's More Play Along songs, and still a class activity — see ALSO ON SONGS in the schema doc
     songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
-    added: '2026-12-03',    // the Songs page's "Date added" — see LIBRARY above
-    optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
-    chordVersions: {    // no chordStart: opens on the class setting, Full chords by default (Unit 4 teaches open chords) — see CHORD VERSIONS above
+    added: '2026-12-03',    // the Songs page's "Date added" — see LIBRARY in the schema doc
+    optional: true,   // Optional until switched to Required on the board — see OPTIONAL in the schema doc
+    chordVersions: {    // no chordStart: opens on the class setting, Full chords by default (Unit 4 teaches open chords) — see CHORD VERSIONS in the schema doc
       power: {
         'D': { frets: [['G', 7], ['D', 7], ['A', 5]], note: 'D5', midi: [62, 57, 50] },
         'A': { frets: [['D', 7], ['A', 7], ['E', 5]], note: 'A5', midi: [57, 52, 45] },
@@ -10591,7 +9972,7 @@ window.CLASS_ACTIVITIES = [
     intro_power_es: 'Toca Bad Moon Rising con la banda: D5, A5 y G5; en la estrofa, A5 y G5 comparten un compás.',
     card: {
       track: 'bad-moon-rising',
-      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD above
+      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD in the schema doc
       slowest: true,    // one file: the four stops 0.65 / 0.85 / 0.9 / 1 (ONE-FILE SPEEDS, app/cards.js)
       caption:    'The song in order',
       caption_es: 'La canción en orden',
@@ -10793,13 +10174,13 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-79',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    library: false,   // starts as a class activity; the console can move it to the Songs page — see LIBRARY above
-    alsoOnSongs: true,   // also a row on the Songs page's More Play Along songs, and still a class activity — see ALSO ON SONGS above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    library: false,   // starts as a class activity; the console can move it to the Songs page — see LIBRARY in the schema doc
+    alsoOnSongs: true,   // also a row on the Songs page's More Play Along songs, and still a class activity — see ALSO ON SONGS in the schema doc
     songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
-    added: '2026-12-03',    // the Songs page's "Date added" — see LIBRARY above
-    optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
-    chordVersions: {    // no chordStart: opens on the class setting, Full chords by default (Unit 4 teaches open chords) — see CHORD VERSIONS above
+    added: '2026-12-03',    // the Songs page's "Date added" — see LIBRARY in the schema doc
+    optional: true,   // Optional until switched to Required on the board — see OPTIONAL in the schema doc
+    chordVersions: {    // no chordStart: opens on the class setting, Full chords by default (Unit 4 teaches open chords) — see CHORD VERSIONS in the schema doc
       power: {
         'A': { frets: [['D', 7], ['A', 7], ['E', 5]], note: 'A5', midi: [57, 52, 45] },
         'D': { frets: [['G', 7], ['D', 7], ['A', 5]], note: 'D5', midi: [62, 57, 50] },
@@ -10815,7 +10196,7 @@ window.CLASS_ACTIVITIES = [
     intro_power_es: 'Toca Highway to Hell con la banda: el riff de A5, D5 y G5, luego E5, luego A5, D5 y G5 en cada coro.',
     card: {
       track: 'highway-to-hell',
-      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD above
+      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD in the schema doc
       slowest: true,    // the Slowest stop: the slow file (99) at SLOWEST_RATE; since 2026-12-07 two files and a Guitar switch (app/snippets.js)
       caption:    'The song in order',
       caption_es: 'La canción en orden',
@@ -11120,7 +10501,7 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-80',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Chord Switching Speed — G and Em',
     title_es: 'Velocidad en los cambios de acordes — G y Em',
     intro:    'You know G and Em; now switch between them faster, from 15 to 30 clean changes a minute.',
@@ -11210,7 +10591,7 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-81',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Chord Switching Speed — C and D',
     title_es: 'Velocidad en los cambios de acordes — C y D',
     intro:    'You know C and D; now switch between them faster, from 15 to 30 clean changes a minute.',
@@ -11300,7 +10681,7 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-82',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Chord Switching Speed — G and D',
     title_es: 'Velocidad en los cambios de acordes — G y D',
     intro:    'You know G and D; now switch between them faster, from 15 to 30 clean changes a minute.',
@@ -11390,7 +10771,7 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-83',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Chord Switching Speed — D and A',
     title_es: 'Velocidad en los cambios de acordes — D y A',
     intro:    'You know D and A; now switch between them faster, from 15 to 30 clean changes a minute.',
@@ -11480,7 +10861,7 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-84',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Chord Switching Speed — G and C',
     title_es: 'Velocidad en los cambios de acordes — G y C',
     intro:    'You know G and C; now switch between them faster, from 15 to 30 clean changes a minute.',
@@ -11581,7 +10962,7 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-85',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Finger Gym 7 — The Arch',
     title_es: 'Gimnasio de Dedos 7 — El Arco',
     intro:    'Open chords need the strings next to your fingers to ring: press with your fingertips, knuckles bent.',
@@ -11684,7 +11065,7 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-86',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Finger Gym 8 — Hover and Land',
     title_es: 'Gimnasio de Dedos 8 — Flotar y aterrizar',
     intro:    'Put every finger of a chord down at the same time, instead of one finger at a time.',
@@ -11742,7 +11123,7 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-87',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Finger Gym 9 — Guide Fingers',
     title_es: 'Gimnasio de Dedos 9 — Dedos guía',
     intro:    'When a finger is in the same place in both chords, leave it down and let it guide the change.',
@@ -11807,13 +11188,13 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-88',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    library: false,   // starts as a class activity; the console can move it to the Songs page — see LIBRARY above
-    alsoOnSongs: true,   // also a row on the Songs page's More Play Along songs, and still a class activity — see ALSO ON SONGS above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    library: false,   // starts as a class activity; the console can move it to the Songs page — see LIBRARY in the schema doc
+    alsoOnSongs: true,   // also a row on the Songs page's More Play Along songs, and still a class activity — see ALSO ON SONGS in the schema doc
     songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
-    added: '2026-12-08',    // the Songs page's "Date added" — see LIBRARY above
-    optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
-    chordVersions: {    // no chordStart: opens on the class setting, Full chords by default (Unit 4 teaches open chords) — see CHORD VERSIONS above
+    added: '2026-12-08',    // the Songs page's "Date added" — see LIBRARY in the schema doc
+    optional: true,   // Optional until switched to Required on the board — see OPTIONAL in the schema doc
+    chordVersions: {    // no chordStart: opens on the class setting, Full chords by default (Unit 4 teaches open chords) — see CHORD VERSIONS in the schema doc
       power: {
         'Em': { frets: [['G', 9], ['D', 9], ['A', 7]], note: 'E5', midi: [64, 59, 52] },
         'Am': { frets: [['D', 7], ['A', 7], ['E', 5]], note: 'A5', midi: [57, 52, 45] },
@@ -11832,7 +11213,7 @@ window.CLASS_ACTIVITIES = [
     intro_power_es: 'Toca I Was Made For Lovin\' You con la banda: sobre todo E5, A5 y D5, con G5, B5, A5 y C5.',
     card: {
       track: 'i-was-made-for-lovin-you',
-      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD above
+      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD in the schema doc
       slowest: true,    // one file: the four stops 0.65 / 0.85 / 0.9 / 1 (ONE-FILE SPEEDS, app/cards.js)
       caption:    'The song in order',
       caption_es: 'La canción en orden',
@@ -12035,13 +11416,13 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-89',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    library: false,   // starts as a class activity; the console can move it to the Songs page — see LIBRARY above
-    alsoOnSongs: true,   // also a row on the Songs page's More Play Along songs, and still a class activity — see ALSO ON SONGS above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    library: false,   // starts as a class activity; the console can move it to the Songs page — see LIBRARY in the schema doc
+    alsoOnSongs: true,   // also a row on the Songs page's More Play Along songs, and still a class activity — see ALSO ON SONGS in the schema doc
     songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
-    added: '2026-12-10',    // the Songs page's "Date added" — see LIBRARY above
-    optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
-    chordVersions: {    // no chordStart: opens on the class setting, Full chords by default (Unit 4 teaches open chords) — see CHORD VERSIONS above
+    added: '2026-12-10',    // the Songs page's "Date added" — see LIBRARY in the schema doc
+    optional: true,   // Optional until switched to Required on the board — see OPTIONAL in the schema doc
+    chordVersions: {    // no chordStart: opens on the class setting, Full chords by default (Unit 4 teaches open chords) — see CHORD VERSIONS in the schema doc
       power: {
         'Em': { frets: [['G', 9], ['D', 9], ['A', 7]], note: 'E5', midi: [64, 59, 52] },
         'G': { frets: [['D', 5], ['A', 5], ['E', 3]], note: 'G5', midi: [55, 50, 43] },
@@ -12057,7 +11438,7 @@ window.CLASS_ACTIVITIES = [
     intro_power_es: 'Toca Ain\'t No Sunshine con la banda: sobre todo A5, con cambios rápidos a E5 y G5, y un compás de D5.',
     card: {
       track: 'aint-no-sunshine',
-      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD above
+      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD in the schema doc
       slowest: true,    // one file: the four stops 0.65 / 0.85 / 0.9 / 1 (ONE-FILE SPEEDS, app/cards.js)
       caption:    'The song in order',
       caption_es: 'La canción en orden',
@@ -12209,13 +11590,13 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-90',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'card',    // one screen: Play song + tab + checks — see CARD above
-    library: false,   // starts as a class activity; the console can move it to the Songs page — see LIBRARY above
-    alsoOnSongs: true,   // also a row on the Songs page's More Play Along songs, and still a class activity — see ALSO ON SONGS above
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    library: false,   // starts as a class activity; the console can move it to the Songs page — see LIBRARY in the schema doc
+    alsoOnSongs: true,   // also a row on the Songs page's More Play Along songs, and still a class activity — see ALSO ON SONGS in the schema doc
     songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
-    added: '2026-12-12',    // the Songs page's "Date added" — see LIBRARY above
-    optional: true,   // Optional until switched to Required on the board — see OPTIONAL above
-    chordVersions: {    // no chordStart: opens on Full chords (Unit 4 teaches open chords) — see CHORD VERSIONS above
+    added: '2026-12-12',    // the Songs page's "Date added" — see LIBRARY in the schema doc
+    optional: true,   // Optional until switched to Required on the board — see OPTIONAL in the schema doc
+    chordVersions: {    // no chordStart: opens on Full chords (Unit 4 teaches open chords) — see CHORD VERSIONS in the schema doc
       power: {
         'A': { frets: [['D', 7], ['A', 7], ['E', 5]], note: 'A5', midi: [57, 52, 45] },
         'E': { frets: [['D', 2], ['A', 2], ['E', 0]], note: 'E5', midi: [52, 47, 40] },
@@ -12233,7 +11614,7 @@ window.CLASS_ACTIVITIES = [
     intro_power_es: 'Toca Just Like Heaven con la banda: A5, E5, B5 y D5, con F#5 y G5 en el coro.',
     card: {
       track: 'just-like-heaven',
-      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD above
+      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD in the schema doc
       slowest: true,    // one file: the four stops 0.65 / 0.85 / 0.9 / 1 (ONE-FILE SPEEDS, app/cards.js)
       caption:    'The song in order',
       caption_es: 'La canción en orden',
@@ -13893,7 +13274,7 @@ window.CLASS_ACTIVITIES = [
   {
     id:    'ca-91',
     forUnit: 4,   // built for Unit 4, Open Chords (FOR UNIT above): the console's Built column groups it
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Open Chords — The Easy F',
     title_es: 'Acordes abiertos — El F fácil',
     intro:    'You can fret C; now learn the easy F, three fingers on four strings, and change between the two.',
@@ -13951,7 +13332,7 @@ window.CLASS_ACTIVITIES = [
      no forUnit (that is the Unit 4 batch's). Unplaced: BUILT until Jonathan puts it on the console board. */
   {
     id:    'ca-92',
-    view:  'focus',   // one step at a time — see VIEW above
+    view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Tuning Simulator',
     title_es: 'Simulador de afinación',
     intro:    'Practice the tuner and the peg on the screen, then tune your own guitar the same way.',

@@ -1,7 +1,7 @@
 ## 10. Strum-pattern check
 
 **For:** one step: the student plays eight bars with the Listening Coach button under the strum board; the step
-ticks itself after two full rounds (the file's LISTEN ROUNDS note).
+ticks itself after two full rounds (LISTEN ROUNDS in docs/class-activities-schema.md).
 
 **Skeleton** (from `ca-52`; no `view` and no `intro`, the only such card):
 ```js

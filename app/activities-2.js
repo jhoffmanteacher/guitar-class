@@ -1150,7 +1150,7 @@ function caIsLibraryCard(a, over){
   return typeof m[a.id] === 'boolean' ? m[a.id] : a.library === true;
 }
 /* A teacher-only card (`teacherOnly: true` — see TEACHER ONLY in
-   class-activities.js): the console's Teacher view songs tab plays it for the
+   docs/class-activities-schema.md): the console's Teacher view songs tab plays it for the
    room, and students never see it until that tab's "Move to Class
    activities" moves it (classSongIds) — then it is an ordinary class
    activity, placed and dated on the board like any other, and this returns
@@ -1160,7 +1160,7 @@ function caIsTeacherSong(a, over){
   return !!a && a.teacherOnly === true && m[a.id] !== true;
 }
 /* BOTH PLACES (Jonathan, 2026-12-08: "Both places"). A song card that is a class activity and carries
-   `alsoOnSongs: true` (see ALSO ON SONGS in class-activities.js) is ALSO a row on the Songs page's More Play Along
+   `alsoOnSongs: true` (see ALSO ON SONGS in docs/class-activities-schema.md) is ALSO a row on the Songs page's More Play Along
    songs for everyone, at once: no board slot, date or Play Along now needed there. It stays a class activity
    (caIsLibraryCard is false): placed, dated, Who, Mark complete and the board as for any other card, one card and
    one completion key in both places. Opened from the Songs page while it is not a visible class activity, it opens

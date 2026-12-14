@@ -8,7 +8,7 @@ paths:
 
 ## Content rules: wording, lists, strings, drills, videos
 
-Moved from CLAUDE.md (2026-11-26). The why: `WORKFLOW.md` → "Rationale behind the CLAUDE.md rules".
+Moved from CLAUDE.md (2026-11-26). The why: `docs/claude-md-rationale.md`.
 
 - **Simplest direct wording:** short sentences, plain verbs, no idioms, define each music term at first use (1w;
   modules; an In-Class Activity line uses the plain word instead, see `activities.md`). Defined site terms ("two

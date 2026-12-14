@@ -322,7 +322,7 @@ function parseWorkflowYaml(src) {
    it is reported and fixed or discussed, never listed. Reads what the site serves: every .html, .js and .css, every .svg
    (img/, icon.svg), manifest.json (the only served .json; firebase.json and firestore.indexes.json are tool config, not
    referenced by the site) and any .webmanifest, in the repo minus tools, .git, .github, .githooks, .claude and
-   node_modules, plus CHANGELOG.md. MIN_FILES is a floor (the walk broke if it drops); each of MUST_DIRS must also give at
+   node_modules, plus CHANGELOG.md and docs/changelog-archive.md. MIN_FILES is a floor (the walk broke if it drops); each of MUST_DIRS must also give at
    least one file, so skipping a whole directory goes red. */
 function checkTwiceEncoded(root = ROOT, label = '') {
   head('1eq. Twice-encoded text (UTF-8 read as Latin-1) in what the site serves' + label);
@@ -341,7 +341,7 @@ function checkTwiceEncoded(root = ROOT, label = '') {
   ];
   let n = 0, bad = 0;
   const byDir = {};
-  const served = (name, p) => /\.(html|js|css|svg|webmanifest)$/.test(name) || p === 'CHANGELOG.md' || p === 'manifest.json';
+  const served = (name, p) => /\.(html|js|css|svg|webmanifest)$/.test(name) || p === 'CHANGELOG.md' || p === 'docs/changelog-archive.md' || p === 'manifest.json';
   const walk = d => {
     for (const e of readdirSync(join(root, d), { withFileTypes: true })) {
       const p = d ? d + '/' + e.name : e.name;

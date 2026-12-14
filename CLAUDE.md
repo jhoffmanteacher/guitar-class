@@ -1,7 +1,7 @@
 # Guitar Class Website — Claude Instructions
 
 Rules every session needs. Area rules load from `.claude/rules/*.md` with their files; skills hold the rest
-("Lazy-loaded guidance"). Why: `WORKFLOW.md` → "Rationale behind the CLAUDE.md rules". Open now: `WORKFLOW.md` →
+("Lazy-loaded guidance"). Why: `docs/claude-md-rationale.md`. Open now: `WORKFLOW.md` →
 "Where things stand". History: `docs/workflow-history-*.md`.
 
 ## Start here — before you say "done" on a code change
@@ -103,6 +103,7 @@ GitHub deploy. Shell: Windows *and* macOS.
 No `app.js`, `coach.js` or `teacher.js` file exists: each is cut into parts, loaded in the order below. Tools and check
 messages still use those three as LOGICAL names (`siteSource('app.js')` in `tools/site-src.mjs`); never recreate them.
 Find a function: `grep -n "function name" app/*.js coach-*.js teacher-*.js`. Each part in full: `docs/code-map.md`.
+One class activity: `node tools/ca.mjs ca-62` (`--list` for all); never page `class-activities.js` (14k lines).
 
 - **App** (`site-parts:app.js` tags in `index.html`): `boot.js` Firebase, loaders, auth · `save.js` the progress
   writer · `tab.js` TAB, chord links · `songfiles.js` private song files · `songhelp.js` · `snippets.js` ·

@@ -591,7 +591,7 @@ const secJs = sections.map(s => [
 ].join('\n')).join(',\n');
 const powerMap = withPower ? [
   chordStart === 'power'
-    ? `    chordStart: 'power',   // opens on Power chords until the student picks, whatever the class's Songs open on — see CHORD VERSIONS above`
+    ? `    chordStart: 'power',   // opens on Power chords until the student picks, whatever the class's Songs open on — see CHORD VERSIONS in the schema doc`
     : `    // no chordStart: opens on the class's Songs open on (Full chords unless the console says Power) until the student picks`,
   '    chordVersions: {',
   '      power: {',

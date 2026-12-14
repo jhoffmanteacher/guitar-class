@@ -77,7 +77,7 @@
 import { checkKeysAgainstBase, checkFirestoreWrites, checkRulesPaste, checkKeptThings,
   LET_THROUGH } from './never-blocks.mjs';
 import vm from 'node:vm';
-import { ROOT, CHECK_ONLY, SKIP_LINKS, LIVE_ONLY, C, ok, warn, err, head, TALLY } from './checks/lib.mjs';
+import { ROOT, CHECK_ONLY, SKIP_LINKS, LIVE_ONLY, C, ok, warn, err, head, TALLY, quietEnd } from './checks/lib.mjs';
 import { checkDuplicateGlobals, checkLazyHandlers, syntaxCheck, renderCheck } from './checks/core.mjs';
 import { validateModules } from './checks/modules.mjs';
 import { validateClassActivities, checkVisibilityParity } from './checks/activities.mjs';
@@ -423,6 +423,7 @@ function checkNeverRules(sets) {
   else warn('skipping link check (--skip-links)');
   bumpServiceWorker();
 
+  quietEnd();
   console.log('');
   // A revert 1dl let through is said again here, beside the verdict, so it cannot be missed.
   for (const l of LET_THROUGH) warn(l);

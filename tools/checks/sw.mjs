@@ -15,7 +15,7 @@ import { audioHashMap, renderAudioBlock, AUDIO_BLOCK_RE, AUDIO_CACHE_NAME,
 import vm from 'node:vm';
 import { ROOT, CHECK_ONLY, LIVE_SW_URL, C, ok, warn, err, head, TALLY, MODULE_FILES, TAB_PAGES, SHELL_FILES,
   SHELL_NOT_PRECACHED, CONSOLE_ONLY_PAGES, AUDIO_FILES, IMG_FILES, SHEET_FILES, VENDOR_FILES, stripJsComments,
-  maskComments } from './lib.mjs';
+  maskComments, QUIET } from './lib.mjs';
 
 /* ════════════════════════════════════════════════════════════════════
    2. LINKS — verify external YouTube / Google-Docs URLs still resolve
@@ -94,9 +94,9 @@ async function checkLinks() {
   const results = [];
   for (let i = 0; i < list.length; i += CONCURRENCY) {
     results.push(...await Promise.all(list.slice(i, i + CONCURRENCY).map(checkOne)));
-    process.stdout.write(`${C.dim}  ${Math.min(i + CONCURRENCY, list.length)}/${list.length}\r${C.reset}`);
+    if (!QUIET) process.stdout.write(`${C.dim}  ${Math.min(i + CONCURRENCY, list.length)}/${list.length}\r${C.reset}`);
   }
-  process.stdout.write('\n');
+  if (!QUIET) process.stdout.write('\n');
 
   const dead    = results.filter(r => r.state === 'dead');
   const priv    = results.filter(r => r.state === 'private');

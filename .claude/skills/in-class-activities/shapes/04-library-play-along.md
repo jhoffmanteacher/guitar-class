@@ -40,7 +40,7 @@ the last chord without stopping, changing right when the band does." If a librar
 good, give it one the same way (`guide/directions.md`).
 
 Pattern: "Play <song> with the band: <the chords>". A `chordVersions` card has an `intro_power` twin naming the
-power chords (the file's CHORD VERSIONS note). No tap dots.
+power chords (CHORD VERSIONS in docs/class-activities-schema.md). No tap dots.
 
 **Ask Jonathan:** skill `new-playalong` step 1, in one message: the mp3, song and artist read back, the chords from
 his chart (read a picture's chords back first; "never invent a chord"), the level (power or open chords), a capo or

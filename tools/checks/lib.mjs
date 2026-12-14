@@ -22,10 +22,35 @@ const rulesGate = text => /function isSchool\(\)/.test(text) ? 'isSchool()' : 'i
 const LIVE_SW_URL = 'https://jhoffmanteacher.github.io/guitar-class/sw.js';
 
 const C = { red:'\x1b[31m', green:'\x1b[32m', yellow:'\x1b[33m', dim:'\x1b[2m', bold:'\x1b[1m', reset:'\x1b[0m' };
+/* QUIET (2026-12-14, to cut the tokens a Claude session reads): when Claude runs the checks (CLAUDECODE=1, also in
+   the git hooks it starts), or with --quiet, passing lines are not printed: only problems, warnings, their detail
+   lines, the heading of a section that printed one, a cache bump, and the verdict. A full run went from ~580 lines
+   (84 KB) to ~15. --verbose or GC_CHECKS_VERBOSE=1 prints everything; GitHub (GITHUB_ACTIONS) and --live always do.
+   quietEnd() (called before the verdict) says how many lines were hidden. */
+const QUIET = (args.has('--quiet') || process.env.CLAUDECODE === '1') && !args.has('--verbose') && !LIVE_ONLY
+  && process.env.GC_CHECKS_VERBOSE !== '1' && !process.env.GITHUB_ACTIONS;
+const QUIET_STATE = { on: QUIET, hidden: 0, heading: null };
+if (QUIET) {
+  const raw = console.log.bind(console);
+  console.log = (...a) => {
+    if (!QUIET_STATE.on) return raw(...a);
+    const plain = a.map(String).join(' ').replace(/\x1b\[[0-9;]*m/g, '');
+    if (!plain.trim()) return;
+    if (/^\s*✓/.test(plain) && !/ bumped \S+ → |audio hash map written/.test(plain)) { QUIET_STATE.hidden++; return; }
+    if (/^\s*(i |\d+ pm\.\* strings|\d+ unique YouTube)/.test(plain)) { QUIET_STATE.hidden++; return; }   // pass-only notes
+    if (QUIET_STATE.heading) { raw(`\n${C.bold}${QUIET_STATE.heading}${C.reset}`); QUIET_STATE.heading = null; }
+    raw(...a);
+  };
+}
+const quietEnd = () => {
+  if (!QUIET_STATE.on) return;
+  QUIET_STATE.on = false;
+  console.log(`\n${C.dim}(quiet: ${QUIET_STATE.hidden} passing lines hidden; --verbose prints them)${C.reset}`);
+};
 const ok   = m => console.log(`${C.green}✓${C.reset} ${m}`);
 const warn = m => console.log(`${C.yellow}!${C.reset} ${m}`);
 const err  = m => console.log(`${C.red}✗${C.reset} ${m}`);
-const head = m => console.log(`\n${C.bold}${m}${C.reset}`);
+const head = m => { if (QUIET_STATE.on) QUIET_STATE.heading = m; else console.log(`\n${C.bold}${m}${C.reset}`); };
 
 /* The run's counts. Every area file adds to them and an imported binding cannot be assigned, so they live in one
    shared object (tools/checks.mjs's single file had three lets: problems, warnings, driftWarnings).
@@ -432,7 +457,7 @@ function htmlTagAttrs(tag) {
   return out;
 }
 
-export { ROOT, args, CHECK_ONLY, SKIP_LINKS, LIVE_ONLY, rulesGate, LIVE_SW_URL, C, ok, warn, err, head, TALLY,
+export { ROOT, args, CHECK_ONLY, SKIP_LINKS, LIVE_ONLY, rulesGate, LIVE_SW_URL, C, ok, warn, err, head, TALLY, QUIET, quietEnd,
   MODULE_FILES, TAB_PAGES, SHELL_FILES, SHELL_NOT_PRECACHED, LYRICS_PAGE_FILES, CONSOLE_ONLY_PAGES, AUDIO_FILES, IMG_FILES,
   SHEET_FILES, VENDOR_FILES,
   cssDecls, cssRuleMap, decodeHtmlEntities, skipStringOrComment, loadConstObject, stripJsComments,

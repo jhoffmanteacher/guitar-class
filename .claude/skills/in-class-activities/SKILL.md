@@ -20,7 +20,8 @@ recommended option first with "(Recommended)" after its label, a one-line descri
 
 Then build from the chosen shape:
 - Ask that shape's "Ask Jonathan" questions (its own file in `shapes/`; read only that one).
-- Copy the exemplar card it names from `class-activities.js`, with the next unused id, and change only the per-song
+- Copy the exemplar card it names from `class-activities.js` (print it with `node tools/ca.mjs ca-N`; never page the
+  whole file; field notes: `docs/class-activities-schema.md`), with the next unused id, and change only the per-song
   values its skeleton marks. A copy adds no new field, so neither step renderer changes.
 - Write each direction as one line, EN and ES, the way that shape's quoted examples do, keeping the count.
 - Read its traps, then run the common checks and that shape's own tools (listed in its section).
