@@ -8,8 +8,6 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
-## 2026-12-13 — Songs: favorites and progress
-
 ## 2026-12-14 — Songs: favorites and progress
 
 - **Star your favorite songs.** Each song on the Songs page has a star at the start of its row. Tap it to add the
