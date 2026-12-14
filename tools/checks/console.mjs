@@ -382,8 +382,8 @@ async function checkSongPopularity(ctx) {
       // The sidebar's units tree repaints from renderTeacherSongs; the tree is not what this check is about.
       const teacherPaintSideTree = () => {};
       const allStudentsRaw = [
-        { uid: 'u-a', songOpens: { 'ca-36': 5, 'ca-42': 1 }, classActivities: {}, songFavs: { 'sweet child o mine': true, 'smoke on the water': true, 'all along the watchtower': true, 'la bamba': true, 'arsenal efectivo': true, 'luna': true, 'sb luna0001': true, 'creep tlc': true } },
-        { uid: 'u-b', songOpens: { 'ca-36': 3 }, classActivities: {}, songFavs: { 'sweet child o mine': true, 'all along the watchtower': true, 'la bamba riff': true, 'arsenal efectivo': true, 'sb luna0001': true, 'creep': true, 'creep tlc': true } },
+        { uid: 'u-a', songOpens: { 'ca-36': 5, 'ca-42': 1 }, classActivities: {}, songFavs: { 'sweet child o mine': true, 'smoke on the water': true, 'all along the watchtower': true, 'la bamba': true, 'arsenal efectivo': true, 'luna': true, 'sb luna0001': true, 'creep tlc': true, 'ain t no sunshine': true } },
+        { uid: 'u-b', songOpens: { 'ca-36': 3 }, classActivities: {}, songFavs: { 'sweet child o mine': true, 'all along the watchtower': true, 'la bamba riff': true, 'arsenal efectivo': true, 'sb luna0001': true, 'creep': true, 'creep tlc': true, 'ain t no sunshine': true } },
         { uid: 'u-arch', songOpens: { 'ca-36': 100, 'ca-42': 9 }, classActivities: {}, songFavs: { 'sweet child o mine': true, 'smoke on the water': true, 'all along the watchtower': true, 'luna': true } },
         { uid: 'u-none', songOpens: {}, classActivities: {}, songFavs: { 'la bamba riff': true } } ];
       /* Review R2-1: a built song (made up, taken off again) titled like Arsenal Efectivo (ca-37). The Songs page shows
@@ -393,9 +393,12 @@ async function checkSongPopularity(ctx) {
       /* Review R1-5: rows merge by title AND artist, as on the Songs page (made up, taken off again). A built "Luna" by
          another band is a row of its own that counts its id's stars, never the Core Luna row (ca-32, Luna's stars);
          two coded "Creep"s by two artists, with SONG_FAV_KEEPS's line 'creep': 'radiohead' planted, count "creep" and
-         "creep tlc", the keys the Songs page stars them under. */
+         "creep tlc", the keys the Songs page stars them under. A built song of the title and artist of Ain't No Sunshine
+         (ca-89, a class card also on Songs, met after the Songs-list cards here) is a link on ca-89's row there: its row
+         here counts the song's key, never its own id's. */
       const mkSong = (id, title) => ({ id, view: 'card', library: true, optional: true, title, title_es: title, card: { track: id, sections: [] }, steps: [] });
-      acts.push(mkSong('sb-luna0001', '"Luna" - Zo\u00e9 \u2014 Play Along'), mkSong('ca-9941', '"Creep" - Radiohead \u2014 Play Along'), mkSong('ca-9942', '"Creep" - TLC \u2014 Play Along'));
+      const sunRaw = acts.find(a => a.id === 'ca-89');
+      acts.push(mkSong('sb-luna0001', '"Luna" - Zo\u00e9 \u2014 Play Along'), mkSong('ca-9941', '"Creep" - Radiohead \u2014 Play Along'), mkSong('ca-9942', '"Creep" - TLC \u2014 Play Along'), mkSong('sb-dupe0002', sunRaw.title));
       SONG_FAV_KEEPS.creep = 'radiohead';
       try {
         renderTeacherSongs();
@@ -403,9 +406,9 @@ async function checkSongPopularity(ctx) {
         globalThis.__dupePageKey = pageRow ? pageRow.favKey : null;
         const pageRows = songsAllSongs();
         globalThis.__r15 = { rows: teacherSongsRows(cfg, acts.filter(a => caIsLibraryCard(a, cfg.songLibrary || {}))).filter(r => r.title === 'Luna' || r.title === 'Creep').map(r => (r.a ? r.a.id : 'song:' + r.key) + (r.core ? ' Core' : '')).sort(),
-          page: Object.fromEntries(['ca-32', 'sb-luna0001', 'ca-9941', 'ca-9942'].map(id => [id, (pageRows.find(r => r.main && r.main.id === id) || {}).favKey || null])) };
+          page: Object.fromEntries(['ca-32', 'sb-luna0001', 'ca-9941', 'ca-9942', 'sb-dupe0002'].map(id => [id, (pageRows.find(r => r.main && (r.main.id === id || r.extras.some(x => x.a.id === id))) || {}).favKey || null])) };
       } finally {
-        for (const id of ['sb-dupe0001', 'sb-luna0001', 'ca-9941', 'ca-9942']) { const i = acts.findIndex(a => a.id === id); if (i >= 0) acts.splice(i, 1); }
+        for (const id of ['sb-dupe0001', 'sb-luna0001', 'ca-9941', 'ca-9942', 'sb-dupe0002']) { const i = acts.findIndex(a => a.id === id); if (i >= 0) acts.splice(i, 1); }
         delete SONG_FAV_KEEPS.creep;
       }
       return box.innerHTML;
@@ -422,9 +425,9 @@ async function checkSongPopularity(ctx) {
        Arsenal Efectivo (sb-dupe0001) counts Arsenal Efectivo's stars, the key the Songs page shows it under. */
     const favOf = rid => { const i = html.indexOf('data-tsongs-row="' + rid + '"'); const j = html.indexOf('class="t-songs-fav', i); const e = html.indexOf('</tr>', i); return i < 0 || j < 0 || j > e ? null : (/^(\d+) favorites?$/.exec(html.slice(html.indexOf('>', j) + 1, html.indexOf('</span>', j))) || [])[1] || null; };
     const FAV_WANT = { 'ca-33': '2', 'song:smoke on the water': '1', 'ca-29': '2', 'ca-58': '2', 'ca-59': '1', 'song:la bamba': '1', 'ca-36': '0', 'ca-37': '2', 'sb-dupe0001': '2',
-      'ca-32': '1', 'sb-luna0001': '2', 'ca-9941': '1', 'ca-9942': '2' };
+      'ca-32': '1', 'sb-luna0001': '2', 'ca-9941': '1', 'ca-9942': '2', 'sb-dupe0002': '2' };
     for (const [rid, w] of Object.entries(FAV_WANT)) { const got = favOf(rid); if (got !== w) flag(`console Songs view, Favorites on ${rid}: ${JSON.stringify(got)} (want ${w}: the roster's stars, the archived student left out)`); }
-    const R15_ROWS = ['ca-32 Core', 'ca-9941', 'ca-9942', 'sb-luna0001'], R15_PAGE = { 'ca-32': 'luna', 'sb-luna0001': 'sb luna0001', 'ca-9941': 'creep', 'ca-9942': 'creep tlc' };
+    const R15_ROWS = ['ca-32 Core', 'ca-9941', 'ca-9942', 'sb-luna0001'], R15_PAGE = { 'ca-32': 'luna', 'sb-luna0001': 'sb luna0001', 'ca-9941': 'creep', 'ca-9942': 'creep tlc', 'sb-dupe0002': 'ain t no sunshine' };
     if (!r15 || JSON.stringify(r15.rows) !== JSON.stringify(R15_ROWS) || JSON.stringify(r15.page) !== JSON.stringify(R15_PAGE))
       flag(`review R1-5: the console's Songs rows must merge by title and artist as the Songs page does: Luna and Creep rows ${JSON.stringify(r15 && r15.rows)} (want ${JSON.stringify(R15_ROWS)}: the Core Luna row is ca-32, the built Luna by Zo\u00e9 its own row), the Songs page's star keys ${JSON.stringify(r15 && r15.page)} (want ${JSON.stringify(R15_PAGE)}, the keys the console counts above)`);
     if (dupePageKey !== 'arsenal efectivo') flag(`review R2-1: the Songs page should show the built song titled like Arsenal Efectivo under the song's key "arsenal efectivo" (the key the console counts for its row), got ${JSON.stringify(dupePageKey)}`);
