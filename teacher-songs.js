@@ -167,8 +167,9 @@ function teacherSongsRows(cfg, songs){
       add({ tk, ak, a, lib:false, also:true, core:false, sg:null, title:p.title, artist:p.artist, name:s, part:'', added:songAddedOf(a)||SONG_ADDED_DEFAULT });
       return;
     }
-    // A class card met first gives up its row to the Songs-list card of its song (it is a link on that row).
-    const alone=g && rows.find(r=>r.song===g && r.also);
+    // A class card met first gives up its row to a Songs-list card of its song that students see (on the Songs page
+    // it is a link on that card's row); a Hidden one leaves it the row.
+    const alone=g && onPage(a) && rows.find(r=>r.song===g && r.also);
     if(alone){ rows.splice(rows.indexOf(alone),1); if(g.first===alone) g.first=null; }
     const full=teacherActivityTitle(a,cfg);
     // Two cards for one song show their part names (same rule as the Songs page).
@@ -176,16 +177,20 @@ function teacherSongsRows(cfg, songs){
     add({ tk, ak, a, lib:true, also:false, core:false, sg:null, title:p.title, artist:p.artist, name:s,
       part:dup && full.length>s.length ? full.slice(s.length).replace(/^\s*—\s*/,'') : '', added:songAddedOf(a)||SONG_ADDED_DEFAULT }, g);
   };
-  // One walk in the site's order, the Songs page's (songsLibSongs walks CLASS_ACTIVITIES; review R3-3).
+  /* One walk in the site's order, the Songs page's (songsLibSongs walks CLASS_ACTIVITIES; review R3-3). The cards
+     students see on the Songs page shape the songs first; the ones it lists no row for (Hidden, Archived, Deleted; a
+     coreTile card) join after the module songs, below, so they never hand a song their artist or take its module
+     song (review R3-2). */
   const walk=(window.CLASS_ACTIVITIES||[]).filter(a=>songs.includes(a) || also(a));
   songs.forEach(a=>{ if(!walk.includes(a)) walk.push(a); });
-  walk.forEach(card);
+  const seen=a=>(cfg.hiddenActivities||{})[a.id]!==true && !teacherActivityRetired(a.id,cfg);
+  const onPage=a=>seen(a) && !a.coreTile;
+  walk.filter(onPage).forEach(card);
   /* The card a song's Songs-page row opens (songsLibSongs, songsAllSongs): its first card in the site's order that
      students can see (not Hidden, Archived or Deleted; never a coreTile card, a link on its Core song's row), the
      first with a practice card among those of that card's name. A built song is keyed by its id, so a built song
      and a coded card of one song count the stars of the one the page opens. */
   const at=new Map((window.CLASS_ACTIVITIES||[]).map((a,i)=>[a, i]));
-  const seen=a=>(cfg.hiddenActivities||{})[a.id]!==true && !teacherActivityRetired(a.id,cfg);
   const pickMain=g=>{
     const own=g.cards.filter(a=>!a.coreTile), list=(own.some(seen) ? own.filter(seen) : own).sort((x,y)=>(at.get(x)??1e9)-(at.get(y)??1e9));
     if(list.length) g.main=list.find(a=>a.card && short(a)===short(list[0])) || list[0];
@@ -219,6 +224,10 @@ function teacherSongsRows(cfg, songs){
       add({ tk, ak, a:main, lib:false, also:false, core, sg, title, artist, name:title, part:'', added:songAddedOf(sg)||SONG_ADDED_DEFAULT });
     });
   }
+  // A song only such cards make (no card students see, no module song) opens the first of them, as before.
+  const shaped=met.length;
+  walk.filter(a=>!onPage(a)).forEach(card);
+  met.slice(shaped).forEach(pickMain);
   // Every row counts its song's stars: the key of the song's row on the Songs page (songsFavKeyOf).
   rows.forEach(r=>{ r.favSg=r.song.sg; r.favA=r.song.main; });
   rows.forEach(r=>{ r.genre=typeof songGenreFor==='function' ? songGenreFor(r.title, r.sg) : 'other'; r.level=typeof songLevelFor==='function' ? songLevelFor(r.title, r.sg) : ''; });
