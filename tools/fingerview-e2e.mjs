@@ -793,6 +793,24 @@ try {
   await p.click('.fv-close');
   check('a song without other guitar parts shows no Part switch (ca-62)', await p.ev(`(fvOpen('ca-62', { debug: true }), !document.querySelector('#fv-root [data-gpart]'))`));
   await p.ev('fvClose(), true');
+  /* MAGGOT BRAIN (ca-93, 2026-12-14): a part card whose Rhythm is its own tab (no other rhythm view): Rhythm | Lead in
+     the view, the arpeggio with finger numbers, the solo from Solo 1 (the Intro is the lead resting). */
+  await p.ev(`(caFocusActivity('ca-93'), true)`);
+  await p.until(`!!document.querySelector('.ca-card[open] .pc[data-id="ca-93"] .ca-fv-open')`, 10000);
+  await p.click('.ca-card[open] .pc[data-id="ca-93"] .ca-fv-open');
+  await p.until(`!!document.querySelector('#fv-root .fv-stage')`, 10000);
+  const mb = [];
+  for (const name of ['rhythm', 'lead']) {
+    if (name !== 'rhythm') await p.click(`#fv-root [data-gpart="${name}"]`);
+    await sleep(250);
+    await p.ev(`(() => { const sel = document.querySelector('#fv-root [data-pick=part]'); sel.value = '1'; sel.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+    await sleep(300);
+    mb.push(JSON.parse(await p.ev(`(() => { const T = fvS.ok.T; return JSON.stringify({ name: fvS.gpart, buttons: [...document.querySelectorAll('#fv-root [data-gpart]')].map(b => b.textContent.trim()).join('|'), notes: T.events.filter(e => e.kind === 'note').length, bad: T.bad, maxFret: T.maxFret }); })()`)));
+    await p.shot(`47-ca93-${name}-solo1-1366`);
+  }
+  check('Maggot Brain: the Part switch (Rhythm | Lead) on a card whose Rhythm is its own tab, each part its own notes, none it cannot place',
+    mb.every(x => x.buttons === 'Rhythm|Lead' && x.bad === 0 && x.notes > 0) && mb[0].name === 'rhythm' && mb[1].name === 'lead' && mb[0].notes !== mb[1].notes, JSON.stringify(mb));
+  await p.click('.fv-close');
   await p.send('Page.reload', {});
   await sleep(1500);
   for (let i = 0; i < 40; i++) { if (await p.ev(`typeof devBypass === 'function' && document.readyState !== 'loading'`).catch(() => false)) break; await sleep(250); }

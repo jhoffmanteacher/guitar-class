@@ -1086,6 +1086,34 @@ const SNIPPET_TRACKS = {
       191.493, 193.084, 194.675,
     ],
   },
+  /* MAGGOT BRAIN (ca-93, 2026-12-14). Funkadelic's record from 0:30 (Jonathan's file), shifted +28.3 cents to A = 440,
+     cut after the first ~4 minutes (his "maybe the first 3 or 4") with a 3.7 s fade, one private file levelled to the
+     cure. 6/4 (his tab: quarter = 135), 6 beats a bar, the 8-bar loop Em Em D D Bm Bm C C all the way. THE BEAT MAP: the
+     record drifts (playalong-measure STEADY 198 ms), so every beat was placed by a search that looks for the
+     arpeggio's own next note (the pitch his tab gives for that beat) near a librosa beat; 213 of 216 bars of the
+     whole record score higher where they are than one beat either way. Bar 1 = the first Em after four pickup beats.
+     Song map: intro 1-16 (rhythm guitar alone), solo 1 17-48 (the official tab's Solo 1 starts at bar 17 too),
+     solo 2 49-88. Measured 130.8 a minute on average. */
+  'maggot-brain': {
+    src:     'private:funkadelic-maggot-brain-backing-em-131bpm-440hz-full',
+    trackBpm: 131,
+    feltBpm: 131,
+    beatsPerBar: 6,
+    durationSec: 248.064,
+    anchor: 1.765,
+    anchorVerified: true,
+    barTimes: [
+      1.765, 4.734, 7.577, 10.399, 13.083, 15.763, 18.490, 21.205, 23.925, 26.633,
+      29.312, 31.991, 34.621, 37.336, 40.073, 42.801, 45.483, 48.206, 50.956, 53.780,
+      56.457, 59.191, 62.022, 64.832, 67.625, 70.496, 73.316, 76.099, 78.898, 81.719,
+      84.508, 87.328, 90.165, 93.014, 95.781, 98.634, 101.490, 104.326, 107.086, 109.857,
+      112.584, 115.428, 118.132, 120.867, 123.498, 126.297, 128.994, 131.807, 134.495, 137.262,
+      140.028, 142.824, 145.553, 148.336, 150.996, 153.726, 156.427, 159.120, 161.834, 164.590,
+      167.368, 170.108, 172.904, 175.664, 178.422, 181.234, 183.997, 186.687, 189.459, 192.202,
+      194.880, 197.645, 200.384, 203.170, 205.897, 208.636, 211.357, 214.130, 216.833, 219.613,
+      222.303, 225.084, 227.785, 230.563, 233.253, 235.914, 238.662, 241.350, 244.014,
+    ],
+  },
 };
 /* Does this track have a full mix at all? Both tiers or neither — the toggle
    has to survive the Slow button. */
