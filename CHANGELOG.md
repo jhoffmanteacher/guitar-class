@@ -8,6 +8,21 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-14 — Fretboard Animation: a new look
+
+- **Fretboard Animation now shows a guitar neck at an angle, as you see it when you look down at your own guitar**:
+  a wooden neck on a dark stage, with the nut at the top left, the low E string closest to you, and big fret numbers
+  along the far edge.
+- **What you play now is a gold disc on the fret.** When the site knows which finger to use (most open chords), the
+  number in the disc is that finger. An open string you play gets a gold ring at the nut, and a string you play glows
+  and shakes after you pick or strum it.
+- **What comes next is a dark disc.** Just before the change, each finger lifts off the neck and slides to its next
+  place, with a white streak behind it. At a chord change, a finger that stays put gets a green ring, and a line under
+  the chord name says so: "Finger 1 stays down." or "Every finger moves."
+- **The TAB at the top now scrolls past a gold line.** The note or chord you play now turns gold on the line.
+- **The view moves with the music.** For a riff that travels up and down the neck, it follows the notes; for open
+  chords, it stays close on the first frets.
+
 ## 2026-12-14 — Lyric sheets: chord names on the word
 
 - **Just Like Heaven's lyric sheet has six chord names moved onto the word where the band changes** ("promise" twice

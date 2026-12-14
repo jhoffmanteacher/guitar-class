@@ -1,6 +1,6 @@
 /* fingerview.css — Finger View (hidden; fingerview-site-adapter.js loads it only with ?fv=<card id>).
    Designed and measured at 1366x657: nothing scrolls. The stage (the canvas) is 16:9, as wide as fits beside
-   the controls column; the canvas draws its own light palette in both site palettes, while the controls here
+   the controls column; the canvas draws its own dark stage in both site palettes, while the controls here
    follow the site's palette (styles.css tokens). A bigger screen enlarges it all (site-fill.js): every vh / vw
    is divided by var(--site-fill,1). */
 .fv{position:fixed;inset:0;z-index:var(--z-screen);background:var(--bg2);color:var(--text);
@@ -17,8 +17,10 @@
 .fv-close{margin-left:auto;flex:none;font:inherit;font-size:var(--fs-15);font-weight:600;padding:7px 16px;border-radius:var(--radius-btn);border:1px solid var(--border2);background:var(--bg);color:var(--text);cursor:pointer}
 .fv-main{display:flex;gap:12px;flex:1;min-height:0}
 .fv-stagecol{flex:none;width:var(--fv-w);display:flex;flex-direction:column;gap:6px}
-.fv-stage{display:block;width:var(--fv-w);height:calc(var(--fv-w) * 9 / 16);border-radius:10px;border:1px solid var(--border2);background:#ffffff}
+.fv-stage{display:block;width:var(--fv-w);height:calc(var(--fv-w) * 9 / 16);border-radius:10px;border:1px solid var(--border2);background:#15131f}   /* FV_STAGE.bg (fingerview-ui.js, 1ge): no white flash before the first frame */
 .fv-now{margin:0;height:28px;font-size:var(--fs-18);font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* A chord's name is on the stage itself: the line keeps it for a screen reader only (its box stays, so nothing moves). */
+.fv-now.fv-now-sr{clip-path:inset(50%)}
 .fv-ctrls{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px;overflow:hidden}
 .fv-dir{margin:0;font-size:var(--fs-16);color:var(--text)}
 .fv-row{display:flex;gap:8px}

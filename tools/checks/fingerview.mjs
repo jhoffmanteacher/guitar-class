@@ -28,7 +28,8 @@ import { ROOT, C, ok, err, head, TALLY, SHELL_FILES, SHELL_NOT_PRECACHED, stripJ
      - a Finger View file writes no storage, names no Firebase or Firestore, asks for no microphone, calls no fetch(
        and names no outside address; it makes no sound but playNote() and the song's Audio element (no AudioContext
        of its own, no createBufferSource( or createOscillator(): "playNote() is the only door");
-     - FV_DEFAULTS is the pinned object (RUN: the ui file in a vm); the stage colours are styles.css's light palette;
+     - FV_DEFAULTS is the pinned object (RUN: the ui file in a vm); so is FV_STAGE, the stage's own dark palette (the
+       angled-neck look, 2026-12-14), and .fv-stage's CSS ground is its bg;
      - every fv.* string has English and Spanish and no "!";
      - tools/fingerview-proof.mjs runs (about half a second) and its counts are the pinned ones;
      - Save video (Part 3, fingerview-video.js): FV_VIDEO is the pinned object (RUN in a vm); MediaRecorder and
@@ -51,8 +52,10 @@ const FV_PROOF_PIN = { 'ca10.midi': 7, 'ca10.noteFiles': 5, 'ca10.events': 84, '
   /* Part 2 (2026-12-12): the two chord songs, and ca-35's longer neck. */
   'ca89.starts': 65, 'ca89.changes': 64, 'ca89.shapes': 65, 'ca89.library': 4, 'ca89.rings': 176, 'ca89.timing': 260,
   'ca62.starts': 132, 'ca62.changes': 127, 'ca62.shapes': 132, 'ca62.library': 4, 'ca62.rings': 355, 'ca62.timing': 528, 'neck35.places': 90 };
-/* The stage's colours: styles.css :root (the light palette) token for each FV_STAGE key. */
-const FV_STAGE_TOKENS = { bg: '--bg', ground: '--bg2', text: '--text', text2: '--text2', text3: '--text3', dot: '--purple-accent', dotSoft: '--purple-bg', line: '--purple-border', next: '--green-text' };
+/* The stage's own palette (THE LOOK, Jonathan 2026-12-14: "lock this in as the way to make the animations"; the
+   approved mock-up's colours, page-draft-4.html): a dark stage, the same in the site's light and dark palettes. Until
+   2026-12-14 the stage drew styles.css's light palette and this pinned each colour to its :root token. */
+const FV_STAGE_PIN = '{"W":1280,"H":720,"bg":"#15131f","glowIn":"#4b3f7e","glowMid":"#2a2348","glowOut":"#13111c","text":"#ffffff","text2":"rgba(255,255,255,0.7)","text3":"rgba(255,255,255,0.55)","line":"rgba(255,255,255,0.28)","dot":"#f5b52e","dotLift":"#ffd676","dotEdge":"#fff6da","ink":"#2a1c05","next":"rgba(16,13,24,0.8)","nextEdge":"rgba(255,255,255,0.75)","nextInk":"rgba(255,255,255,0.9)","stay":"#9be36a"}';
 
 export function checkFingerView() {
   head('1ge. Fretboard Animation (?fv=, and the song\'s own button): linked from nowhere else, quiet without its flag, playNote() its only voice, defaults and proof counts pinned');
@@ -181,13 +184,12 @@ export function checkFingerView() {
     defaults = ctx.__d; stage = ctx.__s;
   } catch (e) { fail('fingerview-ui.js could not be run in a vm: ' + e.message); }
   if (defaults != null && defaults !== FV_DEFAULTS_PIN) fail(`FV_DEFAULTS changed.\n      want: ${FV_DEFAULTS_PIN}\n      have: ${defaults}\n      A default is Jonathan's call: re-pin FV_DEFAULTS_PIN (tools/checks/fingerview.mjs) only with his say-so, and say so in the commit`);
-  const css = read('styles.css') || '';
-  const rootBlock = (/:root\s*\{([\s\S]*?)\n\}/.exec(css) || [])[1] || '';
-  if (stage) for (const [k, tok] of Object.entries(FV_STAGE_TOKENS)) {
-    const m = new RegExp(tok.replace(/-/g, '\\-') + ':\\s*(#[0-9a-fA-F]{3,8})').exec(rootBlock);
-    if (!m) fail(`styles.css :root has no ${tok}`);
-    else if (String(stage[k]).toLowerCase() !== m[1].toLowerCase()) fail(`FV_STAGE.${k} is ${stage[k]}, styles.css's light ${tok} is ${m[1]}: the stage draws the site's light palette`);
-  }
+  if (stage && JSON.stringify(stage) !== FV_STAGE_PIN) fail(`FV_STAGE changed.\n      want: ${FV_STAGE_PIN}\n      have: ${JSON.stringify(stage)}\n      The stage's look is Jonathan's (2026-12-14): re-pin FV_STAGE_PIN (tools/checks/fingerview.mjs) only with his say-so`);
+  /* The canvas's CSS ground is the stage's own dark, so nothing flashes white before the first frame. */
+  const fvCss = read('fingerview.css') || '';
+  const stageCss = /\.fv-stage\{[^}]*background:\s*(#[0-9a-fA-F]{3,8})/.exec(fvCss);
+  if (!stageCss) fail('fingerview.css: .fv-stage has no background colour');
+  else if (stage && stageCss[1].toLowerCase() !== String(stage.bg).toLowerCase()) fail(`fingerview.css .fv-stage background is ${stageCss[1]}, FV_STAGE.bg is ${stage.bg}: the canvas's ground must be the stage's own dark (no white flash)`);
 
   /* ── Save video (Part 3): teacher only, its numbers pinned ── */
   let video = null;
@@ -231,6 +233,6 @@ export function checkFingerView() {
     for (const k of Object.keys(got)) if (!(k in FV_PROOF_PIN)) fail(`fingerview-proof reports ${k} = ${got[k]}, which FV_PROOF_PIN does not pin`);
   }
   if (!bad) ok(`1ge: one door to Fretboard Animation, the song's button (fvCardButtonHtml), nothing else links to it (${scanned} student-side files and every i18n string read; the one stopCardAudio() line); the adapter is quiet without fv= and on the console (run 4 ways); `
-    + `no storage, Firebase, microphone, request or second voice in its ${FV_FILES.length} files; FV_DEFAULTS, FV_VIDEO and the stage palette pinned; Save video teacher-only (one guarded load, recorder in 1 file); ${fvKeys} fv.* strings in both languages; `
+    + `no storage, Firebase, microphone, request or second voice in its ${FV_FILES.length} files; FV_DEFAULTS, FV_VIDEO and the stage's dark palette (and its CSS ground) pinned; Save video teacher-only (one guarded load, recorder in 1 file); ${fvKeys} fv.* strings in both languages; `
     + `fingerview-proof: ${got['ca10.dot']} of 84 riff notes, ${got['single.ok']} of ${got['single.events']} single-note card notes, ${got['ca10.timing']} note times within 1 ms (${ms} ms)`);
 }

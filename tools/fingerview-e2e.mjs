@@ -24,9 +24,12 @@
      · the site opened without fv= loads none of the on-demand files and shows no view
      · at 1366x657, English and Spanish: nothing scrolls either way, the stage is at least 960 px wide, every control
        is inside the screen, the smallest text on the stage is at least 14 px as shown; the canvas stays readable
-     · at each of the 84 note starts (Normal): the bright dot's centre within 1 px of the place the site's neck
-       drawing gives, and the pixel there is the dot's colour; the number on the playhead is that note's fret on
-       that note's line; the six strings in the same order in the lane and on the neck
+     · at each of the 84 note starts (Normal): the gold disc's centre within 1 px of the angled neck's place for that
+       string and fret under that frame's camera, and the pixel there is the disc's gold; the stage is not blank (at
+       least GOLD_MIN gold pixels on the neck); the number on the playhead is that note's fret on that note's line;
+       the six strings in the same order in the lane and on the neck; mid-glide the disc is lifted with a streak, and
+       the streak is gone within FV_STREAK_FADE_SEC of landing
+     · ca-62 half-way from F to C: finger 1 stays (green ring, "Finger 1 stays down."), fingers 2 and 3 lifted, moving
      · at each of the 84 note starts at each of the 4 speed stops (336): the picture shows the note HEARD then
      · Play calls stopAllDemoAudio(); Play does nothing while window.coachMicLive; each of the eight ways out (Pause,
        the end, Close, Esc, a hidden tab, pagehide, a language change, stopCardAudio()) leaves no song playing and no
@@ -251,7 +254,7 @@ try {
     const vpick = (q, which, value) => q.ev(`(() => { const el = document.querySelector('#fv-root [data-pick=${which}]'); el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
     const titleShot = async (q, name) => { const d = await q.ev(`(() => { fvVideoTitle(); const u = document.querySelector('.fv-stage').toDataURL('image/png'); fvDraw(fvS.pos); return u.split(',')[1]; })()`); writeFileSync(join(SHOTS, name + '.png'), Buffer.from(d, 'base64')); shots++; };
 
-    /* Everything one saved video is checked for. `steps`: [{ fileT (song file seconds), s, f, place: {x, y} }]. */
+    /* Everything one saved video is checked for. `steps`: [{ fileT (song file seconds), s, f, bars (the note's start) }]. */
     async function checkFile(q, label, file, o) {
       const pr = probe(file);
       const vs = pr.streams.filter((s) => s.codec_type === 'video'), as = pr.streams.filter((s) => s.codec_type === 'audio');
@@ -322,15 +325,23 @@ try {
         const half = run('ffmpeg', ['-v', 'error', '-i', file, '-map', '0:v:0', '-fps_mode', 'passthrough', '-vf', `select='${sel}',scale=640:360`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']);
         const hs = 640 * 360 * 3;
         let at = 0;
+        const missed = [];
         const order = want.map((k, i) => ({ k, i })).sort((a, b) => a.k - b.k);
         const frameOf = new Map(); let idx = 0; for (const x of order) { if (!frameOf.has(x.k)) frameOf.set(x.k, idx++); }
-        o.steps.forEach((st, i) => {
+        for (const [i, st] of o.steps.entries()) {
           const fi = frameOf.get(want[i]);
-          if (fi == null || (fi + 1) * hs > half.length) return;
-          const x = Math.round(st.place.x / 2), y = Math.round(st.place.y / 2), j = fi * hs + (y * 640 + x) * 3;
-          if (Math.abs(half[j] - dot[0]) + Math.abs(half[j + 1] - dot[1]) + Math.abs(half[j + 2] - dot[2]) < 90) at++;
-        });
-        check(`${label}: 60 ms after each note sounds in the file, the bright dot is at that note's place`, at === o.steps.length, `${at} of ${o.steps.length}`);
+          if (fi == null || (fi + 1) * hs > half.length) continue;
+          /* The place under the camera of that very picture (the camera follows the riff, up to about 3 px a picture
+             at its fastest): the picture's own time after the note's sound on the song's clock, give or take the one
+             picture (33 ms) that picture and sound may differ by (the check above allows 50 ms). */
+          const lag = pts[want[i]] - (bestD + st.fileT);
+          const places = JSON.parse(await q.ev(`JSON.stringify([${lag} - 1 / ${o.fps}, ${lag}, ${lag} + 1 / ${o.fps}].map(l => __fv.placeAt(${st.bars} + l / fvSecPerBar(), ${st.s}, ${st.f})))`));
+          let j = 0;
+          const hit = places.some((pl) => { j = fi * hs + (Math.round(pl.y / 2) * 640 + Math.round(pl.x / 2)) * 3; return Math.abs(half[j] - dot[0]) + Math.abs(half[j + 1] - dot[1]) + Math.abs(half[j + 2] - dot[2]) < 90; });
+          if (hit) at++;
+          else if (missed.length < 6) missed.push(`#${i} ${st.s}:${st.f} rgb ${half[j]},${half[j + 1]},${half[j + 2]}`);
+        }
+        check(`${label}: 60 ms after each note sounds in the file, the gold disc is at that note's place`, at === o.steps.length, `${at} of ${o.steps.length}${missed.length ? '; missed ' + missed.join(' | ') : ''}`);
       }
       return { len, audioLen, picLen, pictures: pts.length, D: bestD, corr: best, offsets: ms, header: pr.format.duration || null, format: pr.format.format_name, codecs: [...vs, ...as].map((s) => s.codec_name) };
     }
@@ -345,7 +356,7 @@ try {
     await p.ev(TRACK);
     await sleep(300);
     await p.shot('40-video-button-1366');
-    const K = JSON.parse(await p.ev(`JSON.stringify({ card: window.CLASS_ACTIVITIES.find(x => x.id === 'ca-10').card, tr: SNIPPET_TRACKS['seven-nation-army'], lead: PC_LEAD, headX: FV_LANE.left + (FV_LANE.right - FV_LANE.left) * FV_LANE.headAt, laneTop: FV_LANE.top, gap: FV_LANE.gap, dot: FV_STAGE.dot, text: FV_STAGE.text, places: __fv.places(), src: snippetSrc(fvS.ok.L.tr, fvS.root.dataset.slow === '1', fvS.root.dataset.guitar === '1'), V: FV_VIDEO })`));
+    const K = JSON.parse(await p.ev(`JSON.stringify({ card: window.CLASS_ACTIVITIES.find(x => x.id === 'ca-10').card, tr: SNIPPET_TRACKS['seven-nation-army'], lead: PC_LEAD, headX: FV_LANE.left + (FV_LANE.right - FV_LANE.left) * FV_LANE.headAt, laneTop: FV_LANE.top, gap: FV_LANE.gap, dot: FV_STAGE.dot, text: FV_STAGE.text, noteBars: __fv.timeline().events.map(e => e.at), src: snippetSrc(fvS.ok.L.tr, fvS.root.dataset.slow === '1', fvS.root.dataset.guitar === '1'), V: FV_VIDEO })`));
     const v0 = await vstate(p);
     console.log(`  the browser records: ${v0.type || 'nothing'}`);
     const first = Math.min(...K.card.sections.map((s) => s.fromBar)), end = Math.max(...K.card.sections.map((s) => s.fromBar + s.bars * s.reps));
@@ -396,7 +407,7 @@ try {
     if (ff) {
       r10 = await checkFile(p, 'ca-10 video', file10, { fps: K.V.fps, want: want10, title: K.V.titleSec, hold: K.V.holdSec, song: songSec, titlePic: titlePic10, trace: TRACE, songFile: join(ROOT, decodeURIComponent(new URL(K.src, base).pathname)), t0,
         headX: K.headX, laneTop: K.laneTop, gap: K.gap, dotHex: K.dot, textHex: K.text, dots: true,
-        steps: notes.map((o) => { const s = LETTER_S[o.n.string]; return { fileT: noteTime(o), s, f: o.n.fret, place: K.places[s + ':' + o.n.fret] }; }) });
+        steps: notes.map((o, i) => { const s = LETTER_S[o.n.string]; return { fileT: noteTime(o), s, f: o.n.fret, bars: K.noteBars[i] }; }) });
     }
     check('no page error (ca-10 save)', p.realErrors().length === 0, p.realErrors().slice(0, 3).join(' | '));
 
@@ -542,8 +553,10 @@ try {
   if (!(await opened(p))) { console.log('  page errors:', JSON.stringify(p.errors.slice(0, 5))); throw new Error('the view did not open'); }
   await sleep(300);
   await p.shot('01-opens-1366');
-  const K = JSON.parse(await p.ev(`JSON.stringify({ card: window.CLASS_ACTIVITIES.find(x => x.id === 'ca-10').card, tr: SNIPPET_TRACKS['seven-nation-army'], lead: PC_LEAD, lat: SNIP_OUTPUT_LATENCY, neck: FV_NECK, W: FV_STAGE.W, dot: FV_STAGE.dot })`));
+  const K = JSON.parse(await p.ev(`JSON.stringify({ card: window.CLASS_ACTIVITIES.find(x => x.id === 'ca-10').card, tr: SNIPPET_TRACKS['seven-nation-army'], lead: PC_LEAD, lat: SNIP_OUTPUT_LATENCY, W: FV_STAGE.W, dot: FV_STAGE.dot, travel: FV_TRAVEL_SEC, fade: FV_STREAK_FADE_SEC, band: FV_LANE.band })`));
   check('the view opens on Normal and "Record plays it" (FV_DEFAULTS)', await p.ev(`(() => { const s = __fv.state(); return s.stop === 3 && s.guitar === true && document.querySelector('.fv-speed .pc-speed-range').value === '3' && document.querySelector('.fv-speed .pc-speed-x.on') === document.querySelectorAll('.fv-speed .pc-speed-x')[3] && document.querySelector('.fv-speed .pc-guitar').getAttribute('aria-checked') === 'true'; })()`));
+  await p.ev('__fv.seek(0.3), true');
+  const stageCorner = JSON.parse(await p.ev(`JSON.stringify([...document.querySelector('.fv-stage').getContext('2d').getImageData(5, 5, 1, 1).data].slice(0, 3))`));
   check('the canvas stays readable by code (toDataURL after the neck is drawn)', await p.ev(`(() => { try { return document.querySelector('.fv-stage').toDataURL().length > 1000; } catch (e) { return false; } })()`));
 
   /* R1-R4 (tools/fingerview-proof.mjs): the note times on one file, here. */
@@ -565,7 +578,10 @@ try {
 
   await p.ev(FAKE);
   await p.ev('window.__fvFake.on = true');
-  let heard = 0, dotNear = 0, pixel = 0, laneOn = 0, worst = 0;
+  let heard = 0, dotNear = 0, pixel = 0, laneOn = 0, worst = 0, goldOn = 0, goldLeast = Infinity;
+  /* The smallest gold disc this camera draws, with its lit fret number, covers about 900 canvas pixels of pure gold; a
+     blank or dim stage has none. */
+  const GOLD_MIN = 500;
   for (const stop of STOPS) {
     await p.stop(stop);
     if (stop === 3) await p.shot('05-speed-normal-1366'); else await p.shot(`05-speed-${['slowest', 'slower', 'slow'][stop]}-1366`);
@@ -578,15 +594,19 @@ try {
       const r = await at(noteTime(o, c.slow, c.guitar) - heardShift(c.rate) + 0.0005 * c.rate);
       if (r.e && r.e.cur === i && r.d.dot && r.d.dot.s === want.s && r.d.dot.f === want.f) heard++;
       if (stop === 3) {
+        /* The place: the angled neck's own place for that string and fret under the camera of this very frame (the
+           camera follows a travelling riff; tools/fingerview-proof.mjs works the places out from the fret rule). And
+           the stage is not blank: gold pixels on the neck while the note is on (GOLD_MIN, below). */
         const m = JSON.parse(await p.ev(`(() => {
-          const all = []; for (let s = 0; s < 6; s++) for (let f = 0; f <= 12; f++) all.push({ s, f });
-          const svg = trainerFretboardSvg({ maxFret: 12, fretNumbers: false, dots: all }, { theme: 'web' });
-          const c = [...svg.matchAll(/<circle cx="([\\d.]+)" cy="([\\d.]+)"/g)].slice(-all.length)[${want.s} * 13 + ${want.f}];
-          const k = ${K.neck.w} / 900, x = ${K.neck.x} + c[1] * k, y = ${K.neck.y} + c[2] * k;
-          const d = __fv.drawn().dot;
-          const px = document.querySelector('.fv-stage').getContext('2d').getImageData(Math.round(d.x), Math.round(d.y), 1, 1).data;
-          return JSON.stringify({ off: Math.hypot(d.x - x, d.y - y), px: [px[0], px[1], px[2]] });
+          const P = __fv.places()['${want.s}:${want.f}'];
+          const d = __fv.drawn().dot, g = document.querySelector('.fv-stage').getContext('2d');
+          const px = g.getImageData(Math.round(d.x), Math.round(d.y), 1, 1).data;
+          const all = g.getImageData(0, ${K.band}, ${K.W}, 720 - ${K.band}).data; let gold = 0;
+          for (let i = 0; i < all.length; i += 4) if (Math.abs(all[i] - 245) + Math.abs(all[i + 1] - 181) + Math.abs(all[i + 2] - 46) < 40) gold++;
+          return JSON.stringify({ off: Math.hypot(d.x - P.x, d.y - P.y), px: [px[0], px[1], px[2]], gold });
         })()`));
+        if (m.gold >= GOLD_MIN) goldOn++;
+        goldLeast = Math.min(goldLeast, m.gold);
         worst = Math.max(worst, m.off);
         if (m.off <= 1) dotNear++;
         const hex = '#' + m.px.map((v) => v.toString(16).padStart(2, '0')).join('');
@@ -597,12 +617,16 @@ try {
         if (i === 1) await p.shot('04-repeat-same-note-1366');
         if (i === 2) {
           /* The middle of a travel: half the travel before the next note. */
-          const nx = notes[3], tw = Math.min(0.12, (noteTime(nx, false, c.guitar) - noteTime(o, false, c.guitar)) / 3);
+          const nx = notes[3], tw = Math.min(K.travel, (noteTime(nx, false, c.guitar) - noteTime(o, false, c.guitar)) / 3);
           const mid = await at(noteTime(nx, c.slow, c.guitar) - heardShift(c.rate) - tw / 2);
-          check('mid-travel: the dot is between two places, drawn lifted (smaller and faded, not a fretted note) with a streak back to where it left', mid.d.dot && mid.d.dot.k > 0 && mid.d.dot.k < 1 && mid.d.streak && mid.d.dot.lifted, `k ${mid.d.dot && mid.d.dot.k.toFixed(2)}, streak ${mid.d.streak}, lifted ${mid.d.dot && mid.d.dot.lifted}`);
-          /* Just after it lands: full size on its note, and no trail of discs behind it (dropped 2026-12-12, less going on). */
-          const landed = await at(noteTime(nx, c.slow, c.guitar) - heardShift(c.rate) + 0.04);
-          check('just after landing: the dot full size on its note, nothing left behind it', landed.d.dot && landed.d.dot.k === 1 && !landed.d.dot.lifted && landed.d.trail === 0 && !landed.d.streak, `trail ${landed.d.trail}`);
+          check('mid-travel: the disc is between two places, lifted off the board (no glow, a shadow under it: not a fretted note) with a white streak back to where it left', mid.d.dot && mid.d.dot.k > 0 && mid.d.dot.k < 1 && mid.d.streak && mid.d.dot.lifted, `k ${mid.d.dot && mid.d.dot.k.toFixed(2)}, streak ${mid.d.streak}, lifted ${mid.d.dot && mid.d.dot.lifted}`);
+          /* Just after it lands: down on its note, the streak still fading; gone within FV_STREAK_FADE_SEC. No trail of discs. */
+          /* (Into the 7th note, 2 beats long, so the next glide has not begun when the streak is due to be gone.) */
+          const n6 = notes[6];
+          const landed = await at(noteTime(n6, c.slow, c.guitar) - heardShift(c.rate) + 0.04);
+          const later = await at(noteTime(n6, c.slow, c.guitar) - heardShift(c.rate) + K.fade + 0.03);
+          check(`just after landing: the disc down on its note (not lifted), its streak fading; ${(K.fade * 1000).toFixed(0)} ms later no streak, nothing left behind it`,
+            landed.d.dot && landed.d.dot.k === 1 && !landed.d.dot.lifted && landed.d.trail === 0 && landed.d.streak && later.d.dot && !later.d.streak && later.d.trail === 0, `streak ${landed.d.streak} then ${later.d.streak}`);
           await at(noteTime(nx, c.slow, c.guitar) - heardShift(c.rate) - tw / 2);
           await p.shot('03-mid-travel-trail-1366');
         }
@@ -611,8 +635,9 @@ try {
     await p.click('.fv-play');
   }
   check('at each of the 84 note starts at each of the 4 stops, the picture shows the note HEARD then', heard === 336, `${heard} of 336`);
-  check("the bright dot's centre is within 1 px of the neck drawing's place for that string and fret", dotNear === 84, `${dotNear} of 84, worst ${worst.toFixed(3)} px`);
-  check("the pixel at the dot's centre is the dot's colour", pixel === 84, `${pixel} of 84`);
+  check("the gold disc's centre is within 1 px of the angled neck's place for that string and fret (this frame's camera)", dotNear === 84, `${dotNear} of 84, worst ${worst.toFixed(3)} px`);
+  check("the pixel at the disc's centre is the disc's gold", pixel === 84, `${pixel} of 84`);
+  check(`the stage is not blank: at every note start at least ${GOLD_MIN} gold pixels on the neck`, goldOn === 84, `${goldOn} of 84, least ${goldLeast}`);
   check("the number on the playhead is that note's fret on that note's line", laneOn === 84, `${laneOn} of 84`);
   check('the six strings are in the same top-to-bottom order in the lane and on the neck', await p.ev(`(() => { const d = __fv.drawn(), P = __fv.places(); const lane = ['e','B','G','D','A','E'].map(l => d.laneY[l]); const neck = [5,4,3,2,1,0].map(s => P[s + ':0'].y); return lane.every((y, i) => !i || y > lane[i - 1]) && neck.every((y, i) => !i || y > neck[i - 1]); })()`));
 
@@ -790,8 +815,6 @@ try {
       g.fillText = function () { const m = /(\\d+(?:\\.\\d+)?)px/.exec(this.font); if (m) sizes.push(+m[1]); return ft.apply(this, arguments); };
       __fv.seek(0.3);
       g.fillText = ft;
-      const svg = trainerFretboardSvg({ maxFret: 12, fretNumbers: false, dots: [] }, { theme: 'web' });
-      [...svg.matchAll(/font-size="([\\d.]+)"/g)].forEach(m => sizes.push(+m[1] * ${K.neck.w} / 900));
       const out = [...document.querySelectorAll('#fv-root button, #fv-root .fv-now, #fv-root .fv-legend, #fv-root .fv-dir')].filter(e => { const b = e.getBoundingClientRect(); return b.left < 0 || b.top < 0 || b.right > innerWidth + 0.5 || b.bottom > innerHeight + 0.5; }).length;
       return JSON.stringify({ sx: de.scrollWidth - de.clientWidth, sy: de.scrollHeight - de.clientHeight, bx: box.scrollWidth - box.clientWidth, by: box.scrollHeight - box.clientHeight, ctrl: [...document.querySelectorAll('.fv-ctrls')].map(c => c.scrollHeight - c.clientHeight)[0], w: r.width, minPx: Math.min(...sizes) * scale, out });
     })()`));
@@ -828,8 +851,8 @@ try {
   {
     const q = await newPage(`${base}/index.html?fv=ca-10&fvdebug=1`, { dark: true });
     await opened(q); await sleep(300); await q.ev('__fv.seek(0.3), true');
-    const c = await q.ev(`JSON.stringify({ page: getComputedStyle(document.querySelector('.fv')).backgroundColor, px: [...document.querySelector('.fv-stage').getContext('2d').getImageData(5, 5, 1, 1).data].slice(0, 3) })`);
-    check('dark palette: the controls follow it, the stage stays light', /"px":\[255,255,255\]/.test(c) && !/rgb\(247, 246, 242\)/.test(c), c);
+    const c = JSON.parse(await q.ev(`JSON.stringify({ page: getComputedStyle(document.querySelector('.fv')).backgroundColor, px: [...document.querySelector('.fv-stage').getContext('2d').getImageData(5, 5, 1, 1).data].slice(0, 3), css: getComputedStyle(document.querySelector('.fv-stage')).backgroundColor })`));
+    check('dark palette: the controls follow it, the stage is the same dark stage as in the light palette (and its CSS ground the same dark: no white flash)', c.page !== 'rgb(247, 246, 242)' && JSON.stringify(c.px) === JSON.stringify(stageCorner) && c.px.every((v) => v < 60) && c.css === 'rgb(21, 19, 31)', JSON.stringify({ ...c, light: stageCorner }));
     await q.shot('11-dark-palette-1366');
     await q.close();
   }
@@ -893,7 +916,7 @@ try {
     const M = await measure(q);
     check(`${lang}: ca-62 at 1366x657: nothing scrolls, every control inside, stage ${M.w.toFixed(1)} px, smallest stage text ${M.minPx.toFixed(1)} px, the ${M.legend}-line legend fits`,
       M.sx <= 0 && M.sy <= 0 && M.bx <= 0 && M.by <= 0 && M.ctrl <= 0 && M.out === 0 && M.w >= 960 && M.minPx >= 14 && M.legend === 4, JSON.stringify(M));
-    const D = JSON.parse(await q.ev(`JSON.stringify({ card: caView(window.CLASS_ACTIVITIES.find(x => x.id === 'ca-62')).card, dot: FV_STAGE.dot, bg: FV_STAGE.bg })`));
+    const D = JSON.parse(await q.ev(`JSON.stringify({ card: caView(window.CLASS_ACTIVITIES.find(x => x.id === 'ca-62')).card, dot: FV_STAGE.dot, bg: FV_STAGE.bg, ink: FV_STAGE.ink })`));
     const tr62 = await q.ev(`SNIPPET_TRACKS[${JSON.stringify(D.card.track)}]`);
     const own = chordStarts(D.card);
     await q.ev(FAKE); await q.ev('window.__fvFake.on = true');
@@ -901,9 +924,10 @@ try {
     if (en) {
       /* Every chord start at Normal: the chord drawn is the card's, every fretted dot on its string and fret (within 1 px of
          the site's neck drawing), the pixel there the dot's colour. */
-      const probe = JSON.parse(await q.ev(`(() => { const all = []; for (let s = 0; s < 6; s++) for (let f = 0; f <= 12; f++) all.push({ s, f }); const svg = trainerFretboardSvg({ maxFret: 12, fretNumbers: false, dots: all }, { theme: 'web' }); const c = [...svg.matchAll(/<circle cx="([\\d.]+)" cy="([\\d.]+)"/g)].slice(-all.length); const k = ${K.neck.w} / 900; return JSON.stringify(all.map((p, i) => ({ s: p.s, f: p.f, x: ${K.neck.x} + c[i][1] * k, y: ${K.neck.y} + c[i][2] * k }))); })()`));
-      const where = (st, f) => probe.find((x) => x.s === st && x.f === f);
-      let ok = 0, px = 0, worst = 0;
+      /* (ca-62 is seen close: its camera never moves, so one read of the places serves every chord.) */
+      const probeMap = JSON.parse(await q.ev(`JSON.stringify(__fv.places())`));
+      const where = (st, f) => probeMap[st + ':' + f];
+      let ok = 0, px = 0, worst = 0, fingerPx = Infinity;
       for (const c of own) {
         const r = await atQ(q, decoderAt(timeOf(tr62, c.bar, c.beat, false), 1));
         const want = c.frets.filter(([, f]) => f > 0).map(([l, f]) => ({ s: LETTER_S[l], f }));
@@ -911,12 +935,19 @@ try {
         let good = r.d.chord && r.d.chord.name === c.name && dots.length === want.length;
         for (const w of want) { const d = dots.find((x) => x.s === w.s && x.f === w.f), e = where(w.s, w.f); if (!d || !e) { good = false; continue; } const off = Math.hypot(d.x - e.x, d.y - e.y); worst = Math.max(worst, off); if (off > 1) good = false; }
         if (good) ok++;
-        if (dots.length) { const pxv = JSON.parse(await q.ev(`JSON.stringify([...document.querySelector('.fv-stage').getContext('2d').getImageData(Math.round(${dots[0].x}) + 6, Math.round(${dots[0].y}) - 6, 1, 1).data].slice(0, 3))`)); if ('#' + pxv.map((v) => v.toString(16).padStart(2, '0')).join('') === D.dot) px++; }
+        /* Inside the disc, clear of its number: four points at 0.6 of its radius, left, right, above, below; at least two gold. */
+        if (dots.length) {
+          const d0 = dots[0], k6 = 0.6 * d0.r;
+          const pts = [[-k6, 0], [k6, 0], [0, -k6 * 0.5], [0, k6 * 0.5]].map(([dx, dy]) => [Math.round(d0.x + dx), Math.round(d0.y + dy)]);
+          const pxv = JSON.parse(await q.ev(`JSON.stringify(${JSON.stringify(pts)}.map(([x, y]) => [...document.querySelector('.fv-stage').getContext('2d').getImageData(x, y, 1, 1).data].slice(0, 3)))`));
+          if (pxv.filter((v) => '#' + v.map((n) => n.toString(16).padStart(2, '0')).join('') === D.dot).length >= 2) px++;
+          dots.forEach((d) => { fingerPx = Math.min(fingerPx, d.r * 1.25); });
+        }
       }
       check(`${ok} of ${own.length} ca-62 chord starts: the chord drawn is the card's, every fretted dot on its string and fret (worst ${worst.toFixed(3)} px)`, ok === own.length && own.length === 132);
-      check(`${px} of ${own.length} chord starts: the pixel inside a dot is the dot's colour`, px === own.length);
-      /* The finger number: tall enough and clear against the dot. */
-      check(`a finger number is ${(22 * M.scale).toFixed(1)} px tall as shown (at least 14) at ${contrast(D.dot, D.bg).toFixed(2)}:1 against the dot (at least 4.5)`, 22 * M.scale >= 14 && contrast(D.dot, D.bg) >= 4.5);
+      check(`${px} of ${own.length} chord starts: inside a disc, clear of its number, the pixels are the disc's gold`, px === own.length);
+      /* The finger number: tall enough and clear against the disc. */
+      check(`a finger number is at least ${(fingerPx * M.scale).toFixed(1)} px tall as shown (at least 14) at ${contrast(D.dot, D.ink).toFixed(2)}:1 against the disc (at least 4.5)`, fingerPx * M.scale >= 14 && contrast(D.dot, D.ink) >= 4.5);
     }
     const seekTo = async (c, dBeats) => atQ(q, decoderAt(timeOf(tr62, c.bar, c.beat + dBeats, false), 1));
     const idx = (a, b) => own.findIndex((c, i) => i > 0 && own[i - 1].name === a && c.name === b);
@@ -932,6 +963,22 @@ try {
     r = await seekTo(own[fi], 0.25);
     check(`${lang}: F: two dots numbered 1 and two X at the nut`, r.d.chord.dots.filter((d) => d.finger === 1).length === 2 && r.d.chord.muted.length === 2, JSON.stringify(r.d.chord.dots.map((d) => d.finger)));
     await q.shot(pre + '25-ca62-F-1366');
+    /* The change F to C, half-way: finger 1 stays down (a green ring, the line under the name), fingers 2 and 3 lifted
+       on their way with a streak each; the line in both languages. */
+    {
+      const fc = own.findIndex((c, i) => i > 0 && own[i - 1].name === 'F' && c.name === 'C');
+      const spBeat = await q.ev(`fvSecPerBar() / __fv.timeline().bpb`);
+      r = await seekTo(own[fc], -Math.min(K.travel, own[fc - 1].beats * spBeat / 3) / 2 / spBeat);
+      const want = en ? 'Finger 1 stays down.' : 'El dedo 1 se queda en su lugar.';
+      const ch = r.d.chord || { dots: [], moving: [] };
+      check(`${lang}: half-way from F to C: finger 1 stays (green ring), fingers 2 and 3 lifted and moving with streaks, "${want}"`,
+        r.d.stayLine === want && ch.dots.some((d) => d.finger === 1 && d.stay && !d.lifted) && ch.moving.length === 2 && ch.moving.every((m) => m.lifted && m.k > 0 && m.k < 1) && r.d.streaks >= 2,
+        JSON.stringify({ line: r.d.stayLine, stay: ch.dots.filter((d) => d.stay).map((d) => d.finger), moving: ch.moving.map((m) => m.finger), streaks: r.d.streaks }));
+      await q.shot(pre + '25b-ca62-F-to-C-finger-1-stays-1366');
+      const gc = own.findIndex((c, i) => i > 0 && own[i - 1].name === 'C' && c.name === 'G');
+      r = await seekTo(own[gc], -0.5);
+      check(`${lang}: the last beat before C to G: "${en ? 'Every finger moves.' : 'Todos los dedos se mueven.'}", no green ring`, r.d.stayLine === (en ? 'Every finger moves.' : 'Todos los dedos se mueven.') && !r.d.chord.dots.some((d) => d.stay), r.d.stayLine);
+    }
     /* A step: pause, Next chord, the card's own notes strummed from the lowest up. */
     await q.click('.fv-play');
     await q.ev(`(() => { window.__fvNotes = []; const pn = window.playNote; window.playNote = function (m, g, w) { window.__fvNotes.push({ m, g, w: w || 0 }); return pn.apply(this, arguments); }; window.__fvPN = pn; return true; })()`);
@@ -1053,7 +1100,7 @@ try {
     await opened(q); await sleep(300);
     await q.ev(`__fv.seek(__fv.timeline().events.find(e => e.kind === 'chord').at + 0.3), true`);
     const c = await q.ev(`JSON.stringify([...document.querySelector('.fv-stage').getContext('2d').getImageData(5, 5, 1, 1).data].slice(0, 3))`);
-    check(`dark palette, ${id}: the stage stays light`, c === '[255,255,255]', c);
+    check(`dark palette, ${id}: the stage is its own dark stage, the same as in the light palette`, c === JSON.stringify(stageCorner), c);
     await q.shot(`36-${id}-dark-palette-1366`);
     await q.close();
   }

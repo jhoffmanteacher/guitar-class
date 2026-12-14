@@ -48,7 +48,14 @@
      chord   the chord sounding now, or null: { i, name, dots: [{ s, f,
              finger? }] (the fretted places still in place), open: [s],
              muted: [s], moving: [{ from, to, k, finger }] (a finger with one
-             dot in both shapes, on its way to the next chord's place) }
+             dot in both shapes, on its way to the next chord's place),
+             k (0..1 along the change into the next chord, -1 outside it),
+             stay (dots the next chord holds with the same finger: they do
+             not move), leave (during the change, dots that neither move nor
+             stay: they lift away), arrive (during the change, the next
+             chord's places no dot moves to and none holds: they come down),
+             nextFingers (the next chord has the library's fingers) }
+     soon    true in the next chord's last counted beat(s) (the rings' time)
      rings   the next chord's fretted places during its last counted beat(s)
              before the change, less those the same finger already holds
      nextName the next chord's name while a chord sounds, or null
@@ -243,21 +250,28 @@
     var ev = T.events, c = ev[h];
     var dots = c.places.filter(function (p) { return p.f > 0; });
     var open = c.places.filter(function (p) { return p.f === 0; }).map(function (p) { return p.s; });
-    var moving = [];
+    var moving = [], stay = [], leave = [], arrive = [], k = -1;
     var nx = next >= 0 ? ev[next] : null;
-    if (o.travel && nx && nx.kind === 'chord' && c.fingers && nx.fingers) {
+    var nxDots = nx && nx.kind === 'chord' ? nx.places.filter(function (p) { return p.f > 0; }) : null;
+    if (nxDots) stay = dots.filter(function (p) { return holds(nxDots, p); });
+    if (o.travel && nxDots) {
       var tw = Math.min(o.travelBars || 0, (nx.at - c.at) / 3);
-      if (tw > 0 && bars > nx.at - tw) {
-        var k = Math.min(1, Math.max(0, (bars - (nx.at - tw)) / tw));
-        var nxDots = nx.places.filter(function (p) { return p.f > 0; });
+      if (tw > 0 && bars > nx.at - tw) k = Math.min(1, Math.max(0, (bars - (nx.at - tw)) / tw));
+    }
+    if (k >= 0) {
+      if (c.fingers && nx.fingers) {
         for (var f = 1; f <= 4; f++) {
           var a = dots.filter(function (p) { return p.finger === f; }), b = nxDots.filter(function (p) { return p.finger === f; });
           if (a.length === 1 && b.length === 1 && !samePlace(a[0], b[0])) moving.push({ from: a[0], to: b[0], k: k, finger: f });
         }
-        dots = dots.filter(function (p) { return !moving.some(function (m) { return m.from === p; }); });
       }
+      var all = dots;
+      dots = dots.filter(function (p) { return !moving.some(function (m) { return m.from === p; }); });
+      leave = dots.filter(function (p) { return stay.indexOf(p) < 0; });
+      arrive = nxDots.filter(function (p) { return !holds(all, p) && !moving.some(function (m) { return m.to === p; }); });
     }
-    return { i: h, name: c.name, dots: dots, open: open, muted: c.muted.slice(), moving: moving, fingers: !!c.fingers };
+    return { i: h, name: c.name, dots: dots, open: open, muted: c.muted.slice(), moving: moving, fingers: !!c.fingers,
+             k: k, stay: stay, leave: leave, arrive: arrive, nextFingers: !!(nxDots && nx.fingers) };
   }
 
   /* Everything the picture needs at `bars`. o: { travel, travelBars,
@@ -278,13 +292,14 @@
     }
     var chord = curEv && curEv.kind === 'chord' ? chordAt(T, bars, cur, next, o) : null;
     /* The next chord's rings: its last counted beat(s) before the change, or the whole of a shorter chord or note. */
-    var rings = [];
+    var rings = [], soon = false;
     if (nxEv && nxEv.kind === 'chord') {
       var nb = (o.nextBeats > 0 ? o.nextBeats : 1) / T.bpb;
       var w = curEv ? Math.min(nb, nxEv.at - curEv.at) : nb;
       if (bars >= nxEv.at - w - EPS) {
         var held = chord ? curEv.places : (here ? [here] : []);
         rings = nxEv.places.filter(function (p) { return p.f > 0 && !holds(held, p); });
+        soon = true;
       }
     }
     var trail = [];
@@ -303,7 +318,7 @@
       lane.push({ i: i, dx: dx, places: ev[i].places, passed: dx < -EPS, kind: ev[i].kind, name: ev[i].name || '' });
     }
     return { cur: cur, last: k, next: next, dot: dot, ring: ring, pulse: cur >= 0 ? bars - ev[cur].at : -1, trail: trail, lane: lane,
-             chord: chord, rings: rings, nextName: chord && nxEv && nxEv.kind === 'chord' ? nxEv.name : null };
+             chord: chord, rings: rings, soon: soon, nextName: chord && nxEv && nxEv.kind === 'chord' ? nxEv.name : null };
   }
 
   /* Back one / Next one from a place: the event to step to (a note or a chord that changes), or -1. */

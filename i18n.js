@@ -3514,8 +3514,8 @@
     'fv.title':              { en: 'Fretboard Animation', es: 'Animación del diapasón' },   // renamed from Finger View (Jonathan, 2026-12-12)
     'fv.directions.riff':    { en: 'Watch where the finger goes, then play along with the song.', es: 'Mira dónde va el dedo y luego toca con la canción.' },
     'fv.stageName':          { en: 'Guitar neck and TAB', es: 'Mástil de la guitarra y TAB' },
-    'fv.legend.open':        { en: 'O is a string you play open.', es: 'O es una cuerda que tocas al aire.' },
-    'fv.legend.ring':        { en: 'The green dot shows the next note.', es: 'El punto verde muestra la nota siguiente.' },
+    'fv.legend.open':        { en: 'A gold ring at the nut is a string you play open.', es: 'Un anillo dorado en la cejuela es una cuerda que tocas al aire.' },   // the angled neck (2026-12-14): an open string is a ring at the nut
+    'fv.legend.ring':        { en: 'The dark dot shows the next note.', es: 'El punto oscuro muestra la nota siguiente.' },
     'fv.prevNote':           { en: 'Back one note', es: 'Nota anterior' },
     'fv.nextNote':           { en: 'Next note', es: 'Nota siguiente' },
     'fv.cantOpen':           { en: "Fretboard Animation can't open this song.", es: 'La animación del diapasón no puede abrir esta canción.' },
@@ -3524,7 +3524,11 @@
     'fv.next':               { en: 'Next: {chord}', es: 'Sigue: {chord}' },
     'fv.legend.fingers':     { en: 'The number in a dot is the finger to use.', es: 'El número en un punto es el dedo que usas.' },
     'fv.legend.x':           { en: "X is a string you don't play.", es: 'X es una cuerda que no tocas.' },
-    'fv.legend.rings':       { en: 'The green dots show the next chord.', es: 'Los puntos verdes muestran el acorde siguiente.' },
+    'fv.legend.rings':       { en: 'The dark dots show the next chord.', es: 'Los puntos oscuros muestran el acorde siguiente.' },
+    /* At a chord change, under the chord's name on the stage (only where the site knows both chords' fingers). */
+    'fv.stay.one':           { en: 'Finger {n} stays down.', es: 'El dedo {n} se queda en su lugar.' },
+    'fv.stay.many':          { en: 'Fingers {list} and {last} stay down.', es: 'Los dedos {list} y {last} se quedan en su lugar.' },
+    'fv.stay.none':          { en: 'Every finger moves.', es: 'Todos los dedos se mueven.' },
     'fv.prevChord':          { en: 'Back one chord', es: 'Acorde anterior' },
     'fv.nextChord':          { en: 'Next chord', es: 'Acorde siguiente' },
     'fv.song':               { en: 'Song', es: 'Canción' },

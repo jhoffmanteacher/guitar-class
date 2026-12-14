@@ -252,32 +252,43 @@ console.log('\n2. Every practice card with single notes only');
   ofN('single.ok', ok, events, "notes of every pass on them: the engine's dot, the site's pcLocate() and the note's time on the file (within 1 ms) all agree");
 }
 
-/* ═══ 3. The neck: every place read from the site's own drawing ═══ */
+/* ═══ 3. The neck: the angled neck's places (THE LOOK, 2026-12-14), worked out here from the fret rule ═══ */
 console.log('\n3. The neck');
 {
+  /* The view draws the neck in perspective from real fret spacing (fvFX: 25.5 x (1 - 2^(-f/12)) inches from the nut).
+     Here, without the view's projection: every place it reports lies on the canvas under the TAB band, each string runs
+     fret by fret toward the near right (x grows), the strings keep the lane's order (high e furthest, on top), and the
+     place for fret f sits between the projected wires of frets f-1 and f, as a finger does. */
   const r = JSON.parse(run(`(() => {
-    fvS = { ok: fvCanOpen('ca-10') };
+    fvS = { ok: fvCanOpen('ca-10'), win: { bar: 2 }, root: { dataset: {} } };
     fvBuildNeck(() => {});
-    const places = fvS.neck.places, maxFret = fvS.neck.maxFret;
+    fvS.cam = fvCamAt(0);
+    const places = fvPlaces(), nk = fvS.neck, c = fvS.cam;
+    const wires = {};
+    for (let s = 0; s < 6; s++) for (let f = 0; f <= nk.maxFret; f++) { const x = 25.5 * (1 - Math.pow(2, -f / 12)); const q = fvP(c, x, fvSY(s, x), ${0.1}); wires[s + ':' + f] = { x: q[0], y: q[1] }; }
     fvS = null;
-    return JSON.stringify({ places, maxFret });
+    return JSON.stringify({ places, maxFret: nk.maxFret, wires, W: FV_STAGE.W, H: FV_STAGE.H, band: FV_LANE.band });
   })()`));
-  const all = [];
-  for (let s = 0; s < 6; s++) for (let f = 0; f <= r.maxFret; f++) all.push({ s, f });
-  const svg = run(`trainerFretboardSvg({ maxFret: ${r.maxFret}, fretNumbers: false, dots: ${JSON.stringify(all)} }, { theme: 'web' })`);
-  const circ = [...svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)"/g)].slice(-all.length);
-  const k = run('FV_NECK.w') / 900, x0 = run('FV_NECK.x'), y0 = run('FV_NECK.y');
-  let ok = 0;
-  all.forEach((p, i) => {
-    const got = r.places[p.s + ':' + p.f], c = circ[i];
-    if (got && c && Math.abs(got.x - (x0 + c[1] * k)) < 1e-6 && Math.abs(got.y - (y0 + c[2] * k)) < 1e-6) ok++;
-  });
-  /* Each string one row, high e on top; each fret one column, left to right. */
-  let order = true;
-  for (let s = 0; s < 6; s++) for (let f = 1; f <= r.maxFret; f++) if (!(r.places[s + ':' + f].x > r.places[s + ':' + (f - 1)].x) || Math.abs(r.places[s + ':' + f].y - r.places[s + ':0'].y) > 1e-6) order = false;
-  for (let s = 1; s < 6; s++) if (!(r.places[s + ':0'].y < r.places[(s - 1) + ':0'].y)) order = false;
-  ofN('neck.places', ok, 78, 'places on the neck (6 strings x frets 0 to 12) read from trainerFretboardSvg()');
-  line(order, 'the places run fret by fret left to right, one row per string, high e on top (the lane\'s order)');
+  let ok = 0, between = 0, order = true;
+  for (let s = 0; s < 6; s++) for (let f = 0; f <= r.maxFret; f++) {
+    const p = r.places[s + ':' + f];
+    if (p && p.r > 5 && Number.isFinite(p.x) && Number.isFinite(p.y)) ok++;
+    if (f >= 1) {
+      const a = r.wires[s + ':' + (f - 1)], b = r.wires[s + ':' + f];
+      if (p && p.x > a.x && p.x < b.x && Math.min(a.y, b.y) - 1 < p.y && p.y < Math.max(a.y, b.y) + 1) between++;
+      if (!(p.x > r.places[s + ':' + (f - 1)].x)) order = false;
+    }
+  }
+  for (let f = 0; f <= r.maxFret; f++) for (let s = 1; s < 6; s++) if (!(r.places[s + ':' + f].y < r.places[(s - 1) + ':' + f].y)) order = false;
+  ofN('neck.places', ok, 78, 'places on the neck (6 strings x frets 0 to 12), each a disc of real size');
+  const seen = JSON.parse(run(`(() => {
+    fvS = { ok: fvCanOpen('ca-10'), win: { bar: 2 }, root: { dataset: {} } }; fvBuildNeck(() => {});
+    let inView = 0, total = 0;
+    fvS.ok.T.events.forEach(e => e.places.forEach(p => { total++; const q = fvPlaceIn(fvCamAt(e.at + 1e-6), p); if (q.x - q.r > 0 && q.x + q.r < FV_STAGE.W && q.y - q.r > FV_LANE.band && q.y + q.r < FV_STAGE.H) inView++; }));
+    fvS = null; return JSON.stringify({ inView, total }); })()`));
+  line(seen.total === 84 && seen.inView === 84, `${seen.inView} of ${seen.total} ca-10 notes: the whole disc is on the canvas, below the TAB band, under the camera at that note (it follows the riff)`);
+  line(between === 72, `${between} of 72 fretted places lie between the wires of their fret and the one before it (25.5-inch fret rule, worked out here)`);
+  line(order, 'each string runs fret by fret toward the near right; at every fret the strings keep the lane\'s order, high e furthest (on top)');
 }
 
 /* ═══ 4. Who may open ═══ */
@@ -507,9 +518,30 @@ console.log('\n7. Every practice card, as caView() returns it on a fresh page');
   line(carryN > 0 && carryOk === carryN, `${carryOk} of ${carryN} chord starts are a carry exactly when the chord before them has the same name and frets and ends where they start`);
   line(placesOk, `every place a card uses is on the neck the view draws (12 frets, or the card's highest: ${maxId} to fret ${maxFret}); the engine's plain chords are the ones worked out here`);
   {
-    const nk = JSON.parse(run(`(() => { fvS = { ok: fvCanOpen('ca-35') }; fvBuildNeck(() => {}); const n = fvS.neck; fvS = null; return JSON.stringify({ maxFret: n.maxFret, count: n.count, want: n.want, places: Object.keys(n.places).length }); })()`));
+    /* ca-35 goes to fret 14: its neck too, and at every one of its events the camera there keeps that event's places on
+       the canvas, below the TAB band. */
+    const nk = JSON.parse(run(`(() => {
+      fvS = { ok: fvCanOpen('ca-35'), win: { bar: 2 }, root: { dataset: {} } }; fvBuildNeck(() => {}); fvS.cam = fvCamAt(0);
+      const n = fvS.neck, places = Object.keys(fvPlaces()).length; let inView = 0, total = 0;
+      fvS.ok.T.events.forEach(e => e.places.forEach(p => { total++; const q = fvPlaceIn(fvCamAt(e.at + 1e-6), p); if (q.x - q.r > 0 && q.x + q.r < FV_STAGE.W && q.y - q.r > FV_LANE.band && q.y + q.r < FV_STAGE.H) inView++; }));
+      fvS = null; return JSON.stringify({ maxFret: n.maxFret, count: n.count, want: n.want, places, inView, total }); })()`));
     pins['neck35.places'] = nk.places;
-    line(nk.maxFret === 14 && nk.count === nk.want && nk.places === 90, `ca-35's neck runs to fret ${nk.maxFret}: ${nk.places} places (6 strings x frets 0 to 14) read from trainerFretboardSvg()`);
+    line(nk.maxFret === 14 && nk.count === nk.want && nk.places === 90, `ca-35's neck runs to fret ${nk.maxFret}: ${nk.places} places (6 strings x frets 0 to 14)`);
+    line(nk.total > 0 && nk.inView === nk.total, `ca-35: ${nk.inView} of ${nk.total} places of its events are on the canvas, below the TAB band, under the camera at that moment`);
+  }
+  {
+    /* Every card (and each of ca-90's guitar parts): at every event, under the camera at that moment, every place of
+       the event is a whole disc on the canvas below the TAB band (the camera comes from the song's own frets). */
+    const v = JSON.parse(run(`(() => {
+      let inView = 0, total = 0; const miss = [];
+      const one = (id, gp) => {
+        fvS = { ok: fvCanOpen(id, gp), win: { bar: 2 }, root: { dataset: {} } }; if (!fvS.ok) { fvS = null; return; } fvBuildNeck(() => {});
+        fvS.ok.T.events.forEach(e => e.places.forEach(p => { total++; const q = fvPlaceIn(fvCamAt(e.at + 1e-6), p); if (q.x - q.r > 0 && q.x + q.r < FV_STAGE.W && q.y - q.r > FV_LANE.band && q.y + q.r < FV_STAGE.H) inView++; else if (miss.length < 4) miss.push(id + (gp ? '/' + gp : '') + ' ' + p.s + ':' + p.f); }));
+        fvS = null;
+      };
+      window.CLASS_ACTIVITIES.filter(a => a.view === 'card' && a.card).forEach(a => { one(a.id); fvGuitarParts(a).filter(n => n !== 'rhythm').forEach(n => one(a.id, n)); });
+      return JSON.stringify({ inView, total, miss }); })()`));
+    line(v.total > 0 && v.inView === v.total, `${v.inView} of ${v.total} places of every event of every card and guitar part are whole discs on the canvas below the TAB band, under the camera at that moment${v.miss.length ? ' (off: ' + v.miss.join('; ') + ')' : ''}`);
   }
   line(withChords > 0, `${allFingers} of ${withChords} chord cards have the library's fingers for every chord; plain dots on ${plain.join('; ')}`);
 }

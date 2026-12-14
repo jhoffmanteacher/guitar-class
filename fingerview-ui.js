@@ -5,12 +5,13 @@
    after fingerview-core.js.
 
    An overlay over the app (role="dialog", aria-modal, openOverlay()) with ONE
-   canvas, 1280x720, always light: the TAB lane at the top (fret numbers
-   slide right to left through a fixed playhead and sit on it when their note
-   is HEARD), the neck under it (trainerFretboardSvg(), guitar-diagrams.js,
-   drawn as a data: image so the canvas stays readable by code), and the
-   finger dot. "A dot is a finger that is down, and the bright one is the note
-   sounding now."
+   canvas, 1280x720, its own dark stage in both site palettes (THE LOOK,
+   2026-12-14, below): the TAB at the top (fret numbers slide right to left
+   through a fixed gold playhead and turn gold on it when their note is
+   HEARD), an angled wooden neck in perspective under it, drawn here from
+   real fret spacing, and gold discs lying on the board where the fingers
+   are now. "A gold disc is a finger that is down now; a dark one is where a
+   finger goes next."
 
    Everything it plays or reads is the site's own; nothing is copied:
      the card      caView() of the CLASS_ACTIVITIES entry, pcLayout()
@@ -22,18 +23,17 @@
                    HEARD beat, exactly as the card's cursor does (THE LEAD,
                    app/cards.js)
      a step's note playNote() (app/audio-ui.js): the only door for a note
-     the neck      trainerFretboardSvg(), its dots' places read back from it
    Its own transport: it never drives the card's player and never sets
    pcState. Nothing is saved or sent; the microphone is never asked for.
 
-   Chord songs (Part 2): a chord's fretted places are dots, its open strings
-   an O and its unplayed strings an X at the nut, with the finger number in a
-   dot only when the card's shape is exactly CHORD_DIAGRAMS' (the engine reads
-   both, the view types none). "Next: G" beside the chord's name; the next
-   shape's places as green dots (FV_STAGE.next) in the last counted beat. Every
-   place is a filled dot, an open string's too (Jonathan: colours, not filled
-   against not filled). A Part picker and a Song
-   picker; a song behind the sign-in loads through songFileWaitThen().
+   Chord songs (Part 2): a chord's fretted places are gold discs, its open
+   strings a gold ring and its unplayed strings a small X at the nut, with
+   the finger number in a disc only when the card's shape is exactly
+   CHORD_DIAGRAMS' (the engine reads both, the view types none). The chord's
+   name, "Next: G" and what the fingers do at the change ("Finger 1 stays
+   down.", a green ring on it) at the stage's foot; the next shape's places
+   as dark discs in the last counted beat. A Part picker and a Song picker; a
+   song behind the sign-in loads through songFileWaitThen().
 
    Save video (Part 3): for the teacher's account only (isGatePreviewer()), a
    slot under the controls and fingerview-video.js, loaded on demand here; the
@@ -61,43 +61,34 @@ const FV_STRUM_SEC = 0.035;
 const FV_LANE_BEATS = FV_DEFAULTS.laneBeats;
 /* Play starts the record this many bars before the part (or at the file's start). */
 const FV_LEAD_IN_BARS = FV_DEFAULTS.leadInBars;
-/* The dot travels to the next place. (No trail of discs behind it since 2026-12-12: Jonathan, "there's a lot going on
-   so it's confusing"; the streak below shows the move.) */
+/* THE LOOK (Jonathan, 2026-12-14: "lock this in as the way to make the animations"; ported from the approved mock-up,
+   fingering-view/finger-movement-draft/page-draft-4.html). A dark stage; an angled wooden neck in perspective (real
+   fret spacing, the nut far upper-left, the low E string nearest the viewer); the TAB scrolling past a gold playhead
+   at the top; what sounds now as gold glowing discs lying on the board (the finger number inside only where the site
+   knows it); what comes next as quiet dark discs. Before the next note or chord each disc LIFTS off the board (higher,
+   a shadow under it, no glow: a moving disc never looks fretted, Jonathan 2026-12-12) and glides to its place, landing
+   on the beat, with a white streak behind it that shows the motion. No hand, finger shape or pointer ever ("super
+   creepy"). */
 const FV_TRAVEL = FV_DEFAULTS.travel;
-const FV_TRAVEL_SEC = 0.12, FV_PULSE_SEC = 0.18;
-/* The next note's or chord's green dots are very faded (Jonathan, 2026-12-12: "the upcoming fret should be very faded
-   as well"): the disc at `disc`, its finger number or O, in the same green, at `mark`. */
-const FV_NEXT_FADE = Object.freeze({ disc: 0.22, mark: 0.6 });
-/* A dot on its way to the next place is a finger in the air: smaller and faded, with a faint streak back to where it
-   left, so a paused picture or a video frame never shows it as a note fretted between the two (Jonathan, 2026-12-12:
-   "there's nothing fretted at the 8th fret"; "maybe a movement line blurring dot a little would be helpful"). */
-const FV_LIFT = Object.freeze({ scale: 0.7, alpha: 0.45, streak: 0.35 });
-/* The streak: from nothing where the finger left to FV_LIFT.streak at the dot, as wide as the dot. */
-function fvStreak(g, ax, ay, x, y, r){
-  if(Math.hypot(x - ax, y - ay) < 1) return false;
-  const grad = g.createLinearGradient(ax, ay, x, y), h = FV_STAGE.dot;
-  const rgb = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(',');   // the dot's own colour
-  grad.addColorStop(0, 'rgba(' + rgb + ',0)');
-  grad.addColorStop(1, 'rgba(' + rgb + ',' + FV_LIFT.streak + ')');
-  g.save();
-  g.strokeStyle = grad; g.lineWidth = r * 2; g.lineCap = 'round';
-  g.beginPath(); g.moveTo(ax, ay); g.lineTo(x, y); g.stroke();
-  g.restore();
-  return true;
-}
-/* The stage: the site's LIGHT palette (styles.css :root), in both palettes, so
-   a video of it looks the same for everyone. */
+/* The glide: at most this long (and never more than a third of the gap, fingerview-core.js); the strum's glow pulse;
+   the streak's fade after landing. */
+const FV_TRAVEL_SEC = 0.42, FV_PULSE_SEC = 0.3, FV_STREAK_FADE_SEC = 0.38;
+/* The stage's own palette, the same in the site's light and dark palettes (a video of it looks the same for everyone).
+   bg is also .fv-stage's CSS background (fingerview.css) and the video's title card. checks.mjs 1ge pins it. */
 const FV_STAGE = Object.freeze({
   W: 1280, H: 720,
-  bg: '#ffffff', ground: '#f7f6f2', text: '#1e1c28', text2: '#545266', text3: '#575569',
-  dot: '#5b52a8', dotSoft: '#eeedfe', line: '#c5c0ee',
-  /* The next note's or chord's places: filled, in their own colour (Jonathan, 2026-12-12: "could the fingers be
-     different colors instead of filled and not filled"). Every place is a filled dot now, open strings too. */
-  next: '#3b6d11'
+  bg: '#15131f', glowIn: '#4b3f7e', glowMid: '#2a2348', glowOut: '#13111c',
+  text: '#ffffff', text2: 'rgba(255,255,255,0.7)', text3: 'rgba(255,255,255,0.55)', line: 'rgba(255,255,255,0.28)',
+  dot: '#f5b52e', dotLift: '#ffd676', dotEdge: '#fff6da', ink: '#2a1c05',
+  next: 'rgba(16,13,24,0.8)', nextEdge: 'rgba(255,255,255,0.75)', nextInk: 'rgba(255,255,255,0.9)', stay: '#9be36a'
 });
-/* Where things sit on the canvas (canvas pixels). */
-const FV_LANE = Object.freeze({ left: 76, right: 1252, top: 72, gap: 46, headAt: 0.25, letterX: 40 });
-const FV_NECK = Object.freeze({ x: 20, y: 360, w: 1240 });
+/* The TAB lane (canvas pixels): its lines, the playhead at `headAt` of the width, and the dark band behind it. */
+const FV_LANE = Object.freeze({ left: 52, right: 1232, top: 70, gap: 26, headAt: 0.25, letterX: 30, band: 262 });
+/* The neck, in inches (x along the neck from the nut, y across it, the far side high e; z up), and the camera: close on
+   the frets a song uses (`dist`, more for each inch past `closeSpan`); a song whose frets span more than `followSpan`
+   also follows the note along the neck (smoothed over +/- `followSec`). */
+const FV_NECK = Object.freeze({ scale: 25.5, disc: 0.27, discZ: 0.1, lift: 0.5 });
+const FV_CAM = Object.freeze({ dist: 8.8, closeSpan: 4.1, perInch: 0.48, followSpan: 7, followSec: 1.4, focal: 1150, cx: 600, cy: 480 });
 
 let fvS = null;   // the open view, or null
 
@@ -528,6 +519,7 @@ function fvRender(){
     + `</div></div>`;
   s.canvas = s.root.querySelector('.fv-stage');
   s.g = s.canvas.getContext('2d');
+  s.paint = null;   // the still layers belong to the old canvas
   fvWire();
   /* Save video: the teacher's account only. A literal name, so tools/lint.mjs and tools/never-blocks.mjs find it. */
   if(fvTeacher()) loadScriptOnce('fingerview-video.js').then(() => { if(fvS === s && typeof fvVideoMount === 'function') fvVideoMount(); }).catch(() => { /* the view works without it */ });
@@ -605,92 +597,460 @@ function fvNowText(st){
   return p.f === 0 ? t('games.wait.stringOpen', { string: fvStringName(p.s) }) : t('games.wait.stringFret', { string: fvStringName(p.s), fret: p.f });
 }
 
-/* ── The neck: the site's own drawing, and its dot places ── */
+/* ── The neck: geometry in inches, the camera, the projection ──
+   Pure arithmetic (no canvas), so tools/fingerview-proof.mjs can run it in Node. */
+/* Where fret f's wire is, from the nut (real fret spacing on a 25.5-inch scale). */
+function fvFX(f){ return FV_NECK.scale * (1 - Math.pow(2, -f / 12)); }
+/* The board's width at x; string s (0 = low E, the near side) across it. */
+function fvNW(x){ return 1.72 + 0.036 * x; }
+function fvSY(s, x){ return (s - 2.5) / 5 * (fvNW(x) - 0.3); }
+function fvEdge(x, side){ return side * fvNW(x) / 2; }
+/* Where a finger sits for fret f: a little behind the wire; an open string at the nut. */
+function fvSpotX(f){ return f <= 0 ? -0.5 : fvFX(f) - 0.4 * (fvFX(f) - fvFX(f - 1)); }
+/* A camera looking at the neck at x = tx from `dist` inches, from above the player's side, toward the bridge. */
+function fvCamera(tx, dist){
+  const T = [tx, 0, 0], d = [0.72, -0.95, 0.9], n = Math.hypot(d[0], d[1], d[2]);
+  const E = [T[0] + d[0] / n * dist, T[1] + d[1] / n * dist, T[2] + d[2] / n * dist];
+  let f = [T[0] - E[0], T[1] - E[1], T[2] - E[2]];
+  const fn = Math.hypot(f[0], f[1], f[2]);
+  f = [f[0] / fn, f[1] / fn, f[2] / fn];
+  let r = [f[1], -f[0], 0];
+  const rn = Math.hypot(r[0], r[1]);
+  r = [r[0] / rn, r[1] / rn, 0];
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  return { tx, dist, E, f, r, u };
+}
+/* A point of the neck on the canvas: [x, y, pixels per inch there]. */
+function fvP(c, x, y, z){
+  const dx = x - c.E[0], dy = y - c.E[1], dz = (z || 0) - c.E[2];
+  const zs = Math.max(0.5, dx * c.f[0] + dy * c.f[1] + dz * c.f[2]);
+  return [FV_CAM.cx + FV_CAM.focal * (dx * c.r[0] + dy * c.r[1] + dz * c.r[2]) / zs, FV_CAM.cy - FV_CAM.focal * (dx * c.u[0] + dy * c.u[1] + dz * c.u[2]) / zs, FV_CAM.focal / zs];
+}
+/* The song's neck: how far it runs, the frets the song uses, and its camera (the frets in use in view; a song that
+   travels far along the neck is seen from further back and followed). From the loaded song's own places: the camera
+   backs off until every event's places are whole discs on the canvas below the TAB band, and a followed song's camera
+   leans toward each event only as far as that event still fits (tools/fingerview-proof.mjs checks every card). */
 function fvBuildNeck(done){
   const s = fvS, T = s.ok.T;
+  const fr = [];
+  T.events.forEach(e => e.places.forEach(p => { if(p.f > 0) fr.push(p.f); }));
+  const lo = fr.length ? Math.min(...fr) : 1, hi = fr.length ? Math.max(...fr) : 3;
   const maxFret = Math.max(12, T.maxFret);
-  const labels = [0, 1, 2, 3, 4, 5].map(fvStringName);
-  const svg = trainerFretboardSvg({ maxFret, fretNumbers: false, stringLabels: labels, dots: [] }, { theme: 'web' });
-  /* Every place: one call with a dot at every string and fret, its circles read back in order. */
-  const all = [];
-  for(let si = 0; si < 6; si++) for(let f = 0; f <= maxFret; f++) all.push({ s: si, f, style: 'plain' });
-  const probe = trainerFretboardSvg({ maxFret, fretNumbers: false, dots: all }, { theme: 'web' });
-  const circles = [...probe.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)].slice(-all.length);
-  const k = FV_NECK.w / 900;
-  const places = {};
-  all.forEach((d, i) => {
-    const c = circles[i];
-    places[d.s + ':' + d.f] = { x: FV_NECK.x + parseFloat(c[1]) * k, y: FV_NECK.y + parseFloat(c[2]) * k, r: parseFloat(c[3]) * k };
+  const xa = fvFX(Math.max(0, lo - 1)), xb = fvFX(Math.max(3, hi));
+  const span = xb - xa, mid = (xa + xb) / 2, follow = span > FV_CAM.followSpan;
+  const evs = T.events.filter(e => e.kind !== 'rest');
+  const fits = (c, e) => e.places.every(p => { const q = fvPlaceIn(c, p); return q.x - q.r > 12 && q.x + q.r < FV_STAGE.W - 12 && q.y - q.r > FV_LANE.band + 8 && q.y + q.r < FV_STAGE.H - 12; });
+  let dist = FV_CAM.dist + Math.max(0, span - FV_CAM.closeSpan) * FV_CAM.perInch;
+  for(let n = 0; n < 30 && !evs.every(e => fits(fvCamera(mid, dist), e)); n++) dist += 0.25;
+  /* Each event's own camera target (a followed song): toward its places, held back until it fits. */
+  const aim = T.events.map(e => {
+    if(!follow || e.kind === 'rest' || !e.places.length) return null;
+    const x = Math.max(xa, Math.min(xb, e.places.reduce((t, p) => t + fvSpotX(p.f), 0) / e.places.length));
+    for(let w = 1; w > 0.01; w -= 0.2){ const tx = mid + 0.55 * w * (x - mid); if(fits(fvCamera(tx, dist), e)) return tx; }
+    return mid;
   });
-  const vb = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg);
-  const h = (vb ? parseFloat(vb[2]) : 200) * k;
-  const img = new Image();
-  s.neck = { img, ready: false, places, maxFret, h, count: circles.length, want: all.length };
-  img.onload = () => { if(fvS === s){ s.neck.ready = true; done(); } };
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  s.neck = { ready: true, maxFret, lastFret: Math.max(15, maxFret + 1), xEnd: fvFX(Math.max(16.4, maxFret + 5)), lo, hi, xa, xb,
+             mid, dist, follow, aim, count: 6 * (maxFret + 1), want: 6 * (maxFret + 1) };
+  if(done) done();
 }
-function fvPlace(p){ return fvS.neck && fvS.neck.places[p.s + ':' + p.f]; }
+/* Where the camera aims at `bars`: the sounding (or last) event's own target; before the first, the first's. */
+function fvAimAt(bars){
+  const T = fvS.ok.T, nk = fvS.neck;
+  let k = FV_CORE.startedAt(T, bars);
+  while(k >= 0 && nk.aim[k] == null) k--;
+  if(k < 0) k = nk.aim.findIndex(x => x != null);
+  return k >= 0 ? nk.aim[k] : nk.mid;
+}
+/* The camera at `bars` (a pure function of the place in the song and the speed, so a paused frame, a video frame and
+   a playing frame at the same place agree): a followed song's aim, smoothed over +/- followSec. */
+function fvCamAt(bars){
+  const nk = fvS.neck;
+  if(!nk.follow) return fvCamera(nk.mid, nk.dist);
+  const spb = fvSecPerBar();
+  let acc = 0, wsum = 0;
+  for(let j = -14; j <= 14; j++){
+    const tau = j * FV_CAM.followSec / 14, w = Math.exp(-tau * tau / 0.5);
+    acc += fvAimAt(bars + tau / spb) * w; wsum += w;
+  }
+  return fvCamera(acc / wsum, nk.dist);
+}
+/* A place { s, f } on the canvas under camera c (the disc's centre on the board; an open string's ring at the nut). */
+function fvPlaceIn(c, p){
+  const x = fvSpotX(p.f), q = fvP(c, x, fvSY(p.s, x), FV_NECK.discZ);
+  return { x: q[0], y: q[1], r: FV_NECK.disc * q[2] };
+}
+function fvPlace(p){ return fvS.cam ? fvPlaceIn(fvS.cam, p) : null; }
+/* Every place on the neck under the frame's camera (for tools). */
+function fvPlaces(){
+  const s = fvS, out = {};
+  if(!s || !s.neck || !s.cam) return null;
+  for(let si = 0; si < 6; si++) for(let f = 0; f <= s.neck.maxFret; f++) out[si + ':' + f] = fvPlaceIn(s.cam, { s: si, f });
+  return out;
+}
+
+/* ── Drawing helpers on the stage's context g, under camera c ── */
+function fvPoly(g, c, pts, fill){
+  g.beginPath();
+  pts.forEach((p, i) => { const q = fvP(c, p[0], p[1], p[2]); if(i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); });
+  g.closePath();
+  g.fillStyle = fill; g.fill();
+}
+/* Draw in a patch of the board's own plane: one unit is a hundredth of an inch, x toward the bridge, y toward the
+   player (so text and discs lie on the board in perspective). */
+function fvOnBoard(g, c, x, y, z, fn){
+  const o = fvP(c, x, y, z), a = fvP(c, x + 0.01, y, z), b = fvP(c, x, y - 0.01, z);
+  g.save();
+  g.setTransform(a[0] - o[0], a[1] - o[1], b[0] - o[0], b[1] - o[1], o[0], o[1]);
+  fn();
+  g.restore();
+}
+function fvFont(sz, w){ return `${w || 600} ${Math.round(sz)}px -apple-system, "Segoe UI", Roboto, Arial, sans-serif`; }
+function fvEase(p){ p = Math.max(0, Math.min(1, p)); return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; }
+function fvLerp(a, b, p){ return a + (b - a) * p; }
+
+/* The still layers, drawn once and reused while the camera stays: the dark ground (its own canvas, once per view),
+   and the neck for one camera (redrawn only when the camera moves: never for a song seen close, gently while a
+   travelling riff is followed). */
+function fvCanvas(){ const c = document.createElement('canvas'); c.width = FV_STAGE.W; c.height = FV_STAGE.H; return c; }
+function fvPaint(){
+  const s = fvS;
+  if(s.paint) return s.paint;
+  const W = FV_STAGE.W, H = FV_STAGE.H;
+  const ground = fvCanvas(), gg = ground.getContext('2d');
+  const gr = gg.createRadialGradient(700, 420, 60, 700, 420, 900);
+  gr.addColorStop(0, FV_STAGE.glowIn); gr.addColorStop(0.55, FV_STAGE.glowMid); gr.addColorStop(1, FV_STAGE.glowOut);
+  gg.fillStyle = gr; gg.fillRect(0, 0, W, H);
+  /* A gold glow, drawn once and scaled under each fretted disc. */
+  const glow = document.createElement('canvas'); glow.width = glow.height = 128;
+  const lg = glow.getContext('2d'), rg = lg.createRadialGradient(64, 64, 2, 64, 64, 64);
+  rg.addColorStop(0, 'rgba(245,181,46,0.55)'); rg.addColorStop(1, 'rgba(245,181,46,0)');
+  lg.fillStyle = rg; lg.fillRect(0, 0, 128, 128);
+  /* The band behind the TAB (the same gradient every frame). */
+  const g = s.g, band = g.createLinearGradient(0, 0, 0, FV_LANE.band);
+  band.addColorStop(0, 'rgba(10,8,16,0.85)'); band.addColorStop(0.85, 'rgba(10,8,16,0.6)'); band.addColorStop(1, 'rgba(10,8,16,0)');
+  s.paint = { ground, glow, band, neck: fvCanvas(), neckKey: '' };
+  return s.paint;
+}
+function fvNeckLayer(c){
+  const s = fvS, nk = s.neck, P = fvPaint();
+  const key = c.tx.toFixed(4) + '|' + c.dist.toFixed(4) + '|' + nk.xEnd;
+  if(P.neckKey === key) return P.neck;
+  P.neckKey = key;
+  const g = P.neck.getContext('2d'), XE = nk.xEnd, x0 = -0.28;
+  /* The wood runs on past the last fret, under the strings, out of the picture. */
+  const XB = XE + 6;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, FV_STAGE.W, FV_STAGE.H);
+  g.drawImage(P.ground, 0, 0);
+  /* The headstock's stub and the neck's near side. */
+  fvPoly(g, c, [[-1.9, 0.9, -0.03], [x0, fvEdge(0, 1), 0], [x0, fvEdge(0, -1), 0], [-1.9, -0.9, -0.03]], '#d2ad78');
+  fvPoly(g, c, [[-1.9, -0.9, -0.03], [x0, fvEdge(0, -1), 0], [XB, fvEdge(XB, -1), 0], [XB, fvEdge(XB, -1), -0.75], [x0, fvEdge(0, -1), -0.75], [-1.9, -0.9, -0.72]], '#c9a26b');
+  fvPoly(g, c, [[x0, fvEdge(0, -1), -0.22], [XB, fvEdge(XB, -1), -0.22], [XB, fvEdge(XB, -1), -0.75], [x0, fvEdge(0, -1), -0.75]], 'rgba(120,84,40,0.35)');
+  /* The board, darker toward the nut. */
+  const a = fvP(c, 0, 0, 0), b = fvP(c, XB, 0, 0), wood = g.createLinearGradient(a[0], a[1], b[0], b[1]);
+  wood.addColorStop(0, '#2c1f1a'); wood.addColorStop(1, '#4a342a');
+  fvPoly(g, c, [[x0, fvEdge(0, 1), 0], [XB, fvEdge(XB, 1), 0], [XB, fvEdge(XB, -1), 0], [x0, fvEdge(0, -1), 0]], wood);
+  fvPoly(g, c, [[x0, fvEdge(0, -1), 0], [XB, fvEdge(XB, -1), 0], [XB, fvEdge(XB, -1), -0.22], [x0, fvEdge(0, -1), -0.22]], '#241915');
+  /* Side dots and inlays (3, 5, 7, 9, two at 12, 15, 17, 19, 21: as many as the neck has). */
+  const marks = [3, 5, 7, 9, 12, 15, 17, 19, 21].filter(f => fvFX(f) < XE);
+  marks.forEach(f => {
+    const q = fvP(c, (fvFX(f) + fvFX(f - 1)) / 2, fvEdge(fvFX(f), -1), -0.11);
+    g.fillStyle = '#1a1310'; g.beginPath(); g.arc(q[0], q[1], q[2] * 0.045, 0, Math.PI * 2); g.fill();
+  });
+  const inlay = (f, y) => fvOnBoard(g, c, (fvFX(f) + fvFX(f - 1)) / 2, y, 0, () => { g.fillStyle = '#e9e2cf'; g.beginPath(); g.arc(0, 0, 13, 0, Math.PI * 2); g.fill(); });
+  marks.forEach(f => { if(f % 12 === 0){ inlay(f, 0.5); inlay(f, -0.5); } else inlay(f, 0); });
+  /* The nut and the frets. */
+  fvPoly(g, c, [[x0, fvEdge(0, 1), 0.06], [0.02, fvEdge(0, 1), 0.06], [0.02, fvEdge(0, -1), 0.06], [x0, fvEdge(0, -1), 0.06]], '#efe6cf');
+  g.lineCap = 'round';
+  for(let i = 1; fvFX(i) < XE; i++){
+    const x = fvFX(i), p1 = fvP(c, x, fvEdge(x, 1), 0.03), p2 = fvP(c, x, fvEdge(x, -1), 0.03);
+    g.strokeStyle = '#55575f'; g.lineWidth = p2[2] * 0.11; g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.stroke();
+    g.strokeStyle = '#c9ccd4'; g.lineWidth = p2[2] * 0.045; g.beginPath(); g.moveTo(p1[0], p1[1] - p1[2] * 0.02); g.lineTo(p2[0], p2[1] - p2[2] * 0.02); g.stroke();
+  }
+  return P.neck;
+}
 
 /* ── The stage, one frame ── */
 function fvDraw(bars){
   const s = fvS;
-  if(!s || !s.ok || !s.g) return;
-  const g = s.g, W = FV_STAGE.W, H = FV_STAGE.H, T = s.ok.T;
+  if(!s || !s.ok || !s.g || !s.neck) return;
+  const g = s.g, W = FV_STAGE.W, H = FV_STAGE.H, T = s.ok.T, nk = s.neck;
   const spb = fvSecPerBar();
   const laneAhead = FV_LANE_BEATS / T.bpb;
   const headX = FV_LANE.left + (FV_LANE.right - FV_LANE.left) * FV_LANE.headAt;
   const pxPerBar = (FV_LANE.right - headX) / laneAhead;
   const travel = FV_TRAVEL && !s.reduce;
   const moving = s.playing || !!s.recording;   // a video being saved draws as the song playing
-  const st = FV_CORE.fvStateAt(T, bars, {
-    travel, travelBars: FV_TRAVEL_SEC / spb, trailBars: 0,
-    laneAhead, laneBehind: (headX - FV_LANE.left) / pxPerBar, nextBeats: FV_NEXT_BEATS
-  });
+  const opts = { travel, travelBars: FV_TRAVEL_SEC / spb, trailBars: 0,
+                 laneAhead, laneBehind: (headX - FV_LANE.left) / pxPerBar, nextBeats: FV_NEXT_BEATS };
+  const st = FV_CORE.fvStateAt(T, bars, opts);
   s.last = st;
-  const drawn = { bars, headX, laneY: {}, lane: [], names: [], dot: null, ring: null, trail: 0, streak: false, chord: null, rings: [], label: null };
+  const c = s.cam = fvCamAt(bars);
+  const drawn = { bars, headX, cam: { tx: c.tx, dist: c.dist }, laneY: {}, lane: [], names: [], frets: [], dot: null, ring: null, trail: 0, streak: false,
+                  streaks: 0, chord: null, rings: [], label: null, stayLine: '' };
+  const curEv = st.cur >= 0 ? T.events[st.cur] : null;
+  /* Seconds since the last pick or strum that is still sounding (a chord carried on is strummed again). */
+  const lastEv = st.last >= 0 ? T.events[st.last] : null;
+  const sinceSec = curEv && lastEv && lastEv.kind !== 'rest' ? (bars - lastEv.at) * spb : -1;
 
   g.save();
-  g.fillStyle = FV_STAGE.bg;
-  g.fillRect(0, 0, W, H);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1;
+  g.drawImage(fvNeckLayer(c), 0, 0);
 
-  /* TAB lane: e B G D A E, top to bottom (the neck's order too). */
-  const font = sz => `${sz}px -apple-system, "Segoe UI", Roboto, Arial, sans-serif`;
-  FV_CORE.LANE_ORDER.forEach((letter, row) => {
-    const y = FV_LANE.top + row * FV_LANE.gap;
-    drawn.laneY[letter] = y;
-    g.strokeStyle = FV_STAGE.line; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(FV_LANE.left, y); g.lineTo(FV_LANE.right, y); g.stroke();
-    g.fillStyle = FV_STAGE.text2; g.font = font(24); g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(letter, FV_LANE.letterX, y);
+  /* Fret numbers along the far edge: the frets played now gold, the rest dim. */
+  const lit = {};
+  if(curEv) curEv.places.forEach(p => { if(p.f > 0) lit[p.f] = true; });
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for(let i = 1; i <= nk.lastFret && fvFX(i) < nk.xEnd; i++){
+    const xm = (fvFX(i) + fvFX(i - 1)) / 2, q = fvP(c, xm, fvEdge(xm, 1) + 0.42, 0.25);
+    if(q[1] < FV_LANE.band || q[0] < 10 || q[0] > W - 10 || q[1] > H - 10) continue;
+    g.font = fvFont(Math.max(20, q[2] * 0.4), 800);
+    g.fillStyle = lit[i] ? FV_STAGE.dot : FV_STAGE.text3;
+    g.fillText(String(i), q[0], q[1]);
+    drawn.frets.push({ f: i, x: q[0], y: q[1], lit: !!lit[i] });
+  }
+
+  fvDrawStrings(g, c, curEv, sinceSec, moving, drawn);
+
+  /* What comes next: quiet dark discs at the next note's or chord's places that differ from now, fading as the
+     fingers arrive. */
+  const chord = st.chord, ck = chord && chord.k >= 0 ? fvEase(chord.k) : -1;
+  const ghosts = [];
+  if(st.ring) ghosts.push({ p: st.ring, a: st.dot && st.dot.k < 1 ? 1 - fvEase(st.dot.k) : 1, kind: 'ring' });
+  st.rings.forEach(r => ghosts.push({ p: r, a: ck >= 0 ? 1 - ck : 1, kind: 'rings' }));
+  ghosts.forEach(gh => {
+    const pl = fvPlaceIn(c, gh.p);
+    if(gh.kind === 'ring') drawn.ring = { x: pl.x, y: pl.y, s: gh.p.s, f: gh.p.f };
+    else drawn.rings.push({ s: gh.p.s, f: gh.p.f, x: pl.x, y: pl.y, finger: gh.p.finger || null });
+    if(gh.a <= 0.03) return;
+    if(gh.p.f === 0){ fvNutRing(g, c, gh.p.s, FV_STAGE.nextEdge, 0.75 * gh.a); return; }
+    const x = fvSpotX(gh.p.f);
+    fvDisc(g, c, x, fvSY(gh.p.s, x), FV_NECK.discZ, FV_NECK.disc * 0.9, FV_STAGE.next, FV_STAGE.nextEdge, gh.p.finger, FV_STAGE.nextInk, 0.75 * gh.a);
   });
-  const laneTop = FV_LANE.top - 26, laneBot = FV_LANE.top + 5 * FV_LANE.gap + 26;
-  g.strokeStyle = FV_STAGE.dot; g.lineWidth = 3;
-  g.beginPath(); g.moveTo(headX, laneTop); g.lineTo(headX, laneBot); g.stroke();
-  /* The numbers: on the playhead when HEARD; passed ones fade. (The clip reaches up over the chord names.) */
+
+  /* What sounds now, and what moves: every disc as { x, y (inches), lift 0..1, a, finger, stay, from (where a moving
+     one left) }. */
+  const discs = [];
+  const at = p => { const x = fvSpotX(p.f); return { x, y: fvSY(p.s, x) }; };
+  if(st.dot){
+    const d = st.dot, A = at(d.from), B = at(d.to), same = FV_CORE.samePlace(d.from, d.to);
+    const k = d.k < 1 && !same ? fvEase(d.k) : 1;
+    const lifted = k < 1;
+    discs.push({ x: fvLerp(A.x, B.x, k), y: fvLerp(A.y, B.y, k), lift: lifted ? Math.sin(Math.PI * k) : 0, a: 1, finger: lifted ? null : d.to.finger,
+                 open: !lifted && d.to.f === 0, s: d.to.s, from: lifted ? A : null, to: B, k, tag: 'note', f: d.to.f });
+  }
+  if(chord){
+    const stayOn = chord.fingers && chord.nextFingers && (st.soon || chord.k >= 0);
+    chord.dots.forEach(p => {
+      const A = at(p), leaving = ck >= 0 && chord.leave.indexOf(p) >= 0;
+      discs.push({ x: A.x, y: A.y, lift: leaving ? ck * 0.9 : 0, a: leaving ? 1 - ck : 1, finger: p.finger, s: p.s, f: p.f, tag: 'dot',
+                   stay: stayOn && chord.stay.indexOf(p) >= 0, leaving });
+    });
+    chord.moving.forEach(m => {
+      const A = at(m.from), B = at(m.to), k = fvEase(m.k);
+      discs.push({ x: fvLerp(A.x, B.x, k), y: fvLerp(A.y, B.y, k), lift: Math.sin(Math.PI * k), a: 1, finger: m.finger, from: A, to: B, k, tag: 'moving', m });
+    });
+    if(ck >= 0) chord.arrive.forEach(p => {
+      const A = at(p);
+      discs.push({ x: A.x, y: A.y, lift: (1 - ck) * 0.9, a: ck, finger: p.finger, s: p.s, f: p.f, tag: 'arrive' });
+    });
+  }
+  /* The streaks: behind each disc on its way, and for a moment after it lands (the glide that just ended, read from
+     the engine a hair before this note or chord began). */
+  const streaks = discs.filter(d => d.from).map(d => ({ A: d.from, B: d.to, p: d.k, after: 0 }));
+  if(travel && curEv && st.last === st.cur){
+    const dt = (bars - curEv.at) * spb;
+    if(dt >= 0 && dt < FV_STREAK_FADE_SEC){
+      const before = FV_CORE.fvStateAt(T, curEv.at - 1e-7, opts);
+      const ended = [];
+      if(curEv.kind === 'note' && before.dot && before.dot.k < 1 && !FV_CORE.samePlace(before.dot.from, before.dot.to)) ended.push(before.dot);
+      if(curEv.kind === 'chord' && before.chord && before.chord.k >= 0) before.chord.moving.forEach(m => ended.push(m));
+      ended.forEach(m => streaks.push({ A: at(m.from), B: at(m.to), p: 1, after: dt / FV_STREAK_FADE_SEC }));
+    }
+  }
+  streaks.forEach(sk => { if(fvStreak(g, c, sk)) drawn.streaks++; });
+  drawn.streak = drawn.streaks > 0;
+
+  /* Open strings played: a gold ring at the nut. Strings not played in a chord: a small dim X there. */
+  const ringIn = Math.min(1, Math.max(0, sinceSec) / 0.12);
+  const openNow = chord ? chord.open : (st.dot && st.dot.k === 1 && st.dot.to.f === 0 ? [st.dot.to.s] : []);
+  openNow.forEach(si => fvNutRing(g, c, si, FV_STAGE.dot, moving ? ringIn : 1));
+  if(chord) chord.muted.forEach(si => fvNutX(g, c, si));
+
+  /* The discs, far side first. */
+  const pulse = moving && !s.reduce && sinceSec >= 0 && sinceSec < FV_PULSE_SEC ? 1 - sinceSec / FV_PULSE_SEC : 0;
+  const glow = fvPaint().glow;
+  discs.filter(d => !d.open).sort((a, b) => b.y - a.y).forEach(d => {
+    if(d.a <= 0.03) return;
+    const z = FV_NECK.discZ + FV_NECK.lift * d.lift, press = 1 - d.lift, R = FV_NECK.disc;
+    if(d.lift > 0.04) fvOnBoard(g, c, d.x + 0.1 * d.lift, d.y - 0.12 * d.lift, FV_NECK.discZ, () => {
+      g.globalAlpha = 0.4 * d.lift * d.a; g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, R * 95, 0, Math.PI * 2); g.fill();
+    });
+    if(press > 0.85){
+      const q = fvP(c, d.x, d.y, z), rr = q[2] * (0.62 + 0.2 * pulse);
+      g.globalAlpha = d.a; g.drawImage(glow, q[0] - rr, q[1] - rr, rr * 2, rr * 2); g.globalAlpha = 1;
+    }
+    if(d.stay) fvOnBoard(g, c, d.x, d.y, z, () => { g.strokeStyle = FV_STAGE.stay; g.lineWidth = 5; g.beginPath(); g.arc(0, 0, R * 100 + 9, 0, Math.PI * 2); g.stroke(); });
+    fvDisc(g, c, d.x, d.y, z, R, press > 0.5 ? FV_STAGE.dot : FV_STAGE.dotLift, FV_STAGE.dotEdge, d.finger, FV_STAGE.ink, d.a * fvLerp(0.8, 1, press));
+  });
+
+  /* What the tools read back. */
+  const q0 = d => { const q = fvP(c, d.x, d.y, FV_NECK.discZ + FV_NECK.lift * d.lift); return { x: q[0], y: q[1], r: FV_NECK.disc * q[2] }; };
+  const dd = discs.find(d => d.tag === 'note');
+  if(dd){
+    const q = dd.open ? fvPlaceIn(c, st.dot.to) : q0(dd);
+    drawn.dot = { x: q.x, y: q.y, r: q.r, k: st.dot.k, s: st.dot.to.s, f: st.dot.to.f, lifted: dd.lift > 0, open: !!dd.open };
+  }
+  if(chord){
+    const out = { i: chord.i, name: chord.name, dots: [], open: [], muted: [], moving: [], stay: [] };
+    discs.forEach(d => {
+      if(d.tag === 'dot'){ const q = q0(d); out.dots.push({ s: d.s, f: d.f, x: q.x, y: q.y, r: q.r, finger: d.finger || null, stay: !!d.stay, lifted: d.lift > 0 }); if(d.stay) out.stay.push(d.finger); }
+      else if(d.tag === 'moving'){ const q = q0(d); out.moving.push({ from: d.m.from, to: d.m.to, k: d.m.k, x: q.x, y: q.y, finger: d.finger, lifted: d.lift > 0 }); }
+    });
+    chord.open.forEach(si => { const q = fvPlaceIn(c, { s: si, f: 0 }); out.open.push({ s: si, x: q.x, y: q.y }); });
+    chord.muted.forEach(si => { const q = fvPlaceIn(c, { s: si, f: 0 }); out.muted.push({ s: si, x: q.x, y: q.y }); });
+    drawn.chord = out;
+  }
+
+  fvDrawLane(g, st, drawn, headX, pxPerBar);
+  if(chord) fvDrawChordName(g, st, chord, drawn);
+  g.restore();
+  s.drawn = drawn;
+
+  /* The "now" line follows every note while the song plays (read aloud only when paused or stepped). A chord's name is
+     on the stage itself, so the line keeps it for a screen reader only (not shown twice). */
+  const now = s.root.querySelector('.fv-now');
+  if(now){
+    const txt = fvNowText(st);
+    if(now.textContent !== txt) now.textContent = txt;
+    now.classList.toggle('fv-now-sr', !!(curEv && curEv.kind === 'chord'));
+  }
+  const prevKey = s.navKey, key = String(st.last);
+  if(prevKey !== key){ s.navKey = key; if(!moving) fvPaintControls(); }
+}
+
+/* A disc lying on the board at (x, y, z), radius R inches, with its finger number when the site knows it. */
+function fvDisc(g, c, x, y, z, R, fill, edge, label, ink, alpha){
+  fvOnBoard(g, c, x, y, z, () => {
+    const r = R * 100;
+    g.globalAlpha = alpha;
+    g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2);
+    g.fillStyle = fill; g.fill();
+    g.strokeStyle = edge; g.lineWidth = 3; g.stroke();
+    if(label){ g.fillStyle = ink; g.font = fvFont(r * 1.25, 800); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(label), 0, r * 0.06); }
+  });
+}
+/* A ring at the nut on string si (an open string played; the next note's open string, quieter). */
+function fvNutRing(g, c, si, colour, alpha){
+  fvOnBoard(g, c, -0.5, fvSY(si, 0), 0.07, () => { g.globalAlpha = alpha; g.strokeStyle = colour; g.lineWidth = 3.5; g.beginPath(); g.arc(0, 0, 10, 0, Math.PI * 2); g.stroke(); });
+}
+/* A small dim X at the nut on a string a chord does not play. */
+function fvNutX(g, c, si){
+  fvOnBoard(g, c, -0.5, fvSY(si, 0), 0.07, () => {
+    g.globalAlpha = 0.6; g.strokeStyle = FV_STAGE.text; g.lineWidth = 3; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-7, -7); g.lineTo(7, 7); g.moveTo(7, -7); g.lineTo(-7, 7); g.stroke();
+  });
+}
+/* The six strings: wound ones thicker and bronze. A string played now glows gold and shakes after the pick or strum,
+   from its fretted place toward the bridge (a chord strummed from the low E up). */
+function fvDrawStrings(g, c, ev, sinceSec, moving, drawn){
+  const s = fvS, XE = s.neck.xEnd;
+  drawn.hot = [];
+  for(let si = 0; si < 6; si++){
+    let amp = 0, from = 0;
+    const pl = ev ? ev.places.find(p => p.s === si) : null;
+    if(pl && sinceSec >= 0){
+      const dt = sinceSec - (ev.kind === 'chord' ? si * 0.018 : 0);
+      if(dt >= 0) amp = 0.05 * Math.exp(-dt / 0.6);
+      from = pl.f > 0 ? fvFX(pl.f) : 0;
+    }
+    const hot = Math.min(1, amp / 0.012);
+    const shake = moving && !s.reduce && amp > 0.004;
+    const tSec = (s.pos || 0) * fvSecPerBar();
+    const pts = [fvP(c, -0.28, fvSY(si, 0), 0.09)];
+    const N = shake ? 28 : 8;
+    pts.push(fvP(c, from, fvSY(si, from), 0.09));
+    for(let k = 1; k <= N; k++){
+      const u = k / N, x = from + (XE + 6 - from) * u;
+      pts.push(fvP(c, x, fvSY(si, x) + (shake ? amp * Math.sin(Math.PI * u) * Math.sin(tSec * 70 + si * 1.7 + u * 4) : 0), 0.09));
+    }
+    const wid = [0.05, 0.04, 0.03, 0.02, 0.016, 0.012][si];
+    const run = (style, mul, add) => {
+      g.strokeStyle = style; g.lineCap = 'butt';
+      for(let k = 1; k < pts.length; k++){
+        g.lineWidth = Math.max(1, (pts[k][2] + pts[k - 1][2]) / 2 * wid * mul + add);
+        g.beginPath(); g.moveTo(pts[k - 1][0], pts[k - 1][1]); g.lineTo(pts[k][0], pts[k][1]); g.stroke();
+      }
+    };
+    run('rgba(0,0,0,0.35)', 1.2, 1.5);
+    if(hot > 0.05) run('rgba(245,181,46,' + (0.28 * hot).toFixed(3) + ')', 1, 7);
+    run(si <= 2 ? '#b9a98a' : '#d9dbe2', 1, 0);
+    if(hot > 0.05){ run('rgba(255,214,118,' + (0.9 * hot).toFixed(3) + ')', 1, 0); drawn.hot.push(si); }
+  }
+}
+/* The white streak behind a moving disc: wide at the disc, tapering to nothing where it came from, under the disc;
+   it fades out within FV_STREAK_FADE_SEC after landing. It shows motion; it is not a finger or a pointer. */
+function fvStreak(g, c, sk){
+  const { A, B, p, after } = sk;
+  const tp = after > 0 ? fvLerp(0.35, 1, fvEase(after)) : Math.max(0, p - 0.8);
+  const lift = Math.sin(Math.PI * p);
+  const h = fvP(c, fvLerp(A.x, B.x, p), fvLerp(A.y, B.y, p), FV_NECK.discZ + FV_NECK.lift * lift);
+  const tl = fvP(c, fvLerp(A.x, B.x, tp), fvLerp(A.y, B.y, tp), FV_NECK.discZ + FV_NECK.lift * Math.sin(Math.PI * tp));
+  const len = Math.hypot(h[0] - tl[0], h[1] - tl[1]);
+  if(len < 3) return false;
+  const ang = Math.atan2(h[1] - tl[1], h[0] - tl[0]), rb = h[2] * 0.2, al = 0.9 * (1 - after) * Math.min(1, p * 4);
+  if(al <= 0.01) return false;
   g.save();
-  g.beginPath(); g.rect(FV_LANE.left, laneTop - 32, FV_LANE.right - FV_LANE.left, laneBot - laneTop + 36); g.clip();
+  g.translate(tl[0], tl[1]); g.rotate(ang);
+  const gr = g.createLinearGradient(0, 0, len, 0);
+  gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.35, 'rgba(255,255,255,' + (0.55 * al).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,255,255,' + al.toFixed(3) + ')');
+  g.fillStyle = gr; g.beginPath();
+  g.moveTo(0, 0);
+  g.quadraticCurveTo(len * 0.5, rb * 0.75, len, rb);
+  g.arc(len, 0, rb, Math.PI / 2, -Math.PI / 2, true);
+  g.quadraticCurveTo(len * 0.5, -rb * 0.75, 0, 0);
+  g.fill();
+  g.restore();
+  return true;
+}
+/* The TAB at the top: the numbers slide right to left through the gold playhead and turn gold on it when HEARD;
+   passed ones dim; the chords' names above their columns. */
+function fvDrawLane(g, st, drawn, headX, pxPerBar){
+  const L = FV_LANE, P = fvPaint();
+  g.fillStyle = P.band; g.fillRect(0, 0, FV_STAGE.W, L.band);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  FV_CORE.LANE_ORDER.forEach((letter, row) => {
+    const y = L.top + row * L.gap;
+    drawn.laneY[letter] = y;
+    g.strokeStyle = FV_STAGE.line; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(L.left, y); g.lineTo(L.right, y); g.stroke();
+    g.fillStyle = FV_STAGE.text3; g.font = fvFont(19, 600);
+    g.fillText(letter, L.letterX, y + 1);
+  });
+  const laneTop = L.top - 44, laneBot = L.top + 5 * L.gap + 22;
+  g.save();
+  g.beginPath(); g.rect(L.left - 4, laneTop - 4, L.right - L.left + 8, laneBot - laneTop + 8); g.clip();
   const names = [];
   st.lane.forEach(n => {
-    const x = headX + n.dx * pxPerBar;
+    const x = headX + n.dx * pxPerBar, on = n.i === st.cur;
+    const edgeA = Math.max(0, Math.min(1, (x - L.left + 10) / 90, (L.right + 10 - x) / 90));
+    const alpha = edgeA * (n.passed && !on ? 0.35 : 1);
+    g.globalAlpha = alpha;
+    g.font = fvFont(22, 800);
     n.places.forEach(p => {
       const letter = FV_CORE.LANE_ORDER[5 - p.s], y = drawn.laneY[letter];
-      const on = n.i === st.cur;
-      /* Passed numbers fade toward the left edge; the last stretch on the right fades in, so none is cut off. */
-      const fromRight = FV_LANE.right - x;
-      const alpha = n.passed && !on ? Math.max(0.15, 0.55 + n.dx * pxPerBar / (headX - FV_LANE.left) * 0.4) : Math.max(0, Math.min(1, (fromRight - 10) / 60));
-      g.globalAlpha = alpha;
-      g.font = 'bold ' + font(30);
-      const txt = String(p.f), w = g.measureText(txt).width + 12;
-      g.fillStyle = FV_STAGE.bg; g.fillRect(x - w / 2, y - 18, w, 36);
+      const txt = String(p.f), w = g.measureText(txt).width + 8;
+      g.fillStyle = FV_STAGE.bg; g.fillRect(x - w / 2, y - 11, w, 22);
       g.fillStyle = on ? FV_STAGE.dot : FV_STAGE.text;
       g.fillText(txt, x, y + 1);
       drawn.lane.push({ i: n.i, x, y, text: txt, on });
     });
-    if(n.kind === 'chord') names.push({ i: n.i, x, name: n.name, on: n.i === st.cur, alpha: g.globalAlpha });
+    if(n.kind === 'chord') names.push({ i: n.i, x, name: n.name, on, alpha });
   });
-  /* The chords' names above the lane, over their stacks. Where two would touch (chords a beat or less apart), the one
-     sounding now is kept, then each from the left that has room. */
-  g.font = 'bold ' + font(24);
+  /* Where two names would touch (chords a beat or less apart), the one sounding now is kept, then each from the left
+     that has room. */
+  g.font = fvFont(22, 800);
   names.forEach(nm => { nm.w = g.measureText(nm.name).width; });
   const placed = [];
   const fits = nm => placed.every(o => nm.x + nm.w / 2 + 8 <= o.x - o.w / 2 || nm.x - nm.w / 2 - 8 >= o.x + o.w / 2);
@@ -699,152 +1059,42 @@ function fvDraw(bars){
     placed.push(nm);
     g.globalAlpha = nm.alpha;
     g.fillStyle = nm.on ? FV_STAGE.dot : FV_STAGE.text;
-    g.fillText(nm.name, nm.x, laneTop - 12);
+    g.fillText(nm.name, nm.x, L.top - 26);
     drawn.names.push({ i: nm.i, x: nm.x, name: nm.name, on: nm.on });
   });
   g.restore();
   g.globalAlpha = 1;
-
-  /* The neck, and its fret numbers (drawn here, large enough to read on a projector). */
-  const nk = s.neck;
-  if(nk && nk.ready) g.drawImage(nk.img, FV_NECK.x, FV_NECK.y, FV_NECK.w, nk.h);
-  if(nk){
-    g.fillStyle = FV_STAGE.text2; g.font = font(22); g.textAlign = 'center'; g.textBaseline = 'middle';
-    for(let f = 0; f <= nk.maxFret; f++){ const p = nk.places['0:' + f]; if(p) g.fillText(String(f), p.x, FV_NECK.y + nk.h + 22); }
-  }
-
-  /* The next note's place: a green dot (FV_STAGE.next); drawn.ring keeps its old name for the tools. */
-  if(nk && st.ring){
-    const p = fvPlace(st.ring);
-    if(p){
-      fvNextDot(g, p, st.ring.f === 0 ? 'O' : '', font(20));
-      drawn.ring = { x: p.x, y: p.y, s: st.ring.s, f: st.ring.f };
-    }
-  }
-  /* The dot. */
-  const at = d => {
-    const a = fvPlace(d.from), b = fvPlace(d.to);
-    if(!a || !b) return null;
-    const k = d.k < 1 ? d.k * d.k * (3 - 2 * d.k) : 1;   // ease in and out; lands exactly on k = 1
-    return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, r: b.r };
-  };
-  if(nk && st.dot){
-    const q = at(st.dot);
-    if(q){
-      const ps = st.pulse * spb, lifted = st.dot.k < 1;
-      const grow = !lifted && moving && !s.reduce && ps >= 0 && ps < FV_PULSE_SEC ? 0.35 * (1 - ps / FV_PULSE_SEC) : 0;
-      const r = q.r * 1.15 * (1 + grow) * (lifted ? FV_LIFT.scale : 1);
-      const to = st.dot.to, open = st.dot.k === 1 && to.f === 0;
-      if(lifted){ const a = fvPlace(st.dot.from); if(a && fvStreak(g, a.x, a.y, q.x, q.y, r)) drawn.streak = true; g.globalAlpha = FV_LIFT.alpha; }
-      if(grow > 0){ g.globalAlpha = 0.25; g.fillStyle = FV_STAGE.dot; g.beginPath(); g.arc(q.x, q.y, r * 1.35, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }
-      if(open){
-        g.fillStyle = FV_STAGE.dot; g.strokeStyle = FV_STAGE.bg; g.lineWidth = 3;
-        g.beginPath(); g.arc(q.x, q.y, r, 0, Math.PI * 2); g.fill(); g.stroke();
-        g.fillStyle = FV_STAGE.bg; g.font = 'bold ' + font(22); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('O', q.x, q.y + 1);
-      } else {
-        g.fillStyle = FV_STAGE.dot; g.strokeStyle = FV_STAGE.bg; g.lineWidth = 3;
-        g.beginPath(); g.arc(q.x, q.y, r, 0, Math.PI * 2); g.fill(); g.stroke();
-        const fing = st.dot.k === 1 ? to.finger : null;
-        if(fing){ g.fillStyle = FV_STAGE.bg; g.font = 'bold ' + font(22); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(fing), q.x, q.y + 1); }
-      }
-      g.globalAlpha = 1;
-      drawn.dot = { x: q.x, y: q.y, r, k: st.dot.k, s: to.s, f: to.f, lifted };
-    }
-  }
-  if(nk) fvDrawChord(st, drawn, spb, font);
-  g.restore();
-  s.drawn = drawn;
-
-  /* The "now" line follows every note while the song plays (read aloud only when paused or stepped). */
-  const now = s.root.querySelector('.fv-now');
-  if(now){ const txt = fvNowText(st); if(now.textContent !== txt) now.textContent = txt; }
-  const prevKey = s.navKey, key = String(st.last);
-  if(prevKey !== key){ s.navKey = key; if(!moving) fvPaintControls(); }
+  g.strokeStyle = FV_STAGE.dot; g.lineWidth = 2.5;
+  g.beginPath(); g.moveTo(headX, laneTop); g.lineTo(headX, laneBot); g.stroke();
 }
-
-/* A next note's or chord's place: a very faded green disc, its finger number or O in the same green. */
-function fvNextDot(g, p, mark, fontCss){
-  g.save();
-  g.globalAlpha = FV_NEXT_FADE.disc;
-  g.fillStyle = FV_STAGE.next;
-  g.beginPath(); g.arc(p.x, p.y, p.r * 1.15, 0, Math.PI * 2); g.fill();
-  if(mark){
-    g.globalAlpha = FV_NEXT_FADE.mark;
-    g.font = fontCss.startsWith('bold') ? fontCss : 'bold ' + fontCss;
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(mark, p.x, p.y + 1);
+/* The chord's name, "Next: G", and what the fingers do at the change (only where the site knows the fingers of both
+   chords). Bottom left, under nothing. */
+function fvDrawChordName(g, st, chord, drawn){
+  const x = 48, y = 668;
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  g.font = fvFont(46, 800); g.fillStyle = FV_STAGE.dot;
+  g.fillText(chord.name, x, y);
+  const w = g.measureText(chord.name).width;
+  let next = '';
+  if(st.nextName){
+    next = t('fv.next', { chord: st.nextName });
+    g.font = fvFont(22, 500); g.fillStyle = FV_STAGE.text2;
+    g.fillText(next, x + w + 18, y - 2);
   }
-  g.restore();
+  drawn.label = { name: chord.name, next };
+  if(st.nextName && chord.fingers && chord.nextFingers){
+    const keep = [...new Set(chord.stay.map(p => p.finger).filter(Boolean))].sort((a, b) => a - b);
+    const line = fvStayLine(keep);
+    g.font = fvFont(20, 600); g.fillStyle = keep.length ? FV_STAGE.stay : FV_STAGE.text2;
+    g.fillText(line, x, y + 30);
+    drawn.stayLine = line;
+  }
 }
-/* A chord on the neck: its dots (finger numbers only when the engine found the library's exact shape), O and X at
-   the nut, a finger on its way to the next chord, the next chord's rings, and the chord's name with "Next: G". */
-function fvDrawChord(st, drawn, spb, font){
-  const s = fvS, g = s.g;
-  const disc = (x, y, r, fing) => {
-    g.fillStyle = FV_STAGE.dot; g.strokeStyle = FV_STAGE.bg; g.lineWidth = 3;
-    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke();
-    if(fing){ g.fillStyle = FV_STAGE.bg; g.font = 'bold ' + font(22); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(fing), x, y + 1); }
-  };
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  /* The next chord's green dots first, so a finger arriving covers its dot. */
-  st.rings.forEach(r => {
-    const p = fvPlace(r);
-    if(!p) return;
-    fvNextDot(g, p, r.finger ? String(r.finger) : '', 'bold ' + font(22));
-    drawn.rings.push({ s: r.s, f: r.f, x: p.x, y: p.y, finger: r.finger || null });
-  });
-  const c = st.chord;
-  if(c){
-    const ps = st.pulse * spb;
-    const grow = (s.playing || s.recording) && !s.reduce && ps >= 0 && ps < FV_PULSE_SEC ? 0.25 * (1 - ps / FV_PULSE_SEC) : 0;
-    const out = { i: c.i, name: c.name, dots: [], open: [], muted: [], moving: [] };
-    c.open.forEach(si => {
-      const p = fvPlace({ s: si, f: 0 });
-      if(!p) return;
-      g.fillStyle = FV_STAGE.dot; g.strokeStyle = FV_STAGE.bg; g.lineWidth = 3;
-      g.beginPath(); g.arc(p.x, p.y, p.r * 1.15, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.fillStyle = FV_STAGE.bg; g.font = 'bold ' + font(20); g.fillText('O', p.x, p.y + 1);
-      out.open.push({ s: si, x: p.x, y: p.y });
-    });
-    c.muted.forEach(si => {
-      const p = fvPlace({ s: si, f: 0 });
-      if(!p) return;
-      g.fillStyle = FV_STAGE.text2; g.font = 'bold ' + font(24); g.fillText('X', p.x, p.y + 1);
-      out.muted.push({ s: si, x: p.x, y: p.y });
-    });
-    c.dots.forEach(d => {
-      const p = fvPlace(d);
-      if(!p) return;
-      const r = p.r * 1.15 * (1 + grow);
-      disc(p.x, p.y, r, d.finger);
-      out.dots.push({ s: d.s, f: d.f, x: p.x, y: p.y, r, finger: d.finger || null });
-    });
-    c.moving.forEach(m => {
-      const a = fvPlace(m.from), b = fvPlace(m.to);
-      if(!a || !b) return;
-      const k = m.k < 1 ? m.k * m.k * (3 - 2 * m.k) : 1;
-      const x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, lifted = m.k < 1;
-      if(lifted){ fvStreak(g, a.x, a.y, x, y, b.r * 1.15 * FV_LIFT.scale); g.globalAlpha = FV_LIFT.alpha; }
-      disc(x, y, b.r * 1.15 * (lifted ? FV_LIFT.scale : 1), m.finger);
-      g.globalAlpha = 1;
-      out.moving.push({ from: m.from, to: m.to, k: m.k, x, y, finger: m.finger, lifted });
-    });
-    drawn.chord = out;
-    /* The chord's name, and the next one's, under the neck. */
-    const y = FV_STAGE.H - 30;
-    g.textAlign = 'left';
-    g.fillStyle = FV_STAGE.dot; g.font = 'bold ' + font(36);
-    g.fillText(c.name, FV_NECK.x + 20, y);
-    const w = g.measureText(c.name).width;
-    let next = '';
-    if(st.nextName){
-      next = t('fv.next', { chord: st.nextName });
-      g.fillStyle = FV_STAGE.text2; g.font = font(28);
-      g.fillText(next, FV_NECK.x + 20 + w + 28, y + 1);
-    }
-    drawn.label = { name: c.name, next };
-    g.textAlign = 'center';
-  }
+/* "Finger 1 stays down." / "Fingers 1 and 2 stay down." / "Every finger moves." */
+function fvStayLine(keep){
+  if(!keep.length) return t('fv.stay.none');
+  if(keep.length === 1) return t('fv.stay.one', { n: keep[0] });
+  return t('fv.stay.many', { list: keep.slice(0, -1).join(', '), last: keep[keep.length - 1] });
 }
 
 /* ── &fvdebug=1: a read-only hook for tools ── */
@@ -862,7 +1112,9 @@ function fvDebugHook(){
     timeline: () => fvS && fvS.ok ? fvS.ok.T : null,
     engine: () => fvS ? fvS.last : null,
     drawn: () => fvS ? fvS.drawn : null,
-    places: () => fvS && fvS.neck ? fvS.neck.places : null,
+    places: () => fvPlaces(),
+    /* A place on the canvas under the camera the stage has at `bars` (the camera follows a travelling riff). */
+    placeAt: (bars, si, f) => fvS && fvS.neck ? fvPlaceIn(fvCamAt(bars), { s: si, f }) : null,
     win: () => fvS ? fvS.win : null,
     seek: bars => { if(!fvS || !fvS.ok) return; fvStop(); fvS.pos = bars; fvS.ended = false; fvDraw(bars); fvPaintControls(); return fvS.drawn; }
   };
