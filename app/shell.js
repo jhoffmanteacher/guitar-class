@@ -222,6 +222,18 @@ function isGatePreviewer(){
   if(typeof isLookOnlyUser==='function' && isLookOnlyUser()) return true;
   return !!(currentUser && typeof TEACHER_EMAIL!=='undefined' && currentUser.email===TEACHER_EMAIL);
 }
+/* Who may open the TEST TAKES page (#test-takes, coach-recordings.js; 2026-12-14): the teacher's own sign-in, on the student site
+   (not the console), and nobody else. Not isGatePreviewer: that also lets in the dev bypass and a guest (isLookOnlyUser). The dev
+   bypass may open it only on the site served from this computer (the same hosts as local recording mode), so the smoke can reach it.
+   Read at call time by the router (routeExploreHash), the page and the recording (micRecTestOn). checks.mjs 1eh pins it. */
+function testTakesAllowed(){
+  try {
+    if(!currentUser || (typeof IS_TEACHER_MODE!=='undefined' && IS_TEACHER_MODE)) return false;
+    if(['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && typeof isDevBypassUser==='function' && isDevBypassUser()) return true;
+    if(typeof isLookOnlyUser==='function' && isLookOnlyUser()) return false;
+    return typeof TEACHER_EMAIL!=='undefined' && typeof currentUser.email==='string' && currentUser.email===TEACHER_EMAIL;
+  } catch(e){ return false; }
+}
 
 function isModuleReviewLocked(moduleNum){
   const sets = SETS.filter(w=>w.moduleNum===moduleNum);
@@ -1041,6 +1053,9 @@ const EXPLORE_PAGES = [
   // No rail button: students reach it from the invite
   // and the banner live-quiz.js puts up while a game is on.
   { hash: '#live-quiz',       screen: 'live-quiz-screen',       btn: null, overlay: true },
+  /* The teacher's TEST TAKES page (coach-recordings.js; his sign-in only, testTakesAllowed): no rail button, reached by its address.
+     Its screen is made by the arcade the first time it opens (ttScreen). */
+  { hash: '#test-takes',      screen: 'test-takes-screen',      btn: null, overlay: true },
 ];
 // Whether any explore page (in-column or overlay) is covering the practice
 // view right now — the one check activateSet() needs before popping the
@@ -1179,7 +1194,7 @@ const GATE_OPEN_HASHES = ['#class-activities', '#live-quiz'];
    panel-only close fns, which don't touch the hash — the hash is already
    whatever we're routing to), then opens the target. */
 let lastRoutedHash = null;
-const EXPLORE_HASHES = ['', '#games', '#songs', '#keep-practicing', '#daily-review', '#my-progress', '#class-activities', '#live-quiz', '#search'];
+const EXPLORE_HASHES = ['', '#games', '#songs', '#keep-practicing', '#daily-review', '#my-progress', '#class-activities', '#live-quiz', '#search', '#test-takes'];
 /* A hash may carry a deep-link target after a slash — today only
    '#class-activities/ca-15', the shareable link to one activity or exit
    check (see caFocusActivity). Everything that decides WHICH page a hash
@@ -1200,7 +1215,8 @@ function exploreHashBase(h){
 function railHashMode(base){
   if(base === '') return 'wide';
   if(base === '#keep-practicing' || base === '#daily-review') return 'slim';
-  return EXPLORE_PAGES.some(p => p.hash === base) ? 'slim' : null;
+  /* #test-takes is a page only for the account that may open it (testTakesAllowed); for anyone else it is an unknown hash */
+  return EXPLORE_PAGES.some(p => p.hash === base && (base !== '#test-takes' || testTakesAllowed())) ? 'slim' : null;
 }
 function exploreHashTail(h){
   const i = (h || '').indexOf('/');
@@ -1216,6 +1232,13 @@ function routeExploreHash(){
   // must fall through untouched — otherwise it would close every explore
   // panel + search out from under whatever the student was reading.
   if(!EXPLORE_HASHES.includes(h)) return;
+  /* The teacher's TEST TAKES page: for any other account the address is what any unknown hash is (nothing opens, nothing records). A page
+     still open from his sign-in (a sign-out and the next sign-in in this tab: the same hash, so the dedup below would keep it) is closed,
+     its round stopped and its takes dropped. */
+  if(h === '#test-takes' && !testTakesAllowed()){
+    if(typeof testTakesClosePanel === 'function') testTakesClosePanel(true);
+    return;
+  }
   /* Keep practicing / Daily Review are folded into My progress — kept in
      EXPLORE_HASHES only so an old bookmark or Journey link still
      resolves, onto the merged page instead of a retired standalone one.
@@ -1287,6 +1310,7 @@ function routeExploreHash(){
   if(h !== '#my-progress') mpClosePanel();
   if(h !== '#class-activities') caClosePanel();
   if(h !== '#live-quiz' && typeof lqClosePanel === 'function') lqClosePanel();
+  if(h !== '#test-takes' && typeof testTakesClosePanel === 'function') testTakesClosePanel();
   if(h !== '#search') searchClosePanel();
   if(h === '#games'){
     /* coach.js owns the arcade and is loaded on demand — see ensureCoachJs().
@@ -1305,6 +1329,13 @@ function routeExploreHash(){
   else if(h === '#my-progress') openMyProgressScreen();
   else if(h === '#class-activities') openClassActivitiesScreen(exploreHashTail(full));
   else if(h === '#live-quiz' && typeof openLiveQuizScreen === 'function') openLiveQuizScreen();
+  else if(h === '#test-takes'){
+    /* The arcade holds the page and Change Up (loaded on demand, as for #games); a load that fails drops the address. */
+    ensureCoachJs().then(() => { if(exploreHashBase(location.hash) === '#test-takes') openTestTakesScreen(); }).catch(() => {
+      exitExploreHash(true);
+      if(typeof gateToast === 'function') gateToast(t('coach.loadFailed'));
+    });
+  }
   else if(h === '#search') openSearchPanel();
   syncExploreNav();
 }

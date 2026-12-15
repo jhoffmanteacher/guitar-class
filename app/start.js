@@ -129,6 +129,11 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         // A quick song's recording playing (app/quicksongs.js, an earlier part: qsState from qsPlay until qsStop), the
         // same reason.
         if (typeof qsState !== 'undefined' && qsState) return 'playing';
+        // The teacher's TEST TAKES page (#test-takes, coach-recordings.js, an arcade part loaded on demand): a round
+        // starting or running, a take not yet saved, or one saved under a minute ago (Chrome may still be asking whether the
+        // site may download the second file). Its takes live only in this page's memory: a reload loses them. Bounded by
+        // SW_RELOAD_MAX_WAIT; past it the reload goes ahead without asking (the page has no beforeunload question on purpose).
+        if (typeof testTakesBusy === 'function' && testTakesBusy()) return 'takes';
         // A private song still downloading (app/songfiles.js, an earlier part): a card showing "Loading the song…
         // 40%" (sfWait), or any private file in flight (sfInflight, a lyric sheet too). A reload throws the download
         // away and the song counts against the month again: its "counted once" record lasts one page.

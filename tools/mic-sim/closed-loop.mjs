@@ -80,8 +80,12 @@
    picks the shared strum ratios CHK_ONSET_RATIO / CHK_HF_RATIO and the 0.55 chord gate for it (the strum-rule label printed is just that
    label: the game picks its own). Its own defaults: --bpm=40,60,90,120 (it runs 40-140), --rate=bar (the game's first rate: a change every
    bar, 7 changes a game), --pairs=Am-Em,G-C-D,C-G-Am-F (one loop of each length; `all` = its 21 loops). Not modelled: Random 4 (it draws with
-   Math.random, so a game could not be replayed), --song, --rule and --takes-out (Power Chord Switch's; Change Up never records, so no capture
-   stand-in is set either: a live one would also move the first count-in click). tools/grid-sim.mjs Part 2 already plays Change Up 40-140 on
+   Math.random, so a game could not be replayed), --song, --rule and --takes-out (Power Chord Switch's; a student's Change Up never records,
+   so no capture stand-in is set either: a live one would also move the first count-in click by 0.3 s, COACH_COUNTIN_REC_LEAD, with the clicks,
+   the grid and every change, so no verdict moves). The one Change Up round that records is the teacher's test take (#test-takes,
+   2026-12-14: coach-chords.js ccTestStart, its own loop, every 2 beats, 60 BPM); its real takes are scored by tools/mic-sim/cu-takes.mjs,
+   which replays them through these same functions, and the virtual quiet room to set beside them is
+   `--game=changeup --rooms=quiet --rate=half --bpm=60 --pairs=G-D-Em-C` (Am-Dm-C-F is no student loop, so not here). tools/grid-sim.mjs Part 2 already plays Change Up 40-140 on
    SCRIPTED frames with no audio and no pitch, for the grid's step cap; this plays sound, so the strum detector and the chord check run too.
    The rules the answer key is written from (prose, not code):
      - right: the new chord strummed on the change is right (coach-chords.js header: "did a strum land on beat 1 of the new bar, and does it
@@ -304,7 +308,7 @@ export function makeSite(coachFile, rule, ratio, fromSummary, siteRoot, gridCap)
       return JSON.stringify({ stage: cc.stage, listenStartMs: cc.listenStart, beatMs: cc.beatMs, bpc: cc.bpc, slots: cc.slots, seq: cc.seq, midis });
     },
     /* Change Up (--game=changeup): the same steps as start() with ccSetup() as the Games hub calls it (no mode), and no capture stand-in,
-       because Change Up never records (ccStart, ccBeginStage): a live capture would also move the count-in's first click (coachCountIn). */
+       because a student's Change Up never records (ccStart, ccBeginStage; only the teacher's test take does, ccTestStart): a live capture would also move the count-in's first click (coachCountIn). */
     listCu(){ return typeof CC_PROGRESSIONS === 'undefined' ? '[]' : JSON.stringify(CC_PROGRESSIONS.map((p, i) => ({ i, chords: p.chords, random: !!p.random }))); },
     startCu(progIdx, bpm, rateIdx, lat){
       setLang('en'); ccSetup(); ccPickRate(rateIdx); ccPickProg(progIdx); cc.bpm = bpm;

@@ -1,5 +1,5 @@
 /* tools/checks/coach-strum.mjs — the strum-pattern check and the Power Chord Switch take evaluator.
-   Sections: 1eh, 1cl.
+   Sections: 1eh, 1gi, 1cl.
    Part of tools/checks.mjs (cut into one file per area on 2026-12-05; section numbers, headings and run order
    unchanged): tools/checks.mjs imports these and runs them in its main(), in its fixed order. Shared helpers and the
    run's counts (TALLY) are in ./lib.mjs. */
@@ -1390,6 +1390,194 @@ async function checkStrumCheck() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
+   1gi. THE TEACHER'S TEST TAKES PAGE (#test-takes, 2026-12-14; work order "quiet-room feedback": coach-recordings.js TEST TAKES,
+   coach-chords.js ccTestStart, app/shell.js testTakesAllowed and routeExploreHash). Jonathan records labelled Change Up takes on the
+   live site, as files on his own computer. Pinned here, RUN in 1ca's loaded scripts (COACH_SANDBOX) unless said:
+     WHO   testTakesAllowed() over 14 sign-ins and hosts: true only for the teacher's email (firebase-config.js TEACHER_EMAIL) on
+           the student site, and for the dev bypass on this computer's own host (the smoke); a student, a guest (even one carrying his
+           email), the dev bypass on any other host (even with his email), an email that only starts like his, and signed out: false.
+           The router: a student's #test-takes opens nothing and loads nothing (ensureCoachJs and openTestTakesScreen not called) and
+           closes a page left open; his loads the arcade. The guard sits before the gate and the dedup (read). A student's forced
+           state (a test round set up by hand) still records nothing: micRecTestOn and micRecWanted false, no take kept, no file.
+     NOTHING LEAVES   a whole take through the real testTakesRoundEnd and testTakesSave with a counting Firestore, storage and
+           network stub: 0 Firestore writes, 0 localStorage / sessionStorage writes, 0 fetches; two downloads, the .wav and the .json
+           of one name take-cu-<kind>-<loop>-<date>-<time>; the JSON has no uid, name, email or period and no value of the signed-in
+           account, and carries answerKey, testTake and localTake. Read: no Firestore, storage, network, consent or micTakes
+           name anywhere in the page's code, ccTestStart or ccFinish's test-take branch, and only ccTestStart makes a test round. */
+async function checkTestTakes() {
+  head("1gi. The teacher's test takes page (#test-takes): only his sign-in opens it or records, nothing on it writes to Firestore or uploads (run)");
+  let bad = 0;
+  const fail = m => { err('1gi (test takes page): ' + m); TALLY.problems++; bad++; };
+  if (!COACH_SANDBOX) { fail("1ca's sandbox did not load, so the test takes page was NOT checked"); return; }
+  const { run } = COACH_SANDBOX;
+  const teacher = (/const TEACHER_EMAIL\s*=\s*'([^']+)'/.exec(readFileSync(join(ROOT, 'firebase-config.js'), 'utf8')) || [])[1];
+  if (!teacher) { fail('firebase-config.js no longer declares TEACHER_EMAIL as a quoted string: the page\'s one door is not pinned'); return; }
+  const n = { cases: 0, scans: 0 };
+  /* WHO */
+  const CASES = [
+    ['the teacher on the live site', 'jhoffmanteacher.github.io', { uid: 'teacher-test-uid', displayName: 'Teacher', email: teacher }, true],
+    ['the teacher on this computer', 'localhost', { uid: 'teacher-test-uid', displayName: 'Teacher', email: teacher }, true],
+    ['the dev bypass on this computer (localhost)', 'localhost', { uid: 'dev-user', displayName: 'Dev User', email: 'dev@test.local' }, true],
+    ['the dev bypass on this computer (127.0.0.1)', '127.0.0.1', { uid: 'dev-user', displayName: 'Dev User', email: 'dev@test.local' }, true],
+    ['a student on the live site', 'jhoffmanteacher.github.io', TAKE_USER, false],
+    ['a student on this computer', 'localhost', TAKE_USER, false],
+    ['a guest', 'jhoffmanteacher.github.io', { uid: 'guest-test-1', isAnonymous: true, email: null }, false],
+    ["a guest carrying the teacher's email", 'jhoffmanteacher.github.io', { uid: 'guest-test-2', isAnonymous: true, email: teacher }, false],
+    ['the dev bypass on the live site', 'jhoffmanteacher.github.io', { uid: 'dev-user', displayName: 'Dev User', email: 'dev@test.local' }, false],
+    ["the dev bypass with the teacher's email on the live site", 'jhoffmanteacher.github.io', { uid: 'dev-user', email: teacher }, false],
+    ['the dev bypass on another host', 'guitar.example.org', { uid: 'dev-user', email: 'dev@test.local' }, false],
+    ["an email that only starts like the teacher's", 'jhoffmanteacher.github.io', { uid: 'x-test', email: teacher + '.example.org' }, false],
+    ['no email', 'jhoffmanteacher.github.io', { uid: 'x-test-2' }, false],
+    ['signed out', 'jhoffmanteacher.github.io', null, false]
+  ];
+  let r;
+  try {
+    r = JSON.parse(await run(`(async () => {
+      const keep = { host: location.hostname, hash: location.hash, cu: currentUser, ed: ensureDb, db, fb: globalThis.firebase, Bl: globalThis.Blob, cou: URL.createObjectURL, rou: URL.revokeObjectURL,
+        ecj: ensureCoachJs, otts: openTestTakesScreen, ttcp: testTakesClosePanel, ce: document.createElement, lrh: lastRoutedHash, cc, ttRun, ttTakes, ttNote,
+        lsSet: localStorage.setItem, lsRem: localStorage.removeItem, ssSet: sessionStorage.setItem, ssRem: sessionStorage.removeItem, fetch: globalThis.fetch, hadTE: typeof TEACHER_EMAIL !== 'undefined' };
+      const out = { cases: {}, route: {}, forced: {}, take: {} };
+      let fsWrites = 0, stores = 0, nets = 0;
+      try {
+        if (!keep.hadTE) globalThis.TEACHER_EMAIL = ${JSON.stringify(teacher)};
+        db = { collection: () => ({ doc: () => ({ set: async () => { fsWrites++; }, update: async () => { fsWrites++; }, collection: () => ({ doc: () => ({ set: async () => { fsWrites++; } }), add: async () => { fsWrites++; } }) }), add: async () => { fsWrites++; } }), runTransaction: async () => { fsWrites++; }, batch: () => ({ set(){ fsWrites++; }, commit: async () => {} }) };
+        ensureDb = async () => { fsWrites++; return db; };
+        globalThis.firebase = { firestore: { Blob: { fromUint8Array: () => ({}) }, FieldValue: { serverTimestamp: () => ({}), increment: () => ({}) } }, storage: () => { nets++; return {}; } };
+        localStorage.setItem = function(){ stores++; }; localStorage.removeItem = function(){ stores++; };
+        sessionStorage.setItem = function(){ stores++; }; sessionStorage.removeItem = function(){ stores++; };
+        globalThis.fetch = () => { nets++; return Promise.reject(new Error('no network')); };
+        const blobs = [];
+        globalThis.Blob = function(parts, o){ this.parts = parts; this.type = o && o.type; blobs.push(this); };
+        URL.createObjectURL = b => 'blob:test-' + blobs.indexOf(b); URL.revokeObjectURL = () => {};
+        for (const [name, host, user] of ${JSON.stringify(CASES.map(c => c.slice(0, 3)))}) {
+          location.hostname = host; currentUser = user;
+          out.cases[name] = testTakesAllowed();
+        }
+        /* the router: a student, then the teacher, both on the live site */
+        let loads = 0, opens = 0, closes = [];
+        ensureCoachJs = () => { loads++; return Promise.resolve(); };
+        openTestTakesScreen = () => { opens++; };
+        testTakesClosePanel = drop => { closes.push(drop === true); };
+        location.hostname = 'jhoffmanteacher.github.io'; location.hash = '#test-takes';
+        for (const [who, user] of [['student', ${JSON.stringify(TAKE_USER)}], ['guest', { uid: 'guest-test-1', isAnonymous: true, email: null }], ['teacher', { uid: 'teacher-test-uid', email: TEACHER_EMAIL }]]) {
+          currentUser = user; loads = 0; opens = 0; closes = []; lastRoutedHash = '#games';
+          let threw = null;
+          try { routeExploreHash(); await new Promise(res => res()); await null; } catch(e){ threw = String(e && e.message || e).slice(0, 120); }
+          out.route[who] = { loads, opens, closedWithDrop: closes.filter(Boolean).length, threw };
+        }
+        ensureCoachJs = keep.ecj; openTestTakesScreen = keep.otts; testTakesClosePanel = keep.ttcp;
+        /* a student's forced state: a test round set up by hand */
+        location.hostname = 'jhoffmanteacher.github.io'; location.hash = '#test-takes';
+        const fake = () => ({ mode: 'cu', n: 24000, srcRate: 24000, bufs: [new Float32Array(24000)], ctx0: 0, perf0: 0, startMin: 0, firstPlay: 0.1, frames: 1, frameSum: 17, frameMax: 17, track: '', settings: null });
+        const meta = { fields: { game: 'cu', bpm: 60, bpc: 2, progression: 'G-D-Em-C', uid: 'planted-uid', name: 'Planted Name', email: 'planted@example.com', period: 'P9' },
+          expected: [{ t: 4400, from: 'G', to: 'D', verdict: 'ok' }, { t: 6400, from: 'D', to: 'Em', verdict: 'off' }], events: [{ t: 4410, kind: 'onset' }] };
+        {
+          currentUser = ${JSON.stringify(TAKE_USER)};
+          const tt = { row: 0, kind: 'right', loop: 'loop1', chords: ['G', 'D', 'Em', 'C'] };
+          ttTakes = {}; ttRun = { row: 0, tt }; cc = { testTake: tt, timeouts: [] };
+          out.forced.testOn = micRecTestOn(); out.forced.wanted = micRecWanted();
+          blobs.length = 0;
+          testTakesRoundEnd(tt, fake(), meta);
+          out.forced.kept = Object.keys(ttTakes).length; out.forced.blobs = blobs.length;
+          ttTakes = { 0: { base: 'take-cu-right-loop1-20261214-120000', wav: 'blob:x', json: 'blob:y', sec: 1, heard: { ok: 0, off: 0, miss: 0 }, saved: false } };
+          let clicks = 0;
+          document.createElement = () => ({ click(){ clicks++; }, remove(){}, set href(v){}, set download(v){} });
+          testTakesSave(0);
+          out.forced.downloads = clicks; out.forced.marked = ttTakes[0].saved;
+          document.createElement = keep.ce;
+        }
+        /* the teacher's whole take */
+        {
+          currentUser = { uid: 'teacher-test-uid', displayName: 'Teacher Name', email: TEACHER_EMAIL, photoURL: 'https://example.com/teacher.png' };
+          const tt = { row: 3, kind: 'ahead', loop: 'loop2', chords: ['Am', 'Dm', 'C', 'F'] };
+          ttTakes = {}; ttRun = { row: 3, tt }; cc = { testTake: tt, timeouts: [] };
+          out.take.testOn = micRecTestOn(); out.take.wanted = micRecWanted();
+          location.hash = '#games'; out.take.testOnOtherPage = micRecTestOn(); location.hash = '#test-takes';
+          blobs.length = 0;
+          testTakesRoundEnd(tt, fake(), meta);
+          const x = ttTakes[3];
+          const json = blobs.find(b => b.type === 'application/json'), wav = blobs.find(b => b.type === 'audio/wav');
+          const text = json ? String(json.parts[0]) : '';
+          const doc = text ? JSON.parse(text) : {};
+          const names = [];
+          out.take.busyBefore = testTakesBusy();
+          document.createElement = () => { const a = { click(){ names.push(a.download); }, remove(){} }; return a; };
+          testTakesSave(3);
+          out.take.busyAfter = testTakesBusy();
+          if (ttTakes[3]) ttTakes[3].savedAt -= TT_SAVE_HOLD_MS + 1000;
+          out.take.busyLater = testTakesBusy();
+          document.createElement = keep.ce;
+          const vals = [currentUser.uid, currentUser.displayName, currentUser.email, currentUser.email.split('@')[0], currentUser.photoURL, 'planted', 'Planted', 'P9'];
+          Object.assign(out.take, { kept: !!x, base: x ? x.base : null, names, saved: !!(x && x.saved), wavBytes: wav ? wav.parts[1].length + 44 : null,
+            idKeys: ['uid', 'name', 'email', 'period'].filter(k => k in doc), idVals: vals.filter(v => text.includes(v)).length,
+            answerKey: doc.answerKey, loop: doc.loop, loopChords: doc.loopChords, testTake: doc.testTake, localTake: doc.localTake, game: doc.game, wav: doc.wav,
+            expected: (doc.expected || []).length, heard: x ? x.heard : null });
+        }
+        out.fsWrites = fsWrites; out.stores = stores; out.nets = nets;
+        return JSON.stringify(out);
+      } finally {
+        location.hostname = keep.host; location.hash = keep.hash; currentUser = keep.cu; ensureDb = keep.ed; db = keep.db; globalThis.firebase = keep.fb; globalThis.Blob = keep.Bl;
+        URL.createObjectURL = keep.cou; URL.revokeObjectURL = keep.rou; ensureCoachJs = keep.ecj; openTestTakesScreen = keep.otts; testTakesClosePanel = keep.ttcp;
+        document.createElement = keep.ce; lastRoutedHash = keep.lrh; cc = keep.cc; ttRun = keep.ttRun; ttTakes = keep.ttTakes; ttNote = keep.ttNote;
+        localStorage.setItem = keep.lsSet; localStorage.removeItem = keep.lsRem; sessionStorage.setItem = keep.ssSet; sessionStorage.removeItem = keep.ssRem; globalThis.fetch = keep.fetch;
+        if (!keep.hadTE) delete globalThis.TEACHER_EMAIL;
+      }
+    })()`));
+  } catch (e) { fail(`the run threw (${e.message}): the page was NOT checked`); return; }
+  for (const [name, , , want] of CASES) {
+    n.cases++;
+    if (r.cases[name] !== want) fail(`testTakesAllowed() for ${name}: ${r.cases[name]} (want ${want}${want ? '' : ': only the teacher\'s own sign-in, or the dev bypass on this computer, may open the page'})`);
+  }
+  const S = r.route.student, G = r.route.guest, T = r.route.teacher;
+  for (const [who, x] of [['a student', S], ['a guest', G]])
+    if (x.loads || x.opens || x.closedWithDrop !== 1 || x.threw) fail(`the router, ${who} at #test-takes: ${JSON.stringify(x)} (want nothing loaded or opened, a page left open closed with its takes dropped, no error)`);
+  if (T.loads !== 1 || T.closedWithDrop) fail(`the router, the teacher at #test-takes: ${JSON.stringify(T)} (want the arcade loaded once, to open the page, and nothing dropped)`);
+  const F = r.forced;
+  if (F.testOn || F.wanted || F.kept || F.blobs || F.downloads || F.marked) fail(`a student with a test round set up by hand: ${JSON.stringify(F)} (want no recording wanted, no take kept, no file made, no download)`);
+  const K = r.take;
+  const want = /^take-cu-ahead-loop2-\d{8}-\d{6}$/;
+  if (!K.testOn || !K.wanted || K.testOnOtherPage || !K.kept || !want.test(K.base || '') || K.names.join(' ') !== `${K.base}.wav ${K.base}.json` || !K.saved || K.wavBytes !== 44 + 24000 * 2 ||
+      K.wav !== K.base + '.wav' || K.idKeys.length || K.idVals || K.answerKey !== 'ahead' || K.loop !== 'loop2' || K.loopChords !== 'Am-Dm-C-F' || K.testTake !== true || K.localTake !== true || K.game !== 'cu' || K.expected !== 2 ||
+      !K.heard || K.heard.ok !== 1 || K.heard.off !== 1)
+    fail(`the teacher's take: ${JSON.stringify(K)} (want recording wanted on #test-takes only, one take take-cu-ahead-loop2-<date>-<time>, Save giving its .wav (1 s at 24 kHz) and .json, the JSON with answerKey ahead, loop2 Am-Dm-C-F, testTake and localTake, game cu, 2 changes, and no uid, name, email, period or value of the account)`);
+  if (K.busyBefore !== true || K.busyAfter !== true || K.busyLater !== false || !/if \(typeof testTakesBusy === 'function' && testTakesBusy\(\)\) return 'takes';/.test(siteText('app/start.js', ROOT)))
+    fail(`a take not yet saved, or saved under a minute ago, must hold the site update's reload (testTakesBusy ${K.busyBefore} before Save, ${K.busyAfter} just after, ${K.busyLater} a minute later; want true, true, false; and app/start.js busyReason must ask it)`);
+  if (r.fsWrites || r.stores || r.nets) fail(`the page wrote: ${r.fsWrites} Firestore call(s), ${r.stores} localStorage / sessionStorage write(s), ${r.nets} network call(s) (want 0, 0, 0: nothing leaves the device)`);
+  /* READ: no Firestore, storage, network, consent or count name in the page's code (comments left out) */
+  const rec = siteText('coach-recordings.js', ROOT), chords = siteText('coach-chords.js', ROOT), shell = siteText('app/shell.js', ROOT);
+  const at = rec.indexOf('/* ══════════ TEST TAKES');
+  const finish = jsFunctionBody(chords, 'ccFinish') || '', branch = (/\n  if \(cc\.testTake\)\{[\s\S]*?\n    return;\n  \}/.exec(finish) || [''])[0];
+  const parts = [['the page (coach-recordings.js TEST TAKES)', at >= 0 ? rec.slice(at) : ''], ['ccTestStart', jsFunctionBody(chords, 'ccTestStart') || ''],
+    ["ccFinish's test-take branch", branch], ['ccTestBadge', jsFunctionBody(chords, 'ccTestBadge') || ''], ['testTakesAllowed', jsFunctionBody(shell, 'testTakesAllowed') || '']];
+  const BANNED = [/\bdb\b/, /ensureDb/, /firebase/i, /\.collection\(/, /saveGames/, /awardArcadeXp/, /localStorage/, /sessionStorage/, /\bfetch\s*\(/, /sendBeacon/, /XMLHttpRequest/, /WebSocket/,
+    /micRecSave/, /micTakes/, /micRecRevoke/, /micRecBadgeHtml/, /micRecConsent/, /micRecAsk/, /\.storage\(/, /importScripts/, /beforeunload/];
+  for (const [name, src] of parts) {
+    n.scans++;
+    if (!src || src.length < 40) { fail(`${name}: not found, so it was not read`); continue; }
+    const code = stripJsComments(src);
+    const hit = BANNED.filter(re => re.test(code));
+    if (hit.length) fail(`${name} names ${hit.map(String).join(', ')}: the test takes page must never write to Firestore, store anything, upload, ask the consent question, touch a student's take count or ask before the page unloads (a Sign out the teacher cancels would leave his page under the next student's sign-in)`);
+  }
+  /* Nothing on the student site may ask before the page unloads (the console's own quick song page may): a Sign out or an
+     account-swap reload the teacher cancels would leave his page under the next student's sign-in (review round 2). */
+  for (const [lname, lsrc] of [['app.js', siteSource('app.js', ROOT)], ['coach.js', siteSource('coach.js', ROOT)]])
+    if (/beforeunload/.test(stripJsComments(lsrc))) fail(`${lname} names beforeunload: nothing on the student site may ask before the page unloads (a Sign out the teacher cancels would leave his test takes page under the next student's sign-in)`);
+  /* A test take is kept only when its round was played to the end: nothing before the branch may make a Stopped round complete,
+     past the one natural-done rule (every change played or graded). */
+  const preBranch = stripJsComments(finish.slice(0, Math.max(0, finish.indexOf('if (cc.testTake){'))));
+  if ((preBranch.match(/\bcomplete\s*=(?!=)/g) || []).length !== 1)
+    fail(`ccFinish sets complete ${(preBranch.match(/\bcomplete\s*=(?!=)/g) || []).length} time(s) before its test-take branch (want once, the natural-done rule): a Stopped test take could be kept as complete`);
+  if (!/const tt = cc\.testTake, keep = !!rec && !!complete;/.test(stripJsComments(branch))) fail("ccFinish's test-take branch must keep a take only when the round was played to the end (keep = !!rec && !!complete): a Stopped take's unplayed changes would be scored as no strum");
+  if (!/\n  if \(cc\.testTake\)\{/.test(finish) || finish.indexOf('if (cc.testTake){') > finish.indexOf('awardArcadeXp')) fail("ccFinish's test-take branch is gone or no longer comes before the XP and the save: a test round could earn XP or save games");
+  const coach = siteSource('coach.js', ROOT);
+  if ((coach.match(/\btestTake\s*:\s*tt\b/g) || []).length !== 1 || /\.testTake\s*=[^=]/.test(stripJsComments(coach))) fail('a test round is made somewhere other than ccTestStart (cc.testTake set elsewhere): a student\'s round could become a test take');
+  const route = jsFunctionBody(shell, 'routeExploreHash') || '';
+  const g = route.indexOf("if(h === '#test-takes' && !testTakesAllowed())");
+  if (g < 0 || g > route.indexOf("ca-gated") || g > route.indexOf('lastRoutedHash = full')) fail("routeExploreHash: the #test-takes guard is gone or no longer comes before the gate and the dedup");
+  if (!bad) ok(`1gi: the test takes page opens for the teacher's email (${n.cases} sign-ins and hosts: his on the student site and the dev bypass on this computer only; never a student, a guest, the dev bypass elsewhere or signed out); a student's or guest's #test-takes loads and opens nothing and drops a page left open; a student's hand-made test round records nothing and offers no file; the teacher's take kept as take-cu-<kind>-<loop>-<date>-<time>, Save gives its .wav and .json, no uid, name, email or period, and the site update's reload waits until it is saved; 0 Firestore, storage or network calls (run); ${n.scans} parts read: no Firestore, storage, upload, consent or take-count name; only ccTestStart makes a test round, and its end returns before XP and the save`);
+}
+
+/* ════════════════════════════════════════════════════════════════════
    1cl. POWER CHORD SWITCH TAKES ARE MEASURED (2026-11-04) — teacher.js
    micEvalTakePw, what the console's "Evaluate all recordings" does with a
    saved Power Chord Switch take (coach.js ccRecMeta): per change, is there a
@@ -1994,4 +2182,4 @@ async function checkPwTakeEvaluator() {
   if (bad === 0) ok(`${tot.takes} synthetic takes, ${tot.rounds} rounds, ${tot.changes} changes: all ${tot.judged} judged ones match the truth (${tot.agree} agree, ${tot['detector-missed']} detector-missed, ${tot['false-hit']} false-hit, ${tot['off-window']} off-window, ${tot['silent-miss']} silent-miss) and ${tot.dropped} past the end are dropped; windows on the site's own beat in ${tot.siteCentred} rounds, on the beeps in ${tot.beepCentred}; beeps found in ${tot.clickRounds} of ${tot.clickRounds} rounds that have them (lag, ideal and skew within 10 ms), no lag in the ${tot.noClickRounds} without (2-click count-ins below 60 BPM: ${tot.shortRounds} rounds, ${tot.shortLagRounds} measured from beeps 1 and 2, ${tot.oneBeepRounds} with beep 2 heard alone and no lag, an E5 / B5 out of line rejected; ${tot.legacyCountIn} take saved before countInBeats read as 4 clicks; ${tot.guessedRounds} rounds with a missing or odd countInBeats entry guessed from the tempo, no lag); ${tot.extra} off-grid onsets counted exactly; ${tot.htmlChecks} console renders, ${tot.hovers} round hovers and ${tot.textRounds} terminal round lines read; Evaluate-all run measures ${tot.evaluateRun} of 2 takes; eval-takes.mjs lists the pair's ${tot.evalTakesLines} changes that do not agree; ${tot.gridOffsets} replayed gridOffsets within 2 ms of the site's (${tot.farGridOffsets} over 100 ms); ${tot.mismatch} flipped saved verdict caught by the replay; ${tot.crafted} crafted takes finish fast in 128 MB; the limits match coach.js; strum what-if: ${tot.whatIfTakes} takes x 4 candidates (${tot.whatIfCandidates}) with counts equal to the rows', ${tot.whatIfTruth} candidates of the 2 measured room-noise / soft-strum takes equal the audio's truth, ${tot.whatIfRows} summary / table / terminal numbers re-summed; pitch rule: ${tot.pitchTakes} takes with saved readings match the planted counts (${tot.pitchRight} graded right, ${tot.pitchTimingOnly} on timing alone), ${tot.pitchNone} older takes get no column, ${tot.pitchRows} summary / table / terminal numbers re-summed; strum ratios: a take graded with Power Chord Switch's own ratios (1.8 / 2.19, and 2.2 / 2.67 from 2026-11-05) is told from the older ones, measured the same, left out of the strum what-if and counted in the console and the terminal (${tot.ratioRows} cases, crafted values refused); ${tot.dropNotes} of 2 Coach / Note Runner takes cut short drop the notes past the end`);
 }
 
-export { checkStrumCheck, checkPwTakeEvaluator };
+export { checkStrumCheck, checkTestTakes, checkPwTakeEvaluator };

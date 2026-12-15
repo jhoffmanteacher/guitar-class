@@ -342,6 +342,12 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
 Newest first, 5 lines at most each ("About this file"). Older entries: `docs/workflow-history-to-2026-11-18.md`,
 section 3; what is live since 2026-11-17: "Where things stand".
 
+- **2026-12-15 — A teacher-only page records labelled Change Up takes** (work order "quiet-room feedback", Part 1).
+  https://jhoffmanteacher.github.io/guitar-class/#test-takes opens for his sign-in only (and the dev bypass on localhost): ten rows
+  (5 kinds × G-D-Em-C and Am-Dm-C-F), one round each, Save = two downloads, nothing uploaded or stored. Intake `local-takes-in.mjs`,
+  scorer `cu-takes.mjs` (made-up takes: 108 of 110 reproduced). Pin 1gi; `tools/test-takes-shots.mjs`; a smoke walk. No verdict
+  moved (Change Up 0 of 3168; Power Chord Switch 576 of 576 identical). Part 2 waits on his takes. Review: Reviewed (site-reviewer-deep, 3 rounds).
+
 - **2026-12-14 — A whole-chord judge measured against Power Chord Switch's chord check: not chosen** (work order "CQT
   bake-off", Part 2). `tools/mic-sim/cqt-judge.mjs` and rules `cqt` / `cqtAnd` / `cqtAll` in `candidates.mjs`, test bench
   only. Far fewer rights with nothing played (no guitar 491 -> 166 / 95 / 98 of 4,320; real empty windows 26 -> 14 of 44),

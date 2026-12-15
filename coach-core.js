@@ -172,7 +172,8 @@ const COACH_MIC_GAIN = 3;
 /* `records` is true ONLY where a consented recording can actually run —
    the Listening Coach card (micRecStart('coach')), the strum-pattern check
    (coach-strumcheck.js, micRecStart('coach', its own cap)), Note Runner
-   (micRecStart('nr')), Power Chord Switch (micRecStart('pw'), not Change Up),
+   (micRecStart('nr')), Power Chord Switch (micRecStart('pw'); not a student's Change Up, which never
+   records: only the teacher's own test take on #test-takes does, micRecStart('cu'), and that page draws no footer),
    and since 2026-12-07 Note Hunt, Riff Runner's Wait Mode and Pentatonic Simon
    Guitar Hero (micRecNoteStart: 'fret', 'rnw', 'psg'; Riff Runner draws no footer).
    Every other screen never records, so it always says

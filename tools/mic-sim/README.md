@@ -283,6 +283,39 @@ script.
   nothing copied) a folder inside any git checkout, a folder that is not empty, and a path through a
   `guitar-class-private` or `student-data` folder; with it, the first line counts the recordings zips in Downloads and
   Documents. Without the option the run and its output are byte-identical to before (proved on made-up takes).
+- **Jonathan's OWN takes: `local-takes-in.mjs`, and the TEST TAKES page (2026-12-14, work order "quiet-room
+  feedback").** Not the student path: these are the teacher's own playing, never a student's, and they carry no name, uid
+  or email. Two sources: LOCAL RECORDING MODE (2026-11-14: the site served from his Mac with the dev-bypass button; every
+  listening round saved as `take-<game>-<date>-<time>.wav` + `.json`) and the **test takes page**,
+  `https://jhoffmanteacher.github.io/guitar-class/#test-takes`, which opens ONLY for his own sign-in (`testTakesAllowed`,
+  `app/shell.js`; on his Mac's own host the dev bypass too) and is reached by its address alone. It has ten rows, five kinds
+  of playing (`right`, `soft` thumb, `allSix` strings, `ahead` = the chord after the one shown, `behind` = the old chord kept)
+  on two loops (G-D-Em-C, and Am-Dm-C-F, which no student loop holds); Record plays ONE round of Change Up (every 2 beats,
+  60 BPM, 11 changes, about 30 s) that records like the games do; Save downloads `take-cu-<kind>-<loop>-<date>-<time>.wav`
+  + `.json`, the JSON with `answerKey`, `testTake: true` and `localTake: true`. Nothing is uploaded or stored; a reload
+  empties the page.
+  - `node tools/mic-sim/local-takes-in.mjs <folder> [--note="<what you played>"] [--out=<folder>]` copies every complete
+    pair into `Claude outputs/takes-anon/` in the main checkout as `J01.wav` / `J01.json`, ... (the next free numbers). A
+    test take needs no `--note` (its answer note is its row's line); any other take needs one, and without `--note` it is
+    left out and counted. It refuses (exit 2, nothing copied) a JSON with a uid, name or email or without the local-take
+    mark. It prints counts per game and, for test takes, per kind and loop: never a file name.
+  - **`cu-takes.mjs [folder] [--json=<file>] [--map=<ms>]`: the scorer.** Reads only the JSONs with game `cu`,
+    `testTake: true` and an `answerKey` (default folder: the main checkout's `Claude outputs/takes-anon/`). Per kind and
+    loop it prints changes, said right, wrong chord and no strum twice: from the verdicts the game SAVED while he played,
+    and from a REPLAY of the audio through today's site code (`closed-loop.mjs makeSite`: the real `ccLoop`,
+    `ccResolvePend`, ...), with "reproduced N of N" (under 90%: trust neither, stop and report). `ahead` and `behind` are
+    split like `closed-loop.mjs`'s "other chord" (`wrongClass`, from the shapes, never by asking the game): no shared note
+    / rule 2 / passes both (by design). Then the misses per chord change, and each take's verdicts, saved and replayed.
+  - `cu-takes.mjs --make-fake=<folder>` writes ten MADE-UP takes in the page's own format (a virtual student in the quiet
+    room, the round started the way the page starts it, the JSON from the page's own `micRecTestDoc`), for an end-to-end
+    test of both tools. Measured on 2026-12-14's made-up set: replay reproduced 108 of 110 saved verdicts. Synthetic sound,
+    not a measurement.
+  - The virtual quiet room to set beside his takes: `node tools/mic-sim/closed-loop.mjs --game=changeup --rooms=quiet
+    --rate=half --bpm=60 --pairs=G-D-Em-C --students=steady,softThumb,wrongFret,neverMoves` (his takes come first where the
+    two disagree).
+  - Proofs: `checks.mjs` 1gi (only his sign-in opens it or records; nothing writes to Firestore, storage or the network),
+    `tools/test-takes-shots.mjs [--shots <dir>]` (headless Chrome on the fake mic: ten rounds, Save, a student turned
+    away), and the smoke's `testTakesWalk` (games area).
 - **When to ask Jonathan for new takes:** `closed-loop.mjs` (its REAL TAKES section) and `replay-takes.mjs` print
   "ASK JONATHAN" with the reasons (no summaries; the
   detector changed; no take was graded at today's strum ratios; or, as a backup, the newest take is older than the

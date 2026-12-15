@@ -4029,6 +4029,28 @@ body.ca-full:has(#class-activities-screen:not([hidden])) .app-layout .main{zoom:
 /* Local recording mode's box (coach-core.js micRecLocalRender): localhost + dev bypass only, never a student's page. */
 .micrec-local{position:fixed;left:12px;bottom:12px;z-index:95;max-width:min(560px,90vw / var(--site-fill,1));max-height:calc(40vh / var(--site-fill,1));overflow:auto;background:var(--bg);border:2px solid var(--red-text);border-radius:var(--radius);padding:var(--sp-8) var(--sp-12);font-size:var(--fs-13);box-shadow:0 4px 16px rgba(0,0,0,.2)}
 .micrec-local ul{margin:var(--sp-6) 0 0;padding-left:var(--sp-18)}
+/* The teacher's TEST TAKES page (#test-takes, coach-recordings.js testTakesRender; his sign-in only, never a student's): ten rows, each a
+   loop, a line saying what to play, and Record / Save. It sits in the arcade's overlay shell (.games-screen); Change Up's own count-in and
+   play screen replace the list while a take runs (.tt-run). */
+.tt-page p{margin:0 0 var(--sp-8);font-size:var(--fs-15);color:var(--text)}
+.tt-page .tt-how{color:var(--text2);font-size:var(--fs-14)}
+.tt-page .tt-note{color:var(--red-text);font-weight:600}
+.tt-list{list-style:none;margin:0 0 var(--sp-10);padding:0}
+.tt-row{display:grid;grid-template-columns:1.6em 8.5em minmax(0,1fr) auto;align-items:center;column-gap:var(--sp-12);padding:var(--sp-4) var(--sp-8);border-bottom:1px solid var(--border2)}
+.tt-n{color:var(--text2);text-align:right}
+.tt-row.tt-done{background:var(--green-bg)}
+.tt-what{min-width:0}
+.tt-loop{font-weight:700}
+.tt-line{font-weight:600}
+.tt-want,.tt-heard{color:var(--text2);font-size:var(--fs-13)}
+.tt-want{margin-left:var(--sp-6)}
+.tt-heard{grid-column:3 / 5}
+.tt-act{display:flex;align-items:center;justify-content:flex-end;gap:var(--sp-8)}
+.tt-act button.coach-start,.tt-act button.tp-btn{flex:0 0 auto;margin:0;min-height:0;padding:var(--sp-6) var(--sp-14);font-size:var(--fs-14);border-radius:16px}
+.tt-tick{color:var(--green-text);font-weight:700;min-width:4.5em}
+.tt-cmd code{display:inline-block;margin-top:var(--sp-4);padding:var(--sp-2) var(--sp-8);border-radius:6px;background:var(--bg3);font-size:var(--fs-14);user-select:all}
+.tt-run-head{font-size:var(--fs-16);margin-bottom:var(--sp-8)}
+.tt-run .tt-cancel{flex:0 0 auto;margin-top:var(--sp-12);padding:var(--sp-6) var(--sp-14)}
 /* The check's ONE row under the board (app/tab.js .sc-row, coach-strumcheck.js THE SCREEN): the button and a one-line strip beside
    it. No words are ever cut off (the lead, 2026-11-14, review round 3): the end line (.sc-summary) and a reason or the too-noisy
    line (.sc-note) wrap onto a second line when they are longer than the strip, and the "I'm wearing headphones" switch (.sc-hp)

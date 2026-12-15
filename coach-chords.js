@@ -235,9 +235,11 @@ function pwMoveHint(from, to, shapes){
 function ccStop(){
   if (ccRaf){ cancelAnimationFrame(ccRaf); ccRaf = null; }
   if (cc){
+    const tt = cc.testTake;   // a test take (ccTestStart): its page hears that the round is gone (coach-recordings.js testTakesStopped)
     (cc.timeouts || []).forEach(clearTimeout);
     if (cc.micOn) coachMicOff();
     cc = null;
+    if (tt && typeof testTakesStopped === 'function') testTakesStopped(tt);
   }
 }
 
@@ -294,6 +296,18 @@ function ccSetup(mode){
   if (!(rateIdx >= 0 && rateIdx < CC_RATES.length)) rateIdx = power ? CC_BEAT_IDX : 0;   // Power Chord Switch opens on every beat
   cc = { phase: 'setup', mode: power ? 'power' : 'open', progIdx, rateIdx, bpm, micOn: false, timeouts: [] };
   ccRenderSetup();
+}
+/* TEST TAKES (2026-12-14; the teacher-only page #test-takes, coach-recordings.js testTakesRecord). The teacher records known open-chord
+   changes to measure Change Up's check in a quiet room. The page hands this game a loop (`tt.chords`: G-D-Em-C, or Am-Dm-C-F, which no
+   student loop holds: CC_PROGRESSIONS is not touched), the every-2-beats rate and 60 BPM, and ONE round runs exactly as a student's does
+   (ccStart, ccBeginStage, coachCountIn, ccLoop, ccResolvePend, ccFinish): the same count-in, strum detector, nearest-strum pick and chord check.
+   Only what sits behind cc.testTake differs: no setup screen, the round records (micRecStart('cu'), allowed only by micRecTestOn), the red
+   label shows, and its end goes back to the page (testTakesRoundEnd) with no done screen, no XP, no best tempo and nothing saved; the
+   sessionStorage picks are not touched either. A student's Change Up never has cc.testTake. */
+function ccTestStart(tt){
+  ccStop();
+  cc = { phase: 'setup', mode: 'open', progIdx: 0, rateIdx: CC_RATES.findIndex(r => r.id === 'half'), bpm: 60, micOn: false, timeouts: [], testTake: tt };
+  return ccStart();
 }
 
 function ccPickProg(i){
@@ -563,8 +577,8 @@ async function ccStart(again){
      a double-tapped "+10 BPM" would land at +20). */
   if (!cc || cc.phase === 'starting' || cc.phase === 'countin' || cc.phase === 'play') return;
   /* Power Chord Switch records consented takes like the Listening Coach and Note
-     Runner (micRec*; Change Up never does): the one-time question comes first,
-     and its answer starts the game (micRecConsent). */
+     Runner (micRec*; a student's Change Up never does, only the teacher's test take, ccTestStart, with no question): the one-time
+     question comes first, and its answer starts the game (micRecConsent). */
   if (ccIsPower() && micRecShouldAsk() && ccBody()){ cc.pendingAgain = again === true; ccBody().innerHTML = micRecAskHtml('pw'); return; }
   coachClose();
   fretStop();
@@ -574,7 +588,8 @@ async function ccStart(again){
   cc.nextBpm = null;   // the done screen's tempo row opens fresh after each game (ccRenderDone)
   cc.firstPlayAt = null;
   cc.unreached = 0;
-  if (!coachStream && !(await coachAcquireMic({ el: ccBody(), records: ccIsPower() }))){
+  if (!coachStream && !(await coachAcquireMic({ el: ccBody(), records: ccIsPower() || !!cc.testTake }))){
+    if (cc === session && cc.testTake){ const msg = coachMicFailMsg(); ccStop(); if (typeof testTakesSay === 'function') testTakesSay(msg); return; }   // a test take has no setup screen: back to its page
     if (cc === session){ cc.phase = 'setup'; ccRenderSetup(coachMicFailMsg()); }
     return;
   }
@@ -582,6 +597,7 @@ async function ccStart(again){
   if (cc !== session){ coachReleaseMicIfIdle(); return; }   // panel closed during the prompt
   if (document.hidden){
     coachMicOff();
+    if (cc.testTake){ ccStop(); return; }   // back to its page, which says the take stopped
     cc.phase = 'setup';
     ccRenderSetup(t('games.common.pausedBackgrounded'));
     return;
@@ -599,7 +615,7 @@ async function ccStart(again){
    rounds still to come); stageLog keeps each finished round's changes for the
    done screen. */
 function ccPrepare(again){
-  const progDef = ccProgs()[cc.progIdx];
+  const progDef = ccProgDef();
   const prog = ccRoundChords(progDef, again);
   cc.chords = prog;   // the actual chords this round (a random loop differs each Start; Again replays them in Power Chord Switch)
   const rate = CC_RATES[cc.rateIdx] || CC_RATES[0];
@@ -614,6 +630,9 @@ function ccPrepare(again){
   cc.countIns = [];   // the count-in clicks each round was given (ccBeginStage), for a recorded take
 }
 
+/* The loop being played: the picked one, or a test take's own (ccTestStart). */
+function ccProgDef(){ return cc.testTake ? { chords: cc.testTake.chords.slice() } : ccProgs()[cc.progIdx]; }
+
 /* Starts the round cc.stage: its changes, its tempo, a count-in at that tempo,
    then the play screen. The microphone stays on between rounds. */
 function ccBeginStage(){
@@ -621,8 +640,10 @@ function ccBeginStage(){
   /* A consented take runs from the first count-in to the end of the game, through
      every round (micRecStart is a no-op unless this student said yes and the teacher
      has collection on). It starts BEFORE coachCountIn, which gives a recorded take a
-     longer lead. Change Up never records. */
+     longer lead (COACH_COUNTIN_REC_LEAD, 0.4 s instead of 0.1: the clicks, the grid and every change move 0.3 s later together, so
+     nothing is graded differently). A student's Change Up never records; the teacher's test take does ('cu', ccTestStart). */
   if (ccIsPower() && cc.stage === 0) micRecStart('pw');
+  else if (cc.testTake && cc.stage === 0) micRecStart('cu');
   cc.changes = [];
   cc.lastShown = null;   // the big line's newest change this round (ccShowLast)
   for (let s = 1; s < cc.slots; s++){
@@ -641,7 +662,7 @@ function ccBeginStage(){
   ccBody().innerHTML = ccIsPower()
     ? `<div class="cc-cols cc-cols-play${cc.ladder ? ' cc-ladder-play' : ''}"><div class="cc-col-set">${ccRecBadge()}${stageLabel}<div class="coach-count" id="cc-count">&nbsp;</div></div>` +
       `<div class="cc-col-pic">${ccDiagramsHtml(prog, prog[0], undefined, cc.shapes)}</div></div>`
-    : `<div class="coach-count" id="cc-count">&nbsp;</div>` + ccDiagramsHtml(prog, prog[0]);
+    : ccTestBadge() + `<div class="coach-count" id="cc-count">&nbsp;</div>` + ccDiagramsHtml(prog, prog[0]);
   /* The round's own tempo sets its count-in (a song switch's later rounds can be at 60 or more, and the play screen's buttons move them). */
   const countIn = ccCountInBeats(cc.stageBpms[cc.stage]);
   cc.countIns = (cc.countIns || []).slice();
@@ -668,16 +689,22 @@ function ccBeginStage(){
 function ccRecBadge(){
   return micRec && micRec.live && micRec.mode === 'pw' ? micRecBadgeHtml() : '';
 }
+/* A test take's red label (ccTestStart): the same label, without the student's "Stop recording" (it would store a "no" for this account).
+   Empty for every student's Change Up, which never has cc.testTake. */
+function ccTestBadge(){
+  return cc && cc.testTake && micRec && micRec.live && micRec.mode === 'cu' && typeof micRecTestBadgeHtml === 'function' ? micRecTestBadgeHtml() : '';
+}
 /* What a saved Power Chord Switch take needs beside the audio: every change's
    due time and verdict (all rounds) and every strum heard. Event times are when
    the strum was PLAYED (arrival - micLatencyMs). */
+/* A Change Up take (only the teacher's test take records: ccTestStart) says game 'cu' and the shared strum ratios ccLoop gave it. */
 function ccRecMeta(complete){
-  const progDef = ccProgs()[cc.progIdx] || {};
+  const progDef = ccProgDef() || {};
   const r2 = x => Math.round(x * 100) / 100;
   return {
-    fields: { game: 'pw', complete: complete === true, progression: cc.chords.join('-'), song: progDef.song || null, ladder: !!cc.ladder,
+    fields: { game: ccIsPower() ? 'pw' : 'cu', complete: complete === true, progression: cc.chords.join('-'), song: progDef.song || null, ladder: !!cc.ladder,
               bpm: ccStartBpms()[0], stageBpms: ccStartBpms(), bpc: cc.bpc, eventTimes: 'played (arrival - micLatencyMs)',
-              onsetRatio: CC_POWER_ONSET_RATIO, hfRatio: CC_POWER_HF_RATIO,
+              onsetRatio: ccIsPower() ? CC_POWER_ONSET_RATIO : CHK_ONSET_RATIO, hfRatio: ccIsPower() ? CC_POWER_HF_RATIO : CHK_HF_RATIO,
               gridStepCapMs: CC_GRID_STEP_CAP_MS,   // the console replays the grid with this cap; a take without it was graded on the uncapped grid
               countInBeats: ccCountInList(),   // each round's count-in clicks, one per stageBpms entry; a take without it counted 4 in every round (before 2026-11-09)
               changeReadings: ccSpanRule()
@@ -808,7 +835,7 @@ function ccRenderPlay(){
      two charts large on the right (styles.css .cc-cols-play). */
   body.innerHTML = ccIsPower()
     ? `<div class="cc-cols cc-cols-play${cc.ladder ? ' cc-ladder-play' : ''}"><div class="cc-col-set">${ccRecBadge()}${now}${rest}</div><div class="cc-col-pic">${charts}${lastLine}${bpmCtl}${pairBpm}</div></div>`
-    : now + charts + rest;
+    : ccTestBadge() + now + charts + rest;
 }
 
 /* The "next:" line under the big chord name. Power Chord Switch adds how the
@@ -1224,9 +1251,17 @@ function ccFinish(complete){
     if (!(cc.phase === 'countin' && cc.stage > 0)) cc.stageLog.push({ bpm: ccRoundBpm(), changes: cc.changes });
     cc.changes = cc.stageLog.reduce((a, sg) => a.concat(sg.changes), []);
   }
-  const rec = ccIsPower() ? micRecStop() : null;   // before coachMicOff, which drops a running capture
+  const rec = ccIsPower() || cc.testTake ? micRecStop() : null;   // before coachMicOff, which drops a running capture
   if (cc.micOn){ coachMicOff(); cc.micOn = false; }
   cc.phase = 'done';
+  /* A test take (ccTestStart) goes back to its page with its audio and what ccRecMeta would save: no XP, no best tempo, no done screen,
+     nothing written. Kept only when played to the end: a Stopped take's unplayed changes would be scored as "no strum". */
+  if (cc.testTake){
+    const tt = cc.testTake, keep = !!rec && !!complete;
+    if (typeof testTakesRoundEnd === 'function') testTakesRoundEnd(tt, keep ? rec : null, keep ? ccRecMeta(complete) : null, rec ? 'short' : 'norec');
+    else ccStop();
+    return;
+  }
   const oldBest = (games[ccGameKey()] && games[ccGameKey()].bestBpm) || 0;
   // New-best only counts on a run clean enough to save — ccRenderDone's
   // r >= 0.85 branch is what writes games.cc.bestBpm (games.pw for Power

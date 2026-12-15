@@ -9,6 +9,8 @@
    this part has loaded (or after it failed to): coachMicOff()'s teardown call
    (in coach-score.js; reached by coachClose / coachStopAll),
    coachFootText() in coach-core.js, and micRecFootSync() in app/save.js.
+   Also the teacher's TEST TAKES page (#test-takes, at the end of this part): his own labelled Change Up takes, saved
+   as files on his own computer, never uploaded.
    ════════════════════════════════════════════════════════════════════ */
 /* ══════════ Consented mic recordings ══════════
    Real classroom audio to tune the listening on. The Coach footer promises
@@ -26,7 +28,8 @@
    Then a Listening Coach take, a strum-pattern check round (saved under the
    Coach's id, marked game 'strumcheck'), a Note Runner round (not a Finger Gym
    round, which shares Note Runner's engine), a Power Chord Switch game
-   (not Change Up), or one of the three one-note games (since 2026-12-07:
+   (not Change Up: a student's Change Up never records; only the teacher's own
+   test take does, on #test-takes, below), or one of the three one-note games (since 2026-12-07:
    Note Hunt 'fret', Riff Runner's Wait Mode 'rnw', Pentatonic Simon Guitar
    Hero 'psg'; from the moment they listen, see micRecNoteStart) records the RAW mic
    (before COACH_MIC_GAIN and the filters) from the count-in to the end, at
@@ -95,13 +98,14 @@ function micRecOpen(){
     !(typeof isGatePreviewer === 'function' && isGatePreviewer());   // the teacher's own account, previewing
 }
 function micRecShouldAsk(){ return micRecOpen() && micRecAnswer() === ''; }
-function micRecWanted(){ return micRecLocal() || (micRecOpen() && micRecAnswer() === 'yes'); }
-/* LOCAL RECORDING MODE (a mock site to record many takes on: on the real site a teacher account never records and a
-   student account keeps one take per game). Only on the site served from this computer (the host is exactly localhost, 127.0.0.1
+function micRecWanted(){ return micRecLocal() || micRecTestOn() || (micRecOpen() && micRecAnswer() === 'yes'); }
+/* LOCAL RECORDING MODE (a mock site to record many takes on: on the real site a student account keeps one take per game, and the
+   teacher's own account records only its test takes, on the #test-takes page, to files: micRecTestOn below). Only on the site served
+   from this computer (the host is exactly localhost, 127.0.0.1
    or [::1]) AND signed in with the dev-bypass button: every listening round records (no question, no class switch, no counter, no
    Firestore), the usual red label shows, and each take is offered as two files, a .wav (the same 24 kHz 16-bit mono the site uploads)
    and a .json (the take document the site would write, without uid and name), named take-<game>-<YYYYMMDD-HHMMSS>, behind two links
-   the user clicks (micRecLocalOffer). Never on the real site: both conditions, read at call time. checks.mjs 1eh pins it. */
+   the user clicks (micRecLocalOffer). This mode itself is never on the real site: both conditions, read at call time. checks.mjs 1eh pins it. */
 function micRecLocal(){
   try { return ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && typeof isDevBypassUser === 'function' && isDevBypassUser(); }
   catch(e){ return false; }
@@ -507,3 +511,204 @@ async function micRecSaveNow(rec, meta){
   }
 }
 
+/* ══════════ TEST TAKES (#test-takes, 2026-12-14) ══════════
+   The teacher's own page for recording KNOWN open-chord takes in Change Up, so its chord check can be measured in a quiet room on a
+   real guitar with the answer known (tools/mic-sim/cu-takes.mjs scores them). Ten rows: five kinds of playing on two loops. Record
+   plays ONE round of Change Up (coach-chords.js ccTestStart: every 2 beats, 60 BPM, the row's loop) and records it the way the games
+   record (micRecStart('cu'): the raw mic, the red label, the 30 s cap); Save downloads the take as two files,
+   take-cu-<kind>-<loop>-<YYYYMMDD-HHMMSS>.wav and .json, and the intake is ONE command on his Mac (tools/mic-sim/local-takes-in.mjs).
+     WHO: only the teacher's own sign-in (testTakesAllowed, app/shell.js: his email, never a guest or the dev bypass on the real site;
+     on this computer's own host the dev bypass too, for the smoke). Anyone else typing #test-takes gets what any unknown address
+     gives (routeExploreHash), and nothing records: micRecTestOn reads the same test, the address and a running test round at call time.
+     NOTHING LEAVES THE DEVICE: no upload, no Firestore, no micTakes document or count, nothing of the page's own in localStorage or
+     sessionStorage (turning the mic on sets the device's gc-mic-ok flag, coachMicOkSet, and his practice minutes count, as in any mic
+     game: neither holds anything of a take); the takes live in this page's memory (blob links) until a reload, and a sign-in that may not open the page drops them
+     (testTakesClosePanel(true)). No consent question: it is the teacher's own audio. checks.mjs (1eh, "TEST TAKES") pins all of it.
+     English only, like the local-recording box: no student ever sees it. */
+const TT_LOOPS = [{ id: 'loop1', chords: ['G', 'D', 'Em', 'C'] }, { id: 'loop2', chords: ['Am', 'Dm', 'C', 'F'] }];
+/* `want`: what the game should say for every change of the kind (the answer key; tools/mic-sim/cu-takes.mjs reads answerKey). */
+const TT_KINDS = [
+  { key: 'right',  line: 'Play the chord shown.', want: 'right' },
+  { key: 'soft',   line: 'Play the chord shown, softly, with your thumb.', want: 'right' },
+  { key: 'allSix', line: 'Play the chord shown, strumming all six strings.', want: 'right' },
+  { key: 'ahead',  line: 'At each change, play the chord after the one shown.', want: 'wrong chord' },
+  { key: 'behind', line: 'At each change, keep the chord you just had: play each chord one change late.', want: 'wrong chord' }
+];
+const TT_ROWS = TT_LOOPS.flatMap(loop => TT_KINDS.map(kind => ({ loop, kind })));
+let ttTakes = {};      // row index -> { base, wav, json, sec, heard, saved }: this page load only
+let ttRun = null;      // { row, tt } while a row's round is starting or running
+let ttNote = '';       // one line over the list: why the last take was not kept
+function ttLoopText(loop){ return loop.chords.join(' – '); }
+/* A round starting or running, a take not saved yet, or one saved under TT_SAVE_HOLD_MS ago (Chrome may still be asking whether
+   the site may download several files, holding the .json back): the site update's reload waits for it (app/start.js busyReason, at most its 5 minutes). Never a leave-page question: Sign out and the account-swap reloads must always go through, or the next
+   person on a shared Chromebook would inherit this page's state (review round 2, 2026-12-14; checks 1gi bans it here). */
+const TT_SAVE_HOLD_MS = 60 * 1000;
+function testTakesBusy(){ const now = Date.now(); return !!ttRun || Object.keys(ttTakes).some(k => !ttTakes[k].saved || now - (ttTakes[k].savedAt || 0) < TT_SAVE_HOLD_MS); }
+/* Recording is wanted for a test take only while ITS round runs on this page, for the teacher (micRecWanted). */
+function micRecTestOn(){
+  try {
+    return !!ttRun && typeof testTakesAllowed === 'function' && testTakesAllowed() && exploreHashBase(location.hash) === '#test-takes' &&
+      typeof cc !== 'undefined' && !!cc && cc.testTake === ttRun.tt;
+  } catch(e){ return false; }
+}
+function micRecTestBadgeHtml(){
+  return '<div class="micrec-on" id="micrec-on"><span class="micrec-dot"></span>Recording</div>';
+}
+function ttScreen(){
+  let s = document.getElementById('test-takes-screen');
+  if (s) return s;
+  const games = document.getElementById('games-screen');
+  s = document.createElement('div');
+  s.className = 'games-screen tt-screen'; s.id = 'test-takes-screen'; s.hidden = true;
+  s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true'); s.setAttribute('aria-label', 'Test takes');
+  s.innerHTML = '<div class="games-shell"><div class="games-topbar"><div class="games-topbar-btns">' +
+    '<button type="button" class="games-exit" id="tt-exit" onclick="testTakesExit()">&larr; Main site</button></div>' +
+    '<div class="games-logo" role="heading" aria-level="2">Test takes</div></div>' +
+    '<div class="games-stage"><div class="games-panel" id="test-takes-panel"></div></div></div>';
+  if (games && games.parentNode) games.parentNode.insertBefore(s, games.nextSibling); else document.body.appendChild(s);
+  return s;
+}
+function openTestTakesScreen(){
+  if (typeof testTakesAllowed !== 'function' || !testTakesAllowed()) return;
+  const s = ttScreen();
+  if (s.hasAttribute('hidden')){
+    coachClose();
+    coachEvictTuner();
+    s.removeAttribute('hidden');
+    if (typeof syncExploreNav === 'function') syncExploreNav();
+    const x = document.getElementById('tt-exit');
+    if (x) x.focus();
+  }
+  testTakesRender();
+}
+/* Closed by the router when the address leaves #test-takes, with `drop` when the signed-in account may not open it: the round stops and,
+   with `drop`, the takes go too (a shared Chromebook's next account must never find the teacher's takes). */
+function testTakesClosePanel(drop){
+  if (ttRun) testTakesAbort(true);
+  if (drop) testTakesDrop();
+  const s = document.getElementById('test-takes-screen');
+  if (!s || s.hasAttribute('hidden')) return;
+  s.setAttribute('hidden', '');
+  const p = document.getElementById('test-takes-panel');
+  if (p) p.innerHTML = '';
+  if (typeof syncExploreNav === 'function') syncExploreNav();
+}
+function testTakesExit(){ if (typeof exitOverlayHash === 'function') exitOverlayHash(); }
+function testTakesDrop(){
+  Object.keys(ttTakes).forEach(k => { try { URL.revokeObjectURL(ttTakes[k].wav); URL.revokeObjectURL(ttTakes[k].json); } catch(e){} });
+  ttTakes = {}; ttNote = '';
+}
+function testTakesRender(){
+  const p = document.getElementById('test-takes-panel');
+  if (!p || ttRun) return;
+  const done = TT_ROWS.filter((r, i) => ttTakes[i] && ttTakes[i].saved).length;
+  const rows = TT_ROWS.map((r, i) => {
+    const x = ttTakes[i];
+    /* Saved: the two files again, one link each (a single download Chrome never blocks), in case it blocked the second of the pair */
+    const files = x && x.saved ? ` · if a file is missing from Downloads: <a href="${x.wav}" download="${escHtml(x.base)}.wav">sound (.wav)</a>, <a href="${x.json}" download="${escHtml(x.base)}.json">details (.json)</a>` : '';
+    const heard = x ? `<span class="tt-heard">The game said: ${x.heard.ok} right · ${x.heard.off} wrong chord · ${x.heard.miss} no strum (${x.sec} s)${files}</span>` : '';
+    const acts = !x ? `<button type="button" class="coach-start tt-rec" onclick="testTakesRecord(${i})">&#x25CF; Record</button>`
+      : (x.saved ? `<span class="tt-tick">&#x2714; Saved</span>` : '') +
+        `<button type="button" class="${x.saved ? 'tp-btn' : 'coach-start'} tt-save" onclick="testTakesSave(${i})">Save${x.saved ? ' again' : ''} (2 files)</button>` +
+        `<button type="button" class="tp-btn tt-rec" onclick="testTakesRecord(${i})">Record again</button>`;
+    return `<li class="tt-row${x && x.saved ? ' tt-done' : ''}"><span class="tt-n">${i + 1}.</span><span class="tt-loop">${escHtml(ttLoopText(r.loop))}</span>` +
+      `<div class="tt-what"><span class="tt-line">${escHtml(r.kind.line)}</span> <span class="tt-want">The game should say: ${escHtml(r.kind.want)}</span></div>` +
+      `<div class="tt-act">${acts}</div>${heard}</li>`;
+  }).join('');
+  p.innerHTML = `<div class="tt-page">
+    <p class="tt-quiet"><b>Quiet room:</b> no fan, no music, no talking. Tune first. Laptop on the desk, as students use it. Strum on every click.</p>
+    <p class="tt-how">Change Up, open chords, a change every 2 beats at 60 BPM. <b>Record</b> plays one round (11 changes, about 30 seconds) and records it; then <b>Save</b> downloads the take as two files, the sound and its details. The first time, Chrome asks whether this site may download several files: say Allow. Nothing is uploaded. The takes stay on this page only until it is reloaded, so save each one. ${done} of ${TT_ROWS.length} saved.</p>
+    ${ttNote ? `<p class="tt-note" role="status">${escHtml(ttNote)}</p>` : ''}
+    <ol class="tt-list">${rows}</ol>
+    <p class="tt-cmd">Then copy the downloaded files into one folder on your Mac (on a shared Chromebook, delete them from its Downloads afterwards), and in the guitar-class folder run:<br><code>node tools/mic-sim/local-takes-in.mjs &lt;the folder&gt;</code></p>
+  </div>`;
+}
+/* One row's round: the page gives way to Change Up's own count-in and play screen (ccTestStart). Still inside the click, so the mic prompt can open. */
+function testTakesRecord(i){
+  const r = TT_ROWS[i], p = document.getElementById('test-takes-panel');
+  if (!r || !p || ttRun || typeof testTakesAllowed !== 'function' || !testTakesAllowed()) return;
+  const tt = { row: i, kind: r.kind.key, loop: r.loop.id, chords: r.loop.chords.slice() };
+  ttRun = { row: i, tt };
+  ttNote = '';
+  p.innerHTML = `<div class="tt-run"><div class="tt-run-head">Take ${i + 1} of ${TT_ROWS.length} · ${escHtml(ttLoopText(r.loop))} · <b>${escHtml(r.kind.line)}</b></div>` +
+    `<div id="cc-body"></div><button type="button" class="tp-btn tt-cancel" onclick="testTakesAbort()">Cancel this take</button></div>`;
+  ccTestStart(tt);
+}
+/* Cancel (the button, the router): the round stops and its capture is dropped (ccStop -> coachMicOff -> micRecAbort). */
+function testTakesAbort(quiet){
+  if (ttRun){ ttRun = null; if (!quiet) ttNote = 'Take cancelled: nothing was kept.'; }
+  if (typeof cc !== 'undefined' && cc && cc.testTake) ccStop();
+  testTakesRender();
+}
+/* The round went away without finishing (coach-chords.js ccStop): the tab was hidden, the mic was taken, the panel was closed. */
+function testTakesStopped(tt){
+  if (!ttRun || ttRun.tt !== tt) return;
+  ttRun = null;
+  ttNote = 'The take stopped before the round ended (the tab was hidden, or something else took the microphone): nothing was kept. Press Record to play it again.';
+  testTakesRender();
+}
+function testTakesSay(msg){ if (msg) ttNote = String(msg); testTakesRender(); }
+/* The round's end (coach-chords.js ccFinish). `rec` / `meta`: the stopped capture and what ccRecMeta says, or null when nothing was kept;
+   `why` then: 'short' (stopped before the round's end: only a whole round is kept, so no unplayed change reads as "no strum")
+   or 'norec' (the recording never started). */
+function testTakesRoundEnd(tt, rec, meta, why){
+  if (!ttRun || ttRun.tt !== tt){ ccStop(); return; }
+  ttRun = null;
+  if (rec && meta && typeof testTakesAllowed === 'function' && testTakesAllowed()){
+    const d = new Date(), doc = micRecTestDoc(rec, meta, tt, d), old = ttTakes[tt.row];
+    if (old){ try { URL.revokeObjectURL(old.wav); URL.revokeObjectURL(old.json); } catch(e){} }
+    const heard = { ok: 0, off: 0, miss: 0 };
+    (doc.expected || []).forEach(e => { heard[e.verdict === 'ok' ? 'ok' : e.verdict === 'off' ? 'off' : 'miss']++; });
+    ttTakes[tt.row] = { base: doc.wav.replace(/\.wav$/, ''), sec: Math.round(doc.durationSec), heard, saved: false,
+      wav: URL.createObjectURL(micRecWavBlob(micRecPcm16(rec), MICREC_RATE)),
+      json: URL.createObjectURL(new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' })) };
+  } else ttNote = why === 'norec' ? 'The recording did not start (the microphone was busy): nothing was kept. Press Record to play it again.'
+    : 'That take was stopped before the round ended: nothing was kept. Press Record to play it again.';
+  ccStop();
+  testTakesRender();
+}
+/* The take document: what micRecSaveNow would write for a student's take (the same fields, times on the recording's clock), WITHOUT the
+   uid, name, email or period, plus the answer key and the marks local-takes-in.mjs reads. Built here, not in micRecSaveNow, so the
+   students' save path is not touched. */
+function micRecTestDoc(rec, meta, tt, d){
+  const t0 = micRecStartPerf(rec), rel = x => x == null ? null : Math.round((x - t0) * 10) / 10, p2 = n => String(n).padStart(2, '0');
+  const base = `take-cu-${tt.kind}-${tt.loop}-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
+  const doc = Object.assign({}, meta.fields);
+  doc.expected = (meta.expected || []).map(e => Object.assign({}, e, { t: rel(e.t) }));
+  doc.events = (meta.events || []).map(e => Object.assign({}, e, { t: rel(e.t) }));
+  if (meta.tempoChanges && meta.tempoChanges.length) doc.tempoChanges = meta.tempoChanges.map(e => Object.assign({}, e, { t: rel(e.t) }));
+  Object.assign(doc, {
+    mode: rec.mode,
+    micLatencyMs: coachMicLatencyMs(),
+    sampleRate: MICREC_RATE,
+    srcSampleRate: rec.srcRate,
+    durationSec: Math.round(rec.n / rec.srcRate * 100) / 100,
+    micLabel: micRecMicName(rec.track),
+    userAgent: (navigator.userAgent || '').slice(0, 300),
+    frameMeanMs: rec.frames ? Math.round(rec.frameSum / rec.frames * 10) / 10 : null,
+    frameMaxMs: Math.round(rec.frameMax * 10) / 10,
+    lang: typeof getLang === 'function' ? getLang() : ''
+  });
+  if (rec.settings) doc.micSettings = rec.settings;
+  if (rec.startMin != null){
+    const shift = Math.round((micRecStartPerfV1(rec) - rec.startMin) * 10) / 10;
+    doc.recClock = 2;
+    if (isFinite(shift)) doc.recClockShiftMs = shift;
+  }
+  ['uid', 'name', 'email', 'period'].forEach(k => { delete doc[k]; });
+  return Object.assign(doc, { answerKey: tt.kind, loop: tt.loop, loopChords: tt.chords.join('-'), testTake: true, localTake: true,
+    wav: base + '.wav', savedAtLocal: d.toISOString() });
+}
+/* Save: both files with one click (two downloads from this page's memory; Chrome asks once whether the site may download several). */
+function testTakesSave(i){
+  const x = ttTakes[i];
+  if (!x || typeof testTakesAllowed !== 'function' || !testTakesAllowed()) return;
+  [[x.wav, x.base + '.wav'], [x.json, x.base + '.json']].forEach(([href, name]) => {
+    const a = document.createElement('a');
+    a.href = href; a.download = name; a.hidden = true;
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+  x.saved = true;
+  x.savedAt = Date.now();
+  testTakesRender();
+}

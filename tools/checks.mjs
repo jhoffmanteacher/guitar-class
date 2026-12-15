@@ -65,7 +65,7 @@
      checks/live.mjs             1cb 1cw 1cm 1dk 1cu 1ey 1ez 1ga 1gb 1fd 1gc 1di
      checks/coach-verdicts.mjs   1ca 1ck 1du 1ew
      checks/coach-run.mjs        1cx 1ag 1fg 1ep 1ck 1cy 1ex 1gh
-     checks/coach-strum.mjs      1eh 1cl
+     checks/coach-strum.mjs      1eh 1gi 1cl
      checks/privacy.mjs          1dt 1ee 1de 1dr 1ec 1dc 1dd
      checks/practice-minutes.mjs 1dj 1cg
      checks/tooling.mjs          1fh 1cv 1dw 1eq 1ed 1ea 1gg
@@ -120,7 +120,7 @@ import { checkLiveQuizTimerRepaint, checkLiveQuizAutoReveal, checkLiveQuizNoName
 import { checkCoachVerdicts } from './checks/coach-verdicts.mjs';
 import { checkToneTest, checkChordBlitzRanks, checkCoachNotesDecide, checkClampedSteps, checkCountIn, checkMicStart,
   checkCoachTakeSave, checkFretRunner } from './checks/coach-run.mjs';
-import { checkStrumCheck, checkPwTakeEvaluator } from './checks/coach-strum.mjs';
+import { checkStrumCheck, checkTestTakes, checkPwTakeEvaluator } from './checks/coach-strum.mjs';
 import { checkRulesSchoolGate, checkRemoveOne, checkSiteErrors, checkSongRequests, checkPrivacyNotice,
   checkNoStudentDataHook, checkMicZipsAnonymous } from './checks/privacy.mjs';
 import { checkWeekendStreaks, checkPracticeMinutes } from './checks/practice-minutes.mjs';
@@ -384,6 +384,7 @@ function checkNeverRules(sets) {
   await checkCountIn();
   await checkMicStart();
   await checkStrumCheck();
+  await checkTestTakes();
   await checkPwTakeEvaluator();
   await checkClampedSteps();   // after every other user of 1ca's sandbox: it draws every arcade done screen in it
   checkPracticeMinutes(i18nTable);
