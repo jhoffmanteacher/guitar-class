@@ -143,7 +143,7 @@ import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync, rename
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Student, STUDENTS, ROOMS, MICS, SR, biquad, rng, STUDENT_MODEL, OPEN6 } from './student.mjs';
-import { applyRule, RULES, WINDOW_RULES } from './candidates.mjs';
+import { applyRule, RULES, WINDOW_RULES, AUDIO_RULES } from './candidates.mjs';
 import { siteSource, siteText, readScriptArg } from '../site-src.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -236,6 +236,8 @@ export function makeSite(coachFile, rule, ratio, fromSummary, siteRoot, gridCap)
     Image: class {}, Audio: class { play(){ return Promise.resolve(); } pause(){} },
     AudioContext: class { constructor(){ return actx; } },
     performance: { now: () => clock.now }, URLSearchParams, URL, TextEncoder, TextDecoder,
+    /* A real clock in ms, for timing a candidate's own work (cqt-judge.mjs --bench: the judge's cost per strum); no site code reads it. */
+    __hrNow: () => Number(process.hrtime.bigint()) / 1e6,
     addEventListener(){}, removeEventListener(){}, dispatchEvent(){}, scrollTo(){}, innerWidth: 1366, innerHeight: 657, devicePixelRatio: 1,
     /* The microphone the site reads: the newest COACH_FFT samples of the processed stream, as an AnalyserNode gives them. */
     __mic: {
@@ -651,6 +653,8 @@ async function realTakes(at, rule){
   console.log(`\nREAL TAKES · ${takes.length} Power Chord Switch take summaries${empty ? ` (${empty} with no judged change)` : ''} (tools/mic-sim/takes/${days.length ? ', ' + days[0] + ' to ' + days[days.length - 1] : ''}: recorded students, no audio) · replayed through this site's ccLoop, rule ${rule}, at its strum ratios ${NOW.join(' / ')}`);
   const site = RT.baseSite(at), unchecked = [], why = RT.askReasons(takes, site, unchecked), soft = RT.softNotes(takes).concat(unchecked);
   const stale = takes.length ? RT.staleReasons(takes, site) : [];
+  /* A rule that reads the spectrum (candidates.mjs AUDIO_RULES: the whole-chord judge) hears silence in a summary and replays as base. */
+  if (takes.length && AUDIO_RULES.includes(rule)) stale.push(`rule ${rule} reads the strum's audio, which a summary does not hold (it would replay as base): replay it from audio, node tools/mic-sim/replay-takes.mjs <anonymized audio folder> --rules=base,${rule}`);
   console.log(why.length ? 'ASK JONATHAN for new takes (he downloads the recordings, then: node tools/mic-sim/takes-in.mjs):\n' + why.map(w => '  - ' + w).join('\n') : 'Takes are current: no need to ask Jonathan for new ones.');
   if (soft.length) console.log('Note (no need to ask him for this alone): ' + soft.join('; '));
   if (!takes.length) return { rule, ratios: NOW, stale, takes: [] };

@@ -47,7 +47,7 @@ import { fileURLToPath } from 'node:url';
 import { makeSite, SUM_HOP } from './closed-loop.mjs';
 import { extract } from './extract.mjs';
 import { biquad } from './student.mjs';
-import { RULES, DEFAULT_RULES } from './candidates.mjs';
+import { RULES, DEFAULT_RULES, AUDIO_RULES } from './candidates.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const TAKES_DIR = join(HERE, 'takes');
@@ -401,6 +401,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]){
   const opt = (k, d) => { const a = args.find(x => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
   const rules = opt('rules', DEFAULT_RULES.join(',')).split(',');
   for (const r of rules) if (!RULES.includes(r)){ console.error('no rule "' + r + '" (' + RULES.join(', ') + ')'); process.exit(2); }
+  /* the whole-chord rules read the strum's audio: a summary has none, so they would replay as base (candidates.mjs AUDIO_RULES) */
+  if (!folder && rules.some(r => AUDIO_RULES.includes(r))){ console.error(`${rules.filter(r => AUDIO_RULES.includes(r)).join(', ')} read the strum's audio, which a summary does not hold: give the anonymized audio folder (takes-in.mjs --keep-anon)`); process.exit(2); }
   const NOW = todayRatios();
   let takes;
   if (folder){

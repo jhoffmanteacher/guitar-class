@@ -58,11 +58,30 @@
      spanTiming  the whole-span rule with the chord check before rule A: the site from 2026-11-14 to 2026-11-18. replay-takes.mjs replays a
                  take stamped changePick 'span' with no toneRule under it for the "reproduced" line (ownRule).
    On a site from before rule A, unTone leaves the source as it is. */
+/* WHOLE-CHORD candidates (2026-12-14, work order "CQT bake-off"; tools/mic-sim/cqt-judge.mjs is the judge, its header the method). Written
+   against today's site: rule A and the whole-span rule stay on, the strum rule and the readings are unchanged, and only Power Chord Switch's
+   chord decision for one strum (ccSpanResolve's call of ccToneOk) changes. The judge reads the strum's own audio, 70 to 340 ms after its
+   onset, from a 1.5 s history the play loop fills with each analyser frame's fresh samples (ccCqtCapture); it says true (the new chord),
+   false (the old chord, another chord, one note, or nothing pitched) or null (cannot tell: under 60 ms of audio, or silence).
+     cqt         3 or more readings: the judge decides instead of the pitch-class vote; where it says null, the vote decides. Under 3
+                 readings rule A decides, as today.
+     cqtAnd      a strum must pass today's check (rule A, then the vote) AND the judge: the judge can only turn a pass into a fail, and
+                 only when it can tell (null leaves today's verdict).
+     cqtAll      (a third, from the design: the judge needs no pitch readings) the judge decides every strum it can hear, whatever the number
+                 of readings, so a strum rule A refuses (no pitch reading) can pass and one it passes on 1-2 readings can fail; rule A and
+                 the vote decide only where it says null. Rule A is Jonathan's binding rule (WORKFLOW.md): this one is measured, not proposed.
+   AUDIO ONLY: a take summary holds no audio, so from summaries the judge hears silence and every one of these is `base`. closed-loop.mjs
+   (REAL TAKES) says so ("THE REAL TAKES CANNOT JUDGE THIS SITE") and refuses --against on it; replay-takes.mjs refuses them without an
+   audio folder (takes-in.mjs --keep-anon keeps one). Each judge call is logged in the vm as __cqtStats (cqt-judge.mjs --bench reads it). */
+import { JUDGE_SRC } from './cqt-judge.mjs';
 export const CAPS = [250, 350, 500, 700], PICKS = ['near', 'last', 'best'];
 export const WINDOW_RULES = ['same', 'first', ...CAPS.map(c => 'w' + c), ...PICKS, ...CAPS.flatMap(c => PICKS.map(p => 'w' + c + p)),
   ...['', ...CAPS.map(c => 'w' + c)].flatMap(w => ['g0', 'gd'].map(g => w + 'near' + g))];
 export const PICK_RULES = ['nearest', 'spanLate', 'spanFarReads', 'spanReads', 'spanTiming'];
-export const RULES = ['base', 'ring', 'half', 'half3', 'both', 'both3', ...WINDOW_RULES, ...PICK_RULES];
+/* The whole-chord rules (above): they need the take's AUDIO (AUDIO_RULES), never a summary. */
+export const CQT_RULES = ['cqt', 'cqtAnd', 'cqtAll'];
+export const AUDIO_RULES = CQT_RULES;
+export const RULES = ['base', 'ring', 'half', 'half3', 'both', 'both3', ...WINDOW_RULES, ...PICK_RULES, ...CQT_RULES];
 /* The rules replay-takes.mjs runs when no --rules is given (the window rules are many: change-window.mjs runs them). */
 export const DEFAULT_RULES = ['base', 'first'];
 function windowRule(rule){
@@ -85,6 +104,7 @@ export function applyRule(src, rule, ratio){
     one('CC_POWER_ONSET_RATIO', ratio[0]); one('CC_POWER_HF_RATIO', ratio[1]);
   }
   if (rule === 'base') return src;
+  if (CQT_RULES.includes(rule)) return applyCqt(src, rule);
   src = unTone(src);
   if (rule === 'spanTiming') return src;
   if (rule === 'nearest') return unSpan(src);
@@ -138,6 +158,84 @@ function ccResolvePend(ch){
 `);
   rep('  if (p.readings.length >= 3){\n    const want = cc.classes[ch.to];', '  if (p.readings.length >= (ccIsPower() ? CC_POWER_TONE_MIN : 3)){\n    const want = cc.classes[ch.to];');
   rep('    toneOk = anyNew > 0.15 && !(oldHits > newHits && oldHits / n > 0.15);', '    toneOk = (ccIsPower() && CC_POWER_TONE_SHARE ? anyNew >= CC_POWER_TONE_SHARE : anyNew > 0.15) && !(oldHits > newHits && oldHits / n > 0.15);');
+  return src;
+}
+
+/* The whole-chord rules (CQT_RULES; header above): today's site, with the judge's text (cqt-judge.mjs JUDGE_SRC) and this glue put in front of
+   ccSpanRule, the play loop's frame copied into a history after coachReadFrame, and ccSpanResolve asking ccCqtOk instead of ccToneOk. */
+function applyCqt(src, rule){
+  if (src.indexOf('function ccSpanRule(') < 0 || src.indexOf('function coachToneCredit(') < 0) throw new Error('candidates: "' + rule + '" needs a site with the whole-span rule and rule A (2026-11-18 or later)');
+  const rep = (a, b) => { const n = src.split(a).length - 1; if (n !== 1) throw new Error(`candidates(${rule}): expected this line once in coach.js, found it ${n} times: ${a.slice(0, 90)}`); src = src.replace(a, () => b); };
+  rep('function ccSpanRule(){ return ccIsPower(); }', `${JUDGE_SRC}
+const CC_CQT_MODE = '${rule}';
+let ccCqtRing = null, ccCqtSr = 0, ccCqtEnd = -1, ccCqtMapT = 0, ccCqtCut = null, ccCqtMemo = null;
+/* Every play frame (Power Chord Switch): the analyser's fresh samples into a 1.5 s history, by audio-clock sample. A gap longer than the
+   analyser's buffer is silence; a clock that went back (a new game) starts the history again. */
+function ccCqtCapture(){
+  if (!ccIsPower() || !coachCtx || !coachFrameBuf) return;
+  const sr = coachCtx.sampleRate, L = coachFrameBuf.length, R = Math.ceil(sr * 1.5), end = Math.round(coachCtx.currentTime * sr), at = s => ((s % R) + R) % R;
+  if (!ccCqtRing || ccCqtSr !== sr || ccCqtEnd < 0 || end < ccCqtEnd || end - ccCqtEnd > R){ ccCqtRing = new Float32Array(R); ccCqtSr = sr; ccCqtEnd = end - L; ccCqtMemo = null; }
+  for (let s = ccCqtEnd; s < end - L; s++) ccCqtRing[at(s)] = 0;
+  for (let s = Math.max(ccCqtEnd, end - L); s < end; s++) ccCqtRing[at(s)] = coachFrameBuf[L - (end - s)];
+  ccCqtEnd = end; ccCqtMapT = performance.now();
+}
+/* The strum's audio: 70 to 340 ms after its onset t (performance.now() time), never past what has arrived, and 10 ms short of the next onset
+   when that onset is what finishes the check (ccSpanOnset sets ccCqtCut). */
+function ccCqtSegment(t){
+  if (!ccCqtRing) return null;
+  const P = cqtParams(), sr = ccCqtSr, R = ccCqtRing.length, idx = ms => ccCqtEnd - Math.round((ccCqtMapT - ms) / 1000 * sr);
+  const a = Math.max(idx(t + P.skipMs), ccCqtEnd - R + 1);
+  let b = Math.min(idx(t + P.tailMs), ccCqtEnd);
+  if (ccCqtCut != null) b = Math.min(b, idx(ccCqtCut - P.cutMs));
+  const x = new Float32Array(Math.max(0, b - a));
+  for (let s = a; s < b; s++) x[s - a] = ccCqtRing[((s % R) + R) % R];
+  return { x, sr };
+}
+function ccCqtRoot(name){ const m = chordMidis(pwBaseName(name, cc.shapes)); return m.length ? Math.min.apply(null, m) % 12 : null; }
+/* One strum's spectrum (once per strum, whatever the number of changes it is checked for), then the verdict for this change. */
+function ccCqtJudge(c, t){
+  const S = globalThis.__cqtStats || (globalThis.__cqtStats = { strums: 0, calls: [] });
+  let first = false;
+  if (!ccCqtMemo || ccCqtMemo.t !== t){
+    const h0 = typeof __hrNow === 'function' ? __hrNow() : null, seg = ccCqtSegment(t), F = seg ? cqtFeatures(seg.x, seg.sr) : null;
+    ccCqtMemo = { t, F, ms: h0 == null ? null : __hrNow() - h0, len: seg ? seg.x.length / seg.sr * 1000 : 0 };
+    S.strums++; first = true;
+  }
+  const nw = ccCqtRoot(c.to), od = ccCqtRoot(c.from);
+  const j = nw == null ? { v: null, why: 'shape' } : cqtVerdict(ccCqtMemo.F, nw, od == null ? -1 : od);
+  return Object.assign({ ms: first ? ccCqtMemo.ms : null, len: ccCqtMemo.len }, j);
+}
+/* The chord check of one strum for one change under the rule (header of candidates.mjs). The judge runs for every strum (its stats need it);
+   the vote is today's ccToneOk, rule A included. */
+function ccCqtOk(c, readings, t){
+  const v = ccToneOk(c, readings);
+  if (!ccIsPower()) return v;
+  const j = ccCqtJudge(c, t), few = readings.length < COACH_TONE_FEW;
+  let out = v;
+  if (j.v !== null){
+    if (CC_CQT_MODE === 'cqt') out = few ? v : j.v;
+    else if (CC_CQT_MODE === 'cqtAnd') out = v !== false && j.v ? v : false;
+    else out = j.v;
+  }
+  globalThis.__cqtStats.calls.push({ n: readings.length, vote: v, v: j.v, why: j.why, ms: j.ms, len: Math.round(j.len), out });
+  return out;
+}
+function ccSpanRule(){ return ccIsPower(); }`);
+  rep(`  if (cc.phase === 'play'){
+    const rms = coachReadFrame();
+    const at = coachOnsetAt;`, `  if (cc.phase === 'play'){
+    const rms = coachReadFrame();
+    ccCqtCapture();
+    const at = coachOnsetAt;`);
+  rep(`  cc.changes.forEach(c => { if (c.pend) ccResolvePend(c); });
+  let readings = null;`, `  ccCqtCut = at;
+  cc.changes.forEach(c => { if (c.pend) ccResolvePend(c); });
+  ccCqtCut = null;
+  let readings = null;`);
+  rep('  const group = cc.changes.filter(c => c.pend && c.pend.readings === readings).map(c => { const p = c.pend; c.pend = null; return { c, dev: p.dev }; });',
+    '  const group = cc.changes.filter(c => c.pend && c.pend.readings === readings).map(c => { const p = c.pend; c.pend = null; return { c, dev: p.dev, t: p.t }; });');
+  rep('  const won = group.find(g => g.c.result === null && ccToneOk(g.c, readings) !== false);',
+    '  const won = group.find(g => g.c.result === null && ccCqtOk(g.c, readings, g.t) !== false);');
   return src;
 }
 

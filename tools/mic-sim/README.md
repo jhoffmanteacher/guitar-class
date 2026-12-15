@@ -250,6 +250,16 @@ script.
   prints the rule's guarantee on every run that uses it ("N marked right; 0 with no strum the game heard inside the
   change's span"), and its REAL TAKES truth is still the half-beat window the takes were graded with, so "no strum,
   marked RIGHT" there can be a real strum later in the span.
+- **WHOLE-CHORD JUDGE (2026-12-14, work order "CQT bake-off"): measured, NOT chosen; keep testing.** `cqt-judge.mjs` asks
+  whether one strum looks like the whole new chord: a constant-Q picture from one FFT of the 270 ms the pitch readings use
+  (70-340 ms after the onset), prominent peaks pooled to semitones (MIDI 36-88), cosine fit against every power chord and
+  every single note (the method is its header). `--self-test` (made-up chords), `--bench <anonymized audio folder>` (cost
+  per strum, verdicts against today's vote). `candidates.mjs` rules: `cqt` (the judge decides 3+ readings), `cqtAnd` (vote
+  AND judge), `cqtAll` (the judge decides every strum it can); they read the strum's audio, so they replay only from audio
+  (`replay-takes.mjs <folder>`; `closed-loop.mjs` says so: run it with `--no-takes`). 24 real takes, today's ratios: no
+  strum marked right 26 -> 14 of 44, real strums marked right 160 -> 103 (`cqt`) / 93 of 205. No guitar: 491 -> 166 / 95
+  / 98 of 4,320 (class talking 185 -> 46 / 26 / 28 of 360). Four rooms, `cqt`: wrong fret caught in room 4 35% -> 59%,
+  a clean right chord in room 4 48% -> 31%. 1.1 ms a strum on the Mac. `Claude outputs/CQT-BAKEOFF-REPORT.md`.
 - **`replay-takes.mjs <folder>`** (2026-11-11): each candidate rule on the REAL takes' audio, through the real `ccLoop`
   (the recording goes back through the site's mic chain; nothing is replayed from the take's saved strums). Counts,
   per rule, the changes with no strum in the window that the rule still hears / marks right, and the real strums it

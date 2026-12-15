@@ -342,6 +342,12 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
 Newest first, 5 lines at most each ("About this file"). Older entries: `docs/workflow-history-to-2026-11-18.md`,
 section 3; what is live since 2026-11-17: "Where things stand".
 
+- **2026-12-14 — A whole-chord judge measured against Power Chord Switch's chord check: not chosen** (work order "CQT
+  bake-off", Part 2). `tools/mic-sim/cqt-judge.mjs` and rules `cqt` / `cqtAnd` / `cqtAll` in `candidates.mjs`, test bench
+  only. Far fewer rights with nothing played (no guitar 491 -> 166 / 95 / 98 of 4,320; real empty windows 26 -> 14 of 44),
+  but real strums marked right 160 -> 103 / 93 / 93 of 205 and a clean right chord in room 4 48% -> 31%. 1.1 ms a strum.
+  Report: `Claude outputs/CQT-BAKEOFF-REPORT.md`. Tools only. Review: Fast.
+
 - **2026-12-14 — The recordings intake can keep the anonymized audio** (work order "CQT bake-off", Part 1). `node
   tools/mic-sim/takes-in.mjs --keep-anon=<folder>` copies what `anon-takes.mjs` wrote (`T01.wav` + `T01.json`, ...) out of
   the repo, so a detector or spectral judge can be re-tested from audio (`replay-takes.mjs <folder>`) without a new
@@ -407,6 +413,10 @@ or Change Up meanwhile) are what it needs.
 
 **Settled by Jonathan (2026-11-04), not to be raised again:** the 30 s take cap; the three wordings for "on time but
 the chord sounded wrong" stay different; the real-guitar mic check passed; no real mic check for Note Runner.
+
+**Measured, not chosen; keep testing:** the whole-chord judge (2026-12-14, `cqt-judge.mjs`): on the real takes it marks
+half as many empty windows right (26 -> 14 of 44) but a third fewer real strums (160 -> 103 of 205); it needs real audio
+with the chord played written down first.
 
 **Open, not decided:** a pair started at 30 BPM, sped up to 90 and played well offers "Again at 35" while the setup
 reopens on 90 (`ccRoundBpm` is the one place to change if the student's own tempo should count).
