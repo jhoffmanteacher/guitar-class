@@ -793,26 +793,35 @@ try {
   await p.click('.fv-close');
   check('a song without other guitar parts shows no Part switch (ca-62)', await p.ev(`(fvOpen('ca-62', { debug: true }), !document.querySelector('#fv-root [data-gpart]'))`));
   await p.ev('fvClose(), true');
-  /* MAGGOT BRAIN (ca-93, 2026-12-14): the arpeggio with finger numbers as held shapes. Its Lead part was removed on
-     2026-12-16 (Jonathan: "the lead guitar for maggot brain isn't working right. let's remove it"): no Part switch. */
+  /* MAGGOT BRAIN (ca-93, 2026-12-14): a part card whose Rhythm is its own tab (no other rhythm view): Rhythm | Lead in
+     the view, the arpeggio with finger numbers, the solo from Solo 1 (the Intro is the lead resting). */
   await p.ev(`(caFocusActivity('ca-93'), true)`);
   await p.until(`!!document.querySelector('.ca-card[open] .pc[data-id="ca-93"] .ca-fv-open')`, 10000);
   await p.click('.ca-card[open] .pc[data-id="ca-93"] .ca-fv-open');
   await p.until(`!!document.querySelector('#fv-root .fv-stage')`, 10000);
-  await sleep(250);
-  const mb = JSON.parse(await p.ev(`(() => { const T = fvS.ok.T; return JSON.stringify({ parts: document.querySelectorAll('#fv-root [data-gpart]').length, notes: T.events.filter(e => e.kind === 'note').length, bad: T.bad, maxFret: T.maxFret }); })()`));
-  check('Maggot Brain: Rhythm only (no Part switch), 528 arpeggio notes, none it cannot place', mb.parts === 0 && mb.notes === 528 && mb.bad === 0, JSON.stringify(mb));
-  /* HELD SHAPES (Jonathan, 2026-12-14): the whole Em shape down, the picked B-string note bright; then the change to D. */
-  const mbHold = [];
-  mbHold.push(JSON.parse(await p.ev(`(() => { fvDraw(0.5 + 1e-4); const h = fvS.drawn.hold; return JSON.stringify(h && { key: h.key, lit: h.lit, dots: h.dots.map(d => d.s + ':' + d.f + ':' + d.finger), dim: h.dots.every(d => d.a < 0.5), moving: h.moving, dot: !!fvS.drawn.dot, ring: !!fvS.drawn.ring }); })()`)));
-  await p.shot('47-ca93-rhythm-held-em-1366');
-  mbHold.push(JSON.parse(await p.ev(`(() => { fvDraw(2 - 0.02); const h = fvS.drawn.hold; return JSON.stringify(h && { key: h.key, moving: h.moving, streaks: fvS.drawn.streaks }); })()`)));
-  await p.shot('47-ca93-rhythm-change-em-to-d-1366');
-  mbHold.push(JSON.parse(await p.ev(`(() => { fvDraw(2.5 + 1e-4); const h = fvS.drawn.hold; return JSON.stringify(h && { key: h.key, lit: h.lit, dots: h.dots.map(d => d.s + ':' + d.f + ':' + d.finger) }); })()`)));
-  await p.shot('47-ca93-rhythm-held-d-1366');
+  const mb = [], mbHold = [];
+  for (const name of ['rhythm', 'lead']) {
+    if (name !== 'rhythm') await p.click(`#fv-root [data-gpart="${name}"]`);
+    await sleep(250);
+    await p.ev(`(() => { const sel = document.querySelector('#fv-root [data-pick=part]'); sel.value = '1'; sel.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+    await sleep(300);
+    mb.push(JSON.parse(await p.ev(`(() => { const T = fvS.ok.T; return JSON.stringify({ name: fvS.gpart, buttons: [...document.querySelectorAll('#fv-root [data-gpart]')].map(b => b.textContent.trim()).join('|'), notes: T.events.filter(e => e.kind === 'note').length, bad: T.bad, maxFret: T.maxFret }); })()`)));
+    await p.shot(`47-ca93-${name}-solo1-1366`);
+    if (name === 'rhythm') {
+      /* HELD SHAPES (Jonathan, 2026-12-14): the whole Em shape down, the picked B-string note bright; then the change to D. */
+      mbHold.push(JSON.parse(await p.ev(`(() => { fvDraw(0.5 + 1e-4); const h = fvS.drawn.hold; return JSON.stringify(h && { key: h.key, lit: h.lit, dots: h.dots.map(d => d.s + ':' + d.f + ':' + d.finger), dim: h.dots.every(d => d.a < 0.5), moving: h.moving, dot: !!fvS.drawn.dot, ring: !!fvS.drawn.ring }); })()`)));
+      await p.shot('47-ca93-rhythm-held-em-1366');
+      mbHold.push(JSON.parse(await p.ev(`(() => { fvDraw(2 - 0.02); const h = fvS.drawn.hold; return JSON.stringify(h && { key: h.key, moving: h.moving, streaks: fvS.drawn.streaks }); })()`)));
+      await p.shot('47-ca93-rhythm-change-em-to-d-1366');
+      mbHold.push(JSON.parse(await p.ev(`(() => { fvDraw(2.5 + 1e-4); const h = fvS.drawn.hold; return JSON.stringify(h && { key: h.key, lit: h.lit, dots: h.dots.map(d => d.s + ':' + d.f + ':' + d.finger) }); })()`)));
+      await p.shot('47-ca93-rhythm-held-d-1366');
+    }
+  }
   check('Maggot Brain Rhythm: the whole held shape (dim, finger numbers) with the picked note bright; fingers move only at the chord change',
     mbHold.length === 3 && mbHold[0] && mbHold[0].lit.s === 4 && mbHold[0].lit.f === 8 && mbHold[0].dots.join(' ') === '1:7:1 2:9:3 3:9:4' && mbHold[0].dim && mbHold[0].moving === 0 && mbHold[0].dot && !mbHold[0].ring
       && mbHold[1] && mbHold[1].moving > 0 && mbHold[1].streaks > 0 && mbHold[2] && mbHold[2].key !== mbHold[0].key && mbHold[2].dots.length === 3, JSON.stringify(mbHold));
+  check('Maggot Brain: the Part switch (Rhythm | Lead) on a card whose Rhythm is its own tab, each part its own notes, none it cannot place',
+    mb.every(x => x.buttons === 'Rhythm|Lead' && x.bad === 0 && x.notes > 0) && mb[0].name === 'rhythm' && mb[1].name === 'lead' && mb[0].notes !== mb[1].notes, JSON.stringify(mb));
   await p.click('.fv-close');
   /* MIDDLE OF THE ROAD (ca-94, 2026-12-16): three-string shapes the chord library does not have, with the card's OWN
      finger numbers (a chord note's `fingers`): A 7-6-5 and G 5-4-3 on D-G-B as 3-2-1, D 7-7-7 and C 5-5-5 as a

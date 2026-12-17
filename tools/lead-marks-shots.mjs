@@ -76,6 +76,10 @@ async function main(){
   say(others.length > 0 && others.every(x => !x[1] && !x[2]), `real cards with no mark and no legend: ${others.filter(x => !x[1] && !x[2]).length} of ${others.length}`);
 
   const html = { en: cardHtml('en', SECTIONS), es: cardHtml('es', SECTIONS), fastEn: cardHtml('en', [SECTIONS[2]]) };
+  /* A real lead (solos S4): Maggot Brain's Lead part, its sections drawn as the card's own TAB. */
+  const realLead = p0.run(`(() => { const a = JSON.parse(JSON.stringify(CLASS_ACTIVITIES.find(x => x.id === 'ca-93'))); const L = a.card.otherViews && a.card.otherViews.lead; if (!L) return ''; a.card.sections = L.sections; delete a.card.otherViews; return caCardBodyHtml(a); })()`);
+  say(!!realLead, 'Maggot Brain (ca-93) has a Lead part to draw');
+  if (realLead) html.mbLead = realLead;
   const legendOf = h => (h.match(/<p class="pc-tech-legend">([\s\S]*?)<\/p>/) || [])[1] || '';
   const enLeg = legendOf(html.en).match(/<span>/g) || [], esLeg = legendOf(html.es).match(/<span>/g) || [];
   say(enLeg.length === 6 && esLeg.length === 6, `legend lines: EN ${enLeg.length}, ES ${esLeg.length} (want 6: bend, release, vibrato, hammer-on, pull-off, slide)`);
@@ -103,7 +107,7 @@ async function main(){
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const port = srv.address().port;
   try {
-    for (const [k, scheme] of [['en', 'light'], ['es', 'light'], ['en', 'dark'], ['fastEn', 'light']]) {
+    for (const [k, scheme] of [['en', 'light'], ['es', 'light'], ['en', 'dark'], ['fastEn', 'light'], ...(html.mbLead ? [['mbLead', 'light']] : [])]) {
       const ctx = await browser.newContext({ viewport: { width: 1366, height: 657 }, deviceScaleFactor: SHOTS ? 2 : 1, colorScheme: scheme });
       const wall = await wallPlaywright(ctx, 'lead-marks-shots');
       const page = await ctx.newPage();
@@ -121,7 +125,7 @@ async function main(){
         const legend = document.querySelector('.pc-tech-legend');
         return { bad, marks: marks.length, frets: frets.length, kinds, legendH: legend ? Math.round(box(legend).height) : 0, wide: document.documentElement.scrollWidth <= document.documentElement.clientWidth };
       });
-      const want = k === 'fastEn' ? ['tab-tech-bend', 'tab-tech-arc'] : ['tab-tech-bend', 'tab-tech-release', 'tab-tech-hold', 'tab-tech-vib', 'tab-tech-arc', 'tab-tech-slide'];
+      const want = k === 'fastEn' ? ['tab-tech-bend', 'tab-tech-arc'] : k === 'mbLead' ? ['tab-tech-bend', 'tab-tech-release', 'tab-tech-vib', 'tab-tech-arc', 'tab-tech-slide'] : ['tab-tech-bend', 'tab-tech-release', 'tab-tech-hold', 'tab-tech-vib', 'tab-tech-arc', 'tab-tech-slide'];
       say(want.every(c => m.kinds[c] > 0), `${k}/${scheme}: drawn ${want.map(c => c.replace('tab-tech-', '') + ' ' + (m.kinds[c] || 0)).join(', ')}`);
       say(m.bad === 0, `${k}/${scheme}: marks over a fret number: ${m.bad} of ${m.marks} marks (${m.frets} fret numbers)`);
       say(m.wide, `${k}/${scheme}: no sideways scroll`);

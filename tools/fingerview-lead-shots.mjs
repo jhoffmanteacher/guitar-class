@@ -15,6 +15,9 @@
                                                                 and ca-90's Lead, for --compare
      node tools/fingerview-lead-shots.mjs --compare <dirA> <dirB>   pixels that differ, picture by picture (in Chrome)
      node tools/fingerview-lead-shots.mjs --video <file.webm> [--sec 20]
+     node tools/fingerview-lead-shots.mjs --video <file.webm> --card ca-93 --part lead --from-bar 17 --record <song.mp3> [--sec 60]
+                                                                a real card's part from that bar, with the song's own file
+                                                                (a local copy: the stub site serves no private file)
                                                                 the lick, stepped 30 pictures a second through the
                                                                 view's own fvDraw() (the camera goes from frets 14-17
                                                                 down to 3-5), with its own sound: every note through
@@ -35,6 +38,7 @@ import { FIXTURE_ID, INSTALL_JS } from './fingerview-lead-fixture.mjs';
 const args = process.argv.slice(2);
 const opt = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
 const ROOT = resolve(opt('--root') || join(dirname(fileURLToPath(import.meta.url)), '..'));
+const CARD = opt('--card'), PART = opt('--part'), FROM_BAR = Number(opt('--from-bar') || 1), RECORD = opt('--record');
 const SHOTS = opt('--shots'), FRAMES = opt('--frames'), VIDEO = opt('--video'), SEC = Number(opt('--sec') || 20);
 const CMP = args.indexOf('--compare') >= 0 ? [args[args.indexOf('--compare') + 1], args[args.indexOf('--compare') + 2]] : null;
 
@@ -167,22 +171,23 @@ async function main(){
       const dir = mkdtempSync(join(tmpdir(), 'fv-lead-video-'));
       const page = await open('/index.html?fv=ca-62&fvdebug=1');
       await page.evaluate(INSTALL_JS);
-      await show(page, FIXTURE_ID, 'lead');
-      /* The clock: the song file's seconds (fvTimeAt / snipBarsAt), from half a second before the lick. */
-      const plan = await page.evaluate(([sec]) => {
-        const T = __fv.timeline(), w = fvS.win, t0 = fvTimeAt(0) - 0.5, spb = fvSecPerBar();
+      await show(page, CARD || FIXTURE_ID, CARD ? PART : 'lead');
+      /* The clock: the song file's seconds (fvTimeAt / snipBarsAt), from half a second before the lick (or bar --from-bar). */
+      const plan = await page.evaluate(([sec, from]) => {
+        const T = __fv.timeline(), w = fvS.win, t0 = fvTimeAt(from) - 0.5, spb = fvSecPerBar();
         const notes = T.events.filter(e => e.kind === 'note').map(e => {
           const sh = {}; if (e.tech) { ['bend', 'release', 'prebend', 'vibrato', 'into'].forEach(k => { if (e.tech[k] !== undefined) sh[k] = e.tech[k]; }); if (e.tech.from) sh.from = e.tech.from.midi; }
           return { midi: e.midi[0], t: fvTimeAt(e.at) - t0, dur: fvTimeAt(e.at + e.len) - fvTimeAt(e.at), tech: e.tech ? sh : null, beat: spb / T.bpb };
         });
         return { t0, notes, frames: Math.round(sec * 30) };
-      }, [SEC]);
+      }, [SEC, CARD ? FROM_BAR - 1 : 0]);
       const fdir = join(dir, 'f'); mkdirSync(fdir);
       for (let k = 0; k < plan.frames; k++) {
         const jpg = await page.evaluate(([t]) => { const bars = snipBarsAt(fvS.win, t); const s = fvS; s.pos = bars; s.playing = true; try { fvDraw(bars); } finally { s.playing = false; } return fvS.canvas.toDataURL('image/jpeg', 0.92).split(',')[1]; }, [plan.t0 + k / 30]);
         writeFileSync(join(fdir, String(k).padStart(5, '0') + '.jpg'), Buffer.from(jpg, 'base64'));
       }
       console.log(`  ${plan.frames} pictures (1280x720, 30 a second) through fvDraw()`);
+      if (!RECORD) {
       /* The sound, in a page holding app/audio-ui.js alone (as tools/lead-sound-proof.mjs renders). */
       const ap = await ctxB.newPage();
       /* Errors while app/audio-ui.js loads alone come from its page wiring with no page around it (as
@@ -214,12 +219,15 @@ async function main(){
       const peak = pcm.reduce((m, v) => Math.max(m, Math.abs(v)), 0) || 1, gain = Math.min(4, 0.89 / peak);
       const raw = Buffer.alloc(pcm.length * 2); pcm.forEach((v, i) => raw.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(v * gain * 32767))), i * 2));
       writeFileSync(join(dir, 'a.raw'), raw);
+      }
+      /* The song's own file under the pictures (a real card), or the lick played through playNoteShaped(). */
+      const AIN = RECORD ? ['-ss', plan.t0.toFixed(3), '-t', String(SEC), '-i', RECORD] : ['-f', 's16le', '-ar', '44100', '-ac', '1', '-i', join(dir, 'a.raw')];
       const ff = (a) => { const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...a]); if (r.status !== 0) throw new Error('ffmpeg: ' + String(r.stderr).slice(0, 400)); };
-      ff(['-framerate', '30', '-i', join(fdir, '%05d.jpg'), '-f', 's16le', '-ar', String(SR), '-ac', '1', '-i', join(dir, 'a.raw'), '-c:v', 'libvpx-vp9', '-b:v', '2500k', '-pix_fmt', 'yuv420p', '-c:a', 'libopus', '-b:a', '128k', '-shortest', VIDEO]);
+      ff(['-framerate', '30', '-i', join(fdir, '%05d.jpg'), ...AIN, '-c:v', 'libvpx-vp9', '-b:v', '2500k', '-pix_fmt', 'yuv420p', '-c:a', 'libopus', '-b:a', '128k', '-shortest', VIDEO]);
       const mp4 = VIDEO.replace(/\.webm$/, '') + '.mp4';
-      ff(['-framerate', '30', '-i', join(fdir, '%05d.jpg'), '-f', 's16le', '-ar', String(SR), '-ac', '1', '-i', join(dir, 'a.raw'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', mp4]);
+      ff(['-framerate', '30', '-i', join(fdir, '%05d.jpg'), ...AIN, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', mp4]);
       const probe = f => spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration:stream=codec_name,width,height', '-of', 'csv=p=0', f]).stdout.toString().trim().replace(/\n/g, ' | ');
-      say(existsSync(VIDEO) && existsSync(mp4), `video: ${VIDEO} (${probe(VIDEO)}), ${mp4} (${probe(mp4)}); sound: ${plan.notes.filter(n => n.t <= SEC).length} notes of the lick, ${plan.notes.filter(n => n.t <= SEC && n.tech).length} with a technique through playNoteShaped()`);
+      say(existsSync(VIDEO) && existsSync(mp4), `video: ${VIDEO} (${probe(VIDEO)}), ${mp4} (${probe(mp4)}); sound: ${RECORD ? 'the song file from ' + plan.t0.toFixed(2) + ' s; ' : ''}${plan.notes.filter(n => n.t <= SEC).length} notes, ${plan.notes.filter(n => n.t <= SEC && n.tech).length} with a technique through playNoteShaped()`);
       rmSync(dir, { recursive: true, force: true });
     }
     say(!errs.length, `page errors: ${errs.length}${errs.length ? ' (' + [...new Set(errs)].slice(0, 3).join('; ') + ')' : ''}`);

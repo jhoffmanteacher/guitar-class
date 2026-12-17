@@ -8,6 +8,12 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-17 — Maggot Brain: the solo is back
+
+- **Maggot Brain** has its **Lead** part again: the solo from bar 17, now read note by note from the official tab,
+  with its bends, vibrato, hammer-ons, pull-offs and slides marked in the TAB. The Fretboard Animation shows it close
+  up, with the string pushed across the neck on each bend.
+
 ## 2026-12-17 — Fretboard Animation: a closer camera for single-note riffs
 
 - In **Fretboard Animation**, a riff of single notes that moves along the neck (Seven Nation Army's riff and whole
