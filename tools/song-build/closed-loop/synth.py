@@ -6,7 +6,7 @@ bar, section starts, meter, cents, pickup). Made-up chords and made-up words onl
 From the review's closed-loop prototype (2026-12-17). Case keys: bpm, bpb, countIn, sections [{name, bars, sung?,
 inChart?}], feel (rock|waltz|six8), drift/driftBars, tempoStep [fromBar, factor], cents, distort (tanh drive: a
 heavily distorted record), pickupBeats (sung words before the first chord, on the count-in), barsPerLine, vocab.
-A bar is "Am", "Am:2 G:2" (beats), or "N.C." (a stop: no bass, no chords, the drums go on)."""
+A bar is "Am", "Am:2 G:2" (beats), "Edim7@C#" (the bass plays C#; the chart says Edim7), or "N.C." (a stop: no bass, no chords, the drums go on)."""
 import json, sys, os, subprocess
 import numpy as np
 SR = 44100
@@ -15,7 +15,9 @@ def chord_pcs(n):
     import re
     if n == 'N.C.':
         return None, []
-    m = re.match(r'^([A-G][#b]?)(m?)', n); r = PC[m.group(1)]
+    m = re.match(r'^([A-G][#b]?)(dim7|m?)', n); r = PC[m.group(1)]
+    if m.group(2) == 'dim7':   # four equal tones (Edim7 = E G Bb Db)
+        return r, [r, (r + 3) % 12, (r + 6) % 12, (r + 9) % 12]
     return r, [r, (r + (3 if m.group(2) else 4)) % 12, (r + 7) % 12]
 def hz(midi): return 440.0 * 2 ** ((midi - 69) / 12)
 def main():
@@ -25,11 +27,14 @@ def main():
     rng = np.random.default_rng(1)
     # bars: list of (section, [(chord, beats)])
     bars = []
+    BASS_OVER = {}
     for s in case['sections']:
         for b in s['bars']:
             toks = []
             for t in b.split():
-                n, _, bt = t.partition(':'); toks.append([n, float(bt) if bt else None])
+                n, _, bt = t.partition(':'); n, _, bo = n.partition('@')
+                if bo: BASS_OVER[(len(bars), len(toks))] = PC[bo]   # "Edim7@C#": the bass plays C# (an inversion)
+                toks.append([n, float(bt) if bt else None])
             free = [x for x in toks if x[1] is None]; fixed = sum(x[1] for x in toks if x[1] is not None)
             for x in free: x[1] = (bpb - fixed) / len(free)
             bars.append((s['name'], toks))
@@ -75,8 +80,9 @@ def main():
     truth_chords, truth_bars = [], []
     for bi, (sec, toks) in enumerate(bars):
         b0 = cin + bi * bpb; truth_bars.append(float(beat_t[b0])); at = 0.0
-        for n, bt in toks:
+        for ti, (n, bt) in enumerate(toks):
             st = b0 + at; r, pcs = chord_pcs(n)
+            if (bi, ti) in BASS_OVER: r = BASS_OVER[(bi, ti)]
             if r is None:   # N.C.: a stop
                 truth_chords.append({'bar': bi + 1, 'beat': at + 1, 'chord': n, 't': float(np.interp(st, np.arange(len(beat_t)), beat_t))})
                 at += bt

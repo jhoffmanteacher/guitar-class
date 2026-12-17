@@ -1,0 +1,65 @@
+{
+ "bpm": 126,
+ "bpb": 4,
+ "countIn": 4,
+ "sections": [
+  {
+   "name": "Intro",
+   "bars": [
+    "C7",
+    "B7",
+    "Em",
+    "A7"
+   ]
+  },
+  {
+   "name": "Verse 1",
+   "bars": [
+    "Am",
+    "B7",
+    "Em",
+    "Edim7@C#",
+    "Edim7@A#",
+    "B7@A",
+    "B7",
+    "Em",
+    "Am",
+    "B7",
+    "Em",
+    "Edim7@C#",
+    "Edim7@A#",
+    "B7@A",
+    "B7",
+    "Em"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "Am",
+    "B7",
+    "Em",
+    "Edim7@C#",
+    "Edim7@A#",
+    "B7@A",
+    "B7",
+    "Em",
+    "Am",
+    "B7",
+    "Em",
+    "Edim7@C#",
+    "Edim7@A#",
+    "B7@A",
+    "B7",
+    "Em"
+   ]
+  }
+ ],
+ "expect": {
+  "prepareArgs": [
+   "--shapes",
+   "tools/song-build/closed-loop/shapes/dim7-turn.json"
+  ],
+  "note": "a turnaround with a diminished seventh played over C# then A# in the bass (and B7 over A) and two chords held two bars each, written twice in the chart (Edim7 Edim7 B7 B7): Edim7 must land on its own bars and a held pair must not shrink to one bar (Frances Limon, 2026-12-17, the builder's first real run). Its tab shapes (shapes/dim7-turn.json) give Edim7 the shape Jonathan picked, so no question is left."
+ }
+}

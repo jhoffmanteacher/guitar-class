@@ -117,6 +117,8 @@ def parse_chord(name):
     q = m.group(3)
     if q.startswith('5'):
         iv = [0, 7]
+    elif q.startswith('dim7') or q.startswith('\u00b07'):
+        iv = [0, 3, 6, 9]      # a diminished seventh: four equal tones, any of them can be in the bass
     elif q.startswith('dim'):
         iv = [0, 3, 6]
     elif q.startswith('aug') or q.startswith('+'):
@@ -384,7 +386,7 @@ def self_test():
     import numpy as np
     bad = []
     for name, want in (('Am', (9, 9, [0, 4, 9])), ('F#m7', (6, 6, [1, 6, 9])), ('C/G', (0, 7, [0, 4, 7])),
-                       ('A5', (9, 9, [4, 9])), ('Bb', (10, 10, [2, 5, 10])), ('Dsus4', (2, 2, [2, 7, 9]))):
+                       ('A5', (9, 9, [4, 9])), ('Edim7', (4, 4, [1, 4, 7, 10])), ('Bb', (10, 10, [2, 5, 10])), ('Dsus4', (2, 2, [2, 7, 9]))):
         got = parse_chord(name)
         if got != want:
             bad.append('parse_chord(%s) = %r, want %r' % (name, got, want))
@@ -553,7 +555,10 @@ def main():
         loud = beat_loud(np, x, beats, dur)
         q = np.clip(1.0 - loud / (QUIET * np.median(loud) + 1e-12), 0.0, 1.0)
         lowhit = env_at(np, E['low'], BA.FPS, beats)
-        bass_s = {c: H[:, info[c][1]] for c in names}
+        # a dim7 with no slash bass is symmetric: each of its four tones is a root the bass may play (Edim7 over C#
+        # or A#: Frances Limon, 2026-12-17)
+        bass_s = {c: (H[:, info[c][2]].max(1) if len(info[c][2]) == 4 and info[c][0] == info[c][1] else H[:, info[c][1]])
+                  for c in names}
         chr_s = {c: CH @ tmpl[c] for c in names}
         allb = np.stack([bass_s[c] for c in names], 1)
         allc = np.stack([chr_s[c] for c in names], 1)
@@ -647,7 +652,12 @@ def main():
     phases = [phase]
     # a chord on a line with no words (an intro, a solo: one chord name a bar, as the chart writes them) lasts at
     # least half a bar per name; a chord over sung words can be as short as a beat
-    mins = [max(1, (sum(1 for i in g['toks'] if toks[i]['lyricless']) * bpb) // 2) for g in groups]
+    # the same name written 2+ times in a row with no words is that many bars (a turnaround's "Edim7 Edim7 B7 B7",
+    # Frances Limon 2026-12-17; Intro, Junior H): all its bars but one beat (a push), so a held pair cannot shrink
+    def min_beats(g):
+        n = sum(1 for i in g['toks'] if toks[i]['lyricless'])
+        return max(1, (n * bpb) // 2 if n < 2 else n * bpb - 1)
+    mins = [min_beats(g) for g in groups]
     for _ in range(4):
         dprev = np.array([max(1, e - s_) for s_, e in zip(st_prev, list(st_prev[1:]) + [after_prev])])
         wv = np.minimum(dprev, 2 * bpb).astype(float)
