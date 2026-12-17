@@ -250,6 +250,7 @@ const TEACHER_SF_SONGS = {
   'chuy-montana-perdon-mama': ['Chuy Montana', 'Perdón Mamá'],
   'creedence-clearwater-revival-bad-moon-rising': ['Creedence Clearwater Revival', 'Bad Moon Rising'],
   'efecto-elegante-vuelve-a-la-vida': ['Efecto Elegante', 'Vuelve a la Vida'],
+  'foo-fighters-everlong': ['Foo Fighters', 'Everlong'],
   'guns-n-roses-sweet-child-o-mine': ['Guns N’ Roses', 'Sweet Child O’ Mine'],
   'jimi-hendrix-all-along-the-watchtower': ['Jimi Hendrix', 'All Along the Watchtower'],
   'junior-h-ella': ['Junior H', 'Ella'],
