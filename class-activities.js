@@ -73,7 +73,8 @@
    `ca-97` is the "Francés Limón" play-along card (2026-12-17);
    `ca-98` is the "Intro" play-along card (2026-12-17);
    `ca-99` is the "Let's Go" play-along card (2026-12-17);
-   the next new activity is `ca-100`.
+   `ca-100` is the "Iris" play-along card (2026-12-17);
+   the next new activity is `ca-101`.
    `ca-34` ("Las Mañanitas — A, E7 and D", the chord ladder) was merged into
    `ca-35`, the Las Mañanitas Play Along, as its help ladder on 2026-12-07
    (Jonathan: "combine the two las mananitas songs"); never reuse the id. A
@@ -16650,6 +16651,272 @@ window.CLASS_ACTIVITIES = [
             { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 4 },
             { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 2 },
             { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 4 }
+          ]
+        }
+      ],
+      checks: [
+        { label: 'Intro and verse 1, slower', label_es: 'Intro y estrofa 1, más lentas',
+          text:    'Play the intro and verse 1 with the band without stopping.',
+          text_es: 'Toca la intro y la estrofa 1 con la banda, sin detenerte.' },
+        { label: 'The whole song, slower', label_es: 'La canción completa, más lenta',
+          text:    'Play with the band from the intro to the last chord without stopping.',
+          text_es: 'Toca con la banda desde la intro hasta el último acorde, sin detenerte.' },
+        { levelUp: true,
+          text:    'Slide the speed to Normal and play the whole song with the band.',
+          text_es: 'Desliza la velocidad a «Normal» y toca la canción completa con la banda.' }
+      ]
+    },
+    // No help ladder: a practice card is its checks and nothing else (Jonathan, 2026-10-07).
+    steps: [],
+  },
+  /* "Iris" — Play Along (Jonathan, 2026-12-17). A practice card on the RECORD (track 'iris' in app/snippets.js
+     — its comment has how the grid was found), bars 1-89, the whole song, and it loops. Written by
+     tools/new-playalong.mjs (spec v2). Opens on its Lyrics/Chords view: his chart as a PRIVATE sheet
+     ('private:goo-goo-dolls-iris-lyrics-sheet' on SONG_FILES, read loose; THE LYRICS VIEW above). The song is
+     not public domain: never a sheet in sheets/, never lyrics in this file. */
+  {
+    id:    'ca-100',
+    view:  'card',    // one screen: Play song + tab + checks — see CARD in the schema doc
+    library: true,    // on the Songs page's More Play Along songs list for everyone — see LIBRARY in the schema doc
+    songLang: 'en',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
+    added: '2026-12-17',    // the Songs page's "Date added" — see LIBRARY in the schema doc
+    optional: true,   // Optional until switched to Required on the board — see OPTIONAL in the schema doc
+    chordVersions: {    // no chordStart: opens on the class setting, Full chords by default — see CHORD VERSIONS in the schema doc
+      power: {
+        'Bm': { frets: [['G', 4], ['D', 4], ['A', 2]], note: 'B5', midi: [59, 54, 47] },
+        'G': { frets: [['D', 5], ['A', 5], ['E', 3]], note: 'G5', midi: [55, 50, 43] },
+        'D': { frets: [['G', 7], ['D', 7], ['A', 5]], note: 'D5', midi: [62, 57, 50] },
+        'Em': { frets: [['G', 9], ['D', 9], ['A', 7]], note: 'E5', midi: [64, 59, 52] },
+        'A': { frets: [['D', 7], ['A', 7], ['E', 5]], note: 'A5', midi: [57, 52, 45] },
+        'F#m': { frets: [['D', 4], ['A', 4], ['E', 2]], note: 'F#5', midi: [54, 49, 42] },
+      },
+    },
+    title:    '"Iris" - Goo Goo Dolls — Play Along',
+    title_es: '"Iris" - Goo Goo Dolls — Toca con la canción',
+    intro:    'Play Iris with the band: Bm, G, D, Em, A and F#m.',
+    intro_es: 'Toca Iris con la banda: Bm, G, D, Em, A y F#m.',
+    intro_power:    'Play Iris with the band: B5, G5, D5, E5, A5 and F#5.',
+    intro_power_es: 'Toca Iris con la banda: B5, G5, D5, E5, A5 y F#5.',
+    card: {
+      track: 'iris',
+      chordGrid: true,  // chord grid: each chord once, cursor on the beats only (2026-10-26) — see CARD in the schema doc
+      slowest: true,    // one file: the four stops 0.65 / 0.85 / 0.9 / 1 (ONE-FILE SPEEDS, app/cards.js)
+      caption:    'The song in order',
+      caption_es: 'La canción en orden',
+      directions:    'Play with the band from the intro to the last chord without stopping, changing right when the band does.',
+      directions_es: 'Toca con la banda de la intro al último acorde sin parar, cambiando justo cuando cambia la banda.',
+      otherViews: {
+        lyrics: {
+          sheet: 'private:goo-goo-dolls-iris-lyrics-sheet',   // his chart retyped, behind the sign-in (THE LYRICS VIEW above)
+          sheetRead: 'loose',
+          caption:    'Chords',
+          caption_es: 'Acordes',
+          directions:    'Play the whole song from the sheet with the band without stopping, changing when the next chord lights up.',
+          directions_es: 'Toca toda la canción con la hoja y la banda sin detenerte, cambiando cuando se ilumine el siguiente acorde.',
+        },
+      },
+      sections: [
+        {
+          label: 'Intro', label_es: 'Intro',
+          caption: 'Intro · Bm and G', caption_es: 'Intro · Bm y G',
+          caption_power: 'Intro · B5 and G5', caption_power_es: 'Intro · B5 y G5',
+          fromBar: 1, bars: 5,
+          notes: [
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 2 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 8 / 3 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 7 / 3 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 3 }
+          ]
+        },
+        {
+          label: 'Verse 1', label_es: 'Estrofa 1',
+          caption: 'Verse 1 · D, Em, G, Bm and A', caption_es: 'Estrofa 1 · D, Em, G, Bm y A',
+          caption_power: 'Verse 1 · D5, E5, G5, B5 and A5', caption_power_es: 'Estrofa 1 · D5, E5, G5, B5 y A5',
+          fromBar: 6, bars: 8,
+          notes: [
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 }
+          ]
+        },
+        {
+          label: 'Verse 2', label_es: 'Estrofa 2',
+          caption: 'Verse 2 · the same chords as Verse 1', caption_es: 'Estrofa 2 · los mismos acordes de la Estrofa 1',
+          fromBar: 14, bars: 8,
+          notes: [
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 }
+          ]
+        },
+        {
+          label: 'Chorus 1', label_es: 'Coro 1',
+          caption: 'Chorus 1 · Bm, A and G', caption_es: 'Coro 1 · Bm, A y G',
+          caption_power: 'Chorus 1 · B5, A5 and G5', caption_power_es: 'Coro 1 · B5, A5 y G5',
+          fromBar: 22, bars: 8,
+          notes: [
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 }
+          ]
+        },
+        {
+          label: 'Interlude', label_es: 'Interludio',
+          caption: 'Interlude · Bm, G and D', caption_es: 'Interludio · Bm, G y D',
+          caption_power: 'Interlude · B5, G5 and D5', caption_power_es: 'Interludio · B5, G5 y D5',
+          fromBar: 30, bars: 5,
+          notes: [
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 2 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 3 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 3 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 }
+          ]
+        },
+        {
+          label: 'Verse 3', label_es: 'Estrofa 3',
+          caption: 'Verse 3 · the same chords as Verse 1', caption_es: 'Estrofa 3 · los mismos acordes de la Estrofa 1',
+          fromBar: 35, bars: 8,
+          notes: [
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
+            { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 1 },
+            { frets: [['E', 0], ['A', 2], ['D', 2], ['G', 0], ['B', 0], ['e', 0]], note: 'Em', midi: [40, 47, 52, 55, 59, 64], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 }
+          ]
+        },
+        {
+          label: 'Chorus 2', label_es: 'Coro 2',
+          caption: 'Chorus 2 · the same chords as Chorus 1', caption_es: 'Coro 2 · los mismos acordes del Coro 1',
+          fromBar: 43, bars: 8,
+          notes: [
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 }
+          ]
+        },
+        {
+          label: 'Instrumental', label_es: 'Instrumental',
+          caption: 'Instrumental · Bm, G, F#m and A', caption_es: 'Instrumental · Bm, G, F#m y A',
+          caption_power: 'Instrumental · B5, G5, F#5 and A5', caption_power_es: 'Instrumental · B5, G5, F#5 y A5',
+          fromBar: 51, bars: 25,
+          notes: [
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 3 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 2 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 4 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 3 },
+            { frets: [['E', 2], ['A', 4], ['D', 4], ['G', 2], ['B', 2], ['e', 2]], note: 'F#m', midi: [42, 49, 54, 57, 61, 66], beats: 8 / 3 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 8 / 3 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 8 / 3 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 8 / 3 },
+            { frets: [['E', 2], ['A', 4], ['D', 4], ['G', 2], ['B', 2], ['e', 2]], note: 'F#m', midi: [42, 49, 54, 57, 61, 66], beats: 7 / 3 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 3 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
+            { frets: [['E', 2], ['A', 4], ['D', 4], ['G', 2], ['B', 2], ['e', 2]], note: 'F#m', midi: [42, 49, 54, 57, 61, 66], beats: 1 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 5 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 1 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 }
+          ]
+        },
+        {
+          label: 'Chorus 3', label_es: 'Coro 3',
+          caption: 'Chorus 3 · Bm, A and G', caption_es: 'Coro 3 · Bm, A y G',
+          caption_power: 'Chorus 3 · B5, A5 and G5', caption_power_es: 'Coro 3 · B5, A5 y G5',
+          fromBar: 76, bars: 8,
+          notes: [
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 2 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 2 / 3 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 4 / 3 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 2 / 3 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 4 / 3 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 4 / 3 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 4 / 3 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 4 / 3 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 2 / 3 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 4 / 3 }
+          ]
+        },
+        {
+          label: 'Outro', label_es: 'Final',
+          caption: 'Outro · G, Bm and A', caption_es: 'Final · G, Bm y A',
+          caption_power: 'Outro · G5, B5 and A5', caption_power_es: 'Final · G5, B5 y A5',
+          fromBar: 84, bars: 4,
+          notes: [
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 / 3 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 4 / 3 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 2 / 3 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 2 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 4 / 3 },
+            { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 2], ['e', 0]], note: 'A', midi: [45, 52, 57, 61, 64], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 }
+          ]
+        },
+        {
+          label: 'Coda', label_es: 'Coda',
+          caption: 'Coda · Bm and G', caption_es: 'Coda · Bm y G',
+          caption_power: 'Coda · B5 and G5', caption_power_es: 'Coda · B5 y G5',
+          fromBar: 88, bars: 2,
+          notes: [
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 1 },
+            { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 1 },
+            { rest: true, beats: 2 }
           ]
         }
       ],

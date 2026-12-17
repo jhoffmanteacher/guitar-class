@@ -333,6 +333,7 @@ const METER = {
   'frances-limon': '4/4',
   'intro': '6/8',
   'lets-go': '4/4',
+  'iris': '6/8',
 };
 /* CLOCK PINS (see the header). `node tools/playalong-loop.mjs --pins` prints these lines for the site it reads. */
 const CLOCK_PINS = {
@@ -368,6 +369,7 @@ const CLOCK_PINS = {
   'frances-limon': '8a53fe865562',   // 2026-12-17: written by tools/new-playalong.mjs (spec v2) from the spec's anchor and beat map; one file (ca-97)
   'intro': '33ade825f142',   // 2026-12-17: written by tools/new-playalong.mjs (spec v2) from the spec's anchor and beat map; one file (ca-98)
   'lets-go': '19281d7bef60',   // 2026-12-17: written by tools/new-playalong.mjs (spec v2) from the spec's anchor and beat map; one file (ca-99)
+  'iris': 'dbbd77e51288',   // 2026-12-17: written by tools/new-playalong.mjs (spec v2) from the spec's anchor and beat map; one file (ca-100)
 };
 
 /* SETTLED RHYTHMS: rulings from skill song-facts that the expected answer has built in. A chart that departs from one

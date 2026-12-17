@@ -1281,6 +1281,33 @@ const SNIPPET_TRACKS = {
       187.874, 190.608, 193.293, 195.957, 198.619, 201.276, 203.946, 206.615,
     ],
   },
+  /* Iris — Goo Goo Dolls (ca-100, 2026-12-17; Jonathan uploaded the record). The RECORD, ONE file and no slow
+     tier (ONE-FILE SPEEDS, app/cards.js: this file at 0.65 / 0.85 / 0.9 / 1, pitch held; checks.mjs 1ak
+     ONE_FILE_CODED_TRACKS). PRIVATE (app/songfiles.js); never in audio/. Written by tools/new-playalong.mjs
+     (spec v2). Measured by tools/song-build.mjs (tools/song-analyze.py: a beat map of 90 bar lines, the largest
+     gap from a steady grid 1227.4 ms; beat 1 from the bass; 6/8: six tracked eighths a bar, counted as two big
+     beats). */
+  'iris': {
+    src:     'private:goo-goo-dolls-iris-backing-g-155bpm-440hz-full',
+    trackBpm: 155,
+    feltBpm: 155 / 3,
+    beatsPerBar: 2,
+    countSix: true,                     // chord grid counts the bar 1-6 — see COUNT IN SIX
+    durationSec: 215.616,
+    anchor: 1.148,
+    anchorVerified: true,
+    barTimes: [
+      1.148, 3.476, 5.801, 8.140, 10.479, 12.818, 15.133, 17.463, 19.809, 22.143,
+      24.477, 26.813, 29.159, 31.474, 33.811, 36.135, 38.477, 40.807, 43.148, 45.475,
+      47.815, 50.137, 52.510, 54.882, 57.254, 59.612, 61.979, 64.348, 66.722, 69.032,
+      71.380, 73.722, 76.067, 78.431, 80.786, 83.142, 85.509, 87.883, 90.263, 92.662,
+      95.038, 97.418, 99.797, 102.203, 104.576, 106.948, 109.306, 111.698, 114.046, 116.412,
+      118.723, 120.975, 123.241, 125.444, 127.677, 129.929, 132.141, 134.359, 136.580, 138.796,
+      141.007, 143.215, 145.409, 147.585, 149.756, 151.941, 154.119, 156.256, 158.539, 160.905,
+      163.252, 165.563, 167.887, 170.213, 172.549, 174.872, 177.207, 179.511, 181.806, 184.084,
+      186.390, 188.717, 191.052, 193.335, 195.638, 197.940, 200.245, 202.602, 204.922, 207.244,
+    ],
+  },
 };
 /* Does this track have a full mix at all? Both tiers or neither — the toggle
    has to survive the Slow button. */
