@@ -327,6 +327,7 @@ const METER = {
   'aint-no-sunshine': '4/4',
   'just-like-heaven': '4/4',
   'maggot-brain': '6/4',
+  'middle-of-the-road': '4/4',
 };
 /* CLOCK PINS (see the header). `node tools/playalong-loop.mjs --pins` prints these lines for the site it reads. */
 const CLOCK_PINS = {
@@ -356,6 +357,7 @@ const CLOCK_PINS = {
   'aint-no-sunshine': '973353b8e093',   // 2026-12-10: a beat map Claude measured on the record (librosa beats snapped and smoothed, then 25 ms earlier as tools/beat-audit.py put it; beat 1 from the bass, Jonathan: "the dot is off"); one file (ca-89)
   'just-like-heaven': '25a0c1d0ff6a',   // 2026-12-12: a beat map Claude measured on the record (librosa beats, every 4th a bar line, beat 1 from the bass, then 27 ms earlier as tools/beat-audit.py put it); one file (ca-90)
   'maggot-brain': 'c8488f541e63',   // 2026-12-14: a beat map Claude measured on the record: each beat placed where the arpeggio's own next note (Jonathan's tab) sounds, near a librosa beat; 6 quarter beats a bar (6/4)
+  'middle-of-the-road': '517c2ff0bb4d',   // 2026-12-16: the record on a steady grid (166.7565 a minute, playalong-measure STEADY 19 ms), beat 1 from the bass; one file (ca-94)
 };
 
 /* SETTLED RHYTHMS: rulings from skill song-facts that the expected answer has built in. A chart that departs from one
@@ -1560,7 +1562,7 @@ function judgeSwap(M, W, res) {
       // The sheet's strip: two cells a beat ("1 +", the beat lit), or on a 6/8 track six, the eighth lit (COUNT IN SIX, app/cards-sheet.js).
       const want = M.meter.sub === 3 ? Math.floor(p.local * 3 + 1e-9) % (M.meter.beats * 3) : (Math.floor(p.local + 1e-9) % M.meter.beats) * 2;
       if (pr.strip !== want) issues.push(`${tag}: "This bar" lights cell ${pr.strip}, the beat sounding is cell ${want} (${S.label} lap ${p.rep + 1})`);
-      if (pr.drawn && pr.pill !== p.ch.tok[p.si][p.rep][p.ni]) issues.push(`${tag}: the mark is on chord name ${pr.pill + 1}, the chord sounding is name ${p.ch.tok[p.si][p.rep][p.ni] + 1}`);
+      if (pr.drawn && pr.pill !== Math.max(0, p.ch.tok[p.si][p.rep][p.ni])) issues.push(`${tag}: the mark is on chord name ${pr.pill + 1}, the chord sounding is name ${p.ch.tok[p.si][p.rep][p.ni] + 1}`);
     } else if (S.grid) {
       if (pr.page !== p.si || pr.beat !== p.step) issues.push(`${tag}: lit page ${pr.page} beat ${pr.beat}, the clock says page ${p.si} beat ${p.step} (${S.label} lap ${p.rep + 1})`);
     } else if (pr.page !== p.si || pr.seq !== seqOff(p.ch, p.si) + p.ni) issues.push(`${tag}: lit page ${pr.page} note ${pr.seq}, the clock says page ${p.si} note ${seqOff(p.ch, p.si) + p.ni} (${S.label} lap ${p.rep + 1})`);
@@ -1875,7 +1877,7 @@ function judge(M, W, res) {
         const [pill, names, whereTxt] = k.misc.split('~');
         for (const p of real) {
           const S = ch.secs[p.si], bar = Math.floor(p.local / meter.beats + 1e-9), beat = Math.floor(p.local - bar * meter.beats + 1e-9);
-          const wantNow = String(sheetSub === 3 ? Math.floor((p.local - bar * meter.beats) * 3 + 1e-9) : beat * 2), wantTok = ch.tok[p.si][p.rep][p.ni];
+          const wantNow = String(sheetSub === 3 ? Math.floor((p.local - bar * meter.beats) * 3 + 1e-9) : beat * 2), wantTok = Math.max(0, ch.tok[p.si][p.rep][p.ni]);   // -1: a song that opens on a rest, no chord yet: the page marks the first chord (pcSheetStarted, app/cards-sheet.js; ca-94, 2026-12-16)
           const marks = Array(meter.beats * sheetSub).fill('');
           S.events.forEach(ev => { if (!ev.rest && Math.floor(ev.start / meter.beats + 1e-9) === bar) marks[Math.round((ev.start - bar * meter.beats) * sheetSub)] = ev.name; });
           if (k.lit === wantNow && Number(pill) === wantTok && names === marks.join(',')) { hit = p; break; }

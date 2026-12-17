@@ -8,6 +8,13 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-16 — "Middle of the Road" by The Pretenders
+
+- **New on Songs → More Play Along songs: "Middle of the Road" - The Pretenders**, played with the record. Sign in
+  to hear it. The chords are short three-string shapes on the D, G and B strings (A 7-6-5, G 5-4-3, D 7-7-7,
+  C 5-5-5), hit on beats 2 and 4; E is the open E shape on the low four strings. Lyrics/Chords shows the words with
+  the chords over them, Tab shows every hit, and Fretboard Animation shows each shape with its finger numbers.
+
 ## 2026-12-17 — Fretboard Animation: finger numbers for a song's own chord shapes
 
 - When a Play Along song uses its own chord shapes (like a three-string triad high up the neck), **Fretboard

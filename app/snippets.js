@@ -1114,6 +1114,23 @@ const SNIPPET_TRACKS = {
       222.303, 225.084, 227.785, 230.563, 233.253, 235.914, 238.662, 241.350, 244.014,
     ],
   },
+  /* MIDDLE OF THE ROAD (ca-94, 2026-12-16). The Pretenders' record as Jonathan exported it (4:15, "D major-167bpm-440hz"),
+     levelled to the cure (+1.79 dB), ONE private file, no slow tier (ONE-FILE SPEEDS, app/cards.js). playalong-measure:
+     +4.8 cents (left), a steady 166.756 a minute (STEADY within 19 ms, no beat map), 4/4. WHICH BEAT IS 1 came from the
+     BASS: it plays A on 1 and G on 3 of every "A G" bar (D on 1, C on 3 of every "D C" bar), so the bar starts two
+     pulses after the measure tool's pick; the guitar part (his tab) stabs each chord on beats 2 and 4. Bar 1 = the
+     first beat 1 (0.987 s); his tab's bar N is the record's bar N - 1. Song map (card bars): intro 1-8 (the band's
+     A G E riff in 5-8), main theme 9-17, verse 1 18-32, chorus 33-41, main theme 42-46, verse 2 47-61, chorus 62-70,
+     solo 71-103, bridge 104-120 (the counted "One ... Six"), verse 3 121-132, chorus 133-140, outro 141-173. */
+  'middle-of-the-road': {
+    src:     'private:pretenders-middle-of-the-road-backing-a-167bpm-440hz-full',
+    trackBpm: 167,
+    feltBpm: 166.7565,
+    beatsPerBar: 4,
+    durationSec: 255.765,
+    anchor: 0.987,
+    anchorVerified: true,   // tools/beat-audit.py 2026-12-16: nothing listed; stage 2 185 half bars agree, 3 disagree
+  },
 };
 /* Does this track have a full mix at all? Both tiers or neither — the toggle
    has to survive the Slow button. */
