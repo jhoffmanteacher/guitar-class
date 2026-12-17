@@ -139,7 +139,9 @@ const TAB_MAX_COLS = 8;
    grey under it (so the 3 can sit alone without a chord
    above it). The filler columns carry no data-seq: the beat cursor still
    lands only on the column a chord starts in. `cols` counts columns. */
-function renderTabSystem(chunk, off, cols, hideNames, counts, timed){
+/* before (optional): the note sounded just before chunk[0] (the row above's last), so a hammer-on, pull-off or
+   slide on the first note of a row still knows where it came from (LEAD MARKS, app/cards-lead.js). */
+function renderTabSystem(chunk, off, cols, hideNames, counts, timed, before){
   const spanOf = ci => (timed && counts && counts[ci] && counts[ci].span) || 1;
   const used = chunk.reduce((a, n, ci) => a + spanOf(ci), 0);
   const rows = TAB_STRINGS.map(strLabel => {
@@ -153,7 +155,10 @@ function renderTabSystem(chunk, off, cols, hideNames, counts, timed){
         fret = n.fret;
       }
       if (fret !== undefined) {
-        cells.push(`<div class="tab-cell" data-seq="${off + ci}"><span class="tab-fret">${escHtml(String(fret))}</span></div>`);
+        /* A lead note's technique marks (LEAD MARKS, app/cards-lead.js): only a note that carries one gets any. */
+        const tech = typeof tabHasTech === 'function' && tabHasTech(n)
+          ? tabTechHtml(n, ci ? chunk[ci - 1] : (before || null), ci ? spanOf(ci - 1) : 1, ci > 0, chunk[ci + 1] || null) : '';
+        cells.push(`<div class="tab-cell${tech ? ' has-tech' : ''}" data-seq="${off + ci}"><span class="tab-fret">${escHtml(String(fret))}</span>${tech}</div>`);
       } else {
         cells.push(`<div class="tab-cell" data-seq="${off + ci}"></div>`);
       }
@@ -220,7 +225,7 @@ function renderTabSystem(chunk, off, cols, hideNames, counts, timed){
     for (let pi = used; pi < cols; pi++) countCells.push('<div class="tab-count" aria-hidden="true"></div>');
   }
   return `
-      <div class="tab-grid" style="grid-template-columns:28px repeat(${cols},1fr)">
+      <div class="tab-grid${typeof tabHasTech === 'function' && chunk.some(tabHasTech) ? ' has-tech' : ''}" style="grid-template-columns:28px repeat(${cols},1fr)">
         <div class="tab-box" style="grid-column:2/${cols + 2};grid-row:1/7"></div>
         ${rows}
         ${noteBtns.join('')}

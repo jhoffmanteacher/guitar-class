@@ -427,6 +427,28 @@ numbered check ticked). Shape
                                         // A chord grid draws a rest as the
                                         // word "Stop"; restWord: false on the
                                         // card leaves the gap empty (ca-29)
+                                        // LEAD TECHNIQUE (2026-12-17, solos;
+                                        // app/cards-lead.js draws it, rules in
+                                        // tools/lead-tech.mjs, checks.mjs 1bf)
+                                        // optional fields on a SINGLE
+                                        // note only. midi / fret stay the
+                                        // FRETTED place.
+                                        //   bend: 0.5 | 1 | 1.5 | 2  whole steps
+                                        //     (1 = "full", 2 frets higher)
+                                        //   release: true  the bend comes back
+                                        //     down inside this note
+                                        //   prebend: true  bent before it is
+                                        //     picked (a held bend re-picked)
+                                        //   vibrato: true
+                                        //   into: 'h' | 'p' | 'slide'  on the
+                                        //     note ARRIVED at; the note before
+                                        //     it is a single note on the same
+                                        //     string, no rest between (h: higher
+                                        //     fret, p: lower, slide: another)
+                                        // e.g. { string: 'G', fret: 14, note:
+                                        // 'A', midi: 69, beats: 2, bend: 1,
+                                        // vibrato: true }. beats may be a
+                                        // fraction (0.5, 0.25, 1/3) for runs.
     }],
     checks: [                           // NOT SHOWN since 2026-11-10 (Jonathan:
                                         // "get rid of the checklists on the

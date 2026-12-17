@@ -22,7 +22,7 @@
    progress-saving behave exactly as before.
    ════════════════════════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'guitar-class-2026-12-16-9fd610f2b5';
+const CACHE_VERSION = 'guitar-class-2026-12-17-fe2a7999ac';
 
 /* BACKING-TRACK AUDIO (2026-10-30 rewrite). Every track lives in ONE cache that
    never changes name, AUDIO_CACHE, apart from the shell's CACHE_VERSION: a routine
@@ -203,6 +203,7 @@ const PRECACHE_CRITICAL = [
   './app/songrequests.js',
   './app/activities.js',
   './app/cards.js',
+  './app/cards-lead.js',
   './app/cards-sheet.js',
   './app/sheet-text.js',
   './app/echo.js',
@@ -282,6 +283,7 @@ const ASSETS = [
   './app/songrequests.js',
   './app/activities.js',
   './app/cards.js',
+  './app/cards-lead.js',
   './app/cards-sheet.js',
   './app/sheet-text.js',
   './app/echo.js',

@@ -502,7 +502,7 @@ function pcTabHtml(a, L, preview){
       const cols = Math.max(bpb * 2, ...rowsIdx.map(r => r.reduce((a, i) => a + counts[i].span, 0)));
       rowsIdx.forEach(r => {
         const k = r[0], m = r.length;
-        grids.push(renderTabSystem(S.notes.slice(k, k + m), S.seqOff + k, cols, false, counts.slice(k, k + m), true));
+        grids.push(renderTabSystem(S.notes.slice(k, k + m), S.seqOff + k, cols, false, counts.slice(k, k + m), true, S.notes[k - 1]));
       });
     } else if(rowsSpec){
       const cols = Math.max(...rowsSpec);
@@ -517,11 +517,11 @@ function pcTabHtml(a, L, preview){
       let k = 0;
       rowsSpec.forEach((r, ri) => {
         if(labels && labels[ri]) grids.push(`<div class="tab-phrase-label pc-row-label">${escHtml(String(labels[ri]))}</div>`);
-        grids.push(renderTabSystem(S.notes.slice(k, k + r), S.seqOff + k, cols, false, counts && counts.slice(k, k + r))); k += r;
+        grids.push(renderTabSystem(S.notes.slice(k, k + r), S.seqOff + k, cols, false, counts && counts.slice(k, k + r), false, S.notes[k - 1])); k += r;
       });
     } else {
       const perRow = Math.ceil(widest / Math.ceil(widest / TAB_MAX_COLS));
-      for(let k = 0; k < S.notes.length; k += perRow) grids.push(renderTabSystem(S.notes.slice(k, k + perRow), S.seqOff + k, perRow, false, counts && counts.slice(k, k + perRow)));
+      for(let k = 0; k < S.notes.length; k += perRow) grids.push(renderTabSystem(S.notes.slice(k, k + perRow), S.seqOff + k, perRow, false, counts && counts.slice(k, k + perRow), false, S.notes[k - 1]));
     }
     return `<div class="tab-page pc-page" data-page="${si}"${si ? ' hidden' : ''}><div class="tab-phrase">`
       + `<div class="tab-phrase-label">${escHtml(tf(S.s, 'caption'))}<span class="pc-rep" hidden></span></div>`
@@ -557,7 +557,7 @@ function pcTabHtml(a, L, preview){
       + `<span class="pc-speed-track" aria-hidden="true"><span class="pc-speed-knob"></span></span></button>`
     : '';
   return `<div class="tab pc-tab${countsOn ? ' counts-on' : ''}"><div class="tab-head"><span class="tab-icon">${PC_TAB_ICON}</span><span class="tab-title">${escHtml(title)}</span>${countsSw}<span class="tab-kind">${t('tab.label')}</span></div>`
-    + `<div class="tab-body"><p class="pc-status" aria-live="polite"></p>${chips ? pcMoreBtnHtml() : ''}${chips}${pages}${pager}</div></div>`;
+    + `<div class="tab-body"><p class="pc-status" aria-live="polite"></p>${chips ? pcMoreBtnHtml() : ''}${chips}${pages}${pager}${typeof pcLeadLegendHtml === 'function' ? pcLeadLegendHtml(L) : ''}</div></div>`;
 }
 /* No checklist on a practice card. The
    card ends with its Mark complete button (caMarkRowHtml), or with nothing on

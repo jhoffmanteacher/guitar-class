@@ -14,6 +14,7 @@ import vm from 'node:vm';
 import { NO_CHECKLIST_CARDS, NO_CHECKLIST_EXTRA } from '../checks.mjs';
 import { ROOT, ok, err, head, TALLY, cssRuleMap, loadConstObject, stripJsComments, jsFunctionBody } from './lib.mjs';
 import { EC_OPEN_MIDI, EC_NOTE_NAMES, ecNorm, caChordProblems } from './activities.mjs';
+import { techProblems } from '../lead-tech.mjs';
 
 /* ════════════════════════════════════════════════════════════════════
    1bf. PRACTICE CARDS (view:'card' — Jonathan, 2026-09-27). The card's
@@ -155,6 +156,8 @@ function checkPracticeCards(ctx) {
         if ('beats' in n && !(n.beats > 0)) flag(`${nw}: beats "${n.beats}" is not a positive number`);
         beats += n.beats > 0 ? n.beats : 1;
       });
+      // Lead technique on a note (bend, release, prebend, vibrato, into: LEAD MARKS, app/cards-lead.js; rules in tools/lead-tech.mjs).
+      techProblems(notes).forEach(p => flag(`${sw} · ${p}`));
       if ('rows' in sec) {
         // Notes per tab row (pcTabHtml): must account for every note, or the renderer ignores it silently.
         const okRows = Array.isArray(sec.rows) && sec.rows.length > 0 && sec.rows.every(r => Number.isInteger(r) && r > 0 && r <= 12);

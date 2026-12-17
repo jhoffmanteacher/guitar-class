@@ -1209,6 +1209,15 @@
     // A rest on a chord grid (card.chordGrid): a word where the chord names go, so a silent bar does not read as a held chord.
     'tab.restStop':          { en: 'Stop', es: 'Para' },
     'tab.playFinger':        { en: 'Finger {n} · play {note}', es: 'Dedo {n} · tocar {note}' },
+    'tab.bendFull':          { en: 'full', es: '1' },
+    'tab.legendBendAmt':     { en: '{amt} = {n} frets higher', es: '{amt} = {n} trastes más agudo' },
+    'tab.legendBendAmt1':    { en: '{amt} = 1 fret higher', es: '{amt} = 1 traste más agudo' },
+    'tab.legendBend':        { en: '↗ Bend the string up ({amts}).', es: '↗ Bend: empuja la cuerda hacia arriba ({amts}).' },
+    'tab.legendRelease':     { en: '↘ Let it back down.', es: '↘ Vuelve a bajarla.' },
+    'tab.legendVibrato':     { en: '〰 Vibrato: shake the string a little.', es: '〰 Vibrato: mueve un poco la cuerda.' },
+    'tab.legendHammer':      { en: 'h Hammer-on: press the next note down hard, no pick.', es: 'h Hammer-on: presiona fuerte la siguiente nota, sin púa.' },
+    'tab.legendPull':        { en: 'p Pull-off: flick your finger off the string, no pick.', es: 'p Pull-off: suelta el dedo con un tirón, sin púa.' },
+    'tab.legendSlide':       { en: '/ Slide: keep pressing and slide to the next number, no pick.', es: '/ Slide: sigue presionando y desliza hasta el siguiente número, sin púa.' },
     'tab.defaultTitle':      { en: 'Tab', es: 'Tab' },
     // A drawn strum pattern (a class-activity step's `strum` field — buildStrum() in app.js).
     'strum.label':           { en: 'Strum', es: 'Rasgueo' },
