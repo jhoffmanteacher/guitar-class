@@ -4576,7 +4576,7 @@ window.CLASS_ACTIVITIES = [
     /* Full chords / Power chords switch (Jonathan, 2026-10-16) — see
        caView in app.js. Module 3's shapes, all in frets 5-9 so the hand
        barely moves: A5 on the low E string, E5 and D5 on the A string. */
-    chordStart: 'power',   // opens on Power chords until the student picks (Jonathan, 2026-10-16)
+    // no chordStart: opens on the class setting, Full chords by default (Jonathan, 2026-12-17: "everything should default to full chord version"; was chordStart: 'power') — see CHORD VERSIONS in the schema doc
     chordVersions: {
       power: {
         A:  { frets: [['D', 7], ['A', 7], ['E', 5]], note: 'A5', midi: [57, 52, 45] },
@@ -5273,7 +5273,7 @@ window.CLASS_ACTIVITIES = [
     },
     /* Full chords / Power chords switch (caView in app.js), Module 3's
        shapes: G5 on the low E string, C5 and D5 on the A string. */
-    chordStart: 'power',   // opens on Power chords until the student picks, like ca-34 and ca-35
+    // no chordStart: opens on the class setting, Full chords by default (Jonathan, 2026-12-17: "everything should default to full chord version"; was chordStart: 'power') — see CHORD VERSIONS in the schema doc
     chordVersions: {
       power: {
         G:  { frets: [['D', 5], ['A', 5], ['E', 3]], note: 'G5', midi: [55, 50, 43] },
@@ -6954,7 +6954,7 @@ window.CLASS_ACTIVITIES = [
     songLang: 'es',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
     added: '2026-11-09',    // the Songs page's "Date added" — see LIBRARY in the schema doc
     optional: true,   // Optional until switched to Required on the board — see OPTIONAL in the schema doc
-    chordStart: 'power',   // opens on Power chords until the student picks — see CHORD VERSIONS in the schema doc
+    // no chordStart: opens on the class setting, Full chords by default (Jonathan, 2026-12-17: "everything should default to full chord version"; was chordStart: 'power') — see CHORD VERSIONS in the schema doc
     chordVersions: {
       power: {
         'C#m': { frets: [['G', 6], ['D', 6], ['A', 4]], note: 'C#5', midi: [61, 56, 49] },
@@ -7360,7 +7360,7 @@ window.CLASS_ACTIVITIES = [
     songLang: 'es',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
     added: '2026-12-01',    // the Songs page's "Date added" — see LIBRARY in the schema doc
     optional: true,   // Optional until switched to Required on the board — see OPTIONAL in the schema doc
-    chordStart: 'power',   // opens on Power chords until the student picks — see CHORD VERSIONS in the schema doc
+    // no chordStart: opens on the class setting, Full chords by default (Jonathan, 2026-12-17: "everything should default to full chord version"; was chordStart: 'power') — see CHORD VERSIONS in the schema doc
     chordVersions: {
       power: {
         'C': { frets: [['G', 5], ['D', 5], ['A', 3]], note: 'C5', midi: [60, 55, 48] },
@@ -7957,7 +7957,7 @@ window.CLASS_ACTIVITIES = [
     songLang: 'es',      // the song's language: the Songs page's Spanish / English buttons (songsLibLangOf, app/explore.js)
     added: '2026-12-01',    // the Songs page's "Date added" — see LIBRARY in the schema doc
     optional: true,   // Optional until switched to Required on the board — see OPTIONAL in the schema doc
-    chordStart: 'power',   // opens on Power chords until the student picks — see CHORD VERSIONS in the schema doc
+    // no chordStart: opens on the class setting, Full chords by default (Jonathan, 2026-12-17: "everything should default to full chord version"; was chordStart: 'power') — see CHORD VERSIONS in the schema doc
     chordVersions: {
       power: {
         'G': { frets: [['D', 5], ['A', 5], ['E', 3]], note: 'G5', midi: [55, 50, 43] },

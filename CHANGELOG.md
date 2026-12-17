@@ -8,6 +8,13 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-17 — Full chords / Power chords in the Fretboard Animator; every song opens on Full chords
+
+- The **Fretboard Animator** now has the song's **Chords: Full chords / Power chords** switch at the top, beside the
+  Song picker, on every song that has both. It opens on what the song shows; a press changes only the animation.
+- Every song now opens on **Full chords** until a student picks Power. Five songs used to open on Power chords:
+  Las Mañanitas, Madrecita Querida, Perdón Mamá, La Bamba and De Colores. A student who already picked keeps their pick.
+
 ## 2026-12-17 — A new Play Along song: "Everlong"
 
 - **"Everlong" by Foo Fighters is on the Songs page under "More Play Along songs."** You play along with the real recording for the whole song.

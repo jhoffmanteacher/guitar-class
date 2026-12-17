@@ -11,7 +11,7 @@ with no board slot or date. Never a Core song (**1bq**). Six of the seven are `l
   library: true,                       // false: starts on the board's Built list instead
   added: '2026-11-26',                 // the Songs page's "Date added" (1fa)
   optional: true,
-  chordStart: 'power',                 // with chordVersions: opens on Power chords
+                                       // no chordStart: every card opens on Full chords (the class setting; Jonathan 2026-12-17)
   chordVersions: { power: { 'C#m': { frets: [['G', 6], ['D', 6], ['A', 4]], note: 'C#5', midi: [61, 56, 49] }, … } },  // per song
   title: '"Perdón Mamá" - Chuy Montana — Play Along', title_es: '"Perdón Mamá" - Chuy Montana — Toca con la canción',
   intro: '…', intro_es: '…', intro_power: '…', intro_power_es: '…',
