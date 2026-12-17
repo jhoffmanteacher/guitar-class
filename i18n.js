@@ -3520,15 +3520,15 @@
     'lq.cc.stageRound':      { en: 'Question {n} — results', es: 'Pregunta {n}: resultados' },
     'lq.cc.stageCaught':     { en: 'of the {n} chord changes caught', es: 'de los {n} cambios de acorde atrapados' },
     // Fretboard Animation, first called Finger View (2026-12-12, fingerview-ui.js): opened by a practice card's "Fretboard Animation" button (2026-12-13) or ?fv=<card id>.
-    'fv.title':              { en: 'Fretboard Animation', es: 'Animación del diapasón' },   // renamed from Finger View (Jonathan, 2026-12-12)
+    'fv.title':              { en: 'Fretboard Animator', es: 'Animador del diapasón' },   // Finger View, then Fretboard Animation (2026-12-12), then Fretboard Animator (Jonathan, 2026-12-17)
     'fv.directions.riff':    { en: 'Watch where the finger goes, then play along with the song.', es: 'Mira dónde va el dedo y luego toca con la canción.' },
     'fv.stageName':          { en: 'Guitar neck and TAB', es: 'Mástil de la guitarra y TAB' },
     'fv.legend.open':        { en: 'A gold ring at the nut is a string you play open.', es: 'Un anillo dorado en la cejuela es una cuerda que tocas al aire.' },   // the angled neck (2026-12-14): an open string is a ring at the nut
     'fv.legend.ring':        { en: 'The dark dot shows the next note.', es: 'El punto oscuro muestra la nota siguiente.' },
     'fv.prevNote':           { en: 'Back one note', es: 'Nota anterior' },
     'fv.nextNote':           { en: 'Next note', es: 'Nota siguiente' },
-    'fv.cantOpen':           { en: "Fretboard Animation can't open this song.", es: 'La animación del diapasón no puede abrir esta canción.' },
-    'fv.cantLoad':           { en: "Fretboard Animation didn't load. Check the internet connection and try again.", es: 'La animación del diapasón no se cargó. Revisa la conexión a internet e inténtalo de nuevo.' },   // fingerview-site-adapter.js: its files failed (offline)
+    'fv.cantOpen':           { en: "Fretboard Animator can't open this song.", es: 'El animador del diapasón no puede abrir esta canción.' },
+    'fv.cantLoad':           { en: "Fretboard Animator didn't load. Check the internet connection and try again.", es: 'El animador del diapasón no se cargó. Revisa la conexión a internet e inténtalo de nuevo.' },   // fingerview-site-adapter.js: its files failed (offline)
     'fv.directions.chords':  { en: 'Watch where the fingers go for each chord, then play along with the song.', es: 'Mira dónde van los dedos en cada acorde y luego toca con la canción.' },
     'fv.next':               { en: 'Next: {chord}', es: 'Sigue: {chord}' },
     'fv.legend.fingers':     { en: 'The number in a dot is the finger to use.', es: 'El número en un punto es el dedo que usas.' },

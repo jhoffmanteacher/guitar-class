@@ -2462,14 +2462,17 @@ body.rail-collapsed .rail-tools .tool-popup{
    rule outranks the Chords row's display:flex above by specificity (0,7,0 against 0,2,0), not by order. */
 .ca-part-switch{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--sp-16);row-gap:var(--sp-6);margin:0 0 var(--sp-10)}
 .ca-part-row{display:flex;flex-wrap:wrap;gap:var(--sp-6)}
-/* FRETBOARD ANIMATION: the button that opens the view over the song (fvCardButtonHtml, app/cards-views.js), on the
-   "Show the song as" line when the card has a plain one, else on its own line above the directions. Its own look,
-   not a .snip-toggle pill (Jonathan, 2026-12-17: a different type of thing from Lyrics/Chords and Tab): square
-   corners, the purple of the view it opens, a neck picture, and a divider line between it and the switch. */
-.pc > .ca-fv-open{display:inline-flex;align-items:center;gap:var(--sp-8);vertical-align:middle;margin:0 0 var(--sp-10);min-height:36px;padding:0 var(--sp-14);font:inherit;font-size:var(--fs-13-5);font-weight:700;color:var(--purple-text);background:var(--purple-bg);border:1.5px solid var(--purple-accent);border-radius:var(--radius-sm);cursor:pointer;box-shadow:0 1px 2px rgba(30,27,70,0.12)}
+/* FRETBOARD ANIMATOR: the button that opens the view over the song (fvCardButtonHtml, app/cards-views.js). The card's
+   first child, floated to its top right beside the first row (Jonathan, 2026-12-17, "move fretboard animation to the
+   top right"); the rows under it are flex boxes, so they make room for it rather than run under it. Its own look, not
+   a .snip-toggle pill (Jonathan, 2026-12-17: a different type of thing from Lyrics/Chords and Tab): square corners,
+   the purple of the view it opens, a neck picture. */
+.pc > .ca-fv-open{float:right;display:inline-flex;align-items:center;gap:var(--sp-8);margin:0 0 var(--sp-8) var(--sp-16);min-height:36px;padding:0 var(--sp-14);font:inherit;font-size:var(--fs-13-5);font-weight:700;color:var(--purple-text);background:var(--purple-bg);border:1.5px solid var(--purple-accent);border-radius:var(--radius-sm);cursor:pointer;box-shadow:0 1px 2px rgba(30,27,70,0.12)}
 .pc > .ca-fv-open:hover{background:var(--purple-bg2);border-color:var(--purple-text)}
 .ca-fv-ico{flex:0 0 22px}
-.pc > .ca-view-switch:has(+ .ca-fv-open){display:inline-flex;vertical-align:middle;margin-right:var(--sp-14);padding-right:var(--sp-14);border-right:1px solid var(--border2)}
+/* Only the first row sits beside it; every row after that starts under it, full width (else on a card with no rows,
+   ca-10, the player row lost its width and wrapped). */
+.pc > .ca-fv-open + * ~ *{clear:right}
 .pc:has(> .ca-part-switch[data-part]) > .ca-chord-switch:not(.ca-key-switch):not(.ca-bass-switch):not(.ca-view-switch){display:none}
 @media print{.pc > .ca-fv-open,.ca-part-switch,.ca-chord-switch,.ca-key-switch + .ca-chord-switch,.ca-chord-switch:has(+ .ca-bass-switch),.ca-chord-switch.ca-bass-switch,.ca-chord-switch.ca-chords-row{display:none}}
 /* The TAB board never scrolls sideways: it fills the card and a long phrase

@@ -130,7 +130,9 @@ function caViewSwitchHtml(a){
    checks: 1ge). Not in the console's previews, and nothing when that file is missing. Guests get it too.
    Its own look, not a .snip-toggle (Jonathan, 2026-12-17: it "shouldn't look like the lyrics over chords button or tab
    button. Those are different types of things"): it opens a separate view, it does not switch how the card shows. A
-   square-cornered purple button with a small neck picture, set off from the switch by a divider (.ca-fv-open). */
+   square-cornered purple button with a small neck picture (.ca-fv-open). Since 2026-12-17 (Jonathan: "move fretboard
+   animation to the top right and call it fretboard animator") it is the card's FIRST child and floats to its top
+   right, beside the Chords row, out of the view-switch line; its name is t('fv.title'), "Fretboard Animator". */
 const FV_CARD_BTN_ICON = '<svg class="ca-fv-ico" viewBox="0 0 22 14" width="22" height="14" aria-hidden="true" focusable="false"><rect x="0.75" y="0.75" width="20.5" height="12.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 1v12M14 1v12" stroke="currentColor" stroke-width="1"/><path d="M1 4.5h20M1 7h20M1 9.5h20" stroke="currentColor" stroke-width=".7" opacity=".6"/><circle cx="10.5" cy="7" r="2.3" fill="currentColor"/></svg>';
 function fvCardButtonHtml(a, preview){
   if(preview || !a || !a.card || (typeof IS_TEACHER_MODE !== 'undefined' && IS_TEACHER_MODE) || typeof window.fvLaunchFromCard !== 'function') return '';

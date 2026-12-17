@@ -8,6 +8,11 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-17 — Fretboard Animator, at the top right of the song
+
+- The Fretboard Animation button is now called **Fretboard Animator** (**Animador del diapasón**) and sits at the top
+  right of every play-along song, away from the buttons that change how the song shows.
+
 ## 2026-12-17 — The Fretboard Animation button has its own look
 
 - Inside a play-along song, the Fretboard Animation button no longer looks like the Lyrics/Chords and Tab buttons.
