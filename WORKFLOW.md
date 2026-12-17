@@ -352,6 +352,12 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
 Newest first, 5 lines at most each ("About this file"). Older entries: `docs/workflow-history-to-2026-11-18.md`,
 section 3; what is live since 2026-11-17: "Where things stand".
 
+- **2026-12-17 — Two more tools: a web chart importer and a chord-change clip maker** (work orders
+  `/mnt/project-files/chart-importer/WORK-ORDER-chart-importer.md`, `/mnt/project-files/fretboard-clips/WORK-ORDER-chord-clip-maker.md`).
+  `node tools/chart-import.mjs ug|songsterr|merge` turns an Ultimate Guitar or Songsterr page (read in the browser by a paste-in script; chords and
+  sections only, never lyrics) into the builder's `chart.txt` and lists the parts the web chart skips: `tools/chart-import/README.md`; selftest 80 of 80;
+  Island in the Sun: 94 of 94 bars named. `node tools/fv-clip.mjs --chords "Em Am Em"` records the live Fretboard Animator as an MP4: `tools/fv-clip/README.md`. Review: Fast.
+
 - **2026-12-17 — One command writes a new class activity** (work order "token savers", Part D:
   `/mnt/project-files/token-savers/WORK-ORDER-token-savers.md`). `node tools/new-activity.mjs <spec.json> [--dry-run]`
   writes a step-ladder or chord-shape activity and moves its pins (1d `FOR_UNIT_PIN`, 1cs `ONE_LINE_2A`, 1bg
