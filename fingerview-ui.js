@@ -40,6 +40,17 @@
    view calls fvVideoHook() from fvStop() and fvClose(), and fvPaintControls()
    asks fvVideoPaint() first. A student's account never loads that file.
 
+   Lead technique (solos S3, 2026-12-17): the engine's `lead` (fvStateAt())
+   bends a disc across the strings toward the middle of the neck (FV_BEND,
+   its string drawn bent to it, the white streak showing the push), wavers it
+   for vibrato and slides it flat along the string; fvDrawLeadMarks() draws
+   the card TAB's marks in the lane (bend arrow and amount via tabBendLabel(),
+   release arrow, a dashed line while a bend is held, a wavy line for
+   vibrato, an h/p arc, a slanted slide line), gold while sounding. fvSound()
+   plays a technique note through playNoteShaped() with its length at the
+   speed. A part of single notes only, followed, gets THE CLOSE CAMERA
+   (FV_CLOSE, fvCloseCamAt()); chord songs and held shapes keep fvCamAt().
+
    Every way out stops the sound and the frame loop (code-hygiene rule 4):
    Pause, the end of the part, Close, Esc, a hidden tab, pagehide, a language
    change (redrawn, place kept), a sign-out, a step, a new part or song, and
@@ -89,6 +100,23 @@ const FV_LANE = Object.freeze({ left: 52, right: 1232, top: 70, gap: 26, headAt:
    also follows the note along the neck (smoothed over +/- `followSec`). */
 const FV_NECK = Object.freeze({ scale: 25.5, disc: 0.27, discZ: 0.1, lift: 0.5 });
 const FV_CAM = Object.freeze({ dist: 8.8, closeSpan: 4.1, perInch: 0.48, followSpan: 7, followSec: 1.4, focal: 1150, cx: 600, cy: 480 });
+
+/* THE CLOSE CAMERA (solos, 2026-12-17; WORK-ORDER-solos.md S3): for a part of single notes only (no chord, no held
+   shape) that is followed (its frets span more than followSpan), the camera stays close on the hand. At each moment the
+   places played within +/- windowSec (real seconds at this speed) set the view: they sit inside the middle `band` of
+   the stage's width (less `margin` px each side) and below the TAB band, and the view is never narrower
+   than `frets` frets of the neck's middle line below the TAB (from up to `before` frets ahead of the nut): as close as
+   that while the hand stays in a small area, further back while it ranges. When the frets played within +/- contextSec
+   stay within stayFrets, all of them are framed: a riff that goes back and forth between two places is seen from one
+   place, not hunted. Worked out every gridSec seconds and smoothed over +/- smoothSec (fvCamAt()'s bell, narrower),
+   so the camera reaches about 2 s ahead and behind, and stays a pure function of the place in the song and the speed. Chord songs and held shapes keep
+   fvCamAt()'s camera exactly. */
+const FV_CLOSE = Object.freeze({ windowSec: 1.2, contextSec: 2.5, stayFrets: 7, smoothSec: 0.8, frets: 10, band: 0.7, margin: 24, before: 1.5, gridSec: 0.05 });
+/* A bent note's disc moves ACROSS the strings, toward the middle of the neck (G, B and e push toward the low strings;
+   low E, A and D pull toward the high ones): perStep string spacings for each whole step bent (a full bend, one whole
+   step, = 0.9 of a spacing); its string is drawn bent to the disc. Vibrato moves both along the same line by its cents
+   the same way (22 cents = 0.11 of a whole step = about 0.1 of a spacing). checks.mjs 1ge pins it next to FV_SHAKE. */
+const FV_BEND = Object.freeze({ perStep: 0.9 });
 
 let fvS = null;   // the open view, or null
 
@@ -436,6 +464,15 @@ function fvStepBy(dir){
   fvPaintControls(true);
 }
 function fvSound(ev){
+  /* LEAD TECHNIQUE: a note with a bend, vibrato, hammer-on, pull-off or slide sounds through playNoteShaped()
+     (LEAD SOUNDS, app/audio-ui.js), its length and beat at the current speed. */
+  if(ev.kind === 'note' && ev.tech && typeof playNoteShaped === 'function'){
+    const spb = fvSecPerBar(), tc = ev.tech, shape = {};
+    ['bend', 'release', 'prebend', 'vibrato', 'into'].forEach(k => { if(tc[k] !== undefined) shape[k] = tc[k]; });
+    if(tc.from) shape.from = tc.from.midi;
+    playNoteShaped(ev.midi[0], shape, null, 0, ev.len * spb, pcRate(fvS.root), spb / fvS.ok.T.bpb);
+    return;
+  }
   if(ev.kind !== 'chord'){ ev.midi.forEach(m => playNote(m, null)); return; }
   const midis = ev.midi.slice().sort((a, b) => a - b);
   if(!midis.length) return;
@@ -650,7 +687,8 @@ function fvBuildNeck(done){
     return mid;
   });
   s.neck = { ready: true, maxFret, lastFret: Math.max(15, maxFret + 1), xEnd: fvFX(Math.max(16.4, maxFret + 5)), lo, hi, xa, xb,
-             mid, dist, follow, aim, count: 6 * (maxFret + 1), want: 6 * (maxFret + 1) };
+             mid, dist, follow, aim, count: 6 * (maxFret + 1), want: 6 * (maxFret + 1),
+             close: follow && fvCloseCam(T), closeCache: null };
   if(done) done();
 }
 /* Where the camera aims at `bars`: the sounding (or last) event's own target; before the first, the first's. */
@@ -665,6 +703,7 @@ function fvAimAt(bars){
    a playing frame at the same place agree): a followed song's aim, smoothed over +/- followSec. */
 function fvCamAt(bars){
   const nk = fvS.neck;
+  if(nk.close) return fvCloseCamAt(bars);
   if(!nk.follow) return fvCamera(nk.mid, nk.dist);
   const spb = fvSecPerBar();
   let acc = 0, wsum = 0;
@@ -673,6 +712,129 @@ function fvCamAt(bars){
     acc += fvAimAt(bars + tau / spb) * w; wsum += w;
   }
   return fvCamera(acc / wsum, nk.dist);
+}
+/* THE CLOSE CAMERA (FV_CLOSE): a part of single notes only, no chord and no held shape. */
+function fvCloseCam(T){ return !T.hasChords && !T.hasHolds && T.hasNotes; }
+/* The camera that fits the places played within +/- windowSec of `bars` (spb: seconds a bar at this speed): { tx, dist }.
+   The places' centres inside the middle band, every disc whole below the TAB, and at least FV_CLOSE.frets frets wide
+   (fret positions measured along the neck's middle line). */
+function fvClosePlaces(T, bars, W){
+  const ev = T.events, places = [];
+  for(let i = Math.max(0, FV_CORE.startedAt(T, bars - W)); i < ev.length && ev[i].at <= bars + W; i++){
+    const e = ev[i];
+    if(e.kind !== 'rest' && e.at + e.len >= bars - W) e.places.forEach(p => places.push(p));
+  }
+  return places;
+}
+function fvCloseRaw(bars, spb){
+  const T = fvS.ok.T, ev = T.events;
+  const places = fvClosePlaces(T, bars, FV_CLOSE.windowSec / spb);
+  if(!places.length){
+    let k = FV_CORE.startedAt(T, bars);
+    while(k >= 0 && ev[k].kind === 'rest') k--;
+    if(k < 0) k = ev.findIndex(e => e.kind !== 'rest');
+    if(k >= 0) ev[k].places.forEach(p => places.push(p));
+  }
+  /* A hand that stays within `stayFrets` over the wider context (a riff going back and forth) is framed as one place. */
+  const ctxPlaces = fvClosePlaces(T, bars, FV_CLOSE.contextSec / spb), cf = ctxPlaces.map(p => p.f);
+  if(ctxPlaces.length && Math.max(...cf) - Math.min(...cf) <= FV_CLOSE.stayFrets) ctxPlaces.forEach(p => places.push(p));
+  /* Each place once. */
+  const seen = new Set();
+  for(let i = places.length - 1; i >= 0; i--){ const k = places[i].s * 100 + places[i].f; if(seen.has(k)) places.splice(i, 1); else seen.add(k); }
+  const frets = places.map(p => p.f);
+  const lo = Math.min(...frets), hi = Math.max(...frets), mid = (Math.max(0, lo) + hi) / 2, nf = FV_CLOSE.frets;
+  const L = FV_STAGE.W * (1 - FV_CLOSE.band) / 2 + FV_CLOSE.margin, R = FV_STAGE.W - L;
+  /* Each place's spot on the board, worked out once (fvPlaceIn's arithmetic). */
+  const spots = places.map(p => { const x = fvSpotX(p.f); return [x, fvSY(p.s, x)]; });
+  const onStage = (c, sp) => { const q = fvP(c, sp[0], sp[1], FV_NECK.discZ); return { x: q[0], y: q[1], r: FV_NECK.disc * q[2] }; };
+  const inBand = c => spots.every(sp => { const q = onStage(c, sp); return q.x >= L && q.x <= R && q.y - q.r > FV_LANE.band + 8 && q.y + q.r < FV_STAGE.H - 12; });
+  /* The closest view from fret f0: nf frets of the neck's middle line from f0 on the stage, below the TAB (inside
+     the stage's rectangle), the line's ends centred across it; the least distance that holds them (a bisection). */
+  const span = f0 => [fvFX(f0), fvFX(f0 + nf)];
+  const memo = new Map();
+  const endsIn = (c, e) => e.every(x => { const q = fvP(c, x, 0, 0); return q[0] >= 0 && q[0] <= FV_STAGE.W && q[1] >= FV_LANE.band && q[1] <= FV_STAGE.H; });
+  const centreEnds = (d, e, tx) => {
+    for(let n = 0; n < 4; n++){
+      const c0 = fvCamera(tx, d), m0 = (fvP(c0, e[0], 0, 0)[0] + fvP(c0, e[1], 0, 0)[0]) / 2 - FV_STAGE.W / 2;
+      if(Math.abs(m0) < 0.5) break;
+      const c1 = fvCamera(tx + 0.01, d), m1 = (fvP(c1, e[0], 0, 0)[0] + fvP(c1, e[1], 0, 0)[0]) / 2 - FV_STAGE.W / 2;
+      const sl = (m1 - m0) / 0.01;
+      if(!sl) break;
+      tx -= m0 / sl;
+    }
+    return tx;
+  };
+  const frame = f0 => {
+    if(memo.has(f0)) return memo.get(f0);
+    const e = span(f0);
+    let a = 2, b = 60, tx = centreEnds(b, e, (e[0] + e[1]) / 2), best = { tx, dist: b };
+    for(let n = 0; n < 12; n++){
+      const m = (a + b) / 2, t = centreEnds(m, e, tx);
+      if(endsIn(fvCamera(t, m), e)){ b = m; tx = t; best = { tx: t, dist: m }; } else a = m;
+    }
+    memo.set(f0, best);
+    return best;
+  };
+  /* The closest view's first fret that centres these places on the stage (the near frets look bigger: a bisection). */
+  const centreOf = f0 => { const c = frame(f0), cam = fvCamera(c.tx, c.dist); let a = Infinity, b = -Infinity; spots.forEach(sp => { const x = onStage(cam, sp).x; a = Math.min(a, x); b = Math.max(b, x); }); return (a + b) / 2 - FV_STAGE.W / 2; };
+  /* Near the nut the view may start up to `before` frets before it (the headstock's side), so the hand is not pushed to
+     the stage's edge. */
+  const fmin = -FV_CLOSE.before;
+  let fw = Math.max(fmin, mid - nf / 2);
+  if(hi - lo <= nf){
+    let a = Math.max(fmin, hi - nf), b = Math.max(fmin, lo);
+    if(centreOf(a) <= 0) fw = a;
+    else if(centreOf(b) >= 0) fw = b;
+    else { for(let n = 0; n < 10; n++){ const m = (a + b) / 2; if(centreOf(m) > 0) a = m; else b = m; } fw = (a + b) / 2; }
+    const cw = frame(fw);
+    if(inBand(fvCamera(cw.tx, cw.dist))) return cw;
+  }
+  /* The hand ranges (or the closest view cannot hold it): back off until everything fits, centred. */
+  const ends = span(fw);
+  const across = c => {
+    let a = Infinity, b = -Infinity;
+    spots.forEach(sp => { const x = onStage(c, sp).x; a = Math.min(a, x); b = Math.max(b, x); });
+    ends.forEach(x => { const q = fvP(c, x, 0, 0); a = Math.min(a, q[0]); b = Math.max(b, q[0]); });
+    return [a, b];
+  };
+  /* At distance d, the target along the neck that centres all of it on the stage (a few secant steps from the last). */
+  let warm = fvLerp(fvSpotX(lo), fvSpotX(hi), 0.5);
+  const centre = d => {
+    let tx = warm, e0 = null, t0 = 0;
+    for(let n = 0; n < 6; n++){
+      const r = across(fvCamera(tx, d)), e = (r[0] + r[1]) / 2 - FV_STAGE.W / 2;
+      if(Math.abs(e) < 0.5) break;
+      const slope = e0 == null || Math.abs(tx - t0) < 1e-6 ? -60 : (e - e0) / (tx - t0);
+      t0 = tx; e0 = e;
+      tx -= e / (Math.abs(slope) > 1e-3 ? slope : -60);
+    }
+    warm = tx;
+    return tx;
+  };
+  const fits = d => {
+    const tx = centre(d), c = fvCamera(tx, d);
+    return inBand(c) && endsIn(c, ends) ? tx : null;
+  };
+  let a = 3, b = 60, tx = fits(b);
+  if(tx == null) return { tx: fvSpotX(mid), dist: b };
+  for(let n = 0; n < 14; n++){ const m = (a + b) / 2, t = fits(m); if(t == null) a = m; else { b = m; tx = t; } }
+  return { tx, dist: b };
+}
+/* The close camera at `bars`: the raw camera every gridSec seconds (kept per speed), each value read between two grid
+   points, smoothed over +/- followSec with fvCamAt()'s weights. */
+function fvCloseCamAt(bars){
+  const nk = fvS.neck, spb = fvSecPerBar(), key = spb.toFixed(6);
+  if(!nk.closeCache || nk.closeCache.key !== key) nk.closeCache = { key, grid: new Map() };
+  const G = nk.closeCache.grid, step = FV_CLOSE.gridSec / spb;
+  const raw = i => { let v = G.get(i); if(!v){ v = fvCloseRaw(i * step, spb); G.set(i, v); } return v; };
+  const at = b => { const u = b / step, i = Math.floor(u), k = u - i, A = raw(i), B = raw(i + 1); return { tx: fvLerp(A.tx, B.tx, k), dist: fvLerp(A.dist, B.dist, k) }; };
+  let tx = 0, dist = 0, wsum = 0;
+  const sd = FV_CLOSE.smoothSec;
+  for(let j = -14; j <= 14; j++){
+    const tau = j * sd / 14, w = Math.exp(-tau * tau / (0.5 * sd * sd / (FV_CAM.followSec * FV_CAM.followSec))), r = at(bars + tau / spb);
+    tx += r.tx * w; dist += r.dist * w; wsum += w;
+  }
+  return fvCamera(tx / wsum, dist / wsum);
 }
 /* A place { s, f } on the canvas under camera c (the disc's centre on the board; an open string's ring at the nut). */
 function fvPlaceIn(c, p){
@@ -782,16 +944,22 @@ function fvDraw(bars){
   const travel = FV_TRAVEL && !s.reduce;
   const moving = s.playing || !!s.recording;   // a video being saved draws as the song playing
   const opts = { travel, travelBars: FV_TRAVEL_SEC / spb, trailBars: 0,
-                 laneAhead, laneBehind: (headX - FV_LANE.left) / pxPerBar, nextBeats: FV_NEXT_BEATS };
+                 laneAhead, laneBehind: (headX - FV_LANE.left) / pxPerBar, nextBeats: FV_NEXT_BEATS, secPerBeat: spb / T.bpb };
   const st = FV_CORE.fvStateAt(T, bars, opts);
   s.last = st;
   const c = s.cam = fvCamAt(bars);
-  const drawn = { bars, headX, cam: { tx: c.tx, dist: c.dist }, laneY: {}, lane: [], names: [], frets: [], dot: null, ring: null, trail: 0, streak: false,
+  const drawn = { bars, headX, cam: { tx: c.tx, dist: c.dist }, laneY: {}, lane: [], marks: [], names: [], frets: [], dot: null, ring: null, trail: 0, streak: false,
                   streaks: 0, chord: null, hold: null, rings: [], label: null, stayLine: '' };
   const curEv = st.cur >= 0 ? T.events[st.cur] : null;
   /* Seconds since the last pick or strum that is still sounding (a chord carried on is strummed again). */
   const lastEv = st.last >= 0 ? T.events[st.last] : null;
   const sinceSec = curEv && lastEv && lastEv.kind !== 'rest' ? (bars - lastEv.at) * spb : -1;
+  /* LEAD TECHNIQUE (FV_BEND): how far across the strings the sounding note's disc and string are pushed now, in inches
+     at neck position x (0 for every note without a bend or vibrato). Toward the middle of the neck. */
+  const lead = st.lead, leadS = lead ? curEv.places[0].s : -1;
+  const bendU = lead ? FV_BEND.perStep * (lead.steps + (s.reduce ? 0 : lead.vibCents / 200)) : 0;
+  const bendY = x => bendU ? (leadS >= 3 ? -1 : 1) * bendU * (fvNW(x) - 0.3) / 5 : 0;
+  const slideK = st.dot && st.dot.slide ? st.dot.k : 1;
 
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -811,14 +979,21 @@ function fvDraw(bars){
     drawn.frets.push({ f: i, x: q[0], y: q[1], lit: !!lit[i] });
   }
 
-  fvDrawStrings(g, c, curEv, sinceSec, moving, drawn);
+  let bent = null;
+  /* The disc is on its way to the next note: the string is let go. */
+  const away = st.dot && st.dot.k < 1 && !st.dot.slide;
+  if(lead && !away && (bendU || slideK < 1)){
+    const pl = curEv.places[0], fx = slideK < 1 ? fvLerp(fvFX(st.dot.from.f), fvFX(pl.f), slideK) : fvFX(pl.f);
+    bent = { s: pl.s, x: fx, dy: bendY(fvSpotX(pl.f)) };
+  }
+  fvDrawStrings(g, c, curEv, sinceSec, moving, drawn, bent);
 
   /* What comes next: quiet dark discs at the next note's or chord's places that differ from now, fading as the
      fingers arrive. */
   const chord = st.chord, ck = chord && chord.k >= 0 ? fvEase(chord.k) : -1;
   const hold = st.hold, hk = hold && hold.k >= 0 ? fvEase(hold.k) : -1;   // HELD SHAPES (fingerview-core.js)
   const ghosts = [];
-  if(st.ring) ghosts.push({ p: st.ring, a: st.dot && st.dot.k < 1 ? 1 - fvEase(st.dot.k) : 1, kind: 'ring' });
+  if(st.ring) ghosts.push({ p: st.ring, a: st.dot && st.dot.k < 1 && !st.dot.slide ? 1 - fvEase(st.dot.k) : 1, kind: 'ring' });
   st.rings.forEach(r => ghosts.push({ p: r, a: ck >= 0 ? 1 - ck : hk >= 0 ? 1 - hk : 1, kind: 'rings' }));
   ghosts.forEach(gh => {
     const pl = fvPlaceIn(c, gh.p);
@@ -858,11 +1033,15 @@ function fvDraw(bars){
   }
   if(st.dot && !litGoes){
     const d = st.dot, A = at(d.from), B = at(d.to), same = FV_CORE.samePlace(d.from, d.to);
-    const k = d.k < 1 && !same ? fvEase(d.k) : 1;
-    const lifted = k < 1;
-    discs.push({ x: fvLerp(A.x, B.x, k), y: fvLerp(A.y, B.y, k), lift: litLeaves ? hk * 0.9 : lifted ? Math.sin(Math.PI * k) : 0, a: litLeaves ? 1 - hk : 1,
+    /* A slide (LEAD TECHNIQUE) glides on the board, linearly as its pitch does: no lift. */
+    const k = d.k < 1 && !same ? (d.slide ? d.k : fvEase(d.k)) : 1;
+    const lifted = k < 1 && !d.slide;
+    const x = fvLerp(A.x, B.x, k);
+    /* A bent note's disc sits pushed across the strings; leaving it, it glides from there. */
+    const y = lead ? (lifted ? fvLerp(A.y + bendY(A.x), B.y, k) : fvLerp(A.y, B.y, k) + bendY(x)) : fvLerp(A.y, B.y, k);
+    discs.push({ x, y, lift: litLeaves ? hk * 0.9 : lifted ? Math.sin(Math.PI * k) : 0, a: litLeaves ? 1 - hk : 1,
                  finger: lifted ? null : d.to.finger,
-                 open: !lifted && d.to.f === 0, s: d.to.s, from: lifted ? A : null, to: B, k, tag: 'note', f: d.to.f });
+                 open: !lifted && d.to.f === 0, s: d.to.s, from: lifted ? (lead ? { x: A.x, y: A.y + bendY(A.x) } : A) : d.slide && k < 1 ? A : null, flat: !!d.slide, to: B, k, tag: 'note', f: d.to.f });
   }
   if(chord){
     const stayOn = chord.fingers && chord.nextFingers && (st.soon || chord.k >= 0);
@@ -882,7 +1061,7 @@ function fvDraw(bars){
   }
   /* The streaks: behind each disc on its way, and for a moment after it lands (the glide that just ended, read from
      the engine a hair before this note or chord began). */
-  const streaks = discs.filter(d => d.from).map(d => ({ A: d.from, B: d.to, p: d.k, after: 0 }));
+  const streaks = discs.filter(d => d.from).map(d => d.flat ? { A: d.from, B: d.to, p: d.k, after: 0, flat: true } : { A: d.from, B: d.to, p: d.k, after: 0 });
   if(travel && curEv && st.last === st.cur){
     const dt = (bars - curEv.at) * spb;
     if(dt >= 0 && dt < FV_STREAK_FADE_SEC){
@@ -893,6 +1072,24 @@ function fvDraw(bars){
       if(curEv.hold && before.hold && before.hold.k >= 0) before.hold.moving.forEach(m => ended.push(m));
       ended.forEach(m => streaks.push({ A: at(m.from), B: at(m.to), p: 1, after: dt / FV_STREAK_FADE_SEC }));
     }
+  }
+  /* LEAD TECHNIQUE: the push of a bend (and the way back of a release) shows as the same white streak, across the
+     strings and flat on the board, fading as a glide's does once the string is up (or back); a slide's fades after it
+     lands. */
+  if(travel && lead){
+    const pl = curEv.places[0], P = at(pl), sec = opts.secPerBeat;
+    const up = { x: P.x, y: P.y + (leadS >= 3 ? -1 : 1) * FV_BEND.perStep * lead.bend * (fvNW(P.x) - 0.3) / 5 };
+    const now = { x: P.x, y: P.y + bendY(P.x) };
+    const fade = (since, A, B) => { const after = since * sec / FV_STREAK_FADE_SEC; if(after >= 0 && after < 1) streaks.push({ A, B, p: 1, after, flat: true }); };
+    if(lead.bend && lead.arrive > lead.t0){
+      if(lead.t > lead.t0 && lead.t < lead.arrive) streaks.push({ A: P, B: now, p: 1, after: 0, flat: true });
+      else if(lead.relFrom < 0 || lead.t < lead.relFrom) fade(lead.t - lead.arrive, P, up);
+    }
+    if(lead.relFrom >= 0){
+      if(lead.t > lead.relFrom && lead.t < lead.relTo) streaks.push({ A: up, B: now, p: 1, after: 0, flat: true });
+      else fade(lead.t - lead.relTo, up, P);
+    }
+    if(lead.into === 'slide' && st.dot && !st.dot.slide && curEv.tech.from) fade(lead.t - lead.t0, at(curEv.tech.from.place), P);
   }
   streaks.forEach(sk => { if(fvStreak(g, c, sk)) drawn.streaks++; });
   drawn.streak = drawn.streaks > 0;
@@ -926,6 +1123,11 @@ function fvDraw(bars){
   if(dd){
     const q = dd.open ? fvPlaceIn(c, st.dot.to) : q0(dd);
     drawn.dot = { x: q.x, y: q.y, r: q.r, k: st.dot.k, s: st.dot.to.s, f: st.dot.to.f, lifted: dd.lift > 0, open: !!dd.open };
+    /* LEAD TECHNIQUE: how far the disc is pushed across the strings now (px on the canvas, and in string spacings). */
+    if(lead){
+      const rest = fvP(c, dd.x, dd.y - bendY(dd.x), FV_NECK.discZ + FV_NECK.lift * dd.lift);
+      drawn.dot.bend = { steps: lead.steps, vib: lead.vib, spacings: bendU, px: Math.hypot(q.x - rest[0], q.y - rest[1]), slide: !!st.dot.slide };
+    }
   }
   if(chord){
     const out = { i: chord.i, name: chord.name, dots: [], open: [], muted: [], moving: [], stay: [] };
@@ -994,7 +1196,7 @@ function fvNutX(g, c, si){
    at FV_MOVING_LIT and settles to the held strength as it lands. */
 const FV_HELD_DIM = 0.42, FV_MOVING_LIT = 0.85;
 const FV_SHAKE = Object.freeze({ amp: 0.012, decaySec: 0.22 });
-function fvDrawStrings(g, c, ev, sinceSec, moving, drawn){
+function fvDrawStrings(g, c, ev, sinceSec, moving, drawn, bent){
   const s = fvS, XE = s.neck.xEnd;
   drawn.hot = [];
   for(let si = 0; si < 6; si++){
@@ -1008,12 +1210,17 @@ function fvDrawStrings(g, c, ev, sinceSec, moving, drawn){
     const hot = Math.min(1, glow * 4.2);
     const shake = moving && !s.reduce && amp > 0.001;
     const tSec = (s.pos || 0) * fvSecPerBar();
+    /* LEAD TECHNIQUE: a bent (or sliding) string runs straight from the nut to the finger's place, pushed across by
+       bent.dy, and straight on to the bridge. */
+    const bd = bent && bent.s === si ? bent : null;
+    if(bd) from = bd.x;
+    const dy0 = bd ? bd.dy : 0;
     const pts = [fvP(c, -0.28, fvSY(si, 0), 0.09)];
     const N = shake ? 28 : 8;
-    pts.push(fvP(c, from, fvSY(si, from), 0.09));
+    pts.push(fvP(c, from, fvSY(si, from) + dy0, 0.09));
     for(let k = 1; k <= N; k++){
       const u = k / N, x = from + (XE + 6 - from) * u;
-      pts.push(fvP(c, x, fvSY(si, x) + (shake ? amp * Math.sin(Math.PI * u) * Math.sin(tSec * 70 + si * 1.7 + u * 4) : 0), 0.09));
+      pts.push(fvP(c, x, fvSY(si, x) + dy0 * (1 - u) + (shake ? amp * Math.sin(Math.PI * u) * Math.sin(tSec * 70 + si * 1.7 + u * 4) : 0), 0.09));
     }
     const wid = [0.05, 0.04, 0.03, 0.02, 0.016, 0.012][si];
     const run = (style, mul, add) => {
@@ -1034,9 +1241,10 @@ function fvDrawStrings(g, c, ev, sinceSec, moving, drawn){
 function fvStreak(g, c, sk){
   const { A, B, p, after } = sk;
   const tp = after > 0 ? fvLerp(0.35, 1, fvEase(after)) : Math.max(0, p - 0.8);
-  const lift = Math.sin(Math.PI * p);
-  const h = fvP(c, fvLerp(A.x, B.x, p), fvLerp(A.y, B.y, p), FV_NECK.discZ + FV_NECK.lift * lift);
-  const tl = fvP(c, fvLerp(A.x, B.x, tp), fvLerp(A.y, B.y, tp), FV_NECK.discZ + FV_NECK.lift * Math.sin(Math.PI * tp));
+  /* A flat streak (a slide, a bend's push: LEAD TECHNIQUE) stays on the board. */
+  const lf = sk.flat ? 0 : FV_NECK.lift;
+  const h = fvP(c, fvLerp(A.x, B.x, p), fvLerp(A.y, B.y, p), FV_NECK.discZ + lf * Math.sin(Math.PI * p));
+  const tl = fvP(c, fvLerp(A.x, B.x, tp), fvLerp(A.y, B.y, tp), FV_NECK.discZ + lf * Math.sin(Math.PI * tp));
   const len = Math.hypot(h[0] - tl[0], h[1] - tl[1]);
   if(len < 3) return false;
   const ang = Math.atan2(h[1] - tl[1], h[0] - tl[0]), rb = h[2] * 0.2, al = 0.9 * (1 - after) * Math.min(1, p * 4);
@@ -1085,6 +1293,8 @@ function fvDrawLane(g, st, drawn, headX, pxPerBar){
       g.fillStyle = on ? FV_STAGE.dot : FV_STAGE.text;
       g.fillText(txt, x, y + 1);
       drawn.lane.push({ i: n.i, x, y, text: txt, on });
+      if(n.kind === 'note' && fvS.ok.T.events[n.i].tech) fvDrawLeadMarks(g, fvS.ok.T, n.i, x, y, w, on, pxPerBar, drawn);
+      g.font = fvFont(22, 800);
     });
     if(n.kind === 'chord') names.push({ i: n.i, x, name: n.name, on, alpha });
   });
@@ -1106,6 +1316,73 @@ function fvDrawLane(g, st, drawn, headX, pxPerBar){
   g.globalAlpha = 1;
   g.strokeStyle = FV_STAGE.dot; g.lineWidth = 2.5;
   g.beginPath(); g.moveTo(headX, laneTop); g.lineTo(headX, laneBot); g.stroke();
+}
+/* LEAD MARKS in the lane (LEAD TECHNIQUE; the card TAB's marks, app/cards-lead.js, in the lane's colours, gold while
+   the note sounds): a bend's arrow up with its amount ("full", "½", "1½", "2"; Spanish "1" for full: tabBendLabel()),
+   straight up for a prebend; a release's arrow down; a dashed line while a bent note is held (2 beats or more, or the
+   next note re-picks it bent); a wavy line for vibrato to the note's end; an arc with h or p from the note before it;
+   a short slanted line for a slide. Above the string's line, never over a fret number. */
+function fvDrawLeadMarks(g, T, i, x, y, w, on, pxPerBar, drawn){
+  const ev = T.events[i], tc = ev.tech, col = on ? FV_STAGE.dot : FV_STAGE.text;
+  const end = x + ev.len * pxPerBar - 10;
+  let mx = x + w / 2 + 1;
+  const kinds = [];
+  g.save();
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 2; g.lineCap = 'round'; g.lineJoin = 'round';
+  const head = (ax, ay, dx, dy) => {
+    const n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n;
+    g.beginPath(); g.moveTo(ax - 6 * ux - 4 * uy, ay - 6 * uy + 4 * ux); g.lineTo(ax, ay); g.lineTo(ax - 6 * ux + 4 * uy, ay - 6 * uy - 4 * ux); g.stroke();
+  };
+  if(tc.bend){
+    const top = y - 21;
+    g.beginPath();
+    if(tc.prebend){ g.moveTo(mx + 5, y - 3); g.lineTo(mx + 5, top); g.stroke(); head(mx + 5, top, 0, -1); }
+    else { g.moveTo(mx, y - 3); g.quadraticCurveTo(mx + 8, y - 4, mx + 8, top); g.stroke(); head(mx + 8, top, 0, -1); }
+    const lab = typeof tabBendLabel === 'function' ? tabBendLabel(tc.bend) : String(tc.bend);
+    g.font = fvFont(15, 800); g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.fillText(lab, mx + (tc.prebend ? 5 : 8), top - 4);
+    kinds.push(tc.prebend ? 'prebend' : 'bend');
+    mx += 14;
+    if(tc.release){
+      g.beginPath(); g.moveTo(mx, top); g.quadraticCurveTo(mx + 7, top, mx + 7, y - 5); g.stroke(); head(mx + 7, y - 5, 0, 1);
+      kinds.push('release');
+      mx += 12;
+    } else {
+      const nx = T.events[i + 1];
+      const repick = nx && nx.kind === 'note' && nx.tech && nx.tech.bend && nx.tech.prebend && FV_CORE.samePlace(nx.places[0], ev.places[0]);
+      if(ev.len * T.bpb >= 2 - 1e-9 || repick){
+        g.setLineDash([5, 4]); g.lineWidth = 1.6;
+        g.beginPath(); g.moveTo(mx, top + 1); g.lineTo(Math.max(mx + 8, end), top + 1); g.stroke();
+        g.setLineDash([]); g.lineWidth = 2;
+        kinds.push('hold');
+      }
+    }
+  }
+  if(tc.vibrato){
+    const a = mx + 2, b = Math.max(a + 24, end), vy = y - 12;
+    g.lineWidth = 1.8; g.beginPath(); g.moveTo(a, vy);
+    for(let px = a; px <= b; px += 1) g.lineTo(px, vy + 3 * Math.sin((px - a) / 5 * Math.PI));
+    g.stroke(); g.lineWidth = 2;
+    kinds.push('vibrato');
+  }
+  if(tc.into && tc.from){
+    const pv = T.events[i - 1], px = x - (ev.at - pv.at) * pxPerBar;
+    if(tc.into === 'slide'){
+      const upward = ev.places[0].f > pv.places[0].f, sx = x - w / 2 - 3;
+      g.beginPath(); g.moveTo(sx - 14, y + (upward ? 7 : -7)); g.lineTo(sx, y + (upward ? -7 : 7)); g.stroke();
+      kinds.push('slide');
+    } else {
+      const a = px + 10, b = x - 10, top = y - 21;
+      g.lineWidth = 1.8;
+      g.beginPath(); g.moveTo(a, y - 12); g.quadraticCurveTo((a + b) / 2, top - 6, b, y - 12); g.stroke();
+      g.font = fvFont(15, 800); g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+      g.fillText(tc.into, (a + b) / 2, top - 7);
+      kinds.push(tc.into);
+    }
+  }
+  g.restore();
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  if(drawn) drawn.marks.push({ i, x, y, on, kinds });
 }
 /* The chord's name, "Next: G", and what the fingers do at the change (only where the site knows the fingers of both
    chords). Bottom left, under nothing. */
