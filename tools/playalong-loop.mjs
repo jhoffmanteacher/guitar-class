@@ -2499,6 +2499,11 @@ async function main() {
       }
       const M = { consts, tracks, files, meterOf, meter: x.meter, meterName: METER[x.view.track], tr: tracks[x.view.track], chart: x.chart, view: x.view, viewLabel: viewName(a, x.v), open: o, scan: o.scan, isBase: x.v.base, recAlt: !!x.v.recAlt, cvAlt: !!x.v.cvAlt, tables: [],
         cvCharts: x.v.cv ? Object.fromEntries(allViews.filter(y => y.a.id === a.id && y.v.cv && (y.v.rec || null) === (x.v.rec || null)).map(y => [y.v.cv, y.chart])) : null };
+      /* The drawing. A sheet name fits its change as the page's pcSheetSame has it (app/cards-sheet.js): the same chord,
+         or the card's power chord of it (a card that opens on Power chords keeps its sheet's full names: D for D5,
+         Everlong 2026-12-17). */
+      const sheetFold = (name) => { const m = /^([A-G])(#|b)?([^/]*)(\/[A-G](#|b)?)?$/.exec(String(name || '')); if (!m) return null; const r = m[3]; const q = r === '5' ? '5' : /^(dim|°|ø)|b5/.test(r) ? 'dim' : /^(aug|\+)/.test(r) ? 'aug' : /^(m(?!aj)|min)/.test(r) ? 'm' : ''; return { pc: ({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? 11 : 0)) % 12, q }; };
+      const sheetSame = (a, b) => { if (a === b) return true; const x = sheetFold(a), y = sheetFold(b); return !!(x && y && x.pc === y.pc && (x.q === y.q || x.q === '5' || y.q === '5')); };   // pcSheetFold / pcSheetSame, copied
       /* The drawing. */
       let drawIssues = [];
       if (x.chart.problems.length) drawIssues.push('its chart does not add up (see the data above)');
@@ -2506,7 +2511,7 @@ async function main() {
         const names = x.chart.changes.map(c => c.name);
         if (!o.scan.ok) drawIssues.push(`the page says the sheet and the chart do not match (${o.scan.msg || 'no dot is drawn'})`);
         if (o.scan.toks.length !== names.length) drawIssues.push(`the PDF has ${o.scan.toks.length} chord names, the chart changes chord ${names.length} times`);
-        else { const k = names.findIndex((n, i) => n !== o.scan.toks[i]); if (k >= 0) drawIssues.push(`chord name ${k + 1} of the PDF is ${o.scan.toks[k]}, the chart's change ${k + 1} is ${names[k]}`); }
+        else { const k = names.findIndex((n, i) => !sheetSame(n, o.scan.toks[i])); if (k >= 0) drawIssues.push(`chord name ${k + 1} of the PDF is ${o.scan.toks[k]}, the chart's change ${k + 1} is ${names[k]}`); }
         const wantStrip = x.meter.sub === 3 ? Array.from({ length: x.meter.beats * 3 }, (_, i) => String(i + 1)).join(' ')   // 6/8 counts the bar 1-6 (COUNT IN SIX)
           : Array.from({ length: x.meter.beats * 2 }, (_, i) => i % 2 ? '+' : String(i / 2 + 1)).join(' ');
         if (o.scan.strip.join(' ') !== wantStrip) drawIssues.push(`"This bar" reads "${o.scan.strip.join(' ')}", a bar of ${METER[x.view.track]} is "${wantStrip}"`);
