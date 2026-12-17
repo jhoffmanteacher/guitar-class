@@ -1,0 +1,46 @@
+{
+ "about": "4/4 at 96, one chord a bar: every bar, chord and section right, no question for Jonathan",
+ "bpm": 96,
+ "bpb": 4,
+ "sections": [
+  {
+   "name": "Verse 1",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E",
+    "Am",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Verse 2",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E",
+    "Am",
+    "G",
+    "F",
+    "E"
+   ]
+  }
+ ]
+}

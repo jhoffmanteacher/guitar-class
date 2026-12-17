@@ -1,0 +1,48 @@
+{
+ "about": "4/4 at 78 drifting +-4%, chords changing mid-bar: the beat map follows, every change on its beat",
+ "bpm": 78,
+ "bpb": 4,
+ "drift": 0.04,
+ "driftBars": 12,
+ "sections": [
+  {
+   "name": "Verse 1",
+   "bars": [
+    "Am:2 G:2",
+    "F",
+    "Em:3 G:1",
+    "Am",
+    "Am:2 G:2",
+    "F",
+    "Em:3 G:1",
+    "Am"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "F:2 G:2",
+    "Am"
+   ]
+  },
+  {
+   "name": "Verse 2",
+   "bars": [
+    "Am:2 G:2",
+    "F",
+    "Em:3 G:1",
+    "Am",
+    "Am:2 G:2",
+    "F",
+    "Em:3 G:1",
+    "Am"
+   ]
+  }
+ ]
+}

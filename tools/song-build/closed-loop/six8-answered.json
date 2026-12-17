@@ -1,0 +1,46 @@
+{
+ "about": "6/8 with his answer --meter 6/8 --felt-bpm 60: every bar, chord and section right",
+ "bpm": 180,
+ "bpb": 6,
+ "countIn": 6,
+ "feel": "six8",
+ "prepare": [
+  "--meter",
+  "6/8",
+  "--felt-bpm",
+  "60"
+ ],
+ "sections": [
+  {
+   "name": "Verse 1",
+   "bars": [
+    "Em",
+    "C",
+    "G",
+    "D",
+    "Em",
+    "C",
+    "D",
+    "Em"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "D",
+    "G",
+    "Em",
+    "C",
+    "D",
+    "G",
+    "Em"
+   ]
+  }
+ ],
+ "expect": {
+  "jonathan": [
+   "meter"
+  ]
+ }
+}

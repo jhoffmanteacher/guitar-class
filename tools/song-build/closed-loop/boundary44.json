@@ -1,0 +1,46 @@
+{
+ "about": "a Chorus that starts on the C Verse 1 ended on: no false \"chart lacks bars\" question (M3)",
+ "bpm": 100,
+ "bpb": 4,
+ "sections": [
+  {
+   "name": "Verse 1",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E",
+    "Am",
+    "G",
+    "F",
+    "C"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "C",
+    "G",
+    "G",
+    "Am",
+    "Am",
+    "F",
+    "F"
+   ]
+  },
+  {
+   "name": "Verse 2",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E",
+    "Am",
+    "G",
+    "F",
+    "C"
+   ]
+  }
+ ]
+}

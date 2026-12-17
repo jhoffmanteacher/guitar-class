@@ -35,7 +35,8 @@ node tools/song-build.mjs prepare /tmp/song-build/<slug>/src/record.mp3 /tmp/son
 ```
 
 Exit 0 done; 1 a step failed (it names it; a 6/8 sheet check that fails with `--felt-bpm` says the big beat may be
-the wrong one: ask Jonathan which reading the room counts, never pick); 2 usage or refused; **3 the chart is a picture** (a pdf with no text
+the wrong one: ask Jonathan which reading the room counts, never pick; a sheet check that fails while a meter flag is
+open says the count may be the cause: ask him the meter question first, never edit his chart for it); 2 usage or refused; **3 the chart is a picture** (a pdf with no text
 layer, or a photo): the first pass types `chart.txt`, then prepare runs again **into the same `--out` folder** with
 that file in place of the chart (and `--shapes /tmp/song-build/<slug>/shapes.json` once a tab was read). The folder
 keeps `PICTURE.json`. **No read-back question** (Jonathan, 2026-12-17: "No, just go"): a chart or tab read from a
@@ -43,7 +44,8 @@ picture goes live like any other song; prepare writes the chords and shapes read
 `prep.json` `"pictureRead"`), and the report to him (5) carries that line for his spot-check. A chord his tab has no
 shape for is still his question (`no-shape`). The first run in a container sets up the Python venv and fetches the
 Whisper model (about 2 minutes); the words are cached in the folder, so a re-run is quick and byte-identical. The id
-is picked by the tool (max-ever-used + 1); never edit the RETIRED IDS note. `--meter 3/4|4/4|6/4|6/8` (by name)
+is picked by the tool (max-ever-used + 1, never below the RETIRED IDS note's); the card writer moves the note on,
+so never edit it by hand. `--meter 3/4|4/4|6/4|6/8` (by name)
 only carries Jonathan's answer to a `meter` flag, and only the thread runs it (apply says when; the meter flag is
 raised again proposing it, and his answer settles it). `6/4` is six quarter beats. **6/8 is built** (fix round 5,
 2026-12-17; README step 5): a record counted 6 a bar, or where 6 fits, asks him "6/4 or 6/8?", and every question
@@ -141,6 +143,10 @@ force-push.
      has no singing to check the place against). After a re-prepare the analyzer checks every sung section against
      its singing and asks again if one is more than 1.5 bars off;
    - a loudness or audit stop: `"after": { "loudness-spread": { "answer": "yes", … } }` (or `"audit-cannot-tell"`);
+     his yes is for the build he was asked about: never carry an `"after"` answer into the decisions.json of a folder
+     prepared again (a new meter, a new chart: another map and another file); apply meets the stop again and asks;
+   - `beat-level` (the first pass's): another counted beat than the proposal is a prepare input; apply says to run
+     prepare again with `--beat-bpm N` (the thread does);
    - `meter`: his pick by name (`"3/4"`, `"4/4"`, `"6/4"`, `"6/8"`; a 6/8 at another big beat
      `{ "meter": "6/8", "feltBpm": N }`). Other than the proposal: apply says to run
      prepare again into the same folder with `--meter <his pick>` (and `--felt-bpm N`; the thread does, never the first pass); the meter
@@ -168,3 +174,7 @@ chord names changing with the record, the count-in feeling like the song. "solo 
 The genre proposal is a placeholder ("rock": the code cannot tell, and 1es allows no "other"), so the first pass
 always checks it. The Versions tag (Full / Power chords) follows `chord-level`. A wrong tag is fixed by its flag
 answer, never by hand.
+
+**Changing the builder itself** (`song-analyze.py`, `song-build.mjs`, `tools/song-build/`, `song-chart.mjs`): run
+`python3 tools/song-closed-loop.py` (made-up records with known answers, about 3 minutes) and the real-song
+regressions before landing; README "The closed loop".

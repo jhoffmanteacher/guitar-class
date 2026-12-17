@@ -1,0 +1,45 @@
+{
+ "about": "a record 25 cents sharp: the shift proposed is its own +25, and the level step takes it (M1)",
+ "bpm": 96,
+ "bpb": 4,
+ "cents": 25,
+ "sections": [
+  {
+   "name": "Verse 1",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E",
+    "Am",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "F",
+    "E"
+   ]
+  }
+ ],
+ "expect": {
+  "include": [
+   "tuning-shift"
+  ],
+  "proposed": {
+   "tuning-shift": {
+    "cents": 25
+   }
+  },
+  "level": "proposal"
+ }
+}

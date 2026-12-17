@@ -262,7 +262,10 @@ export async function runV2(c) {
     const i = s.indexOf('window.CLASS_ACTIVITIES = ['); const j = s.indexOf('\n];', i);
     let t = i < 0 || j < 0 ? s : s.slice(0, j) + '\n' + cardJs + s.slice(j);
     const k = t.lastIndexOf('the next new activity is `');
-    if (k >= 0 && !S.id) { const x = /the next new activity is `ca-(\d+)`\./.exec(t.slice(k)); if (x) t = t.slice(0, k) + `\`${id}\` is the "${S.song}" play-along card (${date});\n   the next new activity is \`ca-${Number(id.slice(3)) + 1}\`.` + t.slice(k + x[0].length); }
+    /* m6 (review-xhigh): song-build always names the id, so the note moves on whenever the card's id is at or past
+       the one it names (tools/activity-build/pins.mjs's rule); a shipped card rebuilt in a copy (a lower id) leaves it */
+    const x = k >= 0 ? /the next new activity is `ca-(\d+)`\./.exec(t.slice(k)) : null;
+    if (x && (!S.id || Number(id.slice(3)) >= Number(x[1]))) { t = t.slice(0, k) + `\`${id}\` is the "${S.song}" play-along card (${date});\n   the next new activity is \`ca-${Number(id.slice(3)) + 1}\`.` + t.slice(k + x[0].length); }
     return t;
   }, 'the card and the next id');
   edit('tools/checks.mjs', (s) => {
@@ -326,7 +329,7 @@ export async function runV2(c) {
   console.log(`  full chords: ${versions === 'power' ? '-' : names.map(n => `${n} ${m.CUSTOM[n] ? 'custom ' + m.CUSTOM[n].frets.map(([s, f]) => s + f).join(' ') + (m.CUSTOM[n].fingers ? ' fingers ' + m.CUSTOM[n].fingers.map(([s, f]) => s + f).join(' ') : '') : fullPos[n]}`).join(', ')}`);
   console.log(`  power chords: ${!withPower && versions !== 'power' ? '-' : Object.entries(powPos).map(([n, w]) => `${POWER[n].note} ${w}`).join(', ')}`);
   if (DRY) {
-    console.log(`\n── the one file: ${FROM ? `levelled from ${FROM} (tools/song-build/level.mjs: one gain to the cure, -1 dBFS, 192k CBR${S.cents ? `, shifted ${S.cents} cents` : ''})` : (listed[audioId] ? 'already on the SONG_FILES list' : 'needs --from <upload.mp3>')} -> ${join(songFilesDir(), fileName)}, SONG_FILES "${audioId}"`);
+    console.log(`\n── the one file: ${FROM ? `levelled from ${FROM} (tools/song-build/level.mjs: one gain to the cure, -1 dBFS, 192k CBR${S.cents ? `, shifted ${S.cents} cents` : ''}${(S.hz || 440) !== 440 ? `, left as recorded at ${S.hz} Hz` : ''})` : (listed[audioId] ? 'already on the SONG_FILES list' : 'needs --from <upload.mp3>')} -> ${join(songFilesDir(), fileName)}, SONG_FILES "${audioId}"`);
     console.log('\n── app/snippets.js, last in SNIPPET_TRACKS ──\n' + trackJs);
     console.log('\n── class-activities.js, last in the array ──\n' + cardJs);
     console.log('\n── the pins ──\n' + edits.filter(e => !/^(app\/snippets|class-activities|CHANGELOG)/.test(e.file)).map(e => `  ${e.file}: ${e.what}`).join('\n')
@@ -348,7 +351,7 @@ export async function runV2(c) {
     try {
       const stage = join(stageDir, 'stage.mp3');
       console.log(`  levelling ${FROM} (a minute or two)…`);
-      const res = runLevelPy(ROOT, { src: FROM, out: stage, cents: S.cents || 0, acceptSpread: !!c.acceptSpread });   // --accept-spread: Jonathan's yes (song-build decisions.json "after")
+      const res = runLevelPy(ROOT, { src: FROM, out: stage, cents: S.cents || 0, hz: S.hz || 440, acceptSpread: !!c.acceptSpread });   // --accept-spread: Jonathan's yes (song-build decisions.json "after"); hz: a record left as recorded is checked against its own tuning
       if (!res) die('the audio step did not finish (its output is above); nothing written');
       if (!res.ok) die(`the one file fails, nothing written: ${res.why}`);
       renameSync(stage, disk);
@@ -393,8 +396,13 @@ export async function runV2(c) {
   const fvLine = (fv.stdout || '').split('\n').find(l => l.startsWith('FV_PINS '));
   if (fvLine) {
     const now = JSON.parse(fvLine.slice(8)), f = join(ROOT, 'tools/checks/fingerview.mjs'), t = readFileSync(f, 'utf8');
-    let u = t, moved = [];
-    for (const [k, v] of Object.entries(now)) if (/^(single|hold)\./.test(k)) u = u.replace(new RegExp(`'${k.replace('.', '\\.')}': (\\d+)`), (x, o) => { if (Number(o) !== v) moved.push(`${k} ${o} -> ${v}`); return `'${k}': ${v}`; });
+    let u = t, moved = [], fell = [];
+    /* m8 (review-xhigh): a new card only ADDS rows and notes, so a count that went down is a regression elsewhere:
+       left pinned for checks.mjs to fail on, never re-pinned to hide it. lead.realNone (solos S3, 2026-12-17): every
+       card with no lead technique, so a new song card adds one (found by the closed loop's full apply: without it
+       every new song stopped at checks 1ge). */
+    for (const [k, v] of Object.entries(now)) if (/^(single|hold)\.|^lead\.realNone$/.test(k)) u = u.replace(new RegExp(`'${k.replace('.', '\\.')}': (\\d+)`), (x, o) => { if (v < Number(o)) { fell.push(`${k} ${o} -> ${v}`); return x; } if (Number(o) !== v) moved.push(`${k} ${o} -> ${v}`); return `'${k}': ${v}`; });
+    if (fell.length) console.log(`  ! FV_PROOF_PIN not moved where a count went DOWN (${fell.join(', ')}): a new card only adds; find what fell before landing`);
     if (moved.length) { writeFileSync(f, u); console.log(`  wrote tools/checks/fingerview.mjs: FV_PROOF_PIN ${moved.join(', ')} (${id}; node tools/fingerview-proof.mjs --json)`); }
   } else console.log('  ! node tools/fingerview-proof.mjs --json printed no FV_PINS line: run it and read its counts');
   /* 1bv's CHORD_GRID_HELD_LABELS (fix round 2, 2026-12-17): rows that open on a held "(Chord)", every chord-grid card,

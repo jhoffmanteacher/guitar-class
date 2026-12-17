@@ -1,0 +1,71 @@
+{
+ "about": "3/4, chords held two bars, no answer yet: counted 6, so the meter question names 3/4 and prepare stops pointing at it, never at his chart (M4)",
+ "bpm": 132,
+ "bpb": 3,
+ "feel": "waltz",
+ "barsPerLine": 4,
+ "sections": [
+  {
+   "name": "Verse 1",
+   "bars": [
+    "G",
+    "G",
+    "C",
+    "C",
+    "D",
+    "D",
+    "G",
+    "G",
+    "G",
+    "G",
+    "C",
+    "C",
+    "D",
+    "D",
+    "G",
+    "G"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "C",
+    "G",
+    "G",
+    "D",
+    "D",
+    "G",
+    "G",
+    "C",
+    "C",
+    "G",
+    "G",
+    "D",
+    "D",
+    "G",
+    "G"
+   ]
+  }
+ ],
+ "expect": {
+  "exit": 1,
+  "jonathan": [
+   "meter"
+  ],
+  "question": {
+   "meter": [
+    "3/4",
+    "6/4",
+    "6/8"
+   ]
+  },
+  "message": [
+   "ask Jonathan that question first"
+  ],
+  "beatsPerBar": 6,
+  "barLines": false,
+  "chords": false,
+  "sections": false
+ }
+}

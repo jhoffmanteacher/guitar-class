@@ -126,7 +126,10 @@ his chart). Code does the build (`node tools/song-build.mjs prepare|apply|list|u
 live once nothing is open. 6/8 songs build; photo charts go live without a read-back. Part 6 timed run (Ain't No
 Sunshine, scratch copy): about 16 min, about 10 without trips, 1282 of 1371 fields equal to ca-89 (differences:
 captions, Full-only chord level, anchor 1 ms). Out of scope: solos and lead parts (`WORK-ORDER-solos.md`, own thread);
-`upload` not yet exercised end to end. An xhigh review of the whole builder is next (Jonathan, 2026-12-17).
+`upload` not yet exercised end to end. xhigh review done 2026-12-17 (`playalong-builder/reports/review-xhigh.md`):
+its 5 MAJORs fixed (the shift's sign, a distorted record left as recorded, a section starting on the last one's chord,
+a 3/4 counted 6, "N.C." stops) with the closed loop `python3 tools/song-closed-loop.py` (13 made-up records with known
+answers, about 3 minutes; run it after any builder change: README "The closed loop").
 
 **Open 2026-12-12: Finger View** (hidden prototype; work order `fingering-view/WORK-ORDER-fingering-view.md` in the
 Claude project files, not in this repo). Part 1 shipped: `fingerview-site-adapter.js` (on every page, does nothing

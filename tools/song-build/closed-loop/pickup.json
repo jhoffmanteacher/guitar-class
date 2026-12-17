@@ -1,0 +1,37 @@
+{
+ "about": "one word sung on the beat before bar 1: a one-beat pickup",
+ "bpm": 100,
+ "bpb": 4,
+ "pickupWords": 1,
+ "sections": [
+  {
+   "name": "Verse 1",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E",
+    "Am",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "F",
+    "E"
+   ]
+  }
+ ],
+ "expect": {
+  "pickupBeats": 1
+ }
+}

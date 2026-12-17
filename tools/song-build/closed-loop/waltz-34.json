@@ -1,0 +1,60 @@
+{
+ "about": "the same waltz with his answer --meter 3/4: every bar right, and the Chorus that starts on Verse 1's last G asks nothing (M3)",
+ "bpm": 132,
+ "bpb": 3,
+ "feel": "waltz",
+ "barsPerLine": 4,
+ "prepare": [
+  "--meter",
+  "3/4"
+ ],
+ "sections": [
+  {
+   "name": "Verse 1",
+   "bars": [
+    "G",
+    "G",
+    "C",
+    "C",
+    "D",
+    "D",
+    "G",
+    "G",
+    "G",
+    "G",
+    "C",
+    "C",
+    "D",
+    "D",
+    "G",
+    "G"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "G",
+    "G",
+    "C",
+    "C",
+    "D",
+    "D",
+    "G",
+    "G",
+    "C",
+    "C",
+    "G",
+    "G",
+    "D",
+    "D",
+    "G",
+    "G"
+   ]
+  }
+ ],
+ "expect": {
+  "jonathan": [
+   "meter"
+  ]
+ }
+}

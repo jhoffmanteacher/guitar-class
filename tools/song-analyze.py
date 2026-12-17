@@ -97,6 +97,7 @@ METRIC_CAP = 1.0
 KICK_STRONG, SNARE_MIN = 1.3, 1.05
 METER_TIE = 0.10
 STEADY_MS = 15.0
+NC = 'N.C.'   # a stop on a chord line (tools/song-chart.mjs NC): no chord, the band silent
 DISTORT_LO, DISTORT_HI = 300.0, 3000.0
 DISTORTED_BELOW = 3.0
 DISTORT_PCT = 25       # the most saturated quarter of the record's loud 200 ms windows
@@ -442,6 +443,21 @@ def main():
                  'song-analyze: librosa is not installed. In a cloud thread it sets itself up; elsewhere pass --setup '
                  'to make ' + SC.VENV,
                  'song-analyze: making or completing ' + SC.VENV + ' (about a minute, once)')
+    # m7 (review-xhigh): one analysis at a time on a machine. Two runs at once corrupted librosa's numba cache in the
+    # venv, and every later run then died in librosa.pyin with a segfault and no message (exit 139, 2026-12-17;
+    # cured by deleting the venv's *.nbi / *.nbc). A second run waits for the first.
+    try:
+        import fcntl
+    except ImportError:   # Windows: no lock (run one at a time)
+        fcntl = None
+    if fcntl:
+        _lock = open(os.path.join(SC.VENV, '.song-analyze.lock'), 'w')
+        try:
+            fcntl.flock(_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            print('song-analyze: another song-analyze.py run is going; waiting for it (two at once break librosa\'s '
+                  'cache)', file=sys.stderr, flush=True)
+            fcntl.flock(_lock, fcntl.LOCK_EX)
     import numpy as np
     import librosa
     import scipy.signal as ss
@@ -511,9 +527,11 @@ def main():
         sys.exit('song-analyze: the chart has no chords (! lines)')
     for t in toks:
         pc = parse_chord(t['chord'])
-        if pc is None:
+        if pc is None and t['chord'] != NC:
             sys.exit('song-analyze: cannot read the chord %r in the chart' % t['chord'])
-    names = sorted({t['chord'] for t in toks}, key=lambda c: [tk['chord'] for tk in toks].index(c))
+    # names: the chart's CHORDS. A stop ("N.C.", M5) is no chord: the search lays it on the quiet beats (its emission
+    # is the "no chord" score), and the bars give it as no chord (None), which the spec writes as a rest.
+    names = sorted({t['chord'] for t in toks if t['chord'] != NC}, key=lambda c: [tk['chord'] for tk in toks].index(c))
     info = {c: parse_chord(c) for c in names}
     tmpl = {}
     for c in names:
@@ -527,6 +545,7 @@ def main():
         else:
             groups.append({'chord': t['chord'], 'toks': [i]})
     M = len(groups)
+    grp_of = [j for j, g in enumerate(groups) for _i in g['toks']]   # each chart chord's group
     # 4. per-beat features: frame data once, read per beat grid
     BF = bass_frames(np, librosa, y)
     CF = chroma_frames(np, librosa, y)
@@ -548,8 +567,8 @@ def main():
         allb = np.stack([bass_s[c] for c in names], 1)
         allc = np.stack([chr_s[c] for c in names], 1)
         rel = {c: W_BASS * (bass_s[c] - allb.max(1)) + W_CHROMA * (chr_s[c] - allc.max(1)) for c in names}
-        em = np.stack([rel[g['chord']] - PREPOST * q for g in groups], 1)
         pre = -PREPOST * (1.0 - q)
+        em = np.stack([pre if g['chord'] == NC else rel[g['chord']] - PREPOST * q for g in groups], 1)
         wpen = np.zeros((B, M))
         for j, g in enumerate(groups):
             wt, we = toks[g['toks'][0]]['wordT'], toks[g['toks'][0]]['wordEnd']
@@ -758,6 +777,7 @@ def main():
         cl = []
         for i in idx:
             c = groups[chord_at[i]]['chord'] if chord_at[i] >= 0 else None
+            c = None if c == NC else c   # a stop: no chord in the bar
             if cl and cl[-1][0] == c:
                 cl[-1][1] += 1
             else:
@@ -849,17 +869,39 @@ def main():
         out_ = []
         for b_ in sorted(set(blk)):
             lns = [ln for ln in lines if rows[ln['row']]['block'] == b_ and ln['t'] is not None]
-            gi = [j_ for j_ in range(M) if blk[groups[j_]['toks'][0]] == b_]
-            if not lns or not gi:
+            if not lns:
                 continue
             ln0 = lns[0]
+            s0, j0, ti0 = block_start(b_, gs, gd)
+            gi = [j_ for j_ in range(M) if blk[groups[j_]['toks'][0]] == b_]
             exp = sum(typical(j_, gd) for j_ in gi if toks[groups[j_]['toks'][0]]['row'] < ln0['row'])
+            if j0 not in gi:   # the block starts inside the group the block before ended on: its own chords of it
+                tt = groups[j0]['toks']
+                exp += typical(j0, gd) * sum(1 for i_ in tt if blk[i_] == b_ and toks[i_]['row'] < ln0['row']) / len(tt)
             sb_ = int(np.argmin(np.abs(beats - ln0['t'])))
-            out_.append({'section': rows[ln0['row']]['section'], 'block': b_, 'fromBeat': int(gs[gi[0]]),
-                         'sectionBar': (gs[gi[0]] - anchor_i) // bpb + 1, 'sungBar': (sb_ - anchor_i) // bpb + 1,
+            out_.append({'section': rows[ln0['row']]['section'], 'block': b_, 'fromBeat': int(s0), 'chordIndex': ti0,
+                         'sectionBar': (s0 - anchor_i) // bpb + 1, 'sungBar': (sb_ - anchor_i) // bpb + 1,
                          'sungT': ln0['t'], 'row': ln0['row'], 'expectedBars': round(exp / float(bpb), 2),
-                         'offBars': round((sb_ - gs[gi[0]] - exp) / float(bpb), 2)})
+                         'offBars': round((sb_ - s0 - exp) / float(bpb), 2)})
         return out_
+
+    def block_start(b_, gs, gd):
+        """(beat, group, chart chord) where an @Section block starts. Equal chords merge into one group across a
+        section line (a Chorus that starts on the C the Verse ended on), so a block can start INSIDE a group: there,
+        at its chords' share of the group, as chordTimes shares a group's bars out (whole bars when each chord
+        takes a bar or more). Measured on made-up records (closed loop, 2026-12-17): reading such a block from its
+        first WHOLE group put a correct Chorus 2 bars behind its singing."""
+        ti = next(i_ for i_ in range(len(toks)) if blk[i_] == b_)
+        j = grp_of[ti]
+        tt = groups[j]['toks']
+        r_ = tt.index(ti)
+        if r_ == 0:
+            return int(gs[j]), j, ti
+        nb = gd[j] / float(len(tt))
+        ib = int(gs[j]) + int(round(nb * r_))
+        if nb >= bpb:
+            ib = anchor_i + int(round((ib - anchor_i) / float(bpb))) * bpb
+        return ib, j, ti
 
     def typical(j_, gd):
         oth_ = [gd[k_] for k_ in range(M) if k_ != j_ and rep[k_] == rep[j_]]
@@ -1158,15 +1200,16 @@ def main():
             o = offs[0]
             more = ('; also ' + '; '.join('@%s (bar %d, sung from bar %d, %+g bars)' % (q['section'], q['sectionBar'], q['sungBar'], q['offBars'])
                                           for q in offs[1:])) if len(offs) > 1 else ''
-            why = ('@%s starts at bar %d, but its first sung line found ("%s") starts at %.1f s (bar %d), and the chart\'s '
-                   'lines before it usually take %g bar%s: the section stands %g bars %s its singing%s.'
-                   % (o['section'], o['sectionBar'], (rows[o['row']]['lyric'] or '').strip()[:60], o['sungT'], o['sungBar'],
+            why = ('@%s starts at bar %d, but its first sung line found (chart line %d) starts at %.1f s (bar %d), and the '
+                   'chart\'s lines before it usually take %g bar%s: the section stands %g bars %s its singing%s.'
+                   % (o['section'], o['sectionBar'], o['row'] + 1, o['sungT'], o['sungBar'],
                       o['expectedBars'], '' if o['expectedBars'] == 1 else 's', round(abs(o['offBars']), 1),
                       'ahead of' if o['offBars'] > 0 else 'behind', more))
-            gi0 = next(j for j in range(M) if blk[groups[j]['toks'][0]] == o['block'])
+            ti0 = o['chordIndex']
             if o['offBars'] > 0:
                 nbx = int(round(o['offBars']))
-                p = place_of(o['fromBeat'], o['fromBeat'] + nbx * bpb, before_of(gi0))
+                p = place_of(o['fromBeat'], o['fromBeat'] + nbx * bpb,
+                             {'chordIndex': ti0, 'sectionStart': True, 'section': toks[ti0]['section']})
                 lack_flag(why + ' The chart lacks bars before the singing.', [p], None, 0.4)
             else:
                 lack_n[0] += 1
@@ -1188,11 +1231,15 @@ def main():
     if abs(cents) > SHIFT_CENTS:
         if distorted:
             flag('tuning-distorted', 'The record is %+.1f cents from A = 440 and heavily distorted (crest %.2f under %.1f): '
-                 'leave it as recorded (never rubberband a distorted record), or shift it?' % (cents, crest, DISTORTED_BELOW),
+                 'leave it as recorded (never rubberband a distorted record), or shift it (answer { "cents": %.1f }, the '
+                 'record\'s own offset, as tuning-shift)?' % (cents, crest, DISTORTED_BELOW, cents),
                  'leave', {'cents': round(cents, 1), 'crest': round(crest, 2), 'threshold': DISTORTED_BELOW}, 0.7, 'jonathan')
         else:
-            flag('tuning-shift', 'The record is %+.1f cents from A = 440: shift it to 440 before levelling?' % cents,
-                 {'cents': round(-cents, 1)}, {'cents': round(cents, 1), 'crest': round(crest, 2)}, 0.9)
+            # "cents" is the record's OWN offset, the spec's and level.mjs's meaning (it shifts by -cents): +26 = bring
+            # it down 26. The proposal was -cents until the closed loop's +26-cent record failed apply (2026-12-17).
+            flag('tuning-shift', 'The record is %+.1f cents from A = 440: shift it %s %.1f cents to 440 before levelling?'
+                 % (cents, 'down' if cents > 0 else 'up', abs(cents)),
+                 {'cents': round(cents, 1)}, {'cents': round(cents, 1), 'crest': round(crest, 2)}, 0.9)
 
     result = {
         'tool': 'song-analyze', 'version': 1,

@@ -1,0 +1,68 @@
+{
+ "about": "the record speeds up 10% at bar 17: a beat map (the first pass adds the tempo-change question); the bar it steps on reads up to 70 ms off",
+ "bpm": 96,
+ "bpb": 4,
+ "tempoStep": [
+  17,
+  1.1
+ ],
+ "sections": [
+  {
+   "name": "Verse 1",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E",
+    "Am",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Verse 2",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E",
+    "Am",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Chorus 2",
+   "bars": [
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "F",
+    "E"
+   ]
+  }
+ ],
+ "expect": {
+  "beatMap": "map",
+  "steady": false,
+  "barMs": 70
+ }
+}

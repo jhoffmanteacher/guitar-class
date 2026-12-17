@@ -1,0 +1,57 @@
+{
+ "about": "four bars of band before the chart's first chord: a \"chart lacks bars\" question",
+ "bpm": 100,
+ "bpb": 4,
+ "introBars": [
+  "Em",
+  "Em",
+  "D",
+  "D"
+ ],
+ "sections": [
+  {
+   "name": "Verse 1",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E",
+    "Am",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Verse 2",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E",
+    "Am",
+    "G",
+    "F",
+    "E"
+   ]
+  }
+ ],
+ "expect": {
+  "jonathan": [
+   "chart-lacks-bars"
+  ]
+ }
+}

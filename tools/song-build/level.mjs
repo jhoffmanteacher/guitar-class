@@ -7,7 +7,7 @@ import { join } from 'node:path';
    tools/loudness.py's own (imported, with its encode swapped for the 192k one) and the tuning is
    tools/playalong-measure.py's TUNING. Prints one JSON line on stdout; progress on stderr. */
 export const LEVEL_PY = String.raw`
-import json, os, sys, importlib.util
+import json, math, os, sys, importlib.util
 from pathlib import Path
 TOOLS, A = sys.argv[1], json.loads(sys.argv[2])
 sys.path.insert(0, TOOLS)
@@ -18,6 +18,11 @@ def done(**kw):
     sys.exit(0 if kw.get('ok') else 1)
 
 shift = float(A.get('cents') or 0)
+# the file name's tuning, in cents from A = 440: 0, or a record left AS RECORDED (a heavily distorted one is never
+# rubberbanded: song-build's tuning-distorted "leave", Maggot Brain's 433). The 10-cent checks are against it, so a
+# record kept at its own pitch is levelled and proven unchanged instead of refused (closed loop, 2026-12-17).
+hz = float(A.get('hz') or 440)
+home = 1200 * math.log2(hz / 440.0)
 PITCH = 'rubberband=pitch=%.6f:formant=preserved' % (2 ** (-shift / 1200))   # the card mode's shift
 RATES = (32000, 44100, 48000)   # MPEG-1 Layer III, where 192k exists
 
@@ -65,8 +70,10 @@ try:
     c_src, n_src = PM.tuning_cents(PM.BA.decode(str(src)))
     if c_src is None:
         done(ok=False, why='the tuning could not be read (playalong-measure.py TUNING)')
-    if abs(c_src - shift) > 10:
-        done(ok=False, centsSrc=c_src, why='the record is %+.1f cents from A = 440%s: more than 10 cents off is not published. Put "cents": %.1f in the spec (the shift, as the card mode does)' % (c_src, ' (%+.1f after the spec\'s %+g shift)' % (c_src - shift, shift) if shift else '', c_src))
+    if shift and abs(home) > 0.5:
+        done(ok=False, why='a shifted copy is tuned to A = 440, so its name says 440 Hz, not %g' % hz)
+    if abs(c_src - shift - home) > 10:
+        done(ok=False, centsSrc=c_src, why='the record is %+.1f cents from A = %g%s: more than 10 cents off is not published. Put "cents": %.1f in the spec (the shift, as the card mode does)%s' % (c_src, hz, ' (%+.1f after the spec\'s %+g shift)' % (c_src - shift, shift) if shift else '', c_src, '' if home else ', or "hz" for a heavily distorted record left as recorded'))
     params = {'sr': sr, 'channels': ch}
     lv, slag = src, None          # what is levelled: the upload, or (with a shift) the shifted copy
     if shift:
@@ -120,8 +127,8 @@ try:
         why.append('not 192k constant bitrate (frames: %s, ffprobe stream bit_rate %s)' % ('CBR %sk' % mp['kbps'] if mp['cbr'] else 'VBR avg %.0fk' % mp['avg_kbps'], st_o.get('bit_rate')))
     if mp['sr'] != sr or sr_o != sr or mp['channels'] != ch or ch_o != ch:
         why.append('rate or channels changed: %d Hz %d ch -> %d Hz %d ch' % (sr, ch, sr_o, ch_o))
-    if c_out is None or abs(c_out) > 10:
-        why.append('the copy reads %s cents from A = 440 (more than 10)' % ('no' if c_out is None else '%+.1f' % c_out))
+    if c_out is None or abs(c_out - home) > 10:
+        why.append('the copy reads %s cents from A = %g (more than 10)' % ('no' if c_out is None else '%+.1f' % (c_out - home), hz))
     done(ok=not why, why='; '.join(why), target=target, beforeI=before['I'], afterI=after['I'], sp=after['sp'], tp=after['tp'],
          ceiling=ceil, gainDb=used, firstGain=first, lagMs=lag, lenDiff=after['len'] - before['len'], durSrc=dur_src,
          durOut=dur_out, centsSrc=c_src, centsOut=c_out, shift=shift, shiftLagMs=slag, sr=sr_o, channels=ch_o,

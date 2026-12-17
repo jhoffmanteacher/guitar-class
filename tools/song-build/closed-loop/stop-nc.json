@@ -1,0 +1,33 @@
+{
+ "about": "a chart with stops (\"N.C.\"): two silent bars and a half-bar stop are rests on the card, every other chord on its beat (M5)",
+ "bpm": 100,
+ "bpb": 4,
+ "sections": [
+  {
+   "name": "Verse 1",
+   "bars": [
+    "Am",
+    "G",
+    "N.C.",
+    "N.C.",
+    "Am",
+    "G",
+    "F:2 N.C.:2",
+    "E"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "F",
+    "E"
+   ]
+  }
+ ]
+}

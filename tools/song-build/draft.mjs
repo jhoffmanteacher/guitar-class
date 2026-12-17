@@ -17,6 +17,9 @@ export function foldName(n) {
   const m = /^([A-G][#b]?)(m(?!aj))?(.*)$/.exec(n);
   if (!m) return { name: n, kind: 'no-shape' };
   const rest = m[3].replace(/^\//, '/');
+  /* m1 (review-xhigh): a diminished or augmented chord is not its major chord (Bdim was played as B, Caug as C): the
+     site has no shape for them, so they are his question like any chord the site cannot play */
+  if (/^(dim|°|aug|\+|ø)/.test(rest) || (m[2] && /^7?b5/.test(rest))) return { name: n, kind: 'no-shape' };
   const seventh = /^(7|maj7|M7|m7|9|11|13)$/.test(rest) || /^(7|maj7)\//.test(rest);
   return { name: m[1] + (m[2] || ''), kind: seventh ? 'seventh-folded' : 'chord-folded' };
 }
@@ -75,7 +78,7 @@ export function draftSpec(ctx, A) {
   const lastBar = A.lastBar || an.bars.length;
   const bar = (b) => an.bars[b - 1];
   const nameOf = (n, b) => {
-    if (n == null) return '-';
+    if (n == null || n === 'N.C.') return '-';   // a stop (M5): a rest
     if (A.barChord[b] && A.barChord[b].from === n) n = A.barChord[b].to;
     return A.fold[n] || n;
   };

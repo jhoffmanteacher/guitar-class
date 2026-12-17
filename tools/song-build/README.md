@@ -36,7 +36,8 @@ Changes no repo file. It compares `git status` before and after, in this checkou
 3. Measures the record with `playalong-measure.py` into `work/measure.txt`, the first pass's evidence. The result is
    cached by the record's hash.
 4. Runs the song check (`song-check.py`, Whisper) and keeps the words in `<dir>/words.json`. **The words are cached:**
-   a later run reuses them, so the same inputs give the same bytes. `--words` seeds the cache from an earlier run.
+   a later run on the SAME record (its hash in `work/words.sha`) reuses them, so the same inputs give the same bytes;
+   another mp3 in the same folder runs Whisper again. `--words` seeds the cache from an earlier run.
 5. Analyzes the record (`song-analyze.py`) into `work/analysis/`; `prep.json` records `analysis.json`'s sha256 and
    apply refuses a folder whose analysis changed since (run prepare again; never `song-analyze.py --out` inside the
    folder). `--meter 3/4|4/4|6/4|6/8` (the meter by its name; a bare count is refused) carries Jonathan's answer to a
@@ -83,9 +84,11 @@ path or a clock. The card's date (`added`) is the day apply runs.
 **The id.** The RETIRED IDS note in `class-activities.js` names the next id. It can lag behind: on 2026-12-17 it
 named ca-93, a card that already existed, and Part 1's writer refuses then. So song-build works out the id itself:
 max-ever-used + 1 over every `ca-N` named anywhere in `class-activities.js` (the cards, the RETIRED IDS paragraph,
-the comments) and in `tools/checks.mjs`. A pin there can name an id reserved for a card still to land: Middle of the
-Road's ca-94 is on SONG_FILES before its card. The id goes into the spec, so the RETIRED IDS note is left alone.
-REPORT.md says so.
+the comments; not the note's own "the next new activity is" id, which is not used yet) and in `tools/checks.mjs`, and
+never below the id the note names: the rule of `tools/activity-build/site.mjs` (`new-activity.mjs`). A pin there can
+name an id reserved for a card still to land: Middle of the Road's ca-94 is on SONG_FILES before its card. The id
+goes into the spec, and the card writer moves the note on (the card joins its list, the next id is one more), as
+`new-activity.mjs` does; a shipped card rebuilt in a copy (an id below the note's) leaves it. REPORT.md says so.
 
 **`--rebuild ca-N`** rebuilds a shipped card for proofs and the Part 6 run. The card's id, track key and place on the
 site (`library`, `alsoOnSongs`, `forUnit`) come from this checkout. The music still comes from the record and the
@@ -223,6 +226,9 @@ test: `new-playalong.mjs --accept-spread`) or `audit-cannot-tell` (ship the map 
 - a 6/8 answer at another big beat than prepare built (`feltBpm` more than 4% off, the tolerance prepare allows the
   tracker): the thread runs prepare with
   `--meter 6/8 --felt-bpm N`;
+- a `beat-level` answer other than the proposal (the counted beat a minute, a number): the thread runs prepare with
+  `--beat-bpm N` (and the `--meter` it had); the tracker counts that beat, the flag is gone, and prepare stops if
+  the tracker did not follow (4%);
 - a bare `"6/8"` where the reading its question named is not the one reading that fits (two fit, or it is outside
   the site's 6/8s), even when it equals the forced flag's proposal: ask him for `{ "meter": "6/8", "feltBpm": N }`;
 - `chart-lacks-bars` is answered by him with anything but `"no"`: it writes `chart-next.txt` (the chart with his line
@@ -248,8 +254,10 @@ file is written, a dirty tree is fine, `TRIAL.json` and `apply.json` are left al
 - `genre` and `songs-level`;
 - folds;
 - `chord-vs-bass` with the bass's chord: the bar and the chart's name both change;
-- `tuning-shift` `{ cents }`;
-- `tuning-distorted`: `leave` keeps the record's own Hz in the file name, `{ cents }` shifts;
+- `tuning-shift` `{ cents }`: the record's OWN offset, as the analyzer reads it (`+26` = 26 cents sharp, shifted down
+  26; `level.mjs` shifts by `-cents`);
+- `tuning-distorted`: `leave` keeps the record as recorded (its own Hz in the file name; the level step skips the
+  10-cent checks and proves only that levelling kept the pitch), `{ cents }` shifts, the same sign as `tuning-shift`;
 - `chord-word-unclear` and `chord-word-blocked` `{ line, col }` or `keep`;
 - `title-artist`;
 - `language`;
@@ -348,3 +356,22 @@ Lyrics stay in the folder and the pdf: never in the repo, a commit, a log line o
   by itself (Luna's record tracks at 256 a minute: as eighths 85 big beats, the truth 42.7), so the meter question
   names the readings and his answer (or `--felt-bpm`) settles it; no tempo range refuses or accepts a level. A sung
   pickup that is not whole big beats is refused (ask the lead).
+- **A stop ("N.C.")** is a rest on the card, laid on the record's quiet beats; the lyric sheet leaves it unnamed (the
+  site's sheet reader takes chord names only).
+- **A 6/8 card whose last chord is named twice in a row** ("! D  Em / ! Em" at the very end): the site's sheet check
+  says the last name never lights, so prepare stops (found by the closed loop, 2026-12-17; the same pair mid-song and
+  on a 3/4 card follows). Ask the lead.
+- **A sung pickup of two whole bars or more** is not a pickup the card takes (spec-v2.mjs: under two bars); prepare
+  stops. Ask the lead.
+- **A sudden tempo step** reads on a beat map, but the bar it steps on can be up to 70 ms off (closed loop: 62 ms at a
+  10% step); beat-audit after apply measures each bar.
+
+## The closed loop
+
+`python3 tools/song-closed-loop.py` renders a made-up record from each known chart in
+`tools/song-build/closed-loop/` (made-up chords and words), runs prepare on it, and checks the meter, every bar line
+(40 ms), every chord on its beat, the sections, the pickup, exactly the questions for Jonathan, prepare's exit, and
+the level step for the tuning cases. About 3 minutes; not in checks.mjs (it needs the venv and ffmpeg). Run it after
+any change to `song-analyze.py`, `song-build.mjs`, `tools/song-build/` or `song-chart.mjs`, with the real-song
+regressions (the same analysis.json for Ain't No Sunshine, Just Like Heaven and Maggot Brain before and after).
+`--list` names the cases and what each proves; `--only a,b` runs some; `--keep DIR` keeps the folders.

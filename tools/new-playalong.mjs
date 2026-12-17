@@ -361,7 +361,7 @@ if (BUILT) {
     const srcBytes = readFileSync(FROM);
     const sourceSha256 = createHash('sha256').update(srcBytes).digest('hex');
     console.log(`  source ${FROM}: ${srcBytes.length.toLocaleString('en-US')} bytes, SHA-256 ${sourceSha256.slice(0, 12)}…; levelling (a minute or two)…`);
-    res = py({ src: resolve(FROM), out: stage, cents: S.cents || 0 });
+    res = py({ src: resolve(FROM), out: stage, cents: S.cents || 0, hz: S.hz || 440 });
     if (!res) fail('the audio step did not finish (its output is above)');
     if (!res.ok) fail(`the stored copy fails, nothing written: ${res.why}`);
     const bytes = readFileSync(stage), sha256 = createHash('sha256').update(bytes).digest('hex');
