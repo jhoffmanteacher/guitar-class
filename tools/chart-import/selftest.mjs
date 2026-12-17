@@ -8,11 +8,11 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import vm from 'node:vm';
 import { validateChart } from '../song-chart.mjs';
-import { unpack, PIECE, Refusal } from './common.mjs';
+import { unpack, pack, PIECE, Refusal } from './common.mjs';
 import { convertUg } from './ug.mjs';
-import { convertSongsterr } from './songsterr.mjs';
+import { convertSongsterr, vocabOf } from './songsterr.mjs';
 import { mergeImports } from './merge.mjs';
-import { harbor, cluster, fakeFetch } from './fixtures/songsterr-pages.mjs';
+import { harbor, cluster, lantern, fakeFetch } from './fixtures/songsterr-pages.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url)), FX = join(HERE, 'fixtures');
 const SENT = 'ZZLYRICZZ', DATE = '2026-12-17';
@@ -150,45 +150,103 @@ export async function runSongsterr(song, pathname) {
   const out = await vm.runInContext(`(async () => (\n${readFileSync(join(HERE, 'songsterr-extract.js'), 'utf8')}\n))()`, ctx);
   return { out, ctx, log, pieces: ctx.__chartImport ? piecesOf(ctx) : [] };
 }
+/* The same capture without its weights, read as v1 (a bare set a half, the bass's first note): shows what weights buy. */
+function asV1(text) {
+  let bass = false;
+  return pack(unpack(text).map(l => {
+    if (l.startsWith('H ')) return l.replace(/ \| v 2$/, '');
+    if (l.startsWith('K ')) { bass = / \| bass$/.test(l); return l; }
+    const m = l.match(/^(B \S+) (.+)$/);
+    if (!m || m[2][0] === '=') return l;
+    return m[1] + ' ' + m[2].split(' ').map(t => {
+      if (t === '-' || bass) return t[0];
+      const mo = t[0] === 'm', x = t.replace(/^m/, ''), ps = [];
+      for (let i = 1; i < x.length; i += 2) ps.push(x[i]);
+      return (mo ? 'm' : '') + x[0] + [...new Set(ps)].filter(c => c !== x[0]).sort().join('');
+    }).join(' ');
+  })).join('\n');
+}
+const chordLines = chart => chart.split('\n').filter(l => l.startsWith('!')).join(' | ');
 export async function songsterrCases() {
   console.log('Songsterr:');
+  const size = readFileSync(join(HERE, 'songsterr-extract.js'), 'utf8').length;
+  ok(size < 6000, `songsterr-extract.js is ${size} characters (under 6,000), one file, no import`);
+  ok(!/^\s*import\b|\brequire\(/m.test(readFileSync(join(HERE, 'songsterr-extract.js'), 'utf8')), 'songsterr-extract.js imports nothing');
   const H = harbor(), path = `/a/wsa/the-made-up-tide-harbor-lights-parade-tab-s${H.id}t2`;
   const a = await runSongsterr(H, path);
   const cap = a.pieces.join('\n') + '\n';
-  ok(a.out.startsWith('P ') && cap === fx('ss-harbor.capture.txt'), `the extractor's capture of a made-up song is as expected (${a.pieces.length} pieces, ${a.ctx.__chartImport.text.length} characters)`);
+  ok(a.out.startsWith('P ') && cap === fx('ss-harbor.capture.txt') && /\| v 2$/m.test(cap), `the extractor's capture (v2) of a made-up song is as expected (${a.pieces.length} pieces, ${a.ctx.__chartImport.text.length} characters)`);
   ok(a.log.length === 4 && !a.log.some(u => /\/(0|4|5)\.json$/.test(u)), 'it fetched the meta, two guitar tracks and the bass (no drums, vocals or empty track)');
   ok(!cap.includes(SENT), 'the lyric sentinel (in a newLyrics getter that throws when read) is in no piece: newLyrics never read');
   const b = await runSongsterr(H, '/a/wsa/no-id-here');
   ok(b.out.startsWith('ERR no song id'), 'no id in the address: ERR');
   const c = await runSongsterr({ ...H, data: { 1: H.data[1] } }, path);
   ok(c.out.startsWith('ERR 404'), 'a track that will not load: ERR, nothing guessed');
+  const many = a.ctx.__chartImport;
+  const arr = vm.runInContext('[0, 1, 2].map(k => __chartImport.piece(k))', vm.createContext({ __chartImport: many }));
+  ok(Array.isArray(arr) && arr[0] === a.pieces[0] && arr[1] === a.pieces[1] && arr[2].startsWith('ERR no piece'), 'one call "[0, 1, 2].map(k => __chartImport.piece(k))" returns the pieces as an array (past the end: ERR)');
   const r = convertSongsterr(fx('ss-harbor.capture.txt'), { date: DATE });
   const d = firstDiff(fx('ss-harbor.chart.txt'), r.chart);
-  ok(!d, `harbor: chart.txt as expected${d ? ' — ' + d : ''}`);
+  ok(!d, `harbor (v2): chart.txt as expected${d ? ' — ' + d : ''}`);
   const names = new Set(r.json.distinct);
   const q = ['Em', 'C', 'E5', 'B7', 'Am7', 'Cmaj7', 'Dsus4', 'Dsus2', 'Bdim', 'G/B'];
   ok(q.every(n => names.has(n)), `every chord quality named: ${q.join(' ')} (major, minor, power, 7, m7, maj7, sus4, sus2, dim, slash)`);
   const L = r.json.layout.map(p => `${p.section}:${p.fromBar}+${p.bars}`).join(' ');
   ok(L === 'Intro:1+4 Verse 1:5+8 Chorus 1:13+4 Refrain:17+4 Verse 2:21+8 Chorus 2:29+8 Bridge:37+4 Outro:41+2', `parts and bar counts: ${L}`);
   ok(r.json.riffPower.join() === '1,2' && r.json.riffBars.join() === '3,4', 'riff bars: 1-2 agree on the bass (E5), 3 and 4 do not (N.C.)');
-  ok(r.exit === 0 && r.json.counts.namedBars === 39 && r.json.bpm === 112 && r.json.tempoChanges[0].bar === 37 && r.json.meterChanges[0].sig === '2/4', 'exit 0, 39 of 42 bars named, tempo and meter hints');
+  ok(r.exit === 0 && r.json.counts.unsure === 0 && r.json.counts.namedBars === 39 && r.json.bpm === 112 && r.json.tempoChanges[0].bar === 37 && r.json.meterChanges[0].sig === '2/4', 'exit 0, 0 unsure, 39 of 42 bars named, tempo and meter hints');
   ok(r.chart.includes('@Outro\n!Em') && r.json.layout[1].chords.find(x => x.bar === 10 && x.beat === 3).name === 'B7', 'the second guitar fills the first one\'s rests; a half-bar change sits on beat 3');
+  const r1 = convertSongsterr(fx('ss-harbor-v1.capture.txt'), { date: DATE });
+  const d1 = firstDiff(fx('ss-harbor-v1.chart.txt'), r1.chart);
+  ok(!d1 && r1.json.captureVersion === 1 && r1.json.layout.map(p => `${p.section}:${p.fromBar}+${p.bars}`).join(' ') === L, `the old capture (v1, sets) still reads: same parts and bars, chart as expected${d1 ? ' — ' + d1 : ''}`);
+  ok(r1.json.unsure.some(u => u.bar === 16 && u.name === 'Dsus2' && u.runner.name === 'Asus4') && !r1.json.distinct.includes('B7'), 'v1 (no weights): a 7th is never offered; Dsus2 against Asus4 (same notes, bass not on the downbeat) is listed unsure with its runner-up');
+  /* The real problem, imitated. */
+  const LD = lantern(), la = await runSongsterr(LD, `/a/wsa/x-s${LD.id}`), lcap = la.pieces.join('\n') + '\n';
+  ok(lcap === fx('ss-lantern.capture.txt'), `lantern: the extractor's capture is as expected (${la.ctx.__chartImport.text.length} characters)`);
+  const lines = unpack(lcap), bassAt = lines.indexOf(lines.find(l => / \| bass$/.test(l)));
+  ok(lines[bassAt + 1] === 'B 1 4 9', 'lantern: the bass half reads its DOWNBEAT note (E, then A) though a lower passing note sounds in each half');
+  const dHalf = lines.find(l => l.startsWith('B 2 ')).split(' ')[2];
+  ok((dHalf.length - 1) / 2 === 6 && dHalf.startsWith('224'), `lantern: the D half sounds 6 pitch classes, D heaviest (${dHalf}): a superset, weighted`);
+  ok(lines.includes('B 3-6 =2'), 'lantern: a two-bar pattern is written once ("B 3-6 =2")');
+  const lr = convertSongsterr(lcap, { date: DATE }), ld = firstDiff(fx('ss-lantern.chart.txt'), lr.chart);
+  ok(!ld && lr.exit === 0 && lr.json.counts.unsure === 0, `lantern (open-string strums, passing bass, two guitars): Em Am | D G and C Am, 0 unsure, exit 0${ld ? ' — ' + ld : ''}`);
+  ok(lr.json.halfNames[6].join() === 'Em,Am', 'lantern bar 7: the Am struck an eighth early names the second half, the first stays Em');
+  ok(lr.json.halfNames[3].join() === 'D,G' && lr.json.halfNames[8].join() === 'C,Am', 'lantern: the clean guitar\'s single-note fill (bar 4) is left out; its chorus triads sum with the strums');
+  const lv1 = convertSongsterr(asV1(lcap), { date: DATE });
+  ok(lv1.json.counts.unsure >= 8 && lv1.exit === 1, `the same notes without weights (v1): ${lv1.json.counts.unsure} of ${lv1.json.counts.namedHalves} half bars unsure, exit 1 (weights: 0)`);
+  const vocab = ['Em', 'Am', 'D', 'G', 'C'], lw = convertSongsterr(lcap, { date: DATE, vocab });
+  ok(chordLines(lw.chart) === chordLines(lr.chart) && lw.json.counts.unsure === 0 && lw.json.vocab.join() === vocab.join(), 'lantern with --vocab Em Am D G C: the same chords');
+  const lwv1 = convertSongsterr(asV1(lcap), { date: DATE, vocab });
+  ok(chordLines(lwv1.chart) === chordLines(lr.chart), `without weights but with the chart's vocabulary: the right chords (${lwv1.json.counts.unsure} of ${lwv1.json.counts.namedHalves} still listed unsure)`);
+  ok(vocabOf('@A\n!Em C G/B\n!N.C.\n', 2, 'Em').join() === 'F#m,D,A/C#', 'the vocabulary of a capo 2 chart is moved up to the sounding pitch; N.C. is not a candidate');
   const cl = convertSongsterr(fx('ss-cluster.capture.txt'), { date: DATE });
-  ok(cl.exit === 1 && cl.json.refused.length === 1 && cl.json.refused[0].bar === 2 && cl.chart === fx('ss-cluster.chart.txt'), 'notes that name no chord: listed with the bar, exit 1, never guessed; no markers → @Song');
+  ok(cl.exit === 1 && cl.json.unsure.length === 2 && cl.json.unsure[0].bar === 2 && cl.json.unsure[0].runner && cl.chart === fx('ss-cluster.chart.txt'),
+    `notes that fit no chord well: the best name written, listed unsure with its runner-up (${cl.json.unsure[0].name} or ${cl.json.unsure[0].runner.name}), 2 of 6 halves = exit 1; no markers → @Song`);
   ok(cl.json.capo === null && cl.chart.includes('# capo not read'), 'no capo on the tab: "# capo not read"');
   const cc = await runSongsterr(cluster(), `/a/wsa/x-s${cluster().id}`);
   ok(cc.pieces.join('\n') + '\n' === fx('ss-cluster.capture.txt'), 'the cluster capture is the extractor\'s');
+  const bad = (t) => refusal(() => convertSongsterr(pack(t.split('\n')).join('\n'), { date: DATE }));
+  const hd = 'H X | Y | rev 1 | bpm 90 | sig 4/4 | bars 4 | id 1 | v 2\nK 0 G | tuning 64 | capo ?';
+  ok(/line 4 is not one/.test(bad(hd + '\nB 1-2 =2') || ''), 'a "=2" repeat with nothing two bars before it: refused');
+  ok(/line 4 is not one/.test(bad(hd + '\nB 1 4ab') || ''), 'a v2 guitar half without weights: refused');
+  ok(/newer than this reader/.test(bad(hd.replace('v 2', 'v 3')) || ''), 'capture v3: refused (newer than this reader)');
   console.log('merge:');
   const ug = convertUg(fx('ug-harbor.capture.txt'), { date: DATE });
   const m = mergeImports({ ugChart: ug.chart, ugJson: ug.json, ssJson: r.json, date: DATE });
   const md = firstDiff(fx('merge-harbor.chart.txt'), m.chart);
   ok(!md, `merged chart as expected${md ? ' — ' + md : ''}`);
+  ok(m.json.renamed && m.json.vocab.length === 15, `merge names the tab again from its capture with the chart's ${m.json.vocab.length} chords`);
   ok(m.missing.length === 1 && /^Bridge, bars 37-40, 4 bars: not in the Ultimate Guitar chart$/.test(m.missing[0]), `a part missing in the middle: "${m.missing[0]}"`);
   ok(m.fewer.length === 1 && /^Chorus 2 .*the chart has 4 chord changes, the tab 8$/.test(m.fewer[0]), `a repeat count that differs: "${m.fewer[0]}"`);
   ok(m.json.matches.some(x => x.tab === 'Refrain' && x.chart === 'Interlude' && x.by === 'chords'), 'different names for the same part: Refrain matched to Interlude by its chords');
   ok(m.json.disagree.join() === 'bar 24: tab plays D, chart says A' && m.chart.includes('!Em7 Am B7'), 'the chart\'s fuller name wins (Em7); a root disagreement keeps the tab\'s chord and is listed');
+  const rv = convertSongsterr(fx('ss-harbor.capture.txt'), { date: DATE, vocab: m.json.vocab });
+  ok(rv.json.outside.some(o => o.bar === 37 && o.name === 'Bdim') && m.chart.includes('!Bdim E7'), 'a chord the chart never names (the missing Bridge\'s Bdim, E7) that fits by 0.3 more keeps its own name, listed');
+  const { capture, ...old } = r.json;
+  const mo = mergeImports({ ugChart: ug.chart, ugJson: ug.json, ssJson: old, date: DATE });
+  ok(!mo.json.renamed && capture && mo.md.includes('has no capture'), 'an older songsterr import.json (no capture): merge keeps its names and says to run songsterr again');
   const capoUg = { ...ug.json, capo: 2, sounding: false };
-  const ssUp = JSON.parse(JSON.stringify(r.json).replace(/"name":"([A-G][#b]?)([^"]*)"/g, (x, root, rest) => `"name":"${({ E: 'F#', C: 'D', G: 'A', D: 'E', A: 'B', B: 'C#' })[root] || root}${rest.replace('/B', '/C#')}"`));
+  const ssUp = JSON.parse(JSON.stringify(old).replace(/"name":"([A-G][#b]?)([^"]*)"/g, (x, root, rest) => `"name":"${({ E: 'F#', C: 'D', G: 'A', D: 'E', A: 'B', B: 'C#' })[root] || root}${rest.replace('/B', '/C#')}"`));
   const mc = mergeImports({ ugChart: ug.chart, ugJson: capoUg, ssJson: ssUp, date: DATE });
   ok(mc.json.disagree.length === 1 && mc.chart.includes('!Em7 Am B7') && mc.chart.includes('@Bridge'), 'with a capo 2 chart and a sounding tab, roots are compared at the sounding pitch and names stay shapes');
 }

@@ -24,7 +24,7 @@
 !G/B C Am7 Dsus2
 
 @Bridge
-!Bdim E7 Asus4 A N.C.
+!Bdim E7 Dsus2 A N.C.
 
 @Outro
 !Em

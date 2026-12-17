@@ -6,12 +6,15 @@
    repeating unit, equal to a chart section's (so "Refrain" E-A-E-A finds "Interlude" E-A), taking only chart sections
    that sit between the neighbouring matched ones, in order. Names: where a tab change and the chart's next chord share
    a root, the chart's name (Em7 over Em); where not, the tab's, listed as a disagreement. Names follow the chart's
-   convention: with a capo and no --sounding there, the tab's names are moved down to shapes. */
+   convention: with a capo and no --sounding there, the tab's names are moved down to shapes.
+   First the tab is named again from its capture (kept in the songsterr import.json) with the candidates restricted
+   to the chart's distinct chords at the sounding pitch: the robust path, since a strummed tab's notes fit several
+   chords and the chart says which ones the song uses. */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseChart, validateChart } from '../song-chart.mjs';
 import { NC, Refusal, baseName, parseName, transpose, spelling } from './common.mjs';
-import { chartFromLayout } from './songsterr.mjs';
+import { chartFromLayout, convertSongsterr, vocabOf } from './songsterr.mjs';
 
 const changes = names => names.filter((n, i) => n !== NC && n !== names[i - 1]);
 const rootsOf = (names, shift) => changes(names).map(n => { const p = parseName(n); return p ? (p.root + shift + 12) % 12 : -1; });
@@ -24,6 +27,9 @@ export function mergeImports({ ugChart, ugJson, ssJson, date }) {
   if (ugJson.source !== 'ultimate-guitar' || ssJson.source !== 'songsterr') throw new Refusal('merge needs an Ultimate Guitar folder (--ug) and a Songsterr folder (--songsterr)');
   const shift = ugJson.capo && !ugJson.sounding ? ugJson.capo : 0;
   const table = spelling(ugJson.key);
+  const vocab = vocabOf(ugChart, shift, ugJson.key);
+  let renamed = null;
+  if (ssJson.capture && vocab.length) { renamed = convertSongsterr(ssJson.capture, { date, vocab }).json; ssJson = { ...ssJson, layout: renamed.layout }; }
   const ug = parseChart(ugChart).sections.map((s, i) => {
     const names = s.rows.flatMap(r => r.chords.map(c => c.name));
     return { i, name: s.name, base: baseName(s.name), names, roots: rootsOf(names, shift) };
@@ -80,6 +86,8 @@ export function mergeImports({ ugChart, ugJson, ssJson, date }) {
   const chart = chartFromLayout(layout, top);
   const v = validateChart(chart);
   const md = ['# Chart import: merged', '', `Parts and bar counts from Songsterr; chord names from Ultimate Guitar where the two agree on the root. ${date}.`, '',
+    renamed ? `The tab's half bars were named from the chart's chords only (${vocab.join(' ')}, sounding pitch): ${renamed.counts.unsure} of ${renamed.counts.namedHalves} unsure (${renamed.counts.unsurePct}%).`
+      : 'The tab\'s names are the songsterr run\'s own (its import.json has no capture: run songsterr again to name from the chart\'s chords).', '',
     '## Missing parts (the Ultimate Guitar chart leaves these out, or plays them fewer times)', '',
     ...(missing.length || fewer.length ? [...missing, ...fewer].map(x => `- ${x}`) : ['- none']), '',
     '| Tab part | Chart section | Matched by | First bar | Bars |', '|---|---|---|---|---|',
@@ -88,7 +96,8 @@ export function mergeImports({ ugChart, ugJson, ssJson, date }) {
   if (disagree.length) md.push('', '## Tab and chart disagree on the root (the tab\'s name kept)', ...disagree.map(x => `- ${x}`));
   if (v.errors.length) md.push('', '## validate errors', ...v.errors.map(e => `- ${e}`));
   const json = { source: 'merge', date, song: ugJson.song, artist: ugJson.artist, capo: ugJson.capo || 0, shapes: !!shift,
-    bpm: ssJson.bpm, meter: ssJson.meter, barsTotal: ssJson.barsTotal, missing, fewer, chartOnly, disagree, matches, layout,
+    bpm: ssJson.bpm, meter: ssJson.meter, barsTotal: ssJson.barsTotal, renamed: !!renamed, vocab,
+    unsure: renamed ? renamed.counts.unsure : null, namedHalves: renamed ? renamed.counts.namedHalves : null, tabUnsure: renamed ? renamed.unsure : null, missing, fewer, chartOnly, disagree, matches, layout,
     validate: { errors: v.errors, warnings: v.warnings.length } };
   return { chart, md: md.join('\n') + '\n', json, exit: v.errors.length ? 1 : 0, missing, fewer, errors: v.errors };
 }

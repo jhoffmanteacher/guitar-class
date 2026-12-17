@@ -1,0 +1,16 @@
+# From Songsterr: song 99003, revision 12, read 2026-12-17. Chords worked out from the tab's notes (capture v2, any chord); sections from its markers.
+# "Lantern Drift" - The Pretend Pines
+# capo not read (the tab gave none): check the page
+# Hints only (the record decides): 112 BPM, 4/4, 16 bars
+
+@Intro
+!Em Am D G Em Am D G
+
+@Verse
+!Em Am D G Em Am D G
+
+@Chorus
+!C Am D G C Am D G
+
+@Outro
+!Em Am D G Em Am D G

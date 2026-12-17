@@ -50,9 +50,9 @@ export function harbor() {
   /* A dead note (an F that would spoil the C) must be skipped. */
   g1[5] = bar([{ duration: [1, 2], notes: [...notes(C.C), { string: 5, fret: 1, dead: true }] }, beat([1, 2], C.C)]);
   const g2 = g1.map((b, i) => ({ ...(i >= 40 ? bar([beat([1, 4], C.Em), beat([1, 4], C.Em)]) : rest()), ...(b.signature ? { signature: b.signature } : {}) }));
-  const roots = [28, 28, 33, 31, 28, 36, 31, 38, 28, 33, 36, 38, 35, 36, 33, 38, 28, 33, 28, 33, 28, 36, 31, 38, 28, 33, 36, 38,
+  const roots = [28, 28, 33, 31, 28, 36, 31, 38, 28, [33, 35], 36, 38, 35, 36, 33, 38, 28, 33, 28, 33, 28, 36, 31, 38, 28, [33, 35], 36, 38,
     35, 36, 33, 38, 35, 36, 33, 38, 35, 28, 33, null, 28, 28];
-  const bass = roots.map(r => (r == null ? rest() : bar([beat([1, 1], [r], { tuning: BASS })])));
+  const bass = roots.map(r => (r == null ? rest() : bar(Array.isArray(r) ? r.map(x => beat([1, 2], [x], { tuning: BASS })) : [beat([1, 1], [r], { tuning: BASS })])));
   const tracks = [
     { instrumentId: 1024, instrument: 'Drums', views: 900, name: 'Drums', tuning: [] },
     { instrumentId: 29, instrument: 'Overdriven Guitar', views: 500, name: 'Lead', tuning: STD },
@@ -70,6 +70,36 @@ export function cluster() {
   const tracks = [{ instrumentId: 24, instrument: 'Acoustic Guitar (nylon)', views: 5, name: 'Guitar', tuning: STD }];
   const m = [whole(C.C, { sig: [4, 4] }), whole([48, 49, 50, 55]), whole(C.G)];
   return { id: 99002, meta: { title: 'Cluster Waltz', artist: 'Nobody Real', revisionId: 7, image: 'img2', tracks, popularTrackGuitar: 0 }, data: { 0: track(m) } };
+}
+
+/* "Lantern Drift" by The Pretend Pines: 16 bars that imitate a real strummed tab (2026-12-17). Two chords a bar
+   (Em Am | D G, a C in the chorus). The acoustic ends every half with an open-string strum (D G B E), so each half's
+   pitch-class SET is a superset of its chord; the bass plays the root on each half's downbeat then a LOWER passing
+   note, so the lowest note is not the root; bar 7 anticipates its Am an eighth early (held over the half); a second,
+   clean guitar plays triads in the chorus and a single-note fill in bar 4. */
+export function lantern() {
+  const V = { Em: [40, 47, 52, 55, 59, 64], Am: [45, 52, 57, 60, 64], D: [50, 57, 62, 66], G: [43, 47, 50, 55, 59, 67], C: [48, 52, 55, 60, 64] };
+  const OPEN = [50, 55, 59, 64], e8 = [1, 8];
+  const halfStrum = c => [beat(e8, V[c]), beat(e8, V[c]), beat(e8, V[c]), beat(e8, OPEN)];
+  const strum = (a, b, o) => bar([...halfStrum(a), ...halfStrum(b)], o);
+  const plan = [['Em', 'Am'], ['D', 'G'], ['Em', 'Am'], ['D', 'G'], ['Em', 'Am'], ['D', 'G'], ['Em', 'Am'], ['D', 'G'],
+    ['C', 'Am'], ['D', 'G'], ['C', 'Am'], ['D', 'G'], ['Em', 'Am'], ['D', 'G'], ['Em', 'Am'], ['D', 'G']];
+  const marks = { 0: 'Intro', 4: 'Verse', 8: 'Chorus', 12: 'Outro' };
+  const ac = plan.map(([a, b], i) => strum(a, b, { marker: marks[i], ...(i ? {} : { sig: [4, 4] }) }));
+  /* Bar 7: the Am comes an eighth early and rings over the half. */
+  ac[6] = bar([beat(e8, V.Em), beat(e8, V.Em), beat(e8, V.Em), beat([1, 4], V.Am), beat(e8, V.Am), beat(e8, V.Am), beat(e8, OPEN)]);
+  const cl = plan.map(([a, b], i) => (i >= 8 && i < 12 ? bar([beat([1, 2], V[a].slice(-3)), beat([1, 2], V[b].slice(-3))]) : i === 3 ? riff([62, 64, 66, 67, 69, 71, 74, 76]) : rest()));
+  const ROOT = { Em: 40, Am: 33, D: 38, G: 31, C: 36 }, LOWER = { Em: 33, Am: 28, D: 33, G: 30, C: 31 };
+  const bh = c => [beat([1, 4], [ROOT[c]], { dots: 1, tuning: BASS }), beat(e8, [LOWER[c]], { tuning: BASS })];
+  const bass = plan.map(([a, b]) => bar([...bh(a), ...bh(b)]));
+  bass[6] = bar([beat([1, 4], [40], { tuning: BASS }), beat(e8, [33], { tuning: BASS }), beat([1, 4], [33], { tuning: BASS }), beat([1, 8], [28], { tuning: BASS }), beat([1, 4], [33], { tuning: BASS })]);
+  const tracks = [
+    { instrumentId: 25, instrument: 'Acoustic Guitar (steel)', views: 400, name: 'Strum', tuning: STD },
+    { instrumentId: 27, instrument: 'Electric Guitar (clean)', views: 100, name: 'Clean', tuning: STD },
+    { instrumentId: 34, instrument: 'Electric Bass (pick)', views: 90, name: 'Bass', tuning: BASS },
+  ];
+  return { id: 99003, meta: { title: 'Lantern Drift', artist: 'The Pretend Pines', revisionId: 12, image: 'img3', tracks, popularTrackGuitar: 0, popularTrackBass: 2 },
+    data: { 0: track(ac), 1: track(cl), 2: track(bass, BASS) } };
 }
 
 /* A fetch that answers only what the page itself would fetch. */

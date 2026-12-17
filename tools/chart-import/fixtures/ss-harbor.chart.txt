@@ -1,4 +1,4 @@
-# From Songsterr: song 99001, revision 555, read 2026-12-17. Chords worked out from the tab's notes; sections from its markers.
+# From Songsterr: song 99001, revision 555, read 2026-12-17. Chords worked out from the tab's notes (capture v2, any chord); sections from its markers.
 # "Harbor Lights Parade" - The Made Up Tide
 # capo not read (the tab gave none): check the page
 # Hints only (the record decides): 112 BPM, 4/4, 42 bars

@@ -1,0 +1,96 @@
+P 2 1063 c408087f
+H Harbor Lights Parade | The Made Up Tide | rev 555 | bpm 112 | sig 4/4 | bars 42 | id 99001
+T 37 100
+M 1 Intro
+M 5 Verse 1
+M 13 Chorus
+M 17 Refrain
+M 21 Verse 2
+M 29 Chorus
+M 37 Bridge
+S 41 2/4
+M 41 Outro
+K 1 Overdriven Guitar | tuning 64,59,55,50,45,40 | capo ?
+B 1-2 m479b
+B 3 m902
+B 4 m72b
+B 5 47b
+B 6 047
+B 7 72b
+B 8 269
+B 9 47b
+B 10 904 b369
+B 11 047b
+B 12 279 269
+B 13 b27
+B 14 047
+B 15 9047
+B 16 249
+B 17 4b
+B 18 94
+B 19 4b
+B 20 94
+B 21 47b
+B 22 047
+B 23 72b
+B 24 269
+B 25 47b
+B 26 904 b369
+B 27 047b
+B 28 279 269
+B 29 b27
+B 30 047
+B 31 9047
+B 32 249
+B 33 b27
+B 34 047
+B 35 9047
+B 36 249
+B 37 b25
+B 38 428b
+B 39 924 914
+B 40-42 -
+K 2 Acoustic Guitar (steel) | tuning 64,59,55,50,45,40 | capo ?
+B 1-40 -
+B 41-42 47b
+K 3 Electric Bass (finger) | tuning 43,38,33,28 | capo ? | bass
+B 1-2 4
+B 3 9
+B 4 7
+B 5 4
+B 6 0
+B 7 7
+B 8 2
+B 9 4
+B 10 9
+B 11 0
+B 12 2
+B 13 b
+B 14 0
+B 15 9
+B 16 2
+B 17 4
+B 18 9
+B 19 4
+B 20 9
+B 21 4
+B 22 0
+B 23 7
+B 24 2
+B 25 4
+B 26 9
+B 27 0
+B 28 2
+B 29 b
+B 30 0
+B 31 9
+B 32 2
+B 33 b
+B 34 0
+B 35 9
+B 36 2
+B 37 b
+B 38 4
+B 39 9
+B 40 -
+B 41-42 4

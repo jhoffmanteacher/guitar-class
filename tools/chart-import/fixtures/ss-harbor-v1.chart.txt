@@ -1,0 +1,42 @@
+# From Songsterr: song 99001, revision 555, read 2026-12-17. Chords worked out from the tab's notes (capture v1, any chord); sections from its markers.
+# "Harbor Lights Parade" - The Made Up Tide
+# capo not read (the tab gave none): check the page
+# Hints only (the record decides): 112 BPM, 4/4, 42 bars
+
+@Intro
+!E5 N.C.
+
+@Verse 1
+!Em C G D
+# bar 10 (second half): unsure B or Ebdim
+# bar 12: unsure Dsus4 or Gsus2
+!Em Am B C Dsus4 D
+
+@Chorus 1
+# bar 16: unsure Dsus2 or Asus4
+# bar 16 (second half): unsure Dsus2 or Asus4
+!G C Am Dsus2
+
+@Refrain
+!E5 A5 E5 A5
+
+@Verse 2
+!Em C G D
+# bar 26 (second half): unsure B or Ebdim
+# bar 28: unsure Dsus4 or Gsus2
+!Em Am B C Dsus4 D
+
+@Chorus 2
+# bar 32: unsure Dsus2 or Asus4
+# bar 32 (second half): unsure Dsus2 or Asus4
+!G C Am Dsus2
+# bar 36: unsure Dsus2 or Asus4
+# bar 36 (second half): unsure Dsus2 or Asus4
+!G C Am Dsus2
+
+@Bridge
+# bar 39: unsure Asus4 or Dsus2
+!Bdim E Asus4 A N.C.
+
+@Outro
+!Em

@@ -1,7 +1,7 @@
-P 1 175 721f5040
-H Cluster Waltz | Nobody Real | rev 7 | bpm 112 | sig 4/4 | bars 3 | id 99002
+P 1 194 ad557657
+H Cluster Waltz | Nobody Real | rev 7 | bpm 112 | sig 4/4 | bars 3 | id 99002 | v 2
 T 37 100
 K 0 Acoustic Guitar (nylon) | tuning 64,59,55,50,45,40 | capo ?
-B 1 047
-B 2 0127
-B 3 72b
+B 1 0044472
+B 2 003132373
+B 3 775b322
