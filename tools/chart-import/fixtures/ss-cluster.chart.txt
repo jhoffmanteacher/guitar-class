@@ -1,0 +1,8 @@
+# From Songsterr: song 99002, revision 7, read 2026-12-17. Chords worked out from the tab's notes; sections from its markers.
+# "Cluster Waltz" - Nobody Real
+# capo not read (the tab gave none): check the page
+# Hints only (the record decides): 112 BPM, 4/4, 3 bars
+
+@Song
+# bar 2: notes C C# D G name no chord
+!C G

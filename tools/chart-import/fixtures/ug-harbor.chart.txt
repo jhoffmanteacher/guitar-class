@@ -1,0 +1,28 @@
+# From Ultimate Guitar: Chords version 1, 333 votes, read 2026-12-17. Chords and sections only.
+# "Harbor Lights Parade" - The Made Up Tide
+# Key on the page: Em
+# Tuning: E A D G B E
+
+@Intro
+!Em
+
+@Verse 1
+!Em C G D
+!Em7 Am B7 Cmaj7 Dsus4 D
+
+@Chorus 1
+!G/B C Am7 Dsus2
+
+@Interlude
+!E5 A5
+!E5 A5
+
+@Verse 2
+!Em C G A
+!Em Am B7 Cmaj7 Dsus4 D
+
+@Chorus 2
+!G/B C Am7 Dsus2
+
+@Outro
+!Em

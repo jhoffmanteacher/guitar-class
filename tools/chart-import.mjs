@@ -5,6 +5,8 @@
    capture into the house chart.txt (tools/song-chart.mjs) plus IMPORT.md and import.json. It never fetches.
 
      node tools/chart-import.mjs ug <capture.txt> --out <dir> [--sounding] [--date YYYY-MM-DD]
+     node tools/chart-import.mjs songsterr <capture.txt> --out <dir> [--date YYYY-MM-DD]
+     node tools/chart-import.mjs merge --ug <dirA> --songsterr <dirB> --out <dir> [--date YYYY-MM-DD]
      node tools/chart-import.mjs selftest
 
    No lyric ever reaches a capture, an output or a log: the extractors drop words inside the page, and this side
@@ -15,6 +17,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Refusal, writeOut, today } from './chart-import/common.mjs';
 import { convertUg } from './chart-import/ug.mjs';
+import { convertSongsterr } from './chart-import/songsterr.mjs';
+import { mergeDirs } from './chart-import/merge.mjs';
 
 function write(dir, r) {
   const d = writeOut(dir, { 'chart.txt': r.chart, 'IMPORT.md': r.md, 'import.json': JSON.stringify(r.json, null, 2) + '\n' });
@@ -37,7 +41,26 @@ export async function main(argv) {
       console.log(`  wrote ${d}/chart.txt, IMPORT.md, import.json${r.exit ? ' — fix by hand (IMPORT.md lists what)' : ''}`);
       return r.exit;
     }
-    throw new Refusal('usage: node tools/chart-import.mjs ug|selftest … (see the header)');
+    if (cmd === 'songsterr') {
+      if (!rest[0] || !opt('--out')) throw new Refusal('usage: songsterr <capture.txt> --out <dir>');
+      const r = convertSongsterr(readFileSync(rest[0], 'utf8'), { date }), c = r.json.counts;
+      const d = write(opt('--out'), r);
+      console.log(`chart-import songsterr: ${r.json.layout.length} parts, ${r.json.barsTotal} bars: ${c.namedBars} with a chord name, ${c.riffBarsNC} riff bars N.C., ${c.riffBarsPower} riff bars named from the bass, ${c.refused} half bars refused`);
+      r.errors.forEach(e => console.log('  ✗ validate: ' + e));
+      console.log(`  wrote ${d}/chart.txt, IMPORT.md, import.json${r.exit ? ' — fix by hand (IMPORT.md lists what)' : ''}`);
+      return r.exit;
+    }
+    if (cmd === 'merge') {
+      if (!opt('--ug') || !opt('--songsterr') || !opt('--out')) throw new Refusal('usage: merge --ug <dirA> --songsterr <dirB> --out <dir>');
+      const r = mergeDirs(opt('--ug'), opt('--songsterr'), date);
+      const d = write(opt('--out'), r);
+      console.log(`chart-import merge: ${r.json.layout.length} parts; missing parts: ${r.missing.length + r.fewer.length}`);
+      [...r.missing, ...r.fewer].forEach(m => console.log('  - ' + m));
+      r.errors.forEach(e => console.log('  ✗ validate: ' + e));
+      console.log(`  wrote ${d}/chart.txt, IMPORT.md, import.json`);
+      return r.exit;
+    }
+    throw new Refusal('usage: node tools/chart-import.mjs ug|songsterr|merge|selftest … (see the header)');
   } catch (e) {
     if (!(e instanceof Refusal)) throw e;
     console.log('chart-import: ✗ ' + e.message);

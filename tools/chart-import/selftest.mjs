@@ -10,6 +10,9 @@ import vm from 'node:vm';
 import { validateChart } from '../song-chart.mjs';
 import { unpack, PIECE, Refusal } from './common.mjs';
 import { convertUg } from './ug.mjs';
+import { convertSongsterr } from './songsterr.mjs';
+import { mergeImports } from './merge.mjs';
+import { harbor, cluster, fakeFetch } from './fixtures/songsterr-pages.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url)), FX = join(HERE, 'fixtures');
 const SENT = 'ZZLYRICZZ', DATE = '2026-12-17';
@@ -127,7 +130,7 @@ export function guards() {
   const charts = readdirSync(FX).filter(f => f.endsWith('.chart.txt'));
   const bad = charts.filter(f => validateChart(fx(f)).errors.length);
   ok(!bad.length && charts.length >= 8, `${charts.length - bad.length} of ${charts.length} expected charts pass validate${bad.length ? ' (' + bad.join(', ') + ')' : ''}`);
-  const all = readdirSync(FX).filter(f => fx(f).includes(SENT) && f !== 'ug-badline.capture.txt');
+  const all = readdirSync(FX).filter(f => f.endsWith('.txt') && fx(f).includes(SENT) && f !== 'ug-badline.capture.txt');
   ok(!all.length, `the sentinel is in no fixture but the refused one${all.length ? ': ' + all.join(', ') : ''}`);
   const tmp = mkdtempSync(join(tmpdir(), 'chart-import-'));
   const cli = spawnSync(process.execPath, [join(HERE, '..', 'chart-import.mjs'), 'ug', join(FX, 'ug-plain.capture.txt'), '--out', tmp, '--date', DATE], { encoding: 'utf8' });
@@ -137,8 +140,59 @@ export function guards() {
   rmSync(tmp, { recursive: true, force: true });
 }
 
-export function run() {
-  ugCases(); ugExtract(); guards();
+/* ── Songsterr: the extractor in vm against made-up fetch answers, then songsterr and merge ── */
+export async function runSongsterr(song, pathname) {
+  const log = [], ctx = { fetch: fakeFetch(song, log), location: { pathname } };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  const out = await vm.runInContext(`(async () => (\n${readFileSync(join(HERE, 'songsterr-extract.js'), 'utf8')}\n))()`, ctx);
+  return { out, ctx, log, pieces: ctx.__chartImport ? piecesOf(ctx) : [] };
+}
+export async function songsterrCases() {
+  console.log('Songsterr:');
+  const H = harbor(), path = `/a/wsa/the-made-up-tide-harbor-lights-parade-tab-s${H.id}t2`;
+  const a = await runSongsterr(H, path);
+  const cap = a.pieces.join('\n') + '\n';
+  ok(a.out.startsWith('P ') && cap === fx('ss-harbor.capture.txt'), `the extractor's capture of a made-up song is as expected (${a.pieces.length} pieces, ${a.ctx.__chartImport.text.length} characters)`);
+  ok(a.log.length === 4 && !a.log.some(u => /\/(0|4|5)\.json$/.test(u)), 'it fetched the meta, two guitar tracks and the bass (no drums, vocals or empty track)');
+  ok(!cap.includes(SENT), 'the lyric sentinel (in a newLyrics getter that throws when read) is in no piece: newLyrics never read');
+  const b = await runSongsterr(H, '/a/wsa/no-id-here');
+  ok(b.out.startsWith('ERR no song id'), 'no id in the address: ERR');
+  const c = await runSongsterr({ ...H, data: { 1: H.data[1] } }, path);
+  ok(c.out.startsWith('ERR 404'), 'a track that will not load: ERR, nothing guessed');
+  const r = convertSongsterr(fx('ss-harbor.capture.txt'), { date: DATE });
+  const d = firstDiff(fx('ss-harbor.chart.txt'), r.chart);
+  ok(!d, `harbor: chart.txt as expected${d ? ' — ' + d : ''}`);
+  const names = new Set(r.json.distinct);
+  const q = ['Em', 'C', 'E5', 'B7', 'Am7', 'Cmaj7', 'Dsus4', 'Dsus2', 'Bdim', 'G/B'];
+  ok(q.every(n => names.has(n)), `every chord quality named: ${q.join(' ')} (major, minor, power, 7, m7, maj7, sus4, sus2, dim, slash)`);
+  const L = r.json.layout.map(p => `${p.section}:${p.fromBar}+${p.bars}`).join(' ');
+  ok(L === 'Intro:1+4 Verse 1:5+8 Chorus 1:13+4 Refrain:17+4 Verse 2:21+8 Chorus 2:29+8 Bridge:37+4 Outro:41+2', `parts and bar counts: ${L}`);
+  ok(r.json.riffPower.join() === '1,2' && r.json.riffBars.join() === '3,4', 'riff bars: 1-2 agree on the bass (E5), 3 and 4 do not (N.C.)');
+  ok(r.exit === 0 && r.json.counts.namedBars === 39 && r.json.bpm === 112 && r.json.tempoChanges[0].bar === 37 && r.json.meterChanges[0].sig === '2/4', 'exit 0, 39 of 42 bars named, tempo and meter hints');
+  ok(r.chart.includes('@Outro\n!Em') && r.json.layout[1].chords.find(x => x.bar === 10 && x.beat === 3).name === 'B7', 'the second guitar fills the first one\'s rests; a half-bar change sits on beat 3');
+  const cl = convertSongsterr(fx('ss-cluster.capture.txt'), { date: DATE });
+  ok(cl.exit === 1 && cl.json.refused.length === 1 && cl.json.refused[0].bar === 2 && cl.chart === fx('ss-cluster.chart.txt'), 'notes that name no chord: listed with the bar, exit 1, never guessed; no markers → @Song');
+  ok(cl.json.capo === null && cl.chart.includes('# capo not read'), 'no capo on the tab: "# capo not read"');
+  const cc = await runSongsterr(cluster(), `/a/wsa/x-s${cluster().id}`);
+  ok(cc.pieces.join('\n') + '\n' === fx('ss-cluster.capture.txt'), 'the cluster capture is the extractor\'s');
+  console.log('merge:');
+  const ug = convertUg(fx('ug-harbor.capture.txt'), { date: DATE });
+  const m = mergeImports({ ugChart: ug.chart, ugJson: ug.json, ssJson: r.json, date: DATE });
+  const md = firstDiff(fx('merge-harbor.chart.txt'), m.chart);
+  ok(!md, `merged chart as expected${md ? ' — ' + md : ''}`);
+  ok(m.missing.length === 1 && /^Bridge, bars 37-40, 4 bars: not in the Ultimate Guitar chart$/.test(m.missing[0]), `a part missing in the middle: "${m.missing[0]}"`);
+  ok(m.fewer.length === 1 && /^Chorus 2 .*the chart has 4 chord changes, the tab 8$/.test(m.fewer[0]), `a repeat count that differs: "${m.fewer[0]}"`);
+  ok(m.json.matches.some(x => x.tab === 'Refrain' && x.chart === 'Interlude' && x.by === 'chords'), 'different names for the same part: Refrain matched to Interlude by its chords');
+  ok(m.json.disagree.join() === 'bar 24: tab plays D, chart says A' && m.chart.includes('!Em7 Am B7'), 'the chart\'s fuller name wins (Em7); a root disagreement keeps the tab\'s chord and is listed');
+  const capoUg = { ...ug.json, capo: 2, sounding: false };
+  const ssUp = JSON.parse(JSON.stringify(r.json).replace(/"name":"([A-G][#b]?)([^"]*)"/g, (x, root, rest) => `"name":"${({ E: 'F#', C: 'D', G: 'A', D: 'E', A: 'B', B: 'C#' })[root] || root}${rest.replace('/B', '/C#')}"`));
+  const mc = mergeImports({ ugChart: ug.chart, ugJson: capoUg, ssJson: ssUp, date: DATE });
+  ok(mc.json.disagree.length === 1 && mc.chart.includes('!Em7 Am B7') && mc.chart.includes('@Bridge'), 'with a capo 2 chart and a sounding tab, roots are compared at the sounding pitch and names stay shapes');
+}
+
+export async function run() {
+  ugCases(); ugExtract(); await songsterrCases(); guards();
   console.log(`chart-import selftest: ${pass} of ${pass + fail}`);
   return fail ? 1 : 0;
 }

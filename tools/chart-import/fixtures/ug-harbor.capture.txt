@@ -1,0 +1,22 @@
+P 1 297 6bbd68cd
+H Harbor Lights Parade | The Made Up Tide | Chords v1 | votes 333 | key Em | tuning E A D G B E | capo 0
+[Intro]
+!Em
+[Verse]
+!Em C G D
+~
+!Em7 Am B7 Cmaj7 Dsus4 D
+~
+[Chorus]
+!G/B C Am7 Dsus2
+~
+[Interlude]
+!E5 A5 {x2}
+[Verse]
+!Em C G A
+~
+!Em Am B7 Cmaj7 Dsus4 D
+[Chorus]
+!G/B C Am7 Dsus2
+[Outro]
+!Em
