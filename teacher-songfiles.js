@@ -264,6 +264,7 @@ const TEACHER_SF_SONGS = {
   'the-beatles-let-it-be': ['The Beatles', 'Let It Be'],
   'the-cure-just-like-heaven': ['The Cure', 'Just Like Heaven'],
   'funkadelic-maggot-brain': ['Funkadelic', 'Maggot Brain'],
+  'pretenders-middle-of-the-road': ['The Pretenders', 'Middle of the Road'],
   'the-white-stripes-seven-nation-army': ['The White Stripes', 'Seven Nation Army'],
   'traditional-cielito-lindo': ['Traditional', 'Cielito Lindo'],
   'traditional-de-colores': ['Traditional', 'De Colores'],
