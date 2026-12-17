@@ -72,9 +72,10 @@ function checkRecordingVersions(ctx) {
   // named: the cards whose recording switch sits beside a Chords / Tab / Lyrics switch and carries its name (2026-11-18)
   const EXPECT = { cards: 3, groups: 1, start: 'jimi', strum: { 'ca-29': 128, 'ca-40': 128 }, titled: ['ca-40'], named: ['ca-29'],
                    // SONGS OPEN ON (2026-12-12): the cards with both chord versions that open on the class setting (Full unless it says Power) ...
-                   follow: ['ca-29', 'ca-30', 'ca-31', 'ca-32', 'ca-33', 'ca-39', 'ca-54', 'ca-58', 'ca-60', 'ca-62', 'ca-76', 'ca-77', 'ca-78', 'ca-79', 'ca-88', 'ca-89', 'ca-90', 'ca-95'],   // ca-90 (Just Like Heaven, 81341b91): written in full chords, no chordStart ("opening on Full chords"), so it follows
+                   follow: ['ca-29', 'ca-30', 'ca-31', 'ca-32', 'ca-33', 'ca-39', 'ca-54', 'ca-58', 'ca-60', 'ca-62', 'ca-76', 'ca-77', 'ca-78', 'ca-79', 'ca-88', 'ca-89', 'ca-90', 'ca-95', 'ca-35', 'ca-36', 'ca-51', 'ca-59', 'ca-61'],   // ca-90 (Just Like Heaven, 81341b91): written in full chords, no chordStart ("opening on Full chords"), so it follows
                    // ... and the ones whose own chordStart keeps them where they are, whatever the setting.
-                   own: { 'ca-35': 'power', 'ca-36': 'power', 'ca-51': 'power', 'ca-59': 'power', 'ca-61': 'power' },
+                   // (none since 2026-12-17: Jonathan, "everything should default to full chord version"; ca-35, ca-36, ca-51, ca-59 and ca-61 had chordStart 'power')
+                   own: {},
                    lap: 'A5 A5 A5 A5 G5 G5 G5 F5 F5 F5 F5 F5 F5 G5 G5 G5' };   // the bass's chord on each of a lap's 16 eighths (A 1 + 2 + · G 3 + 4 · F + after 4 ... · G + after 3 in bar 2)
   let bad = 0, n = 0, rendered = 0, strumRenders = 0, strumNames = 0, readbacks = 0, consoleReads = 0, named = 0, opens = 0, openCards = 0, builtOpens = 0, consoleOpens = 0;
   const flag = m => { err(m); TALLY.problems++; bad++; };
@@ -336,7 +337,8 @@ function checkRecordingVersions(ctx) {
             const pressed = [...h.matchAll(/data-state="(full|power)" aria-pressed="true"/g)].map(m => m[1]);
             if (J(pressed) !== J([want])) flag('the console\'s Songs open on, config/class ' + J(doc) + ': pressed ' + J(pressed) + ', expected ' + J([want]));
             const named = [...h.matchAll(/(\d+) songs always open on power chords|One song always opens on power chords/g)];
-            if (named.length !== 1 || (named[0][1] ? +named[0][1] : 1) !== Object.keys(EXPECT.own).length) flag('the console\'s Songs open on note does not name the ' + Object.keys(EXPECT.own).length + ' songs that keep their own power chords');
+            const nOwn = Object.keys(EXPECT.own).length;
+            if (nOwn ? (named.length !== 1 || (named[0][1] ? +named[0][1] : 1) !== nOwn) : named.length !== 0) flag('the console\'s Songs open on note does not name the ' + Object.keys(EXPECT.own).length + ' songs that keep their own power chords');
             for (const r of probe(T.ctx, ABSENT, null, both)) { consoleOpens++; judge(r.id + ' [console, config/class ' + J(doc) + ']', r, want, null, EXPECT.own[r.id] || null); }
           }
         }
@@ -427,7 +429,7 @@ async function checkSongsOpenOnLoad() {
   /* A PICK HOLDS ONLY UNDER THE SETTING IT WAS MADE UNDER (review R1-5, caChordMode), and A PRESS IS JUDGED BY THE CARD
      AS DRAWN (review R1-1, caSetChordMode). Each case a page of its own (opts.local: what this browser stored before,
      as on a reload), the setting brought by the real loadClassConfig, a press made by running the switch's own onclick
-     from caChordSwitchHtml. ca-29 follows the setting; ca-35 keeps its own Power. */
+     from caChordSwitchHtml. ca-29 and ca-35 follow the setting (ca-35 kept its own Power until 2026-12-17). */
   const page = (local) => {
     const Q = appPage(ROOT, local ? { local: { caChordModes: local } } : {});
     Q.run('currentUser = { uid: "made-up-uid", email: "made-up@example.test" }; ensureDb = async () => {};'
@@ -450,19 +452,21 @@ async function checkSongsOpenOnLoad() {
     let Q = page(J({ 'ca-29': 'full', 'ca-35': 'full' }));
     await setting(Q, 'full');
     expect('a pick stored before picks carried a setting (ca-29 Full), class on Full: ca-29 opens on', mode(Q, 'ca-29'), 'full');
-    expect('the same old pick on ca-35 (Full over its own Power), class on Full: ca-35 opens on', mode(Q, 'ca-35'), 'full');
+    expect('the same old pick on ca-35 (Full), class on Full: ca-35 opens on', mode(Q, 'ca-35'), 'full');
     await setting(Q, 'power');
     expect('the old ca-29 Full pick counts as made under Full; the class flips to Power: ca-29 opens on', mode(Q, 'ca-29'), 'power');
-    expect('the old ca-35 Full pick, the class flips to Power: ca-35 opens on (its own start)', mode(Q, 'ca-35'), 'power');
+    expect('the old ca-35 Full pick, the class flips to Power: ca-35 opens on (the class setting)', mode(Q, 'ca-35'), 'power');
     Q = page(null);
     await setting(Q, 'full');
-    Q.run(presses(Q, 'ca-35').full);
-    expect('class on Full, a press of Full on ca-35: stored', stored(Q, 'ca-35'), J({ mode: 'full', under: 'full' }));
-    expect('class on Full, after the press: ca-35 opens on', mode(Q, 'ca-35'), 'full');
+    /* (Until 2026-12-17 ca-35 opened on its own Power and this pressed Full; every card now opens on the setting, so the
+       pick pressed against the setting is Power.) */
+    Q.run(presses(Q, 'ca-35').power);
+    expect('class on Full, a press of Power on ca-35: stored', stored(Q, 'ca-35'), J({ mode: 'power', under: 'full' }));
+    expect('class on Full, after the press: ca-35 opens on', mode(Q, 'ca-35'), 'power');
     await setting(Q, 'power');
-    expect('a pick made under Full, the class flips to Power: ca-35 opens on (the pick waits)', mode(Q, 'ca-35'), 'power');
+    expect('a pick made under Full, the class flips to Power: ca-35 opens on (the setting; the pick waits)', mode(Q, 'ca-35'), 'power');
     await setting(Q, 'full');
-    expect('the class flips back to Full: ca-35 opens on (the pick holds again)', mode(Q, 'ca-35'), 'full');
+    expect('the class flips back to Full: ca-35 opens on (the pick holds again)', mode(Q, 'ca-35'), 'power');
     Q = page(null);
     await setting(Q, 'power');
     Q.run(presses(Q, 'ca-29').full);

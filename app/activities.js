@@ -1148,10 +1148,9 @@ function caChordMap(a, mode){
         made under (review R1-5, 2026-12-12: the picks live per browser, a shared Chromebook's and last year's too, so
         a setting Jonathan changes must reach them); after a change the card opens the class's way until the student
         picks again, and a change back brings the old pick back;
-     2. else the card's own `chordStart`, when its data names one: kept on purpose, a teaching choice made for that
-        card (ca-35 and ca-36, Jonathan 2026-10-16; ca-51, ca-59 and ca-61 by the new-playalong rule, "chordStart:
-        'power' unless every full chord is an open chord the class knows"); a built song names one only when the
-        Song builder's Opens on says Power (app/builtsongs.js);
+     2. else the card's own `chordStart`, when its data names one. No class card names one since 2026-12-17 (Jonathan:
+        "everything should default to full chord version"; ca-35, ca-36, ca-51, ca-59 and ca-61 had 'power'); a built
+        song names one only when the Song builder's Opens on says Power (app/builtsongs.js), his own pick there;
      3. else the class setting.
    checks.mjs 1cc runs all three on every card that has both versions, with the setting absent, Full and Power, and a
    pick made under each setting through a reload. */

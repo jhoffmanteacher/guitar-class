@@ -116,7 +116,9 @@ field. Same steps, checks, ticks and beats either way — caView in app.js.
 `chordStart: 'power'` opens the card on Power chords until the student
 picks; without it the card opens on the class setting (SONGS OPEN ON
 beside caView, app/activities.js: the console's Songs view, Full chords
-unless it says Power).
+unless it says Power). Leave it off: since 2026-12-17 every song opens on
+Full chords (Jonathan: "everything should default to full chord version"),
+and no class card names one.
 checks.mjs 1d checks the shapes and the `_power` / `_power_es` pairs.
 
 OPTIONAL — `optional: true` (optional; the only value). The card starts
