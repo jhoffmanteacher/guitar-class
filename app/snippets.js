@@ -1166,6 +1166,32 @@ const SNIPPET_TRACKS = {
       277.248, 278.772, 280.308, 281.851, 283.379, 284.906, 286.433, 287.961,
     ],
   },
+  /* Island in the Sun — Weezer (ca-96, 2026-12-17; Jonathan uploaded the record). The RECORD, ONE file and no
+     slow tier (ONE-FILE SPEEDS, app/cards.js: this file at 0.65 / 0.85 / 0.9 / 1, pitch held; checks.mjs 1ak
+     ONE_FILE_CODED_TRACKS). PRIVATE (app/songfiles.js); never in audio/. Written by tools/new-playalong.mjs
+     (spec v2). Measured by tools/song-build.mjs (tools/song-analyze.py: a beat map of 96 bar lines, the largest
+     gap from a steady grid 15.3 ms; beat 1 from the bass). */
+  'island-in-the-sun': {
+    src:     'private:weezer-island-in-the-sun-backing-d-115bpm-440hz-full',
+    trackBpm: 115,
+    feltBpm: 115,
+    beatsPerBar: 4,
+    durationSec: 200.232,
+    anchor: 1.140,
+    anchorVerified: true,
+    barTimes: [
+      1.140, 3.255, 5.338, 7.424, 9.518, 11.611, 13.706, 15.799, 17.891, 19.987,
+      22.083, 24.176, 26.267, 28.362, 30.457, 32.552, 34.647, 36.742, 38.835, 40.929,
+      43.023, 45.115, 47.209, 49.305, 51.396, 53.487, 55.576, 57.671, 59.766, 61.862,
+      63.957, 66.049, 68.143, 70.237, 72.329, 74.424, 76.523, 78.616, 80.706, 82.801,
+      84.896, 86.991, 89.085, 91.178, 93.271, 95.367, 97.463, 99.553, 101.649, 103.742,
+      105.833, 107.928, 110.020, 112.110, 114.201, 116.295, 118.388, 120.485, 122.579, 124.673,
+      126.766, 128.858, 130.953, 133.049, 135.144, 137.239, 139.333, 141.426, 143.519, 145.611,
+      147.705, 149.797, 151.896, 153.995, 156.086, 158.178, 160.273, 162.367, 164.459, 166.553,
+      168.637, 170.730, 172.827, 174.922, 177.014, 179.108, 181.203, 183.296, 185.389, 187.486,
+      189.578, 191.670, 193.764, 195.855, 197.947, 200.039,
+    ],
+  },
 };
 /* Does this track have a full mix at all? Both tiers or neither — the toggle
    has to survive the Slow button. */

@@ -329,6 +329,7 @@ const METER = {
   'maggot-brain': '6/4',
   'middle-of-the-road': '4/4',
   'everlong': '4/4',
+  'island-in-the-sun': '4/4',
 };
 /* CLOCK PINS (see the header). `node tools/playalong-loop.mjs --pins` prints these lines for the site it reads. */
 const CLOCK_PINS = {
@@ -360,6 +361,7 @@ const CLOCK_PINS = {
   'maggot-brain': 'c8488f541e63',   // 2026-12-14: a beat map Claude measured on the record: each beat placed where the arpeggio's own next note (Jonathan's tab) sounds, near a librosa beat; 6 quarter beats a bar (6/4)
   'middle-of-the-road': '517c2ff0bb4d',   // 2026-12-16: the record on a steady grid (166.7565 a minute, playalong-measure STEADY 19 ms), beat 1 from the bass; one file (ca-94)
   'everlong': 'ac2410d449e7',   // 2026-12-17: written by tools/new-playalong.mjs (spec v2) from the spec's anchor and beat map; one file (ca-95)
+  'island-in-the-sun': '01b68bf113e5',   // 2026-12-17: written by tools/new-playalong.mjs (spec v2) from the spec's anchor and beat map; one file (ca-96)
 };
 
 /* SETTLED RHYTHMS: rulings from skill song-facts that the expected answer has built in. A chart that departs from one
