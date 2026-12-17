@@ -734,9 +734,9 @@ try {
     return JSON.stringify({ cards: cards.length, student: cards.filter(a => n(caCardBodyHtml(a)) === 1).length, preview: cards.filter(a => n(caCardBodyHtml(a, { preview: true })) > 0).length,
       label: (() => { const d = document.createElement('div'); d.innerHTML = caCardBodyHtml(cards[0]); return d.querySelector('.ca-fv-open').textContent; })() });
   })()`));
-  check(`the button on every practice card a student opens (${btns.student} of ${btns.cards}), on none in the console's previews (${btns.preview}), named "Fretboard Animation"`,
+  check(`the button on every practice card a student opens (${btns.student} of ${btns.cards}), on none in the console's previews (${btns.preview}), named "Fretboard Animator"`,
     btns.cards >= 36 && btns.student === btns.cards   // 36 since 2026-12-13: ca-38, ca-44 and ca-45 retired into their cards' Lyrics views
-      && btns.preview === 0 && btns.label === 'Fretboard Animation', JSON.stringify(btns));
+      && btns.preview === 0 && btns.label === 'Fretboard Animator', JSON.stringify(btns));
   await p.ev(`(caFocusActivity('ca-62'), true)`);
   await p.until(`!!document.querySelector('.ca-card[open] .pc[data-id="ca-62"] .ca-fv-open')`, 10000);
   await sleep(400);
@@ -898,7 +898,7 @@ try {
     const q = await newPage(`${base}/index.html?fv=no-such-card&fvdebug=1`, { lang });
     await q.until(`!!document.querySelector('.fv-cant-line')`, 25000);
     const txt = await q.ev(`document.querySelector('.fv-cant-line').textContent`);
-    check(`${lang}: an id that is no practice card shows the one line and a Close button`, (lang === 'en' ? /^Fretboard Animation can't open this song\.$/ : /^La animación del diapasón no puede abrir esta canción\.$/).test(txt) && (await q.ev(`!!document.querySelector('#fv-root .fv-close')`)), txt);
+    check(`${lang}: an id that is no practice card shows the one line and a Close button`, (lang === 'en' ? /^Fretboard Animator can't open this song\.$/ : /^El animador del diapasón no puede abrir esta canción\.$/).test(txt) && (await q.ev(`!!document.querySelector('#fv-root .fv-close')`)), txt);
     await q.shot(`${lang === 'en' ? '' : 'es-'}10-cant-open-1366`);
     await q.close();
   }
