@@ -51,7 +51,7 @@ const MODULE_REVIEWS = {};
    which the console's per-uid "Open everyone through" cannot. Nothing is
    marked done and no progress key moves. Set to 0 to turn it off. Read by
    app/boot.js (classOpenThrough) and teacher-core.js (teacherStudentOpenThrough). */
-const CLASS_OPEN_THROUGH = 3;
+const CLASS_OPEN_THROUGH = 4;
 
 const MODULE_MANIFEST = [
   { num: 1, name: 'Introductions: You and The Guitar',        name_es: 'Presentaciones: tú y la guitarra', i18nComplete: true, skillCount: 9,  skillIdRe: '^w\\d+-s\\d+$' },

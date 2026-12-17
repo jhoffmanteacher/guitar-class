@@ -51,7 +51,7 @@ const BASE = process.argv.slice(2).find(a => !a.startsWith('--')) || 'origin/mai
    checks.mjs 1dl passes the base's numbers, so a push that lowers them here is
    still judged by the numbers students already rely on (review R2-1). */
 const flagNum = name => { const a = process.argv.find(x => x.startsWith(`--${name}=`)); const n = a ? Number(a.split('=')[1]) : NaN; return Number.isFinite(n) ? n : -1; };
-const FROZEN_THROUGH_PINNED = 3;   // students are in Modules 1..3 (raised 2→3 on 2026-10-01, as the class reached Module 3); never lowered: module progress is never wiped (Jonathan, 2026-11-13)
+const FROZEN_THROUGH_PINNED = 4;   // students are in Modules 1..4 (raised 3→4 on 2026-12-17 as the class moved to Module 4; 2→3 on 2026-10-01); never lowered: module progress is never wiped (Jonathan, 2026-11-13)
 const FROZEN_THROUGH = Math.max(FROZEN_THROUGH_PINNED, flagNum('frozen-through'));
 
 const C = { red:'\x1b[31m', green:'\x1b[32m', yellow:'\x1b[33m', dim:'\x1b[2m', bold:'\x1b[1m', reset:'\x1b[0m' };

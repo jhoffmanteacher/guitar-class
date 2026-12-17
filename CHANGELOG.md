@@ -8,6 +8,11 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-17 — Everyone starts on Module 4
+
+- Every student now lands on **Module 4 — Open Chords** at sign-in, Set 1 open. Modules 1 to 3 stay open to review;
+  nothing is marked done and no saved work moves. Students already past Module 4 stay where they are.
+
 ## 2026-12-17 — Fretboard Animator, at the top right of the song
 
 - The Fretboard Animation button is now called **Fretboard Animator** (**Animador del diapasón**) and sits at the top
