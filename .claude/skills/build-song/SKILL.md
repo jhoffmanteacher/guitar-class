@@ -12,8 +12,7 @@ Build the play-along for these two files with skill build-song.
 That line (from Jonathan or the project chat) starts this. The code measures and proposes (`tools/song-build.mjs`,
 `tools/song-build/README.md`); the Opus first pass answers the judgment calls; only real decisions reach Jonathan
 (work order "play-along builder", 2026-12-17). What this skill leaves out (`--built`, a song he built in the console,
-an old two-file song): skill `new-playalong`. Solos and lead parts are not built here (WORK-ORDER-solos.md): the
-report says "solo not built" in one line.
+an old two-file song): skill `new-playalong`. A song that comes with a solo: "A song with a solo" below.
 
 **After changing the builder** (`tools/song-analyze.py`, `tools/song-build/`, `tools/song-build.mjs`): run
 `node tools/song-build/closed-loop.mjs` (about 9 minutes, one analyzer at a time) and say its count in the report.
@@ -67,6 +66,19 @@ the thread runs prepare with `--meter 6/8`; another big beat is `{ "meter": "6/8
 `work/measure.txt` may say "STOP: it needs a beat map (skill
 new-playalong)": that line is the old recipe's (playalong-measure.py's text is left alone because song-check.py
 saves the same report); song-build measures the beat map, so it is not a stop.
+
+**A song with a solo** (solos S5, 2026-12-17). When his files include a lead or solo TAB (a pdf or a picture; say
+which guitar if the tab has several), the first pass also reads it into `<dir>/part-lead.txt` (format: the header
+of `tools/lead-part.mjs`; the card's bar numbers from REPORT.md's Sections table, every note and technique mark as
+written, a bar it cannot read left as a rest with a question for him, never a note invented), and prepare runs again
+into the same folder with `--lead <dir>/part-lead.txt` (a second rhythm part: `--advanced`). Prepare checks it the
+way the card writer will (bars add up, the technique rules, a note may not cross a section line, its words EN and
+ES) and runs `tools/lead-audit.py` on it against the record: a part under 90% found, or any bend whose target is not
+heard, is a question for Jonathan (`lead-audit` / `lead-bend`, owner jonathan) that goes with a Save video of the
+part, which the thread films after the trial build with the command in the flag's `evidence.video`; otherwise the
+first pass re-reads the tab at each miss. Apply writes `otherViews.lead` and its pins (1er's EXPECT with the Part
+switch, `REAL_LEADS` in `tools/fingerview-proof.mjs`, FV_PROOF_PIN's lead counts). The report's line is "solo built,
+N of N notes found" (REPORT.md's Part line) or the question it raised; "solo not built" only when no part came.
 
 ## 3. The first pass
 
@@ -173,7 +185,9 @@ force-push.
 Where the song is (Songs → More Play Along songs, live for everyone; or "built, waiting for your answers"), the
 chords and the bars of each section, tempo and meter, each answer that changed a proposal (one line each; the
 accepted ones are not listed), and what to listen for with `?snipcal=1`: the first dot on the first loud chord, the
-chord names changing with the record, the count-in feeling like the song. "solo not built" when the chart has one.
+chord names changing with the record, the count-in feeling like the song. A solo: "solo built, N of N notes found"
+(REPORT.md's Part line), or the question it raised with its Save video; "solo not built" when the song has one and no
+part came.
 **A chart or tab read from a picture:** one line with the chords (and shapes) read, REPORT.md's "Read from your …
 (spot-check)" line, so he can spot-check it (Jonathan, 2026-12-17: "No, just go": no question before it goes live).
 

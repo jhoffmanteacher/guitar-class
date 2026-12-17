@@ -107,6 +107,9 @@
      lyricsSheet   the sheet's SONG_FILES id ("<fileSlug>-lyrics-sheet"; --sheet <that id>.pdf puts it on the list):
                    card.otherViews.lyrics as ca-89 (sheet 'private:<id>', sheetRead 'loose', the fixed EN + ES caption
                    and directions); the card opens on it. tools/private-sheets.json gets its chord names (no words).
+     parts         { "lead": "<part file>", "advanced": "<part file>" } (solos S5): a guitar part each, in tools/lead-part.mjs's
+                   format, the path relative to the spec's folder; card.otherViews.<name> with the card's sections, the
+                   rules and refusals in tools/song-build/parts.mjs (README "Guitar parts"). "otherViews" is refused.
      caption, caption_es, directions, directions_es, checks   override the card's defaults ("The song in order", a
                    directions line from the first section, the three checks); an arpeggio card must give directions.
    The validator refuses, each with one sentence: a bar that does not add up, sections that overlap or leave a gap, a
@@ -116,11 +119,11 @@
    What it writes besides the track and the card (each found by building a throwaway song in a scratch copy and running
    checks.mjs until clean, 2026-12-17): the RETIRED IDS note's next id (not when "id" is given); checks.mjs
    CHORD_GRID_CARDS, NO_CHECKLIST_*, ONE_LINE_2A; checks/activities-page.mjs CARD_DIRECTIONS; checks/audio.mjs
-   ONE_FILE_CODED_TRACKS and SHEET_ALIGN_PIN; checks/card-views.mjs 1cc's follow / own and 1er's EXPECT; checks/cards.mjs
+   ONE_FILE_CODED_TRACKS and SHEET_ALIGN_PIN; checks/card-views.mjs 1cc's follow / own and 1er's EXPECT (parts: true with a part); checks/cards.mjs
    EB_CARDS_WITH, FJ_ASSERTS, FT_ASSERTS; tools/built-songs-sim.mjs ONE_FILE_CODED_CARDS; playalong-loop.mjs METER and
    CLOCK_PINS; teacher-songfiles.js TEACHER_SF_SONGS; app/explore.js SONG_GENRES / SONG_LEVELS; sheet-align-test.mjs
    PRIVATE_SHEET_CARDS and tools/private-sheets.json; SONG_FILES and SONG_FILES_PIN (tools/song-files.mjs);
-   checks/fingerview.mjs FV_PROOF_PIN's single.* / hold.* (from node tools/fingerview-proof.mjs --json); checks/card-views.mjs
+   checks/fingerview.mjs FV_PROOF_PIN's single.* / hold.* and lead.real* (from node tools/fingerview-proof.mjs --json); checks/card-views.mjs
    1bv's CHORD_GRID_HELD_LABELS by the card's rows that open on a held "(Chord)", in each chord view (node
    tools/song-build/held-rows.mjs --move-pin, 2026-12-17 fix round 2: a test song's apply stopped at "206 … pinned at
    205"); a CHANGELOG draft. Never sw.js, never audio/, never a lyric.
@@ -193,7 +196,7 @@ if (S.specVersion === 2) {
   if (PRIVATE) die('a spec-v2 song is always private: leave out --private');
   const rd2 = (f) => readFileSync(join(ROOT, f), 'utf8');
   const { runV2 } = await import('./song-build/card-v2.mjs');
-  await runV2({ S, ROOT, HERE, DRY, FROM, sheet: opt('--sheet'), acceptSpread: args.includes('--accept-spread'), rd: rd2, die, fb: fretboard(rd2('guitar-diagrams.js'), die) });
+  await runV2({ S, ROOT, HERE, DRY, FROM, specDir: dirname(resolve(specPath)), sheet: opt('--sheet'), acceptSpread: args.includes('--accept-spread'), rd: rd2, die, fb: fretboard(rd2('guitar-diagrams.js'), die) });
   process.exit(0);
 }
 for (const k of BUILT ? ['song', 'artist', 'slug', 'feltBpm', 'beatsPerBar', 'anchor', 'sections']

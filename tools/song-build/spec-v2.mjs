@@ -3,8 +3,12 @@
    written. The fields are listed in new-playalong.mjs's header ("SPEC VERSION 2"); this file is the code.
 
    model(S, fb, ctx) -> { refusals: [sentence, ...], m }   (fb: tools/song-build/shapes.mjs's fretboard)
+   ctx.partTexts: { lead: <text>, advanced: <text> }, the files "parts" names, read by the caller (card-v2.mjs). Without
+   it the parts are checked for their shape only (prepare's Fretboard Animation count). m.parts: { <name>: partView() }.
    Every refusal is one plain sentence; the caller prints them all and writes nothing. m is null when anything was
    refused. Nothing here reads or writes a file. */
+
+import { partView, PART_NAMES } from './parts.mjs';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const r6 = (x) => Math.round(x * 1e6) / 1e6;
@@ -81,6 +85,16 @@ export function model(S, fb, ctx = {}) {
   if (S.oneFile !== true) refuse('A spec-v2 song is ONE file (Jonathan, 2026-12-17: no slow file for a new song): set "oneFile": true.');
   if (!['en', 'es'].includes(S.songLang)) refuse('"songLang" is the song\'s language for the Songs page\'s buttons: "en" or "es".');
   if (!Array.isArray(S.sections) || !S.sections.length) { refuse('The spec has no sections.'); return { refusals, m: null }; }
+  /* THE PARTS (solos S5): a guitar part comes in as "parts", a part file each, never as card data */
+  if (S.otherViews != null) refuse('"otherViews" is not a spec field: a guitar part goes in "parts": { "lead": "<part file>", "advanced": "<part file>" } (tools/lead-part.mjs\'s format), and the Lyrics view comes from "lyricsSheet".');
+  if (S.parts != null) {
+    if (typeof S.parts !== 'object' || Array.isArray(S.parts) || !Object.keys(S.parts).length) refuse('"parts" is { "lead": "<part file>", "advanced": "<part file>" } (one or both).');
+    else for (const [k, v] of Object.entries(S.parts)) {
+      if (!PART_NAMES.includes(k)) refuse(`"parts" has "${k}": a part is "lead" or "advanced" (THE PARTS, app/cards-views.js).`);
+      else if (typeof v !== 'string' || !v.trim()) refuse(`"parts.${k}" is the part file's path (tools/lead-part.mjs's format).`);
+      else if (ctx.partTexts && typeof ctx.partTexts[k] !== 'string') refuse(`"parts.${k}": the part file ${v} could not be read.`);
+    }
+  }
 
   /* custom shapes first: a broken one is refused once, whatever uses it */
   const CUSTOM = {};
@@ -241,6 +255,13 @@ export function model(S, fb, ctx = {}) {
       for (const n of notes) { if (offEighth(at)) { refuse(`Section "${s.label}": a ${n.rest ? 'rest' : n.name || n.note} starts at big beat ${r6(at)} of the section, between two eighth notes: a 6/8 card's chords start on an eighth (a third of a big beat; 1bv).`); break; } at += n.beats; }
     }
   }
+  /* the parts: each read against the card's sections (tools/song-build/parts.mjs) */
+  const parts = {};
+  if (S.parts && ctx.partTexts && !refusals.length) for (const k of PART_NAMES.filter(x => x in S.parts)) {
+    const r = partView(k, ctx.partTexts[k], { bpb, secs });
+    r.refusals.forEach(refuse);
+    parts[k] = r;
+  }
   if (refusals.length) return { refusals, m: null };
-  return { refusals, m: { secs, names, FULL, POWER, fullPos, powPos, versions, base, lastBar, loop, CUSTOM, arpeggio: secs.some(s => s.arp_), rhythm: secs.some(s => s.rhythm_) } };
+  return { refusals, m: { parts, secs, names, FULL, POWER, fullPos, powPos, versions, base, lastBar, loop, CUSTOM, arpeggio: secs.some(s => s.arp_), rhythm: secs.some(s => s.rhythm_) } };
 }

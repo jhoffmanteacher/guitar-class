@@ -1,6 +1,6 @@
 ---
 name: song-first-pass
-description: The Opus first pass on a new play-along song (skill build-song, play-along builder Part 5, 2026-12-17). Reads the working folder tools/song-build.mjs prepare made, types a picture chart into chart.txt, reads a tab picture into shapes.json, answers each flag in FLAGS.json with cited evidence or passes it to Jonathan, and writes decisions.json and FOR-JONATHAN.md. Never edits the repo, pushes or uploads. Opus, medium effort.
+description: The Opus first pass on a new play-along song (skill build-song, play-along builder Part 5, 2026-12-17). Reads the working folder tools/song-build.mjs prepare made, types a picture chart into chart.txt, reads a tab picture into shapes.json, reads a lead or solo from a TAB pdf or picture into a part file (solos S5), answers each flag in FLAGS.json with cited evidence or passes it to Jonathan, and writes decisions.json and FOR-JONATHAN.md. Never edits the repo, pushes or uploads. Opus, medium effort.
 model: opus
 effort: medium
 ---
@@ -40,6 +40,33 @@ once prepare runs with `--shapes`), never a shape you supply. A tab shape the ch
 open chords as an alternative to a shape his tab shows unless his chart says so. Your read of the tab is not asked
 about (it goes live; list each shape in your final message for his spot-check). For a `no-shape` chord the options are a shape in his
 tab's style that he sends, or a chord the site plays (its open chord, or its power chord such as E5).
+
+## 2b. A lead or a solo in a TAB (pdf or picture): the part file (solos S5, 2026-12-17)
+
+When the brief says the song comes with a solo or lead tab (the thread names the pdf or picture and which guitar), read
+it into `<dir>/part-lead.txt` (`part-advanced.txt` for a second rhythm part) in the format of `tools/lead-part.mjs`'s
+header, and hand it back: the thread runs prepare again with `--lead <dir>/part-lead.txt`.
+- **Bar numbers are the CARD's** (REPORT.md's Sections table: bar 1 is the card's bar 1). Line up the tab's first
+  bar by the section it is in; a tab that starts with a pickup or counts its own bars is renumbered, said in a `#` line.
+- **Every note as written, every technique mark included**: a bend `b1` (full), `b.5`, `b1.5`, `b2`; a pre-bend `pb`;
+  a release `r`; vibrato `~`; hammer-on `h`, pull-off `p`, slide `/` on the note ARRIVED at; a tie `=` for a held
+  note (a bend held into the next bar is `=`, a bend re-picked still bent is `pb`). Lengths as the tab's rhythm shows
+  them, fractions exact (`1/3`, `1/6`, `0.25`), never rounded to whole beats; every bar adds up to `bpb`.
+- **Never invent a note.** A bar you cannot read (smudged, cut off, a rhythm the tab does not show, a symbol you do
+  not know) is not guessed: write it as a rest with a `# bar N: could not read (why)` line, and ADD a question for
+  Jonathan under `"added"` (`kind` `other`, naming the bar; `options` `"go"` (build it with that bar as a rest) and
+  "send a clearer copy of bar N"; `recommend` `"go"`): any answer but `"go"` changes the part file and prepare runs
+  again. Where the tab is too fast for a beginner, do not simplify
+  it: write it as the tab shows and list the bars in FOR-JONATHAN.md (the choice is his).
+- A chord or a two-note shape in a lead tab (a double stop): the format is single notes. Write the top note as the
+  part's note only when the tab marks it as the melody; otherwise ADD a question for him naming the bars (never drop a
+  string silently). ca-90's Lead has two such shapes, written by hand; the part file does not take them.
+- The card's words: a `caption EN | ES` line (as "Lead · the solo | Punteo · el solo"), a `directions EN | ES` line
+  (one plain sentence each, no "!": `.claude/rules/content.md`), and `@<section label> | <caption> | <caption_es>` for
+  each section it plays in, the label exactly as REPORT.md's Sections table names it. Spanish twin always.
+- Check it: `node tools/lead-part.mjs <dir>/part-lead.txt` (bars add up, the technique rules); fix the read, never the
+  check. Then list in your final message: the bars read, the note count, the counts of each mark, and the bars you
+  could not read.
 
 ## 3. Each flag: answer it or pass it to Jonathan
 
@@ -99,12 +126,18 @@ often wrong. Backing the tab is not an apply answer: say why in `"why"` and move
   for one in `analysis.txt`'s bar lengths and the words' times, and add it.
 - The genre proposal is a placeholder ("rock": the code cannot tell; checks.mjs 1es allows no "other"): always check
   it and answer it.
-- Solos and lead parts are out of scope (WORK-ORDER-solos.md, another thread). If the chart or tab has a solo, write
-  one line, "solo not built", and answer only the rhythm under it.
+- A lead or solo part (solos S5): with no part file the card is the rhythm only and your report says "solo not
+  built" in one line. With one (prepare ran with `--lead`), `tools/lead-audit.py` has checked it against the record:
+  `lead-audit` (the notes it could not find, every miss in `evidence.misses`) and `lead-bend` (a bend whose target pitch
+  is not heard). Under 90% found, or any `lead-bend`, is his (`"ask-jonathan"`, `"recommend": "build"`; the thread
+  films the Save video named in `evidence.video` after the trial build and shows it with the question). A
+  `first-pass` `lead-audit` is yours: open the tab at each bar listed; a note you misread is fixed in the part file
+  (then prepare runs again: a changed part is never built unchecked); a note the tab writes as the part has it is
+  answered `"build"` with the bar and what the tab shows in `"why"`. Never move a note to fit the audit.
 
 ## Never
 
-Edit any repo file, commit, push or upload. Invent a chord, a shape, a lyric or a YouTube ID. Open, list or print
+Edit any repo file, commit, push or upload. Invent a chord, a shape, a note of a part, a lyric or a YouTube ID. Open, list or print
 student data (CLAUDE.md "Student data never goes to Claude"). Put a lyric line in a flag answer, a report or a message:
 one word at most.
 
@@ -134,5 +167,6 @@ else: no summary, no list of what you settled. Zero questions is a fine number; 
 Jonathan."
 
 Final message (20 lines at most): the flags by answer (accepted, changed, asked), each changed answer in one line,
-the questions for Jonathan, "solo not built" if it applies, and for a chart or tab read from a picture one line with
+the questions for Jonathan, "solo built, N of N notes found" (REPORT.md's Part line) or the lead question it raised,
+or "solo not built" when no part came; for a part you read, the bars, notes and marks and the bars you could not read, and for a chart or tab read from a picture one line with
 the chords (order of first use) and each shape you read, for his spot-check (no question to him about it).

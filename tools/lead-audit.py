@@ -12,6 +12,9 @@ held to an onset (no pick). Prints "N of N notes found" and every note it could 
               or the card's own form: {"fromBar": 17, "beatsPerBar": 6, "notes": [card notes, rests included]}
   track.json  the SNIPPET_TRACKS entry: beatsPerBar and barTimes (barTimes[b - 1] = when bar b starts, seconds)
   --cents     how far the record sits from A440 (Maggot Brain's as-recorded file: about -28)
+  --json      every note's row: bar, beat, midi, ok, detail (the printed words) and checks (S5: each test as
+              {check: pitch|target|fretted|onset, heard, rank/below or ms/within}; the builder reads a bent note's
+              "target" from it), plus string, fret and bend
 
 Heard = the target pitch is one of the three strongest pitches between MIDI 55 and 96 in the note's averaged
 constant-Q spectrum (a third of a semitone a bin, tuned to the record), or within 6 dB of the strongest; the
@@ -30,7 +33,8 @@ def notes_from(part):
         bpb, out, at = part['beatsPerBar'], [], 0.0
         for n in part['notes']:
             if not n.get('rest'):
-                o = dict(n); o['bar'] = part['fromBar'] + int(at // bpb); o['beat'] = at - (o['bar'] - part['fromBar']) * bpb
+                k = int((at + 1e-6) // bpb)   # thirds add up to 47.9999999: that note starts bar 9, not beat 7 of bar 8 (S5)
+                o = dict(n); o['bar'] = part['fromBar'] + k; o['beat'] = max(0.0, at - k * bpb)
                 out.append(o)
             at += n.get('beats', 1)
         return out
@@ -75,6 +79,9 @@ def main():
     for n in notes:
         ta = when(n['bar'], n['beat']); tb = when(n['bar'], n['beat'] + n.get('beats', 1))
         midi = n['midi']; bend = n.get('bend', 0) * 2
+        if isinstance(midi, list):   # strings struck together (S5): the melody, the highest fretted pitch (all open: the top)
+            fretted = [m for (s, f), m in zip(n['frets'], n['midi']) if f > 0]
+            midi = max(fretted or n['midi'])
         checks = []
         if bend:
             # A bend on a long note can take most of it to arrive (Maggot Brain's slow bends): the target is checked
@@ -86,7 +93,7 @@ def main():
             if not n.get('prebend'): checks.append(('fretted', midi, ta, min(tb, ta + 0.08)))
         else:
             checks.append(('pitch', midi, ta + 0.03 * (tb - ta), tb - 0.1 * (tb - ta)))
-        ok = True; detail = []
+        ok = True; detail = []; parts = []
         for name, m, x, z in checks:
             rank, below = heard(m, x, z)
             # A fuzz lead's octave can outweigh its fundamental: the octave above counts as hearing the note.
@@ -95,14 +102,17 @@ def main():
             good = rank <= 3 or below <= 6
             ok = ok and (good or name == 'fretted')   # the fretted start of a bend is too short to hold it to
             detail.append(f"{name} {librosa.midi_to_note(m, unicode=False)} rank {rank}, {below:.0f} dB under the top")
+            parts.append({'check': name, 'midi': int(round(m)), 'rank': int(rank), 'below': round(float(below), 1), 'heard': bool(good)})
         picked = not (n.get('into') or n.get('prebend'))
         if picked:
             sixteenth = beat_sec(n) / 4
             near = np.min(np.abs(ons - ta)) if len(ons) else 9
             on_ok = near <= sixteenth
             detail.append(f"onset {near * 1000:.0f} ms away (a sixteenth is {sixteenth * 1000:.0f})")
+            parts.append({'check': 'onset', 'ms': int(round(near * 1000)), 'within': int(round(sixteenth * 1000)), 'heard': bool(on_ok)})
             ok = ok and on_ok
-        rows.append({'bar': n['bar'], 'beat': round(float(n['beat']), 3), 'midi': midi, 'ok': bool(ok), 'detail': detail})
+        rows.append({'bar': n['bar'], 'beat': round(float(n['beat']), 3), 'midi': midi, 'ok': bool(ok), 'detail': detail, 'checks': parts,
+                     **({'string': n['string'], 'fret': n['fret']} if 'string' in n else {}), **({'bend': n['bend']} if n.get('bend') else {})})
         if ok: found += 1
         else: misses.append(rows[-1])
     print(f"{found} of {len(notes)} notes found")

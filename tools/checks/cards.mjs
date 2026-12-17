@@ -1,6 +1,6 @@
 /* tools/checks/cards.mjs — practice cards: the card data and player, keys, fold, full screen, loop and speed ladder,
    release day, record and compare, memory fade, song help.
-   Sections: 1bf, 1eb, 1fe, 1fc, 1fj, 1ft, 1fm, 1db, 1ct, 1cr2, 1cr.
+   Sections: 1bf, 1gj, 1eb, 1fe, 1fc, 1fj, 1ft, 1fm, 1db, 1ct, 1cr2, 1cr.
    Part of tools/checks.mjs (cut into one file per area on 2026-12-05; section numbers, headings and run order
    unchanged): tools/checks.mjs imports these and runs them in its main(), in its fixed order. Shared helpers and the
    run's counts (TALLY) are in ./lib.mjs. */
@@ -15,6 +15,7 @@ import { NO_CHECKLIST_CARDS, NO_CHECKLIST_EXTRA } from '../checks.mjs';
 import { ROOT, ok, err, head, TALLY, cssRuleMap, loadConstObject, stripJsComments, jsFunctionBody } from './lib.mjs';
 import { EC_OPEN_MIDI, EC_NOTE_NAMES, ecNorm, caChordProblems } from './activities.mjs';
 import { techProblems } from '../lead-tech.mjs';
+import { spawnSync } from 'node:child_process';
 
 /* ════════════════════════════════════════════════════════════════════
    1bf. PRACTICE CARDS (view:'card' — Jonathan, 2026-09-27). The card's
@@ -2301,5 +2302,29 @@ function checkFoldedActivity(ctx) {
   if (!bad) ok(`1cr: a card open folds the page with no full screen, full screen adds the zoom, no card unfolds it; the bar's 3 tool buttons run togglePopup; an open Focus step is wide with Got it pinned, a practice card, an exit check and the path picker are not; 9 CSS rules read (${asserts} assertions)`);
 }
 
-export { checkPracticeCards, checkLoopSpeed, checkSongHelp, checkSpeedLadder, checkReleaseDay, checkRecordCompare,
+/* ════════════════════════════════════════════════════════════════════
+   1gj. A GUITAR PART THROUGH THE PLAY-ALONG BUILDER (solos S5, 2026-12-17).
+   tools/song-build/parts-proof.mjs runs (Node, well under a second): the
+   spec's "parts" branch and its refusals, the part reader against
+   ca-93's shipped Lead (every note, row and caption), the written
+   JavaScript read back at full precision, the lead audit's flags and
+   their owners, and the card writer's dry run with a part (otherViews,
+   1er's EXPECT, REAL_LEADS). Its case count is pinned: never lower it
+   to hide a deleted case.
+   ════════════════════════════════════════════════════════════════════ */
+const PARTS_PROOF_PIN = 51;   // 2026-12-17 (solos S5): first pin
+function checkBuilderParts() {
+  head('1gj. A guitar part through the play-along builder: tools/song-build/parts-proof.mjs runs, its case count pinned');
+  const r = spawnSync(process.execPath, [join(ROOT, 'tools/song-build/parts-proof.mjs')], { encoding: 'utf8', timeout: 120000 });
+  const m = /parts-proof: (\d+) cases, (\d+) failed/.exec(r.stdout || '');
+  if (r.status !== 0 || !m) {
+    err(`1gj: tools/song-build/parts-proof.mjs failed (exit ${r.status})${r.error ? ': ' + r.error.message : ''}`); TALLY.problems++;
+    for (const l of ((r.stdout || '') + (r.stderr || '')).trim().split('\n').filter(l => /✗|threw|Error/.test(l)).slice(0, 8)) console.log('      ' + l);
+    return;
+  }
+  if (+m[1] !== PARTS_PROOF_PIN) { err(`1gj: parts-proof ran ${m[1]} cases, pinned at ${PARTS_PROOF_PIN}: re-pin PARTS_PROOF_PIN only for a case added on purpose (never lower it to hide a deleted case)`); TALLY.problems++; return; }
+  ok(`1gj: parts-proof: ${m[1]} cases pass (pinned ${PARTS_PROOF_PIN}): ca-93's Lead rebuilt from its part file note for note, every refusal of the parts branch, the audit's flag owners, the writer's dry run with a part`);
+}
+
+export { checkPracticeCards, checkBuilderParts, checkLoopSpeed, checkSongHelp, checkSpeedLadder, checkReleaseDay, checkRecordCompare,
   checkMemoryFade, checkCardKeysAndTickPop, checkNoChecklist, checkFullscreenBack, checkFoldedActivity };

@@ -8,6 +8,7 @@ call: every call is a flag, which the Opus first pass answers (Part 5) or passes
 node tools/song-build.mjs prepare <record.mp3> <chart.pdf|chart.txt|chart image> --song "<title>" --artist "<artist>"
      --lang en|es [--tab <image>] [--shapes shapes.json] [--out <dir>] [--root <site copy>] [--words <words.json>]
      [--rebuild ca-N] [--meter 3/4|4/4|6/4] [--layout <merged>/import.json]
+     [--lead <part.txt>] [--advanced <part.txt>]
 # the first pass reads REPORT.md and FLAGS.json and writes decisions.json
 node tools/song-build.mjs apply <dir> [--trial] [--dry-run] [--root <site copy>] [--skip-links] [--keep-going]
 # on a fresh checkout of origin/main: the two SONG_FILES entries, the TEACHER_SF_SONGS line, the pin; land it, then:
@@ -128,6 +129,8 @@ The code sets `owner`. The first pass may move a flag UP to Jonathan, never down
 |---|---|
 | `layout-disagrees` (`--layout`: the record measures a part off the web tab; the measurement is kept: accept `"measured"` unless the evidence backs the tab, then move it up), `section-start`, `chord-word-unclear`, `chord-word-missing`, `chord-word-blocked`, `word-vs-change`, `seventh-folded`, `chord-folded`, `line-not-sung`, `chart-not-sung`, `sung-not-in-chart`, `record-longer` (which repeat count the record plays), `beat-map` (steady grid or beat map), `beat-level`, `audit-shift` (anchor shift from the audit), `cuss-masked` (information), `title-artist`, `language`, `chord-level`, `genre`, `songs-level`, `tuning-shift`, `chord-count`, `chord-times-order`, `chart-picture` | first pass |
 | `chord-vs-bass` (a chart chord the bass contradicts), `chart-tab-disagree` | the first pass proposes; Jonathan if it cannot settle it from the evidence |
+| `lead-audit` (the part's notes `tools/lead-audit.py` could not find on the record) | the first pass at 90% found or more; Jonathan under 90% (with a Save video) |
+| `lead-bend` (a bend whose target pitch the record does not play) | Jonathan (with a Save video) |
 | `no-shape` (a chord with no shape in his chart, his tab or the site's library), `tuning-distorted` (over 10 cents on a distorted record), `meter` (3/4, 4/4, 6/4 or 6/8: answered by name; a 6/8 at another beat level: `{ "meter": "6/8", "feltBpm": N }`), `loudness-spread`, `audit-cannot-tell` (beat-audit cannot tell on over 75% of the bars), `tempo-change`, `chart-lacks-bars` (the record plays bars the chart has no line for), `maybe-cuss` (no `picture-read`: a picture read goes live, listed for his spot-check; Jonathan, 2026-12-17, "No, just go") | Jonathan |
 
 **Where the code raises Jonathan's kinds itself:**
@@ -184,7 +187,7 @@ proposal; for any other answer it needs a handler (below).
 With `--shapes` (his tab's shapes, `{ "A": { "frets": "x x 7 6 5 x", "fingers": "- - 3 2 1 -" } }`), each chart chord
 the tab does not show is a `no-shape` flag for Jonathan, and each tab shape the chart never names is a
 `chart-tab-disagree` flag. `--tab` (the picture) is copied in for the first pass, which reads it into `shapes.json`.
-No lead or solo part is written.
+A guitar part (a lead, a solo, an advanced rhythm) comes in only through `--lead` / `--advanced`: "Guitar parts" below.
 
 ## decisions.json
 
@@ -321,7 +324,8 @@ build met (a trial can meet both the loudness test and "cannot tell").
    - `app/songfiles.js`, `teacher-songfiles.js`, `app/explore.js`;
    - `tools/private-sheets.json`;
    - the pin files: `tools/checks.mjs`, `tools/checks/{activities-page,audio,card-views,cards,fingerview}.mjs`,
-     `tools/playalong-loop.mjs`, `tools/sheet-align-test.mjs`, `tools/built-songs-sim.mjs`;
+     `tools/playalong-loop.mjs`, `tools/sheet-align-test.mjs`, `tools/built-songs-sim.mjs`,
+     `tools/fingerview-proof.mjs` (`REAL_LEADS`, a part with a technique mark: "Guitar parts");
    - `sw.js` (checks.mjs's).
    It then writes `apply.json`: the private files' ids and hashes, the `TEACHER_SF_SONGS` line it added, and
    `"trial"`. A run that stops leaves no `apply.json` (the last one goes when a build starts).
@@ -362,6 +366,63 @@ says.
 | `TRIAL.json` | a trial build is in the folder: nothing lands or uploads |
 
 Lyrics stay in the folder and the pdf: never in the repo, a commit, a log line or a flag beyond one word.
+
+## Guitar parts (solos S5, 2026-12-17)
+
+A lead, a solo or an advanced rhythm goes through the same run. The part is a text file in `tools/lead-part.mjs`'s
+format (its header), typed by the first pass from his TAB (`.claude/agents/song-first-pass.md`, 2b), never a note
+invented:
+
+```
+caption Lead · the solo | Punteo · el solo
+directions Play the solo with the record as the tab shows. | Toca el solo con la grabación como muestra la tablatura.
+@Solo 1 | Solo 1 · bends at the 15th fret | Solo 1 · bends en el traste 15
+bpb 6
+17 B15b1:3 B15pb1~:3
+18 =r:3 r:1 B15b1:1 r:1
+```
+
+The bars are the CARD's bar numbers (REPORT.md's Sections table); bars before the first and after the last are
+rests. `caption` and `directions` are the part's words (EN | ES); an `@<section label> | caption | caption_es` line is
+needed for each section the part plays in (a section where it only rests gets "<label> · rest for N bars" /
+"<label_es> · descansa N compases", or its own `@` line).
+
+- **prepare** `--lead <file>` / `--advanced <file>` copies it to `in/part-<name>.txt`; `spec.json` gets
+  `"parts": { "lead": "in/part-lead.txt" }` (relative to the spec's own folder; apply's `work/apply-spec.json` names
+  `../in/part-lead.txt`). The dry run checks it (below). Then `tools/lead-audit.py` runs on it against the record
+  (`work/lead/`: the part as card notes, the drafted beat map, the audit's rows; the record's own tuning from the
+  analysis) and its misses become flags: `lead-audit` (one per part: every miss in `evidence.misses`, bar, beat, the
+  note and why) and `lead-bend` (every bend whose TARGET is not heard). Under 90% found (`LEAD_FOUND_MIN`,
+  `tools/song-build/parts.mjs`), or any `lead-bend`, is Jonathan's; the flag's `evidence.video` is the
+  `tools/fingerview-lead-shots.mjs --video … --card <id> --part <name> --from-bar <first bar> --record <the levelled
+  copy> --root <checkout>` command: the card is not on the site before apply, so the THREAD films it after
+  `apply --trial` (prepare starts no browser) and shows it with the question. Otherwise the first pass answers: a
+  misread note is fixed in the part file and prepare runs again; a note the tab writes as the part has it is
+  `"build"`. A part with no miss raises no flag. Both propose `"build"`; any other answer is refused by apply with
+  "change the part file and run prepare again" (no handler: the part is built only as its file writes it). REPORT.md
+  has one line per part: "lead: N of N notes found, B of B bends' targets heard …" (the build-song report's "solo
+  built, N of N notes found"); with no part, "solo not built".
+- **The spec** (`tools/song-build/spec-v2.mjs`, the "parts" branch): `"parts"` is `{ "lead"?, "advanced"? }`, a file
+  path each. A spec with `"otherViews"` is refused (a part never comes in as card data; the Lyrics view comes from
+  `"lyricsSheet"`). The writer reads each file (`tools/song-build/parts.mjs` `partView`) and refuses, one sentence
+  each: a bar that does not add up or a note that breaks `tools/lead-tech.mjs`'s rules (`tools/lead-part.mjs`), a
+  `bpb` other than the card's, bars outside the card, a note sounding across a section line (a part has the card's
+  sections, section for section: 1er), a technique rule broken inside one section (a hammer-on cannot open one), a
+  missing `caption` / `directions` / section caption, an `@` line naming no section, more than 12 notes in one beat,
+  a part with no note.
+- **The card** (`card-v2.mjs`): `otherViews.<name>` with the card's sections; each section's `rows` as Maggot Brain's
+  lead (S4): two bars a row, split at the bar, the half bar, the beat when a row holds more than 12 notes (1bf), a row
+  with no note starting in it left out. Beats are written in full (a 6-digit rounding made a section 95.999995 and 1bf
+  refused it). The pins: 1er's `EXPECT` entry gets `parts: true` and the view list (parts first, then lyrics, then the
+  card's own view, CA_CARD_VIEW_NAMES' order), `REAL_LEADS` in `tools/fingerview-proof.mjs` gets `<id>:<name>` when the
+  part carries a technique mark, and FV_PROOF_PIN's `lead.realNone`, `lead.realLeads` and `lead.realTechEvents` move
+  up (never down). A throwaway build in a scratch copy (Maggot Brain's lead on a new id, 2026-12-17) passed the full
+  `node tools/checks.mjs` with exactly these pins.
+- **The proof**: `node tools/song-build/parts-proof.mjs` (checks.mjs 1gj pins its case count): ca-93's shipped Lead
+  rebuilt from its part file (`parts-cases/maggot-brain-lead.txt`), every refusal, the flags' owners, the writer's
+  dry run with a part.
+- **Two-note shapes** (a double stop, ca-90's B14 with the open e): the part format is single notes, so such a lead
+  is not built from a part file; the first pass asks Jonathan which note to keep, or the part is written by hand.
 
 ## The closed loop (after any change to the builder)
 

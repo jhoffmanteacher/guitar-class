@@ -5,11 +5,12 @@
    6/4, and every pin a new song moves. Nothing is written until the validator (spec-v2.mjs) passes and, without
    --dry-run, the audio is in place. Never sw.js, never audio/, never a lyric. */
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, rmSync, copyFileSync } from 'node:fs';
-import { join, basename } from 'node:path';
+import { join, basename, isAbsolute } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { addSongFile, songFilesDir, readSongFiles, SONG_ID_RE } from '../song-files.mjs';
 import { model } from './spec-v2.mjs';
+import { partJs, PART_NAMES } from './parts.mjs';
 import { runLevelPy } from './level.mjs';
 
 const NUM_EN = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen'];
@@ -45,7 +46,13 @@ export async function runV2(c) {
   const bpb = S.beatsPerBar;
 
   /* ── the validator: everything refused at once, nothing written ── */
-  const { refusals, m } = model(S, fb);
+  /* THE PARTS (solos S5): "parts" names part files, a path relative to the spec's own folder (or absolute) */
+  const partTexts = {};
+  for (const [k, v] of Object.entries(S.parts && typeof S.parts === 'object' && !Array.isArray(S.parts) ? S.parts : {})) {
+    const f = typeof v === 'string' && v.trim() ? (isAbsolute(v) ? v : join(c.specDir || '.', v)) : null;
+    if (f && existsSync(f)) partTexts[k] = readFileSync(f, 'utf8');
+  }
+  const { refusals, m } = model(S, fb, { partTexts });
   const hz = S.hz || 440;
   const fileName = `${S.fileSlug}-backing-${S.key}-${S.bpm}bpm-${hz}hz-full.mp3`;
   const audioId = S.audioId || fileName.replace(/\.mp3$/, '').toLowerCase();
@@ -81,6 +88,9 @@ export async function runV2(c) {
     process.exit(2);
   }
   const { secs, names, FULL, POWER, fullPos, powPos, versions, base } = m;
+  const partNames = PART_NAMES.filter(k => m.parts[k]);
+  /* a part with any technique mark is a REAL LEAD to tools/fingerview-proof.mjs (lead.realLeads); one without draws as before */
+  const techParts = partNames.filter(k => m.parts[k].counts.tech > 0);
   const withPower = versions === 'both';
   const chordStart = S.chordStart || (withPower ? 'full' : null);
   const library = S.library !== false;
@@ -220,8 +230,8 @@ export async function runV2(c) {
     `      caption_es: ${q(S.caption_es || 'La canción en orden')},`,
     `      directions:    ${q(directions)},`,
     `      directions_es: ${q(directions_es)},`,
+    ...(S.lyricsSheet || partNames.length ? ['      otherViews: {'] : []),
     ...(S.lyricsSheet ? [
-      '      otherViews: {',
       '        lyrics: {',
       `          sheet: ${q('private:' + S.lyricsSheet)},   // his chart retyped, behind the sign-in (THE LYRICS VIEW above)`,
       `          sheetRead: 'loose',`,
@@ -234,8 +244,9 @@ export async function runV2(c) {
       `          caption_es: 'Letra y acordes',`,
       `          directions:    'Play the whole song from the sheet with the band without stopping, changing on the word under each chord.',`,
       `          directions_es: 'Toca toda la canción con la hoja y la banda sin detenerte, cambiando de acorde en la palabra bajo cada nombre.',`]),
-      '        },',
-      '      },'] : []),
+      '        },'] : []),
+    ...partNames.map(k => partJs(k, m.parts[k].part, secs)),
+    ...(S.lyricsSheet || partNames.length ? ['      },'] : []),
     '      sections: [',
     secJs,
     '      ],',
@@ -312,7 +323,13 @@ export async function runV2(c) {
   if (withPower) edit('tools/checks/card-views.mjs', chordStart === 'power'
     ? (s) => s.replace(/(own: \{ [^}]*?)( \},\n\s+lap: )/, (x, a, b) => `${a}, '${id}': 'power'${b}`)
     : (s) => s.replace(/(follow: \[[^\]]*?)(\],)/, (x, a, b) => `${a}, '${id}'${b}`), `1cc Songs open on (${chordStart === 'power' ? 'own' : 'follow'})`);
-  if (S.lyricsSheet) edit('tools/checks/card-views.mjs', (s) => s.replace(/(\] \})( \};   \/\/ )/, (x, a, b) => `${a}, '${id}': { own: '${chordGrid ? 'chords' : 'tab'}', list: ['lyrics', '${chordGrid ? 'chords' : 'tab'}'] }${b}`), '1er EXPECT (the Lyrics/Chords switch)');
+  /* 1er's EXPECT: the views in the switch's order (CA_CARD_VIEW_NAMES: the parts, lyrics, the card's own), parts: true
+     with a part (as ca-90 and ca-93) */
+  const ownView = chordGrid ? 'chords' : 'tab';
+  const viewList = [...partNames, ...(S.lyricsSheet ? ['lyrics'] : []), ownView];
+  const expectJs = `'${id}': { own: '${ownView}', list: [${viewList.map(v => `'${v}'`).join(', ')}]${partNames.length ? ', parts: true' : ''} }`;
+  if (S.lyricsSheet || partNames.length) edit('tools/checks/card-views.mjs', (s) => s.replace(/(\] (?:, parts: true )?\})( \};   \/\/ )/, (x, a, b) => `${a}, ${expectJs}${b}`), `1er EXPECT ${expectJs} (${S.lyricsSheet ? 'the Lyrics/Chords switch' : ''}${S.lyricsSheet && partNames.length ? '; ' : ''}${partNames.length ? 'the Part switch: ' + partNames.join(', ') : ''})`);
+  if (techParts.length) edit('tools/fingerview-proof.mjs', (s) => s.replace(/(const REAL_LEADS = \[[^\]]*?)(\];)/, (x, a, b) => `${a}${/\[\s*$/.test(a) ? '' : ', '}${techParts.map(k => `'${id}:${k}'`).join(', ')}${b}`), `REAL_LEADS (lead.realLeads: ${techParts.map(k => id + ':' + k).join(', ')})`);
   edit('tools/checks/cards.mjs', (s) => s
     .replace(/const EB_CARDS_WITH = (\d+),/, (x, n) => `const EB_CARDS_WITH = ${Number(n) + 1},`)
     .replace(/const FJ_RELEASE_CARDS = (\d+), FJ_ASSERTS = (\d+);/, (x, r, n) => `const FJ_RELEASE_CARDS = ${r}, FJ_ASSERTS = ${Number(n) + 3};`)
@@ -324,6 +341,7 @@ export async function runV2(c) {
     '',
     `- **"${S.song}" by ${S.artist} is ${library || S.alsoOnSongs ? 'on the Songs page under "More Play Along songs."' : 'a new class activity.'}** You play along with the real recording for the whole song.`,
     ...(S.lyricsSheet ? ['- It opens on the lyrics with the chord names over the words; the Tab button shows the chord grid.'] : []),
+    ...(partNames.length ? [`- **${list(partNames.map(k => k === 'lead' ? 'Lead' : 'Advanced'), 'and')}**: pick ${partNames.length === 1 ? 'it' : 'one'} with the Part switch at the top of the card and play ${partNames.length === 1 ? 'that part' : 'a part'} note by note from its TAB${techParts.length ? ', with its bends, slides, hammer-ons and pull-offs marked' : ''}.`] : []),
     ...(withPower ? [`- **Pick Power chords or Full chords at the top of the card.** ${chordStart === 'power' ? `It opens on Power chords (${pw}).` : `It opens on Full chords, or on Power chords (${pw}) when your teacher sets songs to open on Power chords.`}`] : []),
     '- It has the same speed slider, Metronome and "Tap a section to start the song there" as the other Play Along songs.',
     '',
@@ -334,6 +352,7 @@ export async function runV2(c) {
   console.log(`new-playalong (spec v2): ${id}, track '${S.slug}' (${meterName}, ${secs.length} sections, ${sumNotes} notes${S.barTimes ? `, a beat map of ${S.barTimes.length} bar lines` : ''}${S.pickupBeats ? `, a ${S.pickupBeats}-beat pickup` : ''}), one private file "${audioId}"${S.lyricsSheet ? `, the Lyrics/Chords view on "${S.lyricsSheet}"` : ''}`);
   console.log(`  full chords: ${versions === 'power' ? '-' : names.map(n => `${n} ${m.CUSTOM[n] ? 'custom ' + m.CUSTOM[n].frets.map(([s, f]) => s + f).join(' ') + (m.CUSTOM[n].fingers ? ' fingers ' + m.CUSTOM[n].fingers.map(([s, f]) => s + f).join(' ') : '') : fullPos[n]}`).join(', ')}`);
   console.log(`  power chords: ${!withPower && versions !== 'power' ? '-' : Object.entries(powPos).map(([n, w]) => `${POWER[n].note} ${w}`).join(', ')}`);
+  for (const k of partNames) { const pc = m.parts[k].counts; console.log(`  part ${k}: bars ${pc.fromBar}-${pc.toBar}, ${pc.notes} notes (${pc.short} shorter than a beat); bends ${pc.bend} (pre-bends ${pc.prebend}), releases ${pc.release}, vibrato ${pc.vibrato}, hammer-ons ${pc.h}, pull-offs ${pc.p}, slides ${pc.slide}`); }
   if (DRY) {
     console.log(`\n── the one file: ${FROM ? `levelled from ${FROM} (tools/song-build/level.mjs: one gain to the cure, -1 dBFS, 192k CBR${S.cents ? `, shifted ${S.cents} cents` : ''})` : (listed[audioId] ? 'already on the SONG_FILES list' : 'needs --from <upload.mp3>')} -> ${join(songFilesDir(), fileName)}, SONG_FILES "${audioId}"`);
     console.log('\n── app/snippets.js, last in SNIPPET_TRACKS ──\n' + trackJs);
@@ -405,7 +424,7 @@ export async function runV2(c) {
     /* review m8 (2026-12-17): a new card only ADDS to these counts. A count that fell is another card's regression
        (a red main): left pinned, so checks.mjs 1ge reports it, never hidden by this re-pin */
     let u = t, moved = [], fell = [];
-    for (const [k, v] of Object.entries(now)) if (/^(single|hold)\./.test(k) || k === 'lead.realNone') u = u.replace(new RegExp(`'${k.replace('.', '\\.')}': (\\d+)`), (x, o) => { if (v < Number(o)) { fell.push(`${k} ${o} -> ${v}`); return x; } if (Number(o) !== v) moved.push(`${k} ${o} -> ${v}`); return `'${k}': ${v}`; });
+    for (const [k, v] of Object.entries(now)) if (/^(single|hold)\./.test(k) || ['lead.realNone', 'lead.realLeads', 'lead.realTechEvents'].includes(k)) u = u.replace(new RegExp(`'${k.replace('.', '\\.')}': (\\d+)`), (x, o) => { if (v < Number(o)) { fell.push(`${k} ${o} -> ${v}`); return x; } if (Number(o) !== v) moved.push(`${k} ${o} -> ${v}`); return `'${k}': ${v}`; });
     if (fell.length) console.log(`  ! FV_PROOF_PIN counts FELL (${fell.join(', ')}): a new card only adds, so another card lost something; left pinned for checks.mjs 1ge to report`);
     if (moved.length) { writeFileSync(f, u); console.log(`  wrote tools/checks/fingerview.mjs: FV_PROOF_PIN ${moved.join(', ')} (${id}; node tools/fingerview-proof.mjs --json)`); }
   } else console.log('  ! node tools/fingerview-proof.mjs --json printed no FV_PINS line: run it and read its counts');
