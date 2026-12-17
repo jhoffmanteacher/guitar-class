@@ -1,0 +1,74 @@
+{
+ "bpm": 96,
+ "bpb": 4,
+ "countIn": 4,
+ "sections": [
+  {
+   "name": "Verse 1",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E",
+    "Am",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Verse 2",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E",
+    "Am",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Outro",
+   "bars": [
+    "Am",
+    "Am"
+   ]
+  }
+ ],
+ "cents": 25,
+ "expect": {
+  "firstPass": [
+   "tuning-shift"
+  ],
+  "level": "proposal",
+  "note": "+25 cents: the shift proposal has the record's sign and levels (review M1)"
+ }
+}

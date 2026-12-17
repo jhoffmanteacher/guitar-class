@@ -252,6 +252,8 @@ file is written, a dirty tree is fine, `TRIAL.json` and `apply.json` are left al
   down to A = 440);
 - `tuning-distorted`: `leave` keeps the record's own Hz in the file name and levels it at its own pitch (level.mjs `asRecorded`: the
   10-cent checks are off, the copy must read the record's tuning within 3 cents), `{ cents }` shifts;
+- `beat-level` another number (half or double time): a prepare input, so apply refuses it and names the re-run,
+  `prepare … --beat-bpm N` (any meter but 6/8, whose level is `--felt-bpm`);
 - `chord-word-unclear` and `chord-word-blocked` `{ line, col }` or `keep`;
 - `title-artist`;
 - `language`;
@@ -344,7 +346,32 @@ says.
 
 Lyrics stay in the folder and the pdf: never in the repo, a commit, a log line or a flag beyond one word.
 
+## The closed loop (after any change to the builder)
+
+`node tools/song-build/closed-loop.mjs` renders a synthetic record from each KNOWN chart in
+`tools/song-build/closed-loop/cases/` (`closed-loop/synth.py`: a sine bass on the root, triad comping, drums; made-up
+chords and words), runs `prepare` on it, and checks what came back against the truth: the meter, every bar line
+within 40 ms, every chart chord on the right beat, the section starts, the pickup, EXACTLY the questions for Jonathan
+the case expects (none for a clean record), and for a tuning case the level step with the proposed answer. About
+6 minutes for 16 cases; exit 0 when all pass. `--only a,b` runs some; each case file's `expect.note` says why it is
+there. Run it after any change to `tools/song-analyze.py`, `tools/song-build/` or `tools/song-build.mjs` (it needs the
+song-check venv and ffmpeg, so it is not in `checks.mjs`), one at a time: two analyzer runs at once can corrupt
+librosa's numba cache (prepare's error then says how to clear it).
+
+It proves the rules and the plumbing, not the accuracy on a real mix: keep the real-song regressions too (Ain't No
+Sunshine, Just Like Heaven, Maggot Brain at 433 and 440 Hz: `song-analyze.py` on the record, analysis.json compared
+with the last run), and when a threshold is tuned, real records outrank synthetic ones. A new rule gets a case.
+
+On main before the review fixes (2026-12-17) 8 of 16 failed: the shift sign (sharp44), a distorted record left as
+recorded (distorted44), a section that starts on the last one's chord (boundary44), a 3/4 read as 6 (waltz,
+waltz-em), N.C. (nc44, nc-same) and a 7-beat sung pickup (pickup7).
+
 ## Known limits (version 1)
+
+- **An abrupt tempo jump** (closed loop tempo-step): the bar line right at the jump reads about 75 ms early; the
+  tempo-change question still asks. Real records drift more than they jump.
+- **N.C.** is a rest on the card and is left off the printed sheet (the site's sheet reader takes a line as chords only
+  when every word is a chord name).
 
 - **6/8: the beat level is his answer.** The tracker cannot tell the eighth from the sixteenth or the quarter pulse
   by itself (Luna's record tracks at 256 a minute: as eighths 85 big beats, the truth 42.7), so the meter question

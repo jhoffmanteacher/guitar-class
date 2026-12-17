@@ -1,0 +1,72 @@
+{
+ "bpm": 180,
+ "bpb": 6,
+ "countIn": 6,
+ "feel": "six8",
+ "barsPerLine": 2,
+ "vocab": [
+  "sun",
+  "rain",
+  "wind",
+  "moon",
+  "star",
+  "road",
+  "town",
+  "home",
+  "sky",
+  "fire",
+  "tree",
+  "rose"
+ ],
+ "sections": [
+  {
+   "name": "Verse 1",
+   "bars": [
+    "Em",
+    "C",
+    "G",
+    "D",
+    "Em",
+    "C",
+    "D",
+    "Em"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "D",
+    "G",
+    "Em",
+    "C",
+    "D",
+    "Em",
+    "Em"
+   ]
+  },
+  {
+   "name": "Verse 2",
+   "bars": [
+    "Em",
+    "C",
+    "G",
+    "D",
+    "Em",
+    "C",
+    "D",
+    "Em"
+   ]
+  }
+ ],
+ "expect": {
+  "meter": 6,
+  "jonathan": [
+   "meter"
+  ],
+  "skip": [
+   "chords"
+  ],
+  "note": "6/8 unforced: asks \"6/4, 3/4 or 6/8?\" (his rule); chords are checked on the built six8 case"
+ }
+}

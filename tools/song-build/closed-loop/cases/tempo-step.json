@@ -1,0 +1,79 @@
+{
+ "bpm": 96,
+ "bpb": 4,
+ "countIn": 4,
+ "sections": [
+  {
+   "name": "Verse 1",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E",
+    "Am",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Verse 2",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E",
+    "Am",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Outro",
+   "bars": [
+    "Am",
+    "Am"
+   ]
+  }
+ ],
+ "tempoStep": [
+  17,
+  1.12
+ ],
+ "expect": {
+  "jonathan": [
+   "tempo-change"
+  ],
+  "barSlackMs": {
+   "17": 100
+  },
+  "note": "+12% from bar 17: asked; the bar line AT an abrupt step reads up to ~75 ms early (a known limit of the beat map; real records drift, they rarely jump)"
+ }
+}

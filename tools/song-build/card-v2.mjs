@@ -262,7 +262,9 @@ export async function runV2(c) {
     const i = s.indexOf('window.CLASS_ACTIVITIES = ['); const j = s.indexOf('\n];', i);
     let t = i < 0 || j < 0 ? s : s.slice(0, j) + '\n' + cardJs + s.slice(j);
     const k = t.lastIndexOf('the next new activity is `');
-    if (k >= 0 && !S.id) { const x = /the next new activity is `ca-(\d+)`\./.exec(t.slice(k)); if (x) t = t.slice(0, k) + `\`${id}\` is the "${S.song}" play-along card (${date});\n   the next new activity is \`ca-${Number(id.slice(3)) + 1}\`.` + t.slice(k + x[0].length); }
+    /* review m6 (2026-12-17): song-build always names the id, so "no id" cannot tell a new card from a rebuild; a
+       card at or past the note's next id is new and joins the note (a rebuilt ca-89 is below it and leaves it alone) */
+    if (k >= 0 && (!S.id || Number(id.slice(3)) >= next)) { const x = /the next new activity is `ca-(\d+)`\./.exec(t.slice(k)); if (x) t = t.slice(0, k) + `\`${id}\` is the "${S.song}" play-along card (${date});\n   the next new activity is \`ca-${Number(id.slice(3)) + 1}\`.` + t.slice(k + x[0].length); }
     return t;
   }, 'the card and the next id');
   edit('tools/checks.mjs', (s) => {
@@ -393,8 +395,11 @@ export async function runV2(c) {
   const fvLine = (fv.stdout || '').split('\n').find(l => l.startsWith('FV_PINS '));
   if (fvLine) {
     const now = JSON.parse(fvLine.slice(8)), f = join(ROOT, 'tools/checks/fingerview.mjs'), t = readFileSync(f, 'utf8');
-    let u = t, moved = [];
-    for (const [k, v] of Object.entries(now)) if (/^(single|hold)\./.test(k)) u = u.replace(new RegExp(`'${k.replace('.', '\\.')}': (\\d+)`), (x, o) => { if (Number(o) !== v) moved.push(`${k} ${o} -> ${v}`); return `'${k}': ${v}`; });
+    /* review m8 (2026-12-17): a new card only ADDS to these counts. A count that fell is another card's regression
+       (a red main): left pinned, so checks.mjs 1ge reports it, never hidden by this re-pin */
+    let u = t, moved = [], fell = [];
+    for (const [k, v] of Object.entries(now)) if (/^(single|hold)\./.test(k)) u = u.replace(new RegExp(`'${k.replace('.', '\\.')}': (\\d+)`), (x, o) => { if (v < Number(o)) { fell.push(`${k} ${o} -> ${v}`); return x; } if (Number(o) !== v) moved.push(`${k} ${o} -> ${v}`); return `'${k}': ${v}`; });
+    if (fell.length) console.log(`  ! FV_PROOF_PIN counts FELL (${fell.join(', ')}): a new card only adds, so another card lost something; left pinned for checks.mjs 1ge to report`);
     if (moved.length) { writeFileSync(f, u); console.log(`  wrote tools/checks/fingerview.mjs: FV_PROOF_PIN ${moved.join(', ')} (${id}; node tools/fingerview-proof.mjs --json)`); }
   } else console.log('  ! node tools/fingerview-proof.mjs --json printed no FV_PINS line: run it and read its counts');
   /* 1bv's CHORD_GRID_HELD_LABELS (fix round 2, 2026-12-17): rows that open on a held "(Chord)", every chord-grid card,

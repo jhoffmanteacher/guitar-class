@@ -16,6 +16,9 @@ export function foldName(n) {
   if (/^[A-G][#b]?(m|5)?$/.test(n)) return { name: n, kind: null };
   const m = /^([A-G][#b]?)(m(?!aj))?(.*)$/.exec(n);
   if (!m) return { name: n, kind: 'no-shape' };
+  /* a diminished, half-diminished or augmented chord is not its root's major or minor, and the site has no shape
+     for it: his call (review m1, 2026-12-17) */
+  if (/^(dim|aug|\+|°|ø)|b5|#5/.test(m[3])) return { name: n, kind: 'no-shape' };
   const rest = m[3].replace(/^\//, '/');
   const seventh = /^(7|maj7|M7|m7|9|11|13)$/.test(rest) || /^(7|maj7)\//.test(rest);
   return { name: m[1] + (m[2] || ''), kind: seventh ? 'seventh-folded' : 'chord-folded' };
@@ -75,7 +78,7 @@ export function draftSpec(ctx, A) {
   const lastBar = A.lastBar || an.bars.length;
   const bar = (b) => an.bars[b - 1];
   const nameOf = (n, b) => {
-    if (n == null) return '-';
+    if (n == null || n === 'N.C.') return '-';   // N.C.: the card rests (review M5)
     if (A.barChord[b] && A.barChord[b].from === n) n = A.barChord[b].to;
     return A.fold[n] || n;
   };
@@ -87,6 +90,32 @@ export function draftSpec(ctx, A) {
     if (!k || c.bar < 1 || nameOf(c.chord, c.bar) !== nameOf(all[k - 1].chord, all[k - 1].bar)) return;
     (restrike[c.bar] = restrike[c.bar] || new Set()).add(c.beat - 1);
   });
+  /* ...and where the site's loose read LIGHTS them (app/cards-sheet.js pcSheetAlign): a run of k names over one change
+     of B bars gives name j to the notes that start j x B / k bars in, so name j needs a note starting at bar
+     ceil(j x B / k) of the change. A restrike from the chart's words can sit a bar early of that (a song that ends
+     on its last chord named twice and held into the record's last bar: name 2 never lit, the sheet check refused;
+     closed loop distorted44, 2026-12-17). Add the note there too; an extra restrike lights nothing wrong. */
+  {
+    // a rest is no change on the site (pcSheetChanges): C, N.C., C is ONE change of C, named twice
+    const ctAll = (an.chordTimes || []).filter(c => c.bar >= 1 && nameOf(c.chord, c.bar) !== '-');
+    const abs = (c) => (c.bar - 1) * counted + (c.beat - 1);
+    const end = lastBar * counted;
+    for (let k0 = 0; k0 < ctAll.length;) {
+      let k1 = k0 + 1;
+      while (k1 < ctAll.length && nameOf(ctAll[k1].chord, ctAll[k1].bar) === nameOf(ctAll[k0].chord, ctAll[k0].bar)) k1++;
+      const kk = k1 - k0, from = abs(ctAll[k0]), to = k1 < ctAll.length ? abs(ctAll[k1]) : end;
+      const B = Math.max(1, Math.ceil((to - from) / counted - 1e-6));
+      if (kk > 1 && kk <= B) {
+        for (let j = 1; j < kk; j++) {
+          const at = from + Math.ceil(j * B / kk - 1e-6) * counted;
+          if (at >= to || at > end - 1) continue;
+          const bar_ = Math.floor(at / counted) + 1, beat_ = at - (bar_ - 1) * counted;
+          (restrike[bar_] = restrike[bar_] || new Set()).add(beat_);
+        }
+      }
+      k0 = k1;
+    }
+  }
   const barStr = (b) => {
     const seg = [];
     let at = 0;

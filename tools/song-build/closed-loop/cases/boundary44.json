@@ -1,0 +1,62 @@
+{
+ "bpm": 100,
+ "bpb": 4,
+ "countIn": 4,
+ "sections": [
+  {
+   "name": "Verse 1",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E",
+    "Am",
+    "G",
+    "F",
+    "C"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "C",
+    "G",
+    "G",
+    "Am",
+    "Am",
+    "F",
+    "F"
+   ]
+  },
+  {
+   "name": "Verse 2",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E",
+    "Am",
+    "G",
+    "F",
+    "C"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "C",
+    "G",
+    "G",
+    "Am",
+    "Am",
+    "F",
+    "F"
+   ]
+  }
+ ],
+ "expect": {
+  "note": "the Chorus starts on Verse 1's last C: no false chart-lacks-bars question (review M3)"
+ }
+}

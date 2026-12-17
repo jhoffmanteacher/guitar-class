@@ -101,6 +101,8 @@ DISTORT_LO, DISTORT_HI = 300.0, 3000.0
 DISTORTED_BELOW = 3.0
 DISTORT_PCT = 25       # the most saturated quarter of the record's loud 200 ms windows
 SHIFT_CENTS = 10.0
+NC = 'N.C.'            # "no chord" in a chart (a stop, a break): a rest on the card
+NC_FREE = 0.5          # what an N.C. beat earns with no chart root in the bass (a chord's own beat scores 0)
 FOUND = 0.55           # a chart line matching the record this well counts as sung (song-check.py's FOUND)
 NAMES = 'C C# D D# E F F# G G# A A# B'.split()
 PCN = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
@@ -212,14 +214,16 @@ def extend_beats(np, sm, dur):
 
 
 # ---------- per-beat features ----------
-def bass_frames(np, librosa, x22):
+def bass_frames(np, librosa, x22, cents=0.0):
+    """cents: the record's tuning when it is over SHIFT_CENTS off, so a bass note is named against the record's own A
+    (a record 28 cents flat read its C as B: Maggot Brain at 433 Hz, the closed loop's distorted44; 2026-12-17)"""
     import scipy.signal as ss
     y = ss.resample_poly(np.asarray(x22, dtype=np.float64), BASS_SR, SR)
     b, a = ss.butter(4, BASS_CUT / (BASS_SR / 2))
     yl = ss.filtfilt(b, a, y)
     f0, vf, vp = librosa.pyin(yl, fmin=38, fmax=180, sr=BASS_SR, frame_length=2048, hop_length=BASS_HOP)
     t = librosa.times_like(f0, sr=BASS_SR, hop_length=BASS_HOP)
-    pc = np.where(vf, np.round(librosa.hz_to_midi(np.where(vf, f0, 100.0))).astype(int) % 12, -1)
+    pc = np.where(vf, np.round(librosa.hz_to_midi(np.where(vf, f0, 100.0)) - cents / 100.0).astype(int) % 12, -1)
     return t, pc, vf
 
 
@@ -510,10 +514,16 @@ def main():
     if not toks:
         sys.exit('song-analyze: the chart has no chords (! lines)')
     for t in toks:
+        if t['chord'] == NC:
+            continue
         pc = parse_chord(t['chord'])
         if pc is None:
             sys.exit('song-analyze: cannot read the chord %r in the chart' % t['chord'])
-    names = sorted({t['chord'] for t in toks}, key=lambda c: [tk['chord'] for tk in toks].index(c))
+    # N.C. (a stop, a break; review M5, 2026-12-17): a group of its own that the search lays on beats with no bass;
+    # never a chord name (names, info, the templates), so nothing else reads a root or a shape for it
+    names = sorted({t['chord'] for t in toks if t['chord'] != NC}, key=lambda c: [tk['chord'] for tk in toks].index(c))
+    if not names:
+        sys.exit('song-analyze: the chart has no chords but N.C.')
     info = {c: parse_chord(c) for c in names}
     tmpl = {}
     for c in names:
@@ -528,7 +538,7 @@ def main():
             groups.append({'chord': t['chord'], 'toks': [i]})
     M = len(groups)
     # 4. per-beat features: frame data once, read per beat grid
-    BF = bass_frames(np, librosa, y)
+    BF = bass_frames(np, librosa, y, cents if abs(cents) > SHIFT_CENTS else 0.0)
     CF = chroma_frames(np, librosa, y)
 
     def on_grid(mode):
@@ -548,7 +558,10 @@ def main():
         allb = np.stack([bass_s[c] for c in names], 1)
         allc = np.stack([chr_s[c] for c in names], 1)
         rel = {c: W_BASS * (bass_s[c] - allb.max(1)) + W_CHROMA * (chr_s[c] - allc.max(1)) for c in names}
-        em = np.stack([rel[g['chord']] - PREPOST * q for g in groups], 1)
+        # N.C.: free where no chart chord's root sounds in the bass, a bass-beat's cost where one does (a stop can be
+        # quiet: no PREPOST there)
+        rel[NC] = W_BASS * (NC_FREE - allb.max(1))
+        em = np.stack([rel[g['chord']] - (0.0 if g['chord'] == NC else PREPOST * q) for g in groups], 1)
         pre = -PREPOST * (1.0 - q)
         wpen = np.zeros((B, M))
         for j, g in enumerate(groups):
@@ -722,7 +735,7 @@ def main():
         fw = recw[0]['start']
         if fw < barTimes[0] - 0.25 * bl:
             j = int(np.argmin(np.abs(beats_out - fw)))
-            if 0 < anchor_i - j <= 2 * bpb:
+            if 0 < anchor_i - j < 2 * bpb:   # under two bars, as spec-v2 takes it (review m3)
                 pickup, pickup_at = anchor_i - j, float(beats_out[j])
 
     def bar_beat(i):
@@ -775,7 +788,9 @@ def main():
                 cl.append([c, 1])
         chart = cl[0][0] if cl else None
         b1 = roots[0] if roots else None
-        if chart and b1:
+        if chart == NC:
+            agree = b1 is None
+        elif chart and b1:
             agree = NAMES[info[chart][1]] == b1
         elif chart:
             agree = max(fit, key=fit.get) == chart
@@ -783,7 +798,7 @@ def main():
             agree = True
         bars.append({'bar': k + 1, 't': r3(barTimes[k]), 'bassRoot': b1, 'bassBar': broot, 'bassBeats': roots,
                      'fit': fit, 'chart': chart, 'chords': cl, 'agree': bool(agree)})
-        if not agree and chart and b1:
+        if not agree and chart and chart != NC and b1:
             other = [c for c in names if NAMES[info[c][1]] == b1 and c != chart]
             if other and broot == b1:
                 disagree.append((k + 1, chart, b1, other[0], float(barTimes[k])))
@@ -885,6 +900,8 @@ def main():
             exp += sum(typical(j_, gd) for j_ in range(j0 + 1, M)
                        if blk[groups[j_]['toks'][0]] == b_ and toks[groups[j_]['toks'][0]]['row'] < ln0['row'])
             sb_ = int(np.argmin(np.abs(beats - ln0['t'])))
+            if pickup and tb_[0] == 0 and sb_ < start:   # the chart's first line opens on the sung pickup (its words before the first chord)
+                sb_ = min(start, sb_ + pickup)
             out_.append({'section': rows[ln0['row']]['section'], 'block': b_, 'fromBeat': start,
                          'sectionBar': (start - anchor_i) // bpb + 1, 'sungBar': (sb_ - anchor_i) // bpb + 1,
                          'sungT': ln0['t'], 'row': ln0['row'], 'expectedBars': round(exp / float(bpb), 2),
@@ -986,7 +1003,8 @@ def main():
         ti = groups[k]['toks'][0] if k < M else len(toks)
         return {'chordIndex': ti, 'sectionStart': k in sec_first, 'section': toks[ti]['section'] if ti < len(toks) else None}
     # (a) loud bars before the chart's first chord
-    lead = [i for i in range(0, anchor_i) if loud[i] >= QUIET * np.median(loud)]
+    # the sung pickup's beats are in the chart (its words before the first chord): not a part it lacks
+    lead = [i for i in range(0, anchor_i - pickup) if loud[i] >= QUIET * np.median(loud)]
     if len(lead) > LACK_ALLOW_BARS * bpb:
         lack_flag('The record plays %d loud beats before the chart\'s first chord.' % len(lead),
                   [place_of(anchor_i - ((anchor_i - lead[0] + bpb - 1) // bpb) * bpb, anchor_i, before_of(0))])
@@ -1188,9 +1206,11 @@ def main():
             o = offs[0]
             more = ('; also ' + '; '.join('@%s (bar %d, sung from bar %d, %+g bars)' % (q['section'], q['sectionBar'], q['sungBar'], q['offBars'])
                                           for q in offs[1:])) if len(offs) > 1 else ''
-            why = ('@%s starts at bar %d, but its first sung line found ("%s") starts at %.1f s (bar %d), and the chart\'s '
+            # the line by its place in the section, never its words (review m5: one word per flag at most)
+            nth = 1 + sum(1 for r_ in range(o['row']) if rows[r_]['block'] == o['block'] and (rows[r_]['lyric'] or '').strip())
+            why = ('@%s starts at bar %d, but its first sung line found (its lyric line %d) starts at %.1f s (bar %d), and the chart\'s '
                    'lines before it usually take %g bar%s: the section stands %g bars %s its singing%s.'
-                   % (o['section'], o['sectionBar'], (rows[o['row']]['lyric'] or '').strip()[:60], o['sungT'], o['sungBar'],
+                   % (o['section'], o['sectionBar'], nth, o['sungT'], o['sungBar'],
                       o['expectedBars'], '' if o['expectedBars'] == 1 else 's', round(abs(o['offBars']), 1),
                       'ahead of' if o['offBars'] > 0 else 'behind', more))
             gi0 = next(j for j in range(M) if blk[groups[j]['toks'][0]] == o['block'])

@@ -1,0 +1,75 @@
+{
+ "bpm": 180,
+ "bpb": 6,
+ "countIn": 6,
+ "feel": "six8",
+ "barsPerLine": 2,
+ "vocab": [
+  "sun",
+  "rain",
+  "wind",
+  "moon",
+  "star",
+  "road",
+  "town",
+  "home",
+  "sky",
+  "fire",
+  "tree",
+  "rose"
+ ],
+ "sections": [
+  {
+   "name": "Verse 1",
+   "bars": [
+    "Em",
+    "C",
+    "G",
+    "D",
+    "Em",
+    "C",
+    "D",
+    "Em"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "D",
+    "G",
+    "Em",
+    "C",
+    "D",
+    "Em",
+    "Em"
+   ]
+  },
+  {
+   "name": "Verse 2",
+   "bars": [
+    "Em",
+    "C",
+    "G",
+    "D",
+    "Em",
+    "C",
+    "D",
+    "Em"
+   ]
+  }
+ ],
+ "expect": {
+  "meter": 6,
+  "prepareArgs": [
+   "--meter",
+   "6/8",
+   "--felt-bpm",
+   "60"
+  ],
+  "jonathan": [
+   "meter"
+  ],
+  "note": "6/8 with his answer (eighths at 180): built at his big beat; the forced meter flag asks him to confirm"
+ }
+}

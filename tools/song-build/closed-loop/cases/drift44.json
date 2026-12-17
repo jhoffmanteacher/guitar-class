@@ -1,0 +1,64 @@
+{
+ "bpm": 78,
+ "bpb": 4,
+ "countIn": 4,
+ "drift": 0.04,
+ "driftBars": 12,
+ "sections": [
+  {
+   "name": "Verse 1",
+   "bars": [
+    "Am",
+    "Am:2 G:2",
+    "Em",
+    "Am",
+    "Am",
+    "Am:2 G:2",
+    "Em:3 G:1",
+    "Am"
+   ]
+  },
+  {
+   "name": "Verse 2",
+   "bars": [
+    "Am",
+    "Am:2 G:2",
+    "Em",
+    "Am",
+    "Am",
+    "Am:2 G:2",
+    "Em:3 G:1",
+    "Am"
+   ]
+  },
+  {
+   "name": "Bridge",
+   "bars": [
+    "Dm",
+    "Dm",
+    "Am",
+    "Am",
+    "Dm",
+    "Dm",
+    "E",
+    "E"
+   ]
+  },
+  {
+   "name": "Verse 3",
+   "bars": [
+    "Am",
+    "Am:2 G:2",
+    "Em",
+    "Am",
+    "Am",
+    "Am:2 G:2",
+    "Em:3 G:1",
+    "Am"
+   ]
+  }
+ ],
+ "expect": {
+  "note": "\u00b14% drifting 4/4 at 78 with mid-bar changes (Am:2 G:2, Em:3 G:1); Verse 2 starts on Verse 1's last Am (review M3)"
+ }
+}

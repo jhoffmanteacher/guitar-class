@@ -15,6 +15,9 @@ That line (from Jonathan or the project chat) starts this. The code measures and
 an old two-file song): skill `new-playalong`. Solos and lead parts are not built here (WORK-ORDER-solos.md): the
 report says "solo not built" in one line.
 
+**After changing the builder** (`tools/song-analyze.py`, `tools/song-build/`, `tools/song-build.mjs`): run
+`node tools/song-build/closed-loop.mjs` (about 6 minutes, one analyzer at a time) and say its count in the report.
+
 **Working folder rule.** Working files never go in the repo or in his upload folder: `/tmp/song-build/<slug>/` in
 the cloud, `Downloads\claude-work\<song>\` on his computer. Files for him to keep go in `/mnt/project-files/<song>/`.
 Lyrics stay in the folder and the sheet pdf: never in a commit, a log line, a flag or a message beyond one word.

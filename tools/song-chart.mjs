@@ -15,7 +15,8 @@
                    Drawn as a small capital head; the card's sections need not match it.
      !  Am   G     a CHORD LINE: column k of the text after "!" sits over column k of the lyric line right below it
                    (spaces only, never tabs). Each name must be one the site's sheet reader takes as a chord
-                   (PC_SHEET_CHORD_RE in app/cards-sheet.js: "Am", "D/F#", "Dsus4", "Cmaj7", "A5").
+                   (PC_SHEET_CHORD_RE in app/cards-sheet.js: "Am", "D/F#", "Dsus4", "Cmaj7", "A5"), or "N.C."
+                   (no chord: a stop or a break; the card rests there and the printed sheet leaves it out).
                    A chord line with no lyric line below (another "!", "@", "~", a blank line, the end) is a
                    chord-only line (an intro, a solo): its columns are drawn at a fixed width each.
      ~             half a line of space inside a section (Ella, Just Like Heaven).
@@ -98,6 +99,19 @@ export function parseChart(text) {
   return { lines: all, sections, rows, chords };
 }
 
+/* "N.C." (no chord: a stop, a break; review M5, 2026-12-17). The card rests there. The printed sheet leaves it out:
+   the site's sheet reader takes a line as chords only when every word on it is a chord name (pcSheetRead isChords,
+   app/cards-sheet.js), so an "N.C." would turn its whole chord line into words; and a rest is no chord change, so
+   no name belongs there. sheetChart() is the chart song-sheet.py prints. */
+export const NC = 'N.C.';
+export function sheetChart(text) {
+  return String(text).split('\n').flatMap((t) => {
+    if (!t.startsWith('!') || !/(^|\s)N\.C\.(?=\s|$)/.test(t.slice(1))) return [t];
+    const kept = [...t.slice(1).matchAll(/\S+/g)].filter(m => m[0] !== NC).map(m => ({ col: m.index, name: m[0] }));
+    return kept.length ? [chordLine(kept)] : ['!'];
+  }).filter((t, k, all) => t !== '!').join('\n');
+}
+
 /* The words of a lyric line: { s, e, w } (start column, end column, text). */
 export function wordsOf(lyric) {
   return lyric ? [...lyric.matchAll(/\S+/g)].map(m => ({ s: m.index, e: m.index + m[0].length, w: m[0] })) : [];
@@ -132,7 +146,7 @@ export function validateChart(text) {
   });
   if (!firstReal) errors.push('the chart is empty');
   else if (!firstReal.t.startsWith('@')) errors.push(`line ${firstReal.n}: the chart must start with an @Section line`);
-  P.chords.forEach(c => { if (!CHORD_RE.test(c.name)) errors.push(`line ${c.line}: "${c.name}" is not a chord name the sheet reader takes`); });
+  P.chords.forEach(c => { if (!CHORD_RE.test(c.name) && c.name !== NC) errors.push(`line ${c.line}: "${c.name}" is not a chord name the sheet reader takes${/^n\.?c\.?$/i.test(c.name) ? ' (a stop is written "N.C.")' : ''}`); });
   P.rows.forEach(r => {
     if (r.kind !== 'cl' || r.lyric == null) return;
     const last = r.chords[r.chords.length - 1];

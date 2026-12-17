@@ -1,0 +1,163 @@
+#!/usr/bin/env node
+/* tools/song-build/closed-loop.mjs — the play-along builder's closed loop (review 2026-12-17: "Closed-loop testing:
+   yes"). Each case in tools/song-build/closed-loop/cases/ is a KNOWN chart: synth.py renders a synthetic record from
+   it (sine bass on the root, triad comping, drums; made-up chords and made-up words, no real song), then
+   `song-build.mjs prepare` reads it like one of Jonathan's records, and this checks what came back against the truth:
+
+     - the meter (beats a bar);
+     - every bar line within 40 ms;
+     - every chart chord on the right beat (chordTimes);
+     - the section starts;
+     - the pickup;
+     - EXACTLY the questions for Jonathan the case expects (none for a clean record);
+     - for a tuning case, the level step (tools/song-build/level.mjs) on the record with the answer prepare proposes
+       (a shift) or Jonathan's rule (a distorted record left as recorded): it must pass.
+
+   A synthetic record has a clean bass and no voice, so this proves the RULES and the plumbing, not the accuracy on a
+   real mix; the real-song regressions (Ain't No Sunshine, Just Like Heaven, Maggot Brain analysis.json byte-equal)
+   stay for that, and real records outrank synthetic ones when a threshold is tuned.
+
+   Not in checks.mjs (it needs the song-check venv and ffmpeg). Run it after any change to tools/song-analyze.py,
+   tools/song-build/ or tools/song-build.mjs, the way trainer-sim.mjs runs for the trainer. Cases run one at a time:
+   two song-analyze.py runs at once can corrupt librosa's numba cache (review m7).
+
+   Usage: node tools/song-build/closed-loop.mjs [--only a,b] [--out <dir>] [--verbose]
+   About 15-25 s a case; exit 0 when every case passes.
+
+   A case file: the synth keys (see synth.py's header) plus "expect":
+     meter          the beats a bar song-analyze should count (default: the case's bpb)
+     jonathan       the kinds of the questions for Jonathan, in any order (default: none)
+     firstPass      kinds that must be among the first-pass flags
+     prepareArgs    extra prepare arguments (["--meter", "6/8"])
+     skip           checks that do not apply: "bars", "chords", "sections"
+     barSlackMs     { "<bar>": ms }: a known limit at one bar line (said in the case's note), never a whole case
+     level          "proposal" (level with tuning-shift's proposal) or "asRecorded" (tuning-distorted answered "leave")
+     note           why the case is here (printed with --verbose) */
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { runLevelPy } from './level.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = join(HERE, '..', '..');
+const CASES = join(HERE, 'closed-loop', 'cases');
+const VENV_PY = join(homedir(), '.cache/gc-song-check/venv/bin/python');
+const PY = existsSync(VENV_PY) ? VENV_PY : 'python3';
+const argv = process.argv.slice(2);
+const opt = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
+const OUT = opt('--out') || '/tmp/song-build-closed-loop';
+const ONLY = opt('--only') ? opt('--only').split(',') : null;
+const VERBOSE = argv.includes('--verbose');
+const BAR_MS = 40;
+
+const names = readdirSync(CASES).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).sort()
+  .filter(n => !ONLY || ONLY.includes(n));
+if (!names.length) { console.error('closed-loop: no case matches --only'); process.exit(2); }
+
+function run(cmd, args, opts = {}) {
+  const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 << 20, ...opts });
+  return { status: r.status, out: (r.stdout || '') + (r.stderr || '') };
+}
+const tail = (s, n = 6) => s.trim().split('\n').slice(-n).join('\n    ');
+
+let failed = 0;
+const t00 = Date.now();
+for (const name of names) {
+  const t0 = Date.now();
+  const kase = JSON.parse(readFileSync(join(CASES, name + '.json'), 'utf8'));
+  const ex = kase.expect || {};
+  const skip = new Set(ex.skip || []);
+  const rec = join(OUT, name, 'record'), prep = join(OUT, name, 'prep');
+  rmSync(join(OUT, name), { recursive: true, force: true });
+  mkdirSync(rec, { recursive: true });
+  const bad = [], got = [];
+  const done = () => {
+    const s = Math.round((Date.now() - t0) / 1000);
+    if (bad.length) failed++;
+    console.log(`${bad.length ? '✗' : '✓'} ${name} (${s} s): ${got.join('; ')}`);
+    for (const b of bad) console.log('    ✗ ' + b);
+    if (VERBOSE && ex.note) console.log('    · ' + ex.note);
+  };
+  const syn = run(PY, ['-I', join(HERE, 'closed-loop', 'synth.py'), join(CASES, name + '.json'), rec]);
+  if (syn.status !== 0) { bad.push('synth.py failed:\n    ' + tail(syn.out)); done(); continue; }
+  const T = JSON.parse(readFileSync(join(rec, 'truth.json'), 'utf8'));
+  const pr = run('node', [join(ROOT, 'tools/song-build.mjs'), 'prepare', join(rec, 'record.mp3'), join(rec, 'chart.txt'),
+    '--song', `Closed loop ${name}`, '--artist', 'Test Band', '--lang', 'en', '--words', join(rec, 'words.json'),
+    '--out', prep, ...(ex.prepareArgs || [])], { cwd: ROOT });
+  const anPath = join(prep, 'work', 'analysis', 'analysis.json');
+  if (pr.status !== 0) bad.push(`prepare exited ${pr.status}:\n    ${tail(pr.out)}`);
+  if (!existsSync(anPath)) { bad.push('no analysis.json'); done(); continue; }
+  const A = JSON.parse(readFileSync(anPath, 'utf8'));
+  const bpb = A.meter.beatsPerBar, wantBpb = ex.meter || kase.bpb;
+  got.push(`meter ${bpb}`);
+  if (bpb !== wantBpb) bad.push(`meter: counted ${bpb}, the truth is ${wantBpb}`);
+  const same = bpb === T.beatsPerBar;
+  // bar lines
+  if (same && !skip.has('bars')) {
+    const bm = A.beatMap, span = 60 * bpb / A.tempo.bpm;
+    const bt = bm.barTimes || A.bars.map((_, i) => bm.anchor + i * span).concat([bm.anchor + A.bars.length * span]);
+    const n = Math.min(bt.length, T.barTimes.length);
+    const slack = ex.barSlackMs || {};
+    const err = Array.from({ length: n }, (_, i) => Math.abs(bt[i] - T.barTimes[i]) * 1000);
+    const lim = (i) => slack[String(i + 1)] || BAR_MS;
+    const over = err.filter((e, i) => e > lim(i)).length, worst = Math.max(...err);
+    got.push(`bar lines ${n - over} of ${n} within ${BAR_MS} ms (largest ${Math.round(worst)})`);
+    if (over) bad.push(`${over} bar line(s) more than ${BAR_MS} ms off; first at bar ${err.findIndex((e, i) => e > lim(i)) + 1}`);
+  }
+  // chord changes
+  if (same && !skip.has('chords')) {
+    const ct = A.chordTimes || [], tc = T.chords;
+    if (ct.length !== tc.length) bad.push(`chordTimes has ${ct.length} chords, the truth ${tc.length}`);
+    else {
+      const off = ct.map((c, i) => (c.bar - tc[i].bar) * bpb + (c.beat - tc[i].beat));
+      const wrong = off.map((o, i) => [o, i]).filter(([o]) => Math.abs(o) >= 0.5);
+      got.push(`chords ${ct.length - wrong.length} of ${ct.length} on the beat`);
+      if (wrong.length) bad.push(`${wrong.length} chord(s) off the beat: ${wrong.slice(0, 4).map(([o, i]) => `#${i} ${tc[i].chord} bar ${tc[i].bar} by ${o} beats`).join(', ')}`);
+    }
+  }
+  // sections
+  if (same && !skip.has('sections')) {
+    const ms = (A.sections || []).map(s => s.fromBar), ts = T.sections.map(s => s.fromBar);
+    got.push(`sections ${ms.join('/')}`);
+    if (JSON.stringify(ms) !== JSON.stringify(ts)) bad.push(`sections start at bars ${ms.join(', ')}; the truth ${ts.join(', ')}`);
+  }
+  // pickup
+  const pk = A.beatMap.pickupBeats || 0;
+  if (pk !== (T.pickupBeats || 0)) bad.push(`pickup ${pk} beats; the truth ${T.pickupBeats || 0}`);
+  else if (pk) got.push(`pickup ${pk}`);
+  // questions
+  const FL = existsSync(join(prep, 'FLAGS.json')) ? JSON.parse(readFileSync(join(prep, 'FLAGS.json'), 'utf8')).flags : (A.flags || []);
+  const jk = FL.filter(f => f.owner === 'jonathan').map(f => f.kind).sort(), wantJ = [...(ex.jonathan || [])].sort();
+  got.push(`for Jonathan: ${jk.join(', ') || 'none'}`);
+  if (JSON.stringify(jk) !== JSON.stringify(wantJ)) {
+    bad.push(`questions for Jonathan: ${jk.join(', ') || 'none'}; expected ${wantJ.join(', ') || 'none'}`);
+    for (const f of FL.filter(f => f.owner === 'jonathan' && !wantJ.includes(f.kind))) bad.push(`  ${f.id}: ${String(f.question).slice(0, 220)}`);
+  }
+  for (const k of ex.firstPass || []) if (!FL.some(f => f.kind === k && f.owner === 'first-pass')) bad.push(`no first-pass ${k} flag`);
+  // the level step
+  if (ex.level) {
+    let a = null;
+    if (ex.level === 'proposal') {
+      const f = FL.find(f => f.kind === 'tuning-shift');
+      if (!f) bad.push('no tuning-shift flag to take the proposal from');
+      else {
+        a = { cents: f.proposed.cents };
+        if (Math.sign(f.proposed.cents) !== Math.sign(T.cents)) bad.push(`tuning-shift proposes ${f.proposed.cents} cents for a record ${T.cents} off: the sign is the record's own (level.mjs)`);
+      }
+    } else if (ex.level === 'asRecorded') {
+      if (!FL.some(f => f.kind === 'tuning-distorted')) bad.push('no tuning-distorted flag');
+      a = { cents: 0, asRecorded: true };
+    }
+    if (a) {
+      mkdirSync(join(OUT, name, 'level'), { recursive: true });
+      const r = runLevelPy(ROOT, { src: join(rec, 'record.mp3'), out: join(OUT, name, 'level', 'copy.mp3'), ...a });
+      got.push(`level ${r.ok ? 'ok' : 'refused'} (copy ${r.centsOut == null ? '?' : (r.centsOut >= 0 ? '+' : '') + Number(r.centsOut).toFixed(1)} cents)`);
+      if (!r.ok) bad.push('level step refused: ' + r.why);
+    }
+  }
+  done();
+}
+console.log(`\nclosed-loop: ${names.length - failed} of ${names.length} cases pass; ${Math.round((Date.now() - t00) / 1000)} s; work in ${OUT}`);
+process.exit(failed ? 1 : 0);

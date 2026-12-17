@@ -1,0 +1,79 @@
+{
+ "bpm": 132,
+ "bpb": 3,
+ "countIn": 3,
+ "feel": "waltz",
+ "barsPerLine": 4,
+ "sections": [
+  {
+   "name": "Verse 1",
+   "bars": [
+    "G",
+    "G",
+    "C",
+    "C",
+    "D",
+    "D",
+    "G",
+    "G",
+    "G",
+    "G",
+    "C",
+    "C",
+    "D",
+    "D",
+    "G",
+    "G"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "C",
+    "G",
+    "G",
+    "D",
+    "D",
+    "G",
+    "G",
+    "C",
+    "C",
+    "G",
+    "G",
+    "D",
+    "D",
+    "G",
+    "G"
+   ]
+  },
+  {
+   "name": "Verse 2",
+   "bars": [
+    "G",
+    "G",
+    "C",
+    "C",
+    "D",
+    "D",
+    "G",
+    "G",
+    "G",
+    "G",
+    "C",
+    "C",
+    "D",
+    "D",
+    "G",
+    "G"
+   ]
+  }
+ ],
+ "expect": {
+  "meter": 3,
+  "jonathan": [
+   "meter"
+  ],
+  "note": "3/4 with chords held two bars: counted 3, not 6 (review M4); a 6 fitting asks him the meter (his rule)"
+ }
+}
