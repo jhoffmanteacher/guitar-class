@@ -15346,12 +15346,12 @@ window.CLASS_ACTIVITIES = [
       directions_es: 'Toca con la banda de la intro al último acorde sin parar, cambiando justo cuando cambia la banda.',
       otherViews: {
         lyrics: {
-          sheet: 'private:foo-fighters-everlong-lyrics-sheet',   // his chart retyped, behind the sign-in (THE LYRICS VIEW above)
+          sheet: 'private:foo-fighters-everlong-lyrics-sheet',   // chords and sections only (no words), behind the sign-in (THE LYRICS VIEW above)
           sheetRead: 'loose',
-          caption:    'Lyrics and chords',
-          caption_es: 'Letra y acordes',
-          directions:    'Play the whole song from the sheet with the band without stopping, changing on the word under each chord.',
-          directions_es: 'Toca toda la canción con la hoja y la banda sin detenerte, cambiando de acorde en la palabra bajo cada nombre.',
+          caption:    'Chords',
+          caption_es: 'Acordes',
+          directions:    'Play the whole song from the sheet with the band without stopping, changing when the next chord lights up.',
+          directions_es: 'Toca toda la canción con la hoja y la banda sin detenerte, cambiando cuando se ilumine el siguiente acorde.',
         },
       },
       sections: [
@@ -15621,12 +15621,12 @@ window.CLASS_ACTIVITIES = [
       directions_es: 'Toca con la banda de la intro al último acorde sin parar, cambiando justo cuando cambia la banda.',
       otherViews: {
         lyrics: {
-          sheet: 'private:weezer-island-in-the-sun-lyrics-sheet',   // his chart retyped, behind the sign-in (THE LYRICS VIEW above)
+          sheet: 'private:weezer-island-in-the-sun-lyrics-sheet',   // chords and sections only (no words), behind the sign-in (THE LYRICS VIEW above)
           sheetRead: 'loose',
-          caption:    'Lyrics and chords',
-          caption_es: 'Letra y acordes',
-          directions:    'Play the whole song from the sheet with the band without stopping, changing on the word under each chord.',
-          directions_es: 'Toca toda la canción con la hoja y la banda sin detenerte, cambiando de acorde en la palabra bajo cada nombre.',
+          caption:    'Chords',
+          caption_es: 'Acordes',
+          directions:    'Play the whole song from the sheet with the band without stopping, changing when the next chord lights up.',
+          directions_es: 'Toca toda la canción con la hoja y la banda sin detenerte, cambiando cuando se ilumine el siguiente acorde.',
         },
       },
       sections: [

@@ -8,6 +8,10 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-17 — Everlong and Island in the Sun: chord sheets
+
+- **The sheet on "Everlong" and "Island in the Sun" now shows the sections and chord names only.** Each chord still lights up as the band plays it.
+
 ## 2026-12-17 — A new Play Along song: "Let's Go"
 
 - **"Let's Go" by Stuck in the Sound is on the Songs page under "More Play Along songs."** You play along with the real recording for the whole song.

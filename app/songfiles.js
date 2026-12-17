@@ -115,7 +115,7 @@ const SONG_FILES = {
   "efecto-elegante-vuelve-a-la-vida-backing-bb-120bpm-440hz-full": {"file":"efecto-elegante-vuelve-a-la-vida-backing-Bb-120bpm-440hz-full.mp3","bytes":10552365,"sha256":"449b57aed09dbdd9ddf75ba64660dd074db29456d343c5a955c093a69b4b4547","durationSec":263.808},
   "efecto-elegante-vuelve-a-la-vida-backing-bb-147bpm-440hz-full": {"file":"efecto-elegante-vuelve-a-la-vida-backing-Bb-147bpm-440hz-full.mp3","bytes":8615085,"sha256":"15a64a24e54e2f40308a80bff17b3bd327d3a3eff427982d2a2a5baf320eeb97","durationSec":215.376},
   "foo-fighters-everlong-backing-b-158bpm-440hz-full": {"file":"foo-fighters-everlong-backing-B-158bpm-440hz-full.mp3","bytes":6991488,"sha256":"5587f2b72f7a1e0696b03903186faa7b3c73548779a75b2c72ecedc774e6a527","durationSec":291.312},
-  "foo-fighters-everlong-lyrics-sheet": {"file":"foo-fighters-everlong-lyrics-sheet.pdf","bytes":4139,"sha256":"60f0e37a558a397a78fee55dcf0d64015d43cc2bc3d60a965f48be2d798849d8","durationSec":1},
+  "foo-fighters-everlong-lyrics-sheet": {"file":"foo-fighters-everlong-lyrics-sheet.pdf","bytes":2679,"sha256":"1d183fef7ef5c5fa0b706d66b379534b22a6cb14df71671e79dd8d85f3d31481","durationSec":1},
   "funkadelic-maggot-brain-backing-em-131bpm-433hz-full": {"file":"funkadelic-maggot-brain-backing-Em-131bpm-433hz-full.mp3","bytes":5953581,"sha256":"6048c472ee10c85544d6b397457a04e3e03754a99b0a502184b488f380882951","durationSec":248.064},
   "jimi-hendrix-all-along-the-watchtower-backing-am-105bpm-440hz-full": {"file":"jimi-hendrix-all-along-the-watchtower-backing-Am-105bpm-440hz-full.mp3","bytes":10721840,"sha256":"f90b259c29803984137d8389789d6f07f4d0c3d1d46ce380034a03f915d66532","durationSec":268.042},
   "jimi-hendrix-all-along-the-watchtower-backing-am-105bpm-440hz-rhythm-down": {"file":"jimi-hendrix-all-along-the-watchtower-backing-Am-105bpm-440hz-rhythm-down.mp3","bytes":10721840,"sha256":"6304314c0f8e4d783ca9ca286fb10a02862916d87d0d65671eb12d1b8b6802eb","durationSec":268.042},
@@ -155,7 +155,7 @@ const SONG_FILES = {
   "vicente-fernandez-madrecita-querida-backing-g-65bpm-440hz-full": {"file":"vicente-fernandez-madrecita-querida-backing-G-65bpm-440hz-full.mp3","bytes":6785401,"sha256":"77101063c2067429bc27428b50ff1ad4e649451b919281d7b66cf2ff4e363baf","durationSec":282.723},
   "vicente-fernandez-madrecita-querida-backing-g-78bpm-440hz-full": {"file":"vicente-fernandez-madrecita-querida-backing-G-78bpm-440hz-full.mp3","bytes":5654403,"sha256":"64a298012bf55aee36fef57cb2e51d2603d34be2aaca59aed31d0bdbcf243999","durationSec":235.598},
   "weezer-island-in-the-sun-backing-d-115bpm-440hz-full": {"file":"weezer-island-in-the-sun-backing-D-115bpm-440hz-full.mp3","bytes":4805568,"sha256":"f0bbf80761880288056fe52ee1487413d6a4d1b696978e7476890571703a16b2","durationSec":200.232},
-  "weezer-island-in-the-sun-lyrics-sheet": {"file":"weezer-island-in-the-sun-lyrics-sheet.pdf","bytes":3832,"sha256":"af4595bf9ac29c5b6dba27ddd419785a0e89b78ea6f4e15561aa05c30b2c2f9e","durationSec":1}
+  "weezer-island-in-the-sun-lyrics-sheet": {"file":"weezer-island-in-the-sun-lyrics-sheet.pdf","bytes":2913,"sha256":"90afc5ce8e5a06ffeb89dd24867c7e04a9a166fadea4f5c772f1b8a2146ed56d","durationSec":1}
 };
 /* SONG_FILES:END */
 const SONG_FILE_PREFIX = 'private:';
