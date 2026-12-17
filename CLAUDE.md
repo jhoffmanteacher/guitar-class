@@ -240,7 +240,7 @@ Rule files (`.claude/rules/`) load with the files they name; read a skill or hea
 | i18n | `i18n.md` | Every new student string in EN and ES, same edit |
 | In-Class Activities, **TWO step renderers**, **Play-along first** | `activities.md`; skill `in-class-activities` | A step-field change edits both renderers |
 | Tracks, snippets, card audio, `playNote`, `audio/`, song files, built songs | `songs-and-audio.md`; skill `audio-and-snippets` | Never re-level the cure |
-| A new Play Along song from an mp3 | skill `new-playalong` | Measure the record first; chords from Jonathan's chart only |
+| A new Play Along song (mp3 + chart); `--built`, older cards | skill `build-song`; skill `new-playalong` | Chords from Jonathan's chart and tab only; land `SONG_FILES` before the upload |
 | Core/Choice song facts | skill `song-facts` | Don't re-flag settled facts; don't verify BPM |
 | Progress save, sign-in, per-student storage, practice minutes | `save-and-sign-in.md` | Save change: `node tools/save-loop.mjs`, Always Reviewed |
 | `sw.js`, load order, kill switch | `sw-and-loading.md` | Load-order change: `node tools/slow-load.mjs` |

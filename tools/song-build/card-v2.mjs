@@ -64,9 +64,9 @@ export async function runV2(c) {
   const key = songKey(S.song);
   const hasGenre = new RegExp(`'${key}'`).test(explore.slice(explore.indexOf('const SONG_GENRES = {'), explore.indexOf('};', explore.indexOf('const SONG_GENRES = {'))));
   const hasLevel = new RegExp(`'${key}'`).test(explore.slice(explore.indexOf('const SONG_LEVELS = {'), explore.indexOf('};', explore.indexOf('const SONG_LEVELS = {'))));
-  if (onSongs && !hasGenre && !S.genre) refusals.push(`"${S.song}" has no genre on the Songs page (SONG_GENRES, app/explore.js): give "genre" (rock, pop, latin, regional, soul, blues, reggae, folk, traditional, tv or other).`);
+  if (onSongs && !hasGenre && !S.genre) refusals.push(`"${S.song}" has no genre on the Songs page (SONG_GENRES, app/explore.js): give "genre" (rock, pop, latin, regional, soul, blues, reggae, folk, traditional or tv; checks.mjs 1es allows no 'other' for a listed song).`);
   if (onSongs && !hasLevel && !S.level) refusals.push(`"${S.song}" has no level on the Songs page (SONG_LEVELS, app/explore.js): give "level" (easy, medium or hard).`);
-  if (S.genre && !/^(rock|pop|latin|regional|soul|blues|reggae|folk|traditional|tv|other)$/.test(S.genre)) refusals.push(`"genre" is "${S.genre}": rock, pop, latin, regional, soul, blues, reggae, folk, traditional, tv or other.`);
+  if (S.genre && !/^(rock|pop|latin|regional|soul|blues|reggae|folk|traditional|tv)$/.test(S.genre)) refusals.push(`"genre" is "${S.genre}": rock, pop, latin, regional, soul, blues, reggae, folk, traditional or tv (1es allows no 'other').`);
   if (S.level && !/^(easy|medium|hard)$/.test(S.level)) refusals.push(`"level" is "${S.level}": easy, medium or hard.`);
   if (!(S.intro && S.intro_es) && !(S.loop || []).length) refusals.push('The spec has no loop to write the intro from: give "intro" and "intro_es".');
   if (m && m.arpeggio && !(S.directions && S.directions_es)) refusals.push('An arpeggio card says how to pick it: give "directions" and "directions_es".');
@@ -99,7 +99,7 @@ export async function runV2(c) {
   if (new RegExp(`^  '${S.slug}': \\{`, 'm').test(snip)) die(`'${S.slug}' is already in SNIPPET_TRACKS`);
 
   /* ── text ── */
-  const loopNames = [...new Set(m.loop.flatMap(b => b.trim().split(/\s+/).map(t => t.split(':')[0]).filter(t => t !== '-')))];
+  const loopNames = [...new Set(m.loop.flatMap(b => b.trim().split(/\s+/).map(t => t.split(':')[0].replace(/^\^/, '')).filter(t => t !== '-')))];
   const L = m.loop.length;
   const powName = (n) => POWER[n] ? POWER[n].note : n;
   const defIntro = (xs, es) => es
@@ -112,8 +112,13 @@ export async function runV2(c) {
   const intro_power = S.intro_power || (withPower && L ? defIntro(loopNames.map(powName), false) : null);
   const intro_power_es = S.intro_power_es || (withPower && L ? defIntro(loopNames.map(powName), true) : null);
   const first = secs[0], second = secs[1];
-  const directions = S.directions || `Play with the band from ${theEn(first.label)} to the last chord without stopping, changing right when the band does.`;
-  const directions_es = S.directions_es || `Toca con la banda ${femEs(first.label_es) ? 'de la' : 'del'} ${first.label_es.toLowerCase()} al último acorde sin parar, cambiando justo cuando cambia la banda.`;
+  /* 1cs: one line at 1366x657 is 110 characters; a long first label ("Instrumental", the line a chart-lacks-bars answer
+     adds) says "from the first chord" instead (fix round 6) */
+  const dEn = `Play with the band from ${theEn(first.label)} to the last chord without stopping, changing right when the band does.`;
+  const dEs = `Toca con la banda ${femEs(first.label_es) ? 'de la' : 'del'} ${first.label_es.toLowerCase()} al último acorde sin parar, cambiando justo cuando cambia la banda.`;
+  const long = dEn.length > 110 || dEs.length > 110;   // both languages say the same thing
+  const directions = S.directions || (long ? 'Play with the band from the first chord to the last without stopping, changing right when the band does.' : dEn);
+  const directions_es = S.directions_es || (long ? 'Toca con la banda del primer acorde al último sin parar, cambiando justo cuando cambia la banda.' : dEs);
   /* the checks (kept as data, not shown: schema "checks"): the first two sections, the whole song, Normal */
   const vv = second && /^Verse \d+$/.test(first.label) && /^Verse \d+$/.test(second.label);
   const n1 = first.label.replace(/^Verse /, ''), n2 = second ? second.label.replace(/^Verse /, '') : '';
@@ -151,9 +156,16 @@ export async function runV2(c) {
 
   /* ── the card ── */
   const pairs = (fr) => '[' + fr.map(([s, f]) => `[${q(s)}, ${f}]`).join(', ') + ']';
-  const chordJs = (sh, beats) => `{ frets: ${pairs(sh.frets)}, note: ${q(sh.note)}, midi: [${sh.midi.join(', ')}]${sh.fingers ? `, fingers: ${pairs(sh.fingers)}` : ''}${beats != null ? `, beats: ${+beats.toFixed(6)}` : ''} }`;
-  const noteJs = (n) => n.rest ? `{ rest: true, beats: ${+n.beats.toFixed(6)} }`
-    : n.string ? `{ string: ${q(n.string)}, fret: ${n.fret}, note: ${q(n.note)}, midi: ${n.midi}, beats: ${+n.beats.toFixed(6)}${n.finger ? `, finger: ${n.finger}` : ''} }`
+  /* A beat as the file writes it. 6/8 (fix round 5, R3-1): a length of k eighths is k thirds of a big beat, written
+     "k / 3" (exact in JS: 1bv's sum of starts x 3 lands on a whole eighth column; 0.666667 x 3 does not). Whole big
+     beats stay plain numbers ("4", as ella's 8 · 6 · 2). */
+  const beatJs = (b) => {
+    if (S.countSix && Math.abs(b * 3 - Math.round(b * 3)) < 1e-4) { const k = Math.round(b * 3); return k % 3 ? `${k} / 3` : String(k / 3); }
+    return String(+b.toFixed(6));
+  };
+  const chordJs = (sh, beats) => `{ frets: ${pairs(sh.frets)}, note: ${q(sh.note)}, midi: [${sh.midi.join(', ')}]${sh.fingers ? `, fingers: ${pairs(sh.fingers)}` : ''}${beats != null ? `, beats: ${beatJs(beats)}` : ''} }`;
+  const noteJs = (n) => n.rest ? `{ rest: true, beats: ${beatJs(n.beats)} }`
+    : n.string ? `{ string: ${q(n.string)}, fret: ${n.fret}, note: ${q(n.note)}, midi: ${n.midi}, beats: ${beatJs(n.beats)}${n.finger ? `, finger: ${n.finger}` : ''} }`
     : chordJs(base(n.name), n.beats);
   const secJs = secs.map(s => [
     '        {',
@@ -319,7 +331,7 @@ export async function runV2(c) {
     console.log('\n── class-activities.js, last in the array ──\n' + cardJs);
     console.log('\n── the pins ──\n' + edits.filter(e => !/^(app\/snippets|class-activities|CHANGELOG)/.test(e.file)).map(e => `  ${e.file}: ${e.what}`).join('\n')
       + `\n  tools/playalong-loop.mjs: METER '${S.slug}': '${meterName}', CLOCK_PINS '${S.slug}': '${clockPin}'; checks.mjs ONE_LINE_2A +${dirStrings}`
-      + `\n  after writing: SONG_FILES_PIN (tools/song-files.mjs, once per new entry)${S.lyricsSheet ? ', tools/private-sheets.json and SHEET_ALIGN_PIN +1 (node tools/sheet-align-test.mjs --private-sheets)' : ''}, FV_PROOF_PIN (node tools/fingerview-proof.mjs --json)`);
+      + `\n  after writing: SONG_FILES_PIN (tools/song-files.mjs, once per new entry)${chordGrid ? ', 1bv CHORD_GRID_HELD_LABELS (node tools/song-build/held-rows.mjs --move-pin: its rows that open on a held chord)' : ''}${S.lyricsSheet ? ', tools/private-sheets.json and SHEET_ALIGN_PIN +1 (node tools/sheet-align-test.mjs --private-sheets)' : ''}, FV_PROOF_PIN (node tools/fingerview-proof.mjs --json)`);
     console.log('\n── CHANGELOG.md, on top ──\n' + changelog);
     console.log('(dry run: nothing written)');
     process.exit(0);
@@ -336,7 +348,7 @@ export async function runV2(c) {
     try {
       const stage = join(stageDir, 'stage.mp3');
       console.log(`  levelling ${FROM} (a minute or two)…`);
-      const res = runLevelPy(ROOT, { src: FROM, out: stage, cents: S.cents || 0 });
+      const res = runLevelPy(ROOT, { src: FROM, out: stage, cents: S.cents || 0, acceptSpread: !!c.acceptSpread });   // --accept-spread: Jonathan's yes (song-build decisions.json "after")
       if (!res) die('the audio step did not finish (its output is above); nothing written');
       if (!res.ok) die(`the one file fails, nothing written: ${res.why}`);
       renameSync(stage, disk);
@@ -385,6 +397,16 @@ export async function runV2(c) {
     for (const [k, v] of Object.entries(now)) if (/^(single|hold)\./.test(k)) u = u.replace(new RegExp(`'${k.replace('.', '\\.')}': (\\d+)`), (x, o) => { if (Number(o) !== v) moved.push(`${k} ${o} -> ${v}`); return `'${k}': ${v}`; });
     if (moved.length) { writeFileSync(f, u); console.log(`  wrote tools/checks/fingerview.mjs: FV_PROOF_PIN ${moved.join(', ')} (${id}; node tools/fingerview-proof.mjs --json)`); }
   } else console.log('  ! node tools/fingerview-proof.mjs --json printed no FV_PINS line: run it and read its counts');
+  /* 1bv's CHORD_GRID_HELD_LABELS (fix round 2, 2026-12-17): rows that open on a held "(Chord)", every chord-grid card,
+     Full view and (chordVersions) Power view. A song whose rows start mid-chord moves it, by a count only the renderer
+     knows (the reuse apply of a test song stopped at "206 … pinned at 205"). Counted by tools/song-build/held-rows.mjs
+     on the card as written; the pin moves by THIS card's rows only, and only when the others still add up to it. */
+  if (chordGrid) {
+    const hr = spawnSync(process.execPath, [join(HERE, 'tools/song-build/held-rows.mjs'), '--root', ROOT, '--id', id, '--move-pin', '--note', `${date}: +N, ${id} (${S.song})`], { cwd: ROOT, encoding: 'utf8' });
+    const said = (hr.stdout || '').split('\n').filter(l => /^  /.test(l));
+    if (hr.status !== 0) die(`node tools/song-build/held-rows.mjs --move-pin failed:\n${((hr.stderr || '') + (hr.stdout || '')).trim()}`);
+    for (const l of said) console.log(l);
+  }
   console.log(`next: node tools/checks.mjs (it writes sw.js), then upload "${audioId}"${S.lyricsSheet && !listed[S.lyricsSheet] ? ` and "${S.lyricsSheet}"` : ''} with node tools/song-upload.mjs once the list is live on main`);
   void copyFileSync; void HERE;
 }

@@ -155,15 +155,43 @@ export function cussApi() {
     '\n;globalThis.__cuss = { list: TQS_WORDS_CUSS, mask: tqsCussMask, MASK: TQS_WORDS_MASK };', ctx, { filename: 'teacher-quicksong-lyrics.js' });
   return (cuss = ctx.__cuss);
 }
-/* One lyric line masked, and where each old column went: { text, words, colMap(oldCol) → newCol }. */
-export function maskLine(line) {
+/* MAYBE A CUSS WORD (play-along builder fix round, 2026-12-17): words the console's list lacks that a class may still
+   hear as one. prepare raises ONE "maybe-cuss" flag (Jonathan's) per distinct word found on a lyric line or a section
+   name (whole word, capitals and accents folded), proposing "mask"; his "mask" masks it as *** in the sheet, his "keep"
+   leaves it. Never the console's list (that is teacher-quicksong-lyrics.js's, and "damn", "god damn" and "goddamn"
+   stay off both). Hell and bloody: masked on Middle of the Road (2026-12-16) by hand, which this list now asks. */
+export const MAYBE_CUSS = ['hell', 'bloody', 'crap', 'crappy', 'dick', 'dicks', 'cock', 'cocks', 'prick', 'pricks', 'tits',
+  'boobs', 'douche', 'douchebag', 'skank', 'perra', 'perras', 'zorra', 'zorras', 'pedo', 'huevon', 'nalgas', 'chichis',
+  'ojete', 'mamon', 'mamona'];
+/* A word as the console's list keys it (teacher-quicksong-lyrics.js tqsCussKey, the same steps): lower case, accents
+   off, ñ KEPT (U+0303 stays), so "año" is never "ano" (fix round 4, R3-5). */
+export const foldWord = (w) => String(w).toLowerCase().normalize('NFD').replace(/[\u0300-\u0302\u0304-\u036f]/g, '').normalize('NFC');
+/* The MAYBE_CUSS words on a chart's lyric lines and section names that the console's list does not mask:
+   [{ word (folded), lines: [n] }] in order of first use. */
+export function maybeCuss(text) {
+  const api = cussApi(), seen = new Map();
+  String(text).replace(/\r\n?/g, '\n').split('\n').forEach((t, k) => {
+    if (t.startsWith('!') || t.startsWith('#') || t === '~' || !t.trim()) return;
+    for (const m of t.matchAll(/[\p{L}\p{M}\p{N}]+/gu)) {
+      const w = foldWord(m[0]);
+      if (!MAYBE_CUSS.includes(w) || api.mask(m[0]).words.length) continue;
+      if (!seen.has(w)) seen.set(w, []);
+      if (!seen.get(w).includes(k + 1)) seen.get(w).push(k + 1);
+    }
+  });
+  return [...seen].map(([word, lines]) => ({ word, lines }));
+}
+/* One lyric line masked, and where each old column went: { text, words, colMap(oldCol) → newCol }. extra: more words
+   to mask (folded, e.g. a maybe-cuss word Jonathan said to mask). */
+export function maskLine(line, extra = null) {
   const api = cussApi(), segs = [];   // [{ s, e, ns, ne }] for each masked word
   let out = '', last = 0;
   const re = /[\p{L}\p{M}\p{N}]+/gu;
   let m;
   const words = [];
   while ((m = re.exec(line))) {
-    const r = api.mask(m[0]);
+    let r = api.mask(m[0]);
+    if (!r.words.length && extra && extra.has(foldWord(m[0]))) r = { text: api.MASK, words: [m[0]] };
     if (!r.words.length) continue;
     out += line.slice(last, m.index);
     const ns = out.length;
@@ -186,7 +214,7 @@ export function maskLine(line) {
 }
 /* A whole chart: lyric lines and section names masked, each chord line's names moved with its words. Comments too
    (a note quoting a line), so the masked file holds no listed word anywhere. */
-export function maskChart(text) {
+export function maskChart(text, extra = null) {
   const lines = String(text).replace(/\r\n?/g, '\n').split('\n');
   const masked = [];
   const out = lines.slice();
@@ -194,7 +222,7 @@ export function maskChart(text) {
     const t = lines[k];
     if (t.startsWith('!') || t === '~' || !t.trim()) continue;
     const head = t.startsWith('@') || t.startsWith('#') ? 1 : 0;
-    const r = maskLine(t.slice(head));
+    const r = maskLine(t.slice(head), extra);
     if (!r.words.length) continue;
     out[k] = t.slice(0, head) + r.text;
     r.words.forEach(w => masked.push({ line: k + 1, word: w, kind: head ? (t[0] === '@' ? 'section' : 'comment') : 'lyric' }));

@@ -63,7 +63,7 @@ second speed ladder (the 1fc pin and `tools/speed-ladder-loop.mjs`; it remembers
 up with no code of its own), a second Echo (the 1fi check), a second Memory
 fade (the 1fm pins), a second Spot the mistake (the 1fs pin), a new drill type, and a new deck (code and
 `i18n.js`). Say so to Jonathan before building one. A library play-along is typed by `tools/new-playalong.mjs`
-(skill `new-playalong`), not copied by hand.
+(skill `build-song`, which runs it through `tools/song-build.mjs`), not copied by hand.
 
 ## Read only the file for what you are touching
 

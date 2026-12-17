@@ -339,7 +339,12 @@ tempos), and two for Let It Be (`rhythm-down` at 71, and its one leftover
 - `no-gtr`, `drums-only` and `slow-<bpm>` have never existed in `audio/`.
   List the folder before citing a mix as available.
 
-**For a NEW song Jonathan exports four files**: `rhythm-down` and `full`,
+**A NEW Play Along song from a record** (play-along builder, 2026-12-17): skill
+`build-song`. ONE file, the record as he exported it, levelled once; the beat map is
+measured from the record (`tools/song-build.mjs`); no click export, no slow file. The
+paragraph below is for an older jam / backing-track song only.
+
+**For a NEW jam or backing-track song Jonathan exports four files**: `rhythm-down` and `full`,
 each at the record tempo and at the slow tempo, same Moises project, no
 count-in, no re-trim. The site needs nothing else. **One exception, never on
 the site:** to place the bars, Claude needs ONE extra export, the record-tempo

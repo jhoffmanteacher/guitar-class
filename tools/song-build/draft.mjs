@@ -53,9 +53,25 @@ export function songsLevelRule(names, lv, custom = {}) {
      A.song, A.artist, A.lang
      A.fold       { chartName: cardName }  (seventh-folded / chord-folded)
      A.barChord   { bar: { from, to } }    (chord-vs-bass answered with the bass's chord)
-   ctx: { analysis, id, slug, placement: { library, alsoOnSongs, forUnit } | null, customShapes, onSongsPage } */
+   ctx: { analysis, id, slug, placement: { library, alsoOnSongs, forUnit } | null, customShapes, onSongsPage, meter }
+     ctx.meter    the meter by name ("3/4", "4/4", "6/4", "6/8"; song-build.mjs METERS), or null: the analysis's count / 4.
+   Returns { S, names, songKey, problems }: problems are sentences the caller refuses with.
+   SIX_EIGHT (fix round 3, R2-1; round 5, R3-1/R3-3): the site's 6/8 is beatsPerBar 2 + countSix, two big beats of
+   three eighths (luna, ella, arsenal-efectivo, perdon-mama). With --meter 6/8 song-analyze.py tracks the EIGHTH note
+   (the level is his answer: his big beats a minute x 3, prepare --felt-bpm, or the analyzer's counted beat when he
+   confirmed the reading the meter flag named) and counts 6 a bar; so a chord's beats are divided by 3 (big beats;
+   an eighth is 1/3; the last chord of a bar takes what is left, so the bar sums exactly), the file's bpm is the
+   eighths a minute (as ella's 185) and feltBpm is "<bpm> / 3". card-v2.mjs writes a beat that is k thirds as
+   "k / 3" (exact: 1bv places every start on an eighth column). No tempo range decides the level here: the meter
+   flag asks it. */
 export function draftSpec(ctx, A) {
-  const an = ctx.analysis, bpb = an.meter.beatsPerBar, bm = an.beatMap;
+  const an = ctx.analysis, bm = an.beatMap;
+  const problems = [];
+  const six8 = ctx.meter === '6/8';
+  const counted = an.meter.beatsPerBar;
+  if (six8 && counted !== 6) problems.push(`The meter is 6/8, but the analysis counted ${counted} beats a bar, not 6 eighths: run prepare again with --meter 6/8.`);
+  const unit = six8 ? 3 : 1;   // tracked beats (eighths) in one card beat (a big beat)
+  const bpb = six8 ? 2 : counted;
   const lastBar = A.lastBar || an.bars.length;
   const bar = (b) => an.bars[b - 1];
   const nameOf = (n, b) => {
@@ -63,21 +79,41 @@ export function draftSpec(ctx, A) {
     if (A.barChord[b] && A.barChord[b].from === n) n = A.barChord[b].to;
     return A.fold[n] || n;
   };
+  /* RESTRIKE (fix round 5, found on Ella): his chart names the same chord twice in a row (a verse's Em on two lines);
+     the sheet lights a name only where a note starts, so the card starts a new note there ("^Em" in the spec's chart,
+     spec-v2.mjs), as ca-39 was written by hand. Where: analysis.chordTimes, each chart chord's bar and beat. */
+  const restrike = {};
+  (an.chordTimes || []).forEach((c, k, all) => {
+    if (!k || c.bar < 1 || nameOf(c.chord, c.bar) !== nameOf(all[k - 1].chord, all[k - 1].bar)) return;
+    (restrike[c.bar] = restrike[c.bar] || new Set()).add(c.beat - 1);
+  });
   const barStr = (b) => {
-    const ch = bar(b).chords.map(([n, beats]) => [nameOf(n, b), beats]);
+    const seg = [];
+    let at = 0;
+    for (const [n0, beats] of bar(b).chords) {
+      const n = nameOf(n0, b), cut = [...(restrike[b] || [])].filter(x => x > at && x < at + beats).sort((x, y) => x - y);
+      let from = at;
+      for (const x of [...cut, at + beats]) { seg.push([n, x - from, from === at ? (restrike[b] || new Set()).has(at) : true]); from = x; }
+      at += beats;
+    }
     const merged = [];
-    for (const [n, beats] of ch) { const l = merged[merged.length - 1]; if (l && l[0] === n) l[1] += beats; else merged.push([n, beats]); }
-    return merged.length === 1 ? (merged[0][0] === '-' ? '-' : merged[0][0]) : merged.map(([n, x]) => `${n}:${+x.toFixed(6)}`).join(' ');
+    for (const [n, beats, re] of seg) { const l = merged[merged.length - 1]; if (l && l[0] === n && !(re && n !== '-')) l[1] += beats; else merged.push([n, beats, re && n !== '-' && (!l || l[0] === n)]); }
+    const tok = ([n, , re]) => (re ? '^' : '') + n;
+    if (merged.length === 1) return merged[0][0] === '-' ? '-' : tok(merged[0]);
+    /* 6/8: thirds of a big beat; the last chord takes what is left of the bar (no ":beats"), so the bar adds up exactly */
+    if (six8) return merged.map((m, i) => i === merged.length - 1 ? tok(m) : `${tok(m)}:${+(m[1] / unit).toFixed(6)}`).join(' ');
+    return merged.map((m) => `${tok(m)}:${+m[1].toFixed(6)}`).join(' ');
   };
+  const nameIn = (t) => t.split(':')[0].replace(/^\^/, '');
   const secs = A.sections.filter(s => s.fromBar <= lastBar).map((s, i, all) => ({ label: s.name, fromBar: s.fromBar, bars: (i + 1 < all.length ? all[i + 1].fromBar : lastBar + 1) - s.fromBar }));
-  const names = uniq(secs.flatMap(s => Array.from({ length: s.bars }, (_, k) => barStr(s.fromBar + k))).flatMap(x => x.split(/\s+/).map(t => t.split(':')[0])).filter(n => n !== '-'));
+  const names = uniq(secs.flatMap(s => Array.from({ length: s.bars }, (_, k) => barStr(s.fromBar + k))).flatMap(x => x.split(/\s+/).map(nameIn)).filter(n => n !== '-'));
   const lv = A.level;
   const withPower = lv.versions === 'both';
   const pw = (n) => /^[A-G][#b]?/.exec(n)[0] + '5';
   const sections_ = [];
   const sections = secs.map((s, i) => {
     const chart = Array.from({ length: s.bars }, (_, k) => barStr(s.fromBar + k));
-    const ch = uniq(chart.flatMap(x => x.split(/\s+/).map(t => t.split(':')[0])).filter(n => n !== '-'));
+    const ch = uniq(chart.flatMap(x => x.split(/\s+/).map(nameIn)).filter(n => n !== '-'));
     const es = labelEs(s.label);
     const out = { label: s.label, label_es: es, fromBar: s.fromBar, bars: s.bars, chart };
     /* "the same chords as" an earlier section: the same bars, or one of the two is the other with bars before it
@@ -98,7 +134,8 @@ export function draftSpec(ctx, A) {
   const T = bm.barTimes || [];
   const useMap = A.beatMap === 'map';
   const span = T.length > 1 ? (T[T.length - 1] - T[0]) / (T.length - 1) : null;
-  const bpm = span ? Math.round(60 * bpb / span) : Math.round(an.tempo.bpm);
+  const bpm = span ? Math.round(60 * counted / span) : Math.round(an.tempo.bpm);   // 6/8: the eighths a minute
+  if (six8 && bm.pickupBeats && bm.pickupBeats % unit) problems.push(`The meter is 6/8, but the sung pickup is ${bm.pickupBeats} eighths, not whole big beats: ask the lead.`);
   const fileSlug = ctx.fileSlug || `${kebab(A.artist)}-${kebab(A.song)}`;
   const S = {
     specVersion: 2,
@@ -110,14 +147,15 @@ export function draftSpec(ctx, A) {
     key: ctx.key,
     bpm,
     hz: A.hz,
-    feltBpm: bpm,
+    feltBpm: six8 ? `${bpm} / 3` : bpm,
     beatsPerBar: bpb,
+    ...(six8 ? { countSix: true } : {}),
     anchor: bm.anchor,
     durationSec: an.record.durationSec,
     oneFile: true,
   };
   if (A.cents) S.cents = A.cents;
-  if (bm.pickupBeats) { S.pickupBeats = bm.pickupBeats; S.pickupAt = bm.pickupAt; }
+  if (bm.pickupBeats) { S.pickupBeats = six8 ? Math.round(bm.pickupBeats / unit) : bm.pickupBeats; S.pickupAt = bm.pickupAt; }
   if (useMap) S.barTimes = T.slice(0, lastBar + 1);
   S.songLang = A.lang;
   const pl = ctx.placement || { library: true };
@@ -134,9 +172,9 @@ export function draftSpec(ctx, A) {
   S.intro = `Play ${A.song} with the band: ${list(base, 'and')}.`;
   S.intro_es = `Toca ${A.song} con la banda: ${list(base, 'y')}.`;
   if (withPower) { S.intro_power = `Play ${A.song} with the band: ${list(uniq(names.map(pw)), 'and')}.`; S.intro_power_es = `Toca ${A.song} con la banda: ${list(uniq(names.map(pw)), 'y')}.`; }
-  S.trackComment = `Measured by tools/song-build.mjs (tools/song-analyze.py: ${useMap ? `a beat map of ${S.barTimes.length} bar lines, the largest gap from a steady grid ${bm.maxGapMs} ms` : 'a steady grid'}; beat 1 from the bass).`;
+  S.trackComment = `Measured by tools/song-build.mjs (tools/song-analyze.py: ${useMap ? `a beat map of ${S.barTimes.length} bar lines, the largest gap from a steady grid ${bm.maxGapMs} ms` : 'a steady grid'}; beat 1 from the bass${six8 ? '; 6/8: six tracked eighths a bar, counted as two big beats' : ''}).`;
   S.sections = sections;
-  return { S, names, songKey: songKey(A.song) };
+  return { S, names, songKey: songKey(A.song), problems };
 }
 
 /* ── chart edits an answer can make (chord names only; the words are never touched) ── */

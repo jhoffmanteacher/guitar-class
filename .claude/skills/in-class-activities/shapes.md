@@ -45,8 +45,8 @@ to offer all of these to Jonathan as a menu.
   Activities: one short line per direction"; `guide/directions.md` "Every direction is ONE line"). checks.mjs **1cs** caps
   `intro`, step `text` and card check `text` at `CAP_2A = 105` characters, EN and ES, and pins how many it reads
   (`ONE_LINE_2A`): its own comment records each new card raising that pin ("+6, ca-54's intro and two check texts").
-  Raise it as a pin-only edit when only your new card moved it (skill `new-playalong` step 5.3: "A pin it names that
-  only the new card moved … is updated with the reason; anything else is a real failure").
+  Raise it as a pin-only edit when only your new card moved it (a pin only the new card moved is updated with the
+  reason; anything else is a real failure; `tools/new-playalong.mjs` writes a play-along's pins itself).
 - **The tap dots** come from the count in the whole line: a digit or two–five / dos–cinco before "times", "in a
   row", "back to back", "veces", "seguidas" (`repCountFromGotIt`, `app/drills.js`). Only 2 to 5 make dots, "8 times"
   makes none, "7 of 10" is a score and makes none, "twice" makes 2. **1bg** holds EN = ES. Measured over all 84 step

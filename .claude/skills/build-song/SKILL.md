@@ -1,0 +1,168 @@
+---
+name: build-song
+description: The whole run for a new Play Along song from Jonathan's two files, the record mp3 and his chart (PDF, photo or text; sometimes a tab picture). Use for "build this song", "play-along from this mp3", "Build the play-along for these two files", a dropped mp3 plus a chart in the project chat. tools/song-build.mjs prepare, the song-first-pass agent, apply, list (land the list from main), upload, apply again and land the card, a short report.
+---
+
+# Build a play-along song from two files
+
+```
+Build the play-along for these two files with skill build-song.
+```
+
+That line (from Jonathan or the project chat) starts this. The code measures and proposes (`tools/song-build.mjs`,
+`tools/song-build/README.md`); the Opus first pass answers the judgment calls; only real decisions reach Jonathan
+(work order "play-along builder", 2026-12-17). What this skill leaves out (`--built`, a song he built in the console,
+an old two-file song): skill `new-playalong`. Solos and lead parts are not built here (WORK-ORDER-solos.md): the
+report says "solo not built" in one line.
+
+**Working folder rule.** Working files never go in the repo or in his upload folder: `/tmp/song-build/<slug>/` in
+the cloud, `Downloads\claude-work\<song>\` on his computer. Files for him to keep go in `/mnt/project-files/<song>/`.
+Lyrics stay in the folder and the sheet pdf: never in a commit, a log line, a flag or a message beyond one word.
+
+## 1. Inputs
+
+Project uploads arrive in `/mnt/project-files/uploads/hearth/` named by id with no extension. Take only the files
+named in the message; `file <path>` tells mp3, pdf and image apart. Copy them to `/tmp/song-build/<slug>/src/` with
+real extensions (`record.mp3`, `chart.pdf`, `tab.png`); the run's folder is `/tmp/song-build/<slug>/`. Upload and
+level from `/tmp` copies only: `/mnt/project-files/` adds an ID3 tag to an mp3 saved there, so its hash changes.
+Read the title and artist from the chart (`"<song>" - <artist>`); ask only if they are missing. Language: the words.
+
+## 2. Prepare (changes no repo file)
+
+```
+node tools/song-build.mjs prepare /tmp/song-build/<slug>/src/record.mp3 /tmp/song-build/<slug>/src/chart.pdf \
+  --song "<title>" --artist "<artist>" --lang en|es [--tab /tmp/song-build/<slug>/src/tab.png] --out /tmp/song-build/<slug>
+```
+
+Exit 0 done; 1 a step failed (it names it; a 6/8 sheet check that fails with `--felt-bpm` says the big beat may be
+the wrong one: ask Jonathan which reading the room counts, never pick); 2 usage or refused; **3 the chart is a picture** (a pdf with no text
+layer, or a photo): the first pass types `chart.txt`, then prepare runs again **into the same `--out` folder** with
+that file in place of the chart (and `--shapes /tmp/song-build/<slug>/shapes.json` once a tab was read). The folder
+keeps `PICTURE.json`. **No read-back question** (Jonathan, 2026-12-17: "No, just go"): a chart or tab read from a
+picture goes live like any other song; prepare writes the chords and shapes read in one line of REPORT.md (and
+`prep.json` `"pictureRead"`), and the report to him (5) carries that line for his spot-check. A chord his tab has no
+shape for is still his question (`no-shape`). The first run in a container sets up the Python venv and fetches the
+Whisper model (about 2 minutes); the words are cached in the folder, so a re-run is quick and byte-identical. The id
+is picked by the tool (max-ever-used + 1); never edit the RETIRED IDS note. `--meter 3/4|4/4|6/4|6/8` (by name)
+only carries Jonathan's answer to a `meter` flag, and only the thread runs it (apply says when; the meter flag is
+raised again proposing it, and his answer settles it). `6/4` is six quarter beats. **6/8 is built** (fix round 5,
+2026-12-17; README step 5): a record counted 6 a bar, or where 6 fits, asks him "6/4 or 6/8?", and every question
+naming 6/8 gives the big beats a minute and the bar length of each reading. His `"6/8"` takes the reading proposed:
+the thread runs prepare with `--meter 6/8`; another big beat is `{ "meter": "6/8", "feltBpm": N }`, carried as
+`--meter 6/8 --felt-bpm N`. Two readings that both fit: ask him which the room counts (never pick by tempo).
+`work/measure.txt` may say "STOP: it needs a beat map (skill
+new-playalong)": that line is the old recipe's (playalong-measure.py's text is left alone because song-check.py
+saves the same report); song-build measures the beat map, so it is not a stop.
+
+## 3. The first pass
+
+Spawn agent `song-first-pass` with the folder's path: `subagent_type: song-first-pass`, or, in a session started
+before that file existed, `general-purpose` with `model: opus`, `effort: medium` and `.claude/agents/song-first-pass.md`
+as its brief. It writes `decisions.json` and `FOR-JONATHAN.md` in the folder and touches nothing else. It may move a
+flag up to Jonathan, or ADD a question for him (`"added"` in decisions.json: a word that may be a cuss word, a tempo
+change the code missed), never move one down. Read `FOR-JONATHAN.md` yourself; do not re-answer its flags.
+`node tools/song-build.mjs apply <dir> --dry-run` checks the answers carry (decisions, spec, sheet check) without
+writing a repo file.
+
+## 4a. Nothing for Jonathan: ship
+
+1. Cloud container as root: Chrome needs `--no-sandbox`. Point `CHROME` at a two-line wrapper of your own
+   (`#!/bin/sh` / `exec <chrome> --no-sandbox "$@"`, chmod +x), never a change to a loop.
+2. **Build.** `git fetch && git checkout -B <slug>-build origin/main`, then
+   `node tools/song-build.mjs apply /tmp/song-build/<slug>`. It levels into `<dir>/private/`, writes the card, audits,
+   runs the full checks and `playalong-loop.mjs --shots`; it stops at the first failure and names the step. A
+   `loudness-spread` or `audit-cannot-tell` stop is a question for Jonathan (4b, `"after"`). Look at every PNG in
+   `shots/`. Then throw the build's repo changes away (`git checkout -- . && git clean -fd` on that branch only):
+   the list lands first, from main.
+3. **Land the list first.** `test ! -f /tmp/song-build/<slug>/TRIAL.json` (a trial never lands). `git fetch && git
+   checkout -B <slug>-list origin/main`, then `node tools/song-build.mjs list /tmp/song-build/<slug>`. It refuses a
+   checkout that is not exactly origin/main, a trial, or a build that did not finish; it adds ONLY the two
+   `SONG_FILES` entries (through `tools/song-files.mjs`, which moves `SONG_FILES_PIN` once per entry), the
+   `TEACHER_SF_SONGS` line and a dated pin note, and counts that none of main's entries went. Not
+   `tools/private-sheets.json`: 1ev fails an entry no card uses, so it lands with the card. Full `node
+   tools/checks.mjs` (it rewrites `sw.js`'s `CACHE_VERSION`; commit that `sw.js`), commit `Song files: list <song>'s
+   one file and lyrics sheet ahead of its card` (`Review: Fast`), push to main. **Push rejected** (main moved): never
+   rebase this commit; `git fetch && git checkout -B <slug>-list origin/main`, run `list` again, checks, commit, push.
+4. `node tools/song-build.mjs upload /tmp/song-build/<slug>` (needs `GC_SONG_UPLOADER_TOKEN` and
+   `GC_SONG_UPLOADER_API_KEY`). It uploads from `<dir>/private/` and reads each file back. **No token:** zip
+   `<dir>/private/` (a zip keeps the bytes; `/mnt/project-files/` re-tags a bare mp3 and changes its hash) into
+   `/mnt/project-files/<song>/<slug>-files.zip` and tell Jonathan: unzip it, then Manage → Song files → Upload each
+   file, then Verify. Wait for his "done" before step 5.
+5. **Land the card.** `git fetch && git checkout -B <slug>-card origin/main`, then
+   `node tools/song-build.mjs apply /tmp/song-build/<slug>` again: it finds its two files listed and builds the card
+   from `<dir>/private/`'s listed copies (no new level; it stops if the bytes or the sheet differ from the list),
+   then the full checks (they rewrite `sw.js`) and the loop. Look at the PNGs in `shots/` once more. Read the
+   CHANGELOG draft and put it in the student's words, commit the card with `sw.js` (`Review: Fast`), push to main.
+   Behind main: CLAUDE.md "Start here" step 8 (a `CACHE_VERSION`-only `sw.js` hunk is mechanical; any other conflict
+   → re-run step 5 on a fresh branch instead).
+6. After the push: `node tools/checks.mjs --live`, `node tools/live-files.mjs` (every public file at the pushed commit),
+   and read GitHub's Browser tests (the English smoke and the whole `playalong-loop.mjs`: `class-activities.js`
+   changed): report the result; a failure is fixed in the next push, same session.
+
+**Landing on the website.** Full checks pass → fast-forward `main` (push, or a PR merged without asking). Never
+force-push.
+
+## 4b. Something for Jonathan: build, land nothing, ask
+
+1. Run `node tools/song-build.mjs apply /tmp/song-build/<slug> --trial` on a branch (4a steps 1 and 2) with the first
+   pass's `decisions.json` as written: its `"recommend"` values stand in for his answers (an added question's too; a
+   loudness or audit stop is noted in `apply-flags.json` and built on), so the song is fully built and checked. The
+   folder gets `TRIAL.json`, `apply.json` says `"trial": true`, and `list` and `upload` refuse it. Commit nothing,
+   push nothing, upload nothing.
+2. Throw the trial's repo changes away (`git checkout -- . && git clean -fd` on that branch only).
+3. Ask him each question in `FOR-JONATHAN.md` (plus any `apply-flags.json` question) on cards (AskUserQuestion: 2 to
+   4 options, the recommendation first).
+4. Write his answers into `decisions.json`, each with `"by": "jonathan"`, `"askedOn": "<the day he answered>"`,
+   `"why"`: his words, and the question he saw: `"askedProposal"` (the flag's `"proposed"`) and `"askedQuestion"`
+   (its `"question"`), copied from FLAGS.json as they stood on his card. Only the thread writes these, only after his
+   card answer; apply refuses a `"by": "jonathan"` with no `askedOn`, or with no `askedProposal` / `askedQuestion`,
+   or whose flag now proposes or asks something else ("this question changed since Jonathan answered it: ask him
+   again"). After any re-prepare, carry an answer by its QUESTION, never by its id: only where the new flag's
+   `proposed` and `question` equal the ones he answered (a flag id can come back holding another question). Where
+   each kind goes:
+   - a flag: its `"answer"` (no-shape: a chord name like `"E5"`, or a shape `{ "frets": "x x 9 9 9 x" }`; maybe-cuss
+     `"mask"` / `"keep"`; tempo-change `"as-mapped"`);
+   - an added question: its `"answer"` in its `"added"` entry (a `maybe-cuss` one `"mask"` / `"keep"`; an `other`
+     one `"go"` when he picks building it as it is: any other pick is a change to `chart.txt` / `shapes.json`, and
+     prepare runs again into the same folder);
+   - `chart-lacks-bars` (the record plays bars the chart has no line for): `"no"` (the chart is complete), or the
+     line he names (the proposal, `"! Em Am Em B7"`, or `{ "line": …, "section"?: …, "before"?: "@Verse 2" }`, where
+     `"before"` picks another of the places the question lists): apply writes the chart with it added to
+     `<dir>/chart-next.txt` and his answer (flag id, `askedOn`) to `chart-next.json`, and refuses; run prepare again
+     into the same folder with `chart-next.txt` as the chart (the `--meter` / `--felt-bpm` his meter answer gives, if
+     any; else the same), carry only his answers whose question comes back unchanged (never a chart-lacks-bars one
+     that comes back: after a re-prepare it asks about another part, a new question for him; apply refuses it), then
+     the first pass answers the new flags. prepare
+     carries the record of his answer (prep.json `chartAnswers`, REPORT.md). Only his answer writes `chart-next.txt`:
+     a trial (step 4b) builds the chart as given. Ask him with the places, bars, times and bass roots the question
+     gives (up to 3 places, ranked by the singing, the chart's repeats and where the sound changes; say when the record
+     has no singing to check the place against). After a re-prepare the analyzer checks every sung section against
+     its singing and asks again if one is more than 1.5 bars off;
+   - a loudness or audit stop: `"after": { "loudness-spread": { "answer": "yes", … } }` (or `"audit-cannot-tell"`);
+   - `meter`: his pick by name (`"3/4"`, `"4/4"`, `"6/4"`, `"6/8"`; a 6/8 at another big beat
+     `{ "meter": "6/8", "feltBpm": N }`). Other than the proposal: apply says to run
+     prepare again into the same folder with `--meter <his pick>` (and `--felt-bpm N`; the thread does, never the first pass); the meter
+     flag comes back proposing it, so carry his answer AS HE GAVE IT (same `by`, `askedOn`, `why`, `askedProposal`,
+     `askedQuestion`; an object keeps its `feltBpm`) to it in the new decisions.json (the one carry by id: the forced
+     meter flag restates his own answer, and apply holds it to the meter and level prepare built). A bare `"6/8"` builds only when the reading his question named is
+     the one that fits (apply turns it into `--felt-bpm <that reading>` and says so); otherwise apply refuses it and
+     you ask him again for `{ "meter": "6/8", "feltBpm": N }` (never pick the level yourself),
+     then the first pass answers the new flags. A correction he sends to a chart or tab read from a picture (after his
+     spot-check) is the same: fix `chart.txt` / `shapes.json`, prepare again into the same folder, apply again.
+   Check with `apply --dry-run`, then ship from 4a step 2 (a fresh branch from origin/main, apply WITHOUT `--trial`,
+   look at every PNG): `TRIAL.json` goes only when that build finishes.
+
+## 5. The report to Jonathan (every time, under 150 words, plain English)
+
+Where the song is (Songs → More Play Along songs, live for everyone; or "built, waiting for your answers"), the
+chords and the bars of each section, tempo and meter, each answer that changed a proposal (one line each; the
+accepted ones are not listed), and what to listen for with `?snipcal=1`: the first dot on the first loud chord, the
+chord names changing with the record, the count-in feeling like the song. "solo not built" when the chart has one.
+**A chart or tab read from a picture:** one line with the chords (and shapes) read, REPORT.md's "Read from your …
+(spot-check)" line, so he can spot-check it (Jonathan, 2026-12-17: "No, just go": no question before it goes live).
+
+**Song builder tags** (the Songs page's tags): Genre and Difficulty (`SONG_GENRES` / `SONG_LEVELS` in
+`app/explore.js`) come from the `genre` and `songs-level` flags; apply writes them when the song is not there yet.
+The genre proposal is a placeholder ("rock": the code cannot tell, and 1es allows no "other"), so the first pass
+always checks it. The Versions tag (Full / Power chords) follows `chord-level`. A wrong tag is fixed by its flag
+answer, never by hand.

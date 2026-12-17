@@ -10,11 +10,13 @@ const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 
 const r6 = (x) => Math.round(x * 1e6) / 1e6;
 const num = (x) => typeof x === 'number' && isFinite(x);
 
-/* "Am", "Am:2", "-", "-:1.5" -> { name | rest, beats|null } */
+/* "Am", "Am:2", "-", "-:1.5" -> { name | rest, beats|null }. "^Am" (fix round 5): the same chord struck again, a new
+   note even right after Am (his chart names it twice in a row, and the sheet lights a name only where a note starts). */
 function parseTok(t) {
-  const m = /^([^:\s]+)(?::(\d+(?:\.\d+)?|\.\d+))?$/.exec(t);
-  if (!m) return null;
-  return m[1] === '-' ? { rest: true, beats: m[2] == null ? null : Number(m[2]) } : { name: m[1], beats: m[2] == null ? null : Number(m[2]) };
+  const m = /^(\^?)([^:\s^]+)(?::(\d+(?:\.\d+)?|\.\d+))?$/.exec(t);
+  if (!m || (m[1] && m[2] === '-')) return null;
+  const beats = m[3] == null ? null : Number(m[3]);
+  return m[2] === '-' ? { rest: true, beats } : { name: m[2], beats, ...(m[1] ? { restrike: true } : {}) };
 }
 /* One bar of the chart: its tokens with beats. Tokens without ":beats" share what is left of the bar evenly. */
 export function parseBar(str, bpb) {
@@ -71,6 +73,11 @@ export function model(S, fb, ctx = {}) {
   const bpb = S.beatsPerBar;
   const versions = S.versions || 'both';
   if (!['both', 'power', 'full'].includes(versions)) refuse(`"versions" is "${versions}"; it is both, power or full.`);
+  /* the site's four meters (playalong-loop.mjs METERS): 4/4, 3/4, 6/4 = beatsPerBar 4, 3, 6; 6/8 = beatsPerBar 2 +
+     countSix (luna, ella, arsenal-efectivo, perdon-mama; draft.mjs SIX_EIGHT, fix round 5) */
+  if (!(S.countSix ? bpb === 2 : [3, 4, 6].includes(bpb))) refuse(`"beatsPerBar" ${bpb}${S.countSix ? ' with "countSix"' : ''} is no meter the site counts: 4/4, 3/4 or 6/4 (beatsPerBar 4, 3 or 6), or 6/8 (beatsPerBar 2 and "countSix": true).`);
+  /* 6/8 (fix round 5, R3-1): every chord, rest and note starts on an eighth, a third of a big beat (1bv) */
+  const offEighth = (x) => Math.abs(x * 3 - Math.round(x * 3)) > 1e-4;
   if (S.oneFile !== true) refuse('A spec-v2 song is ONE file (Jonathan, 2026-12-17: no slow file for a new song): set "oneFile": true.');
   if (!['en', 'es'].includes(S.songLang)) refuse('"songLang" is the song\'s language for the Songs page\'s buttons: "en" or "es".');
   if (!Array.isArray(S.sections) || !S.sections.length) { refuse('The spec has no sections.'); return { refusals, m: null }; }
@@ -131,7 +138,10 @@ export function model(S, fb, ctx = {}) {
       s.arp_ = steps;
       if (rh != null) refuse(`Section "${s.label}" has both a rhythm and an arpeggio: pick one.`);
       if (steps.some(x => x !== 'bass' && !fb.STR.includes(x))) refuse(`Section "${s.label}": arpeggio "${steps.join(' ')}" names a string that is not bass, E, A, D, G, B or e.`);
-      if (!steps.length || !Number.isInteger(r6(bpb / steps.length) * 1000)) refuse(`Section "${s.label}": an arpeggio of ${steps.length} notes does not split a ${bpb}-beat bar.`);
+      /* R4-4 (fix round 6): a 6/8 bar (2 big beats) splits into whole eighths a note (2, 3 or 6 notes), written as
+         exact thirds; the thousandths test would refuse 6 notes (1/3 of a big beat each) */
+      const splits = S.countSix ? Number.isInteger(r6(bpb * 3 / steps.length)) : Number.isInteger(r6(bpb / steps.length) * 1000);
+      if (!steps.length || !splits) refuse(`Section "${s.label}": an arpeggio of ${steps.length} notes does not split a ${bpb}-beat bar.`);
     }
     const hold = s.holdRows != null ? s.holdRows : S.holdRows;
     if (hold && !s.arp_) refuse(`Section "${s.label}": holdRows is for an arpeggio picked from a held shape; this section has no arpeggio.`);
@@ -190,12 +200,12 @@ export function model(S, fb, ctx = {}) {
         if (toks.length !== 1 || toks[0].rest) { refuse(`Section "${s.label}", bar ${bar}: an arpeggio bar is ONE chord.`); continue; }
         const sh = base(toks[0].name), step = r6(bpb / s.arp_.length);
         const played = sh.frets.slice().sort((a, b) => fb.STR.indexOf(a[0]) - fb.STR.indexOf(b[0]));
-        for (const st of s.arp_) {
+        for (const [k, st] of s.arp_.entries()) {
           const at = st === 'bass' ? played[0] : played.find(p => p[0] === st);
           if (!at) { refuse(`Section "${s.label}", bar ${bar}: the arpeggio picks the ${st} string, which the ${toks[0].name} shape (${sh.frets.map(([x, f]) => x + f).join(' ')}) does not play.`); break; }
           const midi = fb.OPEN[at[0]] + at[1];
           const fg = (sh.fingers || []).find(p => p[0] === at[0]);
-          notes.push(Object.assign({ string: at[0], fret: at[1], note: pcName(midi), midi, beats: step }, fg ? { finger: fg[1] } : {}, { _chord: toks[0].name }));
+          notes.push(Object.assign({ string: at[0], fret: at[1], note: pcName(midi), midi, beats: k === s.arp_.length - 1 ? r6(bpb - step * k) : step }, fg ? { finger: fg[1] } : {}, { _chord: toks[0].name }));
         }
         continue;
       }
@@ -215,7 +225,7 @@ export function model(S, fb, ctx = {}) {
       for (const t of toks) {
         if (t.rest) { pushRest(t.beats); continue; }
         const l = notes[notes.length - 1];
-        if (l && !l.rest && !l.stab && l.name === t.name) l.beats = r6(l.beats + t.beats); else notes.push({ name: t.name, beats: t.beats });
+        if (l && !l.rest && !l.stab && !t.restrike && l.name === t.name) l.beats = r6(l.beats + t.beats); else notes.push({ name: t.name, beats: t.beats });
       }
     }
     if (s.hold_) {
@@ -226,6 +236,10 @@ export function model(S, fb, ctx = {}) {
     s.rows_ = s.hold_ ? rows.map(r => r.n) : null;
     const total = r6(notes.reduce((a, n) => a + n.beats, 0));
     if (total !== s.bars * bpb) refuse(`Section "${s.label}": its notes add up to ${total} beats, not ${s.bars} bars x ${bpb}.`);
+    if (S.countSix) {
+      let at = 0;
+      for (const n of notes) { if (offEighth(at)) { refuse(`Section "${s.label}": a ${n.rest ? 'rest' : n.name || n.note} starts at big beat ${r6(at)} of the section, between two eighth notes: a 6/8 card's chords start on an eighth (a third of a big beat; 1bv).`); break; } at += n.beats; }
+    }
   }
   if (refusals.length) return { refusals, m: null };
   return { refusals, m: { secs, names, FULL, POWER, fullPos, powPos, versions, base, lastBar, loop, CUSTOM, arpeggio: secs.some(s => s.arp_), rhythm: secs.some(s => s.rhythm_) } };

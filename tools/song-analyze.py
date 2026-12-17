@@ -5,7 +5,7 @@ FLAG for every place the record and the chart disagree. It decides no judgment c
 (or Jonathan) answers. The chart is the truth; the record only shows where it disagrees.
 
   python3 tools/song-analyze.py <record.mp3> --chart chart.txt --out DIR [--words words.json | --no-whisper]
-         [--lang en|es] [--slug S] [--setup] [--track <SNIPPET_TRACKS key>]
+         [--lang en|es] [--slug S] [--setup] [--track <SNIPPET_TRACKS key>] [--meter 3|4|6] [--beat-bpm N]
   python3 tools/song-analyze.py --self-test       no record, no venv: the chord reader, the search, the beat settler
 --track compares the bar times with a shipped track (how the Part 2 proof was run; printed only).
 
@@ -20,7 +20,8 @@ HOW (each step is the one a song thread did by hand, written once):
     steady it is (playalong-measure.py's find_pulse / phase_track).
  2. THE COUNTED BEAT. The pulse is the fastest a room could count; the counted beat is half of it when the kick and
     the backbeat sit two pulses apart (kick on 1 and 3, snare on 2 and 4 of a beat that is two pulses: Ain't No
-    Sunshine's pulse is 160, its beat 78). Evidence kept; a close call is a flag.
+    Sunshine's pulse is 160, its beat 78). Evidence kept; a close call is a flag. --beat-bpm (Jonathan's answer, carried
+    by song-build prepare: on a 6/8 the eighth note) replaces the reading; the reading stays in the evidence.
  3. BEATS (the model: aint-no-sunshine/beats.py): librosa's beat tracker started at the counted tempo, each beat
     snapped to an onset peak within 35 ms, then a robust straight-line fit over the nine beats around it; the first
     and last beats that wander dropped, and the beat carried on at the edge tempo over them and to both ends of the
@@ -47,6 +48,8 @@ HOW (each step is the one a song thread did by hand, written once):
  8. GRID OR MAP: a straight line through the bar times; within 15 ms everywhere = a steady grid (anchor only),
     else the beat map (barTimes). The largest gap is kept either way.
  9. SECTIONS from the chart's @Section lines: the bar of each section's first chord, with where its singing starts.
+    CHART-LACKS-BARS (fix round 6): loud bars before the chart's first chord, or a chord group stretched to 2x its
+    repeats, is a flag for Jonathan naming the bars the chart seems to lack and the bass heard in them (below).
 10. DISTORTION: the crest factor (peak over RMS) of the 300-3000 Hz band in 200 ms windows, the 25th percentile
     of the loud windows (the most saturated quarter of the record). A heavily saturated guitar is nearly square: its
     crest falls. Calibrated 2026-12-17 on 12 records: both Maggot Brain files 2.80 (as recorded) and 2.90 (shifted);
@@ -408,6 +411,14 @@ def main():
     ap.add_argument('--chart', required=True)
     ap.add_argument('--out', required=True)
     ap.add_argument('--words', help='a words.json from song-check.py (or an earlier run); else Whisper runs here')
+    ap.add_argument('--meter', type=int, choices=(3, 4, 6),
+                    help='beats a bar, from Jonathan\'s answer to a meter flag (song-build prepare --meter, which raises the flag again for his answer)')
+    ap.add_argument('--beat-bpm', type=float,
+                    help='the beat to track, a minute, from Jonathan\'s answer (song-build prepare --meter 6/8: the eighth note, '
+                         '3 x the big beats he counts); replaces the counted beat of step 2, whose reading stays in the evidence')
+    ap.add_argument('--six-eight', action='store_true',
+                    help='the meter is 6/8 (song-build prepare --meter 6/8): the summary and analysis.txt say so, in eighths '
+                         'and big beats (analysis.json is the same as without it)')
     ap.add_argument('--no-whisper', action='store_true', help='no word times (the chords are placed by the record alone)')
     ap.add_argument('--lang', default=None)
     ap.add_argument('--slug')
@@ -471,7 +482,10 @@ def main():
     halve, close, lvl_ev = beat_level(np, E, BA.FPS, ph, P, dur)
     felt = pbpm / 2 if halve else pbpm
     lvl_ev.update({'pulseBpm': round(pbpm, 3), 'tickBpm': round(tick, 3), 'countedBpm': round(felt, 3), 'halved': halve})
-    if close:
+    if a.beat_bpm:   # his answer sets the level (song-build prepare --meter 6/8 --felt-bpm): no beat-level question
+        lvl_ev['forcedBpm'] = round(float(a.beat_bpm), 3)
+        felt = float(a.beat_bpm)
+    elif close:
         flag('beat-level', 'Is the counted beat %.0f a minute (the tool\'s reading) or %.0f?' % (felt, felt * 2 if halve else felt / 2),
              round(felt, 1), lvl_ev, 0.5)
 
@@ -575,6 +589,8 @@ def main():
         how = ('the chord changes (they land on one beat of %d %.1f times as often as chance)' % (bpb, meter_ev[bpb]['lift'])
                if len(tied) == 1 else 'the bass hits (the chord changes fit %s beats a bar alike)'
                % ' and '.join('%d' % k for k in tied))
+        if a.meter:   # song-build prepare --meter: this count; song-build raises the meter flag again for his answer
+            bpb, tied, how = a.meter, [a.meter], 'set by --meter (song-build asks Jonathan to confirm it: a meter flag)'
         phase = meter_ev[bpb]['changePhase']
         meter_close = False
         if len(tied) > 1:
@@ -597,7 +613,8 @@ def main():
     grid_ev['rule'] = ('librosa beats on the default (mel) onset envelope, unless the note-onset (CQT, median) '
                        'envelope makes the chart\'s chord changes land on beat 1 over %.2f x as regularly' % CQT_LIFT)
     if G['meter_close']:
-        flag('meter', 'The chord changes fit %s beats a bar alike and the bass hits barely choose: which meter?'
+        flag('meter', 'The chord changes fit %s beats a bar alike and the bass hits barely choose: which meter? Answer "3/4", '
+             '"4/4", "6/4" (six quarter beats) or "6/8" (six eighths felt as two big beats, as Luna and Ella).'
              % ' or '.join(str(k) for k in tied), '%d/4' % bpb, {str(k): meter_ev[k] for k in tied}, 0.4, 'jonathan')
 
     # pass 2: with bar lines. Beat 1 = the beat the changes land on most; the search runs again until that beat
@@ -763,6 +780,321 @@ def main():
         flag('chord-vs-bass', 'Bar %d: the chart has %s but the bass plays %s all bar (%s fits). Keep the chart?' % (bn, chart, b1, oth),
              chart, {'bar': bn, 't': r3(t), 'chart': chart, 'bassRoot': b1, 'fits': oth}, 0.6)
 
+    # CHART-LACKS-BARS (fix round 6, R4-2; fix round 7, R5-3): the search has no prior on how long a chord group lasts,
+    # so a record that plays bars the chart lacks (an intro, a break, a repeat) gets the chart stretched over them with
+    # no question (Ella's 10-bar requinto: the chart laid 8 bars early and one Verse 2 Em line stretched to 12 bars).
+    # Three signs: (a) loud bars before the chart's first chord beyond LACK_ALLOW_BARS; (b) a chord group lasting
+    # LACK_STRETCH x the median of the same line's other repeats (below) and at least LACK_ALLOW_BARS longer; (c) after
+    # the search, a section whose chord stands more than SUNG_OFF_BARS (1.5) bars from where its first sung line starts (below, after the
+    # sections). For (b) the missing bars are found by trying them: a stand-in group of exactly the extra bars is put
+    # before each section's first group and right after the stretched one, the search runs again, and every place that
+    # ends the stretch is ranked by the evidence: the sung lines, where the record's sound changes, how
+    # regular the chart's repeats stay. Up to LACK_PLACES places go in the question, with their bars, times and evidence.
+    # Owner jonathan: only he knows what the record plays.
+    lack_n = [0]
+
+    def span_root(i0, i1):
+        """the bass root heard most over beats i0..i1 (the first heard on a tie), or None"""
+        seg = [int(np.argmax(H[i])) for i in range(max(0, i0), min(B, i1)) if H[i].sum() >= 0.3]
+        return NAMES[max(set(seg), key=lambda r: (seg.count(r), -seg.index(r)))] if seg else None
+    chart_roots = {NAMES[info[c][1]] for c in names}
+
+    def foreign_bars(i0, i1):
+        """bars (of bpb beats from i0) whose bass root is no chart chord's bass: music the chart has no chord for"""
+        return sum(1 for k in range(i0, i1, bpb) if span_root(k, min(i1, k + bpb)) not in chart_roots | {None})
+
+    # R5-4: the name a proposed part gets is one the chart does not use ("Instrumental", "Instrumental 2", …)
+    chart_secs = []
+    for r_ in rows:
+        if r_['section'] not in chart_secs:
+            chart_secs.append(r_['section'])
+
+    def free_name(base='Instrumental'):
+        n_, k_ = base, 2
+        while n_ in chart_secs:
+            n_, k_ = '%s %d' % (base, k_), k_ + 1
+        return n_
+    blk = [rows[t['row']]['block'] for t in toks]           # a chord's @Section block (a repeated name is two)
+    sung_any = any(ln['t'] is not None for ln in lines)     # the record's singing was found at all
+
+    # where the record's sound changes (R5-3): the timbre (MFCC 2-20, a mean a beat) of NOV_W bars before a bar line
+    # against the NOV_W bars after it, over the median of every bar line's. A part the chart lacks (a solo, a break)
+    # starts and ends where the sound changes; a place inside a verse does not.
+    NOV_W = 4
+    nov_c = []
+
+    def novelty(i):
+        if not nov_c:
+            mf = librosa.feature.mfcc(y=y, sr=SR, n_mfcc=20, hop_length=512)[1:]
+            ft = librosa.frames_to_time(np.arange(mf.shape[1]), sr=SR, hop_length=512)
+            ed = np.concatenate([beats, [beat_time(B)]])
+            Fb = np.array([mf[:, (ft >= ed[k]) & (ft < ed[k + 1])].mean(1) if ((ft >= ed[k]) & (ft < ed[k + 1])).any()
+                           else np.zeros(mf.shape[0]) for k in range(B)])
+            Fb = (Fb - Fb.mean(0)) / (Fb.std(0) + 1e-9)
+            w = NOV_W * bpb
+
+            def raw_nov(k):
+                a_, b_ = Fb[max(0, k - w):k], Fb[k:k + w]
+                return float(np.linalg.norm(a_.mean(0) - b_.mean(0))) if len(a_) and len(b_) else 0.0
+            med_ = float(np.median([raw_nov(anchor_i + q * bpb) for q in range(nbars)])) or 1.0
+            nov_c.append((raw_nov, med_))
+        raw_nov, med_ = nov_c[0]
+        return round(raw_nov(int(i)) / med_, 2) if 0 < int(i) < B else None   # the record's own start or end: no change to measure
+
+    def sung_offsets(gs, gd):
+        """(c): each @Section block whose singing was found: from the block's first chord to where its first sung line
+        starts, against what the chart's lines before that line usually take (each chord group's median over its
+        repeats, its own length when it has none). gs, gd: each chord group's start and length in beats.
+        [{ section, block, fromBeat, sectionBar, sungBar, sungT, expectedBars, offBars }]"""
+        out_ = []
+        for b_ in sorted(set(blk)):
+            lns = [ln for ln in lines if rows[ln['row']]['block'] == b_ and ln['t'] is not None]
+            gi = [j_ for j_ in range(M) if blk[groups[j_]['toks'][0]] == b_]
+            if not lns or not gi:
+                continue
+            ln0 = lns[0]
+            exp = sum(typical(j_, gd) for j_ in gi if toks[groups[j_]['toks'][0]]['row'] < ln0['row'])
+            sb_ = int(np.argmin(np.abs(beats - ln0['t'])))
+            out_.append({'section': rows[ln0['row']]['section'], 'block': b_, 'fromBeat': int(gs[gi[0]]),
+                         'sectionBar': (gs[gi[0]] - anchor_i) // bpb + 1, 'sungBar': (sb_ - anchor_i) // bpb + 1,
+                         'sungT': ln0['t'], 'row': ln0['row'], 'expectedBars': round(exp / float(bpb), 2),
+                         'offBars': round((sb_ - gs[gi[0]] - exp) / float(bpb), 2)})
+        return out_
+
+    def typical(j_, gd):
+        oth_ = [gd[k_] for k_ in range(M) if k_ != j_ and rep[k_] == rep[j_]]
+        return float(np.median(oth_)) if oth_ else float(gd[j_])
+
+    def place_of(s_b, e_b, before):
+        """one place for the missing bars: its span (on while the bass plays a root no chart chord has), the bass
+        heard, the line (a chart chord per bass root, one name a change; a bar with no root heard keeps the name
+        before it), the bars said in words (never a bar number under 1), and where the line goes in the chart"""
+        s_b, e_b = max(0, int(s_b)), min(B, int(e_b))
+        # the part goes on while the bass after it plays a root no chart chord has (Ella's requinto ends on B, B)
+        while e_b + bpb <= B and span_root(e_b, e_b + bpb) not in chart_roots | {None}:
+            e_b += bpb
+        nb = max(1, int(round((e_b - s_b) / float(bpb))))
+        roots = [span_root(s_b + k * bpb, min(e_b, s_b + (k + 1) * bpb)) for k in range(nb)]
+        named = []
+        for r in roots:
+            same = [c for c in names if r is not None and NAMES[info[c][1]] == r]
+            if same or r is not None:
+                named.append(same[0] if same else r)
+        if not named:   # no root heard at all: the chord the chart plays next
+            named = [toks[before['chordIndex']]['chord'] if before['chordIndex'] < len(toks) else toks[-1]['chord']]
+        lv = float(np.median(loud[s_b:e_b]) / (np.median(loud) + 1e-12)) if e_b > s_b else 0.0
+        b0, b1_ = bar_beat(s_b)[0], bar_beat(max(s_b, e_b - 1))[0]
+        t0, t1 = beat_time(s_b) + shift, beat_time(e_b) + shift
+        heading = before['chordIndex'] == 0 or before['sectionStart']
+        where = ('before the chart\'s first line (@%s)' % before['section'] if before['chordIndex'] == 0 else
+                 'before @%s' % before['section'] if before['sectionStart'] else
+                 'inside @%s, before chart chord %d (%s)' % (before['section'], before['chordIndex'] + 1,
+                                                            toks[before['chordIndex']]['chord'])
+                 if before['chordIndex'] < len(toks) else 'after the chart\'s last chord')
+        bars_said = ('bars %d-%d' % (b0, b1_) if b0 >= 1 else
+                     'the %d bar%s before the chart\'s first chord' % (nb, '' if nb == 1 else 's') if b1_ < 1 else
+                     'the %d bar%s from %d bar%s before the chart\'s first chord' % (nb, '' if nb == 1 else 's', 1 - b0, '' if b0 == 0 else 's'))
+        line = '! ' + '  '.join(n_ for i_, n_ in enumerate(named) if i_ == 0 or n_ != named[i_ - 1])
+        return {'where': where, 'beforeChordIndex': before['chordIndex'],
+                'beforeSection': before['section'] if before['sectionStart'] else None,
+                'section': free_name() if heading else None, 'line': line, 'bars': nb, 'barsSaid': bars_said,
+                'fromBar': b0, 'toBar': b1_, 'from': r3(t0), 'to': r3(t1), 'loudness': round(lv, 2), 'bassRoots': roots,
+                's_b': s_b, 'e_b': e_b}
+
+    def place_text(p):
+        add = ('"@%s" then "%s"' % (p['section'], p['line']) if p['section'] else
+               '"%s" alone (no heading: the bars stay in @%s)' % (p['line'], toks[p['beforeChordIndex']]['section']))
+        ev = p.get('evidence') or {}
+        bits = []
+        sc_ = [('%.1f x the usual where it %s' % (v_, w_)) for v_, w_ in zip(ev.get('soundChange') or [], ('starts', 'ends')) if v_ is not None]
+        if sc_:
+            bits.append('the record\'s sound changes ' + ', '.join(sc_))
+        if ev.get('sungOff') is not None:
+            bits.append('with it %s' % ('every sung section starts with its singing' if not ev['sungOff'] else
+                                        '%d sung section%s still more than a bar off (%g bars in all)'
+                                        % (ev['sungOff'], '' if ev['sungOff'] == 1 else 's', ev['sungOffBars'])))
+        if ev.get('irregular') is not None:
+            bits.append('the chart\'s repeated lines %.1f bars off their usual lengths' % ev['irregular'])
+        if ev.get('barsBySinging'):
+            bits.append('%d bars by the singing (the length that puts the sections nearest it)%s' % (
+                ev['barsBySinging'], '' if p['bars'] == ev['barsBySinging'] else ', then on while the bass plays a root no chart chord has'))
+        if ev.get('barsBySound'):
+            bits.append('%d bars, to where the sound changes%s' % (
+                ev['barsBySound'], '' if p['bars'] == ev['barsBySound'] else ', then on while the bass plays a root no chart chord has'))
+        return '%s: %s (%d bar%s, %.1f-%.1f s, loudness %.2f x the song\'s median; the bass plays %s): add %s%s' % (
+            p['where'], p['barsSaid'], p['bars'], '' if p['bars'] == 1 else 's', p['from'], p['to'], p['loudness'],
+            ' '.join(r or '-' for r in p['bassRoots']), add, ('; ' + ', '.join(bits)) if bits else '')
+
+    def lack_flag(why, places, cf_starts=None, confidence=0.5, extra_note=''):
+        p = places[0]
+        lack_n[0] += 1
+        alt = ''
+        if len(places) > 1:
+            alt = (' Other places the evidence allows: %s. The evidence %s.'
+                   % ('; '.join('(%d) %s' % (i_ + 2, place_text(q)) for i_, q in enumerate(places[1:])),
+                      'disagrees on the place, so look at the times' if confidence < 0.5 else 'ranks them in this order'))
+        unsung = ('' if sung_any else ' The record has no singing the words were found in (a backing track), so the '
+                  'place could not be checked against the sung lines: listen at the times given.')
+        flag('chart-lacks-bars', '%s Does the record play a part the chart has no line for (an intro, a break, a solo, an '
+             'extra verse)? Proposed, (1) %s.%s%s%s Answer "no" (the chart is complete, build it as laid out), the line '
+             '("! Em Am …", his chords), or { "line": "! …", "section": "<a name the chart does not use>", "before": '
+             '"@<Section>" } to put it before another section (the proposed place when "before" is left out).'
+             % (why, place_text(p), alt, unsung, extra_note),
+             {k: p[k] for k in ('section', 'line', 'bars', 'where', 'beforeChordIndex', 'beforeSection')} | {
+                 'places': [{k: q[k] for k in ('where', 'beforeChordIndex', 'beforeSection', 'section', 'line', 'bars',
+                                              'fromBar', 'toBar', 'from', 'to')} | ({'evidence': q['evidence']} if 'evidence' in q else {})
+                            for q in places]},
+             {'fromBar': p['fromBar'], 'toBar': p['toBar'], 'from': p['from'], 'to': p['to'], 'loudness': p['loudness'],
+              'bassRoots': p['bassRoots'], 'why': why, 'sungLinesFound': bool(sung_any), 'counterfactualStarts': cf_starts},
+             confidence, 'jonathan')
+
+    LACK_ALLOW_BARS, LACK_STRETCH, LACK_EM, LACK_PLACES, LACK_SOUND = 2, 2.0, -3.0, 3, 1.5
+    SUNG_OFF_BARS = 1.5   # check (c): a sung section further than this from its singing is asked about (R6-m5)
+    sec_first = [j for j in range(M) if j == 0 or blk[groups[j]['toks'][0]] != blk[groups[j - 1]['toks'][0]]]
+
+    def before_of(k):
+        ti = groups[k]['toks'][0] if k < M else len(toks)
+        return {'chordIndex': ti, 'sectionStart': k in sec_first, 'section': toks[ti]['section'] if ti < len(toks) else None}
+    # (a) loud bars before the chart's first chord
+    lead = [i for i in range(0, anchor_i) if loud[i] >= QUIET * np.median(loud)]
+    if len(lead) > LACK_ALLOW_BARS * bpb:
+        lack_flag('The record plays %d loud beats before the chart\'s first chord.' % len(lead),
+                  [place_of(anchor_i - ((anchor_i - lead[0] + bpb - 1) // bpb) * bpb, anchor_i, before_of(0))])
+    # (b) a group stretched over bars its repeats do not take
+    gdur = [max(1, group_end[j] - st2[j]) for j in range(M)]
+    gkey = [(g['chord'], len(g['toks']), all(toks[i]['lyricless'] for i in g['toks'])) for g in groups]
+    entry2 = wpen + mcost[pos][:, None]
+
+    def path_score(em_, entry_, gst, aft):
+        s = float(pre[:gst[0]].sum() + pre[aft:].sum())
+        ends = list(gst[1:]) + [aft]
+        for j_, (a_, b_) in enumerate(zip(gst, ends)):
+            s += float(em_[a_:max(a_ + 1, b_), j_].sum() - entry_[min(a_, len(entry_) - 1), j_])
+        return s
+
+    def irregular(gd):
+        """how far the chord groups are from their repeats: the sum over groups with 2+ repeats of |length - the
+        median of its key's lengths|, in bars"""
+        tot = 0.0
+        for kk in set(gkey):
+            ds = [gd[i] for i in range(M) if gkey[i] == kk]
+            if len(ds) >= 3:
+                m_ = float(np.median(ds))
+                tot += sum(abs(d - m_) for d in ds) / bpb
+        return round(tot, 3)
+    # a line's repeats: the same chord group between the same chord groups (Ella's Em-Em line between D and Am, 9
+    # times). Not "any group of the same chord": Just Like Heaven's one D over three sung lines (4 bars) and Ain't No
+    # Sunshine's held Am under "I know" (7 bars) are as long as the chart means them.
+    sec_of = [toks[g['toks'][0]]['section'] for g in groups]
+    nk = [(g['chord'], len(g['toks'])) for g in groups]
+    rep = [(nk[j - 1] if j else None, gkey[j], nk[j + 1] if j + 1 < M else None) for j in range(M)]
+    # a line the singing runs through is as long as the singing makes it: its lyric lines (from its first chord's row to
+    # the next line's) were found in the singing and the last of them ends within LACK_ALLOW_BARS of the group's end
+    # (Ain't No Sunshine's Bridge Am, held under 26 "I know"s, 7 bars). Ella's backing track has no singing to anchor.
+    def sung_through(j):
+        r0 = toks[groups[j]['toks'][0]]['row']
+        r1 = toks[groups[j + 1]['toks'][0]]['row'] if j + 1 < M else len(rows)
+        ends = [ln['end'] for ln in lines if r0 <= ln['row'] <= r1 and ln['t'] is not None and ln['end'] is not None]
+        return bool(ends) and max(ends) >= beat_time(group_end[j]) - LACK_ALLOW_BARS * bpb * bl
+    stretched = []
+    for j in range(M):
+        if sung_through(j):
+            continue
+        oth = [gdur[k] for k in range(M) if k != j and rep[k] == rep[j]]
+        if oth:
+            med = float(np.median(oth))
+            if gdur[j] >= LACK_STRETCH * med and gdur[j] - med >= LACK_ALLOW_BARS * bpb:
+                stretched.append((gdur[j] - med, j, med, oth))
+    for _x, j, med, oth in sorted(stretched, key=lambda v: (-v[0], v[1])):   # the most bars over first
+        extra = int(round((gdur[j] - med) / bpb))
+        why = ('The chart\'s %s line in %s (bars %d-%d) is stretched over %d bars where its other %d repeat%s (between the '
+               'same chords) take%s %g.' % (groups[j]['chord'], sec_of[j], bar_beat(st2[j])[0], bar_beat(group_end[j] - 1)[0],
+                                             gdur[j] // bpb, len(oth), '' if len(oth) == 1 else 's', 's' if len(oth) == 1 else '', med / bpb))
+        cands = []
+        for k in sorted(set([k for k in sec_first if k <= j] + [j + 1])):
+            if k > M:
+                continue
+            # the stand-in takes exactly the extra bars (it scores LACK_EM a beat, worse than any chord, so it never
+            # stretches past its minimum): the question is only WHERE they go
+            emk = np.insert(em, k, LACK_EM, axis=1)
+            enk = np.insert(entry2, k, entry2[:, min(k, M - 1)] if k < M else entry2[:, M - 1], axis=1)
+            mk = list(mins[:k]) + [extra * bpb] + list(mins[k:])
+            sk, ak = viterbi(np, emk, pre, enk, mk)
+            endk = list(sk[1:]) + [ak]
+            jj = j if k > j else j + 1
+            if (endk[jj] - sk[jj]) >= 1.5 * med:
+                continue
+            gd = [max(1, e_ - s_) for i_, (s_, e_) in enumerate(zip(sk, endk)) if i_ != k]
+            gs = [s_ for i_, s_ in enumerate(sk) if i_ != k]
+            off = [o for o in sung_offsets(gs, gd) if abs(o['offBars']) > 1] if sung_any else []
+            cands.append({'k': k, 'sk': sk, 'ak': ak, 'endk': endk, 'evidence': {
+                'sungOff': len(off) if sung_any else None, 'sungOffBars': round(sum(abs(o['offBars']) for o in off), 2) if sung_any else None,
+                'irregular': irregular(gd), 'fit': round(path_score(emk, enk, sk, ak), 2)}})
+        if cands:
+            cands.sort(key=lambda c: (c['evidence']['sungOff'] or 0, c['evidence']['sungOffBars'] or 0,
+                                      c['evidence']['irregular'], -c['evidence']['fit']))
+            places = []
+            for c in cands:
+                k, sk, endk = c['k'], c['sk'], c['endk']
+                e_b = endk[k]
+                if c is cands[0]:
+                    # how many bars: the stretch says `extra`, but the bars it lacks can be more (some soak into the
+                    # chords around them). With singing, the length up to 2 x extra that leaves the sections closest
+                    # to their sung lines; without, the bar line up to 2 x extra bars on where the sound changes most
+                    # (at least LACK_SOUND x the usual and more than at `extra`).
+                    if sung_any:
+                        bestL = (c['evidence']['sungOff'], c['evidence']['sungOffBars'], extra, sk, endk)
+                        for L in range(extra + 1, 2 * extra + 1):
+                            emL = np.insert(em, k, LACK_EM, axis=1)
+                            enL = np.insert(entry2, k, entry2[:, min(k, M - 1)] if k < M else entry2[:, M - 1], axis=1)
+                            sL, aL = viterbi(np, emL, pre, enL, list(mins[:k]) + [L * bpb] + list(mins[k:]))
+                            eL = list(sL[1:]) + [aL]
+                            gdL = [max(1, e_ - s_) for i_, (s_, e_) in enumerate(zip(sL, eL)) if i_ != k]
+                            gsL = [s_ for i_, s_ in enumerate(sL) if i_ != k]
+                            offL = [o for o in sung_offsets(gsL, gdL) if abs(o['offBars']) > 1]
+                            sc_ = (len(offL), round(sum(abs(o['offBars']) for o in offL), 2))
+                            if sc_ < bestL[:2]:
+                                bestL = (sc_[0], sc_[1], L, sL, eL)
+                        if bestL[2] != extra:
+                            c['evidence'].update({'sungOff': bestL[0], 'sungOffBars': bestL[1], 'barsBySinging': bestL[2]})
+                            sk, endk = bestL[3], bestL[4]
+                            e_b = endk[k]
+                    else:
+                        base = novelty(sk[k] + extra * bpb)
+                        ends = [(novelty(sk[k] + L * bpb), L) for L in range(extra + 1, 2 * extra + 1) if sk[k] + L * bpb <= B]
+                        ends = [(v_, L) for v_, L in ends if v_ is not None]
+                        top = max(ends, default=(0.0, extra))
+                        if top[0] >= LACK_SOUND and top[0] > (base or 0.0) + 0.2:
+                            Ls = max(L for v, L in ends if v == top[0])
+                            e_b = sk[k] + Ls * bpb
+                            c['evidence']['barsBySound'] = Ls
+                p = place_of(sk[k], e_b, before_of(k))
+                c['evidence']['soundChange'] = [novelty(p['s_b']), novelty(p['e_b'])]
+                p['evidence'] = c['evidence']
+                p['_cf'] = [int(v) for v in sk]
+                places.append(p)
+            # the evidence disagrees: the place where the record's sound changes most is not the first, or (with
+            # singing) the sung lines and the chart's repeats pick different places. Up to LACK_PLACES places are
+            # named, the sound's pick among them; the confidence drops.
+            by_sound = max(places, key=lambda q: float(np.mean([v_ for v_ in q['evidence']['soundChange'] if v_ is not None] or [0.0])))
+            by_rep = min(places, key=lambda q: (q['evidence']['irregular'], -q['evidence']['fit']))
+            agree = by_sound is places[0] and by_rep is places[0]
+            # R6-m4 (fix round 8): the first place, the sound's pick and the repeats' pick always shown, then the rest
+            # by rank up to LACK_PLACES, in rank order
+            must = [places[0]] + [q for q in (by_sound, by_rep) if q is not places[0]]
+            keep = []
+            for q in must + places[1:]:
+                if len(keep) < LACK_PLACES and not any(q is k_ for k_ in keep):
+                    keep.append(q)
+            shown = [q for q in places if any(q is k_ for k_ in keep)]
+            for q in places:
+                q['evidence'] = {k_: v_ for k_, v_ in q['evidence'].items() if v_ is not None}
+            lack_flag(why, shown, places[0]['_cf'], 0.5 if agree else 0.3)
+        else:
+            lack_flag(why + ' No one place for the missing bars ends the stretch.',
+                      [place_of(group_end[j] - extra * bpb, group_end[j], before_of(j + 1))])
+        break   # one stretch is enough to ask: his answer changes the chart and prepare runs again
+
     # word vs change, lines not sung
     for c, t in zip(chordTimes, toks):
         if t['wordT'] is not None and c['source'] == 'search':
@@ -782,14 +1114,14 @@ def main():
                      % (ln['row'] + 1, ln['section'] or 'no section'), 'keep', {'row': ln['row'] + 1,
                      'section': ln['section'], 'bestScore': ln['score']}, 0.5)
 
-    # 9. sections
+    # 9. sections: one per @Section heading (R5-4: a name the chart uses twice is two sections, never one)
     sections, seen = [], []
     for ri, row in enumerate(rows):
-        if row['section'] in seen:
+        if row['block'] in seen:
             continue
-        seen.append(row['section'])
-        first = next((c for c, t in zip(chordTimes, toks) if t['section'] == row['section']), None)
-        sung = next((ln for ln in lines if ln['section'] == row['section'] and ln['t'] is not None), None)
+        seen.append(row['block'])
+        first = next((c for c, t in zip(chordTimes, toks) if rows[t['row']]['block'] == row['block']), None)
+        sung = next((ln for ln in lines if rows[ln['row']]['block'] == row['block'] and ln['t'] is not None), None)
         ev = []
         if first:
             ev.append('first chord %s at %.2f s (bar %d beat %d)' % (first['chord'], first['t'], first['bar'], first['beat']))
@@ -801,7 +1133,7 @@ def main():
         if sung:
             sb = bar_beat(int(np.argmin(np.abs(beats_out - sung['t']))))
             ev.append('singing from %.2f s (bar %d beat %d)' % (sung['t'], sb[0], sb[1]))
-        elif any(ln['section'] == row['section'] and ln['sung'] for ln in lines):
+        elif any(rows[ln['row']]['block'] == row['block'] and ln['sung'] for ln in lines):
             ev.append('its lines were not found in the singing')
         else:
             ev.append('no words: the band alone')
@@ -809,6 +1141,40 @@ def main():
     for i, s in enumerate(sections):
         nxt = sections[i + 1]['fromBar'] if i + 1 < len(sections) else nbars + 1
         s['bars'] = (nxt - s['fromBar']) if (s['fromBar'] and nxt) else None
+
+    # (c) CHART-LACKS-BARS against the singing (R5-3): every section whose singing was found starts within 1.5 bars of
+    # where it should, by its first sung line: from the section's first chord to that line's start, the chart's lines
+    # before it take what they usually take (their repeats' median), give or take a bar. More is bars the chart lacks
+    # (a part soaked into the section: Just Like Heaven without its Interlude puts Verse 2 4 bars early); less is a
+    # section laid out after its singing. R6-m5 (fix round 8): "off" is more than SUNG_OFF_BARS = 1.5 bars. A correct
+    # chart is off by up to a bar: the offset runs from the line's first word found (a sung pickup, a word found a beat
+    # early), measured -1.0 on Just Like Heaven's Chorus 2 and at most 0.75 on Ain't No Sunshine; a part the chart lacks
+    # is whole bars, 2 at the least (its 4-bar answer for the 8-bar Interlude left Verse 2 3.25 bars off). 1.5 is
+    # halfway, the same on every song. Raised when no other chart-lacks-bars question is open (one at a time: his
+    # answer changes the chart and prepare runs again, and this check runs again on it).
+    if sung_any and not lack_n[0]:
+        offs = [o for o in sung_offsets(st2, gdur) if abs(o['offBars']) > SUNG_OFF_BARS]
+        if offs:
+            o = offs[0]
+            more = ('; also ' + '; '.join('@%s (bar %d, sung from bar %d, %+g bars)' % (q['section'], q['sectionBar'], q['sungBar'], q['offBars'])
+                                          for q in offs[1:])) if len(offs) > 1 else ''
+            why = ('@%s starts at bar %d, but its first sung line found ("%s") starts at %.1f s (bar %d), and the chart\'s '
+                   'lines before it usually take %g bar%s: the section stands %g bars %s its singing%s.'
+                   % (o['section'], o['sectionBar'], (rows[o['row']]['lyric'] or '').strip()[:60], o['sungT'], o['sungBar'],
+                      o['expectedBars'], '' if o['expectedBars'] == 1 else 's', round(abs(o['offBars']), 1),
+                      'ahead of' if o['offBars'] > 0 else 'behind', more))
+            gi0 = next(j for j in range(M) if blk[groups[j]['toks'][0]] == o['block'])
+            if o['offBars'] > 0:
+                nbx = int(round(o['offBars']))
+                p = place_of(o['fromBeat'], o['fromBeat'] + nbx * bpb, before_of(gi0))
+                lack_flag(why + ' The chart lacks bars before the singing.', [p], None, 0.4)
+            else:
+                lack_n[0] += 1
+                flag('chart-lacks-bars', why + ' The chart\'s part before it may hold bars the record does not play, or a '
+                     'line found in the wrong place. Answer "no" to build it as laid out, or the lead changes chart.txt '
+                     'and prepare runs again.', 'no',
+                     {'section': o['section'], 'sectionBar': o['sectionBar'], 'sungBar': o['sungBar'], 'offBars': o['offBars'],
+                      'why': why, 'sungLinesFound': True}, 0.4, 'jonathan')
 
     # the record goes on after the chart's last chord
     tail = [i for i in range(after2, B) if loud[i] >= QUIET * np.median(loud)]
@@ -859,11 +1225,13 @@ def main():
     with open(os.path.join(out, 'analysis.json'), 'w') as fh:
         json.dump(result, fh, indent=1, ensure_ascii=False)
         fh.write('\n')
-    write_txt(result, os.path.join(out, 'analysis.txt'), slug)
+    write_txt(result, os.path.join(out, 'analysis.txt'), slug, a.six_eight)
     if a.track:
         compare_track(np, a.track, result)
-    print('song-analyze: %s: %d/4, %.1f a minute, %d bars (%s, largest gap %.0f ms), %d chart chords, %d flags -> %s'
-          % (slug, bpb, 60.0 / bl, nbars, chosen, gap * 1000, len(toks), len(flags), out))
+    # R4-3 (fix round 6): a 6/8 build says 6/8, never "6/4 at 185" (the six counted beats are eighths)
+    print('song-analyze: %s: %s, %d bars (%s, largest gap %.0f ms), %d chart chords, %d flags -> %s'
+          % (slug, ('6/8 (six tracked eighths a bar), %.1f eighths a minute (%.1f big beats)' % (60.0 / bl, 20.0 / bl))
+             if a.six_eight else '%d/4, %.1f a minute' % (bpb, 60.0 / bl), nbars, chosen, gap * 1000, len(toks), len(flags), out))
 
 
 def compare_track(np, slug, r):
@@ -884,14 +1252,17 @@ def compare_track(np, slug, r):
              d.max(), np.median(d), int((d <= 40).sum()), n))
 
 
-def write_txt(r, path, slug):
+def write_txt(r, path, slug, six_eight=False):
     L = ['# %s: the record measured against the chart (tools/song-analyze.py). Numbers: analysis.json.' % slug,
          'FILE      %s, %.2f s' % (r['record']['file'], r['record']['durationSec']),
          'TUNING    %+.1f cents from A = 440' % r['tuning']['cents'],
          'DISTORTED %s (crest %.2f; under %.1f = distorted)' % ('yes' if r['distortion']['distorted'] else 'no',
                                                                  r['distortion']['value'], r['distortion']['threshold']),
-         'METER     %d beats a bar, from %s' % (r['meter']['beatsPerBar'], r['meter']['how']),
-         'TEMPO     %.1f a minute, %s' % (r['tempo']['bpm'], 'steady' if r['tempo']['steady'] else 'drifting'),
+         ('METER     6/8: six tracked eighths a bar (two big beats), from %s' % r['meter']['how'] if six_eight else
+          'METER     %d beats a bar, from %s' % (r['meter']['beatsPerBar'], r['meter']['how'])),
+         ('TEMPO     %.1f eighths a minute (%.1f big beats), %s' % (r['tempo']['bpm'], r['tempo']['bpm'] / 3,
+                                                                    'steady' if r['tempo']['steady'] else 'drifting') if six_eight else
+          'TEMPO     %.1f a minute, %s' % (r['tempo']['bpm'], 'steady' if r['tempo']['steady'] else 'drifting')),
          'BEAT MAP  %s (largest gap from a straight grid %.0f ms), anchor %.3f s, %d bars, pickup %d beats, moved %.1f ms earlier '
          '(beat-audit)' % (r['beatMap']['chosen'], r['beatMap']['maxGapMs'], r['beatMap']['anchor'],
                           len(r['beatMap']['barTimes']) - 1, r['beatMap']['pickupBeats'], -r['beatMap']['shiftMs']),

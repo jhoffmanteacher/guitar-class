@@ -17,7 +17,8 @@ paths:
 ## Backing tracks, song files, built songs
 
 Moved from CLAUDE.md (2026-11-26). Read skill `audio-and-snippets` before touching backing tracks, snippets, card
-audio, Journey clicks, `playNote` or `audio/`; skill `new-playalong` before a new Play Along song from an mp3.
+audio, Journey clicks, `playNote` or `audio/`; skill `build-song` before a new Play Along song from an mp3 and his
+chart (skill `new-playalong` only for what it lists as its own: `--built`, an old two-file song).
 
 - **Audio (skill `audio-and-snippets`):** snippet windows are bars, never seconds; never measure a second anchor;
   never pitch-correct one mix alone; a new "silence it" call → `stopCardAudio()`. Every backing track is levelled to
@@ -27,12 +28,16 @@ audio, Journey clicks, `playNote` or `audio/`; skill `new-playalong` before a ne
 - After any change to a practice card's chart, to `SNIPPET_TRACKS`, or to the player in `app/cards.js` /
   `app/cards-sheet.js` / `app/snippets.js`: `node tools/playalong-loop.mjs` (`--only <id>` for one card; headless
   Chrome) and report its summary line.
-- **A new Play Along song (skill `new-playalong`):** measure the record first (`python3 tools/playalong-measure.py
-  <mp3>`, or the whole song check with `python3 tools/song-check.py <mp3>`, which adds where the singing falls against
-  the chart, Whisper in the cloud): bar 1 is the first LOUD beat 1; the meter comes from the chord changes (3/4 or 6/8 when both fit: ask
-  Jonathan); a chord comes from his chart only (read a picture's chords back to him first). `node
-  tools/new-playalong.mjs <spec> --from <mp3>` types the card, track and pins. A `library: true` card is live for every
-  student on push; a BUILT song (an Import file, Manage → Built songs) goes live when Jonathan imports it, with no push.
+- **A new Play Along song (skill `build-song`):** `node tools/song-build.mjs prepare` measures the record (bar 1 is
+  the first LOUD beat 1, bar lines from the bass) and raises a flag for every call; the song-first-pass agent answers
+  them; `apply` types the card, track and pins. Jonathan's calls reach him on cards: the meter when 6 is counted or
+  fits ("6/4 or 6/8?"; 6/8 IS built, its question names each reading's big beats a minute, and the beat level is his answer), a chord with no shape, a word that may be a cuss word. A chord comes
+  from his chart and his tab only. **A chart
+  or tab read from a PICTURE** (a photo, a scan, a pdf with no text layer) goes live like any other song, with NO
+  read-back question and no waiting for his yes (Jonathan, 2026-12-17: "No, just go"): the first pass lists the
+  chords (and shapes) it read in its output, prepare writes them in one REPORT.md line, and the build-song report to
+  him carries that line for his spot-check. A chord his tab has no shape for is still his question (`no-shape`). A `library: true` card is live for every student on push; a BUILT song (an Import file, Manage →
+  Built songs) goes live when Jonathan imports it, with no push.
 - **Private song files** (`app/songfiles.js`; the 18 practice-card files moved to them on 2026-11-17, Watchtower's 8 on 2026-12-02): the loader for a `private:<id>` track (pieces from Firestore
   `songFiles`, checked against the tracked list `SONG_FILES`, a copy kept in IndexedDB, the month's download count in
   `songFilesUsage`: the count guards honest use only, rules cannot count reads). After any change: `node

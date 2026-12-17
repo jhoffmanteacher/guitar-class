@@ -4,7 +4,7 @@
 with no board slot or date. Never a Core song (**1bq**). Six of the seven are `library: true`; `ca-41` is
 `library: false`, the same card starting as a class activity (the file's LIBRARY note).
 
-**Skeleton** (from `ca-51`; **typed by `tools/new-playalong.mjs`, not by hand** — skill `new-playalong` step 4):
+**Skeleton** (from `ca-51`; **typed by `tools/new-playalong.mjs`, not by hand** — skill `build-song`):
 ```js
 {
   id: 'ca-55', view: 'card',
@@ -42,15 +42,15 @@ good, give it one the same way (`guide/directions.md`).
 Pattern: "Play <song> with the band: <the chords>". A `chordVersions` card has an `intro_power` twin naming the
 power chords (CHORD VERSIONS in docs/class-activities-schema.md). No tap dots.
 
-**Ask Jonathan:** skill `new-playalong` step 1, in one message: the mp3, song and artist read back, the chords from
-his chart (read a picture's chords back first; "never invent a chord"), the level (power or open chords), a capo or
-key change, which part. Step 3 says when to stop and ask (a drifting record, a chord the level has not taught, a
-tempo change, an audit that cannot tell).
+**Build it with skill `build-song`** (2026-12-17): `tools/song-build.mjs` measures and proposes, the
+`song-first-pass` agent answers the judgment calls, and only real decisions reach Jonathan (a chord with no shape,
+3/4 vs 6/8, a distorted record over 10 cents, a tempo change, an audit that cannot tell). The level is a flag, not a
+question; never invent a chord.
 
-**Traps:** every one is in skill `new-playalong`: every new song is PRIVATE (`--private`), Jonathan uploads and
-Verifies before the push; level to the cure with `loudness.py`; the tool's card comment says "No lyrics: the song is
-not public domain"; a BUILT song (`--built`) needs no card here at all. A library card is "NOT a class activity"
-(the file's LIBRARY note): it never appears on the board.
+**Traps:** every new song is PRIVATE: its `SONG_FILES` entries land on main and the file is uploaded before the card;
+ONE file (no slow file) with a beat map; a Lyrics/Chords view from a PRIVATE sheet pdf (the words never go in the
+repo or `audio/`); level to the cure. A BUILT song (`--built`, skill `new-playalong`) needs no card here at all. A
+library card is "NOT a class activity" (the file's LIBRARY note): it never appears on the board.
 
-**Tools:** skill `new-playalong` steps 5 and 6: `python3 tools/loudness.py`, `python3 tools/beat-audit.py --only`,
-the full `node tools/checks.mjs`, `node tools/playalong-loop.mjs --only <id> --shots <dir>`.
+**Tools:** `node tools/song-build.mjs prepare|apply|upload` (`tools/song-build/README.md`); apply runs
+`loudness.py`'s levelling, `beat-audit.py`, the full checks and `playalong-loop.mjs --shots`.

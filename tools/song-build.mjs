@@ -6,8 +6,9 @@
 
      node tools/song-build.mjs prepare <record.mp3> <chart.pdf|chart.txt> --song "<title>" --artist "<artist>"
           --lang en|es [--tab <image>] [--shapes shapes.json] [--out <dir>] [--root <site copy>]
-          [--words <whisper words.json>] [--rebuild ca-N]
-     node tools/song-build.mjs apply <dir> [--root <site copy>] [--skip-links] [--keep-going]
+          [--words <whisper words.json>] [--rebuild ca-N] [--meter 3/4|4/4|6/4|6/8 [--felt-bpm N]]
+     node tools/song-build.mjs apply <dir> [--trial] [--dry-run] [--root <site copy>] [--skip-links] [--keep-going]
+     node tools/song-build.mjs list <dir> [--root <fresh origin/main checkout>]
      node tools/song-build.mjs upload <dir>
 
    prepare  changes NO repo file (git status is compared before and after). Copies the inputs into <dir>/in/, measures
@@ -16,14 +17,30 @@
             spec.json, the card --dry-run, the sheet check, a Fretboard Animation readiness line, and ends with
             FLAGS.json (one entry per judgment call) and REPORT.md. Same inputs -> byte-identical FLAGS.json and
             spec.json. Default <dir>: /tmp/song-build/<song as kebab>/ (never inside the checkout).
-            A chart pdf with no text layer stops at once with exit 3 and "this chart is a picture: the first pass reads
-            it": FLAGS.json then holds one "chart-picture" flag; the first pass types chart.txt and prepare runs again
-            with it.
+            A chart pdf with no text layer, or a chart that is an image, stops at once with exit 3 and "this chart is a
+            picture: the first pass reads it": FLAGS.json then holds one "chart-picture" flag and <dir>/PICTURE.json
+            remembers it; the first pass types chart.txt and prepare runs again with it into the SAME folder. A chart
+            read from a picture, or --shapes (a tab the first pass read), goes live like any other (Jonathan,
+            2026-12-17: "No, just go"): no question; REPORT.md and prep.json's "pictureRead" list the chords and shapes
+            read, and the build-song report gives them to him in one line to spot-check.
+            --meter 3/4|4/4|6/4|6/8: the meter by its name (never a bare count), Jonathan's answer to a meter flag, run
+            only by the thread. song-analyze.py counts 3, 4 or 6 beats a bar. The meter flag is raised again proposing
+            the forced meter (evidence.forced), so apply still needs his answer ("by": "jonathan", "askedOn",
+            "askedProposal", "askedQuestion"; an "accept" only for this very question) in the new decisions.json. A record counted 6 a bar, or where 6 fits, asks him "6/4 or 6/8?" (SIX_COUNT).
+            6/8 (fix round 5) is the site's 6/8 (beatsPerBar 2 + countSix, draft.mjs SIX_EIGHT): song-analyze.py tracks
+            the EIGHTH note and counts 6. Which pulse is the eighth is HIS answer, never a tempo window: the meter flag
+            names the reading (big beats a minute, a bar in seconds) and the other readings (SIX_EIGHT_READINGS);
+            --felt-bpm N (his big beats a minute, 6/8 only) makes song-analyze.py track the eighth at 3 x N
+            (--beat-bpm), and prepare stops if the tracker did not follow.
             --words seeds the Whisper cache from an earlier run (song-check.py's shape). --rebuild ca-N rebuilds a
             SHIPPED card (proofs, the Part 6 run): its id, track key and place on the site (library, alsoOnSongs,
             forUnit) are read from this checkout; the music still comes from the record and the chart.
    apply    reads <dir>/decisions.json (one answer per flag id; refuses with a sentence when one is missing, is
-            "ask-jonathan", settles a Jonathan flag without "by": "jonathan", or asks for a change apply cannot make),
+            "ask-jonathan", settles a Jonathan flag without "by": "jonathan", his "askedOn" day and the question he saw, leaves an "added"
+            question unanswered, or asks for a change apply cannot make; with --trial the first pass's "recommend"
+            stands in for each answer still waiting for Jonathan, for checking only: TRIAL.json, and apply.json says
+            "trial": true, so list and upload refuse the folder). --dry-run stops after the sheet check (the answers
+            carry, the dry-run card is right) and writes nothing in the repo.
             then builds for real, stopping at the first failure and naming the step: the spec and chart from the
             answers, the sheet pdf and its check, the card writer with --from (pitch shift if decided, one level with
             loudness.py's rules) into a private folder <dir>/private/, the card, track, pins, both SONG_FILES entries
@@ -31,10 +48,17 @@
             is applied once to the anchor and the clock pin, then it runs once more), the full checks.mjs, and
             playalong-loop.mjs --only <id> --shots <dir>/shots. It writes only the files listed in ALLOWED below and
             uploads nothing.
+   list     LANDS THE LIST AHEAD OF THE CARD: onto a clean checkout at origin/main (--root, default this one) it adds
+            ONLY apply's two SONG_FILES entries (tools/song-files.mjs, which moves SONG_FILES_PIN once per new entry),
+            the TEACHER_SF_SONGS line, and a dated note on the pin; every entry already there stays (it counts them).
+            Not tools/private-sheets.json (1ev fails on an entry no card uses: it lands with the card) and not sw.js
+            (the full checks.mjs rewrites CACHE_VERSION). After the list lands, apply runs again on a fresh branch from
+            origin/main: it finds its two files listed and reuses <dir>/private/'s copies (no new level; their hashes
+            must match the list).
    upload   only once the SONG_FILES entries are on origin/main: song-upload.mjs --dry-run, then the upload and its
             read-back, from the copies in <dir>/private/.
    Nothing here pushes. Exit: 0 done; 1 a step failed (named); 2 usage or refused; 3 the chart is a picture. */
-import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, rmSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, rmSync, readdirSync, statSync, unlinkSync } from 'node:fs';
 import { join, resolve, dirname, basename, extname, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -44,7 +68,8 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { mergeFlags, flagsText, sha256, checkDecisions, changed, same, JONATHAN, FIRST_PASS } from './song-build/flags.mjs';
 import { draftSpec, foldName, levelRule, songsLevelRule, kebab, moveChord, renameChord } from './song-build/draft.mjs';
-import { parseChart, maskChart, maskFlags, validateChart, checkSheet, PICTURE } from './song-chart.mjs';
+import { parseChart, maskChart, maskFlags, validateChart, checkSheet, PICTURE, maybeCuss, foldWord } from './song-chart.mjs';
+import { readSongFiles, addSongFile } from './song-files.mjs';
 import { placeChords, sungWordsOf } from './song-words.mjs';
 import { fretboard } from './song-build/shapes.mjs';
 import { model } from './song-build/spec-v2.mjs';
@@ -63,7 +88,83 @@ export const ALLOWED = ['app/snippets.js', 'class-activities.js', 'CHANGELOG.md'
 const argv = process.argv.slice(2);
 const cmd = argv[0];
 const opt = (n) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : null; };
-const VALUED = ['--song', '--artist', '--lang', '--tab', '--shapes', '--out', '--root', '--words', '--rebuild'];
+const VALUED = ['--song', '--artist', '--lang', '--tab', '--shapes', '--out', '--root', '--words', '--rebuild', '--meter', '--felt-bpm'];
+const IMAGE = /\.(png|jpe?g|webp|gif|heic|tiff?)$/i;
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+/* THE METER is answered by its NAME, never a bare count (fix round 3, R2-1): the site counts four meters. 4/4, 3/4
+   and 6/4 are beatsPerBar 4, 3 and 6 quarter beats (6/4: Maggot Brain); song-analyze.py counts 3, 4 or 6 of its
+   tracked beats a bar (METERS[name] is what --meter hands it). 6/8 is six eighths felt as TWO big beats, beatsPerBar 2
+   + countSix (luna, ella, arsenal-efectivo, perdon-mama): the tracked beat is the eighth (draft.mjs SIX_EIGHT). A
+   count of 6, or 6 fitting, asks him "6/4 or 6/8?" (SIX_COUNT). Fix round 4 refused 6/8; round 5 (Jonathan,
+   2026-12-17: "Keep fixing 6/8 first") builds it: thirds written exactly (card-v2.mjs, R3-1) and the beat level his
+   answer (SIX_EIGHT_READINGS, --felt-bpm; R3-3). */
+export const METERS = { '3/4': 3, '4/4': 4, '6/4': 6, '6/8': 6 };
+const METER_TIE = 0.10;   // song-analyze.py METER_TIE: a count within 10% of the best chord-change lift fits too
+export const meterName = (v) => { const t = typeof v === 'string' ? v.replace(/\s+/g, '') : null; return t && Object.prototype.hasOwnProperty.call(METERS, t) ? t : null; };
+const METER_WORDS = '"3/4", "4/4", "6/4" (six quarter beats, as Maggot Brain) or "6/8" (six eighths felt as two big beats, as Luna and Ella)';
+/* SIX_EIGHT_READINGS (fix round 5, R3-3): which pulse of the record is the 6/8's eighth note cannot be read off a tempo
+   range (Luna's record tracks at 256 a minute: as eighths 85 big beats, as sixteenths 42.7, the truth). So the meter
+   flag NAMES the level, with the evidence: the tracked beat T as the eighth (the analyzer's counted beat: big beats
+   T / 3), as a pair of eighths (the pulse the analyzer took for a quarter, as Perdón Mamá's 115: 2T / 3) and as a
+   sixteenth (T / 6), each with its bar in seconds. "fitsSite" marks a reading inside the site's 6/8s (42.7 to 79.3 big
+   beats a minute) give or take 10%; it only says which readings the question must name, it never picks: two that fit
+   are a question in so many words, and his answer settles it ("6/8" = the reading the flag proposes; another is
+   { "meter": "6/8", "feltBpm": N }, a prepare input: --felt-bpm N). */
+const SIX_EIGHT_SITE = [42.7 * 0.9, 79.3 * 1.1];
+const r1 = (x) => Math.round(x * 10) / 10;
+function sixEightReadings(trackedBpm) {
+  return [['the eighth note', 1], ['a pair of eighths', 2], ['a sixteenth', 0.5]].map(([as, k]) => {
+    const felt = trackedBpm * k / 3;
+    return { trackedAs: as, eighthBpm: r1(trackedBpm * k), feltBpm: r1(felt), barSec: Math.round(2 * 60 / felt * 1000) / 1000, fitsSite: felt >= SIX_EIGHT_SITE[0] && felt <= SIX_EIGHT_SITE[1] };
+  });
+}
+const readingText = (r) => `${r.feltBpm} big beats a minute (the tracked beat as ${r.trackedAs}; a bar ${r.barSec} s)`;
+/* his meter answer: "6/8" (spaces ignored) or { "meter": "6/8", "feltBpm": N } (6/8 only) -> { meter, feltBpm } | null */
+export function meterAnswer(v) {
+  if (typeof v === 'string') { const m = meterName(v); return m ? { meter: m, feltBpm: null } : null; }
+  if (v && typeof v === 'object' && !Array.isArray(v)) {
+    const m = meterName(v.meter), keys = Object.keys(v).filter(k => k !== 'meter' && k !== 'feltBpm');
+    if (!m || keys.length) return null;
+    if (v.feltBpm == null) return { meter: m, feltBpm: null };
+    if (m !== '6/8' || typeof v.feltBpm !== 'number' || !(v.feltBpm > 0)) return null;
+    return { meter: m, feltBpm: v.feltBpm };
+  }
+  return null;
+}
+/* R4-1 (fix round 6): what a bare "6/8" on a meter flag stands for. The reading his question NAMED (the forced flag:
+   readings[0], the level prepare built; SIX_COUNT and the analyzer's flag: proposedReading, the pair of eighths on a
+   3-count) is his answer only when it is the one reading that fits the site's 6/8s. -> { ok, felt, named } or
+   { ok: false, why, readings }. */
+function bareSixEight(f, prep) {
+  const se = f.evidence && f.evidence.sixEight;
+  let readings, named;
+  if (se && Array.isArray(se.readings)) { readings = se.readings; named = f.evidence.forced ? se.readings[0] : (se.proposedReading || se.readings[0]); }
+  else {
+    const an = prep.analysis;
+    readings = sixEightReadings(an.tempo.bpm);
+    named = an.meter.beatsPerBar === 3 ? readings[1] : readings[0];
+  }
+  const fit = readings.filter(r => r.fitsSite);
+  if (named.fitsSite && fit.length === 1) return { ok: true, felt: named.feltBpm, named };
+  const why = !named.fitsSite
+    ? `the reading his question named, ${readingText(named)}, is outside every 6/8 on the site (42.7 to 79.3 big beats a minute)${fit.length ? `, and ${fit.map(readingText).join('; or ')} ${fit.length > 1 ? 'fit' : 'fits'}` : ''}`
+    : `${fit.length} readings fit a 6/8 on the site: ${fit.map(readingText).join('; or ')}`;
+  return { ok: false, why, readings };
+}
+/* how his 6/8 answer is written, in every meter flag that names 6/8 (R4-1): a bare "6/8" only when the named reading is
+   the one that fits; otherwise the object, which names the big beat */
+function sixEightHow(named, readings) {
+  const fit = readings.filter(r => r.fitsSite);
+  const obj = '{ "meter": "6/8", "feltBpm": <N> } (N = his big beats a minute; prepare runs again with --felt-bpm N)';
+  return named.fitsSite && fit.length === 1
+    ? `For 6/8 answer "6/8" (${named.feltBpm} big beats a minute), or ${obj} for another big beat.`
+    : `For 6/8 answer ${obj}: a bare "6/8" is refused here, because ${named.fitsSite ? 'more than one reading fits' : `${named.feltBpm} big beats a minute is outside every 6/8 on the site`}.`;
+}
+const CHORD_NAME = /^[A-G][#b]?(m|5)?$/;   // the site's shape picker (draft.mjs foldName)
+const FRETS = /^(x|\d{1,2})( (x|\d{1,2})){5}$/;
+const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+/* a chord name's root as a pitch class (C# and Db alike), or null */
+const pitchClass = (name) => { const m = /^([A-G])([#b]?)/.exec(String(name)); return m ? (PC[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? 11 : 0)) % 12 : null; };
 const pos = argv.slice(1).filter((a, i, all) => !a.startsWith('--') && !VALUED.includes(all[i - 1]));
 let LOG = null;
 const say = (m) => { console.log(m); if (LOG) LOG.push(m); };
@@ -111,16 +212,59 @@ function dryParts(out) {
   return { track: { key, track: track[key] }, card };
 }
 
+/* One tolerance for a 6/8 beat level (R5-m6, fix round 7): how far the tracker may land from the eighth he gave
+   (prepare) and how close his feltBpm must be to the level prepare built to be no change (apply). */
+const LEVEL_TOL = 0.04;
+
 /* ═══ the answers -> what draftSpec needs, and the chart ═══ */
 const HANDLED = new Set(['title-artist', 'language', 'section-start', 'record-longer', 'beat-map', 'audit-shift', 'chord-level', 'genre',
-  'songs-level', 'seventh-folded', 'chord-folded', 'chord-vs-bass', 'tuning-shift', 'tuning-distorted', 'chord-word-unclear', 'chord-word-blocked']);
-function resolveAnswers(prep, flags, ans, chartText) {
+  'songs-level', 'seventh-folded', 'chord-folded', 'chord-vs-bass', 'tuning-shift', 'tuning-distorted', 'chord-word-unclear', 'chord-word-blocked',
+  'no-shape', 'maybe-cuss', 'tempo-change', 'chart-lacks-bars']);
+/* added: the first pass's added questions with their values ([{ kind, value, word }], checkDecisions). */
+function resolveAnswers(prep, flags, ans, chartText, added = [], drafting = false) {
   const refusals = [];
   const an = prep.analysis;
   const of = (kind) => flags.filter(f => f.kind === kind);
   const val = (f) => ans[f.id];
-  for (const f of changed(flags, ans)) if (!HANDLED.has(f.kind)) refusals.push(`Flag ${f.id} (${f.kind}) is answered ${JSON.stringify(val(f))}, not the proposal: apply cannot make that change itself. Change the input (chart.txt, shapes.json) and run prepare again.`);
-  const ta = of('title-artist')[0], A = { fold: {}, barChord: {} };
+  /* R4-1: a bare "6/8" that IS the proposal (the forced 6/8 flag proposes "6/8"; the thread carries his earlier bare
+     answer to it) is read the same way as a changed one: never a level the question could not name */
+  const moved = new Set(changed(flags, ans).map(f => f.id));
+  /* R5-1 (fix round 7): never while prepare drafts from the proposals: they are not his answers (the forced flag's
+     "6/8" proposal would refuse the very question that asks him the level) */
+  for (const f of drafting ? [] : of('meter')) {
+    const a = moved.has(f.id) ? null : meterAnswer(val(f));
+    if (!a || a.meter !== '6/8' || a.feltBpm != null) continue;
+    const b = bareSixEight(f, prep);
+    if (!b.ok) refusals.push(`Flag ${f.id} (meter) is answered ${JSON.stringify(val(f))}: a bare "6/8" does not say which pulse is the big beat here: ${b.why}. Ask him again (the thread, never the first pass); his answer names the big beat: { "meter": "6/8", "feltBpm": N } (the readings: ${b.readings.map(readingText).join('; ')}).`);
+    else if (prep.sixEight && Math.abs(b.felt / prep.sixEight.feltBpm - 1) > LEVEL_TOL) refusals.push(`Flag ${f.id} (meter) is answered "6/8": the reading it names, ${readingText(b.named)}, is not the level prepare built (${prep.sixEight.feltBpm}). The THREAD runs prepare again into the same folder with --meter 6/8 --felt-bpm ${b.felt}.`);
+  }
+  for (const f of changed(flags, ans)) {
+    if (HANDLED.has(f.kind)) continue;
+    if (f.kind === 'meter') {
+      const a = meterAnswer(val(f));
+      if (!a) { refusals.push(`Flag ${f.id} (meter) is answered ${JSON.stringify(val(f))}: the answer is a meter by its name, ${METER_WORDS}; for 6/8 at another beat level, { "meter": "6/8", "feltBpm": <his big beats a minute> }.`); continue; }
+      const m = a.meter, built = prep.meter || meterName(f.proposed);
+      /* R4-1 (fix round 6): a bare "6/8" names no beat level. It stands for the reading his question named only when
+         that reading is the ONE that fits the site's 6/8s; then it is { feltBpm: that reading } (so prepare tracks the
+         level he was shown, never whatever the tracker counted). Two readings that fit, or a named one that does not,
+         refuse it: his answer names the big beat. On the forced flag too (a carried bare "6/8"). */
+      let felt = a.feltBpm, readAs = null;
+      if (m === '6/8' && felt == null) {
+        const b = bareSixEight(f, prep);
+        if (!b.ok) { refusals.push(`Flag ${f.id} (meter) is answered ${JSON.stringify(val(f))}: a bare "6/8" does not say which pulse is the big beat here: ${b.why}. Ask him again (the thread, never the first pass); his answer names the big beat: { "meter": "6/8", "feltBpm": N } (the readings: ${b.readings.map(readingText).join('; ')}).`); continue; }
+        felt = b.felt; readAs = b.named;
+      }
+      /* R3-4: "3 / 4" is "3/4": the same meter as the proposal (or the one prepare was forced to) is no change.
+         6/8 at a beat level (R3-3, fix round 5): his feltBpm within LEVEL_TOL of the reading prepare built is no
+         change (R5-m6: the same tolerance prepare allows the tracker, so a carried answer never loops). */
+      const sameLevel = felt == null || (prep.sixEight && Math.abs(felt / prep.sixEight.feltBpm - 1) <= LEVEL_TOL);
+      if (m === built && sameLevel) continue;
+      const cmd = `--meter ${m}${felt != null ? ` --felt-bpm ${felt}` : ''}`;
+      const bare = readAs ? ` His bare "6/8" is read as the reading his question named, ${readingText(readAs)}, the only one that fits a 6/8 on the site: --felt-bpm ${felt}.` : '';
+      refusals.push(`Flag ${f.id} (meter) is answered ${JSON.stringify(val(f))}: ${m === built ? `6/8 at ${felt} big beats a minute (prepare tracked ${prep.sixEight ? prep.sixEight.feltBpm : '?'}) changes the length of every bar` : `${m} changes how every bar is counted`}, so it is a prepare input.${bare} The THREAD (never the first pass) runs prepare again into the same folder with ${cmd}; the meter flag stays, proposing ${m}, and his answer, as he gave it (with "by": "jonathan", "askedOn", "askedProposal" and "askedQuestion"; an object keeps its feltBpm), is carried into the new decisions.json (the forced meter flag restates it; any other answer is carried only where its question comes back unchanged); then the first pass answers the new flags.`);
+    } else refusals.push(`Flag ${f.id} (${f.kind}) is answered ${JSON.stringify(val(f))}, not the proposal: apply cannot make that change itself. Change the input (chart.txt, shapes.json) and run prepare again.`);
+  }
+  const ta = of('title-artist')[0], A = { fold: {}, barChord: {}, custom: {}, mask: new Set() };
   A.song = val(ta).song; A.artist = val(ta).artist;
   A.lang = val(of('language')[0]);
   if (!['en', 'es'].includes(A.lang)) refusals.push(`The language answer is "${A.lang}": en or es.`);
@@ -131,13 +275,133 @@ function resolveAnswers(prep, flags, ans, chartText) {
   if (!(A.lastBar >= 1 && A.lastBar <= an.bars.length)) refusals.push(`The last bar ${A.lastBar} is past the record's ${an.bars.length} measured bars.`);
   A.beatMap = val(of('beat-map')[0]);
   if (!['map', 'grid'].includes(A.beatMap)) refusals.push(`The beat-map answer is "${A.beatMap}": map or grid.`);
+  /* tempo-change (Jonathan's, a flag or an added question): "as-mapped" builds it, the beat map following the record */
+  for (const [what, v] of [...of('tempo-change').map(f => [f.id, val(f)]), ...added.filter(q => q.kind === 'tempo-change').map((q, i) => [`added tempo-change ${i + 1}`, q.value])]) {
+    if (v !== 'as-mapped') refusals.push(`${what} (tempo-change) is answered ${JSON.stringify(v)}: apply builds a tempo change only "as-mapped" (the beat map follows the record). Anything else (end the card before it, leave the song) goes to the lead.`);
+    else if (A.beatMap !== 'map') refusals.push(`${what} (tempo-change): "as-mapped" needs the beat map (beat-map "map"), not "${A.beatMap}".`);
+  }
+  /* chart-lacks-bars (fix round 6, R4-2; Jonathan's): the record plays bars the chart has no line for. "no" builds the
+     chart as laid out. Any other answer (the proposal, or his { "line": "! Em Am …", "section"?, "before"? }, or the
+     line alone) is a part added to the chart, a prepare input: apply writes the chart with the line added
+     (<dir>/chart-next.txt) and the record of his answer (<dir>/chart-next.json: flag id, askedOn, the line, the place),
+     and the thread runs prepare again with it into the same folder; prepare carries that record (prep.json
+     "chartAnswers"). Fix round 7: only HIS answer (prep.his: "by": "jonathan" with "askedOn") changes the chart (R5-2);
+     a trial, whose stand-in is the first pass's recommendation, builds the chart as given and says so. "before":
+     "@<Section>" puts the line before another section (R5-3: the question names up to 3 places). A heading's name is
+     one the chart does not use when he names none (R5-4: "Instrumental 2"); a place inside a section takes the line
+     alone (R5-m4). Two such answers fold into one chart (R5-m3). */
+  A.trialNotes = [];
+  const adds = [];
+  for (const f of of('chart-lacks-bars')) {
+    const v = val(f), p = f.proposed && typeof f.proposed === 'object' ? f.proposed : {};
+    if (drafting || v === 'no') continue;
+    const his = prep.his && prep.his[f.id];
+    if (!his) { A.trialNotes.push(`${f.id} (chart-lacks-bars) is not answered by Jonathan yet: built from the chart as given (as "no"); no chart-next.txt is written. His answer comes first.`); continue; }
+    const o = v && typeof v === 'object' ? v : { line: v };
+    const line = typeof o.line === 'string' ? o.line.trim() : null;
+    if (!line || !/^!\s*\S/.test(line) || /(^|\s)\?(\s|$)/.test(line)) { refusals.push(`Flag ${f.id} (chart-lacks-bars) is answered ${JSON.stringify(v)}: the answer is "no" (the chart is complete) or the line to add, "! Em Am …" (chord names in order, no "?"), alone or as { "line": "! …", "section"?: "<name>", "before"?: "@<Section>" }.`); continue; }
+    let place = p;
+    /* R6-m1 (fix round 8): a flag with no place (check (c)'s "behind" question proposes "no") takes a line only with
+       his "before": else the line would land after the chart's last line */
+    if (o.before == null && !Number.isInteger(p.beforeChordIndex)) { refusals.push(`Flag ${f.id} (chart-lacks-bars) names no place: answer "no", or { "line": "! …", "before": "@<Section>" }.`); continue; }
+    if (o.before != null) {
+      const want = String(o.before).replace(/^@/, '').trim();
+      const pc = parseChart(prep.chartRaw || '');
+      const hits = pc.sections.filter(x => x.name === want && x.rows.some(r => r.chords.length));
+      const listed = (p.places || []).find(q => q.beforeSection === want);
+      if (listed) place = listed;
+      else if (hits.length === 1) {
+        const ci = pc.chords.findIndex(c => pc.rows[c.row] === hits[0].rows.find(r => r.chords.length));
+        place = { where: `before @${want}`, beforeChordIndex: ci, beforeSection: want, section: null };
+      } else { refusals.push(`Flag ${f.id} (chart-lacks-bars): "before": ${JSON.stringify(o.before)} names ${hits.length ? 'a section the chart has twice' : 'no section of the chart with chords'}: name one ${hits.length ? 'of the places the question lists' : `of ${pc.sections.map(x => '@' + x.name).join(', ')}`}.`); continue; }
+    }
+    const heading = place.beforeSection != null || place.beforeChordIndex === 0;
+    if (!heading && o.section != null) { refusals.push(`Flag ${f.id} (chart-lacks-bars): the place ${place.where} is inside a section, so the line goes in alone (its bars stay in that section); a "section" name needs a place before a section ("before": "@<Section>").`); continue; }
+    /* his own name for the part: one he gave, never the proposal's own (an answer that IS the proposal names none) */
+    const own = !same(v, f.proposed) && o.section != null && String(o.section).trim() ? String(o.section).trim() : null;
+    /* R7-m2: his answer already went into this chart (chart-next.json, carried as prep.chartAnswers) and the same
+       question came back: adding his line again would put the part in twice */
+    if ((prep.chartAnswers || []).some(c => c.flag === f.id && c.askedOn === his.askedOn && same(c.answer, his.answer))) { refusals.push(`Flag ${f.id} (chart-lacks-bars): his answer of ${his.askedOn} is already in this chart and the question came back after it: ask him again (never carry a chart-lacks-bars answer into the next decisions.json).`); continue; }
+    adds.push({ f, his, v, line, heading, own, place });
+  }
+  if (adds.length && prep.chartRaw == null) for (const x of adds) refusals.push(`Flag ${x.f.id} (chart-lacks-bars): add ${x.heading ? `"@${x.own || x.place.section || 'Instrumental'}" then ` : ''}"${x.line}" to the chart ${x.place.where}, then run prepare again into the same folder.`);
+  else if (adds.length) {
+    const used = new Set(parseChart(prep.chartRaw).sections.map(x => x.name));
+    for (const x of adds) {
+      if (!x.heading) { x.section = null; continue; }
+        let n = x.own || (x.place.section && !used.has(x.place.section) ? x.place.section : null);
+      if (!n) { const base = String(x.place.section || 'Instrumental').replace(/\s+\d+$/, ''); n = base; for (let k = 2; used.has(n); k++) n = `${base} ${k}`; }
+      x.section = n; used.add(n);
+    }
+    /* from the latest place back, so each chord index still names the chord it named in the chart he was asked about;
+       two at one chord go in the later flag first, so the earlier flag's ends on top (R6-m2) */
+    let text = prep.chartRaw, bad = null;
+    adds.forEach((x, k) => { x.order = k; });
+    for (const x of [...adds].sort((a, b) => b.place.beforeChordIndex - a.place.beforeChordIndex || b.order - a.order)) {
+      const r = addChartLine(text, x.place.beforeChordIndex, x.section, x.line);
+      if (r.error) { bad = `Flag ${x.f.id} (chart-lacks-bars): ${r.error}; the lead puts "${x.line}" in chart.txt and prepare runs again.`; break; }
+      text = r.text;
+    }
+    if (bad) refusals.push(bad);
+    else {
+      A.chartNext = text;
+      A.chartNextRecord = adds.map(x => ({ flag: x.f.id, askedOn: x.his.askedOn, answer: x.his.answer, line: x.line, section: x.section, where: x.place.where, bars: x.place.bars == null ? null : x.place.bars }));
+      for (const x of adds) refusals.push(`Flag ${x.f.id} (chart-lacks-bars) is answered ${same(x.v, x.f.proposed) ? 'with the proposal' : JSON.stringify(x.v)} (Jonathan, ${x.his.askedOn}): the record plays a part the chart lacks, so it is a prepare input. Apply wrote the chart with ${x.section ? `"@${x.section}" and ` : ''}"${x.line}" added ${x.place.where} to chart-next.txt in this folder, and his answer to chart-next.json. The THREAD (never the first pass) runs prepare again into the same folder with chart-next.txt as the chart (the --meter / --felt-bpm the meter answer gives, if any; else the ones this prepare had), carries only his answers whose question comes back unchanged (with "askedProposal" and "askedQuestion" equal to the new flag's "proposed" and "question"; apply refuses any other, a new chart-lacks-bars-1 above all: ask him that one), and the first pass answers the new flags.`);
+    }
+  }
+  added.forEach((q, i) => { if (q.kind === 'other' && q.value !== 'go') refusals.push(`Added question ${i + 1} is answered ${JSON.stringify(q.value)}, not "go": his answer changes an input. Change chart.txt or shapes.json as he says and run prepare again (or ask the lead).`); });
   A.level = val(of('chord-level')[0]);
   if (!A.level || !['full', 'both', 'power'].includes(A.level.versions)) refusals.push('The chord-level answer needs { "versions": "full" | "both" | "power", "chordStart": "full" | "power" }.');
   const g = of('genre')[0], sl = of('songs-level')[0];
   if (g) A.genre = val(g);
   if (sl) A.songsLevel = val(sl);
   for (const f of [...of('seventh-folded'), ...of('chord-folded')]) A.fold[f.evidence.chart] = val(f);
-  for (const f of of('no-shape')) if (typeof val(f) === 'string') A.fold[f.evidence.chart] = val(f);
+  /* no-shape (Jonathan's): a chord the site plays ("E5", "E") is played in its place; a shape ({ "frets": "x x 9 9 9 x",
+     "fingers"? }) becomes a custom shape under the chart chord's card name, as a tab shape would. */
+  for (const f of of('no-shape')) {
+    const v = val(f), n = f.evidence.chart;
+    if (v === null && drafting) continue;   // prepare's draft: no shape proposed (the card shows the gap until he answers)
+    if (typeof v === 'string') {
+      const own = prep.customShapes && prep.customShapes[v];
+      /* R2-10: a chord name must keep the chart chord's root (E for E7sus4: "E", "Em" or "E5"); another root is a change
+         to chart.txt (the sheet would name one chord and the card play another) */
+      if (CHORD_NAME.test(v) && !own && pitchClass(v) !== pitchClass(n)) { refusals.push(`Flag ${f.id} (no-shape, ${n}): "${v}" is a chord on another root than ${n}: a different chord is a change to chart.txt (the sheet shows the chart's chords); change it there and run prepare again.`); continue; }
+      if (CHORD_NAME.test(v) || own) {
+        if (v !== n) A.fold[n] = v;
+        /* a power chord he names ("E5") on a card with a Full view: the Full view needs a shape, so it takes the site's
+           own power-chord shape for it (shapes.mjs: the E or A string, never above fret 10), as a custom shape */
+        if (!own && /5$/.test(v) && A.level && A.level.versions !== 'power' && prep.fb) {
+          const sh = prep.fb.powerShape(v, prep.fb.choosePositions([v], {}, false)[v]);
+          A.custom[v] = { frets: prep.fb.STR.map(q => { const x = sh.frets.find(([k]) => k === q); return x ? String(x[1]) : 'x'; }).join(' ') };
+        }
+      } else refusals.push(`Flag ${f.id} (no-shape, ${n}): "${v}" is no chord the site can play (a name like E, Em or E5, or a shape { "frets": "x x 9 9 9 x" }).`);
+    } else if (v && typeof v === 'object' && typeof v.frets === 'string' && FRETS.test(v.frets.trim())) {
+      const name = A.fold[n] || foldName(n).name;
+      if (!CHORD_NAME.test(name)) { refusals.push(`Flag ${f.id} (no-shape): the chart's "${n}" has no card name to put the shape under.`); continue; }
+      if (name !== n) A.fold[n] = name;
+      A.custom[name] = v.fingers ? { frets: v.frets.trim(), fingers: String(v.fingers).trim() } : { frets: v.frets.trim() };
+    } else refusals.push(`Flag ${f.id} (no-shape, ${n}): the answer is a chord name ("E5") or a shape ({ "frets": "x x 9 9 9 x" }), not ${JSON.stringify(v)}.`);
+  }
+  /* maybe-cuss (Jonathan's, a flag or an added question): "mask" masks the word as *** on the sheet; "keep" leaves it */
+  const cussAns = [...of('maybe-cuss').map(f => [f.id, f.evidence.word, val(f)]), ...added.filter(q => q.kind === 'maybe-cuss').map((q, i) => [`added maybe-cuss ${i + 1}`, q.word, q.value])];
+  /* R2-2 (fix round 3): the word must be one the site's masking sees, a whole token of letters on a lyric line or a
+     section name (song-chart.mjs maskLine splits on anything but letters and digits, so "hell's" is "hell" + "s"), and
+     it must be on the chart: checked for every answer, "keep" too, so the trial build catches it before he is asked. */
+  /* R3-5 (fix round 4): the console's own key (teacher-quicksong-lyrics.js tqsCussKey): accents off but ñ kept, so
+     "ano" never masks "año" (song-chart.mjs foldWord is the same) */
+  const fold = foldWord;
+  const onChart = new Set(String(chartText).replace(/\r\n?/g, '\n').split('\n').filter(t => !t.startsWith('!') && !t.startsWith('#') && t !== '~').flatMap(t => [...t.matchAll(/[\p{L}\p{M}\p{N}]+/gu)].map(m => fold(m[0]))));
+  /* R3-8 (fix round 4): two of his answers on one word must agree (a flag "keep" and an added "mask" on "HELL") */
+  const said = new Map();
+  for (const [what, word, v] of cussAns) if (v === 'mask' || v === 'keep') { const w = fold(word); if (!said.has(w)) said.set(w, []); said.get(w).push([what, v]); }
+  for (const [w, list] of said) if (new Set(list.map(x => x[1])).size > 1) refusals.push(`His answers disagree on "${w}": ${list.map(([what, v]) => `${what} says "${v}"`).join(', ')}. Ask him once which it is and write that one answer on every question about the word.`);
+  for (const [what, word, v] of cussAns) {
+    const w = fold(word);
+    if (!/^[\p{L}\p{M}]+$/u.test(String(word))) { refusals.push(`${what} (maybe-cuss): "${word}" is not one word of letters as the site's masking reads it (an apostrophe or a quote splits a word: for "hell's" name "hell", which masks it as ***'s).`); continue; }
+    if (!onChart.has(w)) { refusals.push(`${what} (maybe-cuss): "${word}" is not a word on the chart's lyric lines or section names, so nothing would be masked: name the word as the chart spells it.`); continue; }
+    if (v === 'mask') A.mask.add(w);
+    else if (v !== 'keep') refusals.push(`${what} (maybe-cuss): the answer is "mask" or "keep", not ${JSON.stringify(v)}.`);
+  }
   A.cents = 0; A.hz = 440;
   const ts = of('tuning-shift')[0], td = of('tuning-distorted')[0];
   if (ts && val(ts) && typeof val(ts) === 'object' && typeof val(ts).cents === 'number') A.cents = val(ts).cents;
@@ -157,7 +421,45 @@ function resolveAnswers(prep, flags, ans, chartText) {
     const r = moveChord(text, f.evidence.chordIndex, v);
     if (r.error) refusals.push(`Flag ${f.id}: ${r.error}.`); else text = r.text;
   }
+  /* after the moves: their lines and columns are the placed chart's. Each word he said to mask must have masked at
+     least once (never "masked" in the log when nothing was); A.masked counts the places. */
+  A.masked = 0;
+  if (A.mask.size) {
+    const mk = maskChart(text, A.mask);
+    const hit = mk.masked.filter(m => A.mask.has(fold(m.word)));
+    for (const w of A.mask) if (!hit.some(m => fold(m.word) === w)) refusals.push(`"${w}" (maybe-cuss, his "mask") masked nowhere on the chart: nothing would be masked; ask the lead.`);
+    A.masked = hit.length;
+    text = mk.text;
+  }
   return { A, refusals, chart: text };
+}
+
+/* chart-lacks-bars: the chart text with his line put in before chart chord ci (0-based, the order song-analyze.py
+   reads them). With a section name, a new "@section" before the section that chord starts (or before the chord's
+   line). Without, the line alone before the chord, inside its section: a chord mid-way along a chord line with no
+   words splits that line at the chord (the chords before it stay above, R5-m4); mid-way along a sung line it cannot
+   go (an error). Returns { text } or { error }. */
+export function addChartLine(text, ci, section, line) {
+  const pc = parseChart(text), lines = pc.lines.slice();
+  let at = lines.length, put = section != null ? [`@${section}`, line, ''] : [line];
+  if (ci < pc.chords.length) {
+    const ch = pc.chords[ci], row = pc.rows[ch.row];
+    at = ch.line - 1;
+    /* a section starts before this chord when no row of it above has chords (R6-m3: its first row may be a lyric line
+       with no chord line, which stays in that section) */
+    const hold = section != null ? pc.sections.find(x => x.rows.includes(row)) : null;
+    const sec = hold && hold.rows.slice(0, hold.rows.indexOf(row)).every(r => !r.chords.length) ? hold : null;
+    if (sec) at = sec.line - 1;
+    else if (row.chords[0].col !== ch.col) {
+      if (section != null) return { error: `chart chord ${ci + 1} (${ch.name}) is mid-way along line ${ch.line}, so a new section cannot start there` };
+      if (row.lyric != null) return { error: `chart chord ${ci + 1} (${ch.name}) is mid-way along a sung line (line ${ch.line}), so a line cannot go in before it` };
+      const src = lines[at], cut = 1 + ch.col;
+      lines.splice(at, 1, src.slice(0, cut).trimEnd(), line, '!' + src.slice(cut));
+      return { text: lines.join('\n') + '\n' };
+    }
+  }
+  lines.splice(at, 0, ...put);
+  return { text: lines.join('\n') + '\n' };
 }
 
 /* ═══ prepare ═══ */
@@ -166,6 +468,10 @@ async function prepare() {
   const song = opt('--song'), artist = opt('--artist'), lang = opt('--lang');
   if (!rec || !chart || !song || !artist || !lang) die('usage: node tools/song-build.mjs prepare <record.mp3> <chart.pdf|chart.txt> --song "<title>" --artist "<artist>" --lang en|es [--tab <image>] [--shapes shapes.json] [--out <dir>] [--root <dir>] [--words <words.json>] [--rebuild ca-N]');
   if (!['en', 'es'].includes(lang)) die('--lang is en or es');
+  const METER = opt('--meter') == null ? null : meterName(opt('--meter'));
+  if (opt('--meter') != null && !METER) die(`--meter is a meter by its name, ${METER_WORDS}: Jonathan's answer to a meter flag, carried by the thread`);
+  const FELT = opt('--felt-bpm') == null ? null : Number(opt('--felt-bpm'));
+  if (FELT != null && (METER !== '6/8' || !(FELT > 0))) die('--felt-bpm N goes with --meter 6/8 only: his big beats a minute (a number), carried by the thread from his meter answer');
   const ROOT = resolve(opt('--root') || HERE);
   const DIR = resolve(opt('--out') || join('/tmp/song-build', kebab(song)));
   for (const r of [HERE, ROOT]) if (inside(DIR, r)) die(`the working folder ${DIR} is inside the checkout ${r}: working files never go in the repo`);
@@ -181,7 +487,7 @@ async function prepare() {
   /* 1. the inputs, copied */
   const recIn = W('in', basename(rec));
   if (resolve(rec) !== recIn) copyFileSync(rec, recIn);
-  const chartExt = extname(chart).toLowerCase() === '.pdf' ? '.pdf' : '.txt';
+  const chartExt = extname(chart).toLowerCase() === '.pdf' ? '.pdf' : IMAGE.test(chart) ? extname(chart).toLowerCase() : '.txt';
   const chartIn = W('in', 'chart' + chartExt);
   if (resolve(chart) !== chartIn) copyFileSync(chart, chartIn);
   const tabIn = opt('--tab') ? W('in', 'tab' + extname(opt('--tab')).toLowerCase()) : null;
@@ -190,15 +496,16 @@ async function prepare() {
   if (shapesIn && resolve(opt('--shapes')) !== shapesIn) copyFileSync(opt('--shapes'), shapesIn);
   step(`inputs copied to ${W('in')}`);
 
-  /* 2. the chart as text (a picture stops here: the first pass reads it) */
+  /* 2. the chart as text (a picture stops here: the first pass reads it; PICTURE.json remembers it for the next run) */
   const chartTxt = W('work', 'chart.txt');
-  if (chartExt === '.pdf') {
-    const r = run('from-pdf', process.execPath, [join(HERE, 'tools/song-chart.mjs'), 'from-pdf', chartIn, chartTxt]);
+  if (chartExt !== '.txt') {
+    const r = chartExt === '.pdf' ? run('from-pdf', process.execPath, [join(HERE, 'tools/song-chart.mjs'), 'from-pdf', chartIn, chartTxt]) : { status: 2, stdout: '' };
     if (r.status === 2) {
-      const flags = mergeFlags([['song-build', [{ kind: 'chart-picture', question: `${PICTURE}: type chart.txt from in/chart.pdf in the format of tools/song-chart.mjs's header, list the chords back, then run prepare again with that chart.txt.`, proposed: null, evidence: { pages: (/\((\d+) page/.exec(r.stdout) || [])[1] | 0 }, confidence: 1, owner: 'first-pass' }]]]);
+      writeFileSync(W('PICTURE.json'), J({ chart: relative(DIR, chartIn), why: 'the chart is a picture: the first pass types chart.txt from it; every later prepare in this folder lists the chords read in REPORT.md for his spot-check (no question: Jonathan, 2026-12-17, "No, just go")' }));
+      const flags = mergeFlags([['song-build', [{ kind: 'chart-picture', question: `${PICTURE}: type chart.txt from ${relative(DIR, chartIn)} in the format of tools/song-chart.mjs's header, list the chords you read in your output, then run prepare again with that chart.txt.`, proposed: null, evidence: { pages: (/\((\d+) page/.exec(r.stdout) || [])[1] | 0 }, confidence: 1, owner: 'first-pass' }]]]);
       writeFileSync(W('FLAGS.json'), flagsText(flags));
       writeFileSync(W('prep.json'), J({ status: 'chart-picture' }));
-      writeFileSync(W('REPORT.md'), `# ${song} — ${artist}: prepare stopped\n\n${PICTURE}. The chart (in/chart.pdf) has no text layer. Type chart.txt from it, then run prepare again with the chart.txt.\n`);
+      writeFileSync(W('REPORT.md'), `# ${song} — ${artist}: prepare stopped\n\n${PICTURE}. The chart (${relative(DIR, chartIn)}) has no text layer. Type chart.txt from it, then run prepare again into this folder with the chart.txt.\n`);
       console.log(`song-build: ${PICTURE} (${chart})`);
       process.exit(3);
     }
@@ -208,6 +515,16 @@ async function prepare() {
   const v = validateChart(chartText);
   if (v.errors.length) die(`the chart does not pass tools/song-chart.mjs validate:\n  ${v.errors.join('\n  ')}`, 1);
   step(`chart: ${parseChart(chartText).chords.length} chord names, ${parseChart(chartText).sections.length} sections`);
+  /* R5-2 (fix round 7): a chart apply wrote from Jonathan's chart-lacks-bars answer (chart-next.txt) carries the record
+     of that answer (chart-next.json beside it, or in this folder): the flag id and the day he was asked, into prep.json
+     "chartAnswers", REPORT.md and apply.json, so the build shows the added part was his. */
+  let chartAnswers = null;
+  for (const jp of [join(dirname(resolve(chart)), 'chart-next.json'), W('chart-next.json')]) {
+    if (chartAnswers || !existsSync(jp)) continue;
+    const cn = JSON.parse(readFileSync(jp, 'utf8'));
+    if (cn.chartNextSha256 === sha256(chartText)) chartAnswers = [...(cn.earlier || []), ...(cn.answers || [])];
+  }
+  if (chartAnswers) step(`chart: carries Jonathan's chart-lacks-bars answer${chartAnswers.length === 1 ? '' : 's'}: ${chartAnswers.map(a => `${a.flag} (asked ${a.askedOn}): ${a.section ? `@${a.section} ` : ''}"${a.line}" ${a.where}`).join('; ')}`);
 
   /* 3. measure (playalong-measure.py) — evidence for the first pass; cached by the record's hash */
   const recSha = fileSha(recIn);
@@ -233,10 +550,14 @@ async function prepare() {
   step(`words: ${wordsFrom}`);
 
   /* 5. analyze (song-analyze.py) */
-  const r5 = run('analyze', PY, ['-I', join(HERE, 'tools/song-analyze.py'), recIn, '--chart', chartTxt, '--words', W('words.json'), '--out', W('work', 'analysis'), '--lang', lang, '--slug', kebab(song)]);
+  const r5 = run('analyze', PY, ['-I', join(HERE, 'tools/song-analyze.py'), recIn, '--chart', chartTxt, '--words', W('words.json'), '--out', W('work', 'analysis'), '--lang', lang, '--slug', kebab(song), ...(METER ? ['--meter', String(METERS[METER])] : []), ...(METER === '6/8' ? ['--six-eight'] : []), ...(FELT ? ['--beat-bpm', String(r1(3 * FELT))] : [])]);
   if (r5.status !== 0) die(`song-analyze.py failed:\n${(r5.stdout || '').slice(-3000)}${(r5.stderr || '').slice(-3000)}`, 1);
   const an = JSON.parse(readFileSync(W('work', 'analysis', 'analysis.json'), 'utf8'));
-  step((r5.stdout || '').trim().split('\n').pop());
+  const analysisSha = fileSha(W('work', 'analysis', 'analysis.json'));   // R3-7: apply builds from these bytes only
+  step((r5.stdout || '').trim().split('\n').pop() + (METER ? ` [--meter ${METER}${FELT ? ` --felt-bpm ${FELT}: the eighth tracked at ${r1(3 * FELT)}` : ''}]` : ''));
+  /* 6/8 at his level (--felt-bpm): the tracker must have followed the eighth he gave, or every bar is the wrong length */
+  if (FELT && Math.abs(an.tempo.bpm / (3 * FELT) - 1) > LEVEL_TOL) die(`--felt-bpm ${FELT}: song-analyze.py was asked to track the eighth note at ${r1(3 * FELT)} a minute but tracked ${an.tempo.bpm}: the beat tracker did not follow, so the bars would be the wrong length. Ask the lead (a beat map measured by hand).`, 1);
+  const sixEight = METER === '6/8' ? { trackedBpm: an.tempo.bpm, eighthBpm: an.tempo.bpm, feltBpm: r1(an.tempo.bpm / 3), forcedFelt: FELT, readings: sixEightReadings(an.tempo.bpm) } : null;
 
   /* 6. the chart: masked, chords over the sung word */
   const mk = maskChart(chartText);
@@ -274,6 +595,67 @@ async function prepare() {
   for (const s of secs) F('section-start', `Where does ${s.name} start? The code says bar ${s.fromBar}.`, s.fromBar, { section: s.name, bar: s.fromBar, t: an.beatMap.barTimes ? an.beatMap.barTimes[s.fromBar - 1] : null, why: s.evidence }, 0.8);
   const bm = an.beatMap;
   F('beat-map', `A beat map (one time per bar) or a steady grid? The code picked "${bm.chosen}": the bar lines stray up to ${bm.maxGapMs} ms from a straight line.`, bm.chosen, { maxGapMs: bm.maxGapMs, bars: (bm.barTimes || []).length - 1, gridBpm: bm.gridBpm || null }, 0.9);
+  /* TEMPO-CHANGE (R1-4): with a beat map, any 8 bars in a row whose median bar is more than 8% longer or shorter than
+     the song's median bar (Ain't No Sunshine, the loosest record measured so far, peaks at 5.5%; Maggot Brain 3.5%,
+     Just Like Heaven 1.9%). One flag, at the worst window. */
+  const tempoUnit = METER === '6/8' ? 3 : 1;   // R3-6: a 6/8's tempo is told in the big beats the room counts
+  {
+    const T0 = bm.barTimes || [], d = T0.slice(1).map((t, i) => t - T0[i]);
+    const med = (xs) => { const q = [...xs].sort((a, b) => a - b); return q[Math.floor(q.length / 2)]; };
+    if (bm.chosen === 'map' && d.length >= 16) {
+      const m = med(d);
+      let worst = 0, at = 0;
+      for (let i = 0; i + 8 <= d.length; i++) { const r = med(d.slice(i, i + 8)) / m - 1; if (Math.abs(r) > Math.abs(worst)) { worst = r; at = i + 1; } }
+      if (Math.abs(worst) > 0.08) F('tempo-change', `The tempo moves: bars ${at}-${at + 7} run ${Math.round(Math.abs(worst) * 100)}% ${worst > 0 ? 'slower' : 'faster'} than the song's usual bar. Build it as measured (the beat map follows the record)?`,
+        'as-mapped', { fromBar: at, bars: 8, percent: Math.round(worst * 1000) / 10, songBpm: Math.round(60 * an.meter.beatsPerBar / m / tempoUnit), windowBpm: Math.round(60 * an.meter.beatsPerBar / (m * (1 + worst)) / tempoUnit), ...(tempoUnit === 3 ? { counted: 'big beats a minute (6/8)' } : {}), t: T0[at - 1] }, 0.5, 'jonathan');
+    }
+  }
+  /* A FORCED METER (R2-3, fix round 3): --meter is only Jonathan's answer to a meter flag, so the flag is never dropped:
+     prepare raises it again (owner jonathan) proposing the forced meter, with evidence.forced. apply still needs HIS
+     answer ("by": "jonathan", "askedOn", "askedProposal", "askedQuestion"; R7-1: an "accept" counts only for the
+     question he saw): the thread carries it into the new decisions.json. A --meter nobody asked
+     him about therefore builds nothing until he is asked. */
+  if (METER) {
+    const ev = (an.meter.evidence && an.meter.evidence.perBeatsPerBar) || {};
+    const fit = Object.fromEntries(['3', '4', '6'].filter(k => ev[k]).map(k => [k, { lift: ev[k].lift, lowAccent: ev[k].lowAccent }]));
+    if (METER === '6/8') {
+      /* R3-3 (fix round 5): the beat level is in his question, with every reading the evidence allows */
+      const [here, ...other] = sixEight.readings, also = other.filter(r => r.fitsSite);
+      const q = `The meter was forced to 6/8 (prepare --meter${FELT ? ` --felt-bpm ${FELT}` : ''}): is it 6/8 at about ${readingText(here)}? `
+        + (FELT ? 'That is the big beat he gave. ' : '')
+        + (!here.fitsSite ? `That is outside every 6/8 on the site (42.7 to 79.3 big beats a minute). ` : '')
+        + (also.length ? `${also.length > 1 || here.fitsSite ? 'Another reading fits as well' : 'This one fits a 6/8'}: ${also.map(readingText).join('; or ')}. Which does the room count? ` : '')
+        + `${sixEightHow(here, sixEight.readings)} Or another meter by its name (${METER_WORDS}).`;
+      F('meter', q, METER, { forced: true, counted: 6, by: 'prepare --meter', fit, sixEight, beatLevel: an.meter.evidence ? an.meter.evidence.beatLevel : null, twoFit: (here.fitsSite ? 1 : 0) + also.length > 1 }, (here.fitsSite ? 1 : 0) + also.length > 1 || !here.fitsSite ? 0.4 : 0.9, 'jonathan');
+    } else F('meter', `The meter was forced to ${METER} (prepare --meter): is ${METER} his answer? Answer ${METER_WORDS}.`, METER,
+      { forced: true, counted: METERS[METER], by: 'prepare --meter', fit }, 1, 'jonathan');
+  }
+  /* SIX_COUNT (fix round 4, R3-2): song-analyze.py raises its meter flag only when two counts tie AND the bass barely
+     chooses. A record it counts 6 a bar, or where 6 fits as well (within METER_TIE of the best chord-change lift: 3/4
+     and 6/8 both fitting), would otherwise go out as 6/4 or 3/4 with no question, and on the site a 6-count is 6/8
+     four times out of five. So prepare asks Jonathan "6/4 or 6/8?" (owner jonathan), proposing the analyzer's count,
+     and names the 6/8 reading (big beats a minute, a bar in seconds; SIX_EIGHT_READINGS); his "6/8" is a prepare input
+     (--meter 6/8). Never with --meter (that flag is his answer already) and never beside the analyzer's own meter flag
+     (it names 6/8 too). */
+  const sixCount = (() => {
+    if (METER || (an.flags || []).some(f => f.kind === 'meter')) return null;
+    const ev = (an.meter.evidence && an.meter.evidence.perBeatsPerBar) || {};
+    const lift = (k) => ev[k] && typeof ev[k].lift === 'number' ? ev[k].lift : null;
+    const best = Math.max(...['3', '4', '6'].map(lift).filter(x => x != null));
+    const fits = ['3', '4', '6'].filter(k => lift(k) != null && lift(k) >= (1 - METER_TIE) * best).map(Number);
+    const bpb = an.meter.beatsPerBar;
+    return bpb === 6 || fits.includes(6) ? { bpb, fits } : null;
+  })();
+  if (sixCount) {
+    const { bpb, fits } = sixCount, ev = an.meter.evidence.perBeatsPerBar;
+    /* as 6/8 the six counted beats are eighths (bpb 6) or the three counted are pairs of eighths (bpb 3) */
+    const rd = sixEightReadings(an.tempo.bpm), as8 = bpb === 3 ? rd[1] : rd[0], other = rd.filter(r => r !== as8 && r.fitsSite);
+    const six8 = `6/8 (two big beats of three, as Luna and Ella: here about ${readingText(as8)}${other.length ? `, or ${other.map(readingText).join(' or ')}` : ''})`;
+    F('meter', bpb === 6
+      ? `The record counts six beats a bar: 6/4 (six quarter beats, as Maggot Brain) or ${six8}? ${sixEightHow(as8, rd)}`
+      : `The chord changes fit ${fits.join(' and ')} beats a bar alike (the code took ${bpb}): ${bpb}/4 or ${six8}? ${sixEightHow(as8, rd)}`,
+      `${bpb}/4`, { counted: bpb, fits, sixFits: true, fit: Object.fromEntries(fits.map(k => [String(k), { lift: ev[k].lift, lowAccent: ev[k].lowAccent }])), sixEight: { trackedBpm: an.tempo.bpm, proposedReading: as8, readings: rd } }, 0.4, 'jonathan');
+  }
   F('audit-shift', 'After the card is written, beat-audit.py measures the map against the record. If it reports a constant offset, move the anchor (and the clock pin) by it once and audit again?', 'apply-once', { analysisShiftMs: bm.shiftMs == null ? null : bm.shiftMs, audit: bm.audit || null }, 0.9);
   const shapes = shapesIn ? JSON.parse(readFileSync(shapesIn, 'utf8')) : {};
   const chartNames = [...new Set(parseChart(chartText).chords.map(x => x.name))];
@@ -289,26 +671,52 @@ async function prepare() {
     for (const n of chartNames) if (!shapes[n]) F('no-shape', `The chart has ${n} but his tab shows no shape for it. Which shape?`, site.openShapes[folded[n]] ? folded[n] : null, { chart: n, inTab: false, siteHasOpenShape: !!site.openShapes[folded[n]] }, 0.3, 'jonathan');
     for (const n of Object.keys(shapes)) if (!chartNames.includes(n)) F('chart-tab-disagree', `His tab has a shape for ${n}, which the chart never names. Leave it out?`, 'leave-out', { tab: n }, 0.6);
   }
+  /* PICTURE-READ (R1-5): a chart typed from a picture (PICTURE.json, left by the run that stopped with exit 3) or shapes
+     read from his tab (--shapes) go live like any other song. Jonathan, 2026-12-17: "No, just go" (no read-back
+     question; the round-1 picture-read flag is gone). What was read is written down for his spot-check: one line in
+     REPORT.md and prep.json "pictureRead", which the build-song report gives him. A chord his tab has no shape for is
+     still his question (no-shape, above). */
+  const fromPicture = existsSync(W('PICTURE.json')), tabRead = Object.keys(shapes).length > 0;
+  const pictureRead = fromPicture || tabRead ? {
+    from: [fromPicture ? 'chart picture' : null, tabRead ? 'tab' : null].filter(Boolean),
+    chords: chartNames,
+    shapes: tabRead ? Object.fromEntries(Object.entries(shapes).map(([n, d]) => [n, d.frets])) : null,
+  } : null;
+  const pictureLine = pictureRead ? `Read from ${pictureRead.from.map(x => `your ${x}`).join(' and ')} (spot-check): chords ${pictureRead.chords.join(', ')}${pictureRead.shapes ? `; shapes (low E to high e) ${Object.entries(pictureRead.shapes).map(([n, f]) => `${n} ${f}`).join(', ')}` : ''}.` : null;
+  /* MAYBE-CUSS (R1-4): a word on song-chart.mjs's MAYBE_CUSS list that the console's list does not mask, one flag per word */
+  for (const m of maybeCuss(chartText)) F('maybe-cuss', `The word "${m.word}" (chart line${m.lines.length > 1 ? 's' : ''} ${m.lines.join(', ')}) is not on the console's cuss-word list but a class may hear it as one. Mask it as *** on the lyric sheet?`, 'mask', { word: m.word, lines: m.lines }, 0.5, 'jonathan');
   const cardNames = [...new Set(an.bars.flatMap(b => b.chords.map(([n]) => n)).filter(Boolean).map(n => folded[n] || foldName(n).name))];
   const custom = Object.fromEntries(Object.entries(shapes).filter(([n]) => chartNames.includes(n)));
   const lv = levelRule(cardNames, site, custom);
   F('chord-level', `Full chords only, or Full and Power? The code says ${lv.versions === 'full' ? 'Full only: every chord is an open chord the class has learned' : `both, opening on ${lv.chordStart === 'power' ? 'Power' : 'Full'}: ${lv.notOpen.join(', ')} ${lv.notOpen.length === 1 ? 'is' : 'are'} not an open chord the class knows`}.`, { versions: lv.versions, chordStart: lv.chordStart }, { chords: cardNames, openAndTaught: lv.openTaught, notOpenOrNotTaught: lv.notOpen }, 0.7);
   const skey = String(song).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  if (onSongs && !new RegExp(`'${skey}'`).test(site.genres)) F('genre', `The Songs page's Genre for "${song}" (rock, pop, latin, regional, soul, blues, reggae, folk, traditional, tv, other)?`, 'other', { onSongsPage: false }, 0.2);
+  /* No "other": checks.mjs 1es needs every song on the list in SONG_GENRES ("none falls to Other"), and the card writer
+     cannot place 'other' (fix round 2026-12-17: a brand-new song's prepare stopped at its own dry run). The code cannot
+     tell a genre: the proposal is a placeholder the first pass must check. */
+  if (onSongs && !new RegExp(`'${skey}'`).test(site.genres)) F('genre', `The Songs page's Genre for "${song}": rock, pop, latin, regional, soul, blues, reggae, folk, traditional or tv? The code cannot tell; "rock" is only a placeholder.`, 'rock', { onSongsPage: false, placeholder: true }, 0.1);
   if (onSongs && !new RegExp(`'${skey}'`).test(site.levels)) F('songs-level', `The Songs page's Difficulty for "${song}"? By the rule (chords, shapes): ${songsLevelRule(cardNames, lv, custom)}.`, songsLevelRule(cardNames, lv, custom), { chords: cardNames.length, notOpen: lv.notOpen.length, custom: Object.keys(custom).length }, 0.6);
 
-  const flags = mergeFlags([['song-build', own], ['song-analyze', an.flags], ['song-chart', maskFlags(mk.masked)], ['song-words', wordFlags]]);
+  /* the analyzer's own meter flag (tied counts, the bass barely choosing) names 6/8 too: when 3 or 6 is among the tied
+     counts it gets the 6/8 readings, as SIX_COUNT's (R3-3, fix round 5: the beat level is his answer, never a window) */
+  const anFlags = (an.flags || []).filter(f => !(METER && f.kind === 'meter')).map(f => {
+    const tied = f.kind === 'meter' ? Object.keys(f.evidence || {}).map(Number).filter(k => [3, 6].includes(k)) : [];
+    if (!tied.length) return f;
+    const bpb = an.meter.beatsPerBar, rd = sixEightReadings(an.tempo.bpm), as8 = bpb === 3 ? rd[1] : rd[0], other = rd.filter(r => r !== as8 && r.fitsSite);
+    return { ...f, question: `${f.question} As 6/8 here: about ${readingText(as8)}${other.length ? `, or ${other.map(readingText).join(' or ')}` : ''}. ${sixEightHow(as8, rd)}`,
+      evidence: { ...f.evidence, sixEight: { trackedBpm: an.tempo.bpm, proposedReading: as8, readings: rd } } };
+  });
+  const flags = mergeFlags([['song-build', own], ['song-analyze', anFlags], ['song-chart', maskFlags(mk.masked)], ['song-words', wordFlags]]);
   const fText = flagsText(flags), fSha = sha256(fText);
 
   /* 9. the spec with every proposal taken (what apply builds when the first pass accepts them all) */
   const key = (() => { const t = {}; an.bars.forEach(b => b.chords.forEach(([n, x]) => { if (n) { const m = folded[n] || foldName(n).name; t[m] = (t[m] || 0) + x; } })); return Object.entries(t).sort((a, b) => b[1] - a[1])[0][0]; })();
-  const prep = { status: 'prepared', tool: 'song-build', version: 1, song, artist, lang, id, slug, placement, key,
+  const prep = { status: 'prepared', tool: 'song-build', version: 1, song, artist, lang, id, slug, placement, key, meter: METER, ...(sixEight ? { sixEight } : {}),
     customShapes: Object.keys(custom).length ? Object.fromEntries(Object.entries(custom).map(([n, d]) => [folded[n] || n, d])) : null,
-    record: basename(recIn), recordSha256: recSha, chart: 'work/chart.txt', tab: tabIn ? basename(tabIn) : null, wordsFrom, flagsSha256: fSha, root: ROOT };
+    record: basename(recIn), recordSha256: recSha, chart: 'work/chart.txt', tab: tabIn ? basename(tabIn) : null, wordsFrom, flagsSha256: fSha, analysisSha256: analysisSha, root: ROOT, ...(chartAnswers ? { chartAnswers } : {}) };
   const ans0 = Object.fromEntries(flags.map(f => [f.id, f.proposed]));
-  const res = resolveAnswers({ analysis: an }, flags, ans0, pl.text);
+  const res = resolveAnswers({ analysis: an, customShapes: prep.customShapes, fb: site.fb, meter: METER, sixEight }, flags, ans0, pl.text, [], true);
   if (res.refusals.length) die(`the proposals do not make a spec (a bug in song-build):\n  ${res.refusals.join('\n  ')}`, 1);
-  const { S } = draftSpec({ analysis: an, id, slug, placement, key, customShapes: prep.customShapes }, res.A);
+  const { S, problems: draftProblems } = draftSpec({ analysis: an, id, slug, placement, key, meter: METER, customShapes: { ...(prep.customShapes || {}), ...res.A.custom } }, res.A);
   writeFileSync(W('work', 'final-chart.txt'), res.chart);
   writeFileSync(W('spec.json'), J(S));
   step(`spec.json drafted: ${id}, ${S.sections.length} sections, ${cardNames.join(' ')}, ${S.versions}${S.versions === 'both' ? ' (opens on ' + S.chordStart + ')' : ''}`);
@@ -319,7 +727,7 @@ async function prepare() {
   if (rs.status !== 0) die(`song-sheet.py failed:\n${rs.stdout}${rs.stderr}`, 1);
   const dry = run('dry-run', process.execPath, [join(HERE, 'tools/new-playalong.mjs'), W('spec.json'), '--dry-run', '--root', ROOT, '--sheet', sheetPdf]);
   writeFileSync(W('dry-run.txt'), (dry.stdout || '') + (dry.stderr || ''));
-  const errors = [];
+  const errors = [...draftProblems];
   let sheetLine = 'not run (the dry run refused)', fvLine = 'not counted (the dry run refused)';
   if (dry.status !== 0) errors.push(`The card's dry run refused the spec (dry-run.txt):\n${(dry.stderr || dry.stdout).trim()}`);
   else {
@@ -327,8 +735,10 @@ async function prepare() {
     const ck = await checkSheet(readFileSync(sheetPdf), { card: id, activity: parts.card, track: parts.track });
     if (ck.error) errors.push('The sheet check could not run: ' + ck.error);
     else {
-      sheetLine = ck.modes.map(m => `${m.mode}: ${m.ok ? 'follows' : 'does NOT follow (' + m.why + ')'} (${m.names} chord names, ${m.changes} changes${m.loose ? `, loose read, ${m.unlit} never lit` : ''})`).join('; ');
-      if (ck.modes.some(m => !m.ok)) errors.push('The lyric sheet does not follow the card: ' + sheetLine);
+      sheetLine = ck.modes.map(m => `${m.mode}: ${m.ok ? 'follows' : 'does NOT follow' + (m.why ? ' (' + m.why + ')' : '')} (${m.names} chord names, ${m.changes} changes${m.loose ? `, loose read, ${m.unlit} never lit` : ''})`).join('; ');
+      /* R6-m6 (fix round 8): with his --felt-bpm on a 6/8 the likely cause is the big beat level, which is his call */
+      const lvl = METER === '6/8' && FELT ? ` With --felt-bpm ${FELT} the bars may be at the wrong big beat: the meter flag in FLAGS.json names the readings (${sixEight.readings.map(readingText).join('; ')}); ask Jonathan which the room counts (never pick), then prepare again with that --felt-bpm.` : '';
+      if (ck.modes.some(m => !m.ok)) errors.push('The lyric sheet does not follow the card: ' + sheetLine + '.' + lvl);
     }
     const { m } = model(S, site.fb);
     const FV = createRequire(import.meta.url)(join(ROOT, 'fingerview-core.js'));
@@ -343,7 +753,7 @@ async function prepare() {
 
   /* 11. FLAGS.json, REPORT.md, prep.json */
   writeFileSync(W('FLAGS.json'), fText);
-  writeFileSync(W('prep.json'), J({ ...prep, analysis: 'work/analysis/analysis.json', sheet: relative(DIR, sheetPdf), errors }));
+  writeFileSync(W('prep.json'), J({ ...prep, analysis: 'work/analysis/analysis.json', sheet: relative(DIR, sheetPdf), ...(pictureRead ? { pictureRead } : {}), errors }));
   const byOwner = (o) => flags.filter(f => f.owner === o);
   const kinds = {}; flags.forEach(f => { kinds[f.kind] = kinds[f.kind] || { 'first-pass': 0, jonathan: 0 }; kinds[f.kind][f.owner]++; });
   const T = an.beatMap.barTimes || [];
@@ -352,14 +762,16 @@ async function prepare() {
     `Folder ${DIR}. Record ${basename(recIn)} (sha256 ${recSha.slice(0, 12)}…, ${an.record.durationSec} s). Words: ${wordsFrom}.`, '',
     '## The song', '',
     `- Card ${id}${opt('--rebuild') ? ' (a rebuild: id, track key and place on the site from the shipped card)' : ' (the id worked out by song-build: max-ever-used + 1 over every ca-N named in class-activities.js — the cards, the RETIRED IDS paragraph — and tools/checks.mjs; the RETIRED IDS note is left alone, the spec names the id)'}, track '${S.slug}', file ${S.fileSlug}-backing-${S.key}-${S.bpm}bpm-${S.hz}hz-full.mp3 (private).`,
-    `- Tempo ${S.bpm} a minute (the beat map's average; measured ${an.tempo.bpm}, ${an.tempo.steady ? 'steady' : 'not steady'}), meter ${an.meter.beatsPerBar} beats a bar (${an.meter.how}).`,
+    `- Tempo ${METER === '6/8' ? `${S.bpm} eighths a minute, big beats ${r1(S.bpm / 3)} (feltBpm "${S.feltBpm}")` : `${S.bpm} a minute`} (the beat map's average; measured ${an.tempo.bpm}, ${an.tempo.steady ? 'steady' : 'not steady'}), meter ${METER || `${an.meter.beatsPerBar}/4`}${METER ? ` (forced by --meter${FELT ? ` --felt-bpm ${FELT}` : ''}: the meter flag asks Jonathan to confirm it${METER === '6/8' ? ', and the beat level' : ''})` : ` (${an.meter.how})`}${sixCount ? `; the meter flag asks Jonathan ${an.meter.beatsPerBar}/4 or 6/8, so this tempo counts the tracked beat, ${an.meter.beatsPerBar} a bar` : ''}.`,
+    ...(pictureLine ? [`- ${pictureLine} No question: it goes live (Jonathan, 2026-12-17: "No, just go"); this line goes in the report to him.`] : []),
+    ...(chartAnswers ? chartAnswers.map(a => `- Added to the chart on Jonathan's answer to ${a.flag} (asked ${a.askedOn}): ${a.section ? `"@${a.section}" and ` : ''}"${a.line}" ${a.where}.`) : []),
     `- Beat map: ${bm.chosen === 'map' ? `${T.length} bar lines` : 'a steady grid'}, anchor ${bm.anchor} s${bm.pickupBeats ? `, a ${bm.pickupBeats}-beat sung pickup from ${bm.pickupAt} s` : ''}; the largest gap from a steady grid ${bm.maxGapMs} ms.`,
     `- Key ${key}. Tuning ${an.tuning.cents >= 0 ? '+' : ''}${an.tuning.cents} cents (${an.distortion.distorted ? 'heavily distorted' : 'not distorted'}, crest ${an.distortion.value}).`,
     `- Chords on the card: ${cardNames.join(', ')}. Level: ${S.versions}${S.versions === 'both' ? `, opens on ${S.chordStart}` : ''}.`,
     `- Fretboard Animation: ${fvLine}.`,
     `- Lyric sheet: ${S.lyricsSheet}.pdf, ${mk.masked.length} words masked; chords over the sung word: ${c.kept} kept, ${c.moved} moved, ${c.unclear} unclear, ${c.blocked} blocked. Sheet check: ${sheetLine}.`,
     '', '## Sections', '', '| Section | From bar | Bars | Chords |', '|---|---|---|---|',
-    ...S.sections.map(s => `| ${s.label} | ${s.fromBar} | ${s.bars} | ${[...new Set(s.chart.flatMap(x => x.split(/\s+/).map(t => t.split(':')[0])))].join(' ')} |`),
+    ...S.sections.map(s => `| ${s.label} | ${s.fromBar} | ${s.bars} | ${[...new Set(s.chart.flatMap(x => x.split(/\s+/).map(t => t.split(':')[0].replace(/^\^/, ''))))].join(' ')} |`),
     '', `## Flags: ${flags.length} (${byOwner('first-pass').length} for the first pass, ${byOwner('jonathan').length} for Jonathan)`, '',
     '| Kind | First pass | Jonathan |', '|---|---|---|', ...Object.entries(kinds).map(([k, n]) => `| ${k} | ${n['first-pass']} | ${n.jonathan} |`), '',
     ...flags.map(f => `- **${f.id}** (${f.owner}, ${f.confidence}): ${f.question} Proposed: \`${JSON.stringify(f.proposed)}\`.`),
@@ -376,12 +788,12 @@ async function prepare() {
 
 /* ═══ apply ═══ */
 async function apply() {
-  const DIR = resolve(pos[0] || die('usage: node tools/song-build.mjs apply <dir> [--root <dir>] [--skip-links] [--keep-going]'));
+  const DIR = resolve(pos[0] || die('usage: node tools/song-build.mjs apply <dir> [--trial] [--dry-run] [--root <dir>] [--skip-links] [--keep-going]'));
   const W = (...p) => join(DIR, ...p);
   if (!existsSync(W('prep.json'))) die(`${DIR} has no prep.json: run prepare first`);
   const prep = JSON.parse(readFileSync(W('prep.json'), 'utf8'));
   if (prep.status === 'chart-picture') die(`prepare stopped: ${PICTURE}. Type chart.txt and run prepare again.`);
-  if (prep.errors && prep.errors.length) die(`prepare found errors (REPORT.md): ${prep.errors[0].split('\n')[0]} Fix the input and run prepare again.`);
+  if (prep.errors && prep.errors.length) die(`prepare found errors (REPORT.md): ${prep.errors[0].split('\n')[0]}${/ask Jonathan which the room counts/.test(prep.errors[0]) ? '' : ' Fix the input and run prepare again.'}`);
   const ROOT = resolve(opt('--root') || prep.root || HERE);
   const KEEP = argv.includes('--keep-going');
   LOG = [];
@@ -393,19 +805,37 @@ async function apply() {
   /* 1. the decisions */
   if (!existsSync(W('decisions.json'))) die('apply refused: no decisions.json in the folder. The first pass writes it: one answer per flag id in FLAGS.json.');
   const D = JSON.parse(readFileSync(W('decisions.json'), 'utf8'));
-  const chk = checkDecisions(flags, sha256(fText), D);
+  const TRIAL = argv.includes('--trial');
+  const chk = checkDecisions(flags, sha256(fText), D, TRIAL);
+  /* R3-7 (fix round 4): apply builds from the analysis prepare made, byte for byte (song-analyze.py run again into the
+     folder, with --meter or not, would change the count with no flag) */
+  if (!prep.analysisSha256 || !existsSync(W(prep.analysis)) || fileSha(W(prep.analysis)) !== prep.analysisSha256) die(`${prep.analysis} is not the analysis prepare made (sha256 ${prep.analysisSha256 ? 'changed' : 'not recorded: a folder from before fix round 4'}): run prepare again into this folder; never run song-analyze.py with --out inside it.`);
   const an = JSON.parse(readFileSync(W(prep.analysis), 'utf8'));
-  const res = chk.refusals.length ? { refusals: [] } : resolveAnswers({ analysis: an }, flags, chk.answers, readFileSync(W('work', 'placed.txt'), 'utf8'));
+  const DRY = argv.includes('--dry-run');
+  const fb = fretboard(readFileSync(join(ROOT, 'guitar-diagrams.js'), 'utf8'), (m) => die(m, 1));
+  const res = chk.refusals.length ? { refusals: [] } : resolveAnswers({ analysis: an, customShapes: prep.customShapes, fb, meter: meterName(prep.meter), sixEight: prep.sixEight || null, chartRaw: readFileSync(W('work', 'chart.txt'), 'utf8'), his: chk.his }, flags, chk.answers, readFileSync(W('work', 'placed.txt'), 'utf8'), chk.added);
+  /* R5-2: only from his answer: the chart he answered, the record of that answer (and the ones before it) */
+  if (res.A && res.A.chartNext) {
+    writeFileSync(W('chart-next.txt'), res.A.chartNext);
+    writeFileSync(W('chart-next.json'), J({ chartNextSha256: sha256(res.A.chartNext), answeredOnChartSha256: fileSha(W('work', 'chart.txt')), answers: res.A.chartNextRecord, earlier: prep.chartAnswers || [] }));
+  }
+  if (res.A) for (const n of res.A.trialNotes || []) say(`· TRIAL: ${n}`);
   const refusals = [...chk.refusals, ...res.refusals];
   if (refusals.length) { console.error(`song-build: apply refused, nothing built (${refusals.length} reason${refusals.length === 1 ? '' : 's'}):`); refusals.forEach(r => console.error('  - ' + r)); process.exit(2); }
   const st = gitStatus(ROOT);
   if (st === null) die(`${ROOT} is not a git checkout`);
-  if (st.trim()) die(`${ROOT} has uncommitted changes: apply needs a clean tree so it can show exactly what it wrote.\n${st}`);
+  if (st.trim() && !DRY) die(`${ROOT} has uncommitted changes: apply needs a clean tree so it can show exactly what it wrote.\n${st}`);
   if (loadCards(ROOT).some(x => x.id === prep.id)) die(`${prep.id} is already a card in ${ROOT}: run prepare again for a new id`);
-  const { S } = draftSpec({ analysis: an, id: prep.id, slug: prep.slug, placement: prep.placement, key: prep.key, customShapes: prep.customShapes }, res.A);
+  const custom = { ...(prep.customShapes || {}), ...res.A.custom };
+  const { S, problems: draftProblems } = draftSpec({ analysis: an, id: prep.id, slug: prep.slug, placement: prep.placement, key: prep.key, meter: meterName(prep.meter), customShapes: Object.keys(custom).length ? custom : null }, res.A);
+  if (draftProblems.length) { console.error('song-build: apply refused, nothing built:'); draftProblems.forEach(r => console.error('  - ' + r)); process.exit(2); }
   writeFileSync(W('work', 'apply-spec.json'), J(S));
   writeFileSync(W('work', 'apply-chart.txt'), res.chart);
-  say(`· decisions: ${flags.length} of ${flags.length} answered, ${changed(flags, chk.answers).length} differ from the proposal`);
+  say(`· decisions: ${flags.length} of ${flags.length} answered, ${changed(flags, chk.answers).length} differ from the proposal${chk.added.length ? `; ${chk.added.length} added question${chk.added.length === 1 ? '' : 's'} answered` : ''}`);
+  for (const f of changed(flags, chk.answers)) say(`  ${f.id}: ${JSON.stringify(chk.answers[f.id])} (proposed ${JSON.stringify(f.proposed)})`);
+  for (const a of prep.chartAnswers || []) say(`· the chart carries Jonathan's answer to ${a.flag} (asked ${a.askedOn}): ${a.section ? `@${a.section} ` : ''}"${a.line}" ${a.where}`);
+  if (Object.keys(res.A.custom).length) say(`· custom shapes from his answers: ${Object.entries(res.A.custom).map(([n, d]) => `${n} ${d.frets}`).join(', ')}`);
+  if (res.A.mask.size) say(`· masked on his answer: ${res.A.mask.size} word${res.A.mask.size === 1 ? '' : 's'} (${[...res.A.mask].join(', ')}), ${res.A.masked} place${res.A.masked === 1 ? '' : 's'} on the sheet`);
 
   /* 2. the sheet and its check (before anything is written) */
   const PRIV = W('private');
@@ -419,27 +849,64 @@ async function apply() {
   const ck = await checkSheet(readFileSync(sheetPdf), { card: S.id, activity: parts.card, track: parts.track });
   if (ck.error || ck.modes.some(m => !m.ok)) stepFail('the sheet check', ck.error || ck.modes.map(m => `${m.mode}: ${m.ok ? 'follows' : m.why}`).join('; '));
   say(`· the sheet follows the card (${ck.modes.map(m => m.mode).join(', ')})`);
+  if (DRY) { say(`song-build apply --dry-run: the answers carry; the dry-run card (work/apply-spec.json) and the sheet check pass. Nothing written in ${ROOT}; TRIAL.json and apply.json untouched.`); return; }
+  /* A build starts: the last build's apply.json goes (a run that stops leaves none, so list and upload refuse it);
+     TRIAL.json is written now for a trial and taken away only when a real build finishes (R1-6). */
+  rmSync(W('apply.json'), { force: true });
+  rmSync(W('apply-flags.json'), { force: true });   // R2-6: this build's questions only
+  if (TRIAL) { writeFileSync(W('TRIAL.json'), J({ trial: true, why: 'built with the first pass\'s recommendations for answers still waiting for Jonathan; list and upload refuse this folder until apply runs again without --trial and finishes' })); say('· TRIAL build: recommendations stand in for Jonathan\'s answers; nothing from this run may land or upload'); }
 
   /* 3. level (pitch shift if decided) into the private folder, write the card, track, pins, lists */
   mkdirSync(PRIV, { recursive: true });
   const ENV = { ...process.env, GC_SONG_FILES_DIR: PRIV };
   const snap = Object.fromEntries(ALLOWED.map(f => [f, existsSync(join(ROOT, f)) ? readFileSync(join(ROOT, f)) : null]));
   const fileName = `${S.fileSlug}-backing-${S.key}-${S.bpm}bpm-${S.hz}hz-full.mp3`;
+  const audioId = fileName.replace(/\.mp3$/, '').toLowerCase();   // card-v2's SONG_FILES id
   const recIn = W('in', prep.record);
+  /* THE LIST ALREADY LANDED (R1-1/R1-2): when this checkout's SONG_FILES already has both files (song-build list landed
+     them, then upload), apply builds the card from <dir>/private/'s copies, which must be the listed bytes: no new
+     level, no new list entry, no pin move. The sheet drawn now must be the listed one too (song-sheet.py is
+     byte-identical for the same chart), or the answers changed since the list landed. */
+  const listed0 = readSongFiles(ROOT);
+  const onList = [audioId, S.lyricsSheet].filter(id => listed0[id]);
+  if (onList.length === 1) stepFail('the SONG_FILES list', `only "${onList[0]}" of this song's two files is on ${ROOT}'s list: list both (song-build list) or neither`);
+  const REUSE = onList.length === 2;
+  const privSheet = join(PRIV, `${S.lyricsSheet}.pdf`);
+  if (REUSE) {
+    for (const [id, f] of [[audioId, join(PRIV, fileName)], [S.lyricsSheet, privSheet]]) {
+      if (listed0[id].file !== basename(f)) stepFail('the SONG_FILES list', `"${id}" is listed as ${listed0[id].file}, not ${basename(f)}: the answers changed since the list landed (a new tempo, key or Hz)`);
+      if (!existsSync(f) || fileSha(f) !== listed0[id].sha256) stepFail('the SONG_FILES list', `"${id}" is listed, but ${f} is ${existsSync(f) ? 'not the listed bytes' : 'missing'}: the list landed from another build`);
+    }
+    if (fileSha(sheetPdf) !== listed0[S.lyricsSheet].sha256) stepFail('the SONG_FILES list', 'the lyric sheet drawn from these answers is not the listed one: the answers changed since the list landed');
+    say('· both files are already on the SONG_FILES list: the card is built from <dir>/private/\'s listed copies (no new level)');
+  }
+  /* apply-flags.json: every question for Jonathan this build met, appended (a trial can meet both), one per kind */
+  const addApplyFlag = (q) => { const cur = existsSync(W('apply-flags.json')) ? JSON.parse(readFileSync(W('apply-flags.json'), 'utf8')) : []; writeFileSync(W('apply-flags.json'), J([...cur.filter(x => x.kind !== q.kind), q])); };
+  let acceptSpread = !!chk.after.spread;
+  if (acceptSpread) say('· loudness test: Jonathan said level it anyway (decisions.json "after")');
   const write = (spec, tag) => {
     writeFileSync(W('work', `apply-spec${tag}.json`), J(spec));
-    for (const f of [fileName, `${S.lyricsSheet}.pdf`]) rmSync(join(PRIV, f), { force: true });
-    const r = run('card', process.execPath, [join(HERE, 'tools/new-playalong.mjs'), W('work', `apply-spec${tag}.json`), '--root', ROOT, '--from', recIn, '--sheet', sheetPdf], { env: ENV, cwd: ROOT });
+    if (!REUSE) for (const f of [fileName, `${S.lyricsSheet}.pdf`]) rmSync(join(PRIV, f), { force: true });
+    const r = run('card', process.execPath, [join(HERE, 'tools/new-playalong.mjs'), W('work', `apply-spec${tag}.json`), '--root', ROOT,
+      ...(REUSE ? [] : ['--from', recIn]), '--sheet', REUSE ? privSheet : sheetPdf, ...(acceptSpread ? ['--accept-spread'] : [])], { env: ENV, cwd: ROOT });
     writeFileSync(W('work', `card${tag}.log`), (r.stdout || '') + (r.stderr || ''));
     if (r.status !== 0) {
       const out = (r.stderr || '') + (r.stdout || '');
-      if (/LU from the cure/.test(out)) writeFileSync(W('apply-flags.json'), J([{ kind: 'loudness-spread', owner: 'jonathan', question: 'The levelled file is outside the loudness test: level it anyway (--accept-spread is his call)?', evidence: { log: `work/card${tag}.log` } }]));
+      if (/LU from the cure/.test(out)) {
+        addApplyFlag({ kind: 'loudness-spread', owner: 'jonathan', question: 'The levelled file is outside the loudness test: level it anyway?', evidence: { log: `work/card${tag}.log` }, answer: 'decisions.json "after": { "loudness-spread": { "answer": "yes", "by": "jonathan", "askedOn": "YYYY-MM-DD", "why": "his words" } }' });
+        if (TRIAL && !acceptSpread) {
+          for (const [f, b] of Object.entries(snap)) { if (b == null) rmSync(join(ROOT, f), { force: true }); else writeFileSync(join(ROOT, f), b); }
+          acceptSpread = true;
+          say('· TRIAL: the levelled file is outside the loudness test (a question for Jonathan, apply-flags.json); levelled anyway for the trial');
+          return write(spec, tag);
+        }
+      }
       stepFail('level and write the card (tools/new-playalong.mjs)', out.trim().split('\n').slice(-6).join('\n'));
     }
-    say(`· ${(r.stdout || '').split('\n').find(l => l.includes('the copy:')) || 'levelled'}`.trim());
+    say(`· ${(r.stdout || '').split('\n').find(l => l.includes('the copy:')) || (REUSE ? 'the listed copy' : 'levelled')}`.trim());
   };
   write(S, '');
-  say(`· wrote ${S.id}, track '${S.slug}', the pins and both SONG_FILES entries (work/card.log)`);
+  say(`· wrote ${S.id}, track '${S.slug}', the pins${REUSE ? ' (both SONG_FILES entries were already listed)' : ' and both SONG_FILES entries'} (work/card.log)`);
 
   /* 4. beat-audit.py; one shift of a constant offset, then once more */
   const audit = (tag) => {
@@ -456,8 +923,10 @@ async function apply() {
   let a1 = audit('');
   say(`· beat-audit: constant ${a1.constMs} ms, cannot tell on ${a1.unclear} of ${a1.bars} bars (exit ${a1.exit})`);
   if (a1.unclear > 0.75 * a1.bars) {
-    writeFileSync(W('apply-flags.json'), J([{ kind: 'audit-cannot-tell', owner: 'jonathan', question: `beat-audit.py cannot tell on ${a1.unclear} of ${a1.bars} bars (over 75%): the map needs ears. Ship it as measured?`, evidence: { unclear: a1.unclear, bars: a1.bars } }]));
-    stepFail('beat-audit.py', `cannot tell on ${a1.unclear} of ${a1.bars} bars (over 75%): Jonathan's (apply-flags.json)`);
+    addApplyFlag({ kind: 'audit-cannot-tell', owner: 'jonathan', question: `beat-audit.py cannot tell on ${a1.unclear} of ${a1.bars} bars (over 75%): the map needs ears. Ship it as measured?`, evidence: { unclear: a1.unclear, bars: a1.bars }, answer: 'decisions.json "after": { "audit-cannot-tell": { "answer": "yes", "by": "jonathan", "askedOn": "YYYY-MM-DD", "why": "his words" } }' });
+    if (chk.after.audit) say('· beat-audit cannot tell on over 75% of the bars: Jonathan said ship it as measured (decisions.json "after")');
+    else if (TRIAL) say('· TRIAL: beat-audit cannot tell on over 75% of the bars (a question for Jonathan, apply-flags.json); built on for the trial');
+    else stepFail('beat-audit.py', `cannot tell on ${a1.unclear} of ${a1.bars} bars (over 75%): Jonathan's (apply-flags.json)`);
   }
   const shiftAns = chk.answers[flags.find(f => f.kind === 'audit-shift').id];
   let shifted = 0;
@@ -496,10 +965,17 @@ async function apply() {
   const now = gitStatus(ROOT).split('\n').filter(Boolean).map(l => l.slice(3));
   const extra = now.filter(f => !ALLOWED.includes(f));
   if (extra.length) stepFail('the files written', `apply wrote files outside its list: ${extra.join(', ')}`);
-  const files = [fileName, `${S.lyricsSheet}.pdf`].map(f => ({ file: f, path: join(PRIV, f), sha256: fileSha(join(PRIV, f)), bytes: statSync(join(PRIV, f)).size }));
-  writeFileSync(W('apply.json'), J({ id: S.id, slug: S.slug, root: ROOT, privateDir: PRIV, shiftedMs: Math.round(shifted * 1000), files, written: now, checksExit: rc.status, loopExit: rl.status, shots }));
+  const files = [[audioId, fileName], [S.lyricsSheet, `${S.lyricsSheet}.pdf`]].map(([id, f]) => ({ id, file: f, path: join(PRIV, f), sha256: fileSha(join(PRIV, f)), bytes: statSync(join(PRIV, f)).size }));
+  /* the TEACHER_SF_SONGS line apply added (song-build list lands it ahead of the card) */
+  const sfRows = (t) => { const i = t.indexOf('const TEACHER_SF_SONGS = {'); return t.slice(i, t.indexOf('\n};', i)).split('\n').filter(l => /^  '/.test(l)); };
+  const rowsBefore = new Set(sfRows(String(snap['teacher-songfiles.js'])));
+  const teacherSfRows = sfRows(readFileSync(join(ROOT, 'teacher-songfiles.js'), 'utf8')).filter(l => !rowsBefore.has(l));
+  writeFileSync(W('apply.json'), J({ id: S.id, slug: S.slug, song: S.song, trial: TRIAL, root: ROOT, privateDir: PRIV, reusedListed: REUSE, shiftedMs: Math.round(shifted * 1000), files, teacherSfRows, written: now, checksExit: rc.status, loopExit: rl.status, shots, ...(prep.chartAnswers ? { chartAnswers: prep.chartAnswers } : {}) }));
+  if (!TRIAL && existsSync(W('TRIAL.json'))) unlinkSync(W('TRIAL.json'));   // only now: a real build finished (R1-6)
   say(`song-build apply: ${S.id} built in ${ROOT} (${now.length} files: ${now.join(', ')}); private files in ${PRIV}; nothing uploaded, nothing pushed; ${Math.round((Date.now() - t0) / 1000)} s.`);
-  say('Next: land the SONG_FILES entries (app/songfiles.js) and the TEACHER_SF_SONGS line on main, then `node tools/song-build.mjs upload ' + DIR + '`, then land the card.');
+  say(TRIAL ? 'TRIAL: throw these repo changes away; nothing lands or uploads until Jonathan has answered and apply runs again without --trial.'
+    : REUSE ? 'Next: commit the card and land it (the list is already on main).'
+    : 'Next: throw these repo changes away, `node tools/song-build.mjs list ' + DIR + '` on a fresh branch from origin/main, full checks, land it, `node tools/song-build.mjs upload ' + DIR + '`, then apply again on a fresh branch from origin/main and land the card (skill build-song 4a).');
   writeFileSync(W('apply.log'), LOG.join('\n') + '\n');
   if (rc.status !== 0 || rl.status !== 0) process.exit(1);
 }
@@ -508,7 +984,10 @@ async function apply() {
 function upload() {
   const DIR = resolve(pos[0] || die('usage: node tools/song-build.mjs upload <dir>'));
   if (!existsSync(join(DIR, 'apply.json'))) die('no apply.json: run apply first');
+  if (existsSync(join(DIR, 'TRIAL.json'))) die('this folder holds a TRIAL build (apply --trial): run apply again without --trial once Jonathan has answered, then upload');
   const A = JSON.parse(readFileSync(join(DIR, 'apply.json'), 'utf8'));
+  if (A.trial !== false) die('apply.json is not from a finished real build (a trial, or an older apply): run apply without --trial first');
+  if (A.checksExit !== 0 || A.loopExit !== 0) die(`apply.json records a build that did not pass (checks.mjs exit ${A.checksExit}, playalong-loop.mjs exit ${A.loopExit}; --keep-going carried it on): fix it and run apply again without --keep-going`);
   spawnSync('git', ['-C', HERE, 'fetch', '-q', 'origin'], { stdio: 'inherit' });
   const main = spawnSync('git', ['-C', HERE, 'show', 'origin/main:app/songfiles.js'], { encoding: 'utf8' }).stdout || '';
   const missing = A.files.filter(f => !main.includes(f.sha256));
@@ -522,8 +1001,68 @@ function upload() {
   console.log(`song-build upload: ${paths.length} files uploaded and read back.`);
 }
 
+/* ═══ list: the two SONG_FILES entries, the TEACHER_SF_SONGS line and the pin, onto a fresh origin/main (R1-1/R1-2) ═══ */
+function list() {
+  const DIR = resolve(pos[0] || die('usage: node tools/song-build.mjs list <dir> [--root <fresh origin/main checkout>]'));
+  const ROOT = resolve(opt('--root') || HERE);
+  if (existsSync(join(DIR, 'TRIAL.json'))) die('this folder holds a TRIAL build (apply --trial): nothing from it lands. Run apply without --trial once Jonathan has answered.');
+  if (!existsSync(join(DIR, 'apply.json'))) die('no apply.json: run apply (without --trial) first, and let it finish');
+  const A = JSON.parse(readFileSync(join(DIR, 'apply.json'), 'utf8'));
+  if (A.trial !== false) die('apply.json is not from a finished real build (a trial, or an older apply): run apply without --trial first');
+  if (A.checksExit !== 0 || A.loopExit !== 0) die(`apply.json records a build that did not pass (checks.mjs exit ${A.checksExit}, playalong-loop.mjs exit ${A.loopExit}; --keep-going carried it on): fix it and run apply again without --keep-going`);
+  const git = (...a) => spawnSync('git', ['-C', ROOT, ...a], { encoding: 'utf8' });
+  const st = gitStatus(ROOT);
+  if (st === null) die(`${ROOT} is not a git checkout`);
+  if (st.trim()) die(`${ROOT} has uncommitted changes: list writes onto a clean checkout of origin/main.\n${st}`);
+  const head = git('rev-parse', 'HEAD').stdout.trim(), main = git('rev-parse', 'origin/main').stdout.trim();
+  if (!main || head !== main) die(`${ROOT} is at ${head.slice(0, 8)}, not origin/main (${main.slice(0, 8) || 'none'}): git fetch, then git checkout -B <branch> origin/main, then list`);
+  const before = readSongFiles(ROOT);
+  const pinOf = () => Number(/const SONG_FILES_PIN = (\d+);/.exec(readFileSync(join(ROOT, 'tools/checks.mjs'), 'utf8'))[1]);
+  const pin0 = pinOf();
+  /* every file is checked before the first one is listed (R2-4): a refusal leaves the checkout as it was */
+  for (const f of A.files) {
+    if (!f.id) die('apply.json names no SONG_FILES id: run apply again (this version records them)');
+    if (!existsSync(f.path) || fileSha(f.path) !== f.sha256) die(`${f.path} is ${existsSync(f.path) ? 'not the bytes apply measured' : 'missing'}: run apply again`);
+    if (before[f.id] && (before[f.id].sha256 !== f.sha256 || before[f.id].file !== f.file)) die(`"${f.id}" is already on origin/main's list for other bytes (${before[f.id].file}): ask the lead`);
+  }
+  let added = 0;
+  for (const f of A.files) {
+    if (before[f.id]) { say(`· "${f.id}" is already listed (the same bytes)`); continue; }
+    let r; try { r = addSongFile(ROOT, f.path, { id: f.id, dir: dirname(f.path) }); } catch (e) { die(`the SONG_FILES list: ${e.message}`); }
+    added++;
+    say(`· listed "${r.id}": ${r.entry.file}, ${r.entry.bytes} bytes`);
+  }
+  const after = readSongFiles(ROOT);
+  const dropped = Object.keys(before).filter(id => !after[id] || after[id].sha256 !== before[id].sha256);
+  if (dropped.length) die(`a bug: ${dropped.length} entr${dropped.length === 1 ? 'y' : 'ies'} of origin/main's list changed or went (${dropped.join(', ')})`);
+  const pin1 = pinOf();
+  if (pin1 !== pin0 + added) die(`a bug: SONG_FILES_PIN moved ${pin0} -> ${pin1} for ${added} new entries`);
+  if (added) {
+    const cf = join(ROOT, 'tools/checks.mjs'), t = readFileSync(cf, 'utf8');
+    writeFileSync(cf, t.replace(/const SONG_FILES_PIN = (\d+);   \/\/ /, (x, n) => `${x}${pin0} -> ${n} (${today()}): ${A.song || A.id}'s one file and its lyrics sheet (${A.id}; listed ahead of the card so they can be uploaded first); `));
+  }
+  /* the TEACHER_SF_SONGS line, at its sorted place, unless main has the song already */
+  let rows = 0;
+  for (const row of A.teacherSfRows || []) {
+    const key = /^  '([^']+)'/.exec(row)[1], f = join(ROOT, 'teacher-songfiles.js'), t = readFileSync(f, 'utf8');
+    if (new RegExp(`^  '${key}': \\[`, 'm').test(t)) { say(`· TEACHER_SF_SONGS already has '${key}'`); continue; }
+    const i = t.indexOf('const TEACHER_SF_SONGS = {'), j = t.indexOf('\n};', i), lines = t.slice(i, j).split('\n');
+    let at = lines.findIndex((l, n) => n > 0 && /^  '/.test(l) && l.slice(3) > key);
+    if (at < 0) at = lines.length;
+    lines.splice(at, 0, row);
+    writeFileSync(f, t.slice(0, i) + lines.join('\n') + t.slice(j));
+    rows++;
+  }
+  const changedFiles = gitStatus(ROOT).split('\n').filter(Boolean).map(l => l.slice(3));
+  const extra = changedFiles.filter(f => !['app/songfiles.js', 'teacher-songfiles.js', 'tools/checks.mjs'].includes(f));
+  if (extra.length) die(`a bug: list wrote ${extra.join(', ')}`);
+  say(`song-build list: SONG_FILES ${Object.keys(before).length} -> ${Object.keys(after).length} entries (${added} added, 0 of origin/main's dropped); SONG_FILES_PIN ${pin0} -> ${pin1}; TEACHER_SF_SONGS +${rows}. Files: ${changedFiles.join(', ') || 'none'}.`);
+  say('Next: node tools/checks.mjs (full: it rewrites sw.js\'s CACHE_VERSION), commit "Song files: list <song>\'s one file and lyrics sheet ahead of its card" with sw.js, land it, then upload.');
+}
+
 if (cmd === 'prepare') await prepare();
 else if (cmd === 'apply') await apply();
+else if (cmd === 'list') list();
 else if (cmd === 'upload') upload();
-else { console.log('usage: node tools/song-build.mjs prepare|apply|upload … (see the header and tools/song-build/README.md)'); process.exit(2); }
+else { console.log('usage: node tools/song-build.mjs prepare|apply|list|upload … (see the header and tools/song-build/README.md)'); process.exit(2); }
 void same; void JONATHAN; void FIRST_PASS;

@@ -5,13 +5,16 @@
 call: every call is a flag, which the Opus first pass answers (Part 5) or passes to Jonathan.
 
 ```
-node tools/song-build.mjs prepare <record.mp3> <chart.pdf|chart.txt> --song "<title>" --artist "<artist>" --lang en|es
-     [--tab <image>] [--shapes shapes.json] [--out <dir>] [--root <site copy>] [--words <words.json>] [--rebuild ca-N]
+node tools/song-build.mjs prepare <record.mp3> <chart.pdf|chart.txt|chart image> --song "<title>" --artist "<artist>"
+     --lang en|es [--tab <image>] [--shapes shapes.json] [--out <dir>] [--root <site copy>] [--words <words.json>]
+     [--rebuild ca-N] [--meter 3/4|4/4|6/4]
 # the first pass reads REPORT.md and FLAGS.json and writes decisions.json
-node tools/song-build.mjs apply <dir> [--root <site copy>] [--skip-links] [--keep-going]
-# the thread lands the SONG_FILES entries and the TEACHER_SF_SONGS line on main, then:
+node tools/song-build.mjs apply <dir> [--trial] [--dry-run] [--root <site copy>] [--skip-links] [--keep-going]
+# on a fresh checkout of origin/main: the two SONG_FILES entries, the TEACHER_SF_SONGS line, the pin; land it, then:
+node tools/song-build.mjs list <dir> [--root <checkout>]
 node tools/song-build.mjs upload <dir>
-# then the thread lands the card. No command here pushes.
+# then apply again on a fresh branch from origin/main (it reuses the listed files) and land the card.
+# No command here pushes. Skill build-song has the whole run.
 ```
 
 ## prepare
@@ -20,16 +23,47 @@ Changes no repo file. It compares `git status` before and after, in this checkou
 
 1. Copies the inputs to `<dir>/in/`. The default `<dir>` is `/tmp/song-build/<song as kebab>/`. A folder inside the
    checkout is refused.
-2. Reads the chart. A text pdf goes through `tools/song-chart.mjs from-pdf`. **A pdf with no text layer stops here
-   with exit 3** and prints *this chart is a picture: the first pass reads it*. FLAGS.json then holds one
-   `chart-picture` flag and `prep.json` says `"status": "chart-picture"`, which `apply` refuses. The first pass types
-   `chart.txt` (format: the header of `tools/song-chart.mjs`) and prepare runs again with it. The chart must pass
-   `validate`.
+2. Reads the chart. A text pdf goes through `tools/song-chart.mjs from-pdf`. **A pdf with no text layer, or a chart
+   that is an image (png, jpg, …), stops here with exit 3** and prints *this chart is a picture: the first pass reads
+   it*. FLAGS.json then holds one `chart-picture` flag, `prep.json` says `"status": "chart-picture"` (apply refuses
+   it), and `PICTURE.json` stays in the folder. The first pass types `chart.txt` (format: the header of
+   `tools/song-chart.mjs`) and prepare runs again with it **into the same folder**. The chart must pass `validate`.
+   **Read from a picture: no question** (Jonathan, 2026-12-17: "No, just go"). While `PICTURE.json` is there, or
+   with `--shapes` (a tab the first pass read), prepare asks nothing about the read: it writes the chords (order of
+   first use) and each shape in ONE line of REPORT.md ("Read from your chart picture … (spot-check)") and in
+   `prep.json`'s `"pictureRead"`, and the build-song report gives Jonathan that line to spot-check. The song goes live
+   like any other. A chart chord his tab has no shape for is still his question (`no-shape`).
 3. Measures the record with `playalong-measure.py` into `work/measure.txt`, the first pass's evidence. The result is
    cached by the record's hash.
 4. Runs the song check (`song-check.py`, Whisper) and keeps the words in `<dir>/words.json`. **The words are cached:**
    a later run reuses them, so the same inputs give the same bytes. `--words` seeds the cache from an earlier run.
-5. Analyzes the record (`song-analyze.py`) into `work/analysis/`.
+5. Analyzes the record (`song-analyze.py`) into `work/analysis/`; `prep.json` records `analysis.json`'s sha256 and
+   apply refuses a folder whose analysis changed since (run prepare again; never `song-analyze.py --out` inside the
+   folder). `--meter 3/4|4/4|6/4|6/8` (the meter by its name; a bare count is refused) carries Jonathan's answer to a
+   `meter` flag, and only the thread runs it. The analysis counts 3, 4 or 6 beats a bar; `6/4` stays
+   `beatsPerBar: 6`. The meter flag is raised AGAIN with `proposed` = the forced meter and `evidence.forced: true`
+   (owner jonathan), so apply still needs his answer (`"by": "jonathan"`, `askedOn`, `askedProposal`, `askedQuestion`),
+   carried by the thread into the
+   new decisions.json. A record the analysis counts 6 a bar, or where 6 fits as well as the count it took, raises a
+   Jonathan `meter` flag "6/4 or 6/8?" (or "3/4 or 6/8?"), proposing the count.
+   **6/8 is built** (fix round 5, 2026-12-17; Jonathan: "Keep fixing 6/8 first") as the site's 6/8: `beatsPerBar: 2`
+   + `countSix: true`, `trackBpm` = the eighths a minute, `feltBpm: "<eighths> / 3"` (as ella, luna). The analysis
+   tracks the EIGHTH note and counts 6 a bar; a chord's length in eighths is written as exact thirds of a big beat
+   (`beats: 2 / 3`, card-v2.mjs), so every chord, rest or note starts on an eighth column and 1bv passes; spec-v2
+   refuses a start between two eighths. WHICH pulse is the eighth is never guessed from a tempo window: every meter
+   question that names 6/8 (the forced flag, "6/4 or 6/8?", the analyzer's own) gives the readings in its text and
+   `evidence.sixEight` (the tracked beat as the eighth, as a pair of eighths, as a sixteenth: big beats a minute,
+   eighths a minute, a bar in seconds, and `fitsSite`, inside the site's 6/8s 42.7 to 79.3 big beats give or take
+   10%); two readings that fit lower the flag's confidence and the question asks which the room counts. A bare
+   `"6/8"` (fix round 6, R4-1) stands for the reading the question NAMED (the forced flag: the level prepare built;
+   "6/4 or 6/8?" and the analyzer's flag: the eighth, or on a 3-count the pair of eighths) only when that reading is
+   the ONE that fits: apply then says to run prepare with `--meter 6/8 --felt-bpm <that reading>` (it says so in its
+   sentence), so prepare tracks the level he was shown, never whatever the tracker counted. Two readings that fit, or
+   a named one outside the site's 6/8s, refuse a bare `"6/8"`, on the forced flag too (a carried answer): his answer
+   names the big beat, `{ "meter": "6/8", "feltBpm": N }`, and every question that names 6/8 says which form it
+   takes. `{ "meter": "6/8", "feltBpm": N }` is another level: the thread runs prepare
+   with `--meter 6/8 --felt-bpm N`, song-analyze.py tracks the eighth at 3 x N (`--beat-bpm`), and prepare stops if
+   the tracker did not follow (more than 4% off).
 6. Works on the chart: masking (the console's own list), chords over the sung word (`song-words.mjs`), and the sheet
    (`song-sheet.py`) drawn from the chart with every proposal applied.
 7. Drafts `spec.json` (spec v2, `tools/new-playalong.mjs`), every flag at its proposal. The level comes from a rule.
@@ -70,7 +104,54 @@ The code sets `owner`. The first pass may move a flag UP to Jonathan, never down
 |---|---|
 | `section-start`, `chord-word-unclear`, `chord-word-missing`, `chord-word-blocked`, `word-vs-change`, `seventh-folded`, `chord-folded`, `line-not-sung`, `chart-not-sung`, `sung-not-in-chart`, `record-longer` (which repeat count the record plays), `beat-map` (steady grid or beat map), `beat-level`, `audit-shift` (anchor shift from the audit), `cuss-masked` (information), `title-artist`, `language`, `chord-level`, `genre`, `songs-level`, `tuning-shift`, `chord-count`, `chord-times-order`, `chart-picture` | first pass |
 | `chord-vs-bass` (a chart chord the bass contradicts), `chart-tab-disagree` | the first pass proposes; Jonathan if it cannot settle it from the evidence |
-| `no-shape` (a chord with no shape in his chart, his tab or the site's library), `tuning-distorted` (over 10 cents on a distorted record), `meter` (3/4 and 6/8 both fit), `loudness-spread`, `audit-cannot-tell` (beat-audit cannot tell on over 75% of the bars), `tempo-change`, `maybe-cuss` | Jonathan |
+| `no-shape` (a chord with no shape in his chart, his tab or the site's library), `tuning-distorted` (over 10 cents on a distorted record), `meter` (3/4, 4/4, 6/4 or 6/8: answered by name; a 6/8 at another beat level: `{ "meter": "6/8", "feltBpm": N }`), `loudness-spread`, `audit-cannot-tell` (beat-audit cannot tell on over 75% of the bars), `tempo-change`, `chart-lacks-bars` (the record plays bars the chart has no line for), `maybe-cuss` (no `picture-read`: a picture read goes live, listed for his spot-check; Jonathan, 2026-12-17, "No, just go") | Jonathan |
+
+**Where the code raises Jonathan's kinds itself:**
+- `maybe-cuss`: a word on `MAYBE_CUSS` (`tools/song-chart.mjs`: hell, bloody, crap and others in English and Spanish)
+  on a lyric line or a section name that the console's list does not mask; one flag per word, proposing `mask`.
+- `tempo-change`: with a beat map, any 8 bars in a row whose median bar is more than 8% off the song's median bar
+  (Ain't No Sunshine, the loosest record so far, peaks at 5.5%), one flag at the worst window, proposing `as-mapped`.
+  A sharp change the beat tracker smooths over is NOT caught (a 15% splice measured 3.6%): the first pass adds it.
+- `meter`: a record counted 6 beats a bar, or where 6 fits within the analyzer's tie (10% of the best chord-change
+  lift), with no `--meter` and no analyzer meter flag: "6/4 or 6/8?" (or "3/4 or 6/8?"), proposing the count.
+- `chart-lacks-bars` (song-analyze.py, fix round 6, R4-2): the search has no prior on how long a chord lasts, so a
+  chart that lacks a part the record plays (an intro, a break, an extra verse) is stretched over it with no other
+  sign (Ella's chart has no line for its 10-bar requinto: every section landed 8 bars early and one Verse 2 Em line
+  took 12 bars). Raised when more than 2 loud bars come before the chart's first chord, or when a chord group lasts
+  2x the median of the same line's other repeats (the same chord group, sung or not, between the same chord groups:
+  Ella's Em-Em between D and Am, 8 others) and 2+ bars longer, unless the singing runs through it (its lyric lines
+  were found and end within 2 bars of its end: Ain't No Sunshine's Bridge Am under "I know"), or (fix round 7, R5-3)
+  when, with no other such question open, a section whose singing was found stands more than 1.5 bars from it: from the
+  section's first chord to its first sung line, the chart's lines before that line take what their repeats usually
+  take, give or take 1.5 bars (R6-m5: a correct chart measures up to a bar off from a sung pickup or a first word found
+  early, -1.0 on Just Like Heaven's Chorus 2, 0.75 at most on Ain't No Sunshine; a missing part is 2 bars at least;
+  Just Like Heaven with a 4-bar line for its 8-bar Interlude: Verse 2 3.3 bars ahead of its
+  singing). For a stretch, a stand-in group of exactly the extra bars is tried before each section's first chord and
+  right after the stretched line (the search run again), and every place that ends the stretch is ranked: fewest sung
+  sections off their singing, then the chart's repeats most regular, then the best chord fit. The first place's length
+  is then set by the singing (the length up to 2x that puts the sections nearest their sung lines) or, with no
+  singing, by where the record's sound (its timbre, MFCC) changes most up to 2x; the span goes on over bars whose bass
+  is no chart chord's root. Up to 3 places go in the question, each with its bars, times, loudness, bass roots and
+  evidence (sung sections off, repeats off, the sound change at both ends); the first place, the place the sound picks
+  and the place the repeats pick are always among them (R6-m4), in rank order, and the confidence drops to 0.3 when the sound or the repeats pick another place. With no singing found (a
+  backing track) the question says the place could not be checked against the sung lines. `proposed` = `{ "section"
+  (a name the chart does not use: "Instrumental", "Instrumental 2", …; null for a place inside a section), "line",
+  "bars", "where", "beforeChordIndex", "beforeSection", "places": [ … ] }` (the line names the chart chord on each
+  bass root heard, the root itself for one no chart chord has, one name a change; a bar with no root heard keeps the
+  name before it, never "?"; bars before the chart's first chord are said in words, never bar 0 or below). His
+  answer: `"no"` (the chart is complete: build it as laid out), the proposal, his own line (`"! Em Am Em B7"`), or
+  `{ "line", "section"?, "before"?: "@<Section>" }`. Anything but `"no"`, from HIS answer (`"by": "jonathan"` with
+  `askedOn`), is a prepare input: apply writes the chart with the line added (two answers fold into one chart; a place
+  inside a section takes the line alone, splitting a chord line with no words at the chord) to `<dir>/chart-next.txt`,
+  his answer to `chart-next.json`, and refuses; the thread runs prepare again into the same folder with
+  `chart-next.txt` as the chart, and prepare carries the record of his answer (prep.json `chartAnswers`, REPORT.md,
+  apply.json). A trial builds the chart as given and writes neither. Ella: the flag names bars 1-10 (bass E E E A A E
+  E B B B); with the proposal added the sections land at 1 (the new line) / 11 / 27 / 67 / 83 / 115 and Verse 2 at
+  main's Em 83, Em 85, Am 87, D 90. Ella without its Solo: the first place is before @Verse 2, bars 67-82 (main's
+  Solo). Not raised on Ain't No Sunshine, Just Like Heaven or Maggot Brain. song-analyze.py keeps one section per
+  @Section heading: a name used twice is two sections.
+- `loudness-spread`, `audit-cannot-tell`: apply, into `apply-flags.json` (below).
+- `genre` (first pass): the proposal `rock` is a placeholder; 1es allows no "other", so the first pass always checks it.
 
 **The kinds stay open.** A kind in neither table keeps the owner its maker gave it, and nothing refuses an unknown
 kind. The solos work can add its own kinds without changing this file. Apply accepts any answer that equals the
@@ -85,24 +166,71 @@ No lead or solo part is written.
 
 ```json
 { "flags": "<sha256 of FLAGS.json>",
-  "answers": { "<flag id>": { "answer": "accept", "by": "first-pass", "why": "bar 8, 25.32 s, bass A" } } }
+  "answers": { "<flag id>": { "answer": "accept", "by": "first-pass", "why": "bar 8, 25.32 s, bass A" },
+               "no-shape-1": { "answer": "ask-jonathan", "recommend": "E5", "by": "first-pass", "why": "…" } },
+  "added": [ { "kind": "maybe-cuss", "word": "<one word>", "question": "…", "options": ["mask", "keep"],
+               "recommend": "mask", "why": "chart line 14" } ],
+  "after": { "loudness-spread": { "answer": "yes", "by": "jonathan", "askedOn": "2026-12-18", "why": "his words" } } }
 ```
 
 `answer` takes one of three forms:
 
 - `"accept"`: take the proposal.
 - A value of the proposal's shape.
-- `"ask-jonathan"`: move the flag up to him.
+- `"ask-jonathan"`: move the flag up to him, with `"recommend"`: the first pass's answer, which `--trial` builds.
+
+**His answers.** The thread writes `"by": "jonathan"`, `"askedOn": "YYYY-MM-DD"` (the day he answered on a card),
+`"why"` (his words), `"askedProposal"` and `"askedQuestion"` (the flag's `proposed` and `question` as they stood on
+his card) after his answer; the first pass never does. A `"by": "jonathan"` with no `askedOn`, or with no
+`askedProposal` / `askedQuestion`, is refused, in a trial too. His answer counts only while the flag still proposes
+and asks exactly what he saw (deep equal, key order aside; R6-1): after a re-prepare a flag id can hold another
+question (a new `chart-lacks-bars-1`, a `no-shape` id on another chord), and apply refuses an answer carried to it
+with "this question changed since Jonathan answered it: ask him again". So carry by the question, never by the id.
+The forced meter flag (`evidence.forced`) is the one exception: prepare raised it from his own meter answer, and
+apply holds that answer to the meter and level it built; even there an `"accept"` counts only when he was asked this
+very question (R7-1). Never carry a `chart-lacks-bars` answer: his line is already in the chart, and apply refuses
+the same answer a second time.
+
+**`added`**: a question for Jonathan that no flag raised (the first pass may move a call UP, never down). `kind`
+`maybe-cuss` (with `word`: one word of letters as the chart spells it, as the site's masking reads it, so `hell` for
+"hell's"; a word with an apostrophe or one not on the chart is refused, his "keep" too, so the trial catches it;
+`mask` | `keep`), `tempo-change` (`as-mapped`) or `other` (his answer is `"go"` when he picks building it as it is;
+any other pick is a change to `chart.txt` / `shapes.json` and prepare runs again). Apply waits until each has his
+answer.
+
+**`after`**: his `"yes"` to a stop only apply meets (`apply-flags.json`): `loudness-spread` (level outside the loudness
+test: `new-playalong.mjs --accept-spread`) or `audit-cannot-tell` (ship the map as measured).
 
 **Apply refuses** with one sentence per reason, and builds nothing, when:
 
 - a flag has no answer;
-- an answer is `ask-jonathan`;
-- a Jonathan flag's answer lacks `"by": "jonathan"`;
+- an answer is `ask-jonathan`, or an added question has no answer of his;
+- a Jonathan flag's answer lacks `"by": "jonathan"`, or a `"by": "jonathan"` lacks `askedOn`, `askedProposal` or
+  `askedQuestion`, or its flag's `proposed` / `question` changed since (not the forced meter flag);
 - an id is unknown;
 - the hash is not FLAGS.json's (prepare ran again);
 - an answer differs from the proposal where apply has no handler. Such a change is made in the inputs, then prepare
-  runs again.
+  runs again. `meter` says so in its own sentence (the thread runs prepare with `--meter <his answer>`, e.g.
+  `--meter 3/4`; the meter flag stays, proposing it, for his answer to settle). His meter answer is read with its
+  spaces taken out (`"3 / 4"` is `"3/4"`);
+- a 6/8 answer at another big beat than prepare built (`feltBpm` more than 4% off, the tolerance prepare allows the
+  tracker): the thread runs prepare with
+  `--meter 6/8 --felt-bpm N`;
+- a bare `"6/8"` where the reading its question named is not the one reading that fits (two fit, or it is outside
+  the site's 6/8s), even when it equals the forced flag's proposal: ask him for `{ "meter": "6/8", "feltBpm": N }`;
+- `chart-lacks-bars` is answered by him with anything but `"no"`: it writes `chart-next.txt` (the chart with his line
+  added) and `chart-next.json` (his answer), and the thread runs prepare again with it (a trial writes neither and
+  builds the chart as given);
+- two of his `maybe-cuss` answers on one word disagree (`"keep"` on the flag, `"mask"` on an added question);
+- `work/analysis/analysis.json` is not the bytes prepare recorded (`prep.json` `analysisSha256`).
+
+**`--trial`**: every answer still waiting for Jonathan (an `ask-jonathan`, a Jonathan flag the first pass answered,
+an added question) is built from the first pass's `recommend`, for checking only. A loudness or audit stop is noted in
+`apply-flags.json` and built on. The folder gets `TRIAL.json` and `apply.json` says `"trial": true`; `list` and
+`upload` refuse it. `TRIAL.json` goes only when a later apply without `--trial` finishes.
+
+**`--dry-run`**: the decisions, the spec, the sheet and the sheet check against the dry-run card, then stop. No repo
+file is written, a dirty tree is fine, `TRIAL.json` and `apply.json` are left alone.
 
 **Handlers** (an answer other than the proposal that apply can make):
 
@@ -118,28 +246,43 @@ No lead or solo part is written.
 - `chord-word-unclear` and `chord-word-blocked` `{ line, col }` or `keep`;
 - `title-artist`;
 - `language`;
-- `audit-shift`.
+- `audit-shift`;
+- `no-shape` (Jonathan's): a chord name the site plays (`"E"`, `"E5"`; a power chord on a card with a Full view gets
+  the site's own power-chord shape as a custom shape), or a shape `{ "frets": "x x 9 9 9 x", "fingers"? }`, which
+  becomes a custom shape under the chord's card name. A chord name on another root than the chart's chord ("G#m" for
+  Dm) is refused: a different chord is a change to `chart.txt`;
+- `maybe-cuss` (Jonathan's; also an added one): `mask` masks the word as `***` on the sheet (apply logs the places
+  masked, and refuses if his word masked none), `keep` leaves it. Words match as the console's list matches them
+  (`tqsCussKey`: capitals and accents folded, ñ kept, so "ano" never masks "año");
+- `meter`: no handler; a meter other than the proposal is a prepare input (`--meter`, above);
+- `tempo-change` (Jonathan's; also an added one): `as-mapped` only (it needs `beat-map` `map`).
 
 ## apply
 
 Apply needs a clean `--root`. It stops at the first failure and names the step. `--keep-going` carries on past failing
-checks or a failing loop, for proofs.
+checks or a failing loop, for proofs: `apply.json` records `checksExit` / `loopExit`, and `list` and `upload` refuse
+a build where either is not 0. `apply-flags.json` is cleared when a build starts and holds every question for him the
+build met (a trial can meet both the loudness test and "cannot tell").
 
 1. Checks decisions.json (above), then builds the spec and the chart from the answers.
 2. Draws the sheet pdf from the decided chart. The sheet check runs against the dry-run card before anything is
    written.
 3. Runs `tools/new-playalong.mjs` (spec v2) with `--from` and `--sheet`, with `GC_SONG_FILES_DIR=<dir>/private/`.
+   **When both files are already on this checkout's SONG_FILES** (`list` landed them), it runs without `--from`:
+   the card is built from `<dir>/private/`'s copies, which must be the listed bytes, and the sheet drawn now must be
+   the listed one (else it stops: the answers changed since the list landed). No new level, entry or pin move.
    - It levels the ONE file: one gain to the cure's loudness, -1 dBFS, 192k CBR, `tools/loudness.py`'s own meter and
      tests, through `tools/song-build/level.mjs`. The pitch is shifted first when an answer says so.
    - It writes the card, the track with its beat map, every pin, both SONG_FILES entries, the `TEACHER_SF_SONGS` line
      and `tools/private-sheets.json`.
    - A levelled file outside the loudness test stops the run with a `loudness-spread` flag for Jonathan in
-     `apply-flags.json`.
+     `apply-flags.json`, unless decisions.json's `"after"` has his yes (`--accept-spread`).
 4. Runs `beat-audit.py --only <track> --stage 1`.
    - If it reports a constant offset (45 ms or more, its own CONST_MIN) and `audit-shift` is `apply-once`, every file
      is put back. The anchor, every bar line and the pickup move by the offset once, the card is written again (the
      clock pin moves with it), and the audit runs once more.
-   - Over 75% of the bars "cannot tell" stops the run with an `audit-cannot-tell` flag for Jonathan.
+   - Over 75% of the bars "cannot tell" stops the run with an `audit-cannot-tell` flag for Jonathan, unless
+     `"after"` has his yes.
 5. Runs the full `node tools/checks.mjs`, which writes `sw.js`.
 6. Runs `node tools/playalong-loop.mjs --only <id> --shots <dir>/shots`, PNGs at 1366×657. song-build starts no
    browser itself. In a cloud container running as root, Chrome needs `--no-sandbox`: before apply, the thread points
@@ -152,13 +295,27 @@ checks or a failing loop, for proofs.
    - the pin files: `tools/checks.mjs`, `tools/checks/{activities-page,audio,card-views,cards,fingerview}.mjs`,
      `tools/playalong-loop.mjs`, `tools/sheet-align-test.mjs`, `tools/built-songs-sim.mjs`;
    - `sw.js` (checks.mjs's).
-   It then writes `apply.json`, with the private files' hashes.
+   It then writes `apply.json`: the private files' ids and hashes, the `TEACHER_SF_SONGS` line it added, and
+   `"trial"`. A run that stops leaves no `apply.json` (the last one goes when a build starts).
 
 Apply uploads nothing and pushes nothing.
 
+## list
+
+`list` lands the list ahead of the card, onto a clean checkout that is exactly `origin/main` (`--root`; it refuses
+anything else, a trial, an apply that did not finish, and one whose checks or loop failed). It checks every file
+(present, the bytes apply measured, not listed for other bytes) before it lists the first, so a refusal leaves the
+checkout as it was. It writes only: the two `SONG_FILES` entries (through
+`tools/song-files.mjs`, which moves `SONG_FILES_PIN` once per new entry), a dated note on the pin, and the
+`TEACHER_SF_SONGS` line at its sorted place. Every entry already on main stays: it counts them before and after. It
+does not write `tools/private-sheets.json` (1ev fails an entry no card uses; it lands with the card) or `sw.js` (the
+full `checks.mjs` rewrites `CACHE_VERSION`; commit it with the list). A push that main has moved past is redone, never
+rebased: fetch, a fresh branch from origin/main, `list` again.
+
 ## upload
 
-`upload` runs only when both files' hashes are on `origin/main`'s `app/songfiles.js`. It runs
+`upload` runs only when both files' hashes are on `origin/main`'s `app/songfiles.js`, and refuses a trial
+(`TRIAL.json`, or an `apply.json` without `"trial": false`) and a build whose checks or loop failed. It runs
 `tools/song-upload.mjs --dry-run` and then the real upload with its read-back, from `<dir>/private/` (a `/tmp` copy:
 `/mnt/project-files/` tags an mp3 and changes its hash). The token comes from the environment, as `song-upload.mjs`
 says.
@@ -171,7 +328,16 @@ says.
 | `words.json` | Whisper's words (the cache) |
 | `work/measure.txt`, `work/analysis/`, `work/masked.txt`, `work/placed.txt`, `work/final-chart.txt`, `work/sheet/` | each step's output |
 | `spec.json`, `dry-run.txt`, `FLAGS.json`, `REPORT.md`, `prep.json`, `prepare.log` | prepare's results |
-| `decisions.json` | the first pass's answers |
-| `private/`, `shots/`, `apply.json`, `apply.log`, `work/checks.txt`, `work/audit*.json`, `work/playalong-loop.txt` | apply's results |
+| `PICTURE.json` | the chart was a picture (left by the run that stopped with exit 3; later runs list the read for his spot-check) |
+| `decisions.json` | the first pass's answers, then his |
+| `private/`, `shots/`, `apply.json`, `apply.log`, `apply-flags.json`, `work/checks.txt`, `work/audit*.json`, `work/playalong-loop.txt` | apply's results |
+| `TRIAL.json` | a trial build is in the folder: nothing lands or uploads |
 
 Lyrics stay in the folder and the pdf: never in the repo, a commit, a log line or a flag beyond one word.
+
+## Known limits (version 1)
+
+- **6/8: the beat level is his answer.** The tracker cannot tell the eighth from the sixteenth or the quarter pulse
+  by itself (Luna's record tracks at 256 a minute: as eighths 85 big beats, the truth 42.7), so the meter question
+  names the readings and his answer (or `--felt-bpm`) settles it; no tempo range refuses or accepts a level. A sung
+  pickup that is not whole big beats is refused (ask the lead).

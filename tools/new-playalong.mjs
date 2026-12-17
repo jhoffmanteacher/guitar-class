@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-/* new-playalong.mjs — the typing part of a new Play Along song (recipe: skill new-playalong, 2026-11-13).
+/* new-playalong.mjs — the typing part of a Play Along song (2026-11-13). A NEW song from the record and the chart:
+   skill build-song, which runs this with a SPEC VERSION 2 spec through tools/song-build.mjs (2026-12-17). Version 1,
+   --built and the old two-file cards: skill new-playalong.
 
      node tools/new-playalong.mjs <spec.json> --dry-run                 print everything it would add, change nothing
      node tools/new-playalong.mjs <spec.json> --from <upload.mp3>        make the two mp3s in audio/, then add the rest
@@ -47,10 +49,12 @@
        Pre-Chorus, Chorus, Refrain, Bridge, Interlude, Solo, Riff, Requinto, Outro, Ending, or a section's own
        "name" / "n"); level from versions / chordStart. If the first section starts after bar 1, the bars before it
        are dropped and the anchor moves to it (bar numbers start again at 1).
-     Spec fields read ONLY by --built (a version-1 card ignores them; a SPEC VERSION 2 card reads barTimes, below):
+     Spec fields a version-1 card ignores (--built reads them all; a SPEC VERSION 2 card writes barTimes too, below:
+     every new song carries its beat map, as ca-89, ca-90 and ca-93 do):
        barTimes      every song bar's downbeat in seconds, barTimes[0] = anchor (a beat map from 3+ pins)
        lyrics        per section: [{ "text": "...", "bars": n }], the lines adding up to the section's bars
-                     (a line with text "" is bars with no words). Built songs show lyrics; a coded card never does
+                     (a line with text "" is bars with no words). Built songs show lyrics; a coded card never holds
+                     lyric text (a version-2 card shows a PRIVATE sheet pdf instead: lyricsSheet, below)
        name, n       per section: the built section name and number, when the label is not one of the list
        range         { "from": i, "to": j }: the card plays sections i..j (0-based); left out = the whole song
        builtId       the id, when the slug gives fewer than 8 letters and digits
@@ -66,7 +70,7 @@
    without "specVersion" is version 1 and behaves exactly as before (the rest of this header). This is the contract the
    later parts write (Part 4 turns analysis.json and the chart into it).
      node tools/new-playalong.mjs <spec.json> --dry-run                     the validator, then everything it would write
-     node tools/new-playalong.mjs <spec.json> --from <upload.mp3> [--sheet <id>.pdf]   make the one file, then write
+     node tools/new-playalong.mjs <spec.json> --from <upload.mp3> [--sheet <id>.pdf] [--accept-spread]   make the one file, then write
      node tools/new-playalong.mjs <spec.json>                               the file (and sheet) already on SONG_FILES
      Always private (no --private; --built refuses a v2 spec). Nothing is written until every rule passes.
    Fields (version-1 fields not named here keep their meaning: song, artist, slug, fileSlug, key, bpm, feltBpm,
@@ -116,8 +120,10 @@
    EB_CARDS_WITH, FJ_ASSERTS, FT_ASSERTS; tools/built-songs-sim.mjs ONE_FILE_CODED_CARDS; playalong-loop.mjs METER and
    CLOCK_PINS; teacher-songfiles.js TEACHER_SF_SONGS; app/explore.js SONG_GENRES / SONG_LEVELS; sheet-align-test.mjs
    PRIVATE_SHEET_CARDS and tools/private-sheets.json; SONG_FILES and SONG_FILES_PIN (tools/song-files.mjs);
-   checks/fingerview.mjs FV_PROOF_PIN's single.* / hold.* (from node tools/fingerview-proof.mjs --json); a CHANGELOG
-   draft. Never sw.js, never audio/, never a lyric.
+   checks/fingerview.mjs FV_PROOF_PIN's single.* / hold.* (from node tools/fingerview-proof.mjs --json); checks/card-views.mjs
+   1bv's CHORD_GRID_HELD_LABELS by the card's rows that open on a held "(Chord)", in each chord view (node
+   tools/song-build/held-rows.mjs --move-pin, 2026-12-17 fix round 2: a test song's apply stopped at "206 … pinned at
+   205"); a CHANGELOG draft. Never sw.js, never audio/, never a lyric.
 
    WHY IT EXISTS. Every play-along on a record (ca-37, ca-39, ca-41, ca-42, ca-51) was typed by hand: two mp3s
    made with the same three ffmpeg lines, a SNIPPET_TRACKS entry, a card whose chart is the same loop written out
@@ -131,7 +137,8 @@
      song, artist                 as the title shows them: '"<song>" - <artist> — Play Along'
      slug                         SNIPPET_TRACKS key, e.g. "perdon-mama"
      fileSlug, key                audio/<fileSlug>-backing-<key>-<bpm>bpm-440hz-full.mp3 (artist-song, lower-case)
-     bpm, slowBpm                 the two files (slowBpm = bpm / 1.2 rounded, as playalong-measure.py prints)
+     bpm, slowBpm                 version 1 only: the two files (slowBpm = bpm / 1.2 rounded, as playalong-measure.py
+                                  prints). A new song is ONE file (SPEC VERSION 2, above; slowBpm is not used)
      feltBpm                      a number or an expression as the site writes it ("230 / 3")
      beatsPerBar, countSix        countSix only for 6/8 (beatsPerBar 2)
      anchor, durationSec          from playalong-measure.py (durationSec: the file's whole seconds)
@@ -186,7 +193,7 @@ if (S.specVersion === 2) {
   if (PRIVATE) die('a spec-v2 song is always private: leave out --private');
   const rd2 = (f) => readFileSync(join(ROOT, f), 'utf8');
   const { runV2 } = await import('./song-build/card-v2.mjs');
-  await runV2({ S, ROOT, HERE, DRY, FROM, sheet: opt('--sheet'), rd: rd2, die, fb: fretboard(rd2('guitar-diagrams.js'), die) });
+  await runV2({ S, ROOT, HERE, DRY, FROM, sheet: opt('--sheet'), acceptSpread: args.includes('--accept-spread'), rd: rd2, die, fb: fretboard(rd2('guitar-diagrams.js'), die) });
   process.exit(0);
 }
 for (const k of BUILT ? ['song', 'artist', 'slug', 'feltBpm', 'beatsPerBar', 'anchor', 'sections']
@@ -475,7 +482,7 @@ const powerMap = withPower ? [
   '    },',
 ] : [];
 const cardJs = [
-  wrap(`/* "${S.song}" — Play Along (Jonathan, ${date}). A practice card on the RECORD (track '${S.slug}' in app/snippets.js — its comment has how the grid was found), bars ${sections[0].fromBar}-${sections[sections.length - 1].fromBar + sections[sections.length - 1].bars - 1}, the whole song, and it loops (no Song Journey page, so not \`wholeSong\`). No lyrics: the song is not public domain. ${S.cardComment || ''} Full chords: ${versions === 'power' ? 'none' : span(FULL)}; power chords: ${versions === 'full' ? 'none' : span(POWER)}. */`, '  '),
+  wrap(`/* "${S.song}" — Play Along (Jonathan, ${date}). A practice card on the RECORD (track '${S.slug}' in app/snippets.js — its comment has how the grid was found), bars ${sections[0].fromBar}-${sections[sections.length - 1].fromBar + sections[sections.length - 1].bars - 1}, the whole song, and it loops (no Song Journey page, so not \`wholeSong\`). No lyrics view (a version-1 card; a version-2 card has a private sheet): the song is not public domain, so no words in this file. ${S.cardComment || ''} Full chords: ${versions === 'power' ? 'none' : span(FULL)}; power chords: ${versions === 'full' ? 'none' : span(POWER)}. */`, '  '),
   '  {',
   `    id:    '${id}',`,
   `    view:  'card',    // one screen: Play song + tab + checks — see CARD above`,
@@ -598,4 +605,9 @@ if (PRIVATE) {
   }
 }
 for (const e of edits) { writeFileSync(join(ROOT, e.file), e.after); console.log(`  wrote ${e.file}: ${e.what}`); }
+{ /* 1bv's CHORD_GRID_HELD_LABELS: by this card's rows that open on a held "(Chord)" (spec v2 does the same). */
+  const hr = spawnSync(process.execPath, [join(HERE, 'tools/song-build/held-rows.mjs'), '--root', ROOT, '--id', id, '--move-pin', '--note', `${date}: +N, ${id} (${S.song})`], { cwd: ROOT, encoding: 'utf8' });
+  if (hr.status !== 0) die(`node tools/song-build/held-rows.mjs --move-pin failed:\n${((hr.stderr || '') + (hr.stdout || '')).trim()}`);
+  for (const l of (hr.stdout || '').split('\n')) if (/^  /.test(l)) console.log(l);
+}
 console.log(`next: python3 tools/loudness.py ${S.fileSlug}   (the skill's step 5${PRIVATE ? '; it levels the private folder\'s files and updates their list entries' : ''})`);

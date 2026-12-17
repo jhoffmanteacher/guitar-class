@@ -64,7 +64,7 @@ def norm(w):
 def parse_chart(path):
     """Jonathan's text chart as the song threads keep it: '#' comments, '@Section', '!' chord lines whose columns
     sit over the lyric line below (column k of the text after '!' = lyric column k), plain lyric lines."""
-    rows, sec = [], ''
+    rows, sec, block = [], '', 0   # block: which @Section heading a row is under (a name used twice is two blocks)
     lines = open(path, encoding='utf-8').read().split('\n')
     i = 0
     while i < len(lines):
@@ -74,6 +74,7 @@ def parse_chart(path):
             continue
         if ln.startswith('@'):
             sec = ln[1:].strip()
+            block += 1
             i += 1
             continue
         chords, lyric = [], ln
@@ -87,7 +88,7 @@ def parse_chart(path):
             else:
                 lyric = ''
         words = [(m.start(), m.end(), m.group()) for m in re.finditer(r'\S+', lyric)]
-        rows.append({'section': sec, 'lyric': lyric, 'words': words, 'chords': chords})
+        rows.append({'section': sec, 'block': block, 'lyric': lyric, 'words': words, 'chords': chords})
         i += 1
     return rows
 

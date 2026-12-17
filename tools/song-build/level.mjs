@@ -103,8 +103,13 @@ try:
     c_out, n_out = PM.tuning_cents(PM.BA.decode(str(out)))
     why = []
     d = after['I'] - target
+    spread = None
     if abs(d) > L.LEVEL_PASS:
-        why.append('%+.2f LU from the cure (more than %.1f)' % (d, L.LEVEL_PASS))
+        if A.get('acceptSpread'):   # --accept-spread: Jonathan said level it anyway (song-build decisions.json "after")
+            spread = round(d, 2)
+            print('  %+.2f LU from the cure: outside the loudness test, accepted (--accept-spread)' % d, file=sys.stderr, flush=True)
+        else:
+            why.append('%+.2f LU from the cure (more than %.1f)' % (d, L.LEVEL_PASS))
     if after['sp'] > L.PEAK_MAX or after['tp'] > L.PEAK_MAX:
         why.append('peak %.2f dBFS (sample %.2f, true %.2f; over %.0f)' % (max(after['sp'], after['tp']), after['sp'], after['tp'], L.PEAK_MAX))
     if abs(after['len'] - before['len']) > L.LENGTH_PASS or abs(dur_out - dur_src) > L.LENGTH_PASS:
@@ -120,7 +125,7 @@ try:
     done(ok=not why, why='; '.join(why), target=target, beforeI=before['I'], afterI=after['I'], sp=after['sp'], tp=after['tp'],
          ceiling=ceil, gainDb=used, firstGain=first, lagMs=lag, lenDiff=after['len'] - before['len'], durSrc=dur_src,
          durOut=dur_out, centsSrc=c_src, centsOut=c_out, shift=shift, shiftLagMs=slag, sr=sr_o, channels=ch_o,
-         frames='CBR %sk' % mp['kbps'] if mp['cbr'] else 'VBR', bitRate=st_o.get('bit_rate'))
+         frames='CBR %sk' % mp['kbps'] if mp['cbr'] else 'VBR', bitRate=st_o.get('bit_rate'), spreadAccepted=spread)
 except RuntimeError as e:
     done(ok=False, why=str(e))
 `;
