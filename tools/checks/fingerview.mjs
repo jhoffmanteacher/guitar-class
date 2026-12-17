@@ -59,7 +59,7 @@ const FV_PROOF_PIN = { 'ca10.midi': 7, 'ca10.noteFiles': 5, 'ca10.events': 84, '
      72,360 moments and 72 vibrato starts) and THE CLOSE CAMERA, section 13 (the lick's frames at Normal and Slowest, all
      in the middle 70%, no reversal, at most about 10 frets while the hand stays; ca-10, ca-13, ca-25 at Normal, 10 frames
      a second). */
-  'lead.carried': 23, 'lead.realNone': 42, 'lead.realLeads': 1, 'lead.realTechEvents': 180, 'lead.cases': 20, 'lead.agree': 72360, 'lead.vibAgree': 72, 'cam.fixture': 1446, 'cam.riffs': 3409 };
+  'lead.carried': 23, 'lead.realNone': 43, 'lead.realLeads': 1, 'lead.realTechEvents': 180, 'lead.cases': 20, 'lead.agree': 72360, 'lead.vibAgree': 72, 'cam.fixture': 1446, 'cam.riffs': 3409 };
 /* The stage's own palette (THE LOOK, Jonathan 2026-12-14: "lock this in as the way to make the animations"; the
    approved mock-up's colours, page-draft-4.html): a dark stage, the same in the site's light and dark palettes. Until
    2026-12-14 the stage drew styles.css's light palette and this pinned each colour to its :root token. */
