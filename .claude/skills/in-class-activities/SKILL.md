@@ -64,6 +64,8 @@ up with no code of its own), a second Echo (the 1fi check), a second Memory
 fade (the 1fm pins), a second Spot the mistake (the 1fs pin), a new drill type, and a new deck (code and
 `i18n.js`). Say so to Jonathan before building one. A library play-along is typed by `tools/new-playalong.mjs`
 (skill `build-song`, which runs it through `tools/song-build.mjs`), not copied by hand.
+A plain step ladder or a chord-shape card (as `ca-70`, `ca-91`) is typed by `node tools/new-activity.mjs <spec.json>`
+(spec, refusals and the pins it moves: `tools/activity-build/README.md`), not copied by hand.
 
 ## Read only the file for what you are touching
 
