@@ -118,6 +118,15 @@ How Windows works (Jonathan, 2026-11-19: "shift work to windows"):
 
 Update this block whenever an item opens or closes.
 
+**Open 2026-12-17: play-along builder** (work order `playalong-builder/WORK-ORDER-playalong-builder.md` in the
+Claude project files). Parts 1 to 4 shipped: spec v2 in `tools/new-playalong.mjs` + `tools/song-build/*.mjs` (beat
+map, one file, Lyrics/Chords view, custom shapes with fingers, stabs, `holdRows`; a card chord's own `fingers` win in
+Fretboard Animation); `tools/song-analyze.py` (+ `tools/song_common.py`, shared venv with `song-check.py`);
+`tools/song-chart.mjs`, `tools/song-words.mjs`, `tools/song-sheet.py`; `node tools/song-build.mjs prepare|apply|upload`
+(README in `tools/song-build/`). Next: Part 5 (agent `song-first-pass`, skill `build-song`), Part 6 (timed run).
+Solos are separate (`WORK-ORDER-solos.md`, its own thread). Known: Maggot Brain bars 75 of 89 within 40 ms (shipped
+map used the tab's pitches); the next id is max-ever + 1 (song-build), the RETIRED IDS note is stale.
+
 **Open 2026-12-12: Finger View** (hidden prototype; work order `fingering-view/WORK-ORDER-fingering-view.md` in the
 Claude project files, not in this repo). Part 1 shipped: `fingerview-site-adapter.js` (on every page, does nothing
 without `?fv=<card id>`; returns in the console), `fingerview-core.js` / `fingerview-ui.js` / `fingerview.css` (loaded
