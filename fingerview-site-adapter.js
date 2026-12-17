@@ -14,6 +14,7 @@
      .../index.html?fv=ca-10                the view, after sign-in
      .../index.html?fv=ca-10&fvdebug=1      also window.__fv for tools
      .../index.html?fv=ca-90&gpart=lead     a song's other guitar part (Advanced rhythm: advanced)
+     .../index.html?fv=ca-29&chords=power   a song's other chord version (full / power), where the card has both
 
    The on-demand files (fingerview.css, fingerview-core.js, fingerview-ui.js)
    are in no sw.js list (tools/checks/lib.mjs SHELL_NOT_PRECACHED). This file
@@ -57,7 +58,7 @@
   }
   var waited = 0, poll = setInterval(function () {
     waited += 300;
-    if (signedIn()) { clearInterval(poll); launch(cardId, { debug: param('fvdebug') === '1', part: param('part'), gpart: param('gpart') }); }
+    if (signedIn()) { clearInterval(poll); launch(cardId, { debug: param('fvdebug') === '1', part: param('part'), gpart: param('gpart'), chords: param('chords') }); }
     else if (waited > 15 * 60 * 1000) clearInterval(poll);
   }, 300);
 

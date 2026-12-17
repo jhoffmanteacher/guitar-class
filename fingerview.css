@@ -14,6 +14,9 @@
 .fv-pick:first-of-type{margin-left:auto}
 .fv-select{font:inherit;font-size:var(--fs-15);height:36px;max-width:260px;padding:4px 8px;border-radius:var(--radius-btn);border:1px solid var(--border2);background:var(--bg);color:var(--text)}
 .fv-pick + .fv-close{margin-left:0}
+/* THE CHORDS ROW (fingerview-ui.js): the card's Full / Power pair in the heading, before the Song picker. */
+.fv-head .fv-chords{flex:none;flex-wrap:nowrap;align-items:center;margin:0 4px 0 auto}
+.fv-head .fv-chords ~ .fv-pick{margin-left:0}
 .fv-close{margin-left:auto;flex:none;font:inherit;font-size:var(--fs-15);font-weight:600;padding:7px 16px;border-radius:var(--radius-btn);border:1px solid var(--border2);background:var(--bg);color:var(--text);cursor:pointer}
 .fv-main{display:flex;gap:12px;flex:1;min-height:0}
 .fv-stagecol{flex:none;width:var(--fv-w);display:flex;flex-direction:column;gap:6px}
