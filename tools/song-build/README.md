@@ -353,7 +353,7 @@ Lyrics stay in the folder and the pdf: never in the repo, a commit, a log line o
 chords and words), runs `prepare` on it, and checks what came back against the truth: the meter, every bar line
 within 40 ms, every chart chord on the right beat, the section starts, the pickup, EXACTLY the questions for Jonathan
 the case expects (none for a clean record), and for a tuning case the level step with the proposed answer. About
-6 minutes for 16 cases; exit 0 when all pass. `--only a,b` runs some; each case file's `expect.note` says why it is
+6 minutes for 17 cases; exit 0 when all pass. `--only a,b` runs some; each case file's `expect.note` says why it is
 there. Run it after any change to `tools/song-analyze.py`, `tools/song-build/` or `tools/song-build.mjs` (it needs the
 song-check venv and ffmpeg, so it is not in `checks.mjs`), one at a time: two analyzer runs at once can corrupt
 librosa's numba cache (prepare's error then says how to clear it).
@@ -362,7 +362,7 @@ It proves the rules and the plumbing, not the accuracy on a real mix: keep the r
 Sunshine, Just Like Heaven, Maggot Brain at 433 and 440 Hz: `song-analyze.py` on the record, analysis.json compared
 with the last run), and when a threshold is tuned, real records outrank synthetic ones. A new rule gets a case.
 
-On main before the review fixes (2026-12-17) 8 of 16 failed: the shift sign (sharp44), a distorted record left as
+On main before the review fixes (2026-12-17) 8 of the first 16 failed: the shift sign (sharp44), a distorted record left as
 recorded (distorted44), a section that starts on the last one's chord (boundary44), a 3/4 read as 6 (waltz,
 waltz-em), N.C. (nc44, nc-same) and a 7-beat sung pickup (pickup7).
 

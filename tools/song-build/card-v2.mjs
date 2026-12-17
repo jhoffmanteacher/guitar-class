@@ -398,7 +398,7 @@ export async function runV2(c) {
     /* review m8 (2026-12-17): a new card only ADDS to these counts. A count that fell is another card's regression
        (a red main): left pinned, so checks.mjs 1ge reports it, never hidden by this re-pin */
     let u = t, moved = [], fell = [];
-    for (const [k, v] of Object.entries(now)) if (/^(single|hold)\./.test(k)) u = u.replace(new RegExp(`'${k.replace('.', '\\.')}': (\\d+)`), (x, o) => { if (v < Number(o)) { fell.push(`${k} ${o} -> ${v}`); return x; } if (Number(o) !== v) moved.push(`${k} ${o} -> ${v}`); return `'${k}': ${v}`; });
+    for (const [k, v] of Object.entries(now)) if (/^(single|hold)\./.test(k) || k === 'lead.realNone') u = u.replace(new RegExp(`'${k.replace('.', '\\.')}': (\\d+)`), (x, o) => { if (v < Number(o)) { fell.push(`${k} ${o} -> ${v}`); return x; } if (Number(o) !== v) moved.push(`${k} ${o} -> ${v}`); return `'${k}': ${v}`; });
     if (fell.length) console.log(`  ! FV_PROOF_PIN counts FELL (${fell.join(', ')}): a new card only adds, so another card lost something; left pinned for checks.mjs 1ge to report`);
     if (moved.length) { writeFileSync(f, u); console.log(`  wrote tools/checks/fingerview.mjs: FV_PROOF_PIN ${moved.join(', ')} (${id}; node tools/fingerview-proof.mjs --json)`); }
   } else console.log('  ! node tools/fingerview-proof.mjs --json printed no FV_PINS line: run it and read its counts');
