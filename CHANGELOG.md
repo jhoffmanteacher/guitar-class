@@ -8,6 +8,13 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-17 — A new Play Along song: "Intro"
+
+- **"Intro" by Junior H is on the Songs page under "More Play Along songs."** You play along with the real recording for the whole song.
+- It opens on a sheet of the chord names that lights up each chord as the band plays it; the Tab button shows the chord grid.
+- **Pick Power chords or Full chords at the top of the card.** It opens on Full chords, or on Power chords (G5 and D5) when your teacher sets songs to open on Power chords.
+- It has the same speed slider, Metronome and "Tap a section to start the song there" as the other Play Along songs.
+
 ## 2026-12-17 — A new Play Along song: "Francés Limón"
 
 - **"Francés Limón" by Los Enanitos Verdes is on the Songs page under "More Play Along songs."** You play along with the real recording for the whole song.

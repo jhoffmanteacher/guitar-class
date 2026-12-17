@@ -1225,6 +1225,38 @@ const SNIPPET_TRACKS = {
       304.954, 306.812, 308.670, 310.527,
     ],
   },
+  /* Intro — Junior H (ca-98, 2026-12-17; Jonathan uploaded the record). The RECORD, ONE file and no slow tier
+     (ONE-FILE SPEEDS, app/cards.js: this file at 0.65 / 0.85 / 0.9 / 1, pitch held; checks.mjs 1ak
+     ONE_FILE_CODED_TRACKS). PRIVATE (app/songfiles.js); never in audio/. Written by tools/new-playalong.mjs
+     (spec v2). Measured by tools/song-build.mjs (tools/song-analyze.py: a beat map of 139 bar lines, the
+     largest gap from a steady grid 38.2 ms; beat 1 from the bass; 6/8: six tracked eighths a bar, counted as
+     two big beats). */
+  'intro': {
+    src:     'private:junior-h-intro-backing-gm-210bpm-440hz-full',
+    trackBpm: 210,
+    feltBpm: 210 / 3,
+    beatsPerBar: 2,
+    countSix: true,                     // chord grid counts the bar 1-6 — see COUNT IN SIX
+    durationSec: 240.504,
+    anchor: 0.589,
+    anchorVerified: true,
+    barTimes: [
+      0.589, 2.315, 4.033, 5.744, 7.437, 9.167, 10.882, 12.601, 14.334, 16.044,
+      17.738, 19.451, 21.156, 22.878, 24.604, 26.312, 28.018, 29.738, 31.462, 33.170,
+      34.870, 36.576, 38.288, 40.002, 41.725, 43.450, 45.155, 46.871, 48.584, 50.308,
+      52.018, 53.710, 55.428, 57.153, 58.869, 60.577, 62.294, 64.007, 65.729, 67.429,
+      69.157, 70.888, 72.591, 74.287, 76.011, 77.732, 79.450, 81.167, 82.884, 84.599,
+      86.314, 88.020, 89.729, 91.439, 93.156, 94.865, 96.574, 98.295, 100.020, 101.728,
+      103.438, 105.148, 106.857, 108.567, 110.280, 112.001, 113.725, 115.451, 117.166, 118.888,
+      120.598, 122.298, 124.007, 125.731, 127.453, 129.154, 130.870, 132.605, 134.302, 135.999,
+      137.704, 139.427, 141.150, 142.868, 144.587, 146.292, 148.015, 149.723, 151.430, 153.156,
+      154.864, 156.575, 158.291, 160.028, 161.740, 163.428, 165.152, 166.869, 168.588, 170.291,
+      172.004, 173.735, 175.454, 177.162, 178.874, 180.594, 182.315, 183.996, 185.701, 187.443,
+      189.169, 190.886, 192.582, 194.293, 196.014, 197.700, 199.409, 201.131, 202.867, 204.579,
+      206.304, 208.003, 209.706, 211.419, 213.148, 214.884, 216.595, 218.288, 220.010, 221.719,
+      223.438, 225.143, 226.865, 228.580, 230.289, 232.015, 233.740, 235.464, 237.189,
+    ],
+  },
 };
 /* Does this track have a full mix at all? Both tiers or neither — the toggle
    has to survive the Slow button. */
