@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""lead-audit.py - checks a lead part against the record, note by note (WORK-ORDER-solos.md S4).
+
+For each note of the part: is its pitch heard in the lead's range while it sounds, and does a picked note start
+within a sixteenth of an onset? A bent note is checked at its bend's TARGET (from the time the bend arrives) and,
+unless it is a pre-bend, at its fretted pitch at the start. A hammer-on, pull-off, slide or pre-bend re-pick is not
+held to an onset (no pick). Prints "N of N notes found" and every note it could not find, with its bar and beat.
+
+    python3 tools/lead-audit.py --mp3 <record> --part <part.json> --track <track.json> [--cents -28] [--json out]
+
+  part.json   {"notes": [ {bar, beat, beats, midi, bend?, prebend?, release?, into?}, ... ]}  (bar from 1, beat from 0)
+              or the card's own form: {"fromBar": 17, "beatsPerBar": 6, "notes": [card notes, rests included]}
+  track.json  the SNIPPET_TRACKS entry: beatsPerBar and barTimes (barTimes[b - 1] = when bar b starts, seconds)
+  --cents     how far the record sits from A440 (Maggot Brain's as-recorded file: about -28)
+
+Heard = the target pitch is one of the three strongest pitches between MIDI 55 and 96 in the note's averaged
+constant-Q spectrum (a third of a semitone a bin, tuned to the record), or within 6 dB of the strongest; the
+octave above counts too (a fuzz lead's octave can outweigh its fundamental). Needs numpy,
+scipy and librosa (the builder's venv if there is one: python3 -m venv /tmp/venv && /tmp/venv/bin/pip install librosa).
+Reads the record from wherever it is given; no record is committed. Not part of checks.mjs.
+"""
+import argparse, json, sys
+import numpy as np
+import librosa
+
+LOW, HIGH, BPS = 55, 96, 3   # MIDI range, bins per semitone
+
+def notes_from(part):
+    if 'fromBar' in part:
+        bpb, out, at = part['beatsPerBar'], [], 0.0
+        for n in part['notes']:
+            if not n.get('rest'):
+                o = dict(n); o['bar'] = part['fromBar'] + int(at // bpb); o['beat'] = at - (o['bar'] - part['fromBar']) * bpb
+                out.append(o)
+            at += n.get('beats', 1)
+        return out
+    return part['notes']
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--mp3', required=True); ap.add_argument('--part', required=True); ap.add_argument('--track', required=True)
+    ap.add_argument('--cents', type=float, default=0.0); ap.add_argument('--json')
+    a = ap.parse_args()
+    part = json.load(open(a.part)); tr = json.load(open(a.track))
+    bpb, bt = tr['beatsPerBar'], tr['barTimes']
+    notes = notes_from(part)
+
+    def when(bar, beat):
+        b = bar - 1 + beat / bpb
+        i = min(int(b), len(bt) - 2)
+        return bt[i] + (b - i) * (bt[i + 1] - bt[i])
+
+    t0 = max(0.0, when(notes[0]['bar'], notes[0]['beat']) - 2)
+    t1 = when(notes[-1]['bar'], notes[-1]['beat'] + notes[-1].get('beats', 1)) + 2
+    y, sr = librosa.load(a.mp3, sr=22050, mono=True, offset=t0, duration=t1 - t0)
+    hop = 256
+    fmin = librosa.midi_to_hz(LOW - 0.5 / BPS) * 2 ** (a.cents / 1200)
+    C = np.abs(librosa.cqt(y, sr=sr, hop_length=hop, fmin=fmin, n_bins=(HIGH - LOW) * BPS, bins_per_octave=12 * BPS))
+    S = librosa.amplitude_to_db(C, ref=np.max)
+    ons = librosa.onset.onset_detect(y=y, sr=sr, hop_length=hop, units='time', backtrack=False, delta=0.02, wait=2) + t0   # low threshold: the fuzz guitars' picks are soft
+    fr = lambda t: int(round((t - t0) * sr / hop))
+
+    def heard(midi, ta, tb):
+        """The pitch's rank among the strongest pitches in [ta, tb], and its level below the strongest (dB)."""
+        if tb - ta < 0.04: ta, tb = ta - 0.02, tb + 0.02
+        spec = S[:, fr(ta):max(fr(ta) + 1, fr(tb))].mean(axis=1)
+        semi = spec.reshape(-1, BPS).max(axis=1)          # one value per semitone, LOW..HIGH-1
+        k = int(round(midi)) - LOW
+        if k < 0 or k >= len(semi): return 99, 99.0
+        order = list(np.argsort(-semi))
+        return order.index(k) + 1, float(semi.max() - semi[k])
+
+    beat_sec = lambda n: (when(n['bar'], n['beat'] + 1) - when(n['bar'], n['beat']))
+    found, misses, rows = 0, [], []
+    for n in notes:
+        ta = when(n['bar'], n['beat']); tb = when(n['bar'], n['beat'] + n.get('beats', 1))
+        midi = n['midi']; bend = n.get('bend', 0) * 2
+        checks = []
+        if bend:
+            arrive = ta if n.get('prebend') else min(tb, ta + 0.2)
+            end = tb if not n.get('release') else ta + 0.6 * (tb - ta)
+            checks.append(('target', midi + bend, arrive, max(end, arrive + 0.05)))
+            if not n.get('prebend'): checks.append(('fretted', midi, ta, min(tb, ta + 0.08)))
+        else:
+            checks.append(('pitch', midi, ta + 0.03 * (tb - ta), tb - 0.1 * (tb - ta)))
+        ok = True; detail = []
+        for name, m, x, z in checks:
+            rank, below = heard(m, x, z)
+            # A fuzz lead's octave can outweigh its fundamental: the octave above counts as hearing the note.
+            r8, b8 = heard(m + 12, x, z)
+            if r8 < rank and (r8 <= 3 or b8 <= 6): rank, below = r8, b8
+            good = rank <= 3 or below <= 6
+            ok = ok and (good or name == 'fretted')   # the fretted start of a bend is too short to hold it to
+            detail.append(f"{name} {librosa.midi_to_note(m, unicode=False)} rank {rank}, {below:.0f} dB under the top")
+        picked = not (n.get('into') or n.get('prebend'))
+        if picked:
+            sixteenth = beat_sec(n) / 4
+            near = np.min(np.abs(ons - ta)) if len(ons) else 9
+            on_ok = near <= sixteenth
+            detail.append(f"onset {near * 1000:.0f} ms away (a sixteenth is {sixteenth * 1000:.0f})")
+            ok = ok and on_ok
+        rows.append({'bar': n['bar'], 'beat': round(float(n['beat']), 3), 'midi': midi, 'ok': bool(ok), 'detail': detail})
+        if ok: found += 1
+        else: misses.append(rows[-1])
+    print(f"{found} of {len(notes)} notes found")
+    for r in misses:
+        print(f"  not found: bar {r['bar']} beat {r['beat'] + 1:g} {librosa.midi_to_note(r['midi'], unicode=False)}: " + '; '.join(r['detail']))
+    if a.json: json.dump(rows, open(a.json, 'w'), indent=1)
+    return 0
+
+if __name__ == '__main__':
+    sys.exit(main())
