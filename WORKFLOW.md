@@ -352,6 +352,12 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
 Newest first, 5 lines at most each ("About this file"). Older entries: `docs/workflow-history-to-2026-11-18.md`,
 section 3; what is live since 2026-11-17: "Where things stand".
 
+- **2026-12-17 — One command writes a new class activity** (work order "token savers", Part D:
+  `/mnt/project-files/token-savers/WORK-ORDER-token-savers.md`). `node tools/new-activity.mjs <spec.json> [--dry-run]`
+  writes a step-ladder or chord-shape activity and moves its pins (1d `FOR_UNIT_PIN`, 1cs `ONE_LINE_2A`, 1bg
+  `REP_COUNT_LINES`, the next-id note); details `tools/activity-build/README.md`. Review: Fast. Proof: ca-70 and ca-91
+  regenerated as data, 249 of 249 and 74 of 74 fields equal; two throwaway cards pass the checks with no hand edit.
+
 - **2026-12-15 — A teacher-only page records labelled Change Up takes** (work order "quiet-room feedback", Part 1).
   https://jhoffmanteacher.github.io/guitar-class/#test-takes opens for his sign-in only (and the dev bypass on localhost): ten rows
   (5 kinds × G-D-Em-C and Am-Dm-C-F), one round each, Save = two downloads, nothing uploaded or stored. Intake `local-takes-in.mjs`,
