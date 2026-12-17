@@ -123,7 +123,8 @@ Claude project files). Parts 1 to 4 shipped: spec v2 in `tools/new-playalong.mjs
 map, one file, Lyrics/Chords view, custom shapes with fingers, stabs, `holdRows`; a card chord's own `fingers` win in
 Fretboard Animation); `tools/song-analyze.py` (+ `tools/song_common.py`, shared venv with `song-check.py`);
 `tools/song-chart.mjs`, `tools/song-words.mjs`, `tools/song-sheet.py`; `node tools/song-build.mjs prepare|apply|upload`
-(README in `tools/song-build/`). Next: Part 5 (agent `song-first-pass`, skill `build-song`), Part 6 (timed run).
+(README in `tools/song-build/`). Part 5 shipped: agent `song-first-pass`, skill `build-song` (start line: "Build the
+play-along for these two files with skill build-song."), 6/8 songs, `chart-lacks-bars`. Next: Part 6 (timed run).
 Solos are separate (`WORK-ORDER-solos.md`, its own thread). Known: Maggot Brain bars 75 of 89 within 40 ms (shipped
 map used the tab's pitches); the next id is max-ever + 1 (song-build), the RETIRED IDS note is stale.
 
