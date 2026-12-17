@@ -271,6 +271,7 @@ const TEACHER_SF_SONGS = {
   'traditional-de-colores': ['Traditional', 'De Colores'],
   'traditional-house-of-the-rising-sun': ['Traditional', 'House of the Rising Sun'],
   'vicente-fernandez-madrecita-querida': ['Vicente Fernández', 'Madrecita Querida'],
+  'weezer-island-in-the-sun': ['Weezer', 'Island in the Sun'],
 };
 const TEACHER_SF_SORTS = [['artist', 'Artist'], ['title', 'Song title'], ['attention', 'Needs attention first'], ['newest', 'Newest upload']];
 const TEACHER_SF_SORT_KEY = 'gc-teacher-songfiles-sort';

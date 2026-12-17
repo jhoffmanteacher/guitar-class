@@ -147,7 +147,9 @@ const SONG_FILES = {
   "vicente-fernandez-madrecita-querida-backing-f-65bpm-440hz-full": {"file":"vicente-fernandez-madrecita-querida-backing-F-65bpm-440hz-full.mp3","bytes":6785401,"sha256":"294aa950f798fdabee9a11e2bc383aaa819b0c5e0f0071e5a11429515b7ac60d","durationSec":282.723},
   "vicente-fernandez-madrecita-querida-backing-f-78bpm-440hz-full": {"file":"vicente-fernandez-madrecita-querida-backing-F-78bpm-440hz-full.mp3","bytes":5654403,"sha256":"567cbd23b0702e7c6326cb0a3a333c30a7f441b28cae3aad6dd00f93474badd0","durationSec":235.598},
   "vicente-fernandez-madrecita-querida-backing-g-65bpm-440hz-full": {"file":"vicente-fernandez-madrecita-querida-backing-G-65bpm-440hz-full.mp3","bytes":6785401,"sha256":"77101063c2067429bc27428b50ff1ad4e649451b919281d7b66cf2ff4e363baf","durationSec":282.723},
-  "vicente-fernandez-madrecita-querida-backing-g-78bpm-440hz-full": {"file":"vicente-fernandez-madrecita-querida-backing-G-78bpm-440hz-full.mp3","bytes":5654403,"sha256":"64a298012bf55aee36fef57cb2e51d2603d34be2aaca59aed31d0bdbcf243999","durationSec":235.598}
+  "vicente-fernandez-madrecita-querida-backing-g-78bpm-440hz-full": {"file":"vicente-fernandez-madrecita-querida-backing-G-78bpm-440hz-full.mp3","bytes":5654403,"sha256":"64a298012bf55aee36fef57cb2e51d2603d34be2aaca59aed31d0bdbcf243999","durationSec":235.598},
+  "weezer-island-in-the-sun-backing-d-115bpm-440hz-full": {"file":"weezer-island-in-the-sun-backing-D-115bpm-440hz-full.mp3","bytes":4805568,"sha256":"f0bbf80761880288056fe52ee1487413d6a4d1b696978e7476890571703a16b2","durationSec":200.232},
+  "weezer-island-in-the-sun-lyrics-sheet": {"file":"weezer-island-in-the-sun-lyrics-sheet.pdf","bytes":3832,"sha256":"af4595bf9ac29c5b6dba27ddd419785a0e89b78ea6f4e15561aa05c30b2c2f9e","durationSec":1}
 };
 /* SONG_FILES:END */
 const SONG_FILE_PREFIX = 'private:';
