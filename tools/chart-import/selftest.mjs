@@ -132,6 +132,8 @@ export function guards() {
   ok(!bad.length && charts.length >= 8, `${charts.length - bad.length} of ${charts.length} expected charts pass validate${bad.length ? ' (' + bad.join(', ') + ')' : ''}`);
   const all = readdirSync(FX).filter(f => f.endsWith('.txt') && fx(f).includes(SENT) && f !== 'ug-badline.capture.txt');
   ok(!all.length, `the sentinel is in no fixture but the refused one${all.length ? ': ' + all.join(', ') : ''}`);
+  const quoted = fx('ss-harbor.capture.txt').trimEnd().split(/\n(?=K |B 1 )/).map(p => JSON.stringify(p)).join('\n\n');
+  ok(unpack(quoted).join('\n') === unpack(fx('ss-harbor.capture.txt')).join('\n'), 'pieces saved with their JSON quotes and blank lines between still unpack exactly');
   const tmp = mkdtempSync(join(tmpdir(), 'chart-import-'));
   const cli = spawnSync(process.execPath, [join(HERE, '..', 'chart-import.mjs'), 'ug', join(FX, 'ug-plain.capture.txt'), '--out', tmp, '--date', DATE], { encoding: 'utf8' });
   ok(cli.status === 0 && readFileSync(join(tmp, 'chart.txt'), 'utf8') === fx('ug-plain.chart.txt'), 'the command line writes the same chart (exit 0)');

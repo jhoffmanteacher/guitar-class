@@ -30,6 +30,11 @@ real extensions (`record.mp3`, `chart.pdf`, `tab.png`); the run's folder is `/tm
 level from `/tmp` copies only: `/mnt/project-files/` adds an ID3 tag to an mp3 saved there, so its hash changes.
 Read the title and artist from the chart (`"<song>" - <artist>`); ask only if they are missing. Language: the words.
 
+**A web chart** (an Ultimate Guitar or Songsterr link, or "grab the chart from Ultimate Guitar"): run chart-import
+first (`tools/chart-import/README.md`: paste the extractor into the browser tool, save the pieces, `node
+tools/chart-import.mjs ug`, `songsterr`, `merge`) and give prepare its `chart.txt`; read the Missing parts list in
+`IMPORT.md` before prepare. Never type a web chart by hand; never copy its lyrics (the words come from Whisper).
+
 ## 2. Prepare (changes no repo file)
 
 ```
