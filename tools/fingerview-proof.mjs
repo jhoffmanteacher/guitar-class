@@ -18,7 +18,8 @@
    Separately, the engine is checked against the site's own pcLocate(): the note the engine lights is the note the
    card's cursor names. Part 2 (sections 5-9): the chord songs ca-89 and ca-62 (chord starts, shapes, the library's
    fingers, the rings, the clock at every stop), every practice card and the other versions caView() can return,
-   a made-up Song builder song, and made-up chord layouts (section 10: a fold or a carry needs the same frets).
+   a made-up Song builder song, and made-up chord layouts (section 10: a fold or a carry needs the same frets;
+   section 11: a chord's own `fingers` win over the library's, a list that is not whole is ignored whole).
    Exit 0: every proof holds. 1: one failed. 2: could not run. */
 import { readFileSync, existsSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
@@ -377,6 +378,19 @@ function fingerRow(name) {
   LIB[name].chord.forEach(([num, fret, finger]) => { rows[6 - num] = fret === 'x' ? 'x' : fret === 0 ? 'O' : String(finger); });
   return [0, 1, 2, 3, 4, 5].map(st => rows[st]).join(' ');
 }
+/* A CHORD'S OWN FINGERS, worked out here (section 11 has the cases): the note's `fingers` pairs when every one is a string
+   the shape frets above 0 with a finger 1..4, once each, and every fretted string has one; else null. */
+function cardFingers(c) {
+  if (!Array.isArray(c.fingers) || !c.fingers.length) return null;
+  const out = {};
+  for (const p of c.fingers) {
+    if (!Array.isArray(p) || !(p[0] in LETTER_S) || ![1, 2, 3, 4].includes(p[1])) return null;
+    const st = LETTER_S[p[0]];
+    if (st in out || !(c.shape[st] > 0)) return null;
+    out[st] = p[1];
+  }
+  return Object.keys(c.shape).every(st => !(c.shape[st] > 0) || out[st]) ? out : null;
+}
 function ownChords(card) {
   const out = [];
   let prev = null;
@@ -389,7 +403,7 @@ function ownChords(card) {
         if (n.rest || !Array.isArray(n.frets)) { hold = null; prev = { rest: true }; beat += len; return; }
         const sh = JSON.stringify(shapeOf(n));
         if (hold && hold.name === n.note && JSON.stringify(hold.shape) === sh) { hold.beats += len; beat += len; return; }
-        const c = { si, rep, ni, name: n.note, shape: shapeOf(n), midi: n.midi, bar: from + rep * bars, beat, beats: len };
+        const c = { si, rep, ni, name: n.note, shape: shapeOf(n), midi: n.midi, bar: from + rep * bars, beat, beats: len, fingers: n.fingers };
         c.carry = !!(prev && !prev.rest && prev.name === c.name && JSON.stringify(prev.shape) === sh);
         out.push(c);
         hold = c; prev = c;
@@ -517,7 +531,7 @@ console.log('\n7. Every practice card, as caView() returns it on a fresh page');
     if (chords.length) {
       withChords++;
       const miss = [...new Set(chords.filter(e => !e.fingers).map(e => e.name))];
-      const ownMiss = [...new Set(ownChords(r.v.card).filter(c => !ownFingers(c.name, c.shape)).map(c => c.name))];
+      const ownMiss = [...new Set(ownChords(r.v.card).filter(c => !(cardFingers(c) || ownFingers(c.name, c.shape))).map(c => c.name))];
       if (JSON.stringify(miss.slice().sort()) !== JSON.stringify(ownMiss.slice().sort())) placesOk = false;
       if (miss.length) plain.push(`${id} (${miss.join(', ')})`); else allFingers++;
     }
@@ -572,7 +586,7 @@ console.log('\n7. Every practice card, as caView() returns it on a fresh page');
       return JSON.stringify({ inView, total, miss }); })()`));
     line(v.total > 0 && v.inView === v.total, `${v.inView} of ${v.total} places of every event of every card and guitar part are whole discs on the canvas below the TAB band, under the camera at that moment${v.miss.length ? ' (off: ' + v.miss.join('; ') + ')' : ''}`);
   }
-  line(withChords > 0, `${allFingers} of ${withChords} chord cards have the library's fingers for every chord; plain dots on ${plain.join('; ')}`);
+  line(withChords > 0, `${allFingers} of ${withChords} chord cards have fingers for every chord (their own or the library's); plain dots on ${plain.join('; ')}`);
 }
 /* ═══ 8. The other versions caView() can return ═══ */
 console.log('\n8. The other versions caView() can return (a stored choice, as a student\'s switch leaves it)');
@@ -671,6 +685,41 @@ console.log('\n10. Made-up chord layouts: a chord folds or carries only on the s
   r = chords([OPEN], 2);
   line(r.length === 2 && !r[0].carry && r[1].carry,
     `D open, two passes: 2 chord starts, the second a carry (got ${show(r)})`);
+}
+
+/* ═══ 11. A chord's own fingers (2026-12-17, play-along builder Part 1) ═══
+   A card chord note may carry `fingers` (pairs like its frets: a custom shape typed from Jonathan's tab). They win over
+   the library's, then the library's, then none; a list that is not whole and sound is ignored whole. Made-up notes, one
+   bar each; each answer worked out here by hand. */
+console.log('\n11. A chord\'s own fingers: the card\'s own, then the library\'s, then none');
+{
+  const one = (note) => JSON.parse(run(`JSON.stringify((() => { const e = FV_CORE.fvTimeline({ firstBar: 1, tr: { beatsPerBar: 4 }, sections: [{ notes: [${JSON.stringify(note)}], fromBar: 1, bars: 1, reps: 1, beatEnds: [4] }] }, { chords: CHORD_DIAGRAMS }).events.filter(x => x.kind === 'chord')[0]; return e ? { fingers: !!e.fingers, at: e.places.map(p => p.s + ':' + p.f + (p.finger ? '/' + p.finger : '')).join(' ') } : null; })())`));
+  const TRIAD = [['D', 7], ['G', 6], ['B', 5]], DOPEN = [['D', 0], ['G', 2], ['B', 3], ['e', 2]];
+  const cases = [
+    ['a triad with its own fingers 3 2 1: each dot carries its finger', { note: 'A', frets: TRIAD, fingers: [['D', 3], ['G', 2], ['B', 1]] }, true, '2:7/3 3:6/2 4:5/1'],
+    ['the same triad with no fingers: plain dots (no library shape is the same)', { note: 'A', frets: TRIAD }, false, '2:7 3:6 4:5'],
+    ['D open with no fingers: the library\'s (1 2 3)', { note: 'D', frets: DOPEN }, true, '2:0 3:2/1 4:3/3 5:2/2'],
+    ['D open with its own fingers 2 4 3: its own win over the library\'s', { note: 'D', frets: DOPEN, fingers: [['G', 2], ['B', 4], ['e', 3]] }, true, '2:0 3:2/2 4:3/4 5:2/3'],
+    ['own fingers listed in another order: the same dots', { note: 'A', frets: TRIAD, fingers: [['B', 1], ['D', 3], ['G', 2]] }, true, '2:7/3 3:6/2 4:5/1'],
+    ['a finger on the open D string: ignored whole, the library\'s', { note: 'D', frets: DOPEN, fingers: [['D', 1], ['G', 2], ['B', 4], ['e', 3]] }, true, '2:0 3:2/1 4:3/3 5:2/2'],
+    ['a finger on a string the note does not play (A): ignored whole, plain dots', { note: 'A', frets: TRIAD, fingers: [['A', 4], ['D', 3], ['G', 2], ['B', 1]] }, false, '2:7 3:6 4:5'],
+    ['a fretted string with no finger: ignored whole, plain dots', { note: 'A', frets: TRIAD, fingers: [['D', 3], ['G', 2]] }, false, '2:7 3:6 4:5'],
+    ['finger 5: ignored whole, plain dots', { note: 'A', frets: TRIAD, fingers: [['D', 5], ['G', 2], ['B', 1]] }, false, '2:7 3:6 4:5'],
+    ['one string twice: ignored whole, plain dots', { note: 'A', frets: TRIAD, fingers: [['D', 3], ['D', 3], ['G', 2], ['B', 1]] }, false, '2:7 3:6 4:5'],
+  ];
+  let ok = 0;
+  for (const [what, note, fingers, at] of cases) {
+    const r = one(note);
+    const good = !!r && r.fingers === fingers && r.at === at;
+    if (good) ok++;
+    line(good, `${what} (got ${r ? (r.fingers ? 'fingers ' : 'no fingers ') + r.at : 'no chord'})`);
+  }
+  pins['own.ok'] = ok;
+  /* The finger rows move with them: a triad's own fingers are the moving fingers into the next chord. */
+  const two = JSON.parse(run(`JSON.stringify((() => { const L = { firstBar: 1, tr: { beatsPerBar: 4 }, sections: [{ notes: [${JSON.stringify({ note: 'A', frets: TRIAD, fingers: [['D', 3], ['G', 2], ['B', 1]] })}, ${JSON.stringify({ note: 'G', frets: [['D', 5], ['G', 4], ['B', 3]], fingers: [['D', 3], ['G', 2], ['B', 1]] })}], fromBar: 1, bars: 2, reps: 1, beatEnds: [4, 8] }] };
+    const T = FV_CORE.fvTimeline(L, { chords: CHORD_DIAGRAMS }); const st = FV_CORE.fvStateAt(T, 0.95, { travel: true, travelBars: 0.25 }); return st && st.chord ? { moving: st.chord.moving.map(m => m.finger + ':' + m.from.s + ':' + m.from.f + '>' + m.to.s + ':' + m.to.f).join(' '), next: st.chord.nextFingers } : null; })())`));
+  line(!!two && two.next === true && two.moving === '1:4:5>4:3 2:3:6>3:4 3:2:7>2:5', `A triad then G triad (both with their own fingers 3 2 1), late in the A: each finger glides to its G place (got ${JSON.stringify(two)})`);
+  if (two && two.next === true && two.moving === '1:4:5>4:3 2:3:6>3:4 3:2:7>2:5') pins['own.ok']++;
 }
 
 console.log(`\nfingerview-proof: ${failed ? failed + ' FAILED' : 'all proofs hold'}`);

@@ -18,7 +18,8 @@
    A place on the neck is { s, f } with s the string INDEX 0..5 = low E, A, D,
    G, B, high e (the order trainerFretboardSvg() draws, high e on top), f the
    fret (0 = open). A note's `finger` is shown only when the card note itself
-   carries one (1..4); none is ever worked out here.
+   carries one (1..4), a chord's when the note carries `fingers` or its shape is
+   the library's; none is ever worked out here.
 
    ── Chords (Part 2) ──
    One event per chord START inside a section pass: neighbours with the same
@@ -29,7 +30,8 @@
    no rings, no new stack in the lane and no step. Its
    places are the card's own frets (a card's `frets` lists only the strings it
    plays); its fingers come from the chord library (passed in, never typed
-   here) and only when the card's shape is EXACTLY the library's shape.
+   here) and only when the card's shape is EXACTLY the library's shape, unless the note carries its own `fingers`
+   (A CHORD'S OWN FINGERS, below: those win).
 
    ── What fvStateAt() answers (the view draws only this) ──
      cur     the event sounding now (a note, or the first event of the chord
@@ -54,7 +56,7 @@
              not move), leave (during the change, dots that neither move nor
              stay: they lift away), arrive (during the change, the next
              chord's places no dot moves to and none holds: they come down),
-             nextFingers (the next chord has the library's fingers) }
+             nextFingers (the next chord has fingers: its own or the library's) }
      hold    a note picked from a held shape (HELD SHAPES, a section's
              holdRows), or null: { key, dots (the shape's places still down),
              lit (the place picked now), moving, stay, leave, arrive, k } as
@@ -104,6 +106,24 @@
     for (var s2 = 0; s2 < 6; s2++) if (want[s2] && want[s2].f > 0 && want[s2].finger > 0) out[s2] = want[s2].finger;
     return out;
   }
+  /* A CHORD'S OWN FINGERS (2026-12-17, play-along builder Part 1): a card chord note may carry `fingers`, pairs like
+     its `frets` ([['D', 3], ['G', 2], ['B', 1]], a custom shape from Jonathan's tab). They win over the library's;
+     then libraryFingers(); then none. Used only when every pair is a string the note frets above 0, with a finger 1..4,
+     once each, and every fretted string has one: anything else is ignored whole (the library's, or plain dots). */
+  function ownFingers(n, frets) {
+    if (!n || !Array.isArray(n.fingers) || !n.fingers.length) return null;
+    var out = {};
+    for (var i = 0; i < n.fingers.length; i++) {
+      var pair = n.fingers[i];
+      if (!Array.isArray(pair) || !Object.prototype.hasOwnProperty.call(STRING_INDEX, pair[0])) return null;
+      var si = STRING_INDEX[pair[0]], f = pair[1];
+      if (!(f === 1 || f === 2 || f === 3 || f === 4) || Object.prototype.hasOwnProperty.call(out, si)) return null;
+      if (!Object.prototype.hasOwnProperty.call(frets, si) || !(frets[si] > 0)) return null;
+      out[si] = f;
+    }
+    for (var s = 0; s < 6; s++) if (Object.prototype.hasOwnProperty.call(frets, s) && frets[s] > 0 && !out[s]) return null;
+    return out;
+  }
   /* A card chord note's places (low E first), or null when a fret is not a string and a whole fret. */
   function chordShape(n, lib) {
     var frets = {}, places = [];
@@ -114,7 +134,7 @@
       if (!(f >= 0) || Math.floor(f) !== f || Object.prototype.hasOwnProperty.call(frets, si)) return null;
       frets[si] = f;
     }
-    var fing = libraryFingers(lib, String(n.note || ''), frets);
+    var fing = ownFingers(n, frets) || libraryFingers(lib, String(n.note || ''), frets);
     var muted = [];
     for (var s = 0; s < 6; s++) {
       if (!Object.prototype.hasOwnProperty.call(frets, s)) { muted.push(s); continue; }
@@ -404,6 +424,6 @@
   return {
     LANE_ORDER: LANE_ORDER, STRING_INDEX: STRING_INDEX,
     fvTimeline: fvTimeline, fvStateAt: fvStateAt, fvStep: fvStep, fvFirst: fvFirst, fvLast: fvLast,
-    samePlace: samePlace, startedAt: startedAt, libraryFingers: libraryFingers, isStep: isStep
+    samePlace: samePlace, startedAt: startedAt, libraryFingers: libraryFingers, ownFingers: ownFingers, isStep: isStep
   };
 });

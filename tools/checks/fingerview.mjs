@@ -51,7 +51,9 @@ const FV_PROOF_PIN = { 'ca10.midi': 7, 'ca10.noteFiles': 5, 'ca10.events': 84, '
   'ca10.lands': 83, 'ca10.stops': 8, 'ca10.timing': 672, 'single.cards': 11, 'single.events': 2372, 'single.ok': 2372, 'hold.cards': 1, 'hold.notes': 528, 'hold.ok': 528, 'hold.still': 484, 'hold.glide': 43, 'neck.places': 78,
   /* Part 2 (2026-12-12): the two chord songs, and ca-35's longer neck. */
   'ca89.starts': 65, 'ca89.changes': 64, 'ca89.shapes': 65, 'ca89.library': 4, 'ca89.rings': 176, 'ca89.timing': 260,
-  'ca62.starts': 132, 'ca62.changes': 127, 'ca62.shapes': 132, 'ca62.library': 4, 'ca62.rings': 355, 'ca62.timing': 528, 'neck35.places': 90 };
+  'ca62.starts': 132, 'ca62.changes': 127, 'ca62.shapes': 132, 'ca62.library': 4, 'ca62.rings': 355, 'ca62.timing': 528, 'neck35.places': 90,
+  /* 2026-12-17 (play-along builder Part 1): A CHORD'S OWN FINGERS, section 11's made-up cases (10 notes and one change). */
+  'own.ok': 11 };
 /* The stage's own palette (THE LOOK, Jonathan 2026-12-14: "lock this in as the way to make the animations"; the
    approved mock-up's colours, page-draft-4.html): a dark stage, the same in the site's light and dark palettes. Until
    2026-12-14 the stage drew styles.css's light palette and this pinned each colour to its :root token. */
