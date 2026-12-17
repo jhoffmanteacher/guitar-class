@@ -102,3 +102,12 @@ function pcLeadLegendHtml(L){
   if(u.slide) parts.push(t('tab.legendSlide'));
   return parts.length ? `<p class="pc-tech-legend">${parts.map(p => `<span>${escHtml(p)}</span>`).join('')}</p>` : '';
 }
+
+/* What a tap on the note sounds (playNoteShaped, app/audio-ui.js): the note's technique and, for a slide, the
+   pitch it slides from. */
+function tabTechData(n, prev){
+  const o = {};
+  TAB_TECH_FIELDS.forEach(k => { if(n[k] !== undefined) o[k] = n[k]; });
+  if(n.into && prev && !prev.rest && !Array.isArray(prev.frets) && Number.isFinite(Number(prev.midi))) o.from = Number(prev.midi);
+  return o;
+}

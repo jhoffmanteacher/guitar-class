@@ -192,7 +192,9 @@ function renderTabSystem(chunk, off, cols, hideNames, counts, timed, before){
       ? `<span class="tab-finger">${escHtml(String(n.finger))}</span>`
       : `${escHtml(n.note)}<span class="tab-spkr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.15em"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 8a5 5 0 0 1 0 8"/></svg></span>`;
     const tip = hasFinger ? t('tab.playFinger',{n:n.finger, note:n.note}) : t('tab.playNote',{note:n.note});
-    noteBtns.push(`<button type="button" class="tab-note-btn${hasFinger ? ' has-finger' : ''}" data-seq="${off + ci}" data-midis="${midisAttr}" onclick="playBeat(this)" title="${escAttr(tip)}" aria-label="${escAttr(tip)}">${label}</button>`);
+    /* A lead note's technique rides on the button, so a tap sounds the bend (LEAD SOUNDS, app/audio-ui.js). */
+    const techAttr = typeof tabTechData === 'function' && tabHasTech(n) ? ` data-tech="${escAttr(JSON.stringify(tabTechData(n, ci ? chunk[ci - 1] : (before || null))))}"` : '';
+    noteBtns.push(`<button type="button" class="tab-note-btn${hasFinger ? ' has-finger' : ''}" data-seq="${off + ci}" data-midis="${midisAttr}"${techAttr} onclick="playBeat(this)" title="${escAttr(tip)}" aria-label="${escAttr(tip)}">${label}</button>`);
     for (let k = 1; k < spanOf(ci); k++) noteBtns.push('<div></div>');
   });
   for (let pi = used; pi < cols; pi++) noteBtns.push('<div></div>');

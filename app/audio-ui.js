@@ -891,12 +891,83 @@ function chordGain(n, strummed){
   n = Math.max(1, n);
   return PLUCK_VOICE_GAIN / Math.pow(n, strummed ? 0.25 : 0.5);
 }
-/* Play one TAB beat: 1 midi = single note, N midis = chord, all at once. */
+/* LEAD SOUNDS (solos, 2026-12-17; WORK-ORDER-solos.md S2): a lead note's technique (LEAD MARKS, app/cards-lead.js)
+   moves the note's pitch while it rings, on the audio clock, through the source's `detune` (cents), so a bend
+   sounds like a bend and not like the fretted note. playNote() is untouched: every caller that passes no technique
+   hears exactly what it did before. The curve is a pure function (leadPitchPlan) so a tool can check it without
+   audio. Times are seconds at Normal speed, divided by `rate` (the card's speed: slower = a slower bend).
+     bend        rises from 0 to bend x 200 cents in LEAD_BEND_SEC (a linear ramp: a real bend is a steady push)
+     release     comes back to 0 over LEAD_RELEASE_SEC, starting at LEAD_RELEASE_AT of the note's length
+     prebend     starts already bent (bend x 200), no rise
+     vibrato     a LEAD_VIB_HZ wobble of +/- LEAD_VIB_CENTS, starting once any bend has arrived
+     into h / p  no new pick: the recording starts LEAD_LEGATO_SKIP past its pick and fades in over LEAD_LEGATO_FADE
+     into slide  no new pick, and the pitch glides from the note before it (from) over LEAD_SLIDE_SEC */
+const LEAD_BEND_SEC = 0.16, LEAD_RELEASE_SEC = 0.16, LEAD_RELEASE_AT = 0.6, LEAD_SLIDE_SEC = 0.1;
+const LEAD_VIB_HZ = 5.5, LEAD_VIB_CENTS = 22, LEAD_LEGATO_SKIP = 0.035, LEAD_LEGATO_FADE = 0.012;
+const LEAD_NOTE_SEC = 1.2;   // a note's length when nothing says (a tap on a TAB note button)
+function leadPitchPlan(shape, dur, rate){
+  const r = rate > 0 ? rate : 1, d = dur > 0 ? dur : LEAD_NOTE_SEC;
+  const top = shape.bend ? shape.bend * 200 : 0;
+  const pts = [];   /* [time from start, cents, 'set' | 'ramp'] */
+  let t0 = 0;
+  if(shape.into === 'slide' && Number.isFinite(shape.from) && shape.from !== shape.midi){
+    pts.push([0, (shape.from - shape.midi) * 100, 'set']);
+    t0 = LEAD_SLIDE_SEC / r;
+    pts.push([t0, shape.prebend ? top : 0, 'ramp']);
+  } else pts.push([0, shape.prebend ? top : 0, 'set']);
+  let arrive = t0;
+  if(top && !shape.prebend){
+    arrive = t0 + LEAD_BEND_SEC / r;
+    pts.push([t0, 0, 'set'], [arrive, top, 'ramp']);
+  }
+  if(top && shape.release){
+    const start = Math.max(arrive + 0.02, d * LEAD_RELEASE_AT);
+    pts.push([start, top, 'set'], [start + LEAD_RELEASE_SEC / r, 0, 'ramp']);
+  }
+  return { pts, vibFrom: shape.vibrato ? arrive : -1, legato: shape.into === 'h' || shape.into === 'p' || shape.into === 'slide' };
+}
+/* playNote with a technique. shape = { midi, bend?, release?, prebend?, vibrato?, into?, from? (the midi before,
+   for a slide) }. dur = how long the note lasts (seconds at this speed; left out, LEAD_NOTE_SEC). */
+function playNoteShaped(midi, shape, gain, when, dur, rate){
+  const ctx = getAudioCtx();
+  const plan = leadPitchPlan(Object.assign({}, shape, { midi }), dur, rate);
+  const start = when || ctx.currentTime;
+  let src, g;
+  const fileMidi = guitarNoteFileMidi(midi), rec = plan.legato ? guitarNotes.get(fileMidi) : null;
+  if(rec){
+    /* No pick: start past the recording's attack and fade in, at the same level. Before the recording has
+       loaded, playNote's synth plays it picked (playNote stays the only caller of the synth: 1bj). */
+    src = ctx.createBufferSource(); g = ctx.createGain();
+    src.connect(g); g.connect(getPluckBus());
+    src.buffer = rec.buffer;
+    if(fileMidi !== midi) src.playbackRate.value = Math.pow(2, (midi - fileMidi) / 12);
+    g.gain.setValueAtTime(0, start);
+    g.gain.linearRampToValueAtTime((gain == null ? PLUCK_VOICE_GAIN : gain) * GUITAR_NOTE_GAIN_SCALE, start + LEAD_LEGATO_FADE);
+    src.start(start, rec.offset + LEAD_LEGATO_SKIP);
+  } else {
+    ({ src, gain: g } = playNote(midi, gain, start));
+  }
+  plan.pts.forEach(([t, c, k]) => { if(k === 'set') src.detune.setValueAtTime(c, start + t); else src.detune.linearRampToValueAtTime(c, start + t); });
+  if(plan.vibFrom >= 0){
+    const lfo = ctx.createOscillator(), depth = ctx.createGain();
+    lfo.frequency.value = LEAD_VIB_HZ; depth.gain.value = LEAD_VIB_CENTS;
+    lfo.connect(depth); depth.connect(src.detune);
+    const end = start + (src.buffer ? src.buffer.duration : 3);
+    lfo.start(start + plan.vibFrom); lfo.stop(end);
+    src.addEventListener('ended', () => { try { lfo.stop(); } catch (e) {} lfo.disconnect(); depth.disconnect(); });
+  }
+  return { src, gain: g };
+}
+/* Play one TAB beat: 1 midi = single note, N midis = chord, all at once. A lead note with a technique carries it
+   in data-tech (renderTabSystem) and sounds it (LEAD SOUNDS above). */
 function playBeat(btnEl){
   if(window.coachMicLive) return;  // demo audio would score itself while the Coach listens
   let midis = [];
   try { midis = JSON.parse(btnEl.dataset.midis || '[]'); } catch (e) { return; }
   const g = chordGain(midis.length);
+  let tech = null;
+  if(btnEl.dataset.tech){ try { tech = JSON.parse(btnEl.dataset.tech); } catch (e) { tech = null; } }
+  if(tech && midis.length === 1){ playNoteShaped(Number(midis[0]), tech, g); return; }
   midis.forEach(m => playNote(Number(m), g));
 }
 let playSeqState = null;
