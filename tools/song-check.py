@@ -31,12 +31,13 @@ ignore anything past the song's end. A BACKING TRACK WITH NO VOICE gives only st
 for watching"): lines.txt then says NO SINGING? (Ella's full-mix backing file, 15 of 15 lines).
 SPEED (cloud container, 4 cores, large-v3-turbo int8): about half the song's length (3:20 record, 105 s; a 2:06 one,
 45 to 71 s), plus, once per container, about 30 s of set-up and 1 minute to download the model.
-SET-UP: needs faster-whisper. In a cloud thread (CLAUDE_CODE_REMOTE=true) the script makes its own venv in
+SET-UP: needs faster-whisper. In a cloud thread (CLAUDE_CODE_REMOTE=true) the script makes its own venv (shared with
+tools/song-analyze.py through tools/song_common.py) in
 ~/.cache/gc-song-check/venv the first time (about 30 s). Anywhere else it installs nothing unless --setup is given:
 Jonathan's Mac and office PC have their own copy (~/Downloads/claude-work/whisper-times.py).
 """
 import argparse
-import difflib
+import importlib.util
 import json
 import os
 import re
@@ -48,8 +49,12 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 MODEL = 'large-v3-turbo'
-FW_PIN = 'faster-whisper==1.2.1'
-VENV = os.path.expanduser('~/.cache/gc-song-check/venv')
+# the venv and the chart reader are shared with tools/song-analyze.py (imported by path: a venv python runs -I)
+_sc = importlib.util.spec_from_file_location('song_common', os.path.join(HERE, 'song_common.py'))
+SC = importlib.util.module_from_spec(_sc)
+_sc.loader.exec_module(SC)
+FW_PIN = SC.FW_PIN
+VENV = SC.VENV
 GAP_S = 1.5        # a break between sung lines this long or longer is listed
 LONG_WORD_S = 2.0  # a word held this long is marked "?"
 BPB = [4]          # beats per bar of the grid in use (set in main)
@@ -58,25 +63,11 @@ FOUND = 0.55       # a chart line matching the record at least this well counts 
 
 
 def bootstrap(argv, setup):
-    """Re-run inside a venv that has faster-whisper, making it first if allowed."""
-    try:
-        import faster_whisper  # noqa: F401
-        return
-    except ImportError:
-        pass
-    py = os.path.join(VENV, 'bin', 'python')
-    # (sys.prefix, not the interpreter's path: a venv's python is a link to the system one)
-    if os.path.exists(py) and os.path.realpath(sys.prefix) != os.path.realpath(VENV):
-        os.execv(py, [py, '-I', os.path.abspath(__file__)] + argv)
-    if not (setup or os.environ.get('CLAUDE_CODE_REMOTE') == 'true'):
-        sys.exit('song-check: faster-whisper is not installed. In a cloud thread it sets itself up; on a computer of '
-                 "Jonathan's use its own whisper-times.py, or pass --setup to make " + VENV)
-    print('song-check: first run in this container: making ' + VENV + ' (about 30 s)', flush=True)
-    subprocess.run([sys.executable, '-m', 'venv', VENV], check=True)
-    subprocess.run([py, '-m', 'pip', 'install', '-q', FW_PIN], check=True)
-    # hf_xet would fetch from hosts the cloud allowlist does not name; plain downloads are enough.
-    subprocess.run([py, '-m', 'pip', 'uninstall', '-y', '-q', 'hf_xet'], check=False)
-    os.execv(py, [py, '-I', os.path.abspath(__file__)] + argv)
+    """Re-run inside a venv that has faster-whisper, making it first if allowed (tools/song_common.py)."""
+    SC.bootstrap(__file__, argv, setup, ['faster_whisper'], [FW_PIN],
+                 'song-check: faster-whisper is not installed. In a cloud thread it sets itself up; on a computer of '
+                 "Jonathan's use its own whisper-times.py, or pass --setup to make " + VENV,
+                 'song-check: first run in this container: making ' + VENV + ' (about 30 s)')
 
 
 def fmt(t):
@@ -211,39 +202,8 @@ def write_lines_and_gaps(W, bar_of, slug, out):
 
 
 # ---------- the chart ----------
-def norm(w):
-    return re.sub(r"[^a-z0-9ñáéíóúü]", '', w.lower().replace("'", ''))
-
-
-def parse_chart(path):
-    """Jonathan's text chart as the song threads keep it: '#' comments, '@Section', '!' chord lines whose columns
-    sit over the lyric line below (column k of the text after '!' = lyric column k), plain lyric lines."""
-    rows, sec = [], ''
-    lines = open(path, encoding='utf-8').read().split('\n')
-    i = 0
-    while i < len(lines):
-        ln = lines[i].rstrip()
-        if ln.startswith('#') or not ln.strip():
-            i += 1
-            continue
-        if ln.startswith('@'):
-            sec = ln[1:].strip()
-            i += 1
-            continue
-        chords, lyric = [], ln
-        if ln.startswith('!'):
-            body = ln[1:]
-            chords = [(m.start(), m.group()) for m in re.finditer(r'\S+', body)]
-            nxt = lines[i + 1].rstrip() if i + 1 < len(lines) else ''
-            if nxt and not nxt.startswith(('!', '@', '#')):
-                lyric = nxt
-                i += 1
-            else:
-                lyric = ''
-        words = [(m.start(), m.end(), m.group()) for m in re.finditer(r'\S+', lyric)]
-        rows.append({'section': sec, 'lyric': lyric, 'words': words, 'chords': chords})
-        i += 1
-    return rows
+norm = SC.norm
+parse_chart = SC.parse_chart
 
 
 def check_chart(W, chart_path, bar_of, slug, out):
@@ -264,19 +224,7 @@ def check_chart(W, chart_path, bar_of, slug, out):
             R.append('  [band] %s' % ' '.join(c for _, c in row['chords']))
             continue
         cw = [norm(w) for _, _, w in row['words']]
-        n = len(cw)
-        best = (0.0, None)
-        # search forward from the end of the last match, so repeated lines land in order
-        for st in range(pos, len(rec)):
-            for ln in (n - 1, n, n + 1, n + 2):
-                if ln < 1 or st + ln > len(rec):
-                    continue
-                sc = difflib.SequenceMatcher(None, cw, rn[st:st + ln], autojunk=False).ratio()
-                if sc > best[0] + 1e-9:
-                    best = (sc, (st, ln))
-            if best[0] >= 0.9 and st > best[1][0] + 8:
-                break
-        sc, hit = best
+        sc, hit = SC.match_line(cw, rn, pos)
         if sc < FOUND or hit is None:
             R.append('  NOT SUNG? (best %.2f) %s' % (sc, row['lyric'].strip()))
             continue
@@ -288,19 +236,10 @@ def check_chart(W, chart_path, bar_of, slug, out):
         R.append('  %s-%s  %-18s %.2f  %s' % (fmt(a['start']), fmt(b['end']), bb(bar_of, a['start']), sc,
                                               row['lyric'].strip()))
         if row['chords']:
-            sm = difflib.SequenceMatcher(None, cw, rn[st:st + ln], autojunk=False)
-            cmap = {}
-            for tag, i1, i2, j1, j2 in sm.get_opcodes():
-                if tag in ('equal', 'replace'):
-                    for d in range(min(i2 - i1, j2 - j1)):
-                        cmap[i1 + d] = st + j1 + d
+            cmap = SC.word_map(cw, rn, st, ln)
             parts = []
             for col, ch in row['chords']:
-                wi = None
-                for k, (c0, c1, _) in enumerate(row['words']):
-                    if c0 <= col < c1 or (col < c0):
-                        wi = k
-                        break
+                wi = SC.chord_word(row, col)
                 if wi is None:
                     parts.append('%s after the line' % ch)
                 elif wi not in cmap:
