@@ -118,15 +118,15 @@ How Windows works (Jonathan, 2026-11-19: "shift work to windows"):
 
 Update this block whenever an item opens or closes.
 
-**Open 2026-12-17: play-along builder** (work order `playalong-builder/WORK-ORDER-playalong-builder.md` in the
-Claude project files). Parts 1 to 4 shipped: spec v2 in `tools/new-playalong.mjs` + `tools/song-build/*.mjs` (beat
-map, one file, Lyrics/Chords view, custom shapes with fingers, stabs, `holdRows`; a card chord's own `fingers` win in
-Fretboard Animation); `tools/song-analyze.py` (+ `tools/song_common.py`, shared venv with `song-check.py`);
-`tools/song-chart.mjs`, `tools/song-words.mjs`, `tools/song-sheet.py`; `node tools/song-build.mjs prepare|apply|upload`
-(README in `tools/song-build/`). Part 5 shipped: agent `song-first-pass`, skill `build-song` (start line: "Build the
-play-along for these two files with skill build-song."), 6/8 songs, `chart-lacks-bars`. Next: Part 6 (timed run).
-Solos are separate (`WORK-ORDER-solos.md`, its own thread). Known: Maggot Brain bars 75 of 89 within 40 ms (shipped
-map used the tab's pitches); the next id is max-ever + 1 (song-build), the RETIRED IDS note is stale.
+**Shipped 2026-12-17: play-along builder** (work order `playalong-builder/WORK-ORDER-playalong-builder.md` in the
+Claude project files). Start line: "Build the play-along for these two files with skill build-song." (record mp3 +
+his chart). Code does the build (`node tools/song-build.mjs prepare|apply|list|upload`, README in `tools/song-build/`;
+`tools/song-analyze.py`, `tools/song-chart.mjs`, `tools/song-words.mjs`, `tools/song-sheet.py`, spec v2 in
+`tools/new-playalong.mjs`); agent `song-first-pass` (Opus, medium) answers the flags; only Jonathan's flags reach him;
+live once nothing is open. 6/8 songs build; photo charts go live without a read-back. Part 6 timed run (Ain't No
+Sunshine, scratch copy): about 16 min, about 10 without trips, 1282 of 1371 fields equal to ca-89 (differences:
+captions, Full-only chord level, anchor 1 ms). Out of scope: solos and lead parts (`WORK-ORDER-solos.md`, own thread);
+`upload` not yet exercised end to end. An xhigh review of the whole builder is next (Jonathan, 2026-12-17).
 
 **Open 2026-12-12: Finger View** (hidden prototype; work order `fingering-view/WORK-ORDER-fingering-view.md` in the
 Claude project files, not in this repo). Part 1 shipped: `fingerview-site-adapter.js` (on every page, does nothing
