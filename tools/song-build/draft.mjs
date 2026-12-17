@@ -28,14 +28,15 @@ const LABEL_ES = { Intro: 'Intro', Chorus: 'Coro', Interlude: 'Interludio', Solo
 export const labelEs = (l) => LABEL_ES[l] || l.replace(/^Verse\b/, 'Estrofa').replace(/^Chorus\b/, 'Coro').replace(/^Bridge\b/, 'Puente').replace(/^Interlude\b/, 'Interludio').replace(/^Outro\b/, 'Final');
 const fem = (es) => /^(Intro|Estrofa|Parte)\b/.test(es);
 
-/* The level by rule (work order Part 4): every chord open and taught -> Full only; otherwise both, opening on Full
-   unless a chord has no open shape the class knows, then on Power. ctx.openShapes: CHORD_DIAGRAMS position 0;
+/* The level by rule (work order Part 4): every chord open and taught -> Full only; otherwise both, always opening on
+   Full (Jonathan, 2026-12-17: "everything should default to full chord version"; it used to open on Power when a chord
+   had no open shape the class knows). ctx.openShapes: CHORD_DIAGRAMS position 0;
    ctx.taught: CHORD_NAMES (app/chordlinks.js) — the open chords Module 4 ("Open Chords") teaches. */
 export function levelRule(names, ctx, custom = {}) {
   const openTaught = names.filter(n => ctx.openShapes[n] && ctx.taught.includes(n));
   const notOpen = names.filter(n => !openTaught.includes(n) && !custom[n]);
   if (!notOpen.length) return { versions: 'full', chordStart: 'full', openTaught, notOpen };
-  return { versions: 'both', chordStart: notOpen.some(n => !ctx.openShapes[n]) ? 'power' : 'full', openTaught, notOpen };
+  return { versions: 'both', chordStart: 'full', openTaught, notOpen };
 }
 /* The Songs page's Difficulty by rule (a proposal only): 4 chords or fewer, every one open and taught -> easy; a custom
    shape, an arpeggio or 7+ chords -> hard; else medium. */

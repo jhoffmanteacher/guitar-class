@@ -68,8 +68,8 @@ Changes no repo file. It compares `git status` before and after, in this checkou
    (`song-sheet.py`) drawn from the chart with every proposal applied.
 7. Drafts `spec.json` (spec v2, `tools/new-playalong.mjs`), every flag at its proposal. The level comes from a rule.
    If every chord is open and taught (`CHORD_DIAGRAMS` position 0 and `CHORD_NAMES`, the chords Module 4 "Open
-   Chords" teaches), the card gets Full chords only. Otherwise it gets both, opening on Full, unless a chord has no
-   open shape the class knows: then it opens on Power.
+   Chords" teaches), the card gets Full chords only. Otherwise it gets both, always opening on Full (Jonathan,
+   2026-12-17: "everything should default to full chord version").
 8. Runs the card writer's `--dry-run` (`dry-run.txt`), then the sheet check. The sheet check reads the pdf with the
    site's own code against the dry-run card, in each view. A sheet that does not follow is an error, never a flag.
 9. Counts Fretboard Animation readiness: "N of N full chords have finger numbers". A chord counts when it has its

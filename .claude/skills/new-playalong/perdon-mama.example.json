@@ -16,7 +16,6 @@
   "cardComment": "THE CHORDS: Jonathan's Moises chart (C#m, B, F#m, A; the sevenths folded into the plain chord), one chord a bar in an 8-bar loop: C#m C#m B B F#m F#m A B. Song map from the voice-band strip, on laps of the loop: band alone 1-16, singing 17-48, band alone 49-64, singing 65-104, band alone 105-112, the last C#m at 113.",
   "loop": ["C#m", "C#m", "B", "B", "F#m", "F#m", "A", "B"],
   "versions": "both",
-  "chordStart": "power",
   "library": true,
   "sections": [
     { "label": "Intro", "fromBar": 1, "bars": 16,

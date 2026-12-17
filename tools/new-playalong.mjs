@@ -150,7 +150,7 @@
                                      caption_power_es?, chart? }]  back to back; `chart` (bars, like loop) overrides
                                      the loop for that section
      versions                     "both" (Full chords notes + a Power chords switch; default), "power" or "full"
-     chordStart                   "power" (default when versions is both) or "full"; "full" writes NO chordStart, so
+     chordStart                   "full" (default; Jonathan 2026-12-17) or "power"; "full" writes NO chordStart, so
                                   the card opens on the class's Songs open on (Full chords unless the console says
                                   Power; SONGS OPEN ON, app/activities.js): a card's own chordStart wins over it
      shapes, powerShapes          optional per-chord overrides: { "C#m": "A4" } = root on the A string, fret 4
@@ -205,7 +205,7 @@ const localDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
 const date = S.date || localDay(new Date());
 if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(Date.parse(date + 'T00:00:00Z')) || new Date(date + 'T00:00:00Z').toISOString().slice(0, 10) !== date) die(`"date" must be YYYY-MM-DD (got ${JSON.stringify(date)})`);
 const versions = S.versions || 'both';
-const chordStart = S.chordStart || (versions === 'both' ? 'power' : null);
+const chordStart = S.chordStart || (versions === 'both' ? 'full' : null);   // Full by default (Jonathan, 2026-12-17: "everything should default to full chord version")
 const library = S.library !== false;
 const rd = (f) => readFileSync(join(ROOT, f), 'utf8');
 
