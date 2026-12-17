@@ -2,7 +2,7 @@
 """lead-audit.py - checks a lead part against the record, note by note (WORK-ORDER-solos.md S4).
 
 For each note of the part: is its pitch heard in the lead's range while it sounds, and does a picked note start
-within a sixteenth of an onset? A bent note is checked at its bend's TARGET (from the time the bend arrives) and,
+within a sixteenth of an onset? A bent note is checked at its bend's TARGET (over the note's last 40%; a release's 30-60%) and,
 unless it is a pre-bend, at its fretted pitch at the start. A hammer-on, pull-off, slide or pre-bend re-pick is not
 held to an onset (no pick). Prints "N of N notes found" and every note it could not find, with its bar and beat.
 
@@ -77,9 +77,12 @@ def main():
         midi = n['midi']; bend = n.get('bend', 0) * 2
         checks = []
         if bend:
-            arrive = ta if n.get('prebend') else min(tb, ta + 0.2)
-            end = tb if not n.get('release') else ta + 0.6 * (tb - ta)
-            checks.append(('target', midi + bend, arrive, max(end, arrive + 0.05)))
+            # A bend on a long note can take most of it to arrive (Maggot Brain's slow bends): the target is checked
+            # over the note's last 40% (before a release, the 30-60% stretch); a pre-bend from the start.
+            if n.get('prebend'): x, z = ta, (tb if not n.get('release') else ta + 0.6 * (tb - ta))
+            elif n.get('release'): x, z = ta + 0.3 * (tb - ta), ta + 0.6 * (tb - ta)
+            else: x, z = ta + 0.6 * (tb - ta), tb
+            checks.append(('target', midi + bend, x, max(z, x + 0.05)))
             if not n.get('prebend'): checks.append(('fretted', midi, ta, min(tb, ta + 0.08)))
         else:
             checks.append(('pitch', midi, ta + 0.03 * (tb - ta), tb - 0.1 * (tb - ta)))

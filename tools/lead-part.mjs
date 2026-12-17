@@ -1,0 +1,96 @@
+#!/usr/bin/env node
+/* lead-part.mjs — a lead part written as text, one bar a line, read into card notes (solos, WORK-ORDER-solos.md S4;
+   the play-along builder's spec takes the same files in S5). The fields it writes: LEAD TECHNIQUE in
+   docs/class-activities-schema.md; the rules: tools/lead-tech.mjs.
+
+     node tools/lead-part.mjs <part.txt> [--json <out.json>]   check it, count it, and write {fromBar, beatsPerBar, notes}
+
+   The file:
+     bpb 6                    beats a bar (first line that is not a comment)
+     # a comment
+     17 B15b1:3 B15pb1~:3     bar number, then the bar's notes in order; they add up to bpb (a tie may run past it)
+
+   A note:  [h|p|/]<string><fret>[b<amt>|pb<amt>][r][~]:<beats>
+     string   e B G D A E      fret   0-24
+     b1       bend a whole step ("full"); b.5 / b0.5 half, b1.5, b2     pb1  pre-bend (struck already bent)
+     r        release: the bend comes back down inside this note       ~    vibrato
+     h p /    on the note ARRIVED at: hammer-on, pull-off, slide (no new pick)
+     beats    a number or a fraction: 1, 0.5, 1.5, 1/3, 2/3, 0.25
+   A rest:  r:<beats>
+   A tie:   =[r][~]:<beats>   the note before keeps sounding (no new pick), this many beats longer; r / ~ add a
+            release / vibrato to it. A tie may cross a bar line (the bar it starts in counts its beats).
+   Exit 0 when the part is sound, 1 when a bar does not add up or a note breaks a rule. */
+import { readFileSync, writeFileSync } from 'node:fs';
+import { techProblems, techCounts } from './lead-tech.mjs';
+
+const OPEN = { E: 40, A: 45, D: 50, G: 55, B: 59, e: 64 };
+const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const TOK = /^(?:(r)|(=)(r?)(~?)|([hp/]?)([eBGDAE])(\d{1,2})(?:(pb|b)(\d*\.?\d+))?(r?)(~?)):(\d+(?:\.\d+)?(?:\/\d+)?)$/;
+const num = s => s.includes('/') ? Number(s.split('/')[0]) / Number(s.split('/')[1]) : Number(s);
+
+export function parseLeadPart(text) {
+  const problems = [];
+  let bpb = 0, fromBar = 0, lastBar = 0;
+  const notes = [];
+  text.split('\n').forEach((raw, li) => {
+    const line = raw.replace(/#.*$/, '').trim();
+    if (!line) return;
+    const at = `line ${li + 1}`;
+    if (/^bpb\s+\d+$/.test(line)) { bpb = Number(line.split(/\s+/)[1]); return; }
+    if (!bpb) { problems.push(`${at}: the file starts with "bpb <beats a bar>"`); return; }
+    const [b, ...toks] = line.split(/\s+/);
+    const bar = Number(b);
+    if (!Number.isInteger(bar) || bar < 1) { problems.push(`${at}: "${b}" is not a bar number`); return; }
+    if (!fromBar) fromBar = bar;
+    else if (bar !== lastBar + 1) problems.push(`${at}: bar ${bar} after bar ${lastBar}: bars run one after another`);
+    lastBar = bar;
+    let sum = 0;
+    toks.forEach(tk => {
+      const m = TOK.exec(tk);
+      if (!m) { problems.push(`${at}: "${tk}" is not a note, a rest or a tie`); return; }
+      const beats = num(m[12]);
+      if (!(beats > 0)) { problems.push(`${at}: "${tk}": beats must be more than 0`); return; }
+      sum += beats;
+      if (m[1]) { notes.push({ rest: true, beats, bar }); return; }
+      if (m[2]) {
+        const p = notes[notes.length - 1];
+        if (!p || p.rest) { problems.push(`${at}: "${tk}": a tie needs a note before it`); return; }
+        p.beats += beats;
+        if (m[3]) { if (!p.bend) problems.push(`${at}: "${tk}": a release needs a bend`); else p.release = true; }
+        if (m[4]) p.vibrato = true;
+        return;
+      }
+      const s = m[6], fret = Number(m[7]), midi = OPEN[s] + fret;
+      const n = { string: s, fret, note: NAMES[midi % 12], midi, beats };
+      if (m[5]) n.into = m[5] === '/' ? 'slide' : m[5];
+      if (m[8]) { n.bend = Number(m[9]); if (m[8] === 'pb') n.prebend = true; }
+      if (m[10]) n.release = true;
+      if (m[11]) n.vibrato = true;
+      n.bar = bar;
+      notes.push(n);
+    });
+    if (Math.abs(sum - bpb) > 1e-6) problems.push(`${at}: bar ${bar} adds up to ${+sum.toFixed(4)} beats, not ${bpb}`);
+  });
+  /* Rests in a row become one; the bar a note starts in is kept out of the card notes. */
+  const out = [];
+  notes.forEach(n => { const p = out[out.length - 1]; if (n.rest && p && p.rest) p.beats += n.beats; else out.push({ ...n }); });
+  out.forEach(n => delete n.bar);
+  out.forEach(n => { if (Math.abs(n.beats - Math.round(n.beats * 12) / 12) < 1e-9) n.beats = Math.round(n.beats * 1e9) / 1e9; });
+  techProblems(out).forEach(p => problems.push(p));
+  return { bpb, fromBar, toBar: lastBar, notes: out, problems };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const args = process.argv.slice(2);
+  const file = args.find(a => !a.startsWith('--'));
+  const j = args.indexOf('--json');
+  if (!file) { console.log('usage: node tools/lead-part.mjs <part.txt> [--json <out.json>]'); process.exit(2); }
+  const r = parseLeadPart(readFileSync(file, 'utf8'));
+  const c = techCounts(r.notes);
+  const played = r.notes.filter(n => !n.rest).length;
+  console.log(`bars ${r.fromBar}-${r.toBar} (${r.bpb}/4): ${played} notes, ${c.short} shorter than a beat; bends ${c.bend} (pre-bends ${c.prebend}), releases ${c.release}, vibrato ${c.vibrato}, hammer-ons ${c.h}, pull-offs ${c.p}, slides ${c.slide}`);
+  r.problems.forEach(p => console.log('✗ ' + p));
+  if (j >= 0) writeFileSync(args[j + 1], JSON.stringify({ fromBar: r.fromBar, beatsPerBar: r.bpb, notes: r.notes }, null, 1));
+  console.log(r.problems.length ? `✗ ${r.problems.length} problems` : '✓ the part adds up and follows the rules');
+  process.exit(r.problems.length ? 1 : 0);
+}
