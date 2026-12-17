@@ -124,6 +124,8 @@ const SONG_FILES = {
   "junior-h-ella-backing-em-155bpm-440hz-full": {"file":"junior-h-ella-backing-Em-155bpm-440hz-full.mp3","bytes":7454345,"sha256":"946774aad7344c2c68565e5e5a33143c06a6ffe7adc331e83220791fbd771cad","durationSec":310.596},
   "junior-h-ella-backing-em-185bpm-440hz-full": {"file":"junior-h-ella-backing-Em-185bpm-440hz-full.mp3","bytes":6245607,"sha256":"104e9fb071fd17bab8e232a7ab9ff0ef12f87f60467088adbcdcd77ae9700dea","durationSec":260.232},
   "junior-h-ella-lyrics-sheet": {"file":"junior-h-ella-lyrics-sheet.pdf","bytes":3555,"sha256":"f8b6a5a9336086213affaa7176c1d122270688950d92ca7010bdc37677b7bb06","durationSec":1},
+  "junior-h-intro-backing-gm-210bpm-440hz-full": {"file":"junior-h-intro-backing-Gm-210bpm-440hz-full.mp3","bytes":5772096,"sha256":"f14bcb3a767144016bdde37968b6921a1c4b69817a172aaf437e676e7d787a16","durationSec":240.504},
+  "junior-h-intro-lyrics-sheet": {"file":"junior-h-intro-lyrics-sheet.pdf","bytes":2376,"sha256":"29aac5a7e78b8d50187e885521f0e243f0360ee8de01f6bbb9a0ed9881ed7772","durationSec":1},
   "kiss-i-was-made-for-lovin-you-backing-em-128bpm-440hz-full": {"file":"kiss-i-was-made-for-lovin-you-backing-Em-128bpm-440hz-full.mp3","bytes":5722622,"sha256":"56dd7aea7c6993810d3dfddf971d6892195a4df906a92ecf4a7f39699e7419e8","durationSec":238.2},
   "kiss-i-was-made-for-lovin-you-lyrics-sheet": {"file":"kiss-i-was-made-for-lovin-you-lyrics-sheet.pdf","bytes":3872,"sha256":"e9b36e8020b32b99531746a23aa01b2ee8426ba2416247d379374d1a8449e4e1","durationSec":1},
   "lolo-felix-arsenal-efectivo-backing-a-100bpm-440hz-full": {"file":"lolo-felix-arsenal-efectivo-backing-A-100bpm-440hz-full.mp3","bytes":6188555,"sha256":"65da847206498538205e7997483a3a1e7fd17a584d16156d60be1d9d2ffad503","durationSec":257.855},

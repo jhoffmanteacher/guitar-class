@@ -254,6 +254,7 @@ const TEACHER_SF_SONGS = {
   'guns-n-roses-sweet-child-o-mine': ['Guns N’ Roses', 'Sweet Child O’ Mine'],
   'jimi-hendrix-all-along-the-watchtower': ['Jimi Hendrix', 'All Along the Watchtower'],
   'junior-h-ella': ['Junior H', 'Ella'],
+  'junior-h-intro': ['Junior H', 'Intro'],
   'kiss-i-was-made-for-lovin-you': ['KISS', 'I Was Made For Lovin’ You'],
   'lolo-felix-arsenal-efectivo': ['Lolo Félix', 'Arsenal Efectivo'],
   'los-enanitos-verdes-frances-limon': ['Los Enanitos Verdes', 'Francés Limón'],
