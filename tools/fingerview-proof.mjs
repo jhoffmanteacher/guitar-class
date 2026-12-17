@@ -6,6 +6,8 @@
      node tools/fingerview-proof.mjs              every proof (under a second)
      node tools/fingerview-proof.mjs --root <dir> a scratch copy of the site (a planted fault)
      node tools/fingerview-proof.mjs --json       also one JSON line of every count (checks.mjs 1ge pins them)
+     node tools/fingerview-proof.mjs --camera     section 13 in full (about a minute): every frame of every close-camera
+                                                  card at Normal and Slowest, and ca-90's Lead (reported, not held)
 
    THE EXPECTED ANSWER IS WORKED OUT HERE, from the card's notes and the track's bar lines, without the engine or
    the site's timing functions (two readings that share a function agree even when it is wrong), by the rules
@@ -19,7 +21,10 @@
    card's cursor names. Part 2 (sections 5-9): the chord songs ca-89 and ca-62 (chord starts, shapes, the library's
    fingers, the rings, the clock at every stop), every practice card and the other versions caView() can return,
    a made-up Song builder song, and made-up chord layouts (section 10: a fold or a carry needs the same frets;
-   section 11: a chord's own `fingers` win over the library's, a list that is not whole is ignored whole).
+   section 11: a chord's own `fingers` win over the library's, a list that is not whole is ignored whole). Solos S3
+   (2026-12-17): section 12, the lead technique (tools/fingerview-lead-fixture.mjs's made-up lick: the bend curve, the
+   release, vibrato, no glide or lift into h / p, a slide on the board, and the sound's plan against the picture's curve);
+   section 13, the close camera (FV_CLOSE) measured every frame.
    Exit 0: every proof holds. 1: one failed. 2: could not run. */
 import { readFileSync, existsSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
@@ -27,11 +32,14 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { appPage } from './sim-app-page.mjs';
 import { FIXTURES, withAudio, audioIdFor } from './built-songs-fixtures.mjs';
+import { FIXTURE_ID, LICK, INSTALL_JS } from './fingerview-lead-fixture.mjs';
 
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf('--' + n); if (i >= 0 && args[i + 1]) return args[i + 1]; const a = args.find(x => x.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) : d; };
 const ROOT = resolve(opt('root', join(dirname(fileURLToPath(import.meta.url)), '..')));
 const JSON_OUT = args.includes('--json');
+/* --camera: section 13 in full: every real close-camera card at both speeds, every frame, and ca-90's Lead (slow: about a minute). */
+const CAMERA = args.includes('--camera');
 
 let failed = 0;
 const pins = {};
@@ -720,6 +728,172 @@ console.log('\n11. A chord\'s own fingers: the card\'s own, then the library\'s,
     const T = FV_CORE.fvTimeline(L, { chords: CHORD_DIAGRAMS }); const st = FV_CORE.fvStateAt(T, 0.95, { travel: true, travelBars: 0.25 }); return st && st.chord ? { moving: st.chord.moving.map(m => m.finger + ':' + m.from.s + ':' + m.from.f + '>' + m.to.s + ':' + m.to.f).join(' '), next: st.chord.nextFingers } : null; })())`));
   line(!!two && two.next === true && two.moving === '1:4:5>4:3 2:3:6>3:4 3:2:7>2:5', `A triad then G triad (both with their own fingers 3 2 1), late in the A: each finger glides to its G place (got ${JSON.stringify(two)})`);
   if (two && two.next === true && two.moving === '1:4:5>4:3 2:3:6>3:4 3:2:7>2:5') pins['own.ok']++;
+}
+
+/* ═══ 12. Lead technique (solos S3): bends, release, vibrato, slides, hammer-ons and pull-offs ═══
+   The made-up lick of tools/fingerview-lead-fixture.mjs, put on the page as a copy of ca-93 with the lick as its Lead.
+   Each expected number is worked out HERE from the rule (fingerview-core.js, LEAD TECHNIQUE), not read from the engine. */
+console.log('\n12. Lead technique: the curve, the timeline, the dot, and the sound\'s plan agree');
+{
+  run(INSTALL_JS);
+  const ok = run(`!!fvCanOpen(${JSON.stringify(FIXTURE_ID)}, 'lead')`);
+  line(ok, `the made-up lick opens as ${FIXTURE_ID}'s Lead (a copy of ca-93 that exists only in this tool)`);
+  const T = run(`(() => { const ok = fvCanOpen(${JSON.stringify(FIXTURE_ID)}, 'lead'); globalThis.__fxT = ok.T; return { n: ok.T.events.length, bpb: ok.T.bpb, hasTech: ok.T.hasTech,
+    tech: ok.T.events.filter(e => e.tech).map(e => ({ i: e.i, at: e.at, len: e.len, s: e.places[0].s, f: e.places[0].f, tech: { bend: e.tech.bend, release: e.tech.release, prebend: e.tech.prebend, vibrato: e.tech.vibrato, into: e.tech.into, from: e.tech.from ? e.tech.from.place.s + ':' + e.tech.from.place.f : null } })) }; })()`);
+  /* The lick's own notes with a technique field, and the place each h / p / slide comes from (the note before it). */
+  const own = LICK.map((n, i) => ({ n, i })).filter(x => ['bend', 'release', 'prebend', 'vibrato', 'into'].some(k => k in x.n));
+  const S_OF = { E: 0, A: 1, D: 2, G: 3, B: 4, e: 5 };
+  let carried = 0;
+  own.forEach((x, j) => {
+    const e = T.tech[j], n = x.n, pv = LICK[x.i - 1];
+    const from = n.into ? S_OF[pv.string] + ':' + pv.fret : null;
+    if (e && e.s === S_OF[n.string] && e.f === n.fret && e.tech.bend === n.bend && e.tech.release === n.release && e.tech.prebend === n.prebend && e.tech.vibrato === n.vibrato && e.tech.into === n.into && e.tech.from === from) carried++;
+  });
+  ofN('lead.carried', carried, own.length, `lick notes whose technique reaches their engine event as written (and an h, p or slide names the note before it as where it comes from); T.hasTech ${T.hasTech}`);
+  const realTech = run(`window.CLASS_ACTIVITIES.filter(a => a.view === 'card' && a.card && a.id !== ${JSON.stringify(FIXTURE_ID)}).flatMap(a => { const ps = fvGuitarParts(a); return (ps.length ? ps : [null]).map(gp => { const ok = fvCanOpen(a.id, gp); return ok ? (ok.T.hasTech ? 1 : 0) : null; }); }).filter(x => x != null)`);
+  ofN('lead.realNone', realTech.filter(x => !x).length, realTech.length, 'real cards and guitar parts with no technique on any event (they draw exactly as before)');
+
+  /* Bend over time, by hand. Note 0: B15, a full bend, 2 beats: rise = clamp(0.35 x 2, 0.25, 1.25) = 0.7 beats. */
+  const st = (bars, o) => run(`(() => { const st = FV_CORE.fvStateAt(__fxT, ${bars}, ${JSON.stringify(Object.assign({ travel: true, travelBars: 0.1 }, o || {}))}); return { lead: st.lead, dot: st.dot, cur: st.cur }; })()`);
+  const bpb = T.bpb, E = i => T.tech.find(e => e.i === i) || T.tech[i];
+  const at = (e, beats) => e.at + beats / bpb;
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  const cases = [];
+  const b0 = T.tech[0];
+  [[0, 0], [0.35, 0.5], [0.7, 1], [1.9, 1]].forEach(([tb, want]) => cases.push([`full bend, 2 beats: ${want} whole step at ${tb} beats`, near(st(at(b0, tb)).lead.steps, want)]));
+  /* Note 1: B15 re-picked bent and let down, 2 beats: 1 at once; release from max(0.05, 1.2) = 1.2 over min(0.4, 0.6) = 0.4 beats. */
+  const b1 = T.tech[1];
+  [[0, 1], [1.19, 1], [1.4, 0.5], [1.65, 0]].forEach(([tb, want]) => cases.push([`held bend re-picked and let down: ${want} at ${tb} beats`, near(st(at(b1, tb)).lead.steps, want)]));
+  /* Vibrato on B17 (3 beats, no bend): on from the start; off on a bend with no vibrato. */
+  const vib = T.tech.find(e => e.tech.vibrato && !e.tech.bend);
+  cases.push(['vibrato note: vibrato on just after its start', st(at(vib, 0.01)).lead.vib === true]);
+  cases.push(['vibrato note: its cents move with secPerBeat (22 cents at 5.5 Hz)', Math.abs(Math.abs(st(at(vib, 0.1), { secPerBeat: 60 / 131 }).lead.vibCents) - Math.abs(22 * Math.sin(2 * Math.PI * 5.5 * 0.1 * 60 / 131))) < 1e-6]);
+  cases.push(['a bend with no vibrato: vibrato off', st(at(b0, 1)).lead.vib === false]);
+  /* No lift on h / p / slide: just before a hammer-on the dot stays on its note (a plain next note glides: the positive control). */
+  const hEv = T.tech.find(e => e.tech.into === 'h'), pEv = T.tech.find(e => e.tech.into === 'p'), sEv = T.tech.find(e => e.tech.into === 'slide');
+  const before = e => st(e.at - 0.02 / bpb).dot;
+  const plainNext = run(`(() => { const ev = __fxT.events; for (let i = 1; i < ev.length; i++) if (ev[i].kind === 'note' && !ev[i].tech && ev[i - 1].kind === 'note' && !FV_CORE.samePlace(ev[i].places[0], ev[i - 1].places[0])) return ev[i].at; return null; })()`);
+  const pd = st(plainNext - 0.02 / bpb).dot;
+  cases.push(['positive control: a plain next note is glided to (the dot on its way, k < 1)', pd && pd.k < 1]);
+  for (const [nm, e] of [['hammer-on', hEv], ['pull-off', pEv], ['slide', sEv]]) {
+    const d = before(e);
+    cases.push([`no glide or lift before a ${nm}: the dot sits on the note before it until the ${nm} starts`, d && d.k === 1 && !d.slide]);
+  }
+  for (const [nm, e] of [['hammer-on', hEv], ['pull-off', pEv]]) {
+    const d = st(at(e, 0.001)).dot;
+    cases.push([`a ${nm}: the dot is on its new fret at its start (no glide after)`, d && d.k === 1 && d.to.f === e.f]);
+  }
+  /* A slide of len beats glides over min(0.25, 0.3 x len) beats, on the board (slide: true), linearly. */
+  const sl = Math.min(0.25, 0.3 * sEv.len * bpb), ds = st(at(sEv, sl / 2)).dot, de = st(at(sEv, sl + 0.01)).dot;
+  cases.push([`a slide: half-way through its ${sl} beats the dot is half-way along the string, flat (k 0.5, slide)`, ds && ds.slide === true && Math.abs(ds.k - 0.5) < 1e-9 && ds.from.f !== ds.to.f]);
+  cases.push(['a slide: after it, the dot sits on its fret', de && de.k === 1 && !de.slide]);
+  let good = 0;
+  cases.forEach(([what, okk]) => { if (okk) good++; line(!!okk, what); });
+  pins['lead.cases'] = good;
+
+  /* The sound's plan (leadPitchPlan, app/audio-ui.js, as loaded on the page) against the picture's curve (leadCurve): the
+     same cents within 1 at 201 points of every note, for every technique, lengths from a sixteenth to 8 beats, three tempos. */
+  const agree = run(`(() => { const C = FV_CORE; let n = 0, okc = 0, worst = 0, vibOk = 0, vibN = 0;
+    const cases = [{ bend: 1 }, { bend: 0.5 }, { bend: 1.5, release: true }, { bend: 2, release: true }, { bend: 1, prebend: true }, { bend: 1, prebend: true, release: true },
+      { vibrato: true }, { bend: 1, vibrato: true }, { bend: 1.5, release: true, vibrato: true }, { into: 'h', from: 67 }, { into: 'p', from: 71 },
+      { into: 'slide', from: 67 }, { into: 'slide', from: 74 }, { into: 'slide', from: 66, bend: 0.5, release: true }, { into: 'slide', from: 72, bend: 1, prebend: true }];
+    for (const sh of cases) for (const len of [0.25, 0.5, 1, 1.5, 2, 3, 4, 8]) for (const B of [0.3, 60 / 131, 1.4]) {
+      const p = leadPitchPlan(Object.assign({ midi: 69 }, sh), len * B, 1, B);
+      const at = t => { let v = 0; p.pts.forEach(([pt, c, k], i) => { if (t >= pt) { v = c; const nx = p.pts[i + 1]; if (nx && nx[2] === 'ramp' && t < nx[0]) v = c + (nx[1] - c) * (t - pt) / (nx[0] - pt); } }); return v; };
+      for (let k = 0; k <= 200; k++) { const tb = len * k / 200, c = C.leadCurve(Object.assign({ midi: 69 }, sh), len, tb); const d = Math.abs(c.cents - at(tb * B)); n++; if (d <= 1) okc++; worst = Math.max(worst, d); }
+      if (sh.vibrato) { vibN++; const c = C.leadCurve(Object.assign({ midi: 69 }, sh), len, 0); if (Math.abs(p.vibFrom - c.arrive * B) < 1e-9 && LEAD_VIB_HZ === C.FV_LEAD.vibHz && LEAD_VIB_CENTS === C.FV_LEAD.vibCents) vibOk++; }
+    }
+    return { n, okc, worst, vibOk, vibN }; })()`);
+  ofN('lead.agree', agree.okc, agree.n, `moments where the sound's plan (leadPitchPlan) and the picture's curve (leadCurve) are within 1 cent (worst ${agree.worst.toExponential(1)} cents; 15 techniques x 8 lengths x 3 tempos x 201 points)`);
+  ofN('lead.vibAgree', agree.vibOk, agree.vibN, 'vibrato notes where the sound starts its wobble when the picture does, at the same rate and depth');
+  /* A slower speed is a slower bend: the same full bend at Slowest (0.65) reaches the top 1/0.65 times later in seconds. */
+  const slow = run(`(() => { const B = 60 / 131, a = leadPitchPlan({ midi: 69, bend: 1 }, 2 * B, 1, B), b = leadPitchPlan({ midi: 69, bend: 1 }, 2 * B / 0.65, 0.65, B / 0.65); return [a.pts[a.pts.length - 1][0], b.pts[b.pts.length - 1][0]]; })()`);
+  line(Math.abs(slow[1] / slow[0] - 1 / 0.65) < 1e-9, `a full bend over 2 beats reaches the top at ${slow[0].toFixed(3)} s at Normal and ${slow[1].toFixed(3)} s at Slowest (x ${(slow[1] / slow[0]).toFixed(3)} = 1 / 0.65)`);
+  if (Math.abs(slow[1] / slow[0] - 1 / 0.65) < 1e-9) pins['lead.cases']++;
+}
+
+/* ═══ 13. The close camera (FV_CLOSE): a followed part of single notes only stays close on the hand ═══
+   Every frame at 30 a second, at Normal and Slowest, under the camera the view would draw (fvCamAt): the sounding
+   note's place inside the middle 70% of the stage's width; the view's width in frets while the hand stays within 5
+   frets; the camera's direction reversals across each move of 7 frets or more. The width is read along the neck's middle
+   line: the frets (fractional) of that line that show on the stage below the TAB band, from the nut. */
+console.log('\n13. The close camera: on the hand, close while it stays, one smooth pan for a move');
+run(`globalThis.fvCamMeasure = function (id, gpart, stop, forceClose, fps) {
+  const ok = fvCanOpen(id, gpart);
+  fvS = { ok, root: { dataset: {} }, stop, guitar: true, hasFull: snippetHasFull(ok.L.tr), pos: 0 };
+  fvSetRootClock();
+  fvBuildNeck(() => {});
+  if (forceClose) { fvS.neck.close = true; fvS.neck.closeCache = null; }
+  const T = ok.T, ev = T.events, spb = fvSecPerBar(), W = FV_STAGE.W;
+  const lo = W * 0.15, hi = W * 0.85;
+  fps = fps || 30;
+  /* The frets of the neck's middle line that show on the stage below the TAB band: the line runs left to right and
+     down the stage as the frets go up, so each edge is one bisection (the nut at most on the left). */
+  const at = (c, f, k) => fvP(c, fvFX(f), 0, 0)[k];
+  const fretAt = (c, k, X) => { let a = 0, b = 30; if (at(c, a, k) >= X) return a; if (at(c, b, k) <= X) return b; for (let n = 0; n < 24; n++) { const m = (a + b) / 2; if (at(c, m, k) < X) a = m; else b = m; } return (a + b) / 2; };
+  const widthOf = c => Math.max(0, Math.min(fretAt(c, 0, W), fretAt(c, 1, FV_STAGE.H)) - Math.max(fretAt(c, 0, 0), fretAt(c, 1, FV_LANE.band)));
+  const first = ev.find(e => e.kind !== 'rest').at, end = T.endBars;
+  let frames = 0, inBand = 0, worstOut = 0;
+  const still2 = [], still1 = [], cams = [];
+  const fretsIn = (b0, b1) => { const fr = []; for (let i = Math.max(0, FV_CORE.startedAt(T, b0)); i < ev.length && ev[i].at <= b1; i++) { const e = ev[i]; if (e.kind === 'rest' || e.at + e.len < b0) continue; e.places.forEach(p => { if (p.f > 0) fr.push(p.f); }); } return fr; };
+  for (let t = first * spb - 1; t <= end * spb; t += 1 / fps) {
+    const bars = t / spb, c = fvCamAt(bars), w = widthOf(c);
+    cams.push({ bars, tx: c.tx, w });
+    const k = FV_CORE.startedAt(T, bars), e = k >= 0 ? ev[k] : null;
+    if (e && e.kind !== 'rest' && bars < e.at + e.len) {
+      frames++;
+      const xs = e.places.map(p => fvPlaceIn(c, p).x);
+      if (xs.every(x => x >= lo && x <= hi)) inBand++; else worstOut = Math.max(worstOut, ...xs.map(x => x < lo ? lo - x : x - hi));
+    }
+    for (const [sec, arr] of [[2, still2], [1, still1]]) { const fr = fretsIn(bars - sec / spb, bars + sec / spb); if (fr.length && Math.max(...fr) - Math.min(...fr) <= 5) arr.push(w); }
+  }
+  /* Moves of 7 frets or more between one sounding event and the next (the mean fretted place). */
+  const mid = e => { const fr = e.places.filter(p => p.f > 0).map(p => p.f); return fr.length ? fr.reduce((a, b) => a + b, 0) / fr.length : null; };
+  const snd = ev.filter(e => e.kind !== 'rest' && mid(e) != null);
+  const moves = [];
+  for (let i = 1; i < snd.length; i++) if (Math.abs(mid(snd[i]) - mid(snd[i - 1])) >= 7) moves.push([snd[i - 1].at, snd[i].at, mid(snd[i]) > mid(snd[i - 1]) ? 1 : -1]);
+  let reversals = 0, wrongWay = 0, maxStep = 0;
+  /* Each move's stretch: 1.5 s either side of it, but never past half-way to the move before or after it (a riff that
+     goes back and forth would otherwise count the next move's pan as this one's reversal). */
+  const per = moves.map(([a, b, dir], m) => {
+    const from = Math.max(a - 1.5 / spb, m ? (moves[m - 1][1] + a) / 2 : -Infinity), to = Math.min(b + 1.5 / spb, m + 1 < moves.length ? (b + moves[m + 1][0]) / 2 : Infinity);
+    const seg = cams.filter(x => x.bars >= from && x.bars <= to);
+    let r = 0, last = 0;
+    for (let i = 1; i < seg.length; i++) {
+      const d = seg[i].tx - seg[i - 1].tx;
+      maxStep = Math.max(maxStep, Math.abs(d));
+      if (Math.abs(d) < 1e-4) continue;
+      const sg = Math.sign(d);
+      if (last && sg !== last) r++;
+      last = sg;
+    }
+    reversals += r;
+    return r;
+  });
+  const res = { frames, inBand, worstOut: +worstOut.toFixed(1), still2: still2.length, w2: still2.length ? +Math.max(...still2).toFixed(2) : null, still1: still1.length, w1: still1.length ? +Math.max(...still1).toFixed(2) : null,
+    moves: moves.length, reversals, per, maxStepIn: +maxStep.toFixed(3), close: fvS.neck.close, follow: fvS.neck.follow, spb: +spb.toFixed(3) };
+  fvS = null;
+  return res;
+}; true`);
+{
+  const say = (name, r) => `${name}: ${r.inBand} of ${r.frames} frames with the sounding place in the middle 70%${r.worstOut ? ' (worst ' + r.worstOut + ' px outside)' : ''}; widest view ${r.w2} frets over ${r.still2} frames whose +/-2 s stay within 5 frets (${r.w1} over ${r.still1} frames for +/-1 s); ${r.moves} moves of 7+ frets, ${r.reversals} direction reversals (${r.per.join(' ')}); largest step ${r.maxStepIn} in a frame`;
+  const fx = [3, 0].map(stop => run(`fvCamMeasure(${JSON.stringify(FIXTURE_ID)}, 'lead', ${stop}, false)`));
+  fx.forEach((r, k) => line(r.close && r.inBand === r.frames && r.w2 <= 11 && r.reversals === 0 && r.moves > 0, say(`the made-up lick at ${k ? 'Slowest' : 'Normal'} (close camera)`, r)));
+  pins['cam.fixture'] = fx.every(r => r.close && r.inBand === r.frames && r.w2 <= 11 && r.reversals === 0 && r.moves > 0) ? fx[0].frames + fx[1].frames : 0;
+  /* The real followed parts of single notes only: every frame in the band. */
+  const riffs = run(`window.CLASS_ACTIVITIES.filter(a => a.view === 'card' && a.card && a.id !== ${JSON.stringify(FIXTURE_ID)} && !fvGuitarParts(a).length).map(a => a.id).filter(id => { const ok = fvCanOpen(id); if (!ok) return false; fvS = { ok, win: { bar: 2 }, root: { dataset: {} } }; fvBuildNeck(() => {}); const c = fvS.neck.close; fvS = null; return c; })`);
+  let rf = 0, rn = 0;
+  /* Quick by default (Normal, 10 frames a second); --camera: both speeds, every frame. */
+  const riffFps = CAMERA ? 30 : 10, riffStops = CAMERA ? [3, 0] : [3];
+  for (const id of riffs) for (const stop of riffStops) { const r = run(`fvCamMeasure(${JSON.stringify(id)}, null, ${stop}, false, ${riffFps})`); rf += r.inBand; rn += r.frames; line(r.inBand === r.frames && r.reversals === 0, say(`${id} at ${stop ? 'Normal' : 'Slowest'}, ${riffFps} frames a second`, r)); }
+  if (!CAMERA) pins['cam.riffs'] = rf;
+  line(rf === rn, `${riffs.length} real cards take the close camera (${riffs.join(', ')}): ${rf} of ${rn} frames in the band`);
+  /* ca-90's Lead has chords (two- to five-string shapes), so it keeps fvCamAt()'s follow camera: its numbers as it is, and
+     (not drawn anywhere) what the close camera would give it. Reported, not held. */
+  if (CAMERA) for (const stop of [3, 0]) {
+    console.log('  info  ' + say(`ca-90 Lead at ${stop ? 'Normal' : 'Slowest'}, its own camera (chords: not the close camera)`, run(`fvCamMeasure('ca-90', 'lead', ${stop}, false)`)));
+    console.log('  info  ' + say(`ca-90 Lead at ${stop ? 'Normal' : 'Slowest'}, IF it took the close camera`, run(`fvCamMeasure('ca-90', 'lead', ${stop}, true)`)));
+  }
 }
 
 console.log(`\nfingerview-proof: ${failed ? failed + ' FAILED' : 'all proofs hold'}`);

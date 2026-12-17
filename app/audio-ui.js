@@ -891,46 +891,54 @@ function chordGain(n, strummed){
   n = Math.max(1, n);
   return PLUCK_VOICE_GAIN / Math.pow(n, strummed ? 0.25 : 0.5);
 }
-/* LEAD SOUNDS (solos, 2026-12-17; WORK-ORDER-solos.md S2): a lead note's technique (LEAD MARKS, app/cards-lead.js)
+/* LEAD SOUNDS (solos, 2026-12-17; WORK-ORDER-solos.md S2, S3): a lead note's technique (LEAD MARKS, app/cards-lead.js)
    moves the note's pitch while it rings, on the audio clock, through the source's `detune` (cents), so a bend
    sounds like a bend and not like the fretted note. playNote() is untouched: every caller that passes no technique
    hears exactly what it did before. The curve is a pure function (leadPitchPlan) so a tool can check it without
-   audio. Times are seconds at Normal speed, divided by `rate` (the card's speed: slower = a slower bend).
-     bend        rises from 0 to bend x 200 cents in LEAD_BEND_SEC (a linear ramp: a real bend is a steady push)
-     release     comes back to 0 over LEAD_RELEASE_SEC, starting at LEAD_RELEASE_AT of the note's length
-     prebend     starts already bent (bend x 200), no rise
-     vibrato     a LEAD_VIB_HZ wobble of +/- LEAD_VIB_CENTS, starting once any bend has arrived
+   audio. Since S3 it is counted in BEATS, the same rule the Fretboard Animation draws (its engine's leadCurve, an
+   on-demand file this part cannot load; the Fretboard Animation's proof tool, section 12, holds the two together
+   within 1 cent at every technique): a slower speed is a slower bend. For a note `len` beats long:
+     into slide  no new pick; the pitch glides from the note before it (from) over min(LEAD_SLIDE_BEATS,
+                 LEAD_SLIDE_FRAC x len); t0 = that length (0 without a slide)
+     bend        rises linearly from 0 to bend x 200 cents over clamp(LEAD_RISE_FRAC x len, LEAD_RISE_MIN,
+                 LEAD_RISE_MAX) beats from t0 (a real bend is a steady push); `arrive` = when it is up
+     prebend     already bent (bend x 200) from the start; arrive = t0
+     release     back to 0 linearly from max(arrive + LEAD_RELEASE_GAP, LEAD_RELEASE_AT x len), over
+                 min(LEAD_RELEASE_BEATS, LEAD_RELEASE_FRAC x len) beats
+     vibrato     a LEAD_VIB_HZ wobble of +/- LEAD_VIB_CENTS (real seconds), from arrive on
      into h / p  no new pick: the recording starts LEAD_LEGATO_SKIP past its pick and fades in over LEAD_LEGATO_FADE
-     into slide  no new pick, and the pitch glides from the note before it (from) over LEAD_SLIDE_SEC */
-const LEAD_BEND_SEC = 0.16, LEAD_RELEASE_SEC = 0.16, LEAD_RELEASE_AT = 0.6, LEAD_SLIDE_SEC = 0.1;
+   A note's beat: beatSec (seconds a beat at this speed); without it LEAD_BEAT_SEC / rate. A TAB tap has no tempo:
+   LEAD_NOTE_SEC (1.2 s) at LEAD_BEAT_SEC (0.5 s a beat) = 2.4 beats. */
+const LEAD_SLIDE_BEATS = 0.25, LEAD_SLIDE_FRAC = 0.3, LEAD_RISE_FRAC = 0.35, LEAD_RISE_MIN = 0.25, LEAD_RISE_MAX = 1.25;
+const LEAD_RELEASE_GAP = 0.05, LEAD_RELEASE_AT = 0.6, LEAD_RELEASE_BEATS = 0.4, LEAD_RELEASE_FRAC = 0.3;
 const LEAD_VIB_HZ = 5.5, LEAD_VIB_CENTS = 22, LEAD_LEGATO_SKIP = 0.035, LEAD_LEGATO_FADE = 0.012;
-const LEAD_NOTE_SEC = 1.2;   // a note's length when nothing says (a tap on a TAB note button)
-function leadPitchPlan(shape, dur, rate){
+/* A note's length and beat when nothing says (a tap on a TAB note button). */
+const LEAD_NOTE_SEC = 1.2, LEAD_BEAT_SEC = 0.5;
+function leadPitchPlan(shape, dur, rate, beatSec){
   const r = rate > 0 ? rate : 1, d = dur > 0 ? dur : LEAD_NOTE_SEC;
-  const top = shape.bend ? shape.bend * 200 : 0;
-  const pts = [];   /* [time from start, cents, 'set' | 'ramp'] */
-  let t0 = 0;
-  if(shape.into === 'slide' && Number.isFinite(shape.from) && shape.from !== shape.midi){
-    pts.push([0, (shape.from - shape.midi) * 100, 'set']);
-    t0 = LEAD_SLIDE_SEC / r;
-    pts.push([t0, shape.prebend ? top : 0, 'ramp']);
-  } else pts.push([0, shape.prebend ? top : 0, 'set']);
+  const B = beatSec > 0 ? beatSec : LEAD_BEAT_SEC / r, len = d / B;
+  const top = shape.bend ? shape.bend * 200 : 0, pre = shape.prebend ? top : 0;
+  const pts = [];   /* [time from start in seconds, cents, 'set' | 'ramp'] */
+  const t0 = shape.into === 'slide' && Number.isFinite(shape.from) && shape.from !== shape.midi ? Math.min(LEAD_SLIDE_BEATS, LEAD_SLIDE_FRAC * len) : 0;
+  if(t0 > 0) pts.push([0, (shape.from - shape.midi) * 100 + pre, 'set'], [t0 * B, pre, 'ramp']);
+  else pts.push([0, pre, 'set']);
   let arrive = t0;
   if(top && !shape.prebend){
-    arrive = t0 + LEAD_BEND_SEC / r;
-    pts.push([t0, 0, 'set'], [arrive, top, 'ramp']);
+    arrive = t0 + Math.min(LEAD_RISE_MAX, Math.max(LEAD_RISE_MIN, LEAD_RISE_FRAC * len));
+    pts.push([t0 * B, 0, 'set'], [arrive * B, top, 'ramp']);
   }
   if(top && shape.release){
-    const start = Math.max(arrive + 0.02, d * LEAD_RELEASE_AT);
-    pts.push([start, top, 'set'], [start + LEAD_RELEASE_SEC / r, 0, 'ramp']);
+    const from = Math.max(arrive + LEAD_RELEASE_GAP, LEAD_RELEASE_AT * len), rl = Math.min(LEAD_RELEASE_BEATS, LEAD_RELEASE_FRAC * len);
+    pts.push([from * B, top, 'set'], [(from + rl) * B, 0, 'ramp']);
   }
-  return { pts, vibFrom: shape.vibrato ? arrive : -1, legato: shape.into === 'h' || shape.into === 'p' || shape.into === 'slide' };
+  return { pts, vibFrom: shape.vibrato ? arrive * B : -1, legato: shape.into === 'h' || shape.into === 'p' || shape.into === 'slide', beatSec: B, lenBeats: len };
 }
 /* playNote with a technique. shape = { midi, bend?, release?, prebend?, vibrato?, into?, from? (the midi before,
-   for a slide) }. dur = how long the note lasts (seconds at this speed; left out, LEAD_NOTE_SEC). */
-function playNoteShaped(midi, shape, gain, when, dur, rate){
+   for a slide) }. dur = how long the note lasts (seconds at this speed; left out, LEAD_NOTE_SEC); beatSec = seconds a
+   beat at this speed (left out, LEAD_BEAT_SEC / rate). */
+function playNoteShaped(midi, shape, gain, when, dur, rate, beatSec){
   const ctx = getAudioCtx();
-  const plan = leadPitchPlan(Object.assign({}, shape, { midi }), dur, rate);
+  const plan = leadPitchPlan(Object.assign({}, shape, { midi }), dur, rate, beatSec);
   const start = when || ctx.currentTime;
   let src, g;
   const fileMidi = guitarNoteFileMidi(midi), rec = plan.legato ? guitarNotes.get(fileMidi) : null;

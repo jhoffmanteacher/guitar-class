@@ -8,6 +8,14 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-17 — Fretboard Animation: a closer camera for single-note riffs
+
+- In **Fretboard Animation**, a riff of single notes that moves along the neck (Seven Nation Army's riff and whole
+  song, "the cure" on the low E) is now seen closer up: the camera stays on your hand and pans once when the riff
+  moves to a new place. Chord songs look the same as before.
+- Ready for solos: bends, releases, vibrato, hammer-ons, pull-offs and slides now show on the neck and in the TAB at
+  the top, and sound the same way. No song on the site uses them yet.
+
 ## 2026-12-17 — Fretboard Animation: a steadier camera
 
 - **The Fretboard Animation's camera holds still through quick back-and-forth chords.** It used to sway with every

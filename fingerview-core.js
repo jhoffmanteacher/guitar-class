@@ -65,6 +65,25 @@
      rings   the next chord's fretted places during its last counted beat(s)
              before the change, less those the same finger already holds
      nextName the next chord's name while a chord sounds, or null
+     lead    a note with a lead technique sounding now (LEAD TECHNIQUE,
+             solos S3), or null: { steps (whole steps bent now), vib (true
+             once its vibrato wobbles), vibCents, slideK (0..1 along a slide
+             into it), into ('h' | 'p' | 'slide' | null), t (beats into the
+             note), t0, arrive, relFrom, relTo, bend }. dot.slide is true
+             while the dot slides flat along the string into a slide note.
+
+   ── Lead technique (solos S3, 2026-12-17) ──
+   A note's tech (bend, release, prebend, vibrato, h, p, slide) rides on its
+   timeline event as ev.tech ({ from: { place, midi } } for h, p and slide:
+   the note before it on the same string), and T.hasTech is set. leadCurve()
+   is the ONE bend and slide curve, counted in beats (FV_LEAD's numbers): a
+   slide takes min(0.25, 0.3 x len) beats; a bend rises over clamp(0.35 x
+   len, 0.25, 1.25) beats from its start; a prebend is up already; a release
+   starts at max(arrive + 0.05, 0.6 x len) and takes min(0.4, 0.3 x len)
+   beats; vibrato is +/- 22 cents at 5.5 Hz in real seconds. The sound
+   (leadPitchPlan() in app/audio-ui.js) follows the same rule, pinned within
+   1 cent by tools/fingerview-proof.mjs. The dot never glides or lifts into
+   a hammer-on, pull-off or slide; a note with no technique is unchanged.
    ══════════════════════════════════════════════════════════════════════ */
 (function (root, factory) {
   var api = factory();
@@ -177,6 +196,69 @@
     return out;
   }
 
+  /* ── LEAD TECHNIQUE (solos, 2026-12-17; WORK-ORDER-solos.md S3) ──
+     A single card note may carry bend (0.5 | 1 | 1.5 | 2 whole steps), release, prebend, vibrato and into ('h' |
+     'p' | 'slide'): LEAD MARKS in app/cards-lead.js, the schema in docs/class-activities-schema.md. ONE curve says
+     how far the string is bent at each moment of the note, in BEATS (so a slower speed is a slower bend); the
+     picture uses it here and the sound uses the same rule (leadPitchPlan in app/audio-ui.js; tools/fingerview-proof.mjs
+     holds the two together within 1 cent). For a note of `len` beats, t beats after it starts:
+       slide (into 'slide', the note before it a single note on the same string): the pitch starts at the note
+             before it and glides to this one, and the dot with it, over min(slideBeats, slideFrac x len) beats
+       t0    the slide's length for a slide, else 0
+       bend  rises linearly from 0 to `bend` whole steps over clamp(riseFrac x len, riseMin, riseMax) beats from t0;
+             a prebend is at `bend` from the start; `arrive` = when it is fully bent (t0 for a prebend or no bend)
+       release  back to 0 linearly from max(arrive + relGap, relAt x len), over min(relBeats, relFrac x len) beats
+       vibrato  from `arrive` on, +/- vibCents at vibHz in REAL seconds (secPerBeat turns beats into seconds) */
+  var FV_LEAD = { slideBeats: 0.25, slideFrac: 0.3, riseFrac: 0.35, riseMin: 0.25, riseMax: 1.25, relGap: 0.05, relAt: 0.6,
+                  relBeats: 0.4, relFrac: 0.3, vibHz: 5.5, vibCents: 22 };
+  var BENDS = [0.5, 1, 1.5, 2];
+  function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  /* A card note's technique, or null: { midi, bend?, release?, prebend?, vibrato?, into? } (only the values the
+     validator allows; anything else is left out). */
+  function techOf(n) {
+    if (!n) return null;
+    var t = { midi: Number(n.midi) }, any = false;
+    if (BENDS.indexOf(n.bend) >= 0) { t.bend = n.bend; any = true; if (n.release === true) t.release = true; if (n.prebend === true) t.prebend = true; }
+    if (n.vibrato === true) { t.vibrato = true; any = true; }
+    if (n.into === 'h' || n.into === 'p' || n.into === 'slide') { t.into = n.into; any = true; }
+    return any ? t : null;
+  }
+  /* The curve at t beats into a note of len beats. tech: { midi, bend?, release?, prebend?, vibrato?, into?, from? (the
+     note before it: a midi number, or { midi }) }. Returns { steps (whole steps bent now), slideK (0..1 along the
+     slide; 1 = arrived, and 1 when there is no slide), slideCents (the slide's pitch from this note now), cents
+     (steps x 200 + slideCents, the vibrato left out), vib (on now), vibCents (its cents now, 0 without secPerBeat),
+     t0, arrive, relFrom, relTo (-1 without a release) }. */
+  function leadCurve(tech, len, t, secPerBeat) {
+    tech = tech || {};
+    len = len > 0 ? len : 0;
+    t = t > 0 ? t : 0;
+    var L = FV_LEAD, from = tech.from, fromMidi = typeof from === 'number' ? from : from && typeof from.midi === 'number' ? from.midi : NaN;
+    var slide = tech.into === 'slide' && isFinite(fromMidi) && fromMidi !== tech.midi ? Math.min(L.slideBeats, L.slideFrac * len) : 0;
+    var slideK = slide > 0 ? clamp01(t / slide) : 1;
+    var slideCents = slide > 0 ? (1 - slideK) * (fromMidi - tech.midi) * 100 : 0;
+    var t0 = slide, b = BENDS.indexOf(tech.bend) >= 0 ? tech.bend : 0, steps = 0, arrive = t0, relFrom = -1, relTo = -1;
+    if (b) {
+      if (tech.prebend) steps = b;
+      else {
+        var rise = Math.min(L.riseMax, Math.max(L.riseMin, L.riseFrac * len));
+        arrive = t0 + rise;
+        steps = t <= t0 ? 0 : b * Math.min(1, (t - t0) / rise);
+      }
+      if (tech.release) {
+        relFrom = Math.max(arrive + L.relGap, L.relAt * len);
+        var rl = Math.min(L.relBeats, L.relFrac * len);
+        relTo = relFrom + rl;
+        if (t >= relFrom) steps = rl > 0 ? b * Math.max(0, 1 - (t - relFrom) / rl) : 0;
+      }
+    }
+    var vib = !!tech.vibrato && t >= arrive - EPS;
+    var vibCents = vib && secPerBeat > 0 ? L.vibCents * Math.sin(2 * Math.PI * L.vibHz * (t - arrive) * secPerBeat) : 0;
+    return { steps: steps, slideK: slideK, slideCents: slideCents, cents: steps * 200 + slideCents, vib: vib, vibCents: vibCents,
+             t0: t0, arrive: arrive, relFrom: relFrom, relTo: relTo };
+  }
+  /* A note arrived at without a new pick, from the note just before it on the same string (h, p or slide). */
+  function legatoIn(e) { return !!(e && e.kind === 'note' && e.tech && e.tech.into && e.tech.from); }
+
   /* One event per note, per rest and per chord start, every pass of every
      section, in play order. L is pcLayout(a): { sections: [{ notes, fromBar,
      bars, reps, beatEnds }], firstBar, tr: { beatsPerBar } }. o.chords is the
@@ -184,7 +266,7 @@
   function fvTimeline(L, o) {
     var lib = o && o.chords;
     var bpb = L && L.tr && L.tr.beatsPerBar > 0 ? L.tr.beatsPerBar : 4;
-    var events = [], bad = 0, hasChords = false, hasNotes = false, hasHolds = false, maxFret = 0;
+    var events = [], bad = 0, hasChords = false, hasNotes = false, hasHolds = false, hasTech = false, maxFret = 0;
     var prevSounding = null;   // the last event in play order (a rest included), for `carry`
     (L && L.sections || []).forEach(function (S, si) {
       var notes = S.notes || [];
@@ -229,6 +311,16 @@
             ev.name = n.note || '';
             if (rowShapes && rowShapes[ni]) { ev.hold = rowShapes[ni]; hasHolds = true; }
             if (p.f > maxFret) maxFret = p.f;
+            /* LEAD TECHNIQUE: the note's own fields; for h, p or slide also where it comes from (the note just before it in
+               this pass, a single note on the same string). */
+            var tech = techOf(n);
+            if (tech) {
+              var pv = events.length ? events[events.length - 1] : null;
+              if (tech.into && pv && pv.kind === 'note' && pv.si === si && pv.rep === rep && pv.ni === ni - 1 && pv.places[0].s === p.s)
+                tech.from = { place: pv.places[0], midi: pv.midi[0] };
+              ev.tech = tech;
+              hasTech = true;
+            }
           }
           prevSounding = ev;
           events.push(ev);
@@ -240,7 +332,7 @@
     events.forEach(function (e, i) { e.head = e.kind === 'chord' && e.carry ? events[i - 1].head : i; });
     var last = (L && L.sections || [])[(L && L.sections || []).length - 1];
     var endBars = last ? (last.fromBar - L.firstBar) + last.bars * last.reps : 0;
-    return { events: events, bpb: bpb, endBars: endBars, maxFret: maxFret, bad: bad, hasChords: hasChords, hasNotes: hasNotes, hasHolds: hasHolds,
+    return { events: events, bpb: bpb, endBars: endBars, maxFret: maxFret, bad: bad, hasChords: hasChords, hasNotes: hasNotes, hasHolds: hasHolds, hasTech: hasTech,
              sounding: events.filter(function (e) { return e.kind !== 'rest'; }).length,
              changes: events.filter(function (e, i) { return e.kind === 'chord' && !e.carry && i > 0 && events.slice(0, i).some(function (x) { return x.kind !== 'rest'; }); }).length };
   }
@@ -280,9 +372,18 @@
     if (cur < 0 || ev[cur].kind !== 'note') return null;
     var here = ev[cur].places[0];
     var nx = cur + 1 < ev.length ? cur + 1 : -1;
-    if (o && o.travel && nx >= 0 && ev[nx].kind === 'note' && !ev[cur].hold) {
+    /* LEAD TECHNIQUE: a slide glides along the string after the note starts, on the board (no lift); a hammer-on or
+       pull-off has no glide before it: the dot is on the new fret at its start. */
+    var tc = ev[cur].tech;
+    if (o && o.travel && tc && tc.into === 'slide' && tc.from) {
+      var sk = leadCurve(tc, ev[cur].len * T.bpb, (bars - ev[cur].at) * T.bpb).slideK;
+      if (sk < 1) return { from: tc.from.place, to: here, k: sk, slide: true };
+    }
+    if (o && o.travel && nx >= 0 && ev[nx].kind === 'note' && !ev[cur].hold && !legatoIn(ev[nx])) {
       var gap = ev[nx].at - ev[cur].at;
       var tw = Math.min(o.travelBars || 0, gap / 3);
+      /* A bend let down inside the note is down before the finger leaves (no glide while it comes down). */
+      if (tc && tc.bend && tc.release) tw = Math.min(tw, ev[nx].at - (ev[cur].at + leadCurve(tc, ev[cur].len * T.bpb, 0).relTo / T.bpb));
       if (tw > 0 && bars > ev[nx].at - tw) {
         return { from: here, to: ev[nx].places[0], k: Math.min(1, Math.max(0, (bars - (ev[nx].at - tw)) / tw)) };
       }
@@ -374,6 +475,13 @@
       if (!here || !samePlace(here, np)) ring = np;
     }
     var chord = curEv && curEv.kind === 'chord' ? chordAt(T, bars, cur, next, o) : null;
+    /* LEAD TECHNIQUE: the sounding note's bend, vibrato and slide now (null for a note with none). */
+    var lead = null;
+    if (curEv && curEv.kind === 'note' && curEv.tech) {
+      var lc = leadCurve(curEv.tech, curEv.len * T.bpb, (bars - curEv.at) * T.bpb, o.secPerBeat);
+      lead = { steps: lc.steps, vib: lc.vib, vibCents: lc.vibCents, slideK: lc.slideK, into: curEv.tech.into || null,
+               t: (bars - curEv.at) * T.bpb, t0: lc.t0, arrive: lc.arrive, relFrom: lc.relFrom, relTo: lc.relTo, bend: curEv.tech.bend || 0 };
+    }
     var hold = curEv && curEv.kind === 'note' && curEv.hold ? holdAt(T, bars, cur, o) : null;
     /* Inside a held shape the next note is already down: no ring for it. */
     if (hold && ring && nxEv.hold && nxEv.hold.key === curEv.hold.key) ring = null;
@@ -407,7 +515,7 @@
       lane.push({ i: i, dx: dx, places: ev[i].places, passed: dx < -EPS, kind: ev[i].kind, name: ev[i].name || '' });
     }
     return { cur: cur, last: k, next: next, dot: dot, ring: ring, pulse: cur >= 0 ? bars - ev[cur].at : -1, trail: trail, lane: lane,
-             chord: chord, hold: hold, rings: rings, soon: soon, nextName: chord && nxEv && nxEv.kind === 'chord' ? nxEv.name : null };
+             chord: chord, hold: hold, rings: rings, soon: soon, nextName: chord && nxEv && nxEv.kind === 'chord' ? nxEv.name : null, lead: lead };
   }
 
   /* Back one / Next one from a place: the event to step to (a note or a chord that changes), or -1. */
@@ -422,7 +530,7 @@
   function fvLast(T) { return prevSounding(T, T.events.length - 1); }
 
   return {
-    LANE_ORDER: LANE_ORDER, STRING_INDEX: STRING_INDEX,
+    LANE_ORDER: LANE_ORDER, STRING_INDEX: STRING_INDEX, FV_LEAD: FV_LEAD, leadCurve: leadCurve, legatoIn: legatoIn,
     fvTimeline: fvTimeline, fvStateAt: fvStateAt, fvStep: fvStep, fvFirst: fvFirst, fvLast: fvLast,
     samePlace: samePlace, startedAt: startedAt, libraryFingers: libraryFingers, ownFingers: ownFingers, isStep: isStep
   };

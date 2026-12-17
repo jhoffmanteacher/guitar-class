@@ -22,19 +22,22 @@ const args = process.argv.slice(2);
 const opt = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
 const ROOT = resolve(opt('--root') || join(dirname(fileURLToPath(import.meta.url)), '..'));
 const MP3 = opt('--mp3');
-const SR = 44100, LEN = 2.0, AT = 0.1;
+const SR = 44100, LEN = 3.0, AT = 0.1;
 
-/* G string fret 12 = 67, fret 14 = 69. dur = the note's length in seconds. want = [time after the note starts,
-   cents from the fretted pitch]: checked within 10 cents; `reach` = when the target is first within 10 cents. */
+/* G string fret 12 = 67, fret 14 = 69. dur = the note's length in seconds (a TAB tap's 1.2 s: 2.4 beats at 0.5 s a beat,
+   LEAD SOUNDS in app/audio-ui.js; at half speed the same note lasts 2.4 s). want = [time after the note starts, cents from
+   the fretted pitch]: checked within 10 cents. `reach` = when the target is first within 10 cents: since S3 (the curve in
+   BEATS, shared with the Fretboard Animation) it is read from the plan itself, the end of its last ramp, not typed here;
+   `mid: 'held'` = half-way between the bend's arrival and its release. */
 const CASES = [
-  { name: 'full bend (G14)', midi: 69, shape: { bend: 1 }, dur: 1.2, start: 0, end: 200, reach: 0.16 },
-  { name: '1½ bend (G14)', midi: 69, shape: { bend: 1.5 }, dur: 1.2, start: 0, end: 300, reach: 0.16 },
-  { name: 'bend and release (G14)', midi: 69, shape: { bend: 1, release: true }, dur: 1.2, start: 0, end: 0, mid: [0.4, 200], reach: 0.72 + 0.16 },
+  { name: 'full bend (G14)', midi: 69, shape: { bend: 1 }, dur: 1.2, start: 0, end: 200, reach: 'plan' },
+  { name: '1½ bend (G14)', midi: 69, shape: { bend: 1.5 }, dur: 1.2, start: 0, end: 300, reach: 'plan' },
+  { name: 'bend and release (G14)', midi: 69, shape: { bend: 1, release: true }, dur: 1.2, start: 0, end: 0, mid: 'held', reach: 'plan' },
   { name: 'vibrato (G14)', midi: 69, shape: { vibrato: true }, dur: 1.2, start: 0, end: 0, vib: true },
   { name: 'hammer-on (G12 to G14)', midi: 69, shape: { into: 'h', from: 67 }, dur: 1.2, start: 0, end: 0, legato: true },
   { name: 'pull-off (G14 to G12)', midi: 67, shape: { into: 'p', from: 69 }, dur: 1.2, start: 0, end: 0, legato: true },
-  { name: 'full bend at half speed (G14)', midi: 69, shape: { bend: 1, rate: 0.5 }, dur: 1.2, start: 0, end: 200, reach: 0.32 },
-  { name: 'slide (G12 to G14)', midi: 69, shape: { into: 'slide', from: 67 }, dur: 1.2, start: -200, end: 0, reach: 0.1, legato: true },
+  { name: 'full bend at half speed (G14)', midi: 69, shape: { bend: 1, rate: 0.5 }, dur: 2.4, start: 0, end: 200, reach: 'plan' },
+  { name: 'slide (G12 to G14)', midi: 69, shape: { into: 'slide', from: 67 }, dur: 1.2, start: -200, end: 0, reach: 'plan', legato: true },
 ];
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp3': 'audio/mpeg' };
@@ -116,6 +119,10 @@ async function main(){
       const plan = await page.evaluate(([m, sh, d]) => leadPitchPlan(Object.assign({}, sh, { midi: m }), d, sh.rate), [c.midi, c.shape, c.dur]);
       const planAt = t => { let v = 0; plan.pts.forEach(([pt, cents, k], i) => { if (t >= pt) { v = cents; const nx = plan.pts[i + 1]; if (nx && nx[2] === 'ramp' && t < nx[0]) v = cents + (nx[1] - cents) * (t - pt) / (nx[0] - pt); } }); return v; };
       const mid = 1024 / 2 / SR;
+      /* The times this case is held to, from the plan: the end of its last ramp; half-way through a held bend. */
+      const ramps = plan.pts.filter(p => p[2] === 'ramp');
+      if (c.reach === 'plan') c.reach = ramps[ramps.length - 1][0];
+      if (c.mid === 'held') c.mid = [(ramps[0][0] + plan.pts.find((p, i) => i > 0 && p[2] === 'set' && p[1] === 200 && p[0] > ramps[0][0] - 1e-9)[0]) / 2, 200];
       const st = tr[0], en = near(c.dur - 0.1);
       c.start = Math.round(planAt(st[0] - AT + mid));
       let worst = 0; tr.forEach(p => { if (!c.vib) worst = Math.max(worst, Math.abs(p[1] - planAt(p[0] - AT + mid))); });
@@ -137,9 +144,13 @@ async function main(){
         if (c.reach != null) {
           const target = c.end, after = c.mid ? tr.filter(p => p[0] > AT + c.mid[0]) : tr;
           const hit = after.find(p => Math.abs(p[1] - target) <= 10);
-          const tReach = hit ? hit[0] - AT : NaN, rOk = hit && Math.abs(tReach - c.reach) <= 0.03;
+          /* Like for like: the plan's own first moment within 10 cents of the target (a slow ramp gets there before its
+             end), against the analysis window's centre at the first tracked frame within 10 cents. */
+          let want = c.reach;
+          for (let t = c.mid ? c.mid[0] : 0; t <= c.reach + 1e-9; t += 0.001) if (Math.abs(planAt(t) - target) <= 10) { want = t; break; }
+          const tReach = hit ? hit[0] - AT + mid : NaN, rOk = hit && Math.abs(tReach - want) <= 0.03;
           ok = ok && !!rOk;
-          lines.push(`reaches ${target} cents at ${Number.isFinite(tReach) ? tReach.toFixed(3) : 'never'} s (want ${c.reach.toFixed(3)} ± 0.030)`);
+          lines.push(`reaches ${target} cents at ${Number.isFinite(tReach) ? tReach.toFixed(3) : 'never'} s (the plan: within 10 cents at ${want.toFixed(3)} s, the ramp ends at ${c.reach.toFixed(3)} s; want ± 0.030)`);
         }
       }
       say(ok, `${c.name}: ${lines.join('; ')}`);

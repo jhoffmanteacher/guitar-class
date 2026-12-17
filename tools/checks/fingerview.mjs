@@ -53,11 +53,27 @@ const FV_PROOF_PIN = { 'ca10.midi': 7, 'ca10.noteFiles': 5, 'ca10.events': 84, '
   'ca89.starts': 65, 'ca89.changes': 64, 'ca89.shapes': 65, 'ca89.library': 4, 'ca89.rings': 176, 'ca89.timing': 260,
   'ca62.starts': 132, 'ca62.changes': 127, 'ca62.shapes': 132, 'ca62.library': 4, 'ca62.rings': 355, 'ca62.timing': 528, 'neck35.places': 90,
   /* 2026-12-17 (play-along builder Part 1): A CHORD'S OWN FINGERS, section 11's made-up cases (10 notes and one change). */
-  'own.ok': 11 };
+  'own.ok': 11,
+  /* 2026-12-17 (solos S3): LEAD TECHNIQUE, section 12 (tools/fingerview-lead-fixture.mjs's made-up lick: 23 notes with a
+     technique; 39 real cards and parts with none; 20 hand-worked cases; the sound's plan against the picture's curve at
+     72,360 moments and 72 vibrato starts) and THE CLOSE CAMERA, section 13 (the lick's frames at Normal and Slowest, all
+     in the middle 70%, no reversal, at most about 10 frets while the hand stays; ca-10, ca-13, ca-25 at Normal, 10 frames
+     a second). */
+  'lead.carried': 23, 'lead.realNone': 39, 'lead.cases': 20, 'lead.agree': 72360, 'lead.vibAgree': 72, 'cam.fixture': 1446, 'cam.riffs': 3409 };
 /* The stage's own palette (THE LOOK, Jonathan 2026-12-14: "lock this in as the way to make the animations"; the
    approved mock-up's colours, page-draft-4.html): a dark stage, the same in the site's light and dark palettes. Until
    2026-12-14 the stage drew styles.css's light palette and this pinned each colour to its :root token. */
 const FV_SHAKE_PIN = '{"amp":0.012,"decaySec":0.22}';
+/* LEAD TECHNIQUE (solos S3, 2026-12-17): a bent note's disc and string move across the strings, perStep string spacings a
+   whole step (a full bend = 0.9 of a spacing); vibrato moves them the same way by its cents: FV_LEAD's vibCents / 200 x
+   perStep = 22 / 200 x 0.9 = 0.099 of a spacing, about 0.038 in at fret 14, against FV_SHAKE's 0.012 in on the
+   played strings only: one disc and its string, never the stage. The curve's numbers (fingerview-core.js FV_LEAD) are
+   the sound's too (leadPitchPlan, app/audio-ui.js: fingerview-proof section 12 holds them together). */
+const FV_BEND_PIN = '{"perStep":0.9}';
+const FV_VIB_MAX_SPACING = 0.1;
+const FV_LEAD_PIN = '{"slideBeats":0.25,"slideFrac":0.3,"riseFrac":0.35,"riseMin":0.25,"riseMax":1.25,"relGap":0.05,"relAt":0.6,"relBeats":0.4,"relFrac":0.3,"vibHz":5.5,"vibCents":22}';
+/* THE CLOSE CAMERA (solos S3): a followed part of single notes only stays close on the hand (fingerview-proof section 13). */
+const FV_CLOSE_PIN = '{"windowSec":1.2,"contextSec":2.5,"stayFrets":7,"smoothSec":0.8,"frets":10,"band":0.7,"margin":24,"before":1.5,"gridSec":0.05}';
 const FV_STAGE_PIN = '{"W":1280,"H":720,"bg":"#15131f","glowIn":"#4b3f7e","glowMid":"#2a2348","glowOut":"#13111c","text":"#ffffff","text2":"rgba(255,255,255,0.7)","text3":"rgba(255,255,255,0.55)","line":"rgba(255,255,255,0.28)","dot":"#f5b52e","dotLift":"#ffd676","dotEdge":"#fff6da","ink":"#2a1c05","next":"rgba(16,13,24,0.8)","nextEdge":"rgba(255,255,255,0.75)","nextInk":"rgba(255,255,255,0.9)","stay":"#9be36a"}';
 
 export function checkFingerView() {
@@ -180,15 +196,27 @@ export function checkFingerView() {
   }
 
   /* ── FV_DEFAULTS and the stage colours, RUN ── */
-  let defaults = null, stage = null, shake = null;
+  let defaults = null, stage = null, shake = null, bend = null, close = null, lead = null;
+  try {
+    const ctx = {}; ctx.self = ctx; vm.createContext(ctx);
+    vm.runInContext(read('fingerview-core.js') + '\n;globalThis.__l = FV_CORE.FV_LEAD;', ctx);
+    lead = ctx.__l;
+  } catch (e) { fail('fingerview-core.js could not be run in a vm: ' + e.message); }
   try {
     const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
-    vm.runInContext(read('fingerview-ui.js') + '\n;globalThis.__d = JSON.stringify(FV_DEFAULTS); globalThis.__s = FV_STAGE; globalThis.__k = JSON.stringify(FV_SHAKE);', ctx);
-    defaults = ctx.__d; stage = ctx.__s; shake = ctx.__k;
+    vm.runInContext(read('fingerview-ui.js') + '\n;globalThis.__d = JSON.stringify(FV_DEFAULTS); globalThis.__s = FV_STAGE; globalThis.__k = JSON.stringify(FV_SHAKE); globalThis.__b = JSON.stringify(FV_BEND); globalThis.__c = JSON.stringify(FV_CLOSE);', ctx);
+    defaults = ctx.__d; stage = ctx.__s; shake = ctx.__k; bend = ctx.__b; close = ctx.__c;
   } catch (e) { fail('fingerview-ui.js could not be run in a vm: ' + e.message); }
   if (defaults != null && defaults !== FV_DEFAULTS_PIN) fail(`FV_DEFAULTS changed.\n      want: ${FV_DEFAULTS_PIN}\n      have: ${defaults}\n      A default is Jonathan's call: re-pin FV_DEFAULTS_PIN (tools/checks/fingerview.mjs) only with his say-so, and say so in the commit`);
   if (stage && JSON.stringify(stage) !== FV_STAGE_PIN) fail(`FV_STAGE changed.\n      want: ${FV_STAGE_PIN}\n      have: ${JSON.stringify(stage)}\n      The stage's look is Jonathan's (2026-12-14): re-pin FV_STAGE_PIN (tools/checks/fingerview.mjs) only with his say-so`);
   /* String shake: small and short (Jonathan 2026-12-14, "less string vibration ... looks like the whole image is vibrating"). */
+  if (bend != null && bend !== FV_BEND_PIN) fail(`FV_BEND changed.\n      want: ${FV_BEND_PIN}\n      have: ${bend}\n      How far a bent note's disc moves across the strings: re-pin FV_BEND_PIN (tools/checks/fingerview.mjs) with a reason in the commit`);
+  if (lead && JSON.stringify(lead) !== FV_LEAD_PIN) fail(`FV_LEAD (fingerview-core.js) changed.\n      want: ${FV_LEAD_PIN}\n      have: ${JSON.stringify(lead)}\n      The bend curve is the sound's too: change leadPitchPlan (app/audio-ui.js) in the same edit (fingerview-proof section 12), then re-pin FV_LEAD_PIN`);
+  if (lead && bend) {
+    const vibSpacing = lead.vibCents / 200 * JSON.parse(bend).perStep;
+    if (!(vibSpacing <= FV_VIB_MAX_SPACING)) fail(`vibrato moves a disc ${vibSpacing.toFixed(3)} of a string spacing (FV_LEAD.vibCents / 200 x FV_BEND.perStep): more than ${FV_VIB_MAX_SPACING}, the "subtle" limit next to FV_SHAKE (Jonathan 2026-12-14: the stage must not look like it shakes)`);
+  }
+  if (close != null && close !== FV_CLOSE_PIN) fail(`FV_CLOSE changed.\n      want: ${FV_CLOSE_PIN}\n      have: ${close}\n      The close camera: rerun node tools/fingerview-proof.mjs --camera, then re-pin FV_CLOSE_PIN (tools/checks/fingerview.mjs) with the numbers in the commit`);
   if (shake != null && shake !== FV_SHAKE_PIN) fail(`FV_SHAKE changed.\n      want: ${FV_SHAKE_PIN}\n      have: ${shake}\n      He asked for less string shake (2026-12-14): re-pin FV_SHAKE_PIN (tools/checks/fingerview.mjs) only with his say-so`);
   /* The canvas's CSS ground is the stage's own dark, so nothing flashes white before the first frame. */
   const fvCss = read('fingerview.css') || '';
