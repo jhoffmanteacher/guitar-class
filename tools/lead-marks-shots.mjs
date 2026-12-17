@@ -84,6 +84,10 @@ async function main(){
   const legHalf = cardHtml('en', [{ label: 'x', notes: [N('G', 14, 4, { vibrato: true })], rows: [1] }]);
   say(legendOf(legHalf).match(/<span>/g).length === 1 && /Vibrato/.test(legendOf(legHalf)), 'a part with only vibrato: legend names only vibrato');
 
+  /* A tap on a lead note sounds its technique (LEAD SOUNDS, app/audio-ui.js): its button carries data-tech. */
+  const techNotes = SECTIONS.reduce((x, S) => x + S.notes.filter(n => !n.rest && ['bend', 'release', 'prebend', 'vibrato', 'into'].some(k => k in n)).length, 0);
+  const techAttrs = [...html.en.matchAll(/data-tech="([^"]*)"/g)].map(m => JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')));
+  say(techAttrs.length === techNotes && techAttrs.filter(o => o.into).every(o => Number.isFinite(o.from)), `note buttons carrying their technique: ${techAttrs.length} of ${techNotes}; every hammer-on, pull-off and slide knows the note it comes from`);
   const out = mkdtempSync(join(tmpdir(), 'lead-marks-'));
   copyFileSync(join(ROOT, 'styles.css'), join(out, 'styles.css'));
   const doc = body => `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="styles.css"><style>body{margin:0;padding:16px;background:var(--bg)}</style></head><body><main class="main" style="max-width:1100px;margin:0 auto">${body}</main></body></html>`;
