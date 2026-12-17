@@ -256,6 +256,7 @@ const TEACHER_SF_SONGS = {
   'junior-h-ella': ['Junior H', 'Ella'],
   'kiss-i-was-made-for-lovin-you': ['KISS', 'I Was Made For Lovin’ You'],
   'lolo-felix-arsenal-efectivo': ['Lolo Félix', 'Arsenal Efectivo'],
+  'los-enanitos-verdes-frances-limon': ['Los Enanitos Verdes', 'Francés Limón'],
   'neil-young-all-along-the-watchtower': ['Neil Young', 'All Along the Watchtower'],
   'nirvana-smells-like-teen-spirit': ['Nirvana', 'Smells Like Teen Spirit'],
   'olivia-rodrigo-the-cure': ['Olivia Rodrigo', 'The Cure'],
