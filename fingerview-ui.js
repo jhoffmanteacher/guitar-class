@@ -117,6 +117,7 @@ const FV_CLOSE = Object.freeze({ windowSec: 1.2, contextSec: 2.5, stayFrets: 7, 
    step, = 0.9 of a spacing); its string is drawn bent to the disc. Vibrato moves both along the same line by its cents
    the same way (22 cents = 0.11 of a whole step = about 0.1 of a spacing). checks.mjs 1ge pins it next to FV_SHAKE. */
 const FV_BEND = Object.freeze({ perStep: 0.9 });
+const FV_PULLED_SEC = 0.45;   // a pulled-off finger's dark disc fades away over this (A PULL-OFF, fvDraw)
 
 let fvS = null;   // the open view, or null
 
@@ -1101,6 +1102,18 @@ function fvDraw(bars){
       else fade(lead.t - lead.relTo, up, P);
     }
     if(lead.into === 'slide' && st.dot && !st.dot.slide && curEv.tech.from) fade(lead.t - lead.t0, at(curEv.tech.from.place), P);
+  }
+  /* A PULL-OFF: the finger that lets go is no longer fretting, so its place turns dark at once (a next-note disc,
+     lifted a little) and fades away over FV_PULLED_SEC; the place pulled to is the gold one (Jonathan, 2026-12-17:
+     "on a pull off, the yellow mark should go dark since it's no longer fretting"). */
+  drawn.pulled = null;
+  if(lead && lead.into === 'p' && curEv.tech.from && curEv.tech.from.place.f > 0){
+    const gone = lead.t * opts.secPerBeat / FV_PULLED_SEC;
+    if(gone >= 0 && gone < 1){
+      const fp = curEv.tech.from.place, x = fvSpotX(fp.f), a = 0.85 * (1 - gone);
+      fvDisc(g, c, x, fvSY(fp.s, x), FV_NECK.discZ + 0.25 * FV_NECK.lift, FV_NECK.disc * 0.9, FV_STAGE.next, FV_STAGE.nextEdge, null, FV_STAGE.nextInk, a);
+      drawn.pulled = { s: fp.s, f: fp.f, a };
+    }
   }
   streaks.forEach(sk => { if(fvStreak(g, c, sk)) drawn.streaks++; });
   drawn.streak = drawn.streaks > 0;

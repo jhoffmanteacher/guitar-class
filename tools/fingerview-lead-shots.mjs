@@ -145,7 +145,7 @@ async function main(){
           ['bend-held', at(bend, 1.5), d => d.dot && d.dot.bend && d.dot.bend.steps === 1 && d.marks.some(m => m.on && m.kinds.includes('hold')), 'a full bend held: the disc a whole step across, the dashed line in the lane'],
           ['release', at(rel, 1.4), d => d.dot && d.dot.bend && Math.abs(d.dot.bend.steps - 0.5) < 1e-6 && d.marks.some(m => m.on && m.kinds.includes('release')), 'a re-picked bend coming down: half-way back, the arrow down'],
           ['vibrato', at(vib, 1.5), d => d.dot && d.dot.bend && d.dot.bend.vib && d.marks.some(m => m.on && m.kinds.includes('vibrato')), 'vibrato: the disc wavers, the wavy line gold'],
-          ['pull-off', at(pull, 0.05), d => d.dot && !d.dot.lifted && d.dot.k === 1 && d.marks.some(m => m.on && m.kinds.includes('p')), 'a pull-off just after it sounds: no lift, the arc with p'],
+          ['pull-off', at(pull, 0.05), d => d.dot && !d.dot.lifted && d.dot.k === 1 && d.marks.some(m => m.on && m.kinds.includes('p')) && d.pulled && d.pulled.a > 0.3, 'a pull-off just after it sounds: no lift, the arc with p, the pulled-off disc dark where it left'],
           ['slide', at(slide, 0.12), d => d.dot && !d.dot.lifted && d.dot.bend && d.dot.bend.slide && d.streak && d.marks.some(m => m.on && m.kinds.includes('slide')), 'a slide half-way: the disc on the board between the frets, the slanted line'],
           ['camera-close-high', at(find(e => e.tech && e.tech.vibrato && e.f === 17), 1), null, 'the camera close on frets 14-17'],
           ['camera-wide-nut', at(low, 0.5), null, 'the camera at the nut for frets 3-5'],
