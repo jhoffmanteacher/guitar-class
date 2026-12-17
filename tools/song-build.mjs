@@ -651,9 +651,12 @@ async function prepare() {
     /* as 6/8 the six counted beats are eighths (bpb 6) or the three counted are pairs of eighths (bpb 3) */
     const rd = sixEightReadings(an.tempo.bpm), as8 = bpb === 3 ? rd[1] : rd[0], other = rd.filter(r => r !== as8 && r.fitsSite);
     const six8 = `6/8 (two big beats of three, as Luna and Ella: here about ${readingText(as8)}${other.length ? `, or ${other.map(readingText).join(' or ')}` : ''})`;
+    /* review M4: 3/4 is named whenever 6 is counted (a waltz whose chords last two bars counts 6 by its changes) */
     F('meter', bpb === 6
-      ? `The record counts six beats a bar: 6/4 (six quarter beats, as Maggot Brain) or ${six8}? ${sixEightHow(as8, rd)}`
-      : `The chord changes fit ${fits.join(' and ')} beats a bar alike (the code took ${bpb}): ${bpb}/4 or ${six8}? ${sixEightHow(as8, rd)}`,
+      ? `The record counts six beats a bar: 6/4 (six quarter beats, as Maggot Brain), 3/4 (three beats, the chords held two bars) or ${six8}? ${sixEightHow(as8, rd)}`
+      : fits.includes(3)
+        ? `The chord changes fit ${fits.join(' and ')} beats a bar alike (the code took ${bpb}): ${bpb}/4 or ${six8}? ${sixEightHow(as8, rd)}`
+        : `The chords change every 6 beats, but the bass accents every 3 (the code took 3/4, the chords held two bars): 3/4, 6/4 (six quarter beats) or ${six8}? ${sixEightHow(as8, rd)}`,
       `${bpb}/4`, { counted: bpb, fits, sixFits: true, fit: Object.fromEntries(fits.map(k => [String(k), { lift: ev[k].lift, lowAccent: ev[k].lowAccent }])), sixEight: { trackedBpm: an.tempo.bpm, proposedReading: as8, readings: rd } }, 0.4, 'jonathan');
   }
   F('audit-shift', 'After the card is written, beat-audit.py measures the map against the record. If it reports a constant offset, move the anchor (and the clock pin) by it once and audit again?', 'apply-once', { analysisShiftMs: bm.shiftMs == null ? null : bm.shiftMs, audit: bm.audit || null }, 0.9);
@@ -738,7 +741,10 @@ async function prepare() {
       sheetLine = ck.modes.map(m => `${m.mode}: ${m.ok ? 'follows' : 'does NOT follow' + (m.why ? ' (' + m.why + ')' : '')} (${m.names} chord names, ${m.changes} changes${m.loose ? `, loose read, ${m.unlit} never lit` : ''})`).join('; ');
       /* R6-m6 (fix round 8): with his --felt-bpm on a 6/8 the likely cause is the big beat level, which is his call */
       const lvl = METER === '6/8' && FELT ? ` With --felt-bpm ${FELT} the bars may be at the wrong big beat: the meter flag in FLAGS.json names the readings (${sixEight.readings.map(readingText).join('; ')}); ask Jonathan which the room counts (never pick), then prepare again with that --felt-bpm.` : '';
-      if (ck.modes.some(m => !m.ok)) errors.push('The lyric sheet does not follow the card: ' + sheetLine + '.' + lvl);
+      /* review M4 (2026-12-17): with a meter question open the likely cause is the count (a 3/4 read as 6), not his
+         chart: never "fix" his repeated chord names */
+      const mtr = !lvl && flags.some(f => f.kind === 'meter') ? ` A meter question is open (FLAGS.json): the bars may be counted wrong (a 3/4 with chords held two bars read as 6), not the chart. Do not change his chart's chord names; ask Jonathan which meter the room counts (never pick), then prepare again with --meter <his answer>.` : '';
+      if (ck.modes.some(m => !m.ok)) errors.push('The lyric sheet does not follow the card: ' + sheetLine + '.' + lvl + mtr);
     }
     const { m } = model(S, site.fb);
     const FV = createRequire(import.meta.url)(join(ROOT, 'fingerview-core.js'));
@@ -793,7 +799,7 @@ async function apply() {
   if (!existsSync(W('prep.json'))) die(`${DIR} has no prep.json: run prepare first`);
   const prep = JSON.parse(readFileSync(W('prep.json'), 'utf8'));
   if (prep.status === 'chart-picture') die(`prepare stopped: ${PICTURE}. Type chart.txt and run prepare again.`);
-  if (prep.errors && prep.errors.length) die(`prepare found errors (REPORT.md): ${prep.errors[0].split('\n')[0]}${/ask Jonathan which the room counts/.test(prep.errors[0]) ? '' : ' Fix the input and run prepare again.'}`);
+  if (prep.errors && prep.errors.length) die(`prepare found errors (REPORT.md): ${prep.errors[0].split('\n')[0]}${/ask Jonathan which (the room counts|meter the room counts)/.test(prep.errors[0]) ? '' : ' Fix the input and run prepare again.'}`);
   const ROOT = resolve(opt('--root') || prep.root || HERE);
   const KEEP = argv.includes('--keep-going');
   LOG = [];

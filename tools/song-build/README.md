@@ -248,8 +248,10 @@ file is written, a dirty tree is fine, `TRIAL.json` and `apply.json` are left al
 - `genre` and `songs-level`;
 - folds;
 - `chord-vs-bass` with the bass's chord: the bar and the chart's name both change;
-- `tuning-shift` `{ cents }`;
-- `tuning-distorted`: `leave` keeps the record's own Hz in the file name, `{ cents }` shifts;
+- `tuning-shift` `{ cents }`: the record's own offset, the way level.mjs reads it (`+26` brings a record 26 cents sharp
+  down to A = 440);
+- `tuning-distorted`: `leave` keeps the record's own Hz in the file name and levels it at its own pitch (level.mjs `asRecorded`: the
+  10-cent checks are off, the copy must read the record's tuning within 3 cents), `{ cents }` shifts;
 - `chord-word-unclear` and `chord-word-blocked` `{ line, col }` or `keep`;
 - `title-artist`;
 - `language`;

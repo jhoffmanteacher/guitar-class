@@ -348,7 +348,7 @@ export async function runV2(c) {
     try {
       const stage = join(stageDir, 'stage.mp3');
       console.log(`  levelling ${FROM} (a minute or two)…`);
-      const res = runLevelPy(ROOT, { src: FROM, out: stage, cents: S.cents || 0, acceptSpread: !!c.acceptSpread });   // --accept-spread: Jonathan's yes (song-build decisions.json "after")
+      const res = runLevelPy(ROOT, { src: FROM, out: stage, cents: S.cents || 0, asRecorded: !S.cents && (S.hz || 440) !== 440, acceptSpread: !!c.acceptSpread });   // --accept-spread: Jonathan's yes (decisions.json "after"); asRecorded: a distorted record left at its own pitch (review M2)
       if (!res) die('the audio step did not finish (its output is above); nothing written');
       if (!res.ok) die(`the one file fails, nothing written: ${res.why}`);
       renameSync(stage, disk);

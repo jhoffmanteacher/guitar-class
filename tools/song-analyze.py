@@ -585,10 +585,19 @@ def main():
             meter_ev[k]['lift'] = round(meter_ev[k]['chordChangeShare'] * k, 3)
         best = max(meter_ev[k]['lift'] for k in (3, 4, 6))
         tied = [k for k in (3, 4, 6) if meter_ev[k]['lift'] >= (1 - METER_TIE) * best]
+        # chords held two bars of 3 change every 6 beats, so 6 wins the lift outright; a 6 is then a 3 when the bass
+        # says so (a stronger low accent on 3: waltz at 132, 3 = 2.71, 6 = 2.20; Maggot Brain's 6/4 keeps 6, 1.94
+        # over 0.92). Review M4, 2026-12-17.
+        six_as_3 = (tied == [6] and meter_ev[3]['lift'] >= 0.4 * best
+                    and meter_ev[3]['lowAccent'] > meter_ev[6]['lowAccent'])
+        if six_as_3:
+            tied = [3, 6]
         bpb = max(tied, key=lambda k: meter_ev[k]['lowAccent'])
         how = ('the chord changes (they land on one beat of %d %.1f times as often as chance)' % (bpb, meter_ev[bpb]['lift'])
-               if len(tied) == 1 else 'the bass hits (the chord changes fit %s beats a bar alike)'
-               % ' and '.join('%d' % k for k in tied))
+               if len(tied) == 1 else
+               'the bass hits (the chord changes land on one beat of 6, but the low accent comes every 3: chords held '
+               'two bars)' if six_as_3 else
+               'the bass hits (the chord changes fit %s beats a bar alike)' % ' and '.join('%d' % k for k in tied))
         if a.meter:   # song-build prepare --meter: this count; song-build raises the meter flag again for his answer
             bpb, tied, how = a.meter, [a.meter], 'set by --meter (song-build asks Jonathan to confirm it: a meter flag)'
         phase = meter_ev[bpb]['changePhase']
@@ -599,7 +608,7 @@ def main():
         return dict(raw=raw, sm=sm, drop0=drop0, drop1=drop1, beats=beats, npre=npre, npost=npost, B=B, bl=bl, H=H,
                     CH=CH, loud=loud, q=q, lowhit=lowhit, chr_s=chr_s, em=em, pre=pre, wpen=wpen, st1=st1,
                     after1=after1, dur1=dur1, meter_ev=meter_ev, tied=tied, bpb=bpb, how=how, phase=phase,
-                    meter_close=meter_close, lift=meter_ev[bpb]['lift'], mode=mode)
+                    meter_close=meter_close, lift=meter_ev[bpb]['lift'], mode=mode, six_as_3=six_as_3 and not a.meter)
 
     grids = {m: on_grid(m) for m in ('mel', 'cqt')}
     pick = 'cqt' if grids['cqt']['lift'] > CQT_LIFT * grids['mel']['lift'] else 'mel'
@@ -613,9 +622,11 @@ def main():
     grid_ev['rule'] = ('librosa beats on the default (mel) onset envelope, unless the note-onset (CQT, median) '
                        'envelope makes the chart\'s chord changes land on beat 1 over %.2f x as regularly' % CQT_LIFT)
     if G['meter_close']:
-        flag('meter', 'The chord changes fit %s beats a bar alike and the bass hits barely choose: which meter? Answer "3/4", '
-             '"4/4", "6/4" (six quarter beats) or "6/8" (six eighths felt as two big beats, as Luna and Ella).'
-             % ' or '.join(str(k) for k in tied), '%d/4' % bpb, {str(k): meter_ev[k] for k in tied}, 0.4, 'jonathan')
+        flag('meter', ('The chords change every 6 beats, but the bass accents every 3 (chords held two bars?), and only '
+                       'just: which meter? ' if G['six_as_3'] else
+                       'The chord changes fit %s beats a bar alike and the bass hits barely choose: which meter? '
+                       % ' or '.join(str(k) for k in tied)) +
+             'Answer "3/4", "4/4", "6/4" (six quarter beats) or "6/8" (six eighths felt as two big beats, as Luna and Ella).', '%d/4' % bpb, {str(k): meter_ev[k] for k in tied}, 0.4, 'jonathan')
 
     # pass 2: with bar lines. Beat 1 = the beat the changes land on most; the search runs again until that beat
     # stops moving (the first pass, with no bar lines, can split its changes between two beats of the bar).
@@ -849,16 +860,35 @@ def main():
         out_ = []
         for b_ in sorted(set(blk)):
             lns = [ln for ln in lines if rows[ln['row']]['block'] == b_ and ln['t'] is not None]
-            gi = [j_ for j_ in range(M) if blk[groups[j_]['toks'][0]] == b_]
-            if not lns or not gi:
+            tb_ = [i_ for i_ in range(len(toks)) if blk[i_] == b_]
+            if not lns or not tb_:
                 continue
             ln0 = lns[0]
-            exp = sum(typical(j_, gd) for j_ in gi if toks[groups[j_]['toks'][0]]['row'] < ln0['row'])
+            # the block's start is its FIRST chord's, even when that chord carries on the group before it (equal
+            # chords merge across @Section blocks: a Chorus that starts on the Verse's last C; review M3, 2026-12-17):
+            # its word when found inside the group, else the group's beats shared out, as chordTimes does
+            j0 = next(j_ for j_ in range(M) if tb_[0] in groups[j_]['toks'])
+            gt = groups[j0]['toks']
+            pos_ = gt.index(tb_[0])
+            start = int(gs[j0])
+            if pos_:
+                e_ = gs[j0] + max(1, gd[j0])
+                wt = toks[tb_[0]]['wordT']
+                if wt is not None and beats[gs[j0]] <= wt < beat_time(e_):
+                    start = int(np.argmin(np.abs(beats - wt)))
+                else:
+                    start = int(gs[j0] + round(gd[j0] * pos_ / float(len(gt))))
+            if pos_:   # the carried group: its share for this block's chords before the line
+                exp = sum(typical(j0, gd) / float(len(gt)) for i_ in gt[pos_:] if toks[i_]['row'] < ln0['row'])
+            else:
+                exp = typical(j0, gd) if toks[gt[0]]['row'] < ln0['row'] else 0.0
+            exp += sum(typical(j_, gd) for j_ in range(j0 + 1, M)
+                       if blk[groups[j_]['toks'][0]] == b_ and toks[groups[j_]['toks'][0]]['row'] < ln0['row'])
             sb_ = int(np.argmin(np.abs(beats - ln0['t'])))
-            out_.append({'section': rows[ln0['row']]['section'], 'block': b_, 'fromBeat': int(gs[gi[0]]),
-                         'sectionBar': (gs[gi[0]] - anchor_i) // bpb + 1, 'sungBar': (sb_ - anchor_i) // bpb + 1,
+            out_.append({'section': rows[ln0['row']]['section'], 'block': b_, 'fromBeat': start,
+                         'sectionBar': (start - anchor_i) // bpb + 1, 'sungBar': (sb_ - anchor_i) // bpb + 1,
                          'sungT': ln0['t'], 'row': ln0['row'], 'expectedBars': round(exp / float(bpb), 2),
-                         'offBars': round((sb_ - gs[gi[0]] - exp) / float(bpb), 2)})
+                         'offBars': round((sb_ - start - exp) / float(bpb), 2)})
         return out_
 
     def typical(j_, gd):
@@ -1191,8 +1221,10 @@ def main():
                  'leave it as recorded (never rubberband a distorted record), or shift it?' % (cents, crest, DISTORTED_BELOW),
                  'leave', {'cents': round(cents, 1), 'crest': round(crest, 2), 'threshold': DISTORTED_BELOW}, 0.7, 'jonathan')
         else:
-            flag('tuning-shift', 'The record is %+.1f cents from A = 440: shift it to 440 before levelling?' % cents,
-                 {'cents': round(-cents, 1)}, {'cents': round(cents, 1), 'crest': round(crest, 2)}, 0.9)
+            # the proposal is the record's OWN offset, as level.mjs's "cents" (+26 = bring it down 26; review M1)
+            flag('tuning-shift', 'The record is %+.1f cents from A = 440: shift it %s %.1f cents to A = 440 before levelling?'
+                 % (cents, 'down' if cents > 0 else 'up', abs(cents)),
+                 {'cents': round(cents, 1)}, {'cents': round(cents, 1), 'crest': round(crest, 2)}, 0.9)
 
     result = {
         'tool': 'song-analyze', 'version': 1,

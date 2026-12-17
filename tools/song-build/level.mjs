@@ -18,6 +18,10 @@ def done(**kw):
     sys.exit(0 if kw.get('ok') else 1)
 
 shift = float(A.get('cents') or 0)
+# asRecorded (review M2, 2026-12-17): Jonathan's "leave" answer on tuning-distorted. A distorted record is never
+# rubberbanded, so it is published at its own pitch (the file name's Hz says so) and the two 10-cent checks are off;
+# the copy must still read the same tuning as the source.
+as_recorded = bool(A.get('asRecorded')) and not shift
 PITCH = 'rubberband=pitch=%.6f:formant=preserved' % (2 ** (-shift / 1200))   # the card mode's shift
 RATES = (32000, 44100, 48000)   # MPEG-1 Layer III, where 192k exists
 
@@ -65,7 +69,7 @@ try:
     c_src, n_src = PM.tuning_cents(PM.BA.decode(str(src)))
     if c_src is None:
         done(ok=False, why='the tuning could not be read (playalong-measure.py TUNING)')
-    if abs(c_src - shift) > 10:
+    if abs(c_src - shift) > 10 and not as_recorded:
         done(ok=False, centsSrc=c_src, why='the record is %+.1f cents from A = 440%s: more than 10 cents off is not published. Put "cents": %.1f in the spec (the shift, as the card mode does)' % (c_src, ' (%+.1f after the spec\'s %+g shift)' % (c_src - shift, shift) if shift else '', c_src))
     params = {'sr': sr, 'channels': ch}
     lv, slag = src, None          # what is levelled: the upload, or (with a shift) the shifted copy
@@ -120,7 +124,10 @@ try:
         why.append('not 192k constant bitrate (frames: %s, ffprobe stream bit_rate %s)' % ('CBR %sk' % mp['kbps'] if mp['cbr'] else 'VBR avg %.0fk' % mp['avg_kbps'], st_o.get('bit_rate')))
     if mp['sr'] != sr or sr_o != sr or mp['channels'] != ch or ch_o != ch:
         why.append('rate or channels changed: %d Hz %d ch -> %d Hz %d ch' % (sr, ch, sr_o, ch_o))
-    if c_out is None or abs(c_out) > 10:
+    if as_recorded:
+        if c_out is None or abs(c_out - c_src) > 3:
+            why.append('the copy reads %s cents, the record %+.1f (left as recorded, so they must match within 3)' % ('no' if c_out is None else '%+.1f' % c_out, c_src))
+    elif c_out is None or abs(c_out) > 10:
         why.append('the copy reads %s cents from A = 440 (more than 10)' % ('no' if c_out is None else '%+.1f' % c_out))
     done(ok=not why, why='; '.join(why), target=target, beforeI=before['I'], afterI=after['I'], sp=after['sp'], tp=after['tp'],
          ceiling=ceil, gainDb=used, firstGain=first, lagMs=lag, lenDiff=after['len'] - before['len'], durSrc=dur_src,
