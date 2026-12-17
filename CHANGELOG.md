@@ -8,6 +8,12 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-17 — Fretboard Animation: finger numbers for a song's own chord shapes
+
+- When a Play Along song uses its own chord shapes (like a three-string triad high up the neck), **Fretboard
+  Animation** now shows that shape's finger numbers, not plain dots. Chords from the chord library look the same as
+  before.
+
 ## 2026-12-16 — Maggot Brain: the Lead part is gone
 
 - **"Maggot Brain" - Funkadelic** is the rhythm part only now: the arpeggio over Em, D, Bm and C with the record.
