@@ -1257,6 +1257,30 @@ const SNIPPET_TRACKS = {
       223.438, 225.143, 226.865, 228.580, 230.289, 232.015, 233.740, 235.464, 237.189,
     ],
   },
+  /* Let's Go — Stuck in the Sound (ca-99, 2026-12-17; Jonathan uploaded the record). The RECORD, ONE file and
+     no slow tier (ONE-FILE SPEEDS, app/cards.js: this file at 0.65 / 0.85 / 0.9 / 1, pitch held; checks.mjs 1ak
+     ONE_FILE_CODED_TRACKS). PRIVATE (app/songfiles.js); never in audio/. Written by tools/new-playalong.mjs
+     (spec v2). Measured by tools/song-build.mjs (tools/song-analyze.py: a beat map of 78 bar lines, the largest
+     gap from a steady grid 54.2 ms; beat 1 from the bass). */
+  'lets-go': {
+    src:     'private:stuck-in-the-sound-lets-go-backing-d-89bpm-440hz-full',
+    trackBpm: 89,
+    feltBpm: 89,
+    beatsPerBar: 4,
+    durationSec: 214.872,
+    anchor: 0.134,
+    anchorVerified: true,
+    barTimes: [
+      0.134, 2.825, 5.512, 8.194, 10.857, 13.518, 16.187, 18.862, 21.548, 24.244,
+      26.954, 29.639, 32.309, 34.989, 37.680, 40.353, 43.034, 45.737, 48.445, 51.128,
+      53.790, 56.458, 59.136, 61.825, 64.509, 67.169, 69.833, 72.532, 75.211, 77.888,
+      80.565, 83.273, 85.975, 88.651, 91.327, 94.018, 96.694, 99.369, 102.031, 104.711,
+      107.410, 110.102, 112.785, 115.467, 118.145, 120.824, 123.512, 126.203, 128.888, 131.559,
+      134.226, 136.913, 139.604, 142.292, 144.970, 147.643, 150.327, 153.020, 155.704, 158.383,
+      161.064, 163.740, 166.410, 169.097, 171.785, 174.452, 177.110, 179.783, 182.464, 185.147,
+      187.874, 190.608, 193.293, 195.957, 198.619, 201.276, 203.946, 206.615,
+    ],
+  },
 };
 /* Does this track have a full mix at all? Both tiers or neither — the toggle
    has to survive the Slow button. */
