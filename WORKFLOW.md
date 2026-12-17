@@ -404,8 +404,9 @@ tables, 2026-11-03 to 2026-11-18): `docs/workflow-history-to-2026-11-18.md`, sec
 to develop a chord switch game"). Keep its takes (`tools/mic-sim/takes/`) and its timing rules (onset, rule A, the
 whole-span rule, `ccLoop()`): the new game starts from them and is tested on those takes from day one. Measure again on
 the new game's own takes: the strum ratio (1.8 / 2.19 is Power Chord Switch's only) and how a chord is named (open
-chords ring six strings and share notes). Keep recording after mid-December: takes of open-chord changes (the new game,
-or Change Up meanwhile) are what it needs.
+chords ring six strings and share notes). Takes needed now (Jonathan, 2026-12-17: quiet
+room only for now): only his own `#test-takes` rows in a quiet room, rows 1-5 (G-D-Em-C) enough to start. No classroom,
+student or noisy-room takes until the quiet-room check works.
 
 **Live, and binding:**
 - **Rule A (2026-11-18; Jonathan: "A: no pitch never counts", "Shared fix for all four").** One helper,
