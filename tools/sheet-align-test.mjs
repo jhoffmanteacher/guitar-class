@@ -380,6 +380,11 @@ async function cardsCheck(){
     for (const [id, key] of privIds) {
       if (out[key]) continue;
       const f = join(dir, listed[key].file);
+      /* A pdf not in the folder keeps the entry it has when that entry is of the listed pdf (same sha256): a new song's
+         sheet can be read without every other private sheet at hand (tools/new-playalong.mjs, spec v2, 2026-12-17). */
+      let had = null;
+      try { had = JSON.parse(readFileSync(privPath, 'utf8'))[key] || null; } catch { had = null; }
+      if (!existsSync(f) && had && had.sha256 === listed[key].sha256) { out[key] = had; console.log(`  ${key} (${id}): kept (its pdf is not in ${dir}; the entry is of the listed pdf)`); continue; }
       if (!existsSync(f)) { console.log(`  ✗ ${key}: ${listed[key].file} is not in ${dir}`); process.exit(2); }
       const bytes = readFileSync(f), sha = createHash('sha256').update(bytes).digest('hex');
       if (sha !== listed[key].sha256) { console.log(`  ✗ ${key}: ${f} is not the listed file (sha256 ${sha.slice(0, 12)}, SONG_FILES says ${listed[key].sha256.slice(0, 12)})`); process.exit(2); }

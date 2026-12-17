@@ -47,7 +47,7 @@
        Pre-Chorus, Chorus, Refrain, Bridge, Interlude, Solo, Riff, Requinto, Outro, Ending, or a section's own
        "name" / "n"); level from versions / chordStart. If the first section starts after bar 1, the bars before it
        are dropped and the anchor moves to it (bar numbers start again at 1).
-     Spec fields read ONLY by --built (the card mode ignores them):
+     Spec fields read ONLY by --built (a version-1 card ignores them; a SPEC VERSION 2 card reads barTimes, below):
        barTimes      every song bar's downbeat in seconds, barTimes[0] = anchor (a beat map from 3+ pins)
        lyrics        per section: [{ "text": "...", "bars": n }], the lines adding up to the section's bars
                      (a line with text "" is bars with no words). Built songs show lyrics; a coded card never does
@@ -59,6 +59,65 @@
      It ends by running node tools/built-song-check.mjs <id>.json --audio <audio.id>.mp3 and printing its line;
      the exit code is that tool's. --dry-run prints the Import file (audio entry still empty), the validator's
      verdict on the chart and the planned ffmpeg chain, and writes nothing.
+
+   SPEC VERSION 2 (2026-12-17, work order "play-along builder" Part 1; code: tools/song-build/spec-v2.mjs, the model and
+   the validator, and tools/song-build/card-v2.mjs, the writer). A spec with "specVersion": 2 is a NEW SONG as every song
+   since ca-89 has been: ONE private file and no slow tier, a beat map, the Lyrics/Chords view on a private sheet. A spec
+   without "specVersion" is version 1 and behaves exactly as before (the rest of this header). This is the contract the
+   later parts write (Part 4 turns analysis.json and the chart into it).
+     node tools/new-playalong.mjs <spec.json> --dry-run                     the validator, then everything it would write
+     node tools/new-playalong.mjs <spec.json> --from <upload.mp3> [--sheet <id>.pdf]   make the one file, then write
+     node tools/new-playalong.mjs <spec.json>                               the file (and sheet) already on SONG_FILES
+     Always private (no --private; --built refuses a v2 spec). Nothing is written until every rule passes.
+   Fields (version-1 fields not named here keep their meaning: song, artist, slug, fileSlug, key, bpm, feltBpm,
+   beatsPerBar, countSix, anchor, durationSec, cents, loop, loopFrom, sections[] label, label_es, captions, fromBar, bars,
+   chart, versions, shapes, powerShapes, library, the intros, id, date, trackComment, cardComment; slowBpm is not used):
+     specVersion   2
+     oneFile       true (required): the track is { src: 'private:<id>' } with no srcSlow / trackBpmSlow / defaultSlow,
+                   the card `slowest: true` (ONE-FILE SPEEDS). The id: "<fileSlug>-backing-<key>-<bpm>bpm-<hz>hz-full"
+                   lower-cased (or "audioId"); the file <fileSlug>-backing-<key>-<bpm>bpm-<hz>hz-full.mp3. With --from it is
+                   made by tools/song-build/level.mjs (the --built levelling: one gain to the cure, -1 dBFS, 192k CBR,
+                   the source rate, "cents" shifts; over 10 cents unshifted is refused: a distorted record is Jonathan's
+                   call) into the private song folder and put on SONG_FILES; the track's durationSec is the list's.
+     hz            the file name's tuning (default 440; Maggot Brain is 433: as recorded)
+     barTimes      every song bar's downbeat, seconds, barTimes[0] = anchor; at least (last bar + 1) entries
+     pickupBeats, pickupAt   together: a sung pickup before bar 1 (A SUNG PICKUP, app/cards.js)
+     songLang      "en" | "es" (required): the Songs page's language buttons
+     genre, level  the Songs page's Genre and Difficulty (SONG_GENRES / SONG_LEVELS in app/explore.js are written when
+                   the song is not there yet; required then for a card on the Songs page). Not card fields.
+     alsoOnSongs, forUnit   as ca-89 (library false, still a row on the Songs page; the console's Built column)
+     chordStart    default "full" (no chordStart written: opens on the class setting); "power" to open on Power chords
+     customShapes  { "A": { "frets": "x x 7 6 5 x", "fingers": "- - 3 2 1 -" } }: six places low E to high e, a fret
+                   or x; fingers 1-4 or - (optional; if given, every fretted string has one and no open or muted string
+                   does). A custom shape is the chord's Full shape; the note carries `fingers: [['D', 3], ...]`, which
+                   Fretboard Animation shows (fingerview-core.js, A CHORD'S OWN FINGERS)
+     customOnly    true: every chart chord needs a customShape (a song played from his tab's shapes only)
+     chart bars    "Am", "Am G" (even split), "Am:3 G:1", "-" / "-:2" (a rest); each bar adds up to beatsPerBar
+     sections[].loopFrom   where the loop starts again for that section (a loop that restarts after a chorus)
+     rhythm        per spec or per section: "-1 x.5 -1.5 x.5 -.5" (x sounds, - rests, beats each), adding up to the bar;
+                   a bar's chords then name only the order, each taking the same number of hits ("A G" = A on the first
+                   x, G on the second). A chord-grid card with a rhythm gets `restWord: false`
+     arpeggio      per spec or per section: "bass D G B G D", one string per step (bass = the shape's lowest string),
+                   the steps splitting the bar; one chord a bar; notes { string, fret, note, midi, beats, finger }
+     holdRows      with an arpeggio: rows of one chord run each, `holdRows: true` (HELD SHAPES). No chordGrid then.
+     lyricsSheet   the sheet's SONG_FILES id ("<fileSlug>-lyrics-sheet"; --sheet <that id>.pdf puts it on the list):
+                   card.otherViews.lyrics as ca-89 (sheet 'private:<id>', sheetRead 'loose', the fixed EN + ES caption
+                   and directions); the card opens on it. tools/private-sheets.json gets its chord names (no words).
+     caption, caption_es, directions, directions_es, checks   override the card's defaults ("The song in order", a
+                   directions line from the first section, the three checks); an arpeggio card must give directions.
+   The validator refuses, each with one sentence: a bar that does not add up, sections that overlap or leave a gap, a
+   chord with no shape (or no power chord when versions has one), a custom shape with a finger on an open or muted
+   string (or a fretted string without one), barTimes shorter than the song or not starting at the anchor, a rhythm
+   or an arpeggio that does not fill the bar, a missing songLang / genre / level / caption, oneFile not true.
+   What it writes besides the track and the card (each found by building a throwaway song in a scratch copy and running
+   checks.mjs until clean, 2026-12-17): the RETIRED IDS note's next id (not when "id" is given); checks.mjs
+   CHORD_GRID_CARDS, NO_CHECKLIST_*, ONE_LINE_2A; checks/activities-page.mjs CARD_DIRECTIONS; checks/audio.mjs
+   ONE_FILE_CODED_TRACKS and SHEET_ALIGN_PIN; checks/card-views.mjs 1cc's follow / own and 1er's EXPECT; checks/cards.mjs
+   EB_CARDS_WITH, FJ_ASSERTS, FT_ASSERTS; tools/built-songs-sim.mjs ONE_FILE_CODED_CARDS; playalong-loop.mjs METER and
+   CLOCK_PINS; teacher-songfiles.js TEACHER_SF_SONGS; app/explore.js SONG_GENRES / SONG_LEVELS; sheet-align-test.mjs
+   PRIVATE_SHEET_CARDS and tools/private-sheets.json; SONG_FILES and SONG_FILES_PIN (tools/song-files.mjs);
+   checks/fingerview.mjs FV_PROOF_PIN's single.* / hold.* (from node tools/fingerview-proof.mjs --json); a CHANGELOG
+   draft. Never sw.js, never audio/, never a lyric.
 
    WHY IT EXISTS. Every play-along on a record (ca-37, ca-39, ca-41, ca-42, ca-51) was typed by hand: two mp3s
    made with the same three ffmpeg lines, a SNIPPET_TRACKS entry, a card whose chart is the same loop written out
@@ -105,6 +164,8 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { addSongFile, songFilesDir, readSongFiles, SONG_ID_RE } from './song-files.mjs';
+import { fretboard } from './song-build/shapes.mjs';
+import { runLevelPy } from './song-build/level.mjs';
 
 const HERE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -114,10 +175,20 @@ const ROOT = resolve(opt('--root') || HERE);
 const FROM = opt('--from');
 const PRIVATE = args.includes('--private');
 const BUILT = args.includes('--built');
-const specPath = args.find((a, i) => !a.startsWith('--') && !['--root', '--from'].includes(args[i - 1]));
+const specPath = args.find((a, i) => !a.startsWith('--') && !['--root', '--from', '--sheet'].includes(args[i - 1]));
 const die = (m) => { console.error('new-playalong: ' + m); process.exit(2); };
 if (!specPath) die('usage: node tools/new-playalong.mjs <spec.json> [--dry-run] [--from <upload.mp3>] [--root <dir>] [--private]');
 const S = JSON.parse(readFileSync(specPath, 'utf8'));
+/* SPEC VERSION 2 (header): its own card writer, tools/song-build/card-v2.mjs. A spec without "specVersion" is version 1. */
+if (S.specVersion != null && S.specVersion !== 2) die(`"specVersion" is ${JSON.stringify(S.specVersion)}: this tool reads version 1 (no field) and 2`);
+if (S.specVersion === 2) {
+  if (BUILT) die('--built reads a version-1 spec (leave "specVersion" out)');
+  if (PRIVATE) die('a spec-v2 song is always private: leave out --private');
+  const rd2 = (f) => readFileSync(join(ROOT, f), 'utf8');
+  const { runV2 } = await import('./song-build/card-v2.mjs');
+  await runV2({ S, ROOT, HERE, DRY, FROM, sheet: opt('--sheet'), rd: rd2, die, fb: fretboard(rd2('guitar-diagrams.js'), die) });
+  process.exit(0);
+}
 for (const k of BUILT ? ['song', 'artist', 'slug', 'feltBpm', 'beatsPerBar', 'anchor', 'sections']
   : ['song', 'artist', 'slug', 'fileSlug', 'key', 'bpm', 'slowBpm', 'feltBpm', 'beatsPerBar', 'anchor', 'durationSec', 'sections'])
   if (S[k] == null) die(`the spec has no "${k}"`);
@@ -131,80 +202,8 @@ const chordStart = S.chordStart || (versions === 'both' ? 'power' : null);
 const library = S.library !== false;
 const rd = (f) => readFileSync(join(ROOT, f), 'utf8');
 
-/* ── the fretboard ── */
-const STR = ['E', 'A', 'D', 'G', 'B', 'e'], OPEN = { E: 40, A: 45, D: 50, G: 55, B: 59, e: 64 };
-const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-const pcOf = (r) => (PC[r[0]] + (r[1] === '#' ? 1 : r[1] === 'b' ? -1 : 0) + 12) % 12;
-function parseChord(name) {
-  const m = /^([A-G][#b]?)(m|5)?$/.exec(name);
-  return m ? { root: m[1], q: m[2] || '' } : null;
-}
-/* Open shapes: the site's own chord library (guitar-diagrams.js CHORD_DIAGRAMS), position 0 only, so a full
-   chord here draws what the chord pop-up draws. Barre chords: the E shape (root on the low E) or the A shape
-   (root on the A string), major or minor. */
-function openShapes() {
-  const src = rd('guitar-diagrams.js');
-  const body = src.slice(src.indexOf('var CHORD_DIAGRAMS = {'), src.indexOf('};', src.indexOf('var CHORD_DIAGRAMS = {')));
-  const out = {};
-  for (const m of body.matchAll(/'([^']+)'\s*:\s*\{\s*position:(\d+),\s*chord:(\[\[[^\n]*?\]\])\s*\}/g)) {
-    if (m[2] !== '0') continue;
-    const rows = JSON.parse(m[3].replace(/'/g, '"'));
-    const frets = rows.filter(r => r[1] !== 'x').map(r => [STR[6 - r[0]], r[1]]).sort((a, b) => STR.indexOf(a[0]) - STR.indexOf(b[0]));
-    out[m[1]] = frets;
-  }
-  return out;
-}
-const OPEN_SHAPES = openShapes();
-const mk = (frets, note) => ({ frets, note, midi: frets.map(([s, f]) => OPEN[s] + f) });
-function barre(c, where) {   // where: 'E<fret>' | 'A<fret>'
-  const s = where[0], f = Number(where.slice(1)), minor = c.q === 'm';
-  const fr = s === 'E'
-    ? [['E', f], ['A', f + 2], ['D', f + 2], ['G', f + (minor ? 0 : 1)], ['B', f], ['e', f]]
-    : [['A', f], ['D', f + 2], ['G', f + 2], ['B', f + (minor ? 1 : 2)], ['e', f]];
-  return fr;
-}
-const rootFret = (c, s) => { const f = (pcOf(c.root) - (OPEN[s] % 12) + 12) % 12; return f === 0 ? 12 : f; };
-/* Pick one position per chord so the hand moves least: every combination of E-string / A-string roots, the one
-   with the smallest span of root frets, then the lowest. Fret 0 is never picked for a power chord (no open A5 /
-   E5 on a play-along since the Watchtower retired it) and a full chord with an open shape uses it. */
-function choosePositions(chords, fixed, allowOpen) {
-  const opts = chords.map(n => {
-    if (fixed[n]) { if (!allowOpen && Number(String(fixed[n]).slice(1)) + 2 > 10) die(`powerShapes "${n}": ${fixed[n]} goes above fret 10 (the classical guitars cannot reach it)`); return [fixed[n]]; }
-    if (allowOpen && OPEN_SHAPES[n]) return ['open'];
-    const c = parseChord(n);
-    if (!c) die(`cannot place "${n}": write the plain chord (C#m, not C#m7) or give its shape in "shapes"`);
-    /* A power chord never goes above fret 10 (Jonathan, 2026-11-23: the classical guitars cannot reach it): its top
-       fret is the root + 2, so the root stays at fret 8 or lower. Every root has such a spot on one of the two strings. */
-    const at = ['E', 'A'].map(s => s + rootFret(c, s)).filter(w => allowOpen || Number(w.slice(1)) + 2 <= 10);
-    if (!at.length) die(`"${n}": no power-chord spot at fret 10 or under`);
-    return at;
-  });
-  let best = null;
-  const walk = (i, pick) => {
-    if (i === chords.length) {
-      const fr = pick.filter(p => p !== 'open').map(p => Number(p.slice(1)));
-      const span = fr.length ? Math.max(...fr) - Math.min(...fr) : 0, low = fr.reduce((a, b) => a + b, 0);
-      if (!best || span < best.span || (span === best.span && low < best.low)) best = { span, low, pick: pick.slice() };
-      return;
-    }
-    for (const o of opts[i]) { pick.push(o); walk(i + 1, pick); pick.pop(); }
-  };
-  walk(0, []);
-  return Object.fromEntries(chords.map((n, i) => [n, best.pick[i]]));
-}
-function fullShape(n, where) {
-  if (where === 'open') return mk(OPEN_SHAPES[n], n);
-  const c = parseChord(n);
-  if (!c || c.q === '5') die(`"${n}" has no full-chord shape here; give it in "shapes"`);
-  return mk(barre(c, where), n);
-}
-function powerShape(n, where) {
-  const c = parseChord(n);
-  const s = where[0], f = Number(where.slice(1));
-  const up = STR[STR.indexOf(s) + 1], up2 = STR[STR.indexOf(s) + 2];
-  const frets = [[up2, f + 2], [up, f + 2], [s, f]];   // high to low, as ca-51
-  return mk(frets, c.root + '5');
-}
+/* ── the fretboard (tools/song-build/shapes.mjs: the same functions, moved so the spec-v2 writer shares them) ── */
+const { STR, OPEN, PC, pcOf, parseChord, OPEN_SHAPES, mk, barre, rootFret, choosePositions, fullShape, powerShape } = fretboard(rd('guitar-diagrams.js'), die);
 
 /* ── the chart ── */
 const loop = (S.loop || []).map(b => String(b).trim().split(/\s+/));
@@ -320,132 +319,8 @@ if (BUILT) {
   if (why0.length) { console.log(`  the chart is refused by builtSongCheck (app/builtsongs.js), ${why0.length} reason${why0.length === 1 ? '' : 's'}:`); why0.forEach(w => console.log('    - ' + w)); die('nothing written'); }
   console.log('  the chart passes builtSongCheck' + (FROM ? ` against the upload's ${srcDur.toFixed(2)} s` : ''));
 
-  /* The audio: Python, so the meter, the limiter, the gain iteration, the ceiling search and the checks are
-     tools/loudness.py's own (imported, with its encode swapped for the 192k one) and the tuning is
-     tools/playalong-measure.py's TUNING. Prints one JSON line on stdout; progress on stderr. */
-  const PY = String.raw`
-import json, os, sys, importlib.util
-from pathlib import Path
-TOOLS, A = sys.argv[1], json.loads(sys.argv[2])
-sys.path.insert(0, TOOLS)
-import loudness as L
-
-def done(**kw):
-    print(json.dumps(kw))
-    sys.exit(0 if kw.get('ok') else 1)
-
-shift = float(A.get('cents') or 0)
-PITCH = 'rubberband=pitch=%.6f:formant=preserved' % (2 ** (-shift / 1200))   # the card mode's shift
-RATES = (32000, 44100, 48000)   # MPEG-1 Layer III, where 192k exists
-
-def cmd(src, dst, gain, limit, sr, ch):
-    return ['ffmpeg', '-hide_banner', '-v', 'error', '-y', '-i', src, '-map', '0:a:0',
-            '-map_metadata', '-1', '-id3v2_version', '0', '-write_id3v1', '0',
-            '-af', gain + ',' + limit, '-c:a', 'libmp3lame', '-b:a', '192k',
-            '-ar', sr, '-ac', ch, dst]
-
-def shift_cmd(src, dst, sr, ch):
-    return ['ffmpeg', '-hide_banner', '-v', 'error', '-y', '-i', src, '-map', '0:a:0', '-af', PITCH,
-            '-c:a', 'pcm_f32le', '-ar', sr, '-ac', ch, dst]
-
-def hp_decode(path, seconds):
-    # the shift's timing: loudness.py's alignment on the part above 2 kHz (clicks, picks, cymbals). A pitch
-    # shift moves every tone, so on held notes the full-band correlation peaks a period or two off (measured
-    # -17 ms on made-up tones that the high-passed one reads at +0.2, 2026-11-14).
-    import numpy as np, subprocess
-    r = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-ac', '1', '-t', str(seconds), '-af',
-                        'highpass=f=2000:poles=2,highpass=f=2000:poles=2', '-f', 'f32le', '-'], capture_output=True, check=True)
-    return np.frombuffer(r.stdout, dtype=np.float32).astype(np.float64)
-
-def probe(p):
-    j = json.loads(L.run(['ffprobe', '-v', 'error', '-select_streams', 'a:0', '-show_entries',
-                          'stream=sample_rate,channels,bit_rate:format=duration', '-of', 'json', str(p)]).stdout)
-    st = j['streams'][0]
-    return int(st['sample_rate']), int(st['channels']), float(j['format']['duration']), st
-
-try:
-    if A.get('plan'):
-        sr, ch = '<the source rate>', '<the source channels>'
-        if A.get('src'):
-            sr, ch = (str(x) for x in probe(A['src'])[:2])
-        lv = A.get('src') or '<upload.mp3>'
-        sh = shift_cmd(lv, '<shifted>.wav', sr, ch) if shift else None
-        done(ok=True, shift=sh, cmd=cmd('<shifted>.wav' if shift else lv, '<staged copy>.mp3', 'volume=<gain>dB',
-                                        L.LIMITER.replace('{limit:.6f}', '<ceiling>'), sr, ch))
-    _s = importlib.util.spec_from_file_location('playalong_measure', os.path.join(TOOLS, 'playalong-measure.py'))
-    PM = importlib.util.module_from_spec(_s)
-    _s.loader.exec_module(PM)
-    src, out = Path(A['src']), Path(A['out'])
-    sr, ch, dur_src, _ = probe(src)
-    if sr not in RATES:
-        done(ok=False, why='the upload is %d Hz: a 192k mp3 exists at 32000, 44100 and 48000 Hz only, and the copy keeps the source rate (no resample)' % sr)
-    c_src, n_src = PM.tuning_cents(PM.BA.decode(str(src)))
-    if c_src is None:
-        done(ok=False, why='the tuning could not be read (playalong-measure.py TUNING)')
-    if abs(c_src - shift) > 10:
-        done(ok=False, centsSrc=c_src, why='the record is %+.1f cents from A = 440%s: more than 10 cents off is not published. Put "cents": %.1f in the spec (the shift, as the card mode does)' % (c_src, ' (%+.1f after the spec\'s %+g shift)' % (c_src - shift, shift) if shift else '', c_src))
-    params = {'sr': sr, 'channels': ch}
-    lv, slag = src, None          # what is levelled: the upload, or (with a shift) the shifted copy
-    if shift:
-        lv = out.with_name('shifted.wav')
-        L.run(shift_cmd(str(src), str(lv), str(sr), str(ch)))
-        keep = L.decode_mono
-        L.decode_mono = hp_decode
-        try:
-            slag = L.alignment(src, lv, sr)[0]
-        finally:
-            L.decode_mono = keep
-        if abs(slag) >= L.LAG_PASS_MS:
-            done(ok=False, why='the %+g-cent shift moved the audio %+.1f ms (high-passed, first 40 s)' % (shift, slag))
-    target = L.loudness_only(L.reference_file())
-    before = L.measure(lv)
-
-    def encode(src_, dst, gain_db, ceiling_db, params_, vbr_q=None):
-        L.run(cmd(str(src_), str(dst), 'volume=%.3fdB' % gain_db, L.LIMITER.format(limit=10 ** (ceiling_db / 20)),
-                  str(params_['sr']), str(params_['channels'])))
-    L.encode = encode                       # encode_verified's ceiling search, on the 192k encode
-
-    gain = first = target - before['I']
-    for _ in range(8):                      # loudness.py's iteration: ONE gain, until the copy lands on the target
-        used = gain
-        after, ceil = L.encode_verified(lv, out, gain, params, None)
-        miss = target - after['I']
-        print('  at %+.2f dB: %.2f LUFS, ceiling %.2f' % (gain, after['I'], ceil), file=sys.stderr, flush=True)
-        if abs(miss) <= L.LEVEL_AIM:
-            break
-        gain += miss
-    lag, fit, resid = L.alignment(lv, out, sr)   # loudness.py's check: the copy against what was levelled
-    sr_o, ch_o, dur_out, st_o = probe(out)
-    mp = L.mp3_params(out)
-    c_out, n_out = PM.tuning_cents(PM.BA.decode(str(out)))
-    why = []
-    d = after['I'] - target
-    if abs(d) > L.LEVEL_PASS:
-        why.append('%+.2f LU from the cure (more than %.1f)' % (d, L.LEVEL_PASS))
-    if after['sp'] > L.PEAK_MAX or after['tp'] > L.PEAK_MAX:
-        why.append('peak %.2f dBFS (sample %.2f, true %.2f; over %.0f)' % (max(after['sp'], after['tp']), after['sp'], after['tp'], L.PEAK_MAX))
-    if abs(after['len'] - before['len']) > L.LENGTH_PASS or abs(dur_out - dur_src) > L.LENGTH_PASS:
-        why.append('length %+.3f s decoded, %+.3f s ffprobe' % (after['len'] - before['len'], dur_out - dur_src))
-    if abs(lag) >= L.LAG_PASS_MS:
-        why.append('lag %+.1f ms' % lag)
-    if not mp['cbr'] or mp['kbps'] != 192 or str(st_o.get('bit_rate')) != '192000':
-        why.append('not 192k constant bitrate (frames: %s, ffprobe stream bit_rate %s)' % ('CBR %sk' % mp['kbps'] if mp['cbr'] else 'VBR avg %.0fk' % mp['avg_kbps'], st_o.get('bit_rate')))
-    if mp['sr'] != sr or sr_o != sr or mp['channels'] != ch or ch_o != ch:
-        why.append('rate or channels changed: %d Hz %d ch -> %d Hz %d ch' % (sr, ch, sr_o, ch_o))
-    if c_out is None or abs(c_out) > 10:
-        why.append('the copy reads %s cents from A = 440 (more than 10)' % ('no' if c_out is None else '%+.1f' % c_out))
-    done(ok=not why, why='; '.join(why), target=target, beforeI=before['I'], afterI=after['I'], sp=after['sp'], tp=after['tp'],
-         ceiling=ceil, gainDb=used, firstGain=first, lagMs=lag, lenDiff=after['len'] - before['len'], durSrc=dur_src,
-         durOut=dur_out, centsSrc=c_src, centsOut=c_out, shift=shift, shiftLagMs=slag, sr=sr_o, channels=ch_o,
-         frames='CBR %sk' % mp['kbps'] if mp['cbr'] else 'VBR', bitRate=st_o.get('bit_rate'))
-except RuntimeError as e:
-    done(ok=False, why=str(e))
-`;
-  const py = (a) => {
-    const r = spawnSync('python3', ['-c', PY, join(ROOT, 'tools'), JSON.stringify(a)], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 1 << 24 });
-    const line = (r.stdout || '').trim().split('\n').pop();
-    try { return JSON.parse(line); } catch { console.error(`new-playalong: python3 exit ${r.status}: ${(r.stdout || '').slice(-400)}`); return null; }
-  };
+  /* The audio: tools/song-build/level.mjs (loudness.py's meter, limiter, gain iteration and checks; playalong-measure.py's TUNING). */
+  const py = (a) => runLevelPy(ROOT, a);
   /* The Import file as text: JSON, two-space indent, a shape's six frets on one line. */
   const pretty = (v, ind = '') => {
     if (Array.isArray(v)) {
