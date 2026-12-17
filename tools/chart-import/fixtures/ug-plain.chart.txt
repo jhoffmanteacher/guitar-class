@@ -1,0 +1,31 @@
+# From Ultimate Guitar: Chords version 2, 812 votes, read 2026-12-17. Chords and sections only.
+# "Paper Lantern Road" - The Hollow Pines
+# Key on the page: G
+# Tuning: E A D G B E
+
+@Intro
+!G D Em C
+
+@Verse 1
+!G D
+!Em C
+
+@Chorus 1
+!C G D
+!C G D Em
+
+@Verse 2
+!G D
+!Em C
+
+@Chorus 2
+!C G D
+!C G D Em
+
+@Bridge
+!Am7 Cmaj7
+!Dsus4 D/F#
+
+@Outro
+!G D Em C
+!G N.C.

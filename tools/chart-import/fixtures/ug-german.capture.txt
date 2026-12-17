@@ -1,0 +1,8 @@
+P 1 176 112e2a6f
+H Grüne Brücke | Die Erfundenen | Chords v1 | votes 61 | key Em | tuning E A D G B E | capo 0
+[Strophe]
+!Em Hm C H7
+[Refrain]
+!Emin Amaj E- C* G(add9) CM7
+[Strophe]
+!Em Hm C H7

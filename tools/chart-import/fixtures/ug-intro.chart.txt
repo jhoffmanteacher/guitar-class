@@ -1,0 +1,23 @@
+# From Ultimate Guitar: Chords version 4, 2201 votes, read 2026-12-17. Chords and sections only.
+# "Morning Ferry" - Ada Vale
+# Key on the page: A
+# Tuning: E A D G B E
+
+@Intro
+!A E
+!F#m D
+
+@Verse 1
+!A E F#m D
+
+@Chorus 1
+!D E A
+
+@Verse 2
+!A E F#m D
+
+@Chorus 2
+!D E A
+
+@Verse 3
+# no chords on the page for this part

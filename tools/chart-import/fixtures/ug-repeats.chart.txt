@@ -1,0 +1,25 @@
+# From Ultimate Guitar: Chords version 1, 95 votes, read 2026-12-17. Chords and sections only.
+# "Tin Roof Rain" - Marla Quill
+# Key on the page: Am
+# Tuning: E A D G B E
+
+@Intro
+!Am F C G
+!Am F C G
+
+@Verse 1
+!Am F
+!C G
+!C G
+
+@Chorus
+!F G Am
+!F G Am
+
+@Verse 2
+!Am F C G
+!Am F C G
+!Am F C G
+
+@Outro
+!Am

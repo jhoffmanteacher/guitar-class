@@ -1,0 +1,15 @@
+P 1 183 b2ba5d4f
+H Morning Ferry | Ada Vale | Chords v4 | votes 2201 | key A | tuning E A D G B E | capo 0
+!A E
+!F#m D
+[Verse]
+!A E F#m D
+~
+[Chorus]
+!D E A
+~
+[Verse]
+!A E F#m D
+[Chorus]
+!D E A
+[Verse]

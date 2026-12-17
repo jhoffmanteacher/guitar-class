@@ -1,0 +1,27 @@
+P 1 277 8b954b12
+H Paper Lantern Road | The Hollow Pines | Chords v2 | votes 812 | key G | tuning E A D G B E | capo 0
+[Intro]
+!G D Em C
+[Verse]
+!G D
+~
+!Em C
+~
+[Chorus]
+!C G D
+~
+!C G D Em
+~
+[Verse]
+!G D
+~
+!Em C
+[Chorus]
+!C G D
+!C G D Em
+[Bridge]
+!Am7 Cmaj7
+!Dsus4 D/F#
+[Outro]
+!G D Em C
+!G N.C.

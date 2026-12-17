@@ -1,0 +1,13 @@
+# From Ultimate Guitar: Chords version 1, 61 votes, read 2026-12-17. Chords and sections only.
+# "Grüne Brücke" - Die Erfundenen
+# Key on the page: Em
+# Tuning: E A D G B E
+
+@Strophe 1
+!Em Bm C B7
+
+@Refrain
+!Em A Em C Gadd9 Cmaj7
+
+@Strophe 2
+!Em Bm C B7

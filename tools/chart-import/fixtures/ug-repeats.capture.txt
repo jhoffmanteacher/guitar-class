@@ -1,0 +1,16 @@
+P 1 206 8c3d75e1
+H Tin Roof Rain | Marla Quill | Chords v1 | votes 95 | key Am | tuning E A D G B E | capo 0
+[Intro]
+!Am F C G {x2}
+[Verse 1]
+!Am F
+~
+!C G
+!{x2}
+[Chorus] {x2}
+!F G Am
+~
+[Verse 2]
+!Am F | C G {x3}
+[Outro]
+!Am

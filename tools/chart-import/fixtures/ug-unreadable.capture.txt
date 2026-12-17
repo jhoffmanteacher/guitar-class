@@ -1,0 +1,8 @@
+P 1 153 991964e1
+H La Ventana Azul | Los Inventados | Chords v1 | votes 120 | key C | tuning Eb Ab Db Gb Bb Eb | capo 0
+[Estrofa]
+!C Am Xq9 G
+[Coro]
+!F G C
+[Puente]
+!Dm ?

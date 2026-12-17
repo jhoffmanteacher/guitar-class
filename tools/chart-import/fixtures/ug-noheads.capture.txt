@@ -1,0 +1,7 @@
+P 1 120 244fa3b0
+H Quiet Lake | Ben Ostrander | Chords v1 | votes 40 | key D | tuning E A D G B E | capo 0
+!D A Bm G
+~
+!D A G
+~
+!Bm G D A

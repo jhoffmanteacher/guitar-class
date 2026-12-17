@@ -1,0 +1,15 @@
+# From Ultimate Guitar: Chords version 1, 120 votes, read 2026-12-17. Chords and sections only.
+# "La Ventana Azul" - Los Inventados
+# Key on the page: C
+# Tuning: Eb Ab Db Gb Bb Eb
+
+@Estrofa
+# unreadable chord: Xq9
+!C Am G
+
+@Coro
+!F G C
+
+@Puente
+# unreadable chord: ?
+!Dm

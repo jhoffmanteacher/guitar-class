@@ -1,0 +1,15 @@
+# From Ultimate Guitar: Chords version 3, 300 votes, read 2026-12-17. Chords and sections only.
+# "Orange Kite" - The Paper Moths
+# Key on the page: Em
+# Tuning: E A D G B E
+# Capo 2: the names are transposed up 2 to what the record sounds (--sounding).
+
+@Intro
+!F#m D A E
+
+@Verse
+!F#m D
+!A E/G#
+
+@Chorus
+!D A E F#m

@@ -1,0 +1,8 @@
+P 1 226 7285a182
+H Static Bloom | Neon Fable | Official v1 | votes 12 | key E | tuning E A D G B E | capo 0
+[Intro]
+!E5 E5 G5 A5 E5 E5 G5 A5 B5 B5 A5 G5
+[Verse]
+!E5 E5 G5 A5 E5 E5 G5 A5 B5 B5 A5 G5
+[Chorus]
+!A5 A5 B5 B5 E5 E5 D5 D5 A5 A5 B5 B5

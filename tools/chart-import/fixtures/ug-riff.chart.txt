@@ -1,0 +1,13 @@
+# From Ultimate Guitar: Official version 1, 12 votes, read 2026-12-17. Chords and sections only.
+# "Static Bloom" - Neon Fable
+# Key on the page: E
+# Tuning: E A D G B E
+
+@Intro
+!E5 E5 G5 A5 E5 E5 G5 A5 B5 B5 A5 G5
+
+@Verse
+!E5 E5 G5 A5 E5 E5 G5 A5 B5 B5 A5 G5
+
+@Chorus
+!A5 A5 B5 B5 E5 E5 D5 D5 A5 A5 B5 B5

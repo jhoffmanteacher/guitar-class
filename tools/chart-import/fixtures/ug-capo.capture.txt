@@ -1,0 +1,10 @@
+P 1 155 276f00ce
+H Orange Kite | The Paper Moths | Chords v3 | votes 300 | key Em | tuning E A D G B E | capo 2
+[Intro]
+!Em C G D
+[Verse]
+!Em C
+~
+!G D/F#
+[Chorus]
+!C G D Em

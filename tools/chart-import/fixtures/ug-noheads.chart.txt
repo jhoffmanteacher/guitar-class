@@ -1,0 +1,9 @@
+# From Ultimate Guitar: Chords version 1, 40 votes, read 2026-12-17. Chords and sections only.
+# "Quiet Lake" - Ben Ostrander
+# Key on the page: D
+# Tuning: E A D G B E
+
+@Song
+!D A Bm G
+!D A G
+!Bm G D A
