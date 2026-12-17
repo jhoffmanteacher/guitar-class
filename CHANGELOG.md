@@ -8,6 +8,12 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-17 — The Fretboard Animation button has its own look
+
+- Inside a play-along song, the Fretboard Animation button no longer looks like the Lyrics/Chords and Tab buttons.
+  It opens a separate view, so it is now a square-cornered purple button with a small neck picture, set apart from the
+  view switch by a thin line.
+
 ## 2026-12-17 — Maggot Brain: the solo is back
 
 - **Maggot Brain** has its **Lead** part again: the solo from bar 17, now read note by note from the official tab,
