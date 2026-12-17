@@ -144,6 +144,8 @@ const SONG_FILES = {
   "pretenders-middle-of-the-road-lyrics-sheet": {"file":"pretenders-middle-of-the-road-lyrics-sheet.pdf","bytes":5727,"sha256":"4ae1d13e6cabe9a6c777741c16eb3cb28feb06784ca154765a81ac9337536ccf","durationSec":1},
   "queen-dont-stop-me-now-full": {"file":"queen-dont-stop-me-now-full.mp3","bytes":6967436,"sha256":"09b3b2cbceab09d5d4a16e51a19f682d53a25c6bf3cbd2a2407b2f737ab3fb85","durationSec":214.632},
   "ritchie-valens-la-bamba-backing-c-150bpm-440hz-full": {"file":"ritchie-valens-la-bamba-backing-C-150bpm-440hz-full.mp3","bytes":3054014,"sha256":"24357c78a214e9c4103e2f1c06c8f932a54d0a072fa443c6424a08d044ba8371","durationSec":127.008},
+  "stuck-in-the-sound-lets-go-backing-d-89bpm-440hz-full": {"file":"stuck-in-the-sound-lets-go-backing-D-89bpm-440hz-full.mp3","bytes":5156928,"sha256":"148cf5668a1222ee82d5379c5b0736618732a2a18cc3b018af8baa4e9e210a25","durationSec":214.872},
+  "stuck-in-the-sound-lets-go-lyrics-sheet": {"file":"stuck-in-the-sound-lets-go-lyrics-sheet.pdf","bytes":2505,"sha256":"bc2c42f54847df25b81189dbc165e2ec3a44baf4ec539e7f6348edce19c4e600","durationSec":1},
   "the-beatles-let-it-be-lyrics-sheet": {"file":"the-beatles-let-it-be-lyrics-sheet.pdf","bytes":3498,"sha256":"092841aa1f0cb93a5d4b99d27a2cc9ca528ce000587f90b3d9fbc25eb22a7b7c","durationSec":1},
   "the-cure-just-like-heaven-backing-a-151bpm-440hz-full": {"file":"the-cure-just-like-heaven-backing-A-151bpm-440hz-full.mp3","bytes":4799232,"sha256":"77663741c315370b0ebdaf5fd9299c37774eb8fed593722b6d79498bbcc0dfff","durationSec":199.968},
   "the-cure-just-like-heaven-lyrics-sheet": {"file":"the-cure-just-like-heaven-lyrics-sheet.pdf","bytes":3632,"sha256":"3811233145efbb79e48410dddfe335ad8438a1508f546349d6208c46b3f9aa11","durationSec":1},
