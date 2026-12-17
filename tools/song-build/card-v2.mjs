@@ -185,7 +185,9 @@ export async function runV2(c) {
       : null,
     `    chordVersions: {${chordStart === 'power' ? '' : '    // no chordStart: opens on the class setting, Full chords by default — see CHORD VERSIONS in the schema doc'}`,
     '      power: {',
-    ...names.map(n => `        ${q(n)}: ${chordJs(POWER[n])},`),
+    /* a power chord the chart names (B5) is already a power chord: no rename (Everlong, 2026-12-17: card-views 1cc
+       counted B5 -> B5 as a name the view "did not rename") */
+    ...names.filter(n => !/^[A-G][#b]?5$/.test(n)).map(n => `        ${q(n)}: ${chordJs(POWER[n])},`),
     '      },',
     '    },',
   ].filter(x => x != null) : [];
