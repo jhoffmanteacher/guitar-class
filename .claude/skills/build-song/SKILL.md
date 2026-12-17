@@ -58,7 +58,9 @@ saves the same report); song-build measures the beat map, so it is not a stop.
 
 Spawn agent `song-first-pass` with the folder's path: `subagent_type: song-first-pass`, or, in a session started
 before that file existed, `general-purpose` with `model: opus`, `effort: medium` and `.claude/agents/song-first-pass.md`
-as its brief. It writes `decisions.json` and `FOR-JONATHAN.md` in the folder and touches nothing else. It may move a
+as its brief. **No agent tool in this session** (a sub-agent or a container without one; Part 6 run,
+2026-12-17): the thread follows that brief itself, as written, and writes the same two files; say so in the report. It
+writes `decisions.json` and `FOR-JONATHAN.md` in the folder and touches nothing else. It may move a
 flag up to Jonathan, or ADD a question for him (`"added"` in decisions.json: a word that may be a cuss word, a tempo
 change the code missed), never move one down. Read `FOR-JONATHAN.md` yourself; do not re-answer its flags.
 `node tools/song-build.mjs apply <dir> --dry-run` checks the answers carry (decisions, spec, sheet check) without

@@ -90,6 +90,13 @@ REPORT.md says so.
 **`--rebuild ca-N`** rebuilds a shipped card for proofs and the Part 6 run. The card's id, track key and place on the
 site (`library`, `alsoOnSongs`, `forUnit`) come from this checkout. The music still comes from the record and the
 chart. `--root` must be a copy with that card and its track taken out.
+The copy is "main without the card": its card, track, `SONG_FILES` entries, `TEACHER_SF_SONGS` line and
+`tools/private-sheets.json` entry out, and every pin the card moved put back, `SONG_FILES_PIN` included (minus one per
+entry taken out; the Part 6 run tripped on it, 2026-12-17). Commit the copy (apply needs a clean tree). Checks that name
+the shipped card by hand stay red on a rebuild and no copy can clear them: for ca-89, 1ge's `bar1: 3.019` (the
+hand-typed anchor; the measured one is 3.020) and the alsoOnSongs order (the rebuilt card goes last). So a rebuild
+runs apply with `--keep-going`; `list` and `upload` refuse that build, and a rebuild proof stands in for the list by
+committing the two entries apply measured (and the pin) to the copy, then runs apply again (the listed-copy path).
 
 ## The flags
 
