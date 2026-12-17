@@ -185,7 +185,13 @@ export function draftSpec(ctx, A) {
   };
   if (A.cents) S.cents = A.cents;
   if (bm.pickupBeats) { S.pickupBeats = six8 ? Math.round(bm.pickupBeats / unit) : bm.pickupBeats; S.pickupAt = bm.pickupAt; }
-  if (useMap) S.barTimes = T.slice(0, lastBar + 1);
+  if (useMap) {
+    S.barTimes = T.slice(0, lastBar + 1);
+    /* a record that stops inside its last bar (Island in the Sun's video mp3, 2026-12-17: the closing bar line 2 s past
+       the file, so the card was refused): that bar line goes at the file's end, the bar before it plays as measured */
+    const n = S.barTimes.length, dur = S.durationSec;
+    if (n > 1 && dur && S.barTimes[n - 1] > dur && S.barTimes[n - 2] < dur) S.barTimes[n - 1] = +dur.toFixed(3);
+  }
   S.songLang = A.lang;
   const pl = ctx.placement || { library: true };
   S.library = pl.library !== false;

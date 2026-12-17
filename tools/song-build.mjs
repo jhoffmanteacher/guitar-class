@@ -6,7 +6,7 @@
 
      node tools/song-build.mjs prepare <record.mp3> <chart.pdf|chart.txt> --song "<title>" --artist "<artist>"
           --lang en|es [--tab <image>] [--shapes shapes.json] [--out <dir>] [--root <site copy>]
-          [--words <whisper words.json>] [--rebuild ca-N] [--meter 3/4|4/4|6/4|6/8 [--felt-bpm N]] [--beat-bpm N]
+          [--words <whisper words.json>] [--place-by-record] [--rebuild ca-N] [--meter 3/4|4/4|6/4|6/8 [--felt-bpm N]] [--beat-bpm N]
      node tools/song-build.mjs apply <dir> [--trial] [--dry-run] [--root <site copy>] [--skip-links] [--keep-going]
      node tools/song-build.mjs list <dir> [--root <fresh origin/main checkout>]
      node tools/song-build.mjs upload <dir>
@@ -32,6 +32,10 @@
             names the reading (big beats a minute, a bar in seconds) and the other readings (SIX_EIGHT_READINGS);
             --felt-bpm N (his big beats a minute, 6/8 only) makes song-analyze.py track the eighth at 3 x N
             (--beat-bpm), and prepare stops if the tracker did not follow.
+            --place-by-record: song-analyze.py places the chart's chords by the record alone (--no-whisper), for a song
+            whose repeated sections share their words and the sung-line match lands a chorus on the wrong repeat
+            (Island in the Sun and Everlong, 2026-12-17: every section after the first repeat a part late). The words
+            still put each chord over its word and still raise their flags. prep.json keeps "placeByRecord": true.
             --words seeds the Whisper cache from an earlier run (song-check.py's shape). --rebuild ca-N rebuilds a
             SHIPPED card (proofs, the Part 6 run): its id, track key and place on the site (library, alsoOnSongs,
             forUnit) are read from this checkout; the music still comes from the record and the chart.
@@ -387,6 +391,16 @@ function resolveAnswers(prep, flags, ans, chartText, added = [], drafting = fals
       A.custom[name] = v.fingers ? { frets: v.frets.trim(), fingers: String(v.fingers).trim() } : { frets: v.frets.trim() };
     } else refusals.push(`Flag ${f.id} (no-shape, ${n}): the answer is a chord name ("E5") or a shape ({ "frets": "x x 9 9 9 x" }), not ${JSON.stringify(v)}.`);
   }
+  /* A power chord the CHART names ("B5", Everlong 2026-12-17, the builder's first real run): the chart itself says
+     which chord, so there is no question to ask. On a card with a Full view it takes the site's own power-chord shape
+     (the same one a no-shape answer "B5" gives), unless his tab or an answer gave it a shape. */
+  if (A.level && A.level.versions !== 'power' && prep.fb) {
+    for (const n of new Set(parseChart(String(chartText)).chords.map(x => x.name))) {
+      if (!/^[A-G][#b]?5$/.test(n) || A.custom[n] || (prep.customShapes && prep.customShapes[n])) continue;
+      const sh = prep.fb.powerShape(n, prep.fb.choosePositions([n], {}, false)[n]);
+      A.custom[n] = { frets: prep.fb.STR.map(q => { const x = sh.frets.find(([k]) => k === q); return x ? String(x[1]) : 'x'; }).join(' ') };
+    }
+  }
   /* maybe-cuss (Jonathan's, a flag or an added question): "mask" masks the word as *** on the sheet; "keep" leaves it */
   const cussAns = [...of('maybe-cuss').map(f => [f.id, f.evidence.word, val(f)]), ...added.filter(q => q.kind === 'maybe-cuss').map((q, i) => [`added maybe-cuss ${i + 1}`, q.word, q.value])];
   /* R2-2 (fix round 3): the word must be one the site's masking sees, a whole token of letters on a lyric line or a
@@ -564,7 +578,7 @@ async function prepare() {
   step(`words: ${wordsFrom}`);
 
   /* 5. analyze (song-analyze.py) */
-  const r5 = run('analyze', PY, ['-I', join(HERE, 'tools/song-analyze.py'), recIn, '--chart', chartTxt, '--words', W('words.json'), '--out', W('work', 'analysis'), '--lang', lang, '--slug', kebab(song), ...(METER ? ['--meter', String(METERS[METER])] : []), ...(METER === '6/8' ? ['--six-eight'] : []), ...(FELT ? ['--beat-bpm', String(r1(3 * FELT))] : BEATBPM ? ['--beat-bpm', String(BEATBPM)] : [])]);
+  const r5 = run('analyze', PY, ['-I', join(HERE, 'tools/song-analyze.py'), recIn, '--chart', chartTxt, ...(argv.includes('--place-by-record') ? ['--no-whisper'] : ['--words', W('words.json')]), '--out', W('work', 'analysis'), '--lang', lang, '--slug', kebab(song), ...(METER ? ['--meter', String(METERS[METER])] : []), ...(METER === '6/8' ? ['--six-eight'] : []), ...(FELT ? ['--beat-bpm', String(r1(3 * FELT))] : BEATBPM ? ['--beat-bpm', String(BEATBPM)] : [])]);
   /* review m7: two analyzer runs at once in one container corrupted librosa's numba cache, and every later run died
      with a segfault (exit 139) and no message */
   const segv = r5.status === 139 || r5.signal === 'SIGSEGV' ? '\nA crash (segfault): two song-analyze.py runs at once can corrupt librosa\'s numba cache. Delete the *.nbi and *.nbc files under ~/.cache/gc-song-check/venv and run again, one analyzer at a time.' : '';
@@ -778,7 +792,7 @@ async function prepare() {
 
   /* 11. FLAGS.json, REPORT.md, prep.json */
   writeFileSync(W('FLAGS.json'), fText);
-  writeFileSync(W('prep.json'), J({ ...prep, analysis: 'work/analysis/analysis.json', sheet: relative(DIR, sheetPdf), ...(pictureRead ? { pictureRead } : {}), errors }));
+  writeFileSync(W('prep.json'), J({ ...prep, ...(argv.includes('--place-by-record') ? { placeByRecord: true } : {}), analysis: 'work/analysis/analysis.json', sheet: relative(DIR, sheetPdf), ...(pictureRead ? { pictureRead } : {}), errors }));
   const byOwner = (o) => flags.filter(f => f.owner === o);
   const kinds = {}; flags.forEach(f => { kinds[f.kind] = kinds[f.kind] || { 'first-pass': 0, jonathan: 0 }; kinds[f.kind][f.owner]++; });
   const T = an.beatMap.barTimes || [];

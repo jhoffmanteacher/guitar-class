@@ -142,6 +142,15 @@ export function placeChords(chartText, times, sung) {
   const place = P.chords.map(c => ({ row: c.row, col: c.col }));
   const key = p => p.row * 100000 + p.col;
   plan.forEach((x, k) => {
+    /* chord-word-unclear proposes only a word the chord can move to with the order kept (Island in the Sun,
+       2026-12-17: the proposal passed the chord beside it, and prepare stopped with "a bug in song-build"); when
+       neither candidate keeps the order, it proposes "keep" (where the chart has it). */
+    if (x.what === 'unclear') {
+      const prev = k > 0 ? place[k - 1] : null, next = k + 1 < place.length ? place[k + 1] : null;
+      const ok = (w) => { const to = { row: w.row, col: w.s }; return P.rows[to.row].kind === 'cl' && !((prev && key(prev) >= key(to)) || (next && key(next) <= key(to))); };
+      x.pick = [x.best, x.second].find(c => c && ok(c.w)) || null;
+      return;
+    }
     if (x.what !== 'move') return;
     const to = { row: x.to.row, col: x.to.s };
     if (P.rows[to.row].kind !== 'cl') { x.what = 'blocked'; x.why = 'the word has no chord line above it'; return; }
@@ -167,7 +176,7 @@ export function placeChords(chartText, times, sung) {
     else if (x.what === 'unclear') {
       counts.unclear++;
       flag('chord-word-unclear', `Chord ${x.k + 1} (${x.name}, chart line ${x.line}) changes at ${x.t.toFixed(2)} s; two sung words start about as near. Which one does it go over?`,
-        { line: P.rows[x.best.w.row].lyricLine, col: x.best.w.s },
+        x.pick ? { line: P.rows[x.pick.w.row].lyricLine, col: x.pick.w.s } : 'keep',
         { chord: x.name, t: +x.t.toFixed(2), a: { line: P.rows[x.best.w.row].lyricLine, col: x.best.w.s, offS: off(x.best.w), word: x.best.w.w }, b: { line: P.rows[x.second.w.row].lyricLine, col: x.second.w.s, offS: off(x.second.w) } },
         0.5);
     } else if (x.what === 'blocked') {

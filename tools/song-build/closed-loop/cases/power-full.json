@@ -1,0 +1,62 @@
+{
+ "bpm": 96,
+ "bpb": 4,
+ "countIn": 4,
+ "sections": [
+  {
+   "name": "Verse 1",
+   "bars": [
+    "Em",
+    "C",
+    "G",
+    "D",
+    "Em",
+    "C",
+    "G",
+    "D"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "E5",
+    "E5",
+    "G5",
+    "G5",
+    "A5",
+    "A5",
+    "C5",
+    "C5"
+   ]
+  },
+  {
+   "name": "Verse 2",
+   "bars": [
+    "Em",
+    "C",
+    "G",
+    "D",
+    "Em",
+    "C",
+    "G",
+    "D"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "E5",
+    "E5",
+    "G5",
+    "G5",
+    "A5",
+    "A5",
+    "C5",
+    "C5"
+   ]
+  }
+ ],
+ "expect": {
+  "note": "power chords the chart names (E5 G5 A5 C5) beside open chords: the card's Full view takes the site's power shapes with no question; prepare's dry run passes (Everlong, 2026-12-17, the builder's first real run: refused with no flag)"
+ }
+}
