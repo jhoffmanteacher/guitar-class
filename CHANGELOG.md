@@ -8,6 +8,12 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-17 — Fretboard Animation: a steadier camera
+
+- **The Fretboard Animation's camera holds still through quick back-and-forth chords.** It used to sway with every
+  change, so a song like "Middle of the Road" (A G D C every half bar) looked shaky. Now it aims at the middle of
+  where the hand goes over the next and last second and a half, and still pans when the hand really moves.
+
 ## 2026-12-16 — "Middle of the Road" by The Pretenders
 
 - **New on Songs → More Play Along songs: "Middle of the Road" - The Pretenders**, played with the record. Sign in

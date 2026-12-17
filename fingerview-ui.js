@@ -670,9 +670,20 @@ function fvCamAt(bars){
   let acc = 0, wsum = 0;
   for(let j = -14; j <= 14; j++){
     const tau = j * FV_CAM.followSec / 14, w = Math.exp(-tau * tau / 0.5);
-    acc += fvAimAt(bars + tau / spb) * w; wsum += w;
+    acc += fvSteadyAim(bars + tau / spb, spb) * w; wsum += w;
   }
   return fvCamera(acc / wsum, nk.dist);
+}
+/* The middle of where the hand goes over the next and last 1.5 s, so a quick back-and-forth loop
+   (Middle of the Road: A G | D C every half bar) holds the camera still while a real move still pans. */
+function fvSteadyAim(b, spb){
+  let lo = Infinity, hi = -Infinity;
+  for(let j = -8; j <= 8; j++){
+    const a = fvAimAt(b + j * 1.5 / 8 / spb);
+    if(a < lo) lo = a;
+    if(a > hi) hi = a;
+  }
+  return (lo + hi) / 2;
 }
 /* A place { s, f } on the canvas under camera c (the disc's centre on the board; an open string's ring at the nut). */
 function fvPlaceIn(c, p){
