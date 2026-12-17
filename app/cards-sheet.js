@@ -606,7 +606,7 @@ async function pcSheetDraw(paperOrCol){
   if(st && st.si < 0 && st.counting){ pcSheetStarted(st); return; }
   const shown = root.querySelector('.pc-sec.cur');
   const si = shown ? Math.max(0, Math.min(L.sections.length - 1, Number(shown.dataset.sec) || 0)) : 0;
-  const cur = st && st.si >= 0 ? map.tok[st.si][st.rep][st.seq - st.L.sections[st.si].seqOff] : Math.max(0, map.tok[si][0][0]);
+  const cur = Math.max(0, st && st.si >= 0 ? map.tok[st.si][st.rep][st.seq - st.L.sections[st.si].seqOff] : map.tok[si][0][0]);   // -1 (a rest before any chord): the first chord, as pcSheetPaint
   pcSheetMark(paper, cur, false);
 }
 function pcSheetMark(paper, idx, hit, beatSec){
@@ -645,7 +645,9 @@ function pcSheetPaint(st, loc, flash){
   if(loc.si !== st.si) pcShowSection(st.root, st.L, loc.si);
   const sh = paper && paper._sheet;
   if(!sh || !sh.ok) return;
-  const idx = sh.map.tok[loc.si][loc.rep][loc.ni];
+  /* -1: a song that opens on a rest and no chord has sounded yet in this pass (ca-94's silent intro bars, a replay too):
+     the first chord, as a start marks it (pcSheetStarted), never the last chord of the pass before. */
+  const idx = Math.max(0, sh.map.tok[loc.si][loc.rep][loc.ni]);
   const beatSec = st.win.bar / st.L.tr.beatsPerBar / pcRate(st.root);
   pcSheetMark(paper, idx, !!flash, beatSec);
   // The scroll is pcSheetFollow's, every frame (THE SHEET'S LOOK-AHEAD).

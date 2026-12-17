@@ -814,6 +814,30 @@ try {
     mbHold.length === 3 && mbHold[0] && mbHold[0].lit.s === 4 && mbHold[0].lit.f === 8 && mbHold[0].dots.join(' ') === '1:7:1 2:9:3 3:9:4' && mbHold[0].dim && mbHold[0].moving === 0 && mbHold[0].dot && !mbHold[0].ring
       && mbHold[1] && mbHold[1].moving > 0 && mbHold[1].streaks > 0 && mbHold[2] && mbHold[2].key !== mbHold[0].key && mbHold[2].dots.length === 3, JSON.stringify(mbHold));
   await p.click('.fv-close');
+  /* MIDDLE OF THE ROAD (ca-94, 2026-12-16): three-string shapes the chord library does not have, with the card's OWN
+     finger numbers (a chord note's `fingers`): A 7-6-5 and G 5-4-3 on D-G-B as 3-2-1, D 7-7-7 and C 5-5-5 as a
+     one-finger bar, E 0-2-2-1 on the low four strings as open-2-3-1. Main Theme, a hit on beats 2 and 4. */
+  await p.ev(`(caFocusActivity('ca-94'), true)`);
+  await p.until(`!!document.querySelector('.ca-card[open] .pc[data-id="ca-94"] .ca-fv-open')`, 10000);
+  await p.click('.ca-card[open] .pc[data-id="ca-94"] .ca-fv-open');
+  await p.until(`!!document.querySelector('#fv-root .fv-stage')`, 10000);
+  await sleep(250);
+  await p.ev(`(() => { const sel = document.querySelector('#fv-root [data-pick=part]'); sel.value = '1'; sel.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+  await sleep(300);
+  const mr = [];
+  for (const [at, name] of [[8.25, 'A'], [8.75, 'G'], [9.25, 'D'], [9.75, 'C']]) {   // song bars from the card's bar 1: bar 9 beat 2 and 4, bar 10 beat 2 and 4
+    mr.push(JSON.parse(await p.ev(`(() => { fvDraw(${at} + 0.02); const c = fvS.drawn.chord; return JSON.stringify(c && { name: c.name, dots: c.dots.map(d => d.s + ':' + d.f + ':' + d.finger).join(' ') }); })()`)));
+    await p.shot(`48-ca94-main-theme-${name}-1366`);
+  }
+  await p.ev(`(() => { const sel = document.querySelector('#fv-root [data-pick=part]'); sel.value = '3'; sel.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+  await sleep(300);
+  mr.push(JSON.parse(await p.ev(`(() => { fvDraw(33.5); const c = fvS.drawn.chord; return JSON.stringify(c && { name: c.name, dots: c.dots.map(d => d.s + ':' + d.f + ':' + d.finger).join(' '), open: c.open.map(o => o.s).join(' ') }); })()`)));
+  await p.shot('48-ca94-chorus-E-1366');
+  check('Middle of the Road: the card\'s own finger numbers on three-string shapes (A 3-2-1, G 3-2-1, D and C a one-finger bar) and on E (open low E, 2-3-1)',
+    mr.length === 5 && mr.every(Boolean) && mr.map(x => x.name).join('') === 'AGDCE'
+      && mr[0].dots === '2:7:3 3:6:2 4:5:1' && mr[1].dots === '2:5:3 3:4:2 4:3:1' && mr[2].dots === '2:7:1 3:7:1 4:7:1' && mr[3].dots === '2:5:1 3:5:1 4:5:1'
+      && mr[4].dots === '1:2:2 2:2:3 3:1:1' && mr[4].open === '0', JSON.stringify(mr));
+  await p.click('.fv-close');
   await p.send('Page.reload', {});
   await sleep(1500);
   for (let i = 0; i < 40; i++) { if (await p.ev(`typeof devBypass === 'function' && document.readyState !== 'loading'`).catch(() => false)) break; await sleep(250); }

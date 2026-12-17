@@ -480,7 +480,7 @@ const SONG_GENRE_ORDER = ['rock', 'pop', 'latin', 'regional', 'soul', 'blues', '
 const SONG_GENRES = {
   'rock': ['all along the watchtower', 'back in black', 'bad moon rising', 'blitzkrieg bop', 'brown eyed girl', 'come as you are',
     'crazy train', 'hey jude', 'highway to hell', 'hotel california', 'i was made for lovin you', 'just like heaven',
-    'knockin on heaven s door', 'let it be', 'maggot brain', 'purple haze', 'seven nation army', 'smells like teen spirit', 'smoke on the water',
+    'knockin on heaven s door', 'let it be', 'maggot brain', 'middle of the road', 'purple haze', 'seven nation army', 'smells like teen spirit', 'smoke on the water',
     'sweet child o mine', 'wonderwall', 'zombie'],
   'pop': ['beat it', 'i m yours', 'mad world', 'riptide', 'sailor song', 'shallow', 'the cure'],
   'latin': ['de musica ligera', 'la bamba', 'oye mi amor'],
@@ -515,7 +515,7 @@ const SONG_LEVELS = {
     'smoke on the water', 'stand by me', 'the cure', 'three little birds', 'twinkle twinkle', 'wagon wheel', 'zombie'],
   'medium': ['arsenal efectivo', 'beat it', 'blitzkrieg bop', 'boom boom', 'brown eyed girl', 'buffalo soldier', 'come as you are',
     'de musica ligera', 'ella', 'ella baila sola', 'esta danada', 'hallelujah', 'highway to hell', 'house of the rising sun',
-    'i was made for lovin you', 'i m yours', 'just like heaven', 'let it be', 'no woman no cry', 'oye mi amor', 'sailor song',
+    'i was made for lovin you', 'i m yours', 'just like heaven', 'let it be', 'middle of the road', 'no woman no cry', 'oye mi amor', 'sailor song',
     'smells like teen spirit', 'sweet child o mine', 'vuelve a la vida', 'wonderwall'],
   'hard': ['back in black', 'blackbird', 'crazy train', 'hey jude', 'hotel california', 'maggot brain', 'purple haze', 'the simpsons theme'],
 };
