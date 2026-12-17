@@ -1149,6 +1149,47 @@ try {
     check(`no page error (chord songs, ${lang})`, q.realErrors().length === 0, q.realErrors().slice(0, 3).join(' | '));
     await q.close();
   }
+  /* THE CHORDS ROW (Jonathan, 2026-12-17: "fretboard animator needs full chord/power chord switch on it"; "everything
+     should default to full chord"): ca-29 is written in power chords with a Full version. It opens on Full (the card's
+     own mode, the class setting's default); Power redraws the same song in its power chords, the address keeps it, a
+     reload opens there; the card's own stored pick is never touched; a card with one version has no row. */
+  for (const lang of ['en', 'es']) {
+    const en = lang === 'en', pre = en ? '' : 'es-';
+    const q = await newPage(`${base}/index.html?fv=ca-29&fvdebug=1`, { lang });
+    if (!(await opened(q))) throw new Error('ca-29 did not open: ' + JSON.stringify(q.errors.slice(0, 3)));
+    await sleep(300);
+    const names = `[...new Set(__fv.timeline().events.filter(e => e.kind === 'chord').map(e => e.name))].join(' ')`;
+    const at0 = `__fv.seek(__fv.timeline().events.find(e => e.kind === 'chord').at + 0.3), true`;
+    await q.ev(at0);
+    const A = JSON.parse(await q.ev(`JSON.stringify({ chords: __fv.state().chords, names: ${names}, row: [...document.querySelectorAll('#fv-root [data-chords]')].map(b => b.dataset.chords + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')).join(' '), stored: localStorage.getItem('caChordModes') })`));
+    if (en) check('ca-29 opens on Full chords, the Chords row shows Full pressed, its chords are the full names', A.chords === 'full' && A.row === 'full* power' && !/\d/.test(A.names), JSON.stringify(A));
+    const M = await measure(q);
+    /* The row sits in the heading: the page and the box never scroll and every control is on screen. (The controls
+       column's own scroll is not judged here: on a song with a private recording the teacher's Save video panel adds
+       a line of its own, before and after this row.) */
+    const H = JSON.parse(await q.ev(`(() => { const r = [...document.querySelectorAll('#fv-head-probe, .fv-head > *')].map(e => e.getBoundingClientRect()); let over = 0; for (let i = 1; i < r.length; i++) if (r[i].left < r[i - 1].right - 0.5) over++; return JSON.stringify({ over, top: Math.min(...r.map(b => b.top)), bottom: Math.max(...r.map(b => b.bottom)) }); })()`));
+    check(`${lang}: ca-29 with the Chords row in the heading at 1366x657: nothing scrolls, every control inside, nothing in the heading overlaps`, M.sx <= 0 && M.sy <= 0 && M.bx <= 0 && M.by <= 0 && M.out === 0 && H.over === 0, JSON.stringify({ M, H }));
+    await q.shot(pre + '38-ca29-chords-full-1366');
+    await q.click('#fv-root [data-chords=power]');
+    await q.until('__fv.state().chords === "power" && __fv.state().neck && __fv.state().neck.ready', 5000);
+    await q.ev(at0);
+    const B = JSON.parse(await q.ev(`JSON.stringify({ chords: __fv.state().chords, names: ${names}, url: location.search, row: [...document.querySelectorAll('#fv-root [data-chords]')].map(b => b.dataset.chords + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')).join(' '), stored: localStorage.getItem('caChordModes') })`));
+    if (en) check('ca-29: Power redraws it in power chords, the address says chords=power, the card\'s stored pick is untouched', B.chords === 'power' && B.row === 'full power*' && /^(\S+5 ?)+$/.test(B.names) && /chords=power/.test(B.url) && B.stored === A.stored, JSON.stringify(B));
+    await q.shot(pre + '39-ca29-chords-power-1366');
+    if (en) {
+      const q2 = await newPage(`${base}/index.html?fv=ca-29&fvdebug=1&chords=power`, { lang });
+      await opened(q2); await sleep(300);
+      check('ca-29: the address chords=power opens on Power', await q2.ev(`__fv.state().chords === 'power'`));
+      await q2.close();
+      const one = await q.ev(`[...document.querySelectorAll('#fv-root [data-pick=song] option')].map(o => o.value).find(id => !caHasChordVersions(window.CLASS_ACTIVITIES.find(x => x.id === id))) || ''`);
+      await pick(q, 'song', one);
+      await q.until(`__fv.state().neck && __fv.state().neck.ready && __fv.state().id === ${JSON.stringify(one)}`, 5000);
+      const C = JSON.parse(await q.ev(`JSON.stringify({ chords: __fv.state().chords, row: document.querySelectorAll('#fv-root [data-chords]').length, url: location.search })`));
+      check(`a card with one chord version (${one}) has no Chords row and no chords= in the address`, !!one && C.chords === null && C.row === 0 && !/chords=/.test(C.url), JSON.stringify(C));
+    }
+    check(`no page error (Chords row, ${lang})`, q.realErrors().length === 0, q.realErrors().slice(0, 3).join(' | '));
+    await q.close();
+  }
   for (const id of ['ca-62', 'ca-89']) {
     const q = await newPage(`${base}/index.html?fv=${id}&fvdebug=1`, { dark: true });
     await opened(q); await sleep(300);

@@ -127,13 +127,13 @@ let fvS = null;   // the open view, or null
    reload after a Section pick on its view still opens it), and the teacher's
    account / the dev bypass for any card (isGatePreviewer). Returns
    { a: the raw entry, v: what the card would play (caView), L, T } or null. */
-function fvCanOpen(id, gpart){
+function fvCanOpen(id, gpart, chords){
   const raw = (window.CLASS_ACTIVITIES || []).find(x => x && x.id === id);
   if(!raw || raw.view !== 'card' || !raw.card) return null;
   let may = !!(fvS && fvS.fromCard === id);   /* opened by the song's own button: the card is on screen (fvLaunchFromCard) */
   try { may = may || caIsVisible(raw) || caIsPlayAlongOnly(raw) || caIsPinOnly(raw) || (isGatePreviewer() && !isGuestUser()); } catch(e){ /* may stays */ }
   if(!may) return null;
-  const v = fvCardView(raw, gpart), L = v && pcLayout(v);
+  const v = fvChordView(raw, chords, () => fvCardView(raw, gpart)), L = v && pcLayout(v);
   if(!L) return null;
   const T = FV_CORE.fvTimeline(L, { chords: typeof CHORD_DIAGRAMS !== 'undefined' ? CHORD_DIAGRAMS : null });
   if(T.bad || !T.sounding) return null;
@@ -162,6 +162,19 @@ function fvCardView(raw, gpart){
   caCardViewModes[raw.id] = want;
   try { return caView(raw); }
   finally { if(had) caCardViewModes[raw.id] = keep; else delete caCardViewModes[raw.id]; }
+}
+/* THE CHORDS ROW (Jonathan, 2026-12-17: "fretboard animator needs full chord/power chord switch on it"). A card with
+   both chord versions (caHasChordVersions) gets the card's own Chords: Full / Power pair here too, the same strings and
+   look (caChordSwitchHtml, app/activities.js). The view opens on what the card shows (caChordMode); a press here
+   changes only the view, never the student's stored pick, so the card behind keeps its own choice. fvChordView runs
+   `build` with the card's chord mode set to `chords` for the one call and put back at once (as fvCardView does for
+   the guitar part); null or a card with one version: the card as it is. */
+function fvChordView(raw, chords, build){
+  if((chords !== 'full' && chords !== 'power') || typeof caHasChordVersions !== 'function' || !caHasChordVersions(raw) || typeof caChordModes === 'undefined') return build();
+  const had = Object.prototype.hasOwnProperty.call(caChordModes, raw.id), keep = caChordModes[raw.id];
+  caChordModes[raw.id] = { mode: chords, under: caClassChordDefault() };
+  try { return build(); }
+  finally { if(had) caChordModes[raw.id] = keep; else delete caChordModes[raw.id]; }
 }
 /* The Song picker's list (Jonathan, 2026-12-13: "the song list on the fingerboard animation page should only have
    full song versions", "eliminate redundancies"): ONE entry per song, the whole song, as the Songs page has it: each
@@ -216,20 +229,23 @@ function fvOpen(id, opts){
   fvListen(window, 'gc-langchange', () => { fvStop(); fvRender(); });
   fvListen(root, 'keydown', fvKeydown);
   fvWatchSignOut();
-  fvLoadSong(id, opts.part, opts.gpart);
+  fvLoadSong(id, opts.part, opts.gpart, false, opts.chords);
   if(fvS.debug) fvDebugHook();
 }
 /* Show song `id` at its start, on Normal, the Guitar switch as the card opens and the part `part` (a section
    number from 1, as &part= gives it; anything else is Whole song); guitar part `gpart` (GUITAR PARTS; &gpart=), else
-   the one the card shows. `keep` (a Part switch press): the speed, the Guitar switch and the section stay. */
-function fvLoadSong(id, part, gpart, keep){
+   the one the card shows; chord version `chords` ('full' / 'power'; THE CHORDS ROW; &chords=), else the one the card
+   shows. `keep` (a Part or Chords switch press): the speed, the Guitar switch and the section stay. */
+function fvLoadSong(id, part, gpart, keep, chords){
   const s = fvS;
   fvStop();
   s.id = id;
   const raw = (window.CLASS_ACTIVITIES || []).find(x => x && x.id === id);
   const parts = raw ? fvGuitarParts(raw) : [];
   s.gpart = !parts.length ? null : parts.includes(gpart) ? gpart : fvCardPart(raw);
-  s.ok = fvCanOpen(id, s.gpart);
+  const two = !!raw && typeof caHasChordVersions === 'function' && caHasChordVersions(raw);
+  s.chords = !two ? null : chords === 'full' || chords === 'power' ? chords : caChordMode(raw);
+  s.ok = fvCanOpen(id, s.gpart, s.chords);
   if(!keep){
     s.stop = FV_DEFAULTS.stop;
     s.guitar = FV_DEFAULTS.guitar;
@@ -252,7 +268,14 @@ function fvLoadSong(id, part, gpart, keep){
 function fvPickGuitarPart(name){
   const s = fvS;
   if(!s || !s.ok || !name || name === s.gpart) return;
-  fvLoadSong(s.id, null, name, true);
+  fvLoadSong(s.id, null, name, true, s.chords);
+  fvSetAddress();
+}
+/* The Chords row (THE CHORDS ROW): stop, show the same song in the other chord version at the same section and speed. */
+function fvPickChords(mode){
+  const s = fvS;
+  if(!s || !s.ok || !s.chords || (mode !== 'full' && mode !== 'power') || mode === s.chords) return;
+  fvLoadSong(s.id, null, s.gpart, true, mode);
   fvSetAddress();
 }
 /* The Song picker: stop, show that song, its id in the address without a reload. */
@@ -280,6 +303,7 @@ function fvSetAddress(){
     u.searchParams.set('fv', fvS.id);
     if(fvS.part == null) u.searchParams.delete('part'); else u.searchParams.set('part', String(fvS.part + 1));
     if(!fvS.gpart || fvS.gpart === 'rhythm') u.searchParams.delete('gpart'); else u.searchParams.set('gpart', fvS.gpart);
+    if(!fvS.chords) u.searchParams.delete('chords'); else u.searchParams.set('chords', fvS.chords);
     history.replaceState(history.state, '', u.pathname + u.search + u.hash);
   } catch(e){ /* history not available */ }
 }
@@ -310,7 +334,7 @@ function fvClose(){
   /* Drop the flag from the address without a reload, so a reload does not reopen the view. */
   try {
     const u = new URL(window.location.href);
-    ['fv', 'fvdebug', 'part', 'gpart'].forEach(k => u.searchParams.delete(k));
+    ['fv', 'fvdebug', 'part', 'gpart', 'chords'].forEach(k => u.searchParams.delete(k));
     history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash);
   } catch(e){ /* history not available */ }
 }
@@ -537,10 +561,17 @@ function fvRender(){
       + gparts.map(n => `<button type="button" class="snip-toggle${n === s.gpart ? ' on' : ''}" aria-pressed="${n === s.gpart ? 'true' : 'false'}" data-gpart="${n}">${fvEsc(t(n === 'rhythm' ? 'ca.viewRhythm' : caCardViewLabel(gparts, n)))}</button>`).join('')
       + `</div>`
     : '';
+  /* THE CHORDS ROW: the card's own pair, the same look (.ca-chords-row) and strings, in the heading beside the Song
+     picker (it changes which song is drawn, and the controls column has no height to spare at 1366x657). */
+  const chordRow = s.chords
+    ? `<div class="ca-chord-switch ca-chords-row fv-chords" role="group" aria-label="${fvEsc(t('ca.chordVersion'))}"><span class="ca-switch-label" aria-hidden="true">${fvEsc(t('ca.chordVersion'))}</span>`
+      + ['full', 'power'].map(m => `<button type="button" class="snip-toggle${m === s.chords ? ' on' : ''}" aria-pressed="${m === s.chords ? 'true' : 'false'}" data-chords="${m}">${fvEsc(t(m === 'power' ? 'ca.chordPower' : 'ca.chordFull'))}</button>`).join('')
+      + `</div>`
+    : '';
   s.root.innerHTML = `<div class="fv-box">`
     /* The heading is the view's name: the Song picker beside it names the song (2026-12-13, "eliminate redundancies":
        the song's title was there twice). */
-    + `<div class="fv-head"><h2 id="fv-title" class="fv-title">${fvEsc(t('fv.title'))}</h2>${songPick}${partPick}${close}</div>`
+    + `<div class="fv-head"><h2 id="fv-title" class="fv-title">${fvEsc(t('fv.title'))}</h2>${chordRow}${songPick}${partPick}${close}</div>`
     + `<div class="fv-main">`
     +   `<div class="fv-stagecol"><canvas class="fv-stage" width="${FV_STAGE.W}" height="${FV_STAGE.H}" role="img" aria-label="${fvEsc(t('fv.stageName'))}"></canvas>`
     +   `<p class="fv-now" aria-live="off"></p></div>`
@@ -579,6 +610,7 @@ function fvWire(){
   const gtr = fvS.root.querySelector('.fv-speed .pc-guitar');
   if(gtr) gtr.addEventListener('click', () => fvSetGuitar(!fvS.guitar));
   fvS.root.querySelectorAll('[data-gpart]').forEach(b => b.addEventListener('click', () => fvPickGuitarPart(b.dataset.gpart)));
+  fvS.root.querySelectorAll('[data-chords]').forEach(b => b.addEventListener('click', () => fvPickChords(b.dataset.chords)));
   fvS.root.querySelectorAll('[data-pick]').forEach(sel => sel.addEventListener('change', e => {
     const el = e.currentTarget;
     if(el.dataset.pick === 'song') fvPickSong(el.value); else fvPickPart(el.value === '' ? null : el.value);
@@ -1445,7 +1477,7 @@ function fvDebugHook(){
     state: () => {
       const s = fvS;
       if(!s) return null;
-      return { id: s.id, open: !!s.ok, playing: s.playing, waiting: !!s.waiting, recording: !!s.recording, part: s.part, pos: s.pos, ended: s.ended, stop: s.stop, guitar: s.guitar,
+      return { id: s.id, open: !!s.ok, playing: s.playing, waiting: !!s.waiting, recording: !!s.recording, part: s.part, pos: s.pos, ended: s.ended, stop: s.stop, guitar: s.guitar, chords: s.chords, gpart: s.gpart,
                slow: s.root.dataset.slow, rate: s.root.dataset.rate, src: s.src, raf: !!s.raf,
                audio: s.audio ? { paused: s.audio.paused, src: s.audio.src, rate: s.audio.playbackRate, t: s.audio.currentTime } : null,
                neck: s.neck ? { ready: s.neck.ready, count: s.neck.count, want: s.neck.want, maxFret: s.neck.maxFret } : null };

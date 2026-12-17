@@ -76,7 +76,7 @@ function fvVideoPlan(){
 function fvVideoName(type){
   const s = fvS, part = s.part == null ? 'whole' : 'part' + (s.part + 1);
   const lang = typeof getLang === 'function' && getLang() === 'es' ? 'es' : 'en';
-  const gp = s.gpart && s.gpart !== 'rhythm' ? s.gpart + '-' : '';
+  const gp = (s.gpart && s.gpart !== 'rhythm' ? s.gpart + '-' : '') + (s.chords === 'power' ? 'power-' : '');
   return `fretboard-animation-${s.id}-${gp}${part}-${FV_VIDEO_SPEEDS[s.stop] || 'normal'}-${lang}.${/mp4/.test(type) ? 'mp4' : 'webm'}`;
 }
 function fvVideoPrivate(){
@@ -268,6 +268,7 @@ function fvVideoTitle(){
   g.fillText(caTitle(s.ok.v), W / 2, H * 0.4, W - 120);
   const sub = [];
   if(s.gpart && s.gpart !== 'rhythm') sub.push(t(caCardViewLabel(fvGuitarParts(s.ok.a), s.gpart)));   // GUITAR PARTS (fingerview-ui.js): Lead, Advanced rhythm
+  if(s.chords === 'power') sub.push(t('ca.chordPower'));   // THE CHORDS ROW (fingerview-ui.js): only the non-default version is named
   if(s.part != null) sub.push(tf(s.ok.L.sections[s.part].s, 'label') || String(s.part + 1));
   if(s.stop !== 3){ const r = pcRate(s.root); if(r > 0 && r !== 1) sub.push(String(+r.toFixed(2)) + '\u00d7'); }   // the slider's own number (0.65×): the card's speed words went with its old buttons
   if(sub.length){ g.fillStyle = FV_STAGE.text2; g.font = font(40); g.fillText(sub.join(' · '), W / 2, H * 0.4 + 80, W - 120); }
