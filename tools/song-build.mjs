@@ -751,7 +751,7 @@ async function prepare() {
   const ans0 = Object.fromEntries(flags.map(f => [f.id, f.proposed]));
   const res = resolveAnswers({ analysis: an, customShapes: prep.customShapes, fb: site.fb, meter: METER, sixEight }, flags, ans0, pl.text, [], true);
   if (res.refusals.length) die(`the proposals do not make a spec (a bug in song-build):\n  ${res.refusals.join('\n  ')}`, 1);
-  const { S, problems: draftProblems } = draftSpec({ analysis: an, id, slug, placement, key, meter: METER, customShapes: { ...(prep.customShapes || {}), ...res.A.custom } }, res.A);
+  const { S, problems: draftProblems } = draftSpec({ analysis: an, id, slug, placement, key, meter: METER, customShapes: { ...(prep.customShapes || {}), ...res.A.custom }, chordsOnly: !parseChart(res.chart).rows.some(r => r.lyric && r.lyric.trim()) }, res.A);
   writeFileSync(W('work', 'final-chart.txt'), res.chart);
   writeFileSync(W('spec.json'), J(S));
   step(`spec.json drafted: ${id}, ${S.sections.length} sections, ${cardNames.join(' ')}, ${S.versions}${S.versions === 'both' ? ' (opens on ' + S.chordStart + ')' : ''}`);
@@ -866,7 +866,7 @@ async function apply() {
   if (st.trim() && !DRY) die(`${ROOT} has uncommitted changes: apply needs a clean tree so it can show exactly what it wrote.\n${st}`);
   if (loadCards(ROOT).some(x => x.id === prep.id)) die(`${prep.id} is already a card in ${ROOT}: run prepare again for a new id`);
   const custom = { ...(prep.customShapes || {}), ...res.A.custom };
-  const { S, problems: draftProblems } = draftSpec({ analysis: an, id: prep.id, slug: prep.slug, placement: prep.placement, key: prep.key, meter: meterName(prep.meter), customShapes: Object.keys(custom).length ? custom : null }, res.A);
+  const { S, problems: draftProblems } = draftSpec({ analysis: an, id: prep.id, slug: prep.slug, placement: prep.placement, key: prep.key, meter: meterName(prep.meter), customShapes: Object.keys(custom).length ? custom : null, chordsOnly: !parseChart(res.chart).rows.some(r => r.lyric && r.lyric.trim()) }, res.A);
   if (draftProblems.length) { console.error('song-build: apply refused, nothing built:'); draftProblems.forEach(r => console.error('  - ' + r)); process.exit(2); }
   writeFileSync(W('work', 'apply-spec.json'), J(S));
   writeFileSync(W('work', 'apply-chart.txt'), res.chart);

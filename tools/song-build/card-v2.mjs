@@ -225,10 +225,15 @@ export async function runV2(c) {
       '        lyrics: {',
       `          sheet: ${q('private:' + S.lyricsSheet)},   // his chart retyped, behind the sign-in (THE LYRICS VIEW above)`,
       `          sheetRead: 'loose',`,
+      ...(S.sheetChordsOnly ? [
+      `          caption:    'Chords',`,
+      `          caption_es: 'Acordes',`,
+      `          directions:    'Play the whole song from the sheet with the band without stopping, changing when the next chord lights up.',`,
+      `          directions_es: 'Toca toda la canción con la hoja y la banda sin detenerte, cambiando cuando se ilumine el siguiente acorde.',`] : [
       `          caption:    'Lyrics and chords',`,
       `          caption_es: 'Letra y acordes',`,
       `          directions:    'Play the whole song from the sheet with the band without stopping, changing on the word under each chord.',`,
-      `          directions_es: 'Toca toda la canción con la hoja y la banda sin detenerte, cambiando de acorde en la palabra bajo cada nombre.',`,
+      `          directions_es: 'Toca toda la canción con la hoja y la banda sin detenerte, cambiando de acorde en la palabra bajo cada nombre.',`]),
       '        },',
       '      },'] : []),
     '      sections: [',

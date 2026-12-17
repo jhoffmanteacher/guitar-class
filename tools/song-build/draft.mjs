@@ -204,6 +204,8 @@ export function draftSpec(ctx, A) {
   S.chordStart = lv.chordStart;
   if (ctx.customShapes && Object.keys(ctx.customShapes).length) S.customShapes = ctx.customShapes;
   S.lyricsSheet = `${fileSlug}-lyrics-sheet`;
+  // a chart with no words (chords and sections only: words are never copied from web pages, 2026-12-17)
+  if (ctx.chordsOnly) S.sheetChordsOnly = true;
   const base = lv.versions === 'power' ? uniq(names.map(pw)) : names;
   S.intro = `Play ${A.song} with the band: ${list(base, 'and')}.`;
   S.intro_es = `Toca ${A.song} con la banda: ${list(base, 'y')}.`;
