@@ -8,6 +8,13 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-17 — A new Play Along song: "Everlong"
+
+- **"Everlong" by Foo Fighters is on the Songs page under "More Play Along songs."** You play along with the real recording for the whole song.
+- It opens on the lyrics with the chord names over the words; the Tab button shows the chord grid.
+- **Pick Power chords or Full chords at the top of the card.** It opens on Full chords, or on Power chords when your teacher sets songs to open on Power chords.
+- It has the same speed slider, Metronome and "Tap a section to start the song there" as the other Play Along songs.
+
 ## 2026-12-17 — Everyone starts on Module 4
 
 - Every student now lands on **Module 4 — Open Chords** at sign-in, Set 1 open. Modules 1 to 3 stay open to review;
