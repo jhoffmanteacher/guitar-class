@@ -421,8 +421,8 @@ needed for each section the part plays in (a section where it only rests gets "<
 - **The proof**: `node tools/song-build/parts-proof.mjs` (checks.mjs 1gj pins its case count): ca-93's shipped Lead
   rebuilt from its part file (`parts-cases/maggot-brain-lead.txt`), every refusal, the flags' owners, the writer's
   dry run with a part.
-- **Two-note shapes** (a double stop, ca-90's B14 with the open e): the part format is single notes, so such a lead
-  is not built from a part file; the first pass asks Jonathan which note to keep, or the part is written by hand.
+- **Two-note shapes** (a double stop, ca-90's B14 with the open e): the part file writes both notes joined by `+`
+  (`e0+B14:0.5`, tools/lead-part.mjs's header), no question needed; three or more strings the same way.
 
 ## The closed loop (after any change to the builder)
 

@@ -55,7 +55,10 @@ export function parseLeadPart(text) {
     return p;
   };
   text.split('\n').forEach((raw, li) => {
-    const line = raw.replace(/#.*$/, '').trim();
+    /* A comment: a line starting with #, or " # ..." after a bar's notes. A caption / directions / @section line keeps
+       its # ("Do#", "F#"). */
+    const t = raw.trim();
+    const line = /^#/.test(t) ? '' : /^(caption|directions)\s|^@/.test(t) ? t : t.replace(/\s#.*$/, '').trim();
     if (!line) return;
     const at = `line ${li + 1}`;
     if (/^bpb\s+\d+$/.test(line)) { bpb = Number(line.split(/\s+/)[1]); return; }

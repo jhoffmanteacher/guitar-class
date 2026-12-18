@@ -58,9 +58,9 @@ header, and hand it back: the thread runs prepare again with `--lead <dir>/part-
   "send a clearer copy of bar N"; `recommend` `"go"`): any answer but `"go"` changes the part file and prepare runs
   again. Where the tab is too fast for a beginner, do not simplify
   it: write it as the tab shows and list the bars in FOR-JONATHAN.md (the choice is his).
-- A chord or a two-note shape in a lead tab (a double stop): the format is single notes. Write the top note as the
-  part's note only when the tab marks it as the melody; otherwise ADD a question for him naming the bars (never drop a
-  string silently). ca-90's Lead has two such shapes, written by hand; the part file does not take them.
+- A two-note shape in a lead tab (a double stop, ca-90's B14 over the open e): write both notes joined by `+`
+  (`e0+B14:0.5`, tools/lead-part.mjs's header); no question; three or more strings struck together the
+  same way. Never drop a string silently.
 - The card's words: a `caption EN | ES` line (as "Lead · the solo | Punteo · el solo"), a `directions EN | ES` line
   (one plain sentence each, no "!": `.claude/rules/content.md`), and `@<section label> | <caption> | <caption_es>` for
   each section it plays in, the label exactly as REPORT.md's Sections table names it. Spanish twin always.

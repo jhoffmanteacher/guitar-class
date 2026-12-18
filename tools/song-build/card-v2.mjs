@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { addSongFile, songFilesDir, readSongFiles, SONG_ID_RE } from '../song-files.mjs';
 import { model } from './spec-v2.mjs';
-import { partJs, PART_NAMES } from './parts.mjs';
+import { partJs, PART_NAMES, EXPECT_END } from './parts.mjs';
 import { runLevelPy } from './level.mjs';
 
 const NUM_EN = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen'];
@@ -328,20 +328,22 @@ export async function runV2(c) {
   const ownView = chordGrid ? 'chords' : 'tab';
   const viewList = [...partNames, ...(S.lyricsSheet ? ['lyrics'] : []), ownView];
   const expectJs = `'${id}': { own: '${ownView}', list: [${viewList.map(v => `'${v}'`).join(', ')}]${partNames.length ? ', parts: true' : ''} }`;
-  if (S.lyricsSheet || partNames.length) edit('tools/checks/card-views.mjs', (s) => s.replace(/(\] (?:, parts: true )?\})( \};   \/\/ )/, (x, a, b) => `${a}, ${expectJs}${b}`), `1er EXPECT ${expectJs} (${S.lyricsSheet ? 'the Lyrics/Chords switch' : ''}${S.lyricsSheet && partNames.length ? '; ' : ''}${partNames.length ? 'the Part switch: ' + partNames.join(', ') : ''})`);
+  if (S.lyricsSheet || partNames.length) edit('tools/checks/card-views.mjs', (s) => s.replace(EXPECT_END, (x, a, b) => `${a}, ${expectJs}${b}`), `1er EXPECT ${expectJs} (${S.lyricsSheet ? 'the Lyrics/Chords switch' : ''}${S.lyricsSheet && partNames.length ? '; ' : ''}${partNames.length ? 'the Part switch: ' + partNames.join(', ') : ''})`);
   if (techParts.length) edit('tools/fingerview-proof.mjs', (s) => s.replace(/(const REAL_LEADS = \[[^\]]*?)(\];)/, (x, a, b) => `${a}${/\[\s*$/.test(a) ? '' : ', '}${techParts.map(k => `'${id}:${k}'`).join(', ')}${b}`), `REAL_LEADS (lead.realLeads: ${techParts.map(k => id + ':' + k).join(', ')})`);
   edit('tools/checks/cards.mjs', (s) => s
     .replace(/const EB_CARDS_WITH = (\d+),/, (x, n) => `const EB_CARDS_WITH = ${Number(n) + 1},`)
     .replace(/const FJ_RELEASE_CARDS = (\d+), FJ_ASSERTS = (\d+);/, (x, r, n) => `const FJ_RELEASE_CARDS = ${r}, FJ_ASSERTS = ${Number(n) + 3};`)
     .replace(/FT_ASSERTS = (\d+);/, (x, n) => `FT_ASSERTS = ${Number(n) + 4};`), '1eb EB_CARDS_WITH +1, 1fj FJ_ASSERTS +3, 1ft FT_ASSERTS +4');
   edit('tools/built-songs-sim.mjs', (s) => s.replace(/(const ONE_FILE_CODED_CARDS = \[[^\]]*?)(\];)/, (x, a, b) => `${a}, '${id}'${b}`), "ONE_FILE_CODED_CARDS (1em's built-songs-sim)");
+  /* The technique kinds the parts use, in words, for the CHANGELOG line (bends, vibrato, hammer-ons, pull-offs, slides). */
+  const techWords = cs => list([['bend', 'bends'], ['vibrato', 'vibrato'], ['h', 'hammer-ons'], ['p', 'pull-offs'], ['slide', 'slides']].filter(([k]) => cs.some(c => (c[k] || 0) + (k === 'bend' ? (c.prebend || 0) : 0) > 0)).map(x => x[1]), 'and');
   const pw = withPower ? list(loopNames.map(powName), 'and') : '';
   const changelog = [
     `## ${date} — A new Play Along song: "${S.song}"`,
     '',
     `- **"${S.song}" by ${S.artist} is ${library || S.alsoOnSongs ? 'on the Songs page under "More Play Along songs."' : 'a new class activity.'}** You play along with the real recording for the whole song.`,
     ...(S.lyricsSheet ? ['- It opens on the lyrics with the chord names over the words; the Tab button shows the chord grid.'] : []),
-    ...(partNames.length ? [`- **${list(partNames.map(k => k === 'lead' ? 'Lead' : 'Advanced'), 'and')}**: pick ${partNames.length === 1 ? 'it' : 'one'} with the Part switch at the top of the card and play ${partNames.length === 1 ? 'that part' : 'a part'} note by note from its TAB${techParts.length ? ', with its bends, slides, hammer-ons and pull-offs marked' : ''}.`] : []),
+    ...(partNames.length ? [`- **${list(partNames.map(k => k === 'lead' ? 'Lead' : 'Advanced'), 'and')}**: pick ${partNames.length === 1 ? 'it' : 'one'} with the Part switch at the top of the card and play ${partNames.length === 1 ? 'that part' : 'a part'} note by note from its TAB${techParts.length ? `, with its ${techWords(partNames.map(k => m.parts[k].counts))} marked` : ''}.`] : []),
     ...(withPower ? [`- **Pick Power chords or Full chords at the top of the card.** ${chordStart === 'power' ? `It opens on Power chords (${pw}).` : `It opens on Full chords, or on Power chords (${pw}) when your teacher sets songs to open on Power chords.`}`] : []),
     '- It has the same speed slider, Metronome and "Tap a section to start the song there" as the other Play Along songs.',
     '',

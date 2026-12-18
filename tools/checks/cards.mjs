@@ -2312,7 +2312,7 @@ function checkFoldedActivity(ctx) {
    1er's EXPECT, REAL_LEADS). Its case count is pinned: never lower it
    to hide a deleted case.
    ════════════════════════════════════════════════════════════════════ */
-const PARTS_PROOF_PIN = 51;   // 2026-12-17 (solos S5): first pin
+const PARTS_PROOF_PIN = 53;   // 2026-12-17 (solos S5): first pin 51; 2026-12-18 review round 1: +2 (EXPECT_END, a caption keeps its #)
 function checkBuilderParts() {
   head('1gj. A guitar part through the play-along builder: tools/song-build/parts-proof.mjs runs, its case count pinned');
   const r = spawnSync(process.execPath, [join(ROOT, 'tools/song-build/parts-proof.mjs')], { encoding: 'utf8', timeout: 120000 });

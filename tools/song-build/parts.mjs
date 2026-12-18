@@ -22,6 +22,10 @@
 import { parseLeadPart } from '../lead-part.mjs';
 import { techProblems, techCounts, TECH_FIELDS } from '../lead-tech.mjs';
 
+/* The end of 1er's EXPECT map in tools/checks/card-views.mjs: its last entry ("... ] }" or "... ], parts: true }", as
+   card-v2.mjs writes them), then " };   // ". parts-proof checks it matches both (review R1-1, 2026-12-18). */
+export const EXPECT_END = /(\](?:, parts: true)? \})( \};   \/\/ )/;
+
 export const PART_NAMES = ['advanced', 'lead'];   // CA_CARD_PART_VIEWS (app/cards-views.js), in the switch's order
 export const ROW_MAX = 12;                         // 1bf: notes per TAB row
 const EPS = 1e-6;
@@ -161,7 +165,7 @@ export function leadFlags(name, rows, ctx) {
     kind: 'lead-audit', proposed: 'build', confidence: Math.round(found / Math.max(1, n) * 100) / 100, owner: low ? 'jonathan' : 'first-pass',
     question: low
       ? `The ${name} part (${ctx.file}) against the record: tools/lead-audit.py found ${found} of ${n} notes (${pct}%), under ${LEAD_FOUND_MIN * 100}%. Build it as written, or have the tab read again at the bars listed? Watch the Save video of the part first.`
-      : `The ${name} part (${ctx.file}) against the record: tools/lead-audit.py found ${found} of ${n} notes (${pct}%). Read the tab again at each bar listed: fix a misread note in the part file and run prepare again; answer "build" when the tab says what the part says.`,
+      : `The ${name} part (${ctx.file}) against the record: tools/lead-audit.py found ${found} of ${n} notes (${pct}%). Read the tab again at each bar listed: fix a misread note in the part file you gave prepare (--${name}; ${ctx.file} is prepare's copy and is overwritten) and run prepare again; answer "build" when the tab says what the part says.`,
     evidence: { part: name, file: ctx.file, notes: n, found, pct, misses: miss, ...(low ? { video } : {}) },
   });
   if (bendMiss.length) flags.push({

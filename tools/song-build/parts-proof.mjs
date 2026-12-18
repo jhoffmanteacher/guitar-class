@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import vm from 'node:vm';
-import { partView, partJs, leadFlags, restCaption } from './parts.mjs';
+import { partView, partJs, leadFlags, restCaption, EXPECT_END } from './parts.mjs';
 import { model } from './spec-v2.mjs';
 import { fretboard } from './shapes.mjs';
 
@@ -118,6 +118,15 @@ const bent = leadFlags('lead', bentRows, C);
 const lb = bent.flags.find(f => f.kind === 'lead-bend'), la = bent.flags.find(f => f.kind === 'lead-audit');
 check(lb && lb.owner === 'jonathan' && lb.evidence.notHeard.length === 1 && lb.evidence.notHeard[0].target === 'B4' && lb.evidence.video, 'leadFlags: a bend whose target is not heard is Jonathan\'s even at 95% found (its target named, the video line)', J(bent.flags.map(f => [f.kind, f.owner])));
 check(la && la.owner === 'first-pass' && /target B4 not heard/.test(la.evidence.misses[0].why) && !/fretted/.test(la.evidence.misses[0].why), 'leadFlags: the miss says why (the target), not the fretted start the audit forgives');
+
+/* ── 5b. review round 1 (2026-12-18): the EXPECT end matches an entry this writer wrote; a caption keeps its # ── */
+{
+  const tail = "'ca-89': { own: 'chords', list: ['lyrics', 'chords'] } };   // note";
+  const tailP = "'ca-93': { own: 'tab', list: ['lead', 'tab'], parts: true } };   // note";
+  check(EXPECT_END.test(tail) && EXPECT_END.test(tailP), 'EXPECT_END finds the map\'s end after a plain entry and after a parts entry (two builds with parts in a row)', J([EXPECT_END.test(tail), EXPECT_END.test(tailP)]));
+  const sharp = partView('lead', HEAD.replace('caption Lead · the solo | Punteo · el solo', 'caption Lead · up to F# | Punteo · hasta el Fa#') + '3 G14:4  # a comment\n4 r:4\n', { bpb: 4, secs: SECS });
+  check(sharp.refusals.length === 0 && J(sharp.part.caption) === J(['Lead · up to F#', 'Punteo · hasta el Fa#']), 'a caption keeps its # (F#, Fa#); a comment after a bar\'s notes still drops', J(sharp.refusals.concat(sharp.part ? [sharp.part.caption] : [])));
+}
 
 /* ── 6. the card writer's dry run, and the spec's parts branch ── */
 const fb = fretboard(readFileSync(join(ROOT, 'guitar-diagrams.js'), 'utf8'), (m) => { throw new Error(m); });
