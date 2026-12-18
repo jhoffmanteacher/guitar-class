@@ -8,6 +8,10 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-18 — "Iris": the last minute keeps time
+
+- **On "Iris", the chord names and the beat now stay with the band through the last minute.** Before, from about 2:43 they ran two small beats ahead of the record.
+
 ## 2026-12-17 — A new Play Along song: "Iris"
 
 - **"Iris" by Goo Goo Dolls is on the Songs page under "More Play Along songs."** You play along with the real recording for the whole song.
