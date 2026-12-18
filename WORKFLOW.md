@@ -397,8 +397,8 @@ section 3; what is live since 2026-11-17: "Where things stand".
 - **2026-12-18 — Change Up on his thirteen quiet-room takes: the chord check passes wrong chords** (work order "quiet-room
   feedback", Part 2, done). Live verdicts: right chords said right 69 of 77, wrong chords caught 28 of 66; worst Em>C (12 of 12
   wrong chords marked right). Mostly the chord check, not the timing. `#test-takes` saves every look the game takes at the sound,
-  and the replay reproduces 33 of 33 on the three takes that have them. No grading changed. Next, not started: stronger chord
-  checks compared offline on these takes. Owed: the wrong filter Q in the shared test bench (`tools/mic-sim/README.md`). Report:
+  and the replay reproduces 33 of 33 on the three takes that have them. No grading changed. Compared offline the same day
+  (`tools/mic-sim/cu-chord-checks.mjs`): an expected-notes match catches 64 of 66 and keeps 71 of 77 right chords. Not on the site. Owed: the wrong filter Q in the shared test bench (`tools/mic-sim/README.md`). Report:
   `Claude outputs/QUIET-ROOM-TAKES-REPORT.md`. Review: Fast.
 
 - **2026-12-15 — A teacher-only page records labelled Change Up takes** (work order "quiet-room feedback", Part 1).

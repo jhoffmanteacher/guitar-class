@@ -74,6 +74,10 @@ const HELPERS = `globalThis.__cu = {
     return JSON.stringify({ mode: cc.mode, span: ccSpanRule() });
   },
   go(){ if (cc && cc.phase === 'countin'){ cc.phase = 'play'; cc.firstPlayAt = performance.now(); } },
+  /* Every chord check of the round as ccResolvePend made it (cu-chord-checks.mjs): which change, when its strum was, how far off, its readings. */
+  checks: null,
+  watch(){ const f = ccResolvePend; ccResolvePend = function(ch){ const p = ch.pend; f(ch); if (__cu.checks) __cu.checks.push({ i: cc.changes.indexOf(ch), t: p.t, dev: p.dev, readings: p.readings.slice() }); }; },
+  taken(){ const a = JSON.stringify(__cu.checks); __cu.checks = []; return a; },
   end(){
     cc.changes.forEach(c => { if (c.pend) ccResolvePend(c); if (c.result === null && c.hold) ccHoldFinal(c); if (c.result === null) c.result = 'miss'; });
     const out = cc.changes.map(c => ({ verdict: c.result, readings: c.readings ? c.readings.length : null }));
@@ -102,11 +106,11 @@ const HELPERS = `globalThis.__cu = {
 
 let siteMemo = null;
 function site(){
-  if (!siteMemo){ siteMemo = makeSite(null, 'base', null, false, ROOT_OPT); siteMemo.run(HELPERS); siteMemo.run('__cu.ownClock()'); }
+  if (!siteMemo){ siteMemo = makeSite(null, 'base', null, false, ROOT_OPT); siteMemo.run(HELPERS); siteMemo.run('__cu.ownClock(); __cu.watch()'); }
   return siteMemo;
 }
 let diagMemo = null;
-function midisOf(name){
+export function midisOf(name){
   diagMemo = diagMemo || JSON.parse(site().run('__cu.diagrams()'));
   if (!diagMemo[name]) throw new Error('cu-takes: no diagram for ' + name);
   return shapeMidis(diagMemo[name]);
@@ -127,7 +131,7 @@ export function answerFor(kind, loop, from, to){
 }
 
 /* The test takes in a folder: a JSON with game 'cu', testTake: true and an answerKey, and its .wav beside it. */
-function loadTakes(folder){
+export function loadTakes(folder){
   const out = [];
   const files = readdirSync(folder).filter(f => /\.json$/i.test(f)).sort();
   for (const f of files){
@@ -195,7 +199,9 @@ const webQ = db => Math.pow(10, db / 20);
 const chainOf = s => Object.assign({}, s.chain, { hpQ: webQ(s.chain.hpQ), lpQ: webQ(s.chain.lpQ) });
 
 /* Replays one take through today's site code. Returns one { verdict, readings } per change in d.expected order. */
-export function replay(tk, mapMs, even){
+/* `probe` (cu-chord-checks.mjs): called with every chord check as the round makes it, `sample` = where its strum starts in the processed
+   sound `proc`. */
+export function replay(tk, mapMs, even, probe){
   const s = site(), d = tk.d, bpc = d.bpc > 0 ? d.bpc : 2, bpm = Number(d.bpm) || 60, beat = 60000 / bpm;
   const exp = d.expected.slice().sort((a, b) => a.t - b.t);
   const listen = exp[0].t - bpc * beat;
@@ -206,6 +212,8 @@ export function replay(tk, mapMs, even){
   s.reset();
   s.mic.proc = proc; s.mic.upTo = proc.length; s.mic.sr = srcRate; s.mic.offsetMs = mapMs;
   s.clock.now = listen - cin * beat;
+  s.run('__cu.checks = ' + (probe ? '[]' : 'null'));
+  const see = () => { if (!probe) return; for (const c of JSON.parse(s.run('__cu.taken()'))) probe(Object.assign(c, { e: exp[c.i], sample: Math.round((c.t - s.mic.offsetMs) / 1000 * srcRate), proc, rate: srcRate, raw: wav })); };
   const r = JSON.parse(s.run(`__cu.start(${JSON.stringify({ lat: d.micLatencyMs, bpc, bpm, listenStart: listen, changes, seq })})`));
   if (r.error) throw new Error('cu-takes: ' + r.error);
   if (r.mode !== 'open' || r.span) throw new Error('cu-takes: the vm did not start Change Up (mode ' + r.mode + ')');
@@ -220,9 +228,9 @@ export function replay(tk, mapMs, even){
       s.mic.offsetMs = mapMs + L.t[k] - fit.end[k] / srcRate * 1000;
       s.run('__cu.ctxMs = ' + L.ctx[k] / srcRate * 1000);
       if (!going && L.t[k] >= listen){ s.run('__cu.go()'); going = true; }
-      s.tick();
+      s.tick(); see();
     }
-    const got = JSON.parse(s.run('__cu.end()'));
+    const got = JSON.parse(s.run('__cu.end()')); see();
     s.run('__cu.ctxMs = null');
     const byT = new Map(exp.map((e, k) => [e, got[k]]));
     return d.expected.map(e => byT.get(e));
@@ -234,9 +242,9 @@ export function replay(tk, mapMs, even){
   while (s.clock.now < end){
     s.clock.now += frameMs;
     if (!going && s.clock.now >= listen){ s.run('__cu.go()'); going = true; }
-    s.tick();
+    s.tick(); see();
   }
-  const got = JSON.parse(s.run('__cu.end()'));
+  const got = JSON.parse(s.run('__cu.end()')); see();
   const byT = new Map(exp.map((e, k) => [e, got[k]]));
   return d.expected.map(e => byT.get(e));
 }

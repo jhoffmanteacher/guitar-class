@@ -321,6 +321,12 @@ script.
     (25 of 53 without the ones that pass by design). Worst: Em>C, playing G or staying on Em, 12 of 12 marked right. In the
     three takes with looks, 11 of the 14 wrong chords that passed were decided by a strum within 0.2 s of the change: the chord
     check, not the timing. Table: `Claude outputs/QUIET-ROOM-TAKES-REPORT.md`.
+  - **`cu-chord-checks.mjs [folder] [--json=<file>]`: stronger chord checks on the same strums (2026-12-18; MEASUREMENT ONLY).**
+    Ramy's expected-notes match: `cqt-judge.mjs`'s semitone picture against a template of each open chord's whole shape; the new
+    chord must fit best. Thirteen takes, right chords said right / wrong chords caught: the live game 69 of 77 / 28 of 66;
+    against all nine open chords with the 0.40 floor 71 / 64 (the pick); against the loop's four 74 / 64, but it catches only 77%
+    of chords outside the loop (nine chords: 99%). Holds 30 cents out of tune, hiss and a thin mic; another guitar at half level
+    drops right chords to 56 of 77. Not tested: students, Chromebooks, voices, taps. `Claude outputs/CHORD-CHECK-COMPARISON.md`.
   - `cu-takes.mjs --make-fake=<folder>` writes ten MADE-UP takes in the page's own format (a virtual student in the quiet
     room, the round started the way the page starts it, the JSON from the page's own `micRecTestDoc`), for an end-to-end
     test of both tools. Measured on 2026-12-18's made-up set: replay reproduced 110 of 110 saved verdicts. Synthetic sound,
