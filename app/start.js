@@ -292,6 +292,10 @@ document.addEventListener('visibilitychange', () => { if(document.hidden) flushT
 /* ...and a Song Journey link in a step's text counts its open (countJourneyLinkClick, app/save.js); capture, so a
    handler that stops the click on the way cannot hide it. */
 document.addEventListener('click', countJourneyLinkClick, { capture: true, passive: true });
+/* ...and a Tuning Simulator link in a step's text counts its open and waits, at most a second, for the count to be sent
+   before the page leaves (simLinkClick, app/save.js): not passive, it may hold the link back for that moment. */
+document.addEventListener('click', simLinkClick, { capture: true });
+window.addEventListener('pageshow', simLinkRestored);
 
 /* ── The practice-card player's keys (KEYS in app/cards.js): one keydown listener, the two that note which
    card the student last touched or tabbed into, and the pointerup and click that let go of the focus a mouse or

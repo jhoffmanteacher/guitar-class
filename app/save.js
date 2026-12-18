@@ -1409,6 +1409,35 @@ function countJourneyLinkClick(e){
     if(m) countToolOpen('journey-' + m[1], a);
   } catch(e2) { /* a count is never worth an error */ }
 }
+/* A Tuning Simulator link written into a step's text (<a href="tuning-sim.html"> in Module 1's tuner section and
+   class activity ca-92), from the document's click listener (app/start.js): one count, the same id as the Games
+   card ('game-tuningsim', gamesOpenGame in coach-hub.js), not in a locked set's preview. The link opens the page in
+   THIS tab, and an unanswered write dies with the page, so the count is sent now and the page leaves once Firestore
+   answers, at most SIM_LINK_WAIT_MS later, exactly like the Games card (review R1-3 there). Offline, nothing to send
+   (a guest, the console, a preview), or a click that opens another tab (Ctrl / Cmd / Shift / middle): the browser
+   follows the link as usual. A second click during the wait does nothing: one count, one page load. Back from the
+   back-forward cache mid-wait (simLinkRestored): the wait ends and its late answer does not take the student away. */
+const SIM_LINK_WAIT_MS = 1000, SIM_LINK_GAME = 'tuningsim';   // its GAMES_META key (coach-hub.js)
+let simLinkLeaving = false;
+function simLinkClick(e){
+  try {
+    const a = e && e.target && typeof e.target.closest === 'function' ? e.target.closest('a[href]') : null;
+    if(!a || a.hasAttribute('onclick') || !/^tuning-sim\.html(?:[?#]|$)/.test(a.getAttribute('href') || '')) return;
+    if(simLinkLeaving){ e.preventDefault(); return; }
+    countToolOpen('game-' + SIM_LINK_GAME, a);
+    // Another tab (a modifier key, a target): this page stays, so the count is sent as usual.
+    if(e.button > 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || (a.target && a.target !== '_self')) return;
+    const sent = flushToolOpens();
+    if(!sent || typeof sent.then !== 'function' || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
+    e.preventDefault();
+    simLinkLeaving = true;
+    const href = a.href;
+    const go = () => { if(!simLinkLeaving) return; simLinkLeaving = false; location.href = href; };
+    sent.then(go, go);
+    setTimeout(go, SIM_LINK_WAIT_MS);
+  } catch(e2) { /* a count is never worth an error; the link still works */ }
+}
+function simLinkRestored(e){ if(e && e.persisted) simLinkLeaving = false; }
 
 /* ── Song favorites: the stars on the Songs page ──────────────────────────
    (Jonathan, 2026-12-13: "a favorites button for students to build a favorites menu of their own".) A star on a

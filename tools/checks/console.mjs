@@ -1058,7 +1058,7 @@ function checkConsoleListReads() {
        review R1-5);
      - the ids the site counts and the console's list drift apart: the string
        literals in the countToolOpen(...) calls of the app parts, the Arcade
-       parts and fab-tools.js (8, pinned) are each a TEACHER_USAGE_FIXED id or
+       parts and fab-tools.js (9, pinned) are each a TEACHER_USAGE_FIXED id or
        one of the families 'game-' / 'journey-', every fixed id is counted
        somewhere, TEACHER_USAGE_GAMES holds exactly GAMES_META's keys, every
        SONG_JOURNEYS page and every Journey link in the module text has a row,
@@ -1285,6 +1285,53 @@ async function checkUsageCounts(ctx) {
           `a write never answered: ${JSON.stringify(w.log)} (want the page to leave when the cap timer fires); offline: ${JSON.stringify(off.log)}, ${off.timers.length} timer(s) (want it to leave at once)`);
       }
     }
+  }
+  /* A Tuning Simulator link in a step's text (simLinkClick, app/save.js; Module 1's tuner section, ca-92): counted as
+     'game-tuningsim' like the Games card, and the page waits for the count's write (at most 2 s, not offline) before it
+     leaves; another link, a Ctrl/Cmd click and a second click during the wait are left alone or ignored (2026-12-18). */
+  {
+    const fn = pick(appSrc, 'simLinkClick'), restored = pick(appSrc, 'simLinkRestored');
+    if (!fn || !restored) flag('app/save.js simLinkClick() / simLinkRestored() not found (renamed? update 1fu with it)');
+    else {
+      const decls = [...appSrc.matchAll(/^(?:const|let) ([A-Za-z_$][\w$]*)\s*=[^\n]*;[^\n]*$/gm)].filter(m => new RegExp('\\b' + m[1] + '\\b').test(fn)).map(m => m[0]);
+      const mkS = (sent, onLine = true) => {
+        const log = [], timers = [];
+        const g = vm.createContext({ countToolOpen: id => log.push('count ' + id), flushToolOpens: () => { log.push('flush'); return sent; },
+          navigator: { onLine }, location: { set href(h) { log.push('go ' + h); } },
+          setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; } });
+        vm.runInContext(decls.join('\n') + '\n' + fn + '\n' + restored, g);
+        const click = (href, mods = {}) => {
+          const a = { href: 'https://x/' + href, target: mods.target || '', hasAttribute: () => false, getAttribute: () => href };
+          const e = { target: { closest: () => a }, button: 0, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...mods, prevented: false, preventDefault() { this.prevented = true; } };
+          g.__e = e; vm.runInContext('simLinkClick(__e)', g); return e.prevented;
+        };
+        return { log, timers, click, pageshow: p => vm.runInContext(`simLinkRestored({ persisted: ${!!p} })`, g) };
+      };
+      const settle = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
+      {
+        const w = mkS(null);
+        const p1 = w.click('tabs/luna.html'), p2 = w.click('tuning-sim.html'), p3 = w.click('tuning-sim.html', { ctrlKey: true });
+        is(!p1 && !p2 && !p3 && w.log.join() === 'count game-tuningsim,flush,count game-tuningsim',
+          `simLinkClick, nothing to wait for: ${JSON.stringify(w.log)}, held back ${[p1, p2, p3]} (want another link left alone, the simulator link counted as game-tuningsim and sent, a Ctrl click counted only, no link held back)`);
+      }
+      {
+        let answer; const w = mkS(new Promise(r => { answer = r; }));
+        const p1 = w.click('tuning-sim.html'), p2 = w.click('tuning-sim.html');
+        const before = w.log.join(), cap = w.timers.length === 1 ? w.timers[0].ms : null;
+        answer(); await settle(); const answered = w.log.join();
+        for (const t of w.timers) t.f();
+        is(p1 && p2 && before === 'count game-tuningsim,flush' && cap > 0 && cap <= 2000 && answered === before + ',go https://x/tuning-sim.html' && w.log.join() === answered,
+          `simLinkClick with the write on the wire: held back ${[p1, p2]}, before the answer ${JSON.stringify(before)}, cap ${cap} ms, after ${JSON.stringify(answered)}, after the timer ${JSON.stringify(w.log.join())} (want the link held until Firestore answers, at most 2 s, then ONE page load; a second click ignored)`);
+      }
+      {
+        const w = mkS(new Promise(() => {}));
+        w.click('tuning-sim.html'); w.pageshow(false); const held = w.click('tuning-sim.html');
+        w.pageshow(true); for (const t of w.timers) t.f(); const after = w.log.join();
+        const off = mkS(new Promise(() => {}), false); const offHeld = off.click('tuning-sim.html');
+        is(held && after === 'count game-tuningsim,flush' && !offHeld && !off.timers.length && /document\.addEventListener\(\s*'click',\s*simLinkClick\s*,\s*\{\s*capture:\s*true\s*\}\s*\)/.test(stripJsComments(appSrc)) && /window\.addEventListener\(\s*'pageshow',\s*simLinkRestored\s*\)/.test(stripJsComments(appSrc)),
+          `simLinkClick restored from the back-forward cache mid-wait: ${JSON.stringify(after)}; offline held back ${offHeld} with ${off.timers.length} timer(s) (want a plain pageshow to keep the wait, a restore to end it with no late page load, offline never held; and app/start.js to register document 'click' → simLinkClick with capture, window 'pageshow' → simLinkRestored)`);
+      }
+    }
     gameLits = [...stripJsComments(appSrc + '\n' + coachSrc).matchAll(/\bgamesOpenGame\(\s*'([a-z0-9]+)'\s*\)/g)].map(m => m[1]);
   }
   /* The floating tools (fab-tools.js togglePopup, run): an OPEN counts its tool once, a close counts nothing (review
@@ -1352,7 +1399,7 @@ async function checkUsageCounts(ctx) {
   const calls = [];
   for (const [where, s] of [['the app parts', appSrc], ['the Arcade parts', coachSrc], ['fab-tools.js', fabSrc]])
     for (const a of callArgs(stripJsComments(s))) calls.push({ where, a: a.replace(/\s+/g, ' '), lits: [...a.matchAll(/'([^'\\]*)'|"([^"\\]*)"/g)].map(x => x[1] ?? x[2]) });
-  is(calls.length === 8, `${calls.length} countToolOpen(...) calls in the site (pinned 8 on 2026-11-27: fab-tools.js togglePopup, coach-core.js coachOpen twice, coach-hub.js gamesOpenGame, app/activities-2.js caCountCardOpen, app/review.js startRec, app/save.js openJourneyTab and countJourneyLinkClick); a new one needs its id in TEACHER_USAGE_FIXED (teacher-usage.js) and this pin moved`);
+  is(calls.length === 9, `${calls.length} countToolOpen(...) calls in the site (pinned 9 on 2026-12-18: fab-tools.js togglePopup, coach-core.js coachOpen twice, coach-hub.js gamesOpenGame, app/activities-2.js caCountCardOpen, app/review.js startRec, app/save.js openJourneyTab, countJourneyLinkClick and simLinkClick); a new one needs its id in TEACHER_USAGE_FIXED (teacher-usage.js) and this pin moved`);
   const counted = new Set(calls.flatMap(c => c.lits));
   const blind = calls.filter(c => !c.lits.length), unlisted = calls.flatMap(c => c.lits.filter(l => !FIXED.includes(l) && !FAMILIES.includes(l)).map(l => `${c.where}: countToolOpen(${c.a}) counts '${l}'`));
   is(!blind.length, `${blind.map(c => `${c.where}: countToolOpen(${c.a})`).join('; ')} names no id this check can read: write the id (or its 'game-' / 'journey-' family) as a string in the call`);
@@ -1457,7 +1504,7 @@ async function checkUsageCounts(ctx) {
     is(!h.includes('<b>x</b>') && !h.includes('<i>7') && h.includes('Ana &lt;b&gt;x&lt;/b&gt;') && h.includes('Period &lt;i&gt;7') && !/data-usage-rho="[^"]*</.test(h) && !h.includes('>Teacher<'),
       'a student-written name or period reached the view unescaped, or the teacher\'s own row is drawn');
   } catch (e) { flag('renderTeacherUsage could not run: ' + e.message); }
-  if (cases !== 56) flag(`ran ${cases} cases, pinned 56`);
+  if (cases !== 59) flag(`ran ${cases} cases, pinned 59`);
   if (!bad) ok(`1fu: the writer run for real in ${cases} cases: three opens make no write until the ${FLUSH_MS / 1000} s timer, then ONE { name, email, toolOpens: increment()s } merge-write to the student's own doc; nothing for the console, the teacher, the dev bypass, a signed-out visitor, a locked preview or Module Review, or 10 malformed ids; a switch of student drops the pending counts; Journey opens counted once each by slug; a floating tool counted on its open, never its close; Sign out sends what is pending; the Tuning Simulator leaves once its write is answered (a cap, at once offline), the cards answer after its wait and after a restore from the back-forward cache; ${cardTally ? `${cardTally.song + cardTally.practice} practice cards (${cardTally.song} whole songs) counted once by kind, ${cardTally.none} other activities never` : ''}; ${calls.length} countToolOpen calls, every id on the console's list of ${TOOLS.length} (${usageGames.length} games = GAMES_META, ${rowsJ.length} Journey pages); the console keeps 4 of 8 doctored counts and the true steps; ranks, Spearman and the drawn view (the teacher left out, "0 students" last, names escaped) right`);
 }
 
