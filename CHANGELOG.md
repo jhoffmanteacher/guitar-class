@@ -8,6 +8,12 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-18 — Just Like Heaven: the Lead matches the official tab
+
+- In **Just Like Heaven**'s **Lead** part, the Interlude now plays the open high e string over the two 12th-fret
+  notes in bars 49 and 53, and marks the slide from fret 2 to fret 4 on the G string in bars 52 and 56, as the
+  official tab shows.
+
 ## 2026-12-18 — "Iris": the last minute keeps time
 
 - **On "Iris", the chord names and the beat now stay with the band through the last minute.** Before, from about 2:43 they ran two small beats ahead of the record.

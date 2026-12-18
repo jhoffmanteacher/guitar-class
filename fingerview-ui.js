@@ -726,7 +726,16 @@ function fvBuildNeck(done){
     for(let w = 1; w > 0.01; w -= 0.2){ const tx = mid + 0.55 * w * (x - mid); if(fits(fvCamera(tx, dist), e)) return tx; }
     return mid;
   });
-  s.neck = { ready: true, maxFret, lastFret: Math.max(15, maxFret + 1), xEnd: fvFX(Math.max(16.4, maxFret + 5)), lo, hi, xa, xb,
+  /* Each event's camera range: the targets along the neck where all its places fit (fvCamAt keeps the smoothed camera
+     inside the sounding event's range, so a smoothed aim never cuts off what is being played: Just Like Heaven's Lead,
+     B12 over the open e next to B14 over it, 2026-12-18). */
+  const range = T.events.map(e => {
+    if(!follow || e.kind === 'rest' || !e.places.length) return null;
+    let a = null, b = null;
+    for(let k = 0; k <= 48; k++){ const tx = xa + (xb - xa) * k / 48; if(fits(fvCamera(tx, dist), e)){ if(a == null) a = tx; b = tx; } }
+    return a == null ? null : [a, b];
+  });
+  s.neck = { ready: true, range, maxFret, lastFret: Math.max(15, maxFret + 1), xEnd: fvFX(Math.max(16.4, maxFret + 5)), lo, hi, xa, xb,
              mid, dist, follow, aim, count: 6 * (maxFret + 1), want: 6 * (maxFret + 1),
              close: follow && fvCloseCam(T), closeCache: null };
   if(done) done();
@@ -751,7 +760,10 @@ function fvCamAt(bars){
     const tau = j * FV_CAM.followSec / 14, w = Math.exp(-tau * tau / 0.5);
     acc += fvSteadyAim(bars + tau / spb, spb) * w; wsum += w;
   }
-  return fvCamera(acc / wsum, nk.dist);
+  let tx = acc / wsum;
+  const k = FV_CORE.startedAt(fvS.ok.T, bars), R = k >= 0 && nk.range ? nk.range[k] : null;
+  if(R) tx = Math.max(R[0], Math.min(R[1], tx));
+  return fvCamera(tx, nk.dist);
 }
 /* The middle of where the hand goes over the next and last 1.5 s, so a quick back-and-forth loop
    (Middle of the Road: A G | D C every half bar) holds the camera still while a real move still pans. */

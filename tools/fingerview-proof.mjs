@@ -751,7 +751,7 @@ console.log('\n12. Lead technique: the curve, the timeline, the dot, and the sou
   });
   ofN('lead.carried', carried, own.length, `lick notes whose technique reaches their engine event as written (and an h, p or slide names the note before it as where it comes from); T.hasTech ${T.hasTech}`);
   /* Real parts written WITH technique (solos S4): each named here, the rest must draw exactly as before. */
-  const REAL_LEADS = ['ca-93:lead'];
+  const REAL_LEADS = ['ca-93:lead', 'ca-90:lead'];
   const realTech = run(`window.CLASS_ACTIVITIES.filter(a => a.view === 'card' && a.card && a.id !== ${JSON.stringify(FIXTURE_ID)}).flatMap(a => { const ps = fvGuitarParts(a); return (ps.length ? ps : [null]).map(gp => { const ok = fvCanOpen(a.id, gp); return ok ? { id: a.id + ':' + (gp || ''), tech: ok.T.hasTech ? 1 : 0, n: ok.T.events.filter(e => e.tech).length } : null; }); }).filter(x => x != null)`);
   const plain = realTech.filter(x => !REAL_LEADS.includes(x.id)), leads = realTech.filter(x => REAL_LEADS.includes(x.id));
   ofN('lead.realNone', plain.filter(x => !x.tech).length, plain.length, 'real cards and guitar parts with no technique on any event (they draw exactly as before)');
