@@ -564,6 +564,7 @@ function teacherActivityGridHtml(a){
    no detail column, so a call while it is up just repaints it. */
 function renderTeacherActivityDetail(id){
   const box=document.getElementById('t-grid-container');
+  if(id!==activityDetailId) activityDetailTab='settings';   // another activity opens on Settings (a redraw of the same one keeps its tab)
   if(teacherView==='activities' && teacherActivityScreen()==='board'){ renderTeacherActivities({cached:true}); return; }
   if(teacherView==='activities' && teacherActivityScreen()==='split'){
     activityDetailId=id; activityListPickId=id;

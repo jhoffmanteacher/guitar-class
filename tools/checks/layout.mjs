@@ -610,6 +610,37 @@ function checkTitleHeadings() {
     }
   } catch (e) { flag(`running caModFoldHtml threw (${e.message}): the module folds NOT checked`); }
   if (foldDefaults !== FOLD_DEFAULT_CASES) flag(`${foldDefaults} module-fold open / closed cases ran, pinned ${FOLD_DEFAULT_CASES}`);
+  /* The Semester 1 fold (Jonathan, 2026-12-18): Modules 1 to 3 only, CLOSED by default, forced open by the open card,
+     its own module folds on the 's1:' key with only the newest open. Runs the real caSemester1GroupHtml. */
+  try {
+    const a2 = siteSource('app.js', ROOT), J = JSON.stringify;
+    const grab = re => (re.exec(a2) || [])[0];
+    const src = [grab(/const CA_SEMESTER_1_THROUGH = \d+;/), grab(/function caIsSemester1\([^)]*\)\{[^\n]*\}/), grab(/let caSemester1Open = (?:true|false);/),
+      grab(/function caSemester1GroupHtml\([^)]*\)\{[\s\S]*?\n\}/), grab(/function caNewestModNum\([^)]*\)\{[\s\S]*?\n\}/), grab(/function caModFoldHtml\([^)]*\)\{[\s\S]*?\n\}/),
+      grab(/const caModFoldOpen = \{\};/), grab(/function caCardOut\([^)]*\)\{[\s\S]*?\n\}/)];
+    if (src.some(x => !x)) flag('could not find the Semester 1 fold (CA_SEMESTER_1_THROUGH, caIsSemester1, caSemester1Open, caSemester1GroupHtml): NOT checked');
+    else {
+      const mk = n => ({ mod: { num: n, name: 'M' + n }, ids: ['a' + n] });
+      const secs = [mk(3), mk(2), mk(1)];
+      const run = openId => {
+        const c = vm.createContext({ caOpenId: openId, caOpenRec: null, escAttr: x => String(x).replace(/"/g, '&quot;'), escHtml: x => String(x), t: (k, p) => k + ':' + J(p),
+          caModuleHeadHtml: sec => `<div class="ca-mod-head" role="heading" aria-level="3">M${sec.mod.num}</div>`, caActivityCardHtml: a => `<CARD ${a.id}/>`, caKindRowHtml: a => `<CARD ${a.id}/>` });
+        vm.runInContext(src.join('\n') + `\nvar __out = [caIsSemester1({mod:{num:3}}), caIsSemester1({mod:{num:4}}), caIsSemester1({mod:null}), null];`, c);
+        // The section objects must be the same ones in the todo / done groups (the function finds them by identity).
+        vm.runInContext(`var __s = ${J(secs)}; __out[3] = caSemester1GroupHtml(__s, [{ sec: __s[0], cards: [{ id: 'a3' }] }], [{ sec: __s[2], cards: [{ id: 'a1' }] }], {}, null);`, c);
+        return c.__out;
+      };
+      const shut = run(null), held = run('a1');
+      const top = h => (String(h).match(/^<details class="[^"]*ca-s1-group"[^>]*>/) || [''])[0];
+      const folds = h => String(h).match(/<details class="ca-mod-fold"[^>]*>/g) || [];
+      const want = [[shut[0] === true && shut[1] === false && shut[2] === false, 'caIsSemester1 is Modules 1-3 only (3 yes, 4 no, Unsorted no)'],
+        [top(shut[3]) && !/\sopen(?=[\s>])/.test(top(shut[3])), 'the Semester 1 fold starts closed'],
+        [/\sopen(?=[\s>])/.test(top(held[3])), 'the Semester 1 fold opens when it holds the open card'],
+        [folds(shut[3]).length === 2 && /data-fold-key="s1:3"/.test(folds(shut[3])[0]) && /\sopen(?=[\s>])/.test(folds(shut[3])[0]) && !/\sopen(?=[\s>])/.test(folds(shut[3])[1]), 'inside it, one fold per module that has a card (s1:3, s1:1), only the newest open']];
+      want.forEach(([c, m]) => { if (!c) flag('Semester 1 fold: ' + m); });
+      if (want.every(([c]) => c)) ok('Semester 1 fold: Modules 1-3 only, closed by default, opens for the open card, module folds keyed s1:N with only the newest open (4 cases)');
+    }
+  } catch (e) { flag(`running caSemester1GroupHtml threw (${e.message}): the Semester 1 fold NOT checked`); }
   if (!bad) ok(`${titled} title boxes of ${HEADING_CLASSES.length} kinds in ${files.length} files all carry a heading role; ${roles} role="heading" in ${Object.keys(kindPins).length} kinds, levels and counts pinned, each with one level, on no control, nothing clickable, nothing inside a button or link; no title box made through the DOM; ${foldsRun} module folds run: clean <summary>, the Completed one keeps the module name as a heading inside; ${foldDefaults} open / closed cases through both real callers: only the newest module starts open, the student's own choice (the real toggle, on the fold's own key), the open card and a Level up swap come first`);
 }
 

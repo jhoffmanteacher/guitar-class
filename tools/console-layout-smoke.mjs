@@ -984,6 +984,28 @@ async function main() {
     stats.searches++;
     await search('');
 
+    // ── "Keep in Today's activities" from the list row (2026-12-18): tick it without opening the activity ──
+    {
+      await js(`document.querySelector('[data-ta-filter="all"]').click()`); await sleep(80);
+      const kid = 'ca-18';
+      const rowState = () => js(`(() => { const p = document.querySelector('[data-ta-pick][data-id="${kid}"]'); const w = p && p.closest('.ta-row-wrap');
+        const b = w && w.querySelector('.ta-row-keep input[data-set-activity-keep-today]');
+        return { box: !!b, checked: !!(b && b.checked), inButton: !!(p && p.querySelector('input')), kept: !!((teacherClassConfig.keepTodayActivities || {})["${kid}"]),
+          picked: activityDetailId, boxes: document.querySelectorAll('[data-ta-list-body] .ta-row-keep input').length, rows: document.querySelectorAll('[data-ta-list-body] [data-ta-pick]').length }; })()`);
+      const r0 = await rowState();
+      if (!r0.box) fail('keep-row', 'no Keep in Today tick on the row of ' + kid);
+      if (r0.inButton) fail('keep-row', 'the tick is inside the row button');
+      const was = r0.checked, pickedBefore = r0.picked;
+      await js(`document.querySelector('[data-ta-pick][data-id="${kid}"]').closest('.ta-row-wrap').querySelector('.ta-row-keep input').click()`); await sleep(400);
+      const r1 = await rowState();
+      if (r1.kept === was || r1.checked === was) fail('keep-row', `the tick did not change the setting (kept ${r1.kept}, box ${r1.checked}, was ${was})`);
+      if (r1.picked !== pickedBefore) fail('keep-row', 'ticking the row opened ' + r1.picked);
+      if (SHOTS) await shot('19-list-keep-today-ticked-1366');
+      await js(`document.querySelector('[data-ta-pick][data-id="${kid}"]').closest('.ta-row-wrap').querySelector('.ta-row-keep input').click()`); await sleep(400);
+      const r2 = await rowState();
+      if (r2.kept !== was || r2.checked !== was) fail('keep-row', `unticking did not put it back (kept ${r2.kept}, box ${r2.checked}, was ${was})`);
+      console.log(`  keep-row: ${r0.boxes} ticks on ${r0.rows} rows; ${kid} ticked and unticked from its row, nothing opened`);
+    }
     // ── Open four kinds of activity; switch every tab ──
     const kinds = [['card', 'ca-18'], ['focus', 'ca-21'], ['paths', 'ca-46'], ['check', 'ca-14']];
     let firstPick = true;
@@ -1002,7 +1024,8 @@ async function main() {
       if (r.scroll !== before) fail('open:' + kind, 'the list scrolled from ' + before + ' to ' + r.scroll);
       if (JSON.stringify(r.sel) !== JSON.stringify([id])) fail('open:' + kind, 'selected rows ' + JSON.stringify(r.sel));
       if (JSON.stringify(r.tabs.map(t => t.tab)) !== '["preview","students","settings"]') fail('open:' + kind, 'tabs are ' + JSON.stringify(r.tabs));
-      if (firstPick && !(r.tabs[0] && r.tabs[0].sel)) fail('open:' + kind, 'Preview is not the default tab');
+      // Every newly opened activity starts on Settings (Jonathan, 2026-12-18), whatever tab the last one was left on.
+      if (!(r.tabs[2] && r.tabs[2].sel)) fail('open:' + kind, `Settings is not the tab it opened on${firstPick ? '' : ' (the last activity was left on Preview)'}`);
       if (!/^Students \d+\/\d+$/.test((r.tabs[1] || {}).text || '')) fail('open:' + kind, 'Students tab label is ' + JSON.stringify((r.tabs[1] || {}).text));
       if (!/Unit \d|Unsorted/.test(r.head) || /Module/.test(r.head)) fail('open:' + kind, 'header says ' + JSON.stringify(r.head.slice(0, 120)));
       firstPick = false;
@@ -1024,7 +1047,8 @@ async function main() {
         stats.tabs++;
         if (SHOTS && kind === 'card') await shot(`02-units-${id}-${tab}-1366`);
       }
-      // The tab is remembered: the next activity opens on Settings (the last one clicked).
+      // Left on Preview: the next activity still opens on Settings (checked above).
+      await js(`document.querySelector('[data-ta-tab="preview"]').click()`); await sleep(80);
       const e = errsSince(n0); if (e.length) fail('open:' + kind, 'page error: ' + e[0]);
       stats.activities++;
     }
