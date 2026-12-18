@@ -444,6 +444,13 @@ function gamesSyncTopbar(inGame){
   const b = document.getElementById('games-all-btn');
   if (b) b.hidden = !inGame;
 }
+/* What's Next? (GAMES_META 'fvnext'): a tip and a Start button that opens the Fretboard Animator in game mode. */
+function fvnSetup(){
+  const body = document.getElementById('fvn-body');
+  if (!body) return;
+  body.innerHTML = `<div class="coach-tip">${t('games.fvn.tip')}</div>
+     <button type="button" class="coach-start" onclick="if(typeof fvLaunchGame==='function')fvLaunchGame()">&#x25B6; ${t('games.fvn.start')}</button>`;
+}
 function gamesHeadHtml(title){
   return `<div class="games-game-head"><span class="games-game-title" role="heading" aria-level="3">${title}</span></div>`;
 }
@@ -512,6 +519,7 @@ const GAME_ICO = {
   // the written bar, judge whether what you heard matches it.
   patterndet: gIco('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3 21 21"/><path d="M10.5 7v7M10.5 14l-2.2-2.2M10.5 14l2.2-2.2"/>'),
   // Tuning Simulator — a tuner's tick marks with its needle at the centre.
+  fvnext:     gIco('<path d="M3 15l9-5 9 5"/><path d="M3 15v3M21 15v3M7.5 12.5v3M12 10v3M16.5 12.5v3"/><circle cx="12" cy="5" r="2" fill="currentColor" stroke="none"/>'),
   tuningsim:  gIco('<path d="M3 18a9 9 0 0 1 18 0"/><path d="M12 18l4-7"/><path d="M12 6V4M5.5 8.5 4 7M18.5 8.5 20 7"/><circle cx="12" cy="18" r="1.2" fill="currentColor" stroke="none"/>'),
   // Build-a-Chord — a fretboard grid with finger dots being placed.
   buildchord: gIco('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16M3 12h18"/><circle cx="6" cy="8" r="1.8" fill="currentColor" stroke="none"/><circle cx="18" cy="16" r="1.8" fill="currentColor" stroke="none"/>'),
@@ -544,6 +552,11 @@ const GAMES_META = [
   /* Tuning Simulator is a page of its own (tuning-sim.html), not a view in this panel: its
      card goes there (href), so it has no body or setup. gamesShow() and the card handler
      both send the student to the page. It lives here for now. */
+  /* What's Next? plays a class song in the Fretboard Animator and stops before each chord change
+     (the animator's game file, loaded on demand when Start is pressed). Its screen here is only
+     a tip and the Start button (fvnSetup): the game itself is the animator's own window. */
+  { key:'fvnext', cls:'gc-fvnext', ico:GAME_ICO.fvnext, titleKey:'games.fvn.title', guitar:false, descKey:'games.fvn.desc',
+    body:'fvn-body', setup:() => fvnSetup() },
   { key:'tuningsim', cls:'gc-tuningsim', ico:GAME_ICO.tuningsim, titleKey:'games.ts.title',  guitar:false, descKey:'games.ts.desc',
     href:'tuning-sim.html' },
   { key:'runner',   cls:'gc-runner',   ico:GAME_ICO.runner,     titleKey:'games.riff.title',  guitar:false, descKey:'games.riff.desc',
@@ -577,7 +590,7 @@ const GAMES_META = [
    from a game in it comes back to it open. Opening a game never needs the
    fold: gamesShow(key) works from anywhere. */
 const GAMES_GROUPS = [
-  { key:'chords',  headKey:'games.hub.groupChords',  games:['power', 'cc'] },
+  { key:'chords',  headKey:'games.hub.groupChords',  games:['power', 'cc', 'fvnext'] },
   { key:'rhythm',  headKey:'games.hub.groupRhythm',  games:['radar', 'strum', 'patterndet'] },
   { key:'fingers', headKey:'games.hub.groupFingers', games:['fingergym'] },
   { key:'notes',   headKey:'games.hub.groupNotes',   games:['noterunner', 'fretrunner', 'fret', 'fretzap'] },
