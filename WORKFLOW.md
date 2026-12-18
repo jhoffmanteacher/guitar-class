@@ -352,6 +352,12 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
 Newest first, 5 lines at most each ("About this file"). Older entries: `docs/workflow-history-to-2026-11-18.md`,
 section 3; what is live since 2026-11-17: "Where things stand".
 
+- **2026-12-18 — Follow-ups to the importer and clip maker** (Jonathan: "Let's make those changes and support those
+  chords too"). `song-build.mjs prepare --layout <merged>/import.json` uses the web tab's bar counts as a prior; a tab
+  the record contradicts raises `layout-disagrees` and the measurement wins (closed loop 27 of 27; no-layout output
+  byte-identical, 57 of 57 files). `fv-clip` does Bm, F#m, C#m and every X5 power chord with finger numbers (45 of 45)
+  and writes a looping GIF; the Day deck builder places that GIF on the slide (his card: "Looping picture + video link"). Review: Fast.
+
 - **2026-12-17 — Two more tools: a web chart importer and a chord-change clip maker** (work orders
   `/mnt/project-files/chart-importer/WORK-ORDER-chart-importer.md`, `/mnt/project-files/fretboard-clips/WORK-ORDER-chord-clip-maker.md`).
   `node tools/chart-import.mjs ug|songsterr|merge` turns an Ultimate Guitar or Songsterr page (read in the browser by a paste-in script; chords and
