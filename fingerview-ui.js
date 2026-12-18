@@ -223,7 +223,14 @@ function fvOpen(id, opts){
   const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   fvS = { root, id, debug: !!opts.debug, reduce, playing: false, audio: null, raf: 0, pos: 0, ended: false,
           stop: FV_DEFAULTS.stop, guitar: FV_DEFAULTS.guitar, part: null, neck: null, ok: null, drawn: null, last: null, listeners: [],
-          fromCard: opts.fromCard ? id : null };
+          fromCard: opts.fromCard ? id : null, game: null };
+  /* WHAT'S NEXT? (fingerview-game.js): the game's state, and a song it can ask about (the Games card opens on the
+     first one in its list). */
+  if(opts.game === 'next' && typeof fvGameNew === 'function'){
+    fvS.game = fvGameNew();
+    const list = fvGameSongs();
+    if(!list.some(x => x.id === id) && list.length) id = list[0].id;
+  }
   fvListen(document, 'visibilitychange', () => { if(document.hidden) fvStop(); });
   fvListen(window, 'pagehide', () => fvStop());
   fvListen(window, 'gc-langchange', () => { fvStop(); fvRender(); });
@@ -247,11 +254,12 @@ function fvLoadSong(id, part, gpart, keep, chords){
   s.chords = !two ? null : chords === 'full' || chords === 'power' ? chords : caChordMode(raw);
   s.ok = fvCanOpen(id, s.gpart, s.chords);
   if(!keep){
-    s.stop = FV_DEFAULTS.stop;
+    s.stop = s.ok && s.game && typeof fvGameFirstStop === 'function' ? fvGameFirstStop() : FV_DEFAULTS.stop;   // WHAT'S NEXT?: the slowest stop
     s.guitar = FV_DEFAULTS.guitar;
   }
   const sec = keep ? s.part : null;
   s.part = null;
+  if(s.game && typeof fvGameReset === 'function') fvGameReset();
   s.ended = false;
   s.src = null;
   if(s.ok){
@@ -291,6 +299,7 @@ function fvPickPart(v){
   fvStop();
   const n = parseInt(v, 10);
   s.part = n >= 0 && n < s.ok.L.sections.length ? n : null;
+  if(s.game && typeof fvGameReset === 'function') fvGameReset();
   s.pos = fvPartFrom() - fvLeadInBars();
   s.ended = false;
   fvDraw(s.pos);
@@ -304,6 +313,7 @@ function fvSetAddress(){
     if(fvS.part == null) u.searchParams.delete('part'); else u.searchParams.set('part', String(fvS.part + 1));
     if(!fvS.gpart || fvS.gpart === 'rhythm') u.searchParams.delete('gpart'); else u.searchParams.set('gpart', fvS.gpart);
     if(!fvS.chords) u.searchParams.delete('chords'); else u.searchParams.set('chords', fvS.chords);
+    if(!fvS.game) u.searchParams.delete('fvgame'); else u.searchParams.set('fvgame', 'next');
     history.replaceState(history.state, '', u.pathname + u.search + u.hash);
   } catch(e){ /* history not available */ }
 }
@@ -327,6 +337,7 @@ function fvClose(){
   if(typeof fvVideoHook === 'function') fvVideoHook('close');   // frees a saved video's memory
   const s = fvS;
   fvS = null;
+  if(s.game && s.game.timer) clearTimeout(s.game.timer);
   s.listeners.forEach(f => f());
   if(s.root && s.root.parentNode) s.root.parentNode.removeChild(s.root);
   if(typeof closeOverlay === 'function') closeOverlay();
@@ -334,7 +345,7 @@ function fvClose(){
   /* Drop the flag from the address without a reload, so a reload does not reopen the view. */
   try {
     const u = new URL(window.location.href);
-    ['fv', 'fvdebug', 'part', 'gpart', 'chords'].forEach(k => u.searchParams.delete(k));
+    ['fv', 'fvdebug', 'part', 'gpart', 'chords', 'fvgame'].forEach(k => u.searchParams.delete(k));
     history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash);
   } catch(e){ /* history not available */ }
 }
@@ -392,8 +403,11 @@ function fvPlay(){
   if(!fvS || !fvS.ok) return;
   if(window.coachMicLive) return;          // never play into a live mic (pcStart's guard)
   if(typeof stopAllDemoAudio === 'function') stopAllDemoAudio();   // the site's one-sound rule; calls fvStop() too
-  if(!fvS) return;
-  if(fvS.ended || fvS.pos >= fvPartTo() - 1e-6 || fvS.pos < fvPartFrom() - fvLeadInBars() - 1e-6){ fvS.pos = fvPartFrom() - fvLeadInBars(); fvS.ended = false; }
+  if(!fvS || (fvS.game && fvS.game.q)) return;   // WHAT'S NEXT?: a question is up
+  if(fvS.ended || (fvS.game && fvS.game.over) || fvS.pos >= fvPartTo() - 1e-6 || fvS.pos < fvPartFrom() - fvLeadInBars() - 1e-6){
+    fvS.pos = fvPartFrom() - fvLeadInBars(); fvS.ended = false;
+    if(fvS.game && typeof fvGameReset === 'function') fvGameReset();
+  }
   fvSetRootClock();
   const s = fvS, from = s.pos, d = s.root.dataset;
   const src = snippetSrc(s.ok.L.tr, d.slow === '1', d.guitar === '1');
@@ -432,10 +446,12 @@ function fvFrame(){
     s.ended = true;
     fvDraw(s.pos);
     fvPaintControls();
+    if(s.game && typeof fvGameEnd === 'function') fvGameEnd();
     return;
   }
   /* While a seek is still landing, keep the place the element was sent to. */
   if(!a.seeking) s.pos = bars;
+  if(s.game && typeof fvGameTick === 'function' && fvGameTick(s.pos)) return;   // WHAT'S NEXT?: stopped for a question
   fvDraw(s.pos);
   s.raf = requestAnimationFrame(fvFrame);
 }
@@ -466,6 +482,7 @@ function fvWaitUi(){
 function fvStartOver(){
   if(!fvS || !fvS.ok) return;
   fvStop();
+  if(fvS.game && typeof fvGameReset === 'function') fvGameReset();
   fvS.pos = fvPartFrom() - fvLeadInBars();
   fvS.ended = false;
   fvPlay();
@@ -484,7 +501,7 @@ function fvSetGuitar(on){ if(!fvS || fvS.recording || fvS.guitar === on) return;
 /* Back one / Next one: pause, move to that note's or chord's start, show it, sound it once through playNote().
    A chord is the card's own notes (its midi list), strummed from the lowest string up as strumChord() does. */
 function fvStepBy(dir){
-  if(!fvS || !fvS.ok) return;
+  if(!fvS || !fvS.ok || fvS.game) return;   // WHAT'S NEXT?: a step would show the answer
   fvStop();
   const T = fvS.ok.T, i = FV_CORE.fvStep(T, fvS.pos, dir);
   if(i < 0) return;
@@ -515,6 +532,7 @@ function fvKeydown(e){
   if(!fvS) return;
   if(e.key === 'Escape'){ e.preventDefault(); fvClose(); return; }
   if(e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if(fvS.game && typeof fvGameKey === 'function' && fvGameKey(e)) return;   // WHAT'S NEXT?: 1, 2, 3 answer
   const onButton = e.target && e.target.closest && e.target.closest('button, select, input');
   if((e.key === ' ' || e.key === 'Spacebar') && !onButton){ e.preventDefault(); fvToggle(); return; }
   if(e.key === 'ArrowLeft' && !(e.target && e.target.tagName === 'SELECT')){ e.preventDefault(); fvStepBy(-1); return; }
@@ -552,7 +570,8 @@ function fvRender(){
   if(T.changes > 0 && chords.length) legendKeys.push('fv.legend.rings');
   const legend = legendKeys.map(k => `<li>${fvEsc(t(k))}</li>`).join('');
   const chordSteps = T.hasChords && !T.hasNotes;
-  const songs = fvSongList();
+  const game = !!s.game && typeof fvGameHtml === 'function';   // WHAT'S NEXT? (fingerview-game.js)
+  const songs = game ? fvGameSongs() : fvSongList();
   const songPick = `<label class="fv-pick"><span class="fv-lab">${fvEsc(t('fv.song'))}</span><select class="fv-select" data-pick="song">`
     + songs.map(x => `<option value="${fvEsc(x.id)}"${x.id === s.id ? ' selected' : ''}>${fvEsc(x.title)}</option>`).join('') + `</select></label>`;
   const secs = s.ok.L.sections;
@@ -578,17 +597,17 @@ function fvRender(){
   s.root.innerHTML = `<div class="fv-box">`
     /* The heading is the view's name: the Song picker beside it names the song (2026-12-13, "eliminate redundancies":
        the song's title was there twice). */
-    + `<div class="fv-head"><h2 id="fv-title" class="fv-title">${fvEsc(t('fv.title'))}</h2>${chordRow}${songPick}${partPick}${close}</div>`
+    + `<div class="fv-head"><h2 id="fv-title" class="fv-title">${fvEsc(t(game ? 'fvg.title' : 'fv.title'))}</h2>${chordRow}${songPick}${partPick}${close}</div>`
     + `<div class="fv-main">`
-    +   `<div class="fv-stagecol"><canvas class="fv-stage" width="${FV_STAGE.W}" height="${FV_STAGE.H}" role="img" aria-label="${fvEsc(t('fv.stageName'))}"></canvas>`
+    +   `<div class="fv-stagecol"><canvas class="fv-stage" width="${FV_STAGE.W}" height="${FV_STAGE.H}" role="img" aria-label="${fvEsc(t('fv.stageName'))}"></canvas>${game ? fvGameHtml() : ''}`
     +   `<p class="fv-now" aria-live="off"></p></div>`
     +   `<div class="fv-ctrls">`
     +     gpartRow
-    +     `<p class="fv-dir">${fvEsc(t(T.hasChords ? 'fv.directions.chords' : 'fv.directions.riff'))}</p>`
+    +     `<p class="fv-dir">${fvEsc(t(game ? 'fvg.directions' : T.hasChords ? 'fv.directions.chords' : 'fv.directions.riff'))}</p>`
     +     `<div class="fv-row"><button type="button" class="fv-play" data-act="play"></button><button type="button" class="fv-btn" data-act="over">${fvEsc(t('rep.startOver'))}</button></div>`
     +     `<div class="sf-line" role="status"></div>`
     +     `<div class="fv-speed">${speed}${guitar}</div>`
-    +     `<div class="fv-row"><button type="button" class="fv-btn" data-act="prev">&#x2190; ${fvEsc(t(chordSteps ? 'fv.prevChord' : 'fv.prevNote'))}</button><button type="button" class="fv-btn" data-act="next">${fvEsc(t(chordSteps ? 'fv.nextChord' : 'fv.nextNote'))} &#x2192;</button></div>`
+    +     (game ? fvGameScoreHtml() : `<div class="fv-row"><button type="button" class="fv-btn" data-act="prev">&#x2190; ${fvEsc(t(chordSteps ? 'fv.prevChord' : 'fv.prevNote'))}</button><button type="button" class="fv-btn" data-act="next">${fvEsc(t(chordSteps ? 'fv.nextChord' : 'fv.nextNote'))} &#x2192;</button></div>`)
     +     (legend ? `<ul class="fv-legend">${legend}</ul>` : '')
     +     (fvTeacher() ? `<div class="fv-video"></div>` : '')
     +   `</div>`
@@ -642,6 +661,7 @@ function fvPaintControls(stepped){
     const on = s.playing || !!s.waiting;
     play.innerHTML = (on ? '' : '&#x25B6; ') + fvEsc(t(on ? 'qs.pause' : 'ca.cardPlay'));
     play.classList.toggle('playing', on);
+    play.disabled = !!(s.game && s.game.q);   // WHAT'S NEXT?: a question is up
   }
   /* The card's controls, painted the way the card paints them (pcSpeedShow, pcSetSpeed, pcSetGuitar). */
   const range = q('.fv-speed .pc-speed-range');
@@ -662,6 +682,7 @@ function fvPaintControls(stepped){
   const now = q('.fv-now');
   if(now) now.setAttribute('aria-live', s.playing ? 'off' : 'polite');
   if(stepped && now) now.textContent = fvNowText(s.last);
+  if(s.game && typeof fvGamePaint === 'function') fvGamePaint();
 }
 function fvStringName(si){
   return t(['fret.stringLowE', 'fret.stringA', 'fret.stringD', 'fret.stringG', 'fret.stringB', 'fret.stringHighE'][si]);
@@ -1371,7 +1392,8 @@ function fvDrawLane(g, st, drawn, headX, pxPerBar){
       if(n.kind === 'note' && fvS.ok.T.events[n.i].tech) fvDrawLeadMarks(g, fvS.ok.T, n.i, x, y, w, on, pxPerBar, drawn);
       g.font = fvFont(22, 800);
     });
-    if(n.kind === 'chord') names.push({ i: n.i, x, name: n.name, on, alpha });
+    /* WHAT'S NEXT?: a chord still ahead of the playhead is a "?" (its name would be the answer). */
+    if(n.kind === 'chord') names.push({ i: n.i, x, name: fvS.game && !on && !n.passed ? '?' : n.name, on, alpha });
   });
   /* Where two names would touch (chords a beat or less apart), the one sounding now is kept, then each from the left
      that has room. */
@@ -1468,7 +1490,7 @@ function fvDrawChordName(g, st, chord, drawn){
   g.fillText(chord.name, x, y);
   const w = g.measureText(chord.name).width;
   let next = '';
-  if(st.nextName){
+  if(st.nextName && !fvS.game){   // WHAT'S NEXT?: no "Next:" line, it would be the answer
     next = t('fv.next', { chord: st.nextName });
     g.font = fvFont(22, 500); g.fillStyle = FV_STAGE.text2;
     g.fillText(next, x + w + 18, y - 2);

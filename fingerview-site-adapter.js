@@ -43,6 +43,13 @@
     launch(id, { fromCard: true }, window.location.hash);
   };
 
+  /* WHAT'S NEXT? (fingerview-game.js): the Games page's card (gamesShow('fvnext'), coach-hub.js) opens the view in game
+     mode on the first song the game can ask about. Defining it runs nothing, as fvLaunchFromCard. */
+  window.fvLaunchGame = function () {
+    if (typeof IS_TEACHER_MODE !== 'undefined' && IS_TEACHER_MODE) return;
+    launch('', { game: 'next' }, window.location.hash);
+  };
+
   /* The stylesheet's one load, shared by every press (loadCss). Above the early return: the button works with or
      without ?fv= in the address. */
   var cssLoad = null;
@@ -58,7 +65,7 @@
   }
   var waited = 0, poll = setInterval(function () {
     waited += 300;
-    if (signedIn()) { clearInterval(poll); launch(cardId, { debug: param('fvdebug') === '1', part: param('part'), gpart: param('gpart'), chords: param('chords') }); }
+    if (signedIn()) { clearInterval(poll); launch(cardId, { debug: param('fvdebug') === '1', part: param('part'), gpart: param('gpart'), chords: param('chords'), game: param('fvgame') === 'next' ? 'next' : null }); }
     else if (waited > 15 * 60 * 1000) clearInterval(poll);
   }, 300);
 
@@ -83,14 +90,16 @@
     /* Each name literal, so tools/never-blocks.mjs's loadedScripts() and tools/lint.mjs find it. */
     Promise.all([loadCss('fingerview.css'), loadScriptOnce('fingerview-core.js')])
       .then(function () { return loadScriptOnce('fingerview-ui.js'); })
+      .then(function () { return opts.game ? loadScriptOnce('fingerview-game.js') : null; })
       .then(function () {
         if (!window.FV_CORE || typeof fvOpen !== 'function') throw new Error('Finger View files missing');
+        if (opts.game && typeof fvGameNew !== 'function') throw new Error('Finger View game file missing');
       })
       /* Two handlers, not a .catch: only a load failure blames the internet. A throw inside fvOpen is a code error,
          so it is left to reject unhandled, and the site's safety net (app/boot.js) shows its banner and logs it, as
          any other code error; the half-open view is closed first so the page behind it is not left inert. */
       .then(function () {
-        if (opts.fromCard && window.location.hash !== from) return;
+        if ((opts.fromCard || (opts.game && from !== undefined)) && window.location.hash !== from) return;
         if (opts.fromCard) { try { if (typeof stopAllDemoAudio === 'function') stopAllDemoAudio(); } catch (e) { /* nothing playing */ } }
         try { fvOpen(id, opts); } catch (e) {
           try { if (typeof fvClose === 'function') fvClose(); } catch (e2) { /* already gone */ }

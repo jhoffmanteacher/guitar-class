@@ -48,3 +48,22 @@ a.fv-btn{display:flex;align-items:center;justify-content:center;text-decoration:
 .fv-video [hidden]{display:none}
 .fv a:focus-visible{outline:3px solid var(--purple-accent);outline-offset:2px}
 .fv-seg:disabled,.fv-play:disabled,.fv-close:disabled,.fv-select:disabled{opacity:.45;cursor:default}
+/* What's Next?, the animator's game (fingerview-game.js): the question on the stage's right, under the TAB lane and
+   above the neck (the neck's dots and the chord's name, bottom left, stay in sight), the score line in the controls
+   column. */
+.fv-stagecol{position:relative}
+.fvg-box{position:absolute;right:14px;top:calc(var(--fv-w) * 9 / 16 * .33);width:min(430px,46%);box-sizing:border-box;padding:12px 14px;border-radius:12px;background:rgba(21,19,31,.94);border:2px solid var(--purple-accent);color:#f3eefc;display:flex;flex-direction:column;gap:10px}
+.fvg-box[hidden]{display:none}
+.fvg-box.fvg-good{border-color:#4cc38a}
+.fvg-box.fvg-bad{border-color:#e7a33e}
+.fvg-head{margin:0;font-size:var(--fs-20);font-weight:800}
+.fvg-opts{display:flex;gap:8px}
+.fvg-opts > *{flex:1;min-width:0}
+.fvg-opt{font:inherit;font-size:var(--fs-22);font-weight:800;cursor:pointer;min-height:52px;border-radius:var(--radius-btn);background:#2a2540;color:#f3eefc;border:2px solid #6b6290;display:flex;align-items:center;justify-content:center;gap:8px}
+.fvg-opt:hover:not(:disabled){border-color:var(--purple-accent)}
+.fvg-opt:focus-visible{outline:3px solid var(--purple-accent);outline-offset:2px}
+.fvg-opt:disabled{cursor:default}
+.fvg-opt.fvg-is-right{background:#1f5b40;border-color:#4cc38a}
+.fvg-opt.fvg-is-wrong{opacity:.6;text-decoration:line-through}
+.fvg-key{font-size:var(--fs-14);font-weight:600;opacity:.7}
+.fvg-score{margin:0;min-height:26px;font-size:var(--fs-18);font-weight:700;color:var(--text)}

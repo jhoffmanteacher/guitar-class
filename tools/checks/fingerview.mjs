@@ -40,9 +40,10 @@ import { ROOT, C, ok, err, head, TALLY, SHELL_FILES, SHELL_NOT_PRECACHED, stripJ
    tools/fingerview-e2e.mjs, which needs Chrome and does not run here. */
 const FV_DEFAULTS_PIN = '{"stop":3,"guitar":true,"travel":true,"leadInBars":1,"laneBeats":8,"part":"whole","nextBeats":1}';   // 2026-12-12, Part 1: opens on Normal and "Record plays it", the dot travels, one bar of lead-in, 8 beats in the lane; Part 2: the Part picker on Whole song, the next chord's rings in the last beat (work order defaults; Jonathan may change any)
 const FV_SILENCER_LINE = "if(typeof fvStop === 'function') fvStop();";
-const FV_ON_DEMAND = ['fingerview-core.js', 'fingerview-ui.js', 'fingerview.css', 'fingerview-video.js'];
+const FV_ON_DEMAND = ['fingerview-core.js', 'fingerview-ui.js', 'fingerview.css', 'fingerview-video.js', 'fingerview-game.js'];
 const FV_BUTTON_FILE = 'app/cards-views.js';   // the song's Fretboard Animation button (fvCardButtonHtml)
-const FV_FILES = ['fingerview-site-adapter.js', 'fingerview-core.js', 'fingerview-ui.js', 'fingerview.css', 'fingerview-video.js'];
+const FV_GAME_DOOR_FILE = 'coach-hub.js';   // the What's Next? game's Start button (fvnSetup)
+const FV_FILES = ['fingerview-site-adapter.js', 'fingerview-core.js', 'fingerview-ui.js', 'fingerview.css', 'fingerview-video.js', 'fingerview-game.js'];
 /* Part 3 (2026-12-12): the video's numbers (work order defaults: 1280x720, 30 pictures a second, about 2.5 Mbit/s
    picture and 128 kbit/s sound, a 2-second title card, a 1-second hold, MP4 first, then WebM). */
 const FV_VIDEO_PIN = '{"w":1280,"h":720,"fps":30,"videoBps":2500000,"audioBps":128000,"titleSec":2,"holdSec":1,"syncSec":0,"types":["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4;codecs=avc1,mp4a.40.2","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"]}';
@@ -85,7 +86,7 @@ export function checkFingerView() {
   if (bad) return;
 
   /* ── Nothing links to it ── */
-  const LINK = /[?&]fv=|\bfvOpen\b|\bfvLaunchFromCard\b|fingerview/i;
+  const LINK = /[?&]fv=|\bfvOpen\b|\bfvLaunchFromCard\b|\bfvLaunchGame\b|fingerview/i;
   /* THE ONE DOOR (Jonathan, 2026-12-13, "yes" to a button, "not the card but within the song"): the song's
      "Fretboard Animation" button, fvCardButtonHtml() in app/cards-views.js, calls fvLaunchFromCard(). Only lines
      inside that function may name it; every other line in a student-side file still may not. */
@@ -94,6 +95,14 @@ export function checkFingerView() {
   const btnLines = new Set();
   if (btnFn) { const from = cv.slice(0, btnFn.index + 1).split('\n').length + 1, n = btnFn[1].split('\n').length; for (let k = 0; k < n; k++) btnLines.add(from + k); }
   let doors = 0;
+  /* THE GAME'S DOOR (Jonathan, 2026-12-18, "Start building a game with the fretboard animator"): the Games page's
+     What's Next? card, fvnSetup() in coach-hub.js, calls fvLaunchGame() (the view in game mode, fingerview-game.js).
+     Only lines inside that function may name it. */
+  const hub = read(FV_GAME_DOOR_FILE) || '';
+  const gameFn = /\nfunction fvnSetup\(\)\{\n([\s\S]*?)\n\}\n/.exec(hub);
+  const gameLines = new Set();
+  if (gameFn) { const from = hub.slice(0, gameFn.index + 1).split('\n').length + 1, n = gameFn[1].split('\n').length; for (let k = 0; k < n; k++) gameLines.add(from + k); }
+  let gameDoors = 0;
   const studentFiles = ['class-activities.js', ...readdirSync(ROOT).filter(f => /^module-\d+\.js$/.test(f)),
     ...(existsSync(join(ROOT, 'tabs')) ? readdirSync(join(ROOT, 'tabs')).filter(f => /\.(js|html|css)$/.test(f)).map(f => 'tabs/' + f) : []),
     ...siteParts('app.js', ROOT), ...siteParts('coach.js', ROOT), ...siteParts('teacher.js', ROOT)];
@@ -106,9 +115,11 @@ export function checkFingerView() {
       if (!LINK.test(line)) return;
       if (f === 'app/audio-ui.js' && line.trim().startsWith(FV_SILENCER_LINE)) { silencer++; return; }
       if (f === FV_BUTTON_FILE && btnLines.has(i + 1)) { if (/fvLaunchFromCard\(/.test(line)) doors++; return; }
+      if (f === FV_GAME_DOOR_FILE && gameLines.has(i + 1)) { if (/fvLaunchGame\(/.test(line) && !/fvLaunchFromCard|fvOpen|[?&]fv=|fingerview/i.test(line)) { gameDoors++; return; } }
       fail(`${f}:${i + 1} names Finger View (a second door into the view): ${line.trim().slice(0, 120)}`);
     });
   }
+  if (!gameFn || gameDoors !== 1) fail(`fvnSetup() (${FV_GAME_DOOR_FILE}) must hold exactly one call fvLaunchGame(), the What's Next? game's Start button (found ${gameFn ? gameDoors : 'no such function'})`);
   if (!btnFn || doors !== 1) fail(`fvCardButtonHtml() (${FV_BUTTON_FILE}) must hold exactly one call fvLaunchFromCard(…), the song's button (found ${btnFn ? doors : 'no such function'})`);
   /* stopCardAudio() holds the one line, inside that function. */
   const au = read('app/audio-ui.js') || '';

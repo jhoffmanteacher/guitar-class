@@ -5088,6 +5088,7 @@ body.games-open{overflow:hidden}
    solid purple, the next one very faded green (the Fretboard Animation's colours). The stage keeps Note Runner's
    count-in digit and combo pop over the neck (position:relative). */
 .games-card.gc-fretrun::before{background:var(--purple-accent)}
+.games-card.gc-fvnext::before{background:var(--amber-text)}   /* What's Next? (the Fretboard Animator's game): the animator's gold */
 #nr-body > .fb-head{max-width:640px;margin:var(--sp-10) auto var(--sp-4);font-size:var(--fs-15);color:var(--text2)}
 .fb-beats{justify-content:center}
 .fb-stage{position:relative;margin:var(--sp-4) 0}
