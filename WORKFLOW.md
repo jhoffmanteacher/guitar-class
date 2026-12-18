@@ -352,6 +352,11 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
 Newest first, 5 lines at most each ("About this file"). Older entries: `docs/workflow-history-to-2026-11-18.md`,
 section 3; what is live since 2026-11-17: "Where things stand".
 
+- **2026-12-18 — Solos through the play-along builder (solos S5)** (Jonathan: "let's make solos happen too").
+  `song-build.mjs prepare --lead|--advanced <part.txt>` (tools/lead-part.mjs format, double stops `e0+B14:0.5`)
+  writes otherViews.<part> and its pins; tools/lead-audit.py raises `lead-audit` (his under 90% found) and `lead-bend`
+  (always his) flags. Proof 1gj (`tools/song-build/parts-proof.mjs`, 53 cases). Reviewed, 2 rounds. Open for him:
+  ca-90 Lead lacks two open-e notes and two slide marks the tab shows (decision card).
 - **2026-12-18 — Follow-ups to the importer and clip maker** (Jonathan: "Let's make those changes and support those
   chords too"). `song-build.mjs prepare --layout <merged>/import.json` uses the web tab's bar counts as a prior; a tab
   the record contradicts raises `layout-disagrees` and the measurement wins (closed loop 27 of 27; no-layout output
