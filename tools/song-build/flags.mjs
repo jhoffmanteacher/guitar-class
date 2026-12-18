@@ -15,6 +15,7 @@ export const JONATHAN = new Set([
   'tempo-change',        // a tempo change or a pickup the bar model cannot hold
   'maybe-cuss',          // a word that may be a cuss word but is not on the console's list (MAYBE_CUSS, song-chart.mjs)
   'chart-lacks-bars',    // the record plays bars the chart has no line for (song-analyze.py; his answer changes the chart)
+  'lead-bend',           // a lead part's bend whose target the record does not play (solos S5; lead-audit is his only under 90% found)
   // (no 'picture-read': a chart or tab read from a picture goes live, listed for his spot-check; Jonathan, 2026-12-17, "No, just go")
 ]);
 /* Kinds the first pass answers. The two marked "proposes" are the first pass's to propose and Jonathan's if the
