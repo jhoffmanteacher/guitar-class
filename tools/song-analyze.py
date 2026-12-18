@@ -198,6 +198,57 @@ def settle(np, sm):
     return sm[a:b + 1], a, len(sm) - 1 - b
 
 
+def apply_slip(np, sm, edit):
+    """Lay the tracked beats from t0 to t1 again, evenly, with `drop` fewer (a negative drop: more). slip_edit()."""
+    t0, t1, drop = edit
+    i0, i1 = int(np.argmin(np.abs(sm - t0))), int(np.argmin(np.abs(sm - t1)))
+    n = i1 - i0 - drop
+    if i1 <= i0 or n < 1:
+        return sm
+    return np.concatenate([sm[:i0], sm[i0] + (sm[i1] - sm[i0]) * np.arange(n) / n, sm[i1:]])
+
+
+def slip_edit(np, st, after, beats, phase, bpb):
+    """A bar-line slip (Iris, 2026-12-18): the tracker ran fast through a quiet instrumental and the band's changes
+    land on another beat of the bar from there to the end. The changes are weighed by their length (up to two bars):
+    at least SLIP_MIN changes before the slip sit SLIP_PRE+ on beat 1, and at least SLIP_MIN from the slip to the end
+    sit SLIP_TAIL+ on one other beat, 2+ beats from 1 (a one-beat push is an anticipation, not a slip), SLIP_LEAD
+    more than on beat 1 (the search's bar-line pull keeps some changes on beat 1 even after a slip). Returns
+    (t0, t1, drop): the stretch from the last change on beat 1 before the slip to the first change on the slipped beat,
+    to be laid again with `drop` fewer beats, or None."""
+    M = len(st)
+    if M < 2 * SLIP_MIN:
+        return None
+    ends = list(st[1:]) + [after]
+    w = np.array([min(max(1, e - s_), 2 * bpb) for s_, e in zip(st, ends)], dtype=float)
+    r = np.array([(s_ - phase) % bpb for s_ in st])
+    sg = np.where(r > bpb // 2, r - bpb, r)
+    best = None
+    for k in range(SLIP_MIN, M - SLIP_MIN + 1):
+        pre_share = w[:k][sg[:k] == 0].sum() / w[:k].sum()
+        if pre_share < SLIP_PRE:
+            continue
+        tail = {}
+        for v, ww in zip(sg[k:], w[k:]):
+            tail[int(v)] = tail.get(int(v), 0.0) + ww
+        m_, mw = max(tail.items(), key=lambda kv: kv[1])
+        share, on1 = mw / w[k:].sum(), tail.get(0, 0.0) / w[k:].sum()
+        if abs(m_) < 2 or share < SLIP_TAIL or share - on1 < SLIP_LEAD or (st[-1] - st[k]) < SLIP_MIN * bpb:
+            continue
+        if best is None or share - on1 > best[0]:
+            best = (share - on1, k, m_)
+    if best is None:
+        return None
+    _, k, m_ = best
+    # spread the beats over the whole drifting stretch, from the last change on beat 1 that ends a steady stretch (its
+    # SLIP_MIN changes up to it SLIP_PRE+ on beat 1: Iris's Chorus 2 before its instrumental), not into one long bar
+    steady = [j for j in range(SLIP_MIN - 1, k) if sg[j] == 0 and
+              w[j - SLIP_MIN + 1:j + 1][sg[j - SLIP_MIN + 1:j + 1] == 0].sum() / w[j - SLIP_MIN + 1:j + 1].sum() >= SLIP_PRE]
+    j0 = steady[-1] if steady else max(j for j in range(k) if sg[j] == 0)
+    j1 = min(j for j in range(k, M) if sg[j] == m_)
+    return (float(beats[st[j0]]), float(beats[st[j1]]), int(m_))
+
+
 def extend_beats(np, sm, dur):
     """Carry the beat on past where the tracker stopped, at the edge's own tempo, to both ends of the file."""
     p0 = float(np.median(np.diff(sm[:9])))
@@ -382,6 +433,7 @@ def viterbi(np, em, pre, entry, mins=None):
 
 
 # ---------- --layout: the web tab's bar counts, a PRIOR (chart-import's import.json; 2026-12-18) ----------
+SLIP_MIN, SLIP_PRE, SLIP_TAIL, SLIP_LEAD = 8, 0.55, 0.5, 0.2   # a bar-line slip: see slip_edit()
 LAY_SLACK_BARS = 2     # a part measured more than this from the tab's length disagrees with the layout
 LAY_LEAD_BARS = 4      # the first part may run up to this much longer: a count-in or vamp the tab lacks (one offset)
 LAY_TOTAL_BARS = 4     # the whole song: more than max(this, 10%) off once the disagreeing parts are counted
@@ -641,10 +693,12 @@ def main():
     BF = bass_frames(np, librosa, y, cents if abs(cents) > SHIFT_CENTS else 0.0)
     CF = chroma_frames(np, librosa, y)
 
-    def on_grid(mode):
+    def on_grid(mode, slip=None):
         """3-6 on one beat grid: the beats, the features, the first search and the meter."""
         raw, sm = track_beats(np, librosa, y, felt, mode)
         sm, drop0, drop1 = settle(np, sm)
+        if slip is not None:
+            sm = apply_slip(np, sm, slip)
         beats, npre, npost = extend_beats(np, sm, dur)
         B = len(beats)
         bl = float(np.median(np.diff(sm)))
@@ -726,59 +780,73 @@ def main():
                     after1=after1, dur1=dur1, meter_ev=meter_ev, tied=tied, bpb=bpb, how=how, phase=phase,
                     meter_close=meter_close, lift=meter_ev[bpb]['lift'], mode=mode, six_as_3=six_as_3 and not a.meter)
 
-    grids = {m: on_grid(m) for m in ('mel', 'cqt')}
-    pick = 'cqt' if grids['cqt']['lift'] > CQT_LIFT * grids['mel']['lift'] else 'mel'
-    G = grids[pick]
-    (raw, sm, drop0, drop1, beats, npre, npost, B, bl, H, CH, loud, q, lowhit, chr_s, em, pre, wpen, st1, after1, dur1,
-     meter_ev, tied, bpb, how, phase) = (G[k] for k in (
-        'raw', 'sm', 'drop0', 'drop1', 'beats', 'npre', 'npost', 'B', 'bl', 'H', 'CH', 'loud', 'q', 'lowhit', 'chr_s',
-        'em', 'pre', 'wpen', 'st1', 'after1', 'dur1', 'meter_ev', 'tied', 'bpb', 'how', 'phase'))
-    grid_ev = {m: {'beats': len(g['raw']), 'beatsPerBar': g['bpb'], 'lift': g['lift']} for m, g in grids.items()}
-    grid_ev['chosen'] = pick
-    grid_ev['rule'] = ('librosa beats on the default (mel) onset envelope, unless the note-onset (CQT, median) '
-                       'envelope makes the chart\'s chord changes land on beat 1 over %.2f x as regularly' % CQT_LIFT)
-    if G['meter_close']:
-        flag('meter', ('The chords change every 6 beats, but the bass accents every 3 (chords held two bars?), and only '
-                       'just: which meter? ' if G['six_as_3'] else
-                       'The chord changes fit %s beats a bar alike and the bass hits barely choose: which meter? '
-                       % ' or '.join(str(k) for k in tied)) +
-             'Answer "3/4", "4/4", "6/4" (six quarter beats) or "6/8" (six eighths felt as two big beats, as Luna and Ella).', '%d/4' % bpb, {str(k): meter_ev[k] for k in tied}, 0.4, 'jonathan')
+    # a bar-line slip (slip_edit()): the beats are laid again once over the slipped stretch and the meter and
+    # pass 2 run again on them
+    slip, slip_ev = None, None
+    for _attempt in range(2):
+        if slip is None:
+            grids = {m: on_grid(m) for m in ('mel', 'cqt')}
+            pick = 'cqt' if grids['cqt']['lift'] > CQT_LIFT * grids['mel']['lift'] else 'mel'
+        else:
+            grids[pick] = on_grid(pick, slip)
+        G = grids[pick]
+        (raw, sm, drop0, drop1, beats, npre, npost, B, bl, H, CH, loud, q, lowhit, chr_s, em, pre, wpen, st1, after1, dur1,
+         meter_ev, tied, bpb, how, phase) = (G[k] for k in (
+            'raw', 'sm', 'drop0', 'drop1', 'beats', 'npre', 'npost', 'B', 'bl', 'H', 'CH', 'loud', 'q', 'lowhit', 'chr_s',
+            'em', 'pre', 'wpen', 'st1', 'after1', 'dur1', 'meter_ev', 'tied', 'bpb', 'how', 'phase'))
+        grid_ev = {m: {'beats': len(g['raw']), 'beatsPerBar': g['bpb'], 'lift': g['lift']} for m, g in grids.items()}
+        grid_ev['chosen'] = pick
+        grid_ev['rule'] = ('librosa beats on the default (mel) onset envelope, unless the note-onset (CQT, median) '
+                           'envelope makes the chart\'s chord changes land on beat 1 over %.2f x as regularly' % CQT_LIFT)
+        if G['meter_close'] and slip is None:
+            flag('meter', ('The chords change every 6 beats, but the bass accents every 3 (chords held two bars?), and only '
+                           'just: which meter? ' if G['six_as_3'] else
+                           'The chord changes fit %s beats a bar alike and the bass hits barely choose: which meter? '
+                           % ' or '.join(str(k) for k in tied)) +
+                 'Answer "3/4", "4/4", "6/4" (six quarter beats) or "6/8" (six eighths felt as two big beats, as Luna and Ella).', '%d/4' % bpb, {str(k): meter_ev[k] for k in tied}, 0.4, 'jonathan')
 
-    # pass 2: with bar lines. Beat 1 = the beat the changes land on most; the search runs again until that beat
-    # stops moving (the first pass, with no bar lines, can split its changes between two beats of the bar).
-    st_prev, after_prev = st1, after1
-    phases = [phase]
-    # a chord on a line with no words (an intro, a solo: one chord name a bar, as the chart writes them) lasts at
-    # least half a bar per name; a chord over sung words can be as short as a beat
-    # the same name written 2+ times in a row with no words is that many bars (a turnaround's "Edim7 Edim7 B7 B7",
-    # Frances Limon 2026-12-17; Intro, Junior H): all its bars but one beat (a push), so a held pair cannot shrink
-    def min_beats(g):
-        n = sum(1 for i in g['toks'] if toks[i]['lyricless'])
-        return max(1, (n * bpb) // 2 if n < 2 else n * bpb - 1)
-    mins = [min_beats(g) for g in groups]
-    for _ in range(4):
-        dprev = np.array([max(1, e - s_) for s_, e in zip(st_prev, list(st_prev[1:]) + [after_prev])])
-        wv = np.minimum(dprev, 2 * bpb).astype(float)
-        pp = (np.array(st_prev) - phase) % bpb
-        pp = np.where((pp == bpb - 1) & (dprev >= 2), 0, pp)    # a push: see anticipations() below
-        share = np.array([wv[pp == p].sum() for p in range(bpb)]) + 0.5
-        share /= share.sum()
-        mcost = np.minimum(METRIC_CAP, np.maximum(0.0, METRIC_W * np.log(share[0] / share)))
-        pos = (np.arange(B) - phase) % bpb
-        st2, after2 = viterbi(np, em, pre, wpen + mcost[pos][:, None], mins)
-        d2 = np.array([max(1, e - s_) for s_, e in zip(st2, list(st2[1:]) + [after2])])
-        w2 = np.minimum(d2, 2 * bpb).astype(float)
-        p2 = np.array(st2) % bpb
-        p2 = np.where((((p2 - phase) % bpb) == bpb - 1) & (d2 >= 2), (p2 + 1) % bpb, p2)
-        ph2 = np.array([w2[p2 == p].sum() for p in range(bpb)])
-        new_phase = int(np.argmax(ph2))
-        if new_phase == phase:
+        # pass 2: with bar lines. Beat 1 = the beat the changes land on most; the search runs again until that beat
+        # stops moving (the first pass, with no bar lines, can split its changes between two beats of the bar).
+        st_prev, after_prev = st1, after1
+        phases = [phase]
+        # a chord on a line with no words (an intro, a solo: one chord name a bar, as the chart writes them) lasts at
+        # least half a bar per name; a chord over sung words can be as short as a beat
+        # the same name written 2+ times in a row with no words is that many bars (a turnaround's "Edim7 Edim7 B7 B7",
+        # Frances Limon 2026-12-17; Intro, Junior H): all its bars but one beat (a push), so a held pair cannot shrink
+        def min_beats(g):
+            n = sum(1 for i in g['toks'] if toks[i]['lyricless'])
+            return max(1, (n * bpb) // 2 if n < 2 else n * bpb - 1)
+        mins = [min_beats(g) for g in groups]
+        for _ in range(4):
+            dprev = np.array([max(1, e - s_) for s_, e in zip(st_prev, list(st_prev[1:]) + [after_prev])])
+            wv = np.minimum(dprev, 2 * bpb).astype(float)
+            pp = (np.array(st_prev) - phase) % bpb
+            pp = np.where((pp == bpb - 1) & (dprev >= 2), 0, pp)    # a push: see anticipations() below
+            share = np.array([wv[pp == p].sum() for p in range(bpb)]) + 0.5
+            share /= share.sum()
+            mcost = np.minimum(METRIC_CAP, np.maximum(0.0, METRIC_W * np.log(share[0] / share)))
+            pos = (np.arange(B) - phase) % bpb
+            st2, after2 = viterbi(np, em, pre, wpen + mcost[pos][:, None], mins)
+            d2 = np.array([max(1, e - s_) for s_, e in zip(st2, list(st2[1:]) + [after2])])
+            w2 = np.minimum(d2, 2 * bpb).astype(float)
+            p2 = np.array(st2) % bpb
+            p2 = np.where((((p2 - phase) % bpb) == bpb - 1) & (d2 >= 2), (p2 + 1) % bpb, p2)
+            ph2 = np.array([w2[p2 == p].sum() for p in range(bpb)])
+            new_phase = int(np.argmax(ph2))
+            if new_phase == phase:
+                break
+            phase = new_phase
+            phases.append(phase)
+            st_prev, after_prev = st2, after2
+        meter_ev['metricCost'] = [round(float(v), 3) for v in mcost]
+        meter_ev['phases'] = phases
+        if slip is not None:
             break
-        phase = new_phase
-        phases.append(phase)
-        st_prev, after_prev = st2, after2
-    meter_ev['metricCost'] = [round(float(v), 3) for v in mcost]
-    meter_ev['phases'] = phases
+        slip = slip_edit(np, st2, after2, beats, phase, bpb)
+        if slip is None:
+            break
+        slip_ev = {'from': r3(slip[0]), 'to': r3(slip[1]), 'beatsDropped': slip[2]}
+    meter_ev['slip'] = slip_ev
     # --LAYOUT (2026-12-18): the web tab's bar counts are a PRIOR, never an order. Each chart chord group the layout
     # places gets the tab's length less half a bar as its fewest beats (a push or a pickup may take a beat or two).
     # First the record measures the parts with the looser of the two minimums (today's or the tab's), so the tab cannot

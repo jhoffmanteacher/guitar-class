@@ -4,7 +4,7 @@ words.json (as song-check.py writes it, the word under each chord sung on its be
 bar, section starts, meter, cents, pickup). Made-up chords and made-up words only. Usage: synth.py case.json outdir
 
 From the review's closed-loop prototype (2026-12-17). Case keys: bpm, bpb, countIn, sections [{name, bars, sung?,
-inChart?}], feel (rock|waltz|six8), drift/driftBars, tempoStep [fromBar, factor], cents, distort (tanh drive: a
+inChart?}], feel (rock|waltz|six8), drift/driftBars, tempoStep [fromBar, factor], tempoBump [fromBar, toBar, factor] (faster for those bars, then back), cents, distort (tanh drive: a
 heavily distorted record), pickupBeats (sung words before the first chord, on the count-in), barsPerLine, vocab.
 A bar is "Am", "Am:2 G:2" (beats), "Edim7@C#" (the bass plays C#; the chart says Edim7), or "N.C." (a stop: no bass, no chords, the drums go on)."""
 import json, sys, os, subprocess
@@ -43,6 +43,8 @@ def main():
     d = 60.0 / bpm * (1 + drift * np.sin(2 * np.pi * np.arange(nbeats) / (per * bpb)))
     if case.get('tempoStep'):  # (fromBar, factor): a real tempo change
         fb, fac = case['tempoStep']; d[cin + (fb - 1) * bpb:] /= fac
+    if case.get('tempoBump'):  # (fromBar, toBar, factor): a section played faster, then the old tempo again
+        fb, tb, fac = case['tempoBump']; d[cin + (fb - 1) * bpb:cin + tb * bpb] /= fac
     t0 = 1.5
     beat_t = t0 + np.concatenate([[0], np.cumsum(d)])[:nbeats + 1]
     dur = beat_t[-1] + 2.5

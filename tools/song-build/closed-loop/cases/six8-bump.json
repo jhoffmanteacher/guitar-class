@@ -1,0 +1,115 @@
+{
+ "bpm": 180,
+ "bpb": 6,
+ "countIn": 6,
+ "feel": "six8",
+ "barsPerLine": 2,
+ "vocab": [
+  "sun",
+  "rain",
+  "wind",
+  "moon",
+  "star",
+  "road",
+  "town",
+  "home",
+  "sky",
+  "fire",
+  "tree",
+  "rose"
+ ],
+ "sections": [
+  {
+   "name": "Verse 1",
+   "bars": [
+    "Em",
+    "C",
+    "G",
+    "D",
+    "Em",
+    "C",
+    "D",
+    "Em"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "D",
+    "G",
+    "Em",
+    "C",
+    "D",
+    "Em",
+    "Em"
+   ]
+  },
+  {
+   "name": "Instrumental",
+   "bars": [
+    "Bm",
+    "Bm",
+    "G",
+    "G",
+    "Bm",
+    "Bm",
+    "G",
+    "G",
+    "F#m",
+    "F#m",
+    "G",
+    "G",
+    "Bm",
+    "Bm",
+    "G",
+    "G"
+   ],
+   "sung": false
+  },
+  {
+   "name": "Chorus 2",
+   "bars": [
+    "C",
+    "D",
+    "G",
+    "Em",
+    "C",
+    "D",
+    "Em",
+    "Em"
+   ]
+  },
+  {
+   "name": "Verse 2",
+   "bars": [
+    "Em",
+    "C",
+    "G",
+    "D",
+    "Em",
+    "C",
+    "D",
+    "Em"
+   ]
+  }
+ ],
+ "expect": {
+  "meter": 6,
+  "prepareArgs": [
+   "--meter",
+   "6/8",
+   "--felt-bpm",
+   "60"
+  ],
+  "jonathan": [
+   "meter"
+  ],
+  "note": "6/8 whose band plays a 16-bar instrumental 7% faster and then comes back (Iris, 2026-12-18: the tracker drifted there and every later bar line read 2 eighths early; slip_edit() re-counts). On clean synthetic audio the tracker follows the band, so this case guards against a false slip; the real proof is Iris"
+ },
+ "tempoBump": [
+  17,
+  32,
+  1.07
+ ]
+}
