@@ -118,6 +118,12 @@ How Windows works (Jonathan, 2026-11-19: "shift work to windows"):
 
 Update this block whenever an item opens or closes.
 
+**Shipped 2026-12-18: one-command landing** (`node tools/land.mjs`, CLAUDE.md step 8). Rebases a site branch onto
+origin/main, settles only the sw.js version/audio-hash and both-added CHANGELOG/WORKFLOW clashes, runs checks.mjs
+(skipped for Markdown no check reads; links only when a link was added) plus the Node proofs which-loop.md names
+for the changed files, fast-forwards main, prints `LANDED main <hash>`. Its file → proof table (`LOOPS`) copies
+`docs/which-loop.md`: change both together.
+
 **Shipped 2026-12-17: play-along builder** (work order `playalong-builder/WORK-ORDER-playalong-builder.md` in the
 Claude project files). Start line: "Build the play-along for these two files with skill build-song." (record mp3 +
 his chart). Code does the build (`node tools/song-build.mjs prepare|apply|list|upload`, README in `tools/song-build/`;

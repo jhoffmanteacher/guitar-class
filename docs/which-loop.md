@@ -10,6 +10,9 @@ the Pages deploy, and a red run means "look at the last push" (the headers of `c
 `rules.yml`). "checks.mjs 1xx" means `node tools/checks.mjs` runs that tool itself, so it runs while you work
 (the Stop hook), before every commit and push, and on GitHub (`checks.yml` job `checks`).
 
+`tools/land.mjs` runs this table's Node proofs for the files a branch changed (its `LOOPS` list): when a row
+here changes, change that list too.
+
 | A change to… | Run by hand (time) | GitHub runs after the push |
 |---|---|---|
 | **Any code** (baseline) | `node tools/checks.mjs --check --skip-links` while working, the full `node tools/checks.mjs` before a push (CLAUDE.md, "Start here", step 1) | `checks.mjs --check --skip-links` (`checks.yml` job `checks`); the never rules alone (`checks.yml` job `never`); the name checker, report-only (`checks.yml` job `lint`); the Node proofs (`checks.yml` job `proofs`); the English smoke, five areas (`browser.yml` job `smoke`); the rules tests (`rules.yml` job `rules`); the live-site files (`live-files.yml` job `live-files`) |

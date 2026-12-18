@@ -43,7 +43,12 @@ Which loop after which change: `docs/which-loop.md`.
 6. **A student can see the change** → a dated top `CHANGELOG.md` entry from the student's view, same push.
 7. **Review trigger hit?** Always-Reviewed → spawn fresh reviewers now (skill `review-and-agents`), label `Review: Reviewed (…)`.
    Anything else ships **Fast** with a `Review: Fast` trailer.
-8. **Right before pushing:** `git fetch`, `git log HEAD..origin/main`. Commits listed → `git rebase origin/main`
+8. **Landing on main: `node tools/land.mjs`** (from the branch, tree clean; `--dry-run` pushes nothing). It does
+   this whole step as code: fetch, rebase, settle the two allowed conflicts below, the checks and Node proofs for the
+   files the branch changed, commit the `sw.js` they rewrite, fast-forward `main`, wait for `--live`, print `LANDED
+   main <hash>`. Exit 2 = a conflict for Jonathan (it aborts and names the files). Use it instead of a hand rebase;
+   paste its LANDED line. By hand only when it can't run. The rules it follows:
+   `git fetch`, `git log HEAD..origin/main`. Commits listed → `git rebase origin/main`
    yourself (not a fork); say what you rebased onto.
    - Conflict only in the `CACHE_VERSION` line or inside `sw.js`'s `AUDIO_HASHES` block: edit that hunk (delete the
      markers, keep either side; never `git checkout --ours/--theirs sw.js`), `git rebase --continue`.
