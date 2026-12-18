@@ -391,7 +391,7 @@ async function chordGridWalk(page, run, events, stats) {
     await page.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
     await sleep(500);
     for (const id of ids) {
-      const r = await run(`chord-grid:${id}:layout-${w}`, `(() => { caFocusActivity('${id}'); const root = document.querySelector('.ca-card[open] .pc'); const L = pcLayout(pcActivity(root)); const bad = []; let pages = 0; L.sections.forEach((S, si) => { if (!S.grid) return; pcShowSection(root, L, si); pages++; const pg = root.querySelector('.pc-page:not([hidden])'), board = pg.querySelector('.tab-board'); if (board.scrollWidth > board.clientWidth + 1) bad.push(S.s.label + ': board ' + board.scrollWidth + ' > ' + board.clientWidth); const rows = [...pg.querySelectorAll('.tab-grid')].map(g => [...g.querySelectorAll('.tab-count[data-beat]')].map(c => c.getBoundingClientRect().left - g.getBoundingClientRect().left)); const n = Math.min(...rows.map(r => r.length)); let worst = 0; for (let i = 0; i < n; i++) { const col = rows.map(r => r[i]); worst = Math.max(worst, Math.max(...col) - Math.min(...col)); } if (worst > 1) bad.push(S.s.label + ': beat columns drift ' + worst.toFixed(1) + 'px between rows'); const cnt = pg.querySelector('.tab-count[data-beat]'); if (!cnt || !cnt.offsetHeight) bad.push(S.s.label + ': the count row is not showing'); const bl = pg.querySelector('.tab-bar-line'); if (bl && (!bl.offsetHeight || getComputedStyle(bl).borderLeftWidth === '0px')) bad.push(S.s.label + ': the bar lines are not visible'); const rw = pg.querySelector('.tab-rest-lab'); if (rw && (!rw.offsetWidth || !rw.offsetHeight)) bad.push(S.s.label + ': the rest word is not visible'); [...pg.querySelectorAll('.tab-grid.chord-grid')].forEach((g, ri) => { const lab = [...g.children].find(c => c.style.gridRowStart === '7' && c.style.gridColumnStart === '2' && (c.classList.contains('tab-chord-btn') || c.classList.contains('tab-rest-lab'))); if (!lab || !lab.offsetWidth || !lab.textContent.trim()) bad.push(S.s.label + ' row ' + (ri + 1) + ': opens with no chord name, rest word or (Chord) at column 0'); }); }); return { pages, bad }; })()`, 30);
+      const r = await run(`chord-grid:${id}:layout-${w}`, `(() => { caFocusActivity('${id}'); const root = document.querySelector('.ca-card[open] .pc'); const A = pcActivity(root), L = pcLayout(A); const bad = []; /* card.restWord:false (ca-29, ca-94 Middle of the Road): a row opening inside a rest is left empty at column 0, as checks 1bv allows */ const quiet = !!(A && A.card && A.card.restWord === false); let pages = 0; L.sections.forEach((S, si) => { if (!S.grid) return; pcShowSection(root, L, si); pages++; const pg = root.querySelector('.pc-page:not([hidden])'), board = pg.querySelector('.tab-board'); if (board.scrollWidth > board.clientWidth + 1) bad.push(S.s.label + ': board ' + board.scrollWidth + ' > ' + board.clientWidth); const rows = [...pg.querySelectorAll('.tab-grid')].map(g => [...g.querySelectorAll('.tab-count[data-beat]')].map(c => c.getBoundingClientRect().left - g.getBoundingClientRect().left)); const n = Math.min(...rows.map(r => r.length)); let worst = 0; for (let i = 0; i < n; i++) { const col = rows.map(r => r[i]); worst = Math.max(worst, Math.max(...col) - Math.min(...col)); } if (worst > 1) bad.push(S.s.label + ': beat columns drift ' + worst.toFixed(1) + 'px between rows'); const cnt = pg.querySelector('.tab-count[data-beat]'); if (!cnt || !cnt.offsetHeight) bad.push(S.s.label + ': the count row is not showing'); const bl = pg.querySelector('.tab-bar-line'); if (bl && (!bl.offsetHeight || getComputedStyle(bl).borderLeftWidth === '0px')) bad.push(S.s.label + ': the bar lines are not visible'); const rw = pg.querySelector('.tab-rest-lab'); if (rw && (!rw.offsetWidth || !rw.offsetHeight)) bad.push(S.s.label + ': the rest word is not visible'); [...pg.querySelectorAll('.tab-grid.chord-grid')].forEach((g, ri) => { const lab = [...g.children].find(c => c.style.gridRowStart === '7' && c.style.gridColumnStart === '2' && (c.classList.contains('tab-chord-btn') || c.classList.contains('tab-rest-lab'))); if (!lab && quiet) return; if (!lab || !lab.offsetWidth || !lab.textContent.trim()) bad.push(S.s.label + ' row ' + (ri + 1) + ': opens with no chord name, rest word or (Chord) at column 0'); }); }); return { pages, bad }; })()`, 30);
       if (r && r.bad.length) events.push({ step: `chord-grid:${id}:layout-${w}`, kind: 'chord-grid-layout', text: r.bad.slice(0, 4).join(' | ') });
     }
   }
@@ -797,7 +797,8 @@ async function cardViewsWalk(page, run, events, stats, base) {
              drew: q('.pc-sheet') ? 'lyrics' : q('.pc-tab [data-beat]') ? 'chords' : q('.pc-tab [data-seq]') ? 'tab' : 'nothing',
              chips: document.querySelectorAll('.ca-card[open] .pc-sec').length, secs: (L => L.rounds ? (L.rounds.length > 1 ? L.rounds.length : 0) : L.sections.length)(pcLayout(pcActivity(q('.pc')))),   /* a rounds card has a button per round; ca-54's ONE round has none (Play starts it) */
              oneLine: sw.getBoundingClientRect().height <= h * 1.5, playerTop: q('.pc-player').getBoundingClientRect().top - sw.getBoundingClientRect().bottom,
-             saved: localStorage.getItem('caCardViews'), order: btns.map(b => b.dataset.view), playing: !!(pcState && pcState.root === q('.pc')),
+             saved: localStorage.getItem('caCardViews'), order: btns.map(b => b.dataset.view),
+             rhythm: (r => r ? { pressed: r.getAttribute('aria-pressed') === 'true', views: btns.filter(b => !['advanced', 'lead'].includes(b.dataset.view)).length } : null)(sw.querySelector('button[data-part="rhythm"]')), playing: !!(pcState && pcState.root === q('.pc')),
              st: pcState && pcState.__smk, el: pcState && pcState.audio && pcState.audio.__smk, paused: pcState && pcState.audio ? pcState.audio.paused : null,
              lit: !!(q('.pc-tab .beat-now') || q('.pc-strip-cell.now')) }; })()`;
   /* THE PARTS (app/cards-views.js, ca-90): a part shown hides the rhythm row, so a rhythm view is pressed after Rhythm. */
@@ -805,6 +806,13 @@ async function cardViewsWalk(page, run, events, stats, base) {
     if (!b) { const r = document.querySelector('.ca-card[open] .ca-view-switch button[data-part="rhythm"]'); if (r && r.getAttribute('aria-pressed') !== 'true') { r.click(); b = q(); } }
     if (!b) return 0; b.click(); return 1; })()`;
   const PARTS = ['advanced', 'lead'], drawsAs = v => PARTS.includes(v) ? 'tab' : v;   // a part draws a tab
+  /* A part card with ONE rhythm view (ca-93 Maggot Brain: Rhythm is its own tab) shows the Part row only: its Rhythm
+     button stands for that view (no rhythm row, no data-view button for it). Read the Rhythm button as the own view's. */
+  const asViews = (x, own) => {
+    if (!x || x.missing || !x.rhythm || x.rhythm.views) return x;
+    return { ...x, pressed: x.rhythm.pressed ? [own, ...x.pressed] : x.pressed, order: [...x.order, own] };
+  };
+  const pressOwnOnly = `(() => { const r = document.querySelector('.ca-card[open] .ca-view-switch button[data-part="rhythm"]'); if (!r) return 0; r.click(); return 1; })()`;
   const clear = `(caCardViewModes = {}, 1)`;
   await run('cardviews:open', 'openClassActivitiesScreen()', 600);
   await run('cardviews:clear', clear, 10);
@@ -813,7 +821,7 @@ async function cardViewsWalk(page, run, events, stats, base) {
     for (const lang of ['en', 'es']) {
       await run('cardviews:' + id + ':' + lang, `(setLang('${lang}'), 1)`, 300);
       await run('cardviews:' + id + ':open-' + lang, "caFocusActivity('" + id + "')", 500);
-      const a = await run('cardviews:' + id + ':default-' + lang, state, 10);
+      const a = asViews(await run('cardviews:' + id + ':default-' + lang, state, 10), own);
       if (!a || a.missing) { fail(id, 'the view switch is not on the card (' + lang + ')'); continue; }
       if (JSON.stringify(a.pressed) !== JSON.stringify([opens]) || a.drew !== opens || a.saved) fail(id, `opens (${lang}) with ${JSON.stringify(a.pressed)} pressed, drawing ${a.drew}, ${a.saved} saved — it should open on ${opens} with nothing saved`);
       if (!a.oneLine) fail(id, `the switch row wraps onto two lines (${lang})`);
@@ -830,8 +838,8 @@ async function cardViewsWalk(page, run, events, stats, base) {
     await run('cardviews:' + id + ':tag', `(() => { if (pcState){ pcState.__smk = 'st1'; pcState.audio.__smk = 'el1'; } return !!pcState; })()`, 10);
     let last = null;
     for (const view of [...list.filter(v => v !== own), own]) {
-      if (!await run('cardviews:' + id + ':press-' + view, press(view), 700)) { fail(id, 'no ' + view + ' button'); continue; }
-      const b = await run('cardviews:' + id + ':after-' + view, state, 10);
+      if (!await run('cardviews:' + id + ':press-' + view, press(view), 700) && !(view === own && await run('cardviews:' + id + ':press-rhythm', pressOwnOnly, 700))) { fail(id, 'no ' + view + ' button'); continue; }
+      const b = asViews(await run('cardviews:' + id + ':after-' + view, state, 10), own);
       if (!b || b.missing) { fail(id, 'the switch is gone after pressing ' + view); continue; }
       if (JSON.stringify(b.pressed) !== JSON.stringify([view]) || b.drew !== drawsAs(view)) fail(id, `after pressing ${view}: ${JSON.stringify(b.pressed)} pressed, drawing ${b.drew}`);
       if (b.chips !== b.secs) fail(id, `after pressing ${view}: ${b.chips} section buttons for ${b.secs} sections`);
@@ -849,13 +857,13 @@ async function cardViewsWalk(page, run, events, stats, base) {
     await run('cardviews:' + id + ':devBypass', 'devBypass()', 3500);
     for (let i = events.length - 1; i >= 0; i--) if (events[i].step === 'cardviews:' + id + ':devBypass' && /ResizeObserver loop/.test(events[i].text)) events.splice(i, 1);
     await run('cardviews:' + id + ':reopen2', "caFocusActivity('" + id + "')", 700);
-    const c = await run('cardviews:' + id + ':after-reload', state, 10);
+    const c = asViews(await run('cardviews:' + id + ':after-reload', state, 10), own);
     if (!c || c.missing || JSON.stringify(c.pressed) !== JSON.stringify([opens]) || c.drew !== opens) fail(id, `after a reload (${other} picked before it) the card shows ${c && JSON.stringify(c.pressed)} / ${c && c.drew}, not its default ${opens}`);
     stats.cardViewClicks = (stats.cardViewClicks || 0) + list.length + 1;
     /* A card that opens on the lyric sheet draws a sheet at once: the page's known, harmless ResizeObserver warning
        (app/boot.js only warns on it; the sheet-follow walks drop it the same way). */
     if (opens === 'lyrics') for (let i = events.length - 1; i >= 0; i--) if (events[i].step.startsWith('cardviews:' + id + ':') && /ResizeObserver loop/.test(events[i].text)) events.splice(i, 1);
-    await run('cardviews:' + id + ':back', press(own), 500);
+    if (!await run('cardviews:' + id + ':back', press(own), 500)) await run('cardviews:' + id + ':back-rhythm', pressOwnOnly, 500);
     await run('cardviews:' + id + ':reset', clear, 10);
     void last;
   }

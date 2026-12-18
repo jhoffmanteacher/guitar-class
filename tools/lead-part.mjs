@@ -43,6 +43,7 @@ const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const TOK = /^(?:(r)|(=)(r?)(~?)|([hp/]?)([eBGDAE])(\d{1,2})(?:(pb|b)(\d*\.?\d+))?(r?)(~?)):(\d+(?:\.\d+)?(?:\/\d+)?)$/;
 const num = s => s.includes('/') ? Number(s.split('/')[0]) / Number(s.split('/')[1]) : Number(s);
 
+export const BEAT_GRID = 3360;   // beats are whole 1/3360ths of a beat: lcm of 32 and the tuplets 3, 5, 7
 export function parseLeadPart(text) {
   const problems = [];
   let bpb = 0, fromBar = 0, lastBar = 0;
@@ -122,7 +123,10 @@ export function parseLeadPart(text) {
   const out = [];
   notes.forEach(n => { const p = out[out.length - 1]; if (n.rest && p && p.rest) p.beats += n.beats; else out.push({ ...n }); });
   out.forEach(n => delete n.bar);
-  out.forEach(n => { if (Math.abs(n.beats - Math.round(n.beats * 12) / 12) < 1e-9) n.beats = Math.round(n.beats * 1e9) / 1e9; });
+  /* Beats on the 1/3360 grid (every tuplet of 2-8 and 1/32 of a beat), in FULL precision: 1/3 is 0.3333333333333333.
+     A 9-digit rounding (0.333333333, S4) let a note's start drift 3e-9 early over a run of triplets, under the site's
+     1e-9: a note on the downbeat counted in the bar before (playalong-loop, ca-93 Solo 2 part 2, 2026-12-18). */
+  out.forEach(n => { const q = Math.round(n.beats * BEAT_GRID) / BEAT_GRID; if (Math.abs(n.beats - q) < 1e-9) n.beats = q; });
   techProblems(out).forEach(p => problems.push(p));
   return { bpb, fromBar, toBar: lastBar, notes: out, problems, words };
 }

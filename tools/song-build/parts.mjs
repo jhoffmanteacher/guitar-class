@@ -17,9 +17,9 @@
    - THE ROWS (as Maggot Brain's lead, S4): a TAB row is two bars; a row with more than 12 notes (1bf's limit) splits
      at the bar, then the half bar (an even bpb), then the beat; a beat with more than 12 notes is refused. A row with
      no note starting in it (inside a long note or rest) is left out.
-   Beats are kept at the precision tools/lead-part.mjs gives them (a twelfth exact to 1e-9) and written in full: a
+   Beats are kept on tools/lead-part.mjs's beat grid (BEAT_GRID, full precision) and written in full: a
    6-digit rounding made a section add up to 95.999995 and 1bf refused it (S4). */
-import { parseLeadPart } from '../lead-part.mjs';
+import { parseLeadPart, BEAT_GRID } from '../lead-part.mjs';
 import { techProblems, techCounts, TECH_FIELDS } from '../lead-tech.mjs';
 
 /* The end of 1er's EXPECT map in tools/checks/card-views.mjs: its last entry ("... ] }" or "... ], parts: true }", as
@@ -29,7 +29,7 @@ export const EXPECT_END = /(\](?:, parts: true)? \})( \};   \/\/ )/;
 export const PART_NAMES = ['advanced', 'lead'];   // CA_CARD_PART_VIEWS (app/cards-views.js), in the switch's order
 export const ROW_MAX = 12;                         // 1bf: notes per TAB row
 const EPS = 1e-6;
-const r9 = (x) => Math.round(x * 1e9) / 1e9;
+const r9 = (x) => { const q = Math.round(x * BEAT_GRID) / BEAT_GRID; return Math.abs(x - q) < 1e-9 ? q : x; };   // snapped to lead-part.mjs's beat grid when on it, full precision (not 9 digits: see BEAT_GRID)
 
 /* One part. secs: the card's sections [{ label, fromBar, bars }] in order; bpb: the card's beatsPerBar.
    -> { refusals: [sentence], part: { caption, directions, sections: [{ label, rest, caption, caption_es, rows, notes }] },
