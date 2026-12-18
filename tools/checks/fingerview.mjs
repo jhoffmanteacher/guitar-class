@@ -64,6 +64,10 @@ const FV_PROOF_PIN = { 'ca10.midi': 7, 'ca10.noteFiles': 5, 'ca10.events': 84, '
 /* The stage's own palette (THE LOOK, Jonathan 2026-12-14: "lock this in as the way to make the animations"; the
    approved mock-up's colours, page-draft-4.html): a dark stage, the same in the site's light and dark palettes. Until
    2026-12-14 the stage drew styles.css's light palette and this pinned each colour to its :root token. */
+/* WHAT'S NEXT? (fingerview-game.js, 2026-12-18): the song quiz's and the two-chord drill's numbers, RUN. Each is a
+   default a student meets (where the song stops, the speeds, how often a change is asked, the drill's ladder). */
+const FV_GAME_PIN = '{"askBeats":0.9,"runUpBeats":1,"showMs":1100,"choices":3,"minChanges":3,"passPct":80,"learn":2,"fill":["Em","Am","C","G","D","E","A","Dm"]}';
+const FV_DRILL_PIN = '{"chords":["Em","Am","Dm","C","F","G","D","A","E"],"first":["Em","Am"],"startBpm":50,"stepBpm":6,"topBpm":92,"roundBars":4,"bpb":4,"aheadSec":0.15,"leadSec":0.15}';
 const FV_SHAKE_PIN = '{"amp":0.012,"decaySec":0.22}';
 /* LEAD TECHNIQUE (solos S3, 2026-12-17): a bent note's disc and string move across the strings, perStep string spacings a
    whole step (a full bend = 0.9 of a spacing); vibrato moves them the same way by its cents: FV_LEAD's vibCents / 200 x
@@ -218,6 +222,12 @@ export function checkFingerView() {
     vm.runInContext(read('fingerview-ui.js') + '\n;globalThis.__d = JSON.stringify(FV_DEFAULTS); globalThis.__s = FV_STAGE; globalThis.__k = JSON.stringify(FV_SHAKE); globalThis.__b = JSON.stringify(FV_BEND); globalThis.__c = JSON.stringify(FV_CLOSE);', ctx);
     defaults = ctx.__d; stage = ctx.__s; shake = ctx.__k; bend = ctx.__b; close = ctx.__c;
   } catch (e) { fail('fingerview-ui.js could not be run in a vm: ' + e.message); }
+  try {
+    const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
+    vm.runInContext(read('fingerview-game.js') + '\n;globalThis.__g = JSON.stringify(FV_GAME); globalThis.__r = JSON.stringify(FV_DRILL);', ctx);
+    if (ctx.__g !== FV_GAME_PIN) fail(`FV_GAME (fingerview-game.js) changed.\n      want: ${FV_GAME_PIN}\n      have: ${ctx.__g}\n      What's Next?'s numbers are what a student meets: rerun node tools/fvgame-e2e.mjs, then re-pin FV_GAME_PIN with a reason in the commit`);
+    if (ctx.__r !== FV_DRILL_PIN) fail(`FV_DRILL (fingerview-game.js) changed.\n      want: ${FV_DRILL_PIN}\n      have: ${ctx.__r}\n      The two-chord drill's chords and speed ladder (its directions name roundBars, stepBpm and topBpm): rerun node tools/fvgame-e2e.mjs, then re-pin FV_DRILL_PIN with a reason in the commit`);
+  } catch (e) { fail('fingerview-game.js could not be run in a vm: ' + e.message); }
   if (defaults != null && defaults !== FV_DEFAULTS_PIN) fail(`FV_DEFAULTS changed.\n      want: ${FV_DEFAULTS_PIN}\n      have: ${defaults}\n      A default is Jonathan's call: re-pin FV_DEFAULTS_PIN (tools/checks/fingerview.mjs) only with his say-so, and say so in the commit`);
   if (stage && JSON.stringify(stage) !== FV_STAGE_PIN) fail(`FV_STAGE changed.\n      want: ${FV_STAGE_PIN}\n      have: ${JSON.stringify(stage)}\n      The stage's look is Jonathan's (2026-12-14): re-pin FV_STAGE_PIN (tools/checks/fingerview.mjs) only with his say-so`);
   /* String shake: small and short (Jonathan 2026-12-14, "less string vibration ... looks like the whole image is vibrating"). */
