@@ -21,7 +21,13 @@
    tools/song-build/ or tools/song-build.mjs, the way trainer-sim.mjs runs for the trainer. Cases run one at a time:
    two song-analyze.py runs at once can corrupt librosa's numba cache (review m7).
 
-   Usage: node tools/song-build/closed-loop.mjs [--only a,b] [--out <dir>] [--verbose]
+   One more case, "replace" (2026-12-18, `apply --replace`; no record, a second or two): tools/song-files.mjs --replace on a
+   scratch copy of this checkout's real list: a made-up chord sheet is listed, then swapped for other bytes. The list
+   changes ONE entry (id, file name and the others untouched; count unchanged: N of N of main's entries kept, no other
+   entry moved), SONG_FILES_PIN keeps its number and gets a dated note, the private copy is the new file; and it
+   refuses an id not on the list, a file named for another entry, and bytes another entry already has.
+
+   Usage: node tools/song-build/closed-loop.mjs [--only a,b] [--out <dir>] [--verbose]   (--only replace runs just that case)
    About 15-25 s a case; exit 0 when every case passes.
 
    A case file: the synth keys (see synth.py's header) plus "expect":
@@ -44,7 +50,8 @@
                     default 0, and "sameAsPlain": its chord times, sections, anchor and every other flag kind as the plain
                     run's) */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -65,7 +72,8 @@ const BAR_MS = 40;
 
 const names = readdirSync(CASES).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).sort()
   .filter(n => !ONLY || ONLY.includes(n));
-if (!names.length) { console.error('closed-loop: no case matches --only'); process.exit(2); }
+const RUN_REPLACE = !ONLY || ONLY.includes('replace');
+if (!names.length && !(ONLY && RUN_REPLACE)) { console.error('closed-loop: no case matches --only'); process.exit(2); }
 
 function run(cmd, args, opts = {}) {
   const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 << 20, ...opts });
@@ -245,5 +253,59 @@ for (const name of names) {
   if (LX) check(`${name}+layout`, kase, LX.expect || {}, rec, join(OUT, name, 'prep-layout'),
     { chart: join(rec, 'chart-tab.txt'), layout: join(rec, 'import.json'), truthChords: tab.tokens, truthSections: tab.sections, plain });
 }
-console.log(`\nclosed-loop: ${runs - failed} of ${runs} runs pass (${names.length} case${names.length === 1 ? '' : 's'}); ${Math.round((Date.now() - t00) / 1000)} s; work in ${OUT}`);
+/* ── the replace case: song-files.mjs --replace, in place, nothing else moves ── */
+if (RUN_REPLACE) {
+  runs++;
+  const t0 = Date.now(), bad = [], got = [];
+  const sc = join(OUT, 'replace'), root = join(sc, 'root'), priv = join(sc, 'private'), mk = join(sc, 'make');
+  rmSync(sc, { recursive: true, force: true });
+  mkdirSync(join(root, 'app'), { recursive: true }); mkdirSync(join(root, 'tools'), { recursive: true }); mkdirSync(priv, { recursive: true }); mkdirSync(mk, { recursive: true });
+  cpSync(join(ROOT, 'app', 'songfiles.js'), join(root, 'app', 'songfiles.js'));
+  cpSync(join(ROOT, 'tools', 'checks.mjs'), join(root, 'tools', 'checks.mjs'));
+  const SF = join(ROOT, 'tools', 'song-files.mjs'), env = { ...process.env, GC_SONG_FILES_DIR: priv };
+  const sf = (...a) => run('node', [SF, ...a, '--root', root], { env });
+  const pdf = (name, tag) => { const f = join(mk, name); writeFileSync(f, `%PDF-1.4\n% closed loop ${tag}\n`); return f; };
+  const sha = (f) => createHash('sha256').update(readFileSync(f)).digest('hex');
+  const listOf = () => { const t = readFileSync(join(root, 'app', 'songfiles.js'), 'utf8'); return JSON.parse(/const SONG_FILES = (\{[\s\S]*?\n\});/.exec(t)[1]); };
+  const pinOf = () => Number(/const SONG_FILES_PIN = (\d+);/.exec(readFileSync(join(root, 'tools', 'checks.mjs'), 'utf8'))[1]);
+  const ID = 'closed-loop-song-lyrics-sheet', OTHER = 'closed-loop-other-lyrics-sheet';
+  const v1 = pdf(`${ID}.pdf`, 'one'), other = pdf(`${OTHER}.pdf`, 'other');
+  const base = listOf(), base0 = Object.keys(base).length, pin0 = pinOf();
+  let r = sf('--add', v1, '--id', ID); if (r.status !== 0) bad.push('could not list the first sheet: ' + tail(r.out));
+  r = sf('--add', other, '--id', OTHER); if (r.status !== 0) bad.push('could not list the second sheet: ' + tail(r.out));
+  const before = listOf(), pin1 = pinOf(), n1 = Object.keys(before).length;
+  if (n1 !== base0 + 2 || pin1 !== pin0 + 2) bad.push(`setup: ${n1} entries (wanted ${base0 + 2}), pin ${pin1} (wanted ${pin0 + 2})`);
+  const v2 = join(mk, 'v2', `${ID}.pdf`); mkdirSync(join(mk, 'v2'));
+  writeFileSync(v2, '%PDF-1.4\n% closed loop two: a different sheet\n');
+  r = sf('--replace', v2, '--id', ID);
+  if (r.status !== 0) bad.push('--replace failed: ' + tail(r.out));
+  const after = listOf(), n2 = Object.keys(after).length;
+  const movedIds = Object.keys(after).filter(k => JSON.stringify(after[k]) !== JSON.stringify(before[k]));
+  got.push(`${n2} of ${n1} entries kept, changed: ${movedIds.join(', ') || 'none'}`);
+  if (n2 !== n1) bad.push(`the list went from ${n1} to ${n2} entries`);
+  if (movedIds.length !== 1 || movedIds[0] !== ID) bad.push(`expected exactly "${ID}" to change, got: ${movedIds.join(', ') || 'none'}`);
+  if (after[ID] && (after[ID].sha256 !== sha(v2) || after[ID].file !== `${ID}.pdf`)) bad.push('the entry is not the new file under its own name');
+  if (!/0 dropped, 0 others moved/.test(r.out) || !new RegExp(`${before[ID].sha256.slice(0, 12)}… -> ${sha(v2).slice(0, 12)}…`).test(r.out)) bad.push('the report does not say 0 dropped / old -> new: ' + tail(r.out, 3));
+  const pin2 = pinOf(), note = /const SONG_FILES_PIN = \d+;   \/\/ [^\n]*unchanged \(\d{4}-\d{2}-\d{2}\): replaced "closed-loop-song-lyrics-sheet"/.test(readFileSync(join(root, 'tools', 'checks.mjs'), 'utf8'));
+  got.push(`pin ${pin1} -> ${pin2}${note ? ' with its dated note' : ''}`);
+  if (pin2 !== pin1) bad.push(`SONG_FILES_PIN moved ${pin1} -> ${pin2}`);
+  if (!note) bad.push('no dated note on the pin');
+  if (!existsSync(join(priv, `${ID}.pdf`)) || sha(join(priv, `${ID}.pdf`)) !== sha(v2)) bad.push('the private copy is not the new file');
+  // the refusals write nothing
+  const snap = readFileSync(join(root, 'app', 'songfiles.js'), 'utf8'), snapC = readFileSync(join(root, 'tools', 'checks.mjs'), 'utf8');
+  const v3 = join(mk, 'v3', `${OTHER}.pdf`); mkdirSync(join(mk, 'v3')); writeFileSync(v3, '%PDF-1.4\n% closed loop three\n');
+  const refusals = [
+    ['an id not on the list', sf('--replace', v2, '--id', 'closed-loop-nobody-lyrics-sheet'), /not on the SONG_FILES list/],
+    ["a file named for another entry's", sf('--replace', v3, '--id', ID), /file of another entry/],
+    ['bytes another entry already has', (() => { const t = join(mk, 'v4', `${ID}.pdf`); mkdirSync(join(mk, 'v4')); writeFileSync(t, readFileSync(other)); return sf('--replace', t, '--id', ID); })(), /same bytes as/]];
+  for (const [what, rr, re] of refusals) {
+    if (rr.status === 0 || !re.test(rr.out)) bad.push(`${what}: not refused (exit ${rr.status}): ${tail(rr.out, 2)}`);
+  }
+  if (readFileSync(join(root, 'app', 'songfiles.js'), 'utf8') !== snap || readFileSync(join(root, 'tools', 'checks.mjs'), 'utf8') !== snapC) bad.push('a refusal wrote to the list or the pin');
+  got.push(`${refusals.length} refusals write nothing`);
+  if (bad.length) failed++;
+  console.log(`${bad.length ? '✗' : '✓'} replace (${Math.round((Date.now() - t0) / 1000)} s): ${got.join('; ')}`);
+  for (const b of bad) console.log('    ✗ ' + b);
+}
+console.log(`\nclosed-loop: ${runs - failed} of ${runs} runs pass (${names.length + (RUN_REPLACE ? 1 : 0)} case${names.length + (RUN_REPLACE ? 1 : 0) === 1 ? '' : 's'}); ${Math.round((Date.now() - t00) / 1000)} s; work in ${OUT}`);
 process.exit(failed ? 1 : 0);

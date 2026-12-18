@@ -11,10 +11,11 @@ node tools/song-build.mjs prepare <record.mp3> <chart.pdf|chart.txt|chart image>
      [--lead <part.txt>] [--advanced <part.txt>]
 # the first pass reads REPORT.md and FLAGS.json and writes decisions.json
 node tools/song-build.mjs apply <dir> [--trial] [--dry-run] [--root <site copy>] [--skip-links] [--keep-going]
-# on a fresh checkout of origin/main: the two SONG_FILES entries, the TEACHER_SF_SONGS line, the pin; land it, then:
-node tools/song-build.mjs list <dir> [--root <checkout>]
+     [--replace <id>[,<id>]]
+# ONE landing: apply wrote the card AND both SONG_FILES entries; commit them together with sw.js, push, then:
 node tools/song-build.mjs upload <dir> [--no-wait] [--wait-secs N] [--poll-secs N] [--zip-to <dir>]
-# then apply again on a fresh branch from origin/main (it reuses the listed files) and land the card.
+# (list: only for a song whose card must wait: the two entries alone, ahead of the card, on a fresh checkout of
+#  origin/main: node tools/song-build.mjs list <dir> [--root <checkout>])
 # No command here pushes. Skill build-song has the whole run.
 ```
 
@@ -332,9 +333,31 @@ build met (a trial can meet both the loudness test and "cannot tell").
 
 Apply uploads nothing and pushes nothing.
 
+## One landing, and `--replace`
+
+**One landing a song** (Jonathan, 2026-12-18; it was two: list first, then the card). `apply` on a fresh `origin/main`
+writes the card AND both `SONG_FILES` entries, the `TEACHER_SF_SONGS` line and the pin, then runs the full checks and the
+loop. Commit all of it with `sw.js`, push once, run `upload` right after (it waits for main's list). The entry is on main
+before any upload, as the uploader needs; students may see the card's "not ready" line (`sf.notReady`) for the minutes in
+between. 1ev and the list pins see card and entries in one commit.
+
+**`apply --replace <id>[,<id>]`**: this song's own audio id and sheet id only (both files already listed under the file
+name this build makes; any other id is a refusal). For a rebuild whose song is already on main with OTHER bytes for the
+same id (a new chord sheet, a re-level). `replaceSongFile` in `tools/song-files.mjs` (also
+`node tools/song-files.mjs --replace <file> --id <id>`) swaps that entry's SHA-256, bytes and length in place and puts the
+new file in the private copy; the id and file name stay, `SONG_FILES_PIN` does not move, a dated note on the pin says what
+changed, and it counts that none of the list's entries went and no other moved ("0 dropped, 0 others moved"). It refuses
+an id not on the list, an awaiting-switch entry, a file named for another entry and bytes another entry has. A replaced
+sheet is swapped before the card is written (so `tools/private-sheets.json` reads the new pdf); a replaced audio after the
+level, and it must keep its length (the card's track length comes from the list). `upload` then overwrites the stored
+copy (song-upload.mjs writes whenever the stored head does not match). Without `--replace` a listed id with other bytes is
+a refusal. `apply.json` `"replaced"` lists the swaps. **A replaced sheet with a console edit** (`sheetEdits/{id}`): tell
+Jonathan to press "Use the original pdf" on it. The closed loop's `replace` case runs the swap on a scratch copy of the
+real list.
+
 ## list
 
-`list` lands the list ahead of the card, onto a clean checkout that is exactly `origin/main` (`--root`; it refuses
+**Off the main path** (2026-12-18: one landing a song, below): `list` lands the list ahead of the card, onto a clean checkout that is exactly `origin/main` (`--root`; it refuses
 anything else, a trial, an apply that did not finish, and one whose checks or loop failed). It checks every file
 (present, the bytes apply measured, not listed for other bytes) before it lists the first, so a refusal leaves the
 checkout as it was. It writes only: the two `SONG_FILES` entries (through

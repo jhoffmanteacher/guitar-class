@@ -8,7 +8,7 @@
           --lang en|es [--tab <image>] [--shapes shapes.json] [--out <dir>] [--root <site copy>]
           [--words <whisper words.json>] [--place-by-record] [--layout <import.json>] [--rebuild ca-N] [--meter 3/4|4/4|6/4|6/8 [--felt-bpm N]] [--beat-bpm N]
           [--lead <part.txt>] [--advanced <part.txt>]
-     node tools/song-build.mjs apply <dir> [--trial] [--dry-run] [--root <site copy>] [--skip-links] [--keep-going]
+     node tools/song-build.mjs apply <dir> [--trial] [--dry-run] [--root <site copy>] [--skip-links] [--keep-going] [--replace <id>[,<id>]]
      node tools/song-build.mjs list <dir> [--root <fresh origin/main checkout>]
      node tools/song-build.mjs upload <dir> [--no-wait] [--wait-secs N] [--poll-secs N] [--zip-to <dir>]
 
@@ -63,10 +63,22 @@
             is applied once to the anchor and the clock pin, then it runs once more), the full checks.mjs, and
             playalong-loop.mjs --only <id> --shots <dir>/shots. It writes only the files listed in ALLOWED below and
             uploads nothing.
-   list     LANDS THE LIST AHEAD OF THE CARD: onto a clean checkout at origin/main (--root, default this one) it adds
+            ONE LANDING A SONG (Jonathan, 2026-12-18): apply on a fresh origin/main writes the card AND both SONG_FILES entries
+            (and the TEACHER_SF_SONGS line, the pin): commit them together with sw.js, push once, then `upload` right
+            after (it waits for the list on main). Students may see the card's "not ready" line (sf.notReady) for the few
+            minutes between the push and the upload; the entry is on main before any upload, as the uploader needs.
+            --replace <id>[,<id>] (this song's own audio id and sheet id only; both files already listed): a rebuild whose
+            song is on main with OTHER bytes for the same id (a new sheet, a re-level). song-files.mjs replaceSongFile swaps
+            that entry's sha256, bytes and length (its id and file name stay) IN PLACE (SONG_FILES_PIN does not move; a dated note on it
+            says what changed; it counts "0 of main's entries dropped" and that no other entry moved), prints old -> new,
+            and `upload` overwrites the stored copy. A replaced audio must keep its length (the card's track length comes
+            from the list). Without --replace, a listed id with other bytes stays a refusal. apply.json "replaced" lists
+            the swaps. A replaced SHEET with a console edit (sheetEdits/<id>): tell Jonathan to press "Use the original pdf".
+   list     (a song whose card must WAIT; off the main path) LANDS THE LIST AHEAD OF THE CARD: onto a clean checkout at
+            origin/main (--root, default this one) it adds
             ONLY apply's two SONG_FILES entries (tools/song-files.mjs, which moves SONG_FILES_PIN once per new entry),
             the TEACHER_SF_SONGS line, and a dated note on the pin; every entry already there stays (it counts them).
-            Not tools/private-sheets.json (1ev fails on an entry no card uses: it lands with the card) and not sw.js
+            Not tools/private-sheets.json (1ev fails an entry no card uses: it lands with the card) and not sw.js
             (the full checks.mjs rewrites CACHE_VERSION). After the list lands, apply runs again on a fresh branch from
             origin/main: it finds its two files listed and reuses <dir>/private/'s copies (no new level; their hashes
             must match the list).
@@ -88,7 +100,7 @@ import { createRequire } from 'node:module';
 import { mergeFlags, flagsText, sha256, checkDecisions, changed, same, JONATHAN, FIRST_PASS } from './song-build/flags.mjs';
 import { draftSpec, foldName, levelRule, songsLevelRule, kebab, moveChord, renameChord } from './song-build/draft.mjs';
 import { parseChart, maskChart, maskFlags, validateChart, checkSheet, PICTURE, maybeCuss, foldWord, NC, sheetChart } from './song-chart.mjs';
-import { readSongFiles, addSongFile } from './song-files.mjs';
+import { readSongFiles, addSongFile, replaceSongFile } from './song-files.mjs';
 import { loadList, matchEntry } from './song-upload.mjs';
 import { writeZip } from './song-build/zip.mjs';
 import { placeChords, sungWordsOf } from './song-words.mjs';
@@ -110,7 +122,7 @@ export const ALLOWED = ['app/snippets.js', 'class-activities.js', 'CHANGELOG.md'
 const argv = process.argv.slice(2);
 const cmd = argv[0];
 const opt = (n) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : null; };
-const VALUED = ['--song', '--artist', '--lang', '--tab', '--shapes', '--out', '--root', '--words', '--rebuild', '--meter', '--felt-bpm', '--beat-bpm', '--layout', '--lead', '--advanced', '--emulator', '--project', '--list-file', '--wait-secs', '--poll-secs', '--zip-to'];
+const VALUED = ['--song', '--artist', '--lang', '--tab', '--shapes', '--out', '--root', '--words', '--rebuild', '--meter', '--felt-bpm', '--beat-bpm', '--layout', '--lead', '--advanced', '--emulator', '--project', '--list-file', '--wait-secs', '--poll-secs', '--zip-to', '--replace'];
 const IMAGE = /\.(png|jpe?g|webp|gif|heic|tiff?)$/i;
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 /* THE METER is answered by its NAME, never a bare count (fix round 3, R2-1): the site counts four meters. 4/4, 3/4
@@ -983,23 +995,46 @@ async function apply() {
   if (onList.length === 1) stepFail('the SONG_FILES list', `only "${onList[0]}" of this song's two files is on ${ROOT}'s list: list both (song-build list) or neither`);
   const REUSE = onList.length === 2;
   const privSheet = join(PRIV, `${S.lyricsSheet}.pdf`);
+  /* --replace <id>[,<id>] (2026-12-18): a rebuild whose song is already on main with OTHER bytes for the same id (a new
+     sheet, a re-level). Only this song's two ids, both listed under the file name this build makes; the listed entry is
+     swapped in place by song-files.mjs replaceSongFile (SONG_FILES_PIN does not move) and upload overwrites. */
+  const REPLACE = (opt('--replace') || '').split(',').map(x => x.trim()).filter(Boolean);
+  const mine = [audioId, S.lyricsSheet];
+  for (const id of REPLACE) {
+    if (!mine.includes(id)) stepFail('--replace', `"${id}" is not one of this song's two files (${mine.join(', ')}): --replace swaps this song's own entries only`);
+    if (!listed0[id]) stepFail('--replace', `"${id}" is not on ${ROOT}'s SONG_FILES list: there is nothing to replace (without --replace apply lists it)`);
+  }
+  const replaceAudio = REPLACE.includes(audioId), replaceSheet = REPLACE.includes(S.lyricsSheet);
   if (REUSE) {
     for (const [id, f] of [[audioId, join(PRIV, fileName)], [S.lyricsSheet, privSheet]]) {
-      if (listed0[id].file !== basename(f)) stepFail('the SONG_FILES list', `"${id}" is listed as ${listed0[id].file}, not ${basename(f)}: the answers changed since the list landed (a new tempo, key or Hz)`);
-      if (!existsSync(f) || fileSha(f) !== listed0[id].sha256) stepFail('the SONG_FILES list', `"${id}" is listed, but ${f} is ${existsSync(f) ? 'not the listed bytes' : 'missing'}: the list landed from another build`);
+      if (listed0[id].file !== basename(f)) stepFail('the SONG_FILES list', `"${id}" is listed as ${listed0[id].file}, not ${basename(f)}: the answers changed since the list landed (a new tempo, key or Hz)${REPLACE.includes(id) ? ' (--replace keeps the file name: a new name is another entry)' : ''}`);
+      if (REPLACE.includes(id)) continue;   // swapped below, from this build's own bytes
+      if (!existsSync(f) || fileSha(f) !== listed0[id].sha256) stepFail('the SONG_FILES list', `"${id}" is listed, but ${f} is ${existsSync(f) ? 'not the listed bytes' : 'missing'}: the list landed from another build (new bytes for a listed id need --replace ${id})`);
     }
-    if (fileSha(sheetPdf) !== listed0[S.lyricsSheet].sha256) stepFail('the SONG_FILES list', 'the lyric sheet drawn from these answers is not the listed one: the answers changed since the list landed');
-    say('· both files are already on the SONG_FILES list: the card is built from <dir>/private/\'s listed copies (no new level)');
-  }
+    if (!replaceSheet && fileSha(sheetPdf) !== listed0[S.lyricsSheet].sha256) stepFail('the SONG_FILES list', `the lyric sheet drawn from these answers is not the listed one: the answers changed since the list landed (a new sheet for a listed id needs --replace ${S.lyricsSheet})`);
+    say(`· both files are already on the SONG_FILES list: the card is built from ${[!replaceAudio && "<dir>/private/'s listed audio (no new level)", !replaceSheet && "its listed sheet"].filter(Boolean).join(' and ') || 'this build'}${REPLACE.length ? `; --replace ${REPLACE.join(', ')}: ${REPLACE.length === 1 ? 'that entry is' : 'those entries are'} swapped for this build's bytes` : ''}`);
+  } else if (REPLACE.length) stepFail('--replace', 'a replace needs both of this song\'s files already listed');
+  const replaced = [];
+  /* swap one listed entry for this build's file (the list, the private copy, the pin note); it counts the others */
+  const swap = (id, file) => {
+    let r; try { r = replaceSongFile(ROOT, id, file, { dir: PRIV, date: today() }); } catch (e) { stepFail('the SONG_FILES list (--replace)', e.message); }
+    if (r.same) say(`· --replace "${id}": the list already has these bytes (nothing to swap)`);
+    else say(`· --replace "${id}": ${r.was.sha256.slice(0, 12)}… -> ${r.entry.sha256.slice(0, 12)}… (${r.was.bytes} -> ${r.entry.bytes} bytes); SONG_FILES ${r.total} entries, ${r.dropped} of main's dropped, ${r.moved} others moved; SONG_FILES_PIN unchanged`);
+    if (!replaced.some(x => x.id === id)) replaced.push({ id, file: r.entry.file, from: r.was.sha256, to: r.entry.sha256, same: r.same });
+    return r;
+  };
   /* apply-flags.json: every question for Jonathan this build met, appended (a trial can meet both), one per kind */
   const addApplyFlag = (q) => { const cur = existsSync(W('apply-flags.json')) ? JSON.parse(readFileSync(W('apply-flags.json'), 'utf8')) : []; writeFileSync(W('apply-flags.json'), J([...cur.filter(x => x.kind !== q.kind), q])); };
   let acceptSpread = !!chk.after.spread;
   if (acceptSpread) say('· loudness test: Jonathan said level it anyway (decisions.json "after")');
   const write = (spec, tag) => {
     writeFileSync(W('work', `apply-spec${tag}.json`), J(spec));
-    if (!REUSE) for (const f of [fileName, `${S.lyricsSheet}.pdf`]) rmSync(join(PRIV, f), { force: true });
+    const newAudio = !REUSE || replaceAudio, newSheet = !REUSE || replaceSheet;
+    for (const [f, fresh] of [[fileName, newAudio], [`${S.lyricsSheet}.pdf`, newSheet]]) if (fresh) rmSync(join(PRIV, f), { force: true });
+    /* a replaced sheet is swapped BEFORE the card is written, so the card's private-sheets.json read sees the new listed pdf */
+    if (replaceSheet) swap(S.lyricsSheet, sheetPdf);
     const r = run('card', process.execPath, [join(HERE, 'tools/new-playalong.mjs'), W('work', `apply-spec${tag}.json`), '--root', ROOT,
-      ...(REUSE ? [] : ['--from', recIn]), '--sheet', REUSE ? privSheet : sheetPdf, ...(acceptSpread ? ['--accept-spread'] : [])], { env: ENV, cwd: ROOT });
+      ...(newAudio ? ['--from', recIn] : []), '--sheet', newSheet ? sheetPdf : privSheet, ...(acceptSpread ? ['--accept-spread'] : [])], { env: ENV, cwd: ROOT });
     writeFileSync(W('work', `card${tag}.log`), (r.stdout || '') + (r.stderr || ''));
     if (r.status !== 0) {
       const out = (r.stderr || '') + (r.stdout || '');
@@ -1014,7 +1049,11 @@ async function apply() {
       }
       stepFail('level and write the card (tools/new-playalong.mjs)', out.trim().split('\n').slice(-6).join('\n'));
     }
-    say(`· ${(r.stdout || '').split('\n').find(l => l.includes('the copy:')) || (REUSE ? 'the listed copy' : 'levelled')}`.trim());
+    if (replaceAudio) {
+      const x = swap(audioId, join(PRIV, fileName));
+      if (!x.same && x.entry.durationSec !== x.was.durationSec) stepFail('--replace', `"${audioId}" is ${x.entry.durationSec} s now, ${x.was.durationSec} s on the list: the card's track length was written from the list, so a change of length is not a replace (rebuild it as a new song)`);
+    }
+    say(`· ${(r.stdout || '').split('\n').find(l => l.includes('the copy:')) || (REUSE && !replaceAudio ? 'the listed copy' : 'levelled')}`.trim());
   };
   write(S, '');
   say(`· wrote ${S.id}, track '${S.slug}', the pins${REUSE ? ' (both SONG_FILES entries were already listed)' : ' and both SONG_FILES entries'} (work/card.log)`);
@@ -1081,12 +1120,12 @@ async function apply() {
   const sfRows = (t) => { const i = t.indexOf('const TEACHER_SF_SONGS = {'); return t.slice(i, t.indexOf('\n};', i)).split('\n').filter(l => /^  '/.test(l)); };
   const rowsBefore = new Set(sfRows(String(snap['teacher-songfiles.js'])));
   const teacherSfRows = sfRows(readFileSync(join(ROOT, 'teacher-songfiles.js'), 'utf8')).filter(l => !rowsBefore.has(l));
-  writeFileSync(W('apply.json'), J({ id: S.id, slug: S.slug, song: S.song, trial: TRIAL, root: ROOT, privateDir: PRIV, reusedListed: REUSE, shiftedMs: Math.round(shifted * 1000), files, teacherSfRows, written: now, checksExit: rc.status, loopExit: rl.status, shots, ...(prep.chartAnswers ? { chartAnswers: prep.chartAnswers } : {}) }));
+  writeFileSync(W('apply.json'), J({ id: S.id, slug: S.slug, song: S.song, trial: TRIAL, root: ROOT, privateDir: PRIV, reusedListed: REUSE, replaced, shiftedMs: Math.round(shifted * 1000), files, teacherSfRows, written: now, checksExit: rc.status, loopExit: rl.status, shots, ...(prep.chartAnswers ? { chartAnswers: prep.chartAnswers } : {}) }));
   if (!TRIAL && existsSync(W('TRIAL.json'))) unlinkSync(W('TRIAL.json'));   // only now: a real build finished (R1-6)
   say(`song-build apply: ${S.id} built in ${ROOT} (${now.length} files: ${now.join(', ')}); private files in ${PRIV}; nothing uploaded, nothing pushed; ${Math.round((Date.now() - t0) / 1000)} s.`);
   say(TRIAL ? 'TRIAL: throw these repo changes away; nothing lands or uploads until Jonathan has answered and apply runs again without --trial.'
-    : REUSE ? 'Next: commit the card and land it (the list is already on main).'
-    : 'Next: throw these repo changes away, `node tools/song-build.mjs list ' + DIR + '` on a fresh branch from origin/main, full checks, land it, `node tools/song-build.mjs upload ' + DIR + '`, then apply again on a fresh branch from origin/main and land the card (skill build-song 4a).');
+    : 'Next (one landing, skill build-song 4a): look at the PNGs in shots/, then commit the card, the SONG_FILES entries and sw.js together (the full checks already ran), tell the coordinator, push, `node tools/song-build.mjs upload ' + DIR + '` right after (it waits for the list on main), then `node tools/checks.mjs --live`, `node tools/live-files.mjs` and GitHub\'s Browser tests.'
+      + (replaced.some(r => !r.same) ? ` REPLACED ${replaced.filter(r => !r.same).map(r => `"${r.id}"`).join(', ')}: the upload overwrites the stored copy.${replaced.some(r => r.id === S.lyricsSheet && !r.same) ? ` Tell Jonathan: if the console has an edit on "${S.lyricsSheet}" (Manage → lyric sheet edits), press "Use the original pdf" on that sheet, or the old edit keeps showing over the new pdf.` : ''}` : ''));
   writeFileSync(W('apply.log'), LOG.join('\n') + '\n');
   if (rc.status !== 0 || rl.status !== 0) process.exit(1);
 }
@@ -1200,7 +1239,7 @@ function list() {
   for (const f of A.files) {
     if (!f.id) die('apply.json names no SONG_FILES id: run apply again (this version records them)');
     if (!existsSync(f.path) || fileSha(f.path) !== f.sha256) die(`${f.path} is ${existsSync(f.path) ? 'not the bytes apply measured' : 'missing'}: run apply again`);
-    if (before[f.id] && (before[f.id].sha256 !== f.sha256 || before[f.id].file !== f.file)) die(`"${f.id}" is already on origin/main's list for other bytes (${before[f.id].file}): ask the lead`);
+    if (before[f.id] && (before[f.id].sha256 !== f.sha256 || before[f.id].file !== f.file)) die(`"${f.id}" is already on origin/main's list for other bytes (${before[f.id].file}): that is a replacement, not a new entry: apply --replace ${f.id} (see the header)`);
   }
   let added = 0;
   for (const f of A.files) {
@@ -1234,7 +1273,7 @@ function list() {
   const extra = changedFiles.filter(f => !['app/songfiles.js', 'teacher-songfiles.js', 'tools/checks.mjs'].includes(f));
   if (extra.length) die(`a bug: list wrote ${extra.join(', ')}`);
   say(`song-build list: SONG_FILES ${Object.keys(before).length} -> ${Object.keys(after).length} entries (${added} added, 0 of origin/main's dropped); SONG_FILES_PIN ${pin0} -> ${pin1}; TEACHER_SF_SONGS +${rows}. Files: ${changedFiles.join(', ') || 'none'}.`);
-  say('Next: node tools/checks.mjs (full: it rewrites sw.js\'s CACHE_VERSION), commit "Song files: list <song>\'s one file and lyrics sheet ahead of its card" with sw.js, land it, then upload.');
+  say('Next (a song whose card waits; the main path is one landing, see the header): node tools/checks.mjs (full: it rewrites sw.js\'s CACHE_VERSION), commit "Song files: list <song>\'s one file and lyrics sheet ahead of its card" with sw.js, land it, then upload.');
 }
 
 if (cmd === 'prepare') await prepare();

@@ -1,6 +1,6 @@
 ---
 name: build-song
-description: The whole run for a new Play Along song from Jonathan's two files, the record mp3 and his chart (PDF, photo or text; sometimes a tab picture). Use for "build this song", "play-along from this mp3", "Build the play-along for these two files", a dropped mp3 plus a chart in the project chat. tools/song-build.mjs prepare, the song-first-pass agent, apply, list (land the list from main), upload, apply again and land the card, a short report.
+description: The whole run for a new Play Along song from Jonathan's two files, the record mp3 and his chart (PDF, photo or text; sometimes a tab picture). Use for "build this song", "play-along from this mp3", "Build the play-along for these two files", a dropped mp3 plus a chart in the project chat. tools/song-build.mjs prepare, the song-first-pass agent, apply, one push (card and SONG_FILES entries together), upload right after (it waits for main's list), a short report; apply --replace for a listed file whose bytes change.
 ---
 
 # Build a play-along song from two files
@@ -97,35 +97,37 @@ writing a repo file.
 1. Cloud container as root: Chrome needs `--no-sandbox`. Point `CHROME` at a two-line wrapper of your own
    (`#!/bin/sh` / `exec <chrome> --no-sandbox "$@"`, chmod +x), never a change to a loop.
 2. **Build.** `git fetch && git checkout -B <slug>-build origin/main`, then
-   `node tools/song-build.mjs apply /tmp/song-build/<slug>`. It levels into `<dir>/private/`, writes the card, audits,
-   runs the full checks and `playalong-loop.mjs --shots`; it stops at the first failure and names the step. A
-   `loudness-spread` or `audit-cannot-tell` stop is a question for Jonathan (4b, `"after"`). Look at every PNG in
-   `shots/`. Then throw the build's repo changes away (`git checkout -- . && git clean -fd` on that branch only):
-   the list lands first, from main.
-3. **Land the list first.** `test ! -f /tmp/song-build/<slug>/TRIAL.json` (a trial never lands). `git fetch && git
-   checkout -B <slug>-list origin/main`, then `node tools/song-build.mjs list /tmp/song-build/<slug>`. It refuses a
-   checkout that is not exactly origin/main, a trial, or a build that did not finish; it adds ONLY the two
-   `SONG_FILES` entries (through `tools/song-files.mjs`, which moves `SONG_FILES_PIN` once per entry), the
-   `TEACHER_SF_SONGS` line and a dated pin note, and counts that none of main's entries went. Not
-   `tools/private-sheets.json`: 1ev fails an entry no card uses, so it lands with the card. Full `node
-   tools/checks.mjs` (it rewrites `sw.js`'s `CACHE_VERSION`; commit that `sw.js`), commit `Song files: list <song>'s
-   one file and lyrics sheet ahead of its card` (`Review: Fast`), push to main. **Push rejected** (main moved): never
-   rebase this commit; `git fetch && git checkout -B <slug>-list origin/main`, run `list` again, checks, commit, push.
-4. `node tools/song-build.mjs upload /tmp/song-build/<slug>` (needs `GC_SONG_UPLOADER_TOKEN` and
-   `GC_SONG_UPLOADER_API_KEY`). It uploads from `<dir>/private/` and reads each file back. **No token:** zip
-   `<dir>/private/` (a zip keeps the bytes; `/mnt/project-files/` re-tags a bare mp3 and changes its hash) into
-   `/mnt/project-files/<song>/<slug>-files.zip` and tell Jonathan: unzip it, then Manage → Song files → Upload each
-   file, then Verify. Wait for his "done" before step 5.
-5. **Land the card.** `git fetch && git checkout -B <slug>-card origin/main`, then
-   `node tools/song-build.mjs apply /tmp/song-build/<slug>` again: it finds its two files listed and builds the card
-   from `<dir>/private/`'s listed copies (no new level; it stops if the bytes or the sheet differ from the list),
-   then the full checks (they rewrite `sw.js`) and the loop. Look at the PNGs in `shots/` once more. Read the
-   CHANGELOG draft and put it in the student's words, commit the card with `sw.js` (`Review: Fast`), push to main.
-   Behind main: CLAUDE.md "Start here" step 8 (a `CACHE_VERSION`-only `sw.js` hunk is mechanical; any other conflict
-   → re-run step 5 on a fresh branch instead).
-6. After the push: `node tools/checks.mjs --live`, `node tools/live-files.mjs` (every public file at the pushed commit),
-   and read GitHub's Browser tests (the English smoke and the whole `playalong-loop.mjs`: `class-activities.js`
+   `node tools/song-build.mjs apply /tmp/song-build/<slug>`. It levels into `<dir>/private/`, writes the card AND both
+   `SONG_FILES` entries (with the `TEACHER_SF_SONGS` line and the pin), audits, runs the full checks (they rewrite
+   `sw.js`) and `playalong-loop.mjs --shots`; it stops at the first failure and names the step. A `loudness-spread` or
+   `audit-cannot-tell` stop is a question for Jonathan (4b, `"after"`). Look at every PNG in `shots/`. Read the
+   CHANGELOG draft and put it in the student's words.
+3. **One landing.** `test ! -f /tmp/song-build/<slug>/TRIAL.json` (a trial never lands). Commit the card, the list
+   entries and `sw.js` together (`Review: Fast`; 1ev and the list pins pass because card and entries are one commit).
+   Tell the coordinator (when one is running), then push to main. Behind main: CLAUDE.md "Start here" step 8 (a
+   `CACHE_VERSION`-only `sw.js` hunk is mechanical; any other conflict → run step 2 again on a fresh branch from
+   origin/main). For a few minutes between the push and the upload the card shows its "not ready" line
+   (`sf.notReady`): the entry is on main before any upload, which is what the uploader needs. (`node tools/song-build.mjs
+   list <dir>` still lists the two files alone, ahead of a card that must wait; it is off the main path.)
+4. **Upload right after the push:** `node tools/song-build.mjs upload /tmp/song-build/<slug>`. It checks origin/main
+   lists both hashes, then WAITS (up to 10 minutes, a line a minute) until main's list on raw.githubusercontent.com has
+   them, then dry-runs, uploads from `<dir>/private/`, reads each file back and writes `<dir>/upload.json`. A part-way
+   failure: run it again, it finishes. Needs `GC_SONG_UPLOADER_TOKEN` and `GC_SONG_UPLOADER_API_KEY`. **Standing OK
+   (Jonathan, 2026-12-18): upload any listed file, new or replacing, without asking; tell him after.** **No token:** it
+   writes the zip itself (`/mnt/project-files/<slug>/<slug>-files.zip`, bytes unchanged: a bare mp3 there is re-tagged
+   and its hash changes), prints the two-line ask and exits 3: give Jonathan that ask (unzip; Manage → Song files →
+   Upload each file, then Verify) and wait for his "done".
+5. After the upload: `node tools/checks.mjs --live`, `node tools/live-files.mjs` (every public file at the pushed
+   commit), and read GitHub's Browser tests (the English smoke and the whole `playalong-loop.mjs`: `class-activities.js`
    changed): report the result; a failure is fixed in the next push, same session.
+6. **A listed file whose bytes change** (a new chord sheet, a re-level; the song is on main with other bytes for the same
+   id): on a fresh branch from origin/main (card out for a rebuild, as the README's `--rebuild` says), `apply <dir>
+   --replace <id>[,<id>]` with this song's own ids only. It swaps that entry's sha256, bytes and length in place
+   (`SONG_FILES_PIN` does not move; the pin note says what changed; it prints old → new and "0 of main's entries
+   dropped"), then one landing as above; `upload` overwrites the stored copy. A replaced audio must keep its length.
+   Without `--replace`, apply refuses a listed id with other bytes. **A replaced SHEET that has a console edit** (Manage →
+   lyric sheet edits, memory `lyric-sheet-edits.md`): tell Jonathan to press "Use the original pdf" on it, or his old
+   edit keeps showing over the new pdf.
 
 **Landing on the website.** Full checks pass → fast-forward `main` (push, or a PR merged without asking). Never
 force-push.

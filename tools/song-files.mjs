@@ -12,6 +12,14 @@
                                                         put a file the site still plays from audio/ on the list as
                                                         AWAITING SWITCH (below): measured where it is, nothing
                                                         copied, moved or deleted
+     node tools/song-files.mjs --replace <file> --id <id>
+                                                        swap the bytes of an entry ALREADY on the list, in place
+                                                        (a new chord sheet, a re-level): the new file/sha256/bytes/
+                                                        length under the SAME file name, the private copy replaced,
+                                                        SONG_FILES_PIN unchanged and a dated note on it. Refuses an id
+                                                        not on the list and a file named for another entry; no other
+                                                        entry may move. The upload then overwrites (song-upload.mjs
+                                                        uploads whenever the stored head does not match)
      node tools/song-files.mjs --switch <id>            step 3 only (docs/private-audio-step2.md): copy audio/<f>
                                                         into the private folder (it must match the entry) and drop
                                                         the entry's awaitingSwitch; audio/ is not touched (the
@@ -263,6 +271,53 @@ export function addSongFile(root, mp3, opts = {}) {
   if (!was) bumpPin(root);
   return { id, entry: list[id], was, copied, dest, ffprobeSec: m.ffprobeSec };
 }
+/* REPLACE one entry's bytes in place (2026-12-18, `song-build.mjs apply --replace`): the entry for `id` keeps its id and
+   its file NAME and takes the new file's bytes, SHA-256 and length; the private copy is replaced by the new file (the
+   list is what the site checks every download against, so a stale copy would be an error everywhere). The pin that
+   counts the list does not move (no entry is added or dropped); a dated note on it says what changed. Refuses: an id
+   not on the list, an awaiting-switch entry, a file whose name is not the entry's (that file belongs to another song:
+   a different name is a different entry, added with --add), bytes another entry already has. Every other entry must be
+   exactly as it was (it counts them and throws, writing nothing more, if one moved or went).
+   opts: { dir (the private folder), date (YYYY-MM-DD, for the pin note) }. Returns { id, entry, was, same, dest, copied,
+   total, dropped, moved }; `same` true = the list already has these bytes (nothing written). */
+export function replaceSongFile(root, id, file, opts = {}) {
+  const src = resolve(file);
+  if (!existsSync(src)) throw new Error(`${file} does not exist`);
+  const name = basename(src);
+  if (!SONG_FILE_NAME_RE.test(name)) throw new Error(`"${name}" is not a plain *.mp3 or *.pdf name (${SONG_FILE_NAME_RE})`);
+  const list = readSongFiles(root);
+  const was = Object.prototype.hasOwnProperty.call(list, id) ? list[id] : null;
+  if (!was) throw new Error(`"${id}" is not on the SONG_FILES list: there is nothing to replace (a new file is added with --add)`);
+  if (isAwaiting(was)) throw new Error(`"${id}" is awaiting a switch (the site still plays audio/${was.file}): replace it after the switch`);
+  if (was.file !== name) throw new Error(`"${id}" is listed as ${was.file}, but ${name} is the file of another entry: --replace swaps the bytes of one file under its own name`);
+  const m = measureSongFile(src);
+  const total = Object.keys(list).length;
+  const dir = opts.dir || songFilesDir(), dest = join(dir, name);
+  if (was.sha256 === m.sha256 && was.bytes === m.bytes) return { id, entry: was, was, same: true, dest, copied: false, total, dropped: 0, moved: 0 };
+  const twin = Object.keys(list).find(k => k !== id && list[k].sha256 === m.sha256 && list[k].bytes === m.bytes);
+  if (twin) throw new Error(`${name} has the same bytes as "${twin}" (${list[twin].file}): the console matches an upload by its bytes, so two entries cannot share them`);
+  const before = JSON.parse(JSON.stringify(list));
+  list[id] = { file: name, bytes: m.bytes, sha256: m.sha256, durationSec: m.durationSec };
+  const after = writeSongFiles(root, list);
+  const dropped = Object.keys(before).filter(k => !after[k]).length;
+  const moved = Object.keys(before).filter(k => k !== id && after[k] && JSON.stringify(after[k]) !== JSON.stringify(before[k])).length;
+  if (dropped || moved || Object.keys(after).length !== total) throw new Error(`a bug: ${dropped} entr${dropped === 1 ? 'y' : 'ies'} of the list went and ${moved} other${moved === 1 ? '' : 's'} moved (the list had ${total}, has ${Object.keys(after).length})`);
+  let copied = false;
+  if (resolve(dest) !== src) {
+    mkdirSync(dir, { recursive: true });
+    copyFileSync(src, dest + '.song-files-part');
+    renameSync(dest + '.song-files-part', dest);
+    copied = true;
+  }
+  const cf = join(root, 'tools', 'checks.mjs');
+  if (existsSync(cf)) {
+    const t = readFileSync(cf, 'utf8'), d = opts.date || new Date().toISOString().slice(0, 10);
+    const n = t.replace(/const SONG_FILES_PIN = (\d+);   \/\/ /, (x, k) => `${x}${k} unchanged (${d}): replaced "${id}" ${was.sha256.slice(0, 12)}… -> ${m.sha256.slice(0, 12)}… (${was.bytes} -> ${m.bytes} bytes; node tools/song-files.mjs --replace); `);
+    if (n === t) throw new Error('tools/checks.mjs has no "const SONG_FILES_PIN = N;   // " line to put the dated note on');
+    writeFileSync(cf, n);
+  }
+  return { id, entry: after[id], was, same: false, dest, copied, total, dropped, moved };
+}
 /* ONE pin counts the list (checks.mjs 1dz, SONG_FILES_PIN; review B3): a NEW entry moves it here, so every way a
    song joins the list (this CLI, new-playalong --private, loudness.py's rewrite of an existing entry, which does
    not move it) keeps the checks green without a hand edit. */
@@ -346,6 +401,15 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       console.log(`song-files: ${r.was ? 'updated' : 'added'} "${r.id}" in ${SONG_FILES_SRC}: ${e.file}, ${e.bytes} bytes, sha256 ${e.sha256.slice(0, 12)}…, ${e.durationSec} s by its frames${r.ffprobeSec !== null ? ` (ffprobe ${r.ffprobeSec.toFixed(3)} s)` : ''}`);
       if (r.was && (r.was.bytes !== e.bytes || r.was.sha256 !== e.sha256)) console.log(`  was ${r.was.bytes} bytes, sha256 ${r.was.sha256.slice(0, 12)}…: the console's copy must be uploaded again (Manage → Song files)`);
       console.log(r.copied ? `  copied into the private folder: ${r.dest}` : `  the private folder already has it: ${r.dest}`);
+      process.exit(0);
+    }
+    if (args.includes('--replace')) {
+      const f = opt('--replace'), id = opt('--id');
+      if (!f || f.startsWith('--') || !id) die('usage: node tools/song-files.mjs --replace <file> --id <id> [--root <dir>]');
+      const r = replaceSongFile(root, id, f);
+      if (r.same) { console.log(`song-files: "${r.id}" already has these bytes (${r.entry.sha256.slice(0, 12)}…); nothing changed`); process.exit(0); }
+      console.log(`song-files: replaced "${r.id}" (${r.entry.file}): sha256 ${r.was.sha256.slice(0, 12)}… -> ${r.entry.sha256.slice(0, 12)}…, ${r.was.bytes} -> ${r.entry.bytes} bytes; ${r.total} entries, 0 dropped, 0 others moved; SONG_FILES_PIN unchanged`);
+      console.log(`  ${r.copied ? 'copied over' : 'already in'} the private folder: ${r.dest}. Upload it again (song-build upload, or Manage → Song files) so the site has the new bytes.`);
       process.exit(0);
     }
     if (args.includes('--switch')) {
