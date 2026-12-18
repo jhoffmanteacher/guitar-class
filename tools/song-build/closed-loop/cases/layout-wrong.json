@@ -1,0 +1,80 @@
+{
+ "bpm": 96,
+ "bpb": 4,
+ "countIn": 0,
+ "sections": [
+  {
+   "name": "Verse 1",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E",
+    "Am",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Verse 2",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E",
+    "Am",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Chorus 2",
+   "bars": [
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Outro",
+   "bars": [
+    "Am",
+    "Am"
+   ]
+  }
+ ],
+ "expect": {
+  "note": "steady 4/4 on the chords-only merged chart: the control for the wrong tab"
+ },
+ "layout": {
+  "tabChart": true,
+  "lengthen": {
+   "Chorus": 4
+  },
+  "expect": {
+   "layoutDisagrees": 1,
+   "sameAsPlain": true,
+   "note": "a WRONG tab (its Chorus 4 bars too long) on a correct chart: the record's measurement kept, the same result as without it, one layout-disagrees flag"
+  }
+ }
+}

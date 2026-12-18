@@ -42,8 +42,9 @@ hand; never copy its lyrics. Working folder: `/tmp/chart-import/<slug>/` (the to
    Merge names the tab again from its capture (kept in `ss/import.json`) with the chart's chords only, whether or not
    step 5 had `--vocab`.
 7. **Build:** `node tools/song-build.mjs prepare <record.mp3> /tmp/chart-import/<slug>/merged/chart.txt --song "<title>"
-   --artist "<artist>" --lang en|es --out /tmp/song-build/<slug>` (or `ug/chart.txt` when there is no Songsterr tab).
-   Tempo and meter in `import.json` are hints: never pass them to prepare; the record decides.
+   --artist "<artist>" --lang en|es --out /tmp/song-build/<slug> --layout /tmp/chart-import/<slug>/merged/import.json`
+   (the tab's bar counts as a prior: "Into the builder" below; or `ug/chart.txt` with no `--layout` when there is no
+   Songsterr tab). Tempo and meter in `import.json` are hints: never pass them to prepare; the record decides.
 
 Every `chart.txt` passes `node tools/song-chart.mjs validate` (the tool runs it). Each folder also has `IMPORT.md` (one
 short report) and `import.json` (facts: score, capo, layout). Title and artist: the chart's `# "<song>" - <artist>`.
@@ -103,14 +104,20 @@ made-up pages and fetch answers; a planted `ZZLYRICZZ` must reach no piece; a th
 anticipation, two guitars); `ss-harbor-v1` keeps the old capture format readable. Break-it: make the extractor's bass
 take its lowest note instead of the downbeat note and 7 lantern checks go red.
 
-## Next (out of scope: it edits the builder)
+## Into the builder
 
-Give `merged/import.json`'s `layout` to prepare as a starting layout, which would end most `chart-lacks-bars` rounds:
-- `tools/song-build.mjs` prepare: a `--layout <import.json>` option passed through to the analyze call
-  (`run('analyze', PY, [... 'tools/song-analyze.py' ...])`) and recorded in `prep.json`.
-- `tools/song-analyze.py` main(): read the layout, map each chart chord group to its bar span, and set the
-  `mins` it passes to `viterbi()` (now `mins = [min_beats(g) for g in groups]`) from those bar counts (a little under,
-  for a pickup), and an `entry` cost for a group that starts far from its layout bar; the layout's part starts also
-  answer the `chart-lacks-bars` test before it is raised.
-- Proof: a `tools/song-build/closed-loop/cases/` case like `intro-missing.json` whose chart lacks a part, run with a
-  layout that has it: section starts within a bar and no `chart-lacks-bars` question; every other case unchanged.
+The merged chart and its bar counts go to prepare together (2026-12-18):
+
+```
+node tools/song-build.mjs prepare <record.mp3> <merged>/chart.txt --song "<title>" --artist "<artist>" --lang en|es \
+     --out /tmp/song-build/<slug> --layout <merged>/import.json
+```
+
+song-analyze.py reads `layout` as a PRIOR on how long each chart chord lasts (tools/song-build/README.md, prepare step
+5): the record still decides, and a part it measures more than 2 bars off the tab keeps its measurement with one
+`layout-disagrees` flag. The chart's sections and the layout's parts must match one to one by order and name, so give
+both files of ONE merge run: merge writes every tab part as a chart section, a part the Ultimate Guitar chart lacks
+included (Island in the Sun's `Fade Out`, bars 91-94, is `@Fade Out` in the merged chart.txt and is placed like any
+part). A layout part with no chart section (a hand-edited chart, or the Ultimate Guitar chart.txt given with the merged
+import.json) is refused, never guessed. The tab's tempo and meter stay hints: never `--meter`; a tab meter other than
+the one the record counts drops the prior with a `layout-disagrees` flag.

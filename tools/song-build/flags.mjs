@@ -26,6 +26,7 @@ export const FIRST_PASS = new Set([
   'songs-level', 'tuning-shift', 'chord-count', 'chord-times-order', 'chart-picture',
   'chord-vs-bass',       // proposes; Jonathan if it cannot settle it
   'chart-tab-disagree',  // proposes; Jonathan if it cannot settle it
+  'layout-disagrees',    // --layout: the record measures a part off the web tab's bars (song-analyze.py keeps the measurement)
 ]);
 /* The owner the code gives a flag. A kind in neither table (a later part's: the solos work will add its own) keeps
    the owner its maker gave it, so a new kind passes through without a change here. */

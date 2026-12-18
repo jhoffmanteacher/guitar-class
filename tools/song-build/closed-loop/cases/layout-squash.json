@@ -1,0 +1,88 @@
+{
+ "bpm": 96,
+ "bpb": 4,
+ "countIn": 0,
+ "sections": [
+  {
+   "name": "Intro",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E:2 Am:2",
+    "Am:2 G:2",
+    "F",
+    "E",
+    "E",
+    "Am",
+    "G",
+    "F",
+    "E:2 Am:2",
+    "Am:2 G:2",
+    "F",
+    "E",
+    "E"
+   ],
+   "sung": false
+  },
+  {
+   "name": "Verse 1",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E",
+    "Am",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "G",
+    "Am",
+    "F",
+    "E",
+    "E",
+    "E",
+    "E"
+   ]
+  },
+  {
+   "name": "Verse 2",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E:2 Am:2",
+    "Am:2 G:2",
+    "F",
+    "E",
+    "E"
+   ]
+  },
+  {
+   "name": "Outro",
+   "bars": [
+    "Am",
+    "Am"
+   ]
+  }
+ ],
+ "expect": {
+  "chordsOffAtLeast": 1,
+  "note": "an 8-bar pattern whose Am rings from beat 3 across a 4-bar line, so the merged chart writes Am again at the line start: read as a chord held two whole bars (at least 7 beats), the search squashes the pattern around it (Frances Limon and Intro (Junior H), 2026-12-17): chords off the beat; and the Chorus holds its last E four bars where the other E's between F and Am take a bar at the median: a chart-lacks-bars question on a complete chart",
+  "jonathan": [
+   "chart-lacks-bars"
+  ]
+ },
+ "layout": {
+  "tabChart": true,
+  "expect": {
+   "note": "the same chart with its import.json: the tab's lengths, every chord on its beat, and the held E is the tab's (no question)"
+  }
+ }
+}

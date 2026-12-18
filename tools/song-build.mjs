@@ -6,7 +6,7 @@
 
      node tools/song-build.mjs prepare <record.mp3> <chart.pdf|chart.txt> --song "<title>" --artist "<artist>"
           --lang en|es [--tab <image>] [--shapes shapes.json] [--out <dir>] [--root <site copy>]
-          [--words <whisper words.json>] [--place-by-record] [--rebuild ca-N] [--meter 3/4|4/4|6/4|6/8 [--felt-bpm N]] [--beat-bpm N]
+          [--words <whisper words.json>] [--place-by-record] [--layout <import.json>] [--rebuild ca-N] [--meter 3/4|4/4|6/4|6/8 [--felt-bpm N]] [--beat-bpm N]
      node tools/song-build.mjs apply <dir> [--trial] [--dry-run] [--root <site copy>] [--skip-links] [--keep-going]
      node tools/song-build.mjs list <dir> [--root <fresh origin/main checkout>]
      node tools/song-build.mjs upload <dir>
@@ -36,6 +36,11 @@
             whose repeated sections share their words and the sung-line match lands a chorus on the wrong repeat
             (Island in the Sun and Everlong, 2026-12-17: every section after the first repeat a part late). The words
             still put each chord over its word and still raise their flags. prep.json keeps "placeByRecord": true.
+            --layout <import.json>: chart-import's import.json (the merged one, with the merged chart.txt of the same
+            run): the web tab's parts and bar counts, copied to in/layout.json (its sha256 in prep.json "layout"; apply
+            refuses it changed) and given to song-analyze.py as a PRIOR on how long each chart chord lasts. The record
+            still decides: where it disagrees, song-analyze.py keeps its own measurement there and raises one
+            "layout-disagrees" flag (first pass). The tab's tempo and meter are never passed on.
             --words seeds the Whisper cache from an earlier run (song-check.py's shape). --rebuild ca-N rebuilds a
             SHIPPED card (proofs, the Part 6 run): its id, track key and place on the site (library, alsoOnSongs,
             forUnit) are read from this checkout; the music still comes from the record and the chart.
@@ -92,7 +97,7 @@ export const ALLOWED = ['app/snippets.js', 'class-activities.js', 'CHANGELOG.md'
 const argv = process.argv.slice(2);
 const cmd = argv[0];
 const opt = (n) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : null; };
-const VALUED = ['--song', '--artist', '--lang', '--tab', '--shapes', '--out', '--root', '--words', '--rebuild', '--meter', '--felt-bpm', '--beat-bpm'];
+const VALUED = ['--song', '--artist', '--lang', '--tab', '--shapes', '--out', '--root', '--words', '--rebuild', '--meter', '--felt-bpm', '--beat-bpm', '--layout'];
 const IMAGE = /\.(png|jpe?g|webp|gif|heic|tiff?)$/i;
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 /* THE METER is answered by its NAME, never a bare count (fix round 3, R2-1): the site counts four meters. 4/4, 3/4
@@ -485,7 +490,7 @@ export function addChartLine(text, ci, section, line) {
 async function prepare() {
   const [rec, chart] = pos;
   const song = opt('--song'), artist = opt('--artist'), lang = opt('--lang');
-  if (!rec || !chart || !song || !artist || !lang) die('usage: node tools/song-build.mjs prepare <record.mp3> <chart.pdf|chart.txt> --song "<title>" --artist "<artist>" --lang en|es [--tab <image>] [--shapes shapes.json] [--out <dir>] [--root <dir>] [--words <words.json>] [--rebuild ca-N]');
+  if (!rec || !chart || !song || !artist || !lang) die('usage: node tools/song-build.mjs prepare <record.mp3> <chart.pdf|chart.txt> --song "<title>" --artist "<artist>" --lang en|es [--tab <image>] [--shapes shapes.json] [--out <dir>] [--root <dir>] [--words <words.json>] [--layout <import.json>] [--rebuild ca-N]');
   if (!['en', 'es'].includes(lang)) die('--lang is en or es');
   const METER = opt('--meter') == null ? null : meterName(opt('--meter'));
   if (opt('--meter') != null && !METER) die(`--meter is a meter by its name, ${METER_WORDS}: Jonathan's answer to a meter flag, carried by the thread`);
@@ -498,7 +503,7 @@ async function prepare() {
   const ROOT = resolve(opt('--root') || HERE);
   const DIR = resolve(opt('--out') || join('/tmp/song-build', kebab(song)));
   for (const r of [HERE, ROOT]) if (inside(DIR, r)) die(`the working folder ${DIR} is inside the checkout ${r}: working files never go in the repo`);
-  for (const p of [rec, chart, opt('--tab'), opt('--shapes'), opt('--words')].filter(Boolean)) if (!existsSync(p)) die(`no file at ${p}`);
+  for (const p of [rec, chart, opt('--tab'), opt('--shapes'), opt('--words'), opt('--layout')].filter(Boolean)) if (!existsSync(p)) die(`no file at ${p}`);
   if (opt('--rebuild') && loadCards(ROOT).some(x => x.id === opt('--rebuild'))) die(`--rebuild ${opt('--rebuild')}: ${ROOT} still has that card: rebuild into a copy with the card and its track taken out`);
   const before = [gitStatus(HERE), gitStatus(ROOT)];
   LOG = [];
@@ -517,6 +522,17 @@ async function prepare() {
   if (tabIn && resolve(opt('--tab')) !== tabIn) copyFileSync(opt('--tab'), tabIn);
   const shapesIn = opt('--shapes') ? W('in', 'shapes.json') : null;
   if (shapesIn && resolve(opt('--shapes')) !== shapesIn) copyFileSync(opt('--shapes'), shapesIn);
+  /* --layout (2026-12-18): chart-import's import.json, a prior for song-analyze.py (never an order) */
+  const layoutIn = opt('--layout') ? W('in', 'layout.json') : null;
+  if (layoutIn && resolve(opt('--layout')) !== layoutIn) copyFileSync(opt('--layout'), layoutIn);
+  let layoutFrom = null;
+  if (layoutIn) {
+    let L = null;
+    try { L = JSON.parse(readFileSync(layoutIn, 'utf8')); } catch { /* refused below */ }
+    if (!L || !Array.isArray(L.layout) || !L.layout.length) die(`--layout ${opt('--layout')} is not a chart-import import.json (no "layout" list of parts)`);
+    layoutFrom = L.source === 'merge' ? `merged (Songsterr's parts and bars, Ultimate Guitar's chord names; chart-import ${L.date || '?'})`
+      : L.source === 'songsterr' ? `Songsterr song ${L.songId} revision ${L.revisionId} (chart-import ${L.date || '?'})` : `${L.source || 'an unnamed source'}`;
+  }
   step(`inputs copied to ${W('in')}`);
 
   /* 2. the chart as text (a picture stops here: the first pass reads it; PICTURE.json remembers it for the next run) */
@@ -578,7 +594,7 @@ async function prepare() {
   step(`words: ${wordsFrom}`);
 
   /* 5. analyze (song-analyze.py) */
-  const r5 = run('analyze', PY, ['-I', join(HERE, 'tools/song-analyze.py'), recIn, '--chart', chartTxt, ...(argv.includes('--place-by-record') ? ['--no-whisper'] : ['--words', W('words.json')]), '--out', W('work', 'analysis'), '--lang', lang, '--slug', kebab(song), ...(METER ? ['--meter', String(METERS[METER])] : []), ...(METER === '6/8' ? ['--six-eight'] : []), ...(FELT ? ['--beat-bpm', String(r1(3 * FELT))] : BEATBPM ? ['--beat-bpm', String(BEATBPM)] : [])]);
+  const r5 = run('analyze', PY, ['-I', join(HERE, 'tools/song-analyze.py'), recIn, '--chart', chartTxt, ...(argv.includes('--place-by-record') ? ['--no-whisper'] : ['--words', W('words.json')]), '--out', W('work', 'analysis'), '--lang', lang, '--slug', kebab(song), ...(METER ? ['--meter', String(METERS[METER])] : []), ...(METER === '6/8' ? ['--six-eight'] : []), ...(FELT ? ['--beat-bpm', String(r1(3 * FELT))] : BEATBPM ? ['--beat-bpm', String(BEATBPM)] : []), ...(layoutIn ? ['--layout', layoutIn] : [])]);
   /* review m7: two analyzer runs at once in one container corrupted librosa's numba cache, and every later run died
      with a segfault (exit 139) and no message */
   const segv = r5.status === 139 || r5.signal === 'SIGSEGV' ? '\nA crash (segfault): two song-analyze.py runs at once can corrupt librosa\'s numba cache. Delete the *.nbi and *.nbc files under ~/.cache/gc-song-check/venv and run again, one analyzer at a time.' : '';
@@ -747,7 +763,8 @@ async function prepare() {
   const key = (() => { const t = {}; an.bars.forEach(b => b.chords.forEach(([n, x]) => { if (n && n !== NC) { const m = folded[n] || foldName(n).name; t[m] = (t[m] || 0) + x; } })); return Object.entries(t).sort((a, b) => b[1] - a[1])[0][0]; })();
   const prep = { status: 'prepared', tool: 'song-build', version: 1, song, artist, lang, id, slug, placement, key, meter: METER, ...(sixEight ? { sixEight } : {}),
     customShapes: Object.keys(custom).length ? Object.fromEntries(Object.entries(custom).map(([n, d]) => [folded[n] || n, d])) : null,
-    record: basename(recIn), recordSha256: recSha, chart: 'work/chart.txt', tab: tabIn ? basename(tabIn) : null, wordsFrom, flagsSha256: fSha, analysisSha256: analysisSha, root: ROOT, ...(chartAnswers ? { chartAnswers } : {}) };
+    record: basename(recIn), recordSha256: recSha, chart: 'work/chart.txt', tab: tabIn ? basename(tabIn) : null, wordsFrom, flagsSha256: fSha, analysisSha256: analysisSha, root: ROOT, ...(chartAnswers ? { chartAnswers } : {}),
+    ...(layoutIn ? { layout: { file: relative(DIR, layoutIn), sha256: fileSha(layoutIn), from: layoutFrom } } : {}) };
   const ans0 = Object.fromEntries(flags.map(f => [f.id, f.proposed]));
   const res = resolveAnswers({ analysis: an, customShapes: prep.customShapes, fb: site.fb, meter: METER, sixEight }, flags, ans0, pl.text, [], true);
   if (res.refusals.length) die(`the proposals do not make a spec (a bug in song-build):\n  ${res.refusals.join('\n  ')}`, 1);
@@ -804,6 +821,7 @@ async function prepare() {
     `- Tempo ${METER === '6/8' ? `${S.bpm} eighths a minute, big beats ${r1(S.bpm / 3)} (feltBpm "${S.feltBpm}")` : `${S.bpm} a minute`} (the beat map's average; measured ${an.tempo.bpm}, ${an.tempo.steady ? 'steady' : 'not steady'}), meter ${METER || `${an.meter.beatsPerBar}/4`}${METER ? ` (forced by --meter${FELT ? ` --felt-bpm ${FELT}` : ''}: the meter flag asks Jonathan to confirm it${METER === '6/8' ? ', and the beat level' : ''})` : ` (${an.meter.how})`}${sixCount ? `; the meter flag asks Jonathan ${an.meter.beatsPerBar}/4 or 6/8, so this tempo counts the tracked beat, ${an.meter.beatsPerBar} a bar` : ''}.`,
     ...(pictureLine ? [`- ${pictureLine} No question: it goes live (Jonathan, 2026-12-17: "No, just go"); this line goes in the report to him.`] : []),
     ...(chartAnswers ? chartAnswers.map(a => `- Added to the chart on Jonathan's answer to ${a.flag} (asked ${a.askedOn}): ${a.section ? `"@${a.section}" and ` : ''}"${a.line}" ${a.where}.`) : []),
+    ...(layoutIn ? [`- Web layout used as a prior: ${layoutFrom}, ${an.layout ? `${an.layout.groupsWithPrior} of ${an.layout.groups} chord groups placed by it${an.layout.offsetBars ? `, the first part ${an.layout.offsetBars} bar${an.layout.offsetBars === 1 ? '' : 's'} longer (a count-in the tab lacks)` : ''}${an.layout.disagrees && an.layout.disagrees.length ? `; the record disagrees (${typeof an.layout.disagrees === 'string' ? an.layout.disagrees : an.layout.disagrees.map(x => '@' + x).join(', ')}): measured kept, see layout-disagrees` : ''}` : 'not read'}.`] : []),
     `- Beat map: ${bm.chosen === 'map' ? `${T.length} bar lines` : 'a steady grid'}, anchor ${bm.anchor} s${bm.pickupBeats ? `, a ${bm.pickupBeats}-beat sung pickup from ${bm.pickupAt} s` : ''}; the largest gap from a steady grid ${bm.maxGapMs} ms.`,
     `- Key ${key}. Tuning ${an.tuning.cents >= 0 ? '+' : ''}${an.tuning.cents} cents (${an.distortion.distorted ? 'heavily distorted' : 'not distorted'}, crest ${an.distortion.value}).`,
     `- Chords on the card: ${cardNames.join(', ')}. Level: ${S.versions}${S.versions === 'both' ? `, opens on ${S.chordStart}` : ''}.`,
@@ -849,6 +867,7 @@ async function apply() {
   /* R3-7 (fix round 4): apply builds from the analysis prepare made, byte for byte (song-analyze.py run again into the
      folder, with --meter or not, would change the count with no flag) */
   if (!prep.analysisSha256 || !existsSync(W(prep.analysis)) || fileSha(W(prep.analysis)) !== prep.analysisSha256) die(`${prep.analysis} is not the analysis prepare made (sha256 ${prep.analysisSha256 ? 'changed' : 'not recorded: a folder from before fix round 4'}): run prepare again into this folder; never run song-analyze.py with --out inside it.`);
+  if (prep.layout && (!existsSync(W(prep.layout.file)) || fileSha(W(prep.layout.file)) !== prep.layout.sha256)) die(`${prep.layout.file} is not the layout prepare read (sha256 changed): run prepare again into this folder with the --layout it needs.`);
   const an = JSON.parse(readFileSync(W(prep.analysis), 'utf8'));
   const DRY = argv.includes('--dry-run');
   const fb = fretboard(readFileSync(join(ROOT, 'guitar-diagrams.js'), 'utf8'), (m) => die(m, 1));

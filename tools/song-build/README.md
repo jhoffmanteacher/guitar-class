@@ -7,7 +7,7 @@ call: every call is a flag, which the Opus first pass answers (Part 5) or passes
 ```
 node tools/song-build.mjs prepare <record.mp3> <chart.pdf|chart.txt|chart image> --song "<title>" --artist "<artist>"
      --lang en|es [--tab <image>] [--shapes shapes.json] [--out <dir>] [--root <site copy>] [--words <words.json>]
-     [--rebuild ca-N] [--meter 3/4|4/4|6/4]
+     [--rebuild ca-N] [--meter 3/4|4/4|6/4] [--layout <merged>/import.json]
 # the first pass reads REPORT.md and FLAGS.json and writes decisions.json
 node tools/song-build.mjs apply <dir> [--trial] [--dry-run] [--root <site copy>] [--skip-links] [--keep-going]
 # on a fresh checkout of origin/main: the two SONG_FILES entries, the TEACHER_SF_SONGS line, the pin; land it, then:
@@ -39,7 +39,24 @@ Changes no repo file. It compares `git status` before and after, in this checkou
    a later run reuses them, so the same inputs give the same bytes. `--words` seeds the cache from an earlier run.
 5. Analyzes the record (`song-analyze.py`) into `work/analysis/`; `prep.json` records `analysis.json`'s sha256 and
    apply refuses a folder whose analysis changed since (run prepare again; never `song-analyze.py --out` inside the
-   folder). `--meter 3/4|4/4|6/4|6/8` (the meter by its name; a bare count is refused) carries Jonathan's answer to a
+   folder). **`--layout <import.json>`** (2026-12-18): chart-import's merged `import.json`, given with the merged
+   `chart.txt` of the same run (tools/chart-import/README.md "Into the builder"). prepare copies it to
+   `in/layout.json`, records its sha256 in `prep.json` `"layout"` (apply refuses a folder whose layout changed, as for
+   the analysis), passes it to `song-analyze.py --layout`, and REPORT.md says in one line that a web layout was used,
+   from where (merged, or a Songsterr revision) and how much of it held. It is a PRIOR, never an order: the chart's
+   sections must be the layout's parts one to one by order and name (else the analyzer refuses, naming both lists; a
+   layout part with no chart section is never guessed). Each chart chord group the tab places (the part's changes, the
+   chord in force at a 4-bar line start included, as the merged chart writes it) gets the tab's length less half a
+   bar as its fewest beats, in place of the written-twice rule below, so a chord written again at a line start is not
+   read as two whole bars and a repeated part lands on its own bars; a chord written again is timed at its tab place.
+   The record measures first with the looser of the two minimums; a part it measures more than 2 bars from the tab's
+   length (the first part may run up to 4 bars longer: a count-in or vamp the tab lacks, the one constant offset), a
+   tab meter other than the one counted, the whole song more than 4 bars or 10% off once those parts are counted, or
+   more than half the parts off, keeps the search without the layout there (the whole song, for the last three) and
+   raises ONE `layout-disagrees` flag. A chord group whose measured length is within a bar of the tab's is not asked
+   about by the stretch test of `chart-lacks-bars` (the tab accounts for its bars). The tab's tempo and meter are
+   never passed as `--meter` and never move the beat tracker. Without `--layout` every file is what it was, byte for
+   byte (closed loop). `--meter 3/4|4/4|6/4|6/8` (the meter by its name; a bare count is refused) carries Jonathan's answer to a
    `meter` flag, and only the thread runs it. The analysis counts 3, 4 or 6 beats a bar; `6/4` stays
    `beatsPerBar: 6`. The meter flag is raised AGAIN with `proposed` = the forced meter and `evidence.forced: true`
    (owner jonathan), so apply still needs his answer (`"by": "jonathan"`, `askedOn`, `askedProposal`, `askedQuestion`),
@@ -109,7 +126,7 @@ The code sets `owner`. The first pass may move a flag UP to Jonathan, never down
 
 | Kind | Owner |
 |---|---|
-| `section-start`, `chord-word-unclear`, `chord-word-missing`, `chord-word-blocked`, `word-vs-change`, `seventh-folded`, `chord-folded`, `line-not-sung`, `chart-not-sung`, `sung-not-in-chart`, `record-longer` (which repeat count the record plays), `beat-map` (steady grid or beat map), `beat-level`, `audit-shift` (anchor shift from the audit), `cuss-masked` (information), `title-artist`, `language`, `chord-level`, `genre`, `songs-level`, `tuning-shift`, `chord-count`, `chord-times-order`, `chart-picture` | first pass |
+| `layout-disagrees` (`--layout`: the record measures a part off the web tab; the measurement is kept: accept `"measured"` unless the evidence backs the tab, then move it up), `section-start`, `chord-word-unclear`, `chord-word-missing`, `chord-word-blocked`, `word-vs-change`, `seventh-folded`, `chord-folded`, `line-not-sung`, `chart-not-sung`, `sung-not-in-chart`, `record-longer` (which repeat count the record plays), `beat-map` (steady grid or beat map), `beat-level`, `audit-shift` (anchor shift from the audit), `cuss-masked` (information), `title-artist`, `language`, `chord-level`, `genre`, `songs-level`, `tuning-shift`, `chord-count`, `chord-times-order`, `chart-picture` | first pass |
 | `chord-vs-bass` (a chart chord the bass contradicts), `chart-tab-disagree` | the first pass proposes; Jonathan if it cannot settle it from the evidence |
 | `no-shape` (a chord with no shape in his chart, his tab or the site's library), `tuning-distorted` (over 10 cents on a distorted record), `meter` (3/4, 4/4, 6/4 or 6/8: answered by name; a 6/8 at another beat level: `{ "meter": "6/8", "feltBpm": N }`), `loudness-spread`, `audit-cannot-tell` (beat-audit cannot tell on over 75% of the bars), `tempo-change`, `chart-lacks-bars` (the record plays bars the chart has no line for), `maybe-cuss` (no `picture-read`: a picture read goes live, listed for his spot-check; Jonathan, 2026-12-17, "No, just go") | Jonathan |
 
@@ -352,8 +369,15 @@ Lyrics stay in the folder and the pdf: never in the repo, a commit, a log line o
 `tools/song-build/closed-loop/cases/` (`closed-loop/synth.py`: a sine bass on the root, triad comping, drums; made-up
 chords and words), runs `prepare` on it, and checks what came back against the truth: the meter, every bar line
 within 40 ms, every chart chord on the right beat, the section starts, the pickup, EXACTLY the questions for Jonathan
-the case expects (none for a clean record), and for a tuning case the level step with the proposed answer. About
-6 minutes for 17 cases; exit 0 when all pass. `--only a,b` runs some; each case file's `expect.note` says why it is
+the case expects (none for a clean record), and for a tuning case the level step with the proposed answer. A case
+with a `"layout"` key runs twice, the second time (`<case>+layout`) with chart-import's `import.json` and the
+chords-only chart merge writes, both built from the record's own parts (the header of `closed-loop.mjs`): `layout-intro`
+(a web chart that lacks the intro: asked; with the merged chart and the layout: no question, every section and chord on
+its bar), `layout-squash` (a chord written again at a line start read as two whole bars squashes a repeating 8-bar
+pattern, 9 of 41 chords off, and a held last chord raises a false `chart-lacks-bars`: with the layout, 41 of 41 and no
+question), `layout-wrong` (a tab with one part 4 bars too long: the same result as without it and one
+`layout-disagrees`), `layout-countin` (a 2-bar vamp the tab lacks: the one offset, no flag, the same result). About
+9 minutes for 23 cases (27 runs); exit 0 when all pass. `--only a,b` runs some; each case file's `expect.note` says why it is
 there. Run it after any change to `tools/song-analyze.py`, `tools/song-build/` or `tools/song-build.mjs` (it needs the
 song-check venv and ffmpeg, so it is not in `checks.mjs`), one at a time: two analyzer runs at once can corrupt
 librosa's numba cache (prepare's error then says how to clear it).
@@ -370,6 +394,10 @@ waltz-em), N.C. (nc44, nc-same) and a 7-beat sung pickup (pickup7).
 
 - **An abrupt tempo jump** (closed loop tempo-step): the bar line right at the jump reads about 75 ms early; the
   tempo-change question still asks. Real records drift more than they jump.
+- **A chords-only chart (the merged one) on a record that opens with drums alone**: with no words to anchor it, the
+  first chord can start on the count-in (no bass ties every chord at one score, above playing none). Seen in the
+  closed loop (2026-12-18: every layout case a bar early with a 1-bar drum count-in, with or without `--layout`); the
+  layout cases start with no count-in. Not fixed: check bar 1 in REPORT.md on such a song.
 - **N.C.** is a rest on the card and is left off the printed sheet (the site's sheet reader takes a line as chords only
   when every word is a chord name).
 

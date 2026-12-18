@@ -78,6 +78,10 @@ with `"recommend": "no"` (another chart is a prepare input, built only from his 
 given) and the proposed line, its place and the other places the question lists in `"why"`; say in FOR-JONATHAN.md
 which sections and chords each place moves, and when the record has no singing found, that the place could not be
 checked against the sung lines.
+`layout-disagrees` (prepare `--layout`, a web tab's bar counts): the record measured a part, or the whole song, off
+the tab, and that stretch was built from the measurement alone. Accept `"measured"` unless your own evidence (the bass
+roots and bar lengths in `analysis.txt`, the sung times, `measure.txt`) backs the tab; the tab is a web page and is
+often wrong. Backing the tab is not an apply answer: say why in `"why"` and move it up to Jonathan.
 
 **Rules to apply** (work order "play-along builder", Decisions already made):
 - Chord times and bar lines come from the BASS note changes, never from the word times alone (ca-89 shipped a beat late).

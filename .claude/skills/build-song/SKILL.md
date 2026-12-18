@@ -16,7 +16,7 @@ an old two-file song): skill `new-playalong`. Solos and lead parts are not built
 report says "solo not built" in one line.
 
 **After changing the builder** (`tools/song-analyze.py`, `tools/song-build/`, `tools/song-build.mjs`): run
-`node tools/song-build/closed-loop.mjs` (about 6 minutes, one analyzer at a time) and say its count in the report.
+`node tools/song-build/closed-loop.mjs` (about 9 minutes, one analyzer at a time) and say its count in the report.
 
 **Working folder rule.** Working files never go in the repo or in his upload folder: `/tmp/song-build/<slug>/` in
 the cloud, `Downloads\claude-work\<song>\` on his computer. Files for him to keep go in `/mnt/project-files/<song>/`.
@@ -32,15 +32,21 @@ Read the title and artist from the chart (`"<song>" - <artist>`); ask only if th
 
 **A web chart** (an Ultimate Guitar or Songsterr link, or "grab the chart from Ultimate Guitar"): run chart-import
 first (`tools/chart-import/README.md`: paste the extractor into the browser tool, save the pieces, `node
-tools/chart-import.mjs ug`, `songsterr`, `merge`) and give prepare its `chart.txt`; read the Missing parts list in
-`IMPORT.md` before prepare. Never type a web chart by hand; never copy its lyrics (the words come from Whisper).
+tools/chart-import.mjs ug`, `songsterr`, `merge`) and give prepare the merged `chart.txt` WITH `--layout
+<merged>/import.json` (the tab's bar counts, a prior; both from the same merge run, or prepare refuses); read the
+Missing parts list in `IMPORT.md` before prepare. Never type a web chart by hand; never copy its lyrics (the words come
+from Whisper).
 
 ## 2. Prepare (changes no repo file)
 
 ```
 node tools/song-build.mjs prepare /tmp/song-build/<slug>/src/record.mp3 /tmp/song-build/<slug>/src/chart.pdf \
-  --song "<title>" --artist "<artist>" --lang en|es [--tab /tmp/song-build/<slug>/src/tab.png] --out /tmp/song-build/<slug>
+  --song "<title>" --artist "<artist>" --lang en|es [--tab /tmp/song-build/<slug>/src/tab.png] --out /tmp/song-build/<slug> \
+  [--layout <merged>/import.json]
 ```
+
+`--layout` (a web chart only): the record still decides; where it measures a part more than 2 bars off the tab, that
+part is built as without the layout and one `layout-disagrees` flag (first pass) says so.
 
 Exit 0 done; 1 a step failed (it names it; a 6/8 sheet check that fails with `--felt-bpm` says the big beat may be
 the wrong one: ask Jonathan which reading the room counts, never pick); 2 usage or refused; **3 the chart is a picture** (a pdf with no text

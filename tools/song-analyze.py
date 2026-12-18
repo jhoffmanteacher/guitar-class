@@ -381,6 +381,82 @@ def viterbi(np, em, pre, entry, mins=None):
     return gst, after
 
 
+# ---------- --layout: the web tab's bar counts, a PRIOR (chart-import's import.json; 2026-12-18) ----------
+LAY_SLACK_BARS = 2     # a part measured more than this from the tab's length disagrees with the layout
+LAY_LEAD_BARS = 4      # the first part may run up to this much longer: a count-in or vamp the tab lacks (one offset)
+LAY_TOTAL_BARS = 4     # the whole song: more than max(this, 10%) off once the disagreeing parts are counted
+
+
+def layout_norm(s):
+    return re.sub(r'\s+', ' ', str(s or '').strip()).casefold()
+
+
+def layout_map(L, rows, toks):
+    """chart-import's import.json (`layout: [{ section, fromBar, bars, chords: [{ bar, beat, name }] }]`, `meter`)
+    against the chart: its parts are the chart's @Section blocks one to one, by order and name (merge writes both from
+    one run; a part the chart has no section for, or the other way, is a ValueError: never guessed). Then, part by
+    part, the chart's chord names (equal neighbours as one) against the part's changes, the chord in force at its first
+    bar included (as chartFromLayout writes it): where they agree, each chart chord gets its place in the tab, in the
+    tab's beats from the first part's first bar (tokPos), and where its run of equal chords ends (tokEnd); a part whose
+    names do not agree gets none (no prior there)."""
+    parts = L.get('layout') if isinstance(L, dict) else None
+    if (not isinstance(parts, list) or not parts or
+            any(not isinstance(p, dict) or not isinstance(p.get('fromBar'), int) or not isinstance(p.get('bars'), int)
+                or p['bars'] < 1 or not isinstance(p.get('chords'), list) for p in parts)):
+        raise ValueError('it has no "layout": [{ section, fromBar, bars, chords }] (a chart-import import.json)')
+    blocks = []
+    for r in rows:
+        if not blocks or blocks[-1][0] != r['block']:
+            blocks.append((r['block'], r['section']))
+    cn, ln = [layout_norm(s) for _, s in blocks], [layout_norm(p.get('section')) for p in parts]
+    if cn != ln:
+        raise ValueError('the chart\'s sections and the layout\'s parts do not match by order and name (chart: %s; layout: %s). '
+                         'Give prepare the chart.txt and the import.json of ONE chart-import merge run: the merged chart '
+                         'has a section for every tab part.' % (', '.join(s for _, s in blocks) or 'none',
+                                                                 ', '.join(str(p.get('section')) for p in parts)))
+    m = re.match(r'^\s*(\d+)\s*/\s*(\d+)', str(L.get('meter') or ''))
+    num = int(m.group(1)) if m else None
+    base = parts[0]['fromBar']
+    tok_pos, tok_end = [None] * len(toks), [None] * len(toks)
+    sec_tok0, mapped, cur = [], 0, None
+    for k, p in enumerate(parts):
+        tix = [i for i, t in enumerate(toks) if rows[t['row']]['block'] == blocks[k][0]]
+        sec_tok0.append(tix[0] if tix else None)
+        if num is None:
+            continue
+        at = lambda bar, beat: (bar - base) * num + (float(beat) - 1.0)
+        ps, pe = at(p['fromBar'], 1), at(p['fromBar'] + p['bars'], 1)
+        ch = sorted((c for c in p['chords'] if isinstance(c, dict) and isinstance(c.get('bar'), (int, float))),
+                    key=lambda c: (c['bar'], c.get('beat') or 1))
+        runs = []
+        if cur is not None and not (ch and at(ch[0]['bar'], ch[0].get('beat') or 1) <= ps):
+            runs.append([cur, ps])
+        for c in ch:
+            if not runs or runs[-1][0] != c.get('name'):
+                runs.append([c.get('name'), max(ps, at(c['bar'], c.get('beat') or 1))])
+            cur = c.get('name')
+        mine = []
+        for i in tix:
+            if mine and toks[mine[-1][-1]]['chord'] == toks[i]['chord']:
+                mine[-1].append(i)
+            else:
+                mine.append([i])
+        if [toks[r_[0]]['chord'] for r_ in mine] != [r_[0] for r_ in runs]:
+            continue
+        mapped += 1
+        lines_ = [ps + q * 4 * num for q in range(1, (p['bars'] + 3) // 4)]   # a merged chart repeats the chord in force at each 4-bar line
+        for q, r_ in enumerate(mine):
+            s_, e_ = runs[q][1], runs[q + 1][1] if q + 1 < len(runs) else pe
+            again = [x for x in lines_ if s_ < x < e_]
+            tok_pos[r_[0]], tok_end[r_[0]] = s_, e_
+            for n_, i in enumerate(r_[1:]):
+                tok_pos[i] = again[n_] if len(again) == len(r_) - 1 else None
+                tok_end[i] = e_
+    return {'num': num, 'meter': L.get('meter'), 'base': base, 'tokPos': tok_pos, 'tokEnd': tok_end, 'secTok0': sec_tok0,
+            'mapped': mapped, 'parts': [{'section': p['section'], 'fromBar': p['fromBar'] - base + 1, 'bars': p['bars']} for p in parts],
+            'source': L.get('source'), 'songId': L.get('songId'), 'revisionId': L.get('revisionId')}
+
+
 def self_test():
     """No record and no venv (numpy only): the chord reader, the search and the beat settler on made-up numbers."""
     import numpy as np
@@ -400,11 +476,25 @@ def self_test():
     st, after = viterbi(np, em, pre, np.zeros_like(em), [4, 4, 1])   # the second chord may not be shorter than 4
     if st[2] - st[1] < 4:
         bad.append('viterbi with mins let a chord last %d beats' % (st[2] - st[1]))
+    # --layout: two parts as merge writes them (Am held across the second part's line start is written again there)
+    rows = [{'block': 1, 'section': 'Intro'}, {'block': 2, 'section': 'Verse'}, {'block': 2, 'section': 'Verse'}]
+    toks = [{'chord': c, 'row': r} for c, r in (('Am', 0), ('G', 0), ('Am', 1), ('F', 1), ('F', 2), ('E', 2))]
+    lay = layout_map({'meter': '4/4', 'layout': [
+        {'section': 'Intro', 'fromBar': 3, 'bars': 2, 'chords': [{'bar': 3, 'beat': 1, 'name': 'Am'}, {'bar': 4, 'beat': 1, 'name': 'G'}]},
+        {'section': 'Verse', 'fromBar': 5, 'bars': 8, 'chords': [{'bar': 5, 'beat': 1, 'name': 'Am'}, {'bar': 6, 'beat': 3, 'name': 'F'},
+                                                                 {'bar': 11, 'beat': 1, 'name': 'E'}]}]}, rows, toks)
+    if lay['tokPos'] != [0, 4, 8, 14, 24, 32] or lay['tokEnd'] != [4, 8, 14, 32, 32, 40] or lay['mapped'] != 2:
+        bad.append('layout_map %r %r' % (lay['tokPos'], lay['tokEnd']))
+    try:
+        layout_map({'meter': '4/4', 'layout': [{'section': 'Verse', 'fromBar': 1, 'bars': 2, 'chords': []}]}, rows, toks)
+        bad.append('layout_map took a layout whose parts are not the chart\'s sections')
+    except ValueError:
+        pass
     sm = np.concatenate([[0.0, 0.5], 0.9 + 0.4 * np.arange(20)])
     kept, a, b = settle(np, sm)
     if a != 1 or abs(kept[0] - 0.5) > 1e-9:
         bad.append('settle dropped %d (kept from %.2f), want 1 (from 0.50)' % (a, kept[0]))
-    print('song-analyze self-test: ' + ('ok (chords, search, beat settling)' if not bad else 'FAIL\n  ' + '\n  '.join(bad)))
+    print('song-analyze self-test: ' + ('ok (chords, search, beat settling, layout)' if not bad else 'FAIL\n  ' + '\n  '.join(bad)))
     return 1 if bad else 0
 
 
@@ -426,6 +516,8 @@ def main():
                     help='the meter is 6/8 (song-build prepare --meter 6/8): the summary and analysis.txt say so, in eighths '
                          'and big beats (analysis.json is the same as without it)')
     ap.add_argument('--no-whisper', action='store_true', help='no word times (the chords are placed by the record alone)')
+    ap.add_argument('--layout', help='chart-import\'s import.json (song-build prepare --layout): the web tab\'s parts and bar '
+                                     'counts as a prior on how long each chart chord lasts; the record still decides')
     ap.add_argument('--lang', default=None)
     ap.add_argument('--slug')
     ap.add_argument('--setup', action='store_true', help='allow making the venv outside a cloud thread')
@@ -539,6 +631,12 @@ def main():
         else:
             groups.append({'chord': t['chord'], 'toks': [i]})
     M = len(groups)
+    LAY = None
+    if a.layout:
+        try:
+            LAY = layout_map(json.load(open(a.layout, encoding='utf-8')), rows, toks)
+        except (OSError, ValueError) as e:
+            sys.exit('song-analyze: --layout %s: %s' % (a.layout, e))
     # 4. per-beat features: frame data once, read per beat grid
     BF = bass_frames(np, librosa, y, cents if abs(cents) > SHIFT_CENTS else 0.0)
     CF = chroma_frames(np, librosa, y)
@@ -681,6 +779,92 @@ def main():
         st_prev, after_prev = st2, after2
     meter_ev['metricCost'] = [round(float(v), 3) for v in mcost]
     meter_ev['phases'] = phases
+    # --LAYOUT (2026-12-18): the web tab's bar counts are a PRIOR, never an order. Each chart chord group the layout
+    # places gets the tab's length less half a bar as its fewest beats (a push or a pickup may take a beat or two).
+    # First the record measures the parts with the looser of the two minimums (today's or the tab's), so the tab cannot
+    # bend the measurement; a part measured more than LAY_SLACK_BARS from the tab's length (the first part: up to
+    # LAY_LEAD_BARS longer, a count-in or vamp the tab lacks, the one constant offset), the tab's meter not the one
+    # counted, or the whole song far off, keeps today's search there and raises ONE layout-disagrees flag. Elsewhere the
+    # search runs again with the tab's minimums, so a chord the chart writes again at a line start is not held for
+    # whole bars and a repeated part lands on its own bars.
+    lay_used, lay_off, lay_ev = set(), {}, None
+    if LAY is not None:
+        entry_l = wpen + mcost[pos][:, None]
+        grp_of = {}
+        for j, g in enumerate(groups):
+            for p_, i in enumerate(g['toks']):
+                grp_of[i] = (j, p_)
+        Lg = [None] * M
+        if LAY['num'] == bpb:
+            for j, g in enumerate(groups):
+                tp, te = [LAY['tokPos'][i] for i in g['toks']], LAY['tokEnd'][g['toks'][-1]]
+                if all(v is not None for v in tp) and te is not None and te > tp[0]:
+                    Lg[j] = int(round(te - tp[0]))
+        lmin = [max(1, L_ - max(1, bpb // 2)) if L_ else None for L_ in Lg]
+        stM, afM = viterbi(np, em, pre, entry_l, [min(m_, l_) if l_ else m_ for m_, l_ in zip(mins, lmin)])
+        enM = list(stM[1:]) + [afM]
+
+        def lay_start(i):
+            j, p_ = grp_of[i]
+            if p_ and LAY['tokPos'][i] is not None and Lg[j]:
+                return int(stM[j] + round(LAY['tokPos'][i] - LAY['tokPos'][groups[j]['toks'][0]]))
+            return int(stM[j] + round((enM[j] - stM[j]) * p_ / float(len(groups[j]['toks']))))
+        bt_ = lambda i: r3(float(beats[min(max(0, int(i)), B - 1)]))
+        secs_l = [(k, p) for k, p in enumerate(LAY['parts']) if LAY['secTok0'][k] is not None]
+        starts_l = [lay_start(LAY['secTok0'][k]) for k, _ in secs_l] + [int(afM)]
+        bad_l, offset, whole = [], 0, None
+        for q, (k, p) in enumerate(secs_l[:-1]):
+            mb = (starts_l[q + 1] - starts_l[q]) / float(bpb)
+            d_ = mb - p['bars'] if k + 1 == secs_l[q + 1][0] else 0.0   # (a part with no chords between: not judged)
+            if q == 0 and 0 <= d_ <= LAY_LEAD_BARS:
+                offset = int(round(d_))
+            elif abs(d_) > LAY_SLACK_BARS:
+                bad_l.append({'section': p['section'], 'layoutBars': p['bars'], 'measuredBars': round(mb, 2),
+                              'layoutFromBar': p['fromBar'], 'from': bt_(starts_l[q]), 'to': bt_(starts_l[q + 1]), 'k': k, 'd': d_})
+        tot_l = sum(p['bars'] for p in LAY['parts'])
+        tot_m = (int(afM) - starts_l[0]) / float(bpb) if starts_l else 0.0
+        tot_err = tot_m - tot_l - offset - sum(b_['d'] for b_ in bad_l)
+        if LAY['num'] != bpb:
+            whole = 'the tab is in %s, the record counts %d beats a bar' % (LAY['meter'] or 'no meter', bpb)
+        elif abs(tot_err) > max(LAY_TOTAL_BARS, 0.1 * tot_l):
+            whole = 'the record measures %.1f bars from the first part to its last chord, the tab %d (+%d count-in)' % (tot_m, tot_l, offset)
+        elif len(bad_l) * 2 > max(1, len(secs_l) - 1):
+            whole = '%d of %d parts measure more than %d bars from the tab' % (len(bad_l), len(secs_l) - 1, LAY_SLACK_BARS)
+        bad_k = {b_['k'] for b_ in bad_l}
+        if not whole:
+            blk_k = {rows[toks[t0]['row']]['block']: k for k, t0 in enumerate(LAY['secTok0']) if t0 is not None}
+            sec_of_tok = {i: blk_k[rows[t['row']]['block']] for i, t in enumerate(toks)}
+            for j, g in enumerate(groups):
+                if lmin[j] and not any(sec_of_tok.get(i) in bad_k for i in g['toks']):
+                    lay_used.add(j)
+                    for i in g['toks'][1:]:
+                        if LAY['tokPos'][i] is not None:
+                            lay_off[i] = int(round(LAY['tokPos'][i] - LAY['tokPos'][g['toks'][0]]))
+            if lay_used:
+                mins = [lmin[j] if j in lay_used else mins[j] for j in range(M)]
+                st2, after2 = viterbi(np, em, pre, entry_l, mins)
+        src = ('merged: Songsterr\'s parts and bars with Ultimate Guitar\'s chord names' if LAY['source'] == 'merge' else
+               'Songsterr song %s revision %s' % (LAY['songId'], LAY['revisionId']) if LAY['source'] == 'songsterr' else
+               str(LAY['source'] or 'unknown'))
+        if whole or bad_l:
+            b0 = bad_l[0] if bad_l else None
+            flag('layout-disagrees',
+                 ('The record disagrees with the web layout (%s): %s. The record\'s measurement is kept %s (the search as '
+                  'without a layout). Keep it ("measured") unless your own evidence backs the tab.'
+                  % (src, whole if whole else '@%s measures %g bars (%.1f-%.1f s) where the tab has %d%s' % (
+                      b0['section'], round(b0['measuredBars'], 1), b0['from'], b0['to'], b0['layoutBars'],
+                      ('; also ' + ', '.join('@%s %g for %d' % (x['section'], round(x['measuredBars'], 1), x['layoutBars']) for x in bad_l[1:])) if len(bad_l) > 1 else ''),
+                     'for the whole song' if whole else 'for ' + ', '.join('@' + x['section'] for x in bad_l))),
+                 'measured',
+                 {'section': None if whole else b0['section'], 'layoutBars': None if whole else b0['layoutBars'],
+                  'measuredBars': None if whole else b0['measuredBars'], 'from': None if whole else b0['from'],
+                  'to': None if whole else b0['to'], 'whole': whole, 'offsetBars': offset, 'source': src,
+                  'parts': [{k_: x[k_] for k_ in ('section', 'layoutBars', 'measuredBars', 'from', 'to')} for x in bad_l]}, 0.5)
+        lay_ev = {'source': src, 'meter': LAY['meter'], 'parts': len(LAY['parts']), 'partsWithChordsMatched': LAY['mapped'],
+                  'groupsWithPrior': len(lay_used), 'groups': M, 'offsetBars': offset, 'disagrees': whole or [x['section'] for x in bad_l],
+                  'rule': 'a prior: each chord group the tab places lasts at least its tab length less half a bar; a part the record '
+                          'measures more than %d bars off (the first: up to %d longer, a count-in), another meter, or the song '
+                          '%d bars or 10%% off, keeps the search without it there (a layout-disagrees flag)' % (LAY_SLACK_BARS, LAY_LEAD_BARS, LAY_TOTAL_BARS)}
     # A PUSH: a chord the band starts on the last beat of a bar and holds across the bar line is written on the
     # bar line (Just Like Heaven's bass plays the next root on beat 4; the card, like every chart, says beat 1).
     # A one-beat chord on that beat (Ain't No Sunshine's G before Am) stays where it is.
@@ -764,6 +948,8 @@ def main():
             wt = toks[ti]['wordT']
             if wt is not None and beats[s] <= wt < beat_time(e):
                 ct[ti] = (int(np.argmin(np.abs(beats - wt))), 'word')
+            elif ti in lay_off and s + lay_off[ti] < e:   # --layout: the chord written again at a line start, at its tab place
+                ct[ti] = (s + lay_off[ti], 'layout')
             else:
                 nb = (e - s) / (len(g['toks']))
                 ib = s + int(round(nb * (r_ + 1)))
@@ -1058,6 +1244,8 @@ def main():
     for j in range(M):
         if sung_through(j):
             continue
+        if j in lay_used and abs(gdur[j] - Lg[j]) <= bpb:   # --layout: the tab accounts for its bars
+            continue
         oth = [gdur[k] for k in range(M) if k != j and rep[k] == rep[j]]
         if oth:
             med = float(np.median(oth))
@@ -1284,6 +1472,8 @@ def main():
         'sections': sections,
         'flags': flags,
     }
+    if lay_ev is not None:
+        result['layout'] = lay_ev
     with open(os.path.join(out, 'analysis.json'), 'w') as fh:
         json.dump(result, fh, indent=1, ensure_ascii=False)
         fh.write('\n')

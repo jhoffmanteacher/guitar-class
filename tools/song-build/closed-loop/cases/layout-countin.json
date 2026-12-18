@@ -1,0 +1,91 @@
+{
+ "bpm": 96,
+ "bpb": 4,
+ "countIn": 0,
+ "sections": [
+  {
+   "name": "Count-in",
+   "bars": [
+    "Am",
+    "Am"
+   ],
+   "inChart": false,
+   "inTab": false,
+   "sung": false
+  },
+  {
+   "name": "Intro",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E"
+   ],
+   "sung": false
+  },
+  {
+   "name": "Verse 1",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E",
+    "Am",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Verse 2",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E",
+    "Am",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Outro",
+   "bars": [
+    "Am",
+    "Am"
+   ]
+  }
+ ],
+ "expect": {
+  "skip": [
+   "chords",
+   "sections"
+  ],
+  "note": "the band vamps 2 bars on the Intro's Am before it; the tab (and so the merged chart) starts at the Intro: the chart's first Am rings from the vamp (bar 1 = the vamp, as without a layout)"
+ },
+ "layout": {
+  "tabChart": true,
+  "expect": {
+   "skip": [
+    "chords",
+    "sections"
+   ],
+   "sameAsPlain": true,
+   "note": "the vamp the tab lacks is the one constant offset (the first part 2 bars longer): no layout-disagrees flag, the same result"
+  }
+ }
+}
