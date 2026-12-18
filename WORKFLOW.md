@@ -352,6 +352,12 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
 Newest first, 5 lines at most each ("About this file"). Older entries: `docs/workflow-history-to-2026-11-18.md`,
 section 3; what is live since 2026-11-17: "Where things stand".
 
+- **2026-12-18 — A song may change meter partway** (Jonathan: Iris is 6/8 and 4/4). Track `meterChanges: [{ bar,
+  beatsPerBar, countSix? }]`; each card section counts, clicks, counts in and draws in its own meter (cards, sheet,
+  strip, Animator, drills); 1ak/1bf refuse a section across a change; `tools/meter-change-proof.mjs` (45, in 1bf).
+  Builder: chart mark `@Verse [6/8]` → Jonathan flag `meter-sections` → re-count on the same pulse (meters.mjs).
+  Reviewed (site-reviewer, 1 round) for the site; builder Fast; closed loop 31/31. No mixed song is live yet.
+
 - **2026-12-18 — Song builder upload step: one landing a song** (Jonathan's cards: one push, upload right after;
   Claude uploads new and replaced listed files without asking, tells him after). `song-build apply` → commit card +
   SONG_FILES + sw.js in one push → `song-build upload <dir>` (waits up to 10 min for the list on raw main, zips to
