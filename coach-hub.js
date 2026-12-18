@@ -445,13 +445,13 @@ function gamesSyncTopbar(inGame){
   if (b) b.hidden = !inGame;
 }
 /* What's Next? (GAMES_META 'fvnext'): its two modes, each a tip and a Start button that opens the Fretboard Animator
-   in that mode: the song quiz ('next') and the two-chord drill ('drill'). */
+   in that mode: chord switching ('drill': two chords picked, or random ones) first, then the song quiz ('next'). */
 function fvnSetup(){
   const body = document.getElementById('fvn-body');
   if (!body) return;
   const mode = (m, head, tip) => `<div class="cc-group"><div class="cc-group-title">${t(head)}</div><div class="coach-tip">${t(tip)}</div>
      <button type="button" class="coach-start" data-fvn="${m}">&#x25B6; ${t('games.fvn.start')}</button></div>`;
-  body.innerHTML = mode('next', 'games.fvn.songsHead', 'games.fvn.tip') + mode('drill', 'games.fvn.drillHead', 'games.fvn.drillTip');
+  body.innerHTML = mode('drill', 'games.fvn.drillHead', 'games.fvn.drillTip') + mode('next', 'games.fvn.songsHead', 'games.fvn.tip');   // chord switching first (Jonathan, 2026-12-18)
   body.querySelectorAll('[data-fvn]').forEach(b => b.addEventListener('click', () => { if (typeof fvLaunchGame === 'function') fvLaunchGame(b.dataset.fvn); }));
 }
 function gamesHeadHtml(title){

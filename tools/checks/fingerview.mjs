@@ -67,7 +67,7 @@ const FV_PROOF_PIN = { 'ca10.midi': 7, 'ca10.noteFiles': 5, 'ca10.events': 84, '
 /* WHAT'S NEXT? (fingerview-game.js, 2026-12-18): the song quiz's and the two-chord drill's numbers, RUN. Each is a
    default a student meets (where the song stops, the speeds, how often a change is asked, the drill's ladder). */
 const FV_GAME_PIN = '{"askBeats":0.9,"runUpBeats":1,"showMs":1100,"choices":3,"minChanges":3,"passPct":80,"learn":2,"fill":["Em","Am","C","G","D","E","A","Dm"]}';
-const FV_DRILL_PIN = '{"chords":["Em","Am","Dm","C","F","G","D","A","E"],"first":["Em","Am"],"startBpm":50,"stepBpm":6,"topBpm":92,"roundBars":4,"bpb":4,"aheadSec":0.15,"leadSec":0.15}';
+const FV_DRILL_PIN = '{"chords":["Em","Am","Dm","C","F","G","D","A","E"],"first":["Em","Am"],"pools":[["Em","Am","Dm","C"],["Em","Am","Dm","C","F","G"],["Em","Am","Dm","C","F","G","D","A","E"]],"startBpm":50,"stepBpm":6,"topBpm":92,"roundBars":4,"bpb":4,"aheadSec":0.15,"leadSec":0.15}';
 const FV_SHAKE_PIN = '{"amp":0.012,"decaySec":0.22}';
 /* LEAD TECHNIQUE (solos S3, 2026-12-17): a bent note's disc and string move across the strings, perStep string spacings a
    whole step (a full bend = 0.9 of a spacing); vibrato moves them the same way by its cents: FV_LEAD's vibCents / 200 x

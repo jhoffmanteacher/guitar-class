@@ -215,6 +215,11 @@ function fvGamePaint(){
    FV_DRILL.stepBpm faster, from the start speed picked up to FV_DRILL.topBpm. The student plays along on a guitar:
    nothing listens and nothing is graded or saved. One bar of clicks counts in.
 
+   RANDOM CHORDS (Jonathan, 2026-12-18: "build it so it just teaches chord switching independent of songs. make it so
+   studnets can pick the chords or it chooses random chords. kind of like power chord switch"): the Chords picker's
+   other choices (FV_DRILL.pools) let the drill pick every bar's chord from a set, never the same chord twice in a
+   row, a new order each time Start is pressed (d.seq, kept while the student only looks).
+
    The view draws it as it draws a song: the drill builds a layout of its own (one rest bar, then a section per
    round) and runs the view's own engine on it (FV_CORE.fvTimeline), so the fingers, the rings and "Finger 1 stays
    down." are the animator's. Its clock is the site's audio clock (getAudioCtx().currentTime), not a song file: the
@@ -224,12 +229,26 @@ function fvGamePaint(){
    fvRender (fvDrillRender), fvPlay (fvDrillPlay), fvStop (fvDrillHalt), fvStartOver (fvDrillStartOver),
    fvPaintControls (fvDrillPaint). */
 const FV_DRILL = Object.freeze({ chords: Object.freeze(['Em', 'Am', 'Dm', 'C', 'F', 'G', 'D', 'A', 'E']), first: Object.freeze(['Em', 'Am']),
+  pools: Object.freeze([Object.freeze(['Em', 'Am', 'Dm', 'C']), Object.freeze(['Em', 'Am', 'Dm', 'C', 'F', 'G']), Object.freeze(['Em', 'Am', 'Dm', 'C', 'F', 'G', 'D', 'A', 'E'])]),
   startBpm: 50, stepBpm: 6, topBpm: 92, roundBars: 4, bpb: 4, aheadSec: 0.15, leadSec: 0.15 });
 const FV_DRILL_STRINGS = ['e', 'B', 'G', 'D', 'A', 'E'];   // CHORD_DIAGRAMS string 1..6 -> the card's string letters
 
 function fvDrillChords(){ return FV_DRILL.chords.filter(n => typeof CHORD_DIAGRAMS !== 'undefined' && CHORD_DIAGRAMS[n]); }
 function fvDrillSpeeds(){ const out = []; for(let b = FV_DRILL.startBpm; b <= FV_DRILL.topBpm; b += FV_DRILL.stepBpm) out.push(b); return out; }
-function fvDrillNew(){ return { a: FV_DRILL.first[0], b: FV_DRILL.first[1], from: 0, t0: 0, sched: 0, clicks: [], round: -1, over: false }; }
+/* pool: -1 the two chords picked (a, b), else the index of the set in FV_DRILL.pools the drill picks from. */
+function fvDrillNew(){ return { pool: -1, a: FV_DRILL.first[0], b: FV_DRILL.first[1], seq: null, from: 0, t0: 0, sched: 0, clicks: [], round: -1, over: false }; }
+function fvDrillPool(d){ return d.pool >= 0 ? FV_DRILL.pools[d.pool].filter(n => typeof CHORD_DIAGRAMS !== 'undefined' && CHORD_DIAGRAMS[n]) : null; }
+/* Every bar's chord, rounds x roundBars of them: A B A B..., or (RANDOM CHORDS) a random one from the set, never the
+   one before it. */
+function fvDrillSeq(d, n){
+  const pool = fvDrillPool(d), out = [];
+  for(let k = 0; k < n; k++){
+    if(!pool){ out.push(k % 2 ? d.b : d.a); continue; }
+    const pick = pool.filter(c => c !== out[k - 1]);
+    out.push(pick[Math.floor(Math.random() * pick.length)]);
+  }
+  return out;
+}
 /* A card chord note for library chord `name`: its frets as [string letter, fret], its sounding notes. */
 function fvDrillNote(name){
   const cfg = CHORD_DIAGRAMS[name];
@@ -240,11 +259,13 @@ function fvDrillNote(name){
    edges[k] is bar k's start in seconds from the count-in. */
 function fvDrillLoad(){
   const s = fvS, d = s.drill, speeds = fvDrillSpeeds().slice(d.from);
-  const A = fvDrillNote(d.a), B = fvDrillNote(d.b), R = FV_DRILL.roundBars, bpb = FV_DRILL.bpb;
-  const notes = [], ends = [];
-  for(let k = 0; k < R; k++){ notes.push(k % 2 ? B : A); ends.push((k + 1) * bpb); }
+  const R = FV_DRILL.roundBars, bpb = FV_DRILL.bpb;
+  if(!d.seq || d.seq.length !== speeds.length * R) d.seq = fvDrillSeq(d, speeds.length * R);
+  const ends = [];
+  for(let k = 0; k < R; k++) ends.push((k + 1) * bpb);
   const sections = [{ s: { label: '' }, fromBar: 0, bars: 1, reps: 1, notes: [{ rest: true }], beatEnds: [bpb], bpb }];
-  speeds.forEach((bpm, r) => sections.push({ s: { label: String(bpm) }, fromBar: 1 + r * R, bars: R, reps: 1, notes, beatEnds: ends, bpb, bpm }));
+  speeds.forEach((bpm, r) => sections.push({ s: { label: String(bpm) }, fromBar: 1 + r * R, bars: R, reps: 1,
+    notes: d.seq.slice(r * R, (r + 1) * R).map(fvDrillNote), beatEnds: ends, bpb, bpm }));
   const L = { firstBar: 0, tr: { beatsPerBar: bpb }, sections };
   const T = FV_CORE.fvTimeline(L, { chords: CHORD_DIAGRAMS });
   const edges = [0];
@@ -280,6 +301,7 @@ function fvDrillPlay(){
   if(window.coachMicLive) return;
   if(typeof stopAllDemoAudio === 'function') stopAllDemoAudio();   // the one-sound rule; it calls fvStop() too
   if(fvS !== s) return;
+  if(d.over) d.seq = null;   // RANDOM CHORDS: a new order for a new run (kept while the student only looked)
   fvDrillLoad();
   const ctx = getAudioCtx();
   if(ctx.state === 'suspended') ctx.resume();
@@ -292,7 +314,7 @@ function fvDrillPlay(){
   s.raf = requestAnimationFrame(fvDrillFrame);
   fvPaintControls();
 }
-function fvDrillStartOver(){ if(!fvS || !fvS.drill) return; fvStop(); fvDrillPlay(); }
+function fvDrillStartOver(){ if(!fvS || !fvS.drill) return; fvStop(); fvS.drill.seq = null; fvDrillPlay(); }
 /* fvStop's hook: the clicks already scheduled are cut. */
 function fvDrillHalt(){
   const d = fvS && fvS.drill;
@@ -352,16 +374,19 @@ function fvDrillRender(){
   const names = fvDrillChords();
   const pick = (k, cur) => `<label class="fv-pick"><span class="fv-lab">${fvEsc(t(k === 'a' ? 'fvd.first' : 'fvd.second'))}</span><select class="fv-select" data-drill="${k}">`
     + names.map(n => `<option value="${fvEsc(n)}"${n === cur ? ' selected' : ''}>${fvEsc(n)}</option>`).join('') + `</select></label>`;
+  const poolPick = `<label class="fv-pick"><span class="fv-lab">${fvEsc(t('fvd.chords'))}</span><select class="fv-select" data-drill="pool">`
+    + `<option value="-1"${d.pool < 0 ? ' selected' : ''}>${fvEsc(t('fvd.pickTwo'))}</option>`
+    + FV_DRILL.pools.map((p, i) => `<option value="${i}"${i === d.pool ? ' selected' : ''}>${fvEsc(t('fvd.random', { chords: p.join(' ') }))}</option>`).join('') + `</select></label>`;
   const speeds = fvDrillSpeeds();
   const speedPick = `<label class="fv-pick"><span class="fv-lab">${fvEsc(t('fvd.startAt'))}</span><select class="fv-select" data-drill="from">`
     + speeds.map((b, i) => `<option value="${i}"${i === d.from ? ' selected' : ''}>${fvEsc(t('fvd.bpm', { bpm: b }))}</option>`).join('') + `</select></label>`;
   s.root.innerHTML = `<div class="fv-box">`
-    + `<div class="fv-head"><h2 id="fv-title" class="fv-title">${fvEsc(t('fvd.title'))}</h2>${pick('a', d.a)}${pick('b', d.b)}${speedPick}${close}</div>`
+    + `<div class="fv-head"><h2 id="fv-title" class="fv-title">${fvEsc(t('fvd.title'))}</h2>${poolPick}${d.pool < 0 ? pick('a', d.a) + pick('b', d.b) : ''}${speedPick}${close}</div>`
     + `<div class="fv-main">`
     +   `<div class="fv-stagecol"><canvas class="fv-stage" width="${FV_STAGE.W}" height="${FV_STAGE.H}" role="img" aria-label="${fvEsc(t('fv.stageName'))}"></canvas>`
     +   `<p class="fv-now" aria-live="off"></p></div>`
     +   `<div class="fv-ctrls">`
-    +     `<p class="fv-dir">${fvEsc(t('fvd.directions', { bars: FV_DRILL.roundBars, step: FV_DRILL.stepBpm, top: FV_DRILL.topBpm }))}</p>`
+    +     `<p class="fv-dir">${fvEsc(t(d.pool < 0 ? 'fvd.directions' : 'fvd.directionsRandom', { bars: FV_DRILL.roundBars, step: FV_DRILL.stepBpm, top: FV_DRILL.topBpm }))}</p>`
     +     `<div class="fv-row"><button type="button" class="fv-play" data-act="play"></button><button type="button" class="fv-btn" data-act="over">${fvEsc(t('rep.startOver'))}</button></div>`
     +     `<p class="fvg-score fvd-round" role="status" aria-live="polite"></p>`
     +     `<ul class="fv-legend"><li>${fvEsc(t('fv.legend.fingers'))}</li><li>${fvEsc(t('fv.legend.rings'))}</li></ul>`
@@ -383,7 +408,9 @@ function fvDrillPick(which, v){
   const s = fvS, d = s && s.drill;
   if(!d) return;
   fvStop();
+  d.seq = null;
   if(which === 'from'){ const n = parseInt(v, 10); if(n >= 0 && n < fvDrillSpeeds().length) d.from = n; }
+  else if(which === 'pool'){ const n = parseInt(v, 10); d.pool = n >= 0 && n < FV_DRILL.pools.length ? n : -1; }
   else if(fvDrillChords().includes(v)){
     const other = which === 'a' ? 'b' : 'a';
     if(d[other] === v) d[other] = d[which];

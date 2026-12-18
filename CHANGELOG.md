@@ -8,6 +8,13 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-18 — What's Next?: chord switching with random chords
+
+- **What's Next?** now opens on **Chord switching**, with no song needed. Under **Chords**, pick two chords, or pick
+  **Random** and the game chooses every bar's chord (from Em Am Dm C, from Em Am Dm C F G, or from all nine open
+  chords), never the same chord twice in a row. It gets 6 BPM faster every 4 bars, from 50 up to 92 BPM.
+- Naming the next chord in a class song is still there, under the chord switching.
+
 ## 2026-12-18 — A new game: What's Next?
 
 - **What's Next?** is on the Games page under **Chord switching**. It uses the Fretboard Animator and has two modes.

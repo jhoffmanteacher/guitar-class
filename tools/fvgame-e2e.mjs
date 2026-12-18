@@ -222,11 +222,11 @@ try {
     /* ── The two-chord drill ── */
     await p.click('#fvn-body [data-fvn=drill]');
     const dup = await p.until(`!!document.getElementById('fv-root') && typeof fvS !== 'undefined' && !!fvS && !!fvS.drill && !!fvS.neck`, 25000);
-    const d0 = dup && await p.ev(`(() => ({ title: document.getElementById('fv-title').textContent, a: document.querySelector('[data-drill=a]').value, b: document.querySelector('[data-drill=b]').value,
+    const d0 = dup && await p.ev(`(() => ({ title: document.getElementById('fv-title').textContent, pool: document.querySelector('[data-drill=pool]').value, a: document.querySelector('[data-drill=a]').value, b: document.querySelector('[data-drill=b]').value,
       from: document.querySelector('[data-drill=from]').value, speeds: fvS.drill.speeds, names: fvS.ok.T.events.filter(e => e.kind === 'chord').map(e => e.name).join(' '),
       fingers: fvS.ok.T.events.filter(e => e.kind === 'chord').every(e => e.fingers), game: fvS.game, prev: !!document.querySelector('#fv-root [data-act=prev]'), play: document.querySelector('.fv-play').textContent }))()`);
     const R = 4, nRounds = d0 ? d0.speeds.length : 0;
-    check('the drill opens: its title, Em to Am, from the first speed (50 to 92 BPM, +6 a round), no song quiz, no step buttons', d0 && d0.title === 'Two-chord drill' && d0.a === 'Em' && d0.b === 'Am' && d0.from === '0' && d0.speeds.join() === '50,56,62,68,74,80,86,92' && !d0.game && !d0.prev && /Start$/.test(d0.play), JSON.stringify(d0));
+    check('the drill opens: its title, Pick two, Em to Am, from the first speed (50 to 92 BPM, +6 a round), no song quiz, no step buttons', d0 && d0.title === 'Chord switching' && d0.pool === '-1' && d0.a === 'Em' && d0.b === 'Am' && d0.from === '0' && d0.speeds.join() === '50,56,62,68,74,80,86,92' && !d0.game && !d0.prev && /Start$/.test(d0.play), JSON.stringify(d0));
     check('its chords: Em Am Em Am each round, every one with the library\'s fingers', d0 && d0.names === Array(nRounds * R / 2).fill('Em Am').join(' ') && d0.fingers, d0 && d0.names.slice(0, 40));
     await sleep(300);
     await p.shot('fvn-08-drill-open-1366');
@@ -256,6 +256,34 @@ try {
     const p1 = await p.ev(`fvS.drill.a + '>' + fvS.drill.b + ' ' + fvS.ok.T.events.filter(e => e.kind === 'chord').slice(0, 4).map(e => e.name).join(' ')`);
     await pickSel('a', 'C');
     const p2 = await p.ev(`fvS.drill.a + '>' + fvS.drill.b + ' ' + document.querySelector('[data-drill=a]').value + document.querySelector('[data-drill=b]').value`);
+    await pickSel('from', '0');
+    /* RANDOM CHORDS: each set; every bar's chord from it, never the one before; the order kept while only looked at,
+       a new one for a new run. */
+    const sets = await p.ev(`FV_DRILL.pools.map(x => x.slice())`);
+    let randOk = 0;
+    for (let i = 0; i < sets.length; i++) {
+      await pickSel('pool', String(i));
+      const r = await p.ev(`(() => { const ch = fvS.ok.T.events.filter(e => e.kind === 'chord' && !e.carry).map(e => e.name), seq = fvS.drill.seq;
+        return { n: seq.length, inSet: seq.every(c => ${JSON.stringify(sets[i])}.includes(c)), repeats: seq.filter((c, k) => k && c === seq[k - 1]).length, kinds: new Set(seq).size,
+          changes: ch.length, twoPickers: !!document.querySelector('[data-drill=a]'), dir: document.querySelector('.fv-dir').textContent, fingers: fvS.ok.T.events.filter(e => e.kind === 'chord').every(e => e.fingers) }; })()`);
+      if (r.n === nRounds * R && r.inSet && r.repeats === 0 && r.kinds >= Math.min(3, sets[i].length) && r.changes === r.n && !r.twoPickers && /the game picks a chord/.test(r.dir) && r.fingers) randOk++;
+      else console.log('  random set', i, JSON.stringify(r));
+    }
+    check(`Random: for each of the ${sets.length} sets every bar's chord is from the set, never the same twice in a row, every bar a change, the library's fingers; no From/To pickers`, randOk === sets.length, `${randOk} of ${sets.length}`);
+    await p.shot('fvn-12-drill-random-1366');
+    const kept = await p.ev(`(() => { const a = fvS.drill.seq.join(); fvRender(); return a === fvS.drill.seq.join(); })()`);
+    await p.click('#fv-root .fv-play');
+    await p.until(`fvS.playing`, 3000);
+    const same = await p.ev(`fvS.drill.seq.join()`);
+    await DJ(1 + nRounds * R - 0.01);
+    await p.until(`fvS.drill.over`, 3000);
+    await p.click('#fv-root .fv-play');
+    await p.until(`fvS.playing`, 3000);
+    const fresh = await p.ev(`fvS.drill.seq.join()`);
+    await p.click('#fv-root .fv-play');
+    check('the random order stays while only looked at (a redraw, then Start plays it) and is new for the next run', kept && fresh !== same, JSON.stringify({ kept, differ: fresh !== same }));
+    await pickSel('pool', '-1');
+    check('back to Pick two: the From/To pickers again, on the two picked before (C to Em)', await p.ev(`!!document.querySelector('[data-drill=a]') && fvS.drill.a === 'C' && fvS.drill.b === 'Em' && fvS.ok.T.events.filter(e => e.kind === 'chord').slice(0, 2).map(e => e.name).join() === 'C,Em'`));
     await pickSel('from', '3');
     const p3 = await p.ev(`fvS.drill.speeds.join() + ' ' + fvS.drill.edges.length`);
     check('the pickers: To C gives Em C Em C; From C swaps them (C to Em); Start at 68 BPM drops the slower rounds', p1 === 'Em>C Em C Em C' && p2 === 'C>Em CEm' && p3 === '68,74,80,86,92 ' + (2 + 5 * R), JSON.stringify([p1, p2, p3]));
@@ -362,7 +390,7 @@ try {
     await q.ev(`(fvClose(), fvLaunchGame('drill'), true)`);
     await q.until(`!!fvS && !!fvS.drill && !!fvS.neck`, 15000);
     const ds = await q.ev(`({ title: document.getElementById('fv-title').textContent, dir: document.querySelector('.fv-dir').textContent, play: document.querySelector('.fv-play').textContent })`);
-    check('Spanish drill: its title, directions and Start', ds.title === 'Práctica de dos acordes' && ds.dir.startsWith('Presiona Empezar') && /Empezar$/.test(ds.play), JSON.stringify(ds));
+    check('Spanish drill: its title, directions and Start', ds.title === 'Cambios de acordes' && ds.dir.startsWith('Presiona Empezar') && /Empezar$/.test(ds.play), JSON.stringify(ds));
     const dl = await q.ev(`(() => { const de = document.documentElement; return { sx: de.scrollWidth - de.clientWidth, sy: de.scrollHeight - de.clientHeight, ctrl: document.querySelector('.fv-ctrls').scrollHeight - document.querySelector('.fv-ctrls').clientHeight, head: document.querySelector('.fv-head').scrollWidth - document.querySelector('.fv-head').clientWidth }; })()`);
     check('Spanish drill at 1366x657: nothing scrolls, the heading fits', dl.sx <= 0 && dl.sy <= 0 && dl.ctrl <= 0 && dl.head <= 0, JSON.stringify(dl));
     await q.shot('fvn-11-drill-es-1366');
