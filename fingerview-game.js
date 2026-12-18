@@ -208,3 +208,203 @@ function fvGamePaint(){
     box.innerHTML = '';
   }
 }
+
+/* ══ TWO-CHORD DRILL (Jonathan, 2026-12-18: "Chord change", "And speeding up changes", then "Both" on the card) ══
+   The game's second mode: the student picks two chords (the class's open chords, Em to Am first) and the animator
+   switches between them, one bar each, to a click, a round of FV_DRILL.roundBars bars at a time, each round
+   FV_DRILL.stepBpm faster, from the start speed picked up to FV_DRILL.topBpm. The student plays along on a guitar:
+   nothing listens and nothing is graded or saved. One bar of clicks counts in.
+
+   The view draws it as it draws a song: the drill builds a layout of its own (one rest bar, then a section per
+   round) and runs the view's own engine on it (FV_CORE.fvTimeline), so the fingers, the rings and "Finger 1 stays
+   down." are the animator's. Its clock is the site's audio clock (getAudioCtx().currentTime), not a song file: the
+   clicks are the play-along card's own (pcClick, app/cards.js) and each chord is strummed through playNote(), both
+   scheduled at most FV_DRILL.aheadSec ahead from the frame loop, so a stop leaves at most that much behind (and
+   fvStop's killRingingPlucks() cuts the plucks). Hooks in fingerview-ui.js: fvOpen (fvDrillNew, fvDrillLoad),
+   fvRender (fvDrillRender), fvPlay (fvDrillPlay), fvStop (fvDrillHalt), fvStartOver (fvDrillStartOver),
+   fvPaintControls (fvDrillPaint). */
+const FV_DRILL = Object.freeze({ chords: Object.freeze(['Em', 'Am', 'Dm', 'C', 'F', 'G', 'D', 'A', 'E']), first: Object.freeze(['Em', 'Am']),
+  startBpm: 50, stepBpm: 6, topBpm: 92, roundBars: 4, bpb: 4, aheadSec: 0.15, leadSec: 0.15 });
+const FV_DRILL_STRINGS = ['e', 'B', 'G', 'D', 'A', 'E'];   // CHORD_DIAGRAMS string 1..6 -> the card's string letters
+
+function fvDrillChords(){ return FV_DRILL.chords.filter(n => typeof CHORD_DIAGRAMS !== 'undefined' && CHORD_DIAGRAMS[n]); }
+function fvDrillSpeeds(){ const out = []; for(let b = FV_DRILL.startBpm; b <= FV_DRILL.topBpm; b += FV_DRILL.stepBpm) out.push(b); return out; }
+function fvDrillNew(){ return { a: FV_DRILL.first[0], b: FV_DRILL.first[1], from: 0, t0: 0, sched: 0, clicks: [], round: -1, over: false }; }
+/* A card chord note for library chord `name`: its frets as [string letter, fret], its sounding notes. */
+function fvDrillNote(name){
+  const cfg = CHORD_DIAGRAMS[name];
+  const frets = cfg.chord.filter(r => r[1] !== 'x' && r[1] != null).map(r => [FV_DRILL_STRINGS[r[0] - 1], Number(r[1])]);
+  return { note: name, frets, midi: chordMidis(name) };
+}
+/* The drill's layout and clock: bar 0 the count-in (a rest), then one section a round, A B A B, each at its speed.
+   edges[k] is bar k's start in seconds from the count-in. */
+function fvDrillLoad(){
+  const s = fvS, d = s.drill, speeds = fvDrillSpeeds().slice(d.from);
+  const A = fvDrillNote(d.a), B = fvDrillNote(d.b), R = FV_DRILL.roundBars, bpb = FV_DRILL.bpb;
+  const notes = [], ends = [];
+  for(let k = 0; k < R; k++){ notes.push(k % 2 ? B : A); ends.push((k + 1) * bpb); }
+  const sections = [{ s: { label: '' }, fromBar: 0, bars: 1, reps: 1, notes: [{ rest: true }], beatEnds: [bpb], bpb }];
+  speeds.forEach((bpm, r) => sections.push({ s: { label: String(bpm) }, fromBar: 1 + r * R, bars: R, reps: 1, notes, beatEnds: ends, bpb, bpm }));
+  const L = { firstBar: 0, tr: { beatsPerBar: bpb }, sections };
+  const T = FV_CORE.fvTimeline(L, { chords: CHORD_DIAGRAMS });
+  const edges = [0];
+  const barSec = bpm => bpb * 60 / bpm;
+  edges.push(barSec(speeds[0]));
+  speeds.forEach(bpm => { for(let k = 0; k < R; k++) edges.push(edges[edges.length - 1] + barSec(bpm)); });
+  d.speeds = speeds;
+  d.edges = edges;
+  s.ok = { a: null, v: { card: {} }, L, T };
+  s.win = { edges, bar: barSec(speeds[0]) };
+  s.root.dataset.rate = '1';
+  s.root.dataset.slow = '';
+  s.pos = 0;
+  s.ended = false;
+  s.neck = null;
+  d.round = -1;
+  d.over = false;
+}
+/* Bars at `sec` seconds from the count-in, along the edges. */
+function fvDrillBarsAt(sec){
+  const e = fvS.drill.edges;
+  if(sec <= 0) return 0;
+  let k = 0;
+  while(k + 1 < e.length && e[k + 1] <= sec) k++;
+  if(k + 1 >= e.length) return k;
+  return k + (sec - e[k]) / (e[k + 1] - e[k]);
+}
+function fvDrillRoundAt(bars){ return bars < 1 ? -1 : Math.min(fvS.drill.speeds.length - 1, Math.floor((bars - 1) / FV_DRILL.roundBars)); }
+
+function fvDrillPlay(){
+  const s = fvS, d = s && s.drill;
+  if(!d || s.playing) return;
+  if(window.coachMicLive) return;
+  if(typeof stopAllDemoAudio === 'function') stopAllDemoAudio();   // the one-sound rule; it calls fvStop() too
+  if(fvS !== s) return;
+  fvDrillLoad();
+  const ctx = getAudioCtx();
+  if(ctx.state === 'suspended') ctx.resume();
+  d.t0 = ctx.currentTime + FV_DRILL.leadSec;
+  d.sched = 0;          // the next beat (from the count-in's first) not yet scheduled
+  d.strummed = -1;      // the last chord event strummed
+  d.clicks = [];
+  s.playing = true;
+  fvBuildNeck(() => { if(fvS === s) fvDraw(s.pos); });
+  s.raf = requestAnimationFrame(fvDrillFrame);
+  fvPaintControls();
+}
+function fvDrillStartOver(){ if(!fvS || !fvS.drill) return; fvStop(); fvDrillPlay(); }
+/* fvStop's hook: the clicks already scheduled are cut. */
+function fvDrillHalt(){
+  const d = fvS && fvS.drill;
+  if(!d) return;
+  d.clicks.forEach(o => { try { o.stop(); } catch(e){ /* done */ } });
+  d.clicks = [];
+}
+function fvDrillFrame(){
+  const s = fvS, d = s && s.drill;
+  if(!d) return;
+  s.raf = 0;
+  if(!s.playing) return;
+  const ctx = getAudioCtx(), now = ctx.currentTime - d.t0;
+  /* Schedule what falls in the next aheadSec: every beat's click, each chord start's strum. */
+  const e = d.edges, bpb = FV_DRILL.bpb, beats = (e.length - 1) * bpb;
+  while(d.sched < beats){
+    const bar = Math.floor(d.sched / bpb), at = e[bar] + (d.sched % bpb) / bpb * (e[bar + 1] - e[bar]);
+    if(at > now + FV_DRILL.aheadSec) break;
+    if(at >= now - 0.05) d.clicks.push(pcClick(d.t0 + at, bar === 0));
+    d.sched++;
+  }
+  const T = s.ok.T;
+  for(let i = Math.max(0, d.strummed + 1); i < T.events.length; i++){
+    const ev = T.events[i];
+    const at = e[Math.floor(ev.at)];
+    if(at > now + FV_DRILL.aheadSec) break;
+    d.strummed = i;
+    if(ev.kind !== 'chord' || at < now - 0.05) continue;
+    const midis = ev.midi.slice().sort((x, y) => x - y), g = chordGain(midis.length, true);
+    midis.forEach((m, k) => playNote(m, g, d.t0 + at + k * FV_STRUM_SEC));
+  }
+  d.clicks = d.clicks.filter(Boolean).slice(-16);
+  const bars = fvDrillBarsAt(now);
+  s.pos = Math.max(0, bars);
+  const k = Math.min(e.length - 2, Math.max(0, Math.floor(bars)));
+  s.win.bar = e[k + 1] - e[k];
+  const r = fvDrillRoundAt(bars);
+  if(r !== d.round){ d.round = r; fvDrillPaint(); }
+  if(bars >= e.length - 1){
+    fvStop();
+    s.pos = e.length - 1;
+    s.ended = true;
+    d.over = true;
+    fvDraw(s.pos);
+    fvPaintControls();
+    return;
+  }
+  fvDraw(s.pos);
+  s.raf = requestAnimationFrame(fvDrillFrame);
+}
+
+/* The drill's page: the view's own head, stage and Play / Start over, with the two chord pickers and the start speed
+   in place of the song's controls. */
+function fvDrillRender(){
+  const s = fvS, d = s.drill;
+  const close = `<button type="button" class="fv-close" data-act="close">${fvEsc(t('gate.closeAria'))}</button>`;
+  const names = fvDrillChords();
+  const pick = (k, cur) => `<label class="fv-pick"><span class="fv-lab">${fvEsc(t(k === 'a' ? 'fvd.first' : 'fvd.second'))}</span><select class="fv-select" data-drill="${k}">`
+    + names.map(n => `<option value="${fvEsc(n)}"${n === cur ? ' selected' : ''}>${fvEsc(n)}</option>`).join('') + `</select></label>`;
+  const speeds = fvDrillSpeeds();
+  const speedPick = `<label class="fv-pick"><span class="fv-lab">${fvEsc(t('fvd.startAt'))}</span><select class="fv-select" data-drill="from">`
+    + speeds.map((b, i) => `<option value="${i}"${i === d.from ? ' selected' : ''}>${fvEsc(t('fvd.bpm', { bpm: b }))}</option>`).join('') + `</select></label>`;
+  s.root.innerHTML = `<div class="fv-box">`
+    + `<div class="fv-head"><h2 id="fv-title" class="fv-title">${fvEsc(t('fvd.title'))}</h2>${pick('a', d.a)}${pick('b', d.b)}${speedPick}${close}</div>`
+    + `<div class="fv-main">`
+    +   `<div class="fv-stagecol"><canvas class="fv-stage" width="${FV_STAGE.W}" height="${FV_STAGE.H}" role="img" aria-label="${fvEsc(t('fv.stageName'))}"></canvas>`
+    +   `<p class="fv-now" aria-live="off"></p></div>`
+    +   `<div class="fv-ctrls">`
+    +     `<p class="fv-dir">${fvEsc(t('fvd.directions', { bars: FV_DRILL.roundBars, step: FV_DRILL.stepBpm, top: FV_DRILL.topBpm }))}</p>`
+    +     `<div class="fv-row"><button type="button" class="fv-play" data-act="play"></button><button type="button" class="fv-btn" data-act="over">${fvEsc(t('rep.startOver'))}</button></div>`
+    +     `<p class="fvg-score fvd-round" role="status" aria-live="polite"></p>`
+    +     `<ul class="fv-legend"><li>${fvEsc(t('fv.legend.fingers'))}</li><li>${fvEsc(t('fv.legend.rings'))}</li></ul>`
+    +   `</div>`
+    + `</div></div>`;
+  s.canvas = s.root.querySelector('.fv-stage');
+  s.g = s.canvas.getContext('2d');
+  s.paint = null;
+  fvWire();
+  s.root.querySelectorAll('[data-drill]').forEach(sel => sel.addEventListener('change', e => fvDrillPick(e.currentTarget.dataset.drill, e.currentTarget.value)));
+  fvBuildNeck(() => { if(fvS === s) fvDraw(s.pos); });
+  fvDraw(s.pos);
+  fvPaintControls();
+  if(typeof openOverlay === 'function' && !s.overlayOpen){ openOverlay(s.root, s.root.querySelector('.fv-play')); s.overlayOpen = true; }
+}
+/* A chord or the start speed picked: stop, the drill rebuilt and redrawn at its count-in. The two chords stay
+   different: picking the other one's chord swaps them. */
+function fvDrillPick(which, v){
+  const s = fvS, d = s && s.drill;
+  if(!d) return;
+  fvStop();
+  if(which === 'from'){ const n = parseInt(v, 10); if(n >= 0 && n < fvDrillSpeeds().length) d.from = n; }
+  else if(fvDrillChords().includes(v)){
+    const other = which === 'a' ? 'b' : 'a';
+    if(d[other] === v) d[other] = d[which];
+    d[which] = v;
+  }
+  fvDrillLoad();
+  fvDrillRender();
+}
+function fvDrillPaint(){
+  const s = fvS, d = s && s.drill;
+  if(!d || !s.root.isConnected) return;
+  const play = s.root.querySelector('.fv-play');
+  if(play){
+    play.innerHTML = (s.playing ? '' : '&#x25B6; ') + fvEsc(t(s.playing ? 'qs.pause' : 'fvd.start'));
+    play.classList.toggle('playing', s.playing);
+  }
+  const line = s.root.querySelector('.fvd-round');
+  if(!line) return;
+  const n = d.speeds ? d.speeds.length : 0;
+  if(d.over) line.textContent = t('fvd.done', { bpm: d.speeds[n - 1] });
+  else if(s.playing && d.round < 0) line.textContent = t('fvd.countIn');
+  else if(s.playing) line.textContent = t('fvd.round', { n: d.round + 1, of: n, bpm: d.speeds[d.round] });
+  else line.textContent = '';
+}

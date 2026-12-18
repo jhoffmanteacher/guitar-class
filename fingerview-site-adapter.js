@@ -44,10 +44,11 @@
   };
 
   /* WHAT'S NEXT? (fingerview-game.js): the Games page's card (gamesShow('fvnext'), coach-hub.js) opens the view in game
-     mode on the first song the game can ask about. Defining it runs nothing, as fvLaunchFromCard. */
-  window.fvLaunchGame = function () {
+     mode: 'next' (the song quiz, on the first song the game can ask about) or 'drill' (the two-chord drill). Defining
+     it runs nothing, as fvLaunchFromCard. */
+  window.fvLaunchGame = function (mode) {
     if (typeof IS_TEACHER_MODE !== 'undefined' && IS_TEACHER_MODE) return;
-    launch('', { game: 'next' }, window.location.hash);
+    launch('', { game: mode === 'drill' ? 'drill' : 'next' }, window.location.hash);
   };
 
   /* The stylesheet's one load, shared by every press (loadCss). Above the early return: the button works with or

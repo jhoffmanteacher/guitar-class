@@ -236,7 +236,9 @@ function fvOpen(id, opts){
   fvListen(window, 'gc-langchange', () => { fvStop(); fvRender(); });
   fvListen(root, 'keydown', fvKeydown);
   fvWatchSignOut();
-  fvLoadSong(id, opts.part, opts.gpart, false, opts.chords);
+  /* THE TWO-CHORD DRILL (fingerview-game.js): no song; the drill's own layout and clock. */
+  if(opts.game === 'drill' && typeof fvDrillNew === 'function'){ fvS.drill = fvDrillNew(); fvDrillLoad(); fvRender(); }
+  else fvLoadSong(id, opts.part, opts.gpart, false, opts.chords);
   if(fvS.debug) fvDebugHook();
 }
 /* Show song `id` at its start, on Normal, the Guitar switch as the card opens and the part `part` (a section
@@ -401,6 +403,7 @@ function fvSecPerBarAt(bars){
 /* ── Play, pause, the ways out ── */
 function fvPlay(){
   if(!fvS || !fvS.ok) return;
+  if(fvS.drill){ if(typeof fvDrillPlay === 'function') fvDrillPlay(); return; }   // THE TWO-CHORD DRILL: its own clock
   if(window.coachMicLive) return;          // never play into a live mic (pcStart's guard)
   if(typeof stopAllDemoAudio === 'function') stopAllDemoAudio();   // the site's one-sound rule; calls fvStop() too
   if(!fvS || (fvS.game && fvS.game.q)) return;   // WHAT'S NEXT?: a question is up
@@ -465,6 +468,7 @@ function fvStop(){
   const was = s.playing;
   s.playing = false;
   if(s.raf){ cancelAnimationFrame(s.raf); s.raf = 0; }
+  if(s.drill && typeof fvDrillHalt === 'function') fvDrillHalt();   // THE TWO-CHORD DRILL: its scheduled clicks
   if(s.audio){ try { s.audio.pause(); s.audio.removeAttribute('src'); s.audio.load(); } catch(e){ /* gone */ } s.audio = null; }
   if(typeof killRingingPlucks === 'function') { try { killRingingPlucks(); } catch(e){ /* not loaded */ } }
   if(was && s.root && s.root.isConnected){ fvDraw(s.pos); fvPaintControls(); }
@@ -481,6 +485,7 @@ function fvWaitUi(){
 }
 function fvStartOver(){
   if(!fvS || !fvS.ok) return;
+  if(fvS.drill){ if(typeof fvDrillStartOver === 'function') fvDrillStartOver(); return; }
   fvStop();
   if(fvS.game && typeof fvGameReset === 'function') fvGameReset();
   fvS.pos = fvPartFrom() - fvLeadInBars();
@@ -501,7 +506,7 @@ function fvSetGuitar(on){ if(!fvS || fvS.recording || fvS.guitar === on) return;
 /* Back one / Next one: pause, move to that note's or chord's start, show it, sound it once through playNote().
    A chord is the card's own notes (its midi list), strummed from the lowest string up as strumChord() does. */
 function fvStepBy(dir){
-  if(!fvS || !fvS.ok || fvS.game) return;   // WHAT'S NEXT?: a step would show the answer
+  if(!fvS || !fvS.ok || fvS.game || fvS.drill) return;   // WHAT'S NEXT?: a step would show the answer
   fvStop();
   const T = fvS.ok.T, i = FV_CORE.fvStep(T, fvS.pos, dir);
   if(i < 0) return;
@@ -544,6 +549,7 @@ function fvEsc(s){ return typeof escHtml === 'function' ? escHtml(s) : String(s)
 function fvRender(){
   const s = fvS;
   if(!s) return;
+  if(s.drill && typeof fvDrillRender === 'function'){ fvDrillRender(); return; }   // THE TWO-CHORD DRILL
   const close = `<button type="button" class="fv-close" data-act="close">${fvEsc(t('gate.closeAria'))}</button>`;
   if(!s.ok){
     s.root.innerHTML = `<div class="fv-box fv-cant"><div class="fv-head"><h2 id="fv-title" class="fv-title">${fvEsc(t('fv.title'))}</h2>${close}</div>`
@@ -654,6 +660,7 @@ function fvAct(e){
 function fvPaintControls(stepped){
   const s = fvS;
   if(!s || !s.ok || !s.root.isConnected) return;
+  if(s.drill){ if(typeof fvDrillPaint === 'function') fvDrillPaint(); return; }   // THE TWO-CHORD DRILL
   if(typeof fvVideoPaint === 'function' && fvVideoPaint()) return;   // a video is being saved: its panel only
   const q = sel => s.root.querySelector(sel);
   const play = q('.fv-play');

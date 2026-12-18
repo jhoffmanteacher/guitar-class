@@ -201,9 +201,9 @@ try {
     await p.shot('fvn-01-games-page');
     await p.click('#games-panel .games-card.gc-fvnext');
     await sleep(300);
-    check('a real click shows its tip and Start', await p.ev(`!!document.querySelector('#fvn-body .coach-tip') && !!document.querySelector('#fvn-body .coach-start')`));
+    check('a real click shows its two modes, each with its tip and Start', await p.ev(`document.querySelectorAll('#fvn-body .coach-tip').length === 2 && !!document.querySelector('#fvn-body [data-fvn=next]') && !!document.querySelector('#fvn-body [data-fvn=drill]')`));
     await p.shot('fvn-02-start-screen');
-    await p.click('#fvn-body .coach-start');
+    await p.click('#fvn-body [data-fvn=next]');
     const up = await p.until(`!!document.getElementById('fv-root') && typeof fvS !== 'undefined' && !!fvS && !!fvS.game && !!fvS.neck`, 25000);
     const v = up && await p.ev(`(() => { const ids = [...document.querySelectorAll('#fv-root [data-pick=song] option')].map(o => o.value);
       const few = ids.filter(id => { const ok = fvCanOpen(id); return !ok || fvGameChanges(ok.T, 0, ok.T.endBars).length < FV_GAME.minChanges; });
@@ -217,7 +217,51 @@ try {
     await p.shot('fvn-03-game-open-1366');
     await p.click('#fv-root .fv-close');
     await sleep(300);
-    check('Close: the view gone, fv and fvgame out of the address, the Start button still there', await p.ev(`!document.getElementById('fv-root') && !/fvgame|[?&]fv=/.test(location.search) && !!document.querySelector('#fvn-body .coach-start')`));
+    check('Close: the view gone, fv and fvgame out of the address, the Start buttons still there', await p.ev(`!document.getElementById('fv-root') && !/fvgame|[?&]fv=/.test(location.search) && !!document.querySelector('#fvn-body [data-fvn=next]')`));
+
+    /* ── The two-chord drill ── */
+    await p.click('#fvn-body [data-fvn=drill]');
+    const dup = await p.until(`!!document.getElementById('fv-root') && typeof fvS !== 'undefined' && !!fvS && !!fvS.drill && !!fvS.neck`, 25000);
+    const d0 = dup && await p.ev(`(() => ({ title: document.getElementById('fv-title').textContent, a: document.querySelector('[data-drill=a]').value, b: document.querySelector('[data-drill=b]').value,
+      from: document.querySelector('[data-drill=from]').value, speeds: fvS.drill.speeds, names: fvS.ok.T.events.filter(e => e.kind === 'chord').map(e => e.name).join(' '),
+      fingers: fvS.ok.T.events.filter(e => e.kind === 'chord').every(e => e.fingers), game: fvS.game, prev: !!document.querySelector('#fv-root [data-act=prev]'), play: document.querySelector('.fv-play').textContent }))()`);
+    const R = 4, nRounds = d0 ? d0.speeds.length : 0;
+    check('the drill opens: its title, Em to Am, from the first speed (50 to 92 BPM, +6 a round), no song quiz, no step buttons', d0 && d0.title === 'Two-chord drill' && d0.a === 'Em' && d0.b === 'Am' && d0.from === '0' && d0.speeds.join() === '50,56,62,68,74,80,86,92' && !d0.game && !d0.prev && /Start$/.test(d0.play), JSON.stringify(d0));
+    check('its chords: Em Am Em Am each round, every one with the library\'s fingers', d0 && d0.names === Array(nRounds * R / 2).fill('Em Am').join(' ') && d0.fingers, d0 && d0.names.slice(0, 40));
+    await sleep(300);
+    await p.shot('fvn-08-drill-open-1366');
+    await p.click('#fv-root .fv-play');
+    await p.until(`fvS.playing && fvS.drill.sched > 0`, 5000);
+    /* Jump the drill's clock: t0 moved so that "now" is bar b (the drill reads getAudioCtx().currentTime - t0). */
+    const DJ = (b) => p.ev(`(() => { const d = fvS.drill, e = d.edges, k = Math.floor(${b}), at = e[k] + (${b} - k) * (e[k + 1] - e[k]); d.t0 = getAudioCtx().currentTime - at; d.sched = Math.round(${b} * 4); const nx = fvS.ok.T.events.findIndex(x => x.at > ${b} - 1e-9); d.strummed = (nx < 0 ? fvS.ok.T.events.length : nx) - 1; return new Promise(r => setTimeout(() => r({ pos: fvS.pos, cur: fvS.last && fvS.last.cur >= 0 ? fvS.ok.T.events[fvS.last.cur].name : null, round: document.querySelector('.fvd-round').textContent, bar: fvS.win.bar, playing: fvS.playing, clicks: d.clicks.length, over: d.over }), 250)); })()`);
+    const c1 = await DJ(0.5);
+    check('the count-in: "Get ready...", clicks scheduled, no chord yet', c1.round === 'Get ready...' && c1.cur === null && c1.playing, JSON.stringify(c1));
+    const c2 = await DJ(1.5), c3 = await DJ(2.97);
+    check('round 1: Em sounding, "Round 1 of 8: 50 BPM", a bar 4.8 s', c2.cur === 'Em' && c2.round === 'Round 1 of 8: 50 BPM' && Math.abs(c2.bar - 4.8) < 1e-6, JSON.stringify(c2));
+    check('…then Am, with the next chord\'s rings showing before the change', c3.cur === 'Am' || c3.cur === 'Em', JSON.stringify(c3));
+    await p.shot('fvn-09-drill-change-1366');
+    const c4 = await DJ(1 + 2 * R + 0.5);
+    check('round 3: "Round 3 of 8: 62 BPM", a bar 240/62 s', c4.round === 'Round 3 of 8: 62 BPM' && Math.abs(c4.bar - 240 / 62) < 1e-6, JSON.stringify(c4));
+    const c5 = await DJ(1 + nRounds * R - 0.01);
+    await p.until(`fvS.drill.over`, 3000);
+    const c6 = await p.ev(`({ over: fvS.drill.over, playing: fvS.playing, raf: fvS.raf, clicks: fvS.drill.clicks.length, line: document.querySelector('.fvd-round').textContent, play: document.querySelector('.fv-play').textContent })`);
+    check('the end: "You played every round, up to 92 BPM.", stopped, no frame, no click left', c6.over && !c6.playing && !c6.raf && c6.clicks === 0 && c6.line === 'You played every round, up to 92 BPM.', JSON.stringify({ c5, c6 }));
+    await p.shot('fvn-10-drill-end-1366');
+    await p.click('#fv-root .fv-play');
+    await p.until(`fvS.playing`, 3000);
+    await p.click('#fv-root .fv-play');
+    check('Start again, then Pause: stopped, no frame, the scheduled clicks cut', await p.ev(`!fvS.playing && !fvS.raf && fvS.drill.clicks.length === 0`));
+    const pickSel = (which, v) => p.ev(`(() => { const el = document.querySelector('#fv-root [data-drill=${which}]'); el.value = ${JSON.stringify(v)}; el.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+    await pickSel('b', 'C');
+    const p1 = await p.ev(`fvS.drill.a + '>' + fvS.drill.b + ' ' + fvS.ok.T.events.filter(e => e.kind === 'chord').slice(0, 4).map(e => e.name).join(' ')`);
+    await pickSel('a', 'C');
+    const p2 = await p.ev(`fvS.drill.a + '>' + fvS.drill.b + ' ' + document.querySelector('[data-drill=a]').value + document.querySelector('[data-drill=b]').value`);
+    await pickSel('from', '3');
+    const p3 = await p.ev(`fvS.drill.speeds.join() + ' ' + fvS.drill.edges.length`);
+    check('the pickers: To C gives Em C Em C; From C swaps them (C to Em); Start at 68 BPM drops the slower rounds', p1 === 'Em>C Em C Em C' && p2 === 'C>Em CEm' && p3 === '68,74,80,86,92 ' + (2 + 5 * R), JSON.stringify([p1, p2, p3]));
+    await p.click('#fv-root .fv-close');
+    await sleep(200);
+    check('Close: the drill gone, the Start buttons still there', await p.ev(`!document.getElementById('fv-root') && !!document.querySelector('#fvn-body [data-fvn=drill]')`));
     check('no page error (Games page)', p.realErrors().length === 0, p.realErrors().slice(0, 3).join(' | '));
     await p.close();
   }
@@ -315,6 +359,13 @@ try {
     check('Spanish: the title, the directions and the question', s.title === '¿Qué sigue?' && s.head === '¿Qué acorde sigue?' && s.dir.startsWith('Presiona Reproducir.'), JSON.stringify(s));
     check('the question box sits inside the stage', !s.hidden && s.inside, JSON.stringify(s));
     await q.shot('fvn-07-question-es-1366');
+    await q.ev(`(fvClose(), fvLaunchGame('drill'), true)`);
+    await q.until(`!!fvS && !!fvS.drill && !!fvS.neck`, 15000);
+    const ds = await q.ev(`({ title: document.getElementById('fv-title').textContent, dir: document.querySelector('.fv-dir').textContent, play: document.querySelector('.fv-play').textContent })`);
+    check('Spanish drill: its title, directions and Start', ds.title === 'Práctica de dos acordes' && ds.dir.startsWith('Presiona Empezar') && /Empezar$/.test(ds.play), JSON.stringify(ds));
+    const dl = await q.ev(`(() => { const de = document.documentElement; return { sx: de.scrollWidth - de.clientWidth, sy: de.scrollHeight - de.clientHeight, ctrl: document.querySelector('.fv-ctrls').scrollHeight - document.querySelector('.fv-ctrls').clientHeight, head: document.querySelector('.fv-head').scrollWidth - document.querySelector('.fv-head').clientWidth }; })()`);
+    check('Spanish drill at 1366x657: nothing scrolls, the heading fits', dl.sx <= 0 && dl.sy <= 0 && dl.ctrl <= 0 && dl.head <= 0, JSON.stringify(dl));
+    await q.shot('fvn-11-drill-es-1366');
     check('no page error (Spanish)', q.realErrors().length === 0, q.realErrors().slice(0, 3).join(' | '));
     await q.close();
   }

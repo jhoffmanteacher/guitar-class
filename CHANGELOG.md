@@ -8,6 +8,17 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-18 — A new game: What's Next?
+
+- **What's Next?** is on the Games page under **Chord switching**. It uses the Fretboard Animator and has two modes.
+- **Name the next chord in a song:** a class song plays and stops just before each chord change. The dark dots show
+  the next chord; pick its name from three. A change you name right twice is not asked again, and the round ends
+  when you know every change in the song. It starts at the slowest speed; get 80% right and you can play it again
+  one speed faster.
+- **Two-chord drill:** pick two chords (Em and Am to start). The animator switches between them to a click, one bar
+  each, and gets 6 BPM faster every 4 bars, from 50 up to 92 BPM. Play along on your guitar.
+- In English and Spanish. No mic, and nothing is saved.
+
 ## 2026-12-18 — Tuning Simulator: the same circle of notes as the tuning lesson
 
 - The **Tuning Simulator**'s circle of notes is now the one in Module 1's tuning lesson: all twelve notes (E, F, F#,

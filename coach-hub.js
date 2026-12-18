@@ -444,12 +444,15 @@ function gamesSyncTopbar(inGame){
   const b = document.getElementById('games-all-btn');
   if (b) b.hidden = !inGame;
 }
-/* What's Next? (GAMES_META 'fvnext'): a tip and a Start button that opens the Fretboard Animator in game mode. */
+/* What's Next? (GAMES_META 'fvnext'): its two modes, each a tip and a Start button that opens the Fretboard Animator
+   in that mode: the song quiz ('next') and the two-chord drill ('drill'). */
 function fvnSetup(){
   const body = document.getElementById('fvn-body');
   if (!body) return;
-  body.innerHTML = `<div class="coach-tip">${t('games.fvn.tip')}</div>
-     <button type="button" class="coach-start" onclick="if(typeof fvLaunchGame==='function')fvLaunchGame()">&#x25B6; ${t('games.fvn.start')}</button>`;
+  const mode = (m, head, tip) => `<div class="cc-group"><div class="cc-group-title">${t(head)}</div><div class="coach-tip">${t(tip)}</div>
+     <button type="button" class="coach-start" data-fvn="${m}">&#x25B6; ${t('games.fvn.start')}</button></div>`;
+  body.innerHTML = mode('next', 'games.fvn.songsHead', 'games.fvn.tip') + mode('drill', 'games.fvn.drillHead', 'games.fvn.drillTip');
+  body.querySelectorAll('[data-fvn]').forEach(b => b.addEventListener('click', () => { if (typeof fvLaunchGame === 'function') fvLaunchGame(b.dataset.fvn); }));
 }
 function gamesHeadHtml(title){
   return `<div class="games-game-head"><span class="games-game-title" role="heading" aria-level="3">${title}</span></div>`;
