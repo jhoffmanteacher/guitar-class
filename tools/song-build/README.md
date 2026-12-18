@@ -13,7 +13,7 @@ node tools/song-build.mjs prepare <record.mp3> <chart.pdf|chart.txt|chart image>
 node tools/song-build.mjs apply <dir> [--trial] [--dry-run] [--root <site copy>] [--skip-links] [--keep-going]
 # on a fresh checkout of origin/main: the two SONG_FILES entries, the TEACHER_SF_SONGS line, the pin; land it, then:
 node tools/song-build.mjs list <dir> [--root <checkout>]
-node tools/song-build.mjs upload <dir>
+node tools/song-build.mjs upload <dir> [--no-wait] [--wait-secs N] [--poll-secs N] [--zip-to <dir>]
 # then apply again on a fresh branch from origin/main (it reuses the listed files) and land the card.
 # No command here pushes. Skill build-song has the whole run.
 ```
@@ -346,11 +346,33 @@ rebased: fetch, a fresh branch from origin/main, `list` again.
 
 ## upload
 
-`upload` runs only when both files' hashes are on `origin/main`'s `app/songfiles.js`, and refuses a trial
-(`TRIAL.json`, or an `apply.json` without `"trial": false`) and a build whose checks or loop failed. It runs
-`tools/song-upload.mjs --dry-run` and then the real upload with its read-back, from `<dir>/private/` (a `/tmp` copy:
-`/mnt/project-files/` tags an mp3 and changes its hash). The token comes from the environment, as `song-upload.mjs`
-says.
+`upload <dir> [--no-wait] [--wait-secs N] [--poll-secs N] [--zip-to <dir>]` runs only when both files' hashes are on
+`origin/main`'s `app/songfiles.js` (the push is not there at all: it stops at once), and refuses a trial (`TRIAL.json`,
+or an `apply.json` without `"trial": false`), a build whose checks or loop failed, and a file changed since apply. In
+order:
+
+1. **No token** (`GC_SONG_UPLOADER_TOKEN` or `GC_SONG_UPLOADER_API_KEY` missing): it writes ONE zip of `<dir>/private/`
+   (bytes unchanged; its own stored-zip writer, `tools/song-build/zip.mjs`, no package) to
+   `/mnt/project-files/<slug>/<slug>-files.zip` (`--zip-to <dir>` for another folder, `<dir>/` when neither exists),
+   prints the two-line ask for Jonathan (unzip; Manage → Song files → Upload each file, then Verify) and **exits 3**
+   ("needs Jonathan"). `upload.json` says `needsJonathan`.
+2. **It waits** (default; `--no-wait` skips): it polls THE list `song-upload.mjs` reads (`loadList`, live main from
+   raw.githubusercontent.com, which can lag a push by minutes; the same fetch, never a second source) until every file
+   is on it by SHA-256 and size: one line a poll (`--poll-secs`, 60), up to `--wait-secs` (600). A timeout is exit 1 and
+   a plain sentence; nothing was written. An upload started seconds after a push succeeds without a retry by hand.
+3. `tools/song-upload.mjs --dry-run`, then the real upload with its read-back, from `<dir>/private/` (a `/tmp` copy:
+   `/mnt/project-files/` tags an mp3 and changes its hash). `song-upload.mjs` skips a copy that reads back good and
+   writes again one that does not, so **a re-run after a part-way failure finishes the job**.
+4. `<dir>/upload.json`: the main commit, the time, `ok`, and per file its id, SHA-256 and `uploaded` or
+   `already there, verified`.
+
+**`tools/song-build/upload-loop.mjs`** (about 5 s, offline, not in checks.mjs): runs `upload` end to end against a small
+stub of the REST calls `song-upload.mjs` makes (127.0.0.1, through its own `--emulator`, `--project`, `--list-file`
+flags, which `upload` hands on; the origin/main check is skipped there). Cases: fresh upload (write order head
+`uploading`, pieces, head `ready`); re-run skips; a half-written upload finished; a failure part-way, then a re-run; a
+file not on the list refused with nothing written; the list-wait times out; the list-wait succeeds when the entries land
+late; no token, a zip and exit 3. Every child gets decoy values in the real token variables, and the stub counts any
+request that carries one. Run it after a change to `tools/song-upload.mjs` or `upload`.
 
 ## The folder
 

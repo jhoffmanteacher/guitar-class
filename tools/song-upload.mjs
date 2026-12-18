@@ -138,7 +138,9 @@ export function readClassProject(root) {
 }
 
 /* ── the list ── */
-async function loadList(o) {
+/* Exported for song-build.mjs upload's wait (2026-12-18): it polls THE SAME list this tool reads (live main's, or the
+   test --list-file under --emulator), never a second source. */
+export async function loadList(o) {
   if (o.emulator) {
     const dir = mkdtempSync(join(tmpdir(), 'gc-song-list-'));
     try {
@@ -159,7 +161,7 @@ async function loadList(o) {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
-const matchEntry = (list, sha, bytes) => Object.keys(list).find(id => list[id] && list[id].sha256 === sha && list[id].bytes === bytes) || null;
+export const matchEntry = (list, sha, bytes) => Object.keys(list).find(id => list[id] && list[id].sha256 === sha && list[id].bytes === bytes) || null;
 function nearEntry(list, name, bytes) {
   const nm = String(name || '').toLowerCase();
   return Object.keys(list).find(id => list[id] && (String(list[id].file || '').toLowerCase() === nm || list[id].bytes === bytes)) || null;

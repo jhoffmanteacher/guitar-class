@@ -10,7 +10,7 @@
           [--lead <part.txt>] [--advanced <part.txt>]
      node tools/song-build.mjs apply <dir> [--trial] [--dry-run] [--root <site copy>] [--skip-links] [--keep-going]
      node tools/song-build.mjs list <dir> [--root <fresh origin/main checkout>]
-     node tools/song-build.mjs upload <dir>
+     node tools/song-build.mjs upload <dir> [--no-wait] [--wait-secs N] [--poll-secs N] [--zip-to <dir>]
 
    prepare  changes NO repo file (git status is compared before and after). Copies the inputs into <dir>/in/, measures
             (playalong-measure.py), the song check (Whisper words; cached in <dir>/words.json and reused, so a
@@ -70,13 +70,17 @@
             (the full checks.mjs rewrites CACHE_VERSION). After the list lands, apply runs again on a fresh branch from
             origin/main: it finds its two files listed and reuses <dir>/private/'s copies (no new level; their hashes
             must match the list).
-   upload   only once the SONG_FILES entries are on origin/main: song-upload.mjs --dry-run, then the upload and its
-            read-back, from the copies in <dir>/private/.
-   Nothing here pushes. Exit: 0 done; 1 a step failed (named); 2 usage or refused; 3 the chart is a picture. */
+   upload   only once the SONG_FILES entries are on origin/main: no token -> one zip of <dir>/private/ and exit 3 (the ask
+            for Jonathan is printed); else it WAITS (default) until every file is on the list song-upload.mjs reads (live
+            main lags a push by minutes; --wait-secs 600, --poll-secs 60), then song-upload.mjs --dry-run, the upload and
+            its read-back, from the copies in <dir>/private/, and writes <dir>/upload.json. A re-run finishes a part-way
+            upload. Header of the upload function; tools/song-build/upload-loop.mjs proves it offline.
+   Nothing here pushes. Exit: 0 done; 1 a step failed (named); 2 usage or refused; 3 the chart is a picture (prepare), or no uploader token
+   (upload: the zip is written, Jonathan uploads it). */
 import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, rmSync, readdirSync, statSync, unlinkSync } from 'node:fs';
 import { join, resolve, dirname, basename, extname, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { homedir } from 'node:os';
 import vm from 'node:vm';
@@ -85,6 +89,8 @@ import { mergeFlags, flagsText, sha256, checkDecisions, changed, same, JONATHAN,
 import { draftSpec, foldName, levelRule, songsLevelRule, kebab, moveChord, renameChord } from './song-build/draft.mjs';
 import { parseChart, maskChart, maskFlags, validateChart, checkSheet, PICTURE, maybeCuss, foldWord, NC, sheetChart } from './song-chart.mjs';
 import { readSongFiles, addSongFile } from './song-files.mjs';
+import { loadList, matchEntry } from './song-upload.mjs';
+import { writeZip } from './song-build/zip.mjs';
 import { placeChords, sungWordsOf } from './song-words.mjs';
 import { fretboard } from './song-build/shapes.mjs';
 import { model } from './song-build/spec-v2.mjs';
@@ -104,7 +110,7 @@ export const ALLOWED = ['app/snippets.js', 'class-activities.js', 'CHANGELOG.md'
 const argv = process.argv.slice(2);
 const cmd = argv[0];
 const opt = (n) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : null; };
-const VALUED = ['--song', '--artist', '--lang', '--tab', '--shapes', '--out', '--root', '--words', '--rebuild', '--meter', '--felt-bpm', '--beat-bpm', '--layout', '--lead', '--advanced'];
+const VALUED = ['--song', '--artist', '--lang', '--tab', '--shapes', '--out', '--root', '--words', '--rebuild', '--meter', '--felt-bpm', '--beat-bpm', '--layout', '--lead', '--advanced', '--emulator', '--project', '--list-file', '--wait-secs', '--poll-secs', '--zip-to'];
 const IMAGE = /\.(png|jpe?g|webp|gif|heic|tiff?)$/i;
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 /* THE METER is answered by its NAME, never a bare count (fix round 3, R2-1): the site counts four meters. 4/4, 3/4
@@ -1085,25 +1091,91 @@ async function apply() {
   if (rc.status !== 0 || rl.status !== 0) process.exit(1);
 }
 
-/* ═══ upload ═══ */
-function upload() {
-  const DIR = resolve(pos[0] || die('usage: node tools/song-build.mjs upload <dir>'));
+/* ═══ upload ═══
+   upload <dir> [--no-wait] [--wait-secs N] [--poll-secs N] [--zip-to <dir>]
+   1. refuses a trial / failed build / a file changed since apply; origin/main must list every sha256 (the push is not
+      there at all: stop at once, nothing to wait for);
+   2. no uploader token in the environment: the files of <dir>/private/ go into ONE zip, the two-line ask for Jonathan is
+      printed, exit 3 ("needs Jonathan");
+   3. WAITS (default on; --no-wait skips) until every file is on THE LIST song-upload.mjs reads (its own loadList: live
+      main from raw.githubusercontent.com, which can lag a push by minutes), one line a poll, up to --wait-secs (600),
+      every --poll-secs (60); a timeout is exit 1 with a plain sentence;
+   4. song-upload.mjs --dry-run, then the upload and its read-back; a re-run finishes a part-way upload (song-upload
+      skips a copy that reads back good and writes again one that does not);
+   5. <dir>/upload.json: the main commit, the time, and per file its id, sha256 and "uploaded" / "already there, verified".
+   Testing only (the real project is never touched; song-upload.mjs enforces 127.0.0.1/localhost): --emulator
+   <auth:port>,<firestore:port> --project <id> --list-file <songfiles.js> are handed to song-upload.mjs, and the list
+   wait then reads that file; the origin/main check is skipped (tools/song-build/upload-loop.mjs). */
+async function upload() {
+  const DIR = resolve(pos[0] || die('usage: node tools/song-build.mjs upload <dir> [--no-wait] [--wait-secs N] [--poll-secs N] [--zip-to <dir>]'));
   if (!existsSync(join(DIR, 'apply.json'))) die('no apply.json: run apply first');
   if (existsSync(join(DIR, 'TRIAL.json'))) die('this folder holds a TRIAL build (apply --trial): run apply again without --trial once Jonathan has answered, then upload');
   const A = JSON.parse(readFileSync(join(DIR, 'apply.json'), 'utf8'));
   if (A.trial !== false) die('apply.json is not from a finished real build (a trial, or an older apply): run apply without --trial first');
   if (A.checksExit !== 0 || A.loopExit !== 0) die(`apply.json records a build that did not pass (checks.mjs exit ${A.checksExit}, playalong-loop.mjs exit ${A.loopExit}; --keep-going carried it on): fix it and run apply again without --keep-going`);
-  spawnSync('git', ['-C', HERE, 'fetch', '-q', 'origin'], { stdio: 'inherit' });
-  const main = spawnSync('git', ['-C', HERE, 'show', 'origin/main:app/songfiles.js'], { encoding: 'utf8' }).stdout || '';
-  const missing = A.files.filter(f => !main.includes(f.sha256));
-  if (missing.length) die(`not on origin/main's SONG_FILES list yet: ${missing.map(f => f.file).join(', ')}. Land the list entries first (CLAUDE.md step 8), then upload.`);
+  const TEST = opt('--emulator') ? ['--emulator', opt('--emulator'), '--project', opt('--project') || '', '--list-file', opt('--list-file') || ''] : [];
   const paths = A.files.map(f => f.path);
-  for (const f of A.files) if (fileSha(f.path) !== f.sha256) die(`${f.path} changed since apply (sha256): upload only the listed bytes`);
-  const d = spawnSync(process.execPath, [join(HERE, 'tools/song-upload.mjs'), ...paths, '--dry-run'], { stdio: 'inherit' });
-  if (d.status !== 0) die('song-upload.mjs --dry-run failed', 1);
-  const u = spawnSync(process.execPath, [join(HERE, 'tools/song-upload.mjs'), ...paths], { stdio: 'inherit' });
-  if (u.status !== 0) die('song-upload.mjs failed (its message is above)', 1);
-  console.log(`song-build upload: ${paths.length} files uploaded and read back.`);
+  for (const f of A.files) if (!existsSync(f.path) || fileSha(f.path) !== f.sha256) die(`${f.path} ${existsSync(f.path) ? 'changed since apply (sha256): upload only the listed bytes' : 'is missing: run apply again'}`);
+  let mainCommit = 'test';
+  if (!TEST.length) {
+    spawnSync('git', ['-C', HERE, 'fetch', '-q', 'origin'], { stdio: 'inherit' });
+    const main = spawnSync('git', ['-C', HERE, 'show', 'origin/main:app/songfiles.js'], { encoding: 'utf8' }).stdout || '';
+    const missing = A.files.filter(f => !main.includes(f.sha256));
+    if (missing.length) die(`not on origin/main's SONG_FILES list: ${missing.map(f => f.file).join(', ')}. Push the card with its list entries first (skill build-song 4a), then upload.`);
+    mainCommit = spawnSync('git', ['-C', HERE, 'rev-parse', 'origin/main'], { encoding: 'utf8' }).stdout.trim();
+  }
+  /* 2. no token: the zip and the ask */
+  const tokenVar = TEST.length ? 'GC_SONG_UPLOADER_TEST_TOKEN' : 'GC_SONG_UPLOADER_TOKEN';
+  const haveToken = !!(process.env[tokenVar] || '').trim() && (TEST.length || !!(process.env.GC_SONG_UPLOADER_API_KEY || '').trim());
+  if (!haveToken) {
+    const slug = A.slug || basename(DIR);
+    const zipDir = opt('--zip-to') ? resolve(opt('--zip-to')) : existsSync('/mnt/project-files') ? join('/mnt/project-files', slug) : DIR;
+    mkdirSync(zipDir, { recursive: true });
+    const zipPath = join(zipDir, `${slug}-files.zip`);
+    writeZip(zipPath, A.files.map(f => ({ name: basename(f.path), data: readFileSync(f.path) })));
+    console.log(`song-build upload: no uploader token in this session (${tokenVar}${TEST.length ? '' : ' and GC_SONG_UPLOADER_API_KEY'}), so nothing was uploaded.`);
+    console.log(`The ${A.files.length} private file${A.files.length === 1 ? '' : 's'} are zipped, bytes unchanged, in ${zipPath}`);
+    console.log(`ASK JONATHAN: "Unzip ${basename(zipPath)} (your Downloads folder, or where the project files land)."`);
+    console.log('              "Then Manage → Song files → Upload each file, and press Verify."');
+    writeFileSync(join(DIR, 'upload.json'), J({ main: mainCommit, at: new Date().toISOString(), ok: false, needsJonathan: true, zip: zipPath, files: A.files.map(f => ({ id: f.id, sha256: f.sha256, status: 'not uploaded (zip for Jonathan)' })) }));
+    process.exit(3);
+  }
+  /* 3. wait for the list song-upload reads */
+  const lister = { emulator: opt('--emulator'), listFile: opt('--list-file') };
+  if (!argv.includes('--no-wait')) {
+    const maxSec = Number(opt('--wait-secs') ?? 600), pollSec = Number(opt('--poll-secs') ?? 60);
+    if (!(maxSec >= 0) || !(pollSec > 0)) die('--wait-secs needs a number of seconds, --poll-secs a number above 0');
+    const t0 = Date.now();
+    let miss;
+    for (let n = 1; ; n++) {
+      let note = '';
+      try { const live = await loadList(lister); miss = A.files.filter(f => !matchEntry(live, f.sha256, f.bytes)); }
+      catch (e) { miss = A.files; note = ` (${String(e.message).slice(0, 120)})`; }
+      if (!miss.length) { say(n === 1 ? '· the list song-upload reads has every file' : `· the list song-upload reads has every file now (${Math.round((Date.now() - t0) / 1000)} s)`); break; }
+      const left = maxSec - (Date.now() - t0) / 1000;
+      if (left <= 0) die(`still not on the list song-upload reads after ${Math.round((Date.now() - t0) / 1000)} s: ${miss.map(f => f.file).join(', ')}${note}. GitHub's raw copy of main can lag a push by minutes: check that the push is on main (git log origin/main), then run upload again (nothing was written).`, 1);
+      say(`· waiting for the list on main: ${miss.length} of ${A.files.length} file${A.files.length === 1 ? '' : 's'} not there yet (${Math.round((Date.now() - t0) / 1000)} s of ${maxSec})${note}`);
+      await new Promise(r => setTimeout(r, Math.min(pollSec, Math.max(left, 0.05)) * 1000));
+    }
+  }
+  /* 4. dry run, then the upload; song-upload's own words are shown as they come and read for each file's result */
+  const runUp = (extra) => new Promise((res) => {
+    const c = spawn(process.execPath, [join(HERE, 'tools/song-upload.mjs'), ...paths, ...TEST, ...extra], { stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '';
+    c.stdout.on('data', d => { out += d; process.stdout.write(d); });
+    c.stderr.on('data', d => { process.stderr.write(d); });
+    c.on('close', code => res({ status: code, out }));
+  });
+  const d = await runUp(['--dry-run']);
+  if (d.status !== 0) die('song-upload.mjs --dry-run failed (its message is above)', 1);
+  const u = await runUp([]);
+  const statusOf = (f) => u.out.includes(`${f.id} is already uploaded and verified; skipped`) ? 'already there, verified'
+    : new RegExp(`^${f.id} verified:`, 'm').test(u.out) ? 'uploaded' : 'not done';
+  const rows = A.files.map(f => ({ id: f.id, sha256: f.sha256, status: statusOf(f) }));
+  const ok = u.status === 0 && rows.every(r => r.status !== 'not done');
+  writeFileSync(join(DIR, 'upload.json'), J({ main: mainCommit, at: new Date().toISOString(), ok, files: rows }));
+  if (!ok) die('song-upload.mjs failed (its message is above); run upload again, it finishes what is left', 1);
+  console.log(`song-build upload: ${rows.filter(r => r.status === 'uploaded').length} uploaded, ${rows.filter(r => r.status !== 'uploaded').length} already there, all read back (upload.json).`);
 }
 
 /* ═══ list: the two SONG_FILES entries, the TEACHER_SF_SONGS line and the pin, onto a fresh origin/main (R1-1/R1-2) ═══ */
@@ -1168,6 +1240,6 @@ function list() {
 if (cmd === 'prepare') await prepare();
 else if (cmd === 'apply') await apply();
 else if (cmd === 'list') list();
-else if (cmd === 'upload') upload();
+else if (cmd === 'upload') await upload();
 else { console.log('usage: node tools/song-build.mjs prepare|apply|list|upload … (see the header and tools/song-build/README.md)'); process.exit(2); }
 void same; void JONATHAN; void FIRST_PASS;
