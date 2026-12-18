@@ -313,11 +313,17 @@ script.
     mic filters have the wrong Q.** A Web Audio lowpass / highpass takes its Q in decibels, so the site's 0.7 is a plain Q of
     1.084; `biquad()` is given 0.7 as a plain Q, so the HF level reads about 20% under the game's. Put right in `cu-takes.mjs`
     only (`chainOf`): `closed-loop.mjs`, `listen-site.mjs` and `replay-takes.mjs` still have it, and correcting them moves every
-    stored baseline and take summary, so it is a change of its own. Proof: three whole takes recorded in Chrome (his guitar as
-    the fake mic) reproduce 33 of 33 with the levels equal to 0.1% (25 of 33 with `--even`). His first ten have no looks: 96 of 110 (87%).
+    stored baseline and take summary, so it is a change of its own. (3) **On his laptop the recording slips behind the mic's
+    audio clock**, always by whole 128-sample blocks, 56 to 107 ms by the end of a 29 s take (cause not known; not checked on
+    other devices or older takes). `alignLooks` follows the slip by the levels alone, never by a verdict. Proof: three whole takes recorded in Chrome (his guitar as
+    the fake mic) reproduce 33 of 33 (25 of 33 with `--even`), and his three new takes 33 of 33. His first ten have no looks: 96 of 110 (87%).
+  - **What his thirteen takes say (2026-12-18, live verdicts):** right chords said right 69 of 77; wrong chords caught 28 of 66
+    (25 of 53 without the ones that pass by design). Worst: Em>C, playing G or staying on Em, 12 of 12 marked right. In the
+    three takes with looks, 11 of the 14 wrong chords that passed were decided by a strum within 0.2 s of the change: the chord
+    check, not the timing. Table: `Claude outputs/QUIET-ROOM-TAKES-REPORT.md`.
   - `cu-takes.mjs --make-fake=<folder>` writes ten MADE-UP takes in the page's own format (a virtual student in the quiet
     room, the round started the way the page starts it, the JSON from the page's own `micRecTestDoc`), for an end-to-end
-    test of both tools. Measured on 2026-12-14's made-up set: replay reproduced 108 of 110 saved verdicts. Synthetic sound,
+    test of both tools. Measured on 2026-12-18's made-up set: replay reproduced 110 of 110 saved verdicts. Synthetic sound,
     not a measurement.
   - The virtual quiet room to set beside his takes: `node tools/mic-sim/closed-loop.mjs --game=changeup --rooms=quiet
     --rate=half --bpm=60 --pairs=G-D-Em-C --students=steady,softThumb,wrongFret,neverMoves` (his takes come first where the

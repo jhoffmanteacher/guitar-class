@@ -143,37 +143,49 @@ function loadTakes(folder){
   return out;
 }
 
-/* The take's own looks (coach-recordings.js micRecTestLooks, 2026-12-18), lined up with its recording: the shift between the mic's audio
-   clock and the recording's samples is one number for the whole take, found where the level the recording gives at each look is nearest the
-   level the game read. Only looks one level window covers are compared (coachReadFrame: up to 1024 new samples). `gain`: the
-   recording's level over the game's (1.00 on takes recorded in Chrome, 2026-12-18); `err`: how far the levels still
-   differ after it (the middle one); null for a take with no looks. */
-const LOOK_WIN = 1024, LOOK_MAX_ERR = 0.08;
-export function alignLooks(d, proc, rate){
+/* The take's own looks (coach-recordings.js micRecTestLooks, 2026-12-18), lined up with its recording: for each look, which sample of the
+   recording was the newest one the game had. The mic's audio clock says so to within a shift, and on Jonathan's laptop that shift GROWS
+   through a take, always by whole 128-sample blocks (see the README; in Chrome
+   with a file as the mic it stays 0). So the path of shifts, in blocks, never going back up, is the one whose levels are nearest the
+   levels the game read, over the whole take at once (a shortest path: BEND is the price of a change of shift). Only looks one level
+   window covers are compared (coachReadFrame: up to 1024 new samples). Levels only: no verdict is read here.
+   Returns { end: [sample per look], lost: the shift gained in samples, err: the middle level difference, exact: the share of compared
+   looks within 1% }, or null for a take with no looks. */
+const LOOK_WIN = 1024, BLOCK = 128, LOOK_UP = 24, LOOK_DOWN = 160, BEND = 0.3, LOOK_MAX_ERR = 0.08;
+export function alignLooks(d, proc){
   const L = d.looks;
   if (!L || !Array.isArray(L.t) || L.t.length < 100 || L.ctx.length !== L.t.length || L.hf.length !== L.t.length) return null;
   const sum = new Float64Array(proc.length + 1);
   for (let i = 0; i < proc.length; i++){ const x = i ? proc[i] - proc[i - 1] : 0; sum[i + 1] = sum[i] + x * x; }
-  const use = [];
-  for (let k = 1; k < L.t.length; k++) if (L.ctx[k] - L.ctx[k - 1] <= LOOK_WIN && L.ctx[k] >= L.ctx[k - 1] && L.hf[k] > 0) use.push(k);
-  const errAt = (shift, step) => {
-    const e = [];
-    for (let j = 0; j < use.length; j += step){
-      const end = L.ctx[use[j]] + shift;
-      if (end - LOOK_WIN < 1 || end > proc.length) continue;
-      const h = Math.sqrt(Math.max(0, sum[end] - sum[end - LOOK_WIN]) / LOOK_WIN);
-      if (h > 0) e.push(Math.log(h / L.hf[use[j]]));
-    }
-    if (e.length < use.length / step * 0.8) return { err: Infinity, gain: 1 };
-    const mid = a => a.sort((x, y) => x - y)[a.length >> 1], m = mid(e);
-    return { err: mid(e.map(x => Math.abs(x - m))), gain: Math.exp(m) };
+  const n = L.t.length, M = LOOK_UP + LOOK_DOWN + 1, shiftOf = m => (LOOK_UP - m) * BLOCK;
+  const off = (k, m) => {
+    const end = L.ctx[k] + shiftOf(m);
+    if (end - LOOK_WIN < 1 || end > proc.length) return 0.5;
+    const h = Math.sqrt(Math.max(0, sum[end] - sum[end - LOOK_WIN]) / LOOK_WIN);
+    return h > 0 ? Math.min(0.5, Math.abs(Math.log(h / L.hf[k]))) : 0.5;
   };
-  let best = { shift: 0, err: Infinity, gain: 1 };
-  const look = (from, to, by, step) => { for (let s = from; s <= to; s += by){ const x = errAt(s, step); if (x.err < best.err) best = Object.assign({ shift: s }, x); } };
-  look(-Math.round(rate / 2), Math.round(rate / 2), 32, 4);
-  const mid = best.shift; best = { shift: mid, err: Infinity, gain: 1 };
-  look(mid - 64, mid + 64, 1, 1);
-  return best;
+  /* (not the last looks, past the sound the recorder had been handed: they keep the shift before them) */
+  const use = k => k > 0 && L.ctx[k] <= proc.length && L.ctx[k] >= L.ctx[k - 1] && L.ctx[k] - L.ctx[k - 1] <= LOOK_WIN && L.hf[k] > 0;
+  let cost = new Float64Array(M);
+  const back = [];
+  for (let k = 0; k < n; k++){
+    const next = new Float64Array(M), from = new Uint8Array(M), u = use(k);
+    let low = Infinity, lowAt = 0;
+    for (let m = 0; m < M; m++){
+      const stay = cost[m], bend = low + BEND;
+      if (k && bend < stay){ next[m] = bend; from[m] = lowAt; } else { next[m] = stay; from[m] = m; }
+      if (cost[m] < low){ low = cost[m]; lowAt = m; }
+      if (u) next[m] += off(k, m);
+    }
+    cost = next; back.push(from);
+  }
+  let m = cost.indexOf(Math.min(...cost));
+  const path = new Array(n);
+  for (let k = n - 1; k >= 0; k--){ path[k] = m; m = back[k][m]; }
+  const e = [];
+  for (let k = 0; k < n; k++) if (use(k)) e.push(off(k, path[k]));
+  e.sort((a, b) => a - b);
+  return { end: path.map((x, k) => L.ctx[k] + shiftOf(x)), lost: (path[n - 1] - path[0]) * BLOCK, err: e.length ? e[e.length >> 1] : Infinity, exact: e.filter(x => x < 0.01).length / Math.max(1, e.length) };
 }
 
 /* The site's mic filters as a browser runs them: the Q of a Web Audio lowpass or highpass is in DECIBELS (the spec's alpha_Q_dB), so the
@@ -198,14 +210,14 @@ export function replay(tk, mapMs, even){
   if (r.error) throw new Error('cu-takes: ' + r.error);
   if (r.mode !== 'open' || r.span) throw new Error('cu-takes: the vm did not start Change Up (mode ' + r.mode + ')');
   /* A take that saved its looks is replayed on them: the site's clock and the sound it sees are the live game's own at every look. */
-  const fit = even ? null : alignLooks(d, proc, srcRate);
-  tk.looks = fit && { err: fit.err, shift: fit.shift, gain: fit.gain, used: fit.err <= LOOK_MAX_ERR };
+  const fit = even ? null : alignLooks(d, proc);
+  tk.looks = fit && { err: fit.err, exact: fit.exact, lostMs: fit.lost / srcRate * 1000, used: fit.err <= LOOK_MAX_ERR };
   if (tk.looks && tk.looks.used){
     const L = d.looks;
     let going = false;
     for (let k = 0; k < L.t.length; k++){
       s.clock.now = L.t[k];
-      s.mic.offsetMs = mapMs + L.t[k] - (L.ctx[k] + fit.shift) / srcRate * 1000;
+      s.mic.offsetMs = mapMs + L.t[k] - fit.end[k] / srcRate * 1000;
       s.run('__cu.ctxMs = ' + L.ctx[k] / srcRate * 1000);
       if (!going && L.t[k] >= listen){ s.run('__cu.go()'); going = true; }
       s.tick();
@@ -289,19 +301,14 @@ function print(res, log){
   });
   log('\n== per take (saved -> replay, r = right, w = wrong chord, - = no strum)');
   const ch = v => v === 'right' ? 'r' : v === 'wrong' ? 'w' : '-';
-  res.takes.forEach(t => log(`   ${t.id.padEnd(8)} ${t.kind.padEnd(7)} ${t.loop.padEnd(13)} ${t.saved.map(ch).join('')}  ->  ${t.replay.map(ch).join('')}   reproduced ${t.reproduced} of ${t.changes}   ${!t.looks ? 'even frames' : t.looks.used ? `its own looks (levels within ${(t.looks.err * 100).toFixed(1)}%, recording at ${t.looks.gain.toFixed(2)} of the game's)` : `LOOKS DO NOT FIT the recording (${(t.looks.err * 100).toFixed(1)}%): even frames`}`));
+  res.takes.forEach(t => log(`   ${t.id.padEnd(8)} ${t.kind.padEnd(7)} ${t.loop.padEnd(13)} ${t.saved.map(ch).join('')}  ->  ${t.replay.map(ch).join('')}   reproduced ${t.reproduced} of ${t.changes}   ${!t.looks ? 'even frames' : t.looks.used ? `its own looks (levels equal to 1% on ${Math.round(t.looks.exact * 100)}% of them; recording ${Math.round(t.looks.lostMs)} ms short by the end)` : `LOOKS DO NOT FIT the recording (${(t.looks.err * 100).toFixed(1)}%): even frames`}`));
 }
 
 /* ── --make-fake ── */
 const LOOPS = [{ id: 'loop1', chords: ['G', 'D', 'Em', 'C'] }, { id: 'loop2', chords: ['Am', 'Dm', 'C', 'F'] }];
-function pcm16At24k(x, srcRate){
-  const ratio = srcRate / 24000, outN = Math.floor(x.length / ratio), out = new Int16Array(outN);
-  for (let i = 0; i < outN; i++){
-    const a = Math.floor(i * ratio), b = Math.max(a + 1, Math.floor((i + 1) * ratio));
-    let s = 0; for (let k = a; k < b && k < x.length; k++) s += x[k];
-    const v = Math.max(-1, Math.min(1, s / (b - a)));
-    out[i] = v < 0 ? v * 32768 : v * 32767;
-  }
+function pcm16(x){
+  const out = new Int16Array(x.length);
+  for (let i = 0; i < x.length; i++){ const v = Math.max(-1, Math.min(1, x[i])); out[i] = v < 0 ? v * 32768 : v * 32767; }
   return out;
 }
 function writeWav16(file, pcm, sr){
@@ -363,7 +370,7 @@ function makeFake(dirOut, seed){
     const when = new Date(Date.UTC(2026, 11, 14, 12, 0, n));
     const doc = JSON.parse(s.run(`__cu.testDoc(${JSON.stringify(rec)}, ${JSON.stringify(tt)}, ${JSON.stringify(when.toISOString())})`));
     doc.virtual = { student: kind === 'soft' ? 'softThumb' : 'steady', room: 'quiet', mic: 'chromebook', seed };
-    writeWav16(join(dirOut, doc.wav), pcm16At24k(x, SR), 24000);
+    writeWav16(join(dirOut, doc.wav), pcm16(x), doc.sampleRate);
     writeFileSync(join(dirOut, doc.wav.replace(/\.wav$/, '.json')), JSON.stringify(doc, null, 2));
     n++;
   }

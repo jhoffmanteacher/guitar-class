@@ -394,11 +394,12 @@ section 3; what is live since 2026-11-17: "Where things stand".
   `REP_COUNT_LINES`, the next-id note); details `tools/activity-build/README.md`. Review: Fast. Proof: ca-70 and ca-91
   regenerated as data, 249 of 249 and 74 of 74 fields equal; two throwaway cards pass the checks with no hand edit.
 
-- **2026-12-18 — Change Up test takes: the first ten, and a replay that matches the game** (work order "quiet-room feedback",
-  Part 2, stopped at its 90% rule). Live verdicts: right chords said right 58 of 66, wrong chords caught 20 of 44. The replay
-  reproduced 85%, so `#test-takes` now saves every look the game takes at the sound, and the WAV at the mic's own rate; in Chrome
-  the replay then matches 33 of 33. No grading changed. Waits on Jonathan's new takes (rows 1, 4, 5). Owed: the wrong filter Q in
-  the shared test bench (`tools/mic-sim/README.md`). Report: `Claude outputs/QUIET-ROOM-TAKES-REPORT.md`. Review: Fast.
+- **2026-12-18 — Change Up on his thirteen quiet-room takes: the chord check passes wrong chords** (work order "quiet-room
+  feedback", Part 2, done). Live verdicts: right chords said right 69 of 77, wrong chords caught 28 of 66; worst Em>C (12 of 12
+  wrong chords marked right). Mostly the chord check, not the timing. `#test-takes` saves every look the game takes at the sound,
+  and the replay reproduces 33 of 33 on the three takes that have them. No grading changed. Next, not started: stronger chord
+  checks compared offline on these takes. Owed: the wrong filter Q in the shared test bench (`tools/mic-sim/README.md`). Report:
+  `Claude outputs/QUIET-ROOM-TAKES-REPORT.md`. Review: Fast.
 
 - **2026-12-15 — A teacher-only page records labelled Change Up takes** (work order "quiet-room feedback", Part 1).
   https://jhoffmanteacher.github.io/guitar-class/#test-takes opens for his sign-in only (and the dev bypass on localhost): ten rows
@@ -447,7 +448,7 @@ to develop a chord switch game"). Keep its takes (`tools/mic-sim/takes/`) and it
 whole-span rule, `ccLoop()`): the new game starts from them and is tested on those takes from day one. Measure again on
 the new game's own takes: the strum ratio (1.8 / 2.19 is Power Chord Switch's only) and how a chord is named (open
 chords ring six strings and share notes). Takes needed now (Jonathan, 2026-12-17: quiet
-room only for now): only his own `#test-takes` rows in a quiet room, rows 1-5 (G-D-Em-C) enough to start. No classroom,
+room only for now): only his own `#test-takes` rows in a quiet room (thirteen in hand, 2026-12-18; none needed now). No classroom,
 student or noisy-room takes until the quiet-room check works.
 
 **Live, and binding:**
