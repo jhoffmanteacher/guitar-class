@@ -19,7 +19,8 @@
      6  the lyric sheet's change list (pcSheetChanges): each chord's bars
      7  the Fretboard Animator's timeline (fingerview-core.js fvTimeline): each chord's start in bars
      8  ONE METER IS UNCHANGED: every shipped card's cursor (pcLocate) against the code before this change
-        (OLD_LOCATE below, a copy of it), and every track's click count (meterClickAt) against bars x clicks a bar
+        (OLD_LOCATE below, a copy of it), and every track's click count (meterClickAt) against bars x clicks a bar;
+        8b every card on a mixed track (this one and any shipped): cursor steps and click count bar by bar
      9  the checks' own rules (tools/meter-changes.mjs): bad lists refused, a section across a change found
    checks.mjs 1bf runs it on every push (--json). Broken on purpose (2026-12-18): pcLayout giving every section the
    track's beatsPerBar fails sections 1-7 (cursor 12 steps a 6/8 bar, count-in 12, the click 5254 ms off); the click
@@ -218,6 +219,35 @@ const same = run(`(() => { ${OLD_LOCATE}
 ok(same.cards > 40 && same.off.length === 0, `${same.cards} cards: the cursor at ${same.samples} points equals the old code`, same.off);
 ok(same.tracks > 20 && same.clickOff === 0, `${same.tracks} tracks: click counts equal bars x clicks a bar, both ways`, same.clickOff);
 
+/* 8b every card on a track that changes meter (the proof's own card and any shipped one, e.g. a rebuilt Iris): the
+   cursor steps each song bar in that bar's own meter (6 on a 6/8 bar, else beatsPerBar) and stays on that bar, and
+   the click counts the same beats over the whole card. Generic: no hand-worked list, so a new mixed card is held to
+   it the day it ships. */
+say('== 8b every card on a mixed track: the cursor and the click count each bar in its own meter');
+const mixed = run(`(() => {
+  const out = [];
+  for (const a of window.CLASS_ACTIVITIES) {
+    if (!a || !a.card) continue;
+    const L = pcLayout(a); if (!L || !trackMeterMixed(L.tr)) continue;
+    const steps = [], bad = [];
+    for (let b = 0; b < L.totalBars; b++) {
+      const m = trackMeterAt(L.tr, L.firstBar + b), want = m.countSix ? 6 : m.beatsPerBar, seen = new Set();
+      for (let k = 0; k < 120; k++) { const q = pcLocate(L, b + (k + 0.5) / 120); if (!q) { bad.push(['none', b]); continue; }
+        const S = L.sections[q.si], secBar = (L.firstBar + b - S.fromBar) % S.bars;
+        if (q.bar !== secBar) bad.push(['bar', b, q.bar, secBar]); seen.add(q.si + ':' + q.beat); }
+      if (seen.size !== want) bad.push(['steps', b + L.firstBar, seen.size, want]);
+      steps.push(want);
+    }
+    const clickSum = steps.reduce((t, k, i) => t + trackMeterAt(L.tr, L.firstBar + i).beatsPerBar * clickSub(trackMeterAt(L.tr, L.firstBar + i)), 0);
+    const clicks = meterClickAt(L.tr, L.firstBar, L.totalBars);
+    if (Math.abs(clicks - clickSum) > 1e-9) bad.push(['clicks', clicks, clickSum]);
+    out.push({ id: a.id, bars: L.totalBars, bad: bad.slice(0, 4) });
+  }
+  return out;
+})()`);
+ok(mixed.some(x => x.id === CARD_ID), 'the proof card is held to it too', mixed.map(x => x.id));
+for (const x of mixed) ok(x.bad.length === 0, `${x.id}: ${x.bars} bars, each in its own meter (cursor steps, its bar, the click count)`, x.bad);
+
 /* 9 the checks' rules */
 say('== 9 the checks\' rules (tools/meter-changes.mjs)');
 ok(meterProblems(track).length === 0, 'the proof track passes', meterProblems(track));
@@ -232,6 +262,6 @@ const bad = [
 bad.forEach(([tr, why]) => ok(meterProblems(tr).some(m => m.includes(why)), `refused: ${why}`, meterProblems(tr)));
 ok(meterBreakIn(track, 3, 6) === 5 && meterBreakIn(track, 5, 8) === 0 && meterBreakIn(track, 1, 12) === 5, 'a section across a change is found (bars 3-6: bar 5); one inside a meter is not');
 
-if (process.argv.includes('--json')) console.log(J({ passes, fails, clicks: clicks.length, worstClickMs: +worstMs.toFixed(2), cards: same.cards, samples: same.samples, tracks: same.tracks }));
+if (process.argv.includes('--json')) console.log(J({ passes, fails, clicks: clicks.length, worstClickMs: +worstMs.toFixed(2), cards: same.cards, samples: same.samples, tracks: same.tracks, mixedCards: mixed.length }));
 console.log(`meter-change-proof: ${passes} passed, ${fails} failed${fails ? '' : ` (click worst ${worstMs.toFixed(2)} ms; ${same.cards} one-meter cards, ${same.samples} cursor points equal the old code)`}`);
 process.exit(fails ? 1 : 0);

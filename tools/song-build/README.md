@@ -132,7 +132,7 @@ The code sets `owner`. The first pass may move a flag UP to Jonathan, never down
 | `chord-vs-bass` (a chart chord the bass contradicts), `chart-tab-disagree` | the first pass proposes; Jonathan if it cannot settle it from the evidence |
 | `lead-audit` (the part's notes `tools/lead-audit.py` could not find on the record) | the first pass at 90% found or more; Jonathan under 90% (with a Save video) |
 | `lead-bend` (a bend whose target pitch the record does not play) | Jonathan (with a Save video) |
-| `no-shape` (a chord with no shape in his chart, his tab or the site's library), `tuning-distorted` (over 10 cents on a distorted record), `meter` (3/4, 4/4, 6/4 or 6/8: answered by name; a 6/8 at another beat level: `{ "meter": "6/8", "feltBpm": N }`), `loudness-spread`, `audit-cannot-tell` (beat-audit cannot tell on over 75% of the bars), `tempo-change`, `chart-lacks-bars` (the record plays bars the chart has no line for), `maybe-cuss` (no `picture-read`: a picture read goes live, listed for his spot-check; Jonathan, 2026-12-17, "No, just go") | Jonathan |
+| `no-shape` (a chord with no shape in his chart, his tab or the site's library), `tuning-distorted` (over 10 cents on a distorted record), `meter` (3/4, 4/4, 6/4 or 6/8: answered by name; a 6/8 at another beat level: `{ "meter": "6/8", "feltBpm": N }`), `meter-sections` (his chart marks a section in another meter), `loudness-spread`, `audit-cannot-tell` (beat-audit cannot tell on over 75% of the bars), `tempo-change`, `chart-lacks-bars` (the record plays bars the chart has no line for), `maybe-cuss` (no `picture-read`: a picture read goes live, listed for his spot-check; Jonathan, 2026-12-17, "No, just go") | Jonathan |
 
 **Where the code raises Jonathan's kinds itself:**
 - `maybe-cuss`: a word on `MAYBE_CUSS` (`tools/song-chart.mjs`: hell, bloody, crap and others in English and Spanish)
@@ -142,6 +142,13 @@ The code sets `owner`. The first pass may move a flag UP to Jonathan, never down
   A sharp change the beat tracker smooths over is NOT caught (a 15% splice measured 3.6%): the first pass adds it.
 - `meter`: a record counted 6 beats a bar, or where 6 fits within the analyzer's tie (10% of the best chord-change
   lift), with no `--meter` and no analyzer meter flag: "6/4 or 6/8?" (or "3/4 or 6/8?"), proposing the count.
+- `meter-sections` (2026-12-18): his chart marks a section in another meter (`@Riff [4/4]`, `@Verse [6/8]`; a mark
+  holds until the next marked head; song-chart.mjs). Proposes every chart section's meter in order (null: the song's).
+  His "accept" (the proposal) builds them: the card counts each section in its own meter and the track gets
+  `meterChanges` (METER CHANGES, app/cards.js); "no" builds one meter throughout. Asked because the builder assumes
+  the SAME PULSE (a 4/4 quarter = a 6/8 big beat = the beat the record keeps: tools/song-build/meters.mjs re-counts
+  the marked bars on it); a song whose beat itself changes is his to hear. apply refuses a section whose beats are
+  not whole bars of its meter, or whose chords sit between its meter's eighths.
 - `chart-lacks-bars` (song-analyze.py, fix round 6, R4-2): the search has no prior on how long a chord lasts, so a
   chart that lacks a part the record plays (an intro, a break, an extra verse) is stretched over it with no other
   sign (Ella's chart has no line for its 10-bar requinto: every section landed 8 bars early and one Verse 2 Em line
@@ -504,6 +511,11 @@ waltz-em), N.C. (nc44, nc-same) and a 7-beat sung pickup (pickup7).
   first chord can start on the count-in (no bass ties every chord at one score, above playing none). Seen in the
   closed loop (2026-12-18: every layout case a bar early with a 1-bar drum count-in, with or without `--layout`); the
   layout cases start with no count-in. Not fixed: check bar 1 in REPORT.md on such a song.
+- **A meter change** (`@Verse [6/8]`, 2026-12-18) is built only on the same pulse, back to back, with no rhythm,
+  arpeggio, held rows, sung pickup or guitar part (each counts one meter); a steady grid becomes a beat map. Not
+  re-measured: the analysis counts the song's one meter and meters.mjs re-counts the marked sections by straight
+  division inside the measured bars. No Song Journey page or snippet step on such a track (checks 1ak). Proof:
+  `node tools/song-build/meters-test.mjs` (19 cases) and the closed-loop cases mixed-six8 and mixed-waltz-bridge.
 - **N.C.** is a rest on the card and is left off the printed sheet (the site's sheet reader takes a line as chords only
   when every word is a chord name).
 

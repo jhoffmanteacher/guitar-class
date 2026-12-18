@@ -1,0 +1,93 @@
+{
+ "bpm": 96,
+ "bpb": 4,
+ "countIn": 4,
+ "sections": [
+  {
+   "name": "Verse 1",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E",
+    "Am",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Bridge",
+   "meter": "3/4",
+   "bars": [
+    "C",
+    "C:2 G:2",
+    "G",
+    "D",
+    "D:2 Am:2",
+    "Am"
+   ]
+  },
+  {
+   "name": "Verse 2",
+   "bars": [
+    "Am",
+    "G",
+    "F",
+    "E",
+    "Am",
+    "G",
+    "F",
+    "E"
+   ],
+   "meter": "4/4"
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "F",
+    "E"
+   ]
+  },
+  {
+   "name": "Outro",
+   "bars": [
+    "Am",
+    "Am"
+   ]
+  }
+ ],
+ "expect": {
+  "jonathan": [
+   "meter-sections"
+  ],
+  "meters": [
+   null,
+   null,
+   "3/4",
+   "4/4",
+   "4/4",
+   "4/4"
+  ],
+  "note": "4/4 with a 3/4 bridge on the same quarter (eight 3/4 bars, a chord every two, = six measured 4/4 bars, changes on beat 3): @Bridge [3/4], back with @Verse 2 [4/4]; the drafted card counts the bridge in 3/4 and its dry run and sheet check pass"
+ }
+}

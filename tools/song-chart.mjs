@@ -13,6 +13,10 @@
      # text        a comment, the whole line. Never drawn. Notes on where the chart came from and what was changed.
      @Name         a section ("@Verse 1", "@Chorus"). The first line that is not a comment or blank must be one.
                    Drawn as a small capital head; the card's sections need not match it.
+     @Name [6/8]   a section in ANOTHER METER than the song's (meter changes, 2026-12-18): one of 4/4, 3/4, 6/4,
+                   6/8 at the end of the head. It holds for the sections after it until the next marked head
+                   (mark the first section back with the song's meter). Never printed, never part of the name.
+                   The builder re-counts those bars on the same pulse (tools/song-build/meters.mjs).
      !  Am   G     a CHORD LINE: column k of the text after "!" sits over column k of the lyric line right below it
                    (spaces only, never tabs). Each name must be one the site's sheet reader takes as a chord
                    (PC_SHEET_CHORD_RE in app/cards-sheet.js: "Am", "D/F#", "Dsus4", "Cmaj7", "A5"), or "N.C."
@@ -70,6 +74,15 @@ export const CHORD_RE = (() => {
 /* text → { lines, sections, rows, chords }. rows: one per chord line or lyric line, paired as the sheet renderer
    pairs them (tools/song-sheet.py: '#' lines dropped first). line numbers are 1-based in the file.
    chord: { i, name, row, col, line } ; row: { kind:'cl'|'ly', section, line, lyricLine, chords:[{col,name}], lyric } */
+/* "@Verse [6/8]": the meter mark at the end of a head (see the format above). Any "[N/M]" at the end is read as one, so
+   validateChart can refuse a meter the site does not count ("[12/8]", "[2/4]"). */
+export const METER_MARK = /\s*\[\s*(\d+\s*\/\s*\d+)\s*\]\s*$/;
+export const CHART_METERS = ['4/4', '3/4', '6/4', '6/8'];
+/* Each chart section's meter, a mark holding until the next marked head: [{ name, meter }] (meter null: the song's). */
+export function sectionMeters(text) {
+  let cur = null;
+  return parseChart(text).sections.map(s => { if (s.meter) cur = s.meter; return { name: s.name, meter: cur }; });
+}
 export function parseChart(text) {
   const all = String(text).replace(/\r\n?/g, '\n').split('\n');
   if (all.length && all[all.length - 1] === '') all.pop();
@@ -79,7 +92,7 @@ export function parseChart(text) {
   let sec = null;
   for (let i = 0; i < kept.length; i++) {
     const { t, n } = kept[i];
-    if (t.startsWith('@')) { sec = { name: t.slice(1), line: n, rows: [] }; sections.push(sec); continue; }
+    if (t.startsWith('@')) { const mk = METER_MARK.exec(t.slice(1)); sec = { name: mk ? t.slice(1, mk.index + 1) : t.slice(1), meter: mk ? mk[1].replace(/\s+/g, '') : null, line: n, rows: [] }; sections.push(sec); continue; }
     if (!t.trim() || t === '~') continue;
     if (t.startsWith('!')) {
       const nx = kept[i + 1];
@@ -105,7 +118,7 @@ export function parseChart(text) {
    no name belongs there. sheetChart() is the chart song-sheet.py prints. */
 export const NC = 'N.C.';
 export function sheetChart(text) {
-  return String(text).split('\n').flatMap((t) => {
+  return String(text).split('\n').map(t => t.startsWith('@') ? t.replace(METER_MARK, '') : t).flatMap((t) => {
     if (!t.startsWith('!') || !/(^|\s)N\.C\.(?=\s|$)/.test(t.slice(1))) return [t];
     const kept = [...t.slice(1).matchAll(/\S+/g)].filter(m => m[0] !== NC).map(m => ({ col: m.index, name: m[0] }));
     return kept.length ? [chordLine(kept)] : ['!'];
@@ -141,7 +154,8 @@ export function validateChart(text) {
     const bad = [...t].filter(ch => !drawable(ch) && ch !== '\t');
     if (bad.length) errors.push(`line ${n}: ${bad.length} character${bad.length > 1 ? 's' : ''} the sheet font cannot draw (U+${bad[0].codePointAt(0).toString(16).toUpperCase().padStart(4, '0')})`);
     if (t !== t.trimEnd()) warnings.push(`line ${n}: spaces at the end`);
-    if (t.startsWith('@') && !t.slice(1).trim()) errors.push(`line ${n}: a section with no name`);
+    if (t.startsWith('@') && !t.slice(1).replace(METER_MARK, '').trim()) errors.push(`line ${n}: a section with no name`);
+    if (t.startsWith('@') && METER_MARK.test(t.slice(1)) && !CHART_METERS.includes(METER_MARK.exec(t.slice(1))[1].replace(/\s+/g, ''))) errors.push(`line ${n}: "[${METER_MARK.exec(t.slice(1))[1]}]" is not a meter the site counts (${CHART_METERS.join(', ')}; a 12/8 bar is two 6/8 bars)`);
     if (t.startsWith('!') && !t.slice(1).trim()) errors.push(`line ${n}: a chord line with no chord`);
   });
   if (!firstReal) errors.push('the chart is empty');

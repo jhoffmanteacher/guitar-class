@@ -12,6 +12,7 @@ import { addSongFile, songFilesDir, readSongFiles, SONG_ID_RE } from '../song-fi
 import { model } from './spec-v2.mjs';
 import { partJs, PART_NAMES, EXPECT_END } from './parts.mjs';
 import { runLevelPy } from './level.mjs';
+import { remeter } from './meters.mjs';
 
 const NUM_EN = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen'];
 const NUM_ES = ['cero', 'un', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis'];
@@ -43,7 +44,6 @@ export async function runV2(c) {
   const localDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const date = S.date || localDay(new Date());
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) die(`"date" must be YYYY-MM-DD (got ${JSON.stringify(date)})`);
-  const bpb = S.beatsPerBar;
 
   /* ── the validator: everything refused at once, nothing written ── */
   /* THE PARTS (solos S5): "parts" names part files, a path relative to the spec's own folder (or absolute) */
@@ -86,6 +86,19 @@ export async function runV2(c) {
     console.error(`new-playalong (spec v2): the spec is refused, nothing written (${refusals.length} reason${refusals.length === 1 ? '' : 's'}):`);
     for (const r of refusals) console.error('  - ' + r);
     process.exit(2);
+  }
+  /* A SONG IN MORE THAN ONE METER (tools/song-build/meters.mjs, 2026-12-18): a section's own "meter" re-counts its bars
+     on the song's pulse; the track then carries meterChanges and its meter is bar 1's (METER CHANGES, app/cards.js). */
+  const RM = remeter(S, m.secs);
+  if (RM.refusals.length) {
+    console.error(`new-playalong (spec v2): the spec is refused, nothing written (${RM.refusals.length} reason${RM.refusals.length === 1 ? '' : 's'}):`);
+    for (const r of RM.refusals) console.error('  - ' + r);
+    process.exit(2);
+  }
+  if (RM.meterChanges) {
+    m.secs = RM.secs;
+    m.lastBar = RM.secs[RM.secs.length - 1].fromBar + RM.secs[RM.secs.length - 1].bars - 1;   // the card's bars, re-counted
+    Object.assign(S, { barTimes: RM.barTimes, beatsPerBar: RM.top.beatsPerBar, countSix: RM.top.countSix || undefined, meterChanges: RM.meterChanges });
   }
   const { secs, names, FULL, POWER, fullPos, powPos, versions, base } = m;
   const partNames = PART_NAMES.filter(k => m.parts[k]);
@@ -153,8 +166,9 @@ export async function runV2(c) {
     `    src:     ${q('private:' + audioId)},`,
     `    trackBpm: ${S.bpm},`,
     `    feltBpm: ${feltJs},`,
-    `    beatsPerBar: ${bpb},`,
+    `    beatsPerBar: ${S.beatsPerBar},`,
     ...(S.countSix ? ['    countSix: true,                     // chord grid counts the bar 1-6 — see COUNT IN SIX'] : []),
+    ...(S.meterChanges ? [`    meterChanges: [${S.meterChanges.map(c => `{ bar: ${c.bar}, beatsPerBar: ${c.beatsPerBar}${c.countSix ? ', countSix: true' : ''} }`).join(', ')}],   // the meter from each bar on — see METER CHANGES (app/cards.js)`] : []),
     `    durationSec: ${durSec},`,
     `    anchor: ${Number(S.anchor).toFixed(3)},`,
     `    anchorVerified: true,`,
@@ -169,14 +183,14 @@ export async function runV2(c) {
   /* A beat as the file writes it. 6/8 (fix round 5, R3-1): a length of k eighths is k thirds of a big beat, written
      "k / 3" (exact in JS: 1bv's sum of starts x 3 lands on a whole eighth column; 0.666667 x 3 does not). Whole big
      beats stay plain numbers ("4", as ella's 8 · 6 · 2). */
-  const beatJs = (b) => {
-    if (S.countSix && Math.abs(b * 3 - Math.round(b * 3)) < 1e-4) { const k = Math.round(b * 3); return k % 3 ? `${k} / 3` : String(k / 3); }
+  const beatJs = (b, six = S.countSix) => {   // six: this section's meter is 6/8 (METER CHANGES)
+    if (six && Math.abs(b * 3 - Math.round(b * 3)) < 1e-4) { const k = Math.round(b * 3); return k % 3 ? `${k} / 3` : String(k / 3); }
     return String(+b.toFixed(6));
   };
-  const chordJs = (sh, beats) => `{ frets: ${pairs(sh.frets)}, note: ${q(sh.note)}, midi: [${sh.midi.join(', ')}]${sh.fingers ? `, fingers: ${pairs(sh.fingers)}` : ''}${beats != null ? `, beats: ${beatJs(beats)}` : ''} }`;
-  const noteJs = (n) => n.rest ? `{ rest: true, beats: ${beatJs(n.beats)} }`
-    : n.string ? `{ string: ${q(n.string)}, fret: ${n.fret}, note: ${q(n.note)}, midi: ${n.midi}, beats: ${beatJs(n.beats)}${n.finger ? `, finger: ${n.finger}` : ''} }`
-    : chordJs(base(n.name), n.beats);
+  const chordJs = (sh, beats, six) => `{ frets: ${pairs(sh.frets)}, note: ${q(sh.note)}, midi: [${sh.midi.join(', ')}]${sh.fingers ? `, fingers: ${pairs(sh.fingers)}` : ''}${beats != null ? `, beats: ${beatJs(beats, six)}` : ''} }`;
+  const noteJs = (n, six) => n.rest ? `{ rest: true, beats: ${beatJs(n.beats, six)} }`
+    : n.string ? `{ string: ${q(n.string)}, fret: ${n.fret}, note: ${q(n.note)}, midi: ${n.midi}, beats: ${beatJs(n.beats, six)}${n.finger ? `, finger: ${n.finger}` : ''} }`
+    : chordJs(base(n.name), n.beats, six);
   const secJs = secs.map(s => [
     '        {',
     `          label: ${q(s.label)}, label_es: ${q(s.label_es)},`,
@@ -185,7 +199,7 @@ export async function runV2(c) {
     `          fromBar: ${s.fromBar}, bars: ${s.bars},`,
     ...(s.rows_ ? [`          rows: [${s.rows_.join(', ')}],   // a row per chord`, `          holdRows: true,   // each row is one chord shape held down for its bars`] : []),
     '          notes: [',
-    s.notes_.map(n => '            ' + noteJs(n)).join(',\n'),
+    s.notes_.map(n => '            ' + noteJs(n, s.meter_ ? s.meter_.countSix : S.countSix)).join(',\n'),
     '          ]',
     '        }',
   ].join('\n')).join(',\n');
@@ -262,9 +276,9 @@ export async function runV2(c) {
   ].join('\n');
 
   /* ── the pins a new card moves (found by building a throwaway song and running checks.mjs until clean) ── */
-  const meterName = S.countSix ? '6/8' : `${bpb}/4`;
+  const meterName = S.meterChanges ? 'mixed' : S.countSix ? '6/8' : `${S.beatsPerBar}/4`;   // 'mixed': playalong-loop counts one meter and leaves the track to tools/meter-change-proof.mjs
   const r3 = (x) => Number(Number(x).toFixed(3));
-  const clockPin = createHash('sha1').update(JSON.stringify([r3(S.anchor), S.barTimes ? S.barTimes.map(r3) : null, S.bpm, undefined, feltNum, bpb, !!S.countSix])).digest('hex').slice(0, 12);
+  const clockPin = createHash('sha1').update(JSON.stringify([r3(S.anchor), S.barTimes ? S.barTimes.map(r3) : null, S.bpm, undefined, feltNum, S.beatsPerBar, !!S.countSix, ...(S.meterChanges ? [S.meterChanges] : [])])).digest('hex').slice(0, 12);
   const dirStrings = 2 * ((intro ? 1 : 0) + (intro_power && withPower ? 1 : 0) + checks.filter(k => k.text).length);
   const edits = [];
   /* An edit is a function of the file's text, run now to prove it lands and again at write time on the file as it is

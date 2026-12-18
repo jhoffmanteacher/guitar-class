@@ -39,6 +39,8 @@
      chordsOffAtLeast  the run SHOWS a failure: at least this many chords off the beat (a case's plain run, fixed by its layout run)
      barSlackMs     { "<bar>": ms }: a known limit at one bar line (said in the case's note), never a whole case
      level          "proposal" (level with tuning-shift's proposal) or "asRecorded" (tuning-distorted answered "leave")
+     meters         the meter-sections flag's proposal, one per chart section (null: the song's); the drafted card
+                    must carry meterChanges and pass its dry run and sheet check (2026-12-18)
      note           why the case is here (printed with --verbose)
    and, for --layout (prepare's web tab prior, 2026-12-18), "layout": a second run of the same record, "<case>+layout",
    with chart-import's import.json built from the record's own parts and the chords-only chart merge writes from it
@@ -192,6 +194,20 @@ function check(label, kase, ex, rec, prep, { chart, layout, truthChords, truthSe
     for (const f of FL.filter(f => f.owner === 'jonathan' && !wantJ.includes(f.kind))) bad.push(`  ${f.id}: ${String(f.question).slice(0, 220)}`);
   }
   for (const k of ex.firstPass || []) if (!FL.some(f => f.kind === k && f.owner === 'first-pass')) bad.push(`no first-pass ${k} flag`);
+  /* meter changes (2026-12-18): the meter-sections flag proposes each chart section's meter, and the card drafted from
+     the proposals (prepare's dry run, its sheet check by the site's own reader) counts each in its own meter */
+  if (ex.meters) {
+    const mf = FL.find(f => f.kind === 'meter-sections');
+    const want = JSON.stringify(ex.meters);
+    const gotM = mf ? JSON.stringify(mf.proposed.map(x => x.meter)) : 'no flag';
+    if (gotM !== want) bad.push(`meter-sections proposes ${gotM}; expected ${want}`);
+    const dry = existsSync(join(prep, 'dry-run.txt')) ? readFileSync(join(prep, 'dry-run.txt'), 'utf8') : '';
+    const mc = /meterChanges: (\[.*\]),/.exec(dry);
+    got.push(`card: ${mc ? 'meterChanges ' + mc[1] : 'one meter'}`);
+    if (!mc) bad.push(`the drafted card has no meterChanges (dry-run.txt):\n    ${tail(dry)}`);
+    const sum = existsSync(join(prep, 'REPORT.md')) ? readFileSync(join(prep, 'REPORT.md'), 'utf8') : '';
+    if (/does NOT follow|dry run refused/i.test(sum)) bad.push('REPORT.md: the drafted card or its sheet check failed: ' + (/.*(does NOT follow|dry run refused).*/i.exec(sum) || [''])[0].slice(0, 300));
+  }
   // the layout prior
   if (layout) {
     const ld = FL.filter(f => f.kind === 'layout-disagrees');

@@ -10,6 +10,7 @@ export const JONATHAN = new Set([
   'no-shape',            // a chord with no shape in his chart, his tab or the site's library
   'tuning-distorted',    // over 10 cents on a heavily distorted record (never rubberband it)
   'meter',               // 3/4 and 6/8 (or 3 and 6 beats a bar) both fit
+  'meter-sections',      // his chart marks sections in another meter ("@Verse [6/8]"): build them on the same pulse? (2026-12-18)
   'loudness-spread',     // the levelled file is outside the loudness test (--accept-spread is his)
   'audit-cannot-tell',   // beat-audit.py cannot tell on more than 75% of the bars
   'tempo-change',        // a tempo change or a pickup the bar model cannot hold

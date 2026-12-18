@@ -48,6 +48,7 @@ export function songsLevelRule(names, lv, custom = {}) {
 /* answers: { kind -> [values in flag order] } is awkward for sections; the caller passes a plain object `A` built from
    the flags (see song-build.mjs answersByKind). Fields used:
      A.sections   [{ name, fromBar }]       the section starts (section-start flags)
+     A.sectionMeters [meter|null]         each section's meter from his chart marks (meter-sections), or none
      A.lastBar    the card's last bar (record-longer)
      A.beatMap    'map' | 'grid'
      A.cents      a pitch shift in cents, or 0
@@ -135,7 +136,7 @@ export function draftSpec(ctx, A) {
     return merged.map((m) => `${tok(m)}:${+m[1].toFixed(6)}`).join(' ');
   };
   const nameIn = (t) => t.split(':')[0].replace(/^\^/, '');
-  const secs = A.sections.filter(s => s.fromBar <= lastBar).map((s, i, all) => ({ label: s.name, fromBar: s.fromBar, bars: (i + 1 < all.length ? all[i + 1].fromBar : lastBar + 1) - s.fromBar }));
+  const secs = A.sections.map((s, k) => ({ ...s, meter: A.sectionMeters ? A.sectionMeters[k] : null })).filter(s => s.fromBar <= lastBar).map((s, i, all) => ({ label: s.name, fromBar: s.fromBar, bars: (i + 1 < all.length ? all[i + 1].fromBar : lastBar + 1) - s.fromBar, meter: s.meter }));
   const names = uniq(secs.flatMap(s => Array.from({ length: s.bars }, (_, k) => barStr(s.fromBar + k))).flatMap(x => x.split(/\s+/).map(nameIn)).filter(n => n !== '-'));
   const lv = A.level;
   const withPower = lv.versions === 'both';
@@ -145,7 +146,7 @@ export function draftSpec(ctx, A) {
     const chart = Array.from({ length: s.bars }, (_, k) => barStr(s.fromBar + k));
     const ch = uniq(chart.flatMap(x => x.split(/\s+/).map(nameIn)).filter(n => n !== '-'));
     const es = labelEs(s.label);
-    const out = { label: s.label, label_es: es, fromBar: s.fromBar, bars: s.bars, chart };
+    const out = { label: s.label, label_es: es, fromBar: s.fromBar, bars: s.bars, chart, ...(s.meter ? { meter: s.meter } : {}) };   // meter: his chart's mark (meter-sections; card-v2 re-counts the bars, meters.mjs)
     /* "the same chords as" an earlier section: the same bars, or one of the two is the other with bars before it
        (a first verse a bar shorter than the second) */
     const tail = (x, y) => x.length <= y.length && JSON.stringify(y.slice(y.length - x.length)) === JSON.stringify(x);

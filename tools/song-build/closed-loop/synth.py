@@ -132,7 +132,7 @@ def main():
         sb = list(range(bi, bi + len(s['bars']))); bi += len(s['bars'])
         if s.get('inChart', True) is False:   # played on the record, missing from the chart (and not sung)
             continue
-        chart.append('@' + s['name']); secs_truth.append({'name': s['name'], 'fromBar': sb[0] + 1})
+        chart.append('@' + s['name'] + (' [%s]' % s['meter'] if s.get('meter') else '')); secs_truth.append({'name': s['name'], 'fromBar': sb[0] + 1})
         for L in range(0, len(sb), lpb):
             line_bars = sb[L:L + lpb]; cl = ''; ly = ''; seg = []
             if pick and not segs and L == 0:   # the sung pickup: words on the count-in, before the first chord

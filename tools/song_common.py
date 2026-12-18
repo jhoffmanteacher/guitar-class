@@ -73,7 +73,7 @@ def parse_chart(path):
             i += 1
             continue
         if ln.startswith('@'):
-            sec = ln[1:].strip()
+            sec = re.sub(r'\s*\[\s*\d+\s*/\s*\d+\s*\]$', '', ln[1:].strip())   # "@Verse [6/8]": the meter mark (song-chart.mjs) is not the name
             block += 1
             i += 1
             continue

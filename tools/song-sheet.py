@@ -24,6 +24,7 @@ thread (CLAUDE_CODE_REMOTE=true) it installs REPORTLAB_PIN there first; anywhere
 tools/checks.mjs needs it.
 """
 import os
+import re
 import subprocess
 import sys
 
@@ -68,7 +69,7 @@ def parse(path):
     while i < len(lines):
         ln = lines[i]
         if ln.startswith('@'):
-            cur = (ln[1:], [])
+            cur = (re.sub(r'\s*\[\s*\d+\s*/\s*\d+\s*\]\s*$', '', ln[1:]), [])   # "@Verse [6/8]": the meter mark is never printed
             secs.append(cur)
         elif cur is None and ln.strip():
             sys.exit('song-sheet: line "%s..." comes before the first @Section: every chart starts with one'

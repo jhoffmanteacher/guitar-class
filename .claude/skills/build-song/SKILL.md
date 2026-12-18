@@ -171,6 +171,9 @@ force-push.
      has no singing to check the place against). After a re-prepare the analyzer checks every sung section against
      its singing and asks again if one is more than 1.5 bars off;
    - a loudness or audit stop: `"after": { "loudness-spread": { "answer": "yes", … } }` (or `"audit-cannot-tell"`);
+   - `meter-sections` (his chart marks `@Verse [6/8]`-style meters): always his. Ask: "Your chart has <sections> in
+     <meter>. Build them that way, each counted on the same beat as the rest?" with "Yes" (the proposal) and "One
+     meter throughout" ("no"). A song whose beat itself changes is not built mixed (README Known limits);
    - `meter`: his pick by name (`"3/4"`, `"4/4"`, `"6/4"`, `"6/8"`; a 6/8 at another big beat
      `{ "meter": "6/8", "feltBpm": N }`). Other than the proposal: apply says to run
      prepare again into the same folder with `--meter <his pick>` (and `--felt-bpm N`; the thread does, never the first pass); the meter

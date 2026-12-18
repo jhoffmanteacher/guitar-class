@@ -1,0 +1,93 @@
+{
+ "bpm": 180,
+ "bpb": 6,
+ "countIn": 6,
+ "feel": "six8",
+ "barsPerLine": 2,
+ "vocab": [
+  "sun",
+  "rain",
+  "wind",
+  "moon",
+  "star",
+  "road",
+  "town",
+  "home",
+  "sky",
+  "fire",
+  "tree",
+  "rose"
+ ],
+ "sections": [
+  {
+   "name": "Riff",
+   "meter": "4/4",
+   "bars": [
+    "Em",
+    "C",
+    "G",
+    "D"
+   ]
+  },
+  {
+   "name": "Verse 1",
+   "bars": [
+    "Em",
+    "C",
+    "G",
+    "D",
+    "Em",
+    "C",
+    "D",
+    "Em"
+   ],
+   "meter": "6/8"
+  },
+  {
+   "name": "Chorus",
+   "bars": [
+    "C",
+    "D",
+    "G",
+    "Em",
+    "C",
+    "D",
+    "Em",
+    "Em"
+   ]
+  },
+  {
+   "name": "Verse 2",
+   "bars": [
+    "Em",
+    "C",
+    "G",
+    "D",
+    "Em",
+    "C",
+    "D",
+    "Em"
+   ]
+  }
+ ],
+ "expect": {
+  "meter": 6,
+  "prepareArgs": [
+   "--meter",
+   "6/8",
+   "--felt-bpm",
+   "60"
+  ],
+  "jonathan": [
+   "meter",
+   "meter-sections"
+  ],
+  "meters": [
+   "4/4",
+   "6/8",
+   "6/8",
+   "6/8"
+  ],
+  "note": "Iris-like: a 4/4 riff on the 6/8 big beat (one 4/4 bar = two 6/8 bars, two chords a 4/4 bar), then 6/8: his chart marks @Riff [4/4] and @Verse 1 [6/8]; the drafted card counts the riff in 4/4 (meterChanges) and its dry run and sheet check pass"
+ }
+}

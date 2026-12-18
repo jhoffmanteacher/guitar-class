@@ -1001,6 +1001,7 @@ function clockOf(tr, meter, slow, full) {
 function clockPin(tr) {
   const arr = [tr.anchor, tr.barTimes || null, tr.trackBpm, tr.trackBpmSlow, tr.feltBpm, tr.beatsPerBar, !!tr.countSix];
   if (tr.fileOffset) arr.push(tr.fileOffset);   // only where a track has one, so every other pin is unchanged
+  if (tr.meterChanges) arr.push(tr.meterChanges);   // METER CHANGES (app/cards.js): the same, only on a track that has them
   const body = JSON.stringify(arr);
   return createHash('sha1').update(body).digest('hex').slice(0, 12);
 }
@@ -2334,8 +2335,13 @@ async function main() {
   /* The data: meters, pins, key twins, and the cards of one song against each other. */
   for (const [k, tr] of Object.entries(tracks)) {
     const m = meterOf(k);
-    if (!m) { dataIssues.push(`track ${k}: the tool's METER table has no entry for it (add its meter from skill song-facts)`); continue; }
-    if (tr.beatsPerBar !== m.beats || !!tr.countSix !== (METER[k] === '6/8')) dataIssues.push(`track ${k}: counted in ${METER[k]} (${m.steps} counts a bar), but the site has beatsPerBar ${tr.beatsPerBar}${tr.countSix ? ', countSix' : ''}: its cards would count 1-${tr.countSix ? 6 : tr.beatsPerBar}`);
+    /* METER 'mixed' (2026-12-18): a track whose meter changes partway (meterChanges). This tool counts one meter a
+       track, so its cards are not walked here: tools/meter-change-proof.mjs (checks.mjs 1bf) runs every card on such a
+       track through the site's grid, cursor, click and count-in. Its clock pin is still checked below. */
+    if (METER[k] === 'mixed') { if (!Array.isArray(tr.meterChanges) || !tr.meterChanges.length) dataIssues.push(`track ${k}: METER says 'mixed' but the track has no meterChanges`); }
+    else if (Array.isArray(tr.meterChanges) && tr.meterChanges.length) dataIssues.push(`track ${k}: it changes meter (meterChanges), so its METER entry is 'mixed', not '${METER[k]}'`);
+    if (METER[k] !== 'mixed' && !m) { dataIssues.push(`track ${k}: the tool's METER table has no entry for it (add its meter from skill song-facts)`); continue; }
+    if (METER[k] !== 'mixed' && (tr.beatsPerBar !== m.beats || !!tr.countSix !== (METER[k] === '6/8'))) dataIssues.push(`track ${k}: counted in ${METER[k]} (${m.steps} counts a bar), but the site has beatsPerBar ${tr.beatsPerBar}${tr.countSix ? ', countSix' : ''}: its cards would count 1-${tr.countSix ? 6 : tr.beatsPerBar}`);
     if (builtIds.has(k)) continue;   // a built song: made up, its clock checked against its doc above (no pin)
     const pin = CLOCK_PINS[k];
     if (!pin) dataIssues.push(`track ${k}: no clock pin (run --pins after listening to it)`);
@@ -2351,7 +2357,7 @@ async function main() {
   if (ONLY && ONLY.some(id => ladders.includes(id))) { console.error('playalong-loop: a speed-ladder card is walked by tools/speed-ladder-loop.mjs, not here'); return 2; }
   const cards = consts.cards.filter(a => !ONLY || ONLY.includes(a.id));
   if (ONLY) for (const id of ONLY) if (!cards.some(a => a.id === id)) { console.error(`playalong-loop: no practice card "${id}"${id.startsWith('sb-') ? ` (the built ids: ${[...builtIds].join(', ')}; one the page refused is not merged)` : ''}`); return 2; }
-  const allViews = [];
+  const allViews = [], mixedSkipped = new Set();
   for (const a of consts.cards) {
     const d = defaultView(a), lists = viewLists(a), vs = [{ ...d, base: true }];
     for (const dim of ['rec', 'key', 'chord', 'bass', 'cv']) for (const val of lists[dim]) if (val !== d[dim]) vs.push({ ...d, [dim]: val, base: false, recAlt: dim === 'rec', cvAlt: dim === 'cv' });
@@ -2359,10 +2365,12 @@ async function main() {
     for (const r of lists.rec) if (r !== d.rec) for (const c of cvListOf(a, r)) if (c !== d.cv) vs.push({ ...d, rec: r, cv: c, base: false, recAlt: false, cvAlt: true });
     for (const v of vs) {
       const view = viewOf(a, v), meter = meterOf(view.track);
+      if (METER[view.track] === 'mixed') { mixedSkipped.add(a.id); continue; }   // walked by tools/meter-change-proof.mjs (above)
       if (!tracks[view.track] || !meter) { (builtIds.has(a.id) ? builtIssues : dataIssues).push(`${a.id}: track ${view.track} is unknown`); continue; }
       allViews.push({ a, v, view, meter, chart: buildChart(view, meter), lists: v.rec ? viewLists(a, v.rec) : lists });
     }
   }
+  if (mixedSkipped.size) console.log(`playalong-loop: ${mixedSkipped.size} card${mixedSkipped.size === 1 ? '' : 's'} on a track that changes meter (${[...mixedSkipped].join(', ')}) left to tools/meter-change-proof.mjs (checks 1bf)`);
   for (const x of allViews) {
     const dataIssues = builtIds.has(x.a.id) ? builtIssues : dataIssuesAll;   // --built: a built card's own list
     x.chart.problems.forEach(p => dataIssues.push(`${x.a.id} (${viewName(x.a, x.v)}): ${p}`));

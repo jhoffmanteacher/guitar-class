@@ -256,7 +256,7 @@ const LEVEL_TOL = 0.04;
 /* ═══ the answers -> what draftSpec needs, and the chart ═══ */
 const HANDLED = new Set(['title-artist', 'language', 'section-start', 'record-longer', 'beat-map', 'audit-shift', 'chord-level', 'genre',
   'songs-level', 'seventh-folded', 'chord-folded', 'chord-vs-bass', 'tuning-shift', 'tuning-distorted', 'chord-word-unclear', 'chord-word-blocked',
-  'no-shape', 'maybe-cuss', 'tempo-change', 'chart-lacks-bars']);
+  'no-shape', 'maybe-cuss', 'tempo-change', 'chart-lacks-bars', 'meter-sections']);
 /* added: the first pass's added questions with their values ([{ kind, value, word }], checkDecisions). */
 function resolveAnswers(prep, flags, ans, chartText, added = [], drafting = false) {
   const refusals = [];
@@ -309,6 +309,14 @@ function resolveAnswers(prep, flags, ans, chartText, added = [], drafting = fals
   A.lang = val(of('language')[0]);
   if (!['en', 'es'].includes(A.lang)) refusals.push(`The language answer is "${A.lang}": en or es.`);
   A.sections = of('section-start').map(f => ({ name: f.evidence.section, fromBar: val(f) }));
+  /* METER SECTIONS (2026-12-18): his "@Verse [6/8]" marks, answered "no" (one meter throughout) or with the proposal
+     (each chart section's meter, in chart order, one per section-start flag); meters.mjs re-counts them in card-v2 */
+  for (const f of of('meter-sections')) {
+    if (val(f) === 'no') continue;
+    if (!same(val(f), f.proposed)) { refusals.push(`Flag ${f.id} (meter-sections) is answered ${JSON.stringify(val(f))}: the answer is the proposal (build the marked meters) or "no" (one meter throughout). Another meter for a section: change its mark in the chart and run prepare again.`); continue; }
+    if (f.proposed.length !== A.sections.length) { refusals.push(`Flag ${f.id} (meter-sections): the chart has ${f.proposed.length} sections with lines, the record ${A.sections.length}: the meters cannot be matched to the sections. Run prepare again.`); continue; }
+    A.sectionMeters = f.proposed.map(x => x.meter);
+  }
   A.sections.forEach((s, i) => { if (!Number.isInteger(s.fromBar) || s.fromBar < 1 || (i && s.fromBar <= A.sections[i - 1].fromBar)) refusals.push(`Section "${s.name}" starts at ${JSON.stringify(s.fromBar)}: a whole bar number after the section before.`); });
   const rl = of('record-longer')[0];
   A.lastBar = rl && val(rl) && val(rl).lastBar ? val(rl).lastBar : an.bars.length;
@@ -673,6 +681,16 @@ async function prepare() {
   F('title-artist', `The title and the artist, as the card and the file names will show them: "${song}" by ${artist}. Right?`, { song, artist }, { titleInChartHeader: header.includes(song.toLowerCase()), artistInChartHeader: header.includes(artist.toLowerCase()) }, 0.8);
   F('language', `The song's language for the Songs page: ${lang}. Right?`, lang, { asked: lang, whisper: wordsJson.language || null }, wordsJson.language && wordsJson.language !== lang ? 0.4 : 0.9);
   const secs = an.sections;
+  /* METER SECTIONS (2026-12-18): "@Verse [6/8]" marks (song-chart.mjs). The site counts each section in its own
+     meter; the builder measures in the song's one meter and re-counts the marked sections on the SAME PULSE (a 6/8
+     big beat = a 4/4 quarter: tools/song-build/meters.mjs). Whether the pulse is shared is his to hear: one question. */
+  {
+    let cur = null;
+    const withRows = parseChart(chartText).sections.filter(s => s.rows.length);
+    const marks = withRows.map(s => { if (s.meter) cur = s.meter; return { section: s.name, meter: cur }; });
+    if (marks.some(m => m.meter)) F('meter-sections', `His chart marks sections in another meter (${withRows.filter(s => s.meter).map(s => `@${s.name} [${s.meter}]`).join(', ')}). Build each section in its marked meter, every bar re-counted on the song's beat (a 4/4 quarter = a 6/8 big beat = the beat the record keeps)? Answer the proposal, or "no" for one meter throughout.`,
+      marks, { marked: withRows.filter(s => s.meter).map(s => ({ section: s.name, line: s.line, meter: s.meter })), songMeter: METER || null, recordSections: secs.length }, 0.5, 'jonathan');
+  }
   for (const s of secs) F('section-start', `Where does ${s.name} start? The code says bar ${s.fromBar}.`, s.fromBar, { section: s.name, bar: s.fromBar, t: an.beatMap.barTimes ? an.beatMap.barTimes[s.fromBar - 1] : null, why: s.evidence }, 0.8);
   const bm = an.beatMap;
   F('beat-map', `A beat map (one time per bar) or a steady grid? The code picked "${bm.chosen}": the bar lines stray up to ${bm.maxGapMs} ms from a straight line.`, bm.chosen, { maxGapMs: bm.maxGapMs, bars: (bm.barTimes || []).length - 1, gridBpm: bm.gridBpm || null }, 0.9);
