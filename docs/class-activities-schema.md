@@ -421,7 +421,9 @@ numbered check ticked). Shape
                                         // [['D', 2], ['A', 0]], note: 'A5',
                                         // midi: [52, 45], beats? } (ca-29..33);
                                         // beats must add up to bars x the
-                                        // track's beatsPerBar; a REST is
+                                        // section's beatsPerBar (the track's,
+                                        // or a meterChanges entry's: METER
+                                        // CHANGES below); a REST is
                                         // { rest: true, beats } — an empty
                                         // column the highlight still stops
                                         // on, so the next note lights on
@@ -666,3 +668,16 @@ fails the push rather than marking a right answer wrong in class.
 }
 
 ```
+
+METER CHANGES (2026-12-18, Jonathan: Iris is 6/8 and 4/4) — a SNIPPET_TRACKS
+entry may carry `meterChanges: [{ bar, beatsPerBar, countSix?, feltBpm? }]`:
+from song bar `bar` on, bars count in that meter until the next change; the
+track's own beatsPerBar / countSix / feltBpm are the meter from bar 1. Only
+the site's four meters (4/4, 3/4, 6/4; 6/8 = beatsPerBar 2 + countSix), and
+the track needs barTimes. A card section is ONE meter: its notes' beats are
+that meter's beats (a 6/8 section's are big beats, thirds for the eighths),
+and a section that crosses a change fails 1bf. The chord grid, counts, cursor,
+click, count-in, Lyrics view ("This bar") and Fretboard Animator all count
+each section in its own meter (trackMeterAt / pcSecBpb, app/cards.js). A
+lesson snippet or a Song Journey page on such a track fails 1ak (they count
+one meter). Proof: tools/meter-change-proof.mjs (in 1bf).

@@ -138,7 +138,6 @@ function lqCcRoundName(target, lang){
 function lqCcChanges(songId){
   const c = lqCcCard(songId), tr = lqCcTrack(songId);
   if(!c || !tr || typeof snippetWindow !== 'function' || typeof snipTimeAtBars !== 'function') return null;
-  const bpb = tr.beatsPerBar > 0 ? tr.beatsPerBar : 4;
   const last = c.sections[c.sections.length - 1];
   const totalBars = last.fromBar + last.bars * Math.max(1, last.reps || 1) - 1;
   const win = snippetWindow(tr, { fromBar: 1, bars: totalBars }, false, true);
@@ -146,6 +145,7 @@ function lqCcChanges(songId){
   let prev = null;
   c.sections.forEach((S, si) => {
     const reps = Math.max(1, S.reps || 1);
+    const bpb = typeof trackMeterAt === 'function' ? trackMeterAt(tr, S.fromBar).beatsPerBar : (tr.beatsPerBar > 0 ? tr.beatsPerBar : 4);   // the section's own meter (METER CHANGES, app/cards.js)
     for(let r = 0; r < reps; r++){
       let beat = r * S.bars * bpb;
       (S.notes || []).forEach(nt => {

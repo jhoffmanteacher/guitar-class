@@ -261,8 +261,10 @@
 
   /* One event per note, per rest and per chord start, every pass of every
      section, in play order. L is pcLayout(a): { sections: [{ notes, fromBar,
-     bars, reps, beatEnds }], firstBar, tr: { beatsPerBar } }. o.chords is the
-     chord library (CHORD_DIAGRAMS) for the fingers. */
+     bars, reps, beatEnds, bpb }], firstBar, tr: { beatsPerBar } }. o.chords is the
+     chord library (CHORD_DIAGRAMS) for the fingers. A section's beats are its OWN
+     meter's (S.bpb; METER CHANGES, app/cards.js): each event keeps it as e.bpb, and
+     T.bpb is the track's meter from bar 1 (bpbOf picks the event's). */
   function fvTimeline(L, o) {
     var lib = o && o.chords;
     var bpb = L && L.tr && L.tr.beatsPerBar > 0 ? L.tr.beatsPerBar : 4;
@@ -270,6 +272,7 @@
     var prevSounding = null;   // the last event in play order (a rest included), for `carry`
     (L && L.sections || []).forEach(function (S, si) {
       var notes = S.notes || [];
+      var sb = S.bpb > 0 ? S.bpb : bpb;
       var rowShapes = holdShapesOf(S, notes);   // HELD SHAPES (below): one per tab row, or null
       for (var rep = 0; rep < S.reps; rep++) {
         var passAt = (S.fromBar - L.firstBar) + rep * S.bars;
@@ -277,7 +280,7 @@
         for (var ni = 0; ni < notes.length; ni++) {
           var n = notes[ni];
           var b0 = ni ? S.beatEnds[ni - 1] : 0, b1 = S.beatEnds[ni];
-          var ev = { i: events.length, si: si, rep: rep, ni: ni, at: passAt + b0 / bpb, len: (b1 - b0) / bpb, places: [], midi: [] };
+          var ev = { i: events.length, si: si, rep: rep, ni: ni, at: passAt + b0 / sb, len: (b1 - b0) / sb, bpb: sb, places: [], midi: [] };
           if (n && n.rest) { ev.kind = 'rest'; inPass = null; }
           else if (n && Array.isArray(n.frets)) {
             hasChords = true;
@@ -337,6 +340,9 @@
              changes: events.filter(function (e, i) { return e.kind === 'chord' && !e.carry && i > 0 && events.slice(0, i).some(function (x) { return x.kind !== 'rest'; }); }).length };
   }
 
+  /* Beats a bar for event e: its section's meter, else the track's (METER CHANGES). */
+  function bpbOf(T, e) { return e && e.bpb > 0 ? e.bpb : T.bpb; }
+
   /* Index of the last event that has started by `bars` (-1 before the first). */
   function startedAt(T, bars) {
     var ev = T.events, lo = 0, hi = ev.length - 1, ans = -1;
@@ -376,14 +382,14 @@
        pull-off has no glide before it: the dot is on the new fret at its start. */
     var tc = ev[cur].tech;
     if (o && o.travel && tc && tc.into === 'slide' && tc.from) {
-      var sk = leadCurve(tc, ev[cur].len * T.bpb, (bars - ev[cur].at) * T.bpb).slideK;
+      var sk = leadCurve(tc, ev[cur].len * bpbOf(T, ev[cur]), (bars - ev[cur].at) * bpbOf(T, ev[cur])).slideK;
       if (sk < 1) return { from: tc.from.place, to: here, k: sk, slide: true };
     }
     if (o && o.travel && nx >= 0 && ev[nx].kind === 'note' && !ev[cur].hold && !legatoIn(ev[nx])) {
       var gap = ev[nx].at - ev[cur].at;
       var tw = Math.min(o.travelBars || 0, gap / 3);
       /* A bend let down inside the note is down before the finger leaves (no glide while it comes down). */
-      if (tc && tc.bend && tc.release) tw = Math.min(tw, ev[nx].at - (ev[cur].at + leadCurve(tc, ev[cur].len * T.bpb, 0).relTo / T.bpb));
+      if (tc && tc.bend && tc.release) tw = Math.min(tw, ev[nx].at - (ev[cur].at + leadCurve(tc, ev[cur].len * bpbOf(T, ev[cur]), 0).relTo / bpbOf(T, ev[cur])));
       if (tw > 0 && bars > ev[nx].at - tw) {
         return { from: here, to: ev[nx].places[0], k: Math.min(1, Math.max(0, (bars - (ev[nx].at - tw)) / tw)) };
       }
@@ -478,9 +484,10 @@
     /* LEAD TECHNIQUE: the sounding note's bend, vibrato and slide now (null for a note with none). */
     var lead = null;
     if (curEv && curEv.kind === 'note' && curEv.tech) {
-      var lc = leadCurve(curEv.tech, curEv.len * T.bpb, (bars - curEv.at) * T.bpb, o.secPerBeat);
+      var cb = bpbOf(T, curEv);
+      var lc = leadCurve(curEv.tech, curEv.len * cb, (bars - curEv.at) * cb, cb !== T.bpb && o.secPerBeat > 0 ? o.secPerBeat * T.bpb / cb : o.secPerBeat);
       lead = { steps: lc.steps, vib: lc.vib, vibCents: lc.vibCents, slideK: lc.slideK, into: curEv.tech.into || null,
-               t: (bars - curEv.at) * T.bpb, t0: lc.t0, arrive: lc.arrive, relFrom: lc.relFrom, relTo: lc.relTo, bend: curEv.tech.bend || 0 };
+               t: (bars - curEv.at) * cb, t0: lc.t0, arrive: lc.arrive, relFrom: lc.relFrom, relTo: lc.relTo, bend: curEv.tech.bend || 0 };
     }
     var hold = curEv && curEv.kind === 'note' && curEv.hold ? holdAt(T, bars, cur, o) : null;
     /* Inside a held shape the next note is already down: no ring for it. */
@@ -491,7 +498,7 @@
     var rings = [], soon = false;
     var nxShape = hold && nxEv && nxEv.hold && nxEv.hold.key !== hold.key;
     if ((nxEv && nxEv.kind === 'chord') || nxShape) {
-      var nb = (o.nextBeats > 0 ? o.nextBeats : 1) / T.bpb;
+      var nb = (o.nextBeats > 0 ? o.nextBeats : 1) / bpbOf(T, curEv);
       var w = curEv ? Math.min(nb, nxEv.at - curEv.at) : nb;
       if (bars >= nxEv.at - w - EPS) {
         var held = chord ? curEv.places : hold ? curEv.hold.places : (here ? [here] : []);

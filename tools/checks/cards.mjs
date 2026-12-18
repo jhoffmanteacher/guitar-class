@@ -5,6 +5,7 @@
    unchanged): tools/checks.mjs imports these and runs them in its main(), in its fixed order. Shared helpers and the
    run's counts (TALLY) are in ./lib.mjs. */
 
+import { meterAt, meterBreakIn, meterName, isMixed } from '../meter-changes.mjs';
 import { readFileSync, readdirSync } from 'node:fs';
 import { siteSource } from '../site-src.mjs';
 import { appPage } from '../sim-app-page.mjs';
@@ -97,12 +98,14 @@ function checkPracticeCards(ctx) {
        sheet. */
     if (a.__view) {
       viewsDrawn++;
-      const trv = TRACKS[c.track], perBeat = trv && trv.countSix ? 3 : 2;
+      const trv = TRACKS[c.track];
+      const perBeatOf = sec => trv && sec && meterAt(trv, sec.fromBar).countSix ? 3 : 2;   // the section's own meter (METER CHANGES)
       if (a.__view === 'chords') {
         if (c.chordGrid !== true) flag(`${w}: a Chords view drawn without card.chordGrid — it would not be a chord grid`);
         else (c.sections || []).forEach((sec, si) => {
           if (!sec || sec.chordGrid === false) return;
           let at = 0;
+          const perBeat = perBeatOf(sec);
           (sec.notes || []).forEach((n, ni) => {
             if (!n.rest && !Array.isArray(n.frets)) flag(`${w} · card.sections[${si}] · notes[${ni}]: a single note in a Chords view — a chord-grid section holds only chords and rests`);
             if (Math.abs(at * perBeat - Math.round(at * perBeat)) > 1e-6) flag(`${w} · card.sections[${si}] · notes[${ni}]: starts at beat ${at}, between two eighth-note columns of the chord grid`);
@@ -176,8 +179,12 @@ function checkPracticeCards(ctx) {
             flag(`${sw}: ${f} must be a list of ${n < 0 ? 'strings, one per row — and the section needs rows' : `${n} non-empty strings, one per row`}`);
         }
       }
-      const wantBeats = sec.bars * tr.beatsPerBar;
-      if (Math.abs(beats - wantBeats) > 1e-6) flag(`${sw}: notes add up to ${beats} beats, but ${sec.bars} bar${sec.bars === 1 ? '' : 's'} of ${c.track} is ${wantBeats} — the highlight would drift off the music`);
+      /* METER CHANGES (app/cards.js): a section is one meter, its own; the beats it adds up to are that meter's. */
+      const brk = meterBreakIn(tr, sec.fromBar, sec.fromBar + sec.bars * reps - 1);
+      if (brk) flag(`${sw}: bars ${sec.fromBar}-${sec.fromBar + sec.bars * reps - 1} cross ${c.track}'s meter change at bar ${brk} — a section is one meter: end it at bar ${brk - 1}`);
+      const secMeter = meterAt(tr, sec.fromBar);
+      const wantBeats = sec.bars * secMeter.beatsPerBar;
+      if (Math.abs(beats - wantBeats) > 1e-6) flag(`${sw}: notes add up to ${beats} beats, but ${sec.bars} bar${sec.bars === 1 ? '' : 's'} of ${c.track}${isMixed(tr) ? ` (${meterName(secMeter)} here)` : ''} is ${wantBeats} — the highlight would drift off the music`);
     });
     if (secs.length && endBar) {
       if (Array.isArray(tr.barTimes) && tr.barTimes.length > 1) {
@@ -350,6 +357,17 @@ function checkPracticeCards(ctx) {
         else leadSaid += `; &lead= read only with snipcal=1 and capped at 300 ms (${cases.length} of ${cases.length} addresses)`;
       }
     } catch (e) { flag('1bf could not run the &lead= URL block: ' + e.message); }
+  }
+  /* METER CHANGES (app/cards.js, 2026-12-18): a made-up 4/4 - 6/8 - 4/4 card through the real grid, cursor, click,
+     count-in, sheet and Fretboard Animator code, and every one-meter card's cursor against the code before it
+     (tools/meter-change-proof.mjs, about a second). */
+  {
+    const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'meter-change-proof.mjs'), '--json'], { encoding: 'utf8', timeout: 120000 });
+    let got = null; try { got = JSON.parse(((r.stdout || '').trim().split('\n').filter(l => l.startsWith('{')).pop()) || ''); } catch { /* none */ }
+    if (r.status !== 0 || !got || got.fails) {
+      flag(`tools/meter-change-proof.mjs failed (exit ${r.status}) — a song card that changes meter would count wrong; replay: node tools/meter-change-proof.mjs`);
+      for (const l of ((r.stdout || '') + (r.stderr || '')).split('\n').filter(l => /✗|Error/.test(l)).slice(0, 6)) console.log(`      ${l}`);
+    } else leadSaid += `; a meter change: ${got.passes} proofs on a 4/4-6/8-4/4 card (${got.clicks} clicks on the beat map), ${got.cards} one-meter cards' cursor as before`;
   }
   if (cards === 0) { flag('1bf found no practice card — it cannot see what it is supposed to guard'); return; }
   if (bad === 0) ok(`${cards} practice card${cards === 1 ? '' : 's'} — sections add up to their bars and land inside the track, one Level up each, both renderers and every silencer wired; ${viewsDrawn} card views checked as drawn (caCardViewCard: Chords a grid of chords and rests on the eighths, Tab no grid, Lyrics a sheet)${leadSaid}`);

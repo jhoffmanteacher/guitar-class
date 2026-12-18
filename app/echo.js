@@ -78,7 +78,7 @@ function echoModel(drill){
       if(!L) return null;
       const S = L.sections.find(x => x.s.label === p.record.section);
       if(!S) return null;
-      const bpb = L.tr.beatsPerBar > 0 ? L.tr.beatsPerBar : 4;
+      const bpb = pcSecBpb(L, S);   // the section's own meter (METER CHANGES, app/cards.js)
       if(bpb !== 4) return null;   // the strum board is eight eighths a bar
       const off = p.record.fromBar - S.fromBar, n = p.bars.length;
       if(!(off >= 0) || Math.floor(off) !== off || off + n > S.bars * S.reps) return null;

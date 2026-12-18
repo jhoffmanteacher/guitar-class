@@ -193,6 +193,9 @@ function pcLayout(a){
                   grid: !!(c.chordGrid && s.chordGrid !== false), every: !!c.everyStrum, quietRest: c.restWord === false,
                   nameAgain: !!(c.sheet && Array.isArray(c.sheetNamedAgain) && c.sheetNamedAgain.includes(s.label)) };   // see pcSheetMap
     out.bass = out.grid && c.__bass ? c.__bass : null;   // alternating bass, drawn on the grid only — see BASS NOTES
+    const m = trackMeterAt(tr, out.fromBar);   // this section's meter: the track's, or a change's — see METER CHANGES
+    out.bpb = m.beatsPerBar;
+    out.six = m.countSix;
     let acc = 0;
     notes.forEach(n => { acc += n.beats > 0 ? n.beats : 1; out.beatEnds.push(acc); });
     seq += notes.length;
@@ -244,16 +247,16 @@ function pcLocate(L, barsIn){
   for(let si = L.sections.length - 1; si >= 0; si--){
     const S = L.sections[si];
     if(songBar < S.fromBar) continue;
-    const beatIn = (songBar - S.fromBar) * L.tr.beatsPerBar;
-    const repBeats = S.bars * L.tr.beatsPerBar;
+    const bpb = pcSecBpb(L, S);   // the section's own meter — see METER CHANGES
+    const beatIn = (songBar - S.fromBar) * bpb;
+    const repBeats = S.bars * bpb;
     const rep = Math.min(S.reps - 1, Math.floor(beatIn / repBeats));
     const local = beatIn - rep * repBeats;
     let ni = S.beatEnds.findIndex(e => local < e - 1e-6);
     if(ni < 0) ni = S.notes.length - 1;
     /* beat: the whole beat within this pass (0-based) — what a chord grid's
        cursor sits on. bar: the bar within the pass. */
-    const bpb = L.tr.beatsPerBar > 0 ? L.tr.beatsPerBar : 4;
-    if(S.grid && L.tr.countSix){   // the cursor's six steps a bar — see COUNT IN SIX
+    if(S.grid && pcSecSix(L, S)){   // the cursor's six steps a bar — see COUNT IN SIX
       const e8 = Math.max(0, Math.min(Math.round(repBeats * 3) - 1, Math.floor(local * 3 + 1e-6)));
       return { si, rep, ni, seq: S.seqOff + ni, beat: e8, bar: Math.floor(e8 / (bpb * 3)) };
     }
@@ -479,9 +482,9 @@ function pcTabHtml(a, L, preview){
     if(S.grid){
       return `<div class="tab-page pc-page" data-page="${si}"${si ? ' hidden' : ''}><div class="tab-phrase">`
         + `<div class="tab-phrase-label">${escHtml(tf(S.s, 'caption'))}<span class="pc-rep" hidden></span></div>`
-        + `<div class="tab-board">${pcChordGridHtml(S, L.tr.beatsPerBar > 0 ? L.tr.beatsPerBar : 4, L.tr.countSix ? 3 : 2)}</div></div></div>`;
+        + `<div class="tab-board">${pcChordGridHtml(S, pcSecBpb(L, S), pcSecSix(L, S) ? 3 : 2)}</div></div></div>`;
     }
-    const counts = c.counts ? tabCounts(S.notes, L.tr.beatsPerBar) : null;   // card.counts — the Counts switch
+    const counts = c.counts ? tabCounts(S.notes, pcSecBpb(L, S)) : null;   // card.counts — the Counts switch
     /* `rows` on a section — notes per tab row, e.g. [7, 9] — ends each row
        where the music does instead of balancing them (ca-25 / ca-31 chorus:
        one riff lap per row; balanced, lap 2's first E would sit at the end
@@ -495,7 +498,7 @@ function pcTabHtml(a, L, preview){
        eighths; otherwise the count row still shows, on the plain layout. */
     const timed = !!counts && counts.length > 0 && counts.every(x => x.span);
     if(timed){
-      const bpb = L.tr.beatsPerBar > 0 ? L.tr.beatsPerBar : 4;
+      const bpb = pcSecBpb(L, S);
       const bars = [];
       counts.forEach((x, i) => { const b = Math.floor(x.start / bpb + 1e-6); (bars[b] = bars[b] || []).push(i); });
       const rowsIdx = bars.filter(Boolean);
@@ -955,7 +958,7 @@ function pcPickup(st, si){
   const tr = st.L.tr, S = st.L.sections[si];
   if(!(tr.pickupBeats > 0) || typeof tr.pickupAt !== 'number' || !isFinite(tr.pickupAt)) return null;
   if(S.fromBar + (st.fromRep || 0) * S.bars !== 1) return null;
-  const sub = clickSub(tr), extra = tr.beatsPerBar * sub - Math.round(tr.pickupBeats * sub);
+  const m1 = trackMeterAt(tr, 1), sub = m1.countSix ? 3 : 1, extra = m1.beatsPerBar * sub - Math.round(tr.pickupBeats * sub);
   if(!(extra >= 0)) return null;
   const bar1 = Array.isArray(tr.barTimes) && tr.barTimes.length ? tr.barTimes[0] : tr.anchor;
   const scale = (st.root.dataset.slow === '1' && tr.srcSlow) ? tr.trackBpm / tr.trackBpmSlow : 1;   // snippetWindow's clock
@@ -965,8 +968,8 @@ function pcPickup(st, si){
 function pcCountIn(st, si, pk){
   const ctx = getAudioCtx();
   try { ctx.resume(); } catch(e) {}
-  const n = st.L.tr.beatsPerBar * clickSub(st.L.tr);   // six on a 6/8 track — see CLICK IN SIX
   const S = st.L.sections[si];
+  const n = pcSecBpb(st.L, S) * (pcSecSix(st.L, S) ? 3 : 1);   // six on a 6/8 section — see CLICK IN SIX; the section's own meter (METER CHANGES)
   const bar = S.fromBar + (st.fromRep || 0) * S.bars - st.L.firstBar;   // the bar pcStart seeks to, in the window
   const beat = chcBeatSec(st.win, n, bar) / pcRate(st.root);   // real seconds, not file seconds
   const t0 = ctx.currentTime + 0.1;
@@ -996,6 +999,42 @@ const PLAYALONG_CLICK_GAIN = Math.pow(10, 5 / 20);
    EVERY CLICK THE SAME: no click is higher, louder or longer for beat 1, or
    for 1 and 4 in 6/8, so pcClick takes no accent. */
 function clickSub(tr){ return tr && tr.countSix ? 3 : 1; }
+/* METER CHANGES (Jonathan, 2026-12-18: Iris is 6/8 and 4/4). A track may carry
+   `meterChanges: [{ bar, beatsPerBar, countSix?, feltBpm? }]`: from song bar `bar` on,
+   every bar counts in that meter, until the next change. The track's own beatsPerBar /
+   countSix / feltBpm are the meter from bar 1, and a track with no list is exactly as
+   before. A card section is ONE meter (pcLayout gives it S.bpb / S.six; read them through pcSecBpb /
+   pcSecSix, which also serve a layout a tool built by hand): the chord grid,
+   its counts and cursor (pcLocate), the Counts switch, the count-in, the lyric sheet
+   (pcSheetChanges counts in bars) and the Fretboard Animator all read the section's;
+   the click counts each bar in its own (meterClickAt). checks.mjs 1ak/1bf refuse a
+   change on a track with no barTimes, a section that crosses one, and a lesson snippet
+   on such a track (the snippet player counts one meter). */
+function trackMeterAt(tr, bar){
+  let m = { beatsPerBar: tr && tr.beatsPerBar > 0 ? tr.beatsPerBar : 4, countSix: !!(tr && tr.countSix), feltBpm: tr && tr.feltBpm };
+  const ch = tr && Array.isArray(tr.meterChanges) ? tr.meterChanges : [];
+  for(const c of ch) if(c && bar >= c.bar) m = { beatsPerBar: c.beatsPerBar > 0 ? c.beatsPerBar : 4, countSix: !!c.countSix, feltBpm: c.feltBpm > 0 ? c.feltBpm : tr.feltBpm };
+  return m;
+}
+function pcSecBpb(L, S){ return S && S.bpb > 0 ? S.bpb : trackMeterAt(L && L.tr, S ? S.fromBar : 1).beatsPerBar; }
+function pcSecSix(L, S){ return S && typeof S.six === 'boolean' ? S.six : trackMeterAt(L && L.tr, S ? S.fromBar : 1).countSix; }
+function trackMeterMixed(tr){ return !!(tr && Array.isArray(tr.meterChanges) && tr.meterChanges.length); }
+// Clicks in song bar `bar`: its beats, or six on a 6/8 bar (CLICK IN SIX).
+function trackClicksAt(tr, bar){ const m = trackMeterAt(tr, bar); return m.beatsPerBar * (m.countSix ? 3 : 1); }
+/* Clicks from the start of a window that opens on song bar `firstBar` to `barsIn` bars into it
+   (fractional), and back. One meter: barsIn x clicks a bar, as before. */
+function meterClickAt(tr, firstBar, barsIn){
+  if(!trackMeterMixed(tr) || !(barsIn > 0)) return barsIn * trackClicksAt(tr, firstBar);
+  const whole = Math.floor(barsIn + 1e-9);
+  let k = 0;
+  for(let b = 0; b < whole; b++) k += trackClicksAt(tr, firstBar + b);
+  return k + Math.max(0, barsIn - whole) * trackClicksAt(tr, firstBar + whole);
+}
+function meterBarsAtClick(tr, firstBar, k){
+  if(!trackMeterMixed(tr) || !(k > 0)) return k / trackClicksAt(tr, firstBar);
+  let b = 0, left = k;
+  for(;;){ const n = trackClicksAt(tr, firstBar + b); if(left < n - 1e-9) return b + left / n; left -= n; b++; }
+}
 function pcClick(at, countIn, gain){
   const ctx = getAudioCtx();
   const o = ctx.createOscillator(), g = ctx.createGain();
@@ -1017,13 +1056,13 @@ function pcClick(at, countIn, gain){
    click was kept (keptClickCount, app/snippets.js), so a jump back never
    skips beats and never clicks one twice. */
 function pcScheduleClick(st, now, back){
-  const bpb = st.L.tr.beatsPerBar * clickSub(st.L.tr);   // clicks a bar — see CLICK IN SIX
-  const beatPos = snipBarsAt(st.win, now) * bpb;
+  const tr = st.L.tr, fb = st.L.firstBar;   // clicks a bar: CLICK IN SIX; a bar's own meter: METER CHANGES
+  const beatPos = meterClickAt(tr, fb, snipBarsAt(st.win, now));
   let nb = Math.ceil(beatPos - 1e-6);
   if(back >= 0 && back < nb) nb = back;   // the count a switch just took back, reached since: it still clicks (QUEUED CLICKS, app/snippets.js)
   if(nb < st.lastBeat) st.lastBeat = nb - 1;
-  if(nb <= st.lastBeat || nb < 0 || nb >= pcLoopEndBars(st) * bpb) return;   // the looped section's end, as the card's end: the next lap clicks its own downbeat
-  const ahead = (snipTimeAtBars(st.win, nb / bpb) - now) / pcRate(st.root);   // real seconds
+  if(nb <= st.lastBeat || nb < 0 || nb >= meterClickAt(tr, fb, pcLoopEndBars(st))) return;   // the looped section's end, as the card's end: the next lap clicks its own downbeat
+  const ahead = (snipTimeAtBars(st.win, meterBarsAtClick(tr, fb, nb)) - now) / pcRate(st.root);   // real seconds
   if(ahead > 0.1) return;
   const ctx = getAudioCtx();
   const lat = snipLatency() - (ctx.outputLatency || ctx.baseLatency || 0);

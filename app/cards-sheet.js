@@ -339,6 +339,8 @@ function pcSheetSame(a, b){
 /* The card's chord changes in play order (pcSheetMap's count), each with the beat it starts on and the bars it
    lasts (to the next change, or the end of the card), and every note's change and beat. */
 function pcSheetChanges(L){
+  /* Beats here are the TRACK's (its meter from bar 1): a section in another meter (METER CHANGES, app/cards.js) is
+     scaled so a bar is always bpb of them, so every "/ bpb" below counts bars. One meter: f is 1, nothing moves. */
   const bpb = L.tr.beatsPerBar > 0 ? L.tr.beatsPerBar : 4;
   const ch = [], notes = [], laps = [];
   let prev = null, pos = 0;
@@ -346,8 +348,9 @@ function pcSheetChanges(L){
     notes[si] = [];
     for(let r = 0; r < S.reps; r++){
       laps.push({ si, rep: r, beat: pos, ch: ch.length });
+      const f = S.bpb > 0 ? bpb / S.bpb : 1;   // this file runs alone in tools (sheet-align-test.mjs): S.bpb as pcLayout gives it
       notes[si][r] = S.notes.map((nt, ni) => {
-        const beat = pos + (ni ? S.beatEnds[ni - 1] : 0);
+        const beat = pos + (ni ? S.beatEnds[ni - 1] * f : 0);
         if(!nt.rest && (nt.note !== prev || (S.nameAgain && ni === 0))){ ch.push({ si, rep: r, name: nt.note, beat }); prev = nt.note; }
         return { n: ch.length - 1, beat };
       });
@@ -436,9 +439,7 @@ function pcSheetHtml(a, L, preview){
   const chips = many && !oneRound && !c.fade   /* a memory fade plays every section through (app/fade.js): nothing to tap */
     ? `<div class="pc-secs">` + pcSecButtonsHtml(L, preview) + pcLoopHtml(L, preview) + `</div>`
     : '';
-  // A 6/8 track counts its bar 1-6, as the chord grid and the click do (COUNT IN SIX, app/cards.js).
-  const cells = (L.tr.countSix ? ['1', '2', '3', '4', '5', '6'] : ['1', '+', '2', '+', '3', '+', '4', '+'].slice(0, L.tr.beatsPerBar * 2))
-    .map(n => `<span class="pc-strip-cell"><span class="pc-strip-ch"></span><span class="pc-strip-n">${n}</span></span>`).join('');
+  const cells = pcSheetStripCells(L, L.sections[0]);
   const title = (c.caption && tf(c, 'caption')) || '';
   return `<div class="pc-sheet" data-sheet="${escAttr(c.sheet)}">`
     + (title ? `<p class="pc-sheet-title">${escHtml(title)}</p>` : '')
@@ -638,6 +639,12 @@ function pcSheetLineBox(sh, el, T){
   const { crop } = sh.model, s = sh.scale;
   el.style.top = (T.y0 - crop.y - 3) * s + 'px'; el.style.height = (T.y1 - T.y0) * 2.6 * s + 'px';
 }
+/* "This bar"'s cells for a section's meter. A 6/8 section counts its bar 1-6, as the chord grid and the click do (COUNT
+   IN SIX, app/cards.js); a track whose meter changes (METER CHANGES) redraws them when the meter does (pcSheetStrip). */
+function pcSheetStripCells(L, S){
+  return (pcSecSix(L, S) ? ['1', '2', '3', '4', '5', '6'] : ['1', '+', '2', '+', '3', '+', '4', '+'].slice(0, pcSecBpb(L, S) * 2))
+    .map(n => `<span class="pc-strip-cell"><span class="pc-strip-ch"></span><span class="pc-strip-n">${n}</span></span>`).join('');
+}
 function pcSheetPaint(st, loc, flash){
   const paper = st.root.querySelector('.pc-sheet-paper');
   const where = st.root.querySelector('.pc-sheet-where');
@@ -648,16 +655,26 @@ function pcSheetPaint(st, loc, flash){
   /* -1: a song that opens on a rest and no chord has sounded yet in this pass (ca-94's silent intro bars, a replay too):
      the first chord, as a start marks it (pcSheetStarted), never the last chord of the pass before. */
   const idx = Math.max(0, sh.map.tok[loc.si][loc.rep][loc.ni]);
-  const beatSec = st.win.bar / st.L.tr.beatsPerBar / pcRate(st.root);
+  const beatSec = st.win.bar / pcSecBpb(st.L, st.L.sections[loc.si]) / pcRate(st.root);
   pcSheetMark(paper, idx, !!flash, beatSec);
   // The scroll is pcSheetFollow's, every frame (THE SHEET'S LOOK-AHEAD).
 }
 /* "This bar": the strums of the bar being played, and the count it is on. */
 function pcSheetStrip(st, loc, barsIn){
-  const cells = st.root.querySelectorAll('.pc-strip-cell');
+  let cells = st.root.querySelectorAll('.pc-strip-cell');
   if(!cells.length) return;
   if(!loc){ cells.forEach(c => c.classList.remove('now')); return; }
-  const S = st.L.sections[loc.si], bpb = st.L.tr.beatsPerBar;
+  const S = st.L.sections[loc.si], bpb = pcSecBpb(st.L, S), six = pcSecSix(st.L, S);
+  if(trackMeterMixed(st.L.tr)){   // METER CHANGES: this section's cells, when the meter is not the one drawn
+    const strip = cells[0].parentElement, mk = bpb + (six ? 's' : '');
+    if((strip.dataset.meter || '') !== mk){
+      strip.querySelectorAll('.pc-strip-cell').forEach(c => c.remove());
+      strip.insertAdjacentHTML('beforeend', pcSheetStripCells(st.L, S));
+      strip.dataset.meter = mk;
+      st.stripKey = null;
+      cells = strip.querySelectorAll('.pc-strip-cell');
+    }
+  }
   const local = (st.L.firstBar + barsIn - S.fromBar) * bpb - loc.rep * S.bars * bpb;   // beats into this lap
   /* The beat, then its bar, rounded exactly as pcLocate rounds them (whole
      beats, 1e-6 of a beat, inside the lap). Rounding the bar on its own, 1e-6
@@ -668,7 +685,7 @@ function pcSheetStrip(st, loc, barsIn){
   const beat = Math.max(0, Math.min(Math.round(S.bars * bpb) - 1, Math.floor(local + 1e-6)));
   /* Cells per beat: two ("1 +"), or on a 6/8 track three, every one counted and lit (COUNT IN SIX, app/cards.js):
      the eighth and its bar then rounded as pcLocate rounds its e8. */
-  const sub = st.L.tr.countSix ? 3 : 2;
+  const sub = six ? 3 : 2;
   const e8 = sub === 3 ? Math.max(0, Math.min(Math.round(S.bars * bpb * 3) - 1, Math.floor(local * 3 + 1e-6))) : -1;
   const bar = sub === 3 ? Math.floor(e8 / (bpb * 3)) : Math.floor(beat / bpb);
   const key = loc.si + ':' + bar;

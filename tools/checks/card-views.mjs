@@ -712,7 +712,7 @@ function checkCardViews(ctx, i18nTable) {
       const r = run(`(() => { const out = { n: 0, off: [] }; for (let k = 0; k < ${steps}; k++) { const b = k / ${bpb * 4} + 1e-7;
         const x = pcLocate(window.__eqL0, b), y = pcLocate(window.__eqL1, b); out.n++;
         /* the whole beat: a chord grid on a track counted in six (COUNT IN SIX) gives its cursor's step, three a beat */
-        const wb = (L, q) => q && (L.sections[q.si].grid && L.tr.countSix ? Math.floor(q.beat / 3) : q.beat);
+        const wb = (L, q) => q && (L.sections[q.si].grid && L.sections[q.si].six ? Math.floor(q.beat / 3) : q.beat);
         const p = [x && x.si, x && x.rep, wb(window.__eqL0, x), y && y.si, y && y.rep, wb(window.__eqL1, y)];
         if (p[0] !== p[3] || p[1] !== p[4] || p[2] !== p[5]) out.off.push([b, p]); } return out; })()`);
       located += r.n;
@@ -1015,9 +1015,9 @@ function checkChordGridCards(ctx) {
   if ([...optedIn].sort().join() !== [...CHORD_GRID_CARDS].sort().join()) flag(`the cards with card.chordGrid are [${optedIn.join(', ')}], expected [${CHORD_GRID_CARDS.join(', ')}] — turning a card on or off is a decision (the work order's table); update CHORD_GRID_CARDS in the same edit`);
   let sections = 0, events = 0, labelled = 0;
   for (const a of acts.filter(x => x && x.card && x.card.chordGrid)) {
-    const L = pcLayout(a), bpb = L.tr.beatsPerBar;
+    const L = pcLayout(a);
     L.sections.forEach((S, si) => {
-      const w = `${a.id} · ${S.s.label}`;
+      const w = `${a.id} · ${S.s.label}`, bpb = S.bpb;   // the section's own meter (METER CHANGES, app/cards.js)
       if (!S.grid) { if (S.s.chordGrid !== false) flag(`${w}: not drawn as a grid, though card.chordGrid is on and the section does not opt out`); return; }
       sections++;
       S.notes.forEach((n, ni) => { if (!n.rest && !Array.isArray(n.frets)) flag(`${w}: note ${ni + 1} is a single note — a chord-grid section holds only chords and rests (put chordGrid:false on this section)`); });
@@ -1032,7 +1032,7 @@ function checkChordGridCards(ctx) {
       for (const ev of evs) if (ev.bar !== Math.floor(ev.start / bpb + 1e-6)) flag(`${w}: ${ev.name || 'a rest'} says it is in bar ${ev.bar}, but it starts at beat ${ev.start} (${bpb} to a bar)`);
       for (const ev of evs) {
         events++;
-        const g = L.tr.countSix ? 3 : 2;   // grid columns per beat: three on a 6/8 track (COUNT IN SIX)
+        const g = S.six ? 3 : 2;   // grid columns per beat: three on a 6/8 section (COUNT IN SIX)
         if (Math.abs(ev.start * g - Math.round(ev.start * g)) > 1e-6) flag(`${w}: ${ev.rest ? 'a rest' : ev.name} starts at beat ${ev.start}, between two eighth-note columns — the grid cannot place it`);
       }
       const rl = S.s.rowLabels;
@@ -1102,13 +1102,12 @@ function checkChordGridCards(ctx) {
         L = pcLayout(vm.runInContext(`caView(CLASS_ACTIVITIES.find(x => x.id === ${JSON.stringify(a.id)}))`, ctx));
       } catch (e) { flag(`caCardBodyHtml(${a.id}, ${mode}) threw: ${e.message}`); continue; }
       finally { try { vm.runInContext(`delete caChordModes[${JSON.stringify(a.id)}]`, ctx); } catch {} }
-      const bpb = L.tr.beatsPerBar;
-      const sub = L.tr.countSix ? 3 : 2;   // columns per beat: 3 on a 6/8 track, every column counted (COUNT IN SIX)
       const pages = html.split('<div class="tab-page pc-page"').slice(1);
       if (pages.length !== L.sections.length) flag(`${a.id} (${mode}): ${pages.length} section pages for ${L.sections.length} sections`);
       pages.forEach((pg, si) => {
         const S = L.sections[si];
         if (!S || !S.grid) { if (S && /chord-grid/.test(pg)) flag(`${a.id} · ${S.s.label}: a note-by-note section drew a chord grid`); return; }
+        const bpb = S.bpb, sub = S.six ? 3 : 2;   // the section's own meter (METER CHANGES); columns per beat: 3 on a 6/8 section, every column counted (COUNT IN SIX)
         const grids = pg.split('class="tab-grid chord-grid"').slice(1);
         const need = Math.ceil(S.bars / 4);
         if (grids.length < need) flag(`${a.id} · ${S.s.label} (${mode}): ${grids.length} rows for ${S.bars} bars — four bars to a row needs at least ${need}`);
@@ -1229,10 +1228,11 @@ function checkChordGridCards(ctx) {
           if (bass === 'on' && (!add || !dir.endsWith(' ' + add))) flag(`${tag}${sfx}: the directions line does not end with bassDirections${sfx}`);
           if (bass === 'off' && add && dir.includes(add)) flag(`${tag}${sfx}: the directions line shows the bass directions with the bass off`);
         }
-        const L = pcLayout(view), bpb = L.tr.beatsPerBar;
+        const L = pcLayout(view);
         const pages = html.split('<div class="tab-page pc-page"').slice(1);
         const want = [], got = [];
         L.sections.forEach((S, si) => {
+          const bpb = S.bpb;   // the section's own meter (METER CHANGES, app/cards.js)
           if (!S.grid) { if (/tab-bass/.test(pages[si] || '')) flag(`${tag} · ${S.s.label}: a note-by-note section drew a bass note`); return; }
           // Runs of one chord name (or of rests), worked out without the renderer.
           const runs = [];

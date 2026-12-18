@@ -947,7 +947,7 @@ function chcModel(drill){
   const si = L.sections.findIndex(S => S.s.label === drill.section);
   if(si < 0) return null;
   const S = L.sections[si];
-  const bpb = L.tr.beatsPerBar > 0 ? L.tr.beatsPerBar : 4;
+  const bpb = pcSecBpb(L, S);   // the section's own meter (METER CHANGES, app/cards.js)
   const all = chcTargets(S, bpb);
   const call = drill.mode === 'call';
   const targets = call ? all.slice(0, CHC_ROUND) : all;

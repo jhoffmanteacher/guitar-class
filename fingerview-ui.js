@@ -495,7 +495,7 @@ function fvSound(ev){
     const spb = fvSecPerBar(), tc = ev.tech, shape = {};
     ['bend', 'release', 'prebend', 'vibrato', 'into'].forEach(k => { if(tc[k] !== undefined) shape[k] = tc[k]; });
     if(tc.from) shape.from = tc.from.midi;
-    playNoteShaped(ev.midi[0], shape, null, 0, ev.len * spb, pcRate(fvS.root), spb / fvS.ok.T.bpb);
+    playNoteShaped(ev.midi[0], shape, null, 0, ev.len * spb, pcRate(fvS.root), spb / (ev.bpb > 0 ? ev.bpb : fvS.ok.T.bpb));   // the event's own meter (METER CHANGES)
     return;
   }
   if(ev.kind !== 'chord'){ ev.midi.forEach(m => playNote(m, null)); return; }
@@ -1406,7 +1406,7 @@ function fvDrawLeadMarks(g, T, i, x, y, w, on, pxPerBar, drawn){
     } else {
       const nx = T.events[i + 1];
       const repick = nx && nx.kind === 'note' && nx.tech && nx.tech.bend && nx.tech.prebend && FV_CORE.samePlace(nx.places[0], ev.places[0]);
-      if(ev.len * T.bpb >= 2 - 1e-9 || repick){
+      if(ev.len * (ev.bpb > 0 ? ev.bpb : T.bpb) >= 2 - 1e-9 || repick){
         g.setLineDash([5, 4]); g.lineWidth = 1.6;
         g.beginPath(); g.moveTo(mx, top + 1); g.lineTo(Math.max(mx + 8, end), top + 1); g.stroke();
         g.setLineDash([]); g.lineWidth = 2;

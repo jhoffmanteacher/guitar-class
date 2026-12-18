@@ -5,6 +5,7 @@
    unchanged): tools/checks.mjs imports these and runs them in its main(), in its fixed order. Shared helpers and the
    run's counts (TALLY) are in ./lib.mjs. */
 
+import { meterAt, meterProblems, isMixed } from '../meter-changes.mjs';
 import { readFileSync, writeFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { spawnSync, spawn } from 'node:child_process';
 import { siteSource } from '../site-src.mjs';
@@ -319,9 +320,10 @@ function checkBackingSnippets() {
       else {
         if (Math.abs(bt[0] - Number(tr.anchor)) > 0.002)
           flag(`SNIPPET_TRACKS['${name}']: barTimes[0] is ${bt[0]} but anchor is ${tr.anchor} — bar 1 is the anchor, they must agree`);
-        const nominal = Number(tr.beatsPerBar) * 60 / Number(tr.feltBpm);
+        // A bar's nominal length is its OWN meter's (METER CHANGES, app/cards.js): one meter, the track's.
+        const nominalAt = bar => { const m = meterAt(tr, bar); return Number(m.beatsPerBar) * 60 / Number(m.feltBpm); };
         for (let i = 0; i < bt.length - 1; i++) {
-          const g = bt[i + 1] - bt[i];
+          const g = bt[i + 1] - bt[i], nominal = nominalAt(i + 1);
           if (!(g > nominal * 0.7 && g < nominal * 1.4)) {
             flag(`SNIPPET_TRACKS['${name}'].barTimes: bar ${i + 1} is ${g.toFixed(3)}s against a nominal ${nominal.toFixed(3)}s — a missed or doubled click, or a list out of order; re-run tools/beat-map.py`);
             break;
@@ -331,6 +333,9 @@ function checkBackingSnippets() {
           flag(`SNIPPET_TRACKS['${name}'].barTimes: last downbeat ${bt[bt.length - 1]}s is past durationSec ${tr.durationSec}`);
       }
     }
+    /* METER CHANGES (app/cards.js, 2026-12-18): a track whose meter changes partway (Iris: 4/4 and 6/8). The list's
+       rules: tools/meter-changes.mjs meterProblems. */
+    for (const m of meterProblems(tr)) flag(`SNIPPET_TRACKS['${name}']: ${m}`);
     /* fileOffset (optional; Jonathan, 2026-11-16, "the cure" only): seconds
        added to every bar line of ONE file (snipFileOffset in app/snippets.js),
        because a track's four files are not always on one timeline. Only the
@@ -390,6 +395,8 @@ function checkBackingSnippets() {
         flag(`${where}: snippet track "${sn.track}" is not in SNIPPET_TRACKS (have: ${trackNames.join(', ') || 'none'})`);
         continue;
       }
+      if (isMixed(tr))
+        flag(`${where}: snippet track "${sn.track}" changes meter (meterChanges): the snippet player counts one meter — play this song on its practice card`);
       if (ONE_FILE_CODED_TRACKS.includes(sn.track))
         flag(`${where}: snippet track "${sn.track}" is a ONE-FILE track (ONE_FILE_CODED_TRACKS): a step snippet's Slow turtle would play the record-speed file with the slow tier's bar lines — use a track with a slow file`);
       if (!Number.isInteger(sn.fromBar) || sn.fromBar < 1)
@@ -488,6 +495,7 @@ function checkSiteMadeClick() {
     /* The page's files ARE the track's (review B R1-3): the same song, each tier on its own key. */
     audioPages++;
     if (!tr) flag(`${page}: a play-along box but no SNIPPET_TRACKS['${slug}'] to check its data-audio* against`);
+    else if (isMixed(tr)) flag(`${page}: SNIPPET_TRACKS['${slug}'] changes meter (meterChanges), but a Song Journey page clicks one meter (data-click-beats)`);
     else for (const [attr, key] of [['audio', 'src'], ['audio-slow', 'srcSlow'], ['audio-full', 'srcFull'], ['audio-slow-full', 'srcFullSlow']]) {
       if (d[attr] === undefined) continue;
       audioAttrs++;

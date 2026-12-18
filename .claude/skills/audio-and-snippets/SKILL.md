@@ -339,6 +339,10 @@ tempos), and two for Let It Be (`rhythm-down` at 71, and its one leftover
 - `no-gtr`, `drums-only` and `slow-<bpm>` have never existed in `audio/`.
   List the folder before citing a mix as available.
 
+**A song that changes meter** (2026-12-18): the track's `meterChanges` list (METER CHANGES in
+`docs/class-activities-schema.md` and `app/cards.js`): practice cards and the Fretboard Animator only, never a lesson
+snippet or a Song Journey page (1ak); each card section one meter (1bf); proof `tools/meter-change-proof.mjs`.
+
 **A NEW Play Along song from a record** (play-along builder, 2026-12-17): skill
 `build-song`. ONE file, the record as he exported it, levelled once; the beat map is
 measured from the record (`tools/song-build.mjs`); no click export, no slow file. The

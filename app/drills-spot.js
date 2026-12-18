@@ -56,7 +56,7 @@ function spotModel(drill){
   if(!L) return null;
   const S = L.sections.find(x => x.s.label === drill.section);
   if(!S || !S.notes.length) return null;
-  const bpb = L.tr.beatsPerBar > 0 ? L.tr.beatsPerBar : 4;
+  const bpb = pcSecBpb(L, S);   // the section's own meter (METER CHANGES, app/cards.js)
   const chords = drill.chords === true;
   const rounds = drill.rounds === undefined ? SPOT_ROUNDS : drill.rounds;
   if(!Number.isInteger(rounds) || rounds < 1 || rounds > 20) return null;
