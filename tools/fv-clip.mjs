@@ -24,11 +24,15 @@ const has = (n) => args.includes('--' + n);
 const opt = (n, d) => { const a = args.find((x) => x.startsWith('--' + n + '=')); if (a) return a.slice(n.length + 3); const i = args.indexOf('--' + n); return i >= 0 && args[i + 1] != null && !args[i + 1].startsWith('--') ? args[i + 1] : d; };
 
 function listChords() {
-  const table = P.chordTable(P.chordLibrary(ROOT), P.sampleFiles(ROOT));
-  const pos0 = table.filter((c) => c.position === 0), ok = table.filter((c) => c.usable);
-  console.log(`Usable (${ok.length} of ${pos0.length} at position 0; ${table.length} in CHORD_DIAGRAMS):`);
-  console.log('  ' + ok.map((c) => c.name).join(' '));
-  console.log('Refused:');
+  const table = P.chordTable(P.chordLibrary(ROOT), P.sampleFiles(ROOT), ROOT);
+  const lib = table.filter((c) => !c.power), pw = table.filter((c) => c.power);
+  const ok = table.filter((c) => c.usable);
+  console.log(`Usable: ${ok.length} of ${table.length} (${lib.filter((c) => c.usable).length} of ${lib.length} library shapes, ${pw.filter((c) => c.usable).length} of ${pw.length} power chords)`);
+  console.log('  ' + ok.map((c) => c.name).join(' '));   /* one line of names: deck.py's usable_clip_chords() reads it */
+  console.log('Power chords alone (string + root fret; a clip places its power chords together, as the play-along builder does):');
+  console.log('  ' + pw.filter((c) => c.usable).map((c) => `${c.name} ${c.where}`).join(', '));
+  const no = table.filter((x) => !x.usable);
+  console.log(no.length ? 'Refused:' : 'Refused: none');
   for (const c of table.filter((x) => !x.usable)) console.log(`  ${c.name.padEnd(5)} ${c.why}`);
 }
 
@@ -37,7 +41,7 @@ export function optionsFromArgs() {
     chords: opt('chords', ''), bars: +opt('bars', '2'), strum: opt('strum', 'quarters'), bpm: +opt('bpm', String(P.BPM_DEFAULT)),
     loops: +opt('loops', '2'), countIn: opt('count-in', null) == null ? null : +opt('count-in'), click: !has('no-click'),
     title: opt('title', ''), titleEs: opt('title-es', ''), lang: opt('lang', 'en') === 'es' ? 'es' : 'en', out: opt('out', ''),
-    still: has('still'), chrome: opt('chrome', ''), keepTemp: has('keep-temp'), framesDir: opt('frames', ''),
+    still: has('still'), gif: has('gif'), chrome: opt('chrome', ''), keepTemp: has('keep-temp'), framesDir: opt('frames', ''),
   };
 }
 

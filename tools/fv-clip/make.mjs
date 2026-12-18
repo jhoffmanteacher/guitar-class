@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import * as P from './plan.mjs';
 import { buildAudio, wavBytes } from './audio.mjs';
 import { verifyClip } from './verify.mjs';
+import { makeGif } from './gif.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -18,10 +19,11 @@ const titleEs = (t) => t.replace(/ to /g, ' a ').replace(/ and Back$/, ' y de vu
 export async function makeClip(o) {
   const say = o.log || ((s) => console.log(s));
   const t0 = Date.now();
-  const lib = P.chordLibrary(ROOT), samples = P.sampleFiles(ROOT), table = P.chordTable(lib, samples);
+  const lib = P.chordLibrary(ROOT), samples = P.sampleFiles(ROOT), table0 = P.chordTable(lib, samples, ROOT);
   const leadIn = P.viewLeadInBars(ROOT);
   if (o.countIn != null && o.countIn !== leadIn) throw new P.Refusal(`fv-clip: the count-in is the view's own lead-in, ${leadIn} bar${leadIn === 1 ? '' : 's'} (FV_DEFAULTS.leadInBars); --count-in ${o.countIn} cannot be made without changing the view`);
-  const chords = P.parseChords(o.chords, o.bars, table);
+  const chords = P.parseChords(o.chords, o.bars, table0);
+  const table = P.tableFor(ROOT, table0, chords.map((c) => c.name), samples);
   const plan = P.makePlan({ chords, loops: o.loops, bpm: o.bpm, strum: o.strum, leadIn, click: o.click, title: o.title });
   plan.titleEs = o.titleEs || titleEs(plan.title);
   if (/[\\/:*?"<>|]/.test(plan.title)) throw new P.Refusal(`fv-clip: the title "${plan.title}" has a character a file name cannot hold`);
@@ -64,20 +66,31 @@ export async function makeClip(o) {
     plan.blocks.forEach((b, i) => { if (!firstOf.has(b.name)) firstOf.set(b.name, i); });
     const stills = [];
     const v = verifyClip(tmpMp4, plan, { pngFor: (b, i) => { const f = join(o.still && firstOf.get(b.name) === i ? out : tmp, o.still && firstOf.get(b.name) === i ? `${plan.title} - ${b.name}.png` : `frame-${i + 1}-${b.name}.png`); if (o.still && firstOf.get(b.name) === i) stills.push(f); return f; } });
-    if (!fingersOk) { v.ok = false; v.lines.push(`✗ finger numbers: ${rec.timeline.withFingers} of ${rec.timeline.chords} chord events are exact library shapes with fingers`); }
-    else v.lines.push(`✓ finger numbers: ${rec.timeline.withFingers} of ${rec.timeline.chords} chord events are exact library shapes with fingers (${[...new Set(rec.timeline.names)].join(', ')})`);
+    if (!fingersOk) { v.ok = false; v.lines.push(`✗ finger numbers: ${rec.timeline.withFingers} of ${rec.timeline.chords} chord events show a finger number on every fretted dot (an exact library shape, or the card's own fingers for a power chord)`); }
+    else v.lines.push(`✓ finger numbers: ${rec.timeline.withFingers} of ${rec.timeline.chords} chord events show a finger number on every fretted dot (an exact library shape, or the card's own fingers for a power chord) (${[...new Set(rec.timeline.names)].join(', ')})`);
     copyFileSync(tmpMp4, mp4);
     if (o.framesDir) { mkdirSync(o.framesDir, { recursive: true }); v.frames.forEach((f) => { if (f.png && existsSync(f.png)) copyFileSync(f.png, join(o.framesDir, f.png.split(sep).pop())); }); }
+    /* --gif: only after the MP4 passed its checks; no title card and no count-in: it starts on bar 1, so its first frame
+       (what a printout or a slide thumbnail shows) already has the first chord's dots. */
+    let gif = null;
+    if (o.gif && v.ok) {
+      const g = makeGif(mp4, join(out, base + '.gif'), plan.firstStrumInVideo);
+      gif = { file: base + '.gif', bytes: g.bytes, frames: g.frames, fps: g.fps, width: g.width, loop: g.loop };
+      v.lines.push(...g.lines);
+      if (!g.ok) { v.ok = false; gif = null; }
+    } else if (o.gif) v.lines.push('✗ GIF not made: the MP4 failed its checks');
     const after = git('status', '--porcelain');
     if (before != null && after !== before) { v.ok = false; v.lines.push(`✗ git status changed during the run:\n${after}`); }
     const json = join(out, plan.title + '.json');
     const meta = { title: plan.title, chords: plan.chords, sequence: plan.blocks.map((b) => b.name), bars: o.bars, loops: plan.loops, strum: plan.strum, bpm: plan.bpm,
-      lang: o.lang, click: o.click, seconds: +v.duration.toFixed(2), commit, made: new Date().toISOString(), checks: v.ok ? 'passed' : 'failed', file: base + '.mp4', stills: stills.map((f) => f.split(sep).pop()) };
+      lang: o.lang, click: o.click, seconds: +v.duration.toFixed(2), commit, made: new Date().toISOString(), checks: v.ok ? 'passed' : 'failed', file: base + '.mp4', stills: stills.map((f) => f.split(sep).pop()),
+      power: Object.fromEntries(table.filter((c) => c.power && plan.blocks.some((b) => b.name === c.name)).map((c) => [c.name, c.where])), gif };
     writeFileSync(json, JSON.stringify(meta, null, 2) + '\n');
     for (const l of v.lines) say('  ' + l);
     const mb = statSync(mp4).size / 1048576;
     say(`${v.ok ? '✓' : '✗'} ${mp4}  ${v.duration.toFixed(1)} s  ${mb.toFixed(1)} MB  (made in ${Math.round((Date.now() - t0) / 1000)} s)`);
-    return { ok: v.ok, mp4, json, plan, verify: v, rec: { mime: rec.mime, recordSec: rec.recordSec, errors: rec.errors }, seconds: (Date.now() - t0) / 1000, stills };
+    if (gif) say(`✓ ${join(out, gif.file)}  ${gif.frames} frames  ${(gif.bytes / 1048576).toFixed(2)} MB`);
+    return { ok: v.ok, mp4, json, gif: gif && join(out, gif.file), plan, verify: v, rec: { mime: rec.mime, recordSec: rec.recordSec, errors: rec.errors }, seconds: (Date.now() - t0) / 1000, stills };
   } finally {
     if (o.keepTemp) say('fv-clip: temp files kept in ' + tmp); else rmSync(tmp, { recursive: true, force: true });
   }

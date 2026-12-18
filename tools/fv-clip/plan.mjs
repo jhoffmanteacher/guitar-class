@@ -5,11 +5,13 @@
      CHORD_DIAGRAMS    guitar-diagrams.js (the view shows finger numbers only for an EXACT library shape, so the
                        made-up card's frets are the library's own rows)
      the samples       audio/guitar-note-<midi>-<name>.mp3
+     power chords      tools/song-build/shapes.mjs (the play-along builder's power shape and position picker)
      the lead-in       FV_DEFAULTS.leadInBars in fingerview-ui.js (the view plays that many bars before bar 1: the
                        count-in sits there) */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import vm from 'node:vm';
+import { fretboard } from '../song-build/shapes.mjs';
 
 export const CARD_ID = 'ca-fvclip';
 export const TRACK_ID = 'fv-clip';
@@ -52,14 +54,44 @@ export function viewLeadInBars(root) {
   return +m[1];
 }
 
-/* Every library name and whether it can be used, with the reason when not. Usable: position 0, not a power chord, a
-   finger on every fretted string, a sample for every sounding pitch. */
-export function chordTable(lib, samples) {
-  return Object.keys(lib).map((name) => {
+/* Every chord name and whether it can be used, with the reason when not.
+   - A CHORD_DIAGRAMS shape at any position (open chords, Bm / F#m / C#m) that is not a power chord: usable when it
+     has a finger on every fretted string and a sample for every sounding pitch. The made-up card carries the
+     library's own frets, so the view's libraryFingers() (exact library shape) puts the numbers on the dots.
+   - A power chord X5 for every root (POWER_ROOTS): the site's play-along power shape (tools/song-build/shapes.mjs
+     powerShape(): root on the low E or the A string, the two notes above at root + 2, never above fret 10, never
+     open), placed for the whole clip at once by the builder's own choosePositions() (the hand moves least). Its
+     fingers are 1 on the root, 3 and 4 above it (the library's G5 / A5 rows); the card note carries them as
+     `fingers` (the card writer's field, tools/song-build/card-v2.mjs), which the view uses before the library's.
+     The library's own E5..D5 rows are not used for these names (E5 there is the open shape; the play-along never
+     uses fret 0 for a power chord). */
+export const POWER_ROOTS = ['C', 'C#', 'Db', 'D', 'D#', 'Eb', 'E', 'F', 'F#', 'Gb', 'G', 'G#', 'Ab', 'A', 'A#', 'Bb', 'B'];
+const STR_LOW_FIRST = ['E', 'A', 'D', 'G', 'B', 'e'];
+let FRETBOARD = null;
+function powerBoard(root) {
+  if (!FRETBOARD) FRETBOARD = fretboard(readFileSync(join(root, 'guitar-diagrams.js'), 'utf8'), (m) => { throw new Refusal('fv-clip: ' + m); });
+  return FRETBOARD;
+}
+/* One power chord at `where` ('E3', 'A7'): the table row (low E first, fingers 1 / 3 / 4). */
+export function powerRow(root, name, where, samples) {
+  const fb = powerBoard(root), sh = fb.powerShape(name, where);
+  const strings = sh.frets.map(([s, f], i) => {
+    const sn = 6 - STR_LOW_FIRST.indexOf(s);
+    return { sn, s, f, finger: [4, 3, 1][i], midi: OPEN_MIDI[sn] + f };
+  }).sort((a, b) => b.sn - a.sn);
+  const missing = strings.filter((x) => !samples[x.midi]).map((x) => x.midi);
+  return { name, power: true, where, position: Math.min(...strings.map((x) => x.f)), strings, ownFingers: true,
+    usable: !missing.length, why: missing.length ? `no sample for MIDI ${missing.join(', ')}` : '' };
+}
+/* Where each power chord of a clip sits (the builder's picker over the clip's power chords together). */
+export function placePower(root, names) {
+  const fb = powerBoard(root), uniq = [...new Set(names.filter((n) => /5$/.test(n)))];
+  return uniq.length ? fb.choosePositions(uniq, {}, false) : {};
+}
+export function chordTable(lib, samples, root) {
+  const rows = Object.keys(lib).filter((name) => !/5$/.test(name)).map((name) => {
     const d = lib[name], rows = Array.isArray(d.chord) ? d.chord : [];
     const why = [];
-    if (d.position !== 0) why.push(`position ${d.position} (a barre or up-the-neck shape: not in version 1)`);
-    if (/5$/.test(name)) why.push('a power chord (not in version 1)');
     const strings = [];
     for (const r of rows) {
       const [sn, fret, finger] = r;
@@ -74,6 +106,22 @@ export function chordTable(lib, samples) {
     if (missing.length) why.push(`no sample for MIDI ${missing.join(', ')}`);
     return { name, position: d.position, strings, usable: !why.length, why: why.join('; ') };
   });
+  if (root) {
+    /* Each power chord's row at its lowest spot (alone); a clip places them together (tableFor()). */
+    for (const r of POWER_ROOTS) {
+      const name = r + '5', at = placePower(root, [name])[name];
+      rows.push(powerRow(root, name, at, samples));
+    }
+  }
+  return rows;
+}
+/* The table for one clip: the power chords at the spots chosen for the clip's chords together. */
+export function tableFor(root, table, names, samples) {
+  const at = placePower(root, names);
+  const out = table.map((c) => (c.power && at[c.name] && at[c.name] !== c.where ? powerRow(root, c.name, at[c.name], samples) : c));
+  const bad = out.filter((c) => names.includes(c.name) && !c.usable);
+  if (bad.length) throw new Refusal(`fv-clip: "${bad[0].name}" cannot be used: ${bad[0].why}`);
+  return out;
 }
 export function usableNames(table) { return table.filter((c) => c.usable).map((c) => c.name); }
 
@@ -138,7 +186,8 @@ export function makeCard(plan, table) {
   const notes = [];
   for (const b of plan.blocks) {
     const c = byName.get(b.name);
-    for (let k = 0; k < b.bars; k++) notes.push({ frets: c.strings.map((x) => [x.s, x.f]), note: c.name, midi: c.strings.map((x) => x.midi), beats: BEATS_PER_BAR });
+    for (let k = 0; k < b.bars; k++) notes.push({ frets: c.strings.map((x) => [x.s, x.f]), note: c.name, midi: c.strings.map((x) => x.midi),
+      ...(c.ownFingers ? { fingers: c.strings.filter((x) => x.f > 0).map((x) => [x.s, x.finger]) } : {}), beats: BEATS_PER_BAR });
   }
   return {
     id: CARD_ID, view: 'card', optional: true,

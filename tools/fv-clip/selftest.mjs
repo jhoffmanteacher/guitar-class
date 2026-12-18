@@ -17,7 +17,7 @@ export async function selftest({ browser = false, chrome = '' } = {}) {
   const near = (a, b) => Math.abs(a - b) < 1e-9;
   const refuses = (fn, re) => { try { fn(); return false; } catch (e) { return e instanceof P.Refusal && re.test(e.message); } };
 
-  const lib = P.chordLibrary(ROOT), samples = P.sampleFiles(ROOT), table = P.chordTable(lib, samples);
+  const lib = P.chordLibrary(ROOT), samples = P.sampleFiles(ROOT), table = P.chordTable(lib, samples, ROOT);
   const leadIn = P.viewLeadInBars(ROOT);
   console.log('fv-clip selftest');
 
@@ -43,13 +43,49 @@ export async function selftest({ browser = false, chrome = '' } = {}) {
     && P.parseChords('Em:2,Am:4', 2, table).map((c) => c.bars).join() === '2,4', 'chord lists: spaces, commas, ">", per-chord bars "Em:2,Am:4"');
 
   /* 2. The chord table. */
-  const usable = table.filter((c) => c.usable), pos0 = table.filter((c) => c.position === 0);
+  const usable = table.filter((c) => c.usable), pos0 = table;
   const OPEN = { E: 40, A: 45, D: 50, G: 55, B: 59, e: 64 };
   const midiOk = usable.every((c) => c.strings.length && c.strings.every((x) => x.midi === OPEN[x.s] + x.f && samples[x.midi] && existsSync(join(ROOT, samples[x.midi]))));
-  ok(midiOk, `chord table: ${usable.length} of ${pos0.length} position-0 names usable; every one's MIDI numbers (open string + fret) have a sample file on disk`);
+  ok(midiOk, `chord table: ${usable.length} of ${pos0.length} names usable (library shapes and power chords); every one's MIDI numbers (open string + fret) have a sample file on disk`);
   ok(usable.every((c) => c.strings.every((x) => x.f === 0 || (x.finger >= 1 && x.finger <= 4))), `chord table: every fretted string of the ${usable.length} usable names has a finger`);
   const em = table.find((c) => c.name === 'Em');
   ok(em && em.strings.map((x) => x.midi).join() === '40,47,52,55,59,64', 'Em = 40 47 52 55 59 64 (the card ca-89 uses the same)');
+
+  /* 2b. Bm, F#m, C#m and the power chords (2026-12-18). The view's own engine (fingerview-core.js, run in a vm)
+     decides the finger numbers from the made-up card's notes, as the page does. */
+  const core = (() => { const m = { exports: {} }; vm.runInNewContext(readFileSync(join(ROOT, 'fingerview-core.js'), 'utf8'), { module: m, window: {} }); return m.exports; })();
+  const SI = { E: 0, A: 1, D: 2, G: 3, B: 4, e: 5 };
+  const viewFingers = (note) => {   /* the view's rule: the note's own fingers, else the library's exact shape */
+    const frets = {}; note.frets.forEach(([st, f]) => { frets[SI[st]] = f; });
+    const own = core.ownFingers(note, frets), libF = core.libraryFingers(lib, note.note, frets);
+    return own || libF;
+  };
+  const fingersStr = (note) => { const f = viewFingers(note); return f ? note.frets.filter(([, fr]) => fr > 0).map(([st, fr]) => `${st}${fr}/${f[SI[st]] || '-'}`).join(' ') : 'none'; };
+  const cardOf = (text, bars = 1) => { const tb = P.tableFor(ROOT, table, P.parseChords(text, bars, table).map((c) => c.name), samples);
+    const pl = P.makePlan({ chords: P.parseChords(text, bars, table), loops: 1, bpm: 70, strum: 'quarters', leadIn, click: true });
+    return { tb, notes: P.makeCard(pl, tb).card.sections[0].notes }; };
+  const want = {
+    Bm: 'D4/4 G4/3 B3/2 e2/1', 'F#m': 'D4/3 G2/1 B2/1 e2/1', 'C#m': 'D6/4 G6/3 B5/2 e4/1',
+  };
+  for (const [name, w] of Object.entries(want)) {
+    const { notes } = cardOf(name);
+    ok(fingersStr(notes[0]) === w && !notes[0].fingers, `${name}: the library's own shape on the card, the view gives a finger to every fretted dot (${fingersStr(notes[0])})`);
+  }
+  const placed = (text) => { const { notes } = cardOf(text); const seen = new Map(); notes.forEach((x) => seen.set(x.note, x)); return [...seen.values()]; };
+  const eg = placed('E5 G5 A5');
+  ok(eg.map((x) => `${x.note}:${fingersStr(x)}`).join(' | ') === 'E5:A7/1 D9/3 G9/4 | G5:E3/1 A5/3 D5/4 | A5:E5/1 A7/3 D7/4',
+    `"E5 G5 A5": the play-along spots (as ca-89: E5 on A7, G5 on E3, A5 on E5), fingers 1 3 4 on every dot (${eg.map((x) => x.note + ' ' + fingersStr(x)).join(', ')})`);
+  const ad = placed('A5 D5');
+  ok(ad.map((x) => `${x.note}:${fingersStr(x)}`).join(' | ') === 'A5:E5/1 A7/3 D7/4 | D5:A5/1 D7/3 G7/4', `"A5 D5": A5 on E5, D5 on A5 (as ca-89), fingers 1 3 4 (${ad.map((x) => x.note + ' ' + fingersStr(x)).join(', ')})`);
+  ok(eg.every((x) => Array.isArray(x.fingers) && x.fingers.length === 3 && JSON.stringify(x.midi) === JSON.stringify(x.frets.map(([st, f]) => OPEN[st] + f))),
+    'power notes carry their own `fingers` (the card writer\'s field) and MIDI = open string + fret');
+  const pw = table.filter((c) => c.power);
+  ok(pw.length === P.POWER_ROOTS.length && pw.every((c) => c.usable && c.strings.length === 3 && Math.max(...c.strings.map((x) => x.f)) <= 10 && c.strings.every((x) => x.f > 0)),
+    `${pw.length} power chords (X5 for every root, sharps and flats), each three fretted strings, top fret 10 or under, never open`);
+  const tl = core.fvTimeline({ firstBar: 1, tr: { beatsPerBar: 4 }, sections: [{ notes: cardOf('Bm G E5 C#m').notes, fromBar: 1, bars: 4, reps: 1, beatEnds: [4, 8, 12, 16] }] }, { chords: lib });
+  const ch = tl.events.filter((e) => e.kind === 'chord');
+  ok(ch.length === 4 && ch.every((e) => e.fingers && e.places.every((q) => q.f === 0 || (q.finger >= 1 && q.finger <= 4))),
+    `the view's own timeline (fvTimeline) on "Bm G E5 C#m": ${ch.filter((e) => e.fingers).length} of ${ch.length} chords with a finger on every fretted dot`);
 
   /* 3. The serve-time patches on today's files. */
   const plan = P.makePlan({ chords: P.parseChords('Em Am', 2, table), loops: 1, bpm: 70, strum: 'quarters', leadIn, click: true });
@@ -82,7 +118,9 @@ export async function selftest({ browser = false, chrome = '' } = {}) {
 
   /* 6. Refusals. */
   ok(refuses(() => P.parseChords('Em Xm', 2, table), /"Xm" is not in CHORD_DIAGRAMS\. Usable: E Em/), 'refused: an unknown chord (with the usable list)');
-  ok(refuses(() => P.parseChords('Bm', 2, table), /position 2/) && refuses(() => P.parseChords('E5', 2, table), /power chord/), 'refused: Bm (position 2), E5 (a power chord)');
+  ok(refuses(() => P.parseChords('Bm7b5', 2, table), /not in CHORD_DIAGRAMS/) && refuses(() => P.parseChords('H5', 2, table), /not in CHORD_DIAGRAMS/), 'refused: Bm7b5 and H5 (not chord names it knows)');
+  const noSample = P.powerRow(ROOT, 'E5', 'A7', { 45: 'x' });
+  ok(!noSample.usable && /no sample for MIDI 52, 59, 64/.test(noSample.why), 'refused by name: a pitch with no sample file (E5 at A7 without 52, 59, 64)');
   const noFinger = P.chordTable({ Q: { position: 0, chord: [[6, 'x', ''], [5, 3, ''], [4, 2, 2], [3, 0, 0], [2, 1, 1], [1, 0, 0]] } }, samples);
   ok(!noFinger[0].usable && /no finger on string 5/.test(noFinger[0].why), 'refused: a chord with a fretted string and no finger');
   ok(refuses(() => P.makePlan({ chords: P.parseChords('C', 1, table), loops: 1, bpm: 39, strum: 'quarters', leadIn, click: true }), /--bpm must be 40 to 160/)
@@ -93,12 +131,25 @@ export async function selftest({ browser = false, chrome = '' } = {}) {
   catch (e) { inside = e instanceof P.Refusal && /inside the checkout/.test(e.message); }
   ok(inside, 'refused: --out inside the checkout');
 
+  /* 6b. --gif on a made-up 5 s movie (ffmpeg's test picture; no Chrome): starts after the title, gif, frames, loop 0. */
+  {
+    const { makeGif, gifLoopCount } = await import('./gif.mjs');
+    const { spawnSync } = await import('node:child_process');
+    const d = mkdtempSync(join(tmpdir(), 'fv-clip-gif-'));
+    try {
+      spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=1280x720:rate=30:duration=5', '-pix_fmt', 'yuv420p', join(d, 't.mp4')]);
+      const g = makeGif(join(d, 't.mp4'), join(d, 't.gif'), P.TITLE_SEC);
+      ok(g.ok && g.frames === 30 && g.fps === 10 && g.width === 640 && g.loop === 0, `--gif: a 5 s movie from ${P.TITLE_SEC} s gives a gif of ${g.frames} frames (10 fps, want 30), ${g.width} px, loop ${g.loop}`);
+      ok(gifLoopCount(Buffer.from('GIF89a')) === null, '--gif: a GIF with no loop block reads as "plays once" (refused)');
+    } finally { rmSync(d, { recursive: true, force: true }); }
+  }
+
   /* 7. One real clip. */
   if (browser) {
     const out = mkdtempSync(join(tmpdir(), 'fv-clip-selftest-'));
     try {
-      const r = await makeClip({ chords: 'Em Am', bars: 2, loops: 1, bpm: 80, strum: 'quarters', click: true, out, lang: 'en', chrome, log: (s) => console.log('    ' + s) });
-      ok(r.ok, `--browser: a real 4-bar clip end to end (${r.verify.duration.toFixed(2)} s, first strum ${Math.round(r.verify.onsetErr * 1000)} ms off the plan, made in ${Math.round(r.seconds)} s)`);
+      const r = await makeClip({ chords: 'Em Am', bars: 2, loops: 1, bpm: 80, strum: 'quarters', click: true, out, lang: 'en', chrome, gif: true, log: (s) => console.log('    ' + s) });
+      ok(r.ok && !!r.gif, `--browser: a real 4-bar clip and its GIF end to end (${r.verify.duration.toFixed(2)} s, first strum ${Math.round(r.verify.onsetErr * 1000)} ms off the plan, made in ${Math.round(r.seconds)} s)`);
     } finally { rmSync(out, { recursive: true, force: true }); }
   }
   console.log(`fv-clip selftest: ${n - bad} of ${n}${bad ? ` (${bad} failed)` : ''}`);
