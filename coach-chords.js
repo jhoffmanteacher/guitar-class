@@ -714,7 +714,7 @@ function ccRecMeta(complete){
               changePick: ccSpanRule() ? 'span' : 'nearest',   // which strum decided a change: 'span' (Power Chord Switch from 2026-11-14) any strum in the chord's span that reads right; 'nearest' (2026-11-13) the one nearest it; none, the first in its window (teacher-mic.js micEvalTakePw)
               toneRule: 'pitch' },   // the chord check (2026-11-18, rule A, ccToneOk): 'pitch' = no reading is never right, 1 or 2 readings must be half the new chord's notes, power gates [0.22, 0.45, 0.55]; none = under 3 readings passed on timing alone, gates [0.22, 0.45] (teacher-mic.js, tools/mic-sim replay-takes.mjs ownRule)
     expected: cc.changes.map((c, i) => Object.assign({ i, t: c.t, from: c.from, to: c.to, stage: c.stage == null ? 0 : c.stage, bpm: c.bpm, verdict: c.result,
-      readings: c.readings ? c.readings.map(r2) : null }, (cc.retimedStages || []).indexOf(c.stage == null ? 0 : c.stage) >= 0 ? { retimed: true } : {}, c.oc ? { heard: c.oc.heard, fit: c.oc.fit } : {})),
+      readings: c.readings ? c.readings.map(r2) : null }, (cc.retimedStages || []).indexOf(c.stage == null ? 0 : c.stage) >= 0 ? { retimed: true } : {}, c.oc ? Object.assign({ heard: c.oc.heard, fit: c.oc.fit }, c.oc.vote ? { byVote: true } : {}) : {})),
     tempoChanges: (cc.tempoLog || []).slice(),
     events: (cc.evLog || []).slice()
   };
@@ -919,7 +919,7 @@ function ccResolvePend(ch){
   /* A strum with no pitch, or 1-2 readings off the new chord, is 'off' (rule A). The verdict is HELD, not shown: a closer strum may
      still come (ccLoop), and ccHoldFinal shows it once none can. Of two checks, the one closer to the change is kept. */
   const h = { v: toneOk === false ? 'off' : 'ok', readings: ch.readings, dev: p.dev };
-  if (oc) h.oc = oc;
+  if (cc.openCheck === true) h.oc = oc || { heard: null, fit: null, vote: true };   // vote: the new check had no sound to judge, so today's vote decided
   if (!ch.hold || Math.abs(h.dev) < Math.abs(ch.hold.dev)) ch.hold = h;
 }
 /* The chord check of one strum for one change: true = it reads as the change's new chord, false = it does not. Under 3 pitch readings the

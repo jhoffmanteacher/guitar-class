@@ -331,7 +331,10 @@ script.
     chord must fit best. Thirteen takes, right chords said right / wrong chords caught: the live game 69 of 77 / 28 of 66;
     against all nine open chords with the 0.40 floor 71 / 64 (the pick); against the loop's four 74 / 64, but it catches only 77%
     of chords outside the loop (nine chords: 99%). Holds 30 cents out of tune, hiss and a thin mic; another guitar at half level
-    drops right chords to 56 of 77. Not tested: students, Chromebooks, voices, taps. `Claude outputs/CHORD-CHECK-COMPARISON.md`.
+    drops right chords to 56 of 77. **As game code: `coach-opencheck.js`** (a chord within 0.02 of the best fit passes: 74 / 64),
+    on the test page only; `closed-loop.mjs --game=changeup --nine` plays it. Virtual students, quiet room, 60 BPM, every loop,
+    10,626 changes a run: right chords 92-97% -> 100%, wrong and held 36-97% -> 100% (too kind: the fake strings match the
+    templates). Nothing played: one voice marked right 294 -> 78 of 759, class talking 381 -> 84, desk taps 11 -> 1. Not tested: students, Chromebooks, voices, taps. `Claude outputs/CHORD-CHECK-COMPARISON.md`.
   - `cu-takes.mjs --make-fake=<folder>` writes ten MADE-UP takes in the page's own format (a virtual student in the quiet
     room, the round started the way the page starts it, the JSON from the page's own `micRecTestDoc`), for an end-to-end
     test of both tools. Measured on 2026-12-18's made-up set: replay reproduced 110 of 110 saved verdicts. Synthetic sound,

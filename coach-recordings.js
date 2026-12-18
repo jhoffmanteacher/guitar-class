@@ -610,7 +610,7 @@ function testTakesRender(){
     const x = ttTakes[i];
     /* Saved: the two files again, one link each (a single download Chrome never blocks), in case it blocked the second of the pair */
     const files = x && x.saved ? ` · if a file is missing from Downloads: <a href="${x.wav}" download="${escHtml(x.base)}.wav">sound (.wav)</a>, <a href="${x.json}" download="${escHtml(x.base)}.json">details (.json)</a>` : '';
-    const heard = x ? `<span class="tt-heard">${x.check === 'nine' ? 'New check' : 'The game'} said: ${x.heard.ok} right · ${x.heard.off} wrong chord · ${x.heard.miss} no strum (${x.sec} s)${x.sounded ? ` · sounded like another chord: ${escHtml(x.sounded)}` : ''}${files}</span>` : '';
+    const heard = x ? `<span class="tt-heard">${x.check === 'nine' ? 'New check' : 'The game'} said: ${x.heard.ok} right · ${x.heard.off} wrong chord · ${x.heard.miss} no strum (${x.sec} s)${x.sounded ? ` · sounded like another chord: ${escHtml(x.sounded)}` : ''}${x.byVote ? ` · ${x.byVote} decided by today's check (the new one had no sound to judge)` : ''}${files}</span>` : '';
     const acts = !x ? `<button type="button" class="coach-start tt-rec" onclick="testTakesRecord(${i})">&#x25CF; Record</button>`
       : (x.saved ? `<span class="tt-tick">&#x2714; Saved</span>` : '') +
         `<button type="button" class="${x.saved ? 'tp-btn' : 'coach-start'} tt-save" onclick="testTakesSave(${i})">Save${x.saved ? ' again' : ''} (2 files)</button>` +
@@ -633,6 +633,7 @@ function testTakesRender(){
 function testTakesRecord(i){
   const r = TT_ROWS[i], p = document.getElementById('test-takes-panel');
   if (!r || !p || ttRun || typeof testTakesAllowed !== 'function' || !testTakesAllowed()) return;
+  if (ttCheck === 'nine' && typeof ocJudge !== 'function'){ ttNote = 'The new check did not load: reload this page, then try again.'; testTakesRender(); return; }
   const tt = { row: i, kind: r.kind.key, loop: r.loop.id, chords: r.loop.chords.slice(), check: ttCheck };
   ttRun = { row: i, tt };
   ttNote = '';
@@ -667,6 +668,7 @@ function testTakesRoundEnd(tt, rec, meta, why){
     (doc.expected || []).forEach(e => { heard[e.verdict === 'ok' ? 'ok' : e.verdict === 'off' ? 'off' : 'miss']++; });
     ttTakes[tt.row] = { base: doc.wav.replace(/\.wav$/, ''), sec: Math.round(doc.durationSec), heard, saved: false, check: tt.check,
       sounded: (doc.expected || []).filter(e => e.verdict === 'off' && e.heard && e.heard !== e.to).map(e => `${e.from} to ${e.to}, ${e.heard}`).join('; '),
+      byVote: (doc.expected || []).filter(e => e.byVote).length,
       wav: URL.createObjectURL(micRecWavBlob(micRecPcm16(rec, doc.sampleRate), doc.sampleRate)),
       json: URL.createObjectURL(new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' })) };
   } else ttNote = why === 'norec' ? 'The recording did not start (the microphone was busy): nothing was kept. Press Record to play it again.'

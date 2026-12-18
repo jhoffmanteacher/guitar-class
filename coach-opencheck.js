@@ -23,7 +23,7 @@ let ocRing = null, ocSr = 0, ocEnd = -1, ocEndT = 0, ocTemplates = {};
 /* Every look of the play loop (ccLoop, right after coachReadFrame): the newest sound into the ring, by the mic clock's own samples. A gap
    longer than the analyser's buffer is silence; another mic or a clock that went back starts the ring again. */
 function ocCapture(){
-  const sr = coachCtx.sampleRate, L = coachFrameBuf.length, R = Math.ceil(sr * OC_RING_S), end = Math.round(coachCtx.currentTime * sr);
+  const sr = coachCtx.sampleRate, L = coachFrameBuf.length, R = Math.ceil(sr * OC_RING_S), end = Math.round(coachReadCtxT * sr);   // the clock coachReadFrame read with this very sound, not read again: it may have moved on
   if (!ocRing || ocSr !== sr || end < ocEnd || end - ocEnd > R){ ocRing = new Float32Array(R); ocSr = sr; ocEnd = end - L; }
   const at = s => ((s % R) + R) % R;
   for (let s = ocEnd; s < end - L; s++) ocRing[at(s)] = 0;

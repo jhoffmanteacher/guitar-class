@@ -65,7 +65,7 @@ const lead = (f, to, others) => f[to] - Math.max(...others.filter(n => n !== to)
 const takes = loadTakes(resolve(folder)), strums = [];
 for (const tk of takes){
   const last = new Map();
-  const got = replay(tk, 0, false, c => { const h = last.get(c.e); if (!h || Math.abs(c.dev) < Math.abs(h.dev)) last.set(c.e, c); });
+  const got = replay(tk, 0, false, c => { const h = last.get(c.e); if (!h || Math.abs(c.dev) < Math.abs(h.dev)) last.set(c.e, c); }, false);   // false: today's check, also on a take the new one judged
   tk.d.expected.forEach((e, i) => {
     const c = last.get(e);
     const ans = answerFor(tk.d.answerKey, tk.loop, e.from, e.to);
