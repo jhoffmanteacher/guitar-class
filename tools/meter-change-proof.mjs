@@ -162,6 +162,9 @@ const shStarts = sh.ch.map(c => [c.name, +(1 + c.beat / sh.bpb).toFixed(6)]);
 ok(J(shStarts) === J(WANT_CHANGES.map(([a, b]) => [a, +b.toFixed(6)])), 'each change on its song bar', shStarts);
 ok(J(sh.ch.map(c => c.bars)) === J([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2]), 'each change\'s bars', sh.ch.map(c => c.bars));
 
+const barSecs = run(`(() => { const win = snippetWindow(__L.tr, { fromBar: 1, bars: 12 }, false, false); return [0.5, 4.5, 6.2, 9.9].map(b => +pcLocBarSec(__L, win, pcLocate(__L, b)).toFixed(4)); })()`);
+ok(J(barSecs) === J([3, 1.5, 1.5, 3]), 'the sheet dot\'s flash length reads the bar\'s own seconds (pcLocBarSec): 3, 1.5, 1.5, 3', barSecs);
+
 /* 7 the Fretboard Animator's timeline */
 say('== 7 the Fretboard Animator (fvTimeline): chords start on their bars');
 vm.runInContext(readFileSync(join(ROOT, 'fingerview-core.js'), 'utf8'), page.ctx, { filename: 'fingerview-core.js' });

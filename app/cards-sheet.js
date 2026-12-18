@@ -655,7 +655,7 @@ function pcSheetPaint(st, loc, flash){
   /* -1: a song that opens on a rest and no chord has sounded yet in this pass (ca-94's silent intro bars, a replay too):
      the first chord, as a start marks it (pcSheetStarted), never the last chord of the pass before. */
   const idx = Math.max(0, sh.map.tok[loc.si][loc.rep][loc.ni]);
-  const beatSec = st.win.bar / pcSecBpb(st.L, st.L.sections[loc.si]) / pcRate(st.root);
+  const beatSec = pcLocBarSec(st.L, st.win, loc) / pcSecBpb(st.L, st.L.sections[loc.si]) / pcRate(st.root);   // the bar's own length (METER CHANGES)
   pcSheetMark(paper, idx, !!flash, beatSec);
   // The scroll is pcSheetFollow's, every frame (THE SHEET'S LOOK-AHEAD).
 }
@@ -708,7 +708,7 @@ function pcSheetStrip(st, loc, barsIn){
   st.stripBeat = beatKey;
   if(fresh){
     const strip = cells[0].parentElement;
-    strip.style.setProperty('--pc-hit', pcSheetSolidSec(st.win.bar / bpb / pcRate(st.root)) + 's');
+    strip.style.setProperty('--pc-hit', pcSheetSolidSec(pcLocBarSec(st.L, st.win, loc) / bpb / pcRate(st.root)) + 's');
   }
   cells.forEach((c, i) => {
     const on = i === now;

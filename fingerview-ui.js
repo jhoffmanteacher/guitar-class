@@ -379,6 +379,13 @@ function fvSecPerBar(){
   const w = fvS.win;
   return (w && w.bar > 0 ? w.bar : 2) / pcRate(fvS.root);
 }
+/* The seconds of the bar `bars` falls in: on a track whose meter changes (METER CHANGES, app/cards.js) a 6/8 bar is
+   shorter than a 4/4 one; one meter, the average bar (fvSecPerBar), as before. */
+function fvSecPerBarAt(bars){
+  const w = fvS.win, e = w && w.edges, i = Math.floor(bars + 1e-9);
+  if(!fvS.ok || !trackMeterMixed(fvS.ok.L.tr) || !Array.isArray(e) || !(i >= 0 && i + 1 < e.length)) return fvSecPerBar();
+  return (e[i + 1] - e[i]) / pcRate(fvS.root);
+}
 
 /* ── Play, pause, the ways out ── */
 function fvPlay(){
@@ -492,7 +499,7 @@ function fvSound(ev){
   /* LEAD TECHNIQUE: a note with a bend, vibrato, hammer-on, pull-off or slide sounds through playNoteShaped()
      (LEAD SOUNDS, app/audio-ui.js), its length and beat at the current speed. */
   if(ev.kind === 'note' && ev.tech && typeof playNoteShaped === 'function'){
-    const spb = fvSecPerBar(), tc = ev.tech, shape = {};
+    const spb = fvSecPerBarAt(ev.at), tc = ev.tech, shape = {};
     ['bend', 'release', 'prebend', 'vibrato', 'into'].forEach(k => { if(tc[k] !== undefined) shape[k] = tc[k]; });
     if(tc.from) shape.from = tc.from.midi;
     playNoteShaped(ev.midi[0], shape, null, 0, ev.len * spb, pcRate(fvS.root), spb / (ev.bpb > 0 ? ev.bpb : fvS.ok.T.bpb));   // the event's own meter (METER CHANGES)
@@ -988,7 +995,7 @@ function fvDraw(bars){
   const travel = FV_TRAVEL && !s.reduce;
   const moving = s.playing || !!s.recording;   // a video being saved draws as the song playing
   const opts = { travel, travelBars: FV_TRAVEL_SEC / spb, trailBars: 0,
-                 laneAhead, laneBehind: (headX - FV_LANE.left) / pxPerBar, nextBeats: FV_NEXT_BEATS, secPerBeat: spb / T.bpb };
+                 laneAhead, laneBehind: (headX - FV_LANE.left) / pxPerBar, nextBeats: FV_NEXT_BEATS, secPerBeat: fvSecPerBarAt(bars) / T.bpb };
   const st = FV_CORE.fvStateAt(T, bars, opts);
   s.last = st;
   const c = s.cam = fvCamAt(bars);

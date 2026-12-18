@@ -325,7 +325,7 @@ function checkBackingSnippets() {
         for (let i = 0; i < bt.length - 1; i++) {
           const g = bt[i + 1] - bt[i], nominal = nominalAt(i + 1);
           if (!(g > nominal * 0.7 && g < nominal * 1.4)) {
-            flag(`SNIPPET_TRACKS['${name}'].barTimes: bar ${i + 1} is ${g.toFixed(3)}s against a nominal ${nominal.toFixed(3)}s — a missed or doubled click, or a list out of order; re-run tools/beat-map.py`);
+            flag(`SNIPPET_TRACKS['${name}'].barTimes: bar ${i + 1} is ${g.toFixed(3)}s against a nominal ${nominal.toFixed(3)}s — a missed or doubled click, or a list out of order; re-run tools/beat-map.py${isMixed(tr) && (tr.meterChanges || []).some(c => c && !(c.feltBpm > 0)) ? ` (or, on this track whose meter changes, a change whose felt beat is not the track's: give that change its own feltBpm)` : ''}`);
             break;
           }
         }

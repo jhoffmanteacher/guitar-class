@@ -1018,6 +1018,13 @@ function trackMeterAt(tr, bar){
 }
 function pcSecBpb(L, S){ return S && S.bpb > 0 ? S.bpb : trackMeterAt(L && L.tr, S ? S.fromBar : 1).beatsPerBar; }
 function pcSecSix(L, S){ return S && typeof S.six === 'boolean' ? S.six : trackMeterAt(L && L.tr, S ? S.fromBar : 1).countSix; }
+/* Seconds of the bar `loc` (pcLocate's) is in, on the window's own bar lines: a mixed track's 6/8 bar is shorter than
+   its 4/4 one. One meter: the window's average bar, as before. For lengths only (a flash, a held note), never timing. */
+function pcLocBarSec(L, win, loc){
+  if(!trackMeterMixed(L && L.tr) || !loc || !win || !Array.isArray(win.edges)) return win.bar;
+  const S = L.sections[loc.si], i = S.fromBar - L.firstBar + (loc.rep || 0) * S.bars + (loc.bar || 0), e = win.edges;
+  return i >= 0 && i + 1 < e.length ? e[i + 1] - e[i] : win.bar;
+}
 function trackMeterMixed(tr){ return !!(tr && Array.isArray(tr.meterChanges) && tr.meterChanges.length); }
 // Clicks in song bar `bar`: its beats, or six on a 6/8 bar (CLICK IN SIX).
 function trackClicksAt(tr, bar){ const m = trackMeterAt(tr, bar); return m.beatsPerBar * (m.countSix ? 3 : 1); }
