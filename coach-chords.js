@@ -307,6 +307,7 @@ function ccSetup(mode){
 function ccTestStart(tt){
   ccStop();
   cc = { phase: 'setup', mode: 'open', progIdx: 0, rateIdx: CC_RATES.findIndex(r => r.id === 'half'), bpm: 60, micOn: false, timeouts: [], testTake: tt };
+  if (tt.check === 'nine') cc.openCheck = true;   // the page's "New check": coach-opencheck.js judges the chord
   return ccStart();
 }
 
@@ -713,7 +714,7 @@ function ccRecMeta(complete){
               changePick: ccSpanRule() ? 'span' : 'nearest',   // which strum decided a change: 'span' (Power Chord Switch from 2026-11-14) any strum in the chord's span that reads right; 'nearest' (2026-11-13) the one nearest it; none, the first in its window (teacher-mic.js micEvalTakePw)
               toneRule: 'pitch' },   // the chord check (2026-11-18, rule A, ccToneOk): 'pitch' = no reading is never right, 1 or 2 readings must be half the new chord's notes, power gates [0.22, 0.45, 0.55]; none = under 3 readings passed on timing alone, gates [0.22, 0.45] (teacher-mic.js, tools/mic-sim replay-takes.mjs ownRule)
     expected: cc.changes.map((c, i) => Object.assign({ i, t: c.t, from: c.from, to: c.to, stage: c.stage == null ? 0 : c.stage, bpm: c.bpm, verdict: c.result,
-      readings: c.readings ? c.readings.map(r2) : null }, (cc.retimedStages || []).indexOf(c.stage == null ? 0 : c.stage) >= 0 ? { retimed: true } : {})),
+      readings: c.readings ? c.readings.map(r2) : null }, (cc.retimedStages || []).indexOf(c.stage == null ? 0 : c.stage) >= 0 ? { retimed: true } : {}, c.oc ? { heard: c.oc.heard, fit: c.oc.fit } : {})),
     tempoChanges: (cc.tempoLog || []).slice(),
     events: (cc.evLog || []).slice()
   };
@@ -912,10 +913,13 @@ function ccResolvePend(ch){
      chord check had. [] = a strum was heard but no pitch could be read. A change that never got
      a pend (no strum in its window) keeps no readings at all. */
   ch.readings = p.readings.slice();
-  const toneOk = ccToneOk(ch, p.readings);
+  /* The nine-chord check (coach-opencheck.js), only in the teacher's own test round with it picked: cc.openCheck, set by ccTestStart alone */
+  const oc = cc.openCheck === true ? ocJudge(ch, p.t) : null;
+  const toneOk = oc ? oc.ok : ccToneOk(ch, p.readings);
   /* A strum with no pitch, or 1-2 readings off the new chord, is 'off' (rule A). The verdict is HELD, not shown: a closer strum may
      still come (ccLoop), and ccHoldFinal shows it once none can. Of two checks, the one closer to the change is kept. */
   const h = { v: toneOk === false ? 'off' : 'ok', readings: ch.readings, dev: p.dev };
+  if (oc) h.oc = oc;
   if (!ch.hold || Math.abs(h.dev) < Math.abs(ch.hold.dev)) ch.hold = h;
 }
 /* The chord check of one strum for one change: true = it reads as the change's new chord, false = it does not. Under 3 pitch readings the
@@ -973,6 +977,7 @@ function ccHoldFinal(c){
   c.hold = null;
   c.result = h.v;
   c.readings = h.readings;
+  if (h.oc) c.oc = h.oc;
   ccChipRefresh(cc.changes.indexOf(c));
 }
 
@@ -1036,6 +1041,7 @@ function ccLoop(){
   }
   if (cc.phase === 'play'){
     const rms = coachReadFrame();
+    if (cc.openCheck === true) ocCapture();
     const at = coachOnsetAt;
     const lat = coachMicLatencyMs();
 

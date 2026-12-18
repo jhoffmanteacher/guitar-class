@@ -4072,6 +4072,7 @@ body.ca-full:has(#class-activities-screen:not([hidden])) .app-layout .main{zoom:
 .tt-what{min-width:0}
 .tt-loop{font-weight:700}
 .tt-line{font-weight:600}
+.tt-check{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:var(--fs-14)}
 .tt-want,.tt-heard{color:var(--text2);font-size:var(--fs-13)}
 .tt-want{margin-left:var(--sp-6)}
 .tt-heard{grid-column:3 / 5}

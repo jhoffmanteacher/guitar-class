@@ -121,7 +121,7 @@ activity: `node tools/ca.mjs ca-62` (`--list` for all; field notes `docs/class-a
   `cards-loop.js`, `cards-views.js` · `activities-2.js` exit checks, board · `activities-list.js` activity gate and
   list · `start.js` service worker, router, sign-in.
 - **Arcade** (`COACH_JS_PARTS` in `app/boot.js`): `coach-core.js` listening · `coach-score.js` scoring ·
-  `coach-recordings.js` · `coach-hub.js` · `coach-chords.js` Change Up, Power Chord Switch · `coach-chordcards.js` ·
+  `coach-recordings.js` · `coach-hub.js` · `coach-chords.js` Change Up, Power Chord Switch · `coach-opencheck.js` · `coach-chordcards.js` ·
   `coach-ear.js` · `coach-strum.js` · `coach-runner.js` · `coach-noterunner.js` · `coach-more.js` ·
   `coach-strumcheck.js`.
 - **Console** (`TEACHER_JS_PARTS` in `app/boot.js`): `teacher-core.js` · `teacher-activities.js`, `-2.js`

@@ -1592,6 +1592,24 @@ async function checkTestTakes() {
   if (!/\n  if \(cc\.testTake\)\{/.test(finish) || finish.indexOf('if (cc.testTake){') > finish.indexOf('awardArcadeXp')) fail("ccFinish's test-take branch is gone or no longer comes before the XP and the save: a test round could earn XP or save games");
   const coach = siteSource('coach.js', ROOT);
   if ((coach.match(/\btestTake\s*:\s*tt\b/g) || []).length !== 1 || /\.testTake\s*=[^=]/.test(stripJsComments(coach))) fail('a test round is made somewhere other than ccTestStart (cc.testTake set elsewhere): a student\'s round could become a test take');
+  /* THE NINE-CHORD CHECK (coach-opencheck.js, 2026-12-18) is on trial: only ccTestStart may turn it on, from the page's pick, which opens on
+     today's check; a student's Change Up (ccSetup) never has it, and the play loop and ccResolvePend ask it only when it is on. */
+  {
+    const code = stripJsComments(coach), sets = code.match(/\bopenCheck\s*(?:=(?!=)|:)/g) || [], start = stripJsComments(jsFunctionBody(chords, 'ccTestStart') || '');
+    if (sets.length !== 1 || !/if \(tt\.check === 'nine'\) cc\.openCheck = true;/.test(start)) fail(`the nine-chord check is turned on in ${sets.length} place(s) (want one, in ccTestStart, when the page's pick is 'nine'): no student may be graded by it yet`);
+    if (!/const oc = cc\.openCheck === true \? ocJudge\(ch, p\.t\) : null;/.test(jsFunctionBody(chords, 'ccResolvePend') || '') || (code.match(/\bocJudge\(/g) || []).length !== 2 || !/if \(cc\.openCheck === true\) ocCapture\(\);/.test(code) || (code.match(/\bocCapture\(/g) || []).length !== 2)
+      fail('the nine-chord check is asked somewhere other than behind cc.openCheck === true in ccLoop and ccResolvePend');
+    if (!/\nlet ttCheck = 'today';/.test(rec) || !/ttNote = ''; ttCheck = 'today';/.test(jsFunctionBody(rec, 'testTakesDrop') || '')) fail("the test page's chord check no longer opens on today's check");
+    /* run: a made-up strum of each open chord reads as itself, another chord's does not, silence says nothing */
+    const o = JSON.parse(await run(`(() => {
+      const sr = 48000, n = Math.round(0.27 * sr), say = {}, wrong = [];
+      const strum = name => { const x = new Float32Array(n); chordMidis(name).forEach((m, s) => { for (let h = 1; h <= 8; h++){ const w = 2 * Math.PI * 440 * Math.pow(2, (m - 69) / 12) * h / sr; if (w < 0.4) for (let i = 0; i < n; i++) x[i] += 0.02 / h * Math.sin(w * i + s + h); } }); return x; };
+      for (const c of OC_CHORDS){ const x = strum(c); const v = ocVerdict(x, sr, c); say[c] = v && v.ok ? v.heard : null; OC_CHORDS.forEach(d => { if (d !== c && ocVerdict(x, sr, d).ok) wrong.push(c + ' as ' + d); }); }
+      return JSON.stringify({ say, wrong, silent: ocVerdict(new Float32Array(n), sr, 'G'), none: ocVerdict(null, sr, 'G') });
+    })()`));
+    const off = Object.keys(o.say).filter(c => o.say[c] !== c);
+    if (Object.keys(o.say).length !== 9 || off.length || o.wrong.length || o.silent !== null || o.none !== null) fail(`the nine-chord check on made-up strums: not read as themselves ${off.join(', ') || 'none'}; passed as another chord ${o.wrong.join(', ') || 'none'}; silence ${JSON.stringify(o.silent)} (want nine read right, 0 of 72 wrong ones passed, null)`);
+  }
   const route = jsFunctionBody(shell, 'routeExploreHash') || '';
   const g = route.indexOf("if(h === '#test-takes' && !testTakesAllowed())");
   if (g < 0 || g > route.indexOf("ca-gated") || g > route.indexOf('lastRoutedHash = full')) fail("routeExploreHash: the #test-takes guard is gone or no longer comes before the gate and the dedup");

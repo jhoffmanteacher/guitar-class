@@ -1,0 +1,128 @@
+/* ══════════ THE NINE-CHORD CHECK (2026-12-18) ══════════
+   A stronger chord check for Change Up's open chords, for a QUIET ROOM with one guitar (Jonathan, 2026-12-18: "design it only for a quiet
+   room"). ON TRIAL: it runs only in a round the teacher starts on his own #test-takes page with "New check" picked (cc.openCheck, set by
+   ccTestStart, coach-chords.js, and nowhere else; checks 1gi). A student's Change Up never asks it: ccToneOk's vote grades as before.
+
+   Today's vote hears one pitch at a time, and a wrong chord that shares notes with the right one often passes it (the teacher's thirteen
+   takes: 28 of 66 wrong chords caught). This check looks at every note of the strum at once and compares the sound with each of the nine
+   open chords: the chord that is due must fit the sound best. Measured in tools/mic-sim/cu-chord-checks.mjs; the spectral picture is
+   tools/mic-sim/cqt-judge.mjs's (its header explains each step).
+
+   1. SOUND: the mic's processed stream, 70 to 340 ms after the strum (the same time the vote reads), kept in a 1.5 s ring filled by every
+      look of the play loop (ocCapture).
+   2. PICTURE: one FFT; its clear peaks, each to its nearest semitone, MIDI 36 to 88 (ocPicture).
+   3. FIT: for each open chord, every note of its shape with 8 harmonics, as a template; the fit is the cosine, 0 to 1 (ocFits).
+   4. VERDICT (ocVerdict): right when the due chord fits at least 0.40 and no other chord fits better by more than 0.02. A near tie goes
+      to the student. null (no sound to judge) leaves the strum to the vote.
+   Nothing here runs at load: constants and functions only. */
+const OC_CHORDS = ['C', 'G', 'D', 'A', 'E', 'Am', 'Em', 'Dm', 'F'];
+const OC_LO = 36, OC_HI = 88, OC_HARM = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.35];
+const OC_MIN_FIT = 0.40, OC_TIE = 0.02, OC_RING_S = 1.5, OC_MIN_MS = 60;
+let ocRing = null, ocSr = 0, ocEnd = -1, ocEndT = 0, ocTemplates = {};
+
+/* Every look of the play loop (ccLoop, right after coachReadFrame): the newest sound into the ring, by the mic clock's own samples. A gap
+   longer than the analyser's buffer is silence; another mic or a clock that went back starts the ring again. */
+function ocCapture(){
+  const sr = coachCtx.sampleRate, L = coachFrameBuf.length, R = Math.ceil(sr * OC_RING_S), end = Math.round(coachCtx.currentTime * sr);
+  if (!ocRing || ocSr !== sr || end < ocEnd || end - ocEnd > R){ ocRing = new Float32Array(R); ocSr = sr; ocEnd = end - L; }
+  const at = s => ((s % R) + R) % R;
+  for (let s = ocEnd; s < end - L; s++) ocRing[at(s)] = 0;
+  for (let s = Math.max(ocEnd, end - L); s < end; s++) ocRing[at(s)] = coachFrameBuf[L - (end - s)];
+  ocEnd = end; ocEndT = performance.now();
+}
+/* The sound of the strum at `t` (performance.now() time), or null when under 60 ms of it has arrived. */
+function ocSound(t){
+  if (!ocRing) return null;
+  const R = ocRing.length, at = ms => ocEnd - Math.round((ocEndT - ms) / 1000 * ocSr);
+  const a = Math.max(at(t + COACH_ATTACK_SKIP), ocEnd - R), b = Math.min(at(t + COACH_EVENT_TAIL), ocEnd);
+  if (b - a < OC_MIN_MS / 1000 * ocSr) return null;
+  const x = new Float32Array(b - a);
+  for (let s = a; s < b; s++) x[s - a] = ocRing[((s % R) + R) % R];
+  return x;
+}
+function ocFft(re, im){
+  const n = re.length, cos = Math.cos, sin = Math.sin, PI = Math.PI;   // locals: the test bench's sandbox looks a global up slowly
+  for (let i = 1, j = 0; i < n; i++){
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j){ let v = re[i]; re[i] = re[j]; re[j] = v; v = im[i]; im[i] = im[j]; im[j] = v; }
+  }
+  for (let len = 2; len <= n; len <<= 1){
+    const half = len >> 1, ang = -2 * PI / len;
+    for (let k = 0; k < half; k++){
+      const wr = cos(ang * k), wi = sin(ang * k);
+      for (let i = k; i < n; i += len){
+        const b = i + half, xr = re[b] * wr - im[b] * wi, xi = re[b] * wi + im[b] * wr;
+        re[b] = re[i] - xr; im[b] = im[i] - xi; re[i] += xr; im[i] += xi;
+      }
+    }
+  }
+}
+/* The strum's picture: per semitone OC_LO..OC_HI, how far its clearest peak stands over the sound around it (10 dB over the middle level
+   within 4 semitones counts as 0). null = silence. */
+function ocPicture(x, sr){
+  const cos = Math.cos, sqrt = Math.sqrt, PI = Math.PI;
+  let e = 0;
+  for (let i = 0; i < x.length; i++) e += x[i] * x[i];
+  if (Math.sqrt(e / x.length) < 1e-5) return null;
+  const dec = Math.max(1, Math.round(sr / 12000)), sr2 = sr / dec, m = Math.floor(x.length / dec);
+  let N = 4096;
+  while (N < m) N <<= 1;
+  const re = new Float64Array(N), im = new Float64Array(N);
+  for (let i = 0; i < m; i++){
+    let v = 0;
+    for (let j = 0; j < dec; j++) v += x[i * dec + j];
+    re[i] = v / dec * (0.5 - 0.5 * cos(2 * PI * (i + 0.5) / m));
+  }
+  ocFft(re, im);
+  const H = N >> 1, mag = new Float64Array(H + 1), nb = OC_HI - OC_LO + 1, floor = new Float64Array(nb), bins = new Float64Array(nb);
+  for (let k = 0; k <= H; k++) mag[k] = sqrt(re[k] * re[k] + im[k] * im[k]) + 1e-12;
+  const binOf = p => 440 * Math.pow(2, (p - 69) / 12) * N / sr2;
+  for (let b = OC_LO; b <= OC_HI; b++){
+    const c = binOf(b), a = Math.max(1, Math.floor(Math.min(binOf(b - 4), c - 10))), z = Math.min(H, Math.ceil(Math.max(binOf(b + 4), c + 10)));
+    const s = mag.slice(a, z + 1).sort(), n = s.length;
+    floor[b - OC_LO] = n & 1 ? s[n >> 1] : 0.5 * (s[(n >> 1) - 1] + s[n >> 1]);
+  }
+  const thr = 10 / 20 * Math.LN10, k1 = Math.min(H - 2, Math.ceil(binOf(OC_HI + 0.5)));
+  for (let k = Math.max(2, Math.floor(binOf(OC_LO - 0.5))); k <= k1; k++){
+    if (!(mag[k] > mag[k - 1] && mag[k] >= mag[k + 1])) continue;
+    const al = Math.log(mag[k - 1]), be = Math.log(mag[k]), ga = Math.log(mag[k + 1]), den = al - 2 * be + ga;
+    const d = den < 0 ? Math.max(-0.5, Math.min(0.5, 0.5 * (al - ga) / den)) : 0;
+    const b = Math.round(69 + 12 * Math.log2((k + d) * sr2 / N / 440)) - OC_LO;
+    if (b < 0 || b >= nb) continue;
+    const prom = be - 0.25 * (al - ga) * d - Math.log(floor[b]) - thr;
+    if (prom > bins[b]) bins[b] = prom;
+  }
+  return bins;
+}
+/* A chord's template: every note of its shape with 8 harmonics; under 180 Hz at half weight (a laptop mic hears little of a low string). */
+function ocTemplate(name){
+  if (ocTemplates[name]) return ocTemplates[name];
+  const T = new Float64Array(OC_HI - OC_LO + 1);
+  chordMidis(name).forEach(midi => OC_HARM.forEach((w, h) => {
+    const p = midi + 12 * Math.log2(h + 1), b = Math.round(p) - OC_LO, v = w * (440 * Math.pow(2, (p - 69) / 12) < 180 ? 0.5 : 1);
+    if (b >= 0 && b < T.length && v > T[b]) T[b] = v;
+  }));
+  return (ocTemplates[name] = { T, norm: Math.hypot.apply(null, T) });
+}
+/* The fit of the picture to each of the nine open chords, and to any other chord of the round. */
+function ocFits(bins, extra){
+  const norm = Math.hypot.apply(null, bins), out = {};
+  OC_CHORDS.concat(extra || []).forEach(n => {
+    const t = ocTemplate(n);
+    let dot = 0;
+    for (let i = 0; i < bins.length; i++) dot += bins[i] * t.T[i];
+    out[n] = norm > 0 && t.norm > 0 ? dot / (norm * t.norm) : 0;
+  });
+  return out;
+}
+/* { ok, heard: the chord that fits best (null when none fits 0.40), fit: the due chord's own fit }, or null when there is nothing to judge. */
+function ocVerdict(x, sr, due, extra){
+  const bins = x && ocPicture(x, sr);
+  if (!bins) return null;
+  const f = ocFits(bins, (extra || []).concat(due)), best = Object.keys(f).reduce((a, n) => f[n] > f[a] ? n : a, due);
+  return { ok: f[due] >= OC_MIN_FIT && f[best] - f[due] <= OC_TIE, heard: f[best] >= OC_MIN_FIT ? best : null, fit: Math.round(f[due] * 100) / 100 };
+}
+/* One strum of the round for one change (ccResolvePend). */
+function ocJudge(ch, t){ return ocVerdict(ocSound(t), ocSr, ch.to, cc.chords); }

@@ -312,6 +312,7 @@ export function makeSite(coachFile, rule, ratio, fromSummary, siteRoot, gridCap)
     listCu(){ return typeof CC_PROGRESSIONS === 'undefined' ? '[]' : JSON.stringify(CC_PROGRESSIONS.map((p, i) => ({ i, chords: p.chords, random: !!p.random }))); },
     startCu(progIdx, bpm, rateIdx, lat){
       setLang('en'); ccSetup(); ccPickRate(rateIdx); ccPickProg(progIdx); cc.bpm = bpm;
+      if (globalThis.__clNine) cc.openCheck = true;
       nrOffsetMs = lat;
       coachAnalyser = __mic.analyser; coachCtx = __mic.ctx; coachFrameBuf = new Float32Array(COACH_FFT);
       coachReadCtx = null;
@@ -754,7 +755,7 @@ function printReplay(g, what, where){
 /* The command line. Every argument must be one of these, each at most once: a valued option written --name=value as ONE argument (so
    "--root <folder>" with a space is refused, never read as "no --root"), or a bare one. Anything else exits 2 before the site is loaded. */
 const VALUED = ['students', 'rooms', 'mics', 'bpm', 'pairs', 'song', 'rate', 'fps', 'lag', 'seeds', 'coach', 'rule', 'json', 'takes-out', 'game', 'root', 'against', 'replay'];
-const BARE = ['list', '--no-guitar', '--no-takes', '--takes-only'];
+const BARE = ['--nine', 'list', '--no-guitar', '--no-takes', '--takes-only'];
 function badArg(msg){ console.error('closed-loop: ' + msg); process.exit(2); }
 function checkArgs(args){
   const seen = new Set();
@@ -832,6 +833,11 @@ async function main(){
   };
   if (takesOnly){ console.log(`The real takes only (Power Chord Switch, then the Listening Coach and Note Runner) · ${where}`); await finish([], 0); }
   const site = makeSite(coachArg, rule, null, false, siteRoot);
+  if (args.includes('--nine')){
+    if (!cu) badArg('--nine is Change Up\'s (--game=changeup)');
+    site.run('globalThis.__clNine = true');
+    console.log('THE NINE-CHORD CHECK (coach-opencheck.js), which no student has yet');
+  }
   if (rule !== 'base') console.log('CANDIDATE RULE "' + rule + '" (tools/mic-sim/candidates.mjs), not the site\'s own coach.js');
   const students = opt('students', Object.keys(STUDENTS).join(',')).split(',');
   const rooms = opt('rooms', 'quiet,class').split(','), mics = opt('mics', 'chromebook').split(',');

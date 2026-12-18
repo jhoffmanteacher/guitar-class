@@ -306,6 +306,7 @@ const ASSETS = [
   './coach-recordings.js',
   './coach-hub.js',
   './coach-chords.js',
+  './coach-opencheck.js',
   './coach-chordcards.js',
   './coach-ear.js',
   './coach-strum.js',

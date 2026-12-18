@@ -66,6 +66,7 @@ const HELPERS = `globalThis.__cu = {
     [...new Set(o.seq)].forEach(n => { classes[n] = chordMidis(n).map(m => ((m % 12) + 12) % 12); });
     const bad = Object.keys(classes).filter(n => !classes[n].length);
     if (bad.length) return JSON.stringify({ error: 'no shape for ' + bad.join(', ') });
+    if (o.nine) cc.openCheck = true;   // a take the new check judged (coach-opencheck.js)
     Object.assign(cc, { chords: [...new Set(o.seq)], shapes: null, bpc: o.bpc, slots: o.seq.length, seq: o.seq, classes,
       ladder: false, stage: 0, stageLog: [], stageBpms: [o.bpm], evLog: [], onsetCount: 0, tempoLog: [], startBpms: [o.bpm], retimedStages: [], countIns: [],
       changes: o.changes.map(c => ({ beat: c.beat, from: c.from, to: c.to, result: null, pend: null })),
@@ -81,7 +82,7 @@ const HELPERS = `globalThis.__cu = {
   taken(){ const a = JSON.stringify(__cu.checks); __cu.checks = []; return a; },
   end(){
     cc.changes.forEach(c => { if (c.pend) ccResolvePend(c); if (c.result === null && c.hold) ccHoldFinal(c); if (c.result === null) c.result = 'miss'; });
-    const out = cc.changes.map(c => ({ verdict: c.result, readings: c.readings ? c.readings.length : null }));
+    const out = cc.changes.map(c => ({ verdict: c.result, readings: c.readings ? c.readings.length : null, heard: c.oc ? c.oc.heard : null, fit: c.oc ? c.oc.fit : null }));
     ccStop(); cc = null;
     return JSON.stringify(out);
   },
@@ -205,7 +206,7 @@ export function fitOf(d, wav){ return alignLooks(d, prepare(wav, Number(d.srcSam
 /* Replays one take through today's site code. Returns one { verdict, readings } per change in d.expected order. */
 /* `probe` (cu-chord-checks.mjs): called with every chord check as the round makes it, `sample` = where its strum starts in the processed
    sound `proc`. */
-export function replay(tk, mapMs, even, probe){
+export function replay(tk, mapMs, even, probe, nine){
   const s = site(), d = tk.d, bpc = d.bpc > 0 ? d.bpc : 2, bpm = Number(d.bpm) || 60, beat = 60000 / bpm;
   const exp = d.expected.slice().sort((a, b) => a.t - b.t);
   const listen = exp[0].t - bpc * beat;
@@ -218,7 +219,7 @@ export function replay(tk, mapMs, even, probe){
   s.clock.now = listen - cin * beat;
   s.run('__cu.checks = ' + (probe ? '[]' : 'null'));
   const see = () => { if (!probe) return; for (const c of JSON.parse(s.run('__cu.taken()'))) probe(Object.assign(c, { e: exp[c.i], sample: Math.round((c.t - s.mic.offsetMs) / 1000 * srcRate), proc, rate: srcRate, raw: wav })); };
-  const r = JSON.parse(s.run(`__cu.start(${JSON.stringify({ lat: d.micLatencyMs, bpc, bpm, listenStart: listen, changes, seq })})`));
+  const r = JSON.parse(s.run(`__cu.start(${JSON.stringify({ lat: d.micLatencyMs, bpc, bpm, listenStart: listen, changes, seq, nine: nine == null ? d.chordCheck === 'nine' : nine })})`));
   if (r.error) throw new Error('cu-takes: ' + r.error);
   if (r.mode !== 'open' || r.span) throw new Error('cu-takes: the vm did not start Change Up (mode ' + r.mode + ')');
   /* A take that saved its looks is replayed on them: the site's clock and the sound it sees are the live game's own at every look. */

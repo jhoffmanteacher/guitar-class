@@ -1249,10 +1249,14 @@ async function testTakesWalk(page, run, events, stats) {
   if (!open || !open.shown || open.rows !== 10) { fail('open', `the dev bypass on this computer at #test-takes: ${JSON.stringify(open)} (want the page on screen with 10 rows)`); return; }
   if (open.quiet !== 'Quiet room: no fan, no music, no talking. Tune first. Laptop on the desk, as students use it. Strum on every click.') fail('open', `the top line reads "${open.quiet}"`);
   if (open.cmd !== 'node tools/mic-sim/local-takes-in.mjs <the folder>') fail('open', `the intake command reads "${open.cmd}"`);
+  /* the chord check: today's is picked when the page opens; New check is picked here, so the round below is judged by coach-opencheck.js */
+  const pick = await run('tt:check', `(() => { const on = () => [...document.querySelectorAll('#test-takes-panel .tt-check button')].map(b => b.dataset.check + ':' + b.getAttribute('aria-pressed')).join(' ');
+    const before = on(); document.querySelector('#test-takes-panel .tt-check [data-check="nine"]').click(); return { before, after: on() }; })()`, 50);
+  if (!pick || pick.before !== 'today:true nine:false' || pick.after !== 'today:false nine:true') fail('check', `the chord check buttons: ${JSON.stringify(pick)} (want today's picked at first, the new one after its click)`);
   await run('tt:record', `(document.querySelector('#test-takes-panel .tt-rec').click(), true)`, 1500);
   let live = null;
   for (let i = 0; i < 60; i++) {
-    live = await run('tt:recording', `(() => ({ phase: cc && cc.phase, test: !!(cc && cc.testTake), chords: cc && cc.chords ? cc.chords.join('-') : null, bpc: cc && cc.bpc, bpm: cc && cc.bpm,
+    live = await run('tt:recording', `(() => ({ phase: cc && cc.phase, test: !!(cc && cc.testTake && cc.openCheck === true && ocEnd > 0), chords: cc && cc.chords ? cc.chords.join('-') : null, bpc: cc && cc.bpc, bpm: cc && cc.bpm,
       rec: !!(micRec && micRec.live && micRec.mode === 'cu'), label: !!document.querySelector('#test-takes-panel #micrec-on'), revoke: !!document.querySelector('#test-takes-panel #micrec-on button'),
       firstPlay: cc && cc.firstPlayAt != null ? Math.round(performance.now() - cc.firstPlayAt) : null }))()`, 250);
     if (live && live.phase === 'play' && live.firstPlay > 1500) break;
@@ -1268,11 +1272,11 @@ async function testTakesWalk(page, run, events, stats) {
     try { const b = document.querySelector('#test-takes-panel .tt-save'); if (b) b.click(); } finally { HTMLAnchorElement.prototype.click = keep; }
     const j = hrefs[1] && blobs.get(hrefs[1]) ? JSON.parse(await blobs.get(hrefs[1]).text()) : null;
     const w = hrefs[0] && blobs.get(hrefs[0]) ? blobs.get(hrefs[0]).size : 0;
-    return { names, wavBytes: w, idKeys: j ? ['uid', 'name', 'email', 'period'].filter(k => k in j) : null, answerKey: j && j.answerKey, testTake: j && j.testTake, localTake: j && j.localTake, game: j && j.game,
+    return { names, wavBytes: w, idKeys: j ? ['uid', 'name', 'email', 'period'].filter(k => k in j) : null, answerKey: j && j.answerKey, testTake: j && j.testTake, localTake: j && j.localTake, game: j && j.game, check: j && j.chordCheck,
       changes: j && j.expected ? j.expected.length : null, tick: !!document.querySelector('#test-takes-panel .tt-row.tt-done .tt-tick'), cc: typeof cc !== 'undefined' && !!cc, rec: !!(micRec && micRec.live) }; })()`, 300);
   const base = done && done.names[0] ? done.names[0].replace(/\.wav$/, '') : '';
   if (!done || !/^take-cu-right-loop1-\d{8}-\d{6}$/.test(base) || done.names.join(' ') !== `${base}.wav ${base}.json` || done.wavBytes < 44 + 24000 * 2 * 5 || (done.idKeys || ['?']).length ||
-      done.answerKey !== 'right' || done.testTake !== true || done.localTake !== true || done.game !== 'cu' || !done.changes || !done.tick || done.cc || done.rec)
+      done.answerKey !== 'right' || done.testTake !== true || done.localTake !== true || done.game !== 'cu' || done.check !== 'nine' || !done.changes || !done.tick || done.cc || done.rec)
     fail('save', `after the round, Save: ${JSON.stringify(done)} (want two downloads take-cu-right-loop1-<date>-<time>.wav and .json, 5 s or more of sound, the JSON with answerKey right, testTake, localTake, game cu, its changes, and no uid, name, email or period; the row ticked; the round and the capture gone)`);
   else stats.testTakes = (stats.testTakes || 0) + 1;
   /* a made-up student on the home page types the address */

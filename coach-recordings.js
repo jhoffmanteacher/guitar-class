@@ -539,6 +539,7 @@ const TT_KINDS = [
 const TT_ROWS = TT_LOOPS.flatMap(loop => TT_KINDS.map(kind => ({ loop, kind })));
 let ttTakes = {};      // row index -> { base, wav, json, sec, heard, saved }: this page load only
 let ttRun = null;      // { row, tt } while a row's round is starting or running
+let ttCheck = 'today'; // which chord check the next round uses: 'today' (what students have) or 'nine' (coach-opencheck.js, on trial)
 let ttNote = '';       // one line over the list: why the last take was not kept
 function ttLoopText(loop){ return loop.chords.join(' – '); }
 /* A round starting or running, a take not saved yet, or one saved under TT_SAVE_HOLD_MS ago (Chrome may still be asking whether
@@ -595,10 +596,11 @@ function testTakesClosePanel(drop){
   if (p) p.innerHTML = '';
   if (typeof syncExploreNav === 'function') syncExploreNav();
 }
+function testTakesPickCheck(v){ if (!ttRun && (v === 'today' || v === 'nine')){ ttCheck = v; testTakesRender(); } }
 function testTakesExit(){ if (typeof exitOverlayHash === 'function') exitOverlayHash(); }
 function testTakesDrop(){
   Object.keys(ttTakes).forEach(k => { try { URL.revokeObjectURL(ttTakes[k].wav); URL.revokeObjectURL(ttTakes[k].json); } catch(e){} });
-  ttTakes = {}; ttNote = '';
+  ttTakes = {}; ttNote = ''; ttCheck = 'today';
 }
 function testTakesRender(){
   const p = document.getElementById('test-takes-panel');
@@ -608,7 +610,7 @@ function testTakesRender(){
     const x = ttTakes[i];
     /* Saved: the two files again, one link each (a single download Chrome never blocks), in case it blocked the second of the pair */
     const files = x && x.saved ? ` · if a file is missing from Downloads: <a href="${x.wav}" download="${escHtml(x.base)}.wav">sound (.wav)</a>, <a href="${x.json}" download="${escHtml(x.base)}.json">details (.json)</a>` : '';
-    const heard = x ? `<span class="tt-heard">The game said: ${x.heard.ok} right · ${x.heard.off} wrong chord · ${x.heard.miss} no strum (${x.sec} s)${files}</span>` : '';
+    const heard = x ? `<span class="tt-heard">${x.check === 'nine' ? 'New check' : 'The game'} said: ${x.heard.ok} right · ${x.heard.off} wrong chord · ${x.heard.miss} no strum (${x.sec} s)${x.sounded ? ` · sounded like another chord: ${escHtml(x.sounded)}` : ''}${files}</span>` : '';
     const acts = !x ? `<button type="button" class="coach-start tt-rec" onclick="testTakesRecord(${i})">&#x25CF; Record</button>`
       : (x.saved ? `<span class="tt-tick">&#x2714; Saved</span>` : '') +
         `<button type="button" class="${x.saved ? 'tp-btn' : 'coach-start'} tt-save" onclick="testTakesSave(${i})">Save${x.saved ? ' again' : ''} (2 files)</button>` +
@@ -621,6 +623,8 @@ function testTakesRender(){
     <p class="tt-quiet"><b>Quiet room:</b> no fan, no music, no talking. Tune first. Laptop on the desk, as students use it. Strum on every click.</p>
     <p class="tt-how">Change Up, open chords, a change every 2 beats at 60 BPM. <b>Record</b> plays one round (11 changes, about 30 seconds) and records it; then <b>Save</b> downloads the take as two files, the sound and its details. The first time, Chrome asks whether this site may download several files: say Allow. Nothing is uploaded. The takes stay on this page only until it is reloaded, so save each one. ${done} of ${TT_ROWS.length} saved.</p>
     ${ttNote ? `<p class="tt-note" role="status">${escHtml(ttNote)}</p>` : ''}
+    <div class="tt-check" role="group" aria-label="Chord check"><span>Chord check:</span>${[['today', "Today's check (what students have)"], ['nine', 'New check (a test, quiet room only)']].map(([v, l]) =>
+      `<button type="button" class="${ttCheck === v ? 'coach-start' : 'tp-btn'}" data-check="${v}" aria-pressed="${ttCheck === v}" onclick="testTakesPickCheck('${v}')">${l}</button>`).join('')}</div>
     <ol class="tt-list">${rows}</ol>
     <p class="tt-cmd">Then copy the downloaded files into one folder on your Mac (on a shared Chromebook, delete them from its Downloads afterwards), and in the guitar-class folder run:<br><code>node tools/mic-sim/local-takes-in.mjs &lt;the folder&gt;</code></p>
   </div>`;
@@ -629,7 +633,7 @@ function testTakesRender(){
 function testTakesRecord(i){
   const r = TT_ROWS[i], p = document.getElementById('test-takes-panel');
   if (!r || !p || ttRun || typeof testTakesAllowed !== 'function' || !testTakesAllowed()) return;
-  const tt = { row: i, kind: r.kind.key, loop: r.loop.id, chords: r.loop.chords.slice() };
+  const tt = { row: i, kind: r.kind.key, loop: r.loop.id, chords: r.loop.chords.slice(), check: ttCheck };
   ttRun = { row: i, tt };
   ttNote = '';
   p.innerHTML = `<div class="tt-run"><div class="tt-run-head">Take ${i + 1} of ${TT_ROWS.length} · ${escHtml(ttLoopText(r.loop))} · <b>${escHtml(r.kind.line)}</b></div>` +
@@ -661,7 +665,8 @@ function testTakesRoundEnd(tt, rec, meta, why){
     if (old){ try { URL.revokeObjectURL(old.wav); URL.revokeObjectURL(old.json); } catch(e){} }
     const heard = { ok: 0, off: 0, miss: 0 };
     (doc.expected || []).forEach(e => { heard[e.verdict === 'ok' ? 'ok' : e.verdict === 'off' ? 'off' : 'miss']++; });
-    ttTakes[tt.row] = { base: doc.wav.replace(/\.wav$/, ''), sec: Math.round(doc.durationSec), heard, saved: false,
+    ttTakes[tt.row] = { base: doc.wav.replace(/\.wav$/, ''), sec: Math.round(doc.durationSec), heard, saved: false, check: tt.check,
+      sounded: (doc.expected || []).filter(e => e.verdict === 'off' && e.heard && e.heard !== e.to).map(e => `${e.from} to ${e.to}, ${e.heard}`).join('; '),
       wav: URL.createObjectURL(micRecWavBlob(micRecPcm16(rec, doc.sampleRate), doc.sampleRate)),
       json: URL.createObjectURL(new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' })) };
   } else ttNote = why === 'norec' ? 'The recording did not start (the microphone was busy): nothing was kept. Press Record to play it again.'
@@ -709,7 +714,7 @@ function micRecTestDoc(rec, meta, tt, d){
   }
   doc.looks = micRecTestLooks(rec, rel);
   ['uid', 'name', 'email', 'period'].forEach(k => { delete doc[k]; });
-  return Object.assign(doc, { answerKey: tt.kind, loop: tt.loop, loopChords: tt.chords.join('-'), testTake: true, localTake: true,
+  return Object.assign(doc, { answerKey: tt.kind, loop: tt.loop, loopChords: tt.chords.join('-'), testTake: true, localTake: true, chordCheck: tt.check === 'nine' ? 'nine' : 'today',
     wav: base + '.wav', savedAtLocal: d.toISOString() });
 }
 /* Save: both files with one click (two downloads from this page's memory; Chrome asks once whether the site may download several). */
