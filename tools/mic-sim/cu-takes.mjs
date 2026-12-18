@@ -407,6 +407,8 @@ if (IS_MAIN){
   console.log(`cu-takes: ${takes.length} labelled Change Up takes (${Object.entries(kinds).map(([k, n]) => k + (n > 1 ? ' x' + n : '')).join(', ')}); site ${ROOT_OPT || 'this checkout'}; clock offset ${mapMs} ms`);
   const virtual = takes.filter(t => t.d.virtual).length;
   if (virtual) console.log(`   ${virtual} of them are MADE-UP takes (--make-fake): synthetic sound, not a measurement`);
+  const nine = takes.filter(t => t.d.chordCheck === 'nine').length;
+  if (nine) console.log(`   ${nine === takes.length ? 'ALL' : 'MIXED: ' + nine} judged live by the new nine-chord check, not the one students have${nine === takes.length ? '' : ': the counts below add both kinds'}`);
   const res = score(takes, mapMs, args.includes('--even'));
   print(res, console.log);
   if (opt('json')) writeFileSync(opt('json'), JSON.stringify(res, null, 1));

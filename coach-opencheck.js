@@ -1,6 +1,6 @@
 /* ══════════ THE NINE-CHORD CHECK (2026-12-18) ══════════
    A stronger chord check for Change Up's open chords, for a QUIET ROOM with one guitar (Jonathan, 2026-12-18: "design it only for a quiet
-   room"). ON TRIAL: it runs only in a round the teacher starts on his own #test-takes page with "New check" picked (cc.openCheck, set by
+   room"). ON TRIAL: it runs only in a round the teacher starts on his own #test-takes page with "New check" picked (a flag set by
    ccTestStart, coach-chords.js, and nowhere else; checks 1gi). A student's Change Up never asks it: ccToneOk's vote grades as before.
 
    Today's vote hears one pitch at a time, and a wrong chord that shares notes with the right one often passes it (the teacher's thirteen

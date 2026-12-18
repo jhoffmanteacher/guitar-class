@@ -66,10 +66,11 @@ const takes = loadTakes(resolve(folder)), strums = [];
 for (const tk of takes){
   const last = new Map();
   const got = replay(tk, 0, false, c => { const h = last.get(c.e); if (!h || Math.abs(c.dev) < Math.abs(h.dev)) last.set(c.e, c); }, false);   // false: today's check, also on a take the new one judged
+  const site = args.includes('--fixed') ? replay(tk, 0, false, null, true) : null;   // the game's own coach-opencheck.js on the same take
   tk.d.expected.forEach((e, i) => {
     const c = last.get(e);
     const ans = answerFor(tk.d.answerKey, tk.loop, e.from, e.to);
-    const row = { take: tk.id, kind: tk.d.answerKey, loop: tk.loop, from: e.from, to: e.to, played: ans.played, right: ans.truth === 'right', cls: ans.cls || null, live: e.verdict === 'ok', today: !!got[i] && got[i].verdict === 'ok', dev: c ? c.dev : null };
+    const row = { take: tk.id, kind: tk.d.answerKey, loop: tk.loop, from: e.from, to: e.to, played: ans.played, right: ans.truth === 'right', cls: ans.cls || null, live: e.verdict === 'ok', today: !!got[i] && got[i].verdict === 'ok', dev: c ? c.dev : null, site: !!site && !!site[i] && site[i].verdict === 'ok' };
     if (c) row.c = { proc: c.proc, sample: c.sample, rate: c.rate };
     if (c){ row.f = fits(cut(c, 70, 340), c.rate); row.parts = [[70, 210], [135, 275], [200, 340]].map(([a, b]) => fits(cut(c, a, b), c.rate)); }
     strums.push(row);
@@ -82,10 +83,10 @@ const SCORE = {
   steady: (s, to, loop) => s.parts.map(f => lead(f, to, loop)).sort((a, b) => a - b)[1]
 };
 if (args.includes('--fixed')){
-  const R = heard.filter(s => s.right), W = heard.filter(s => !s.right), nine = s => SCORE.open(s, s.to) >= 0 && s.f[s.to] >= P.fitTrue;
+  const R = heard.filter(s => s.right), W = heard.filter(s => !s.right);
   const say = (name, ok) => console.log(`  ${name}: right chords said right ${R.filter(ok).length} of ${R.length}, wrong chords caught ${W.filter(s => !ok(s)).length} of ${W.length}`);
   console.log('Chord checks on the same strums:');
-  say("today's (replayed)", s => s.today); say('nine-chord expected notes (not on the site)', nine);
+  say("today's (replayed)", s => s.today); say('the new nine-chord check (coach-opencheck.js, replayed)', s => s.site);
   process.exit(0);
 }
 const KEEP = 0.9;
@@ -102,6 +103,7 @@ function line(name, ok){
   console.log(`   ${name.padEnd(12)} right chords said right ${pct(r.right, r.rightN)}   wrong chords caught ${pct(r.caught, r.wrongN)}   without the by-design ones ${pct(r.caughtNoDesign, r.noDesignN)}`);
 }
 console.log(`cu-chord-checks: ${takes.length} takes, ${strums.length} changes, ${heard.length} with a strum to judge`);
+{ const nine = takes.filter(t => t.d.chordCheck === 'nine').length; if (nine && nine < takes.length) console.log(`MIXED: ${nine} take(s) judged live by the new check: the live game row adds both kinds.`); }
 console.log('\n== ONE STRUM, EVERY CHECK (margins set on the other takes, keeping 90% of their right chords)');
 line('live game', s => s.live);
 line('today', s => s.today);

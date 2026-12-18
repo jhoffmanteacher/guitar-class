@@ -1596,8 +1596,8 @@ async function checkTestTakes() {
      today's check; a student's Change Up (ccSetup) never has it, and the play loop and ccResolvePend ask it only when it is on. */
   {
     const code = stripJsComments(coach), sets = code.match(/\bopenCheck\s*(?:=(?!=)|:)/g) || [], start = stripJsComments(jsFunctionBody(chords, 'ccTestStart') || '');
-    if (sets.length !== 1 || !/if \(tt\.check === 'nine'\) cc\.openCheck = true;/.test(start)) fail(`the nine-chord check is turned on in ${sets.length} place(s) (want one, in ccTestStart, when the page's pick is 'nine'): no student may be graded by it yet`);
-    if (!/const oc = cc\.openCheck === true \? ocJudge\(ch, p\.t\) : null;/.test(jsFunctionBody(chords, 'ccResolvePend') || '') || (code.match(/\bocJudge\(/g) || []).length !== 2 || !/if \(cc\.openCheck === true\) ocCapture\(\);/.test(code) || (code.match(/\bocCapture\(/g) || []).length !== 2)
+    if (sets.length !== 1 || (code.match(/\bopenCheck\b/g) || []).length !== 4 || !/if \(tt\.check === 'nine'\) cc\.openCheck = true;/.test(start)) fail(`the nine-chord check is turned on in ${sets.length} place(s), and named ${(code.match(/\bopenCheck\b/g) || []).length} time(s) in the arcade (want 4: the one switch, ccLoop, ccResolvePend twice; and one switch, in ccTestStart, when the page's pick is 'nine'): no student may be graded by it yet`);
+    if (!/const oc = cc\.openCheck === true \? ocJudge\(ch, p\.t\) : null;/.test(jsFunctionBody(chords, 'ccResolvePend') || '') || (code.match(/\bocJudge\(/g) || []).length !== 2 || !/const rms = coachReadFrame\(\);\s*if \(cc\.openCheck === true\) ocCapture\(\);/.test(code) || (code.match(/\bocCapture\(/g) || []).length !== 2)
       fail('the nine-chord check is asked somewhere other than behind cc.openCheck === true in ccLoop and ccResolvePend');
     if (/\bopenCheck\b/.test(stripJsComments(siteSource('app.js', ROOT)))) fail('an app/*.js part names openCheck: only ccTestStart may turn the nine-chord check on');
     if (!/const OC_MIN_FIT = 0\.40, OC_TIE = 0\.02,/.test(coach)) fail('the nine-chord check\'s two numbers (least fit 0.40, tie 0.02) moved: measure again (tools/mic-sim/cu-chord-checks.mjs) and re-pin here');
@@ -1607,22 +1607,23 @@ async function checkTestTakes() {
       const sr = 48000, n = Math.round(0.27 * sr), say = {}, wrong = [];
       const strum = name => { const x = new Float32Array(n); chordMidis(name).forEach((m, s) => { for (let h = 1; h <= 8; h++){ const w = 2 * Math.PI * 440 * Math.pow(2, (m - 69) / 12) * h / sr; if (w < 0.4) for (let i = 0; i < n; i++) x[i] += 0.02 / h * Math.sin(w * i + s + h); } }); return x; };
       for (const c of OC_CHORDS){ const x = strum(c); const v = ocVerdict(x, sr, c); say[c] = v && v.ok ? v.heard : null; OC_CHORDS.forEach(d => { if (d !== c && ocVerdict(x, sr, d).ok) wrong.push(c + ' as ' + d); }); }
-      /* the live path: a strum of G fed frame by frame into the ring, 400 ms after it, judged for a change to G and one to D */
-      const k = { cc, coachCtx, coachFrameBuf, coachReadCtxT }, live = {};
+      /* the live path: a strum at 500 ms whose judged part (570 to 840 ms) is G, with D sounding before and after it,
+         fed frame by frame into the ring on a clock that steps with the sound; judged for a change to G and one to D */
+      const k = { cc, coachCtx, coachFrameBuf, coachReadCtxT, now: performance.now }, live = {};
       try {
-        const L = 4096, hop = 800, g = strum('G'), all = new Float32Array(sr); for (let i = 0; i < all.length; i++) all[i] = i < sr / 2 ? 0 : g[(i - sr / 2) % n];
+        const L = 4096, hop = 800, g = strum('G'), d = strum('D'), all = new Float32Array(sr), g0 = Math.round(0.57 * sr); for (let i = 0; i < all.length; i++) all[i] = i >= g0 && i < g0 + n ? g[i - g0] : d[i % n];
         coachCtx = { sampleRate: sr, currentTime: 99 }; coachFrameBuf = new Float32Array(L); cc = { chords: ['G', 'D', 'Em', 'C'], openCheck: true, classes: { G: [7, 11, 2], D: [2, 6, 9] } };
-        let end = L; for (; end <= sr * 0.95; end += hop){ coachFrameBuf.set(all.subarray(end - L, end)); coachReadCtxT = 5 + end / sr; ocCapture(); }
-        end -= hop;
-        const t = ocEndT - (end - sr / 2) / sr * 1000;
+        let end = L; for (; end <= sr * 0.95; end += hop){ coachFrameBuf.set(all.subarray(end - L, end)); coachReadCtxT = 5 + end / sr; performance.now = () => 70000 + end / sr * 1000; ocCapture(); }
+        const t = 70500;
         const go = (from, to, at) => { const ch = { from, to, pend: { t: at, readings: [], dev: 0 } }; ccResolvePend(ch); return [ch.hold.v, ch.hold.oc.heard, !!ch.hold.oc.vote]; };
         live.G = go('C', 'G', t); live.D = go('G', 'D', t); live.none = go('C', 'G', t + 9000);
+        const heardFit = ocVerdict(ocSound(t), sr, 'G').fit, pure = ocVerdict(g, sr, 'G').fit; live.cut = Math.abs(heardFit - pure) <= 0.02 ? 'clean' : heardFit + ' against ' + pure;
         cc.openCheck = undefined; const ch = { from: 'C', to: 'G', pend: { t, readings: [], dev: 0 } }; ccResolvePend(ch); live.off = JSON.stringify(ch.hold);
-      } finally { cc = k.cc; coachCtx = k.coachCtx; coachFrameBuf = k.coachFrameBuf; coachReadCtxT = k.coachReadCtxT; ocRing = null; ocEnd = -1; }
+      } finally { cc = k.cc; coachCtx = k.coachCtx; coachFrameBuf = k.coachFrameBuf; coachReadCtxT = k.coachReadCtxT; performance.now = k.now; ocRing = null; ocEnd = -1; ocSr = 0; ocEndT = 0; }
       return JSON.stringify({ live, say, wrong, silent: ocVerdict(new Float32Array(n), sr, 'G'), none: ocVerdict(null, sr, 'G') });
     })()`));
-    if (JSON.stringify(o.live) !== '{"G":["ok","G",false],"D":["off","G",false],"none":["off",null,true],"off":"{\\"v\\":\\"off\\",\\"readings\\":[],\\"dev\\":0}"}')
-      fail(`the nine-chord check through the live path (ocCapture, ocJudge, ccResolvePend): ${JSON.stringify(o.live)} (want a strum of G right for G, wrong for D and heard as G, no sound left to the vote and marked so, and a round without the check untouched)`);
+    if (JSON.stringify(o.live) !== '{"G":["ok","G",false],"D":["off","G",false],"none":["off",null,true],"cut":"clean","off":"{\\"v\\":\\"off\\",\\"readings\\":[],\\"dev\\":0}"}')
+      fail(`the nine-chord check through the live path (ocCapture, ocJudge, ccResolvePend): ${JSON.stringify(o.live)} (want a strum of G right for G, wrong for D and heard as G, no sound left to the vote and marked so, only the sound 70 to 340 ms after the strum judged, and a round without the check untouched)`);
     const off = Object.keys(o.say).filter(c => o.say[c] !== c);
     if (Object.keys(o.say).length !== 9 || off.length || o.wrong.length || o.silent !== null || o.none !== null) fail(`the nine-chord check on made-up strums: not read as themselves ${off.join(', ') || 'none'}; passed as another chord ${o.wrong.join(', ') || 'none'}; silence ${JSON.stringify(o.silent)} (want nine read right, 0 of 72 wrong ones passed, null)`);
   }

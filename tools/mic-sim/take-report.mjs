@@ -67,7 +67,7 @@ try {
       const key = `${e.from}>${e.to} playing ${ans.played}${should === 'right' ? ` (${t.d.answerKey})` : ''}`, b = bad[key] || (bad[key] = { n: 0, miss: 0, should, said: {} });
       b.n++; if (should === 'right' ? v !== 'right' : v === 'right'){ b.miss++; b.said[v] = (b.said[v] || 0) + 1; }
     });
-    console.log(`  ${t.d.answerKey.padEnd(7)} ${t.loop.join('-').padEnd(11)} should say ${should.padEnd(5)}: said right ${c('right')}, wrong chord ${c('wrong')}, no strum ${c('miss')} of ${r.changes}   replay ${r.reproduced} of ${r.changes}${t.d.chordCheck === 'nine' ? ' (NEW CHECK)' : ''}${!t.d.looks ? ' (no looks)' : r.looks && r.looks.used ? '' : ' (LOOKS DO NOT FIT)'}`);
+    console.log(`  ${t.d.answerKey.padEnd(7)} ${t.loop.join('-').padEnd(11)} should say ${should.padEnd(5)}: said right ${c('right')}, wrong chord ${c('wrong')}, no strum ${c('miss')} of ${r.changes}   replay ${r.reproduced} of ${r.changes}${t.d.chordCheck === 'nine' ? ` (NEW CHECK${t.d.expected.some(e => e.byVote) ? `; ${t.d.expected.filter(e => e.byVote).length} changes it could not judge went to today's` : ''})` : ''}${!t.d.looks ? ' (no looks)' : r.looks && r.looks.used ? '' : ' (LOOKS DO NOT FIT)'}`);
   }
   const nine = takes.filter(t => t.d.chordCheck === 'nine').length;
   if (nine) console.log(nine === takes.length ? 'All judged live by the new nine-chord check.' : `MIXED: ${nine} judged live by the new check, ${takes.length - nine} by today's: the totals below add both. Run each kind on its own.`);

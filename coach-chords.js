@@ -913,7 +913,7 @@ function ccResolvePend(ch){
      chord check had. [] = a strum was heard but no pitch could be read. A change that never got
      a pend (no strum in its window) keeps no readings at all. */
   ch.readings = p.readings.slice();
-  /* The nine-chord check (coach-opencheck.js), only in the teacher's own test round with it picked: cc.openCheck, set by ccTestStart alone */
+  /* The nine-chord check (coach-opencheck.js), only in the teacher's own test round with it picked (the flag ccTestStart alone sets) */
   const oc = cc.openCheck === true ? ocJudge(ch, p.t) : null;
   const toneOk = oc ? oc.ok : ccToneOk(ch, p.readings);
   /* A strum with no pitch, or 1-2 readings off the new chord, is 'off' (rule A). The verdict is HELD, not shown: a closer strum may

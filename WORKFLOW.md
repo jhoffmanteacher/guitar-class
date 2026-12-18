@@ -400,14 +400,18 @@ section 3; what is live since 2026-11-17: "Where things stand".
   `REP_COUNT_LINES`, the next-id note); details `tools/activity-build/README.md`. Review: Fast. Proof: ca-70 and ca-91
   regenerated as data, 249 of 249 and 74 of 74 fields equal; two throwaway cards pass the checks with no hand edit.
 
+- **2026-12-18 — A stronger chord check for Change Up, on trial on the teacher's test page only** (Jonathan: "design it only for a
+  quiet room"). `coach-opencheck.js` fits the whole strum against all nine open chords. Only his own round on #test-takes with "New
+  check" picked uses it (`cc.openCheck`; checks 1gi); students' grading did not change (96 of 96 games identical). His thirteen
+  takes: right chords 74 of 77, wrong chords caught 64 of 66 (ties within 0.02 go to the student, set on these same takes). Next: he
+  plays it, then Chromebook and student takes, before any student is graded by it. Review: Reviewed (site-reviewer-deep, 2 rounds).
+
 - **2026-12-18 — Change Up on his thirteen quiet-room takes: the chord check passes wrong chords** (work order "quiet-room
   feedback", Part 2, done). Live verdicts: right chords said right 69 of 77, wrong chords caught 28 of 66; worst Em>C (12 of 12
   wrong chords marked right). Mostly the chord check, not the timing. `#test-takes` saves every look the game takes at the sound,
   and the replay reproduces 33 of 33 on the three takes that have them. No grading changed. Compared offline the same day
-  (`tools/mic-sim/cu-chord-checks.mjs`): an expected-notes match catches 64 of 66 and keeps 71 of 77 right chords.
-  **On trial (2026-12-18, Jonathan: quiet room only):** `coach-opencheck.js`, used only by his own round on #test-takes with "New
-  check" picked (`cc.openCheck`; 1gi). With ties to the student: 74 of 77 right, 64 of 66 wrong caught on his takes (the 0.02 tie
-  was set on these same takes). Next: he plays it, then Chromebook and student takes, before any student is graded by it. Owed: the wrong filter Q in the shared test bench (`tools/mic-sim/README.md`). Report:
+  (`tools/mic-sim/cu-chord-checks.mjs`): an expected-notes match catches 64 of 66 and keeps 71 of 77 right chords. Not on the
+  site. Owed: the wrong filter Q in the shared test bench (`tools/mic-sim/README.md`). Report:
   `Claude outputs/QUIET-ROOM-TAKES-REPORT.md`. Review: Fast.
 
 - **2026-12-15 — A teacher-only page records labelled Change Up takes** (work order "quiet-room feedback", Part 1).
