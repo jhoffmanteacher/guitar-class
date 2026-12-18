@@ -89,7 +89,7 @@
             upload. Header of the upload function; tools/song-build/upload-loop.mjs proves it offline.
    Nothing here pushes. Exit: 0 done; 1 a step failed (named); 2 usage or refused; 3 the chart is a picture (prepare), or no uploader token
    (upload: the zip is written, Jonathan uploads it). */
-import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, rmSync, readdirSync, statSync, unlinkSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, rmSync, readdirSync, statSync, unlinkSync, renameSync } from 'node:fs';
 import { join, resolve, dirname, basename, extname, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync, spawn } from 'node:child_process';
@@ -1016,8 +1016,8 @@ async function apply() {
   } else if (REPLACE.length) stepFail('--replace', 'a replace needs both of this song\'s files already listed');
   const replaced = [];
   /* swap one listed entry for this build's file (the list, the private copy, the pin note); it counts the others */
-  const swap = (id, file) => {
-    let r; try { r = replaceSongFile(ROOT, id, file, { dir: PRIV, date: today() }); } catch (e) { stepFail('the SONG_FILES list (--replace)', e.message); }
+  const swap = (id, file, keepLength = false) => {
+    let r; try { r = replaceSongFile(ROOT, id, file, { dir: PRIV, date: today(), keepLength }); } catch (e) { stepFail('the SONG_FILES list (--replace)', e.message); }
     if (r.same) say(`· --replace "${id}": the list already has these bytes (nothing to swap)`);
     else say(`· --replace "${id}": ${r.was.sha256.slice(0, 12)}… -> ${r.entry.sha256.slice(0, 12)}… (${r.was.bytes} -> ${r.entry.bytes} bytes); SONG_FILES ${r.total} entries, ${r.dropped} of main's dropped, ${r.moved} others moved; SONG_FILES_PIN unchanged`);
     if (!replaced.some(x => x.id === id)) replaced.push({ id, file: r.entry.file, from: r.was.sha256, to: r.entry.sha256, same: r.same });
@@ -1030,7 +1030,10 @@ async function apply() {
   const write = (spec, tag) => {
     writeFileSync(W('work', `apply-spec${tag}.json`), J(spec));
     const newAudio = !REUSE || replaceAudio, newSheet = !REUSE || replaceSheet;
-    for (const [f, fresh] of [[fileName, newAudio], [`${S.lyricsSheet}.pdf`, newSheet]]) if (fresh) rmSync(join(PRIV, f), { force: true });
+    for (const [f, fresh] of [[fileName, newAudio], [`${S.lyricsSheet}.pdf`, newSheet]]) if (fresh) {
+      /* a replace keeps the listed copy aside (<file>.before-replace) so a stop part-way still leaves main's bytes in the folder */
+      if (REUSE && existsSync(join(PRIV, f))) renameSync(join(PRIV, f), join(PRIV, f + '.before-replace')); else rmSync(join(PRIV, f), { force: true });
+    }
     /* a replaced sheet is swapped BEFORE the card is written, so the card's private-sheets.json read sees the new listed pdf */
     if (replaceSheet) swap(S.lyricsSheet, sheetPdf);
     const r = run('card', process.execPath, [join(HERE, 'tools/new-playalong.mjs'), W('work', `apply-spec${tag}.json`), '--root', ROOT,
@@ -1050,7 +1053,7 @@ async function apply() {
       stepFail('level and write the card (tools/new-playalong.mjs)', out.trim().split('\n').slice(-6).join('\n'));
     }
     if (replaceAudio) {
-      const x = swap(audioId, join(PRIV, fileName));
+      const x = swap(audioId, join(PRIV, fileName), true);   // replaceSongFile refuses a new length before it writes anything
       if (!x.same && x.entry.durationSec !== x.was.durationSec) stepFail('--replace', `"${audioId}" is ${x.entry.durationSec} s now, ${x.was.durationSec} s on the list: the card's track length was written from the list, so a change of length is not a replace (rebuild it as a new song)`);
     }
     say(`· ${(r.stdout || '').split('\n').find(l => l.includes('the copy:')) || (REUSE && !replaceAudio ? 'the listed copy' : 'levelled')}`.trim());
@@ -1124,7 +1127,7 @@ async function apply() {
   if (!TRIAL && existsSync(W('TRIAL.json'))) unlinkSync(W('TRIAL.json'));   // only now: a real build finished (R1-6)
   say(`song-build apply: ${S.id} built in ${ROOT} (${now.length} files: ${now.join(', ')}); private files in ${PRIV}; nothing uploaded, nothing pushed; ${Math.round((Date.now() - t0) / 1000)} s.`);
   say(TRIAL ? 'TRIAL: throw these repo changes away; nothing lands or uploads until Jonathan has answered and apply runs again without --trial.'
-    : 'Next (one landing, skill build-song 4a): look at the PNGs in shots/, then commit the card, the SONG_FILES entries and sw.js together (the full checks already ran), tell the coordinator, push, `node tools/song-build.mjs upload ' + DIR + '` right after (it waits for the list on main), then `node tools/checks.mjs --live`, `node tools/live-files.mjs` and GitHub\'s Browser tests.'
+    : 'Next (one landing, skill build-song 4a): look at the PNGs in shots/, then commit the card, the SONG_FILES entries and sw.js together (' + (argv.includes('--skip-links') ? 'run the FULL node tools/checks.mjs first: this apply skipped the links' : 'the full checks already ran') + '), tell the coordinator, push, `node tools/song-build.mjs upload ' + DIR + '` right after (it waits for the list on main), then `node tools/checks.mjs --live`, `node tools/live-files.mjs` and GitHub\'s Browser tests.'
       + (replaced.some(r => !r.same) ? ` REPLACED ${replaced.filter(r => !r.same).map(r => `"${r.id}"`).join(', ')}: the upload overwrites the stored copy.${replaced.some(r => r.id === S.lyricsSheet && !r.same) ? ` Tell Jonathan: if the console has an edit on "${S.lyricsSheet}" (Manage → lyric sheet edits), press "Use the original pdf" on that sheet, or the old edit keeps showing over the new pdf.` : ''}` : ''));
   writeFileSync(W('apply.log'), LOG.join('\n') + '\n');
   if (rc.status !== 0 || rl.status !== 0) process.exit(1);
@@ -1153,6 +1156,7 @@ async function upload() {
   if (A.trial !== false) die('apply.json is not from a finished real build (a trial, or an older apply): run apply without --trial first');
   if (A.checksExit !== 0 || A.loopExit !== 0) die(`apply.json records a build that did not pass (checks.mjs exit ${A.checksExit}, playalong-loop.mjs exit ${A.loopExit}; --keep-going carried it on): fix it and run apply again without --keep-going`);
   const TEST = opt('--emulator') ? ['--emulator', opt('--emulator'), '--project', opt('--project') || '', '--list-file', opt('--list-file') || ''] : [];
+  if (TEST.length && (!opt('--project') || !opt('--list-file'))) die('a test run (--emulator) needs --project and --list-file too', 2);
   const paths = A.files.map(f => f.path);
   for (const f of A.files) if (!existsSync(f.path) || fileSha(f.path) !== f.sha256) die(`${f.path} ${existsSync(f.path) ? 'changed since apply (sha256): upload only the listed bytes' : 'is missing: run apply again'}`);
   let mainCommit = 'test';
@@ -1168,7 +1172,7 @@ async function upload() {
   const haveToken = !!(process.env[tokenVar] || '').trim() && (TEST.length || !!(process.env.GC_SONG_UPLOADER_API_KEY || '').trim());
   if (!haveToken) {
     const slug = A.slug || basename(DIR);
-    const zipDir = opt('--zip-to') ? resolve(opt('--zip-to')) : existsSync('/mnt/project-files') ? join('/mnt/project-files', slug) : DIR;
+    const zipDir = opt('--zip-to') ? resolve(opt('--zip-to')) : !TEST.length && existsSync('/mnt/project-files') ? join('/mnt/project-files', slug) : DIR;   // a test run never writes to the shared folder
     mkdirSync(zipDir, { recursive: true });
     const zipPath = join(zipDir, `${slug}-files.zip`);
     writeZip(zipPath, A.files.map(f => ({ name: basename(f.path), data: readFileSync(f.path) })));

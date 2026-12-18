@@ -6,7 +6,7 @@ description: Play Along songs outside the build-song run - a BUILT song for the 
 # Play Along songs: what build-song does not cover
 
 **A new song from the record and his chart: skill `build-song`** (`tools/song-build.mjs` prepare → the
-`song-first-pass` agent → apply → land the list → upload → land the card; work order "play-along builder",
+`song-first-pass` agent → apply → one landing (card + list) → upload; work order "play-along builder",
 2026-12-17). It writes a SPEC VERSION 2 card (header of `tools/new-playalong.mjs`): ONE private file played at 0.65 /
 0.85 / 0.9 / 1 (no slow file), a beat map (`barTimes`) measured by `tools/song-analyze.py`, and a Lyrics/Chords view
 on a PRIVATE lyric sheet pdf on the `SONG_FILES` list. The rules live in skills `audio-and-snippets`,

@@ -124,7 +124,9 @@ writing a repo file.
    id): on a fresh branch from origin/main (card out for a rebuild, as the README's `--rebuild` says), `apply <dir>
    --replace <id>[,<id>]` with this song's own ids only. It swaps that entry's sha256, bytes and length in place
    (`SONG_FILES_PIN` does not move; the pin note says what changed; it prints old → new and "0 of main's entries
-   dropped"), then one landing as above; `upload` overwrites the stored copy. A replaced audio must keep its length.
+   dropped"), then one landing as above; `upload` overwrites the stored copy. Between the push and the upload students
+   get "not ready" on that song (the stored copy no longer matches the list), so run `upload` at once; with no token,
+   send Jonathan the zip right after the push. A replaced audio must keep its length.
    Without `--replace`, apply refuses a listed id with other bytes. **A replaced SHEET that has a console edit** (Manage →
    lyric sheet edits, memory `lyric-sheet-edits.md`): tell Jonathan to press "Use the original pdf" on it, or his old
    edit keeps showing over the new pdf.

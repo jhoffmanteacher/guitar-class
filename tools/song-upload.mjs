@@ -48,6 +48,9 @@
    anonymous accounts (an Identity Platform setting, off unless someone turns it on): it would delete the uploader.
    Whoever holds the token can also read every private song and spend the free plan's daily reads and writes.
 
+   CALLED BY `node tools/song-build.mjs upload <dir>` for a new song (2026-12-18): it waits for the list on LIVE main
+   (this file's loadList/matchEntry, the same URL) before it runs this tool, so an upload right after a push works.
+
    WHAT IT UPLOADS. Only a file that is on the site's list as it stands LIVE on main (SONG_FILES in
    app/songfiles.js, fetched from GitHub; this checkout's copy is never used), matched by SHA-256 AND size, as the
    console does. So the entry goes live on main first, then the upload. A file that is not on that list is refused

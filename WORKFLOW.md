@@ -352,6 +352,12 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
 Newest first, 5 lines at most each ("About this file"). Older entries: `docs/workflow-history-to-2026-11-18.md`,
 section 3; what is live since 2026-11-17: "Where things stand".
 
+- **2026-12-18 — Song builder upload step: one landing a song** (Jonathan's cards: one push, upload right after;
+  Claude uploads new and replaced listed files without asking, tells him after). `song-build apply` → commit card +
+  SONG_FILES + sw.js in one push → `song-build upload <dir>` (waits up to 10 min for the list on raw main, zips to
+  /mnt/project-files/<slug>/ and exits 3 with no token, writes upload.json). `apply --replace <id>` swaps a listed
+  file's bytes in place (replaceSongFile; pin unchanged). Offline proof `tools/song-build/upload-loop.mjs` (8 cases);
+  closed-loop case `replace`. One site-reviewer round: 0 blocker/major, 6 minor fixed or listed.
 - **2026-12-18 — Solos through the play-along builder (solos S5)** (Jonathan: "let's make solos happen too").
   `song-build.mjs prepare --lead|--advanced <part.txt>` (tools/lead-part.mjs format, double stops `e0+B14:0.5`)
   writes otherViews.<part> and its pins; tools/lead-audit.py raises `lead-audit` (his under 90% found) and `lead-bend`

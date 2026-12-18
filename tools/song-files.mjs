@@ -294,6 +294,7 @@ export function replaceSongFile(root, id, file, opts = {}) {
   const total = Object.keys(list).length;
   const dir = opts.dir || songFilesDir(), dest = join(dir, name);
   if (was.sha256 === m.sha256 && was.bytes === m.bytes) return { id, entry: was, was, same: true, dest, copied: false, total, dropped: 0, moved: 0 };
+  if (opts.keepLength && m.durationSec !== was.durationSec) throw new Error(`"${id}" is ${m.durationSec} s now, ${was.durationSec} s on the list: a replaced audio keeps its length (rebuild it as a new song)`);
   const twin = Object.keys(list).find(k => k !== id && list[k].sha256 === m.sha256 && list[k].bytes === m.bytes);
   if (twin) throw new Error(`${name} has the same bytes as "${twin}" (${list[twin].file}): the console matches an upload by its bytes, so two entries cannot share them`);
   const before = JSON.parse(JSON.stringify(list));
