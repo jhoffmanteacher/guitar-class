@@ -352,6 +352,9 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
 Newest first, 5 lines at most each ("About this file"). Older entries: `docs/workflow-history-to-2026-11-18.md`,
 section 3; what is live since 2026-11-17: "Where things stand".
 
+- **2026-12-18 — Tuning Simulator: the lesson's 12-note circle** (Jonathan's card pick; reverses the 2026-11-09
+  seven-letter circle). WHEEL = E…D#, counts in notes; LEVELS 0 / 1 / 2 / 1-2 + far 3-5 (answer 'stop', NEAR_MAX 2);
+  round.way vs round.answer; endRound(). Proof tool, 1cp, smoke tsim (stop-and-ask round) rewritten.
 - **2026-12-18 — Tuning Simulator review (Opus) fixes.** Step-text links to `tuning-sim.html` (Module 1, ca-92) count
   `game-tuningsim` and wait ≤1 s for the write (`simLinkClick`, app/save.js; 1fu). Live regions written only on change;
   circle aria-label; keys line. Review + circle work order: project files `tuning-sim-review/`. Open for Jonathan: the

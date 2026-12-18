@@ -321,6 +321,7 @@ function checkPrecacheCoverage(src) {
    Space/Enter, focus after a key, a held Enter, green only when done, the peg-foot
    layout), the answer sentences' way words, where a miss is counted, and the Module 1
    note-circle figure and its step. tools/smoke.mjs runs the same things for real. */
+const SIM_CIRCLE = ['E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B', 'C', 'C#', 'D', 'D#'];   // the Module 1 figure's circle, which the simulator draws too
 function checkTuningSim() {
   head('1cp. Tuning Simulator: defaults, levels and the no-mic rule are pinned');
   let src;
@@ -337,16 +338,16 @@ function checkTuningSim() {
   /* 2026-11-09 (Jonathan): no strings picture and no "Which string is this?" — the page says which string to tune and what the tuner shows. */
   if (/id="names-sw"|id="strings"|function answerName|data-name=/.test(code)) { err('tuning-sim.html still has the string-naming step (names-sw, the strings picture, answerName or data-name buttons) — removed 2026-11-09'); TALLY.problems++; bad++; }
   if (!/<b id="t-str"><\/b>/.test(code) || !/<b id="t-shows"[^>]*><\/b>/.test(code) || !/el\.tStr\.textContent = known \? stringLabel\(r\.idx\) : '';/.test(code) || !/el\.tShows\.textContent = S\.disp\.letter \|\| '—';/.test(code)) { err('tuning-sim.html must show the string to tune (#t-str, stringLabel) and the letter the tuner shows (#t-shows, S.disp.letter), filled in ringRender()'); TALLY.problems++; bad++; }
-  /* 2026-11-07: the levels (how many notes off a string can start: 0, up to 2, 4, 5 — a 4th at the top; a 5th is a 4th the other way round the circle),
-     and a first visit starts on level 1. Games page: a card that goes to this page. */
-  if (!/const LEVELS = \[ \{ min:0, max:0 \}, \{ min:1, max:2 \}, \{ min:2, max:4 \}, \{ min:3, max:5 \} \];/.test(code)) { err('tuning-sim.html LEVELS must be 0, 1-2, 2-4 and 3-5 notes off (a 4th at the top)'); TALLY.problems++; bad++; }
+  /* The levels (how many notes off a string can start; Jonathan, 2026-12-18: 0, 1, 2, then 1-2 or 3-5 = stop and ask, the
+     Module 1 lesson's "More than 2 notes away … stop and ask"), and a first visit starts on level 1. Games page: a card that goes to this page. */
+  if (!/const LEVELS = \[ \{ min:0, max:0 \}, \{ min:1, max:1 \}, \{ min:2, max:2 \}, \{ min:1, max:2, far:0\.25, farMin:3, farMax:5 \} \];/.test(code) || !/const NEAR_MAX = 2;/.test(code)) { err('tuning-sim.html LEVELS must be: needle only, 1 note, 2 notes, then 1-2 with about one round in four 3-5 notes away (stop and ask), and NEAR_MAX 2 (the lesson: more than 2 notes away, stop and ask; Jonathan, 2026-12-18)'); TALLY.problems++; bad++; }
   if (!/function clampLevel\(n\)\{[^}]*\? n : 1;/.test(code) || !/S\.level\s*=\s*loadLevel\(\)/.test(code)) { err('tuning-sim.html must start a first visit on level 1 (clampLevel falls back to 1; S.level = loadLevel())'); TALLY.problems++; bad++; }
   let coachSrc = ''; try { coachSrc = siteSource('coach.js', ROOT); } catch {}
   if (!/key:'tuningsim'[^}]*guitar:false[^}]*href:'tuning-sim\.html'/.test(coachSrc)) { err("coach.js GAMES_META has no { key:'tuningsim', …, guitar:false, …, href:'tuning-sim.html' } card — the Tuning Simulator lives on the Games page, with the games that need no guitar"); TALLY.problems++; bad++; }
   /* 2026-11-08: the direction (Jonathan, settled: Tighten = counterclockwise = the note goes up = Left key;
      Loosen = clockwise = down = Right key). The circle is drawn from ringPt/ringArc in the ROUND-LOGIC
-     block, run here: the seven letters A-G only (Jonathan, 2026-11-09), each next one 360/7 degrees
-     CLOCKWISE on the screen (A, B, C…; Jonathan, 2026-11-09 — before that it went up counterclockwise), A at the
+     block, run here: the Module 1 lesson's twelve notes (Jonathan, 2026-12-18; seven letters A-G from 2026-11-09),
+     each next one 30 degrees CLOCKWISE on the screen (E, F, F#…; Jonathan, 2026-11-09), E at the
      top, and the arrow's SVG sweep flag 1 (clockwise on screen) for Up, 0 for Down, small arc, from the tuner's
      note to the string's. tools/tuning-sim-proof.mjs works the arcs out in full; tools/smoke.mjs measures
      the drawn arrow. The words that say the direction are pinned as one set, EN and ES. */
@@ -356,26 +357,26 @@ function checkTuningSim() {
   catch (e) { err(`tuning-sim.html: could not run the ROUND-LOGIC block for ringPt / ringArc (${e.message})`); TALLY.problems++; bad++; }
   if (lvl) {
     const ang = ([x, y]) => Math.atan2(lvl.RC - y, x - lvl.RC) * 180 / Math.PI;
-    const W7 = lvl.WHEEL, STEP = 360 / 7;
-    if (W7.join() !== 'A,B,C,D,E,F,G') { dirBad++; err(`tuning-sim.html WHEEL is [${W7}] — the circle has only the seven letters A B C D E F G, A at the top (Jonathan, 2026-11-09)`); }
-    for (let i = 0; i < 7; i++) {
-      const step = ((ang(lvl.ringPt((i + 1) % 7, 88)) - ang(lvl.ringPt(i, 88))) % 360 + 540) % 360 - 180;
-      if (Math.abs(step + STEP) > 0.01) { dirBad++; if (dirBad < 3) err(`tuning-sim.html ringPt: ${W7[(i + 1) % 7]} is ${step.toFixed(1)} degrees from ${W7[i]} on screen (+ = counterclockwise) — each next letter must be ${STEP.toFixed(1)} degrees CLOCKWISE (A, B, C… going up)`); }
+    const W7 = lvl.WHEEL, NW = W7.length, STEP = 360 / 12;
+    if (W7.join() !== SIM_CIRCLE.join()) { dirBad++; err(`tuning-sim.html WHEEL is [${W7}] — the circle is the Module 1 lesson's twelve notes from E: ${SIM_CIRCLE} (Jonathan, 2026-12-18)`); }
+    for (let i = 0; i < NW; i++) {
+      const step = ((ang(lvl.ringPt((i + 1) % NW, 88)) - ang(lvl.ringPt(i, 88))) % 360 + 540) % 360 - 180;
+      if (Math.abs(step + STEP) > 0.01) { dirBad++; if (dirBad < 3) err(`tuning-sim.html ringPt: ${W7[(i + 1) % NW]} is ${step.toFixed(1)} degrees from ${W7[i]} on screen (+ = counterclockwise) — each next note must be ${STEP.toFixed(1)} degrees CLOCKWISE (E, F, F#… going up)`); }
     }
     const top = lvl.ringPt(0, 88);
     if (Math.abs(top[0] - lvl.RC) > 0.01 || top[1] >= lvl.RC) { dirBad++; err(`tuning-sim.html ringPt: ${W7[0]} is not at the top of the circle`); }
     let arcs = 0;
-    for (let a = 0; a < 7; a++) for (let b = 0; b < 7; b++) {
+    for (let a = 0; a < NW; a++) for (let b = 0; b < NW; b++) {
       const mv = lvl.ringMove(W7[a], W7[b]);
-      if (mv.n < 1) continue;
+      if (mv.n < 1 || mv.n === 6) continue;   // 6 apart is never drawn (no short way)
       const n = (lvl.ringArc(a, b, mv.way === 'up').match(/-?[\d.]+/g) || []).map(Number), p1 = lvl.ringPt(a, lvl.RA), p2 = lvl.ringPt(b, lvl.RA);
       const same = (u, v) => Math.abs(u - v) < 0.06;
       if (n.length === 9 && same(n[0], p1[0]) && same(n[1], p1[1]) && n[2] === lvl.RA && n[3] === lvl.RA && n[5] === 0 && n[6] === (mv.way === 'up' ? 1 : 0) && same(n[7], p2[0]) && same(n[8], p2[1])) arcs++;
       else { dirBad++; if (dirBad < 3) err(`tuning-sim.html ringArc ${W7[a]}->${W7[b]} (${mv.way}) draws "${lvl.ringArc(a, b, mv.way === 'up')}" — expected a small arc of radius RA from the tuner's note to the string's, sweep flag ${mv.way === 'up' ? 1 : 0} (${mv.way === 'up' ? 'clockwise' : 'counterclockwise'} on screen)`); }
     }
-    if (arcs !== 42) { dirBad++; err(`tuning-sim.html: ${arcs} of 42 circle arrows are drawn the right way`); }
+    if (arcs !== 120) { dirBad++; err(`tuning-sim.html: ${arcs} of 120 circle arrows are drawn the right way`); }
   }
-  if (!/arc\.setAttribute\('d', ringArc\(WHEEL\.indexOf\(r\.letter\), WHEEL\.indexOf\(r\.target\), up\)\)/.test(code) || !/const up = r\.answer === 'up';/.test(code)) { dirBad++; err("tuning-sim.html ringRender must draw the arrow with ringArc(letter, target, r.answer === 'up') (the checked function)"); }
+  if (!/arc\.setAttribute\('d', ringArc\(WHEEL\.indexOf\(r\.letter\), WHEEL\.indexOf\(r\.target\), up\)\)/.test(code) || !/const up = r\.way === 'up';/.test(code)) { dirBad++; err("tuning-sim.html ringRender must draw the arrow with ringArc(letter, target, r.way === 'up') (the checked function; r.way is the pitch's way, also on a stop-and-ask round)"); }
   let I = null;
   const im = src.match(/const I = (\{[\s\S]*?\n\});/);
   try { I = vm.runInContext('(' + im[1] + ')', vm.createContext({})); } catch (e) { err(`tuning-sim.html: could not read the en/es word table (${e && e.message})`); TALLY.problems++; bad++; }
@@ -402,15 +403,15 @@ function checkTuningSim() {
   }
   /* A miss (a wrong way; the naming step is gone since 2026-11-09) restarts the three-clean-rounds count; the level-up line names the NEW level's top distance. */
   const missOk = (code.match(/S\.roundClean = false;/g) || []).length === 1 && /S\.roundClean = true;/.test(code) && /S\.clean = S\.roundClean \? S\.clean \+ 1 : 0;/.test(code);
-  if (!missOk) { bad++; TALLY.problems++; err('tuning-sim.html: a wrong way must set S.roundClean = false (once), newRound() sets it true, and finishRound() does S.clean = S.roundClean ? S.clean + 1 : 0 (a miss starts the count again)'); }
+  if (!missOk) { bad++; TALLY.problems++; err('tuning-sim.html: a wrong way must set S.roundClean = false (once), newRound() sets it true, and endRound() does S.clean = S.roundClean ? S.clean + 1 : 0 (a miss starts the count again)'); }
   /* WHERE the two misses are: the wrong branch of each answer, with the right/wrong test on the real answer. */
-  if (!/if \(w === S\.round\.answer\) \{ S\.fb = T\('wayOk'\); S\.fbClass = 'ok'; \}\s*else \{ S\.fb = T\('wayWrong'\) \+ sentence; S\.fbClass = 'bad'; S\.roundClean = false; \}/.test(code)) { bad++; TALLY.problems++; err("tuning-sim.html: S.roundClean = false must sit in the WRONG branch of answerWay (if (w === S.round.answer) { …'ok' } else { …'bad'; S.roundClean = false; })"); }
+  if (!/if \(w === r\.answer\) \{ S\.fb = r\.far \? T\('wayOk'\) \+ ' ' \+ sentence : T\('wayOk'\); S\.fbClass = 'ok'; \}\s*else \{ S\.fb = T\(r\.far \? 'stopNo' : w === 'stop' \? 'wayNear' : 'wayWrong'\) \+ sentence; S\.fbClass = 'bad'; S\.roundClean = false; \}/.test(code)) { bad++; TALLY.problems++; err("tuning-sim.html: S.roundClean = false must sit in the WRONG branch of answerWay (if (w === S.round.answer) { …'ok' } else { …'bad'; S.roundClean = false; })"); }
   /* 2026-11-08 (review round 2): the circle as DRAWN and the peg as turned, pinned on the lines that do it.
      tools/smoke.mjs measures the drawn notes and arrow in a real browser; these fail without one. */
   const pin = (re, what) => { if (!re.test(code)) { dirBad++; err(`tuning-sim.html: ${what}`); return 0; } return 1; };
   let pins = 0;
-  if (lvl && lvl.WHEEL.join() === 'A,B,C,D,E,F,G') pins++; else { dirBad++; err(`tuning-sim.html WHEEL is [${lvl && lvl.WHEEL}], expected A,B,C,D,E,F,G`); }
-  pins += pin(/WHEEL\.forEach\(\(n, i\) => \{ const \[x, y\] = ringPt\(i, RR\); h \+= '<g class="rn" data-note="' \+ n \+ '"><circle cx="' \+ x\.toFixed\(1\) \+ '" cy="' \+ y\.toFixed\(1\)/, "ringInit must draw letter i of WHEEL (data-note n) at ringPt(i, RR), the checked function");
+  if (lvl && lvl.WHEEL.join() === SIM_CIRCLE.join()) pins++; else { dirBad++; err(`tuning-sim.html WHEEL is [${lvl && lvl.WHEEL}], expected ${SIM_CIRCLE}`); }
+  pins += pin(/WHEEL\.forEach\(\(n, i\) => \{ const \[x, y\] = ringPt\(i, RR\); h \+= '<g class="rn' \+ \(STRINGS\.some\(t => t\.note === n\) \? ' str' : ''\) \+ '" data-note="' \+ n \+ '"><circle cx="' \+ x\.toFixed\(1\) \+ '" cy="' \+ y\.toFixed\(1\)/, "ringInit must draw note i of WHEEL (data-note n; the string notes .str, blue like the lesson's figure) at ringPt(i, RR), the checked function");
   const dSets = (code.match(/\.setAttribute\('d',/g) || []).length, arcSets = (code.match(/arc\.setAttribute\('d', ringArc\(/g) || []).length;
   if (dSets !== 2 || arcSets !== 1 || !/arc\.setAttribute\('d', ''\)/.test(code)) { dirBad++; err(`tuning-sim.html: the arrow's path must be set in exactly two places, once from ringArc(…, up) and once to '' (found ${arcSets} ringArc, ${dSets} in all)`); } else pins++;
   pins += pin(/S\.pegAngle -= dir \* c \* DEG_PER_CENT;/, 'tick() must turn the peg S.pegAngle -= dir * c * DEG_PER_CENT (Tighten, dir 1, turns it counterclockwise: CSS rotate() is clockwise for positive degrees)');
@@ -427,8 +428,8 @@ function checkTuningSim() {
   pins += pin(/function saveLevel\(\)\{\s*try \{ if \(S\.level > clampLevel\(localStorage\.getItem\(LEVEL_KEY\)\)\) localStorage\.setItem\(LEVEL_KEY, String\(S\.level\)\); \} catch\(e\)\{\}/, 'saveLevel() must never lower the saved level (a ?level=2 look must not undo a level 4)');
   pins += pin(/<button type="button" class="sw" id="restart-btn" data-t="startOver">Start over<\/button>/, 'the "Start over" button (#restart-btn, data-t startOver) must be in the top bar');
   pins += pin(/el\.restart\.addEventListener\('click', \(\) => \{\s*try \{ localStorage\.removeItem\(LEVEL_KEY\); localStorage\.removeItem\('gc-tuningsim-phase2'\); \} catch\(e\)\{\}\s*stopHold\(\);\s*S\.level = 1; S\.clean = 0; S\.tuned = 0; S\.prev = -1;\s*newRound\(\);/, 'Start over must clear the saved level (and the old Phase 2 key) and go back to level 1, then deal a new round');
-  pins += pin(/levelUp:'Level \{l\}\. Now a string can start up to \{m\} from its own note\. Use the circle to choose Too low or Too high\.'/, 'the English level-up line (steps, like the rest of the page)');
-  pins += pin(/levelUp:'Nivel \{l\}\. Ahora una cuerda puede empezar a un máximo de \{m\} de su propia nota\. Usa el círculo para elegir Muy baja o Muy alta\.'/, 'the Spanish level-up line (a un máximo de {m}, stepsText gives 1 paso / 2 pasos)');
+  pins += pin(/levelUp:'Level \{l\}\. Now a string can start \{m\} away from its own note\. Use the circle to choose Too low or Too high\.',\s*levelUp4:'Level 4\. Now a string can start 1 or 2 notes away, or 3 or more: then stop and ask\.'/, 'the English level-up lines (notes, like the rest of the page)');
+  pins += pin(/levelUp:'Nivel \{l\}\. Ahora una cuerda puede empezar a \{m\} de su propia nota\. Usa el círculo para elegir Muy baja o Muy alta\.',\s*levelUp4:'Nivel 4\. Ahora una cuerda puede empezar a 1 o 2 notas, o a 3 o más: entonces detente y pregunta\.'/, 'the Spanish level-up lines (a {m}, notesText gives 1 nota / 2 notas)');
   /* Green on the circle only once the string is done: every .rn rule that paints green also needs .done. */
   const css = (code.match(/<style>([\s\S]*?)<\/style>/) || [])[1] || '';
   const greenRn = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, sel, body]) => /\.rn\b/.test(sel) && /var\(--green-(?:bg|text)\)/.test(body));
@@ -483,10 +484,10 @@ function checkTuningSim() {
     if (M1[lang].yes.test(s) && !M1[lang].no.test(s)) m1ok++;
     else { dirBad++; err(`module-1.js "Right needle, wrong letter" ${lang} ${part === 'alt' ? `figure alt (img/m1-note-circle-${lang}.svg)` : part} is "${s.slice(0, 90)}…" — it must say the circle goes ${lang === 'en' ? 'clockwise' : 'en sentido horario'}, and never the other word`); }
   }
-  if (!/S\.level\+\+; S\.clean = 0; saveLevel\(\); leveled = true;\s*S\.note = T\('levelUp', \{ l: S\.level, m: stepsText\(LEVEL_LETTERS\[S\.level - 1\]\) \}\);/.test(code) || !I || !['en', 'es'].every(l => /\{l\}/.test(I[l].levelUp) && /\{m\}/.test(I[l].levelUp))) { bad++; TALLY.problems++; err("tuning-sim.html: the level-up line must be T('levelUp', { l: S.level, m: stepsText(LEVEL_LETTERS[S.level - 1]) }) right after S.level++ (the most LETTERS a level starts away, said as 1 step / 2 steps, never \"1 steps\"; tools/tuning-sim-proof.mjs checks the numbers), and both languages' levelUp must use {l} and {m}"); }
+  if (!/S\.level\+\+; S\.clean = 0; saveLevel\(\); leveled = true;\s*S\.note = T\(LEVELS\[S\.level - 1\]\.far \? 'levelUp4' : 'levelUp', \{ l: S\.level, m: notesText\(LEVEL_NOTES\[S\.level - 1\]\) \}\);/.test(code) || !I || !['en', 'es'].every(l => /\{l\}/.test(I[l].levelUp) && /\{m\}/.test(I[l].levelUp))) { bad++; TALLY.problems++; err("tuning-sim.html: the level-up line must be T('levelUp', { l: S.level, m: stepsText(LEVEL_LETTERS[S.level - 1]) }) right after S.level++ (the most LETTERS a level starts away, said as 1 step / 2 steps, never \"1 steps\"; tools/tuning-sim-proof.mjs checks the numbers), and both languages' levelUp must use {l} and {m}"); }
   if (figs !== 2 || m1ok !== 4) { dirBad++; err(`the Module 1 note circle: ${figs} of 2 figures and ${m1ok} of 4 alt/hint texts go clockwise, like the Tuning Simulator (every one must)`); }
   if (dirBad) { TALLY.problems++; bad++; }
-  if (bad === 0) ok(`tuning-sim.html: defaults pinned (sound on; level 1 first; the four levels; no naming step, the string to tune and the tuner's letter shown), no mic, no script files, and a card on the Games page with the no-guitar games; the circle runs clockwise (7 of 7 letters, 42 of 42 arrows), ${words} of ${dirWordCount} direction words (EN + ES), ${ways} of 8 answer sentences say the way with its verb, and the arrow keys pinned; ${pins} of 21 drawing/peg/keyboard/wording lines pinned (notes drawn at ringPt(i), one arrow, the peg's turn and icons, Space/Enter, focus, green only when done, the peg-foot layout); the Module 1 figure (${figs} of 2) and its step (${m1ok} of 4 alt/hint) go clockwise; ${twins} data-t/data-tl uses have both languages; a miss restarts the clean count, from the wrong branch of each answer; the level-up line names the new level`);
+  if (bad === 0) ok(`tuning-sim.html: defaults pinned (sound on; level 1 first; the four levels; no naming step, the string to tune and the tuner's letter shown), no mic, no script files, and a card on the Games page with the no-guitar games; the circle is the lesson's and runs clockwise (12 of 12 notes, 120 of 120 arrows), ${words} of ${dirWordCount} direction words (EN + ES), ${ways} of 8 answer sentences say the way with its verb, and the arrow keys pinned; ${pins} of 21 drawing/peg/keyboard/wording lines pinned (notes drawn at ringPt(i), one arrow, the peg's turn and icons, Space/Enter, focus, green only when done, the peg-foot layout); the Module 1 figure (${figs} of 2) and its step (${m1ok} of 4 alt/hint) go clockwise; ${twins} data-t/data-tl uses have both languages; a miss restarts the clean count, from the wrong branch of each answer; the level-up line names the new level`);
 }
 
 /* Journey pages are referenced by ~30 hand-typed 'tabs/*.html' strings across

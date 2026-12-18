@@ -8,6 +8,14 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-18 — Tuning Simulator: the same circle of notes as the tuning lesson
+
+- The **Tuning Simulator**'s circle of notes is now the one in Module 1's tuning lesson: all twelve notes (E, F, F#,
+  G…), E at the top, going up clockwise, with the five string notes in blue. The tuner can now start on a sharp.
+- Distances are counted in **notes** (one note = one fret), like the lesson: "2 notes down".
+- Level 2 starts a string 1 note away, Level 3 2 notes away. On Level 4 some strings start 3 or more notes away, and
+  the right answer is the new button **"3+ notes away — stop and ask"**, as the lesson says.
+
 ## 2026-12-18 — Tuning Simulator: arrow keys shown, quieter for screen readers
 
 - The **Tuning Simulator** shows which arrow keys turn the peg ("Keys: ← tighten · → loosen"), in English and Spanish.
