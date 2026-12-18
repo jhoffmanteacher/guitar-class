@@ -56,9 +56,9 @@ export function parseLeadPart(text) {
   };
   text.split('\n').forEach((raw, li) => {
     /* A comment: a line starting with #, or " # ..." after a bar's notes. A caption / directions / @section line keeps
-       its # ("Do#", "F#"). */
+       a # inside a word ("Do#", "F#"); " # ..." with a space on each side is a comment there too. */
     const t = raw.trim();
-    const line = /^#/.test(t) ? '' : /^(caption|directions)\s|^@/.test(t) ? t : t.replace(/\s#.*$/, '').trim();
+    const line = /^#/.test(t) ? '' : /^(caption|directions)\s|^@/.test(t) ? t.replace(/\s+#(\s.*)?$/, '') : t.replace(/\s#.*$/, '').trim();
     if (!line) return;
     const at = `line ${li + 1}`;
     if (/^bpb\s+\d+$/.test(line)) { bpb = Number(line.split(/\s+/)[1]); return; }

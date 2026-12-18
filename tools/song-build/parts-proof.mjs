@@ -124,8 +124,8 @@ check(la && la.owner === 'first-pass' && /target B4 not heard/.test(la.evidence.
   const tail = "'ca-89': { own: 'chords', list: ['lyrics', 'chords'] } };   // note";
   const tailP = "'ca-93': { own: 'tab', list: ['lead', 'tab'], parts: true } };   // note";
   check(EXPECT_END.test(tail) && EXPECT_END.test(tailP), 'EXPECT_END finds the map\'s end after a plain entry and after a parts entry (two builds with parts in a row)', J([EXPECT_END.test(tail), EXPECT_END.test(tailP)]));
-  const sharp = partView('lead', HEAD.replace('caption Lead · the solo | Punteo · el solo', 'caption Lead · up to F# | Punteo · hasta el Fa#') + '3 G14:4  # a comment\n4 r:4\n', { bpb: 4, secs: SECS });
-  check(sharp.refusals.length === 0 && J(sharp.part.caption) === J(['Lead · up to F#', 'Punteo · hasta el Fa#']), 'a caption keeps its # (F#, Fa#); a comment after a bar\'s notes still drops', J(sharp.refusals.concat(sharp.part ? [sharp.part.caption] : [])));
+  const sharp = partView('lead', HEAD.replace('caption Lead · the solo | Punteo · el solo', 'caption Lead · up to F# | Punteo · hasta el Fa#   # from the tab p2') + '3 G14:4  # a comment\n4 r:4\n', { bpb: 4, secs: SECS });
+  check(sharp.refusals.length === 0 && J(sharp.part.caption) === J(['Lead · up to F#', 'Punteo · hasta el Fa#']), 'a caption keeps its # (F#, Fa#) and drops a " # " comment; a comment after a bar\'s notes still drops', J(sharp.refusals.concat(sharp.part ? [sharp.part.caption] : [])));
 }
 
 /* ── 6. the card writer's dry run, and the spec's parts branch ── */
