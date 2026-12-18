@@ -299,6 +299,11 @@ script.
     test take needs no `--note` (its answer note is its row's line); any other take needs one, and without `--note` it is
     left out and counted. It refuses (exit 2, nothing copied) a JSON with a uid, name or email or without the local-take
     mark. It prints counts per game and, for test takes, per kind and loop: never a file name.
+  - **New takes: run ONE command, `node tools/mic-sim/take-report.mjs <files or folders> [--keep]` (2026-12-18).** It takes the
+    page's `.json` and `.wav` files under any names (files fetched from the project's library lose theirs: it pairs them by their
+    sound), and prints about 20 lines: right / wrong chord / no strum per take, every change the game got wrong, the replay's
+    match with its 90% stop line, and the nine-chord check beside today's. `--keep` files them in `takes-anon`. Read only this
+    output; the tools below are for digging.
   - **`cu-takes.mjs [folder] [--json=<file>] [--map=<ms>] [--even]`: the scorer.** Reads only the JSONs with game `cu`,
     `testTake: true` and an `answerKey` (default folder: the main checkout's `Claude outputs/takes-anon/`). Per kind and
     loop it prints changes, said right, wrong chord and no strum twice: from the verdicts the game SAVED while he played,

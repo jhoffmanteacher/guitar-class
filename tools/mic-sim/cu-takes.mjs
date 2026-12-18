@@ -43,7 +43,8 @@ import { Student, MICS, SR, biquad, rng } from './student.mjs';
 const args = process.argv.slice(2);
 const bad = m => { console.error('cu-takes: ' + m); process.exit(2); };
 const opt = k => { const a = args.find(x => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : null; };
-for (const a of args) if (a.startsWith('--') && a !== '--even' && !/^--(json|root|map|make-fake|seed)=/.test(a)) bad('unknown option ' + a);
+const IS_MAIN = !!process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
+if (IS_MAIN) for (const a of args) if (a.startsWith('--') && a !== '--even' && !/^--(json|root|map|make-fake|seed)=/.test(a)) bad('unknown option ' + a);
 const ROOT_OPT = opt('root') ? resolve(opt('root')) : null;
 
 export const KINDS = ['right', 'soft', 'allSix', 'ahead', 'behind'];
@@ -197,6 +198,9 @@ export function alignLooks(d, proc){
    reads the strum detector's HF level about 20% under the game's (measured on takes recorded in Chrome, 2026-12-18). Put right here only. */
 const webQ = db => Math.pow(10, db / 20);
 const chainOf = s => Object.assign({}, s.chain, { hpQ: webQ(s.chain.hpQ), lpQ: webQ(s.chain.lpQ) });
+
+/* How well a WAV fits a take's looks (take-report.mjs pairs files that lost their names by it). */
+export function fitOf(d, wav){ return alignLooks(d, prepare(wav, Number(d.srcSampleRate) || wav.sr, chainOf(site()))) || { exact: 0, err: Infinity }; }
 
 /* Replays one take through today's site code. Returns one { verdict, readings } per change in d.expected order. */
 /* `probe` (cu-chord-checks.mjs): called with every chord check as the round makes it, `sample` = where its strum starts in the processed
@@ -385,7 +389,7 @@ function makeFake(dirOut, seed){
   console.log(`cu-takes: wrote ${n} made-up test takes (one of each kind on each loop) to ${dirOut}`);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)){
+if (IS_MAIN){
   if (opt('make-fake')){ makeFake(resolve(opt('make-fake')), Number(opt('seed')) || 1); process.exit(0); }
   let folder = args.find(a => !a.startsWith('--'));
   if (!folder){

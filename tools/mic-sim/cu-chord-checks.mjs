@@ -2,6 +2,7 @@
    today's check (coach-chords.js ccToneOk) lets most wrong chords through. MEASUREMENT ONLY: nothing on the site uses this file.
 
      node tools/mic-sim/cu-chord-checks.mjs [folder] [--json=<file>]
+     node tools/mic-sim/cu-chord-checks.mjs <folder> --fixed     three lines for take-report.mjs: today's check and the nine-chord one, nothing tuned
 
    HOW. Each take is replayed through the real ccLoop (cu-takes.mjs replay), which picks the strum that decides each change. Which strum
    that is does not depend on any chord verdict (nearest wins), so every check below judges the same strums, on the same processed sound
@@ -80,6 +81,13 @@ const SCORE = {
   open: (s, to) => lead(s.f, to, POOL),
   steady: (s, to, loop) => s.parts.map(f => lead(f, to, loop)).sort((a, b) => a - b)[1]
 };
+if (args.includes('--fixed')){
+  const R = heard.filter(s => s.right), W = heard.filter(s => !s.right), nine = s => SCORE.open(s, s.to) >= 0 && s.f[s.to] >= P.fitTrue;
+  const say = (name, ok) => console.log(`  ${name}: right chords said right ${R.filter(ok).length} of ${R.length}, wrong chords caught ${W.filter(s => !ok(s)).length} of ${W.length}`);
+  console.log('Chord checks on the same strums:');
+  say("today's (replayed)", s => s.today); say('nine-chord expected notes (not on the site)', nine);
+  process.exit(0);
+}
 const KEEP = 0.9;
 function marginFor(rows, score){
   const a = rows.filter(s => s.right).map(s => score(s, s.to, s.loop)).sort((x, y) => x - y);
