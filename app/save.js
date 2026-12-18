@@ -1418,7 +1418,7 @@ function countJourneyLinkClick(e){
    answers, at most SIM_LINK_WAIT_MS later, exactly like the Games card (review R1-3 there). Offline, or nothing to
    send (a guest, the console): the browser follows the link at once. In a locked set's preview the link counts
    nothing, but other counts still pending go now and the link waits for them like any other. A click that opens
-   another tab (Ctrl / Cmd / Shift / Alt, a target): counted, never held. A middle click is an auxclick, not a click:
+   another tab or window (Ctrl / Cmd / Shift, a target): counted, never held. Alt + click (a download): not counted. A middle click is an auxclick, not a click:
    not counted. A second click during the wait does nothing: one count, one page load. Back from the back-forward
    cache mid-wait (simLinkRestored): the wait ends, and its late answer or timer never takes the student away (each
    wait has its own number, simLinkWait). */
@@ -1429,9 +1429,10 @@ function simLinkClick(e){
     const a = e && e.target && typeof e.target.closest === 'function' ? e.target.closest('a[href]') : null;
     if(!a || a.hasAttribute('onclick') || !/^tuning-sim\.html(?:[?#]|$)/.test(a.getAttribute('href') || '')) return;
     if(simLinkLeaving){ e.preventDefault(); return; }
+    if(e.altKey) return;   // Alt + click saves the page as a file: not an open
     countToolOpen('game-' + SIM_LINK_GAME, a);
-    // Another tab (a modifier key, a target): this page stays, so the count is sent as usual.
-    if(e.button > 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || (a.target && a.target !== '_self')) return;
+    // Another tab or window (Ctrl / Cmd / Shift, a target): this page stays, so the count is sent as usual.
+    if(e.button > 0 || e.ctrlKey || e.metaKey || e.shiftKey || (a.target && a.target !== '_self')) return;
     const sent = flushToolOpens();
     if(!sent || typeof sent.then !== 'function' || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
     e.preventDefault();

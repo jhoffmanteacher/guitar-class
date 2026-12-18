@@ -8,6 +8,12 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-18 — Tuning Simulator: arrow keys shown, quieter for screen readers
+
+- The **Tuning Simulator** shows which arrow keys turn the peg ("Keys: ← tighten · → loosen"), in English and Spanish.
+- With a screen reader, the tuner's words are read when they change, not again on every turn of the peg, and the
+  circle of notes says which string to tune, what the tuner shows and which way the arrow goes.
+
 ## 2026-12-18 — Just Like Heaven: the Lead matches the official tab
 
 - In **Just Like Heaven**'s **Lead** part, the Interlude now plays the open high e string over the two 12th-fret

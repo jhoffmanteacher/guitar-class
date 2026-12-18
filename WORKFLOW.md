@@ -352,6 +352,10 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
 Newest first, 5 lines at most each ("About this file"). Older entries: `docs/workflow-history-to-2026-11-18.md`,
 section 3; what is live since 2026-11-17: "Where things stand".
 
+- **2026-12-18 — Tuning Simulator review (Opus) fixes.** Step-text links to `tuning-sim.html` (Module 1, ca-92) count
+  `game-tuningsim` and wait ≤1 s for the write (`simLinkClick`, app/save.js; 1fu). Live regions written only on change;
+  circle aria-label; keys line. Review + circle work order: project files `tuning-sim-review/`. Open for Jonathan: the
+  7-letter circle vs the lesson's 12-note circle and "3+ notes? stop and ask" (his card).
 - **2026-12-18 — A song may change meter partway** (Jonathan: Iris is 6/8 and 4/4). Track `meterChanges: [{ bar,
   beatsPerBar, countSix? }]`; each card section counts, clicks, counts in and draws in its own meter (cards, sheet,
   strip, Animator, drills); 1ak/1bf refuse a section across a change; `tools/meter-change-proof.mjs` (45, in 1bf).

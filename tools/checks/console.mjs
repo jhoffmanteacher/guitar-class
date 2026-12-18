@@ -1318,8 +1318,8 @@ async function checkUsageCounts(ctx) {
         /* Every way a click opens another tab is counted and never held, even with a write on the wire: this page stays. */
         const w = mkS(new Promise(() => {}));
         const held = [{ shiftKey: true }, { metaKey: true }, { altKey: true }, { ctrlKey: true }, { linkTarget: '_blank' }].map(m => w.click('tuning-sim.html', m));
-        is(!held.some(Boolean) && w.log.join() === Array(5).fill('count game-tuningsim').join() && !w.timers.length,
-          `simLinkClick with Shift / Cmd / Alt / Ctrl / target=_blank: held back ${held}, did ${JSON.stringify(w.log)}, ${w.timers.length} timer(s) (want each counted once and the browser left to open its tab: no flush, no hold, no page load here)`);
+        is(!held.some(Boolean) && w.log.join() === Array(4).fill('count game-tuningsim').join() && !w.timers.length,
+          `simLinkClick with Shift / Cmd / Alt / Ctrl / target=_blank: held back ${held}, did ${JSON.stringify(w.log)}, ${w.timers.length} timer(s) (want the four that open a tab or window counted once each, Alt + click (a download) not counted, and the browser left alone: no flush, no hold, no page load here)`);
       }
       {
         let answer; const w = mkS(new Promise(r => { answer = r; }));
