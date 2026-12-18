@@ -393,7 +393,7 @@ const I = {
     ringLabel:'Circle of notes', startOver:'Start over', secTuner:'Tuner', secQuestion:'Question',
     step1:'{n} step', stepN:'{n} steps', ringUp:'↻ up', ringDown:'↺ down',
     keys:'Keys: ← tighten · → loosen',
-    ringNow:'Circle of notes. The string is {y}. The tuner shows {x}.', ringWayUp:'{s} up from {x} to {y}.', ringWayDown:'{s} down from {x} to {y}.'
+    ringNow:'Circle of notes. The string is {y}. The tuner shows {x}.', ringWayUp:'{s} up from {x} to {y}.', ringWayDown:'{s} down from {x} to {y}.', ringStr:'Circle of notes. The string is {y}.'
   },
   es: {
     back:'Volver al sitio de la clase', title:'Simulador de afinación',
@@ -421,7 +421,7 @@ const I = {
     ringLabel:'Círculo de notas', startOver:'Empezar de nuevo', secTuner:'Afinador', secQuestion:'Pregunta',
     step1:'{n} paso', stepN:'{n} pasos', ringUp:'↻ sube', ringDown:'↺ baja',
     keys:'Teclas: ← aprieta · → afloja',
-    ringNow:'Círculo de notas. La cuerda es {y}. El afinador muestra {x}.', ringWayUp:'{s} arriba de {x} a {y}.', ringWayDown:'{s} abajo de {x} a {y}.'
+    ringNow:'Círculo de notas. La cuerda es {y}. El afinador muestra {x}.', ringWayUp:'{s} hacia arriba, de {x} a {y}.', ringWayDown:'{s} hacia abajo, de {x} a {y}.', ringStr:'Círculo de notas. La cuerda es {y}.'
   }
 };
 function T(k, p){
@@ -567,7 +567,7 @@ function ringRender(){
   ringNodes.forEach(g => { const n = g.getAttribute('data-note'); g.classList.toggle('tgt', n === tgt); g.classList.toggle('cur', n === cur); g.classList.toggle('done', n === tgt && n === cur && S.disp.inTune); });
   const arc = $('rarc'), c1 = $('rc1'), c2 = $('rc2');
   /* What a screen reader hears for the circle: the two marked letters, and once the arrow is drawn, the arrow. */
-  let say = known ? T('ringNow', { y: tgt, x: el.tShows.textContent }) : T('ringLabel');
+  let say = !known ? T('ringLabel') : S.disp.letter ? T('ringNow', { y: tgt, x: S.disp.letter }) : T('ringStr', { y: tgt });
   if (known && r.steps > 0 && (S.state === 'turn' || S.state === 'between')) say += ' ' + T(r.answer === 'up' ? 'ringWayUp' : 'ringWayDown', { s: stepsText(r.steps), x: r.letter, y: r.target });
   if (el.ring.getAttribute('aria-label') !== say) el.ring.setAttribute('aria-label', say);
   if (known && r.steps > 0 && (S.state === 'turn' || S.state === 'between')) {

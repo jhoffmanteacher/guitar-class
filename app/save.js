@@ -1336,10 +1336,11 @@ function setSaveMsg(key, clearAfterMs){
    or the student signs out (flushBeforeLeaving, app/boot.js). Never part of
    flushSave()'s payload (a failed progress load cannot touch it, 1bo), never
    shown, never throws: a refused or failed write is dropped, and a tab closed
-   first loses its last few counts (light counts, not work). Waited on in one
-   place only: the Tuning Simulator's open, which leaves this page, waits for
-   its write's answer at most GAMES_LEAVE_WAIT_MS, and not at all offline
-   (gamesOpenGame, coach-hub.js).
+   first loses its last few counts (light counts, not work). Waited on in two
+   places only, both the Tuning Simulator's open, which leaves this page: it
+   waits for its write's answer at most a second, and not at all offline (the
+   Games card, gamesOpenGame in coach-hub.js; a link in a step's text,
+   simLinkClick below).
    SHARED CHROMEBOOK: the pending counts carry the uid they were made under,
    and are written only while BOTH this page and Firebase still have that
    student signed in, so a count can never land in the next student's doc; a
@@ -1365,7 +1366,8 @@ function countToolOpen(id, el){
   } catch(e) { /* a count is never worth an error */ }
 }
 /* Returns the write's promise (settled when Firestore answers, never rejected), or null when nothing was sent. Only
-   the Tuning Simulator's open waits on it, briefly (gamesOpenGame, coach-hub.js); every other caller ignores it. */
+   the Tuning Simulator's open waits on it, briefly (gamesOpenGame, coach-hub.js; simLinkClick below); every other
+   caller ignores it. */
 function flushToolOpens(){
   const p = toolOpensPending;
   toolOpensPending = null;
@@ -1413,12 +1415,15 @@ function countJourneyLinkClick(e){
    class activity ca-92), from the document's click listener (app/start.js): one count, the same id as the Games
    card ('game-tuningsim', gamesOpenGame in coach-hub.js), not in a locked set's preview. The link opens the page in
    THIS tab, and an unanswered write dies with the page, so the count is sent now and the page leaves once Firestore
-   answers, at most SIM_LINK_WAIT_MS later, exactly like the Games card (review R1-3 there). Offline, nothing to send
-   (a guest, the console, a preview), or a click that opens another tab (Ctrl / Cmd / Shift / middle): the browser
-   follows the link as usual. A second click during the wait does nothing: one count, one page load. Back from the
-   back-forward cache mid-wait (simLinkRestored): the wait ends and its late answer does not take the student away. */
+   answers, at most SIM_LINK_WAIT_MS later, exactly like the Games card (review R1-3 there). Offline, or nothing to
+   send (a guest, the console): the browser follows the link at once. In a locked set's preview the link counts
+   nothing, but other counts still pending go now and the link waits for them like any other. A click that opens
+   another tab (Ctrl / Cmd / Shift / Alt, a target): counted, never held. A middle click is an auxclick, not a click:
+   not counted. A second click during the wait does nothing: one count, one page load. Back from the back-forward
+   cache mid-wait (simLinkRestored): the wait ends, and its late answer or timer never takes the student away (each
+   wait has its own number, simLinkWait). */
 const SIM_LINK_WAIT_MS = 1000, SIM_LINK_GAME = 'tuningsim';   // its GAMES_META key (coach-hub.js)
-let simLinkLeaving = false;
+let simLinkLeaving = false, simLinkWait = 0;
 function simLinkClick(e){
   try {
     const a = e && e.target && typeof e.target.closest === 'function' ? e.target.closest('a[href]') : null;
@@ -1431,13 +1436,13 @@ function simLinkClick(e){
     if(!sent || typeof sent.then !== 'function' || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
     e.preventDefault();
     simLinkLeaving = true;
-    const href = a.href;
-    const go = () => { if(!simLinkLeaving) return; simLinkLeaving = false; location.href = href; };
+    const href = a.href, mine = ++simLinkWait;
+    const go = () => { if(!simLinkLeaving || mine !== simLinkWait) return; simLinkLeaving = false; location.href = href; };
     sent.then(go, go);
     setTimeout(go, SIM_LINK_WAIT_MS);
   } catch(e2) { /* a count is never worth an error; the link still works */ }
 }
-function simLinkRestored(e){ if(e && e.persisted) simLinkLeaving = false; }
+function simLinkRestored(e){ if(e && e.persisted){ simLinkLeaving = false; simLinkWait++; } }
 
 /* ── Song favorites: the stars on the Songs page ──────────────────────────
    (Jonathan, 2026-12-13: "a favorites button for students to build a favorites menu of their own".) A star on a

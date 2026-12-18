@@ -1296,13 +1296,13 @@ async function checkUsageCounts(ctx) {
       const decls = [...appSrc.matchAll(/^(?:const|let) ([A-Za-z_$][\w$]*)\s*=[^\n]*;[^\n]*$/gm)].filter(m => new RegExp('\\b' + m[1] + '\\b').test(fn)).map(m => m[0]);
       const mkS = (sent, onLine = true) => {
         const log = [], timers = [];
-        const g = vm.createContext({ countToolOpen: id => log.push('count ' + id), flushToolOpens: () => { log.push('flush'); return sent; },
+        const g = vm.createContext({ countToolOpen: (id, el) => log.push('count ' + id + (el && el.isLink ? '' : ' (no element)')), flushToolOpens: () => { log.push('flush'); return sent; },
           navigator: { onLine }, location: { set href(h) { log.push('go ' + h); } },
           setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; } });
         vm.runInContext(decls.join('\n') + '\n' + fn + '\n' + restored, g);
         const click = (href, mods = {}) => {
-          const a = { href: 'https://x/' + href, target: mods.target || '', hasAttribute: () => false, getAttribute: () => href };
-          const e = { target: { closest: () => a }, button: 0, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...mods, prevented: false, preventDefault() { this.prevented = true; } };
+          const a = { isLink: true, href: 'https://x/' + href, target: mods.linkTarget || '', hasAttribute: n => n === 'onclick' && !!mods.onclick, getAttribute: () => href };
+          const e = { button: 0, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...mods, target: { closest: () => a }, prevented: false, preventDefault() { this.prevented = true; } };
           g.__e = e; vm.runInContext('simLinkClick(__e)', g); return e.prevented;
         };
         return { log, timers, click, pageshow: p => vm.runInContext(`simLinkRestored({ persisted: ${!!p} })`, g) };
@@ -1310,9 +1310,16 @@ async function checkUsageCounts(ctx) {
       const settle = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
       {
         const w = mkS(null);
-        const p1 = w.click('tabs/luna.html'), p2 = w.click('tuning-sim.html'), p3 = w.click('tuning-sim.html', { ctrlKey: true });
-        is(!p1 && !p2 && !p3 && w.log.join() === 'count game-tuningsim,flush,count game-tuningsim',
-          `simLinkClick, nothing to wait for: ${JSON.stringify(w.log)}, held back ${[p1, p2, p3]} (want another link left alone, the simulator link counted as game-tuningsim and sent, a Ctrl click counted only, no link held back)`);
+        const p1 = w.click('tabs/luna.html'), p2 = w.click('tuning-sim.html'), p3 = w.click('tuning-sim.html', { ctrlKey: true }), p4 = w.click('tuning-sim.html', { onclick: true });
+        is(!p1 && !p2 && !p3 && !p4 && w.log.join() === 'count game-tuningsim,flush,count game-tuningsim',
+          `simLinkClick, nothing to wait for: ${JSON.stringify(w.log)}, held back ${[p1, p2, p3, p4]} (want another link and a link with its own onclick left alone, the simulator link counted as game-tuningsim WITH its element (a locked preview counts nothing) and sent, a Ctrl click counted only, no link held back)`);
+      }
+      {
+        /* Every way a click opens another tab is counted and never held, even with a write on the wire: this page stays. */
+        const w = mkS(new Promise(() => {}));
+        const held = [{ shiftKey: true }, { metaKey: true }, { altKey: true }, { ctrlKey: true }, { linkTarget: '_blank' }].map(m => w.click('tuning-sim.html', m));
+        is(!held.some(Boolean) && w.log.join() === Array(5).fill('count game-tuningsim').join() && !w.timers.length,
+          `simLinkClick with Shift / Cmd / Alt / Ctrl / target=_blank: held back ${held}, did ${JSON.stringify(w.log)}, ${w.timers.length} timer(s) (want each counted once and the browser left to open its tab: no flush, no hold, no page load here)`);
       }
       {
         let answer; const w = mkS(new Promise(r => { answer = r; }));
@@ -1327,6 +1334,11 @@ async function checkUsageCounts(ctx) {
         const w = mkS(new Promise(() => {}));
         w.click('tuning-sim.html'); w.pageshow(false); const held = w.click('tuning-sim.html');
         w.pageshow(true); for (const t of w.timers) t.f(); const after = w.log.join();
+        /* Restored mid-wait, then a new click: the FIRST wait's timer must not send the page away early (review R1-2). */
+        const z = mkS(new Promise(() => {}));
+        z.click('tuning-sim.html'); z.pageshow(true); z.click('tuning-sim.html'); z.timers[0].f(); const early = z.log.join(); z.timers[1].f();
+        is(early === 'count game-tuningsim,flush,count game-tuningsim,flush' && z.log.join() === early + ',go https://x/tuning-sim.html',
+          `simLinkClick: restored, clicked again, then the first wait's timer: ${JSON.stringify(early)}; after the second's: ${JSON.stringify(z.log.join())} (want only the second wait to send the page, once)`);
         const off = mkS(new Promise(() => {}), false); const offHeld = off.click('tuning-sim.html');
         is(held && after === 'count game-tuningsim,flush' && !offHeld && !off.timers.length && /document\.addEventListener\(\s*'click',\s*simLinkClick\s*,\s*\{\s*capture:\s*true\s*\}\s*\)/.test(stripJsComments(appSrc)) && /window\.addEventListener\(\s*'pageshow',\s*simLinkRestored\s*\)/.test(stripJsComments(appSrc)),
           `simLinkClick restored from the back-forward cache mid-wait: ${JSON.stringify(after)}; offline held back ${offHeld} with ${off.timers.length} timer(s) (want a plain pageshow to keep the wait, a restore to end it with no late page load, offline never held; and app/start.js to register document 'click' → simLinkClick with capture, window 'pageshow' → simLinkRestored)`);
@@ -1504,7 +1516,7 @@ async function checkUsageCounts(ctx) {
     is(!h.includes('<b>x</b>') && !h.includes('<i>7') && h.includes('Ana &lt;b&gt;x&lt;/b&gt;') && h.includes('Period &lt;i&gt;7') && !/data-usage-rho="[^"]*</.test(h) && !h.includes('>Teacher<'),
       'a student-written name or period reached the view unescaped, or the teacher\'s own row is drawn');
   } catch (e) { flag('renderTeacherUsage could not run: ' + e.message); }
-  if (cases !== 59) flag(`ran ${cases} cases, pinned 59`);
+  if (cases !== 61) flag(`ran ${cases} cases, pinned 61`);
   if (!bad) ok(`1fu: the writer run for real in ${cases} cases: three opens make no write until the ${FLUSH_MS / 1000} s timer, then ONE { name, email, toolOpens: increment()s } merge-write to the student's own doc; nothing for the console, the teacher, the dev bypass, a signed-out visitor, a locked preview or Module Review, or 10 malformed ids; a switch of student drops the pending counts; Journey opens counted once each by slug; a floating tool counted on its open, never its close; Sign out sends what is pending; the Tuning Simulator leaves once its write is answered (a cap, at once offline), the cards answer after its wait and after a restore from the back-forward cache; ${cardTally ? `${cardTally.song + cardTally.practice} practice cards (${cardTally.song} whole songs) counted once by kind, ${cardTally.none} other activities never` : ''}; ${calls.length} countToolOpen calls, every id on the console's list of ${TOOLS.length} (${usageGames.length} games = GAMES_META, ${rowsJ.length} Journey pages); the console keeps 4 of 8 doctored counts and the true steps; ranks, Spearman and the drawn view (the teacher left out, "0 students" last, names escaped) right`);
 }
 
