@@ -1468,7 +1468,7 @@ async function checkTestTakes() {
         ensureCoachJs = keep.ecj; openTestTakesScreen = keep.otts; testTakesClosePanel = keep.ttcp;
         /* a student's forced state: a test round set up by hand */
         location.hostname = 'jhoffmanteacher.github.io'; location.hash = '#test-takes';
-        const fake = () => ({ mode: 'cu', n: 24000, srcRate: 24000, bufs: [new Float32Array(24000)], ctx0: 0, perf0: 0, startMin: 0, firstPlay: 0.1, frames: 1, frameSum: 17, frameMax: 17, track: '', settings: null });
+        const fake = () => ({ mode: 'cu', n: 24000, srcRate: 48000, bufs: [new Float32Array(24000)], ctx0: 0, perf0: 0, startMin: 0, firstPlay: 0.1, frames: 1, frameSum: 17, frameMax: 17, track: '', settings: null, looks: [[10, 0.5, 0.0123456], [26.6, 0.51, 0.02]] });
         const meta = { fields: { game: 'cu', bpm: 60, bpc: 2, progression: 'G-D-Em-C', uid: 'planted-uid', name: 'Planted Name', email: 'planted@example.com', period: 'P9' },
           expected: [{ t: 4400, from: 'G', to: 'D', verdict: 'ok' }, { t: 6400, from: 'D', to: 'Em', verdict: 'off' }], events: [{ t: 4410, kind: 'onset' }] };
         {
@@ -1511,7 +1511,24 @@ async function checkTestTakes() {
           Object.assign(out.take, { kept: !!x, base: x ? x.base : null, names, saved: !!(x && x.saved), wavBytes: wav ? wav.parts[1].length + 44 : null,
             idKeys: ['uid', 'name', 'email', 'period'].filter(k => k in doc), idVals: vals.filter(v => text.includes(v)).length,
             answerKey: doc.answerKey, loop: doc.loop, loopChords: doc.loopChords, testTake: doc.testTake, localTake: doc.localTake, game: doc.game, wav: doc.wav,
-            expected: (doc.expected || []).length, heard: x ? x.heard : null });
+            expected: (doc.expected || []).length, heard: x ? x.heard : null, looks: JSON.stringify(doc.looks) });
+        }
+        /* every look saved for the test take, none for a student's recording: the recorder itself, on a made-up mic */
+        {
+          const k = { ctx: coachCtx, st: coachStream, mr: micRec, w: micRecWanted, rt: coachReadCtxT, hf: coachHfRms, sT: globalThis.setTimeout };
+          try {
+            const node = () => ({ connect(){}, disconnect(){}, gain: { value: 1 } });
+            coachCtx = { sampleRate: 48000, currentTime: 2, destination: {}, createMediaStreamSource: node, createScriptProcessor: node, createGain: node };
+            coachStream = { getAudioTracks: () => [] }; micRecWanted = () => true; globalThis.setTimeout = () => 0;
+            out.looks = {};
+            for (const mode of ['cu', 'pw', 'coach', 'nr']){
+              micRec = null;
+              const started = micRecStart(mode);
+              coachReadCtxT = 2.5; coachHfRms = 0.25;
+              if (started){ micRecFrame(100); micRecFrame(116.6); }
+              out.looks[mode] = started ? JSON.stringify(micRec.looks) : 'did not start';
+            }
+          } finally { coachCtx = k.ctx; coachStream = k.st; micRec = k.mr; micRecWanted = k.w; coachReadCtxT = k.rt; coachHfRms = k.hf; globalThis.setTimeout = k.sT; }
         }
         out.fsWrites = fsWrites; out.stores = stores; out.nets = nets;
         return JSON.stringify(out);
@@ -1539,7 +1556,11 @@ async function checkTestTakes() {
   if (!K.testOn || !K.wanted || K.testOnOtherPage || !K.kept || !want.test(K.base || '') || K.names.join(' ') !== `${K.base}.wav ${K.base}.json` || !K.saved || K.wavBytes !== 44 + 24000 * 2 ||
       K.wav !== K.base + '.wav' || K.idKeys.length || K.idVals || K.answerKey !== 'ahead' || K.loop !== 'loop2' || K.loopChords !== 'Am-Dm-C-F' || K.testTake !== true || K.localTake !== true || K.game !== 'cu' || K.expected !== 2 ||
       !K.heard || K.heard.ok !== 1 || K.heard.off !== 1)
-    fail(`the teacher's take: ${JSON.stringify(K)} (want recording wanted on #test-takes only, one take take-cu-ahead-loop2-<date>-<time>, Save giving its .wav (1 s at 24 kHz) and .json, the JSON with answerKey ahead, loop2 Am-Dm-C-F, testTake and localTake, game cu, 2 changes, and no uid, name, email, period or value of the account)`);
+    fail(`the teacher's take: ${JSON.stringify(K)} (want recording wanted on #test-takes only, one take take-cu-ahead-loop2-<date>-<time>, Save giving its .wav (half a second at the mic's own 48 kHz) and .json, the JSON with answerKey ahead, loop2 Am-Dm-C-F, testTake and localTake, game cu, 2 changes, and no uid, name, email, period or value of the account)`);
+  if (K.looks !== '{"t":[10,26.6],"ctx":[24000,24480],"hf":[0.012346,0.02]}')
+    fail(`the teacher's take must save every look the game took at the sound (time, mic clock, level), which tools/mic-sim/cu-takes.mjs replays it on: got ${K.looks}`);
+  if (r.looks.cu !== '[[100,2.5,0.25],[116.6,2.5,0.25]]' || ['pw', 'coach', 'nr'].some(m => r.looks[m] !== 'null'))
+    fail(`the recorder's looks: ${JSON.stringify(r.looks)} (want one entry a look in a test take, mode cu, and null in every game a student records)`);
   if (K.busyBefore !== true || K.busyAfter !== true || K.busyLater !== false || !/if \(typeof testTakesBusy === 'function' && testTakesBusy\(\)\) return 'takes';/.test(siteText('app/start.js', ROOT)))
     fail(`a take not yet saved, or saved under a minute ago, must hold the site update's reload (testTakesBusy ${K.busyBefore} before Save, ${K.busyAfter} just after, ${K.busyLater} a minute later; want true, true, false; and app/start.js busyReason must ask it)`);
   if (r.fsWrites || r.stores || r.nets) fail(`the page wrote: ${r.fsWrites} Firestore call(s), ${r.stores} localStorage / sessionStorage write(s), ${r.nets} network call(s) (want 0, 0, 0: nothing leaves the device)`);

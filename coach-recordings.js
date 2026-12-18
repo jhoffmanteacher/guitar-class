@@ -200,6 +200,7 @@ function micRecStart(mode, maxSec){
       cap: Math.ceil(capSec * srcRate), capSec, live: true,
       perf0: performance.now(), ctx0: ctx.currentTime, firstPlay: null, got: 0, startMin: null,
       frames: 0, frameSum: 0, frameMax: 0, lastFrameT: 0,
+      looks: mode === 'cu' ? [] : null,   // the teacher's test take only (micRecTestLooks); a student's take never keeps them
       track: (coachStream.getAudioTracks()[0] || {}).label || '',
       settings: micRecTrackSettings(coachStream) };
     proc.onaudioprocess = e => {
@@ -230,6 +231,7 @@ function micRecFrame(nowT){
     r.frames++; r.frameSum += d; if (d > r.frameMax) r.frameMax = d;
   }
   r.lastFrameT = nowT;
+  if (r.looks) r.looks.push([nowT, coachReadCtxT, coachHfRms]);
 }
 function micRecTeardown(rec){
   if (!rec || !rec.live) return;
@@ -356,12 +358,12 @@ function micRecStartPerfV1(rec){
   const firstEnd = rec.firstPlay != null ? rec.firstPlay : rec.ctx0;
   return rec.perf0 + (firstEnd - rec.ctx0) * 1000 - 4096 / rec.srcRate * 1000;
 }
-// Box-filtered resample to MICREC_RATE, as 16-bit little-endian PCM.
-function micRecPcm16(rec){
+// Box-filtered resample to MICREC_RATE (or `rate`: the teacher's test take keeps the mic's own), as 16-bit little-endian PCM.
+function micRecPcm16(rec, rate){
   const all = new Float32Array(rec.n);
   let o = 0;
   rec.bufs.forEach(b => { all.set(b, o); o += b.length; });
-  const ratio = rec.srcRate / MICREC_RATE;
+  const ratio = rec.srcRate / (rate || MICREC_RATE);
   const outN = Math.floor(rec.n / ratio);
   const out = new Int16Array(outN);
   for (let i = 0; i < outN; i++){
@@ -660,7 +662,7 @@ function testTakesRoundEnd(tt, rec, meta, why){
     const heard = { ok: 0, off: 0, miss: 0 };
     (doc.expected || []).forEach(e => { heard[e.verdict === 'ok' ? 'ok' : e.verdict === 'off' ? 'off' : 'miss']++; });
     ttTakes[tt.row] = { base: doc.wav.replace(/\.wav$/, ''), sec: Math.round(doc.durationSec), heard, saved: false,
-      wav: URL.createObjectURL(micRecWavBlob(micRecPcm16(rec), MICREC_RATE)),
+      wav: URL.createObjectURL(micRecWavBlob(micRecPcm16(rec, doc.sampleRate), doc.sampleRate)),
       json: URL.createObjectURL(new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' })) };
   } else ttNote = why === 'norec' ? 'The recording did not start (the microphone was busy): nothing was kept. Press Record to play it again.'
     : 'That take was stopped before the round ended: nothing was kept. Press Record to play it again.';
@@ -670,6 +672,16 @@ function testTakesRoundEnd(tt, rec, meta, why){
 /* The take document: what micRecSaveNow would write for a student's take (the same fields, times on the recording's clock), WITHOUT the
    uid, name, email or period, plus the answer key and the marks local-takes-in.mjs reads. Built here, not in micRecSaveNow, so the
    students' save path is not touched. */
+/* Every look the game took at the sound (2026-12-18): evenly spaced frames reproduced only 85% of the first ten takes' verdicts, because
+   the audio reaches the page in lumps, so a look's clock time does not say which sound it saw. Three lists, one entry a look:
+     t    the look's time, ms on the take's clock;
+     ctx  the mic's own audio clock at that look, in samples since the capture started (which sound was the newest);
+     hf   the difference level the game read (coachHfRms), by which tools/mic-sim/cu-takes.mjs lines `ctx` up with the recording and
+          proves the replay looks at the same sound. */
+function micRecTestLooks(rec, rel){
+  const L = rec.looks || [];
+  return { t: L.map(x => rel(x[0])), ctx: L.map(x => Math.round((x[1] - rec.ctx0) * rec.srcRate)), hf: L.map(x => Number(x[2].toPrecision(5))) };
+}
 function micRecTestDoc(rec, meta, tt, d){
   const t0 = micRecStartPerf(rec), rel = x => x == null ? null : Math.round((x - t0) * 10) / 10, p2 = n => String(n).padStart(2, '0');
   const base = `take-cu-${tt.kind}-${tt.loop}-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
@@ -680,7 +692,7 @@ function micRecTestDoc(rec, meta, tt, d){
   Object.assign(doc, {
     mode: rec.mode,
     micLatencyMs: coachMicLatencyMs(),
-    sampleRate: MICREC_RATE,
+    sampleRate: rec.srcRate,   // the mic's own rate, not MICREC_RATE: the replay then works from the very sound the game heard
     srcSampleRate: rec.srcRate,
     durationSec: Math.round(rec.n / rec.srcRate * 100) / 100,
     micLabel: micRecMicName(rec.track),
@@ -695,6 +707,7 @@ function micRecTestDoc(rec, meta, tt, d){
     doc.recClock = 2;
     if (isFinite(shift)) doc.recClockShiftMs = shift;
   }
+  doc.looks = micRecTestLooks(rec, rel);
   ['uid', 'name', 'email', 'period'].forEach(k => { delete doc[k]; });
   return Object.assign(doc, { answerKey: tt.kind, loop: tt.loop, loopChords: tt.chords.join('-'), testTake: true, localTake: true,
     wav: base + '.wav', savedAtLocal: d.toISOString() });

@@ -394,6 +394,12 @@ section 3; what is live since 2026-11-17: "Where things stand".
   `REP_COUNT_LINES`, the next-id note); details `tools/activity-build/README.md`. Review: Fast. Proof: ca-70 and ca-91
   regenerated as data, 249 of 249 and 74 of 74 fields equal; two throwaway cards pass the checks with no hand edit.
 
+- **2026-12-18 — Change Up test takes: the first ten, and a replay that matches the game** (work order "quiet-room feedback",
+  Part 2, stopped at its 90% rule). Live verdicts: right chords said right 58 of 66, wrong chords caught 20 of 44. The replay
+  reproduced 85%, so `#test-takes` now saves every look the game takes at the sound, and the WAV at the mic's own rate; in Chrome
+  the replay then matches 33 of 33. No grading changed. Waits on Jonathan's new takes (rows 1, 4, 5). Owed: the wrong filter Q in
+  the shared test bench (`tools/mic-sim/README.md`). Report: `Claude outputs/QUIET-ROOM-TAKES-REPORT.md`. Review: Fast.
+
 - **2026-12-15 — A teacher-only page records labelled Change Up takes** (work order "quiet-room feedback", Part 1).
   https://jhoffmanteacher.github.io/guitar-class/#test-takes opens for his sign-in only (and the dev bypass on localhost): ten rows
   (5 kinds × G-D-Em-C and Am-Dm-C-F), one round each, Save = two downloads, nothing uploaded or stored. Intake `local-takes-in.mjs`,

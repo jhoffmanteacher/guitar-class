@@ -299,13 +299,22 @@ script.
     test take needs no `--note` (its answer note is its row's line); any other take needs one, and without `--note` it is
     left out and counted. It refuses (exit 2, nothing copied) a JSON with a uid, name or email or without the local-take
     mark. It prints counts per game and, for test takes, per kind and loop: never a file name.
-  - **`cu-takes.mjs [folder] [--json=<file>] [--map=<ms>]`: the scorer.** Reads only the JSONs with game `cu`,
+  - **`cu-takes.mjs [folder] [--json=<file>] [--map=<ms>] [--even]`: the scorer.** Reads only the JSONs with game `cu`,
     `testTake: true` and an `answerKey` (default folder: the main checkout's `Claude outputs/takes-anon/`). Per kind and
     loop it prints changes, said right, wrong chord and no strum twice: from the verdicts the game SAVED while he played,
     and from a REPLAY of the audio through today's site code (`closed-loop.mjs makeSite`: the real `ccLoop`,
     `ccResolvePend`, ...), with "reproduced N of N" (under 90%: trust neither, stop and report). `ahead` and `behind` are
     split like `closed-loop.mjs`'s "other chord" (`wrongClass`, from the shapes, never by asking the game): no shared note
     / rule 2 / passes both (by design). Then the misses per chord change, and each take's verdicts, saved and replayed.
+  - **The replay runs on the take's own looks (2026-12-18).** Jonathan's first ten takes reproduced only 93 of 110 (85%) on
+    evenly spaced frames. Two causes: (1) the sound reaches the page in lumps, so a frame's clock time does not say which
+    sound the game saw. The page now saves every look (`looks`: time, the mic's audio clock, the level read) and the WAV at
+    the mic's own rate, and `alignLooks` lines them up and prints how well they fit. `--even` ignores them. (2) **The bench's
+    mic filters have the wrong Q.** A Web Audio lowpass / highpass takes its Q in decibels, so the site's 0.7 is a plain Q of
+    1.084; `biquad()` is given 0.7 as a plain Q, so the HF level reads about 20% under the game's. Put right in `cu-takes.mjs`
+    only (`chainOf`): `closed-loop.mjs`, `listen-site.mjs` and `replay-takes.mjs` still have it, and correcting them moves every
+    stored baseline and take summary, so it is a change of its own. Proof: three whole takes recorded in Chrome (his guitar as
+    the fake mic) reproduce 33 of 33 with the levels equal to 0.1% (25 of 33 with `--even`). His first ten have no looks: 96 of 110 (87%).
   - `cu-takes.mjs --make-fake=<folder>` writes ten MADE-UP takes in the page's own format (a virtual student in the quiet
     room, the round started the way the page starts it, the JSON from the page's own `micRecTestDoc`), for an end-to-end
     test of both tools. Measured on 2026-12-14's made-up set: replay reproduced 108 of 110 saved verdicts. Synthetic sound,

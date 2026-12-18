@@ -22,7 +22,8 @@
      saved    the verdicts the game gave while he played (the take's `expected`);
      replay   the take's audio played again through TODAY's site code in a vm (closed-loop.mjs makeSite: the real ccLoop, coachReadFrame,
               coachPitchReadings, ccResolvePend, Change Up as ccSetup() starts it, on the take's own loop), at the take's own mean frame
-              time and mic delay setting, on the take's own clock (the recording's start, recClock 2; --map=<ms> moves it). "reproduced
+              time and mic delay setting, on the take's own clock (the recording's start, recClock 2; --map=<ms> moves it). A take that saved
+              its looks (2026-12-18) is replayed on those instead (alignLooks; --even = evenly spaced frames all the same). "reproduced
               N of N" says how often the replay gives the saved verdict: the replay is only as good as that number (Part 2's hard stop:
               under 90%, stop and report).
    Then where the misses sit, per chord change (G>D, D>Em, ...), from the saved verdicts.
@@ -42,7 +43,7 @@ import { Student, MICS, SR, biquad, rng } from './student.mjs';
 const args = process.argv.slice(2);
 const bad = m => { console.error('cu-takes: ' + m); process.exit(2); };
 const opt = k => { const a = args.find(x => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : null; };
-for (const a of args) if (a.startsWith('--') && !/^--(json|root|map|make-fake|seed)=/.test(a)) bad('unknown option ' + a);
+for (const a of args) if (a.startsWith('--') && a !== '--even' && !/^--(json|root|map|make-fake|seed)=/.test(a)) bad('unknown option ' + a);
 const ROOT_OPT = opt('root') ? resolve(opt('root')) : null;
 
 export const KINDS = ['right', 'soft', 'allSix', 'ahead', 'behind'];
@@ -51,6 +52,9 @@ const LENIENT = [['E', 'Em'], ['A', 'Am'], ['C', 'Am'], ['G', 'Em']];
 const lenientPair = (a, b) => LENIENT.some(([x, y]) => (a === x && b === y) || (a === y && b === x));
 
 const HELPERS = `globalThis.__cu = {
+  /* A replay by the take's own looks sets the mic's audio clock itself (ctxMs); null = the site's clock, as in closed-loop.mjs. */
+  ctxMs: null,
+  ownClock(){ const d = Object.getOwnPropertyDescriptor(__mic.ctx, 'currentTime'); Object.defineProperty(__mic.ctx, 'currentTime', { configurable: true, get(){ return __cu.ctxMs == null ? d.get.call(__mic.ctx) : __cu.ctxMs / 1000; } }); },
   diagrams(){ return JSON.stringify(Object.fromEntries(Object.entries(CHORD_DIAGRAMS).map(([k, v]) => [k, v.chord]))); },
   /* One round of a take, set up as ccPrepare + ccBeginStage leave Change Up (ccSetup() with no mode, the take's loop), then the real ccLoop. */
   start(o){
@@ -80,7 +84,7 @@ const HELPERS = `globalThis.__cu = {
      ccPrepare reads the take's loop and ccFinish takes the test-take branch, which hands the round to testTakesRoundEnd (caught here). */
   startTest(chords, lat){
     setLang('en');
-    testTakesRoundEnd = (tt, rec, meta) => { __cu.done = { tt, meta: ccRecMeta(true) }; ccStop(); };
+    testTakesRoundEnd = (tt, rec, meta) => { __cu.looks = rec ? rec.looks : []; __cu.done = { tt, meta: ccRecMeta(true) }; ccStop(); };
     __cu.done = null;
     ccSetup();
     cc.testTake = { row: 0, kind: 'x', loop: 'x', chords: chords.slice() };
@@ -98,7 +102,7 @@ const HELPERS = `globalThis.__cu = {
 
 let siteMemo = null;
 function site(){
-  if (!siteMemo){ siteMemo = makeSite(null, 'base', null, false, ROOT_OPT); siteMemo.run(HELPERS); }
+  if (!siteMemo){ siteMemo = makeSite(null, 'base', null, false, ROOT_OPT); siteMemo.run(HELPERS); siteMemo.run('__cu.ownClock()'); }
   return siteMemo;
 }
 let diagMemo = null;
@@ -139,21 +143,78 @@ function loadTakes(folder){
   return out;
 }
 
+/* The take's own looks (coach-recordings.js micRecTestLooks, 2026-12-18), lined up with its recording: the shift between the mic's audio
+   clock and the recording's samples is one number for the whole take, found where the level the recording gives at each look is nearest the
+   level the game read. Only looks one level window covers are compared (coachReadFrame: up to 1024 new samples). `gain`: the
+   recording's level over the game's (1.00 on takes recorded in Chrome, 2026-12-18); `err`: how far the levels still
+   differ after it (the middle one); null for a take with no looks. */
+const LOOK_WIN = 1024, LOOK_MAX_ERR = 0.08;
+export function alignLooks(d, proc, rate){
+  const L = d.looks;
+  if (!L || !Array.isArray(L.t) || L.t.length < 100 || L.ctx.length !== L.t.length || L.hf.length !== L.t.length) return null;
+  const sum = new Float64Array(proc.length + 1);
+  for (let i = 0; i < proc.length; i++){ const x = i ? proc[i] - proc[i - 1] : 0; sum[i + 1] = sum[i] + x * x; }
+  const use = [];
+  for (let k = 1; k < L.t.length; k++) if (L.ctx[k] - L.ctx[k - 1] <= LOOK_WIN && L.ctx[k] >= L.ctx[k - 1] && L.hf[k] > 0) use.push(k);
+  const errAt = (shift, step) => {
+    const e = [];
+    for (let j = 0; j < use.length; j += step){
+      const end = L.ctx[use[j]] + shift;
+      if (end - LOOK_WIN < 1 || end > proc.length) continue;
+      const h = Math.sqrt(Math.max(0, sum[end] - sum[end - LOOK_WIN]) / LOOK_WIN);
+      if (h > 0) e.push(Math.log(h / L.hf[use[j]]));
+    }
+    if (e.length < use.length / step * 0.8) return { err: Infinity, gain: 1 };
+    const mid = a => a.sort((x, y) => x - y)[a.length >> 1], m = mid(e);
+    return { err: mid(e.map(x => Math.abs(x - m))), gain: Math.exp(m) };
+  };
+  let best = { shift: 0, err: Infinity, gain: 1 };
+  const look = (from, to, by, step) => { for (let s = from; s <= to; s += by){ const x = errAt(s, step); if (x.err < best.err) best = Object.assign({ shift: s }, x); } };
+  look(-Math.round(rate / 2), Math.round(rate / 2), 32, 4);
+  const mid = best.shift; best = { shift: mid, err: Infinity, gain: 1 };
+  look(mid - 64, mid + 64, 1, 1);
+  return best;
+}
+
+/* The site's mic filters as a browser runs them: the Q of a Web Audio lowpass or highpass is in DECIBELS (the spec's alpha_Q_dB), so the
+   site's 0.7 is a plain Q of 1.084. The bench's shared biquad() takes the plain Q and is given 0.7 everywhere else in this folder, which
+   reads the strum detector's HF level about 20% under the game's (measured on takes recorded in Chrome, 2026-12-18). Put right here only. */
+const webQ = db => Math.pow(10, db / 20);
+const chainOf = s => Object.assign({}, s.chain, { hpQ: webQ(s.chain.hpQ), lpQ: webQ(s.chain.lpQ) });
+
 /* Replays one take through today's site code. Returns one { verdict, readings } per change in d.expected order. */
-export function replay(tk, mapMs){
+export function replay(tk, mapMs, even){
   const s = site(), d = tk.d, bpc = d.bpc > 0 ? d.bpc : 2, bpm = Number(d.bpm) || 60, beat = 60000 / bpm;
   const exp = d.expected.slice().sort((a, b) => a.t - b.t);
   const listen = exp[0].t - bpc * beat;
   const changes = exp.map(e => ({ beat: Math.round((e.t - listen) / beat), from: e.from, to: e.to }));
   const seq = [changes[0].from].concat(changes.map(c => c.to));
   const cin = Array.isArray(d.countInBeats) && d.countInBeats[0] >= 1 && d.countInBeats[0] <= 4 ? d.countInBeats[0] : 4;
-  const wav = readWav(tk.wavFile), srcRate = Number(d.srcSampleRate) || wav.sr, proc = prepare(wav, srcRate, s.chain);
+  const wav = readWav(tk.wavFile), srcRate = Number(d.srcSampleRate) || wav.sr, proc = prepare(wav, srcRate, chainOf(s));
   s.reset();
   s.mic.proc = proc; s.mic.upTo = proc.length; s.mic.sr = srcRate; s.mic.offsetMs = mapMs;
   s.clock.now = listen - cin * beat;
   const r = JSON.parse(s.run(`__cu.start(${JSON.stringify({ lat: d.micLatencyMs, bpc, bpm, listenStart: listen, changes, seq })})`));
   if (r.error) throw new Error('cu-takes: ' + r.error);
   if (r.mode !== 'open' || r.span) throw new Error('cu-takes: the vm did not start Change Up (mode ' + r.mode + ')');
+  /* A take that saved its looks is replayed on them: the site's clock and the sound it sees are the live game's own at every look. */
+  const fit = even ? null : alignLooks(d, proc, srcRate);
+  tk.looks = fit && { err: fit.err, shift: fit.shift, gain: fit.gain, used: fit.err <= LOOK_MAX_ERR };
+  if (tk.looks && tk.looks.used){
+    const L = d.looks;
+    let going = false;
+    for (let k = 0; k < L.t.length; k++){
+      s.clock.now = L.t[k];
+      s.mic.offsetMs = mapMs + L.t[k] - (L.ctx[k] + fit.shift) / srcRate * 1000;
+      s.run('__cu.ctxMs = ' + L.ctx[k] / srcRate * 1000);
+      if (!going && L.t[k] >= listen){ s.run('__cu.go()'); going = true; }
+      s.tick();
+    }
+    const got = JSON.parse(s.run('__cu.end()'));
+    s.run('__cu.ctxMs = null');
+    const byT = new Map(exp.map((e, k) => [e, got[k]]));
+    return d.expected.map(e => byT.get(e));
+  }
   const frameMs = Math.max(8, Math.min(120, Number(d.frameMeanMs) || 16.667));
   /* to just before the round's own end (ccLoop: slots x bpc + 1 beats), so every check, held verdict and miss has resolved as in the game */
   const end = listen + (seq.length * bpc + 0.9) * beat;
@@ -173,11 +234,11 @@ function blank(){ return { n: 0, right: 0, wrong: 0, miss: 0 }; }
 function add(row, v){ row.n++; row[V(v)]++; }
 const pct = (a, n) => n ? Math.round(100 * a / n) + '%' : '-';
 
-export function score(takes, mapMs){
+export function score(takes, mapMs, even){
   const rows = {}, perChange = {}, split = {}, takeRows = [];
   let same = 0, total = 0;
   for (const tk of takes){
-    const re = replay(tk, mapMs);
+    const re = replay(tk, mapMs, even);
     const key = tk.d.answerKey + '|' + tk.loop.join('-');
     const R = rows[key] || (rows[key] = { kind: tk.d.answerKey, loop: tk.loop.join('-'), takes: 0, saved: blank(), replay: blank(), same: 0 });
     R.takes++;
@@ -196,7 +257,7 @@ export function score(takes, mapMs){
         const c = `${e.from}>${e.to} playing ${ans.played}`; S.cases[c] = (S.cases[c] || 0) + 1;
       }
     });
-    takeRows.push({ id: tk.id, kind: tk.d.answerKey, loop: tk.loop.join('-'), changes: tk.d.expected.length, reproduced: tSame,
+    takeRows.push({ id: tk.id, looks: tk.looks, kind: tk.d.answerKey, loop: tk.loop.join('-'), changes: tk.d.expected.length, reproduced: tSame,
       saved: tk.d.expected.map(e => V(e.verdict)), replay: re.map(v => V(v && v.verdict)) });
   }
   return { rows, perChange, split, takes: takeRows, reproduced: [same, total] };
@@ -228,7 +289,7 @@ function print(res, log){
   });
   log('\n== per take (saved -> replay, r = right, w = wrong chord, - = no strum)');
   const ch = v => v === 'right' ? 'r' : v === 'wrong' ? 'w' : '-';
-  res.takes.forEach(t => log(`   ${t.id.padEnd(8)} ${t.kind.padEnd(7)} ${t.loop.padEnd(13)} ${t.saved.map(ch).join('')}  ->  ${t.replay.map(ch).join('')}   reproduced ${t.reproduced} of ${t.changes}`));
+  res.takes.forEach(t => log(`   ${t.id.padEnd(8)} ${t.kind.padEnd(7)} ${t.loop.padEnd(13)} ${t.saved.map(ch).join('')}  ->  ${t.replay.map(ch).join('')}   reproduced ${t.reproduced} of ${t.changes}   ${!t.looks ? 'even frames' : t.looks.used ? `its own looks (levels within ${(t.looks.err * 100).toFixed(1)}%, recording at ${t.looks.gain.toFixed(2)} of the game's)` : `LOOKS DO NOT FIT the recording (${(t.looks.err * 100).toFixed(1)}%): even frames`}`));
 }
 
 /* ── --make-fake ── */
@@ -260,9 +321,11 @@ function makeFake(dirOut, seed){
     const air = new Float32Array(cap), raw = new Float32Array(cap), proc = new Float32Array(cap);
     s.mic.proc = proc; s.mic.upTo = 0;
     const devHp = device.hp ? biquad('highpass', device.hp, 0.7) : x => x;
-    const hp = biquad('highpass', s.chain.hp, s.chain.hpQ), lp = biquad('lowpass', s.chain.lp, s.chain.lpQ);
+    const ch = chainOf(s), hp = biquad('highpass', ch.hp, ch.hpQ), lp = biquad('lowpass', ch.lp, ch.lpQ);
     const student = new Student(kind === 'soft' ? 'softThumb' : 'steady', { room: 'quiet', lagMs, seed: seed * 101 + n });
     let rendered = 0, beepsDone = 0;
+    /* The audio reaches the page in 10 ms lumps (a Windows laptop's), so a look's newest sound is up to 10 ms old; its looks are saved as the page saves them. */
+    const lump = () => { const c = Math.floor(s.clock.now / 10) * 10; s.mic.offsetMs = s.clock.now - c; s.run('__cu.ctxMs = ' + c); };
     const pump = () => {
       const toS = Math.min(cap, Math.round(s.clock.now / 1000 * SR));
       for (; beepsDone < s.beeps.length; beepsDone++){
@@ -273,7 +336,7 @@ function makeFake(dirOut, seed){
       for (let k = rendered; k < toS; k++){ let v = devHp(air[k]) * device.gain; v = v > 1 ? 1 : v < -1 ? -1 : v; raw[k] = v; proc[k] = lp(hp(v * s.chain.gain)); }
       rendered = toS; s.mic.upTo = toS;
     };
-    s.clock.now = START; pump();
+    s.clock.now = START; pump(); lump();
     const round = JSON.parse(s.run(`__cu.startTest(${JSON.stringify(loop.chords)}, ${lat})`));
     /* the chords in the student's hands, from the diagrams (never the game's chordMidis); allSix: every string, a muted one ringing open */
     const OPEN = [40, 45, 50, 55, 59, 64];
@@ -283,16 +346,19 @@ function makeFake(dirOut, seed){
     const L = round.seq.length, after = k => k + 1 < L ? round.seq[k + 1] : loop.chords[(loop.chords.indexOf(round.seq[k]) + 1) % loop.chords.length];
     const seq = round.seq.map((c, k) => kind === 'ahead' ? after(k) : kind === 'behind' ? round.seq[Math.max(0, k - 1)] : c);
     student.play({ listenStartMs: round.listenStartMs, beatMs: round.beatMs, bpc: round.bpc, slots: round.slots, seq, midis });
+    s.run('micRec = { live: true, n: 1, mode: "cu", lastFrameT: 0, frames: 0, frameSum: 0, frameMax: 0, looks: [] }; 0');
     const jit = rng(seed * 7919 + n);
     let guard = 0;
     for (let k; (k = s.run('__cu.key()')) !== 'done';){
       if (k === 'none') throw new Error('cu-takes: the fake round stopped without finishing');
       s.clock.now += (1000 / 60) * (0.85 + 0.3 * jit());
-      pump(); s.tick();
+      pump(); lump(); s.tick();
       if (++guard > 200000) throw new Error('cu-takes: the fake round never ended');
     }
+    const looks = JSON.parse(s.run('globalThis.__fl = __cu.looks || []; JSON.stringify(__fl)'));
+    s.run('__cu.ctxMs = null; micRec = null; 0');
     const x = raw.subarray(0, rendered);
-    const rec = { mode: 'cu', n: x.length, srcRate: SR, startMin: 0, firstPlay: null, ctx0: 0, perf0: 0, frames: 1, frameSum: 16.7, frameMax: 16.7, track: 'virtual student', settings: null };
+    const rec = { mode: 'cu', n: x.length, srcRate: SR, startMin: 0, firstPlay: null, ctx0: 0, perf0: 0, frames: 1, frameSum: 16.7, frameMax: 16.7, track: 'virtual student', settings: null, looks };
     const tt = { row: n, kind, loop: loop.id, chords: loop.chords.slice() };
     const when = new Date(Date.UTC(2026, 11, 14, 12, 0, n));
     const doc = JSON.parse(s.run(`__cu.testDoc(${JSON.stringify(rec)}, ${JSON.stringify(tt)}, ${JSON.stringify(when.toISOString())})`));
@@ -321,7 +387,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.
   console.log(`cu-takes: ${takes.length} labelled Change Up takes (${Object.entries(kinds).map(([k, n]) => k + (n > 1 ? ' x' + n : '')).join(', ')}); site ${ROOT_OPT || 'this checkout'}; clock offset ${mapMs} ms`);
   const virtual = takes.filter(t => t.d.virtual).length;
   if (virtual) console.log(`   ${virtual} of them are MADE-UP takes (--make-fake): synthetic sound, not a measurement`);
-  const res = score(takes, mapMs);
+  const res = score(takes, mapMs, args.includes('--even'));
   print(res, console.log);
   if (opt('json')) writeFileSync(opt('json'), JSON.stringify(res, null, 1));
 }
