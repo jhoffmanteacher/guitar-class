@@ -8,6 +8,15 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-18 — In-Class Activities: Semester 1 folds away
+
+- On **In-Class Activities**, every Module 1, 2 and 3 activity is now in one **Semester 1** section at the bottom of
+  the page, closed until you open it. Inside, each module has its own heading with its progress bar; activities you
+  haven't finished come first. Unfinished and Completed now hold Module 4 and later, so the page starts fresh for
+  Semester 2. Today's activities and Since your last visit are the same as before.
+- Nothing you did is lost: your finished activities still count, and an activity you open from a link opens the
+  Semester 1 section for you.
+
 ## 2026-12-18 — What's Next?: chord switching with random chords
 
 - **What's Next?** now opens on **Chord switching**, with no song needed. Under **Chords**, pick two chords, or pick

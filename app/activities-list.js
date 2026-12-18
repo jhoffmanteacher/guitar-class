@@ -452,6 +452,8 @@ function renderClassActivities(){
       restGroups = pendingGroups
         .map(g => ({ sec: g.sec, cards: caRequiredFirst(g.cards.filter(a => !caTodayIds.includes(a.id) && !sinceIds.includes(a.id)), rankOf) }))
         .filter(g => g.cards.length);
+      // Semester 1's modules draw last, in their own fold at the bottom of the page (caSemester1GroupHtml).
+      restGroups = restGroups.filter(g => !caIsSemester1(g.sec)).concat(restGroups.filter(g => caIsSemester1(g.sec)));
     };
     placeRest();
     /* THE TOP CARD IS THE HERO. "Marked complete. Your next activity is at the top." must be
@@ -490,7 +492,7 @@ function renderClassActivities(){
         + todayCards.map(a => caCardOut(isDone(a) ? caKindRowHtml : caHeroCardHtml, swapIn(a), chipOf(a))).join('')
         + `</div>`
       : '';
-    let pendingHtml;
+    let pendingHtml, s1Todo = [];
     if(!pendingCount){
       // The Today hero's caught-up state: the free-play actions.
       // Any finished card dated today still shows under it, done.
@@ -500,6 +502,9 @@ function renderClassActivities(){
       // above), wrapped in ONE Unfinished fold — module headings
       // (plain, no progress bar; that's a Completed-only addition below) when
       // anything has been placed in a module, otherwise the flat Unsorted list.
+      // Semester 1's modules leave the Unfinished fold for their own (caSemester1GroupHtml, below Completed).
+      s1Todo = restGroups.filter(g => caIsSemester1(g.sec));
+      restGroups = restGroups.filter(g => !caIsSemester1(g.sec));
       const restFlat = restGroups.reduce((acc, g) => acc.concat(g.cards), []);
       const restCount = restFlat.length;
       let restHtml = '';
@@ -554,11 +559,15 @@ function renderClassActivities(){
     // Completed groups by module too, with a progress bar per heading: the
     // same grouping pass pendingGroups gets.
     // A finished card shown in Today's activities is not repeated here.
-    const finishedGroups = groups
+    const finishedAll = groups
       .map(g => ({ sec: g.sec, cards: g.cards.filter(a => classActivities[a.id] === true && !caTodayIds.includes(a.id)) }))
       .filter(g => g.cards.length);
-    const finishedRest = finished.filter(a => !caTodayIds.includes(a.id));
-    bodyEl.innerHTML = missing + pinsHtml() + gateIntro + playOnlyHtml + pendingHtml + (finishedRest.length ? caFinishedGroupHtml(finishedGroups, finishedRest, byId, swap) : '');
+    // Semester 1's finished cards go to the Semester 1 fold, not Completed.
+    const finishedGroups = finishedAll.filter(g => !caIsSemester1(g.sec));
+    const s1Done = finishedAll.filter(g => caIsSemester1(g.sec));
+    const finishedRest = finishedGroups.reduce((acc, g) => acc.concat(g.cards), []);
+    const s1Html = caSemester1GroupHtml(groups.filter(g => caIsSemester1(g.sec)).map(g => g.sec), s1Todo, s1Done, byId, swap);
+    bodyEl.innerHTML = missing + pinsHtml() + gateIntro + playOnlyHtml + pendingHtml + (finishedRest.length ? caFinishedGroupHtml(finishedGroups, finishedRest, byId, swap) : '') + s1Html;
   }
   caOpenRecDone();
   if(typeof applyI18n === 'function') applyI18n(bodyEl);
@@ -672,6 +681,44 @@ function caFinishedGroupHtml(finishedGroups, finishedFlat, byId, swap){
     <summary class="ca-finished-summary">${escHtml(t('ca.finishedGroup', {n: finishedFlat.length}))}</summary>
     <div class="ca-finished-body">${body}</div>
   </details>`;
+}
+/* ── "Semester 1" (Jonathan, 2026-12-18: "move units 1-3 into a Semester 1 collapsed class activities section", so the
+   page is fresh for Semester 2) — every card of Modules 1 to CA_SEMESTER_1_THROUGH that is not in Today's activities or
+   Since your last visit: the unfinished ones (out of the Unfinished fold) and the finished ones (out of Completed),
+   in ONE fold at the bottom of the page, CLOSED by default. Inside, each module folds under its Completed-style heading
+   (progress bar, "N of M"), unfinished rows first, then finished ones. Display only: the gate, the hero, the numbers
+   and every progress key are untouched, and a card in it still counts as unfinished wherever it did before. Sticky
+   and forced open the same way as Completed. ── */
+const CA_SEMESTER_1_THROUGH = 3;
+function caIsSemester1(sec){ return !!(sec && sec.mod && sec.mod.num >= 1 && sec.mod.num <= CA_SEMESTER_1_THROUGH); }
+let caSemester1Open = false;
+function caSemester1GroupHtml(secs, todoGroups, doneGroups, byId, swap){
+  const swapIn = a => (swap && a.id === swap.from) ? byId[swap.to] : a;
+  const parts = secs.map(sec => {
+    const todo = (todoGroups.find(g => g.sec === sec) || {}).cards || [];
+    const done = (doneGroups.find(g => g.sec === sec) || {}).cards || [];
+    return { sec, todo, done, cards: todo.concat(done) };
+  }).filter(p => p.cards.length);
+  const all = parts.reduce((acc, p) => acc.concat(p.cards), []);
+  if(!all.length) return '';
+  const open = caSemester1Open || all.some(a => a.id === caOpenId || (swap && a.id === swap.from));
+  const newest = caNewestModNum(parts);
+  const body = parts.map(p => caModFoldHtml('s1', p.sec, caModuleHeadHtml(p.sec, byId),
+    (p.todo.length ? `<div class="ca-todo-grid">${p.todo.map(a => caCardOut(caKindRowHtml, swapIn(a))).join('')}</div>` : '')
+      + p.done.map(a => caCardOut(caActivityCardHtml, swapIn(a))).join(''),
+    p.cards, newest, swap)).join('');
+  return `<details class="ca-finished-group ca-s1-group" ${open ? 'open' : ''} ontoggle="caOnSemester1Toggle(this)">
+    <summary class="ca-finished-summary" data-i18n="ca.semester1Group" data-i18n-params="${escAttr(JSON.stringify({n: all.length}))}">${escHtml(t('ca.semester1Group', {n: all.length}))}</summary>
+    <div class="ca-finished-body">${body}</div>
+  </details>`;
+}
+function caOnSemester1Toggle(details){
+  caSemester1Open = details.open;
+  if(!details.open && snipState && details.contains(snipState.card)) snipStop();
+  if(!details.open && pcState && details.contains(pcState.root)) pcStop();
+  if(!details.open && typeof pcRecPlayer !== 'undefined' && pcRecPlayer && details.contains(pcRecPlayer.root)) pcRecStopPlayer();   // "Play mine" (its <audio> is off the page)
+  if(!details.open) songFileCancelWaitIn(details);     // a song still loading in it (SONG FILES)
+  if(!details.open) caStopRoundsIn(details);           // its drill rounds (app/activities-2.js)
 }
 function caOnFinishedToggle(details){
   caFinishedOpen = details.open;

@@ -414,6 +414,7 @@
        — closed by default, so the list a student still has to act on isn't
        buried under everything already turned in. */
     'ca.finishedGroup':        { en: 'Completed activities ({n})', es: 'Actividades completadas ({n})' },
+    'ca.semester1Group':       { en: 'Semester 1 ({n})', es: 'Semestre 1 ({n})' },
     // The one fold wrapping every pending card except the Today hero
     // (caTodoGroupHtml, item 2f) — closed by default, same as Completed.
     'ca.stillToDoGroup':       { en: 'Unfinished activities ({n})', es: 'Actividades sin terminar ({n})' },

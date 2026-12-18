@@ -860,7 +860,7 @@ let activityListFilter='units';      // 'units' | 'week' | 'pins' | 'kept' | 'un
 let activityListQuery='';            // the search box
 let activityUnitOpen={};             // unit key -> true/false; unset = only the newest unit is open
 let activityListJump=null;           // a group key: the next list paint scrolls to that unit's heading, then clears this
-let activityDetailTab='preview';     // the tab the next activity opens on: the last one used
+let activityDetailTab='settings';    // the open activity's tab; every newly opened activity starts on Settings (Jonathan, 2026-12-18)
 /* Pinned and Kept in Today: each carries its count (teacherPaintFilterCounts). */
 const TA_FILTERS=[['units','Units'],['week','This week'],['pins','Keep practicing'],['kept','Kept in Today'],['undated','Not dated'],['all','All']];
 const TA_FILTER_COUNTED=['pins','kept'];
@@ -974,7 +974,11 @@ function teacherActivityRowHtml(r){
   if(r.optional && r.assigned) tags.push(['Optional','']);
   if(r.date && r.date>today && r.assigned) tags.push(['Scheduled','sched']);
   if(r.pin>=0 && r.date) tags.push(['Keep practicing','']);
-  if(r.kept) tags.push(['Kept in Today','']);
+  /* "Keep in Today's activities" is a tick at the row's right end (Jonathan, 2026-12-18: set it without opening the
+     activity), the same box and write as Settings' (teacherSetActivityKeepToday); a deleted card has none, and an
+     archived one keeps its tag instead. */
+  const keepable=!r.deleted && !r.archived;
+  if(r.kept && !keepable) tags.push(['Kept in Today','']);
   const num=r.isCheck ? '<span class="ta-row-num ta-row-check">Check</span>' : `<span class="ta-row-num">${r.num?'#'+r.num:'—'}</span>`;
   const when=r.date ? teacherShortDate(r.date) : (r.pin>=0 ? 'Keep practicing' : 'No date');
   let bar='';
@@ -986,10 +990,14 @@ function teacherActivityRowHtml(r){
     bar=`<span class="ta-row-done"><span class="ta-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>${c.done}/${c.total} ${r.isCheck?'turned in':'done'}</span>`;
   }
   const sel=r.id===activityDetailId;
-  return `<button type="button" class="ta-row${sel?' is-sel':''}${(r.archived||r.deleted)?' is-off':''}" data-ta-pick data-id="${escAttr(r.id)}"${sel?' aria-current="true"':''}>`
+  const keepBox=keepable
+    ? `<label class="ta-row-keep" title="Keep in Today's activities: once its date has arrived, this card stays in students' Today's activities every day until you untick it."><input type="checkbox" data-set-activity-keep-today data-id="${escAttr(r.id)}"${r.kept?' checked':''} aria-label="Keep ${escAttr(r.title)} in Today's activities"><span aria-hidden="true">Today</span></label>`
+    : '';
+  return `<div class="ta-row-wrap">`
+    +`<button type="button" class="ta-row${sel?' is-sel':''}${(r.archived||r.deleted)?' is-off':''}" data-ta-pick data-id="${escAttr(r.id)}"${sel?' aria-current="true"':''}>`
     +num+`<span class="ta-row-main"><span class="ta-row-top"><span class="ta-row-date">${escHtml(when)}</span>`
     +tags.map(([t,k])=>`<span class="ta-tag${k?' ta-tag-'+k:''}">${t}</span>`).join('')+`</span>`
-    +`<span class="ta-row-title">${escHtml(r.title)}</span>${bar}</span></button>`;
+    +`<span class="ta-row-title">${escHtml(r.title)}</span>${bar}</span></button>${keepBox}</div>`;
 }
 /* Which groups the Units screen shows open: every one while a search is
    typed, else the teacher's own fold, else only the newest unit that holds
@@ -1121,6 +1129,7 @@ function teacherPickActivity(id){
   // Safe here: Teacher view songs (the room's song) is another tab, and
   // leaving it already stopped its card (setTeacherView).
   if(typeof stopCardAudio==='function') stopCardAudio();
+  if(id!==activityDetailId) activityDetailTab='settings';   // another activity opens on Settings
   activityDetailId=id; activityEditId=null;
   /* Picked under a flat filter or a search, where every unit's fold is out
      of sight: the card's unit opens for the way back to Units. The newest
