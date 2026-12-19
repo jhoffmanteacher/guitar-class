@@ -435,7 +435,10 @@ function renderClassActivities(){
        teacher cleared for this student is never the hero. caStartHereId
        answers "is anything left to do?" for the "next up" toast and the
        resume card, so it is null when nothing is pending but cleared cards. */
-    const pickable = pendingPool.filter(a => myClears[a.id] !== true);
+    /* Semester 1 (Modules 1-3) cards are never "next" (Jonathan, 2026-12-19: they stop counting): they wait in their
+       own fold at the bottom, so the hero, the "next up" toast and the caught-up state only read the rest. */
+    const s1Ids = new Set(groups.filter(g => caIsSemester1(g.sec)).flatMap(g => g.cards.map(a => a.id)));
+    const pickable = pendingPool.filter(a => myClears[a.id] !== true && !s1Ids.has(a.id));
     const heroPick = pickable.find(a => !caIsOptional(a)) || pickable[0] || null;
     caStartHereId = heroPick ? heroPick.id : null;
     const todayDone = list.filter(a => isDone(a) && inToday(a) && !caKeptInToday(a)).sort((x, y) => byDate(x, y) || byPos(x, y));
@@ -462,7 +465,7 @@ function renderClassActivities(){
        yesterday, or optional cards above it in the fold), the hero is drawn FIRST in Today's grid, with its own date
        chip, and leaves the group it would have been in. Nothing else moves: finished kept cards at the front of
        Today keep their slots, so the hero goes in right after them (before the first card really pending). */
-    const firstPending = (todayPending.find(a => !isDone(a)) || {}).id || (since && since.ids[0]) || ((restGroups[0] && restGroups[0].cards[0]) || {}).id || null;
+    const firstPending = (todayPending.find(a => !isDone(a)) || {}).id || (since && since.ids[0]) || ((restGroups.find(g => !caIsSemester1(g.sec)) || { cards: [] }).cards[0] || {}).id || null;
     if(heroPick && firstPending !== heroPick.id){
       // The hero may already be in Today, below a cleared required card of the same day: take it out so it draws once.
       todayPending = todayPending.filter(a => a.id !== heroPick.id);
@@ -493,10 +496,13 @@ function renderClassActivities(){
         + `</div>`
       : '';
     let pendingHtml, s1Todo = [];
-    if(!pendingCount){
+    // Pending cards outside Semester 1: none left → the caught-up state, with any unfinished Semester 1 cards in their fold.
+    const pendingMain = pendingGroups.filter(g => !caIsSemester1(g.sec)).reduce((n, g) => n + g.cards.length, 0);
+    if(!pendingMain){
+      s1Todo = restGroups.filter(g => caIsSemester1(g.sec));
       // The Today hero's caught-up state: the free-play actions.
       // Any finished card dated today still shows under it, done.
-      pendingHtml = finished.length ? caFreePlayHeroHtml() + todayHtml : '';
+      pendingHtml = (finished.length || todayCards.length) ? caFreePlayHeroHtml() + todayHtml : '';
     } else {
       // Everything else pending, minus the Today and Since cards (restGroups,
       // above), wrapped in ONE Unfinished fold — module headings
