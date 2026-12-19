@@ -1,6 +1,6 @@
 /* tools/checks/cards.mjs — practice cards: the card data and player, keys, fold, full screen, loop and speed ladder,
    release day, record and compare, memory fade, song help.
-   Sections: 1bf, 1gj, 1eb, 1fe, 1fc, 1fj, 1ft, 1fm, 1db, 1ct, 1cr2, 1cr.
+   Sections: 1bf, 1gj, 1gk, 1eb, 1fe, 1fc, 1fj, 1ft, 1fm, 1db, 1ct, 1cr2, 1cr.
    Part of tools/checks.mjs (cut into one file per area on 2026-12-05; section numbers, headings and run order
    unchanged): tools/checks.mjs imports these and runs them in its main(), in its fixed order. Shared helpers and the
    run's counts (TALLY) are in ./lib.mjs. */
@@ -2344,5 +2344,44 @@ function checkBuilderParts() {
   ok(`1gj: parts-proof: ${m[1]} cases pass (pinned ${PARTS_PROOF_PIN}): ca-93's Lead rebuilt from its part file note for note, every refusal of the parts branch, the audit's flag owners, the writer's dry run with a part`);
 }
 
-export { checkPracticeCards, checkBuilderParts, checkLoopSpeed, checkSongHelp, checkSpeedLadder, checkReleaseDay, checkRecordCompare,
+/* ════════════════════════════════════════════════════════════════════
+   1gk. A section caption that says "the same chords as <section>" (ES "los
+   mismos acordes de la / del / que <sección>") names a section of the same
+   view that plays exactly the same set of chords. Friday check 2026-12-19:
+   ca-97's Chorus 1, Chorus 2, Solo and Chorus 3 said "the same chords as
+   Intro" in both languages, but the Intro also has C7 and A7 (the builder
+   took a section that is only the Intro's last bars as its twin; fixed in
+   tools/song-build/draft.mjs the same day).
+   ════════════════════════════════════════════════════════════════════ */
+function checkSameChordsCaptions() {
+  head('1gk. "The same chords as <section>" captions: that section plays the same chords (EN and ES)');
+  const ctx = { window: {}, console: { log() {}, warn() {} } };
+  vm.createContext(ctx);
+  vm.runInContext(readFileSync(join(ROOT, 'class-activities.js'), 'utf8'), ctx);
+  const CA = ctx.window.CLASS_ACTIVITIES || [];
+  const setOf = S => [...new Set((S.notes || []).filter(x => x && !x.rest && Array.isArray(x.frets) && x.note).map(x => x.note))].sort().join(' ');
+  let n = 0; const bad = [];
+  for (const a of CA) {
+    if (!a || a.view !== 'card' || !a.card) continue;
+    const views = [['card', a.card.sections]].concat(Object.entries(a.card.otherViews || {}).map(([k, v]) => [k, v && v.sections]));
+    for (const [vk, secs] of views) {
+      (secs || []).forEach((S, i) => {
+        for (const [lang, cap, key] of [['en', S.caption, 'label'], ['es', S.caption_es, 'label_es']]) {
+          if (typeof cap !== 'string') continue;
+          const m = lang === 'en' ? /the same chords as (?:the )?(.+)$/i.exec(cap) : /mismos acordes (?:que (?:el |la |los |las )?|de la |del |de los |de las )(.+)$/i.exec(cap);
+          if (!m) continue;
+          n++;
+          const ref = m[1].trim().toLowerCase();
+          const R = secs.find(T => T !== S && String(T[key] || '').toLowerCase() === ref);
+          if (!R) continue;   // "the first chorus" and the like: not a section name, not this check's business
+          if (setOf(S) !== setOf(R)) bad.push(`${a.id} ${vk} sec${i} [${lang}] "${cap}": {${setOf(S)}} vs ${R.label} {${setOf(R)}}`);
+        }
+      });
+    }
+  }
+  if (bad.length) { err(`1gk: ${bad.length} of ${n} "same chords as" captions name a section with other chords: write the chords out instead`); TALLY.problems++; for (const l of bad.slice(0, 8)) console.log('      ' + l); return; }
+  ok(`1gk: ${n} of ${n} "same chords as" captions name a section with the same chords`);
+}
+
+export { checkPracticeCards, checkBuilderParts, checkSameChordsCaptions, checkLoopSpeed, checkSongHelp, checkSpeedLadder, checkReleaseDay, checkRecordCompare,
   checkMemoryFade, checkCardKeysAndTickPop, checkNoChecklist, checkFullscreenBack, checkFoldedActivity };

@@ -163,7 +163,7 @@ function teacherActivityPlace(id){
       ? `A Songs-page song, ${off} \u2014 no student sees it.`
       : a.coreTile
         ? 'A Songs-page card \u2014 every student can open it from the Songs page, as a small link on a Core song tile.'
-        : 'A Songs-page song \u2014 every student can open it from the Songs page, under More Play Along songs.')+noGate;
+        : 'A Songs-page song \u2014 every student can open it from the Songs page.')+noGate;
   }
   if(a && caIsTeacherSong(a, cfg.classSongs||{}))
     return 'A Teacher-only songs card \u2014 no student sees it until you use Move to Class activities.'+noGate;
@@ -407,7 +407,7 @@ function teacherActivityCtlKit(cfg, activities){
   // A movable song (caIsSongCard) can go to the Songs page instead — see
   // teacherSetSongPlace. Its board slot is kept for the trip back.
   const songBtn=a=>caIsSongCard(a)
-    ? `<button class="tg-seg-btn" data-set-song-place data-id="${escAttr(a.id)}" data-state="songs" title="Take this off the board and put it on every student's Songs page, under More Play Along songs">Move to Songs</button>`
+    ? `<button class="tg-seg-btn" data-set-song-place data-id="${escAttr(a.id)}" data-state="songs" title="Take this off the board and put it on every student's Songs page">Move to Songs</button>`
     // A teacher-only card moved here goes back the same way — see
     // teacherSetClassSong. Its board slot is kept for the next trip.
     : a.teacherOnly===true
@@ -645,9 +645,9 @@ function teacherBoardBuiltCardHtml(a, cfg, kit){
         +`<div class="t-board-ctl">`
         +`<button class="tg-seg-btn" data-set-activity-archived data-id="${escAttr(a.id)}" data-state="restore" title="${escAttr(teacherActivityDeleted(a.id,cfg)?'Put this activity back — it returns blank, ready to place and publish':'Put this activity back, with its date and name')}">Restore</button>`
         +(teacherActivityDeleted(a.id,cfg)?'':`<button class="tg-seg-btn t-act-danger" data-delete-activity data-id="${escAttr(a.id)}" title="Clear this activity's date, name and gate clears too">Delete</button>`)
-        +`<button class="tg-seg-btn" data-open-activity data-id="${escAttr(a.id)}">Preview</button></div>`
+        +`<button class="tg-seg-btn" data-open-activity data-id="${escAttr(a.id)}" data-open-tab="preview">Preview</button></div>`
       : `<div class="t-board-ctl">${moveSelect(a,'Assign to…',null)}`
-        +`<button class="tg-seg-btn" data-open-activity data-id="${escAttr(a.id)}">Preview</button>`
+        +`<button class="tg-seg-btn" data-open-activity data-id="${escAttr(a.id)}" data-open-tab="preview">Preview</button>`
         +songBtn(a)
         +`<span class="t-board-ctl-sp">`
         +`<button class="tg-seg-btn" data-set-activity-archived data-id="${escAttr(a.id)}" data-state="archive" title="Retire this activity without ever placing it">Archive</button>`
@@ -718,7 +718,7 @@ function teacherBoardAssignedCardHtml(a, cfg, kit){
        which is what gets used every day, reads as the card's controls
        and these read as the ones you reach for rarely. */
     +`<div class="t-board-ctl t-board-foot">${doneSummary(a)}`
-    +`<span class="t-board-ctl-sp"><button class="tg-seg-btn" data-open-activity data-id="${escAttr(a.id)}">Preview</button>`
+    +`<span class="t-board-ctl-sp"><button class="tg-seg-btn" data-open-activity data-id="${escAttr(a.id)}" data-open-tab="preview">Preview</button>`
     +`<button class="tg-seg-btn" data-copy-activity-link data-id="${escAttr(a.id)}">Copy link</button>`
     +(isRetired?'':`<button class="tg-seg-btn" data-unassign-activity data-id="${escAttr(a.id)}" title="Send this back to Built — it keeps its date and name">Un-assign</button>`)
     +retireBtns+`</span></div>`
@@ -844,7 +844,7 @@ function teacherBoardArchToggle(key, open){ boardArchOpen[key]=!!open; }
    (Units — the default — / This week / Keep practicing / Kept in Today / Not dated /
    All)
    and one row per card with its #N, date, title and a done bar. RIGHT, the
-   picked activity: a header, then three tabs — Preview (the default; what
+   picked activity: a header, then three tabs — Preview (a "Preview" button opens on it; a list pick opens on Settings; what
    renderTeacherActivityDetail always drew), Students (the roll and the
    per-student table, in the same [data-ta-live] boxes the refresh repaints)
    and Settings (the board's per-card controls, drawn by the same

@@ -1784,6 +1784,7 @@
     'hub.verSingleNotes':    { en: 'Single notes', es: 'Notas individuales' },
     'hub.verSheet':          { en: 'Chord sheet', es: 'Hoja de acordes' },
     'hub.noMatch':           { en: 'No song matches. Try fewer letters, or press All songs.', es: 'Ninguna canción coincide. Prueba con menos letras o toca Todas las canciones.' },
+    'hub.noMatchFilters':    { en: 'No song fits these picks. Pick another genre or language.', es: 'Ninguna canción cumple con estas opciones. Elige otro género u otro idioma.' },
     // VIDEO-ONLY SONGS (Jonathan, 2026-12-14: "Move them to a different page but hide it"; songsVideoOnlyHtml,
     // app/explore.js): the page of the songs with videos and no card, shown only in the teacher console. Its title, the
     // line under it, its links column, the line with no song on it, and what anyone else sees in its place.
@@ -3568,6 +3569,7 @@
     'fvg.score':             { en: '{right} of {asked} right', es: '{right} de {asked} correctos' },
     'fvg.done':              { en: 'You named {right} of {asked} chord changes.', es: 'Nombraste {right} de {asked} cambios de acorde.' },
     'fvg.learned':           { en: 'You know every chord change in this song.', es: 'Conoces cada cambio de acorde de esta canción.' },
+    'fvg.learnedPart':       { en: 'You know every chord change in this part.', es: 'Conoces cada cambio de acorde de esta parte.' },
     'fvg.over':              { en: 'The song is over.', es: 'La canción terminó.' },
     'fvg.faster':            { en: 'Play again faster', es: 'Jugar otra vez más rápido' },
     'fvg.top':               { en: 'That was the full speed.', es: 'Eso fue a la velocidad normal.' },

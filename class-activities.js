@@ -15991,7 +15991,7 @@ window.CLASS_ACTIVITIES = [
         },
         {
           label: 'Chorus 1', label_es: 'Coro 1',
-          caption: 'Chorus 1 · the same chords as Intro', caption_es: 'Coro 1 · los mismos acordes de la Intro',
+          caption: 'Chorus 1 · Am, B7, Em and Edim7', caption_es: 'Coro 1 · Am, B7, Em y Edim7',
           fromBar: 41, bars: 16,
           notes: [
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 4 },
@@ -16033,7 +16033,7 @@ window.CLASS_ACTIVITIES = [
         },
         {
           label: 'Chorus 2', label_es: 'Coro 2',
-          caption: 'Chorus 2 · the same chords as Intro', caption_es: 'Coro 2 · los mismos acordes de la Intro',
+          caption: 'Chorus 2 · the same chords as Chorus 1', caption_es: 'Coro 2 · los mismos acordes del Coro 1',
           fromBar: 73, bars: 16,
           notes: [
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 4 },
@@ -16056,7 +16056,7 @@ window.CLASS_ACTIVITIES = [
         },
         {
           label: 'Solo', label_es: 'Solo',
-          caption: 'Solo · the same chords as Intro', caption_es: 'Solo · los mismos acordes de la Intro',
+          caption: 'Solo · the same chords as Chorus 1', caption_es: 'Solo · los mismos acordes del Coro 1',
           fromBar: 89, bars: 16,
           notes: [
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 4 },
@@ -16113,7 +16113,7 @@ window.CLASS_ACTIVITIES = [
         },
         {
           label: 'Chorus 3', label_es: 'Coro 3',
-          caption: 'Chorus 3 · the same chords as Intro', caption_es: 'Coro 3 · los mismos acordes de la Intro',
+          caption: 'Chorus 3 · the same chords as Chorus 1', caption_es: 'Coro 3 · los mismos acordes del Coro 1',
           fromBar: 129, bars: 16,
           notes: [
             { frets: [['A', 0], ['D', 2], ['G', 2], ['B', 1], ['e', 0]], note: 'Am', midi: [45, 52, 57, 60, 64], beats: 4 },

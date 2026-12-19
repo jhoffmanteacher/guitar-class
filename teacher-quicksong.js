@@ -246,7 +246,7 @@ function tqsPageHtml(){
     + `<div class="sb-fields tqs-names">`
     + `<div class="sb-field"><label for="tqs-title">Song title</label><input id="tqs-title" class="sb-input" data-tqs-field="title" maxlength="120" autocomplete="off" value="${escAttr(tqs.title)}"${off}>${why('title')}</div>`
     + `<div class="sb-field"><label for="tqs-artist">Artist <span class="tqs-opt">(optional)</span></label><input id="tqs-artist" class="sb-input" data-tqs-field="artist" maxlength="120" autocomplete="off" value="${escAttr(tqs.artist)}"${off}>${why('artist')}</div>`
-    + `</div><div class="sb-hint">Students will see: <b data-tqs-see>${escHtml(tqsSeeText(doc))}</b> on Songs → More Play Along songs.</div>`
+    + `</div><div class="sb-hint">Students will see: <b data-tqs-see>${escHtml(tqsSeeText(doc))}</b> on the Songs page.</div>`
     + `<div class="sb-field tqs-chart"><label for="tqs-text">The chart</label>`
     + `<div class="sb-hint tqs-hint-top">Paste the chords over the words. A line with only chord names is a chord line; a line like [Chorus] is a heading.</div>`
     + `<textarea id="tqs-text" class="sb-pastebox tqs-paste" data-tqs-field="text" spellcheck="false" autocomplete="off" placeholder="${escAttr('[Verse 1]\nG             D\nWords under the chords, the way the sheet looks\nEm            C\nThe next line of words')}"${off}>${escHtml(tqs.text)}</textarea>`
@@ -265,7 +265,7 @@ function tqsPageHtml(){
     + `<div class="sb-h tqs-pvh">Preview: what students see</div><div class="tqs-pv" data-tqs-pvslot>${tqsPvEmptyHtml(doc)}</div>`
     + why('general')
     + `<div class="tqs-pubrow"><button type="button" class="sb-btn primary big" data-sb-act="tqs-publish" data-tqs-pub${pubOff ? ' disabled' : ''}>${tqs.listed ? 'Publish the changes' : 'Publish'}</button>`
-    + `<div class="tqs-pubwhy" data-tqs-pubwhy role="status">${escHtml(pubOff || (tqs.listed ? 'Students get the change at their next sign-in or tab return.' : 'It goes on the Songs page under More Play Along songs.'))}</div></div>`
+    + `<div class="tqs-pubwhy" data-tqs-pubwhy role="status">${escHtml(pubOff || (tqs.listed ? 'Students get the change at their next sign-in or tab return.' : 'It goes on the Songs page.'))}</div></div>`
     + `</div>`;
 }
 function tqsSeeText(doc){ const s = sbStudentsSee(doc.title, doc.artist); return doc.song && doc.song.kind !== QS_KIND ? s : s.replace(/ — Play Along$/, ' — Chords and lyrics'); }
@@ -288,7 +288,7 @@ function tqsRefresh(){
     el.hidden = !show; el.innerHTML = show ? tqsWhyHtml(w[f]) : '';
   });
   const btn = page.querySelector('[data-tqs-pub]'); if(btn) btn.disabled = !!pubOff;
-  const pw = page.querySelector('[data-tqs-pubwhy]'); if(pw) pw.textContent = pubOff || (tqs.listed ? 'Students get the change at their next sign-in or tab return.' : 'It goes on the Songs page under More Play Along songs.');
+  const pw = page.querySelector('[data-tqs-pubwhy]'); if(pw) pw.textContent = pubOff || (tqs.listed ? 'Students get the change at their next sign-in or tab return.' : 'It goes on the Songs page.');
   const see = page.querySelector('[data-tqs-see]'); if(see) see.textContent = tqsSeeText(doc);
   const h = document.querySelector('[data-tqs-head]'); if(h) h.textContent = doc.title || 'New song';
   const ha = document.querySelector('[data-tqs-headartist]'); if(ha) ha.textContent = doc.artist;
@@ -857,7 +857,7 @@ async function tqsPublish(){
     for(const a of drop) await tqsDeleteRec(a);
     me.done = (again ? `Published the changes to "${doc.title}" (${teacherBsVerText(ver)})` : `Published "${doc.title}" (${teacherBsVerText(ver)})`)
       + (card ? ' as a practice card.' : cardBase != null ? ' as a chord sheet.' : '.')
-      + ' It is on the Songs page under More Play Along songs; students get it at their next sign-in or tab return.'
+      + ' It is on the Songs page; students get it at their next sign-in or tab return.'
       + (late ? ` The chords were not placed within ${tqsSecs(TQS_WAITS.publish)}, so it was published without them: once the line above says they are placed, publish the changes to add them.` : '');
     if(typeof builtSongsSync === 'function') builtSongsSync();
   }catch(e){

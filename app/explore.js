@@ -809,7 +809,7 @@ function songsLibraryHtml(rows){
   const count = songs.length === all.length ? t('hub.groupCount', { n: all.length }) : t('hub.countOf', { n: songs.length, all: all.length });
   /* My favorites with no star anywhere on the list: how to star one (not "no song matches"); after a failed sign-in
      read, that the stars have not loaded (not "no favorites"). */
-  const none = show === 'fav' && !all.some(s => songFavs[s.favKey] === true) ? t(progressLoadFailed ? 'hub.favNotLoaded' : 'hub.favNone') : t('hub.noMatch');
+  const none = show === 'fav' && !all.some(s => songFavs[s.favKey] === true) ? t(progressLoadFailed ? 'hub.favNotLoaded' : 'hub.favNone') : t(words.length ? 'hub.noMatch' : 'hub.noMatchFilters');   // no words typed: only the Language / Genre picks left nothing
   /* My favorites after a failed sign-in read, with stars on the page (this session's own taps): the rows, then a line
      that says the others have not loaded (review R2-3; the strip says it too). */
   const favNote = show === 'fav' && progressLoadFailed && songs.length ? `<p class="sh-lib-fav-note">${escHtml(t('hub.favOthersNotLoaded'))}</p>` : '';

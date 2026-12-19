@@ -194,7 +194,7 @@ async function teacherSrLoadSongs(){
       const hidden = cfg.hiddenActivities || {};
       const songs = (window.CLASS_ACTIVITIES || []).filter(a => caIsLibraryCard(a, cfg.songLibrary || {}));
       /* Not a card that is only a link on a Core song's row (coreTile: the Watchtower Strum Pattern): the Songs page has no row for it. */
-      rows = teacherSongsRows(cfg, songs).filter(r => r.a && !r.a.coreTile && !(r.lib && (hidden[r.a.id] === true || teacherActivityRetired(r.a.id, cfg))));
+      rows = teacherSongsRows(cfg, songs).filter(r => r.a && !r.a.coreTile && !((r.lib || r.also) && (hidden[r.a.id] === true || teacherActivityRetired(r.a.id, cfg))));
     } else if(typeof songsAllSongs === 'function'){
       songsTakeModuleSongs();
       rows = songsAllSongs();

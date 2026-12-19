@@ -19,7 +19,7 @@ Moved from CLAUDE.md (2026-11-26); CLAUDE.md "Three regimes" points here. Conten
 ### ⚠️ Three regimes decide what may change in a module
 A progress key is `${setId}-${station}-sec${gi}-${i}`: a step that changes INDEX loses its tick (1dl runs
 `rule-zero-proof.mjs`).
-- **Modules 1–`FROZEN_THROUGH` (3):** labels match BY INDEX; new steps only appended to a section's tail; no renames.
+- **Modules 1–`FROZEN_THROUGH` (4):** labels match BY INDEX; new steps only appended to a section's tail; no renames.
   Keyed-MC choices frozen (1ap); a keyed MC may be ADDED to an existing step; reword only via
   `response.renamedChoices` (old text → new choice), then re-pin 1ap.
 - **Modules 4–`OPEN_THROUGH` (6):** steps insertable anywhere inside a section; `response` removable or changeable,
@@ -53,7 +53,7 @@ remap in `teacher-core.js`. Prove with `node tools/rule-zero-proof.mjs d0cd004`.
   re-rolls it. Fewer than 3 choices are not shuffled. `MC_PINNED` is narrow on purpose (catch-alls only). `answer: 0`
   is fine (the shuffle hides the slot).
 - Never name an option by position. Rewording after students arrive orphans their picks.
-- **1ap** pins Modules 1..`FROZEN_MC_THROUGH_MODULE` (**3**) by fingerprint: raise it with the class (re-run, paste the
+- **1ap** pins Modules 1..`FROZEN_MC_THROUGH_MODULE` (**4**) by fingerprint: raise it with the class (re-run, paste the
   fingerprints, same commit); never lower it.
 - Check a video's watch range before writing a question about it. New authoring fields go in `STUDENT_VALUE_NAME_RE`.
 

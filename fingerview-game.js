@@ -95,7 +95,10 @@ function fvGameTick(bars){
   const T = s.ok.T;
   for(const i of fvGameChanges(T, fvPartFrom(), fvPartTo())){
     if(g.done.has(i)) continue;
-    const ev = T.events[i], ask = ev.at - FV_GAME.askBeats * fvGameBeat(ev);
+    /* Never stop before the chord just ahead of this change has sounded: the dark dots would show that chord, not the
+       one asked (a change under askBeats after the one before it, e.g. Seven Nation Army, Las Mañanitas). */
+    const ev = T.events[i], pv = T.events[i - 1],
+      ask = Math.max(ev.at - FV_GAME.askBeats * fvGameBeat(ev), pv ? pv.at + 1e-4 : -Infinity);
     if(bars < ask) return false;
     if(bars >= ev.at || fvGameLearned(g, fvGameKeyOf(T, i))){ g.done.add(i); continue; }   // started past it, or learned: not asked
     fvGameAsk(i, ask);
@@ -142,6 +145,7 @@ function fvGameAnswer(name){
     /* Every change learned: the round is over here, the song stays stopped. */
     if(fvGameAllLearned()){ g.learned = true; fvGameEnd(); return; }
     s.pos = Math.max(fvPartFrom() - fvLeadInBars(), q.at - FV_GAME.runUpBeats * fvGameBeat(s.ok.T.events[q.i]));
+    if(document.hidden){ fvDraw(s.pos); fvPaintControls(); return; }   // the tab was hidden while the answer showed: stay stopped
     fvPlay();
   }, FV_GAME.showMs);
 }
@@ -190,7 +194,7 @@ function fvGamePaint(){
     box.hidden = false;
   } else if(g.over){
     const pass = g.asked > 0 && g.right * 100 >= FV_GAME.passPct * g.asked, up = pass ? fvGameNextStop() : -1;
-    const tail = [g.learned ? t('fvg.learned') : '', pass && up < 0 ? t('fvg.top') : ''].filter(Boolean).join(' ');
+    const tail = [g.learned ? t(fvS.part == null ? 'fvg.learned' : 'fvg.learnedPart') : '', pass && up < 0 ? t('fvg.top') : ''].filter(Boolean).join(' ');
     box.className = 'fvg-box fvg-end';
     box.innerHTML = `<p class="fvg-head" role="status">${fvEsc(g.asked ? t('fvg.done', { right: g.right, asked: g.asked }) : t('fvg.over'))}${tail ? ' ' + fvEsc(tail) : ''}</p>`
       + `<div class="fvg-opts">`

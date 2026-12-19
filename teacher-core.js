@@ -446,7 +446,7 @@ function teacherShellClick(e){
   // writes happen on 'change', below.
   if(e.target.closest('[data-board-number]') || e.target.closest('[data-move-activity]')) return;
   const openAct=e.target.closest('[data-open-activity]');
-  if(openAct){ openActivityDetail(openAct.dataset.id); return; }
+  if(openAct){ openActivityDetail(openAct.dataset.id, openAct.dataset.openTab); return; }
   if(e.target.closest('[data-back-to-activities]')){ backToActivitiesList(); return; }
   const open=e.target.closest('[data-open-student]');
   if(open) openStudentDetail(open.dataset.uid);
@@ -961,7 +961,7 @@ function teacherPaintRosterNote(){
 const TEACHER_REFRESH_MS=60000;
 const TEACHER_AUTO_REFRESH_VIEWS=['activities','students','skills','responses','trouble'];
 // Views where student progress isn't on screen at all — no Refresh bar.
-const TEACHER_NO_PERIOD_VIEWS=['songbuilder','manage','mic','errors','reports'];   // pages that never read the period filter: applyTeacherViewChrome hides it there
+const TEACHER_NO_PERIOD_VIEWS=['songbuilder','manage','mic','errors','reports','songs','songrequests','tsongs'];   // pages that never read the period filter (songs, songrequests: count every period, allStudentsRaw): applyTeacherViewChrome hides it there
 const TEACHER_NO_REFRESH_BAR_VIEWS=['livequiz','mic','reports','tsongs','minutes','errors','songrequests','songbuilder'];   // minutes, errors, songrequests: their own Refresh (renderTeacherMinutes, renderTeacherErrors, renderTeacherSongRequests); songbuilder reads its drafts itself
 let teacherStudentsAt=0;          // when the roster on screen was read (ms); 0 = not yet
 let teacherRefreshing=false;      // a read is out — no overlapping fetches
@@ -1656,7 +1656,11 @@ let restoreActivityScroll = false;
    scrolls to the top: the detail pages re-render in place (a tab, a
    Preview-as-student toggle, a Clear), and jumping mid-grid is its own bug.
    window, not a scroll pane: the dashboard is a plain long page. */
-function openActivityDetail(id){
+function openActivityDetail(id, tab){
+  /* A newly opened activity starts on Settings (Jonathan, 2026-12-18); a "Preview" button
+     (data-open-tab="preview") opens the card as a student sees it. */
+  if(tab && TA_TABS.includes(tab)) activityDetailTab=tab;
+  else if(id!==activityDetailId) activityDetailTab='settings';
   const from = teacherView==='songs' ? 'songs' : (teacherView==='students' && studentDetailUid) ? 'student' : 'activities';
   if(teacherView==='activities' && activityBoardMode) activityListScrollY=window.scrollY;
   activityDetailFrom=from;

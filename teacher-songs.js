@@ -352,7 +352,7 @@ function teacherSongsRowHtml(s, d){
   const students=(!a ? '' : roster.length
     ? `<span class="t-songs-done">${done} of ${roster.length} done</span><span class="t-songs-pop" title="Students who opened this song from the Songs page, and how many times in all (since Nov 1, 2026)">${popTxt}</span>`
     : (teacherRosterMissing() ? '' : '<span class="t-songs-done">No student data yet</span>'))+favLine;
-  const acts=!a ? '' : `<button class="tg-seg-btn" data-open-activity data-id="${escAttr(a.id)}" title="Open the card as a student sees it">Preview</button>`
+  const acts=!a ? '' : `<button class="tg-seg-btn" data-open-activity data-id="${escAttr(a.id)}" data-open-tab="preview" title="Open the card as a student sees it">Preview</button>`
     +`<button class="tg-seg-btn" data-copy-activity-link data-id="${escAttr(a.id)}">Copy link</button>`
     /* A built song (an 'sb-' id, Manage → Built songs) stays on the Songs page: no move. */
     +(lib && !isBuiltSongId(a.id) ? `<button class="tg-seg-btn" data-set-song-place data-id="${escAttr(a.id)}" data-state="activities" title="Move to Class activities: take this off the Songs page and put it back on the Class activities board, in its old slot if it had one, otherwise in Built">Move to activities</button>` : '');

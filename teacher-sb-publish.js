@@ -31,7 +31,7 @@
    shows the Beat step's red box here too ("This song does not fit the builder"), and does NOT block.
    A first Publish asks nothing (one click); an edit of a live song
    asks once. The only place it goes:
-   Songs → "More Play Along songs" (the board is Part e, later). Writes, in this order:
+   the Songs page (the board is Part e, later). Writes, in this order:
      1. ONE transaction: songFiles/{audio.id} read (it must be 'ready' and match the audio entry; read
         inside the transaction, so a copy another tab deletes meanwhile stops it), builtSongsMeta/list read
         (it must have room), builtSongs/{id} = { v, title, artist, audio, song, savedAt: the server's time } (the rules'
@@ -329,7 +329,7 @@ function sbPublishPaneHtml(d){
       ${why.length && !same ? `<div class="sb-flag red"><span class="fi">!</span><div class="sb-flag-body"><b>Publish is off until:</b><ul class="sb-list">${why.slice(0, 6).map(w => `<li>${escHtml(w)}</li>`).join('')}</ul>${why.length > 6 ? `and ${why.length - 6} more.` : ''}</div></div>` : ''}
     </div><div>
       <div class="sb-h">Where does it go?</div>
-      <div class="sb-opt on sb-where" role="note"><span class="sb-radio"></span><span><span class="sb-opt-t">Songs page · More Play Along songs</span><span class="sb-opt-d">Every student can open it: no date, no Mark complete, never required.</span></span></div>
+      <div class="sb-opt on sb-where" role="note"><span class="sb-radio"></span><span><span class="sb-opt-t">Songs page</span><span class="sb-opt-d">Every student can open it: no date, no Mark complete, never required.</span></span></div>
       <p class="sb-hint">${p ? `Students have the ${escHtml(teacherBsVerText(p.ver))} now. Publishing the changes replaces it` : 'Students see it'} at their next sign-in, or when they come back to the site's tab (it checks at most every 15 minutes).</p>
       <div class="sb-row"><button type="button" class="sb-btn small" data-sb-act="export" data-sb-v="draft"${sbBusy ? ' disabled' : ''}>Export the song file and its mp3</button></div>
       <p class="sb-hint">${escHtml(SB_EXPORT_HINT)}</p>
@@ -403,7 +403,7 @@ async function sbPublish(){
     const ws = was && was.doc && was.doc.song && was.doc.song.sheet;
     if(ws && ws.id && !(doc.song.sheet && doc.song.sheet.id === ws.id)) await sbDeleteAudio(ws.id, null);   // a lyrics sheet the song no longer names
     sbNote = was ? `Published the changes to "${doc.title}" (${teacherBsVerText(ver)}). Students get them at their next sign-in or tab return.`
-      : `Published "${doc.title}" (${teacherBsVerText(ver)}): it is on the Songs page under More Play Along songs, and students see it at their next sign-in or tab return. Unpublish takes it off.`;
+      : `Published "${doc.title}" (${teacherBsVerText(ver)}): it is on the Songs page, and students see it at their next sign-in or tab return. Unpublish takes it off.`;
     if(typeof builtSongsSync === 'function') builtSongsSync();
   }catch(e){
     const where = step === 'song' ? ' Nothing was written: students have what they had before. Press Publish again.' : ' Nothing was written.';
@@ -644,7 +644,7 @@ function sbPublishedHtml(id){
     const s = doc.song || {}, a = doc.audio || {}, secs = Array.isArray(s.sections) ? s.sections : [], bars = Array.isArray(s.bars) ? s.bars.length : 0;
     const level = s.level && s.level.versions === 'both' ? 'full and power chords' : s.level && s.level.versions === 'power' ? 'power chords' : 'full chords';
     body = `<dl class="sb-kv sb-pubkv">
-        <dt>Where</dt><dd>Songs page · More Play Along songs, for every student <span class="sb-hint">(Hidden in the Songs view takes it off for now)</span></dd>
+        <dt>Where</dt><dd>Songs page, for every student <span class="sb-hint">(Hidden in the Songs view takes it off for now)</span></dd>
         <dt>Recording</dt><dd>${escHtml(sbLen(a.durationSec))} · ${a.gainDb != null ? escHtml((a.gainDb >= 0 ? '+' : '−') + Math.abs(Number(a.gainDb)).toFixed(1)) + ' dB · ' : ''}${escHtml(String(Math.round(Number(s.bpm) * 10) / 10))} BPM · ${bars} bars · ${escHtml(sbMb(a.bytes))} behind the school sign-in</dd>
         <dt>Card</dt><dd>${secs.length} section${secs.length === 1 ? '' : 's'} · ${escHtml(Object.keys(s.chords || {}).join(' '))} · ${escHtml(level)}</dd>
         <dt>Today's checks</dt><dd>${verdict.ok ? '<span class="sb-ok">✓</span> ' : '<span class="sb-bad">✗</span> '}${escHtml(verdict.text)}${verdict.ok ? '' : ' <span class="sb-hint">(students\' pages leave it out)</span>'}</dd>

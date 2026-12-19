@@ -8,6 +8,16 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-19 — Friday check fixes
+
+- **What's Next?** no longer stops on a chord change that comes right after another one before that earlier chord has
+  played, so the dark dots always show the chord it asks about (Seven Nation Army, Las Mañanitas, Smells Like Teen
+  Spirit). If you switch tabs while an answer shows, the song stays stopped. Learning every change in one part now
+  says "in this part", not "in this song".
+- **Francés Limón**: the choruses and the solo list their chords (Am, B7, Em and Edim7) instead of saying "the same
+  chords as Intro", which has two more.
+- **Songs**: when the Language and Genre picks leave no song, the message says to pick another genre or language.
+
 ## 2026-12-18 — In-Class Activities: Semester 1 folds away
 
 - On **In-Class Activities**, every Module 1, 2 and 3 activity is now in one **Semester 1** section at the bottom of

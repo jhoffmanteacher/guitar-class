@@ -55,7 +55,7 @@
      checks/console.mjs          1ai 1cf 1ch 1fv 1fu
      checks/audio.mjs            1ak 1bk 1dz 1bj 1bu 1ev 1fw 1dx 1dy 1en 1em
      checks/content.mjs          1am 1aq 1ar 1ar2 1as 1an 1aw 1ax 1ay 1az 1ba 1bb 1be
-     checks/cards.mjs            1bf 1gj 1eb 1fe 1fc 1fj 1ft 1fm 1db 1ct 1cr2 1cr
+     checks/cards.mjs            1bf 1gj 1gk 1eb 1fe 1fc 1fj 1ft 1fm 1db 1ct 1cr2 1cr
      checks/card-views.mjs       1cc 1er 1bf2 1bv
      checks/activities-page.mjs  1cs 1cq 1eo 1ds
      checks/layout.mjs           1df 1ej 1ek 1el 1ei 1da 1cz 1eu 1et 1es
@@ -100,7 +100,7 @@ import { checkActivitySize, checkHappyBirthdayRhythm, checkShortResponseBudget, 
   checkDaily5Switch, checkBareWatchSteps, checkUnbalancedInlineP, checkStrumLineGaps, checkBeatsClaimMatchesTab,
   checkCureChorusOrder, checkJourneyButtonLastStep, checkFourStepsAndPaging,
   checkJourneyGuitarToggle } from './checks/content.mjs';
-import { checkPracticeCards, checkBuilderParts, checkLoopSpeed, checkSongHelp, checkSpeedLadder, checkReleaseDay, checkRecordCompare,
+import { checkPracticeCards, checkBuilderParts, checkSameChordsCaptions, checkLoopSpeed, checkSongHelp, checkSpeedLadder, checkReleaseDay, checkRecordCompare,
   checkMemoryFade, checkCardKeysAndTickPop, checkNoChecklist, checkFullscreenBack,
   checkFoldedActivity } from './checks/cards.mjs';
 import { inOwnViews, checkRecordingVersions, checkSongsOpenOnLoad, checkCardViews, checkSheetCards,
@@ -328,6 +328,7 @@ function checkNeverRules(sets) {
   checkJourneyGuitarToggle();
   checkPracticeCards(rcCtx);
   checkBuilderParts();
+  checkSameChordsCaptions();
   checkSheetCards();
   inOwnViews(rcCtx, () => checkChordGridCards(rcCtx));
   inOwnViews(rcCtx, () => checkRecordingVersions(rcCtx));

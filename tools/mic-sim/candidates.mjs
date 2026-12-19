@@ -321,10 +321,12 @@ const COACH_ONSET_REFRACT = 140;`);
         if (ch.pend) ccResolvePend(ch);
         if (ch.result === null){ ch.win = win; ch.pend = { t: at, readings: [], dev: rel - ch.beat * cc.beatMs }; }`);
   rep(`  const h = { v: toneOk === false ? 'off' : 'ok', readings: ch.readings, dev: p.dev };
+  if (cc.openCheck === true) h.oc = oc || { heard: null, fit: null, vote: true };   // vote: the new check had no sound to judge, so today's vote decided
   if (!ch.hold || Math.abs(h.dev) < Math.abs(ch.hold.dev)) ch.hold = h;
 }`, `  const v = toneOk === false ? 'off' : 'ok';
   if (CC_PICK === 'first' || CC_PICK === 'best' && v === 'ok'){ ch.hold = null; ch.decDev = p.dev; ch.result = v; ccGridDecided(p.dev); ccChipRefresh(cc.changes.indexOf(ch)); return; }
   const h = { v, readings: ch.readings, dev: p.dev };
+  if (cc.openCheck === true) h.oc = oc || { heard: null, fit: null, vote: true };
   if (CC_PICK === 'best'){ if (!ch.hold) ch.hold = h; return; }
   if (CC_PICK === 'near'){ if (!ch.hold || Math.abs(h.dev) < Math.abs(ch.hold.dev)) ch.hold = h; return; }
   ch.hold = h;

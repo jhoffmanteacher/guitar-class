@@ -2183,6 +2183,10 @@ body.rail-collapsed .rail-tools .tool-popup{
 .ta-row-wrap:hover{background:var(--bg2)}
 .ta-row.is-sel{border-left-color:var(--purple-accent)}
 .ta-row-wrap:has(.ta-row.is-sel){background:var(--purple-bg)}
+/* Song builder list: bare rows, no wrapper (Friday check 2026-12-19) */
+.ta-list-body > .ta-row+.ta-row{border-top:1px solid var(--border)}
+.ta-list-body > .ta-row:hover{background:var(--bg2)}
+.ta-list-body > .ta-row.is-sel{background:var(--purple-bg)}
 .ta-row-wrap > .ta-row{flex:1 1 auto;min-width:0}
 .ta-row-keep{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px var(--sp-8) 7px 2px;font-size:var(--fs-11);color:var(--text2);cursor:pointer}
 .ta-row-keep input{margin:0;cursor:pointer}

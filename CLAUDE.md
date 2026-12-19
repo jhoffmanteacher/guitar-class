@@ -163,7 +163,7 @@ activity: `node tools/ca.mjs ca-62` (`--list` for all; field notes `docs/class-a
 
 ## Three regimes (module progress)
 
-`FROZEN_THROUGH` = 3, `OPEN_THROUGH` = 6. Raise `FROZEN_THROUGH` (= `FROZEN_MC_THROUGH_MODULE`) when the class ENTERS a
+`FROZEN_THROUGH` = 4, `OPEN_THROUGH` = 6. Raise `FROZEN_THROUGH` (= `FROZEN_MC_THROUGH_MODULE`) when the class ENTERS a
 module; never lower either (1dl): module progress never resets unless Jonathan does it. Regimes, the 4/5 swap, keyed
 MCs: `.claude/rules/modules.md`.
 

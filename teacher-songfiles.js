@@ -281,14 +281,14 @@ const TEACHER_SF_SORTS = [['artist', 'Artist'], ['title', 'Song title'], ['atten
 const TEACHER_SF_SORT_KEY = 'gc-teacher-songfiles-sort';
 let teacherSfSort = (() => { try{ const v = localStorage.getItem(TEACHER_SF_SORT_KEY); return TEACHER_SF_SORTS.some(s => s[0] === v) ? v : 'artist'; }catch(e){ return 'artist'; } })();
 let teacherSfFind = '';         // "Find a song": the words typed (this tab only)
-const TEACHER_SF_KIND_RE = /^(.+?)-(?:backing-([a-g][b#]?m?)-(\d+)bpm-(\d+)hz-([a-z][a-z-]*)|(lyrics-sheet)|(full))$/;
+const TEACHER_SF_KIND_RE = /^(.+?)-(?:backing-([a-g][b#]?m?7?)-(\d+)bpm-(\d+)hz-([a-z][a-z-]*)|(lyrics-sheet)|(full))$/;
 const TEACHER_SF_MIX = { full: 'Full mix', 'rhythm-down': 'Rhythm guitar turned down', 'lead-down': 'Lead guitar turned down', 'guitar-down': 'Guitar turned down', 'vocals-down': 'Singing turned down' };
 /* One id's parts: { base, key, bpm, hz, mix, sheet }; base is the whole id when the id follows no known shape. */
 function teacherSfParse(id, file){
   const m = TEACHER_SF_KIND_RE.exec(String(id));
   if(!m) return { base: String(id), key: '', bpm: 0, hz: 0, mix: '', sheet: /\.pdf$/i.test(String(file || '')) };
   let key = m[2] || '';
-  const fk = key && /-backing-([A-Ga-g][b#]?m?)-\d+bpm-/.exec(String(file || ''));
+  const fk = key && /-backing-([A-Ga-g][b#]?m?7?)-\d+bpm-/.exec(String(file || ''));
   if(fk && fk[1].toLowerCase() === key) key = fk[1];
   else if(key) key = key.charAt(0).toUpperCase() + key.slice(1);
   return { base: m[1], key, bpm: Number(m[3]) || 0, hz: Number(m[4]) || 0, mix: m[5] || (m[7] ? 'full' : ''), sheet: !!m[6] };

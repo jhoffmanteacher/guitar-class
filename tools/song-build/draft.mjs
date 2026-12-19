@@ -150,7 +150,11 @@ export function draftSpec(ctx, A) {
     /* "the same chords as" an earlier section: the same bars, or one of the two is the other with bars before it
        (a first verse a bar shorter than the second) */
     const tail = (x, y) => x.length <= y.length && JSON.stringify(y.slice(y.length - x.length)) === JSON.stringify(x);
-    const twin = secs.slice(0, i).find((p, j) => tail(sections_[j].chart, chart) || tail(chart, sections_[j].chart));
+    /* ...and the same chords: a chorus that is only the last bars of a longer intro is not "the same chords as" it when
+       the intro has chords the chorus never plays (Francés Limón, Friday check 2026-12-19) */
+    const chordsOf = (c) => uniq(c.flatMap(x => x.split(/\s+/).map(nameIn)).filter(n => n !== '-')).sort().join(' ');
+    const twin = secs.slice(0, i).find((p, j) => chordsOf(sections_[j].chart) === chordsOf(chart)
+      && (tail(sections_[j].chart, chart) || tail(chart, sections_[j].chart)));
     if (twin) {
       out.caption = `${s.label} · the same chords as ${twin.label}`;
       out.caption_es = `${es} · los mismos acordes ${fem(labelEs(twin.label)) ? 'de la' : 'del'} ${labelEs(twin.label)}`;

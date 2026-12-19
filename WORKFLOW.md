@@ -290,6 +290,26 @@ Only what is still open. The Friday check writes its open findings here (skill `
 before 2026-11-19, with the decisions that bind (the stopped-game headline, the grid step cap, the count-in, the
 top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-history-to-2026-11-18.md`, section 2.
 
+- [ ] **Friday check 2026-12-19: findings left open** (129 Fast commits reviewed, 3 areas, Opus xhigh; 11 fixes
+  shipped the same night with `Review: Friday check`). Waiting for Jonathan:
+  - In-class activities, "Semester 1" fold (646b8446): when a student's only unfinished cards are in Modules 1-3,
+    the next card sits inside the closed Semester 1 fold, with no Today box and no "caught up" box, yet Mark complete
+    says "Your next activity is at the top." Should an unfinished Module 1-3 card still be "next" and lifted to the top,
+    or should Semester 1 cards stop counting as next? (app/activities-list.js ~465; fix ready either way.)
+  - Console Songs: Core rows always read "0 opened, 0 times" (Core cards open through songsHubOpenCard, which counts
+    nothing) and sort last under "Most opened". Hide the count on those rows, or start counting Core opens?
+  - Console Songs: a Core song's row picks its highest-layer card even when that card is Hidden, while the Songs page
+    skips Hidden cards (5 of 5 Core songs differ when the power-chord card is Hidden: Preview and "X of N done" follow
+    the hidden card). Matching the page turns 1ch's R4-3 pin red (a Hidden card keeps its own console row), so it is
+    a call: which card should a Core row follow when its top card is Hidden? (teacher-songs.js ~227)
+  Not fixed, small: What's Next? drill, Pause then Start restarts at the count-in and the first speed (fingerview-game.js
+  ~304); a deep link to a finished Module 1-3 card opens Completed, not Semester 1 (app/activities.js ~39); keyboard
+  focus is dropped after the Songs Genre pick (explore.js ~392), the console's Video-only / Back buttons
+  (teacher-songs.js ~395, also flashes "Loading…"), "Show account ids" (teacher-accounts.js ~271) and What's Next?'s
+  round-end paint (fingerview-game.js ~204); "1 songs" (teacher-songs.js ~302); "Written answers" vs "Written
+  responses" (teacher-students.js 815/841); 'games.fb.readyHow' says "on the beat" where some notes land off it;
+  the in-class-activities skill's songs-links.md still describes the removed Core tiles.
+
 - [ ] **Friday check 2026-12-12: findings left open** (72 Fast commits reviewed, 4 areas, Opus xhigh; the 18 fixes
   shipped the same night with `Review: Friday check`). Waiting for Jonathan:
   - ca-29 (Watchtower) now has three switches; the Full / Power pair sits unlabelled on the Recording row and the
