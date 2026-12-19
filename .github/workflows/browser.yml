@@ -80,8 +80,9 @@ on:
   # The full walk alone (smoke-full; no English jobs, no slow lane), every Friday evening Pacific, so the
   # Friday check (Fridays 11 PM Pacific) reads its result instead of walking for 40 minutes itself
   # (skill friday-check, step 1b). Cron is UTC and ignores daylight saving: Saturday 03:37 UTC is Friday
-  # 7:37 PM PST (winter) and 8:37 PM PDT (summer). The job stops itself at 50 minutes (timeout-minutes),
-  # so even in summer it is over by 9:27 PM, an hour before 10:30 PM, which is room for GitHub starting
+  # 7:37 PM PST (winter) and 8:37 PM PDT (summer). The job stops itself at 65 minutes (timeout-minutes; the
+  # walk passed smoke's default 40-minute --timeout on 2026-12-19 while still moving, as songs were added, so
+  # it runs with --timeout 3300), so even in summer it is over by 9:42 PM, room for GitHub starting
   # a scheduled run late (it may delay one at busy times, or skip it; the Friday check then walks itself).
   # Off the hour on purpose: GitHub's own advice, the top of the hour is when runs queue longest.
   # Scheduled runs use main's tip. Public repo: GitHub's standard runners cost nothing.
@@ -221,7 +222,7 @@ jobs:
     name: smoke, full walk (English and Spanish)
     if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -256,7 +257,7 @@ jobs:
         env:
           CHROME: ${{ steps.chrome.outputs.chrome-path || steps.chrome2.outputs.chrome-path }}
         run: |
-          node tools/ci/run-and-annotate.mjs --title "smoke full walk" --log "$RUNNER_TEMP/ci-out/smoke-full.log" --summary '^smoke: (✓|✗|[0-9]+ sets|Tuning)' --deadline 45 -- node tools/smoke.mjs
+          node tools/ci/run-and-annotate.mjs --title "smoke full walk" --log "$RUNNER_TEMP/ci-out/smoke-full.log" --summary '^smoke: (✓|✗|[0-9]+ sets|Tuning)' --deadline 60 -- node tools/smoke.mjs --timeout 3300
       - name: Keep the output
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
