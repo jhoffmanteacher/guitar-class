@@ -350,8 +350,8 @@ async function renderSongsHub(){
    (songsFindFold: accents, case and apostrophes folded). Kept while the page is open, never stored: a reload opens on
    Song A-Z, All, All and an empty Find box (checks.mjs 1ch pins the defaults). Under 760px the artist moves under the
    title and the Added column is left out.
-   COUNTING: a Play Along card on the Songs list opens through songsLibraryOpen (the song-open count); a Core song's
-   card that is not a library card opens through songsHubOpenCard, counting nothing (as the Core tiles did).
+   COUNTING: every Play Along on the Songs list opens through songsLibraryOpen (the song-open count), a Core song's
+   card that is not a library card included since 2026-12-19 (Jonathan: "Console song should start counting").
    FAVORITES (Jonathan, 2026-12-13: "a favorites button for students to build a favorites menu of their own"): a star
    button at the start of every row (aria-pressed; its label names the song) stars the song for this student
    (songsFavToggle; the save, the look-only rule and the shared-Chromebook rule: Song favorites at the end of
@@ -789,7 +789,8 @@ function songsLibraryHtml(rows){
     + `<span class="sh-lib-arrow" aria-hidden="true">${k === sortKey ? '&#x25BE;' : ''}</span></button></th>`;
   const day = d => { try { return new Date(d + 'T12:00:00').toLocaleDateString(getLang() === 'es' ? 'es-US' : 'en-US', { month: 'short', day: 'numeric' }); } catch(e) { return d; } };
   const row = s => {
-    const open = s.main ? ((caIsLibrarySong(s.main) ? 'songsLibraryOpen(' : 'songsHubOpenCard(') + jsonAttrArg(s.main.id) + ')') : '';
+    // Every row's Play Along counts in songOpens, a Core song's too (Jonathan, 2026-12-19: the console's Songs view counts them).
+    const open = s.main ? 'songsLibraryOpen(' + jsonAttrArg(s.main.id) + ')' : '';
     const play = s.main ? `<button type="button" class="sh-lib-play${s.done ? ' done' : ''}" aria-label="${escAttr(t('hub.playAlong') + ': ' + s.title)}" title="${escAttr(t('hub.playAlong'))}" onclick="${open}"><span aria-hidden="true">&#x25B6;</span></button>` : '';
     return `<tr class="sh-lib-song${s.core ? ' sh-core-song' : ''}">`
       + `<td class="sh-lib-c-fav">${songsFavBtnHtml(s)}</td>`
@@ -938,8 +939,9 @@ function songsHubOpenCard(id){
    progress load cannot wipe it (1bo). The console's Songs view
    (renderTeacherSongs, teacher.js) shows how many students opened each song
    and the total. Not counted: the teacher account and the dev bypass
-   (isGatePreviewer), a signed-out visitor, a Core song's row, a card opened
-   from In-Class Activities or a link. */
+   (isGatePreviewer), a signed-out visitor, a card opened from In-Class
+   Activities or a link. A Core song's row counts too since 2026-12-19
+   (Jonathan: "Console song should start counting"). */
 function songsLibraryOpen(id){
   try {
     if(currentUser && db && !isGatePreviewer() && typeof firebase !== 'undefined' && firebase.firestore && firebase.firestore.FieldValue)

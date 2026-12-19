@@ -153,7 +153,8 @@ function checkRosterSkipsTrainerStub() {
      writes { songOpens: { <id>: increment(1) } } with { merge: true } to the
      signed-in student's progress doc and still opens the card;
    - the teacher account, the dev bypass and a signed-out visitor write nothing
-     (and still open the card); a Core song row writes nothing;
+     (and still open the card); a Core song row's Play Along counts too (Jonathan, 2026-12-19: "Console song should
+     start counting"; it wrote nothing before);
    - teacherFetchStudents keeps only whole counts 1..1000 per song from a
      student-written map (strings, negatives, NaN, huge numbers, a non-object).
    - the song list (2026-12-02; every song on the site since 2026-12-13): one row per song and one Play Along per
@@ -161,7 +162,7 @@ function checkRosterSkipsTrainerStub() {
      column: ca-58 on the Watchtower row), the defaults (Song A-Z, All songs, All languages, an empty Find), each of
      the four sorts drawn in its order, the language and Show buttons' counts, the Find box on six queries, and a
      two-letter songLang on every card with `library`; a Core row's Play Along (a card that is not a library card)
-     counts nothing.
+     counts once (since 2026-12-19).
    Pinned: every library card (1 button each), 3 non-counted sign-ins, 8 doctored values. */
 const FAV_CASES = 30;   // 2026-12-13: the Songs page's favorites and progress (FAVORITES AND PROGRESS below); 28 after review R1, 30 after R2
 async function checkSongPopularity(ctx) {
@@ -204,7 +205,9 @@ async function checkSongPopularity(ctx) {
         out.mains = (markup.match(/class="sh-lib-play/g) || []).length;
         out.songs = songsAllSongs().length;
         out.withMain = songsAllSongs().filter(x => x.main).length;
-        [...markup.matchAll(/onclick="([^"]*songsLibraryOpen[^"]*)"/g)].forEach(m => {
+        // Library cards' buttons only: a Core row's power-chord card counts too since 2026-12-19, checked below.
+        const libIds = new Set(lib.map(a => a.id));
+        [...markup.matchAll(/onclick="([^"]*songsLibraryOpen[^"]*)"/g)].filter(m => libIds.has((/\\("([^"]+)"\\)/.exec(unAttr(m[1])) || [])[1])).forEach(m => {
           const h = unAttr(m[1]);
           log.length = 0; opened.length = 0; new Function(h)();
           out.rows.push({ n: 1, res: [{ log: log.slice(), opened: opened.slice() }] });
@@ -305,11 +308,11 @@ async function checkSongPopularity(ctx) {
     if (v.writes !== 0) flag(`${k}: a Songs-page click wrote ${v.writes} time(s) \u2014 only students count`);
     if (v.opened.length !== 1) flag(`${k}: the card did not open (${JSON.stringify(v.opened)})`);
   }
-  /* A Core song's Play Along (a Core row whose card is not a library card) must not count: draw the list and click
-     every Core row's Play Along button. */
+  /* A Core song's Play Along (a Core row whose card is not a library card) counts like any other row since 2026-12-19
+     (Jonathan): draw the list and click every Core row's Play Along button; each one writes one count and opens its card. */
   const core = JSON.parse(run(`(() => {
-    const keepDb = db, keepH = songsHubOpenCard, keepU = currentUser, keepGp = isGatePreviewer, keepFb = window.firebase; let writes = 0; const clicks = [];
-    db = { collection: () => ({ doc: () => ({ set: () => { writes++; return Promise.resolve(); } }) }) };
+    const keepDb = db, keepH = songsHubOpenCard, keepU = currentUser, keepGp = isGatePreviewer, keepFb = window.firebase; let writes = 0, coreWrites = 0, coreClicks = []; const clicks = [], sets = [], who = {};
+    db = { collection: c => ({ doc: d => ({ set: (data, opt) => { writes++; sets.push({ c, d, data: JSON.parse(JSON.stringify(data)), merge: !!(opt && opt.merge) }); return Promise.resolve(); } }) }) };
     window.firebase = { firestore: Object.assign(() => db, { FieldValue: { increment: n => ({ __inc: n }) } }) };
     songsHubOpenCard = id => { clicks.push(id); }; currentUser = { uid: 'stu-1', email: 'stu@x.test' }; isGatePreviewer = () => false;
     const unAttr = v => v.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
@@ -317,14 +320,36 @@ async function checkSongPopularity(ctx) {
       songsTakeModuleSongs();
       const html = songsLibraryHtml();
       [...html.matchAll(/<tr class="sh-lib-song sh-core-song">(.*?)<\\/tr>/g)].forEach(r => {
-        const m = /class="sh-lib-play[^"]*"[^>]*onclick="(songsHubOpenCard[^"]*)"/.exec(r[1]);
+        const m = /class="sh-lib-play[^"]*"[^>]*onclick="(songs(?:HubOpenCard|LibraryOpen)[^"]*)"/.exec(r[1]);
         if (m) new Function(unAttr(m[1]))();
       });
+      coreClicks = clicks.slice(); coreWrites = writes;
+      /* The teacher, the dev bypass and a signed-out visitor: a Core row's click opens the card and counts nothing. */
+      const first = [...html.matchAll(/<tr class="sh-lib-song sh-core-song">(.*?)<\\/tr>/g)].map(r => /class="sh-lib-play[^"]*"[^>]*onclick="(songs(?:HubOpenCard|LibraryOpen)[^"]*)"/.exec(r[1])).find(Boolean);
+      const lentEmail = typeof TEACHER_EMAIL === 'undefined';
+      if (lentEmail) globalThis.TEACHER_EMAIL = 'jhoffman@seq.org';
+      try {
+        for (const [k, user, prev] of [['teacher', { uid: 't', email: TEACHER_EMAIL }, null], ['bypass', { uid: 'd', email: 'dev@x' }, true], ['signed out', null, false]]) {
+          currentUser = user; isGatePreviewer = prev === null ? keepGp : () => prev;
+          const w0 = writes, c0 = clicks.length;
+          if (first) new Function(unAttr(first[1]))();
+          who[k] = { writes: writes - w0, opened: clicks.length - c0 };
+        }
+      } finally { if (lentEmail) delete globalThis.TEACHER_EMAIL; }
     } finally { db = keepDb; songsHubOpenCard = keepH; currentUser = keepU; isGatePreviewer = keepGp; if (keepFb === undefined) delete window.firebase; else window.firebase = keepFb; }
-    return JSON.stringify({ writes, clicks });
+    return JSON.stringify({ writes: coreWrites, clicks: coreClicks, sets: sets.slice(0, coreWrites), who });
   })()`));
-  if (core.clicks.length !== 5) flag(`${core.clicks.length} Core rows open a card that is not a library card (${JSON.stringify(core.clicks)}); pinned 5 (the power-chord cards; Let It Be's ca-62 is a library card and counts)`);
-  if (core.writes !== 0) flag(`clicking ${core.clicks.length} Core song Play Along button(s) wrote ${core.writes} count(s) \u2014 only library cards count`);
+  if (core.clicks.length !== 6) flag(`${core.clicks.length} Core rows' Play Along buttons clicked (${JSON.stringify(core.clicks)}); pinned 6 (the five power-chord cards and Let It Be's library card ca-62)`);
+  if (core.writes !== core.clicks.length) flag(`clicking ${core.clicks.length} Core song Play Along button(s) wrote ${core.writes} count(s) \u2014 each one should count once`);
+  core.sets.forEach((w, i) => {
+    const keys = Object.keys((w.data && w.data.songOpens) || {});
+    if (w.c !== 'progress' || w.d !== 'stu-1' || !w.merge || keys.length !== 1 || keys[0] !== core.clicks[i] || !w.data.songOpens[keys[0]] || w.data.songOpens[keys[0]].__inc !== 1)
+      flag(`Core row ${core.clicks[i]}'s click wrote ${JSON.stringify(w)} \u2014 want progress/stu-1, merge, songOpens { ${core.clicks[i]}: increment(1) }`);
+  });
+  for (const k of ['teacher', 'bypass', 'signed out']) {
+    const r = core.who[k];
+    if (!r || r.writes !== 0 || r.opened !== 1) flag(`a Core row's click as ${k}: ${JSON.stringify(r)} \u2014 want no write and the card opened`);
+  }
   // teacherFetchStudents keeps only sane counts.
   let tsrc = '';
   try { tsrc = siteSource('teacher.js', ROOT); } catch { flag('teacher.js unreadable'); return; }

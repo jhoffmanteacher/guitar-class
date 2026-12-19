@@ -18,7 +18,7 @@ up as normal on login").** `const CA_GATE_LOCKS = false;` beside
 
 **The gate, as it runs when switched on:** `caBlockers()` — a visible
 (`caIsVisible`), undone (`classActivities[id]!==true`), uncleared activity or
-check — drives `body.ca-gated` via `applyActivityGate()`.
+check that is not a Semester 1 card (`caIsSemester1Id`: a seeded board row in Modules 1-3; Jonathan 2026-12-19) — drives `body.ca-gated` via `applyActivityGate()`.
 - Gate previewers (`isGatePreviewer()`: teacher, dev bypass) never see it. A
   failed progress load (`progressLoadFailed`) reads as "nothing blocking":
   never lock on a guess.
@@ -73,7 +73,7 @@ card (`teacherSetActivityOptional`) writes `config/class.optionalActivities`
 - An optional card is still VISIBLE — `caIsVisible()` does not read the map —
   but never a blocker. It renders an "Optional" tag (`caOptionalTagHtml()`, in
   both meta-line builders: hero, plain card and check).
-- The rule lives in three places that must agree: `caBlockers()` (`app/activities-list.js`, via
+- The rule lives in three places that must agree (Semester 1 cards never block in any of them, 2026-12-19): `caBlockers()` (`app/activities-list.js`, via
   `caIsOptional()`), `teacherBlockersFor()` (`teacher-config.js`), `journeyBlockers()`
   (tabs/journey.js).
 - The Today hero: required and unfinished first (2026-11-12), as stated under

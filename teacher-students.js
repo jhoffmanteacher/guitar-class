@@ -400,7 +400,7 @@ async function teacherSetPmWeekGoal(weekId, raw){
    a card ticked "Keep in Today's activities", keepTodayActivities, which is
    left out whatever its date). Required =
    exactly teacherBlockersFor (visible to that student, not Optional, not
-   cleared, never a CAS student). Most behind first, then the older oldest
+   cleared, not a Semester 1 card, never a CAS student). Most behind first, then the older oldest
    card, then name. It reads nothing new: the progress docs and config/class
    are already loaded. ── */
 let teacherStuFilter='all';   // 'all' | 'behind' | 'away' (Back from an absence, below)
@@ -512,7 +512,9 @@ function teacherAbsenceFor(stu, cfg, today, workDays, view){
     if(back<recentFrom) break;
     const gap=caSinceGap(visDates, last, back);
     if(!gap) continue;
-    const req=vis.filter(a=>gap.includes(dates[a.id]) && !teacherActivityOptional(a.id, cfg) && clears[a.id]!==true);
+    // Semester 1 cards are left out, as the student's "Since your last visit" leaves them out (2026-12-19).
+    const req=vis.filter(a=>gap.includes(dates[a.id]) && !teacherActivityOptional(a.id, cfg) && clears[a.id]!==true
+      && !caIsSemester1Id((cfg&&cfg.activityBoard)||{}, !!(cfg&&cfg.activityBoardSeeded===true), a.id));
     if(!req.length) continue;
     return {back, last, days:gap, total:req.length, done:req.filter(a=>(stu.classActivities||{})[a.id]===true).length};
   }

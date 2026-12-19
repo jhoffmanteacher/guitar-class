@@ -52,7 +52,7 @@ let teacherSongsVideoOnly = false;
 function teacherSongsFold(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
 function renderTeacherSongs(){
   const box=document.getElementById('t-grid-container');
-  const intro=`<div class="t-songs-intro">Every song on the students&rsquo; Songs page, one row each, as they find it there. The songs with videos and no card to play along with are not on that page: <strong>Video-only songs</strong>, after Find a song, lists them. <strong>Visible / Hidden</strong>, the pencil and <strong>Move to activities</strong> work on the Play Along songs; Core songs and class songs are managed in Class activities. Under <strong>Students</strong>, &ldquo;opened&rdquo; counts clicks on the Songs page since Nov 1, 2026: how many students, and how many times in all. Its last line, <strong>favorites</strong>, counts the students who starred the song on their Songs page.</div>`;
+  const intro=`<div class="t-songs-intro">Every song on the students&rsquo; Songs page, one row each, as they find it there. The songs with videos and no card to play along with are not on that page: <strong>Video-only songs</strong>, after Find a song, lists them. <strong>Visible / Hidden</strong>, the pencil and <strong>Move to activities</strong> work on the Play Along songs; Core songs and class songs are managed in Class activities. Under <strong>Students</strong>, &ldquo;opened&rdquo; counts clicks on the Songs page since Nov 1, 2026 (Core songs with no song-list card of their own since Dec 19, 2026): how many students, and how many times in all. Its last line, <strong>favorites</strong>, counts the students who starred the song on their Songs page.</div>`;
   if(!box.querySelector('.t-songs')) box.innerHTML='<div class="t-loading">Loading…</div>';
   loadTeacherClassConfig().then(cfg=>{
     if(teacherView!=='songs') return;   // switched views mid-flight
@@ -221,10 +221,10 @@ function teacherSongsRows(cfg, songs){
       const nm=String(sg.name||''), cut=nm.indexOf(' — ');
       const title=(cut>0 ? nm.slice(0,cut) : nm).replace(/^["“”]+|["“”]+$/g,''), artist=cut>0 ? nm.slice(cut+3) : '';
       const tk=keyOf(title), ak=keyOf(artist), core=sg.core===true && sg.type!=='Focus';
-      /* A Core song's Play Along: its highest-layer whole-song card that is not archived or deleted (the Songs page's
-         songsCoreBestCard, read with this console's settings). */
+      /* A Core song's Play Along: its highest-layer whole-song card that is not archived, deleted or Hidden (the Songs
+         page's songsCoreBestCard, read with this console's settings; Who lists are per student, so not read here). */
       const slug=core && typeof songJourneySlug==='function' ? songJourneySlug(sg) : '';
-      const main=slug ? (window.CLASS_ACTIVITIES||[]).filter(a=>a.view==='card' && a.card && a.card.wholeSong && a.journey===slug && !teacherActivityRetired(a.id,cfg))
+      const main=slug ? (window.CLASS_ACTIVITIES||[]).filter(a=>a.view==='card' && a.card && a.card.wholeSong && a.journey===slug && !teacherActivityRetired(a.id,cfg) && (cfg.hiddenActivities||{})[a.id]!==true)
         .sort((x,y)=>(Number(y.journeyLayer)||0)-(Number(x.journeyLayer)||0))[0] || null : null;
       const g=met.find(x=>coded(x) && same(x,tk,ak)) || met.find(x=>coded(x) && x.tk===tk) || met.find(x=>same(x,tk,ak));
       if(g){
@@ -344,13 +344,13 @@ function teacherSongsRowHtml(s, d){
     : `<span class="t-songs-off">${s.core ? 'Core song' : s.also ? 'Class activity too' : 'Class activity'}</span>`;
   const done=a ? roster.filter(st=>(st.classActivities||{})[a.id]===true).length : 0;
   // Popularity (songsLibraryOpen): students who opened the card from the Songs page, and the total opens. Only clicks
-  // since 2026-11-01 count. No numbers while the roster is missing (loading, or the note above says it did not load).
+  // since 2026-11-01 count (a Core row whose card is not a library card: since 2026-12-19, when it started counting). No numbers while the roster is missing (loading, or the note above says it did not load).
   const popTxt=`${s.openers} opened, ${s.opens} ${s.opens===1?'time':'times'}`;
   /* Favorites (FAVORITES, above): a third line under Students while the roster is in, on every row. A line, not a
      column: the table fits 1366 beside the menu with its buttons. */
   const favLine=roster.length ? `<span class="t-songs-fav${s.favs?' on':''}" title="Students who starred this song on their Songs page">${s.favs} ${s.favs===1?'favorite':'favorites'}</span>` : '';
   const students=(!a ? '' : roster.length
-    ? `<span class="t-songs-done">${done} of ${roster.length} done</span><span class="t-songs-pop" title="Students who opened this song from the Songs page, and how many times in all (since Nov 1, 2026)">${popTxt}</span>`
+    ? `<span class="t-songs-done">${done} of ${roster.length} done</span><span class="t-songs-pop" title="Students who opened this song from the Songs page, and how many times in all (since ${s.core && !lib?'Dec 19':'Nov 1'}, 2026)">${popTxt}</span>`
     : (teacherRosterMissing() ? '' : '<span class="t-songs-done">No student data yet</span>'))+favLine;
   const acts=!a ? '' : `<button class="tg-seg-btn" data-open-activity data-id="${escAttr(a.id)}" data-open-tab="preview" title="Open the card as a student sees it">Preview</button>`
     +`<button class="tg-seg-btn" data-copy-activity-link data-id="${escAttr(a.id)}">Copy link</button>`
