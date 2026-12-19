@@ -102,7 +102,9 @@ function teacherBlockersFor(stu, cfg){
   const view=teacherBoardView(cfg);
   // Optional activities never block — mirrors caBlockers() in app.js.
   return (window.CLASS_ACTIVITIES||[]).filter(a=>
-    teacherActivityVisible(a,cfg,today,stu.uid,view) &&!teacherActivityOptional(a.id,cfg) && (stu.classActivities||{})[a.id]!==true && clears[a.id]!==true);
+    teacherActivityVisible(a,cfg,today,stu.uid,view) &&!teacherActivityOptional(a.id,cfg) && (stu.classActivities||{})[a.id]!==true && clears[a.id]!==true
+    // Semester 1 cards never block (Jonathan, 2026-12-19) — mirrors caBlockers().
+    && !caIsSemester1Id((cfg&&cfg.activityBoard)||{}, !!(cfg&&cfg.activityBoardSeeded===true), a.id));
 }
 /* The detail pages' Gate column reads as if the activity blocks. When it's
    Optional it doesn't, so say so above the grid rather than leave a column

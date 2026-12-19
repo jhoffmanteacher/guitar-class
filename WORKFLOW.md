@@ -294,7 +294,8 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
   ones. The 19 out-of-date Power Chord Switch summaries moved to `tools/mic-sim/takes-retired/` (24 current ones stay);
   he deletes the old recordings himself. When new takes come in: `node tools/mic-sim/takes-in.mjs`.
 - [x] **Friday check 2026-12-19** (129 Fast commits reviewed, 3 areas, Opus xhigh; 11 fixes shipped that night with
-  `Review: Friday check`). His calls the next morning: Semester 1 cards no longer count as "next"; a Core song's
+  `Review: Friday check`). His calls the next morning: Semester 1 cards no longer count as "next" and no longer send a student to In-Class
+  Activities at sign-in (caBlockers, teacherBlockersFor, journeyBlockers; the "everything is done" wording stays); a Core song's
   Songs-page Play Along counts in the console; a Core row following a Hidden top card is moot (he doesn't hide them;
   the play-along opens on Full chords with a Power switch). Not fixed, small: What's Next? drill, Pause then Start
   restarts at the count-in and the first speed (fingerview-game.js ~304); a deep link to a finished Module 1-3 card

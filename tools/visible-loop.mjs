@@ -112,7 +112,8 @@
        a Who list. The console and the Journey pages fold CAS into their blocker rule instead.
    R5  Blocks = visible, not optional, not done (classActivities[id] === true), not cleared for this uid (skill
        "The gate, as it runs when switched on"). Never for a gate previewer (dev bypass, the teacher's email) and
-       never after a failed progress load ("never lock on a guess"). A card the student marks complete stops
+       never after a failed progress load ("never lock on a guess"). Never a Semester 1 card (a seeded board row in
+       Modules 1-3; Jonathan 2026-12-19: they stop sending a student to In-Class Activities on arrival). A card the student marks complete stops
        blocking at once, and picking CAS lifts every blocker (skill: "Picking CAS re-runs applyActivityGate()").
        A student with no progress doc yet is gated like anyone else (skill: "A student who hasn't picked a period
        yet is gated like anyone else"; save.js: "A brand-new student (no doc) and a failed read start from the
@@ -132,7 +133,8 @@
    R14 The first card, caStartHereId (Jonathan 2026-11-12, "required and unfinished first"): a card this student
        sees, not finished and not cleared for them; a required one whenever any such required card exists, the
        newest-dated of them; else the newest-dated optional one; null when none is left. (Which of several cards
-       with the same newest date: not judged.)
+       with the same newest date: not judged.) Never a Semester 1 card (a seeded board row in Modules 1-3; Jonathan
+       2026-12-19: "Semester 1 cards no longer count as next").
    R16 Today's activities, WHICH cards (skill in-class-activities "Today's activity"; Jonathan 2026-11-09, "everything with
        a date either for the current day or dated the day before", and 2026-11-16, the console's "Keep in Today's
        activities" tick beside the release date): at sign-in, after the real renderClassActivities, caTodayIds holds
@@ -434,7 +436,14 @@ function mStudentOptional(a, S) {
 function mStudentBlockers(S) {
   if (S.previewer || !S.progressOk) return [];
   const clears = mMap(mMap(S.doc, 'activityClears'), S.uid);
-  return ACTS.filter(a => mVisible(a, S) && !mStudentOptional(a, S) && S.done[a.id] !== true && clears[a.id] !== true).map(a => a.id);
+  return ACTS.filter(a => mVisible(a, S) && !mStudentOptional(a, S) && S.done[a.id] !== true && clears[a.id] !== true && !mS1(a, S.doc)).map(a => a.id);
+}
+/* Semester 1 (Jonathan 2026-12-19): a seeded board that puts the card in Modules 1-3. Such a card never blocks (R5)
+   and is never the first card (R14). */
+function mS1(a, d) {
+  if (d.activityBoardSeeded !== true) return false;
+  const n = Number((mMap(d, 'activityBoard')[a.id] || {}).module) || 0;
+  return n >= 1 && n <= 3;
 }
 function mCoreBest(slug, S) {
   const d = S.doc;
@@ -509,7 +518,7 @@ function mDocAnswers(d, prog, uid, today) {
   const done = prog.classActivities || {};
   const vis = ACTS.filter(a => mVisible(a, S)).map(a => a.id);
   const opt = ACTS.filter(a => mOptionalFlag(a, d, !!mTicked(d, a.id))).map(a => a.id);
-  const blk = cas ? [] : vis.filter(id => !opt.includes(id) && done[id] !== true && clears[id] !== true);
+  const blk = cas ? [] : vis.filter(id => !opt.includes(id) && done[id] !== true && clears[id] !== true && !mS1(ACT[id], d));
   return { vis, opt, blk, num: mNumbers(d) };
 }
 /* The Chromebook's caches after a successful read by uid (R9). */
@@ -643,7 +652,7 @@ function mLanding(S, nav) {
 function mFirstProblem(S, got) {
   const clears = mMap(mMap(S.doc, 'activityClears'), S.uid);
   const dateOf = a => mMap(S.doc, 'activityDates')[a.id] || '';
-  const cands = ACTS.filter(a => mVisible(a, S) && S.done[a.id] !== true && clears[a.id] !== true);
+  const cands = ACTS.filter(a => mVisible(a, S) && S.done[a.id] !== true && clears[a.id] !== true && !mS1(a, S.doc));
   const req = cands.filter(a => !mStudentOptional(a, S));
   if (!cands.length) return got === null ? null : `${got} is first, but nothing unfinished and not cleared is left`;
   const pool = req.length ? req : cands;
@@ -1501,7 +1510,7 @@ async function directedSignature() {
   if (plain.length < 7 || !P || !G || !T) { fail('setup', `needs 7 plain cards, a practice card, a song card and a teacher-only card; found ${plain.length}, ${!!P}, ${!!G}, ${!!T}`); return; }
   const c = plain.slice(0, 7).map(a => a.id);
   const d = { activityBoardSeeded: true, activityBoard: {}, activityDates: {}, songLibrary: { [G.id]: false }, configVersion: 1 };
-  [...c, P.id, G.id, T.id].forEach((id, i) => { d.activityBoard[id] = { module: 1, pos: i + 1 }; d.activityDates[id] = today; });
+  [...c, P.id, G.id, T.id].forEach((id, i) => { d.activityBoard[id] = { module: 4, pos: i + 1 }; d.activityDates[id] = today; });
   d.activityDates[P.id] = tomorrow;
   const progs = { [uid]: { name: NAMES[uid], email: 'stu1@example.test', period: '4', classActivities: {}, migrations: { swap45: true } } };
   UIDS.filter(u => u !== uid).forEach((u, i) => { progs[u] = { name: NAMES[u], email: `stu${i + 2}@example.test`, period: '7', classActivities: {}, migrations: { swap45: true } }; });
@@ -1563,7 +1572,7 @@ async function directedMidnight() {
   const plain = ACTS.filter(a => !mIsSongCard(a) && a.teacherOnly !== true && a.optional !== true && a.kind !== 'check' && a.view !== 'card');
   if (plain.length < 2) { fail('setup', `needs 2 plain cards, found ${plain.length}`); return; }
   const [a0, a1] = plain.slice(0, 2).map(a => a.id);
-  const d = { activityBoardSeeded: true, activityBoard: { [a0]: { module: 1, pos: 1 }, [a1]: { module: 1, pos: 2 } }, activityDates: { [a0]: today, [a1]: tomorrow }, configVersion: 1 };
+  const d = { activityBoardSeeded: true, activityBoard: { [a0]: { module: 4, pos: 1 }, [a1]: { module: 4, pos: 2 } }, activityDates: { [a0]: today, [a1]: tomorrow }, configVersion: 1 };
   const prog = { name: NAMES[uid], email: 'stu1@example.test', period: '4', classActivities: {}, migrations: { swap45: true } };
   const store = new Store();
   store.put('config/class', d);
@@ -1660,7 +1669,7 @@ async function directedOpenCard() {
   const [a0, a1, a2] = plain.slice(0, 3).map(a => a.id), c0 = check.id, p0 = pa.id;
   /* p0: on the board, undated, "Play Along now": on the page only while it is the open card (caIsPlayAlongOnly). */
   const base = () => ({ activityBoardSeeded: true,
-    activityBoard: { [a0]: { module: 1, pos: 1 }, [a1]: { module: 1, pos: 2 }, [a2]: { module: 1, pos: 3 }, [c0]: { module: 1, pos: 4 }, [p0]: { module: 1, pos: 5 } },
+    activityBoard: { [a0]: { module: 4, pos: 1 }, [a1]: { module: 4, pos: 2 }, [a2]: { module: 4, pos: 3 }, [c0]: { module: 4, pos: 4 }, [p0]: { module: 4, pos: 5 } },
     activityDates: { [a0]: today, [a1]: today, [c0]: today }, playAlongActivities: { [p0]: true }, configVersion: 1 });
   const prog = { name: NAMES[uid], email: 'stu1@example.test', period: '4', classActivities: {}, migrations: { swap45: true } };
   const shown = page => JSON.parse(page.run(`JSON.stringify({ today: caTodayIds.slice().sort(), first: caStartHereId })`));

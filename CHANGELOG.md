@@ -12,6 +12,7 @@ month to the top of that file, so a session adding an entry here reads a short f
 
 - **In-Class Activities**: an unfinished Module 1, 2 or 3 card no longer counts as your next activity. When only
   Semester 1 cards are left, the page shows that you are caught up, and those cards wait in the Semester 1 section.
+  They no longer open In-Class Activities when you sign in, and they never sit under "Since your last visit".
 - **Songs**: opening a Core song's Play Along now counts in the teacher's Songs view, like every other song.
 
 ## 2026-12-19 — Friday check fixes

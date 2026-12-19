@@ -1643,8 +1643,16 @@ function journeyBlockers(cfg, classActivities, uid, ownPeriod){
   if((((cfg && cfg.periodOverrides) || {})[uid] || ownPeriod || '') === 'CAS') return [];
   // Optional activities (console switch) never block — mirrors caBlockers.
   return (window.CLASS_ACTIVITIES || []).filter(function(a){
-    return journeyIsVisible(a, cfg, uid) && !journeyOptional(a, cfg) && (classActivities || {})[a.id] !== true && clears[a.id] !== true;
+    return journeyIsVisible(a, cfg, uid) && !journeyOptional(a, cfg) && (classActivities || {})[a.id] !== true && clears[a.id] !== true
+      && !journeyIsSemester1(a, cfg);
   });
+}
+/* Semester 1 cards never block (Jonathan, 2026-12-19). A copy of caIsSemester1Id in app/activities-list.js: a seeded
+   board that puts the card in Modules 1 to 3 (CA_SEMESTER_1_THROUGH there). */
+function journeyIsSemester1(a, cfg){
+  if(!cfg || cfg.activityBoardSeeded !== true) return false;
+  var n = Number(((cfg.activityBoard || {})[a.id] || {}).module) || 0;
+  return n >= 1 && n <= 3;
 }
 /* Replaces the whole page — header, layers, tools dock, everything — with
    one card pointing back to In-Class Activities. A gated Journey page has nothing else to
