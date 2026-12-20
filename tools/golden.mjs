@@ -1589,6 +1589,8 @@ try {
     await until('console: teacher.js loading', `typeof showTeacherApp === 'function'`);
     await run('console:stub', STUB, 100);
     await run('console:show', `showTeacherApp({ uid: 'stub-teacher', email: TEACHER_EMAIL, displayName: 'Teacher' }).then(() => 1)`, 300);
+    await until('console: the opening page (Today)', `!!document.querySelector('#t-grid-container [data-tdy], #t-grid-container [data-ta-list]')`);
+    await run('console:to-activities', clickExpr('#t-side [data-view="activities"]'), 300);
     await until('console: the activities list', `!!document.querySelector('#t-grid-container [data-ta-list]')`);
     if (ON.livequiz) {
       // The projector stage, in the console's Live quiz view, for the same made-up game.

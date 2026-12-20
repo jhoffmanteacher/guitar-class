@@ -1,6 +1,6 @@
 /* tools/checks/console.mjs — the teacher console: config/class writes, the roster, song popularity, server reads,
    usage counts.
-   Sections: 1ai, 1cf, 1ch, 1fv, 1fu.
+   Sections: 1ai, 1cf, 1ch, 1fv, 1fu, 1gl.
    Part of tools/checks.mjs (cut into one file per area on 2026-12-05; section numbers, headings and run order
    unchanged): tools/checks.mjs imports these and runs them in its main(), in its fixed order. Shared helpers and the
    run's counts (TALLY) are in ./lib.mjs. */
@@ -1545,5 +1545,71 @@ async function checkUsageCounts(ctx) {
   if (!bad) ok(`1fu: the writer run for real in ${cases} cases: three opens make no write until the ${FLUSH_MS / 1000} s timer, then ONE { name, email, toolOpens: increment()s } merge-write to the student's own doc; nothing for the console, the teacher, the dev bypass, a signed-out visitor, a locked preview or Module Review, or 10 malformed ids; a switch of student drops the pending counts; Journey opens counted once each by slug; a floating tool counted on its open, never its close; Sign out sends what is pending; the Tuning Simulator leaves once its write is answered (a cap, at once offline), the cards answer after its wait and after a restore from the back-forward cache; ${cardTally ? `${cardTally.song + cardTally.practice} practice cards (${cardTally.song} whole songs) counted once by kind, ${cardTally.none} other activities never` : ''}; ${calls.length} countToolOpen calls, every id on the console's list of ${TOOLS.length} (${usageGames.length} games = GAMES_META, ${rowsJ.length} Journey pages); the console keeps 4 of 8 doctored counts and the true steps; ranks, Spearman and the drawn view (the teacher left out, "0 students" last, names escaped) right`);
 }
 
+/* ═════════════════════════════════════════════════════════════════
+   1gl. THE TODAY PAGE AND WHICH TAB AN ACTIVITY OPENS ON (2026-12-20) — the console opens on Today (teacher-today.js,
+   first rail row under In class), and a CURRENT activity (placed, not Hidden, not archived or deleted, and dated today,
+   ticked Keep in Today, or on the Keep practicing row) opens on its Students tab while every other one keeps opening on
+   Settings (Jonathan 2026-12-18, "yes, except for current activities" 2026-12-19). The rule is run here on 11 cases; the page's
+   wiring (default view, rail row, part list, no sw.js entry, the one dispatch) and its escaping are pinned from source.
+   ═════════════════════════════════════════════════════════════════ */
+function checkTodayPage() {
+  head('1gl. The Today page is the console\'s opening view; a current activity opens on Students, any other on Settings');
+  let bad = 0, cases = 0;
+  const flag = m => { err('1gl: ' + m); TALLY.problems++; bad++; };
+  const is = (cond, m) => { cases++; if (!cond) flag(m); };
+  let core, acts, today, boot, sw;
+  try {
+    core = readFileSync(join(ROOT, 'teacher-core.js'), 'utf8'); acts = readFileSync(join(ROOT, 'teacher-activities.js'), 'utf8');
+    today = readFileSync(join(ROOT, 'teacher-today.js'), 'utf8'); boot = readFileSync(join(ROOT, 'app/boot.js'), 'utf8'); sw = readFileSync(join(ROOT, 'sw.js'), 'utf8');
+  } catch (e) { flag('a source file is unreadable: ' + e.message); return; }
+  /* Wiring, from source. */
+  is(/\nlet teacherView='today';/.test(core), `teacher-core.js: the console must open on Today ("let teacherView='today';")`);
+  const navM = /\nconst TEACHER_NAV=\[([\s\S]*?)\n\];/.exec(core);
+  is(!!navM && /group:'In class', items:\[\['today','Today'\],\['activities','Class activities'\]/.test(navM[1]), `TEACHER_NAV's In class group must start ['today','Today'], then ['activities','Class activities']`);
+  is(/TEACHER_AUTO_REFRESH_VIEWS=\['today',/.test(core), 'TEACHER_AUTO_REFRESH_VIEWS must list today');
+  is(/else if\(teacherView==='today'\) renderTeacherToday\(\);/.test(core), `renderTeacherBody must draw Today (else if(teacherView==='today') renderTeacherToday();)`);
+  is(/else if\(teacherView==='responses'\)\{ renderTeacherResponses\(\); teacherWrittenMarkSeen\(\); \}/.test(core), 'renderTeacherBody must mark Written answers seen when it draws them');
+  is(/const TEACHER_JS_PARTS = \[[^\]]*'teacher-activities-2\.js', 'teacher-today\.js', 'teacher-songs\.js'/.test(boot), `app/boot.js TEACHER_JS_PARTS must load teacher-today.js right after teacher-activities-2.js`);
+  is(!/teacher-today\.js/.test(sw), 'sw.js lists teacher-today.js (a console part is never in sw.js)');
+  is(/<div class="t-title"[^>]*>Today<\/div>/.test(readFileSync(join(ROOT, 'index.html'), 'utf8')), 'index.html: the static page title must read Today');
+  is(!/\bwindow\.open\b|\.set\(|teacherWriteConfig|firebase\.firestore\(\)|\.collection\(/.test(today), 'teacher-today.js must read nothing of its own and write nothing');
+  const interp = [...today.matchAll(/\$\{([^}]*)\}/g)].map(m => m[1]);
+  const raw = interp.filter(x => /\b(stu\.(name|email|uid)|r\.title|dateLine)\b/.test(x) && !/escHtml|escAttr|slice\(0, ?8\)|teacherPeriodPillHtml/.test(x));
+  is(raw.length === 0, 'teacher-today.js puts a student or activity text into markup without escHtml/escAttr: ' + raw.join(' | '));
+  /* The rule, run. */
+  const pick = name => { const m = new RegExp(`function\\s+${name}\\s*\\(`).exec(acts); const b = m && jsFunctionBody(acts, name); return b ? acts.slice(m.index, acts.indexOf('{', m.index)) + b : null; };
+  const src = [pick('teacherActivityIsCurrent'), pick('teacherActivityOpenTab')];
+  if (src.includes(null)) { flag('teacherActivityIsCurrent / teacherActivityOpenTab not found in teacher-activities.js'); return; }
+  const TODAY = '2026-12-21';
+  const mk = cfgOver => {
+    const cfg = Object.assign({ activityDates: {}, keepTodayActivities: {}, activityPins: [], hiddenActivities: {}, archivedActivities: {}, deletedActivities: {}, activityBoard: {}, activityBoardSeeded: true }, cfgOver);
+    const c = vm.createContext({ teacherClassConfigLoaded: true, teacherClassConfig: cfg, dayStr: () => TODAY,
+      teacherActivityRetired: (id, k) => (k.archivedActivities || {})[id] === true || (k.deletedActivities || {})[id] === true,
+      teacherBoardView: k => ({ assigned: { a: true, b: true, c: true, d: true, e: true, f: true, g: true, h: true } }),
+      caIsSemester1Id: (b, on, id) => id === 's1', teacherActivityPins: k => k.activityPins || [] });
+    vm.runInContext(src.join('\n'), c);
+    return id => vm.runInContext(`teacherActivityOpenTab(${JSON.stringify(id)})`, c);
+  };
+  const base = { activityDates: { a: TODAY, b: '2026-12-20', c: '2026-12-22', e: TODAY, f: TODAY, g: TODAY, s1: TODAY }, keepTodayActivities: { d: true, s1: true }, activityPins: ['h'],
+    hiddenActivities: { e: true }, archivedActivities: { f: true }, deletedActivities: { g: true } };
+  const tab = mk(base);
+  is(tab('a') === 'students', `dated today opens on ${tab('a')}, want students`);
+  is(tab('b') === 'settings', `dated yesterday opens on ${tab('b')}, want settings`);
+  is(tab('c') === 'settings', `dated tomorrow opens on ${tab('c')}, want settings`);
+  is(tab('d') === 'students', `kept in Today opens on ${tab('d')}, want students`);
+  is(tab('h') === 'students', `on Keep practicing opens on ${tab('h')}, want students`);
+  is(tab('e') === 'settings', `Hidden, dated today opens on ${tab('e')}, want settings`);
+  is(tab('f') === 'settings' && tab('g') === 'settings', `archived / deleted, dated today open on ${tab('f')} / ${tab('g')}, want settings`);
+  is(tab('s1') === 'settings', `a Semester 1 card kept in Today opens on ${tab('s1')}, want settings (its Keep tick does not count)`);
+  is(tab('zz') === 'settings', `a card not on the board opens on ${tab('zz')}, want settings`);
+  const tab2 = mk({}); is(tab2('a') === 'settings', 'with nothing dated, kept or pinned every card opens on settings');
+  /* The three places that open an activity use the rule, none a bare 'settings'. */
+  const bare = [['teacher-activities.js', acts], ['teacher-activities-2.js', readFileSync(join(ROOT, 'teacher-activities-2.js'), 'utf8')], ['teacher-core.js', core]]
+    .filter(([, t]) => /if\(id!==activityDetailId\) activityDetailTab='settings'|else if\(id!==activityDetailId\) activityDetailTab='settings'/.test(t)).map(x => x[0]);
+  is(!bare.length, `a bare activityDetailTab='settings' on opening another activity is left in ${bare.join(', ')}: use teacherActivityOpenTab(id)`);
+  is(cases === 21, `ran ${cases} cases, pinned 21`);
+  if (!bad) ok(`1gl: the console opens on Today (first In class row, auto-refreshed, drawn by renderTeacherBody, loaded after teacher-activities-2.js and in no sw.js list, no write, student text escaped); ${cases} cases run: a current activity (dated today, kept in Today, on Keep practicing) opens on Students, and Hidden, archived, deleted, yesterday, tomorrow, Semester 1 kept, unplaced and nothing-current open on Settings`);
+}
+
 export { checkConfigWriteGuard, checkRosterSkipsTrainerStub, checkSongPopularity, checkConsoleListReads,
-  checkUsageCounts };
+  checkUsageCounts, checkTodayPage };

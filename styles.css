@@ -1471,6 +1471,37 @@ body.rail-collapsed .rail-tools .tool-popup{
 #t-grid-container .tg-seg-btn[data-clear-all-blockers],#t-grid-container .tg-seg-btn[data-set-activity-clear],
 #t-grid-container .tg-seg-btn[data-lqg-remove]{border:1px solid var(--border2);border-radius:16px}
 .t-needs-you{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-6) var(--sp-8);margin-bottom:var(--sp-12)}
+/* The Today page (teacher-today.js, 2026-12-20): activities on the left, written answers and who is behind on the right. */
+.tdy{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:var(--sp-16);align-items:start}
+.tdy-side{display:flex;flex-direction:column;gap:var(--sp-16);min-width:0}
+.tdy-card{background:var(--bg);border:1px solid var(--border2);border-radius:var(--radius);padding:var(--sp-12) var(--sp-14);min-width:0}
+.tdy-h{font-family:var(--font-display);font-size:var(--fs-16);font-weight:600;margin:0 0 var(--sp-8);display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-4) var(--sp-10)}
+.tdy-date{font-family:inherit;font-size:var(--fs-13);font-weight:400;color:var(--text2)}
+.tdy-sub{font-size:var(--fs-11);font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text3);padding:var(--sp-8) 0 var(--sp-4)}
+.tdy-act{display:flex;align-items:flex-start;gap:var(--sp-8);width:100%;text-align:left;font:inherit;color:inherit;background:transparent;border:0;border-top:1px solid var(--border);padding:7px var(--sp-4);cursor:pointer;border-radius:var(--radius-sm)}
+.tdy-sub+.tdy-act{border-top:0}
+.tdy-act:hover,.tdy-stu:hover{background:var(--bg2)}
+.tdy-act-done{flex:0 0 auto;display:flex;align-items:center;gap:7px;font-size:var(--fs-12);color:var(--text2);padding-top:2px}
+.tdy-left{font-weight:600;white-space:nowrap}
+.tdy-left b{font-size:var(--fs-14)}
+.tdy-left-open{color:var(--amber-text)}
+.tdy-left-done{color:var(--green-text)}
+.tdy-left-none{color:var(--text3);font-weight:400}
+.tdy-count{white-space:nowrap}
+.tdy-empty{font-size:var(--fs-13);color:var(--text2);line-height:1.5;padding:var(--sp-4) 0}
+.tdy-empty .tg-seg-btn{margin-top:var(--sp-8);border:1px solid var(--border2);border-radius:16px}
+.tdy-big{font-size:var(--fs-18);color:var(--text)}
+.tdy-big b{font-size:var(--fs-24);font-weight:500;margin-right:var(--sp-4)}
+.tdy-note{font-size:var(--fs-12);color:var(--text3);line-height:1.45;margin:var(--sp-2) 0 var(--sp-8)}
+.tdy-card .tg-seg-btn{border:1px solid var(--border2);border-radius:16px}
+.tdy-stu{display:flex;align-items:center;gap:var(--sp-4);width:100%;text-align:left;font:inherit;color:inherit;background:transparent;border:0;border-top:1px solid var(--border);padding:6px var(--sp-4);cursor:pointer;border-radius:var(--radius-sm)}
+.tdy-stu:first-of-type{border-top:0}
+.tdy-stu-name{flex:0 1 auto;min-width:0;font-size:var(--fs-14);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tdy-stu .stu-period{flex:0 0 auto;margin-left:0}
+.tdy-stu-sub{flex:1 0 auto;text-align:right;font-size:var(--fs-12);color:var(--text2);white-space:nowrap;padding-left:var(--sp-8)}
+.tdy-more{display:block;margin:var(--sp-8) 0 0;padding:var(--sp-2) 0;font:inherit;font-size:var(--fs-13);font-weight:600;color:var(--purple-text);background:transparent;border:0;cursor:pointer;text-align:left}
+.tdy-more:hover{text-decoration:underline}
+@media(max-width:900px){.tdy{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){
   .t-shell{grid-template-columns:minmax(0,1fr)}
   .t-side{position:static;height:auto;display:flex;gap:var(--sp-4);overflow-x:auto;overflow-y:hidden;padding:var(--sp-8) var(--sp-10);border-right:0;border-bottom:1px solid var(--border)}

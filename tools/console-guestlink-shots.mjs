@@ -139,7 +139,7 @@ async function main() {
     await js(STUB);
     await js(GUEST_FAKE);
     await js(`showTeacherApp({ uid: 'stub-teacher', email: TEACHER_EMAIL, displayName: 'Teacher' }).catch(e => { window.__showErr = e.message; })`);
-    for (let i = 0; i < 80; i++) { await sleep(100); if (await js(`!!document.querySelector('#t-grid-container [data-ta-list]')`)) break; }
+    for (let i = 0; i < 80; i++) { await sleep(100); if (await js(`!!document.querySelector('#t-grid-container [data-ta-list], #t-grid-container [data-tdy]')`)) break; }
     await js(`teacherManageOpen('accounts')`);
     const waitFor = async (expr, ms = 8000) => { for (let t = 0; t < ms; t += 100) { if (await js(expr)) return true; await sleep(100); } return false; };
     expect('open', await waitFor(`!!document.querySelector('#t-guest-block [data-guest-block]') && !/Loading/.test(document.getElementById('t-guest-block').textContent)`), 'the Guest link box did not draw');
