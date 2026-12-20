@@ -139,7 +139,9 @@
        a date either for the current day or dated the day before", and 2026-11-16, the console's "Keep in Today's
        activities" tick beside the release date): at sign-in, after the real renderClassActivities, caTodayIds holds
        every card this student sees (R1) dated today or the calendar day before, or ticked in keepTodayActivities, done
-       or not; and nothing else but the first card (R14), which the 2026-11-14 rule may draw at the top of Today. The
+       or not; but NEVER a Semester 1 card (a seeded board row in Modules 1-3), whatever its date or tick (Jonathan
+       2026-12-19: "a semester 1 card should move to semester 1. remove the 'today' check from them"); and nothing
+       else but the first card (R14), which the 2026-11-14 rule may draw at the top of Today. The
        tick is also compared as a value (`keep`): a whole-class field, cached like Play Along (R9), and an input of
        classConfigSignature (R12).
    R15 The period question at sign-in (maybeShowPeriodPicker's comments): asked when the student has no answer of
@@ -670,7 +672,7 @@ function mFirstProblem(S, got) {
 function mTodayProblem(S, got, first) {
   const dates = mMap(S.doc, 'activityDates'), keep = mMap(S.doc, 'keepTodayActivities');
   const yest = modelAddDays(S.today, -1);
-  const want = ACTS.filter(a => mVisible(a, S) && (dates[a.id] === S.today || dates[a.id] === yest || keep[a.id] === true)).map(a => a.id);
+  const want = ACTS.filter(a => mVisible(a, S) && !mS1(a, S.doc) && (dates[a.id] === S.today || dates[a.id] === yest || keep[a.id] === true)).map(a => a.id);
   const missing = want.filter(id => !got.includes(id));
   const extra = got.filter(id => !want.includes(id) && id !== first);
   if (!missing.length && !extra.length) return null;

@@ -876,8 +876,10 @@ function caTodayWindow(){
    true keeps a card in Today on the days after its
    release date. Only renderClassActivities() asks, and only about cards that
    are already visible (caIsVisible), so a kept card still waits for its date
-   and still goes with Hidden, Archive, Delete, Who and "not assigned". */
-function caKeptInToday(a){ return keepTodayActivityIds[a.id] === true; }
+   and still goes with Hidden, Archive, Delete, Who and "not assigned".
+   A Semester 1 card is never kept in Today (Jonathan, 2026-12-19: "a semester 1
+   card should move to semester 1. remove the 'today' check from them"). */
+function caKeptInToday(a){ return keepTodayActivityIds[a.id] === true && !caIsSemester1Id(activityBoard, activityBoardOn, a.id); }
 /* The activity's display title, with a teacher rename applied if one is live.
    Renames are typed in the console (teacher.js) and land in
    config/class.activityTitles as { en, base } — see loadClassConfig().

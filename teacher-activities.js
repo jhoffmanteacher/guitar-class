@@ -247,6 +247,7 @@ function teacherActivityCtlKit(cfg, activities){
   const optional=cfg.optionalActivities||{};
   const playAlong=cfg.playAlongActivities||{};
   const keepToday=cfg.keepTodayActivities||{};
+  const isS1=id=>caIsSemester1Id((cfg&&cfg.activityBoard)||{}, !!(cfg&&cfg.activityBoardSeeded===true), id);
   const pins=teacherActivityPins(cfg);
   const dates=cfg.activityDates||{};
   const today=dayStr(new Date());
@@ -348,7 +349,8 @@ function teacherActivityCtlKit(cfg, activities){
        A past date just re-dates it, a future one pulls it back to
        Scheduled. */
     else { status=`<span class="t-board-status ${isHidden?'t-board-hidden-on':'t-board-live'}">${isHidden?'Hidden':'Live'}</span>`; controls=dateInput+' '+unpub; }
-    return `<div class="t-board-publish">${status}<span class="t-board-pubctl">${controls} ${keepBox}</span></div>`;
+    // A Semester 1 card has no Today tick (it is never in Today's activities).
+    return `<div class="t-board-publish">${status}<span class="t-board-pubctl">${controls} ${isS1(a.id)?'':keepBox}</span></div>`;
   };
   const visSeg=a=>{
     const isHidden=hidden[a.id]===true;
@@ -919,7 +921,7 @@ function teacherActivityListModel(cfg){
     const unit=teacherActivityUnit(a.id, view);
     rows[a.id]={a, id:a.id, title:teacherActivityTitle(a,cfg), num:view.number[a.id]||null, unit, assigned:unit!==null,
       date:dates[a.id]||'', hidden:hidden[a.id]===true, optional:teacherActivityOptional(a.id,cfg),
-      archived:teacherActivityArchived(a.id,cfg), deleted:teacherActivityDeleted(a.id,cfg), pin:pins.indexOf(a.id), kept:keep[a.id]===true,
+      archived:teacherActivityArchived(a.id,cfg), deleted:teacherActivityDeleted(a.id,cfg), pin:pins.indexOf(a.id), s1:caIsSemester1Id((cfg&&cfg.activityBoard)||{}, !!(cfg&&cfg.activityBoardSeeded===true), a.id), kept:keep[a.id]===true && !caIsSemester1Id((cfg&&cfg.activityBoard)||{}, !!(cfg&&cfg.activityBoardSeeded===true), a.id),
       isCheck:a.kind==='check', assignedCounts:unit!==null, forUnit:null};
   });
   // Units, newest first: each placed unit's live cards newest first (the
@@ -977,7 +979,7 @@ function teacherActivityRowHtml(r){
   /* "Keep in Today's activities" is a tick at the row's right end (Jonathan, 2026-12-18: set it without opening the
      activity), the same box and write as Settings' (teacherSetActivityKeepToday); a deleted card has none, and an
      archived one keeps its tag instead. */
-  const keepable=!r.deleted && !r.archived;
+  const keepable=!r.deleted && !r.archived && !r.s1;
   if(r.kept && !keepable) tags.push(['Kept in Today','']);
   const num=r.isCheck ? '<span class="ta-row-num ta-row-check">Check</span>' : `<span class="ta-row-num">${r.num?'#'+r.num:'—'}</span>`;
   const when=r.date ? teacherShortDate(r.date) : (r.pin>=0 ? 'Keep practicing' : 'No date');

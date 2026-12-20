@@ -406,7 +406,8 @@ function renderClassActivities(){
        card before its date or past Hidden, Archive, Delete or Who. */
     const isDone = a => classActivities[a.id] === true;
     const [todayDay, yesterDay] = caTodayWindow();
-    const inToday = a => { const d = caDate(a); return d === todayDay || d === yesterDay || caKeptInToday(a); };
+    // A Semester 1 card is never in Today, whatever its date or tick: it waits in the Semester 1 fold.
+    const inToday = a => { if(caIsSemester1Id(activityBoard, activityBoardOn, a.id)) return false; const d = caDate(a); return d === todayDay || d === yesterDay || caKeptInToday(a); };
     const boardPos = {};
     let posN = 0;
     view.sections.forEach(sec => sec.ids.forEach(id => { boardPos[id] = posN++; }));

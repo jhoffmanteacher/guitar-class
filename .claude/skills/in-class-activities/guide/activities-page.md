@@ -56,6 +56,7 @@ gate (`caIsVisible`) and Today both read; 1cq stubs it. In
 - The heading is dated today; yesterday's cards wear a `.ca-chip`. No card of
   either day → no heading, and the Unfinished fold (open by default) is the
   top of the page.
+- **Semester 1 cards are never in Today** (Jonathan, 2026-12-19): `caKeptInToday` and `inToday` are false for one, and the console draws no Today tick for it.
 - **Keep in Today's activities** (Jonathan, 2026-11-16: "add an option next
   to the release date that has a checkbox for 'keep in today's activities'").
   A checkbox beside the release date in `publishBlock` (`teacherActivityCtlKit`,

@@ -527,7 +527,7 @@ function checkKeepToday(ctx) {
   if (!kitBody || !pinsBody) { flag('1eo cannot find teacherActivityCtlKit() or teacherActivityPins() in the console'); return; }
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   const sb = { escAttr: esc, escHtml: esc, dayStr: () => '2026-11-16', MODULE_MANIFEST: [], allStudentsRaw: [], teacherShowArchived: false,
-    teacherBoardView: () => ({ number: {}, assigned: {}, sections: [] }), teacherActivityTitle: a => a.id, boardDoneOpen: {}, boardWhoOpen: {}, TEACHER_PINS_MAX: 4 };
+    teacherBoardView: () => ({ number: {}, assigned: {}, sections: [] }), teacherActivityTitle: a => a.id, caIsSemester1Id: () => false, boardDoneOpen: {}, boardWhoOpen: {}, TEACHER_PINS_MAX: 4 };
   let publishBlock;
   try {
     vm.createContext(sb);

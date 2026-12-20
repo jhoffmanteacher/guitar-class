@@ -304,7 +304,7 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
   account ids" (teacher-accounts.js ~271) and What's Next?'s round-end paint (fingerview-game.js ~204); "1 songs"
   (teacher-songs.js ~302); "Written answers" vs "Written responses" (teacher-students.js 815/841); 'games.fb.readyHow'
   says "on the beat" where some notes land off it; the in-class-activities skill's songs-links.md still describes
-  the removed Core tiles.
+  the removed Core tiles. Also (Jonathan, 2026-12-19): a Semester 1 card is never in Today's activity and has no Today tick.
 
 - [ ] **Friday check 2026-12-12: findings left open** (72 Fast commits reviewed, 4 areas, Opus xhigh; the 18 fixes
   shipped the same night with `Review: Friday check`). Waiting for Jonathan:
