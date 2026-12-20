@@ -1426,7 +1426,7 @@ async function runCase(seed, k, o) {
     const sb = A.doc.getElementById('t-side');
     switch (ev.kind) {
       case 'view': {
-        const b = sb && sb.querySelector(`[data-view="${ev.v}"]`), n0 = W.server.reads.length; say(`click: ${ev.v}`); if (b) A.fire(b, 'click');
+        const b = sb && sb.querySelector(`[data-view="${ev.v}"]`), n0 = W.server.reads.length; say(`click: ${ev.v}`); if (b) A.fire(b, 'click'); else if (['minutes', 'spotcheck', 'reports'].includes(ev.v)) A.ctx.setTeacherView(ev.v);   // no rail row since 2026-12-20 (tabs on Students)
         // M4: a roster view opened while the rules refuse the progress read reads nothing (only Refresh does).
         if (ev.noRead) { await advanceTo(clock.now + 1); if (W.server.reads.slice(n0).some(rd => rd.kind === 'prog')) fail('M4', `${ev.v}: opening it read student progress again while the rules refuse that read`); }
         break;

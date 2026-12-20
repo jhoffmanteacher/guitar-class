@@ -2,6 +2,7 @@
 paths:
   - "teacher-today.js"
   - "teacher-find.js"
+  - "teacher-nav.js"
   - "teacher-usage.js"
   - "teacher-spotcheck.js"
   - "teacher-backup.js"
@@ -33,6 +34,12 @@ rules and `teacherWriteConfig()` stay in `teacher-console.md`.
   closes the panel) and `node tools/console-layout-smoke.mjs` (its find and panel section at 1366x657: each kind of result and where it jumps, Esc, "/",
   the panel from the Skills grid, an activity's Students tab and Written answers, scroll kept, focus back, Open full page, the roster rows still the full page).
   A student's name in any list is `teacherNameLinkHtml` (teacher-core.js), a `data-open-student` button.
+- `teacher-nav.js` (the rail's helpers, 2026-12-20; writes nothing, reads only what the console holds): the Students page's tab strip (`#t-stutabs`; Practice minutes,
+  Spot checks and Problem reports are TABS, `TEACHER_STUDENT_TABS` in teacher-core.js, not rail rows; each is still its own view and the rail's Students row stays lit),
+  the counts on the Written answers and Trouble spots rows (`teacherPaintRailCounts`), and the one-step "← Back to <page>" line (`teacherNavNoteJump`, `teacherNavGoBack`):
+  checks.mjs 1gn (wiring, and the real `teacherRailView`, `teacherPageTitle`, `teacherTroubleSkillRows`, `teacherNavNoteJump` run on made-up data) and
+  `node tools/console-layout-smoke.mjs` (its rail section: no rail scroll at 1366x657 on every page, the units tree on Class activities alone, the Students fold and its reload,
+  the tabs, the counts worked out from the stub, the back link with scroll kept). The Problem reports count now lives on its tab (`teacherPaintReportsBadge` feeds the tab and "Needs you").
 - `teacher-usage.js` (Students → Usage, 2026-11-27, read-only; it writes nothing and reads nothing of its own: the counts
   come with each progress doc through `teacherFetchStudents()`, the minutes from the Practice minutes view's read,
   `teacherLoadMinutes()`, run from its button): checks.mjs 1fu (the student-side counting, the console's list against

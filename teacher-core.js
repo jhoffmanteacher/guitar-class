@@ -236,6 +236,8 @@ async function showTeacherApp(user){
 function teacherBuildChrome(){
   // The find box in the purple header (teacher-find.js).
   if(typeof teacherFindBuild==='function') teacherFindBuild();
+  // The Students tabs strip and the back link's bar above the page (teacher-nav.js).
+  if(typeof teacherNavBuild==='function') teacherNavBuild();
   /* The sidebar (Layout A, 2026-11-08) — one button per view, grouped, built
      from TEACHER_NAV.
      A delegated click on the
@@ -320,6 +322,12 @@ function teacherBindShell(shell){
 
 /* A click anywhere on the console shell. */
 function teacherShellClick(e){
+  // A rail row, a Students tab or the back link makes no back link of its own (teacher-nav.js).
+  teacherNavClickNote(e);
+  const navBack=e.target.closest('[data-nav-back]');
+  if(navBack){ teacherNavGoBack(); return; }
+  const stuTab=e.target.closest('[data-stu-tab]');
+  if(stuTab){ setTeacherView(stuTab.dataset.stuTab); return; }
   // The units tree under Class activities: a row shows that unit, the arrow folds the tree.
   const sideUnit=e.target.closest('#t-side [data-side-unit]');
   if(sideUnit){ teacherOpenUnitFromSide(sideUnit.dataset.sideUnit); return; }
@@ -608,7 +616,7 @@ function teacherResumeSnapshot(){
 }
 function teacherResumeApply(t){
   if(!t || typeof t!=='object') return null;
-  const views=TEACHER_NAV.flatMap(g=>g.items.map(i=>i[0]));
+  const views=TEACHER_NAV.flatMap(g=>g.items.map(i=>i[0])).concat(TEACHER_STUDENT_TABS.map(i=>i[0]));   // Practice minutes, Spot checks and Problem reports are tabs now but still resume
   if(!views.includes(t.view)) return null;
   const acts=window.CLASS_ACTIVITIES||[];
   const actId=id=>(typeof id==='string' && acts.some(a=>a.id===id)) ? id : null;
@@ -1185,25 +1193,10 @@ async function teacherRefreshReportsBadge(){
   teacherPaintReportsBadge(n);
 }
 function teacherPaintReportsBadge(n){
-  const btn=document.querySelector('#t-side [data-view="reports"]');
-  if(!btn) return;
-  let b=btn.querySelector('.t-reports-badge');
-  if(typeof teacherSetNeedsYou==='function') teacherSetNeedsYou('reports', !n ? '' : n>=TEACHER_REPORTS_BADGE_MAX ? `${TEACHER_REPORTS_BADGE_MAX-1}+` : String(n));   // the "Needs you" line (teacher-accounts.js)
-  if(!n){
-    if(b) b.remove();
-    btn.removeAttribute('aria-label');
-    return;
-  }
-  const label = n>=TEACHER_REPORTS_BADGE_MAX ? `${TEACHER_REPORTS_BADGE_MAX-1}+` : String(n);
-  if(!b){
-    b=document.createElement('span');
-    b.className='stu-period stu-blocked t-reports-badge';
-    b.setAttribute('aria-hidden','true');   // the button's aria-label says it in words
-    btn.appendChild(b);
-  }
-  b.textContent=label;
-  b.title=`${label} new since you last opened Problem reports`;
-  btn.setAttribute('aria-label', `Problem reports, ${label} new`);
+  // The "Needs you" line (teacher-accounts.js) first: the rail no longer has a Problem reports row, the Students page's tab carries the count.
+  if(typeof teacherSetNeedsYou==='function') teacherSetNeedsYou('reports', !n ? '' : n>=TEACHER_REPORTS_BADGE_MAX ? `${TEACHER_REPORTS_BADGE_MAX-1}+` : String(n));
+  teacherReportsNew=n||0;
+  if(typeof teacherPaintStuTabs==='function') teacherPaintStuTabs();
 }
 
 function renderTeacherSummary(){
@@ -1442,10 +1435,15 @@ const TEACHER_NAV_ICON={
 const TEACHER_NAV=[
   {group:'In class', items:[['today','Today'],['activities','Class activities'],['livequiz','Live In-Class Games'],['tsongs','Teacher-only songs']]},
   {group:'Songs', items:[['songs','Songs'],['songrequests','Song requests'],['songbuilder','Song builder'],['manage','Lyric sheets','sheets']]},
-  {group:'Students', items:[['students','Students'],['skills','Skills grid'],['minutes','Practice minutes'],['spotcheck','Spot checks'],['trouble','Trouble spots'],['responses','Written answers'],['reports','Problem reports']]},
+  {group:'Students', fold:'students', items:[['students','Students'],['skills','Skills grid'],['trouble','Trouble spots'],['responses','Written answers']]},
   {group:'Manage', fold:'manage', items:[['manage','Roster','students'],['manage','Who gets in','accounts'],['games','Games on/off'],['manage','Backup','backup']]},
   {group:'Behind the scenes', fold:'backstage', items:[['manage','Song files','songs'],['manage','Import a song','built'],['usage','What students use'],['mic','Mic recordings'],['errors','Error log']]},
 ];
+/* Practice minutes, Spot checks and Problem reports are TABS on the Students page now (2026-12-20, the rail was too
+   tall for a Chromebook): each is still its own view (setTeacherView('minutes') and the old links keep working), and
+   the Students rail row stays lit on all four. teacherRailView() maps a view to the rail row that shows it. */
+const TEACHER_STUDENT_TABS=[['students','Students'],['minutes','Practice minutes'],['spotcheck','Spot checks'],['reports','Problem reports']];
+function teacherRailView(v){ return (v==='minutes' || v==='spotcheck' || v==='reports') ? 'students' : v; }
 /* The units tree under Class activities (2026-11-09). One row per group the
    Class activities list shows: "Built, not assigned" first, then the units
    newest first, then Unsorted. A click shows that unit in the list
@@ -1459,8 +1457,12 @@ try{ teacherSideGroupOpen=localStorage.getItem('gc-teacher-side-manage')!=='0'; 
 /* Behind the scenes starts FOLDED unless this browser opened it ('1' = open). */
 let teacherSideBackstageOpen=false;
 try{ teacherSideBackstageOpen=localStorage.getItem('gc-teacher-side-backstage')==='1'; }catch(e){}
-const TEACHER_SIDE_FOLD_KEYS={manage:'gc-teacher-side-manage', backstage:'gc-teacher-side-backstage'};
-function teacherSideFoldOpen(fold){ return fold==='backstage' ? teacherSideBackstageOpen : teacherSideGroupOpen; }
+/* Students folds like Manage (2026-12-20): open unless this browser folded it. */
+let teacherSideStudentsOpen=true;
+try{ teacherSideStudentsOpen=localStorage.getItem('gc-teacher-side-students')!=='0'; }catch(e){}
+const TEACHER_SIDE_FOLD_KEYS={manage:'gc-teacher-side-manage', backstage:'gc-teacher-side-backstage', students:'gc-teacher-side-students'};
+function teacherSideFoldOpen(fold){ return fold==='backstage' ? teacherSideBackstageOpen : fold==='students' ? teacherSideStudentsOpen : teacherSideGroupOpen; }
+function teacherSideFoldSet(fold, open){ if(fold==='backstage') teacherSideBackstageOpen=open; else if(fold==='students') teacherSideStudentsOpen=open; else teacherSideGroupOpen=open; }
 function teacherNavItemHtml(v, label, sec){
   const icon=TEACHER_NAV_ICON[sec && sec!=='students' ? v+'-'+sec : v]||'';
   const btn=`<button type="button" class="t-vt t-side-item" data-view="${v}"${sec?` data-manage-section="${sec}"`:''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg><span class="t-side-label">${escHtml(label)}</span></button>`;
@@ -1488,9 +1490,9 @@ function teacherPaintSideGroup(fold, open){
 }
 /* A click on a group's heading: fold or show that group, remembered per browser. */
 function teacherToggleSideGroup(fold){
-  if(fold!=='backstage') fold='manage';
+  if(fold!=='backstage' && fold!=='students') fold='manage';
   const open=!teacherSideFoldOpen(fold);
-  if(fold==='backstage') teacherSideBackstageOpen=open; else teacherSideGroupOpen=open;
+  teacherSideFoldSet(fold, open);
   try{ localStorage.setItem(TEACHER_SIDE_FOLD_KEYS[fold], open?'1':'0'); }catch(e){}
   teacherPaintSideGroup(fold, open);
 }
@@ -1506,9 +1508,9 @@ function teacherRevealShownRow(){
   teacherRevealLast=key;
   for(const g of TEACHER_NAV){
     if(!g.fold || teacherSideFoldOpen(g.fold)) continue;
-    const hit=g.items.some(([v,,s])=>v===teacherView && (v!=='manage' || s===sec));
+    const hit=g.items.some(([v,,s])=>v===teacherRailView(teacherView) && (v!=='manage' || s===sec));
     if(!hit) continue;
-    if(g.fold==='backstage') teacherSideBackstageOpen=true; else teacherSideGroupOpen=true;
+    teacherSideFoldSet(g.fold, true);
     teacherPaintSideGroup(g.fold, true);
   }
 }
@@ -1545,10 +1547,14 @@ function teacherPaintSideTree(model){
   teacherSideTreeLast=html;
   host.innerHTML=html;
 }
+function teacherPaintSideTreeShown(onActivities){
+  const tree=document.getElementById('t-side-tree'); if(tree) tree.hidden=!(onActivities && teacherSideTreeOpen);
+  const fb=document.querySelector('#t-side [data-side-fold]'); if(fb) fb.hidden=!onActivities;
+}
 function teacherToggleSideTree(){
   teacherSideTreeOpen=!teacherSideTreeOpen;
   try{ localStorage.setItem('teacherSideTree', teacherSideTreeOpen?'1':'0'); }catch(e){}
-  const tree=document.getElementById('t-side-tree'); if(tree) tree.hidden=!teacherSideTreeOpen;
+  const tree=document.getElementById('t-side-tree'); if(tree) tree.hidden=!(teacherSideTreeOpen && teacherView==='activities');
   const f=document.querySelector('#t-side [data-side-fold]');
   if(f){
     f.setAttribute('aria-expanded', String(teacherSideTreeOpen));
@@ -1561,7 +1567,7 @@ function teacherToggleSideTree(){
 function applyTeacherViewChrome(v){
   document.querySelectorAll('.t-vt').forEach(b=>{
     if(b.dataset.manageSection) return;   // Manage's items: teacherManagePaintSide, below
-    const on=b.dataset.view===v;
+    const on=b.dataset.view===teacherRailView(v);
     b.classList.toggle('on',on);
     if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
   });
@@ -1575,6 +1581,9 @@ function applyTeacherViewChrome(v){
   // The All / P4 / P7 / CAS filter only where it changes what is shown (2026-12-13, the console review). The
   // filter keeps its value on the pages that hide it.
   const pf=document.getElementById('t-period-filter'); if(pf) pf.style.display = TEACHER_NO_PERIOD_VIEWS.includes(v) ? 'none' : '';
+  // The units tree and its fold arrow belong to Class activities alone (2026-12-20): on every other page they are
+  // hidden, so the rail fits a Chromebook screen without scrolling. The teacher's open/shut choice is kept.
+  teacherPaintSideTreeShown(v==='activities');
   // Which tree row is lit depends on the view.
   teacherPaintSideTree();
   teacherRevealShownRow();
@@ -1589,6 +1598,8 @@ function teacherPageTitle(v){
     const s=TEACHER_MANAGE_SECTIONS.find(x=>x[0]===teacherManageSection);
     if(s) return s[1];
   }
+  const tab=TEACHER_STUDENT_TABS.find(x=>x[0]===v);
+  if(tab) return tab[1];
   for(const g of TEACHER_NAV) for(const it of g.items) if(it[0]===v) return it[1];
   return 'Teacher console';
 }
@@ -1600,6 +1611,7 @@ function teacherPaintPageTitle(){
 }
 function setTeacherView(v){
   teacherPanelClose(true);   // the student side panel (teacher-find.js) never outlives its page
+  teacherNavNoteJump(v);     // a jump from another page leaves a "← Back to …" line (teacher-nav.js)
   // The New song page with changes not published (teacher-quicksong.js; only a practice card keeps a draft, written at Publish) asks before the Song builder is left.
   if(teacherView==='songbuilder' && v!=='songbuilder' && typeof tqsLeaveOk==='function' && !tqsLeaveOk()) return;
   // A jump to a unit that never got painted must not fire on a later visit.
@@ -1635,13 +1647,14 @@ function setTeacherView(v){
 // cell in the skills grid — without going through the Students tab click.
 function openStudentDetail(uid){
   teacherPanelClose(true);
+  teacherNavNoteJump('students');
   // Back from an activity opened on this student's page: its Preview may be playing.
   if(teacherView==='activities' && typeof stopCardAudio==='function') stopCardAudio();
   teacherView='students'; studentDetailUid=uid;
   applyTeacherViewChrome('students');
   renderTeacherBody();
 }
-function backToStudentsRoster(){ studentDetailUid=null; renderTeacherBody(); }
+function backToStudentsRoster(){ studentDetailUid=null; renderTeacherBody(); }   // renderTeacherBody repaints the Students tabs
 /* ── Class activities: which screen is up ────────────────────────────────
    Three screens share teacherView 'activities':
      'split'  the list (left) and the picked activity (right, in tabs) — the
@@ -1680,6 +1693,8 @@ let restoreActivityScroll = false;
    window, not a scroll pane: the dashboard is a plain long page. */
 function openActivityDetail(id, tab){
   teacherPanelClose(true);
+  // Opened from Songs or a student's page it has its own Back; from any other page it leaves the back link.
+  if(!(teacherView==='songs' || (teacherView==='students' && studentDetailUid))) teacherNavNoteJump('activities');
   /* A newly opened activity starts on Students if it is current, else on Settings (teacherActivityOpenTab); a "Preview" button
      (data-open-tab="preview") opens the card as a student sees it. */
   if(tab && TA_TABS.includes(tab)) activityDetailTab=tab;
@@ -1747,6 +1762,7 @@ function renderTeacherBody(){
     // The read first, so the line says a read is out ("Loading student data…"): the failure before it may have been the settings'.
     if(teacherRosterDown() && !teacherRefreshing && !teacherRosterDenied) loadAllStudents();
     teacherPaintRosterMissing();
+    teacherNavRepaint();
     return;
   }
   teacherPaintRosterNote();
@@ -1769,6 +1785,7 @@ function renderTeacherBody(){
   else if(teacherView==='songbuilder') renderTeacherSongBuilder();
   else if(teacherView==='livequiz'){ if(typeof renderTeacherLiveQuiz==='function') renderTeacherLiveQuiz(); }
   else renderTeacherGrid();
+  teacherNavRepaint();     // the Students tabs, the rail's counts and the back link (teacher-nav.js)
   teacherPanelRepaint();   // a student side panel that is open follows the roster that was just drawn
 }
 
@@ -1777,6 +1794,29 @@ function renderTeacherBody(){
    Firestore reads. Ranks skills by lowest percent-of-class-has-it-as-gotit,
    skipping skills no student has touched yet (nothing to spotlight there),
    plus a per-module average completion bar. */
+/* Every skill someone has started, with the share of the class that has it as got-it, lowest first. The Trouble spots page
+   lists the first 20; the rail's count is how many are under 40% (teacher-nav.js). */
+function teacherTroubleSkillRows(){
+  const total=allStudents.length;
+  if(!total || typeof SETS==='undefined') return [];
+  const skillRows=[];
+  SETS.forEach(w=>{
+    if(!w.skills||!w.skills.length) return;
+    const modName=(MODULE_MANIFEST.find(m=>m.num===w.moduleNum)||{}).name||('Module '+w.moduleNum);
+    w.skills.forEach(sk=>{
+      let gotit=0, started=0;
+      allStudents.forEach(s=>{
+        const st=s.skills[sk.id];
+        if(st==='gotit') gotit++;
+        if(st==='gotit'||st==='working') started++;
+      });
+      if(started===0) return; // no one has touched it yet — not a trouble spot
+      skillRows.push({ text:sk.text, where:`${modName} · ${w.label}`, pct:Math.round(gotit/total*100) });
+    });
+  });
+  skillRows.sort((a,b)=>a.pct-b.pct);
+  return skillRows;
+}
 function renderTeacherTrouble(){
   const box=document.getElementById('t-grid-container');
   if(allStudents.length===0){ box.innerHTML='<div class="t-loading">No student data yet — students need to sign in and check off skills first.</div>'; return; }
@@ -1803,22 +1843,7 @@ function renderTeacherTrouble(){
     </div>`;
   }).join('');
 
-  const skillRows=[];
-  SETS.forEach(w=>{
-    if(!w.skills||!w.skills.length) return;
-    const modName=(MODULE_MANIFEST.find(m=>m.num===w.moduleNum)||{}).name||('Module '+w.moduleNum);
-    w.skills.forEach(sk=>{
-      let gotit=0, started=0;
-      allStudents.forEach(s=>{
-        const st=s.skills[sk.id];
-        if(st==='gotit') gotit++;
-        if(st==='gotit'||st==='working') started++;
-      });
-      if(started===0) return; // no one has touched it yet — not a trouble spot
-      skillRows.push({ text:sk.text, where:`${modName} · ${w.label}`, pct:Math.round(gotit/total*100) });
-    });
-  });
-  skillRows.sort((a,b)=>a.pct-b.pct);
+  const skillRows=teacherTroubleSkillRows();
   const worst=skillRows.slice(0,20);
   const skillTable = worst.length
     ? `<div class="t-grid-wrap"><table><thead><tr><th class="nc">Skill</th><th>Where</th><th>Class has it</th></tr></thead><tbody>${

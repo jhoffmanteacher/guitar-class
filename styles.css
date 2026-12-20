@@ -1420,16 +1420,24 @@ body.rail-collapsed .rail-tools .tool-popup{
    the content (the strip scrolls, never the page). */
 .t-shell{display:grid;grid-template-columns:216px minmax(0,1fr);min-height:calc(100dvh / var(--site-fill,1) - var(--hdr))}
 .t-side{position:sticky;top:var(--hdr);align-self:start;height:calc(100dvh / var(--site-fill,1) - var(--hdr));overflow-y:auto;
-  background:var(--bg);border-right:1px solid var(--border);padding:var(--sp-14) var(--sp-10) var(--sp-24)}
-.t-side-group+.t-side-group{margin-top:var(--sp-14)}
-.t-side-head{font-size:var(--fs-11);font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text3);padding:0 var(--sp-10) 5px}
+  background:var(--bg);border-right:1px solid var(--border);padding:var(--sp-8) var(--sp-10) var(--sp-12)}
+.t-side-group+.t-side-group{margin-top:var(--sp-10)}
+.t-side-head{font-size:var(--fs-11);font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text3);padding:0 var(--sp-10) 3px}
 .t-side-item{display:flex;align-items:center;gap:9px;width:100%;text-align:left;font-size:var(--fs-14);line-height:1.25;
-  padding:7px var(--sp-10);border:0;border-radius:8px;background:transparent;color:var(--text2);cursor:pointer;font-family:inherit}
+  padding:4px var(--sp-10);border:0;border-radius:8px;background:transparent;color:var(--text2);cursor:pointer;font-family:inherit}
 .t-side-item svg{width:16px;height:16px;flex:0 0 auto;margin:0}
 .t-side-label{min-width:0;flex:1 1 auto}
 .t-side-item:hover{background:var(--bg2);color:var(--text)}
 .t-side-item.on{background:var(--purple-bg);color:var(--purple-text);font-weight:600}
 .t-side-item .t-reports-badge{margin-left:auto}
+/* The units tree and its arrow show on Class activities alone (teacher-nav.js / applyTeacherViewChrome): [hidden] must win over display:flex. */
+.t-side-fold[hidden]{display:none}
+/* The Students tabs and the back link above the page (teacher-nav.js). */
+.t-stutabs{margin:0 0 var(--sp-2)}
+.t-stutabs[hidden],.t-backbar[hidden]{display:none}
+.ta-tab .t-reports-badge{margin-left:var(--sp-6)}
+.t-backbar{margin:0 0 var(--sp-2)}
+.t-backbar .stu-back{margin-bottom:var(--sp-6)}
 /* The units tree under Class activities (2026-11-09): a fold arrow laid over the right end of the item, and the rows under it. */
 .t-side-row{position:relative}
 .t-side-row .t-side-item{padding-right:34px}
