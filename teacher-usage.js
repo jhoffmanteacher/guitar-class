@@ -117,7 +117,7 @@ function teacherUsageToolsHtml(students){
   const groupRow=(label, k)=>`<tr class="tg-group"><th colspan="4">${escHtml(label)} <span>(${k})</span></th></tr>`;
   return `<h3 class="us-t-head">Which tools students open</h3>`
     +`<div class="tr-meta">Counting began on ${escHtml(teacherUsageSinceLabel())}, the day it shipped: nothing before then is counted. One open = one deliberate tap that opens the tool (a reload or a link that reopens it does not count). The ${pl(n,'student','students')} the console lists now (the period filter at the top; archived students only when shown).</div>`
-    +`<div class="tg-grid-wrap" data-usage-tools><table class="tg-table pm-t-table us-t-table"><thead><tr><th>Tool</th><th>Kind</th><th>Students who opened it</th><th>Opens in all</th></tr></thead><tbody>`
+    +`<div class="tg-grid-wrap pm-t-scroll" data-usage-tools><table class="tg-table pm-t-table us-t-table pm-t-r3"><thead><tr><th>Tool</th><th>Kind</th><th>Students who opened it</th><th>Opens in all</th></tr></thead><tbody>`
     +(used.length ? groupRow('Opened', used.length)+used.map(row).join('') : '')
     +(unused.length ? groupRow('Not opened by anyone yet', unused.length)+unused.map(row).join('') : '')
     +`</tbody></table></div>`
@@ -167,7 +167,7 @@ function teacherUsageMinutesHtml(students){
       +list.map(r=>`<tr><td class="tg-name" title="${escAttr(r.name)}">${escHtml(r.name)}</td><td class="pm-t-num">${r.minutes===null?'— <span class="us-t-of">not read</span>':`${r.minutes} min`}</td><td class="pm-t-num">${fmt(r.skills)}</td><td class="pm-t-num">${fmt(r.steps)}</td><td class="pm-t-num">${fmt(r.acts)}</td></tr>`).join('');
     summary+=`<li data-usage-rho="${escAttr(p)}"><strong>${escHtml(perLabel(p))}</strong> (${list.length} ${list.length===1?'student':'students'}${list.length>withMin.length?`, ${list.length-withMin.length} with no minutes read`:''}): minutes and ${rs.map(x=>`${escHtml(x.label)} ${escHtml(teacherUsageRhoWords(x.r))}`).join('; ')}.</li>`;
   });
-  const table=`<div class="tg-grid-wrap" data-usage-minutes><table class="tg-table pm-t-table us-t-table"><thead><tr><th>Student</th><th>Minutes (all time)</th><th>Skills “I’ve got it!”</th><th>Steps done</th><th>Activities done</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  const table=`<div class="tg-grid-wrap pm-t-scroll" data-usage-minutes><table class="tg-table pm-t-table us-t-table pm-t-r2"><thead><tr><th>Student</th><th>Minutes (all time)</th><th>Skills “I’ve got it!”</th><th>Steps done</th><th>Activities done</th></tr></thead><tbody>${body}</tbody></table></div>`;
   const meaning=`<div class="tr-meta us-t-meaning">ρ (Spearman) compares the ORDER of the students in a period: +1 means more minutes always came with more progress, 0 means no link, −1 the reverse. It says the two go together, not that one causes the other. With few students one or two can swing it a lot: under about 10, read it as a hint at most. Minutes are time the site counted while a student was active on it, not time on a guitar, and they began on Nov 1; skills and steps count the whole year, so a student who did a lot before November has progress without minutes.</div>`;
   return head+note+bar+`<ul class="us-t-rho">${summary}</ul>`+meaning+table;
 }

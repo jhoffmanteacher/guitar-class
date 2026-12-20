@@ -145,7 +145,7 @@ function cbRenderSetup(){
     `<div class="cc-group"><div class="cc-group-title">${t('games.common.deck')}</div><div class="fret-levels">${deckPills}</div></div>
      <div class="cc-group"><div class="cc-group-title">${t('games.cb.direction')}</div><div class="fret-levels">${dirPills}</div></div>
      <div class="coach-tip">${t('games.cb.tip')}</div>
-     ${best ? `<div class="cb-setup-best">&#x1F3C6; ${t('games.common.bestTodayLabel')}: ${best}</div>` : ''}
+     ${best ? `<div class="cb-setup-best">${gcIco('trophy')} ${t('games.common.bestTodayLabel')}: ${best}</div>` : ''}
      <button type="button" class="coach-start" onclick="cbStart()">&#x25B6; ${t('games.cb.startButton')}</button>`;
 }
 
@@ -288,7 +288,7 @@ function cbNext(){
     `<div class="cb-hud">
        <span class="cb-timer" id="cb-timer">${Math.ceil(CB_CARD_MS / 1000)}</span>
        <span class="cb-score" id="cb-score">${t('games.common.score', { n: s.score })}</span>
-       <span class="cb-streak" id="cb-streak">${s.streak >= 2 ? '&#x1F525; ' + t('games.common.inARow', { n: s.streak }) + (mult > 1 ? ' &mdash; &times;' + mult : '') : '&nbsp;'}</span>
+       <span class="cb-streak" id="cb-streak">${s.streak >= 2 ? gcIco('flame') + ' ' + t('games.common.inARow', { n: s.streak }) + (mult > 1 ? ' &mdash; &times;' + mult : '') : '&nbsp;'}</span>
      </div>
      <div class="cb-meta">
        <span class="cb-count">${t('games.common.cardOf', { n: s.answered + 1, total: CB_CARDS })}</span>
@@ -494,7 +494,7 @@ function cdRenderSetup(){
   body.innerHTML =
     `<div class="cc-group"><div class="cc-group-title">${t('games.common.deck')}</div><div class="fret-levels">${deckPills}</div></div>
      <div class="coach-tip">${t('games.cd.tip')}</div>
-     ${best ? `<div class="cb-setup-best">&#x1F3C6; ${t('games.common.bestTodayLabel')}: ${best}</div>` : ''}
+     ${best ? `<div class="cb-setup-best">${gcIco('trophy')} ${t('games.common.bestTodayLabel')}: ${best}</div>` : ''}
      <button type="button" class="coach-start" onclick="cdStart()">&#x25B6; ${t('games.cd.startButton')}</button>`;
 }
 
@@ -643,7 +643,7 @@ function cdNext(){
     `<div class="cb-hud">
        <span class="cb-timer" id="cd-timer">${Math.ceil(CD_CARD_MS / 1000)}</span>
        <span class="cb-score" id="cd-score">${t('games.common.score', { n: s.score })}</span>
-       <span class="cb-streak" id="cd-streak">${s.streak >= 2 ? '&#x1F525; ' + t('games.common.inARow', { n: s.streak }) + (mult > 1 ? ' &mdash; &times;' + mult : '') : '&nbsp;'}</span>
+       <span class="cb-streak" id="cd-streak">${s.streak >= 2 ? gcIco('flame') + ' ' + t('games.common.inARow', { n: s.streak }) + (mult > 1 ? ' &mdash; &times;' + mult : '') : '&nbsp;'}</span>
      </div>
      <div class="cb-meta">
        <span class="cb-count">${t('games.common.cardOf', { n: s.answered + 1, total: CD_CARDS })}</span>

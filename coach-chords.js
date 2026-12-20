@@ -378,7 +378,7 @@ function ccTipHtml(){
     : 'games.cc.tipRate.beat');
   const counts = ((ccProgs()[cc.progIdx] || {}).ladder ? ccLadderBpms(cc.bpm) : [cc.bpm]).map(ccCountInBeats);
   const clicks = counts.every(n => n === counts[0]) ? t('games.cc.clicksN', { n: counts[0] }) : t('games.cc.clicksMixed');
-  return `&#x1F92B; ${t(ccIsPower() ? 'games.pw.tip' : 'games.cc.tip', { rate: tipRate, clicks })}`;
+  return `${t(ccIsPower() ? 'games.pw.tip' : 'games.cc.tip', { rate: tipRate, clicks })}`;
 }
 /* "Round 1: 60 BPM · Round 2: 75 BPM · Round 3: 90 BPM" — the setup's line for a song switch. */
 function ccLadderNoteText(base){
@@ -433,7 +433,7 @@ function ccRenderSetup(msg){
   /* A Change Up loop that is a class song's (songKey: Stand By Me's G – Em – C – D) names the song on a second line, as
      the speed buttons do. */
   const pillOf = (pr, i) =>
-    `<button type="button" class="ts-btn${i === cc.progIdx ? ' active' : ''}" onclick="ccPickProg(${i})">${pr.random ? '&#x1F3B2; ' + t(power ? 'games.pw.randomPair' : 'games.cc.randomFour') : escHtml((pr.song ? pr.chords.map(pwChordName) : pr.chords).join(pr.chords.length === 2 ? ' ↔ ' : ' – '))}${pr.songKey ? `<span class="cc-rate-sub">${escHtml(t(pr.songKey))}</span>` : ''}</button>`;
+    `<button type="button" class="ts-btn${i === cc.progIdx ? ' active' : ''}" onclick="ccPickProg(${i})">${pr.random ? gcIco('dice') + ' ' + t(power ? 'games.pw.randomPair' : 'games.cc.randomFour') : escHtml((pr.song ? pr.chords.map(pwChordName) : pr.chords).join(pr.chords.length === 2 ? ' ↔ ' : ' – '))}${pr.songKey ? `<span class="cc-rate-sub">${escHtml(t(pr.songKey))}</span>` : ''}</button>`;
   /* Songs: one row of switch buttons per song, under the song's name (a song
      title is not a .cc-group-title: the games' title count stays one per group). */
   const songRows = () => {
@@ -520,15 +520,16 @@ function ccRenderSetup(msg){
   const startBtn = `<button type="button" class="coach-start" onclick="ccStart()">&#x25B6; ${prog.ladder ? t('games.pw.ladder.start', { n: CC_LADDER_ROUNDS }) : t('games.cc.startButton', { slots: rate.slots })}</button>`;
   /* A pair and a song switch both draw their two large charts; a song switch adds the three tempos. */
   const pic = prog.random
-    ? `<div class="coach-note">&#x1F3B2; ${t(power ? 'games.pw.randomNote' : 'games.cc.randomNote')}</div>`
+    ? `<div class="coach-note">${gcIco('dice')} ${t(power ? 'games.pw.randomNote' : 'games.cc.randomNote')}</div>`
     : ccDiagramsHtml(prog.chords, null, undefined, prog.shapes);
   const ladderNote = prog.ladder ? `<div class="coach-note"><strong>${t('games.pw.ladder.intro', { rounds: CC_LADDER_ROUNDS })}</strong><br><span id="cc-ladder-note">${ccLadderNoteText(cc.bpm)}</span></div>` : '';
   const tip = `<div class="coach-tip" id="cc-tip">${ccTipHtml()}</div>`;
-  /* The set-up line (coachSetupLineHtml) goes in whichever column has room on a
-     1366x657 screen: Power Chord Switch's right column, under the tip; Change
-     Up's left column, above Start (under its charts and tip it made the setup
+  /* The mic advice (one short line, then the tip and the set-up line in a
+     closed fold, coachMicFoldHtml) goes in whichever column has room on a
+     1366x657 screen: Power Chord Switch's right column, under the charts;
+     Change Up's left column, above Start (under its charts it made the setup
      682px tall; tools/smoke.mjs changeup-layout). */
-  const setupLine = coachSetupLineHtml();
+  const micFold = coachMicFoldHtml(tip + coachSetupLineHtml());
   const note = msg ? `<div class="coach-note">${escHtml(msg)}</div>` : '';
   /* Power Chord Switch uses the width of the games screen: the settings (speed,
      tempo, the pairs, Start) in the left column, the two charts and the tip in
@@ -537,13 +538,13 @@ function ccRenderSetup(msg){
   body.innerHTML = power
     ? `${note}<div class="cc-cols">
          <div class="cc-col-set">${songsView ? pwBackBtnHtml("ccPickView('pairs')") : ''}<div class="cc-speedtempo">${speedRow}${tempoRow}</div>${viewTabs}<div class="cc-groups${songsView ? ' cc-groups-songs' : ''}">${pills}</div>${ladderNote}<div class="cc-startbar">${startBtn}</div></div>
-         <div class="cc-col-pic">${pic}${tip}${setupLine}</div>
+         <div class="cc-col-pic">${pic}${micFold}</div>
        </div>
        ${coachFootHtml(true)}`
     : `${note}<div class="cc-up-groups">${pills}</div>
        <div class="cc-cols">
-         <div class="cc-col-set">${speedRow}${bpmRow}${setupLine}<div class="cc-startbar">${startBtn}</div></div>
-         <div class="cc-col-pic">${pic}${tip}</div>
+         <div class="cc-col-set">${speedRow}${bpmRow}${micFold}<div class="cc-startbar">${startBtn}</div></div>
+         <div class="cc-col-pic">${pic}</div>
        </div>
        ${coachFootHtml()}`;
   /* Change Up's setup is wide (the three loop lists side by side, settings left,
@@ -1335,16 +1336,16 @@ function ccRenderDone(){
   const cuUp = Math.min(10, CC_BPM_MAX - cc.bpm), cuDown = Math.min(10, cc.bpm - CC_BPM_MIN);
   let verdict, advice;
   if (noneReached){
-    verdict = '&#x1F3B8; ' + (cc.noneDue ? t('games.cc.verdict.stoppedEarly') : cc.noStrum ? t('games.cc.verdict.stoppedSilent') : t('games.cc.verdict.stoppedNoChange'));
+    verdict = gcIco('guitar') + ' ' + (cc.noneDue ? t('games.cc.verdict.stoppedEarly') : cc.noStrum ? t('games.cc.verdict.stoppedSilent') : t('games.cc.verdict.stoppedNoChange'));
     advice = t('games.cc.advice.stoppedEarly');
   } else if (silentStop){
-    verdict = '&#x1F3B8; ' + t('games.cc.verdict.stoppedSilent');
+    verdict = gcIco('guitar') + ' ' + t('games.cc.verdict.stoppedSilent');
     advice = t('games.cc.advice.stoppedEarly');
   } else if (stoppedClean){
-    verdict = '&#x1F44D; ' + t(reachedN === 1 ? 'games.cc.verdict.stoppedOne' : 'games.cc.verdict.stopped', { ok, reached: reachedN });
+    verdict = gcIco('thumb') + ' ' + t(reachedN === 1 ? 'games.cc.verdict.stoppedOne' : 'games.cc.verdict.stopped', { ok, reached: reachedN });
     advice = t('games.cc.advice.stopped');
   } else if (r >= 0.85){
-    verdict = '&#x1F31F; ' + t(ccIsPower() ? 'games.pw.verdict.great' : 'games.cc.verdict.great', { ok, total });   // Power Chord Switch does not grade timing (ccSpanRule): no "on time"
+    verdict = gcIco('star') + ' ' + t(ccIsPower() ? 'games.pw.verdict.great' : 'games.cc.verdict.great', { ok, total });   // Power Chord Switch does not grade timing (ccSpanRule): no "on time"
     /* At the top tempo the "N BPM faster" line is false (the tempo cannot go up), so it says that instead: Power Chord Switch
        (the test is the done row's own: the step up lands on the tempo just played), Change Up at 140. */
     advice = ccDoneAtTop() ? t('games.pw.advice.top') : ccIsPower() ? t('games.pw.advice.great') : t('games.cc.advice.great', { n: cuUp });
@@ -1365,13 +1366,13 @@ function ccRenderDone(){
     const early = t(cc.bpc >= 4 ? 'games.cc.early.bar' : cc.bpc === 2 ? 'games.cc.early.half' : 'games.cc.early.beat');
     /* Power Chord Switch grades the chord, not the timing (ccSpanRule): its lines say nothing about being on time or moving early. */
     const pw = ccIsPower() ? 'games.pw.' : 'games.cc.';
-    verdict = '&#x1F4AA; ' + (off ? t(off === 1 ? pw + 'verdict.okMessyOne' : pw + 'verdict.okMessy', { ok, total, off }) : t('games.cc.verdict.ok', { ok, total }));
+    verdict = gcIco('up') + ' ' + (off ? t(off === 1 ? pw + 'verdict.okMessyOne' : pw + 'verdict.okMessy', { ok, total, off }) : t('games.cc.verdict.ok', { ok, total }));
     advice = firmer ? t('games.pw.advice.firmer') : worst ? (ccIsPower() ? t('games.pw.advice.practiceWorst', { worst }) : t('games.cc.advice.practiceWorst', { worst, early })) : t('games.cc.advice.tryAgainSteady');
   } else {
     /* At the lowest tempo (Power Chord Switch 10, Change Up 40) "Drop N BPM" cannot be done and "too fast" is no help, so the
        headline is the plain count and the advice is to play it again at this speed. */
     const floor = !firmer && ccDoneAtFloor();
-    verdict = '&#x1F3B8; ' + t(firmer || floor ? 'games.cc.verdict.ok' : 'games.cc.verdict.low', { ok, total });
+    verdict = gcIco('guitar') + ' ' + t(firmer || floor ? 'games.cc.verdict.ok' : 'games.cc.verdict.low', { ok, total });
     advice = firmer ? t('games.pw.advice.firmer') : floor ? t('games.cc.advice.tryAgainSteady') : ccIsPower() ? t('games.pw.advice.low') : t('games.cc.advice.low', { n: cuDown });
   }
   /* The silent screen (silentStop) draws EVERY change like the nothing-reached one does: grey 'not reached', never a red 'no strum heard' under a headline that says nothing was heard. */

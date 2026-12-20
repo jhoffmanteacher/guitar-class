@@ -475,7 +475,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 .step.cur .step-status{background:var(--purple-accent);color:var(--bg)}
 .step.step-done .step-status{background:var(--green-bg);color:var(--green-text)}
 .step-label{flex:1;min-width:0;line-height:1.4}
-.step.step-done .step-label{text-decoration:line-through;color:var(--text2)}
+.step.step-done .step-label{color:var(--text2)}
 .step-chev{font-size:var(--fs-12);color:var(--text3);flex-shrink:0;transition:transform 0.15s}
 .step:not(.collapsed) .step-chev{transform:rotate(90deg)}
 /* Reading text is 16px (Jonathan, 2026-11-13: 15px → 16px); the step's text, its list items and its
@@ -524,6 +524,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
    shows and the dots stay under the text's own line. Inside the 1000px
    column. */
 .step-done-gotit{display:none}
+/* One step view, single-column steps: keep the step's main button row in view. Same
+   treatment (and the same bottom:-60px, see below) as the two-column rule that follows. */
+@media screen{
+  .dp.focus .step-detail > .step-done-row{position:sticky;bottom:-60px;z-index:5;padding:var(--sp-10) 0;
+    background:var(--bg);border-top:1px solid var(--border)}
+}
 @media screen and (min-width:1100px){
   .dp.focus .step-detail.step-2col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--sp-24);align-items:start;
     min-height:calc(100dvh / var(--site-fill,1) - var(--hdr) - var(--eyebrow) - 150px)}
@@ -645,10 +651,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 .step-done-btn.is-done{color:var(--green-text);background:var(--green-bg);border-color:var(--green-text);font-size:0.7812rem;padding:3px var(--sp-12);border-radius:14px;box-shadow:none;transform:none}
 .step-done-btn.is-done:hover{filter:brightness(0.97);background:var(--green-bg)}
 .step-done-btn.is-done:active{transform:none}
-/* When a step is marked done, grey + strike its full text (still viewable by
+/* When a step is marked done, grey its full text (still viewable by
    re-expanding). No opacity on top of --text2: at .65 it fell to 3:1, too faint
    to re-read; the same holds for the other done-text rules (1s checks opacity). */
-.step-done .st-text{text-decoration:line-through;color:var(--text2)}
+.step-done .st-text{color:var(--text2)}
 .skill-badge{display:inline-flex;align-items:center;justify-content:center;min-width:42px;height:20px;border-radius:10px;background:var(--blue-bg);border:none;font-size:var(--fs-12);font-weight:500;color:var(--blue-text);flex-shrink:0;margin-left:5px;vertical-align:middle;padding:0 7px;white-space:nowrap}
 .step-branch{font-size:var(--fs-13-5);line-height:1.45;color:var(--text2);padding:5px var(--sp-10);border-radius:7px}
 .step-stuck{background:var(--blue-bg)}
@@ -734,9 +740,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 .sh-lib-count{font-size:var(--fs-14);font-weight:600;color:var(--text2);margin:0 var(--sp-2)}
 .sh-lib-tag{font-size:var(--fs-12);font-weight:700;background:var(--bg3);color:var(--text2);border-radius:6px;padding:1px var(--sp-6);vertical-align:1px;white-space:nowrap}
 .sh-lib-tag-core{background:var(--blue-bg);color:var(--blue-text)}
-.sh-lib-c-vers{min-width:190px}
+.sh-lib-c-vers{min-width:250px}
 .sh-vers,.sh-ver-links{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-4) var(--sp-6)}
-.sh-ver-links{column-gap:var(--sp-12)}
+.sh-ver-links{column-gap:var(--sp-6)}
+/* One quiet row: every link the same size and colour, a middle dot between them (the dot is the link's own ::after,
+   so a wrapped row never starts with one on its left). Underline only on hover/focus. */
+.sh-ver-links .sh-ver-link{font-size:var(--fs-12);text-decoration:none}
+.sh-ver-links .sh-ver-link:hover,.sh-ver-links .sh-ver-link:focus-visible{text-decoration:underline}
+.sh-ver-links .sh-ver-link:not(:last-child)::after{content:'\00B7';margin-left:var(--sp-6);color:var(--text3);text-decoration:none;display:inline-block}
 .sh-vers + .sh-ver-links{margin-top:var(--sp-4)}
 .sh-ver{font-size:var(--fs-12);font-weight:600;color:var(--text);border:1px solid var(--border2);border-radius:6px;padding:0 var(--sp-6);white-space:nowrap}
 /* At least 24px tall (WCAG 2.2 target size, the a11y ratchet): the links sit 4px apart in a wrapped row. */
@@ -881,8 +892,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 /* "Report a problem" — the quiet link at the foot of the left rail (index.html,
    2026-10-11; it was the reading column's footer). margin-top:auto parks it at
    the bottom of a short rail and lets it scroll with the list on a tall one.
-   The collapsed rail clips the word and keeps the flag; the label stays in the
-   DOM as the accessible name and title= carries it for hover. */
+   The collapsed rail shows the word under the flag (two lines, 2026-12-20); the label is
+   the accessible name and title= carries it for hover. */
 .rail-report{display:flex;align-items:center;gap:9px;margin-top:auto;padding:7px var(--sp-12);border-radius:var(--radius);
   font-size:var(--fs-13);color:var(--text3);text-decoration:none;flex-shrink:0}
 .rail-report svg{width:16px;height:16px;flex-shrink:0}
@@ -1103,8 +1114,7 @@ body.rail-collapsed .rail-sec-label,
 body.rail-collapsed .preview-note{display:none}
 /* Each page button: its icon with its word under it (the same span the wide
    menu shows, so it stays the button's accessible name; index.html's title=
-   is the tooltip). The report and privacy links stay icon-only (their words
-   are clipped, never display:none): "Report a problem" is three words. */
+   is the tooltip). The report and privacy links get their word too, a few rules below (2026-12-20). */
 body.rail-collapsed .nav-list{display:flex;flex-direction:column;gap:var(--sp-4)}
 @media(min-width:761px){
   body.rail-collapsed .nav-btn{flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:7px 0;min-height:48px}
@@ -1113,6 +1123,13 @@ body.rail-collapsed .nav-list{display:flex;flex-direction:column;gap:var(--sp-4)
 body.rail-collapsed .rail-report{justify-content:center;padding:var(--sp-10) 0;gap:0}
 body.rail-collapsed .rail-report > span{position:absolute;width:1px;height:1px;
   padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+/* Report a problem and Privacy get the same word under their icon as the page buttons (2026-12-20 review): the label
+   wraps to two lines, so "Report a problem" / "Reportar un problema" fit the 88px strip. */
+@media(min-width:761px){
+  body.rail-collapsed .rail-report{flex-direction:column;align-items:center;gap:2px;padding:var(--sp-6) var(--sp-2);min-height:44px}
+  body.rail-collapsed .rail-report > span{position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;
+    white-space:normal;max-width:100%;font-size:var(--fs-11);font-weight:600;line-height:1.1;text-align:center}
+}
 /* Three tools stacked, each with its dock word under it (Look 1, Part 5; the
    62px strip had no room for a word). */
 body.rail-collapsed .rail-tools .fab-buttons{grid-template-columns:1fr}
@@ -1327,7 +1344,7 @@ body.rail-collapsed .rail-tools .tool-popup{
   .rail-tools .fab-buttons{grid-template-columns:repeat(3,1fr);gap:var(--sp-2)}
   .rail-tools{padding:var(--sp-4) var(--sp-6) var(--sp-6)}
   .rail-tools .fab{padding:5px 1px var(--sp-4);gap:var(--sp-2)}
-  .rail-tools .fab span{font-size:0.625rem;line-height:1.1;font-weight:600;letter-spacing:0}
+  .rail-tools .fab span{font-size:var(--fs-12);line-height:1.1;font-weight:600;letter-spacing:0}
   .rail-tools .fab svg{width:18px;height:18px}
 }
 /* Popups open upward above the dock, filling the rail's width */
@@ -1426,7 +1443,8 @@ body.rail-collapsed .rail-tools .tool-popup{
 .t-side-tree[hidden]{display:none}
 .t-side-sub{display:flex;align-items:baseline;gap:var(--sp-8);width:100%;text-align:left;font:inherit;font-size:var(--fs-13);line-height:1.3;
   padding:5px var(--sp-8);border:0;border-radius:6px;background:transparent;color:var(--text2);cursor:pointer}
-.t-side-sub-name{min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Two lines, not one cut-off line (the full name is also the button's title). */
+.t-side-sub-name{min-width:0;flex:1 1 auto;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow-wrap:anywhere}
 .t-side-sub-n{flex:0 0 auto;font-size:var(--fs-12);color:var(--text3)}
 .t-side-sub:hover{background:var(--bg2);color:var(--text)}
 .t-side-sub.on{background:var(--purple-bg);color:var(--purple-text);font-weight:600}
@@ -1711,7 +1729,7 @@ body.rail-collapsed .rail-tools .tool-popup{
 .sb-root .sb-lyr-none{padding:0;height:0}
 .sb-root .sb-bar{position:relative;min-width:0;border:0;border-left:1px solid var(--border2);border-top:1px solid var(--border);margin:0;padding:5px var(--sp-8) var(--sp-6);min-height:34px;display:flex;gap:var(--sp-6);align-items:baseline;font:inherit;font-weight:700;font-size:var(--fs-15);color:var(--text);background:transparent;text-align:left}
 .sb-root button.sb-bar{cursor:pointer}
-.sb-root .sb-bar .bn{position:absolute;top:1px;right:4px;font-size:0.625rem;color:var(--text3);font-weight:500}
+.sb-root .sb-bar .bn{position:absolute;top:1px;right:4px;font-size:var(--fs-12);color:var(--text3);font-weight:500}
 .sb-root .sb-bar .half{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .sb-root .sb-bar .half+.half{border-left:1px dotted var(--border2);padding-left:var(--sp-6)}
 .sb-root .sb-bar.new{background:var(--amber-bg);color:var(--amber-text)}
@@ -1881,6 +1899,12 @@ body.rail-collapsed .rail-tools .tool-popup{
 .pm-t-refresh:disabled{opacity:0.5;cursor:default}
 .pm-t-when{font-size:var(--fs-13);color:var(--text2)}
 .pm-t-table td.pm-t-num,.pm-t-table th:nth-child(n+3){white-space:nowrap}
+/* The long minutes tables scroll inside their own box so the header row can stay put (a sticky header needs its scroller:
+   .tg-grid-wrap's overflow-x makes it one, so the page's scroll never reaches it). Header and number columns right-aligned. */
+.tg-grid-wrap.pm-t-scroll{max-height:calc(100dvh / var(--site-fill,1) - var(--hdr) - 80px);overflow-y:auto}
+.pm-t-table thead th{position:sticky;top:0;z-index:2;background:var(--bg2);box-shadow:0 1px 0 var(--border2)}
+/* Number columns: from the 3rd (Student, Period, then numbers; Tool, Kind, then numbers) or the 2nd (Student, then numbers). */
+.pm-t-table td.pm-t-num,.pm-t-r3 thead th:nth-child(n+3),.pm-t-r2 thead th:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}
 .pm-t-hit{color:var(--green-text);font-weight:700}
 .pm-t-break{color:var(--text2)}
 .pm-t-top5{font-weight:700}
@@ -1963,6 +1987,7 @@ body.rail-collapsed .rail-tools .tool-popup{
 .t-grid-wrap{overflow-x:auto;border:1px solid var(--border2);border-radius:var(--radius)}
 .t-grid-wrap table{width:100%;border-collapse:collapse;font-size:var(--fs-14)}
 .t-grid-wrap thead th{padding:9px var(--sp-8);text-align:center;background:var(--bg2);border-bottom:1px solid var(--border2);font-weight:500;color:var(--text2);font-size:var(--fs-13);vertical-align:bottom;line-height:1.3;white-space:normal;min-width:60px}
+.t-grid-wrap thead th .t-skill-head{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;overflow:hidden;min-width:104px;max-width:150px;margin:0 auto;line-height:1.2;font-size:var(--fs-12)}
 .t-grid-wrap thead th.nc{text-align:left;min-width:130px;width:130px;font-size:var(--fs-14);color:var(--text)}
 .t-grid-wrap tbody tr{border-bottom:1px solid var(--border)}
 .t-grid-wrap tbody tr:last-child{border-bottom:none}
@@ -2108,6 +2133,15 @@ body.rail-collapsed .rail-tools .tool-popup{
 .t-board-num:hover{border-color:var(--blue-text)}
 .t-board-num:focus-visible{outline:2px solid var(--blue-text);outline-offset:1px}
 .t-board-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-6);margin-top:var(--sp-8)}
+/* Assigned card, closed: title line (with up / down and Edit at its right) and one status + progress line; the rest of its
+   controls sit in .t-board-fold, shown by the Edit button. */
+.t-board-rowctl{flex:0 0 auto;display:flex;gap:var(--sp-4);align-items:center}
+.t-board-rowctl .tg-seg-btn{font-size:var(--fs-12);padding:2px 9px}
+.t-board-sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-2) var(--sp-12);margin-top:var(--sp-4);font-size:var(--fs-13)}
+.t-board-sum .t-board-done{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-14)}
+.t-board-sum .t-board-done-row+.t-board-done-row{margin-top:0}
+.t-board-fold[hidden]{display:none}
+.t-board-editbtn[aria-expanded="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
 /* Board "Who" picker — the whole class, or only the students ticked. */
 .t-who{font-size:var(--fs-13)}
 .t-who>summary{cursor:pointer;border:1px solid var(--border2);border-radius:16px;padding:var(--sp-4) 13px;color:var(--text2);list-style:none}
@@ -2397,7 +2431,7 @@ body.rail-collapsed .rail-tools .tool-popup{
   .stu-chart{--namecol:96px;--rightcol:78px;--gap:8px}
   .stu-name{font-size:var(--fs-13)}
   .stu-right{font-size:var(--fs-12)}
-  .stu-axis-num{font-size:0.625rem}
+  .stu-axis-num{font-size:var(--fs-12)}
 }
 .stu-back{font-family:inherit;font-size:var(--fs-14);font-weight:600;color:var(--green-text);background:none;border:0;cursor:pointer;padding:var(--sp-4) var(--sp-2);margin-bottom:var(--sp-14);display:inline-flex;align-items:center;gap:var(--sp-4)}
 .stu-back:hover{text-decoration:underline}
@@ -3027,6 +3061,12 @@ body.rail-collapsed .rail-tools .tool-popup{
 .micrec-dot{width:8px;height:8px;border-radius:50%;background:currentColor}
 .coach-target{font-size:var(--fs-14);color:var(--text);margin-bottom:var(--sp-6);line-height:1.45}
 .coach-tip{font-size:var(--fs-13);color:var(--text2);margin:var(--sp-8) 0;line-height:1.45}
+/* A mic game's setup: one short line stays open, the longer mic tips fold under it (coachMicFoldHtml). */
+.coach-mic-short{font-weight:600;color:var(--text)}
+.coach-mic-fold{margin:var(--sp-2) 0 var(--sp-8)}
+.coach-mic-fold>summary{cursor:pointer;font-size:var(--fs-13);color:var(--text2);padding:var(--sp-4) 0}
+.coach-mic-fold>summary:hover{color:var(--text)}
+.coach-mic-fold[open]>summary{margin-bottom:var(--sp-2)}
 .coach-note{font-size:var(--fs-13-5);color:var(--amber-text);background:var(--amber-bg);border-radius:8px;padding:var(--sp-8) var(--sp-10);margin-bottom:var(--sp-8);line-height:1.45}
 .coach-bpm-row{display:flex;align-items:center;gap:var(--sp-8);margin:var(--sp-6) 0}
 .coach-bpm-row .tp-btn{flex:0 0 auto;padding:5px var(--sp-12)}
@@ -3394,6 +3434,16 @@ li.step.step-flash{animation:stepFlash 2.6s ease-out}
 .search-hit:hover{border-color:var(--blue-text);background:var(--blue-bg)}
 .search-hit-where{font-size:var(--fs-12);font-weight:700;color:var(--blue-text);letter-spacing:.2px}
 .search-hit-text{font-size:var(--fs-13-5);color:var(--text);line-height:1.4}
+/* My progress > Keep practicing: the same card rhythm as the Daily Review cards above it (.sr-card: 10px apart, the same
+   padding, radius and text sizes) and the set name as the quiet meta line, not a blue label. Search results keep their own. */
+/* The module headings here were .rail-sec-label, which the slim rail hides (display:none): My progress is a slim-rail page,
+   so the headings vanished and the module groups ran into each other. Their own class, never hidden. */
+#keep-practicing-body .kp-mod-head{font-size:var(--fs-14);font-weight:600;color:var(--text2);margin:var(--sp-18) 0 var(--sp-8)}
+#keep-practicing-body > .kp-mod-head:first-child{margin-top:var(--sp-4)}
+#keep-practicing-body .search-results{gap:var(--sp-10)}
+#keep-practicing-body .search-hit{flex-direction:column-reverse;gap:var(--sp-4);padding:var(--sp-14) var(--sp-16);border-radius:var(--radius)}
+#keep-practicing-body .search-hit-text{font-size:var(--fs-15);font-weight:500;line-height:1.4}
+#keep-practicing-body .search-hit-where{font-size:var(--fs-13);font-weight:400;color:var(--text3);letter-spacing:0}
 .search-mark{background:var(--blue-bg);color:var(--blue-text);font-weight:700;border-radius:3px;padding:0 1px}
 .search-count{font-size:var(--fs-12);font-weight:700;color:var(--text3);letter-spacing:.2px;padding:0 var(--sp-2) var(--sp-2)}
 .search-count.search-loose{color:var(--blue-text);font-weight:600;letter-spacing:0;line-height:1.35}
@@ -3620,7 +3670,7 @@ body.explore-open #week-panels{display:none}
 .sr-card-text{font-size:var(--fs-15);font-weight:500;color:var(--text);line-height:1.4}
 .sr-card-meta{display:flex;flex-wrap:wrap;gap:var(--sp-4) var(--sp-10);font-size:var(--fs-13);color:var(--text3);margin-top:var(--sp-4)}
 .sr-card-when{color:var(--text2)}
-.sr-card.sr-done .sr-card-text{text-decoration:line-through;color:var(--text2)}
+.sr-card.sr-done .sr-card-text{color:var(--text2)}
 .sr-card-check{flex-shrink:0;font-size:var(--fs-13);font-weight:600;color:var(--green-text);background:var(--green-bg);border-radius:20px;padding:var(--sp-6) var(--sp-14);white-space:nowrap}
 .sr-go-btn{flex-shrink:0;background:var(--purple-bg);color:var(--purple-text);border:1px solid var(--purple-border);border-radius:20px;padding:9px var(--sp-18);font:inherit;font-size:var(--fs-14);font-weight:500;cursor:pointer;min-height:44px}
 .sr-go-btn:hover{background:var(--purple-text);color:var(--bg);border-color:var(--purple-text)}
@@ -4008,7 +4058,7 @@ body.ca-full:has(#class-activities-screen:not([hidden])) .app-layout .main{zoom:
 .ca-step-status{width:22px;height:22px;border-radius:50%;background:var(--bg3);color:var(--text2);font-size:var(--fs-13);font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .ca-step.ca-step-done .ca-step-status{background:var(--green-bg);color:var(--green-text)}
 .ca-step-label{flex:1;min-width:0;line-height:1.4}
-.ca-step.ca-step-done .ca-step-label{text-decoration:line-through;color:var(--text2)}
+.ca-step.ca-step-done .ca-step-label{color:var(--text2)}
 .ca-step-chev{font-size:var(--fs-12);color:var(--text3);flex-shrink:0;transition:transform .15s}
 .ca-step:not(.ca-step-collapsed) .ca-step-chev{transform:rotate(90deg)}
 /* 16px reading text, as .step-detail (2026-11-13). Every direction line still measured one line at
@@ -4243,7 +4293,7 @@ span.tab-count-held{margin-left:var(--sp-4)}
 .tab-rest-lab{display:flex;justify-content:center;align-items:center;margin-top:var(--sp-4);font-size:var(--fs-13);font-weight:700;font-style:italic;color:var(--text2);white-space:nowrap;line-height:1}
 @media (max-width:480px){
   .tab-grid.chord-grid .tab-count{font-size:var(--fs-11)}
-  .tab-grid.chord-grid .tab-count-held{font-size:0.625rem}
+  .tab-grid.chord-grid .tab-count-held{font-size:var(--fs-12)}
   .tab-note-btn.tab-chord-btn,.tab-rest-lab{font-size:var(--fs-11)}
 }
 /* Under ~400px a 4/4 row is 32 columns of about 8px: the "+" text runs into its
@@ -4362,7 +4412,7 @@ span.tab-count-held{margin-left:var(--sp-4)}
 .pc-sec{font-family:inherit;font-size:var(--fs-14);font-weight:600;min-height:36px;padding:0 var(--sp-14);border:1px solid var(--border2);border-radius:999px;background:var(--bg);color:var(--text);cursor:pointer}
 .pc-sec:hover{border-color:var(--purple-accent)}
 .pc-sec.cur{background:var(--purple-bg);border-color:var(--purple-accent);color:var(--purple-text)}
-.pc-sec-play{font-size:0.625rem;margin-right:var(--sp-6);color:var(--purple-accent)}
+.pc-sec-play{font-size:var(--fs-12);margin-right:var(--sp-6);color:var(--purple-accent)}
 /* LYRIC SHEET practice card (card.sheet — ca-38, 2026-10-19; pcSheet* in
    app.js). The chord sheet is the student's own PDF drawn on a canvas, so the
    paper stays white in dark mode too, and its marks use the light-theme blue
@@ -5187,7 +5237,7 @@ body.games-open{overflow:hidden}
    filling half a desktop panel — they're read, not tapped. */
 .psg-pad{position:relative;aspect-ratio:1;max-height:132px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:var(--sp-4);text-align:center;border-radius:14px;border:1px solid var(--border2);background:var(--bg2);transition:background .1s,border-color .1s}
 .psg-pad-note{font-size:var(--fs-24);font-weight:800;line-height:1;color:var(--text)}
-.psg-pad-pos{font-size:0.625rem;font-weight:600;line-height:1.15;color:var(--text3)}
+.psg-pad-pos{font-size:var(--fs-12);font-weight:600;line-height:1.15;color:var(--text3)}
 .psg-pad.lit{background:var(--purple-accent);border-color:var(--purple-accent)}
 .psg-pad.lit .psg-pad-note,.psg-pad.lit .psg-pad-pos{color:var(--bg)}
 .psg-pad.ok{background:var(--green-bg);border-color:var(--green-text)}
@@ -5247,7 +5297,7 @@ body.games-open{overflow:hidden}
 /* The line is dimmed through its colour, not opacity: opacity would dim the
    "unlock" label (::after) too, down to 2.1:1. */
 .nr-race-gate{position:absolute;top:10px;height:39px;width:2px;margin-left:-1px;background:color-mix(in srgb,var(--green-text) 50%,transparent)}
-.nr-race-gate::after{content:attr(data-lbl);position:absolute;left:50%;top:41px;transform:translateX(-50%);font-size:0.625rem;font-weight:700;line-height:1;color:var(--green-text);white-space:nowrap}
+.nr-race-gate::after{content:attr(data-lbl);position:absolute;left:50%;top:41px;transform:translateX(-50%);font-size:var(--fs-12);font-weight:700;line-height:1;color:var(--green-text);white-space:nowrap}
 .nr-race-flag{position:absolute;right:8px;bottom:15px;font-size:var(--fs-22);line-height:1}
 .nr-runner{position:absolute;left:0;bottom:15px;width:36px;height:40px;will-change:transform}
 .nr-runner-art{position:relative;display:block}
@@ -6287,12 +6337,15 @@ body.lq-invite-open{overflow:hidden}
   box-shadow:0 0 0 2px rgba(183,156,255,.35),0 0 10px rgba(183,156,255,.55);
   font-family:'Rubik Mono One',sans-serif;font-weight:400;line-height:1;letter-spacing:0}
 .pm-top5 b{font-weight:400}
-.pm-top5-sm{width:22px;height:22px;font-size:5.5px;border-width:1.5px}
-.pm-top5-sm b{font-size:10px}
-.pm-top5-lg{width:34px;height:34px;font-size:7px}
-.pm-top5-lg b{font-size:15px}
-.pm-top5-md{width:44px;height:44px;font-size:9px}
-.pm-top5-md b{font-size:19px}
+/* Caption sizes raised in the 2026-12-20 UI review (they were 5.5, 7 and 9px). "TOP" in this font is 2.55em wide, so
+   each circle grew until the word clears the curve: md 44 to 56px (12px caption), lg 34 to 50px (11px), sm 22 to 30px
+   (7px: the header strip cannot take a bigger coin). */
+.pm-top5-sm{width:30px;height:30px;font-size:7px;border-width:1.5px}
+.pm-top5-sm b{font-size:var(--fs-11)}
+.pm-top5-lg{width:50px;height:50px;font-size:var(--fs-11)}
+.pm-top5-lg b{font-size:var(--fs-20)}
+.pm-top5-md{width:56px;height:56px;font-size:var(--fs-12)}
+.pm-top5-md b{font-size:var(--fs-22)}
 .pm-top5-off{background:transparent;color:var(--pm-muted);border:2px dashed var(--pm-grey);box-shadow:none}
 .pm-toast-top5{gap:var(--sp-10)}
 /* My progress */

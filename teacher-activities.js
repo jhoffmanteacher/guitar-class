@@ -58,6 +58,7 @@ function teacherCopyActivityLink(id, btn){
    activityEditId above: it lives for as long as the tab is open and starts
    fresh on re-entry, because none of it is worth a Firestore round trip. */
 let boardSectionClosed={};     // module number -> true; undefined = never touched, default open
+let boardEditOpen={};          // activity id -> true: that card's controls fold is open (closed by default)
 let boardArchOpen={};          // module number (or 'built') -> true
 // Which "who hasn't finished (N)" lists are open, keyed '<activity id>|<period
 // label>' (one list per period on each card). Same reason as boardArchOpen:
@@ -707,23 +708,37 @@ function teacherBoardAssignedCardHtml(a, cfg, kit){
   const moveBtns=(isRetired || !boardCanReorder()) ? '' :
     `<button class="tg-seg-btn" data-board-bump data-id="${escAttr(a.id)}" data-dir="up" title="Move up within this unit" aria-label="Move up">&#x25B2;</button>`
     +`<button class="tg-seg-btn" data-board-bump data-id="${escAttr(a.id)}" data-dir="down" title="Move down within this unit" aria-label="Move down">&#x25BC;</button>`;
+  const {dates, today}=kit;
+  const dateVal=dates[a.id]||'';
+  const isHidden=hidden[a.id]===true;
+  // The status the card's one-line summary shows: the same words publishBlock puts in its own status chip.
+  const statusChip=!dateVal ? `<span class="t-board-status">Not published</span>`
+    : dateVal>today ? `<span class="t-board-status t-board-sched-on">Scheduled ${escHtml(dateVal)}</span>`
+    : `<span class="t-board-status ${isHidden?'t-board-hidden-on':'t-board-live'}">${isHidden?'Hidden':'Live'}</span>`;
+  const editOpen=boardEditOpen[a.id]===true;
+  const editBtn=isRetired?'':`<button type="button" class="tg-seg-btn t-board-editbtn" data-board-edit data-id="${escAttr(a.id)}" aria-expanded="${editOpen}" title="Show or hide this card's controls: date, Required / Optional, Who, Move to, Preview, Archive and the rest">Edit</button>`;
+  // Closed by default: the title line (grip, number, name, up / down, Edit) and the progress line. Everything else is
+  // the same controls as before, in the fold below, which only hides them (boardEditOpen keeps it open across a repaint).
   // Not draggable once retired: every other move control is hidden on
   // these, and a stray drag would rewrite the very slot Restore uses to
   // put the card back where it was.
-  return `<div class="t-board-card${isRetired?' t-board-retired':''}${hidden[a.id]===true?' t-board-dim':''}"${isRetired?'':' draggable="true"'} data-board-card data-id="${escAttr(a.id)}">`
-    +`<div class="t-board-row">${isRetired?'':'<span class="t-board-grip" aria-hidden="true">&#x2630;</span>'}${numBox}${titleBlock(a)}</div>`
+  return `<div class="t-board-card${isRetired?' t-board-retired':''}${isHidden?' t-board-dim':''}"${isRetired?'':' draggable="true"'} data-board-card data-id="${escAttr(a.id)}">`
+    +`<div class="t-board-row">${isRetired?'':'<span class="t-board-grip" aria-hidden="true">&#x2630;</span>'}${numBox}${titleBlock(a)}${isRetired?'':`<span class="t-board-rowctl">${moveBtns}${editBtn}</span>`}</div>`
     +(isRetired
       ? `<div class="t-board-stray">${teacherActivityDeleted(a.id,cfg)?'Deleted':'Archived'} — students don't see it and it holds no number. Restore puts it back here.</div>`
-      : publishBlock(a)+`<div class="t-board-ctl">${visSeg(a)}${optSeg(a)}${playSeg(a)}${pinBtn(a)}${whoPicker(a)}${moveSelect(a,'Move to…',curModule)}${moveBtns}${songBtn(a)}</div>`)
+      : `<div class="t-board-sum">${statusChip}${doneSummary(a)}</div>`)
+    +`<div class="t-board-fold" data-board-fold-body${isRetired||editOpen?'':' hidden'}>`
+    +(isRetired ? '' : publishBlock(a)+`<div class="t-board-ctl">${visSeg(a)}${optSeg(a)}${playSeg(a)}${pinBtn(a)}${whoPicker(a)}${moveSelect(a,'Move to…',curModule)}${songBtn(a)}</div>`)
     /* Footer: what this card IS (how many have done it) and the actions
        that take it out of the run, behind a hairline — so the row above,
        which is what gets used every day, reads as the card's controls
        and these read as the ones you reach for rarely. */
-    +`<div class="t-board-ctl t-board-foot">${doneSummary(a)}`
+    +`<div class="t-board-ctl t-board-foot">${isRetired?doneSummary(a):''}`
     +`<span class="t-board-ctl-sp"><button class="tg-seg-btn" data-open-activity data-id="${escAttr(a.id)}" data-open-tab="preview">Preview</button>`
     +`<button class="tg-seg-btn" data-copy-activity-link data-id="${escAttr(a.id)}">Copy link</button>`
     +(isRetired?'':`<button class="tg-seg-btn" data-unassign-activity data-id="${escAttr(a.id)}" title="Send this back to Built — it keeps its date and name">Un-assign</button>`)
     +retireBtns+`</span></div>`
+    +`</div>`
     +`</div>`;
 }
 
@@ -839,6 +854,14 @@ function teacherBoardFold(module){
 // Both write nothing — see the boardSortKey comment. Repaint from cache.
 function teacherBoardSetSort(key){ boardSortKey=key; renderTeacherActivities({cached:true}); }
 function teacherBoardFlipDir(){ boardSortDir = boardSortDir==='desc' ? 'asc' : 'desc'; renderTeacherActivities({cached:true}); }
+// The card's Edit fold: opened or shut in place, no repaint (the controls are always in the card, only hidden).
+function teacherBoardEditToggle(id, btn){
+  const open=!boardEditOpen[id];
+  if(open) boardEditOpen[id]=true; else delete boardEditOpen[id];
+  btn.setAttribute('aria-expanded', String(open));
+  const body=btn.closest('[data-board-card]')?.querySelector('[data-board-fold-body]');
+  if(body) body.hidden=!open;
+}
 function teacherBoardArchToggle(key, open){ boardArchOpen[key]=!!open; }
 
 /* ── Class activities: the list + tabbed detail ────

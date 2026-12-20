@@ -1454,7 +1454,7 @@ async function renderKeepPracticing(){
         <span class="search-hit-where">${escHtml(it.setLabel || '')}</span>
         <span class="search-hit-text">${escHtml(it.text)}</span>
       </button>`).join('');
-    return `<div class="rail-sec-label" role="heading" aria-level="4" style="margin:16px 0 6px">${t('nav.module')} ${mn}${m ? ` — ${escHtml(tf(m,'name'))}` : ''}</div>
+    return `<div class="kp-mod-head" role="heading" aria-level="4">${t('nav.module')} ${mn}${m ? ` — ${escHtml(tf(m,'name'))}` : ''}</div>
       <div class="search-results" style="max-height:none">${rows}</div>`;
   }).join('');
 }

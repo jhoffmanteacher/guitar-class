@@ -197,7 +197,15 @@ function coachFootText(records){ return t(records && typeof micRecWanted === 'fu
    Power Chord Switch). It must stay on one row in the narrowest place it
    sits, a 509px column, in both languages (tools/smoke.mjs setupScreensWalk). */
 function coachSetupLineHtml(center){
-  return `<div class="coach-tip coach-setup-line${center ? ' rn-center' : ''}">&#x1F39A;&#xFE0F; ${escHtml(t('micpre.setup'))}</div>`;
+  return `<div class="coach-tip coach-setup-line${center ? ' rn-center' : ''}">${gcIco('sliders')} ${escHtml(t('micpre.setup'))}</div>`;
+}
+/* A setup screen's mic advice: ONE short line stays open (quiet room, tune
+   first); the longer tips ride in a closed fold under it, so Start is not
+   buried in small grey text. `innerHtml` is the screen's own tip markup plus
+   coachSetupLineHtml(). Markup only: nothing here touches listening or scoring. */
+function coachMicFoldHtml(innerHtml){
+  return `<div class="coach-tip coach-mic-short">${gcIco('mic')} ${escHtml(t('micpre.short'))}</div>`
+    + `<details class="coach-mic-fold"><summary>${escHtml(t('micpre.fold'))}</summary>${innerHtml}</details>`;
 }
 
 let coach = null;            // active check session (null = no card open)
@@ -286,7 +294,7 @@ function coachOpen(btn){
   card.id = 'coach-card';
   card.innerHTML =
     `<div class="coach-head">
-       <span class="coach-title">&#x1F3A4; ${t('coach.title')}</span>
+       <span class="coach-title">${gcIco('mic')} ${t('coach.title')}</span>
        <span class="coach-mic" id="coach-mic" hidden><span class="coach-mic-dot"></span>${t('coach.micOn')}</span>
        <button type="button" class="coach-x" onclick="coachClose()" aria-label="${t('coach.closeAria')}">&#x2715;</button>
      </div>
@@ -455,8 +463,7 @@ function coachRenderReady(msg){
        <span class="coach-bpm-readout" id="coach-bpm-readout">${coach.bpm} BPM</span>
        <button type="button" class="tp-btn" onclick="coachNudgeBpm(5)">+5</button>
      </div>
-     <div class="coach-tip">&#x1F92B; ${t(coach.mode === 'chords' ? 'coach.tip.readyChords' : 'coach.tip.readyMelody')}</div>
-     ${coachSetupLineHtml()}
+     ${coachMicFoldHtml(`<div class="coach-tip">${t(coach.mode === 'chords' ? 'coach.tip.readyChords' : 'coach.tip.readyMelody')}</div>${coachSetupLineHtml()}`)}
      <button type="button" class="coach-start" onclick="coachStartCheck()">&#x25B6; ${t('coach.start')}</button>`;
 }
 
@@ -628,7 +635,7 @@ async function coachMicPermState(){
 function coachMicAskHtml(records){
   const line = t(records ? 'micpre.lineRec' : 'micpre.line');
   return `<div class="micrec-ask micpre-ask" role="group" aria-label="${escHtml(line)}">
-       <p class="micrec-q">&#x1F399;&#xFE0F; ${escHtml(line)}</p>
+       <p class="micrec-q">${gcIco('mic')} ${escHtml(line)}</p>
        <div class="micrec-btns">
          <button type="button" class="coach-start" onclick="coachMicAskGo()">${escHtml(t('micpre.button'))}</button>
        </div>

@@ -29,7 +29,8 @@ const FG_LEVELS = [
               bars: FG_LAPS * FG_LAP_BARS, bpmStep: FG_BPM_STEP, ...l }));
 /* "50–65": the speeds a level's first and last laps run at. */
 function fgBpmRange(lv){ return lv.bpm + '–' + (lv.bpm + (lv.laps - 1) * lv.bpmStep); }
-const FG_MEDAL_ICO = { bronze: '&#x1F949;', silver: '&#x1F948;', gold: '&#x1F947;', platinum: '&#x1F3C6;' };
+const FG_MEDAL_ICO = { bronze: gcIco('medal', ';color:var(--amber-text);opacity:.65'), silver: gcIco('medal', ';color:var(--text3)'),
+  gold: gcIco('medal', ';color:var(--amber-text)'), platinum: gcIco('trophy', ';color:var(--purple-text)') };
 
 function fgMedal(lv){ return t('games.fg.medal.' + lv.medal); }
 function fgBestKey(i){ return 'fgBest:' + i; }
@@ -125,10 +126,10 @@ function fgRenderReady(msg){
      ${coachSetupLineHtml(true)}
      ${b > 0 ? `<div class="coach-tip rn-center">${t('games.nr.bestPercent', {pct: b})}</div>` : ''}
      <div class="rn-center">
-       <button type="button" class="tp-btn" id="nr-hear" onclick="nrHear()">&#x1F50A; ${t('games.nr.hearButton')}</button>
+       <button type="button" class="tp-btn" id="nr-hear" onclick="nrHear()">${gcIco('speaker')} ${t('games.nr.hearButton')}</button>
        <button type="button" class="tp-btn" onclick="fgRenderHome()">&#x2190; ${t('games.fg.allSpeeds')}</button>
      </div>
-     <div class="rn-center"><button type="button" class="coach-start" onclick="nrStart()">&#x1F3B8; ${t('games.nr.startButton')}</button></div>
+     <div class="rn-center"><button type="button" class="coach-start" onclick="nrStart()">${gcIco('guitar')} ${t('games.nr.startButton')}</button></div>
      <div class="nr-slider"><label for="nr-off">${t('games.nr.offsetLabel')}</label>
        <input type="range" id="nr-off" min="0" max="250" step="5" value="${nrOffset()}" oninput="nrSetOffset(this.value)">
        <span id="nr-off-lbl">${nrOffset()} ms</span></div>
@@ -194,7 +195,7 @@ function fgRenderDone(nPerfect, nGood, nPitch, total){
   }).join('');
 
   const bestLine = (s.prevBest > 0 && s.acc > s.prevBest)
-    ? `<div class="sh-newbest">&#x1F3C6; ${t('games.nr.newBest', {prevBest: s.prevBest + '%'})}</div>` : '';
+    ? `<div class="sh-newbest">${gcIco('trophy')} ${t('games.nr.newBest', {prevBest: s.prevBest + '%'})}</div>` : '';
 
   body.innerHTML =
     `<div class="nr-acc ${s.passed ? 'pass' : ''}">${s.acc}%</div>
@@ -245,7 +246,7 @@ function pdSetup(){
   try { best = parseInt(sessionStorage.getItem('pdBest'), 10) || 0; } catch(e){}
   body.innerHTML =
     `<div class="coach-tip">${t('games.pd.tip')}</div>
-     ${best ? `<div class="cb-setup-best">&#x1F3C6; ${t('games.common.bestTodayLabel')}: ${best}</div>` : ''}
+     ${best ? `<div class="cb-setup-best">${gcIco('trophy')} ${t('games.common.bestTodayLabel')}: ${best}</div>` : ''}
      <button type="button" class="coach-start" onclick="pdStart()">&#x25B6; ${t('games.pd.startButton')}</button>`;
 }
 
@@ -406,7 +407,7 @@ function pdNext(){
     `<div class="cb-hud">
        <span class="cb-timer${left <= 10000 ? ' low' : ''}" id="pd-timer">${cbFmtTime(left)}</span>
        <span class="cb-score" id="pd-score">${t('games.common.score', { n: s.score })}</span>
-       <span class="cb-streak" id="pd-streak">${s.streak >= 2 ? '&#x1F525; ' + t('games.common.inARow', { n: s.streak }) + (mult > 1 ? ' &mdash; &times;' + mult : '') : '&nbsp;'}</span>
+       <span class="cb-streak" id="pd-streak">${s.streak >= 2 ? gcIco('flame') + ' ' + t('games.common.inARow', { n: s.streak }) + (mult > 1 ? ' &mdash; &times;' + mult : '') : '&nbsp;'}</span>
      </div>
      ${pdStripHtml(s.shown)}
      <div class="cb-prompt"><button type="button" class="cd-play-btn" onclick="pdPlayBar()">&#x25B6; ${t('games.pd.playButton')}</button></div>
@@ -560,7 +561,7 @@ function bcRenderSetup(){
   body.innerHTML =
     `<div class="cc-group"><div class="cc-group-title">${t('games.common.deck')}</div><div class="fret-levels">${deckPills}</div></div>
      <div class="coach-tip">${t('games.bc.tip')}</div>
-     ${best ? `<div class="cb-setup-best">&#x1F3C6; ${t('games.common.bestTodayLabel')}: ${best}</div>` : ''}
+     ${best ? `<div class="cb-setup-best">${gcIco('trophy')} ${t('games.common.bestTodayLabel')}: ${best}</div>` : ''}
      <button type="button" class="coach-start" onclick="bcStart()">&#x25B6; ${t('games.bc.startButton')}</button>`;
 }
 
@@ -707,7 +708,7 @@ function bcTap(st, f){
 
 function bcStreakHtml(s){
   const mult = Math.min(4, 1 + Math.floor(s.streak / 5));
-  return s.streak >= 2 ? '&#x1F525; ' + t('games.common.inARow', { n: s.streak }) + (mult > 1 ? ' &mdash; &times;' + mult : '') : '&nbsp;';
+  return s.streak >= 2 ? gcIco('flame') + ' ' + t('games.common.inARow', { n: s.streak }) + (mult > 1 ? ' &mdash; &times;' + mult : '') : '&nbsp;';
 }
 
 function bcRenderPlay(){

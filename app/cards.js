@@ -410,7 +410,7 @@ function pcSpeedSwitchHtml(preview, release){
    reads as part of the purple speed control beside it. */
 function pcGuitarSwitchHtml(){
   return `<button type="button" class="pc-speed pc-guitar" role="switch" aria-checked="true" aria-label="${escAttr(t('ca.cardGuitarAria'))}" title="${escAttr(t('ca.cardGuitarTitle'))}" onclick="pcSetGuitar(this)">`
-    +   `<span class="pc-guitar-ico" aria-hidden="true">&#x1F3B8;</span>`
+    +   `<span class="pc-guitar-ico" aria-hidden="true">${gcIco('guitar')}</span>`
     +   `<span class="pc-speed-lab">${escHtml(t('ca.cardGuitarOff'))}</span>`
     +   `<span class="pc-speed-track" aria-hidden="true"><span class="pc-speed-knob"></span></span>`
     +   `<span class="pc-speed-lab on">${escHtml(t('ca.cardGuitarOn'))}</span></button>`;
@@ -459,7 +459,7 @@ function pcPlayerHtml(a, L, preview){
   const hasFull = snippetHasFull(L.tr);
   return `<div class="pc-player">`
     + `<button type="button" class="pc-play"${pcKeyTitle('pc.keys.play', preview)} onclick="pcToggle(this)">${pcPlayBtnHtml(false)}</button>`
-    + `<button type="button" class="snip-toggle pc-metro" aria-pressed="false" onclick="pcSetMetro(this)">&#x1F3B5; ${escHtml(t('tools.metronome'))}</button>`
+    + `<button type="button" class="snip-toggle pc-metro" aria-pressed="false" onclick="pcSetMetro(this)">${gcIco('note')} ${escHtml(t('tools.metronome'))}</button>`
     + ((a.card.slowest || pcOneFile(L.tr)) ? pcSpeed3Html(L.tr, preview, a.card, L.release, L.ladderStop) : pcSpeedSwitchHtml(preview, L.release))   // one file: always the four stops; L.release: RELEASE DAY
     + (typeof pcLadderRungsHtml === 'function' ? pcLadderRungsHtml(a, L) : '')   /* THE STAIRCASE (ca-54, app/cards-loop.js): the slider hides behind it (styles.css .pc[data-ladder]) */
     /* The Guitar switch: only where a full mix exists, ON by default. */

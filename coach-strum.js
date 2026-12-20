@@ -262,7 +262,7 @@ function shHudRefresh(){
   if (comboEl){
     const mult = Math.min(4, 1 + Math.floor(s.combo / 8));
     comboEl.innerHTML = s.combo >= 4
-      ? '&#x1F525; ' + t('games.common.inARow', {n: s.combo}) + (mult > 1 ? ' &mdash; &times;' + mult : '')
+      ? gcIco('flame') + ' ' + t('games.common.inARow', {n: s.combo}) + (mult > 1 ? ' &mdash; &times;' + mult : '')
       : '&nbsp;';
   }
 }
@@ -459,7 +459,7 @@ function shRenderDone(){
 
   let bestLine = '';
   if (s.prevBest > 0 && s.score > s.prevBest){
-    bestLine = `<div class="sh-newbest">&#x1F3C6; ${t('games.sh.newBest', {prevBest: s.prevBest})}</div>`;
+    bestLine = `<div class="sh-newbest">${gcIco('trophy')} ${t('games.sh.newBest', {prevBest: s.prevBest})}</div>`;
   } else if (s.prevBest > 0){
     bestLine = `<div class="coach-tip sh-center">${t('games.common.bestTodayValue', {value: s.prevBest})}</div>`;
   }
@@ -470,7 +470,7 @@ function shRenderDone(){
     `<div class="coach-report">
        <div class="sh-done-score">${s.score}</div>
        <div class="sh-stars">${starHtml}</div>
-       <div class="coach-overall">&#x1F3B8; ${escHtml(verdict)}</div>
+       <div class="coach-overall">${gcIco('guitar')} ${escHtml(verdict)}</div>
        <div class="coach-strip">
          <span class="coach-chip ok">${t('games.sh.chipPerfect', {n: nPerfect})}</span>
          <span class="coach-chip good">${t('games.sh.chipGood', {n: nGood})}</span>
@@ -748,14 +748,14 @@ function rrRenderSetup(justDone){
   const g = (typeof games !== 'undefined' && games && games.rr) || null;
   const streakText = rrStreakChipText(g);
   const chips =
-    `<span class="rr-chip">&#x2B50; ${t('games.rr.chipPointsToday', {n: pts})}</span>
-     <span class="rr-chip">&#x1F0CF; ${t('games.rr.chipCardsOfThree', {n: Math.min(done, 3)})}</span>
-     ${streakText ? `<span class="rr-chip streak">&#x1F525; ${streakText}</span>` : ''}`;
+    `<span class="rr-chip">${gcIco('star')} ${t('games.rr.chipPointsToday', {n: pts})}</span>
+     <span class="rr-chip">${gcIco('card')} ${t('games.rr.chipCardsOfThree', {n: Math.min(done, 3)})}</span>
+     ${streakText ? `<span class="rr-chip streak">${gcIco('flame')} ${streakText}</span>` : ''}`;
   body.innerHTML =
     `<div class="coach-tip rr-center">${t('games.rr.tagline')}</div>
      <div class="rr-chips">${chips}</div>
-     ${done >= 3 ? `<div class="rr-done-banner" id="rr-done-banner">&#x1F389; ${t('games.rr.doneBanner', {pts})}</div>` : ''}
-     <button type="button" class="coach-start rr-spin-btn" onclick="rrSpin()">&#x1F3B0; ${t('games.rr.spinButton')}</button>`;
+     ${done >= 3 ? `<div class="rr-done-banner" id="rr-done-banner">${gcIco('party')} ${t('games.rr.doneBanner', {pts})}</div>` : ''}
+     <button type="button" class="coach-start rr-spin-btn" onclick="rrSpin()">${gcIco('spin')} ${t('games.rr.spinButton')}</button>`;
   if (justDone) rrCelebrate(document.getElementById('rr-done-banner'));
 }
 
@@ -824,11 +824,11 @@ function rrRenderCard(){
   const skipsLeft = Math.max(0, 2 - rrNum('rrSkips'));
   body.innerHTML =
     `<div class="rr-card${card.double ? ' double' : ''}">
-       ${card.double ? `<div class="rr-double">&#x2B50; ${t('games.rr.doublePoints')}</div>` : ''}
+       ${card.double ? `<div class="rr-double">${gcIco('star')} ${t('games.rr.doublePoints')}</div>` : ''}
        <div class="rr-card-text">${escHtml(t(card.textKey))}</div>
        <div class="rr-card-meta">
-         ${card.bpm ? `<span class="rr-bpm">&#x1F3B5; ${t('games.rr.clickAtBpm', {bpm: card.bpm})}</span>` : ''}
-         <span class="rr-secs">&#x23F1; ${t('games.rr.secondsLabel', {n: card.secs})}</span>
+         ${card.bpm ? `<span class="rr-bpm">${gcIco('note')} ${t('games.rr.clickAtBpm', {bpm: card.bpm})}</span>` : ''}
+         <span class="rr-secs">${gcIco('timer')} ${t('games.rr.secondsLabel', {n: card.secs})}</span>
        </div>
      </div>
      <button type="button" class="coach-start" onclick="rrStart()">&#x25B6; ${t('games.common.start')}</button>
@@ -915,9 +915,9 @@ function rrRenderRun(){
   const card = RR_CARDS[rr.cardIdx];
   body.innerHTML =
     `<div class="rr-card${card.double ? ' double' : ''}">
-       ${card.double ? `<div class="rr-double">&#x2B50; ${t('games.rr.doublePoints')}</div>` : ''}
+       ${card.double ? `<div class="rr-double">${gcIco('star')} ${t('games.rr.doublePoints')}</div>` : ''}
        <div class="rr-card-text">${escHtml(t(card.textKey))}</div>
-       ${card.bpm ? `<div class="rr-card-meta"><span class="rr-bpm">&#x1F3B5; ${card.bpm} BPM</span></div>` : ''}
+       ${card.bpm ? `<div class="rr-card-meta"><span class="rr-bpm">${gcIco('note')} ${card.bpm} BPM</span></div>` : ''}
      </div>
      ${card.bpm ? '<div class="cc-beats" id="rr-beats"><span class="cc-pip"></span><span class="cc-pip"></span><span class="cc-pip"></span><span class="cc-pip"></span></div>' : ''}
      <div class="rr-timer" id="rr-timer">${card.secs}</div>
@@ -958,14 +958,14 @@ function rrRenderScore(){
   const card = RR_CARDS[rr.cardIdx];
   const worth = card.double ? 200 : 100;
   body.innerHTML =
-    `<div class="rr-time-up">&#x23F0; ${t('games.rr.timeUp')}</div>
+    `<div class="rr-time-up">${gcIco('clock')} ${t('games.rr.timeUp')}</div>
      <div class="coach-tip rr-center">${t('games.rr.scorePrompt')}</div>
      <div class="rr-score-row">
        <button type="button" class="rr-score-btn got" onclick="rrScore('got')">
-         <span>&#x2705; ${t('games.rr.scoreGotLabel')}</span><span class="rr-score-sub">${t('games.rr.scorePointsSuffix', {n: worth})}</span>
+         <span>${gcIco('check')} ${t('games.rr.scoreGotLabel')}</span><span class="rr-score-sub">${t('games.rr.scorePointsSuffix', {n: worth})}</span>
        </button>
        <button type="button" class="rr-score-btn almost" onclick="rrScore('almost')">
-         <span>&#x1F7E1; ${t('games.rr.scoreAlmostLabel')}</span><span class="rr-score-sub">${t('games.rr.scoreAlmostSub', {n: worth / 2})}</span>
+         <span>${gcIco('half')} ${t('games.rr.scoreAlmostLabel')}</span><span class="rr-score-sub">${t('games.rr.scoreAlmostSub', {n: worth / 2})}</span>
        </button>
        <button type="button" class="rr-score-btn" onclick="rrScore('not')">
          <span>${t('games.rr.scoreNotYetLabel')}</span><span class="rr-score-sub">${t('games.rr.scoreNotYetSub')}</span>
@@ -1120,9 +1120,7 @@ function srRenderSetup(msg){
        <button type="button" class="tp-btn" onclick="srNudgeBpm(5)">+5</button>
        ${best ? `<span class="cc-best">${t('games.common.bestTodayValue', {value: best.acc + '%' + (best.bpm ? ' (' + t('games.common.atBpm', {bpm: best.bpm}) + ')' : '')})}</span>` : ''}
      </div>
-     <div class="coach-tip">&#x1F3B8; ${t('games.radar.tipHoldChord')}</div>
-     <div class="coach-tip">&#x1F92B; ${t('games.radar.tipQuietRoom')}</div>
-     ${coachSetupLineHtml()}
+     ${coachMicFoldHtml(`<div class="coach-tip">${gcIco('guitar')} ${t('games.radar.tipHoldChord')}</div><div class="coach-tip">${t('games.radar.tipQuietRoom')}</div>${coachSetupLineHtml()}`)}
      <button type="button" class="coach-start" onclick="srStart()">${t('games.radar.startBarsButton', {bars: SR_BARS})}</button>
      ${coachFootHtml()}`;
   /* The setup is wider than the play screen's 560px (styles.css .sr-setup-wide):
@@ -1423,7 +1421,7 @@ function srRenderDone(){
 
   let bestLine = '';
   if (s.prevBest && s.acc > s.prevBest.acc){
-    bestLine = `<div class="sh-newbest">&#x1F3C6; ${t('games.radar.newBest', {prevBest: s.prevBest.acc + '%'})}</div>`;
+    bestLine = `<div class="sh-newbest">${gcIco('trophy')} ${t('games.radar.newBest', {prevBest: s.prevBest.acc + '%'})}</div>`;
   } else if (s.prevBest){
     bestLine = `<div class="coach-tip sr-center">${t('games.common.bestTodayValue', {value: s.prevBest.acc + '%' + (s.prevBest.bpm ? ' (' + t('games.common.atBpm', {bpm: s.prevBest.bpm}) + ')' : '')})}</div>`;
   }
@@ -1433,7 +1431,7 @@ function srRenderDone(){
   body.innerHTML =
     `<div class="coach-report">
        <div class="sh-stars">${starHtml}</div>
-       <div class="coach-overall">&#x1F4E1; ${escHtml(verdict)}</div>
+       <div class="coach-overall">${gcIco('radar')} ${escHtml(verdict)}</div>
        <div class="coach-strip">
          <span class="coach-chip ok">${t('games.radar.chipHit', {n: hits})}</span>
          <span class="coach-chip miss">${t('games.radar.chipMiss', {n: misses})}</span>

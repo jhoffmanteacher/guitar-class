@@ -202,8 +202,8 @@ function rnRenderReady(msg){
   const modeToggle =
     `<div class="cc-group"><div class="cc-group-title">${t('games.riff.howToPlayTitle')}</div>
        <div class="fret-levels rn-modes">
-         <button type="button" class="ts-btn${rn.guitar ? '' : ' active'}" onclick="rnSetMode(false)">&#x2328;&#xFE0F; ${t('games.riff.modeKeysTap')}</button>
-         <button type="button" class="ts-btn${rn.guitar ? ' active' : ''}" onclick="rnSetMode(true)">&#x1F3B8; ${t('games.riff.modeMyGuitar')}</button>
+         <button type="button" class="ts-btn${rn.guitar ? '' : ' active'}" onclick="rnSetMode(false)">${gcIco('keys')} ${t('games.riff.modeKeysTap')}</button>
+         <button type="button" class="ts-btn${rn.guitar ? ' active' : ''}" onclick="rnSetMode(true)">${gcIco('guitar')} ${t('games.riff.modeMyGuitar')}</button>
        </div></div>`;
   const keysUi =
     `<div class="cc-group"><div class="cc-group-title">${t('games.riff.speedLevelTitle')}</div><div class="fret-levels">${pills}</div></div>
@@ -211,7 +211,7 @@ function rnRenderReady(msg){
      ${b ? `<div class="coach-tip rn-center">${t('games.riff.bestPercent', {pct: b.acc})}${b.tier >= 0 ? ' &middot; ' + t('games.riff.clearedTier', {tier: rnTierName(b.tier)}) : ''}.</div>` : ''}
      <div class="coach-tip rn-center">${t('games.riff.tipKeysLegend')}</div>`;
   const guitarUi =
-    `<div class="coach-tip rn-center">&#x1F3B8; ${t('games.wait.modeDescriptionHtml')}</div>` + coachSetupLineHtml(true);
+    `<div class="coach-tip rn-center">${gcIco('guitar')} ${t('games.wait.modeDescriptionHtml')}</div>` + coachSetupLineHtml(true);
   body.innerHTML =
     (msg ? `<div class="coach-note">${escHtml(msg)}</div>` : '') +
     `<div class="rn-ready-title">${escHtml(song.title)}</div>
@@ -219,10 +219,10 @@ function rnRenderReady(msg){
      ${modeToggle}
      ${rn.guitar ? guitarUi : keysUi}
      <div class="coach-actions">
-       <button type="button" class="tp-btn" id="rn-hear" onclick="rnHear()">&#x1F50A; ${t('games.riff.hearItButton')}</button>
+       <button type="button" class="tp-btn" id="rn-hear" onclick="rnHear()">${gcIco('speaker')} ${t('games.riff.hearItButton')}</button>
        <button type="button" class="tp-btn" onclick="rnShowSelect()">&#x2190; ${t('games.riff.allSongsButton')}</button>
      </div>
-     <button type="button" class="coach-start" onclick="rnStart()">${rn.guitar ? '&#x1F3B8; ' + t('games.riff.startPlayItButton') : '&#x25B6; ' + t('games.common.start')}</button>`;
+     <button type="button" class="coach-start" onclick="rnStart()">${rn.guitar ? gcIco('guitar') + ' ' + t('games.riff.startPlayItButton') : '&#x25B6; ' + t('games.common.start')}</button>`;
 }
 
 /* Toggle timed-keys vs. guitar Wait Mode from the ready screen. */
@@ -324,7 +324,7 @@ function rnHearStop(){
   s.pv.srcs.forEach(src => { try { src.stop(); } catch(e){} });
   s.pv = null;
   const btn = document.getElementById('rn-hear');
-  if (btn) btn.innerHTML = '&#x1F50A; ' + t('games.riff.hearItButton');
+  if (btn) btn.innerHTML = gcIco('speaker') + ' ' + t('games.riff.hearItButton');
 }
 
 /* One metronome click at an exact audio-clock time — Strum Hero's voice
@@ -480,7 +480,7 @@ function rnHudRefresh(){
   if (comboEl){
     const mult = Math.min(4, 1 + Math.floor(s.combo / 8));
     comboEl.innerHTML = s.combo >= 4
-      ? '&#x1F525; ' + t('games.common.inARow', {n: s.combo}) + (mult > 1 ? ' &mdash; &times;' + mult : '')
+      ? gcIco('flame') + ' ' + t('games.common.inARow', {n: s.combo}) + (mult > 1 ? ' &mdash; &times;' + mult : '')
       : '&nbsp;';
   }
 }
@@ -715,16 +715,16 @@ function rnRenderDone(){
   let bestLine = '';
   const pb = s.prevSess ? s.prevSess.acc : 0;
   if (pb > 0 && s.acc > pb){
-    bestLine = `<div class="sh-newbest">&#x1F3C6; ${t('games.riff.newBest', {prevBest: pb + '%'})}</div>`;
+    bestLine = `<div class="sh-newbest">${gcIco('trophy')} ${t('games.riff.newBest', {prevBest: pb + '%'})}</div>`;
   } else if (pb > 0){
     bestLine = `<div class="coach-tip rn-center">${t('games.common.bestTodayValue', {value: pb + '%'})}</div>`;
   }
 
   let unlockHtml = '';
   if (s.newSong){
-    unlockHtml = `<div class="rn-unlock" id="rn-unlock">&#x1F513; ${t('games.riff.newSongUnlocked', {title: escHtml(RN_SONGS[s.songIdx + 1].title)})}</div>`;
+    unlockHtml = `<div class="rn-unlock" id="rn-unlock">${gcIco('unlock')} ${t('games.riff.newSongUnlocked', {title: escHtml(RN_SONGS[s.songIdx + 1].title)})}</div>`;
   } else if (s.newTier){
-    unlockHtml = `<div class="rn-unlock" id="rn-unlock">&#x1F513; ${t('games.riff.newTierUnlocked', {tier: escHtml(t(RN_TIERS[s.tier + 1].labelKey)), bpm: rnTierBpm(song, s.tier + 1)})}</div>`;
+    unlockHtml = `<div class="rn-unlock" id="rn-unlock">${gcIco('unlock')} ${t('games.riff.newTierUnlocked', {tier: escHtml(t(RN_TIERS[s.tier + 1].labelKey)), bpm: rnTierBpm(song, s.tier + 1)})}</div>`;
   }
 
   const canUp = s.tier < 2 && rnTierUnlocked(song.id, s.tier + 1);
@@ -733,7 +733,7 @@ function rnRenderDone(){
     `<div class="coach-report">
        <div class="sh-done-score">${s.score}</div>
        <div class="sh-stars">${starHtml}</div>
-       <div class="coach-overall">&#x1F3C3; ${escHtml(verdict)}</div>
+       <div class="coach-overall">${gcIco('run')} ${escHtml(verdict)}</div>
        <div class="coach-strip">
          <span class="coach-chip ok">${t('games.riff.chipPerfect', {n: nPerfect})}</span>
          <span class="coach-chip good">${t('games.riff.chipGood', {n: nGood})}</span>
@@ -744,7 +744,7 @@ function rnRenderDone(){
        ${biasLine}
        ${bestLine}
        ${unlockHtml}
-       ${stars === 3 ? `<div class="coach-tip rn-center">&#x1F3B8; ${t('games.riff.tipPlayOnRealGuitar')}</div>` : ''}
+       ${stars === 3 ? `<div class="coach-tip rn-center">${gcIco('guitar')} ${t('games.riff.tipPlayOnRealGuitar')}</div>` : ''}
        <div class="coach-crit-note">${escHtml(advice)}</div>
        <div class="coach-actions">
          ${s.tier > 0 ? `<button type="button" class="${rec === 'down' ? 'coach-start' : 'tp-btn'}" onclick="rnAgain(-1)">&#x2B07; ${t('games.riff.slowerButton')}</button>` : ''}
@@ -1081,11 +1081,11 @@ function rnwFinish(complete){
   if (!body) return;
   body.innerHTML =
     `<div class="coach-report">
-       <div class="coach-overall">&#x1F3B8; ${escHtml(verdict)}</div>
+       <div class="coach-overall">${gcIco('guitar')} ${escHtml(verdict)}</div>
        <div class="coach-crit-note">${escHtml(advice)}</div>
        <div class="coach-actions">
          <button type="button" class="coach-start" onclick="rnwAgain()">&#x21BB; ${t('games.wait.playAgainButton')}</button>
-         <button type="button" class="tp-btn" onclick="rnGoReady()">&#x2699;&#xFE0F; ${t('games.wait.modeButton')}</button>
+         <button type="button" class="tp-btn" onclick="rnGoReady()">${gcIco('gear')} ${t('games.wait.modeButton')}</button>
        </div>
        ${rn.songIdx < RN_SONGS.length - 1 && rnSongUnlocked(rn.songIdx + 1) ? `<button type="button" class="tp-btn" onclick="rnPick(${rn.songIdx + 1})">${t('games.riff.nextSongButton')} &#x2192;</button>` : ''}
        <button type="button" class="tp-btn" onclick="rnShowSelect()">&#x2190; ${t('games.riff.allSongsButton')}</button>

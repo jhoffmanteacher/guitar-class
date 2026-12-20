@@ -30,12 +30,13 @@ function teacherSheetUses(){
   (window.CLASS_ACTIVITIES || []).forEach(a => {
     const c = a && a.card;
     if(!c) return;
-    const add = (url, own) => { if(typeof url !== 'string' || !sheetEditId(url)) return; if(!m.has(url)) m.set(url, []); m.get(url).push({ a, own }); };
-    if(c.sheet) add(c.sheet, true);
-    if(c.sheet_full) add(c.sheet_full, true);   // its sheet in full chords (a power-chord card's Full chords switch, 2026-12-11)
+    // kind: which chord set the sheet is, said only for a card that has both ('Power chords' / 'Full chords'; else '').
+    const add = (url, own, kind) => { if(typeof url !== 'string' || !sheetEditId(url)) return; if(!m.has(url)) m.set(url, []); m.get(url).push({ a, own, kind: kind || '' }); };
     const lv = c.otherViews && c.otherViews.lyrics;
-    if(lv && lv.sheet) add(lv.sheet, false);
-    if(lv && lv.sheet_full) add(lv.sheet_full, false);
+    if(c.sheet) add(c.sheet, true, c.sheet_full ? 'Power chords' : '');
+    if(c.sheet_full) add(c.sheet_full, true, 'Full chords');   // its sheet in full chords (a power-chord card's Full chords switch, 2026-12-11)
+    if(lv && lv.sheet) add(lv.sheet, false, lv.sheet_full ? 'Power chords' : '');
+    if(lv && lv.sheet_full) add(lv.sheet_full, false, 'Full chords');
   });
   return m;
 }
@@ -427,7 +428,7 @@ function teacherSheetsListHtml(){
     const state = !tsh.edits ? '…' : !ed ? 'The original pdf'
       : `Your edit (${escHtml(teacherSheetWhen(ed.editedAt))})` + (!j ? ' · checking…' : j.ok === null ? ' · could not be checked here (press Refresh)' : j.ok ? ' <span class="tsh-okmark">✓ follows</span>'
         : ` <span class="tsh-badmark">✗ no longer follows ${escHtml(j.failed || 'its card')}: students on that card see the pdf. Open it to fix it, or use the original pdf.</span>`);
-    return `<tr><td>${escHtml(teacherSheetSong(us))}</td><td>${us.map(u => escHtml(u.a.id)).join(', ')}</td>`
+    return `<tr><td>${escHtml(teacherSheetSong(us))}</td><td>${us.map(u => escHtml(u.a.id) + (u.kind ? ' (' + escHtml(u.kind) + ')' : '')).join(', ')}</td>`
       + `<td>${url.indexOf('private:') === 0 ? 'Private (behind sign-in)' : 'On the site'}</td><td>${state}</td>`
       + `<td><button type="button" class="tg-seg-btn" data-tsh-act="open" data-tsh-url="${escAttr(url)}">Edit</button></td></tr>`;
   }).join('');

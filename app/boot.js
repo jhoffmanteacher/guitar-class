@@ -877,6 +877,51 @@ let _dirtyKeys = new Set();   // which categories need writing: skills · place 
 const escAttr = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const escHtml = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
+/* gcIco(name): the line icons that replaced emoji used as pictures (1em,
+   currentColor, same 24-box 1.8-stroke style as the rail and games hub). It
+   lives here, the earliest part, so the app parts, the arcade, the tabs and
+   the console can all call it. Emoji that ARE the content (confetti, coach
+   grade glyphs the gate copy names) stay emoji. */
+const GC_ICO = {
+  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+  flame: '<path d="M12 22c4 0 7-2.8 7-7 0-3-2-5-3-8-1.5 1.5-2 3-2.5 4C13 9 12.5 5 11 2 8 5 5 8.5 5 15c0 4.2 3 7 7 7z"/>',
+  guitar: '<path d="m20 4-6 6M18 2l4 4-2 2-4-4z"/><path d="M13.5 9.5c-1.5-1.5-3.8-.8-5.2.6-1.2 1.2-1.2 2.4-2.6 3.2-2 1.2-3.2 3.4-1.8 5.8 1.5 2.5 4.3 2.2 6.4.9 1.5-.9 2-2.2 3.2-3.4 1.5-1.5 2.2-3.7 0-5.1z"/>',
+  note: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  unlock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',
+  speaker: '<path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+  mute: '<path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="m16 9 5 6M21 9l-5 6"/>',
+  flag: '<path d="M5 22V3M5 4h12l-2 4 2 4H5"/>',
+  star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.7 5.8 21l1.2-6.8-5-4.9 6.9-1L12 2z"/>',
+  dice: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="8" r="1" fill="currentColor" stroke="none"/><circle cx="8" cy="16" r="1" fill="currentColor" stroke="none"/>',
+  thumb: '<path d="M7 11v10H3V11h4zM7 11l4-8a2 2 0 0 1 2 2v4h6a2 2 0 0 1 2 2.3l-1.5 7A2 2 0 0 1 17.5 21H7"/>',
+  up: '<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5M12 17.5v.01"/>',
+  drum: '<ellipse cx="12" cy="14" rx="8" ry="4"/><path d="M4 14v4c0 2.2 3.6 4 8 4s8-1.8 8-4v-4M7 3l5 7M17 3l-5 7"/>',
+  timer: '<circle cx="12" cy="14" r="8"/><path d="M12 10v4l2.5 2M9 2h6"/>',
+  refresh: '<path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4"/>',
+  run: '<path d="m13 5 7 7-7 7M4 12h16"/>',
+  sliders: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
+  card: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6"/>',
+  spin: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v6.5M12 14.5V21M3 12h6.5M14.5 12H21"/>',
+  party: '<path d="M4 20 8 8l8 8-12 4z"/><path d="M14 4v2M19 8h2M18 13l2 1M10 3l1 2"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  half: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
+  radar: '<circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/><path d="M8.5 15.5a5 5 0 0 1 7 0"/><path d="M5 12a9.5 9.5 0 0 1 14 0"/>',
+  turtle: '<path d="M3 15c0-4 4-7 9-7s8 3 8 7H3zM20 13l2-2M6 15v3M16 15v3"/>',
+  keys: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  medal: '<circle cx="12" cy="15" r="6"/><path d="M8.5 3 12 9l3.5-6"/>',
+  burst: '<path d="m12 2 2 6 6-2-3 5 5 3-6 1 1 6-5-4-5 4 1-6-6-1 5-3-3-5 6 2 2-6z"/>'
+};
+const gcIco = (name, extraStyle) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+  'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gc-ico" ' +
+  'style="width:1em;height:1em;vertical-align:-0.15em' + (extraStyle || '') + '">' + (GC_ICO[name] || '') + '</svg>';
+
 /* ── Module-content i18n (phase 2) ──────────────────────────────────────
    Hand-written Spanish for module/lesson CONTENT (as opposed to the app
    shell, which i18n.js's t()/data-i18n already covers). Every translatable

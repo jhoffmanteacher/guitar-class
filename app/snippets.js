@@ -1544,7 +1544,7 @@ function buildSnippet(spec, opts){
      the engine and the button agree without the engine reading aria- state. */
   const hasFull = snippetHasFull(tr);
   const guitarBtn = hasFull
-    ? `<button type="button" class="snip-toggle snip-guitar on" aria-pressed="true" onclick="snipSetTier(this,'guitar')" title="${escAttr(t('ca.snipGuitarTitle'))}">&#x1F3B8; <span class="snip-guitar-label">${escHtml(t('ca.snipGuitarOn'))}</span></button>`
+    ? `<button type="button" class="snip-toggle snip-guitar on" aria-pressed="true" onclick="snipSetTier(this,'guitar')" title="${escAttr(t('ca.snipGuitarTitle'))}">${gcIco('guitar')} <span class="snip-guitar-label">${escHtml(t('ca.snipGuitarOn'))}</span></button>`
     : '';
   return `<div class="snip" data-snip="${escAttr(data)}"${hasFull ? ' data-guitar="1"' : ''}${startSlow ? ' data-slow="1"' : ''}>`
     + `<div class="snip-head"><span class="snip-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.15em"><path d="M3 12h2l2-6 3 14 3-11 2 5h6"/></svg></span>`
@@ -1553,8 +1553,8 @@ function buildSnippet(spec, opts){
     + `<div class="snip-controls">`
     + `<button type="button" class="snip-play" onclick="snipToggle(this)">${snipPlayBtnHtml(false)}</button>`
     + `<button type="button" class="snip-toggle snip-slowest" aria-pressed="false" onclick="snipSetTier(this,'slowest')">${escHtml(t('ca.snipSlowest', { bpm: Math.round(slowFelt * SLOWEST_RATE) }))}</button>`
-    + `<button type="button" class="snip-toggle snip-slow${startSlow ? ' on' : ''}" aria-pressed="${startSlow ? 'true' : 'false'}" onclick="snipSetTier(this,'slow')">&#x1F422; ${escHtml(t('journey.slow', { bpm: slowFelt }))}</button>`
-    + `<button type="button" class="snip-toggle snip-metro" aria-pressed="false" onclick="snipSetTier(this,'metro')">&#x1F3B5; ${escHtml(t('tools.metronome'))}</button>`
+    + `<button type="button" class="snip-toggle snip-slow${startSlow ? ' on' : ''}" aria-pressed="${startSlow ? 'true' : 'false'}" onclick="snipSetTier(this,'slow')">${gcIco('turtle')} ${escHtml(t('journey.slow', { bpm: slowFelt }))}</button>`
+    + `<button type="button" class="snip-toggle snip-metro" aria-pressed="false" onclick="snipSetTier(this,'metro')">${gcIco('note')} ${escHtml(t('tools.metronome'))}</button>`
     + guitarBtn
     + `</div>`
     + `<div class="snip-bars" aria-hidden="true">${dots}</div>`
