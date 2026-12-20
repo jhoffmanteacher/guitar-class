@@ -544,14 +544,15 @@ function checkPracticeMinutes(i18nTable) {
      any kind. firestore.rules lets the teacher read the weeks docs only (WEEKS_SHIPPED above). */
   {
     const tsrc = strip((read('teacher.js') || '').replace(/\r\n/g, '\n'));
-    /* Since Layout A (2026-11-08) the views are one sidebar built from TEACHER_NAV: the item must be there, labelled, in the
-       Students group, after Students and before Manage. */
+    /* Since 2026-12-20 Practice minutes is no longer a sidebar row (the rail had to fit 1366x657): it is the second TAB of the Students page
+       (TEACHER_STUDENT_TABS, teacher-core.js: Students, Practice minutes, Spot checks, Problem reports), and the Students rail row stays lit on it.
+       The view itself, its name and its dispatch are unchanged. */
     const navM = /\nconst TEACHER_NAV=\[([\s\S]*?)\n\];/.exec(tsrc);
     const nav = navM ? navM[1] : '';
-    const iStu = nav.indexOf(`['students','Students']`), iMin = nav.indexOf(`['minutes','Practice minutes']`), iMan = nav.indexOf(`group:'Manage'`);
-    const minGroup = (nav.split('\n').find(l => l.includes(`['minutes',`)) || '');
-    if (!navM || iMin < 0) fail('teacher.js: the "Practice minutes" sidebar item (TEACHER_NAV [\'minutes\',\'Practice minutes\']) is missing');
-    else if (!(iStu >= 0 && iStu < iMin && iMin < iMan) || !/group:'Students'/.test(minGroup)) fail('teacher.js: the "Practice minutes" sidebar item must sit in the Students group, after "Students" and before "Manage"');
+    const tabsM = /\nconst TEACHER_STUDENT_TABS=\[([^\n]*)\];/.exec(tsrc);
+    const tabs = tabsM ? tabsM[1] : '';
+    if (!tabsM || !/^\['students','Students'\],\['minutes','Practice minutes'\]/.test(tabs)) fail("teacher.js: the \"Practice minutes\" tab (TEACHER_STUDENT_TABS ['minutes','Practice minutes'], right after ['students','Students']) is missing");
+    if (!navM || /\['minutes',/.test(nav)) fail('teacher.js: "Practice minutes" is a tab on the Students page, no longer a TEACHER_NAV sidebar row');
     if (!/\nlet teacherPmSort='week';/.test(tsrc)) fail("teacher.js: the Practice minutes view must open sorted by This week (let teacherPmSort='week';)");
     const bodyFn = /\nfunction renderTeacherBody\(\)\{[\s\S]*?\n\}\n/.exec(tsrc);
     if (!bodyFn || !/else if\(teacherView==='minutes'\) renderTeacherMinutes\(\);/.test(bodyFn[0])) fail('teacher.js renderTeacherBody(): the minutes view is not dispatched to renderTeacherMinutes()');

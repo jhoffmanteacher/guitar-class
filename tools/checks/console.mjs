@@ -1,6 +1,6 @@
 /* tools/checks/console.mjs — the teacher console: config/class writes, the roster, song popularity, server reads,
    usage counts.
-   Sections: 1ai, 1cf, 1ch, 1fv, 1fu, 1gl, 1gm.
+   Sections: 1ai, 1cf, 1ch, 1fv, 1fu, 1gl, 1gm, 1gn.
    Part of tools/checks.mjs (cut into one file per area on 2026-12-05; section numbers, headings and run order
    unchanged): tools/checks.mjs imports these and runs them in its main(), in its fixed order. Shared helpers and the
    run's counts (TALLY) are in ./lib.mjs. */
@@ -1573,7 +1573,7 @@ function checkTodayPage() {
   is(/TEACHER_AUTO_REFRESH_VIEWS=\['today',/.test(core), 'TEACHER_AUTO_REFRESH_VIEWS must list today');
   is(/else if\(teacherView==='today'\) renderTeacherToday\(\);/.test(core), `renderTeacherBody must draw Today (else if(teacherView==='today') renderTeacherToday();)`);
   is(/else if\(teacherView==='responses'\)\{ renderTeacherResponses\(\); teacherWrittenMarkSeen\(\); \}/.test(core), 'renderTeacherBody must mark Written answers seen when it draws them');
-  is(/const TEACHER_JS_PARTS = \[[^\]]*'teacher-activities-2\.js', 'teacher-today\.js', 'teacher-find\.js', 'teacher-songs\.js'/.test(boot), `app/boot.js TEACHER_JS_PARTS must load teacher-today.js then teacher-find.js right after teacher-activities-2.js`);
+  is(/const TEACHER_JS_PARTS = \[[^\]]*'teacher-activities-2\.js', 'teacher-today\.js', 'teacher-find\.js', 'teacher-nav\.js', 'teacher-songs\.js'/.test(boot), `app/boot.js TEACHER_JS_PARTS must load teacher-today.js, teacher-find.js, then teacher-nav.js right after teacher-activities-2.js`);
   is(!/teacher-today\.js/.test(sw), 'sw.js lists teacher-today.js (a console part is never in sw.js)');
   is(/<div class="t-title"[^>]*>Today<\/div>/.test(readFileSync(join(ROOT, 'index.html'), 'utf8')), 'index.html: the static page title must read Today');
   is(!/\bwindow\.open\b|\.set\(|teacherWriteConfig|firebase\.firestore\(\)|\.collection\(/.test(today), 'teacher-today.js must read nothing of its own and write nothing');
@@ -1632,7 +1632,7 @@ function checkFindAndPanel() {
   try { find = rd('teacher-find.js'); core = rd('teacher-core.js'); stu = rd('teacher-students.js'); acts = rd('teacher-activities.js'); boot = rd('app/boot.js'); sw = rd('sw.js'); act2 = rd('teacher-activities-2.js'); manage = rd('teacher-manage.js'); }
   catch (e) { flag('a source file is unreadable: ' + e.message); return; }
   /* Wiring, from source. */
-  is(/'teacher-today\.js', 'teacher-find\.js', 'teacher-songs\.js'/.test(boot), 'app/boot.js TEACHER_JS_PARTS must load teacher-find.js right after teacher-today.js');
+  is(/'teacher-today\.js', 'teacher-find\.js', 'teacher-nav\.js', 'teacher-songs\.js'/.test(boot), 'app/boot.js TEACHER_JS_PARTS must load teacher-find.js right after teacher-today.js (then teacher-nav.js)');
   is(!/teacher-find\.js/.test(sw), 'sw.js lists teacher-find.js (a console part is never in sw.js)');
   is(/function teacherBuildChrome\(\)\{\n[^\n]*\n  if\(typeof teacherFindBuild==='function'\) teacherFindBuild\(\);/.test(core), 'teacherBuildChrome must build the find box (teacherFindBuild)');
   is(/function renderTeacherStudentDetail\(uid, host\)\{\n  const box=host\|\|document\.getElementById\('t-grid-container'\);/.test(stu) && /const back=host \? '' :/.test(stu) && /if\(!host\) window\.scrollTo\(\{top:0\}\);/.test(stu),
@@ -1694,5 +1694,71 @@ function checkFindAndPanel() {
   if (!bad) ok(`1gm: teacher-find.js is the part after teacher-today.js (in no sw.js list, writes nothing); the panel draws through renderTeacherStudentDetail(uid, host) and every view change closes it; ${cases} cases run: students (name order, period, archived and the teacher left out, cap 6), activities (#26, ca-46 and a prefix, a title word, cap 6, deleted never, archived says so), songs (one per title, teacher-only named), pages (sidebar, Manage section, a page not in the sidebar, group name), empty and unmatched, where each of 6 results goes, the Songs box gets the title alone, the panel opens from every page but the roster`);
 }
 
+/* 1gn. The console's left rail fits 1366x657: Students is a folding group of four rows, Practice minutes / Spot checks / Problem reports are
+   tabs on the Students page (still views of their own), the units tree shows on Class activities alone, the Written answers and Trouble
+   spots rows carry counts, and a jump from page to page leaves a one-step "Back to <page>" (2026-12-20, A3; teacher-nav.js). The real
+   teacherRailView, teacherPageTitle, teacherTroubleSkillRows and teacherNavNoteJump are RUN on made-up data; the smoke measures the rail. */
+function checkRailNav() {
+  head('1gn. The rail: Students folds with four rows, three views are tabs on it, counts on two rows, a one-step Back link');
+  let bad = 0, cases = 0;
+  const flag = m => { err('1gn: ' + m); TALLY.problems++; bad++; };
+  const is = (cond, m) => { cases++; if (!cond) flag(m); };
+  const rd = f => readFileSync(join(ROOT, f), 'utf8');
+  let core, nav, boot, sw, css;
+  try { core = rd('teacher-core.js'); nav = rd('teacher-nav.js'); boot = rd('app/boot.js'); sw = rd('sw.js'); css = rd('styles.css'); }
+  catch (e) { flag('a source file is unreadable: ' + e.message); return; }
+  /* Wiring, from source. */
+  is(/'teacher-find\.js', 'teacher-nav\.js', 'teacher-songs\.js'/.test(boot), 'app/boot.js TEACHER_JS_PARTS must load teacher-nav.js right after teacher-find.js');
+  is(!/teacher-nav\.js/.test(sw), 'sw.js lists teacher-nav.js (a console part is never in sw.js)');
+  const navM = /\nconst TEACHER_NAV=\[([\s\S]*?)\n\];/.exec(core);
+  is(!!navM && /\n  \{group:'Students', fold:'students', items:\[\['students','Students'\],\['skills','Skills grid'\],\['trouble','Trouble spots'\],\['responses','Written answers'\]\]\},/.test(navM[1]),
+    `TEACHER_NAV's Students group must be a fold of exactly Students, Skills grid, Trouble spots, Written answers`);
+  is(!!navM && !/'minutes'|'spotcheck'|'reports'/.test(navM[1]), 'Practice minutes, Spot checks and Problem reports are tabs, not TEACHER_NAV rows');
+  const tabsM = /\nconst TEACHER_STUDENT_TABS=(\[[^\n]*\]);/.exec(core);
+  is(!!tabsM && tabsM[1] === `[['students','Students'],['minutes','Practice minutes'],['spotcheck','Spot checks'],['reports','Problem reports']]`, 'TEACHER_STUDENT_TABS must be Students, Practice minutes, Spot checks, Problem reports, in that order');
+  is(/let teacherSideStudentsOpen=true;\ntry\{ teacherSideStudentsOpen=localStorage\.getItem\('gc-teacher-side-students'\)!=='0'; \}catch\(e\)\{\}/.test(core) && /students:'gc-teacher-side-students'/.test(core), `the Students fold must start open and be remembered under 'gc-teacher-side-students'`);
+  is(/teacherPaintSideTreeShown\(v==='activities'\);/.test(core) && /fb\.hidden=!onActivities/.test(core) && /tree\.hidden=!\(onActivities && teacherSideTreeOpen\)/.test(core), 'applyTeacherViewChrome must show the units tree and its arrow on Class activities alone');
+  is(/\.t-side-fold\[hidden\]\{display:none\}/.test(css), 'styles.css: .t-side-fold[hidden] must win over its display:flex');
+  is(/b\.dataset\.view===teacherRailView\(v\)/.test(core), 'the rail must light the Students row on a tab view (teacherRailView)');
+  is(/\.concat\(TEACHER_STUDENT_TABS\.map/.test(core), 'teacherResumeApply must still accept the tab views');
+  const rb = jsFunctionBodyOf(core, 'teacherPaintReportsBadge');
+  is(!!rb && /teacherSetNeedsYou\('reports'/.test(rb) && !/querySelector\('#t-side/.test(rb) && /teacherPaintStuTabs/.test(rb), 'teacherPaintReportsBadge must feed the "Needs you" line and the tab, not a rail row that no longer exists');
+  is(/teacherNavClickNote\(e\);/.test(core) && /\[data-nav-back\]/.test(core) && /\[data-stu-tab\]/.test(core), 'teacherShellClick must note a rail or tab click before it jumps, and route the back link and the tabs');
+  is(/teacherNavRepaint\(\);/.test(core) && (core.match(/teacherNavRepaint\(\);/g) || []).length === 2, 'renderTeacherBody must repaint the tabs, counts and back link on both of its ways out');
+  is(/function setTeacherView\(v\)\{\n  teacherPanelClose\(true\);[^\n]*\n  teacherNavNoteJump\(v\);/.test(core) && /function openStudentDetail\(uid\)\{\n  teacherPanelClose\(true\);\n  teacherNavNoteJump\('students'\);/.test(core) && /teacherNavNoteJump\('activities'\);/.test(core), 'setTeacherView, openStudentDetail and openActivityDetail must each note the jump');
+  is(!/\.set\(|teacherWriteConfig|\.collection\(|localStorage\.setItem/.test(nav), 'teacher-nav.js must write nothing and read nothing of its own');
+  is(/\$\{escHtml\(label\)\}/.test(nav) && /\$\{escHtml\(teacherNavBack\.label\)\}/.test(nav) && /aria-label="\$\{escAttr\(label\)\}/.test(nav), 'teacher-nav.js: the tab labels and the back link\'s page name must go through escHtml/escAttr');
+  /* The functions, run. */
+  const pick = (src, name) => { const m = new RegExp(`function\\s+${name}\\s*\\(`).exec(src); const b = m && jsFunctionBody(src, name); return b ? src.slice(m.index, src.indexOf('{', m.index)) + b : null; };
+  const fns = [pick(core, 'teacherRailView'), pick(core, 'teacherPageTitle'), pick(core, 'teacherTroubleSkillRows'), pick(nav, 'teacherNavNoteJump')];
+  if (fns.includes(null) || !navM || !tabsM) { flag('the rail functions were not found (renamed? this check went blind)'); return; }
+  const mkSets = [{ moduleNum: 1, label: 'A', skills: [{ id: 's1', text: 'one' }, { id: 's2', text: 'two' }, { id: 's3', text: 'three' }, { id: 's4', text: 'four' }] }, { moduleNum: 1, label: 'B', skills: [{ id: 's5', text: 'five' }] }];
+  const stu = skills => ({ skills });
+  const ctx = vm.createContext({ SETS: mkSets, MODULE_MANIFEST: [{ num: 1, name: 'One' }], allStudents: [], teacherView: 'today', studentDetailUid: null, teacherBodyDrawn: true, teacherNavSuppress: false, teacherNavBack: null,
+    teacherResumeSnapshot: () => ({ view: ctx.teacherView, uid: ctx.studentDetailUid, y: 40 }) });
+  vm.runInContext(`const TEACHER_NAV=[${navM[1]}\n];\nconst TEACHER_STUDENT_TABS=${tabsM[1]};\n` + fns.join('\n'), ctx);
+  const rv = v => vm.runInContext(`teacherRailView(${JSON.stringify(v)})`, ctx);
+  is(['minutes', 'spotcheck', 'reports', 'students'].every(v => rv(v) === 'students') && ['today', 'skills', 'usage', 'manage', 'trouble'].every(v => rv(v) === v), 'teacherRailView: the three tab views light Students, every other view lights itself');
+  const title = v => vm.runInContext(`teacherPageTitle(${JSON.stringify(v)})`, ctx);
+  is(title('minutes') === 'Practice minutes' && title('spotcheck') === 'Spot checks' && title('reports') === 'Problem reports' && title('students') === 'Students' && title('responses') === 'Written answers', 'the page title of a tab view is its tab label');
+  // 10 students: s1 got by 2 (20%), s2 by 3 (30%), s3 by 4 (40%), s4 nobody started (left out), s5 by 1 (10%).
+  const mkStu = (i) => { const k = {}; if (i < 2) k.s1 = 'gotit'; if (i < 3) k.s2 = 'gotit'; if (i < 4) k.s3 = 'gotit'; if (i === 9) k.s5 = 'working'; if (i === 8) k.s5 = 'gotit'; return stu(k); };
+  ctx.allStudents = Array.from({ length: 10 }, (_, i) => mkStu(i));
+  const rows = vm.runInContext('teacherTroubleSkillRows()', ctx);
+  is(rows.map(r => r.pct).join() === '10,20,30,40' && rows.filter(r => r.pct < 40).length === 3, `teacherTroubleSkillRows: percents ${rows.map(r => r.pct)} (want 10,20,30,40; a skill no one started left out), ${rows.filter(r => r.pct < 40).length} under 40% (want 3)`);
+  ctx.allStudents = [];
+  is(vm.runInContext('teacherTroubleSkillRows()', ctx).length === 0, 'teacherTroubleSkillRows on an empty roster must be empty');
+  const jump = (from, uid, to, o = {}) => { ctx.teacherView = from; ctx.studentDetailUid = uid; ctx.teacherNavBack = null; ctx.teacherNavSuppress = !!o.suppress; ctx.teacherBodyDrawn = o.drawn !== false; vm.runInContext(`teacherNavNoteJump(${JSON.stringify(to)})`, ctx); return vm.runInContext('teacherNavBack', ctx); };
+  let nb = jump('today', null, 'responses');
+  is(!!nb && nb.label === 'Today' && nb.to === 'responses' && nb.snap.y === 40, 'a jump from Today to Written answers must record "Today", the page it led to and the scroll');
+  nb = jump('students', 'u1', 'activities'); is(!!nb && nb.label === 'student page', 'a jump away from a student\'s own page is labelled "student page"');
+  is(jump('today', null, 'today') === null, 'a "jump" inside one page records nothing (that page has its own Back)');
+  is(jump('today', null, 'responses', { suppress: true }) === null, 'a rail or tab click records nothing');
+  is(jump('today', null, 'responses', { drawn: false }) === null, 'the first paint of the console records nothing');
+  is(cases === 25, `ran ${cases} cases, pinned 25`);
+  if (!bad) ok(`1gn: the Students group is a fold of four rows (open by default, remembered); Practice minutes, Spot checks and Problem reports are TEACHER_STUDENT_TABS on the Students page (rail row stays lit, titles, resume); the units tree shows on Class activities alone; the "Needs you" count no longer needs a rail row; the Back link records one step (${cases} cases run; teacher-nav.js writes nothing)`);
+}
+const jsFunctionBodyOf = (src, name) => jsFunctionBody(src, name);
+
 export { checkConfigWriteGuard, checkRosterSkipsTrainerStub, checkSongPopularity, checkConsoleListReads,
-  checkUsageCounts, checkTodayPage, checkFindAndPanel };
+  checkUsageCounts, checkTodayPage, checkFindAndPanel, checkRailNav };

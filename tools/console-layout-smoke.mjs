@@ -349,8 +349,8 @@ async function main() {
       picked: activityDetailId, students: allStudentsRaw.length })`);
     if (boot.err) fail('boot', 'showTeacherApp threw ' + boot.err);
     if (boot.view !== 'today' || boot.list) fail('boot', 'the console did not open on Today (view ' + boot.view + ')');
-    // 24 items for 19 views: the Manage group has one item per Manage section (6: + Lyric sheets), all view 'manage' (2026-12-07); Today is the first (2026-12-20).
-    if (boot.side !== 24) fail('boot', 'the sidebar has ' + boot.side + ' items, expected 24');
+    // 21 items for 16 views: the Manage group has one item per Manage section (6: + Lyric sheets), all view 'manage' (2026-12-07); Today is the first (2026-12-20); Practice minutes, Spot checks and Problem reports are tabs on Students, not rows (2026-12-20, A3).
+    if (boot.side !== 21) fail('boot', 'the sidebar has ' + boot.side + ' items, expected 21');
     if (JSON.stringify(boot.current) !== '["today"]') fail('boot', 'the current sidebar item is ' + JSON.stringify(boot.current));
     if (boot.students !== nStu) fail('boot', 'the console read ' + boot.students + ' students, the stub has ' + nStu);
     await sleep(300);
@@ -434,7 +434,8 @@ async function main() {
           return [...__store.keys()].filter(k => k.startsWith('progress/')).map(k => __store.get(k)).filter(st => !cfg.archived[st.uid] && st.period !== 'CAS'
             && ['ca-43', 'ca-48', 'ca-49'].every(id => st.classActivities[id] !== true)).length; })()`);
         await js(`document.querySelector('[data-refresh-students]').click()`); await sleep(800);
-        await js(`loadTeacherClassConfig().then(() => { teacherApplyRosterFilter(); setTeacherView('activities'); setTeacherView('today'); })`); await sleep(500);
+        await js(`loadTeacherClassConfig().then(() => { teacherApplyRosterFilter(); setTeacherView('activities'); })`); await sleep(400);
+        await js(`document.querySelector('#t-side [data-view="today"]').click()`); await sleep(400);
         const b = await js(`({ stu: [...document.querySelectorAll('[data-tdy] .tdy-stu')].map(x => ({ uid: x.dataset.uid, text: x.innerText.replace(/\\s+/g, ' ') })),
           more: (document.querySelector('[data-tdy] [data-today-go="behind"]') || {}).innerText || '', pageH: document.documentElement.scrollHeight, winH: innerHeight,
           subs: [...document.querySelectorAll('[data-tdy] .tdy-sub')].map(x => x.innerText.toLowerCase()) })`);
@@ -646,7 +647,10 @@ async function main() {
       errors: ['.t-loading', /No errors logged/], songrequests: ['.t-loading', /No song requests/], songbuilder: ['[data-sb-root]'],
       usage: ['[data-tview="usage"]', /Which tools students open/], spotcheck: ['[data-tview="spotcheck"]', /Spot checks/] };
     const views = await js(`[...new Set([...document.querySelectorAll('#t-side [data-view]')].map(b => b.dataset.view))]`);
-    if (JSON.stringify(views.slice().sort()) !== JSON.stringify(Object.keys(MARKERS).sort())) fail('sidebar', 'the sidebar views are ' + JSON.stringify(views) + ', expected ' + JSON.stringify(Object.keys(MARKERS)));
+    // The three Students tabs are views with no rail row (2026-12-20): they are walked through the tab strip below.
+    const TABV = ['minutes', 'spotcheck', 'reports'];
+    const allViews = views.concat(TABV);
+    if (JSON.stringify(views.slice().sort()) !== JSON.stringify(Object.keys(MARKERS).filter(k => !TABV.includes(k)).sort())) fail('sidebar', 'the sidebar views are ' + JSON.stringify(views) + ', expected ' + JSON.stringify(Object.keys(MARKERS).filter(k => !TABV.includes(k))));
     for (const v of views) {
       const n0 = pageErrors.length;
       await js(`document.querySelector('#t-side [data-view="${v}"]').click()`);
@@ -672,6 +676,163 @@ async function main() {
       if (v === 'manage') await shot('06-manage-1366');
     }
     await xss('every sidebar view');
+
+    // ── Rail navigation (2026-12-20, A3): the rail fits 1366x657, Students folds, three views are tabs, counts, the back link ──
+    {
+      const n0 = pageErrors.length;
+      // A fresh console: nothing folded or opened by the walk above (the rail's own defaults are what is measured).
+      await js(`['gc-teacher-side-students', 'gc-teacher-side-manage', 'gc-teacher-side-backstage', 'teacherSideTree'].forEach(k => localStorage.removeItem(k))`);
+      await bootConsole(undefined, true);
+      await size(1366, 657); await sleep(250);
+      const railNow = () => js(`(() => { const s = document.getElementById('t-side'), tr = document.getElementById('t-side-tree'), fb = document.querySelector('#t-side [data-side-fold]');
+        return { sh: s.scrollHeight, ch: s.clientHeight, tree: !!tr && tr.offsetParent !== null, arrow: !!fb && fb.offsetParent !== null, rows: s.querySelectorAll('[data-view]').length, used: Math.round([...s.children].reduce((m, c) => Math.max(m, c.getBoundingClientRect().bottom), 0) - s.getBoundingClientRect().top) }; })()`);
+      // The rail: no row for the three tab views; the Students group is four rows.
+      const stuRows = await js(`[...document.querySelectorAll('#t-side [role=group][aria-label="Students"] [data-view]')].map(b => b.dataset.view).join()`);
+      if (stuRows !== 'students,skills,trouble,responses') fail('rail', 'the Students group is ' + stuRows + ', expected students,skills,trouble,responses');
+      if (await js(`!!document.querySelector('#t-side [data-view="minutes"], #t-side [data-view="spotcheck"], #t-side [data-view="reports"]')`)) fail('rail', 'a Practice minutes, Spot checks or Problem reports row is still in the rail');
+      // The fit, on every rail page: the tree and its arrow only on Class activities; no scroll anywhere else.
+      const fit = [];
+      for (const v of views) {
+        await js(`document.querySelector('#t-side [data-view="${v}"]').click()`); await sleep(v === 'activities' ? 400 : 200);
+        const r = await railNow();
+        fit.push(v + ' ' + r.used + '/' + r.ch);
+        if (v === 'activities') { if (!r.arrow) fail('rail:fit', 'Class activities has no fold arrow for its units'); else if (!r.tree) fail('rail:fit', 'Class activities does not show its units tree'); }
+        else {
+          if (r.tree || r.arrow) fail('rail:fit', v + ': the units tree (' + r.tree + ') or its arrow (' + r.arrow + ') shows outside Class activities');
+          // Usage, Mic recordings and Error log are in "Behind the scenes", which opens by itself for them (and stays open): the extra five rows may scroll.
+          if (r.sh > r.ch && !['usage', 'mic', 'errors'].includes(v)) fail('rail:fit', v + ': the rail scrolls at 1366x657 (' + r.sh + 'px of ' + r.ch + 'px)');
+        }
+      }
+      stats.rail = fit.join(', ');
+      await js(`document.querySelector('#t-side [data-view="activities"]').click()`); await sleep(400);
+      await shot('rail-01-class-activities-tree-1366x657');
+      // The walk above opened Behind the scenes (Usage, Mic recordings and Error log open it by themselves); fold it back to the rail's default look.
+      if (await js(`!document.getElementById('t-side-items-backstage').hidden`)) { await js(`document.querySelector('#t-side [data-side-group-fold="backstage"]').click()`); await js(`localStorage.removeItem('gc-teacher-side-backstage')`); }
+      await js(`document.querySelector('#t-side [data-view="students"]').click()`); await sleep(300);
+      await shot('rail-02-students-no-scroll-1366x657');
+      if (await js(`document.getElementById('t-side').scrollHeight > document.getElementById('t-side').clientHeight`)) fail('rail:fit', 'the rail scrolls on Students with Behind the scenes folded');
+      // The tree's own fold choice survives a trip off the page and back.
+      await js(`document.querySelector('#t-side [data-view="activities"]').click()`); await sleep(300);
+      await js(`document.querySelector('#t-side [data-side-fold]').click()`); await sleep(100);
+      if (await js(`document.getElementById('t-side-tree').offsetParent !== null`)) fail('rail:tree', 'the arrow did not fold the tree');
+      await js(`document.querySelector('#t-side [data-view="today"]').click()`); await sleep(150); await js(`document.querySelector('#t-side [data-view="activities"]').click()`); await sleep(300);
+      if (await js(`document.getElementById('t-side-tree').offsetParent !== null`)) fail('rail:tree', 'a folded units tree opened itself on coming back to Class activities');
+      await js(`document.querySelector('#t-side [data-side-fold]').click()`); await sleep(100);
+      if (!(await js(`document.getElementById('t-side-tree').offsetParent !== null`))) fail('rail:tree', 'the arrow did not show the tree again');
+      // The Students group folds like Manage and is remembered over a reload; a tab's page opens it by itself.
+      await js(`document.querySelector('#t-side [data-side-group-fold="students"]').click()`); await sleep(100);
+      let g = await js(`({ hidden: document.getElementById('t-side-items-students').hidden, exp: document.querySelector('#t-side [data-side-group-fold="students"]').getAttribute('aria-expanded'), stored: localStorage.getItem('gc-teacher-side-students') })`);
+      if (!g.hidden || g.exp !== 'false' || g.stored !== '0') fail('rail:fold', 'folding Students: ' + JSON.stringify(g));
+      await bootConsole(undefined, true);
+      g = await js(`({ hidden: document.getElementById('t-side-items-students').hidden, manage: document.getElementById('t-side-items-manage').hidden })`);
+      if (!g.hidden || g.manage) fail('rail:fold', 'after a reload Students is ' + (g.hidden ? 'folded' : 'open') + ' (want folded) and Manage is ' + (g.manage ? 'folded' : 'open') + ' (want open)');
+      await js(`setTeacherView('minutes')`); await sleep(400);
+      g = await js(`({ hidden: document.getElementById('t-side-items-students').hidden, stored: localStorage.getItem('gc-teacher-side-students'), on: [...document.querySelectorAll('#t-side .t-side-item.on')].map(b => b.dataset.view).join() })`);
+      if (g.hidden || g.stored !== '0' || g.on !== 'students') fail('rail:fold', 'Practice minutes (a Students tab) should open the folded group without storing it: ' + JSON.stringify(g));
+      await js(`localStorage.removeItem('gc-teacher-side-students')`);
+
+      // The tabs along the top of Students.
+      await js(`document.querySelector('#t-side [data-view="students"]').click()`); await sleep(300);
+      const strip = () => js(`(() => { const h = document.getElementById('t-stutabs'); return { shown: !h.hidden && h.offsetParent !== null, tabs: [...h.querySelectorAll('[data-stu-tab]')].map(b => b.innerText.trim().replace(/\\s+/g, ' ') + (b.getAttribute('aria-selected') === 'true' ? '*' : '')), title: document.querySelector('#teacher-app .t-title').textContent,
+        cur: [...document.querySelectorAll('#t-side [aria-current="page"]')].map(b => b.dataset.view).join(), sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth }; })()`);
+      let st = await strip();
+      if (!st.shown || st.tabs.join() !== 'Students*,Practice minutes,Spot checks,Problem reports') fail('tabs', 'the Students page tabs are ' + JSON.stringify(st));
+      await shot('students-tabs-01-students-1366x657');
+      for (const [v, label] of [['minutes', 'Practice minutes'], ['spotcheck', 'Spot checks'], ['reports', 'Problem reports']]) {
+        await js(`document.querySelector('#t-stutabs [data-stu-tab="${v}"]').click()`); await sleep(v === 'minutes' ? 700 : 400);
+        st = await strip();
+        const mk = MARKERS[v], m = await js(`(() => { const box = document.getElementById('t-grid-container'); return { el: !!box.querySelector(${JSON.stringify(mk[0])}), text: box.innerText }; })()`);
+        if ((await js(`teacherView`)) !== v) fail('tabs:' + v, 'the tab did not open the view (teacherView ' + (await js(`teacherView`)) + ')');
+        if (!st.shown || !st.tabs.includes(label + '*') || st.tabs.filter(x => x.endsWith('*')).length !== 1) fail('tabs:' + v, 'the strip after the click: ' + JSON.stringify(st));
+        if (st.title !== label || st.cur !== 'students') fail('tabs:' + v, 'the page title is ' + JSON.stringify(st.title) + ', the lit rail row ' + JSON.stringify(st.cur) + ' (want ' + label + ' and students)');
+        if (!m.el || (mk[1] && !mk[1].test(m.text))) fail('tabs:' + v, 'its own content is not on screen: ' + JSON.stringify(m.text.slice(0, 80)));
+        if (st.sideways > 0) fail('tabs:' + v, 'sideways scroll by ' + st.sideways + 'px');
+        if (await js(`!document.getElementById('t-backbar').hidden`)) fail('tabs:' + v, 'a tab click left a back link');
+        await shot('students-tabs-0' + (['minutes', 'spotcheck', 'reports'].indexOf(v) + 2) + '-' + v + '-1366x657');
+      }
+      // Arrow keys move along the strip like a tab list.
+      await js(`(() => { const b = document.querySelector('#t-stutabs [data-stu-tab="reports"]'); b.focus(); b.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })); })()`); await sleep(400);
+      if ((await js(`teacherView`)) !== 'students' || !(await js(`!!document.activeElement && document.activeElement.dataset.stuTab === 'students'`))) fail('tabs:keys', 'ArrowRight from the last tab did not wrap to Students with focus');
+      // A single student's page has no strip; the roster brings it back.
+      await js(`openStudentDetail(allStudentsRaw[2].uid)`); await sleep(400);
+      if ((await strip()).shown) fail('tabs:detail', 'the strip shows on a student\'s own page');
+      await js(`backToStudentsRoster()`); await sleep(300);
+      if (!(await strip()).shown) fail('tabs:detail', 'the strip did not come back with the roster');
+      // The Problem reports count: on its tab, and the "Needs you" line still gets it (the rail row that used to carry it is gone).
+      await js(`teacherPaintReportsBadge(3)`); await sleep(100);
+      const rb = await js(`(() => { const b = document.querySelector('#t-stutabs [data-stu-tab="reports"]'); return { text: b.innerText.trim().replace(/\\s+/g, ' '), aria: b.getAttribute('aria-label'), needs: (document.getElementById('t-access-alert') || {}).innerText || '' }; })()`);
+      if (!/^Problem reports\s*3$/.test(rb.text) || rb.aria !== 'Problem reports, 3 new' || !/3 new problem reports/.test(rb.needs)) fail('tabs:reports', 'the count: ' + JSON.stringify(rb));
+      await shot('students-tabs-05-reports-count-1366x657');
+      await js(`teacherPaintReportsBadge(0)`); await sleep(100);
+      if ((await js(`document.querySelector('#t-stutabs [data-stu-tab="reports"]').innerText.trim()`)) !== 'Problem reports' || /problem report/.test(await js(`(document.getElementById('t-access-alert') || {}).innerText || ''`))) fail('tabs:reports', 'the count did not clear');
+
+      // Rail counts: Written answers (new answers) and Trouble spots (skills under 40%), styled like Song requests'.
+      const badge = v => js(`(() => { const b = document.querySelector('#t-side [data-view="${v}"]'); const x = b.querySelector('.t-reports-badge'); return x ? { n: x.textContent, aria: b.getAttribute('aria-label'), cls: x.className } : null; })()`);
+      await js(`document.querySelector('#t-side [data-view="responses"]').click()`); await sleep(300);
+      if (await badge('responses')) fail('rail:count', 'Written answers shows a count with nothing new');
+      const slot = await js(`(() => { for (const w of SETS) { const sl = setShortResponses(w); if (sl.length && !sl[0].isPR) return sl[0].key; } return null; })()`);
+      if (slot) {
+        await js(`document.querySelector('#t-side [data-view="today"]').click()`); await sleep(300);
+        await js(`['stub-uid-02', 'stub-uid-04'].forEach(u => { const d = __store.get('progress/' + u); d.responses = { ${JSON.stringify(slot)}: 'A made-up answer' }; __store.set('progress/' + u, d); })`);
+        await js(`document.querySelector('[data-refresh-students]').click()`); await sleep(800);
+        const b1 = await badge('responses');
+        if (!b1 || b1.n !== '2' || !/^Written answers, 2 new/.test(b1.aria) || !/stu-blocked/.test(b1.cls)) fail('rail:count', 'two new answers: the Written answers row says ' + JSON.stringify(b1));
+        await shot('rail-03-counts-1366x657');
+        await js(`document.querySelector('#t-side [data-view="responses"]').click()`); await sleep(300);
+        if (await badge('responses')) fail('rail:count', 'the count stayed after Written answers was opened');
+        await js(`['stub-uid-02', 'stub-uid-04'].forEach(u => { const d = __store.get('progress/' + u); d.responses = {}; __store.set('progress/' + u, d); }); localStorage.removeItem('gc-teacher-written-seen')`);
+        await js(`document.querySelector('[data-refresh-students]').click()`); await sleep(800);
+      } else fail('rail:count', 'no answer slot in the loaded sets');
+      // Trouble spots: worked out here from every skill, not from the page's top 20.
+      const low = await js(`(() => { const t = allStudents.length; let n = 0; SETS.forEach(w => (w.skills || []).forEach(sk => { let g = 0, st = 0; allStudents.forEach(s => { const x = s.skills[sk.id]; if (x === 'gotit') g++; if (x === 'gotit' || x === 'working') st++; }); if (st && Math.round(g / t * 100) < 40) n++; })); return n; })()`);
+      const bt = await badge('trouble');
+      const shownT = !bt ? 0 : bt.n === '99+' ? 100 : +bt.n;
+      if (low > 99 ? !(bt && bt.n === '99+') : shownT !== low) fail('rail:count', 'Trouble spots: ' + low + ' skills under 40%, the rail says ' + JSON.stringify(bt));
+      if (bt && !new RegExp('^Trouble spots, ' + bt.n.replace('+', '\\+') + ' skills under 40%').test(bt.aria)) fail('rail:count', 'the Trouble spots row reads ' + JSON.stringify(bt.aria));
+      stats.railCounts = 'trouble ' + low;
+
+      // The back link: a jump that is not a rail click leaves "← Back to <page>"; it returns, scroll and all, and a rail click clears it.
+      const back = () => js(`(() => { const h = document.getElementById('t-backbar'); const b = h.querySelector('[data-nav-back]'); return { shown: !h.hidden && h.offsetParent !== null, text: b ? b.innerText.trim() : '', view: teacherView, y: Math.round(scrollY) }; })()`);
+      await js(`document.querySelector('#t-side [data-view="today"]').click()`); await sleep(300);
+      if ((await back()).shown) fail('back', 'a back link shows on the page the teacher opened from the rail');
+      await js(`document.querySelector('[data-tdy] [data-ta-goto-view="trouble"]').click()`); await sleep(300);
+      let bk = await back();
+      if (!bk.shown || bk.text !== '← Back to Today' || bk.view !== 'trouble') fail('back:today', 'a Today link to Trouble spots: ' + JSON.stringify(bk));
+      await shot('back-link-01-from-today-1366x657');
+      await js(`document.querySelector('#t-backbar [data-nav-back]').click()`); await sleep(400);
+      bk = await back();
+      if (bk.shown || bk.view !== 'today' || (await js(`document.querySelector('#t-side [aria-current="page"]').dataset.view`)) !== 'today') fail('back:today', 'Back did not return to Today: ' + JSON.stringify(bk));
+      if (!(await js(`!!document.querySelector('[data-tdy] [data-ta-goto-view="trouble"]')`))) fail('back:today', 'Today after Back has no Trouble spots link: ' + JSON.stringify(await js(`({ view: teacherView, text: document.getElementById('t-grid-container').innerText.slice(0, 160), tdy: !!document.querySelector('[data-tdy]') })`)));
+      await js(`document.querySelector('[data-tdy] [data-ta-goto-view="trouble"]')?.click()`); await sleep(300);
+      await js(`document.querySelector('#t-side [data-view="songs"]').click()`); await sleep(300);
+      if ((await back()).shown) fail('back:rail', 'a rail click left the back link up');
+      // Scroll kept: the Skills grid scrolled, a name, "Open full page" (a page change), Back.
+      await js(`document.querySelector('#t-side [data-view="skills"]').click()`); await sleep(400);
+      await js(`window.scrollTo({ top: 150 })`); await sleep(150);
+      const y0 = await js(`Math.round(scrollY)`);
+      if (y0 < 60) fail('back:scroll', 'the Skills grid does not scroll enough here to test the scroll (' + y0 + 'px)');
+      await js(`document.querySelectorAll('td.nc[data-open-student] .t-name-link')[12].click()`); await sleep(500);
+      await js(`document.querySelector('[data-stupanel-full]').click()`); await sleep(500);
+      bk = await back();
+      if (!bk.shown || bk.text !== '← Back to Skills grid' || bk.view !== 'students') fail('back:scroll', 'from the panel\'s Open full page: ' + JSON.stringify(bk));
+      await shot('back-link-02-from-skills-grid-1366x657');
+      await js(`document.querySelector('#t-backbar [data-nav-back]').click()`); await sleep(700);
+      bk = await back();
+      if (bk.view !== 'skills' || Math.abs(bk.y - y0) > 3 || bk.shown) fail('back:scroll', 'Back put the Skills grid at ' + bk.y + 'px (was ' + y0 + 'px): ' + JSON.stringify(bk));
+      // One step only: a second jump replaces the first, and a Students tab click clears it.
+      await js(`window.scrollTo({ top: 0 })`);
+      await js(`document.querySelector('#t-side [data-view="today"]').click()`); await sleep(300);
+      await js(`document.querySelector('[data-tdy] [data-ta-goto-view="trouble"]').click()`); await sleep(300);
+      await js(`setTeacherView('students')`); await sleep(300);
+      bk = await back();
+      if (!bk.shown || bk.text !== '← Back to Trouble spots') fail('back:chain', 'a second jump: ' + JSON.stringify(bk));
+      await js(`document.querySelector('#t-stutabs [data-stu-tab="minutes"]').click()`); await sleep(500);
+      if ((await back()).shown) fail('back:chain', 'a Students tab click left the back link up');
+      const e = errsSince(n0); if (e.length) fail('rail', 'page error: ' + e[0]);
+      await js(`document.querySelector('#t-side [data-view="activities"]').click()`); await sleep(300);
+      await size(1366, 768); await sleep(200);
+      stats.rail3 = 1;
+    }
 
     // ── Songs view: one list of every song (2026-12-13), sort (Most favorited too), Genre and "Find a song" (teacher-songs.js) at 1366x657 ──
     {
@@ -1827,10 +1988,12 @@ async function main() {
       sameAsList('tree:default', t, L);
       stats.tree = { rows: t.rows.length, cards: expected.all, clicks: 0, repaints: 0, reloads: 0 };
 
-      // From another page: the tree is there on Songs too, and Built opens the list on Built alone, scrolled to it.
+      // From another page: since 2026-12-20 the tree and its arrow are Class activities' alone (the rail has to fit 1366x657), so Songs shows no tree;
+      // Class activities brings it back, and Built opens the list on Built alone, scrolled to it.
       await js(`setTeacherView('songs')`); await sleep(500);
       const tSongs = await treeState();
-      if (tSongs.rows.length !== t.rows.length || tSongs.height <= 0) fail('tree:songs', 'the tree on Songs has ' + tSongs.rows.length + ' rows, height ' + tSongs.height);
+      if (tSongs.height !== 0) fail('tree:songs', 'the units tree shows on Songs (height ' + tSongs.height + '); it belongs to Class activities alone');
+      await js(`document.querySelector('#t-side [data-view="activities"]').click()`); await sleep(500);
       await js(`document.querySelector('#t-side-tree [data-side-unit="built"]').click()`); await sleep(500);
       L = await listState(); t = await treeState(); stats.tree.clicks++;
       if (!L || L.view !== 'activities' || L.screen !== 'split' || L.filter !== 'units') fail('tree:built', 'after the click: ' + JSON.stringify(L && { view: L.view, screen: L.screen, filter: L.filter }));
@@ -1979,7 +2142,7 @@ async function main() {
       await size(2560, 1300); await sleep(300);
       const FILL = 2560 / 1366, bigBad = [];
       const fillNow = () => js(`({ s: siteFill(), zoom: document.documentElement.style.zoom || '', sf: document.documentElement.style.getPropertyValue('--site-fill'), iw: Math.round(innerWidth), sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth })`);
-      for (const v of [...views, 'activities']) {
+      for (const v of [...allViews, 'activities']) {
         await js(`setTeacherView('${v}')`); await sleep(v === 'activities' ? 400 : 200);
         const r = await fillNow();
         const ok = v === 'livequiz' ? Math.abs(r.s - FILL) < 0.001 && Math.abs(+r.zoom - FILL) < 0.001 && r.iw === 1366 : r.s === 1 && r.zoom === '' && r.sf === '' && r.iw === 2560;
@@ -1989,13 +2152,13 @@ async function main() {
       }
       if (bigBad.length) fail('2560', 'the console must be at factor 1 on every view but Live In-Class Games (which fills, about 1.874): ' + bigBad.join('; '));
       await shot('11c-console-2560');
-      stats.big = views.length + 1;
+      stats.big = allViews.length + 1;
     }
     await size(1366, 768); await sleep(200);
     const at1366 = await js(`({ list: document.querySelector('[data-ta-list]').getBoundingClientRect().width, side: document.getElementById('t-side').getBoundingClientRect().width, detail: document.querySelector('[data-ta-detail]').getBoundingClientRect().width })`);
     await size(390, 844); await sleep(300);
     const narrow = [];
-    for (const v of views) {
+    for (const v of allViews) {
       await js(`setTeacherView('${v}')`); await sleep(v === 'activities' ? 400 : 200);
       const sw = await js(`document.documentElement.scrollWidth - document.documentElement.clientWidth`);
       if (sw > 0) narrow.push(v + ' +' + sw + 'px');
@@ -2003,9 +2166,9 @@ async function main() {
     await js(`setTeacherView('activities')`); await sleep(400);
     await shot('12-console-390');
     {
-      // The sideways strip has no room for a tree: only the 23 items stay (the Manage group shows its items even when folded).
+      // The sideways strip has no room for a tree: only the 21 items stay (the Manage group shows its items even when folded).
       const r = await js(`({ tree: getComputedStyle(document.getElementById('t-side-tree')).display, fold: getComputedStyle(document.querySelector('#t-side [data-side-fold]')).display, items: document.querySelectorAll('#t-side [data-view]').length })`);
-      if (r.tree !== 'none' || r.fold !== 'none' || r.items !== 24) fail('390', 'the units tree at 390px: ' + JSON.stringify(r));
+      if (r.tree !== 'none' || r.fold !== 'none' || r.items !== 21) fail('390', 'the units tree at 390px: ' + JSON.stringify(r));
     }
     for (const tab of ['preview', 'students', 'settings']) {
       await js(`document.querySelector('[data-ta-tab="${tab}"]').click()`); await sleep(120);
@@ -2238,6 +2401,7 @@ async function main() {
   }
   console.log(`console-layout-smoke: ${stats.views} sidebar views, ${stats.activities} activities opened (practice card, focus, paths, exit check) x ${stats.tabs / Math.max(stats.activities, 1)} tabs = ${stats.tabs} tab switches, ${stats.filters} filters, ${stats.folds} folds, ${stats.searches} searches, ${stats.writes} Settings writes with the Preview kept, ${stats.repaint} Students repaint, ${stats.counts || 0} list counts equal to the board's (All + P4), ${stats.refreshes || 0} refreshes with the Preview and list scroll kept, ${stats.board} board round trip, ${stats.backs} Backs, `
     + `${stats.chips || 0} chip checks, ${stats.periodWrites || 0} writes under P4/P7/CAS with the song playing, ${stats.renameRefresh || 0} Refresh past a hidden rename, ${stats.audio || 0} sound stops, ${stats.listPicks || 0} list picks kept, ${stats.xss || 0} markup-name checks, ${stats.treePick || 0} tree Built row + board pick, ${stats.twoConsoles || 0} two-console archives (All/P4, write/board)`);
+  if (stats.rail) console.log(`console-layout-smoke: rail at 1366x657 (content/rail height, px): ${stats.rail}; Trouble spots count ${stats.railCounts}`);
   if (stats.pmToday) console.log('  Practice minutes Today: 15 min seeded today (and 50 yesterday, not counted), Today sort puts that student first in their period, every other row 0 min');
   if (stats.goalbox) console.log(`  Practice minutes goal box: blank = 60, 30 saved as one cell and read back after a reload, cleared with a blank box, 0 = a break week, 3 bad entries wrote nothing, a config break week switched off`);
   if (stats.tree) console.log(`  units tree: ${stats.tree.rows} rows adding up to the board's ${stats.tree.cards} cards, ${stats.tree.clicks} row clicks (Songs, list with a search, Arrange board), ${stats.tree.repaints} repaints after a write, ${stats.tree.reloads} reloads with the fold kept`);

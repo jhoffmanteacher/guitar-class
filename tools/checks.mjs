@@ -52,7 +52,7 @@
      checks/wording.mjs          1j 1k 1n 1n2 1br 1m 1w 1w-t 1w2 1i
      checks/style.mjs            1o 1s 1t 1t2 1fb 1t3 1aj
      checks/journey.mjs          1v 1x 1q 1z 1al 1ab 1ab3 1ab2 1ac 1aa
-     checks/console.mjs          1ai 1cf 1ch 1fv 1fu 1gl 1gm
+     checks/console.mjs          1ai 1cf 1ch 1fv 1fu 1gl 1gm 1gn
      checks/audio.mjs            1ak 1bk 1dz 1bj 1bu 1ev 1fw 1dx 1dy 1en 1em
      checks/content.mjs          1am 1aq 1ar 1ar2 1as 1an 1aw 1ax 1ay 1az 1ba 1bb 1be
      checks/cards.mjs            1bf 1gj 1gk 1eb 1fe 1fc 1fj 1ft 1fm 1db 1ct 1cr2 1cr
@@ -92,7 +92,7 @@ import { checkFigureDimensions, checkOrphanAssets, checkJourneyTabCards, checkTa
   checkTabAsciiEnglish, checkJourneyLayers, checkSkillJourneyLinks, checkModuleJourneyLayers,
   checkVisibleHelperUsage, checkGateSafeNav } from './checks/journey.mjs';
 import { checkConfigWriteGuard, checkRosterSkipsTrainerStub, checkSongPopularity, checkConsoleListReads,
-  checkUsageCounts, checkTodayPage, checkFindAndPanel } from './checks/console.mjs';
+  checkUsageCounts, checkTodayPage, checkFindAndPanel, checkRailNav } from './checks/console.mjs';
 import { checkBackingSnippets, checkSiteMadeClick, checkSongFiles, checkGuitarNotes, checkBackingLoudness,
   checkSheetAlign, checkSheetText, checkSongFilesLoader, checkSongFilesConsole, checkSongBuilder,
   checkBuiltSongs } from './checks/audio.mjs';
@@ -344,6 +344,7 @@ function checkNeverRules(sets) {
   await checkUsageCounts(rcCtx);
   checkTodayPage();
   checkFindAndPanel();
+  checkRailNav();
   checkConsoleListReads();
   await checkSongTiles(rcCtx);
   checkLessonTwoCol(rcSets, rcCtx);
