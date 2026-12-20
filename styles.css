@@ -1502,6 +1502,36 @@ body.rail-collapsed .rail-tools .tool-popup{
 .tdy-more{display:block;margin:var(--sp-8) 0 0;padding:var(--sp-2) 0;font:inherit;font-size:var(--fs-13);font-weight:600;color:var(--purple-text);background:transparent;border:0;cursor:pointer;text-align:left}
 .tdy-more:hover{text-decoration:underline}
 @media(max-width:900px){.tdy{grid-template-columns:minmax(0,1fr)}}
+/* The find box in the console's purple header, and the student side panel (teacher-find.js, 2026-12-20). */
+.t-find{position:relative;display:flex;align-items:center;width:clamp(180px,calc(22vw / var(--site-fill,1)),300px)}
+.t-find-ico{position:absolute;left:var(--sp-10);width:15px;height:15px;display:flex;color:#5e5e58;pointer-events:none}
+.t-find-input{width:100%;box-sizing:border-box;padding:var(--sp-6) var(--sp-12) var(--sp-6) 32px;border-radius:16px;border:1px solid rgba(255,255,255,0.3);
+  background:rgba(255,255,255,0.92);color:#2c2c2a;font-family:inherit;font-size:var(--fs-13);min-width:0}
+.t-find-input::placeholder{color:#5e5e58}
+.t-find-input:focus{background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,0.5)}
+.t-find-list{position:absolute;top:calc(100% + 6px);right:0;width:min(380px,calc(92vw / var(--site-fill,1)));max-height:calc(100vh / var(--site-fill,1) - var(--hdr) - 24px);overflow-y:auto;z-index:var(--z-popup);
+  background:var(--bg);color:var(--text);border:1px solid var(--border2);border-radius:var(--radius);box-shadow:var(--shadow-raised);padding:var(--sp-4)}
+.t-find-list[hidden]{display:none}
+.t-find-head{font-size:var(--fs-11);font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text3);padding:var(--sp-8) var(--sp-8) var(--sp-2)}
+.t-find-item{display:flex;flex-direction:column;gap:1px;padding:6px var(--sp-8);border-radius:var(--radius-sm);cursor:pointer}
+.t-find-item.on,.t-find-item:hover{background:var(--purple-bg);color:var(--purple-text)}
+.t-find-label{font-size:var(--fs-14);font-weight:600;overflow-wrap:anywhere}
+.t-find-sub{font-size:var(--fs-12);color:var(--text2)}
+.t-find-item.on .t-find-sub,.t-find-item:hover .t-find-sub{color:inherit}
+.t-find-none{font-size:var(--fs-13);color:var(--text2);padding:var(--sp-10) var(--sp-8)}
+.t-name-link{font:inherit;color:inherit;background:transparent;border:0;padding:0;margin:0;text-align:left;cursor:pointer}
+.t-name-link:hover{color:var(--purple-text);text-decoration:underline}
+.t-stupanel{position:fixed;top:var(--hdr);right:0;bottom:0;width:min(600px,calc(94vw / var(--site-fill,1)));z-index:var(--z-band);display:flex;flex-direction:column;background:var(--bg);
+  border-left:1px solid var(--border2);box-shadow:var(--shadow-raised);transform:translateX(100%);visibility:hidden;transition:transform .18s ease,visibility 0s .18s}
+.t-stupanel.on{transform:none;visibility:visible;transition:transform .18s ease}
+.t-stupanel:focus{outline:none}
+.t-stupanel-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:var(--sp-8);padding:var(--sp-8) var(--sp-14);border-bottom:1px solid var(--border)}
+.t-stupanel-full{border:1px solid var(--border2);border-radius:16px}
+.t-stupanel-x{font:inherit;font-size:var(--fs-16);line-height:1;color:var(--text2);background:transparent;border:0;border-radius:6px;padding:var(--sp-6) var(--sp-8);cursor:pointer}
+.t-stupanel-x:hover{background:var(--bg2);color:var(--text)}
+.t-stupanel-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:var(--sp-14) var(--sp-16)}
+@media(prefers-reduced-motion:reduce){.t-stupanel,.t-stupanel.on{transition:none}}
+@media(max-width:700px){.t-find{display:none}}
 @media(max-width:900px){
   .t-shell{grid-template-columns:minmax(0,1fr)}
   .t-side{position:static;height:auto;display:flex;gap:var(--sp-4);overflow-x:auto;overflow-y:hidden;padding:var(--sp-8) var(--sp-10);border-right:0;border-bottom:1px solid var(--border)}

@@ -52,6 +52,12 @@ function teacherPeriodPillHtml(stu){
   const label=p==='CAS'?'CAS':p?'P'+p:'';
   return p?` <span class="stu-period" title="Class period ${escAttr(p)}">${escHtml(label)}</span>`:'';
 }
+/* A student's name as a link: opens that student's side panel (teacher-find.js), or their full page on the Students
+   roster. One helper for every list that shows a name. */
+function teacherNameLinkHtml(stu, label){
+  const name=label||stu.name||stu.email||'(no name)';
+  return `<button type="button" class="t-name-link" data-open-student data-uid="${escAttr(stu.uid)}" title="${escAttr('Open '+name)}">${escHtml(name)}</button>`;
+}
 /* The teacher's "Open through Module N" for one student — config/class
    .moduleOpenThrough[uid], set in the Manage view. Returns the validated
    module number (2..12) or 0 for none, the same rule app.js applies when it
@@ -228,6 +234,8 @@ async function showTeacherApp(user){
 /* showTeacherApp()'s pieces. The console's chrome, built once: the sidebar, the
    top bar's period filter and Refresh, the skills grid's extra legend rows. */
 function teacherBuildChrome(){
+  // The find box in the purple header (teacher-find.js).
+  if(typeof teacherFindBuild==='function') teacherFindBuild();
   /* The sidebar (Layout A, 2026-11-08) — one button per view, grouped, built
      from TEACHER_NAV.
      A delegated click on the
@@ -401,7 +409,7 @@ function teacherShellClick(e){
   const actDel=e.target.closest('[data-delete-activity]');
   if(actDel){ teacherDeleteActivity(actDel.dataset.id); return; }
   const actClear=e.target.closest('[data-set-activity-clear]');
-  if(actClear){ teacherSetActivityClear(actClear.dataset.uid, actClear.dataset.id, actClear.dataset.state); return; }
+  if(actClear){ Promise.resolve(teacherSetActivityClear(actClear.dataset.uid, actClear.dataset.id, actClear.dataset.state)).then(teacherPanelRepaint); return; }
   const focusToggle=e.target.closest('[data-ta-focus-toggle]');
   if(focusToggle){ taFocusPreviewOn[focusToggle.dataset.id]=!taFocusPreviewOn[focusToggle.dataset.id]; renderTeacherActivityDetail(focusToggle.dataset.id); return; }
   const focusGo=e.target.closest('[data-ta-focus-go]');
@@ -409,7 +417,7 @@ function teacherShellClick(e){
   const focusPath=e.target.closest('[data-ta-focus-path]');
   if(focusPath){ taFocusPreviewPath[focusPath.dataset.id]=focusPath.dataset.key; taFocusPreviewIdx[focusPath.dataset.id]=0; renderTeacherActivityDetail(focusPath.dataset.id); return; }
   const clearAll=e.target.closest('[data-clear-all-blockers]');
-  if(clearAll){ teacherClearAllBlockers(clearAll.dataset.uid); return; }
+  if(clearAll){ Promise.resolve(teacherClearAllBlockers(clearAll.dataset.uid)).then(teacherPanelRepaint); return; }
   // ── The activity board (renderTeacherActivities) ──
   const pub=e.target.closest('[data-publish-activity]');
   // Publish now / Unpublish both go through the ordinary date writer —
@@ -452,8 +460,14 @@ function teacherShellClick(e){
   const openAct=e.target.closest('[data-open-activity]');
   if(openAct){ openActivityDetail(openAct.dataset.id, openAct.dataset.openTab); return; }
   if(e.target.closest('[data-back-to-activities]')){ backToActivitiesList(); return; }
+  if(e.target.closest('[data-stupanel-close]')){ teacherPanelClose(); return; }
+  if(e.target.closest('[data-stupanel-full]')){ teacherPanelFull(); return; }
   const open=e.target.closest('[data-open-student]');
-  if(open) openStudentDetail(open.dataset.uid);
+  if(open){
+    // A name anywhere but the Students roster slides the student's page in as a side panel (teacher-find.js).
+    if(teacherStudentPanelWanted()) teacherOpenStudentPanel(open.dataset.uid, open); else openStudentDetail(open.dataset.uid);
+    return;
+  }
 }
 
 /* A change on the console shell (selects, date and number boxes, checkboxes). */
@@ -1051,6 +1065,7 @@ async function teacherRefreshStudents(opts){
       window.scrollTo({top:y});
     }
   }catch(e){ console.error('Teacher dashboard refresh render failed:', e); }
+  teacherPanelRepaint();
   teacherPaintRefreshBar();
 }
 /* An activity's page: repaint the [data-ta-live] boxes only — the Students
@@ -1313,7 +1328,7 @@ function renderTeacherGrid(){
     // The name cell doubles as a link into the Students detail page — handled
     // by the delegated data-uid listener in showTeacherApp. cursor:pointer is
     // the only visual cue, by design: a restrained "clickable row", not a link.
-    return `<tr><td class="nc" data-open-student data-uid="${escAttr(stu.uid)}" style="cursor:pointer" title="${escAttr(displayName)}">${escHtml(displayName)}</td>${cells}<td><span class="ppill ${pillClass}">${done} / ${total}</span></td></tr>`;
+    return `<tr><td class="nc" data-open-student data-uid="${escAttr(stu.uid)}" style="cursor:pointer" title="${escAttr(displayName)}">${teacherNameLinkHtml(stu, displayName)}</td>${cells}<td><span class="ppill ${pillClass}">${done} / ${total}</span></td></tr>`;
   }).join('');
   document.getElementById('t-grid-container').innerHTML=`<div class="t-grid-wrap"><table><thead><tr><th class="nc">Student</th>${headerCells}<th>Progress</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
@@ -1584,6 +1599,7 @@ function teacherPaintPageTitle(){
   if(t.textContent!==label) t.textContent=label;
 }
 function setTeacherView(v){
+  teacherPanelClose(true);   // the student side panel (teacher-find.js) never outlives its page
   // The New song page with changes not published (teacher-quicksong.js; only a practice card keeps a draft, written at Publish) asks before the Song builder is left.
   if(teacherView==='songbuilder' && v!=='songbuilder' && typeof tqsLeaveOk==='function' && !tqsLeaveOk()) return;
   // A jump to a unit that never got painted must not fire on a later visit.
@@ -1618,6 +1634,7 @@ function setTeacherView(v){
 // Jumps straight to a student's detail page — from a roster row or a name
 // cell in the skills grid — without going through the Students tab click.
 function openStudentDetail(uid){
+  teacherPanelClose(true);
   // Back from an activity opened on this student's page: its Preview may be playing.
   if(teacherView==='activities' && typeof stopCardAudio==='function') stopCardAudio();
   teacherView='students'; studentDetailUid=uid;
@@ -1662,6 +1679,7 @@ let restoreActivityScroll = false;
    Preview-as-student toggle, a Clear), and jumping mid-grid is its own bug.
    window, not a scroll pane: the dashboard is a plain long page. */
 function openActivityDetail(id, tab){
+  teacherPanelClose(true);
   /* A newly opened activity starts on Students if it is current, else on Settings (teacherActivityOpenTab); a "Preview" button
      (data-open-tab="preview") opens the card as a student sees it. */
   if(tab && TA_TABS.includes(tab)) activityDetailTab=tab;
@@ -1751,6 +1769,7 @@ function renderTeacherBody(){
   else if(teacherView==='songbuilder') renderTeacherSongBuilder();
   else if(teacherView==='livequiz'){ if(typeof renderTeacherLiveQuiz==='function') renderTeacherLiveQuiz(); }
   else renderTeacherGrid();
+  teacherPanelRepaint();   // a student side panel that is open follows the roster that was just drawn
 }
 
 /* ── Trouble spots (class-wide, all loaded modules) ──────────────────────

@@ -56,6 +56,7 @@ access rules on 2026-11-15, so the conditions that waited on them are gone.
 - `teacher-activities.js` Class activities: the board, the list and the detail's tabs, and what they share
 - `teacher-activities-2.js` (split off 2026-11-16) what changes a card: the one move writer, drag and drop, the rename, the detail pages (`renderTeacherActivityDetail()`), the per-card settings, release dates, archive/delete
 - `teacher-today.js` (2026-12-20) the Today page, the console's opening view: current activities with done bars, new written answers (count against this browser's last look), students falling behind; reads and writes nothing of its own
+- `teacher-find.js` (2026-12-20) the find box in the console header (students, activities, songs, pages) and the student side panel (draws `renderTeacherStudentDetail(uid, host)`); reads and writes nothing of its own
 - `teacher-songs.js` Songs view
 - `teacher-config.js` gate clears, games access, the `config/class` reader and `teacherWriteConfig()`
 - `teacher-manage.js` Manage, Reports

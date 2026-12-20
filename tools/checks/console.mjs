@@ -1,6 +1,6 @@
 /* tools/checks/console.mjs — the teacher console: config/class writes, the roster, song popularity, server reads,
    usage counts.
-   Sections: 1ai, 1cf, 1ch, 1fv, 1fu, 1gl.
+   Sections: 1ai, 1cf, 1ch, 1fv, 1fu, 1gl, 1gm.
    Part of tools/checks.mjs (cut into one file per area on 2026-12-05; section numbers, headings and run order
    unchanged): tools/checks.mjs imports these and runs them in its main(), in its fixed order. Shared helpers and the
    run's counts (TALLY) are in ./lib.mjs. */
@@ -1569,7 +1569,7 @@ function checkTodayPage() {
   is(/TEACHER_AUTO_REFRESH_VIEWS=\['today',/.test(core), 'TEACHER_AUTO_REFRESH_VIEWS must list today');
   is(/else if\(teacherView==='today'\) renderTeacherToday\(\);/.test(core), `renderTeacherBody must draw Today (else if(teacherView==='today') renderTeacherToday();)`);
   is(/else if\(teacherView==='responses'\)\{ renderTeacherResponses\(\); teacherWrittenMarkSeen\(\); \}/.test(core), 'renderTeacherBody must mark Written answers seen when it draws them');
-  is(/const TEACHER_JS_PARTS = \[[^\]]*'teacher-activities-2\.js', 'teacher-today\.js', 'teacher-songs\.js'/.test(boot), `app/boot.js TEACHER_JS_PARTS must load teacher-today.js right after teacher-activities-2.js`);
+  is(/const TEACHER_JS_PARTS = \[[^\]]*'teacher-activities-2\.js', 'teacher-today\.js', 'teacher-find\.js', 'teacher-songs\.js'/.test(boot), `app/boot.js TEACHER_JS_PARTS must load teacher-today.js then teacher-find.js right after teacher-activities-2.js`);
   is(!/teacher-today\.js/.test(sw), 'sw.js lists teacher-today.js (a console part is never in sw.js)');
   is(/<div class="t-title"[^>]*>Today<\/div>/.test(readFileSync(join(ROOT, 'index.html'), 'utf8')), 'index.html: the static page title must read Today');
   is(!/\bwindow\.open\b|\.set\(|teacherWriteConfig|firebase\.firestore\(\)|\.collection\(/.test(today), 'teacher-today.js must read nothing of its own and write nothing');
@@ -1611,5 +1611,84 @@ function checkTodayPage() {
   if (!bad) ok(`1gl: the console opens on Today (first In class row, auto-refreshed, drawn by renderTeacherBody, loaded after teacher-activities-2.js and in no sw.js list, no write, student text escaped); ${cases} cases run: a current activity (dated today, kept in Today, on Keep practicing) opens on Students, and Hidden, archived, deleted, yesterday, tomorrow, Semester 1 kept, unplaced and nothing-current open on Settings`);
 }
 
+/* ═════════════════════════════════════════════════════════════════
+   1gm. THE FIND BOX AND THE STUDENT SIDE PANEL (2026-12-20, teacher-find.js) — one box in the console's header finds students,
+   activities (#26, a title word, ca-46), songs and console pages, and jumps there; a student's name anywhere but the Students
+   roster slides the student's page in as a panel, drawn by the SAME renderer as the full page (renderTeacherStudentDetail(uid,
+   host)), not a copy. teacherFindRun runs here on a made-up roster, board and song list (caps, ordering, who is left out, markup
+   names, where each result goes); the wiring is pinned from source.
+   ═════════════════════════════════════════════════════════════════ */
+function checkFindAndPanel() {
+  head('1gm. The find box finds students, activities, songs and pages; a name opens the side panel through the full page\'s own renderer');
+  let bad = 0, cases = 0;
+  const flag = m => { err('1gm: ' + m); TALLY.problems++; bad++; };
+  const is = (cond, m) => { cases++; if (!cond) flag(m); };
+  const rd = f => readFileSync(join(ROOT, f), 'utf8');
+  let find, core, stu, acts, boot, sw, act2, manage;
+  try { find = rd('teacher-find.js'); core = rd('teacher-core.js'); stu = rd('teacher-students.js'); acts = rd('teacher-activities.js'); boot = rd('app/boot.js'); sw = rd('sw.js'); act2 = rd('teacher-activities-2.js'); manage = rd('teacher-manage.js'); }
+  catch (e) { flag('a source file is unreadable: ' + e.message); return; }
+  /* Wiring, from source. */
+  is(/'teacher-today\.js', 'teacher-find\.js', 'teacher-songs\.js'/.test(boot), 'app/boot.js TEACHER_JS_PARTS must load teacher-find.js right after teacher-today.js');
+  is(!/teacher-find\.js/.test(sw), 'sw.js lists teacher-find.js (a console part is never in sw.js)');
+  is(/function teacherBuildChrome\(\)\{\n[^\n]*\n  if\(typeof teacherFindBuild==='function'\) teacherFindBuild\(\);/.test(core), 'teacherBuildChrome must build the find box (teacherFindBuild)');
+  is(/function renderTeacherStudentDetail\(uid, host\)\{\n  const box=host\|\|document\.getElementById\('t-grid-container'\);/.test(stu) && /const back=host \? '' :/.test(stu) && /if\(!host\) window\.scrollTo\(\{top:0\}\);/.test(stu),
+    'renderTeacherStudentDetail(uid, host) must draw into the host, with no way back and no window scroll');
+  is(/renderTeacherStudentDetail\(teacherPanelUid, body\)/.test(find) && !/stu-detail-name|stu-section-head/.test(find), "teacher-find.js's panel must call renderTeacherStudentDetail, not copy its markup");
+  is(/if\(teacherStudentPanelWanted\(\)\) teacherOpenStudentPanel\(open\.dataset\.uid, open\); else openStudentDetail\(open\.dataset\.uid\);/.test(core), 'a data-open-student click must open the panel unless teacherStudentPanelWanted() says the roster');
+  for (const fnName of ['setTeacherView', 'openStudentDetail', 'openActivityDetail']) is(new RegExp(`function ${fnName}\\([^)]*\\)\\{\\n(?:  teacherPanelClose\\(true\\);|[^\\n]*\\n  teacherPanelClose\\(true\\);)`).test(core), `${fnName} must close the side panel first`);
+  is((act2.match(/teacherNameLinkHtml\(s\)/g) || []).length === 4 && /teacherNameLinkHtml\(stu, name\)/.test(manage) && /teacherNameLinkHtml\(stu, displayName\)/.test(core),
+    'the names on an activity\'s Students tab (roll, table, exit-check rows 2), Written answers and the Skills grid must be teacherNameLinkHtml links (7 sites)');
+  is(!/\.set\(|teacherWriteConfig|\.collection\(|innerHTML\s*=\s*[^;]*\$\{(?![^}]*esc)/.test(find.replace(/innerHTML=html;|list\.innerHTML=''/g, '')), 'teacher-find.js must write nothing and read nothing of its own');
+  /* teacherFindRun, run on made-up data. */
+  const pick = (src, name) => { const m = new RegExp(`function\\s+${name}\\s*\\(`).exec(src); const b = m && jsFunctionBody(src, name); return b ? src.slice(m.index, src.indexOf('{', m.index)) + b : null; };
+  const matches = pick(acts, 'teacherActivityMatches');
+  if (!matches) { flag('teacherActivityMatches not found in teacher-activities.js'); return; }
+  const a0 = find.indexOf('const TEACHER_FIND_MAX'), a1 = find.indexOf('const TEACHER_FIND_HEADS');
+  const pickFns = ['teacherFindFold', 'teacherFindPages', 'teacherFindGoPage', 'teacherFindStudents', 'teacherFindActivities', 'teacherFindSongs', 'teacherFindPagesFor'];
+  const finds = pickFns.map(n => pick(find, n));
+  if (a0 < 0 || a1 < a0 || finds.includes(null) || !pick(find, 'teacherFindRun') || !pick(find, 'teacherStudentPanelWanted')) { flag('teacher-find.js: the find functions were not found (renamed? this check went blind)'); return; }
+  const calls = [];
+  const rows = {};
+  const addRow = (id, num, title, o = {}) => { rows[id] = Object.assign({ id, num, title, a: { id }, assigned: true, unit: 4, archived: false, deleted: false, isCheck: false }, o); };
+  addRow('ca-46', 26, 'Strum Pattern'); addRow('ca-2', 2, 'Open Chords Intro'); addRow('ca-26', 18, 'Chord Change Drill'); addRow('ca-90', null, 'Old Warmup', { archived: true, assigned: false, unit: null }); addRow('ca-91', 5, 'Gone', { deleted: true });
+  for (let i = 0; i < 9; i++) addRow('ca-3' + i, 30 + i, 'Strumming ' + i);
+  const ctx = vm.createContext({
+    TEACHER_NAV: [{ group: 'In class', items: [['today', 'Today'], ['activities', 'Class activities']] }, { group: 'Manage', items: [['manage', 'Backup', 'backup'], ['games', 'Games on/off']] }],
+    allStudentsRaw: [
+      { uid: 'u1', name: 'Ana Lopez', email: 'ana@x.test' }, { uid: 'u2', name: 'Banana <b>x</b>', email: 'b@x.test' }, { uid: 'u3', name: 'Ana Arch', email: 'aa@x.test' }, { uid: 'u4', name: 'Teacher Ana', email: 'teach@x.test' },
+      ...Array.from({ length: 9 }, (_, i) => ({ uid: 'n' + i, name: 'Nan ' + i, email: 'n' + i + '@x.test' })) ],
+    teacherClassConfig: { archived: { u3: true }, songLibrary: {} }, teacherClassConfigLoaded: true,
+    teacherPmIsTeacher: s => s.email === 'teach@x.test', teacherStudentPeriod: s => s.uid === 'u1' ? '4' : '',
+    teacherActivityListModel: () => ({ rows }), teacherUnitName: n => 'Unit ' + n,
+    window: {}, CLASS_ACTIVITIES: [{ id: 's1', title: '"La Bamba" - Ritchie' }, { id: 's2', title: '"La Bamba" - Ritchie' }, { id: 's3', title: '"Wonderwall" - Oasis' }, { id: 't1', title: 'Teacher Tune', teacherOnly: true }, { id: 'c1', title: 'Not a song' }],
+    caIsLibraryCard: a => /^s/.test(a.id), teacherActivityTitle: a => a.title,
+    openStudentDetail: id => calls.push(['student', id]), openActivityDetail: id => calls.push(['activity', id]), setTeacherView: v => calls.push(['view', v]), teacherManageOpen: k => calls.push(['manage', k]),
+    teacherSongsFind: '', teacherViewSongId: null, teacherView: 'today', studentDetailUid: null,
+  });
+  vm.runInContext('window.CLASS_ACTIVITIES = CLASS_ACTIVITIES;', ctx);
+  vm.runInContext([matches, find.slice(a0, a1), ...finds, pick(find, 'teacherFindRun'), pick(find, 'teacherStudentPanelWanted')].join('\n'), ctx);
+  const run = q => vm.runInContext(`teacherFindRun(${JSON.stringify(q)})`, ctx);
+  const labels = (q, k) => run(q).filter(i => i.kind === k).map(i => i.label);
+  is(labels('ana', 'student').join('|') === 'Ana Lopez|Banana <b>x</b>', 'student "ana": ' + JSON.stringify(labels('ana', 'student')) + ' (want Ana Lopez, then Banana; the archived Ana Arch and the teacher left out)');
+  is(labels('nan', 'student').length === 6, `student "nan" lists ${labels('nan', 'student').length}, the cap is 6 of 9`);
+  is(run('ana').find(i => i.kind === 'student').sub === 'Period 4', 'a student result says its period');
+  is(JSON.stringify(labels('#26', 'activity')[0]) === JSON.stringify('#26 · Strum Pattern'), `"#26": ${JSON.stringify(labels('#26', 'activity'))}, want #26 first`);
+  is(labels('ca-46', 'activity').length === 1, `"ca-46" gives ${labels('ca-46', 'activity').length} activities, want 1`);
+  is(labels('ca-3', 'activity').length === 6, `"ca-3" (a prefix of 10 ids) gives ${labels('ca-3', 'activity').length}, the cap is 6`);
+  is(labels('pattern', 'activity').includes('#26 · Strum Pattern') && !labels('gone', 'activity').length, 'a title word finds the activity; a deleted one is never found');
+  is(labels('old warmup', 'activity').length === 1 && run('old warmup')[0].sub.includes('Not assigned') && run('old warmup')[0].sub.includes('archived'), 'an archived, unplaced activity is found and says so');
+  is(labels('bamba', 'song').length === 1 && labels('tune', 'song').length === 1 && run('tune')[0].sub === 'Teacher-only songs' && !labels('not a', 'song').length, `songs: "bamba" ${labels('bamba', 'song').length} (two cards, one song), "tune" ${labels('tune', 'song').length}, a class card never`);
+  is(labels('backup', 'page').join() === 'Backup' && labels('practice min', 'page').join() === 'Practice minutes' && labels('manage', 'page').join() === 'Backup,Games on/off', `pages: backup ${labels('backup', 'page')}, practice min ${labels('practice min', 'page')}, group name "manage" ${labels('manage', 'page')}`);
+  is(run('').length === 0 && run('   ').length === 0 && run('zzqxj').length === 0, 'an empty or unmatched box lists nothing');
+  run('ana')[0].go(); run('ca-46').find(i => i.kind === 'activity').go(); run('backup').find(i => i.kind === 'page').go(); run('minutes').find(i => i.kind === 'page').go(); run('bamba')[0].go(); run('tune')[0].go();
+  is(JSON.stringify(calls) === JSON.stringify([['student', 'u1'], ['activity', 'ca-46'], ['manage', 'backup'], ['view', 'minutes'], ['view', 'songs'], ['view', 'tsongs']]), 'where each result goes: ' + JSON.stringify(calls));
+  is(vm.runInContext('teacherSongsFind', ctx) === 'La Bamba', `a song jump fills the Songs box with the title only: ${JSON.stringify(vm.runInContext('teacherSongsFind', ctx))}`);
+  const wanted = (v, u) => { vm.runInContext(`teacherView=${JSON.stringify(v)}; studentDetailUid=${JSON.stringify(u)};`, ctx); return vm.runInContext('teacherStudentPanelWanted()', ctx); };
+  is(wanted('students', null) === false && wanted('students', 'u1') === true && wanted('skills', null) === true && wanted('today', null) === true && wanted('activities', null) === true && wanted('responses', null) === true,
+    'the panel opens from every page but the Students roster (the roster opens the full page)');
+  is(cases === 25, `ran ${cases} cases, pinned 25`);
+  if (!bad) ok(`1gm: teacher-find.js is the part after teacher-today.js (in no sw.js list, writes nothing); the panel draws through renderTeacherStudentDetail(uid, host) and every view change closes it; ${cases} cases run: students (name order, period, archived and the teacher left out, cap 6), activities (#26, ca-46 and a prefix, a title word, cap 6, deleted never, archived says so), songs (one per title, teacher-only named), pages (sidebar, Manage section, a page not in the sidebar, group name), empty and unmatched, where each of 6 results goes, the Songs box gets the title alone, the panel opens from every page but the roster`);
+}
+
 export { checkConfigWriteGuard, checkRosterSkipsTrainerStub, checkSongPopularity, checkConsoleListReads,
-  checkUsageCounts, checkTodayPage };
+  checkUsageCounts, checkTodayPage, checkFindAndPanel };

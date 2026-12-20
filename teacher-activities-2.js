@@ -520,7 +520,7 @@ function teacherDoneRollHtml(a, students, isDone){
     const p=teacherStudentPeriod(s);
     const per=showPer&&p?` <span class="ta-roll-tag">${p==='CAS'?'CAS':'P'+escHtml(p)}</span>`:'';
     const cl=cleared?' <span class="ta-roll-tag">cleared</span>':'';
-    return `<li>${escHtml(s.name||s.email||'(no name)')}${per}${cl}</li>`;
+    return `<li>${teacherNameLinkHtml(s)}${per}${cl}</li>`;
   };
   const done=students.filter(isDone);
   const not=students.filter(s=>!isDone(s));
@@ -547,7 +547,7 @@ function teacherActivityGridHtml(a){
   const studentRows=sortedStudents.map(s=>{
     const done=(s.classActivities||{})[a.id]===true;
     const cleared=!!((clearsMap[s.uid]||{})[a.id]);
-    return `<tr><td class="nc">${escHtml(s.name||s.email||'(no name)')}</td>
+    return `<tr><td class="nc">${teacherNameLinkHtml(s)}</td>
       <td>${done?'Done ✓':'Not yet'}</td>
       ${teacherStudentPeriod(s)==='CAS'?TEACHER_CAS_GATE_CELL:`<td><button class="tg-seg-btn ${cleared?'on':''}" data-set-activity-clear data-uid="${escAttr(s.uid)}" data-id="${escAttr(a.id)}" data-state="${cleared?'unclear':'clear'}" title="Lets this student past the gate without finishing.">${cleared?'Cleared':'Clear'}</button></td>`}</tr>`;
   }).join('');
@@ -808,13 +808,13 @@ function teacherCheckLiveParts(a){
   const bodyRows=withRes.map(({s,r})=>{
     const g=ecGrade(a,r.picks);
     const cells=g.rows.map(row=>`<td style="text-align:center">${cell(row.ok)}<div style="font-size:.72em;opacity:.7">${escHtml(row.pick||'—')}</div></td>`).join('');
-    return `<tr><td class="nc">${escHtml(s.name||s.email||'(no name)')}</td><td>${Number(r.score)||0}/${Number(r.total)||0}</td><td>${escHtml(r.at||'')}</td>${cells}${clearCell(s)}</tr>`;
+    return `<tr><td class="nc">${teacherNameLinkHtml(s)}</td><td>${Number(r.score)||0}/${Number(r.total)||0}</td><td>${escHtml(r.at||'')}</td>${cells}${clearCell(s)}</tr>`;
   }).join('');
   const missRow=withRes.length
     ? `<tr><td class="nc" style="font-style:italic">Missed by</td><td colspan="2"></td>`
       +missed.map(m=>`<td style="text-align:center">${m}</td>`).join('')+`<td></td></tr>`
     : '';
-  const noneRows=without.map(s=>`<tr style="opacity:.55"><td class="nc">${escHtml(s.name||s.email||'(no name)')}</td><td colspan="${2+items.length}">not turned in</td>${clearCell(s)}</tr>`).join('');
+  const noneRows=without.map(s=>`<tr style="opacity:.55"><td class="nc">${teacherNameLinkHtml(s)}</td><td colspan="${2+items.length}">not turned in</td>${clearCell(s)}</tr>`).join('');
   const table=forIt.length
     ? `<div class="t-grid-wrap"><table><thead><tr><th class="nc">Student</th><th>Score</th><th>Date</th>${heads.map(h=>`<th>${h}</th>`).join('')}<th>Gate</th></tr></thead>`
       +`<tbody>${bodyRows}${missRow}${noneRows}</tbody></table></div>`

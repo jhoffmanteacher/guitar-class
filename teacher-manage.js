@@ -419,7 +419,7 @@ function renderTeacherResponses(){
     if(!items) return '';
     withAny++;
     const name=stu.name||stu.email||stu.uid.slice(0,8)+'…';
-    return `<div class="tr-card"><div class="tr-name">${escHtml(name)}</div>${items}</div>`;
+    return `<div class="tr-card"><div class="tr-name">${teacherNameLinkHtml(stu, name)}</div>${items}</div>`;
   }).filter(Boolean).join('');
   box.innerHTML = withAny
     ? `<div class="tr-meta">${withAny} of ${allStudents.length} students have written something for ${escHtml(w.label)} · sorted by name</div><div class="tr-list">${cards}</div>`
