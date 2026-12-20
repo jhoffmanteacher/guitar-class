@@ -347,6 +347,7 @@ function renderCheck() {
   checkTypedResponsesOff(sets, buildSet, ctx);
   checkSongThreadPlacement(sets, buildSet, ctx);
   checkRespTwoCol(sets, buildSet, ctx);
+  checkSetNames(sets, buildSet, ctx);
   return { sets, ctx };
 }
 
@@ -731,6 +732,48 @@ function checkRespTwoCol(sets, buildSet, ctx) {
   } finally { setLang('en'); }
   if (!resp || !cols) flag(`1ab5 saw ${resp} response steps and ${cols} two-column ones in ${steps} steps: it cannot tell them apart (the markup changed? update this check)`);
   if (!bad) ok(`${cols} of ${resp} response steps (${steps} steps, 2 languages) draw step-resp-2col; none on a figure, chords or tab step`);
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   1ab6. ONE NAME FOR THE SET, ONE STEP COUNTER (Part E, 2026-12-20): the set band reads "Module 4 · Open Chords · Set 2"
+   (one heading, no "SET 2" chip); the rail has no "THIS SET · SET N" heading (index.html) but names the current set's
+   topic under the set buttons; a set with parts counts "Part 1 · Step 1 of 13" in its one counter. Renders every set in
+   both languages through the real buildSet() and compares with the data.
+   ════════════════════════════════════════════════════════════════════ */
+function checkSetNames(sets, buildSet, ctx) {
+  head('1ab6. The set band names the set once; a parted set has one step counter');
+  const setLang = vm.runInContext('typeof setLang === "function" ? setLang : null', ctx);
+  const tf = vm.runInContext('typeof tf === "function" ? tf : null', ctx);
+  const tSetLabel = vm.runInContext('typeof tSetLabel === "function" ? tSetLabel : null', ctx);
+  if (!setLang || !tf || !tSetLabel) { err('1ab6 cannot run — setLang / tf / tSetLabel not found (renamed? update this check with it)'); TALLY.problems++; return; }
+  let bad = 0, named = 0, parted = 0;
+  const flag = m => { if (bad < 8) err(m); TALLY.problems++; bad++; };
+  const idx = readFileSync(join(ROOT, 'index.html'), 'utf8');
+  if (/rail-set-label/.test(idx)) flag('index.html: the rail\'s "THIS SET · SET N" heading (#rail-set-label) is back — the set band already names the set');
+  if (!/id="rail-set-topic"/.test(idx)) flag('index.html: #rail-set-topic (the current set\'s topic under the set buttons) is missing');
+  try {
+    for (const lang of ['en', 'es']) {
+      setLang(lang);
+      for (const w of sets) {
+        let html;
+        try { html = buildSet(w); } catch { continue; }
+        if (/obj-set-tag/.test(html)) flag(`${w.id} (${lang}): the "SET N" chip (.obj-set-tag) is drawn again beside the module name`);
+        const want = `<span class="set-eyebrow-title" role="heading" aria-level="2">${tf(w, 'unit')} · <span class="set-eyebrow-set"`;
+        if (!w.unit || !w.title) continue;
+        named++;
+        const at = html.indexOf(want);
+        if (at < 0) { flag(`${w.id} (${lang}): the band's heading is not "<module · topic> · <set label>"`); continue; }
+        const tail = html.slice(at + want.length, html.indexOf('</span></span>', at));
+        if (!tail.includes(`>${tSetLabel(w.title)}`)) flag(`${w.id} (${lang}): the band's set label is not "${tSetLabel(w.title)}"`);
+        if (/class="fm-count"[^>]*data-i18n="fm\.partStepOf"/.test(html)) {
+          if (lang === 'en') parted++;
+          if (!new RegExp(`class="fm-count"[^>]*>(?:Part|Parte) 1 · (?:Step|Paso) 1 (?:of|de) \\d+</span>`).test(html)) flag(`${w.id} (${lang}): a parted set's counter is not "Part 1 · Step 1 of N"`);
+        } else if (/class="prog-pill"[^>]*data-i18n="progress\.partStepsDone"/.test(html)) flag(`${w.id} (${lang}): a parted set counts its steps with the plain "Step n of m" counter`);
+      }
+    }
+  } finally { setLang('en'); }
+  if (!named || !parted) flag(`1ab6 saw ${named} named sets and ${parted} parted ones: it cannot tell them apart (the markup changed? update this check)`);
+  if (!bad) ok(`${named} set bands (2 languages) read "<module · topic> · <set>" with no chip; ${parted} parted set(s) show the one "Part n · Step x of y" counter`);
 }
 
 /* ════════════════════════════════════════════════════════════════════
