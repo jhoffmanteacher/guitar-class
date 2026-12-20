@@ -346,6 +346,7 @@ function renderCheck() {
   checkInlineHandlersParse(sets, buildSet, ctx);
   checkTypedResponsesOff(sets, buildSet, ctx);
   checkSongThreadPlacement(sets, buildSet, ctx);
+  checkRespTwoCol(sets, buildSet, ctx);
   return { sets, ctx };
 }
 
@@ -692,6 +693,44 @@ function checkSongThreadPlacement(sets, buildSet, ctx) {
   } finally { setLang('en'); }
   if (!withThread || !without) flag(`1ab4 saw ${withThread} sets with a songThread and ${without} without: it cannot tell the two apart (the data changed? update this check)`);
   if (!bad) ok(`${withThread} sets with a songThread draw one unfolded line under the band (${links} links/names in 2 languages), ${without} sets without one draw none`);
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   1ab5. TWO-COLUMN RESPONSE STEPS (Part D, 2026-12-20): a lesson step with a response box and no diagrams, figure or tab
+   is drawn with class step-resp-2col on its .step-detail (styles.css lays it out in two columns in One step view at
+   1100px and wider). Renders every set in both languages and counts the steps: the class is on a step exactly when it
+   has a response box and is not already a .step-2col step and shows no tab.
+   ════════════════════════════════════════════════════════════════════ */
+function checkRespTwoCol(sets, buildSet, ctx) {
+  head('1ab5. Response steps draw the two-column class (step-resp-2col) exactly when they should');
+  const setLang = vm.runInContext('typeof setLang === "function" ? setLang : null', ctx);
+  if (!setLang) { err('1ab5 cannot run — setLang not found (renamed? update this check with it)'); TALLY.problems++; return; }
+  let bad = 0, steps = 0, resp = 0, cols = 0;
+  const flag = m => { if (bad < 8) err(m); TALLY.problems++; bad++; };
+  try {
+    for (const lang of ['en', 'es']) {
+      setLang(lang);
+      for (const w of sets) {
+        let html;
+        try { html = buildSet(w); } catch { continue; }
+        for (const chunk of html.split('<li class="step').slice(1)) {
+          const li = chunk;   // a step's own text can hold </li>, so the step runs to the next step
+          const detail = /<div class="step-detail([^"]*)">/.exec(li);
+          if (!detail) continue;
+          steps++;
+          const hasResp = /class="step-resp[ "]/.test(li), is2 = /\bstep-2col\b/.test(detail[1]), isR = /\bstep-resp-2col\b/.test(detail[1]);
+          const hasTab = /<div class="tab[ "]|class="tab-choice-group"/.test(li);
+          if (hasResp) resp++;
+          if (isR) cols++;
+          const key = (/data-key="([^"]*)"/.exec(chunk) || [])[1];
+          if (isR && (!hasResp || is2 || hasTab)) flag(`${w.id} (${lang}) ${key}: step-resp-2col on a step that has no response box, is already two-column, or shows a tab`);
+          if (!isR && hasResp && !is2 && !hasTab) flag(`${w.id} (${lang}) ${key}: a response step without step-resp-2col — it would stay one column at 1100px and wider`);
+        }
+      }
+    }
+  } finally { setLang('en'); }
+  if (!resp || !cols) flag(`1ab5 saw ${resp} response steps and ${cols} two-column ones in ${steps} steps: it cannot tell them apart (the markup changed? update this check)`);
+  if (!bad) ok(`${cols} of ${resp} response steps (${steps} steps, 2 languages) draw step-resp-2col; none on a figure, chords or tab step`);
 }
 
 /* ════════════════════════════════════════════════════════════════════
