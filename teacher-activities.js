@@ -894,11 +894,24 @@ let activityListFilter='units';      // 'units' | 'week' | 'pins' | 'kept' | 'un
 let activityListQuery='';            // the search box
 let activityUnitOpen={};             // unit key -> true/false; unset = only the newest unit is open
 let activityListJump=null;           // a group key: the next list paint scrolls to that unit's heading, then clears this
-let activityDetailTab='settings';    // the open activity's tab; every newly opened activity starts on Settings (Jonathan, 2026-12-18)
+let activityDetailTab='settings';    // the open activity's tab: a CURRENT activity opens on Students, every other one on Settings (teacherActivityOpenTab)
 /* Pinned and Kept in Today: each carries its count (teacherPaintFilterCounts). */
 const TA_FILTERS=[['units','Units'],['week','This week'],['pins','Keep practicing'],['kept','Kept in Today'],['undated','Not dated'],['all','All']];
 const TA_FILTER_COUNTED=['pins','kept'];
 const TA_TABS=['preview','students','settings'];
+/* Which tab a newly opened activity starts on (Jonathan, 2026-12-18: Settings; 2026-12-19 "yes, except for current
+   activities": a CURRENT activity opens on Students, the page that says who has not finished). Current = placed on
+   the board, not Hidden, not archived or deleted, and either dated today, ticked "Keep in Today's activities", or on
+   the Keep practicing row. No clock but today's date is involved; a card dated yesterday or next week is not current. */
+function teacherActivityIsCurrent(id, cfg){
+  if(!cfg || !teacherClassConfigLoaded) return false;
+  if(teacherActivityRetired(id, cfg) || (cfg.hiddenActivities||{})[id]===true) return false;
+  if(!teacherBoardView(cfg).assigned[id]) return false;
+  if((cfg.activityDates||{})[id]===dayStr(new Date())) return true;
+  if((cfg.keepTodayActivities||{})[id]===true && !caIsSemester1Id((cfg.activityBoard)||{}, cfg.activityBoardSeeded===true, id)) return true;
+  return teacherActivityPins(cfg).includes(id);
+}
+function teacherActivityOpenTab(id){ return teacherActivityIsCurrent(id, teacherClassConfig) ? 'students' : 'settings'; }
 // The cards this list (and the board) holds: not a Songs-page song, not a teacher-only card.
 function teacherActivityListActivities(cfg){
   return (window.CLASS_ACTIVITIES||[]).filter(a=>!caIsLibraryCard(a, (cfg&&cfg.songLibrary)||{}) && !caIsTeacherSong(a, (cfg&&cfg.classSongs)||{}));
@@ -1163,7 +1176,7 @@ function teacherPickActivity(id){
   // Safe here: Teacher view songs (the room's song) is another tab, and
   // leaving it already stopped its card (setTeacherView).
   if(typeof stopCardAudio==='function') stopCardAudio();
-  if(id!==activityDetailId) activityDetailTab='settings';   // another activity opens on Settings
+  if(id!==activityDetailId) activityDetailTab=teacherActivityOpenTab(id);   // another activity opens on Students (a current one) or Settings
   activityDetailId=id; activityEditId=null;
   /* Picked under a flat filter or a search, where every unit's fold is out
      of sight: the card's unit opens for the way back to Units. The newest
@@ -1465,6 +1478,7 @@ function teacherRenderActivityScreen(screen, opts){
     if(!activityDetailId || !teacherActivityListActivities(cfg).some(a=>a.id===activityDetailId)){
       if(activityDetailId && typeof stopCardAudio==='function') stopCardAudio();
       activityDetailId=teacherDefaultActivityPick(cfg);
+      if(activityDetailId) activityDetailTab=teacherActivityOpenTab(activityDetailId);   // a new pick opens on Students (current) or Settings
     }
     activityListPickId=activityDetailId;
     if(box.querySelector('[data-ta-split]')){

@@ -263,7 +263,7 @@ async function main(){
     await waitFor(`typeof showTeacherApp === 'function' && typeof tqsAct === 'function'`, 15000);
     await js(STUB);
     await js(`try { currentUser = { uid: 'stub-teacher', email: TEACHER_EMAIL, displayName: 'Teacher' }; } catch (e) {} showTeacherApp({ uid: 'stub-teacher', email: TEACHER_EMAIL, displayName: 'Teacher' }).catch(e => { window.__showErr = e.message; }); true`);
-    await waitFor(`!!document.querySelector('#t-grid-container [data-ta-list]')`, 20000);
+    await waitFor(`!!document.querySelector('#t-grid-container [data-ta-list], #t-grid-container [data-tdy]')`, 20000);
     await js(`setTeacherView('songbuilder'); true`);
     ok(await waitFor(`!!document.querySelector('.ta-list [data-sb-act="quick-new"]') && !document.querySelector('.ta-list [data-sb-act="new"]') && sbDrafts !== null`, 10000), 'the Song builder\'s list has ONE "+ New song" (the New song page; the 7 steps only from the start screen\'s link)');
     await click('.ta-list [data-sb-act="quick-new"]');

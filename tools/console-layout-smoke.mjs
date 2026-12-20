@@ -324,7 +324,9 @@ async function main() {
     await size(1366, 768);
     // Loads the console fresh against a new stub. Run again to prove what survives a reload (the units tree's fold).
     // keepConfig (JSON text of a config/class doc): put THAT doc in the new stub, so a setting survives the reload like it does on the server.
-    const bootConsole = async (keepConfig) => {
+    // The console opens on Today (2026-12-20); every later section of this walk starts on the Class activities list, so a boot
+    // clicks that rail row unless stay is set (the first boot checks Today itself).
+    const bootConsole = async (keepConfig, stay) => {
       await page.send('Page.navigate', { url: `http://127.0.0.1:${port}/index.html?teacher=true` });
       for (let i = 0; i < 80; i++) { await sleep(150); if (await js(`typeof ensureTeacherJs === 'function' && typeof CLASS_ACTIVITIES !== 'undefined'`).catch(() => false)) break; }
       await js(`ensureTeacherJs()`);
@@ -333,28 +335,151 @@ async function main() {
       const n = await js(STUB);
       if (keepConfig) await js(`__store.set('config/class', ${keepConfig})`);
       await js(`showTeacherApp({ uid: 'stub-teacher', email: TEACHER_EMAIL, displayName: 'Teacher' }).catch(e => { window.__showErr = e.message; })`);
-      for (let i = 0; i < 80; i++) { await sleep(100); if (await js(`!!document.querySelector('#t-grid-container [data-ta-list]')`)) break; }
+      for (let i = 0; i < 80; i++) { await sleep(100); if (await js(`!!document.querySelector('#t-grid-container [data-tdy], #t-grid-container [data-ta-list]')`)) break; }
+      if (!stay) {
+        await js(`document.querySelector('#t-side [data-view="activities"]').click()`);
+        for (let i = 0; i < 80; i++) { await sleep(100); if (await js(`!!document.querySelector('#t-grid-container [data-ta-list]')`)) break; }
+      }
       return n;
     };
-    const nStu = await bootConsole();
+    const nStu = await bootConsole(undefined, true);
     const boot = await js(`({ err: window.__showErr || null, view: teacherView, side: document.querySelectorAll('#t-side [data-view]').length,
       current: [...document.querySelectorAll('#t-side [aria-current="page"]')].map(b => b.dataset.view),
       list: !!document.querySelector('[data-ta-list]'), rows: document.querySelectorAll('[data-ta-pick]').length,
       picked: activityDetailId, students: allStudentsRaw.length })`);
     if (boot.err) fail('boot', 'showTeacherApp threw ' + boot.err);
-    if (boot.view !== 'activities' || !boot.list) fail('boot', 'the console did not open on the Class activities list (view ' + boot.view + ')');
-    // 23 items for 18 views: the Manage group has one item per Manage section (6: + Lyric sheets), all view 'manage' (2026-12-07).
-    if (boot.side !== 23) fail('boot', 'the sidebar has ' + boot.side + ' items, expected 23');
-    if (JSON.stringify(boot.current) !== '["activities"]') fail('boot', 'the current sidebar item is ' + JSON.stringify(boot.current));
+    if (boot.view !== 'today' || boot.list) fail('boot', 'the console did not open on Today (view ' + boot.view + ')');
+    // 24 items for 19 views: the Manage group has one item per Manage section (6: + Lyric sheets), all view 'manage' (2026-12-07); Today is the first (2026-12-20).
+    if (boot.side !== 24) fail('boot', 'the sidebar has ' + boot.side + ' items, expected 24');
+    if (JSON.stringify(boot.current) !== '["today"]') fail('boot', 'the current sidebar item is ' + JSON.stringify(boot.current));
     if (boot.students !== nStu) fail('boot', 'the console read ' + boot.students + ' students, the stub has ' + nStu);
     await sleep(300);
     await shot('01-console-on-load-1366');
+
+    // ── Today (2026-12-20, teacher-today.js): the console's opening page, at 1366x657 ──
+    {
+      const n0 = pageErrors.length;
+      let s0 = '', s1 = '';
+      await size(1366, 657); await sleep(200);
+      // What the stub makes current, worked out here from the stub's own config and students (not from the console's code):
+      // dated today (ca-46), Keep practicing (ca-25, ca-46), Kept in Today (ca-43, ca-46). Done = classActivities[id] === true among
+      // the students the card is for (its Who list, else everyone) who are not archived.
+      const want = await js(`(() => { const cfg = __store.get('config/class'); const today = dayStr(new Date());
+        const ids = [...new Set([...Object.keys(cfg.activityDates).filter(i => cfg.activityDates[i] === today && cfg.activityBoard[i]), ...Object.keys(cfg.keepTodayActivities), ...cfg.activityPins])];
+        const studs = [...__store.keys()].filter(k => k.startsWith('progress/')).map(k => __store.get(k)).filter(st => !(cfg.archived || {})[st.uid]);
+        return ids.map(id => { const who = (cfg.activityStudents || {})[id]; const forIt = studs.filter(st => !who || who[st.uid] === true);
+          const done = forIt.filter(st => st.classActivities[id] === true).length; return { id, total: forIt.length, done }; }); })()`);
+      const t = await js(`(() => { const rows = [...document.querySelectorAll('[data-tdy] .tdy-act')].map(b => ({ id: b.dataset.id, tab: b.dataset.openTab, text: b.innerText.replace(/\\s+/g, ' '),
+          fill: b.querySelector('.ta-bar i') && b.querySelector('.ta-bar i').style.width }));
+        const card = document.querySelector('[data-tdy]'); const box = document.getElementById('t-grid-container');
+        return { rows, subs: [...document.querySelectorAll('[data-tdy] .tdy-sub')].map(x => x.innerText), written: (document.querySelector('#tdy-h-wr') || {}).parentNode ? document.querySelector('#tdy-h-wr').parentNode.innerText.replace(/\\s+/g, ' ') : '',
+          stu: [...document.querySelectorAll('[data-tdy] .tdy-stu')].map(b => ({ uid: b.dataset.uid, text: b.innerText.replace(/\\s+/g, ' ') })),
+          more: (document.querySelector('[data-tdy] [data-today-go="behind"]') || {}).innerText || '', trouble: !!document.querySelector('[data-tdy] [data-ta-goto-view="trouble"]'),
+          title: document.querySelector('#teacher-app .t-title').textContent, sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          pageH: document.documentElement.scrollHeight, winH: innerHeight, needs: !!document.getElementById('t-access-alert'),
+          colW: [...document.querySelectorAll('[data-tdy] > *')].map(x => Math.round(x.getBoundingClientRect().width)) }; })()`);
+      const wantIds = want.map(w => w.id).sort().join();
+      if (t.rows.map(r => r.id).sort().join() !== wantIds) fail('today', 'activity rows ' + t.rows.map(r => r.id) + ', the stub makes current ' + wantIds);
+      if (t.rows.length !== new Set(t.rows.map(r => r.id)).size) fail('today', 'an activity is listed twice');
+      if (t.rows.some(r => r.tab !== 'students')) fail('today', 'a row does not open the Students tab');
+      for (const w of want) {
+        const r = t.rows.find(x => x.id === w.id); if (!r) continue;
+        const left = w.total - w.done, isCheck = false;
+        if (!new RegExp(`${w.done}/${w.total} ${isCheck ? 'turned in' : 'done'}`).test(r.text)) fail('today:' + w.id, `the done count is not ${w.done}/${w.total}: ` + JSON.stringify(r.text));
+        if (!(left ? new RegExp(`\\b${left} not done`).test(r.text) : /All done/.test(r.text))) fail('today:' + w.id, `the not-done count is not ${left}: ` + JSON.stringify(r.text));
+        if (r.fill !== Math.round(w.done / w.total * 100) + '%') fail('today:' + w.id, 'the bar is ' + r.fill + ', expected ' + Math.round(w.done / w.total * 100) + '%');
+      }
+      if (JSON.stringify(t.subs.map(x => x.toLowerCase())) !== JSON.stringify(['dated today', 'kept in today', 'keep practicing'])) fail('today', 'the groups are ' + JSON.stringify(t.subs));
+      if (t.title !== 'Today') fail('today', 'the page title is ' + JSON.stringify(t.title));
+      if (!/^Written answers\b/.test(t.written) || !/0 written answers in all/.test(t.written)) fail('today', 'written answers card: ' + JSON.stringify(t.written));
+      if (t.stu.length > 5) fail('today', t.stu.length + ' students listed, the most is 5');
+      if (!t.trouble) fail('today', 'no link to Trouble spots');
+      if (t.sideways > 0) fail('today', 'scrolls sideways by ' + t.sideways + 'px');
+      if (t.pageH > t.winH) fail('today', `the page is ${t.pageH}px tall, more than one 1366x657 screen (${t.winH}px)`);
+      stats.today = { rows: t.rows.length, stu: t.stu.length, more: t.more };
+      await shot('today-01-opening-1366x657');
+      // A written answer: the stub's first answer slot, filled for two students, is "2 new" after the baseline (set on opening Written answers).
+      await js(`document.querySelector('#t-side [data-view="responses"]').click()`); await sleep(300);
+      const seen0 = await js(`localStorage.getItem('gc-teacher-written-seen')`);
+      if (seen0 !== '0') fail('today:written', 'opening Written answers left the seen count at ' + JSON.stringify(seen0) + ', expected "0"');
+      const slotKey = await js(`(() => { for (const w of SETS) { const sl = setShortResponses(w); if (sl.length && !sl[0].isPR) return sl[0].key; } return null; })()`);
+      if (!slotKey) fail('today:written', 'no answer slot in the loaded sets');
+      else {
+        // Added while Today is up (a refresh on Written answers itself would count them as seen).
+        await js(`document.querySelector('#t-side [data-view="today"]').click()`); await sleep(300);
+        await js(`['stub-uid-02', 'stub-uid-04'].forEach(u => { const d = __store.get('progress/' + u); d.responses = { ${JSON.stringify(slotKey)}: 'A made-up answer' }; __store.set('progress/' + u, d); })`);
+        await js(`document.querySelector('[data-refresh-students]').click()`); await sleep(800);
+        const w2 = await js(`document.querySelector('#tdy-h-wr').parentNode.innerText.replace(/\\s+/g, ' ')`);
+        if (!/2 new written answers/.test(w2)) fail('today:written', 'after two answers were added the card says ' + JSON.stringify(w2));
+        await shot('today-02-new-written-answers-1366x657');
+        await js(`document.querySelector('[data-tdy] [data-ta-goto-view="responses"]').click()`); await sleep(300);
+        const seen1 = await js(`localStorage.getItem('gc-teacher-written-seen')`);
+        if (seen1 !== '2') fail('today:written', 'Written answers did not record the 2 it showed (' + JSON.stringify(seen1) + ')');
+        await js(`document.querySelector('#t-side [data-view="today"]').click()`); await sleep(300);
+        const w3 = await js(`document.querySelector('#tdy-h-wr').parentNode.innerText.replace(/\\s+/g, ' ')`);
+        if (!/No new written answers/.test(w3)) fail('today:written', 'after reading them the card says ' + JSON.stringify(w3));
+        await js(`['stub-uid-02', 'stub-uid-04'].forEach(u => { const d = __store.get('progress/' + u); d.responses = {}; __store.set('progress/' + u, d); }); localStorage.removeItem('gc-teacher-written-seen')`);
+        await js(`document.querySelector('[data-refresh-students]').click()`); await sleep(800);
+      }
+      // Students falling behind: the stub has nobody 3 required activities behind (only Unit 4 cards can block; Semester 1 never does), so make
+      // them: ca-43 stops being kept, ca-48 goes to the whole class dated 6 days ago, ca-49 is dated 7 days ago. Every student not done on all
+      // three (and not CAS, not archived) is behind by 3, the oldest 7 days ago: worked out here from the stub's students.
+      {
+        const keepCfg = await js(`JSON.stringify(__store.get('config/class'))`);
+        // Students 01-08 also have none of the three marked done (the stub marks about 60% done at random).
+        const keepStu = await js(`JSON.stringify([1,2,3,4,5,6,7,8].map(i => __store.get('progress/stub-uid-0' + i)))`);
+        await js(`[1,2,3,4,5,6,7,8].forEach(i => { const d = __store.get('progress/stub-uid-0' + i); ['ca-43', 'ca-48', 'ca-49'].forEach(id => { delete d.classActivities[id]; }); __store.set('progress/stub-uid-0' + i, d); })`);
+        const exp = await js(`(() => { const cfg = __store.get('config/class'); const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return dayStr(d); };
+          delete cfg.keepTodayActivities['ca-43']; delete cfg.activityStudents['ca-48']; cfg.activityDates['ca-48'] = day(-6); cfg.activityDates['ca-49'] = day(-7); __store.set('config/class', cfg);
+          return [...__store.keys()].filter(k => k.startsWith('progress/')).map(k => __store.get(k)).filter(st => !cfg.archived[st.uid] && st.period !== 'CAS'
+            && ['ca-43', 'ca-48', 'ca-49'].every(id => st.classActivities[id] !== true)).length; })()`);
+        await js(`document.querySelector('[data-refresh-students]').click()`); await sleep(800);
+        await js(`loadTeacherClassConfig().then(() => { teacherApplyRosterFilter(); setTeacherView('activities'); setTeacherView('today'); })`); await sleep(500);
+        const b = await js(`({ stu: [...document.querySelectorAll('[data-tdy] .tdy-stu')].map(x => ({ uid: x.dataset.uid, text: x.innerText.replace(/\\s+/g, ' ') })),
+          more: (document.querySelector('[data-tdy] [data-today-go="behind"]') || {}).innerText || '', pageH: document.documentElement.scrollHeight, winH: innerHeight,
+          subs: [...document.querySelectorAll('[data-tdy] .tdy-sub')].map(x => x.innerText.toLowerCase()) })`);
+        if (exp < 6) fail('today:behind', 'the stub makes only ' + exp + ' students behind, the See-all line needs 6 or more');
+        if (b.stu.length !== Math.min(5, exp)) fail('today:behind', b.stu.length + ' students listed, expected ' + Math.min(5, exp));
+        if (!new RegExp('See all ' + exp + ' who are behind').test(b.more)) fail('today:behind', 'the See-all line is ' + JSON.stringify(b.more) + ', expected ' + exp);
+        if (b.stu.some(x => !/3 not done since/.test(x.text))) fail('today:behind', 'a row does not say 3 not done: ' + JSON.stringify(b.stu[0].text));
+        if (b.pageH > b.winH) fail('today:behind', `the page is ${b.pageH}px tall with 5 students listed (one screen is ${b.winH}px)`);
+        stats.today.behind = exp;
+        await shot('today-04-falling-behind-1366x657');
+        t.stu = b.stu; t.more = b.more;
+        // The stub goes back as it was (the Today page keeps no state of its own).
+        s0 = keepCfg; s1 = keepStu;
+      }
+      // A name opens that student's page; "See all" opens Students on Behind the class.
+      if (t.stu.length) {
+        await js(`document.querySelector('[data-tdy] .tdy-stu').click()`); await sleep(250);
+        const sd = await js(`({ view: teacherView, uid: studentDetailUid })`);
+        if (sd.view !== 'students' || sd.uid !== t.stu[0].uid) fail('today:student', 'a name opened ' + JSON.stringify(sd));
+        await js(`document.querySelector('#t-side [data-view="today"]').click()`); await sleep(250);
+      }
+      if (t.more) {
+        await js(`document.querySelector('[data-tdy] [data-today-go="behind"]').click()`); await sleep(250);
+        const sb = await js(`({ view: teacherView, filter: teacherStuFilter, rows: document.querySelectorAll('.stu-row').length })`);
+        if (sb.view !== 'students' || sb.filter !== 'behind') fail('today:behind', 'See all opened ' + JSON.stringify(sb));
+        await js(`teacherSetStudentFilter('all'); document.querySelector('#t-side [data-view="today"]').click()`); await sleep(250);
+      }
+      await js(`__store.set('config/class', JSON.parse(${JSON.stringify(s0)})); JSON.parse(${JSON.stringify(s1)}).forEach(d => __store.set('progress/' + d.uid, d)); document.querySelector('[data-refresh-students]').click()`); await sleep(800);
+      await js(`loadTeacherClassConfig().then(() => { teacherApplyRosterFilter(); setTeacherView('today'); })`); await sleep(400);
+      // A current activity opens on Students, with its row picked in the list.
+      await js(`document.querySelector('[data-tdy] .tdy-act').click()`); await sleep(350);
+      const od = await js(`({ view: teacherView, id: activityDetailId, tab: activityDetailTab, sel: document.querySelector('[data-ta-tab][aria-selected="true"]')?.dataset.taTab })`);
+      if (od.view !== 'activities' || od.id !== t.rows[0].id || od.tab !== 'students' || od.sel !== 'students') fail('today:open', 'a row opened ' + JSON.stringify(od));
+      await shot('today-03-row-opens-students-tab-1366x657');
+      await js(`document.querySelector('#t-side [data-view="today"]').click()`); await sleep(250);
+      const e = errsSince(n0); if (e.length) fail('today', 'page error: ' + e[0]);
+      await xss('Today');
+      await size(1366, 768);
+    }
 
     // ── Every sidebar item ──
     /* Each view's own element (and, where the stub leaves a view empty, its
        own words): a view name the body has no painter for leaves the last
        view's content up, which a "rendered something" test can't tell apart. */
-    const MARKERS = { activities: ['[data-ta-split]'], songs: ['.t-songs'], tsongs: ['[data-tvs]'], livequiz: ['.lq-shell'], students: ['.stu-chart'],
+    const MARKERS = { today: ['[data-tdy]'], activities: ['[data-ta-split]'], songs: ['.t-songs'], tsongs: ['[data-tvs]'], livequiz: ['.lq-shell'], students: ['.stu-chart'],
       skills: ['td.nc[data-open-student]'], trouble: ['.tr-meta', /least-mastered skills/], minutes: ['.pm-t-table'], responses: ['.t-loading', /written a response/],
       manage: ['[data-set-open-through]'], games: ['[data-set-games]'], mic: ['.tg-class', /Collect mic recordings/], reports: ['.t-loading', /issue reports/],
       errors: ['.t-loading', /No errors logged/], songrequests: ['.t-loading', /No song requests/], songbuilder: ['[data-sb-root]'],
@@ -1024,8 +1149,10 @@ async function main() {
       if (r.scroll !== before) fail('open:' + kind, 'the list scrolled from ' + before + ' to ' + r.scroll);
       if (JSON.stringify(r.sel) !== JSON.stringify([id])) fail('open:' + kind, 'selected rows ' + JSON.stringify(r.sel));
       if (JSON.stringify(r.tabs.map(t => t.tab)) !== '["preview","students","settings"]') fail('open:' + kind, 'tabs are ' + JSON.stringify(r.tabs));
-      // Every newly opened activity starts on Settings (Jonathan, 2026-12-18), whatever tab the last one was left on.
-      if (!(r.tabs[2] && r.tabs[2].sel)) fail('open:' + kind, `Settings is not the tab it opened on${firstPick ? '' : ' (the last activity was left on Preview)'}`);
+      // Every newly opened activity starts on Settings (Jonathan, 2026-12-18), whatever tab the last one was left on, except a CURRENT one
+      // (dated today, kept in Today or on Keep practicing; here ca-46, ca-43, ca-25), which opens on Students (2026-12-20).
+      const cur = ['ca-46', 'ca-43', 'ca-25'].includes(id), tabIx = cur ? 1 : 2;
+      if (!(r.tabs[tabIx] && r.tabs[tabIx].sel)) fail('open:' + kind, `${cur ? 'Students' : 'Settings'} is not the tab it opened on${firstPick ? '' : ' (the last activity was left on Preview)'}`);
       if (!/^Students \d+\/\d+$/.test((r.tabs[1] || {}).text || '')) fail('open:' + kind, 'Students tab label is ' + JSON.stringify((r.tabs[1] || {}).text));
       if (!/Unit \d|Unsorted/.test(r.head) || /Module/.test(r.head)) fail('open:' + kind, 'header says ' + JSON.stringify(r.head.slice(0, 120)));
       firstPick = false;
@@ -1717,7 +1844,7 @@ async function main() {
     {
       // The sideways strip has no room for a tree: only the 23 items stay (the Manage group shows its items even when folded).
       const r = await js(`({ tree: getComputedStyle(document.getElementById('t-side-tree')).display, fold: getComputedStyle(document.querySelector('#t-side [data-side-fold]')).display, items: document.querySelectorAll('#t-side [data-view]').length })`);
-      if (r.tree !== 'none' || r.fold !== 'none' || r.items !== 23) fail('390', 'the units tree at 390px: ' + JSON.stringify(r));
+      if (r.tree !== 'none' || r.fold !== 'none' || r.items !== 24) fail('390', 'the units tree at 390px: ' + JSON.stringify(r));
     }
     for (const tab of ['preview', 'students', 'settings']) {
       await js(`document.querySelector('[data-ta-tab="${tab}"]').click()`); await sleep(120);

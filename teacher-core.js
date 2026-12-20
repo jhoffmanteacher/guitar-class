@@ -340,6 +340,8 @@ function teacherShellClick(e){
   if(e.target.closest('[data-ta-board-back]')){ teacherCloseArrangeBoard(); return; }
   const taGoto=e.target.closest('[data-ta-goto-view]');
   if(taGoto){ setTeacherView(taGoto.dataset.taGotoView); return; }
+  const todayGo=e.target.closest('[data-today-go]');
+  if(todayGo){ teacherTodayGo(todayGo.dataset.todayGo); return; }
   const taRename=e.target.closest('[data-ta-rename]');
   if(taRename){ activityEditId=taRename.dataset.id; teacherSetDetailTab('settings'); teacherRenderRenameView(); return; }
   if(e.target.closest('[data-refresh-students]')){ teacherRefreshStudents({manual:true}); teacherRefreshReportsBadge(); return; }
@@ -961,7 +963,7 @@ function teacherPaintRosterNote(){
    so the timer is about 60 reads a minute per 60 students, only while the
    board is on screen. */
 const TEACHER_REFRESH_MS=60000;
-const TEACHER_AUTO_REFRESH_VIEWS=['activities','students','skills','responses','trouble'];
+const TEACHER_AUTO_REFRESH_VIEWS=['today','activities','students','skills','responses','trouble'];
 // Views where student progress isn't on screen at all — no Refresh bar.
 const TEACHER_NO_PERIOD_VIEWS=['songbuilder','manage','mic','errors','reports','songs','songrequests','tsongs'];   // pages that never read the period filter (songs, songrequests: count every period, allStudentsRaw): applyTeacherViewChrome hides it there
 const TEACHER_NO_REFRESH_BAR_VIEWS=['livequiz','mic','reports','tsongs','minutes','errors','songrequests','songbuilder'];   // minutes, errors, songrequests: their own Refresh (renderTeacherMinutes, renderTeacherErrors, renderTeacherSongRequests); songbuilder reads its drafts itself
@@ -1326,11 +1328,11 @@ function abbreviate(text){ const words=text.split(' '); if(words.length<=4) retu
    one renderTeacherBody shows, kept separate from teacherView so a name
    click in the skills grid can jump straight to a student's detail without
    a view flag of its own. */
-/* The console opens on Class activities — the list and an activity's
-   preview are what get used before and during a period, where the skills
-   grid is a look-back. showTeacherApp marks it in the sidebar
+/* The console opens on Today (teacher-today.js, 2026-12-20): what is current, who has not finished, what is new.
+   Class activities — the list and an activity's preview — is one click away on the first rail row under it; the
+   skills grid is a look-back. showTeacherApp marks it in the sidebar
    (applyTeacherViewChrome) once the sidebar is built. */
-let teacherView='activities';
+let teacherView='today';
 let studentDetailUid=null;
 // Which activity's detail is showing in the Class activities view — same
 // "list vs. one detail page" split as studentDetailUid above, its own flag
@@ -1397,6 +1399,7 @@ let taFocusPreviewPath={};   // id -> path key picked in the preview (paths acti
    Students / Manage / Behind the scenes; Behind the scenes is a second fold that starts folded and opens by itself
    when the page shown is in it (teacherRevealShownRow). The sections: teacher-manage-layout.js. */
 const TEACHER_NAV_ICON={
+  today:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   activities:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3h6v2a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/><path d="m9 13 2 2 4-4"/>',
   songs:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
   songbuilder:'<path d="M4 20 15 9"/><path d="m14 4 1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/><path d="m19 11 .7 1.3L21 13l-1.3.7L19 15l-.7-1.3L17 13l1.3-.7z"/>',
@@ -1422,7 +1425,7 @@ const TEACHER_NAV_ICON={
   reports:'<path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4"/><circle cx="12" cy="17" r="0.6" fill="currentColor" stroke="none"/>',
 };
 const TEACHER_NAV=[
-  {group:'In class', items:[['activities','Class activities'],['livequiz','Live In-Class Games'],['tsongs','Teacher-only songs']]},
+  {group:'In class', items:[['today','Today'],['activities','Class activities'],['livequiz','Live In-Class Games'],['tsongs','Teacher-only songs']]},
   {group:'Songs', items:[['songs','Songs'],['songrequests','Song requests'],['songbuilder','Song builder'],['manage','Lyric sheets','sheets']]},
   {group:'Students', items:[['students','Students'],['skills','Skills grid'],['minutes','Practice minutes'],['spotcheck','Spot checks'],['trouble','Trouble spots'],['responses','Written answers'],['reports','Problem reports']]},
   {group:'Manage', fold:'manage', items:[['manage','Roster','students'],['manage','Who gets in','accounts'],['games','Games on/off'],['manage','Backup','backup']]},
@@ -1659,10 +1662,10 @@ let restoreActivityScroll = false;
    Preview-as-student toggle, a Clear), and jumping mid-grid is its own bug.
    window, not a scroll pane: the dashboard is a plain long page. */
 function openActivityDetail(id, tab){
-  /* A newly opened activity starts on Settings (Jonathan, 2026-12-18); a "Preview" button
+  /* A newly opened activity starts on Students if it is current, else on Settings (teacherActivityOpenTab); a "Preview" button
      (data-open-tab="preview") opens the card as a student sees it. */
   if(tab && TA_TABS.includes(tab)) activityDetailTab=tab;
-  else if(id!==activityDetailId) activityDetailTab='settings';
+  else if(id!==activityDetailId) activityDetailTab=teacherActivityOpenTab(id);
   const from = teacherView==='songs' ? 'songs' : (teacherView==='students' && studentDetailUid) ? 'student' : 'activities';
   if(teacherView==='activities' && activityBoardMode) activityListScrollY=window.scrollY;
   activityDetailFrom=from;
@@ -1730,7 +1733,8 @@ function renderTeacherBody(){
   }
   teacherPaintRosterNote();
   if(teacherView==='games') renderTeacherGames();
-  else if(teacherView==='responses') renderTeacherResponses();
+  else if(teacherView==='today') renderTeacherToday();
+  else if(teacherView==='responses'){ renderTeacherResponses(); teacherWrittenMarkSeen(); }
   else if(teacherView==='trouble') renderTeacherTrouble();
   else if(teacherView==='students') studentDetailUid ? renderTeacherStudentDetail(studentDetailUid) : renderTeacherStudents();
   else if(teacherView==='minutes') renderTeacherMinutes();

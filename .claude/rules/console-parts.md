@@ -1,5 +1,6 @@
 ---
 paths:
+  - "teacher-today.js"
   - "teacher-usage.js"
   - "teacher-spotcheck.js"
   - "teacher-backup.js"
@@ -20,6 +21,12 @@ paths:
 Split out of `teacher-console.md` on 2026-12-14 (unchanged text) so it loads only with these parts. The shared-config
 rules and `teacherWriteConfig()` stay in `teacher-console.md`.
 
+- `teacher-today.js` (the Today page, 2026-12-20; the console's opening view, `teacherView` default; read-only: it reads nothing of its own and
+  writes nothing, no `config/class`, no `progress/{uid}`; its one stored value is this browser's `gc-teacher-written-seen`, the count of written
+  answers seen when Written answers was last drawn): checks.mjs 1gl (the wiring, the open-on-Students rule run on 22 cases, no write,
+  escaping) and `node tools/console-layout-smoke.mjs` (its Today section: the rows, done counts and bars worked out from the stub, the new
+  written answers, the falling-behind list and its See all, one screen at 1366x657). A CURRENT activity (dated today, Kept in Today, on Keep practicing)
+  opens on its Students tab, any other on Settings (`teacherActivityOpenTab`, teacher-activities.js).
 - `teacher-usage.js` (Students → Usage, 2026-11-27, read-only; it writes nothing and reads nothing of its own: the counts
   come with each progress doc through `teacherFetchStudents()`, the minutes from the Practice minutes view's read,
   `teacherLoadMinutes()`, run from its button): checks.mjs 1fu (the student-side counting, the console's list against
