@@ -894,8 +894,8 @@ const DESIGN_Z_NAMES = { '--z-header': '20', '--z-band': '50', '--z-float': '54'
    (1920x1080, 2560x1300; review R1-1), so they were put back too. */
 const DESIGN_ONE_OFFS = {
   'styles.css': {
-    fs: ['0.3em', '0.625rem', '0.75em', '0.7812rem', '0.8437rem', '0.85em', '0.9rem', '1.1rem', '1.35rem', '1.75rem', '1.875rem', '1.9rem', '10px', '11pt', '15px', '19px', '2.125rem', '2.25rem',
-      '2.375rem', '2.5rem', '2.6rem', '2.75rem', '2.875rem', '2rem', '3.125rem', '3.5rem', '3rem', '5.5px', '7px', '7rem', '87.5%', '9px', 'inherit',
+    fs: ['0.3em', '0.75em', '0.7812rem', '0.8437rem', '0.85em', '0.9rem', '1.1rem', '1.35rem', '1.75rem', '1.875rem', '1.9rem', '11pt', '2.125rem', '2.25rem',
+      '2.375rem', '2.5rem', '2.6rem', '2.75rem', '2.875rem', '2rem', '3.125rem', '3.5rem', '3rem', '7px', '7rem', '87.5%', 'inherit',
       'clamp(0.875rem, calc(28cqi / var(--strum-cols,16)), 1.375rem)', 'clamp(0.875rem,1.4vw / var(--site-fill,1),1.125rem)',
       'clamp(0.875rem,1.5vw / var(--site-fill,1),1.125rem)', 'clamp(0.9375rem,1.5vw / var(--site-fill,1),1.25rem)',
       'clamp(1.5rem,3.6vw / var(--site-fill,1),3rem)',

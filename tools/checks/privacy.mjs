@@ -737,6 +737,7 @@ async function checkMicZipsAnonymous() {
     if (!games) throw new Error('no TEACHER_MIC_GAMES in teacher.js');
     const fns = games + '\n' + ['micTakeDate', 'micTakeExpected', 'teacherMicWho', 'teacherMicLabel', 'teacherMicGameName', 'teacherMicIsOneNote', 'teacherMicFileBase', 'renderTeacherMic', 'teacherMicDelete'].map(lift).join('\n');
     const page = new Function('ctx', `${esc}
+      const gcIco = () => '<svg></svg>';   /* app/boot.js's icon helper: markup only, not what this check reads */
       let teacherMicTakes = [], teacherMicEvalRows = [], allStudentsRaw = ctx.roster, teacherView = 'mic', teacherClassConfigReadOk = true, teacherClassConfig = {};
       const document = { getElementById: id => id === 't-grid-container' ? ctx.box : null }, confirm = m => { ctx.confirms.push(m); return false; };
       const loadTeacherClassConfig = async () => ({}), ensureDb = async () => {}, teacherMicOldHtml = () => '', teacherMicEvalHtml = () => '';

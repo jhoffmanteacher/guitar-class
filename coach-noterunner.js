@@ -259,12 +259,12 @@ function nrRenderHome(){
     `<div class="coach-tip rn-center">${t('games.nr.homeIntro')}</div>
      <div class="nr-stage rn-center"><strong>${t('games.nr.homeStage', {n: pos + 1, total: NR_ADAPT_ORDER.length})}</strong> &mdash; ${t(lv.nameKey)}<br>
        <span class="rn-song-sub">${nrLevelMeta(lv)}</span></div>
-     <div class="rn-center"><button type="button" class="coach-start nr-play" onclick="nrPlayAdaptive()">&#x1F3B8; ${t('games.nr.playButton')}</button></div>
+     <div class="rn-center"><button type="button" class="coach-start nr-play" onclick="nrPlayAdaptive()">${gcIco('guitar')} ${t('games.nr.playButton')}</button></div>
      <div class="nr-slider"><label for="nr-off">${t('games.nr.offsetLabel')}</label>
        <input type="range" id="nr-off" min="0" max="250" step="5" value="${nrOffset()}" oninput="nrSetOffset(this.value)">
        <span id="nr-off-lbl">${nrOffset()} ms</span></div>
      <div class="coach-tip rn-center">${t('games.nr.offsetTip')}</div>
-     <div class="rn-center"><button type="button" class="tp-btn" onclick="nrShowSelect()">&#x1F3AF; ${t('games.nr.practiceDoor')}</button></div>`;
+     <div class="rn-center"><button type="button" class="tp-btn" onclick="nrShowSelect()">${gcIco('target')} ${t('games.nr.practiceDoor')}</button></div>`;
 }
 
 function nrPlayAdaptive(){
@@ -344,10 +344,10 @@ function nrRenderReady(msg){
      ${coachSetupLineHtml(true)}
      ${b > 0 ? `<div class="coach-tip rn-center">${t('games.nr.bestPercent', {pct: b})}</div>` : ''}
      <div class="rn-center">
-       <button type="button" class="tp-btn" id="nr-hear" onclick="nrHear()">&#x1F50A; ${t('games.nr.hearButton')}</button>
+       <button type="button" class="tp-btn" id="nr-hear" onclick="nrHear()">${gcIco('speaker')} ${t('games.nr.hearButton')}</button>
        <button type="button" class="tp-btn" onclick="nrShowSelect()">&#x2190; ${t('games.nr.allLevelsButton')}</button>
      </div>
-     <div class="rn-center"><button type="button" class="coach-start" onclick="nrStart()">&#x1F3B8; ${t('games.nr.startButton')}</button></div>
+     <div class="rn-center"><button type="button" class="coach-start" onclick="nrStart()">${gcIco('guitar')} ${t('games.nr.startButton')}</button></div>
      <div class="nr-slider"><label for="nr-off">${t('games.nr.offsetLabel')}</label>
        <input type="range" id="nr-off" min="0" max="250" step="5" value="${nrOffset()}" oninput="nrSetOffset(this.value)">
        <span id="nr-off-lbl">${nrOffset()} ms</span></div>
@@ -422,7 +422,7 @@ function nrHearStop(){
   nr.pv.srcs.forEach(src => { try { src.stop(); } catch(e){} });
   nr.pv = null;
   const btn = document.getElementById('nr-hear');
-  if (btn) btn.innerHTML = '&#x1F50A; ' + t('games.nr.hearButton');
+  if (btn) btn.innerHTML = gcIco('speaker') + ' ' + t('games.nr.hearButton');
 }
 
 /* ── Exercise generator: a random walk over the level's note pool.
@@ -894,7 +894,7 @@ function nrRaceHtml(){
          <div class="nr-race-gate" style="left:${NR_PASS}%" data-lbl="${t('games.nr.race.unlock')}" aria-hidden="true"></div>
          <div class="nr-runner" id="nr-runner">${NR_RUNNER_SVG}</div>
        </div>
-       <span class="nr-race-flag" aria-hidden="true">&#x1F3C1;</span>
+       <span class="nr-race-flag" aria-hidden="true">${gcIco('flag')}</span>
      </div>`;
 }
 
@@ -1099,7 +1099,7 @@ function nrHud(){
   if (cb){
     const mult = Math.min(4, 1 + Math.floor(s.combo / 8));
     cb.innerHTML = s.combo >= 3
-      ? '&#x1F525; ' + t('games.common.inARow', {n: s.combo}) + (mult > 1 ? ' &mdash; &times;' + mult : '')
+      ? gcIco('flame') + ' ' + t('games.common.inARow', {n: s.combo}) + (mult > 1 ? ' &mdash; &times;' + mult : '')
       : '&nbsp;';
   }
 }
@@ -1300,11 +1300,11 @@ function nrRenderDone(nPerfect, nGood, nPitch, total){
 
   let bestLine = '';
   if (s.prevBest > 0 && s.acc > s.prevBest){
-    bestLine = `<div class="sh-newbest">&#x1F3C6; ${t('games.nr.newBest', {prevBest: s.prevBest + '%'})}</div>`;
+    bestLine = `<div class="sh-newbest">${gcIco('trophy')} ${t('games.nr.newBest', {prevBest: s.prevBest + '%'})}</div>`;
   }
 
   const buttons = s.adaptive
-    ? `<button type="button" class="coach-start" onclick="nrPlayAdaptive()">&#x1F3B8; ${t('games.nr.nextRoundButton')}</button>
+    ? `<button type="button" class="coach-start" onclick="nrPlayAdaptive()">${gcIco('guitar')} ${t('games.nr.nextRoundButton')}</button>
        <button type="button" class="tp-btn" onclick="nrRenderHome()">&#x2190; ${t('games.nr.homeButton')}</button>`
     : `<button type="button" class="coach-start" onclick="nrPick(${s.level})">&#x21BB; ${t('games.nr.tryAgainButton')}</button>
        ${nextOpen ? `<button type="button" class="coach-start" onclick="nrPick(${nxt})">${t('games.nr.nextLevelButton')} &#x2192;</button>` : ''}
@@ -1312,7 +1312,7 @@ function nrRenderDone(nPerfect, nGood, nPitch, total){
   body.innerHTML =
     `<div class="nr-acc ${s.passed ? 'pass' : ''}">${s.acc}%</div>
      <div class="coach-tip rn-center">${t('games.nr.resLine', {hits: nPerfect + nGood, total, perfects: nPerfect})}${nPitch ? ' ' + t(nPitch === 1 ? 'games.nr.resPitchOne' : 'games.nr.resPitch', {n: nPitch}) : ''}</div>
-     ${banner ? `<div class="rn-unlock">&#x1F513; ${statusLine}</div>` : `<div class="coach-tip rn-center">${statusLine}</div>`}
+     ${banner ? `<div class="rn-unlock">${gcIco('unlock')} ${statusLine}</div>` : `<div class="coach-tip rn-center">${statusLine}</div>`}
      ${bestLine}
      <div class="nr-marks">${marks}</div>
      ${biasLine}

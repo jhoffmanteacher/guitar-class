@@ -189,10 +189,10 @@ function fbRenderReady(msg){
      <div class="coach-tip rn-center">${t('games.fb.readyHow')}</div>
      ${coachSetupLineHtml(true)}
      <div class="rn-center">
-       <button type="button" class="tp-btn" id="nr-hear" onclick="nrHear()">&#x1F50A; ${t('games.nr.hearButton')}</button>
+       <button type="button" class="tp-btn" id="nr-hear" onclick="nrHear()">${gcIco('speaker')} ${t('games.nr.hearButton')}</button>
        <button type="button" class="tp-btn" onclick="fbRenderHome()">&#x2190; ${t('games.nr.allLevelsButton')}</button>
      </div>
-     <div class="rn-center"><button type="button" class="coach-start" onclick="nrStart()">&#x1F3B8; ${t('games.nr.startButton')}</button></div>
+     <div class="rn-center"><button type="button" class="coach-start" onclick="nrStart()">${gcIco('guitar')} ${t('games.nr.startButton')}</button></div>
      <div class="nr-slider"><label for="nr-off">${t('games.nr.offsetLabel')}</label>
        <input type="range" id="nr-off" min="0" max="250" step="5" value="${nrOffset()}" oninput="nrSetOffset(this.value)">
        <span id="nr-off-lbl">${nrOffset()} ms</span></div>

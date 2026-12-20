@@ -341,7 +341,7 @@ function renderTeacherMinutes(force){
   }).join('');
   const c=tc, tableWeek=PM.calc.weekIdOf(PM.calc.ymd(atD));   // the week the table's "This week" column is: the read's own day
   box.innerHTML=head+goalBox+
-    `<div class="tg-grid-wrap" data-tview="minutes"><table class="tg-table pm-t-table"><thead><tr><th>Student</th><th>Period</th><th>Today</th><th>This week</th><th>Last week</th><th>Streak</th><th>All time</th><th>Class rank</th><th>Top 5</th></tr></thead><tbody>${body}</tbody></table></div>`+
+    `<div class="tg-grid-wrap pm-t-scroll" data-tview="minutes"><table class="tg-table pm-t-table pm-t-r3"><thead><tr><th>Student</th><th>Period</th><th>Today</th><th>This week</th><th>Last week</th><th>Streak</th><th>All time</th><th>Class rank</th><th>Top 5</th></tr></thead><tbody>${body}</tbody></table></div>`+
     `<div class="tr-meta" style="margin-top:10px">Today: minutes on ${escHtml(teacherPmTodayLabel(teacherPmData.day))}, as of the time above. This week: minutes / goal (Monday to Sunday). The goal this week: ${escHtml(teacherPmGoalPhrase(c, tableWeek, PM.calc))}. ✓ = goal hit; "break" = a week off, no goal. Class rank counts every student with at least 1 minute, whatever the period filter shows. Top 5 is inside the student's period, this week; "—" = under ${Math.round(+c.top5MinMinutes||0)} minutes this week. Students do not see a class rank (since Nov 13): their My progress compares this week with their own last week and best week.</div>`;
 }
 function teacherSetMinutesSort(v){

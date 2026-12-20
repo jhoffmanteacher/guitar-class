@@ -290,7 +290,7 @@ function fretRender(){
               : score >= 6 ? t('games.fret.done.good')
               : t('games.fret.done.keep');
     body.innerHTML = pills + dots +
-      `<div class="fret-score">&#x1F3AF; ${t('games.fret.scoreLine', { score, total: FRET_ROUND })}</div>
+      `<div class="fret-score">${gcIco('target')} ${t('games.fret.scoreLine', { score, total: FRET_ROUND })}</div>
        <div class="coach-tip">${msg}</div>
        <button type="button" class="coach-start" onclick="fretSetLevel(${g.level})">&#x21BB; ${t('games.common.playAgain')}</button>` + foot;
     return;
@@ -632,7 +632,7 @@ function gamesBestChip(allTime, today, unit){
   const v = Math.max(allTime || 0, today || 0);
   if (!v) return '';
   const label = (allTime || 0) >= v ? t('games.common.best') : t('games.common.bestToday');
-  return `<span class="games-card-best">&#x1F3C6; ${label}: ${v}${unit || ''}</span>`;
+  return `<span class="games-card-best">${gcIco('trophy')} ${label}: ${v}${unit || ''}</span>`;
 }
 
 /* Arcade meta-layer: XP + a daily goal + a streak of its own — separate from
@@ -692,7 +692,7 @@ function gamesMetaBarHtml(){
   let streakChip = '';
   if (m && m.streak && m.streak.count > 1 && m.streak.lastDay){
     const alive = arcadeStreakAlive(m.streak.lastDay, today);
-    if (alive) streakChip = `<span class="games-meta-streak">&#x1F525; ${t('games.meta.streak', { n: m.streak.count })}</span>`;
+    if (alive) streakChip = `<span class="games-meta-streak">${gcIco('flame')} ${t('games.meta.streak', { n: m.streak.count })}</span>`;
   }
   return `
     <div class="games-meta-bar">
@@ -708,8 +708,8 @@ function gamesMetaBarHtml(){
    hears the room too, and the classroom is loud), a guitar game with no mic
    (Riff Roulette) says grab your guitar, the rest need no guitar. */
 function gamesNeedHtml(g){
-  if (g.mic) return `<span class="games-card-need games-card-need--guitar">&#x1F3A4; ${t('games.hub.needsQuiet')}</span>`;
-  if (g.guitar) return `<span class="games-card-need games-card-need--guitar">&#x1F3B8; ${t('games.hub.sectionGuitar')}</span>`;
+  if (g.mic) return `<span class="games-card-need games-card-need--guitar">${gcIco('mic')} ${t('games.hub.needsQuiet')}</span>`;
+  if (g.guitar) return `<span class="games-card-need games-card-need--guitar">${gcIco('guitar')} ${t('games.hub.sectionGuitar')}</span>`;
   return `<span class="games-card-need">${t('games.hub.sectionNoGuitar')}</span>`;
 }
 
@@ -769,18 +769,18 @@ function gamesRenderHub(p){
   }
   const srChip = gamesBestChip(srAllTime, srBest, '%');
   const fretChip = saved.fret && saved.fret.best
-    ? `<span class="games-card-best">&#x1F3C6; ${t('games.fret.bestChip', { best: saved.fret.best, total: FRET_ROUND })}</span>` : '';
+    ? `<span class="games-card-best">${gcIco('trophy')} ${t('games.fret.bestChip', { best: saved.fret.best, total: FRET_ROUND })}</span>` : '';
   let rrChip = '';
   const rrG = (typeof games !== 'undefined' && games && games.rr) || null;
   if (rrStreakAlive(rrG)){
-    rrChip = `<span class="games-card-best">&#x1F525; ${t('games.rr.streakChip', { n: rrG.streak })}</span>`;
+    rrChip = `<span class="games-card-best">${gcIco('flame')} ${t('games.rr.streakChip', { n: rrG.streak })}</span>`;
   } else {
     let rrPts = 0, rrDay = '';
     try {
       rrPts = parseInt(sessionStorage.getItem('rrPts'), 10) || 0;
       rrDay = sessionStorage.getItem('rrDay') || '';
     } catch(e){}
-    if (rrPts > 0 && rrDay === rrDayStr(new Date())) rrChip = `<span class="games-card-best">&#x2B50; ${t('games.rr.pointsToday', { n: rrPts })}</span>`;
+    if (rrPts > 0 && rrDay === rrDayStr(new Date())) rrChip = `<span class="games-card-best">${gcIco('star')} ${t('games.rr.pointsToday', { n: rrPts })}</span>`;
   }
   let rnBest = 0;
   for (const sg of RN_SONGS){

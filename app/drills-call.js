@@ -188,7 +188,7 @@ function ncSetupHtml(key){
   if(!st) return '';
   const toggles = `<div class="nc-toggles">` +
       ncToggleHtml(key, 'answer', t('nc.answer'), st.answer) +
-      `<button type="button" class="sdr-pill nc-guitar${st.coach ? ' active' : ''}" aria-pressed="${st.coach}" onclick="ncSet('${key}','coach',${!st.coach})">&#x1F3B8; ${escHtml(t('nc.playGuitar'))}</button>` +
+      `<button type="button" class="sdr-pill nc-guitar${st.coach ? ' active' : ''}" aria-pressed="${st.coach}" onclick="ncSet('${key}','coach',${!st.coach})">${gcIco('guitar')} ${escHtml(t('nc.playGuitar'))}</button>` +
     `</div>`;
   const msg = st.msg ? `<div class="coach-note nc-msg">${escHtml(st.msg)}</div>` : '';
   if(st.answer){
@@ -209,7 +209,7 @@ function ncSetupHtml(key){
     return `<button type="button" class="sdr-pill nc-lv${i === st.level ? ' active' : ''}${locked ? ' locked' : ''}"` +
       `${locked ? ' disabled' : ''} onclick="ncPickLevel('${key}',${i})"` +
       ` aria-label="${escAttr(t('nc.levelN', { n: i + 1 }) + (locked ? ' — ' + t('nc.locked') : ''))}">` +
-      `${locked ? '<span aria-hidden="true">&#x1F512;</span> ' : ''}${escHtml(t('nc.levelN', { n: i + 1 }))}</button>`;
+      `${locked ? '<span aria-hidden="true">' + gcIco('lock') + '</span> ' : ''}${escHtml(t('nc.levelN', { n: i + 1 }))}</button>`;
   }).join('');
   return ncHeadHtml(st, ncSetupMeta(st)) +
     `<div class="sdr-body">` +

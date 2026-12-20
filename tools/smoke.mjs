@@ -1304,7 +1304,7 @@ async function testTakesWalk(page, run, events, stats) {
    Pentatonic Simon on guitar; every Finger Gym level; Riff Runner's "My
    guitar" on every open song; every Note Runner level's ready screen) assert: the games screen does
    not scroll, the line is there once and on one row, and Start and the privacy
-   line end on screen. Always both languages, even with --en-only: the Spanish
+   line end on screen. A mic fold (coachMicFoldHtml) is measured closed for the height and Start, opened for the one-row line. Always both languages, even with --en-only: the Spanish
    text is the one that overflowed, and the walk takes about half a minute.
    Runs after changeUpWalk, with coach.js loaded. */
 async function setupScreensWalk(page, run, events, stats) {
@@ -1327,11 +1327,15 @@ async function setupScreensWalk(page, run, events, stats) {
     ['Riff Runner, My guitar, song', 'rn-body', `RN_SONGS.map((_, i) => i).filter(i => rnSongUnlocked(i))`, i => `gamesShow('runner'); rnPick(${i}); rnSetMode(true)`],
     ['Note Runner, level', 'nr-body', `NR_LEVELS.map((_, i) => i)`, i => `gamesShow('noterunner'); nrPick(${i})`]];
   const probe = body => `(() => { const sc = document.getElementById('games-screen'), want = t('micpre.setup');
+    const scrollH0 = sc.scrollHeight, start0 = [...document.querySelectorAll('#${body} .coach-start')].find(e => e.offsetParent);
+    const startBottom0 = start0 ? Math.round(start0.getBoundingClientRect().bottom) : null;
+    document.querySelectorAll('#${body} details.coach-mic-fold').forEach(d => { d.open = true; });
     const lines = [...document.querySelectorAll('#${body} .coach-tip')].filter(e => e.textContent.includes(want));
     let rows = 0; if (lines[0]) { const r = document.createRange(); r.selectNodeContents(lines[0]); rows = new Set([...r.getClientRects()].filter(x => x.width > 1).map(x => Math.round(x.top))).size; }
     const st = [...document.querySelectorAll('#${body} .coach-start')].find(e => e.offsetParent), ft = [...document.querySelectorAll('#games-panel .coach-foot')].find(e => e.offsetParent);
-    return { shown: sc.clientHeight > 0, scrollH: sc.scrollHeight, clientH: sc.clientHeight, innerH: innerHeight, lines: lines.length, rows,
-      start: st ? Math.round(st.getBoundingClientRect().bottom) : null, foot: ft ? Math.round(ft.getBoundingClientRect().bottom) : null, footWanted: !!document.querySelector('#games-panel .coach-foot') }; })()`;
+    document.querySelectorAll('#${body} details.coach-mic-fold').forEach(d => { d.open = false; });
+    return { shown: sc.clientHeight > 0, scrollH: scrollH0, clientH: sc.clientHeight, innerH: innerHeight, lines: lines.length, rows,
+      start: startBottom0, foot: ft ? Math.round(ft.getBoundingClientRect().bottom) : null, footWanted: !!document.querySelector('#games-panel .coach-foot') }; })()`;
   await page.send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 657, deviceScaleFactor: 1, mobile: false });
   await sleep(400);
   for (const lang of ['en', 'es']) {

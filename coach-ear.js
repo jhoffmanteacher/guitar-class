@@ -37,7 +37,7 @@ function ntrRenderSetup(){
   try { best = parseInt(sessionStorage.getItem('ntrBest'), 10) || 0; } catch(e){}
   body.innerHTML =
     `<div class="coach-tip">${t('games.ntr.tip')}</div>
-     ${best ? `<div class="cb-setup-best">&#x1F3C6; ${t('games.common.bestTodayLabel')}: ${best}</div>` : ''}
+     ${best ? `<div class="cb-setup-best">${gcIco('trophy')} ${t('games.common.bestTodayLabel')}: ${best}</div>` : ''}
      <button type="button" class="coach-start" onclick="ntrStart()">&#x25B6; ${t('games.ntr.startButton')}</button>`;
 }
 
@@ -63,7 +63,7 @@ function ntrStart(){
    Pattern Detective, Build-a-Chord): a new best over this session's, or the
    session best to beat; nothing before there is one. */
 function cardBestLine(prevBest, now){
-  if (prevBest > 0 && now > prevBest) return `<div class="cb-newbest">&#x1F3C6; ${t('games.common.newBest', { value: prevBest })}</div>`;
+  if (prevBest > 0 && now > prevBest) return `<div class="cb-newbest">${gcIco('trophy')} ${t('games.common.newBest', { value: prevBest })}</div>`;
   if (prevBest > 0) return `<div class="coach-tip">${t('games.common.bestTodayLabel')}: ${prevBest}.</div>`;
   return '';
 }
@@ -144,7 +144,7 @@ function ntrNext(){
     `<div class="cb-hud">
        <span class="cb-timer${left <= 10000 ? ' low' : ''}" id="ntr-timer">${cbFmtTime(left)}</span>
        <span class="cb-score" id="ntr-score">${t('games.common.score', { n: s.score })}</span>
-       <span class="cb-streak" id="ntr-streak">${s.streak >= 2 ? '&#x1F525; ' + t('games.common.inARow', { n: s.streak }) + (mult > 1 ? ' &mdash; &times;' + mult : '') : '&nbsp;'}</span>
+       <span class="cb-streak" id="ntr-streak">${s.streak >= 2 ? gcIco('flame') + ' ' + t('games.common.inARow', { n: s.streak }) + (mult > 1 ? ' &mdash; &times;' + mult : '') : '&nbsp;'}</span>
      </div>
      <div class="cb-prompt"><button type="button" class="cd-play-btn" onclick="ntrPlay()">&#x25B6; ${t('games.ntr.playButton')}</button></div>
      <div class="cb-answers">${answers}</div>`;
@@ -262,7 +262,7 @@ function psRenderSetup(){
   try { best = parseInt(sessionStorage.getItem('psBest'), 10) || 0; } catch(e){}
   body.innerHTML =
     `<div class="coach-tip">${t('games.ps.tip')}</div>
-     ${best ? `<div class="cb-setup-best">&#x1F3C6; ${t('games.common.bestTodayLabel')}: ${best}</div>` : ''}
+     ${best ? `<div class="cb-setup-best">${gcIco('trophy')} ${t('games.common.bestTodayLabel')}: ${best}</div>` : ''}
      <button type="button" class="coach-start" onclick="psStart()">&#x25B6; ${t('games.ps.startButton')}</button>`;
 }
 
@@ -482,7 +482,7 @@ function psgRenderSetup(){
      ${coachSetupLineHtml()}
      <div class="psg-legend">${t('games.psg.legend')}</div>
      ${psgPadsHtml()}
-     ${best ? `<div class="cb-setup-best">&#x1F3C6; ${t('games.common.bestTodayLabel')}: ${best}</div>` : ''}
+     ${best ? `<div class="cb-setup-best">${gcIco('trophy')} ${t('games.common.bestTodayLabel')}: ${best}</div>` : ''}
      <button type="button" class="coach-start" onclick="psgStart()">&#x25B6; ${t('games.psg.startButton')}</button>` +
     coachFootHtml(true);
 }
@@ -840,7 +840,7 @@ function fzRenderSetup(){
   body.innerHTML =
     `<div class="cc-group"><div class="cc-group-title">${t('games.common.deck')}</div><div class="fret-levels">${deckPills}</div></div>
      <div class="coach-tip">${t('games.fz.tip')}</div>
-     ${best ? `<div class="cb-setup-best">&#x1F3C6; ${t('games.common.bestTodayLabel')}: ${best}</div>` : ''}
+     ${best ? `<div class="cb-setup-best">${gcIco('trophy')} ${t('games.common.bestTodayLabel')}: ${best}</div>` : ''}
      <button type="button" class="coach-start" onclick="fzStart()">&#x25B6; ${t('games.fz.startButton')}</button>`;
 }
 
@@ -915,7 +915,7 @@ function fzNext(){
     `<div class="cb-hud">
        <span class="cb-timer${left <= 10000 ? ' low' : ''}" id="fz-timer">${cbFmtTime(left)}</span>
        <span class="cb-score" id="fz-score">${t('games.common.score', { n: s.score })}</span>
-       <span class="cb-streak" id="fz-streak">${s.streak >= 2 ? '&#x1F525; ' + t('games.common.inARow', { n: s.streak }) + (mult > 1 ? ' &mdash; &times;' + mult : '') : '&nbsp;'}</span>
+       <span class="cb-streak" id="fz-streak">${s.streak >= 2 ? gcIco('flame') + ' ' + t('games.common.inARow', { n: s.streak }) + (mult > 1 ? ' &mdash; &times;' + mult : '') : '&nbsp;'}</span>
      </div>
      <div class="cb-cols"><div class="fz-prompt">${svg}</div><div class="cb-answers">${answers}</div></div>`;
 }
@@ -986,7 +986,7 @@ function fzRenderDone(){
   body.innerHTML =
     `<div class="coach-report">
        <div class="cb-done-score">${fz.score}</div>
-       <div class="coach-overall">&#x1F4A5; ${t(fz.answered === 1 ? 'games.common.cardsAnsweredOne' : 'games.common.cardsAnsweredMany', { answered: fz.answered, correct: fz.correct, acc })}</div>
+       <div class="coach-overall">${gcIco('burst')} ${t(fz.answered === 1 ? 'games.common.cardsAnsweredOne' : 'games.common.cardsAnsweredMany', { answered: fz.answered, correct: fz.correct, acc })}</div>
        ${bestLine}
        <div class="coach-actions">
          <button type="button" class="coach-start" onclick="fzStart()">&#x21BB; ${t('games.common.playAgain')}</button>

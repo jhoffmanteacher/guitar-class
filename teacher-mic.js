@@ -76,7 +76,7 @@ async function renderTeacherMic(){
   const max = Number(ms.max) > 0 ? Number(ms.max) : 40;
   const ctl = `
     <div class="tg-class">
-      <div class="tg-class-lbl">&#x1F399;&#xFE0F; Collect mic recordings</div>
+      <div class="tg-class-lbl">${gcIco('mic')} Collect mic recordings</div>
       <div class="tg-seg">
         <button class="tg-seg-btn ${on?'on':''}" onclick="teacherSetMicSampling(true)">On</button>
         <button class="tg-seg-btn ${!on?'on':''}" onclick="teacherSetMicSampling(false)">Off</button>

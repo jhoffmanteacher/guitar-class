@@ -149,7 +149,7 @@ function micRecLocalRender(){
 
 function micRecAskHtml(game){
   return `<div class="micrec-ask" role="group" aria-label="${escHtml(t('micrec.ask'))}">
-       <p class="micrec-q">&#x1F399;&#xFE0F; ${escHtml(t('micrec.ask'))}</p>
+       <p class="micrec-q">${gcIco('mic')} ${escHtml(t('micrec.ask'))}</p>
        <div class="micrec-btns">
          <button type="button" class="coach-start" onclick="micRecConsent(true,'${game}')">${escHtml(t('micrec.yes'))}</button>
          <button type="button" class="tp-btn" onclick="micRecConsent(false,'${game}')">${escHtml(t('micrec.no'))}</button>

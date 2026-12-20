@@ -6,10 +6,11 @@ function buildModuleReview(mr){
   const perf=progress[perfKey]||{};
   const mrId=`mr${mr.moduleNum}`;
   let qNum = 0;
+  const rbLbl=(n)=>escAttr(n+': '+t(n===1?'skill.stillLearning':n===2?'skill.gettingIt':'skill.gotItShort'));
   const rows=mr.skills.map(s=>{
     qNum++;
     const lvl=progress[s.id];
-    const btn=(n)=>`<button class="mr-rb lvl${n}${lvl===String(n)?' active':''}" onclick="setSkillLevel('${s.id}','${mrId}','${n}')">${n}</button>`;
+    const btn=(n)=>`<button class="mr-rb lvl${n}${lvl===String(n)?' active':''}" aria-label="${rbLbl(n)}" onclick="setSkillLevel('${s.id}','${mrId}','${n}')">${n}</button>`;
     const reviewLink = s.set
       ? `<button type="button" class="mr-review-link" onclick="goToSet('${s.set}')" title="${escAttr(t('review.backToLesson'))}">&#8617; ${t('review.reviewThis')}</button>`
       : '';
@@ -22,7 +23,7 @@ function buildModuleReview(mr){
   const hardNum = ++qNum;
   const playNum = ++qNum;
   const pLvl=perf.level;
-  const pBtn=(n)=>`<button class="mr-rb lvl${n}${pLvl===String(n)?' active':''}" onclick="setPerformanceLevel(${mr.moduleNum},'${n}')">${n}</button>`;
+  const pBtn=(n)=>`<button class="mr-rb lvl${n}${pLvl===String(n)?' active':''}" aria-label="${rbLbl(n)}" onclick="setPerformanceLevel(${mr.moduleNum},'${n}')">${n}</button>`;
   const playHtml=`<div class="mr-play">
       <span class="mr-play-tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.15em"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg> <span class="mr-q-num">${playNum}.</span> ${t('review.playRecord')}</span>
       <div class="mr-play-prompt">${t('review.playPrompt')}</div>
@@ -65,12 +66,12 @@ function buildModuleReview(mr){
       <h2 class="obj-main">${tf(mr,'module')}</h2>
       <div class="obj-sub">${t('review.rateReflect')}</div>
     </div>
-    <div class="mr-skills">${rows}</div>
     <div class="mr-legend">
       <span class="mr-legend-item"><span class="mr-legend-dot lvl1"></span>1 = <span data-i18n="skill.stillLearning">${t('skill.stillLearning')}</span></span>
       <span class="mr-legend-item"><span class="mr-legend-dot lvl2"></span>2 = <span data-i18n="skill.gettingIt">${t('skill.gettingIt')}</span></span>
       <span class="mr-legend-item"><span class="mr-legend-dot lvl3"></span>3 = <span data-i18n="skill.gotItShort">${t('skill.gotItShort')}</span></span>
     </div>
+    <div class="mr-skills">${rows}</div>
     <div class="ablock" style="margin-top:18px">
       <div class="albl"><span class="mr-q-num">${clickedNum}.</span> ${t('review.whatClicked')}</div>
       <textarea id="${mrId}-clicked" class="reflection-ta" placeholder="${escAttr(t('review.whatClickedPh'))}" oninput="saveReflection(${mr.moduleNum})">${escHtml(saved.clicked||'')}</textarea>

@@ -217,7 +217,7 @@ process.stdout.write(JSON.stringify(out));`;
         sb.Date = class extends Date { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } };
         vm.createContext(sb);
         const pre = `var currentUser = { uid: 'test-0' }; function isDevBypassUser(){ return false; } function isLookOnlyUser(){ return false; } function isGuestUser(){ return false; } function saveGames(){ saved++; }
-          function t(k, p){ return k + (p && p.n != null ? ':' + p.n : ''); } var games = {};`;
+          function t(k, p){ return k + (p && p.n != null ? ':' + p.n : ''); } function gcIco(){ return '<svg></svg>'; } var games = {};`;
         vm.runInContext(pre + '\n' + (withHelpers ? helperSrc.join('\n') : '') + '\n' + consts[0] + '\n' + srcs.join('\n') + '\n' + setup + '\nglobalThis.__out = (' + expr + ');', sb);
         return { out: sb.__out, saved: sb.saved };
       };

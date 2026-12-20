@@ -52,8 +52,8 @@ site-fill.js multiplies their thresholds by the fill. The teacher console
     `toggleRailCollapsed()` and remembered in `localStorage` under
     **`railCollapsed`** (try/catch). Since Look 1, Part 5 (Jonathan,
     2026-11-17) it is 88px with a word under each page button and tool (the
-    labels are SHOWN there, at 0.6875rem; the report and privacy links stay
-    icon-only), measured to fit in both languages ("Mi progreso",
+    labels are SHOWN there, at 0.6875rem; the report and privacy links
+    carry theirs too since 2026-12-20, wrapped to two lines), measured to fit in both languages ("Mi progreso",
     "Canciones"), every button 44px or taller. **With nothing saved**,
     `railAutoSync()` (called by `syncExploreNav()`) makes it slim on In class,
     Songs, Games and My progress and wide on Modules, and never writes

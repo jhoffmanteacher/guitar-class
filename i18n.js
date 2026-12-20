@@ -1125,12 +1125,12 @@
     // Song-thread echo — a fresh "I've got it!" in a badged set names the song
     // that just grew. Bonus layers get their own key rather than splicing an
     // untranslated "Bonus " word into the middle of the Spanish sentence.
-    'songs.echoLayer':       { en: '\u{1F3B8} You can now play more of {name} (Layer {layer}).',
-                                es: '\u{1F3B8} Ya puedes tocar más de {name} (Capa {layer}).' },
-    'songs.echoLayerBonus':  { en: '\u{1F3B8} You can now play more of {name} (Bonus Layer {layer}).',
-                                es: '\u{1F3B8} Ya puedes tocar más de {name} (Capa extra {layer}).' },
-    'songs.echoPlain':       { en: '\u{1F3B8} You can now play more of {name}.',
-                                es: '\u{1F3B8} Ya puedes tocar más de {name}.' },
+    'songs.echoLayer':       { en: 'You can now play more of {name} (Layer {layer}).',
+                                es: 'Ya puedes tocar más de {name} (Capa {layer}).' },
+    'songs.echoLayerBonus':  { en: 'You can now play more of {name} (Bonus Layer {layer}).',
+                                es: 'Ya puedes tocar más de {name} (Capa extra {layer}).' },
+    'songs.echoPlain':       { en: 'You can now play more of {name}.',
+                                es: 'Ya puedes tocar más de {name}.' },
 
     // ── Module review (self-assessment panel) ──
     'review.tag':            { en: 'Module {n} review', es: 'Repaso del módulo {n}' },
@@ -2110,6 +2110,9 @@
     // One set-up line on the mic games and the Listening Coach (coachSetupLineHtml; research-4 R5). ONE row in a 509px column (the Coach card, Change Up's and Power Chord Switch's columns), so the Spanish is kept short; tools/smoke.mjs setupScreensWalk checks the games
     'micpre.setup': { en: 'Tune first. Guitar a hand to an arm’s length from the mic. Volume at half.',
       es: 'Afina primero. Guitarra a una mano o un brazo del micrófono. Volumen medio.' },
+    // The ONE line that stays open on a mic game's setup screen; the longer mic tips sit in a closed fold under it (coachMicFoldHtml).
+    'micpre.short': { en: 'Quiet room, and tune first.', es: 'Lugar tranquilo, y afina primero.' },
+    'micpre.fold': { en: 'How the mic listens', es: 'Cómo escucha el micrófono' },
     'coach.interrupt.tunerTook': { en: 'The tuner took over the mic — tune up, then start the check again.',
       es: 'El afinador tomó el micrófono — afina, y luego empieza el chequeo de nuevo.' },
     'coach.interrupt.micLost': { en: 'The mic switched off before your check finished — start it again when you’re ready.',
@@ -2631,8 +2634,8 @@
       es: 'No necesitas guitarra' },
     'games.hub.tagline': { en: 'Some games listen to your guitar through the mic, so they need a quiet room. Others just need your eyes and a tapping finger.',
       es: 'Algunos juegos escuchan tu guitarra con el micrófono, así que necesitan un cuarto tranquilo. Otros solo necesitan tus ojos y un dedo para tocar.' },
-    'games.meta.goalMet': { en: 'Daily goal reached! 🎉',
-      es: '¡Meta diaria lograda! 🎉' },
+    'games.meta.goalMet': { en: 'Daily goal reached!',
+      es: '¡Meta diaria lograda!' },
     'games.meta.streak': { en: '{n}-day streak',
       es: 'racha de {n} días' },
     'games.meta.xpToday': { en: '{xp} of {goal} XP today',
@@ -3058,10 +3061,10 @@
       es: '¿Cómo quieres tocarlo?' },
     'games.riff.longestStreak': { en: 'Longest streak: {n} in a row.',
       es: 'Racha más larga: {n} seguidos.' },
-    'games.riff.metroOff': { en: '🔇 Click off — nice and steady!',
-      es: '🔇 Clic apagado — ¡qué firme vas!' },
-    'games.riff.metroOn': { en: '🎵 Click on',
-      es: '🎵 Clic activado' },
+    'games.riff.metroOff': { en: 'Click off — nice and steady!',
+      es: 'Clic apagado — ¡qué firme vas!' },
+    'games.riff.metroOn': { en: 'Click on',
+      es: 'Clic activado' },
     'games.riff.modeKeysTap': { en: 'Keys / tap',
       es: 'Teclas / toques' },
     'games.riff.modeMyGuitar': { en: 'My guitar',

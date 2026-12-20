@@ -418,6 +418,8 @@ function teacherShellClick(e){
   if(assignAll){ if(!assignAll.disabled) teacherAssignAllForUnit(assignAll.dataset.module); return; }
   const unassign=e.target.closest('[data-unassign-activity]');
   if(unassign){ teacherUnassignActivity(unassign.dataset.id); return; }
+  const boardEdit=e.target.closest('[data-board-edit]');
+  if(boardEdit){ teacherBoardEditToggle(boardEdit.dataset.id, boardEdit); return; }
   const bump=e.target.closest('[data-board-bump]');
   if(bump){ teacherBoardBump(bump.dataset.id, bump.dataset.dir); return; }
   const fold=e.target.closest('[data-board-fold]');
@@ -1298,7 +1300,7 @@ function renderTeacherGrid(){
   // student, reused for both the ordering and the Progress pill.
   const doneCounts=new Map(allStudents.map(stu=>[stu.uid, w.skills.filter(s=>stu.skills[s.id]==='gotit').length]));
   const sorted=[...allStudents].sort((a,b)=>doneCounts.get(b.uid)-doneCounts.get(a.uid));
-  const headerCells=w.skills.map(s=>`<th title="${escAttr(s.text)}">${escHtml(abbreviate(s.text))}</th>`).join('');
+  const headerCells=w.skills.map(s=>`<th title="${escAttr(s.text)}"><span class="t-skill-head">${escHtml(s.text)}</span></th>`).join('');
   const rows=sorted.map(stu=>{
     const done=doneCounts.get(stu.uid);
     const total=w.skills.length;

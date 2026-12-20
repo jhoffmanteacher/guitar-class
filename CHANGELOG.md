@@ -8,6 +8,19 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-20 — Easier to read and use (design review)
+
+- **Module Review**: the key that says what 1, 2 and 3 mean now sits above the skills, and each button says its meaning
+  to a screen reader.
+- **Lessons and activities**: finished steps are no longer crossed out (they stay grey with a check mark). In One step
+  view, the step's Done row stays on screen instead of starting below it.
+- **Games**: setup screens show one line ("Quiet room, and tune first.") and fold the rest of the mic tips under "How
+  the mic listens". Emoji used as pictures on buttons and chips are now line icons, like the rest of the site.
+- **Songs**: each song's extra links sit in one quieter row.
+- **My progress**: the Keep practicing list matches the cards above it, with its module headings back.
+- **Left rail**: Report a problem and Privacy keep a label when the rail is folded; the Tuner, Timer and Metro labels
+  and other small text are larger (12px), and the Top 5 medal is a little bigger.
+
 ## 2026-12-19 — Semester 1 cards are not "next"; Core songs count in the console
 
 - **In-Class Activities**: an unfinished Module 1, 2 or 3 card no longer counts as your next activity. When only

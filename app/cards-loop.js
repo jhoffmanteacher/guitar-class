@@ -189,7 +189,7 @@ function pcLadderRungsHtml(a, L){
     + bpms.map((bpm, i) => {
       const top = i === bpms.length - 1;
       return `<button type="button" class="pc-rung${i === start ? ' now' : ''}" style="--i:${i}" data-rung="${i}" aria-label="${escAttr(t(top ? 'pc.rungTopAria' : 'pc.rungAria', {bpm}))}" onclick="pcLadderRung(this,${i})">`
-        + `<span class="pc-rung-bpm">${bpm}</span>${top ? '<span class="pc-rung-flag" aria-hidden="true">&#x1F3C1;</span>' : ''}<span class="pc-rung-ok" aria-hidden="true">&#x2713;</span></button>`;
+        + `<span class="pc-rung-bpm">${bpm}</span>${top ? '<span class="pc-rung-flag" aria-hidden="true">' + gcIco('flag') + '</span>' : ''}<span class="pc-rung-ok" aria-hidden="true">&#x2713;</span></button>`;
     }).join('')
     + `</span>`;
 }
