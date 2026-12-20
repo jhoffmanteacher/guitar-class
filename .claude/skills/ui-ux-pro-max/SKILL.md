@@ -8,6 +8,7 @@ description: "Third-party UI/UX design reference (nextlevelbuilder/ui-ux-pro-max
 ## In this repo (read first; these win over anything below)
 
 - Third-party skill, vendored 2026-12-20 from github.com/nextlevelbuilder/ui-ux-pro-max-skill (commit 80fd422, MIT, `LICENSE.txt`). Python 3 stdlib only; reads local CSVs; no network, no installs, no hooks. Tests, the data validator and three unused JSON catalogs were left out.
+- **Jonathan (2026-12-20): use this skill for reviews and suggestions only. Keep the existing colours, fonts and layout unless he asks for a change.** A finding that would change them goes to him as a suggestion, never as an edit.
 - Its results are suggestions. CLAUDE.md and `.claude/rules/*` win: target screen is the Chromebook at 1366x657 (not mobile-first; no phone work unless asked), `site-fill.js` scaling, the left rail as the only switcher, `.tab` restyled in both stylesheets or neither, every student string in EN and ES, no emoji-vs-icon rework of existing UI without Jonathan.
 - The site is plain HTML/CSS/JS with no framework or Tailwind: skip `--stack`; use `--domain ux` / `color` / `typography` / `chart` and translate any Tailwind class examples into plain CSS.
 - Don't use `--persist`, `--preview` or `--output-dir` inside the repo (they write `design-system/` folders); print to the terminal instead.
