@@ -28,3 +28,4 @@ tools/.quick-song-card-cache.json
 # Python's compiled copy of tools/song_files.py, written when tools/loudness.py
 # (run by checks.mjs 1bu) or tools/beat-audit.py imports it — per machine, never committed
 tools/__pycache__/
+.claude/skills/**/__pycache__/
