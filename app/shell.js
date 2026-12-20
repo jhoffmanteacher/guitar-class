@@ -1007,6 +1007,18 @@ function railJumpToPart(btn){
     sec.scrollIntoView({ block:'start', behavior: scrollBehavior() });
   }
 }
+/* The set's short topic under the set buttons (2026-12-20): the first part of its subtitle ("Reading chord diagrams"),
+   one line, the whole subtitle on hover. The buttons carry the same subtitle as their own hover title (renderPills).
+   Hidden when there is no set to name (a review, a coming-soon set, a page with no set). */
+function railSetTopic(w){
+  const el = document.getElementById('rail-set-topic');
+  if(!el) return;
+  const full = (w && !w.comingSoon && w.subtitle) ? tf(w, 'subtitle') : '';
+  const first = full.split(' · ')[0].trim();
+  el.hidden = !first;
+  el.textContent = first;
+  if(full && full !== first) el.title = full; else el.removeAttribute('title');
+}
 function syncRailStations(){
   const group = document.getElementById('rail-set-group');
   const list  = document.getElementById('rail-stations');
@@ -1019,7 +1031,7 @@ function syncRailStations(){
   const hasPanels = !!(panel && panel.querySelector('.tab-panel'));
   const reviewBtn = document.getElementById('rail-review-btn');
   const hasReview = !!(reviewBtn && !reviewBtn.hidden);
-  if(!hasPanels && !hasReview){ group.hidden = true; return; }
+  if(!hasPanels && !hasReview){ group.hidden = true; railSetTopic(null); return; }
   group.hidden = false;
   const bBtn = list.querySelector('.rail-station.st-b');
   const chkBtn = list.querySelector('.rail-station.st-chk');
@@ -1031,14 +1043,12 @@ function syncRailStations(){
     // the row's own active/title state was already set by renderPills()/
     // activateSet(), so there's nothing else to sync here.
     if(partsEl) partsEl.hidden = true;
-    const label = document.getElementById('rail-set-label');
-    if(label) label.textContent = t('nav.thisSet');
+    railSetTopic(null);
     return;
   }
   const wid = panel.dataset.id;
   const w = (typeof SETS !== 'undefined') ? SETS.find(s=>s.id===wid) : null;
-  const label = document.getElementById('rail-set-label');
-  if(label) label.textContent = t('nav.thisSet') + (w && w.label ? ' · ' + tSetLabel(w.label) : '');
+  railSetTopic(w);
   /* Single-flow sets (only station b) mirror the set's own tab labels onto the
      rail. applyI18n restores the defaults on language switch, then this
      override re-applies (the gc-langchange listener calls syncRailStations
@@ -1430,10 +1440,18 @@ function returnToPractice(){
 /* Set/review panels are built per-module, on demand, by
    ensureModuleRendered() (defined near the top of this file). */
 
+/* The set band's one name (2026-12-20): "Module 4 · Open Chords · Set 2". It was a "SET 2" chip plus the module name, two
+   labels for one place. The set's own label keeps data-i18n-setlabel so a language switch rewrites it ("Unidad 2"). */
+function setHeadingHtml(w){
+  const unit = w.unit ? tf(w,'unit') : '';
+  const set = w.title ? `<span class="set-eyebrow-set" data-i18n-setlabel="${escAttr(w.title)}" translate="no">${escHtml(tSetLabel(w.title))}</span>` : '';
+  if(!unit && !set) return '';
+  return `<span class="set-eyebrow-title" role="heading" aria-level="2">${unit}${unit && set ? ' · ' : ''}${set}</span>`;
+}
+
 function buildComingSoon(w){
-  const setTag = w.title ? `<span class="obj-set-tag" data-i18n-setlabel="${escAttr(w.title)}" translate="no">${escHtml(tSetLabel(w.title))}</span>` : '';
-  const titleSpan = w.unit ? `<span class="set-eyebrow-title" role="heading" aria-level="2">${tf(w,'unit')}</span>` : '';
-  const eyebrow = (setTag || titleSpan) ? `<div class="set-eyebrow">${setTag}${titleSpan}</div>` : '';
+  const titleSpan = setHeadingHtml(w);
+  const eyebrow = titleSpan ? `<div class="set-eyebrow">${titleSpan}</div>` : '';
   const sub = w.subtitle ? `<p class="obj-sub">${tf(w,'subtitle')}</p>` : '';
   return `${eyebrow}${sub}
   <div class="coming"><div class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div><p>${t('nav.comingSoonHtml')}</p></div>`;
@@ -1445,8 +1463,7 @@ function buildSet(w){
   // NOT in the fold (2026-12-20): it sits unfolded under the band, at the top
   // of the lesson panel.
   const printBtn = `<button type="button" class="print-set-btn" onclick="printSet()" title="${escAttr(t('btn.printSetTitle'))}" aria-label="${escAttr(t('btn.printSet'))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg></button>`;
-  const setTag = w.title ? `<span class="obj-set-tag" data-i18n-setlabel="${escAttr(w.title)}" translate="no">${escHtml(tSetLabel(w.title))}</span>` : '';
-  const titleSpan = w.unit ? `<span class="set-eyebrow-title" role="heading" aria-level="2">${tf(w,'unit')}</span>` : '';
+  const titleSpan = setHeadingHtml(w);
   const items = (tf(w,'skillFocus')||'').split(' · ')
     .map(s => s.trim())
     .filter(Boolean)
@@ -1494,7 +1511,7 @@ function buildSet(w){
      right, so reading _lessonChrome in the same expression that calls
      buildLesson() would read the PREVIOUS set's chrome — hence the local. */
   const lessonHtml = buildLesson(w);
-  const eyebrow = `<div class="set-eyebrow">${setTag}${titleSpan}${about}${_lessonChrome}${printBtn}</div>`;
+  const eyebrow = `<div class="set-eyebrow">${titleSpan}${about}${_lessonChrome}${printBtn}</div>`;
   // Always in the DOM (like mr-locked-banner), shown only when the panel
   // carries .set-peek — so it needs no rebuild to appear/disappear as the
   // gate state changes, only the class toggle renderPills/activateSet do.

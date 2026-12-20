@@ -932,6 +932,7 @@
 
     // ── Focus mode (station cards: one step at a time vs. the full list) ──
     'fm.stepOf':               { en: 'Step {n} of {m}', es: 'Paso {n} de {m}' },
+    'fm.partStepOf':           { en: 'Part {p} · Step {n} of {m}', es: 'Parte {p} · Paso {n} de {m}' },   // a set with parts: the one counter (2026-12-20)
     'fm.back':                 { en: '← Back', es: '← Atrás' },
     'fm.next':                 { en: 'Next →', es: 'Siguiente →' },
     'fm.listView':             { en: 'All steps', es: 'Todos los pasos' },

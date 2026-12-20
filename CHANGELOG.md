@@ -8,6 +8,15 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-20 — Fewer names on a set
+
+- **Set name**: the bar above a lesson now reads "Module 4 · Open Chords · Set 2" (in Spanish "… · Unidad 2"). The
+  separate "SET 2" tag is gone.
+- **Left menu**: the "THIS SET · SET 2" heading is gone. Under the set buttons, one line names the topic of the set you
+  are in; hover it to see the whole list of topics (the buttons show the same list on hover).
+- **Parts**: in a set with two parts, One step view shows one counter, "Part 1 · Step 3 of 13", instead of that and
+  "Part 1 · 0 of 13" next to it.
+
 ## 2026-12-20 — Lesson questions sit beside the directions
 
 - **Lessons**: on a wide screen (1100 pixels and up), a step with a question now shows two columns in One step view. The

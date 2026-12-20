@@ -721,8 +721,12 @@ function lessonChromeHtml({parts, pc, curPartNum, openNum, stepTotal, stepDone, 
   const countParams = parts
     ? {n: Math.max(1, (openNum || 1) - (curPartNum === 2 ? pc[1].total : 0)), m: pc[curPartNum].total}
     : {n: openNum || 1, m: stepTotal};
+  /* ONE counter (2026-12-20): a set with parts reads "Part 1 · Step 3 of 13", so One step view needs no second
+     "Part 1 · 0 of 13" label (the pill hides at 1101px and wider, styles.css; its mini bar stays). */
+  const countKey = parts ? 'fm.partStepOf' : 'fm.stepOf';
+  if(parts) countParams.p = curPartNum;
   const chromeInner = stepTotal > 0
-    ? `<span class="fm-count" aria-live="polite" data-i18n="fm.stepOf" data-i18n-params="${escAttr(JSON.stringify(countParams))}">${t('fm.stepOf', countParams)}</span>`
+    ? `<span class="fm-count" aria-live="polite" data-i18n="${countKey}" data-i18n-params="${escAttr(JSON.stringify(countParams))}">${t(countKey, countParams)}</span>`
       + pillHtml
       + stationViewSegHtml(focusMode)
     : '';
@@ -1050,8 +1054,11 @@ function syncStationFocus(dp){
     const params = parted
       ? {n: sIdx >= 0 ? sIdx + 1 : 1, m: scope.length}
       : {n: open ? (Number(open.dataset.num) || idx + 1) : 1, m: steps.length};
+    const countKey = parted ? 'fm.partStepOf' : 'fm.stepOf';
+    if(parted) params.p = Number(part);
+    count.setAttribute('data-i18n', countKey);
     count.setAttribute('data-i18n-params', JSON.stringify(params));
-    count.textContent = t('fm.stepOf', params);
+    count.textContent = t(countKey, params);
   }
   if(parted) refreshLessonPill(dp);
   dp.classList.toggle('at-end', idx < 0 || idx >= steps.length - 1);
