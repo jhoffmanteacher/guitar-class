@@ -188,7 +188,7 @@ function checkTodayByDate(ctx) {
   if (!ctx) { flag('1cq cannot run — the 0b render context is unavailable'); return; }
   const run = x => vm.runInContext(x, ctx);
   const J = JSON.stringify;
-  const EXPECT_RENDERS = 31;
+  const EXPECT_RENDERS = 32;
   let renders = 0, asserts = 0;
   const STATE = ['activityDates', 'classActivities', 'activityBoard', 'activityBoardOn', 'optionalActivityIds', 'hiddenActivityIds', 'keepTodayActivityIds',
     'retiredActivityIds', 'activityForMe', 'activityPins', 'activityClears', 'caSinceRead', 'caOpenId', 'caSwap', 'studentPeriod', 'periodOverride', 'currentUser',
@@ -264,7 +264,7 @@ function checkTodayByDate(ctx) {
     return { html, today: ids(today), todo: ids(todo), fin: ids(fin), all: ids(html), sum: summaries(today), head: headM ? { key: headM[1], date: headM[2] || null } : null,
       headCount: (html.match(/<div class="ca-today-head/g) || []).length,
       todoN: count(todo), finN: count(fin), hero: run('caStartHereId'), todayIds: run('caTodayIds.slice()'), freePlay: /ca-freeplay-hero/.test(html),
-      resumeShown: resume.hidden === false, finOpen: run('caFinishedOpen') };
+      resumeShown: resume.hidden === false, resumeHtml: String(resume.innerHTML), finOpen: run('caFinishedOpen') };
   };
   const render = (cards, lang) => { setUp(cards, lang); renders++; return page('renderClassActivities()'); };
   /* The folds' old order, rebuilt here from scratch (not from app.js): newest
@@ -305,7 +305,10 @@ function checkTodayByDate(ctx) {
       want([C, E, Dd].every(id => r.sum[id] && r.sum[id].hero && !r.sum[id].tick), `${lang} Monday: every pending Today card is a hero card with no ✓`);
       const monRest = oldOrder(mon).filter(id => ![C, E, Dd].includes(id));
       want(J(r.todo) === J(monRest) && r.todoN === 2, `${lang} Monday: the Unfinished fold holds ${J(r.todo)} (${r.todoN}), expected ${J(monRest)} (2: Friday's is not "the day before")`);
-      want(r.resumeShown === false, `${lang} Monday: the resume card shows while a hero is pending`);
+      /* The "Next up" strip (2026-12-20) shows while a hero is pending: its first cell is today's activity, one Open button
+         naming the hero, drawn once, never more than three cells. */
+      want(r.resumeShown === true && r.resumeHtml.split(`caFocusActivity(&quot;${C}&quot;)`).length === 2 && (r.resumeHtml.match(/class="resume-row"/g) || []).length <= 3 && r.resumeHtml.indexOf('class="resume-kind"') > 0,
+        `${lang} Monday: the "Next up" strip is ${r.resumeShown ? 'shown' : 'hidden'} with ${J(r.resumeHtml.slice(0, 300))}; expected it shown with one Open button for the hero ${C} and at most three cells`);
       /* 2. No cap: five pending cards today all show, lowest number first; an older card goes to the fold. */
       r = render([[A, MA, D.d9], [B, MA, D.d9], [C, MA, D.d9], [Dd, MA, D.d9], [E, MA, D.d9], [F, MA, D.d5]], lang);
       want(J(r.today) === J([A, B, C, Dd, E]) && r.hero === A, `${lang} no cap: Today ${J(r.today)}, hero ${r.hero}; expected ${J([A, B, C, Dd, E])}, hero ${A}`);
@@ -321,7 +324,7 @@ function checkTodayByDate(ctx) {
       r = render([[A, MA, D.d5], [B, MA, D.d7]], lang);
       want(r.headCount === 0 && r.today.length === 0 && r.todayIds.length === 0, `${lang} nothing today: heading ${r.headCount}, Today ${J(r.todayIds)}; expected no heading and no Today cards`);
       want(J(r.todo) === J([B, A]) && r.todoN === 2 && /<details class="ca-todo-group" open/.test(r.html), `${lang} nothing today: the Unfinished fold holds ${J(r.todo)} (${r.todoN}); expected ${J([B, A])} (2), open`);
-      want(r.hero === B && r.resumeShown === false && !r.freePlay, `${lang} nothing today: hero ${r.hero}, resume card ${r.resumeShown}, caught-up box ${r.freePlay}; expected ${B}, hidden, none`);
+      want(r.hero === B && r.resumeShown === true && r.resumeHtml.includes(`caFocusActivity(&quot;${B}&quot;)`) && !r.freePlay, `${lang} nothing today: hero ${r.hero}, "Next up" strip ${r.resumeShown} (${r.resumeHtml.includes(`caFocusActivity(&quot;${B}&quot;)`)}), caught-up box ${r.freePlay}; expected ${B}, shown with the hero's Open button, no caught-up box`);
       /* 4b. Look 1, Part 2 (2026-11-17): the Unfinished rows sit in a two-column .ca-todo-grid (one per module fold), each
          row with its kind picture first in its summary, the same order; the Completed fold draws no picture. */
       {
@@ -355,7 +358,22 @@ function checkTodayByDate(ctx) {
       r = render([[A, MA, D.d2, true], [B, MA, D.d9, true]], lang);
       want(r.freePlay && r.hero === null && J(r.today) === J([B]) && done(r, B), `${lang} all done: free play ${r.freePlay}, hero ${r.hero}, Today ${J(r.today)}; expected the caught-up box, no hero, ${J([B])} marked done`);
       want(J(r.fin) === J([A]), `${lang} all done: the Completed fold holds ${J(r.fin)}, expected ${J([A])}`);
-      want(r.resumeShown === true, `${lang} all done: the resume card is hidden although nothing is pending (a finished Today card must not hide it)`);
+      want(r.resumeShown === true && !r.resumeHtml.includes('caFocusActivity('), `${lang} all done: the "Next up" strip is ${r.resumeShown ? 'shown' : 'hidden'} (nothing pending: shown, and no activity cell; a finished Today card must not hide it)`);
+      /* The caught-up card (2026-12-20): three games and up to three songs, one tap each, no 5-minute timer or Riff Roulette
+         button; "All games" / "All songs"; the sentence follows what is on the card (games off → songs only). */
+      {
+        const fp = (/<div class="ca-card ca-card--hero ca-freeplay-hero">[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/.exec(r.html) || [''])[0];
+        const nGames = (fp.match(/caFreePlayGame\(/g) || []).length, nSongs = (fp.match(/songsHubOpenCard\(/g) || []).length;
+        want(nGames === 3 && nSongs >= 1 && nSongs <= 3 && /goExploreHash\('games'\)/.test(fp) && /goExploreHash\('songs'\)/.test(fp) && !/caFreePlayTimer|caFreePlayGames|5-minute|5 minutos/.test(fp) && fp.includes(T('ca.freePlayText')),
+          `${lang} all done: the caught-up card has ${nGames} game buttons and ${nSongs} song buttons (want 3 and 1-3), the "All games" / "All songs" links, no timer, and the sentence ${J(T('ca.freePlayText'))}`);
+        run('gamesAccessOn = false');
+        try {
+          const off = render([[A, MA, D.d2, true], [B, MA, D.d9, true]], lang);
+          const fp2 = (/<div class="ca-card ca-card--hero ca-freeplay-hero">[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/.exec(off.html) || [''])[0];
+          want(!/caFreePlayGame\(/.test(fp2) && /songsHubOpenCard\(/.test(fp2) && fp2.includes(T('ca.freePlayTextSongs')),
+            `${lang} all done, games off: the caught-up card must show no game button and the songs-only sentence ${J(T('ca.freePlayTextSongs'))}`);
+        } finally { run('gamesAccessOn = true'); }
+      }
       /* 7. Two modules, seven cards: Today crosses modules; the fold keeps the old order (modules newest first, highest
          number first, the current day lowest first) minus the Today cards. */
       const two = [[A, MA, D.d29], [B, MA, D.d8], [C, MA, D.d2], [Dd, MB, D.d29], [E, MB, D.d9], [F, MB, D.d2], [G, MB, D.d8]];

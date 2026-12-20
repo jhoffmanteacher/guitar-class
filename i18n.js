@@ -475,13 +475,19 @@
     'ca.nudgeText':            { en: 'You ticked {ticks} of {total} steps. Finish anyway?',
                                  es: 'Marcaste {ticks} de {total} pasos. ¿Terminar de todos modos?' },
     'ca.keepGoing':            { en: 'Keep going', es: 'Seguir' },
-    // Free play once nothing is left pending (caFreePlayHeroHtml, app.js) —
-    // the Today hero's own caught-up state, item 2f.
+    // Free play once nothing is left pending (caFreePlayHeroHtml, app/activities.js) —
+    // the Today hero's own caught-up state, item 2f. Games and songs, not a timer (2026-12-19):
+    // which sentence shows depends on which rows have anything in them (games off, no song to open).
     'ca.caughtUpTitle':        { en: 'You are caught up.', es: 'Estás al día.' },
-    'ca.freePlayText':         { en: 'Everything is marked complete. Want 5 minutes of free play?',
-                                 es: 'Todo está marcado como completo. ¿Quieres 5 minutos de juego libre?' },
-    'ca.freePlayTimer':        { en: 'Start a 5-minute timer', es: 'Iniciar un temporizador de 5 minutos' },
-    'ca.freePlayGames':        { en: 'Open Riff Roulette', es: 'Abrir Ruleta de riffs' },
+    'ca.freePlayText':         { en: 'Everything is marked complete. Pick a game or a song.',
+                                 es: 'Todo está marcado como completo. Elige un juego o una canción.' },
+    'ca.freePlayTextSongs':    { en: 'Everything is marked complete. Pick a song.',
+                                 es: 'Todo está marcado como completo. Elige una canción.' },
+    'ca.freePlayTextGames':    { en: 'Everything is marked complete. Pick a game.',
+                                 es: 'Todo está marcado como completo. Elige un juego.' },
+    'ca.freePlayTextNone':     { en: 'Everything is marked complete.',
+                                 es: 'Todo está marcado como completo.' },
+    'ca.freePlayAllSongs':     { en: 'All songs', es: 'Todas las canciones' },
     // Button under an activity's steps when it names a Song Journey page
     // (`journey` in class-activities.js) — opens that page in a new tab.
     // Quoted, not bare — SONG_JOURNEYS' name for "the cure" is lowercase with
@@ -827,8 +833,12 @@
     /* A set shown in two parts (display only — lessonParts() in app.js)
        counts within the part the student is in, not across the whole set. */
     'progress.partStepsDone':  { en: 'Part {n} · {done} of {total}', es: 'Parte {n} · {done} de {total}' },
-    /* "Pick up where you left off" card (renderResumeCard, app.js) */
-    'resume.title':         { en: 'Pick up where you left off', es: 'Retoma donde lo dejaste' },
+    /* The "Next up" strip at the top of In class (renderResumeCard, app/shell.js; it was
+       "Pick up where you left off"). The cell labels sit above each name. */
+    'resume.title':         { en: 'Next up', es: 'Lo siguiente' },
+    'resume.kindLesson':    { en: 'Lesson', es: 'Lección' },
+    'resume.kindReview':    { en: 'Review a skill', es: 'Repasa una destreza' },
+    'resume.kindSong':      { en: 'Song', es: 'Canción' },
     'resume.continue':      { en: 'Continue', es: 'Continuar' },
     'resume.open':          { en: 'Open', es: 'Abrir' },
     'resume.checklistNext': { en: 'All steps done — next: My skills checklist', es: 'Todos los pasos completados — siguiente: Mi lista de destrezas' },

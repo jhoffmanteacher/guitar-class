@@ -145,32 +145,60 @@ function caNudgeConfirm(id){ caNudgeId = null; caToggleComplete(id); }
    pendingCount is 0 and something has actually been finished — a steady
    page state, not an event, so it needs no arm/dismiss bookkeeping: it
    shows itself exactly when there's nothing else to show, and stops the
-   moment a new activity goes live and becomes the next hero. */
+   moment a new activity goes live and becomes the next hero.
+   Games and songs, not a timer (Jonathan, 2026-12-19: "Show games and song
+   options instead"): up to three games (only while this student has the
+   arcade, gamesAccessOn) and up to three play-along songs they can open
+   now, Core first, one tap each, with "All games" / "All songs" after them. */
+/* The three games offered: the keys are GAMES_META rows (coach-hub.js, loaded
+   on demand, so the titles are named here by their i18n key); checks.mjs
+   pins that each key is still a hub game. One needs a guitar in hand and
+   grades nothing, the other two need neither a guitar nor the mic. */
+const CA_FREEPLAY_GAMES = [
+  { key: 'roulette', titleKey: 'games.rr.title' },
+  { key: 'blitz',    titleKey: 'games.cb.title' },
+  { key: 'strum',    titleKey: 'games.sh.title' },
+];
+const CA_FREEPLAY_MAX = 3;
+/* The songs offered: the Core songs' best play-along cards first (songsCoreBestCard opens one even before it is
+   assigned, so a Core tile is always openable), then the Songs page's own library songs, until there are three.
+   [{id, name}], at most CA_FREEPLAY_MAX. */
+function caFreePlaySongs(){
+  const out = [];
+  const seen = new Set();
+  const add = (a, name) => { if(a && !seen.has(a.id) && out.length < CA_FREEPLAY_MAX){ seen.add(a.id); out.push({ id: a.id, name }); } };
+  SONG_JOURNEYS.forEach(sj => add(songsCoreBestCard(sj.id), sj.name));
+  (window.CLASS_ACTIVITIES || []).forEach(a => {
+    if(out.length >= CA_FREEPLAY_MAX || !caIsLibrarySong(a) || a.view !== 'card' || !caForMe(a)) return;
+    const full = caTitle(a), cut = full.indexOf(' \u2014 ');
+    add(a, cut > 0 ? full.slice(0, cut) : full);
+  });
+  return out;
+}
 function caFreePlayHeroHtml(){
+  const games = gamesAccessOn ? CA_FREEPLAY_GAMES.slice(0, CA_FREEPLAY_MAX) : [];
+  const songs = caFreePlaySongs();
+  const textKey = games.length && songs.length ? 'ca.freePlayText' : songs.length ? 'ca.freePlayTextSongs' : games.length ? 'ca.freePlayTextGames' : 'ca.freePlayTextNone';
+  const row = (labelKey, buttons, allKey, allClick) => `<div class="ca-freeplay-row">
+      <span class="ca-freeplay-label">${escHtml(t(labelKey))}</span>
+      <div class="ca-freeplay-actions">${buttons}<button type="button" class="ca-freeplay-all" onclick="${allClick}">${escHtml(t(allKey))} &rarr;</button></div>
+    </div>`;
+  const gameBtns = games.map(g => `<button type="button" class="btn-out" onclick="caFreePlayGame(${jsonAttrArg(g.key)})">${escHtml(t(g.titleKey))}</button>`).join('');
+  const songBtns = songs.map(sg => `<button type="button" class="btn-out" onclick="songsHubOpenCard(${jsonAttrArg(sg.id)})">${escHtml(sg.name)}</button>`).join('');
   return `<div class="ca-card ca-card--hero ca-freeplay-hero">
     <h3 class="ca-freeplay-title">${escHtml(t('ca.caughtUpTitle'))}</h3>
-    <p class="ca-freeplay-text">${escHtml(t('ca.freePlayText'))}</p>
-    <div class="ca-freeplay-actions">
-      <button type="button" class="ca-mark-btn" onclick="caFreePlayTimer()">${escHtml(t('ca.freePlayTimer'))}</button>
-      ${gamesAccessOn ? `<button type="button" class="btn-out" onclick="caFreePlayGames()">${escHtml(t('ca.freePlayGames'))}</button>` : ''}
-    </div>
+    <p class="ca-freeplay-text">${escHtml(t(textKey))}</p>
+    ${games.length ? row('nav.games', gameBtns, 'games.common.allGames', "goExploreHash('games')") : ''}
+    ${songs.length ? row('nav.songs', songBtns, 'ca.freePlayAllSongs', "goExploreHash('songs')") : ''}
   </div>`;
 }
-function caFreePlayTimer(){
-  if(typeof setTimerSecs === 'function') setTimerSecs(300);
-  const popup = document.getElementById('timer-popup');
-  if(popup && !popup.classList.contains('open') && typeof togglePopup === 'function') togglePopup('timer');
-  if(typeof timerRunning !== 'undefined' && !timerRunning && typeof toggleTimer === 'function') toggleTimer();
-}
-// Riff Roulette specifically — goExploreHash('games') and
-// this both call the SAME cached ensureCoachJs() promise (loadScriptsInOrder),
-// so their .then callbacks run in the order they were attached: the hash
-// router's openGamesScreen (which opens on 'hub') always resolves before
-// this one, so gamesOpenGame('roulette') here (coach-hub.js: a usage count,
-// then gamesShow) reliably has the last word.
-function caFreePlayGames(){
+// A game from the caught-up card: goExploreHash('games') and this both call the SAME cached ensureCoachJs() promise
+// (loadScriptsInOrder), so their .then callbacks run in the order they were attached: the hash router's
+// openGamesScreen (which opens on 'hub') always resolves before this one, so gamesOpenGame(key) here (coach-hub.js:
+// a usage count, then gamesShow) reliably has the last word.
+function caFreePlayGame(key){
   goExploreHash('games');
-  ensureCoachJs().then(() => { if(typeof gamesOpenGame === 'function') gamesOpenGame('roulette'); }).catch(() => {});
+  ensureCoachJs().then(() => { if(typeof gamesOpenGame === 'function') gamesOpenGame(key); }).catch(() => {});
 }
 function caMarkRowHtml(a, done, markLabel){
   /* An extra song (the Songs page's "More Play Along songs", caIsLibraryCard)

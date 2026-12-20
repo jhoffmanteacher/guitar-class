@@ -345,6 +345,7 @@ function renderCheck() {
   checkSetParts(sets, buildSet, ctx);
   checkInlineHandlersParse(sets, buildSet, ctx);
   checkTypedResponsesOff(sets, buildSet, ctx);
+  checkSongThreadPlacement(sets, buildSet, ctx);
   return { sets, ctx };
 }
 
@@ -650,6 +651,47 @@ function checkInlineHandlersParse(sets, buildSet, ctx) {
     TALLY.problems++; bad++;
   }
   if (!bad) ok(`${handlers} inline handlers across ${sets.length} sets × EN/ES all parse; all ${ytButtons} YouTube ▶ buttons pass their own label and an entity-free url; ${LABELS.length} hostile labels × 2 reach ytLinksToButtons()'s handlers as written`);
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   1ab4. THE SONG-THREAD LINE SITS UNFOLDED UNDER THE SET BAND (2026-12-20, Jonathan: "show each set's song line under
+   the set header, unfolded"). It was inside the "About this set" fold. Rendered through the real buildSet() in both
+   languages: a set WITH a songThread draws exactly one .song-thread, at the top of its lesson panel (before the .dp
+   card) and not inside <details class="set-about">, with one link or name per songThread entry; a set WITHOUT one
+   (Modules 10, 11 and 13) draws none and invents nothing.
+   ════════════════════════════════════════════════════════════════════ */
+function checkSongThreadPlacement(sets, buildSet, ctx) {
+  head('1ab4. Song-thread line: unfolded under the set band, one per set that has a songThread, none for the rest');
+  const setLang = vm.runInContext('typeof setLang === "function" ? setLang : null', ctx);
+  if (!setLang) { err('1ab4 cannot run — setLang not found (renamed? update this check with it)'); TALLY.problems++; return; }
+  let bad = 0, withThread = 0, without = 0, links = 0;
+  const flag = m => { err(m); TALLY.problems++; bad++; };
+  try {
+    for (const lang of ['en', 'es']) {
+      setLang(lang);
+      for (const w of sets) {
+        let html;
+        try { html = buildSet(w); } catch { continue; }
+        const want = Array.isArray(w.songThread) ? w.songThread.length : 0;
+        const n = (html.match(/<div class="song-thread">/g) || []).length;
+        if (!want) { if (n) flag(`${w.id} (${lang}): no songThread in the data, but a .song-thread line is drawn`); if (lang === 'en') without++; continue; }
+        if (lang === 'en') withThread++;
+        if (n !== 1) { flag(`${w.id} (${lang}): ${n} .song-thread lines, want 1`); continue; }
+        const at = html.indexOf('<div class="song-thread">');
+        const panel = html.indexOf('class="tab-panel tp-station-b active">');
+        const dp = html.indexOf('<div class="dp');
+        const aboutOpen = html.indexOf('<details class="set-about">'), aboutEnd = html.indexOf('</details>', aboutOpen);
+        if (!(panel >= 0 && panel < at && at < dp)) flag(`${w.id} (${lang}): the song-thread line is not at the top of the lesson panel, above the lesson card`);
+        if (aboutOpen >= 0 && at > aboutOpen && at < aboutEnd) flag(`${w.id} (${lang}): the song-thread line is still inside the "About this set" fold`);
+        const line = html.slice(at, html.indexOf('</div>', at));
+        const k = (line.match(/class="song-thread-(?:link|name)"/g) || []).length;
+        links += k;
+        if (k !== want) flag(`${w.id} (${lang}): ${k} links/names in the song-thread line, ${want} songThread entries`);
+      }
+    }
+  } finally { setLang('en'); }
+  if (!withThread || !without) flag(`1ab4 saw ${withThread} sets with a songThread and ${without} without: it cannot tell the two apart (the data changed? update this check)`);
+  if (!bad) ok(`${withThread} sets with a songThread draw one unfolded line under the band (${links} links/names in 2 languages), ${without} sets without one draw none`);
 }
 
 /* ════════════════════════════════════════════════════════════════════

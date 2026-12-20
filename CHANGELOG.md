@@ -8,6 +8,18 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-20 — In class starts with "Next up"; each set shows its song
+
+- **In class**: the "Pick up where you left off" card is now "Next up", at the top of the page. It has up to three
+  cells, one button each: today's activity, your lesson (it opens on the first step you have not done), and one skill to
+  review from My progress. If one of them has nothing to show, it is left out; with nothing to do, there is no strip.
+  It still goes away with the × until the next time you open the site.
+- **Each set**: the line that names the Song Journey songs this set builds (it used to be inside "About this set") now
+  shows right under the set's top bar, with the same links. Sets with no song line show nothing.
+- **You are caught up**: when every activity is done, the card now offers three games and up to three Play Along songs,
+  one tap each, with "All games" and "All songs" after them. The 5-minute timer and Riff Roulette buttons are gone.
+  If the teacher has turned games off for you, you only see songs.
+
 ## 2026-12-20 — Easier to read and use (design review)
 
 - **Module Review**: the key that says what 1, 2 and 3 mean now sits above the skills, and each button says its meaning
