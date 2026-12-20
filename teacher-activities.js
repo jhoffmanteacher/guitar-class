@@ -715,6 +715,15 @@ function teacherBoardAssignedCardHtml(a, cfg, kit){
   const statusChip=!dateVal ? `<span class="t-board-status">Not published</span>`
     : dateVal>today ? `<span class="t-board-status t-board-sched-on">Scheduled ${escHtml(dateVal)}</span>`
     : `<span class="t-board-status ${isHidden?'t-board-hidden-on':'t-board-live'}">${isHidden?'Hidden':'Live'}</span>`;
+  // The card's other states, as the same pills the activity list shows (ta-tag), so a closed card still says them: Optional,
+  // limited by Who, on the Keep practicing row, listed under Play Along now. Wording is the list's and the Who picker's.
+  const whoN=Object.keys(teacherActivityStudents(a.id,cfg)).length;
+  const stateTags=[
+    teacherActivityOptional(a.id,cfg) ? 'Optional' : '',
+    whoN ? `Only ${whoN} student${whoN===1?'':'s'}` : '',
+    kit.pins.includes(a.id) ? 'Keep practicing' : '',
+    (a.view==='card' && kit.playAlong[a.id]===true) ? 'Play Along now' : ''
+  ].filter(Boolean).map(x=>`<span class="ta-tag">${escHtml(x)}</span>`).join('');
   const editOpen=boardEditOpen[a.id]===true;
   const editBtn=isRetired?'':`<button type="button" class="tg-seg-btn t-board-editbtn" data-board-edit data-id="${escAttr(a.id)}" aria-expanded="${editOpen}" title="Show or hide this card's controls: date, Required / Optional, Who, Move to, Preview, Archive and the rest">Edit</button>`;
   // Closed by default: the title line (grip, number, name, up / down, Edit) and the progress line. Everything else is
@@ -726,7 +735,7 @@ function teacherBoardAssignedCardHtml(a, cfg, kit){
     +`<div class="t-board-row">${isRetired?'':'<span class="t-board-grip" aria-hidden="true">&#x2630;</span>'}${numBox}${titleBlock(a)}${isRetired?'':`<span class="t-board-rowctl">${moveBtns}${editBtn}</span>`}</div>`
     +(isRetired
       ? `<div class="t-board-stray">${teacherActivityDeleted(a.id,cfg)?'Deleted':'Archived'} — students don't see it and it holds no number. Restore puts it back here.</div>`
-      : `<div class="t-board-sum">${statusChip}${doneSummary(a)}</div>`)
+      : `<div class="t-board-sum">${statusChip}${stateTags}${doneSummary(a)}</div>`)
     +`<div class="t-board-fold" data-board-fold-body${isRetired||editOpen?'':' hidden'}>`
     +(isRetired ? '' : publishBlock(a)+`<div class="t-board-ctl">${visSeg(a)}${optSeg(a)}${playSeg(a)}${pinBtn(a)}${whoPicker(a)}${moveSelect(a,'Move to…',curModule)}${songBtn(a)}</div>`)
     /* Footer: what this card IS (how many have done it) and the actions

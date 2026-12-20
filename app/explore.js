@@ -635,6 +635,8 @@ function songsVideoOnlyAllowed(){
    by title. Plain links that open in a new tab: the video viewer (loadPanel) is part of the student app, which the
    console keeps hidden. `rows`: the console's own rows with no card ({ title, artist, genre, level, sg }), else
    songsVideoOnlySongs(). */
+/* The dot between a song's version links: its own aria-hidden span, so it is not in a link's name or its click target. */
+const SH_VER_SEP = '<span class="sh-ver-sep" aria-hidden="true">&middot;</span>';
 function songsVideoOnlyHtml(rows){
   if(!songsVideoOnlyAllowed()) return `<p class="sh-lib-none">${escHtml(t('hub.videoOnly.refused'))}</p>`;
   const list = (rows || songsVideoOnlySongs()).slice().sort((x, y) => String(x.title).localeCompare(String(y.title), undefined, { sensitivity: 'base' }));
@@ -642,7 +644,7 @@ function songsVideoOnlyHtml(rows){
   const row = s => {
     const sg = s.sg || {};
     const links = [link(sg.tutorialUrl, t('songs.tutorial'), true), link(sg.originalUrl, t('songs.original'), true, t('songs.opensYoutube')),
-      link(sg.journeyUrl, t('songs.songJourney')), link(sg.backingUrl, t('hub.verSolo') + (sg.backingKey ? ` (${sg.backingKey})` : ''))].join('');
+      link(sg.journeyUrl, t('songs.songJourney')), link(sg.backingUrl, t('hub.verSolo') + (sg.backingKey ? ` (${sg.backingKey})` : ''))].filter(Boolean).join(SH_VER_SEP);
     return `<tr class="sh-vo-song"><td class="sh-lib-c-title"><span class="sh-lib-title">${escHtml(s.title)}</span></td>`
       + `<td class="sh-lib-c-artist">${escHtml(s.artist || '')}</td>`
       + `<td class="sh-lib-c-genre">${escHtml(songGenreName(s.genre))}</td>`
@@ -747,7 +749,7 @@ function songsVersionsHtml(r){
     if(sg.originalUrl) links.push({ label: t('songs.original'), on: `songsHubVid(${r.idx},'original')`, vid: true, title: t('songs.opensYoutube'), ext: true });
   }
   const tagHtml = tags.map(x => `<span class="sh-ver">${escHtml(x)}</span>`).join('');
-  const linkHtml = links.map(l => `<button type="button" class="sh-ver-link${l.vid ? ' sh-ver-vid' : ''}"${l.title ? ` title="${escAttr(l.title)}"` : ''} onclick="${l.on}">${escHtml(l.label)}${l.ext ? ' <span class="sh-ver-ext" aria-hidden="true">&#x2197;</span>' : ''}</button>`).join('');
+  const linkHtml = links.map(l => `<button type="button" class="sh-ver-link${l.vid ? ' sh-ver-vid' : ''}"${l.title ? ` title="${escAttr(l.title)}"` : ''} onclick="${l.on}">${escHtml(l.label)}${l.ext ? ' <span class="sh-ver-ext" aria-hidden="true">&#x2197;</span>' : ''}</button>`).join(SH_VER_SEP);
   return (tagHtml ? `<span class="sh-vers">${tagHtml}</span>` : '') + (linkHtml ? `<span class="sh-ver-links">${linkHtml}</span>` : '');
 }
 /* `rows`: songsAllSongs() when the caller has it already (the strip is drawn from the same rows). */
@@ -1451,8 +1453,8 @@ async function renderKeepPracticing(){
     const m = MODULE_MANIFEST.find(x => x.num === mn);
     const rows = byModule.get(mn).map(it =>
       `<button type="button" class="search-hit" onclick="searchGoSkill(${mn},'${it.wid}',${it.skillNum})">
-        <span class="search-hit-where">${escHtml(it.setLabel || '')}</span>
         <span class="search-hit-text">${escHtml(it.text)}</span>
+        <span class="search-hit-where">${escHtml(it.setLabel || '')}</span>
       </button>`).join('');
     return `<div class="kp-mod-head" role="heading" aria-level="4">${t('nav.module')} ${mn}${m ? ` — ${escHtml(tf(m,'name'))}` : ''}</div>
       <div class="search-results" style="max-height:none">${rows}</div>`;

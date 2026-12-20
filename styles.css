@@ -526,7 +526,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 .step-done-gotit{display:none}
 /* One step view, single-column steps: keep the step's main button row in view. Same
    treatment (and the same bottom:-60px, see below) as the two-column rule that follows. */
-@media screen{
+@media screen and (min-width:761px){
   .dp.focus .step-detail > .step-done-row{position:sticky;bottom:-60px;z-index:5;padding:var(--sp-10) 0;
     background:var(--bg);border-top:1px solid var(--border)}
 }
@@ -747,7 +747,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
    so a wrapped row never starts with one on its left). Underline only on hover/focus. */
 .sh-ver-links .sh-ver-link{font-size:var(--fs-12);text-decoration:none}
 .sh-ver-links .sh-ver-link:hover,.sh-ver-links .sh-ver-link:focus-visible{text-decoration:underline}
-.sh-ver-links .sh-ver-link:not(:last-child)::after{content:'\00B7';margin-left:var(--sp-6);color:var(--text3);text-decoration:none;display:inline-block}
+.sh-ver-sep{color:var(--text3);font-size:var(--fs-12)}
 .sh-vers + .sh-ver-links{margin-top:var(--sp-4)}
 .sh-ver{font-size:var(--fs-12);font-weight:600;color:var(--text);border:1px solid var(--border2);border-radius:6px;padding:0 var(--sp-6);white-space:nowrap}
 /* At least 24px tall (WCAG 2.2 target size, the a11y ratchet): the links sit 4px apart in a wrapped row. */
@@ -1902,6 +1902,8 @@ body.rail-collapsed .rail-tools .tool-popup{
 /* The long minutes tables scroll inside their own box so the header row can stay put (a sticky header needs its scroller:
    .tg-grid-wrap's overflow-x makes it one, so the page's scroll never reaches it). Header and number columns right-aligned. */
 .tg-grid-wrap.pm-t-scroll{max-height:calc(100dvh / var(--site-fill,1) - var(--hdr) - 80px);overflow-y:auto}
+/* A printed minutes table is not cut at the screen's height. */
+@media print{.tg-grid-wrap.pm-t-scroll{max-height:none;overflow:visible}}
 .pm-t-table thead th{position:sticky;top:0;z-index:2;background:var(--bg2);box-shadow:0 1px 0 var(--border2)}
 /* Number columns: from the 3rd (Student, Period, then numbers; Tool, Kind, then numbers) or the 2nd (Student, then numbers). */
 .pm-t-table td.pm-t-num,.pm-t-r3 thead th:nth-child(n+3),.pm-t-r2 thead th:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}
@@ -1987,7 +1989,7 @@ body.rail-collapsed .rail-tools .tool-popup{
 .t-grid-wrap{overflow-x:auto;border:1px solid var(--border2);border-radius:var(--radius)}
 .t-grid-wrap table{width:100%;border-collapse:collapse;font-size:var(--fs-14)}
 .t-grid-wrap thead th{padding:9px var(--sp-8);text-align:center;background:var(--bg2);border-bottom:1px solid var(--border2);font-weight:500;color:var(--text2);font-size:var(--fs-13);vertical-align:bottom;line-height:1.3;white-space:normal;min-width:60px}
-.t-grid-wrap thead th .t-skill-head{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;overflow:hidden;min-width:104px;max-width:150px;margin:0 auto;line-height:1.2;font-size:var(--fs-12)}
+.t-grid-wrap thead th .t-skill-head{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;overflow:hidden;min-width:80px;max-width:150px;margin:0 auto;line-height:1.2;font-size:var(--fs-12)}
 .t-grid-wrap thead th.nc{text-align:left;min-width:130px;width:130px;font-size:var(--fs-14);color:var(--text)}
 .t-grid-wrap tbody tr{border-bottom:1px solid var(--border)}
 .t-grid-wrap tbody tr:last-child{border-bottom:none}
@@ -3441,7 +3443,7 @@ li.step.step-flash{animation:stepFlash 2.6s ease-out}
 #keep-practicing-body .kp-mod-head{font-size:var(--fs-14);font-weight:600;color:var(--text2);margin:var(--sp-18) 0 var(--sp-8)}
 #keep-practicing-body > .kp-mod-head:first-child{margin-top:var(--sp-4)}
 #keep-practicing-body .search-results{gap:var(--sp-10)}
-#keep-practicing-body .search-hit{flex-direction:column-reverse;gap:var(--sp-4);padding:var(--sp-14) var(--sp-16);border-radius:var(--radius)}
+#keep-practicing-body .search-hit{gap:var(--sp-4);padding:var(--sp-14) var(--sp-16);border-radius:var(--radius)}
 #keep-practicing-body .search-hit-text{font-size:var(--fs-15);font-weight:500;line-height:1.4}
 #keep-practicing-body .search-hit-where{font-size:var(--fs-13);font-weight:400;color:var(--text3);letter-spacing:0}
 .search-mark{background:var(--blue-bg);color:var(--blue-text);font-weight:700;border-radius:3px;padding:0 1px}
@@ -6337,15 +6339,14 @@ body.lq-invite-open{overflow:hidden}
   box-shadow:0 0 0 2px rgba(183,156,255,.35),0 0 10px rgba(183,156,255,.55);
   font-family:'Rubik Mono One',sans-serif;font-weight:400;line-height:1;letter-spacing:0}
 .pm-top5 b{font-weight:400}
-/* Caption sizes raised in the 2026-12-20 UI review (they were 5.5, 7 and 9px). "TOP" in this font is 2.55em wide, so
-   each circle grew until the word clears the curve: md 44 to 56px (12px caption), lg 34 to 50px (11px), sm 22 to 30px
-   (7px: the header strip cannot take a bigger coin). */
-.pm-top5-sm{width:30px;height:30px;font-size:7px;border-width:1.5px}
-.pm-top5-sm b{font-size:var(--fs-11)}
+/* Caption sizes raised in the 2026-12-20 UI review for the toast (-lg 34 to 50px, 11px caption). -sm (header strip, Games
+   bar) and -md (My progress tile) stay 22px and 44px: tools/pm-e2e.mjs pins them. */
+.pm-top5-sm{width:22px;height:22px;font-size:5.5px;border-width:1.5px}
+.pm-top5-sm b{font-size:10px}
 .pm-top5-lg{width:50px;height:50px;font-size:var(--fs-11)}
 .pm-top5-lg b{font-size:var(--fs-20)}
-.pm-top5-md{width:56px;height:56px;font-size:var(--fs-12)}
-.pm-top5-md b{font-size:var(--fs-22)}
+.pm-top5-md{width:44px;height:44px;font-size:9px}
+.pm-top5-md b{font-size:19px}
 .pm-top5-off{background:transparent;color:var(--pm-muted);border:2px dashed var(--pm-grey);box-shadow:none}
 .pm-toast-top5{gap:var(--sp-10)}
 /* My progress */

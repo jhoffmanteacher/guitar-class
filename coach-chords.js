@@ -524,33 +524,35 @@ function ccRenderSetup(msg){
     : ccDiagramsHtml(prog.chords, null, undefined, prog.shapes);
   const ladderNote = prog.ladder ? `<div class="coach-note"><strong>${t('games.pw.ladder.intro', { rounds: CC_LADDER_ROUNDS })}</strong><br><span id="cc-ladder-note">${ccLadderNoteText(cc.bpm)}</span></div>` : '';
   const tip = `<div class="coach-tip" id="cc-tip">${ccTipHtml()}</div>`;
-  /* The mic advice (one short line, then the tip and the set-up line in a
-     closed fold, coachMicFoldHtml) goes in whichever column has room on a
-     1366x657 screen: Power Chord Switch's right column, under the charts;
-     Change Up's left column, above Start (under its charts it made the setup
-     682px tall; tools/smoke.mjs changeup-layout). */
-  const micFold = coachMicFoldHtml(tip + coachSetupLineHtml());
+  /* How to play (the tip) stays open under the charts, in the right column in both games. The mic advice (one short
+     line, then the set-up line in a closed fold, coachMicFoldHtml) goes where there is room on a 1366x657 screen:
+     Power Chord Switch's right column, under the tip; Change Up's left column, above Start (the tip and the fold
+     both under its charts made the setup 677px tall; tools/smoke.mjs changeup-layout). */
+  const micFold = coachMicFoldHtml((power ? `<div class="coach-tip">${t('games.pw.tipMic')}</div>` : '') + coachSetupLineHtml());
   const note = msg ? `<div class="coach-note">${escHtml(msg)}</div>` : '';
   /* Power Chord Switch uses the width of the games screen: the settings (speed,
      tempo, the pairs, Start) in the left column, the two charts and the tip in
      the right (styles.css .cc-cols). Start is still wrapped in .cc-startbar, but
      in this game that bar does not stick: everything fits on a 657px screen. */
+  // A speed or loop pick repaints this screen: an open mic fold stays open.
+  const foldWasOpen = !!body.querySelector('.coach-mic-fold[open]');
   body.innerHTML = power
     ? `${note}<div class="cc-cols">
          <div class="cc-col-set">${songsView ? pwBackBtnHtml("ccPickView('pairs')") : ''}<div class="cc-speedtempo">${speedRow}${tempoRow}</div>${viewTabs}<div class="cc-groups${songsView ? ' cc-groups-songs' : ''}">${pills}</div>${ladderNote}<div class="cc-startbar">${startBtn}</div></div>
-         <div class="cc-col-pic">${pic}${micFold}</div>
+         <div class="cc-col-pic">${pic}${tip}${micFold}</div>
        </div>
        ${coachFootHtml(true)}`
     : `${note}<div class="cc-up-groups">${pills}</div>
        <div class="cc-cols">
          <div class="cc-col-set">${speedRow}${bpmRow}${micFold}<div class="cc-startbar">${startBtn}</div></div>
-         <div class="cc-col-pic">${pic}</div>
+         <div class="cc-col-pic">${pic}${tip}</div>
        </div>
        ${coachFootHtml()}`;
   /* Change Up's setup is wide (the three loop lists side by side, settings left,
      the chosen loop's charts right: styles.css .cc-open-setup); its count-in,
      play and done screens keep the 560px column, so ccStart takes the class off. */
   body.classList.toggle('cc-open-setup', !power);
+  if (foldWasOpen){ const fd = body.querySelector('.coach-mic-fold'); if (fd) fd.open = true; }
 }
 
 /* The round a Start builds from the chosen loop, its chords and the speed.

@@ -1326,15 +1326,20 @@ async function setupScreensWalk(page, run, events, stats) {
     ['Note Runner: Fretboard, level', 'nr-body', `FB_LEVELS.map((_, i) => i)`, i => `gamesShow('fretrunner'); fbPick(${i})`],
     ['Riff Runner, My guitar, song', 'rn-body', `RN_SONGS.map((_, i) => i).filter(i => rnSongUnlocked(i))`, i => `gamesShow('runner'); rnPick(${i}); rnSetMode(true)`],
     ['Note Runner, level', 'nr-body', `NR_LEVELS.map((_, i) => i)`, i => `gamesShow('noterunner'); nrPick(${i})`]];
+  // Rows are counted over the line's TEXT nodes only: its line icon (gcIco, vertical-align -0.15em) sits a pixel off the text's top and is not a row.
+  // The games with a mic fold; opened, all three still end Start on a 657px screen (measured 2026-12-20, EN and ES).
+  const OPEN_FOLD_FITS = ['Change Up', 'Power Chord Switch', 'Strum Radar'];
   const probe = body => `(() => { const sc = document.getElementById('games-screen'), want = t('micpre.setup');
     const scrollH0 = sc.scrollHeight, start0 = [...document.querySelectorAll('#${body} .coach-start')].find(e => e.offsetParent);
     const startBottom0 = start0 ? Math.round(start0.getBoundingClientRect().bottom) : null;
     document.querySelectorAll('#${body} details.coach-mic-fold').forEach(d => { d.open = true; });
+    const scrollOpen = sc.scrollHeight, startO = [...document.querySelectorAll('#${body} .coach-start')].find(e => e.offsetParent);
+    const startOpen = startO ? Math.round(startO.getBoundingClientRect().bottom) : null;
     const lines = [...document.querySelectorAll('#${body} .coach-tip')].filter(e => e.textContent.includes(want));
-    let rows = 0; if (lines[0]) { const r = document.createRange(); r.selectNodeContents(lines[0]); rows = new Set([...r.getClientRects()].filter(x => x.width > 1).map(x => Math.round(x.top))).size; }
+    let rows = 0; if (lines[0]) { const tops = new Set(), w = document.createTreeWalker(lines[0], NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { const r = document.createRange(); r.selectNodeContents(n); [...r.getClientRects()].filter(x => x.width > 1).forEach(x => tops.add(Math.round(x.top))); } rows = tops.size; }
     const st = [...document.querySelectorAll('#${body} .coach-start')].find(e => e.offsetParent), ft = [...document.querySelectorAll('#games-panel .coach-foot')].find(e => e.offsetParent);
     document.querySelectorAll('#${body} details.coach-mic-fold').forEach(d => { d.open = false; });
-    return { shown: sc.clientHeight > 0, scrollH: scrollH0, clientH: sc.clientHeight, innerH: innerHeight, lines: lines.length, rows,
+    return { shown: sc.clientHeight > 0, scrollH: scrollH0, scrollOpen, startOpen, clientH: sc.clientHeight, innerH: innerHeight, lines: lines.length, rows,
       start: startBottom0, foot: ft ? Math.round(ft.getBoundingClientRect().bottom) : null, footWanted: !!document.querySelector('#games-panel .coach-foot') }; })()`;
   await page.send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 657, deviceScaleFactor: 1, mobile: false });
   await sleep(400);
@@ -1353,6 +1358,8 @@ async function setupScreensWalk(page, run, events, stats) {
         if (m.lines !== 1) fail(w, `the set-up line (micpre.setup) is there ${m.lines} times, want once`);
         else if (m.rows !== 1) fail(w, `the set-up line wraps to ${m.rows} rows, want one`);
         if (m.start == null || m.start > m.innerH) fail(w, `Start ends at ${m.start}px on a ${m.innerH}px screen`);
+        // The fold OPEN (a student who opened it): Start must stay on screen too, for the games that have room.
+        if (OPEN_FOLD_FITS.some(n => name.startsWith(n)) && (m.startOpen == null || m.startOpen > m.innerH)) fail(w, `with the mic fold open Start ends at ${m.startOpen}px on a ${m.innerH}px screen`);
         if (m.footWanted && (m.foot == null || m.foot > m.innerH)) fail(w, `the privacy line ends at ${m.foot}px on a ${m.innerH}px screen`);
         stats.setupScreens = (stats.setupScreens || 0) + 1;
       }

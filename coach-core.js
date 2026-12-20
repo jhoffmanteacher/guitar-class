@@ -200,9 +200,9 @@ function coachSetupLineHtml(center){
   return `<div class="coach-tip coach-setup-line${center ? ' rn-center' : ''}">${gcIco('sliders')} ${escHtml(t('micpre.setup'))}</div>`;
 }
 /* A setup screen's mic advice: ONE short line stays open (quiet room, tune
-   first); the longer tips ride in a closed fold under it, so Start is not
-   buried in small grey text. `innerHtml` is the screen's own tip markup plus
-   coachSetupLineHtml(). Markup only: nothing here touches listening or scoring. */
+   first); the longer mic/room tips ride in a closed fold under it, so Start is
+   not buried in small grey text. `innerHtml` is the mic advice only
+   (coachSetupLineHtml() and the like); the rules of the game stay outside it. Markup only: nothing here touches listening or scoring. */
 function coachMicFoldHtml(innerHtml){
   return `<div class="coach-tip coach-mic-short">${gcIco('mic')} ${escHtml(t('micpre.short'))}</div>`
     + `<details class="coach-mic-fold"><summary>${escHtml(t('micpre.fold'))}</summary>${innerHtml}</details>`;
@@ -463,7 +463,8 @@ function coachRenderReady(msg){
        <span class="coach-bpm-readout" id="coach-bpm-readout">${coach.bpm} BPM</span>
        <button type="button" class="tp-btn" onclick="coachNudgeBpm(5)">+5</button>
      </div>
-     ${coachMicFoldHtml(`<div class="coach-tip">${t(coach.mode === 'chords' ? 'coach.tip.readyChords' : 'coach.tip.readyMelody')}</div>${coachSetupLineHtml()}`)}
+     <div class="coach-tip">${t(coach.mode === 'chords' ? 'coach.tip.readyChords' : 'coach.tip.readyMelody')}</div>
+     ${coachMicFoldHtml(coachSetupLineHtml())}
      <button type="button" class="coach-start" onclick="coachStartCheck()">&#x25B6; ${t('coach.start')}</button>`;
 }
 
