@@ -122,8 +122,10 @@ each take a full row, Songs | Games share the next, My progress the last.**
 - There is **no Live quiz rail button**. Students reach the game from the
   invite and the banner; `EXPLORE_PAGES`' live-quiz entry has `btn: null`.
 - Slack at 1366×657 on m4w2 Set 2 (Modules active, the worst case): **student
-  17px, teacher / dev-bypass −30px**. The Preview-mode note tips it, so the
-  preview rail scrolls a little in the worst case.
+  15px, teacher / dev-bypass −32px** (17 and −30 before the dock labels went to
+  12px on 2026-12-20: the dock grew 53px to 55px, same harness, EN and ES alike).
+  The Preview-mode note tips it, so the preview rail scrolls a little in the
+  worst case.
 
 **The nav rows are a two-column grid, permanently, at every screen size — not a
 single full-width column, and not conditional on screen height.**

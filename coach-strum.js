@@ -1120,7 +1120,8 @@ function srRenderSetup(msg){
        <button type="button" class="tp-btn" onclick="srNudgeBpm(5)">+5</button>
        ${best ? `<span class="cc-best">${t('games.common.bestTodayValue', {value: best.acc + '%' + (best.bpm ? ' (' + t('games.common.atBpm', {bpm: best.bpm}) + ')' : '')})}</span>` : ''}
      </div>
-     ${coachMicFoldHtml(`<div class="coach-tip">${gcIco('guitar')} ${t('games.radar.tipHoldChord')}</div><div class="coach-tip">${t('games.radar.tipQuietRoom')}</div>${coachSetupLineHtml()}`)}
+     <div class="coach-tip">${gcIco('guitar')} ${t('games.radar.tipHoldChord')}</div>
+     ${coachMicFoldHtml(`<div class="coach-tip">${t('games.radar.tipQuietRoom')}</div>${coachSetupLineHtml()}`)}
      <button type="button" class="coach-start" onclick="srStart()">${t('games.radar.startBarsButton', {bars: SR_BARS})}</button>
      ${coachFootHtml()}`;
   /* The setup is wider than the play screen's 560px (styles.css .sr-setup-wide):
