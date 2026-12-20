@@ -857,7 +857,7 @@ function gamesShow(view){
   p.innerHTML = gamesHeadHtml(g.ico + ' ' + t(g.titleKey)) + `<div id="${g.body}"></div>` + (g.foot ? coachFootHtml(g.records) : '');
   g.setup();
 }
-/* A game opened by the student (a hub card, or Free play's Riff Roulette, app/activities.js caFreePlayGames): one usage
+/* A game opened by the student (a hub card, or a game on the caught-up card, app/activities.js caFreePlayGame): one usage
    count (app/save.js countToolOpen), then the game. Kept apart from gamesShow, which the hub, the language switch and a
    mic that went away also call. The Tuning Simulator leaves for its own page (location.href), and the SDK keeps an
    unanswered write in this page's memory only, so the count would die with the page: what is pending is sent now and

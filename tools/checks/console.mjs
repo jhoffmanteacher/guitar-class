@@ -1369,7 +1369,10 @@ async function checkUsageCounts(ctx) {
           `simLinkClick restored from the back-forward cache mid-wait: ${JSON.stringify(after)}; offline held back ${offHeld} with ${off.timers.length} timer(s) (want a plain pageshow to keep the wait, a restore to end it with no late page load, offline never held; and app/start.js to register document 'click' → simLinkClick with capture, window 'pageshow' → simLinkRestored)`);
       }
     }
-    gameLits = [...stripJsComments(appSrc + '\n' + coachSrc).matchAll(/\bgamesOpenGame\(\s*'([a-z0-9]+)'\s*\)/g)].map(m => m[1]);
+    /* The games the caught-up card offers (CA_FREEPLAY_GAMES, app/activities.js; it opens one with caFreePlayGame(key) →
+       gamesOpenGame(key)), by key: there is no literal gamesOpenGame('x') call any more. */
+    const fpArr = /const CA_FREEPLAY_GAMES = \[([\s\S]*?)\n\];/.exec(stripJsComments(appSrc));
+    gameLits = fpArr ? [...fpArr[1].matchAll(/key:\s*'([a-z0-9]+)'/g)].map(m => m[1]) : [];
   }
   /* The floating tools (fab-tools.js togglePopup, run): an OPEN counts its tool once, a close counts nothing (review
      R1-5a: a close counted as an open passed every guard). */
@@ -1448,7 +1451,7 @@ async function checkUsageCounts(ctx) {
   const usageGames = TOOLS.filter(t => t.id.startsWith('game-')).map(t => t.id.slice(5));
   is(metaKeys.length >= 18 && JSON.stringify([...metaKeys].sort()) === JSON.stringify([...usageGames].sort()) && new Set(usageGames).size === usageGames.length,
     `TEACHER_USAGE_GAMES (teacher-usage.js) holds ${JSON.stringify(usageGames)}, GAMES_META (coach-hub.js) ${JSON.stringify(metaKeys)}: want one row per game, the same keys`);
-  is(gameLits.length > 0 && gameLits.every(k => metaKeys.includes(k)), `gamesOpenGame(${JSON.stringify(gameLits)}) in the site: each must open a GAMES_META game (Free play's Riff Roulette at least)`);
+  is(gameLits.length === 3 && gameLits.every(k => metaKeys.includes(k)), `CA_FREEPLAY_GAMES ${JSON.stringify(gameLits)} (app/activities.js, the caught-up card): want exactly 3 games, each a GAMES_META game`);
   const sj = run('JSON.stringify(SONG_JOURNEYS.map(s => s.url))');
   const slugs = JSON.parse(sj).map(u => (/tabs\/([a-z0-9-]+)\.html/.exec(u) || [])[1]);
   const rowsJ = TOOLS.filter(t => t.id.startsWith('journey-')).map(t => t.id.slice(8));

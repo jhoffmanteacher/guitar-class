@@ -472,15 +472,15 @@
             <div class="ca-bar-open" id="ca-bar-open" hidden></div>
             <span class="page-topbar-spacer"></span>
           </div>
-          <div class="page-body" id="class-activities-body"></div>
-          <!-- "Pick up where you left off" — filled by renderResumeCard()
-               (app/shell.js), called from renderClassActivities() once Today's own
-               groups are in. Moved here from the practice column 2026-09-11
-               (Today-first work order, Phase 1): once today's activities are
-               done, "Your practice" is the next thing on the page. Stays
-               hidden for a brand-new student, and for a still-gated one
-               (nothing to resume to yet). -->
+          <!-- "Next up" strip — filled by renderResumeCard() (app/shell.js),
+               called from renderClassActivities() once Today's own groups are
+               in. First thing under the page title since 2026-12-20 (it was
+               the last thing on the page, "Pick up where you left off"):
+               today's activity, the lesson step, one review skill. Stays
+               hidden when there is nothing to do, and for a still-gated
+               student. -->
           <div id="resume-card" class="resume-card" hidden></div>
+          <div class="page-body" id="class-activities-body"></div>
         </div>
       </div>
       <div id="week-panels"></div>

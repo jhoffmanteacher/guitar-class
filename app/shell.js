@@ -507,15 +507,20 @@ function setCompletion(w){
   return { done, total: skills.length };
 }
 
-/* ── "Pick up where you left off" resume card ──
-   One card above the set panels, filled once per page load (onModuleChange's
-   first completed run), so a student sitting back down lands on a one-tap
-   route back to exactly where they stopped — the lesson ladder or the
-   checklist in their current set, and the Song Journey they touched most
-   recently.
-   Session-only: dismissing or using it removes it until the next page load,
-   which on a class Chromebook means the next class period. Read-only over
-   `completed` / `songReady` — it never writes progress. */
+/* ── "Next up" strip (the old "Pick up where you left off" card) ──
+   One strip at the top of In class, filled by renderClassActivities() once
+   Today's own groups are in, and once at the first completed render of the
+   session (onModuleChange). Up to three cells, one button each:
+     · today's activity (the hero, caStartHereId),
+     · the lesson ladder or the checklist in the student's current set,
+     · one Daily Review skill (My progress) not yet reviewed today.
+   The most recently touched Song Journey takes a cell only when one of the
+   three is missing. A piece with nothing to show drops out; with nothing to
+   show at all there is no strip. Hidden while the activity gate is on (the
+   hero is then the only thing to do).
+   Session-only: dismissing it removes it until the next page load, which on a
+   class Chromebook means the next class period. Read-only over `completed` /
+   `songReady` / `practiceLog` — it never writes progress. */
 const SONG_JOURNEYS = [
   { id:'seven-nation-army',        name:'Seven Nation Army',        url:'tabs/seven-nation-army.html' },
   { id:'all-along-the-watchtower', name:'All Along the Watchtower', url:'tabs/all-along-the-watchtower.html' },
@@ -582,45 +587,81 @@ function resumeSongPick(){
   return c[0];
 }
 
+/* Today's activity: the hero card renderClassActivities() picked
+   (caStartHereId), or null when nothing is pending. */
+function resumeActivityPick(){
+  if(caStartHereId === null || caStartHereId === undefined) return null;
+  return (window.CLASS_ACTIVITIES || []).find(a => a.id === caStartHereId) || null;
+}
+
+/* One Daily Review skill (the My progress picks) not yet reviewed today. Reads
+   today's stored picks first (srStoredTodayIds, app/explore.js: the same list
+   My progress shows, never computed here); with none stored yet it takes the
+   least recently practiced earned skill among the modules already loaded.
+   Null when every stored pick is done, or nothing is earned. */
+function resumeReviewPick(){
+  try{
+    if(typeof srStoredTodayIds !== 'function' || typeof srSkillWith !== 'function') return null;
+    const stored = srStoredTodayIds();
+    const ids = (stored.length ? stored : srCandidates()).filter(sid => daysSinceLastRep(sid) !== 0);
+    for(const sid of ids){
+      const hit = srSkillWith(sid);
+      if(hit) return { sid, s:hit.s, w:hit.w };
+    }
+  }catch(e){ /* a half-loaded catalogue: no review cell */ }
+  return null;
+}
+
+function resumeCellHtml(kind, name, meta, btnHtml){
+  return `<div class="resume-row">
+      <div class="resume-what"><span class="resume-kind">${escHtml(kind)}</span><strong title="${escAttr(name)}">${escHtml(name)}</strong>${meta ? `<span class="resume-meta">${escHtml(meta)}</span>` : ''}</div>
+      ${btnHtml}
+    </div>`;
+}
+
 function renderResumeCard(){
   const host = document.getElementById('resume-card');
   if(!host || _resumeCardClosed) return;
-  // The single source of truth for "should this show at all" lives
-  // HERE, not just in renderClassActivities' own caller guard —
-  // a boot-time call (restoreLastSet) fires independently of that render
-  // pass and would otherwise show the card out from under a Today hero the
-  // very first time the page loads. caStartHereId is null exactly when
-  // nothing is pending but cards the teacher cleared for this student (see
-  // renderClassActivities).
-  if(document.body.classList.contains('ca-gated') || caStartHereId !== null){
+  // The single source of truth for "should this show at all" lives HERE, not
+  // just in renderClassActivities' own caller guard — a boot-time call
+  // (restoreLastSet) fires independently of that render pass. Gated: the
+  // hero is the only thing to do, so no strip.
+  if(document.body.classList.contains('ca-gated')){
     host.hidden = true; host.innerHTML = ''; return;
   }
-  const song = resumeSongPick();
-  // Day-one students (no step checked anywhere, no song touched) skip the
-  // card entirely — "resume" would be noise on a first visit.
+  const cells = [];
+  const act = resumeActivityPick();
+  if(act){
+    const num = caNumber(act);
+    cells.push(resumeCellHtml(t('ca.startHere'), (num ? `#${num} ` : '') + caTitle(act), '',
+      `<button type="button" class="resume-go" onclick="caFocusActivity(${jsonAttrArg(act.id)})">${t('resume.open')}</button>`));
+  }
+  // Day-one students (no step checked anywhere) get no lesson cell:
+  // "resume" would be noise on a first visit.
   const anyProgress = Object.keys(completed||{}).some(k=>completed[k]===true);
   const mod = anyProgress ? resumeModuleTarget() : null;
-  if(!mod && !song){ host.hidden = true; host.innerHTML=''; return; }
-  const rows = [];
   if(mod){
     const meta = mod.lesson
       ? `${t('nav.lessonTitle')} · ${t('progress.stepsDone',{done:mod.done,total:mod.total})}`
       : t('resume.checklistNext');
-    rows.push(`<div class="resume-row">
-      <div class="resume-what"><strong>${escHtml(tSetLabel(mod.w.label))}</strong><span class="resume-meta">${escHtml(meta)}</span></div>
-      <button type="button" class="resume-go" onclick="resumeGoModule('${escAttr(mod.w.id)}','${escAttr(mod.tab)}')">${t('resume.continue')}</button>
-    </div>`);
+    cells.push(resumeCellHtml(t('resume.kindLesson'), tSetLabel(mod.w.label), meta,
+      `<button type="button" class="resume-go" onclick="resumeGoModule(${jsonAttrArg(mod.w.id)},${jsonAttrArg(mod.tab)})">${t('resume.continue')}</button>`));
   }
-  if(song){
-    rows.push(`<div class="resume-row">
-      <div class="resume-what"><strong>${escHtml(song.song.name)}</strong><span class="resume-meta">${escHtml(t('journey.progPill',{ready:song.ready,n:song.total}))}</span></div>
-      <button type="button" class="resume-go" onclick="resumeGoSong('${escAttr(song.song.url)}')">${t('resume.open')}</button>
-    </div>`);
+  const rev = resumeReviewPick();
+  if(rev){
+    cells.push(resumeCellHtml(t('resume.kindReview'), tf(rev.s,'text'), tSetLabel(rev.w.label),
+      `<button type="button" class="resume-go" onclick="resumeGoReview(${jsonAttrArg(rev.sid)},${jsonAttrArg(rev.w.id)})">${t('sr.go')}</button>`));
   }
+  if(cells.length < 3){
+    const song = resumeSongPick();
+    if(song) cells.push(resumeCellHtml(t('resume.kindSong'), song.song.name, t('journey.progPill',{ready:song.ready,n:song.total}),
+      `<button type="button" class="resume-go" onclick="resumeGoSong(${jsonAttrArg(song.song.url)})">${t('resume.open')}</button>`));
+  }
+  if(!cells.length){ host.hidden = true; host.innerHTML=''; return; }
   host.innerHTML = `<div class="resume-head">
       <span class="resume-title" role="heading" aria-level="3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg> ${t('resume.title')}</span>
       <button type="button" class="resume-close" onclick="dismissResumeCard()" aria-label="${escAttr(t('resume.dismiss'))}" title="${escAttr(t('resume.dismiss'))}">&times;</button>
-    </div>${rows.join('')}`;
+    </div><div class="resume-rows">${cells.join('')}</div>`;
   host.hidden = false;
 }
 
@@ -644,6 +685,14 @@ function resumeGoModule(setId, tab){
   caClosePanel(true);
   const panel = document.getElementById(`${setId}-${tab}`);
   if(panel){ panel.setAttribute('tabindex', '-1'); panel.focus({ preventScroll: true }); }
+}
+/* The review cell: the same jump the Daily Review "Practice this" button makes
+   (srPracticeThis, app/explore.js), from In class instead of My progress. */
+function resumeGoReview(sid, wid){
+  dismissResumeCard();
+  leaveTopPanelForSet();
+  reviewJump(sid, wid);
+  caClosePanel(true);
 }
 function resumeGoSong(url){
   dismissResumeCard();
@@ -1387,7 +1436,9 @@ function buildComingSoon(w){
 
 function buildSet(w){
   // Compact eyebrow line — "Set N" pill, topic, Print — carries identity;
-  // skill bullets and the song-thread link fold behind "About this set".
+  // the skill bullets fold behind "About this set". The song-thread line is
+  // NOT in the fold (2026-12-20): it sits unfolded under the band, at the top
+  // of the lesson panel.
   const printBtn = `<button type="button" class="print-set-btn" onclick="printSet()" title="${escAttr(t('btn.printSetTitle'))}" aria-label="${escAttr(t('btn.printSet'))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg></button>`;
   const setTag = w.title ? `<span class="obj-set-tag" data-i18n-setlabel="${escAttr(w.title)}" translate="no">${escHtml(tSetLabel(w.title))}</span>` : '';
   const titleSpan = w.unit ? `<span class="set-eyebrow-title" role="heading" aria-level="2">${tf(w,'unit')}</span>` : '';
@@ -1430,7 +1481,7 @@ function buildSet(w){
      carry as a tooltip. In the sticky band it would ellipsize to a fragment
      at 1366px once the lesson chrome is in; here it has the width. */
   const subLine = w.subtitle ? `<p class="set-about-sub">${tf(w,'subtitle')}</p>` : '';
-  const about = (skills || thread || subLine) ? `<details class="set-about"><summary>${t('set.about')}</summary><div class="set-about-panel">${subLine}${skills}${thread}</div></details>` : '';
+  const about = (skills || subLine) ? `<details class="set-about"><summary>${t('set.about')}</summary><div class="set-about-panel">${subLine}${skills}</div></details>` : '';
   /* buildLesson() runs BEFORE the band is assembled, on purpose: it leaves
      the lesson chrome (progress pill, "Step n of m", the view toggle) in
      _lessonChrome for the band to carry, instead of spending two more rows
@@ -1452,7 +1503,7 @@ function buildSet(w){
      Songs hub (rail → Songs) lists every song, Module 1's included, with the
      same play buttons. */
   return `${peekBanner}${eyebrow}
-  <div id="${w.id}-${LESSON_TAB}" class="tab-panel tp-station-b active">${lessonHtml}${panelFooter(w,LESSON_TAB)}</div>
+  <div id="${w.id}-${LESSON_TAB}" class="tab-panel tp-station-b active">${thread}${lessonHtml}${panelFooter(w,LESSON_TAB)}</div>
   <div id="${w.id}-checklist" class="tab-panel tp-checklist">${buildChecklist(w)}${panelFooter(w,'checklist')}</div>`;
 }
 
@@ -1468,7 +1519,8 @@ function printSet(){ window.print(); }
 let _printOpened = [];
 // Same problem for the "About this set" disclosure: a closed <details>
 // prints nothing, so a printed set sheet would silently lose its objectives
-// and song-thread line unless it's forced open for the print pass.
+// unless it's forced open for the print pass. (The song-thread line is not in
+// that fold any more: it prints as it is, under the band.)
 let _printOpenedDetails = [];
 window.addEventListener('beforeprint', ()=>{
   _printOpened = [...document.querySelectorAll('.step-fold-panel[hidden]')];
