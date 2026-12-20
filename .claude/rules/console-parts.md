@@ -1,6 +1,7 @@
 ---
 paths:
   - "teacher-today.js"
+  - "teacher-find.js"
   - "teacher-usage.js"
   - "teacher-spotcheck.js"
   - "teacher-backup.js"
@@ -27,6 +28,11 @@ rules and `teacherWriteConfig()` stay in `teacher-console.md`.
   escaping) and `node tools/console-layout-smoke.mjs` (its Today section: the rows, done counts and bars worked out from the stub, the new
   written answers, the falling-behind list and its See all, one screen at 1366x657). A CURRENT activity (dated today, Kept in Today, on Keep practicing)
   opens on its Students tab, any other on Settings (`teacherActivityOpenTab`, teacher-activities.js).
+- `teacher-find.js` (the find box in the header and the student side panel, 2026-12-20; read-only: writes nothing, reads only what the
+  console already holds): checks.mjs 1gm (the find functions run on made-up data, the panel's renderer shared with the full page, every view change
+  closes the panel) and `node tools/console-layout-smoke.mjs` (its find and panel section at 1366x657: each kind of result and where it jumps, Esc, "/",
+  the panel from the Skills grid, an activity's Students tab and Written answers, scroll kept, focus back, Open full page, the roster rows still the full page).
+  A student's name in any list is `teacherNameLinkHtml` (teacher-core.js), a `data-open-student` button.
 - `teacher-usage.js` (Students → Usage, 2026-11-27, read-only; it writes nothing and reads nothing of its own: the counts
   come with each progress doc through `teacherFetchStudents()`, the minutes from the Practice minutes view's read,
   `teacherLoadMinutes()`, run from its button): checks.mjs 1fu (the student-side counting, the console's list against

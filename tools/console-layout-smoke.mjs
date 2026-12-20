@@ -452,9 +452,9 @@ async function main() {
       // A name opens that student's page; "See all" opens Students on Behind the class.
       if (t.stu.length) {
         await js(`document.querySelector('[data-tdy] .tdy-stu').click()`); await sleep(250);
-        const sd = await js(`({ view: teacherView, uid: studentDetailUid })`);
-        if (sd.view !== 'students' || sd.uid !== t.stu[0].uid) fail('today:student', 'a name opened ' + JSON.stringify(sd));
-        await js(`document.querySelector('#t-side [data-view="today"]').click()`); await sleep(250);
+        const sd = await js(`({ view: teacherView, panel: teacherPanelUid, on: document.getElementById('t-stupanel').classList.contains('on') })`);
+        if (sd.view !== 'today' || sd.panel !== t.stu[0].uid || !sd.on) fail('today:student', 'a name opened ' + JSON.stringify(sd) + ' (want the side panel over Today)');
+        await js(`teacherPanelClose()`); await sleep(250);
       }
       if (t.more) {
         await js(`document.querySelector('[data-tdy] [data-today-go="behind"]').click()`); await sleep(250);
@@ -472,6 +472,167 @@ async function main() {
       await js(`document.querySelector('#t-side [data-view="today"]').click()`); await sleep(250);
       const e = errsSince(n0); if (e.length) fail('today', 'page error: ' + e[0]);
       await xss('Today');
+      await size(1366, 768);
+    }
+
+
+    // ── The find box and the student side panel (2026-12-20, teacher-find.js), at 1366x657 ──
+    {
+      const n0 = pageErrors.length;
+      await size(1366, 657);
+      await js(`document.querySelector('#t-side [data-view="today"]').click()`); await sleep(300);
+      const typeFind = async (txt) => { await js(`(() => { const i = document.getElementById('t-find-input'); i.focus(); i.value = ${JSON.stringify(txt)}; i.dispatchEvent(new Event('input', { bubbles: true })); })()`); await sleep(120); };
+      const find = () => js(`({ open: !document.getElementById('t-find-list').hidden, items: [...document.querySelectorAll('#t-find-list .t-find-item')].map(x => ({ label: x.querySelector('.t-find-label').innerText, sub: x.querySelector('.t-find-sub').innerText, on: x.classList.contains('on') })),
+        heads: [...document.querySelectorAll('#t-find-list .t-find-head')].map(x => x.innerText.toLowerCase()), none: (document.querySelector('#t-find-list .t-find-none') || {}).innerText || '',
+        box: (() => { const r = document.getElementById('t-find').getBoundingClientRect(); const h = document.querySelector('header.header').getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, hb: h.bottom, hr: h.right, sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth }; })() })`);
+      const pressKey = (k) => js(`document.getElementById('t-find-input').dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(k)}, bubbles: true, cancelable: true }))`);
+      const where = () => js(`({ view: teacherView, uid: studentDetailUid, act: activityDetailId, tab: activityDetailTab, songsFind: teacherSongsFind, manage: typeof teacherManageSection === 'undefined' ? null : teacherManageSection, val: document.getElementById('t-find-input').value })`);
+      // The box is in the header, inside it, one row, and the header did not grow.
+      let f = await find();
+      if (f.box.t < 0 || f.box.b > f.box.hb || f.box.r > f.box.hr) fail('find:box', 'the find box is outside the header ' + JSON.stringify(f.box));
+      if (await js(`document.getElementById('t-find-input').getAttribute('role')`) !== 'combobox') fail('find:box', 'the input is not a combobox');
+      if (f.open) fail('find:box', 'the list is open with nothing typed');
+      // Students: names and the made-up markup name.
+      await typeFind('student 07'); f = await find();
+      if (!f.open || f.items.length !== 1 || !/Test Student 07/.test(f.items[0].label) || !/Period 4/.test(f.items[0].sub) || f.heads.join() !== 'students') fail('find:student', 'typing "student 07": ' + JSON.stringify(f));
+      await shot('find-01-student-1366x657');
+      await pressKey('Enter'); await sleep(300);
+      let w = await where();
+      if (w.view !== 'students' || w.uid !== 'stub-uid-07' || w.val !== '') fail('find:student', 'Enter opened ' + JSON.stringify(w));
+      await typeFind('evil'); f = await find();
+      if (f.items.length !== 1 || !/Evil/.test(f.items[0].label)) fail('find:xss', 'the markup name is not one result: ' + JSON.stringify(f.items));
+      await xss('the find list');
+      await pressKey('Escape'); f = await find();
+      if (f.open || (await where()).val !== '') fail('find:esc', 'Esc left the list open or text in the box');
+      // Activities: by #number, by id and by a title word. ca-46 is current, so it opens on Students; ca-18 is not, so on Settings.
+      const num46 = await js(`teacherBoardView(teacherClassConfig).number['ca-46']`);
+      await typeFind('#' + num46); f = await find();
+      if (!f.items.length || !/^#\d+ · /.test(f.items[0].label) || f.items[0].on !== true || !f.items.some(i => /ca-46/.test(i.sub)) || !f.heads.includes('activities')) fail('find:activity', `"#${num46}": ` + JSON.stringify(f.items));
+      await typeFind('ca-46'); f = await find();
+      if (f.items.filter(i => /ca-46$/.test(i.sub)).length !== 1 || f.items.length !== 1) fail('find:activity', '"ca-46" is not one result: ' + JSON.stringify(f.items));
+      await pressKey('Enter'); await sleep(350);
+      w = await where();
+      if (w.view !== 'activities' || w.act !== 'ca-46' || w.tab !== 'students') fail('find:activity', 'Enter on ca-46 opened ' + JSON.stringify(w));
+      await typeFind('ca-18'); await pressKey('Enter'); await sleep(350);
+      w = await where();
+      if (w.act !== 'ca-18' || w.tab !== 'settings') fail('find:activity', 'Enter on ca-18 opened ' + JSON.stringify(w));
+      await typeFind('strum pattern'); f = await find();
+      if (!f.items.some(i => /Strum Pattern/.test(i.label))) fail('find:activity', 'a title word finds nothing: ' + JSON.stringify(f.items));
+      // Songs: fills the Songs page's own Find a song box.
+      // A song the Songs page lists (a library card, worked out here from the stub's config): its words find it.
+      const song = await js(`(() => { const a = CLASS_ACTIVITIES.find(a => caIsLibraryCard(a, teacherClassConfig.songLibrary || {})); return a ? teacherActivityTitle(a, teacherClassConfig).split(' — ')[0].replace(/^["“]|["”]$/g, '') : null; })()`);
+      if (!song) fail('find:song', 'the stub has no library song');
+      const words = (song || 'x').toLowerCase().replace(/["”“]/g, '').split(/\s+/).slice(0, 2).join(' ');
+      await typeFind(words); f = await find();
+      const songItems = f.items.filter(i => /Songs page|Teacher-only/.test(i.sub));
+      if (!songItems.length || !f.heads.includes('songs')) fail('find:song', `"${words}" finds no song: ` + JSON.stringify(f));
+      await shot('find-02-activity-and-song-results-1366x657');
+      const songRow = f.items.findIndex(i => /Songs page/.test(i.sub));
+      for (let k = 0; k < songRow; k++) await pressKey('ArrowDown');
+      await pressKey('Enter'); await sleep(450);
+      w = await where();
+      const shown = await js(`(document.querySelector('[data-tsongs-find]') || {}).value`);
+      if (w.view !== 'songs' || !w.songsFind.toLowerCase().includes(words) || !(shown || '').toLowerCase().includes(words)) fail('find:song', 'Enter on a song opened ' + JSON.stringify(w) + ' with the Songs box at ' + JSON.stringify(shown));
+      const listed = await js(`(document.querySelector('[data-tsongs-list]') || {}).innerText || ''`);
+      if (!listed.toLowerCase().includes(words.replace(/["”]/g, ''))) fail('find:song', 'the Songs list after the jump does not show the song: ' + JSON.stringify(listed.slice(0, 100)));
+      await js(`teacherSongsFind = ''`);
+      // Pages: a sidebar row, a Manage section and a page that is not a sidebar row.
+      await typeFind('backup'); f = await find();
+      if (!f.heads.includes('pages') || !f.items.some(i => i.label === 'Backup')) fail('find:page', '"backup": ' + JSON.stringify(f.items));
+      await pressKey('Enter'); await sleep(350);
+      w = await where();
+      if (w.view !== 'manage' || w.manage !== 'backup') fail('find:page', 'Backup opened ' + JSON.stringify(w));
+      await typeFind('practice min'); await pressKey('Enter'); await sleep(350);
+      if ((await where()).view !== 'minutes') fail('find:page', '"practice min" did not open Practice minutes');
+      await typeFind('zzqxj'); f = await find();
+      if (!f.open || f.items.length || !/Nothing matches/.test(f.none)) fail('find:none', JSON.stringify(f));
+      await pressKey('Escape');
+      // "/" focuses the box from the page (not from a typing box).
+      await js(`document.activeElement && document.activeElement.blur(); document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true }))`);
+      if (!(await js(`document.activeElement && document.activeElement.id === 't-find-input'`))) fail('find:slash', '"/" did not focus the find box');
+      await js(`document.activeElement.blur()`);
+      stats.find = 'students, activities (#n, id, title), songs, pages, none, Esc, "/"';
+
+      // ── The side panel ──
+      const panel = () => js(`(() => { const p = document.getElementById('t-stupanel'); if (!p) return null; const r = p.getBoundingClientRect(), b = document.getElementById('t-stupanel-body');
+        return { on: p.classList.contains('on'), uid: teacherPanelUid, view: teacherView, left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), w: Math.round(r.width),
+          name: (p.querySelector('.stu-detail-name') || {}).innerText || '', back: !!p.querySelector('[data-back-to-students]'), full: !!p.querySelector('[data-stupanel-full]'), x: !!p.querySelector('[data-stupanel-close]'),
+          scrollable: b.scrollHeight > b.clientHeight, focus: document.activeElement && (document.activeElement.dataset.stupanelClose !== undefined), winY: Math.round(scrollY) }; })()`);
+      // 1. The Skills grid: the page keeps its scroll, the panel is the full page's own renderer.
+      await js(`document.querySelector('#t-side [data-view="skills"]').click()`); await sleep(400);
+      await js(`window.scrollTo(0, 120); window.__listY = Math.round(scrollY)`); await sleep(100);
+      await js(`window.__opener = document.querySelectorAll('td.nc[data-open-student] .t-name-link')[3]; window.__opener.click()`); await sleep(450);
+      let pn = await panel();
+      const uid3 = await js(`window.__opener.dataset.uid`);
+      if (!pn || !pn.on || pn.uid !== uid3 || pn.view !== 'skills') fail('panel:skills', 'a Skills-grid name did not open the panel over the grid: ' + JSON.stringify(pn));
+      else {
+        if (pn.w > 600 || pn.right !== await js(`document.documentElement.clientWidth`) || pn.top < 40 || pn.bottom !== 657) fail('panel:layout', 'the panel is not docked right under the header at 1366x657: ' + JSON.stringify(pn));
+        if (pn.back) fail('panel:renderer', 'the panel carries the "All students" way back');
+        if (!pn.full || !pn.x || !pn.focus) fail('panel:controls', 'Open full page / X / focus on X: ' + JSON.stringify(pn));
+        if (pn.winY !== await js(`window.__listY`)) fail('panel:scroll', `the page underneath scrolled from ${await js('window.__listY')} to ${pn.winY}`);
+        if (!pn.scrollable) fail('panel:scroll', 'the panel body does not scroll');
+        const same = await js(`(() => { const d = document.createElement('div'); renderTeacherStudentDetail(teacherPanelUid, d); return d.innerHTML === document.getElementById('t-stupanel-body').innerHTML && d.innerHTML.length > 2000; })()`);
+        if (!same) fail('panel:renderer', "the panel's page is not what renderTeacherStudentDetail draws for the full page (or is empty)");
+        if (!/Test Student|Evil|O'Brien/.test(pn.name)) fail('panel:name', 'the panel shows ' + JSON.stringify(pn.name));
+        await shot('panel-01-skills-grid-1366x657');
+        // Another name replaces the student; the panel body keeps one student's page only.
+        await js(`document.querySelectorAll('td.nc[data-open-student]')[6].click()`); await sleep(250);
+        const pn2 = await panel();
+        if (pn2.uid === uid3 || !pn2.on || (await js(`document.querySelectorAll('#t-stupanel .stu-detail-name').length`)) !== 1) fail('panel:replace', 'a second name did not replace the first: ' + JSON.stringify(pn2));
+        // Esc closes it and the name that opened it has focus again.
+        await js(`window.__opener = document.querySelectorAll('td.nc[data-open-student] .t-name-link')[3]; window.__opener.click()`); await sleep(300);
+        await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`); await sleep(350);
+        pn = await panel();
+        if (pn.on || pn.uid !== null || pn.winY !== await js(`window.__listY`)) fail('panel:esc', 'Esc did not close the panel or the page moved: ' + JSON.stringify(pn));
+        if (await js(`document.activeElement !== window.__opener`)) fail('panel:esc', 'focus did not return to the name that opened the panel');
+        if ((await js(`document.getElementById('t-stupanel-body').innerHTML`)).length) fail('panel:esc', 'the closed panel still holds a student page');
+        // The X closes it.
+        await js(`document.querySelectorAll('td.nc[data-open-student]')[3].click()`); await sleep(300);
+        await js(`document.querySelector('[data-stupanel-close]').click()`); await sleep(300);
+        if ((await panel()).on) fail('panel:x', 'the X did not close the panel');
+        // Open full page: the Students page on that student, panel gone.
+        await js(`document.querySelectorAll('td.nc[data-open-student]')[3].click()`); await sleep(300);
+        await js(`document.querySelector('[data-stupanel-full]').click()`); await sleep(350);
+        const full = await js(`({ view: teacherView, uid: studentDetailUid, on: document.getElementById('t-stupanel').classList.contains('on'), back: !!document.querySelector('#t-grid-container [data-back-to-students]'), cur: [...document.querySelectorAll('#t-side [aria-current="page"]')].map(b => b.dataset.view) })`);
+        if (full.view !== 'students' || full.uid !== uid3 || full.on || !full.back || full.cur.join() !== 'students') fail('panel:full', 'Open full page: ' + JSON.stringify(full));
+        // The roster's own rows stay the full page.
+        await js(`backToStudentsRoster(); document.querySelector('.stu-row[data-open-student]').click()`); await sleep(300);
+        const roster = await js(`({ view: teacherView, uid: studentDetailUid, on: document.getElementById('t-stupanel').classList.contains('on') })`);
+        if (roster.view !== 'students' || !roster.uid || roster.on) fail('panel:roster', 'a roster row opened ' + JSON.stringify(roster));
+      }
+      // 2. An activity's Students tab (the roll's names and the table's).
+      await js(`setTeacherView('activities'); teacherPickActivity('ca-46')`); await sleep(500);
+      await js(`teacherSetDetailTab('students')`); await sleep(150);
+      const rollN = await js(`document.querySelectorAll('[data-ta-pane="students"] .ta-roll .t-name-link').length`), tabN = await js(`document.querySelectorAll('[data-ta-pane="students"] td.nc .t-name-link').length`);
+      if (!rollN || !tabN) fail('panel:activity', `names on the Students tab: ${rollN} in the roll, ${tabN} in the table`);
+      await js(`document.querySelector('[data-ta-pane="students"] td.nc .t-name-link').click()`); await sleep(450);
+      pn = await panel();
+      if (!pn || !pn.on || pn.view !== 'activities') fail('panel:activity', 'a Students-tab name: ' + JSON.stringify(pn));
+      if (await js(`activityDetailId`) !== 'ca-46') fail('panel:activity', 'the activity underneath changed');
+      await shot('panel-02-activity-students-tab-1366x657');
+      // A change made in the panel's own page (Clear on Today's activity) draws in the panel; the sidebar closes it.
+      await js(`document.querySelector('#t-side [data-view="skills"]').click()`); await sleep(300);
+      if ((await panel()).on) fail('panel:view', 'a view change left the panel open');
+      // 3. Written answers (two made-up answers).
+      const slotKey2 = await js(`(() => { for (const w of SETS) { const sl = setShortResponses(w); if (sl.length && !sl[0].isPR) return { key: sl[0].key, set: w.id }; } return null; })()`);
+      if (slotKey2) {
+        await js(`['stub-uid-02', 'stub-uid-04'].forEach(u => { const d = __store.get('progress/' + u); d.responses = { ${JSON.stringify(slotKey2.key)}: 'A made-up answer' }; __store.set('progress/' + u, d); }); teacherSetId = ${JSON.stringify(slotKey2.set)}`);
+        await js(`document.querySelector('[data-refresh-students]').click()`); await sleep(700);
+        await js(`document.querySelector('#t-side [data-view="responses"]').click()`); await sleep(400);
+        const rn = await js(`document.querySelectorAll('.tr-card .tr-name .t-name-link').length`);
+        if (rn !== 2) fail('panel:written', rn + ' linked names on Written answers, expected 2');
+        else {
+          await js(`document.querySelector('.tr-card .tr-name .t-name-link').click()`); await sleep(450);
+          pn = await panel();
+          if (!pn || !pn.on || pn.view !== 'responses' || !/made-up answer/.test(await js(`document.getElementById('t-stupanel-body').innerText`))) fail('panel:written', 'a Written-answers name: ' + JSON.stringify(pn));
+          await shot('panel-03-written-answers-1366x657');
+          await js(`teacherPanelClose()`); await sleep(300);
+        }
+        await js(`['stub-uid-02', 'stub-uid-04'].forEach(u => { const d = __store.get('progress/' + u); d.responses = {}; __store.set('progress/' + u, d); }); localStorage.removeItem('gc-teacher-written-seen'); document.querySelector('[data-refresh-students]').click()`); await sleep(700);
+      } else fail('panel:written', 'no answer slot in the loaded sets');
+      await shot('find-03-header-1366x657');
+      await xss('the side panel');
+      const e = errsSince(n0); if (e.length) fail('find+panel', 'page error: ' + e[0]);
       await size(1366, 768);
     }
 

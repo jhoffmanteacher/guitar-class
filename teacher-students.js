@@ -660,13 +660,15 @@ function teacherStudentJump(id){
   const calm=window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   el.scrollIntoView({behavior:calm?'auto':'smooth', block:'start'});
 }
-function renderTeacherStudentDetail(uid){
-  const box=document.getElementById('t-grid-container');
+/* host: the side panel's body (teacher-find.js) draws this same page there, without the way back to the roster and
+   without scrolling the window; omitted, it is the Students page's own detail screen. */
+function renderTeacherStudentDetail(uid, host){
+  const box=host||document.getElementById('t-grid-container');
   // Fall back to the unfiltered roster: this is an explicit uid lookup, not
   // a list render, so a period/archive filter change while this page is
   // open must not make a present student read as "removed".
   const stu=allStudents.find(s=>s.uid===uid) || (allStudentsRaw||[]).find(s=>s.uid===uid);
-  const back=`<button type="button" class="stu-back" data-back-to-students>&#x2190; All students</button>`;
+  const back=host ? '' : `<button type="button" class="stu-back" data-back-to-students>&#x2190; All students</button>`;
   if(!stu){ box.innerHTML=`${back}<div class="t-loading">Could not find that student — they may have signed out or been removed.</div>`; return; }
   const universe=teacherSkillUniverse();
   const tally=teacherStudentTally(stu, universe);
@@ -853,5 +855,5 @@ function renderTeacherStudentDetail(uid){
     <div class="stu-section-head" role="heading" aria-level="4" id="stu-sec-skills">Skills</div>
     ${skillsHtml}
   `;
-  window.scrollTo({top:0});
+  if(!host) window.scrollTo({top:0});
 }
