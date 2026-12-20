@@ -379,14 +379,17 @@
            positioning for those two. Keep practicing and Daily Review used
            to be their own pages in this group; since 2026-09-12 (Today-first
            work order, Phase 2) they're sections inside My progress instead.
-           Games is the one deliberate exception: a full-viewport arcade that
-           covers rail and header, hence the dialog semantics below. See the
-           `overlay` flag on EXPLORE_PAGES in app/shell.js. -->
-      <div class="games-screen" id="games-screen" role="dialog" aria-modal="true" aria-label="Guitar games" data-i18n-attr="aria-label:nav.gamesScreenAria" hidden>
+           Games is both: its list of games (the hub) is an in-column page
+           like the other two (class .games-in-column, role="region", header
+           and rail on screen, since 2026-12-20), and a game that is RUNNING
+           takes the whole viewport (class .games-playing, role="dialog",
+           aria-modal), covering rail and header. coach-hub.js
+           gamesSyncTopbar() switches between the two; see the `overlay`
+           flag on EXPLORE_PAGES in app/shell.js. -->
+      <div class="games-screen games-in-column" id="games-screen" tabindex="-1" role="region" aria-label="Guitar games" data-i18n-attr="aria-label:nav.gamesScreenAria" hidden>
         <div class="games-shell">
           <div class="games-topbar">
             <div class="games-topbar-btns">
-              <button type="button" class="games-exit" id="games-main-btn" onclick="closeGamesScreen(true)">&larr; <span data-i18n="btn.toMainSite">Main site</span></button>
               <button type="button" class="games-exit games-exit--games" id="games-all-btn" onclick="gamesShow('hub')" hidden>&larr; <span data-i18n="games.common.allGames">All games</span></button>
             </div>
             <div class="games-logo" role="heading" aria-level="2" data-i18n="nav.gamesLogo">Guitar Games</div>

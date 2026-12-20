@@ -1080,9 +1080,11 @@ function syncRailStations(){
      overlay: false (Songs · My progress) — loads INTO the main column,
        replacing #week-panels while the rail and header stay put, so a
        student can hop between them the way they hop between sets.
-     overlay: true (Games) — takes the whole viewport, covering rail and
-       header: the arcade is a place you go, not a page you browse, and the
-       rail's practice scaffolding is noise once you're playing.
+     overlay: true (Live quiz, the teacher's test takes) — takes the whole
+       viewport, covering rail and header, so nothing under it can be tapped.
+     Games is overlay:false (since 2026-12-20): its list of games loads into
+       the column like Songs, and a game that is RUNNING covers the viewport
+       itself (.games-playing, coach-hub.js gamesSyncTopbar; body.games-open).
    Anything new in this group joins the table below and picks one of those two,
    rather than inventing a third.
 
@@ -1092,7 +1094,7 @@ function syncRailStations(){
    bookmark or Journey link still has to resolve), which is why they're not
    EXPLORE_PAGES rows: nothing opens a screen by those names. */
 const EXPLORE_PAGES = [
-  { hash: '#games',           screen: 'games-screen',           btn: 'games-btn', overlay: true },
+  { hash: '#games',           screen: 'games-screen',           btn: 'games-btn' },
   { hash: '#songs',           screen: 'songs-screen',           btn: 'songs-hub-btn' },
   { hash: '#my-progress',     screen: 'my-progress-screen',     btn: 'my-progress-btn' },
   { hash: '#class-activities', screen: 'class-activities-screen', btn: 'class-activities-btn' },
@@ -1145,7 +1147,10 @@ function syncExploreNav(){
   const inColumn = !!open && !open.overlay;
   const wasOpen = document.body.classList.contains('explore-open');
   document.body.classList.toggle('explore-open', inColumn);
-  document.body.classList.toggle('games-open', !!open && !!open.overlay);
+  /* games-open = a full-viewport screen is covering the page: an overlay page, or a game that is running (the Games
+     screen is in the column while it shows the list of games, .games-playing while a game runs). */
+  const gamesEl = open && open.hash === '#games' ? document.getElementById(open.screen) : null;
+  document.body.classList.toggle('games-open', (!!open && !!open.overlay) || !!(gamesEl && gamesEl.classList.contains('games-playing')));
   /* Set the position AFTER the class toggle, and read scrollPane() fresh:
      showing/hiding a screen changes .main's height, which decides both
      whether it scrolls at all and how far. (Don't defer this to a

@@ -509,7 +509,7 @@ function checkPracticeMinutes(i18nTable) {
   if (tpaints.length !== 2 || tpaints.some(m => !/PM\.syncHeader\(false\)/.test(m[0]))) fail(`teacher.js paints #user-area in ${tpaints.length} places (expected 2); each must be followed by PM.syncHeader(false) — the console must never show the strip`);
   if (!/var HOST_STRIPS = \['pm-header', 'pm-games'\]/.test(eng) || !/function anchorStrip\(\)\{[\s\S]*?hostStrips\(\)[\s\S]*?elementFromPoint[\s\S]*?h\.contains\(hit\)\) return h;/.test(eng) || /page-topbar|ca-screen/.test(strip(eng))) fail('practice-minutes.js: the toast and recap must anchor to #pm-header or #pm-games, whichever is shown and not covered (not a practice card\'s bar)');
   if (/pm-live|pm-dot|pm\.playing/.test(strip(eng))) fail('practice-minutes.js: "N playing" (.pm-live / pm.playing) was dropped 2026-11-04 and must not come back in the strip');
-  const gamesM = /<div class="games-screen" id="games-screen"[\s\S]*?<div class="games-stage">/.exec(idx);
+  const gamesM = /<div class="games-screen(?: games-in-column)?" id="games-screen"[\s\S]*?<div class="games-stage">/.exec(idx);
   const gBtn = gamesM && /<button\b[^>]*\bid="pm-games"[^>]*>/.exec(gamesM[0]);
   if (!gBtn) fail('index.html: <button id="pm-games"> is missing from the Games screen\'s bar (the header strip is covered there)');
   else {

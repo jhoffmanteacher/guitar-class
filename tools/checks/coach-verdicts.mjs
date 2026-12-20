@@ -404,6 +404,11 @@ function checkCoachVerdicts() {
     const pwBar = css.match(/#cc-body\.cc-power \.cc-startbar\{([^}]*)\}/);
     if (!pwBar || !/position:static/.test(pwBar[1]) || /position:sticky/.test(pwBar[1])) flag('1ca: styles.css must give #cc-body.cc-power .cc-startbar{position:static} \u2014 Power Chord Switch fits 657px in two columns and does not need Start to stick');
     if (!/\.games-shell\{max-width:1240px;/.test(css)) flag('1ca: styles.css .games-shell is no longer max-width:1240px \u2014 the games stopped using the width of a 1366px screen');
+    /* Games opens inside the normal shell (Part C, 2026-12-20): the list is in-column, a running game is the full-screen layer. */
+    const gamesHtml = readFileSync(join(ROOT, 'index.html'), 'utf8'), gamesHub = readFileSync(join(ROOT, 'coach-hub.js'), 'utf8');
+    if (!/<div class="games-screen games-in-column" id="games-screen"[^>]*role="region"/.test(gamesHtml) || /games-main-btn/.test(gamesHtml)) flag('1ca: the Games screen must start as the in-column region (class games-in-column, role=region) with no "Main site" button \u2014 the header and rail stay on screen over the games list');
+    if (!/\.games-screen\.games-in-column\{position:static;/.test(css) || !/\.games-in-column \.games-topbar-btns,\.games-in-column \.pm-strip-games\{display:none !important\}/.test(css)) flag('1ca: styles.css lost the in-column Games rules (.games-screen.games-in-column)');
+    if (!/function gamesSyncTopbar\(inGame\)\{[\s\S]*?'games-playing', !!inGame\)[\s\S]*?'games-in-column', !inGame\)/.test(gamesHub)) flag('1ca: coach-hub.js gamesSyncTopbar() must toggle games-playing / games-in-column so a running game keeps its full-screen mode');
     if (!/#cb-body \.cb-cols,#fz-body \.cb-cols\{display:grid;grid-template-columns:/.test(css)) flag('1ca: styles.css lost the two-column play screen of Chord Blitz and Fret Zap (.cb-cols)');
     if (!/\.lq-screen \.games-shell\{max-width:760px;/.test(css)) flag('1ca: styles.css lost .lq-screen .games-shell{max-width:760px} \u2014 the live quiz would widen with the games');
     if (!/#cc-body\.cc-open-setup \.cc-cols\{display:grid;grid-template-columns:/.test(css) || !/#cc-body\.cc-open-setup \.cc-up-groups\{display:grid;grid-template-columns:repeat\(3,/.test(css)) flag("1ca: styles.css lost Change Up's wide setup (.cc-open-setup .cc-up-groups / .cc-cols)");
