@@ -1,9 +1,11 @@
 ---
 name: ui-ux-pro-max
-description: "Third-party UI/UX design reference (nextlevelbuilder/ui-ux-pro-max-skill v2.15.0, MIT): a local search over styles, palettes, font pairings, 141 UX and accessibility guidelines, icons and charts. Use when designing, restyling or reviewing how a page or console view LOOKS or is interacted with (layout, colour, type, spacing, focus, motion). Not for logic, data or audio work."
+description: "Third-party UI/UX design reference (nextlevelbuilder/ui-ux-pro-max-skill v2.15.0, MIT): a local search over styles, palettes, font pairings, 141 UX and accessibility guidelines, icons and charts. Use when designing, restyling or reviewing how a page or console view LOOKS or is interacted with (layout, colour, type, spacing, focus, motion). Use only when Jonathan picks a FULL UI review: first ask him \"Lite or full UI review?\" (lite = ui-design-lite). Not for logic, data or audio work."
 ---
 
 # UI/UX Pro Max - Design Intelligence
+
+**Ask Jonathan first:** before using this skill or `ui-design-lite` for any UI work, ask him (AskUserQuestion) "Lite or full UI review?" Lite = `ui-design-lite`, full = `ui-ux-pro-max`. Use only the one he picks.
 
 ## In this repo (read first; these win over anything below)
 

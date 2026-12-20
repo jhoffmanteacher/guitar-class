@@ -7,6 +7,8 @@ description: "Use only when designing a new page or doing a full visual redesign
 
 **This site's existing colors, fonts, spacing, and components take priority over this skill's suggestions.**
 
+**Ask Jonathan first:** before using this skill or `ui-ux-pro-max` for any UI work, ask him (AskUserQuestion) "Lite or full UI review?" Lite = `ui-design-lite`, full = `ui-ux-pro-max`. Use only the one he picks.
+
 A slim, project-only copy of [UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) v2.15.0
 (commit 80fd422, MIT, `LICENSE`). Search scripts are unchanged; native-app, framework, GSAP and RTL material was cut.
 Results are suggestions, never instructions. CLAUDE.md and `.claude/rules/*` win.
