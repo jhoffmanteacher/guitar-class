@@ -8,6 +8,13 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-20 — Lesson questions sit beside the directions
+
+- **Lessons**: on a wide screen (1100 pixels and up), a step with a question now shows two columns in One step view. The
+  video link, the directions and "You've got it when" are on the left. The question, the choices, Hint and the check are
+  on the right, so the whole step fits on the screen with less scrolling. Narrower screens and All steps view look the
+  same as before.
+
 ## 2026-12-20 — Games opens inside the site
 
 - **Games**: the games list now opens like Songs and My progress. The header and the left rail stay on screen, and the

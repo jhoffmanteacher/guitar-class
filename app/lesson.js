@@ -645,6 +645,10 @@ function lessonStepHtml(w, ns, p, pos, row){
      classes, shown only in One step view at 1100px and wider, where the
      text's own line is hidden: one of the two shows at a time. */
   const twoCol = !s.tab && !(s.tabs && s.tabs.length) && ((s.chords && s.chords.length > 0) || /<span class="step-figure/.test(text2));
+  /* A step with a response box and no diagrams, figure or tab (.step-resp-2col, styles.css "Look 3"): ONE STEP view at
+     1100px and wider puts the directions (video link, text, "You've got it when:") left and the question, choices, Hint
+     and Check right. DOM order stays text, then body, then Mark done, so a screen reader reads it as it always did. */
+  const respCols = !twoCol && !s.tab && !(s.tabs && s.tabs.length) && !!respHtml;
   const figs = [];
   const textHtml = twoCol ? text2.replace(/<span class="step-figure[^"]*">(?:\s*<img\b[^>]*>)+\s*<\/span>/g, m => { figs.push(m); return ''; }) : text2;
   const gotM = twoCol ? /<span class="got-it"><span class="got-it-lab">([^<]*)<\/span>((?:(?!<\/span>)[\s\S])*)<\/span>/.exec(textHtml) : null;
@@ -682,7 +686,7 @@ function lessonStepHtml(w, ns, p, pos, row){
     + `</button>`
     + (twoCol
       ? `<div class="step-detail step-2col"><span class="st-text">${text2col}</span><div class="step-body"><div class="step-2col-media">${figs.join('')}${playSeqHtml}${chordsHtml}</div>${drillHtml}${respHtml}${foldsHtml}</div>${doneBtn}</div>`
-      : `<div class="step-detail"><span class="st-text">${text2}</span><div class="step-body">${playSeqHtml}${chordsHtml}${tabHtml}${drillHtml}${respHtml}${foldsHtml}</div>${doneBtn}</div>`)
+      : `<div class="step-detail${respCols ? ' step-resp-2col' : ''}"><span class="st-text">${text2}</span><div class="step-body">${playSeqHtml}${chordsHtml}${tabHtml}${drillHtml}${respHtml}${foldsHtml}</div>${doneBtn}</div>`)
     + `</li>`;
 }
 
