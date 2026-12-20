@@ -255,7 +255,7 @@ const STUB = String.raw`(() => {
     activityDates: dates, hiddenActivities: has('ca-22') ? { 'ca-22': true } : {}, optionalActivities: has('ca-23') ? { 'ca-23': true } : {},
     archivedActivities: has('ca-30') ? { 'ca-30': true } : {}, activityPins: ['ca-25', 'ca-46'].filter(has), activityStudents: who,
     // Two cards kept in Today: the list's Kept in Today filter shows exactly these.
-    keepTodayActivities: Object.fromEntries(['ca-24', 'ca-46'].filter(has).map(id => [id, true])),
+    keepTodayActivities: Object.fromEntries(['ca-43', 'ca-46'].filter(has).map(id => [id, true])),
     // One archived student: off every count, the list's and the board's alike.
     archived: { 'stub-uid-05': true } });
   const clone = v => v === undefined ? v : JSON.parse(JSON.stringify(v));
@@ -987,7 +987,7 @@ async function main() {
     // ── "Keep in Today's activities" from the list row (2026-12-18): tick it without opening the activity ──
     {
       await js(`document.querySelector('[data-ta-filter="all"]').click()`); await sleep(80);
-      const kid = 'ca-18';
+      const kid = 'ca-48'; // a Unit 4 card: Semester 1 cards (Units 1-3) carry no Keep in Today tick since bfecbf50
       const rowState = () => js(`(() => { const p = document.querySelector('[data-ta-pick][data-id="${kid}"]'); const w = p && p.closest('.ta-row-wrap');
         const b = w && w.querySelector('.ta-row-keep input[data-set-activity-keep-today]');
         return { box: !!b, checked: !!(b && b.checked), inButton: !!(p && p.querySelector('input')), kept: !!((teacherClassConfig.keepTodayActivities || {})["${kid}"]),
