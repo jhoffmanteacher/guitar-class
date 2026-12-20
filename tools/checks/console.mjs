@@ -383,7 +383,7 @@ async function checkSongPopularity(ctx) {
      who opened, total opens, an archived student left out, 1 vs many wording. */
   {
     const pick = name => { const m = new RegExp(`function\\s+${name}\\s*\\(`).exec(tsrc); return m ? tsrc.slice(m.index, tsrc.indexOf('{', m.index)) + jsFunctionBody(tsrc, name) : ''; };
-    const SONGS_FNS = ['renderTeacherSongs', 'teacherSongsToolsHtml', 'teacherSongsGenreName', 'teacherSongsRows', 'teacherSongsListHtml', 'teacherSongsRowHtml', 'teacherSongsListPaint', 'teacherSongsSetGenre', 'teacherSongsDay', 'teacherSongsFold', 'teacherSongsSetSort', 'teacherSongsFindInput', 'teacherSongsChordHtml', 'teacherSongsVideoOnlyRows', 'teacherSongsVideoOnlyBtnHtml', 'teacherSongsVideoOnlyBodyHtml', 'teacherSongsVideoOnlyPageHtml', 'teacherActivityTitle', 'teacherActivityRenamed', 'teacherActivityRetired', 'teacherActivityDeleted', 'teacherActivityArchived'];
+    const SONGS_FNS = ['renderTeacherSongs', 'teacherSongsToolsHtml', 'teacherSongsGenreName', 'teacherSongsRows', 'teacherSongsListHtml', 'teacherSongsIsMe', 'teacherSongsRowHtml', 'teacherSongsListPaint', 'teacherSongsSetGenre', 'teacherSongsDay', 'teacherSongsFold', 'teacherSongsSetSort', 'teacherSongsFindInput', 'teacherSongsChordHtml', 'teacherSongsVideoOnlyRows', 'teacherSongsVideoOnlyBtnHtml', 'teacherSongsVideoOnlyBodyHtml', 'teacherSongsVideoOnlyPageHtml', 'teacherActivityTitle', 'teacherActivityRenamed', 'teacherActivityRetired', 'teacherActivityDeleted', 'teacherActivityArchived'];
     const fns = SONGS_FNS.map(pick).join('\n');
     const sortsLine = (/^const TEACHER_SONGS_SORTS = .*;$/m.exec(tsrc) || [''])[0];
     const keyLine = (/^const TEACHER_SONGS_SORT_KEY = .*;$/m.exec(tsrc) || [''])[0];
@@ -545,6 +545,10 @@ async function checkSongPopularity(ctx) {
       const cfg = { hiddenActivities: { 'ca-903': true } };
       /* A built song's stars are under its id ('sb quick00001'), never its title ('manana'; review R1-3). */
       const allStudentsRaw = [ { uid: 'a', songOpens: { 'ca-902': 2, 'sb-quick00001': 9 }, songFavs: { 'banjo tune': true, 'zebra song': true, 'sb quick00001': true, 'manana': true } }, { uid: 'b', songOpens: { 'ca-902': 1 }, songFavs: { 'banjo tune': true, 'sb quick00001': true } } ];
+      /* The teacher's own account (2026-12-20, "can we not count opens by my account"): its 50 opens of Zebra Song never
+         count, matched by address in any case; were they counted, "opened" would put ca-901 first. */
+      const TEACHER_EMAIL = 'teacher@example.org';
+      allStudentsRaw.push({ uid: 't', email: ' Teacher@Example.org ', songOpens: { 'ca-901': 50 }, songFavs: {} });
       const store = {};
       const order = h => [...h.matchAll(/data-tsongs-row="([^"]+)"/g)].map(m => m[1]).join(',');
       /* Genres (2026-12-13): a made-up order and map in place of SONG_GENRE_ORDER / songGenreFor (app/explore.js). */
@@ -588,14 +592,14 @@ async function checkSongPopularity(ctx) {
     })()`));
     const want = {
       'start:null': 'title', 'start:bogus': 'title',
-      drawn: 'ca-902,ca-903,sb-quick00001,ca-901', tools: '8:1', genreOpts: 4,
+      drawn: 'ca-902,ca-903,sb-quick00001,ca-901', tools: '14:1', genreOpts: 4,   // the bar's 8 (one pressed) + 6 sortable column heads (2026-12-20)
       chords: '1:1',                                          // Songs open on, above the sort: Full pressed (no chordDefault)
       title: 'ca-902,ca-903,sb-quick00001,ca-901',            // Apple Tree, Banjo Tune, Mañana, Zebra Song
       artist: 'ca-901,sb-quick00001,ca-902,ca-903',           // Abba, Lolo, Zappa; no artist last
       genre: 'ca-902,sb-quick00001,ca-901,ca-903',            // rock (Apple Tree, Mañana), pop, other
       level: 'ca-901,ca-902,ca-903,sb-quick00001',            // Easy (Zebra), Medium (Apple), Hard (Banjo), none last
       newest: 'sb-quick00001,ca-901,ca-903,ca-902',           // Dec 9, Dec 1, Nov 25, none (Nov 20)
-      opened: 'ca-902,sb-quick00001,ca-903,ca-901',           // 2 students, 1 student (9 opens), then 0s by title
+      opened: 'sb-quick00001,ca-902,ca-903,ca-901',           // by opens (Jonathan 2026-12-20): 9 opens, 3 opens, then 0s by title
       fav: 'ca-903,sb-quick00001,ca-901,ca-902',              // Banjo Tune 2 stars, Mañana 2 (by its id), Zebra Song 1, Apple Tree 0 (2026-12-13)
       favCounts: '2,2,1,0',
       hidden: 'ca-903,ca-902,sb-quick00001,ca-901',           // Hidden first, then by title

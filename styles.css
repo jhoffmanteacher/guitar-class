@@ -2086,16 +2086,29 @@ body.rail-collapsed .rail-tools .tool-popup{
 /* Teacher console Songs view (renderTeacherSongs in teacher-songs.js): one table row per song; it reuses the
    console table (.tg-table) and the board's buttons. */
 .t-songs-intro{font-size:var(--fs-14);color:var(--text2);margin:var(--sp-4) var(--sp-2) var(--sp-12);line-height:1.45}
+/* The two long explanations fold shut under one line each (2026-12-20, EASIER TO GET AROUND in teacher-songs.js). */
+.t-songs-about{margin:0 var(--sp-2) var(--sp-8)}
+.t-songs-about>summary{cursor:pointer;font-size:var(--fs-13);font-weight:600;color:var(--text2);padding:var(--sp-4) 0;width:max-content}
+.t-songs-about>summary:hover{color:var(--text)}
+.t-songs-about[open]>summary{margin-bottom:var(--sp-4)}
+.t-songs-about .t-songs-intro{margin-top:0}
+/* Column heads that sort: plain text until hovered, the on one bold with an arrow. */
+.t-songs-th{all:unset;cursor:pointer;font:inherit;font-weight:600;color:var(--text2);white-space:nowrap;border-radius:var(--radius-sm)}
+.t-songs-th:hover,.t-songs-th.on{color:var(--text)}
+.t-songs-th:hover{text-decoration:underline}
+.t-songs-th:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.t-songs-th-arrow{display:inline-block;min-width:1em;margin-left:var(--sp-2)}
 .t-songs{margin-top:var(--sp-6)}
 /* One row per song (ONE LIST in teacher-songs.js): Song, Artist, Genre, Difficulty, On the Songs page, Added, Students (its last line the favorites), buttons. */
 .t-songs-table td{vertical-align:middle}
+.t-songs-table th,.t-songs-table td{padding-left:var(--sp-8);padding-right:var(--sp-8)}
 .t-songs-c-song{min-width:12em}
 .t-songs-part{font-size:var(--fs-13);color:var(--text2)}
 .t-songs-tag{display:inline-block;margin-left:var(--sp-6);padding:0 var(--sp-6);border-radius:var(--radius-sm);background:var(--bg3);font-size:var(--fs-12);color:var(--text2)}
 .t-songs-c-stu,.t-songs-c-genre{white-space:nowrap}
 .t-songs-c-stu .t-songs-done,.t-songs-c-stu .t-songs-pop,.t-songs-c-stu .t-songs-fav{display:block}
 /* Preview and Copy link on one line, Move to activities under them: the table fits 1366 beside the menu. */
-.t-songs-c-acts{min-width:12.5em;text-align:right}
+.t-songs-c-acts{min-width:10em;text-align:right;white-space:nowrap}
 .t-songs-c-acts .tg-seg-btn{white-space:nowrap;margin:var(--sp-2) 0 var(--sp-2) var(--sp-4)}
 .t-songs-genre{display:inline-flex;align-items:center;gap:var(--sp-6);font-weight:600}
 .t-songs-genre select{font:inherit;font-weight:400;padding:var(--sp-4) var(--sp-8);border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text)}
@@ -2109,7 +2122,8 @@ body.rail-collapsed .rail-tools .tool-popup{
 .t-songs-fav.on{font-weight:600;color:var(--text)}
 .t-songs-added{font-size:var(--fs-13);color:var(--text2);white-space:nowrap}
 /* Sort and "Find a song" above the list (the same row as Manage → Song files). */
-.t-songs-tools{display:flex;align-items:center;gap:var(--sp-8);flex-wrap:wrap;margin:0 var(--sp-2) var(--sp-12);font-size:var(--fs-13);color:var(--text2)}
+.t-songs-tools{display:flex;align-items:center;gap:var(--sp-8);flex-wrap:wrap;margin:0 0 var(--sp-12);font-size:var(--fs-13);color:var(--text2);
+  position:sticky;top:var(--hdr);z-index:3;background:var(--bg2);padding:var(--sp-8) var(--sp-2);box-shadow:0 1px 0 var(--border2)}
 .t-songs-tools-lbl{font-weight:600}
 .t-songs-tools [role=group]{display:inline-flex;gap:var(--sp-4);flex-wrap:wrap}
 .t-songs-find{margin-left:auto;display:inline-flex;align-items:center;gap:var(--sp-6);font-weight:600}

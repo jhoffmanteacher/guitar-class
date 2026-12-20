@@ -36,7 +36,7 @@
    ignored), for this tab only; typing repaints only the list, so the box keeps its focus. checks.mjs 1ch pins the
    eight orders, the default, the genre and the find. Display only: Visible / Hidden, rename and the moves write what
    they always wrote. */
-const TEACHER_SONGS_SORTS = [['title', 'Song title'], ['artist', 'Artist'], ['genre', 'Genre'], ['level', 'Easiest first'], ['newest', 'Newest added'], ['opened', 'Most opened'], ['fav', 'Most favorited'], ['hidden', 'Hidden first']];
+const TEACHER_SONGS_SORTS = [['title', 'Song title'], ['artist', 'Artist'], ['genre', 'Genre'], ['level', 'Easiest first'], ['newest', 'Newest added'], ['opened', 'Most opens'], ['fav', 'Most favorited'], ['hidden', 'Hidden first']];
 const TEACHER_SONGS_SORT_KEY = 'gc-teacher-songs-sort';
 let teacherSongsSort = (() => { try{ const v = localStorage.getItem(TEACHER_SONGS_SORT_KEY); return TEACHER_SONGS_SORTS.some(x => x[0] === v) ? v : 'title'; }catch(e){ return 'title'; } })();
 let teacherSongsFind = '';      // "Find a song": the words typed (this tab only)
@@ -52,7 +52,12 @@ let teacherSongsVideoOnly = false;
 function teacherSongsFold(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
 function renderTeacherSongs(){
   const box=document.getElementById('t-grid-container');
-  const intro=`<div class="t-songs-intro">Every song on the students&rsquo; Songs page, one row each, as they find it there. The songs with videos and no card to play along with are not on that page: <strong>Video-only songs</strong>, after Find a song, lists them. <strong>Visible / Hidden</strong>, the pencil and <strong>Move to activities</strong> work on the Play Along songs; Core songs and class songs are managed in Class activities. Under <strong>Students</strong>, &ldquo;opened&rdquo; counts clicks on the Songs page since Nov 1, 2026 (Core songs with no song-list card of their own since Dec 19, 2026): how many students, and how many times in all. Its last line, <strong>favorites</strong>, counts the students who starred the song on their Songs page.</div>`;
+  /* EASIER TO GET AROUND (Jonathan, 2026-12-20: "make ux of songs page easier to navigate", "make it sortable by number
+     of opens", "can we not count opens by my account"): the two long explanations fold shut under a line each, the
+     sort / genre / find bar stays under the header while the list scrolls, every column head but Students sorts the
+     list (the same sorts as the bar), Preview and Copy link share a line, "Most opened" sorts by opens, and the
+     teacher's own account (teacherSongsIsMe) never counts as an opener. */
+  const intro=`<details class="t-songs-about"><summary>About this page</summary><div class="t-songs-intro">Every song on the students&rsquo; Songs page, one row each, as they find it there. The songs with videos and no card to play along with are not on that page: <strong>Video-only songs</strong>, after Find a song, lists them. <strong>Visible / Hidden</strong>, the pencil and <strong>Move to activities</strong> work on the Play Along songs; Core songs and class songs are managed in Class activities. Under <strong>Students</strong>, &ldquo;opened&rdquo; counts clicks on the Songs page since Nov 1, 2026 (Core songs with no song-list card of their own since Dec 19, 2026): how many students, and how many times in all. Its last line, <strong>favorites</strong>, counts the students who starred the song on their Songs page. Opens by your own account (${escHtml(typeof TEACHER_EMAIL!=='undefined'?TEACHER_EMAIL:'the teacher')}) are not counted.</div></details>`;
   if(!box.querySelector('.t-songs')) box.innerHTML='<div class="t-loading">Loading…</div>';
   loadTeacherClassConfig().then(cfg=>{
     if(teacherView!=='songs') return;   // switched views mid-flight
@@ -102,7 +107,7 @@ function teacherSongsChordHtml(cfg){
   return `<div class="tg-class">`
     +`<div class="tg-class-lbl" id="t-songs-chords-lbl">Songs open on</div>`
     +`<div class="tg-seg" role="group" aria-labelledby="t-songs-chords-lbl">${seg('full','Full chords')}${seg('power','Power chords')}</div></div>`
-    +`<div class="tg-note">Every song card with a Full chords / Power chords switch, Core songs and Play Along songs, opens this way until a student picks one. A student&rsquo;s own pick lasts until you change this setting; then their cards open the new way until they pick again.${own} A student sees a change the next time they load the site or come back to its tab.</div>`;
+    +`<details class="t-songs-about"><summary>How Songs open on works</summary><div class="tg-note">Every song card with a Full chords / Power chords switch, Core songs and Play Along songs, opens this way until a student picks one. A student&rsquo;s own pick lasts until you change this setting; then their cards open the new way until they pick again.${own} A student sees a change the next time they load the site or come back to its tab.</div></details>`;
 }
 async function teacherSetChordDefault(v){
   if(v!=='full' && v!=='power') return;
@@ -259,6 +264,15 @@ function teacherSongsRows(cfg, songs){
   return rows;
 }
 /* The list under the tools: the songs the genre and the find keep, in the chosen order, and a count line. */
+/* The teacher's own account (the signed-in uid, or the teacher address on a progress doc): its Songs-page clicks are
+   not counted as opens (Jonathan, 2026-12-20). Display only. */
+function teacherSongsIsMe(st){
+  if(!st) return false;
+  const me=(typeof currentUser!=='undefined' && currentUser && currentUser.uid) || '';
+  if(me && st.uid===me) return true;
+  const t=typeof TEACHER_EMAIL!=='undefined' ? String(TEACHER_EMAIL).toLowerCase() : '';
+  return !!t && String(st.email||'').trim().toLowerCase()===t;
+}
 function teacherSongsListHtml(){
   const d=teacherSongsDrawn;
   if(!d) return '';
@@ -268,7 +282,7 @@ function teacherSongsListHtml(){
   // Only the songs with a card: the others are on the Video-only songs page (VIDEO-ONLY SONGS, above).
   const info=teacherSongsRows(cfg, songs).filter(r=>r.a).map(r=>{
     const a=r.a;
-    const openers=a ? roster.filter(s=>((s.songOpens||{})[a.id]||0)>0) : [];
+    const openers=a ? roster.filter(s=>!teacherSongsIsMe(s) && ((s.songOpens||{})[a.id]||0)>0) : [];
     // Favorites: the students who starred this song (FAVORITES, above), by the student page's own key.
     const favKey=typeof songsFavKeyOf==='function' ? songsFavKeyOf(r.favSg, r.favA, r.favAk) : '';
     const favs=favKey ? roster.filter(s=>(s.songFavs||{})[favKey]===true).length : 0;
@@ -286,7 +300,7 @@ function teacherSongsListHtml(){
     genre: (x,y)=>(gi(x.genre)-gi(y.genre))||byTitle(x,y),
     level: (x,y)=>(li(x.level)-li(y.level))||byTitle(x,y),   // Easy first; no level last
     newest: (x,y)=>(x.added<y.added?1:x.added>y.added?-1:0)||byTitle(x,y),
-    opened: (x,y)=>(y.openers-x.openers)||(y.opens-x.opens)||byTitle(x,y),
+    opened: (x,y)=>(y.opens-x.opens)||(y.openers-x.openers)||byTitle(x,y),   // the number of opens, then students (2026-12-20)
     fav: (x,y)=>(y.favs-x.favs)||byTitle(x,y),
     hidden: (x,y)=>(y.off-x.off)||byTitle(x,y),
   };
@@ -300,7 +314,10 @@ function teacherSongsListHtml(){
     return words.every(w=>hay.includes(w));
   });
   const count=`<div class="tg-note" role="status">${shown.length===info.length ? `${info.length} songs` : `${shown.length} of ${info.length} songs match.`}</div>`;
-  return count+`<div class="tg-grid-wrap t-songs"><table class="tg-table t-songs-table"><thead><tr><th>Song</th><th>Artist</th><th>Genre</th><th>Difficulty</th><th>On the Songs page</th><th>Added</th><th>Students</th><th><span class="sr-only">Open</span></th></tr></thead>`
+  /* A column head that sorts: the bar's sort of that column (the bar shows which is on, aria-sort says it here). */
+  const th=(label, k)=>{ const on=teacherSongsSort===k;
+    return `<th${on?' aria-sort="'+(k==='newest'||k==='opened'?'descending':'ascending')+'"':''}><button type="button" class="t-songs-th${on?' on':''}" data-tsongs-sort="${k}" title="Sort by ${escAttr(label.toLowerCase())}">${label}<span class="t-songs-th-arrow" aria-hidden="true">${on?(k==='newest'||k==='opened'?'&darr;':'&uarr;'):''}</span></button></th>`; };
+  return count+`<div class="tg-grid-wrap t-songs"><table class="tg-table t-songs-table"><thead><tr>${th('Song','title')}${th('Artist','artist')}${th('Genre','genre')}${th('Difficulty','level')}${th('On the Songs page','hidden')}${th('Added','newest')}<th>Students</th><th><span class="sr-only">Open</span></th></tr></thead>`
     +`<tbody>${shown.map(s=>teacherSongsRowHtml(s, d)).join('')}</tbody></table></div>`;
 }
 /* "Dec 10, 2026": the date a song was added, as the row shows it. */
@@ -350,12 +367,12 @@ function teacherSongsRowHtml(s, d){
      column: the table fits 1366 beside the menu with its buttons. */
   const favLine=roster.length ? `<span class="t-songs-fav${s.favs?' on':''}" title="Students who starred this song on their Songs page">${s.favs} ${s.favs===1?'favorite':'favorites'}</span>` : '';
   const students=(!a ? '' : roster.length
-    ? `<span class="t-songs-done">${done} of ${roster.length} done</span><span class="t-songs-pop" title="Students who opened this song from the Songs page, and how many times in all (since ${s.core && !lib?'Dec 19':'Nov 1'}, 2026)">${popTxt}</span>`
+    ? `<span class="t-songs-done">${done} of ${roster.length} done</span><span class="t-songs-pop" title="Students who opened this song from the Songs page, and how many times in all (since ${s.core && !lib?'Dec 19':'Nov 1'}, 2026; your own account left out)">${popTxt}</span>`
     : (teacherRosterMissing() ? '' : '<span class="t-songs-done">No student data yet</span>'))+favLine;
   const acts=!a ? '' : `<button class="tg-seg-btn" data-open-activity data-id="${escAttr(a.id)}" data-open-tab="preview" title="Open the card as a student sees it">Preview</button>`
     +`<button class="tg-seg-btn" data-copy-activity-link data-id="${escAttr(a.id)}">Copy link</button>`
     /* A built song (an 'sb-' id, Manage → Built songs) stays on the Songs page: no move. */
-    +(lib && !isBuiltSongId(a.id) ? `<button class="tg-seg-btn" data-set-song-place data-id="${escAttr(a.id)}" data-state="activities" title="Move to Class activities: take this off the Songs page and put it back on the Class activities board, in its old slot if it had one, otherwise in Built">Move to activities</button>` : '');
+    +(lib && !isBuiltSongId(a.id) ? `<br><button class="tg-seg-btn" data-set-song-place data-id="${escAttr(a.id)}" data-state="activities" title="Move to Class activities: take this off the Songs page and put it back on the Class activities board, in its old slot if it had one, otherwise in Built">Move to activities</button>` : '');
   return `<tr class="t-songs-row${(isHidden||retired)?' t-board-dim':''}" data-tsongs-row="${escAttr(rowId)}">`
     +`<td class="t-songs-c-song">${song}</td><td>${escHtml(s.artist)}</td><td class="t-songs-c-genre">${escHtml(teacherSongsGenreName(s.genre))}</td>`
     +`<td>${s.level ? `<span class="sh-level sh-level-${s.level}">${s.level[0].toUpperCase()+s.level.slice(1)}</span>` : ''}</td>`
@@ -403,9 +420,12 @@ function teacherSongsSetSort(k){
   try{ localStorage.setItem(TEACHER_SONGS_SORT_KEY, k); }catch(e){}
   const box=document.getElementById('t-grid-container');
   if(!box) return;
-  box.querySelectorAll('[data-tsongs-sort]').forEach(b=>{ const on=b.dataset.tsongsSort===k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  // The bar's buttons change in place; a column head's button is drawn again with the list, and keeps the focus.
+  const fromHead=!!(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('t-songs-th'));
+  box.querySelectorAll('.t-songs-tools [data-tsongs-sort]').forEach(b=>{ const on=b.dataset.tsongsSort===k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
   const list=box.querySelector('[data-tsongs-list]');
   if(list) list.innerHTML=teacherSongsListHtml();
+  if(fromHead && list && list.querySelector){ const h=list.querySelector('.t-songs-th[data-tsongs-sort="'+k+'"]'); if(h) h.focus(); }
 }
 /* The Genre drop-down (this tab only). */
 function teacherSongsSetGenre(g){
