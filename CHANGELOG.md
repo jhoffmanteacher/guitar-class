@@ -8,6 +8,13 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-20 — Games opens inside the site
+
+- **Games**: the games list now opens like Songs and My progress. The header and the left rail stay on screen, and the
+  list fills the page next to them. The "Main site" button is gone; the rail is the way out, and Escape still goes back.
+- **While you play**: a game still fills the whole screen, with its "All games" button at the top left. All games
+  brings the list back.
+
 ## 2026-12-20 — In class starts with "Next up"; each set shows its song
 
 - **In class**: the "Pick up where you left off" card is now "Next up", at the top of the page. It has up to three

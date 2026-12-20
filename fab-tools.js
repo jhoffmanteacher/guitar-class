@@ -466,7 +466,8 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ── Focus trap for the full-screen overlays (a11y) ──
-   #games-screen is position:fixed;inset:0;z-index:120 and sets
+   #games-screen, while a game RUNS (.games-playing; its list of games is an in-column page,
+   .games-in-column, and is not trapped), is position:fixed;inset:0;z-index:120 and sets
    aria-modal="true". aria-modal removes the page behind it from the
    accessibility TREE but does nothing to TAB ORDER, and body{overflow:hidden}
    doesn't either — so one Shift+Tab off "Back to practice" landed on the
@@ -495,7 +496,7 @@ document.addEventListener('keydown',e=>{
    game, so a keyboard student mid-lesson can hit it with no warning. It has
    no [hidden] toggle — lqSyncInvite() removes the element outright when it
    isn't showing — so the selector needs no :not([hidden]) qualifier. */
-const MODAL_OVERLAY_SEL = '.games-screen:not([hidden]), .daily5-overlay, .lq-invite';
+const MODAL_OVERLAY_SEL = '.games-screen:not([hidden]):not(.games-in-column), .daily5-overlay, .lq-invite';
 const MODAL_FOCUSABLE_SEL = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), iframe, [tabindex]:not([tabindex="-1"])';
 document.addEventListener('keydown', e => {
   if(e.key !== 'Tab') return;

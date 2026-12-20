@@ -320,12 +320,10 @@ function fretRender(){
    check starting) goes through gamesStopMic() so the mic never lingers.
    ════════════════════════════════════════════════════════════════════ */
 
-/* The games live on their own full-viewport page: #games in the URL, the
-   browser Back button exits, and the look is its own (arcade gradient shell
-   around a normal-theme stage so the game internals render as designed).
-   One of the four EXPLORE_PAGES in app.js, and the only one flagged
-   `overlay: true` — it covers the rail and header rather than loading into
-   the main column. See that table for why. */
+/* The games live on their own page: #games in the URL, the browser Back button exits. The hub loads into the
+   main column like Songs and My progress (header and rail stay); a running game covers the whole viewport in its
+   own look (arcade gradient shell around a normal-theme stage so the game internals render as designed): see
+   gamesSyncTopbar(). One of the EXPLORE_PAGES in app/shell.js. */
 /* toggleGames() — the header button's handler — is defined in app.js, next
    to coachOpenLazy: the button is on the page before this file has loaded. */
 function openGamesScreen(){
@@ -347,14 +345,13 @@ function openGamesScreen(){
   if (typeof syncExploreNav === 'function') syncExploreNav();
   gamesMoreOpen = false;   // "More games" opens closed on every visit (GAMES_GROUPS)
   gamesShow('hub');
-  /* Keyboard/screen-reader users: focus follows into the page.
+  /* Keyboard/screen-reader users: focus follows into the page (the Games region, which is named by its aria-label).
      gamesClosePanel hands focus back to the Games button. */
-  const exit = screen.querySelector('.games-exit');
-  if (exit) exit.focus();
+  screen.focus({ preventScroll: true });
 }
-/* `toPrevious`: the "Main site" button and Escape go back to the page Games
-   was opened from (exitOverlayHash, app.js). Without it — closeTopPanels on
-   the way to a set — it leaves for the lesson, as before. */
+/* `toPrevious`: Escape goes back to the page Games was opened from (exitOverlayHash, app.js; the "Main site"
+   button is gone since 2026-12-20, the rail is the way out). Without it — closeTopPanels on the way to a set — it
+   leaves for the lesson, as before. */
 function closeGamesScreen(toPrevious){
   if (location.hash === '#games'){ toPrevious ? exitOverlayHash() : exitExploreHash(); return; }  // the router finishes the job
   gamesClosePanel();
@@ -436,13 +433,25 @@ function gamesStopMic(keepPanel){
   }
 }
 
-/* The top bar holds two exits: "Main site" always, and "All
-   games" (back to the hub) only while a game is on screen. Both are in
-   index.html, so the language switch relabels them; this just shows or hides
-   the second one. Every path that draws the hub or a game calls it. */
+/* The Games screen has two looks (Jonathan, 2026-12-20: "Games opens inside the site, header and rail stay"):
+   · the hub (the list of games) is an in-column page like Songs and My progress: .games-in-column, role="region",
+     the header and the rail stay on screen, nothing to exit (the rail is the way out, Escape still goes back);
+   · a game that is RUNNING takes the whole viewport as before: .games-playing, role="dialog" + aria-modal, over the
+     rail and header, with one exit in its bar, "All games" (back to the hub).
+   Every path that draws the hub or a game calls this (gamesRenderHub, gamesShow), so the language switch, a mic that
+   went away and every back-to-the-hub path land on the right look. Shows or hides "All games", switches the two
+   classes and the dialog semantics, and has the page's explore state (syncExploreNav, app/shell.js) follow. */
 function gamesSyncTopbar(inGame){
   const b = document.getElementById('games-all-btn');
   if (b) b.hidden = !inGame;
+  const screen = document.getElementById('games-screen');
+  if (screen){
+    screen.classList.toggle('games-playing', !!inGame);
+    screen.classList.toggle('games-in-column', !inGame);
+    screen.setAttribute('role', inGame ? 'dialog' : 'region');
+    if (inGame) screen.setAttribute('aria-modal', 'true'); else screen.removeAttribute('aria-modal');
+  }
+  if (typeof syncExploreNav === 'function') syncExploreNav();
 }
 /* What's Next? (GAMES_META 'fvnext'): its two modes, each a tip and a Start button that opens the Fretboard Animator
    in that mode: chord switching ('drill': two chords picked, or random ones) first, then the song quiz ('next'). */

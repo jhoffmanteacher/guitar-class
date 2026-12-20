@@ -4977,6 +4977,19 @@ body.games-open{overflow:hidden}
 .games-exit:hover{background:rgba(255,255,255,0.16)}
 .games-logo{text-align:center;font-family:var(--font-display);font-size:var(--fs-22);font-weight:600;letter-spacing:-0.01em;color:#fff;text-shadow:none}
 .games-stage{background:var(--bg);border-radius:18px;padding:var(--sp-18);box-shadow:0 14px 44px rgba(0,0,0,0.4)}
+/* ── The Games list in the column (2026-12-20, Jonathan: "Games opens inside the site, header and rail stay") ──
+   The hub (the list of games) is an in-column page like Songs and My progress: the screen is in the flow, not
+   fixed, with no purple backdrop, its title left-aligned like .page-title, and no exit buttons (the rail is the way
+   out; Escape still goes back). A game that RUNS gets .games-playing instead of .games-in-column (coach-hub.js
+   gamesSyncTopbar) and keeps the full-viewport arcade above. The two pinned rules above (.games-shell max-width
+   1240px, the stage) are unchanged for it. */
+.games-screen.games-in-column{position:static;inset:auto;z-index:0;overflow:visible;background:none}
+.games-screen.games-in-column:focus{outline:none}
+.games-in-column .games-shell{max-width:none;margin:0;padding:var(--sp-24) 0 40px}
+.games-in-column .games-topbar{display:flex;margin-bottom:var(--sp-14)}
+.games-in-column .games-topbar-btns,.games-in-column .pm-strip-games{display:none !important}
+.games-in-column .games-logo{text-align:left;font-size:var(--t-page);color:var(--text)}
+.games-in-column .games-stage{padding:var(--sp-16);border:1px solid var(--border);box-shadow:var(--shadow-card)}
 .games-tagline{text-align:center;font-size:var(--fs-15);font-weight:600;color:var(--text2);margin:var(--sp-2) 0 var(--sp-14)}
 /* arcade meta-layer: today's XP toward the daily goal + the arcade streak */
 .games-meta-bar{display:flex;align-items:center;gap:var(--sp-10);flex-wrap:wrap;justify-content:center;margin:0 0 var(--sp-16);padding:var(--sp-10) var(--sp-14);border-radius:14px;border:1px solid var(--border2);background:var(--bg2)}

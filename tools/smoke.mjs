@@ -3098,7 +3098,7 @@ async function songHelpWalk(page, run, events, stats, base) {
    bypass, so the engine is given a fake signed-in student and a do-nothing Firestore (what tools/pm-e2e.mjs does, smaller:
    this walk is about WHERE the strip is, not what it counts). Looks at six views in both languages at 1366x657 and at
    390 px: the strip is a button, shown, nothing sideways-scrolls, and a practice card OPEN on In class folds the header
-   and its strip away (2026-11-10, body.ca-fold) with none drawn in the card's own bar. Games is a full-screen layer (z 120) over the whole header, so its own bar carries a twin (#pm-games). Clicking it opens My progress (and a second click keeps it open); after a reload it comes back. */
+   and its strip away (2026-11-10, body.ca-fold) with none drawn in the card's own bar. The Games list sits in the page under the header, so the header's strip shows there; a RUNNING game is a full-screen layer (z 120) over the header, and its own bar carries a twin (#pm-games). Clicking that twin opens My progress (and a second click keeps it open); after a reload it comes back. */
 async function pmHeaderWalk(page, run, events, stats) {
   const fail = (w, text) => events.push({ step: 'pm-header:' + w, kind: 'pm-header', text });
   const metrics = (w, h) => page.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
@@ -3114,7 +3114,7 @@ async function pmHeaderWalk(page, run, events, stats) {
      In class: openClassActivitiesScreen(id) from another page left the screen hidden with the card open, so until 2026-11-10
      this view never had a card on screen. */
   const views = [['Modules', 'returnToPractice()'], ['In class', '(toggleClassActivities(), caOpenId && caCloseOpen(), 1)'], ['Songs', 'toggleSongsHub()'], ['Games', 'toggleGames()'], ['My progress', 'toggleMyProgress()'], ['a practice card', card ? `(goExploreHash('class-activities'), caFocusActivity(${JSON.stringify(card)}), 1)` : '0']];
-  /* Exactly one strip is showing and on top in every view: the header's, or on Games its own bar's (#pm-games). An open
+  /* Exactly one strip is showing and on top in every view: the header's, or while a game runs its own bar's (#pm-games, checked by the games-click step below). An open
      card is the exception: the header (and the strip in it) folds away while a card is open on In class (Jonathan,
      2026-11-10: "an open activity should fill the page"; body.ca-fold), and minutes still count (tools/pm-sim.mjs); the
      one strip on top is then the copy in the card's own bar (Look 1, 2026-11-17), which has no id. */
@@ -3130,7 +3130,7 @@ async function pmHeaderWalk(page, run, events, stats) {
       for (const [name, call] of views) {
         const label = `${name} ${lang} ${w}px`;
         await run(`pm-header:go:${label}`, call, 900);
-        const m = await run(`pm-header:probe:${label}`, probe(name === 'Games' ? 'pm-games' : 'pm-header'), 10);
+        const m = await run(`pm-header:probe:${label}`, probe('pm-header'), 10);
         if (!m) { fail(label, 'probe failed'); continue; }
         if (name === 'a practice card' && card) {
           /* The header's strip folds away with the header; the card's own bar carries the one strip on screen (Look 1, 2026-11-17). */
@@ -3141,7 +3141,7 @@ async function pmHeaderWalk(page, run, events, stats) {
           continue;
         }
         if (!m.shown || !m.isButton) fail(label, 'the strip is not a shown button: ' + JSON.stringify(m));
-        else if (m.top.length !== 1 || m.top[0] !== (name === 'Games' ? 'pm-games' : 'pm-header')) fail(label, 'the strips showing and on top are ' + JSON.stringify(m.top) + ', expected only ' + (name === 'Games' ? 'pm-games' : 'pm-header'));
+        else if (m.top.length !== 1 || m.top[0] !== 'pm-header') fail(label, 'the strips showing and on top are ' + JSON.stringify(m.top) + ', expected only pm-header');
         if (m.inCardBar) fail(label, 'a strip is also drawn in the practice card\'s bar');
         if (m.over > 0) fail(label, `the page scrolls sideways by ${m.over}px`);
         if (w === 1366 && lang === 'en' && !(PM_SKIP_WEEK_NOW ? /^\d+ min \d+$/ : /^\d+\/\d+ min \d+$/).test(m.text)) fail(label, 'strip text is ' + JSON.stringify(m.text) + (PM_SKIP_WEEK_NOW ? ' (a skipWeeks week: no goal, want "N min K")' : ''));
@@ -3160,7 +3160,7 @@ async function pmHeaderWalk(page, run, events, stats) {
   await run('pm-header:click2', `document.getElementById('pm-header').click()`, 700);
   if (!(await run('pm-header:open2', `!document.getElementById('my-progress-screen').hasAttribute('hidden')`, 10))) fail('click', 'a second click closed My progress (it must only scroll to the top)');
   stats.pmHeaderClicks = 2;
-  await run('pm-header:to-games', 'toggleGames()', 1200);
+  await run('pm-header:to-games', '(toggleGames(), gamesShow(\'blitz\'), 1)', 1200);
   await run('pm-header:games-click', `document.getElementById('pm-games').click()`, 1200);
   if (!(await run('pm-header:games-open', `document.getElementById('games-screen').hasAttribute('hidden') && !document.getElementById('my-progress-screen').hasAttribute('hidden')`, 10))) fail('games-click', 'clicking the Games bar strip did not close Games and open My progress');
   stats.pmHeaderClicks = 3;
@@ -3719,7 +3719,7 @@ async function a11yWalk(page, run, events, stats, base) {
       if (!st || !st.ok || st.lang !== lang || st.htmlLang !== lang || J(st.dlg) !== J(dialogs)) { fail(`${lang}:${name}`, `the screen is not "${what}" in ${lang}: ${J(st)}`); continue; }
       await scan(`${lang}:${name}`, what);
     }
-    await run(`a11y:${lang}:close`, `(document.getElementById('games-main-btn') && !document.getElementById('games-screen').hidden && document.getElementById('games-main-btn').click(), 1)`, 400);
+    await run(`a11y:${lang}:close`, `(!document.getElementById('games-screen').hidden && document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), 1)`, 400);
   }
   await run('a11y:lang-en', `setLang('en')`, 400);
   // One Song Journey page, English (the walk has no Spanish Journey pages).
@@ -3882,30 +3882,35 @@ async function walk(base, chromePort, label) {
   await run('load-coach', `ensureCoachJs()`, 1500);   // coach.js (the games) is lazy-loaded
   for (const [name, expr] of [['songs', `openSongsScreen()`], ['class-activities', `openClassActivitiesScreen()`], ['my-progress', `openMyProgressScreen()`], ['games-hub', `openGamesScreen()`]]) await run(name, expr, 900);
   if (ON.games) {   // ── area: games (to the optional edge) ──
-  /* The Games top bar has two exits (2026-11-01): "Main site" always, "All games"
-     only inside a game. Clicked for real: hub shows one button, a game shows two,
-     "All games" returns to the hub (still open), "Main site" closes the games. */
+  /* The Games screen has two looks (2026-12-20, coach-hub.js gamesSyncTopbar). The hub (the list) is an in-column
+     page: header and rail on screen, no exit button ("Main site" is gone, the rail is the way out), no focus trap,
+     role "region". A game that RUNS covers the viewport (.games-playing, role "dialog", aria-modal, body.games-open)
+     with one exit, "All games", back to the hub. Clicked for real; Escape (below) still goes back. */
   const exits = await run('games-exits', `(() => {
     const vis = id => { const b = document.getElementById(id); return !!b && !b.hidden && b.getClientRects().length > 0; };
+    const shown = sel => { const e = document.querySelector(sel); const r = e && e.getBoundingClientRect(); return !!r && r.width > 0 && r.height > 0; };
+    const sc = () => document.getElementById('games-screen');
+    const look = () => ({ all: vis('games-all-btn'), inColumn: sc().classList.contains('games-in-column'), playing: sc().classList.contains('games-playing'),
+      pos: getComputedStyle(sc()).position, role: sc().getAttribute('role'), modal: sc().getAttribute('aria-modal'), bodyOpen: document.body.classList.contains('games-open') });
     openGamesScreen();
-    const out = { hub: [vis('games-main-btn'), vis('games-all-btn')] };
-    gamesShow('blitz'); out.game = [vis('games-main-btn'), vis('games-all-btn')];
-    out.labels = [document.getElementById('games-main-btn').textContent.trim(), document.getElementById('games-all-btn').textContent.trim()];
+    const out = { hub: { ...look(), noMainBtn: !document.getElementById('games-main-btn'), header: shown('.header'), rail: shown('.rail'), cards: !!document.querySelector('#games-panel .games-card') } };
+    gamesShow('blitz'); out.game = look();
+    out.labels = [document.getElementById('games-all-btn').textContent.trim()];
     document.getElementById('games-all-btn').click();
-    out.afterAll = { open: !document.getElementById('games-screen').hidden, hub: !!document.querySelector('#games-panel .games-card'), btns: [vis('games-main-btn'), vis('games-all-btn')] };
-    gamesShow('blitz'); document.getElementById('games-main-btn').click();
+    out.afterAll = { open: !sc().hidden, hub: !!document.querySelector('#games-panel .games-card'), ...look() };
+    gamesShow('blitz'); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     return out;
   })()`, 600);
   const gamesClosed = await run('games-main-closed', `document.getElementById('games-screen').hidden`, 400);
-  /* "Main site" goes back to the page Games was opened FROM (2026-11-02), not
-     all the way to the lesson: In class → Games → Main site lands on In class.
+  /* Escape goes back to the page Games was opened FROM (2026-11-02), not
+     all the way to the lesson: In class → Games → Escape lands on In class.
      Through the real hash router, since that is where the bug lived. */
   await run('games-from-ca-reset', `(() => { history.replaceState(null, '', location.pathname + location.search); routeExploreHash(); })()`, 600);
   await run('games-from-ca-open-ca', `goExploreHash('class-activities')`, 900);
   await run('games-from-ca-open-games', `goExploreHash('games')`, 900);
-  await run('games-from-ca-main', `document.getElementById('games-main-btn').click()`, 900);
+  await run('games-from-ca-main', `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`, 900);
   const backTo = await run('games-from-ca-where', `({ hash: location.hash, ca: !document.getElementById('class-activities-screen').hidden, games: !document.getElementById('games-screen').hidden })`, 50);
-  if (backTo && (backTo.hash !== '#class-activities' || !backTo.ca || backTo.games)) events.push({ step: 'games-exits', kind: 'games-exits', text: `In class → Games → Main site landed on ${JSON.stringify(backTo)} (want In class open, games closed)` });
+  if (backTo && (backTo.hash !== '#class-activities' || !backTo.ca || backTo.games)) events.push({ step: 'games-exits', kind: 'games-exits', text: `In class → Games → Escape landed on ${JSON.stringify(backTo)} (want In class open, games closed)` });
   await run('games-from-ca-leave', `exitExploreHash()`, 900);
   await run('games-reopen', `openGamesScreen()`, 400);   // the steps after this one need the screen open
   /* The Games page by what each game teaches (GAMES_GROUPS, 2026-11-14), clicked for real: "More games" opens
@@ -3943,11 +3948,12 @@ async function walk(base, chromePort, label) {
   }
   if (exits) {
     const j = JSON.stringify;
-    if (j(exits.hub) !== '[true,false]') events.push({ step: 'games-exits', kind: 'games-exits', text: `hub shows [Main site, All games] = ${j(exits.hub)} (want [true,false])` });
-    if (j(exits.game) !== '[true,true]') events.push({ step: 'games-exits', kind: 'games-exits', text: `a game shows [Main site, All games] = ${j(exits.game)} (want [true,true])` });
-    if (!exits.afterAll.open || !exits.afterAll.hub || j(exits.afterAll.btns) !== '[true,false]') events.push({ step: 'games-exits', kind: 'games-exits', text: `All games did not land on the hub: ${j(exits.afterAll)}` });
-    if (gamesClosed !== true) events.push({ step: 'games-exits', kind: 'games-exits', text: 'Main site did not close the games screen' });
-    const wantLabels = await run('games-exit-labels', `[t('btn.toMainSite'), t('games.common.allGames')].map(x => '\u2190 ' + x)`, 50);
+    const h = exits.hub, g = exits.game, aa = exits.afterAll;
+    if (!h.noMainBtn || h.all || !h.header || !h.rail || !h.cards || !h.inColumn || h.playing || h.pos === 'fixed' || h.role !== 'region' || h.modal || h.bodyOpen) events.push({ step: 'games-exits', kind: 'games-exits', text: `the Games hub must sit in the column (header and rail showing, no Main site button, no All games, not fixed, region, not modal): ${j(h)}` });
+    if (!g.all || !g.playing || g.inColumn || g.pos !== 'fixed' || g.role !== 'dialog' || g.modal !== 'true' || !g.bodyOpen) events.push({ step: 'games-exits', kind: 'games-exits', text: `a running game must cover the viewport with All games showing (playing, fixed, dialog, modal): ${j(g)}` });
+    if (!aa.open || !aa.hub || aa.all || !aa.inColumn || aa.playing || aa.bodyOpen) events.push({ step: 'games-exits', kind: 'games-exits', text: `All games did not land on the in-column hub: ${j(aa)}` });
+    if (gamesClosed !== true) events.push({ step: 'games-exits', kind: 'games-exits', text: 'Escape did not close the games screen' });
+    const wantLabels = await run('games-exit-labels', `[t('games.common.allGames')].map(x => '\u2190 ' + x)`, 50);
     if (wantLabels && j(exits.labels.map(x => x.replace(/\s+/g, ' '))) !== j(wantLabels)) events.push({ step: 'games-exits', kind: 'games-exits', text: `exit labels ${j(exits.labels)} (want ${j(wantLabels)})` });
   }
   /* The Live quiz screen shares .games-topbar but keeps ONE bare .games-exit
