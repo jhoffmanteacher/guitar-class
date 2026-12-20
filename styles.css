@@ -5351,7 +5351,7 @@ body.games-open{overflow:hidden}
    Note Hunt's fixed ten. ── */
 .games-card.gc-simonguitar::before{background:var(--amber-text)}
 .psg-legend{font-size:var(--fs-13);color:var(--text2);text-align:center;margin-top:var(--sp-10)}
-.psg-pads{display:grid;grid-template-columns:repeat(3,minmax(0,132px));justify-content:center;gap:var(--sp-10);margin:var(--sp-12) 0}
+.psg-pads{display:grid;grid-template-columns:repeat(3,minmax(0,132px));justify-content:center;gap:var(--sp-10);margin:var(--sp-8) 0}
 /* aspect-ratio keeps the Simon square on a phone; the cap stops six of them
    filling half a desktop panel — they're read, not tapped. */
 .psg-pad{position:relative;aspect-ratio:1;max-height:132px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:var(--sp-4);text-align:center;border-radius:14px;border:1px solid var(--border2);background:var(--bg2);transition:background .1s,border-color .1s}
