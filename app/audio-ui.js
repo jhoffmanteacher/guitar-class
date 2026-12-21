@@ -1257,7 +1257,10 @@ function coachChordBtnRowHtml(chords, skillIds){
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape') return;
   const vo=document.getElementById('video-overlay'); if(vo&&!vo.hidden) clearPanel();
-  const gs=document.getElementById('games-screen'); if(gs&&!gs.hasAttribute('hidden')&&typeof closeGamesScreen==='function') closeGamesScreen(true);
+  /* The Games list sits in the column beside the rail, so Escape aimed at a rail tool popup (Metronome, Tuner...) must
+     close only the popup: Games goes back only when a game is running or focus is inside the Games screen. */
+  const gs=document.getElementById('games-screen');
+  if(gs&&!gs.hasAttribute('hidden')&&(gs.classList.contains('games-playing')||gs.contains(document.activeElement))&&typeof closeGamesScreen==='function') closeGamesScreen(true);
   if(document.body.classList.contains('rail-open')) closeRail();
 });
 

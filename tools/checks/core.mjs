@@ -731,7 +731,19 @@ function checkRespTwoCol(sets, buildSet, ctx) {
     }
   } finally { setLang('en'); }
   if (!resp || !cols) flag(`1ab5 saw ${resp} response steps and ${cols} two-column ones in ${steps} steps: it cannot tell them apart (the markup changed? update this check)`);
-  if (!bad) ok(`${cols} of ${resp} response steps (${steps} steps, 2 languages) draw step-resp-2col; none on a figure, chords or tab step`);
+  // The class alone does nothing: styles.css must turn it into a two-column grid, only in One step view at 1100px and wider
+  // (a block there, or a rule that drops the media query, leaves the question under the directions or squeezes a narrow screen).
+  const css = readFileSync(join(ROOT, 'styles.css'), 'utf8').replace(/\s+/g, ' ');
+  const mq = /@media screen and \(min-width:1100px\)\s*\{([^}]*\.step-resp-2col[^}]*\}[^}]*\}[^}]*\}[^}]*\})\s*\}/.exec(css);
+  const grid = mq && mq[1];
+  if (!grid) flag('styles.css: the .step-resp-2col rules are not inside @media screen and (min-width:1100px) any more (1ab5)');
+  else {
+    if (!/\.dp\.focus \.step-detail\.step-resp-2col\{display:grid;grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/.test(grid)) flag('styles.css: .dp.focus .step-detail.step-resp-2col is not display:grid with two equal columns (1ab5)');
+    if (!/\.step-resp-2col > \.st-text\{grid-column:1;/.test(grid)) flag('styles.css: .step-resp-2col > .st-text is not pinned to column 1 (1ab5)');
+    if (!/\.step-resp-2col > \.step-body\{grid-column:2;/.test(grid)) flag('styles.css: .step-resp-2col > .step-body is not pinned to column 2 (1ab5)');
+    if (!/\.step-resp-2col > \.step-done-row\{grid-column:1\/-1;/.test(grid)) flag('styles.css: .step-resp-2col > .step-done-row does not span both columns (1ab5)');
+  }
+  if (!bad) ok(`${cols} of ${resp} response steps (${steps} steps, 2 languages) draw step-resp-2col; none on a figure, chords or tab step; styles.css lays the class out as two grid columns at 1100px and wider`);
 }
 
 /* ════════════════════════════════════════════════════════════════════
@@ -773,7 +785,18 @@ function checkSetNames(sets, buildSet, ctx) {
     }
   } finally { setLang('en'); }
   if (!named || !parted) flag(`1ab6 saw ${named} named sets and ${parted} parted ones: it cannot tell them apart (the markup changed? update this check)`);
-  if (!bad) ok(`${named} set bands (2 languages) read "<module · topic> · <set>" with no chip; ${parted} parted set(s) show the one "Part n · Step x of y" counter`);
+  // The counter is drawn once (lessonChromeHtml, checked above) and then rewritten at every step change by
+  // syncStationFocus(): both must name the part for a parted set, and the "n of m steps done" pill must hide whenever the
+  // step counter shows (1101px and wider), or a parted set shows two counters again / loses the part after the first step.
+  const lessonSrc = readFileSync(join(ROOT, 'app/lesson.js'), 'utf8');
+  const sync = /function syncStationFocus\(dp\)\{[\s\S]*?\n\}\n/.exec(lessonSrc);
+  if (!sync) flag('app/lesson.js: syncStationFocus() not found (renamed? update 1ab6 with it)');
+  else if (!/const countKey = parted \? 'fm\.partStepOf' : 'fm\.stepOf';/.test(sync[0]) || !/if\(parted\) params\.p = Number\(part\);/.test(sync[0]))
+    flag('app/lesson.js: syncStationFocus() no longer rewrites a parted set\'s counter as fm.partStepOf with its part number — after the first step change the counter would lose "Part n" (1ab6)');
+  const styleSrc = readFileSync(join(ROOT, 'styles.css'), 'utf8').replace(/\s+/g, ' ');
+  if (!/@media\(min-width:1101px\)\s*\{\s*\.se-chrome\.cf-focus \.prog-pill\{display:none\}\s*\}/.test(styleSrc))
+    flag('styles.css: ".se-chrome.cf-focus .prog-pill{display:none}" (1101px and wider) is not the plain rule any more — a parted set would show the "Part 1 · 0 of 13" pill beside its one counter (1ab6)');
+  if (!bad) ok(`${named} set bands (2 languages) read "<module · topic> · <set>" with no chip; ${parted} parted set(s) show the one "Part n · Step x of y" counter, built and rewritten by syncStationFocus(), and the steps-done pill hides beside it`);
 }
 
 /* ════════════════════════════════════════════════════════════════════

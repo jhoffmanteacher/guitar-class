@@ -370,7 +370,7 @@ function gamesClosePanel(){
   if (p) p.innerHTML = '';
   const btn = document.getElementById('games-btn');
   if (btn) btn.focus();   // return focus to where the page was opened
-  if (typeof syncExploreNav === 'function') syncExploreNav();
+  gamesSyncTopbar(false);   // a hidden screen must not keep claiming to be a modal dialog (after Back from a running game)
 }
 /* No hashchange listener here — routeExploreHash() in app.js drives all four
    explore pages from one place. */

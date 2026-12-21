@@ -3911,6 +3911,31 @@ async function walk(base, chromePort, label) {
   await run('games-from-ca-main', `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`, 900);
   const backTo = await run('games-from-ca-where', `({ hash: location.hash, ca: !document.getElementById('class-activities-screen').hidden, games: !document.getElementById('games-screen').hidden })`, 50);
   if (backTo && (backTo.hash !== '#class-activities' || !backTo.ca || backTo.games)) events.push({ step: 'games-exits', kind: 'games-exits', text: `In class → Games → Escape landed on ${JSON.stringify(backTo)} (want In class open, games closed)` });
+  /* The Games list sits beside the rail, so the rail's tools can be open with it (2026-12-21 review). Escape aimed at a
+     tool popup closes the popup only; the next Escape, with focus in the Games screen, goes back as above. The rail's
+     Games button, tapped on the list, keeps the page (like Songs and My progress). A game closed from outside (Back)
+     leaves no dialog claim on the hidden screen. */
+  await run('games-popup-reset', `(() => { history.replaceState(null, '', location.pathname + location.search); routeExploreHash(); })()`, 600);
+  await run('games-popup-open-ca', `goExploreHash('class-activities')`, 900);
+  await run('games-popup-open-games', `goExploreHash('games')`, 900);
+  await run('games-popup-open-metro', `(togglePopup('metro'), 1)`, 400);
+  const popState = () => `({ hash: location.hash, games: !document.getElementById('games-screen').hidden, metro: document.getElementById('metro-popup').classList.contains('open'), focusIn: document.getElementById('games-screen').contains(document.activeElement) })`;
+  const popOpen = await run('games-popup-state', popState(), 50);
+  await run('games-popup-escape', `document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`, 700);
+  const popEsc = await run('games-popup-after', popState(), 50);
+  if (!popOpen || !popOpen.metro || popOpen.hash !== '#games' || !popOpen.games) events.push({ step: 'games-popup', kind: 'games-popup', text: `the Metronome popup did not open beside the Games list: ${JSON.stringify(popOpen)}` });
+  else if (popEsc.hash !== '#games' || !popEsc.games || popEsc.metro) events.push({ step: 'games-popup', kind: 'games-popup', text: `Escape in the Metronome popup must close the popup and keep the Games list (got ${JSON.stringify(popEsc)})` });
+  await run('games-popup-tap', `document.getElementById('games-btn').click()`, 700);
+  const popTap = await run('games-popup-tap-state', popState(), 50);
+  if (popTap.hash !== '#games' || !popTap.games) events.push({ step: 'games-popup', kind: 'games-popup', text: `tapping the Games rail button on the Games list must keep the page (got ${JSON.stringify(popTap)})` });
+  const popBtn = await run('games-popup-btn', `({ exp: document.getElementById('games-btn').hasAttribute('aria-expanded'), ctl: document.getElementById('games-btn').hasAttribute('aria-controls'), cur: document.getElementById('games-btn').getAttribute('aria-current') })`, 50);
+  if (popBtn.exp || popBtn.ctl || popBtn.cur !== 'page') events.push({ step: 'games-popup', kind: 'games-popup', text: `the Games rail button is navigation like Songs: no aria-expanded / aria-controls, aria-current=page on the list (got ${JSON.stringify(popBtn)})` });
+  await run('games-popup-focus', `(document.getElementById('games-screen').focus(), 1)`, 100);
+  await run('games-popup-escape2', `document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`, 900);
+  const popBack = await run('games-popup-back', popState(), 50);
+  if (popBack.hash !== '#class-activities' || popBack.games) events.push({ step: 'games-popup', kind: 'games-popup', text: `Escape with focus in the Games screen must still go back to In class (got ${JSON.stringify(popBack)})` });
+  const hiddenGame = await run('games-popup-hidden', `(() => { gamesShow('blitz'); const sc = document.getElementById('games-screen'); sc.hidden = false; gamesClosePanel(); return { hidden: sc.hidden, role: sc.getAttribute('role'), modal: sc.getAttribute('aria-modal'), playing: sc.classList.contains('games-playing') }; })()`, 100);
+  if (hiddenGame.role === 'dialog' || hiddenGame.modal || hiddenGame.playing) events.push({ step: 'games-popup', kind: 'games-popup', text: `a closed Games screen must not still claim to be a modal dialog (got ${JSON.stringify(hiddenGame)})` });
   await run('games-from-ca-leave', `exitExploreHash()`, 900);
   await run('games-reopen', `openGamesScreen()`, 400);   // the steps after this one need the screen open
   /* The Games page by what each game teaches (GAMES_GROUPS, 2026-11-14), clicked for real: "More games" opens

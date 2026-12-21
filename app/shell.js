@@ -595,15 +595,16 @@ function resumeActivityPick(){
 }
 
 /* One Daily Review skill (the My progress picks) not yet reviewed today. Reads
-   today's stored picks first (srStoredTodayIds, app/explore.js: the same list
-   My progress shows, never computed here); with none stored yet it takes the
-   least recently practiced earned skill among the modules already loaded.
-   Null when every stored pick is done, or nothing is earned. */
+   today's stored picks only (srStoredTodayIds, app/explore.js: the same list
+   My progress shows, never computed here: srCandidates() needs every module
+   loaded, and a guess from the modules loaded so far could name a skill My progress
+   then leaves out). Null when none are stored yet today (the student has not
+   opened My progress), or every stored pick is done. */
 function resumeReviewPick(){
   try{
     if(typeof srStoredTodayIds !== 'function' || typeof srSkillWith !== 'function') return null;
     const stored = srStoredTodayIds();
-    const ids = (stored.length ? stored : srCandidates()).filter(sid => daysSinceLastRep(sid) !== 0);
+    const ids = stored.filter(sid => daysSinceLastRep(sid) !== 0);
     for(const sid of ids){
       const hit = srSkillWith(sid);
       if(hit) return { sid, s:hit.s, w:hit.w };
@@ -1193,9 +1194,6 @@ function syncExploreNav(){
     const on = id === activeId;
     b.classList.toggle('active', on);
     if(on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
-    // Only the overlay page's button carries aria-expanded (see index.html);
-    // the in-column ones are navigation, not disclosure, so leave them alone.
-    if(b.hasAttribute('aria-expanded')) b.setAttribute('aria-expanded', String(on));
   });
 }
 

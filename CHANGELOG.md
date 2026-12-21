@@ -28,6 +28,8 @@ month to the top of that file, so a session adding an entry here reads a short f
 
 - **Games**: the games list now opens like Songs and My progress. The header and the left rail stay on screen, and the
   list fills the page next to them. The "Main site" button is gone; the rail is the way out, and Escape still goes back.
+  Escape inside the Metronome, Timer or Tuner window closes just that window and leaves the Games list open. Tapping
+  Games in the rail while the list is open keeps you on it, like Songs and My progress.
 - **While you play**: a game still fills the whole screen, with its "All games" button at the top left. All games
   brings the list back.
 
@@ -35,7 +37,8 @@ month to the top of that file, so a session adding an entry here reads a short f
 
 - **In class**: the "Pick up where you left off" card is now "Next up", at the top of the page. It has up to three
   cells, one button each: today's activity, your lesson (it opens on the first step you have not done), and one skill to
-  review from My progress. If one of them has nothing to show, it is left out; with nothing to do, there is no strip.
+  review from My progress (once My progress has chosen today's skills, so it is always one of them). If one of them has
+  nothing to show, it is left out; with nothing to do, there is no strip.
   It still goes away with the × until the next time you open the site.
 - **Each set**: the line that names the Song Journey songs this set builds (it used to be inside "About this set") now
   shows right under the set's top bar, with the same links. Sets with no song line show nothing.
