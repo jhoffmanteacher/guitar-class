@@ -14,7 +14,7 @@ Read first: `tools/song-build/README.md` (flags, owners, decisions.json, the han
 
 ## Inputs (the brief names the folder, `/tmp/song-build/<slug>/`)
 
-`REPORT.md`, `FLAGS.json`, `work/analysis/` (`analysis.txt`: beats, bars from the bass, chords heard, sections),
+`REPORT.md`, `FLAGS-OPEN.json` (the flags to answer; the code settled the rest of `FLAGS.json`), `work/analysis/` (`analysis.txt`: beats, bars from the bass, chords heard, sections),
 `work/measure.txt`, the chart in `in/`, `dry-run.txt` (the card it would write), `spec.json`, and the tab picture in
 `in/` if one came. Read `analysis.txt` and the parts of the others you need; do not page whole files.
 
@@ -70,7 +70,8 @@ header, and hand it back: the thread runs prepare again with `--lead <dir>/part-
 
 ## 3. Each flag: answer it or pass it to Jonathan
 
-For every id in `FLAGS.json`, one answer:
+For every id in `FLAGS-OPEN.json`, one answer (a settled flag in `FLAGS.json` needs none; answer one only when your
+evidence contradicts it):
 - `"accept"`: the proposal stands. Still cite what you checked.
 - a value of the proposal's shape: a different answer. Only for the kinds the README's "Handlers" list; any other
   change is made in `chart.txt` or `shapes.json` and prepare runs again (say which).
@@ -105,6 +106,9 @@ with `"recommend": "no"` (another chart is a prepare input, built only from his 
 given) and the proposed line, its place and the other places the question lists in `"why"`; say in FOR-JONATHAN.md
 which sections and chords each place moves, and when the record has no singing found, that the place could not be
 checked against the sung lines.
+`placed-by`: the chords were placed by the record because the sung-line match went wrong (a chorus found in a later
+repeat). Check two section starts against their singing in `analysis.txt`, then accept `"record"`. If it names a dropped
+`chart-lacks-bars` question and the record does play bars the chart has no line for, `"ask-jonathan"`, `"recommend": "record"`.
 `layout-disagrees` (prepare `--layout`, a web tab's bar counts): the record measured a part, or the whole song, off
 the tab, and that stretch was built from the measurement alone. Accept `"measured"` unless your own evidence (the bass
 roots and bar lengths in `analysis.txt`, the sung times, `measure.txt`) backs the tab; the tab is a web page and is
@@ -155,7 +159,7 @@ one word at most.
       "options": ["mask", "keep"], "recommend": "mask", "why": "chart line 14" } ] }
 ```
 
-One entry under `"answers"` per flag id, none extra. `"added"` (leave it out when empty): `kind` is `maybe-cuss`
+One entry under `"answers"` per open flag id; no id that is not in FLAGS.json. `"added"` (leave it out when empty): `kind` is `maybe-cuss`
 (with `word`: the one word, never a line, letters only as the chart spells it: the site masks words split at an
 apostrophe, so for "hell's" write `hell`; a word not on the chart is refused; answers `mask` | `keep`), `tempo-change` (`as-mapped`, or a change he must
 describe) or `other` (`go` builds the inputs as they are; anything else is a change to the inputs); each with

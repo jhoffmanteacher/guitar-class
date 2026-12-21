@@ -15,7 +15,8 @@ That line (from Jonathan or the project chat) starts this. The code measures and
 an old two-file song): skill `new-playalong`. A song that comes with a solo: "A song with a solo" below.
 
 **After changing the builder** (`tools/song-analyze.py`, `tools/song-build/`, `tools/song-build.mjs`): run
-`node tools/song-build/closed-loop.mjs` (about 9 minutes, one analyzer at a time) and say its count in the report.
+`node tools/song-build/closed-loop.mjs` (about 15 minutes, one analyzer at a time) and `node tools/song-build/settle-test.mjs`,
+and say their counts in the report.
 
 **Working folder rule.** Working files never go in the repo or in his upload folder: `/tmp/song-build/<slug>/` in
 the cloud, `Downloads\claude-work\<song>\` on his computer. Files for him to keep go in `/mnt/project-files/<song>/`.
@@ -43,6 +44,9 @@ node tools/song-build.mjs prepare /tmp/song-build/<slug>/src/record.mp3 /tmp/son
   --song "<title>" --artist "<artist>" --lang en|es [--tab /tmp/song-build/<slug>/src/tab.png] --out /tmp/song-build/<slug> \
   [--layout <merged>/import.json]
 ```
+
+prepare tries the chords by the sung words and, when that shows trouble, by the record alone, and keeps the better one
+(a `placed-by` flag says it switched; README step 5). `--place-by-words` / `--place-by-record` force one.
 
 `--layout` (a web chart only): the record still decides; where it measures a part more than 2 bars off the tab, that
 part is built as without the layout and one `layout-disagrees` flag (first pass) says so.

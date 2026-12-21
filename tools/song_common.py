@@ -77,7 +77,7 @@ def parse_chart(path):
             block += 1
             i += 1
             continue
-        chords, lyric = [], ln
+        chords, lyric, at = [], ln, i + 1   # at: the lyric's line in the file, as song-chart.mjs counts it
         if ln.startswith('!'):
             body = ln[1:]
             chords = [(m.start(), m.group()) for m in re.finditer(r'\S+', body)]
@@ -85,10 +85,11 @@ def parse_chart(path):
             if nxt and not nxt.startswith(('!', '@', '#')):
                 lyric = nxt
                 i += 1
+                at = i + 1
             else:
                 lyric = ''
         words = [(m.start(), m.end(), m.group()) for m in re.finditer(r'\S+', lyric)]
-        rows.append({'section': sec, 'block': block, 'lyric': lyric, 'words': words, 'chords': chords})
+        rows.append({'section': sec, 'block': block, 'lyric': lyric, 'words': words, 'chords': chords, 'line': at})
         i += 1
     return rows
 

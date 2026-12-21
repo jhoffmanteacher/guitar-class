@@ -4,7 +4,8 @@ words.json (as song-check.py writes it, the word under each chord sung on its be
 bar, section starts, meter, cents, pickup). Made-up chords and made-up words only. Usage: synth.py case.json outdir
 
 From the review's closed-loop prototype (2026-12-17). Case keys: bpm, bpb, countIn, sections [{name, bars, sung?,
-inChart?}], feel (rock|waltz|six8), drift/driftBars, tempoStep [fromBar, factor], tempoBump [fromBar, toBar, factor] (faster for those bars, then back), cents, distort (tanh drive: a
+inChart?}], feel (rock|waltz|six8), drift/driftBars, a section's own keys "words" (sections with the same value sing the same made-up words)
+and "misheard" (words.json gets other words there, as Whisper does on a loud band), tempoStep [fromBar, factor], tempoBump [fromBar, toBar, factor] (faster for those bars, then back), cents, distort (tanh drive: a
 heavily distorted record), pickupBeats (sung words before the first chord, on the count-in), barsPerLine, vocab.
 A bar is "Am", "Am:2 G:2" (beats), "Edim7@C#" (the bass plays C#; the chart says Edim7), or "N.C." (a stop: no bass, no chords, the drums go on)."""
 import json, sys, os, subprocess
@@ -128,7 +129,10 @@ def main():
     bi = 0
     secs_truth = []
     pick = int(case.get('pickupBeats', 0))
+    shared = {}
     for s in case['sections']:
+        if s.get('words'):   # a repeated section: its words start at the same place in the list each time
+            wi = shared.setdefault(s['words'], wi)
         sb = list(range(bi, bi + len(s['bars']))); bi += len(s['bars'])
         if s.get('inChart', True) is False:   # played on the record, missing from the chart (and not sung)
             continue
@@ -152,7 +156,7 @@ def main():
                         cl = cl.ljust(col) + beat_start[j] + ' '
                     ly += w + ' '
                     t = float(beat_t[cin + b * bpb + j])
-                    if s.get('sung', True): seg.append({'start': round(t, 2), 'end': round(t + d[0] * 0.8, 2), 'word': w, 'probability': 0.9})
+                    if s.get('sung', True): seg.append({'start': round(t, 2), 'end': round(t + d[0] * 0.8, 2), 'word': 'zz' + 'aeiou'[j % 5] * 3 if s.get('misheard') else w, 'probability': 0.9})
             chart.append('!' + cl.rstrip()); chart.append(ly.rstrip() if s.get('sung', True) else '')
             if not s.get('sung', True): chart.pop()
             if seg: segs.append({'start': seg[0]['start'], 'end': seg[-1]['end'], 'text': ' '.join(x['word'] for x in seg), 'words': seg})
