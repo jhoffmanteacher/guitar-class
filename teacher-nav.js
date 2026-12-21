@@ -33,13 +33,15 @@ function teacherStuTabsHtml(){
   return `<div class="ta-tabs t-stutabs-strip" role="tablist" aria-label="Students pages">${tabs}</div>`;
 }
 let teacherStuTabsLast=null;
+let teacherStuTabsHost=null;   // the element last painted: a rebuilt #t-stutabs is painted again
 function teacherPaintStuTabs(){
   const host=document.getElementById('t-stutabs'); if(!host) return;
   const show=teacherStuTabsShown();
   host.hidden=!show;
   const html=show ? teacherStuTabsHtml() : '';
-  if(html===teacherStuTabsLast && (host.childNodes.length>0)===show) return;
+  if(html===teacherStuTabsLast && host===teacherStuTabsHost) return;
   teacherStuTabsLast=html;
+  teacherStuTabsHost=host;
   host.innerHTML=html;
 }
 
