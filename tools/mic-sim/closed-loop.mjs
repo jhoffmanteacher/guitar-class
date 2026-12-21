@@ -23,6 +23,8 @@
        --no-guitar                    the no-guitar cases (below) instead of the table; exits 1 when any case fails (with --against,
                                       the exit code is the comparison's instead)
        --game=changeup                CHANGE UP instead of Power Chord Switch (below); default power, which runs exactly as before
+       --vote                         Change Up only: grade with the old vote (ccToneOk), not the nine-chord check students have since
+                                      2026-12-21 (coach-opencheck.js)
        --root=<folder>                load every site script from another site folder (a checkout, or a scratch copy with a planted fault)
        --against=<file>               an earlier --json of the SAME command: prints how many verdicts moved, ranked by the answer key
                                       (RANK below: worse, better, by design, between two wrong verdicts). With it, the exit code is
@@ -87,6 +89,8 @@
    which replays them through these same functions, and the virtual quiet room to set beside them is
    `--game=changeup --rooms=quiet --rate=half --bpm=60 --pairs=G-D-Em-C` (Am-Dm-C-F is no student loop, so not here). tools/grid-sim.mjs Part 2 already plays Change Up 40-140 on
    SCRIPTED frames with no audio and no pitch, for the grid's step cap; this plays sound, so the strum detector and the chord check run too.
+   Since 2026-12-21 the nine-chord check (coach-opencheck.js) grades every student's Change Up; the vote's rules below (rule A, rules 1 and 2)
+   decide only when it had no sound to judge, or with --vote. The answer key and the three-way split are unchanged.
    The rules the answer key is written from (prose, not code):
      - right: the new chord strummed on the change is right (coach-chords.js header: "did a strum land on beat 1 of the new bar, and does it
        ring like the new chord's notes"); since rule A (2026-11-18, ccToneOk) a strum with no pitch reading is never right and one with 1 or
@@ -312,7 +316,7 @@ export function makeSite(coachFile, rule, ratio, fromSummary, siteRoot, gridCap)
     listCu(){ return typeof CC_PROGRESSIONS === 'undefined' ? '[]' : JSON.stringify(CC_PROGRESSIONS.map((p, i) => ({ i, chords: p.chords, random: !!p.random }))); },
     startCu(progIdx, bpm, rateIdx, lat){
       setLang('en'); ccSetup(); ccPickRate(rateIdx); ccPickProg(progIdx); cc.bpm = bpm;
-      if (globalThis.__clNine) cc.openCheck = true;
+      if (globalThis.__clVote) cc.openCheck = undefined;
       nrOffsetMs = lat;
       coachAnalyser = __mic.analyser; coachCtx = __mic.ctx; coachFrameBuf = new Float32Array(COACH_FFT);
       coachReadCtx = null;
@@ -755,7 +759,7 @@ function printReplay(g, what, where){
 /* The command line. Every argument must be one of these, each at most once: a valued option written --name=value as ONE argument (so
    "--root <folder>" with a space is refused, never read as "no --root"), or a bare one. Anything else exits 2 before the site is loaded. */
 const VALUED = ['students', 'rooms', 'mics', 'bpm', 'pairs', 'song', 'rate', 'fps', 'lag', 'seeds', 'coach', 'rule', 'json', 'takes-out', 'game', 'root', 'against', 'replay'];
-const BARE = ['--nine', 'list', '--no-guitar', '--no-takes', '--takes-only'];
+const BARE = ['--vote', 'list', '--no-guitar', '--no-takes', '--takes-only'];
 function badArg(msg){ console.error('closed-loop: ' + msg); process.exit(2); }
 function checkArgs(args){
   const seen = new Set();
@@ -833,10 +837,10 @@ async function main(){
   };
   if (takesOnly){ console.log(`The real takes only (Power Chord Switch, then the Listening Coach and Note Runner) · ${where}`); await finish([], 0); }
   const site = makeSite(coachArg, rule, null, false, siteRoot);
-  if (args.includes('--nine')){
-    if (!cu) badArg('--nine is Change Up\'s (--game=changeup)');
-    site.run('globalThis.__clNine = true');
-    console.log('THE NINE-CHORD CHECK (coach-opencheck.js), which no student has yet');
+  if (args.includes('--vote')){
+    if (!cu) badArg('--vote is Change Up\'s (--game=changeup)');
+    site.run('globalThis.__clVote = true');
+    console.log('THE OLD VOTE (coach-chords.js ccToneOk), which graded Change Up until 2026-12-21; without --vote the nine-chord check grades, as for students');
   }
   if (rule !== 'base') console.log('CANDIDATE RULE "' + rule + '" (tools/mic-sim/candidates.mjs), not the site\'s own coach.js');
   const students = opt('students', Object.keys(STUDENTS).join(',')).split(',');

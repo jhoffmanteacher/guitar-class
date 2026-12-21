@@ -416,6 +416,13 @@ section 3; what is live since 2026-11-17: "Where things stand".
   `REP_COUNT_LINES`, the next-id note); details `tools/activity-build/README.md`. Review: Fast. Proof: ca-70 and ca-91
   regenerated as data, 249 of 249 and 74 of 74 fields equal; two throwaway cards pass the checks with no hand edit.
 
+- **2026-12-21 — The nine-chord check grades every student's Change Up** (Jonathan: "we are letting the noisy room stuff go and
+  i'll move students to quieter spots to do the mic activities"; he picked "switch students to it"). REVERSES the 2026-12-18 plan
+  below (Chromebook and student takes before any student is graded). `ccSetup` turns `cc.openCheck` on for Change Up, never Power
+  Chord Switch; #test-takes now opens on "New check" and keeps the old vote to compare (1gi re-pinned). Evidence: his rows 1, 4, 5
+  (right, ahead, behind; G-D-Em-C) on 12-21: right 11 of 11, wrong caught 22 of 22 (the vote 9 of 11, 13 of 22); replay 33 of 33.
+  Next: students' own Change Up results once they play it in quiet spots.
+
 - **2026-12-18 — A stronger chord check for Change Up, on trial on the teacher's test page only** (Jonathan: "design it only for a
   quiet room"). `coach-opencheck.js` fits the whole strum against all nine open chords. Only his own round on #test-takes with "New
   check" picked uses it (`cc.openCheck`; checks 1gi); students' grading did not change (96 of 96 games identical). His thirteen

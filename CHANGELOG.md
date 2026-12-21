@@ -8,6 +8,12 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-21 — Change Up hears the whole chord
+
+- **Games**: in Change Up, the game now checks each strum against all nine open chords at once and marks the change right
+  only when the chord due fits best. Playing the wrong chord (for example G where C is due) is now marked wrong far more
+  often; a right chord is still marked right. It listens best in a quiet spot. Power Chord Switch is unchanged.
+
 ## 2026-12-21 — "What's Next?" is now "Open Chord Switch"
 
 - **Games**: the game "What's Next?" (in Spanish "¿Qué sigue?") is now called "Open Chord Switch" ("Cambio de acordes

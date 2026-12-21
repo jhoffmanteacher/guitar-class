@@ -128,7 +128,8 @@ chord check let most wrong chords pass. A stronger check, `coach-opencheck.js`, 
 open chords (an "expected notes" match, from his DSP friend Ramy's advice). It is **on main since `6e95be30`
 (2026-12-18)** as a teacher-only option: on https://jhoffmanteacher.github.io/guitar-class/#test-takes (opens for his
 sign-in only), a **"New check"** button next to "Chord check" switches his own round to it (`cc.openCheck`; pin 1gi).
-**Students' grading is unchanged** (96 of 96 games identical). See WORKFLOW.md, the 2026-12-18 entries.
+**Since 2026-12-21 it grades every student's Change Up** (Jonathan picked "switch students to it"). See WORKFLOW.md, the
+2026-12-18 and 2026-12-21 entries.
 
 ### Numbers so far (his 13 quiet-room takes)
 | Test | Today's check | New check |
@@ -144,11 +145,12 @@ allSix, ahead, behind, uploaded 2026-12-18) plus three re-recorded ones; the wor
 (12 of 12 wrong chords marked right).
 
 ### Decisions Jonathan has already made (do not re-ask)
-- **Quiet room first**; noisy room later (not abandoned). No classroom, student or noisy-room takes until the
-  quiet-room check works.
+- **Quiet room only** (2026-12-21: "we are letting the noisy room stuff go"); he moves students to quieter spots for mic
+  activities.
 - **Student re-recordings are back on** after the break: new student takes replace the old ones; he deletes old
   recordings himself; the 19 stale Power Chord Switch summaries are retired (thread 1 above moves them).
-- No student is graded by the new check until it has been tested on Chromebook mics and real students.
+- REVERSED 2026-12-21: "no student is graded by the new check until Chromebook and student takes". He switched students
+  to it now; do not undo it.
 
 ### Exact next steps
 1. **Him:** in a quiet room, open #test-takes signed in, reload once, click **New check**, and record **rows 1, 4 and

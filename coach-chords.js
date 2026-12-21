@@ -295,6 +295,7 @@ function ccSetup(mode){
   if (!(bpm >= (power ? CC_POWER_BPM_MIN : CC_BPM_MIN) && bpm <= CC_BPM_MAX)) bpm = power ? CC_POWER_START_BPM : 60;
   if (!(rateIdx >= 0 && rateIdx < CC_RATES.length)) rateIdx = power ? CC_BEAT_IDX : 0;   // Power Chord Switch opens on every beat
   cc = { phase: 'setup', mode: power ? 'power' : 'open', progIdx, rateIdx, bpm, micOn: false, timeouts: [] };
+  if (!power) cc.openCheck = true;   // Change Up's open chords: the nine-chord check (coach-opencheck.js) judges each strum (Jonathan, 2026-12-21)
   ccRenderSetup();
 }
 /* TEST TAKES (2026-12-14; the teacher-only page #test-takes, coach-recordings.js testTakesRecord). The teacher records known open-chord
@@ -906,7 +907,7 @@ function ccShowLast(c){
 /* A change marked wrong because its strum gave no pitch reading at all (rule A): the strum was heard, its notes were not. Its
    big line says so instead of "wrong chord", and Power Chord Switch's done screen counts it with the unheard strums for "strum a little
    firmer". Its chip stays ✗: it did not count. */
-function ccNoNotes(c){ return c.result === 'off' && Array.isArray(c.readings) && c.readings.length === 0; }
+function ccNoNotes(c){ return c.result === 'off' && Array.isArray(c.readings) && c.readings.length === 0 && !(c.oc && c.oc.heard); }   // Change Up's nine-chord check can hear a wrong chord where the pitch reader got nothing
 
 function ccResolvePend(ch){
   if (ccSpanRule()){ ccSpanResolve(ch.pend.readings); return; }
@@ -916,7 +917,8 @@ function ccResolvePend(ch){
      chord check had. [] = a strum was heard but no pitch could be read. A change that never got
      a pend (no strum in its window) keeps no readings at all. */
   ch.readings = p.readings.slice();
-  /* The nine-chord check (coach-opencheck.js), only in the teacher's own test round with it picked (the flag ccTestStart alone sets) */
+  /* The nine-chord check (coach-opencheck.js): every student's Change Up (ccSetup), and the teacher's test round with "New check" picked
+     (ccTestStart). Power Chord Switch never: it keeps the vote. */
   const oc = cc.openCheck === true ? ocJudge(ch, p.t) : null;
   const toneOk = oc ? oc.ok : ccToneOk(ch, p.readings);
   /* A strum with no pitch, or 1-2 readings off the new chord, is 'off' (rule A). The verdict is HELD, not shown: a closer strum may

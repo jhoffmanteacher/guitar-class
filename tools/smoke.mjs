@@ -1249,10 +1249,12 @@ async function testTakesWalk(page, run, events, stats) {
   if (!open || !open.shown || open.rows !== 10) { fail('open', `the dev bypass on this computer at #test-takes: ${JSON.stringify(open)} (want the page on screen with 10 rows)`); return; }
   if (open.quiet !== 'Quiet room: no fan, no music, no talking. Tune first. Laptop on the desk, as students use it. Strum on every click.') fail('open', `the top line reads "${open.quiet}"`);
   if (open.cmd !== 'node tools/mic-sim/local-takes-in.mjs <the folder>') fail('open', `the intake command reads "${open.cmd}"`);
-  /* the chord check: today's is picked when the page opens; New check is picked here, so the round below is judged by coach-opencheck.js */
+  /* the chord check: the new one (what students have since 2026-12-21) is picked when the page opens; the old vote is picked, then New check
+     again, so the round below is judged by coach-opencheck.js */
   const pick = await run('tt:check', `(() => { const on = () => [...document.querySelectorAll('#test-takes-panel .tt-check button')].map(b => b.dataset.check + ':' + b.getAttribute('aria-pressed')).join(' ');
-    const before = on(); document.querySelector('#test-takes-panel .tt-check [data-check="nine"]').click(); return { before, after: on() }; })()`, 50);
-  if (!pick || pick.before !== 'today:true nine:false' || pick.after !== 'today:false nine:true') fail('check', `the chord check buttons: ${JSON.stringify(pick)} (want today's picked at first, the new one after its click)`);
+    const btn = v => document.querySelector('#test-takes-panel .tt-check [data-check="' + v + '"]');
+    const before = on(); btn('today').click(); const old = on(); btn('nine').click(); return { before, old, after: on() }; })()`, 50);
+  if (!pick || pick.before !== 'nine:true today:false' || pick.old !== 'nine:false today:true' || pick.after !== 'nine:true today:false') fail('check', `the chord check buttons: ${JSON.stringify(pick)} (want the new one picked at first, the old one after its click, the new one again after its click)`);
   await run('tt:record', `(document.querySelector('#test-takes-panel .tt-rec').click(), true)`, 1500);
   let live = null;
   for (let i = 0; i < 60; i++) {

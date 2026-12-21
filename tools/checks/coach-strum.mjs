@@ -1592,16 +1592,17 @@ async function checkTestTakes() {
   if (!/\n  if \(cc\.testTake\)\{/.test(finish) || finish.indexOf('if (cc.testTake){') > finish.indexOf('awardArcadeXp')) fail("ccFinish's test-take branch is gone or no longer comes before the XP and the save: a test round could earn XP or save games");
   const coach = siteSource('coach.js', ROOT);
   if ((coach.match(/\btestTake\s*:\s*tt\b/g) || []).length !== 1 || /\.testTake\s*=[^=]/.test(stripJsComments(coach))) fail('a test round is made somewhere other than ccTestStart (cc.testTake set elsewhere): a student\'s round could become a test take');
-  /* THE NINE-CHORD CHECK (coach-opencheck.js, 2026-12-18) is on trial: only ccTestStart may turn it on, from the page's pick, which opens on
-     today's check; a student's Change Up (ccSetup) never has it, and the play loop and ccResolvePend ask it only when it is on. */
+  /* THE NINE-CHORD CHECK (coach-opencheck.js, 2026-12-18; every student's Change Up since 2026-12-21, Jonathan's pick): exactly two switches,
+     ccSetup for Change Up (never Power Chord Switch, which keeps the vote) and ccTestStart from the page's pick, which opens on the new
+     check; the play loop and ccResolvePend ask it only when it is on. */
   {
-    const code = stripJsComments(coach), sets = code.match(/\bopenCheck\s*(?:=(?!=)|:)/g) || [], start = stripJsComments(jsFunctionBody(chords, 'ccTestStart') || '');
-    if (sets.length !== 1 || (code.match(/\bopenCheck\b/g) || []).length !== 4 || !/if \(tt\.check === 'nine'\) cc\.openCheck = true;/.test(start)) fail(`the nine-chord check is turned on in ${sets.length} place(s), and named ${(code.match(/\bopenCheck\b/g) || []).length} time(s) in the arcade (want 4: the one switch, ccLoop, ccResolvePend twice; and one switch, in ccTestStart, when the page's pick is 'nine'): no student may be graded by it yet`);
+    const code = stripJsComments(coach), sets = code.match(/\bopenCheck\s*(?:=(?!=)|:)/g) || [], start = stripJsComments(jsFunctionBody(chords, 'ccTestStart') || ''), setup = stripJsComments(jsFunctionBody(chords, 'ccSetup') || '');
+    if (sets.length !== 2 || (code.match(/\bopenCheck\b/g) || []).length !== 5 || !/if \(tt\.check === 'nine'\) cc\.openCheck = true;/.test(start) || !/const power = mode === 'power';[\s\S]*\n  cc = \{[^\n]*\};\n  if \(!power\) cc\.openCheck = true;/.test(setup)) fail(`the nine-chord check is turned on in ${sets.length} place(s), and named ${(code.match(/\bopenCheck\b/g) || []).length} time(s) in the arcade (want 5: the two switches, ccLoop, ccResolvePend twice; one switch in ccSetup right after its cc, for Change Up only (if (!power)), and one in ccTestStart when the page's pick is 'nine')`);
     if (!/const oc = cc\.openCheck === true \? ocJudge\(ch, p\.t\) : null;/.test(jsFunctionBody(chords, 'ccResolvePend') || '') || (code.match(/\bocJudge\(/g) || []).length !== 2 || !/const rms = coachReadFrame\(\);\s*if \(cc\.openCheck === true\) ocCapture\(\);/.test(code) || (code.match(/\bocCapture\(/g) || []).length !== 2)
       fail('the nine-chord check is asked somewhere other than behind cc.openCheck === true in ccLoop and ccResolvePend');
-    if (/\bopenCheck\b/.test(stripJsComments(siteSource('app.js', ROOT)))) fail('an app/*.js part names openCheck: only ccTestStart may turn the nine-chord check on');
+    if (/\bopenCheck\b/.test(stripJsComments(siteSource('app.js', ROOT)))) fail('an app/*.js part names openCheck: only ccSetup and ccTestStart may turn the nine-chord check on');
     if (!/const OC_MIN_FIT = 0\.40, OC_TIE = 0\.02,/.test(coach)) fail('the nine-chord check\'s two numbers (least fit 0.40, tie 0.02) moved: measure again (tools/mic-sim/cu-chord-checks.mjs) and re-pin here');
-    if (!/\nlet ttCheck = 'today';/.test(rec) || !/ttNote = ''; ttCheck = 'today';/.test(jsFunctionBody(rec, 'testTakesDrop') || '')) fail("the test page's chord check no longer opens on today's check");
+    if (!/\nlet ttCheck = 'nine';/.test(rec) || !/ttNote = ''; ttCheck = 'nine';/.test(jsFunctionBody(rec, 'testTakesDrop') || '')) fail("the test page's chord check no longer opens on the new check, the one students have");
     /* run: a made-up strum of each open chord reads as itself, another chord's does not, silence says nothing */
     const o = JSON.parse(await run(`(() => {
       const sr = 48000, n = Math.round(0.27 * sr), say = {}, wrong = [];

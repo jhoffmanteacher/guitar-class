@@ -86,7 +86,7 @@ if (args.includes('--fixed')){
   const R = heard.filter(s => s.right), W = heard.filter(s => !s.right);
   const say = (name, ok) => console.log(`  ${name}: right chords said right ${R.filter(ok).length} of ${R.length}, wrong chords caught ${W.filter(s => !ok(s)).length} of ${W.length}`);
   console.log('Chord checks on the same strums:');
-  say("today's (replayed)", s => s.today); say('the new nine-chord check (coach-opencheck.js, replayed)', s => s.site);
+  say('the old vote (replayed; students had it until 2026-12-21)', s => s.today); say('the new nine-chord check (coach-opencheck.js, replayed)', s => s.site);
   process.exit(0);
 }
 const KEEP = 0.9;

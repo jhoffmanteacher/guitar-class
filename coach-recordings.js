@@ -539,7 +539,7 @@ const TT_KINDS = [
 const TT_ROWS = TT_LOOPS.flatMap(loop => TT_KINDS.map(kind => ({ loop, kind })));
 let ttTakes = {};      // row index -> { base, wav, json, sec, heard, saved }: this page load only
 let ttRun = null;      // { row, tt } while a row's round is starting or running
-let ttCheck = 'today'; // which chord check the next round uses: 'today' (what students have) or 'nine' (coach-opencheck.js, on trial)
+let ttCheck = 'nine'; // which chord check the next round uses: 'nine' (coach-opencheck.js, what students have since 2026-12-21) or 'today' (the old vote, to compare)
 let ttNote = '';       // one line over the list: why the last take was not kept
 function ttLoopText(loop){ return loop.chords.join(' – '); }
 /* A round starting or running, a take not saved yet, or one saved under TT_SAVE_HOLD_MS ago (Chrome may still be asking whether
@@ -600,7 +600,7 @@ function testTakesPickCheck(v){ if (!ttRun && (v === 'today' || v === 'nine')){ 
 function testTakesExit(){ if (typeof exitOverlayHash === 'function') exitOverlayHash(); }
 function testTakesDrop(){
   Object.keys(ttTakes).forEach(k => { try { URL.revokeObjectURL(ttTakes[k].wav); URL.revokeObjectURL(ttTakes[k].json); } catch(e){} });
-  ttTakes = {}; ttNote = ''; ttCheck = 'today';
+  ttTakes = {}; ttNote = ''; ttCheck = 'nine';
 }
 function testTakesRender(){
   const p = document.getElementById('test-takes-panel');
@@ -623,7 +623,7 @@ function testTakesRender(){
     <p class="tt-quiet"><b>Quiet room:</b> no fan, no music, no talking. Tune first. Laptop on the desk, as students use it. Strum on every click.</p>
     <p class="tt-how">Change Up, open chords, a change every 2 beats at 60 BPM. <b>Record</b> plays one round (11 changes, about 30 seconds) and records it; then <b>Save</b> downloads the take as two files, the sound and its details. The first time, Chrome asks whether this site may download several files: say Allow. Nothing is uploaded. The takes stay on this page only until it is reloaded, so save each one. ${done} of ${TT_ROWS.length} saved.</p>
     ${ttNote ? `<p class="tt-note" role="status">${escHtml(ttNote)}</p>` : ''}
-    <div class="tt-check" role="group" aria-label="Chord check"><span>Chord check:</span>${[['today', "Today's check (what students have)"], ['nine', 'New check (a test, quiet room only)']].map(([v, l]) =>
+    <div class="tt-check" role="group" aria-label="Chord check"><span>Chord check:</span>${[['nine', 'New check (what students have)'], ['today', 'Old check (the vote, before 12-21)']].map(([v, l]) =>
       `<button type="button" class="${ttCheck === v ? 'coach-start' : 'tp-btn'}" data-check="${v}" aria-pressed="${ttCheck === v}" onclick="testTakesPickCheck('${v}')">${l}</button>`).join('')}</div>
     <ol class="tt-list">${rows}</ol>
     <p class="tt-cmd">Then copy the downloaded files into one folder on your Mac (on a shared Chromebook, delete them from its Downloads afterwards), and in the guitar-class folder run:<br><code>node tools/mic-sim/local-takes-in.mjs &lt;the folder&gt;</code></p>

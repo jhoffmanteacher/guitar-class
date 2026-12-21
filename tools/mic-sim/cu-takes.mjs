@@ -66,7 +66,7 @@ const HELPERS = `globalThis.__cu = {
     [...new Set(o.seq)].forEach(n => { classes[n] = chordMidis(n).map(m => ((m % 12) + 12) % 12); });
     const bad = Object.keys(classes).filter(n => !classes[n].length);
     if (bad.length) return JSON.stringify({ error: 'no shape for ' + bad.join(', ') });
-    if (o.nine) cc.openCheck = true;   // a take the new check judged (coach-opencheck.js)
+    cc.openCheck = o.nine ? true : undefined;   // the check the take was played with: the new one (coach-opencheck.js; ccSetup turns it on since 2026-12-21) or the old vote
     Object.assign(cc, { chords: [...new Set(o.seq)], shapes: null, bpc: o.bpc, slots: o.seq.length, seq: o.seq, classes,
       ladder: false, stage: 0, stageLog: [], stageBpms: [o.bpm], evLog: [], onsetCount: 0, tempoLog: [], startBpms: [o.bpm], retimedStages: [], countIns: [],
       changes: o.changes.map(c => ({ beat: c.beat, from: c.from, to: c.to, result: null, pend: null })),
@@ -92,7 +92,7 @@ const HELPERS = `globalThis.__cu = {
     setLang('en');
     testTakesRoundEnd = (tt, rec, meta) => { __cu.looks = rec ? rec.looks : []; __cu.done = { tt, meta: ccRecMeta(true) }; ccStop(); };
     __cu.done = null;
-    ccSetup();
+    ccSetup();   // the new check is on, as on the page (it opens on "New check"); makeFake's tt says so
     cc.testTake = { row: 0, kind: 'x', loop: 'x', chords: chords.slice() };
     cc.rateIdx = CC_RATES.findIndex(r => r.id === 'half'); cc.bpm = 60;
     nrOffsetMs = lat;
@@ -379,7 +379,7 @@ function makeFake(dirOut, seed){
     s.run('__cu.ctxMs = null; micRec = null; 0');
     const x = raw.subarray(0, rendered);
     const rec = { mode: 'cu', n: x.length, srcRate: SR, startMin: 0, firstPlay: null, ctx0: 0, perf0: 0, frames: 1, frameSum: 16.7, frameMax: 16.7, track: 'virtual student', settings: null, looks };
-    const tt = { row: n, kind, loop: loop.id, chords: loop.chords.slice() };
+    const tt = { row: n, kind, loop: loop.id, chords: loop.chords.slice(), check: 'nine' };
     const when = new Date(Date.UTC(2026, 11, 14, 12, 0, n));
     const doc = JSON.parse(s.run(`__cu.testDoc(${JSON.stringify(rec)}, ${JSON.stringify(tt)}, ${JSON.stringify(when.toISOString())})`));
     doc.virtual = { student: kind === 'soft' ? 'softThumb' : 'steady', room: 'quiet', mic: 'chromebook', seed };
@@ -408,7 +408,7 @@ if (IS_MAIN){
   const virtual = takes.filter(t => t.d.virtual).length;
   if (virtual) console.log(`   ${virtual} of them are MADE-UP takes (--make-fake): synthetic sound, not a measurement`);
   const nine = takes.filter(t => t.d.chordCheck === 'nine').length;
-  if (nine) console.log(`   ${nine === takes.length ? 'ALL' : 'MIXED: ' + nine} judged live by the new nine-chord check, not the one students have${nine === takes.length ? '' : ': the counts below add both kinds'}`);
+  if (nine) console.log(`   ${nine === takes.length ? 'ALL' : 'MIXED: ' + nine} judged live by the new nine-chord check (the one students have since 2026-12-21)${nine === takes.length ? '' : ': the counts below add both kinds'}`);
   const res = score(takes, mapMs, args.includes('--even'));
   print(res, console.log);
   if (opt('json')) writeFileSync(opt('json'), JSON.stringify(res, null, 1));

@@ -806,7 +806,7 @@ async function checkClampedSteps() {
      that opens it). adviceNums / otherNums / attrNums: every "N BPM" read in the advice line / elsewhere in the text / in an attribute;
      probes: hidden calls run; fields: the setup fields a step must not change; stepperPresses: Power Chord Switch's done-row presses. */
   const PIN = {
-    cu: { tempos: 21, screens: 210, buttons: 610, adviceNums: 160, probes: 20, setupCtls: 2, fields: 4, stepperPresses: 0, otherNums: 0, attrNums: 0 },
+    cu: { tempos: 21, screens: 210, buttons: 610, adviceNums: 160, probes: 20, setupCtls: 2, fields: 5, stepperPresses: 0, otherNums: 0, attrNums: 0 },   // fields 5 since 2026-12-21: openCheck (the nine-chord check, ccSetup)
     pwPair: { tempos: 27, screens: 270, buttons: 270, adviceNums: 208, probes: 0, setupCtls: 3, fields: 5, stepperPresses: 540, otherNums: 270, attrNums: 0 },
     pwSong: { tempos: 25, screens: 200, buttons: 200, adviceNums: 144, probes: 0, setupCtls: 3, fields: 4, stepperPresses: 400, otherNums: 800, attrNums: 0 },
     sh: { tempos: 60, screens: 720, buttons: 2064, adviceNums: 336, probes: 96, setupCtls: 2, fields: 1, stepperPresses: 0, otherNums: 0, attrNums: 0 },

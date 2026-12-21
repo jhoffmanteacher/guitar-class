@@ -1,7 +1,9 @@
 /* ══════════ THE NINE-CHORD CHECK (2026-12-18) ══════════
    A stronger chord check for Change Up's open chords, for a QUIET ROOM with one guitar (Jonathan, 2026-12-18: "design it only for a quiet
-   room"). ON TRIAL: it runs only in a round the teacher starts on his own #test-takes page with "New check" picked (a flag set by
-   ccTestStart, coach-chords.js, and nowhere else; checks 1gi). A student's Change Up never asks it: ccToneOk's vote grades as before.
+   room"). Since 2026-12-21 it grades EVERY student's Change Up (Jonathan: "we are letting the noisy room stuff go", students move to
+   quieter spots for mic activities): ccSetup, coach-chords.js, turns it on for Change Up, never for Power Chord Switch, which keeps
+   ccToneOk's vote. The teacher's #test-takes page still picks per round: "New check" (ccTestStart) or today's vote, to compare (checks 1gi).
+   His 2026-12-21 takes (rows 1, 4, 5): right chords 11 of 11, wrong chords caught 22 of 22 (the vote: 9 of 11, 13 of 22).
 
    Today's vote hears one pitch at a time, and a wrong chord that shares notes with the right one often passes it (the teacher's thirteen
    takes: 28 of 66 wrong chords caught). This check looks at every note of the strum at once and compares the sound with each of the nine
@@ -23,6 +25,7 @@ let ocRing = null, ocSr = 0, ocEnd = -1, ocEndT = 0, ocTemplates = {};
 /* Every look of the play loop (ccLoop, right after coachReadFrame): the newest sound into the ring, by the mic clock's own samples. A gap
    longer than the analyser's buffer is silence; another mic or a clock that went back starts the ring again. */
 function ocCapture(){
+  if (!coachCtx || !coachFrameBuf || !(coachReadCtxT >= 0)) return;   // no mic clock read yet (or a test sandbox's stubbed reader): nothing to keep
   const sr = coachCtx.sampleRate, L = coachFrameBuf.length, R = Math.ceil(sr * OC_RING_S), end = Math.round(coachReadCtxT * sr);   // the clock coachReadFrame read with this very sound, not read again: it may have moved on
   if (!ocRing || ocSr !== sr || end < ocEnd || end - ocEnd > R){ ocRing = new Float32Array(R); ocSr = sr; ocEnd = end - L; }
   const at = s => ((s % R) + R) % R;
@@ -35,7 +38,7 @@ function ocSound(t){
   if (!ocRing) return null;
   const R = ocRing.length, at = ms => ocEnd - Math.round((ocEndT - ms) / 1000 * ocSr);
   const a = Math.max(at(t + COACH_ATTACK_SKIP), ocEnd - R), b = Math.min(at(t + COACH_EVENT_TAIL), ocEnd);
-  if (b - a < OC_MIN_MS / 1000 * ocSr) return null;
+  if (!(b - a >= OC_MIN_MS / 1000 * ocSr)) return null;   // also a clock that never read (NaN)
   const x = new Float32Array(b - a);
   for (let s = a; s < b; s++) x[s - a] = ocRing[((s % R) + R) % R];
   return x;
