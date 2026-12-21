@@ -20,7 +20,7 @@
         psg): onenote-summary.mjs summarizeOneNote, with the game's prompts and verdicts, the site's coachReadFrame levels per block (rms, hf,
         the room level) and coachDetectPitch at 0.22 and RNW_POWER_CLARITY: what a replay of the one-note listeners needs (its header says
         what that is). The evaluator has no truth for these games yet;
-     5. checks itself: replays the base rule (Power Chord Switch) and the real Coach / Note Runner loops from the audio and from the new
+     5. checks itself: replays the old vote (Power Chord Switch; rule `vote`) and the real Coach / Note Runner loops from the audio and from the new
         summaries and prints how often they agree (no replay of the one-note games yet: their summaries are only counted);
      6. deletes both temporary folders (the audio never enters the repo);
      7. commits the summaries, and only them (git commit -- tools/mic-sim/takes). It does not push: `git push` after it, or tell Claude.
@@ -173,20 +173,21 @@ try {
   /* the one-note summaries, one line each (counts only): there is no replay of these games to check them against yet */
   oneLines.forEach(l => console.log('one-note summary ' + l));
 
-  // the self-check: the base rule, from the audio and from the summaries just written
+  // the self-check: the vote (candidates.mjs `vote`), from the audio and from the summaries just written: a summary holds no audio, so the site's
+  // own whole-strum check (coach-opencheck.js, 2026-12-21) cannot be replayed from it
   const NOW = todayRatios(), ids = new Set(takes.map(t => t.id));
   const fromSum = loadSummaries(OUT).filter(t => ids.has(t.id));
-  if (takes.length){ replayAll(takes, ['base'], NOW); replayAll(fromSum, ['base'], NOW); }
+  if (takes.length){ replayAll(takes, ['vote'], NOW); replayAll(fromSum, ['vote'], NOW); }
   let n = 0, eq = 0, eqHeard = 0;
   const heard = v => v.verdict !== 'miss';
   for (const a of takes){
     const b = fromSum.find(t => t.id === a.id);
-    for (const key of ['base@own', 'base@now']) for (const i of Object.keys(a.res[key])){
+    for (const key of ['vote@own', 'vote@now']) for (const i of Object.keys(a.res[key])){
       const x = a.res[key][i], y = b.res[key][i];
       n++; if (y && x.verdict === y.verdict) eq++; if (y && heard(x) === heard(y)) eqHeard++;
     }
   }
-  if (takes.length) console.log(`self-check: the replay from the summaries gives the same verdict as the replay from the audio on ${eq} of ${n} changes (heard / not heard: ${eqHeard} of ${n})`);
+  if (takes.length) console.log(`self-check (with the old vote: a summary has no audio for the whole-strum check): the replay from the summaries gives the same verdict as the replay from the audio on ${eq} of ${n} changes (heard / not heard: ${eqHeard} of ${n})`);
   if (listen.length){
     const lids = new Set(listen.map(t => t.id)), lsum = loadListenSummaries(OUT).filter(t => lids.has(t.id));
     await replayAllListen(listen, null, [0], false); await replayAllListen(lsum, null, [0], false);

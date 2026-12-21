@@ -1,8 +1,9 @@
 /* ══════════ THE NINE-CHORD CHECK (2026-12-18) ══════════
    A stronger chord check for Change Up's open chords, for a QUIET ROOM with one guitar (Jonathan, 2026-12-18: "design it only for a quiet
    room"). Since 2026-12-21 it grades EVERY student's Change Up (Jonathan: "we are letting the noisy room stuff go", students move to
-   quieter spots for mic activities): ccSetup, coach-chords.js, turns it on for Change Up, never for Power Chord Switch, which keeps
-   ccToneOk's vote. The teacher's #test-takes page still picks per round: "New check" (ccTestStart) or today's vote, to compare (checks 1gi).
+   quieter spots for mic activities): ccSetup, coach-chords.js, turns it on. Power Chord Switch has its own twin of it, against the power
+   chords instead (ocPowerOk, at the end of this file). The teacher's #test-takes page still picks per round: "New check" (ccTestStart) or
+   today's vote, to compare (checks 1gi).
    His 2026-12-21 takes (rows 1, 4, 5): right chords 11 of 11, wrong chords caught 22 of 22 (the vote: 9 of 11, 13 of 22).
 
    Today's vote hears one pitch at a time, and a wrong chord that shares notes with the right one often passes it (the teacher's thirteen
@@ -107,24 +108,24 @@ function ocPicture(x, sr){
   return bins;
 }
 /* A chord's template: every note of its shape with 8 harmonics; under 180 Hz at half weight (a laptop mic hears little of a low string). */
-function ocTemplate(name){
-  if (ocTemplates[name]) return ocTemplates[name];
+function ocTemplate(name){ return ocTemplates[name] || (ocTemplates[name] = ocTemplateOf(chordMidis(name))); }
+function ocTemplateOf(midis){
   const T = new Float64Array(OC_HI - OC_LO + 1);
-  chordMidis(name).forEach(midi => OC_HARM.forEach((w, h) => {
+  midis.forEach(midi => OC_HARM.forEach((w, h) => {
     const p = midi + 12 * Math.log2(h + 1), b = Math.round(p) - OC_LO, v = w * (440 * Math.pow(2, (p - 69) / 12) < 180 ? 0.5 : 1);
     if (b >= 0 && b < T.length && v > T[b]) T[b] = v;
   }));
-  return (ocTemplates[name] = { T, norm: Math.hypot.apply(null, T) });
+  return { T, norm: Math.hypot.apply(null, T) };
+}
+function ocFit(bins, norm, t){
+  let dot = 0;
+  for (let i = 0; i < bins.length; i++) dot += bins[i] * t.T[i];
+  return norm > 0 && t.norm > 0 ? dot / (norm * t.norm) : 0;
 }
 /* The fit of the picture to each of the nine open chords, and to any other chord of the round. */
 function ocFits(bins, extra){
   const norm = Math.hypot.apply(null, bins), out = {};
-  OC_CHORDS.concat(extra || []).forEach(n => {
-    const t = ocTemplate(n);
-    let dot = 0;
-    for (let i = 0; i < bins.length; i++) dot += bins[i] * t.T[i];
-    out[n] = norm > 0 && t.norm > 0 ? dot / (norm * t.norm) : 0;
-  });
+  OC_CHORDS.concat(extra || []).forEach(n => { out[n] = ocFit(bins, norm, ocTemplate(n)); });
   return out;
 }
 /* { ok, heard: the chord that fits best (null when none fits 0.40), fit: the due chord's own fit, sure: surely another chord, clear: the due
@@ -161,4 +162,48 @@ function ocLookAgain(){
       if (o.run >= OC_AGAIN_LOOKS){ h.v = 'ok'; h.look = false; h.oc = { ok: true, heard: c.to, fit: v.fit, again: true }; return; }
     }
   });
+}
+
+/* ── POWER CHORD SWITCH'S CHECK (2026-12-21; Jonathan: "Switch students to it") ──
+   The same picture and fit, against the thirteen power chords with their root from the open low E to the A string's 7th fret (MIDI 40 to
+   52): every shape the game asks for, and the ones a fret or more off. The chord due must fit the strum at least 0.40, and no other power
+   chord better by more than 0.02. coach-chords.js ccSpanResolve asks it, once a strum has at least one pitch reading (rule A: a strum with
+   none is never right). His own 61 strums (D5, C5, G5; each asked as every switch): right 324 of 324 (the vote: 320), wrong caught 1750 of
+   1750 (the vote: 1363). Games built from recorded notes, quiet room: right 96% -> 98%, wrong caught 89% -> 98%. In a loud room it marks
+   more right chords wrong than the vote did: quiet spots only. */
+const OC_PW_LO = 40, OC_PW_HI = 52, OC_PW_OCTAVE = 0.08;
+function ocPowerTemplate(root){
+  const key = 'pw' + root;
+  return ocTemplates[key] || (ocTemplates[key] = ocTemplateOf([root, root + 7, root + 12]));
+}
+/* The fit of the strum at `t` to each of those power chords, by root; null = no sound to judge (the vote decides). `cutAt`: the next strum
+   came while this one was still being checked, so the sound ends 10 ms before it. */
+function ocPowerFits(t, cutAt){
+  let x = ocSound(t);
+  if (x && cutAt != null){
+    x = x.subarray(0, Math.max(0, Math.round((cutAt - 10 - t - COACH_ATTACK_SKIP) / 1000 * ocSr)));
+    if (x.length < OC_MIN_MS / 1000 * ocSr) return null;
+  }
+  const bins = x && ocPicture(x, ocSr);
+  if (!bins) return null;
+  const norm = Math.hypot.apply(null, bins), out = {};
+  for (let r = OC_PW_LO; r <= OC_PW_HI; r++) out[r] = ocFit(bins, norm, ocPowerTemplate(r));
+  return out;
+}
+/* Does the strum with these fits read as the change's new chord? true / false, or null for a chord outside the thirteen.
+   Two rivals count for less:
+     E5 (40) never beats B5: B5 with the open low E ringing under it is E, B, F# and B, nearly an E5. E5 played instead of B5 mostly still
+       loses, to the E5 an octave up (no switch in the game pairs the two).
+     The E5 an octave up (52) beats E5 (40) only by 0.08 more than another chord would need: E5 is the only chord whose octave is among the
+       thirteen, and with the same notes it fits a little better when the low strings smear (two strums close together, a slow frame). Open
+       high strings alone fit it better by more than that, and are still wrong. */
+function ocPowerOk(fits, ch){
+  const due = Math.min.apply(null, chordMidis(pwBaseName(ch.to, cc.shapes)));
+  if (!(due in fits)) return null;
+  let best = 0;
+  for (let r = OC_PW_LO; r <= OC_PW_HI; r++){
+    const f = due === 40 && r === 52 ? fits[r] - OC_PW_OCTAVE : fits[r];
+    if (f > best && !(due === 47 && r === 40)) best = f;
+  }
+  return fits[due] >= OC_MIN_FIT && best - fits[due] <= OC_TIE;
 }

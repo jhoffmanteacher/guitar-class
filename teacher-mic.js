@@ -1189,7 +1189,8 @@ function micEvalStrumHits(frames, rule, ratio, hfRatio){
    as the strum what-if's. `unknown` = graded right with no usable readings list. A wrong
    verdict already needs 3+ readings, so the rule never touches those. Measurement only.
    `toneRule` 'pitch': the take was graded with rule A (coach-chords.js ccRecMeta, 2026-11-18): no strum passed on timing alone, 1 or 2
-   readings only when half were the new chord's notes. It has no `pitch` (its rights with under 3 readings had notes that fit: the
+   readings only when half were the new chord's notes (a take that also says `chordCheck` 'fit', from 2026-12-21: the whole strum decided,
+   coach-opencheck.js, still never with no reading). It has no `pitch` (its rights with under 3 readings had notes that fit: the
    what-if's "timing alone" does not exist there), and the summary counts it apart (`graded`). 'timing' = every older take.
    Proved on synthetic takes with known answers: tools/mic-sim/fake-pw-take.mjs,
    checks.mjs 1cl. */
@@ -1613,7 +1614,7 @@ function micEvalPitchText(rows){
   const head = [pad('take', 5), pad('right', 6), pad('tone', 6), pad('timing', 7), pad('false', 6), pad('agree', 6), pad('no pitch, no tick', 14)].join(' ');
   return '\n\nPitch-rule what-if (measurement only, on the takes saved before rule A): "no readable pitch, no tick" = a change the site graded right on timing alone (under 3 pitch readings) would not count. From the readings each take saved' +
     (w.without ? `; ${w.without} Power Chord Switch ${w.without === 1 ? 'take has' : 'takes have'} none (saved before 2026-11-05) and ${w.without === 1 ? 'is' : 'are'} left out` : '') +
-    (w.graded ? `; ${w.graded} Power Chord Switch ${w.graded === 1 ? 'take was' : 'takes were'} graded with rule A already (saved since 2026-11-18: a strum with no pitch never counts, and 1 or 2 readings count only when half fit the chord) and ${w.graded === 1 ? 'is' : 'are'} left out` : '') + '.\n' +
+    (w.graded ? `; ${w.graded} Power Chord Switch ${w.graded === 1 ? 'take was' : 'takes were'} graded with rule A already (saved since 2026-11-18: a strum with no pitch never counts) and ${w.graded === 1 ? 'is' : 'are'} left out` : '') + '.\n' +
     [head].concat(w.takes.map(t => line(t.take, t)), line('all', w.totals)).join('\n') + `
 
 right       changes the site graded right
@@ -1862,7 +1863,7 @@ function teacherMicPitchHtml(rows){
   const body = w.takes.map(t => `<tr><td class="nc wf">${escHtml(t.take)}</td>${cells(t)}<td>−${t.falseHitsRemoved} · lost ${t.realLost}</td></tr>`).join('') +
     `<tr><td class="nc wf"><b>All ${w.totals.takes}</b></td>${cells(w.totals).replace(/<td>(\d+)<\/td>/g, '<td><b>$1</b></td>')}<td><b>−${w.totals.falseHitsRemoved} · lost ${w.totals.realLost}</b></td></tr>`;
   return `<div class="tg-note" style="margin-top:10px"><b>Pitch-rule what-if</b> (measurement only, on the takes saved before rule A). "No readable pitch, no tick": a change the site graded right on timing alone, with under 3 pitch readings, would not count.
-    <i>−N</i>: false hits that were graded right on timing alone, so their ticks would go. <i>lost M</i>: real strums (the site and the recording agree) that were graded right on timing alone and would lose their tick.${w.without ? ` ${w.without} Power Chord Switch ${w.without === 1 ? 'take has' : 'takes have'} no readings (saved before 2026-11-05) and ${w.without === 1 ? 'is' : 'are'} left out.` : ''}${w.graded ? ` ${w.graded} Power Chord Switch ${w.graded === 1 ? 'take was' : 'takes were'} graded with rule A already (saved since 2026-11-18: a strum with no pitch never counts, and 1 or 2 readings count only when half fit the chord) and ${w.graded === 1 ? 'is' : 'are'} left out.` : ''}</div>
+    <i>−N</i>: false hits that were graded right on timing alone, so their ticks would go. <i>lost M</i>: real strums (the site and the recording agree) that were graded right on timing alone and would lose their tick.${w.without ? ` ${w.without} Power Chord Switch ${w.without === 1 ? 'take has' : 'takes have'} no readings (saved before 2026-11-05) and ${w.without === 1 ? 'is' : 'are'} left out.` : ''}${w.graded ? ` ${w.graded} Power Chord Switch ${w.graded === 1 ? 'take was' : 'takes were'} graded with rule A already (saved since 2026-11-18: a strum with no pitch never counts) and ${w.graded === 1 ? 'is' : 'are'} left out.` : ''}</div>
     <div class="t-grid-wrap"><table><thead><tr><th class="nc">Take</th><th>Graded right</th><th>3+ readings</th><th>Timing alone</th><th>False hits</th><th>Real strums</th><th>No pitch, no tick</th></tr></thead><tbody>${body}</tbody></table></div>`;
 }
 function teacherMicOffText(h){

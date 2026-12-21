@@ -41,7 +41,7 @@ access rules on 2026-11-15, so the conditions that waited on them are gone.
 - `coach-recordings.js` (split off 2026-11-18) the consented mic recordings (`micRec*`)
 - `coach-hub.js` Note Hunt, the Games hub
 - `coach-chords.js` Change Up and Power Chord Switch (`ccLoop()`)
-- `coach-opencheck.js` (2026-12-18) the nine-chord check for open chords (`ocVerdict()`): grades every student's Change Up since 2026-12-21 (`ccSetup()`); Power Chord Switch keeps the vote
+- `coach-opencheck.js` (2026-12-18) the whole-strum chord check, every student's since 2026-12-21 (`ccSetup()`): Change Up against the nine open chords (`ocVerdict()`), Power Chord Switch against thirteen power chords (`ocPowerFits()`, `ocPowerOk()`)
 - `coach-chordcards.js` (split off 2026-11-16) the chord ranks (`CHORD_RANK`), Chord Blitz, Chord Detective, and the card helpers the later card games use (`cardAnswerKey`, `cbShuffle`)
 - `coach-ear.js` Name That Riff, Pentatonic Simon (both), Fret Zap
 - `coach-strum.js` Strum Hero, Riff Roulette, Strum Radar

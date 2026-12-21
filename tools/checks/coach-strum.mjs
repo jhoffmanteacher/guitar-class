@@ -1593,11 +1593,11 @@ async function checkTestTakes() {
   const coach = siteSource('coach.js', ROOT);
   if ((coach.match(/\btestTake\s*:\s*tt\b/g) || []).length !== 1 || /\.testTake\s*=[^=]/.test(stripJsComments(coach))) fail('a test round is made somewhere other than ccTestStart (cc.testTake set elsewhere): a student\'s round could become a test take');
   /* THE NINE-CHORD CHECK (coach-opencheck.js, 2026-12-18; every student's Change Up since 2026-12-21, Jonathan's pick): exactly two switches,
-     ccSetup for Change Up (never Power Chord Switch, which keeps the vote) and ccTestStart from the page's pick, which opens on the new
-     check; the play loop and ccResolvePend ask it only when it is on. */
+     ccSetup (both games: Power Chord Switch has the power-chord twin, below) and ccTestStart from the page's pick, which opens on the new
+     check; the play loop, ccResolvePend (Change Up) and ccSpanResolve (Power Chord Switch) ask it only when it is on. */
   {
     const code = stripJsComments(coach), sets = code.match(/\bopenCheck\s*(?:=(?!=)|:)/g) || [], start = stripJsComments(jsFunctionBody(chords, 'ccTestStart') || ''), setup = stripJsComments(jsFunctionBody(chords, 'ccSetup') || '');
-    if (sets.length !== 2 || (code.match(/\bopenCheck\b/g) || []).length !== 6 || !/if \(tt\.check === 'nine'\) cc\.openCheck = true;/.test(start) || !/const power = mode === 'power';[\s\S]*\n  cc = \{[^\n]*\};\n  if \(!power\) cc\.openCheck = true;/.test(setup)) fail(`the nine-chord check is turned on in ${sets.length} place(s), and named ${(code.match(/\bopenCheck\b/g) || []).length} time(s) in the arcade (want 6: the two switches, ccLoop twice, ccResolvePend twice; one switch in ccSetup right after its cc, for Change Up only (if (!power)), and one in ccTestStart when the page's pick is 'nine')`);
+    if (sets.length !== 2 || (code.match(/\bopenCheck\b/g) || []).length !== 10 || !/if \(tt\.check === 'nine'\) cc\.openCheck = true;/.test(start) || !/const power = mode === 'power';[\s\S]*\n  cc = \{[^\n]*\};\n  cc\.openCheck = true;/.test(setup)) fail(`the nine-chord check is turned on in ${sets.length} place(s), and named ${(code.match(/\bopenCheck\b/g) || []).length} time(s) in the arcade (want 10: the two switches, ccLoop twice, ccResolvePend twice, ccSpanResolve, ccRecMeta three times; one switch in ccSetup right after its cc, for both games, and one in ccTestStart when the page's pick is 'nine')`);
     if (!/const oc = cc\.openCheck === true \? ocJudge\(ch, p\.t\) : null;/.test(jsFunctionBody(chords, 'ccResolvePend') || '') || (code.match(/\bocJudge\(/g) || []).length !== 2 || !/const rms = coachReadFrame\(\);\s*if \(cc\.openCheck === true\) ocCapture\(\);/.test(code) || (code.match(/\bocCapture\(/g) || []).length !== 2)
       fail('the nine-chord check is asked somewhere other than behind cc.openCheck === true in ccLoop and ccResolvePend');
     /* the second look for soft strums (2026-12-21): asked once, right before the ✗ would show, and the ✗ waits for it */
@@ -1667,6 +1667,58 @@ async function checkTestTakes() {
       fail(`the nine-chord check through the live path (ocCapture, ocJudge, ccResolvePend): ${JSON.stringify(o.live)} (want a strum of G right for G, wrong for D and heard as G, no sound left to the vote and marked so, only the sound 70 to 340 ms after the strum judged, and a round without the check untouched)`);
     const off = Object.keys(o.say).filter(c => o.say[c] !== c);
     if (Object.keys(o.say).length !== 9 || off.length || o.wrong.length || o.silent !== null || o.none !== null) fail(`the nine-chord check on made-up strums: not read as themselves ${off.join(', ') || 'none'}; passed as another chord ${o.wrong.join(', ') || 'none'}; silence ${JSON.stringify(o.silent)} (want nine read right, 0 of 72 wrong ones passed, null)`);
+  }
+  /* POWER CHORD SWITCH'S CHECK (coach-opencheck.js ocPowerFits / ocPowerOk, 2026-12-21, Jonathan's pick): asked in ccSpanResolve only, once
+     per strum, only for a strum with a pitch reading (rule A), cut at the next strum when that ended the check; no sound leaves the vote. */
+  {
+    const code = stripJsComments(siteSource('coach.js', ROOT)), spanRes = stripJsComments(jsFunctionBody(chords, 'ccSpanResolve') || ''), spanOn = stripJsComments(jsFunctionBody(chords, 'ccSpanOnset') || '');
+    if (!/const fits = cc\.openCheck === true && readings\.length && group\.length \? ocPowerFits\(group\[0\]\.t, cutAt\) : null;/.test(spanRes) || !/const ok = fits \? ocPowerOk\(fits, c\) : null; return ok === null \? ccToneOk\(c, readings\) !== false : ok;/.test(spanRes)
+      || !/ccSpanResolve\(c\.pend\.readings, at\)/.test(spanOn) || (code.match(/\bocPowerFits\(/g) || []).length !== 2 || (code.match(/\bocPowerOk\(/g) || []).length !== 2)
+      fail("Power Chord Switch's whole-strum check is not asked the one way it was measured (ccSpanResolve: only with a pitch reading, the vote when there is no sound; ccSpanOnset passes the next strum's time)");
+    if (!/const OC_PW_LO = 40, OC_PW_HI = 52, OC_PW_OCTAVE = 0\.08;/.test(code) || !/ocTemplateOf\(\[root, root \+ 7, root \+ 12\]\)/.test(code)) fail("the power chords Power Chord Switch's check compares with (roots MIDI 40 to 52, each root, fifth and octave; E5's own octave 0.08 lower) moved: measure again and re-pin here");
+    const o = JSON.parse(await run(`(() => {
+      const sr = 48000, k = { cc, coachCtx, coachFrameBuf, coachReadCtxT, now: performance.now }, out = { shapes: 0, outside: [], wrong: [], missed: [], live: {} };
+      const strum = (midis, len) => { const x = new Float32Array(Math.round(len * sr)); midis.forEach((m, s) => { for (let h = 1; h <= 8; h++){ const w = 2 * Math.PI * 440 * Math.pow(2, (m - 69) / 12) * h / sr; if (w < 0.4) for (let i = 0; i < x.length; i++) x[i] += 0.02 / h * Math.sin(w * i + s + h); } }); return x; };
+      /* sound fed into the ring the way the play loop feeds it, on a clock that steps with it; the strum starts at 500 ms (70500) */
+      const L = 4096, hop = 800, t = 70500, feed = (parts, till) => {
+        const all = new Float32Array(sr); parts.forEach(([ms, midis]) => { const a = Math.round(ms / 1000 * sr); all.fill(0, a); all.set(strum(midis, 1).subarray(0, sr - a), a); });
+        ocRing = null; ocEnd = -1; coachCtx = { sampleRate: sr, currentTime: 99 }; coachFrameBuf = new Float32Array(L);
+        for (let end = L; end <= sr * (till || 0.95); end += hop){ coachFrameBuf.set(all.subarray(end - L, end)); coachReadCtxT = 5 + end / sr; performance.now = () => 70000 + end / sr * 1000; ocCapture(); }
+      };
+      try {
+        const names = ['E5', 'F5', 'G5', 'A5', 'B5', 'C5', 'D5'], root = {};
+        CC_POWER_PROGRESSIONS.forEach(p => (p.chords || []).forEach(n => { const m = chordMidis(pwBaseName(n, p.shapes)), r = Math.min.apply(null, m); out.shapes++; if (r < OC_PW_LO || r > OC_PW_HI || m.join() !== [r, r + 7, r + 12].join()) out.outside.push(n + ' ' + m); }));
+        cc = { mode: 'power', openCheck: true, shapes: undefined, changes: [], classes: {} };
+        names.forEach(n => { root[n] = Math.min.apply(null, chordMidis(n)); cc.classes[n] = [root[n] % 12, (root[n] + 7) % 12]; });
+        const pw = r => [r, r + 7, r + 12];
+        /* every power chord, and every fret between: right for its own name only */
+        for (let r = OC_PW_LO; r <= OC_PW_HI; r++){ feed([[500, pw(r)]]); const f = ocPowerFits(t); names.forEach(n => { const ok = ocPowerOk(f, { to: n }), same = root[n] === r; if (same ? ok !== true : ok !== false) (same ? out.missed : out.wrong).push(r + ' as ' + n); }); }
+        feed([[500, [40].concat(pw(47))]]); out.b5OpenLow = ocPowerOk(ocPowerFits(t), { to: 'B5' });
+        /* the two rules of ocPowerOk made-up strums do not reach, on given fits: E5 (40) never beats B5 but its octave (52) does, and does beat
+           any other chord; a chord that fits best but under 0.40 is not right */
+        const given = (o, to) => { const f = {}; for (let r = OC_PW_LO; r <= OC_PW_HI; r++) f[r] = o[r] || 0.1; return ocPowerOk(f, { to }); };
+        out.rules = [given({ 40: 0.8, 47: 0.7 }, 'B5'), given({ 52: 0.8, 47: 0.7 }, 'B5'), given({ 40: 0.8, 45: 0.7 }, 'A5'), given({ 47: 0.8, 40: 0.7 }, 'E5'), given({ 40: 0.7, 52: 0.79 }, 'E5'), given({ 40: 0.7, 52: 0.82 }, 'E5'), given({ 43: 0.79, 45: 0.8 }, 'G5'), given({ 43: 0.75, 45: 0.8 }, 'G5'), given({ 43: 0.39 }, 'G5'), given({ 43: 0.41 }, 'G5')].join();
+        /* the live path: ccSpanResolve, with the readings a strum left */
+        const go = (to, readings, cutAt, at) => { const c = { from: 'G5', to, result: null, pend: { t: at || t, readings, dev: 0 } }; cc.changes = [c]; if (typeof cutAt === 'number') ccSpanResolve(readings, cutAt); else ccSpanResolve(readings); return c.result || c.hold.v; };
+        feed([[500, pw(48)]]);
+        out.live.right = go('C5', [48]); out.live.other = go('F5', [48, 48, 48]); out.live.noPitch = go('C5', []); out.live.offReading = go('C5', [50]);
+        out.live.voteRight = go('F5', [48, 48, 48], null, t + 9000);          // no sound there: the vote, which C5's note C passes for F5
+        cc.openCheck = undefined; out.live.off = go('F5', [48, 48, 48]); cc.openCheck = true;
+        /* a strum no other strum cuts short, finished the way the play loop finishes it (ccResolvePend), and a song's open A5, which has its
+           own shape: the vote would pass both wrong ones */
+        const loop = (to, readings) => { const c = { from: 'G5', to, result: null, pend: { t, readings, dev: 0 } }; cc.changes = [c]; ccResolvePend(c); return c.result || c.hold.v; };
+        out.live.loop = loop('C5', [48]) + ' ' + loop('F5', [48, 48, 48]);
+        cc.shapes = PW_A5_OPEN; cc.classes.A5o = [9, 4]; feed([[500, chordMidis(pwBaseName('A5o', PW_A5_OPEN))]]); out.live.openA = go('A5o', [45]);
+        feed([[500, pw(50)]]); out.live.openAwrong = go('A5o', [57, 57, 57]); cc.shapes = undefined; feed([[500, pw(48)]]);
+        /* the next strum (D5, at 650 ms) ends the check of C5: only the sound before it is judged; under 60 ms of it leaves the vote */
+        feed([[500, pw(48)], [650, pw(50)]]); out.live.cut = go('C5', [48], t + 150); out.live.cutNext = go('D5', [50, 50, 50], t + 150); out.live.short = go('F5', [48, 48, 48], t + 100);
+      } finally { cc = k.cc; coachCtx = k.coachCtx; coachFrameBuf = k.coachFrameBuf; coachReadCtxT = k.coachReadCtxT; performance.now = k.now; ocRing = null; ocEnd = -1; ocSr = 0; ocEndT = 0; }
+      return JSON.stringify(out);
+    })()`));
+    if (!o.shapes || o.outside.length || o.missed.length || o.wrong.length || o.b5OpenLow !== true) fail(`Power Chord Switch's check on made-up strums: ${o.shapes} chords of the game, outside roots 40 to 52 or not a power chord: ${o.outside.join('; ') || 'none'}; not read as themselves ${o.missed.join(', ') || 'none'}; passed as another chord ${o.wrong.join(', ') || 'none'} (want seven right, 0 of 84 wrong); B5 with the open low E ringing ${o.b5OpenLow} (want true)`);
+    if (o.rules !== 'true,false,false,false,true,false,true,false,false,true') fail(`Power Chord Switch's check on given fits: ${o.rules}, want true,false,false,false,true,false,true,false,false,true (E5 fitting better never turns B5 down, its octave does, E5 turns A5 down, B5 turns E5 down, E5's own octave only when it fits over 0.10 better; a rival 0.01 better is a tie, 0.05 better is not; a best fit of 0.39 is not right, 0.41 is)`);
+    const want = { right: 'ok', other: 'off', noPitch: 'off', offReading: 'ok', voteRight: 'ok', off: 'ok', loop: 'ok off', openA: 'ok', openAwrong: 'off', cut: 'ok', cutNext: 'off', short: 'ok' };
+    if (JSON.stringify(o.live) !== JSON.stringify(want)) fail(`Power Chord Switch's check through ccSpanResolve: ${JSON.stringify(o.live)}, want ${JSON.stringify(want)} (another chord wrong even when its notes pass the vote; no pitch reading never right; no sound, or under 60 ms before the next strum, left to the vote; the next strum's sound never judged)`);
   }
   const route = jsFunctionBody(shell, 'routeExploreHash') || '';
   const g = route.indexOf("if(h === '#test-takes' && !testTakesAllowed())");
@@ -1768,7 +1820,7 @@ async function checkTestTakes() {
    Re-pinned 2026-11-14 for pw-span (one take, one round, 9 changes: a take saved since the whole-span rule, changePick 'span': a right chord
    1200 ms late, outside half a beat but inside its span, must agree, not be a false hit; 7 more agree (8 of its 9), 3 off-grid onsets; review R1-4: the take
    is Stopped 1.3 s into its last change's span, so that span runs past the audio and the change is dropped, where half a beat would not be). */
-const PW_EVAL_PIN = { nearestTakes: 1, spanTakes: 1, ownRules: 6, toneRuleRows: 7, takes: 30, rounds: 53, changes: 421, judged: 397, dropped: 24, agree: 267, 'detector-missed': 58, 'false-hit': 25, 'off-window': 15, 'silent-miss': 32,
+const PW_EVAL_PIN = { nearestTakes: 1, spanTakes: 1, ownRules: 7, toneRuleRows: 7, takes: 30, rounds: 53, changes: 421, judged: 397, dropped: 24, agree: 267, 'detector-missed': 58, 'false-hit': 25, 'off-window': 15, 'silent-miss': 32,
   mismatch: 1, gridOffsets: 397, farGridOffsets: 57, clickRounds: 42, noClickRounds: 11, siteCentred: 45, beepCentred: 6, extra: 41, htmlChecks: 6, hovers: 53, textRounds: 53, evaluateRun: 2, evalTakesLines: 4, crafted: 4, uncappedTakes: 1,
   whatIfTakes: 30, whatIfCandidates: 120, whatIfTruth: 8, whatIfRows: 67, dropNotes: 2, pitchTakes: 8, pitchNone: 22, pitchRight: 86, pitchTimingOnly: 55, pitchRows: 26, ratioRows: 17, legacyCountIn: 1, shortRounds: 11, oneBeepRounds: 1, shortLagRounds: 8, guessedRounds: 7 };
 async function checkPwTakeEvaluator() {
@@ -2153,14 +2205,15 @@ async function checkPwTakeEvaluator() {
   }
 
   /* The mic-sim tools replay a take under the rule it was graded with (tools/mic-sim/replay-takes.mjs ownRule, read by closed-loop.mjs's REAL TAKES
-     "reproduced" line and change-window.mjs): changePick 'span' with toneRule 'pitch' (rule A, 2026-11-18) = the site's rule (base), 'span' alone =
+     "reproduced" line and change-window.mjs): changePick 'span' with toneRule 'pitch' (rule A, 2026-11-18) = candidates.mjs `vote`, or the site's rule
+     (base) when it also says chordCheck 'fit' (the whole-strum check, 2026-12-21), 'span' alone =
      candidates.mjs `spanTiming` (the chord check before rule A), 'nearest' = `nearest`, none = `first`; any other rule is replayed as it is. */
   try {
     const { ownRule } = await import(pathToFileURL(join(ROOT, 'tools', 'mic-sim', 'replay-takes.mjs')).href);
-    for (const [rule, pick, tone, want] of [['base', 'span', 'pitch', 'base'], ['base', 'span', undefined, 'spanTiming'], ['base', 'nearest', undefined, 'nearest'], ['base', undefined, undefined, 'first'],
+    for (const [rule, pick, tone, want, fit] of [['base', 'span', 'pitch', 'base', 'fit'], ['base', 'span', 'pitch', 'vote'], ['base', 'span', undefined, 'spanTiming'], ['base', 'nearest', undefined, 'nearest'], ['base', undefined, undefined, 'first'],
       ['spanLate', 'nearest', undefined, 'spanLate'], ['spanReads', 'span', 'pitch', 'spanReads']]) {
-      const got = ownRule(rule, { d: Object.assign(pick ? { changePick: pick } : {}, tone ? { toneRule: tone } : {}) });
-      if (got === want) tot.ownRules++; else fail(`replay-takes.mjs ownRule("${rule}") for a take with changePick ${JSON.stringify(pick)} and toneRule ${JSON.stringify(tone)} gives "${got}", want "${want}" (a take must be replayed under the rule it was graded with)`);
+      const got = ownRule(rule, { d: Object.assign(pick ? { changePick: pick } : {}, tone ? { toneRule: tone } : {}, fit ? { chordCheck: fit } : {}) });
+      if (got === want) tot.ownRules++; else fail(`replay-takes.mjs ownRule("${rule}") for a take with changePick ${JSON.stringify(pick)}, toneRule ${JSON.stringify(tone)} and chordCheck ${JSON.stringify(fit)} gives "${got}", want "${want}" (a take must be replayed under the rule it was graded with)`);
     }
   } catch (e) { fail(`could not load tools/mic-sim/replay-takes.mjs ownRule (${e.message})`); }
   // 3. the terminal table: every round, column by column, and its legend

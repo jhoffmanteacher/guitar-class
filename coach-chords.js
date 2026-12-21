@@ -11,9 +11,11 @@
    Power Chord Switch grades the CHORD, not the timing: a change
    is right when any strum while that chord is the current one reads as it
    (ccSpanRule, below ccHoldFinal).
-   In both games a strum with no pitch reading is never the chord, and one with
-   1 or 2 readings counts only when half of them are its notes (rule A:
-   ccToneOk, coachToneCredit in coach-core.js).
+   Both games compare the whole strum with every chord it could be
+   (coach-opencheck.js). In Power Chord Switch a strum with no pitch reading is
+   never the chord (rule A). The vote over the pitch readings (ccToneOk, with all
+   of rule A: coachToneCredit in coach-core.js) decides only when there was no
+   sound to compare, or no reading.
    ════════════════════════════════════════════════════════════════════ */
 
 const CC_PROGRESSIONS = [
@@ -295,7 +297,7 @@ function ccSetup(mode){
   if (!(bpm >= (power ? CC_POWER_BPM_MIN : CC_BPM_MIN) && bpm <= CC_BPM_MAX)) bpm = power ? CC_POWER_START_BPM : 60;
   if (!(rateIdx >= 0 && rateIdx < CC_RATES.length)) rateIdx = power ? CC_BEAT_IDX : 0;   // Power Chord Switch opens on every beat
   cc = { phase: 'setup', mode: power ? 'power' : 'open', progIdx, rateIdx, bpm, micOn: false, timeouts: [] };
-  if (!power) cc.openCheck = true;   // Change Up's open chords: the nine-chord check (coach-opencheck.js) judges each strum (Jonathan, 2026-12-21)
+  cc.openCheck = true;   // the whole-strum check (coach-opencheck.js) judges each strum: Change Up against the nine open chords, Power Chord Switch against the power chords (Jonathan, 2026-12-21, both)
   ccRenderSetup();
 }
 /* TEST TAKES (2026-12-14; the teacher-only page #test-takes, coach-recordings.js testTakesRecord). The teacher records known open-chord
@@ -713,10 +715,11 @@ function ccRecMeta(complete){
               gridStepCapMs: CC_GRID_STEP_CAP_MS,   // the console replays the grid with this cap; a take without it was graded on the uncapped grid
               countInBeats: ccCountInList(),   // each round's count-in clicks, one per stageBpms entry; a take without it counted 4 in every round (before 2026-11-09)
               changeReadings: ccSpanRule()
-                ? 'per change: null = no strum it could use in its span; [] = the strum that decided it had no pitch read (never right); else the midi readings of that strum: for a right change the first strum that read right, for a wrong one the first strum heard (1 or 2 readings right only when half are the new chord\'s notes)'
-                : 'per change: null = no strum in its window; [] = a strum but no pitch could be read (never right); else the midi readings of the strum nearest the change (1 or 2 readings right only when half are the new chord\'s notes); again: true = the nine-chord check passed later sound in the window, not that strum',
+                ? 'per change: null = no strum it could use in its span; [] = the strum that decided it had no pitch read (never right); else the midi readings of that strum: for a right change the first strum that read right, for a wrong one the first strum heard' + (cc.openCheck === true ? ' (the whole strum decided, not these readings: chordCheck)' : ' (1 or 2 readings right only when half are the new chord\'s notes)')
+                : 'per change: null = no strum in its window; [] = a strum but no pitch could be read; else the midi readings of the strum nearest the change' + (cc.openCheck === true ? ' (the whole strum decided, not these readings; byVote: they did; again: true = later sound in the window passed, not that strum)' : ' (no reading is never right, 1 or 2 only when half are the new chord\'s notes)'),
               changePick: ccSpanRule() ? 'span' : 'nearest',   // which strum decided a change: 'span' (Power Chord Switch from 2026-11-14) any strum in the chord's span that reads right; 'nearest' (2026-11-13) the one nearest it; none, the first in its window (teacher-mic.js micEvalTakePw)
-              toneRule: 'pitch' },   // the chord check (2026-11-18, rule A, ccToneOk): 'pitch' = no reading is never right, 1 or 2 readings must be half the new chord's notes, power gates [0.22, 0.45, 0.55]; none = under 3 readings passed on timing alone, gates [0.22, 0.45] (teacher-mic.js, tools/mic-sim replay-takes.mjs ownRule)
+              ...(ccIsPower() && cc.openCheck === true ? { chordCheck: 'fit' } : {}),   // Power Chord Switch from 2026-12-21: the whole-strum check (coach-opencheck.js ocPowerOk) decided each strum with a reading; a take without it was graded by the vote alone (replay-takes.mjs ownRule)
+              toneRule: 'pitch' },   // the chord check (2026-11-18, rule A, ccToneOk): 'pitch' = no reading is never right, 1 or 2 readings must be half the new chord's notes (only when the vote decides, since chordCheck), power gates [0.22, 0.45, 0.55]; none = under 3 readings passed on timing alone, gates [0.22, 0.45] (teacher-mic.js, tools/mic-sim replay-takes.mjs ownRule)
     expected: cc.changes.map((c, i) => Object.assign({ i, t: c.t, from: c.from, to: c.to, stage: c.stage == null ? 0 : c.stage, bpm: c.bpm, verdict: c.result,
       readings: c.readings ? c.readings.map(r2) : null }, (cc.retimedStages || []).indexOf(c.stage == null ? 0 : c.stage) >= 0 ? { retimed: true } : {}, c.oc ? Object.assign({ heard: c.oc.heard, fit: c.oc.fit }, c.oc.vote ? { byVote: true } : {}, c.oc.again ? { again: true } : {}) : {})),
     tempoChanges: (cc.tempoLog || []).slice(),
@@ -918,7 +921,7 @@ function ccResolvePend(ch){
      a pend (no strum in its window) keeps no readings at all. */
   ch.readings = p.readings.slice();
   /* The nine-chord check (coach-opencheck.js): every student's Change Up (ccSetup), and the teacher's test round with "New check" picked
-     (ccTestStart). Power Chord Switch never: it keeps the vote. */
+     (ccTestStart). Power Chord Switch never gets here: ccSpanResolve asks its own. */
   const oc = cc.openCheck === true ? ocJudge(ch, p.t) : null;
   const toneOk = oc ? oc.ok : ccToneOk(ch, p.readings);
   /* A strum with no pitch, or 1-2 readings off the new chord, is 'off' (rule A). The verdict is HELD, not shown: a closer strum may
@@ -990,8 +993,8 @@ function ccHoldFinal(c){
 /* POWER CHORD SWITCH GRADES THE CHORD, NOT THE TIMING: the right chord played at any time before the switch is correct; being on
    time belongs to an activity that teaches tempo and rhythm. For Power Chord Switch only, this replaces the nearest-strum rule. A
    change's SPAN runs from `win` before it (the early allowance every rule has had: half a beat, at most half the gap between changes) to
-   the next change; the last one's ends where its chord's time ends. ANY strum in the span that reads as the new chord (ccToneOk; a strum
-   with no pitch never does, and 1 or 2 readings must be half the new chord's notes: rule A) makes the change right at once, however early
+   the next change; the last one's ends where its chord's time ends. ANY strum in the span that reads as the new chord (ocPowerOk,
+   coach-opencheck.js; a strum with no pitch reading never does: rule A) makes the change right at once, however early
    or late. A strum that reads as another chord is held, never shown: a later right strum still wins. Only when the span ends is a change
    wrong (strums heard, none right) or missed (none heard). One strum is credited to one change at most (the earliest it passes), and a
    strum credited to a change gives no other change a wrong chord: an early strum of the next chord never turns the current one wrong.
@@ -1003,7 +1006,7 @@ function ccSpanHi(c){ return (c.beat + cc.bpc) * cc.beatMs; }
 /* A strum at rel (ms on the grid, as ccLoop's) arrived at `at`: an earlier strum's check still open is finished first; then every change
    still open whose span holds the strum gets a check of it, all sharing one list of readings (ccSpanResolve finds them by it). */
 function ccSpanOnset(at, rel, win){
-  cc.changes.forEach(c => { if (c.pend) ccResolvePend(c); });
+  cc.changes.forEach(c => { if (c.pend) ccSpanResolve(c.pend.readings, at); });
   let readings = null;
   cc.changes.forEach(c => {
     if (c.result !== null || rel < c.beat * cc.beatMs - win || rel >= ccSpanHi(c)) return;
@@ -1013,10 +1016,14 @@ function ccSpanOnset(at, rel, win){
   return null;
 }
 /* One strum's checks, finished together: the earliest change it passes is right now (its chip and big line turn at once); if it passes
-   none, each change it was heard in holds "wrong chord" until its span ends (ccSpanSweep), unless one is already held. */
-function ccSpanResolve(readings){
-  const group = cc.changes.filter(c => c.pend && c.pend.readings === readings).map(c => { const p = c.pend; c.pend = null; return { c, dev: p.dev }; });
-  const won = group.find(g => g.c.result === null && ccToneOk(g.c, readings) !== false);
+   none, each change it was heard in holds "wrong chord" until its span ends (ccSpanSweep), unless one is already held.
+   The chord check is the whole strum against the thirteen power chords (coach-opencheck.js ocPowerOk), only for a strum with a pitch
+   reading (rule A); with no sound to compare, the vote (ccToneOk). `cutAt`: the next strum, when it is what ended the check. */
+function ccSpanResolve(readings, cutAt){
+  const group = cc.changes.filter(c => c.pend && c.pend.readings === readings).map(c => { const p = c.pend; c.pend = null; return { c, dev: p.dev, t: p.t }; });
+  const fits = cc.openCheck === true && readings.length && group.length ? ocPowerFits(group[0].t, cutAt) : null;
+  const reads = c => { const ok = fits ? ocPowerOk(fits, c) : null; return ok === null ? ccToneOk(c, readings) !== false : ok; };
+  const won = group.find(g => g.c.result === null && reads(g.c));
   if (won){
     const c = won.c;
     c.result = 'ok'; c.hold = null; c.readings = readings.slice(); c.decDev = won.dev;   // decDev: where the deciding strum was (the mic-sim tools read it)
@@ -1124,7 +1131,9 @@ function ccLoop(){
            that share a note (G5 to C5, A5 to D5) pass held on every mic.
            That is why the tip said it checks the chord only "when I can hear
            the notes clearly, but two chords that share a note can fool me".
-           With rule A (ccToneOk; the tip now says "a strum whose
+           That was before rule A and the whole-strum check (coach-opencheck.js
+           ocPowerOk, 2026-12-21), which hears those pairs apart: the vote alone
+           is what a shared note fooled. With rule A (ccToneOk; the tip says "a strum whose
            notes I cannot hear does not count") no strum passes on timing alone,
            and Power Chord Switch reads a window its two gates find no pitch in
            again at the 0.55 chord gate, so a low-E strum that gave no reading

@@ -23,8 +23,8 @@
        --no-guitar                    the no-guitar cases (below) instead of the table; exits 1 when any case fails (with --against,
                                       the exit code is the comparison's instead)
        --game=changeup                CHANGE UP instead of Power Chord Switch (below); default power, which runs exactly as before
-       --vote                         Change Up only: grade with the old vote (ccToneOk), not the nine-chord check students have since
-                                      2026-12-21 (coach-opencheck.js)
+       --vote                         grade with the old vote (ccToneOk), not the whole-strum check students have since 2026-12-21
+                                      (coach-opencheck.js: the nine open chords in Change Up, the power chords in Power Chord Switch)
        --root=<folder>                load every site script from another site folder (a checkout, or a scratch copy with a planted fault)
        --against=<file>               an earlier --json of the SAME command: prints how many verdicts moved, ranked by the answer key
                                       (RANK below: worse, better, by design, between two wrong verdicts). With it, the exit code is
@@ -298,6 +298,7 @@ export function makeSite(coachFile, rule, ratio, fromSummary, siteRoot, gridCap)
     rates(){ return typeof CC_RATES === 'undefined' ? '[]' : JSON.stringify(CC_RATES.map(r => r.id)); },
     start(progIdx, bpm, rateIdx, lat){
       setLang('en'); ccSetup('power'); ccPickRate(rateIdx); ccPickProg(progIdx); cc.bpm = bpm;
+      if (globalThis.__clVote) cc.openCheck = undefined;
       nrOffsetMs = lat;
       coachAnalyser = __mic.analyser; coachCtx = __mic.ctx; coachFrameBuf = new Float32Array(COACH_FFT);
       coachReadCtx = null;
@@ -838,9 +839,8 @@ async function main(){
   if (takesOnly){ console.log(`The real takes only (Power Chord Switch, then the Listening Coach and Note Runner) · ${where}`); await finish([], 0); }
   const site = makeSite(coachArg, rule, null, false, siteRoot);
   if (args.includes('--vote')){
-    if (!cu) badArg('--vote is Change Up\'s (--game=changeup)');
     site.run('globalThis.__clVote = true');
-    console.log('THE OLD VOTE (coach-chords.js ccToneOk), which graded Change Up until 2026-12-21; without --vote the nine-chord check grades, as for students');
+    console.log('THE OLD VOTE (coach-chords.js ccToneOk), which graded both games until 2026-12-21; without --vote the whole-strum check grades, as for students');
   }
   if (rule !== 'base') console.log('CANDIDATE RULE "' + rule + '" (tools/mic-sim/candidates.mjs), not the site\'s own coach.js');
   const students = opt('students', Object.keys(STUDENTS).join(',')).split(',');

@@ -332,7 +332,9 @@ script.
     against all nine open chords with the 0.40 floor 71 / 64 (the pick); against the loop's four 74 / 64, but it catches only 77%
     of chords outside the loop (nine chords: 99%). Holds 30 cents out of tune, hiss and a thin mic; another guitar at half level
     drops right chords to 56 of 77. **As game code: `coach-opencheck.js`** (a chord within 0.02 of the best fit passes: 74 / 64),
-    every student's Change Up since 2026-12-21; `closed-loop.mjs --game=changeup` plays it, `--vote` the old check. Virtual students, quiet room, 60 BPM, every loop,
+    every student's Change Up since 2026-12-21; `closed-loop.mjs --game=changeup` plays it, `--vote` the old check. **Power Chord Switch has its
+    twin since 2026-12-21** (`ocPowerOk`: thirteen power chords, roots MIDI 40 to 52); `closed-loop.mjs` plays it, `--vote` or `--rule=vote`
+    the old check, and `replay-takes.mjs` replays older takes under `vote`. Take summaries hold no audio, so there the vote decides. Virtual students, quiet room, 60 BPM, every loop,
     10,626 changes a run: right chords 92-97% -> 100%, wrong and held 36-97% -> 100% (too kind: the fake strings match the
     templates). Nothing played: one voice marked right 294 -> 78 of 759, class talking 381 -> 84, desk taps 11 -> 1. Not tested: students, Chromebooks, voices, taps. `Claude outputs/CHORD-CHECK-COMPARISON.md`.
     **Second look (2026-12-21, `ocLookAgain`):** a voice just before a soft strum starts the check early; judge soft players in room7 and

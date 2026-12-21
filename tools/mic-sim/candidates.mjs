@@ -57,10 +57,15 @@
    check back (unTone below) and measures what it did before; only `base` is rule A.
      spanTiming  the whole-span rule with the chord check before rule A: the site from 2026-11-14 to 2026-11-18. replay-takes.mjs replays a
                  take stamped changePick 'span' with no toneRule under it for the "reproduced" line (ownRule).
-   On a site from before rule A, unTone leaves the source as it is. */
+   On a site from before rule A, unTone leaves the source as it is.
+   THE VOTE (2026-12-21). Since then Power Chord Switch's chord check compares the whole strum with every power chord (coach-opencheck.js
+   ocPowerOk); before, the vote over the pitch readings (ccToneOk, rule A included) decided every strum. Every rule in this file was written
+   and measured with the vote, so each one first puts it back (unFit below); only `base` is the site's check.
+     vote        the site with the vote: Power Chord Switch from 2026-11-18 to 2026-12-21. replay-takes.mjs replays a take stamped
+                 changePick 'span' and toneRule 'pitch' with no chordCheck under it for the "reproduced" line (ownRule). */
 /* WHOLE-CHORD candidates (2026-12-14, work order "CQT bake-off"; tools/mic-sim/cqt-judge.mjs is the judge, its header the method). Written
-   against today's site: rule A and the whole-span rule stay on, the strum rule and the readings are unchanged, and only Power Chord Switch's
-   chord decision for one strum (ccSpanResolve's call of ccToneOk) changes. The judge reads the strum's own audio, 70 to 340 ms after its
+   against the site of that day: rule A, the vote and the whole-span rule stay on, the strum rule and the readings are unchanged, and only
+   Power Chord Switch's chord decision for one strum (in ccSpanResolve) changes. The judge reads the strum's own audio, 70 to 340 ms after its
    onset, from a 1.5 s history the play loop fills with each analyser frame's fresh samples (ccCqtCapture); it says true (the new chord),
    false (the old chord, another chord, one note, or nothing pitched) or null (cannot tell: under 60 ms of audio, or silence).
      cqt         3 or more readings: the judge decides instead of the pitch-class vote; where it says null, the vote decides. Under 3
@@ -81,7 +86,7 @@ export const PICK_RULES = ['nearest', 'spanLate', 'spanFarReads', 'spanReads', '
 /* The whole-chord rules (above): they need the take's AUDIO (AUDIO_RULES), never a summary. */
 export const CQT_RULES = ['cqt', 'cqtAnd', 'cqtAll'];
 export const AUDIO_RULES = CQT_RULES;
-export const RULES = ['base', 'ring', 'half', 'half3', 'both', 'both3', ...WINDOW_RULES, ...PICK_RULES, ...CQT_RULES];
+export const RULES = ['base', 'ring', 'half', 'half3', 'both', 'both3', ...WINDOW_RULES, ...PICK_RULES, ...CQT_RULES, 'vote'];
 /* The rules replay-takes.mjs runs when no --rules is given (the window rules are many: change-window.mjs runs them). */
 export const DEFAULT_RULES = ['base', 'first'];
 function windowRule(rule){
@@ -104,13 +109,15 @@ export function applyRule(src, rule, ratio){
     one('CC_POWER_ONSET_RATIO', ratio[0]); one('CC_POWER_HF_RATIO', ratio[1]);
   }
   if (rule === 'base') return src;
+  src = unFit(src);
+  if (rule === 'vote') return src;
   if (CQT_RULES.includes(rule)) return applyCqt(src, rule);
   src = unTone(src);
   if (rule === 'spanTiming') return src;
   if (rule === 'nearest') return unSpan(src);
   if (rule === 'spanFarReads' || rule === 'spanReads'){
     if (src.indexOf('function ccSpanRule(') < 0) throw new Error('candidates: "' + rule + '" needs a site with the whole-span rule (coach-chords.js ccSpanRule, from 2026-11-14)');
-    rep('  const won = group.find(g => g.c.result === null && ccToneOk(g.c, readings) !== false);',
+    rep('  const won = group.find(g => g.c.result === null && reads(g.c));',
       `  const won = group.find(g => { if (g.c.result !== null) return false; const v = ccToneOk(g.c, readings); return ${rule === 'spanReads' ? 'v === true' : 'Math.abs(g.dev) > cc.beatMs * 0.5 ? v === true : v !== false'}; });`);
     return src;
   }
@@ -223,19 +230,28 @@ function ccCqtOk(c, readings, t){
 function ccSpanRule(){ return ccIsPower(); }`);
   rep(`  if (cc.phase === 'play'){
     const rms = coachReadFrame();
-    const at = coachOnsetAt;`, `  if (cc.phase === 'play'){
+    if (cc.openCheck === true) ocCapture();`, `  if (cc.phase === 'play'){
     const rms = coachReadFrame();
     ccCqtCapture();
-    const at = coachOnsetAt;`);
-  rep(`  cc.changes.forEach(c => { if (c.pend) ccResolvePend(c); });
+    if (cc.openCheck === true) ocCapture();`);
+  rep(`  cc.changes.forEach(c => { if (c.pend) ccSpanResolve(c.pend.readings, at); });
   let readings = null;`, `  ccCqtCut = at;
-  cc.changes.forEach(c => { if (c.pend) ccResolvePend(c); });
+  cc.changes.forEach(c => { if (c.pend) ccSpanResolve(c.pend.readings, at); });
   ccCqtCut = null;
   let readings = null;`);
-  rep('  const group = cc.changes.filter(c => c.pend && c.pend.readings === readings).map(c => { const p = c.pend; c.pend = null; return { c, dev: p.dev }; });',
-    '  const group = cc.changes.filter(c => c.pend && c.pend.readings === readings).map(c => { const p = c.pend; c.pend = null; return { c, dev: p.dev, t: p.t }; });');
-  rep('  const won = group.find(g => g.c.result === null && ccToneOk(g.c, readings) !== false);',
+  rep('  const won = group.find(g => g.c.result === null && reads(g.c));',
     '  const won = group.find(g => g.c.result === null && ccCqtOk(g.c, readings, g.t) !== false);');
+  return src;
+}
+
+/* A site with Power Chord Switch's whole-strum check (coach-opencheck.js ocPowerOk, 2026-12-21) given back the vote: ccSetup leaves the check
+   off for that game (ccSpanResolve then asks ccToneOk), and a take it saves carries no chordCheck. Change Up keeps its nine-chord check. A
+   site without the check is returned as it is. */
+export function unFit(src){
+  if (src.indexOf('function ocPowerOk(') < 0) return src;
+  const rep = (a, b) => { const n = src.split(a).length - 1; if (n !== 1) throw new Error(`candidates(unFit): expected this line once in coach.js, found it ${n} times: ${a.slice(0, 90)}`); src = src.replace(a, () => b); };
+  rep('\n  cc.openCheck = true;', '\n  if (!power) cc.openCheck = true;');
+  rep("...(ccIsPower() && cc.openCheck === true ? { chordCheck: 'fit' } : {}),", '');
   return src;
 }
 

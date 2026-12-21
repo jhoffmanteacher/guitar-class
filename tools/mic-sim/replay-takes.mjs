@@ -188,10 +188,10 @@ export function replayTake(site, d, src, srcRate, mapMs){
 
 /* The fields of a take a summary keeps: the game's own numbers. No name, id, label, user agent or time of day. recClock / recClockShiftMs
    (coach-recordings.js micRecSaveNow, 2026-11-16): which start stamp the take's times rest on; absent = the older one. Nothing here needs them
-   (every replay takes its clock from the take's own mapMs), they only tell the takes apart. changePick and toneRule (2026-11-18, rule A) say
-   which rule graded the take: ownRule replays it under that rule. */
+   (every replay takes its clock from the take's own mapMs), they only tell the takes apart. changePick, toneRule (2026-11-18, rule A) and chordCheck
+   (2026-12-21, the whole-strum check) say which rule graded the take: ownRule replays it under that rule. */
 const KEEP = ['game', 'complete', 'progression', 'song', 'ladder', 'bpm', 'stageBpms', 'bpc', 'gridStepCapMs', 'countInBeats', 'onsetRatio', 'hfRatio', 'micLatencyMs',
-  'frameMeanMs', 'frameMaxMs', 'durationSec', 'tempoChanges', 'virtual', 'changePick', 'toneRule', 'recClock', 'recClockShiftMs'];
+  'frameMeanMs', 'frameMaxMs', 'durationSec', 'tempoChanges', 'virtual', 'changePick', 'toneRule', 'chordCheck', 'recClock', 'recClockShiftMs'];
 export function summarize(tk){
   const site = siteFor('base', null, false);
   site.reset();
@@ -272,14 +272,15 @@ export function loadSummaries(dir){
       sum: { E: unb64(s.E), D: unb64(s.D), pitch: Object.fromEntries(Object.entries(s.pitch).map(([k, v]) => [k, unb64(v)])) } }));
 }
 /* The rule a take was graded with, for `base`: a take saved since 2026-11-18 says changePick 'span' and toneRule 'pitch' (coach-chords.js
-   ccRecMeta, rule A) and was graded by the site's rule (base); one saved 2026-11-14 to 2026-11-18 says 'span' alone (candidates.mjs
+   ccRecMeta, rule A); since 2026-12-21 it also says chordCheck 'fit' (the whole-strum check, coach-opencheck.js ocPowerOk) and was graded by
+   the site's rule (base), and without it by the vote (candidates.mjs `vote`); one saved 2026-11-14 to 2026-11-18 says 'span' alone (candidates.mjs
    `spanTiming`: the whole span, the chord check before rule A); one saved 2026-11-13 says 'nearest' (candidates.mjs `nearest`; on a site from
    before the whole-span rule that is the site as it is); one without it was graded by the first-strum rule (candidates.mjs `first`). Other
    rules are replayed as they are. */
 export function ownRule(rule, tk){
   if (rule !== 'base') return rule;
-  const pick = tk.d && tk.d.changePick, tone = tk.d && tk.d.toneRule;
-  return pick === 'span' ? (tone === 'pitch' ? 'base' : 'spanTiming') : pick === 'nearest' ? 'nearest' : 'first';
+  const pick = tk.d && tk.d.changePick, tone = tk.d && tk.d.toneRule, fit = tk.d && tk.d.chordCheck === 'fit';
+  return pick === 'span' ? (tone === 'pitch' ? (fit ? 'base' : 'vote') : 'spanTiming') : pick === 'nearest' ? 'nearest' : 'first';
 }
 /* Runs every rule on every take; res[rule@own|now] = { expected index: { verdict, readings } }. */
 /* `cache` (closed-loop.mjs passes one; this tool's own command line does not): { key(site, tk), get(key), set(key, result) }, so a replay already
@@ -362,6 +363,8 @@ export function softNotes(takes){
   const notes = [], days = takes.map(t => t.day).filter(Boolean).sort(), newest = days[days.length - 1] || null;
   if (takes.length && takes.length < 15) notes.push(`only ${takes.length} Power Chord Switch takes (15 or more make the counts steadier)`);
   if (newest && (Date.now() - Date.parse(newest)) / 864e5 > 30) notes.push(`the newest take is from ${newest}, more than 30 days ago`);
+  /* since 2026-12-21 the site compares the whole strum (coach-opencheck.js ocPowerOk): a summary has no sound for it */
+  if (takes.some(t => t.sum)) notes.push(`these summaries hold no audio, so the vote decides right or wrong chord here, not the whole-strum check students have since 2026-12-21 (${takes.filter(t => t.d && t.d.chordCheck === 'fit').length} of ${takes.length} takes were graded by it); which strums are heard is this site's. For the check itself: replay-takes.mjs <anonymized audio folder>`);
   return notes;
 }
 export function printReport(takes, rules, NOW, log){

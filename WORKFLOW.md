@@ -416,6 +416,10 @@ section 3; what is live since 2026-11-17: "Where things stand".
   `REP_COUNT_LINES`, the next-id note); details `tools/activity-build/README.md`. Review: Fast. Proof: ca-70 and ca-91
   regenerated as data, 249 of 249 and 74 of 74 fields equal; two throwaway cards pass the checks with no hand edit.
 
+- **2026-12-21 — Power Chord Switch gets the whole-strum check too** (Jonathan picked "Switch students to it"). What it is, the
+  numbers and the way back: "Power Chord Switch: where we stopped". Older rules and takes are still measured with the vote
+  (`candidates.mjs` `unFit`, `replay-takes.mjs` `ownRule`); 1gi runs the check. Next: a Chromebook take with known chords.
+
 - **2026-12-21 — Change Up's nine-chord check looks again for a soft strum** (Jonathan: "do 1-3", item 1). Why soft strums were missed: in the
   rooms with people talking (room7, room4) a voice louder than the strum starts the check up to 0.5 s early, so the voice is judged and the strum
   never is; in the `quiet` and `class` rooms soft strums were already 100%. Now a wrong first look that is not SURE of another chord looks
@@ -432,8 +436,8 @@ section 3; what is live since 2026-11-17: "Where things stand".
 
 - **2026-12-21 — The nine-chord check grades every student's Change Up** (Jonathan: "we are letting the noisy room stuff go and
   i'll move students to quieter spots to do the mic activities"; he picked "switch students to it"). REVERSES the 2026-12-18 plan
-  below (Chromebook and student takes before any student is graded). `ccSetup` turns `cc.openCheck` on for Change Up, never Power
-  Chord Switch; #test-takes now opens on "New check" and keeps the old vote to compare (1gi re-pinned). Evidence: his rows 1, 4, 5
+  below (Chromebook and student takes before any student is graded). `ccSetup` turns `cc.openCheck` on for Change Up (Power
+  Chord Switch the same day, above); #test-takes now opens on "New check" and keeps the old vote to compare (1gi re-pinned). Evidence: his rows 1, 4, 5
   (right, ahead, behind; G-D-Em-C) on 12-21: right 11 of 11, wrong caught 22 of 22 (the vote 9 of 11, 13 of 22); replay 33 of 33.
   Next: students' own Change Up results once they play it in quiet spots.
 
@@ -505,7 +509,8 @@ student or noisy-room takes until the quiet-room check works.
 - **Rule A (2026-11-18; Jonathan: "A: no pitch never counts", "Shared fix for all four").** One helper,
   `coachToneCredit` (`coach-core.js`, `COACH_TONE_FEW = 3`), in Power Chord Switch, Change Up, the Listening Coach
   (chords) and Note Runner: a strum with no pitch reading is never the chord; 1 or 2 readings count only when at
-  least half are the target's notes; 3 or more go to each game's own vote. Takes since are stamped
+  least half are the target's notes; 3 or more go to each game's own vote. (Since 2026-12-21 Power Chord Switch and Change
+  Up compare the whole strum first: the next bullets.) Takes since are stamped
   `toneRule: 'pitch'`. Recorded takes, Power Chord Switch, right / wrong / no strum: 322 / 49 / 45 → 296 / 77 / 43
   of 416 changes. Nothing played: 1,902 → 491 of 4,320 changes marked right (class talking is still 86% at 30 BPM:
   voices have a pitch). To roll back: `COACH_TONE_FEW = 0` (not proved: run the closed loop and 1ew first). It
@@ -514,6 +519,15 @@ student or noisy-room takes until the quiet-room check works.
   chord not correct on time").** Any strum of the new chord from the early allowance before the change (half a beat, at
   most half the gap between changes) up to the next change makes it right (`ccSpanRule`); one strum is credited to one change at most. Change Up keeps the nearest strum (its
   score is about changing in time). Takes say `changePick: 'span'`. To roll back: `ccSpanRule` returns false.
+- **The whole-strum check (2026-12-21, Power Chord Switch; Jonathan: "Switch students to it").** `coach-opencheck.js`
+  `ocPowerOk`, asked in `ccSpanResolve`: the strum's sound against thirteen power chords (roots MIDI 40 to 52); the chord due
+  must fit 0.40 and be within 0.02 of the best. Of rule A, "no pitch reading, never right" stands; its second half (1 or 2
+  readings: half must fit) now holds only in the old vote, which decides when there is no sound to compare. E5 never beats
+  B5 (B5 with the open low E ringing is nearly an E5), and the E5 an octave up beats E5 only by 0.08 more than
+  another chord needs (review, 2026-12-21; no real E5 has been tested yet). Takes say `chordCheck: 'fit'`; the old check is
+  `--vote` / rule `vote` in `tools/mic-sim`. His 61 real strums, right 320 -> 324 of 324, wrong caught 1363 -> 1750 of 1750;
+  three quiet class takes 37 -> 36 of 39 marked right, all 41 (mostly loud) 240 -> 168 of 326: quiet spots only. Not tested:
+  a Chromebook mic with known chords, buzzing strings. To roll back: `if (!power)` before `cc.openCheck = true` in `ccSetup`.
 - **Strum ratio 1.8 / 2.19, Power Chord Switch only** (`CC_POWER_ONSET_RATIO`, `CC_POWER_HF_RATIO`; 2.2 / 2.67 from
   2026-11-05, lowered 2026-11-07); every other loop keeps 1.4 / 1.7. The condition stays on its four lines with no
   comments: the console reads it as text. To roll back: the two constants and 1ck's `R.pw` pin.
@@ -531,8 +545,8 @@ student or noisy-room takes until the quiet-room check works.
 the chord sounded wrong" stay different; the real-guitar mic check passed; no real mic check for Note Runner.
 
 **Measured, not chosen; keep testing:** the whole-chord judge (2026-12-14, `cqt-judge.mjs`): on the real takes it marks
-half as many empty windows right (26 -> 14 of 44) but a third fewer real strums (160 -> 103 of 205); it needs real audio
-with the chord played written down first.
+half as many empty windows right (26 -> 14 of 44) but a third fewer real strums (160 -> 103 of 205). The whole-strum check
+above was picked instead (2026-12-21).
 
 **Open, not decided:** a pair started at 30 BPM, sped up to 90 and played well offers "Again at 35" while the setup
 reopens on 90 (`ccRoundBpm` is the one place to change if the student's own tempo should count).
