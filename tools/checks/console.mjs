@@ -1619,15 +1619,17 @@ function checkTodayPage() {
      written answers" opens the set with the most new ones. A made-up roster: sets A and B, one answer slot each. */
   try {
     const store = {};
-    const wc = vm.createContext({ localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } }, Number, Math, String, Array, Object, Set, JSON,
+    const wc = vm.createContext({ localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { if (wc.__quota && String(v).length > wc.__quota) throw new Error('quota'); store[k] = String(v); } }, Number, Math, String, Array, Object, Set, JSON,
       SETS: [{ id: 'A' }, { id: 'B' }, { id: 'C', locked: true }], teacherSetId: 'A', teacherStudentsAt: 1, teacherClassConfig: { archived: {} }, allStudentsRaw: [], allStudents: [], viewSet: [],
-      setShortResponses: w => [{ key: w.id + '-b-0' }], teacherResponseItemHtml: (stu, sl) => (stu.ans[sl.key] ? '<x>' : ''), setTeacherView: v => { wc.wentTo = v; } });
+      setShortResponses: w => [{ key: w.id + '-b-0' }], teacherResponseItemHtml: (stu, sl) => (stu.ans[sl.key] ? '<x>' : ''), setTeacherView: v => { wc.wentTo = v; },
+      renderTeacherSetTabs: () => { wc.tabsDrawn.push(wc.teacherSetId); }, tabsDrawn: [] });
     vm.runInContext(today + ';globalThis.__w={teacherWrittenNew,teacherWrittenMarkSeen,teacherTodayGo};', wc);
     const W = wc.__w, st = (uid, ...ks) => ({ uid, ans: Object.fromEntries(ks.map(k => [k, 'x'])) });
     const roster = (arr, at) => { wc.allStudentsRaw = arr; wc.allStudents = arr; wc.teacherStudentsAt = at; };
     const nw = () => { const r = W.teacherWrittenNew(); return `${r.total}/${r.fresh}/${r.first ? 'first' : 'seen'}`; };
+    is(nw() === '0/0/first' && !('gc-teacher-written-seen' in store), `before the roster is read: ${nw()} with a record ${'gc-teacher-written-seen' in store ? 'written' : 'not written'}, want 0/0/first and no record (an empty roster must seed nothing)`);
     roster([st('a', 'A-b-0'), st('b', 'A-b-0'), st('c')], 1);
-    is(nw() === '2/0/first', `before any open: ${nw()}, want 2/0/first`);
+    is(nw() === '2/0/seen' && Array.isArray(JSON.parse(store['gc-teacher-written-seen'])), `the first read of the roster seeds every answer there is as seen: ${nw()}, want 2/0/seen and a list record`);
     W.teacherWrittenMarkSeen(); is(nw() === '2/0/seen', `after Written answers drew set A: ${nw()}, want 2/0/seen`);
     roster([st('a', 'A-b-0'), st('b', 'A-b-0', 'B-b-0'), st('c', 'B-b-0')], 2);
     is(nw() === '4/2/seen', `two new answers in set B: ${nw()}, want 4/2/seen`);
@@ -1640,9 +1642,34 @@ function checkTodayPage() {
     wc.teacherClassConfig = { archived: { a: true } }; roster([st('a', 'A-b-0'), st('b', 'A-b-0', 'B-b-0'), st('c', 'B-b-0', 'A-b-0')], 3);
     is(nw() === '4/1/seen', `a student archived (-1 answer) while a new answer arrived (+1): ${nw()}, want 4/1/seen (a plain count says 0 new)`);
     wc.teacherClassConfig = { archived: {} }; store['gc-teacher-written-seen'] = '3'; roster([st('a', 'A-b-0')], 4);
-    is(nw() === '1/0/first', `an old one-number record: ${nw()}, want 1/0/first`);
+    is(nw() === '1/0/seen' && Array.isArray(JSON.parse(store['gc-teacher-written-seen'])), `an old one-number record is replaced by every answer there is: ${nw()}, want 1/0/seen and a list record`);
+    /* The first open after a deploy opens ONE set: the answers in the other sets were read under the old count and must not turn new. */
+    delete store['gc-teacher-written-seen']; wc.teacherSetId = 'A'; roster([st('a', 'A-b-0', 'B-b-0'), st('b', 'B-b-0')], 5);
+    W.teacherWrittenMarkSeen();
+    is(nw() === '3/0/seen', `no record, Written answers opened on set A alone: ${nw()}, want 3/0/seen (set B must not flood as new)`);
+    /* Bounded: a student gone from the roster is dropped from the record, the list never passes the cap, a refused write is tried again with only what exists now. */
+    store['gc-teacher-written-seen'] = JSON.stringify(['gone|A-b-0', 'a|A-b-0']); W.teacherWrittenMarkSeen();
+    is(!/gone\|/.test(store['gc-teacher-written-seen']) && /a\|A-b-0/.test(store['gc-teacher-written-seen']), `the record kept a student who left the roster: ${store['gc-teacher-written-seen']}`);
+    store['gc-teacher-written-seen'] = JSON.stringify(Array.from({ length: 30500 }, (_, i) => 'a|old-' + i)); W.teacherWrittenMarkSeen();
+    const capped = JSON.parse(store['gc-teacher-written-seen']).length;
+    is(capped <= 30000 && capped > 29000, `a record of 30500 answers was kept at ${capped}, want at most 30000`);
+    wc.teacherClassConfig = { archived: { s2: true, s3: true, s4: true, s5: true } };
+    roster([st('s0', 'A-b-0'), st('s1', 'A-b-0'), st('s2', 'A-b-0'), st('s3', 'A-b-0'), st('s4', 'A-b-0'), st('s5', 'A-b-0')], 6);
+    store['gc-teacher-written-seen'] = JSON.stringify(['s0|A-b-0', 's1|A-b-0', 's2|A-b-0', 's3|A-b-0', 's4|A-b-0', 's5|A-b-0']);
+    wc.__quota = 40; W.teacherWrittenMarkSeen(); wc.__quota = 0;
+    is(JSON.parse(store['gc-teacher-written-seen']).length === 2 && nw() === '2/0/seen', `a full store: the record kept ${JSON.parse(store['gc-teacher-written-seen']).length} entries (want 2, the live answers) and counts ${nw()} (want 2/0/seen)`);
+    /* The cache stamp follows the archived count alone (the roster read and the sets unchanged). */
+    wc.teacherClassConfig = { archived: {} }; roster([st('s0', 'A-b-0'), st('s1', 'A-b-0')], 7); const before = nw();
+    wc.teacherClassConfig = { archived: { s1: true } };
+    is(before === '2/0/seen' && nw() === '1/0/seen', `archiving one student with nothing else changed: ${before} then ${nw()}, want 2/0/seen then 1/0/seen`);
+    /* "Read written answers" repaints the set tabs and the module picker with the set it opened. */
+    wc.teacherClassConfig = { archived: {} }; wc.teacherSetId = 'A'; roster([st('s0', 'A-b-0', 'B-b-0')], 8); W.teacherWrittenMarkSeen();
+    roster([st('s0', 'A-b-0', 'B-b-0'), st('s9', 'B-b-0')], 9); wc.tabsDrawn.length = 0; W.teacherTodayGo('written');
+    is(wc.teacherSetId === 'B' && wc.tabsDrawn.join() === 'B', `"Read written answers" opened set ${wc.teacherSetId} and drew the set tabs for ${wc.tabsDrawn.join() || 'nobody'}, want B and B`);
+    wc.tabsDrawn.length = 0; W.teacherWrittenMarkSeen(); W.teacherTodayGo('written');
+    is(wc.tabsDrawn.length === 0, 'with nothing new the set tabs are not redrawn');
   } catch (e) { flag('the written-answers record could not run: ' + e.message); }
-  is(cases === 30, `ran ${cases} cases, pinned 30`);
+  is(cases === 38, `ran ${cases} cases, pinned 38`);
   if (!bad) ok(`1gl: the console opens on Today (first In class row, auto-refreshed, drawn by renderTeacherBody, loaded after teacher-activities-2.js and in no sw.js list, no write, student text escaped); ${cases} cases run: a current activity (dated today, kept in Today, on Keep practicing) opens on Students, and Hidden, archived, deleted, yesterday, tomorrow, Semester 1 kept, unplaced and nothing-current open on Settings; Written answers marks seen only the set and period it drew (new answers in another set or period stay new, an archived student cannot hide one, "Read written answers" opens the set with the most new)`);
 }
 
@@ -1728,8 +1755,44 @@ function checkFindAndPanel() {
   is(unsafeF.length === 0 && interpF.length === 8, `teacher-find.js puts text into markup without escHtml/escAttr: ${unsafeF.join(' | ') || `none, but ${interpF.length} interpolations were seen (pinned 8: the scan went blind or the markup grew)`}`);
   is(/else \{ e\.stopPropagation\(\); e\.target\.blur\(\); \}/.test(find), 'teacher-find.js: Esc in an EMPTY find box must stop there (e.stopPropagation()), or the same key closes the student panel too');
   is(/<aside class="t-stupanel" id="t-stupanel" role="complementary"/.test(find) && !/role="dialog"/.test(find), 'teacher-find.js: the student panel is not modal (it has no focus trap), so it is a complementary landmark, never role="dialog"');
-  is(/const act=document\.activeElement, at=/.test(find) && /again\.focus\(\{preventScroll:true\}\)/.test(find) && /\[data-open-student\]\[data-uid="/.test(find), 'teacher-find.js: a repaint of the panel must put focus back on the same control, and closing must fall back to the same student\'s name when the opener was replaced');
-  is(cases === 30, `ran ${cases} cases, pinned 30`);
+  /* The panel's focus, RUN on a made-up page: a repaint puts focus back on the control that IS the same (its data attributes), never on whatever now
+     sits at the same place; a Clear that removes its own row leaves the focus on the panel, not on the next row's Clear; closing returns to the name BUTTON
+     (a Skills-grid cell is a td that cannot take focus), else the page's heading. */
+  const focusSrc = [find.slice(find.indexOf('function teacherPanelEl()'), find.indexOf('function teacherPanelEl()') + 'function teacherPanelEl(){ return document.getElementById(\'t-stupanel\'); }'.length), pick(find, 'teacherPanelPaint'), find.slice(find.indexOf('const TEACHER_PANEL_FOCUS_KEYS'), find.indexOf('\n', find.indexOf('const TEACHER_PANEL_FOCUS_KEYS'))), pick(find, 'teacherPanelFocusKey'), pick(find, 'teacherPanelFocusFind'), pick(find, 'teacherPanelClose')];
+  if (focusSrc.includes(null) || !/const TEACHER_PANEL_FOCUS_KEYS/.test(focusSrc[2])) flag('teacher-find.js: the panel focus functions were not found (renamed? this check went blind)');
+  else {
+    let active = null;
+    const mk = (tag, attrs, text) => { const e = { tagName: tag, attributes: Object.entries(attrs).map(([name, value]) => ({ name, value })), textContent: text || '', tabIndex: 0, focus() { active = e; }, hasAttribute: () => false, setAttribute() {} }; return e; };
+    const clear = (id, state) => mk('BUTTON', { 'data-set-activity-clear': '', 'data-uid': 'u1', 'data-id': id, 'data-state': state || 'clear' }, 'Clear');
+    const body = { dataset: { uid: 'u1' }, scrollTop: 0, rows: [], contains: x => body.rows.includes(x), querySelectorAll: () => [...body.rows] };
+    const panel = { focus() { active = panel; }, classList: { remove() {} } };
+    const names = { td: mk('TD', {}, ''), btn: mk('BUTTON', { 'data-open-student': '', 'data-uid': 'u1' }, 'Ana'), h2: Object.assign(mk('H2', {}, "Today's activities"), { tabIndex: -1, setAttribute() { this.tab = true; } }), title: mk('DIV', {}, 'Today') };
+    let hasBtn = true, hasHead = true, nextRows = [];
+    const fctx = vm.createContext({ teacherPanelUid: 'u1', teacherPanelOpener: null, teacherPanelKeyOn: false, window: { CSS: { escape: x => x } }, CSS: { escape: x => x }, setTimeout: () => 0, teacherFindOpen: () => false, teacherPanelKey: () => {},
+      renderTeacherStudentDetail: (uid, host) => { host.rows = nextRows; },
+      document: { getElementById: id => id === 't-stupanel' ? panel : id === 't-stupanel-body' ? body : null, get activeElement() { return active; }, contains: x => x === names.btn, removeEventListener() {},
+        querySelector: sel => sel.startsWith('button[data-open-student]') ? (hasBtn ? names.btn : null) : sel.startsWith('[data-open-student]') ? names.td : sel.startsWith('#t-grid-container') ? (hasHead ? names.h2 : null) : sel === '.t-title' ? names.title : null } });
+    vm.runInContext(focusSrc.join('\n') + ';globalThis.__p={teacherPanelPaint,teacherPanelClose};', fctx);
+    const repaint = (focusRow, next) => { body.rows = [clear('a1'), clear('a2'), mk('BUTTON', { 'data-clear-all-blockers': '', 'data-uid': 'u1' }, 'Clear all'), mk('BUTTON', { 'data-ta-goto': 'today' }, 'Today'), mk('SUMMARY', {}, 'Details')]; active = focusRow(body.rows); nextRows = next; fctx.__p.teacherPanelPaint(); return active; };
+    const fresh = (...ids) => [...ids.map(i => clear(i)), mk('BUTTON', { 'data-clear-all-blockers': '', 'data-uid': 'u1' }, 'Clear all'), mk('BUTTON', { 'data-ta-goto': 'today' }, 'Today'), mk('SUMMARY', {}, 'Details')];
+    let n = fresh('a2'), r = repaint(rows => rows[0], n);
+    is(r === panel, `a Clear removed its own row: focus went to ${r === panel ? 'the panel' : (r.attributes.map(a => a.name + '=' + a.value).join(' ') || r.textContent)}, want the panel (never the next row's Clear)`);
+    n = fresh('a1', 'a2'); r = repaint(rows => rows[1], n);
+    is(r === n[1], 'a repaint with every row still there must keep the focus on the same Clear (a2)');
+    n = fresh('a1', 'a2').slice(0, 2); r = repaint(rows => rows[2], n);
+    is(r === panel, `the "Clear all" the focus was on is gone: focus went to ${r === panel ? 'the panel' : (r.textContent || 'a control')}, want the panel`);
+    n = fresh('a1', 'a2'); r = repaint(rows => rows[4], n);
+    is(r === n[4], 'a control with no data attributes (a summary) is found again by its tag and words');
+    n = fresh('a1', 'a2'); r = repaint(() => names.btn, n);
+    is(r === names.btn, 'focus outside the panel is left alone by a repaint');
+    n = fresh('a1', 'a2'); n[0].attributes = n[0].attributes.map(a => a.name === 'data-state' ? { name: a.name, value: 'other' } : a); r = repaint(rows => rows[0], n);
+    is(r === n[0], 'a control whose only change is its data-state keeps the focus');
+    const closeOn = (o) => { active = null; hasBtn = o.btn; hasHead = o.head; names.h2.tab = false; fctx.teacherPanelUid = 'u1'; fctx.teacherPanelOpener = null; fctx.document.getElementById('t-stupanel'); fctx.__p.teacherPanelClose(); return active; };
+    is(closeOn({ btn: true, head: true }) === names.btn, 'closing with the opener gone must focus the same student\'s name BUTTON (not the td of a Skills-grid cell)');
+    is(closeOn({ btn: false, head: true }) === names.h2 && names.h2.tab === true, 'closing when the student left the list (a Clear took them off Today\'s "Students falling behind") must focus the page heading');
+    is(closeOn({ btn: false, head: false }) === names.title, 'closing with no heading on the page falls back to the page title in the header');
+  }
+  is(cases === 38, `ran ${cases} cases, pinned 38`);
   if (!bad) ok(`1gm: teacher-find.js is the part after teacher-today.js (in no sw.js list, writes nothing); the panel draws through renderTeacherStudentDetail(uid, host) and every view change closes it; ${cases} cases run: students (name order, period, archived and the teacher left out, cap 6), activities (#26, ca-46 and a prefix, a title word, cap 6, deleted never, archived says so), songs (one per title, teacher-only named), pages (sidebar, Manage section, a page not in the sidebar, group name), empty and unmatched, where each of 6 results goes, the Songs box gets the title alone, the panel opens from every page but the roster`);
 }
 
@@ -1804,12 +1867,34 @@ function checkRailNav() {
   const back = jsFunctionBodyOf(core, 'backToActivitiesList');
   is(!!back && /teacherNavQuiet\(\(\)=>setTeacherView\('songs'\)\)/.test(back) && /teacherNavQuiet\(\(\)=>openStudentDetail\(uid\)\)/.test(back), "backToActivitiesList must run both of its jumps (Songs, a student's page) through teacherNavQuiet");
   const pc = jsFunctionBodyOf(nav, 'teacherPaintRailCounts'), ps = jsFunctionBodyOf(core, 'teacherPaintSideGroup'), rs = jsFunctionBodyOf(core, 'teacherRefreshStudents');
-  is(!!pc && /teacherPaintFoldCount\('students', written\+trouble/.test(pc) && /function teacherPaintFoldCount\(fold, n, what\)\{[\s\S]*aria-expanded'\)!=='false'/.test(nav) && !!ps && /teacherPaintRailCounts\(\)/.test(ps),
-    'the counts must show on the Students heading while it is folded (teacherPaintFoldCount) and follow each fold or unfold');
+  is(!!pc && !!ps && /teacherPaintRailCounts\(\)/.test(ps), 'the counts must follow each fold or unfold of a group (teacherPaintSideGroup repaints them)');
+  /* The counts, RUN on a made-up rail: the heading shows the SUM while folded, says it in words (aria-label) and hides the badge from a reader; at 0 or
+     open it gets its plain title and name back (a stale "Show Students: 3 written answers" must not outlive the count). */
+  const fc = [pick(nav, 'teacherPaintRailCount'), pick(nav, 'teacherPaintRailCounts'), pick(nav, 'teacherPaintFoldCount')];
+  if (fc.includes(null) || !/const TEACHER_RAIL_COUNT_MAX=99;/.test(nav)) flag('the rail count functions were not found in teacher-nav.js (renamed? this check went blind)');
+  else {
+    const node = (attrs, cls) => { const n = { attrs: Object.assign({}, attrs), kids: [], title: '', textContent: '', className: cls || '', parent: null,
+      getAttribute: k => (k in n.attrs ? n.attrs[k] : null), setAttribute: (k, v) => { n.attrs[k] = String(v); }, removeAttribute: k => { delete n.attrs[k]; },
+      querySelector: sel => sel === '.t-reports-badge' ? (n.kids.find(x => x.className.includes('t-reports-badge')) || null) : sel === '.t-side-head-name' ? n.nameEl || null : null,
+      appendChild: x => { x.parent = n; n.kids.push(x); }, remove: () => { if (n.parent) n.parent.kids = n.parent.kids.filter(x => x !== n); } }; return n; };
+    const head = node({ 'aria-expanded': 'false' }); head.nameEl = node({}); head.nameEl.textContent = 'Students';
+    const rowR = node({}), rowT = node({}); let written = 3, troublePcts = [10, 20, 50];
+    const nctx = vm.createContext({ TEACHER_RAIL_COUNT_MAX: 99, document: { querySelector: sel => /side-group-fold="students"/.test(sel) ? head : /data-view="responses"/.test(sel) ? rowR : /data-view="trouble"/.test(sel) ? rowT : null, createElement: () => node({}) },
+      teacherWrittenNew: () => ({ fresh: written }), teacherTroubleSkillRows: () => troublePcts.map(pct => ({ pct })) });
+    vm.runInContext(fc.join('\n').replace('const TEACHER_RAIL_COUNT_MAX=99;', '') + ';globalThis.__c=teacherPaintRailCounts;', nctx);
+    const badgeOf = h => h.kids.find(x => x.className.includes('t-reports-badge'));
+    nctx.__c();
+    is(!!badgeOf(head) && badgeOf(head).textContent === '5' && badgeOf(head).attrs['aria-hidden'] === 'true' && /3 written answers.*2 skills/.test(head.attrs['aria-label'] || '') && /^Show Students/.test(head.title),
+      `a folded Students heading with 3 written + 2 trouble: badge ${badgeOf(head) && badgeOf(head).textContent} (want 5, aria-hidden), name "${head.attrs['aria-label']}" (want the counts in words), title "${head.title}"`);
+    written = 0; troublePcts = [50]; nctx.__c();
+    is(!badgeOf(head) && !('aria-label' in head.attrs) && head.title === 'Show Students', `a folded heading with nothing to count: badge ${!!badgeOf(head)}, name ${head.attrs['aria-label']}, title "${head.title}", want no badge, no aria-label and the title "Show Students"`);
+    written = 4; troublePcts = [10]; head.attrs['aria-expanded'] = 'true'; nctx.__c();
+    is(!badgeOf(head) && !('aria-label' in head.attrs) && head.title === 'Fold Students' && !!badgeOf(rowR), `an open Students group: heading badge ${!!badgeOf(head)}, title "${head.title}", want none and "Fold Students"; the rows keep theirs`);
+  }
   is(!!rs && /teacherPaintRailCounts\(\);[^\n]*\n  teacherPanelRepaint\(\);/.test(rs), 'teacherRefreshStudents must repaint the rail counts after its render block (Class activities repaints in pieces)');
   const rbc = jsFunctionBodyOf(core, 'teacherRepaintBehindClear'), cfgSrc = rd('teacher-config.js');
   is(!!rbc && /teacherRepaintActivityStudents/.test(rbc) && /renderTeacherToday\(\)/.test(rbc) && (cfgSrc.match(/teacherRepaintBehindClear\(\);/g) || []).length === 2, 'both Clear writers (one, all) must repaint the page behind the student panel: an activity\'s Students part, a student page, Today');
-  is(cases === 30, `ran ${cases} cases, pinned 30`);
+  is(cases === 33, `ran ${cases} cases, pinned 33`);
   if (!bad) ok(`1gn: the Students group is a fold of four rows (open by default, remembered); Practice minutes, Spot checks and Problem reports are TEACHER_STUDENT_TABS on the Students page (rail row stays lit, titles, resume); the units tree shows on Class activities alone; the "Needs you" count no longer needs a rail row; the Back link records one step (${cases} cases run; teacher-nav.js writes nothing)`);
 }
 const jsFunctionBodyOf = (src, name) => jsFunctionBody(src, name);

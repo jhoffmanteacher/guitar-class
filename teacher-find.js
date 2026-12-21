@@ -171,13 +171,28 @@ function teacherPanelPaint(){
   const p=teacherPanelEl(), body=document.getElementById('t-stupanel-body');
   if(!p || !body || !teacherPanelUid) return;
   const y=body.dataset.uid===teacherPanelUid ? body.scrollTop : 0;
-  // A repaint (the refresh, a Clear) replaces every control: the one with focus is found again by its place among them.
-  const KEYS='button, a[href], input, select, textarea, summary, [tabindex]';
-  const act=document.activeElement, at=(act && body.contains(act) && body.dataset.uid===teacherPanelUid) ? [...body.querySelectorAll(KEYS)].indexOf(act) : -1;
+  // A repaint (the refresh, a Clear) replaces every control: the one with focus is found again by WHAT it is (its data
+  // attributes, or its tag and words), never by its place among the others. A Clear that removes its own row must not hand
+  // the focus to the next row's Clear; when the control is gone the panel itself keeps the focus.
+  const act=document.activeElement, key=(act && body.contains(act) && body.dataset.uid===teacherPanelUid) ? teacherPanelFocusKey(act) : null;
   renderTeacherStudentDetail(teacherPanelUid, body);
   body.dataset.uid=teacherPanelUid;
   body.scrollTop=y;
-  if(at>=0){ const again=body.querySelectorAll(KEYS)[at]; if(again && again.focus) again.focus({preventScroll:true}); }
+  if(key){
+    const again=teacherPanelFocusFind(body, key);
+    if(again) again.focus({preventScroll:true});
+    else p.focus({preventScroll:true});
+  }
+}
+const TEACHER_PANEL_FOCUS_KEYS='button, a[href], input, select, textarea, summary, [tabindex]';
+// What a control IS: its tag, its data-*, id and name attributes (data-state aside: a toggle keeps its identity); a control with
+// none of those is told apart by its words.
+function teacherPanelFocusKey(el){
+  const at=[...el.attributes].filter(a=>(a.name.indexOf('data-')===0 && a.name!=='data-state') || a.name==='id' || a.name==='name').map(a=>a.name+'='+a.value).sort().join('&');
+  return {tag:el.tagName, at, text: at ? '' : (el.textContent||'').trim()};
+}
+function teacherPanelFocusFind(body, key){
+  return [...body.querySelectorAll(TEACHER_PANEL_FOCUS_KEYS)].find(el=>{ const k=teacherPanelFocusKey(el); return k.tag===key.tag && k.at===key.at && k.text===key.text; }) || null;
 }
 // A write or a refresh changed the numbers the panel shows: draw it again, keeping its place.
 function teacherPanelRepaint(){
@@ -224,9 +239,12 @@ function teacherPanelClose(quiet){
   teacherPanelUid=null;
   if(teacherPanelKeyOn){ document.removeEventListener('keydown', teacherPanelKey); teacherPanelKeyOn=false; }
   let op=teacherPanelOpener; teacherPanelOpener=null;
-  // The page under the panel repaints too, and that replaces the name that opened it: its twin for the same student takes the focus.
-  if(!(op && document.contains(op))) op=document.querySelector('[data-open-student][data-uid="'+(window.CSS&&CSS.escape ? CSS.escape(uid) : uid)+'"]');
-  if(!quiet && op && op.focus) op.focus({preventScroll:true});
+  // The page under the panel repaints too, and that replaces the name that opened it: its twin for the same student (the
+  // name BUTTON: a Skills-grid cell is a td that cannot take focus) takes the focus. A Clear can take the student off the
+  // list the name was in (Today's "Students falling behind"): then the page's own heading takes it, never the page's end.
+  if(!(op && document.contains(op))) op=document.querySelector('button[data-open-student][data-uid="'+(window.CSS&&CSS.escape ? CSS.escape(uid) : uid)+'"]');
+  if(!(op && document.contains(op))) op=document.querySelector('#t-grid-container .tdy-h, #t-grid-container h1, #t-grid-container h2') || document.querySelector('.t-title');
+  if(!quiet && op && op.focus){ if(op.tabIndex<0 && !op.hasAttribute('tabindex')) op.setAttribute('tabindex','-1'); op.focus({preventScroll:true}); }
   // Emptied once it has slid out, so no id on the student's page exists twice and no name is kept on screen.
   setTimeout(()=>{ if(!teacherPanelUid){ const b=document.getElementById('t-stupanel-body'); if(b){ b.innerHTML=''; delete b.dataset.uid; } } }, 260);
 }

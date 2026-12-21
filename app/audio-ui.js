@@ -1257,10 +1257,12 @@ function coachChordBtnRowHtml(chords, skillIds){
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape') return;
   const vo=document.getElementById('video-overlay'); if(vo&&!vo.hidden) clearPanel();
-  /* The Games list sits in the column beside the rail, so Escape aimed at a rail tool popup (Metronome, Tuner...) must
-     close only the popup: Games goes back only when a game is running or focus is inside the Games screen. */
+  /* The Games list sits in the column beside the rail, so Escape aimed at a rail tool (focus in the Metronome, Timer or
+     Tuner popup, or on the button that opened one) closes only that popup: Games stays. Escape anywhere else (the list,
+     the header, the rail's own buttons, a click on nothing) goes back, and a running game always does. */
   const gs=document.getElementById('games-screen');
-  if(gs&&!gs.hasAttribute('hidden')&&(gs.classList.contains('games-playing')||gs.contains(document.activeElement))&&typeof closeGamesScreen==='function') closeGamesScreen(true);
+  const ae=document.activeElement, inTool=!!(ae && ae.closest && ae.closest('.tool-popup, .rail-tools, [aria-controls$="-popup"]'));
+  if(gs&&!gs.hasAttribute('hidden')&&(gs.classList.contains('games-playing')||!inTool)&&typeof closeGamesScreen==='function') closeGamesScreen(true);
   if(document.body.classList.contains('rail-open')) closeRail();
 });
 

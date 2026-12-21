@@ -3930,10 +3930,10 @@ async function walk(base, chromePort, label) {
   if (popTap.hash !== '#games' || !popTap.games) events.push({ step: 'games-popup', kind: 'games-popup', text: `tapping the Games rail button on the Games list must keep the page (got ${JSON.stringify(popTap)})` });
   const popBtn = await run('games-popup-btn', `({ exp: document.getElementById('games-btn').hasAttribute('aria-expanded'), ctl: document.getElementById('games-btn').hasAttribute('aria-controls'), cur: document.getElementById('games-btn').getAttribute('aria-current') })`, 50);
   if (popBtn.exp || popBtn.ctl || popBtn.cur !== 'page') events.push({ step: 'games-popup', kind: 'games-popup', text: `the Games rail button is navigation like Songs: no aria-expanded / aria-controls, aria-current=page on the list (got ${JSON.stringify(popBtn)})` });
-  await run('games-popup-focus', `(document.getElementById('games-screen').focus(), 1)`, 100);
+  await run('games-popup-focus', `(document.getElementById('games-btn').focus(), 1)`, 100);   // where focus is after the tap above: the rail's own button, outside the list and outside every tool popup
   await run('games-popup-escape2', `document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`, 900);
   const popBack = await run('games-popup-back', popState(), 50);
-  if (popBack.hash !== '#class-activities' || popBack.games) events.push({ step: 'games-popup', kind: 'games-popup', text: `Escape with focus in the Games screen must still go back to In class (got ${JSON.stringify(popBack)})` });
+  if (popBack.hash !== '#class-activities' || popBack.games) events.push({ step: 'games-popup', kind: 'games-popup', text: `Escape with focus on the rail's Games button (not in a tool popup) must still go back to In class (got ${JSON.stringify(popBack)})` });
   const hiddenGame = await run('games-popup-hidden', `(() => { gamesShow('blitz'); const sc = document.getElementById('games-screen'); sc.hidden = false; gamesClosePanel(); return { hidden: sc.hidden, role: sc.getAttribute('role'), modal: sc.getAttribute('aria-modal'), playing: sc.classList.contains('games-playing') }; })()`, 100);
   if (hiddenGame.role === 'dialog' || hiddenGame.modal || hiddenGame.playing) events.push({ step: 'games-popup', kind: 'games-popup', text: `a closed Games screen must not still claim to be a modal dialog (got ${JSON.stringify(hiddenGame)})` });
   await run('games-from-ca-leave', `exitExploreHash()`, 900);

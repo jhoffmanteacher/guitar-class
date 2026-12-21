@@ -70,12 +70,21 @@ function teacherPaintRailCounts(){
   teacherPaintRailCount('trouble', trouble, 'Trouble spots', 'skills under 40% of the class');
   teacherPaintFoldCount('students', written+trouble, `${written} written answers not opened yet, ${trouble} skills under 40% of the class`);
 }
-/* The counts sit on rows inside a fold; folded, the rows are hidden, so the heading shows the sum (only while folded). */
+/* The counts sit on rows inside a fold; folded, the rows are hidden, so the heading shows the sum (only while folded).
+   The badge is for the eye; the heading's own name says it in words (aria-label), and when there is nothing to show (or the
+   group is open) the heading gets its plain title and name back. */
 function teacherPaintFoldCount(fold, n, what){
   const head=document.querySelector('#t-side [data-side-group-fold="'+fold+'"]');
   if(!head) return;
+  const name=head.querySelector('.t-side-head-name').textContent;
   let b=head.querySelector('.t-reports-badge');
-  if(!n || head.getAttribute('aria-expanded')!=='false'){ if(b) b.remove(); return; }
+  const folded=head.getAttribute('aria-expanded')==='false';
+  if(!n || !folded){
+    if(b) b.remove();
+    head.removeAttribute('aria-label');
+    head.title=(folded?'Show ':'Fold ')+name;
+    return;
+  }
   if(!b){
     b=document.createElement('span');
     b.className='stu-period stu-blocked t-reports-badge';
@@ -84,7 +93,8 @@ function teacherPaintFoldCount(fold, n, what){
   }
   const label=n>TEACHER_RAIL_COUNT_MAX ? TEACHER_RAIL_COUNT_MAX+'+' : String(n);
   if(b.textContent!==label) b.textContent=label;
-  head.title=`Show ${head.querySelector('.t-side-head-name').textContent}: ${what}`;
+  head.title=`Show ${name}: ${what}`;
+  head.setAttribute('aria-label', `Show ${name}: ${what}`);
 }
 
 /* ── The back link ── */

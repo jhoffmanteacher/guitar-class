@@ -409,15 +409,52 @@ function checkCoachVerdicts() {
     if (!/<div class="games-screen games-in-column" id="games-screen"[^>]*role="region"/.test(gamesHtml) || /games-main-btn/.test(gamesHtml)) flag('1ca: the Games screen must start as the in-column region (class games-in-column, role=region) with no "Main site" button \u2014 the header and rail stay on screen over the games list');
     if (!/\.games-screen\.games-in-column\{position:static;/.test(css) || !/\.games-in-column \.games-topbar-btns,\.games-in-column \.pm-strip-games\{display:none !important\}/.test(css)) flag('1ca: styles.css lost the in-column Games rules (.games-screen.games-in-column)');
     if (!/function gamesSyncTopbar\(inGame\)\{[\s\S]*?'games-playing', !!inGame\)[\s\S]*?'games-in-column', !inGame\)/.test(gamesHub)) flag('1ca: coach-hub.js gamesSyncTopbar() must toggle games-playing / games-in-column so a running game keeps its full-screen mode');
-    /* The list sits beside the rail (2026-12-21 review): Escape aimed at a rail tool popup must not also leave it, the rail's own Games button keeps the page like Songs, it is navigation (no aria-expanded / aria-controls), and a hidden screen drops its dialog claim. */
-    const gamesAudio = readFileSync(join(ROOT, 'app/audio-ui.js'), 'utf8'), gamesBoot = readFileSync(join(ROOT, 'app/boot.js'), 'utf8');
-    if (!/gs\.classList\.contains\('games-playing'\)\|\|gs\.contains\(document\.activeElement\)\)&&typeof closeGamesScreen==='function'\) closeGamesScreen\(true\)/.test(gamesAudio)) flag('1ca: app/audio-ui.js Escape must leave the Games screen only while a game runs or focus is inside it — Escape in the Metronome / Tuner popup beside the list closed Games too');
+    /* The list sits beside the rail (2026-12-21 reviews): Escape aimed at a rail tool popup must not also leave it, but Escape
+       anywhere else on the list (after "All games", a tap on the rail's Games button, a click in the header) must go back.
+       The real listener is RUN here on a made-up page (a mutation that always or never leaves is red either way); the rail's
+       own Games button keeps the page like Songs, it is navigation (no aria-expanded / aria-controls), and a hidden screen
+       drops its dialog claim. */
+    const gamesAudio = readFileSync(join(ROOT, 'app/audio-ui.js'), 'utf8'), gamesBoot = readFileSync(join(ROOT, 'app/boot.js'), 'utf8'), gamesShell = readFileSync(join(ROOT, 'app/shell.js'), 'utf8');
+    const escL = /document\.addEventListener\('keydown',e=>\{\n  if\(e\.key!=='Escape'\) return;\n  const vo=[\s\S]*?\n\}\);/.exec(gamesAudio);
+    if (!escL) flag("1ca: app/audio-ui.js's Escape listener (the one that closes the video overlay and the Games list) was not found: renamed? this check went blind");
+    else {
+      const el = (cls, attrs, parent) => ({ cls, attrs: attrs || {}, parent: parent || null, closest(sel) {
+        const parts = sel.split(',').map(x => x.trim());
+        for (let n = this; n; n = n.parent) for (const p of parts) {
+          if (p[0] === '.' && n.cls.includes(p.slice(1))) return n;
+          const m = /^\[([\w-]+)\$="([^"]*)"\]$/.exec(p);
+          if (m && String(n.attrs[m[1]] || '').endsWith(m[2])) return n;
+        }
+        return null; } });
+      const rail = el(['rail-tools']), popup = el(['tool-popup'], {}, rail), inPopup = el([], {}, popup), opener = el(['fab'], { 'aria-controls': 'metro-popup' }, rail);
+      const gamesBtn = el(['rail-btn'], { id: 'games-btn' }), body = el([]), screenKid = el([]);
+      let closed = 0, playing = false, hidden = false, active = body;
+      const gsEl = { hasAttribute: () => hidden, classList: { contains: c => playing && c === 'games-playing' }, contains: x => x === screenKid };
+      const ectx = vm.createContext({ document: { getElementById: id => id === 'games-screen' ? gsEl : null, get activeElement() { return active; }, body: { classList: { contains: () => false } }, addEventListener: (t, f) => { ectx.__f = f; } },
+        closeGamesScreen: () => { closed++; }, closeRail: () => {}, clearPanel: () => {} });
+      vm.runInContext(escL[0], ectx);
+      const press = (focus, o = {}) => { active = focus; playing = !!o.playing; hidden = !!o.hidden; closed = 0; ectx.__f({ key: 'Escape' }); return closed; };
+      const got = { popup: press(inPopup), opener: press(opener), body: press(body), gamesBtn: press(gamesBtn), screen: press(screenKid), playingInPopup: press(inPopup, { playing: true }), hiddenScreen: press(body, { hidden: true }) };
+      const want = { popup: 0, opener: 0, body: 1, gamesBtn: 1, screen: 1, playingInPopup: 1, hiddenScreen: 0 };
+      if (JSON.stringify(got) !== JSON.stringify(want)) flag(`1ca: Escape on the Games list closes it (1) or not (0): ${JSON.stringify(got)}, want ${JSON.stringify(want)} (inside a tool popup or on its opener the popup alone closes; after All games, on the rail's Games button or on the list it goes back; a running game always does)`);
+    }
     const togGames = /function toggleGames\(\)\{[\s\S]*?\n\}/.exec(gamesBoot);
-    if (!togGames || /closeGamesScreen|exitExploreHash/.test(togGames[0]) || !/scrollPaneTop\(true\)/.test(togGames[0])) flag('1ca: app/boot.js toggleGames() must keep the Games list and scroll it to the top when it is already open (like toggleSongsHub), not close it');
+    if (!togGames) flag('1ca: app/boot.js toggleGames() not found');
+    else {
+      const calls = [];
+      let hid = false;
+      const tctx = vm.createContext({ document: { getElementById: () => ({ hasAttribute: () => hid }) }, goExploreHash: h => calls.push('go:' + h), scrollPaneTop: a => calls.push('top:' + a), closeGamesScreen: () => calls.push('close'), exitExploreHash: () => calls.push('exit'), history: { back: () => calls.push('back'), go: () => calls.push('back') } });
+      vm.runInContext(togGames[0], tctx);
+      hid = false; vm.runInContext('toggleGames()', tctx); const open = calls.splice(0).join();
+      hid = true; vm.runInContext('toggleGames()', tctx); const shut = calls.splice(0).join();
+      if (open !== 'top:true' || shut !== 'go:games') flag(`1ca: app/boot.js toggleGames() with the list open must only scroll it to the top (got "${open}", want "top:true"), and with it shut open it through the hash router (got "${shut}", want "go:games") (like toggleSongsHub; it must not close, go back or leave the page)`);
+    }
+    const exploreNav = /function syncExploreNav\(\)\{[\s\S]*?\n\}\n/.exec(gamesShell);
+    if (!exploreNav || /aria-expanded|aria-controls/.test(stripJsComments(exploreNav[0]))) flag('1ca: app/shell.js syncExploreNav() must not set aria-expanded / aria-controls on the rail buttons — Games is in-column navigation like Songs');
     const gamesBtn = /<button[^>]*id="games-btn"[^>]*>/.exec(gamesHtml);
     if (!gamesBtn || /aria-expanded|aria-controls/.test(gamesBtn[0])) flag('1ca: index.html #games-btn must carry no aria-expanded / aria-controls — Games is in-column navigation like Songs');
     const gamesClose = /function gamesClosePanel\(\)\{[\s\S]*?\n\}\n/.exec(gamesHub);
-    if (!gamesClose || !/gamesSyncTopbar\(false\)/.test(gamesClose[0])) flag('1ca: coach-hub.js gamesClosePanel() must call gamesSyncTopbar(false) so a closed screen does not keep role=dialog / aria-modal after Back from a running game');
+    if (!gamesClose || !/gamesSyncTopbar\(false\)/.test(stripJsComments(gamesClose[0]))) flag('1ca: coach-hub.js gamesClosePanel() must call gamesSyncTopbar(false) (as code, not in a comment) so a closed screen does not keep role=dialog / aria-modal after Back from a running game');
     if (!/#cb-body \.cb-cols,#fz-body \.cb-cols\{display:grid;grid-template-columns:/.test(css)) flag('1ca: styles.css lost the two-column play screen of Chord Blitz and Fret Zap (.cb-cols)');
     if (!/\.lq-screen \.games-shell\{max-width:760px;/.test(css)) flag('1ca: styles.css lost .lq-screen .games-shell{max-width:760px} \u2014 the live quiz would widen with the games');
     if (!/#cc-body\.cc-open-setup \.cc-cols\{display:grid;grid-template-columns:/.test(css) || !/#cc-body\.cc-open-setup \.cc-up-groups\{display:grid;grid-template-columns:repeat\(3,/.test(css)) flag("1ca: styles.css lost Change Up's wide setup (.cc-open-setup .cc-up-groups / .cc-cols)");

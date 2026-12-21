@@ -738,6 +738,9 @@ function checkRespTwoCol(sets, buildSet, ctx) {
   const grid = mq && mq[1];
   if (!grid) flag('styles.css: the .step-resp-2col rules are not inside @media screen and (min-width:1100px) any more (1ab5)');
   else {
+    // A later rule OUTSIDE that media block would override the grid for everyone (or squeeze a narrow screen): no other rule may name the class.
+    const outside = css.replace(mq[0], '').replace(/\/\*[\s\S]*?\*\//g, '');
+    if (/step-resp-2col/.test(outside)) flag('styles.css: a rule naming .step-resp-2col sits outside @media screen and (min-width:1100px): it would override the two columns at every width (1ab5)');
     if (!/\.dp\.focus \.step-detail\.step-resp-2col\{display:grid;grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/.test(grid)) flag('styles.css: .dp.focus .step-detail.step-resp-2col is not display:grid with two equal columns (1ab5)');
     if (!/\.step-resp-2col > \.st-text\{grid-column:1;/.test(grid)) flag('styles.css: .step-resp-2col > .st-text is not pinned to column 1 (1ab5)');
     if (!/\.step-resp-2col > \.step-body\{grid-column:2;/.test(grid)) flag('styles.css: .step-resp-2col > .step-body is not pinned to column 2 (1ab5)');
@@ -794,6 +797,9 @@ function checkSetNames(sets, buildSet, ctx) {
   else if (!/const countKey = parted \? 'fm\.partStepOf' : 'fm\.stepOf';/.test(sync[0]) || !/if\(parted\) params\.p = Number\(part\);/.test(sync[0]))
     flag('app/lesson.js: syncStationFocus() no longer rewrites a parted set\'s counter as fm.partStepOf with its part number — after the first step change the counter would lose "Part n" (1ab6)');
   const styleSrc = readFileSync(join(ROOT, 'styles.css'), 'utf8').replace(/\s+/g, ' ');
+  // The pill's display is set by exactly one rule (the one above, display:none): a later one with !important or a higher selector would show it again.
+  const pillDisplays = [...styleSrc.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]*\.prog-pill(?![\w-])[^{}]*)\{([^}]*)\}/g)].filter(m => /display\s*:/.test(m[2]));
+  if (pillDisplays.length !== 1) flag(`styles.css: ${pillDisplays.length} rules set a display on .prog-pill, want exactly the one ".se-chrome.cf-focus .prog-pill{display:none}" (1101px and wider) — another would show the "Part 1 · 0 of 13" pill again (1ab6)`);
   if (!/@media\(min-width:1101px\)\s*\{\s*\.se-chrome\.cf-focus \.prog-pill\{display:none\}\s*\}/.test(styleSrc))
     flag('styles.css: ".se-chrome.cf-focus .prog-pill{display:none}" (1101px and wider) is not the plain rule any more — a parted set would show the "Part 1 · 0 of 13" pill beside its one counter (1ab6)');
   if (!bad) ok(`${named} set bands (2 languages) read "<module · topic> · <set>" with no chip; ${parted} parted set(s) show the one "Part n · Step x of y" counter, built and rewritten by syncStationFocus(), and the steps-done pill hides beside it`);

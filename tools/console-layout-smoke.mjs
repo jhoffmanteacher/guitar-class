@@ -601,6 +601,33 @@ async function main() {
         const kept = await js(`(() => { const b = document.getElementById('t-stupanel-body'); const els = [...b.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]')]; if (els.length < 2) return 'few'; els[1].focus(); teacherPanelRepaint(); const now = [...b.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]')]; return document.activeElement === now[1] && b.contains(document.activeElement) ? 'kept' : 'lost'; })()`);
         if (kept !== 'kept') fail('panel:focus-repaint', 'the panel repaint left the focus ' + kept);
         await js(`document.querySelector('[data-stupanel-close]').click()`); await sleep(300);
+        // A Clear takes its own row away: the focus must not slide onto the NEXT row's Clear (a second Enter would clear another
+        // activity), and "Clear all" leaves it on the panel itself. A stub student with 2 or more blockers; every clear is undone after.
+        // The stub class has no student with 2 blockers (the done flags are made up by index): one student's done flags are emptied for this step, put back after.
+        const two = await js(`(() => { const wipe = x => Object.assign({}, x, { classActivities: {}, caSteps: {}, exitChecks: {} });
+          const s = allStudents.find(x => teacherBlockersFor(wipe(x), teacherClassConfig).length >= 2); if (!s) return null;
+          window.__wiped = { s, ca: s.classActivities, st: s.caSteps, ec: s.exitChecks }; s.classActivities = {}; s.caSteps = {}; s.exitChecks = {}; return s.uid; })()`);
+        if (!two) fail('panel:clear-focus', 'no stub student has 2 or more blockers: the Clear focus step cannot run');
+        else {
+          const clears = () => js(`[...document.querySelectorAll('#t-stupanel-body [data-set-activity-clear]')].map(b => b.dataset.id)`);
+          const focusNow = () => js(`({ onClear: !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-set-activity-clear]')), onPanel: document.activeElement === document.getElementById('t-stupanel'), inBody: document.getElementById('t-stupanel-body').contains(document.activeElement) })`);
+          await js(`teacherOpenStudentPanel(${JSON.stringify(two)}, null)`); await sleep(400);
+          const ids0 = await clears();
+          await js(`(() => { const b = document.querySelector('#t-stupanel-body [data-set-activity-clear]'); b.focus(); b.click(); })()`); await sleep(500);
+          const ids1 = await clears(), f1 = await focusNow();
+          if (ids1.length !== ids0.length - 1 || ids1.includes(ids0[0])) fail('panel:clear-focus', `Clear on the first row left ${JSON.stringify(ids1)} of ${JSON.stringify(ids0)}`);
+          else if (f1.onClear) fail('panel:clear-focus', 'after Clear removed its row the focus is on another Clear button: ' + JSON.stringify(f1));
+          else if (!f1.onPanel) fail('panel:clear-focus', 'after Clear removed its row the focus is not on the panel: ' + JSON.stringify(f1));
+          if (ids1.length) {
+            await js(`(() => { const b = document.querySelector('#t-stupanel-body [data-clear-all-blockers]'); b.focus(); b.click(); })()`); await sleep(500);
+            const f2 = await focusNow();
+            if ((await clears()).length || f2.onClear || !f2.onPanel) fail('panel:clear-focus', 'after Clear all the focus is not on the panel: ' + JSON.stringify(f2));
+          }
+          for (const id of ids0) await js(`teacherSetActivityClear(${JSON.stringify(two)}, ${JSON.stringify(id)}, 'unclear')`);
+          await js(`(() => { const w = window.__wiped; w.s.classActivities = w.ca; w.s.caSteps = w.st; w.s.exitChecks = w.ec; })()`);
+          await sleep(300);
+          await js(`document.querySelector('[data-stupanel-close]').click()`); await sleep(300);
+        }
         // Open full page: the Students page on that student, panel gone.
         await js(`document.querySelectorAll('td.nc[data-open-student]')[3].click()`); await sleep(300);
         await js(`document.querySelector('[data-stupanel-full]').click()`); await sleep(350);

@@ -9,7 +9,8 @@
      - The "Needs you" line is the one above every page (teacher-accounts.js); it is not drawn again here.
      - Written answers: how many are NEW (not yet shown by Written answers in this browser), then a link there. Written
        answers carry no date, so "new" = not yet drawn by Written answers in this browser (a per-answer record in
-       localStorage: only the set and period on screen are marked seen; before the first open the page says the total only).
+       localStorage: only the set and period on screen are marked seen; the first time the console reads the roster after this
+       shipped, every answer already there counts as seen, so nothing floods).
        "Read written answers" opens the set with the most new ones.
      - Students falling behind: the top five of the Students page's "Behind the class" list (teacherBehindFor,
        teacher-students.js), most behind first; a name opens that student's side panel (teacher-find.js). The Trouble spots page ranks
@@ -23,7 +24,8 @@
 /* The record is a JSON list of "uid|answer slot key" (the slot key carries its set id), one per answer that
    Written answers DREW in this browser: only the set and the students (period) on screen are marked, so an answer in
    another set or period stays new, and archiving a student or deleting an answer cannot hide a new one (a plain count
-   could). An old record (one number) or none reads as "never opened here". */
+   could). An old record (one number) or none is replaced, the first time the roster is read, by one that holds every answer
+   there is then (teacherWrittenSeed): nothing is new until an answer arrives after that. */
 const TEACHER_WRITTEN_SEEN_KEY='gc-teacher-written-seen';
 let teacherWrittenCache={stamp:'', keys:[]};
 function teacherWrittenKey(stu, sl){ return stu.uid+'|'+sl.key; }
@@ -49,10 +51,35 @@ function teacherWrittenTotal(){ return teacherWrittenKeys().length; }
 function teacherWrittenSeen(){
   try{ const v=JSON.parse(localStorage.getItem(TEACHER_WRITTEN_SEEN_KEY)); return Array.isArray(v) ? new Set(v) : null; }catch(e){ return null; }
 }
-/* { total, fresh, first, bySet }: fresh = answers not yet drawn by Written answers in this browser; first = never
-   opened here; bySet = fresh per set id. */
+/* The record is kept small: a key whose student is no longer on the roster is dropped, the list never passes
+   TEACHER_WRITTEN_SEEN_MAX (the oldest go first), and a write the browser refuses (a full store) is tried once more with
+   only the answers that exist now, so the counts never stay stuck on a record that cannot be saved. */
+const TEACHER_WRITTEN_SEEN_MAX=30000;
+function teacherWrittenSave(seen){
+  const write=list=>{ try{ localStorage.setItem(TEACHER_WRITTEN_SEEN_KEY, JSON.stringify(list)); return true; }catch(e){ return false; } };
+  let list=[...seen];
+  const roster=new Set((Array.isArray(allStudentsRaw) ? allStudentsRaw : []).map(s=>s.uid));
+  if(roster.size) list=list.filter(k=>roster.has(String(k).split('|')[0]));
+  if(list.length>TEACHER_WRITTEN_SEEN_MAX) list=list.slice(list.length-TEACHER_WRITTEN_SEEN_MAX);
+  if(write(list)) return true;
+  const live=new Set(teacherWrittenKeys().map(x=>x.k));
+  return write(list.filter(k=>live.has(k)));
+}
+/* No record in the new form yet (the first run after this shipped, or only the old one-number record): every answer
+   there is now counts as seen and no count shows; from then on the count is the answers that arrive after. Not before the
+   roster has been read (an empty roster would seed nothing and the next read would flood). */
+function teacherWrittenSeed(keys){
+  if(!Array.isArray(allStudentsRaw) || !allStudentsRaw.length || !keys.length) return null;
+  const seen=new Set(keys.map(x=>x.k));
+  teacherWrittenSave(seen);
+  return seen;
+}
+/* { total, fresh, first, bySet }: fresh = answers not yet drawn by Written answers in this browser; first = no record
+   and the roster not read yet (so nothing could be seeded); bySet = fresh per set id. */
 function teacherWrittenNew(){
-  const keys=teacherWrittenKeys(), seen=teacherWrittenSeen();
+  const keys=teacherWrittenKeys();
+  let seen=teacherWrittenSeen();
+  if(!seen) seen=teacherWrittenSeed(keys);
   const bySet={}; let fresh=0;
   if(seen) keys.forEach(x=>{ if(!seen.has(x.k)){ fresh++; bySet[x.set]=(bySet[x.set]||0)+1; } });
   return {total:keys.length, fresh, first: seen===null, bySet};
@@ -62,11 +89,12 @@ function teacherWrittenNew(){
 function teacherWrittenMarkSeen(){
   try{
     const w=SETS.find(x=>x.id===teacherSetId);
-    const seen=teacherWrittenSeen()||new Set();
+    let seen=teacherWrittenSeen();
+    if(!seen) seen=teacherWrittenSeed(teacherWrittenKeys())||new Set();
     if(w && typeof setShortResponses==='function') setShortResponses(w).forEach(sl=>{
       allStudents.forEach(stu=>{ if(teacherResponseItemHtml(stu, sl)) seen.add(teacherWrittenKey(stu, sl)); });
     });
-    localStorage.setItem(TEACHER_WRITTEN_SEEN_KEY, JSON.stringify([...seen]));
+    teacherWrittenSave(seen);
   }catch(e){}
 }
 
@@ -125,7 +153,7 @@ function teacherTodayWrittenHtml(){
   const head = w.first ? `<b>${w.total}</b> written answer${w.total===1?'':'s'} in all`
     : w.fresh ? `<b>${w.fresh}</b> new written answer${w.fresh===1?'':'s'}`
     : 'No new written answers';
-  const sub = w.first ? 'An answer counts as seen once Written answers has shown it in this browser; the rest stay new.' : `${w.total} in all. New = not yet shown in Written answers in this browser.`;
+  const sub = w.first ? 'New answers are counted once the class has loaded.' : `${w.total} in all. New = not yet shown in Written answers in this browser.`;
   return `<div class="tdy-big">${head}</div><div class="tdy-note">${escHtml(sub)}</div>`
     +`<button type="button" class="tg-seg-btn" data-today-go="written">Read written answers</button>`;
 }
@@ -160,7 +188,8 @@ function teacherTodayGo(what){
     const by=teacherWrittenNew().bySet;
     let best=null, n=by[teacherSetId]||0;
     SETS.forEach(w=>{ if(!w.locked && (by[w.id]||0)>n){ best=w.id; n=by[w.id]; } });
-    if(best) teacherSetId=best;
+    // The set tabs and the module picker follow the set, or they would light the old one over this list.
+    if(best){ teacherSetId=best; if(typeof renderTeacherSetTabs==='function') renderTeacherSetTabs(); }
     setTeacherView('responses');
   }
 }

@@ -28,8 +28,9 @@ month to the top of that file, so a session adding an entry here reads a short f
 
 - **Games**: the games list now opens like Songs and My progress. The header and the left rail stay on screen, and the
   list fills the page next to them. The "Main site" button is gone; the rail is the way out, and Escape still goes back.
-  Escape inside the Metronome, Timer or Tuner window closes just that window and leaves the Games list open. Tapping
-  Games in the rail while the list is open keeps you on it, like Songs and My progress.
+  Escape with the cursor inside the Metronome, Timer or Tuner window (or on the button that opened it) closes just that
+  window and leaves the Games list open; Escape anywhere else goes back. Tapping Games in the rail while the list is open
+  keeps you on it, like Songs and My progress.
 - **While you play**: a game still fills the whole screen, with its "All games" button at the top left. All games
   brings the list back.
 
