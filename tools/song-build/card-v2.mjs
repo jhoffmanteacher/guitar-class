@@ -351,14 +351,16 @@ export async function runV2(c) {
   edit('tools/built-songs-sim.mjs', (s) => s.replace(/(const ONE_FILE_CODED_CARDS = \[[^\]]*?)(\];)/, (x, a, b) => `${a}, '${id}'${b}`), "ONE_FILE_CODED_CARDS (1em's built-songs-sim)");
   /* The technique kinds the parts use, in words, for the CHANGELOG line (bends, vibrato, hammer-ons, pull-offs, slides). */
   const techWords = cs => list([['bend', 'bends'], ['vibrato', 'vibrato'], ['h', 'hammer-ons'], ['p', 'pull-offs'], ['slide', 'slides']].filter(([k]) => cs.some(c => (c[k] || 0) + (k === 'bend' ? (c.prebend || 0) : 0) > 0)).map(x => x[1]), 'and');
-  const pw = withPower ? list(loopNames.map(powName), 'and') : '';
+  /* the builder's songs have no loop: every chord of the song, by its power name (six at most fit a sentence) */
+  const pwNames = [...new Set((loopNames.length ? loopNames : names).map(powName))];
+  const pw = withPower && pwNames.length && pwNames.length <= 6 ? ` (${list(pwNames, 'and')})` : '';
   const changelog = [
     `## ${date} — A new Play Along song: "${S.song}"`,
     '',
     `- **"${S.song}" by ${S.artist} is ${library || S.alsoOnSongs ? 'on the Songs page under "More Play Along songs."' : 'a new class activity.'}** You play along with the real recording for the whole song.`,
-    ...(S.lyricsSheet ? ['- It opens on the lyrics with the chord names over the words; the Tab button shows the chord grid.'] : []),
+    ...(S.lyricsSheet ? [`- It opens on ${S.sheetChordsOnly ? 'a sheet of the chord names that lights up each chord as the band plays it' : 'the lyrics with the chord names over the words'}; the Tab button shows the chord grid.`] : []),
     ...(partNames.length ? [`- **${list(partNames.map(k => k === 'lead' ? 'Lead' : 'Advanced'), 'and')}**: pick ${partNames.length === 1 ? 'it' : 'one'} with the Part switch at the top of the card and play ${partNames.length === 1 ? 'that part' : 'a part'} note by note from its TAB${techParts.length ? `, with its ${techWords(partNames.map(k => m.parts[k].counts))} marked` : ''}.`] : []),
-    ...(withPower ? [`- **Pick Power chords or Full chords at the top of the card.** ${chordStart === 'power' ? `It opens on Power chords (${pw}).` : `It opens on Full chords, or on Power chords (${pw}) when your teacher sets songs to open on Power chords.`}`] : []),
+    ...(withPower ? [`- **Pick Power chords or Full chords at the top of the card.** ${chordStart === 'power' ? `It opens on Power chords${pw}.` : `It opens on Full chords, or on Power chords${pw} when your teacher sets songs to open on Power chords.`}`] : []),
     '- It has the same speed slider, Metronome and "Tap a section to start the song there" as the other Play Along songs.',
     '',
   ].join('\n');

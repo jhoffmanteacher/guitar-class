@@ -28,6 +28,7 @@ export const FIRST_PASS = new Set([
   'songs-level', 'tuning-shift', 'chord-count', 'chord-times-order', 'chart-picture',
   'chord-vs-bass',       // proposes; Jonathan if it cannot settle it
   'chart-tab-disagree',  // proposes; Jonathan if it cannot settle it
+  'placed-by',           // the chords placed by the record alone, not by the sung words (place.mjs)
   'layout-disagrees',    // --layout: the record measures a part off the web tab's bars (song-analyze.py keeps the measurement)
 ]);
 /* The owner the code gives a flag. A kind in neither table (a later part's: the solos work will add its own) keeps
@@ -86,6 +87,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
    The one exception is the forced meter flag (evidence.forced): prepare raised it FROM his meter answer (--meter), it
    restates that answer, and apply's meter checks hold his answer to the meter and level prepare built.
    Never the FLAGS.json hash: that would refuse every carried answer when any one flag changed.
+   A flag the code settled ("settled", settle.mjs) needs no answer: it stands at its proposal unless one is given.
    Returns { refusals: [sentence], answers: { id: value }, added: [{ kind, value, word }], after: { spread, audit },
    his: { id: { askedOn, answer } } } with "accept" turned into the flag's proposed value. "his" holds only the answers
    the thread wrote as Jonathan's ("by": "jonathan" and "askedOn"), never a trial's stand-in (R5-2: a chart change is
@@ -118,6 +120,7 @@ export function checkDecisions(flags, flagsSha, D, trial = false) {
   const forged = (what, a) => { if (a && a.by === 'jonathan' && !hisDay(a)) { refusals.push(`${what} says "by": "jonathan" with no "askedOn" day: only the thread writes his answer, after he picks it on a card, with the day (YYYY-MM-DD).`); return true; } return false; };
   for (const f of flags) {
     const a = D.answers[f.id];
+    if (a === undefined && f.settled && f.owner !== 'jonathan') { answers[f.id] = f.proposed; continue; }   // settle.mjs: no answer needed
     if (!a || !Object.prototype.hasOwnProperty.call(a, 'answer')) { refusals.push(`Flag ${f.id} (${f.kind}) has no answer in decisions.json: every flag needs one.`); continue; }
     if (forged(`Flag ${f.id} (${f.kind})`, a)) continue;
     if (a.by === 'jonathan') { const why = unbound(f, a); if (why) { refusals.push(`Flag ${f.id} (${f.kind}): ${why}.`); continue; } }

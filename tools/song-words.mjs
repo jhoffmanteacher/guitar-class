@@ -177,7 +177,7 @@ export function placeChords(chartText, times, sung) {
       counts.unclear++;
       flag('chord-word-unclear', `Chord ${x.k + 1} (${x.name}, chart line ${x.line}) changes at ${x.t.toFixed(2)} s; two sung words start about as near. Which one does it go over?`,
         x.pick ? { line: P.rows[x.pick.w.row].lyricLine, col: x.pick.w.s } : 'keep',
-        { chord: x.name, t: +x.t.toFixed(2), a: { line: P.rows[x.best.w.row].lyricLine, col: x.best.w.s, offS: off(x.best.w), word: x.best.w.w }, b: { line: P.rows[x.second.w.row].lyricLine, col: x.second.w.s, offS: off(x.second.w) } },
+        { chord: x.name, t: +x.t.toFixed(2), ...(x.pick && x.cur === x.pick.w ? { chartHas: true } : {}), a: { line: P.rows[x.best.w.row].lyricLine, col: x.best.w.s, offS: off(x.best.w), word: x.best.w.w }, b: { line: P.rows[x.second.w.row].lyricLine, col: x.second.w.s, offS: off(x.second.w) } },
         0.5);
     } else if (x.what === 'blocked') {
       counts.blocked++;

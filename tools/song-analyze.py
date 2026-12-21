@@ -350,7 +350,7 @@ def beat_level(np, E, fps, ph, P, dur):
 
 
 # ---------- the chart ----------
-def chart_tokens(rows, W):
+def chart_tokens(rows, W, win=None):
     """Every chart chord in order, with the time of the word it sits over when that word was heard."""
     rec = [w for s in (W or {}).get('segments', []) for w in s['words']]
     rn = [SC.norm(w['word']) for w in rec]
@@ -359,7 +359,11 @@ def chart_tokens(rows, W):
         cmap, hit, sc = {}, None, None
         if row['words'] and rec:
             cw = [SC.norm(w) for _, _, w in row['words']]
-            sc, hit = SC.match_line(cw, rn, pos)
+            if win:
+                lo = next((k for k, w in enumerate(rec) if k >= pos and w['start'] >= win[ri][0]), len(rec))
+                sc, hit = SC.match_line(cw, rn[:next((k for k, w in enumerate(rec) if w['start'] > win[ri][1]), len(rec))], lo)
+            else:
+                sc, hit = SC.match_line(cw, rn, pos)
             if sc >= FOUND and hit is not None:
                 st, ln = hit
                 pos = st + ln
@@ -376,6 +380,28 @@ def chart_tokens(rows, W):
             toks.append({'chord': ch, 'row': ri, 'section': row['section'], 'wordT': wt, 'wordEnd': we,
                          'word': row['words'][wi][2] if wi is not None else None, 'lyricless': not row['words']})
     return toks, lines, rec
+
+
+NEAR_BARS = 1.5        # --near: a repeat is whole lines away (2 bars and more); a count-in read as bar 1 is one bar
+
+
+def near_windows(rows, near):
+    """--near (2026-12-21): the sung-line match can find a misheard chorus in a later repeat, and every chord after it is
+    pulled along. `near` is the same chart placed by the record alone: each chart line is looked for only among the
+    words sung around its own chords there, give or take NEAR_BARS (a line with no chords: between the chords around
+    it). The lines found still say where bar 1 is, which the record alone cannot tell after a drum count-in.
+    Returns { row: (from, to) } in seconds."""
+    ct = near['chordTimes']
+    of = [ri for ri, row in enumerate(rows) for _ in row['chords']]
+    if len(ct) != len(of):
+        sys.exit("song-analyze: --near is another chart's analysis (%d chords, this chart %d)" % (len(ct), len(of)))
+    slack = NEAR_BARS * near['meter']['beatsPerBar'] * 60.0 / near['tempo']['bpm']
+    win = {}
+    for ri in range(len(rows)):
+        own = [c['t'] for c, r in zip(ct, of) if r == ri] or [c['t'] for c, r in zip(ct, of) if r < ri][-1:]
+        nxt = [c['t'] for c, r in zip(ct, of) if r > ri][:1]
+        win[ri] = ((min(own) - slack) if own else -1e9, (nxt[0] + slack) if nxt else 1e9)
+    return win
 
 
 def word_pen(np, d):
@@ -567,6 +593,8 @@ def main():
     ap.add_argument('--six-eight', action='store_true',
                     help='the meter is 6/8 (song-build prepare --meter 6/8): the summary and analysis.txt say so, in eighths '
                          'and big beats (analysis.json is the same as without it)')
+    ap.add_argument('--near', metavar='ANALYSIS', help='an analysis.json of the same record and chart made with --no-whisper: each sung line '
+                    'is looked for only near where that placed it (tools/song-build/place.mjs)')
     ap.add_argument('--no-whisper', action='store_true', help='no word times (the chords are placed by the record alone)')
     ap.add_argument('--layout', help='chart-import\'s import.json (song-build prepare --layout): the web tab\'s parts and bar '
                                      'counts as a prior on how long each chart chord lasts; the record still decides')
@@ -656,7 +684,7 @@ def main():
         sp.loader.exec_module(SCK)
         W = SCK.transcribe(rec_path, a.lang)
         json.dump(W, open(os.path.join(out, 'words.json'), 'w'), indent=1, ensure_ascii=False)
-    toks, lines, recw = chart_tokens(rows, W)
+    toks, lines, recw = chart_tokens(rows, W, near_windows(rows, json.load(open(a.near, encoding='utf-8'))) if a.near else None)
     if not toks:
         sys.exit('song-analyze: the chart has no chords (! lines)')
     for t in toks:
@@ -1425,7 +1453,7 @@ def main():
         for ln in lines:
             if ln['sung'] and ln['t'] is None:
                 flag('line-not-sung', 'Chart line %d (%s) was not found in the singing. Cut it, or is Whisper wrong?'
-                     % (ln['row'] + 1, ln['section'] or 'no section'), 'keep', {'row': ln['row'] + 1,
+                     % (rows[ln['row']]['line'], ln['section'] or 'no section'), 'keep', {'row': ln['row'] + 1, 'line': rows[ln['row']]['line'],
                      'section': ln['section'], 'bestScore': ln['score']}, 0.5)
 
     # 9. sections: one per @Section heading (R5-4: a name the chart uses twice is two sections, never one)

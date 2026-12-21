@@ -6,7 +6,7 @@
 
      node tools/song-build.mjs prepare <record.mp3> <chart.pdf|chart.txt> --song "<title>" --artist "<artist>"
           --lang en|es [--tab <image>] [--shapes shapes.json] [--out <dir>] [--root <site copy>]
-          [--words <whisper words.json>] [--place-by-record] [--layout <import.json>] [--rebuild ca-N] [--meter 3/4|4/4|6/4|6/8 [--felt-bpm N]] [--beat-bpm N]
+          [--words <whisper words.json>] [--place-by-record|--place-by-words] [--layout <import.json>] [--rebuild ca-N] [--meter 3/4|4/4|6/4|6/8 [--felt-bpm N]] [--beat-bpm N]
           [--lead <part.txt>] [--advanced <part.txt>]
      node tools/song-build.mjs apply <dir> [--trial] [--dry-run] [--root <site copy>] [--skip-links] [--keep-going] [--replace <id>[,<id>]]
      node tools/song-build.mjs list <dir> [--root <fresh origin/main checkout>]
@@ -33,10 +33,13 @@
             names the reading (big beats a minute, a bar in seconds) and the other readings (SIX_EIGHT_READINGS);
             --felt-bpm N (his big beats a minute, 6/8 only) makes song-analyze.py track the eighth at 3 x N
             (--beat-bpm), and prepare stops if the tracker did not follow.
-            --place-by-record: song-analyze.py places the chart's chords by the record alone (--no-whisper), for a song
-            whose repeated sections share their words and the sung-line match lands a chorus on the wrong repeat
-            (Island in the Sun and Everlong, 2026-12-17: every section after the first repeat a part late). The words
-            still put each chord over its word and still raise their flags. prep.json keeps "placeByRecord": true.
+            HOW THE CHORDS ARE PLACED (tools/song-build/place.mjs, 2026-12-21): by the sung words; when that run shows
+            trouble, by the record alone as well (song-analyze.py --no-whisper), and the better of the two is kept.
+            For a song whose repeated sections share their words, where the sung-line match can land a chorus on the
+            wrong repeat (Island in the Sun and Everlong, 2026-12-17: every section after the first repeat a part
+            late). A switch to the record raises one first-pass flag, placed-by; prep.json keeps "placeByRecord":
+            true. --place-by-record or --place-by-words forces one way and runs only that.
+            FLAGS-OPEN.json: the flags that need an answer; the ones the code settled (settle.mjs) stay in FLAGS.json.
             --layout <import.json>: chart-import's import.json (the merged one, with the merged chart.txt of the same
             run): the web tab's parts and bar counts, copied to in/layout.json (its sha256 in prep.json "layout"; apply
             refuses it changed) and given to song-analyze.py as a PRIOR on how long each chart chord lasts. The record
@@ -97,6 +100,8 @@ import { createHash } from 'node:crypto';
 import { homedir } from 'node:os';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
+import { hasTrouble, measureOf, recordIsBetter, nearIsGood, placedFlag } from './song-build/place.mjs';
+import { settle, openFlags } from './song-build/settle.mjs';
 import { mergeFlags, flagsText, sha256, checkDecisions, changed, same, JONATHAN, FIRST_PASS } from './song-build/flags.mjs';
 import { draftSpec, foldName, levelRule, songsLevelRule, kebab, moveChord, renameChord } from './song-build/draft.mjs';
 import { parseChart, maskChart, maskFlags, validateChart, checkSheet, PICTURE, maybeCuss, foldWord, NC, sheetChart } from './song-chart.mjs';
@@ -301,7 +306,8 @@ function resolveAnswers(prep, flags, ans, chartText, added = [], drafting = fals
       refusals.push(`Flag ${f.id} (meter) is answered ${JSON.stringify(val(f))}: ${m === built ? `6/8 at ${felt} big beats a minute (prepare tracked ${prep.sixEight ? prep.sixEight.feltBpm : '?'}) changes the length of every bar` : `${m} changes how every bar is counted`}, so it is a prepare input.${bare} The THREAD (never the first pass) runs prepare again into the same folder with ${cmd}; the meter flag stays, proposing ${m}, and his answer, as he gave it (with "by": "jonathan", "askedOn", "askedProposal" and "askedQuestion"; an object keeps its feltBpm), is carried into the new decisions.json (the forced meter flag restates it; any other answer is carried only where its question comes back unchanged); then the first pass answers the new flags.`);
     } else if (f.kind === 'beat-level' && typeof val(f) === 'number' && val(f) > 0) {
       refusals.push(`Flag ${f.id} (beat-level) is answered ${val(f)}, not the proposal: the counted beat is a prepare input. The THREAD runs prepare again into the same folder with --beat-bpm ${val(f)} (and the --meter it had, if any).`);
-    } else if (/^lead-/.test(f.kind)) refusals.push(`Flag ${f.id} (${f.kind}) is answered ${JSON.stringify(val(f))}, not "build": apply builds a part only as its file writes it. Read the tab again at the bars named, change the part file you gave prepare with --${(f.evidence && f.evidence.part) || 'lead'} (${(f.evidence && f.evidence.file) || 'in/part-<name>.txt'} is prepare's copy: an edit there is overwritten), and run prepare again with it; to build the song without the part, run prepare again without --${(f.evidence && f.evidence.part) || 'lead'}.`);
+    } else if (f.kind === 'placed-by') refusals.push(`Flag ${f.id} (placed-by) is answered ${JSON.stringify(val(f))}, not "record": how the chords are placed is a prepare input. Run prepare again into the same folder with --place-by-words.`);
+    else if (/^lead-/.test(f.kind)) refusals.push(`Flag ${f.id} (${f.kind}) is answered ${JSON.stringify(val(f))}, not "build": apply builds a part only as its file writes it. Read the tab again at the bars named, change the part file you gave prepare with --${(f.evidence && f.evidence.part) || 'lead'} (${(f.evidence && f.evidence.file) || 'in/part-<name>.txt'} is prepare's copy: an edit there is overwritten), and run prepare again with it; to build the song without the part, run prepare again without --${(f.evidence && f.evidence.part) || 'lead'}.`);
     else refusals.push(`Flag ${f.id} (${f.kind}) is answered ${JSON.stringify(val(f))}, not the proposal: apply cannot make that change itself. Change the input (chart.txt, shapes.json) and run prepare again.`);
   }
   const ta = of('title-artist')[0], A = { fold: {}, barChord: {}, custom: {}, mask: new Set() };
@@ -635,11 +641,42 @@ async function prepare() {
   step(`words: ${wordsFrom}`);
 
   /* 5. analyze (song-analyze.py) */
-  const r5 = run('analyze', PY, ['-I', join(HERE, 'tools/song-analyze.py'), recIn, '--chart', chartTxt, ...(argv.includes('--place-by-record') ? ['--no-whisper'] : ['--words', W('words.json')]), '--out', W('work', 'analysis'), '--lang', lang, '--slug', kebab(song), ...(METER ? ['--meter', String(METERS[METER])] : []), ...(METER === '6/8' ? ['--six-eight'] : []), ...(FELT ? ['--beat-bpm', String(r1(3 * FELT))] : BEATBPM ? ['--beat-bpm', String(BEATBPM)] : []), ...(layoutIn ? ['--layout', layoutIn] : [])]);
+  /* The chords are placed by the sung words, or by the record alone (place.mjs): by the words first, then, when that
+     run shows trouble, by the record too, and the better one is kept. */
+  const FORCE = argv.includes('--place-by-record') ? 'record' : argv.includes('--place-by-words') ? 'words' : null;
+  if (argv.includes('--place-by-record') && argv.includes('--place-by-words')) die('--place-by-record and --place-by-words: give one');
+  const AN = W('work', 'analysis'), ANR = W('work', 'analysis-record'), ANW = W('work', 'analysis-words'), ANN = W('work', 'analysis-near');
+  for (const d of [ANR, ANW, ANN]) rmSync(d, { recursive: true, force: true });   // an earlier prepare's
+  const analyze = (by, out) => run(by === 'words' ? 'analyze' : `analyze-${by}`, PY, ['-I', join(HERE, 'tools/song-analyze.py'), recIn, '--chart', chartTxt, ...(by === 'record' ? ['--no-whisper'] : ['--words', W('words.json'), ...(by === 'near' ? ['--near', join(ANR, 'analysis.json')] : [])]), '--out', out, '--lang', lang, '--slug', kebab(song), ...(METER ? ['--meter', String(METERS[METER])] : []), ...(METER === '6/8' ? ['--six-eight'] : []), ...(FELT ? ['--beat-bpm', String(r1(3 * FELT))] : BEATBPM ? ['--beat-bpm', String(BEATBPM)] : []), ...(layoutIn ? ['--layout', layoutIn] : [])]);
+  let r5 = analyze(FORCE || 'words', AN), placedBy = FORCE || 'words', placed = null;
   /* review m7: two analyzer runs at once in one container corrupted librosa's numba cache, and every later run died
      with a segfault (exit 139) and no message */
   const segv = r5.status === 139 || r5.signal === 'SIGSEGV' ? '\nA crash (segfault): two song-analyze.py runs at once can corrupt librosa\'s numba cache. Delete the *.nbi and *.nbc files under ~/.cache/gc-song-check/venv and run again, one analyzer at a time.' : '';
   if (r5.status !== 0) die(`song-analyze.py failed:\n${(r5.stdout || '').slice(-3000)}${(r5.stderr || '').slice(-3000)}${segv}`, 1);
+  const chartHasWords = parseChart(chartText).rows.some(r => r.lyric && r.lyric.trim());   // no words: both ways are one
+  if (!FORCE && chartHasWords) {
+    const read = (d) => JSON.parse(readFileSync(join(d, 'analysis.json'), 'utf8')), w = read(AN);
+    if (hasTrouble(w)) {
+      const rr = analyze('record', ANR);
+      if (rr.status !== 0) step(`placing by the record alone failed (exit ${rr.status}); the words' placement is kept`);
+      else {
+        const r = read(ANR), masked = maskChart(chartText).text, sung = sungWordsOf(wordsJson);
+        const m = (x) => measureOf(x, placeChords(masked, x.chordTimes, sung).counts), mw = m(w), mr = m(r);
+        const better = recordIsBetter(mw, mr);
+        if (better) {
+          /* the record found the right repeats; now the sung lines that agree with it say where bar 1 is */
+          let from = ANR, won = r, mBest = mr, by = 'the record alone';
+          const rn = analyze('near', ANN);
+          if (rn.status === 0) { const n = read(ANN), mn = m(n); if (nearIsGood(mr, mn)) { from = ANN; won = n; mBest = mn; by = 'the record, with each sung line looked for near its place there'; } }
+          else step(`the third placement (--near) failed (exit ${rn.status}); the record's is kept`);
+          r5 = from === ANN ? rn : rr;
+          placed = placedFlag(mw, mBest, w, won, by); placedBy = 'record';
+          renameSync(AN, ANW); renameSync(from, AN);
+        }
+        step(`chords placed both ways: bars off the bass ${mw.off} by the words, ${mr.off} by the record (of ${mw.bars}); chords on their sung word ${mw.fit} and ${mr.fit}: kept ${better ? 'the record\'s' : 'the words\''}`);
+      }
+    }
+  }
   const an = JSON.parse(readFileSync(W('work', 'analysis', 'analysis.json'), 'utf8'));
   const analysisSha = fileSha(W('work', 'analysis', 'analysis.json'));   // R3-7: apply builds from these bytes only
   step((r5.stdout || '').trim().split('\n').pop() + (METER ? ` [--meter ${METER}${FELT ? ` --felt-bpm ${FELT}: the eighth tracked at ${r1(3 * FELT)}` : ''}]` : ''));
@@ -807,8 +844,10 @@ async function prepare() {
     return { ...f, question: `${f.question} As 6/8 here: about ${readingText(as8)}${other.length ? `, or ${other.map(readingText).join(' or ')}` : ''}. ${sixEightHow(as8, rd)}`,
       evidence: { ...f.evidence, sixEight: { trackedBpm: an.tempo.bpm, proposedReading: as8, readings: rd } } };
   });
+  if (placed) own.push(placed);
   const flagGroups = [['song-build', own], ['song-analyze', anFlags], ['song-chart', maskFlags(mk.masked)], ['song-words', wordFlags]];
-  let flags = mergeFlags(flagGroups);
+  const sure = (groups) => settle(mergeFlags(groups), { an, chart: mk.text });
+  let flags = sure(flagGroups);
   let fText = flagsText(flags), fSha = sha256(fText);
 
   /* 9. the spec with every proposal taken (what apply builds when the first pass accepts them all) */
@@ -880,10 +919,11 @@ async function prepare() {
   step(`Fretboard Animation: ${fvLine}`);
 
   /* 11. FLAGS.json, REPORT.md, prep.json (the parts' flags join last: their ids follow every other kind's) */
-  if (leadGroups.length) { flags = mergeFlags([...flagGroups, ['lead-audit', leadGroups]]); fText = flagsText(flags); fSha = sha256(fText); prep.flagsSha256 = fSha; }
+  if (leadGroups.length) { flags = sure([...flagGroups, ['lead-audit', leadGroups]]); fText = flagsText(flags); fSha = sha256(fText); prep.flagsSha256 = fSha; }
   if (Object.keys(PARTS).length) prep.parts = Object.fromEntries(Object.entries(PARTS).map(([k, f]) => [k, { file: f, sha256: fileSha(W(f)) }]));
   writeFileSync(W('FLAGS.json'), fText);
-  writeFileSync(W('prep.json'), J({ ...prep, ...(argv.includes('--place-by-record') ? { placeByRecord: true } : {}), analysis: 'work/analysis/analysis.json', sheet: relative(DIR, sheetPdf), ...(pictureRead ? { pictureRead } : {}), errors }));
+  writeFileSync(W('FLAGS-OPEN.json'), J({ note: 'The flags that need an answer. decisions.json carries the sha256 of FLAGS.json, not of this file.', flagsJsonSha256: fSha, settled: flags.length - openFlags(flags).length, flags: openFlags(flags) }));
+  writeFileSync(W('prep.json'), J({ ...prep, ...(placedBy === 'record' ? { placeByRecord: true } : {}), analysis: 'work/analysis/analysis.json', sheet: relative(DIR, sheetPdf), ...(pictureRead ? { pictureRead } : {}), errors }));
   const byOwner = (o) => flags.filter(f => f.owner === o);
   const kinds = {}; flags.forEach(f => { kinds[f.kind] = kinds[f.kind] || { 'first-pass': 0, jonathan: 0 }; kinds[f.kind][f.owner]++; });
   const T = an.beatMap.barTimes || [];
@@ -906,7 +946,9 @@ async function prepare() {
     ...S.sections.map(s => `| ${s.label} | ${s.fromBar} | ${s.bars} | ${[...new Set(s.chart.flatMap(x => x.split(/\s+/).map(t => t.split(':')[0].replace(/^\^/, ''))))].join(' ')} |`),
     '', `## Flags: ${flags.length} (${byOwner('first-pass').length} for the first pass, ${byOwner('jonathan').length} for Jonathan)`, '',
     '| Kind | First pass | Jonathan |', '|---|---|---|', ...Object.entries(kinds).map(([k, n]) => `| ${k} | ${n['first-pass']} | ${n.jonathan} |`), '',
-    ...flags.map(f => `- **${f.id}** (${f.owner}, ${f.confidence}): ${f.question} Proposed: \`${JSON.stringify(f.proposed)}\`.`),
+    `Settled by the code, no answer needed: ${flags.length - openFlags(flags).length}. To answer: ${openFlags(flags).length} (FLAGS-OPEN.json).`, '',
+    ...openFlags(flags).map(f => `- **${f.id}** (${f.owner}, ${f.confidence}): ${f.question} Proposed: \`${JSON.stringify(f.proposed)}\`.`),
+    ...(flags.some(f => f.settled) ? ['', '## Settled by the code', '', ...flags.filter(f => f.settled).map(f => `- ${f.id}: \`${JSON.stringify(f.proposed)}\` (${f.settled})`)] : []),
     '', ...(errors.length ? ['## Errors (apply will refuse until fixed)', '', ...errors.map(e => '- ' + e), ''] : []),
     'Next: the first pass writes decisions.json (`{ "flags": "' + fSha + '", "answers": { "<id>": { "answer": "accept", "by": "first-pass", "why": "…" } } }`), then `node tools/song-build.mjs apply ' + DIR + '`.', '',
   ].join('\n');
@@ -914,7 +956,7 @@ async function prepare() {
   const after = [gitStatus(HERE), gitStatus(ROOT)];
   if (after[0] !== before[0] || after[1] !== before[1]) die('git status changed during prepare: it must change no repo file (a bug)', 1);
   writeFileSync(W('prepare.log'), LOG.join('\n') + '\n');
-  say(`song-build prepare: ${flags.length} flags (${byOwner('first-pass').length} first pass, ${byOwner('jonathan').length} Jonathan), FLAGS.json sha256 ${fSha}; ${Math.round((Date.now() - t0) / 1000)} s; git status unchanged (${before[0] === '' ? 'clean' : 'as it was'}).`);
+  say(`song-build prepare: ${flags.length} flags (${flags.length - openFlags(flags).length} settled by the code, ${byOwner('first-pass').filter(f => !f.settled).length} first pass, ${byOwner('jonathan').length} Jonathan), FLAGS.json sha256 ${fSha}; ${Math.round((Date.now() - t0) / 1000)} s; git status unchanged (${before[0] === '' ? 'clean' : 'as it was'}).`);
   if (errors.length) { console.error('song-build: prepare found errors (REPORT.md):\n  ' + errors.join('\n  ')); process.exit(1); }
 }
 
@@ -971,7 +1013,8 @@ async function apply() {
   }
   writeFileSync(W('work', 'apply-spec.json'), J(S));
   writeFileSync(W('work', 'apply-chart.txt'), res.chart);
-  say(`· decisions: ${flags.length} of ${flags.length} answered, ${changed(flags, chk.answers).length} differ from the proposal${chk.added.length ? `; ${chk.added.length} added question${chk.added.length === 1 ? '' : 's'} answered` : ''}`);
+  const auto = flags.filter(f => f.settled && !Object.prototype.hasOwnProperty.call(D.answers, f.id)).length;
+  say(`· decisions: ${flags.length - auto} of ${flags.length} answered${auto ? `, ${auto} settled by the code` : ''}, ${changed(flags, chk.answers).length} differ from the proposal${chk.added.length ? `; ${chk.added.length} added question${chk.added.length === 1 ? '' : 's'} answered` : ''}`);
   for (const f of changed(flags, chk.answers)) say(`  ${f.id}: ${JSON.stringify(chk.answers[f.id])} (proposed ${JSON.stringify(f.proposed)})`);
   for (const a of prep.chartAnswers || []) say(`· the chart carries Jonathan's answer to ${a.flag} (asked ${a.askedOn}): ${a.section ? `@${a.section} ` : ''}"${a.line}" ${a.where}`);
   if (Object.keys(res.A.custom).length) say(`· custom shapes from his answers: ${Object.entries(res.A.custom).map(([n, d]) => `${n} ${d.frets}`).join(', ')}`);

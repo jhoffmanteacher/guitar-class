@@ -7,9 +7,9 @@ call: every call is a flag, which the Opus first pass answers (Part 5) or passes
 ```
 node tools/song-build.mjs prepare <record.mp3> <chart.pdf|chart.txt|chart image> --song "<title>" --artist "<artist>"
      --lang en|es [--tab <image>] [--shapes shapes.json] [--out <dir>] [--root <site copy>] [--words <words.json>]
-     [--rebuild ca-N] [--meter 3/4|4/4|6/4] [--layout <merged>/import.json]
+     [--rebuild ca-N] [--meter 3/4|4/4|6/4] [--place-by-record|--place-by-words] [--layout <merged>/import.json]
      [--lead <part.txt>] [--advanced <part.txt>]
-# the first pass reads REPORT.md and FLAGS.json and writes decisions.json
+# the first pass reads REPORT.md and FLAGS-OPEN.json and writes decisions.json
 node tools/song-build.mjs apply <dir> [--trial] [--dry-run] [--root <site copy>] [--skip-links] [--keep-going]
      [--replace <id>[,<id>]]
 # ONE landing: apply wrote the card AND both SONG_FILES entries; commit them together with sw.js, push, then:
@@ -39,7 +39,17 @@ Changes no repo file. It compares `git status` before and after, in this checkou
    cached by the record's hash.
 4. Runs the song check (`song-check.py`, Whisper) and keeps the words in `<dir>/words.json`. **The words are cached:**
    a later run reuses them, so the same inputs give the same bytes. `--words` seeds the cache from an earlier run.
-5. Analyzes the record (`song-analyze.py`) into `work/analysis/`; `prep.json` records `analysis.json`'s sha256 and
+5. **Places the chords, both ways when it matters** (`tools/song-build/place.mjs`, 2026-12-21). The first run pulls the
+   chords toward the sung words. If it shows trouble (`line-not-sung`, `word-vs-change`, `chord-vs-bass` or
+   `chart-lacks-bars`), a second run places them by the record alone, and the two are compared on evidence both have:
+   bars whose bass is not the chart's chord, and chords that change on their own sung word (never the number of flags:
+   the record's way cannot raise some kinds). The record wins only when at least 3 bars and 5% of the song more fit the
+   bass and no fewer chords sit on their word. Then a third run looks for each sung line only near where the record put
+   it (`song-analyze.py --near`), which says where bar 1 is after a drum count-in. A switch raises one first-pass flag,
+   `placed-by` (it names any question for Jonathan only the dropped run asked), and the words' run stays in
+   `work/analysis-words/`. For a song whose choruses share their words (Everlong, Island in the Sun, 2026-12-17).
+   `--place-by-words` / `--place-by-record` force one way. Up to about 30 s more on a song with trouble.
+   Analyzes the record (`song-analyze.py`) into `work/analysis/`; `prep.json` records `analysis.json`'s sha256 and
    apply refuses a folder whose analysis changed since (run prepare again; never `song-analyze.py --out` inside the
    folder). **`--layout <import.json>`** (2026-12-18): chart-import's merged `import.json`, given with the merged
    `chart.txt` of the same run (tools/chart-import/README.md "Into the builder"). prepare copies it to
@@ -119,6 +129,13 @@ committing the two entries apply measured (and the pin) to the copy, then runs a
 
 ## The flags
 
+**Settled by the code** (`tools/song-build/settle.mjs`, 2026-12-21). A first-pass flag whose proposal is a standing
+rule, or that two separate measurements agree on, carries `"settled": "<why>"`. It needs no answer in decisions.json
+(an answer still wins). FLAGS-OPEN.json lists only the others, with FLAGS.json's sha256; REPORT.md lists the settled
+ones at the end. Never settled: a flag of Jonathan's, bar 1, `genre`, `songs-level`, `chord-vs-bass`, `word-vs-change`,
+and every section start while a meter, missing-bars, tempo or layout question is open. Test: `node
+tools/song-build/settle-test.mjs`. Ain't No Sunshine: 12 of 21 settled; Just Like Heaven: 16 of 58.
+
 FLAGS.json is `{ tool, version, flags: [FLAG] }`. Each FLAG is
 `{ id, kind, question, proposed, evidence, confidence, owner, source }`. The id is `<kind>-<n>`, numbered after the
 merge. `evidence` holds numbers, a bar and a time, and at most one sung word, never a lyric line. `source` names the
@@ -128,7 +145,7 @@ The code sets `owner`. The first pass may move a flag UP to Jonathan, never down
 
 | Kind | Owner |
 |---|---|
-| `layout-disagrees` (`--layout`: the record measures a part off the web tab; the measurement is kept: accept `"measured"` unless the evidence backs the tab, then move it up), `section-start`, `chord-word-unclear`, `chord-word-missing`, `chord-word-blocked`, `word-vs-change`, `seventh-folded`, `chord-folded`, `line-not-sung`, `chart-not-sung`, `sung-not-in-chart`, `record-longer` (which repeat count the record plays), `beat-map` (steady grid or beat map), `beat-level`, `audit-shift` (anchor shift from the audit), `cuss-masked` (information), `title-artist`, `language`, `chord-level`, `genre`, `songs-level`, `tuning-shift`, `chord-count`, `chord-times-order`, `chart-picture` | first pass |
+| `placed-by` (step 5: accept `"record"`; `"words"` is a prepare input, `--place-by-words`), `layout-disagrees` (`--layout`: the record measures a part off the web tab; the measurement is kept: accept `"measured"` unless the evidence backs the tab, then move it up), `section-start`, `chord-word-unclear`, `chord-word-missing`, `chord-word-blocked`, `word-vs-change`, `seventh-folded`, `chord-folded`, `line-not-sung`, `chart-not-sung`, `sung-not-in-chart`, `record-longer` (which repeat count the record plays), `beat-map` (steady grid or beat map), `beat-level`, `audit-shift` (anchor shift from the audit), `cuss-masked` (information), `title-artist`, `language`, `chord-level`, `genre`, `songs-level`, `tuning-shift`, `chord-count`, `chord-times-order`, `chart-picture` | first pass |
 | `chord-vs-bass` (a chart chord the bass contradicts), `chart-tab-disagree` | the first pass proposes; Jonathan if it cannot settle it from the evidence |
 | `lead-audit` (the part's notes `tools/lead-audit.py` could not find on the record) | the first pass at 90% found or more; Jonathan under 90% (with a Save video) |
 | `lead-bend` (a bend whose target pitch the record does not play) | Jonathan (with a Save video) |
@@ -238,7 +255,7 @@ test: `new-playalong.mjs --accept-spread`) or `audit-cannot-tell` (ship the map 
 
 **Apply refuses** with one sentence per reason, and builds nothing, when:
 
-- a flag has no answer;
+- a flag the code did not settle has no answer;
 - an answer is `ask-jonathan`, or an added question has no answer of his;
 - a Jonathan flag's answer lacks `"by": "jonathan"`, or a `"by": "jonathan"` lacks `askedOn`, `askedProposal` or
   `askedQuestion`, or its flag's `proposed` / `question` changed since (not the forced meter flag);
@@ -490,7 +507,8 @@ its bar), `layout-squash` (a chord written again at a line start read as two who
 pattern, 9 of 41 chords off, and a held last chord raises a false `chart-lacks-bars`: with the layout, 41 of 41 and no
 question), `layout-wrong` (a tab with one part 4 bars too long: the same result as without it and one
 `layout-disagrees`), `layout-countin` (a 2-bar vamp the tab lacks: the one offset, no flag, the same result). About
-9 minutes for 23 cases (27 runs); exit 0 when all pass. `--only a,b` runs some; each case file's `expect.note` says why it is
+15 minutes for 27 cases and the replace case; `repeat-misheard` is three choruses with the same words, the first misheard
+(placed by the words, 16 of 54 bars miss the bass); exit 0 when all pass. `--only a,b` runs some; each case file's `expect.note` says why it is
 there. Run it after any change to `tools/song-analyze.py`, `tools/song-build/` or `tools/song-build.mjs` (it needs the
 song-check venv and ffmpeg, so it is not in `checks.mjs`), one at a time: two analyzer runs at once can corrupt
 librosa's numba cache (prepare's error then says how to clear it).
