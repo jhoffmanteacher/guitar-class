@@ -15,7 +15,7 @@
    (coach-opencheck.js). In Power Chord Switch a strum with no pitch reading is
    never the chord (rule A). The vote over the pitch readings (ccToneOk, with all
    of rule A: coachToneCredit in coach-core.js) decides only when there was no
-   sound to compare.
+   sound to compare, or no reading.
    ════════════════════════════════════════════════════════════════════ */
 
 const CC_PROGRESSIONS = [
@@ -716,7 +716,7 @@ function ccRecMeta(complete){
               countInBeats: ccCountInList(),   // each round's count-in clicks, one per stageBpms entry; a take without it counted 4 in every round (before 2026-11-09)
               changeReadings: ccSpanRule()
                 ? 'per change: null = no strum it could use in its span; [] = the strum that decided it had no pitch read (never right); else the midi readings of that strum: for a right change the first strum that read right, for a wrong one the first strum heard' + (cc.openCheck === true ? ' (the whole strum decided, not these readings: chordCheck)' : ' (1 or 2 readings right only when half are the new chord\'s notes)')
-                : 'per change: null = no strum in its window; [] = a strum but no pitch could be read (never right); else the midi readings its chord check used (1 or 2 readings right only when half are the new chord\'s notes)',
+                : 'per change: null = no strum in its window; [] = a strum but no pitch could be read; else its midi readings' + (cc.openCheck === true ? ' (the whole strum decided, not these readings; byVote: they did)' : ' (no reading is never right, 1 or 2 only when half are the new chord\'s notes)'),
               changePick: ccSpanRule() ? 'span' : 'nearest',   // which strum decided a change: 'span' (Power Chord Switch from 2026-11-14) any strum in the chord's span that reads right; 'nearest' (2026-11-13) the one nearest it; none, the first in its window (teacher-mic.js micEvalTakePw)
               ...(ccIsPower() && cc.openCheck === true ? { chordCheck: 'fit' } : {}),   // Power Chord Switch from 2026-12-21: the whole-strum check (coach-opencheck.js ocPowerOk) decided each strum with a reading; a take without it was graded by the vote alone (replay-takes.mjs ownRule)
               toneRule: 'pitch' },   // the chord check (2026-11-18, rule A, ccToneOk): 'pitch' = no reading is never right, 1 or 2 readings must be half the new chord's notes (only when the vote decides, since chordCheck), power gates [0.22, 0.45, 0.55]; none = under 3 readings passed on timing alone, gates [0.22, 0.45] (teacher-mic.js, tools/mic-sim replay-takes.mjs ownRule)

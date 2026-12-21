@@ -13,7 +13,7 @@ month to the top of that file, so a session adding an entry here reads a short f
 - **Games**: Power Chord Switch now compares each strum with every power chord it could be, one fret off included, and marks
   a switch right only when the chord due fits best. Staying on the old chord, or playing a chord that shares a note with the
   right one, is now marked wrong far more often. In a quiet spot, a right chord is still marked right; in a loud room more
-  right chords are missed than before. The chord can still come any time before the next switch. "How the mic listens" on its setup screen now says it hears best in a quiet spot.
+  right chords are marked wrong than before. The chord can still come any time before the next switch. "How the mic listens" on its setup screen now says it hears best in a quiet spot.
 
 ## 2026-12-21 — Change Up hears the whole chord
 

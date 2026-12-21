@@ -495,7 +495,8 @@ student or noisy-room takes until the quiet-room check works.
 - **Rule A (2026-11-18; Jonathan: "A: no pitch never counts", "Shared fix for all four").** One helper,
   `coachToneCredit` (`coach-core.js`, `COACH_TONE_FEW = 3`), in Power Chord Switch, Change Up, the Listening Coach
   (chords) and Note Runner: a strum with no pitch reading is never the chord; 1 or 2 readings count only when at
-  least half are the target's notes; 3 or more go to each game's own vote. Takes since are stamped
+  least half are the target's notes; 3 or more go to each game's own vote. (Since 2026-12-21 Power Chord Switch and Change
+  Up compare the whole strum first: the next bullets.) Takes since are stamped
   `toneRule: 'pitch'`. Recorded takes, Power Chord Switch, right / wrong / no strum: 322 / 49 / 45 → 296 / 77 / 43
   of 416 changes. Nothing played: 1,902 → 491 of 4,320 changes marked right (class talking is still 86% at 30 BPM:
   voices have a pitch). To roll back: `COACH_TONE_FEW = 0` (not proved: run the closed loop and 1ew first). It
@@ -508,7 +509,8 @@ student or noisy-room takes until the quiet-room check works.
   `ocPowerOk`, asked in `ccSpanResolve`: the strum's sound against thirteen power chords (roots MIDI 40 to 52); the chord due
   must fit 0.40 and be within 0.02 of the best. Of rule A, "no pitch reading, never right" stands; its second half (1 or 2
   readings: half must fit) now holds only in the old vote, which decides when there is no sound to compare. E5 never beats
-  B5 (B5 with the open low E ringing is nearly an E5), and the E5 an octave up never beats E5 (review, 2026-12-21). Takes say `chordCheck: 'fit'`; the old check is
+  B5 (B5 with the open low E ringing is nearly an E5), and the E5 an octave up beats E5 only by 0.08 more than
+  another chord needs (review, 2026-12-21; no real E5 has been tested yet). Takes say `chordCheck: 'fit'`; the old check is
   `--vote` / rule `vote` in `tools/mic-sim`. His 61 real strums, right 320 -> 324 of 324, wrong caught 1363 -> 1750 of 1750;
   three quiet class takes 37 -> 36 of 39 marked right, all 41 (mostly loud) 240 -> 168 of 326: quiet spots only. Not tested:
   a Chromebook mic with known chords, buzzing strings. To roll back: `if (!power)` before `cc.openCheck = true` in `ccSetup`.

@@ -20,7 +20,7 @@
         psg): onenote-summary.mjs summarizeOneNote, with the game's prompts and verdicts, the site's coachReadFrame levels per block (rms, hf,
         the room level) and coachDetectPitch at 0.22 and RNW_POWER_CLARITY: what a replay of the one-note listeners needs (its header says
         what that is). The evaluator has no truth for these games yet;
-     5. checks itself: replays the base rule (Power Chord Switch) and the real Coach / Note Runner loops from the audio and from the new
+     5. checks itself: replays the old vote (Power Chord Switch; rule `vote`) and the real Coach / Note Runner loops from the audio and from the new
         summaries and prints how often they agree (no replay of the one-note games yet: their summaries are only counted);
      6. deletes both temporary folders (the audio never enters the repo);
      7. commits the summaries, and only them (git commit -- tools/mic-sim/takes). It does not push: `git push` after it, or tell Claude.

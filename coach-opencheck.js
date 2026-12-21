@@ -138,7 +138,7 @@ function ocJudge(ch, t){ return ocVerdict(ocSound(t), ocSr, ch.to, cc.chords); }
    none is never right). His own 61 strums (D5, C5, G5; each asked as every switch): right 324 of 324 (the vote: 320), wrong caught 1750 of
    1750 (the vote: 1363). Games built from recorded notes, quiet room: right 96% -> 98%, wrong caught 89% -> 98%. In a loud room it marks
    more right chords wrong than the vote did: quiet spots only. */
-const OC_PW_LO = 40, OC_PW_HI = 52;
+const OC_PW_LO = 40, OC_PW_HI = 52, OC_PW_OCTAVE = 0.08;
 function ocPowerTemplate(root){
   const key = 'pw' + root;
   return ocTemplates[key] || (ocTemplates[key] = ocTemplateOf([root, root + 7, root + 12]));
@@ -158,15 +158,19 @@ function ocPowerFits(t, cutAt){
   return out;
 }
 /* Does the strum with these fits read as the change's new chord? true / false, or null for a chord outside the thirteen.
-   Two rivals are not counted:
-     E5 (40) against B5: B5 with the open low E ringing under it is E, B, F# and B, nearly an E5. E5 played instead of B5 still loses, to
-       the E5 an octave up.
-     the E5 an octave up (52) against E5 (40), the only chord whose octave is among the thirteen: the same notes, and it fits 0.02 to 0.07
-       better when the low strings smear (two strums close together, a slow frame). */
+   Two rivals count for less:
+     E5 (40) never beats B5: B5 with the open low E ringing under it is E, B, F# and B, nearly an E5. E5 played instead of B5 mostly still
+       loses, to the E5 an octave up (no switch in the game pairs the two).
+     The E5 an octave up (52) beats E5 (40) only by 0.08 more than another chord would need: E5 is the only chord whose octave is among the
+       thirteen, and with the same notes it fits a little better when the low strings smear (two strums close together, a slow frame). Open
+       high strings alone fit it better by more than that, and are still wrong. */
 function ocPowerOk(fits, ch){
   const due = Math.min.apply(null, chordMidis(pwBaseName(ch.to, cc.shapes)));
   if (!(due in fits)) return null;
   let best = 0;
-  for (let r = OC_PW_LO; r <= OC_PW_HI; r++) if (fits[r] > best && !(due === 47 && r === 40) && !(due === 40 && r === 52)) best = fits[r];
+  for (let r = OC_PW_LO; r <= OC_PW_HI; r++){
+    const f = due === 40 && r === 52 ? fits[r] - OC_PW_OCTAVE : fits[r];
+    if (f > best && !(due === 47 && r === 40)) best = f;
+  }
   return fits[due] >= OC_MIN_FIT && best - fits[due] <= OC_TIE;
 }

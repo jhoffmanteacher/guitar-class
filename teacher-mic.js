@@ -1189,7 +1189,8 @@ function micEvalStrumHits(frames, rule, ratio, hfRatio){
    as the strum what-if's. `unknown` = graded right with no usable readings list. A wrong
    verdict already needs 3+ readings, so the rule never touches those. Measurement only.
    `toneRule` 'pitch': the take was graded with rule A (coach-chords.js ccRecMeta, 2026-11-18): no strum passed on timing alone, 1 or 2
-   readings only when half were the new chord's notes. It has no `pitch` (its rights with under 3 readings had notes that fit: the
+   readings only when half were the new chord's notes (a take that also says `chordCheck` 'fit', from 2026-12-21: the whole strum decided,
+   coach-opencheck.js, still never with no reading). It has no `pitch` (its rights with under 3 readings had notes that fit: the
    what-if's "timing alone" does not exist there), and the summary counts it apart (`graded`). 'timing' = every older take.
    Proved on synthetic takes with known answers: tools/mic-sim/fake-pw-take.mjs,
    checks.mjs 1cl. */
