@@ -16,10 +16,17 @@
    3. FIT: for each open chord, every note of its shape with 8 harmonics, as a template; the fit is the cosine, 0 to 1 (ocFits).
    4. VERDICT (ocVerdict): right when the due chord fits at least 0.40 and no other chord fits better by more than 0.02. A near tie goes
       to the student. null (no sound to judge) leaves the strum to the vote.
+   5. SECOND LOOK (ocLookAgain, 2026-12-21, for soft strums): a voice louder than a soft strum can start the check a moment BEFORE the strum,
+      so the sound judged is the voice's and the strum itself never is. When the first look is wrong but not SURE of another chord, the check
+      keeps looking, every 45 ms, while the change's own window lasts. Four looks in a row (0.4 s of sound) that all fit the due chord at
+      0.60 or better, and better than any other, make the change right. A sure wrong chord gets no second look. ✗ waits until the looks are
+      over; ✓ does not.
    Nothing here runs at load: constants and functions only. */
 const OC_CHORDS = ['C', 'G', 'D', 'A', 'E', 'Am', 'Em', 'Dm', 'F'];
 const OC_LO = 36, OC_HI = 88, OC_HARM = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.35];
 const OC_MIN_FIT = 0.40, OC_TIE = 0.02, OC_RING_S = 1.5, OC_MIN_MS = 60;
+const OC_SURE_FIT = 0.60, OC_SURE_BY = 0.20;   // another chord fits this well, and beats the due one by this much: surely wrong, no second look
+const OC_AGAIN_STEP = 45, OC_AGAIN_LOOKS = 4, OC_AGAIN_FIT = 0.60, OC_AGAIN_PAST = 135;   // ms between looks; looks in a row; the due chord's least fit; ms past the window the last look may start (so four can start inside it)
 let ocRing = null, ocSr = 0, ocEnd = -1, ocEndT = 0, ocTemplates = {};
 
 /* Every look of the play loop (ccLoop, right after coachReadFrame): the newest sound into the ring, by the mic clock's own samples. A gap
@@ -120,12 +127,37 @@ function ocFits(bins, extra){
   });
   return out;
 }
-/* { ok, heard: the chord that fits best (null when none fits 0.40), fit: the due chord's own fit }, or null when there is nothing to judge. */
+/* { ok, heard: the chord that fits best (null when none fits 0.40), fit: the due chord's own fit, sure: surely another chord, clear: the due
+   chord surely (a second look's bar) }, or null when there is nothing to judge. */
 function ocVerdict(x, sr, due, extra){
   const bins = x && ocPicture(x, sr);
   if (!bins) return null;
   const f = ocFits(bins, (extra || []).concat(due)), best = Object.keys(f).reduce((a, n) => f[n] > f[a] ? n : a, due);
-  return { ok: f[due] >= OC_MIN_FIT && f[best] - f[due] <= OC_TIE, heard: f[best] >= OC_MIN_FIT ? best : null, fit: Math.round(f[due] * 100) / 100 };
+  const other = Object.keys(f).reduce((a, n) => n !== due && f[n] > a ? f[n] : a, 0);
+  return { ok: f[due] >= OC_MIN_FIT && f[best] - f[due] <= OC_TIE, heard: f[best] >= OC_MIN_FIT ? best : null, fit: Math.round(f[due] * 100) / 100,
+    sure: f[best] >= OC_SURE_FIT && f[best] - f[due] >= OC_SURE_BY, clear: f[due] >= OC_AGAIN_FIT && f[due] - other >= OC_TIE };
 }
-/* One strum of the round for one change (ccResolvePend). */
-function ocJudge(ch, t){ return ocVerdict(ocSound(t), ocSr, ch.to, cc.chords); }
+/* One strum of the round for one change (ccResolvePend). `t` starts the second look. */
+function ocJudge(ch, t){
+  const v = ocVerdict(ocSound(t), ocSr, ch.to, cc.chords);
+  return v && Object.assign(v, { t });
+}
+/* The second look (5 above), every look of the play loop: for each change held wrong but not surely, the sound from 45, 90, 135... ms after
+   the judged strum, as soon as it is all in. hold.look is true while there is more to hear, and ccLoop does not show the ✗ until it is
+   false. The sound looked at always ends before the next change is due: another chord sounds then. */
+function ocLookAgain(){
+  const lat = coachMicLatencyMs();
+  cc.changes.forEach(c => {
+    const h = c.hold, o = h && h.oc;
+    if (c.result !== null || c.pend || !o || h.v !== 'off' || o.sure || o.t == null) return;   // c.pend: a strum closer to the change is being checked, and may take this one's place
+    for (;;){
+      const t = o.t + ((o.looks || 0) + 1) * OC_AGAIN_STEP, rel = t - lat - cc.listenStart - cc.gridOffset - c.beat * cc.beatMs;
+      if (rel > c.win + OC_AGAIN_PAST || rel + COACH_EVENT_TAIL > cc.bpc * cc.beatMs){ h.look = false; return; }
+      if (ocEndT < t + COACH_EVENT_TAIL){ h.look = true; return; }
+      o.looks = (o.looks || 0) + 1;
+      const v = ocVerdict(ocSound(t), ocSr, c.to, cc.chords);
+      o.run = v && v.clear ? (o.run || 0) + 1 : 0;
+      if (o.run >= OC_AGAIN_LOOKS){ h.v = 'ok'; h.look = false; h.oc = { ok: true, heard: c.to, fit: v.fit, again: true }; return; }
+    }
+  });
+}

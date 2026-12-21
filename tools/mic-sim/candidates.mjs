@@ -264,8 +264,9 @@ function unSpan(src){
   rep('      const ch = ccSpanRule() ? ccSpanOnset(at, rel, win) : cc.changes.find(c => {', '      const ch = cc.changes.find(c => {');
   rep(`    if (ccSpanRule()) ccSpanSweep(relNow);   // Power Chord Switch: a change ends with its span (ccSpanRule)
     else {
+      if (cc.openCheck === true) ocLookAgain();   // a soft strum under a voice: a wrong verdict that is not sure looks again before it shows (coach-opencheck.js)
       cc.changes.forEach(c => {
-        if (c.result === null && !c.pend && c.hold && relNow > c.beat * cc.beatMs + Math.min(c.win, Math.abs(c.hold.dev))) ccHoldFinal(c);
+        if (c.result === null && !c.pend && c.hold && !c.hold.look && relNow > c.beat * cc.beatMs + Math.min(c.win, Math.abs(c.hold.dev))) ccHoldFinal(c);
       });
       cc.changes.forEach((c, i) => {
         if (c.result === null && !c.pend && !c.hold && relNow > (c.beat + 0.85) * cc.beatMs){
@@ -274,8 +275,9 @@ function unSpan(src){
         }
       });
     }
-`, `    cc.changes.forEach(c => {
-      if (c.result === null && !c.pend && c.hold && relNow > c.beat * cc.beatMs + Math.min(c.win, Math.abs(c.hold.dev))) ccHoldFinal(c);
+`, `    if (cc.openCheck === true) ocLookAgain();   // a soft strum under a voice: a wrong verdict that is not sure looks again before it shows (coach-opencheck.js)
+    cc.changes.forEach(c => {
+      if (c.result === null && !c.pend && c.hold && !c.hold.look && relNow > c.beat * cc.beatMs + Math.min(c.win, Math.abs(c.hold.dev))) ccHoldFinal(c);
     });
     cc.changes.forEach((c, i) => {
       if (c.result === null && !c.pend && !c.hold && relNow > (c.beat + 0.85) * cc.beatMs){
@@ -338,7 +340,7 @@ const COACH_ONSET_REFRACT = 140;`);
   c.decDev = h.dev;
   ccGridDecided(h.dev);
 `);
-  rep('      if (c.result === null && !c.pend && c.hold && relNow > c.beat * cc.beatMs + Math.min(c.win, Math.abs(c.hold.dev))) ccHoldFinal(c);',
-    '      if (c.result === null && !c.pend && c.hold && relNow > c.beat * cc.beatMs + ccHoldUntil(c)) ccHoldFinal(c);');
+  rep('      if (c.result === null && !c.pend && c.hold && !c.hold.look && relNow > c.beat * cc.beatMs + Math.min(c.win, Math.abs(c.hold.dev))) ccHoldFinal(c);',
+    '      if (c.result === null && !c.pend && c.hold && !c.hold.look && relNow > c.beat * cc.beatMs + ccHoldUntil(c)) ccHoldFinal(c);');
   return src;
 }
