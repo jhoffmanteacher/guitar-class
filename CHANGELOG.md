@@ -8,6 +8,13 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-21 — Power Chord Switch hears the whole chord
+
+- **Games**: Power Chord Switch now compares each strum with every power chord it could be, one fret off included, and marks
+  a switch right only when the chord due fits best. Staying on the old chord, or playing a chord that shares a note with the
+  right one, is now marked wrong far more often; a right chord is still marked right. A right chord can still come any time
+  before the next switch. It listens best in a quiet spot, and "How the mic listens" on its setup screen now says so.
+
 ## 2026-12-21 — Change Up hears the whole chord
 
 - **Games**: in Change Up, the game now checks each strum against all nine open chords at once and marks the change right

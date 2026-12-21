@@ -2956,8 +2956,8 @@
     'games.pw.ladder.start': { en: 'Start — {n} rounds',
       es: 'Empezar — {n} rondas' },
     // Power Chord Switch's note on how the mic hears a chord; it rides in the closed "How the mic listens" fold (ccRenderSetup) so the rules in games.pw.tip stay short and open.
-    'games.pw.tipMic': { en: 'I check the chord in every strum: a strum whose notes I cannot hear does not count, and two chords that share a note can fool me.',
-      es: 'Reviso el acorde en cada rasgueo: un rasgueo cuyas notas no oigo no cuenta, y dos acordes que comparten una nota me pueden engañar.' },
+    'games.pw.tipMic': { en: 'I check the chord in every strum. A strum whose notes I cannot hear does not count. I hear best in a quiet spot.',
+      es: 'Reviso el acorde en cada rasgueo. Un rasgueo cuyas notas no oigo no cuenta. Oigo mejor en un lugar tranquilo.' },
     'games.pw.tip': { en: '{clicks}, then <strong>strum the power chord on every beat</strong> — it switches {rate}. A strum of the new chord any time before the next switch counts. Keep your fingers down. Sliding up the neck means toward the body. Do not strum the strings marked X. The click is silent: watch the beat dots.',
       es: '{clicks}, luego <strong>rasguea el acorde de potencia en cada tiempo</strong> — cambia {rate}. Cuenta un rasgueo del nuevo acorde en cualquier momento antes del siguiente cambio. Mantén los dedos abajo. Deslizar hacia arriba en el mástil es hacia el cuerpo. No rasguees las cuerdas marcadas con X. El clic queda en silencio: mira los puntos del tiempo.' },
     'games.pw.title': { en: 'Power Chord Switch',

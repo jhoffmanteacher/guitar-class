@@ -1404,6 +1404,7 @@ function checkCoachVerdicts() {
     }
     if (full.saves.length === 1 && full.saves[0].fields.changePick !== 'span') flag(`1du: the saved take says changePick ${JSON.stringify(full.saves[0].fields.changePick)}, want "span" (the console judges a take by the rule it names: span, nearest, or none = the first strum)`);
     if (full.saves.length === 1 && full.saves[0].fields.toneRule !== 'pitch') flag(`1ew: the saved take says toneRule ${JSON.stringify(full.saves[0].fields.toneRule)}, want "pitch" (rule A: the console and tools/mic-sim replay a take under the chord check it was graded with; none = under 3 readings passed on timing alone)`);
+    if (full.saves.length === 1 && full.saves[0].fields.chordCheck !== 'fit') flag(`1gi: the saved take says chordCheck ${JSON.stringify(full.saves[0].fields.chordCheck)}, want "fit" (the whole-strum check, coach-opencheck.js ocPowerOk: tools/mic-sim replay a take under the chord check it was graded with)`);
     /* 1ew. RULE A: the shared helper and the two other games that call it (2026-11-18, Jonathan). coachToneCredit (coach-core.js) against the
        rule written out here, for every list of 0, 1 or 2 pitch classes (157) and three chords (F5, G5, C major): no reading = false, 1 or 2 =
        at least half chord tones; 3 to 6 readings = null (the game's own vote decides). The Listening Coach's chord mode through the real

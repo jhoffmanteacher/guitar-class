@@ -9,7 +9,7 @@
 
    Every rule is replayed at the site's strum ratios of today (replay-takes.mjs replayTake: the real ccLoop in a vm, coach.js rewritten in
    memory by candidates.mjs). `base` is also replayed at each take's OWN ratios and pick (replay-takes.mjs ownRule: `span` with toneRule
-   `pitch` = base, `span` alone = `spanTiming`, `nearest`, or `first` for a take saved with no changePick), for the "reproduced" line (how often the replay gives the take's saved verdict). `same` is
+   `pitch` = `vote`, or base when it also says chordCheck `fit`, `span` alone = `spanTiming`, `nearest`, or `first` for a take saved with no changePick), for the "reproduced" line (how often the replay gives the take's saved verdict). `same` is
    the window machinery with nothing changed (cap none, pick near): it must give `nearest`'s verdict on every change, or this exits 1. Every
    replay uses the grid step cap the take was graded with (replay-takes.mjs capOf: none saved = uncapped).
 
