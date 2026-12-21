@@ -1649,6 +1649,13 @@ body.rail-collapsed .rail-tools .tool-popup{
 .ta-roll-col ul{list-style:none;margin:0;padding:0;columns:2 10em;column-gap:var(--sp-16)}
 .ta-roll-col li{padding:var(--sp-2) 0;break-inside:avoid}
 .ta-roll-tag{font-size:var(--fs-12);color:var(--text3);margin-left:var(--sp-4)}
+/* An activity's Students tab: Not done first, one name a line with its Clear at the right (2026-12-21 UI review #2). */
+.ta-roll-gated .ta-roll-not ul{columns:1}
+.ta-roll-gate{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-8);padding:var(--sp-2) 0}
+.ta-roll-gate+.ta-roll-gate{border-top:1px solid var(--border)}
+.ta-roll-who{min-width:0;overflow-wrap:anywhere}
+.ta-roll-started{color:var(--blue-text)}
+.ta-roll-clear{flex:0 0 auto;min-height:28px;border:1px solid var(--border2);border-radius:14px}
 .ta-roll-empty{font-size:var(--fs-14);color:var(--text2)}
 @media(max-width:600px){.ta-roll{grid-template-columns:1fr}}
 .tg-seg{display:inline-flex;border:1px solid var(--border2);border-radius:16px;overflow:hidden}
@@ -2292,12 +2299,14 @@ body.rail-collapsed .rail-tools .tool-popup{
   min-width:0;background:var(--bg);border:1px solid var(--border2);border-radius:var(--radius);overflow:hidden}
 .ta-list-head{padding:var(--sp-10) var(--sp-10) var(--sp-8);border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:var(--sp-8)}
 .ta-list-top{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-8)}
+.ta-list-top .ta-search{flex:1 1 auto;min-width:0}
+.ta-list-top .ta-board-btn{flex:0 0 auto}
 .ta-list-title{font-family:var(--font-display);font-weight:600;font-size:var(--fs-16)}
-.ta-board-btn,.ta-act-btn{border:1px solid var(--border2);border-radius:16px}
+.ta-board-btn,.ta-act-btn{border:1px solid var(--border2);border-radius:16px;min-height:30px}
 .ta-search{width:100%;font:inherit;font-size:var(--fs-14);color:var(--text);background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:var(--sp-6) var(--sp-10)}
 .ta-search:focus-visible{outline:2px solid var(--blue-text);outline-offset:1px}
 .ta-filters{display:flex;flex-wrap:wrap;gap:var(--sp-4)}
-.ta-filter{font:inherit;font-size:var(--fs-12);padding:3px 9px;border:1px solid var(--border2);border-radius:14px;background:transparent;color:var(--text2);cursor:pointer}
+.ta-filter{font:inherit;font-size:var(--fs-12);min-height:28px;padding:3px 10px;border:1px solid var(--border2);border-radius:14px;background:transparent;color:var(--text2);cursor:pointer}
 .ta-filter[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
 .ta-filter-n{opacity:.7;font-variant-numeric:tabular-nums}
 .ta-list-body{overflow-y:auto;min-height:0;flex:1 1 auto;padding:var(--sp-4) 0 var(--sp-8)}
@@ -2322,8 +2331,8 @@ body.rail-collapsed .rail-tools .tool-popup{
 .ta-list-body > .ta-row:hover{background:var(--bg2)}
 .ta-list-body > .ta-row.is-sel{background:var(--purple-bg)}
 .ta-row-wrap > .ta-row{flex:1 1 auto;min-width:0}
-.ta-row-keep{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px var(--sp-8) 7px 2px;font-size:var(--fs-11);color:var(--text2);cursor:pointer}
-.ta-row-keep input{margin:0;cursor:pointer}
+.ta-row-keep{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;width:4.6em;padding:7px var(--sp-6) 7px 2px;font-size:var(--fs-11);line-height:1.15;text-align:center;color:var(--text2);cursor:pointer}
+.ta-row-keep input{margin:0;width:20px;height:20px;cursor:pointer}
 .ta-row.is-off .ta-row-title{color:var(--text2)}
 .ta-row-num{flex:0 0 2.6em;font-weight:700;font-size:var(--fs-13);color:var(--text2);padding-top:1px}
 .ta-row-check{font-size:var(--fs-11);font-weight:700;text-transform:uppercase;letter-spacing:.03em;padding-top:3px}
@@ -2340,17 +2349,13 @@ body.rail-collapsed .rail-tools .tool-popup{
 .ta-detail{min-width:0}
 .ta-dhead{margin-bottom:var(--sp-10)}
 .ta-meta{font-size:var(--fs-13);color:var(--text2);margin-bottom:var(--sp-4)}
-.ta-title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-8) var(--sp-16);flex-wrap:wrap}
+/* The actions always sit at the title's right, whatever its length (2026-12-21 UI review #7). */
+.ta-title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-8) var(--sp-16)}
+.ta-title-row>.ta-title{flex:1 1 auto}
+.ta-title-row>.ta-actions{flex:0 0 auto;flex-wrap:nowrap}
 .ta-title{font-family:var(--font-display);font-size:var(--fs-20);font-weight:600;line-height:1.25;margin:0;min-width:0;overflow-wrap:anywhere}
 .ta-title-id{font-family:inherit;font-weight:400;font-size:0.75em;color:var(--text3)}
 .ta-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-6)}
-.ta-more{position:relative}
-.ta-more>summary{list-style:none;cursor:pointer;user-select:none}
-.ta-more>summary::-webkit-details-marker{display:none}
-.ta-more-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:30;min-width:210px;background:var(--bg);border:1px solid var(--border2);
-  border-radius:var(--radius);box-shadow:var(--shadow-raised);padding:var(--sp-4);display:flex;flex-direction:column}
-.ta-more-item{font:inherit;font-size:var(--fs-13);text-align:left;color:var(--text);background:transparent;border:0;border-radius:6px;padding:7px var(--sp-10);cursor:pointer}
-.ta-more-item:hover,.ta-more-item:focus-visible{background:var(--bg2)}
 .ta-tabs{display:flex;gap:var(--sp-2);border-bottom:1px solid var(--border2);margin-bottom:var(--sp-14)}
 .ta-tabs[data-manage-tabs]{flex-wrap:wrap}
 .ta-tab{font:inherit;font-size:var(--fs-14);font-weight:600;color:var(--text2);background:transparent;border:0;border-bottom:3px solid transparent;

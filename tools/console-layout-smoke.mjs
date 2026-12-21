@@ -639,12 +639,13 @@ async function main() {
         const roster = await js(`({ view: teacherView, uid: studentDetailUid, on: document.getElementById('t-stupanel').classList.contains('on') })`);
         if (roster.view !== 'students' || !roster.uid || roster.on) fail('panel:roster', 'a roster row opened ' + JSON.stringify(roster));
       }
-      // 2. An activity's Students tab (the roll's names and the table's).
+      // 2. An activity's Students tab: its one list (Not done, then Done; the table under it went 2026-12-21), each name once.
       await js(`setTeacherView('activities'); teacherPickActivity('ca-46')`); await sleep(500);
       await js(`teacherSetDetailTab('students')`); await sleep(150);
       const rollN = await js(`document.querySelectorAll('[data-ta-pane="students"] .ta-roll .t-name-link').length`), tabN = await js(`document.querySelectorAll('[data-ta-pane="students"] td.nc .t-name-link').length`);
-      if (!rollN || !tabN) fail('panel:activity', `names on the Students tab: ${rollN} in the roll, ${tabN} in the table`);
-      await js(`document.querySelector('[data-ta-pane="students"] td.nc .t-name-link').click()`); await sleep(450);
+      const forN = await js(`allStudents.filter(s => teacherActivityForStudent(CLASS_ACTIVITIES.find(a => a.id === 'ca-46'), s.uid, teacherClassConfig)).length`);
+      if (!rollN || rollN !== forN || tabN) fail('panel:activity', `names on the Students tab: ${rollN} in the list (${forN} students it is for), ${tabN} in a table (none expected)`);
+      await js(`document.querySelector('[data-ta-pane="students"] .ta-roll-not .t-name-link').click()`); await sleep(450);
       pn = await panel();
       if (!pn || !pn.on || pn.view !== 'activities') fail('panel:activity', 'a Students-tab name: ' + JSON.stringify(pn));
       if (await js(`activityDetailId`) !== 'ca-46') fail('panel:activity', 'the activity underneath changed');
@@ -1631,21 +1632,23 @@ async function main() {
         const e = errsSince(n0); if (e.length) fail('write:' + name, 'page error: ' + e[0]);
         stats.writes++;
       }
-      /* The Pinned checkbox (Settings tab, 2026-12-03): a tick pins, the box and the list's Pinned count follow at once,
-         an untick unpins. Screenshots of the ticked Settings tab and of the Pinned and Kept in Today lists. */
+      /* Keep practicing has ONE home on an activity's page since 2026-12-21: the header button (the Settings tab's box
+         went; the board keeps its own). A press pins, the button and the list's Keep practicing count follow at once,
+         a second press unpins. Screenshots of the pinned header and of the Keep practicing and Kept in Today lists. */
       for (const [name, on] of [['pin-box', true], ['unpin-box', false]]) {
         const n0 = pageErrors.length;
-        const found = await js(`(() => { const b = document.querySelector('[data-ta-pane="settings"] input[data-set-activity-pin-box][data-id="ca-18"]'); if (!b || b.checked === ${on}) return false; b.click(); return true; })()`);
-        if (!found) { fail('write:' + name, 'no ' + (on ? 'clear' : 'ticked') + ' Pinned box on ca-18'); continue; }
+        if (await js(`!!document.querySelector('[data-ta-pane="settings"] [data-set-activity-pin-box]')`)) fail('write:' + name, 'the Settings tab still has a Keep practicing box (its one home is the header button)');
+        const found = await js(`(() => { const b = document.querySelector('[data-ta-head] [data-set-activity-pin][data-id="ca-18"][data-state="${on ? 'on' : 'off'}"]'); if (!b) return false; b.click(); return true; })()`);
+        if (!found) { fail('write:' + name, 'no ' + (on ? 'Add to' : 'In') + ' Keep practicing button on ca-18'); continue; }
         await sleep(350);
-        const r = await js(`({ pinned: (__store.get('config/class').activityPins || []).includes('ca-18'), box: document.querySelector('[data-ta-pane="settings"] input[data-set-activity-pin-box][data-id="ca-18"]')?.checked,
+        const r = await js(`({ pinned: (__store.get('config/class').activityPins || []).includes('ca-18'), box: document.querySelector('[data-ta-head] [data-set-activity-pin][data-id="ca-18"]')?.getAttribute('aria-pressed') === 'true',
           n: document.querySelector('[data-ta-filter-n="pins"]')?.textContent, alerts: (window.__alerts || []).length })`);
         if (r.pinned !== on) fail('write:' + name, 'config/class in the stub ' + (on ? 'does not pin' : 'still pins') + ' ca-18');
-        if (r.box !== on) fail('write:' + name, 'the box reads ' + r.box + ' after the write');
+        if (r.box !== on) fail('write:' + name, 'the header button reads pressed=' + r.box + ' after the write');
         if (r.n !== (on ? '3' : '2')) fail('write:' + name, 'the Pinned filter counts ' + JSON.stringify(r.n));
         if (r.alerts) fail('write:' + name, 'an alert: ' + await js(`window.__alerts.join(' | ')`));
         const e = errsSince(n0); if (e.length) fail('write:' + name, 'page error: ' + e[0]);
-        if (on) await shot('17-settings-pinned-box-ticked-1366');
+        if (on) await shot('17-header-pinned-1366');
         stats.writes++;
       }
       for (const f of ['pins', 'kept']) {
@@ -1729,9 +1732,9 @@ async function main() {
       const DRAFT = 'Typed draft name';
       await js(`document.querySelector('[data-ta-filter="all"]').click()`); await sleep(80);
       await js(`document.querySelector('[data-ta-pick][data-id="ca-21"]').click()`); await sleep(150);
-      const ed = await js(`(async () => { const d = document.querySelector('[data-ta-head] details[data-ta-more]'); d.open = true; d.querySelector('[data-ta-rename]').click();
+      const ed = await js(`(async () => { document.querySelector('[data-ta-tab="settings"]').click(); document.querySelector('[data-ta-pane="settings"] [data-rename-activity]').click();
         await new Promise(r => setTimeout(r, 100)); const box = document.querySelector('[data-ta-pane="settings"]:not([hidden]) .t-act-title-edit'); if (box) box.value = ${JSON.stringify(DRAFT)}; return !!box; })()`);
-      if (!ed) fail('rename-refresh', 'More > Rename… did not open the editor on the Settings tab');
+      if (!ed) fail('rename-refresh', 'the Settings pencil did not open the rename editor');
       // On screen, the editor holds a Refresh back; the bar says why, for 8 seconds.
       await js(`document.querySelector('[data-refresh-students]').click()`); await sleep(300);
       const held = await bar();

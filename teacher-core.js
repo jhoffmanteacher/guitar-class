@@ -339,11 +339,6 @@ function teacherShellClick(e){
   if(navBtn && navBtn.dataset.manageSection){ teacherManageOpen(navBtn.dataset.manageSection); return; }
   if(navBtn){ setTeacherView(navBtn.dataset.view); return; }
   // ── Class activities: the list + tabbed detail ──
-  // An open More menu closes on any click outside it, and after a pick
-  // inside it (the item's own handler below still runs).
-  document.querySelectorAll('#teacher-app details[data-ta-more][open]').forEach(d=>{
-    if(!d.contains(e.target) || e.target.closest('.ta-more-item')) d.open=false;
-  });
   const taPick=e.target.closest('[data-ta-pick]');
   if(taPick){ teacherPickActivity(taPick.dataset.id); return; }
   const taFilter=e.target.closest('[data-ta-filter]');
@@ -358,8 +353,6 @@ function teacherShellClick(e){
   if(taGoto){ setTeacherView(taGoto.dataset.taGotoView); return; }
   const todayGo=e.target.closest('[data-today-go]');
   if(todayGo){ teacherTodayGo(todayGo.dataset.todayGo); return; }
-  const taRename=e.target.closest('[data-ta-rename]');
-  if(taRename){ activityEditId=taRename.dataset.id; teacherSetDetailTab('settings'); teacherRenderRenameView(); return; }
   if(e.target.closest('[data-refresh-students]')){ teacherRefreshStudents({manual:true}); teacherRefreshReportsBadge(); return; }
   if(e.target.closest('[data-back-to-students]')){ backToStudentsRoster(); return; }
   const pmSort=e.target.closest('[data-pm-sort]');
@@ -563,7 +556,6 @@ function teacherShellKeydown(e){
     teacherSetDetailTab(TA_TABS[j], true);
     return;
   }
-  if(e.key==='Escape'){ const m=document.querySelector('#teacher-app details[data-ta-more][open]'); if(m){ m.open=false; const sm=m.querySelector('summary'); if(sm) sm.focus(); return; } }
   // Release date: Enter saves, Escape puts the saved date back, and any
   // key that edits the value marks the box as being typed in, so the
   // per-keystroke 'change' events above don't save half a date.
@@ -1078,7 +1070,7 @@ async function teacherRefreshStudents(opts){
   teacherPaintRefreshBar();
 }
 /* An activity's page: repaint the [data-ta-live] boxes only — the Students
-   tab's counts, its block (teacherActivityGridHtml), its place line and
+   tab's counts, its block (teacherActivityGridHtml) and its
    Optional banner, and for an exit check its turned-in line too
    (teacherCheckLiveParts) — plus the count on
    the Students tab itself. The Preview is left alone. */
@@ -1092,10 +1084,10 @@ function teacherRepaintActivityStudents(id){
   if(!teacherClassConfigReadOk) return;
   const downLine=box.querySelector('[data-ta-roster-down]');
   if(downLine && !teacherRosterMissing()){
-    downLine.insertAdjacentHTML('beforebegin', `<div class="tg-note" data-ta-live="${a.kind==='check'?'note':'place'}"></div><div data-ta-live="counts"></div><div data-ta-live="optional"></div><div data-ta-live="grid"></div>`);
+    downLine.insertAdjacentHTML('beforebegin', `${a.kind==='check'?'<div class="tg-note" data-ta-live="note"></div>':''}<div data-ta-live="counts"></div><div data-ta-live="optional"></div><div data-ta-live="grid"></div>`);
     downLine.remove();
   }
-  const parts = a.kind==='check' ? teacherCheckLiveParts(a) : {grid: teacherActivityGridHtml(a), place: escHtml(teacherActivityPlace(a.id))};
+  const parts = a.kind==='check' ? teacherCheckLiveParts(a) : {grid: teacherActivityGridHtml(a)};
   parts.counts=teacherActivityCountsHtml(a);
   parts.optional=teacherOptionalBanner(a.id);
   Object.keys(parts).forEach(k=>{

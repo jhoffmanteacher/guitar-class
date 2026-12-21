@@ -1024,7 +1024,7 @@ function teacherActivityRowHtml(r){
   /* "Keep in Today's activities" is a tick at the row's right end (Jonathan, 2026-12-18: set it without opening the
      activity), the same box and write as Settings' (teacherSetActivityKeepToday); a deleted card has none, and an
      archived one keeps its tag instead. */
-  const keepable=!r.deleted && !r.archived && !r.s1;
+  const keepable=!r.deleted && !r.archived && !r.s1 && r.assigned;   // not on a Built card: it can't matter until it is assigned (2026-12-21 UI review #4)
   if(r.kept && !keepable) tags.push(['Kept in Today','']);
   const num=r.isCheck ? '<span class="ta-row-num ta-row-check">Check</span>' : `<span class="ta-row-num">${r.num?'#'+r.num:'—'}</span>`;
   const when=r.date ? teacherShortDate(r.date) : (r.pin>=0 ? 'Keep practicing' : 'No date');
@@ -1038,7 +1038,7 @@ function teacherActivityRowHtml(r){
   }
   const sel=r.id===activityDetailId;
   const keepBox=keepable
-    ? `<label class="ta-row-keep" title="Keep in Today's activities: once its date has arrived, this card stays in students' Today's activities every day until you untick it."><input type="checkbox" data-set-activity-keep-today data-id="${escAttr(r.id)}"${r.kept?' checked':''} aria-label="Keep ${escAttr(r.title)} in Today's activities"><span aria-hidden="true">Today</span></label>`
+    ? `<label class="ta-row-keep" title="Keep in Today's activities: once its date has arrived, this card stays in students' Today's activities every day until you untick it."><input type="checkbox" data-set-activity-keep-today data-id="${escAttr(r.id)}"${r.kept?' checked':''} aria-label="Keep ${escAttr(r.title)} in Today's activities"><span aria-hidden="true">Keep in Today</span></label>`
     : '';
   return `<div class="ta-row-wrap">`
     +`<button type="button" class="ta-row${sel?' is-sel':''}${(r.archived||r.deleted)?' is-off':''}" data-ta-pick data-id="${escAttr(r.id)}"${sel?' aria-current="true"':''}>`
@@ -1084,9 +1084,10 @@ function teacherActivityListBodyHtml(cfg, model){
 }
 function teacherActivityListHeadHtml(){
   return `<div class="ta-list-head">`
-    +`<div class="ta-list-top"><span class="ta-list-title" role="heading" aria-level="3">Class activities</span>`
+    /* No "Class activities" heading here: the page title above says it (2026-12-21 UI review #3). The search and
+       Arrange board share one row. */
+    +`<div class="ta-list-top"><input type="search" class="ta-search" data-ta-search placeholder="Title or #number" aria-label="Search activities by title or #number" value="${escAttr(activityListQuery)}" autocomplete="off" spellcheck="false">`
     +`<button type="button" class="tg-seg-btn ta-board-btn" data-ta-board-open title="The full board: drag cards into units, renumber, assign, archive">Arrange board</button></div>`
-    +`<input type="search" class="ta-search" data-ta-search placeholder="Search title or #number" aria-label="Search activities by title or #number" value="${escAttr(activityListQuery)}" autocomplete="off" spellcheck="false">`
     +`<div class="ta-filters" role="group" aria-label="Show">${TA_FILTERS.map(([k,l])=>`<button type="button" class="ta-filter" data-ta-filter="${k}" aria-pressed="${k===activityListFilter}">${l}${TA_FILTER_COUNTED.includes(k)?` <span class="ta-filter-n" data-ta-filter-n="${k}"></span>`:''}</button>`).join('')}</div>`
     +`</div>`;
 }
@@ -1234,8 +1235,11 @@ function teacherActivityCountsHtml(a){
   return `<div class="ta-counts">${chip(c.done,'done','ta-count-done')}${chip(c.started,'started','ta-count-started')}${chip(c.total-c.done-c.started,'not started','ta-count-not')}</div>`;
 }
 /* The detail header: "Unit 3 · #7 · Released Nov 5 · Practice card", the
-   title, then Copy link, Pin and a More menu. Every button carries the same
-   data-* attribute as its twin on the board, so it calls the same writer. */
+   title, then Copy link and Keep practicing, always at the title's right.
+   Every button carries the same data-* attribute as its twin on the board,
+   so it calls the same writer. No More menu (2026-12-21 UI review #1): its
+   Rename, Hide, Un-assign, Archive and Delete each live on the Settings tab,
+   Keep practicing and Copy link only here. */
 function teacherActivityHeadHtml(a, cfg){
   const raw=(window.CLASS_ACTIVITIES||[]).find(x=>x.id===a.id)||a;
   const view=teacherBoardView(cfg);
@@ -1257,26 +1261,11 @@ function teacherActivityHeadHtml(a, cfg){
   const pinBtn=(a.kind!=='check' && (placed || at>=0))
     ? `<button type="button" class="tg-seg-btn ta-act-btn${at>=0?' on':''}" data-set-activity-pin data-id="${escAttr(a.id)}" data-state="${at>=0?'off':'on'}" aria-pressed="${at>=0}" title="${at>=0?'On the Keep practicing row at the top of students’ In-Class Activities page — click to take it out':`Put this on the Keep practicing row at the top of students’ In-Class Activities page — no release date needed. ${TEACHER_PINS_MAX} at most.`}">${at>=0?`In Keep practicing (${at+1} of ${TEACHER_PINS_MAX})`:'Add to Keep practicing'}</button>`
     : '';
-  const isHidden=(cfg.hiddenActivities||{})[a.id]===true;
-  const item=(attrs,label,cls)=>`<button type="button" class="ta-more-item${cls?' '+cls:''}" role="menuitem" ${attrs}>${label}</button>`;
   const id=escAttr(a.id);
-  const more=[];
-  if(!lib && !tsong){
-    more.push(item(`data-ta-rename data-id="${id}"`,'Rename…'));
-    if(placed) more.push(item(`data-set-activity-hidden data-id="${id}" data-state="${isHidden?'show':'hide'}"`, isHidden?'Show to students':'Hide from students'));
-    if(placed) more.push(item(`data-unassign-activity data-id="${id}"`,'Un-assign (back to Built)'));
-    more.push(item(`data-ta-board-open`,'Open Arrange board'));
-    if(del) more.push(item(`data-set-activity-archived data-id="${id}" data-state="restore"`,'Restore'));
-    else if(retired) more.push(item(`data-set-activity-archived data-id="${id}" data-state="restore"`,'Restore')+item(`data-delete-activity data-id="${id}"`,'Delete','t-act-danger'));
-    else more.push(item(`data-set-activity-archived data-id="${id}" data-state="archive"`,'Archive')+item(`data-delete-activity data-id="${id}"`,'Delete','t-act-danger'));
-  } else {
-    more.push(item(`data-ta-goto-view="${lib?'songs':'tsongs'}"`, lib?'Open the Songs tab':'Open Teacher-only songs'));
-  }
   return `<div class="ta-meta">${meta.map(escHtml).join(' · ')}${tags.map(([c,t])=>` <span class="ta-tag ${c}">${t}</span>`).join('')}</div>`
     +`<div class="ta-title-row"><h2 class="ta-title">${escHtml(teacherActivityTitle(a,cfg))} <span class="ta-title-id">(${escHtml(a.id)})</span></h2>`
     +`<div class="ta-actions"><button type="button" class="tg-seg-btn ta-act-btn" data-copy-activity-link data-id="${id}" title="Copy the student link straight to this ${a.kind==='check'?'exit check':'activity'}">Copy link</button>`
     +pinBtn
-    +`<details class="ta-more" data-ta-more><summary class="tg-seg-btn ta-act-btn" aria-label="More actions" title="More actions">More &#x25BE;</summary><div class="ta-more-menu" role="menu">${more.join('')}</div></details>`
     +`</div></div>`;
 }
 /* The Settings tab: the per-card controls from the board, for this one card,
@@ -1288,8 +1277,7 @@ function teacherActivitySettingsHtml(a, cfg){
   if(caIsLibraryCard(raw, cfg.songLibrary||{}) || caIsTeacherSong(raw, cfg.classSongs||{})){
     const lib=caIsLibraryCard(raw, cfg.songLibrary||{});
     return `<div class="tg-note">${escHtml(teacherActivityPlace(a.id))}</div>`
-      +row('Managed on', `<button type="button" class="tg-seg-btn ta-act-btn" data-ta-goto-view="${lib?'songs':'tsongs'}">${lib?'Songs tab':'Teacher-only songs tab'}</button>`, lib?'Rename it, hide it, or move it back to Class activities there.':'Move it to Class activities there.')
-      +row('Student link', linkRow(a));
+      +row('Managed on', `<button type="button" class="tg-seg-btn ta-act-btn" data-ta-goto-view="${lib?'songs':'tsongs'}">${lib?'Songs tab':'Teacher-only songs tab'}</button>`, lib?'Rename it, hide it, or move it back to Class activities there.':'Move it to Class activities there.');
   }
   const acts=teacherActivityListActivities(cfg);
   const kit=teacherActivityCtlKit(cfg, acts);
@@ -1328,14 +1316,12 @@ function teacherActivitySettingsHtml(a, cfg){
       +row('Name', nameHtml, nameNote)
       +row('Songs', kit.songBtn(a))
       +row('Retire', `<div class="ta-set-btns">${retireHtml}</div>`, retireNote)
-      +row('Student link', linkRow(a));
     return html;
   }
   if(retired){
     return html+row('Unit', `<span>${escHtml(teacherUnitName(unit))}</span>`)
       +row('Name', nameHtml, nameNote)
       +row('Retire', `<div class="ta-set-btns">${retireHtml}</div>`, retireNote)
-      +row('Student link', linkRow(a));
   }
   const curModule=Number(((cfg.activityBoard||{})[a.id]||{}).module)||0;
   return html
@@ -1343,14 +1329,12 @@ function teacherActivitySettingsHtml(a, cfg){
     +row('Students see it', kit.visSeg(a), 'Hidden pulls back a card that is already live. The date and Hidden are independent.')
     +row('Required', kit.optSeg(a), 'A Required card opens first at sign-in until a student finishes it or you clear it. Nothing else is locked.')
     +row('Play Along', kit.playSeg(a))
-    +row('Keep practicing', kit.pinBtn(a))
     +row('Who', kit.whoPicker(a))
     +row('Unit', `<div class="ta-set-btns">${kit.moveSelect(a,'Move to…',curModule)}<button type="button" class="tg-seg-btn" data-unassign-activity data-id="${id}" title="Send this back to Built — it keeps its date and name">Un-assign</button></div>`,
       `${escHtml(teacherUnitName(unit))}${kit.nums[a.id]?` · #${kit.nums[a.id]}`:''}. To change its place inside the unit, use Arrange board.`)
     +row('Name', nameHtml, nameNote)
     +row('Songs', kit.songBtn(a))
-    +row('Retire', `<div class="ta-set-btns">${retireHtml}</div>`, retireNote)
-    +row('Student link', linkRow(a));
+    +row('Retire', `<div class="ta-set-btns">${retireHtml}</div>`, retireNote);
 }
 /* The detail column's frame: header, tab strip, three panes. Only the
    chosen tab's pane is shown; all three are in the page, so switching tabs

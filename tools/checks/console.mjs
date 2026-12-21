@@ -1708,8 +1708,8 @@ function checkFindAndPanel() {
   is(/renderTeacherStudentDetail\(teacherPanelUid, body\)/.test(find) && !/stu-detail-name|stu-section-head/.test(find), "teacher-find.js's panel must call renderTeacherStudentDetail, not copy its markup");
   is(/if\(teacherStudentPanelWanted\(\)\) teacherOpenStudentPanel\(open\.dataset\.uid, open\); else openStudentDetail\(open\.dataset\.uid\);/.test(core), 'a data-open-student click must open the panel unless teacherStudentPanelWanted() says the roster');
   for (const fnName of ['setTeacherView', 'openStudentDetail', 'openActivityDetail']) is(new RegExp(`function ${fnName}\\([^)]*\\)\\{\\n(?:  teacherPanelClose\\(true\\);|[^\\n]*\\n  teacherPanelClose\\(true\\);)`).test(core), `${fnName} must close the side panel first`);
-  is((act2.match(/teacherNameLinkHtml\(s\)/g) || []).length === 4 && /teacherNameLinkHtml\(stu, name\)/.test(manage) && /teacherNameLinkHtml\(stu, displayName\)/.test(core),
-    'the names on an activity\'s Students tab (roll, table, exit-check rows 2), Written answers and the Skills grid must be teacherNameLinkHtml links (7 sites)');
+  is((act2.match(/teacherNameLinkHtml\(s\)/g) || []).length === 3 && /teacherNameLinkHtml\(stu, name\)/.test(manage) && /teacherNameLinkHtml\(stu, displayName\)/.test(core),
+    'the names on an activity\'s Students tab (its one list, exit-check rows 2; the table went 2026-12-21), Written answers and the Skills grid must be teacherNameLinkHtml links (6 sites)');
   is(!/\.set\(|teacherWriteConfig|\.collection\(|innerHTML\s*=\s*[^;]*\$\{(?![^}]*esc)/.test(find.replace(/innerHTML=html;|list\.innerHTML=''/g, '')), 'teacher-find.js must write nothing and read nothing of its own');
   /* teacherFindRun, run on made-up data. */
   const pick = (src, name) => { const m = new RegExp(`function\\s+${name}\\s*\\(`).exec(src); const b = m && jsFunctionBody(src, name); return b ? src.slice(m.index, src.indexOf('{', m.index)) + b : null; };

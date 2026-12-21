@@ -501,62 +501,56 @@ async function teacherSetActivityTitle(id, value){
 // classes(.stu-back/.stu-section-head/.tr-card/.coach-tip/.step-figure) so
 // it needs no CSS of its own. English-only, like the rest of teacher.js —
 // activity titles/text aren't run through tf() here either.
-/* The same shareable link as the table's Copy link button, spelled out on
-   the detail page so it can be read (and pasted by hand) as well as copied. */
-const linkRow=a=>`<div class="tg-note">Student link: <code>${escHtml(activityStudentLink(a.id))}</code> `
-  +`<button class="tg-seg-btn t-act-link" data-copy-activity-link data-id="${escAttr(a.id)}">Copy link</button></div>`;
 /* Done | Not done, side by side, for one activity or exit check. Same done
-   test as the table under it — classActivities[id], or for an exit check a
+   test as the board's done lines — classActivities[id], or for an exit check a
    turned-in result — and it follows the console's period filter like every
-   other view. A cleared student is still not done; the tag says why they
-   aren't blocked. The period tag shows only on All, where the classes are
-   mixed. */
-function teacherDoneRollHtml(a, students, isDone){
+   other view. The period tag shows only on All, where the classes are mixed.
+   gate (a regular activity's Students tab, 2026-12-21 UI review #2): this is
+   the tab's ONE list of students — Not done first, each with "started" when a
+   step is ticked and its gate Clear (CAS: never gated), then Done. An exit
+   check keeps Done first, and a cleared student there is tagged "cleared". */
+function teacherDoneRollHtml(a, students, isDone, gate){
   if(!students.length) return '';
   isDone=isDone||(s=>(s.classActivities||{})[a.id]===true);
   const clears=teacherClassConfig.activityClears||{};
   const showPer=teacherPeriodFilter==='all';
-  const name=(s,cleared)=>{
-    const p=teacherStudentPeriod(s);
+  const pre=a.id+':';
+  const started=s=>Object.keys(s.caSteps||{}).some(k=>k.startsWith(pre) && !k.startsWith(pre+'path:') && s.caSteps[k]);   // teacherActivityDoneCounts' test
+  const name=(s,notDone)=>{
+    const p=teacherStudentPeriod(s), link=teacherNameLinkHtml(s);
     const per=showPer&&p?` <span class="ta-roll-tag">${p==='CAS'?'CAS':'P'+escHtml(p)}</span>`:'';
-    const cl=cleared?' <span class="ta-roll-tag">cleared</span>':'';
-    return `<li>${teacherNameLinkHtml(s)}${per}${cl}</li>`;
+    const cleared=notDone && !!((clears[s.uid]||{})[a.id]);
+    if(!gate) return `<li>${link}${per}${cleared?' <span class="ta-roll-tag">cleared</span>':''}</li>`;
+    if(!notDone) return `<li>${link}${per}</li>`;
+    const st=started(s)?' <span class="ta-roll-tag ta-roll-started">started</span>':'';
+    const ctl=p==='CAS'
+      ? `<span class="stu-period" title="CAS students are never sent to an activity first — every activity is optional for them.">CAS · optional</span>`
+      : `<button type="button" class="tg-seg-btn ta-roll-clear${cleared?' on':''}" data-set-activity-clear data-uid="${escAttr(s.uid)}" data-id="${escAttr(a.id)}" data-state="${cleared?'unclear':'clear'}" aria-pressed="${cleared}" title="Lets this student past the gate without finishing.">${cleared?'Cleared':'Clear'}</button>`;
+    return `<li class="ta-roll-gate"><span class="ta-roll-who">${link}${per}${st}</span>${ctl}</li>`;
   };
   const done=students.filter(isDone);
   const not=students.filter(s=>!isDone(s));
-  const col=(cls,head,list,empty,cleared)=>`<div class="ta-roll-col ${cls}"><div class="ta-roll-head" role="heading" aria-level="3">${head} (${list.length})</div>`
-    +(list.length?`<ul>${list.map(s=>name(s,cleared&&!!((clears[s.uid]||{})[a.id]))).join('')}</ul>`:`<div class="ta-roll-empty">${empty}</div>`)+'</div>';
-  return `<div class="ta-roll">${col('ta-roll-done','Done',done,'Nobody yet.',false)}${col('ta-roll-not','Not done',not,'Everyone is done.',true)}</div>`;
+  const col=(cls,head,list,empty,notDone)=>`<div class="ta-roll-col ${cls}"><div class="ta-roll-head" role="heading" aria-level="3">${head} (${list.length})</div>`
+    +(list.length?`<ul>${list.map(s=>name(s,notDone)).join('')}</ul>`:`<div class="ta-roll-empty">${empty}</div>`)+'</div>';
+  const doneCol=col('ta-roll-done','Done',done,'Nobody yet.',false), notCol=col('ta-roll-not','Not done',not,'Everyone is done.',true);
+  return gate ? `<div class="ta-roll ta-roll-gated">${notCol}${doneCol}</div>` : `<div class="ta-roll">${doneCol}${notCol}</div>`;
 }
-/* The Students block of a regular activity's detail page: the Done / Not
-   done roll, the gate note and the per-student table. Its own function, and
-   its own [data-ta-live] box on the page, so the student-progress refresh
-   (teacherRefreshStudents) can repaint just this part — re-rendering the
-   whole page would stop a song or drill playing in the Preview below it.
-
-   Per-student status + gate clear — same
-   uid -> { activityId -> true } map, and the same Clear toggle, as the
-   exit-check grid (renderTeacherCheckDetail). Sorted by name, not by
-   done/not-done, so a teacher looking for one student doesn't have to scan
-   two groups. */
+/* The Students block of a regular activity's detail page: the gate note and
+   the one Not done | Done list (teacherDoneRollHtml, gate) with each Clear.
+   Its own function, and its own [data-ta-live] box on the page, so the
+   student-progress refresh (teacherRefreshStudents) can repaint just this
+   part — re-rendering the whole page would stop a song or drill playing in
+   the Preview. The per-student table under it went (2026-12-21 UI review #2):
+   it listed every student a second time. Clear writes the same
+   uid -> { activityId -> true } map as the exit-check grid. */
 function teacherActivityGridHtml(a){
-  const clearsMap=teacherClassConfig.activityClears||{};
   // An individual activity (the board's "Who" picker) lists only its students.
   const sortedStudents=allStudents.filter(s=>teacherActivityForStudent(a,s.uid,teacherClassConfig))
     .sort((x,y)=>String(x.name||x.email||'').localeCompare(String(y.name||y.email||'')));
-  const studentRows=sortedStudents.map(s=>{
-    const done=(s.classActivities||{})[a.id]===true;
-    const cleared=!!((clearsMap[s.uid]||{})[a.id]);
-    return `<tr><td class="nc">${teacherNameLinkHtml(s)}</td>
-      <td>${done?'Done ✓':'Not yet'}</td>
-      ${teacherStudentPeriod(s)==='CAS'?TEACHER_CAS_GATE_CELL:`<td><button class="tg-seg-btn ${cleared?'on':''}" data-set-activity-clear data-uid="${escAttr(s.uid)}" data-id="${escAttr(a.id)}" data-state="${cleared?'unclear':'clear'}" title="Lets this student past the gate without finishing.">${cleared?'Cleared':'Clear'}</button></td>`}</tr>`;
-  }).join('');
-  const studentTable=sortedStudents.length
-    ? `<div class="t-grid-wrap"><table><thead><tr><th class="nc">Student</th><th>Status</th><th>Gate</th></tr></thead><tbody>${studentRows}</tbody></table></div>`
-    : '<div class="t-loading">No student data yet — students need to sign in first.</div>';
-  return teacherDoneRollHtml(a, sortedStudents)
-    +`<div class="tg-note">Gate: until a student finishes a Required activity, In-Class Activities opens first when they sign in. Nothing else on the site is locked. Clear lets one student skip this one at sign-in without finishing it — a sub day, a connectivity problem, work done on paper.</div>`
-    +studentTable;
+  if(!sortedStudents.length) return '<div class="t-loading">No student data yet — students need to sign in first.</div>';
+  // An Optional card's banner above already says its Clear buttons change nothing: no gate note under it.
+  const note=teacherActivityOptional(a.id, teacherClassConfig) ? '' : `<div class="tg-note ta-gate-note">Clear lets one student past the sign-in gate without finishing this one (a sub day, no internet, work on paper). A Required activity opens first at sign-in until then; nothing else is locked.</div>`;
+  return note+teacherDoneRollHtml(a, sortedStudents, null, true);
 }
 /* One activity, in its tabs (Layout A): Preview, Students, Settings. Drawn
    into the split's right column, or alone with a Back button when it was
@@ -584,10 +578,6 @@ function renderTeacherActivityDetail(id){
   const a=typeof caView==='function'?caView(raw):raw;
   // A check has no steps — its detail page is a results grid, see below.
   if(a.kind==='check') return renderTeacherCheckDetail(a, back, host);
-  // Where this card sits in the course, straight off the board — "Module 3
-  // · #7", or the reason it has no number. Same view students' #N comes
-  // from (caBoardOrder), so the two can't disagree.
-  const place=teacherActivityPlace(a.id);
   /* One step's inner content (teacherActivityStepHtml, below) — shared by the
      full-list preview and the "Preview as student" single-step view below,
      so the two can't drift. */
@@ -674,9 +664,9 @@ function renderTeacherActivityDetail(id){
       : (stepsHtml || '<div class="stu-empty">No steps on this activity yet.</div>'))
     +levelUp
     +(caJourneyUrl(a)?`<div class="ca-journey-row"><a class="jl-song-btn" href="${escAttr(caJourneyUrl(a))}" target="_blank" rel="noopener">${escHtml(t('ca.openJourney',{song:(SONG_JOURNEYS.find(s=>s.id===a.journey)||{}).name||''}))} &#x2197;</a></div>`:'');
-  // The place line and the Optional banner are live boxes too: a Settings change (assign, archive, Optional) repaints them.
-  const students=`<div class="tg-note" data-ta-live="place">${escHtml(place)}</div>`
-    +`<div data-ta-live="counts">${teacherActivityCountsHtml(a)}</div>`
+  // The Optional banner is a live box too: a Settings change (Optional) repaints it. No place line here: the header's
+  // "Unit 4 · #26 · …" line says it (2026-12-21 UI review #3).
+  const students=`<div data-ta-live="counts">${teacherActivityCountsHtml(a)}</div>`
     +`<div data-ta-live="optional">${teacherOptionalBanner(a.id)}</div>`
     +`<div data-ta-live="grid">${teacherActivityGridHtml(a)}</div>`;
   host.innerHTML=teacherDetailFrameHtml(a, back, {preview, students, settings:teacherActivitySettingsHtml(a, teacherClassConfig)});
