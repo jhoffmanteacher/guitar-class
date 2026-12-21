@@ -251,7 +251,7 @@ function openPage(pageSrc, { controller = null, workerStart = 0, active = null }
   const ctx = vm.createContext({ Promise, Date, Object, Set, setTimeout, clearTimeout, console,
     navigator: { serviceWorker: container }, location: { protocol: 'https:', reload: () => { reloads++; } },
     performance: { getEntriesByType: () => [{ workerStart }] },
-    window: { addEventListener() {} }, document: { readyState: 'complete', hidden: false, addEventListener() {} },
+    window: { addEventListener() {} }, document: { readyState: 'complete', hidden: false, addEventListener() {}, getElementById: () => null },
     sessionStorage: { setItem() {} }, swResumeSave() {},
     hasUnsavedWrites: () => false, flushBeforeLeaving: async () => true, _flushP: null, _dirtyKeys: new Set(), saveTimer: null, flushSave: async () => {},
     recState: {}, shuffleDrills: {}, deckDrills: {}, earDrills: {}, powerNames: {}, ecRuns: {}, ncLive: null, chcLive: null, pcState: null, cardGamesBusy: () => null });
