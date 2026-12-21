@@ -1024,7 +1024,7 @@ function teacherActivityRowHtml(r){
   /* "Keep in Today's activities" is a tick at the row's right end (Jonathan, 2026-12-18: set it without opening the
      activity), the same box and write as Settings' (teacherSetActivityKeepToday); a deleted card has none, and an
      archived one keeps its tag instead. */
-  const keepable=!r.deleted && !r.archived && !r.s1 && r.assigned;   // not on a Built card: it can't matter until it is assigned (2026-12-21 UI review #4)
+  const keepable=!r.deleted && !r.archived && !r.s1 && (r.assigned || r.kept);   // not on a Built card: it can't matter until it is assigned (2026-12-21 UI review #4), unless it was ticked before it was un-assigned: then the tick can be taken off
   if(r.kept && !keepable) tags.push(['Kept in Today','']);
   const num=r.isCheck ? '<span class="ta-row-num ta-row-check">Check</span>' : `<span class="ta-row-num">${r.num?'#'+r.num:'—'}</span>`;
   const when=r.date ? teacherShortDate(r.date) : (r.pin>=0 ? 'Keep practicing' : 'No date');
@@ -1079,7 +1079,7 @@ function teacherActivityListBodyHtml(cfg, model){
     return html || `<div class="ta-list-empty">${q?'Nothing matches that search.':'No activities yet.'}</div>`;
   }
   const ids=teacherActivityFilterIds(model, activityListFilter).filter(id=>teacherActivityMatches(R[id], q));
-  const empty={week:'Nothing is dated this week.', pins:'Nothing is in Keep practicing. Tick In Keep practicing on an activity\u2019s Settings tab.', kept:'Nothing is kept in Today. Tick Keep in Today\u2019s activities beside an activity\u2019s release date.', undated:'Every assigned activity has a date.', all:'No activities yet.'}[activityListFilter];
+  const empty={week:'Nothing is dated this week.', pins:'Nothing is in Keep practicing. Open an activity and press Add to Keep practicing.', kept:'Nothing is kept in Today. Tick Keep in Today\u2019s activities beside an activity\u2019s release date.', undated:'Every assigned activity has a date.', all:'No activities yet.'}[activityListFilter];
   return ids.length ? ids.map(id=>teacherActivityRowHtml(R[id])).join('') : `<div class="ta-list-empty">${q?'Nothing matches that search.':empty}</div>`;
 }
 function teacherActivityListHeadHtml(){
@@ -1327,7 +1327,9 @@ function teacherActivitySettingsHtml(a, cfg){
   return html
     +row('Release', kit.publishBlock(a), 'Students see it once it is assigned, its date has arrived, and it is not Hidden or archived. Keep in Today\u2019s activities holds it in their Today group after that day, until you untick it.')
     +row('Students see it', kit.visSeg(a), 'Hidden pulls back a card that is already live. The date and Hidden are independent.')
-    +row('Required', kit.optSeg(a), 'A Required card opens first at sign-in until a student finishes it or you clear it. Nothing else is locked.')
+    +row('Required', kit.optSeg(a), curModule>=1 && caIsSemester1Id(cfg.activityBoard||{}, cfg.activityBoardSeeded===true, a.id)
+      ? 'A Semester 1 card never opens first at sign-in, Required or not.'
+      : 'A Required card opens first at sign-in until a student finishes it or you clear it. Nothing else is locked.')
     +row('Play Along', kit.playSeg(a))
     +row('Who', kit.whoPicker(a))
     +row('Unit', `<div class="ta-set-btns">${kit.moveSelect(a,'Move to…',curModule)}<button type="button" class="tg-seg-btn" data-unassign-activity data-id="${id}" title="Send this back to Built — it keeps its date and name">Un-assign</button></div>`,

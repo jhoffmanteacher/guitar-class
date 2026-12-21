@@ -496,7 +496,8 @@ document.addEventListener('keydown',e=>{
    game, so a keyboard student mid-lesson can hit it with no warning. It has
    no [hidden] toggle — lqSyncInvite() removes the element outright when it
    isn't showing — so the selector needs no :not([hidden]) qualifier. */
-const MODAL_OVERLAY_SEL = '.games-screen:not([hidden]):not(.games-in-column), .daily5-overlay, .lq-invite';
+// .fv is the Fretboard Animator (fingerview-ui.js), appended to <body> too, over the Games screen.
+const MODAL_OVERLAY_SEL = '.games-screen:not([hidden]):not(.games-in-column), .fv, .daily5-overlay, .lq-invite';
 const MODAL_FOCUSABLE_SEL = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), iframe, [tabindex]:not([tabindex="-1"])';
 document.addEventListener('keydown', e => {
   if(e.key !== 'Tab') return;

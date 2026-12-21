@@ -950,7 +950,8 @@ const STUDENTS = Array.from({ length: 12 }, (_, i) => {
   const n = String(i + 1).padStart(2, '0');
   return { uid: 'fake-uid-' + n, name: 'Test Student ' + n, email: 'student' + n + '@example.test', period: i < 5 ? '4' : i < 10 ? '7' : 'CAS' };
 });
-const UNITS = { 1: ['ca-8', 'ca-1', 'ca-2', 'ca-3'], 2: ['ca-10', 'ca-12', 'ca-13', 'ca-14', 'ca-41'], 3: ['ca-21', 'ca-22', 'ca-23', 'ca-11'], 0: ['ca-43'] };
+// Unit 4, not 3, since 2026-12-21: Semester 1 (Units 1-3) never blocks, and Clear all needs a card that does.
+const UNITS = { 1: ['ca-8', 'ca-1', 'ca-2', 'ca-3'], 2: ['ca-10', 'ca-12', 'ca-13', 'ca-14', 'ca-41'], 4: ['ca-21', 'ca-22', 'ca-23', 'ca-11'], 0: ['ca-43'] };
 // The students' own docs never change during a schedule (students do not write here); Clear all reads them.
 let PROGRESS = null;
 const TODAY = () => { const d = new Date(Date.UTC(2026, 10, 11, 18, 0, 0)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -1072,6 +1073,7 @@ const M = {
     const onBoard = new Set(Object.keys(doc.activityBoard || {}).flatMap(id => M.unitIds(doc, Number(doc.activityBoard[id].module) || 0)));
     return DATA.filter(x => {
       if (!onBoard.has(x.id) || M.retired(doc, x.id) || (doc.hiddenActivities || {})[x.id] === true) return false;
+      const unit = Number(((doc.activityBoard || {})[x.id] || {}).module) || 0; if (doc.activityBoardSeeded === true && unit >= 1 && unit <= 3) return false;   // Semester 1 (Modules 1-3) never blocks (Jonathan, 2026-12-19)
       const who = ((doc.activityStudents || {})[x.id]) || {}; if (Object.keys(who).some(u => who[u] === true) && who[uid] !== true) return false;
       const date = (doc.activityDates || {})[x.id]; if (!date || date > today) return false;
       const f = (doc.optionalActivities || {})[x.id]; if (f === true || (f !== false && M.optionalByDefault(doc, x.id))) return false;

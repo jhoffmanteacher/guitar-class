@@ -8,6 +8,23 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-21 — Site review fixes
+
+- **Live games**: "Join the game" now takes you to the game when the Fretboard Animator or Open Chord Switch is open.
+  Before, the game opened behind it.
+- **Games**: if Games is slow to load and you go to another page, it no longer opens over that page. Escape in a window
+  over Games closes only that window.
+- **Games**: a site update waits until your game is over (up to 5 minutes) instead of reloading the page in the middle.
+- **Song cards**: the first tap on Slower or Guitar in the middle of a song keeps your place in the song. On 12 cards it
+  went back to the start.
+- **"Everlong"**: the B chord is now Bsus2, the chord on the record and on the card's own chord sheet.
+- **"Middle of the Road"**: the directions now say to let the long E ring.
+- **Fretboard Animator**: the Tab key reaches its buttons and lists when it is opened from Games, and the arrow keys move
+  the speed slider.
+- **Next up**: after you look at a locked set, Continue takes you to your own set.
+- **Module 5, Challenge 4**: "four different phrases" is now "all four phrases" (Phrase 2 repeats Phrase 1).
+- **Spanish**: "Pre-Chorus" is now "Pre-coro" on "Everlong" and "Let's Go".
+
 ## 2026-12-21 — Change Up hears the whole chord
 
 - **Games**: in Change Up, the game now checks each strum against all nine open chords at once and marks the change right

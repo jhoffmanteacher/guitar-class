@@ -1462,7 +1462,7 @@ function pcRetrack(root){
      then start the section that was playing again, on the new tier. */
   const sfSrc = snippetSrc(st.L.tr, slow, guitar);
   if(songFileNeedsLoad(sfSrc)){
-    const from = st.loopFrom;
+    const from = st.loopSi >= 0 ? st.loopSi : pcLoopNowSec(st);   // the section playing NOW, not the one Play began on
     pcStop();
     songFileWaitThen(root, sfSrc, () => pcStart(root, from), pcWaitUi(root));
     return;

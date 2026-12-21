@@ -425,7 +425,7 @@ function resolveAnswers(prep, flags, ans, chartText, added = [], drafting = fals
       } else refusals.push(`Flag ${f.id} (no-shape, ${n}): "${v}" is no chord the site can play (a name like E, Em or E5, or a shape { "frets": "x x 9 9 9 x" }).`);
     } else if (v && typeof v === 'object' && typeof v.frets === 'string' && FRETS.test(v.frets.trim())) {
       const name = A.fold[n] || foldName(n).name;
-      if (!CHORD_NAME.test(name)) { refusals.push(`Flag ${f.id} (no-shape): the chart's "${n}" has no card name to put the shape under.`); continue; }
+      if (!CHORD_NAME.test(name) && !/^[A-G][#b]?m?7?9?sus[24]?$/.test(name)) { refusals.push(`Flag ${f.id} (no-shape): the chart's "${n}" has no card name to put the shape under.`); continue; }
       if (name !== n) A.fold[n] = name;
       A.custom[name] = v.fingers ? { frets: v.frets.trim(), fingers: String(v.fingers).trim() } : { frets: v.frets.trim() };
     } else refusals.push(`Flag ${f.id} (no-shape, ${n}): the answer is a chord name ("E5") or a shape ({ "frets": "x x 9 9 9 x" }), not ${JSON.stringify(v)}.`);

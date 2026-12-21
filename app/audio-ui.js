@@ -1257,6 +1257,10 @@ function coachChordBtnRowHtml(chords, skillIds){
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape') return;
   const vo=document.getElementById('video-overlay'); if(vo&&!vo.hidden) clearPanel();
+  /* A window over the page (the Fretboard Animator, a pop-up, a live game's invite) takes this Escape for itself: the
+     page under it stays. e.target too: a pop-up's own listener may have taken it off the page before this one runs. */
+  const WIN='#fv-root, .daily5-overlay, .lq-invite';
+  if(document.querySelector(WIN)||(e.target&&e.target.closest&&e.target.closest(WIN))) return;
   /* The Games list sits in the column beside the rail, so Escape aimed at a rail tool (focus in the Metronome, Timer or
      Tuner popup, or on the button that opened one, or a popup left open while focus fell to the page by a click on its
      needle or text) closes only that popup: Games stays. Escape anywhere else (the list, the header, the rail's own

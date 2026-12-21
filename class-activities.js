@@ -14636,8 +14636,8 @@ window.CLASS_ACTIVITIES = [
       slowest: true,    // one file: the four stops 0.65 / 0.85 / 0.9 / 1 (ONE-FILE SPEEDS, app/cards.js)
       caption:    'The song in order',
       caption_es: 'La canción en orden',
-      directions:    'Hit each chord short on beats 2 and 4 with the record, letting go right after so it stops.',
-      directions_es: 'Toca cada acorde corto en los tiempos 2 y 4 con la grabación, soltando justo después para que se corte.',
+      directions:    'Hit each chord on beats 2 and 4 with the record and stop it right after, but let the long E ring.',
+      directions_es: 'Toca cada acorde en los tiempos 2 y 4 con la grabación y córtalo enseguida, pero deja sonar el E largo.',
       otherViews: {
         lyrics: {
           sheet: 'private:pretenders-middle-of-the-road-lyrics-sheet',   // his chart retyped, behind the sign-in (THE LYRICS VIEW above)
@@ -15326,15 +15326,15 @@ window.CLASS_ACTIVITIES = [
     chordVersions: {    // no chordStart: opens on the class setting, Full chords by default — see CHORD VERSIONS in the schema doc
       power: {
         'D': { frets: [['G', 7], ['D', 7], ['A', 5]], note: 'D5', midi: [62, 57, 50] },
-        'B': { frets: [['G', 4], ['D', 4], ['A', 2]], note: 'B5', midi: [59, 54, 47] },
+        'Bsus2': { frets: [['G', 4], ['D', 4], ['A', 2]], note: 'B5', midi: [59, 54, 47] },
         'G': { frets: [['D', 5], ['A', 5], ['E', 3]], note: 'G5', midi: [55, 50, 43] },
         'A': { frets: [['D', 7], ['A', 7], ['E', 5]], note: 'A5', midi: [57, 52, 45] },
       },
     },
     title:    '"Everlong" - Foo Fighters — Play Along',
     title_es: '"Everlong" - Foo Fighters — Toca con la canción',
-    intro:    'Play Everlong with the band: D, B, G, A, B5, G5, D5 and A5.',
-    intro_es: 'Toca Everlong con la banda: D, B, G, A, B5, G5, D5 y A5.',
+    intro:    'Play Everlong with the band: D, Bsus2, G, A, B5, G5, D5 and A5.',
+    intro_es: 'Toca Everlong con la banda: D, Bsus2, G, A, B5, G5, D5 y A5.',
     intro_power:    'Play Everlong with the band: D5, B5, G5 and A5.',
     intro_power_es: 'Toca Everlong con la banda: D5, B5, G5 y A5.',
     card: {
@@ -15358,22 +15358,22 @@ window.CLASS_ACTIVITIES = [
       sections: [
         {
           label: 'Intro', label_es: 'Intro',
-          caption: 'Intro · D, B and G', caption_es: 'Intro · D, B y G',
+          caption: 'Intro · D, Bsus2 and G', caption_es: 'Intro · D, Bsus2 y G',
           caption_power: 'Intro · D5, B5 and G5', caption_power_es: 'Intro · D5, B5 y G5',
           fromBar: 1, bars: 20,
           notes: [
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 4 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 4 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 },
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 8 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 4 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 },
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 8 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 4 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 }
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 }
           ]
         },
         {
@@ -15382,13 +15382,13 @@ window.CLASS_ACTIVITIES = [
           fromBar: 21, bars: 14,
           notes: [
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 8 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 4 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 },
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 8 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 4 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 }
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 }
           ]
         },
         {
@@ -15397,9 +15397,9 @@ window.CLASS_ACTIVITIES = [
           fromBar: 35, bars: 7,
           notes: [
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 8 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 4 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 }
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 }
           ]
         },
         {
@@ -15408,19 +15408,19 @@ window.CLASS_ACTIVITIES = [
           fromBar: 42, bars: 14,
           notes: [
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 8 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 4 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 },
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 8 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 4 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 }
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 }
           ]
         },
         {
-          label: 'Pre-Chorus 1', label_es: 'Pre-Chorus 1',
-          caption: 'Pre-Chorus 1 · D and A', caption_es: 'Pre-Chorus 1 · D y A',
-          caption_power: 'Pre-Chorus 1 · D5 and A5', caption_power_es: 'Pre-Chorus 1 · D5 y A5',
+          label: 'Pre-Chorus 1', label_es: 'Pre-coro 1',
+          caption: 'Pre-Chorus 1 · D and A', caption_es: 'Pre-coro 1 · D y A',
+          caption_power: 'Pre-Chorus 1 · D5 and A5', caption_power_es: 'Pre-coro 1 · D5 y A5',
           fromBar: 56, bars: 8,
           notes: [
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 8 },
@@ -15455,9 +15455,9 @@ window.CLASS_ACTIVITIES = [
           fromBar: 78, bars: 7,
           notes: [
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 8 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 4 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 }
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 }
           ]
         },
         {
@@ -15466,18 +15466,18 @@ window.CLASS_ACTIVITIES = [
           fromBar: 85, bars: 14,
           notes: [
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 8 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 4 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 },
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 8 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 4 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 }
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 }
           ]
         },
         {
-          label: 'Pre-Chorus 2', label_es: 'Pre-Chorus 2',
-          caption: 'Pre-Chorus 2 · the same chords as Pre-Chorus 1', caption_es: 'Pre-Chorus 2 · los mismos acordes del Pre-Chorus 1',
+          label: 'Pre-Chorus 2', label_es: 'Pre-coro 2',
+          caption: 'Pre-Chorus 2 · the same chords as Pre-Chorus 1', caption_es: 'Pre-coro 2 · los mismos acordes del Pre-coro 1',
           fromBar: 99, bars: 8,
           notes: [
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 8 },
@@ -15511,19 +15511,19 @@ window.CLASS_ACTIVITIES = [
           fromBar: 121, bars: 14,
           notes: [
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 8 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 4 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 },
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 8 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 },
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 },
             { frets: [['E', 3], ['A', 2], ['D', 0], ['G', 0], ['B', 0], ['e', 3]], note: 'G', midi: [43, 47, 50, 55, 59, 67], beats: 4 },
-            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 4], ['e', 2]], note: 'B', midi: [47, 54, 59, 63, 66], beats: 8 }
+            { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 2], ['e', 2]], note: 'Bsus2', midi: [47, 54, 59, 61, 66], beats: 8 }
           ]
         },
         {
-          label: 'Pre-Chorus 3', label_es: 'Pre-Chorus 3',
-          caption: 'Pre-Chorus 3 · D', caption_es: 'Pre-Chorus 3 · D',
-          caption_power: 'Pre-Chorus 3 · D5', caption_power_es: 'Pre-Chorus 3 · D5',
+          label: 'Pre-Chorus 3', label_es: 'Pre-coro 3',
+          caption: 'Pre-Chorus 3 · D', caption_es: 'Pre-coro 3 · D',
+          caption_power: 'Pre-Chorus 3 · D5', caption_power_es: 'Pre-coro 3 · D5',
           fromBar: 135, bars: 6,
           notes: [
             { frets: [['D', 0], ['G', 2], ['B', 3], ['e', 2]], note: 'D', midi: [50, 57, 62, 66], beats: 24 }
@@ -16499,8 +16499,8 @@ window.CLASS_ACTIVITIES = [
           ]
         },
         {
-          label: 'Pre-Chorus 1', label_es: 'Pre-Chorus 1',
-          caption: 'Pre-Chorus 1 · the same chords as Verse 1', caption_es: 'Pre-Chorus 1 · los mismos acordes de la Estrofa 1',
+          label: 'Pre-Chorus 1', label_es: 'Pre-coro 1',
+          caption: 'Pre-Chorus 1 · the same chords as Verse 1', caption_es: 'Pre-coro 1 · los mismos acordes de la Estrofa 1',
           fromBar: 17, bars: 6,
           notes: [
             { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 2 },
@@ -16561,8 +16561,8 @@ window.CLASS_ACTIVITIES = [
           ]
         },
         {
-          label: 'Pre-Chorus 2', label_es: 'Pre-Chorus 2',
-          caption: 'Pre-Chorus 2 · the same chords as Verse 1', caption_es: 'Pre-Chorus 2 · los mismos acordes de la Estrofa 1',
+          label: 'Pre-Chorus 2', label_es: 'Pre-coro 2',
+          caption: 'Pre-Chorus 2 · the same chords as Verse 1', caption_es: 'Pre-coro 2 · los mismos acordes de la Estrofa 1',
           fromBar: 39, bars: 8,
           notes: [
             { frets: [['A', 2], ['D', 4], ['G', 4], ['B', 3], ['e', 2]], note: 'Bm', midi: [47, 54, 59, 62, 66], beats: 2 },

@@ -135,7 +135,7 @@ function teacherNavGoBack(){
   try{
     if(s.view==='manage' && s.ms && typeof teacherManageOpen==='function') teacherManageOpen(s.ms);
     else setTeacherView(s.view);
-    if(teacherView!==s.view) return;   // a guard in setTeacherView (the Song builder's unsaved draft) said no
+    if(teacherView!==s.view){ teacherNavBack=e; return; }   // a guard in setTeacherView (the Song builder's unsaved draft) said no: the button stays good
     if(s.view==='students' && s.uid) openStudentDetail(s.uid);
     else if(s.view==='activities' && teacherResumeApply(s)){ applyTeacherViewChrome(teacherView); renderTeacherBody(); }
     if(s.watch && s.watch.off) s.watch.off();   // the snapshot started a scroll watcher (swResumeWatch) nobody here uses

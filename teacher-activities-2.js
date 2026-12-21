@@ -507,7 +507,8 @@ async function teacherSetActivityTitle(id, value){
    other view. The period tag shows only on All, where the classes are mixed.
    gate (a regular activity's Students tab, 2026-12-21 UI review #2): this is
    the tab's ONE list of students — Not done first, each with "started" when a
-   step is ticked and its gate Clear (CAS: never gated), then Done. An exit
+   step is ticked and its gate Clear (CAS: never gated; 'noclear': a card that
+   never gates, no Clear on any row), then Done. An exit
    check keeps Done first, and a cleared student there is tagged "cleared". */
 function teacherDoneRollHtml(a, students, isDone, gate){
   if(!students.length) return '';
@@ -523,7 +524,7 @@ function teacherDoneRollHtml(a, students, isDone, gate){
     if(!gate) return `<li>${link}${per}${cleared?' <span class="ta-roll-tag">cleared</span>':''}</li>`;
     if(!notDone) return `<li>${link}${per}</li>`;
     const st=started(s)?' <span class="ta-roll-tag ta-roll-started">started</span>':'';
-    const ctl=p==='CAS'
+    const ctl=gate==='noclear' ? '' : p==='CAS'
       ? `<span class="stu-period" title="CAS students are never sent to an activity first — every activity is optional for them.">CAS · optional</span>`
       : `<button type="button" class="tg-seg-btn ta-roll-clear${cleared?' on':''}" data-set-activity-clear data-uid="${escAttr(s.uid)}" data-id="${escAttr(a.id)}" data-state="${cleared?'unclear':'clear'}" aria-pressed="${cleared}" title="Lets this student past the gate without finishing.">${cleared?'Cleared':'Clear'}</button>`;
     return `<li class="ta-roll-gate"><span class="ta-roll-who">${link}${per}${st}</span>${ctl}</li>`;
@@ -549,8 +550,10 @@ function teacherActivityGridHtml(a){
     .sort((x,y)=>String(x.name||x.email||'').localeCompare(String(y.name||y.email||'')));
   if(!sortedStudents.length) return '<div class="t-loading">No student data yet — students need to sign in first.</div>';
   // An Optional card's banner above already says its Clear buttons change nothing: no gate note under it.
-  const note=teacherActivityOptional(a.id, teacherClassConfig) ? '' : `<div class="tg-note ta-gate-note">Clear lets one student past the sign-in gate without finishing this one (a sub day, no internet, work on paper). A Required activity opens first at sign-in until then; nothing else is locked.</div>`;
-  return note+teacherDoneRollHtml(a, sortedStudents, null, true);
+  // A Semester 1 card never opens first at sign-in (caBlockers): no gate note, and no Clear.
+  const s1=caIsSemester1Id((teacherClassConfig||{}).activityBoard||{}, (teacherClassConfig||{}).activityBoardSeeded===true, a.id);
+  const note=s1 || teacherActivityOptional(a.id, teacherClassConfig) ? '' : `<div class="tg-note ta-gate-note">Clear lets one student past the sign-in gate without finishing this one (a sub day, no internet, work on paper). A Required activity opens first at sign-in until then; nothing else is locked.</div>`;
+  return note+teacherDoneRollHtml(a, sortedStudents, null, s1 ? 'noclear' : true);
 }
 /* One activity, in its tabs (Layout A): Preview, Students, Settings. Drawn
    into the split's right column, or alone with a Back button when it was

@@ -561,7 +561,9 @@ function resumeLessonCounts(w){
 function resumeModuleTarget(){
   const panel = activeWeekPanel();
   if(!panel) return null;
-  const w = SETS.find(x=>x.id===panel.dataset.id);
+  // A locked set being previewed is not the student's place: lastSetId still is (a preview never moves it).
+  const id = panel.classList.contains('set-peek') && lastSetId ? lastSetId : panel.dataset.id;
+  const w = SETS.find(x=>x.id===id);
   if(!w || w.comingSoon) return null;
   const p = resumeLessonCounts(w);
   if(!p) return null;
@@ -1346,6 +1348,10 @@ function routeExploreHash(){
   const leftPage = exploreHashBase(lastRoutedHash);
   if(full === lastRoutedHash) return;
   lastRoutedHash = full;
+  /* The Fretboard Animator (and its games) lies over the whole page with no address of its own: "Join the game" on a
+     live game's invite, or Back (to another activity too), changed the page BEHIND it, out of sight. A change of
+     address closes it. */
+  if(typeof fvClose === 'function') fvClose();
   /* A Listening Coach check on the page being covered (the set, under Songs /
      My progress / Class activities) or left (a class activity's card) is only
      hidden by CSS: its mic and rAF loop would keep running unseen, and while
@@ -1382,7 +1388,11 @@ function routeExploreHash(){
        no-op (goExploreHash returns early once the hash is already '#games').
        Say so, and drop the hash so pressing it again really retries. Same
        shape as coachOpenLazy(). */
-    ensureCoachJs().then(() => openGamesScreen()).catch(() => {
+    // The files can arrive after the student has gone on to Songs or a live game: then neither Games nor the message
+    // may take that page away.
+    const stillHere = () => exploreHashBase(location.hash) === '#games';
+    ensureCoachJs().then(() => { if(stillHere()) openGamesScreen(); }).catch(() => {
+      if(!stillHere()) return;
       exitExploreHash(true);   // replace: Back must not land on the page that failed
       if(typeof gateToast === 'function') gateToast(t('coach.loadFailed'));
     });

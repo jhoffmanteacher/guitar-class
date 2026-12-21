@@ -725,6 +725,17 @@ async function suite(src, quiet){
     ok('restart runs once when the song is here', runs === 1, String(runs));
     ok('the line is cleared', host.querySelector('.sf-line').text === '');
 
+    /* The first Slower / Guitar of a private song mid-song (pcRetrack, app/cards.js, RUN): it starts again at the section
+       PLAYING, not the one Play began on (site review 2026-12-21, CARDS-1), and at the looped one with Loop this part on. */
+    { const CARDS = readFileSync(join(ROOT, 'app/cards.js'), 'utf8'), m = /\nfunction pcRetrack\(root\)\{[\s\S]*?\n\}\n/.exec(CARDS);
+      const ask = st => { const root = { dataset: { slow: '1', guitar: '' } }, started = [];
+        const c = vm.createContext({ pcState: Object.assign(st, { root }), songFileRedoWait: () => false, snippetSrc: () => 'private:slow', songFileNeedsLoad: () => true, pcStop: () => { c.pcState = null; },
+          pcWaitUi: () => ({}), songFileWaitThen: (r, src2, fn) => fn(), pcStart: (r, si) => started.push(si), pcLoopNowSec: s0 => s0.now });
+        if (m) vm.runInContext(m[0] + ';pcRetrack(pcState.root)', c);
+        return started.join(); };
+      ok('a speed change that has to load its file starts again at the section playing', ask({ L: {}, loopFrom: 0, loopSi: -1, now: 3 }) === '3', ask({ L: {}, loopFrom: 0, loopSi: -1, now: 3 }));
+      ok('…and at the looped section with Loop this part on', ask({ L: {}, loopFrom: 0, loopSi: 2, now: 3 }) === '2'); }
+
     const s2 = newShared(); putFile(s2.fs, 'y', BIG);
     const tab2 = makeTab(src, s2); register(tab2, 'y', BIG);
     const h2 = makeEl('snip'); let r2 = 0;

@@ -129,6 +129,12 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         // A quick song's recording playing (app/quicksongs.js, an earlier part: qsState from qsPlay until qsStop), the
         // same reason.
         if (typeof qsState !== 'undefined' && qsState) return 'playing';
+        // An arcade game on screen (the no-mic ones too: their round and score are in memory only), and the Fretboard
+        // Animator playing or part-way through a game (fvS, set by a file loaded on demand). Games' list and an Animator
+        // standing still do not hold. Bounded by SW_RELOAD_MAX_WAIT.
+        const games = document.getElementById('games-screen');
+        if (games && !games.hidden && games.classList.contains('games-playing')) return 'game';
+        if (typeof fvS !== 'undefined' && fvS && (fvS.playing || (fvS.game && fvS.game.asked > 0 && !fvS.game.over))) return 'game';
         // The teacher's TEST TAKES page (#test-takes, coach-recordings.js, an arcade part loaded on demand): a round
         // starting or running, a take not yet saved, or one saved under a minute ago (Chrome may still be asking whether the
         // site may download the second file). Its takes live only in this page's memory: a reload loses them. Bounded by

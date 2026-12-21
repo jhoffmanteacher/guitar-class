@@ -108,7 +108,8 @@ function teacherTodayRows(cfg){
   const byNum=(x,y)=>(x.num||0)-(y.num||0) || String(x.id).localeCompare(String(y.id), undefined, {numeric:true});
   const dated=live.filter(r=>r.date===today).sort(byNum);
   const seen=new Set(dated.map(r=>r.id));
-  const kept=live.filter(r=>r.kept && !seen.has(r.id)).sort((x,y)=>(y.date||'').localeCompare(x.date||'') || byNum(x,y));
+  // A kept card with no date, or a date still to come, is not in any student's Today yet.
+  const kept=live.filter(r=>r.kept && r.date && r.date<=today && !seen.has(r.id)).sort((x,y)=>(y.date||'').localeCompare(x.date||'') || byNum(x,y));
   kept.forEach(r=>seen.add(r.id));
   const pinned=live.filter(r=>r.pin>=0 && !seen.has(r.id)).sort((x,y)=>x.pin-y.pin);
   return [['Dated today', dated], ['Kept in Today', kept], ['Keep practicing', pinned]].filter(g=>g[1].length);
@@ -154,32 +155,42 @@ function teacherTodayWrittenHtml(){
   const head = w.first ? `<b>${w.total}</b> written answer${w.total===1?'':'s'} in all`
     : w.fresh ? `<b>${w.fresh}</b> new written answer${w.fresh===1?'':'s'}`
     : 'No new written answers';
-  const sub = w.first ? 'New answers are counted once the class has loaded.' : `${w.total} in all. New = not yet shown in Written answers in this browser.`;
+  const sub = w.first ? 'New answers are counted once the class has loaded.' : `${w.total} in all, every period. New = not yet shown in Written answers in this browser.`;
   return `<div class="tdy-big">${head}</div><div class="tdy-note">${escHtml(sub)}</div>`
     +`<button type="button" class="tg-seg-btn" data-today-go="written">Read written answers</button>`;
 }
-function renderTeacherToday(){
+let teacherTodayDrawn='';   // the HTML the page was last drawn with
+/* opts.read (renderTeacherBody: opening the page, Refresh, the 5-minute timer): the page is drawn from the settings in
+   hand at once, then the class settings are read again and drawn if they changed, so a date or a Keep practicing tick
+   set on another computer shows here. A read that fails keeps the page. */
+function renderTeacherToday(opts){
   const box=document.getElementById('t-grid-container');
   if(!box) return;
   const cfg=teacherClassConfig;
   if(!teacherClassConfigLoaded || !teacherClassConfigReadOk){
-    box.innerHTML='<div class="t-loading">Loading…</div>';
+    const drawn=()=>!!box.querySelector('[data-tdy]');   // a page already up stays up while the read is tried again
+    if(!drawn()) box.innerHTML='<div class="t-loading">Loading…</div>';
     teacherReadConfigAndRoster().then(()=>{
       if(teacherView!=='today') return;
       if(teacherClassConfigLoaded && teacherClassConfigReadOk) renderTeacherToday();
-      else box.innerHTML='<div class="t-loading">Could not read the class settings — check your connection and reload.</div>';
+      else if(!drawn()) box.innerHTML='<div class="t-loading">Could not read the class settings — check your connection and reload.</div>';
     });
     return;
   }
   const d=new Date();
   const dateLine=d.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'});
-  box.innerHTML=`<div class="tdy" data-tdy>`
+  const html=`<div class="tdy" data-tdy>`
     +`<section class="tdy-card tdy-main" aria-labelledby="tdy-h-act"><h2 class="tdy-h" id="tdy-h-act">Today's activities <span class="tdy-date">${escHtml(dateLine)}</span></h2>${teacherTodayActivitiesHtml(cfg)}</section>`
     +`<div class="tdy-side">`
     +`<section class="tdy-card" aria-labelledby="tdy-h-wr"><h2 class="tdy-h" id="tdy-h-wr">Written answers</h2>${teacherTodayWrittenHtml()}</section>`
     +`<section class="tdy-card" aria-labelledby="tdy-h-stu"><h2 class="tdy-h" id="tdy-h-stu">Students falling behind</h2>${teacherTodayStuckHtml(cfg)}`
     +`<button type="button" class="tdy-more" data-ta-goto-view="trouble">Class-wide trouble spots (skills) &#x2192;</button></section>`
     +`</div></div>`;
+  // Nothing new: the page stays as it is, so a button keeps the keyboard's focus.
+  if(!(html===teacherTodayDrawn && box.querySelector('[data-tdy]'))){ box.innerHTML=html; teacherTodayDrawn=html; }
+  if(opts && opts.read) teacherReadConfigAndRoster().then(()=>{
+    if(teacherView==='today' && teacherClassConfigReadOk && !teacherRefreshBlocker()) renderTeacherToday();
+  });
 }
 // The Today page's own buttons that need more than a view switch.
 function teacherTodayGo(what){

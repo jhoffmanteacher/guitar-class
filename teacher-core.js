@@ -958,8 +958,9 @@ function teacherPaintRosterNote(){
        views that redraw cheaply (TEACHER_AUTO_REFRESH_VIEWS);
      - about once a minute while Class activities (the board or an
        activity's page) is open and the tab is visible — the screen that is
-       up during class. The timer stops on every other view and while the
-       tab is hidden;
+       up during class — and every 5 minutes on Today
+       (TEACHER_TODAY_REFRESH_MS). The timer stops on every other view and
+       while the tab is hidden;
      - and, while the FIRST load has failed, about once a minute on any view
        drawn from the roster: each tick runs that load again;
        not when the rules refused the read (teacherRosterDenied).
@@ -977,6 +978,9 @@ function teacherPaintRosterNote(){
    so the timer is about 60 reads a minute per 60 students, only while the
    board is on screen. */
 const TEACHER_REFRESH_MS=60000;
+/* The Today page is the one left in front all day: every 5 minutes there (about 12 reads a minute per 60 students), since
+   the free plan's 50,000 reads a day are the students' too. */
+const TEACHER_TODAY_REFRESH_MS=5*60000;
 const TEACHER_AUTO_REFRESH_VIEWS=['today','activities','students','skills','responses','trouble'];
 // Views where student progress isn't on screen at all — no Refresh bar.
 const TEACHER_NO_PERIOD_VIEWS=['songbuilder','manage','mic','errors','reports','songs','songrequests','tsongs'];   // pages that never read the period filter (songs, songrequests: count every period, allStudentsRaw): applyTeacherViewChrome hides it there
@@ -1111,11 +1115,11 @@ function teacherRepaintBehindClear(){
    failed first load (teacherPaintRosterMissing). */
 function teacherSyncAutoRefresh(){
   // Also any roster view while the first load has failed: its tick runs that load again.
-  const want = (teacherView==='activities' || (teacherRosterDown() && !teacherRosterDenied && teacherViewUsesRoster(teacherView))) && !document.hidden;
+  const want = (teacherView==='activities' || teacherView==='today' || (teacherRosterDown() && !teacherRosterDenied && teacherViewUsesRoster(teacherView))) && !document.hidden;
   if(want && !teacherAutoRefreshTimer){
     teacherAutoRefreshTimer=setInterval(()=>{
       // A Refresh click or a tab return a moment ago already did this tick's work.
-      if(Date.now()-teacherStudentsAt < TEACHER_REFRESH_MS-5000) return;
+      if(Date.now()-teacherStudentsAt < (teacherView==='today' ? TEACHER_TODAY_REFRESH_MS : TEACHER_REFRESH_MS)-5000) return;
       teacherRefreshStudents();
       teacherRefreshReportsBadge();
     }, TEACHER_REFRESH_MS);
@@ -1140,7 +1144,7 @@ function teacherPaintRefreshBar(){
     : teacherRefreshing ? `Student progress as of ${at} · refreshing…`
     : teacherRefreshHeld ? `Not refreshed: ${teacherRefreshHeld} · showing progress as of ${at}`
     : teacherRefreshFailed ? `Could not refresh — showing progress as of ${at}`
-    : `Student progress as of ${at}` + (teacherView==='activities' ? ' · refreshes every minute' : '');
+    : `Student progress as of ${at}` + (teacherView==='activities' ? ' · refreshes every minute' : teacherView==='today' ? ' · refreshes every 5 minutes' : '');
 }
 
 /* ── Reports: how many are new ──────────────────────────────────────────
@@ -1770,7 +1774,7 @@ function renderTeacherBody(){
   }
   teacherPaintRosterNote();
   if(teacherView==='games') renderTeacherGames();
-  else if(teacherView==='today') renderTeacherToday();
+  else if(teacherView==='today') renderTeacherToday({read:true});
   else if(teacherView==='responses'){ renderTeacherResponses(); teacherWrittenMarkSeen(); }
   else if(teacherView==='trouble') renderTeacherTrouble();
   else if(teacherView==='students') studentDetailUid ? renderTeacherStudentDetail(studentDetailUid) : renderTeacherStudents();

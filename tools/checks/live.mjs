@@ -742,7 +742,7 @@ function checkLiveSaw() {
    here so a broken live hold fails GitHub too; update-reload-loop.mjs (headless Chrome, about 16 minutes) runs only
    in browser.yml. About 1.5 s.
    ════════════════════════════════════════════════════════════════════ */
-const STOP_LOOP_LIVE_HOLD_PIN = [25, 12, 11];   // [cases, must hold, must not] 2026-12-03 (review R2-4): first pin
+const STOP_LOOP_LIVE_HOLD_PIN = [30, 15, 13];   // 25 -> 30 (2026-12-21, site review): a no-mic arcade game, the Fretboard Animator and Open Chord Switch hold; the Games list and a still Animator do not. [cases, must hold, must not] 2026-12-03 (review R2-4): first pin
 function checkStopLoopLiveHold() {
   head('1gc. The update reload waits for a Live game and only for it (tools/stop-loop.mjs --live-hold)');
   const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'stop-loop.mjs'), '--live-hold'], { encoding: 'utf8', timeout: 120000 });

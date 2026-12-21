@@ -218,6 +218,7 @@ function fvOpen(id, opts){
   root.className = 'fv';
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');
+  root.tabIndex = -1;   // a click on the neck keeps the focus in here, so Escape and Space still reach fvKeydown
   root.setAttribute('aria-labelledby', 'fv-title');
   document.body.appendChild(root);
   const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -535,13 +536,16 @@ function fvSound(ev){
 }
 function fvKeydown(e){
   if(!fvS) return;
+  if(document.querySelector('.daily5-overlay, .lq-invite')) return;   // a pop-up over the view (a live game's invite) has the keys
   if(e.key === 'Escape'){ e.preventDefault(); fvClose(); return; }
   if(e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  const onArrows = e.target && e.target.matches && e.target.matches('select, input') && /^Arrow/.test(e.key);   // a list or the speed slider moves itself
+  if(onArrows) return;
   if(fvS.game && typeof fvGameKey === 'function' && fvGameKey(e)) return;   // WHAT'S NEXT?: 1, 2, 3 answer
   const onButton = e.target && e.target.closest && e.target.closest('button, select, input');
   if((e.key === ' ' || e.key === 'Spacebar') && !onButton){ e.preventDefault(); fvToggle(); return; }
-  if(e.key === 'ArrowLeft' && !(e.target && e.target.tagName === 'SELECT')){ e.preventDefault(); fvStepBy(-1); return; }
-  if(e.key === 'ArrowRight' && !(e.target && e.target.tagName === 'SELECT')){ e.preventDefault(); fvStepBy(1); return; }
+  if(e.key === 'ArrowLeft'){ e.preventDefault(); fvStepBy(-1); return; }
+  if(e.key === 'ArrowRight'){ e.preventDefault(); fvStepBy(1); return; }
 }
 
 /* ── The page around the stage ── */

@@ -70,7 +70,7 @@ function teacherFindSongs(q){
     const k=(mine?'t|':'s|')+teacherFindFold(name);
     if(seen.has(k)) return; seen.add(k);
     out.push({kind:'song', label:name, sub:mine ? 'Teacher-only songs' : 'Songs page',
-      go:()=>{ if(mine){ teacherViewSongId=a.id; setTeacherView('tsongs'); } else { const m=/^["“](.+?)["”]/.exec(name); teacherSongsFind=(m ? m[1] : name).slice(0,100); setTeacherView('songs'); } }});
+      go:()=>{ if(mine){ teacherViewSongId=a.id; setTeacherView('tsongs'); } else { const m=/^["“](.+?)["”]/.exec(name); teacherSongsFind=(m ? m[1] : name).slice(0,100); teacherSongsGenre='all'; setTeacherView('songs'); } }});
   });
   return out.slice(0, TEACHER_FIND_MAX.song);
 }

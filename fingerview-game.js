@@ -422,6 +422,9 @@ function fvDrillPick(which, v){
   }
   fvDrillLoad();
   fvDrillRender();
+  // The redraw replaced the list just used: focus goes back to it, or Space, Tab and Escape stop reaching the view.
+  const again = s.root.querySelector(`[data-drill="${which}"]`);
+  if(again) again.focus();
 }
 function fvDrillPaint(){
   const s = fvS, d = s && s.drill;

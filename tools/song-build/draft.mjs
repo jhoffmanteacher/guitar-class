@@ -19,13 +19,16 @@ export function foldName(n) {
   /* a diminished, half-diminished or augmented chord is not its root's major or minor, and the site has no shape
      for it: his call (review m1, 2026-12-17) */
   if (/^(dim|aug|\+|°|ø)|b5|#5/.test(m[3])) return { name: n, kind: 'no-shape' };
+  /* a sus chord has no third, and the plain major it folded to adds one: Everlong's Bsus2 went out as B, its D# against
+     the song's D (site review 2026-12-21). His call too: a shape, or the power chord. */
+  if (/sus/.test(m[3])) return { name: n, kind: 'no-shape' };
   const rest = m[3].replace(/^\//, '/');
   const seventh = /^(7|maj7|M7|m7|9|11|13)$/.test(rest) || /^(7|maj7)\//.test(rest);
   return { name: m[1] + (m[2] || ''), kind: seventh ? 'seventh-folded' : 'chord-folded' };
 }
 
 const LABEL_ES = { Intro: 'Intro', Chorus: 'Coro', Interlude: 'Interludio', Solo: 'Solo', Bridge: 'Puente', Ending: 'Final', Outro: 'Final', Break: 'Pausa', 'Pre-Chorus': 'Pre-coro', Riff: 'Riff', Refrain: 'Estribillo' };
-export const labelEs = (l) => LABEL_ES[l] || l.replace(/^Verse\b/, 'Estrofa').replace(/^Chorus\b/, 'Coro').replace(/^Bridge\b/, 'Puente').replace(/^Interlude\b/, 'Interludio').replace(/^Outro\b/, 'Final');
+export const labelEs = (l) => LABEL_ES[l] || l.replace(/^Pre-Chorus\b/, 'Pre-coro').replace(/^Break\b/, 'Pausa').replace(/^Verse\b/, 'Estrofa').replace(/^Chorus\b/, 'Coro').replace(/^Bridge\b/, 'Puente').replace(/^Interlude\b/, 'Interludio').replace(/^Outro\b/, 'Final');
 const fem = (es) => /^(Intro|Estrofa|Parte)\b/.test(es);
 
 /* The level by rule (work order Part 4): every chord open and taught -> Full only; otherwise both, always opening on

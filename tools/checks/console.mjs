@@ -1574,7 +1574,10 @@ function checkTodayPage() {
   const navM = /\nconst TEACHER_NAV=\[([\s\S]*?)\n\];/.exec(core);
   is(!!navM && /group:'In class', items:\[\['today','Today'\],\['activities','Class activities'\]/.test(navM[1]), `TEACHER_NAV's In class group must start ['today','Today'], then ['activities','Class activities']`);
   is(/TEACHER_AUTO_REFRESH_VIEWS=\['today',/.test(core), 'TEACHER_AUTO_REFRESH_VIEWS must list today');
-  is(/else if\(teacherView==='today'\) renderTeacherToday\(\);/.test(core), `renderTeacherBody must draw Today (else if(teacherView==='today') renderTeacherToday();)`);
+  is(/else if\(teacherView==='today'\) renderTeacherToday\(\{read:true\}\);/.test(core), `renderTeacherBody must draw Today and read the class settings again (else if(teacherView==='today') renderTeacherToday({read:true});)`);
+  is(/const want = \(teacherView==='activities' \|\| teacherView==='today' \|\|/.test(core), 'teacherSyncAutoRefresh must refresh Today on its own too');
+  is(/TEACHER_TODAY_REFRESH_MS=5\*60000;/.test(core) && /teacherView==='today' \? TEACHER_TODAY_REFRESH_MS : TEACHER_REFRESH_MS/.test(core), 'Today refreshes every 5 minutes, not every minute: left in front all day, a minute timer spends half the free plan\'s 50,000 reads');
+  is(/r\.kept && r\.date && r\.date<=today && /.test(today), 'teacherTodayRows: a kept card counts only once its date has arrived');
   is(/else if\(teacherView==='responses'\)\{ renderTeacherResponses\(\); teacherWrittenMarkSeen\(\); \}/.test(core), 'renderTeacherBody must mark Written answers seen when it draws them');
   is(/const TEACHER_JS_PARTS = \[[^\]]*'teacher-activities-2\.js', 'teacher-today\.js', 'teacher-find\.js', 'teacher-nav\.js', 'teacher-songs\.js'/.test(boot), `app/boot.js TEACHER_JS_PARTS must load teacher-today.js, teacher-find.js, then teacher-nav.js right after teacher-activities-2.js`);
   is(!/teacher-today\.js/.test(sw), 'sw.js lists teacher-today.js (a console part is never in sw.js)');
@@ -1679,7 +1682,7 @@ function checkTodayPage() {
     roster([st('p', 'A-b-0'), st('q', 'B-b-0')], 11);
     is(nw() === '2/2/seen', `two answers arriving after that seed: ${nw()}, want 2/2/seen (both new)`);
   } catch (e) { flag('the written-answers record could not run: ' + e.message); }
-  is(cases === 42, `ran ${cases} cases, pinned 42`);
+  is(cases === 45, `ran ${cases} cases, pinned 45`);
   if (!bad) ok(`1gl: the console opens on Today (first In class row, auto-refreshed, drawn by renderTeacherBody, loaded after teacher-activities-2.js and in no sw.js list, no write, student text escaped); ${cases} cases run: a current activity (dated today, kept in Today, on Keep practicing) opens on Students, and Hidden, archived, deleted, yesterday, tomorrow, Semester 1 kept, unplaced and nothing-current open on Settings; Written answers marks seen only the set and period it drew (new answers in another set or period stay new, an archived student cannot hide one, "Read written answers" opens the set with the most new)`);
 }
 

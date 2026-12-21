@@ -198,7 +198,7 @@ function caFreePlayHeroHtml(){
 // a usage count, then gamesShow) reliably has the last word.
 function caFreePlayGame(key){
   goExploreHash('games');
-  ensureCoachJs().then(() => { if(typeof gamesOpenGame === 'function') gamesOpenGame(key); }).catch(() => {});
+  ensureCoachJs().then(() => { if(exploreHashBase(location.hash) === '#games' && typeof gamesOpenGame === 'function') gamesOpenGame(key); }).catch(() => {});
 }
 function caMarkRowHtml(a, done, markLabel){
   /* An extra song (the Songs page's "More Play Along songs", caIsLibraryCard)
