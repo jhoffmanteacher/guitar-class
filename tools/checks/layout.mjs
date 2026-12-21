@@ -1279,7 +1279,7 @@ async function checkSongTiles(ctx) {
      - the students' list: no row without a card (songsAllSongs, and the drawn list: one Play Along button a row);
      - the list and the Video-only songs page split every row: none on both, none on neither, and the page holds the
        35 songs pinned (FAV_KEYS_VIDEO_ONLY; a song that gets a card leaves it: re-pin on purpose);
-     - the site search (buildSearchIndex, real) indexes no video-only song and every module song on the list;
+     - the site search (buildSearchIndex, real) indexes no video-only song and every song on the list;
      - the page refuses anyone but the teacher in the console: the real renderer here (a student's page), then its own
        source run with the mode and the account set (a student with ?teacher, the teacher on the student page, signed
        out); for the teacher in the console it draws the 35 rows, Smoke on the Water with its Tutorial and Original;
@@ -1300,13 +1300,13 @@ async function checkSongTiles(ctx) {
       let ix = [];
       try { ix = await buildSearchIndex(); } finally { ensureAllModuleData = keepE; }
       songsTakeModuleSongs();
-      const found = new Set(ix.filter(e => e.kind === 'song').map(e => e.title));
-      const shownNames = songsAllSongs().flatMap(r => r.sgNames), voNames = songsVideoOnlySongs().flatMap(r => r.sgNames);
+      const found = new Set(ix.filter(e => e.kind === 'song').map(e => e.songKey));
+      const shownNames = songsAllSongs().map(r => r.key), voNames = songsVideoOnlySongs().map(r => r.key);
       return JSON.stringify({ songs: found.size, vo: voNames.length, shown: shownNames.length, voFound: voNames.filter(n => found.has(n)), shownLost: shownNames.filter(n => !found.has(n)) });
     })()`));
   } catch (e) { flag('the site search run threw — ' + e.message); }
   cases++;
-  if (!S || S.voFound.length || S.shownLost.length || S.vo < 35 || !S.shown) flag(`the site search must index no video-only song and every module song on the list: ${JSON.stringify(S)}`);
+  if (!S || S.voFound.length || S.shownLost.length || S.vo < 35 || !S.shown) flag(`the site search must index no video-only song and every song on the Songs page: ${JSON.stringify(S)}`);
   else voOk++;
   const appSrc = siteSource('app.js', ROOT);
   const pick = name => { const m = new RegExp(`function\\s+${name}\\s*\\(`).exec(appSrc); return m ? appSrc.slice(m.index, appSrc.indexOf('{', m.index)) + jsFunctionBody(appSrc, name) : ''; };

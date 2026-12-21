@@ -1096,7 +1096,6 @@
     'search.countCapped':    { en: 'Top {shown} of {n} matches', es: 'Los {shown} mejores de {n} resultados' },
     'search.loose':          { en: 'Nothing matched every word in “{q}” — closest matches:',
                                 es: 'Nada coincide con todas las palabras de “{q}” — resultados más cercanos:' },
-    'search.whereSong':      { en: 'Module {n} · Song', es: 'Módulo {n} · Canción' },
     'search.whereSet':       { en: 'Module {n} · {label}', es: 'Módulo {n} · {label}' },
     'search.whereSection':   { en: ' · {section}', es: ' · {section}' },
     'search.whereSkill':     { en: ' · Skill', es: ' · Destreza' },

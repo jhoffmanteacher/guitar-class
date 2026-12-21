@@ -1096,45 +1096,26 @@ async function buildSearchIndex(){
       }));
     });
   });
-  /* Songs — also indexed by the chords named in their meta text, so a query
-     like "G C D" can find every song playable with just those shapes.
-     Module 1's songs live on SETS; modules 2+ live in MODULE_SONGS. Dedup by
-     name (a song taught in multiple modules only needs one entry to search).
-     A song with no card to play is not indexed (VIDEO-ONLY SONGS: only the
-     module songs on a row of the students' Songs list, by name; the Module 1
-     "Student choice" line is a lesson item and stays). */
+  /* Songs: every song on the Songs page, once (songsAllSongs, so a video-only song is not here), found by title, artist
+     and chords, and opened there (searchGoSong; Jonathan, 2026-12-21: "Yes, list every song"). The chords are the ones
+     its card plays, so "G C D" finds every song playable with just those shapes; a card that names none takes the ones
+     in the module song's meta text (always the English one: chord symbols aren't translated). */
   songsTakeModuleSongs();
-  const songShown = new Set(songsAllSongs().flatMap(r => r.sgNames));
-  const songSeen = new Map();
-  const indexSong = (song, moduleNum, wid) => {
-    if(!song || !song.name) return;
-    if(song.request !== true && !songShown.has(song.name)) return;
-    // Chord names are matched against the always-English `meta` (chord
-    // symbols aren't translated), but the indexed/displayed text uses
-    // tf() so Spanish-mode search matches the meta_es wording too.
-    const metaText = song.meta || '';
-    const metaTextShown = tf(song, 'meta') || '';
-    const chords = new Set();
-    const re = new RegExp(CHORD_RE.source, 'g');
+  const metaChords = sg => {
+    const out = new Set(), re = new RegExp(CHORD_RE.source, 'g');
     let m;
-    while((m = re.exec(metaText)) !== null) chords.add(m[2]);
-    const existing = songSeen.get(song.name);
-    if(existing){
-      /* Same song taught again in a later module (e.g. Module 1's "Listen"
-         intro vs. its full chord chart in Module 6/7) — merge in any chords
-         found there instead of letting the earlier, often chordless, entry
-         permanently hide the song from chord-based search. */
-      chords.forEach(c => { if(!existing.chords.includes(c)) existing.chords.push(c); });
-      return;
-    }
-    const hayExtra = [bothLangs(song, 'meta'), bothLangs(song, 'name')].filter(Boolean).join(' ');
-    const entry = searchEntry({ kind: 'song', moduleNum, wid, title: tf(song, 'name'), text: tf(song, 'name') + (metaTextShown ? ' ' + metaTextShown : ''), chords: [...chords], hayExtra });
-    songSeen.set(song.name, entry);
-    ix.push(entry);
+    while((m = re.exec((sg && sg.meta) || '')) !== null) out.add(m[2]);
+    return [...out];
   };
-  SETS.forEach(w => { if(w.moduleNum === 1 && w.songs) w.songs.forEach(sg => indexSong(sg, 1, w.id)); });
-  const MS2 = globalThis.MODULE_SONGS || {};
-  Object.keys(MS2).forEach(m => (MS2[m] || []).forEach(sg => indexSong(sg, Number(m), null)));
+  songsAllSongs().forEach(r => {
+    const chords = (r.chords || []).length ? r.chords : metaChords(r.sg);
+    const text = [r.title + (r.artist ? ' — ' + r.artist : ''), chords.join(' ')].filter(Boolean).join(' · ');
+    ix.push(searchEntry({ kind: 'song', moduleNum: 0, songKey: r.key, title: r.title, text, chords,
+      hayExtra: [r.hay, r.sg ? bothLangs(r.sg, 'meta') : ''].filter(Boolean).join(' ') }));
+  });
+  // Module 1's "Student choice" line is a lesson item, not a song: it opens its set.
+  SETS.forEach(w => { if(w.moduleNum === 1) (w.songs || []).filter(sg => sg.request === true && sg.name).forEach(sg =>
+    ix.push(searchEntry({ kind: 'set', moduleNum: 1, wid: w.id, label: w.label, title: tf(sg, 'name'), text: [tf(sg, 'name'), tf(sg, 'meta')].filter(Boolean).join(' '), hayExtra: [bothLangs(sg, 'name'), bothLangs(sg, 'meta')].join(' ') }))); });
   /* In-Class Activities — the section students use most, so Find indexes it.
      One entry per VISIBLE card (same caIsVisible gate the page uses, so a
      search can't leak an unposted activity): the "#N - Title", the intro's
@@ -1150,6 +1131,20 @@ async function buildSearchIndex(){
     ix.push(searchEntry({ kind: 'activity', moduleNum: 0, activityId: a.id, title, text: title + (text ? ' — ' + text : ''), hayExtra }));
   });
   return ix;
+}
+/* A song result: the Songs page with that song in its Find box, so its row (Play Along, versions, star) is what shows.
+   The page's other filters go back to All, or they could hide it. The #search entry is swapped for #songs, as in
+   searchGoActivity below. */
+function searchGoSong(key){
+  const row = songsAllSongs().find(r => r.key === key);
+  songsLibLang = 'all'; songsLibShow = 'all'; songsLibGenre = 'all';
+  songsFind = row ? row.title.slice(0, 80) : '';
+  history.replaceState(history.state, '', location.pathname + location.search + '#songs');
+  routeExploreHash();
+  // The page was already open under Search: its box is outside the redrawn list.
+  const inp = document.getElementById('sh-find-input');
+  if(inp) inp.value = songsFind;
+  songsLibRepaint();
 }
 function searchGoActivity(id){
   const target = '#class-activities/' + id;
@@ -1203,7 +1198,8 @@ async function openSearchPanel(){
     <div id="search-results" class="search-results" aria-live="polite"><div class="coach-tip" data-i18n="search.gettingReady">${escHtml(t('search.gettingReady'))}</div></div>`;
   const input = document.getElementById('search-input');
   if(input) input.focus();
-  if(!searchIndex) await ensureSearchIndex();
+  searchIndex = null;   // rebuilt each time Search opens: a built song or a Hidden switch may have come in since
+  await ensureSearchIndex();
   const res = document.getElementById('search-results');
   // The student may have already typed a query while the index was still
   // loading (a real wait on slow Wi-Fi/Chromebooks, since this fetches every
@@ -1363,7 +1359,7 @@ function runSearch(q){
     const where = e.kind === 'activity'
       ? t('search.whereActivity')
       : e.kind === 'song'
-      ? t('search.whereSong', {n:e.moduleNum})
+      ? t('nav.songs')
       : t('search.whereSet', {n:e.moduleNum, label:escHtml(tSetLabel(e.label || ''))}) +
         (e.kind === 'step' && e.secLabel ? t('search.whereSection', {section:escHtml(e.secLabel)}) : e.kind === 'skill' ? t('search.whereSkill') : '');
     const onclick = e.kind === 'activity'
@@ -1373,7 +1369,7 @@ function runSearch(q){
       : e.kind === 'skill' && e.skillNum != null
         ? `searchGoSkill(${e.moduleNum},'${e.wid}',${e.skillNum})`
         : e.kind === 'song'
-          ? (e.wid ? `searchGoSet(${e.moduleNum},'${e.wid}')` : `songHubGoModule(${e.moduleNum})`)
+          ? `searchGoSong(${jsonAttrArg(e.songKey)})`
           : `searchGoSet(${e.moduleNum},'${e.wid}')`;
     return `<button type="button" class="search-hit" onclick="${onclick}">
       <span class="search-hit-where">${where}</span>

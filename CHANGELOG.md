@@ -8,6 +8,11 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-21 — Find lists every song
+
+- **Find**: every song on the Songs page now shows up in Find, by title, artist or chords. Picking one opens the Songs
+  page with that song on it. Before, some songs were missing, and a song opened its module instead.
+
 ## 2026-12-21 — Site review fixes
 
 - **Live games**: "Join the game" now takes you to the game when the Fretboard Animator or Open Chord Switch is open.
