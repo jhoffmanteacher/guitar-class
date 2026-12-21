@@ -58,7 +58,7 @@ function teacherCopyActivityLink(id, btn){
    activityEditId above: it lives for as long as the tab is open and starts
    fresh on re-entry, because none of it is worth a Firestore round trip. */
 let boardSectionClosed={};     // module number -> true; undefined = never touched, default open
-let boardEditOpen={};          // activity id -> true: that card's controls fold is open (closed by default)
+let boardEditOpen={};          // fold key -> true: that card's controls fold is open (closed by default). Assigned card: its id; Built card's "⋯": 'built|id' ('arch|id' once archived), so a card dragged to a unit arrives shut there
 let boardArchOpen={};          // module number (or 'built') -> true
 // Which "who hasn't finished (N)" lists are open, keyed '<activity id>|<period
 // label>' (one list per period on each card). Same reason as boardArchOpen:
@@ -69,6 +69,7 @@ let boardWhoOpen={};   // id -> true while that card's "Who" picker is open, so 
 // "How this page works" — kept open across repaints too, now that the board
 // also repaints on its own (teacherRefreshStudents) while it's being read.
 let boardHelpOpen=false;
+let activitySetHelpOpen=false;   // the Settings tab's "What these settings do", same reason
 let boardDragId=null;          // the id a drag is carrying — never in dataTransfer
 /* ── How the board is SHOWN ─────────────────────────────────────────────
    Sorting here is the teacher's view and nothing else: it never writes, and
@@ -296,9 +297,9 @@ function teacherActivityCtlKit(cfg, activities){
     return `<div class="t-board-done">${rows||'<div class="t-board-done-row">No student data yet.</div>'}</div>`;
   };
   // Title line: the rename editor when it's open on this card, otherwise
-  // the name + pencil + id + Copy link. The whole line is the link into
-  // the detail page, so the buttons inside it are matched FIRST by the
-  // delegated click listener (see showTeacherApp).
+  // the name + id. The whole line is the link into the detail page. Rename
+  // and Copy link (renameBtn, linkBtn) sit in the card's fold: Edit on an
+  // assigned card, "⋯" on a Built one (2026-12-21, the UI review's #9).
   const titleBlock=a=>{
     const shown=teacherActivityTitle(a,cfg);
     const renamed=teacherActivityRenamed(a,cfg);
@@ -316,12 +317,13 @@ function teacherActivityCtlKit(cfg, activities){
     const prefix=a.kind==='check'?'Exit check · ':'';
     return `<div class="t-board-title" data-open-activity data-id="${escAttr(a.id)}" title="${escAttr(prefix+shown)}">`
       +`${escHtml(prefix)}<span class="t-board-name">${escHtml(shown)}</span> `
-      +`<span class="t-board-id">(${escHtml(a.id)})</span> `
-      +`<button class="t-act-pencil" data-rename-activity data-id="${escAttr(a.id)}" title="Rename this activity" aria-label="Rename ${escAttr(shown)}">&#x270E;</button>`
-      +`<button class="tg-seg-btn t-act-link" data-copy-activity-link data-id="${escAttr(a.id)}" title="Copy the student link straight to this ${a.kind==='check'?'exit check':'activity'}" aria-label="Copy the student link to ${escAttr(shown)}">Copy link</button>`
+      +`<span class="t-board-id">(${escHtml(a.id)})</span>`
       +(renamed?`<span class="t-act-title-hint">Renamed — students see this in both languages until the Spanish twin ships. Was: ${escHtml(a.title)}</span>`:'')
       +`</div>`;
   };
+  // None while the card's rename box is open: a second press would redraw the box and lose what was typed.
+  const renameBtn=a=>activityEditId===a.id?'':`<button type="button" class="tg-seg-btn" data-rename-activity data-id="${escAttr(a.id)}" title="Rename this activity" aria-label="Rename ${escAttr(teacherActivityTitle(a,cfg))}">Rename</button>`;
+  const linkBtn=a=>`<button type="button" class="tg-seg-btn" data-copy-activity-link data-id="${escAttr(a.id)}" title="Copy the student link straight to this ${a.kind==='check'?'exit check':'activity'}" aria-label="Copy the student link to ${escAttr(teacherActivityTitle(a,cfg))}">Copy link</button>`;
   /* Publish controls, driven entirely by activityDates[id] — there is no
      separate published flag. Three states, and the button that leaves each
      one: undated (Publish now writes today, or schedule a day), scheduled
@@ -364,9 +366,9 @@ function teacherActivityCtlKit(cfg, activities){
   // Optional still shows, tagged "Optional", but never does. Independent
   // of Visible/Hidden — see teacherSetActivityOptional.
   const optSeg=a=>{
-    const isOpt=teacherActivityOptional(a.id,cfg);
+    const isOpt=teacherActivityOptional(a.id,cfg), s1=caIsSemester1Id(cfg.activityBoard||{}, cfg.activityBoardSeeded===true, a.id);
     return `<div class="tg-seg">`
-      +`<button class="tg-seg-btn ${!isOpt?'on':''}" data-set-activity-optional data-id="${escAttr(a.id)}" data-state="required" title="Until students finish this (or you clear it for them), In-Class Activities opens first when they sign in. Nothing else is locked.">Required</button>`
+      +`<button class="tg-seg-btn ${!isOpt?'on':''}" data-set-activity-optional data-id="${escAttr(a.id)}" data-state="required" title="${s1?'A Semester 1 card never opens first at sign-in, Required or not.':'Until students finish this (or you clear it for them), In-Class Activities opens first when they sign in. Nothing else is locked.'}">Required</button>`
       +`<button class="tg-seg-btn ${isOpt?'on':''}" data-set-activity-optional data-id="${escAttr(a.id)}" data-state="optional" title="Students see it, tagged Optional, but it never opens first when they sign in">Optional</button></div>`;
   };
   // Practice cards only (view:'card'): when the Songs page's Play Along
@@ -397,14 +399,18 @@ function teacherActivityCtlKit(cfg, activities){
   /* Who: the whole class (the default), or only the students ticked here
      — config/class.activityStudents, id -> { uid -> true }. Students
      nobody ticked never see the card, aren't sent to it at sign-in, and
-     aren't counted in its done list. See teacherSetActivityStudent. */
-  const whoPicker=a=>{
+     aren't counted in its done list. See teacherSetActivityStudents. The list
+     grows with the page (no scroller of its own), and Back to whole class is
+     always drawn, so in Settings the first tick moves nothing under the
+     pointer (on the board the card's own tags and done lines above it still
+     change). `bare`: the Settings tab, whose row label already says Who. */
+  const whoPicker=(a,bare)=>{
     const n=Object.keys(teacherActivityStudents(a.id,cfg)).length;
     const sum=n?`Only ${n} student${n===1?'':'s'}`:'Whole class';
     return `<details class="t-who${n?' t-who-on':''}" data-board-who data-id="${escAttr(a.id)}"${boardWhoOpen[a.id]?' open':''}>`
-      +`<summary title="Who this activity is for">Who: ${sum}</summary>`
-      +`<div class="t-who-body"><div class="t-who-note">Tick students to give this activity to them only. Nobody ticked = the whole class.</div>`
-      +(n?`<div class="tg-seg"><button class="tg-seg-btn" data-activity-whole-class data-id="${escAttr(a.id)}">Back to whole class</button></div>`:'')
+      +`<summary title="Who this activity is for">${bare?'':'Who: '}${sum}</summary>`
+      +`<div class="t-who-body"><div class="t-who-top"><div class="t-who-note">Tick students to give this activity to them only. Nobody ticked = the whole class. Ticking students usually makes the card Optional: if you want it Required for them, press Required after you tick.</div>`
+      +`<button type="button" class="tg-seg-btn t-btn" data-activity-whole-class data-id="${escAttr(a.id)}"${n?'':' disabled'}>Back to whole class</button></div>`
       +`<div data-who-boxes>${boardWhoOpen[a.id]?teacherWhoListHtml(a,cfg):''}</div></div></details>`;
   };
   // A movable song (caIsSongCard) can go to the Songs page instead — see
@@ -426,7 +432,7 @@ function teacherActivityCtlKit(cfg, activities){
   };
 
   return {hidden, optional, playAlong, keepToday, pins, dates, today, view, nums, byId, manifest, doneSummaryRoster, doneSummary,
-    titleBlock, publishBlock, visSeg, optSeg, playSeg, pinBtn, whoPicker, songBtn, moveSelect};
+    titleBlock, renameBtn, linkBtn, publishBlock, visSeg, optSeg, playSeg, pinBtn, whoPicker, songBtn, moveSelect};
 }
 /* ── Class activities: the board ────────────────────────────────────────
    Two columns. LEFT, "Built": every activity that has been pushed to the
@@ -567,7 +573,7 @@ function teacherBoardHtml(cfg, allActivities){
   const builtPlain=builtLive.filter(a=>!grouped[a.id]);
   const builtHtml=`<section class="t-board-built" data-board-built>`
     +`<div class="t-board-head" role="heading" aria-level="3">Built (${builtLive.length})</div>`
-    +`<div class="t-board-hint">Pushed to the site, not placed in the course yet. Students see none of these.</div>`
+    +`<div class="t-board-hint">Not in the course yet. Students see none of these.</div>`
     +forUnit.map(g=>teacherBoardForUnitHtml(g, builtCard)).join('')
     +(builtLive.length?builtPlain.map(builtCard).join(''):`<div class="t-board-empty">Everything built has been placed.</div>`)
     +(builtRetired.length
@@ -605,32 +611,36 @@ function teacherBoardHtml(cfg, allActivities){
     +`</div>`;
   const assignedHtml=`<section class="t-board-assigned">`
     +`<div class="t-board-head" role="heading" aria-level="3">Assigned to students (${assignedCount})</div>`
-    +`<div class="t-board-hint">This is the order students read them in, and where the #numbers come from.`
-    +(hiddenModules>0?` ${hiddenModules} empty unit${hiddenModules===1?'' :'s'} not shown — use “Assign to…” on a card to put something in one.`:'')
+    +`<div class="t-board-hint">The #numbers are the order students read them in.`
+    +(hiddenModules>0?` ${hiddenModules} empty unit${hiddenModules===1?'':'s'} not shown.`:'')
     +`</div>`
     +sortBar
     +sectionOrder.map(sectionHtml).join('')
     +`</section>`;
   const pinsHtml=teacherBoardPinsHtml(cfg, kit, allActivities);
-  return `<div class="ta-board-bar"><button type="button" class="stu-back" data-ta-board-back>&#x2190; Back to list</button>`
-    +`<span class="ta-board-bar-note">Arrange board: drag cards into units, renumber, assign and archive. The list is where you check and set up one activity.</span></div>`
-    +`<div class="tg-note">Drag a built activity into a unit to assign it. It goes live for students on its release date.</div>`
+  return `<div class="ta-board-bar"><button type="button" class="stu-back" data-ta-board-back>&#x2190; Back to list</button>${teacherBoardHelpHtml()}</div>`
     +pinsHtml
-    +teacherBoardHelpHtml()
     +`<div class="t-board">${builtHtml}${assignedHtml}</div>`;
 }
 
-/* A card in the Built column (not placed in the course yet). */
+/* A card in the Built column (not placed in the course yet): its name, then
+   Assign to… and Preview. The rest (Rename, Copy link, Move to Songs, Archive,
+   Delete) is behind "⋯", the same kind of fold as an assigned card's Edit. */
 function teacherBoardBuiltCardHtml(a, cfg, kit){
-  const {hidden, optional, pins, dates, titleBlock, songBtn, moveSelect}=kit;
-  const isRetired=teacherActivityRetired(a.id,cfg);
+  const {hidden, optional, pins, dates, titleBlock, renameBtn, linkBtn, songBtn, moveSelect}=kit;
+  const isRetired=teacherActivityRetired(a.id,cfg), isDeleted=teacherActivityDeleted(a.id,cfg);
+  const id=escAttr(a.id);
   const strays=[];
   if(dates[a.id]) strays.push(`release date ${escHtml(dates[a.id])}`);
   if(hidden[a.id]===true) strays.push('Hidden');
   if(optional[a.id]===true) strays.push('Optional');
   if(optional[a.id]===false) strays.push('Required');
   if(pins.includes(a.id)) strays.push('Keep practicing');
-  return `<div class="t-board-card${isRetired?' t-board-retired':''}"${isRetired?'':' draggable="true"'} data-board-card data-id="${escAttr(a.id)}">`
+  const foldKey=(isRetired?'arch|':'built|')+a.id, moreOpen=boardEditOpen[foldKey]===true;
+  const moreBtn=`<button type="button" class="tg-seg-btn t-btn t-board-editbtn t-board-morebtn" data-board-edit data-fold-key="${escAttr(foldKey)}" aria-expanded="${moreOpen}" title="${[activityEditId===a.id?'':'Rename','Copy link',!isRetired && a.teacherOnly===true?'Move to Teacher-only songs':!isRetired && caIsSongCard(a)?'Move to Songs':'',isRetired?'':'Archive',isDeleted?'':'Delete'].filter(Boolean).join(', ')}" aria-label="More for ${escAttr(teacherActivityTitle(a,cfg))}">&#x22EF;</button>`;
+  const previewBtn=`<button type="button" class="tg-seg-btn" data-open-activity data-id="${id}" data-open-tab="preview">Preview</button>`;
+  const deleteBtn=title=>`<button type="button" class="tg-seg-btn t-act-danger" data-delete-activity data-id="${id}" title="${title}">Delete</button>`;
+  return `<div class="t-board-card${isRetired?' t-board-retired':''}"${isRetired?'':' draggable="true"'} data-board-card data-id="${id}">`
     +`<div class="t-board-row">${isRetired?'':'<span class="t-board-grip" aria-hidden="true">&#x2630;</span>'}${titleBlock(a)}</div>`
     // A leftover date or Hidden flag on an unplaced card decides nothing
     // on its own (unassigned already means invisible), so it's stated,
@@ -644,19 +654,20 @@ function teacherBoardBuiltCardHtml(a, cfg, kit){
        unassigned, which is where every archived-and-never-placed
        activity lives. */
     +(isRetired
-      ? `<div class="t-board-stray">${teacherActivityDeleted(a.id,cfg)?'Deleted':'Archived'} — out of the course. Restore it to place it again.</div>`
-        +`<div class="t-board-ctl">`
-        +`<button class="tg-seg-btn" data-set-activity-archived data-id="${escAttr(a.id)}" data-state="restore" title="${escAttr(teacherActivityDeleted(a.id,cfg)?'Put this activity back — it returns blank, ready to place and publish':'Put this activity back, with its date and name')}">Restore</button>`
-        +(teacherActivityDeleted(a.id,cfg)?'':`<button class="tg-seg-btn t-act-danger" data-delete-activity data-id="${escAttr(a.id)}" title="Clear this activity's date, name and gate clears too">Delete</button>`)
-        +`<button class="tg-seg-btn" data-open-activity data-id="${escAttr(a.id)}" data-open-tab="preview">Preview</button></div>`
-      : `<div class="t-board-ctl">${moveSelect(a,'Assign to…',null)}`
-        +`<button class="tg-seg-btn" data-open-activity data-id="${escAttr(a.id)}" data-open-tab="preview">Preview</button>`
-        +songBtn(a)
+      ? `<div class="t-board-stray">${isDeleted?'Deleted':'Archived'} — out of the course. Restore it to place it again.</div>`
+        +`<div class="t-board-ctl t-board-main">`
+        +`<button type="button" class="tg-seg-btn" data-set-activity-archived data-id="${id}" data-state="restore" title="${isDeleted?'Put this activity back — it returns blank, ready to place and publish':'Put this activity back, with its date and name'}">Restore</button>`
+        +`${previewBtn}${moreBtn}</div>`
+      : `<div class="t-board-ctl t-board-main">${moveSelect(a,'Assign to…',null)}${previewBtn}${moreBtn}</div>`)
+    +`<div class="t-board-ctl t-board-foot t-board-fold" data-board-fold-body${moreOpen?'':' hidden'}>${renameBtn(a)}${linkBtn(a)}`
+    +(isRetired
+      ? (isDeleted?'':`<span class="t-board-ctl-sp">${deleteBtn("Clear this activity's date, name and gate clears too")}</span>`)
+      : songBtn(a)
         +`<span class="t-board-ctl-sp">`
-        +`<button class="tg-seg-btn" data-set-activity-archived data-id="${escAttr(a.id)}" data-state="archive" title="Retire this activity without ever placing it">Archive</button>`
-        +`<button class="tg-seg-btn t-act-danger" data-delete-activity data-id="${escAttr(a.id)}" title="Retire it AND clear its date, name and gate clears">Delete</button>`
-        +`</span></div>`)
-    +`</div>`;
+        +`<button type="button" class="tg-seg-btn" data-set-activity-archived data-id="${id}" data-state="archive" title="Retire this activity without ever placing it">Archive</button>`
+        +deleteBtn('Retire it AND clear its date, name and gate clears')
+        +`</span>`)
+    +`</div></div>`;
 }
 
 /* The Built column's "Built for Unit N" groups (FOR UNIT atop
@@ -689,7 +700,7 @@ function teacherBoardForUnitHtml(g, builtCard){
 
 /* A card in a unit of the Assigned column. */
 function teacherBoardAssignedCardHtml(a, cfg, kit){
-  const {hidden, nums, doneSummary, titleBlock, publishBlock, visSeg, optSeg, playSeg, pinBtn, whoPicker, songBtn, moveSelect}=kit;
+  const {hidden, nums, doneSummary, titleBlock, renameBtn, linkBtn, publishBlock, visSeg, optSeg, playSeg, pinBtn, whoPicker, songBtn, moveSelect}=kit;
   const isRetired=teacherActivityRetired(a.id,cfg);
   const isCheck=a.kind==='check';
   const n=nums[a.id];
@@ -725,7 +736,7 @@ function teacherBoardAssignedCardHtml(a, cfg, kit){
     (a.view==='card' && kit.playAlong[a.id]===true) ? 'Play Along now' : ''
   ].filter(Boolean).map(x=>`<span class="ta-tag">${escHtml(x)}</span>`).join('');
   const editOpen=boardEditOpen[a.id]===true;
-  const editBtn=isRetired?'':`<button type="button" class="tg-seg-btn t-board-editbtn" data-board-edit data-id="${escAttr(a.id)}" aria-expanded="${editOpen}" title="Show or hide this card's controls: date, Required / Optional, Who, Move to, Preview, Archive and the rest">Edit</button>`;
+  const editBtn=isRetired?'':`<button type="button" class="tg-seg-btn t-board-editbtn" data-board-edit data-fold-key="${escAttr(a.id)}" aria-expanded="${editOpen}" title="Show or hide this card's controls: date, Required / Optional, Who, Move to, Preview, Rename, Copy link, Archive and the rest">Edit</button>`;
   // Closed by default: the title line (grip, number, name, up / down, Edit) and the progress line. Everything else is
   // the same controls as before, in the fold below, which only hides them (boardEditOpen keeps it open across a repaint).
   // Not draggable once retired: every other move control is hidden on
@@ -744,7 +755,7 @@ function teacherBoardAssignedCardHtml(a, cfg, kit){
        and these read as the ones you reach for rarely. */
     +`<div class="t-board-ctl t-board-foot">${isRetired?doneSummary(a):''}`
     +`<span class="t-board-ctl-sp"><button class="tg-seg-btn" data-open-activity data-id="${escAttr(a.id)}" data-open-tab="preview">Preview</button>`
-    +`<button class="tg-seg-btn" data-copy-activity-link data-id="${escAttr(a.id)}">Copy link</button>`
+    +renameBtn(a)+linkBtn(a)
     +(isRetired?'':`<button class="tg-seg-btn" data-unassign-activity data-id="${escAttr(a.id)}" title="Send this back to Built — it keeps its date and name">Un-assign</button>`)
     +retireBtns+`</span></div>`
     +`</div>`
@@ -845,15 +856,16 @@ function teacherBoardPinsHtml(cfg, kit, allActivities){
     +`</div>`;
 }
 
-/* "How this page works", folded under the pins row. */
+/* "How this page works", folded beside Back to list: every explanation of the board is in here (2026-12-21). */
 function teacherBoardHelpHtml(){
   return `<details class="tg-help" data-board-help${boardHelpOpen?' open':''}><summary>How this page works</summary>`
-    +`<div class="tg-note">A card shows to students only when all four are true: it is <strong>assigned</strong> to a unit here, its <strong>release date</strong> has arrived, it is not <strong>Hidden</strong>, and it is not <strong>Archived</strong>. Publish now dates it today; scheduling a later day holds it until then; Unpublish clears the date. A card's date stays editable once it's live, so you can move it to another day without unpublishing first — type a future day and it goes back to Scheduled. Use Hidden to pull back something already live, then un-hide any time — the date and the Hidden switch are independent, either one hides. <strong>Hide all</strong> on a unit's heading sets every card in it to Hidden at once (<strong>Show all</strong> undoes it); after that, any one card can still be set back to Visible on its own.<br><br>`
+    +`<div class="tg-note">Drag a built activity into a unit to assign it, or pick the unit in its <strong>Assign to…</strong>. Drag assigned cards to change their order: the #numbers are the order students read them in. A unit with nothing in it is not shown; Assign to… lists every unit. The rest of a card's controls are behind <strong>Edit</strong>, or behind <strong>&#x22EF;</strong> on a built card. To check and set up one activity, use the list (Back to list).<br><br>`
+    +`A card shows to students only when all four are true: it is <strong>assigned</strong> to a unit here, its <strong>release date</strong> has arrived, it is not <strong>Hidden</strong>, and it is not <strong>Archived</strong>. Publish now dates it today; scheduling a later day holds it until then; Unpublish clears the date. A card's date stays editable once it's live, so you can move it to another day without unpublishing first — type a future day and it goes back to Scheduled. Use Hidden to pull back something already live, then un-hide any time — the date and the Hidden switch are independent, either one hides. <strong>Hide all</strong> on a unit's heading sets every card in it to Hidden at once (<strong>Show all</strong> undoes it); after that, any one card can still be set back to Visible on its own.<br><br>`
     +`<strong>Required / Optional</strong> decides whether a live card sends students to In-Class Activities when they sign in. Neither one locks any part of the site. Until a student finishes a Required card (the default) or you clear it for them, In-Class Activities opens first when they sign in, Today's activity shows it ahead of Optional cards, and the console marks them Pending. An Optional card still shows, tagged “Optional”, and students can still do it and mark it done, but it never opens first and never counts as Pending. Switch it either way at any time.<br><br>`
     +`<strong>Archive</strong> takes a card off students' In-Class Activities page for good but keeps its place in its unit, its date and its name, so Restore puts it back exactly where it was (taken out of Keep practicing, if it was in it). Archived cards hold no #number, so the ones after them count down by one. <strong>Delete</strong> also clears the date, rename and per-student gate clears, and takes the card off the board entirely — it comes back in Built, blank, to be placed and published from scratch. Neither one removes the activity from the site's code (only an update does) and neither touches what students have already finished, so the Done counts survive both.<br><br>`
     +`<strong>In Keep practicing</strong> (a checkbox) puts an assigned card on the <strong>Keep practicing</strong> row at the top of students' In-Class Activities page, up to ${TEACHER_PINS_MAX} cards, in the order you added them — for a card you reuse on many days, so you don't have to re-date it. A card in Keep practicing needs no release date. It never blocks the site and never counts as one of today's activities, and it stays on the row on the days it is also one of today's activities. Hidden, Archive and Delete still win (Archive and Delete also take it out of Keep practicing, and Restore does not put it back). Students' Done marks are untouched.<br><br>`
     +`<strong>Built for Unit N</strong> groups the built cards that were made for that unit; <strong>Assign all</strong> puts them at the end of the unit in that order and changes nothing else: a card with no date stays hidden from students until you date it, unless it still carries a pin or Play Along now (the card says "Carries").<br><br>`
-    +`<strong>Un-assign</strong> sends a card back to Built without clearing anything. The &#x270E; renames an activity for everyone, in both languages, until the Spanish twin ships. Copy link gives you a URL that opens the site straight to that one activity, card already open — paste it into Classroom. Type over a <strong>#number</strong> to move a card to that position; a number inside a title, like Finger Gym 2, is part of the name and stays put.</div></details>`;
+    +`<strong>Un-assign</strong> sends a card back to Built without clearing anything. <strong>Rename</strong> renames an activity for everyone, in both languages, until the Spanish twin ships. Copy link gives you a URL that opens the site straight to that one activity, card already open — paste it into Classroom. Type over a <strong>#number</strong> to move a card to that position; a number inside a title, like Finger Gym 2, is part of the name and stays put.</div></details>`;
 }
 function teacherBoardFold(module){
   const mn=Number(module);
@@ -864,9 +876,10 @@ function teacherBoardFold(module){
 function teacherBoardSetSort(key){ boardSortKey=key; renderTeacherActivities({cached:true}); }
 function teacherBoardFlipDir(){ boardSortDir = boardSortDir==='desc' ? 'asc' : 'desc'; renderTeacherActivities({cached:true}); }
 // The card's Edit fold: opened or shut in place, no repaint (the controls are always in the card, only hidden).
-function teacherBoardEditToggle(id, btn){
-  const open=!boardEditOpen[id];
-  if(open) boardEditOpen[id]=true; else delete boardEditOpen[id];
+// Both an assigned card's Edit and a Built card's "⋯"; `key` is the button's data-fold-key.
+function teacherBoardEditToggle(key, btn){
+  const open=!boardEditOpen[key];
+  if(open) boardEditOpen[key]=true; else delete boardEditOpen[key];
   btn.setAttribute('aria-expanded', String(open));
   const body=btn.closest('[data-board-card]')?.querySelector('[data-board-fold-body]');
   if(body) body.hidden=!open;
@@ -1270,10 +1283,14 @@ function teacherActivityHeadHtml(a, cfg){
 }
 /* The Settings tab: the per-card controls from the board, for this one card,
    in the states the board shows them (a card not yet assigned gets Assign to
-   and Archive / Delete, an archived one Restore). */
+   and Archive / Delete, an archived one Restore). In three groups since
+   2026-12-21 (the UI review's #8): Release, Who and where, Name and retire.
+   What each control does is in one fold at the end (teacherSettingsHelpHtml);
+   a line under a control only says something true of THIS card. */
 function teacherActivitySettingsHtml(a, cfg){
   const raw=(window.CLASS_ACTIVITIES||[]).find(x=>x.id===a.id)||a;
   const row=(label, html, note)=>html?`<div class="ta-set-row"><div class="ta-set-lbl">${label}</div><div class="ta-set-ctl">${html}${note?`<div class="ta-set-note">${note}</div>`:''}</div></div>`:'';
+  const group=(head, rows)=>`<div class="ta-set-group"><div class="ta-set-head" role="heading" aria-level="3">${head}</div>${rows}</div>`;
   if(caIsLibraryCard(raw, cfg.songLibrary||{}) || caIsTeacherSong(raw, cfg.classSongs||{})){
     const lib=caIsLibraryCard(raw, cfg.songLibrary||{});
     return `<div class="tg-note">${escHtml(teacherActivityPlace(a.id))}</div>`
@@ -1301,8 +1318,8 @@ function teacherActivitySettingsHtml(a, cfg){
       +`<button type="button" class="tg-seg-btn t-act-danger" data-delete-activity data-id="${id}" title="Clear this activity's date, name and gate clears, and take it off the board">Delete</button>`
     : `<button type="button" class="tg-seg-btn" data-set-activity-archived data-id="${id}" data-state="archive" title="Take this off students' In-Class Activities page but keep its place, date and name">Archive</button>`
       +`<button type="button" class="tg-seg-btn t-act-danger" data-delete-activity data-id="${id}" title="Retire it AND clear its date, name and gate clears">Delete</button>`;
-  const retireNote = del ? 'Deleted — Restore brings it back blank, in Built.' : retired ? 'Archived — students don’t see it and it holds no number. Restore puts it back where it was.'
-    : 'Archive takes it off students’ page but keeps its place, date and name. Delete also clears the date, rename and gate clears, and takes it off the board. Neither touches what students finished.';
+  const retireNote = del ? 'Deleted — Restore brings it back blank, in Built.' : retired ? 'Archived — students don’t see it and it holds no number. Restore puts it back where it was.' : '';
+  const nameAndRetire = group('Name and retire', row('Name', nameHtml, nameNote)+row('Retire', `<div class="ta-set-btns">${retireHtml}</div>`, retireNote));
   let html=teacherRetiredBanner(a.id);
   if(unit===null){
     const strays=[];
@@ -1312,31 +1329,37 @@ function teacherActivitySettingsHtml(a, cfg){
     if(kit.optional[a.id]===false) strays.push('Required');
     if(kit.pins.includes(a.id)) strays.push('Keep practicing');
     if(kit.keepToday[a.id]===true) strays.push('Kept in Today');
-    html+=row('Unit', retired ? '' : kit.moveSelect(a,'Assign to…',null), 'Not assigned to a unit yet, so no student sees it. Assign it, then set its release date here.'+(strays.length?` It carries: ${strays.join(' · ')} — no effect until it’s assigned.`:''))
-      +row('Name', nameHtml, nameNote)
-      +row('Songs', kit.songBtn(a))
-      +row('Retire', `<div class="ta-set-btns">${retireHtml}</div>`, retireNote)
-    return html;
+    if(!retired) html+=group('Who and where', row('Unit', `<div class="ta-set-btns">${kit.moveSelect(a,'Assign to…',null)}${kit.songBtn(a)}</div>`,
+      'Not assigned to a unit yet, so no student sees it. Assign it, then set its release date here.'+(strays.length?` It carries: ${strays.join(' · ')} — no effect until it’s assigned.`:'')));
+    else if(kit.songBtn(a)) html+=group('Who and where', row('Songs page', `<div class="ta-set-btns">${kit.songBtn(a)}</div>`));
+    return html+nameAndRetire+(retired?'':teacherSettingsHelpHtml());
   }
-  if(retired){
-    return html+row('Unit', `<span>${escHtml(teacherUnitName(unit))}</span>`)
-      +row('Name', nameHtml, nameNote)
-      +row('Retire', `<div class="ta-set-btns">${retireHtml}</div>`, retireNote)
-  }
+  const place=`<span class="ta-set-name">${escHtml(teacherUnitName(unit))}${kit.nums[a.id]?` · #${kit.nums[a.id]}`:''}</span>`;
+  if(retired) return html+group('Who and where', row('Unit', place))+nameAndRetire;
   const curModule=Number(((cfg.activityBoard||{})[a.id]||{}).module)||0;
   return html
-    +row('Release', kit.publishBlock(a), 'Students see it once it is assigned, its date has arrived, and it is not Hidden or archived. Keep in Today\u2019s activities holds it in their Today group after that day, until you untick it.')
-    +row('Students see it', kit.visSeg(a), 'Hidden pulls back a card that is already live. The date and Hidden are independent.')
-    +row('Required', kit.optSeg(a), curModule>=1 && caIsSemester1Id(cfg.activityBoard||{}, cfg.activityBoardSeeded===true, a.id)
-      ? 'A Semester 1 card never opens first at sign-in, Required or not.'
-      : 'A Required card opens first at sign-in until a student finishes it or you clear it. Nothing else is locked.')
-    +row('Play Along', kit.playSeg(a))
-    +row('Who', kit.whoPicker(a))
-    +row('Unit', `<div class="ta-set-btns">${kit.moveSelect(a,'Move to…',curModule)}<button type="button" class="tg-seg-btn" data-unassign-activity data-id="${id}" title="Send this back to Built — it keeps its date and name">Un-assign</button></div>`,
-      `${escHtml(teacherUnitName(unit))}${kit.nums[a.id]?` · #${kit.nums[a.id]}`:''}. To change its place inside the unit, use Arrange board.`)
-    +row('Name', nameHtml, nameNote)
-    +row('Songs', kit.songBtn(a))
-    +row('Retire', `<div class="ta-set-btns">${retireHtml}</div>`, retireNote);
+    +group('Release', row('Release date', kit.publishBlock(a))
+      +row('Students see it', kit.visSeg(a))
+      +row('Sign-in gate', kit.optSeg(a), curModule>=1 && caIsSemester1Id(cfg.activityBoard||{}, cfg.activityBoardSeeded===true, a.id) ? 'A Semester 1 card never opens first at sign-in, Required or not.' : '')
+      +row('Songs page', kit.playSeg(a)))
+    +group('Who and where', row('Who', kit.whoPicker(a,true))
+      +row('Unit', `${place}<div class="ta-set-btns">${kit.moveSelect(a,'Move to…',curModule)}<button type="button" class="tg-seg-btn" data-unassign-activity data-id="${id}" title="Send this back to Built — it keeps its date and name">Un-assign</button>${kit.songBtn(a)}</div>`))
+    +nameAndRetire
+    +teacherSettingsHelpHtml();
+}
+/* "What these settings do", at the end of the Settings tab: the notes that used to sit under every row. */
+function teacherSettingsHelpHtml(){
+  const item=(name, text)=>`<div><strong>${name}</strong>: ${text}</div>`;
+  return `<details class="tg-help ta-set-help" data-ta-set-help${activitySetHelpOpen?' open':''}><summary>What these settings do</summary><div class="tg-note">`
+    +item('Release date', 'students see a card once it is assigned to a unit, its date has arrived, and it is not Hidden or archived. Unpublish clears the date.')
+    +item('Keep in Today’s activities', 'holds the card in students’ Today group after its date, until you untick it.')
+    +item('Visible / Hidden', 'Hidden pulls back a card that is already live. It does not change the date.')
+    +item('Sign-in gate', 'a Required card opens first at sign-in until a student finishes it or you clear it for them. Nothing else is locked. An Optional card never opens first. Neither does a Semester 1 card, or any card for a CAS student. Ticking students under Who usually makes a card Optional: if you want it Required for them, press Required after you tick.')
+    +item('Songs page', 'on practice cards only. Play Along by date lists the card on the Songs page once its release date arrives. Play Along now lists it today.')
+    +item('Unit', 'Un-assign sends the card back to Built with its date and name. To change its place inside the unit, use Arrange board.')
+    +item('Archive', 'takes the card off students’ page but keeps its place, date and name.')
+    +item('Delete', 'also clears the date, rename and gate clears, and takes the card off the board. Neither one touches what students finished.')
+    +`</div></details>`;
 }
 /* The detail column's frame: header, tab strip, three panes. Only the
    chosen tab's pane is shown; all three are in the page, so switching tabs
@@ -1383,7 +1406,6 @@ function teacherSoftRepaintDetail(){
   if(!raw) return;
   const a=typeof caView==='function'?caView(raw):raw;
   const cfg=teacherClassConfig;
-  // An open More menu is closed by the repaint — it was the click that wrote.
   head.innerHTML=teacherActivityHeadHtml(a,cfg);
   const set=host.querySelector('[data-ta-settings]');
   if(set){

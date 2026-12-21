@@ -42,6 +42,9 @@
      - picking a row stops the card's song (its own row again does not);
        Arrange board and the sidebar stop a TAB playing, and so do Back, the
        sidebar and a tree row from the detail screen;
+     - Batch C (2026-12-21): the Settings tab's three groups and help fold; the Who list's Tick all / Untick all for a
+       period against the stub's roster, in one write, with no scroller and no jump on the first tick; the board's Built
+       cards show Assign to…, Preview and a menu, the menu's buttons, Rename from it, an archived card's row;
      - Move to Songs re-picks a card the list holds; another console
        archiving a student shows after this console's next write or Arrange
        board, under All and P4;
@@ -1947,6 +1950,101 @@ async function main() {
       stats.board++;
     }
 
+    // ── The 2026-12-21 UI review's Batch C: a whole period ticked at once, Settings in three groups, lighter board cards ──
+    {
+      const n0 = pageErrors.length, id = 'ca-46', S = '[data-ta-pane="settings"]';
+      await size(1366, 657);
+      await js(`document.querySelector('[data-ta-filter="all"]').click()`); await sleep(100);
+      await js(`(() => { document.querySelector('[data-ta-pick][data-id="${id}"]').click(); document.querySelector('[data-ta-tab="settings"]').click(); })()`); await sleep(200);
+      const set = await js(`(() => { const p = document.querySelector('${S}'); return { heads: [...p.querySelectorAll('.ta-set-head')].map(h => h.textContent), lbls: [...p.querySelectorAll('.ta-set-lbl')].map(h => h.textContent),
+        notes: p.querySelectorAll('.ta-set-note').length, help: p.querySelector('[data-ta-set-help]')?.open, h: Math.round(p.getBoundingClientRect().height) }; })()`);
+      if (JSON.stringify(set.heads) !== '["Release","Who and where","Name and retire"]') fail('settings-groups', 'the groups are ' + JSON.stringify(set.heads));
+      if (JSON.stringify(set.lbls) !== '["Release date","Students see it","Sign-in gate","Who","Unit","Name","Retire"]') fail('settings-groups', 'the rows are ' + JSON.stringify(set.lbls));
+      if (set.notes || set.help !== false) fail('settings-groups', set.notes + ' notes under the rows and the help fold open=' + set.help + ', want none and shut');
+      if (set.h > 440) fail('settings-groups', id + '\'s Settings are ' + set.h + 'px tall, want 440 or less at 1366');
+      await shot('batchc-1-settings-1366x657');
+      // The help fold stays open through a write's repaint.
+      await js(`document.querySelector('${S} [data-ta-set-help] summary').click()`); await sleep(100);
+      await js(`document.querySelector('${S} [data-set-activity-optional][data-state="optional"]').click()`); await sleep(400);
+      if (!(await js(`document.querySelector('${S} [data-ta-set-help]').open`))) fail('settings-groups', 'a write shut the help fold');
+      await js(`document.querySelector('${S} [data-set-activity-optional][data-state="required"]').click()`); await sleep(400);
+      await js(`document.querySelector('${S} [data-ta-set-help] summary').click()`); await sleep(100);
+      // The Who list, against the stub's own roster: each period's count and button, one press for the period, its undo, no scroller of its own.
+      const want = await js(`(() => { const cfg = __store.get('config/class'), by = {}; [...__store.keys()].filter(k => k.startsWith('progress/')).map(k => __store.get(k)).filter(st => !(cfg.archived || {})[st.uid])
+        .forEach(st => { const p = (cfg.periodOverrides || {})[st.uid] || st.period || ''; (by[p] = by[p] || []).push(st.uid); }); return by; })()`);
+      const stored = () => js(`Object.keys((__store.get('config/class').activityStudents || {})['${id}'] || {}).sort()`);
+      const before = await js(`(__store.get('config/class').activityStudents || {})['${id}'] || null`);
+      if (before) fail('who-period', id + ' already has a Who list in the stub');
+      await js(`(() => { const d = document.querySelector('${S} details[data-board-who]'); d.open = true; })()`); await sleep(150);
+      const groups = () => js(`[...document.querySelectorAll('${S} [data-who-group]')].map(g => ({ n: g.querySelectorAll('[data-set-activity-student]').length, on: g.querySelectorAll('[data-set-activity-student]:checked').length, count: g.querySelector('.t-who-n').textContent, btn: g.querySelector('[data-who-period]').textContent }))`);
+      const g0 = await groups();
+      for (const [i, p] of ['4', '7', 'CAS'].entries()) {
+        const n = (want[p] || []).length, name = p === 'CAS' ? 'CAS' : 'P' + p, g = g0[i] || {};
+        if (g.n !== n || g.count !== `0 of ${n} ticked` || g.btn !== 'Tick all ' + name) fail('who-period', name + ' reads ' + JSON.stringify(g) + ', the stub has ' + n);
+      }
+      if (!(await js(`document.querySelector('${S} [data-activity-whole-class]').disabled`))) fail('who-period', 'Back to whole class can be pressed with nobody ticked');
+      const inner = await js(`(() => { const b = document.querySelector('${S} .t-who-body'); return b.scrollHeight - b.clientHeight; })()`);
+      if (inner > 1) fail('who-period', 'the Who list scrolls inside itself (' + inner + 'px)');
+      await js(`document.querySelector('${S} details[data-board-who]').scrollIntoView({ block: 'center' })`); await sleep(80);
+      await shot('batchc-2-who-1366x657');
+      // The first tick moves nothing: the same box is under the pointer after it.
+      const boxY = () => js(`Math.round(document.querySelector('${S} [data-set-activity-student][data-uid="${want['7'][0]}"]').getBoundingClientRect().top)`);
+      const y0 = await boxY();
+      await js(`document.querySelector('${S} [data-set-activity-student][data-uid="${want['7'][0]}"]').click()`); await sleep(400);
+      const y1 = await boxY();
+      if (Math.abs(y1 - y0) > 2) fail('who-period', 'the first tick moved the list by ' + (y1 - y0) + 'px under the pointer');
+      const press = async name => { const ok = await js(`(() => { const b = [...document.querySelectorAll('${S} [data-who-period]')].find(x => x.textContent === ${JSON.stringify(name)}); if (!b) return false; b.click(); return true; })()`); if (!ok) fail('who-period', 'no button ' + name); await sleep(450); };
+      const v0 = await js(`__store.get('config/class').configVersion`);
+      await press('Tick all P4');
+      const st1 = await stored(), v1 = await js(`__store.get('config/class').configVersion`);
+      if (JSON.stringify(st1) !== JSON.stringify([...want['4'], want['7'][0]].sort())) fail('who-period', 'Tick all P4 left ' + st1.length + ' students ticked, want P4\'s ' + want['4'].length + ' and the one from P7');
+      if (v1 !== v0 + 1) fail('who-period', 'Tick all P4 took ' + (v1 - v0) + ' writes, want 1');
+      const g1 = await groups();
+      if (g1[0].btn !== 'Untick all P4' || g1[1].btn !== 'Tick all P7' || g1[1].count !== `1 of ${want['7'].length} ticked`) fail('who-period', 'after Tick all P4 the headings read ' + JSON.stringify(g1.slice(0, 2)));
+      if (await js(`document.querySelector('${S} [data-activity-whole-class]').disabled`)) fail('who-period', 'Back to whole class is off with students ticked');
+      const tab = await js(`document.querySelector('[data-ta-tab="students"]').innerText.trim()`);
+      if (!tab.endsWith('/' + (want['4'].length + 1))) fail('who-period', 'the Students tab reads ' + tab + ', want it out of ' + (want['4'].length + 1));
+      await shot('batchc-3-who-p4-ticked-1366x657');
+      await press('Untick all P4');
+      const st2 = await stored(); if (JSON.stringify(st2) !== JSON.stringify([want['7'][0]])) fail('who-period', 'Untick all P4 left ' + JSON.stringify(st2));
+      await js(`document.querySelector('${S} [data-activity-whole-class]').click()`); await sleep(400);
+      if (await js(`!!(__store.get('config/class').activityStudents || {})['${id}']`)) fail('who-period', 'Back to whole class left a Who list');
+      await js(`(() => { const d = document.querySelector('${S} details[data-board-who]'); d.open = false; })()`); await sleep(80);
+      // The board: a Built card shows Assign to… and Preview; the rest is behind its menu, shut until pressed.
+      await js(`document.querySelector('[data-ta-board-open]').click()`);
+      for (let i = 0; i < 30; i++) { await sleep(100); if (await js(`!!document.querySelector('.t-board')`)) break; }
+      await js(`scrollTo(0, 0)`); await sleep(80);
+      const seen = `const vis = e => !!e.getClientRects().length; const txt = c => [...c.querySelectorAll('button, select')].filter(vis).map(b => b.tagName === 'SELECT' ? b.options[0].textContent : b.textContent.trim());`;
+      const cards = await js(`(() => { ${seen} const cs = [...document.querySelectorAll('[data-board-built] [data-board-card]:not(.t-board-retired)')]; const odd = cs.filter(c => txt(c).join() !== 'Assign to…,Preview,\u22EF');
+        return { n: cs.length, odd: odd.slice(0, 3).map(c => c.dataset.id + ': ' + txt(c).join()), top: Math.round(document.querySelector('.t-board').getBoundingClientRect().top), spill: cs.filter(c => { const m = c.querySelector('.t-board-main'); return m.scrollWidth > m.clientWidth + 1; }).length }; })()`);
+      if (cards.n < 10 || cards.odd.length) fail('board-cards', cards.n + ' Built cards; not just Assign to…, Preview and the menu: ' + cards.odd.join(' | '));
+      if (cards.spill) fail('board-cards', cards.spill + ' Built cards spill their buttons sideways');
+      if (cards.top > 260) fail('board-cards', 'the columns start at ' + cards.top + 'px, want 260 or less');
+      await shot('batchc-4-board-1366x657');
+      const cid = await js(`document.querySelector('[data-board-built] [data-board-card]:not(.t-board-retired)').dataset.id`);
+      const C = `[data-board-built] [data-board-card][data-id="${cid}"]`;
+      await js(`document.querySelector('${C} [data-board-edit]').click()`); await sleep(80);
+      const menu = await js(`(() => { ${seen} return { t: txt(document.querySelector('${C} [data-board-fold-body]')), exp: document.querySelector('${C} [data-board-edit]').getAttribute('aria-expanded') }; })()`);
+      if (menu.t.join() !== 'Rename,Copy link,Archive,Delete' && menu.t.join() !== 'Rename,Copy link,Move to Songs,Archive,Delete') fail('board-cards', cid + '\'s menu holds ' + menu.t.join());
+      if (menu.exp !== 'true') fail('board-cards', 'the open menu reads aria-expanded=' + menu.exp);
+      await shot('batchc-5-board-menu-1366x657');
+      await js(`document.querySelector('${C} [data-rename-activity]').click()`); await sleep(300);
+      if (!(await js(`document.activeElement === document.querySelector('${C} .t-act-title-edit')`))) fail('board-cards', 'Rename in the menu did not open the name box with the cursor in it');
+      if (await js(`!!document.querySelector('${C} [data-rename-activity]')`)) fail('board-cards', 'the menu still offers Rename while the name box is open (a press would wipe what was typed)');
+      await js(`document.querySelector('${C} [data-rename-cancel]').click()`); await sleep(300);
+      await js(`document.querySelector('${C} [data-set-activity-archived][data-state="archive"]').click()`); await sleep(500);
+      const arch = await js(`(() => { const c = document.querySelector('${C}.t-board-retired'); if (!c) return null; c.closest('details').open = true; ${seen} return txt(c); })()`);
+      if (!arch || arch.join() !== 'Restore,Preview,\u22EF') fail('board-cards', cid + ' after Archive shows ' + JSON.stringify(arch) + ', want Restore, Preview and a shut menu');
+      await js(`document.querySelector('${C} [data-set-activity-archived][data-state="restore"]').click()`); await sleep(500);
+      // An assigned card: its Edit fold holds Rename and Copy link, neither is on the closed card.
+      const as = await js(`(() => { ${seen} const c = document.querySelector('.t-board-assigned [data-board-card]'); const shut = txt(c); c.querySelector('[data-board-edit]').click(); const open = txt(c); c.querySelector('[data-board-edit]').click(); return { shut, open }; })()`);
+      if (/Rename|Copy link/.test(as.shut.join()) || !as.open.includes('Rename') || !as.open.includes('Copy link')) fail('board-cards', 'an assigned card: shut ' + as.shut.join() + ' / open ' + as.open.join());
+      await js(`document.querySelector('[data-ta-board-back]').click()`); await sleep(300);
+      const e = errsSince(n0); if (e.length) fail('batch-c', 'page error: ' + e[0]);
+      stats.batchC = cards.n;
+      await size(1366, 768); await sleep(100);
+    }
+
     // ── Opened from elsewhere: Back returns there, and the list keeps its pick ──
     {
       const n0 = pageErrors.length;
@@ -2451,7 +2549,7 @@ async function main() {
     proc.kill('SIGKILL'); srv.close();
     try { rmSync(prof, { recursive: true, force: true }); } catch { /* best effort */ }
   }
-  console.log(`console-layout-smoke: ${stats.views} sidebar views, ${stats.activities} activities opened (practice card, focus, paths, exit check) x ${stats.tabs / Math.max(stats.activities, 1)} tabs = ${stats.tabs} tab switches, ${stats.filters} filters, ${stats.folds} folds, ${stats.searches} searches, ${stats.writes} Settings writes with the Preview kept, ${stats.repaint} Students repaint, ${stats.counts || 0} list counts equal to the board's (All + P4), ${stats.refreshes || 0} refreshes with the Preview and list scroll kept, ${stats.board} board round trip, ${stats.backs} Backs, `
+  console.log(`console-layout-smoke: ${stats.views} sidebar views, ${stats.activities} activities opened (practice card, focus, paths, exit check) x ${stats.tabs / Math.max(stats.activities, 1)} tabs = ${stats.tabs} tab switches, ${stats.filters} filters, ${stats.folds} folds, ${stats.searches} searches, ${stats.writes} Settings writes with the Preview kept, ${stats.repaint} Students repaint, ${stats.counts || 0} list counts equal to the board's (All + P4), ${stats.refreshes || 0} refreshes with the Preview and list scroll kept, ${stats.board} board round trip, ${stats.batchC || 0} Built cards with Assign to…, Preview and a menu (a whole period ticked and unticked in one write each), ${stats.backs} Backs, `
     + `${stats.chips || 0} chip checks, ${stats.periodWrites || 0} writes under P4/P7/CAS with the song playing, ${stats.renameRefresh || 0} Refresh past a hidden rename, ${stats.audio || 0} sound stops, ${stats.listPicks || 0} list picks kept, ${stats.xss || 0} markup-name checks, ${stats.treePick || 0} tree Built row + board pick, ${stats.twoConsoles || 0} two-console archives (All/P4, write/board)`);
   if (stats.rail) console.log(`console-layout-smoke: rail at 1366x657 (content/rail height, px): ${stats.rail}; Trouble spots count: ${stats.railCounts}`);
   if (stats.pmToday) console.log('  Practice minutes Today: 15 min seeded today (and 50 yesterday, not counted), Today sort puts that student first in their period, every other row 0 min');

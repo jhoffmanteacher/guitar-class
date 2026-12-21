@@ -1,6 +1,6 @@
 /* tools/checks/console.mjs — the teacher console: config/class writes, the roster, song popularity, server reads,
    usage counts.
-   Sections: 1ai, 1cf, 1ch, 1fv, 1fu, 1gl, 1gm, 1gn.
+   Sections: 1ai, 1cf, 1ch, 1fv, 1fu, 1gl, 1gm, 1gn, 1go.
    Part of tools/checks.mjs (cut into one file per area on 2026-12-05; section numbers, headings and run order
    unchanged): tools/checks.mjs imports these and runs them in its main(), in its fixed order. Shared helpers and the
    run's counts (TALLY) are in ./lib.mjs. */
@@ -1912,5 +1912,97 @@ function checkRailNav() {
 }
 const jsFunctionBodyOf = (src, name) => jsFunctionBody(src, name);
 
+/* 1go. Class activities, the 2026-12-21 UI review's Batch C (#6, #8, #9). The Who picker's "Tick all P4": the real teacherWhoBoxesHtml draws one
+   button per period, "Untick all" only once everyone under it is ticked, and the real teacherSetActivityStudents is RUN: one write for the whole
+   period, every student's cell in both the patch and the base (a cell left out of the base is a tick another console could lose), the copy put back
+   when the write fails, one tick still one cell. The Settings tab's three groups and the board's lighter cards are pinned from source; the
+   smoke (console-layout-smoke.mjs) clicks them. */
+async function checkWhoPeriodAndCards() {
+  head('1go. Class activities: a whole period ticked in one checked write, Settings in three groups, a Built card\'s extras behind its menu');
+  let bad = 0, cases = 0;
+  const flag = m => { err('1go: ' + m); TALLY.problems++; bad++; };
+  const is = (cond, m) => { cases++; if (!cond) flag(m); };
+  const rd = f => readFileSync(join(ROOT, f), 'utf8');
+  let acts, act2, cfgSrc, core, css;
+  try { acts = rd('teacher-activities.js'); act2 = rd('teacher-activities-2.js'); cfgSrc = rd('teacher-config.js'); core = rd('teacher-core.js'); css = rd('styles.css'); }
+  catch (e) { flag('a source file is unreadable: ' + e.message); return; }
+  const one = jsFunctionBodyOf(act2, 'teacherSetActivityStudent'), many = jsFunctionBodyOf(act2, 'teacherSetActivityStudents'), period = jsFunctionBodyOf(act2, 'teacherWhoTickPeriod');
+  const boxes = jsFunctionBodyOf(cfgSrc, 'teacherWhoBoxesHtml'), picked = jsFunctionBodyOf(cfgSrc, 'teacherActivityStudents');
+  if (!one || !many || !period || !boxes || !picked) { flag('cannot find teacherSetActivityStudent(s), teacherWhoTickPeriod, teacherWhoBoxesHtml or teacherActivityStudents'); return; }
+  const DEL = { del: true }, calls = [], fails = [];
+  const roster = [['a', '4'], ['b', '4'], ['c', '7'], ['d', 'CAS'], ['e', ''], ['z<', '7']].map(([uid, period]) => ({ uid, name: 'Student ' + uid, period }));
+  const w = { teacherClassConfig: {}, teacherView: 'other', renderTeacherActivities() {}, ensureDb: async () => {}, firebase: { firestore: { FieldValue: { delete: () => DEL } } }, allStudentsRaw: roster,
+    teacherStudentPeriod: s => s.period, escHtml: x => String(x).replace(/</g, '&lt;'), escAttr: x => String(x).replace(/</g, '&lt;').replace(/"/g, '&quot;'),
+    teacherWriteConfig: async (patch, base) => { calls.push({ patch, base }); if (w.__fail) throw new Error('offline'); }, teacherConfigSaveFailed: e => { fails.push(String(e && e.message)); } };
+  try {
+    vm.createContext(w);
+    vm.runInContext(`function teacherSetActivityStudent(id, uid, on)${one}\nasync function teacherSetActivityStudents(id, uids, on)${many}\nfunction teacherWhoTickPeriod(btn)${period}\nfunction teacherActivityStudents(id, cfg)${picked}\nfunction teacherWhoBoxesHtml(a, cfg)${boxes}`, w, { timeout: 2000 });
+  } catch (e) { flag('the Who writer or its list does not compile: ' + e.message); return; }
+  const who = () => JSON.stringify((w.teacherClassConfig.activityStudents || {})['ca-9'] || null);
+  try {
+    w.teacherClassConfig = { activityStudents: { 'ca-9': { a: true, c: true } } };
+    await w.teacherSetActivityStudents('ca-9', ['a', 'b', 'b', ''], true);
+    const c1 = calls[0] || {};
+    is(calls.length === 1 && JSON.stringify(c1.patch) === '{"activityStudents":{"ca-9":{"a":true,"b":true}}}', `Tick all: ${calls.length} write(s), patch ${JSON.stringify(c1.patch)}, want one write of a and b`);
+    is(c1.base && Object.keys(c1.base).sort().join() === 'activityStudents.ca-9.a,activityStudents.ca-9.b' && c1.base['activityStudents.ca-9.a'] === true && c1.base['activityStudents.ca-9.b'] === undefined,
+      `Tick all: the base names ${JSON.stringify(c1.base && Object.keys(c1.base))}, want both students' cells as they were (a ticked, b absent)`);
+    is(who() === '{"a":true,"c":true,"b":true}', `Tick all: the console's copy is ${who()}`);
+    await w.teacherSetActivityStudents('ca-9', ['a', 'b'], false);
+    const c2 = calls[1] || {};
+    is(c2.patch && c2.patch.activityStudents['ca-9'].a === DEL && c2.patch.activityStudents['ca-9'].b === DEL && c2.base['activityStudents.ca-9.a'] === true && c2.base['activityStudents.ca-9.b'] === true && who() === '{"c":true}',
+      `Untick all: patch ${JSON.stringify(c2.patch)}, copy ${who()}, want a and b deleted, each checked on its true, c left`);
+    await w.teacherSetActivityStudent('ca-9', 'd', true);
+    is(JSON.stringify((calls[2] || {}).patch) === '{"activityStudents":{"ca-9":{"d":true}}}' && Object.keys(calls[2].base).join() === 'activityStudents.ca-9.d', 'one tick is no longer one checked cell');
+    w.__fail = true;
+    await w.teacherSetActivityStudents('ca-9', ['c', 'a'], false);
+    is(who() === '{"c":true,"d":true}' || who() === '{"d":true,"c":true}', `a failed Untick all left the copy at ${who()}, want c and d ticked as before and a still absent`);
+    await w.teacherSetActivityStudents('ca-9', ['a', 'c'], true);
+    is(/^\{("c":true,"d":true|"d":true,"c":true)\}$/.test(who()) && fails.length === 2, `a failed Tick all left the copy at ${who()} with ${fails.length} report(s), want c and d only, and one report for each failure`);
+    w.__fail = false; const n0 = calls.length;
+    await w.teacherSetActivityStudents('ca-9', [], true);
+    is(calls.length === n0, 'an empty period still wrote');
+  } catch (e) { flag('the Who writer threw: ' + e.message); }
+  try {
+    const btns = cfg => [...w.teacherWhoBoxesHtml({ id: 'ca-9' }, cfg).matchAll(/data-who-period data-id="ca-9" data-state="(on|off)">([^<]*)</g)].map(m => m[1] + ':' + m[2]).join('|');
+    is(btns({}) === 'on:Tick all P4|on:Tick all P7|on:Tick all CAS|on:Tick all with no period', `nobody ticked: the period buttons are ${btns({})}`);
+    const some = btns({ activityStudents: { 'ca-9': { a: true, b: true, c: true } } });
+    is(some === 'off:Untick all P4|on:Tick all P7|on:Tick all CAS|on:Tick all with no period', `P4 all ticked, P7 one of two: the period buttons are ${some}`);
+    is((w.teacherWhoBoxesHtml({ id: 'ca-9' }, {}).match(/data-who-group/g) || []).length === 4, 'a period group lost its data-who-group (Tick all reads its students from there)');
+    let sent = null; w.teacherSetActivityStudents = (id, uids, on) => { sent = [id, uids.join(), on]; };
+    w.teacherWhoTickPeriod({ dataset: { id: 'ca-9', state: 'on' }, closest: s => s === '[data-who-group]' ? { querySelectorAll: () => [{ dataset: { uid: 'a' } }, { dataset: { uid: 'b' } }] } : null });
+    is(JSON.stringify(sent) === '["ca-9","a,b",true]', `the button sends ${JSON.stringify(sent)}, want the students drawn under its heading`);
+    const back = p => /title="Nobody else is ticked[^"]*whole class[^"]*" data-who-period/.test(w.teacherWhoBoxesHtml({ id: 'ca-9' }, { activityStudents: { 'ca-9': p } }));
+    is(back({ a: true, b: true }) && !back({ a: true, b: true, c: true }) && !back({ a: true }), 'Untick all on the only ticked period must say it gives the card back to the whole class, and no other button may');
+  } catch (e) { flag('the Who list threw: ' + e.message); }
+  is(/closest\('\[data-who-period\]'\);\s*if\(whoPeriod\)\{ teacherWhoTickPeriod\(whoPeriod\); return; \}/.test(core), 'the console\'s click listener no longer sends a period button to teacherWhoTickPeriod');
+  is(!/(\.t-who-body|\.t-who-group|\[data-who-boxes\])[^{}]*\{[^}]*(max-height|overflow)/.test(css), 'the Who list scrolls inside itself again (max-height / overflow on .t-who-body, [data-who-boxes] or .t-who-group)');
+  const settings = acts.slice(acts.indexOf('function teacherActivitySettingsHtml('), acts.indexOf('function teacherSettingsHelpHtml('));
+  is(/group\('Release',[\s\S]*group\('Who and where',[\s\S]*\+nameAndRetire\s*\+teacherSettingsHelpHtml\(\)/.test(settings), 'the Settings tab is no longer Release, Who and where, Name and retire, then the one help fold');
+  is(/return html\+nameAndRetire\+\(retired\?'':teacherSettingsHelpHtml\(\)\);/.test(settings), 'an unassigned card\'s Settings lost the help fold');
+  // The Built card itself, drawn from the real function and the kit's real Rename button: what shows, and what is behind the menu.
+  const cardFn = jsFunctionBodyOf(acts, 'teacherBoardBuiltCardHtml'), renameSrc = (/const renameBtn=(a=>.*);\n/.exec(acts) || [])[1];
+  const c = { boardEditOpen: {}, activityEditId: null, escHtml: w.escHtml, escAttr: w.escAttr, cfg: {}, teacherActivityTitle: a => a.title, caIsSongCard: a => a.song === true,
+    teacherActivityRetired: id => id !== 'live' && id !== 'song', teacherActivityDeleted: id => id === 'gone' };
+  try {
+    vm.createContext(c);
+    vm.runInContext(`function teacherBoardBuiltCardHtml(a, cfg, kit)${cardFn}\nconst renameBtn=${renameSrc};\nfunction draw(a){ return teacherBoardBuiltCardHtml(a, {}, {hidden:{}, optional:{}, pins:[], dates:{}, titleBlock:()=>'', renameBtn, linkBtn:()=>'<i data-copy-activity-link></i>', songBtn:x=>x.song?'<i data-set-song-place></i>':'', moveSelect:()=>'<i data-move-activity></i>'}); }`, c, { timeout: 2000 });
+    const sides = (id, extra) => { const [out, inside = ''] = c.draw({ id, title: 'Card', ...extra }).split('data-board-fold-body'); const acts = h => (h.match(/data-(?:rename-activity|copy-activity-link|set-song-place|move-activity|open-activity|board-edit|delete-activity|state="\w+")/g) || []).map(x => x.slice(5)).join(' ');
+      return `${acts(out)} | ${/^ hidden/.test(inside) ? 'shut' : 'open'} ${acts(inside)}`; };
+    const want = { live: 'move-activity open-activity board-edit | shut rename-activity copy-activity-link state="archive" delete-activity', old: 'state="restore" open-activity board-edit | shut rename-activity copy-activity-link delete-activity', gone: 'state="restore" open-activity board-edit | shut rename-activity copy-activity-link' };
+    Object.keys(want).forEach(id => is(sides(id) === want[id], `a Built card (${id}) draws "${sides(id)}", want "${want[id]}"`));
+    is(/title="Rename, Copy link, Move to Songs, Archive, Delete"/.test(c.draw({ id: 'song', title: 'Card', song: true })) && / set-song-place /.test(sides('song', { song: true }).split('| shut')[1] || ''), 'a movable song\'s Built card: Move to Songs is not behind the menu, or the menu\'s tooltip does not name it');
+    c.activityEditId = 'live'; c.boardEditOpen['built|live'] = true;
+    is(sides('live') === 'move-activity open-activity board-edit | open copy-activity-link state="archive" delete-activity', `with its rename box open a Built card draws "${sides('live')}": a second Rename button would wipe what was typed`);
+    is(sides('old') === want.old, 'a rename box open on one card hides Rename on another');
+  } catch (e) { flag('the Built card could not be drawn: ' + e.message); }
+  is(/row\('Sign-in gate', kit\.optSeg\(a\), curModule>=1 && caIsSemester1Id\([^?]*\? 'A Semester 1 card never opens first at sign-in, Required or not\.' : ''\)/.test(settings), 'the Sign-in gate row no longer says that a Semester 1 card never opens first');
+  const built = acts.slice(acts.indexOf('function teacherBoardBuiltCardHtml('), acts.indexOf('function teacherBoardForUnitGroups('));
+  const fold = built.indexOf('data-board-fold-body${moreOpen?\'\':\' hidden\'}'), first = built.slice(built.indexOf('return `<div class="t-board-card'), fold);
+  is(fold > 0 && !/deleteBtn|renameBtn|linkBtn|data-state="archive"/.test(first) && ['renameBtn(a)', 'linkBtn(a)', 'songBtn(a)', 'data-state="archive"', 'deleteBtn('].every(x => built.slice(fold).includes(x)),
+    'a Built card shows Rename, Copy link, Archive or Delete outside its "\u22EF" fold, or the fold lost one of them (or is no longer shut by default)');
+  is(cases === 25, `ran ${cases} cases, pinned 25`);
+  if (!bad) ok('1go: a whole period is one write, checked on every student\'s cell and put back when it fails; one button per period, Untick only when all are ticked; Settings in three groups with one help fold; a Built card\'s Rename, Copy link, Archive and Delete behind its menu, shut by default, and no Rename while its rename box is open (25 cases)');
+}
+
 export { checkConfigWriteGuard, checkRosterSkipsTrainerStub, checkSongPopularity, checkConsoleListReads,
-  checkUsageCounts, checkTodayPage, checkFindAndPanel, checkRailNav };
+  checkUsageCounts, checkTodayPage, checkFindAndPanel, checkRailNav, checkWhoPeriodAndCards };

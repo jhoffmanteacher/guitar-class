@@ -2094,10 +2094,6 @@ body.rail-collapsed .rail-tools .tool-popup{
 .t-act-title-hint{display:block;font-size:var(--fs-12);font-weight:400;color:var(--text3);margin-top:5px}
 .t-act-pencil{border:1px solid var(--border2);background:var(--bg2);color:var(--text2);border-radius:5px;padding:1px var(--sp-6);font-size:var(--fs-13);line-height:1.5;cursor:pointer;vertical-align:middle}
 .t-act-pencil:hover{background:var(--bg3);color:var(--text)}
-/* "Copy link" — the shareable student URL for one activity. Sits beside the
-   pencil in the Activity cell and on both detail pages; a .tg-seg-btn with
-   the table's smaller type so it doesn't outweigh the title it follows. */
-.t-act-link{margin-left:var(--sp-6);font-size:var(--fs-13);padding:1px var(--sp-8);vertical-align:middle;white-space:nowrap}
 /* Delete, in the Class activities table's Archive column. Colour only, no
    background of its own: the .tg-seg-btn.on treatment is what marks the
    ACTIVE choice in a segmented control, and a filled red here would read as
@@ -2248,18 +2244,27 @@ body.rail-collapsed .rail-tools .tool-popup{
 .t-board-sum .t-board-done{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-14)}
 .t-board-sum .t-board-done-row+.t-board-done-row{margin-top:0}
 .t-board-fold[hidden]{display:none}
+.t-board-editbtn{border-radius:16px}
 .t-board-editbtn[aria-expanded="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
 /* Board "Who" picker — the whole class, or only the students ticked. */
 .t-who{font-size:var(--fs-13)}
-.t-who>summary{cursor:pointer;border:1px solid var(--border2);border-radius:16px;padding:var(--sp-4) 13px;color:var(--text2);list-style:none}
+.t-who>summary{cursor:pointer;border:1px solid var(--border2);border-radius:16px;padding:var(--sp-4) 13px;color:var(--text2);list-style:none;width:max-content}
 .t-who>summary::-webkit-details-marker{display:none}
+.t-who>summary::after{content:"\25BE";margin-left:var(--sp-6)}
+.t-who[open]>summary::after{content:"\25B4"}
 .t-who.t-who-on>summary{background:var(--text);color:var(--bg);border-color:var(--text)}
 .t-who[open]{flex-basis:100%}
-.t-who-body{margin-top:var(--sp-6);padding:var(--sp-8) var(--sp-10);border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg);max-height:280px;overflow-y:auto}
-.t-who-note{color:var(--text2);margin-bottom:var(--sp-6)}
-.t-who-group{margin-top:var(--sp-6);columns:2 14em;column-gap:var(--sp-16)}
-.t-who-head{font-weight:600;color:var(--text2);column-span:all;margin-bottom:var(--sp-2)}
-.t-who-row{display:block;padding:var(--sp-2) 0;break-inside:avoid;cursor:pointer}
+/* No scroller of its own: the list grows with the page (2026-12-21), so a tick low in it keeps its place. */
+.t-who-body{margin-top:var(--sp-6);padding:var(--sp-8) var(--sp-10);border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg)}
+.t-who-top{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-12)}
+.t-who-top .tg-seg-btn{flex:0 0 auto}
+.t-who-note{color:var(--text2);line-height:1.45}
+.t-who-group{margin-top:var(--sp-10);columns:3 11em;column-gap:var(--sp-16)}
+.t-who-head{display:flex;align-items:center;gap:var(--sp-10);font-weight:600;color:var(--text);column-span:all;margin-bottom:var(--sp-2);padding-bottom:var(--sp-4);border-bottom:1px solid var(--border)}
+.t-who-head .t-who-n{font-weight:400;color:var(--text2)}
+.t-who-head .tg-seg-btn{margin-left:auto}
+.t-who-row{display:flex;align-items:center;gap:var(--sp-6);min-height:28px;break-inside:avoid;cursor:pointer;overflow-wrap:anywhere}
+.t-who-row input{flex:0 0 auto;width:16px;height:16px;margin:0;cursor:pointer}
 .t-board-ctl-sp{margin-left:auto;display:flex;flex-wrap:wrap;gap:var(--sp-6);justify-content:flex-end}
 .t-board-move{font:inherit;font-size:var(--fs-13);color:inherit;background:var(--bg);
   border:1px solid var(--border2);border-radius:16px;padding:3px var(--sp-8);max-width:190px}
@@ -2268,6 +2273,11 @@ body.rail-collapsed .rail-tools .tool-popup{
 .t-board-done-row+.t-board-done-row{margin-top:3px}
 .t-board-done details{display:inline}
 .t-board-done summary{display:inline;cursor:pointer;color:var(--text3);text-decoration:underline dotted}
+/* A Built card's own row: Assign to… takes the width that Preview and "⋯" leave. */
+.t-board-main{flex-wrap:nowrap}
+.t-board-main .t-board-move{flex:1 1 auto;min-width:0}
+.t-board-main .tg-seg-btn{flex:0 0 auto}
+.t-board-morebtn{font-size:var(--fs-16);line-height:1;padding:var(--sp-4) var(--sp-10)}
 /* The rarely-used half of a card's controls, behind a hairline. */
 .t-board-foot{border-top:1px solid var(--border);padding-top:7px;margin-top:var(--sp-8)}
 .t-board-foot .tg-seg-btn{font-size:var(--fs-12);padding:3px 9px}
@@ -2372,9 +2382,15 @@ body.rail-collapsed .rail-tools .tool-popup{
 .ta-count-done{border-top:3px solid var(--green-text)}
 .ta-count-started{border-top:3px solid var(--blue-text)}
 .ta-count-not{border-top:3px solid var(--amber-text)}
-.ta-set-row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:var(--sp-6) var(--sp-16);padding:11px 0;border-top:1px solid var(--border)}
-.ta-set-row:first-child{border-top:0}
-.ta-set-lbl{font-size:var(--fs-13);font-weight:700;color:var(--text);padding-top:var(--sp-4)}
+/* The Settings tab: three groups (Release, Who and where, Name and retire), one hairline between groups, none between rows. */
+.ta-set-group{padding:var(--sp-10) 0;border-top:1px solid var(--border)}
+.ta-set-group:first-child{border-top:0;padding-top:0}
+.ta-set-head{font-size:var(--fs-12);font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text2);margin-bottom:var(--sp-2)}
+.ta-set-row{display:grid;grid-template-columns:130px minmax(0,1fr);gap:var(--sp-4) var(--sp-16);padding:5px 0}
+.ta-set-lbl{font-size:var(--fs-13);font-weight:600;color:var(--text);padding-top:var(--sp-4)}
+.ta-set-ctl .t-who[open]{width:100%}
+.ta-set-help{margin-top:var(--sp-6)}
+.ta-set-help .tg-note>div+div{margin-top:var(--sp-6)}
 .ta-set-ctl{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-6)}
 .ta-set-ctl .t-board-publish{margin-top:0}
 .ta-set-ctl .tg-note{margin:0}
@@ -2382,9 +2398,11 @@ body.rail-collapsed .rail-tools .tool-popup{
 .ta-set-btns{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-6)}
 .ta-set-name{font-weight:600}
 .ta-rename{width:min(100%,520px);font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border2);border-radius:6px;padding:5px var(--sp-8)}
-.ta-board-bar{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-6) var(--sp-12);margin:0 0 var(--sp-10)}
-.ta-board-bar .stu-back{margin:0}
-.ta-board-bar-note{font-size:var(--fs-13);color:var(--text2)}
+/* Back to list, then "How this page works" beside it, which opens in the width that is left. */
+.ta-board-bar{display:flex;align-items:flex-start;gap:var(--sp-16);margin:0 0 var(--sp-10)}
+.ta-board-bar .stu-back{flex:0 0 auto;margin:0}
+.ta-board-bar .tg-help{flex:1 1 0;min-width:0;margin:0}
+.ta-board-bar .tg-help>summary{width:max-content;padding:var(--sp-4) 0}
 @media(max-width:1100px){
   .ta-split{grid-template-columns:minmax(0,1fr)}
   .ta-list{position:static;max-height:calc(46vh / var(--site-fill,1))}

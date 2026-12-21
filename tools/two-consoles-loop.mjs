@@ -52,13 +52,16 @@
                       other writes elsewhere (the "Comparing cells" bullet: map keys come back sorted)
      optional-vs-who  one console sets a card Optional, 4 s later Required; the other ticks a student on that card within
                       ±150 ms of one of them (the Optional write's guard on the card's Who list)
+     who-period       one console ticks a whole period on a card (Tick all P4 …), 2.5 s later half the time unticks it; the other
+                      ticks one student of that period, one of another period, or puts the card back to the whole class within
+                      ±150 ms (the period's one write names every cell, so it lands whole or not at all)
      songs-and-back   three slow clicks on ONE console: a song to the Songs page, another card moved into its unit, the
                       song back (the kept board row; see "a song came back" below)
      pin-pair         ONE console: Hide a card, pin X 15–60 ms later, pin Y 350–600 ms later
      student-cells    one console Clears a card for a student and un-clears it; then both archive the SAME student
      view-mid-write   A flips a switch while B flips another card's (A's write lands diverged and reloads); A opens
                       Manage, Games, Songs or Teacher songs 30–900 ms after its click, half the time then Refresh;
-                      3 slots in 29 (about 103 of 1,000): the null-read mutant fails 12 of 300 of these (4%), so a
+                      3 slots in 30 (about 100 of 1,000): the null-read mutant fails 12 of 300 of these (4%), so a
                       default run catches it with about 98.5% from this family alone
    A quarter of solo / random schedules run on a flaky network (12% of commit requests are lost: the write fails,
    nothing is written), and in 30% of them a console starts clicking from 100 ms, while it is still booting (a click
@@ -163,7 +166,8 @@
          the screen ticking anyone); else removed
      M12 pin: X added at the end of activityPins (at most 4); unpin: X taken out, the rest in order
      M13 a release date set / cleared
-     M14 Who: activityStudents[X][uid] = true or that key removed (the map stays, even empty); whole class removes X's map
+     M14 Who: activityStudents[X][uid] = true or that key removed (the map stays, even empty); Tick all / Untick all
+         for a period: the same for each of its students, all in one write; whole class removes X's map
      M15 rename: activityTitles[X] = {en: trimmed name (≤120), base: shipped title}; empty or the shipped title removes it
      M16 Play Along now: playAlongActivities[X] = true; by date removes it
      M28 Keep in Today's activities (the box beside the release date, 2026-11-16): keepTodayActivities[X] = true;
@@ -181,7 +185,8 @@
      M25 archive a student: archived[uid] = true; restore removes it
      M26 a teacher-only card to Class activities: classSongs[X] = true; back removes it
      M27 what blocks a student: on the board (M4), not archived / deleted / Hidden, given to them (empty Who = all),
-         dated on or before today, Required (the flag, else the M11 default), not done on their own doc, not cleared;
+         dated on or before today, Required (the flag, else the M11 default), not done on their own doc, not cleared,
+         and not in Units 1 to 3 (Semester 1 cards block nothing since 2026-12-19);
          a CAS student (override, else their own period) is blocked by nothing
    Removing an entry from a map that is not there creates nothing. Independence: section 9 calls no console function
    (grep it: no ctx, no peek, no teacher…(), no ca…()); the one console state it reads is the screen above, as data,
@@ -937,7 +942,10 @@ function makeConsole(W, label) {
       board: activityBoardMode, loaded: teacherClassConfigLoaded, screen: (typeof teacherActivityScreen === 'function' && teacherView === 'activities') ? teacherActivityScreen() : '' });
   `, ctx);
   ctx.__db = makeDb(W.server, label, () => { try { return ctx.__peek().v; } catch { return null; } });
-  vm.runInContext('db = __db;', ctx);
+  /* Every console starts on Class activities, where the activity writers are clicked. The site has opened on Today since
+     2026-12-20; Today draws from the copy in hand, so a console left there reads nothing at the end of a schedule and the
+     "matched the server after its next read" check failed on 320 of 1,000 schedules without a fault behind it. */
+  vm.runInContext("db = __db; teacherView = 'activities';", ctx);
   C.ctx = ctx; C.peek = () => ctx.__peek(); C.pageError = pageError;
   return C;
 }
@@ -1151,6 +1159,10 @@ const M = {
         if (a.on) { if (!isMap(doc.activityStudents)) doc.activityStudents = {}; if (!isMap(doc.activityStudents[a.id])) doc.activityStudents[a.id] = {}; doc.activityStudents[a.id][a.uid] = true; }
         else if (isMap(doc.activityStudents) && isMap(doc.activityStudents[a.id])) delete doc.activityStudents[a.id][a.uid];
         break;
+      case 'whoPeriod':
+        if (a.on) { if (!isMap(doc.activityStudents)) doc.activityStudents = {}; if (!isMap(doc.activityStudents[a.id])) doc.activityStudents[a.id] = {}; a.uids.forEach(u => { doc.activityStudents[a.id][u] = true; }); }
+        else if (isMap(doc.activityStudents) && isMap(doc.activityStudents[a.id])) a.uids.forEach(u => { delete doc.activityStudents[a.id][u]; });
+        break;
       case 'wholeClass': M.delIn(doc, 'activityStudents', a.id); break;
       // M15: rename: activityTitles[X] = { en: the name (trimmed, 120 characters at most), base: the shipped title }; an empty name or the shipped title itself removes the entry.
       case 'rename': {
@@ -1258,6 +1270,7 @@ const WRITERS = {
   pin: (c, a) => c.teacherSetActivityPin(a.id, a.state),
   date: (c, a) => c.teacherSetActivityDate(a.id, a.value),
   who: (c, a) => c.teacherSetActivityStudent(a.id, a.uid, a.on),
+  whoPeriod: (c, a) => c.teacherSetActivityStudents(a.id, a.uids, a.on),
   wholeClass: (c, a) => c.teacherSetActivityWholeClass(a.id),
   rename: (c, a) => c.teacherSetActivityTitle(a.id, a.value),
   playAlong: (c, a) => c.teacherSetActivityPlayAlong(a.id, a.state),
@@ -1282,10 +1295,10 @@ const VIEWERS = {
   pick: (c, a) => c.teacherPickActivity(a.id),
   refresh: c => c.teacherRefreshStudents({ manual: true })
 };
-const FAMILIES = ['solo', 'random', 'diff-switch', 'same-cell', 'same-unit-moves', 'move-vs-switch', 'delete-vs-edit', 'burst', 'map-cells', 'optional-vs-who', 'songs-and-back', 'pin-pair', 'student-cells', 'view-mid-write'];
+const FAMILIES = ['solo', 'random', 'diff-switch', 'same-cell', 'same-unit-moves', 'move-vs-switch', 'delete-vs-edit', 'burst', 'map-cells', 'optional-vs-who', 'who-period', 'songs-and-back', 'pin-pair', 'student-cells', 'view-mid-write'];
 const FAMILY_CYCLE = ['solo', 'solo', 'solo', 'random', 'random', 'random', 'random', 'random', 'random', 'diff-switch', 'diff-switch', 'same-cell', 'same-cell',
   'same-unit-moves', 'same-unit-moves', 'move-vs-switch', 'move-vs-switch', 'delete-vs-edit', 'delete-vs-edit', 'burst', 'map-cells', 'optional-vs-who', 'optional-vs-who',
-  'songs-and-back', 'pin-pair', 'student-cells', 'view-mid-write', 'view-mid-write', 'view-mid-write'];
+  'songs-and-back', 'pin-pair', 'student-cells', 'view-mid-write', 'view-mid-write', 'view-mid-write', 'who-period'];
 const uidOf = n => 'fake-uid-' + String(n).padStart(2, '0');
 
 function genSchedule(seed, k, famOverride) {
@@ -1322,7 +1335,7 @@ function genSchedule(seed, k, famOverride) {
     const dA = T0, dB = T0 + rng.int(-250, 250);
     if (family === 'diff-switch') { const [x, y] = rng.shuffle(SEED_LIVE).slice(0, 2); add('A', dA, rng.pick(SWITCH_KINDS), { id: x }); add('B', dB, rng.pick(SWITCH_KINDS), { id: y }); }
     else if (family === 'same-cell') { const x = rng.pick(SEED_LIVE), kind = rng.pick([...SWITCH_KINDS, 'pin']), f = { id: x }; if (kind === 'who') f.uid = rng.pick(STUDENTS).uid; add('A', dA, kind, f); add('B', dB, kind, { ...f }); }
-    else if (family === 'same-unit-moves') { const u = rng.pick([1, 2, 3]); add('A', dA, 'move', { unit: u, sameUnit: true }); add('B', dB, 'move', { unit: u, sameUnit: true }); }
+    else if (family === 'same-unit-moves') { const u = rng.pick([1, 2, 4]); add('A', dA, 'move', { unit: u, sameUnit: true }); add('B', dB, 'move', { unit: u, sameUnit: true }); }
     else if (family === 'move-vs-switch') { add('A', dA, 'move'); add('B', dB, rng.pick([...SWITCH_KINDS, 'pin'])); }
     else if (family === 'delete-vs-edit') { const x = rng.pick(SEED_LIVE); add('A', dA, rng.pick(['delete', 'archive']), { id: x }); add('B', dB, rng.pick(['rename', 'hidden', 'date', 'who', 'move', 'optional', 'pin', 'keepToday']), { id: x }); }
     else if (family === 'burst') { let t = dA; for (let i = 0; i < 3; i++) { add('A', t, rng.pick(ACTIVITY_WRITES)); t += rng.int(0, 100); } add('B', dA + rng.int(-50, 250), rng.pick(ACTIVITY_WRITES)); }
@@ -1335,6 +1348,12 @@ function genSchedule(seed, k, famOverride) {
       const x = rng.pick(SEED_LIVE.filter(i => i !== 'ca-12' && !(DATA_BY_ID[i] && DATA_BY_ID[i].optional))), near = rng() < 0.5 ? dA : dA + 4000;
       add('A', dA, 'optional', { id: x, state: 'optional' }); add('A', dA + 4000, 'optional', { id: x, state: 'required' });
       add('B', near + rng.int(-150, 150), 'who', { id: x, uid: rng.pick(STUDENTS).uid, on: true });
+    } else if (family === 'who-period') {
+      const x = rng.pick(SEED_LIVE), per = rng.pick(['4', '7']), inP = STUDENTS.filter(s => s.period === per), outP = STUDENTS.filter(s => s.period !== per), uids = inP.map(s => s.uid);
+      add('A', dA, 'whoPeriod', { id: x, uids, on: true });
+      const again = rng() < 0.5; if (again) add('A', dA + 2500, 'whoPeriod', { id: x, uids, on: false });
+      const near = again && rng() < 0.5 ? dA + 2500 : dA, roll = rng();
+      add('B', near + rng.int(-150, 150), roll < 0.75 ? 'who' : 'wholeClass', roll < 0.75 ? { id: x, uid: rng.pick(roll < 0.45 ? inP : outP).uid } : { id: x });
     } else if (family === 'songs-and-back') {
       // Three slow clicks on ONE console: a song to the Songs page, another card moved into that song's unit, the song back.
       add('A', dA, 'songPlace', { id: 'ca-41', where: 'songs' });
@@ -1399,6 +1418,7 @@ function resolveClick(step, cfg, label, n) {
     case 'pin': return id ? W('pin', { id, state: f.state || ((Array.isArray(cfg.activityPins) ? cfg.activityPins : []).includes(id) ? 'off' : 'on') }) : W('skip', {});
     case 'date': { const x = f.id || pick(live.concat(built), r[0]); return x ? W('date', { id: x, value: r[2] < 0.3 ? '' : '2026-11-' + String(1 + Math.floor(r[3] * 28)).padStart(2, '0') }) : W('skip', {}); }
     case 'who': return id ? W('who', { id, uid, on: f.on !== undefined ? f.on : !((map('activityStudents')[id] || {})[uid] === true) }) : W('skip', {});
+    case 'whoPeriod': return W('whoPeriod', { id: f.id, uids: f.uids, on: f.on });
     case 'wholeClass': { const x = f.id || pick(ACT_IDS.filter(i => isMap(map('activityStudents')[i])), r[0]); return x ? W('wholeClass', { id: x }) : W('skip', { why: 'no card has a Who list' }); }
     case 'rename': return id ? W('rename', { id, value: r[1] < 0.25 ? '' : 'Renamed by ' + label + ' ' + n }) : W('skip', {});
     case 'playAlong': return id ? W('playAlong', { id, state: toggle(map('playAlongActivities')[id] === true, r[1]) ? 'now' : 'date' }) : W('skip', {});
@@ -1449,6 +1469,7 @@ function depsOf(act) {
       { label: 'whether ' + a.id + ' is pinned', get: d => Array.isArray(d.activityPins) && d.activityPins.includes(a.id) }];
     case 'date': return [P('activityDates.' + a.id)];
     case 'who': return [P('activityStudents.' + a.id + '.' + a.uid)];
+    case 'whoPeriod': return a.uids.map(u => P('activityStudents.' + a.id + '.' + u));
     case 'rename': return [P('activityTitles.' + a.id)];
     case 'playAlong': return [P('playAlongActivities.' + a.id)];
     case 'keepToday': return [P('keepTodayActivities.' + a.id)];

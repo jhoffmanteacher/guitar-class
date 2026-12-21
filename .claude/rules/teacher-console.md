@@ -53,6 +53,9 @@ section of this file. Each bullet below closed a real two-console failure.
     Optional / Required, Archive's unpin, Hide all / Show all. Archive does not
     unpin a card the other console pinned meanwhile. Today's code fails about
     10 to 25 of 1,000 schedules on these; that is the baseline, not a regression.
+    The Who list has the same limit: an untick (one student, or Untick all)
+    within a second of a tick on the same students can come back ticked, and
+    the reverse. From one second on it holds (0 of 90, 2026-12-21).
 - **How to change this plumbing safely.** Before touching
   `loadTeacherClassConfig`/`teacherWriteConfig`:
   1. Write a randomized two-console simulation: fake Firestore with transactions

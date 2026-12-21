@@ -574,7 +574,7 @@ function checkKeepToday(ctx) {
   const settings = stripJsComments(fnText('teacherActivitySettingsHtml'));
   // The board's assigned card was split out of renderTeacherActivities() (2026-12-03, todo.md 2d).
   const board = stripJsComments(fnText('teacherBoardAssignedCardHtml'));
-  want(/row\('Release', kit\.publishBlock\(a\)/.test(settings), 'the Settings tab no longer draws publishBlock in its Release row');
+  want(/row\('Release date', kit\.publishBlock\(a\)/.test(settings), 'the Settings tab no longer draws publishBlock in its Release date row');
   want(/publishBlock\(a\)\+`<div class="t-board-ctl">/.test(board), 'the board\'s assigned card no longer draws publishBlock');
   want(/closest\('\[data-set-activity-keep-today\]'\);\s*if\(keepBox\)\{ teacherSetActivityKeepToday\(keepBox\.dataset\.id, keepBox\.checked\); return; \}/.test(tchCode),
     'the console\'s change listener no longer sends the box (its checked) to teacherSetActivityKeepToday');

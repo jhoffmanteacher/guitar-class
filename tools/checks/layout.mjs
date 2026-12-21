@@ -434,14 +434,14 @@ function checkGamesGroups() {
 const HEADING_CLASSES = ['set-eyebrow-title', 'stp-sec-label', 'stp-part-title', 'jl-title', 'review-head',
   'mr-assess-head', 'ca-today-head', 'ca-hero-title', 'ca-card-title', 'ca-mod-head', 'resume-title',
   'rp-meta-title', 'games-logo', 'games-section-head', 'games-game-title', 'tp-title',
-  't-title', 'ta-list-title', 't-board-head', 'ta-roll-head', 'stu-section-head', 'stu-set-head', 'stu-detail-name'];
+  't-title', 'ta-list-title', 't-board-head', 'ta-roll-head', 'ta-set-head', 'stu-section-head', 'stu-set-head', 'stu-detail-name'];
 /* Each kind (its listed class, else its first class, else its tag) -> 'levelxcount ...' in source order of levels. */
 const HEADING_ROLE_PINS = {
   '<span>': '2x1 3x1 4x1', 'ca-card-title': '3x2', 'ca-hero-title': '3x2', 'ca-mod-head': '3x3', 'ca-today-head': '3x2',
   'games-game-title': '3x1', 'games-logo': '2x2', 'games-section-head': '3x1', 'jl-title': '3x1', 'mr-assess-head': '3x1',
   'kp-mod-head': '4x1', 'resume-title': '3x1', 'review-head': '3x1', 'rp-meta-title': '2x1',
   'set-eyebrow-title': '2x1', 'stp-part-title': '3x1', 'stp-sec-label': '3x1 4x1', 'stu-detail-name': '3x1',
-  'stu-section-head': '3x3 4x6 5x2', 'stu-set-head': '6x1', 't-board-forunit-head': '4x1', 't-board-head': '3x2', 't-scard-lbl': '3x3 5x2', 't-title': '2x1',
+  'stu-section-head': '3x3 4x6 5x2', 'stu-set-head': '6x1', 'ta-set-head': '3x1', 't-board-forunit-head': '4x1', 't-board-head': '3x2', 't-scard-lbl': '3x3 5x2', 't-title': '2x1',
   'ta-list-title': '3x1', 'ta-roll-head': '3x1', 'tp-title': '2x3',
 };
 /* How many open / closed cases the module-fold run below makes (which fold starts open). */

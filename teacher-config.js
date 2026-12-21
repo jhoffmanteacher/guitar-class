@@ -66,7 +66,8 @@ function teacherActivityForStudent(a, uid, cfg){
    be ~60 checkboxes on every card that nobody can see, rebuilt on every
    repaint and every minute's refresh. Opening one fills it in place (the
    toggle listener in showTeacherApp); a repaint redraws an open one in
-   full. */
+   full. Each heading has one button for its whole period: Tick all, or
+   Untick all once everyone under it is ticked (teacherWhoTickPeriod). */
 function teacherWhoBoxesHtml(a, cfg){
   const picked=teacherActivityStudents(a.id,cfg);
   const arch=cfg.archived||{};
@@ -76,7 +77,15 @@ function teacherWhoBoxesHtml(a, cfg){
   const groups={};
   roster.forEach(s=>{ const p=teacherStudentPeriod(s)||''; (groups[p]=groups[p]||[]).push(s); });
   const order=['4','7','CAS',''].filter(p=>groups[p]);
-  const boxes=order.map(p=>`<div class="t-who-group"><div class="t-who-head">${escHtml(perLabel(p))}</div>`
+  const shortLabel=p=>!p?'with no period':p==='CAS'?'CAS':'P'+p;
+  const head=p=>{
+    const n=groups[p].length, on=groups[p].filter(s=>picked[s.uid]).length, all=on===n;
+    // Unticking the only ticked period leaves nobody ticked, which is the whole class: the button's tooltip says so.
+    const last=all && Object.keys(picked).length===n;
+    return `<div class="t-who-head"><span>${escHtml(perLabel(p))}</span> <span class="t-who-n">${on} of ${n} ticked</span>`
+      +`<button type="button" class="tg-seg-btn t-btn"${last?' title="Nobody else is ticked, so this gives the card back to the whole class. If only the ticks made it Optional, it is Required again"':''} data-who-period data-id="${escAttr(a.id)}" data-state="${all?'off':'on'}">${all?'Untick':'Tick'} all ${escHtml(shortLabel(p))}</button></div>`;
+  };
+  const boxes=order.map(p=>`<div class="t-who-group" data-who-group>${head(p)}`
     +groups[p].map(s=>`<label class="t-who-row"><input type="checkbox" data-set-activity-student data-id="${escAttr(a.id)}" data-uid="${escAttr(s.uid)}"${picked[s.uid]?' checked':''}> ${escHtml(s.name||s.email||s.uid.slice(0,8)+'…')}</label>`).join('')
     +`</div>`).join('');
   return boxes||'<div class="t-who-note">No students yet.</div>';
@@ -111,6 +120,8 @@ function teacherBlockersFor(stu, cfg){
    of Clear buttons that do nothing students can see. */
 function teacherOptionalBanner(id){
   if(!teacherActivityOptional(id, teacherClassConfig)) return '';
+  // A Semester 1 card has no Clear buttons (teacherActivityGridHtml), and Required would change nothing at sign-in.
+  if(caIsSemester1Id((teacherClassConfig||{}).activityBoard||{}, (teacherClassConfig||{}).activityBoardSeeded===true, id)) return `<div class="tg-note"><strong>Optional.</strong> Students see this one, tagged “Optional”. A Semester 1 card never opens first at sign-in, Required or not.</div>`;
   return `<div class="tg-note"><strong>Optional.</strong> Students see this one, tagged “Optional”, but it never sends them to In-Class Activities when they sign in, so the Clear buttons below change nothing for now. Switch it back to Required in the Settings tab.</div>`;
 }
 async function teacherSetActivityClear(uid, id, state){

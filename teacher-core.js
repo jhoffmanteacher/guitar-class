@@ -403,6 +403,8 @@ function teacherShellClick(e){
   if(actPlay){ teacherSetActivityPlayAlong(actPlay.dataset.id, actPlay.dataset.state); return; }
   const actWhole=e.target.closest('[data-activity-whole-class]');
   if(actWhole){ teacherSetActivityWholeClass(actWhole.dataset.id); return; }
+  const whoPeriod=e.target.closest('[data-who-period]');
+  if(whoPeriod){ teacherWhoTickPeriod(whoPeriod); return; }
   const actPin=e.target.closest('[data-set-activity-pin]');
   if(actPin){ teacherSetActivityPin(actPin.dataset.id, actPin.dataset.state); return; }
   const actArch=e.target.closest('[data-set-activity-archived]');
@@ -430,7 +432,7 @@ function teacherShellClick(e){
   const unassign=e.target.closest('[data-unassign-activity]');
   if(unassign){ teacherUnassignActivity(unassign.dataset.id); return; }
   const boardEdit=e.target.closest('[data-board-edit]');
-  if(boardEdit){ teacherBoardEditToggle(boardEdit.dataset.id, boardEdit); return; }
+  if(boardEdit){ teacherBoardEditToggle(boardEdit.dataset.foldKey, boardEdit); return; }
   const bump=e.target.closest('[data-board-bump]');
   if(bump){ teacherBoardBump(bump.dataset.id, bump.dataset.dir); return; }
   const fold=e.target.closest('[data-board-fold]');
@@ -439,11 +441,9 @@ function teacherShellClick(e){
   // The sort select is a live input on the board's own chrome — swallow
   // the click so it can't fall through to anything behind it.
   if(e.target.closest('[data-board-sort]')) return;
-  // Rename controls sit INSIDE the title line, which is itself the
-  // data-open-activity link — so they have to be matched before it, or
-  // clicking the pencil would navigate away instead of opening the editor.
-  // Also inside the title line, so it's matched before the open-detail
-  // link below for the same reason the rename controls are.
+  // The rename editor sits INSIDE the board's title line, which is itself the
+  // data-open-activity link — so its buttons have to be matched before that
+  // link below, or Save would navigate away instead of saving.
   const actLink=e.target.closest('[data-copy-activity-link]');
   if(actLink){ teacherCopyActivityLink(actLink.dataset.id, actLink); return; }
   const actRename=e.target.closest('[data-rename-activity]');
@@ -528,6 +528,7 @@ function teacherShellToggle(e){
     return;
   }
   if(e.target.matches('[data-board-help]')){ boardHelpOpen=!!e.target.open; return; }
+  if(e.target.matches('[data-ta-set-help]')){ activitySetHelpOpen=!!e.target.open; return; }
   const arch=e.target.closest('[data-board-arch]');
   if(arch) teacherBoardArchToggle(arch.dataset.module, arch.open);
 }

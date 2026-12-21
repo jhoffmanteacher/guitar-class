@@ -917,26 +917,40 @@ async function teacherSetActivityOptional(id, state){
    than written false, and the last untick leaves an empty map, which every
    reader takes as "whole class". Students read it in caForMe (app.js) and
    journeyForStudent (tabs/journey.js); teacherBlockersFor here. Nothing in
-   progress/{uid} is touched. */
-async function teacherSetActivityStudent(id, uid, on){
-  if(!id || !uid) return;
+   progress/{uid} is touched.
+   A period's "Tick all" is the same write over that period's cells, in ONE
+   transaction, checked on every one of them: if another console changed any
+   of these students on this card, nothing is saved and it says so. */
+function teacherSetActivityStudent(id, uid, on){ return teacherSetActivityStudents(id, [uid], on); }
+async function teacherSetActivityStudents(id, uids, on){
+  uids=[...new Set((uids||[]).filter(Boolean))];
+  if(!id || !uids.length) return;
   if(!teacherClassConfig.activityStudents) teacherClassConfig.activityStudents={};
   const map=teacherClassConfig.activityStudents;
   const who=(map[id] && typeof map[id]==='object') ? map[id] : (map[id]={});
-  const had=Object.prototype.hasOwnProperty.call(who, uid);
-  const prev=who[uid];
-  if(on) who[uid]=true; else delete who[uid];
+  const prev={};   // only the students who had a cell
+  uids.forEach(u=>{ if(Object.prototype.hasOwnProperty.call(who, u)) prev[u]=who[u]; });
+  uids.forEach(u=>{ if(on) who[u]=true; else delete who[u]; });
   if(teacherView==='activities') renderTeacherActivities({cached:true});   // shown now — see teacherSetActivityHidden
   try{
     await ensureDb();
     const fv=firebase.firestore.FieldValue;
-    const patch={activityStudents:{[id]:{[uid]: on ? true : fv.delete()}}};
-    await teacherWriteConfig(patch, {['activityStudents.'+id+'.'+uid]: had?prev:undefined});
+    const cells={}, base={};
+    uids.forEach(u=>{ cells[u]=on ? true : fv.delete(); base['activityStudents.'+id+'.'+u]=prev[u]; });
+    await teacherWriteConfig({activityStudents:{[id]:cells}}, base);
   }catch(e){
-    if(had) who[uid]=prev; else delete who[uid];
+    uids.forEach(u=>{ if(Object.prototype.hasOwnProperty.call(prev, u)) who[u]=prev[u]; else delete who[u]; });
     teacherConfigSaveFailed(e, 'Could not save that change — check your connection and Firestore rules.');
   }
   if(teacherView==='activities') renderTeacherActivities();
+}
+/* "Tick all P4" / "Untick all P4" beside a period's heading in the Who picker
+   (teacherWhoBoxesHtml): the students listed under that heading, as drawn. */
+function teacherWhoTickPeriod(btn){
+  const group=btn.closest('[data-who-group]');
+  if(!group) return;
+  const uids=[...group.querySelectorAll('[data-set-activity-student]')].map(b=>b.dataset.uid);
+  teacherSetActivityStudents(btn.dataset.id, uids, btn.dataset.state==='on');
 }
 /* "Back to whole class" — drops the activity's whole entry. Strict write
    (no base): it clears ticks this tab may not have seen. */
