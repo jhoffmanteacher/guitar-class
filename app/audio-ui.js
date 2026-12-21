@@ -1258,10 +1258,11 @@ document.addEventListener('keydown',e=>{
   if(e.key!=='Escape') return;
   const vo=document.getElementById('video-overlay'); if(vo&&!vo.hidden) clearPanel();
   /* The Games list sits in the column beside the rail, so Escape aimed at a rail tool (focus in the Metronome, Timer or
-     Tuner popup, or on the button that opened one) closes only that popup: Games stays. Escape anywhere else (the list,
-     the header, the rail's own buttons, a click on nothing) goes back, and a running game always does. */
+     Tuner popup, or on the button that opened one, or a popup left open while focus fell to the page by a click on its
+     needle or text) closes only that popup: Games stays. Escape anywhere else (the list, the header, the rail's own
+     buttons, a click on nothing with no popup open) goes back, and a running game always does. */
   const gs=document.getElementById('games-screen');
-  const ae=document.activeElement, inTool=!!(ae && ae.closest && ae.closest('.tool-popup, .rail-tools, [aria-controls$="-popup"]'));
+  const ae=document.activeElement, inTool=!!(ae && ae.closest && ae.closest('.tool-popup, .rail-tools, [aria-controls$="-popup"]')) || !!document.querySelector('.tool-popup.open');
   if(gs&&!gs.hasAttribute('hidden')&&(gs.classList.contains('games-playing')||!inTool)&&typeof closeGamesScreen==='function') closeGamesScreen(true);
   if(document.body.classList.contains('rail-open')) closeRail();
 });

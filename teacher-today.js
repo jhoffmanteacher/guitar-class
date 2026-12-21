@@ -67,9 +67,10 @@ function teacherWrittenSave(seen){
 }
 /* No record in the new form yet (the first run after this shipped, or only the old one-number record): every answer
    there is now counts as seen and no count shows; from then on the count is the answers that arrive after. Not before the
-   roster has been read (an empty roster would seed nothing and the next read would flood). */
+   roster has been read (an empty roster would seed nothing and the next read would flood). A roster read with no answers
+   yet still seeds, an empty list, so the first answers that arrive after it are new. */
 function teacherWrittenSeed(keys){
-  if(!Array.isArray(allStudentsRaw) || !allStudentsRaw.length || !keys.length) return null;
+  if(!Array.isArray(allStudentsRaw) || !allStudentsRaw.length || typeof SETS==='undefined' || typeof setShortResponses!=='function') return null;
   const seen=new Set(keys.map(x=>x.k));
   teacherWrittenSave(seen);
   return seen;

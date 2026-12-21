@@ -426,17 +426,18 @@ function checkCoachVerdicts() {
           if (m && String(n.attrs[m[1]] || '').endsWith(m[2])) return n;
         }
         return null; } });
-      const rail = el(['rail-tools']), popup = el(['tool-popup'], {}, rail), inPopup = el([], {}, popup), opener = el(['fab'], { 'aria-controls': 'metro-popup' }, rail);
+      /* The opener sits OUTSIDE .rail-tools, like the card bar's (app/activities-2.js aria-controls="<tool>-popup"), so only the aria-controls term can spare it. */
+      const rail = el(['rail-tools']), popup = el(['tool-popup'], {}, rail), inPopup = el([], {}, popup), opener = el(['fab'], { 'aria-controls': 'metro-popup' });
       const gamesBtn = el(['rail-btn'], { id: 'games-btn' }), body = el([]), screenKid = el([]);
-      let closed = 0, playing = false, hidden = false, active = body;
+      let closed = 0, playing = false, hidden = false, popOpen = false, active = body;
       const gsEl = { hasAttribute: () => hidden, classList: { contains: c => playing && c === 'games-playing' }, contains: x => x === screenKid };
-      const ectx = vm.createContext({ document: { getElementById: id => id === 'games-screen' ? gsEl : null, get activeElement() { return active; }, body: { classList: { contains: () => false } }, addEventListener: (t, f) => { ectx.__f = f; } },
+      const ectx = vm.createContext({ document: { getElementById: id => id === 'games-screen' ? gsEl : null, querySelector: q => popOpen && q === '.tool-popup.open' ? popup : null, get activeElement() { return active; }, body: { classList: { contains: () => false } }, addEventListener: (t, f) => { ectx.__f = f; } },
         closeGamesScreen: () => { closed++; }, closeRail: () => {}, clearPanel: () => {} });
       vm.runInContext(escL[0], ectx);
-      const press = (focus, o = {}) => { active = focus; playing = !!o.playing; hidden = !!o.hidden; closed = 0; ectx.__f({ key: 'Escape' }); return closed; };
-      const got = { popup: press(inPopup), opener: press(opener), body: press(body), gamesBtn: press(gamesBtn), screen: press(screenKid), playingInPopup: press(inPopup, { playing: true }), hiddenScreen: press(body, { hidden: true }) };
-      const want = { popup: 0, opener: 0, body: 1, gamesBtn: 1, screen: 1, playingInPopup: 1, hiddenScreen: 0 };
-      if (JSON.stringify(got) !== JSON.stringify(want)) flag(`1ca: Escape on the Games list closes it (1) or not (0): ${JSON.stringify(got)}, want ${JSON.stringify(want)} (inside a tool popup or on its opener the popup alone closes; after All games, on the rail's Games button or on the list it goes back; a running game always does)`);
+      const press = (focus, o = {}) => { active = focus; playing = !!o.playing; hidden = !!o.hidden; popOpen = !!o.popOpen; closed = 0; ectx.__f({ key: 'Escape' }); return closed; };
+      const got = { popup: press(inPopup), opener: press(opener), body: press(body), gamesBtn: press(gamesBtn), screen: press(screenKid), playingInPopup: press(inPopup, { playing: true }), hiddenScreen: press(body, { hidden: true }), bodyPopupOpen: press(body, { popOpen: true }), listPopupOpen: press(screenKid, { popOpen: true }), playingPopupOpen: press(body, { playing: true, popOpen: true }) };
+      const want = { popup: 0, opener: 0, body: 1, gamesBtn: 1, screen: 1, playingInPopup: 1, hiddenScreen: 0, bodyPopupOpen: 0, listPopupOpen: 0, playingPopupOpen: 1 };
+      if (JSON.stringify(got) !== JSON.stringify(want)) flag(`1ca: Escape on the Games list closes it (1) or not (0): ${JSON.stringify(got)}, want ${JSON.stringify(want)} (inside a tool popup, on its opener, or with a popup open and focus on the page the popup alone closes; after All games, on the rail's Games button or on the list it goes back; a running game always does)`);
     }
     const togGames = /function toggleGames\(\)\{[\s\S]*?\n\}/.exec(gamesBoot);
     if (!togGames) flag('1ca: app/boot.js toggleGames() not found');

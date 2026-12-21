@@ -1653,6 +1653,11 @@ function checkTodayPage() {
     store['gc-teacher-written-seen'] = JSON.stringify(Array.from({ length: 30500 }, (_, i) => 'a|old-' + i)); W.teacherWrittenMarkSeen();
     const capped = JSON.parse(store['gc-teacher-written-seen']).length;
     is(capped <= 30000 && capped > 29000, `a record of 30500 answers was kept at ${capped}, want at most 30000`);
+    const capList = JSON.parse(store['gc-teacher-written-seen']);
+    is(capList.includes('a|A-b-0') && !capList.includes('a|old-0'), `the cap kept the oldest keys and dropped the answer just drawn (has a|A-b-0 ${capList.includes('a|A-b-0')}, has the oldest ${capList.includes('a|old-0')}): want the newest kept, the oldest dropped`);
+    /* An empty roster in hand must not prune the record (the roster.size guard in teacherWrittenSave). */
+    store['gc-teacher-written-seen'] = JSON.stringify(['gone|A-b-0', 'a|A-b-0']); const keepRoster = [wc.allStudentsRaw, wc.allStudents]; wc.allStudentsRaw = []; wc.allStudents = []; W.teacherWrittenMarkSeen(); [wc.allStudentsRaw, wc.allStudents] = keepRoster;
+    is(store['gc-teacher-written-seen'] === JSON.stringify(['gone|A-b-0', 'a|A-b-0']), `an empty roster rewrote the record: ${store['gc-teacher-written-seen']}, want it unchanged`);
     wc.teacherClassConfig = { archived: { s2: true, s3: true, s4: true, s5: true } };
     roster([st('s0', 'A-b-0'), st('s1', 'A-b-0'), st('s2', 'A-b-0'), st('s3', 'A-b-0'), st('s4', 'A-b-0'), st('s5', 'A-b-0')], 6);
     store['gc-teacher-written-seen'] = JSON.stringify(['s0|A-b-0', 's1|A-b-0', 's2|A-b-0', 's3|A-b-0', 's4|A-b-0', 's5|A-b-0']);
@@ -1668,8 +1673,13 @@ function checkTodayPage() {
     is(wc.teacherSetId === 'B' && wc.tabsDrawn.join() === 'B', `"Read written answers" opened set ${wc.teacherSetId} and drew the set tabs for ${wc.tabsDrawn.join() || 'nobody'}, want B and B`);
     wc.tabsDrawn.length = 0; W.teacherWrittenMarkSeen(); W.teacherTodayGo('written');
     is(wc.tabsDrawn.length === 0, 'with nothing new the set tabs are not redrawn');
+    /* A roster read while nobody has written anything still seeds (an empty list): the first answers after it are new, and the note is not the "first" one. */
+    delete store['gc-teacher-written-seen']; wc.teacherSetId = 'A'; roster([st('p'), st('q')], 10);
+    is(nw() === '0/0/seen' && store['gc-teacher-written-seen'] === '[]', `a roster read with no answers: ${nw()} and record ${store['gc-teacher-written-seen']}, want 0/0/seen and []`);
+    roster([st('p', 'A-b-0'), st('q', 'B-b-0')], 11);
+    is(nw() === '2/2/seen', `two answers arriving after that seed: ${nw()}, want 2/2/seen (both new)`);
   } catch (e) { flag('the written-answers record could not run: ' + e.message); }
-  is(cases === 38, `ran ${cases} cases, pinned 38`);
+  is(cases === 42, `ran ${cases} cases, pinned 42`);
   if (!bad) ok(`1gl: the console opens on Today (first In class row, auto-refreshed, drawn by renderTeacherBody, loaded after teacher-activities-2.js and in no sw.js list, no write, student text escaped); ${cases} cases run: a current activity (dated today, kept in Today, on Keep practicing) opens on Students, and Hidden, archived, deleted, yesterday, tomorrow, Semester 1 kept, unplaced and nothing-current open on Settings; Written answers marks seen only the set and period it drew (new answers in another set or period stay new, an archived student cannot hide one, "Read written answers" opens the set with the most new)`);
 }
 
