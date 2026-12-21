@@ -391,7 +391,8 @@ async function main() {
       }
       if (JSON.stringify(t.subs.map(x => x.toLowerCase())) !== JSON.stringify(['dated today', 'kept in today', 'keep practicing'])) fail('today', 'the groups are ' + JSON.stringify(t.subs));
       if (t.title !== 'Today') fail('today', 'the page title is ' + JSON.stringify(t.title));
-      if (!/^Written answers\b/.test(t.written) || !/0 written answers in all/.test(t.written)) fail('today', 'written answers card: ' + JSON.stringify(t.written));
+      // The first load with the roster read seeds every answer as seen (teacherWrittenSeed): the stub has none, so "No new written answers, 0 in all"; the answers added below are what count as new.
+      if (!/^Written answers\b/.test(t.written) || !/No new written answers/.test(t.written) || !/\b0 in all/.test(t.written)) fail('today', 'written answers card: ' + JSON.stringify(t.written));
       if (t.stu.length > 5) fail('today', t.stu.length + ' students listed, the most is 5');
       if (!t.trouble) fail('today', 'no link to Trouble spots');
       if (t.sideways > 0) fail('today', 'scrolls sideways by ' + t.sideways + 'px');
