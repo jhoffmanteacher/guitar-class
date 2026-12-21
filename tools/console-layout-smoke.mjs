@@ -803,7 +803,7 @@ async function main() {
       await js(`teacherPaintReportsBadge(0)`); await sleep(100);
       if ((await js(`document.querySelector('#t-stutabs [data-stu-tab="reports"]').innerText.trim()`)) !== 'Problem reports' || /problem report/.test(await js(`(document.getElementById('t-access-alert') || {}).innerText || ''`))) fail('tabs:reports', 'the count did not clear');
 
-      // Rail counts: Written answers (new answers) and Trouble spots (skills under 40%), styled like Song requests'.
+      // Rail counts: Written answers (new answers) only, styled like Song requests'. Trouble spots has none.
       const badge = v => js(`(() => { const b = document.querySelector('#t-side [data-view="${v}"]'); const x = b.querySelector('.t-reports-badge'); return x ? { n: x.textContent, aria: b.getAttribute('aria-label'), cls: x.className } : null; })()`);
       await js(`document.querySelector('#t-side [data-view="responses"]').click()`); await sleep(300);
       if (await badge('responses')) fail('rail:count', 'Written answers shows a count with nothing new');
@@ -825,23 +825,19 @@ async function main() {
         }
         await js(`teacherSetId = (SETS.find(w => setShortResponses(w).some(s => s.key === ${JSON.stringify(slot)})) || {}).id; document.querySelector('#t-side [data-view="responses"]').click()`); await sleep(300);
         if (await badge('responses')) fail('rail:count', 'the count stayed after Written answers was opened');
-        // Folded, the Students group's rows are hidden: its heading wears the counts' sum. Open again afterwards.
+        // Folded, the Students group's rows are hidden: its heading wears the Written answers count (none now: they were just opened). Open again afterwards.
         await js(`document.querySelector('#t-side [data-side-group-fold="students"]').click()`); await sleep(150);
         const fh = await js(`(() => { const h = document.querySelector('#t-side [data-side-group-fold="students"]'); const b = h.querySelector('.t-reports-badge'); return { folded: h.getAttribute('aria-expanded') === 'false', n: b ? b.textContent : null }; })()`);
-        const troubleNow = await badge('trouble');
-        if (!fh.folded || (troubleNow ? fh.n !== troubleNow.n : fh.n !== null)) fail('rail:count', 'the folded Students heading says ' + JSON.stringify(fh) + ' while Trouble spots says ' + JSON.stringify(troubleNow));
+        if (!fh.folded || fh.n !== null) fail('rail:count', 'the folded Students heading says ' + JSON.stringify(fh) + ', expected no count (Written answers was just opened; Trouble spots never counts)');
         await js(`document.querySelector('#t-side [data-side-group-fold="students"]').click()`); await sleep(150);
         if (await js(`!!document.querySelector('#t-side [data-side-group-fold="students"] .t-reports-badge')`)) fail('rail:count', 'the Students heading kept a count once it was open again');
         await js(`['stub-uid-02', 'stub-uid-04'].forEach(u => { const d = __store.get('progress/' + u); d.responses = {}; __store.set('progress/' + u, d); }); localStorage.removeItem('gc-teacher-written-seen')`);
         await js(`document.querySelector('[data-refresh-students]').click()`); await sleep(800);
       } else fail('rail:count', 'no answer slot in the loaded sets');
-      // Trouble spots: worked out here from every skill, not from the page's top 20.
-      const low = await js(`(() => { const t = allStudents.length; let n = 0; SETS.forEach(w => (w.skills || []).forEach(sk => { let g = 0, st = 0; allStudents.forEach(s => { const x = s.skills[sk.id]; if (x === 'gotit') g++; if (x === 'gotit' || x === 'working') st++; }); if (st && Math.round(g / t * 100) < 40) n++; })); return n; })()`);
+      // Trouble spots: no count, whatever the class's skills look like.
       const bt = await badge('trouble');
-      const shownT = !bt ? 0 : bt.n === '99+' ? 100 : +bt.n;
-      if (low > 99 ? !(bt && bt.n === '99+') : shownT !== low) fail('rail:count', 'Trouble spots: ' + low + ' skills under 40%, the rail says ' + JSON.stringify(bt));
-      if (bt && !new RegExp('^Trouble spots, ' + bt.n.replace('+', '\\+') + ' skills under 40%').test(bt.aria)) fail('rail:count', 'the Trouble spots row reads ' + JSON.stringify(bt.aria));
-      stats.railCounts = 'trouble ' + low;
+      if (bt) fail('rail:count', 'the Trouble spots row wears a count again: ' + JSON.stringify(bt));
+      stats.railCounts = 'trouble none';
 
       // The back link: a jump that is not a rail click leaves "← Back to <page>"; it returns, scroll and all, and a rail click clears it.
       const back = () => js(`(() => { const h = document.getElementById('t-backbar'); const b = h.querySelector('[data-nav-back]'); return { shown: !h.hidden && h.offsetParent !== null, text: b ? b.innerText.trim() : '', view: teacherView, y: Math.round(scrollY) }; })()`);
@@ -2453,7 +2449,7 @@ async function main() {
   }
   console.log(`console-layout-smoke: ${stats.views} sidebar views, ${stats.activities} activities opened (practice card, focus, paths, exit check) x ${stats.tabs / Math.max(stats.activities, 1)} tabs = ${stats.tabs} tab switches, ${stats.filters} filters, ${stats.folds} folds, ${stats.searches} searches, ${stats.writes} Settings writes with the Preview kept, ${stats.repaint} Students repaint, ${stats.counts || 0} list counts equal to the board's (All + P4), ${stats.refreshes || 0} refreshes with the Preview and list scroll kept, ${stats.board} board round trip, ${stats.backs} Backs, `
     + `${stats.chips || 0} chip checks, ${stats.periodWrites || 0} writes under P4/P7/CAS with the song playing, ${stats.renameRefresh || 0} Refresh past a hidden rename, ${stats.audio || 0} sound stops, ${stats.listPicks || 0} list picks kept, ${stats.xss || 0} markup-name checks, ${stats.treePick || 0} tree Built row + board pick, ${stats.twoConsoles || 0} two-console archives (All/P4, write/board)`);
-  if (stats.rail) console.log(`console-layout-smoke: rail at 1366x657 (content/rail height, px): ${stats.rail}; Trouble spots count ${stats.railCounts}`);
+  if (stats.rail) console.log(`console-layout-smoke: rail at 1366x657 (content/rail height, px): ${stats.rail}; Trouble spots count: ${stats.railCounts}`);
   if (stats.pmToday) console.log('  Practice minutes Today: 15 min seeded today (and 50 yesterday, not counted), Today sort puts that student first in their period, every other row 0 min');
   if (stats.goalbox) console.log(`  Practice minutes goal box: blank = 60, 30 saved as one cell and read back after a reload, cleared with a blank box, 0 = a break week, 3 bad entries wrote nothing, a config break week switched off`);
   if (stats.tree) console.log(`  units tree: ${stats.tree.rows} rows adding up to the board's ${stats.tree.cards} cards, ${stats.tree.clicks} row clicks (Songs, list with a search, Arrange board), ${stats.tree.repaints} repaints after a write, ${stats.tree.reloads} reloads with the fold kept`);

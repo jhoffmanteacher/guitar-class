@@ -1807,11 +1807,11 @@ function checkFindAndPanel() {
 }
 
 /* 1gn. The console's left rail fits 1366x657: Students is a folding group of four rows, Practice minutes / Spot checks / Problem reports are
-   tabs on the Students page (still views of their own), the units tree shows on Class activities alone, the Written answers and Trouble
-   spots rows carry counts, and a jump from page to page leaves a one-step "Back to <page>" (2026-12-20, A3; teacher-nav.js). The real
-   teacherRailView, teacherPageTitle, teacherTroubleSkillRows and teacherNavNoteJump are RUN on made-up data; the smoke measures the rail. */
+   tabs on the Students page (still views of their own), the units tree shows on Class activities alone, the Written answers row carries a count
+   and Trouble spots none (2026-12-21), and a jump from page to page leaves a one-step "Back to <page>" (2026-12-20, A3; teacher-nav.js). The real
+   teacherRailView, teacherPageTitle, teacherTroubleSkillRows (still the Trouble spots page's) and teacherNavNoteJump are RUN on made-up data; the smoke measures the rail. */
 function checkRailNav() {
-  head('1gn. The rail: Students folds with four rows, three views are tabs on it, counts on two rows, a one-step Back link');
+  head('1gn. The rail: Students folds with four rows, three views are tabs on it, a count on Written answers only, a one-step Back link');
   let bad = 0, cases = 0;
   const flag = m => { err('1gn: ' + m); TALLY.problems++; bad++; };
   const is = (cond, m) => { cases++; if (!cond) flag(m); };
@@ -1888,18 +1888,18 @@ function checkRailNav() {
       querySelector: sel => sel === '.t-reports-badge' ? (n.kids.find(x => x.className.includes('t-reports-badge')) || null) : sel === '.t-side-head-name' ? n.nameEl || null : null,
       appendChild: x => { x.parent = n; n.kids.push(x); }, remove: () => { if (n.parent) n.parent.kids = n.parent.kids.filter(x => x !== n); } }; return n; };
     const head = node({ 'aria-expanded': 'false' }); head.nameEl = node({}); head.nameEl.textContent = 'Students';
-    const rowR = node({}), rowT = node({}); let written = 3, troublePcts = [10, 20, 50];
+    const rowR = node({}), rowT = node({}); let written = 3, troublePcts = [10, 20, 50]; rowT.attrs.title = 'old'; rowT.attrs['aria-label'] = 'old'; rowT.appendChild(node({}, 't-reports-badge'));
     const nctx = vm.createContext({ TEACHER_RAIL_COUNT_MAX: 99, document: { querySelector: sel => /side-group-fold="students"/.test(sel) ? head : /data-view="responses"/.test(sel) ? rowR : /data-view="trouble"/.test(sel) ? rowT : null, createElement: () => node({}) },
       teacherWrittenNew: () => ({ fresh: written }), teacherTroubleSkillRows: () => troublePcts.map(pct => ({ pct })) });
     vm.runInContext(fc.join('\n').replace('const TEACHER_RAIL_COUNT_MAX=99;', '') + ';globalThis.__c=teacherPaintRailCounts;', nctx);
     const badgeOf = h => h.kids.find(x => x.className.includes('t-reports-badge'));
     nctx.__c();
-    is(!!badgeOf(head) && badgeOf(head).textContent === '5' && badgeOf(head).attrs['aria-hidden'] === 'true' && /3 written answers.*2 skills/.test(head.attrs['aria-label'] || '') && /^Show Students/.test(head.title),
-      `a folded Students heading with 3 written + 2 trouble: badge ${badgeOf(head) && badgeOf(head).textContent} (want 5, aria-hidden), name "${head.attrs['aria-label']}" (want the counts in words), title "${head.title}"`);
+    is(!!badgeOf(head) && badgeOf(head).textContent === '3' && badgeOf(head).attrs['aria-hidden'] === 'true' && /3 written answers/.test(head.attrs['aria-label'] || '') && !/skills/.test(head.attrs['aria-label'] || '') && /^Show Students/.test(head.title) && !badgeOf(rowT) && !('aria-label' in rowT.attrs) && !('title' in rowT.attrs),
+      `a folded Students heading with 3 written + 3 trouble skills: badge ${badgeOf(head) && badgeOf(head).textContent} (want 3, Written answers only, aria-hidden), Trouble spots row badge ${!!badgeOf(rowT)} (want none; a leftover is cleared), name "${head.attrs['aria-label']}" (want the counts in words), title "${head.title}"`);
     written = 0; troublePcts = [50]; nctx.__c();
     is(!badgeOf(head) && !('aria-label' in head.attrs) && head.title === 'Show Students', `a folded heading with nothing to count: badge ${!!badgeOf(head)}, name ${head.attrs['aria-label']}, title "${head.title}", want no badge, no aria-label and the title "Show Students"`);
     written = 4; troublePcts = [10]; head.attrs['aria-expanded'] = 'true'; nctx.__c();
-    is(!badgeOf(head) && !('aria-label' in head.attrs) && head.title === 'Fold Students' && !!badgeOf(rowR), `an open Students group: heading badge ${!!badgeOf(head)}, title "${head.title}", want none and "Fold Students"; the rows keep theirs`);
+    is(!badgeOf(head) && !('aria-label' in head.attrs) && head.title === 'Fold Students' && !!badgeOf(rowR) && !badgeOf(rowT), `an open Students group: heading badge ${!!badgeOf(head)}, title "${head.title}", want none and "Fold Students"; Written answers keeps its badge, Trouble spots has none`);
   }
   is(!!rs && /teacherPaintRailCounts\(\);[^\n]*\n  teacherPanelRepaint\(\);/.test(rs), 'teacherRefreshStudents must repaint the rail counts after its render block (Class activities repaints in pieces)');
   const rbc = jsFunctionBodyOf(core, 'teacherRepaintBehindClear'), cfgSrc = rd('teacher-config.js');

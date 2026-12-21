@@ -6,9 +6,10 @@
       (TEACHER_STUDENT_TABS), not rail rows. Each is still its own view (setTeacherView('minutes') keeps working, so
       old links, "Needs you" and the find box all land), and the rail's Students row stays lit on all four.
       The strip is #t-stutabs, drawn here; it is hidden on a single student's page.
-   2. RAIL COUNTS. Written answers shows how many answers this browser has not had on screen yet (teacher-today.js), and
-      Trouble spots how many skills fewer than 40% of the class has. The same little badge Song requests wears
-      (.t-reports-badge). While the Students group is folded its rows are hidden, so the heading wears the two counts' sum.
+   2. RAIL COUNTS. Written answers shows how many answers this browser has not had on screen yet (teacher-today.js), in the
+      same little badge Song requests wears (.t-reports-badge). Trouble spots has NO count (Jonathan 2026-12-21: it is
+      almost never 0 in a real class); a repaint clears any badge, title or name left on its row. While the Students group
+      is folded its rows are hidden, so the heading wears the Written answers count.
    3. THE BACK LINK. A jump from one page to another that is not a rail click (a Today row, "Needs you", the find box,
       "Open full page") leaves a "← Back to <page>" line above the new page. It puts the old page back, scroll and all
       (teacherResumeSnapshot, teacher-core.js). One step only; a rail click or a tab click clears it; it shows only
@@ -45,7 +46,7 @@ function teacherPaintStuTabs(){
   host.innerHTML=html;
 }
 
-/* ── Rail counts (Written answers, Trouble spots) ── */
+/* ── Rail counts (Written answers only; the Trouble spots row never wears one) ── */
 const TEACHER_RAIL_COUNT_MAX=99;
 function teacherPaintRailCount(view, n, name, what){
   const btn=document.querySelector('#t-side [data-view="'+view+'"]');
@@ -65,14 +66,14 @@ function teacherPaintRailCount(view, n, name, what){
 }
 function teacherPaintRailCounts(){
   if(typeof document==='undefined' || !document.querySelector) return;
-  let written=0, trouble=0;
+  let written=0;
   try{ written=teacherWrittenNew().fresh; }catch(e){}
-  try{ trouble=teacherTroubleSkillRows().filter(r=>r.pct<40).length; }catch(e){}
   teacherPaintRailCount('responses', written, 'Written answers', 'new, not opened yet');
-  teacherPaintRailCount('trouble', trouble, 'Trouble spots', 'skills under 40% of the class');
-  teacherPaintFoldCount('students', written+trouble, `${written} written answers not opened yet, ${trouble} skills under 40% of the class`);
+  teacherPaintRailCount('trouble', 0, 'Trouble spots', '');   // no count on this row: clears any leftover badge and name
+  const tr=document.querySelector('#t-side [data-view="trouble"]'); if(tr) tr.removeAttribute('title');
+  teacherPaintFoldCount('students', written, `${written} written answers not opened yet`);
 }
-/* The counts sit on rows inside a fold; folded, the rows are hidden, so the heading shows the sum (only while folded).
+/* The counts sit on rows inside a fold; folded, the rows are hidden, so the heading shows the Written answers count (only while folded).
    The badge is for the eye; the heading's own name says it in words (aria-label), and when there is nothing to show (or the
    group is open) the heading gets its plain title and name back. */
 function teacherPaintFoldCount(fold, n, what){
