@@ -335,6 +335,8 @@ script.
     every student's Change Up since 2026-12-21; `closed-loop.mjs --game=changeup` plays it, `--vote` the old check. Virtual students, quiet room, 60 BPM, every loop,
     10,626 changes a run: right chords 92-97% -> 100%, wrong and held 36-97% -> 100% (too kind: the fake strings match the
     templates). Nothing played: one voice marked right 294 -> 78 of 759, class talking 381 -> 84, desk taps 11 -> 1. Not tested: students, Chromebooks, voices, taps. `Claude outputs/CHORD-CHECK-COMPARISON.md`.
+    **Second look (2026-12-21, `ocLookAgain`):** a voice just before a soft strum starts the check early; judge soft players in room7 and
+    room4 (`--students=soft,softThumb,wrongFret,neverMoves`), the quiet and class rooms show no difference. Numbers: `WORKFLOW.md`, 2026-12-21.
   - `cu-takes.mjs --make-fake=<folder>` writes ten MADE-UP takes in the page's own format (a virtual student in the quiet
     room, the round started the way the page starts it, the JSON from the page's own `micRecTestDoc`), for an end-to-end
     test of both tools. Measured on 2026-12-18's made-up set: replay reproduced 110 of 110 saved verdicts. Synthetic sound,

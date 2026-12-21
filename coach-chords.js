@@ -714,11 +714,11 @@ function ccRecMeta(complete){
               countInBeats: ccCountInList(),   // each round's count-in clicks, one per stageBpms entry; a take without it counted 4 in every round (before 2026-11-09)
               changeReadings: ccSpanRule()
                 ? 'per change: null = no strum it could use in its span; [] = the strum that decided it had no pitch read (never right); else the midi readings of that strum: for a right change the first strum that read right, for a wrong one the first strum heard (1 or 2 readings right only when half are the new chord\'s notes)'
-                : 'per change: null = no strum in its window; [] = a strum but no pitch could be read (never right); else the midi readings its chord check used (1 or 2 readings right only when half are the new chord\'s notes)',
+                : 'per change: null = no strum in its window; [] = a strum but no pitch could be read (never right); else the midi readings of the strum nearest the change (1 or 2 readings right only when half are the new chord\'s notes); again: true = the nine-chord check passed later sound in the window, not that strum',
               changePick: ccSpanRule() ? 'span' : 'nearest',   // which strum decided a change: 'span' (Power Chord Switch from 2026-11-14) any strum in the chord's span that reads right; 'nearest' (2026-11-13) the one nearest it; none, the first in its window (teacher-mic.js micEvalTakePw)
               toneRule: 'pitch' },   // the chord check (2026-11-18, rule A, ccToneOk): 'pitch' = no reading is never right, 1 or 2 readings must be half the new chord's notes, power gates [0.22, 0.45, 0.55]; none = under 3 readings passed on timing alone, gates [0.22, 0.45] (teacher-mic.js, tools/mic-sim replay-takes.mjs ownRule)
     expected: cc.changes.map((c, i) => Object.assign({ i, t: c.t, from: c.from, to: c.to, stage: c.stage == null ? 0 : c.stage, bpm: c.bpm, verdict: c.result,
-      readings: c.readings ? c.readings.map(r2) : null }, (cc.retimedStages || []).indexOf(c.stage == null ? 0 : c.stage) >= 0 ? { retimed: true } : {}, c.oc ? Object.assign({ heard: c.oc.heard, fit: c.oc.fit }, c.oc.vote ? { byVote: true } : {}) : {})),
+      readings: c.readings ? c.readings.map(r2) : null }, (cc.retimedStages || []).indexOf(c.stage == null ? 0 : c.stage) >= 0 ? { retimed: true } : {}, c.oc ? Object.assign({ heard: c.oc.heard, fit: c.oc.fit }, c.oc.vote ? { byVote: true } : {}, c.oc.again ? { again: true } : {}) : {})),
     tempoChanges: (cc.tempoLog || []).slice(),
     events: (cc.evLog || []).slice()
   };
@@ -975,7 +975,8 @@ function ccToneOk(ch, readings){
 }
 /* A held verdict becomes the change's result (and its chip and big line turn). ccLoop calls it once no closer strum can come: the change
    time plus the held strum's distance from it (no later sound can be closer after that), at most the window; on time or late, that is
-   as soon as its check ends (340 ms), early by d, d after the change. ccStageEnd and ccFinish call it for what is still held. In Power
+   as soon as its check ends (340 ms), early by d, d after the change. In Change Up a wrong verdict still getting its second look (hold.look,
+   coach-opencheck.js) waits for that, about a second at 60 BPM. ccStageEnd and ccFinish call it for what is still held. In Power
    Chord Switch ccSpanSweep calls it when the change's span ends (a held wrong chord). */
 function ccHoldFinal(c){
   const h = c.hold;
@@ -1143,8 +1144,9 @@ function ccLoop(){
     const relNow = now - lat - cc.listenStart - cc.gridOffset;
     if (ccSpanRule()) ccSpanSweep(relNow);   // Power Chord Switch: a change ends with its span (ccSpanRule)
     else {
+      if (cc.openCheck === true) ocLookAgain();   // a soft strum under a voice: a wrong verdict that is not sure looks again before it shows (coach-opencheck.js)
       cc.changes.forEach(c => {
-        if (c.result === null && !c.pend && c.hold && relNow > c.beat * cc.beatMs + Math.min(c.win, Math.abs(c.hold.dev))) ccHoldFinal(c);
+        if (c.result === null && !c.pend && c.hold && !c.hold.look && relNow > c.beat * cc.beatMs + Math.min(c.win, Math.abs(c.hold.dev))) ccHoldFinal(c);
       });
       cc.changes.forEach((c, i) => {
         if (c.result === null && !c.pend && !c.hold && relNow > (c.beat + 0.85) * cc.beatMs){

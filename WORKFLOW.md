@@ -416,6 +416,20 @@ section 3; what is live since 2026-11-17: "Where things stand".
   `REP_COUNT_LINES`, the next-id note); details `tools/activity-build/README.md`. Review: Fast. Proof: ca-70 and ca-91
   regenerated as data, 249 of 249 and 74 of 74 fields equal; two throwaway cards pass the checks with no hand edit.
 
+- **2026-12-21 — Change Up's nine-chord check looks again for a soft strum** (Jonathan: "do 1-3", item 1). Why soft strums were missed: in the
+  rooms with people talking (room7, room4) a voice louder than the strum starts the check up to 0.5 s early, so the voice is judged and the strum
+  never is; in the `quiet` and `class` rooms soft strums were already 100%. Now a wrong first look that is not SURE of another chord looks
+  again every 45 ms inside the change's window (`ocLookAgain`, `coach-opencheck.js`; pins and ten run cases in 1gi).
+  **His five takes at a quarter of their level with the rooms' voices mixed in, 16 seeds:** right chords said right room7 193 -> 277 of 352, room4
+  108 -> 160 of 352 (the old vote, 4 seeds: 58 and 53 of 88); wrong chords passed room7 41 -> 44 of 528, room4 59 -> 65 of 528 (the vote 55 and 63
+  of 132). **The cost:** virtual wrong chords passed, room7 and room4 together, 150 -> 174 of 2,024; nothing played in the talking rooms, marked
+  right 250 -> 287 of 2,530. Quiet room: wrong chords passed 0 -> 0 of 1,056, right chords unchanged.
+  The looks stop 45 ms past the window (`OC_AGAIN_PAST`): 135 let a chord one BEAT late pass at 120 BPM and up (the review's find; now 1 of 1,012
+  in the quiet room). An unsure wrong strum put right
+  quickly can now count: inside the window, and at 120 BPM and up about 1 in 20 of those fixed 0.3 s late, just past it. Tried and left:
+  keeping only the notes that last through the strum (2 to 3 points more, not worth a second picture). Not fixed: soft strums in a LOUD room (room4)
+  still trail the old vote; the quiet spots are the answer there. No soft or thumb take of his own was in this container.
+
 - **2026-12-21 — The nine-chord check grades every student's Change Up** (Jonathan: "we are letting the noisy room stuff go and
   i'll move students to quieter spots to do the mic activities"; he picked "switch students to it"). REVERSES the 2026-12-18 plan
   below (Chromebook and student takes before any student is graded). `ccSetup` turns `cc.openCheck` on for Change Up, never Power
