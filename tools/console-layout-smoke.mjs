@@ -401,7 +401,7 @@ async function main() {
       // A written answer: the stub's first answer slot, filled for two students, is "2 new" after the baseline (set on opening Written answers).
       await js(`document.querySelector('#t-side [data-view="responses"]').click()`); await sleep(300);
       const seen0 = await js(`localStorage.getItem('gc-teacher-written-seen')`);
-      if (seen0 !== '0') fail('today:written', 'opening Written answers left the seen count at ' + JSON.stringify(seen0) + ', expected "0"');
+      if (seen0 !== '[]') fail('today:written', 'opening Written answers left the seen record at ' + JSON.stringify(seen0) + ', expected "[]" (no answers drawn yet)');
       const slotKey = await js(`(() => { for (const w of SETS) { const sl = setShortResponses(w); if (sl.length && !sl[0].isPR) return sl[0].key; } return null; })()`);
       if (!slotKey) fail('today:written', 'no answer slot in the loaded sets');
       else {
@@ -412,9 +412,12 @@ async function main() {
         const w2 = await js(`document.querySelector('#tdy-h-wr').parentNode.innerText.replace(/\\s+/g, ' ')`);
         if (!/2 new written answers/.test(w2)) fail('today:written', 'after two answers were added the card says ' + JSON.stringify(w2));
         await shot('today-02-new-written-answers-1366x657');
-        await js(`document.querySelector('[data-tdy] [data-ta-goto-view="responses"]').click()`); await sleep(300);
-        const seen1 = await js(`localStorage.getItem('gc-teacher-written-seen')`);
-        if (seen1 !== '2') fail('today:written', 'Written answers did not record the 2 it showed (' + JSON.stringify(seen1) + ')');
+        // Read written answers opens the set with the new answers (teacherTodayGo), whichever set the Skills grid was on.
+        await js(`(() => { const o = SETS.find(w => !w.locked && setShortResponses(w).every(s => s.key !== ${JSON.stringify(slotKey)})); if (o) teacherSetId = o.id; })()`);
+        await js(`document.querySelector('[data-tdy] [data-today-go="written"]').click()`); await sleep(300);
+        if (!(await js(`setShortResponses(SETS.find(w => w.id === teacherSetId)).some(s => s.key === ${JSON.stringify(slotKey)})`))) fail('today:written', 'Read written answers did not open the set with the new answers');
+        const seen1 = await js(`(JSON.parse(localStorage.getItem('gc-teacher-written-seen')) || []).length`);
+        if (seen1 !== 2) fail('today:written', 'Written answers did not record the 2 it showed (' + JSON.stringify(seen1) + ')');
         await js(`document.querySelector('#t-side [data-view="today"]').click()`); await sleep(300);
         const w3 = await js(`document.querySelector('#tdy-h-wr').parentNode.innerText.replace(/\\s+/g, ' ')`);
         if (!/No new written answers/.test(w3)) fail('today:written', 'after reading them the card says ' + JSON.stringify(w3));
@@ -591,6 +594,13 @@ async function main() {
         await js(`document.querySelectorAll('td.nc[data-open-student]')[3].click()`); await sleep(300);
         await js(`document.querySelector('[data-stupanel-close]').click()`); await sleep(300);
         if ((await panel()).on) fail('panel:x', 'the X did not close the panel');
+        // Esc in an EMPTY find box blurs the box and leaves the panel open; a repaint keeps the focus on the same control inside it.
+        await js(`document.querySelectorAll('td.nc[data-open-student]')[3].click()`); await sleep(300);
+        await js(`(() => { const i = document.getElementById('t-find-input'); i.focus(); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); })()`); await sleep(250);
+        if (!(await panel()).on) fail('panel:esc-find', 'Esc in an empty find box also closed the student panel');
+        const kept = await js(`(() => { const b = document.getElementById('t-stupanel-body'); const els = [...b.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]')]; if (els.length < 2) return 'few'; els[1].focus(); teacherPanelRepaint(); const now = [...b.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]')]; return document.activeElement === now[1] && b.contains(document.activeElement) ? 'kept' : 'lost'; })()`);
+        if (kept !== 'kept') fail('panel:focus-repaint', 'the panel repaint left the focus ' + kept);
+        await js(`document.querySelector('[data-stupanel-close]').click()`); await sleep(300);
         // Open full page: the Students page on that student, panel gone.
         await js(`document.querySelectorAll('td.nc[data-open-student]')[3].click()`); await sleep(300);
         await js(`document.querySelector('[data-stupanel-full]').click()`); await sleep(350);
@@ -778,8 +788,23 @@ async function main() {
         const b1 = await badge('responses');
         if (!b1 || b1.n !== '2' || !/^Written answers, 2 new/.test(b1.aria) || !/stu-blocked/.test(b1.cls)) fail('rail:count', 'two new answers: the Written answers row says ' + JSON.stringify(b1));
         await shot('rail-03-counts-1366x657');
-        await js(`document.querySelector('#t-side [data-view="responses"]').click()`); await sleep(300);
+        // Written answers draws ONE set: opened on another set, the new answers stay counted; opened on theirs, they clear.
+        const other = await js(`(() => { const w = SETS.find(w => !w.locked && setShortResponses(w).every(s => s.key !== ${JSON.stringify(slot)})); return w ? w.id : null; })()`);
+        if (other) {
+          await js(`teacherSetId = ${JSON.stringify(other)}; document.querySelector('#t-side [data-view="responses"]').click()`); await sleep(300);
+          const bo = await badge('responses');
+          if (!bo || bo.n !== '2') fail('rail:count', 'Written answers drew another set, yet the 2 new answers were cleared: ' + JSON.stringify(bo));
+          await js(`document.querySelector('#t-side [data-view="today"]').click()`); await sleep(300);
+        }
+        await js(`teacherSetId = (SETS.find(w => setShortResponses(w).some(s => s.key === ${JSON.stringify(slot)})) || {}).id; document.querySelector('#t-side [data-view="responses"]').click()`); await sleep(300);
         if (await badge('responses')) fail('rail:count', 'the count stayed after Written answers was opened');
+        // Folded, the Students group's rows are hidden: its heading wears the counts' sum. Open again afterwards.
+        await js(`document.querySelector('#t-side [data-side-group-fold="students"]').click()`); await sleep(150);
+        const fh = await js(`(() => { const h = document.querySelector('#t-side [data-side-group-fold="students"]'); const b = h.querySelector('.t-reports-badge'); return { folded: h.getAttribute('aria-expanded') === 'false', n: b ? b.textContent : null }; })()`);
+        const troubleNow = await badge('trouble');
+        if (!fh.folded || (troubleNow ? fh.n !== troubleNow.n : fh.n !== null)) fail('rail:count', 'the folded Students heading says ' + JSON.stringify(fh) + ' while Trouble spots says ' + JSON.stringify(troubleNow));
+        await js(`document.querySelector('#t-side [data-side-group-fold="students"]').click()`); await sleep(150);
+        if (await js(`!!document.querySelector('#t-side [data-side-group-fold="students"] .t-reports-badge')`)) fail('rail:count', 'the Students heading kept a count once it was open again');
         await js(`['stub-uid-02', 'stub-uid-04'].forEach(u => { const d = __store.get('progress/' + u); d.responses = {}; __store.set('progress/' + u, d); }); localStorage.removeItem('gc-teacher-written-seen')`);
         await js(`document.querySelector('[data-refresh-students]').click()`); await sleep(800);
       } else fail('rail:count', 'no answer slot in the loaded sets');

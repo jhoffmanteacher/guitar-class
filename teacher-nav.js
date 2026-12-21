@@ -6,8 +6,9 @@
       (TEACHER_STUDENT_TABS), not rail rows. Each is still its own view (setTeacherView('minutes') keeps working, so
       old links, "Needs you" and the find box all land), and the rail's Students row stays lit on all four.
       The strip is #t-stutabs, drawn here; it is hidden on a single student's page.
-   2. RAIL COUNTS. Written answers shows how many answers are new since that page was last opened, and Trouble spots
-      how many skills fewer than 40% of the class has. The same little badge Song requests wears (.t-reports-badge).
+   2. RAIL COUNTS. Written answers shows how many answers this browser has not had on screen yet (teacher-today.js), and
+      Trouble spots how many skills fewer than 40% of the class has. The same little badge Song requests wears
+      (.t-reports-badge). While the Students group is folded its rows are hidden, so the heading wears the two counts' sum.
    3. THE BACK LINK. A jump from one page to another that is not a rail click (a Today row, "Needs you", the find box,
       "Open full page") leaves a "← Back to <page>" line above the new page. It puts the old page back, scroll and all
       (teacherResumeSnapshot, teacher-core.js). One step only; a rail click or a tab click clears it; it shows only
@@ -65,14 +66,36 @@ function teacherPaintRailCounts(){
   let written=0, trouble=0;
   try{ written=teacherWrittenNew().fresh; }catch(e){}
   try{ trouble=teacherTroubleSkillRows().filter(r=>r.pct<40).length; }catch(e){}
-  teacherPaintRailCount('responses', written, 'Written answers', 'new since you last opened it');
+  teacherPaintRailCount('responses', written, 'Written answers', 'new, not opened yet');
   teacherPaintRailCount('trouble', trouble, 'Trouble spots', 'skills under 40% of the class');
+  teacherPaintFoldCount('students', written+trouble, `${written} written answers not opened yet, ${trouble} skills under 40% of the class`);
+}
+/* The counts sit on rows inside a fold; folded, the rows are hidden, so the heading shows the sum (only while folded). */
+function teacherPaintFoldCount(fold, n, what){
+  const head=document.querySelector('#t-side [data-side-group-fold="'+fold+'"]');
+  if(!head) return;
+  let b=head.querySelector('.t-reports-badge');
+  if(!n || head.getAttribute('aria-expanded')!=='false'){ if(b) b.remove(); return; }
+  if(!b){
+    b=document.createElement('span');
+    b.className='stu-period stu-blocked t-reports-badge';
+    b.setAttribute('aria-hidden','true');
+    head.appendChild(b);
+  }
+  const label=n>TEACHER_RAIL_COUNT_MAX ? TEACHER_RAIL_COUNT_MAX+'+' : String(n);
+  if(b.textContent!==label) b.textContent=label;
+  head.title=`Show ${head.querySelector('.t-side-head-name').textContent}: ${what}`;
 }
 
 /* ── The back link ── */
 let teacherNavBack=null;          // { snap, to, label } or null
 let teacherNavSuppress=false;     // true during the click that is a rail row, a tab or the back link itself
 function teacherNavBackClear(){ teacherNavBack=null; }
+/* A page's own Back button (an activity's Back to Songs or to a student) is not a jump: run it with no back link made. */
+function teacherNavQuiet(fn){
+  teacherNavBackClear(); teacherNavSuppress=true;
+  try{ fn(); }finally{ teacherNavSuppress=false; }
+}
 /* Called first by setTeacherView / openStudentDetail / openActivityDetail with the page the jump leads to. */
 function teacherNavNoteJump(to){
   if(teacherNavSuppress || !teacherBodyDrawn) return;
@@ -102,6 +125,7 @@ function teacherNavGoBack(){
     if(teacherView!==s.view) return;   // a guard in setTeacherView (the Song builder's unsaved draft) said no
     if(s.view==='students' && s.uid) openStudentDetail(s.uid);
     else if(s.view==='activities' && teacherResumeApply(s)){ applyTeacherViewChrome(teacherView); renderTeacherBody(); }
+    if(s.watch && s.watch.off) s.watch.off();   // the snapshot started a scroll watcher (swResumeWatch) nobody here uses
   }finally{ teacherNavSuppress=false; }
   teacherPaintBackBar();
   // The page may draw in pieces (the roster, the settings): put the scroll back a few times, each only while it differs.

@@ -7,49 +7,67 @@
        Keep practicing row; teacherActivityIsCurrent, teacher-activities.js) with its done bar and how many students
        have not finished. A row opens that activity on its Students tab.
      - The "Needs you" line is the one above every page (teacher-accounts.js); it is not drawn again here.
-     - Written answers: how many are NEW since this browser last opened Written answers, then a link there. Written
-       answers carry no date, so "new" is a count against the total this browser saw when the page was last open
-       (localStorage, per browser; the first time there is nothing to compare, and the page says the total only).
+     - Written answers: how many are NEW (not yet shown by Written answers in this browser), then a link there. Written
+       answers carry no date, so "new" = not yet drawn by Written answers in this browser (a per-answer record in
+       localStorage: only the set and period on screen are marked seen; before the first open the page says the total only).
+       "Read written answers" opens the set with the most new ones.
      - Students falling behind: the top five of the Students page's "Behind the class" list (teacherBehindFor,
-       teacher-students.js), most behind first; a name opens that student's page. The Trouble spots page ranks
+       teacher-students.js), most behind first; a name opens that student's side panel (teacher-find.js). The Trouble spots page ranks
        SKILLS, not students, so it is linked beside it.
    It follows the console's period filter (allStudents) like every roster view, reads nothing of its own and writes
    nothing (no Firestore write, no config/class write). Every student-written value goes through escHtml/escAttr.
    Loads after teacher-activities-2.js; a console part, never in sw.js.
    ════════════════════════════════════════════════════════════════════ */
 
-/* ── Written answers: the count, and how many are new since this browser last opened that page ── */
+/* ── Written answers: the count, and how many this browser has not had on screen yet ── */
+/* The record is a JSON list of "uid|answer slot key" (the slot key carries its set id), one per answer that
+   Written answers DREW in this browser: only the set and the students (period) on screen are marked, so an answer in
+   another set or period stays new, and archiving a student or deleting an answer cannot hide a new one (a plain count
+   could). An old record (one number) or none reads as "never opened here". */
 const TEACHER_WRITTEN_SEEN_KEY='gc-teacher-written-seen';
-let teacherWrittenCache={stamp:'', n:0};
-/* How many written answers the whole class has (every non-archived student, every set, every answer slot the Written
-   answers page can show, retired ones too). Counted from the roster in hand, cached until the roster is read again.
-   One copy of "is there an answer here": teacherResponseItemHtml (teacher-manage.js) draws '' for an empty slot. */
-function teacherWrittenTotal(){
-  if(typeof SETS==='undefined' || !Array.isArray(allStudentsRaw) || typeof setShortResponses!=='function') return 0;
-  const stamp=teacherStudentsAt+'|'+SETS.length+'|'+allStudentsRaw.length;
-  if(teacherWrittenCache.stamp===stamp) return teacherWrittenCache.n;
+let teacherWrittenCache={stamp:'', keys:[]};
+function teacherWrittenKey(stu, sl){ return stu.uid+'|'+sl.key; }
+/* Every written answer the class has (every non-archived student, every set, every answer slot the Written answers
+   page can show, retired ones too), as keys, per set. Counted from the roster in hand, cached until the roster is read
+   again. One copy of "is there an answer here": teacherResponseItemHtml (teacher-manage.js) draws '' for an empty slot. */
+function teacherWrittenKeys(){
+  if(typeof SETS==='undefined' || !Array.isArray(allStudentsRaw) || typeof setShortResponses!=='function') return [];
   const arch=(teacherClassConfig&&teacherClassConfig.archived)||{};
+  const stamp=teacherStudentsAt+'|'+SETS.length+'|'+allStudentsRaw.length+'|'+Object.keys(arch).filter(u=>arch[u]).length;
+  if(teacherWrittenCache.stamp===stamp) return teacherWrittenCache.keys;
   const roster=allStudentsRaw.filter(s=>!arch[s.uid]);
-  let n=0;
+  const keys=[];
   SETS.forEach(w=>{
     const slots=setShortResponses(w);
     if(!slots.length) return;
-    roster.forEach(stu=>{ slots.forEach(sl=>{ if(teacherResponseItemHtml(stu, sl)) n++; }); });
+    roster.forEach(stu=>{ slots.forEach(sl=>{ if(teacherResponseItemHtml(stu, sl)) keys.push({set:w.id, k:teacherWrittenKey(stu, sl)}); }); });
   });
-  teacherWrittenCache={stamp, n};
-  return n;
+  teacherWrittenCache={stamp, keys};
+  return keys;
 }
+function teacherWrittenTotal(){ return teacherWrittenKeys().length; }
 function teacherWrittenSeen(){
-  try{ const v=localStorage.getItem(TEACHER_WRITTEN_SEEN_KEY); if(v===null) return null; const n=Number(v); return Number.isFinite(n)&&n>=0 ? n : null; }catch(e){ return null; }
+  try{ const v=JSON.parse(localStorage.getItem(TEACHER_WRITTEN_SEEN_KEY)); return Array.isArray(v) ? new Set(v) : null; }catch(e){ return null; }
 }
-/* { total, fresh, first }: fresh = answers added since the page was last opened in this browser; first = never opened here. */
+/* { total, fresh, first, bySet }: fresh = answers not yet drawn by Written answers in this browser; first = never
+   opened here; bySet = fresh per set id. */
 function teacherWrittenNew(){
-  const total=teacherWrittenTotal(), seen=teacherWrittenSeen();
-  return {total, fresh: seen===null ? 0 : Math.max(0, total-seen), first: seen===null};
+  const keys=teacherWrittenKeys(), seen=teacherWrittenSeen();
+  const bySet={}; let fresh=0;
+  if(seen) keys.forEach(x=>{ if(!seen.has(x.k)){ fresh++; bySet[x.set]=(bySet[x.set]||0)+1; } });
+  return {total:keys.length, fresh, first: seen===null, bySet};
 }
-// Written answers is on screen: what it shows is seen. Called from renderTeacherBody's Written answers branch.
+// Written answers is on screen: what it DREW is seen (the picked set, the students the period filter shows), nothing else.
+// Called from renderTeacherBody's Written answers branch, after renderTeacherResponses.
 function teacherWrittenMarkSeen(){
-  try{ localStorage.setItem(TEACHER_WRITTEN_SEEN_KEY, String(teacherWrittenTotal())); }catch(e){}
+  try{
+    const w=SETS.find(x=>x.id===teacherSetId);
+    const seen=teacherWrittenSeen()||new Set();
+    if(w && typeof setShortResponses==='function') setShortResponses(w).forEach(sl=>{
+      allStudents.forEach(stu=>{ if(teacherResponseItemHtml(stu, sl)) seen.add(teacherWrittenKey(stu, sl)); });
+    });
+    localStorage.setItem(TEACHER_WRITTEN_SEEN_KEY, JSON.stringify([...seen]));
+  }catch(e){}
 }
 
 /* ── The page ── */
@@ -107,9 +125,9 @@ function teacherTodayWrittenHtml(){
   const head = w.first ? `<b>${w.total}</b> written answer${w.total===1?'':'s'} in all`
     : w.fresh ? `<b>${w.fresh}</b> new written answer${w.fresh===1?'':'s'}`
     : 'No new written answers';
-  const sub = w.first ? 'New ones will be counted from the next time you open Written answers.' : `${w.total} in all. New = added since you last opened Written answers in this browser.`;
+  const sub = w.first ? 'An answer counts as seen once Written answers has shown it in this browser; the rest stay new.' : `${w.total} in all. New = not yet shown in Written answers in this browser.`;
   return `<div class="tdy-big">${head}</div><div class="tdy-note">${escHtml(sub)}</div>`
-    +`<button type="button" class="tg-seg-btn" data-ta-goto-view="responses">Read written answers</button>`;
+    +`<button type="button" class="tg-seg-btn" data-today-go="written">Read written answers</button>`;
 }
 function renderTeacherToday(){
   const box=document.getElementById('t-grid-container');
@@ -137,4 +155,12 @@ function renderTeacherToday(){
 // The Today page's own buttons that need more than a view switch.
 function teacherTodayGo(what){
   if(what==='behind'){ setTeacherView('students'); teacherSetStudentFilter('behind'); }
+  // Written answers draws one set: open the one with the most new answers (a tie keeps the picked set), so the count it clears is what was shown.
+  if(what==='written'){
+    const by=teacherWrittenNew().bySet;
+    let best=null, n=by[teacherSetId]||0;
+    SETS.forEach(w=>{ if(!w.locked && (by[w.id]||0)>n){ best=w.id; n=by[w.id]; } });
+    if(best) teacherSetId=best;
+    setTeacherView('responses');
+  }
 }

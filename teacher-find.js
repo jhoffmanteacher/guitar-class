@@ -81,7 +81,8 @@ function teacherFindPagesFor(q){
 const TEACHER_FIND_HEADS={student:'Students', activity:'Activities', song:'Songs', page:'Pages'};
 function teacherFindRun(raw){
   const q=teacherFindFold(raw).trim();
-  if(!q) return [];
+  // "#" or "-" alone has nothing to look for (every title contains the empty rest): a letter or a digit is needed.
+  if(!q || !/[\p{L}\p{N}]/u.test(raw)) return [];
   const t=raw.trim().replace(/^#\s*/, '');
   return [].concat(teacherFindStudents(q), teacherFindActivities(q, raw), teacherFindSongs(q), teacherFindPagesFor(teacherFindFold(t) || q));
 }
@@ -130,7 +131,7 @@ function teacherFindKey(e){
   if(e.key==='ArrowDown'){ e.preventDefault(); if(!teacherFindOpen()) teacherFindPaint(); else teacherFindMove(1); }
   else if(e.key==='ArrowUp'){ e.preventDefault(); teacherFindMove(-1); }
   else if(e.key==='Enter'){ if(teacherFindOpen() && teacherFindSel>=0){ e.preventDefault(); teacherFindGo(teacherFindSel); } }
-  else if(e.key==='Escape'){ if(teacherFindOpen() || e.target.value){ e.preventDefault(); e.stopPropagation(); e.target.value=''; teacherFindClose(); } else e.target.blur(); }
+  else if(e.key==='Escape'){ if(teacherFindOpen() || e.target.value){ e.preventDefault(); e.stopPropagation(); e.target.value=''; teacherFindClose(); } else { e.stopPropagation(); e.target.blur(); } }   // Esc closes the innermost thing only: an empty box leaves the open panel alone
 }
 // Builds the box in the header, once. Teacher mode only (teacherBuildChrome).
 function teacherFindBuild(){
@@ -170,9 +171,13 @@ function teacherPanelPaint(){
   const p=teacherPanelEl(), body=document.getElementById('t-stupanel-body');
   if(!p || !body || !teacherPanelUid) return;
   const y=body.dataset.uid===teacherPanelUid ? body.scrollTop : 0;
+  // A repaint (the refresh, a Clear) replaces every control: the one with focus is found again by its place among them.
+  const KEYS='button, a[href], input, select, textarea, summary, [tabindex]';
+  const act=document.activeElement, at=(act && body.contains(act) && body.dataset.uid===teacherPanelUid) ? [...body.querySelectorAll(KEYS)].indexOf(act) : -1;
   renderTeacherStudentDetail(teacherPanelUid, body);
   body.dataset.uid=teacherPanelUid;
   body.scrollTop=y;
+  if(at>=0){ const again=body.querySelectorAll(KEYS)[at]; if(again && again.focus) again.focus({preventScroll:true}); }
 }
 // A write or a refresh changed the numbers the panel shows: draw it again, keeping its place.
 function teacherPanelRepaint(){
@@ -191,7 +196,7 @@ function teacherOpenStudentPanel(uid, opener){
   let p=teacherPanelEl();
   if(!p){
     shell.insertAdjacentHTML('beforeend',
-      `<aside class="t-stupanel" id="t-stupanel" role="dialog" aria-label="Student" tabindex="-1">`
+      `<aside class="t-stupanel" id="t-stupanel" role="complementary" aria-label="Student details" tabindex="-1">`
       +`<div class="t-stupanel-bar"><button type="button" class="tg-seg-btn t-stupanel-full" data-stupanel-full>Open full page</button>`
       +`<button type="button" class="t-stupanel-x" data-stupanel-close aria-label="Close student panel" title="Close (Esc)">&#x2715;</button></div>`
       +`<div class="t-stupanel-body" id="t-stupanel-body"></div></aside>`);
@@ -202,7 +207,9 @@ function teacherOpenStudentPanel(uid, opener){
   if(!wasOpen) teacherPanelOpener=(opener && opener.querySelector && opener.querySelector('button')) || opener || null;
   teacherPanelUid=uid;
   teacherPanelPaint();
-  p.setAttribute('aria-label','Student details');
+  // Not modal (the page behind stays usable, Tab walks on into it): a landmark named for the student, not a dialog.
+  const who=(allStudentsRaw||[]).find(s=>s.uid===uid);
+  p.setAttribute('aria-label', who ? 'Student details: '+(who.name||who.email||'student') : 'Student details');
   if(!wasOpen){
     // Painted off-screen first, then the class that slides it in.
     requestAnimationFrame(()=>{ p.classList.add('on'); const x=p.querySelector('[data-stupanel-close]'); if(x) x.focus({preventScroll:true}); });
@@ -213,10 +220,13 @@ function teacherPanelClose(quiet){
   const p=teacherPanelEl();
   if(!p || !teacherPanelUid) return;
   p.classList.remove('on');
+  const uid=teacherPanelUid;
   teacherPanelUid=null;
   if(teacherPanelKeyOn){ document.removeEventListener('keydown', teacherPanelKey); teacherPanelKeyOn=false; }
-  const op=teacherPanelOpener; teacherPanelOpener=null;
-  if(!quiet && op && document.contains(op) && op.focus) op.focus({preventScroll:true});
+  let op=teacherPanelOpener; teacherPanelOpener=null;
+  // The page under the panel repaints too, and that replaces the name that opened it: its twin for the same student takes the focus.
+  if(!(op && document.contains(op))) op=document.querySelector('[data-open-student][data-uid="'+(window.CSS&&CSS.escape ? CSS.escape(uid) : uid)+'"]');
+  if(!quiet && op && op.focus) op.focus({preventScroll:true});
   // Emptied once it has slid out, so no id on the student's page exists twice and no name is kept on screen.
   setTimeout(()=>{ if(!teacherPanelUid){ const b=document.getElementById('t-stupanel-body'); if(b){ b.innerHTML=''; delete b.dataset.uid; } } }, 260);
 }

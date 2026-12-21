@@ -425,7 +425,7 @@ function teacherShellClick(e){
   const focusPath=e.target.closest('[data-ta-focus-path]');
   if(focusPath){ taFocusPreviewPath[focusPath.dataset.id]=focusPath.dataset.key; taFocusPreviewIdx[focusPath.dataset.id]=0; renderTeacherActivityDetail(focusPath.dataset.id); return; }
   const clearAll=e.target.closest('[data-clear-all-blockers]');
-  if(clearAll){ Promise.resolve(teacherClearAllBlockers(clearAll.dataset.uid)).then(teacherPanelRepaint); return; }
+  if(clearAll){ Promise.resolve(teacherClearAllBlockers(clearAll.dataset.uid)).then(teacherPanelRepaint); return; }   // the page behind repaints in the writer (teacherRepaintBehindClear)
   // ── The activity board (renderTeacherActivities) ──
   const pub=e.target.closest('[data-publish-activity]');
   // Publish now / Unpublish both go through the ordinary date writer —
@@ -1073,6 +1073,7 @@ async function teacherRefreshStudents(opts){
       window.scrollTo({top:y});
     }
   }catch(e){ console.error('Teacher dashboard refresh render failed:', e); }
+  if(typeof teacherPaintRailCounts==='function') teacherPaintRailCounts();   // Class activities repaints in pieces, not through renderTeacherBody, so its rail counts need this
   teacherPanelRepaint();
   teacherPaintRefreshBar();
 }
@@ -1103,6 +1104,14 @@ function teacherRepaintActivityStudents(id){
   });
   const lab=box.querySelector('[data-ta-students-label]');
   if(lab) lab.innerHTML=teacherStudentsTabLabelHtml(a);
+}
+/* The page a Clear was made on, repainted: an activity's Students part, the Students page or a student's page, or Today's
+   "Students falling behind". Also the page UNDER the student side panel (its Clear buttons), which the panel's own repaint
+   does not reach. */
+function teacherRepaintBehindClear(){
+  if(teacherView==='activities' && activityDetailId) teacherRepaintActivityStudents(activityDetailId);
+  else if(teacherView==='students') studentDetailUid ? renderTeacherStudentDetail(studentDetailUid) : renderTeacherStudents();
+  else if(teacherView==='today') renderTeacherToday();
 }
 /* Start or stop the once-a-minute timer to match the view and the tab's
    visibility, and repaint the bar. Called from renderTeacherBody (every view
@@ -1487,6 +1496,7 @@ function teacherPaintSideGroup(fold, open){
   const f=document.querySelector('#t-side [data-side-group-fold="'+fold+'"]');
   const g=TEACHER_NAV.find(x=>x.fold===fold);
   if(f){ f.setAttribute('aria-expanded', String(open)); f.title=(open?'Fold':'Show')+' '+(g?g.group:''); }
+  if(typeof teacherPaintRailCounts==='function') teacherPaintRailCounts();   // a folded group shows its rows' counts on its heading (teacher-nav.js)
 }
 /* A click on a group's heading: fold or show that group, remembered per browser. */
 function teacherToggleSideGroup(fold){
@@ -1723,8 +1733,9 @@ function openActivityDetail(id, tab){
 function backToActivitiesList(){
   const from=activityDetailFrom, uid=activityDetailFromUid;
   activityDetailFrom='activities'; activityDetailFromUid=null;
-  if(from==='songs'){ activityDetailId=null; setTeacherView('songs'); window.scrollTo({top:0}); return; }
-  if(from==='student' && uid){ activityDetailId=null; openStudentDetail(uid); return; }
+  // The activity's own Back is not a jump: no "Back to Class activities" line on the page it returns to (teacher-nav.js).
+  if(from==='songs'){ activityDetailId=null; teacherNavQuiet(()=>setTeacherView('songs')); window.scrollTo({top:0}); return; }
+  if(from==='student' && uid){ activityDetailId=null; teacherNavQuiet(()=>openStudentDetail(uid)); return; }
   activityBoardMode=false;
   renderTeacherBody();
 }

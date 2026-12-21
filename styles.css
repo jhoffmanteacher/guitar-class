@@ -1473,6 +1473,8 @@ body.rail-collapsed .rail-tools .tool-popup{
 /* The Manage group (2026-12-07): its heading is a button that folds the group's items. */
 .t-side-head-fold{display:flex;align-items:center;gap:var(--sp-6);width:100%;border:0;background:transparent;font-family:inherit;cursor:pointer;text-align:left;border-radius:6px;padding-top:3px}
 .t-side-head-fold:hover{color:var(--text)}
+/* The counts of the rows inside a folded group, on its heading (teacherPaintFoldCount, teacher-nav.js). */
+.t-side-head-fold .t-reports-badge{margin-left:auto}
 .t-side-head-fold[aria-expanded="true"] .t-side-caret{transform:rotate(90deg)}
 .t-side-items[hidden]{display:none}
 .t-side-due{margin-left:auto;font-size:var(--fs-12);font-weight:600;color:var(--amber-text)}

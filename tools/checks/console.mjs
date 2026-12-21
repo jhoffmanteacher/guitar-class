@@ -1614,8 +1614,36 @@ function checkTodayPage() {
   const bare = [['teacher-activities.js', acts], ['teacher-activities-2.js', readFileSync(join(ROOT, 'teacher-activities-2.js'), 'utf8')], ['teacher-core.js', core]]
     .filter(([, t]) => /if\(id!==activityDetailId\) activityDetailTab='settings'|else if\(id!==activityDetailId\) activityDetailTab='settings'/.test(t)).map(x => x[0]);
   is(!bare.length, `a bare activityDetailTab='settings' on opening another activity is left in ${bare.join(', ')}: use teacherActivityOpenTab(id)`);
-  is(cases === 21, `ran ${cases} cases, pinned 21`);
-  if (!bad) ok(`1gl: the console opens on Today (first In class row, auto-refreshed, drawn by renderTeacherBody, loaded after teacher-activities-2.js and in no sw.js list, no write, student text escaped); ${cases} cases run: a current activity (dated today, kept in Today, on Keep practicing) opens on Students, and Hidden, archived, deleted, yesterday, tomorrow, Semester 1 kept, unplaced and nothing-current open on Settings`);
+  /* The written-answers record, run on the real teacher-today.js: Written answers marks seen only what it DREW (the set picked, the
+     students the period shows); an answer in another set or period stays new, an archived student cannot hide a new one, and "Read
+     written answers" opens the set with the most new ones. A made-up roster: sets A and B, one answer slot each. */
+  try {
+    const store = {};
+    const wc = vm.createContext({ localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } }, Number, Math, String, Array, Object, Set, JSON,
+      SETS: [{ id: 'A' }, { id: 'B' }, { id: 'C', locked: true }], teacherSetId: 'A', teacherStudentsAt: 1, teacherClassConfig: { archived: {} }, allStudentsRaw: [], allStudents: [], viewSet: [],
+      setShortResponses: w => [{ key: w.id + '-b-0' }], teacherResponseItemHtml: (stu, sl) => (stu.ans[sl.key] ? '<x>' : ''), setTeacherView: v => { wc.wentTo = v; } });
+    vm.runInContext(today + ';globalThis.__w={teacherWrittenNew,teacherWrittenMarkSeen,teacherTodayGo};', wc);
+    const W = wc.__w, st = (uid, ...ks) => ({ uid, ans: Object.fromEntries(ks.map(k => [k, 'x'])) });
+    const roster = (arr, at) => { wc.allStudentsRaw = arr; wc.allStudents = arr; wc.teacherStudentsAt = at; };
+    const nw = () => { const r = W.teacherWrittenNew(); return `${r.total}/${r.fresh}/${r.first ? 'first' : 'seen'}`; };
+    roster([st('a', 'A-b-0'), st('b', 'A-b-0'), st('c')], 1);
+    is(nw() === '2/0/first', `before any open: ${nw()}, want 2/0/first`);
+    W.teacherWrittenMarkSeen(); is(nw() === '2/0/seen', `after Written answers drew set A: ${nw()}, want 2/0/seen`);
+    roster([st('a', 'A-b-0'), st('b', 'A-b-0', 'B-b-0'), st('c', 'B-b-0')], 2);
+    is(nw() === '4/2/seen', `two new answers in set B: ${nw()}, want 4/2/seen`);
+    W.teacherWrittenMarkSeen(); is(nw() === '4/2/seen', `Written answers drew set A again and marked the 2 set-B answers seen: ${nw()}, want 4/2/seen`);
+    wc.allStudents = [st('b', 'A-b-0', 'B-b-0')]; wc.teacherSetId = 'B'; W.teacherWrittenMarkSeen();
+    is(nw() === '4/1/seen', `a period showing only student b drew set B: ${nw()}, want 4/1/seen (the other period's answer stays new)`);
+    wc.allStudents = wc.allStudentsRaw; wc.teacherSetId = 'A'; W.teacherTodayGo('written');
+    is(wc.teacherSetId === 'B' && wc.wentTo === 'responses', `"Read written answers" opened set ${wc.teacherSetId} (${wc.wentTo}), want B (the set with the new answer) and the responses view`);
+    W.teacherWrittenMarkSeen(); is(nw() === '4/0/seen', `set B drawn for everyone: ${nw()}, want 4/0/seen`);
+    wc.teacherClassConfig = { archived: { a: true } }; roster([st('a', 'A-b-0'), st('b', 'A-b-0', 'B-b-0'), st('c', 'B-b-0', 'A-b-0')], 3);
+    is(nw() === '4/1/seen', `a student archived (-1 answer) while a new answer arrived (+1): ${nw()}, want 4/1/seen (a plain count says 0 new)`);
+    wc.teacherClassConfig = { archived: {} }; store['gc-teacher-written-seen'] = '3'; roster([st('a', 'A-b-0')], 4);
+    is(nw() === '1/0/first', `an old one-number record: ${nw()}, want 1/0/first`);
+  } catch (e) { flag('the written-answers record could not run: ' + e.message); }
+  is(cases === 30, `ran ${cases} cases, pinned 30`);
+  if (!bad) ok(`1gl: the console opens on Today (first In class row, auto-refreshed, drawn by renderTeacherBody, loaded after teacher-activities-2.js and in no sw.js list, no write, student text escaped); ${cases} cases run: a current activity (dated today, kept in Today, on Keep practicing) opens on Students, and Hidden, archived, deleted, yesterday, tomorrow, Semester 1 kept, unplaced and nothing-current open on Settings; Written answers marks seen only the set and period it drew (new answers in another set or period stay new, an archived student cannot hide one, "Read written answers" opens the set with the most new)`);
 }
 
 /* ═════════════════════════════════════════════════════════════════
@@ -1687,13 +1715,21 @@ function checkFindAndPanel() {
   is(labels('bamba', 'song').length === 1 && labels('tune', 'song').length === 1 && run('tune')[0].sub === 'Teacher-only songs' && !labels('not a', 'song').length, `songs: "bamba" ${labels('bamba', 'song').length} (two cards, one song), "tune" ${labels('tune', 'song').length}, a class card never`);
   is(labels('backup', 'page').join() === 'Backup' && labels('practice min', 'page').join() === 'Practice minutes' && labels('manage', 'page').join() === 'Backup,Games on/off', `pages: backup ${labels('backup', 'page')}, practice min ${labels('practice min', 'page')}, group name "manage" ${labels('manage', 'page')}`);
   is(run('').length === 0 && run('   ').length === 0 && run('zzqxj').length === 0, 'an empty or unmatched box lists nothing');
+  is(['#', '# ', ' #  ', '-', '.'].every(q => run(q).length === 0) && run('# 26').length > 0, `a lone "#" (or "-", ".") must list nothing, "# 26" still finds #26: ${['#', '# ', '-', '.'].map(q => run(q).length)}`);
   run('ana')[0].go(); run('ca-46').find(i => i.kind === 'activity').go(); run('backup').find(i => i.kind === 'page').go(); run('minutes').find(i => i.kind === 'page').go(); run('bamba')[0].go(); run('tune')[0].go();
   is(JSON.stringify(calls) === JSON.stringify([['student', 'u1'], ['activity', 'ca-46'], ['manage', 'backup'], ['view', 'minutes'], ['view', 'songs'], ['view', 'tsongs']]), 'where each result goes: ' + JSON.stringify(calls));
   is(vm.runInContext('teacherSongsFind', ctx) === 'La Bamba', `a song jump fills the Songs box with the title only: ${JSON.stringify(vm.runInContext('teacherSongsFind', ctx))}`);
   const wanted = (v, u) => { vm.runInContext(`teacherView=${JSON.stringify(v)}; studentDetailUid=${JSON.stringify(u)};`, ctx); return vm.runInContext('teacherStudentPanelWanted()', ctx); };
   is(wanted('students', null) === false && wanted('students', 'u1') === true && wanted('skills', null) === true && wanted('today', null) === true && wanted('activities', null) === true && wanted('responses', null) === true,
     'the panel opens from every page but the Students roster (the roster opens the full page)');
-  is(cases === 25, `ran ${cases} cases, pinned 25`);
+  /* Every ${...} in the box's markup is escaped or one of five known-safe forms (the box's own list is built into html+=, which the line above does not see). */
+  const interpF = [...find.matchAll(/\$\{([^}]*)\}/g)].map(m => m[1]);
+  const unsafeF = interpF.filter(x => !/^(escHtml|escAttr)\(/.test(x) && !['TEACHER_FIND_HEADS[it.kind]', "i===teacherFindSel?' on':''", 'i===teacherFindSel', 'i'].includes(x));
+  is(unsafeF.length === 0 && interpF.length === 8, `teacher-find.js puts text into markup without escHtml/escAttr: ${unsafeF.join(' | ') || `none, but ${interpF.length} interpolations were seen (pinned 8: the scan went blind or the markup grew)`}`);
+  is(/else \{ e\.stopPropagation\(\); e\.target\.blur\(\); \}/.test(find), 'teacher-find.js: Esc in an EMPTY find box must stop there (e.stopPropagation()), or the same key closes the student panel too');
+  is(/<aside class="t-stupanel" id="t-stupanel" role="complementary"/.test(find) && !/role="dialog"/.test(find), 'teacher-find.js: the student panel is not modal (it has no focus trap), so it is a complementary landmark, never role="dialog"');
+  is(/const act=document\.activeElement, at=/.test(find) && /again\.focus\(\{preventScroll:true\}\)/.test(find) && /\[data-open-student\]\[data-uid="/.test(find), 'teacher-find.js: a repaint of the panel must put focus back on the same control, and closing must fall back to the same student\'s name when the opener was replaced');
+  is(cases === 30, `ran ${cases} cases, pinned 30`);
   if (!bad) ok(`1gm: teacher-find.js is the part after teacher-today.js (in no sw.js list, writes nothing); the panel draws through renderTeacherStudentDetail(uid, host) and every view change closes it; ${cases} cases run: students (name order, period, archived and the teacher left out, cap 6), activities (#26, ca-46 and a prefix, a title word, cap 6, deleted never, archived says so), songs (one per title, teacher-only named), pages (sidebar, Manage section, a page not in the sidebar, group name), empty and unmatched, where each of 6 results goes, the Songs box gets the title alone, the panel opens from every page but the roster`);
 }
 
@@ -1758,7 +1794,22 @@ function checkRailNav() {
   is(jump('today', null, 'today') === null, 'a "jump" inside one page records nothing (that page has its own Back)');
   is(jump('today', null, 'responses', { suppress: true }) === null, 'a rail or tab click records nothing');
   is(jump('today', null, 'responses', { drawn: false }) === null, 'the first paint of the console records nothing');
-  is(cases === 25, `ran ${cases} cases, pinned 25`);
+  /* A page's own Back button makes no back link; the rail's counts follow a folded group and every repaint of Class activities; a Clear repaints the page behind the panel. */
+  const quietSrc = [pick(nav, 'teacherNavBackClear'), pick(nav, 'teacherNavQuiet')];
+  if (quietSrc.includes(null)) { flag('teacherNavQuiet / teacherNavBackClear not found in teacher-nav.js'); return; }
+  vm.runInContext(quietSrc.join('\n'), ctx);
+  ctx.teacherView = 'activities'; ctx.teacherNavBack = { to: 'x' };
+  vm.runInContext(`teacherNavQuiet(() => teacherNavNoteJump('students'))`, ctx);
+  is(vm.runInContext('teacherNavBack', ctx) === null && vm.runInContext('teacherNavSuppress', ctx) === false, 'teacherNavQuiet must make no back link for the jump it runs, and switch the suppression off after');
+  const back = jsFunctionBodyOf(core, 'backToActivitiesList');
+  is(!!back && /teacherNavQuiet\(\(\)=>setTeacherView\('songs'\)\)/.test(back) && /teacherNavQuiet\(\(\)=>openStudentDetail\(uid\)\)/.test(back), "backToActivitiesList must run both of its jumps (Songs, a student's page) through teacherNavQuiet");
+  const pc = jsFunctionBodyOf(nav, 'teacherPaintRailCounts'), ps = jsFunctionBodyOf(core, 'teacherPaintSideGroup'), rs = jsFunctionBodyOf(core, 'teacherRefreshStudents');
+  is(!!pc && /teacherPaintFoldCount\('students', written\+trouble/.test(pc) && /function teacherPaintFoldCount\(fold, n, what\)\{[\s\S]*aria-expanded'\)!=='false'/.test(nav) && !!ps && /teacherPaintRailCounts\(\)/.test(ps),
+    'the counts must show on the Students heading while it is folded (teacherPaintFoldCount) and follow each fold or unfold');
+  is(!!rs && /teacherPaintRailCounts\(\);[^\n]*\n  teacherPanelRepaint\(\);/.test(rs), 'teacherRefreshStudents must repaint the rail counts after its render block (Class activities repaints in pieces)');
+  const rbc = jsFunctionBodyOf(core, 'teacherRepaintBehindClear'), cfgSrc = rd('teacher-config.js');
+  is(!!rbc && /teacherRepaintActivityStudents/.test(rbc) && /renderTeacherToday\(\)/.test(rbc) && (cfgSrc.match(/teacherRepaintBehindClear\(\);/g) || []).length === 2, 'both Clear writers (one, all) must repaint the page behind the student panel: an activity\'s Students part, a student page, Today');
+  is(cases === 30, `ran ${cases} cases, pinned 30`);
   if (!bad) ok(`1gn: the Students group is a fold of four rows (open by default, remembered); Practice minutes, Spot checks and Problem reports are TEACHER_STUDENT_TABS on the Students page (rail row stays lit, titles, resume); the units tree shows on Class activities alone; the "Needs you" count no longer needs a rail row; the Back link records one step (${cases} cases run; teacher-nav.js writes nothing)`);
 }
 const jsFunctionBodyOf = (src, name) => jsFunctionBody(src, name);

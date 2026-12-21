@@ -135,8 +135,7 @@ async function teacherSetActivityClear(uid, id, state){
   // On an activity's page only the Students part repaints (the Clear buttons
   // live there): rebuilding the whole page would stop a song playing in its
   // Preview and wipe an exit check's preview picks.
-  if(teacherView==='activities' && activityDetailId) teacherRepaintActivityStudents(activityDetailId);
-  else if(teacherView==='students') studentDetailUid ? renderTeacherStudentDetail(studentDetailUid) : renderTeacherStudents();
+  teacherRepaintBehindClear();
 }
 // "Clear all" on a student's detail page — every CURRENT blocker for them,
 // in one write. Recomputed at click time rather than reusing whatever list
@@ -163,7 +162,7 @@ async function teacherClearAllBlockers(uid){
     teacherClassConfig.activityClears[uid]=prev;
     teacherConfigSaveFailed(e, 'Could not save that change — check your connection and Firestore rules.');
   }
-  if(teacherView==='students') studentDetailUid ? renderTeacherStudentDetail(studentDetailUid) : renderTeacherStudents();
+  teacherRepaintBehindClear();
 }
 
 /* ── Games access (teacher control) ──────────────────────────────────────
