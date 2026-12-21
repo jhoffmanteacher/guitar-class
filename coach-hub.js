@@ -539,7 +539,7 @@ const GAME_ICO = {
 };
 
 /* The order here is NOT the order on the Games page: GAMES_GROUPS (after this
-   table) sets that. Power Chord Switch is first on the page. */
+   table) sets that. Open Chord Switch ('fvnext') is first on the page (Jonathan, 2026-12-21), then Power Chord Switch and Change Up. */
 const GAMES_META = [
   /* Power Chord Switch runs Change Up's engine (ccSetup('power')) and shares
      its #cc-body, as Finger Gym shares Note Runner's #nr-body. */
@@ -604,7 +604,7 @@ const GAMES_META = [
    from a game in it comes back to it open. Opening a game never needs the
    fold: gamesShow(key) works from anywhere. */
 const GAMES_GROUPS = [
-  { key:'chords',  headKey:'games.hub.groupChords',  games:['power', 'cc', 'fvnext'] },
+  { key:'chords',  headKey:'games.hub.groupChords',  games:['fvnext', 'power', 'cc'] },
   { key:'rhythm',  headKey:'games.hub.groupRhythm',  games:['radar', 'strum', 'patterndet'] },
   { key:'fingers', headKey:'games.hub.groupFingers', games:['fingergym'] },
   { key:'notes',   headKey:'games.hub.groupNotes',   games:['noterunner', 'fretrunner', 'fret', 'fretzap'] },

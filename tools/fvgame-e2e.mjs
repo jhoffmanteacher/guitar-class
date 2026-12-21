@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* fvgame-e2e.mjs — real-browser test of "What's Next?", the Fretboard Animator's game (fingerview-game.js, its hooks
+/* fvgame-e2e.mjs — real-browser test of "Open Chord Switch" (once "What's Next?"), the Fretboard Animator's game (fingerview-game.js, its hooks
    in fingerview-ui.js and fingerview-site-adapter.js, the Games card in coach-hub.js).
 
      node tools/fvgame-e2e.mjs                  the walk (about two minutes: each answer waits FV_GAME.showMs)
@@ -12,7 +12,7 @@
    runs one at a time). Every button is pressed with a real mouse click and every key with a real key event.
 
    What it checks:
-     · the Games page shows the What's Next? card in "Chord switching"; a real click shows its tip and Start; Start
+     · the Games page shows the Open Chord Switch card (once "What's Next?") in "Chord switching"; a real click shows its tip and Start; Start
        opens the animator in game mode (its title, no Back one / Next chord, a score line), on a song the game can
        ask about, at the slowest stop; the Song list holds only such songs
      · on ca-62 (Let It Be), whole song: the song plays on past a point just before the ask, and stops
@@ -197,7 +197,7 @@ try {
     await p.ev(`ensureCoachJs().then(() => goExploreHash('games')).then(() => true)`);
     await p.until(`!!document.querySelector('#games-panel .games-card')`, 15000);
     const card = await p.ev(`(() => { const c = document.querySelector('#games-panel .games-card.gc-fvnext'); return c && { group: c.closest('[data-group]') && c.closest('[data-group]').dataset.group, title: c.querySelector('.games-card-title').textContent }; })()`);
-    check('the Games page shows the What\'s Next? card under Chord switching', card && card.group === 'chords' && card.title === "What's Next?", JSON.stringify(card));
+    check('the Games page shows the Open Chord Switch card under Chord switching', card && card.group === 'chords' && card.title === 'Open Chord Switch', JSON.stringify(card));
     await p.shot('fvn-01-games-page');
     await p.click('#games-panel .games-card.gc-fvnext');
     await sleep(300);
@@ -209,7 +209,7 @@ try {
       const few = ids.filter(id => { const ok = fvCanOpen(id); return !ok || fvGameChanges(ok.T, 0, ok.T.endBars).length < FV_GAME.minChanges; });
       return { title: document.getElementById('fv-title').textContent, prev: !!document.querySelector('#fv-root [data-act=prev]'), score: !!document.querySelector('#fv-root .fvg-score'),
         id: fvS.id, first: ids[0], n: ids.length, all: fvSongList().length, few: few.length, stop: fvS.stop, want: fvGameFirstStop(), url: location.search }; })()`);
-    check('Start opens the animator in game mode: its title, no Back one / Next chord, a score line', v && v.title === "What's Next?" && !v.prev && v.score, JSON.stringify(v));
+    check('Start opens the animator in game mode: its title, no Back one / Next chord, a score line', v && v.title === 'Open Chord Switch' && !v.prev && v.score, JSON.stringify(v));
     check('…on the first song of its list, at the slowest stop, and the list holds only songs with enough chord changes', v && v.id === v.first && v.few === 0 && v.n > 0 && v.n <= v.all && v.stop === v.want && v.stop <= 1, JSON.stringify(v));
     const tr = up && await p.ev(`fvGameSongs().map(x => { const T = fvCanOpen(x.id).T, ch = fvGameChanges(T, 0, T.endBars); const prev = i => { for (let k = i - 1; k >= 0; k--) if (T.events[k].kind === 'chord') return T.events[k].name; return ''; }; return x.id + ' ' + ch.length + '/' + new Set(ch.map(i => prev(i) + '>' + T.events[i].name)).size; }).join(', ')`);
     console.log('  songs (changes/distinct):', tr);
@@ -384,7 +384,7 @@ try {
     const s = await q.ev(`(() => { const st = document.querySelector('.fv-stage').getBoundingClientRect(), b = document.querySelector('.fvg-box').getBoundingClientRect();
       return { head: document.querySelector('.fvg-head').textContent, dir: document.querySelector('.fv-dir').textContent, title: document.getElementById('fv-title').textContent,
         inside: b.left >= st.left && b.right <= st.right && b.top >= st.top && b.bottom <= st.bottom, hidden: document.querySelector('.fvg-box').hidden }; })()`);
-    check('Spanish: the title, the directions and the question', s.title === '¿Qué sigue?' && s.head === '¿Qué acorde sigue?' && s.dir.startsWith('Presiona Reproducir.'), JSON.stringify(s));
+    check('Spanish: the title, the directions and the question', s.title === 'Cambio de acordes abiertos' && s.head === '¿Qué acorde sigue?' && s.dir.startsWith('Presiona Reproducir.'), JSON.stringify(s));
     check('the question box sits inside the stage', !s.hidden && s.inside, JSON.stringify(s));
     await q.shot('fvn-07-question-es-1366');
     await q.ev(`(fvClose(), fvLaunchGame('drill'), true)`);

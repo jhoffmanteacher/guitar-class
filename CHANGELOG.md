@@ -8,6 +8,14 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-21 — "What's Next?" is now "Open Chord Switch"
+
+- **Games**: the game "What's Next?" (in Spanish "¿Qué sigue?") is now called "Open Chord Switch" ("Cambio de acordes
+  abiertos"), on its Games card and on the game's own screen. It is also the first card in the Chord switching row,
+  on the left, ahead of Power Chord Switch and Change Up. The game itself is the same.
+- **Games**: on the Games list, if the Tuner, Metronome or Timer window is open and you click inside it (the needle, the
+  words), Escape now closes just that window and keeps the list, as it does when the cursor is on a button.
+
 ## 2026-12-20 — Fewer names on a set
 
 - **Set name**: the bar above a lesson now reads "Module 4 · Open Chords · Set 2" (in Spanish "… · Unidad 2"). The
