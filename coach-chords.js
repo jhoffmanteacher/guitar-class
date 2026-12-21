@@ -11,11 +11,11 @@
    Power Chord Switch grades the CHORD, not the timing: a change
    is right when any strum while that chord is the current one reads as it
    (ccSpanRule, below ccHoldFinal).
-   In both games a strum with no pitch reading is never the chord, and one with
-   1 or 2 readings counts only when half of them are its notes (rule A:
-   ccToneOk, coachToneCredit in coach-core.js). Both games now compare the whole
-   strum with every chord it could be (coach-opencheck.js); the vote over the
-   readings (ccToneOk) decides only when there was no sound to compare.
+   Both games compare the whole strum with every chord it could be
+   (coach-opencheck.js). In Power Chord Switch a strum with no pitch reading is
+   never the chord (rule A). The vote over the pitch readings (ccToneOk, with all
+   of rule A: coachToneCredit in coach-core.js) decides only when there was no
+   sound to compare.
    ════════════════════════════════════════════════════════════════════ */
 
 const CC_PROGRESSIONS = [
@@ -715,11 +715,11 @@ function ccRecMeta(complete){
               gridStepCapMs: CC_GRID_STEP_CAP_MS,   // the console replays the grid with this cap; a take without it was graded on the uncapped grid
               countInBeats: ccCountInList(),   // each round's count-in clicks, one per stageBpms entry; a take without it counted 4 in every round (before 2026-11-09)
               changeReadings: ccSpanRule()
-                ? 'per change: null = no strum it could use in its span; [] = the strum that decided it had no pitch read (never right); else the midi readings of that strum: for a right change the first strum that read right, for a wrong one the first strum heard (1 or 2 readings right only when half are the new chord\'s notes)'
+                ? 'per change: null = no strum it could use in its span; [] = the strum that decided it had no pitch read (never right); else the midi readings of that strum: for a right change the first strum that read right, for a wrong one the first strum heard' + (cc.openCheck === true ? ' (the whole strum decided, not these readings: chordCheck)' : ' (1 or 2 readings right only when half are the new chord\'s notes)')
                 : 'per change: null = no strum in its window; [] = a strum but no pitch could be read (never right); else the midi readings its chord check used (1 or 2 readings right only when half are the new chord\'s notes)',
               changePick: ccSpanRule() ? 'span' : 'nearest',   // which strum decided a change: 'span' (Power Chord Switch from 2026-11-14) any strum in the chord's span that reads right; 'nearest' (2026-11-13) the one nearest it; none, the first in its window (teacher-mic.js micEvalTakePw)
-              ...(ccIsPower() ? { chordCheck: 'fit' } : {}),   // Power Chord Switch from 2026-12-21: the whole-strum check (coach-opencheck.js ocPowerOk) decided each strum with a reading; a take without it was graded by the vote alone (replay-takes.mjs ownRule)
-              toneRule: 'pitch' },   // the chord check (2026-11-18, rule A, ccToneOk): 'pitch' = no reading is never right, 1 or 2 readings must be half the new chord's notes, power gates [0.22, 0.45, 0.55]; none = under 3 readings passed on timing alone, gates [0.22, 0.45] (teacher-mic.js, tools/mic-sim replay-takes.mjs ownRule)
+              ...(ccIsPower() && cc.openCheck === true ? { chordCheck: 'fit' } : {}),   // Power Chord Switch from 2026-12-21: the whole-strum check (coach-opencheck.js ocPowerOk) decided each strum with a reading; a take without it was graded by the vote alone (replay-takes.mjs ownRule)
+              toneRule: 'pitch' },   // the chord check (2026-11-18, rule A, ccToneOk): 'pitch' = no reading is never right, 1 or 2 readings must be half the new chord's notes (only when the vote decides, since chordCheck), power gates [0.22, 0.45, 0.55]; none = under 3 readings passed on timing alone, gates [0.22, 0.45] (teacher-mic.js, tools/mic-sim replay-takes.mjs ownRule)
     expected: cc.changes.map((c, i) => Object.assign({ i, t: c.t, from: c.from, to: c.to, stage: c.stage == null ? 0 : c.stage, bpm: c.bpm, verdict: c.result,
       readings: c.readings ? c.readings.map(r2) : null }, (cc.retimedStages || []).indexOf(c.stage == null ? 0 : c.stage) >= 0 ? { retimed: true } : {}, c.oc ? Object.assign({ heard: c.oc.heard, fit: c.oc.fit }, c.oc.vote ? { byVote: true } : {}) : {})),
     tempoChanges: (cc.tempoLog || []).slice(),

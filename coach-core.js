@@ -1719,7 +1719,8 @@ function coachToneShare(ev, slot){
 }
 
 /* NO PITCH IS NEVER THE CHORD; A FEW READINGS MUST HIT IT (rule A). The one rule for a strum that gave few pitch
-   readings, in every game that grades a strummed chord: Power Chord Switch and Change Up (ccToneOk, coach-chords.js), the Listening
+   readings, in every game that grades a strummed chord: Power Chord Switch and Change Up (ccToneOk, coach-chords.js; since 2026-12-21
+   only for a strum the whole-strum check, coach-opencheck.js, had no sound for), the Listening
    Coach's chord mode (coachMatchEvent and coachScorePitch, here) and Note Runner's chords (nrFinalizeEvent).
    `pcs`: the pitch class (0-11) of each reading the sound gave; `want`: the chord's pitch classes. Returns
      false  no reading at all: a tap, a muted scratch, a bump, a click is never the chord (before, Power Chord Switch and Change Up passed

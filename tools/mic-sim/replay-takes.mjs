@@ -363,6 +363,8 @@ export function softNotes(takes){
   const notes = [], days = takes.map(t => t.day).filter(Boolean).sort(), newest = days[days.length - 1] || null;
   if (takes.length && takes.length < 15) notes.push(`only ${takes.length} Power Chord Switch takes (15 or more make the counts steadier)`);
   if (newest && (Date.now() - Date.parse(newest)) / 864e5 > 30) notes.push(`the newest take is from ${newest}, more than 30 days ago`);
+  /* since 2026-12-21 the site compares the whole strum (coach-opencheck.js ocPowerOk): a summary has no sound for it */
+  if (takes.some(t => t.sum)) notes.push(`these summaries hold no audio, so the vote decides right or wrong chord here, not the whole-strum check students have since 2026-12-21 (${takes.filter(t => t.d && t.d.chordCheck === 'fit').length} of ${takes.length} takes were graded by it); which strums are heard is this site's. For the check itself: replay-takes.mjs <anonymized audio folder>`);
   return notes;
 }
 export function printReport(takes, rules, NOW, log){

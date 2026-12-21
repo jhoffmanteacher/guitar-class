@@ -251,7 +251,7 @@ export function unFit(src){
   if (src.indexOf('function ocPowerOk(') < 0) return src;
   const rep = (a, b) => { const n = src.split(a).length - 1; if (n !== 1) throw new Error(`candidates(unFit): expected this line once in coach.js, found it ${n} times: ${a.slice(0, 90)}`); src = src.replace(a, () => b); };
   rep('\n  cc.openCheck = true;', '\n  if (!power) cc.openCheck = true;');
-  rep("...(ccIsPower() ? { chordCheck: 'fit' } : {}),", '');
+  rep("...(ccIsPower() && cc.openCheck === true ? { chordCheck: 'fit' } : {}),", '');
   return src;
 }
 

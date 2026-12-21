@@ -667,8 +667,6 @@ async function realTakes(at, rule){
   if (takes.length && AUDIO_RULES.includes(rule)) stale.push(`rule ${rule} reads the strum's audio, which a summary does not hold (it would replay as base): replay it from audio, node tools/mic-sim/replay-takes.mjs <anonymized audio folder> --rules=base,${rule}`);
   console.log(why.length ? 'ASK JONATHAN for new takes (he downloads the recordings, then: node tools/mic-sim/takes-in.mjs):\n' + why.map(w => '  - ' + w).join('\n') : 'Takes are current: no need to ask Jonathan for new ones.');
   if (soft.length) console.log('Note (no need to ask him for this alone): ' + soft.join('; '));
-  /* Since 2026-12-21 the site's own chord check reads the spectrum too (coach-opencheck.js ocPowerOk): with no sound, the vote decides. */
-  if (takes.length && rule === 'base' && site.coachSrc.includes('function ocPowerOk(')) console.log('Note: these summaries hold no audio, so the vote decides right or wrong chord here, not the whole-strum check students have; which strums are heard is this site\'s. For the check itself: replay-takes.mjs <anonymized audio folder>.');
   if (!takes.length) return { rule, ratios: NOW, stale, takes: [] };
   const STALE = 'THE REAL TAKES CANNOT JUDGE THIS SITE: ' + stale.join('; ') + '. The numbers below replay readings made with the old ones: they are not this site\'s.';
   if (stale.length) console.log(STALE);

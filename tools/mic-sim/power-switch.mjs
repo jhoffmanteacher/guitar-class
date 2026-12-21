@@ -10,7 +10,8 @@
 
    usage: node power-switch.mjs <coach.js> [trials=12] [--harm=std|mid|weak]
           [--clarity=<json>]    (compare only this gate; default compares 0.55 with the live power list, RNW_POWER_CLARITY then 0.55)
-   Verdicts, as the game shows them: ok·tone = 3+ readings and they fit the
+   THE VOTE ONLY (ccToneOk): since 2026-12-21 the game compares the whole strum instead (coach-opencheck.js ocPowerOk, measured by
+   closed-loop.mjs) and asks the vote when it had no sound. Verdicts of the vote: ok·tone = 3+ readings and they fit the
    new chord; ok·timing = 1 or 2 readings, at least half the new chord's
    notes (rule A, coachToneCredit, 2026-11-18; the label is older: before
    rule A every strum under 3 readings passed on timing alone); off = "on time but sounded messy"; miss = no

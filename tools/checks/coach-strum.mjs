@@ -1597,7 +1597,7 @@ async function checkTestTakes() {
      check; the play loop, ccResolvePend (Change Up) and ccSpanResolve (Power Chord Switch) ask it only when it is on. */
   {
     const code = stripJsComments(coach), sets = code.match(/\bopenCheck\s*(?:=(?!=)|:)/g) || [], start = stripJsComments(jsFunctionBody(chords, 'ccTestStart') || ''), setup = stripJsComments(jsFunctionBody(chords, 'ccSetup') || '');
-    if (sets.length !== 2 || (code.match(/\bopenCheck\b/g) || []).length !== 6 || !/if \(tt\.check === 'nine'\) cc\.openCheck = true;/.test(start) || !/const power = mode === 'power';[\s\S]*\n  cc = \{[^\n]*\};\n  cc\.openCheck = true;/.test(setup)) fail(`the nine-chord check is turned on in ${sets.length} place(s), and named ${(code.match(/\bopenCheck\b/g) || []).length} time(s) in the arcade (want 6: the two switches, ccLoop, ccResolvePend twice, ccSpanResolve; one switch in ccSetup right after its cc, for both games, and one in ccTestStart when the page's pick is 'nine')`);
+    if (sets.length !== 2 || (code.match(/\bopenCheck\b/g) || []).length !== 8 || !/if \(tt\.check === 'nine'\) cc\.openCheck = true;/.test(start) || !/const power = mode === 'power';[\s\S]*\n  cc = \{[^\n]*\};\n  cc\.openCheck = true;/.test(setup)) fail(`the nine-chord check is turned on in ${sets.length} place(s), and named ${(code.match(/\bopenCheck\b/g) || []).length} time(s) in the arcade (want 8: the two switches, ccLoop, ccResolvePend twice, ccSpanResolve, ccRecMeta twice; one switch in ccSetup right after its cc, for both games, and one in ccTestStart when the page's pick is 'nine')`);
     if (!/const oc = cc\.openCheck === true \? ocJudge\(ch, p\.t\) : null;/.test(jsFunctionBody(chords, 'ccResolvePend') || '') || (code.match(/\bocJudge\(/g) || []).length !== 2 || !/const rms = coachReadFrame\(\);\s*if \(cc\.openCheck === true\) ocCapture\(\);/.test(code) || (code.match(/\bocCapture\(/g) || []).length !== 2)
       fail('the nine-chord check is asked somewhere other than behind cc.openCheck === true in ccLoop and ccResolvePend');
     if (/\bopenCheck\b/.test(stripJsComments(siteSource('app.js', ROOT)))) fail('an app/*.js part names openCheck: only ccSetup and ccTestStart may turn the nine-chord check on');
@@ -1648,30 +1648,36 @@ async function checkTestTakes() {
       try {
         const names = ['E5', 'F5', 'G5', 'A5', 'B5', 'C5', 'D5'], root = {};
         CC_POWER_PROGRESSIONS.forEach(p => (p.chords || []).forEach(n => { const m = chordMidis(pwBaseName(n, p.shapes)), r = Math.min.apply(null, m); out.shapes++; if (r < OC_PW_LO || r > OC_PW_HI || m.join() !== [r, r + 7, r + 12].join()) out.outside.push(n + ' ' + m); }));
-        cc = { openCheck: true, shapes: undefined, changes: [], classes: {} };
+        cc = { mode: 'power', openCheck: true, shapes: undefined, changes: [], classes: {} };
         names.forEach(n => { root[n] = Math.min.apply(null, chordMidis(n)); cc.classes[n] = [root[n] % 12, (root[n] + 7) % 12]; });
         const pw = r => [r, r + 7, r + 12];
-        /* every power chord, and every fret between: right for its own name only */
-        for (let r = OC_PW_LO; r <= OC_PW_HI; r++){ feed([[500, pw(r)]]); const f = ocPowerFits(t); names.forEach(n => { const ok = ocPowerOk(f, { to: n }); if (root[n] === r ? ok !== true : ok !== false) (root[n] === r ? out.missed : out.wrong).push(r + ' as ' + n); }); }
+        /* every power chord, and every fret between: right for its own name only (E5's octave, 52, is an E5 too) */
+        for (let r = OC_PW_LO; r <= OC_PW_HI; r++){ feed([[500, pw(r)]]); const f = ocPowerFits(t); names.forEach(n => { const ok = ocPowerOk(f, { to: n }), same = root[n] % 12 === r % 12; if (same ? ok !== true : ok !== false) (same ? out.missed : out.wrong).push(r + ' as ' + n); }); }
         feed([[500, [40].concat(pw(47))]]); out.b5OpenLow = ocPowerOk(ocPowerFits(t), { to: 'B5' });
         /* the two rules of ocPowerOk made-up strums do not reach, on given fits: E5 (40) never beats B5 but its octave (52) does, and does beat
            any other chord; a chord that fits best but under 0.40 is not right */
         const given = (o, to) => { const f = {}; for (let r = OC_PW_LO; r <= OC_PW_HI; r++) f[r] = o[r] || 0.1; return ocPowerOk(f, { to }); };
-        out.rules = [given({ 40: 0.8, 47: 0.7 }, 'B5'), given({ 52: 0.8, 47: 0.7 }, 'B5'), given({ 40: 0.8, 45: 0.7 }, 'A5'), given({ 47: 0.8, 40: 0.7 }, 'E5'), given({ 43: 0.39 }, 'G5'), given({ 43: 0.41 }, 'G5')].join();
+        out.rules = [given({ 40: 0.8, 47: 0.7 }, 'B5'), given({ 52: 0.8, 47: 0.7 }, 'B5'), given({ 40: 0.8, 45: 0.7 }, 'A5'), given({ 47: 0.8, 40: 0.7 }, 'E5'), given({ 40: 0.7, 52: 0.8 }, 'E5'), given({ 43: 0.39 }, 'G5'), given({ 43: 0.41 }, 'G5')].join();
         /* the live path: ccSpanResolve, with the readings a strum left */
         const go = (to, readings, cutAt, at) => { const c = { from: 'G5', to, result: null, pend: { t: at || t, readings, dev: 0 } }; cc.changes = [c]; if (typeof cutAt === 'number') ccSpanResolve(readings, cutAt); else ccSpanResolve(readings); return c.result || c.hold.v; };
         feed([[500, pw(48)]]);
         out.live.right = go('C5', [48]); out.live.other = go('F5', [48, 48, 48]); out.live.noPitch = go('C5', []); out.live.offReading = go('C5', [50]);
         out.live.voteRight = go('F5', [48, 48, 48], null, t + 9000);          // no sound there: the vote, which C5's note C passes for F5
         cc.openCheck = undefined; out.live.off = go('F5', [48, 48, 48]); cc.openCheck = true;
+        /* a strum no other strum cuts short, finished the way the play loop finishes it (ccResolvePend), and a song's open A5, which has its
+           own shape: the vote would pass both wrong ones */
+        const loop = (to, readings) => { const c = { from: 'G5', to, result: null, pend: { t, readings, dev: 0 } }; cc.changes = [c]; ccResolvePend(c); return c.result || c.hold.v; };
+        out.live.loop = loop('C5', [48]) + ' ' + loop('F5', [48, 48, 48]);
+        cc.shapes = PW_A5_OPEN; cc.classes.A5o = [9, 4]; feed([[500, chordMidis(pwBaseName('A5o', PW_A5_OPEN))]]); out.live.openA = go('A5o', [45]);
+        feed([[500, pw(50)]]); out.live.openAwrong = go('A5o', [57, 57, 57]); cc.shapes = undefined; feed([[500, pw(48)]]);
         /* the next strum (D5, at 650 ms) ends the check of C5: only the sound before it is judged; under 60 ms of it leaves the vote */
         feed([[500, pw(48)], [650, pw(50)]]); out.live.cut = go('C5', [48], t + 150); out.live.cutNext = go('D5', [50, 50, 50], t + 150); out.live.short = go('F5', [48, 48, 48], t + 100);
       } finally { cc = k.cc; coachCtx = k.coachCtx; coachFrameBuf = k.coachFrameBuf; coachReadCtxT = k.coachReadCtxT; performance.now = k.now; ocRing = null; ocEnd = -1; ocSr = 0; ocEndT = 0; }
       return JSON.stringify(out);
     })()`));
-    if (!o.shapes || o.outside.length || o.missed.length || o.wrong.length || o.b5OpenLow !== true) fail(`Power Chord Switch's check on made-up strums: ${o.shapes} chords of the game, outside roots 40 to 52 or not a power chord: ${o.outside.join('; ') || 'none'}; not read as themselves ${o.missed.join(', ') || 'none'}; passed as another chord ${o.wrong.join(', ') || 'none'} (want seven right, 0 of 84 wrong); B5 with the open low E ringing ${o.b5OpenLow} (want true)`);
-    if (o.rules !== 'true,false,false,false,false,true') fail(`Power Chord Switch's check on given fits: ${o.rules}, want true,false,false,false,false,true (E5 fitting better never turns B5 down, its octave does, E5 turns A5 down, B5 turns E5 down; a best fit of 0.39 is not right, 0.41 is)`);
-    const want = { right: 'ok', other: 'off', noPitch: 'off', offReading: 'ok', voteRight: 'ok', off: 'ok', cut: 'ok', cutNext: 'off', short: 'ok' };
+    if (!o.shapes || o.outside.length || o.missed.length || o.wrong.length || o.b5OpenLow !== true) fail(`Power Chord Switch's check on made-up strums: ${o.shapes} chords of the game, outside roots 40 to 52 or not a power chord: ${o.outside.join('; ') || 'none'}; not read as themselves ${o.missed.join(', ') || 'none'}; passed as another chord ${o.wrong.join(', ') || 'none'} (want eight right, E5 at both octaves; 0 of 83 others); B5 with the open low E ringing ${o.b5OpenLow} (want true)`);
+    if (o.rules !== 'true,false,false,false,true,false,true') fail(`Power Chord Switch's check on given fits: ${o.rules}, want true,false,false,false,true,false,true (E5 fitting better never turns B5 down, its octave does, E5 turns A5 down, B5 turns E5 down, E5's own octave never does; a best fit of 0.39 is not right, 0.41 is)`);
+    const want = { right: 'ok', other: 'off', noPitch: 'off', offReading: 'ok', voteRight: 'ok', off: 'ok', loop: 'ok off', openA: 'ok', openAwrong: 'off', cut: 'ok', cutNext: 'off', short: 'ok' };
     if (JSON.stringify(o.live) !== JSON.stringify(want)) fail(`Power Chord Switch's check through ccSpanResolve: ${JSON.stringify(o.live)}, want ${JSON.stringify(want)} (another chord wrong even when its notes pass the vote; no pitch reading never right; no sound, or under 60 ms before the next strum, left to the vote; the next strum's sound never judged)`);
   }
   const route = jsFunctionBody(shell, 'routeExploreHash') || '';

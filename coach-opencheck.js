@@ -2,7 +2,8 @@
    A stronger chord check for Change Up's open chords, for a QUIET ROOM with one guitar (Jonathan, 2026-12-18: "design it only for a quiet
    room"). Since 2026-12-21 it grades EVERY student's Change Up (Jonathan: "we are letting the noisy room stuff go", students move to
    quieter spots for mic activities): ccSetup, coach-chords.js, turns it on. Power Chord Switch has its own twin of it, against the power
-   chords instead (ocPowerOk, at the end of this file). The teacher's #test-takes page still picks per round: "New check" (ccTestStart) or today's vote, to compare (checks 1gi).
+   chords instead (ocPowerOk, at the end of this file). The teacher's #test-takes page still picks per round: "New check" (ccTestStart) or
+   today's vote, to compare (checks 1gi).
    His 2026-12-21 takes (rows 1, 4, 5): right chords 11 of 11, wrong chords caught 22 of 22 (the vote: 9 of 11, 13 of 22).
 
    Today's vote hears one pitch at a time, and a wrong chord that shares notes with the right one often passes it (the teacher's thirteen
@@ -157,12 +158,15 @@ function ocPowerFits(t, cutAt){
   return out;
 }
 /* Does the strum with these fits read as the change's new chord? true / false, or null for a chord outside the thirteen.
-   B5 with the open low E ringing under it is E, B, F# and B, nearly an E5: E5 never beats B5 (E5 played instead of B5 still loses, to the
-   E5 an octave up). */
+   Two rivals are not counted:
+     E5 (40) against B5: B5 with the open low E ringing under it is E, B, F# and B, nearly an E5. E5 played instead of B5 still loses, to
+       the E5 an octave up.
+     the E5 an octave up (52) against E5 (40), the only chord whose octave is among the thirteen: the same notes, and it fits 0.02 to 0.07
+       better when the low strings smear (two strums close together, a slow frame). */
 function ocPowerOk(fits, ch){
   const due = Math.min.apply(null, chordMidis(pwBaseName(ch.to, cc.shapes)));
   if (!(due in fits)) return null;
   let best = 0;
-  for (let r = OC_PW_LO; r <= OC_PW_HI; r++) if (fits[r] > best && !(due === 47 && r === 40)) best = fits[r];
+  for (let r = OC_PW_LO; r <= OC_PW_HI; r++) if (fits[r] > best && !(due === 47 && r === 40) && !(due === 40 && r === 52)) best = fits[r];
   return fits[due] >= OC_MIN_FIT && best - fits[due] <= OC_TIE;
 }

@@ -506,8 +506,9 @@ student or noisy-room takes until the quiet-room check works.
   score is about changing in time). Takes say `changePick: 'span'`. To roll back: `ccSpanRule` returns false.
 - **The whole-strum check (2026-12-21, Power Chord Switch; Jonathan: "Switch students to it").** `coach-opencheck.js`
   `ocPowerOk`, asked in `ccSpanResolve`: the strum's sound against thirteen power chords (roots MIDI 40 to 52); the chord due
-  must fit 0.40 and be within 0.02 of the best. Rule A stands: no pitch reading, never right. No sound to compare: the old
-  vote. E5 never beats B5 (B5 with the open low E ringing is nearly an E5). Takes say `chordCheck: 'fit'`; the old check is
+  must fit 0.40 and be within 0.02 of the best. Of rule A, "no pitch reading, never right" stands; its second half (1 or 2
+  readings: half must fit) now holds only in the old vote, which decides when there is no sound to compare. E5 never beats
+  B5 (B5 with the open low E ringing is nearly an E5), and the E5 an octave up never beats E5 (review, 2026-12-21). Takes say `chordCheck: 'fit'`; the old check is
   `--vote` / rule `vote` in `tools/mic-sim`. His 61 real strums, right 320 -> 324 of 324, wrong caught 1363 -> 1750 of 1750;
   three quiet class takes 37 -> 36 of 39 marked right, all 41 (mostly loud) 240 -> 168 of 326: quiet spots only. Not tested:
   a Chromebook mic with known chords, buzzing strings. To roll back: `if (!power)` before `cc.openCheck = true` in `ccSetup`.
