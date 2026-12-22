@@ -617,12 +617,13 @@ async function tuneQuizWalk(page, run, events, stats, base) {
   await run('tunequiz:release', `(window.dispatchEvent(new PointerEvent('pointerup')), 1)`, 50);
   const t1 = await run('tunequiz:turned', state, 400), t2 = await run('tunequiz:still', state, 10);
   if (!t1 || !(t1.c[0] > s.c[0] + 10) || t1.c[0] !== t2.c[0]) fail('holding Tighten', `low E went ${s.c[0]} -> ${t1 && t1.c[0]} -> ${t2 && t2.c[0]} cents, expected up, then still`);
-  await run('tunequiz:close', 'caCloseOpen()', 500);
+  await run('tunequiz:close', `document.querySelector('.ca-bar-back').click()`, 500);
   const cl = await run('tunequiz:closed', state, 10);
   if (!cl || cl.hosts !== 0 || cl.ready || !cl.c || cl.c[0] !== t2.c[0]) fail('closing the card', JSON.stringify(cl) + ', expected no guitar left and the strings where they were');
-  await run('tunequiz:reopen', `caFocusActivity('ca-92')`, 700);
-  await run('tunequiz:step2', `caFocusGo('ca-92', 3)`, 300);
+  /* Reopened by its own title, which redraws nothing: the guitar has to come back by itself. */
+  await run('tunequiz:reopen', `document.querySelector('.ca-card[data-id="ca-92"] > summary').click()`, 700);
   for (let k = 0; k < 60; k++) { s = await run('tunequiz:reload', state, 250); if (!s || s.ready || s.failed) break; }
+  if (!s || !s.ready || !s.shown) fail('reopening the card by its title', JSON.stringify(s) + ', expected the guitar back');
   await run('tunequiz:tune', `(tuneQuizzes['${K}'].g.c = [0, 0, 0, 0, 0, 0], ${btn('check')}.click(), 1)`, 5000);
   const won = await run('tunequiz:won', `({ phase: tuneQuizzes['${K}'].phase, pass: tuneQuizPassed('ca-92'), step: caStepDone['ca-92:3'] === true, done: classActivities['ca-92'] === true })`, 10);
   if (!won || won.phase !== 'won' || !won.pass || !won.step || !won.done) fail('six strings in tune', JSON.stringify(won));

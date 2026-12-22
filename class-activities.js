@@ -13388,8 +13388,8 @@ window.CLASS_ACTIVITIES = [
       {
         label:    'Open the Tuner',
         label_es: 'Abre el Afinador',
-        text:    'Open the Tuner at the top of this page, turn it on, and pluck low E until a letter shows.',
-        text_es: 'Abre el Afinador arriba en esta página, enciéndelo y pulsa Mi grave hasta ver una letra.',
+        text:    'Open the Tuner at the top of this page, allow the mic, and pluck low E until a letter shows.',
+        text_es: 'Abre el Afinador arriba en esta página, permite el micrófono y pulsa Mi grave hasta ver una letra.',
       },
       {
         label:    'Your low E string',

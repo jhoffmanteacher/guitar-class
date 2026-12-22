@@ -1235,6 +1235,10 @@ function checkTuneQuiz(ctx) {
     ['`rotate(${-state.turn[i]})`', 'counterclockwise to tighten in the flat drawing'], ['arrow.scale.set(1, turnDir, 1)', 'the arrow turning with the button'], ['turnDir = d > 0 ? 1 : -1;', 'the arrow turning with the button'], ['state.turn[i] += by * DEG_PER_CENT', 'tighter = a positive turn'],
     ['tune: [[54.8, 5.5, -36], [56.4, -.1, -2.4], [0, 1, 0]', "the view from behind, the player's side"]];
   for (const [line, what] of TURN) if (!gsrc.includes(line)) flag('tools/tuning-guitar/guitar.src.js lost its line for ' + what + ': ' + line);
+  /* A locked card is never first or "next", and a card opened by its title gets its guitar back. tools/visible-loop.mjs plays the first card. */
+  const list = readFileSync(join(ROOT, 'app/activities-list.js'), 'utf8'), acts2 = readFileSync(join(ROOT, 'app/activities-2.js'), 'utf8');
+  for (const [src, line, what] of [[list, 'const rankOf = a => caNeedsPass(a) ? 2 : ', 'the locked card below the rest'], [list, '!s1Ids.has(a.id) && !caNeedsPass(a));', 'the locked card never next'],
+    [list, 'clears[a.id] !== true && !caNeedsPass(a),', 'the locked card last in Since your last visit'], [acts2, "else if(typeof tuneQuizResumeIn === 'function') tuneQuizResumeIn(details);", 'the guitar back when a card is opened by its title']]) if (!src.includes(line)) flag('lost the line for ' + what + ': ' + line);
   const defined = Object.keys(loadI18nTable() || {}).filter(k => /^tq\./.test(k));
   const used = new Set(), origT = ctx.t, origGet = ctx.document.getElementById;
   let R = null;
@@ -1258,7 +1262,7 @@ function checkTuneQuiz(ctx) {
       if(TQ_CIRCLE.join('') !== 'ABCDEFG') no('the circle is ' + TQ_CIRCLE.join(' ') + ', pinned A to G from the top');
       for(let i = 0; i < ${EXPECT.guitars}; i++){
         const g = tqGuitar(rnd), off = g.c.map(Math.abs);
-        if(tqOff(g).length !== 6 || Math.max(...off) >= TQ_SNAP || off.filter(x => x < 50).length !== 3) no('a guitar starts at ' + g.c.join(' '));
+        if(tqOff(g).length !== 6 || Math.max(...off) >= TQ_SNAP || off.filter(x => x < 50).length !== 3 || off.some(x => Math.round(x / 100) > 1)) no('a guitar starts at ' + g.c.join(' '));
         R.g++;
       }
       /* What the words say, against the picture: the reason, the needle's side, the order of the answers and the names. */
@@ -1270,6 +1274,7 @@ function checkTuneQuiz(ctx) {
         for(const kind of TQ_KINDS) for(const roll of [0, .99]){
           const q = tqQuestion(kind, () => roll), why = tqWhy(q), low = q.answer === 0, h = tqScreenHtml({ phase: 'ask', q: [q], i: 0, right: 0, pick: null });
           if(kind === 'far' ? !W.stop.test(why) : !((low ? W.tight : W.loose).test(why) && (low ? W.low : W.high).test(why)) || (low ? W.loose : W.tight).test(why) || (low ? W.high : W.low).test(why)) no(lang + ' ' + kind + ': the reason for answer ' + q.answer + ' is "' + why + '"');
+          if(kind !== 'needle' && !(why.search(new RegExp('\\\\b' + q.shows + '\\\\b')) < why.lastIndexOf(TQ_STRINGS[q.s] + (kind === 'far' ? ' ' : lang === 'en' ? ',' : ':')))) no(lang + ' ' + kind + ': "' + why + '" does not name ' + q.shows + ' first, then the string ' + TQ_STRINGS[q.s]);
           if(kind === 'needle' && (!(low ? W.left : W.right).test(why) || !h.includes('left:' + (low ? 22 : 78) + '%') || !(low ? W.left : W.right).test(h.match(/tqz-meter" role="img" aria-label="([^"]*)"/)[1]))) no(lang + ' needle: the needle and the words for answer ' + q.answer + ' are on different sides');
           const opts = [...h.matchAll(/data-n="(\\d)"[^>]*>([^<]*)</g)].map(m => m[1] + m[2]);
           if(opts.length !== 4 || !W.tight.test(opts[0]) || !W.loose.test(opts[1]) || !W.stop.test(opts[3]) || opts.map(o => o[0]).join('') !== '0123') no(lang + ': the answers are ' + opts.join(' | '));
@@ -1278,6 +1283,8 @@ function checkTuneQuiz(ctx) {
         if(turn.length !== 2 || !(turn[0].startsWith('-1') && W.loose.test(turn[0])) || !(turn[1].startsWith('1') && W.tight.test(turn[1]))) no(lang + ': the turning buttons are ' + turn.join(' | ') + ', expected Loosen (-1) left of Tighten (1)');
       }
       setLang('en');
+      const ring = [...tqRingHtml().matchAll(/<g( class="is-string")?><circle cx="([\\d.]+)" cy="([\\d.]+)"[^>]*><text[^>]*>([A-G])</g)].map(m => ({ s: !!m[1], x: +m[2], y: +m[3], n: m[4] }));
+      if(ring.length !== 7 || ring[0].n !== 'A' || ring[0].x !== 112 || ring[0].y > 60 || ring[1].n !== 'B' || !(ring[1].x > 150) || ring.filter(r => r.s).map(r => r.n).join('') !== 'ABDEG') no('the circle is drawn as ' + JSON.stringify(ring));
       const read = c => { const r = tqRead({ c: [c, 0, 0, 0, 0, 0], s: 0 }); return r.note + r.cents; };
       if([0, 4, -30, 100, -110, 190].map(read).join() !== 'E0,E4,E-30,F0,D#-10,F#-10') no('tqRead on low E reads ' + [0, 4, -30, 100, -110, 190].map(read).join());
 
@@ -1355,7 +1362,9 @@ function checkTuneQuiz(ctx) {
           } } finally { tqBox = was; } }
         caStepDone = {}; classActivities = {};
         if(caRequiredFirst([B, A], a => caNeedsPass(a) ? 2 : 1).map(a => a.id).join() !== 'ca-92,ca-101') no('the locked card is not below the card that opens it');
-        if(caWhereLine(B) !== '') no('the locked card says where to start: ' + caWhereLine(B));
+        if(!/^Pass the quiz/.test(caWhereLine(B)) || /ca-hero-cta/.test(caHeroCardHtml(B))) no('the closed locked card does not say it is locked, or has a Start');
+        caStepDone = { 'ca-92:3': true }; if(caStepIsDone(A, 3) || !caStepIsDone({ id: 'ca-92', steps: [{}, {}, {}, {}] }, 3)) no('an old ca-92 tick reads as a passed quiz');
+        caStepDone = {};
       } finally {
         onCaStepChange = keep.step; onClassActivityChange = keep.act; caStepDone = keep.done; classActivities = keep.acts; loadScriptOnce = keep.load;
         isGatePreviewer = keep.prev; caIsVisible = keep.vis; progressLoadFailed = keep.fail; renderClassActivities = keep.render; setLang('en');

@@ -654,7 +654,8 @@ function mLanding(S, nav) {
 function mFirstProblem(S, got) {
   const clears = mMap(mMap(S.doc, 'activityClears'), S.uid);
   const dateOf = a => mMap(S.doc, 'activityDates')[a.id] || '';
-  const cands = ACTS.filter(a => mVisible(a, S) && S.done[a.id] !== true && clears[a.id] !== true && !mS1(a, S.doc));
+  const cands = ACTS.filter(a => mVisible(a, S) && S.done[a.id] !== true && clears[a.id] !== true && !mS1(a, S.doc)
+    && !(a.needsPass && !S.previewer && S.progressOk));   // locked until the quiz in the other card is passed (these cases never pass it)
   const req = cands.filter(a => !mStudentOptional(a, S));
   if (!cands.length) return got === null ? null : `${got} is first, but nothing unfinished and not cleared is left`;
   const pool = req.length ? req : cands;

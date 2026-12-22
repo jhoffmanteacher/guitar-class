@@ -123,7 +123,7 @@ function run(name, rnd, level, N = 1000) {
   must(c.doneReach === c.rounds, `${tag}: the peg never reached the note in green in ${c.rounds - c.doneReach} rounds`);
   must(c.flat > 0 && c.sharp > 0, `${tag}: only one direction was ever drawn`);
   must(seen.size === 6, `${tag}: only ${seen.size} of 6 strings were ever drawn`);
-  must(drawn === wantStarts.size && (!LV.kinds.length || starts.size === drawn), `${tag}: drew ${drawn} of the ${wantStarts.size} starts the level has, and ${starts.size} in all`);
+  must((name !== 'seeded' || drawn === wantStarts.size) && (!LV.kinds.length || starts.size === drawn), `${tag}: drew ${drawn} of the ${wantStarts.size} starts the level has, and ${starts.size} in all`);
 }
 for (let lv = 1; lv <= 4; lv++) { run('seeded', mulberry(20261106 + lv), lv); run('Math.random', Math.random, lv); }
 

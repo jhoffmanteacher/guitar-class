@@ -882,7 +882,7 @@ function caSinceGroup(list, today, clears, boardPos){
   const last = caSinceLastVisit(today);
   if(!last) return null;
   return caSinceMissed({ today, last, cards: list.map(a => ({
-    id: a.id, date: caDate(a), required: !caIsOptional(a) && clears[a.id] !== true,
+    id: a.id, date: caDate(a), required: !caIsOptional(a) && clears[a.id] !== true && !caNeedsPass(a),
     done: classActivities[a.id] === true, inToday: caTodayIds.includes(a.id), pos: boardPos[a.id] })) });
 }
 /* The group's markup: "Since your last visit · <the last day with saved

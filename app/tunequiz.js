@@ -16,7 +16,7 @@
    THE GUITAR: tuning-guitar.js (built from tools/tuning-guitar/), 794 KB, loaded when the quiz starts and never before.
    It draws the guitar in 3D, or flat where 3D runs slowly, and sounds the strings. This file owns the numbers: st.g.c[i]
    is how far string i is from its own note, in cents (100 = one note). Three strings start under half a note off, three
-   start about 1 or 2 notes off. "Check my guitar" passes when all six are within TQ_OK. A string more than TQ_SNAP too
+   start about 1 note off, never more than 1 letter (past that is "stop and ask"). "Check my guitar" passes when all six are within TQ_OK. A string more than TQ_SNAP too
    high breaks: a new guitar, the questions stay done.
 
    WHAT IS SAVED: only the pass, `<activity id>:pass` in caSteps (tuneQuizPassed, app/activities.js), with the step's tick
@@ -25,7 +25,7 @@ const TQ_KINDS = ['needle', 'low', 'high', 'far'];
 const TQ_NOTES = ['E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B', 'C', 'C#', 'D', 'D#'];   // what the tuner can show, going up
 const TQ_CIRCLE = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];                               // the circle beside it, clockwise from the top
 const TQ_STRINGS = ['E', 'A', 'D', 'G', 'B', 'E'];                                   // low E first
-const TQ_STARTS = [25, 35, 45, 90, 120, 190];                                        // how far off the strings start, in cents
+const TQ_STARTS = [25, 35, 45, 90, 110, 145];                                        // how far off the strings start, in cents
 const TQ_OK = 5;             // cents: in tune
 const TQ_SNAP = 250;         // cents too high: the string breaks
 const TQ_LOW = -500;         // cents: as loose as a string goes
@@ -265,6 +265,10 @@ function tqShowPass(key){
   if(c && caOpenId === c.id) renderClassActivities();                    // the card's tick, its Mark complete and Part 2's lock
   else tqRepaint(key);
   tqFocus(key);
+}
+/* A card opened by its own title is not redrawn, so its guitar is put back here (caOnToggle). */
+function tuneQuizResumeIn(card){
+  Object.keys(tuneQuizzes).forEach(k => { if(tuneQuizzes[k].phase === 'tune' && drillBoxInScope(tqBox(k), card)) tqAttach(k); });
 }
 /* `scope` (a closing card): the guitar goes, so its 3D picture is not kept for a card nobody sees; the questions and the
    strings stay where they were. Without it (another sound starts, a hidden tab): only the sound and the turning stop. */

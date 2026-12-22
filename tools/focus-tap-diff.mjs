@@ -342,7 +342,8 @@ function setUp(F, place, lang, mode){
     currentUser = __s.dev ? { uid: 'dev-user' } : null; window.__caWorkDays = __s.dev ? ['2025-10-31'] : [];
     caTodayStr = () => __s.today; caTodoOpen = true; caFinishedOpen = false; caLinkMissingId = null; caNudgeId = null; caSinceRepaint = false;
     for (const k in caModFoldOpen) delete caModFoldOpen[k];
-    caStepDone = {}; caStepOpen = {}; caRevealedTabs.clear(); caSwap = __s.swap;
+    caStepDone = {}; caStepOpen = {}; { const nk = CLASS_ACTIVITIES.find(a => a.id === __s.F).needsPass; if (nk) caStepDone[nk + ':pass'] = true; }   // walked open: a locked card has no steps
+    caRevealedTabs.clear(); caSwap = __s.swap;
     for (const k in caChordModes) delete caChordModes[k];
     if (__s.mode && __s.mode.chord) caChordModes[__s.F] = __s.mode.chord;
     if (__s.mode && __s.mode.path) caStepDone[__s.F + ':path:' + __s.mode.path] = true;

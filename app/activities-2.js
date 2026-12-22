@@ -355,6 +355,7 @@ function caStopRoundsIn(card){
 function caOnToggle(details){
   /* Before any branch below re-renders the list (caStopRoundsIn). */
   if(!details.open) caStopRoundsIn(details);
+  else if(typeof tuneQuizResumeIn === 'function') tuneQuizResumeIn(details);
   /* Closing a Level up's target that sits in its card's slot puts that card
      back, open, where the student left it (caCardLinkHtml). */
   if(!details.open && caSwap && details.dataset.id === caSwap.to && caOpenId === caSwap.to){

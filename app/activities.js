@@ -214,11 +214,20 @@ function caNeedsPass(a){
   if(!a || !a.needsPass || tuneQuizPassed(a.needsPass) || classActivities[a.id] === true) return false;
   return !(progressLoadFailed || isGatePreviewer());
 }
-function caLockedBodyHtml(a){
+/* A quiz step's own tick counts only with the pass: ca-92 had four other steps before 2026-12-22, under the same keys. */
+function caStepIsDone(a, si){ return caStepDone[`${a.id}:${si}`] === true && !(caIsPassStep((a.steps || [])[si]) && caMustPass(a)); }
+function caLockOpener(a){
   const first = (window.CLASS_ACTIVITIES || []).find(x => x.id === a.needsPass);
-  const name = first ? caTitle(first) : '';
-  const can = !!first && caIsVisible(first);
-  return `<div class="ca-card-body"><p class="ca-needs-pass">${escHtml(t(can ? 'ca.needsPass' : 'ca.needsPassAsk', { name }))}</p>`
+  return { first, can: !!first && caIsVisible(first) };
+}
+/* Why the card is shut: on its closed card (caWhereLine) and in it. */
+function caLockedLine(a){
+  const { first, can } = caLockOpener(a);
+  return t(can ? 'ca.needsPass' : 'ca.needsPassAsk', { name: first ? caTitle(first) : '' });
+}
+function caLockedBodyHtml(a){
+  const { first, can } = caLockOpener(a);
+  return `<div class="ca-card-body"><p class="ca-needs-pass">${escHtml(caLockedLine(a))}</p>`
     + (can ? `<button type="button" class="ca-mark-btn" onclick="caFocusActivity(${jsonAttrArg(first.id)})">${escHtml(t('ca.needsPassOpen'))}</button>` : '') + '</div>';
 }
 function caMarkRowHtml(a, done, markLabel){
@@ -355,7 +364,7 @@ function caCardBodyBlockHtml(a, done, focus, card){
   const chooser = !card && caChooserUp(a);
   const steps = a.steps || [];
   const route = caRoute(a);   // flat step indices on the student's route — see PATHS
-  const stepsHtml = (card || chooser) ? '' : route.map((si, pos) => caStepHtml(a, steps[si], si, si === openStepIdx, caStepDone[`${a.id}:${si}`] === true, { pos, total: route.length })).join('');
+  const stepsHtml = (card || chooser) ? '' : route.map((si, pos) => caStepHtml(a, steps[si], si, si === openStepIdx, caStepIsDone(a, si), { pos, total: route.length })).join('');
   const markLabel = done ? t('ca.completed') : t('ca.markComplete');
   return `<div class="ca-card-body">
       ${card ? caCardBodyHtml(a) : caChordSwitchHtml(a) + caKeySwitchHtml(a) + caIntroHtml(a, focus, chooser ? 0 : openStepIdx)}
@@ -396,7 +405,8 @@ function caKindPicHtml(a){
    nobody has started whose step has no name: the tile then shows the
    intro's first sentence as before. */
 function caWhereLine(a){
-  if(!a || a.kind === 'check' || caIsCard(a) || caChooserUp(a) || caNeedsPass(a)) return '';
+  if(!a || a.kind === 'check' || caIsCard(a) || caChooserUp(a)) return '';
+  if(caNeedsPass(a)) return caLockedLine(a);
   const route = caRoute(a);
   // A one-step ladder (ca-52) and the path picker (no route yet) keep the intro.
   if(route.length < 2) return '';
@@ -441,7 +451,7 @@ function caHeroCardHtml(a, chipIso = ''){
       </div>
       <div class="ca-hero-side${thumbHtml ? '' : ' ca-hero-side--cta-only'}">
         ${thumbHtml}
-        <span class="ca-hero-cta">${escHtml(t(ctaKey))} &rarr;</span>
+        ${caNeedsPass(a) ? '' : `<span class="ca-hero-cta">${escHtml(t(ctaKey))} &rarr;</span>`}
       </div>
     </summary>
     ${caCardBodyBlockHtml(a, done, focus, card)}
@@ -523,7 +533,7 @@ function caResetRevealsIfNewDay(){
 // The first not-done step on the student's route (a flat index), -1 = all done.
 function caDefaultOpenStep(a){
   const route = caRoute(a);
-  for(const i of route) if(caStepDone[`${a.id}:${i}`] !== true) return i;
+  for(const i of route) if(!caStepIsDone(a, i)) return i;
   return -1;
 }
 function caStepStatusHtml(n, isDone){ return isDone ? '&#x2713;' : String(n); }
@@ -874,7 +884,7 @@ function caFocusDotsHtml(a, cur){
   const reachPos = route.indexOf(reach);
   const dots = route.map((si, pos) => {
     const st = steps[si];
-    const done = caStepDone[`${a.id}:${si}`] === true;
+    const done = caStepIsDone(a, si);
     // A finished activity never re-locks: once the activity is complete,
     // every step button stays open, whatever its saved ticks say.
     const locked = classActivities[a.id] !== true && reachPos >= 0 && pos > reachPos;
@@ -1007,7 +1017,7 @@ function caFocusGotIt(id, si){
   const pos = route.indexOf(si);
   const last = pos >= route.length - 1;
   const next = last ? si : route[pos + 1];
-  if(caStepDone[key] !== true && caIsPassStep(a.steps[si]) && caMustPass(a)) return;
+  if(caIsPassStep(a.steps[si]) && caMustPass(a)) return;
   if(caStepDone[key] === true){
     if(last) onCaStepChange(key, false);
     caFocusGo(id, next, last);
