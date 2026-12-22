@@ -1199,7 +1199,8 @@ function checkSpot(ctx) {
    leaks hands out guitars early. EXECUTES the real app/tunequiz.js and the lock in app/activities.js in the 0b context:
    - the data: one tunequiz drill, the last step of ca-92; every needsPass names an activity that has one, and only ca-101 has it;
    - 4,000 seeded questions, each answered again here from the picture alone (letter, needle, string): tighten when low,
-     loosen when high, stop and ask when the letter is 3 or more notes away (Module 1's rule);
+     loosen when high, stop and ask when the letter is far; plain letters only, and next door / far agree with the 12-note
+     count of the simulator and Module 1 (1 or 2 notes / 3 or more);
    - 500 seeded guitars: six strings out of tune, none broken, three under and three over half a note off;
    - a played quiz with a stand-in guitar: a miss adds a question of its own kind, four right opens the guitar, Check
      refuses while any string is off, a string turned past TQ_SNAP breaks, six in tune pass and file the pass, the step's
@@ -1238,10 +1239,13 @@ function checkTuneQuiz(ctx) {
       for(let i = 0; i < ${EXPECT.questions}; i++){
         const kind = TQ_KINDS[i % TQ_KINDS.length], q = tqQuestion(kind, rnd);
         let d = (UP.indexOf(q.shows) - UP.indexOf(OPEN[q.s]) + 12) % 12; if(d > 6) d -= 12;   // the shorter way round, in notes
+        const far = Math.min((q.shows.charCodeAt(0) - OPEN[q.s].charCodeAt(0) + 7) % 7, (OPEN[q.s].charCodeAt(0) - q.shows.charCodeAt(0) + 7) % 7);
+        if(!/^[A-G]$/.test(q.shows) || far === 2) no(kind + ': ' + q.shows + ' on the ' + OPEN[q.s] + ' string is a sharp, or neither next door nor far');
         const want = Math.abs(d) >= 3 ? 3 : d < 0 ? 0 : d > 0 ? 1 : q.pos < 45 ? 0 : q.pos > 55 ? 1 : 2;
         if(UP.indexOf(q.shows) < 0 || want !== q.answer) no(kind + ': ' + JSON.stringify(q) + ', the picture says answer ' + want);
         R.q++;
       }
+      if(TQ_CIRCLE.join('') !== 'ABCDEFG') no('the circle is ' + TQ_CIRCLE.join(' ') + ', pinned A to G from the top');
       for(let i = 0; i < ${EXPECT.guitars}; i++){
         const g = tqGuitar(rnd), off = g.c.map(Math.abs);
         if(tqOff(g).length !== 6 || Math.max(...off) >= TQ_SNAP || off.filter(x => x < 50).length !== 3) no('a guitar starts at ' + g.c.join(' '));

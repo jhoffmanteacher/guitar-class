@@ -6,9 +6,13 @@
    and asks what to do. A miss says why and puts a NEW question of the same kind at the end, so the part ends only with
    four right.
      needle  the right letter, needle off center                    tighten or loosen
-     low     a wrong letter, 1 or 2 notes under the string          tighten
-     high    a wrong letter, 1 or 2 notes over the string           loosen
-     far     a wrong letter, 3 to 5 notes away                      stop and ask (Module 1's rule: strings break)
+     low     the letter just before the string's own                tighten
+     high    the letter just after it                               loosen
+     far     a letter 3 letters away, the farthest there is         stop and ask (Module 1's rule: strings break)
+   THE CIRCLE is A to G, A at the top, no sharps (Jonathan, 2026-12-22), so the questions show plain letters and never
+   give a distance as a number: the Tuning Simulator and Module 1 count on a 12-note circle, and the two counts differ.
+   The three letters used agree with both: next door is 1 or 2 of the 12 notes, 3 letters away is 5 or 6. The tuner
+   over the guitar still shows a sharp when a string is on one, as the real Tuner does.
 
    THE GUITAR: tuning-guitar.js (built from tools/tuning-guitar/), 794 KB, loaded when the quiz starts and never before.
    It draws the guitar in 3D, or flat where 3D runs slowly, and sounds the strings. This file owns the numbers: st.g.c[i]
@@ -19,7 +23,8 @@
    WHAT IS SAVED: only the pass, `<activity id>:pass` in caSteps (tuneQuizPassed, app/activities.js), with the step's tick
    and the card's own Mark complete. A quiz in progress is on screen only. In the console's preview nothing is saved. */
 const TQ_KINDS = ['needle', 'low', 'high', 'far'];
-const TQ_WHEEL = ['E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B', 'C', 'C#', 'D', 'D#'];   // the lesson's circle, going up clockwise
+const TQ_NOTES = ['E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B', 'C', 'C#', 'D', 'D#'];   // what the tuner can show, going up
+const TQ_CIRCLE = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];                               // the circle beside it, clockwise from the top
 const TQ_STRINGS = ['E', 'A', 'D', 'G', 'B', 'E'];                                   // low E first
 const TQ_STARTS = [25, 35, 45, 90, 120, 190];                                        // how far off the strings start, in cents
 const TQ_OK = 5;             // cents: in tune
@@ -35,14 +40,13 @@ function tqBox(key){ return document.getElementById('tqz-' + key); }
 function tqQuestion(kind, rnd){
   const r = typeof rnd === 'function' ? rnd : Math.random;
   const any = n => Math.min(n - 1, Math.floor(r() * n));
-  const s = any(6), own = TQ_WHEEL.indexOf(TQ_STRINGS[s]);
+  const s = any(6), own = TQ_CIRCLE.indexOf(TQ_STRINGS[s]);
   if(kind === 'needle'){
     const sharp = any(2) === 1;
-    return { kind, s, shows: TQ_STRINGS[s], pos: sharp ? 78 : 22, n: 0, up: sharp, answer: sharp ? 1 : 0 };
+    return { kind, s, shows: TQ_STRINGS[s], pos: sharp ? 78 : 22, up: sharp, answer: sharp ? 1 : 0 };
   }
-  const n = kind === 'far' ? 3 + any(3) : 1 + any(2);
   const up = kind === 'far' ? any(2) === 1 : kind === 'high';
-  return { kind, s, shows: TQ_WHEEL[(own + (up ? n : -n) + 12) % 12], pos: 50, n, up, answer: kind === 'far' ? 3 : up ? 1 : 0 };
+  return { kind, s, shows: TQ_CIRCLE[(own + (up ? 1 : -1) * (kind === 'far' ? 3 : 1) + 7) % 7], pos: 50, up, answer: kind === 'far' ? 3 : up ? 1 : 0 };
 }
 function tqShuffle(list, r){
   const a = list.slice();
@@ -57,13 +61,12 @@ function tqGuitar(rnd){
 /* Pure: what a tuner shows for one string: the nearest letter, and how far off that letter it is. */
 function tqRead(g){
   const n = Math.round(g.c[g.s] / 100);
-  return { note: TQ_WHEEL[((TQ_WHEEL.indexOf(TQ_STRINGS[g.s]) + n) % 12 + 12) % 12], cents: g.c[g.s] - n * 100 };
+  return { note: TQ_NOTES[((TQ_NOTES.indexOf(TQ_STRINGS[g.s]) + n) % 12 + 12) % 12], cents: g.c[g.s] - n * 100 };
 }
 /* Pure: the strings that are not in tune. */
 function tqOff(g){ return g.c.map((c, i) => Math.abs(c) > TQ_OK ? i : -1).filter(i => i >= 0); }
 function tqNew(key, drill){ return { key, drill, phase: 'setup', q: [], i: 0, right: 0, pick: null, g: null, guitar: null, host: null, failed: false, hold: 0, quiet: 0, ending: 0 }; }
 function tqName(i){ return t('tq.string' + i); }
-function tqNotes(n){ return n === 1 ? t('tq.note1') : t('tq.noteN', { n }); }
 
 function renderTuneQuiz(drill, key){
   if(!tuneQuizzes[key]) tuneQuizzes[key] = tqNew(key, drill);
@@ -86,15 +89,15 @@ function tqLcdHtml(note, pos, mode){
     + `<div class="tqz-ends"><span>${escHtml(t('tq.flat'))}</span><span>${escHtml(t('tq.mid'))}</span><span>${escHtml(t('tq.sharp'))}</span></div></div></div>`;
 }
 function tqRingHtml(){
-  return `<svg class="tqz-ring notranslate" translate="no" viewBox="0 0 224 224" role="img" aria-label="${escAttr(t('tq.circle', { notes: TQ_WHEEL.join(' ') }))}">`
-    + TQ_WHEEL.map((w, i) => {
-      const a = i * Math.PI / 6, x = (112 + 88 * Math.sin(a)).toFixed(1), y = (112 - 88 * Math.cos(a)).toFixed(1);
-      return `<g${TQ_STRINGS.includes(w) ? ' class="is-string"' : ''}><circle cx="${x}" cy="${y}" r="19"/><text x="${x}" y="${y}" font-size="16" dy=".35em">${w}</text></g>`;
+  return `<svg class="tqz-ring notranslate" translate="no" viewBox="0 0 224 224" role="img" aria-label="${escAttr(t('tq.circle', { notes: TQ_CIRCLE.join(' ') }))}">`
+    + TQ_CIRCLE.map((w, i) => {
+      const a = i * Math.PI * 2 / 7, x = (112 + 88 * Math.sin(a)).toFixed(1), y = (112 - 88 * Math.cos(a)).toFixed(1);
+      return `<g${TQ_STRINGS.includes(w) ? ' class="is-string"' : ''}><circle cx="${x}" cy="${y}" r="22"/><text x="${x}" y="${y}" font-size="20" dy=".35em">${w}</text></g>`;
     }).join('') + '</svg>';
 }
 function tqWhy(q){
   if(q.kind === 'needle') return t(q.up ? 'tq.whySharp' : 'tq.whyFlat');
-  const p = { x: q.shows, y: TQ_STRINGS[q.s], n: tqNotes(q.n) };
+  const p = { x: q.shows, y: TQ_STRINGS[q.s] };
   return t(q.kind === 'far' ? 'tq.whyFar' : q.up ? 'tq.whyHigh' : 'tq.whyLow', p);
 }
 function tqScreenHtml(st){
