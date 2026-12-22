@@ -118,6 +118,8 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         // hand the student a second go (or lose the first). Still bounded by
         // SW_RELOAD_MAX_WAIT, like the drills, if one is abandoned open.
         if (Object.keys(ecRuns).length) return 'check';
+        // The tuning quiz part-way through (app/tunequiz.js): only the pass is saved, so a reload starts it again.
+        if (typeof tuneQuizzes !== 'undefined' && anyValue(tuneQuizzes, s => (s.phase === 'ask' || s.phase === 'tune') && !!tqBox(s.key))) return 'quiz';
         // A Note Call round in progress (ncLive): its score is only written
         // when the round ends, and a reload drops it mid-level.
         if (ncLive) return 'drill';

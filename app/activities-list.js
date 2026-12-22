@@ -156,6 +156,7 @@ document.addEventListener('visibilitychange', () => {
     if(typeof chcStopAll === 'function') chcStopAll();
     if(typeof echoStopAll === 'function') echoStopAll();
     if(typeof spotStopAll === 'function') spotStopAll();
+    if(typeof tuneQuizStopAll === 'function') tuneQuizStopAll();
     if(typeof pcRecStopAll === 'function') pcRecStopAll();   // a practice card's take playing back (Play mine); a take being recorded stops with pcStop above
     /* Name the power chord is not stopped here: it has no
        clock, no sound and no mic, so a student who looks something up in another

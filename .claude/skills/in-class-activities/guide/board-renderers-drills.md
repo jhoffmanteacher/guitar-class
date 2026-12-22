@@ -118,6 +118,11 @@ same shape as an exit check: ONE renderer, `caCardBodyHtml(a, opts)` in
   card's section (`card`, `section`; `chords: true` for a chord line) with ONE note or chord wrong, made by a rule in
   the code, and the student taps the column. Tap-graded, no mic, nothing saved; 8 of 10 passes, two replays a round.
   checks.mjs **1fs** pins the data, the rule, the pass line and the replay cap.
+- **`tunequiz`** (ca-92 step 4, 2026-12-22; `app/tunequiz.js`) is a quiz to PASS: that step has no "Got it", the card no
+  Mark complete, until the pass (`<id>:pass` in caSteps). `needsPass: 'ca-92'` on an activity (ca-101) keeps its steps
+  shut for a student until then; the teacher, a failed progress read and a finished card are never locked. The guitar
+  shows the BACK of a slotted headstock (the player's view), so tightening is counterclockwise on screen for all six
+  pegs; never draw that arrow on a front view. checks.mjs **1gp** pins it all.
 - **`deck`** design calls (Jonathan, 2026-07-26), kept as they are:
   - Self-report, not auto-grading: the app cannot hear whether the chord was
     played, and a 4-choice deck turns recall into recognition.

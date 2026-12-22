@@ -107,6 +107,8 @@ const SHELL_FILES = [
                       direct link — WO-hear-it-first). NOT trainer-site-adapter.js:
                       index.html loads that one on every page, so it is precached
                       (Friday check R2-4, 2026-10-31).
+     tuning-guitar.js  the 3D tuning guitar, 794 KB (three.js inside): the tuning quiz loads it when a student starts it
+                      (app/tunequiz.js), and the sw keeps it from then on.
      fingerview-core.js, fingerview-ui.js, fingerview.css, fingerview-video.js (the teacher only), fingerview-game.js (What's Next?)
                       Fretboard Animation (loaded on demand: a practice card's button or ?fv=<card id>).
                       NOT fingerview-site-adapter.js: every page loads that one, so it
@@ -118,7 +120,7 @@ const SHELL_FILES = [
    (one of the two lists would be wrong), and checkPrecacheCoverage() still
    fails if a shipped page starts linking mood-chart.html again — at that
    point it is student-facing and goes back in ASSETS, off this list. */
-const SHELL_NOT_PRECACHED = [...siteParts('teacher.js', ROOT), 'mood-chart.html', 'trainer-core.js', 'trainer-audio.js', 'trainer-ui.js', 'fingerview-core.js', 'fingerview-ui.js', 'fingerview.css', 'fingerview-video.js', 'fingerview-game.js', ...LYRICS_PAGE_FILES];
+const SHELL_NOT_PRECACHED = [...siteParts('teacher.js', ROOT), 'mood-chart.html', 'trainer-core.js', 'trainer-audio.js', 'trainer-ui.js', 'tuning-guitar.js', 'fingerview-core.js', 'fingerview-ui.js', 'fingerview.css', 'fingerview-video.js', 'fingerview-game.js', ...LYRICS_PAGE_FILES];
 
 /* Backing-track audio isn't in sw.js's ASSETS precache list (they're large —
    precaching them at install would bloat the offline install). The SW's fetch

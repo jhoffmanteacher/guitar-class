@@ -200,7 +200,29 @@ function caFreePlayGame(key){
   goExploreHash('games');
   ensureCoachJs().then(() => { if(exploreHashBase(location.hash) === '#games' && typeof gamesOpenGame === 'function') gamesOpenGame(key); }).catch(() => {});
 }
+/* ── A QUIZ TO PASS, AND THE CARD IT OPENS (Jonathan, 2026-12-22) ──
+   A step whose drill is a quiz to pass (type 'tunequiz', app/tunequiz.js: ca-92's last step) is finished only by passing:
+   no "Got it", no Mark complete until then. The pass is `<id>:pass` in caSteps, apart from the ticks, so un-marking the
+   card later never takes it back. `needsPass: '<id>'` on another card (ca-101) keeps that card's steps shut until the
+   pass: it stays on the page and says what opens it. A progress read that failed, a teacher and the dev bypass are never
+   locked out, and neither is a student who already finished the card. */
+function tuneQuizPassKey(id){ return `${id}:pass`; }
+function tuneQuizPassed(id){ return caStepDone[tuneQuizPassKey(id)] === true; }
+function caIsPassStep(step){ return !!(step && step.drill && step.drill.type === 'tunequiz'); }
+function caMustPass(a){ return !!(a && (a.steps || []).some(caIsPassStep) && !tuneQuizPassed(a.id)); }
+function caNeedsPass(a){
+  if(!a || !a.needsPass || tuneQuizPassed(a.needsPass) || classActivities[a.id] === true) return false;
+  return !(progressLoadFailed || isGatePreviewer());
+}
+function caLockedBodyHtml(a){
+  const first = (window.CLASS_ACTIVITIES || []).find(x => x.id === a.needsPass);
+  const name = first ? caTitle(first) : '';
+  const can = !!first && caIsVisible(first);
+  return `<div class="ca-card-body"><p class="ca-needs-pass">${escHtml(t(can ? 'ca.needsPass' : 'ca.needsPassAsk', { name }))}</p>`
+    + (can ? `<button type="button" class="ca-mark-btn" onclick="caFocusActivity(${jsonAttrArg(first.id)})">${escHtml(t('ca.needsPassOpen'))}</button>` : '') + '</div>';
+}
 function caMarkRowHtml(a, done, markLabel){
+  if(!done && caMustPass(a)) return '';
   /* An extra song (the Songs page's "More Play Along songs", caIsLibraryCard)
      has no Mark complete: it is extra, there is nothing to finish. */
   if(caIsLibraryCard(a)) return '';
@@ -325,6 +347,7 @@ function caCardBodyBlockHtml(a, done, focus, card){
   /* A quick song (view:'quick', app/quicksongs.js): its directions line and its sheet, nothing else (no steps, no
      mark row: a library song is never marked done). */
   if(a.view === 'quick') return `<div class="ca-card-body">${caIntroHtml(a, false, 0)}${qsViewHtml(a)}</div>`;
+  if(caNeedsPass(a)) return caLockedBodyHtml(a);
   const openStepIdx = focus ? caFocusIdx(a)
     : caStepOpen[a.id] !== undefined ? caStepOpen[a.id] : caDefaultOpenStep(a);
   /* A paths activity (caHasPaths) before the student has picked: the chooser
@@ -883,6 +906,8 @@ function caFocusNavHtml(a, si, isDone){
   const back = pos > 0
     ? `<button type="button" class="ca-focus-back" onclick="caFocusGo('${id}',${route[pos - 1]})">&#x25C0; ${escHtml(t('ca.stepLabel', {n: pos}))}</button>`
     : '';
+  // A quiz to pass: the drill ticks the step itself.
+  if(!isDone && caIsPassStep((a.steps || [])[si]) && caMustPass(a)) return `<div class="ca-focus-nav">${back}</div>`;
   const label = isDone ? (last ? `&#x2713; ${escHtml(t('ca.focusDone'))}` : `${escHtml(t('ca.focusGoNext'))} &#x25B6;`)
     : (last ? escHtml(t('ca.focusLast')) : `${escHtml(t('ca.focusNext'))} &#x25B6;`);
   return `<div class="ca-focus-nav">${back}<button type="button" class="ca-focus-next${isDone ? ' is-done' : ''}" onclick="caFocusGotIt('${id}',${si})">${label}</button></div>`;
@@ -982,6 +1007,7 @@ function caFocusGotIt(id, si){
   const pos = route.indexOf(si);
   const last = pos >= route.length - 1;
   const next = last ? si : route[pos + 1];
+  if(caStepDone[key] !== true && caIsPassStep(a.steps[si]) && caMustPass(a)) return;
   if(caStepDone[key] === true){
     if(last) onCaStepChange(key, false);
     caFocusGo(id, next, last);
