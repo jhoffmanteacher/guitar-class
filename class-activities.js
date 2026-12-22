@@ -13345,8 +13345,8 @@ window.CLASS_ACTIVITIES = [
     view:  'focus',   // one step at a time — see VIEW in the schema doc
     title:    'Tuning, Part 1: On the Screen',
     title_es: 'Afinación, parte 1: En la pantalla',
-    intro:    'Learn to read a tuner on the screen, then pass the quiz to start on a real guitar.',
-    intro_es: 'Aprende a leer un afinador en la pantalla y pasa la prueba para empezar con una guitarra de verdad.',
+    intro:    'Learn to read a tuner before you get a guitar: flat means too low, sharp means too high.',
+    intro_es: 'Aprende a leer un afinador antes de recibir una guitarra: bemol es muy grave y sostenido, muy agudo.',
     steps: [
       {
         label:    'String names',
@@ -13364,8 +13364,8 @@ window.CLASS_ACTIVITIES = [
       {
         label:    'Simulator',
         label_es: 'Simulador',
-        text:    'Work up to Level 4 in the <a href="tuning-sim.html">Tuning Simulator</a>, then take the quiz.',
-        text_es: 'Llega al Nivel 4 en el <a href="tuning-sim.html">Simulador de afinación</a> y luego haz la prueba.',
+        text:    'Press Start over in the <a href="tuning-sim.html">Tuning Simulator</a>, then work up to Level 4.',
+        text_es: 'Pulsa «Empezar de nuevo» en el <a href="tuning-sim.html">Simulador de afinación</a> y llega al Nivel 4.',
       },
       {
         label:    'Quiz',

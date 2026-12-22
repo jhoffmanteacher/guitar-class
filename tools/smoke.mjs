@@ -582,6 +582,57 @@ async function spotWalk(page, run, events, stats, base) {
   await run('spot:done', `(document.querySelectorAll('.ca-card[open]').forEach(c => { c.open = false; }), 1)`, 100);
 }
 
+/* The tuning quiz (ca-92's last step, 2026-12-22; app/tunequiz.js) on the real page; checks.mjs 1gp runs its rules with a
+   stand-in guitar. Part 2 (ca-101) is locked for a student; the quiz step has no Got it; a missed question adds one; the real
+   guitar (3D or flat, whichever this Chrome gets) loads and draws; holding Tighten turns the string and letting go stops
+   it; closing the card removes the guitar and keeps the strings; six in tune pass, tick the step and open Part 2. The dev
+   bypass is never locked, so the walk plays a student by answering isGatePreviewer itself. A checkout without it skips. */
+async function tuneQuizWalk(page, run, events, stats, base) {
+  await page.send('Page.navigate', { url: base + '/index.html' });
+  await sleep(3500); await pageLoaded(page);
+  await run('tunequiz:devBypass', 'devBypass()', 3500);
+  for (let i = events.length - 1; i >= 0; i--) if (events[i].step === 'tunequiz:devBypass' && /ResizeObserver loop/.test(events[i].text)) events.splice(i, 1);
+  if (!await run('tunequiz:here', `typeof renderTuneQuiz === 'function'`, 10)) return;
+  const fail = (step, text) => events.push({ step: 'tunequiz:' + step, kind: 'tunequiz', text });
+  const K = 'ca-92-s3', btn = (what, n) => `document.querySelector('#tqz-${K} [data-tq="${what}"]${n === undefined ? '' : `[data-n="${n}"]`}')`;
+  const state = `(() => { const s = tuneQuizzes['${K}']; return s ? { phase: s.phase, q: s.q.length, c: s.g ? s.g.c.slice() : null, ready: !!(s.guitar && s.guitar.info.kind),
+    kind: s.guitar ? s.guitar.info.kind : '', shown: !!document.querySelector('.tqz-guitar .tqz-host'), hosts: document.querySelectorAll('.tqz-host').length, failed: s.failed } : null; })()`;
+  await run('tunequiz:student', `(isGatePreviewer = () => false, openClassActivitiesScreen(), 1)`, 600);
+  await run('tunequiz:locked', `caFocusActivity('ca-101')`, 700);
+  const lock = `(() => { const c = document.querySelector('.ca-card[open]'); return { shut: !!c && !!c.querySelector('.ca-needs-pass'), steps: c ? c.querySelectorAll('.ca-focus-dot').length : -1 }; })()`;
+  const l0 = await run('tunequiz:lock', lock, 10);
+  if (!l0 || !l0.shut || l0.steps !== 0) fail('Part 2 before the pass', JSON.stringify(l0) + ', expected the locked note and no steps');
+  await run('tunequiz:open', `caFocusActivity('ca-92')`, 700);
+  await run('tunequiz:step', `caFocusGo('ca-92', 3)`, 600);
+  if (await run('tunequiz:gotit', `!!document.querySelector('.ca-card[open] .ca-focus-next')`, 10)) fail('the quiz step', 'shows a Got it button before the pass');
+  await run('tunequiz:start', `${btn('start')}.click()`, 200);
+  for (let i = 0; i < 5; i++) {
+    await run('tunequiz:answer' + i, `(() => { const s = tuneQuizzes['${K}'], a = s.q[s.i].answer; document.querySelector('#tqz-${K} [data-tq="pick"][data-n="' + (${i} === 0 ? (a + 1) % 4 : a) + '"]').click(); return 1; })()`, 100);
+    await run('tunequiz:next' + i, `${btn('next')}.click()`, 100);
+  }
+  let s = null;
+  for (let k = 0; k < 60; k++) { s = await run('tunequiz:load', state, 250); if (!s || s.ready || s.failed) break; }
+  if (!s || s.phase !== 'tune' || s.q !== 5 || !s.ready || !s.shown) { fail('the guitar', 'after four right and one miss: ' + JSON.stringify(s)); return; }
+  await run('tunequiz:hold', `(${btn('turn', 1)}.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 })), 1)`, 900);
+  await run('tunequiz:release', `(window.dispatchEvent(new PointerEvent('pointerup')), 1)`, 50);
+  const t1 = await run('tunequiz:turned', state, 400), t2 = await run('tunequiz:still', state, 10);
+  if (!t1 || !(t1.c[0] > s.c[0] + 10) || t1.c[0] !== t2.c[0]) fail('holding Tighten', `low E went ${s.c[0]} -> ${t1 && t1.c[0]} -> ${t2 && t2.c[0]} cents, expected up, then still`);
+  await run('tunequiz:close', 'caCloseOpen()', 500);
+  const cl = await run('tunequiz:closed', state, 10);
+  if (!cl || cl.hosts !== 0 || cl.ready || !cl.c || cl.c[0] !== t2.c[0]) fail('closing the card', JSON.stringify(cl) + ', expected no guitar left and the strings where they were');
+  await run('tunequiz:reopen', `caFocusActivity('ca-92')`, 700);
+  await run('tunequiz:step2', `caFocusGo('ca-92', 3)`, 300);
+  for (let k = 0; k < 60; k++) { s = await run('tunequiz:reload', state, 250); if (!s || s.ready || s.failed) break; }
+  await run('tunequiz:tune', `(tuneQuizzes['${K}'].g.c = [0, 0, 0, 0, 0, 0], ${btn('check')}.click(), 1)`, 5000);
+  const won = await run('tunequiz:won', `({ phase: tuneQuizzes['${K}'].phase, pass: tuneQuizPassed('ca-92'), step: caStepDone['ca-92:3'] === true, done: classActivities['ca-92'] === true })`, 10);
+  if (!won || won.phase !== 'won' || !won.pass || !won.step || !won.done) fail('six strings in tune', JSON.stringify(won));
+  await run('tunequiz:part2', `caFocusActivity('ca-101')`, 700);
+  const l1 = await run('tunequiz:unlocked', lock, 10);
+  if (!l1 || l1.shut || l1.steps !== 4) fail('Part 2 after the pass', JSON.stringify(l1) + ', expected its four steps');
+  stats.tuneQuiz = s && s.kind;
+  await run('tunequiz:done', `(document.querySelectorAll('.ca-card[open]').forEach(c => { c.open = false; }), 1)`, 100);
+}
+
 /* Name the power chord (ca-49, 2026-11-05). checks.mjs 1co recomputes every
    answer and runs the state machine; this is the real page, in English and
    Spanish: step 1 is a Note Call on frets 5-12, steps 2-4 are the pcname drill.
@@ -4224,6 +4275,7 @@ async function walk(base, chromePort, label) {
     await tw('noteCallWalk', () => noteCallWalk(page, run, events, stats, base));
     await tw('chordCallWalk', () => chordCallWalk(page, run, events, stats, base));
     await tw('spotWalk', () => spotWalk(page, run, events, stats, base));
+    await tw('tuneQuizWalk', () => tuneQuizWalk(page, run, events, stats, base));
     await tw('powerNameWalk', () => powerNameWalk(page, run, events, stats, base));
     await tw('recordingWalk', () => recordingWalk(page, run, events, stats, base));
     await tw('cardViewsWalk', () => cardViewsWalk(page, run, events, stats, base));

@@ -8,6 +8,15 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-22 — A tuning lesson for new students, with a quiz to pass
+
+- **In class: "Tuning Simulator" is now "Tuning, Part 1: On the Screen".** Four steps: the string names, a video, the Tuning
+  Simulator, then a quiz. The quiz asks four questions about reading a tuner. After that you tune all six strings of a 3D
+  guitar on the screen, seen the way you see your own when you hold it. A wrong answer says why and brings another
+  question like it. Tighten a string too far and it breaks, and you start again with a new guitar.
+- **"Tuning, Part 2: Your Guitar" is new.** It stays locked until you pass the Part 1 quiz.
+- On a computer that is slow at 3D, the guitar is drawn flat. The quiz is the same.
+
 ## 2026-12-22 — Tuning Simulator: the pegs in the right order, and the right pitch
 
 - **The headstock picture in the Tuning Simulator now has each string on its real peg.** Low E and high e are the two pegs
