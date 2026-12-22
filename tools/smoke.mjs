@@ -624,7 +624,7 @@ async function tuneQuizWalk(page, run, events, stats, base) {
   await run('tunequiz:reopen', `document.querySelector('.ca-card[data-id="ca-92"] > summary').click()`, 700);
   for (let k = 0; k < 60; k++) { s = await run('tunequiz:reload', state, 250); if (!s || s.ready || s.failed) break; }
   if (!s || !s.ready || !s.shown) fail('reopening the card by its title', JSON.stringify(s) + ', expected the guitar back');
-  await run('tunequiz:tune', `(tuneQuizzes['${K}'].g.c = [0, 0, 0, 0, 0, 0], ${btn('check')}.click(), 1)`, 5000);
+  await run('tunequiz:tune', `(tuneQuizzes['${K}'].g.c = [0, 0, 0, 0, 0, 0], ${btn('check')}.click(), 1)`, 700);   // the pass shows at once: no strum (Jonathan, 2026-12-22)
   const won = await run('tunequiz:won', `({ phase: tuneQuizzes['${K}'].phase, pass: tuneQuizPassed('ca-92'), step: caStepDone['ca-92:3'] === true, done: classActivities['ca-92'] === true })`, 10);
   if (!won || won.phase !== 'won' || !won.pass || !won.step || !won.done) fail('six strings in tune', JSON.stringify(won));
   await run('tunequiz:part2', `caFocusActivity('ca-101')`, 700);
@@ -3298,7 +3298,7 @@ async function tuningSimWalk(page, run, events, stats, base) {
   let rounds = 0, checks = 0;
   for (const lang of LANGS) {
     const W = lang + ': ';
-    await run(`tsim:${lang}:prep`, `(() => { try { localStorage.setItem('gc-lang', '${lang}'); localStorage.removeItem('gc-tuningsim-phase2'); localStorage.removeItem('gc-tuningsim-level'); } catch (e) {} return true; })()`, 10);
+    await run(`tsim:${lang}:prep`, `(() => { try { localStorage.setItem('gc-lang', '${lang}'); localStorage.removeItem('gc-tuningsim-phase2'); localStorage.removeItem('gc-tuningsim-level'); localStorage.setItem('gc-tuning-guitar-flat', '1'); } catch (e) {} return true; })()`, 10);   // the flat drawing: what these steps measure; the 3D guitar has its own step
     await go();
     const d0 = await run(`tsim:${lang}:defaults`, `({ ok: typeof TuningSim === 'object', lang: document.documentElement.lang, h1: document.querySelector('h1').textContent, state: ${S}.state, sound: ${S}.soundOn, soundSw: document.getElementById('sound-sw').getAttribute('aria-checked'), level: ${S}.level, old: !!document.getElementById('names-sw') || !!document.getElementById('strings') || document.querySelectorAll('[data-name]').length, pop: !document.getElementById('qpop').hidden, q: document.getElementById('qpop-q').textContent, str: document.getElementById('t-str').textContent, shows: document.getElementById('t-shows').textContent, lcd: document.getElementById('note').textContent, idx: ${S}.round.idx })`, 10);
     if (!d0 || !d0.ok) { fail(W + 'load', 'tuning-sim.html did not boot (no TuningSim)'); continue; }
@@ -3432,6 +3432,23 @@ async function tuningSimWalk(page, run, events, stats, base) {
        six strings: Tighten turns the lit button COUNTERCLOCKWISE AS DRAWN ON THE SCREEN (its screen matrix, so a flip or
        mirror anywhere above it is caught, not just the rotate() number), with no mirror (determinant > 0); the lit button
        sits on that string's own still button (hidden under it, the only one hidden) and its letter is the one lit. */
+    /* The 3D guitar (2026-12-22) takes the drawing's place, turns with Tighten, follows the string, and hands the place back when it goes. */
+    await page.send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 657, deviceScaleFactor: 1, mobile: false });   // the Chromebook: it must fit with no scrolling
+    await go('?level=1&view=3d');
+    const solid = await run(`tsim:${lang}:3d`, `(async () => { if (!document.createElement('canvas').getContext('webgl2')) return { none: true }; const left = document.querySelector('.left'), t0 = Date.now(); while (!left.classList.contains('has3d') && Date.now() - t0 < 20000) await new Promise(r => setTimeout(r, 50));
+      const box = document.getElementById('solid'), on = () => [...box.querySelectorAll('span')].filter(s => s.style.color === 'rgb(255, 255, 255)').map(s => s.textContent).join(), hid = getComputedStyle(document.querySelector('.peg-view')).display === 'none'; const lit = [];
+      for (let i = 0; i < 6; i++) { for (let k = 0; k < 300 && ${S}.round.idx !== i; k++) TuningSim.newRound(); lit.push(on()); }
+      const r = { is3d: left.classList.contains('has3d'), canvas: !!box.querySelector('canvas'), hid, lit: lit.join(''), tall: document.documentElement.scrollHeight - innerHeight, buttons: box.querySelectorAll('button').length };
+      const G = TuningSim.guitar, nap = ms => new Promise(r => setTimeout(r, ms)); if (G) { await nap(700); ${S}.state = 'turn'; ${S}.cents = -100; const a = G.look(); TuningSim.tick(1, 12); await nap(500); const b = G.look(); r.turn = Math.round(b.turned - a.turned); r.held = G.info.detail === 3 ? !b.hand : b.hand && b.left && b.off < 0.1; /* the slowest computers get no hand */ }
+      const gl = box.querySelector('canvas'); if (gl) gl.dispatchEvent(new Event('webglcontextlost', { cancelable: true })); await new Promise(r => setTimeout(r, 200)); r.back = !left.classList.contains('has3d') && getComputedStyle(document.querySelector('.peg-view')).display !== 'none' && !box.querySelector('canvas'); r.tallBack = document.documentElement.scrollHeight - innerHeight; return r; })()`, 10);
+    await go('?level=1'); const flat = await run(`tsim:${lang}:3d-flat`, `(async () => { await new Promise(r => setTimeout(r, 1500)); return { solid: document.querySelector('.left').classList.contains('has3d'), tall: document.documentElement.scrollHeight - innerHeight }; })()`, 10);   // this browser is marked slow: the drawing, in its old place
+    if (!flat || flat.solid || flat.tall > 0) fail(W + '3d-flat', `a browser marked slow at 3D: ${JSON.stringify(flat)} (expected the drawing and no scrolling)`);
+    if (!solid) fail(W + '3d', 'the 3D guitar step gave no answer');
+    else if (solid.none) console.log(`smoke: tuning-sim ${lang}: this Chrome has no WebGL, so the 3D guitar was not looked at`);
+    else if (!solid.is3d || !solid.canvas || !solid.hid || solid.lit !== 'EADGBe' || solid.buttons || solid.tall > 0 || !solid.back || solid.tallBack > 0 || !(solid.turn > 20) || !solid.held) fail(W + '3d', `the 3D guitar: ${JSON.stringify(solid)} (expected it in the drawing's place, lit EADGBe, no buttons, no scrolling, Tighten turning the button counterclockwise with the left hand on it, and the drawing back in its place when 3D is lost)`);
+    checks++;
+    await page.send('Emulation.clearDeviceMetricsOverride');
+    await go();
     const pegLetters = ['E', 'A', 'D', 'G', 'B', 'e'];
     const pegPic = await run(`tsim:${lang}:peg-picture`, `(() => { const T = TuningSim, out = [], g = document.getElementById('peg-rot'), hs = document.getElementById('peg-hs'); g.style.transition = 'none';
       const ang = () => { const m = g.getScreenCTM(); return { a: Math.atan2(m.b, m.a) * 180 / Math.PI, det: m.a * m.d - m.b * m.c }; };

@@ -1233,7 +1233,8 @@ function checkTuneQuiz(ctx) {
   if (!(fx.length === 6 && fx[0] > fx[1] && fx[1] > fx[2] && fx[5] > fx[4] && fx[4] > fx[3])) flag('the flat pegs sit at x = ' + fx + ' (the neck is on the right): low E and high e must be nearest the neck');
   const TURN = [['const up = i < 3 ? 1 : -1, x = px - 49', 'low E, A and D on top in 3D'], ['by = i => top(i) ? 36 : 184', 'low E, A and D on top in the flat drawing'], ['t.button.rotation.z = -a;', 'counterclockwise to tighten in 3D'],
     ['`rotate(${-state.turn[i]})`', 'counterclockwise to tighten in the flat drawing'], ['arrow.scale.set(1, turnDir, 1)', 'the arrow turning with the button'], ['turnDir = d > 0 ? 1 : -1;', 'the arrow turning with the button'], ['state.turn[i] += by * DEG_PER_CENT', 'tighter = a positive turn'],
-    ['tune: [[54.8, 5.5, -36], [56.4, -.1, -2.4], [0, 1, 0]', "the view from behind, the player's side"]];
+    ['tune: [[54.8, 5.5, -36], [56.4, -.1, -2.4], [0, 1, 0]', "the view from behind, the player's side"],
+    ['rig.scale.set(1, 1, -1);', 'the hand on a tuner being the left one (the right one plays)'], ['multiply(turned.setFromAxisAngle(V(0, 0, 1), -angle * RAD))', 'the hand going round with the button'], ['if (n === 3) { hand.was = null;', 'the picture stopping when a slow computer loses the hand']];
   for (const [line, what] of TURN) if (!gsrc.includes(line)) flag('tools/tuning-guitar/guitar.src.js lost its line for ' + what + ': ' + line);
   /* A locked card is never first or "next", and a card opened by its title gets its guitar back. tools/visible-loop.mjs plays the first card. */
   const list = readFileSync(join(ROOT, 'app/activities-list.js'), 'utf8'), acts2 = readFileSync(join(ROOT, 'app/activities-2.js'), 'utf8');
@@ -1266,8 +1267,8 @@ function checkTuneQuiz(ctx) {
         R.g++;
       }
       /* What the words say, against the picture: the reason, the needle's side, the order of the answers and the names. */
-      const SAY = { en: { tight: /Tighten/, loose: /Loosen/, low: /too low/, high: /too high/, left: /left of center/, right: /right of center/, stop: /Stop/, names: 'low E|A|D|G|B|high e' },
-        es: { tight: /Apri|Apretar/, loose: /Afl/, low: /muy baja/, high: /muy alta/, left: /a la izquierda/, right: /a la derecha/, stop: /No gires|Parar/, names: 'Mi grave (E)|La (A)|Re (D)|Sol (G)|Si (B)|mi aguda (e)' } };
+      const SAY = { en: { tight: /Tighten/, loose: /Loosen/, turn: '-1Loosen / lower|1Tighten / higher', low: /too low/, high: /too high/, left: /left of center/, right: /right of center/, stop: /Stop/, names: 'low E|A|D|G|B|high e' },
+        es: { tight: /Apri|Apretar/, loose: /Afl/, turn: '-1Aflojar / más baja|1Apretar / más alta', low: /muy baja/, high: /muy alta/, left: /a la izquierda/, right: /a la derecha/, stop: /No gires|Parar/, names: 'Mi grave (E)|La (A)|Re (D)|Sol (G)|Si (B)|mi aguda (e)' } };
       for(const lang of ['en', 'es']){
         setLang(lang); const W = SAY[lang];
         if([0, 1, 2, 3, 4, 5].map(tqName).join('|') !== W.names) no(lang + ': the strings are named ' + [0, 1, 2, 3, 4, 5].map(tqName).join(', '));
@@ -1280,7 +1281,7 @@ function checkTuneQuiz(ctx) {
           if(opts.length !== 4 || !W.tight.test(opts[0]) || !W.loose.test(opts[1]) || !W.stop.test(opts[3]) || opts.map(o => o[0]).join('') !== '0123') no(lang + ': the answers are ' + opts.join(' | '));
         }
         const bench = tqScreenHtml({ phase: 'tune', key: 'x', g: tqGuitar(rnd) }), turn = [...bench.matchAll(/data-tq="turn" data-n="(-?1)"[^>]*>([^<]*)</g)].map(m => m[1] + m[2]);
-        if(turn.length !== 2 || !(turn[0].startsWith('-1') && W.loose.test(turn[0])) || !(turn[1].startsWith('1') && W.tight.test(turn[1]))) no(lang + ': the turning buttons are ' + turn.join(' | ') + ', expected Loosen (-1) left of Tighten (1)');
+        if(turn.join('|') !== W.turn || bench.includes('strum')) no(lang + ': the turning buttons are ' + turn.join(' | ') + ', expected ' + W.turn + ' and no strum button (Jonathan, 2026-12-22)');
       }
       setLang('en');
       const ring = [...tqRingHtml().matchAll(/<g( class="is-string")?><circle cx="([\\d.]+)" cy="([\\d.]+)"[^>]*><text[^>]*>([A-G])</g)].map(m => ({ s: !!m[1], x: +m[2], y: +m[3], n: m[4] }));

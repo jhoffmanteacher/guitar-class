@@ -5839,12 +5839,13 @@ body.games-open{overflow:hidden}
 .tqz-say{font-size:var(--fs-16);line-height:1.45;min-height:2.9em;margin:var(--sp-10) 0 var(--sp-6)}
 .tqz-guitar,.tqz-host{height:270px}
 .tqz-wait{display:grid;place-items:center;height:100%;font-weight:600}
-.tqz-turn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-8);margin-top:var(--sp-8)}
+.tqz-turn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-8);margin-top:var(--sp-8)}
 .tqz-turn .btn-out{min-height:48px;font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none}
 .tqz .tqz-turn .btn-out:active{background:var(--blue-bg);color:var(--blue-text)}
 .tqz button:focus-visible{outline:2px solid var(--blue-text);outline-offset:2px}
 #tqz-park{position:absolute;left:-9999px;top:0;width:560px;height:270px;overflow:hidden}
 @media(max-width:820px){.tqz-ask,.tqz-bench{grid-template-columns:1fr 1fr}.tqz-opts{grid-column:1/-1}}
+@media(max-width:600px){.tqz-bench{grid-template-columns:minmax(0,1fr)}}
 .ca-needs-pass{font-size:var(--fs-16);margin:0 0 var(--sp-12)}
 /* ── Spot the mistake (step.drill 'spot', app/drills-spot.js; ca-57) — a card's line on a six-string tab, one column a
    note (or eighth-note columns with a count row for chords). The tap targets (.spot-col) are laid over their columns,

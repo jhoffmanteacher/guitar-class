@@ -4,8 +4,9 @@
    One piece for the tuning quiz and the Tuning Simulator. It draws, sounds the strings and reports taps; the page owns
    how far each string is from its note.
      const g = TuningGuitar.create(box, { cents: i => number, onPick: i => {}, text: {...}, mode: 'auto' | '3d' | 'flat',
-                                          audio: () => the page's AudioContext });
+                                          audio: () => the page's AudioContext, still: true });
      g.pluck(i)  g.turned(i, cents)  g.strum()  g.select(i)  g.setText(text)  g.hush()  g.destroy()  g.ready (promise)
+   still: the page picks the string and makes its own sound (the Tuning Simulator): the letters are not buttons, nothing sounds.
    Strings are 0 = low E ... 5 = high e. The guitar is the class's: a classical with a slotted headstock
    (Module 13), so all six buttons point backward, at the player (Jonathan, 2026-12-11: "All 6 point towards the player,
    even though 3 are on top and 3 are on bottom"). Both drawings are what the player sees: the BACK of the headstock,
@@ -138,7 +139,7 @@ async function solidView(box, state, hooks) {
     return { up, post, button, string: w };
   });
   /* Arrow round the button that is turning */
-  const arrow = new T.Group(), orange = new T.MeshBasicMaterial({ color: '#e2550f' }); peg.add(arrow); arrow.visible = false;
+  const arrow = new T.Group(), orange = new T.MeshBasicMaterial({ color: '#e2550f', depthTest: false, transparent: true }); peg.add(arrow); arrow.visible = false;   // drawn over the hand
   arrow.rotation.x = Math.PI;                       // it faces the player, so its own counterclockwise is the player's
   add(new T.TorusGeometry(1.75, .13, 8, 40, Math.PI * 1.35), orange, 0, 0, 0, arrow).receiveShadow = false;
   { const tip = add(new T.ConeGeometry(.42, .95, 14), orange, 0, 0, 0, arrow), a = Math.PI * 1.35; tip.position.set(1.75 * Math.cos(a), 1.75 * Math.sin(a), 0); tip.rotation.z = a; }
@@ -158,9 +159,10 @@ async function solidView(box, state, hooks) {
     p.needsUpdate = true; m.material.emissiveIntensity = tuners[i].string.material.emissiveIntensity = glow;
   }
 
-  /* The strumming hand (from the strumming page): shown only while it strums */
+  /* The hand (from the strumming page). Over the sound hole it is the right hand and holds the pick; on a tuner it is
+     drawn mirrored, so it is the left hand, the one that reaches the tuners when the right hand plays (holdTuner). */
   const rig = new T.Group(), pickPivot = new T.Group(); scene.add(rig); rig.add(pickPivot); rig.visible = false;
-  const PICK_LEN = 2.15, YAW = -18, wrist = V(0, 0, 0), elbow = V(0, 0, 0); let sleeve;
+  const PICK_LEN = 2.15, YAW = -18, wrist = V(0, 0, 0), elbow = V(0, 0, 0); let sleeve, fingers;
   {
   const p = new T.Shape(); p.moveTo(0, 0); p.bezierCurveTo(.35, .05, 1.35, 1.75, 1.3, 2.35); p.bezierCurveTo(1.2, 3.05, -1.2, 3.05, -1.3, 2.35); p.bezierCurveTo(-1.35, 1.75, -.35, .05, 0, 0);
   const g = new T.ExtrudeGeometry(p, { depth: .07, bevelEnabled: true, bevelSize: .03, bevelThickness: .02, bevelSegments: 2, curveSegments: 20 });
@@ -186,6 +188,11 @@ function poseHand(model) {
   const t = POSE.thumb, bend = V(1, 0, 0).applyQuaternion(rest['thumb-phalanx-distal'].q);
   turn('thumb-metacarpal', [[V(1, 0, 0), t[0]], [V(0, 1, 0), t[1]], [V(0, 0, 1), t[2]]]); turn('thumb-phalanx-proximal', [[bend, t[3]]]); turn('thumb-phalanx-distal', [[bend, t[4]]]);
   model.updateMatrixWorld(true);
+  /* Opening the thumb and first finger, to let go of a tuner or to take it by its wide side */
+  const first = B['index-finger-phalanx-proximal'], thumb = B['thumb-metacarpal'], inParent = (n, axis) => axis.applyQuaternion(rest[B[n].parent.name].q.clone().invert());
+  fingers = { pads: [B['thumb-phalanx-distal'], B['thumb-tip'], B['index-finger-phalanx-distal'], B['index-finger-tip']],
+    first, thumb, q1: first.quaternion.clone(), q2: thumb.quaternion.clone(),
+    a1: inParent('index-finger-phalanx-proximal', rest['index-finger-phalanx-intermediate'].p.clone().sub(rest['index-finger-phalanx-proximal'].p).normalize().cross(V(-1, 0, 0)).normalize()), a2: inParent('thumb-metacarpal', V(1, 0, 0)) };
   const at = n => B[n].getWorldPosition(V());
   const grip = at('index-finger-phalanx-distal').lerp(at('index-finger-tip'), .45).lerp(at('thumb-phalanx-distal').lerp(at('thumb-tip'), .75), .5);
   /* model axes: fingers -y, palm -x, thumb -z  →  scene: fingers +x, palm -z, thumb +y */
@@ -214,20 +221,60 @@ function poseHand(model) {
     const p = wrist.clone().applyMatrix4(rig.matrixWorld); sleeve.position.copy(p); sleeve.up.set(0, 1, 0); sleeve.lookAt(elbow); sleeve.scale.set(3.35, 2.75, p.distanceTo(elbow));
   }
 
+  /* The left hand on tuner i. Its thumb and first finger hold the button and go round with it. A wrist turns only so far,
+     so after a quarter turn it lets go, comes back and takes the button again. */
+  const HOLD = { yaw: 12, from: -62, to: 28, thin: 1.7, wide: 2.95, free: 3.5 }, FOREARM = V(-.7, -.6, -.4);
+  const hand = { on: -1, grip: 0, was: null, t0: 0, ms: 1, at: V(0, 0, 0), angle: 0, gap: 0 };
+  const yawed = new T.Quaternion().setFromAxisAngle(V(0, 1, 0), HOLD.yaw * RAD), turned = new T.Quaternion(), opened = new T.Quaternion(), pad = V(0, 0, 0), mid = V(0, 0, 0), want = V(0, 0, 0), out = V(0, 0, 0);
+  const spread = deg => {
+    fingers.first.quaternion.copy(fingers.q1).premultiply(opened.setFromAxisAngle(fingers.a1, -deg * RAD));
+    fingers.thumb.quaternion.copy(fingers.q2).premultiply(opened.setFromAxisAngle(fingers.a2, deg * FINGER.thumb * RAD)); rig.updateMatrixWorld(true);
+  };
+  const FINGER = { thumb: .7 };
+  /* the middle of the two finger pads, and how far apart they are */
+  const pads = () => {
+    const [t0, t1, f0, f1] = fingers.pads, p = V(0, 0, 0);
+    t0.getWorldPosition(mid).lerp(t1.getWorldPosition(pad), .75); f0.getWorldPosition(p).lerp(f1.getWorldPosition(pad), .45);
+    const gap = mid.distanceTo(p); mid.lerp(p, .5); return gap;
+  };
+  let widths = null;                                  // finger opening in degrees → distance between the pads
+  function holdTuner(now) {
+    if (!widths) { widths = []; for (let d = -6; d <= 40; d += 2) { spread(d); widths.push([d, pads()]); } }
+    const i = state.sel, turn = state.turn[i], fresh = hand.on !== i;
+    let grip = fresh ? Math.round((turn - (HOLD.from + HOLD.to) / 2) / 90) : hand.grip;   // which quarter of the button the thumb is on
+    while (turn - grip * 90 > HOLD.to) grip++; while (turn - grip * 90 < HOLD.from) grip--;
+    if (fresh || grip !== hand.grip) {
+      hand.was = hand.on < 0 ? null : { at: hand.at.clone(), angle: hand.angle, gap: hand.gap }; hand.t0 = now; hand.ms = still() ? 1 : fresh ? 420 : 260; hand.on = i; hand.grip = grip;
+    }
+    tuners[i].button.getWorldPosition(want); let angle = turn - grip * 90, gap = grip % 2 ? HOLD.wide : HOLD.thin; out.set(0, 0, 0);
+    if (hand.was) {
+      const k = clamp((now - hand.t0) / hand.ms, 0, 1), s = smooth(k), up = Math.sin(Math.PI * k), far = hand.was.at.distanceTo(want);
+      want.lerpVectors(hand.was.at, want, s); angle = hand.was.angle + (angle - hand.was.angle) * s; gap = Math.max(hand.was.gap + (gap - hand.was.gap) * s, HOLD.free * Math.min(1, up * 1.6)); out.set(0, 0, -up * (.8 + far * .25)); if (k >= 1) hand.was = null;
+    }
+    hand.at.copy(want); hand.angle = angle; hand.gap = gap;
+    rig.scale.set(1, 1, -1); pickPivot.visible = false;
+    peg.getWorldQuaternion(rig.quaternion).multiply(turned.setFromAxisAngle(V(0, 0, 1), -angle * RAD)).multiply(yawed);
+    let n = widths.findIndex(w => w[1] >= gap); if (n < 0) n = widths.length - 1; const a = widths[Math.max(0, n - 1)], b = widths[n]; spread(n ? a[0] + (b[0] - a[0]) * clamp((gap - a[1]) / (b[1] - a[1]), 0, 1) : b[0]);
+    pads(); rig.position.add(want).add(out).sub(mid); rig.updateMatrixWorld(true);
+    const p = wrist.clone().applyMatrix4(rig.matrixWorld), e = V(-1, 0, 0).applyQuaternion(rig.quaternion).add(FOREARM).multiplyScalar(17).add(p); sleeve.position.copy(p); sleeve.up.set(0, 1, 0); sleeve.lookAt(e); sleeve.scale.set(3.35, 2.75, p.distanceTo(e));
+  }
+  const holdPick = () => { hand.on = -1; hand.was = null; spread(0); rig.scale.set(1, 1, 1); pickPivot.visible = true; };
+
   /* Cameras (from, at, up) and the sun (from, at): behind the headstock where the player's head is, and over the sound
      hole. The headstock is on the left in both, so the move between them never turns the guitar round. */
   const VIEW = { tune: [[54.8, 5.5, -36], [56.4, -.1, -2.4], [0, 1, 0], [65, 26, -34], [56, 0, 0]], strum: [[-3, 36, 28], [1, 0, 0], [0, 0, 1], [-5, 26, 38], [0, 0, 0]] };
   let at = VIEW.tune.map(p => V(...p)), camTo = null;
   function aim() { const k = Math.max(1, 1.9 / cam.aspect); cam.up.copy(at[2]).normalize(); cam.position.copy(at[0]).sub(at[1]).multiplyScalar(k).add(at[1]); cam.lookAt(at[1]); cam.updateMatrixWorld(); sun.position.copy(at[3]); sun.target.position.copy(at[4]); sun.target.updateMatrixWorld(); }
-  function go(name, ms) { camTo = { from: at.map(v => v.clone()), to: VIEW[name].map(p => V(...p)), t0: performance.now(), ms: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : ms }; }
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function go(name, ms) { camTo = { from: at.map(v => v.clone()), to: VIEW[name].map(p => V(...p)), t0: performance.now(), ms: still() ? 1 : ms }; }
 
-  /* Detail: 0 = full, 1 = fewer pixels, 2 = no shadows and fewer still */
+  /* Detail: 0 = full, 1 = fewer pixels, 2 = no shadows and fewer still, 3 = no hand on the tuners either */
   let level = 0, w = 1, h = 1;
-  const RATIO = [1.5, 1, .8];
+  const RATIO = [1.5, 1, .8, .8];
   function size() { w = box.clientWidth || 1; h = box.clientHeight || 1; gl.setPixelRatio(Math.min(devicePixelRatio || 1, RATIO[level])); gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); aim(); }
-  function setLevel(n) { level = n; if (n === 2) { sun.castShadow = false; } size(); hooks.detail(n); }
+  function setLevel(n) { level = n; busyUntil = Math.max(busyUntil, performance.now() + 60); if (n >= 2) sun.castShadow = false; if (n === 3) { hand.was = null; if (!strumming) rig.visible = sleeve.visible = false; } size(); hooks.detail(n); }
 
-  let strumWait = 0, busyUntil = 0, raf = 0, lastT = 0, spent = 0, count = 0, dead = false, strumAt = 0, turnAt = -1e9, turnDir = 1;
+  let strumWait = 0, strumEnd = 0, handBack = 0, busyUntil = 0, raf = 0, lastT = 0, spent = 0, count = 0, dead = false, strumAt = 0, strumming = false, turnAt = -1e9, turnDir = 1;
   const rang = [-1e9, -1e9, -1e9, -1e9, -1e9, -1e9], lit = [];
   function pose(now) {
     tuners.forEach((t, i) => {
@@ -238,6 +285,7 @@ function poseHand(model) {
     });
     const t = tuners[state.sel]; arrow.visible = now - turnAt < 350;
     if (arrow.visible) { arrow.position.copy(t.button.position); arrow.scale.set(1, turnDir, 1); }
+    if (!strumming && level < 3) holdTuner(now);
     let s = null; if (strumAt) { s = clamp((now - strumAt) / 1100, 0, 1) - .5; placeHand(s); }
     strings.forEach((m, i) => {
       const q = (now - rang[i]) / 1000, f = q < 0 ? 0 : Math.exp(-q * 2.2), glow = Math.max(f > .02 ? f * .8 : 0, i === state.sel ? .35 : 0);
@@ -254,9 +302,9 @@ function poseHand(model) {
     if (lastT && ms - lastT < 1000) { spent += ms - lastT; count++; } lastT = ms;
     if (count >= 24) {
       const each = spent / count; spent = count = 0; hooks.speed(Math.round(1000 / each));
-      if (each > 38 && !document.hidden) { if (level < 2) setLevel(level + 1); else if (each > 66) return hooks.tooSlow(); }
+      if (each > 38 && !document.hidden) { if (level < 3) setLevel(level + 1); else if (each > 66) return hooks.tooSlow(); }
     }
-    if (now < busyUntil || camTo) raf = requestAnimationFrame(frame); else lastT = 0;
+    if (now < busyUntil || camTo || hand.was) raf = requestAnimationFrame(frame); else lastT = 0;
   }
   const wake = ms => { busyUntil = Math.max(busyUntil, performance.now() + ms); if (!raf && !dead) raf = requestAnimationFrame(frame); };
 
@@ -267,9 +315,9 @@ function poseHand(model) {
   /* Everything is drawn once out of sight (hand included), then timed, so the first pluck never waits and a slow computer
      starts at the right detail. Reading one pixel back makes the browser finish each picture before the clock stops. */
   const px = new Uint8Array(4), g2 = gl.getContext(), once = () => { const t = performance.now(); gl.render(scene, cam); g2.readPixels(0, 0, 1, 1, g2.RGBA, g2.UNSIGNED_BYTE, px); return performance.now() - t; };
-  rig.visible = sleeve.visible = arrow.visible = true; placeHand(0); pose(performance.now()); once(); rig.visible = sleeve.visible = false;
+  rig.visible = sleeve.visible = arrow.visible = true; placeHand(0); once(); pose(performance.now()); once();
   const time = () => { once(); const a = [once(), once(), once(), once(), once()].sort((x, y) => x - y); return a[2]; };
-  let ms = time(); while (ms > 30 && level < 2) { setLevel(level + 1); ms = time(); }
+  let ms = time(); while (ms > (level < 2 ? 30 : 38) && level < 3) { setLevel(level + 1); ms = time(); }
   hooks.timed(Math.round(ms * 10) / 10, level);
   if (ms > 60) { gl.dispose(); throw new Error('too slow for 3D: ' + ms.toFixed(0) + ' ms a picture'); }
   const ro = new ResizeObserver(() => { size(); hooks.moved(); wake(0); }); ro.observe(box);
@@ -280,35 +328,38 @@ function poseHand(model) {
   });
   wake(0);
   return {
-    kind: '3d', draw: () => wake(60),
+    kind: '3d', draw: () => wake(500),
     spots: () => tuners.map(t => { t.button.getWorldPosition(v); v.y += t.up * 2.3; v.project(cam); return [(v.x + 1) / 2, (1 - v.y) / 2]; }),
     ring(i) { rang[i] = performance.now(); wake(2600); }, turning(d) { turnAt = performance.now(); turnDir = d > 0 ? 1 : -1; wake(450); },
     strum(play) {
-      go('strum', 700);
+      clearTimeout(strumEnd); clearTimeout(handBack); go('strum', 700); strumming = true; holdPick(); rig.visible = sleeve.visible = false;
       strumWait = setTimeout(() => { if (dead) return; rig.visible = sleeve.visible = true; strumAt = performance.now(); release.forEach((s, i) => { const d = (s + .5) * 1100; play(i, d / 1000); rang[i] = strumAt + d; }); wake(3200); }, 750);
-      setTimeout(() => { if (dead) return; rig.visible = sleeve.visible = false; strumAt = 0; go('tune', 700); wake(800); }, 750 + 1100 + 1300);
+      strumEnd = setTimeout(() => { if (dead) return; rig.visible = sleeve.visible = false; strumAt = 0; go('tune', 700); wake(1000); handBack = setTimeout(() => { if (dead) return; strumming = false; rig.visible = sleeve.visible = level < 3; wake(60); }, 720); }, 750 + 1100 + 1300);
       wake(4200); return 750 + 1100 + 1300 + 750;
     },
+    /* for the tests: how far the selected button has turned (counterclockwise is positive), and where the hand is */
+    look() { const b = tuners[state.sel].button; b.getWorldPosition(v); return { turned: -b.rotation.z / RAD, hand: rig.visible, left: rig.scale.z < 0, off: hand.at.distanceTo(v) }; },
     quiet() { clearTimeout(strumWait); },               // a strum still waiting for the camera never sounds
     destroy() { dead = true; clearTimeout(strumWait); cancelAnimationFrame(raf); ro.disconnect(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); }); gl.dispose(); canvas.remove(); }
   };
 }
 
+const SILENT = { pluck() {}, bend() {}, hush() {}, close() {} };
 const TEXT = { loading: 'Loading the guitar', peg: n => `${n} string tuner`, letters: ['E', 'A', 'D', 'G', 'B', 'e'], names: ['low E', 'A', 'D', 'G', 'B', 'high e'] };
 export function create(root, opts) {
   let text = { ...TEXT, ...opts.text }, view = null, gone = false, strumming = 0;
-  const state = { sel: opts.selected || 0, turn: [0, 0, 0, 0, 0, 0] }, sound = makeSound(opts.audio), info = { kind: '', ms: 0, detail: 0, fps: 0 };
+  const state = { sel: opts.selected || 0, turn: [0, 0, 0, 0, 0, 0] }, sound = opts.still ? SILENT : makeSound(opts.audio), info = { kind: '', ms: 0, detail: 0, fps: 0 };
   root.style.position = 'relative';
   const box = document.createElement('div'), note = document.createElement('div'), pins = document.createElement('div');
   box.style.cssText = 'position:absolute;inset:0;overflow:hidden;border-radius:10px;background:#d9d3e6'; note.style.cssText = 'position:absolute;inset:0;display:grid;place-items:center;font-weight:600;color:#1a1a18'; note.textContent = text.loading;
   root.replaceChildren(box, pins, note);
   const btn = state.turn.map((_, i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.style.cssText = 'position:absolute;width:44px;height:44px;min-height:0;padding:0;margin:-22px 0 0 -22px;border-radius:50%;font-weight:700;font-size:19px;line-height:1'; b.hidden = true;
-    b.onclick = () => pick(i); pins.append(b); return b;
+    const b = document.createElement(opts.still ? 'span' : 'button'); if (opts.still) b.setAttribute('aria-hidden', 'true'); else b.type = 'button'; b.style.cssText = 'position:absolute;min-height:0;padding:0;border-radius:50%;font-weight:700;line-height:1;' + (opts.still ? 'display:grid;place-items:center;pointer-events:none;box-sizing:border-box;width:34px;height:34px;margin:-17px 0 0 -17px;font-size:17px' : 'width:44px;height:44px;margin:-22px 0 0 -22px;font-size:19px'); b.hidden = true;
+    if (!opts.still) b.onclick = () => pick(i); pins.append(b); return b;
   });
-  function label() { btn.forEach((b, i) => { b.textContent = text.letters[i]; b.setAttribute('aria-label', text.peg(text.names[i])); b.setAttribute('aria-pressed', i === state.sel); b.style.background = i === state.sel ? '#5b52a8' : '#fff'; b.style.color = i === state.sel ? '#fff' : '#1a1a18'; b.style.border = '2px solid ' + (i === state.sel ? '#fff' : '#5e5e58'); }); }
+  function label() { btn.forEach((b, i) => { b.textContent = text.letters[i]; if (!opts.still) { b.setAttribute('aria-label', text.peg(text.names[i])); b.setAttribute('aria-pressed', i === state.sel); } b.style.background = i === state.sel ? '#5b52a8' : '#fff'; b.style.color = i === state.sel ? '#fff' : '#1a1a18'; b.style.border = '2px solid ' + (i === state.sel ? '#fff' : '#5e5e58'); }); }
   function pin() { if (!view) return; const s = view.spots(); btn.forEach((b, i) => { const [x, y] = s[i]; b.style.left = x * 100 + '%'; b.style.top = y * 100 + '%'; b.hidden = strumming > performance.now(); }); }
-  function pick(i) { if (strumming > performance.now()) return; state.sel = i; label(); api.pluck(i); opts.onPick && opts.onPick(i); }
+  function pick(i) { if (opts.still || strumming > performance.now()) return; state.sel = i; label(); api.pluck(i); opts.onPick && opts.onPick(i); }
   const play = (i, delay) => sound.pluck(i, opts.cents(i), delay, .4);
   function goFlat(remember) {
     if (gone) return; if (view) view.destroy(); if (remember) try { localStorage.setItem(FLAT_KEY, '1'); } catch (e) {}
@@ -331,6 +382,7 @@ export function create(root, opts) {
     /* the page moved string i by this many cents; + is tighter */
     turned(i, by) { state.turn[i] += by * DEG_PER_CENT; sound.bend(i, opts.cents(i)); if (!view) return; if (view.turning) view.turning(by); else view.draw(); },
     strum() { if (!view || strumming > performance.now()) return 0; const ms = view.strum(play); strumming = performance.now() + (view.kind === '3d' ? ms : 0); pin(); setTimeout(() => { if (!gone) pin(); }, ms + 20); return ms; },
+    look: () => view && view.look ? view.look() : null,
     setText(t) { text = { ...text, ...t }; note.textContent = text.loading; label(); },
     hush() { if (view && view.quiet) view.quiet(); sound.hush(); }, goFlat, destroy() { gone = true; watch.disconnect(); sound.close(); if (view) view.destroy(); root.replaceChildren(); }
   };

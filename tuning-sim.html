@@ -12,7 +12,8 @@
 <link rel="manifest" href="manifest.json">
 <style>
 /* Tuning Simulator — practise reading a clip-on tuner before you have a guitar.
-   Standalone page, built like mood-chart.html: no app.js, no i18n.js. It reads
+   Standalone page, built like mood-chart.html: no app.js, no i18n.js; only the 3D
+   guitar (tuning-guitar.js) is added once the page works. It reads
    localStorage 'gc-lang' and keeps its own en/es table. It never asks for the
    mic: the page makes its own sound. Palette tokens are copied from styles.css. */
 :root{
@@ -104,7 +105,7 @@ h1{font-size:1.5rem;margin:0;letter-spacing:-0.01em;flex-basis:100%}
    E pegs are the ones nearest the neck and D and G are at the tip, as on a real 3+3 headstock (2026-12-22; before, reversed). */
 .peg-panel{display:grid;grid-template-columns:1fr 168px 1fr;gap:10px;align-items:center;margin-top:14px}
 .peg-btn{min-height:76px;border-radius:var(--radius);border:1px solid var(--border2);background:var(--bg2);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 8px;font-size:1rem;font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none}
-.peg-btn .pl{display:inline-flex;align-items:center;gap:6px;line-height:1.2}
+.peg-btn .pl{display:inline-flex;align-items:center;gap:6px;line-height:1.2;text-wrap:balance}
 .peg-btn .pl svg{width:22px;height:22px;flex-shrink:0}
 .peg-btn .pl svg path.arc{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
 .peg-btn .pl svg polygon{fill:currentColor}
@@ -193,6 +194,24 @@ h2{font-size:1.5rem;margin:0 0 12px;line-height:1.2;min-height:1.2em}
 .btn.next{margin:10px 0}
 .btn.next[hidden]{display:none}
 .feedback.note{margin-top:2px;min-height:1.4em;color:var(--purple-text)}
+/* The 3D guitar (tuning-guitar.js), once it is ready: a wide picture under a shorter tuner, the two buttons and Pluck
+   again in one row below it (the order of the Tab key). Until then, and wherever 3D is slow or missing, the drawing above stays. */
+.solid{height:216px;margin-top:12px}
+.solid > div{height:100%}
+.solid.wait{position:absolute;left:-9999px;top:0;width:440px;visibility:hidden}
+.left.has3d{display:grid;grid-template-columns:1fr 1fr 134px;column-gap:10px}
+.left.has3d .snark,.left.has3d .solid{grid-column:1/-1}
+.left.has3d .snark{padding:10px 14px}
+.left.has3d .lcd-note{font-size:3.75rem;height:62px}
+.left.has3d .meter{padding-top:10px}
+.left.has3d .peg-panel{display:contents}
+.left.has3d .peg-view{display:none}
+.left.has3d .peg-btn,.left.has3d .peg-foot{grid-row:3;margin-top:10px}
+.left.has3d #peg-up{grid-column:1}
+.left.has3d #peg-down{grid-column:2}
+.left.has3d .peg-foot{grid-column:3;flex-direction:column;justify-content:center;gap:6px}
+.left.has3d .peg-foot .keys{text-align:center;font-size:.75rem}
+@media(max-width:700px){.top{flex-wrap:wrap}.stage,.board{grid-template-columns:minmax(0,1fr)}.peg-panel{grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr);gap:6px}.peg-svg{width:150px}.peg-btn{padding:6px 4px}.left.has3d{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 134px;column-gap:6px}}
 @media(prefers-reduced-motion:reduce){.lcd-note.pop{animation:none}.needle,.peg-svg g.rot{transition:none}}
 </style>
 </head>
@@ -227,8 +246,9 @@ h2{font-size:1.5rem;margin:0 0 12px;line-height:1.2;min-height:1.2em}
         </div>
       </div>
 
+      <div class="solid wait" id="solid" aria-hidden="true"><div></div></div>
       <div class="peg-panel">
-        <button type="button" class="peg-btn" id="peg-up" data-dir="1"><span class="pl"><svg viewBox="0 0 40 40" aria-hidden="true"><g transform="translate(40,0) scale(-1,1)"><path class="arc" d="M8.74 13.5 A13 13 0 1 1 13.5 31.26"/><polygon points="7.44,27.76 15.75,27.36 11.25,35.16"/></g></svg><span data-t="tighten">Tighten</span></span><small><b data-t="tightenTurn">turn counterclockwise</b><br><span data-t="tightenSub">note goes up</span></small></button>
+        <button type="button" class="peg-btn" id="peg-up" data-dir="1"><span class="pl"><svg viewBox="0 0 40 40" aria-hidden="true"><g transform="translate(40,0) scale(-1,1)"><path class="arc" d="M8.74 13.5 A13 13 0 1 1 13.5 31.26"/><polygon points="7.44,27.76 15.75,27.36 11.25,35.16"/></g></svg><span data-t="tighten">Tighten / higher</span></span><small><b data-t="tightenTurn">turn counterclockwise</b></small></button>
         <div class="peg-view">
           <svg class="peg-svg" viewBox="0 -4 168 124" aria-hidden="true">
             <g id="peg-hs">
@@ -252,7 +272,7 @@ h2{font-size:1.5rem;margin:0 0 12px;line-height:1.2;min-height:1.2em}
             </g>
           </svg>
         </div>
-        <button type="button" class="peg-btn" id="peg-down" data-dir="-1"><span class="pl"><svg viewBox="0 0 40 40" aria-hidden="true"><path class="arc" d="M8.74 13.5 A13 13 0 1 1 13.5 31.26"/><polygon points="7.44,27.76 15.75,27.36 11.25,35.16"/></svg><span data-t="loosen">Loosen</span></span><small><b data-t="loosenTurn">turn clockwise</b><br><span data-t="loosenSub">note goes down</span></small></button>
+        <button type="button" class="peg-btn" id="peg-down" data-dir="-1"><span class="pl"><svg viewBox="0 0 40 40" aria-hidden="true"><path class="arc" d="M8.74 13.5 A13 13 0 1 1 13.5 31.26"/><polygon points="7.44,27.76 15.75,27.36 11.25,35.16"/></svg><span data-t="loosen">Loosen / lower</span></span><small><b data-t="loosenTurn">turn clockwise</b></small></button>
       </div>
       <div class="peg-foot">
         <button type="button" class="btn" id="pluck" data-t="pluck">Pluck again</button>
@@ -400,8 +420,8 @@ const I = {
     flat:'flat', inTune:'in tune', sharp:'sharp',
     stInTune:'In tune ✓', stSharp:'Too high — loosen the peg (sharp)', stFlat:'Too low — tighten the peg (flat)',
     stOther:'The tuner shows {x}. You need {y}.',
-    loosen:'Loosen', loosenTurn:'turn clockwise', loosenSub:'note goes down',
-    tighten:'Tighten', tightenTurn:'turn counterclockwise', tightenSub:'note goes up',
+    loosen:'Loosen / lower', loosenTurn:'turn clockwise',
+    tighten:'Tighten / higher', tightenTurn:'turn counterclockwise',
     pluck:'Pluck again',
     score:'Level {l} of {m} · Strings tuned: {n}',
     tTune:'Tune this string', tShows:'The tuner shows', strName:'{a} string',
@@ -433,8 +453,8 @@ const I = {
     flat:'bemol', inTune:'afinado', sharp:'sostenido',
     stInTune:'Afinado ✓', stSharp:'Muy alta — afloja la clavija (sostenido)', stFlat:'Muy baja — aprieta la clavija (bemol)',
     stOther:'El afinador muestra {x}. Necesitas {y}.',
-    loosen:'Aflojar', loosenTurn:'gira en sentido horario', loosenSub:'la nota baja',
-    tighten:'Apretar', tightenTurn:'gira en sentido antihorario', tightenSub:'la nota sube',
+    loosen:'Aflojar / más baja', loosenTurn:'gira en sentido horario',
+    tighten:'Apretar / más alta', tightenTurn:'gira en sentido antihorario',
     pluck:'Tocar otra vez',
     score:'Nivel {l} de {m} · Cuerdas afinadas: {n}',
     tTune:'Afina esta cuerda', tShows:'El afinador muestra', strName:'cuerda {a}',
@@ -563,6 +583,7 @@ function stopVoice(sec){
   } catch(e){}
 }
 function pluck(i, cents, level){
+  if (guitar) guitar.pluck(i);                            // the 3D string shakes, sound on or off
   if (!S.soundOn || !ensureCtx()) return;
   stopVoice(0.05);
   const buf = ksBuffer(i);
@@ -754,8 +775,9 @@ const DEG_PER_CENT = 4;
 function stepFor(ms){ return ms < 500 ? TICK_CENTS : ms < 1100 ? 5 : ms < 1800 ? 12 : 24; }
 function tick(dir, size){
   if (S.state !== 'turn') return;
-  const c = size || TICK_CENTS;
+  const c = size || TICK_CENTS, was = S.cents;
   S.cents = Math.max(-PEG_LIMIT, Math.min(PEG_LIMIT, S.cents + dir * c));
+  if (guitar && S.cents !== was) guitar.turned(S.round.idx, S.cents - was);
   S.pegAngle -= dir * c * DEG_PER_CENT;
   el.pegRot.style.transform = 'rotate(' + S.pegAngle + 'deg)';
   pegArc(dir);
@@ -781,10 +803,39 @@ function pegArc(dir){
 const PEG_SPOTS = [[98, 20, 1], [64, 20, 1], [30, 20, 1], [30, 100, 0.9], [64, 100, 0.9], [98, 100, 0.9]];   // x, y, size by string: low E, A, D, G, B, high e (the neck is on the right, x = 120 on)
 function pegScene(){
   if (!S.round) return;
+  if (guitar && guitar.selected !== S.round.idx) guitar.select(S.round.idx);
   const idx = S.round.idx, [x, y, k] = PEG_SPOTS[idx], slot = idx <= 2 ? 2 - idx : idx;
   el.pegAt.setAttribute('transform', 'translate(' + x + ' ' + y + ')' + (k === 1 ? '' : ' scale(' + k + ')'));
   el.pegHs.querySelectorAll('.pb').forEach((b, i) => { b.style.visibility = i === (idx <= 2 ? 5 - idx : idx - 3) ? 'hidden' : ''; });
   el.pegHs.querySelectorAll('.pl text').forEach((t, i) => t.classList.toggle('on', i === slot));
+}
+/* ═══ THE 3D GUITAR ═══
+   tuning-guitar.js, the tuning quiz's guitar (Jonathan, 2026-12-22: "can we use the 3d animated guitar"). It loads after the
+   page works, out of sight, and takes the drawing's place only once it draws in 3D; it only shows (still: true), this page
+   keeps the sound and picks the string. A browser with no graphics chip, a slow one, or no connection keeps the drawing.
+   ?view=3d or ?view=flat picks one, for a look. */
+let guitar = null;
+function drop3d(){
+  const g = guitar; guitar = null;
+  document.querySelector('.left').classList.remove('has3d'); $('solid').className = 'solid wait';
+  if (g) g.destroy();
+}
+function load3d(){
+  let view = ''; try { view = new URLSearchParams(location.search).get('view') || ''; } catch(e){}
+  if (view === 'flat') return;
+  const s = document.createElement('script');
+  s.src = 'tuning-guitar.js';
+  s.onload = () => {
+    let g = null;
+    /* A guitar that turns flat later (too slow, or the graphics chip gave out) gives the drawing back. */
+    try { g = window.TuningGuitar.create($('solid').firstElementChild, { cents: () => 0, still: true, mode: view === '3d' ? '3d' : 'auto', selected: S.round.idx, onView: i => { if (i.kind === 'flat' && guitar) setTimeout(drop3d, 0); } }); } catch(e){ return; }
+    g.ready.then(i => {
+      if (!i || i.kind !== '3d') { g.destroy(); return; }
+      guitar = g; document.querySelector('.left').classList.add('has3d'); $('solid').className = 'solid';
+      pegScene();
+    });
+  };
+  document.head.appendChild(s);
 }
 /* Holding speeds up a little, so a student can overshoot and has to come back. */
 function holdDelay(ms){ return ms < 400 ? 130 : ms < 1000 ? 100 : ms < 1800 ? 72 : 52; }
@@ -958,7 +1009,7 @@ $('back-link').addEventListener('click', e => {
 });
 
 /* A hook for tools/smoke.mjs and the proof tool; reads only. */
-window.TuningSim = { S, DEFAULTS, LEVELS, WHEEL, makeRound, nearestNote, ringMove, STRINGS, MIN_DETUNE, MAX_DETUNE, tick, newRound,
+window.TuningSim = { get guitar(){ return guitar; }, S, DEFAULTS, LEVELS, WHEEL, makeRound, nearestNote, ringMove, STRINGS, MIN_DETUNE, MAX_DETUNE, tick, newRound,
   setLevel(n){ S.level = clampLevel(n); S.clean = 0; return S.level; } };   // setLevel does not save
 
 ringInit();
@@ -966,6 +1017,7 @@ ticksInit();
 applyStatic();
 keysAttach();
 newRound();
+if (document.readyState === 'complete') load3d(); else window.addEventListener('load', () => setTimeout(load3d, 0));
 })();
 </script>
 </body>

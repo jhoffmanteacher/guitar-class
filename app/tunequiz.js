@@ -64,7 +64,7 @@ function tqRead(g){
 }
 /* Pure: the strings that are not in tune. */
 function tqOff(g){ return g.c.map((c, i) => Math.abs(c) > TQ_OK ? i : -1).filter(i => i >= 0); }
-function tqNew(key, drill){ return { key, drill, phase: 'setup', q: [], i: 0, right: 0, pick: null, g: null, guitar: null, host: null, failed: false, hold: 0, quiet: 0, ending: 0 }; }
+function tqNew(key, drill){ return { key, drill, phase: 'setup', q: [], i: 0, right: 0, pick: null, g: null, guitar: null, host: null, failed: false, hold: 0, quiet: 0 }; }
 function tqName(i){ return t('tq.string' + i); }
 
 function renderTuneQuiz(drill, key){
@@ -119,10 +119,10 @@ function tqScreenHtml(st){
   if(st.failed) return `<div class="tqz-head" tabindex="-1">${escHtml(t('tq.noLoad'))}</div><button type="button" class="ca-mark-btn" data-tq="retry">${escHtml(t('tq.retry'))}</button>`;
   return `<div class="tqz-head" tabindex="-1">${escHtml(t('tq.tune'))}</div><div class="tqz-hint" aria-live="polite">${escHtml(tqLine(g))}</div>`
     + `<div class="tqz-bench"><div>${tqLcdHtml('–', 50, 'off')}<button type="button" class="btn-out" data-tq="pluck">${escHtml(t('tq.pluck'))}</button><button type="button" class="ca-mark-btn" data-tq="check">${escHtml(t('tq.check'))}</button></div>`
-    + `<div><div class="tqz-guitar">${st.guitar ? '' : `<div class="tqz-wait">${escHtml(t('tq.loading'))}</div>`}</div><div class="tqz-turn"><button type="button" class="btn-out" data-tq="turn" data-n="-1">${escHtml(t('tq.loosen'))}</button><button type="button" class="btn-out" data-tq="turn" data-n="1">${escHtml(t('tq.tighten'))}</button><button type="button" class="btn-out" data-tq="strum">${escHtml(t('tq.strum'))}</button></div></div>${tqRingHtml()}</div>`;
+    + `<div><div class="tqz-guitar">${st.guitar ? '' : `<div class="tqz-wait">${escHtml(t('tq.loading'))}</div>`}</div><div class="tqz-turn"><button type="button" class="btn-out" data-tq="turn" data-n="-1">${escHtml(t('tq.loosen'))}</button><button type="button" class="btn-out" data-tq="turn" data-n="1">${escHtml(t('tq.tighten'))}</button></div></div>${tqRingHtml()}</div>`;
 }
 /* The line over the guitar: the directions, or what Check found. */
-function tqLine(g){ return !g.msg ? t('tq.hint') : g.msg === 'pass' ? t('tq.pass') : t('tq.off', { list: g.msg.map(tqName).join(', ') }); }
+function tqLine(g){ return !g.msg ? t('tq.hint') : t('tq.off', { list: g.msg.map(tqName).join(', ') }); }
 /* The tuner and the line follow the string without a redraw: a redraw would take the button from under a held finger. */
 function tqPaint(st){
   const box = tqBox(st.key), g = st.g;
@@ -169,8 +169,8 @@ function tqAttach(key){
   tqPaint(st);
 }
 function tqDrop(st){
-  tqRelease(st); clearTimeout(st.quiet); clearTimeout(st.ending); st.ending = 0;
-  if(st.g){ st.g.on = false; if(st.g.msg === 'pass') st.g.msg = null; }
+  tqRelease(st); clearTimeout(st.quiet);
+  if(st.g) st.g.on = false;
   if(st.guitar) st.guitar.destroy();
   if(st.host) st.host.remove();
   st.guitar = st.host = null;
@@ -181,11 +181,11 @@ function tqRing(st){
   st.quiet = setTimeout(() => { if(st.g){ st.g.on = false; tqPaint(st); } }, TQ_RING_MS);
   tqPaint(st);
 }
-function tqPicked(st, i){ if(!st.g || st.g.broke || st.ending) return; st.g.s = i; tqRing(st); }
+function tqPicked(st, i){ if(!st.g || st.g.broke) return; st.g.s = i; tqRing(st); }
 function tqRelease(st){ clearInterval(st.hold); st.hold = 0; }
 function tqTurn(st, dir){
   const g = st.g;
-  if(!g || g.broke || st.ending || !st.guitar || !tqBox(st.key)){ tqRelease(st); return; }
+  if(!g || g.broke || !st.guitar || !tqBox(st.key)){ tqRelease(st); return; }
   const was = g.c[g.s];
   g.c[g.s] = Math.max(TQ_LOW, was + dir * TQ_STEP);
   if(!g.on) st.guitar.pluck(g.s);
@@ -218,11 +218,10 @@ function tqKey(e){
 }
 function tqClick(e){
   const { b, st } = tqOf(e);
-  if(!st || st.ending) return;
+  if(!st) return;
   const what = b.dataset.tq, key = st.key;
   if(what === 'turn'){ if(e.detail === 0) tqTurn(st, Number(b.dataset.n)); return; }
   if(what === 'pluck'){ if(st.guitar){ st.guitar.pluck(st.g.s); tqRing(st); } return; }
-  if(what === 'strum'){ if(st.guitar){ st.g.on = false; tqPaint(st); st.guitar.strum(); } return; }
   if(what === 'check'){ tqCheck(st); return; }
   if(what === 'start'){
     stopCardAudio();
@@ -246,10 +245,8 @@ function tqCheck(st){
   if(!st.guitar) return;
   clearTimeout(st.quiet); g.on = false;
   if(off.length){ g.msg = off; tqPaint(st); return; }
-  g.msg = 'pass'; tqPaint(st);
-  /* The pass is filed now, not after the strum: a student who closes the lid during it has still passed. */
   tqFile(st.key);
-  st.ending = setTimeout(() => { tqDrop(st); st.phase = 'won'; st.g = null; tqShowPass(st.key); }, st.guitar.strum() || 1);
+  tqDrop(st); st.phase = 'won'; st.g = null; tqShowPass(st.key);
 }
 /* The student's card key is `ca-92-s3`; the console preview's starts `ca-preview-`, and files nothing. */
 function tqCardOf(key){ const m = /^(ca-\d+)-s(\d+)$/.exec(key); return m && !IS_TEACHER_MODE ? { id: m[1], si: Number(m[2]) } : null; }
@@ -279,8 +276,6 @@ function tuneQuizStopAll(scope){
     tqRelease(st);
     if(st.guitar) st.guitar.hush();
     if(st.g){ clearTimeout(st.quiet); st.g.on = false; tqPaint(st); }
-    if(!scope) return;
-    if(st.ending){ tqDrop(st); st.phase = 'won'; st.g = null; tqRepaint(k); }   // passed already, closed during the strum
-    else tqDrop(st);
+    if(scope) tqDrop(st);
   });
 }

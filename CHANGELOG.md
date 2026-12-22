@@ -8,6 +8,15 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-22 — The Tuning Simulator has the 3D guitar, and a hand turns the pegs
+
+- **The Tuning Simulator shows the same 3D guitar as the tuning quiz.** The peg you are turning lights up and goes round.
+  On a computer that is slow at 3D, the drawing you had before stays.
+- **A left hand now holds the peg and turns with it**, in the simulator and in the quiz. After a quarter turn it lets go
+  and takes the peg again, as your own hand has to.
+- The two buttons now say what happens to the note: **Loosen / lower** and **Tighten / higher**, in the simulator and the
+  quiz. The quiz no longer strums the guitar: "Strum all six" is gone, and "Check my guitar" shows right away that you passed.
+
 ## 2026-12-22 — A tuning lesson for new students, with a quiz to pass
 
 - **In class: "Tuning Simulator" is now "Tuning, Part 1: On the Screen".** Four steps: the string names, a video, the Tuning
