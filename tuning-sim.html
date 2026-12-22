@@ -139,12 +139,12 @@ h2{font-size:1.5rem;margin:0 0 12px;line-height:1.2;min-height:1.2em}
 .board{display:grid;grid-template-columns:minmax(0,1fr) 224px;gap:14px;align-items:start}
 
 
-/* ── the circle of notes: the Module 1 lesson's twelve notes round a ring, E at the top, going UP clockwise (E, F, F#… like a clock; Jonathan, 2026-11-09 / 2026-12-18) ── */
+/* ── the circle of notes: the seven letters round a ring, A at the top, going UP clockwise (A, B, C… like a clock), as in the Module 1 lesson and the tuning quiz (Jonathan, 2026-12-22) ── */
 .ringbox{display:flex;flex-direction:column;align-items:center;gap:2px}
 #ring{width:224px;height:224px;display:block;overflow:visible}
 .rguide{fill:none;stroke:var(--border2);stroke-width:1.5;stroke-dasharray:2 5}
 .rn circle{fill:var(--bg);stroke:var(--border2);stroke-width:1.5}
-.rn text{fill:var(--text);font-size:12.5px;font-weight:700;text-anchor:middle;dominant-baseline:central;font-family:inherit}
+.rn text{fill:var(--text);font-size:15px;font-weight:700;text-anchor:middle;dominant-baseline:central;font-family:inherit}
 .rn.str circle{fill:var(--blue-bg);stroke:var(--blue-text)}
 .rn.str text{fill:var(--blue-text)}
 .rn.tgt circle{fill:var(--purple-bg);stroke:var(--purple-accent);stroke-width:3.5}
@@ -156,6 +156,8 @@ h2{font-size:1.5rem;margin:0 0 12px;line-height:1.2;min-height:1.2em}
 .rn.tgt.cur text{fill:var(--amber-text)}
 .rn.tgt.cur.done circle{fill:var(--green-bg);stroke:var(--green-text)}
 .rn.tgt.cur.done text{fill:var(--green-text)}
+/* The tuner shows a sharp: an amber dot between its two letters. */
+.rsharp{fill:var(--amber-bg);stroke:var(--amber-text);stroke-width:3}
 .rarc{fill:none;stroke:var(--purple-accent);stroke-width:3;stroke-linecap:round}
 .ahead{fill:var(--purple-accent)}
 .rc1{fill:var(--text);font-size:15px;font-weight:700;text-anchor:middle;font-family:inherit}
@@ -285,10 +287,11 @@ h2{font-size:1.5rem;margin:0 0 12px;line-height:1.2;min-height:1.2em}
    and window references. ═══ */
 /* ROUND-LOGIC-START */
 const NOTES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];   // what the tuner can show
-/* The circle of notes is the Module 1 lesson's (img/m1-note-circle-en.svg; Jonathan, 2026-12-18, replacing the seven
-   letters A-G of 2026-11-09): all twelve notes, E at the top, going up CLOCKWISE (E, F, F#, G…), one note = one fret.
-   A string may start on a sharp; the circle counts notes, the same unit as the lesson ("two notes too low"). */
-const WHEEL = ['E','F','F#','G','G#','A','A#','B','C','C#','D','D#'];
+/* The circle of notes has the seven letters only, A at the top, going up CLOCKWISE (Jonathan, 2026-12-22: "just A through
+   G", the same circle in the quiz, here and in Module 1; it replaces the twelve notes of 2026-12-18). A sharp has no place
+   of its own: it is between two letters (G# is between G and A), and wheelPos gives it the half-way spot. */
+const WHEEL = ['A','B','C','D','E','F','G'];
+function wheelPos(n){ return WHEEL.indexOf(n.charAt(0)) + (n.length > 1 ? 0.5 : 0); }
 /* The same six values as STRING_TARGETS in tuner.js, low E first. */
 const STRINGS = [
   { id:'E2', freq:82.41,  note:'E' },
@@ -299,15 +302,15 @@ const STRINGS = [
   { id:'E4', freq:329.63, note:'E' }
 ];
 const MIN_DETUNE = 12, MAX_DETUNE = 45;   // level 1: cents, flat or sharp; never already green, never a new letter
-/* Levels 2-4: the string starts whole notes away (one note = one fret = 100 cents), flat or sharp, so the tuner shows
-   another note. Never more than 2 notes, the lesson's limit ("More than 2 notes away from the target? Stop and ask —
-   that is where strings break"): level 2 is 1 note away, level 3 is 2. Level 4 mixes 1 and 2 with, about one round in
-   four (far), a string 3 to 5 notes away whose right answer is "stop and ask" (no turning). Never 6 (a tritone, no short
-   way round the circle). LEVEL_NOTES is the most notes a turned round starts away, the {m} of the level-up line;
-   tools/tuning-sim-proof.mjs checks it. */
-const LEVELS = [ { min:0, max:0 }, { min:1, max:1 }, { min:2, max:2 }, { min:1, max:2, far:0.25, farMin:3, farMax:5 } ];
-const LEVEL_NOTES = [0, 1, 2, 2];
-const NEAR_MAX = 2;                       // more notes away than this: stop and ask
+/* Levels 2-4: the tuner shows another note, one of three kinds:
+     letter  the letter just before or just after the string's own (1 letter away on the circle)
+     sharp   the sharp touching the string's letter (A string: G# or A#), between two letters on the circle
+     far     a plain letter 2 or 3 letters away: the right answer is "stop and ask", and nothing is turned
+   More than 1 letter away is always stop and ask, as in the Module 1 lesson. Level 4 mixes letters and sharps, with a far
+   one about one round in four. Seven letters have no tie, so the short way round is the pitch's way.
+   tools/tuning-sim-proof.mjs checks all of it from the pitch. */
+const LEVELS = [ { kinds:[] }, { kinds:['letter'] }, { kinds:['sharp'] }, { kinds:['letter','sharp'], far:0.25 } ];
+const NEAR_MAX = 1;                       // more letters away than this: stop and ask
 const JITTER = 20;                        // levels 2-4: plus or minus this many cents on top, so the needle is not always centred
 const CLEAN_TO_LEVEL_UP = 3;              // rounds in a row with no wrong name and no wrong way
 const TICK_CENTS = 2;                     // one peg tick
@@ -326,40 +329,52 @@ function pickString(prev, rnd){
   do { i = Math.floor(rnd() * STRINGS.length); } while (i === prev);
   return i;
 }
-function pickDetune(rnd, level){
-  const L = LEVELS[(level || 1) - 1];
-  if (!L.max) {
-    const mag = MIN_DETUNE + Math.floor(rnd() * (MAX_DETUNE - MIN_DETUNE + 1));
-    return (rnd() < 0.5 ? -1 : 1) * mag;
+/* The starts of one kind for a string, in frets from its own note. */
+function startsOf(idx, kind){
+  const own = NOTES.indexOf(STRINGS[idx].note), out = [];
+  for (let k = -6; k <= 6; k++) {
+    const n = NOTES[((own + k) % 12 + 12) % 12], mv = ringMove(n, STRINGS[idx].note);
+    if (!k || mv.way !== rightWay(k)) continue;
+    if (kind === 'sharp' ? mv.n === 0.5 : n.length === 1 && (kind === 'letter' ? mv.n === 1 : mv.n > NEAR_MAX)) out.push(k);
   }
-  const far = !!L.far && rnd() < L.far;
-  const notes = far ? L.farMin + Math.floor(rnd() * (L.farMax - L.farMin + 1)) : L.min + Math.floor(rnd() * (L.max - L.min + 1));
-  const jit = Math.floor(rnd() * (2 * JITTER + 1)) - JITTER;
-  return (rnd() < 0.5 ? -1 : 1) * notes * 100 + jit;
+  return out;
+}
+/* Which kind of round, and how far off the string starts, in cents. */
+function pickStart(idx, rnd, level){
+  const L = LEVELS[(level || 1) - 1];
+  if (!L.kinds.length) {
+    const mag = MIN_DETUNE + Math.floor(rnd() * (MAX_DETUNE - MIN_DETUNE + 1));
+    return { kind: 'needle', cents: (rnd() < 0.5 ? -1 : 1) * mag };
+  }
+  const kind = L.far && rnd() < L.far ? 'far' : L.kinds[Math.floor(rnd() * L.kinds.length)], ks = startsOf(idx, kind);
+  /* The E and B strings have a touching sharp below only, so A, D and G take the one above three times in four: otherwise
+     three level-3 answers in four would be Too low. */
+  const pick = kind === 'sharp' && ks.length > 1 ? ks[rnd() < 0.75 ? 1 : 0] : ks[Math.floor(rnd() * ks.length)];
+  return { kind, cents: pick * 100 + Math.floor(rnd() * (2 * JITTER + 1)) - JITTER };
 }
 function rightWay(cents){ return cents < 0 ? 'up' : 'down'; }
-/* The circle of notes: from the note the tuner shows to the string's note, the short way round, in notes.
-   Up is clockwise on the circle. A start is never 6 notes away (a tie), so the short way is the pitch's way. */
+/* The circle of notes: from the note the tuner shows to the string's letter, the short way round, in letters (a sharp
+   touching the string's letter is half a letter away). Up is clockwise on the circle. */
 function ringMove(from, to){
-  const d = ((WHEEL.indexOf(to) - WHEEL.indexOf(from)) % 12 + 12) % 12;
+  const d = ((wheelPos(to) - wheelPos(from)) % 7 + 7) % 7;
   if (d === 0) return { n: 0, way: '' };
-  return d <= 6 ? { n: d, way: 'up' } : { n: 12 - d, way: 'down' };
+  return d < 3.5 ? { n: d, way: 'up' } : { n: 7 - d, way: 'down' };
 }
 /* A round: way = the way the string must go; answer = the right button: way, or 'stop' for a far start (stop and ask). */
 function makeRound(prev, rnd, level){
   const idx = pickString(prev, rnd), target = STRINGS[idx].note;
-  const cents = pickDetune(rnd, level), letter = nearestNote(centsToFreq(idx, cents)).name;
-  const far = Math.abs(Math.round(cents / 100)) > NEAR_MAX, way = rightWay(cents);
-  return { idx, cents, way, far, answer: far ? 'stop' : way, letter, target, steps: ringMove(letter, target).n };
+  const { kind, cents } = pickStart(idx, rnd, level), letter = nearestNote(centsToFreq(idx, cents)).name;
+  const steps = ringMove(letter, target).n, far = steps > NEAR_MAX, way = rightWay(cents);
+  return { idx, kind, cents, way, far, answer: far ? 'stop' : way, letter, target, steps };
 }
 /* Sticky in-tune band, same numbers as tuner.js: enter green inside +-8 cents,
    leave only outside +-11. */
 function stickyInTune(was, shown){ return was ? Math.abs(shown) <= 11 : Math.abs(shown) < 8; }
-/* Where the circle draws note i of WHEEL (0 = E) in the 224x224 ring: E at the top, each next note 30 degrees
-   CLOCKWISE (going up; Jonathan, 2026-11-09, like the lesson's figure since 2026-11-14). The peg is separate: Tighten
-   still turns it counterclockwise. The proof tool and checks.mjs 1cp check the direction. */
+/* Where the circle draws letter i of WHEEL (0 = A) in the 224x224 ring: A at the top, each next letter 360/7 degrees
+   CLOCKWISE (going up; Jonathan, 2026-11-09), and a half-way i for a sharp. The peg is separate: Tighten still turns it
+   counterclockwise. The proof tool and checks.mjs 1cp check the direction. */
 const RC = 112, RR = 90, RA = 60;
-function ringPt(i, r){ const a = i * 2 * Math.PI / 12; return [RC + r * Math.sin(a), RC - r * Math.cos(a)]; }
+function ringPt(i, r){ const a = i * 2 * Math.PI / 7; return [RC + r * Math.sin(a), RC - r * Math.cos(a)]; }
 /* The arrow from note a to note b, the short way: SVG sweep flag 1 turns clockwise on screen (up), 0 counterclockwise (down). */
 function ringArc(a, b, up){
   const [x1, y1] = ringPt(a, RA), [x2, y2] = ringPt(b, RA);
@@ -393,21 +408,24 @@ const I = {
     p2:'Is the {a} string too low or too high?',
     p3:'Turn the peg until the tuner shows {y} in green.',
     p4:'In tune. Next string…', p5:'Stop and ask.', next:'Next string',
-    up:'Too low — tighten', down:'Too high — loosen', stop:'3+ notes away — stop and ask',
+    up:'Too low — tighten', down:'Too high — loosen', stop:'2+ letters away — stop and ask',
     names:['low E','A','D','G','B','high e'],
     wayFlat:'The needle is left of center: too low. Tighten to go up.',
     waySharp:'The needle is right of center: too high. Loosen to go down.',
     wayUpN:'At the start the tuner showed {x}. The string is {y}. On the circle, {y} is {s} up from {x}. Tighten to go up.',
     wayDownN:'At the start the tuner showed {x}. The string is {y}. On the circle, {y} is {s} down from {x}. Loosen to go down.',
+    waySharpUp:'At the start the tuner showed {x}. {x} is between {p} and {q}, so the string is too low. Tighten to go up.',
+    waySharpDown:'At the start the tuner showed {x}. {x} is between {p} and {q}, so the string is too high. Loosen to go down.',
     wayWrong:'Other way. ', wayOk:'Right.', wayNear:'Not that far. ', stopNo:'Stop. ',
-    stopSay:'The tuner shows {x} and the string is {y}: {s} away. More than 2 notes away: stop and ask. That far away it is easy to turn the wrong way, and that is how strings break.',
+    stopSay:'The tuner shows {x} and the string is {y}: {s} away. More than 1 letter away: stop and ask. That far away it is easy to turn the wrong way, and that is how strings break.',
     done:'The {a} string is in tune.',
-    levelUp:'Level {l}. Now a string can start {m} away from its own note. Use the circle to choose Too low or Too high.',
-    levelUp4:'Level 4. Now a string can start 1 or 2 notes away, or 3 or more: then stop and ask.',
+    levelUp2:'Level 2. Now the tuner shows the letter just before or just after the string\'s letter. Use the circle to choose Too low or Too high.',
+    levelUp3:'Level 3. Now the tuner shows a sharp (#). A sharp is between two letters: G# is above G and below A.',
+    levelUp4:'Level 4. Now the tuner can show the next letter, a sharp, or a letter 2 or more away: then stop and ask.',
     ringLabel:'Circle of notes', startOver:'Start over', secTuner:'Tuner', secQuestion:'Question',
-    note1:'{n} note', noteN:'{n} notes', ringUp:'↻ up', ringDown:'↺ down',
+    let1:'{n} letter', letN:'{n} letters', ringUp:'↻ up', ringDown:'↺ down',
     keys:'Keys: ← tighten · → loosen',
-    ringNow:'Circle of notes. Tune this string: {y}. The tuner shows {x}.', ringWayUp:'{s} up from {x} to {y}.', ringWayDown:'{s} down from {x} to {y}.', ringStr:'Circle of notes. Tune this string: {y}.'
+    ringNow:'Circle of notes. Tune this string: {y}. The tuner shows {x}.', ringWayUp:'Up from {x} to {y}: {s}.', ringWayDown:'Down from {x} to {y}: {s}.', ringBetween:'{x} is between {p} and {q}.', ringStr:'Circle of notes. Tune this string: {y}.'
   },
   es: {
     back:'Volver al sitio de la clase', title:'Simulador de afinación',
@@ -423,21 +441,24 @@ const I = {
     p2:'¿La cuerda {a} está muy baja o muy alta?',
     p3:'Gira la clavija hasta que el afinador muestre {y} en verde.',
     p4:'Afinada. Ahora la siguiente cuerda…', p5:'Detente y pregunta.', next:'Siguiente cuerda',
-    up:'Muy baja — aprieta', down:'Muy alta — afloja', stop:'A 3+ notas — detente y pregunta',
+    up:'Muy baja — aprieta', down:'Muy alta — afloja', stop:'A 2+ letras — detente y pregunta',
     names:['Mi grave','La','Re','Sol','Si','mi aguda'],
     wayFlat:'La aguja está a la izquierda del centro: muy baja. Aprieta para subir.',
     waySharp:'La aguja está a la derecha del centro: muy alta. Afloja para bajar.',
     wayUpN:'Al principio el afinador mostraba {x}. La cuerda es {y}. En el círculo, {y} está {s} arriba de {x}. Aprieta para subir.',
     wayDownN:'Al principio el afinador mostraba {x}. La cuerda es {y}. En el círculo, {y} está {s} abajo de {x}. Afloja para bajar.',
+    waySharpUp:'Al principio el afinador mostraba {x}. {x} está entre {p} y {q}: la cuerda está muy baja. Aprieta para subir.',
+    waySharpDown:'Al principio el afinador mostraba {x}. {x} está entre {p} y {q}: la cuerda está muy alta. Afloja para bajar.',
     wayWrong:'Al revés. ', wayOk:'Correcto.', wayNear:'No está tan lejos. ', stopNo:'Detente. ',
-    stopSay:'El afinador muestra {x} y la cuerda es {y}: {s} de distancia. A más de 2 notas: detente y pregunta. A esa distancia es fácil girar hacia el lado equivocado, y así se rompen las cuerdas.',
+    stopSay:'El afinador muestra {x} y la cuerda es {y}: {s} de distancia. A más de 1 letra: detente y pregunta. A esa distancia es fácil girar hacia el lado equivocado, y así se rompen las cuerdas.',
     done:'La cuerda {a} está afinada.',
-    levelUp:'Nivel {l}. Ahora una cuerda puede empezar a {m} de su propia nota. Usa el círculo para elegir Muy baja o Muy alta.',
-    levelUp4:'Nivel 4. Ahora una cuerda puede empezar a 1 o 2 notas, o a 3 o más: entonces detente y pregunta.',
+    levelUp2:'Nivel 2. Ahora el afinador muestra la letra justo antes o justo después de la letra de la cuerda. Usa el círculo para elegir Muy baja o Muy alta.',
+    levelUp3:'Nivel 3. Ahora el afinador muestra un sostenido (#). Un sostenido está entre dos letras: G# está arriba de G y abajo de A.',
+    levelUp4:'Nivel 4. Ahora el afinador puede mostrar la letra de al lado, un sostenido, o una letra a 2 o más: entonces detente y pregunta.',
     ringLabel:'Círculo de notas', startOver:'Empezar de nuevo', secTuner:'Afinador', secQuestion:'Pregunta',
-    note1:'{n} nota', noteN:'{n} notas', ringUp:'↻ sube', ringDown:'↺ baja',
+    let1:'{n} letra', letN:'{n} letras', ringUp:'↻ sube', ringDown:'↺ baja',
     keys:'Teclas: ← apretar · → aflojar',
-    ringNow:'Círculo de notas. Afina esta cuerda: {y}. El afinador muestra {x}.', ringWayUp:'{s} hacia arriba, de {x} a {y}.', ringWayDown:'{s} hacia abajo, de {x} a {y}.', ringStr:'Círculo de notas. Afina esta cuerda: {y}.'
+    ringNow:'Círculo de notas. Afina esta cuerda: {y}. El afinador muestra {x}.', ringWayUp:'Hacia arriba, de {x} a {y}: {s}.', ringWayDown:'Hacia abajo, de {x} a {y}: {s}.', ringBetween:'{x} está entre {p} y {q}.', ringStr:'Círculo de notas. Afina esta cuerda: {y}.'
   }
 };
 function T(k, p){
@@ -561,20 +582,24 @@ function followPitch(){
 }
 
 /* ═══ THE CIRCLE OF NOTES ═══
-   The twelve notes round a ring, E at the top, as in the Module 1 lesson. Going UP is clockwise (E, F, F#…); the peg still tightens counterclockwise.
-   Blue = the five notes the strings tune to (as in the lesson's figure); purple = the string's note, amber = the note the
-   tuner shows now; green = on the string's note AND in tune (done).
+   The seven letters round a ring, A at the top, as in the Module 1 lesson. Going UP is clockwise (A, B, C…); the peg still tightens counterclockwise.
+   Blue = the five letters the strings tune to (as in the lesson's figure); purple = the string's letter, amber = the
+   letter the tuner shows now, or a dot between two letters while it shows a sharp; green = on the string's note AND in tune (done).
    After the student answers Up or Down, an arrow shows the short way round from where the tuner started. */
 const ringNodes = [];
 function ringInit(){
   let h = '<defs><marker id="ahead" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="ahead"/></marker></defs>';
   h += '<circle class="rguide" cx="' + RC + '" cy="' + RC + '" r="' + RR + '"/>';
-  WHEEL.forEach((n, i) => { const [x, y] = ringPt(i, RR); h += '<g class="rn' + (STRINGS.some(t => t.note === n) ? ' str' : '') + '" data-note="' + n + '"><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="17"/><text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '">' + n + '</text></g>'; });
+  WHEEL.forEach((n, i) => { const [x, y] = ringPt(i, RR); h += '<g class="rn' + (STRINGS.some(t => t.note === n) ? ' str' : '') + '" data-note="' + n + '"><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="18"/><text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '">' + n + '</text></g>'; });
+  h += '<circle id="rsharp" class="rsharp" r="7" visibility="hidden"/>';
   h += '<path id="rarc" class="rarc" d=""/><text id="rc1" class="rc1" x="' + RC + '" y="' + (RC - 4) + '"></text><text id="rc2" class="rc2" x="' + RC + '" y="' + (RC + 16) + '"></text>';
   el.ring.innerHTML = h;
   el.ring.querySelectorAll('.rn').forEach(g => ringNodes.push(g));
 }
-function notesText(n){ return T(n === 1 ? 'note1' : 'noteN', { n }); }
+/* "1 letter", "3 letters"; a sharp is not a whole letter away, so it is named instead: "G# → A". */
+function stepsText(r){ return r.steps < 1 ? r.letter + ' → ' + r.target : T(r.steps === 1 ? 'let1' : 'letN', { n: r.steps }); }
+/* The two letters a sharp is between. */
+function sharpBetween(x){ const i = WHEEL.indexOf(x.charAt(0)); return { x, p: WHEEL[i], q: WHEEL[(i + 1) % 7] }; }
 function ringRender(){
   const r = S.round, known = !!r;
   const tgt = known ? r.target : '', cur = known && S.disp.letter ? S.disp.letter : '';
@@ -582,16 +607,20 @@ function ringRender(){
   el.tStr.textContent = known ? stringLabel(r.idx) : '';
   el.tShows.textContent = S.disp.letter || '—';
   ringNodes.forEach(g => { const n = g.getAttribute('data-note'); g.classList.toggle('tgt', n === tgt); g.classList.toggle('cur', n === cur); g.classList.toggle('done', n === tgt && n === cur && S.disp.inTune); });
+  const dot = $('rsharp'), onSharp = cur.length > 1;
+  if (onSharp) { const [x, y] = ringPt(wheelPos(cur), RR); dot.setAttribute('cx', x.toFixed(1)); dot.setAttribute('cy', y.toFixed(1)); }
+  dot.setAttribute('visibility', onSharp ? 'visible' : 'hidden');
   const arc = $('rarc'), c1 = $('rc1'), c2 = $('rc2');
   /* What a screen reader hears for the circle: the two marked letters, and once the arrow is drawn, the arrow. */
   let say = !known ? T('ringLabel') : S.disp.letter ? T('ringNow', { y: stringLabel(r.idx), x: S.disp.letter }) : T('ringStr', { y: stringLabel(r.idx) });
-  if (known && r.steps > 0 && (S.state === 'turn' || S.state === 'between')) say += ' ' + T(r.way === 'up' ? 'ringWayUp' : 'ringWayDown', { s: notesText(r.steps), x: r.letter, y: r.target });
+  if (onSharp) say += ' ' + T('ringBetween', sharpBetween(cur));
+  if (known && r.steps >= 1 && (S.state === 'turn' || S.state === 'between')) say += ' ' + T(r.way === 'up' ? 'ringWayUp' : 'ringWayDown', { s: stepsText(r), x: r.letter, y: r.target });
   if (el.ring.getAttribute('aria-label') !== say) el.ring.setAttribute('aria-label', say);
   if (known && r.steps > 0 && (S.state === 'turn' || S.state === 'between')) {
     const up = r.way === 'up';
-    arc.setAttribute('d', ringArc(WHEEL.indexOf(r.letter), WHEEL.indexOf(r.target), up));
+    arc.setAttribute('d', ringArc(wheelPos(r.letter), wheelPos(r.target), up));
     arc.setAttribute('marker-end', 'url(#ahead)');
-    c1.textContent = notesText(r.steps); c2.textContent = T(up ? 'ringUp' : 'ringDown');
+    c1.textContent = stepsText(r); c2.textContent = T(up ? 'ringUp' : 'ringDown');
   } else {
     arc.setAttribute('d', ''); arc.removeAttribute('marker-end');
     c1.textContent = T('ringUp'); c2.textContent = T('ringDown');
@@ -671,9 +700,10 @@ function newRound(){
 }
 /* What the student reads after answering: the needle on level 1, the circle on the others; stop and ask when far. */
 function waySentence(r){
-  if (r.far) return T('stopSay', { x: r.letter, y: r.target, s: notesText(r.steps) });
+  if (r.far) return T('stopSay', { x: r.letter, y: r.target, s: stepsText(r) });
+  if (r.kind === 'sharp') return T(r.way === 'up' ? 'waySharpUp' : 'waySharpDown', { ...sharpBetween(r.letter), y: r.target });
   if (!r.steps) return r.way === 'up' ? T('wayFlat') : T('waySharp');
-  return T(r.way === 'up' ? 'wayUpN' : 'wayDownN', { x: r.letter, y: r.target, s: notesText(r.steps) });
+  return T(r.way === 'up' ? 'wayUpN' : 'wayDownN', { x: r.letter, y: r.target, s: stepsText(r) });
 }
 function answerWay(w){
   if (S.state !== 'read') return;
@@ -706,7 +736,7 @@ function endRound(){
   let leveled = false;
   if (S.clean >= CLEAN_TO_LEVEL_UP && S.level < LEVELS.length) {
     S.level++; S.clean = 0; saveLevel(); leveled = true;
-    S.note = T(LEVELS[S.level - 1].far ? 'levelUp4' : 'levelUp', { l: S.level, m: notesText(LEVEL_NOTES[S.level - 1]) });
+    S.note = T('levelUp' + S.level);
   }
   stopHold();
   render();
@@ -718,8 +748,8 @@ function endRound(){
 
 /* ═══ THE PEG ═══
    Tighten turns the peg COUNTERCLOCKWISE and the note goes up; Loosen turns it CLOCKWISE and the note goes down.
-   (CSS rotate(): positive = clockwise.) Holding speeds up, in bigger steps for a string that starts several
-   notes away; letting go and pressing again starts slow again, for the last bit. */
+   (CSS rotate(): positive = clockwise.) Holding speeds up, in bigger steps for a string that starts far
+   from its letter; letting go and pressing again starts slow again, for the last bit. */
 const DEG_PER_CENT = 4;
 function stepFor(ms){ return ms < 500 ? TICK_CENTS : ms < 1100 ? 5 : ms < 1800 ? 12 : 24; }
 function tick(dir, size){

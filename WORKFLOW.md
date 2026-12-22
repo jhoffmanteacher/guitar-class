@@ -374,6 +374,14 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
 Newest first, 5 lines at most each ("About this file"). Older entries: `docs/workflow-history-to-2026-11-18.md`,
 section 3; what is live since 2026-11-17: "Where things stand".
 
+- **2026-12-22 — Self-guided tuning lesson for individual new students** (Jonathan). ca-92 ends in a quiz to pass
+  (`app/tunequiz.js`, 1gp); ca-101 (`needsPass`) stays locked until `ca-92:pass`. 3D guitar with tuners: `tuning-guitar.js`,
+  built from `tools/tuning-guitar/`, flat where 3D is slow or refused; not tested on a real Chromebook (he has none until
+  about Jan 5). His picks: Loosen left of Tighten, red needle, slotted headstock seen from the player's side.
+- **2026-12-22 — The note circle is A to G, A at the top, no sharps, in the quiz, the simulator and Module 1** (Jonathan's
+  card "Yes, all three match"; reverses his 2026-12-18 twelve-note pick). A sharp is a dot between two letters. Simulator
+  levels: needle / next letter / touching sharp / both + 1 in 4 far (2-3 letters). "More than 1 letter away: stop and ask"
+  is Claude's wording of the limit, pinned the same everywhere by 1cp. Next: the 3D guitar in the simulator.
 - **2026-12-22 — Tuning Simulator review for a student working alone** (Opus). Peg order was reversed (low E at the tip):
   now E/e nearest the neck, D/G at the tip (1cp + smoke pin it). Sound was 3-13 cents sharp (ksBuffer period is L - 0.5):
   now within 1 cent, 12 of 12 measured in the proof tool. Far rounds wait for "Next string"; Start over clears S.note.

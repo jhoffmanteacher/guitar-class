@@ -1225,6 +1225,16 @@ function checkTuneQuiz(ctx) {
   const locked = acts.filter(a => a.needsPass).map(a => a.id + '<' + a.needsPass);
   if (locked.join() !== 'ca-101<ca-92') flag('needsPass on ' + (locked.join(', ') || 'none') + ', pinned as ca-101 opened by ca-92');
   if (at.join() !== 'ca-92:3/4' || !locked.length) return;
+  /* The guitar the quiz draws, as Jonathan's class guitars are (2026-12-22): low E and high e nearest the neck, D and G at the
+     tip, low E's side on top, and tightening counterclockwise on every peg, in 3D and flat. */
+  const gsrc = readFileSync(join(ROOT, 'tools/tuning-guitar/guitar.src.js'), 'utf8');
+  const px = (gsrc.match(/const POST_X = \[([\d, ]+)\]/) || ['', ''])[1].split(',').map(Number), fx = (gsrc.match(/const X = \[([\d, ]+)\], top = i => i < 3,/) || ['', ''])[1].split(',').map(Number);
+  if (!(px.length === 6 && px[0] < px[1] && px[1] < px[2] && px[5] < px[4] && px[4] < px[3] && px[0] === px[5])) flag('the 3D pegs sit at ' + px + ' cm (low E, A, D, G, B, high e; the neck is the low end): low E and high e must be nearest the neck');
+  if (!(fx.length === 6 && fx[0] > fx[1] && fx[1] > fx[2] && fx[5] > fx[4] && fx[4] > fx[3])) flag('the flat pegs sit at x = ' + fx + ' (the neck is on the right): low E and high e must be nearest the neck');
+  const TURN = [['const up = i < 3 ? 1 : -1, x = px - 49', 'low E, A and D on top in 3D'], ['by = i => top(i) ? 36 : 184', 'low E, A and D on top in the flat drawing'], ['t.button.rotation.z = -a;', 'counterclockwise to tighten in 3D'],
+    ['`rotate(${-state.turn[i]})`', 'counterclockwise to tighten in the flat drawing'], ['arrow.scale.set(1, turnDir, 1)', 'the arrow turning with the button'], ['turnDir = d > 0 ? 1 : -1;', 'the arrow turning with the button'], ['state.turn[i] += by * DEG_PER_CENT', 'tighter = a positive turn'],
+    ['tune: [[54.8, 5.5, -36], [56.4, -.1, -2.4], [0, 1, 0]', "the view from behind, the player's side"]];
+  for (const [line, what] of TURN) if (!gsrc.includes(line)) flag('tools/tuning-guitar/guitar.src.js lost its line for ' + what + ': ' + line);
   const defined = Object.keys(loadI18nTable() || {}).filter(k => /^tq\./.test(k));
   const used = new Set(), origT = ctx.t, origGet = ctx.document.getElementById;
   let R = null;
@@ -1251,6 +1261,23 @@ function checkTuneQuiz(ctx) {
         if(tqOff(g).length !== 6 || Math.max(...off) >= TQ_SNAP || off.filter(x => x < 50).length !== 3) no('a guitar starts at ' + g.c.join(' '));
         R.g++;
       }
+      /* What the words say, against the picture: the reason, the needle's side, the order of the answers and the names. */
+      const SAY = { en: { tight: /Tighten/, loose: /Loosen/, low: /too low/, high: /too high/, left: /left of center/, right: /right of center/, stop: /Stop/, names: 'low E|A|D|G|B|high e' },
+        es: { tight: /Apri|Apretar/, loose: /Afl/, low: /muy baja/, high: /muy alta/, left: /a la izquierda/, right: /a la derecha/, stop: /No gires|Parar/, names: 'Mi grave (E)|La (A)|Re (D)|Sol (G)|Si (B)|mi aguda (e)' } };
+      for(const lang of ['en', 'es']){
+        setLang(lang); const W = SAY[lang];
+        if([0, 1, 2, 3, 4, 5].map(tqName).join('|') !== W.names) no(lang + ': the strings are named ' + [0, 1, 2, 3, 4, 5].map(tqName).join(', '));
+        for(const kind of TQ_KINDS) for(const roll of [0, .99]){
+          const q = tqQuestion(kind, () => roll), why = tqWhy(q), low = q.answer === 0, h = tqScreenHtml({ phase: 'ask', q: [q], i: 0, right: 0, pick: null });
+          if(kind === 'far' ? !W.stop.test(why) : !((low ? W.tight : W.loose).test(why) && (low ? W.low : W.high).test(why)) || (low ? W.loose : W.tight).test(why) || (low ? W.high : W.low).test(why)) no(lang + ' ' + kind + ': the reason for answer ' + q.answer + ' is "' + why + '"');
+          if(kind === 'needle' && (!(low ? W.left : W.right).test(why) || !h.includes('left:' + (low ? 22 : 78) + '%') || !(low ? W.left : W.right).test(h.match(/tqz-meter" role="img" aria-label="([^"]*)"/)[1]))) no(lang + ' needle: the needle and the words for answer ' + q.answer + ' are on different sides');
+          const opts = [...h.matchAll(/data-n="(\\d)"[^>]*>([^<]*)</g)].map(m => m[1] + m[2]);
+          if(opts.length !== 4 || !W.tight.test(opts[0]) || !W.loose.test(opts[1]) || !W.stop.test(opts[3]) || opts.map(o => o[0]).join('') !== '0123') no(lang + ': the answers are ' + opts.join(' | '));
+        }
+        const bench = tqScreenHtml({ phase: 'tune', key: 'x', g: tqGuitar(rnd) }), turn = [...bench.matchAll(/data-tq="turn" data-n="(-?1)"[^>]*>([^<]*)</g)].map(m => m[1] + m[2]);
+        if(turn.length !== 2 || !(turn[0].startsWith('-1') && W.loose.test(turn[0])) || !(turn[1].startsWith('1') && W.tight.test(turn[1]))) no(lang + ': the turning buttons are ' + turn.join(' | ') + ', expected Loosen (-1) left of Tighten (1)');
+      }
+      setLang('en');
       const read = c => { const r = tqRead({ c: [c, 0, 0, 0, 0, 0], s: 0 }); return r.note + r.cents; };
       if([0, 4, -30, 100, -110, 190].map(read).join() !== 'E0,E4,E-30,F0,D#-10,F#-10') no('tqRead on low E reads ' + [0, 4, -30, 100, -110, 190].map(read).join());
 
@@ -1271,7 +1298,7 @@ function checkTuneQuiz(ctx) {
         isGatePreviewer = () => true; if(caNeedsPass(B)) no('the teacher is locked out of ca-101'); isGatePreviewer = () => false;
         classActivities['ca-101'] = true; if(caNeedsPass(B)) no('a finished ca-101 locks again'); classActivities = {};
         if(caMarkRowHtml(A, false, 'Mark complete') !== '') no('ca-92 shows Mark complete before the pass');
-        caToggleComplete('ca-92'); caToggleComplete('ca-101'); caFocusGotIt('ca-92', 3);
+        caToggleComplete('ca-92'); caToggleComplete('ca-101'); caFocusGotItAt = -1e9; caFocusGotIt('ca-92', 3); caFocusGotItAt = -1e9;
         if(filed.length) no('a button finished ' + filed.join(', ') + ' before the pass');
         for(const lang of ['en', 'es']){
           setLang(lang);
@@ -1313,9 +1340,22 @@ function checkTuneQuiz(ctx) {
           st.guitar = { selected: 0, pluck(){}, turned(){}, hush(){}, setText(){}, destroy(){}, select(){} };
           st.g.c[0] = TQ_SNAP - TQ_STEP; tqTurn(st, 1); const held = !st.g.broke; tqTurn(st, 1);
           if(!held || !st.g.broke) no('the string does not break just past ' + TQ_SNAP + ' cents');
-          st.g.broke = false; st.g.c[0] = TQ_LOW; tqTurn(st, -1); if(st.g.c[0] !== TQ_LOW) no('a string loosens past the end');
+          st.g.broke = false; st.g.c[0] = 0; tqTurn(st, 1); const upC = st.g.c[0]; tqTurn(st, -1); tqTurn(st, -1);
+          if(!(upC > 0 && st.g.c[0] < 0)) no('Tighten and Loosen move the string the wrong way (' + upC + ', then ' + st.g.c[0] + ' cents)');
+          st.g.c[0] = TQ_LOW; tqTurn(st, -1); if(st.g.c[0] !== TQ_LOW) no('a string loosens past the end');
           clearTimeout(st.quiet); clearInterval(st.hold);
         } finally { tqBox = realBox; tqPark = realPark; delete tuneQuizzes['ca-92-s3']; }
+        // The needle of the tuner over the guitar, and a locked card's place on the page.
+        setLang('en');
+        { const mk = () => ({ dataset: {}, style: {}, textContent: '', a: {}, setAttribute(k, v){ this.a[k] = v; } }), lcd = mk(), parts = { '.tqz-letter': mk(), '.tqz-meter i': mk(), '.tqz-meter': mk() }, line = mk(), was = tqBox;
+          lcd.querySelector = s => parts[s]; tqBox = () => ({ querySelector: s => s === '.tqz-hint' ? line : lcd });
+          try { for(const [c, left, mode, w] of [[-30, '20%', 'flat', /left/], [30, '80%', 'sharp', /right/], [0, '50%', 'in', /in the center/]]){
+            tqPaint({ key: 'x', g: { c: [c, 0, 0, 0, 0, 0], s: 0, on: true, msg: null } });
+            if(parts['.tqz-meter i'].style.left !== left || lcd.dataset.mode !== mode || !w.test(parts['.tqz-meter'].a['aria-label'])) no('a string ' + c + ' cents off draws the needle at ' + parts['.tqz-meter i'].style.left + ', ' + lcd.dataset.mode + ', "' + parts['.tqz-meter'].a['aria-label'] + '"');
+          } } finally { tqBox = was; } }
+        caStepDone = {}; classActivities = {};
+        if(caRequiredFirst([B, A], a => caNeedsPass(a) ? 2 : 1).map(a => a.id).join() !== 'ca-92,ca-101') no('the locked card is not below the card that opens it');
+        if(caWhereLine(B) !== '') no('the locked card says where to start: ' + caWhereLine(B));
       } finally {
         onCaStepChange = keep.step; onClassActivityChange = keep.act; caStepDone = keep.done; classActivities = keep.acts; loadScriptOnce = keep.load;
         isGatePreviewer = keep.prev; caIsVisible = keep.vis; progressLoadFailed = keep.fail; renderClassActivities = keep.render; setLang('en');

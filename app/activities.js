@@ -396,7 +396,7 @@ function caKindPicHtml(a){
    nobody has started whose step has no name: the tile then shows the
    intro's first sentence as before. */
 function caWhereLine(a){
-  if(!a || a.kind === 'check' || caIsCard(a) || caChooserUp(a)) return '';
+  if(!a || a.kind === 'check' || caIsCard(a) || caChooserUp(a) || caNeedsPass(a)) return '';
   const route = caRoute(a);
   // A one-step ladder (ca-52) and the path picker (no route yet) keep the intro.
   if(route.length < 2) return '';

@@ -227,7 +227,7 @@ function poseHand(model) {
   function size() { w = box.clientWidth || 1; h = box.clientHeight || 1; gl.setPixelRatio(Math.min(devicePixelRatio || 1, RATIO[level])); gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); aim(); }
   function setLevel(n) { level = n; if (n === 2) { sun.castShadow = false; } size(); hooks.detail(n); }
 
-  let busyUntil = 0, raf = 0, lastT = 0, spent = 0, count = 0, dead = false, strumAt = 0, turnAt = -1e9, turnDir = 1;
+  let strumWait = 0, busyUntil = 0, raf = 0, lastT = 0, spent = 0, count = 0, dead = false, strumAt = 0, turnAt = -1e9, turnDir = 1;
   const rang = [-1e9, -1e9, -1e9, -1e9, -1e9, -1e9], lit = [];
   function pose(now) {
     tuners.forEach((t, i) => {
@@ -263,7 +263,7 @@ function poseHand(model) {
   const bytes = Uint8Array.from(atob(HAND), c => c.charCodeAt(0)).buffer;
   poseHand((await new GLTFLoader().parseAsync(bytes, '')).scene);
   box.replaceChildren(canvas); size();
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!dead) hooks.tooSlow(); });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!dead) hooks.lost(); });
   /* Everything is drawn once out of sight (hand included), then timed, so the first pluck never waits and a slow computer
      starts at the right detail. Reading one pixel back makes the browser finish each picture before the clock stops. */
   const px = new Uint8Array(4), g2 = gl.getContext(), once = () => { const t = performance.now(); gl.render(scene, cam); g2.readPixels(0, 0, 1, 1, g2.RGBA, g2.UNSIGNED_BYTE, px); return performance.now() - t; };
@@ -285,11 +285,12 @@ function poseHand(model) {
     ring(i) { rang[i] = performance.now(); wake(2600); }, turning(d) { turnAt = performance.now(); turnDir = d > 0 ? 1 : -1; wake(450); },
     strum(play) {
       go('strum', 700);
-      const t0 = performance.now() + 750; setTimeout(() => { if (dead) return; rig.visible = sleeve.visible = true; strumAt = performance.now(); release.forEach((s, i) => { const d = (s + .5) * 1100; play(i, d / 1000); rang[i] = strumAt + d; }); wake(3200); }, 750);
+      strumWait = setTimeout(() => { if (dead) return; rig.visible = sleeve.visible = true; strumAt = performance.now(); release.forEach((s, i) => { const d = (s + .5) * 1100; play(i, d / 1000); rang[i] = strumAt + d; }); wake(3200); }, 750);
       setTimeout(() => { if (dead) return; rig.visible = sleeve.visible = false; strumAt = 0; go('tune', 700); wake(800); }, 750 + 1100 + 1300);
       wake(4200); return 750 + 1100 + 1300 + 750;
     },
-    destroy() { dead = true; cancelAnimationFrame(raf); ro.disconnect(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); }); gl.dispose(); canvas.remove(); }
+    quiet() { clearTimeout(strumWait); },               // a strum still waiting for the camera never sounds
+    destroy() { dead = true; clearTimeout(strumWait); cancelAnimationFrame(raf); ro.disconnect(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); }); gl.dispose(); canvas.remove(); }
   };
 }
 
@@ -317,7 +318,7 @@ export function create(root, opts) {
     label(); let old = null; try { old = localStorage.getItem(FLAT_KEY); } catch (e) {}
     if (opts.mode === 'flat' || (old && opts.mode !== '3d')) goFlat();
     else try {
-      const v = await solidView(box, state, { force: opts.mode === '3d', pick, moved: pin, detail: n => { info.detail = n; }, speed: f => { info.fps = f; opts.onView && opts.onView(info); }, timed: (ms, l) => { info.ms = ms; info.detail = l; }, tooSlow: () => goFlat(true) });
+      const v = await solidView(box, state, { force: opts.mode === '3d', pick, moved: pin, detail: n => { info.detail = n; }, speed: f => { info.fps = f; opts.onView && opts.onView(info); }, timed: (ms, l) => { info.ms = ms; info.detail = l; }, tooSlow: () => goFlat(true), lost: () => goFlat() });
       if (gone) return v.destroy(); view = v; info.kind = '3d'; pin(); opts.onView && opts.onView(info);
     } catch (e) { info.why = e.message; goFlat(/too slow/.test(e.message)); }
     note.remove(); return info;
@@ -331,7 +332,7 @@ export function create(root, opts) {
     turned(i, by) { state.turn[i] += by * DEG_PER_CENT; sound.bend(i, opts.cents(i)); if (!view) return; if (view.turning) view.turning(by); else view.draw(); },
     strum() { if (!view || strumming > performance.now()) return 0; const ms = view.strum(play); strumming = performance.now() + (view.kind === '3d' ? ms : 0); pin(); setTimeout(() => { if (!gone) pin(); }, ms + 20); return ms; },
     setText(t) { text = { ...text, ...t }; note.textContent = text.loading; label(); },
-    hush: () => sound.hush(), goFlat, destroy() { gone = true; watch.disconnect(); sound.close(); if (view) view.destroy(); root.replaceChildren(); }
+    hush() { if (view && view.quiet) view.quiet(); sound.hush(); }, goFlat, destroy() { gone = true; watch.disconnect(); sound.close(); if (view) view.destroy(); root.replaceChildren(); }
   };
   api.ready = begin(); return api;
 }

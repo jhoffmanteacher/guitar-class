@@ -5837,6 +5837,7 @@ body.games-open{overflow:hidden}
 .tqz-opt.is-wrong{border-color:var(--red-text);background:var(--red-bg);color:var(--red-text)}
 .tqz-say{font-size:var(--fs-16);line-height:1.45;min-height:2.9em;margin:var(--sp-10) 0 var(--sp-6)}
 .tqz-guitar,.tqz-host{height:270px}
+.tqz-wait{display:grid;place-items:center;height:100%;font-weight:600}
 .tqz-turn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-8);margin-top:var(--sp-8)}
 .tqz-turn .btn-out{min-height:48px;font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none}
 .tqz .tqz-turn .btn-out:active{background:var(--blue-bg);color:var(--blue-text)}

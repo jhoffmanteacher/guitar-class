@@ -13346,7 +13346,7 @@ window.CLASS_ACTIVITIES = [
     title:    'Tuning, Part 1: On the Screen',
     title_es: 'Afinación, parte 1: En la pantalla',
     intro:    'Learn to read a tuner before you get a guitar: flat means too low, sharp means too high.',
-    intro_es: 'Aprende a leer un afinador antes de recibir una guitarra: bemol es muy grave y sostenido, muy agudo.',
+    intro_es: 'Aprende a leer un afinador antes de recibir una guitarra: bemol es muy baja y sostenido, muy alta.',
     steps: [
       {
         label:    'String names',
@@ -13382,8 +13382,8 @@ window.CLASS_ACTIVITIES = [
     needsPass: 'ca-92',
     title:    'Tuning, Part 2: Your Guitar',
     title_es: 'Afinación, parte 2: Tu guitarra',
-    intro:    'Read the letter first, then the needle; more than 2 notes away from your string, stop and ask.',
-    intro_es: 'Lee primero la letra y luego la aguja; a más de 2 notas de tu cuerda, para y pregunta.',
+    intro:    'Read the letter first, then the needle; more than 1 letter away from your string, stop and ask.',
+    intro_es: 'Lee primero la letra y luego la aguja; a más de 1 letra de tu cuerda, para y pregunta.',
     steps: [
       {
         label:    'Open the Tuner',

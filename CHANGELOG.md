@@ -16,6 +16,10 @@ month to the top of that file, so a session adding an entry here reads a short f
   question like it. Tighten a string too far and it breaks, and you start again with a new guitar.
 - **"Tuning, Part 2: Your Guitar" is new.** It stays locked until you pass the Part 1 quiz.
 - On a computer that is slow at 3D, the guitar is drawn flat. The quiz is the same.
+- **The circle of notes is now just A to G, with A at the top**, in the quiz, in the Tuning Simulator and in Module 1's
+  tuning lesson. A sharp has no circle of its own, because it is between two letters: G# is between G and A.
+- **One rule in all three places: more than 1 letter away from your string, stop and ask.** In the Tuning Simulator, Level 2
+  shows the next letter, Level 3 shows a sharp, and Level 4 mixes both with letters that are too far.
 
 ## 2026-12-22 — Tuning Simulator: the pegs in the right order, and the right pitch
 

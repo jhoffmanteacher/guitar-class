@@ -604,7 +604,7 @@ async function tuneQuizWalk(page, run, events, stats, base) {
   if (!l0 || !l0.shut || l0.steps !== 0) fail('Part 2 before the pass', JSON.stringify(l0) + ', expected the locked note and no steps');
   await run('tunequiz:open', `caFocusActivity('ca-92')`, 700);
   await run('tunequiz:step', `caFocusGo('ca-92', 3)`, 600);
-  if (await run('tunequiz:gotit', `!!document.querySelector('.ca-card[open] .ca-focus-next')`, 10)) fail('the quiz step', 'shows a Got it button before the pass');
+  if (await run('tunequiz:gotit', `!!document.querySelector('.ca-card[open] .ca-step:not(.ca-step-collapsed) .ca-focus-next')`, 10)) fail('the quiz step', 'shows a Got it button before the pass');
   await run('tunequiz:start', `${btn('start')}.click()`, 200);
   for (let i = 0; i < 5; i++) {
     await run('tunequiz:answer' + i, `(() => { const s = tuneQuizzes['${K}'], a = s.q[s.i].answer; document.querySelector('#tqz-${K} [data-tq="pick"][data-n="' + (${i} === 0 ? (a + 1) % 4 : a) + '"]').click(); return 1; })()`, 100);
@@ -3244,11 +3244,11 @@ async function pmHeaderWalk(page, run, events, stats) {
    tighten) and are cancelled, hiding the tab stops the keys, three clean rounds move
    up a level (saved), a wrong way resets that count, the sound switch is clicked both
    ways, and after a reload the level is still on with sound back on its default. Level 4 is then played: the tuner shows ANOTHER letter, the circle of notes
-   is the Module 1 lesson's twelve notes (2026-12-18) with the string and the tuner marked, the arrow appears after
+   is the seven letters A to G (2026-12-22) with the string and the tuner marked, the arrow appears after
    Up or Down and turns clockwise for Up, counterclockwise for Down (the notes go up clockwise), Tighten turns the peg counterclockwise and raises the note, there are no
-   answer buttons while turning, and green on the wrong letter does not end the round. Stop and ask: a string 3-5 notes
+   answer buttons while turning, and green on the wrong letter does not end the round. Stop and ask: a string 2-3 letters
    away answered "stop" is clean and never turned, answered Up is a miss, and a near string answered "stop" is a miss.
-   The notes are measured where they are DRAWN (E at the top, each next one 30 degrees
+   The notes are measured where they are DRAWN (A at the top, each next one 360/7 degrees
    clockwise) and the arrow's two ends on the tuner's note and the string's.
    Then real key presses and clicks (CDP Input events, 2026-11-08): a held Enter on a
    name answers only the name and the focus moves on to Up; Enter on the right way
@@ -3277,9 +3277,9 @@ async function tuningSimWalk(page, run, events, stats, base) {
      next (counterclockwise positive; y points down in SVG), and how far any point strays from the first point's radius
      (a flipped sweep flag bulges the arrow across the circle instead of along it). */
   const arcTurn = `(() => { const p = document.getElementById('rarc'), g = document.querySelector('#ring .rguide'), len = p.getTotalLength(), cx = +g.getAttribute('cx'), cy = +g.getAttribute('cy'); let turn = 0, off = 0, prev = null, r0 = 0; for (let k = 0; k <= 16; k++) { const q = p.getPointAtLength(len * k / 16), ang = Math.atan2(cy - q.y, q.x - cx) * 180 / Math.PI, d = Math.hypot(q.x - cx, q.y - cy); if (prev === null) r0 = d; else turn += ((ang - prev) % 360 + 540) % 360 - 180; off = Math.max(off, Math.abs(d - r0)); prev = ang; } return { deg: Math.round(turn), off: Math.round(off * 10) / 10 }; })()`;
-  /* Where the circle's notes are DRAWN (each .rn circle's angle round the ring's centre, counterclockwise positive): E at the top,
-     each next note 30 degrees clockwise (the Module 1 lesson's twelve notes; Jonathan, 2026-12-18); and how far the drawn arrow's two ends sit from the tuner's start note and the string's note. */
-  const ringGeom = `(() => { const g = document.querySelector('#ring .rguide'), cx = +g.getAttribute('cx'), cy = +g.getAttribute('cy'), ang = (x, y) => Math.atan2(cy - y, x - cx) * 180 / Math.PI, norm = d => ((d % 360) + 540) % 360 - 180, at = {}; document.querySelectorAll('#ring .rn').forEach(n => { const c = n.querySelector('circle'); at[n.getAttribute('data-note')] = ang(+c.getAttribute('cx'), +c.getAttribute('cy')); }); const N = ['E','F','F#','G','G#','A','A#','B','C','C#','D','D#'], off = N.filter((n, i) => !(Math.abs(norm(at[N[(i + 1) % 12]] - at[n]) + 30) <= 0.5)); const r = ${S}.round, p = document.getElementById('rarc'), len = p.getTotalLength(), a = p.getPointAtLength(0), b = p.getPointAtLength(len); return { off, top: Math.round(at.E), start: Math.round(Math.abs(norm(ang(a.x, a.y) - at[r.letter]))), end: Math.round(Math.abs(norm(ang(b.x, b.y) - at[r.target]))) }; })()`;
+  /* Where the circle's notes are DRAWN (each .rn circle's angle round the ring's centre, counterclockwise positive): A at the top,
+     each next letter 360/7 degrees clockwise (the seven letters; Jonathan, 2026-12-22); a sharp is half-way (posAng); and how far the drawn arrow's two ends sit from the tuner's start note and the string's note. */
+  const ringGeom = `(() => { const g = document.querySelector('#ring .rguide'), cx = +g.getAttribute('cx'), cy = +g.getAttribute('cy'), ang = (x, y) => Math.atan2(cy - y, x - cx) * 180 / Math.PI, norm = d => ((d % 360) + 540) % 360 - 180, at = {}; document.querySelectorAll('#ring .rn').forEach(n => { const c = n.querySelector('circle'); at[n.getAttribute('data-note')] = ang(+c.getAttribute('cx'), +c.getAttribute('cy')); }); const N = ['A','B','C','D','E','F','G'], off = N.filter((n, i) => !(Math.abs(norm(at[N[(i + 1) % 7]] - at[n]) + 360 / 7) <= 0.5)), posAng = n => at[n[0]] - (n.length > 1 ? 180 / 7 : 0); const r = ${S}.round, p = document.getElementById('rarc'), len = p.getTotalLength(), a = p.getPointAtLength(0), b = p.getPointAtLength(len); return { off, top: Math.round(at.A), start: Math.round(Math.abs(norm(ang(a.x, a.y) - posAng(r.letter)))), end: Math.round(Math.abs(norm(ang(b.x, b.y) - at[r.target]))) }; })()`;
   /* Real key presses and mouse clicks (CDP Input events): the browser's own Space/Enter activation, auto-repeat, focus and pointer events. */
   const key = (type, k, autoRepeat = false) => { const e = k === 'Enter'; return page.send('Input.dispatchKeyEvent', { type, key: e ? 'Enter' : ' ', code: e ? 'Enter' : 'Space', windowsVirtualKeyCode: e ? 13 : 32, nativeVirtualKeyCode: e ? 13 : 32, ...(type === 'keyDown' ? { text: e ? '\r' : ' ', unmodifiedText: e ? '\r' : ' ', autoRepeat } : {}) }); };
   const press = async (k, repeats = 0) => { await key('keyDown', k); for (let i = 0; i < repeats; i++) await key('keyDown', k, true); await key('keyUp', k); await sleep(80); };
@@ -3369,23 +3369,23 @@ async function tuningSimWalk(page, run, events, stats, base) {
     if (!rl || rl.level !== back.level || rl.sound !== true || rl.soundSw !== 'true') fail(W + 'reload', `after a reload: ${JSON.stringify(rl)} (expected level ${back.level}, sound on)`);
     // Level 4, played for real: another letter on the tuner, the circle of notes, the arrow, the peg's direction.
     const word = lang === 'en' ? { ccw: 'counterclockwise', cw: 'clockwise', other: 'The tuner shows' } : { ccw: 'sentido antihorario', cw: 'sentido horario', other: 'El afinador muestra' };
-    /* A turned round (not a stop-and-ask one): 1 or 2 notes away. */
+    /* A turned round (not a stop-and-ask one): the next letter, or a sharp (half a letter). */
     await run(`tsim:${lang}:lv4:new`, `(TuningSim.setLevel(4), (() => { let k = 0; do TuningSim.newRound(); while (${S}.round.far && k++ < 200); })(), true)`, 100);
-    const rd = await run(`tsim:${lang}:lv4:read`, `(() => { const r = ${S}.round, g = q => [...document.querySelectorAll(q)].map(n => n.textContent); return { target: r.target, start: r.letter, steps: r.steps, lcd: document.getElementById('note').textContent, status: document.getElementById('status').textContent, ring: g('#ring .rn').join(), tgt: g('#ring .rn.tgt'), cur: g('#ring .rn.cur'), arc: document.getElementById('rarc').getAttribute('d'), ways: document.querySelectorAll('.ans[data-way]').length }; })()`, 10);
-    if (!rd || rd.ring !== 'E,F,F#,G,G#,A,A#,B,C,C#,D,D#') fail(W + 'ring', `the circle of notes has [${rd && rd.ring}], expected the lesson's twelve notes from E`);
+    const rd = await run(`tsim:${lang}:lv4:read`, `(() => { const r = ${S}.round, g = q => [...document.querySelectorAll(q)].map(n => n.textContent); return { target: r.target, start: r.letter, steps: r.steps, lcd: document.getElementById('note').textContent, status: document.getElementById('status').textContent, ring: g('#ring .rn').join(), tgt: g('#ring .rn.tgt'), cur: g('#ring .rn.cur'), dot: document.getElementById('rsharp').getAttribute('visibility') === 'visible', arc: document.getElementById('rarc').getAttribute('d'), ways: document.querySelectorAll('.ans[data-way]').length }; })()`, 10);
+    if (!rd || rd.ring !== 'A,B,C,D,E,F,G') fail(W + 'ring', `the circle of notes has [${rd && rd.ring}], expected the seven letters from A`);
     else {
       checks++;
       if (rd.lcd === rd.target || rd.lcd !== rd.start) fail(W + 'lv4:letter', `level 4: the tuner shows "${rd.lcd}", the string is "${rd.target}", the round started on "${rd.start}" (expected another letter, the start letter)`);
-      if (rd.tgt.join() !== rd.target || rd.cur.join() !== rd.lcd) fail(W + 'lv4:ring-marks', `the circle marks string [${rd.tgt}] and tuner [${rd.cur}], expected [${rd.target}] and [${rd.lcd}]`);
+      if (rd.tgt.join() !== rd.target || rd.cur.join() !== (rd.lcd.length > 1 ? '' : rd.lcd) || rd.dot !== rd.lcd.length > 1) fail(W + 'lv4:ring-marks', `the circle marks string [${rd.tgt}] and tuner [${rd.cur}], sharp dot ${rd.dot}; expected [${rd.target}] and [${rd.lcd}] (a sharp is the dot, not a letter)`);
       if (rd.arc) fail(W + 'lv4:arc-early', 'the arrow on the circle shows before Up or Down was answered');
       if (rd.ways !== 3 || !rd.status.startsWith(word.other)) fail(W + 'lv4:read', `${rd.ways} answer buttons, status "${rd.status}" (expected 3 on level 4: Up, Down, stop and ask; and a line starting "${word.other}")`);
-      if (rd.steps < 1 || rd.steps > 2) fail(W + 'lv4:steps', `a turned level-4 round started ${rd.steps} notes away, expected 1 or 2`);
+      if (rd.steps !== 1 && rd.steps !== 0.5) fail(W + 'lv4:steps', `a turned level-4 round started ${rd.steps} letters away, expected 1, or 0.5 for a sharp`);
     }
     await run(`tsim:${lang}:lv4:way`, wayRight, 150);
     const tn = await run(`tsim:${lang}:lv4:turn`, `(() => { const r = ${S}.round, up = document.getElementById('peg-up'), dn = document.getElementById('peg-down'); return { arc: document.getElementById('rarc').getAttribute('d'), c1: document.getElementById('rc1').textContent, buttons: document.querySelectorAll('.ans[data-way]').length + (document.getElementById('qpop').hidden ? 0 : 1), upLeft: up.getBoundingClientRect().left < dn.getBoundingClientRect().left, upText: up.textContent, dnText: dn.textContent, steps: r.steps, answer: r.answer, turn: ${arcTurn}, geom: ${ringGeom} }; })()`, 10);
-    if (!tn || !tn.arc || !tn.c1.includes(String(tn.steps))) fail(W + 'lv4:arc', `after answering the circle's arrow is "${tn && tn.arc}" and its label "${tn && tn.c1}" (expected an arrow and ${tn && tn.steps} notes)`);
-    if (tn && (!tn.turn || tn.turn.off > 2 || Math.abs(tn.turn.deg - (tn.answer === 'up' ? -1 : 1) * 30 * tn.steps) > 3)) fail(W + 'lv4:arc-direction', `the arrow for ${tn.answer} (${tn.steps} notes) turns ${tn.turn && tn.turn.deg} degrees round the circle and strays ${tn.turn && tn.turn.off} px off it; expected ${(tn.answer === 'up' ? -1 : 1) * 30 * tn.steps} (+ = counterclockwise: Up turns clockwise, Down counterclockwise) along the circle`);
-    if (tn && (!tn.geom || tn.geom.off.length || Math.abs(tn.geom.top - 90) > 1)) fail(W + 'ring-drawn', `the circle's notes as drawn: E at ${tn.geom && tn.geom.top} degrees (expected 90, the top); the note after [${tn.geom && tn.geom.off}] is not 30 degrees clockwise`);
+    if (!tn || !tn.arc || !tn.c1.includes(tn.steps < 1 ? '→' : String(tn.steps))) fail(W + 'lv4:arc', `after answering the circle's arrow is "${tn && tn.arc}" and its label "${tn && tn.c1}" (expected an arrow and ${tn && tn.steps} letters, or "G# → A" for a sharp)`);
+    if (tn && (!tn.turn || tn.turn.off > 2 || Math.abs(tn.turn.deg - (tn.answer === 'up' ? -1 : 1) * 360 / 7 * tn.steps) > 3)) fail(W + 'lv4:arc-direction', `the arrow for ${tn.answer} (${tn.steps} letters) turns ${tn.turn && tn.turn.deg} degrees round the circle and strays ${tn.turn && tn.turn.off} px off it; expected ${Math.round((tn.answer === 'up' ? -1 : 1) * 360 / 7 * tn.steps)} (+ = counterclockwise: Up turns clockwise, Down counterclockwise) along the circle`);
+    if (tn && (!tn.geom || tn.geom.off.length || Math.abs(tn.geom.top - 90) > 1)) fail(W + 'ring-drawn', `the circle's letters as drawn: A at ${tn.geom && tn.geom.top} degrees (expected 90, the top); the note after [${tn.geom && tn.geom.off}] is not 360/7 degrees clockwise`);
     if (tn && tn.geom && (tn.geom.start > 2 || tn.geom.end > 2)) fail(W + 'arc-ends', `the drawn arrow starts ${tn.geom.start} degrees from the tuner's start note (${tn && tn.answer}) and ends ${tn.geom.end} degrees from the string's note (expected on both, within 2)`);
     if (tn && tn.buttons !== 0) fail(W + 'lv4:no-answers', `${tn.buttons} answer buttons are still on screen while turning the peg`);
     if (tn && (!tn.upLeft || !tn.upText.includes(word.ccw) || tn.dnText.includes(word.ccw) || !tn.dnText.includes(word.cw))) fail(W + 'peg-labels', `Tighten must be the left button and say "${word.ccw}", Loosen "${word.cw}" (left first: ${tn && tn.upLeft}; "${tn && tn.upText}" / "${tn && tn.dnText}")`);
@@ -3404,7 +3404,7 @@ async function tuningSimWalk(page, run, events, stats, base) {
     const fin4 = await run(`tsim:${lang}:lv4:done`, waitFor(`${S}.state === 'between'`, 3500), 10);
     if (!fin4) fail(W + 'lv4:done', 'level 4: the string showing its own letter in green for a second did not end the round');
     rounds++;
-    /* Stop and ask (Jonathan, 2026-12-18; the lesson: more than 2 notes away, stop and ask). A far round answered "stop":
+    /* Stop and ask (Jonathan, 2026-12-18; the lesson: more than 1 letter away, stop and ask). A far round answered "stop":
        no turning, clean, the next string comes; answered Up: not clean, still no turning, the sentence starts "Stop". A
        turned round answered "stop": not clean, and the peg turns as usual. */
     const farNew = `(() => { let k = 0; do TuningSim.newRound(); while (!${S}.round.far && k++ < 400); return ${S}.round.far; })()`;
@@ -3414,13 +3414,13 @@ async function tuningSimWalk(page, run, events, stats, base) {
     await sleep(400);
     const fn = await run(`tsim:${lang}:far:next`, `(() => { const b = document.getElementById('next-btn'), was = { shown: !b.hidden && b.getBoundingClientRect().height > 0, label: b.textContent, state: ${S}.state }; b.click(); return { ...was, after: ${S}.state, gone: b.hidden }; })()`, 50);
     if (!fn || !fn.shown || fn.state !== 'between' || fn.after !== 'read' || !fn.gone || fn.label !== (lang === 'en' ? 'Next string' : 'Siguiente cuerda')) fail(W + 'far-next', `the "Next string" button after a far string: ${JSON.stringify(fn)} (expected shown, between, then read and gone)`);
-    if (!f1 || f1.steps < 3 || f1.steps > 5 || f1.state !== 'between' || f1.clean !== 1 || !f1.roundClean || f1.tuned !== 0 || !f1.pegOff || !f1.arc || !f1.fb.startsWith(lang === 'en' ? 'Right.' : 'Correcto.')) fail(W + 'far-stop', `a string ${f1 && f1.steps} notes away answered "stop and ask": ${JSON.stringify(f1)} (expected 3-5 notes, between, clean count 1, no string counted tuned, the peg off, the arrow shown, "Right…")`);
+    if (!f1 || f1.steps < 2 || f1.steps > 3 || f1.state !== 'between' || f1.clean !== 1 || !f1.roundClean || f1.tuned !== 0 || !f1.pegOff || !f1.arc || !f1.fb.startsWith(lang === 'en' ? 'Right.' : 'Correcto.')) fail(W + 'far-stop', `a string ${f1 && f1.steps} letters away answered "stop and ask": ${JSON.stringify(f1)} (expected 2-3 letters, between, clean count 1, no string counted tuned, the peg off, the arrow shown, "Right…")`);
     await run(`tsim:${lang}:far:new2`, farNew, 50);
     const f2 = await run(`tsim:${lang}:far:up`, `(() => { document.querySelector('.ans[data-way="up"]').click(); return { state: ${S}.state, roundClean: ${S}.roundClean, clean: ${S}.clean, fb: document.getElementById('feedback').textContent }; })()`, 50);
     if (!f2 || f2.state !== 'between' || f2.roundClean || f2.clean !== 0 || !f2.fb.startsWith(lang === 'en' ? 'Stop.' : 'Detente.')) fail(W + 'far-turn', `a far string answered Up: ${JSON.stringify(f2)} (expected between, not clean, count 0, "Stop…")`);
     await run(`tsim:${lang}:far:near`, `(() => { let k = 0; do TuningSim.newRound(); while (${S}.round.far && k++ < 200); return true; })()`, 50);
     const f3 = await run(`tsim:${lang}:far:near-stop`, `(() => { document.querySelector('.ans[data-way="stop"]').click(); return { state: ${S}.state, roundClean: ${S}.roundClean, fb: document.getElementById('feedback').textContent }; })()`, 50);
-    if (!f3 || f3.state !== 'turn' || f3.roundClean || !f3.fb.startsWith(lang === 'en' ? 'Not that far.' : 'No está tan lejos.')) fail(W + 'far-near', `a string 1-2 notes away answered "stop and ask": ${JSON.stringify(f3)} (expected turn, not clean, "Not that far…")`);
+    if (!f3 || f3.state !== 'turn' || f3.roundClean || !f3.fb.startsWith(lang === 'en' ? 'Not that far.' : 'No está tan lejos.')) fail(W + 'far-near', `a string 1 letter or a sharp away answered "stop and ask": ${JSON.stringify(f3)} (expected turn, not clean, "Not that far…")`);
     checks++;
     const mic = await run(`tsim:${lang}:mic`, `window.__gumCalls`, 10);
     if (mic !== 0) fail(W + 'mic', `the page called getUserMedia ${mic} time(s) — it must never ask for the mic`);
@@ -3488,7 +3488,7 @@ async function tuningSimWalk(page, run, events, stats, base) {
     await run(`tsim:${lang}:lvl:wait`, waitFor(`${S}.state === 'between'`, 3500), 10);
     const sv = await run(`tsim:${lang}:lvl:saved`, `({ level: ${S}.level, saved: localStorage.getItem('gc-tuningsim-level'), note: document.getElementById('note2').textContent })`, 10);
     if (!sv || sv.level !== 3 || sv.saved !== '4') fail(W + 'level-not-lowered', `a ?level=2 look that levels up: now level ${sv && sv.level}, saved "${sv && sv.saved}" (expected 3, and the saved 4 kept)`);
-    else if (!sv.note.includes(lang === 'en' ? 'start 2 notes away' : 'empezar a 2 notas')) fail(W + 'level-up-line', `the level-up line is "${sv.note}" (expected it to say ${lang === 'en' ? '"start 2 notes away"' : '"empezar a 2 notas"'})`);
+    else if (!sv.note.includes(lang === 'en' ? 'Level 3. Now the tuner shows a sharp' : 'Nivel 3. Ahora el afinador muestra un sostenido')) fail(W + 'level-up-line', `the level-up line is "${sv.note}" (expected level 3's: a sharp)`);
     /* The saved level is 3 (not 4, the highest) so "falls through to the saved level" can be told from "clamps to the top level". */
     await run(`tsim:${lang}:lvl:save3`, `localStorage.setItem('gc-tuningsim-level', '3')`, 10);
     await go('?level=9');

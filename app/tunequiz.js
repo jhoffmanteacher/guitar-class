@@ -9,10 +9,9 @@
      low     the letter just before the string's own                tighten
      high    the letter just after it                               loosen
      far     a letter 3 letters away, the farthest there is         stop and ask (Module 1's rule: strings break)
-   THE CIRCLE is A to G, A at the top, no sharps (Jonathan, 2026-12-22), so the questions show plain letters and never
-   give a distance as a number: the Tuning Simulator and Module 1 count on a 12-note circle, and the two counts differ.
-   The three letters used agree with both: next door is 1 or 2 of the 12 notes, 3 letters away is 5 or 6. The tuner
-   over the guitar still shows a sharp when a string is on one, as the real Tuner does.
+   THE CIRCLE is A to G, A at the top, no sharps (Jonathan, 2026-12-22), so the questions show plain letters and are
+   either next door or 3 letters away: the Tuning Simulator and Module 1 say more than 1 letter away is stop and ask.
+   The tuner over the guitar still shows a sharp when a string is on one, as the real Tuner does.
 
    THE GUITAR: tuning-guitar.js (built from tools/tuning-guitar/), 794 KB, loaded when the quiz starts and never before.
    It draws the guitar in 3D, or flat where 3D runs slowly, and sounds the strings. This file owns the numbers: st.g.c[i]
@@ -74,7 +73,7 @@ function renderTuneQuiz(drill, key){
   tqRelease(st);
   if(st.guitar) st.guitar.setText(tqGuitarText());                       // a language switch redraws the card
   if(st.phase === 'tune') setTimeout(() => tqAttach(key), 0);            // the box is on the page only after this returns
-  return `<div class="sdr tqz" id="tqz-${escAttr(key)}" onclick="tqClick(event)" onpointerdown="tqDown(event)">${tqScreenHtml(st)}</div>`;
+  return `<div class="sdr tqz" id="tqz-${escAttr(key)}" onclick="tqClick(event)" onpointerdown="tqDown(event)" onkeydown="tqKey(event)">${tqScreenHtml(st)}</div>`;
 }
 function tqRepaint(key){
   const box = tqBox(key), st = tuneQuizzes[key];
@@ -83,9 +82,11 @@ function tqRepaint(key){
   box.innerHTML = tqScreenHtml(st);
   if(st.phase === 'tune') tqAttach(key);
 }
+/* The needle's side in words, for a screen reader: the picture alone says it otherwise. */
+function tqNeedleSay(pos){ return t(pos < 50 ? 'tq.needleLeft' : pos > 50 ? 'tq.needleRight' : 'tq.needleMid'); }
 function tqLcdHtml(note, pos, mode){
   return `<div class="tqz-tuner"><div class="tqz-lcd" data-mode="${mode}"><div class="tqz-letter notranslate" translate="no">${escHtml(note)}</div>`
-    + `<div class="tqz-meter"><b></b><i style="left:${pos}%"></i></div>`
+    + `<div class="tqz-meter" role="img" aria-label="${mode === 'off' ? '' : escAttr(tqNeedleSay(pos))}"><b></b><i style="left:${pos}%"></i></div>`
     + `<div class="tqz-ends"><span>${escHtml(t('tq.flat'))}</span><span>${escHtml(t('tq.mid'))}</span><span>${escHtml(t('tq.sharp'))}</span></div></div></div>`;
 }
 function tqRingHtml(){
@@ -118,7 +119,7 @@ function tqScreenHtml(st){
   if(st.failed) return `<div class="tqz-head" tabindex="-1">${escHtml(t('tq.noLoad'))}</div><button type="button" class="ca-mark-btn" data-tq="retry">${escHtml(t('tq.retry'))}</button>`;
   return `<div class="tqz-head" tabindex="-1">${escHtml(t('tq.tune'))}</div><div class="tqz-hint" aria-live="polite">${escHtml(tqLine(g))}</div>`
     + `<div class="tqz-bench"><div>${tqLcdHtml('–', 50, 'off')}<button type="button" class="btn-out" data-tq="pluck">${escHtml(t('tq.pluck'))}</button><button type="button" class="ca-mark-btn" data-tq="check">${escHtml(t('tq.check'))}</button></div>`
-    + `<div><div class="tqz-guitar"></div><div class="tqz-turn"><button type="button" class="btn-out" data-tq="turn" data-n="-1">${escHtml(t('tq.loosen'))}</button><button type="button" class="btn-out" data-tq="turn" data-n="1">${escHtml(t('tq.tighten'))}</button><button type="button" class="btn-out" data-tq="strum">${escHtml(t('tq.strum'))}</button></div></div>${tqRingHtml()}</div>`;
+    + `<div><div class="tqz-guitar">${st.guitar ? '' : `<div class="tqz-wait">${escHtml(t('tq.loading'))}</div>`}</div><div class="tqz-turn"><button type="button" class="btn-out" data-tq="turn" data-n="-1">${escHtml(t('tq.loosen'))}</button><button type="button" class="btn-out" data-tq="turn" data-n="1">${escHtml(t('tq.tighten'))}</button><button type="button" class="btn-out" data-tq="strum">${escHtml(t('tq.strum'))}</button></div></div>${tqRingHtml()}</div>`;
 }
 /* The line over the guitar: the directions, or what Check found. */
 function tqLine(g){ return !g.msg ? t('tq.hint') : g.msg === 'pass' ? t('tq.pass') : t('tq.off', { list: g.msg.map(tqName).join(', ') }); }
@@ -130,7 +131,9 @@ function tqPaint(st){
   const r = tqRead(g);
   lcd.dataset.mode = !g.on ? 'off' : Math.abs(r.cents) <= TQ_OK ? 'in' : r.cents < 0 ? 'flat' : 'sharp';
   lcd.querySelector('.tqz-letter').textContent = g.on ? r.note : '–';
+  const pos = !g.on || Math.abs(r.cents) <= TQ_OK ? 50 : 50 + r.cents;
   lcd.querySelector('.tqz-meter i').style.left = (g.on ? 50 + r.cents : 50) + '%';
+  lcd.querySelector('.tqz-meter').setAttribute('aria-label', g.on ? tqNeedleSay(pos) : '');
   const line = box.querySelector('.tqz-hint'), say = tqLine(g);
   if(line.textContent !== say) line.textContent = say;                   // a screen reader hears it only when it changes
 }
@@ -140,13 +143,16 @@ function tqGuitarText(){ return { loading: t('tq.loading'), names: [0, 1, 2, 3, 
 /* Where the guitar waits while the card is redrawn: off screen, at its real size, so its speed test means something. */
 function tqPark(){
   let p = document.getElementById('tqz-park');
-  if(!p){ p = document.createElement('div'); p.id = 'tqz-park'; p.setAttribute('aria-hidden', 'true'); document.body.append(p); }
+  if(!p){ p = document.createElement('div'); p.id = 'tqz-park'; p.setAttribute('aria-hidden', 'true'); p.inert = true; document.body.append(p); }
   return p;
 }
+/* Is the card with this quiz open? A guitar that arrives after the student closed the card is not built; opening the
+   card again builds it. */
+function tqOpen(key){ const box = tqBox(key), card = box && box.closest('details'); return !!box && (!card || card.open); }
 function tqLoad(st){
   st.failed = false;
   return loadScriptOnce('tuning-guitar.js').then(() => {
-    if(tuneQuizzes[st.key] !== st || st.guitar || st.phase === 'won' || st.phase === 'setup') return;
+    if(tuneQuizzes[st.key] !== st || st.guitar || st.phase === 'won' || st.phase === 'setup' || !tqOpen(st.key)) return;
     st.host = document.createElement('div');
     st.host.className = 'tqz-host';
     tqPark().append(st.host);
@@ -158,7 +164,7 @@ function tqAttach(key){
   const st = tuneQuizzes[key], box = tqBox(key), slot = box && box.querySelector('.tqz-guitar');
   if(!st || !slot || !st.g) return;
   if(!st.guitar){ tqLoad(st); return; }
-  if(st.host.parentElement !== slot) slot.append(st.host);
+  if(st.host.parentElement !== slot) slot.replaceChildren(st.host);
   if(st.guitar.selected !== st.g.s) st.guitar.select(st.g.s);
   tqPaint(st);
 }
@@ -202,6 +208,13 @@ function tqDown(e){
   st.hold = setInterval(() => { if(Date.now() - from > 300) tqTurn(st, dir); }, TQ_TICK_MS);
   const up = () => { tqRelease(st); ['pointerup', 'pointercancel', 'blur'].forEach(n => window.removeEventListener(n, up)); };
   ['pointerup', 'pointercancel', 'blur'].forEach(n => window.addEventListener(n, up));
+}
+/* Holding Enter repeats the key, and each repeat clicks the button in focus. An answer moves the focus to Next, so without
+   this a held Enter would skip the reason. A repeat counts only on Tighten and Loosen, which are meant to be held. */
+function tqKey(e){
+  if(!e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
+  const b = e.target.closest('[data-tq]');
+  if(b && b.dataset.tq !== 'turn') e.preventDefault();
 }
 function tqClick(e){
   const { b, st } = tqOf(e);

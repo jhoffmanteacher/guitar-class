@@ -256,10 +256,10 @@ function refreshOpenClassActivitiesScreen(){
    Ends with the resume card (moved here from the practice column, see
    index.html) when the activity gate is off — once today's work is done,
    "Your practice" is the next thing on the page. */
-/* PURE. The same cards, rank 0 (required) before rank 1 (optional, or cleared for this student), each rank in the
-   order it came in. Display order only: caBoardOrder, the board, the gate and caIsVisible never read it. */
+/* PURE. The same cards, rank 0 (required), then 1 (optional, or cleared for this student), then 2 (waits for another card's
+   quiz), each rank in the order it came in. Display order only: caBoardOrder, the board, the gate and caIsVisible never read it. */
 function caRequiredFirst(cards, rankOf){
-  return cards.filter(a => rankOf(a) === 0).concat(cards.filter(a => rankOf(a) !== 0));
+  return [0, 1, 2].flatMap(r => cards.filter(a => rankOf(a) === r));
 }
 function renderClassActivities(){
   // Every card goes through caCardOut, which notes how the open card was built for caRedrawOpenCard (app/activities.js).
@@ -427,7 +427,8 @@ function renderClassActivities(){
     const myClears = (activityClears || {})[currentUser && currentUser.uid] || {};
     /* 0 = required (not optional, not cleared for this student: the hero's own rule), 1 = the rest. Every pending
        list on this page puts the 0s first and keeps its own order otherwise (caRequiredFirst). */
-    const rankOf = a => (caIsOptional(a) || myClears[a.id] === true) ? 1 : 0;
+    /* 2 = waits for another card's quiz (caNeedsPass): below that card and everything else a student can do now. */
+    const rankOf = a => caNeedsPass(a) ? 2 : (caIsOptional(a) || myClears[a.id] === true) ? 1 : 0;
     // The pending part of Today, plus every FINISHED kept card in the slot it had while pending (none of the keys
     // above reads done, so finishing a kept card never moves it). Only !isDone cards here are really pending.
     let todayPending = caRequiredFirst(list.filter(a => inToday(a) && (!isDone(a) || caKeptInToday(a))).sort(slotOrder), rankOf);
@@ -442,7 +443,7 @@ function renderClassActivities(){
     /* Semester 1 (Modules 1-3) cards are never "next" (Jonathan, 2026-12-19: they stop counting): they wait in their
        own fold at the bottom, so the hero, the "next up" toast and the caught-up state only read the rest. */
     const s1Ids = new Set(groups.filter(g => caIsSemester1(g.sec)).flatMap(g => g.cards.map(a => a.id)));
-    const pickable = pendingPool.filter(a => myClears[a.id] !== true && !s1Ids.has(a.id));
+    const pickable = pendingPool.filter(a => myClears[a.id] !== true && !s1Ids.has(a.id) && !caNeedsPass(a));
     const heroPick = pickable.find(a => !caIsOptional(a)) || pickable[0] || null;
     caStartHereId = heroPick ? heroPick.id : null;
     const todayDone = list.filter(a => isDone(a) && inToday(a) && !caKeptInToday(a)).sort((x, y) => byDate(x, y) || byPos(x, y));

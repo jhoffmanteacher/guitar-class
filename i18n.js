@@ -527,7 +527,7 @@
     // A card a quiz opens (needsPass, app/activities.js caLockedBodyHtml).
     'ca.needsPass':            { en: 'Pass the quiz in “{name}” to open this activity.', es: 'Pasa la prueba de «{name}» para abrir esta actividad.' },
     'ca.needsPassAsk':         { en: 'This activity opens after you pass the quiz in “{name}”. Ask your teacher for it.', es: 'Esta actividad se abre cuando pasas la prueba de «{name}». Pídesela a tu maestro.' },
-    'ca.needsPassOpen':        { en: 'Go to the quiz', es: 'Ir a la prueba' },
+    'ca.needsPassOpen':        { en: 'Go to Part 1', es: 'Ir a la parte 1' },
     'ca.focusLocked':          { en: 'Finish the step before this one first.', es: 'Primero termina el paso anterior.' },
     // Paths (`paths` on a Focus-view activity — caPathChooserHtml / caPathRowHtml
     // in app.js, 2026-11-04): the student picks a way through the first steps.
@@ -1442,6 +1442,9 @@
     'tq.right':          { en: 'Right.', es: 'Correcto.' },
     'tq.wrong':          { en: 'Not this time.', es: 'Esta vez no.' },
     'tq.another':        { en: 'You will get another one like it.', es: 'Vas a recibir otra parecida.' },
+    'tq.needleLeft':     { en: 'The needle is left of center', es: 'La aguja está a la izquierda del centro' },
+    'tq.needleMid':      { en: 'The needle is in the center', es: 'La aguja está en el centro' },
+    'tq.needleRight':    { en: 'The needle is right of center', es: 'La aguja está a la derecha del centro' },
     'tq.whyFlat':        { en: 'The letter is right and the needle is left of center, so the string is too low. Tighten it.', es: 'La letra está bien y la aguja está a la izquierda del centro: la cuerda está muy baja. Apriétala.' },
     'tq.whySharp':       { en: 'The letter is right and the needle is right of center, so the string is too high. Loosen it.', es: 'La letra está bien y la aguja está a la derecha del centro: la cuerda está muy alta. Aflójala.' },
     'tq.whyLow':         { en: '{x} comes just before {y}, so the string is too low. Tighten it.', es: '{x} está justo antes de {y}: la cuerda está muy baja. Apriétala.' },

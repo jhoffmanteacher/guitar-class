@@ -360,9 +360,10 @@ const firstDiff = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i
 let taps = 0, same = 0, redrawn = 0, fellBack = 0, bad = 0, changed = 0;   // changed: taps that changed the open card at all
 const fails = [];
 const byKind = {};
-/* One tap: `code` runs it; `expect` = 0 (the card redrawn alone) or 1 (the page rendered once). `before` runs first
+/* One tap: `code` runs it; `expect` = 0 (the card redrawn alone) or 1 (the page rendered once). `idle`: the tap must do nothing at all (a quiz
+   step not passed yet has no Got it, and a direct call must be refused). `before` runs first
    (a state change the tap must notice). */
-function tap(label, code, expect, before){
+function tap(label, code, expect, before, idle){
   if (before) run(before);
   const openNow = () => { const c = doc.getElementById('class-activities-body').querySelector('.ca-card[open]'); return c ? c.outerHTML : ''; };
   const pre = openNow();
@@ -380,7 +381,8 @@ function tap(label, code, expect, before){
   const problems = [];
   if (A !== B) problems.push('the page differs from a full render');
   if (r !== expect) problems.push(`it rendered the page ${r} time(s), expected ${expect}`);
-  if (sn < 1 || pc < 1) problems.push(`snipStop ran ${sn} time(s) and pcStop ${pc}: the tap must stop both`);
+  if (idle ? sn || pc || openNow() !== pre : false) problems.push('a step to pass took a Got it');
+  if (!idle && (sn < 1 || pc < 1)) problems.push(`snipStop ran ${sn} time(s) and pcStop ${pc}: the tap must stop both`);
   if (!problems.length) { same++; byKind[kind].same++; if (r === 0) redrawn++; else fellBack++; return true; }
   bad++;
   if (fails.length < 40) fails.push({ label, problems, diff: A !== B ? firstDiff(A, B) : null });
@@ -407,16 +409,17 @@ for (const F of focusIds) {
     if (doc.getElementById('class-activities-body').querySelectorAll(`.ca-card[open][data-id="${F}"]`).length !== 1) { fails.push({ label: `${tag}: the card is not open on the page after the setup render`, problems: ['setup'] }); bad++; continue; }
     walked++;
     const last = route.length - 1;
+    const quiz = si => run(`caIsPassStep(CLASS_ACTIVITIES.find(a => a.id === ${J(F)}).steps[${si}])`);
     const posList = FULL_WALK.has(place) ? route.map((_, i) => i) : [...new Set(ALL ? [0, Math.min(1, last), last] : [Math.min(1, last), last])];
     for (const pos of posList) {
       const si = route[pos];
       tap(`step ${tag} step ${pos + 1}: the step button`, `caFocusGo(${J(F)}, ${si})`, 0);
-      tap(`gotit ${tag} step ${pos + 1}: Got it`, `caFocusGotIt(${J(F)}, ${si})`, pos === last ? 1 : 0);
+      tap(`gotit ${tag} step ${pos + 1}: Got it`, `caFocusGotIt(${J(F)}, ${si})`, pos === last && !quiz(si) ? 1 : 0, null, quiz(si));
     }
     if (place === 'today') {
       // A second pass over steps already done: Got it just moves on (the last one unticks, and falls back).
       tap(`back ${tag}: back to step 1`, `caFocusGo(${J(F)}, ${route[0]})`, 0);
-      for (let pos = 0; pos < route.length; pos++) tap(`again ${tag} step ${pos + 1}: Got it on a done step`, `caFocusGotIt(${J(F)}, ${route[pos]})`, pos === last ? 1 : 0);
+      for (let pos = 0; pos < route.length; pos++) tap(`again ${tag} step ${pos + 1}: Got it on a done step`, `caFocusGotIt(${J(F)}, ${route[pos]})`, pos === last && !quiz(route[pos]) ? 1 : 0, null, quiz(route[pos]));
     }
   }
 }
