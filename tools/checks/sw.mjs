@@ -350,8 +350,9 @@ function checkTuningSim() {
   if (!/function clampLevel\(n\)\{[^}]*\? n : 1;/.test(code) || !/S\.level\s*=\s*loadLevel\(\)/.test(code)) { err('tuning-sim.html must start a first visit on level 1 (clampLevel falls back to 1; S.level = loadLevel())'); TALLY.problems++; bad++; }
   let coachSrc = ''; try { coachSrc = siteSource('coach.js', ROOT); } catch {}
   if (!/key:'tuningsim'[^}]*guitar:false[^}]*href:'tuning-sim\.html'/.test(coachSrc)) { err("coach.js GAMES_META has no { key:'tuningsim', …, guitar:false, …, href:'tuning-sim.html' } card — the Tuning Simulator lives on the Games page, with the games that need no guitar"); TALLY.problems++; bad++; }
-  /* 2026-11-08: the direction (Jonathan, settled: Tighten = counterclockwise = the note goes up = Left key;
-     Loosen = clockwise = down = Right key). The circle is drawn from ringPt/ringArc in the ROUND-LOGIC
+  /* 2026-11-08: the direction (Jonathan, settled: Tighten = counterclockwise = the note goes up;
+     Loosen = clockwise = down). 2026-12-22: Loosen is the left button and the Left key, Tighten the right,
+     as in the tuning quiz. The circle is drawn from ringPt/ringArc in the ROUND-LOGIC
      block, run here: the seven letters A to G (Jonathan, 2026-12-22, as in the Module 1 lesson and the tuning quiz),
      each next one 360/7 degrees CLOCKWISE on the screen (A, B, C…; Jonathan, 2026-11-09), A at the
      top, and the arrow's SVG sweep flag 1 (clockwise on screen) for Up, 0 for Down, small arc, from the tuner's
@@ -397,7 +398,7 @@ function checkTuningSim() {
   if (I) for (const lang of ['en', 'es']) for (const [k, want] of Object.entries(DIR_WORDS[lang])) {
     if (I[lang] && I[lang][k] === want) words++; else { dirBad++; err(`tuning-sim.html ${lang} ${k} is "${I[lang] && I[lang][k]}" — the direction words are pinned as one set: "${want}"`); }
   }
-  if (!/if \(e\.key !== 'ArrowLeft' && e\.key !== 'ArrowRight'\) return;/.test(code) || !/const dir = e\.key === 'ArrowLeft' \? 1 : -1/.test(code)) { dirBad++; err('tuning-sim.html: the Left arrow key must tighten (dir 1) and the Right arrow key loosen (dir -1)'); }
+  if (!/if \(e\.key !== 'ArrowLeft' && e\.key !== 'ArrowRight'\) return;/.test(code) || !/const dir = e\.key === 'ArrowLeft' \? -1 : 1/.test(code)) { dirBad++; err('tuning-sim.html: the Left arrow key must loosen (dir -1) and the Right arrow key tighten (dir 1)'); }
   /* Every data-t / data-tl key in both languages; the no-script fallback text is the English word; every aria-label or title goes through data-tl. */
   let twins = 0;
   if (I) {
@@ -422,7 +423,7 @@ function checkTuningSim() {
   if (dSets !== 2 || arcSets !== 1 || !/arc\.setAttribute\('d', ''\)/.test(code)) { dirBad++; err(`tuning-sim.html: the arrow's path must be set in exactly two places, once from ringArc(…, up) and once to '' (found ${arcSets} ringArc, ${dSets} in all)`); } else pins++;
   pins += pin(/S\.pegAngle -= dir \* c \* DEG_PER_CENT;/, 'tick() must turn the peg S.pegAngle -= dir * c * DEG_PER_CENT (Tighten, dir 1, turns it counterclockwise: CSS rotate() is clockwise for positive degrees)');
   pins += pin(/const DEG_PER_CENT = [1-9]\d*;/, 'DEG_PER_CENT must be a positive whole number of degrees');
-  pins += pin(/id="peg-up" data-dir="1"[^]*?id="peg-down" data-dir="-1"/, 'Tighten (#peg-up, the left button) must be data-dir="1" and Loosen (#peg-down) data-dir="-1"');
+  pins += pin(/id="peg-down" data-dir="-1"[^]*?id="peg-up" data-dir="1"/, 'Loosen (#peg-down, the left button, as in the quiz) must come first with data-dir="-1", then Tighten (#peg-up) with data-dir="1"');
   pins += pin(/b\.addEventListener\('click', e => \{ if \(e\.detail === 0 && S\.state === 'turn'\) \{ ensureCtx\(\); tick\(\+b\.dataset\.dir, TICK_CENTS\); \} \}\);/, "Space/Enter on Tighten or Loosen must turn the peg one tick (the click handler with e.detail === 0), and a mouse click must not tick a second time");
   pins += pin(/g\.classList\.toggle\('done', n === tgt && n === cur && S\.disp\.inTune\)/, "ringRender must mark .rn.done only on the string's note while the tuner shows it AND it is in tune");
   pins += pin(/\.peg-foot \.btn\{white-space:nowrap;flex-shrink:0\}/, '"Pluck again" must stay on one line: .peg-foot .btn{white-space:nowrap;flex-shrink:0}');

@@ -207,8 +207,8 @@ h2{font-size:1.5rem;margin:0 0 12px;line-height:1.2;min-height:1.2em}
 .left.has3d .peg-panel{display:contents}
 .left.has3d .peg-view{display:none}
 .left.has3d .peg-btn,.left.has3d .peg-foot{grid-row:3;margin-top:10px}
-.left.has3d #peg-up{grid-column:1}
-.left.has3d #peg-down{grid-column:2}
+.left.has3d #peg-down{grid-column:1}
+.left.has3d #peg-up{grid-column:2}
 .left.has3d .peg-foot{grid-column:3;flex-direction:column;justify-content:center;gap:6px}
 .left.has3d .peg-foot .keys{text-align:center;font-size:.75rem}
 @media(max-width:700px){.top{flex-wrap:wrap}.stage,.board{grid-template-columns:minmax(0,1fr)}.peg-panel{grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr);gap:6px}.peg-svg{width:150px}.peg-btn{padding:6px 4px}.left.has3d{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 134px;column-gap:6px}}
@@ -248,7 +248,7 @@ h2{font-size:1.5rem;margin:0 0 12px;line-height:1.2;min-height:1.2em}
 
       <div class="solid wait" id="solid" aria-hidden="true"><div></div></div>
       <div class="peg-panel">
-        <button type="button" class="peg-btn" id="peg-up" data-dir="1"><span class="pl"><svg viewBox="0 0 40 40" aria-hidden="true"><g transform="translate(40,0) scale(-1,1)"><path class="arc" d="M8.74 13.5 A13 13 0 1 1 13.5 31.26"/><polygon points="7.44,27.76 15.75,27.36 11.25,35.16"/></g></svg><span data-t="tighten">Tighten / higher</span></span><small><b data-t="tightenTurn">turn counterclockwise</b></small></button>
+        <button type="button" class="peg-btn" id="peg-down" data-dir="-1"><span class="pl"><svg viewBox="0 0 40 40" aria-hidden="true"><path class="arc" d="M8.74 13.5 A13 13 0 1 1 13.5 31.26"/><polygon points="7.44,27.76 15.75,27.36 11.25,35.16"/></svg><span data-t="loosen">Loosen / lower</span></span><small><b data-t="loosenTurn">turn clockwise</b></small></button>
         <div class="peg-view">
           <svg class="peg-svg" viewBox="0 -4 168 124" aria-hidden="true">
             <g id="peg-hs">
@@ -272,11 +272,11 @@ h2{font-size:1.5rem;margin:0 0 12px;line-height:1.2;min-height:1.2em}
             </g>
           </svg>
         </div>
-        <button type="button" class="peg-btn" id="peg-down" data-dir="-1"><span class="pl"><svg viewBox="0 0 40 40" aria-hidden="true"><path class="arc" d="M8.74 13.5 A13 13 0 1 1 13.5 31.26"/><polygon points="7.44,27.76 15.75,27.36 11.25,35.16"/></svg><span data-t="loosen">Loosen / lower</span></span><small><b data-t="loosenTurn">turn clockwise</b></small></button>
+        <button type="button" class="peg-btn" id="peg-up" data-dir="1"><span class="pl"><svg viewBox="0 0 40 40" aria-hidden="true"><g transform="translate(40,0) scale(-1,1)"><path class="arc" d="M8.74 13.5 A13 13 0 1 1 13.5 31.26"/><polygon points="7.44,27.76 15.75,27.36 11.25,35.16"/></g></svg><span data-t="tighten">Tighten / higher</span></span><small><b data-t="tightenTurn">turn counterclockwise</b></small></button>
       </div>
       <div class="peg-foot">
         <button type="button" class="btn" id="pluck" data-t="pluck">Pluck again</button>
-        <span class="keys" data-t="keys">Keys: &larr; tighten &middot; &rarr; loosen</span>
+        <span class="keys" data-t="keys">Keys: &larr; loosen &middot; &rarr; tighten</span>
       </div>
     </section>
 
@@ -444,7 +444,7 @@ const I = {
     levelUp4:'Level 4. Now the tuner can show the next letter, a sharp, or a letter 2 or more away: then stop and ask.',
     ringLabel:'Circle of notes', startOver:'Start over', secTuner:'Tuner', secQuestion:'Question',
     let1:'{n} letter', letN:'{n} letters', ringUp:'↻ up', ringDown:'↺ down',
-    keys:'Keys: ← tighten · → loosen',
+    keys:'Keys: ← loosen · → tighten',
     ringNow:'Circle of notes. Tune this string: {y}. The tuner shows {x}.', ringWayUp:'Up from {x} to {y}: {s}.', ringWayDown:'Down from {x} to {y}: {s}.', ringBetween:'{x} is between {p} and {q}.', ringStr:'Circle of notes. Tune this string: {y}.'
   },
   es: {
@@ -477,7 +477,7 @@ const I = {
     levelUp4:'Nivel 4. Ahora el afinador puede mostrar la letra de al lado, un sostenido, o una letra a 2 o más: entonces detente y pregunta.',
     ringLabel:'Círculo de notas', startOver:'Empezar de nuevo', secTuner:'Afinador', secQuestion:'Pregunta',
     let1:'{n} letra', letN:'{n} letras', ringUp:'↻ sube', ringDown:'↺ baja',
-    keys:'Teclas: ← apretar · → aflojar',
+    keys:'Teclas: ← aflojar · → apretar',
     ringNow:'Círculo de notas. Afina esta cuerda: {y}. El afinador muestra {x}.', ringWayUp:'Hacia arriba, de {x} a {y}: {s}.', ringWayDown:'Hacia abajo, de {x} a {y}: {s}.', ringBetween:'{x} está entre {p} y {q}.', ringStr:'Círculo de notas. Afina esta cuerda: {y}.'
   }
 };
@@ -954,8 +954,8 @@ document.addEventListener('pointerdown', () => { lastKey = false; }, true);
 ['pointerup','pointercancel'].forEach(ev => window.addEventListener(ev, stopHold));
 window.addEventListener('blur', stopHold);
 
-/* Keyboard — keydown only. Left turns the peg counterclockwise (tighten, note up), Right
-   clockwise (loosen, note down), like the picture. Holding a key keeps turning (the browser's
+/* Keyboard — keydown only. Left turns the peg clockwise (loosen, note down), Right
+   counterclockwise (tighten, note up), like the buttons: Loosen is on the left, as in the tuning quiz. Holding a key keeps turning (the browser's
    key repeat, paced by the same speed-up as the buttons). Every other repeat is ignored.
    Ignored while focus is in an input. */
 function onKey(e){
@@ -964,7 +964,7 @@ function onKey(e){
   if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
   e.preventDefault();
   if (S.state !== 'turn') return;
-  const dir = e.key === 'ArrowLeft' ? 1 : -1, now = performance.now();
+  const dir = e.key === 'ArrowLeft' ? -1 : 1, now = performance.now();
   if (!e.repeat || dir !== keyDir || now - keyLast > 700) { keyStart = now; }
   keyDir = dir; keyLast = now;
   ensureCtx();

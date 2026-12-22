@@ -16,6 +16,8 @@ month to the top of that file, so a session adding an entry here reads a short f
   and takes the peg again, as your own hand has to.
 - The two buttons now say what happens to the note: **Loosen / lower** and **Tighten / higher**, in the simulator and the
   quiz. The quiz no longer strums the guitar: "Strum all six" is gone, and "Check my guitar" shows right away that you passed.
+- **In the Tuning Simulator, Loosen is now on the left and Tighten on the right**, the same as in the quiz. The arrow keys
+  match: the left arrow loosens and the right arrow tightens. Before, they were the other way round.
 
 ## 2026-12-22 — A tuning lesson for new students, with a quiz to pass
 

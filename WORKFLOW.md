@@ -380,6 +380,7 @@ section 3; what is live since 2026-11-17: "Where things stand".
   the strumming hand mirrored, a LEFT hand, and re-grips every quarter turn. `?view=3d` / `?view=flat` for a look.
   Buttons "Loosen / lower", "Tighten / higher" (his words); the quiz's Strum all six button and the strum
   after a pass are gone (his ask).
+  Simulator: Loosen / Left key on the left, Tighten / Right key on the right, to match the quiz (coordinator's call, not his).
 - **2026-12-22 — Self-guided tuning lesson for individual new students** (Jonathan). ca-92 ends in a quiz to pass
   (`app/tunequiz.js`, 1gp); ca-101 (`needsPass`) stays locked until `ca-92:pass`. 3D guitar with tuners: `tuning-guitar.js`,
   built from `tools/tuning-guitar/`, flat where 3D is slow or refused; not tested on a real Chromebook (he has none until
