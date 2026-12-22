@@ -920,28 +920,70 @@ async function teacherSetActivityOptional(id, state){
    progress/{uid} is touched.
    A period's "Tick all" is the same write over that period's cells, in ONE
    transaction, checked on every one of them: if another console changed any
-   of these students on this card, nothing is saved and it says so. */
+   of these students on this card, nothing is saved and it says so.
+
+   QUICK CLICKS ON THE SAME STUDENT WAIT THEIR TURN (Jonathan, 2026-12-21).
+   Two writes on one cell sent together can land in either order (Firestore
+   retries the loser), so a tick could come back over the untick after it,
+   with no warning. teacherWhoSends keeps each card's unfinished Who writes in
+   click order; one that shares a student with an earlier one is sent when
+   that one has finished (the box changes at once either way). Every other
+   write still goes out at once: a queue around all of teacherWriteConfig
+   corrupts two-console boards (.claude/rules/teacher-console.md).
+   A write that waited always has its cells compared on the server
+   (teacherWriteConfig's third argument), also when the version matches: the
+   class settings may have been read again since its click, and that read
+   brings the version up without a word about the other console's change. */
+let teacherWhoSends = {};   // card id -> its unfinished Who writes, oldest first
+/* One of them. uids: its students, null for the whole card. shown: the card's
+   list on screen at the click. after: the earlier writes it waits for. left(u):
+   that student's cell on the server once this one has finished. */
+function teacherWhoSendStart(id, uids){
+  const line = teacherWhoSends[id] || (teacherWhoSends[id] = []);
+  const send = { uids, cfg: teacherClassConfig, shown: Object.assign({}, (teacherClassConfig.activityStudents||{})[id]), left: null,
+    covers: u => !uids || uids.includes(u) };
+  send.after = line.filter(x => !uids || uids.some(x.covers));
+  // Has a later click already changed this student's box on the screen's copy? Then the box is that click's to set.
+  const later = () => line.slice(line.indexOf(send) + 1).filter(x => x.cfg===teacherClassConfig);
+  send.claimed = u => later().some(x => x.covers(u));
+  send.newest = () => !later().length;
+  send.done = new Promise(r => { send.end = left => { send.left = left; line.splice(line.indexOf(send), 1); if(!line.length) delete teacherWhoSends[id]; r(); }; });
+  line.push(send);
+  return send;
+}
+function teacherWhoPut(id, u, v){
+  const m = teacherClassConfig.activityStudents || (teacherClassConfig.activityStudents={});
+  const w = (m[id] && typeof m[id]==='object') ? m[id] : (m[id]={});
+  if(v===undefined) delete w[u]; else w[u]=v;
+}
 function teacherSetActivityStudent(id, uid, on){ return teacherSetActivityStudents(id, [uid], on); }
 async function teacherSetActivityStudents(id, uids, on){
   uids=[...new Set((uids||[]).filter(Boolean))];
   if(!id || !uids.length) return;
-  if(!teacherClassConfig.activityStudents) teacherClassConfig.activityStudents={};
-  const map=teacherClassConfig.activityStudents;
-  const who=(map[id] && typeof map[id]==='object') ? map[id] : (map[id]={});
-  const prev={};   // only the students who had a cell
-  uids.forEach(u=>{ if(Object.prototype.hasOwnProperty.call(who, u)) prev[u]=who[u]; });
-  uids.forEach(u=>{ if(on) who[u]=true; else delete who[u]; });
-  if(teacherView==='activities') renderTeacherActivities({cached:true});   // shown now — see teacherSetActivityHidden
-  try{
+  const send=teacherWhoSendStart(id, uids), to=on ? true : undefined, at=u=>'activityStudents.'+id+'.'+u;
+  const prev={}, back={};   // each student's cell before this write (undefined = none): on the server, and on the screen's copy
+  uids.forEach(u=>{ prev[u]=back[u]=send.shown[u]; teacherWhoPut(id, u, to); });
+  let saved=false;
+  try{   // from here on, whatever throws: send.end() must run, or later clicks on these students wait for good
+    if(teacherView==='activities') renderTeacherActivities({cached:true});   // shown now — see teacherSetActivityHidden
     await ensureDb();
+    if(send.after.length){
+      await Promise.all(send.after.map(x=>x.done));
+      uids.forEach(u=>send.after.forEach(x=>{ if(x.covers(u)) prev[u]=back[u]=x.left(u); }));
+      if(teacherClassConfig!==send.cfg){   // read again since the click: put the click on the new copy too
+        uids.forEach(u=>{ if(!send.claimed(u)){ back[u]=teacherConfigAt(teacherClassConfig, at(u)); teacherWhoPut(id, u, to); } });
+        if(teacherView==='activities') renderTeacherActivities({cached:true});
+      }
+    }
     const fv=firebase.firestore.FieldValue;
-    const cells={}, base={};
-    uids.forEach(u=>{ cells[u]=on ? true : fv.delete(); base['activityStudents.'+id+'.'+u]=prev[u]; });
-    await teacherWriteConfig({activityStudents:{[id]:cells}}, base);
+    const cells={}, base={}, shown={};
+    uids.forEach(u=>{ cells[u]=on ? true : fv.delete(); base[at(u)]=prev[u]; shown[at(u)]=[send.shown[u]]; });
+    await teacherWriteConfig({activityStudents:{[id]:cells}}, base, send.after.length ? shown : null);
+    saved=true;
   }catch(e){
-    uids.forEach(u=>{ if(Object.prototype.hasOwnProperty.call(prev, u)) who[u]=prev[u]; else delete who[u]; });
+    uids.forEach(u=>{ if(!send.claimed(u)) teacherWhoPut(id, u, back[u]); });
     teacherConfigSaveFailed(e, 'Could not save that change — check your connection and Firestore rules.');
-  }
+  }finally{ send.end(u=>saved ? to : prev[u]); }
   if(teacherView==='activities') renderTeacherActivities();
 }
 /* "Tick all P4" / "Untick all P4" beside a period's heading in the Who picker
@@ -952,22 +994,41 @@ function teacherWhoTickPeriod(btn){
   const uids=[...group.querySelectorAll('[data-set-activity-student]')].map(b=>b.dataset.uid);
   teacherSetActivityStudents(btn.dataset.id, uids, btn.dataset.state==='on');
 }
-/* "Back to whole class" — drops the activity's whole entry. Strict write
-   (no base): it clears ticks this tab may not have seen. */
+/* "Back to whole class" — drops the activity's whole entry. Checked on the
+   card's whole list and on its Optional / Required flag (with nobody ticked,
+   the flag's default flips: teacherActivityOptionalByDefault): if another
+   console changed either, nothing is saved and it says so. Pressed right after a tick on this
+   card it waits for that write (teacherWhoSends above). */
 async function teacherSetActivityWholeClass(id){
-  const map=teacherClassConfig.activityStudents||{};
-  if(!map[id]) return;
-  const prev=map[id];
-  delete map[id];
-  if(teacherView==='activities') renderTeacherActivities({cached:true});   // shown now — see teacherSetActivityHidden
+  if(!(teacherClassConfig.activityStudents||{})[id]) return;
+  const send=teacherWhoSendStart(id, null), key='activityStudents.'+id;
+  let was=Object.assign({}, send.shown), back=was;   // the card's list before this write: on the server, and on the screen's copy
+  const flagKey='optionalActivities.'+id, flag=teacherConfigAt(teacherClassConfig, flagKey);
+  delete teacherClassConfig.activityStudents[id];
+  let saved=false;
   try{
+    if(teacherView==='activities') renderTeacherActivities({cached:true});   // shown now — see teacherSetActivityHidden
     await ensureDb();
+    if(send.after.length){
+      await Promise.all(send.after.map(x=>x.done));
+      send.after.forEach(x=>(x.uids||Object.keys(Object.assign({}, x.shown, was))).forEach(u=>{ was[u]=x.left(u); }));
+      if(send.newest()){   // a read, or an earlier click that failed, may have put a list back
+        if(teacherClassConfig!==send.cfg) back=Object.assign({}, teacherConfigAt(teacherClassConfig, key));
+        if(teacherClassConfig.activityStudents) delete teacherClassConfig.activityStudents[id];
+        if(teacherView==='activities') renderTeacherActivities({cached:true});
+      }
+    }
     const fv=firebase.firestore.FieldValue;
-    await teacherWriteConfig({activityStudents:{[id]:fv.delete()}});
+    // An empty list and no list are both "whole class".
+    const also=[send.shown].concat(Object.values(was).some(v=>v!==undefined) ? [] : [undefined]);
+    // This console's own Optional / Required click since is no reason to refuse; after a read, the copy's flag may be another console's.
+    const flagNow=teacherClassConfig===send.cfg ? [teacherConfigAt(teacherClassConfig, flagKey)] : [];
+    await teacherWriteConfig({activityStudents:{[id]:fv.delete()}}, {[key]:was, [flagKey]:flag}, send.after.length ? {[key]:also, [flagKey]:flagNow} : null);
+    saved=true;
   }catch(e){
-    map[id]=prev;
+    Object.keys(back).forEach(u=>{ if(!send.claimed(u)) teacherWhoPut(id, u, back[u]); });
     teacherConfigSaveFailed(e, 'Could not save that change — check your connection and Firestore rules.');
-  }
+  }finally{ send.end(u=>saved ? undefined : was[u]); }
   if(teacherView==='activities') renderTeacherActivities();
 }
 /* Play Along by date / now — config/class.playAlongActivities (id -> true),

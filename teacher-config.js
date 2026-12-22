@@ -319,7 +319,10 @@ function teacherConfigSame(a, b) {
   if (a === undefined || b === undefined) return a === b;
   return teacherConfigCanon(a) === teacherConfigCanon(b);
 }
-async function teacherWriteConfig(patch, base) {
+/* `also`: only for a write that waited for an earlier one (the Who list's,
+   teacherWhoSends). Its cells are compared even when the version matches, and
+   a cell may also hold one of these values: {path: [values]}. */
+async function teacherWriteConfig(patch, base, also) {
   const dbh = await ensureDb();
   if (!dbh) throw new Error('Firestore is not available');
   const ref = dbh.collection('config').doc('class');
@@ -334,11 +337,11 @@ async function teacherWriteConfig(patch, base) {
       const live = snap.exists ? (snap.data() || {}) : {};
       const liveV = Number(live.configVersion) || 0;
       diverged = liveV !== teacherConfigVersion;
-      if (diverged) {
+      if (diverged || also) {
         // An empty `base` is strict too: "this write depends on nothing in the
         // doc" is never true of a writer here, so it reads as one that forgot.
         if (!base || !Object.keys(base).length) throw teacherStaleConfigError(null);
-        const moved = Object.keys(base).filter(k => !teacherConfigSame(teacherConfigAt(live, k), base[k]));
+        const moved = Object.keys(base).filter(k => ![base[k], ...((also && also[k]) || [])].some(v => teacherConfigSame(teacherConfigAt(live, k), v)));
         if (moved.length) throw teacherStaleConfigError(moved);
       }
       wrote = liveV + 1;

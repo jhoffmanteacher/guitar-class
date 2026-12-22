@@ -55,15 +55,18 @@
      who-period       one console ticks a whole period on a card (Tick all P4 …), 2.5 s later half the time unticks it; the other
                       ticks one student of that period, one of another period, or puts the card back to the whole class within
                       ±150 ms (the period's one write names every cell, so it lands whole or not at all)
+     who-quick        one console makes 2 to 4 Who clicks on ONE card 0–600 ms apart (Tick all / Untick all P4, one student, Back
+                      to whole class), a quarter of the time on the flaky network below; half the time the other console ticks a
+                      student on that card, flips its Optional, or switches another card (teacherWhoSends: overlapping writes land in click order)
      songs-and-back   three slow clicks on ONE console: a song to the Songs page, another card moved into its unit, the
                       song back (the kept board row; see "a song came back" below)
      pin-pair         ONE console: Hide a card, pin X 15–60 ms later, pin Y 350–600 ms later
      student-cells    one console Clears a card for a student and un-clears it; then both archive the SAME student
      view-mid-write   A flips a switch while B flips another card's (A's write lands diverged and reloads); A opens
                       Manage, Games, Songs or Teacher songs 30–900 ms after its click, half the time then Refresh;
-                      3 slots in 30 (about 100 of 1,000): the null-read mutant fails 12 of 300 of these (4%), so a
+                      3 slots in 31 (about 97 of 1,000): the null-read mutant fails 12 of 300 of these (4%), so a
                       default run catches it with about 98.5% from this family alone
-   A quarter of solo / random schedules run on a flaky network (12% of commit requests are lost: the write fails,
+   A quarter of solo / random / who-quick schedules run on a flaky network (12% of commit requests are lost: the write fails,
    nothing is written), and in 30% of them a console starts clicking from 100 ms, while it is still booting (a click
    on a control that is not drawn yet is skipped; view switches are not).
    The writes: move a card (to a unit and position, or into a unit from Built), un-assign, delete, archive / restore,
@@ -1295,10 +1298,10 @@ const VIEWERS = {
   pick: (c, a) => c.teacherPickActivity(a.id),
   refresh: c => c.teacherRefreshStudents({ manual: true })
 };
-const FAMILIES = ['solo', 'random', 'diff-switch', 'same-cell', 'same-unit-moves', 'move-vs-switch', 'delete-vs-edit', 'burst', 'map-cells', 'optional-vs-who', 'who-period', 'songs-and-back', 'pin-pair', 'student-cells', 'view-mid-write'];
+const FAMILIES = ['solo', 'random', 'diff-switch', 'same-cell', 'same-unit-moves', 'move-vs-switch', 'delete-vs-edit', 'burst', 'map-cells', 'optional-vs-who', 'who-period', 'who-quick', 'songs-and-back', 'pin-pair', 'student-cells', 'view-mid-write'];
 const FAMILY_CYCLE = ['solo', 'solo', 'solo', 'random', 'random', 'random', 'random', 'random', 'random', 'diff-switch', 'diff-switch', 'same-cell', 'same-cell',
   'same-unit-moves', 'same-unit-moves', 'move-vs-switch', 'move-vs-switch', 'delete-vs-edit', 'delete-vs-edit', 'burst', 'map-cells', 'optional-vs-who', 'optional-vs-who',
-  'songs-and-back', 'pin-pair', 'student-cells', 'view-mid-write', 'view-mid-write', 'view-mid-write', 'who-period'];
+  'songs-and-back', 'pin-pair', 'student-cells', 'view-mid-write', 'view-mid-write', 'view-mid-write', 'who-period', 'who-quick'];
 const uidOf = n => 'fake-uid-' + String(n).padStart(2, '0');
 
 function genSchedule(seed, k, famOverride) {
@@ -1306,8 +1309,8 @@ function genSchedule(seed, k, famOverride) {
   const family = famOverride || FAMILY_CYCLE[k % FAMILY_CYCLE.length];
   const S = { k, family, consoles: family === 'solo' ? ['A'] : ['A', 'B'], bootAt: { A: 0, B: rng.int(0, 60) }, steps: [] };
   const T0 = 2500 + rng.int(0, 300);
-  // A flaky network in some solo / random schedules: a commit request is lost on the way (the write fails, nothing is written).
-  S.dropRate = (family === 'solo' || family === 'random') && rng() < 0.25 ? 0.12 : 0;
+  // A flaky network in some solo / random / who-quick schedules: a commit request is lost on the way (the write fails, nothing is written).
+  S.dropRate = (family === 'solo' || family === 'random' || family === 'who-quick') && rng() < 0.25 ? 0.12 : 0;
   let order = 0;
   const add = (c, at, kind, fixed) => S.steps.push({ console: c, at: Math.max(0, Math.round(at)), kind, fixed: fixed || {}, r: [rng(), rng(), rng(), rng()], order: order++ });
   if (family === 'solo' || family === 'random') {
@@ -1354,6 +1357,18 @@ function genSchedule(seed, k, famOverride) {
       const again = rng() < 0.5; if (again) add('A', dA + 2500, 'whoPeriod', { id: x, uids, on: false });
       const near = again && rng() < 0.5 ? dA + 2500 : dA, roll = rng();
       add('B', near + rng.int(-150, 150), roll < 0.75 ? 'who' : 'wholeClass', roll < 0.75 ? { id: x, uid: rng.pick(roll < 0.45 ? inP : outP).uid } : { id: x });
+    } else if (family === 'who-quick') {
+      const x = rng.pick(SEED_LIVE), uids = STUDENTS.filter(s => s.period === '4').map(s => s.uid);
+      for (let t = dA, i = 0, n = rng.int(2, 4), on = true; i < n; i++, t += rng.int(0, 600)) {
+        const roll = rng();
+        if (i === 0 || roll < 0.35) { add('A', t, 'whoPeriod', { id: x, uids, on }); on = !on; }
+        else if (roll < 0.85) add('A', t, 'who', { id: x, uid: rng.pick(uids) });
+        else { add('A', t, 'wholeClass', { id: x }); on = true; }
+      }
+      const roll = rng();
+      if (roll < 0.25) add('B', dA + rng.int(0, 800), 'who', { id: x, uid: rng.pick(STUDENTS).uid });
+      else if (roll < 0.4) add('B', dA + rng.int(0, 800), 'optional', { id: x });
+      else if (roll < 0.55) add('B', dA + rng.int(0, 800), rng.pick(SWITCH_KINDS), { id: rng.pick(SEED_LIVE.filter(i => i !== x)) });
     } else if (family === 'songs-and-back') {
       // Three slow clicks on ONE console: a song to the Songs page, another card moved into that song's unit, the song back.
       add('A', dA, 'songPlace', { id: 'ca-41', where: 'songs' });
@@ -1451,14 +1466,14 @@ function resolveClick(step, cfg, label, n) {
    the card's Who list (its default, M11); a pin on the whole pin list (the new list is worked out from it); Archive on
    its two flags and on whether the card is pinned (it unpins: "a pin or unpin from another console refuses"); Hide all
    on the Hidden flag of every card it covers ("a card someone else re-hid or un-hid in the meantime refuses the whole
-   write"). The board writers, Delete, Clear all, Open everyone through and Back to whole class are strict: they depend
-   on the whole doc. */
+   write"); Back to whole class on the card's whole Who list and its Optional flag (strict until 2026-12-21). The board writers, Delete, Clear
+   all and Open everyone through are strict: they depend on the whole doc. */
 /* The copy a write was worked out from: the copy at the click. A board writer (move, un-assign, delete) waits for its
    turn and plans then, so where a SONG is (Songs page or not) is read from its copy when its transaction started
    (copyAtTx: by then that copy also holds the move itself, which songLibrary / classSongs do not depend on). */
 const screenOf = act => act.copyAtClick || {};
 const placementOf = act => (BOARD_WRITES.has(act.kind) && act.copyAtTx) || screenOf(act);
-const STRICT_KINDS = new Set(['move', 'unassign', 'delete', 'clearAll', 'openAll', 'wholeClass']);
+const STRICT_KINDS = new Set(['move', 'unassign', 'delete', 'clearAll', 'openAll']);
 function depsOf(act) {
   const a = act.args, P = path => ({ label: path, get: d => getPath(d, path) });
   switch (act.kind) {
@@ -1469,6 +1484,7 @@ function depsOf(act) {
       { label: 'whether ' + a.id + ' is pinned', get: d => Array.isArray(d.activityPins) && d.activityPins.includes(a.id) }];
     case 'date': return [P('activityDates.' + a.id)];
     case 'who': return [P('activityStudents.' + a.id + '.' + a.uid)];
+    case 'wholeClass': return [P('activityStudents.' + a.id), P('optionalActivities.' + a.id)];
     case 'whoPeriod': return a.uids.map(u => P('activityStudents.' + a.id + '.' + u));
     case 'rename': return [P('activityTitles.' + a.id)];
     case 'playAlong': return [P('playAlongActivities.' + a.id)];
@@ -1668,7 +1684,10 @@ async function runSchedule(k, o) {
     }
     if (later.length) depLater++;
     const view = sortedClone(before);
-    pending.forEach(x => { try { M.apply(view, x); } catch { /* a rule the model lacks shows up elsewhere */ } });
+    /* In click order: an own click that landed after an earlier one was refused goes on top of it again (a quick Untick all
+       after a refused Tick all), or the refused click would be the last word here while the screen shows the later one. */
+    const refusedFrom = Math.min(...pending.filter(x => x.outcome === 'refused' || x.outcome === 'failed').map(x => x.n));
+    mine.filter(x => pending.includes(x) || (x.n > refusedFrom && x.n < w.n && landedAt(x) < c.i)).sort((x, y) => x.n - y.n).forEach(x => { try { M.apply(view, x); } catch { /* a rule the model lacks shows up elsewhere */ } });
     const screen = screenOf(w), vScreen = Number(w.vClick) || 0;
     /* The OTHER console's commit that moved this cell after the version the screen was clicked on (vClick: this tab's
        configVersion at the click), before this write landed, to a value the screen does not show. Such a write should

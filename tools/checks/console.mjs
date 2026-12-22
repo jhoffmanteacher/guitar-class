@@ -1928,15 +1928,16 @@ async function checkWhoPeriodAndCards() {
   catch (e) { flag('a source file is unreadable: ' + e.message); return; }
   const one = jsFunctionBodyOf(act2, 'teacherSetActivityStudent'), many = jsFunctionBodyOf(act2, 'teacherSetActivityStudents'), period = jsFunctionBodyOf(act2, 'teacherWhoTickPeriod');
   const boxes = jsFunctionBodyOf(cfgSrc, 'teacherWhoBoxesHtml'), picked = jsFunctionBodyOf(cfgSrc, 'teacherActivityStudents');
-  if (!one || !many || !period || !boxes || !picked) { flag('cannot find teacherSetActivityStudent(s), teacherWhoTickPeriod, teacherWhoBoxesHtml or teacherActivityStudents'); return; }
-  const DEL = { del: true }, calls = [], fails = [];
+  const start = jsFunctionBodyOf(act2, 'teacherWhoSendStart'), put = jsFunctionBodyOf(act2, 'teacherWhoPut'), wholeFn = jsFunctionBodyOf(act2, 'teacherSetActivityWholeClass'), atFn = jsFunctionBodyOf(cfgSrc, 'teacherConfigAt');
+  if (!one || !many || !period || !boxes || !picked || !start || !put || !wholeFn || !atFn) { flag('cannot find teacherSetActivityStudent(s), teacherSetActivityWholeClass, teacherWhoSendStart, teacherWhoPut, teacherWhoTickPeriod, teacherWhoBoxesHtml, teacherActivityStudents or teacherConfigAt'); return; }
+  const DEL = { del: true }, calls = [], fails = [], held = [];
   const roster = [['a', '4'], ['b', '4'], ['c', '7'], ['d', 'CAS'], ['e', ''], ['z<', '7']].map(([uid, period]) => ({ uid, name: 'Student ' + uid, period }));
   const w = { teacherClassConfig: {}, teacherView: 'other', renderTeacherActivities() {}, ensureDb: async () => {}, firebase: { firestore: { FieldValue: { delete: () => DEL } } }, allStudentsRaw: roster,
     teacherStudentPeriod: s => s.period, escHtml: x => String(x).replace(/</g, '&lt;'), escAttr: x => String(x).replace(/</g, '&lt;').replace(/"/g, '&quot;'),
-    teacherWriteConfig: async (patch, base) => { calls.push({ patch, base }); if (w.__fail) throw new Error('offline'); }, teacherConfigSaveFailed: e => { fails.push(String(e && e.message)); } };
+    teacherWriteConfig: async (patch, base, also) => { calls.push({ patch, base, also }); if (w.__hold) await new Promise(r => held.push(r)); if (w.__fail) throw new Error('offline'); }, teacherConfigSaveFailed: e => { fails.push(String(e && e.message)); } };
   try {
     vm.createContext(w);
-    vm.runInContext(`function teacherSetActivityStudent(id, uid, on)${one}\nasync function teacherSetActivityStudents(id, uids, on)${many}\nfunction teacherWhoTickPeriod(btn)${period}\nfunction teacherActivityStudents(id, cfg)${picked}\nfunction teacherWhoBoxesHtml(a, cfg)${boxes}`, w, { timeout: 2000 });
+    vm.runInContext(`let teacherWhoSends = {};\nfunction teacherWhoSendStart(id, uids)${start}\nfunction teacherWhoPut(id, u, v)${put}\nfunction teacherConfigAt(obj, path)${atFn}\nasync function teacherSetActivityWholeClass(id)${wholeFn}\nfunction teacherSetActivityStudent(id, uid, on)${one}\nasync function teacherSetActivityStudents(id, uids, on)${many}\nfunction teacherWhoTickPeriod(btn)${period}\nfunction teacherActivityStudents(id, cfg)${picked}\nfunction teacherWhoBoxesHtml(a, cfg)${boxes}`, w, { timeout: 2000 });
   } catch (e) { flag('the Who writer or its list does not compile: ' + e.message); return; }
   const who = () => JSON.stringify((w.teacherClassConfig.activityStudents || {})['ca-9'] || null);
   try {
@@ -1961,6 +1962,41 @@ async function checkWhoPeriodAndCards() {
     w.__fail = false; const n0 = calls.length;
     await w.teacherSetActivityStudents('ca-9', [], true);
     is(calls.length === n0, 'an empty period still wrote');
+    // Quick clicks: a write that shares a student with an unfinished one is sent only when that one has finished; any other goes at once.
+    const turn = () => new Promise(r => setTimeout(r, 0)), sent = () => calls.slice(n0).map(c => JSON.stringify(c.patch.activityStudents['ca-9'])).join(' ');
+    w.teacherClassConfig = { optionalActivities: { 'ca-9': false } }; w.__hold = true;
+    const all = [w.teacherSetActivityStudents('ca-9', ['a', 'b'], true)]; await turn();
+    all.push(w.teacherSetActivityStudent('ca-9', 'a', false), w.teacherSetActivityStudent('ca-9', 'c', true)); await turn();
+    is(sent() === '{"a":true,"b":true} {"c":true}' && who() === '{"b":true,"c":true}', `Tick all, then at once untick a and tick c: sent ${sent()}, the screen's copy ${who()}; the untick must wait for Tick all, c must not, and both boxes change at once`);
+    held.shift()(); await turn(); await turn();
+    const u = calls[n0 + 2] || {};
+    is(calls.length === n0 + 3 && u.patch.activityStudents['ca-9'].a === DEL && u.base['activityStudents.ca-9.a'] === true && !!u.also, `once Tick all has saved, the untick is sent, checked on what Tick all left (true) and compared whatever the version: ${JSON.stringify(u)}`);
+    all.push(w.teacherSetActivityWholeClass('ca-9')); await turn();
+    is(calls.length === n0 + 3 && who() === 'null', 'Back to whole class right after an untick on the card must wait for it');
+    while (held.length) { held.shift()(); await turn(); await turn(); }
+    await Promise.all(all); const wc = calls[n0 + 3] || {};
+    is(calls.length === n0 + 4 && wc.patch.activityStudents['ca-9'] === DEL && JSON.stringify(wc.base) === '{"activityStudents.ca-9":{"b":true,"c":true},"optionalActivities.ca-9":false}' && who() === 'null', `Back to whole class is checked on the card's whole list and its Optional flag: ${JSON.stringify(wc)}`);
+    // The first click fails while the second waits: the second is checked on what the server still holds, and its box keeps its own value.
+    w.teacherClassConfig = {}; w.__fail = true;
+    const two = [w.teacherSetActivityStudents('ca-9', ['a', 'b'], true), w.teacherSetActivityStudent('ca-9', 'a', false)]; await turn();
+    held.shift()(); await turn(); await turn(); w.__fail = false; const l2 = calls[calls.length - 1];
+    is(l2.patch.activityStudents['ca-9'].a === DEL && l2.base['activityStudents.ca-9.a'] === undefined && who() === '{}', `Tick all fails, then the waiting untick: base ${JSON.stringify(l2.base)}, the screen's copy ${who()}`);
+    held.shift()(); await Promise.all(two); w.__hold = false;
+    // A paint that throws must not leave the click in the line: the next click on that student would wait for good.
+    w.teacherClassConfig = {}; w.teacherView = 'activities'; let boom = true; w.renderTeacherActivities = () => { if (boom) { boom = false; throw new Error('paint'); } };
+    await w.teacherSetActivityStudent('ca-9', 'a', true); const n1 = calls.length; w.teacherSetActivityStudent('ca-9', 'a', true); await turn();
+    is(calls.length === n1 + 1, 'after a repaint that threw, the next click on that student is never sent');
+    boom = true; w.teacherClassConfig = { activityStudents: { 'ca-9': { b: true } } };
+    await w.teacherSetActivityWholeClass('ca-9'); const n2 = calls.length; w.teacherSetActivityStudent('ca-9', 'b', true); await turn();
+    is(calls.length === n2 + 1, 'after Back to whole class met a repaint that threw, the next click on the card is never sent');
+    w.teacherView = 'other'; await turn();
+    // The settings are read again while Back to whole class waits, with another console's Optional flag: that flag must not count as this screen's own.
+    w.teacherClassConfig = {}; w.__hold = true;
+    const w3 = [w.teacherSetActivityStudent('ca-9', 'a', true), w.teacherSetActivityWholeClass('ca-9')]; await turn();
+    w.teacherClassConfig = { activityStudents: { 'ca-9': { a: true } }, optionalActivities: { 'ca-9': false } };
+    held.shift()(); await turn(); await turn(); const l3 = calls[calls.length - 1];
+    is('optionalActivities.ca-9' in (l3.base || {}) && l3.base['optionalActivities.ca-9'] === undefined && JSON.stringify(l3.also['optionalActivities.ca-9']) === '[]', `Back to whole class after a read while it waited: base ${JSON.stringify(l3.base)}, also ${JSON.stringify(l3.also)}; another console's Optional flag passes as this screen's own`);
+    held.shift()(); await Promise.all(w3); w.__hold = false;
   } catch (e) { flag('the Who writer threw: ' + e.message); }
   try {
     const btns = cfg => [...w.teacherWhoBoxesHtml({ id: 'ca-9' }, cfg).matchAll(/data-who-period data-id="ca-9" data-state="(on|off)">([^<]*)</g)].map(m => m[1] + ':' + m[2]).join('|');
@@ -2000,8 +2036,9 @@ async function checkWhoPeriodAndCards() {
   const fold = built.indexOf('data-board-fold-body${moreOpen?\'\':\' hidden\'}'), first = built.slice(built.indexOf('return `<div class="t-board-card'), fold);
   is(fold > 0 && !/deleteBtn|renameBtn|linkBtn|data-state="archive"/.test(first) && ['renameBtn(a)', 'linkBtn(a)', 'songBtn(a)', 'data-state="archive"', 'deleteBtn('].every(x => built.slice(fold).includes(x)),
     'a Built card shows Rename, Copy link, Archive or Delete outside its "\u22EF" fold, or the fold lost one of them (or is no longer shut by default)');
-  is(cases === 25, `ran ${cases} cases, pinned 25`);
-  if (!bad) ok('1go: a whole period is one write, checked on every student\'s cell and put back when it fails; one button per period, Untick only when all are ticked; Settings in three groups with one help fold; a Built card\'s Rename, Copy link, Archive and Delete behind its menu, shut by default, and no Rename while its rename box is open (25 cases)');
+  is(/if \(diverged \|\| also\) \{/.test(cfgSrc), 'teacherWriteConfig no longer compares the cells of a write that waited (`also`) when the version matches');
+  is(cases === 34, `ran ${cases} cases, pinned 34`);
+  if (!bad) ok('1go: a whole period is one write, checked on every student\'s cell and put back when it fails; a quick second click on the same student waits for the first; one button per period, Untick only when all are ticked; Settings in three groups with one help fold; a Built card\'s Rename, Copy link, Archive and Delete behind its menu, shut by default, and no Rename while its rename box is open (34 cases)');
 }
 
 export { checkConfigWriteGuard, checkRosterSkipsTrainerStub, checkSongPopularity, checkConsoleListReads,
