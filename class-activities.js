@@ -66,7 +66,7 @@
    Switching Speed (`ca-80` to `ca-84`); Finger Gyms 7 to 9 for open chords (`ca-85`
    to `ca-87`, 2026-12-07); "I Was Made For Lovin' You" (`ca-88`, 2026-12-08) and
    "Ain't No Sunshine" (`ca-89`, 2026-12-10); "Open Chords — The Easy F" (`ca-91`, 2026-12-12;
-   `ca-90` is the "Just Like Heaven" card, built the same day); "Tuning Simulator" (`ca-92`, 2026-12-12);
+   `ca-90` is the "Just Like Heaven" card, built the same day); "Tuning, Part 1" (`ca-92`, 2026-12-12, "Tuning Simulator" until 2026-12-22);
    "Maggot Brain" (`ca-93`, 2026-12-14); "Middle of the Road" (`ca-94`, 2026-12-16);
    `ca-95` is the "Everlong" play-along card (2026-12-17);
    `ca-96` is the "Island in the Sun" play-along card (2026-12-17);
@@ -74,7 +74,8 @@
    `ca-98` is the "Intro" play-along card (2026-12-17);
    `ca-99` is the "Let's Go" play-along card (2026-12-17);
    `ca-100` is the "Iris" play-along card (2026-12-17);
-   the next new activity is `ca-101`.
+   `ca-101` is "Tuning, Part 2" (2026-12-22), opened by ca-92's quiz (`needsPass`);
+   the next new activity is `ca-102`.
    `ca-34` ("Las Mañanitas — A, E7 and D", the chord ladder) was merged into
    `ca-35`, the Las Mañanitas Play Along, as its help ladder on 2026-12-07
    (Jonathan: "combine the two las mananitas songs"); never reuse the id. A
@@ -13335,29 +13336,60 @@ window.CLASS_ACTIVITIES = [
       },
     ],
   },
-  /* ca-92 — Tuning Simulator (2026-12-12, Jonathan: "a class activity for using the simulator. i might get new
-     students"). Practice the tuner and the peg in the Tuning Simulator (tuning-sim.html, its headstock drawn the way the
-     player sees it: Tighten turns the circled peg counterclockwise), then tune a real guitar the same way. Unit 1 work;
-     no forUnit (that is the Unit 4 batch's). Unplaced: BUILT until Jonathan puts it on the console board. */
+  /* ca-92 — Tuning, Part 1 (2026-12-12 as "Tuning Simulator", Jonathan: "i might get new students"; rebuilt 2026-12-22).
+     A lesson a new student does alone, given to individual students with the board's Who picker: string names, a video, the
+     Tuning Simulator, then a quiz to PASS (four questions and a drawn guitar to tune, app/tunequiz.js). The pass opens
+     Part 2, ca-101. Unit 1 work; no forUnit (that is the Unit 4 batch's). Unplaced until Jonathan puts it on the board. */
   {
     id:    'ca-92',
     view:  'focus',   // one step at a time — see VIEW in the schema doc
-    title:    'Tuning Simulator',
-    title_es: 'Simulador de afinación',
-    intro:    'Practice the tuner and the peg on the screen, then tune your own guitar the same way.',
-    intro_es: 'Practica el afinador y la clavija en la pantalla, y luego afina tu guitarra de la misma forma.',
+    title:    'Tuning, Part 1: On the Screen',
+    title_es: 'Afinación, parte 1: En la pantalla',
+    intro:    'Learn to read a tuner on the screen, then pass the quiz to start on a real guitar.',
+    intro_es: 'Aprende a leer un afinador en la pantalla y pasa la prueba para empezar con una guitarra de verdad.',
     steps: [
       {
-        label:    'Read the tuner',
-        label_es: 'Lee el afinador',
-        text:    'Tune three strings in a row with no mistakes in the <a href="tuning-sim.html">Tuning Simulator</a>.',
-        text_es: 'Afina tres cuerdas seguidas sin fallar en el <a href="tuning-sim.html">Simulador de afinación</a>.',
+        label:    'String names',
+        label_es: 'Nombres de las cuerdas',
+        text:    'Say E A D G B e (Eddie Ate Dynamite, Good Bye Eddie) from memory, low to high, three times in a row.',
+        text_es: 'Di E A D G B e (Eddie Ate Dynamite, Good Bye Eddie) de memoria, de grave a aguda, tres veces seguidas.',
       },
       {
-        label:    'Use the circle',
-        label_es: 'Usa el círculo',
-        text:    'Keep going to Level 3, using the circle of notes to choose Too low or Too high.',
-        text_es: 'Sigue hasta el Nivel 3, usando el círculo de notas para elegir «Muy baja» o «Muy alta».',
+        label:    'Watch',
+        label_es: 'Mira',
+        text:    'Watch how to tune a guitar with a tuner, from 0:32 to 4:30.',
+        text_es: 'Mira cómo afinar una guitarra con un afinador, de 0:32 a 4:30.',
+        video: { id: 'bTvmDGDuUZ4', start: 32, label: 'How to tune with a tuner', label_es: 'Cómo afinar con un afinador' },
+      },
+      {
+        label:    'Simulator',
+        label_es: 'Simulador',
+        text:    'Work up to Level 4 in the <a href="tuning-sim.html">Tuning Simulator</a>, then take the quiz.',
+        text_es: 'Llega al Nivel 4 en el <a href="tuning-sim.html">Simulador de afinación</a> y luego haz la prueba.',
+      },
+      {
+        label:    'Quiz',
+        label_es: 'Prueba',
+        drill: { type: 'tunequiz' },
+      },
+    ],
+  },
+  /* ca-101 — Tuning, Part 2 (2026-12-22): the same lesson on a real guitar, shut until ca-92's quiz is passed
+     (needsPass, app/activities.js). Give it to the same students as ca-92. */
+  {
+    id:    'ca-101',
+    view:  'focus',
+    needsPass: 'ca-92',
+    title:    'Tuning, Part 2: Your Guitar',
+    title_es: 'Afinación, parte 2: Tu guitarra',
+    intro:    'Read the letter first, then the needle; more than 2 notes away from your string, stop and ask.',
+    intro_es: 'Lee primero la letra y luego la aguja; a más de 2 notas de tu cuerda, para y pregunta.',
+    steps: [
+      {
+        label:    'Open the Tuner',
+        label_es: 'Abre el Afinador',
+        text:    'Open the Tuner at the top of this page, turn it on, and pluck low E until a letter shows.',
+        text_es: 'Abre el Afinador arriba en esta página, enciéndelo y pulsa Mi grave hasta ver una letra.',
       },
       {
         label:    'Your low E string',
@@ -13370,6 +13402,12 @@ window.CLASS_ACTIVITIES = [
         label_es: 'Las seis cuerdas',
         text:    'Tune all six strings to green, low E to high e, checking the letter before the needle.',
         text_es: 'Afina las seis cuerdas en verde, de Mi grave a mi aguda, revisando la letra antes que la aguja.',
+      },
+      {
+        label:    'Beat your time',
+        label_es: 'Mejora tu tiempo',
+        text:    'Turn every string a little out of tune, then get all six back to green in under 2 minutes.',
+        text_es: 'Desafina un poco cada cuerda y vuelve a poner las seis en verde en menos de 2 minutos.',
       },
     ],
   },

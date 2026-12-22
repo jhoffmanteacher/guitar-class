@@ -5801,6 +5801,49 @@ body.games-open{overflow:hidden}
 .echo-dot::after{content:'';position:absolute;inset:-8px}
 .echo-dot:focus-visible{outline:2px solid var(--blue-text);outline-offset:2px}
 .echor .nc-foot .echo-dots,.echo-row .echo-dots{margin-top:0}
+/* ── The tuning quiz (step.drill 'tunequiz', app/tunequiz.js; ca-92): a tuner, the circle of notes and four answers, then
+   the drawn guitar (.tqz-host, tuning-guitar.js) between its tuner and the circle. The guitar's box keeps one height, so
+   nothing moves while it loads. The tuner's own colours are the site Tuner's: green in tune, blue flat, amber sharp. ── */
+.tqz{padding:var(--sp-12) var(--sp-16) var(--sp-16)}
+.tqz .btn-out{background:var(--bg);color:var(--text)}
+.tqz-head{font-size:var(--fs-18);font-weight:700;margin-bottom:var(--sp-6);outline:none}
+.tqz-count,.tqz-hint{font-size:var(--fs-14);color:var(--text2);min-height:1.5em;margin-bottom:var(--sp-6)}
+.tqz-ask,.tqz-bench{display:grid;gap:var(--sp-16);align-items:start}
+.tqz-ask{grid-template-columns:250px 190px minmax(0,1fr)}
+.tqz-bench{grid-template-columns:210px minmax(0,1fr) 170px}
+.tqz-bench > div > .btn-out,.tqz-bench > div > .ca-mark-btn{width:100%;min-height:40px;margin-top:var(--sp-8)}
+.tqz-tuner{border-radius:14px;background:#25282c;padding:10px}
+.tqz-lcd{border-radius:8px;padding:6px 12px 8px;background:#6fdc7e;color:#0b120d}
+.tqz-lcd[data-mode=off]{background:#38403c;color:#c3ccc7}
+.tqz-lcd[data-mode=flat]{background:#6fb2f0}
+.tqz-lcd[data-mode=sharp]{background:#f2b04a}
+.tqz-letter{font-size:3.5rem;font-weight:700;text-align:center;line-height:1.05}
+.tqz-meter{position:relative;height:26px;border-bottom:2px solid currentColor}
+.tqz-meter b,.tqz-meter i{position:absolute;bottom:0;left:50%;background:currentColor;transform:translateX(-50%)}
+.tqz-meter b{width:2px;height:12px}
+.tqz-meter i{width:6px;height:24px;background:#b00020}   /* red, so it is never taken for the center mark (Jonathan, 2026-12-22) */
+.tqz-lcd[data-mode=off] .tqz-meter i{background:currentColor}
+.tqz-ends{display:flex;justify-content:space-between;font-size:var(--fs-14);font-weight:600;padding-top:3px}
+.tqz-ring{width:100%;height:auto;display:block}
+.tqz-ring circle{fill:var(--bg3)}
+.tqz-ring text{fill:var(--text);font-weight:700;text-anchor:middle}
+.tqz-ring .is-string circle{fill:var(--blue-text)}
+.tqz-ring .is-string text{fill:var(--bg)}
+.tqz-opts{display:grid;gap:var(--sp-8)}
+.tqz-opt{font:inherit;font-size:var(--fs-16);font-weight:600;text-align:left;min-height:44px;padding:var(--sp-8) var(--sp-16);border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);cursor:pointer}
+.tqz-opt:not(:disabled):hover{background:var(--bg3)}
+.tqz-opt:disabled{cursor:default}
+.tqz-opt.is-right{border-color:var(--green-text);background:var(--green-bg);color:var(--green-text)}
+.tqz-opt.is-wrong{border-color:var(--red-text);background:var(--red-bg);color:var(--red-text)}
+.tqz-say{font-size:var(--fs-16);line-height:1.45;min-height:2.9em;margin:var(--sp-10) 0 var(--sp-6)}
+.tqz-guitar,.tqz-host{height:270px}
+.tqz-turn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-8);margin-top:var(--sp-8)}
+.tqz-turn .btn-out{min-height:48px;font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none}
+.tqz .tqz-turn .btn-out:active{background:var(--blue-bg);color:var(--blue-text)}
+.tqz button:focus-visible{outline:2px solid var(--blue-text);outline-offset:2px}
+#tqz-park{position:absolute;left:-9999px;top:0;width:560px;height:270px;overflow:hidden}
+@media(max-width:820px){.tqz-ask,.tqz-bench{grid-template-columns:1fr 1fr}.tqz-opts{grid-column:1/-1}}
+.ca-needs-pass{font-size:var(--fs-16);margin:0 0 var(--sp-12)}
 /* ── Spot the mistake (step.drill 'spot', app/drills-spot.js; ca-57) — a card's line on a six-string tab, one column a
    note (or eighth-note columns with a count row for chords). The tap targets (.spot-col) are laid over their columns,
    absolutely placed in the grid area so they never move a cell: hover and focus outline the column; a right tap

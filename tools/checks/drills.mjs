@@ -1,11 +1,12 @@
 /* tools/checks/drills.mjs — the in-class drills: Note Call power chords, Call the chord, Echo, Spot the mistake, Name
    the power chord.
-   Sections: 1cd, 1cn, 1fi, 1fs, 1co.
+   Sections: 1cd, 1cn, 1fi, 1fs, 1gp, 1co.
    Part of tools/checks.mjs (cut into one file per area on 2026-12-05; section numbers, headings and run order
    unchanged): tools/checks.mjs imports these and runs them in its main(), in its fixed order. Shared helpers and the
    run's counts (TALLY) are in ./lib.mjs. */
 
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { siteSource } from '../site-src.mjs';
 import { join } from 'node:path';
 import vm from 'node:vm';
@@ -1193,6 +1194,140 @@ function checkSpot(ctx) {
   if (bad === 0) ok(`1fs: ca-57's two spot drills as pinned (${EXPECT.items.join(' and ')} positions at ${EXPECT.bpm.join(' / ')} BPM); ${stats.refused} of 4 bad drills refused; pass line ${EXPECT.pass} of ${EXPECT.rounds}, ${EXPECT.replays} replays a round; ${stats.picks} seeded rounds change exactly one position by the rule; ${stats.screens} screens rendered EN + ES; the early tap, the right and wrong taps, the score and the stop hold; with a live mic nothing plays and the note says why; one line a press; a rebuild keeps the place; ${EXPECT.keys} spot.* strings`);
 }
 
+/* 1gp. THE TUNING QUIZ AND THE CARD IT OPENS (step.drill 'tunequiz', ca-92; needsPass, ca-101; Jonathan, 2026-12-22). A new
+   student passes the quiz before being given a real guitar, so a wrong key teaches a string-breaking habit and a lock that
+   leaks hands out guitars early. EXECUTES the real app/tunequiz.js and the lock in app/activities.js in the 0b context:
+   - the data: one tunequiz drill, the last step of ca-92; every needsPass names an activity that has one, and only ca-101 has it;
+   - 4,000 seeded questions, each answered again here from the picture alone (letter, needle, string): tighten when low,
+     loosen when high, stop and ask when the letter is 3 or more notes away (Module 1's rule);
+   - 500 seeded guitars: six strings out of tune, none broken, three under and three over half a note off;
+   - a played quiz with a stand-in guitar: a miss adds a question of its own kind, four right opens the guitar, Check
+     refuses while any string is off, a string turned past TQ_SNAP breaks, six in tune pass and file the pass, the step's
+     tick and the card; the console preview's key files nothing;
+   - the lock: shut without the pass (an old ca-92 completion does not open it), open with it, for a teacher, after a
+     failed progress read, and for a finished card; no Mark complete or Got it on ca-92 before the pass;
+   - every screen EN + ES with no raw key, every tq.* string used; tuning-guitar.js is built from its current source. */
+function checkTuneQuiz(ctx) {
+  head('1gp. The tuning quiz (ca-92) and the card it opens (ca-101): the answers, the pass, the lock, every screen');
+  let bad = 0;
+  const flag = m => { err('1gp: ' + m); TALLY.problems++; bad++; };
+  if (!ctx) { flag('cannot run — the 0b render context is unavailable'); return; }
+  const run = x => vm.runInContext(x, ctx);
+  const EXPECT = { questions: 4000, guitars: 500 };
+  const mark = createHash('sha256');
+  for (const f of ['guitar.src.js', 'pose.json', 'right.glb']) mark.update(readFileSync(join(ROOT, 'tools/tuning-guitar', f)));
+  if (!readFileSync(join(ROOT, 'tuning-guitar.js'), 'utf8').slice(0, 3000).includes('Source: ' + mark.digest('hex').slice(0, 16))) flag('tuning-guitar.js is not built from the current tools/tuning-guitar source — cd tools/tuning-guitar && npm i && npm run build');
+  const acts = run('window.CLASS_ACTIVITIES || []');
+  const at = [];
+  for (const a of acts) (a.steps || []).forEach((st, i) => { if (st && st.drill && st.drill.type === 'tunequiz') at.push(a.id + ':' + i + '/' + a.steps.length); });
+  if (at.join() !== 'ca-92:3/4') flag('tunequiz drills at ' + (at.join(', ') || 'none') + ', pinned at ca-92 step 4 of 4 (the last)');
+  const locked = acts.filter(a => a.needsPass).map(a => a.id + '<' + a.needsPass);
+  if (locked.join() !== 'ca-101<ca-92') flag('needsPass on ' + (locked.join(', ') || 'none') + ', pinned as ca-101 opened by ca-92');
+  if (at.join() !== 'ca-92:3/4' || !locked.length) return;
+  const defined = Object.keys(loadI18nTable() || {}).filter(k => /^tq\./.test(k));
+  const used = new Set(), origT = ctx.t, origGet = ctx.document.getElementById;
+  let R = null;
+  try {
+    ctx.t = (k, p) => { used.add(k); return origT(k, p); };
+    ctx.document.getElementById = id => /^tqz-ca-/.test(id) ? null : origGet.call(ctx.document, id);
+    R = JSON.parse(run(`(function(){
+      const R = { bad: [], q: 0, g: 0, screens: 0 };
+      const no = m => { if(R.bad.length < 12) R.bad.push(m); };
+      let seed = 11; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+      const UP = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'], OPEN = ['E','A','D','G','B','E'];
+      for(let i = 0; i < ${EXPECT.questions}; i++){
+        const kind = TQ_KINDS[i % TQ_KINDS.length], q = tqQuestion(kind, rnd);
+        let d = (UP.indexOf(q.shows) - UP.indexOf(OPEN[q.s]) + 12) % 12; if(d > 6) d -= 12;   // the shorter way round, in notes
+        const want = Math.abs(d) >= 3 ? 3 : d < 0 ? 0 : d > 0 ? 1 : q.pos < 45 ? 0 : q.pos > 55 ? 1 : 2;
+        if(UP.indexOf(q.shows) < 0 || want !== q.answer) no(kind + ': ' + JSON.stringify(q) + ', the picture says answer ' + want);
+        R.q++;
+      }
+      for(let i = 0; i < ${EXPECT.guitars}; i++){
+        const g = tqGuitar(rnd), off = g.c.map(Math.abs);
+        if(tqOff(g).length !== 6 || Math.max(...off) >= TQ_SNAP || off.filter(x => x < 50).length !== 3) no('a guitar starts at ' + g.c.join(' '));
+        R.g++;
+      }
+      const read = c => { const r = tqRead({ c: [c, 0, 0, 0, 0, 0], s: 0 }); return r.note + r.cents; };
+      if([0, 4, -30, 100, -110, 190].map(read).join() !== 'E0,E4,E-30,F0,D#-10,F#-10') no('tqRead on low E reads ' + [0, 4, -30, 100, -110, 190].map(read).join());
+
+      const keep = { step: onCaStepChange, act: onClassActivityChange, done: caStepDone, acts: classActivities, load: loadScriptOnce,
+        prev: isGatePreviewer, vis: caIsVisible, fail: progressLoadFailed, render: renderClassActivities };
+      const filed = [];
+      const A = CLASS_ACTIVITIES.find(a => a.id === 'ca-92'), B = CLASS_ACTIVITIES.find(a => a.id === 'ca-101');
+      const scr = (st, what) => { const h = tqScreenHtml(st); R.screens++; if(/[>"][^<"]*\\\\btq\\\\.[A-Za-z]/.test(h)) no(what + ': a raw tq.* key on screen'); return h; };
+      const tap = (key, what, n) => tqClick({ detail: 1, target: { closest: () => ({ dataset: { tq: what, n: String(n) }, closest: () => ({ id: 'tqz-' + key }) }) } });
+      try {
+        caStepDone = {}; classActivities = {}; progressLoadFailed = false;
+        isGatePreviewer = () => false; caIsVisible = () => true; renderClassActivities = () => {}; loadScriptOnce = () => new Promise(() => {});
+        onCaStepChange = (k, v) => { filed.push(k); caStepDone[k] = v; }; onClassActivityChange = (k, v) => { filed.push(k); classActivities[k] = v; };
+        const shut = () => caNeedsPass(B) && /ca-needs-pass/.test(caLockedBodyHtml(B));
+        if(!shut()) no('ca-101 is open before the quiz is passed');
+        classActivities['ca-92'] = true; if(!shut()) no('an old ca-92 completion opens ca-101'); classActivities = {};
+        progressLoadFailed = true; if(caNeedsPass(B)) no('a failed progress read locks ca-101'); progressLoadFailed = false;
+        isGatePreviewer = () => true; if(caNeedsPass(B)) no('the teacher is locked out of ca-101'); isGatePreviewer = () => false;
+        classActivities['ca-101'] = true; if(caNeedsPass(B)) no('a finished ca-101 locks again'); classActivities = {};
+        if(caMarkRowHtml(A, false, 'Mark complete') !== '') no('ca-92 shows Mark complete before the pass');
+        caToggleComplete('ca-92'); caToggleComplete('ca-101'); caFocusGotIt('ca-92', 3);
+        if(filed.length) no('a button finished ' + filed.join(', ') + ' before the pass');
+        for(const lang of ['en', 'es']){
+          setLang(lang);
+          for(const key of ['ca-92-s3', 'ca-preview-ca-92-s3']){
+            filed.length = 0; caStepDone = {}; classActivities = {}; delete tuneQuizzes[key];
+            renderTuneQuiz(A.steps[3].drill, key);
+            const st = tuneQuizzes[key];
+            scr(st, 'setup'); tap(key, 'start');
+            const miss = st.q[0];
+            scr(st, 'question'); tap(key, 'pick', (miss.answer + 1) % 4);
+            if(st.q.length !== 5 || st.q[4].kind !== miss.kind || st.right !== 0) no('a miss did not add a question of its kind');
+            scr(st, 'missed'); tap(key, 'next');
+            for(let i = 0; i < 4; i++){ tap(key, 'pick', st.q[st.i].answer); scr(st, 'right'); if(st.phase !== 'ask') no('the guitar opened early'); tap(key, 'next'); }
+            if(st.phase !== 'tune' || !st.g){ no('four right did not open the guitar'); continue; }
+            let strums = 0;
+            st.guitar = { selected: 0, pluck(){}, turned(){}, hush(){}, setText(){}, destroy(){}, select(){}, strum(){ strums++; return 0; } };
+            scr(st, 'tune');
+            st.g.c = [0, 0, 0, 0, 0, TQ_OK + 1]; tap(key, 'check');
+            if(filed.length || strums || st.g.msg.join() !== '5') no('Check passed a guitar with high e ' + (TQ_OK + 1) + ' cents off');
+            scr(st, 'not yet');
+            st.g.msg = null; st.g.broke = true; scr(st, 'broken'); tap(key, 'fresh');
+            if(st.g.broke || tqOff(st.g).length !== 6) no('a new guitar is not a new guitar');
+            st.failed = true; scr(st, 'no load'); st.failed = false;
+            st.g.c = [TQ_OK, -TQ_OK, 0, 1, -1, 0];
+            tap(key, 'check'); clearTimeout(st.ending);
+            const want = key === 'ca-92-s3' ? 'ca-92:pass,ca-92:3,ca-92' : '';
+            if(filed.join() !== want) no(key + ': the pass filed "' + filed.join() + '", expected "' + want + '"');
+            if(want && (caNeedsPass(B) || caMustPass(A))) no('the pass did not open ca-101');
+            if(!want && !caNeedsPass(B)) no('the console preview opened ca-101');
+            tqDrop(st); st.phase = 'won'; st.g = null; scr(st, 'passed');
+            delete tuneQuizzes[key];
+          }
+        }
+        // Past the snap line the string breaks (a turn needs the quiz on the page, so tqBox answers here).
+        const box = { querySelector: () => null, innerHTML: '' }, realBox = tqBox, realPark = tqPark;
+        tqBox = () => box; tqPark = () => ({ append(){} });
+        try {
+          const st = tqNew('ca-92-s3', {}); tuneQuizzes['ca-92-s3'] = st; st.phase = 'tune'; st.g = tqGuitar(rnd);
+          st.guitar = { selected: 0, pluck(){}, turned(){}, hush(){}, setText(){}, destroy(){}, select(){} };
+          st.g.c[0] = TQ_SNAP - TQ_STEP; tqTurn(st, 1); const held = !st.g.broke; tqTurn(st, 1);
+          if(!held || !st.g.broke) no('the string does not break just past ' + TQ_SNAP + ' cents');
+          st.g.broke = false; st.g.c[0] = TQ_LOW; tqTurn(st, -1); if(st.g.c[0] !== TQ_LOW) no('a string loosens past the end');
+          clearTimeout(st.quiet); clearInterval(st.hold);
+        } finally { tqBox = realBox; tqPark = realPark; delete tuneQuizzes['ca-92-s3']; }
+      } finally {
+        onCaStepChange = keep.step; onClassActivityChange = keep.act; caStepDone = keep.done; classActivities = keep.acts; loadScriptOnce = keep.load;
+        isGatePreviewer = keep.prev; caIsVisible = keep.vis; progressLoadFailed = keep.fail; renderClassActivities = keep.render; setLang('en');
+      }
+      return JSON.stringify(R);
+    })()`));
+    run('tqGuitarText().peg("x")');
+  } catch (e) { flag('the run threw: ' + e.message + ' ' + String(e.stack).split('\n')[1]); }
+  finally { ctx.t = origT; ctx.document.getElementById = origGet; }
+  if (!R) return;
+  for (const b of R.bad) flag(b);
+  for (const k of defined) if (!used.has(k)) flag('i18n ' + k + ' is defined but no quiz screen shows it');
+  for (const k of used) if (/^tq\./.test(k) && !defined.includes(k)) flag('a screen asks for ' + k + ', which i18n.js does not have');
+  if (bad === 0) ok(`1gp: ${R.q} questions answered again from the picture, ${R.g} guitars start out of tune, ${R.screens} screens rendered EN + ES with all ${defined.length} tq.* strings; the pass, the break, the lock and the console preview hold; tuning-guitar.js matches its source`);
+}
+
 /* 1co. NAME THE POWER CHORD (step.drill 'pcname', ca-49, work order 2026-11-05).
    A power chord is named after its root, the root is on the low E or A string,
    so a chord's name is the note's name plus a 5. The drill shows a root on the
@@ -1551,4 +1686,4 @@ function checkPowerName(ctx) {
   if (bad === 0) ok(stats.steps + ' steps (Note Call 5-12 on six strings + 3 pcname) and ca-23 untouched; ' + stats.shapes + ' shapes are the 5th and the octave, all on the board; ' + stats.cards + ' cards over ' + ranges.map(r => r.join('-')).join(' / ') + ' match the open strings and cover every fret of both strings once; ' + stats.answers + ' answers (every name on every name card, every fret on every fret card, Show answer on and off, ' + stats.hits + ' right) match the oracle; ' + stats.deals + ' cards in ' + stats.rounds + ' seeded rounds never repeat a chord and stay in range; 8 of 10 passes, 7 does not; the move on, Next and Stop behave; Show answer on by default; ' + stats.screens + ' screen sets rendered, EN + ES, ' + EXPECT.keys + ' pwn.* strings');
 }
 
-export { checkNoteCallPower, checkChordCall, checkEcho, checkSpot, checkPowerName };
+export { checkNoteCallPower, checkChordCall, checkEcho, checkSpot, checkTuneQuiz, checkPowerName };

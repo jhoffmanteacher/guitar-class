@@ -347,6 +347,7 @@ function caStopRoundsIn(card){
   if(typeof chcStopAll === 'function') chcStopAll(card);
   if(typeof echoStopAll === 'function') echoStopAll(card);
   if(typeof spotStopAll === 'function') spotStopAll(card);
+  if(typeof tuneQuizStopAll === 'function') tuneQuizStopAll(card);   // the tuning quiz's guitar (app/tunequiz.js)
   if(typeof pwnStopAll === 'function') pwnStopAll(card);
   if(typeof qsStopIn === 'function') qsStopIn(card);   // a quick song's recording (app/quicksongs.js)
   stopPlaySeqIn(card);
@@ -830,6 +831,8 @@ function caToggleComplete(id){
   // un-mark a turned-in check and desync it from its saved score.
   const a = (window.CLASS_ACTIVITIES || []).find(x => x.id === id);
   if(a && a.kind === 'check') return;
+  // A quiz still to pass, or a locked Part 2: neither is finished by a button (both draw none).
+  if(a && classActivities[id] !== true && (caMustPass(a) || caNeedsPass(a))) return;
   /* Silence whatever the card was playing. renderClassActivities() already
      calls snipStop(), so the backing-track loop was covered — but the TAB
      player is scheduled setTimeouts, not a DOM object, so rebuilding the card

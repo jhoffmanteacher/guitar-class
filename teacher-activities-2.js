@@ -643,6 +643,12 @@ function renderTeacherActivityDetail(id){
   const isCard=typeof caIsCard==='function'&&caIsCard(a);
   const info=[];
   if(a.view==='focus') info.push(`<div class="ta-info">Focus view: students see one step at a time and open each after marking the one before done. <button type="button" class="tg-seg-btn ta-act-btn" data-ta-focus-toggle data-id="${escAttr(a.id)}">${taFocusPreviewOn[a.id]?'Show full list':'Preview as student'}</button></div>`);
+  /* A quiz to pass (ca-92) and the card it opens (needsPass, ca-101; app/activities.js): this preview is never locked. */
+  if((a.steps||[]).some(s=>typeof caIsPassStep==='function'&&caIsPassStep(s))) info.push('<div class="ta-info">Quiz to pass: this counts as done only when the student passes the last step. You can try the quiz here; nothing is saved.</div>');
+  if(a.needsPass){
+    const first=(window.CLASS_ACTIVITIES||[]).find(x=>x.id===a.needsPass);
+    info.push(`<div class="ta-info">Locked for each student until they pass the quiz in ${escHtml(first?first.title:a.needsPass)}. Give both activities to the same students.</div>`);
+  }
   if(a.metronome) info.push(`<div class="ta-info">Metronome: opening this starts each student's Metro tool at ${escHtml(String(Number(a.metronome)))} BPM in 4/4 (not from a Copy link URL, and not in this preview).</div>`);
   if(isCard) info.push(`<div class="ta-info">Practice card: students see this one screen. It counts as done once every numbered check is ticked; Level up is extra. Ticks here are not saved.</div>`);
   /* A quick song (view:'quick', app/quicksongs.js): the preview is the student's own view, qsViewHtml. */

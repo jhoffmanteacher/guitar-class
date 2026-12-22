@@ -1012,6 +1012,7 @@ function stopCardAudio(){
   chcStopAll();  // …and a Call the chord round: its song, count-in and space-bar listener
   if(typeof echoStopAll === 'function') echoStopAll();   // …and an Echo phrase (app/echo.js, a later part): its two files and count-in
   if(typeof spotStopAll === 'function') spotStopAll();   // …and a Spot the mistake line (app/drills-spot.js, a later part): its notes and count-in
+  if(typeof tuneQuizStopAll === 'function') tuneQuizStopAll();   // …and the tuning quiz's strings (app/tunequiz.js, a later part)
   if(typeof pcRecStopAll === 'function') pcRecStopAll();   // …and a practice card's take playing back (Play mine, app/cards-rec.js, a later part)
   if(typeof fvStop === 'function') fvStop();   // …and Fretboard Animation's song (fingerview-ui.js, loaded on demand: a card's button or ?fv=)
   pwnStopAll();  // …and a Name the power chord round's pending advance (a focus-view Next re-renders the card under it)
