@@ -4780,6 +4780,7 @@ button.qs-ch:hover{background:var(--blue-bg)}
   .ca-today-grid .ca-hero-main{padding:var(--sp-14) 0;min-width:0}
   .ca-today-grid .ca-hero-main > .ca-hero-blurb{align-self:stretch;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ca-today-grid .ca-hero-main > .ca-hero-locked{white-space:normal}   /* why it is locked shows whole */
   /* The title shows WHOLE (Jonathan, 2026-11-18: "the font is too large to display the full titles"):
      smaller, and it wraps. At 1366x657 the title column is 275px; at this size 89 of the 98 titles
      (EN + ES) fit in two lines and all 98 in three (measured 2026-11-18), so the clamp at three never

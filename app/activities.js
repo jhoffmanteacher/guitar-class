@@ -220,7 +220,7 @@ function caLockOpener(a){
   const first = (window.CLASS_ACTIVITIES || []).find(x => x.id === a.needsPass);
   return { first, can: !!first && caIsVisible(first) };
 }
-/* Why the card is shut: on its closed card (caWhereLine) and in it. */
+/* Why the card is shut: on Today's big card (caWhereLine) and in the card; a one-line row in a fold shows the title only. */
 function caLockedLine(a){
   const { first, can } = caLockOpener(a);
   return t(can ? 'ca.needsPass' : 'ca.needsPassAsk', { name: first ? caTitle(first) : '' });
@@ -446,7 +446,7 @@ function caHeroCardHtml(a, chipIso = ''){
       <div class="ca-hero-main">
         ${caHeroChipHtml(chipIso)}${caStartHereTagHtml(a)}
         <div class="ca-hero-title" role="heading" aria-level="3">${titleHtml}</div>
-        ${blurb ? `<p class="ca-hero-blurb${where ? ' ca-hero-where' : ''}">${escHtml(blurb)}</p>` : ''}
+        ${blurb ? `<p class="ca-hero-blurb${where ? ' ca-hero-where' : ''}${caNeedsPass(a) ? ' ca-hero-locked' : ''}">${escHtml(blurb)}</p>` : ''}
         ${caChunkMetaHtml(a)}
       </div>
       <div class="ca-hero-side${thumbHtml ? '' : ' ca-hero-side--cta-only'}">

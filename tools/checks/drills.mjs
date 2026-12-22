@@ -1238,7 +1238,7 @@ function checkTuneQuiz(ctx) {
   /* A locked card is never first or "next", and a card opened by its title gets its guitar back. tools/visible-loop.mjs plays the first card. */
   const list = readFileSync(join(ROOT, 'app/activities-list.js'), 'utf8'), acts2 = readFileSync(join(ROOT, 'app/activities-2.js'), 'utf8');
   for (const [src, line, what] of [[list, 'const rankOf = a => caNeedsPass(a) ? 2 : ', 'the locked card below the rest'], [list, '!s1Ids.has(a.id) && !caNeedsPass(a));', 'the locked card never next'],
-    [list, 'clears[a.id] !== true && !caNeedsPass(a),', 'the locked card last in Since your last visit'], [acts2, "else if(typeof tuneQuizResumeIn === 'function') tuneQuizResumeIn(details);", 'the guitar back when a card is opened by its title']]) if (!src.includes(line)) flag('lost the line for ' + what + ': ' + line);
+    [list, 'clears[a.id] !== true && !caNeedsPass(a),', 'the locked card out of Since your last visit'], [acts2, "else if(typeof tuneQuizResumeIn === 'function') tuneQuizResumeIn(details);", 'the guitar back when a card is opened by its title']]) if (!src.includes(line)) flag('lost the line for ' + what + ': ' + line);
   const defined = Object.keys(loadI18nTable() || {}).filter(k => /^tq\./.test(k));
   const used = new Set(), origT = ctx.t, origGet = ctx.document.getElementById;
   let R = null;
@@ -1271,10 +1271,10 @@ function checkTuneQuiz(ctx) {
       for(const lang of ['en', 'es']){
         setLang(lang); const W = SAY[lang];
         if([0, 1, 2, 3, 4, 5].map(tqName).join('|') !== W.names) no(lang + ': the strings are named ' + [0, 1, 2, 3, 4, 5].map(tqName).join(', '));
-        for(const kind of TQ_KINDS) for(const roll of [0, .99]){
+        for(const kind of TQ_KINDS) for(const roll of [0, .2, .4, .6, .8, .99]){
           const q = tqQuestion(kind, () => roll), why = tqWhy(q), low = q.answer === 0, h = tqScreenHtml({ phase: 'ask', q: [q], i: 0, right: 0, pick: null });
           if(kind === 'far' ? !W.stop.test(why) : !((low ? W.tight : W.loose).test(why) && (low ? W.low : W.high).test(why)) || (low ? W.loose : W.tight).test(why) || (low ? W.high : W.low).test(why)) no(lang + ' ' + kind + ': the reason for answer ' + q.answer + ' is "' + why + '"');
-          if(kind !== 'needle' && !(why.search(new RegExp('\\\\b' + q.shows + '\\\\b')) < why.lastIndexOf(TQ_STRINGS[q.s] + (kind === 'far' ? ' ' : lang === 'en' ? ',' : ':')))) no(lang + ' ' + kind + ': "' + why + '" does not name ' + q.shows + ' first, then the string ' + TQ_STRINGS[q.s]);
+          if(kind !== 'needle' && !(why.includes(q.shows) && why.search(new RegExp('\\\\b' + q.shows + '\\\\b')) < why.lastIndexOf(TQ_STRINGS[q.s] + (kind === 'far' ? ' ' : lang === 'en' ? ',' : ':')))) no(lang + ' ' + kind + ': "' + why + '" does not name ' + q.shows + ' first, then the string ' + TQ_STRINGS[q.s]);
           if(kind === 'needle' && (!(low ? W.left : W.right).test(why) || !h.includes('left:' + (low ? 22 : 78) + '%') || !(low ? W.left : W.right).test(h.match(/tqz-meter" role="img" aria-label="([^"]*)"/)[1]))) no(lang + ' needle: the needle and the words for answer ' + q.answer + ' are on different sides');
           const opts = [...h.matchAll(/data-n="(\\d)"[^>]*>([^<]*)</g)].map(m => m[1] + m[2]);
           if(opts.length !== 4 || !W.tight.test(opts[0]) || !W.loose.test(opts[1]) || !W.stop.test(opts[3]) || opts.map(o => o[0]).join('') !== '0123') no(lang + ': the answers are ' + opts.join(' | '));
