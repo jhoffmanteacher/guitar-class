@@ -100,7 +100,8 @@ h1{font-size:1.5rem;margin:0;letter-spacing:-0.01em;flex-basis:100%}
 
 /* ── the peg ── Tighten turns it counterclockwise (the note goes up), Loosen turns it clockwise (the note goes down).
    The picture is the headstock as the player sees it (Jonathan, 2026-12-11): headstock to the left, all six buttons
-   facing the player: low E, A, D on top, high e, B, G on the bottom, the headstock tilted so its top edge shows. */
+   facing the player: low E, A, D on top, high e, B, G on the bottom, the headstock tilted so its top edge shows. The two
+   E pegs are the ones nearest the neck and D and G are at the tip, as on a real 3+3 headstock (2026-12-22; before, reversed). */
 .peg-panel{display:grid;grid-template-columns:1fr 168px 1fr;gap:10px;align-items:center;margin-top:14px}
 .peg-btn{min-height:76px;border-radius:var(--radius);border:1px solid var(--border2);background:var(--bg2);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 8px;font-size:1rem;font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none}
 .peg-btn .pl{display:inline-flex;align-items:center;gap:6px;line-height:1.2}
@@ -187,6 +188,8 @@ h2{font-size:1.5rem;margin:0 0 12px;line-height:1.2;min-height:1.2em}
 .feedback{margin:8px 0 0;min-height:2.6em;font-size:1rem;color:var(--text)}
 .feedback.bad{color:var(--red-text)}
 .feedback.ok{color:var(--green-text)}
+.btn.next{margin:10px 0}
+.btn.next[hidden]{display:none}
 .feedback.note{margin-top:2px;min-height:1.4em;color:var(--purple-text)}
 @media(prefers-reduced-motion:reduce){.lcd-note.pop{animation:none}.needle,.peg-svg g.rot{transition:none}}
 </style>
@@ -235,7 +238,7 @@ h2{font-size:1.5rem;margin:0 0 12px;line-height:1.2;min-height:1.2em}
               <g fill="#cfd2d4" stroke="#8a8d90" stroke-width=".7"><rect x="27.5" y="26" width="5" height="9.5" rx="1"/><rect x="61.5" y="26" width="5" height="11.9" rx="1"/><rect x="95.5" y="26" width="5" height="14.2" rx="1"/><rect x="27.7" y="77.1" width="4.6" height="17.9" rx="1"/><rect x="61.7" y="74.2" width="4.6" height="20.8" rx="1"/><rect x="95.7" y="71.2" width="4.6" height="23.8" rx="1"/><rect x="25.5" y="76.6" width="9" height="3" rx="1"/><rect x="59.5" y="73.7" width="9" height="3" rx="1"/><rect x="93.5" y="70.7" width="9" height="3" rx="1"/></g>
               <g fill="#e3eaec" stroke="#8a979c" stroke-width="1.1"><g class="pb"><rect x="19.2" y="93.25" width="21.6" height="13.5" rx="4.8"/></g><g class="pb"><rect x="53.2" y="93.25" width="21.6" height="13.5" rx="4.8"/></g><g class="pb"><rect x="87.2" y="93.25" width="21.6" height="13.5" rx="4.8"/></g></g>
               <g fill="#f1f5f6" stroke="#6f7c81" stroke-width="1.2"><g class="pb"><rect x="18" y="12" width="24" height="16" rx="5.5"/></g><g class="pb"><rect x="52" y="12" width="24" height="16" rx="5.5"/></g><g class="pb"><rect x="86" y="12" width="24" height="16" rx="5.5"/></g></g>
-              <g class="pl"><text x="30" y="47.5">E</text><text x="64" y="49.9">A</text><text x="98" y="52.2">D</text><text x="30" y="71.1">e</text><text x="64" y="68.2">B</text><text x="98" y="65.2">G</text></g>
+              <g class="pl"><text x="30" y="47.5">D</text><text x="64" y="49.9">A</text><text x="98" y="52.2">E</text><text x="30" y="71.1">G</text><text x="64" y="68.2">B</text><text x="98" y="65.2">e</text></g>
             </g>
             <g id="peg-at" transform="translate(30 20)">
               <circle class="halo" r="18"/>
@@ -270,6 +273,7 @@ h2{font-size:1.5rem;margin:0 0 12px;line-height:1.2;min-height:1.2em}
         </div>
       </div>
       <p class="feedback" id="feedback" aria-live="polite"></p>
+      <button type="button" class="btn next" id="next-btn" data-t="next" hidden>Next string</button>
       <p class="feedback note" id="note2" aria-live="polite"></p>
     </section>
   </main>
@@ -388,7 +392,7 @@ const I = {
     tTune:'Tune this string', tShows:'The tuner shows', strName:'{a} string',
     p2:'Is the {a} string too low or too high?',
     p3:'Turn the peg until the tuner shows {y} in green.',
-    p4:'In tune. Next string…', p5:'Next string…',
+    p4:'In tune. Next string…', p5:'Stop and ask.', next:'Next string',
     up:'Too low — tighten', down:'Too high — loosen', stop:'3+ notes away — stop and ask',
     names:['low E','A','D','G','B','high e'],
     wayFlat:'The needle is left of center: too low. Tighten to go up.',
@@ -396,7 +400,7 @@ const I = {
     wayUpN:'At the start the tuner showed {x}. The string is {y}. On the circle, {y} is {s} up from {x}. Tighten to go up.',
     wayDownN:'At the start the tuner showed {x}. The string is {y}. On the circle, {y} is {s} down from {x}. Loosen to go down.',
     wayWrong:'Other way. ', wayOk:'Right.', wayNear:'Not that far. ', stopNo:'Stop. ',
-    stopSay:'The tuner shows {x} and the string is {y}: {s} away. More than 2 notes away: stop and ask. Turning that far is how strings break.',
+    stopSay:'The tuner shows {x} and the string is {y}: {s} away. More than 2 notes away: stop and ask. That far away it is easy to turn the wrong way, and that is how strings break.',
     done:'The {a} string is in tune.',
     levelUp:'Level {l}. Now a string can start {m} away from its own note. Use the circle to choose Too low or Too high.',
     levelUp4:'Level 4. Now a string can start 1 or 2 notes away, or 3 or more: then stop and ask.',
@@ -418,7 +422,7 @@ const I = {
     tTune:'Afina esta cuerda', tShows:'El afinador muestra', strName:'cuerda {a}',
     p2:'¿La cuerda {a} está muy baja o muy alta?',
     p3:'Gira la clavija hasta que el afinador muestre {y} en verde.',
-    p4:'Afinada. Ahora la siguiente cuerda…', p5:'Ahora la siguiente cuerda…',
+    p4:'Afinada. Ahora la siguiente cuerda…', p5:'Detente y pregunta.', next:'Siguiente cuerda',
     up:'Muy baja — aprieta', down:'Muy alta — afloja', stop:'A 3+ notas — detente y pregunta',
     names:['Mi grave','La','Re','Sol','Si','mi aguda'],
     wayFlat:'La aguja está a la izquierda del centro: muy baja. Aprieta para subir.',
@@ -426,7 +430,7 @@ const I = {
     wayUpN:'Al principio el afinador mostraba {x}. La cuerda es {y}. En el círculo, {y} está {s} arriba de {x}. Aprieta para subir.',
     wayDownN:'Al principio el afinador mostraba {x}. La cuerda es {y}. En el círculo, {y} está {s} abajo de {x}. Afloja para bajar.',
     wayWrong:'Al revés. ', wayOk:'Correcto.', wayNear:'No está tan lejos. ', stopNo:'Detente. ',
-    stopSay:'El afinador muestra {x} y la cuerda es {y}: {s} de distancia. A más de 2 notas: detente y pregunta. Si giras tanto, la cuerda se puede romper.',
+    stopSay:'El afinador muestra {x} y la cuerda es {y}: {s} de distancia. A más de 2 notas: detente y pregunta. A esa distancia es fácil girar hacia el lado equivocado, y así se rompen las cuerdas.',
     done:'La cuerda {a} está afinada.',
     levelUp:'Nivel {l}. Ahora una cuerda puede empezar a {m} de su propia nota. Usa el círculo para elegir Muy baja o Muy alta.',
     levelUp4:'Nivel 4. Ahora una cuerda puede empezar a 1 o 2 notas, o a 3 o más: entonces detente y pregunta.',
@@ -478,7 +482,7 @@ S.level = loadLevel();
 const $ = id => document.getElementById(id);
 const el = { ring:$('ring'), score:$('score'), prompt:$('prompt'), tStr:$('t-str'), tShows:$('t-shows'), qpop:$('qpop'), qpopQ:$('qpop-q'), qpopAns:$('qpop-ans'),
   feedback:$('feedback'), note2:$('note2'), snark:$('snark'), lcd:$('lcd'), note:$('note'), needle:$('needle'), status:$('status'), hz:$('hz'),
-  pegRot:$('peg-rot'), pegHs:$('peg-hs'), pegAt:$('peg-at'), pegUp:$('peg-up'), pegDown:$('peg-down'), pluck:$('pluck'), soundSw:$('sound-sw'), restart:$('restart-btn') };
+  pegRot:$('peg-rot'), pegHs:$('peg-hs'), pegAt:$('peg-at'), pegUp:$('peg-up'), pegDown:$('peg-down'), pluck:$('pluck'), soundSw:$('sound-sw'), restart:$('restart-btn'), next:$('next-btn') };
 
 /* ── timers: everything started here is stopped in stopAll() ── */
 let doneTimer = 0, nextTimer = 0, holdTimer = 0, popTimer = 0;
@@ -503,8 +507,8 @@ function ensureCtx(){
 function ksBuffer(i){
   if (kBuf[i]) return kBuf[i];
   const sr = ctx.sampleRate, f = STRINGS[i].freq;
-  const L = Math.max(2, Math.round(sr / f - 0.5));       // the averaging filter adds half a sample of delay
-  kActual[i] = sr / (L + 0.5);
+  const L = Math.max(2, Math.round(sr / f + 0.5));       // averaging each sample with the NEXT one makes the period L - 0.5
+  kActual[i] = sr / (L - 0.5);                            // the pitch it really makes; tools/tuning-sim-proof.mjs measures it
   const n = Math.floor(sr * 3.2);
   const buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0);
   const ring = new Float32Array(L);
@@ -673,13 +677,14 @@ function waySentence(r){
 }
 function answerWay(w){
   if (S.state !== 'read') return;
-  ensureCtx();
+  const silent = !ctx;                                      // the first string: no sound was allowed before this click
+  if (ensureCtx() && silent) pluck(S.round.idx, S.cents, 1);
   S.wayPicked = w;
   const sentence = waySentence(S.round);
   const r = S.round;
   if (w === r.answer) { S.fb = r.far ? T('wayOk') + ' ' + sentence : T('wayOk'); S.fbClass = 'ok'; }
   else { S.fb = T(r.far ? 'stopNo' : w === 'stop' ? 'wayNear' : 'wayWrong') + sentence; S.fbClass = 'bad'; S.roundClean = false; }
-  /* Far: no turning, whatever was picked (turning that far is what the lesson says not to do); the next string after a read. */
+  /* Far: no turning, whatever was picked (turning that far is what the lesson says not to do); "Next string" moves on. */
   if (r.far) { endRound(); return; }
   S.state = 'turn';
   render();
@@ -706,7 +711,9 @@ function endRound(){
   stopHold();
   render();
   updateDisplay();
-  nextTimer = setTimeout(newRound, S.round.far ? 6000 : leveled ? 3200 : 1700);
+  /* A far string has a longer sentence to read and nothing to turn, so the student moves on with "Next string", not a timer. */
+  if (S.round.far) focusFirst();
+  else nextTimer = setTimeout(newRound, leveled ? 3200 : 1700);
 }
 
 /* ═══ THE PEG ═══
@@ -728,6 +735,7 @@ function tick(dir, size){
 /* The picture: the headstock from the player's seat (Jonathan, 2026-12-11, with a photo), tip to the left, tilted a
    little so its top edge and tuner plate show: the low E, A and D buttons on shafts above it, the high e, B and G buttons
    on shafts below it (a little smaller, farther away), all six facing the player, each string's letter on the headstock.
+   Low E and high e are nearest the neck (right), then A and B, then D and G at the tip (left), as on a real guitar.
    The button for the string being tuned is circled and turns; Tighten turns every one of them counterclockwise. The
    bottom row is only scaled down, never mirrored. */
 /* The arrow round the turning button for half a second after a turn: counterclockwise for Tighten (dir 1), clockwise for
@@ -740,12 +748,12 @@ function pegArc(dir){
   el.pegAt.classList.add('turning');
   clearTimeout(pegArcTimer); pegArcTimer = setTimeout(() => el.pegAt.classList.remove('turning'), 500);
 }
-const PEG_SPOTS = [[30, 20, 1], [64, 20, 1], [98, 20, 1], [98, 100, 0.9], [64, 100, 0.9], [30, 100, 0.9]];   // x, y, size by string: low E, A, D, G, B, high e
+const PEG_SPOTS = [[98, 20, 1], [64, 20, 1], [30, 20, 1], [30, 100, 0.9], [64, 100, 0.9], [98, 100, 0.9]];   // x, y, size by string: low E, A, D, G, B, high e (the neck is on the right, x = 120 on)
 function pegScene(){
   if (!S.round) return;
-  const idx = S.round.idx, [x, y, k] = PEG_SPOTS[idx], slot = idx <= 2 ? idx : 3 + (5 - idx);
+  const idx = S.round.idx, [x, y, k] = PEG_SPOTS[idx], slot = idx <= 2 ? 2 - idx : idx;
   el.pegAt.setAttribute('transform', 'translate(' + x + ' ' + y + ')' + (k === 1 ? '' : ' scale(' + k + ')'));
-  el.pegHs.querySelectorAll('.pb').forEach((b, i) => { b.style.visibility = i === (idx <= 2 ? idx + 3 : 5 - idx) ? 'hidden' : ''; });
+  el.pegHs.querySelectorAll('.pb').forEach((b, i) => { b.style.visibility = i === (idx <= 2 ? 5 - idx : idx - 3) ? 'hidden' : ''; });
   el.pegHs.querySelectorAll('.pl text').forEach((t, i) => t.classList.toggle('on', i === slot));
 }
 /* Holding speeds up a little, so a student can overshoot and has to come back. */
@@ -790,6 +798,7 @@ function render(){
   /* While the question is up it is the only question on the page: the heading waits. */
   el.prompt.textContent = st === 'read' ? '' : T(st === 'turn' ? 'p3' : S.round.far ? 'p5' : 'p4', { y });
   el.qpop.hidden = st !== 'read';
+  el.next.hidden = !(st === 'between' && S.round.far);
   if (st === 'read') {
     el.qpopQ.textContent = T('p2', { a });
     el.qpopAns.innerHTML = '<button type="button" class="ans" data-way="up">' + esc(T('up')) + '</button><button type="button" class="ans" data-way="down">' + esc(T('down')) + '</button>' +
@@ -814,7 +823,7 @@ let lastKey = false;
 function focusFirst(){
   const a = document.activeElement, lost = !a || a === document.body;
   if (lost ? !lastKey : a.closest('.top')) return;
-  const b = el.qpopAns.querySelector('button:not(:disabled)') ||
+  const b = el.qpopAns.querySelector('button:not(:disabled)') || (!el.next.hidden && el.next) ||
     (S.state === 'turn' && (S.round.way === 'up' ? el.pegUp : el.pegDown));
   if (b) { try { b.focus({ preventScroll: true }); } catch(e){} }
 }
@@ -822,12 +831,13 @@ function focusFirst(){
 /* ═══ EVENTS ═══ */
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
-  if (t.dataset.way) { ensureCtx(); answerWay(t.dataset.way); return; }
+  if (t.dataset.way) answerWay(t.dataset.way);
 });
 el.pluck.addEventListener('click', () => {
   if (S.state !== 'read' && S.state !== 'turn') return;
   ensureCtx(); pluck(S.round.idx, S.cents, 1);
 });
+el.next.addEventListener('click', () => { if (S.state === 'between' && S.round.far) newRound(); });
 el.soundSw.addEventListener('click', () => {
   S.soundOn = !S.soundOn;
   if (!S.soundOn) stopVoice(0.05);
@@ -839,7 +849,7 @@ el.soundSw.addEventListener('click', () => {
 el.restart.addEventListener('click', () => {
   try { localStorage.removeItem(LEVEL_KEY); localStorage.removeItem('gc-tuningsim-phase2'); } catch(e){}
   stopHold();
-  S.level = 1; S.clean = 0; S.tuned = 0; S.prev = -1;
+  S.level = 1; S.clean = 0; S.tuned = 0; S.prev = -1; S.note = '';   // the old level's line goes too
   newRound();
 });
 [el.pegUp, el.pegDown].forEach(b => {
@@ -898,7 +908,7 @@ function stopAll(){
 }
 function resumeAll(){
   keysAttach();
-  if (S.state === 'between') nextTimer = setTimeout(newRound, 600);
+  if (S.state === 'between' && !S.round.far) nextTimer = setTimeout(newRound, 600);
   else if (S.state === 'turn') checkGreen();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopAll(); else resumeAll(); });

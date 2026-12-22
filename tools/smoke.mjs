@@ -3359,6 +3359,10 @@ async function tuningSimWalk(page, run, events, stats, base) {
     const farNew = `(() => { let k = 0; do TuningSim.newRound(); while (!${S}.round.far && k++ < 400); return ${S}.round.far; })()`;
     await run(`tsim:${lang}:far:new`, `(${S}.clean = 0, ${farNew})`, 50);
     const f1 = await run(`tsim:${lang}:far:stop`, `(() => { const r = ${S}.round, t0 = ${S}.tuned; document.querySelector('.ans[data-way="stop"]').click(); return { steps: r.steps, state: ${S}.state, clean: ${S}.clean, roundClean: ${S}.roundClean, tuned: ${S}.tuned - t0, pegOff: document.getElementById('peg-up').disabled && document.getElementById('peg-down').disabled, arc: !!document.getElementById('rarc').getAttribute('d'), fb: document.getElementById('feedback').textContent }; })()`, 50);
+    /* It waits for "Next string" (no timer, 2026-12-22), and that button deals the next one. */
+    await sleep(400);
+    const fn = await run(`tsim:${lang}:far:next`, `(() => { const b = document.getElementById('next-btn'), was = { shown: !b.hidden && b.getBoundingClientRect().height > 0, label: b.textContent, state: ${S}.state }; b.click(); return { ...was, after: ${S}.state, gone: b.hidden }; })()`, 50);
+    if (!fn || !fn.shown || fn.state !== 'between' || fn.after !== 'read' || !fn.gone || fn.label !== (lang === 'en' ? 'Next string' : 'Siguiente cuerda')) fail(W + 'far-next', `the "Next string" button after a far string: ${JSON.stringify(fn)} (expected shown, between, then read and gone)`);
     if (!f1 || f1.steps < 3 || f1.steps > 5 || f1.state !== 'between' || f1.clean !== 1 || !f1.roundClean || f1.tuned !== 0 || !f1.pegOff || !f1.arc || !f1.fb.startsWith(lang === 'en' ? 'Right.' : 'Correcto.')) fail(W + 'far-stop', `a string ${f1 && f1.steps} notes away answered "stop and ask": ${JSON.stringify(f1)} (expected 3-5 notes, between, clean count 1, no string counted tuned, the peg off, the arrow shown, "Right…")`);
     await run(`tsim:${lang}:far:new2`, farNew, 50);
     const f2 = await run(`tsim:${lang}:far:up`, `(() => { document.querySelector('.ans[data-way="up"]').click(); return { state: ${S}.state, roundClean: ${S}.roundClean, clean: ${S}.clean, fb: document.getElementById('feedback').textContent }; })()`, 50);
@@ -3371,7 +3375,8 @@ async function tuningSimWalk(page, run, events, stats, base) {
     if (mic !== 0) fail(W + 'mic', `the page called getUserMedia ${mic} time(s) — it must never ask for the mic`);
     checks++;
     /* The headstock picture (2026-12-11): the player's view, like Jonathan's photo: the headstock side with its tuner plate,
-       tip to the left, low E, A, D buttons in front and high e, B, G behind them, all six facing the player. For each of the
+       tip to the left, low E, A, D buttons in front and high e, B, G behind them, all six facing the player; low E and high e
+       nearest the neck, D and G at the tip (2026-12-22). For each of the
        six strings: Tighten turns the lit button COUNTERCLOCKWISE AS DRAWN ON THE SCREEN (its screen matrix, so a flip or
        mirror anywhere above it is caught, not just the rotate() number), with no mirror (determinant > 0); the lit button
        sits on that string's own still button (hidden under it, the only one hidden) and its letter is the one lit. */
@@ -3387,11 +3392,12 @@ async function tuningSimWalk(page, run, events, stats, base) {
         const arcUp = arcT(); T.tick(-1); const arcDown = arcT(); T.tick(1);
         const hid = [...hs.querySelectorAll('.pb')].filter(x => x.style.visibility === 'hidden'), on = [...hs.querySelectorAll('.pl text.on')].map(t => t.textContent);
         const at = mid(g.getBoundingClientRect()), under = hid.length === 1 ? mid(hid[0].getBoundingClientRect()) : null;
-        out.push({ idx, turn: ((a1.a - a0.a + 540) % 360) - 180, det: a1.det, on, arcUp, arcDown, hidden: hid.length, off: under ? Math.hypot(at[0] - under[0], at[1] - under[1]) : null });
+        out.push({ idx, x: at[0], turn: ((a1.a - a0.a + 540) % 360) - 180, det: a1.det, on, arcUp, arcDown, hidden: hid.length, off: under ? Math.hypot(at[0] - under[0], at[1] - under[1]) : null });
       }
       g.style.transition = ''; return out; })()`, 10);
     if (!pegPic || pegPic.length !== 6) fail(W + 'peg-picture', `the headstock picture could not be read (${JSON.stringify(pegPic)})`);
-    else for (const p of pegPic) {
+    else if (pegPic.every(p => !p.miss) && !(pegPic[0].x > pegPic[1].x && pegPic[1].x > pegPic[2].x && pegPic[5].x > pegPic[4].x && pegPic[4].x > pegPic[3].x)) fail(W + 'peg-picture-order', `the lit buttons sit at x = ${pegPic.map(p => Math.round(p.x))} (low E, A, D, G, B, high e); low E and high e must be nearest the neck (right), D and G at the tip`);
+    if (pegPic && pegPic.length === 6) for (const p of pegPic) {
       if (p.miss) { fail(W + 'peg-picture', `no round on string ${p.idx} in 300 tries`); continue; }
       if (!(p.turn < -1) || !(p.det > 0)) fail(W + 'peg-picture-turn', `${pegLetters[p.idx]}: one Tighten tick turned the drawn button ${p.turn.toFixed(1)} degrees on screen, determinant ${p.det.toFixed(2)} (expected a negative, counterclockwise turn and no mirror)`);
       if (p.arcUp !== 'ccw' || p.arcDown !== 'cw') fail(W + 'peg-picture-arrow', `${pegLetters[p.idx]}: the arrow round the turning button after Tighten is ${p.arcUp}, after Loosen ${p.arcDown} (expected ccw, the Tighten icon's mirror, then cw)`);
@@ -3452,11 +3458,11 @@ async function tuningSimWalk(page, run, events, stats, base) {
     /* Start over (Jonathan, 2026-11-09): from a saved level 4 (a shared Chromebook's last student), one click puts the page back at level 1 and clears the saved level (and the old Phase 2 key). */
     await run(`tsim:${lang}:restart:save`, `(localStorage.setItem('gc-tuningsim-level', '4'), localStorage.setItem('gc-tuningsim-phase2', '1'), true)`, 10);
     await go('');
-    const r0 = await run(`tsim:${lang}:restart:before`, `({ level: ${S}.level })`, 10);
+    const r0 = await run(`tsim:${lang}:restart:before`, `(${S}.note = 'Level 4', document.getElementById('note2').textContent = 'Level 4', { level: ${S}.level })`, 10);
     await clickAt(`tsim:${lang}:restart:click`, '#restart-btn');
-    const r1 = await run(`tsim:${lang}:restart:after`, `({ level: ${S}.level, state: ${S}.state, savedLevel: localStorage.getItem('gc-tuningsim-level'), savedPhase: localStorage.getItem('gc-tuningsim-phase2'), label: document.getElementById('restart-btn').textContent.trim() })`, 10);
+    const r1 = await run(`tsim:${lang}:restart:after`, `({ level: ${S}.level, state: ${S}.state, savedLevel: localStorage.getItem('gc-tuningsim-level'), savedPhase: localStorage.getItem('gc-tuningsim-phase2'), label: document.getElementById('restart-btn').textContent.trim(), note: document.getElementById('note2').textContent })`, 10);
     if (!r0 || r0.level !== 4) fail(W + 'start-over-before', `a saved level 4 opened as ${JSON.stringify(r0)}, expected level 4 (the Start over test has nothing to undo)`);
-    else if (!r1 || r1.level !== 1 || r1.state !== 'read' || r1.savedLevel !== null || r1.savedPhase !== null || r1.label !== (lang === 'en' ? 'Start over' : 'Empezar de nuevo')) fail(W + 'start-over', `after Start over: ${JSON.stringify(r1)} (expected level 1, state read, both saved keys gone, the label ${lang === 'en' ? '"Start over"' : '"Empezar de nuevo"'})`);
+    else if (!r1 || r1.level !== 1 || r1.state !== 'read' || r1.savedLevel !== null || r1.savedPhase !== null || r1.note !== '' || r1.label !== (lang === 'en' ? 'Start over' : 'Empezar de nuevo')) fail(W + 'start-over', `after Start over: ${JSON.stringify(r1)} (expected level 1, state read, both saved keys gone, no level-up line left, the label ${lang === 'en' ? '"Start over"' : '"Empezar de nuevo"'})`);
     checks++;
   }
   try { await page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: gum.identifier }); } catch { /* best effort */ }

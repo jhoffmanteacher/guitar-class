@@ -374,6 +374,11 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
 Newest first, 5 lines at most each ("About this file"). Older entries: `docs/workflow-history-to-2026-11-18.md`,
 section 3; what is live since 2026-11-17: "Where things stand".
 
+- **2026-12-22 — Tuning Simulator review for a student working alone** (Opus). Peg order was reversed (low E at the tip):
+  now E/e nearest the neck, D/G at the tip (1cp + smoke pin it). Sound was 3-13 cents sharp (ksBuffer period is L - 0.5):
+  now within 1 cent, 12 of 12 measured in the proof tool. Far rounds wait for "Next string"; Start over clears S.note.
+  Settled (Jonathan): counterclockwise tightens all six. The picture is the BACK, from the player's seat (tip left, low E
+  on top): not a mirror. Next: the 3D guitar may replace it.
 - **2026-12-18 — Tuning Simulator: the lesson's 12-note circle** (Jonathan's card pick; reverses the 2026-11-09
   seven-letter circle). WHEEL = E…D#, counts in notes; LEVELS 0 / 1 / 2 / 1-2 + far 3-5 (answer 'stop', NEAR_MAX 2);
   round.way vs round.answer; endRound(). Proof tool, 1cp, smoke tsim (stop-and-ask round) rewritten.

@@ -30,6 +30,11 @@
    ringMove counts, round the ring's centre (the SVG arc worked out the way the SVG spec
    does, endpoint to centre). tools/smoke.mjs measures the arrow in a real browser.
 
+   The sound (2026-12-22): ksBuffer and rateFor are run with a stand-in AudioContext at 44,100
+   and 48,000 samples a second, and the pitch of what they make is MEASURED (the phase of the
+   fundamental over time). At 0 cents, where the needle is centred, all six strings must
+   sound within 1 cent of their note (before, they sounded 3 to 13 cents sharp).
+
    It also checks that what the page copies is still what the site says:
      - STRINGS matches STRING_TARGETS in tuner.js (all six frequencies)
      - the tuner's status words match i18n.js, English and Spanish
@@ -172,6 +177,30 @@ must(JSON.stringify(L.LEVELS) === '[{"min":0,"max":0},{"min":1,"max":1},{"min":2
 must(L.NEAR_MAX === 2, `NEAR_MAX is ${L.NEAR_MAX}; the lesson says more than 2 notes away: stop and ask`);
 must(L.PEG_LIMIT >= 5 * 100 + L.JITTER + 50, `the peg stops at ${L.PEG_LIMIT} cents, too soon for a string 5 notes away`);
 must(L.CLEAN_TO_LEVEL_UP === 3, `a level goes up after ${L.CLEAN_TO_LEVEL_UP} clean rounds, expected 3`);
+
+/* The sound. The page's own ksBuffer / rateFor text, run with a stand-in ctx; the pitch is measured from the phase drift of
+   the fundamental between two windows, not read from kActual. */
+const between = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); return i >= 0 && j > i ? html.slice(i, j) : ''; };
+const ksText = between('function ksBuffer(i){', 'const LEVEL = ['), rateText = (html.match(/function rateFor\(i, cents\)\{[^\n]*\}/) || [''])[0];
+let pitchOk = 0, pitchWorst = 0;
+if (!ksText || !rateText) fails.push('could not find ksBuffer / rateFor in the page (the sound is not proved)');
+else for (const sr of [44100, 48000]) {
+  const snd = vm.runInContext(`(function(sr){ ${m[1]}
+    const kBuf = {}, kActual = {}, ctx = { sampleRate: sr, createBuffer: (c, n) => { const d = new Float32Array(n); return { getChannelData: () => d }; } };
+    ${ksText}
+    ${rateText}
+    return { ksBuffer, rateFor }; })`, ctx)(sr);
+  for (let i = 0; i < 6; i++) {
+    const d = snd.ksBuffer(i).getChannelData(0), rate = snd.rateFor(i, 0), want = L.STRINGS[i].freq, len = Math.floor(sr * 0.25), hop = Math.floor(sr * 0.04), at = Math.floor(sr * 0.3);
+    const phase = (s, f) => { let re = 0, im = 0; for (let k = 0; k < len; k++) { const w = 0.5 - 0.5 * Math.cos(2 * Math.PI * k / len), t = 2 * Math.PI * f * (s + k) / sr; re += w * d[s + k] * Math.cos(t); im -= w * d[s + k] * Math.sin(t); } return Math.atan2(im, re); };
+    let f = want / rate;
+    for (let it = 0; it < 4; it++) { let dp = phase(at + hop, f) - phase(at, f); dp = Math.atan2(Math.sin(dp), Math.cos(dp)); f += dp / (2 * Math.PI * hop / sr); }
+    const off = 1200 * Math.log2(f * rate / want);
+    if (Math.abs(off) > Math.abs(pitchWorst)) pitchWorst = off;
+    if (Math.abs(off) <= 1) pitchOk++; else fails.push(`the sound: with the needle centred the ${L.STRINGS[i].id} string sounds ${off.toFixed(1)} cents off ${want} Hz at ${sr} samples a second (within 1 cent expected)`);
+  }
+}
+console.log(`the sound: ${pitchOk} of 12 (six strings, two sample rates) sound within 1 cent of their note when the needle is centred; the farthest is ${pitchWorst.toFixed(2)} cents`);
 
 // What the page copies from the site.
 const tuner = readFileSync(join(ROOT, 'tuner.js'), 'utf8');

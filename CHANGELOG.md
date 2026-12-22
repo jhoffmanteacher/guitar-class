@@ -8,6 +8,17 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-22 — Tuning Simulator: the pegs in the right order, and the right pitch
+
+- **The headstock picture in the Tuning Simulator now has each string on its real peg.** Low E and high e are the two pegs
+  nearest the neck, then A and B, then D and G at the tip, the same as on your guitar. Before, the E and D pegs were
+  switched, and so were the high e and G pegs. Which way a peg turns has not changed.
+- **The strings now sound in tune when the needle is in the middle.** Before, they sounded a little too high, the high e
+  most of all. You also hear the first string as soon as you answer the first question.
+- **When a string is 3 or more notes away**, the simulator waits until you press **Next string**, so you have time to read
+  why you stop and ask.
+- **Start over** also clears the message from the level you were on.
+
 ## 2026-12-21 — Power Chord Switch hears the whole chord
 
 - **Games**: Power Chord Switch now compares each strum with every power chord it could be, one fret off included, and marks
