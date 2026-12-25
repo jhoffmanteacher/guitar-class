@@ -8,6 +8,12 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-25 — The privacy notice says a recording can be up to 60 seconds
+
+The privacy page said a saved recording holds up to 30 seconds of sound. The strum check can record a whole round, up
+to 60 seconds, so the page now says 60, in English and Spanish. Nothing about what is recorded changed.
+
+
 ## 2026-12-25 — A new Play Along song: "Las Noches"
 
 - **"Las Noches" by Junior H is on the Songs page under "More Play Along songs."** You play along with the real recording, moved a whole step lower so the chords are Am, Bm and C.
