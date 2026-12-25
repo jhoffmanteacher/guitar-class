@@ -791,7 +791,7 @@ function checkPdfNoEval() {
    shared CSP is one text on every page and lets reCAPTCHA in; and
    a project with a key needs privacy.html to say "reCAPTCHA" in both languages.
    ════════════════════════════════════════════════════════════════════ */
-const APP_CHECK_SIM_PIN = 36;
+const APP_CHECK_SIM_PIN = 37;
 function checkAppCheck() {
   head('1gr. App Check (off with no key): the sim runs; script tags, hooks, CSP and the privacy notice are pinned');
   let bad = 0;

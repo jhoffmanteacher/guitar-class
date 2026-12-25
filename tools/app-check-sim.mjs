@@ -344,6 +344,15 @@ test('only one wait on a page', async (s, ok) => {
   ok(h.state === 'no' && h.why === 'waiting', `the next attempt holds no one (${h.state} ${h.why})`);
   ok(p.scripts('recaptcha').length === 2, 'but it does run');
 });
+test('enforced: a remembered timeout does not skip the wait', async (s, ok) => {
+  const enforced = s.replace('var ENFORCED = false;', 'var ENFORCED = true;');
+  ok(enforced !== s, 'the switch is there, and ships false');
+  const p = page(enforced, { delay: 3000 }); p.store.set('gcAppCheckSlow', String(p.now - 1000)); await p.boot();
+  const g = p.get(); await p.tick(0);
+  ok(g.state === 'pending', `the caller waits (${g.state} ${g.why})`);
+  await p.tick(4000);
+  ok(g.state === 'ok', `and gets the token (${g.state} ${g.why})`);
+});
 test('a timeout is remembered for 24 hours', async (s, ok) => {
   const store = new Map(), p = page(s, { rc: 'hang', store }); await p.boot();
   p.get(); await p.tick(8000);
@@ -459,6 +468,7 @@ async function runAll(src) {
 }
 
 const BREAKS = [
+  ['the enforced switch does nothing', 'if(ENFORCED) return false;', ''],
   ['on for localhost', `&& !/^(localhost|127\\.0\\.0\\.1|\\[::1\\])$/.test(location.hostname)`, ''],
   ['on with no key', `return !!siteKey() && typeof`, `return typeof`],
   ['start() waits for the script for ever', `var timer = setTimeout(resolve, SCRIPT_MS);`, `var timer = 0;`],

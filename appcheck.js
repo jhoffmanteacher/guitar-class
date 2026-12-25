@@ -32,6 +32,10 @@
   var ATTEMPT_MS = 60000;     // an attempt older than this is abandoned
   var RETRY_MS = 600000;      // after a failure, nothing is tried again for this long
   var PROBE_MS = 1500;        // the wait for IndexedDB to answer
+  /* Set true in the push just BEFORE enforcement is turned on in Firebase. While it is false (watch-only) a browser
+     that timed out once sends its next requests with no token rather than wait; enforced, those would be refused, so
+     every caller waits its TOKEN_MS again. */
+  var ENFORCED = false;
   var SLOW_KEY = 'gcAppCheckSlow', SLOW_MS = 86400000;   // how long a timeout is remembered
 
   var started = null, sdkFailedAt = -Infinity, sdkRetry = 0, latest = '';
@@ -182,6 +186,7 @@
   }
   /* The timeout remembered across page loads. Every touch of localStorage may throw. */
   function givenUp(){
+    if(ENFORCED) return false;
     if(gaveUp === null){
       gaveUp = false;
       try {
