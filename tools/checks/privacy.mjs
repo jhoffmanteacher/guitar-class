@@ -588,8 +588,8 @@ function checkSongRequests() {
        in English and in Spanish.
    ════════════════════════════════════════════════════════════════════ */
 const PRIVACY_NOTICE_SHA = {
-  en: 'b171613da3344052c9c11ff92305db3a4b4df5dc0f468bd9edde02667ae6ede5',   // 2026-12-13: "the songs you add to your favorites" (Songs page stars, review R1-6)
-  es: '1cadd5a11b875a415d766af393172b2bc2637b777310e6e3a1194a332026b0ce',
+  en: '2e058c5b80f7b35cbe049b78d3e87187a9312d2b230beebb0705780fa892b234',   // 2026-12-25: a take holds "up to 60 seconds" (was 30; the strum check records up to 60: Jonathan, "Change wording")
+  es: 'd81a58708685f523bd89b81b9d606c7a3eb247faff9376e7ef077cfe33cc47f1',
 };
 function privacyNoticeText(html, lang) {
   const m = html.match(new RegExp(`<section data-notice lang="${lang}"[^>]*>([\\s\\S]*?)</section>`));

@@ -8,6 +8,11 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-25 — The privacy notice says a recording can be up to 60 seconds
+
+The privacy page said a saved recording holds up to 30 seconds of sound. The strum check can record a whole round, up
+to 60 seconds, so the page now says 60, in English and Spanish. Nothing about what is recorded changed.
+
 ## 2026-12-22 — The Tuning Simulator has the 3D guitar, and a hand turns the pegs
 
 - **The Tuning Simulator shows the same 3D guitar as the tuning quiz.** The peg you are turning lights up and goes round.
