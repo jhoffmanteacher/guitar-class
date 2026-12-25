@@ -484,7 +484,7 @@ const SONG_GENRES = {
     'sweet child o mine', 'wonderwall', 'zombie'],
   'pop': ['beat it', 'i m yours', 'mad world', 'riptide', 'sailor song', 'shallow', 'the cure'],
   'latin': ['de musica ligera', 'frances limon', 'la bamba', 'oye mi amor'],
-  'regional': ['arsenal efectivo', 'ella', 'ella baila sola', 'esta danada', 'intro', 'las mananitas', 'luna', 'madrecita querida',
+  'regional': ['arsenal efectivo', 'ella', 'ella baila sola', 'esta danada', 'intro', 'las mananitas', 'las noches', 'luna', 'madrecita querida',
     'perdon mama', 'vuelve a la vida'],
   'soul': ['ain t no sunshine', 'stand by me'],
   'blues': ['12 bar blues in e', 'boom boom'],
@@ -515,7 +515,7 @@ const SONG_LEVELS = {
     'smoke on the water', 'stand by me', 'the cure', 'three little birds', 'twinkle twinkle', 'wagon wheel', 'zombie'],
   'medium': ['arsenal efectivo', 'beat it', 'blitzkrieg bop', 'boom boom', 'brown eyed girl', 'buffalo soldier', 'come as you are',
     'de musica ligera', 'ella', 'ella baila sola', 'esta danada', 'hallelujah', 'highway to hell', 'house of the rising sun',
-    'i was made for lovin you', 'i m yours', 'intro', 'iris', 'island in the sun', 'just like heaven', 'let it be', 'let s go', 'middle of the road', 'no woman no cry', 'oye mi amor', 'sailor song',
+    'i was made for lovin you', 'i m yours', 'intro', 'iris', 'island in the sun', 'just like heaven', 'las noches', 'let it be', 'let s go', 'middle of the road', 'no woman no cry', 'oye mi amor', 'sailor song',
     'smells like teen spirit', 'sweet child o mine', 'vuelve a la vida', 'wonderwall'],
   'hard': ['back in black', 'blackbird', 'crazy train', 'everlong', 'frances limon', 'hey jude', 'hotel california', 'maggot brain', 'purple haze', 'the simpsons theme'],
 };

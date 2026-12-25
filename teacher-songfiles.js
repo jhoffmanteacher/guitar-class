@@ -256,6 +256,7 @@ const TEACHER_SF_SONGS = {
   'jimi-hendrix-all-along-the-watchtower': ['Jimi Hendrix', 'All Along the Watchtower'],
   'junior-h-ella': ['Junior H', 'Ella'],
   'junior-h-intro': ['Junior H', 'Intro'],
+  'junior-h-las-noches': ['Junior H', 'Las Noches'],
   'kiss-i-was-made-for-lovin-you': ['KISS', 'I Was Made For Lovin’ You'],
   'lolo-felix-arsenal-efectivo': ['Lolo Félix', 'Arsenal Efectivo'],
   'los-enanitos-verdes-frances-limon': ['Los Enanitos Verdes', 'Francés Limón'],

@@ -8,6 +8,13 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-25 — A new Play Along song: "Las Noches"
+
+- **"Las Noches" by Junior H is on the Songs page under "More Play Along songs."** You play along with the real recording for the whole song.
+- It opens on the lyrics with the chord names over the words; the Tab button shows the chord grid.
+- **Pick Power chords or Full chords at the top of the card.** It opens on Full chords, or on Power chords (A5, B5 and C5) when your teacher sets songs to open on Power chords.
+- It has the same speed slider, Metronome and "Tap a section to start the song there" as the other Play Along songs.
+
 ## 2026-12-22 — The Tuning Simulator has the 3D guitar, and a hand turns the pegs
 
 - **The Tuning Simulator shows the same 3D guitar as the tuning quiz.** The peg you are turning lights up and goes round.
