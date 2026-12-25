@@ -415,6 +415,7 @@ const SITE_ERRORS = (function(){
      over a working page. Logged as a warning, no banner. */
   window.addEventListener('error', e => {
     if (!e.error && /ResizeObserver loop/.test(e.message || '')) { console.warn('[guitar-class]', e.message); return; }
+    if (typeof APP_CHECK !== 'undefined' && APP_CHECK.ownError(e)) { console.warn('[guitar-class]', e.message); return; }   // reCAPTCHA's own (appcheck.js; key on only)
     console.error('[guitar-class] error:', e.error || e.message); showBanner();
     SITE_ERRORS.report('error', e);
   });

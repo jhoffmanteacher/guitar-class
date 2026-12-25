@@ -7,10 +7,10 @@
    its script with no onerror, so a school filter that blocks reCAPTCHA leaves
    getToken() pending for ever, and Firestore waits on it for every request,
    even with enforcement off. Ours is a CustomProvider where every wait ends.
-   Only ONE wait is ever paid: after a token request times out (a silently
-   dropped reCAPTCHA), later ones on that page, and for 24 hours on later page
-   loads ('gcAppCheckSlow' = the time of it, no student data), are refused at
-   once while the attempt runs behind them.
+   While ENFORCED is false only ONE wait is paid: after a token request times
+   out (a silently dropped reCAPTCHA), later ones on that page, and for 24 hours
+   on later page loads ('gcAppCheckSlow' = the time of it, no student data), are
+   refused at once while the attempt runs behind them.
 
    The reCAPTCHA badge is hidden. Google allows that only if the site says it
    uses reCAPTCHA: privacy.html must say so before a key is filled in (the
@@ -30,15 +30,17 @@
   var SCRIPT_MS = 4000;       // start() never holds Firestore longer than this
   var TOKEN_MS = 8000;        // one caller's wait for a token
   var ATTEMPT_MS = 60000;     // an attempt older than this is abandoned
-  var RETRY_MS = 600000;      // after a failure, nothing is tried again for this long
+  var RETRY_MS = 600000;      // after a failure, nothing is tried again for this long (watch-only)
+  var ENFORCED_RETRY_MS = 15000;   // the same, enforced
   var PROBE_MS = 1500;        // the wait for IndexedDB to answer
   /* Set true in the push just BEFORE enforcement is turned on in Firebase. While it is false (watch-only) a browser
      that timed out once sends its next requests with no token rather than wait; enforced, those would be refused, so
-     every caller waits its TOKEN_MS again. */
+     every caller waits its TOKEN_MS again, joins an attempt still under way, and a failure is retried sooner. */
   var ENFORCED = false;
   var SLOW_KEY = 'gcAppCheckSlow', SLOW_MS = 86400000;   // how long a timeout is remembered
 
-  var started = null, sdkFailedAt = -Infinity, sdkRetry = 0, latest = '';
+  var started = null, activated = false, latest = '';
+  var sdkFailedAt = -Infinity, sdkRetry = 0;   // start()'s last failure (SDK script or IndexedDB) and its retry timer
   var recaptcha = null;       // the reCAPTCHA script: { el, promise, ready }
   var gaveUp = null;          // true: nobody waits for a token any more; null: localStorage not read yet
   var attempt = null;         // the one token attempt under way: { at, timedOut, promise }
@@ -73,7 +75,13 @@
     return { el: el, promise: promise, ready: false };
   }
 
+  /* After a failure: how long before anything is tried again. */
+  function pause(){ return ENFORCED ? ENFORCED_RETRY_MS : RETRY_MS; }
+
   function activate(){
+    if(activated) return;
+    activated = true;
+    clearTimeout(sdkRetry);
     try {
       var ac = firebase.appCheck();
       ac.activate(new firebase.appCheck.CustomProvider({ getToken: getToken }), true);
@@ -81,40 +89,46 @@
     } catch(e){ warn('activate'); }
   }
   /* The SDK waits on IndexedDB before it ever calls our provider, so an IndexedDB that never answers would hang every
-     Firestore request: asked first, with our own empty database (nothing is deleted). */
+     Firestore request: asked first, with our own empty database (nothing is deleted). `soon`: did it answer within
+     PROBE_MS; `ok`: resolves when it does answer, however late. */
   function probeDb(){
-    return new Promise(function(resolve, reject){
-      if(typeof indexedDB === 'undefined') return resolve();   // then the SDK does not wait for it either
+    var yes;
+    var ok = new Promise(function(resolve){ yes = resolve; });
+    var soon = new Promise(function(resolve){
+      if(typeof indexedDB === 'undefined'){ yes(); return resolve(true); }   // then the SDK does not wait for it either
       var timer = setTimeout(no, PROBE_MS);
-      function no(){ clearTimeout(timer); reject(new Error('indexeddb')); }
+      function no(){ clearTimeout(timer); resolve(false); }
       try {
         var req = indexedDB.open('gc-appcheck-probe');
-        req.onsuccess = function(){ clearTimeout(timer); try { req.result.close(); } catch(e){} resolve(); };
+        req.onsuccess = function(){ clearTimeout(timer); try { req.result.close(); } catch(e){} yes(); resolve(true); };
         req.onerror = function(e){ if(e && e.preventDefault) e.preventDefault(); no(); };
       } catch(e){ no(); }
     });
+    return { ok: ok, soon: soon };
   }
-  /* Always resolves, within SCRIPT_MS. An SDK that lands later is still activated, and one that failed is asked for
-     again after RETRY_MS by a timer: ensureDb() does not call this again once `db` is set. */
+  /* Always resolves, within SCRIPT_MS. An SDK or an IndexedDB answer that comes later still activates; a failed SDK
+     script, or no IndexedDB answer in time, is tried again after pause() by a timer: ensureDb() does not call this
+     again once `db` is set. */
   function start(){
     if(started) return started;
-    if(!on() || Date.now() - sdkFailedAt < RETRY_MS) return Promise.resolve();
+    if(activated || !on() || Date.now() - sdkFailedAt < pause()) return Promise.resolve();
     clearTimeout(sdkRetry);
     started = new Promise(function(resolve){
       var timer = setTimeout(resolve, SCRIPT_MS);
       function done(){ clearTimeout(timer); resolve(); }
-      function failed(){
-        started = null; sdkFailedAt = Date.now(); warn('sdk-script');
-        sdkRetry = setTimeout(function(){ sdkFailedAt = -Infinity; start(); }, RETRY_MS);
+      function failed(reason){
+        started = null; sdkFailedAt = Date.now(); warn(reason);
+        sdkRetry = setTimeout(function(){ sdkFailedAt = -Infinity; start(); }, pause());
         done();
       }
       try {
-        var usable = probeDb().then(function(){ return true; }, function(){ return false; });
+        var db = probeDb();
         var sdk = firebase.appCheck ? Promise.resolve() : addScript(SDK_URL, 'sdk-script').promise;
         sdk.then(function(){
-          return usable.then(function(ok){ if(ok) activate(); else warn('indexeddb'); done(); });
-        }, failed);
-      } catch(e){ failed(); }
+          db.ok.then(activate);   // listed first: an answer in time activates before start() resolves
+          return db.soon.then(function(inTime){ if(!inTime && !activated) failed('indexeddb'); else done(); });
+        }, function(){ failed('sdk-script'); });
+      } catch(e){ failed('sdk-script'); }
     });
     return started;
   }
@@ -170,7 +184,9 @@
     if(recaptcha && !recaptcha.ready){ recaptcha.el.remove(); recaptcha = null; }
     var a = attempt = { at: Date.now(), timedOut: false, promise: run() };
     a.promise.then(function(r){
-      forgetSlow();
+      /* A late answer keeps the remembered timeout, so an always-slow reCAPTCHA is not waited for on every page load;
+         getToken() forgets it once the late token is really handed out. */
+      if(!a.timedOut) forgetSlow();
       if(attempt !== a) return;
       attempt = null;
       if(Date.now() - a.at >= ATTEMPT_MS) return;
@@ -180,7 +196,7 @@
       if(attempt !== a) return;
       attempt = null;
       if(Date.now() - a.at >= ATTEMPT_MS) return;
-      retryAt = Date.now() + RETRY_MS;
+      retryAt = Date.now() + pause();
       warn(e.message);
     });
   }
@@ -213,10 +229,12 @@
     if(late){
       var kept = late;
       late = null;
-      if(kept.expireTimeMillis > now) return Promise.resolve(kept);
+      if(kept.expireTimeMillis > now){ forgetSlow(); return Promise.resolve(kept); }
     }
-    if(now < retryAt) return refuse('waiting');
-    if(!attempt || now - attempt.at >= ATTEMPT_MS) newAttempt();
+    var live = !!attempt && now - attempt.at < ATTEMPT_MS;
+    /* Enforced, a live attempt is joined even inside the retry pause: refused, the request would be too. */
+    if(now < retryAt && !(ENFORCED && live)) return refuse('waiting');
+    if(!live) newAttempt();
     var a = attempt;
     /* A wait has been paid already: this one is not. The result is taken later, through `late`. */
     if(givenUp()){ a.timedOut = true; retryAt = now + RETRY_MS; return refuse('waiting'); }
@@ -224,7 +242,7 @@
       var timer = setTimeout(function(){
         a.timedOut = true;
         rememberSlow();
-        retryAt = Date.now() + RETRY_MS;
+        retryAt = Date.now() + pause();
         warn('timeout');
         reject(new Error('timeout'));
       }, TOKEN_MS);
@@ -251,5 +269,17 @@
     } catch(e){ return false; }
   }
 
-  window.APP_CHECK = { on: on, start: start, token: token, ownNoise: ownNoise };
+  /* The same for window 'error'. A script of another origin that throws (a school filter's block page served as
+     enterprise.js) says only "Script error.", with no file: quiet while our reCAPTCHA tag is in and not `ready`. */
+  var OWN_URL = 'https://www\\.(?:google|gstatic)\\.com/recaptcha/';
+  function ownError(e){
+    try {
+      if(!on() || !e) return false;
+      if(e.filename) return new RegExp('^' + OWN_URL).test(e.filename);
+      if(e.error) return new RegExp(OWN_URL).test(String(e.error.stack || ''));
+      return /^Script error\.?$/.test(e.message) && !!recaptcha && !recaptcha.ready;
+    } catch(err){ return false; }
+  }
+
+  window.APP_CHECK = { on: on, start: start, token: token, ownNoise: ownNoise, ownError: ownError };
 })();

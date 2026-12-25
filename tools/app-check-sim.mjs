@@ -3,7 +3,8 @@
    network, no browser): every wait ends, a blocked or hanging reCAPTCHA never holds a request, nothing rejects
    unhandled. The repo ships with no key, so the cases that need App Check on put a made-up one into the source text.
      node tools/app-check-sim.mjs            the cases (checks.mjs 1gr runs this and pins their count)
-     node tools/app-check-sim.mjs --breaks   also: the source broken on purpose, each break caught by a case */
+     node tools/app-check-sim.mjs --breaks   also: the source broken on purpose, each break caught by a case
+   The shipped ENFORCED value does not matter: enforce() sets it, false for every case but the `enforced:` ones. */
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -118,6 +119,11 @@ function page(src, { key = true, host = 'jhoffmanteacher.github.io', protocol = 
 }
 
 const jwt = exp => 'h.' + Buffer.from(JSON.stringify({ exp })).toString('base64url') + '.s';
+function enforce(src, value) {
+  const line = /^  var ENFORCED = (?:true|false);$/gm, found = (src.match(line) || []).length;
+  if (found !== 1) throw new Error(`"var ENFORCED = …;" is in appcheck.js ${found} times, expected once`);
+  return src.replace(line, `  var ENFORCED = ${value};`);
+}
 
 /* Every case: [name, async (src, ok)] — ok(condition, what) fails the case. */
 const CASES = [];
@@ -345,9 +351,7 @@ test('only one wait on a page', async (s, ok) => {
   ok(p.scripts('recaptcha').length === 2, 'but it does run');
 });
 test('enforced: a remembered timeout does not skip the wait', async (s, ok) => {
-  const enforced = s.replace('var ENFORCED = false;', 'var ENFORCED = true;');
-  ok(enforced !== s, 'the switch is there, and ships false');
-  const p = page(enforced, { delay: 3000 }); p.store.set('gcAppCheckSlow', String(p.now - 1000)); await p.boot();
+  const p = page(enforce(s, true), { delay: 3000 }); p.store.set('gcAppCheckSlow', String(p.now - 1000)); await p.boot();
   const g = p.get(); await p.tick(0);
   ok(g.state === 'pending', `the caller waits (${g.state} ${g.why})`);
   await p.tick(4000);
@@ -394,8 +398,104 @@ test('IndexedDB is asked first', async (s, ok) => {
   ok(w.state === 'pending', 'waiting at 1499 ms');
   await h.tick(1);
   ok(w.state === 'ok' && h.activations === 0, 'no answer by 1500 ms: not activated');
-  const l = page(s, { idb: 3000 }); await l.boot(); await l.tick(5000);
-  ok(l.activations === 0 && l.idbClosed === 1, 'an answer too late: closed, still not activated');
+  const t = page(s); await t.boot();
+  ok(t.timers.length === 0, 'an answer in time leaves no timer behind');
+});
+test('a late IndexedDB answer still activates', async (s, ok) => {
+  const l = page(s, { idb: 3000 }); await l.boot(); await l.tick(2000);
+  ok(l.activations === 0, 'not yet');
+  await l.tick(2000);
+  ok(l.activations === 1 && l.idbClosed === 1, 'activated when it answers, closed');
+  await l.tick(30 * MIN);
+  ok(l.activations === 1 && l.idbOpens.length === 1 && l.timers.length === 0, 'and no retry after that');
+  const e = page(s, { idb: 3000, sdk: 9000 }); await e.boot(); await e.tick(60 * MIN);
+  ok(e.activations === 1 && e.idbOpens.length === 1, `an answer before the SDK lands: activated once, no retry (${e.activations}, ${e.idbOpens.length})`);
+  const f = page(s, { idb: 3000, sdk: 'error' }); await f.boot(); await f.tick(5000);
+  ok(f.activations === 0 && f.warns.join() === '[guitar-class] App Check: sdk-script', 'no SDK: nothing to activate: ' + f.warns.join(' | '));
+});
+test('IndexedDB that fails or never answers is asked again', async (s, ok) => {
+  for (const idb of ['error', 'throw', 'hang']) {
+    const p = page(s, { idb }); await p.boot(); await p.tick(1500);
+    await p.tick(9 * MIN); p.AC.start(); await p.tick(20);
+    ok(p.idbOpens.length === 1, `${idb}: not before 10 minutes`);
+    p.net.idb = 'ok'; await p.tick(1 * MIN + 100);
+    ok(p.idbOpens.length === 2 && p.activations === 1 && p.scripts('app-check-compat').length === 1 && p.warns.length === 1, `${idb}: asked again by itself, then activated (${p.idbOpens.length}, ${p.activations})`);
+  }
+});
+test('a retry already asked for leaves no second timer', async (s, ok) => {
+  const p = page(s, { sdk: 'error' }); await p.boot();
+  const due = p.timers[0] && p.timers[0].at;
+  p.now = due; p.AC.start();   // asked before the timer has had its turn
+  ok(!!due && p.scripts('app-check-compat').length === 2 && !p.timers.some(t => t.at === due), 'the old retry timer is cleared');
+});
+test('a slow reCAPTCHA is waited for once, not on every page load', async (s, ok) => {
+  const store = new Map(), waits = [];
+  let now = START;
+  for (let i = 0; i < 5; i++) {
+    const p = page(s, { delay: 9000, store, now }); await p.boot();
+    const g = p.get(); await p.tick(0); waits.push(g.state === 'pending' ? 'waited' : g.why);
+    await p.tick(20000); now = p.now + 1000;
+  }
+  ok(waits.join() === 'waited,waiting,waiting,waiting,waiting', 'five page loads: ' + waits);
+});
+test('a remembered timeout keeps the 10-minute pause', async (s, ok) => {
+  const p = page(s, { rc: 'hang', store: new Map([['gcAppCheckSlow', String(START - 1000)]]) }); await p.boot();
+  p.get(); await p.tick(61000);
+  const h = p.get(); await p.tick(0);
+  ok(h.why === 'waiting' && p.scripts('recaptcha').length === 1, `no new attempt 61 s later (${p.scripts('recaptcha').length} tags)`);
+});
+test('a replaced attempt that answered in time still forgets', async (s, ok) => {
+  const p = page(s, { delay: 5000 }); await p.boot();
+  p.get(); await p.tick(100);
+  p.store.set('gcAppCheckSlow', String(p.now));   // as another tab would
+  p.now += 61000; p.net.delay = 30000;            // the Chromebook slept: the clock moved, the timers have not run
+  p.get(); await p.tick(1000);
+  ok(p.fetches.length === 2 && !p.store.has('gcAppCheckSlow'), 'the old answer removes the key');
+});
+test('an abandoned attempt\'s late failure starts no new pause', async (s, ok) => {
+  const p = page(s, { delay: 70000, exchange: 'network' }); await p.boot();
+  p.get(); await p.tick(75000);
+  ok(!p.warns.includes('[guitar-class] App Check: exchange-network'), 'not reported');
+  await p.tick(10 * MIN + 10000 - 75000);
+  p.get(); await p.tick(100);
+  ok(p.scripts('recaptcha').length === 1 && p.executes.length === 2, `tried again 10 minutes after the timeout (${p.executes.length})`);
+});
+test('enforced: one failed exchange, then a good network', async (s, ok) => {
+  const p = page(enforce(s, true), { exchange: 'network' }); await p.boot();
+  const g = p.get(); await p.tick(100);
+  ok(g.why === 'exchange-network', 'it failed');
+  p.net.exchange = 'ok'; await p.tick(14000);
+  const h = p.get(); await p.tick(1);
+  ok(h.why === 'waiting' && p.fetches.length === 1, 'not before 15 s');
+  await p.tick(1000);
+  const i = p.get(); await p.tick(100);
+  ok(i.state === 'ok', `a token after 15 s (${i.state} ${i.why})`);
+});
+test('enforced: a hung script', async (s, ok) => {
+  const p = page(enforce(s, true), { rc: 'hang' }); await p.boot();
+  p.get(); await p.tick(8001);
+  const h = p.get(); await p.tick(0);
+  ok(h.state === 'pending' && p.scripts('recaptcha').length === 1, `the next caller joins the attempt (${h.state} ${h.why})`);
+  await p.tick(60000);
+  p.net.rc = 'ok';
+  const i = p.get(); await p.tick(100);
+  ok(i.state === 'ok' && p.scripts('recaptcha').length === 2 && p.scripts('recaptcha')[0].removed, `after 60 s a fresh attempt (${i.state} ${i.why})`);
+});
+test('enforced: a caller 1 ms after a timeout', async (s, ok) => {
+  const p = page(enforce(s, true), { delay: 9000 }); await p.boot();
+  const g = p.get(); await p.tick(8000);
+  ok(g.why === 'timeout', 'the first caller gave up');
+  await p.tick(1);
+  const h = p.get(); await p.tick(1500);
+  ok(h.state === 'ok' && h.value.token === 'tok-1' && p.fetches.length === 1, `the second gets that attempt's token (${h.state} ${h.why})`);
+});
+test('enforced: SDK script and IndexedDB retried after 15 s', async (s, ok) => {
+  for (const net of [{ sdk: 'error' }, { idb: 'error' }]) {
+    const p = page(enforce(s, true), net); await p.boot(); await p.tick(14000);
+    ok(p.activations === 0, 'nothing yet');
+    Object.assign(p.net, { sdk: 'ok', idb: 'ok' }); await p.tick(1100);
+    ok(p.activations === 1, `${Object.keys(net)}: activated after 15 s (${p.activations})`);
+  }
 });
 test('reCAPTCHA\'s own rejections', async (s, ok) => {
   const noise = [null, undefined, 'Timeout', new Error('Timeout'), { message: 'x', stack: 'at https://www.gstatic.com/recaptcha/releases/a/recaptcha__en.js:1' }, 'reCAPTCHA placeholder element must be an element or id'];
@@ -405,6 +505,30 @@ test('reCAPTCHA\'s own rejections', async (s, ok) => {
   ok(ours.every(r => p.AC.ownNoise(r) === false), 'none of the site\'s: ' + ours.map(r => p.AC.ownNoise(r)));
   const off = page(s, { key: false });
   ok([...noise, ...ours].every(r => off.AC.ownNoise(r) === false), 'no key: nothing is');
+  /* window 'error', through app/boot.js's real listener */
+  const G = 'https://www.gstatic.com/recaptcha/releases/a/recaptcha__en.js', bare = { message: 'Script error.', filename: '', error: null };
+  const heardBy = (q, ev) => {
+    let heard, banners = 0, reports = 0;
+    const box = { APP_CHECK: q.AC, window: { addEventListener: (t, fn) => { heard = fn; } }, console: { warn() {}, error() {} },
+      showBanner: () => banners++, SITE_ERRORS: { report: () => reports++ } };
+    vm.runInNewContext(cut('app/boot.js', "window.addEventListener('error'"), box);
+    heard(ev);
+    return banners === 0 && reports === 0;
+  };
+  const theirs = [{ message: 'x', filename: G, error: new Error('x') }, { message: 'x', filename: 'https://www.google.com/recaptcha/enterprise.js?render=k', error: null },
+    { message: 'x', filename: '', error: { stack: 'at ' + G + ':1:2' } }];
+  const site = [{ message: 'boom', filename: 'https://jhoffmanteacher.github.io/app/boot.js', error: new Error('boom') },
+    { message: 'boom', filename: 'https://jhoffmanteacher.github.io/app/boot.js', error: { stack: 'at ' + G + ':1:2' } },
+    { message: 'x', filename: 'https://example.com/?u=https://www.google.com/recaptcha/', error: null }];
+  const e = page(s, { rc: 'hang' }); await e.boot();
+  ok(theirs.every(ev => heardBy(e, ev)), 'errors from reCAPTCHA\'s files are quiet');
+  ok(site.every(ev => !heardBy(e, ev)), 'the site\'s are not');
+  ok(!heardBy(e, bare), '"Script error." before reCAPTCHA is asked for: banner');
+  e.get(); await e.tick(1);
+  ok(heardBy(e, bare), '"Script error." while its script is not ready: quiet');
+  const r = page(s); await r.boot(); r.get(); await r.tick(100);
+  ok(!heardBy(r, bare), '"Script error." once it is ready: banner');
+  ok([...theirs, ...site, bare].every(ev => !heardBy(off, ev)), 'no key: every one is a banner');
   /* app/boot.js's real listener */
   for (const [q, reason, quiet] of [[p, null, true], [p, new Error('boom'), false], [off, null, false], [off, 'Timeout', false]]) {
     let heard, banners = 0, reports = 0;
@@ -458,7 +582,7 @@ async function runAll(src) {
   let passed = 0; const fails = [];
   for (const [name, fn] of CASES) {
     const bad = [], before = unhandled;
-    try { await fn(src, (c, what) => { if (!c) bad.push(what); }); }
+    try { await fn(enforce(src, false), (c, what) => { if (!c) bad.push(what); }); }
     catch (e) { bad.push('threw: ' + e.message); }
     await drain(); await drain();
     if (unhandled > before) bad.push('an unhandled rejection');
@@ -474,27 +598,41 @@ const BREAKS = [
   ['start() waits for the script for ever', `var timer = setTimeout(resolve, SCRIPT_MS);`, `var timer = 0;`],
   ['a failed SDK tag stays', `el.onerror = function(){ el.remove(); `, `el.onerror = function(){ `],
   ['no time limit for a caller', `}, TOKEN_MS);`, `}, 1e12);`],
-  ['no wait after a failure', `if(now < retryAt) return refuse('waiting');`, ``],
+  ['no wait after a failure', `if(now < retryAt && !(ENFORCED && live)) return refuse('waiting');`, ``],
   ['a late token is thrown away', `if(a.timedOut) late = r;`, ``],
-  ['an old attempt is never abandoned', `if(!attempt || now - attempt.at >= ATTEMPT_MS) newAttempt();`, `if(!attempt) newAttempt();`],
+  ['an old attempt is never abandoned', `var live = !!attempt && now - attempt.at < ATTEMPT_MS;`, `var live = !!attempt;`],
   ['a hung script is kept', `if(recaptcha && !recaptcha.ready){`, `if(false){`],
   ['a loaded tag that never got ready is kept', `s.promise.then(null, `, `s.promise.then(function(){ s.ready = true; }, `],
   ['a ready tag is dropped', `if(recaptcha && !recaptcha.ready){`, `if(recaptcha){`],
   ['an old success takes over', `forgetSlow();\n      if(attempt !== a) return;`, `forgetSlow();`],
+  ['a late answer forgets the timeout', `if(!a.timedOut) forgetSlow();`, `forgetSlow();`],
+  ['a late token handed out keeps the key', `{ forgetSlow(); return Promise.resolve(kept); }`, `return Promise.resolve(kept);`],
+  ['only the current attempt forgets', `if(!a.timedOut) forgetSlow();\n      if(attempt !== a) return;`, `if(attempt !== a) return;\n      if(!a.timedOut) forgetSlow();`],
+  ['the old retry timer stays', `    clearTimeout(sdkRetry);\n    started = new Promise`, `    started = new Promise`],
+  ['a remembered timeout has no pause', `a.timedOut = true; retryAt = now + RETRY_MS; return`, `a.timedOut = true; return`],
+  ['an abandoned failure is counted', `attempt = null;\n      if(Date.now() - a.at >= ATTEMPT_MS) return;\n      retryAt = Date.now()`, `attempt = null;\n      retryAt = Date.now()`],
+  ['the probe timer runs on', `req.onsuccess = function(){ clearTimeout(timer); `, `req.onsuccess = function(){ `],
+  ['enforced: a live attempt is not joined', `!(ENFORCED && live)`, `true`],
+  ['enforced: the long pause', `return ENFORCED ? ENFORCED_RETRY_MS : RETRY_MS;`, `return RETRY_MS;`],
+  ['a late IndexedDB answer is ignored', `db.ok.then(activate);`, `db.soon.then(function(yes){ if(yes) activate(); });`],
+  ['IndexedDB is not asked again', `if(!inTime && !activated) failed('indexeddb'); else done();`, `done();`],
+  ['ownError speaks with no key', `if(!on() || !e) return false;`, `if(!e) return false;`],
+  ['ownError swallows every file', `return new RegExp('^' + OWN_URL).test(e.filename);`, `return true;`],
+  ['every bare "Script error." is quiet', ` && !!recaptcha && !recaptcha.ready;`, `;`],
   ['an old failure takes over', `}, function(e){\n      if(attempt !== a) return;`, `}, function(e){`],
   ['the caller\'s timer runs on', `function(r){ clearTimeout(timer); resolve(r); }`, `function(r){ resolve(r); }`],
-  ['an expired late token is used', `if(kept.expireTimeMillis > now) return`, `return`],
+  ['an expired late token is used', `if(kept.expireTimeMillis > now){`, `{`],
   ['every caller waits again', `if(givenUp()){ a.timedOut`, `if(false){ a.timedOut`],
   ['a timeout is not remembered', `try { localStorage.setItem(SLOW_KEY, String(Date.now())); } catch(e){}`, ``],
   ['a success keeps the key', `try { localStorage.removeItem(SLOW_KEY); } catch(e){}`, ``],
   ['the key never ages', ` && age < SLOW_MS`, ``],
   ['ownNoise speaks with no key', `if(!on()) return false;`, ``],
   ['ownNoise swallows everything', `return /recaptcha/i.test(`, `return true || /recaptcha/i.test(`],
-  ['activated without IndexedDB', `if(ok) activate(); else warn('indexeddb');`, `activate();`],
+  ['activated without IndexedDB', `db.ok.then(activate);`, `activate();`],
   ['no time limit for IndexedDB', `var timer = setTimeout(no, PROBE_MS);`, `var timer = 0;`],
   ['the probe stays open', `try { req.result.close(); } catch(e){} `, ``],
-  ['a failed SDK is never retried', `sdkRetry = setTimeout(function(){ sdkFailedAt = -Infinity; start(); }, RETRY_MS);`, ``],
-  ['each caller starts its own attempt', `if(!attempt || now - attempt.at >= ATTEMPT_MS) newAttempt();`, `newAttempt();`],
+  ['a failed SDK is never retried', `sdkRetry = setTimeout(function(){ sdkFailedAt = -Infinity; start(); }, pause());`, ``],
+  ['each caller starts its own attempt', `if(!live) newAttempt();`, `newAttempt();`],
   ['an expired token is sent', `.exp * 1000 > Date.now() ? latest : ''`, `.exp ? latest : ''`],
   ['a refused exchange is accepted', `if(!res.ok) throw new Error('exchange-' + res.status);`, ``],
   ['a failed attempt is unhandled', `}, function(e){\n      if(attempt !== a) return;`, `});\n    (function(e){\n      if(attempt !== a) return;`],

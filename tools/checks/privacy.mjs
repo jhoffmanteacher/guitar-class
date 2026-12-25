@@ -787,11 +787,12 @@ function checkPdfNoEval() {
    pins: every page that loads firebase-config.js loads appcheck.js right after
    it; the three hooks are guarded (no key = today's path); only ensureDb() and
    journey.js start it (never signIn() or page load: the Google popup would be
-   blocked); journey.js's wait is chained before its sign-in-changed test; the
+   blocked); journey.js's wait is chained before its sign-in-changed test, and
+   fbUser is set only after that test; the
    shared CSP is one text on every page and lets reCAPTCHA in; and
    a project with a key needs privacy.html to say "reCAPTCHA" in both languages.
    ════════════════════════════════════════════════════════════════════ */
-const APP_CHECK_SIM_PIN = 37;
+const APP_CHECK_SIM_PIN = 48;
 function checkAppCheck() {
   head('1gr. App Check (off with no key): the sim runs; script tags, hooks, CSP and the privacy notice are pinned');
   let bad = 0;
@@ -834,7 +835,8 @@ function checkAppCheck() {
   }
   const chained = at(journey, 'return check;'), then = journey.indexOf('sdk.then(function(){', chained + 'return check;'.length);
   const genTest = journey.indexOf('if(gen !== loadGen) return null;', then), made = journey.indexOf('fbDb = firebase.firestore()');
-  if (!(chained > 0 && then > chained && genTest > then && made > genTest)) fail("tabs/journey.js: App Check's wait must be chained before `sdk.then`, whose first test is `if(gen !== loadGen) return null;`, before fbDb is made (a sign-out during the wait)");
+  const joined = at(journey, 'sdk = sdk.then(function(){ return check; });'), userSet = journey.indexOf('fbUser = user', then);
+  if (!(joined > 0 && chained > joined && then > chained && genTest > then && made > genTest && userSet > genTest)) fail("tabs/journey.js: App Check's wait must be chained (`sdk = sdk.then(function(){ return check; });`) before `sdk.then`, whose first test is `if(gen !== loadGen) return null;`, before fbDb is made and `fbUser = user` (a sign-out during the wait)");
   if (!journey.includes('!fbDb && ' + GUARD)) fail('tabs/journey.js must skip the App Check wait once fbDb exists (fbUser would stay the previous student for longer)');
 
   const cspPages = [...loaders, '404.html'];
