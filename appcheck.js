@@ -7,6 +7,10 @@
    its script with no onerror, so a school filter that blocks reCAPTCHA leaves
    getToken() pending for ever, and Firestore waits on it for every request,
    even with enforcement off. Ours is a CustomProvider where every wait ends.
+   Only ONE wait is ever paid: after a token request times out (a silently
+   dropped reCAPTCHA), later ones on that page, and for 24 hours on later page
+   loads ('gcAppCheckSlow' = the time of it, no student data), are refused at
+   once while the attempt runs behind them.
 
    The reCAPTCHA badge is hidden. Google allows that only if the site says it
    uses reCAPTCHA: privacy.html must say so before a key is filled in (the
@@ -27,9 +31,12 @@
   var TOKEN_MS = 8000;        // one caller's wait for a token
   var ATTEMPT_MS = 60000;     // an attempt older than this is abandoned
   var RETRY_MS = 600000;      // after a failure, nothing is tried again for this long
+  var PROBE_MS = 1500;        // the wait for IndexedDB to answer
+  var SLOW_KEY = 'gcAppCheckSlow', SLOW_MS = 86400000;   // how long a timeout is remembered
 
-  var started = null, sdkFailedAt = -Infinity, latest = '';
-  var recaptcha = null;       // the reCAPTCHA script: { el, promise, loaded }
+  var started = null, sdkFailedAt = -Infinity, sdkRetry = 0, latest = '';
+  var recaptcha = null;       // the reCAPTCHA script: { el, promise, ready }
+  var gaveUp = null;          // true: nobody waits for a token any more; null: localStorage not read yet
   var attempt = null;         // the one token attempt under way: { at, timedOut, promise }
   var late = null;            // a token that arrived after its callers gave up
   var retryAt = 0, warned = {}, badgeHidden = false;
@@ -59,7 +66,7 @@
     });
     el.src = src;
     document.head.appendChild(el);
-    return { el: el, promise: promise, loaded: false };
+    return { el: el, promise: promise, ready: false };
   }
 
   function activate(){
@@ -69,18 +76,40 @@
       ac.onTokenChanged(function(r){ if(r && r.token) latest = r.token; }, function(){});
     } catch(e){ warn('activate'); }
   }
-  /* Always resolves, within SCRIPT_MS. An SDK that lands later is still activated. */
+  /* The SDK waits on IndexedDB before it ever calls our provider, so an IndexedDB that never answers would hang every
+     Firestore request: asked first, with our own empty database (nothing is deleted). */
+  function probeDb(){
+    return new Promise(function(resolve, reject){
+      if(typeof indexedDB === 'undefined') return resolve();   // then the SDK does not wait for it either
+      var timer = setTimeout(no, PROBE_MS);
+      function no(){ clearTimeout(timer); reject(new Error('indexeddb')); }
+      try {
+        var req = indexedDB.open('gc-appcheck-probe');
+        req.onsuccess = function(){ clearTimeout(timer); try { req.result.close(); } catch(e){} resolve(); };
+        req.onerror = function(e){ if(e && e.preventDefault) e.preventDefault(); no(); };
+      } catch(e){ no(); }
+    });
+  }
+  /* Always resolves, within SCRIPT_MS. An SDK that lands later is still activated, and one that failed is asked for
+     again after RETRY_MS by a timer: ensureDb() does not call this again once `db` is set. */
   function start(){
     if(started) return started;
     if(!on() || Date.now() - sdkFailedAt < RETRY_MS) return Promise.resolve();
+    clearTimeout(sdkRetry);
     started = new Promise(function(resolve){
       var timer = setTimeout(resolve, SCRIPT_MS);
       function done(){ clearTimeout(timer); resolve(); }
-      function ready(){ activate(); done(); }
-      function failed(){ started = null; sdkFailedAt = Date.now(); warn('sdk-script'); done(); }
+      function failed(){
+        started = null; sdkFailedAt = Date.now(); warn('sdk-script');
+        sdkRetry = setTimeout(function(){ sdkFailedAt = -Infinity; start(); }, RETRY_MS);
+        done();
+      }
       try {
-        if(firebase.appCheck) ready();
-        else addScript(SDK_URL, 'sdk-script').promise.then(ready, failed);
+        var usable = probeDb().then(function(){ return true; }, function(){ return false; });
+        var sdk = firebase.appCheck ? Promise.resolve() : addScript(SDK_URL, 'sdk-script').promise;
+        sdk.then(function(){
+          return usable.then(function(ok){ if(ok) activate(); else warn('indexeddb'); done(); });
+        }, failed);
       } catch(e){ failed(); }
     });
     return started;
@@ -97,7 +126,7 @@
     if(recaptcha) return recaptcha.promise;
     hideBadge();
     var s = recaptcha = addScript(RECAPTCHA_URL + encodeURIComponent(key), 'recaptcha-script');
-    s.promise.then(function(){ s.loaded = true; }, function(){ if(recaptcha === s) recaptcha = null; });
+    s.promise.then(null, function(){ if(recaptcha === s) recaptcha = null; });
     return s.promise;
   }
   /* A promise around one reCAPTCHA call; a throw or a refusal rejects with `reason`. */
@@ -127,15 +156,17 @@
     var key = siteKey();
     return Promise.resolve()
       .then(function(){ return loadRecaptcha(key); })
-      .then(function(){ return step('recaptcha-ready', function(yes){ window.grecaptcha.enterprise.ready(function(){ yes(); }); }); })
+      .then(function(){ return step('recaptcha-ready', function(yes){ var tag = recaptcha; window.grecaptcha.enterprise.ready(function(){ if(tag) tag.ready = true; yes(); }); }); })
       .then(function(){ return step('recaptcha-execute', function(yes, no){ window.grecaptcha.enterprise.execute(key, { action: 'fire_app_check' }).then(yes, no); }); })
       .then(exchange);
   }
   function newAttempt(){
-    /* A script that neither loaded nor failed would hang every later attempt too. */
-    if(recaptcha && !recaptcha.loaded){ recaptcha.el.remove(); recaptcha = null; }
+    /* A script that never got as far as `ready` (not loaded, or its second script dropped) would hang every later
+       attempt too: a fresh tag. Once `ready` has fired, the tag stays. */
+    if(recaptcha && !recaptcha.ready){ recaptcha.el.remove(); recaptcha = null; }
     var a = attempt = { at: Date.now(), timedOut: false, promise: run() };
     a.promise.then(function(r){
+      forgetSlow();
       if(attempt !== a) return;
       attempt = null;
       if(Date.now() - a.at >= ATTEMPT_MS) return;
@@ -148,6 +179,24 @@
       retryAt = Date.now() + RETRY_MS;
       warn(e.message);
     });
+  }
+  /* The timeout remembered across page loads. Every touch of localStorage may throw. */
+  function givenUp(){
+    if(gaveUp === null){
+      gaveUp = false;
+      try {
+        var at = Number(localStorage.getItem(SLOW_KEY)), age = Date.now() - at;   // no key: at is 0
+        gaveUp = at > 0 && age >= 0 && age < SLOW_MS;
+      } catch(e){}
+    }
+    return gaveUp;
+  }
+  function rememberSlow(){
+    gaveUp = true;
+    try { localStorage.setItem(SLOW_KEY, String(Date.now())); } catch(e){}
+  }
+  function forgetSlow(){
+    try { localStorage.removeItem(SLOW_KEY); } catch(e){}
   }
   function refuse(reason){
     warn(reason);
@@ -164,9 +213,12 @@
     if(now < retryAt) return refuse('waiting');
     if(!attempt || now - attempt.at >= ATTEMPT_MS) newAttempt();
     var a = attempt;
+    /* A wait has been paid already: this one is not. The result is taken later, through `late`. */
+    if(givenUp()){ a.timedOut = true; retryAt = now + RETRY_MS; return refuse('waiting'); }
     return new Promise(function(resolve, reject){
       var timer = setTimeout(function(){
         a.timedOut = true;
+        rememberSlow();
         retryAt = Date.now() + RETRY_MS;
         warn('timeout');
         reject(new Error('timeout'));
@@ -184,5 +236,15 @@
     } catch(e){ return ''; }
   }
 
-  window.APP_CHECK = { on: on, start: start, token: token };
+  /* An unhandled rejection out of reCAPTCHA's own script (it rejects with nothing, or 'Timeout'): not the site's fault
+     and nothing for a student to read about. With no key, never. */
+  function ownNoise(reason){
+    try {
+      if(!on()) return false;
+      if(reason === null || reason === undefined || reason === 'Timeout' || reason.message === 'Timeout') return true;
+      return /recaptcha/i.test(String(reason.stack || '') + ' ' + String(reason.message || reason));
+    } catch(e){ return false; }
+  }
+
+  window.APP_CHECK = { on: on, start: start, token: token, ownNoise: ownNoise };
 })();

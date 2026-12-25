@@ -1799,8 +1799,9 @@ window.addEventListener('load', function(){
     authSettled = true;
     var sdk = loadFirestoreSdk();
     /* App Check (../appcheck.js, off with no key) is waited for before the first firebase.firestore() (as ensureDb()
-       in app/boot.js); the wait is before the gen test below, so a sign-out during it is caught too. */
-    if(typeof APP_CHECK !== 'undefined' && APP_CHECK.on()){
+       in app/boot.js); the wait is before the gen test below, so a sign-out during it is caught too. Once fbDb exists
+       there is nothing to wait for: fbUser must not stay the previous student any longer than the SDK takes. */
+    if(!fbDb && typeof APP_CHECK !== 'undefined' && APP_CHECK.on()){
       var check = APP_CHECK.start();
       sdk = sdk.then(function(){ return check; });
     }

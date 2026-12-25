@@ -419,6 +419,7 @@ const SITE_ERRORS = (function(){
     SITE_ERRORS.report('error', e);
   });
   window.addEventListener('unhandledrejection', e => {
+    if (typeof APP_CHECK !== 'undefined' && APP_CHECK.ownNoise(e.reason)) { console.warn('[guitar-class]', e.reason); return; }   // reCAPTCHA's own (appcheck.js; key on only)
     console.error('[guitar-class] unhandled rejection:', e.reason); showBanner();
     SITE_ERRORS.report('rejection', e);
   });

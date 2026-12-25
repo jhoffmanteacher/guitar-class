@@ -199,7 +199,7 @@ function makeClient(o, cfg) {
         body = await res.json();
       } catch (e) { throw new AppCheckFailed(`App Check: the debug token could not be exchanged (${errText(e)})`); }
       const ttl = parseFloat(body && body.ttl);
-      if (!res.ok || !body.token || !(ttl > 0)) throw new AppCheckFailed(`App Check: the debug token was not accepted (${scrub((body && body.error && body.error.message) || 'HTTP ' + res.status)}). Check GC_APPCHECK_DEBUG_TOKEN and that the uploader's key allows the Firebase App Check API.`);
+      if (!res.ok || !body || !body.token || !(ttl > 0)) throw new AppCheckFailed(`App Check: the debug token was not accepted (${scrub((body && body.error && body.error.message) || 'HTTP ' + res.status)}). Check GC_APPCHECK_DEBUG_TOKEN and that the uploader's key allows the Firebase App Check API.`);
       hide(body.token);
       /* Renewed five minutes before it ends (half-way, for a very short one). */
       check = { token: body.token, until: Date.now() + (ttl - Math.min(300, ttl / 2)) * 1000 };

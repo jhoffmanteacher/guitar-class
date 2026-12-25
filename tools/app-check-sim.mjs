@@ -10,8 +10,18 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SOURCE = readFileSync(join(ROOT, 'appcheck.js'), 'utf8').replace(/\r\n/g, '\n');
-const KEY = 'MADE-UP-SITE-KEY', MIN = 60000;
+const read = f => readFileSync(join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
+const SOURCE = read('appcheck.js');
+/* The real code around appcheck.js, cut as text: a top-level function, or a listener, from its first line to the
+   closing brace at the same indent. */
+function cut(file, first) {
+  const src = read(file), at = src.indexOf(first);
+  const indent = src.slice(src.lastIndexOf('\n', at) + 1, at);
+  const end = new RegExp('\n' + indent + '\\}\\)?;?\n').exec(src.slice(at));
+  if (at < 0 || !end) throw new Error(`"${first}" is not in ${file}`);
+  return src.slice(at, at + end.index + end[0].length);
+}
+const KEY = 'MADE-UP-SITE-KEY', MIN = 60000, START = 1800000000000;   // the fake clock's first moment (ms)
 const CFG = { projectId: 'guitar-class-2fd21', appId: '1:2:web:3', apiKey: 'made-up-api-key' };
 const EXCHANGE = 'https://content-firebaseappcheck.googleapis.com/v1/projects/guitar-class-2fd21/apps/1:2:web:3:exchangeRecaptchaEnterpriseToken?key=made-up-api-key';
 
@@ -20,9 +30,10 @@ process.on('unhandledRejection', () => { unhandled++; });
 const drain = () => new Promise(r => setImmediate(r));
 
 /* One page. `net` says how each outside thing behaves; a case may change it as it goes. */
-function page(src, { key = true, host = 'jhoffmanteacher.github.io', protocol = 'https:', project = CFG.projectId, ...net } = {}) {
-  const P = { net: { sdk: 'ok', rc: 'ok', ready: 'ok', execute: 'ok', exchange: 'ok', delay: 10, ttl: '604800s', ...net },
-    now: 1000000, timers: [], seq: 0, tags: [], fetches: [], executes: [], warns: [], provider: null, auto: null, listener: null, activations: 0 };
+function page(src, { key = true, host = 'jhoffmanteacher.github.io', protocol = 'https:', project = CFG.projectId, store = new Map(), now = START, ...net } = {}) {
+  const P = { net: { sdk: 'ok', rc: 'ok', ready: 'ok', execute: 'ok', exchange: 'ok', idb: 'ok', storage: 'ok', delay: 10, ttl: '604800s', ...net },
+    now, store, timers: [], seq: 0, tags: [], fetches: [], executes: [], warns: [], order: [], provider: null, auto: null, listener: null, activations: 0,
+    idbOpens: [], idbClosed: 0, idbDeleted: 0 };
   const setT = (fn, ms) => { P.timers.push({ id: ++P.seq, at: P.now + (ms || 0), fn }); return P.seq; };
   const clearT = id => { P.timers = P.timers.filter(t => t.id !== id); };
   P.tick = async ms => {
@@ -37,7 +48,7 @@ function page(src, { key = true, host = 'jhoffmanteacher.github.io', protocol = 
   };
   const firebase = {};
   const addAppCheck = () => {
-    firebase.appCheck = () => ({ activate: (p, auto) => { P.activations++; P.provider = p; P.auto = auto; }, onTokenChanged: (fn, err) => { P.listener = fn; P.listenerError = err; } });
+    firebase.appCheck = () => ({ activate: (p, auto) => { P.activations++; P.order.push('activate'); P.provider = p; P.auto = auto; }, onTokenChanged: (fn, err) => { P.listener = fn; P.listenerError = err; } });
     firebase.appCheck.CustomProvider = function (o) { this.getToken = o.getToken; };
   };
   const addGrecaptcha = () => {
@@ -51,9 +62,28 @@ function page(src, { key = true, host = 'jhoffmanteacher.github.io', protocol = 
   const document = {
     createElement: tag => ({ tag, removed: false, remove() { this.removed = true; } }),
     head: { appendChild: el => { P.tags.push(el); if (el.tag !== 'script') return;
+      if (el.src.includes('firestore-compat')) return void setT(() => { addFirestore(); el.onload(); }, 10);
       const isSdk = el.src.includes('app-check-compat'), how = isSdk ? P.net.sdk : P.net.rc;
       if (how === 'hang') return;
       setT(() => { if (el.removed) return; if (how === 'error') return el.onerror(); (isSdk ? addAppCheck : addGrecaptcha)(); el.onload(); }, typeof how === 'number' ? how : 10); } },
+  };
+  const addFirestore = () => { firebase.firestore = () => { P.order.push('firestore()'); return { made: P.order.length }; }; };
+  const touch = () => { if (P.net.storage === 'throw') throw new Error('SecurityError'); };
+  const localStorage = {
+    getItem: k => { touch(); return store.has(k) ? store.get(k) : null; },
+    setItem: (k, v) => { touch(); store.set(k, String(v)); },
+    removeItem: k => { touch(); store.delete(k); },
+  };
+  const indexedDB = {
+    open: name => {
+      P.idbOpens.push(name);
+      if (P.net.idb === 'throw') throw new Error('SecurityError');
+      const req = { result: { close: () => { P.idbClosed++; } } };
+      if (P.net.idb === 'error') setT(() => req.onerror({ preventDefault() {} }), 1);
+      else if (P.net.idb !== 'hang') setT(() => req.onsuccess(), typeof P.net.idb === 'number' ? P.net.idb : 1);
+      return req;
+    },
+    deleteDatabase: () => { P.idbDeleted++; },
   };
   const fetch = (url, opts) => {
     P.fetches.push({ url, opts });
@@ -69,7 +99,8 @@ function page(src, { key = true, host = 'jhoffmanteacher.github.io', protocol = 
     });
   };
   const ctx = { document, firebase, fetch, firebaseConfig: { ...CFG, projectId: project }, location: { hostname: host, protocol },
-    setTimeout: setT, clearTimeout: clearT, atob, Date: { now: () => P.now }, console: { warn: m => P.warns.push(String(m)) } };
+    setTimeout: setT, clearTimeout: clearT, atob, localStorage, Date: { now: () => P.now }, console: { warn: m => P.warns.push(String(m)) } };
+  if (P.net.idb !== 'none') ctx.indexedDB = indexedDB;
   ctx.window = ctx;
   vm.createContext(ctx);
   const set = /('guitar-class-2fd21': )'[^']*'(, 'guitar-class-practice': )'[^']*'/;
@@ -77,6 +108,7 @@ function page(src, { key = true, host = 'jhoffmanteacher.github.io', protocol = 
   vm.runInContext(src.replace(set, (m, a, b) => `${a}'${key ? KEY : ''}'${b}''`), ctx, { filename: 'appcheck.js' });
   P.AC = ctx.APP_CHECK;
   P.addAppCheck = addAppCheck;
+  P.ctx = ctx;
   P.scripts = part => P.tags.filter(t => t.tag === 'script' && t.src.includes(part));
   /* A promise's fate, readable after the clock has moved. */
   P.watch = p => { const w = { state: 'pending' }; p.then(v => { w.state = 'ok'; w.value = v; }, e => { w.state = 'no'; w.why = e && e.message; }); return w; };
@@ -130,16 +162,18 @@ test('SDK already there', async (s, ok) => {
   const p = page(s); p.addAppCheck(); await p.boot();
   ok(p.activations === 1 && p.tags.length === 0, 'activated, no tag');
 });
-test('SDK script blocked, retried later', async (s, ok) => {
+test('SDK script blocked: retried by a timer', async (s, ok) => {
   const p = page(s, { sdk: 'error' });
   const w = p.watch(p.AC.start()); await p.tick(20);
   ok(w.state === 'ok' && p.scripts('app-check-compat')[0].removed && p.activations === 0, 'resolves, tag removed');
-  p.net.sdk = 'ok';
   await p.tick(9 * MIN); p.AC.start(); await p.tick(20);
-  ok(p.scripts('app-check-compat').length === 1, 'not retried before 10 minutes');
-  await p.tick(2 * MIN); p.AC.start(); await p.tick(20);
-  ok(p.scripts('app-check-compat').length === 2 && p.activations === 1, 'retried after 10 minutes');
-  ok(p.warns.length === 1, 'one warning');
+  ok(p.scripts('app-check-compat').length === 1, 'not retried before 10 minutes, even when asked');
+  await p.tick(1 * MIN + 100);
+  ok(p.scripts('app-check-compat').length === 2 && p.activations === 0, 'retried by itself after 10 minutes, and fails again');
+  p.net.sdk = 'ok'; await p.tick(10 * MIN + 100);
+  ok(p.scripts('app-check-compat').length === 3 && p.activations === 1, 'and again, with no one calling start()');
+  await p.tick(30 * MIN);
+  ok(p.scripts('app-check-compat').length === 3 && p.warns.length === 1, 'no more once it loaded; one warning');
 });
 test('SDK script hangs or lands late', async (s, ok) => {
   const p = page(s, { sdk: 'hang' });
@@ -164,9 +198,14 @@ async function failure(s, ok, net, why, wait = 100) {
   const h = p.get(); await p.tick(1);
   ok(h.state === 'no' && h.why === 'waiting' && p.scripts('recaptcha').length + p.executes.length + p.fetches.length === tries, `${why}: nothing tried again before 10 minutes`);
   await p.tick(2 * MIN);
+  if (why === 'timeout') {   // a wait was paid: the retry runs behind a refusal
+    const r = p.get(); await p.tick(100);
+    ok(r.state === 'no' && r.why === 'waiting', `${why}: the retry is not waited for (${r.state} ${r.why})`);
+  }
   const i = p.get(); await p.tick(100);
   ok(i.state === 'ok', `${why}: works after 10 minutes (${i.state} ${i.why})`);
   ok(p.warns.filter(w => w === '[guitar-class] App Check: ' + why).length === 1, `${why}: warned once: ${p.warns.join(' | ')}`);
+  ok(!p.store.has('gcAppCheckSlow'), `${why}: nothing left remembered`);
   return p;
 }
 test('reCAPTCHA script blocked', async (s, ok) => {
@@ -182,10 +221,21 @@ test('reCAPTCHA script hangs', async (s, ok) => {
   const h = p.get(); await p.tick(1);
   ok(h.why === 'waiting', 'the next caller is refused at once');
   p.net.rc = 'ok'; await p.tick(11 * MIN);
+  p.get(); await p.tick(100);
   const i = p.get(); await p.tick(100);
   ok(i.state === 'ok' && p.scripts('recaptcha')[0].removed && p.scripts('recaptcha').length === 2, 'the hung tag is dropped and a fresh attempt works');
 });
-test('ready never fires', (s, ok) => failure(s, ok, { ready: 'never' }, 'timeout', 8000));
+test('ready never fires: a fresh tag next time', async (s, ok) => {
+  const p = await failure(s, ok, { ready: 'never' }, 'timeout', 8000);
+  ok(p.scripts('recaptcha').length === 2 && p.scripts('recaptcha')[0].removed, 'the tag that loaded but never got ready is replaced');
+});
+test('after ready has fired, the tag stays', async (s, ok) => {
+  const p = page(s); await p.boot();
+  p.get(); await p.tick(100);
+  p.net.execute = 'hang'; p.get(); await p.tick(11 * MIN);
+  p.net.execute = 'ok'; p.get(); await p.tick(100);
+  ok(p.scripts('recaptcha').length === 1 && !p.scripts('recaptcha')[0].removed && p.executes.length === 3, 'one tag through a hung execute and the next attempt');
+});
 test('ready throws', (s, ok) => failure(s, ok, { ready: 'throw' }, 'recaptcha-ready'));
 test('execute rejects', (s, ok) => failure(s, ok, { execute: 'reject' }, 'recaptcha-execute'));
 test('execute throws', (s, ok) => failure(s, ok, { execute: 'throw' }, 'recaptcha-execute'));
@@ -211,8 +261,11 @@ test('a late token is used', async (s, ok) => {
   await p.tick(15000);
   const i = p.get(); await p.tick(1);
   ok(i.state === 'ok' && i.value.token === 'tok-1' && p.fetches.length === 1, `the late token at once (${i.state} ${i.why})`);
-  const j = p.get(); await p.tick(30000);
-  ok(p.fetches.length === 2 && j.why === 'timeout', 'used once; the next call tries again with no 10-minute wait');
+  const j = p.get(); await p.tick(10);
+  ok(j.why === 'waiting' && p.fetches.length === 2, 'used once; the next call tries again with no 10-minute wait, and is not held');
+  await p.tick(30000);
+  const k = p.get(); await p.tick(1);
+  ok(k.state === 'ok' && k.value.token === 'tok-2', 'and takes that one late too');
 });
 test('an attempt over 60 s is abandoned', async (s, ok) => {
   const p = page(s, { delay: 70000 }); await p.boot();
@@ -221,11 +274,13 @@ test('an attempt over 60 s is abandoned', async (s, ok) => {
   const h = p.get(); await p.tick(1);
   ok(h.why === 'waiting', 'its token is not kept');
   p.net.delay = 10; await p.tick(10 * MIN);
+  p.get(); await p.tick(100);
   const i = p.get(); await p.tick(100);
   ok(i.state === 'ok' && i.value.token === 'tok-2', 'a fresh attempt');
   const q = page(s, { exchange: 'hang' }); await q.boot();
   q.get(); await q.tick(11 * MIN);
   q.net.exchange = 'ok';
+  q.get(); await q.tick(100);
   const k = q.get(); await q.tick(100);
   ok(k.state === 'ok' && q.fetches.length === 2, 'a hung exchange does not block later attempts');
 });
@@ -246,6 +301,148 @@ test('token()', async (s, ok) => {
   for (const bad of ['garbage', 'a.b.c', jwt(undefined)]) { p.listener({ token: bad }); ok(p.AC.token() === '', `never throws, '' for ${bad.slice(0, 12)}`); }
   p.listener(null); p.listenerError(new Error('x'));
   ok(p.AC.token() === '', 'an empty result and an error do nothing');
+});
+
+/* An abandoned attempt that answers while a newer one is under way must not take its place. */
+async function oldAnswer(s, ok, first, what) {
+  const p = page(s, { delay: 630000, exchange: first }); await p.boot();
+  p.get(); await p.tick(8000); await p.tick(10 * MIN + 100);
+  Object.assign(p.net, { delay: 40000, exchange: 'ok' });
+  p.get(); await p.tick(25000);
+  ok(p.fetches.length === 2, `${what}: the newer attempt is under way when the old one answers`);
+  await p.tick(20000);
+  const i = p.get(); await p.tick(1);
+  ok(i.state === 'ok' && i.value.token === 'tok-2', `${what}: the newer token is kept (${i.state} ${i.why})`);
+}
+test('an old success does not disturb a newer attempt', (s, ok) => oldAnswer(s, ok, 'ok', 'old success'));
+test('an old failure does not disturb a newer attempt', (s, ok) => oldAnswer(s, ok, 'network', 'old failure'));
+test('an old success does not take the newer attempt\'s place', async (s, ok) => {
+  const p = page(s, { delay: 630000 }); await p.boot();
+  p.get(); await p.tick(8000); await p.tick(10 * MIN + 100);
+  Object.assign(p.net, { delay: 40000, exchange: 500 });
+  p.get(); await p.tick(50000);
+  ok(p.warns.includes('[guitar-class] App Check: exchange-500'), 'the newer attempt\'s failure still counts: ' + p.warns.join(' | '));
+});
+test('a success ends the caller\'s timer', async (s, ok) => {
+  const p = page(s); await p.boot();
+  const g = p.get(); await p.tick(100); await p.tick(20000);
+  ok(g.state === 'ok' && p.warns.length === 0 && !p.store.has('gcAppCheckSlow'), 'no timeout afterwards');
+  const h = p.get(); await p.tick(100);
+  ok(h.state === 'ok', 'and nothing is refused');
+});
+test('an expired late token is not used', async (s, ok) => {
+  const p = page(s, { delay: 20000, ttl: '5s' }); await p.boot();
+  p.get(); await p.tick(31000);
+  const i = p.get(); await p.tick(1);
+  ok(i.state === 'no', `refused, not handed a dead token (${i.state} ${i.value && i.value.token})`);
+});
+test('only one wait on a page', async (s, ok) => {
+  const p = page(s, { rc: 'hang' }); await p.boot();
+  p.get(); await p.tick(8000);
+  await p.tick(10 * MIN + 100);
+  const h = p.get(); await p.tick(0);
+  ok(h.state === 'no' && h.why === 'waiting', `the next attempt holds no one (${h.state} ${h.why})`);
+  ok(p.scripts('recaptcha').length === 2, 'but it does run');
+});
+test('a timeout is remembered for 24 hours', async (s, ok) => {
+  const store = new Map(), p = page(s, { rc: 'hang', store }); await p.boot();
+  p.get(); await p.tick(8000);
+  const at = Number(store.get('gcAppCheckSlow'));
+  ok(store.size === 1 && at === p.now, 'one key, the time of the timeout: ' + [...store]);
+  const q = page(s, { store: new Map(store), now: at + 23 * 60 * MIN, delay: 5000 }); await q.boot();
+  const a = q.get(), b = q.get(); await q.tick(0);
+  ok(a.why === 'waiting' && b.why === 'waiting', 'the next page load waits for nothing');
+  await q.tick(6000);
+  const c = q.get(); await q.tick(1);
+  ok(c.state === 'ok' && q.fetches.length === 1 && !q.store.has('gcAppCheckSlow'), 'the attempt ran behind them; its success removes the key');
+  for (const [what, value, when] of [['over 24 hours old', String(at), at + 24 * 60 * MIN], ['not a time', 'x', at], ['in the future', String(at), at - 60 * MIN]]) {
+    const r = page(s, { rc: 'hang', store: new Map([['gcAppCheckSlow', value]]), now: when }); await r.boot();
+    const g = r.get(); await r.tick(100);
+    ok(g.state === 'pending', `a key ${what} is ignored`);
+  }
+  const t = page(s, { rc: 'hang', storage: 'throw' }); await t.boot();
+  const g = t.get(); await t.tick(8000);
+  ok(g.why === 'timeout', 'storage that throws: the wait still ends');
+  await t.tick(11 * MIN);
+  const h = t.get(); await t.tick(0);
+  ok(h.why === 'waiting', 'and the page itself still remembers');
+  const u = page(s, { storage: 'throw' }); await u.boot();
+  const i = u.get(); await u.tick(100);
+  ok(i.state === 'ok', 'and a token still comes');
+});
+test('IndexedDB is asked first', async (s, ok) => {
+  const p = page(s); p.AC.start();
+  ok(p.scripts('app-check-compat').length === 1 && p.idbOpens.join() === 'gc-appcheck-probe', 'our own database, beside the script load');
+  await p.tick(20);
+  ok(p.activations === 1 && p.idbClosed === 1 && p.idbDeleted === 0, 'closed, nothing deleted');
+  const n = page(s, { idb: 'none' }); await n.boot();
+  ok(n.activations === 1, 'no IndexedDB at all: the SDK does not wait for it, so activate');
+  for (const idb of ['error', 'throw']) {
+    const q = page(s, { idb }); const w = q.watch(q.AC.start()); await q.tick(20);
+    ok(w.state === 'ok' && q.activations === 0 && q.warns.join() === '[guitar-class] App Check: indexeddb', `${idb}: not activated, one warning`);
+  }
+  const h = page(s, { idb: 'hang' }); h.addAppCheck(); const w = h.watch(h.AC.start()); await h.tick(1499);
+  ok(w.state === 'pending', 'waiting at 1499 ms');
+  await h.tick(1);
+  ok(w.state === 'ok' && h.activations === 0, 'no answer by 1500 ms: not activated');
+  const l = page(s, { idb: 3000 }); await l.boot(); await l.tick(5000);
+  ok(l.activations === 0 && l.idbClosed === 1, 'an answer too late: closed, still not activated');
+});
+test('reCAPTCHA\'s own rejections', async (s, ok) => {
+  const noise = [null, undefined, 'Timeout', new Error('Timeout'), { message: 'x', stack: 'at https://www.gstatic.com/recaptcha/releases/a/recaptcha__en.js:1' }, 'reCAPTCHA placeholder element must be an element or id'];
+  const ours = [new Error('boom'), 'boom', {}, 0, new Error('Firestore SDK failed to load')];
+  const p = page(s);
+  ok(noise.every(r => p.AC.ownNoise(r) === true), 'all of reCAPTCHA\'s: ' + noise.map(r => p.AC.ownNoise(r)));
+  ok(ours.every(r => p.AC.ownNoise(r) === false), 'none of the site\'s: ' + ours.map(r => p.AC.ownNoise(r)));
+  const off = page(s, { key: false });
+  ok([...noise, ...ours].every(r => off.AC.ownNoise(r) === false), 'no key: nothing is');
+  /* app/boot.js's real listener */
+  for (const [q, reason, quiet] of [[p, null, true], [p, new Error('boom'), false], [off, null, false], [off, 'Timeout', false]]) {
+    let heard, banners = 0, reports = 0;
+    const box = { APP_CHECK: q.AC, window: { addEventListener: (t, fn) => { heard = fn; } }, console: { warn() {}, error() {} },
+      showBanner: () => banners++, SITE_ERRORS: { report: () => reports++ } };
+    vm.runInNewContext(cut('app/boot.js', "window.addEventListener('unhandledrejection'"), box);
+    heard({ reason });
+    ok(banners === (quiet ? 0 : 1) && reports === banners, `boot.js with ${reason}: ${banners} banner(s), ${reports} report(s)`);
+  }
+});
+test('the real ensureDb() waits for App Check', async (s, ok) => {
+  const code = 'var db = null, firebaseReady = true, _firestoreLoad = null;\n' + cut('app/boot.js', 'function loadFirestoreSdk()') + cut('app/boot.js', 'async function ensureDb()');
+  for (const sdk of ['ok', 3000, 'hang']) {
+    const p = page(s, { sdk });
+    vm.runInContext(code, p.ctx);
+    const a = p.watch(p.ctx.ensureDb()), b = p.watch(p.ctx.ensureDb());
+    await p.tick(2000);
+    if (sdk !== 'ok') ok(a.state === 'pending', `${sdk}: no Firestore before App Check`);
+    await p.tick(2000);
+    ok(a.state === 'ok' && b.state === 'ok' && !!a.value && !!b.value, `${sdk}: both calls get db within 4 s (${a.state} ${a.why})`);
+    if (sdk !== 'hang') ok(p.order[0] === 'activate' && p.order[1] === 'firestore()' && p.activations === 1, `${sdk}: activate, then firestore(): ${p.order}`);
+    else ok(p.activations === 0, 'a hung SDK: db without App Check');
+  }
+  const off = page(s, { key: false });
+  vm.runInContext(code, off.ctx);
+  const w = off.watch(off.ctx.ensureDb()); await off.tick(20);
+  ok(w.state === 'ok' && off.scripts('app-check').length === 0 && off.tags.length === 1, 'no key: the Firestore script alone');
+});
+test('the real keepaliveFlush() sends the token', async (s, ok) => {
+  const code = cut('practice-minutes.js', 'function keepaliveFlush()');
+  const run = async (opts, token) => {
+    const p = page(s, opts); await p.boot();
+    if (token) p.listener && p.listener({ token });
+    let sent = null;
+    vm.runInContext(`var S = { uid: 'u', loading: false, inflight: null, pend: {} }, idToken = 'id', idTokenUid = 'u', deniedUntil = 0, DEAD_LINK_MS = 1,
+      navigator = { onLine: true }, takePending = function(){ return { d: 1 }; }, applyConfirmed = function(){},
+      buildOps = function(){ return [{ kind: 'day', id: 'd', inc: 1 }]; };` + code, p.ctx);
+    p.ctx.fetch = (url, o) => { sent = o; return { catch() {} }; };
+    p.ctx.keepaliveFlush();
+    return sent && sent.headers;
+  };
+  const good = jwt(START / 1000 + 5000);
+  const on = await run({}, good);
+  ok(on && on['X-Firebase-AppCheck'] === good && on.Authorization === 'Bearer id', 'the header: ' + JSON.stringify(on));
+  for (const [what, h] of [['no token yet', await run({})], ['an expired token', await run({}, jwt(1))], ['no key', await run({ key: false }, good)]]) {
+    ok(h && !('X-Firebase-AppCheck' in h) && Object.keys(h).join() === 'Content-Type,Authorization', `${what}: today's headers`);
+  }
 });
 
 async function runAll(src) {
@@ -270,7 +467,23 @@ const BREAKS = [
   ['no wait after a failure', `if(now < retryAt) return refuse('waiting');`, ``],
   ['a late token is thrown away', `if(a.timedOut) late = r;`, ``],
   ['an old attempt is never abandoned', `if(!attempt || now - attempt.at >= ATTEMPT_MS) newAttempt();`, `if(!attempt) newAttempt();`],
-  ['a hung script is kept', `if(recaptcha && !recaptcha.loaded){`, `if(false){`],
+  ['a hung script is kept', `if(recaptcha && !recaptcha.ready){`, `if(false){`],
+  ['a loaded tag that never got ready is kept', `s.promise.then(null, `, `s.promise.then(function(){ s.ready = true; }, `],
+  ['a ready tag is dropped', `if(recaptcha && !recaptcha.ready){`, `if(recaptcha){`],
+  ['an old success takes over', `forgetSlow();\n      if(attempt !== a) return;`, `forgetSlow();`],
+  ['an old failure takes over', `}, function(e){\n      if(attempt !== a) return;`, `}, function(e){`],
+  ['the caller\'s timer runs on', `function(r){ clearTimeout(timer); resolve(r); }`, `function(r){ resolve(r); }`],
+  ['an expired late token is used', `if(kept.expireTimeMillis > now) return`, `return`],
+  ['every caller waits again', `if(givenUp()){ a.timedOut`, `if(false){ a.timedOut`],
+  ['a timeout is not remembered', `try { localStorage.setItem(SLOW_KEY, String(Date.now())); } catch(e){}`, ``],
+  ['a success keeps the key', `try { localStorage.removeItem(SLOW_KEY); } catch(e){}`, ``],
+  ['the key never ages', ` && age < SLOW_MS`, ``],
+  ['ownNoise speaks with no key', `if(!on()) return false;`, ``],
+  ['ownNoise swallows everything', `return /recaptcha/i.test(`, `return true || /recaptcha/i.test(`],
+  ['activated without IndexedDB', `if(ok) activate(); else warn('indexeddb');`, `activate();`],
+  ['no time limit for IndexedDB', `var timer = setTimeout(no, PROBE_MS);`, `var timer = 0;`],
+  ['the probe stays open', `try { req.result.close(); } catch(e){} `, ``],
+  ['a failed SDK is never retried', `sdkRetry = setTimeout(function(){ sdkFailedAt = -Infinity; start(); }, RETRY_MS);`, ``],
   ['each caller starts its own attempt', `if(!attempt || now - attempt.at >= ATTEMPT_MS) newAttempt();`, `newAttempt();`],
   ['an expired token is sent', `.exp * 1000 > Date.now() ? latest : ''`, `.exp ? latest : ''`],
   ['a refused exchange is accepted', `if(!res.ok) throw new Error('exchange-' + res.status);`, ``],
