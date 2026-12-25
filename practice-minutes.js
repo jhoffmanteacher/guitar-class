@@ -1101,9 +1101,12 @@
         updateTransforms: [{ fieldPath: 'seconds', increment: { integerValue: String(o.inc) } }] };
     });
     try {
+      var headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken };
+      var appCheck = typeof APP_CHECK !== 'undefined' && APP_CHECK.on() ? APP_CHECK.token() : '';
+      if(appCheck) headers['X-Firebase-AppCheck'] = appCheck;
       fetch('https://firestore.googleapis.com/v1/projects/' + proj + '/databases/(default)/documents:commit', {
         method: 'POST', keepalive: true,
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
+        headers: headers,
         body: JSON.stringify({ writes: writes })
       }).catch(function(){});
       /* Assume it lands: on a link that is answering (above) it nearly always

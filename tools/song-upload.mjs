@@ -57,6 +57,10 @@
    and nothing is written. The id, the stored file name and the length come from the list entry, not from the local
    file. The project, and its public web key, are read from firebase-config.js.
 
+   APP CHECK. Optional GC_APPCHECK_DEBUG_TOKEN (from the Firebase console; never used with --emulator): traded, with
+   the uploader's key, for an App Check token that every Firestore call then carries. Needed only once enforcement is
+   on; that key's API restrictions must then allow the Firebase App Check API too.
+
    ORDER OF WRITES (per file): the head 'uploading'; the pieces 0 … n-1 in order (900,000 bytes each, one commit
    each); the head 'ready'. A failure part-way leaves the head 'uploading', which the site refuses to play: run the
    tool again. Then the read-back: the head, every piece, the joined bytes' SHA-256 against the list. A song whose
@@ -93,6 +97,7 @@ const warn = (...a) => console.error(scrub(a.join(' ')));
 const errText = e => scrub((e && e.message) || e);
 class Refused extends Error {}     // a Firestore PERMISSION_DENIED (403)
 class NotAnonymous extends Error {}
+class AppCheckFailed extends Refused {}   // stops the run like a refusal, with its own message
 const mb = n => (n / 1e6).toFixed(1) + ' MB';
 
 /* ── arguments ── */
@@ -125,7 +130,7 @@ export function classProjectForTool(root) {
   if (!k) throw new Error('Set the environment variable GC_SONG_UPLOADER_API_KEY (the uploader\'s own API key; the site\'s web key refuses calls from outside the site).');
   const cfg = readClassProject(root);
   hide(k);
-  return { projectId: cfg.projectId, apiKey: k };
+  return { projectId: cfg.projectId, apiKey: k, appId: cfg.appId };
 }
 export function readClassProject(root) {
   const src = readFileSync(join(root, 'firebase-config.js'), 'utf8');
@@ -137,7 +142,8 @@ export function readClassProject(root) {
   const block = src.slice(start, end);
   const k = /apiKey:\s*["']([^"']+)["']/.exec(block);
   if (!k) throw new Error(`the "${CLASS_PROJECT}" block in firebase-config.js has no apiKey`);
-  return { projectId: CLASS_PROJECT, apiKey: k[1] };
+  const a = /appId:\s*["']([^"']+)["']/.exec(block);
+  return { projectId: CLASS_PROJECT, apiKey: k[1], appId: a ? a[1] : null };
 }
 
 /* ── the list ── */
@@ -180,6 +186,26 @@ function makeClient(o, cfg) {
   const docsRoot = `projects/${cfg.projectId}/databases/(default)/documents`;
   const base = `${fsHost}/v1/${docsRoot}`;
   const c = { idToken: null, signedAt: 0, uid: null, refreshToken: null, authBase };
+  const debug = o.emulator ? '' : (process.env.GC_APPCHECK_DEBUG_TOKEN || '').trim();
+  hide(debug);
+  let check = null;   // the App Check token: { token, until }
+  c.appCheck = async () => {
+    if (!debug) return {};
+    if (!check || Date.now() >= check.until) {
+      let res, body;
+      try {
+        res = await fetch(`https://firebaseappcheck.googleapis.com/v1/projects/${cfg.projectId}/apps/${cfg.appId}:exchangeDebugToken?key=${encodeURIComponent(cfg.apiKey)}`, {
+          redirect: 'error', method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ debug_token: debug }) });
+        body = await res.json();
+      } catch (e) { throw new AppCheckFailed(`App Check: the debug token could not be exchanged (${errText(e)})`); }
+      const ttl = parseFloat(body && body.ttl);
+      if (!res.ok || !body.token || !(ttl > 0)) throw new AppCheckFailed(`App Check: the debug token was not accepted (${scrub((body && body.error && body.error.message) || 'HTTP ' + res.status)}). Check GC_APPCHECK_DEBUG_TOKEN and that the uploader's key allows the Firebase App Check API.`);
+      hide(body.token);
+      /* Renewed five minutes before it ends (half-way, for a very short one). */
+      check = { token: body.token, until: Date.now() + (ttl - Math.min(300, ttl / 2)) * 1000 };
+    }
+    return { 'X-Firebase-AppCheck': check.token };
+  };
   c.signIn = async refreshToken => {
     let res, body;
     try {
@@ -197,9 +223,10 @@ function makeClient(o, cfg) {
   };
   c.fresh = async () => { if (Date.now() - c.signedAt > TOKEN_LIFE_MS) { await c.signIn(c.refreshToken); say('Signed in again (the token was nearly an hour old).'); } };
   const call = async (method, url, body) => {
+    const appCheck = await c.appCheck();
     let res;
     try {
-      res = await fetch(url, { redirect: 'error', method, headers: { Authorization: `Bearer ${c.idToken}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+      res = await fetch(url, { redirect: 'error', method, headers: { Authorization: `Bearer ${c.idToken}`, ...appCheck, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
     } catch (e) { throw new Error(errText(e)); }
     if (res.status === 403) throw new Refused('PERMISSION_DENIED');
     if (res.status === 404 && method === 'GET') return null;
@@ -374,6 +401,7 @@ async function main() {
   try {
     await c.signIn(token);
     say(`Signed in (an anonymous account, uid ${c.uid}).`);
+    await c.appCheck();   // a bad debug token is one error here, not one per file
     for (const { id, entry, buf } of plan) {
       let head;
       try { head = await c.get(`songFiles/${id}`); }
@@ -397,7 +425,7 @@ async function main() {
       uploaded++;
     }
   } catch (e) {
-    if (e instanceof Refused) warn('Firestore refused (PERMISSION_DENIED). Are the rules with isSongUploader() pasted, and is this the account whose UID they name?');
+    if (e instanceof Refused && !(e instanceof AppCheckFailed)) warn('Firestore refused (PERMISSION_DENIED). Are the rules with isSongUploader() pasted, and is this the account whose UID they name?');
     else warn(errText(e));
     failed++; code = 1;
   }

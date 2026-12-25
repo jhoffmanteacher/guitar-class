@@ -22,7 +22,7 @@
    progress-saving behave exactly as before.
    ════════════════════════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'guitar-class-2026-12-25-b66332828e';
+const CACHE_VERSION = 'guitar-class-2026-12-25-67b2ac0b4a';
 
 /* BACKING-TRACK AUDIO (2026-10-30 rewrite). Every track lives in ONE cache that
    never changes name, AUDIO_CACHE, apart from the shell's CACHE_VERSION: a routine
@@ -182,6 +182,7 @@ const PRECACHE_CRITICAL = [
   './i18n.js',
   './config-main.js',
   './firebase-config.js',
+  './appcheck.js',
   './guitar-diagrams.js',
   './app/boot.js',
   './app/save.js',
@@ -328,6 +329,7 @@ const ASSETS = [
   './fingerview-site-adapter.js',
   './config-main.js',
   './firebase-config.js',
+  './appcheck.js',
   './manifest.json',
   './icon.svg',
   './apple-touch-icon.png',

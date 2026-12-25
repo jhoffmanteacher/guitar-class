@@ -1,11 +1,11 @@
 /* tools/checks/privacy.mjs — rules and privacy: the school gate, removing one student, the error log, song requests,
    the privacy notice, the student-data hook, recording zips.
-   Sections: 1dt, 1ee, 1de, 1dr, 1ec, 1dc, 1dd.
+   Sections: 1dt, 1ee, 1de, 1dr, 1ec, 1dc, 1dd, 1gq, 1gr.
    Part of tools/checks.mjs (cut into one file per area on 2026-12-05; section numbers, headings and run order
    unchanged): tools/checks.mjs imports these and runs them in its main(), in its fixed order. Shared helpers and the
    run's counts (TALLY) are in ./lib.mjs. */
 
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { siteParts, siteSource } from '../site-src.mjs';
 import { createHash } from 'node:crypto';
@@ -781,5 +781,63 @@ function checkPdfNoEval() {
   else if (!bad) ok(`${n} of ${n} getDocument( calls pass isEvalSupported: false`);
 }
 
-export { checkPdfNoEval, checkRulesSchoolGate, checkRemoveOne, checkSiteErrors, checkSongRequests, checkPrivacyNotice,
+/* ════════════════════════════════════════════════════════════════════
+   1gr. APP CHECK (2026-12-25), built and switched off — appcheck.js.
+   RUN by tools/app-check-sim.mjs (its case count pinned). The rest are source
+   pins: every page that loads firebase-config.js loads appcheck.js right after
+   it; the three hooks are guarded (no key = today's path); only ensureDb() and
+   journey.js start it (never signIn() or page load: the Google popup would be
+   blocked); the shared CSP is one text on every page and lets reCAPTCHA in; and
+   a project with a key needs privacy.html to say "reCAPTCHA" in both languages.
+   ════════════════════════════════════════════════════════════════════ */
+const APP_CHECK_SIM_PIN = 24;
+function checkAppCheck() {
+  head('1gr. App Check (off with no key): the sim runs; script tags, hooks, CSP and the privacy notice are pinned');
+  let bad = 0;
+  const fail = m => { err('1gr: ' + m); TALLY.problems++; bad++; };
+  const read = f => { try { return readFileSync(join(ROOT, f), 'utf8').replace(/\r\n/g, '\n'); } catch { return ''; } };
+
+  const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'app-check-sim.mjs')], { encoding: 'utf8', timeout: 120000 });
+  const m = /app-check-sim: (\d+) passed, (\d+) failed/.exec(r.stdout || '');
+  if (r.status !== 0 || !m) {
+    fail('tools/app-check-sim.mjs failed (exit ' + r.status + ')' + (r.error ? ': ' + r.error.message : ''));
+    for (const l of ((r.stdout || '') + (r.stderr || '')).trim().split('\n').filter(l => /✗|Error/.test(l)).slice(0, 6)) console.log(`${C.dim}      ${l}${C.reset}`);
+  } else if (+m[1] !== APP_CHECK_SIM_PIN || +m[2] !== 0) fail(`app-check-sim ran ${m[1]} cases (${m[2]} failed); pinned at ${APP_CHECK_SIM_PIN} — re-pin only for a case added or removed on purpose`);
+
+  let tabs = [];
+  try { tabs = readdirSync(join(ROOT, 'tabs')).filter(f => f.endsWith('.html')).map(f => 'tabs/' + f); } catch { fail('tabs/ could not be read'); }
+  const loaders = ['index.html', ...tabs];
+  for (const p of loaders) {
+    const pre = p.startsWith('tabs/') ? '../' : '';
+    if (!read(p).includes(`<script defer src="${pre}firebase-config.js"></script>\n<script defer src="${pre}appcheck.js"></script>`)) fail(`${p} must load ${pre}appcheck.js on the line right after ${pre}firebase-config.js`);
+  }
+
+  const boot = stripJsComments(read('app/boot.js')), journey = stripJsComments(read('tabs/journey.js')), minutes = stripJsComments(read('practice-minutes.js'));
+  const GUARD = "typeof APP_CHECK !== 'undefined' && APP_CHECK.on()";
+  const ensure = jsFunctionBody(boot, 'ensureDb') || '';
+  const at = (t, s) => t.indexOf(s);
+  if (!(at(ensure, GUARD) >= 0 && at(ensure, 'APP_CHECK.start()') > at(ensure, GUARD) && at(ensure, 'if(check) await check;') > 0 && at(ensure, 'firebase.firestore()') > at(ensure, 'if(check) await check;'))) fail('app/boot.js ensureDb() must wait for APP_CHECK.start(), behind the guard, before db = firebase.firestore()');
+  if ((boot.match(/APP_CHECK\.start\(/g) || []).length !== 1) fail('app/boot.js must call APP_CHECK.start() in ensureDb() only: started at page load or in signIn(), the Google popup is blocked');
+  if (!(at(journey, GUARD) >= 0 && at(journey, 'APP_CHECK.start()') > at(journey, GUARD) && at(journey, 'return check;') > 0 && at(journey, 'fbDb = firebase.firestore()') > at(journey, 'return check;'))) fail('tabs/journey.js must wait for APP_CHECK.start(), behind the guard, before fbDb = firebase.firestore()');
+  if (!minutes.includes(GUARD + " ? APP_CHECK.token() : ''") || !minutes.includes("if(appCheck) headers['X-Firebase-AppCheck'] = appCheck;")) fail("practice-minutes.js keepaliveFlush() must send X-Firebase-AppCheck only for a non-empty APP_CHECK.token(), behind the guard");
+
+  const cspPages = [...loaders, '404.html'];
+  const csps = cspPages.map(p => (/<meta http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(read(p)) || [])[1] || '');
+  const differ = cspPages.filter((p, i) => csps[i] !== csps[0]);
+  if (!csps[0] || differ.length) fail(`the shared Content-Security-Policy differs from index.html's on: ${differ.join(', ') || 'index.html has none'}`);
+  const dir = name => ((new RegExp(name + '\\s([^;]*);').exec(csps[0]) || [])[1] || '').split(/\s+/);
+  if (!dir('script-src').includes('https://www.google.com/recaptcha/') || !dir('frame-src').includes('https://recaptcha.google.com/recaptcha/')) fail('the shared CSP needs https://www.google.com/recaptcha/ in script-src and https://recaptcha.google.com/recaptcha/ in frame-src');
+
+  const table = (/var APP_CHECK_KEYS = \{([^}]*)\};/.exec(read('appcheck.js')) || [])[1] || '';
+  const keys = [...table.matchAll(/'[\w-]+':\s*'([^']*)'/g)].map(x => x[1]);
+  if (keys.length !== 2) fail(`appcheck.js APP_CHECK_KEYS must list the two projects as plain quoted strings (found ${keys.length})`);
+  const on = keys.filter(Boolean).length;
+  if (on) for (const lang of ['en', 'es']) {
+    const n = privacyNoticeText(read('privacy.html'), lang);
+    if (!n || !n.text.includes('reCAPTCHA')) fail(`appcheck.js has a site key, so the privacy notice (${lang}) must say the site uses reCAPTCHA (its badge is hidden; the wording is Jonathan's)`);
+  }
+  if (!bad) ok(`app-check-sim ${m[1]} of ${APP_CHECK_SIM_PIN} cases; ${loaders.length} pages load it; 3 hooks guarded; ${cspPages.length} CSP copies identical; ${on} of 2 projects have a key`);
+}
+
+export { checkAppCheck, checkPdfNoEval, checkRulesSchoolGate, checkRemoveOne, checkSiteErrors, checkSongRequests, checkPrivacyNotice,
   checkNoStudentDataHook, checkMicZipsAnonymous };

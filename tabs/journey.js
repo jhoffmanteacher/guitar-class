@@ -1797,7 +1797,14 @@ window.addEventListener('load', function(){
     }
     var gen = loadGen;
     authSettled = true;
-    loadFirestoreSdk().then(function(){
+    var sdk = loadFirestoreSdk();
+    /* App Check (../appcheck.js, off with no key) is waited for before the first firebase.firestore() (as ensureDb()
+       in app/boot.js); the wait is before the gen test below, so a sign-out during it is caught too. */
+    if(typeof APP_CHECK !== 'undefined' && APP_CHECK.on()){
+      var check = APP_CHECK.start();
+      sdk = sdk.then(function(){ return check; });
+    }
+    sdk.then(function(){
       /* The SDK took long enough for a sign-out (or another sign-in) to come
          in meanwhile: this student is not the one here any more, so don't
          bring them back as fbUser. The newer auth change runs its own load. */

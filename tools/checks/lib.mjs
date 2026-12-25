@@ -89,7 +89,7 @@ const SHELL_FILES = [
   'index.html', '404.html', 'privacy.html', 'mood-chart.html', 'tuning-sim.html', 'styles.css', 'site-fill.js', 'i18n.js', 'guitar-diagrams.js', 'class-activities.js', ...siteParts('app.js', ROOT), 'practice-minutes-config.js', 'practice-minutes.js', 'fab-tools.js', 'tuner.js', 'tuning-guitar.js', ...siteParts('coach.js', ROOT), ...siteParts('teacher.js', ROOT), 'live-quiz.js', 'live-quiz-teacher.js', 'live-changes.js', 'live-hilo.js', 'live-saw.js', 'live-strum.js', 'live-spot.js', 'config-main.js',
   'trainer-core.js', 'trainer-audio.js', 'trainer-ui.js', 'trainer-site-adapter.js',
   'fingerview-core.js', 'fingerview-ui.js', 'fingerview.css', 'fingerview-video.js', 'fingerview-game.js', 'fingerview-site-adapter.js',
-  'firebase-config.js', 'manifest.json', 'icon.svg',
+  'firebase-config.js', 'appcheck.js', 'manifest.json', 'icon.svg',
   ...MODULE_FILES,
   ...TAB_PAGES,
   ...LYRICS_PAGE_FILES,

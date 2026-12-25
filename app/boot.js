@@ -521,10 +521,14 @@ function loadFirestoreSdk(){
   });
   return _firestoreLoad;
 }
+/* App Check (appcheck.js, off with no key) is waited for HERE, before the first firebase.firestore(), and never in
+   signIn() or at page load: active before the Google popup, it makes Auth wait for a token and the popup is blocked. */
 async function ensureDb(){
   if(db) return db;
   if(!firebaseReady) return null;
+  const check = typeof APP_CHECK !== 'undefined' && APP_CHECK.on() ? APP_CHECK.start() : null;   // alongside the SDK
   await loadFirestoreSdk();
+  if(check) await check;
   db = firebase.firestore();
   return db;
 }
