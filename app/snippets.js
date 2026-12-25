@@ -1338,6 +1338,43 @@ const SNIPPET_TRACKS = {
       266.211, 268.612, 271.009, 273.417, 275.821,
     ],
   },
+  /* Las Noches — Junior H (ca-103, 2026-12-25; Jonathan uploaded the record). The RECORD, ONE file and no slow
+     tier (ONE-FILE SPEEDS, app/cards.js: this file at 0.65 / 0.85 / 0.9 / 1, pitch held; checks.mjs 1ak
+     ONE_FILE_CODED_TRACKS). PRIVATE (app/songfiles.js); never in audio/. Written by tools/new-playalong.mjs
+     (spec v2). Measured by tools/song-build.mjs (tools/song-analyze.py: a beat map of 147 bar lines, the
+     largest gap from a steady grid 91.9 ms; beat 1 from the bass; 6/8: six tracked eighths a bar, counted as
+     two big beats). THE PITCH: Jonathan asked for it a whole step down (2026-12-25): his mp3, rubberband -200
+     cents, formants held, timing untouched, then measured; his Moises chart (key A) moved down the same step.
+     THE CHORDS: one 8-bar loop, Am Bm C Bm, two bars each, bars 1 to 146: the chroma and the bass of each bar
+     with the vocals taken out put no change on the bar before its downbeat, so the builder's early changes (a
+     bass walk) were laid back on the bar lines. */
+  'las-noches': {
+    src:     'private:junior-h-las-noches-backing-g-234bpm-440hz-full',
+    trackBpm: 234,
+    feltBpm: 234 / 3,
+    beatsPerBar: 2,
+    countSix: true,                     // chord grid counts the bar 1-6 — see COUNT IN SIX
+    durationSec: 226.368,
+    anchor: 0.231,
+    anchorVerified: true,
+    barTimes: [
+      0.231, 1.811, 3.345, 4.889, 6.429, 7.934, 9.452, 11.030, 12.577, 14.083,
+      15.623, 17.167, 18.697, 20.231, 21.771, 23.305, 24.818, 26.358, 27.909, 29.474,
+      31.017, 32.529, 34.055, 35.574, 37.102, 38.648, 40.206, 41.744, 43.273, 44.808,
+      46.344, 47.904, 49.466, 51.010, 52.522, 54.037, 55.567, 57.126, 58.688, 60.213,
+      61.746, 63.286, 64.847, 66.376, 67.898, 69.433, 70.977, 72.517, 74.058, 75.594,
+      77.147, 78.689, 80.243, 81.769, 83.307, 84.834, 86.364, 87.908, 89.443, 90.997,
+      92.557, 94.066, 95.585, 97.129, 98.681, 100.229, 101.758, 103.277, 104.807, 106.365,
+      107.925, 109.458, 110.997, 112.536, 114.075, 115.603, 117.143, 118.680, 120.187, 121.705,
+      123.286, 124.849, 126.368, 127.902, 129.454, 131.020, 132.560, 134.049, 135.583, 137.116,
+      138.666, 140.207, 141.745, 143.274, 144.822, 146.366, 147.916, 149.462, 150.993, 152.512,
+      154.040, 155.586, 157.135, 158.702, 160.236, 161.754, 163.303, 164.830, 166.361, 167.924,
+      169.446, 170.967, 172.520, 174.064, 175.591, 177.139, 178.681, 180.200, 181.722, 183.283,
+      184.825, 186.380, 187.918, 189.434, 190.958, 192.532, 194.063, 195.598, 197.137, 198.664,
+      200.207, 201.748, 203.289, 204.834, 206.370, 207.902, 209.438, 210.987, 212.527, 214.065,
+      215.618, 217.150, 218.680, 220.226, 221.791, 223.356, 224.921,
+    ],
+  },
 };
 /* Does this track have a full mix at all? Both tiers or neither — the toggle
    has to survive the Slow button. */
