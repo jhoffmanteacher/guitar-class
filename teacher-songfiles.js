@@ -264,6 +264,7 @@ const TEACHER_SF_SONGS = {
   'olivia-rodrigo-the-cure': ['Olivia Rodrigo', 'The Cure'],
   'peso-pluma-junior-h-luna': ['Peso Pluma & Junior H', 'Luna'],
   'queen-dont-stop-me-now': ['Queen', 'Don’t Stop Me Now'],
+  'return-to-normal-wayfaring-stranger': ['Return to Normal', 'Wayfaring Stranger'],
   'ritchie-valens-la-bamba': ['Ritchie Valens', 'La Bamba'],
   'stuck-in-the-sound-lets-go': ['Stuck in the Sound', 'Let’s Go'],
   'the-beatles-let-it-be': ['The Beatles', 'Let It Be'],

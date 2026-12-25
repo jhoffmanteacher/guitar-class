@@ -261,7 +261,7 @@ const BREAKS = [
 ];
 
 /* Cards with a private lyric sheet (cardsCheck, THE PRIVATE SHEETS): a new one gets its entry and this count. */
-const PRIVATE_SHEET_CARDS = 14;   // 2026-12-16: +1, ca-94 (Middle of the Road).
+const PRIVATE_SHEET_CARDS = 15;   // 2026-12-16: +1, ca-94 (Middle of the Road).
 const real = suite(load(SRC), false);
 let cardsLine = '';
 if (!process.argv.includes('--no-cards')) {

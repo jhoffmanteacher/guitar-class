@@ -489,7 +489,7 @@ const SONG_GENRES = {
   'soul': ['ain t no sunshine', 'stand by me'],
   'blues': ['12 bar blues in e', 'boom boom'],
   'reggae': ['buffalo soldier', 'no woman no cry', 'three little birds'],
-  'folk': ['blackbird', 'hallelujah', 'house of the rising sun', 'wagon wheel'],
+  'folk': ['blackbird', 'hallelujah', 'house of the rising sun', 'wagon wheel', 'wayfaring stranger'],
   'traditional': ['cielito lindo', 'de colores', 'happy birthday', 'jingle bells', 'mary had a little lamb', 'twinkle twinkle'],
   'tv': ['the simpsons theme'],
 };
@@ -517,7 +517,7 @@ const SONG_LEVELS = {
     'de musica ligera', 'ella', 'ella baila sola', 'esta danada', 'hallelujah', 'highway to hell', 'house of the rising sun',
     'i was made for lovin you', 'i m yours', 'intro', 'iris', 'island in the sun', 'just like heaven', 'let it be', 'let s go', 'middle of the road', 'no woman no cry', 'oye mi amor', 'sailor song',
     'smells like teen spirit', 'sweet child o mine', 'vuelve a la vida', 'wonderwall'],
-  'hard': ['back in black', 'blackbird', 'crazy train', 'everlong', 'frances limon', 'hey jude', 'hotel california', 'maggot brain', 'purple haze', 'the simpsons theme'],
+  'hard': ['back in black', 'blackbird', 'crazy train', 'everlong', 'frances limon', 'hey jude', 'hotel california', 'maggot brain', 'purple haze', 'the simpsons theme', 'wayfaring stranger'],
 };
 const SONG_LEVEL_OF = Object.fromEntries(Object.entries(SONG_LEVELS).flatMap(([l, keys]) => keys.map(k => [k, l])));
 /* A row's level: by the module song's English title first, else the row's title (as songGenreFor); '' when unlisted. */

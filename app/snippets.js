@@ -1308,6 +1308,36 @@ const SNIPPET_TRACKS = {
       187.167, 189.500, 191.817, 194.094, 196.404, 198.705, 201.032, 203.381, 205.695, 208.027,
     ],
   },
+  /* Wayfaring Stranger — Return to Normal (ca-102, 2026-12-25; a CC BY-NC 4.0 recording from the Free Music Archive). The RECORD, ONE
+     file and no slow tier (ONE-FILE SPEEDS, app/cards.js: this file at 0.65 / 0.85 / 0.9 / 1, pitch held;
+     checks.mjs 1ak ONE_FILE_CODED_TRACKS). PRIVATE (app/songfiles.js); never in audio/. Written by
+     tools/new-playalong.mjs (spec v2). Measured by tools/song-build.mjs (tools/song-analyze.py: a beat map of
+     115 bar lines, the largest gap from a steady grid 22.5 ms; beat 1 from the bass). */
+  'wayfaring-stranger': {
+    src:     'private:return-to-normal-wayfaring-stranger-backing-am-100bpm-440hz-full',
+    trackBpm: 100,
+    feltBpm: 100,
+    beatsPerBar: 4,
+    durationSec: 279.693,
+    anchor: 2.221,
+    anchorVerified: true,
+    pickupBeats: 3,
+    pickupAt: 0.421,
+    barTimes: [
+      2.221, 4.620, 7.024, 9.418, 11.817, 14.215, 16.620, 18.993, 21.418, 23.815,
+      26.221, 28.627, 31.027, 33.409, 35.812, 38.206, 40.611, 43.033, 45.431, 47.803,
+      50.202, 52.608, 55.019, 57.421, 59.821, 62.221, 64.619, 67.016, 69.429, 71.809,
+      74.196, 76.603, 79.012, 81.414, 83.802, 86.195, 88.602, 91.014, 93.412, 95.809,
+      98.197, 100.602, 102.993, 105.393, 107.813, 110.219, 112.613, 115.023, 117.420, 119.821,
+      122.214, 124.609, 127.013, 129.417, 131.811, 134.212, 136.622, 139.019, 141.411, 143.811,
+      146.217, 148.620, 151.027, 153.418, 155.814, 158.224, 160.624, 163.015, 165.433, 167.825,
+      170.215, 172.609, 175.018, 177.423, 179.831, 182.208, 184.609, 187.009, 189.421, 191.821,
+      194.223, 196.616, 199.012, 201.411, 203.826, 206.222, 208.622, 211.015, 213.401, 215.817,
+      218.221, 220.613, 223.018, 225.419, 227.810, 230.212, 232.612, 235.021, 237.428, 239.831,
+      242.217, 244.611, 247.008, 249.405, 251.792, 254.202, 256.611, 258.998, 261.397, 263.814,
+      266.211, 268.612, 271.009, 273.417, 275.821,
+    ],
+  },
 };
 /* Does this track have a full mix at all? Both tiers or neither — the toggle
    has to survive the Slow button. */

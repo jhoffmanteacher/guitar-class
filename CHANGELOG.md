@@ -8,6 +8,12 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-25 — A new Play Along song: "Wayfaring Stranger"
+
+- **"Wayfaring Stranger" by Return to Normal is on the Songs page under "More Play Along songs."** You play along with a real band for the whole song, on seven open chords: Am, Dm, G, D, F, E and C.
+- It opens on a sheet of the chord names that lights up each chord as the band plays it; the Tab button shows the chord grid.
+- It has the same speed slider, Metronome and "Tap a section to start the song there" as the other Play Along songs.
+
 ## 2026-12-22 — The Tuning Simulator has the 3D guitar, and a hand turns the pegs
 
 - **The Tuning Simulator shows the same 3D guitar as the tuning quiz.** The peg you are turning lights up and goes round.
