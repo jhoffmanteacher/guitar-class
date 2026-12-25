@@ -183,7 +183,7 @@ async function sbPdfAdd(kind, list){
       try{
         const bytes = new Uint8Array(await f.arrayBuffer());
         if(!sbPdfIsPdf(bytes)) throw { why: 'it is not a pdf' };
-        doc = await lib.getDocument({ data: bytes.slice() }).promise;
+        doc = await lib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
         const pages = doc.numPages;
         let text = '', textPages = 0;
         if(kind === 'chords'){

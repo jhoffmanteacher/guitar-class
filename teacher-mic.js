@@ -64,7 +64,8 @@ async function renderTeacherMic(){
     const c = await db.collection('micTakesMeta').doc('count').get();
     count = c.exists ? (Number(c.data().n) || 0) : 0;
     const snap = await db.collection('micTakes').get({ source: 'server' });
-    takes = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+    /* The document's own id LAST: a take that carries an `id` field of its own must not point Play, Delete or the zip at another take. */
+    takes = snap.docs.map(d => Object.assign({}, d.data(), { id: d.id }));
     takes.sort((a,b) => ((micTakeDate(b) || 0) - (micTakeDate(a) || 0)));
   }catch(e){
     readErr = 'Could not load the recordings. If you have not yet pasted the new firestore.rules into the Firebase console (Firestore Database → Rules → Publish), do that first.';

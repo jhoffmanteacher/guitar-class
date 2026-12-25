@@ -115,7 +115,10 @@ function pcSheetFits(card, L, model){
    added to a built song). A PDF with no text at all (a scan, a photo) throws code 'notext'. */
 async function pcSheetRead(src, one){
   const lib = await pcSheetLoadPdfjs();
-  const doc = await lib.getDocument(await src()).promise;
+  /* isEvalSupported: false on every browser read (the Node tools pass it too): the vendored pdf.js 3.11.174 otherwise
+     builds font code with new Function from the file's own bytes (CVE-2024-4367), so a crafted pdf could run script. */
+  const from = await src();
+  const doc = await lib.getDocument(Object.assign({}, (from && typeof from === 'object') ? from : { url: from }, { isEvalSupported: false })).promise;
   const pages = [];
   for(let pn = 1; pn <= doc.numPages; pn++) pages.push(await pcSheetPage(await doc.getPage(pn), one));
   const all = pages.flatMap(P => P.words);

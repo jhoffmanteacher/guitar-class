@@ -761,5 +761,25 @@ async function checkMicZipsAnonymous() {
   if (!bad) ok(`3 of 3 key patterns identical in teacher-mic.js and anon-takes.mjs; both zips are packed through teacherMicAnon() with the leak search; no zip entry is named from the student; ${CASES.length} of ${CASES.length} made-up takes named from the roster, an older take's name or the short uid in the list, the file name and the Delete confirm`);
 }
 
-export { checkRulesSchoolGate, checkRemoveOne, checkSiteErrors, checkSongRequests, checkPrivacyNotice,
+/* 1gq. The vendored pdf.js (3.11.174) builds font code with new Function from a pdf's own bytes unless a read passes
+   isEvalSupported: false (CVE-2024-4367, found by the 2026-12-25 security review). Every getDocument( call the
+   browser makes (the app parts and the console parts) must pass it inside that same call. */
+function checkPdfNoEval() {
+  head('1gq. Every pdf the browser reads is opened with isEvalSupported: false');
+  const fail = m => { err('1gq: ' + m); TALLY.problems++; };
+  let n = 0, bad = 0;
+  for (const logical of ['app.js', 'teacher.js']) {
+    let src; try { src = stripJsComments(siteSource(logical, ROOT)); } catch (e) { fail(`could not read ${logical} (${e.message})`); return; }
+    const re = /\.getDocument\(/g; let m;
+    while ((m = re.exec(src))) {
+      n++;
+      const end = src.indexOf('.promise', m.index), call = src.slice(m.index, end < 0 ? m.index + 400 : end);
+      if (end < 0 || end - m.index > 400 || !/isEvalSupported:\s*false\b/.test(call)) { bad++; fail(`a getDocument( call in ${logical} does not pass isEvalSupported: false: "${call.slice(0, 90).replace(/\s+/g, ' ')}…". Add it inside the call: without it a crafted pdf can run script in the page`); }
+    }
+  }
+  if (n < 3) fail(`found only ${n} getDocument( call(s) in the site, expected at least 3: this check no longer reads the pdf readers (app/cards-sheet.js, teacher-quicksong.js, teacher-sb-pdf.js)`);
+  else if (!bad) ok(`${n} of ${n} getDocument( calls pass isEvalSupported: false`);
+}
+
+export { checkPdfNoEval, checkRulesSchoolGate, checkRemoveOne, checkSiteErrors, checkSongRequests, checkPrivacyNotice,
   checkNoStudentDataHook, checkMicZipsAnonymous };

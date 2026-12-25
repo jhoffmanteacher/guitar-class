@@ -44,7 +44,7 @@ lib.GlobalWorkerOptions.workerSrc = join(ROOT, 'vendor/pdfjs/pdf.worker.min.js')
 function makePage(src){
   const page = appPage(ROOT, { without: ['app/sheet-text.js'] });
   page.ctx.__made = {};   // made-up pdfs by name (the seed cases)
-  page.ctx.pdfjsLib = { GlobalWorkerOptions: {}, getDocument: s => lib.getDocument(typeof s === 'string' ? { data: page.ctx.__made[s] || new Uint8Array(readFileSync(join(ROOT, s))), isEvalSupported: false, verbosity: 0 } : Object.assign({ isEvalSupported: false, verbosity: 0 }, s)) };
+  page.ctx.pdfjsLib = { GlobalWorkerOptions: {}, getDocument: s0 => { const s = (s0 && typeof s0 === 'object' && typeof s0.url === 'string') ? s0.url : s0; return lib.getDocument(typeof s === 'string' ? { data: page.ctx.__made[s] || new Uint8Array(readFileSync(join(ROOT, s))), isEvalSupported: false, verbosity: 0 } : Object.assign({ isEvalSupported: false, verbosity: 0 }, s)); } };
   page.ctx.loadScriptOnce = () => Promise.resolve();
   page.run(src);   // the real app/sheet-text.js, or a broken copy, in its place in the page
   page.run(TS_SRC);   // the console's teacher-sheets.js, for teacherSheetSeed (the seed cases)

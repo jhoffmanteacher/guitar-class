@@ -726,9 +726,12 @@ async function teacherFetchStudents(){
      exitChecks. A document that holds any of those (a test-student account) is
      still listed, and so is every other account. */
   const myUid=(typeof currentUser!=='undefined'&&currentUser&&currentUser.uid)||'';
-  const rowIsEmpty=d=>!String(d.name||'')&&!String(d.email||'')&&!d.period
+  /* A student-written value as plain text: a string stays, a number becomes its digits, anything else (a map, a list)
+     is ''. String() on a map that holds its own `toString` key THROWS, and one such record would stop the whole roster. */
+  const plainText=v=>typeof v==='string'?v:(typeof v==='number'&&Number.isFinite(v))?String(v):'';
+  const rowIsEmpty=d=>!plainText(d.name)&&!plainText(d.email)&&!d.period
     &&['skills','responses','games','classActivities','exitChecks'].every(k=>!Object.keys(d[k]||{}).length);
-  snap.forEach(doc=>{
+  snap.forEach(doc=>{ try{
       /* Module 4/5 swap (2026-10-12): a doc whose student has not opened the
          site since the swap is still in the OLD numbering (its Module 4 work
          sits under the ids Module 5 uses now). Read it in the new numbering —
@@ -775,12 +778,16 @@ async function teacherFetchStudents(){
       // The last day the student marked ANY skill "I've got it" (streak.lastDay, bumpPracticeStreak in app/save.js), a YYYY-MM-DD string or '': what the Week-later checks view measures a week from (teacher-spotcheck.js).
       const gotItDayRaw=data.streak&&typeof data.streak==='object'?data.streak.lastDay:null;
       const lastGotItDay=(typeof gotItDayRaw==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(gotItDayRaw))?gotItDayRaw:'';
-      out.push({uid:doc.id,skills,name:String(data.name||''),email:String(data.email||''),responses:data.responses||{},coachSkill:gamesData.coachSkill||{},drillSkill:gamesData.drillSkill||{},classActivities:data.classActivities||{},exitChecks:data.exitChecks||{},period:data.period||'',songOpens,toolOpens,songFavs,stepsDone,lastGotItDay,
+      out.push({uid:doc.id,skills,name:plainText(data.name),email:plainText(data.email),responses:data.responses||{},coachSkill:gamesData.coachSkill||{},drillSkill:gamesData.drillSkill||{},classActivities:data.classActivities||{},exitChecks:data.exitChecks||{},period:(typeof data.period==='string'||typeof data.period==='number')?data.period:'',songOpens,toolOpens,songFavs,stepsDone,lastGotItDay,
         // Step ticks (caSteps, `<id>:<n>`), only to tell "started" from "not started" on an
         // activity's Students tab — keys are tested with startsWith, never shown.
         caSteps:(data.caSteps&&typeof data.caSteps==='object')?data.caSteps:{},
         // When the student's own page applied a Start over (app/save.js progressStartOverAtSignIn): Manage's status (teacher-remove.js).
-        startOverApplied:Number(data.startOverApplied)||0});
+        startOverApplied:(typeof data.startOverApplied==='number'&&Number.isFinite(data.startOverApplied))?data.startOverApplied:0});
+    }catch(e){
+      /* One record the console cannot read (a student can write any shape into their own) must not stop the others. */
+      console.warn('[guitar-class] roster: skipped one progress record the console could not read', e);
+    }
   });
   return out;
 }
@@ -1171,6 +1178,8 @@ function teacherReportsSeen(){
 }
 function teacherMarkReportsSeen(ts){
   if(!ts || typeof ts.seconds!=='number' || typeof ts.nanoseconds!=='number') return;
+  /* A report dated in the future (createdAt is student-written) must not become the seen mark, or every later report would count as already seen. */
+  if(ts.seconds>Date.now()/1000+86400) return;
   const cur=teacherReportsSeen();
   if(cur && (cur.s>ts.seconds || (cur.s===ts.seconds && cur.n>=ts.nanoseconds))) return;   // never moves backwards
   const v={s:ts.seconds, n:ts.nanoseconds};

@@ -66,7 +66,7 @@
      checks/coach-verdicts.mjs   1ca 1ck 1du 1ew
      checks/coach-run.mjs        1cx 1ag 1fg 1ep 1ck 1cy 1ex 1gh
      checks/coach-strum.mjs      1eh 1gi 1cl
-     checks/privacy.mjs          1dt 1ee 1de 1dr 1ec 1dc 1dd
+     checks/privacy.mjs          1dt 1ee 1de 1dr 1ec 1dc 1dd 1gq
      checks/practice-minutes.mjs 1dj 1cg
      checks/tooling.mjs          1fh 1cv 1dw 1eq 1ed 1ea 1gg
      checks/lyrics.mjs           1gd
@@ -122,7 +122,7 @@ import { checkToneTest, checkChordBlitzRanks, checkCoachNotesDecide, checkClampe
   checkCoachTakeSave, checkFretRunner } from './checks/coach-run.mjs';
 import { checkStrumCheck, checkTestTakes, checkPwTakeEvaluator } from './checks/coach-strum.mjs';
 import { checkRulesSchoolGate, checkRemoveOne, checkSiteErrors, checkSongRequests, checkPrivacyNotice,
-  checkNoStudentDataHook, checkMicZipsAnonymous } from './checks/privacy.mjs';
+  checkNoStudentDataHook, checkMicZipsAnonymous, checkPdfNoEval } from './checks/privacy.mjs';
 import { checkWeekendStreaks, checkPracticeMinutes } from './checks/practice-minutes.mjs';
 import { checkChromeWall, checkPartSizes, checkReviewLabels, checkTwiceEncoded, checkPracticeCopy,
   checkPlantAFault, checkA11yRatchetPin } from './checks/tooling.mjs';
@@ -404,6 +404,7 @@ function checkNeverRules(sets) {
   checkPracticeMinutes(i18nTable);
   checkNoStudentDataHook();
   await checkMicZipsAnonymous();
+  checkPdfNoEval();
   checkPrivacyNotice(i18nTable);
   checkSiteErrors();
   checkWeekendStreaks();

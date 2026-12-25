@@ -300,7 +300,7 @@ async function cardsCheck(){
   const lib = require(join(ROOT, 'vendor/pdfjs/pdf.min.js'));
   lib.GlobalWorkerOptions.workerSrc = join(ROOT, 'vendor/pdfjs/pdf.worker.min.js');
   const page = appPage(ROOT);
-  page.ctx.pdfjsLib = { GlobalWorkerOptions: {}, getDocument: src => lib.getDocument(typeof src === 'string' ? { data: src === 'made-up.pdf' ? page.ctx.__made : new Uint8Array(readFileSync(join(ROOT, src))), isEvalSupported: false } : src) };
+  page.ctx.pdfjsLib = { GlobalWorkerOptions: {}, getDocument: src0 => { const src = (src0 && typeof src0 === 'object' && typeof src0.url === 'string') ? src0.url : src0; return lib.getDocument(typeof src === 'string' ? { data: src === 'made-up.pdf' ? page.ctx.__made : new Uint8Array(readFileSync(join(ROOT, src))), isEvalSupported: false } : src); } };
   page.ctx.loadScriptOnce = () => Promise.resolve();
   /* A coded sheet: a card's own (card.sheet) or its Lyrics/Chords view's in sheets/ (a private: sheet is not in the repo). */
   const ids = page.run('CLASS_ACTIVITIES.filter(a => a && a.view === "card" && a.card && (a.card.sheet || (a.card.otherViews && a.card.otherViews.lyrics && /^sheets\\//.test(a.card.otherViews.lyrics.sheet || "")))).map(a => a.id)');

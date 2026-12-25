@@ -452,13 +452,16 @@ async function renderTeacherReports(){
      clear the badge (see teacherRefreshReportsBadge). Bumping the request
      counter drops a count that was already in flight from before. */
   teacherReportsBadgeReq++;
-  if(!snap.empty) teacherMarkReportsSeen(snap.docs[0].data().createdAt);
+  /* The newest report that is not dated in the future: teacherMarkReportsSeen refuses a future date, and a planted one on top must not keep every real report "new". */
+  const seenTop=snap.docs.find(x=>{ const c=x.data().createdAt; return c&&typeof c.seconds==='number'&&c.seconds<=Date.now()/1000+86400; });
+  if(seenTop) teacherMarkReportsSeen(seenTop.data().createdAt);
   teacherPaintReportsBadge(0);
   if(snap.empty){ box.innerHTML='<div class="t-loading">No issue reports yet.</div>'; return; }
   const more=snap.docs.length>TEACHER_REPORTS_SHOW;
   const rows=snap.docs.slice(0, TEACHER_REPORTS_SHOW).map(doc=>{
     const d=doc.data();
-    const when=(d.createdAt&&d.createdAt.toDate) ? d.createdAt.toDate().toLocaleString() : '—';
+    /* createdAt is student-written and unchecked by the rules: only a real Timestamp is read as a date. */
+    const when=(d.createdAt&&typeof d.createdAt.toDate==='function') ? d.createdAt.toDate().toLocaleString() : '—';
     const who=d.name||d.email||d.uid||'—';
     return `<tr><td class="nc" title="${escAttr(who)}">${escHtml(who)}</td><td>${escHtml(when)}</td><td>${escHtml(d.location||'')}</td><td>${escHtml(d.message||'')}</td></tr>`;
   }).join('');

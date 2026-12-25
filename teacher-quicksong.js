@@ -566,7 +566,7 @@ async function tqsReadPdf(file){
     const bytes = new Uint8Array(await file.arrayBuffer());
     if(!sbPdfIsPdf(bytes)) throw { why: 'it is not a pdf' };
     const lib = await pcSheetLoadPdfjs();
-    doc = await lib.getDocument({ data: bytes.slice() }).promise;
+    doc = await lib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
     const pages = doc.numPages, n = Math.min(pages, SB_PDF_MAX_PAGES);
     let text = '', textPages = 0;
     for(let k = 1; k <= n; k++){
