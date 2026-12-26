@@ -294,17 +294,15 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
   ones. The 19 out-of-date Power Chord Switch summaries moved to `tools/mic-sim/takes-retired/` (24 current ones stay);
   he deletes the old recordings himself. When new takes come in: `node tools/mic-sim/takes-in.mjs`.
 - [ ] **Friday check 2026-12-26: findings left open** (27 Fast commits reviewed, 3 areas, Opus xhigh; the fixes shipped the same
-  night with `Review: Friday check`). Waiting for Jonathan:
+  night with `Review: Friday check`). Nothing waits for Jonathan:
   - Tuning Simulator: the answer row reads [Too low — tighten] [Too high — loosen], and since 74a76fa8 the pegs under it read
     [Loosen] [Tighten], so the left answer goes with the right peg (`tuning-sim.html` ~885). The answers match the needle (low
     = left). DECIDED, leave it (Jonathan, 2026-12-26: the peg being turned can be any of the 6). Don't re-flag.
-  - The caught-up card says "Everything is marked complete." while Semester 1 cards dated today are not done (they are only in
-    the closed Semester 1 fold; `app/activities-list.js` ~512). Suggested: "Your new work is all marked complete." / "Todo lo
-    nuevo está marcado como completo."
-  - "Wayfaring Stranger" is rated Hard (the builder's rule: 7+ chords), but the written definition of Hard is barre chords, fast riffs or
-    fingerpicking (`app/explore.js`, SONG_LEVELS). Medium would fit it.
-  - `issueReports` in `firestore.rules` takes any `createdAt`; `createdAt == request.time` (as songRequests has) would close the
-    planted-date case for good. Needs his console paste; the console now copes without it.
+  - DECIDED 2026-12-26 and shipped: the caught-up card says "Your new work is all marked complete."; "Wayfaring Stranger" is
+    Medium (the builder still proposes Hard for 7+ chords, `tools/song-build/draft.mjs` songsLevelRule).
+  - ON HOLD (Jonathan, 2026-12-26: "Not until we change other rules too"): `issueReports` in `firestore.rules` takes any
+    `createdAt`. Add `createdAt == request.time` (as songRequests has) the NEXT time the rules change for another reason, so he
+    pastes once. The console copes without it. Don't ask again before then.
   Not fixed, small and older: Clear on an activity's Students tab drops keyboard focus (`teacherRepaintActivityStudents`); two built
   songs whose titles have no a-z or 0-9 share one Songs row; no test names the missing Today tick on Semester 1 cards.
 - [x] **Friday check 2026-12-19** (129 Fast commits reviewed, 3 areas, Opus xhigh; 11 fixes shipped that night with

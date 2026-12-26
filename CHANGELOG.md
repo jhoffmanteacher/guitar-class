@@ -8,6 +8,12 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-26 — "Your new work is all marked complete", and "Wayfaring Stranger" is Medium
+
+- When you are caught up, the In class page now says "Your new work is all marked complete." Semester 1 activities you have not
+  finished stay in their own list.
+- "Wayfaring Stranger" is Medium on the Songs page, not Hard: it has seven open chords and no barre chords.
+
 ## 2026-12-26 — Find: more songs from your chords, and Songs opens on the whole list
 
 - **Type the chords you know in Find and D7, E7, A7, B and Gm count too.** Before, one of those in your list ("G C D D7 Em")

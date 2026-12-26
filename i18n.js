@@ -479,14 +479,14 @@
     // the Today hero's own caught-up state, item 2f. Games and songs, not a timer (2026-12-19):
     // which sentence shows depends on which rows have anything in them (games off, no song to open).
     'ca.caughtUpTitle':        { en: 'You are caught up.', es: 'Estás al día.' },
-    'ca.freePlayText':         { en: 'Everything is marked complete. Pick a game or a song.',
-                                 es: 'Todo está marcado como completo. Elige un juego o una canción.' },
-    'ca.freePlayTextSongs':    { en: 'Everything is marked complete. Pick a song.',
-                                 es: 'Todo está marcado como completo. Elige una canción.' },
-    'ca.freePlayTextGames':    { en: 'Everything is marked complete. Pick a game.',
-                                 es: 'Todo está marcado como completo. Elige un juego.' },
-    'ca.freePlayTextNone':     { en: 'Everything is marked complete.',
-                                 es: 'Todo está marcado como completo.' },
+    'ca.freePlayText':         { en: 'Your new work is all marked complete. Pick a game or a song.',
+                                 es: 'Todo lo nuevo está marcado como completo. Elige un juego o una canción.' },
+    'ca.freePlayTextSongs':    { en: 'Your new work is all marked complete. Pick a song.',
+                                 es: 'Todo lo nuevo está marcado como completo. Elige una canción.' },
+    'ca.freePlayTextGames':    { en: 'Your new work is all marked complete. Pick a game.',
+                                 es: 'Todo lo nuevo está marcado como completo. Elige un juego.' },
+    'ca.freePlayTextNone':     { en: 'Your new work is all marked complete.',
+                                 es: 'Todo lo nuevo está marcado como completo.' },
     'ca.freePlayAllSongs':     { en: 'All songs', es: 'Todas las canciones' },
     // Button under an activity's steps when it names a Song Journey page
     // (`journey` in class-activities.js) — opens that page in a new tab.
