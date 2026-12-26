@@ -4114,6 +4114,8 @@ async function walk(base, chromePort, label) {
      and Stop, All games ending the sound's timer. A checkout without the game skips it. */
   if (views.includes('loopmaker')) {
     const at = q => `document.querySelector('#lm-body ${q}')`;
+    await page.send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 657, deviceScaleFactor: 1, mobile: false });   // the Chromebook: `fits` is measured there
+    await sleep(300);
     const open = await run('loopmaker:open', `(() => { lmResetForUser(); gamesShow('loopmaker');
       const names = [...Object.values(LM_CHORDS).flat(), ...Object.values(LM_SURPRISES).flat(2)];
       const out = { loop: lm.loop.join(), beat: LM_BEATS[lm.beat].id, bpm: lm.bpm, guitar: lm.guitar, bars: document.querySelectorAll('#lm-body .lm-bar svg').length,

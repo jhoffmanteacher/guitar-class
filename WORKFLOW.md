@@ -374,6 +374,9 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
 Newest first, 5 lines at most each ("About this file"). Older entries: `docs/workflow-history-to-2026-11-18.md`,
 section 3; what is live since 2026-11-17: "Where things stand".
 
+- **2026-12-26 — Loop Maker** (`coach-loopmaker.js`, Games page, "Chord switching"; Jonathan: "Do something … you think
+  students might like"). Four chords and a beat, looped with drums, bass and guitar. No mic, no score, no XP. The loop is
+  not saved (Claude's call: a saved loop is a per-student write, Always Reviewed). The games smoke clicks it.
 - **2026-12-22 — 3D guitar in the Tuning Simulator, and a hand on the pegs** (Jonathan: "Yes, quiz and simulator"; "Add an
   animated hand to the tuning pegs"). `load3d()` in `tuning-sim.html` adds `tuning-guitar.js` after load (`still: true`: no
   sound, no picking); the flat drawing stays until 3D is ready and comes back if it gives out. The hand (`holdTuner()`) is
