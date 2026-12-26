@@ -5410,6 +5410,7 @@ body.games-open{overflow:hidden}
 .lm-bar:hover{border-color:var(--purple-accent)}
 .lm-bar.sel{border-color:var(--purple-accent)}
 .lm-bar.now{background:var(--blue-bg);border-color:var(--blue-text)}
+.lm-bar.sel.now{border-color:var(--purple-accent)}   /* the bar a tap changes stays marked while it plays */
 .lm-bar-n{font-size:var(--fs-13);font-weight:600;color:var(--text2)}
 .lm-bar-name{font-size:var(--fs-22);font-weight:800;line-height:1.1}
 .lm-bar-dia{display:block;width:100%;max-width:130px}

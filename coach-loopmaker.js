@@ -76,7 +76,7 @@ function lmRender(){
       `<span class="strum-count">${count}</span></div>`;
   }).join('');
   const chords = LM_CHORDS[lm.set].map(n =>
-    `<button type="button" class="lm-chord${n === lm.loop[lm.sel] ? ' active' : ''}" data-lm-chord="${escAttr(n)}">${escHtml(n)}</button>`).join('');
+    `<button type="button" class="lm-chord${n === lm.loop[lm.sel] ? ' active' : ''}" aria-pressed="${n === lm.loop[lm.sel]}" data-lm-chord="${escAttr(n)}">${escHtml(n)}</button>`).join('');
   const group = (title, html) => `<div class="cc-group"><div class="cc-group-title">${escHtml(title)}</div>${html}</div>`;
   body.innerHTML =
     `<div class="coach-tip">${escHtml(t('games.lm.tip'))}</div>
@@ -156,7 +156,7 @@ function lmPlay(){
   stopAllDemoAudio();
   const ctx = getAudioCtx();
   try { ctx.resume(); } catch(e){}
-  const bus = ctx.createDynamicsCompressor();          // keeps drums, bass and guitar together under clipping
+  const bus = ctx.createDynamicsCompressor();          // evens out the drums and the bass; the guitar goes its own way (playNote)
   bus.connect(ctx.destination);
   const R = lm.run = { bus, step: -LM_STEPS, next: 0, timer: 0, raf: 0, wait: 0, strum: [], voices: new Set(), marks: [], lit: null };
   let go = () => {
@@ -219,7 +219,7 @@ function lmStep(R, step, at){
   const c = B.strum[s / 2];
   if (c !== '.' && lm.guitar){
     lmDamp(R, at);
-    const midis = chordMidis(name), vg = chordGain(midis.length) * (c === 'D' ? STRUM_DOWN_GAIN : STRUM_UP_GAIN) * 0.8;
+    const midis = chordMidis(name), vg = chordGain(midis.length) * (c === 'D' ? STRUM_DOWN_GAIN : STRUM_UP_GAIN) * 0.7;   // 0.7: with the drums, under clipping on six-string chords
     R.strum = midis.map(m => playNote(m, vg, at));
   }
   R.marks.push({ at, bar, slot: s / 2 });
@@ -291,6 +291,7 @@ function lmLight(m){
 }
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden || !lm || !lm.run) return;
+  const inside = lmBody() && lmBody().contains(document.activeElement);
   lmStop();
-  lmRender();
+  if (inside) lmRedraw('[data-lm-play]'); else lmRender();
 });
