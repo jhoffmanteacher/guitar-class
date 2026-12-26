@@ -297,7 +297,7 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
   night with `Review: Friday check`). Waiting for Jonathan:
   - Tuning Simulator: the answer row reads [Too low — tighten] [Too high — loosen], and since 74a76fa8 the pegs under it read
     [Loosen] [Tighten], so the left answer goes with the right peg (`tuning-sim.html` ~885). The answers match the needle (low
-    = left). Leave it, or swap the answers: his call.
+    = left). DECIDED, leave it (Jonathan, 2026-12-26: the peg being turned can be any of the 6). Don't re-flag.
   - The caught-up card says "Everything is marked complete." while Semester 1 cards dated today are not done (they are only in
     the closed Semester 1 fold; `app/activities-list.js` ~512). Suggested: "Your new work is all marked complete." / "Todo lo
     nuevo está marcado como completo."
