@@ -83,6 +83,11 @@ function checkConfigWriteGuard() {
   if (bad === 0) ok(`${CONFIG_WRITERS} config/class writers, all behind teacherWriteConfig() and reporting through teacherConfigSaveFailed()`);
 }
 
+/* teacherTame() (teacher-core.js), which teacherFetchStudents calls: lifted with it. '' when it is gone, and the roster runs below then throw. */
+function tameSrc(tsrc) {
+  const at = tsrc.indexOf('function teacherTame('), body = at < 0 ? null : jsFunctionBody(tsrc, 'teacherTame');
+  return body ? tsrc.slice(at, tsrc.indexOf('{', at)) + body + '\n' : '';
+}
 /* 1cf. THE CLASS ROSTER SKIPS THE TEACHER'S OWN HEAR IT FIRST STUB (Friday
    check R2-1, Jonathan 2026-10-31; widened after the review, R3-1/R3-2).
    Hear It First saves the signed-in account's trainer profile into
@@ -112,7 +117,7 @@ function checkRosterSkipsTrainerStub() {
   const at = tsrc.indexOf('async function teacherFetchStudents(');
   const body = at < 0 ? null : jsFunctionBody(tsrc, 'teacherFetchStudents');
   if (at < 0 || body === null) { flag('teacher.js: teacherFetchStudents() not found \u2014 1cf cannot run the roster (renamed? update this check with it)'); return; }
-  const fnSrc = tsrc.slice(at, tsrc.indexOf('{', at)) + body;
+  const fnSrc = tameSrc(tsrc) + tsrc.slice(at, tsrc.indexOf('{', at)) + body;
   const DOCS = [
     ['teacher-0', { trainer: { v: 1 } }],                                           // a stub straight after the first Hear It First save
     ['teacher-1', { trainer: { v: 1 }, migrations: { swap45: true } }],             // the same stub after the next student-mode page load (swap45Commit)
@@ -128,7 +133,7 @@ function checkRosterSkipsTrainerStub() {
     const ctx = vm.createContext({ ensureDb: async () => {}, swap45Marked: () => true, swap45Remap: d => d, String, Object, Array, Promise,
       currentUser: uid ? { uid } : null,
       db: { collection: () => ({ get: async () => ({ forEach: fn => DOCS.forEach(([id, data]) => fn({ id, data: () => data })) }) }) } });
-    const got = await vm.runInContext('(' + fnSrc + ')()', ctx);
+    const got = await vm.runInContext(fnSrc + '\nteacherFetchStudents()', ctx);
     return got.map(x => x.uid);
   };
   return (async () => {
@@ -138,7 +143,28 @@ function checkRosterSkipsTrainerStub() {
       const want = DOCS.map(d => d[0]).filter(id => !(uid && id === uid && STUBS.has(id)));
       if (JSON.stringify(ids) !== JSON.stringify(want)) flag('signed in as ' + (uid || 'nobody') + ', the roster lists ' + JSON.stringify(ids) + ', expected ' + JSON.stringify(want) + (uid && STUBS.has(uid) ? ' (the signed-in account\'s own stub skipped, every other document listed)' : ' (nothing skipped: this account\'s own document holds data, or nobody is signed in)'));
     }
-    if (bad === 0) ok('teacherFetchStudents run for real: ' + DOCS.length + ' documents x ' + SIGN_INS.length + ' sign-ins \u2014 the signed-in teacher\'s own stub is skipped in both shapes (before and after swap45Commit), the same uid holding a name, responses or a period is listed, other accounts\' stubs are listed, and nothing is skipped when signed out');
+    /* A crafted record (Friday check, 2026-12-25): a map with its own toString / valueOf, which makes String() throw, in every place a view
+       prints. The student stays listed, every other value is kept, and nothing left in the row throws. */
+    {
+      const T = { toString: 'x', valueOf: 'y' };
+      const crafted = { name: 'Eve', responses: { r1: T, r2: [{ value: T }, { value: '80' }], r3: 'kept' }, exitChecks: { 'ca-14': { score: 3, at: T, picks: [T, 'b'] } },
+        games: { coachSkill: { s: { at: T, level: 2 } }, drillSkill: { s: { best: T } } }, songOpens: { 'ca-1': T, 'ca-2': 3 } };
+      const ctx = vm.createContext({ ensureDb: async () => {}, swap45Marked: () => true, swap45Remap: d => d, currentUser: null, console: { warn() {} },
+        db: { collection: () => ({ get: async () => ({ forEach: fn => fn({ id: 'eve', data: () => crafted }) }) }) } });
+      const rows = await vm.runInContext(fnSrc + '\nteacherFetchStudents()', ctx);
+      const throwers = [];
+      const walk = (v, p) => { if (v && typeof v === 'object') { if (!Array.isArray(v)) { try { String(v); } catch { throwers.push(p); } } Object.keys(v).forEach(k => walk(v[k], p + '.' + k)); } };
+      if (rows[0]) walk(rows[0], 'row');
+      const r = rows[0] || {};
+      if (rows.length !== 1 || throwers.length || !r.responses || r.responses.r3 !== 'kept' || r.responses.r2[1].value !== '80' || r.exitChecks['ca-14'].score !== 3 || r.exitChecks['ca-14'].picks[1] !== 'b' || r.songOpens['ca-2'] !== 3)
+        flag('one crafted progress record: ' + rows.length + ' row(s), values that throw when printed: ' + (throwers.join(', ') || 'none') + ' (want 1 row, none, and its other values kept): teacherTame() in teacher-core.js');
+      const stamp = new (class Timestamp { constructor() { this.seconds = 5; } toDate() { return new Date(5000); } })();
+      ctx.__stamp = stamp;
+      if (vm.runInContext('typeof teacherTame === "function" && teacherTame({ a: __stamp }).a === __stamp', ctx) !== true) flag('teacherTame() must pass a Firestore Timestamp through as it is');
+      const mic = readFileSync(join(ROOT, 'teacher-mic.js'), 'utf8');
+      if (!/takes = snap\.docs\.map\(d => Object\.assign\(\{\}, teacherTame\(d\.data\(\)\), \{ id: d\.id \}\)\);/.test(mic)) flag('teacher-mic.js: a take must be read through teacherTame(), or one crafted take leaves Recordings on "Loading"');
+    }
+    if (bad === 0) ok('teacherFetchStudents run for real: ' + DOCS.length + ' documents x ' + SIGN_INS.length + ' sign-ins \u2014 the signed-in teacher\'s own stub is skipped in both shapes (before and after swap45Commit), the same uid holding a name, responses or a period is listed, other accounts\' stubs are listed, and nothing is skipped when signed out; a crafted record that throws when printed is listed and harmless');
   })();
 }
 
@@ -356,7 +382,7 @@ async function checkSongPopularity(ctx) {
   const at = tsrc.indexOf('async function teacherFetchStudents(');
   const body = at < 0 ? null : jsFunctionBody(tsrc, 'teacherFetchStudents');
   if (body === null) { flag('teacherFetchStudents() not found'); return; }
-  const fnSrc = tsrc.slice(at, tsrc.indexOf('{', at)) + body;
+  const fnSrc = tameSrc(tsrc) + tsrc.slice(at, tsrc.indexOf('{', at)) + body;
   /* songFavs (2026-12-13, the Songs page's stars): only keys of the song-key shape with the value true, at most 200. */
   const FAV_MANY = Object.fromEntries(Array.from({ length: 250 }, (_, i) => ['song ' + i, true]));
   const DOCS = [
@@ -368,7 +394,7 @@ async function checkSongPopularity(ctx) {
   ];
   const vctx = vm.createContext({ ensureDb: async () => {}, swap45Marked: () => true, swap45Remap: d => d, String, Object, Array, Promise, Number, Math, currentUser: null,
     db: { collection: () => ({ get: async () => ({ forEach: fn => DOCS.forEach(([id, data]) => fn({ id, data: () => data })) }) }) } });
-  const got = await vm.runInContext('(' + fnSrc + ')()', vctx);
+  const got = await vm.runInContext(fnSrc + '\nteacherFetchStudents()', vctx);
   const so = Object.fromEntries(got.map(x => [x.uid, x.songOpens]));
   const want = { a: { 'ca-36': 3, 'ca-42': 5, 'ca-39': 2, 'ca-34': 1000 }, b: {}, c: {}, d: {} };
   if (JSON.stringify(so) !== JSON.stringify(want)) flag(`teacherFetchStudents songOpens = ${JSON.stringify(so)}, want ${JSON.stringify(want)} (whole counts 1..1000 only)`);
@@ -395,7 +421,7 @@ async function checkSongPopularity(ctx) {
       ${SONGS_STATE}
       const localStorage = { getItem: () => null, setItem: () => {} };
       ${startLine}
-      const box = { innerHTML: '', querySelector: () => null };
+      const box = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] };
       const document = { getElementById: () => box };
       let teacherView = 'songs', activityEditId = null;
       // La Bamba's card renamed by the teacher (review R1-4): the console's row title changes, the star key does not.
@@ -1487,7 +1513,7 @@ async function checkUsageCounts(ctx) {
       const vctx = vm.createContext({ ensureDb: async () => {}, swap45Marked: () => true, swap45Remap: d => d, currentUser: null,
         db: { collection: () => ({ get: async () => ({ forEach: fn => DOCS.forEach(([id, data]) => fn({ id, data: () => data })) }) }) } });
       try {
-        const got = await vm.runInContext('(' + teacherSrc.slice(at, teacherSrc.indexOf('{', at)) + body + ')()', vctx);
+        const got = await vm.runInContext(tameSrc(teacherSrc) + teacherSrc.slice(at, teacherSrc.indexOf('{', at)) + body + '\nteacherFetchStudents()', vctx);
         const seen = JSON.stringify(got.map(x => [x.uid, x.toolOpens, x.stepsDone]));
         is(seen === JSON.stringify([['a', { tuner: 3, coach: 5, 'game-cc': 2, 'card-song': 1000 }, 2], ['b', {}, 0], ['c', {}, 0]]),
           `teacherFetchStudents [uid, toolOpens, stepsDone] = ${seen} (want whole counts 1..1000 only, and the completed values that are true)`);
@@ -1578,6 +1604,7 @@ function checkTodayPage() {
   is(/const want = \(teacherView==='activities' \|\| teacherView==='today' \|\|/.test(core), 'teacherSyncAutoRefresh must refresh Today on its own too');
   is(/TEACHER_TODAY_REFRESH_MS=5\*60000;/.test(core) && /teacherView==='today' \? TEACHER_TODAY_REFRESH_MS : TEACHER_REFRESH_MS/.test(core), 'Today refreshes every 5 minutes, not every minute: left in front all day, a minute timer spends half the free plan\'s 50,000 reads');
   is(/r\.kept && r\.date && r\.date<=today && /.test(today), 'teacherTodayRows: a kept card counts only once its date has arrived');
+  is(/const dated=live\.filter\(r=>r\.date===today && !r\.s1\)/.test(today), 'teacherTodayRows: a Semester 1 card dated today is never in a student\'s Today, so not in "Dated today"');
   is(/else if\(teacherView==='responses'\)\{ renderTeacherResponses\(\); teacherWrittenMarkSeen\(\); \}/.test(core), 'renderTeacherBody must mark Written answers seen when it draws them');
   is(/const TEACHER_JS_PARTS = \[[^\]]*'teacher-activities-2\.js', 'teacher-today\.js', 'teacher-find\.js', 'teacher-nav\.js', 'teacher-songs\.js'/.test(boot), `app/boot.js TEACHER_JS_PARTS must load teacher-today.js, teacher-find.js, then teacher-nav.js right after teacher-activities-2.js`);
   is(!/teacher-today\.js/.test(sw), 'sw.js lists teacher-today.js (a console part is never in sw.js)');
@@ -1595,7 +1622,7 @@ function checkTodayPage() {
     const cfg = Object.assign({ activityDates: {}, keepTodayActivities: {}, activityPins: [], hiddenActivities: {}, archivedActivities: {}, deletedActivities: {}, activityBoard: {}, activityBoardSeeded: true }, cfgOver);
     const c = vm.createContext({ teacherClassConfigLoaded: true, teacherClassConfig: cfg, dayStr: () => TODAY,
       teacherActivityRetired: (id, k) => (k.archivedActivities || {})[id] === true || (k.deletedActivities || {})[id] === true,
-      teacherBoardView: k => ({ assigned: { a: true, b: true, c: true, d: true, e: true, f: true, g: true, h: true } }),
+      teacherBoardView: k => ({ assigned: { a: true, b: true, c: true, d: true, e: true, f: true, g: true, h: true, s1: true } }),
       caIsSemester1Id: (b, on, id) => id === 's1', teacherActivityPins: k => k.activityPins || [] });
     vm.runInContext(src.join('\n'), c);
     return id => vm.runInContext(`teacherActivityOpenTab(${JSON.stringify(id)})`, c);
@@ -1610,7 +1637,7 @@ function checkTodayPage() {
   is(tab('h') === 'students', `on Keep practicing opens on ${tab('h')}, want students`);
   is(tab('e') === 'settings', `Hidden, dated today opens on ${tab('e')}, want settings`);
   is(tab('f') === 'settings' && tab('g') === 'settings', `archived / deleted, dated today open on ${tab('f')} / ${tab('g')}, want settings`);
-  is(tab('s1') === 'settings', `a Semester 1 card kept in Today opens on ${tab('s1')}, want settings (its Keep tick does not count)`);
+  is(tab('s1') === 'settings', `a Semester 1 card dated today and kept in Today opens on ${tab('s1')}, want settings (it is never in a student's Today)`);
   is(tab('zz') === 'settings', `a card not on the board opens on ${tab('zz')}, want settings`);
   const tab2 = mk({}); is(tab2('a') === 'settings', 'with nothing dated, kept or pinned every card opens on settings');
   /* The three places that open an activity use the rule, none a bare 'settings'. */
@@ -1682,7 +1709,7 @@ function checkTodayPage() {
     roster([st('p', 'A-b-0'), st('q', 'B-b-0')], 11);
     is(nw() === '2/2/seen', `two answers arriving after that seed: ${nw()}, want 2/2/seen (both new)`);
   } catch (e) { flag('the written-answers record could not run: ' + e.message); }
-  is(cases === 45, `ran ${cases} cases, pinned 45`);
+  is(cases === 46, `ran ${cases} cases, pinned 46`);
   if (!bad) ok(`1gl: the console opens on Today (first In class row, auto-refreshed, drawn by renderTeacherBody, loaded after teacher-activities-2.js and in no sw.js list, no write, student text escaped); ${cases} cases run: a current activity (dated today, kept in Today, on Keep practicing) opens on Students, and Hidden, archived, deleted, yesterday, tomorrow, Semester 1 kept, unplaced and nothing-current open on Settings; Written answers marks seen only the set and period it drew (new answers in another set or period stay new, an archived student cannot hide one, "Read written answers" opens the set with the most new)`);
 }
 

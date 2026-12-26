@@ -704,6 +704,17 @@ function showTeacherLoadWarning(moduleNums){
 /* Every student's progress doc, read once and mapped to the shape every view
    reads. Shared by the first load and by teacherRefreshStudents. Throws on
    a failed read — the callers decide what that means for the screen. */
+/* A student-written record (their own progress doc, a mic take) without the two keys that make it unprintable: String(),
+   Number() and a template string all THROW on a map that holds its own `toString` or `valueOf`, wherever it sits, and one
+   such answer stopped Today, Written answers, the Skills grid and Recordings for the whole class (Friday check,
+   2026-12-25). A copy, in memory only. Firestore's own values (a Timestamp, Bytes, a reference) pass through as they are. */
+function teacherTame(v){
+  if(Array.isArray(v)) return v.map(teacherTame);
+  if(!v||typeof v!=='object') return v;
+  const proto=Object.getPrototypeOf(v);
+  if(proto&&Object.getPrototypeOf(proto)) return v;   // not a plain map
+  return Object.fromEntries(Object.keys(v).filter(k=>k!=='toString'&&k!=='valueOf').map(k=>[k,teacherTame(v[k])]));
+}
 async function teacherFetchStudents(){
   await ensureDb();
   /* Asked of the server, never the tab's cache: with no network a plain get()
@@ -739,7 +750,8 @@ async function teacherFetchStudents(){
          student's own browser moves the stored doc (swap45Remap /
          swap45Commit in app.js, which always loads before this file). Remove
          with them. */
-      const data=swap45Marked(doc.data())?doc.data():swap45Remap(doc.data());
+      const rawDoc=teacherTame(doc.data());
+      const data=swap45Marked(rawDoc)?rawDoc:swap45Remap(rawDoc);
       if(myUid&&doc.id===myUid&&rowIsEmpty(data)) return;
       const raw=data.skills||{};
       const skills={};
@@ -1199,7 +1211,8 @@ async function teacherRefreshReportsBadge(){
     let q=db.collection('issueReports');
     if(seen) q=q.where('createdAt','>',new firebase.firestore.Timestamp(seen.s, seen.n));
     const snap=await q.orderBy('createdAt','desc').limit(TEACHER_REPORTS_BADGE_MAX).get({source:'server'});
-    n=snap.size;
+    /* A report dated in the future (createdAt is student-written) can never be marked seen, so it is not counted as new either. */
+    n=snap.docs.filter(x=>{ const c=x.data().createdAt; return !(c&&c.seconds>Date.now()/1000+86400); }).length;
   }catch(e){
     console.warn('[guitar-class] could not count new reports', e);
     return;   // leave whatever badge is up
@@ -1812,7 +1825,7 @@ function renderTeacherBody(){
    skipping skills no student has touched yet (nothing to spotlight there),
    plus a per-module average completion bar. */
 /* Every skill someone has started, with the share of the class that has it as got-it, lowest first. The Trouble spots page
-   lists the first 20; the rail's count is how many are under 40% (teacher-nav.js). */
+   lists the first 20. */
 function teacherTroubleSkillRows(){
   const total=allStudents.length;
   if(!total || typeof SETS==='undefined') return [];

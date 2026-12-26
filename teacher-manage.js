@@ -452,8 +452,9 @@ async function renderTeacherReports(){
      clear the badge (see teacherRefreshReportsBadge). Bumping the request
      counter drops a count that was already in flight from before. */
   teacherReportsBadgeReq++;
-  /* The newest report that is not dated in the future: teacherMarkReportsSeen refuses a future date, and a planted one on top must not keep every real report "new". */
-  const seenTop=snap.docs.find(x=>{ const c=x.data().createdAt; return c&&typeof c.seconds==='number'&&c.seconds<=Date.now()/1000+86400; });
+  /* The newest report that is not dated in the future: teacherMarkReportsSeen refuses a future date, and a planted one on top must not keep every real report "new".
+     Nor may a plain map shaped like a time (no toDate), which Firestore sorts above every real one. */
+  const seenTop=snap.docs.find(x=>{ const c=x.data().createdAt; return c&&typeof c.toDate==='function'&&typeof c.seconds==='number'&&c.seconds<=Date.now()/1000+86400; });
   if(seenTop) teacherMarkReportsSeen(seenTop.data().createdAt);
   teacherPaintReportsBadge(0);
   if(snap.empty){ box.innerHTML='<div class="t-loading">No issue reports yet.</div>'; return; }

@@ -217,7 +217,12 @@ function ensureAllModuleData(){
 function toggleSongsHub(){
   const screen = document.getElementById('songs-screen');
   if(!screen) return;
-  if(screen.hasAttribute('hidden')) goExploreHash('songs');
+  if(screen.hasAttribute('hidden')){
+    // A title that Find put in the box (searchGoSong) is not the student's own search: the rail opens the whole list.
+    if(songsFindPut && songsFind === songsFindPut) songsFind = '';
+    songsFindPut = '';
+    goExploreHash('songs');
+  }
   else scrollPaneTop(true);
 }
 function closeSongsScreen(){
@@ -379,6 +384,7 @@ let songsLibLang = 'all';
 let songsLibShow = 'all';
 let songsLibGenre = 'all';   // the Genre drop-down: 'all' or a SONG_GENRE_ORDER id
 let songsFind = '';
+let songsFindPut = '';   // the title a Find result typed there (searchGoSong), until the rail opens the page again (toggleSongsHub)
 let songsModuleEntries = [];   // the module data's songs, { song, idx into songsHubList }; filled by renderSongsHub
 function songsLibSetSort(k){ if(SONGS_LIB_SORTS.includes(k)) songsLibSort = k; songsLibRepaint(); }
 function songsLibSetLang(k){ songsLibLang = (k === 'es' || k === 'en') ? k : 'all'; songsLibRepaint(); }
@@ -1111,7 +1117,7 @@ async function buildSearchIndex(){
     const chords = (r.chords || []).length ? r.chords : metaChords(r.sg);
     const text = [r.title + (r.artist ? ' — ' + r.artist : ''), chords.join(' ')].filter(Boolean).join(' · ');
     ix.push(searchEntry({ kind: 'song', moduleNum: 0, songKey: r.key, title: r.title, text, chords,
-      hayExtra: [r.hay, r.sg ? bothLangs(r.sg, 'meta') : ''].filter(Boolean).join(' ') }));
+      hayExtra: [r.hay, r.artistEn, ...[r.main, r.sg].flatMap(o => o ? [o.title || o.name, o.title_es || o.name_es] : []).map(s => String(s || '').split(' — ')[0]), r.sg ? bothLangs(r.sg, 'meta') : ''].filter(Boolean).join(' ') }));
   });
   // Module 1's "Student choice" line is a lesson item, not a song: it opens its set.
   SETS.forEach(w => { if(w.moduleNum === 1) (w.songs || []).filter(sg => sg.request === true && sg.name).forEach(sg =>
@@ -1138,10 +1144,9 @@ async function buildSearchIndex(){
 function searchGoSong(key){
   const row = songsAllSongs().find(r => r.key === key);
   songsLibLang = 'all'; songsLibShow = 'all'; songsLibGenre = 'all';
-  songsFind = row ? row.title.slice(0, 80) : '';
+  songsFind = songsFindPut = row ? row.title.slice(0, 80) : '';
   history.replaceState(history.state, '', location.pathname + location.search + '#songs');
   routeExploreHash();
-  // The page was already open under Search: its box is outside the redrawn list.
   const inp = document.getElementById('sh-find-input');
   if(inp) inp.value = songsFind;
   songsLibRepaint();
@@ -1285,11 +1290,14 @@ function runSearch(q){
      gets you a song that uses G and C, but not one that also needs Em). Needs
      2+ terms so an ordinary word that happens to share a chord's spelling
      (e.g. "am") doesn't get hijacked. */
-  const isChordQuery = terms.length >= 2 && terms.every(t => CHORD_NAME_LOOKUP.has(t));
+  // Every chord a listed song uses counts as a chord name too: D7, E7, B and Gm are not in CHORD_NAMES (it is for links).
+  const chordOf = new Map(CHORD_NAME_LOOKUP);
+  searchIndex.forEach(e => { if(e.kind === 'song') (e.chords || []).forEach(c => chordOf.set(c.toLowerCase(), c)); });
+  const isChordQuery = terms.length >= 2 && terms.every(t => chordOf.has(t));
   let scored = [];
   let loose = false;
   if(isChordQuery){
-    const known = new Set(terms.map(t => CHORD_NAME_LOOKUP.get(t)));
+    const known = new Set(terms.map(t => chordOf.get(t)));
     for(const e of searchIndex){
       if(e.kind !== 'song' || !e.chords || !e.chords.length) continue;
       if(!e.chords.every(c => known.has(c))) continue;

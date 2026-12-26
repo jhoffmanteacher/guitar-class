@@ -73,8 +73,10 @@ function renderTeacherSongs(){
     const songs=(window.CLASS_ACTIVITIES||[]).filter(a=>caIsLibraryCard(a, cfg.songLibrary||{}));
     const roster=allStudentsRaw.filter(s=>!((cfg.archived||{})[s.uid]));
     teacherSongsDrawn={ cfg, songs, roster };
+    const folds=()=>[...box.querySelectorAll('details.t-songs-about')], wasOpen=folds().map(d=>d.open);   // the two explanations stay as they were over the redraw
     box.innerHTML=teacherSongsVideoOnly ? teacherSongsVideoOnlyPageHtml()
       : intro+`<div data-tsongs-chords>${teacherSongsChordHtml(cfg)}</div>`+teacherSongsToolsHtml()+`<div data-tsongs-list>${teacherSongsListHtml()}</div>`;
+    folds().forEach((d,i)=>{ if(wasOpen[i]) d.open=true; });
     // Opening the editor is a full re-render — put the cursor in the box.
     if(activityEditId){
       const inp=box.querySelector('.t-act-title-edit');
@@ -125,7 +127,11 @@ async function teacherSetChordDefault(v){
 }
 function teacherSongsChordPaint(){
   const blk=teacherView==='songs' ? document.querySelector('#t-grid-container [data-tsongs-chords]') : null;
-  if(blk) blk.innerHTML=teacherSongsChordHtml(teacherClassConfig);
+  if(!blk) return;
+  const open=!!blk.querySelector('details[open]');   // "How Songs open on works" stays open over the redraw
+  blk.innerHTML=teacherSongsChordHtml(teacherClassConfig);
+  const how=blk.querySelector('details');
+  if(how) how.open=open;
 }
 function teacherSongsToolsHtml(){
   const btns=TEACHER_SONGS_SORTS.map(([k, label])=>`<button type="button" class="tg-seg-btn${k===teacherSongsSort?' on':''}" data-tsongs-sort="${k}" aria-pressed="${k===teacherSongsSort}">${label}</button>`).join('');
@@ -425,6 +431,12 @@ function teacherSongsSetSort(k){
   box.querySelectorAll('.t-songs-tools [data-tsongs-sort]').forEach(b=>{ const on=b.dataset.tsongsSort===k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
   const list=box.querySelector('[data-tsongs-list]');
   if(list) list.innerHTML=teacherSongsListHtml();
+  /* The bar stays on screen while the list scrolls: a sort pressed far down starts the new order at its top. */
+  const bar=box.querySelector('.t-songs-tools');
+  if(list && bar && list.getBoundingClientRect){
+    const over=bar.getBoundingClientRect().bottom-list.getBoundingClientRect().top;
+    if(over>1) list.style.scrollMarginTop=(bar.getBoundingClientRect().bottom)+'px', list.scrollIntoView({block:'start'});
+  }
   if(fromHead && list && list.querySelector){ const h=list.querySelector('.t-songs-th[data-tsongs-sort="'+k+'"]'); if(h) h.focus(); }
 }
 /* The Genre drop-down (this tab only). */

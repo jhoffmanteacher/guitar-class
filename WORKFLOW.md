@@ -293,6 +293,20 @@ top-tempo advice, the smoke watchdog, school accounts), are in `docs/workflow-hi
 - [ ] **Student mic recordings back on after the break** (Jonathan, 2026-12-19): new student takes replace the old
   ones. The 19 out-of-date Power Chord Switch summaries moved to `tools/mic-sim/takes-retired/` (24 current ones stay);
   he deletes the old recordings himself. When new takes come in: `node tools/mic-sim/takes-in.mjs`.
+- [ ] **Friday check 2026-12-26: findings left open** (27 Fast commits reviewed, 3 areas, Opus xhigh; the fixes shipped the same
+  night with `Review: Friday check`). Waiting for Jonathan:
+  - Tuning Simulator: the answer row reads [Too low — tighten] [Too high — loosen], and since 74a76fa8 the pegs under it read
+    [Loosen] [Tighten], so the left answer goes with the right peg (`tuning-sim.html` ~885). The answers match the needle (low
+    = left). Leave it, or swap the answers: his call.
+  - The caught-up card says "Everything is marked complete." while Semester 1 cards dated today are not done (they are only in
+    the closed Semester 1 fold; `app/activities-list.js` ~512). Suggested: "Your new work is all marked complete." / "Todo lo
+    nuevo está marcado como completo."
+  - "Wayfaring Stranger" is rated Hard (the builder's rule: 7+ chords), but the written definition of Hard is barre chords, fast riffs or
+    fingerpicking (`app/explore.js`, SONG_LEVELS). Medium would fit it.
+  - `issueReports` in `firestore.rules` takes any `createdAt`; `createdAt == request.time` (as songRequests has) would close the
+    planted-date case for good. Needs his console paste; the console now copes without it.
+  Not fixed, small and older: Clear on an activity's Students tab drops keyboard focus (`teacherRepaintActivityStudents`); two built
+  songs whose titles have no a-z or 0-9 share one Songs row; no test names the missing Today tick on Semester 1 cards.
 - [x] **Friday check 2026-12-19** (129 Fast commits reviewed, 3 areas, Opus xhigh; 11 fixes shipped that night with
   `Review: Friday check`). His calls the next morning: Semester 1 cards no longer count as "next" and no longer send a student to In-Class
   Activities at sign-in (caBlockers, teacherBlockersFor, journeyBlockers; the "everything is done" wording stays); a Core song's

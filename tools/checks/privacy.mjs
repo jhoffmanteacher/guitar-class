@@ -735,7 +735,7 @@ async function checkMicZipsAnonymous() {
     /* The game names (2026-12-07): the const and the two helpers the list and the Delete confirm read. */
     const games = (tSrc.match(/^const TEACHER_MIC_GAMES = \{[\s\S]*?\};$/m) || [])[0];
     if (!games) throw new Error('no TEACHER_MIC_GAMES in teacher.js');
-    const fns = games + '\n' + ['micTakeDate', 'micTakeExpected', 'teacherMicWho', 'teacherMicLabel', 'teacherMicGameName', 'teacherMicIsOneNote', 'teacherMicFileBase', 'renderTeacherMic', 'teacherMicDelete'].map(lift).join('\n');
+    const fns = games + '\n' + ['teacherTame', 'micTakeDate', 'micTakeExpected', 'teacherMicWho', 'teacherMicLabel', 'teacherMicGameName', 'teacherMicIsOneNote', 'teacherMicFileBase', 'renderTeacherMic', 'teacherMicDelete'].map(lift).join('\n');
     const page = new Function('ctx', `${esc}
       const gcIco = () => '<svg></svg>';   /* app/boot.js's icon helper: markup only, not what this check reads */
       let teacherMicTakes = [], teacherMicEvalRows = [], allStudentsRaw = ctx.roster, teacherView = 'mic', teacherClassConfigReadOk = true, teacherClassConfig = {};

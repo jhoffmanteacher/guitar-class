@@ -8,6 +8,13 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-26 — Find: more songs from your chords, and Songs opens on the whole list
+
+- **Type the chords you know in Find and D7, E7, A7, B and Gm count too.** Before, one of those in your list ("G C D D7 Em")
+  hid the songs you could play.
+- A song's artist is found in English or Spanish, whichever language the site is in ("Traditional" or "Tradicional").
+- After you pick a song in Find, Songs in the menu shows every song again, not only the one you picked.
+
 ## 2026-12-26 — Loop Maker: build a loop and play along with it
 
 - **Loop Maker is new on the Games page, under "Chord switching."** Pick a chord for each of four bars, pick a beat

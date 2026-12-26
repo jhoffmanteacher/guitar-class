@@ -920,8 +920,9 @@ function teacherActivityIsCurrent(id, cfg){
   if(!cfg || !teacherClassConfigLoaded) return false;
   if(teacherActivityRetired(id, cfg) || (cfg.hiddenActivities||{})[id]===true) return false;
   if(!teacherBoardView(cfg).assigned[id]) return false;
-  if((cfg.activityDates||{})[id]===dayStr(new Date())) return true;
-  if((cfg.keepTodayActivities||{})[id]===true && !caIsSemester1Id((cfg.activityBoard)||{}, cfg.activityBoardSeeded===true, id)) return true;
+  // A Semester 1 card is never in Today, so neither its date nor a tick makes it current.
+  if(!caIsSemester1Id((cfg.activityBoard)||{}, cfg.activityBoardSeeded===true, id)
+    && ((cfg.activityDates||{})[id]===dayStr(new Date()) || (cfg.keepTodayActivities||{})[id]===true)) return true;
   return teacherActivityPins(cfg).includes(id);
 }
 function teacherActivityOpenTab(id){ return teacherActivityIsCurrent(id, teacherClassConfig) ? 'students' : 'settings'; }

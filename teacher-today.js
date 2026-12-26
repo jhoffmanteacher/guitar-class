@@ -106,7 +106,8 @@ function teacherTodayRows(cfg){
   const R=teacherActivityListModel(cfg).rows;
   const live=Object.values(R).filter(r=>r.assigned && !r.hidden && !r.archived && !r.deleted);
   const byNum=(x,y)=>(x.num||0)-(y.num||0) || String(x.id).localeCompare(String(y.id), undefined, {numeric:true});
-  const dated=live.filter(r=>r.date===today).sort(byNum);
+  // A Semester 1 card is never in a student's Today, whatever its date (inToday, app/activities-list.js).
+  const dated=live.filter(r=>r.date===today && !r.s1).sort(byNum);
   const seen=new Set(dated.map(r=>r.id));
   // A kept card with no date, or a date still to come, is not in any student's Today yet.
   const kept=live.filter(r=>r.kept && r.date && r.date<=today && !seen.has(r.id)).sort((x,y)=>(y.date||'').localeCompare(x.date||'') || byNum(x,y));
