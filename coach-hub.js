@@ -413,6 +413,7 @@ function gamesStopMic(keepPanel){
   psgStop();
   pdStop();
   bcStop();
+  if (typeof lmStop === 'function') lmStop();   // Loop Maker (coach-loopmaker.js)
   /* Backstop: every *Stop() above only releases the mic through its own
      micOn flag, so a state-tracking bug in any one of them (or a future
      game that forgets the pattern) could still leave window.coachMicLive
@@ -532,6 +533,8 @@ const GAME_ICO = {
   patterndet: gIco('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3 21 21"/><path d="M10.5 7v7M10.5 14l-2.2-2.2M10.5 14l2.2-2.2"/>'),
   // What's Next? — a neck with a dot about to land.
   fvnext:     gIco('<path d="M3 15l9-5 9 5"/><path d="M3 15v3M21 15v3M7.5 12.5v3M12 10v3M16.5 12.5v3"/><circle cx="12" cy="5" r="2" fill="currentColor" stroke="none"/>'),
+  // Loop Maker — a loop with a play mark in it.
+  loopmaker:  gIco('<path d="M20 8a9 9 0 1 0 1 5"/><path d="M21 3v5h-5"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>'),
   // Tuning Simulator — a tuner's tick marks with its needle at the centre.
   tuningsim:  gIco('<path d="M3 18a9 9 0 0 1 18 0"/><path d="M12 18l4-7"/><path d="M12 6V4M5.5 8.5 4 7M18.5 8.5 20 7"/><circle cx="12" cy="18" r="1.2" fill="currentColor" stroke="none"/>'),
   // Build-a-Chord — a fretboard grid with finger dots being placed.
@@ -591,6 +594,9 @@ const GAMES_META = [
     body:'pd-body', setup:() => pdSetup() },
   { key:'buildchord', cls:'gc-buildchord', ico:GAME_ICO.buildchord, titleKey:'games.bc.title', guitar:false, descKey:'games.bc.desc',
     body:'bc-body', setup:() => bcSetup() },
+  /* Loop Maker: four chords and a beat to play along with. No mic and no score. */
+  { key:'loopmaker', cls:'gc-loopmaker', ico:GAME_ICO.loopmaker, titleKey:'games.lm.title', guitar:true, descKey:'games.lm.desc',
+    body:'lm-body', setup:() => lmSetup() },
 ];
 
 /* The Games page, grouped by what each game teaches (chord switching, rhythm
@@ -604,7 +610,7 @@ const GAMES_META = [
    from a game in it comes back to it open. Opening a game never needs the
    fold: gamesShow(key) works from anywhere. */
 const GAMES_GROUPS = [
-  { key:'chords',  headKey:'games.hub.groupChords',  games:['fvnext', 'power', 'cc'] },
+  { key:'chords',  headKey:'games.hub.groupChords',  games:['fvnext', 'power', 'cc', 'loopmaker'] },
   { key:'rhythm',  headKey:'games.hub.groupRhythm',  games:['radar', 'strum', 'patterndet'] },
   { key:'fingers', headKey:'games.hub.groupFingers', games:['fingergym'] },
   { key:'notes',   headKey:'games.hub.groupNotes',   games:['noterunner', 'fretrunner', 'fret', 'fretzap'] },

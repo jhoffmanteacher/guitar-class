@@ -22,7 +22,7 @@
    progress-saving behave exactly as before.
    ════════════════════════════════════════════════════════════════ */
 
-const CACHE_VERSION = 'guitar-class-2026-12-25-b66332828e';
+const CACHE_VERSION = 'guitar-class-2026-12-26-536d8fb174';
 
 /* BACKING-TRACK AUDIO (2026-10-30 rewrite). Every track lives in ONE cache that
    never changes name, AUDIO_CACHE, apart from the shell's CACHE_VERSION: a routine
@@ -314,6 +314,7 @@ const ASSETS = [
   './coach-strum.js',
   './coach-runner.js',
   './coach-noterunner.js',
+  './coach-loopmaker.js',
   './coach-more.js',
   './coach-fretrunner.js',
   './coach-strumcheck.js',

@@ -4109,6 +4109,26 @@ async function walk(base, chromePort, label) {
   const views = (await run('games-meta', `(typeof GAMES_META !== 'undefined') ? GAMES_META.filter(g => !g.href).map(g => g.view || g.id || g.key) : []`, 50)) || [];
   stats.games = views.length;
   for (const v of views) await run(`game:${v}`, `gamesShow(${JSON.stringify(v)})`, 300);
+  /* Loop Maker (2026-12-26, coach-loopmaker.js), clicked for real: its opening state, its tables (every chord has a diagram and a bass root, every
+     beat a legal strum), a pick filling the bar and moving on, Play lighting one bar and one strum slot, a change of beat and guitar while it plays,
+     and Stop, All games ending the sound's timer. A checkout without the game skips it. */
+  if (views.includes('loopmaker')) {
+    const at = q => `document.querySelector('#lm-body ${q}')`;
+    const open = await run('loopmaker:open', `(() => { lmResetForUser(); gamesShow('loopmaker');
+      const names = [...Object.values(LM_CHORDS).flat(), ...Object.values(LM_SURPRISES).flat(2)];
+      const out = { loop: lm.loop.join(), beat: LM_BEATS[lm.beat].id, bpm: lm.bpm, guitar: lm.guitar, bars: document.querySelectorAll('#lm-body .lm-bar svg').length,
+        bad: names.filter(n => !CHORD_DIAGRAMS[n] || !LM_BASS_ROOT[n[0]]).concat(LM_BEATS.filter(b => !/^[DU.]{8}$/.test(b.strum) || b.bpm < LM_MIN_BPM || b.bpm > LM_MAX_BPM).map(b => b.id)),
+        fits: ${at('[data-lm-play]')}.getBoundingClientRect().bottom <= innerHeight };
+      ${at('[data-lm-chord="D5"]')}.click(); out.picked = lm.loop.join() + ' ' + lm.sel;
+      ${at('[data-lm-play]')}.click(); return out; })()`, 6500);
+    const playing = await run('loopmaker:playing', `(() => { const out = { run: !!lm.run, bar: document.querySelectorAll('#lm-body .lm-bar.now').length, slot: document.querySelectorAll('#lm-body .beat-now').length };
+      ${at('[data-lm-beat="2"]')}.click(); ${at('[data-lm-guitar="0"]')}.click(); out.live = !!lm.run && lm.beat === 2 && lm.bpm === LM_BEATS[2].bpm && !lm.guitar; return out; })()`, 400);
+    const ended = await run('loopmaker:stop', `(() => { ${at('[data-lm-play]')}.click(); const out = { stop: !lm.run && !document.querySelector('#lm-body .now, #lm-body .beat-now') };
+      ${at('[data-lm-play]')}.click(); gamesShow('hub'); out.hub = !lm.run; lmResetForUser(); return out; })()`, 200);
+    const ok = open && playing && ended && open.loop === 'A5,F5,C5,G5' && open.beat === 'rock' && open.bpm === 100 && open.guitar && open.bars === 4 && !open.bad.length && open.fits &&
+      open.picked === 'D5,F5,C5,G5 1' && playing.run && playing.bar === 1 && playing.slot === 1 && playing.live && ended.stop && ended.hub;
+    if (!ok) events.push({ step: 'loopmaker', kind: 'loop-maker', text: `Loop Maker: ${JSON.stringify({ open, playing, ended })}` });
+  }
   /* Chord diagrams in the two games on the Change Up engine must be big enough
      to read (2026-10-30): localChordSvg strips an SVG's width and height, and
      for months nothing gave it one back, so every diagram collapsed to the

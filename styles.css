@@ -5402,6 +5402,30 @@ body.games-open{overflow:hidden}
    flashes the offending string columns; a right one turns the dots
    green for the celebration beat. ── */
 .games-card.gc-buildchord::before{background:var(--red-text)}
+/* ── Loop Maker (coach-loopmaker.js): four bars and the strum on the left, what to change on the right ── */
+.games-card.gc-loopmaker::before{background:var(--purple-accent)}
+.lm-cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:var(--sp-24);margin-top:var(--sp-10)}
+.lm-bars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-10);margin-bottom:var(--sp-14)}
+.lm-bar{min-width:0;display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);padding:var(--sp-8);font-family:inherit;color:var(--text);background:var(--bg2);border:2px solid var(--border2);border-radius:var(--radius);cursor:pointer}
+.lm-bar:hover{border-color:var(--purple-accent)}
+.lm-bar.sel{border-color:var(--purple-accent)}
+.lm-bar.now{background:var(--blue-bg);border-color:var(--blue-text)}
+.lm-bar-n{font-size:var(--fs-13);font-weight:600;color:var(--text2)}
+.lm-bar-name{font-size:var(--fs-22);font-weight:800;line-height:1.1}
+.lm-bar-dia{display:block;width:100%;max-width:130px}
+.lm-bar-dia svg{display:block;width:100%;height:auto}
+.lm-actions{display:flex;align-items:center;gap:var(--sp-10);margin-top:var(--sp-14)}
+.lm-actions .coach-start{margin-top:0;min-width:170px;font-size:var(--fs-16)}
+.lm-actions .tp-btn{flex:0 0 auto;min-height:44px;padding:var(--sp-8) var(--sp-18)}
+.lm-side .cc-group{margin-bottom:var(--sp-14)}
+.lm-side .fret-levels{margin-bottom:var(--sp-8);gap:var(--sp-8)}
+.lm-chords{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--sp-8)}
+.lm-chord{min-width:0;min-height:42px;font-family:inherit;font-size:var(--fs-16);font-weight:700;color:var(--text);background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-sm);cursor:pointer}
+.lm-chord:hover{border-color:var(--purple-accent)}
+.lm-chord.active{background:var(--purple-bg);border-color:var(--purple-accent);color:var(--purple-text)}
+.lm-speed{display:flex;align-items:center;gap:var(--sp-10);font-size:var(--fs-14);font-variant-numeric:tabular-nums}
+.lm-speed input{flex:1;min-width:0;accent-color:var(--purple-accent)}
+@media(max-width:700px){.lm-cols{grid-template-columns:minmax(0,1fr)}}
 .games-card.gc-tuningsim::before{background:var(--green-text)}
 .bc-prompt{text-align:center;font-size:var(--fs-22);font-weight:800;margin:var(--sp-10) 0 var(--sp-2)}
 .bc-grid{display:flex;gap:var(--sp-6);justify-content:center;margin:var(--sp-12) 0}

@@ -8,6 +8,16 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-26 — Loop Maker: build a loop and play along with it
+
+- **Loop Maker is new on the Games page, under "Chord switching."** Pick a chord for each of four bars, pick a beat
+  (Rock, Hip-hop, Reggaeton or Cumbia) and press Play my loop. Drums, bass and a guitar play it over and over while you
+  strum along.
+- The chord shapes and the strum pattern are on the screen, and each one lights up as it plays.
+- You can change the chords, the beat and the speed while it plays. "Surprise me" picks four chords for you.
+- **Turn the guitar off and you are the only guitar.** It has power chords and open chords, and does not use the microphone.
+- Your loop is not saved: it stays until you reload or close the site.
+
 ## 2026-12-25 — The privacy notice says a recording can be up to 60 seconds
 
 The privacy page said a saved recording holds up to 30 seconds of sound. The strum check can record a whole round, up

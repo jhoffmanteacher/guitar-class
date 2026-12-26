@@ -51,7 +51,7 @@ const TEACHER_USAGE_GAMES=[
   ['noterunner','Note Runner'], ['fretrunner','Note Runner: Fretboard'], ['fvnext','Open Chord Switch'], ['fingergym','Finger Gym: The Ladder'], ['simonguitar','Pentatonic Simon Guitar Hero'],
   ['tuningsim','Tuning Simulator'], ['runner','Riff Runner'], ['blitz','Chord Blitz'], ['fretzap','Fret Zap'], ['strum','Strum Hero'],
   ['detective','Chord Detective'], ['riffid','Name That Riff'], ['simon','Pentatonic Simon'], ['patterndet','Pattern Detective'],
-  ['buildchord','Build-a-Chord'],
+  ['buildchord','Build-a-Chord'], ['loopmaker','Loop Maker'],
 ];
 function teacherUsageTools(){
   const games=TEACHER_USAGE_GAMES.map(([k, label])=>({id:'game-'+k, label, kind:'Arcade games'}));

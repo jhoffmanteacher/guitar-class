@@ -48,6 +48,7 @@ access rules on 2026-11-15, so the conditions that waited on them are gone.
 - `coach-strum.js` Strum Hero, Riff Roulette, Strum Radar
 - `coach-runner.js` Riff Runner and its Wait Mode
 - `coach-noterunner.js` (split off 2026-11-16) Note Runner (`nrLoop()`, its judge `nrFinalizeEvent()` / `nrGrade()`, the mic offset `nrOffset()`) and `gamesResetForUser()`
+- `coach-loopmaker.js` (2026-12-26) Loop Maker: four chords and a beat, looped with drums, bass and guitar (`lmTick()` the scheduler, `LM_BEATS` the patterns); no mic, nothing saved
 - `coach-more.js` Finger Gym: The Ladder, Pattern Detective, Build-a-Chord
 - `coach-strumcheck.js` the strum-pattern check on ca-52 (2026-11-14): the pattern by slot and the chord on each 1, two full rounds at any score tick the step (onCaStepChange); `node tools/mic-sim/strum-check-loop.mjs` after any change
 

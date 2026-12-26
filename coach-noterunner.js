@@ -175,6 +175,7 @@ const GAMES_SESSION_KEY_PREFIXES = [
 ];
 function gamesResetForUser(){
   nrWeakMap = null;
+  if (typeof lmResetForUser === 'function') lmResetForUser();   // Loop Maker's loop (coach-loopmaker.js)
   try {
     for (let i = sessionStorage.length - 1; i >= 0; i--){
       const k = sessionStorage.key(i);
