@@ -9,11 +9,11 @@ Reviews the week's `Review: Fast` commits (CLAUDE.md, "Fast by default").
 Runs unattended, Fridays at 11:00 PM Pacific, from a scheduled cloud session.
 - **Don't ask Jonathan anything** (no AskUserQuestion, no `/effort`
   request). Decide, act, and report.
-- **Every reviewer this check spawns is Opus at `xhigh`** (Jonathan,
-  2026-11-09): pass `model: 'opus'` and `effort: 'xhigh'` on each Agent call,
-  `site-reviewer` and `site-reviewer-deep` alike. Since 2026-11-20 their own files
-  are Opus too (`high` and `xhigh`); the Friday check keeps `xhigh` for both. A
-  Fable review runs only when Jonathan names one.
+- **The week's review runs at medium** (Jonathan, 2026-12-28; it was `xhigh` since 2026-11-09): spawn
+  `site-reviewer` with `model: 'opus'` and `effort: 'medium'` on each Agent call. A higher-risk change gets its
+  in-depth review when it is built (Always Reviewed, skill `review-and-agents`), so this check skips it. The one
+  exception here is step 3: a higher-risk FIX this check writes itself is such a change. A Fable review runs only
+  when Jonathan names one.
 
 ## 1. Find the range
 
@@ -92,8 +92,11 @@ its files, not the commits.
   `coach-*.js`, `practice-minutes*.js`, `class-activities.js`, `module-*.js`); (c) the live game and the console
   (`live-quiz.js`, `live-quiz-teacher.js`, `teacher-*.js`); (d) the Song Journey pages (`tabs/**`). A site file in none of them goes to the
   nearest area.
-- `site-reviewer` for each; `site-reviewer-deep` for an area holding a danger-zone change or a section/step move,
-  and say in the report that it should never have shipped Fast.
+- `site-reviewer` at medium for each area, never `site-reviewer-deep`.
+- **A higher-risk change that shipped Fast** (a danger-zone file, sign-in included, or an added, removed or moved
+  section or step; the list is "Triggers" and "Always Reviewed" in skill `review-and-agents`): it is still read at
+  medium with its area. Also list it, with its commit and what it touches, in WORKFLOW.md's Open work as "needs an
+  in-depth review" and in the report (step 6), and say it should not have shipped Fast. Do not review it deeper here.
 - **No reviewer for tools and notes**: `tools/**`, `.claude/**`, `.github/**`, `docs/**`, `CLAUDE.md`,
   `WORKFLOW.md`, `CHANGELOG.md`. Each tool ships with its own break-it proof. Read the net diff of
   `tools/checks.mjs` and `tools/checks/` yourself for ONE thing: a check that was loosened (a pin's number changed,
@@ -123,6 +126,7 @@ For each confirmed finding, decide:
 - **Fix on a branch, review it, then merge it — all in this run** — when the
   fix itself is always-Reviewed (CLAUDE.md's list, e.g. `coach-core.js`). Jonathan,
   2026-11-07: these reviews run automatically; the fix does not wait for him.
+  This fix is a higher-risk change being built, so its reviewer keeps its own level (`xhigh`), not medium.
   1. Work on branch `friday-check/<YYYY-MM-DD>` (a worktree if another session
      could be using the checkout), rebased on current `origin/main`.
   2. Run `site-reviewer-deep` on the fix commit, briefed to try to BREAK it.
@@ -203,6 +207,7 @@ Plain language, short (he reads it on his phone):
 - The count, "N Fast reviewed, M already Reviewed, skipped", and which areas were reviewed (step 2).
 - The full walk: GitHub's Friday run (its summary line) or this run's own, and what it found.
 - What was fixed and pushed (one line each, what a student would have seen).
+- Any higher-risk change that shipped with only a quick review: name it and offer an in-depth review (step 2).
 - Anything on a branch or in Open work waiting for Jonathan.
 - **Takes:** if step 5b printed "ASK JONATHAN", say so first in the report, with its reasons in plain words and the one
   thing to do: download the recordings from the console, then `node tools/mic-sim/takes-in.mjs` on the Mac and push.

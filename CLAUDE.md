@@ -226,7 +226,7 @@ Mac's load just right". The core:
 - **Review trigger** = 3+ files, 50+ strings, or a danger-zone file: `teacherWriteConfig()` / the `config/class` reads
   in `teacher-config.js`; `sw.js` code; coach detection in any `coach-*.js` (detectors, grading rules); the save path
   (`app/save.js`, any write to `progress/{uid}` or a per-student storage key → `save-loop.mjs` and
-  `shared-chromebook-loop.mjs`); `firestore.rules`.
+  `shared-chromebook-loop.mjs`); `firestore.rules`; sign-in and access code.
 - **Fast by default:** no reviewer, trailer `Review: Fast`. **Always Reviewed, same day:** a danger-zone file, a new
   kind of check shipping on its own, a sub-agent sweep, adding or removing a step. Then spawn the reviewers at once
   without asking and label `Review: Reviewed (<reviewer>, <N> rounds)`.

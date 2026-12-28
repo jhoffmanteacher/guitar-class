@@ -15,7 +15,9 @@ Review trigger = 3+ files, 50+ strings, or a danger-zone file:
   each game's own loop and judge too; not a game's screens, wording, tempo controls or count-in;
 - the app's save path (`app/save.js`, any other direct write to `progress/{uid}`). Any write to `progress/{uid}` or any
   per-student storage key → `node tools/save-loop.mjs` and `node tools/shared-chromebook-loop.mjs`;
-- `firestore.rules`.
+- `firestore.rules`;
+- sign-in and access (2026-12-28): `signIn()` / `signOut()` and the access screen in `app/boot.js`, the sign-in handler
+  in `app/start.js`, guest sign-in in `app/guest.js`, `teacher-accounts.js`; not their wording or looks.
 
 Not counted: `CHANGELOG.md`, the `sw.js` version lines and `AUDIO_HASHES` block (a new song's audio is not danger-zone),
 a file name added to or removed from an `sw.js` list (ships Fast), a Spanish twin, pin-only `checks.mjs` edits. A guard
@@ -81,7 +83,7 @@ The chat may run on Fable to plan; agents execute. **Every spawn names its `mode
 | Review (ordinary) | `site-reviewer` | opus | high |
 | Review: danger zone, 50+ strings, any sweep | `site-reviewer-deep` | opus | xhigh |
 | Read-only audit of one area (a sweep's auditor) | `site-auditor` | opus | high |
-| Friday check | (skill `friday-check`) | opus | xhigh |
+| Friday check's weekly review | `site-reviewer` (skill `friday-check`) | opus | medium |
 | Run a tool or proof and report its numbers, a search, a file copy | `site-runner` | sonnet | low |
 | Inventory with counts, moving files, screenshots from a list, a rebase or re-pin, test cases someone else settled, one scripted wording change no student sees | `site-runner` | sonnet | medium |
 
