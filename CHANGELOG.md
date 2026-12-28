@@ -8,6 +8,11 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-28 — The 3D guitar's strings are spread wider
+
+- On the 3D guitar in the tuning quiz and the Tuning Simulator, both E strings now run close to the edges of the neck, with
+  even space between all six strings, like a real guitar.
+
 ## 2026-12-26 — "Your new work is all marked complete", and "Wayfaring Stranger" is Medium
 
 - When you are caught up, the In class page now says "Your new work is all marked complete." Semester 1 activities you have not

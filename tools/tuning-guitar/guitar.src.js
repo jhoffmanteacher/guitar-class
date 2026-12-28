@@ -22,6 +22,7 @@ import POSE from './pose.json';
 const V = (x, y, z) => new T.Vector3(x, y, z), RAD = Math.PI / 180;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const STR_Y = [2.6, 1.56, .52, -.52, -1.56, -2.6], STR_R = [.068, .056, .044, .034, .024, .018];
+const TAPER = .04;                                // how much closer together the strings are at the nut: both E strings run near the edges (Jonathan, 2026-12-28)
 const POST_X = [53, 57, 61, 61, 57, 53];          // cm along the neck; the nut is at 48.75
 const FREQ = [82.41, 110, 146.83, 196, 246.94, 329.63];
 const DEG_PER_CENT = 2.2;                         // how far a button turns for 1/100 of a note
@@ -133,7 +134,7 @@ async function solidView(box, state, hooks) {
     add(new T.CylinderGeometry(.2, .2, 2.4, 12), chrome, x, out, mid - 1.2, peg, true).rotation.x = Math.PI / 2;  // the shaft, pointing at the player
     const button = add(buttonGeo, mat('#f3efe4', .35), x, out, mid - 3.1, peg, true); button.userData.string = i;
     /* string from the nut to its roller, seen from here through the slot */
-    const from = V(-.4, STR_Y[i] * .8, .3), to = V(x, up * [2.15, 1.85, 1.55, 1.55, 1.85, 2.15][i], mid + .45), d = to.clone().sub(from);
+    const from = V(-.4, STR_Y[i] * (1 - TAPER), .3), to = V(x, up * [2.15, 1.85, 1.55, 1.55, 1.85, 2.15][i], mid + .45), d = to.clone().sub(from);
     const w = add(new T.CylinderGeometry(STR_R[i] * 1.6, STR_R[i] * 1.6, d.length(), 8), new T.MeshStandardMaterial({ color: i < 3 ? '#d9b27c' : '#f2f2f4', roughness: .3, metalness: .3, emissive: '#ff8a1c', emissiveIntensity: 0 }), 0, 0, 0, peg);
     w.position.copy(from).addScaledVector(d, .5); w.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize());
     return { up, post, button, string: w };
@@ -154,7 +155,7 @@ async function solidView(box, state, hooks) {
     const m = strings[i], b = m.userData.base, p = m.geometry.attributes.position, r = STR_R[i] * 1.15;
     for (let v = 0; v < p.count; v++) {
       const u = b[v * 3 + 1] + .5, k = heldAt == null ? Math.sin(Math.PI * u) * 1.15 : u < heldAt ? u / heldAt : (1 - u) / (1 - heldAt);
-      p.array[v * 3] = X0 + u * (XN - X0); p.array[v * 3 + 1] = STR_Y[i] * (1 - .2 * u) + b[v * 3] * r + off * k; p.array[v * 3 + 2] = b[v * 3 + 2] * r;
+      p.array[v * 3] = X0 + u * (XN - X0); p.array[v * 3 + 1] = STR_Y[i] * (1 - TAPER * u) + b[v * 3] * r + off * k; p.array[v * 3 + 2] = b[v * 3 + 2] * r;
     }
     p.needsUpdate = true; m.material.emissiveIntensity = tuners[i].string.material.emissiveIntensity = glow;
   }
