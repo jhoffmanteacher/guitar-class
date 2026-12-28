@@ -213,6 +213,9 @@ govern). The dated reasons it carried, one line each:
 - **The Friday check reviews at medium; higher-risk changes get their own review when built** (Jonathan, 2026-12-28: "set
   it up at medium with the changes we discussed of running our own reviews on some higher risk things"), replacing
   `xhigh` for the Friday check only. Sign-in joined the danger zone the same day; the rest was already on the list.
+- **Higher-risk builds at high or above without asking** (Jonathan, 2026-12-28, on a decision card: "Use High from now
+  on for risky ones"; the card named saved work, sign-in, database rules and mic listening). It says nothing about
+  other builds.
 - **Sonnet for the simple parts** (Jonathan, 2026-11-17: "for opus agents to use sonnet when they can if appropriate";
   "it can also define effort level"); `site-runner` rather than `general-purpose` (2026-11-18, after `/usage` showed
   general-purpose agents at 25%).

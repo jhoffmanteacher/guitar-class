@@ -232,7 +232,8 @@ Mac's load just right". The core:
   without asking and label `Review: Reviewed (<reviewer>, <N> rounds)`.
 - **Every spawn names `model` and `effort`.** Opus for any choice, save path, rules, listening, load order, `sw.js`,
   a renderer a student sees, every review; Sonnet only through `site-runner` for mechanical, tool-proved work. Never
-  `max`. Fable only when Jonathan names a Fable review.
+  `max`. Save-path, sign-in, `firestore.rules` and listening builds run at `high` or above without asking (2026-12-28).
+  Fable only when Jonathan names a Fable review.
 
 ## Lazy-loaded guidance
 

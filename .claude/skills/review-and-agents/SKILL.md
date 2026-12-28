@@ -79,7 +79,7 @@ The chat may run on Fable to plan; agents execute. **Every spawn names its `mode
 |---|---|---|---|
 | Ordinary build or content change | `site-fixer` / `general-purpose` | opus | medium |
 | Most building and fixing | `site-fixer` / `general-purpose` | opus | high |
-| Save path, `firestore.rules`, listening code, unknown cause, a design with real choices | `site-fixer` / `general-purpose` | opus | xhigh |
+| Save path, sign-in and access, `firestore.rules`, listening code, unknown cause, a design with real choices | `site-fixer` / `general-purpose` | opus | xhigh |
 | Review (ordinary) | `site-reviewer` | opus | high |
 | Review: danger zone, 50+ strings, any sweep | `site-reviewer-deep` | opus | xhigh |
 | Read-only audit of one area (a sweep's auditor) | `site-auditor` | opus | high |
@@ -87,6 +87,9 @@ The chat may run on Fable to plan; agents execute. **Every spawn names its `mode
 | Run a tool or proof and report its numbers, a search, a file copy | `site-runner` | sonnet | low |
 | Inventory with counts, moving files, screenshots from a list, a rebase or re-pin, test cases someone else settled, one scripted wording change no student sees | `site-runner` | sonnet | medium |
 
+- **Higher-risk builds run at `high` or above without asking** (Jonathan, 2026-12-28: "Use High from now on for risky
+  ones"): the save path, sign-in and access, `firestore.rules`, listening code. In a medium session, give one to a
+  builder at `xhigh`.
 - Never `max`. Sonnet only for mechanical, fully specified, tool-proved work, through `site-runner`; one that seems to
   need `high` is not a Sonnet job. Opus always for any choice, the save path, `firestore.rules`, listening code, load
   order, `sw.js` code, a renderer a student sees, an unknown cause, every review. Unsure → Opus. Read a Sonnet report's
