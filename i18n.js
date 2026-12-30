@@ -475,19 +475,14 @@
                                  es: 'Marcaste {ticks} de {total} pasos. ¿Terminar de todos modos?' },
     'ca.keepGoing':            { en: 'Keep going', es: 'Seguir' },
     // Free play once nothing is left pending (caFreePlayHeroHtml, app/activities.js) —
-    // the Today hero's own caught-up state, item 2f. Games and songs, not a timer (2026-12-19):
-    // which sentence shows depends on which rows have anything in them (games off, no song to open).
+    // the Today hero's own caught-up state, item 2f. "Pick a game." only while the student has the games;
+    // "Pick a song" is in the Next up strip above it (2026-12-30).
     'ca.caughtUpTitle':        { en: 'You are caught up.', es: 'Estás al día.' },
-    'ca.freePlayText':         { en: 'Your new work is all marked complete. Pick a game or a song.',
-                                 es: 'Todo lo nuevo está marcado como completo. Elige un juego o una canción.' },
-    'ca.freePlayTextSongs':    { en: 'Your new work is all marked complete. Pick a song.',
-                                 es: 'Todo lo nuevo está marcado como completo. Elige una canción.' },
     'ca.freePlayTextGames':    { en: 'Your new work is all marked complete. Pick a game.',
                                  es: 'Todo lo nuevo está marcado como completo. Elige un juego.' },
     'ca.freePlayTextNone':     { en: 'Your new work is all marked complete.',
                                  es: 'Todo lo nuevo está marcado como completo.' },
     'ca.freePlayGamesPage':    { en: 'Open the Games page', es: 'Abrir la página de Juegos' },
-    'ca.freePlayAllSongs':     { en: 'All songs', es: 'Todas las canciones' },
     // Button under an activity's steps when it names a Song Journey page
     // (`journey` in class-activities.js) — opens that page in a new tab.
     // Quoted, not bare — SONG_JOURNEYS' name for "the cure" is lowercase with
@@ -845,6 +840,7 @@
     'resume.moduleSet':     { en: 'Module {n} - {label}', es: 'Módulo {n} - {label}' },
     'resume.kindReview':    { en: 'Review a skill', es: 'Repaso' },
     'resume.kindSong':      { en: 'Song', es: 'Canción' },
+    'resume.pickSong':      { en: 'Pick a song', es: 'Elige una canción' },
     'resume.continue':      { en: 'Continue', es: 'Continuar' },
     'resume.open':          { en: 'Open', es: 'Abrir' },
     'resume.checklistNext': { en: 'Next: My skills checklist', es: 'Siguiente: Mi lista de destrezas' },

@@ -515,13 +515,14 @@ function setCompletion(w){
        Today's group: that group is right below, with its own button,
      · the lesson ladder or the checklist in the student's current set,
      · one Daily Review skill (My progress) not yet reviewed today.
-   The most recently touched Song Journey takes a cell only when one of the
-   three is missing. A piece with nothing to show drops out; with nothing to
-   show at all there is no strip. Hidden while the activity gate is on (the
+   With room left, the last cell is "Pick a song", which opens the Songs page.
+   It names no song (Jonathan, 2026-12-30; it was the last unfinished Song
+   Journey). When the student is caught up there is always room for it. A piece
+   with nothing to show drops out. Hidden while the activity gate is on (the
    hero is then the only thing to do).
    Session-only: dismissing it removes it until the next page load, which on a
    class Chromebook means the next class period. Read-only over `completed` /
-   `songReady` / `practiceLog` — it never writes progress. */
+   `practiceLog` — it never writes progress. */
 const SONG_JOURNEYS = [
   { id:'seven-nation-army',        name:'Seven Nation Army',        url:'tabs/seven-nation-army.html' },
   { id:'all-along-the-watchtower', name:'All Along the Watchtower', url:'tabs/all-along-the-watchtower.html' },
@@ -571,23 +572,6 @@ function resumeModuleTarget(){
   return (p.done < p.total)
     ? { w, lesson:true, tab:LESSON_TAB, done:p.done, total:p.total }
     : { w, lesson:false, tab:'checklist' };
-}
-
-/* The song row: the most recently touched Journey that still has unchecked
-   layers. Docs from before the songReadyAt stamp existed sort as 0 and fall
-   back to canonical song order — still a sensible pick, just not recency. */
-function resumeSongPick(){
-  const c = SONG_JOURNEYS.map(sj=>{
-    const map = songReady && songReady[sj.id];
-    if(!map) return null;
-    const keys = Object.keys(map);
-    if(!keys.length) return null;
-    const ready = keys.filter(k=>map[k]===true).length;
-    return { song:sj, ready, total:keys.length, at:(songReadyAt && songReadyAt[sj.id]) || 0 };
-  }).filter(Boolean).filter(x=>x.ready < x.total);
-  if(!c.length) return null;
-  c.sort((a,b)=>b.at-a.at);
-  return c[0];
 }
 
 /* The next activity: the hero card renderClassActivities() picked
@@ -662,11 +646,9 @@ function renderResumeCard(){
       `<button type="button" class="resume-go" onclick="resumeGoReview(${jsonAttrArg(rev.sid)},${jsonAttrArg(rev.w.id)})">${t('sr.go')}</button>`));
   }
   if(cells.length < 3){
-    const song = resumeSongPick();
-    if(song) cells.push(resumeCellHtml(t('resume.kindSong'), song.song.name, t('journey.progPill',{ready:song.ready,n:song.total}),
-      `<button type="button" class="resume-go" onclick="resumeGoSong(${jsonAttrArg(song.song.url)})">${t('resume.open')}</button>`));
+    cells.push(resumeCellHtml(t('resume.kindSong'), t('resume.pickSong'), '',
+      `<button type="button" class="resume-go" onclick="goExploreHash('songs')">${t('resume.open')}</button>`));
   }
-  if(!cells.length){ host.hidden = true; host.innerHTML=''; return; }
   host.innerHTML = `<div class="resume-head">
       <span class="resume-title" role="heading" aria-level="3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg> ${t('resume.title')}</span>
       <button type="button" class="resume-close" onclick="dismissResumeCard()" aria-label="${escAttr(t('resume.dismiss'))}" title="${escAttr(t('resume.dismiss'))}">&times;</button>
@@ -702,10 +684,6 @@ function resumeGoReview(sid, wid){
   leaveTopPanelForSet();
   reviewJump(sid, wid);
   caClosePanel(true);
-}
-function resumeGoSong(url){
-  dismissResumeCard();
-  openJourneyTab(journeyHref(url, 0, journeyFromHere()));
 }
 
 function renderPills(moduleNum){

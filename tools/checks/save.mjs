@@ -84,8 +84,7 @@ function checkLoadFailedMaps() {
    `false` over every layer saved on another day. The page now holds saves
    until the read settles (readState), sends only the layers clicked this
    load after a failed read or from a closing tab, and every layer once the
-   read is in (resumeSongPick() in app.js counts the keys as the layer
-   total). Same class as 1bo, the main app's copy.
+   read is in (the saved keys are the song's full layer list). Same class as 1bo, the main app's copy.
    This EXECUTES the real journey.js in a vm against a fake page (five layer
    rows), a fake clock and a fake Firestore that merges the way the real one
    does (an empty map replaces), and plays each scenario through to what
@@ -252,7 +251,7 @@ async function checkJourneyReadySave() {
       const p = await makePage({ stored: marked({ ...T123, 4: true }), readFails: true });
       p.load(); await p.signIn('s1'); await p.advance(10); await p.click(4, true); await p.click(4, false); await p.advance(3000);
       return want(p, T123); }],
-    ['read landed: a tick writes all 5 layer keys (resumeSongPick counts them)', async () => {
+    ['read landed: a tick writes all 5 layer keys', async () => {
       const p = await makePage({ stored: { migrations: { swap45: true } }, readDelay: 50 });
       p.load(); await p.signIn('s1'); await p.advance(200); await p.click(1); await p.advance(2000);
       return want(p, { 1: true, 2: false, 3: false, 4: false, 5: false }); }],

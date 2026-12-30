@@ -1361,8 +1361,8 @@ var locallyClickedLayers = {};
    over every layer saved on another day. Hence (readyToSave, flushSave):
    no save while 'pending' (the read flushes when it settles; only a closing
    tab writes early), only the layers clicked this load after 'failed', and
-   every layer once 'done' — resumeSongPick() in app/shell.js counts the keys as
-   the song's layer total. Same class as app/save.js's progressLoadFailed guard
+   every layer once 'done', so the saved keys are always the song's full layer
+   list. Same class as app/save.js's progressLoadFailed guard
    (checks.mjs 1bo); checks.mjs 1bw runs this file against a fake Firestore.
    loadGen tells a read that settles after a newer auth change to do nothing. */
 var readState = 'pending', loadGen = 0;

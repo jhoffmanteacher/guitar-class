@@ -194,7 +194,7 @@ function checkTodayByDate(ctx) {
     'retiredActivityIds', 'activityForMe', 'activityPins', 'activityClears', 'caSinceRead', 'caOpenId', 'caSwap', 'studentPeriod', 'periodOverride', 'currentUser',
     'songLibraryIds', 'classSongIds', 'caTodoOpen', 'caFinishedOpen', '_resumeCardClosed', 'caTodayStr',
     // Functions stubbed for the toast, resume-card and deep-link runs (no saving, no scrolling, no sticky bar: the 0b DOM stub has none).
-    'onClassActivityChange', 'stopCardAudio', 'scrollPaneTop', 'gateToast', 'resumeSongPick', 'caScrollToActivity', 'caSyncTopbar'];
+    'onClassActivityChange', 'stopCardAudio', 'scrollPaneTop', 'gateToast', 'caScrollToActivity', 'caSyncTopbar'];
   let saved;
   try { saved = run('[' + STATE.join(',') + ']'); } catch (e) { flag('1cq cannot read the In-Class Activities state it stubs: ' + e.message); return; }
   const origGet = ctx.document.getElementById;
@@ -239,7 +239,6 @@ function checkTodayByDate(ctx) {
       onClassActivityChange = (id, d) => { if (d) classActivities[id] = true; else delete classActivities[id]; };
       stopCardAudio = () => {}; scrollPaneTop = () => {}; caScrollToActivity = () => {}; caSyncTopbar = () => {};
       gateToast = m => { __s.toasts.push(m); };
-      resumeSongPick = () => ({ song: { name: 'Stub song', url: 'tabs/stub.html' }, ready: 1, total: 2 });
       setLang(${J(lang)});`);
   };
   // Run `code` (a renderClassActivities() caller) and split the page into its three groups.
@@ -372,19 +371,22 @@ function checkTodayByDate(ctx) {
         const nm = (/<strong title="([^"]*)">\1<\/strong><span class="resume-meta"[^>]*>[^<]*8/.exec(named) || [])[1], sm = (/<span class="resume-meta"[^>]*>([^<]*3)<\/span>/.exec(named) || [])[1];
         want(nm === lesson && sm === skill, `${lang} "Next up" names the lesson ${J(nm)} and the review skill's set ${J(sm)}; expected ${J(lesson)} and ${J(skill)}`);
       } finally { run('[resumeModuleTarget, resumeReviewPick, completed] = __s.saved'); }
-      /* The caught-up card: one button to the Games page that names no game (Jonathan, 2026-12-30) and up to three songs, one
-         tap each, then "All songs"; no 5-minute timer; the sentence follows what is on the card (games off → songs only). */
+      /* The caught-up card: one button to the Games page that names no game, and no song (Jonathan, 2026-12-30); the sentence
+         follows it (games off → no "Pick a game."). The strip's song cell says "Pick a song", names no song and opens the
+         Songs page. */
       {
-        const fp = (/<div class="ca-card ca-card--hero ca-freeplay-hero">[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/.exec(r.html) || [''])[0];
-        const nGames = (fp.match(/goExploreHash\('games'\)/g) || []).length, nSongs = (fp.match(/songsHubOpenCard\(/g) || []).length;
-        want(nGames === 1 && fp.includes(T('ca.freePlayGamesPage')) && !/gamesOpenGame|gamesShow|caFreePlay/.test(fp) && nSongs >= 1 && nSongs <= 3 && /goExploreHash\('songs'\)/.test(fp) && !/5-minute|5 minutos/.test(fp) && fp.includes(T('ca.freePlayText')),
-          `${lang} all done: the caught-up card has ${nGames} Games page buttons and ${nSongs} song buttons (want 1 and 1-3), no button that opens one game, the "All songs" link, no timer, and the sentence ${J(T('ca.freePlayText'))}`);
+        const card = html => { const at = html.indexOf('<div class="ca-card ca-card--hero ca-freeplay-hero">'), end = html.indexOf('<div class="ca-today-head', at); return at < 0 ? '' : html.slice(at, end < 0 ? html.length : end); };
+        const fp = card(r.html), nGames = (fp.match(/goExploreHash\('games'\)/g) || []).length, nBtns = (fp.match(/<button/g) || []).length;
+        want(nGames === 1 && nBtns === 1 && fp.includes(T('ca.freePlayGamesPage')) && fp.includes(T('ca.freePlayTextGames')),
+          `${lang} all done: the caught-up card has ${nBtns} buttons, ${nGames} to the Games page (want 1 and 1: no named game, no song), and the sentence ${J(T('ca.freePlayTextGames'))}`);
+        const songCell = r.resumeHtml.slice(r.resumeHtml.indexOf(`<span class="resume-kind">${T('resume.kindSong')}</span>`));
+        want(r.resumeHtml.split("goExploreHash('songs')").length === 2 && songCell.includes(`>${T('resume.pickSong')}</strong></div>`) && songCell.includes("goExploreHash('songs')") && !/tabs\/|openJourneyTab/.test(r.resumeHtml),
+          `${lang} all done: the "Next up" song cell is ${J(songCell.slice(0, 300))}; expected ${J(T('resume.pickSong'))} once, opening the Songs page`);
         run('gamesAccessOn = false');
         try {
-          const off = render([[A, MA, D.d2, true], [B, MA, D.d9, true]], lang);
-          const fp2 = (/<div class="ca-card ca-card--hero ca-freeplay-hero">[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/.exec(off.html) || [''])[0];
-          want(!/goExploreHash\('games'\)/.test(fp2) && /songsHubOpenCard\(/.test(fp2) && fp2.includes(T('ca.freePlayTextSongs')),
-            `${lang} all done, games off: the caught-up card must show no Games page button and the songs-only sentence ${J(T('ca.freePlayTextSongs'))}`);
+          const fp2 = card(render([[A, MA, D.d2, true], [B, MA, D.d9, true]], lang).html);
+          want(fp2 && !/<button/.test(fp2) && fp2.includes(`>${T('ca.freePlayTextNone')}</p>`),
+            `${lang} all done, games off: the caught-up card must show no button and only the sentence ${J(T('ca.freePlayTextNone'))}`);
         } finally { run('gamesAccessOn = true'); }
       }
       /* 7. Two modules, seven cards: Today crosses modules; the fold keeps the old order (modules newest first, highest
@@ -716,7 +718,7 @@ function checkSinceLastVisit(ctx) {
   const STATE = ['activityDates', 'classActivities', 'activityBoard', 'activityBoardOn', 'optionalActivityIds', 'hiddenActivityIds',
     'retiredActivityIds', 'activityForMe', 'activityPins', 'activityClears', 'caOpenId', 'caSwap', 'studentPeriod', 'periodOverride', 'currentUser',
     'songLibraryIds', 'classSongIds', 'caTodoOpen', 'caFinishedOpen', '_resumeCardClosed', 'caTodayStr', 'caSinceRead', 'progressLoadFailed',
-    'onClassActivityChange', 'stopCardAudio', 'scrollPaneTop', 'gateToast', 'resumeSongPick', 'caScrollToActivity', 'caSyncTopbar', 'caSinceLoad', 'ensureDb'];
+    'onClassActivityChange', 'stopCardAudio', 'scrollPaneTop', 'gateToast', 'caScrollToActivity', 'caSyncTopbar', 'caSinceLoad', 'ensureDb'];
   let saved;
   try { saved = run('[' + STATE.join(',') + ']'); } catch (e) { flag('cannot read the state it stubs: ' + e.message); return; }
   const keepFb = run('typeof window.firebase === "undefined" ? undefined : window.firebase');
@@ -790,7 +792,6 @@ function checkSinceLastVisit(ctx) {
           caSinceLoad = () => {}; ensureDb = () => null;
           onClassActivityChange = (id, d) => { if (d) classActivities[id] = true; else delete classActivities[id]; };
           stopCardAudio = () => {}; scrollPaneTop = () => {}; caScrollToActivity = () => {}; caSyncTopbar = () => {}; gateToast = () => {};
-          resumeSongPick = () => ({ song: { name: 'Stub song', url: 'tabs/stub.html' }, ready: 1, total: 2 });
           setLang(${J(lang)});`);
       };
       const page = code => {

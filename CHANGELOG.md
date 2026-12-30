@@ -8,6 +8,11 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-30 — "Next up" says "Pick a song"
+
+- The song box in "Next up" now says "Pick a song" and opens the Songs page. It no longer names a song you started before.
+- The "You are caught up" card has only the button to the Games page. Its row of songs is gone.
+
 ## 2026-12-30 — A cleaner look
 
 - **One kind of main button.** Every main button has the same shape and letters now. Purple means go (Start, Open, Next). Green

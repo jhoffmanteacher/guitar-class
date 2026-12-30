@@ -146,44 +146,18 @@ function caNudgeConfirm(id){ caNudgeId = null; caToggleComplete(id); }
    page state, not an event, so it needs no arm/dismiss bookkeeping: it
    shows itself exactly when there's nothing else to show, and stops the
    moment a new activity goes live and becomes the next hero.
-   Games and songs, not a timer (Jonathan, 2026-12-19: "Show games and song
-   options instead"): one button to the Games page (only while this student
-   has the arcade, gamesAccessOn; it names no game, Jonathan, 2026-12-30:
-   "it shouldn't suggest specific games, just point to games page") and up to
-   three play-along songs they can open now, Core first, one tap each, with
-   "All songs" after them. */
-const CA_FREEPLAY_MAX = 3;
-/* The songs offered: the Core songs' best play-along cards first (songsCoreBestCard opens one even before it is
-   assigned, so a Core tile is always openable), then the Songs page's own library songs, until there are three.
-   [{id, name}], at most CA_FREEPLAY_MAX. */
-function caFreePlaySongs(){
-  const out = [];
-  const seen = new Set();
-  const add = (a, name) => { if(a && !seen.has(a.id) && out.length < CA_FREEPLAY_MAX){ seen.add(a.id); out.push({ id: a.id, name }); } };
-  SONG_JOURNEYS.forEach(sj => add(songsCoreBestCard(sj.id), sj.name));
-  (window.CLASS_ACTIVITIES || []).forEach(a => {
-    if(out.length >= CA_FREEPLAY_MAX || !caIsLibrarySong(a) || a.view !== 'card' || !caForMe(a)) return;
-    const full = caTitle(a), cut = full.indexOf(' \u2014 ');
-    add(a, cut > 0 ? full.slice(0, cut) : full);
-  });
-  return out;
-}
+   One button to the Games page (only while this student has the arcade,
+   gamesAccessOn). It names no game and offers no song (Jonathan, 2026-12-30):
+   "Pick a song" is in the Next up strip above it (renderResumeCard, app/shell.js). */
 function caFreePlayHeroHtml(){
   const games = !!gamesAccessOn;
-  const songs = caFreePlaySongs();
-  const textKey = games && songs.length ? 'ca.freePlayText' : songs.length ? 'ca.freePlayTextSongs' : games ? 'ca.freePlayTextGames' : 'ca.freePlayTextNone';
-  const row = (labelKey, buttons) => `<div class="ca-freeplay-row">
-      <span class="ca-freeplay-label">${escHtml(t(labelKey))}</span>
-      <div class="ca-freeplay-actions">${buttons}</div>
-    </div>`;
-  const gamesBtn = `<button type="button" class="btn-out" onclick="goExploreHash('games')">${escHtml(t('ca.freePlayGamesPage'))}</button>`;
-  const songBtns = songs.map(sg => `<button type="button" class="btn-out" onclick="songsHubOpenCard(${jsonAttrArg(sg.id)})">${escHtml(sg.name)}</button>`).join('')
-    + `<button type="button" class="ca-freeplay-all" onclick="goExploreHash('songs')">${escHtml(t('ca.freePlayAllSongs'))} &rarr;</button>`;
   return `<div class="ca-card ca-card--hero ca-freeplay-hero">
     <h3 class="ca-freeplay-title">${escHtml(t('ca.caughtUpTitle'))}</h3>
-    <p class="ca-freeplay-text">${escHtml(t(textKey))}</p>
-    ${games ? row('nav.games', gamesBtn) : ''}
-    ${songs.length ? row('nav.songs', songBtns) : ''}
+    <p class="ca-freeplay-text">${escHtml(t(games ? 'ca.freePlayTextGames' : 'ca.freePlayTextNone'))}</p>
+    ${games ? `<div class="ca-freeplay-row">
+      <span class="ca-freeplay-label">${escHtml(t('nav.games'))}</span>
+      <div class="ca-freeplay-actions"><button type="button" class="btn-out" onclick="goExploreHash('games')">${escHtml(t('ca.freePlayGamesPage'))}</button></div>
+    </div>` : ''}
   </div>`;
 }
 /* ── A QUIZ TO PASS, AND THE CARD IT OPENS (Jonathan, 2026-12-22) ──
