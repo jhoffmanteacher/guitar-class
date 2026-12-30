@@ -603,6 +603,11 @@ async function tuneQuizWalk(page, run, events, stats, base) {
   const l0 = await run('tunequiz:lock', lock, 10);
   if (!l0 || !l0.shut || l0.steps !== 0) fail('Part 2 before the pass', JSON.stringify(l0) + ', expected the locked note and no steps');
   await run('tunequiz:open', `caFocusActivity('ca-92')`, 700);
+  /* Step 3's main button (step.link, 2026-12-30): the simulator opens over the step, and Back returns to it. */
+  await run('tunequiz:simStep', `caFocusGo('ca-92', 2)`, 600);
+  await run('tunequiz:simOpen', `(() => { const b = document.querySelector('.ca-card[open] .ca-step:not(.ca-step-collapsed) .ca-step-go'); if (b) b.click(); return 1; })()`, 700);
+  const sim = await run('tunequiz:simUp', `(() => { const up = !!document.querySelector('#sim-layer .sim-frame'), b = document.getElementById('sim-back'); if (b) b.click(); return { up, back: !!b && !document.getElementById('sim-layer') && !!document.querySelector('.ca-card[open] .ca-step-go') }; })()`, 600);
+  if (!sim || !sim.up || !sim.back) fail('the simulator button', JSON.stringify(sim) + ', expected the simulator over step 3, then step 3 again');
   await run('tunequiz:step', `caFocusGo('ca-92', 3)`, 600);
   if (await run('tunequiz:gotit', `!!document.querySelector('.ca-card[open] .ca-step:not(.ca-step-collapsed) .ca-focus-next')`, 10)) fail('the quiz step', 'shows a Got it button before the pass');
   await run('tunequiz:start', `${btn('start')}.click()`, 200);

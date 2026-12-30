@@ -697,6 +697,8 @@ const TEACHER_STEP_PART_HTML = {
     // that panel's markup lives inside #app, which teacher mode never shows.
     return `<a class="rp-trigger" href="${escAttr(url)}" target="_blank" rel="noopener">&#x25B6; ${vLabel}</a>`;
   },
+  // A new tab: the simulator's frame opens inside #app, which teacher mode never shows.
+  link: (a, s) => `<a class="ca-step-go" href="${escAttr(s.link.href)}" target="_blank" rel="noopener">${escHtml(s.link.label)} <span aria-hidden="true">&rarr;</span></a>`,
   // The chord charts (step.chordCharts) — same builder as caStepHtml(), caChordChartsHtml() in app/activities.js.
   chordCharts: (a, s) => caChordChartsHtml(s.chordCharts, s.chartNote || ''),
   // suppressCoach: the Listening Coach mic-check button opens a panel

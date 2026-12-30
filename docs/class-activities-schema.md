@@ -542,6 +542,9 @@ SCHEMA
                                                       // back to the
                                                       // generic "Watch"
                                                       // button text.
+      // Optional — a page of the site's own the step sends the student to, as
+      // a main button under the line (ca-92, 2026-12-30). label_es required.
+      link:  { href: 'tuning-sim.html', label: '…', label_es: '…' },
       // Activities carry no figures (Jonathan, 2026-09-23). No "map" /
       // orientation step of any kind — a step is a Learn step (look,
       // listen, say) or a Practice step (one thing, one standard). The

@@ -344,7 +344,6 @@
     'nav.setsGroupAria':  { en: 'Sets in this module', es: 'Unidades de este módulo' },
     'nav.gamesScreenAria':{ en: 'Guitar games', es: 'Juegos de guitarra' },
     // The arcade's own title in its top bar (index.html .games-logo).
-    'nav.gamesLogo':      { en: 'Guitar Games', es: 'Juegos de guitarra' },
 
     // ── Skill status / checklist ──
     'skill.stillWorking':      { en: 'Still working on it', es: 'Todavía lo estoy practicando' },

@@ -178,7 +178,7 @@ function checkFigureDimensions(ctx) {
       let figure = 'img/ca-plan-test.svg';
       try { const f = readdirSync(join(ROOT, 'img')).filter(x => /^ca-.*\.svg$/.test(x)).sort()[0]; if (f) figure = 'img/' + f; } catch { /* the name is enough */ }
       const pick = f => { for (const a of P.acts) for (const st of a.steps || []) if (st && st[f]) return st[f]; return undefined; };
-      const all = { text: 'Play it.', label: 'Every field', figure, video: pick('video') || { id: 'aaaaaaaaaaa', start: 5 }, chordCharts: pick('chordCharts') || ['Em', 'Am'], chartNote: pick('chartNote') || 'A note on the chart.', tab: pick('tab'), strum: pick('strum'), listenRounds: 2, snippet: pick('snippet'), drill: pick('drill') };
+      const all = { text: 'Play it.', label: 'Every field', figure, video: pick('video') || { id: 'aaaaaaaaaaa', start: 5 }, link: pick('link') || { href: 'tuning-sim.html', label: 'Open it' }, chordCharts: pick('chordCharts') || ['Em', 'Am'], chartNote: pick('chartNote') || 'A note on the chart.', tab: pick('tab'), strum: pick('strum'), listenRounds: 2, snippet: pick('snippet'), drill: pick('drill') };
       const lacking = names.filter(n => all[n] === undefined);
       if (lacking.length) flag(`1v: no activity step has ${lacking.join(', ')} to build the every-field step from — add a value for it here`);
       const synth = { id: 'ca-plan-test', title: 'Plan test', steps: [all, { text: 'The last step.' }] };

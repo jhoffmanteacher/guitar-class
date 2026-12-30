@@ -15,25 +15,28 @@
    Standalone page, built like mood-chart.html: no app.js, no i18n.js; only the 3D
    guitar (tuning-guitar.js) is added once the page works. It reads
    localStorage 'gc-lang' and keeps its own en/es table. It never asks for the
-   mic: the page makes its own sound. Palette tokens are copied from styles.css. */
+   mic: the page makes its own sound. Palette tokens and the title font are styles.css's own values
+   (matched again 2026-12-30, Jonathan's pick 8): change one there, change it here. */
+@font-face{font-family:'Fraunces';src:url('fonts/fraunces.woff2') format('woff2');font-weight:400 700;font-display:swap}
 :root{
-  --bg:#ffffff;--bg2:#faf9f5;--bg3:#f0eee6;
-  --text:#1a1a18;--text2:#5e5e58;--text3:#585852;
-  --border:rgba(0,0,0,0.09);--border2:rgba(0,0,0,0.16);
+  --bg:#ffffff;--bg2:#f7f6f2;--bg3:#eeece6;
+  --text:#1e1c28;--text2:#545266;--text3:#575569;
+  --border:rgba(40,34,90,0.08);--border2:rgba(40,34,90,0.17);
   --blue-bg:#e6f1fb;--blue-text:#185fa5;
   --green-bg:#eaf3de;--green-text:#3b6d11;
   --amber-bg:#faeeda;--amber-text:#854f0b;
   --red-bg:#fbe9e7;--red-text:#b3372a;
   --purple-bg:#eeedfe;--purple-text:#3c3489;--purple-border:#c5c0ee;--purple-accent:#5b52a8;
   --shadow-raised:0 10px 36px rgba(30,27,70,0.28);
-  --radius:10px;--radius-sm:6px;
+  --radius:12px;--radius-sm:8px;--radius-btn:10px;--radius-go:999px;
+  --font-display:'Fraunces',ui-serif,Georgia,serif;
   --string:#8d8a80;--string-wound:#a8794a;
 }
 @media(prefers-color-scheme:dark){
   :root{
-    --bg:#1e1e1c;--bg2:#272724;--bg3:#313130;
-    --text:#e8e6df;--text2:#9a9a91;--text3:#9e9e95;
-    --border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.14);
+    --bg:#1e1d24;--bg2:#26252d;--bg3:#302f38;
+    --text:#e9e7f0;--text2:#a3a1b3;--text3:#a7a5b7;
+    --border:rgba(220,214,255,0.08);--border2:rgba(220,214,255,0.15);
     --blue-bg:#0c3a6b;--blue-text:#93c4f0;
     --green-bg:#1e4208;--green-text:#a8d070;
     --amber-bg:#4a2a04;--amber-text:#f0b84a;
@@ -51,7 +54,7 @@ body{
   line-height:1.35;
 }
 button{font-family:inherit;color:inherit}
-.wrap{max-width:1140px;margin:0 auto;padding:12px 20px 12px}
+.wrap{max-width:1180px;margin:0 auto;padding:12px 20px 12px}
 
 /* ── top bar ── */
 .top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:10px}
@@ -59,7 +62,7 @@ button{font-family:inherit;color:inherit}
 .crumb:hover{color:var(--text);background:var(--bg3)}
 .crumb:focus-visible,.sw:focus-visible,.btn:focus-visible,.peg-btn:focus-visible,.ans:focus-visible{outline:2px solid var(--purple-accent);outline-offset:2px}
 .top-l{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
-h1{font-size:1.5rem;margin:0;letter-spacing:-0.01em;flex-basis:100%}
+h1{font-size:1.5rem;font-weight:600;font-family:var(--font-display);margin:0;flex-basis:100%}
 .score{margin:0;font-size:.9375rem;color:var(--text2);font-variant-numeric:tabular-nums}
 .top-r{display:flex;gap:8px;flex-shrink:0}
 .sw{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--border2);background:var(--bg2);font-size:.875rem;cursor:pointer;color:var(--text2)}
@@ -71,7 +74,7 @@ h1{font-size:1.5rem;margin:0;letter-spacing:-0.01em;flex-basis:100%}
 .sw[aria-disabled="true"]{opacity:.65;cursor:default}
 
 /* ── layout: tuner left, question right ── */
-.stage{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:28px;align-items:start}
+.stage{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:28px;align-items:start}
 
 /* ── the clip-on tuner (looks like a Snark: dark body, backlit LCD) ── */
 .snark{background:linear-gradient(#34373c,#1d1f22);border-radius:22px;padding:14px 14px 12px;box-shadow:var(--shadow-raised)}
@@ -105,7 +108,10 @@ h1{font-size:1.5rem;margin:0;letter-spacing:-0.01em;flex-basis:100%}
    E pegs are the ones nearest the neck and D and G are at the tip, as on a real 3+3 headstock (2026-12-22; before, reversed). */
 .peg-panel{display:grid;grid-template-columns:1fr 168px 1fr;gap:10px;align-items:center;margin-top:14px}
 .peg-btn{min-height:76px;border-radius:var(--radius);border:1px solid var(--border2);background:var(--bg2);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 8px;font-size:1rem;font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none}
-.peg-btn .pl{display:inline-flex;align-items:center;gap:6px;line-height:1.2;text-wrap:balance}
+/* "Loosen / lower" and "Tighten / higher" stay on one line: beside their arrow in the row under the 3D guitar, under it where the
+   drawn peg takes the middle. */
+.peg-btn .pl{display:inline-flex;flex-direction:column;align-items:center;gap:2px;line-height:1.2;white-space:nowrap;font-size:.9375rem}
+.left.has3d .peg-btn .pl{flex-direction:row;gap:6px}
 .peg-btn .pl svg{width:22px;height:22px;flex-shrink:0}
 .peg-btn .pl svg path.arc{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
 .peg-btn .pl svg polygon{fill:currentColor}
@@ -131,7 +137,7 @@ h1{font-size:1.5rem;margin:0;letter-spacing:-0.01em;flex-basis:100%}
 .peg-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
 .peg-foot .btn{white-space:nowrap;flex-shrink:0}
 .peg-foot .keys{font-size:.8125rem;color:var(--text2);text-align:right}
-.btn{min-height:44px;padding:0 16px;border-radius:var(--radius-sm);border:1px solid var(--border2);background:var(--bg2);font-size:.9375rem;cursor:pointer}
+.btn{min-height:44px;padding:0 16px;border-radius:var(--radius-btn);border:1px solid var(--border2);background:var(--bg2);font-size:.9375rem;cursor:pointer}
 .btn:hover:not(:disabled){background:var(--bg3)}
 .btn:disabled{opacity:.5;cursor:default}
 
@@ -191,15 +197,16 @@ h2{font-size:1.5rem;margin:0 0 12px;line-height:1.2;min-height:1.2em}
 .feedback{margin:8px 0 0;min-height:2.6em;font-size:1rem;color:var(--text)}
 .feedback.bad{color:var(--red-text)}
 .feedback.ok{color:var(--green-text)}
-.btn.next{margin:10px 0}
+.btn.next{margin:10px 0;padding:0 24px;border:0;border-radius:var(--radius-go);background:var(--purple-accent);color:var(--bg);font-weight:700}
+.btn.next:hover:not(:disabled){background:var(--purple-accent);filter:brightness(1.08)}
 .btn.next[hidden]{display:none}
 .feedback.note{margin-top:2px;min-height:1.4em;color:var(--purple-text)}
 /* The 3D guitar (tuning-guitar.js), once it is ready: a wide picture under a shorter tuner, the two buttons and Pluck
    again in one row below it (the order of the Tab key). Until then, and wherever 3D is slow or missing, the drawing above stays. */
 .solid{height:216px;margin-top:12px}
 .solid > div{height:100%}
-.solid.wait{position:absolute;left:-9999px;top:0;width:440px;visibility:hidden}
-.left.has3d{display:grid;grid-template-columns:1fr 1fr 134px;column-gap:10px}
+.solid.wait{position:absolute;left:-9999px;top:0;width:480px;visibility:hidden}
+.left.has3d{display:grid;grid-template-columns:1fr 1fr 116px;column-gap:10px}
 .left.has3d .snark,.left.has3d .solid{grid-column:1/-1}
 .left.has3d .snark{padding:10px 14px}
 .left.has3d .lcd-note{font-size:3.75rem;height:62px}
@@ -210,6 +217,8 @@ h2{font-size:1.5rem;margin:0 0 12px;line-height:1.2;min-height:1.2em}
 .left.has3d #peg-down{grid-column:1}
 .left.has3d #peg-up{grid-column:2}
 .left.has3d .peg-foot{grid-column:3;flex-direction:column;justify-content:center;gap:6px}
+.left.has3d .peg-btn{padding:6px 4px}
+.left.has3d .peg-foot .btn{padding:0 8px;font-size:.875rem}
 .left.has3d .peg-foot .keys{text-align:center;font-size:.75rem}
 @media(max-width:700px){.top{flex-wrap:wrap}.stage,.board{grid-template-columns:minmax(0,1fr)}.peg-panel{grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr);gap:6px}.peg-svg{width:150px}.peg-btn{padding:6px 4px}.left.has3d{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 134px;column-gap:6px}}
 /* Inside the class site (the address ends in #in; app/shell.js simFrameHtml): the site shows the name and the way back. */
@@ -218,7 +227,7 @@ html.in .top{align-items:center;margin-bottom:8px}
 /* The frame is 545px tall at 1366x657: the score and the two switches sit above the question, so the tuner starts at the top. */
 @media(min-width:701px){
   html.in .wrap{position:relative;padding-bottom:8px}
-  html.in .top{position:absolute;top:12px;right:20px;left:calc(min(440px,50%) + 48px);margin:0}
+  html.in .top{position:absolute;top:12px;right:20px;left:calc(min(480px,50%) + 48px);margin:0}
   html.in .right{padding-top:56px}
   html.in .solid{height:200px;margin-top:10px}
 }
@@ -286,7 +295,7 @@ html.in .top{align-items:center;margin-bottom:8px}
       </div>
       <div class="peg-foot">
         <button type="button" class="btn" id="pluck" data-t="pluck">Pluck again</button>
-        <span class="keys" data-t="keys">Keys: &larr; loosen &middot; &rarr; tighten</span>
+        <span class="keys" data-t="keys">Keys: &larr; loosen &middot; &rarr; tighten</span>
       </div>
     </section>
 
@@ -454,7 +463,7 @@ const I = {
     levelUp4:'Level 4. Now the tuner can show the next letter, a sharp, or a letter 2 or more away: then stop and ask.',
     ringLabel:'Circle of notes', startOver:'Start over', secTuner:'Tuner', secQuestion:'Question',
     let1:'{n} letter', letN:'{n} letters', ringUp:'↻ up', ringDown:'↺ down',
-    keys:'Keys: ← loosen · → tighten',
+    keys:'Keys: ← loosen · → tighten',
     ringNow:'Circle of notes. Tune this string: {y}. The tuner shows {x}.', ringWayUp:'Up from {x} to {y}: {s}.', ringWayDown:'Down from {x} to {y}: {s}.', ringBetween:'{x} is between {p} and {q}.', ringStr:'Circle of notes. Tune this string: {y}.'
   },
   es: {
@@ -487,7 +496,7 @@ const I = {
     levelUp4:'Nivel 4. Ahora el afinador puede mostrar la letra de al lado, un sostenido, o una letra a 2 o más: entonces detente y pregunta.',
     ringLabel:'Círculo de notas', startOver:'Empezar de nuevo', secTuner:'Afinador', secQuestion:'Pregunta',
     let1:'{n} letra', letN:'{n} letras', ringUp:'↻ sube', ringDown:'↺ baja',
-    keys:'Teclas: ← aflojar · → apretar',
+    keys:'Teclas: ← aflojar · → apretar',
     ringNow:'Círculo de notas. Afina esta cuerda: {y}. El afinador muestra {x}.', ringWayUp:'Hacia arriba, de {x} a {y}: {s}.', ringWayDown:'Hacia abajo, de {x} a {y}: {s}.', ringBetween:'{x} está entre {p} y {q}.', ringStr:'Círculo de notas. Afina esta cuerda: {y}.'
   }
 };

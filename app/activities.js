@@ -571,6 +571,7 @@ function caListenRoundsRowHtml(a, si, step){
 const CA_STEP_PARTS = [
   ['figure', step => !!step.figure],
   ['video', step => !!(step.video && step.video.id)],
+  ['link', step => !!step.link],
   ['chordCharts', step => !!step.chordCharts],
   ['tab', step => !!step.tab],
   ['strum', step => !!step.strum],
@@ -627,6 +628,9 @@ const CA_STEP_PART_HTML = {
     const vLabel = step.video.label ? escHtml(tf(step.video, 'label')) : escHtml(t('ca.watchVideo'));
     return `<button type="button" class="rp-trigger" onclick="loadPanel('youtube','${escAttr(url)}','${escAttr(t('nav.classActivities'))}','YouTube')">&#x25B6; ${vLabel}</button>`;
   },
+  /* A tool of the site's own the step sends the student to, as a main button (Jonathan, 2026-12-30: "All nine", pick 7). The Tuning
+     Simulator's opens over the step (simLinkClick, app/save.js), like a link in the text. */
+  link: (a, step) => `<a class="ca-step-go" href="${escAttr(step.link.href)}">${escHtml(tf(step.link, 'label'))} <span aria-hidden="true">&rarr;</span></a>`,
   // ONE builder, shared with the console's preview: caChordChartsHtml() above.
   chordCharts: (a, step) => caChordChartsHtml(step.chordCharts, step.chartNote ? tf(step, 'chartNote') : ''),
   // defaultLinesPerPage: a long tab shows two rows at a time (buildPagedTabBody).

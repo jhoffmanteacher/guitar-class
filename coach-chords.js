@@ -632,6 +632,7 @@ function ccRenderSetup(msg){
      the chosen loop's charts right: styles.css .cc-open-setup); its count-in,
      play and done screens keep the 560px column, so ccStart takes the class off. */
   body.classList.toggle('cc-open-setup', !power);
+  body.classList.remove('cc-open-play');
   if (foldWasOpen){ const fd = body.querySelector('.coach-mic-fold'); if (fd) fd.open = true; }
 }
 
@@ -742,11 +743,13 @@ function ccBeginStage(){
   cc.smoothRms = 0; cc.smoothHf = 0; cc.lastOnsetT = -1e9; cc.prevOnsetT = -1e9; cc.lastPitchT = 0; cc.gridOffset = 0; cc.lastBeat = -1;
   cc.phase = 'countin';
   ccBody().classList.remove('cc-open-setup');
+  ccBody().classList.toggle('cc-open-play', !ccIsPower());
   const stageLabel = cc.ladder ? `<div class="cc-stage" id="cc-stage">${escHtml(ccStageText())}</div>` : '';
   ccBody().innerHTML = ccIsPower()
     ? `<div class="cc-cols cc-cols-play${cc.ladder ? ' cc-ladder-play' : ''}"><div class="cc-col-set">${ccRecBadge()}${stageLabel}<div class="coach-count" id="cc-count">&nbsp;</div></div>` +
       `<div class="cc-col-pic">${ccDiagramsHtml(prog, prog[0], undefined, cc.shapes)}</div></div>`
-    : ccTestBadge() + `<div class="coach-count" id="cc-count">&nbsp;</div>` + (cc.hideCharts ? ccNowHtml() : ccDiagramsHtml(prog, prog[0]));   // no charts: the first chord's name and the one after it
+    // no charts: the first chord's name and the one after it, under the count
+    : ccOpenPlayHtml(ccTestBadge() + `<div class="coach-count" id="cc-count">&nbsp;</div>` + (cc.hideCharts ? ccNowHtml() : ''), cc.hideCharts ? '' : ccDiagramsHtml(prog, prog[0]));
   /* The round's own tempo sets its count-in (a song switch's later rounds can be at 60 or more, and the play screen's buttons move them). */
   const countIn = ccCountInBeats(cc.stageBpms[cc.stage]);
   cc.countIns = (cc.countIns || []).slice();
@@ -917,7 +920,13 @@ function ccRenderPlay(){
      two charts large on the right (styles.css .cc-cols-play). */
   body.innerHTML = ccIsPower()
     ? `<div class="cc-cols cc-cols-play${cc.ladder ? ' cc-ladder-play' : ''}"><div class="cc-col-set">${ccRecBadge()}${now}${rest}</div><div class="cc-col-pic">${charts}${lastLine}${bpmCtl}${pairBpm}</div></div>`
-    : ccTestBadge() + now + charts + rest;
+    : ccOpenPlayHtml(ccTestBadge() + now + rest, charts);
+}
+/* Open Chord Check's count-in and play screens (Jonathan, 2026-12-30: "All nine", pick 6): Power Chord Switch's play layout, the
+   chord, "next" and the beat pips large on the left, the loop's one to four charts large on the right (#cc-body.cc-open-play,
+   styles.css). With the charts switched off (cc.hideCharts) it is one column. */
+function ccOpenPlayHtml(left, charts){
+  return `<div class="cc-cols cc-cols-play${charts ? '' : ' cc-no-charts'}"><div class="cc-col-set">${left}</div>${charts ? `<div class="cc-col-pic">${charts}</div>` : ''}</div>`;
 }
 
 /* The first chord's name, large, and the one after it (ccBeatTick moves both on). */
@@ -1388,6 +1397,7 @@ function ccFinish(complete){
 function ccRenderDone(){
   const body = ccBody();
   if (!body || !cc) return;
+  body.classList.remove('cc-open-play');
   const prog = ccProgs()[cc.progIdx];
   const total = cc.changes.length;
   const ok = cc.changes.filter(c => c.result === 'ok').length;

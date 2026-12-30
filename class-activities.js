@@ -13366,8 +13366,9 @@ window.CLASS_ACTIVITIES = [
       {
         label:    'Simulator',
         label_es: 'Simulador',
-        text:    'Press Start over in the <a href="tuning-sim.html">Tuning Simulator</a>, then work up to Level 4.',
-        text_es: 'Pulsa «Empezar de nuevo» en el <a href="tuning-sim.html">Simulador de afinación</a> y llega al Nivel 4.',
+        text:    'Press Start over in the Tuning Simulator, then work up to Level 4.',
+        text_es: 'Pulsa «Empezar de nuevo» en el Simulador de afinación y llega al Nivel 4.',
+        link: { href: 'tuning-sim.html', label: 'Open the Tuning Simulator', label_es: 'Abrir el Simulador de afinación' },
       },
       {
         label:    'Quiz',

@@ -8,6 +8,20 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-30 — A cleaner look
+
+- **One kind of main button.** Every main button has the same shape and letters now. Purple means go (Start, Open, Next). Green
+  means done (Mark done, Got it).
+- **Every page starts with its name**, in the same place and the same letters: In class, Songs, Games, My progress.
+- **Next up is one thin line.** It no longer repeats the activity you already see under Today. An older activity you didn't
+  finish is called "Unfinished activity".
+- **The sign-in page** has a new card with a drawing of an Em chord.
+- **Open Chord Check** shows the chord name and the chord charts much bigger while you play, like Power Chord Switch.
+- **Tuning, Part 1** has an "Open the Tuning Simulator" button on step 3. The simulator now uses the site's colors and letters,
+  and "Loosen / lower" and "Tighten / higher" each stay on one line.
+- On the Games page, each game is described in one short sentence.
+
+
 ## 2026-12-30 — Games open inside the site
 
 - **Every game now opens in the middle of the page, with the site's menu still beside it.** Before, a game covered the whole
