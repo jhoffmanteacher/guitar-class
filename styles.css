@@ -4724,7 +4724,7 @@ button.qs-ch:hover{background:var(--blue-bg)}
 .ca-freeplay-hero{border-left-color:var(--green-text);padding:var(--sp-20) var(--sp-24)}
 .ca-freeplay-title{font:600 var(--fs-20) var(--font-display);margin:0 0 var(--sp-4)}
 .ca-freeplay-text{color:var(--text2);margin:0}
-/* Games row and songs row (2026-12-20): a small label, up to three one-tap buttons, then the "All …" link. */
+/* Games row (one button to the Games page) and songs row (up to three one-tap buttons, then "All songs"), each after a small label. */
 .ca-freeplay-row{display:flex;align-items:center;gap:var(--sp-12);margin-top:var(--sp-10);flex-wrap:wrap}
 .ca-freeplay-label{flex:0 0 5.5rem;font-size:var(--fs-12);font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2)}
 .ca-freeplay-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-8);min-width:0}

@@ -487,6 +487,7 @@
                                  es: 'Todo lo nuevo está marcado como completo. Elige un juego.' },
     'ca.freePlayTextNone':     { en: 'Your new work is all marked complete.',
                                  es: 'Todo lo nuevo está marcado como completo.' },
+    'ca.freePlayGamesPage':    { en: 'Open the Games page', es: 'Abrir la página de Juegos' },
     'ca.freePlayAllSongs':     { en: 'All songs', es: 'Todas las canciones' },
     // Button under an activity's steps when it names a Song Journey page
     // (`journey` in class-activities.js) — opens that page in a new tab.
@@ -841,6 +842,7 @@
        "Pick up where you left off"). The cell labels sit above each name. */
     'resume.title':         { en: 'Next up', es: 'Lo siguiente' },
     'resume.kindLesson':    { en: 'Lesson', es: 'Lección' },
+    'resume.moduleSet':     { en: 'Module {n} - {label}', es: 'Módulo {n} - {label}' },
     'resume.kindReview':    { en: 'Review a skill', es: 'Repasa una destreza' },
     'resume.kindSong':      { en: 'Song', es: 'Canción' },
     'resume.continue':      { en: 'Continue', es: 'Continuar' },

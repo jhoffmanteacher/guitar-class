@@ -147,18 +147,11 @@ function caNudgeConfirm(id){ caNudgeId = null; caToggleComplete(id); }
    shows itself exactly when there's nothing else to show, and stops the
    moment a new activity goes live and becomes the next hero.
    Games and songs, not a timer (Jonathan, 2026-12-19: "Show games and song
-   options instead"): up to three games (only while this student has the
-   arcade, gamesAccessOn) and up to three play-along songs they can open
-   now, Core first, one tap each, with "All games" / "All songs" after them. */
-/* The three games offered: the keys are GAMES_META rows (coach-hub.js, loaded
-   on demand, so the titles are named here by their i18n key); checks.mjs
-   pins that each key is still a hub game. One needs a guitar in hand and
-   grades nothing, the other two need neither a guitar nor the mic. */
-const CA_FREEPLAY_GAMES = [
-  { key: 'roulette', titleKey: 'games.rr.title' },
-  { key: 'blitz',    titleKey: 'games.cb.title' },
-  { key: 'strum',    titleKey: 'games.sh.title' },
-];
+   options instead"): one button to the Games page (only while this student
+   has the arcade, gamesAccessOn; it names no game, Jonathan, 2026-12-30:
+   "it shouldn't suggest specific games, just point to games page") and up to
+   three play-along songs they can open now, Core first, one tap each, with
+   "All songs" after them. */
 const CA_FREEPLAY_MAX = 3;
 /* The songs offered: the Core songs' best play-along cards first (songsCoreBestCard opens one even before it is
    assigned, so a Core tile is always openable), then the Songs page's own library songs, until there are three.
@@ -176,29 +169,22 @@ function caFreePlaySongs(){
   return out;
 }
 function caFreePlayHeroHtml(){
-  const games = gamesAccessOn ? CA_FREEPLAY_GAMES.slice(0, CA_FREEPLAY_MAX) : [];
+  const games = !!gamesAccessOn;
   const songs = caFreePlaySongs();
-  const textKey = games.length && songs.length ? 'ca.freePlayText' : songs.length ? 'ca.freePlayTextSongs' : games.length ? 'ca.freePlayTextGames' : 'ca.freePlayTextNone';
-  const row = (labelKey, buttons, allKey, allClick) => `<div class="ca-freeplay-row">
+  const textKey = games && songs.length ? 'ca.freePlayText' : songs.length ? 'ca.freePlayTextSongs' : games ? 'ca.freePlayTextGames' : 'ca.freePlayTextNone';
+  const row = (labelKey, buttons) => `<div class="ca-freeplay-row">
       <span class="ca-freeplay-label">${escHtml(t(labelKey))}</span>
-      <div class="ca-freeplay-actions">${buttons}<button type="button" class="ca-freeplay-all" onclick="${allClick}">${escHtml(t(allKey))} &rarr;</button></div>
+      <div class="ca-freeplay-actions">${buttons}</div>
     </div>`;
-  const gameBtns = games.map(g => `<button type="button" class="btn-out" onclick="caFreePlayGame(${jsonAttrArg(g.key)})">${escHtml(t(g.titleKey))}</button>`).join('');
-  const songBtns = songs.map(sg => `<button type="button" class="btn-out" onclick="songsHubOpenCard(${jsonAttrArg(sg.id)})">${escHtml(sg.name)}</button>`).join('');
+  const gamesBtn = `<button type="button" class="btn-out" onclick="goExploreHash('games')">${escHtml(t('ca.freePlayGamesPage'))}</button>`;
+  const songBtns = songs.map(sg => `<button type="button" class="btn-out" onclick="songsHubOpenCard(${jsonAttrArg(sg.id)})">${escHtml(sg.name)}</button>`).join('')
+    + `<button type="button" class="ca-freeplay-all" onclick="goExploreHash('songs')">${escHtml(t('ca.freePlayAllSongs'))} &rarr;</button>`;
   return `<div class="ca-card ca-card--hero ca-freeplay-hero">
     <h3 class="ca-freeplay-title">${escHtml(t('ca.caughtUpTitle'))}</h3>
     <p class="ca-freeplay-text">${escHtml(t(textKey))}</p>
-    ${games.length ? row('nav.games', gameBtns, 'games.common.allGames', "goExploreHash('games')") : ''}
-    ${songs.length ? row('nav.songs', songBtns, 'ca.freePlayAllSongs', "goExploreHash('songs')") : ''}
+    ${games ? row('nav.games', gamesBtn) : ''}
+    ${songs.length ? row('nav.songs', songBtns) : ''}
   </div>`;
-}
-// A game from the caught-up card: goExploreHash('games') and this both call the SAME cached ensureCoachJs() promise
-// (loadScriptsInOrder), so their .then callbacks run in the order they were attached: the hash router's
-// openGamesScreen (which opens on 'hub') always resolves before this one, so gamesOpenGame(key) here (coach-hub.js:
-// a usage count, then gamesShow) reliably has the last word.
-function caFreePlayGame(key){
-  goExploreHash('games');
-  ensureCoachJs().then(() => { if(exploreHashBase(location.hash) === '#games' && typeof gamesOpenGame === 'function') gamesOpenGame(key); }).catch(() => {});
 }
 /* ── A QUIZ TO PASS, AND THE CARD IT OPENS (Jonathan, 2026-12-22) ──
    A step whose drill is a quiz to pass (type 'tunequiz', app/tunequiz.js: ca-92's last step) is finished only by passing:

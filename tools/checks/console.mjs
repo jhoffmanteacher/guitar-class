@@ -1263,7 +1263,7 @@ async function checkUsageCounts(ctx) {
   } catch (e) { flag('the usage-count writer could not run: ' + e.message); }
 
   /* 2. The callers: every class activity through caCountCardOpen (the 0b context), and gamesOpenGame. */
-  let cardTally = null, gameLits = [];
+  let cardTally = null;
   try {
     const r = JSON.parse(run(`(() => {
       const keep = countToolOpen, got = [], out = { song: 0, practice: 0, none: 0, bad: [] };
@@ -1399,10 +1399,6 @@ async function checkUsageCounts(ctx) {
           `simLinkClick restored from the back-forward cache mid-wait: ${JSON.stringify(after)}; offline held back ${offHeld} with ${off.timers.length} timer(s) (want a plain pageshow to keep the wait, a restore to end it with no late page load, offline never held; and app/start.js to register document 'click' → simLinkClick with capture, window 'pageshow' → simLinkRestored)`);
       }
     }
-    /* The games the caught-up card offers (CA_FREEPLAY_GAMES, app/activities.js; it opens one with caFreePlayGame(key) →
-       gamesOpenGame(key)), by key: there is no literal gamesOpenGame('x') call any more. */
-    const fpArr = /const CA_FREEPLAY_GAMES = \[([\s\S]*?)\n\];/.exec(stripJsComments(appSrc));
-    gameLits = fpArr ? [...fpArr[1].matchAll(/key:\s*'([a-z0-9]+)'/g)].map(m => m[1]) : [];
   }
   /* The floating tools (fab-tools.js togglePopup, run): an OPEN counts its tool once, a close counts nothing (review
      R1-5a: a close counted as an open passed every guard). */
@@ -1481,7 +1477,6 @@ async function checkUsageCounts(ctx) {
   const usageGames = TOOLS.filter(t => t.id.startsWith('game-')).map(t => t.id.slice(5));
   is(metaKeys.length >= 18 && JSON.stringify([...metaKeys].sort()) === JSON.stringify([...usageGames].sort()) && new Set(usageGames).size === usageGames.length,
     `TEACHER_USAGE_GAMES (teacher-usage.js) holds ${JSON.stringify(usageGames)}, GAMES_META (coach-hub.js) ${JSON.stringify(metaKeys)}: want one row per game, the same keys`);
-  is(gameLits.length === 3 && gameLits.every(k => metaKeys.includes(k)), `CA_FREEPLAY_GAMES ${JSON.stringify(gameLits)} (app/activities.js, the caught-up card): want exactly 3 games, each a GAMES_META game`);
   const sj = run('JSON.stringify(SONG_JOURNEYS.map(s => s.url))');
   const slugs = JSON.parse(sj).map(u => (/tabs\/([a-z0-9-]+)\.html/.exec(u) || [])[1]);
   const rowsJ = TOOLS.filter(t => t.id.startsWith('journey-')).map(t => t.id.slice(8));
@@ -1574,7 +1569,7 @@ async function checkUsageCounts(ctx) {
     is(!h.includes('<b>x</b>') && !h.includes('<i>7') && h.includes('Ana &lt;b&gt;x&lt;/b&gt;') && h.includes('Period &lt;i&gt;7') && !/data-usage-rho="[^"]*</.test(h) && !h.includes('>Teacher<'),
       'a student-written name or period reached the view unescaped, or the teacher\'s own row is drawn');
   } catch (e) { flag('renderTeacherUsage could not run: ' + e.message); }
-  if (cases !== 61) flag(`ran ${cases} cases, pinned 61`);
+  if (cases !== 60) flag(`ran ${cases} cases, pinned 60`);
   if (!bad) ok(`1fu: the writer run for real in ${cases} cases: three opens make no write until the ${FLUSH_MS / 1000} s timer, then ONE { name, email, toolOpens: increment()s } merge-write to the student's own doc; nothing for the console, the teacher, the dev bypass, a signed-out visitor, a locked preview or Module Review, or 10 malformed ids; a switch of student drops the pending counts; Journey opens counted once each by slug; a floating tool counted on its open, never its close; Sign out sends what is pending; the Tuning Simulator leaves once its write is answered (a cap, at once offline), the cards answer after its wait and after a restore from the back-forward cache; ${cardTally ? `${cardTally.song + cardTally.practice} practice cards (${cardTally.song} whole songs) counted once by kind, ${cardTally.none} other activities never` : ''}; ${calls.length} countToolOpen calls, every id on the console's list of ${TOOLS.length} (${usageGames.length} games = GAMES_META, ${rowsJ.length} Journey pages); the console keeps 4 of 8 doctored counts and the true steps; ranks, Spearman and the drawn view (the teacher left out, "0 students" last, names escaped) right`);
 }
 

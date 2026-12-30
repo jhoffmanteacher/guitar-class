@@ -359,19 +359,29 @@ function checkTodayByDate(ctx) {
       want(r.freePlay && r.hero === null && J(r.today) === J([B]) && done(r, B), `${lang} all done: free play ${r.freePlay}, hero ${r.hero}, Today ${J(r.today)}; expected the caught-up box, no hero, ${J([B])} marked done`);
       want(J(r.fin) === J([A]), `${lang} all done: the Completed fold holds ${J(r.fin)}, expected ${J([A])}`);
       want(r.resumeShown === true && !r.resumeHtml.includes('caFocusActivity('), `${lang} all done: the "Next up" strip is ${r.resumeShown ? 'shown' : 'hidden'} (nothing pending: shown, and no activity cell; a finished Today card must not hide it)`);
-      /* The caught-up card (2026-12-20): three games and up to three songs, one tap each, no 5-minute timer or Riff Roulette
-         button; "All games" / "All songs"; the sentence follows what is on the card (games off → songs only). */
+      /* A set in the strip carries its module ("Module 4 - Set 1", Jonathan, 2026-12-30: every module has a Set 1): the
+         lesson cell's name and the review cell's small line, with made-up picks. */
+      run(`__s.saved = [resumeModuleTarget, resumeReviewPick, completed]; completed = { 'made-up': true };
+        resumeModuleTarget = () => ({ w: { id: 'm4w1', moduleNum: 4, label: 'Set 1' }, lesson: true, tab: LESSON_TAB, done: 0, total: 8 });
+        resumeReviewPick = () => ({ sid: 'made-up', s: { text: 'Made-up skill', text_es: 'Destreza' }, w: { id: 'm2w3', moduleNum: 2, label: 'Set 3' } });`);
+      try {
+        const named = page('renderClassActivities()').resumeHtml, [lesson, skill] = lang === 'es' ? ['Módulo 4 - Unidad 1', 'Módulo 2 - Unidad 3'] : ['Module 4 - Set 1', 'Module 2 - Set 3'];
+        const nm = (/<strong title="([^"]*)">\1<\/strong><span class="resume-meta">[^<]*8/.exec(named) || [])[1], sm = (/<span class="resume-meta">([^<]*3)<\/span>/.exec(named) || [])[1];
+        want(nm === lesson && sm === skill, `${lang} "Next up" names the lesson ${J(nm)} and the review skill's set ${J(sm)}; expected ${J(lesson)} and ${J(skill)}`);
+      } finally { run('[resumeModuleTarget, resumeReviewPick, completed] = __s.saved'); }
+      /* The caught-up card: one button to the Games page that names no game (Jonathan, 2026-12-30) and up to three songs, one
+         tap each, then "All songs"; no 5-minute timer; the sentence follows what is on the card (games off → songs only). */
       {
         const fp = (/<div class="ca-card ca-card--hero ca-freeplay-hero">[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/.exec(r.html) || [''])[0];
-        const nGames = (fp.match(/caFreePlayGame\(/g) || []).length, nSongs = (fp.match(/songsHubOpenCard\(/g) || []).length;
-        want(nGames === 3 && nSongs >= 1 && nSongs <= 3 && /goExploreHash\('games'\)/.test(fp) && /goExploreHash\('songs'\)/.test(fp) && !/caFreePlayTimer|caFreePlayGames|5-minute|5 minutos/.test(fp) && fp.includes(T('ca.freePlayText')),
-          `${lang} all done: the caught-up card has ${nGames} game buttons and ${nSongs} song buttons (want 3 and 1-3), the "All games" / "All songs" links, no timer, and the sentence ${J(T('ca.freePlayText'))}`);
+        const nGames = (fp.match(/goExploreHash\('games'\)/g) || []).length, nSongs = (fp.match(/songsHubOpenCard\(/g) || []).length;
+        want(nGames === 1 && fp.includes(T('ca.freePlayGamesPage')) && !/gamesOpenGame|gamesShow|caFreePlay/.test(fp) && nSongs >= 1 && nSongs <= 3 && /goExploreHash\('songs'\)/.test(fp) && !/5-minute|5 minutos/.test(fp) && fp.includes(T('ca.freePlayText')),
+          `${lang} all done: the caught-up card has ${nGames} Games page buttons and ${nSongs} song buttons (want 1 and 1-3), no button that opens one game, the "All songs" link, no timer, and the sentence ${J(T('ca.freePlayText'))}`);
         run('gamesAccessOn = false');
         try {
           const off = render([[A, MA, D.d2, true], [B, MA, D.d9, true]], lang);
           const fp2 = (/<div class="ca-card ca-card--hero ca-freeplay-hero">[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/.exec(off.html) || [''])[0];
-          want(!/caFreePlayGame\(/.test(fp2) && /songsHubOpenCard\(/.test(fp2) && fp2.includes(T('ca.freePlayTextSongs')),
-            `${lang} all done, games off: the caught-up card must show no game button and the songs-only sentence ${J(T('ca.freePlayTextSongs'))}`);
+          want(!/goExploreHash\('games'\)/.test(fp2) && /songsHubOpenCard\(/.test(fp2) && fp2.includes(T('ca.freePlayTextSongs')),
+            `${lang} all done, games off: the caught-up card must show no Games page button and the songs-only sentence ${J(T('ca.freePlayTextSongs'))}`);
         } finally { run('gamesAccessOn = true'); }
       }
       /* 7. Two modules, seven cards: Today crosses modules; the fold keeps the old order (modules newest first, highest

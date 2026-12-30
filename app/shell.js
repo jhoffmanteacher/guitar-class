@@ -615,6 +615,9 @@ function resumeReviewPick(){
   return null;
 }
 
+/* "Module 4 - Set 1": every module has a Set 1, so a set in this strip always carries its module (Jonathan, 2026-12-30). */
+function resumeSetName(w){ return t('resume.moduleSet', { n: w.moduleNum, label: tSetLabel(w.label) }); }
+
 function resumeCellHtml(kind, name, meta, btnHtml){
   return `<div class="resume-row">
       <div class="resume-what"><span class="resume-kind">${escHtml(kind)}</span><strong title="${escAttr(name)}">${escHtml(name)}</strong>${meta ? `<span class="resume-meta">${escHtml(meta)}</span>` : ''}</div>
@@ -647,12 +650,12 @@ function renderResumeCard(){
     const meta = mod.lesson
       ? `${t('nav.lessonTitle')} · ${t('progress.stepsDone',{done:mod.done,total:mod.total})}`
       : t('resume.checklistNext');
-    cells.push(resumeCellHtml(t('resume.kindLesson'), tSetLabel(mod.w.label), meta,
+    cells.push(resumeCellHtml(t('resume.kindLesson'), resumeSetName(mod.w), meta,
       `<button type="button" class="resume-go" onclick="resumeGoModule(${jsonAttrArg(mod.w.id)},${jsonAttrArg(mod.tab)})">${t('resume.continue')}</button>`));
   }
   const rev = resumeReviewPick();
   if(rev){
-    cells.push(resumeCellHtml(t('resume.kindReview'), tf(rev.s,'text'), tSetLabel(rev.w.label),
+    cells.push(resumeCellHtml(t('resume.kindReview'), tf(rev.s,'text'), resumeSetName(rev.w),
       `<button type="button" class="resume-go" onclick="resumeGoReview(${jsonAttrArg(rev.sid)},${jsonAttrArg(rev.w.id)})">${t('sr.go')}</button>`));
   }
   if(cells.length < 3){
