@@ -476,7 +476,7 @@ function gamesHeadHtml(title){
    shares Note Runner's #nr-body and engine but does not record. A game
    added here gets its screen and its stop path from this row alone.
    `guitar:true` = you need a real guitar in hand (mic-graded, or self-judged
-   like Riff Roulette); `guitar:false` = eyes + keyboard/tap only; `mic:true` =
+   like Riff Roulette, or a play-along like Open Chord Switch); `guitar:false` = eyes + keyboard/tap only; `mic:true` =
    the mic grades it, so it needs a quiet room (always with guitar:true). Each
    card says which: "Needs a quiet room", "Grab your guitar" or "No guitar
    needed" (gamesNeedHtml(), checks.mjs 1ei). Which heading a game sits under,
@@ -568,8 +568,8 @@ const GAMES_META = [
   /* What's Next? opens the Fretboard Animator's game file (loaded on demand when Start is pressed):
      first a chord-switching drill that gets faster each round, then a class song that stops before
      each chord change. Its screen here is only a tip and the Start button (fvnSetup): the game itself
-     is the animator's own window. */
-  { key:'fvnext', cls:'gc-fvnext', ico:GAME_ICO.fvnext, titleKey:'games.fvn.title', guitar:false, descKey:'games.fvn.desc',
+     is the animator's own window. guitar:true (Jonathan, 2026-12-30): the drill is played on a guitar; no mic listens. */
+  { key:'fvnext', cls:'gc-fvnext', ico:GAME_ICO.fvnext, titleKey:'games.fvn.title', guitar:true, descKey:'games.fvn.desc',
     body:'fvn-body', setup:() => fvnSetup() },
   /* Tuning Simulator is a page of its own (tuning-sim.html), not a view in this panel: its
      card goes there (href), so it has no body or setup. gamesShow() and the card handler
@@ -721,7 +721,7 @@ function gamesMetaBarHtml(){
 
 /* A card's "what you need" tag: a mic game says it needs a quiet room (the mic
    hears the room too, and the classroom is loud), a guitar game with no mic
-   (Riff Roulette) says grab your guitar, the rest need no guitar. */
+   (Riff Roulette, Open Chord Switch, Loop Maker) says grab your guitar, the rest need no guitar. */
 function gamesNeedHtml(g){
   if (g.mic) return `<span class="games-card-need games-card-need--guitar">${gcIco('mic')} ${t('games.hub.needsQuiet')}</span>`;
   if (g.guitar) return `<span class="games-card-need games-card-need--guitar">${gcIco('guitar')} ${t('games.hub.sectionGuitar')}</span>`;

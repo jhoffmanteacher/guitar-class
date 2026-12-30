@@ -8,6 +8,12 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-30 — Open Chord Switch says "Grab your guitar"
+
+- **Games**: the Open Chord Switch card now says "Grab your guitar" ("Toma tu guitarra"), not "No guitar needed". You play
+  the chord changes on your guitar.
+
+
 ## 2026-12-30 — "Next up" says which module, and points to the Games page
 
 - "Next up" at the top of In class now names the module with the set, like "Module 4 - Set 1". The set under "Review a skill"
