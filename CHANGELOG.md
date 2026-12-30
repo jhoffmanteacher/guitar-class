@@ -8,6 +8,14 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-30 — New names: Open Chord Practice and Open Chord Check
+
+- **Games**: "Open Chord Switch" is now **Open Chord Practice** ("Práctica de acordes abiertos"). You follow the fretboard
+  and play along. No mic.
+- "Change Up" is now **Open Chord Check** ("Comprueba tus acordes abiertos"). The mic listens and scores your changes. Your
+  best scores are still there.
+- The two sit side by side, practice first. Power Chord Switch comes after them.
+
 ## 2026-12-30 — Open Chord Switch says "Grab your guitar"
 
 - **Games**: the Open Chord Switch card now says "Grab your guitar" ("Toma tu guitarra"), not "No guitar needed". You play

@@ -476,7 +476,7 @@ function gamesHeadHtml(title){
    shares Note Runner's #nr-body and engine but does not record. A game
    added here gets its screen and its stop path from this row alone.
    `guitar:true` = you need a real guitar in hand (mic-graded, or self-judged
-   like Riff Roulette, or a play-along like Open Chord Switch); `guitar:false` = eyes + keyboard/tap only; `mic:true` =
+   like Riff Roulette, or a play-along like Open Chord Practice); `guitar:false` = eyes + keyboard/tap only; `mic:true` =
    the mic grades it, so it needs a quiet room (always with guitar:true). Each
    card says which: "Needs a quiet room", "Grab your guitar" or "No guitar
    needed" (gamesNeedHtml(), checks.mjs 1ei). Which heading a game sits under,
@@ -542,7 +542,8 @@ const GAME_ICO = {
 };
 
 /* The order here is NOT the order on the Games page: GAMES_GROUPS (after this
-   table) sets that. Open Chord Switch ('fvnext') is first on the page (Jonathan, 2026-12-21), then Power Chord Switch and Change Up. */
+   table) sets that. Open Chord Practice ('fvnext', once Open Chord Switch) is first on the page, its test Open Chord Check
+   ('cc', called Change Up in these files' comments) beside it, then Power Chord Switch (Jonathan, 2026-12-30). */
 const GAMES_META = [
   /* Power Chord Switch runs Change Up's engine (ccSetup('power')) and shares
      its #cc-body, as Finger Gym shares Note Runner's #nr-body. */
@@ -610,7 +611,7 @@ const GAMES_META = [
    from a game in it comes back to it open. Opening a game never needs the
    fold: gamesShow(key) works from anywhere. */
 const GAMES_GROUPS = [
-  { key:'chords',  headKey:'games.hub.groupChords',  games:['fvnext', 'power', 'cc', 'loopmaker'] },
+  { key:'chords',  headKey:'games.hub.groupChords',  games:['fvnext', 'cc', 'power', 'loopmaker'] },
   { key:'rhythm',  headKey:'games.hub.groupRhythm',  games:['radar', 'strum', 'patterndet'] },
   { key:'fingers', headKey:'games.hub.groupFingers', games:['fingergym'] },
   { key:'notes',   headKey:'games.hub.groupNotes',   games:['noterunner', 'fretrunner', 'fret', 'fretzap'] },
@@ -721,7 +722,7 @@ function gamesMetaBarHtml(){
 
 /* A card's "what you need" tag: a mic game says it needs a quiet room (the mic
    hears the room too, and the classroom is loud), a guitar game with no mic
-   (Riff Roulette, Open Chord Switch, Loop Maker) says grab your guitar, the rest need no guitar. */
+   (Riff Roulette, Open Chord Practice, Loop Maker) says grab your guitar, the rest need no guitar. */
 function gamesNeedHtml(g){
   if (g.mic) return `<span class="games-card-need games-card-need--guitar">${gcIco('mic')} ${t('games.hub.needsQuiet')}</span>`;
   if (g.guitar) return `<span class="games-card-need games-card-need--guitar">${gcIco('guitar')} ${t('games.hub.sectionGuitar')}</span>`;

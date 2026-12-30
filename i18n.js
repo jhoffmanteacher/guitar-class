@@ -2294,10 +2294,11 @@
       es: 'Construye el acorde' },
     'games.ts.desc': { en: 'No guitar needed. Read a clip-on tuner, then turn the peg until the note is in tune. The levels get harder.',
       es: 'No necesitas guitarra. Lee un afinador de pinza y gira la clavija hasta afinar la nota. Los niveles son cada vez más difíciles.' },
-    'games.fvn.title': { en: 'Open Chord Switch',
-      es: 'Cambio de acordes abiertos' },
-    'games.fvn.desc': { en: 'Switch between open chords with the Fretboard Animator. Pick two chords, or let the game pick them. Go faster each round. Or name the next chord in a class song.',
-      es: 'Cambia entre acordes abiertos con el animador del diapasón. Elige dos acordes, o deja que el juego los elija. Ve más rápido cada ronda. O di el acorde que sigue en una canción de la clase.' },
+    // Practice, then test (Jonathan, 2026-12-30): Open Chord Practice was "Open Chord Switch" (before that "What's Next?"), Open Chord Check (games.cc.*) was "Change Up". Code comments keep the old names.
+    'games.fvn.title': { en: 'Open Chord Practice',
+      es: 'Práctica de acordes abiertos' },
+    'games.fvn.desc': { en: 'Follow the fretboard. No mic. Pick two chords, or let the game pick them. Go faster each round. Or name the next chord in a class song.',
+      es: 'Sigue el diapasón. Sin micrófono. Elige dos acordes, o deja que el juego los elija. Ve más rápido cada ronda. O di el acorde que sigue en una canción de la clase.' },
     'games.fvn.tip': { en: 'The song stops before each chord change. The dark dots show the next chord. Pick its name.',
       es: 'La canción se detiene antes de cada cambio de acorde. Los puntos oscuros muestran el acorde siguiente. Elige su nombre.' },
     'games.fvn.songsHead': { en: 'Name the next chord in a song',
@@ -2354,8 +2355,8 @@
       es: 'Inténtalo de nuevo a esta velocidad hasta que se sienta estable.' },
     'games.cc.changeTooltip': { en: '{from} to {to}',
       es: '{from} a {to}' },
-    'games.cc.desc': { en: 'Change chords in time with the beat — two chords, then three, then four. Go faster each round.',
-      es: 'Cambia de acorde al ritmo del pulso — dos acordes, luego tres, luego cuatro. Ve más rápido cada ronda.' },
+    'games.cc.desc': { en: 'The mic listens and scores your changes. Start with two chords, then three, then four. Go faster each round.',
+      es: 'El micrófono escucha y califica tus cambios. Empieza con dos acordes, luego tres, luego cuatro. Ve más rápido cada ronda.' },
     // The done screen's line under the verdict: what each chip's symbol counts (✓ right, ✗ on time but the chord sounded wrong, – no strum heard).
     'games.cc.breakdown': { en: '\u2713 {ok} right \u00b7 \u2717 {off} on time, chord sounded wrong \u00b7 \u2013 {miss} no strum heard',
       es: '\u2713 {ok} bien \u00b7 \u2717 {off} a tiempo, el acorde sonó mal \u00b7 \u2013 {miss} sin rasgueo' },
@@ -2411,8 +2412,8 @@
       es: 'en cada tiempo' },
     'games.cc.tipRate.half': { en: 'every 2 beats (twice a bar)',
       es: 'cada 2 tiempos (dos veces por compás)' },
-    'games.cc.title': { en: 'Change Up',
-      es: 'Cambio de acordes' },
+    'games.cc.title': { en: 'Open Chord Check',
+      es: 'Comprueba tus acordes abiertos' },
     'games.cc.verdict.great': { en: '{ok} of {total} changes on time — you can play at that speed now.',
       es: '{ok} de {total} cambios a tiempo — ya puedes tocar a esa velocidad.' },
     'games.cc.verdict.low': { en: '{ok} of {total} — this speed is too fast for now.',
@@ -3662,8 +3663,8 @@
     'fv.part':               { en: 'Section', es: 'Sección' },   // the song's sections; "Part" is the guitar part (ca-90's Part switch, 2026-12-13)
     'fv.partWhole':          { en: 'Whole song', es: 'Canción completa' },
     /* Save video (fingerview-video.js, Part 3): the teacher's account only. */
-    /* Open Chord Switch (once "What's Next?"), the animator's game (fingerview-game.js). */
-    'fvg.title':             { en: 'Open Chord Switch', es: 'Cambio de acordes abiertos' },
+    /* Open Chord Practice (once "What's Next?", then "Open Chord Switch"), the animator's game (fingerview-game.js). */
+    'fvg.title':             { en: 'Open Chord Practice', es: 'Práctica de acordes abiertos' },
     'fvg.directions':        { en: 'Press Play. The song stops before each chord change. Pick the chord that comes next (or press 1, 2 or 3).', es: 'Presiona Reproducir. La canción se detiene antes de cada cambio de acorde. Elige el acorde que sigue (o presiona 1, 2 o 3).' },
     'fvg.ask':               { en: 'What chord comes next?', es: '¿Qué acorde sigue?' },
     'fvg.right':             { en: 'Right.', es: 'Correcto.' },

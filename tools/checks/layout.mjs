@@ -313,7 +313,7 @@ function checkManageLayout() {
    The table is GAMES_GROUPS in coach-hub.js. The real GAMES_META, GAMES_GROUPS and gamesHubGroupsHtml are RUN
    here (a VM, t() returns the key): every GAMES_META key is in exactly one group (a new game with no group fails
    and says where to add it), no group names a game that does not exist, the five group keys in their order, the
-   fold is the last group, the page's first card is Open Chord Switch ('fvnext'; Jonathan, 2026-12-21, ahead of Power Chord Switch and Change Up), the cards come out in the table's order
+   fold is the last group, the page's first card is Open Chord Practice ('fvnext'), then Open Chord Check ('cc') and Power Chord Switch (Jonathan, 2026-12-30), the cards come out in the table's order
    and count, five level-3 headings, and "More games" renders closed with its count. Source pins: openGamesScreen
    closes it before drawing the hub (every visit), gamesRenderHub draws from gamesHubGroupsHtml, each card shows
    its "what you need" tag from gamesNeedHtml (run for every game: "Needs a quiet room" for the mic games, pinned in
@@ -322,7 +322,7 @@ function checkManageLayout() {
 const GAMES_GROUP_KEYS = ['chords', 'rhythm', 'fingers', 'notes', 'more'];
 const GAMES_MIC_KEYS = ['power', 'fret', 'cc', 'radar', 'noterunner', 'fretrunner', 'fingergym', 'simonguitar'];
 function checkGamesGroups() {
-  head('1ei. Games page groups: every game in one group, Open Chord Switch first, "More games" closed');
+  head('1ei. Games page groups: every game in one group, Open Chord Practice first, "More games" closed');
   let bad = 0;
   const flag = m => { err(`1ei: ${m}`); TALLY.problems++; bad++; };
   let src = '';
@@ -354,7 +354,7 @@ function checkGamesGroups() {
   if (folds.join() !== 'more' || keys[keys.length - 1] !== 'more') flag(`"More games" ('more') must be the one fold and the last group (folds: [${folds.join(', ')}])`);
   const order = [...r.html.matchAll(/data-k="([^"]+)"/g)].map(m => m[1]);
   const want = r.groups.flatMap(g => g.games);
-  if (order[0] !== 'fvnext' || order[1] !== 'power' || order[2] !== 'cc') flag(`the first cards on the Games page are [${order.slice(0, 3).join(', ')}]; Open Chord Switch ('fvnext') is first, then Power Chord Switch ('power') and Change Up ('cc') (Jonathan, 2026-12-21; it was Power Chord Switch first, 2026-11-04 and 2026-12-03)`);
+  if (order[0] !== 'fvnext' || order[1] !== 'cc' || order[2] !== 'power') flag(`the first cards on the Games page are [${order.slice(0, 3).join(', ')}]; Open Chord Practice ('fvnext') is first, its test Open Chord Check ('cc') beside it, then Power Chord Switch ('power') (Jonathan, 2026-12-30)`);
   if (order.join() !== want.join() || order.length !== r.meta.length) flag(`the page draws ${order.length} cards [${order.join(', ')}]; the table has ${want.length} and GAMES_META ${r.meta.length}`);
   const heads = [...r.html.matchAll(/<(\w+) class="games-section-head" role="heading" aria-level="3">([^<]*)</g)].map(m => m[2]);
   const wantHeads = r.groups.map(g => g.fold ? `${g.headKey}#${g.games.length}` : g.headKey);

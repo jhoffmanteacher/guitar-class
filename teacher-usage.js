@@ -47,8 +47,8 @@ const TEACHER_USAGE_FIXED=[
 ];
 // One row per Arcade game, by its GAMES_META key (coach-hub.js), with its English title (i18n.js games.*.title).
 const TEACHER_USAGE_GAMES=[
-  ['power','Power Chord Switch'], ['fret','Note Hunt'], ['cc','Change Up'], ['radar','Strum Radar'], ['roulette','Riff Roulette'],
-  ['noterunner','Note Runner'], ['fretrunner','Note Runner: Fretboard'], ['fvnext','Open Chord Switch'], ['fingergym','Finger Gym: The Ladder'], ['simonguitar','Pentatonic Simon Guitar Hero'],
+  ['power','Power Chord Switch'], ['fret','Note Hunt'], ['cc','Open Chord Check'], ['radar','Strum Radar'], ['roulette','Riff Roulette'],
+  ['noterunner','Note Runner'], ['fretrunner','Note Runner: Fretboard'], ['fvnext','Open Chord Practice'], ['fingergym','Finger Gym: The Ladder'], ['simonguitar','Pentatonic Simon Guitar Hero'],
   ['tuningsim','Tuning Simulator'], ['runner','Riff Runner'], ['blitz','Chord Blitz'], ['fretzap','Fret Zap'], ['strum','Strum Hero'],
   ['detective','Chord Detective'], ['riffid','Name That Riff'], ['simon','Pentatonic Simon'], ['patterndet','Pattern Detective'],
   ['buildchord','Build-a-Chord'], ['loopmaker','Loop Maker'],

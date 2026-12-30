@@ -1556,9 +1556,9 @@ async function checkUsageCounts(ctx) {
     const zeros = (tools.match(/>0 students</g) || []).length;
     const rowOf = label => { const i = tools.indexOf('>' + label + '</td>'); return i < 0 ? '' : tools.slice(i, tools.indexOf('</tr>', i)); };
     is(/data-tview="usage"/.test(h) && rowOf('Tuner').includes('2 students <span class="us-t-of">of 4</span>') && rowOf('Tuner').includes('4 opens')
-      && rowOf('Change Up').includes('1 student <span') && rowOf('Change Up').includes('1 open<') && rowOf('Timer').includes('>0 students<'),
-      `the tools table: Tuner "${rowOf('Tuner').replace(/<[^>]+>/g, ' ')}", Change Up "${rowOf('Change Up').replace(/<[^>]+>/g, ' ')}", Timer "${rowOf('Timer').replace(/<[^>]+>/g, ' ')}" (want 2 of 4 students and 4 opens, 1 student and 1 open, 0 students: the teacher's own 50 left out)`);
-    is(zeros === TOOLS.length - 2 && tools.indexOf('Not opened by anyone yet') > tools.indexOf('>Change Up<') && tools.lastIndexOf('>Change Up<') < tools.indexOf('>0 students<'),
+      && rowOf('Open Chord Check').includes('1 student <span') && rowOf('Open Chord Check').includes('1 open<') && rowOf('Timer').includes('>0 students<'),
+      `the tools table: Tuner "${rowOf('Tuner').replace(/<[^>]+>/g, ' ')}", Open Chord Check "${rowOf('Open Chord Check').replace(/<[^>]+>/g, ' ')}", Timer "${rowOf('Timer').replace(/<[^>]+>/g, ' ')}" (want 2 of 4 students and 4 opens, 1 student and 1 open, 0 students: the teacher's own 50 left out)`);
+    is(zeros === TOOLS.length - 2 && tools.indexOf('Not opened by anyone yet') > tools.indexOf('>Open Chord Check<') && tools.lastIndexOf('>Open Chord Check<') < tools.indexOf('>0 students<'),
       `the tools table: ${zeros} "0 students" rows (want ${TOOLS.length - 2}), and the "Not opened by anyone yet" group must come after every opened tool`);
     const rho = (h.match(/<li data-usage-rho="4">[\s\S]*?<\/li>/) || [''])[0].replace(/<[^>]+>/g, '');
     is(rho.includes('(3 students)') && rho.includes('skills got \u03c1 = 0.50, n = 3: a moderate link, more minutes with more progress') && rho.includes('steps done \u03c1 = 1.00, n = 3: a strong link') && rho.includes('activities done \u03c1 = 0.50, n = 3'),

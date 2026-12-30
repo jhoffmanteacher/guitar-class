@@ -621,7 +621,7 @@ function testTakesRender(){
   }).join('');
   p.innerHTML = `<div class="tt-page">
     <p class="tt-quiet"><b>Quiet room:</b> no fan, no music, no talking. Tune first. Laptop on the desk, as students use it. Strum on every click.</p>
-    <p class="tt-how">Change Up, open chords, a change every 2 beats at 60 BPM. <b>Record</b> plays one round (11 changes, about 30 seconds) and records it; then <b>Save</b> downloads the take as two files, the sound and its details. The first time, Chrome asks whether this site may download several files: say Allow. Nothing is uploaded. The takes stay on this page only until it is reloaded, so save each one. ${done} of ${TT_ROWS.length} saved.</p>
+    <p class="tt-how">Open Chord Check, a change every 2 beats at 60 BPM. <b>Record</b> plays one round (11 changes, about 30 seconds) and records it; then <b>Save</b> downloads the take as two files, the sound and its details. The first time, Chrome asks whether this site may download several files: say Allow. Nothing is uploaded. The takes stay on this page only until it is reloaded, so save each one. ${done} of ${TT_ROWS.length} saved.</p>
     ${ttNote ? `<p class="tt-note" role="status">${escHtml(ttNote)}</p>` : ''}
     <div class="tt-check" role="group" aria-label="Chord check"><span>Chord check:</span>${[['nine', 'New check (what students have)'], ['today', 'Old check (the vote, before 12-21)']].map(([v, l]) =>
       `<button type="button" class="${ttCheck === v ? 'coach-start' : 'tp-btn'}" data-check="${v}" aria-pressed="${ttCheck === v}" onclick="testTakesPickCheck('${v}')">${l}</button>`).join('')}</div>
