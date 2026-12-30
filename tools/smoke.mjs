@@ -4045,8 +4045,9 @@ async function walk(base, chromePort, label) {
     gamesShow('hub'); out.simGone = !document.querySelector('.sim-frame');
     gamesOpenGame('fvnext'); document.querySelector('#fvn-body [data-fvn=drill]').click();
     out.animator = await wait(() => document.querySelector('#fv-root .fv-stage')) && beside(document.getElementById('fv-root')) && !document.getElementById('fv-root').hasAttribute('aria-modal') && !document.getElementById('app').inert;
-    if (document.querySelector('#fv-root .fv-close')) document.querySelector('#fv-root .fv-close').click();
-    out.animatorClosed = !document.getElementById('fv-root') && !!document.querySelector('#fvn-body [data-fvn=drill]') && !document.querySelector('.main > [inert]');
+    /* Escape with the focus outside it (a click on the header): it closes, and Games under it stays. */
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    out.animatorClosed = !document.getElementById('games-screen').hidden && !document.getElementById('fv-root') && !!document.querySelector('#fvn-body [data-fvn=drill]') && !document.querySelector('.main > [inert]');
     gamesOpenGame('blitz'); document.querySelector('#cb-body .coach-start').click(); out.noPopupOver = srAddedBlocked(); togglePopup('tuner');
     out.tunerKeepsGame = !!document.querySelector('#cb-body .coach-start') && document.getElementById('games-screen').classList.contains('games-playing');
     closePopup('tuner', true); gamesClosePanel();
@@ -4056,7 +4057,13 @@ async function walk(base, chromePort, label) {
     out.simBack = !document.getElementById('sim-layer') && !document.querySelector('.main > [inert]') && !document.body.classList.contains('main-layer');
     /* The browser's Back and Escape come back to the step too, and never leave the site. */
     const up = () => !!document.getElementById('sim-layer'), gone = () => wait(() => !up() && !(history.state && history.state.sim), 3000);
-    await gone(); a.click(); await wait(sim); history.back(); out.simBrowserBack = await gone() && location.pathname === here;
+    await gone(); const at0 = location.href; a.click(); await wait(sim); history.back(); out.simBrowserBack = await gone() && location.href === at0;
+    /* A tap in its frame closes an open tool popup, as a tap on the page does; the next page picked takes its history entry over. */
+    a.click(); await wait(sim); togglePopup('metro'); const popped = document.getElementById('metro-popup').classList.contains('open');
+    document.querySelector('.sim-frame').contentWindow.dispatchEvent(new Event('pointerdown'));
+    out.simTapPopup = popped && !document.getElementById('metro-popup').classList.contains('open') && up();
+    const n0 = history.length; goExploreHash('songs'); out.simEntryReused = !up() && history.length === n0 && !history.state.sim;
+    history.back(); await wait(() => location.href === at0, 3000); await new Promise(r => setTimeout(r, 200));
     a.click(); await wait(sim); document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); out.simEscape = !up() && await gone();
     a.remove();
     /* Over an open activity, which folds the header away: still beside it after In class is drawn again, folded again after. */
@@ -4064,7 +4071,7 @@ async function walk(base, chromePort, label) {
     const card = document.querySelector('.ca-card'); card.open = true; await wait(() => document.body.classList.contains('ca-fold'), 3000);
     out.folded = document.body.classList.contains('ca-fold');
     simOpen('tuning-sim.html'); renderClassActivities(); out.noFoldUnder = up() && !document.body.classList.contains('ca-fold');
-    simLeave(); out.foldBack = await gone() && document.body.classList.contains('ca-fold');
+    await new Promise(r => setTimeout(r, 300)); simLeave(); out.foldBack = await gone() && document.body.classList.contains('ca-fold');
     caCloseOpen();
     return out;
   })()`, 300);

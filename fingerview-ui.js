@@ -553,6 +553,7 @@ function fvSound(ev){
 function fvKeydown(e){
   if(!fvS) return;
   if(document.querySelector('.daily5-overlay, .lq-invite')) return;   // a pop-up over the view (a live game's invite) has the keys
+  if(e.key === 'Escape' && fvS.inSite && document.querySelector('.tool-popup.open')) return;   // it closes the popup only (fab-tools.js)
   if(e.key === 'Escape'){ e.preventDefault(); fvClose(); return; }
   if(e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   const onArrows = e.target && e.target.matches && e.target.matches('select, input') && /^Arrow/.test(e.key);   // a list or the speed slider moves itself
