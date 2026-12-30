@@ -34,6 +34,9 @@ Before any of them: `git switch main && git pull --ff-only`, then `git status` m
 5. Confirm, one or two minutes later: `node tools/checks.mjs --live` must print
    "live site is serving this exact version". If it says "does not match", wait a minute and run it again.
    Then `node tools/live-files.mjs` checks every file (the backing tracks by size and samples).
+   Still "does not match" after 10 minutes? GitHub may have published the commit BEFORE yours again (seen 2026-12-30: the
+   "Live site files" run said "no deployment of this commit yet" and went red). Look in the repo's Actions tab at the
+   newest "pages build and deployment" run: if it names an older commit, the next push to `main` publishes everything.
 6. Open tabs reload themselves once (after a drill, recording, exit check or playing card ends; at
    most 5 minutes). Anyone still seeing the problem reloads the page.
 
