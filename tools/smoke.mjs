@@ -4034,7 +4034,7 @@ async function walk(base, chromePort, label) {
      card and from a link in a step's text (over the step, Back to it), and Open Chord Practice's animator. The tuner
      opened from the rail beside a game stops it and leaves its own first screen up. */
   const inSite = await run('games-in-site', `(async () => {
-    if (typeof simOpen !== 'function') return null;
+    if (typeof simLinkRestored === 'function') return null;   // the baseline before 2026-12-30, where they left the page
     const wait = async (f, ms = 15000) => { const t0 = Date.now(); while (!f() && Date.now() - t0 < ms) await new Promise(r => setTimeout(r, 60)); return !!f(); };
     const beside = el => { const r = el.getBoundingClientRect(), h = document.querySelector('.header').getBoundingClientRect(), n = document.querySelector('.rail').getBoundingClientRect(); return h.height > 0 && n.width > 0 && r.width > 0 && r.top >= h.bottom - 1 && r.left >= n.right - 1; };
     const sim = () => { const f = document.querySelector('.sim-frame'); return !!(f && f.contentWindow && f.contentWindow.TuningSim); };
@@ -4047,14 +4047,26 @@ async function walk(base, chromePort, label) {
     out.animator = await wait(() => document.querySelector('#fv-root .fv-stage')) && beside(document.getElementById('fv-root')) && !document.getElementById('fv-root').hasAttribute('aria-modal') && !document.getElementById('app').inert;
     if (document.querySelector('#fv-root .fv-close')) document.querySelector('#fv-root .fv-close').click();
     out.animatorClosed = !document.getElementById('fv-root') && !!document.querySelector('#fvn-body [data-fvn=drill]') && !document.querySelector('.main > [inert]');
-    gamesOpenGame('blitz'); document.querySelector('#cb-body .coach-start').click(); togglePopup('tuner');
+    gamesOpenGame('blitz'); document.querySelector('#cb-body .coach-start').click(); out.noPopupOver = srAddedBlocked(); togglePopup('tuner');
     out.tunerKeepsGame = !!document.querySelector('#cb-body .coach-start') && document.getElementById('games-screen').classList.contains('games-playing');
     closePopup('tuner', true); gamesClosePanel();
     const a = document.createElement('a'); a.href = 'tuning-sim.html'; a.textContent = 'x'; document.getElementById('main-content').prepend(a); a.click();
     out.simLink = await wait(sim) && !!document.getElementById('sim-layer') && beside(document.getElementById('sim-layer')) && location.pathname === here;
     if (document.getElementById('sim-back')) document.getElementById('sim-back').click();
     out.simBack = !document.getElementById('sim-layer') && !document.querySelector('.main > [inert]') && !document.body.classList.contains('main-layer');
-    a.remove(); return out;
+    /* The browser's Back and Escape come back to the step too, and never leave the site. */
+    const up = () => !!document.getElementById('sim-layer'), gone = () => wait(() => !up() && !(history.state && history.state.sim), 3000);
+    await gone(); a.click(); await wait(sim); history.back(); out.simBrowserBack = await gone() && location.pathname === here;
+    a.click(); await wait(sim); document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); out.simEscape = !up() && await gone();
+    a.remove();
+    /* Over an open activity, which folds the header away: still beside it after In class is drawn again, folded again after. */
+    goExploreHash('class-activities'); await wait(() => document.querySelector('.ca-card'));
+    const card = document.querySelector('.ca-card'); card.open = true; await wait(() => document.body.classList.contains('ca-fold'), 3000);
+    out.folded = document.body.classList.contains('ca-fold');
+    simOpen('tuning-sim.html'); renderClassActivities(); out.noFoldUnder = up() && !document.body.classList.contains('ca-fold');
+    simLeave(); out.foldBack = await gone() && document.body.classList.contains('ca-fold');
+    caCloseOpen();
+    return out;
   })()`, 300);
   if (inSite && Object.values(inSite).some(v => v !== true)) events.push({ step: 'games-in-site', kind: 'games-in-site', text: `every game stays inside the site, header and rail beside it: ${JSON.stringify(inSite)} (want all true)` });
   await run('games-from-ca-leave', `exitExploreHash()`, 900);

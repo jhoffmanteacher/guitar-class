@@ -474,13 +474,14 @@ function srAddedShow(entries){
   openOverlay(ov, ov.querySelector('.sr-added-close'));
 }
 /* Something already on top of the page, or the page not up yet: another dialog (a .daily5-overlay, #app made inert
-   by openOverlay, or any shown [aria-modal="true"]: the Games screen, Live In-Class Games and its "Join the game"
+   by openOverlay, or a running game or a layer over the column, which are no dialogs: a mic
+   round would go on behind it; any shown [aria-modal="true"]: Live In-Class Games and its "Join the game"
    invite, as songHelpOtherOverlay tests), the Find panel, the student typing in a box, the video overlay, the
    activity gate (it would send the student back from Songs), or no app on screen. */
 function srAddedBlocked(){
   const app = document.getElementById('app');
   if(!app || app.style.display === 'none' || app.inert) return true;
-  if(document.querySelector('.daily5-overlay')) return true;
+  if(document.querySelector('.daily5-overlay, .games-playing:not([hidden]), #fv-root')) return true;
   if(Array.from(document.querySelectorAll('[aria-modal="true"]')).some(el => !el.closest('[hidden]') && el.getClientRects().length > 0)) return true;
   const find = document.getElementById('search-panel');
   if(find && !find.hidden) return true;

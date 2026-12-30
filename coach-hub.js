@@ -382,8 +382,7 @@ function gamesClosePanel(){
    replaces the panel itself right after, so the hub isn't drawn only to be
    thrown away. `keepGame`: the tuner opened from the rail beside a game (togglePopup, fab-tools.js): the game stops,
    and its own first screen comes back instead of the list, so "tune first" does not lose the student's place. Note
-   Hunt has no such screen (it opens the mic at once), and the Tuning Simulator's page would start over: they go back
-   to the list as before. */
+   Hunt has no such screen (it opens the mic at once): back to the list. The Tuning Simulator just stays. */
 function gamesStopMic(keepPanel, keepGame){
   /* A "Turn on the microphone" panel still waiting (coach.js coachMicAsk)
      belongs to the start being left: give it up, and free the mic start for

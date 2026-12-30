@@ -670,14 +670,15 @@ function caSyncSolo(card){
      screen or not; styles.css body.ca-fold. Full screen on top of that
      also scales the activity up (body.ca-full, caSyncFullZoom), and only
      then. */
-  document.body.classList.toggle('ca-fold', on);
-  document.body.classList.toggle('ca-full', on && caFullscreenNow());
+  const fold = on && !document.body.classList.contains('main-layer');   // not while something lies over it (mainLayerOpen, app/shell.js)
+  document.body.classList.toggle('ca-fold', fold);
+  document.body.classList.toggle('ca-full', fold && caFullscreenNow());
   /* An open Focus ladder past its path picker fills the screen:
      body.ca-wide lifts the 1000px column, scales the strum board up and
      pins Got it to the bottom (styles.css, "Look 1"). Not for a practice
      card, an exit check or the path picker, which keep the 1000px column. */
   const oa = on ? (window.CLASS_ACTIVITIES || []).find(x => x.id === card.dataset.id) : null;
-  document.body.classList.toggle('ca-wide', !!(oa && caIsFocus(oa) && !caChooserUp(oa)));
+  document.body.classList.toggle('ca-wide', !!(fold && oa && caIsFocus(oa) && !caChooserUp(oa)));
   caSyncFullZoom();
   if(!on) return;
   card.classList.add('ca-solo-card');

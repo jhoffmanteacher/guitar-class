@@ -1641,7 +1641,7 @@ function pcKeyRoot(){
 }
 function pcKeyBlocked(){
   const b = document.body;
-  if(b && b.classList.contains('rail-open')) return true;
+  if(b && (b.classList.contains('rail-open') || b.classList.contains('main-layer'))) return true;
   if(window.coachMicLive) return true;
   if(typeof chcLive !== 'undefined' && chcLive) return true;
   if(document.querySelector('.tool-popup.open, #search-panel:not([hidden]), #video-overlay:not([hidden]), #lq-banner')) return true;

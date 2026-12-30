@@ -1269,7 +1269,7 @@ document.addEventListener('keydown',e=>{
      over a step (#sim-layer) closes the same way, before anything else. */
   const gs=document.getElementById('games-screen');
   const ae=document.activeElement, inTool=!!(ae && ae.closest && ae.closest('.tool-popup, .rail-tools, [aria-controls$="-popup"]')) || !!document.querySelector('.tool-popup.open');
-  if(!inTool&&typeof simClose==='function'&&simClose()) return;
+  if(!inTool&&typeof simLeave==='function'&&simLeave()) return;
   if(gs&&!gs.hasAttribute('hidden')&&!inTool&&typeof closeGamesScreen==='function') closeGamesScreen(true);
   if(document.body.classList.contains('rail-open')) closeRail();
 });

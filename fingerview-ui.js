@@ -241,6 +241,14 @@ function fvOpen(id, opts){
   fvListen(window, 'pagehide', () => fvStop());
   fvListen(window, 'gc-langchange', () => { fvStop(); fvRender(); });
   fvListen(root, 'keydown', fvKeydown);
+  /* In the site's column the focus can be on the header or the rail (a click there): the keys still play the game. Not
+     from a tool popup, which has its own, nor Escape while one is open (it closes the popup). Caught before the page's
+     own Escape, which would close Games as well. */
+  if(fvS.inSite) fvListen(document, 'keydown', e => {
+    if(!fvS || root.contains(e.target) || (e.target.closest && e.target.closest('.tool-popup, input, select, textarea'))) return;
+    if(e.key === 'Escape'){ if(document.querySelector('.tool-popup.open, .daily5-overlay, .lq-invite')) return; e.stopPropagation(); }
+    fvKeydown(e);
+  }, true);
   fvWatchSignOut();
   /* THE TWO-CHORD DRILL (fingerview-game.js): no song; the drill's own layout and clock. */
   if(opts.game === 'drill' && typeof fvDrillNew === 'function'){ fvS.drill = fvDrillNew(opts.pair); fvDrillLoad(); fvRender(); }
@@ -325,9 +333,9 @@ function fvSetAddress(){
     history.replaceState(history.state, '', u.pathname + u.search + u.hash);
   } catch(e){ /* history not available */ }
 }
-function fvListen(target, type, fn){
-  target.addEventListener(type, fn);
-  fvS.listeners.push(() => target.removeEventListener(type, fn));
+function fvListen(target, type, fn, capture){
+  target.addEventListener(type, fn, !!capture);
+  fvS.listeners.push(() => target.removeEventListener(type, fn, !!capture));
 }
 /* A real sign-out closes the view (not the dev bypass, where Firebase reports no user from the start). */
 function fvWatchSignOut(){

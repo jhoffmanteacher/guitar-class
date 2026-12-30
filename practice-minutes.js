@@ -567,7 +567,7 @@
   function markSound(){ lastSound = now(); wake(); }
   function activeWindow(){
     var a = typeof document !== 'undefined' && document.activeElement;
-    return (a && a.tagName === 'IFRAME') ? FRAME_ACTIVE_MS : ACTIVE_MS;
+    return (a && a.tagName === 'IFRAME' && !(a.classList && a.classList.contains('sim-frame'))) ? FRAME_ACTIVE_MS : ACTIVE_MS;
   }
   function soundAloneMs(){ var m = +cfg().soundAloneMinutes; return (m > 0 ? m : DEFAULTS.soundAloneMinutes) * 60000; }
   /* A mic is live while one of its audio tracks is: the tuner, Coach and the
@@ -605,7 +605,8 @@
        within soundAloneMinutes of the last input.
        NOT 'scroll' (review, 2026-11-15): a practice card scrolls ITSELF as its cursor moves (pcFollow), so a looping song would
        keep the window open with nobody there. A person who scrolls also sends wheel, touchstart, keydown or pointerdown. */
-    ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'input', 'click'].forEach(function(ev){
+    /* 'gc-frame-active': a tap or a key in the Tuning Simulator's frame (simFrameWire, app/shell.js), our own page, so it can say so. */
+    ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'input', 'click', 'gc-frame-active'].forEach(function(ev){
       document.addEventListener(ev, markActive, { capture: true, passive: true });
     });
   }

@@ -1204,16 +1204,15 @@ function syncExploreNav(){
    Something that needs the whole column for a while (the Tuning Simulator opened from a step, the Fretboard Animator's
    games) goes OVER what the column shows, with the header and the rail still beside it (Jonathan, 2026-12-30: games
    stay within the site). The page under it is not rebuilt: it is inert, its scroll place is kept, and the open
-   activity's own fold of the header and rail (body.ca-fold, ca-wide) is lifted meanwhile. One layer at a time: the
+   activity's own fold of the header and rail (body.ca-fold, ca-full, ca-wide: caSyncSolo) is lifted meanwhile. One layer at a time: the
    caller closes its own. mainLayerOpen returns false where there is no student page to lie over. */
-let _mainLayer = null;   // { el, main, top, inert: [...], fold: [...], focus }
+let _mainLayer = null;   // { el, main, top, inert: [...], focus }
 function mainLayerOpen(el){
   const main = document.getElementById('main-content');
   if(_mainLayer || IS_TEACHER_MODE || !main || !main.getClientRects().length) return false;
   const L = _mainLayer = { el, main, top: main.scrollTop, focus: document.activeElement,
-    inert: [...main.children].filter(c => !c.inert),
-    fold: ['ca-fold', 'ca-wide'].filter(c => document.body.classList.contains(c)) };
-  document.body.classList.remove(...L.fold);
+    inert: [...main.children].filter(c => !c.inert) };
+  document.body.classList.remove('ca-fold', 'ca-full', 'ca-wide');
   L.inert.forEach(c => { c.inert = true; });
   main.appendChild(el);
   document.body.classList.add('main-layer');
@@ -1224,12 +1223,16 @@ function mainLayerClose(el){
   const L = _mainLayer;
   if(!L || L.el !== el) return;
   _mainLayer = null;
+  const had = !document.activeElement || document.activeElement === document.body || el.contains(document.activeElement);
   el.remove();
   document.body.classList.remove('main-layer');
   L.inert.forEach(c => { c.inert = false; });
-  if(L.fold.length) document.body.classList.add(...L.fold);
+  /* The fold again, for the activity open NOW: In class may have been drawn anew meanwhile (the language, the
+     teacher's list), and the card may be gone. */
+  const ca = document.getElementById('class-activities-screen');
+  if(ca && !ca.hidden) caSyncSolo(caOpenId ? document.querySelector(`.ca-card[open][data-id="${CSS.escape(caOpenId)}"]`) : null);
   L.main.scrollTop = L.top;
-  if(L.focus && L.focus !== document.body && document.contains(L.focus)) L.focus.focus({ preventScroll: true });
+  if(had && L.focus && L.focus !== document.body && document.contains(L.focus)) L.focus.focus({ preventScroll: true });
 }
 
 /* ── The Tuning Simulator inside the site ──
@@ -1256,8 +1259,18 @@ function simFrameWire(host, leave){
       f.replaceWith(p);
       return;
     }
-    w.addEventListener('keydown', e => { if(e.key === 'Escape'){ e.preventDefault(); leave(); } });
-    if(!document.activeElement || document.activeElement === document.body || !document.activeElement.closest('.tool-popup, .daily5-overlay')) f.focus();
+    /* What the page around it can't see from in here: a tap closes an open tool popup (as a tap on the page does; the
+       tuner lets go of the mic), Escape closes that popup first, and both count as the student at work (practice-minutes.js).
+       A pop-up or a live game's invite over the page keeps the keys and the focus. */
+    const popup = () => document.querySelector('.tool-popup.open'), over = () => document.querySelector('.daily5-overlay, .lq-invite');
+    w.addEventListener('pointerdown', () => { document.dispatchEvent(new Event('gc-frame-active')); if(popup()) document.body.click(); });
+    w.addEventListener('keydown', e => {
+      document.dispatchEvent(new Event('gc-frame-active'));
+      if(e.key !== 'Escape') return;
+      e.preventDefault();
+      if(popup()) document.body.click(); else if(!over()) leave();
+    });
+    if(!popup() && !over()) f.focus();
   });
 }
 /* From a link in a step's text (simLinkClick, app/save.js): over the step, "Back" returns to it as it was. True when it
@@ -1277,8 +1290,11 @@ function simOpen(href){
   /* What leaving the page used to stop: a backing track or a snippet, and a Listening Coach check on the step. */
   if(typeof stopAllDemoAudio === 'function') stopAllDemoAudio();
   if(typeof coachClose === 'function') coachClose();
-  el.querySelector('#sim-back').addEventListener('click', simClose);
-  simFrameWire(el, simClose);
+  /* Its own history entry (same address), so the browser's Back returns to the step and does not leave the page. The
+     next page picked takes that entry over (pushExploreEntry). */
+  if(!simEntry()) history.pushState({ xDepth: exploreDepth() + 1, sim: true }, '', location.href);
+  el.querySelector('#sim-back').addEventListener('click', simLeave);
+  simFrameWire(el, simLeave);
   document.addEventListener('click', simRailClick, true);
   return true;
 }
@@ -1289,6 +1305,13 @@ function simClose(){
   mainLayerClose(el);
   return true;
 }
+/* "Back" and Escape: as the browser's Back. Closed at once, so a second press can't go back twice. */
+function simLeave(){
+  if(!simClose()) return false;
+  if(simEntry()) history.back();
+  return true;
+}
+function simEntry(){ return !!(history.state && history.state.sim); }
 /* A page, module, set or part picked in the rail while it is up: the choice shows, not the simulator still over it (a
    set change on Modules changes no address, so routeExploreHash never hears of it). The tools and the arrow leave it. */
 function simRailClick(e){
@@ -1313,10 +1336,14 @@ function exploreDepth(){ return (history.state && history.state.xDepth) || 0; }
 
 /* Open an explore page. pushState rather than `location.hash =` so the entry
    can carry its depth; pushState fires no event, so route by hand. */
+function pushExploreEntry(url){
+  if(simEntry()) history.replaceState({ xDepth: exploreDepth() }, '', url);
+  else history.pushState({ xDepth: exploreDepth() + 1 }, '', url);
+}
 function goExploreHash(hash){
   const h = '#' + hash;
   if(location.hash === h) return;
-  history.pushState({ xDepth: exploreDepth() + 1 }, '', h);
+  pushExploreEntry(h);
   routeExploreHash();
 }
 
@@ -1329,7 +1356,7 @@ function exitExploreHash(replace){
   if(location.hash){
     const url = location.pathname + location.search;
     if(replace) history.replaceState(history.state, '', url);
-    else history.pushState({ xDepth: exploreDepth() + 1 }, '', url);
+    else pushExploreEntry(url);
   }
   routeExploreHash();
 }
@@ -1393,6 +1420,7 @@ function routeExploreHash(){
   // must fall through untouched — otherwise it would close every explore
   // panel + search out from under whatever the student was reading.
   if(!EXPLORE_HASHES.includes(h)) return;
+  if(!simEntry()) simClose();   // Back from the Tuning Simulator over a step: the same address, so the repeat guard below would stop here
   /* The teacher's TEST TAKES page: for any other account the address is what any unknown hash is (nothing opens, nothing records). A page
      still open from his sign-in (a sign-out and the next sign-in in this tab: the same hash, so the dedup below would keep it) is closed,
      its round stopped and its takes dropped. */
