@@ -404,11 +404,16 @@ function checkCoachVerdicts() {
     const pwBar = css.match(/#cc-body\.cc-power \.cc-startbar\{([^}]*)\}/);
     if (!pwBar || !/position:static/.test(pwBar[1]) || /position:sticky/.test(pwBar[1])) flag('1ca: styles.css must give #cc-body.cc-power .cc-startbar{position:static} \u2014 Power Chord Switch fits 657px in two columns and does not need Start to stick');
     if (!/\.games-shell\{max-width:1240px;/.test(css)) flag('1ca: styles.css .games-shell is no longer max-width:1240px \u2014 the games stopped using the width of a 1366px screen');
-    /* Games opens inside the normal shell (Part C, 2026-12-20): the list is in-column, a running game is the full-screen layer. */
+    /* Games opens inside the normal shell: the list is in-column (Part C, 2026-12-20) and a running game fills the same
+       column, header and rail beside it, no dialog (Jonathan, 2026-12-30). */
     const gamesHtml = readFileSync(join(ROOT, 'index.html'), 'utf8'), gamesHub = readFileSync(join(ROOT, 'coach-hub.js'), 'utf8');
     if (!/<div class="games-screen games-in-column" id="games-screen"[^>]*role="region"/.test(gamesHtml) || /games-main-btn/.test(gamesHtml)) flag('1ca: the Games screen must start as the in-column region (class games-in-column, role=region) with no "Main site" button \u2014 the header and rail stay on screen over the games list');
     if (!/\.games-screen\.games-in-column\{position:static;/.test(css) || !/\.games-in-column \.games-topbar-btns,\.games-in-column \.pm-strip-games\{display:none !important\}/.test(css)) flag('1ca: styles.css lost the in-column Games rules (.games-screen.games-in-column)');
-    if (!/function gamesSyncTopbar\(inGame\)\{[\s\S]*?'games-playing', !!inGame\)[\s\S]*?'games-in-column', !inGame\)/.test(gamesHub)) flag('1ca: coach-hub.js gamesSyncTopbar() must toggle games-playing / games-in-column so a running game keeps its full-screen mode');
+    if (!/function gamesSyncTopbar\(inGame\)\{[\s\S]*?'games-playing', !!inGame\)[\s\S]*?'games-in-column', !inGame\)/.test(gamesHub)) flag('1ca: coach-hub.js gamesSyncTopbar() must toggle games-playing / games-in-column so a running game gets the whole column');
+    { const sync = /function gamesSyncTopbar\(inGame\)\{[\s\S]*?\n\}\n/.exec(gamesHub);
+      if (!sync || /aria-modal|dialog/.test(stripJsComments(sync[0]))) flag('1ca: coach-hub.js gamesSyncTopbar() must not make a running game a dialog: the header and the rail beside it stay usable'); }
+    if (!/\.games-screen\.games-playing\{position:absolute;/.test(css) || !/\.app-layout \.main:has\(> \.games-playing:not\(\[hidden\]\)\),body\.main-layer \.app-layout \.main\{[^}]*position:relative;/.test(css)) flag('1ca: styles.css lost the running game inside the main column (.games-screen.games-playing) \u2014 it would cover the header and the rail again');
+    if (!/<div class="games-now" id="games-now">/.test(gamesHtml)) flag('1ca: index.html lost #games-now, the running game\'s name beside "All games"');
     /* The list sits beside the rail (2026-12-21 reviews): Escape aimed at a rail tool popup must not also leave it, but Escape
        anywhere else on the list (after "All games", a tap on the rail's Games button, a click in the header) must go back.
        The real listener is RUN here on a made-up page (a mutation that always or never leaves is red either way); the rail's
@@ -436,18 +441,20 @@ function checkCoachVerdicts() {
       vm.runInContext(escL[0], ectx);
       const press = (focus, o = {}) => { active = focus; playing = !!o.playing; hidden = !!o.hidden; popOpen = !!o.popOpen; winOpen = !!o.winOpen; closed = 0; ectx.__f({ key: 'Escape', target: o.target }); return closed; };
       const got = { popup: press(inPopup), opener: press(opener), body: press(body), gamesBtn: press(gamesBtn), screen: press(screenKid), playingInPopup: press(inPopup, { playing: true }), hiddenScreen: press(body, { hidden: true }), bodyPopupOpen: press(body, { popOpen: true }), listPopupOpen: press(screenKid, { popOpen: true }), playingPopupOpen: press(body, { playing: true, popOpen: true }), windowOver: press(body, { winOpen: true }), windowOverGame: press(body, { playing: true, winOpen: true }), windowJustGone: press(body, { target: el([], {}, el(['daily5-overlay'])) }) };
-      const want = { popup: 0, opener: 0, body: 1, gamesBtn: 1, screen: 1, playingInPopup: 1, hiddenScreen: 0, bodyPopupOpen: 0, listPopupOpen: 0, playingPopupOpen: 1, windowOver: 0, windowOverGame: 0, windowJustGone: 0 };
+      const want = { popup: 0, opener: 0, body: 1, gamesBtn: 1, screen: 1, playingInPopup: 0, hiddenScreen: 0, bodyPopupOpen: 0, listPopupOpen: 0, playingPopupOpen: 0, windowOver: 0, windowOverGame: 0, windowJustGone: 0 };
       if (!/if\(full === lastRoutedHash\) return;\n  lastRoutedHash = full;[\s\S]{0,500}?\n  if\(typeof fvClose === 'function'\) fvClose\(\);/.test(gamesShell)) flag('1ca: routeExploreHash() (app/shell.js) must close the Fretboard Animator on a change of address, or a live game opens behind it');
-      if (JSON.stringify(got) !== JSON.stringify(want)) flag(`1ca: Escape on the Games list closes it (1) or not (0): ${JSON.stringify(got)}, want ${JSON.stringify(want)} (inside a tool popup, on its opener, or with a popup open and focus on the page the popup alone closes; after All games, on the rail's Games button or on the list it goes back; a running game always does; the Fretboard Animator, a pop-up or a live invite over it takes the key)`);
+      if (JSON.stringify(got) !== JSON.stringify(want)) flag(`1ca: Escape on the Games list closes it (1) or not (0): ${JSON.stringify(got)}, want ${JSON.stringify(want)} (inside a tool popup, on its opener, or with a popup open and focus on the page the popup alone closes; after All games, on the rail's Games button or on the list it goes back; a running game the same; the Fretboard Animator, a pop-up or a live invite over it takes the key)`);
     }
     const togGames = /function toggleGames\(\)\{[\s\S]*?\n\}/.exec(gamesBoot);
     if (!togGames) flag('1ca: app/boot.js toggleGames() not found');
     else {
       const calls = [];
-      let hid = false;
-      const tctx = vm.createContext({ document: { getElementById: () => ({ hasAttribute: () => hid }) }, goExploreHash: h => calls.push('go:' + h), scrollPaneTop: a => calls.push('top:' + a), closeGamesScreen: () => calls.push('close'), exitExploreHash: () => calls.push('exit'), history: { back: () => calls.push('back'), go: () => calls.push('back') } });
+      let hid = false, game = false;
+      const tctx = vm.createContext({ gamesShow: v => calls.push('show:' + v), document: { getElementById: () => ({ hasAttribute: () => hid, classList: { contains: c => game && c === 'games-playing' } }) }, goExploreHash: h => calls.push('go:' + h), scrollPaneTop: a => calls.push('top:' + a), closeGamesScreen: () => calls.push('close'), exitExploreHash: () => calls.push('exit'), history: { back: () => calls.push('back'), go: () => calls.push('back') } });
       vm.runInContext(togGames[0], tctx);
       hid = false; vm.runInContext('toggleGames()', tctx); const open = calls.splice(0).join();
+      game = true; vm.runInContext('toggleGames()', tctx); const inGame = calls.splice(0).join(); game = false;
+      if (inGame !== 'show:hub') flag(`1ca: app/boot.js toggleGames() with a game on screen must go back to the list (got "${inGame}", want "show:hub")`);
       hid = true; vm.runInContext('toggleGames()', tctx); const shut = calls.splice(0).join();
       if (open !== 'top:true' || shut !== 'go:games') flag(`1ca: app/boot.js toggleGames() with the list open must only scroll it to the top (got "${open}", want "top:true"), and with it shut open it through the hash router (got "${shut}", want "go:games") (like toggleSongsHub; it must not close, go back or leave the page)`);
     }
@@ -456,7 +463,7 @@ function checkCoachVerdicts() {
     const gamesBtn = /<button[^>]*id="games-btn"[^>]*>/.exec(gamesHtml);
     if (!gamesBtn || /aria-expanded|aria-controls/.test(gamesBtn[0])) flag('1ca: index.html #games-btn must carry no aria-expanded / aria-controls — Games is in-column navigation like Songs');
     const gamesClose = /function gamesClosePanel\(\)\{[\s\S]*?\n\}\n/.exec(gamesHub);
-    if (!gamesClose || !/gamesSyncTopbar\(false\)/.test(stripJsComments(gamesClose[0]))) flag('1ca: coach-hub.js gamesClosePanel() must call gamesSyncTopbar(false) (as code, not in a comment) so a closed screen does not keep role=dialog / aria-modal after Back from a running game');
+    if (!gamesClose || !/gamesSyncTopbar\(false\)/.test(stripJsComments(gamesClose[0]))) flag('1ca: coach-hub.js gamesClosePanel() must call gamesSyncTopbar(false) (as code, not in a comment) so a closed screen does not keep the running-game look after Back from a running game');
     if (!/#cb-body \.cb-cols,#fz-body \.cb-cols\{display:grid;grid-template-columns:/.test(css)) flag('1ca: styles.css lost the two-column play screen of Chord Blitz and Fret Zap (.cb-cols)');
     if (!/\.lq-screen \.games-shell\{max-width:760px;/.test(css)) flag('1ca: styles.css lost .lq-screen .games-shell{max-width:760px} \u2014 the live quiz would widen with the games');
     if (!/#cc-body\.cc-open-setup \.cc-cols\{display:grid;grid-template-columns:/.test(css) || !/#cc-body\.cc-open-setup \.cc-up-groups\{display:grid;grid-template-columns:repeat\(3,/.test(css)) flag("1ca: styles.css lost Change Up's wide setup (.cc-open-setup .cc-up-groups / .cc-cols)");

@@ -7,6 +7,11 @@
   font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --fv-ctrl-w:330px;
   --fv-w:min(calc(100vw / var(--site-fill,1) - 36px - var(--fv-ctrl-w)), calc((100vh / var(--site-fill,1) - 98px) * 16 / 9))}
+/* As a game (Open Chord Practice) it fills the site's main column, under the header and beside the rail
+   (body.main-layer .main, styles.css): the stage is measured by that column, whatever the rail's width. */
+.app-layout .main > .fv.fv-in,.fv.fv-in{margin-top:0}
+.fv.fv-in{position:absolute;z-index:3;container-type:size}
+.fv-in .fv-box{--fv-w:min(calc(100cqw - 36px - var(--fv-ctrl-w)), calc((100cqh - 98px) * 16 / 9))}
 .fv-box{box-sizing:border-box;height:100%;display:flex;flex-direction:column;gap:8px;padding:8px 12px}
 .fv-head{display:flex;align-items:center;gap:12px;height:40px;flex:none;min-width:0}
 .fv-title{margin:0;font-size:var(--fs-20);font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}

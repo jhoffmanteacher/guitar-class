@@ -191,6 +191,7 @@ function closeTopPanels(except){
    click would "do nothing" as far as the student could see. Close whichever
    panel is covering the page and scroll up so the new set is visible. */
 function leaveTopPanelForSet(){
+  simClose();   // the Tuning Simulator over a step on Modules, where picking a module or set changes no address
   const covering = ['games-screen', 'search-panel', 'songs-screen', 'my-progress-screen', 'class-activities-screen', 'live-quiz-screen']
     .some(id => { const el = document.getElementById(id); return el && !el.hasAttribute('hidden'); });
   if(!covering) return;

@@ -371,7 +371,7 @@ function togglePopup(which){
   if(which==='tuner'){
     if(open){
       if(typeof coachInterrupt==='function') coachInterrupt();
-      if(typeof gamesStopMic==='function') gamesStopMic();
+      if(typeof gamesStopMic==='function') gamesStopMic(false, true);   // a game beside the rail: back to its own first screen
       if(typeof stopAllDemoAudio==='function') stopAllDemoAudio();
       if(typeof stopJourneyAudio==='function') stopJourneyAudio();   // Journey pages: the backing track (no app.js there)
       if(metroRunning) stopMetro();
@@ -466,9 +466,9 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ── Focus trap for the full-screen overlays (a11y) ──
-   #games-screen, while a game RUNS (.games-playing; its list of games is an in-column page,
-   .games-in-column, and is not trapped), is position:fixed;inset:0;z-index:120 and sets
-   aria-modal="true". aria-modal removes the page behind it from the
+   .games-screen here is the live quiz and the teacher's test takes: position:fixed;inset:0;z-index:120 and
+   aria-modal="true" (Games itself, its list and a running game, is an in-column page beside the rail since
+   2026-12-30, .games-in-column / .games-playing, and is not trapped). aria-modal removes the page behind it from the
    accessibility TREE but does nothing to TAB ORDER, and body{overflow:hidden}
    doesn't either — so one Shift+Tab off "Back to practice" landed on the
    header's Español toggle: focused, invisible behind an opaque overlay, no way
@@ -496,8 +496,9 @@ document.addEventListener('keydown',e=>{
    game, so a keyboard student mid-lesson can hit it with no warning. It has
    no [hidden] toggle — lqSyncInvite() removes the element outright when it
    isn't showing — so the selector needs no :not([hidden]) qualifier. */
-// .fv is the Fretboard Animator (fingerview-ui.js), appended to <body> too, over the Games screen.
-const MODAL_OVERLAY_SEL = '.games-screen:not([hidden]):not(.games-in-column), .fv, .daily5-overlay, .lq-invite';
+// .fv is the Fretboard Animator over the page (fingerview-ui.js), appended to <body> too; .fv-in is its games, inside the
+// main column with the rail beside them, so not a modal.
+const MODAL_OVERLAY_SEL = '.games-screen:not([hidden]):not(.games-in-column):not(.games-playing), .fv:not(.fv-in), .daily5-overlay, .lq-invite';
 const MODAL_FOCUSABLE_SEL = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), iframe, [tabindex]:not([tabindex="-1"])';
 document.addEventListener('keydown', e => {
   if(e.key !== 'Tab') return;

@@ -2311,6 +2311,8 @@
       es: 'Empezar' },
     'games.ts.title': { en: 'Tuning Simulator',
       es: 'Simulador de afinación' },
+    'games.ts.loadFailed': { en: "The Tuning Simulator didn't load. Check the internet connection and open it again.",
+      es: 'No se cargó el Simulador de afinación. Revisa la conexión a internet y ábrelo otra vez.' },
     'games.cb.changeDeck': { en: 'Change deck',
       es: 'Cambiar mazo' },
     'games.cb.deck.all': { en: 'Everything',

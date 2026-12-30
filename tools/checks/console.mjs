@@ -1284,119 +1284,50 @@ async function checkUsageCounts(ctx) {
     cardTally = r;
   } catch (e) { flag('caCountCardOpen could not run: ' + e.message); }
   {
-    const fn = pick(coachSrc, 'gamesOpenGame'), restored = pick(coachSrc, 'gamesLeaveRestored');
-    if (!fn || !restored) flag('coach-hub.js gamesOpenGame() / gamesLeaveRestored() not found (renamed? update 1fu with it)');
+    const fn = pick(coachSrc, 'gamesOpenGame');
+    if (!fn) flag('coach-hub.js gamesOpenGame() not found (renamed? update 1fu with it)');
     else {
-      /* With its top-level consts and lets (GAMES_LEAVE_WAIT_MS, gamesLeaving): the Tuning Simulator waits for its
-         write's answer, at most that long and not at all offline, before it leaves the page (review R1-3). */
-      const decls = [...coachSrc.matchAll(/^(?:const|let) ([A-Za-z_$][\w$]*)\s*=[^\n]*;[^\n]*$/gm)].filter(m => m[1] !== 'GAMES_META' && new RegExp('\\b' + m[1] + '\\b').test(fn)).map(m => m[0]);
-      const mkG = (sent, onLine = true) => {
-        const log = [], timers = [];
-        const g = vm.createContext({ GAMES_META: [{ key: 'cc' }, { key: 'tuningsim', href: 'tuning-sim.html' }], countToolOpen: id => log.push('count ' + id),
-          flushToolOpens: () => { log.push('flush'); return sent; }, gamesShow: k => log.push('show ' + k), navigator: { onLine },
-          setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; } });
-        vm.runInContext(decls.join('\n') + '\n' + fn + '\n' + restored, g);
-        return { log, timers, open: k => vm.runInContext(`gamesOpenGame(${JSON.stringify(k)})`, g), pageshow: persisted => vm.runInContext(`gamesLeaveRestored({ persisted: ${!!persisted} })`, g) };
-      };
-      const settle = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
-      {
-        const w = mkG(null);
-        for (const k of ['cc', 'tuningsim', 'hub', 'nope']) w.open(k);
-        is(w.log.join() === 'count game-cc,show cc,count game-tuningsim,flush,show tuningsim,show hub,show nope',
-          `gamesOpenGame did ${JSON.stringify(w.log)} (want a game counted once then shown, the Tuning Simulator's counts sent before it leaves the page, nothing counted for a key that is no game)`);
-      }
-      {
-        let answer; const w = mkG(new Promise(r => { answer = r; }));
-        w.open('tuningsim'); w.open('tuningsim'); w.open('cc');
-        const before = w.log.join(), cap = w.timers.length === 1 ? w.timers[0].ms : null;
-        answer(); await settle(); const answered = w.log.join();
-        for (const t of w.timers) t.f();
-        is(before === 'count game-tuningsim,flush' && cap > 0 && cap <= 2000 && answered === before + ',show tuningsim' && w.log.join() === answered,
-          `the Tuning Simulator with its write on the wire: before the answer ${JSON.stringify(before)}, a cap timer of ${cap} ms; after it ${JSON.stringify(answered)}; after the timer ${JSON.stringify(w.log.join())} (want the page to stay until Firestore answers, at most 2 s, then leave ONCE; taps meanwhile do nothing)`);
-        /* The wait is over and the page did not leave (here gamesShow navigates nowhere), or it came back from the
-           back-forward cache: a card tap opens its game (review R2-1: a wait that never cleared gamesLeaving passed). */
-        const left = w.log.join(); w.open('cc'); w.pageshow(true); w.open('cc');
-        is(w.log.join() === left + ',count game-cc,show cc,count game-cc,show cc',
-          `after the Tuning Simulator's wait ended, two taps on a game card did ${JSON.stringify(w.log.join().slice(left.length + 1))} (want each to count and open the game: the wait left gamesLeaving set, every card dead until a reload)`);
-      }
-      {
-        /* Back to this page from the back-forward cache while the wait was still on (it left another way): the wait
-           ends, a tap opens its game, and the late answer or timer does not take the student away. A plain pageshow
-           (not from the cache) changes nothing. */
-        let answer; const w = mkG(new Promise(r => { answer = r; }));
-        w.open('tuningsim'); w.pageshow(false); w.open('cc');
-        const held = w.log.join();
-        w.pageshow(true); w.open('cc'); answer(); await settle(); for (const t of w.timers) t.f();
-        is(held === 'count game-tuningsim,flush' && w.log.join() === held + ',count game-cc,show cc' && /window\.addEventListener\(\s*'pageshow',\s*gamesLeaveRestored\s*\)/.test(stripJsComments(coachSrc)),
-          `restored from the back-forward cache mid-wait: ${JSON.stringify(w.log)} (want a plain pageshow to keep the wait, then after the restore one tap counted and shown and no "show tuningsim" from the late answer or timer; and coach-hub.js to register window 'pageshow' → gamesLeaveRestored)`);
-      }
-      {
-        const w = mkG(new Promise(() => {}));
-        w.open('tuningsim'); await settle(); const before = w.log.join();
-        for (const t of w.timers) t.f();
-        const off = mkG(new Promise(() => {}), false);
-        off.open('tuningsim');
-        is(before === 'count game-tuningsim,flush' && w.log.join() === before + ',show tuningsim' && off.log.join() === 'count game-tuningsim,flush,show tuningsim' && !off.timers.length,
-          `a write never answered: ${JSON.stringify(w.log)} (want the page to leave when the cap timer fires); offline: ${JSON.stringify(off.log)}, ${off.timers.length} timer(s) (want it to leave at once)`);
-      }
+      /* Every game opens in the page since 2026-12-30, the Tuning Simulator too: one count, then the game, no wait and no
+         write forced out. */
+      const log = [], g = vm.createContext({ GAMES_META: [{ key: 'cc' }, { key: 'tuningsim', href: 'tuning-sim.html' }], countToolOpen: id => log.push('count ' + id),
+        flushToolOpens: () => { log.push('flush'); return null; }, gamesShow: k => log.push('show ' + k), location: { set href(h) { log.push('go ' + h); } } });
+      vm.runInContext(fn, g);
+      for (const k of ['cc', 'tuningsim', 'hub', 'nope']) vm.runInContext(`gamesOpenGame(${JSON.stringify(k)})`, g);
+      is(log.join() === 'count game-cc,show cc,count game-tuningsim,show tuningsim,show hub,show nope',
+        `gamesOpenGame did ${JSON.stringify(log)} (want a game counted once then shown, the Tuning Simulator like any other, nothing counted for a key that is no game)`);
     }
   }
   /* A Tuning Simulator link in a step's text (simLinkClick, app/save.js; Module 1's tuner section, ca-92): counted as
-     'game-tuningsim' like the Games card, and the page waits for the count's write (at most 2 s, not offline) before it
-     leaves; another link, a Ctrl/Cmd click and a second click during the wait are left alone or ignored (2026-12-18). */
+     'game-tuningsim' like the Games card, and opened over the step inside the site (simOpen; Jonathan, 2026-12-30).
+     Another link, a link with its own onclick and a click that opens another tab are the browser's; so is the link where
+     the frame can't open (simOpen false). */
   {
-    const fn = pick(appSrc, 'simLinkClick'), restored = pick(appSrc, 'simLinkRestored');
-    if (!fn || !restored) flag('app/save.js simLinkClick() / simLinkRestored() not found (renamed? update 1fu with it)');
+    const fn = pick(appSrc, 'simLinkClick');
+    if (!fn) flag('app/save.js simLinkClick() not found (renamed? update 1fu with it)');
     else {
       const decls = [...appSrc.matchAll(/^(?:const|let) ([A-Za-z_$][\w$]*)\s*=[^\n]*;[^\n]*$/gm)].filter(m => new RegExp('\\b' + m[1] + '\\b').test(fn)).map(m => m[0]);
-      const mkS = (sent, onLine = true) => {
-        const log = [], timers = [];
-        const g = vm.createContext({ countToolOpen: (id, el) => log.push('count ' + id + (el && el.isLink ? '' : ' (no element)')), flushToolOpens: () => { log.push('flush'); return sent; },
-          navigator: { onLine }, location: { set href(h) { log.push('go ' + h); } },
-          setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; } });
-        vm.runInContext(decls.join('\n') + '\n' + fn + '\n' + restored, g);
+      const mkS = opens => {
+        const log = [];
+        const g = vm.createContext({ countToolOpen: (id, el) => log.push('count ' + id + (el && el.isLink ? '' : ' (no element)')), simOpen: h => { log.push('open ' + h); return opens; } });
+        vm.runInContext(decls.join('\n') + '\n' + fn, g);
         const click = (href, mods = {}) => {
           const a = { isLink: true, href: 'https://x/' + href, target: mods.linkTarget || '', hasAttribute: n => n === 'onclick' && !!mods.onclick, getAttribute: () => href };
           const e = { button: 0, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...mods, target: { closest: () => a }, prevented: false, preventDefault() { this.prevented = true; } };
           g.__e = e; vm.runInContext('simLinkClick(__e)', g); return e.prevented;
         };
-        return { log, timers, click, pageshow: p => vm.runInContext(`simLinkRestored({ persisted: ${!!p} })`, g) };
+        return { log, click };
       };
-      const settle = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
       {
-        const w = mkS(null);
-        const p1 = w.click('tabs/luna.html'), p2 = w.click('tuning-sim.html'), p3 = w.click('tuning-sim.html', { ctrlKey: true }), p4 = w.click('tuning-sim.html', { onclick: true });
-        is(!p1 && !p2 && !p3 && !p4 && w.log.join() === 'count game-tuningsim,flush,count game-tuningsim',
-          `simLinkClick, nothing to wait for: ${JSON.stringify(w.log)}, held back ${[p1, p2, p3, p4]} (want another link and a link with its own onclick left alone, the simulator link counted as game-tuningsim WITH its element (a locked preview counts nothing) and sent, a Ctrl click counted only, no link held back)`);
+        const w = mkS(true), off = mkS(false);
+        const got = [w.click('tabs/luna.html'), w.click('tuning-sim.html', { onclick: true }), w.click('tuning-sim.html'), w.click('tuning-sim.html?level=2')], offGot = off.click('tuning-sim.html');
+        is(got.join() === 'false,false,true,true' && w.log.join() === 'count game-tuningsim,open tuning-sim.html,count game-tuningsim,open tuning-sim.html?level=2' && !offGot && off.log.join() === 'count game-tuningsim,open tuning-sim.html',
+          `simLinkClick: held back ${got} / ${offGot}, did ${JSON.stringify(w.log)} / ${JSON.stringify(off.log)} (want another link and a link with its own onclick left alone, the simulator link counted once WITH its element (a locked preview counts nothing) and opened in the site; not held back when the frame can't open)`);
       }
       {
-        /* Every way a click opens another tab is counted and never held, even with a write on the wire: this page stays. */
-        const w = mkS(new Promise(() => {}));
+        const w = mkS(true);
         const held = [{ shiftKey: true }, { metaKey: true }, { altKey: true }, { ctrlKey: true }, { linkTarget: '_blank' }].map(m => w.click('tuning-sim.html', m));
-        is(!held.some(Boolean) && w.log.join() === Array(4).fill('count game-tuningsim').join() && !w.timers.length,
-          `simLinkClick with Shift / Cmd / Alt / Ctrl / target=_blank: held back ${held}, did ${JSON.stringify(w.log)}, ${w.timers.length} timer(s) (want the four that open a tab or window counted once each, Alt + click (a download) not counted, and the browser left alone: no flush, no hold, no page load here)`);
-      }
-      {
-        let answer; const w = mkS(new Promise(r => { answer = r; }));
-        const p1 = w.click('tuning-sim.html'), p2 = w.click('tuning-sim.html');
-        const before = w.log.join(), cap = w.timers.length === 1 ? w.timers[0].ms : null;
-        answer(); await settle(); const answered = w.log.join();
-        for (const t of w.timers) t.f();
-        is(p1 && p2 && before === 'count game-tuningsim,flush' && cap > 0 && cap <= 2000 && answered === before + ',go https://x/tuning-sim.html' && w.log.join() === answered,
-          `simLinkClick with the write on the wire: held back ${[p1, p2]}, before the answer ${JSON.stringify(before)}, cap ${cap} ms, after ${JSON.stringify(answered)}, after the timer ${JSON.stringify(w.log.join())} (want the link held until Firestore answers, at most 2 s, then ONE page load; a second click ignored)`);
-      }
-      {
-        const w = mkS(new Promise(() => {}));
-        w.click('tuning-sim.html'); w.pageshow(false); const held = w.click('tuning-sim.html');
-        w.pageshow(true); for (const t of w.timers) t.f(); const after = w.log.join();
-        /* Restored mid-wait, then a new click: the FIRST wait's timer must not send the page away early (review R1-2). */
-        const z = mkS(new Promise(() => {}));
-        z.click('tuning-sim.html'); z.pageshow(true); z.click('tuning-sim.html'); z.timers[0].f(); const early = z.log.join(); z.timers[1].f();
-        is(early === 'count game-tuningsim,flush,count game-tuningsim,flush' && z.log.join() === early + ',go https://x/tuning-sim.html',
-          `simLinkClick: restored, clicked again, then the first wait's timer: ${JSON.stringify(early)}; after the second's: ${JSON.stringify(z.log.join())} (want only the second wait to send the page, once)`);
-        const off = mkS(new Promise(() => {}), false); const offHeld = off.click('tuning-sim.html');
-        is(held && after === 'count game-tuningsim,flush' && !offHeld && !off.timers.length && /document\.addEventListener\(\s*'click',\s*simLinkClick\s*,\s*\{\s*capture:\s*true\s*\}\s*\)/.test(stripJsComments(appSrc)) && /window\.addEventListener\(\s*'pageshow',\s*simLinkRestored\s*\)/.test(stripJsComments(appSrc)),
-          `simLinkClick restored from the back-forward cache mid-wait: ${JSON.stringify(after)}; offline held back ${offHeld} with ${off.timers.length} timer(s) (want a plain pageshow to keep the wait, a restore to end it with no late page load, offline never held; and app/start.js to register document 'click' → simLinkClick with capture, window 'pageshow' → simLinkRestored)`);
+        is(!held.some(Boolean) && w.log.join() === Array(4).fill('count game-tuningsim').join() && /document\.addEventListener\(\s*'click',\s*simLinkClick\s*,\s*\{\s*capture:\s*true\s*\}\s*\)/.test(stripJsComments(appSrc)),
+          `simLinkClick with Shift / Cmd / Alt / Ctrl / target=_blank: held back ${held}, did ${JSON.stringify(w.log)} (want the four that open a tab or window counted once each, Alt + click (a download) not counted, the browser left alone; and app/start.js to register document 'click' \u2192 simLinkClick with capture)`);
       }
     }
   }
@@ -1569,7 +1500,7 @@ async function checkUsageCounts(ctx) {
     is(!h.includes('<b>x</b>') && !h.includes('<i>7') && h.includes('Ana &lt;b&gt;x&lt;/b&gt;') && h.includes('Period &lt;i&gt;7') && !/data-usage-rho="[^"]*</.test(h) && !h.includes('>Teacher<'),
       'a student-written name or period reached the view unescaped, or the teacher\'s own row is drawn');
   } catch (e) { flag('renderTeacherUsage could not run: ' + e.message); }
-  if (cases !== 60) flag(`ran ${cases} cases, pinned 60`);
+  if (cases !== 53) flag(`ran ${cases} cases, pinned 53`);
   if (!bad) ok(`1fu: the writer run for real in ${cases} cases: three opens make no write until the ${FLUSH_MS / 1000} s timer, then ONE { name, email, toolOpens: increment()s } merge-write to the student's own doc; nothing for the console, the teacher, the dev bypass, a signed-out visitor, a locked preview or Module Review, or 10 malformed ids; a switch of student drops the pending counts; Journey opens counted once each by slug; a floating tool counted on its open, never its close; Sign out sends what is pending; the Tuning Simulator leaves once its write is answered (a cap, at once offline), the cards answer after its wait and after a restore from the back-forward cache; ${cardTally ? `${cardTally.song + cardTally.practice} practice cards (${cardTally.song} whole songs) counted once by kind, ${cardTally.none} other activities never` : ''}; ${calls.length} countToolOpen calls, every id on the console's list of ${TOOLS.length} (${usageGames.length} games = GAMES_META, ${rowsJ.length} Journey pages); the console keeps 4 of 8 doctored counts and the true steps; ranks, Spearman and the drawn view (the teacher left out, "0 students" last, names escaped) right`);
 }
 

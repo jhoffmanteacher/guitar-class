@@ -3976,8 +3976,8 @@ async function walk(base, chromePort, label) {
   if (ON.games) {   // ── area: games (to the optional edge) ──
   /* The Games screen has two looks (2026-12-20, coach-hub.js gamesSyncTopbar). The hub (the list) is an in-column
      page: header and rail on screen, no exit button ("Main site" is gone, the rail is the way out), no focus trap,
-     role "region". A game that RUNS covers the viewport (.games-playing, role "dialog", aria-modal, body.games-open)
-     with one exit, "All games", back to the hub. Clicked for real; Escape (below) still goes back. */
+     role "region". A game that RUNS fills the same column (.games-playing; since 2026-12-30 no dialog, no aria-modal, no
+     body.games-open), header and rail still on screen, with "All games" back to the hub. Clicked for real; Escape (below) still goes back. */
   const exits = await run('games-exits', `(() => {
     const vis = id => { const b = document.getElementById(id); return !!b && !b.hidden && b.getClientRects().length > 0; };
     const shown = sel => { const e = document.querySelector(sel); const r = e && e.getBoundingClientRect(); return !!r && r.width > 0 && r.height > 0; };
@@ -3986,7 +3986,9 @@ async function walk(base, chromePort, label) {
       pos: getComputedStyle(sc()).position, role: sc().getAttribute('role'), modal: sc().getAttribute('aria-modal'), bodyOpen: document.body.classList.contains('games-open') });
     openGamesScreen();
     const out = { hub: { ...look(), noMainBtn: !document.getElementById('games-main-btn'), header: shown('.header'), rail: shown('.rail'), cards: !!document.querySelector('#games-panel .games-card') } };
-    gamesShow('blitz'); out.game = look();
+    gamesShow('blitz'); out.game = { ...look(), header: shown('.header'), rail: shown('.rail') };
+    { const r = sc().getBoundingClientRect(), h = document.querySelector('.header').getBoundingClientRect(), n = document.querySelector('.rail').getBoundingClientRect();
+      out.game.beside = r.top >= h.bottom - 1 && r.left >= n.right - 1; out.game.named = document.getElementById('games-now').textContent.trim() === t('games.cb.title'); }
     out.labels = [document.getElementById('games-all-btn').textContent.trim()];
     document.getElementById('games-all-btn').click();
     out.afterAll = { open: !sc().hidden, hub: !!document.querySelector('#games-panel .games-card'), ...look() };
@@ -4028,6 +4030,33 @@ async function walk(base, chromePort, label) {
   if (popBack.hash !== '#class-activities' || popBack.games) events.push({ step: 'games-popup', kind: 'games-popup', text: `Escape with focus on the rail's Games button (not in a tool popup) must still go back to In class (got ${JSON.stringify(popBack)})` });
   const hiddenGame = await run('games-popup-hidden', `(() => { gamesShow('blitz'); const sc = document.getElementById('games-screen'); sc.hidden = false; gamesClosePanel(); return { hidden: sc.hidden, role: sc.getAttribute('role'), modal: sc.getAttribute('aria-modal'), playing: sc.classList.contains('games-playing') }; })()`, 100);
   if (hiddenGame.role === 'dialog' || hiddenGame.modal || hiddenGame.playing) events.push({ step: 'games-popup', kind: 'games-popup', text: `a closed Games screen must not still claim to be a modal dialog (got ${JSON.stringify(hiddenGame)})` });
+  /* The games that are not in the panel stay in the site too (2026-12-30): the Tuning Simulator in its frame, from its
+     card and from a link in a step's text (over the step, Back to it), and Open Chord Practice's animator. The tuner
+     opened from the rail beside a game stops it and leaves its own first screen up. */
+  const inSite = await run('games-in-site', `(async () => {
+    if (typeof simOpen !== 'function') return null;
+    const wait = async (f, ms = 15000) => { const t0 = Date.now(); while (!f() && Date.now() - t0 < ms) await new Promise(r => setTimeout(r, 60)); return !!f(); };
+    const beside = el => { const r = el.getBoundingClientRect(), h = document.querySelector('.header').getBoundingClientRect(), n = document.querySelector('.rail').getBoundingClientRect(); return h.height > 0 && n.width > 0 && r.width > 0 && r.top >= h.bottom - 1 && r.left >= n.right - 1; };
+    const sim = () => { const f = document.querySelector('.sim-frame'); return !!(f && f.contentWindow && f.contentWindow.TuningSim); };
+    const fits = () => { const f = document.querySelector('.sim-frame'), d = f.contentDocument.scrollingElement; return d.scrollHeight <= d.clientHeight && getComputedStyle(f.contentDocument.querySelector('.crumb')).display === 'none'; };
+    const out = {}, here = location.pathname;
+    await ensureCoachJs(); openGamesScreen(); gamesOpenGame('tuningsim');
+    out.simCard = await wait(sim) && beside(document.querySelector('.sim-frame')) && (innerHeight < 657 || fits());
+    gamesShow('hub'); out.simGone = !document.querySelector('.sim-frame');
+    gamesOpenGame('fvnext'); document.querySelector('#fvn-body [data-fvn=drill]').click();
+    out.animator = await wait(() => document.querySelector('#fv-root .fv-stage')) && beside(document.getElementById('fv-root')) && !document.getElementById('fv-root').hasAttribute('aria-modal') && !document.getElementById('app').inert;
+    if (document.querySelector('#fv-root .fv-close')) document.querySelector('#fv-root .fv-close').click();
+    out.animatorClosed = !document.getElementById('fv-root') && !!document.querySelector('#fvn-body [data-fvn=drill]') && !document.querySelector('.main > [inert]');
+    gamesOpenGame('blitz'); document.querySelector('#cb-body .coach-start').click(); togglePopup('tuner');
+    out.tunerKeepsGame = !!document.querySelector('#cb-body .coach-start') && document.getElementById('games-screen').classList.contains('games-playing');
+    closePopup('tuner', true); gamesClosePanel();
+    const a = document.createElement('a'); a.href = 'tuning-sim.html'; a.textContent = 'x'; document.getElementById('main-content').prepend(a); a.click();
+    out.simLink = await wait(sim) && !!document.getElementById('sim-layer') && beside(document.getElementById('sim-layer')) && location.pathname === here;
+    if (document.getElementById('sim-back')) document.getElementById('sim-back').click();
+    out.simBack = !document.getElementById('sim-layer') && !document.querySelector('.main > [inert]') && !document.body.classList.contains('main-layer');
+    a.remove(); return out;
+  })()`, 300);
+  if (inSite && Object.values(inSite).some(v => v !== true)) events.push({ step: 'games-in-site', kind: 'games-in-site', text: `every game stays inside the site, header and rail beside it: ${JSON.stringify(inSite)} (want all true)` });
   await run('games-from-ca-leave', `exitExploreHash()`, 900);
   await run('games-reopen', `openGamesScreen()`, 400);   // the steps after this one need the screen open
   /* The Games page by what each game teaches (GAMES_GROUPS, 2026-11-14), clicked for real: "More games" opens
@@ -4067,7 +4096,7 @@ async function walk(base, chromePort, label) {
     const j = JSON.stringify;
     const h = exits.hub, g = exits.game, aa = exits.afterAll;
     if (!h.noMainBtn || h.all || !h.header || !h.rail || !h.cards || !h.inColumn || h.playing || h.pos === 'fixed' || h.role !== 'region' || h.modal || h.bodyOpen) events.push({ step: 'games-exits', kind: 'games-exits', text: `the Games hub must sit in the column (header and rail showing, no Main site button, no All games, not fixed, region, not modal): ${j(h)}` });
-    if (!g.all || !g.playing || g.inColumn || g.pos !== 'fixed' || g.role !== 'dialog' || g.modal !== 'true' || !g.bodyOpen) events.push({ step: 'games-exits', kind: 'games-exits', text: `a running game must cover the viewport with All games showing (playing, fixed, dialog, modal): ${j(g)}` });
+    if (!g.all || !g.playing || g.inColumn || g.pos !== 'absolute' || g.role !== 'region' || g.modal || g.bodyOpen || !g.header || !g.rail || !g.beside || !g.named) events.push({ step: 'games-exits', kind: 'games-exits', text: `a running game must fill the main column under the header and beside the rail, with All games and its name (playing, absolute, region, not modal): ${j(g)}` });
     if (!aa.open || !aa.hub || aa.all || !aa.inColumn || aa.playing || aa.bodyOpen) events.push({ step: 'games-exits', kind: 'games-exits', text: `All games did not land on the in-column hub: ${j(aa)}` });
     if (gamesClosed !== true) events.push({ step: 'games-exits', kind: 'games-exits', text: 'Escape did not close the games screen' });
     const wantLabels = await run('games-exit-labels', `[t('games.common.allGames')].map(x => '\u2190 ' + x)`, 50);

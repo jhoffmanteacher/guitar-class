@@ -8,6 +8,17 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-30 — Games open inside the site
+
+- **Every game now opens in the middle of the page, with the site's menu still beside it.** Before, a game covered the whole
+  page, and the Tuning Simulator was a separate page.
+- **Leaving is easier.** Click anything in the menu to leave a game. The Back button, the X and Escape still work too.
+- **Open Chord Practice** and the **Tuning Simulator** also stay inside the site. A Tuning Simulator link in a lesson or
+  activity opens it over your step. Close it and you are back on the same step.
+- You can open the tuner beside a game. A game that is running stops first and goes back to its first screen.
+- Your best scores, levels and saved work did not change.
+
+
 ## 2026-12-30 — Open Chord Practice and Open Chord Check work together
 
 - **From practice to the check:** Open Chord Practice has a "Check it with the mic" button. It opens Open Chord Check on the

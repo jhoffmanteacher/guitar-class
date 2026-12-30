@@ -1262,13 +1262,15 @@ document.addEventListener('keydown',e=>{
      page under it stays. e.target too: a pop-up's own listener may have taken it off the page before this one runs. */
   const WIN='#fv-root, .daily5-overlay, .lq-invite';
   if(document.querySelector(WIN)||(e.target&&e.target.closest&&e.target.closest(WIN))) return;
-  /* The Games list sits in the column beside the rail, so Escape aimed at a rail tool (focus in the Metronome, Timer or
+  /* The Games list, and a running game, sit in the column beside the rail, so Escape aimed at a rail tool (focus in the Metronome, Timer or
      Tuner popup, or on the button that opened one, or a popup left open while focus fell to the page by a click on its
-     needle or text) closes only that popup: Games stays. Escape anywhere else (the list, the header, the rail's own
-     buttons, a click on nothing with no popup open) goes back, and a running game always does. */
+     needle or text) closes only that popup: Games stays, and so does the game. Escape anywhere else (the list, the
+     game, the header, the rail's own buttons, a click on nothing with no popup open) goes back. The Tuning Simulator
+     over a step (#sim-layer) closes the same way, before anything else. */
   const gs=document.getElementById('games-screen');
   const ae=document.activeElement, inTool=!!(ae && ae.closest && ae.closest('.tool-popup, .rail-tools, [aria-controls$="-popup"]')) || !!document.querySelector('.tool-popup.open');
-  if(gs&&!gs.hasAttribute('hidden')&&(gs.classList.contains('games-playing')||!inTool)&&typeof closeGamesScreen==='function') closeGamesScreen(true);
+  if(!inTool&&typeof simClose==='function'&&simClose()) return;
+  if(gs&&!gs.hasAttribute('hidden')&&!inTool&&typeof closeGamesScreen==='function') closeGamesScreen(true);
   if(document.body.classList.contains('rail-open')) closeRail();
 });
 

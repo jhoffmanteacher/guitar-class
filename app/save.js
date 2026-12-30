@@ -1336,11 +1336,9 @@ function setSaveMsg(key, clearAfterMs){
    or the student signs out (flushBeforeLeaving, app/boot.js). Never part of
    flushSave()'s payload (a failed progress load cannot touch it, 1bo), never
    shown, never throws: a refused or failed write is dropped, and a tab closed
-   first loses its last few counts (light counts, not work). Waited on in two
-   places only, both the Tuning Simulator's open, which leaves this page: it
-   waits for its write's answer at most a second, and not at all offline (the
-   Games card, gamesOpenGame in coach-hub.js; a link in a step's text,
-   simLinkClick below).
+   first loses its last few counts (light counts, not work). Nothing waits for
+   it: since 2026-12-30 the Tuning Simulator opens inside this page too
+   (simLinkClick below), so no open leaves the site.
    SHARED CHROMEBOOK: the pending counts carry the uid they were made under,
    and are written only while BOTH this page and Firebase still have that
    student signed in, so a count can never land in the next student's doc; a
@@ -1365,9 +1363,7 @@ function countToolOpen(id, el){
     toolOpensPending.counts[id] = (toolOpensPending.counts[id] || 0) + 1;
   } catch(e) { /* a count is never worth an error */ }
 }
-/* Returns the write's promise (settled when Firestore answers, never rejected), or null when nothing was sent. Only
-   the Tuning Simulator's open waits on it, briefly (gamesOpenGame, coach-hub.js; simLinkClick below); every other
-   caller ignores it. */
+/* Returns the write's promise (settled when Firestore answers, never rejected), or null when nothing was sent. */
 function flushToolOpens(){
   const p = toolOpensPending;
   toolOpensPending = null;
@@ -1413,37 +1409,22 @@ function countJourneyLinkClick(e){
 }
 /* A Tuning Simulator link written into a step's text (<a href="tuning-sim.html"> in Module 1's tuner section and
    class activity ca-92), from the document's click listener (app/start.js): one count, the same id as the Games
-   card ('game-tuningsim', gamesOpenGame in coach-hub.js), not in a locked set's preview. The link opens the page in
-   THIS tab, and an unanswered write dies with the page, so the count is sent now and the page leaves once Firestore
-   answers, at most SIM_LINK_WAIT_MS later, exactly like the Games card (review R1-3 there). Offline, or nothing to
-   send (a guest, the console): the browser follows the link at once. In a locked set's preview the link counts
-   nothing, but other counts still pending go now and the link waits for them like any other. A click that opens
-   another tab or window (Ctrl / Cmd / Shift, a target): counted, never held. Alt + click (a download): not counted. A middle click is an auxclick, not a click:
-   not counted. A second click during the wait does nothing: one count, one page load. Back from the back-forward
-   cache mid-wait (simLinkRestored): the wait ends, and its late answer or timer never takes the student away (each
-   wait has its own number, simLinkWait). */
-const SIM_LINK_WAIT_MS = 1000, SIM_LINK_GAME = 'tuningsim';   // its GAMES_META key (coach-hub.js)
-let simLinkLeaving = false, simLinkWait = 0;
+   card ('game-tuningsim', gamesOpenGame in coach-hub.js), not in a locked set's preview, and the simulator opens over
+   the step, inside the site (simOpen, app/shell.js; Jonathan, 2026-12-30), instead of leaving for its own page. A click
+   that opens another tab or window (Ctrl / Cmd / Shift, a target): counted, and the browser does it. Alt + click (a
+   download): not counted. A middle click is an auxclick, not a click: not counted. Where the frame can't open (the
+   console, no page up) the browser follows the link, as it did before. */
+const SIM_LINK_GAME = 'tuningsim';   // its GAMES_META key (coach-hub.js)
 function simLinkClick(e){
   try {
     const a = e && e.target && typeof e.target.closest === 'function' ? e.target.closest('a[href]') : null;
     if(!a || a.hasAttribute('onclick') || !/^tuning-sim\.html(?:[?#]|$)/.test(a.getAttribute('href') || '')) return;
-    if(simLinkLeaving){ e.preventDefault(); return; }
     if(e.altKey) return;   // Alt + click saves the page as a file: not an open
     countToolOpen('game-' + SIM_LINK_GAME, a);
-    // Another tab or window (Ctrl / Cmd / Shift, a target): this page stays, so the count is sent as usual.
     if(e.button > 0 || e.ctrlKey || e.metaKey || e.shiftKey || (a.target && a.target !== '_self')) return;
-    const sent = flushToolOpens();
-    if(!sent || typeof sent.then !== 'function' || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
-    e.preventDefault();
-    simLinkLeaving = true;
-    const href = a.href, mine = ++simLinkWait;
-    const go = () => { if(!simLinkLeaving || mine !== simLinkWait) return; simLinkLeaving = false; location.href = href; };
-    sent.then(go, go);
-    setTimeout(go, SIM_LINK_WAIT_MS);
+    if(simOpen(a.getAttribute('href'))) e.preventDefault();
   } catch(e2) { /* a count is never worth an error; the link still works */ }
 }
-function simLinkRestored(e){ if(e && e.persisted){ simLinkLeaving = false; simLinkWait++; } }
 
 /* ── Song favorites: the stars on the Songs page ──────────────────────────
    (Jonathan, 2026-12-13: "a favorites button for students to build a favorites menu of their own".) A star on a

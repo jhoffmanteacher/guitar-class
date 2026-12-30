@@ -1098,9 +1098,9 @@ function syncRailStations(){
        student can hop between them the way they hop between sets.
      overlay: true (Live quiz, the teacher's test takes) — takes the whole
        viewport, covering rail and header, so nothing under it can be tapped.
-     Games is overlay:false (since 2026-12-20): its list of games loads into
-       the column like Songs, and a game that is RUNNING covers the viewport
-       itself (.games-playing, coach-hub.js gamesSyncTopbar; body.games-open).
+     Games is overlay:false: its list of games loads into the column like
+       Songs (2026-12-20), and a game that is RUNNING fills that column
+       (.games-playing, coach-hub.js gamesSyncTopbar; 2026-12-30).
    Anything new in this group joins the table below and picks one of those two,
    rather than inventing a third.
 
@@ -1163,10 +1163,8 @@ function syncExploreNav(){
   const inColumn = !!open && !open.overlay;
   const wasOpen = document.body.classList.contains('explore-open');
   document.body.classList.toggle('explore-open', inColumn);
-  /* games-open = a full-viewport screen is covering the page: an overlay page, or a game that is running (the Games
-     screen is in the column while it shows the list of games, .games-playing while a game runs). */
-  const gamesEl = open && open.hash === '#games' ? document.getElementById(open.screen) : null;
-  document.body.classList.toggle('games-open', (!!open && !!open.overlay) || !!(gamesEl && gamesEl.classList.contains('games-playing')));
+  /* games-open = a full-viewport screen is covering the page (an overlay page; Games is not one). */
+  document.body.classList.toggle('games-open', !!open && !!open.overlay);
   /* Set the position AFTER the class toggle, and read scrollPane() fresh:
      showing/hiding a screen changes .main's height, which decides both
      whether it scrolls at all and how far. (Don't defer this to a
@@ -1200,6 +1198,102 @@ function syncExploreNav(){
     b.classList.toggle('active', on);
     if(on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
+}
+
+/* ── A layer over the main column ──
+   Something that needs the whole column for a while (the Tuning Simulator opened from a step, the Fretboard Animator's
+   games) goes OVER what the column shows, with the header and the rail still beside it (Jonathan, 2026-12-30: games
+   stay within the site). The page under it is not rebuilt: it is inert, its scroll place is kept, and the open
+   activity's own fold of the header and rail (body.ca-fold, ca-wide) is lifted meanwhile. One layer at a time: the
+   caller closes its own. mainLayerOpen returns false where there is no student page to lie over. */
+let _mainLayer = null;   // { el, main, top, inert: [...], fold: [...], focus }
+function mainLayerOpen(el){
+  const main = document.getElementById('main-content');
+  if(_mainLayer || IS_TEACHER_MODE || !main || !main.getClientRects().length) return false;
+  const L = _mainLayer = { el, main, top: main.scrollTop, focus: document.activeElement,
+    inert: [...main.children].filter(c => !c.inert),
+    fold: ['ca-fold', 'ca-wide'].filter(c => document.body.classList.contains(c)) };
+  document.body.classList.remove(...L.fold);
+  L.inert.forEach(c => { c.inert = true; });
+  main.appendChild(el);
+  document.body.classList.add('main-layer');
+  main.scrollTop = 0;
+  return true;
+}
+function mainLayerClose(el){
+  const L = _mainLayer;
+  if(!L || L.el !== el) return;
+  _mainLayer = null;
+  el.remove();
+  document.body.classList.remove('main-layer');
+  L.inert.forEach(c => { c.inert = false; });
+  if(L.fold.length) document.body.classList.add(...L.fold);
+  L.main.scrollTop = L.top;
+  if(L.focus && L.focus !== document.body && document.contains(L.focus)) L.focus.focus({ preventScroll: true });
+}
+
+/* ── The Tuning Simulator inside the site ──
+   tuning-sim.html stays a page of its own (old links and slides open it; docs/when-google-is-down.md uses it). In the
+   site it is shown in a frame with #in on its address, which hides the page's own title and "Back to class site"
+   (html.in there). Same address, same browser storage: a student's saved level is the same either way. */
+function simFrameHtml(href){
+  return `<iframe class="sim-frame" src="${escAttr(String(href).split('#')[0])}#in" title="${escAttr(t('games.ts.title'))}"></iframe>`;
+}
+/* Once it is in: the arrow keys work without a click first, and Escape in it does what Escape beside it does (`leave`).
+   A page that is not the simulator (offline before it was ever stored: the service worker or the browser answers with
+   something else) is swapped for one line saying so. */
+function simFrameWire(host, leave){
+  const f = host.querySelector('.sim-frame');
+  if(!f) return;
+  f.addEventListener('load', () => {
+    if(!f.isConnected) return;
+    let w = null;
+    try { w = f.contentWindow && f.contentWindow.TuningSim ? f.contentWindow : null; } catch(e){ /* not our page */ }
+    if(!w){
+      const p = document.createElement('p');
+      p.className = 'sim-failed';
+      p.textContent = t('games.ts.loadFailed');
+      f.replaceWith(p);
+      return;
+    }
+    w.addEventListener('keydown', e => { if(e.key === 'Escape'){ e.preventDefault(); leave(); } });
+    if(!document.activeElement || document.activeElement === document.body || !document.activeElement.closest('.tool-popup, .daily5-overlay')) f.focus();
+  });
+}
+/* From a link in a step's text (simLinkClick, app/save.js): over the step, "Back" returns to it as it was. True when it
+   opened; false = let the browser follow the link. */
+function simOpen(href){
+  if(document.getElementById('sim-layer')) return true;
+  const el = document.createElement('div');
+  el.id = 'sim-layer';
+  el.className = 'games-screen games-playing games-framed';
+  el.setAttribute('role', 'region');
+  el.setAttribute('aria-labelledby', 'sim-title');
+  el.innerHTML = `<div class="games-shell"><div class="games-topbar"><div class="games-topbar-btns">`
+    + `<button type="button" class="games-exit games-exit--games" id="sim-back">&larr; <span data-i18n="btn.backToPractice">${t('btn.backToPractice')}</span></button></div>`
+    + `<div class="games-now"><div class="games-game-head"><span class="games-game-title" id="sim-title" role="heading" aria-level="2" data-i18n="games.ts.title">${t('games.ts.title')}</span></div></div></div>`
+    + `<div class="games-stage"><div class="games-panel">${simFrameHtml(href)}</div></div></div>`;
+  if(!mainLayerOpen(el)) return false;
+  /* What leaving the page used to stop: a backing track or a snippet, and a Listening Coach check on the step. */
+  if(typeof stopAllDemoAudio === 'function') stopAllDemoAudio();
+  if(typeof coachClose === 'function') coachClose();
+  el.querySelector('#sim-back').addEventListener('click', simClose);
+  simFrameWire(el, simClose);
+  document.addEventListener('click', simRailClick, true);
+  return true;
+}
+function simClose(){
+  const el = document.getElementById('sim-layer');
+  if(!el) return false;
+  document.removeEventListener('click', simRailClick, true);
+  mainLayerClose(el);
+  return true;
+}
+/* A page, module, set or part picked in the rail while it is up: the choice shows, not the simulator still over it (a
+   set change on Modules changes no address, so routeExploreHash never hears of it). The tools and the arrow leave it. */
+function simRailClick(e){
+  const x = e.target && e.target.closest ? e.target : null;
+  if(x && x.closest('.nav-btn, .wpill, .rail-station, .rail-part')) simClose();
 }
 
 /* ── Back-button history for the explore pages ─────────────────────────────
@@ -1355,6 +1449,7 @@ function routeExploreHash(){
      live game's invite, or Back (to another activity too), changed the page BEHIND it, out of sight. A change of
      address closes it. */
   if(typeof fvClose === 'function') fvClose();
+  simClose();   // the Tuning Simulator over a step, the same
   /* A Listening Coach check on the page being covered (the set, under Songs /
      My progress / Class activities) or left (a class activity's card) is only
      hidden by CSS: its mic and rAF loop would keep running unseen, and while

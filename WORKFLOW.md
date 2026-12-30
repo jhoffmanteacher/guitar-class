@@ -413,7 +413,7 @@ section 3; what is live since 2026-11-17: "Where things stand".
   seven-letter circle). WHEEL = E…D#, counts in notes; LEVELS 0 / 1 / 2 / 1-2 + far 3-5 (answer 'stop', NEAR_MAX 2);
   round.way vs round.answer; endRound(). Proof tool, 1cp, smoke tsim (stop-and-ask round) rewritten.
 - **2026-12-18 — Tuning Simulator review (Opus) fixes.** Step-text links to `tuning-sim.html` (Module 1, ca-92) count
-  `game-tuningsim` and wait ≤1 s for the write (`simLinkClick`, app/save.js; 1fu). Live regions written only on change;
+  `game-tuningsim` and wait ≤1 s for the write (`simLinkClick`, app/save.js; 1fu). (2026-12-30: no wait now, the link opens a frame over the step: `simOpen`, app/shell.js.) Live regions written only on change;
   circle aria-label; keys line. Review + circle work order: project files `tuning-sim-review/`. Open for Jonathan: the
   7-letter circle vs the lesson's 12-note circle and "3+ notes? stop and ask" (his card).
 - **2026-12-18 — A song may change meter partway** (Jonathan: Iris is 6/8 and 4/4). Track `meterChanges: [{ bar,

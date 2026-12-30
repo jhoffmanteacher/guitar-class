@@ -216,15 +216,20 @@ function fvOpen(id, opts){
   const root = document.createElement('div');
   root.id = 'fv-root';
   root.className = 'fv';
-  root.setAttribute('role', 'dialog');
-  root.setAttribute('aria-modal', 'true');
+  /* THE GAMES STAY IN THE SITE (Jonathan, 2026-12-30): opened as a game (the Games page's Open Chord Practice), the view
+     fills the main column with the header and the rail beside it (.fv-in, mainLayerOpen in app/shell.js): a region, not
+     a modal. From a song's button it lies over the whole page as before. */
+  const inSite = !!opts.game && typeof mainLayerOpen === 'function' && mainLayerOpen(root);
+  if(inSite) root.classList.add('fv-in');
+  root.setAttribute('role', inSite ? 'region' : 'dialog');
+  if(!inSite) root.setAttribute('aria-modal', 'true');
   root.tabIndex = -1;   // a click on the neck keeps the focus in here, so Escape and Space still reach fvKeydown
   root.setAttribute('aria-labelledby', 'fv-title');
-  document.body.appendChild(root);
+  if(!inSite) document.body.appendChild(root);
   const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   fvS = { root, id, debug: !!opts.debug, reduce, playing: false, audio: null, raf: 0, pos: 0, ended: false,
           stop: FV_DEFAULTS.stop, guitar: FV_DEFAULTS.guitar, part: null, neck: null, ok: null, drawn: null, last: null, listeners: [],
-          fromCard: opts.fromCard ? id : null, game: null };
+          fromCard: opts.fromCard ? id : null, game: null, inSite };
   /* WHAT'S NEXT? (fingerview-game.js): the game's state, and a song it can ask about (the Games card opens on the
      first one in its list). */
   if(opts.game === 'next' && typeof fvGameNew === 'function'){
@@ -342,8 +347,11 @@ function fvClose(){
   fvS = null;
   if(s.game && s.game.timer) clearTimeout(s.game.timer);
   s.listeners.forEach(f => f());
-  if(s.root && s.root.parentNode) s.root.parentNode.removeChild(s.root);
-  if(typeof closeOverlay === 'function') closeOverlay();
+  if(s.inSite) mainLayerClose(s.root);
+  else {
+    if(s.root && s.root.parentNode) s.root.parentNode.removeChild(s.root);
+    if(typeof closeOverlay === 'function') closeOverlay();
+  }
   try { delete window.__fv; } catch(e){ /* gone */ }
   /* Drop the flag from the address without a reload, so a reload does not reopen the view. */
   try {
@@ -549,6 +557,17 @@ function fvKeydown(e){
 }
 
 /* ── The page around the stage ── */
+/* Once per opening: focus on `first`. Over the whole page it is a modal (openOverlay); in the site's column only the
+   focus moves (mainLayerOpen has made what is under it inert). */
+function fvTakeFocus(first){
+  const s = fvS;
+  if(s.overlayOpen) return false;
+  if(s.inSite){ if(first) first.focus({ preventScroll: true }); }
+  else if(typeof openOverlay === 'function') openOverlay(s.root, first);
+  else return false;
+  s.overlayOpen = true;
+  return true;
+}
 function fvEsc(s){ return typeof escHtml === 'function' ? escHtml(s) : String(s); }
 function fvRender(){
   const s = fvS;
@@ -559,7 +578,7 @@ function fvRender(){
     s.root.innerHTML = `<div class="fv-box fv-cant"><div class="fv-head"><h2 id="fv-title" class="fv-title">${fvEsc(t('fv.title'))}</h2>${close}</div>`
       + `<p class="fv-cant-line">${fvEsc(t('fv.cantOpen'))}</p></div>`;
     fvWire();
-    if(typeof openOverlay === 'function' && !s.overlayOpen){ openOverlay(s.root, s.root.querySelector('.fv-close')); s.overlayOpen = true; }
+    fvTakeFocus(s.root.querySelector('.fv-close'));
     return;
   }
   /* The speed and Guitar controls are the play-along card's own (pcSpeed3Html / pcSpeedSwitchHtml / pcGuitarSwitchHtml,
@@ -631,8 +650,7 @@ function fvRender(){
   fvBuildNeck(() => { if(fvS === s) fvDraw(s.pos); });
   fvDraw(s.pos);
   fvPaintControls();
-  if(typeof openOverlay === 'function' && !s.overlayOpen){ openOverlay(s.root, s.root.querySelector('.fv-play')); s.overlayOpen = true; }
-  else { const p = s.root.querySelector('.fv-play'); if(p) try { p.focus({ preventScroll: true }); } catch(e){ p.focus(); } }
+  if(!fvTakeFocus(s.root.querySelector('.fv-play'))){ const p = s.root.querySelector('.fv-play'); if(p) try { p.focus({ preventScroll: true }); } catch(e){ p.focus(); } }
 }
 /* The teacher's account or the dev bypass: a gate previewer that is not a guest (a guest link's visitor is a gate
    previewer too, app/guest.js, and gets no Save video). */

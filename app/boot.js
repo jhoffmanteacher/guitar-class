@@ -821,13 +821,15 @@ function coachOpenLazy(btn){
    went wrong", and every later click throws silently (the banner shows
    once), so Games looks dead until a reload. Opening goes through the hash
    router, which loads coach.js and then calls openGamesScreen. With the list
-   already open the button keeps the page and scrolls to the top, as Songs does.
+   already open the button keeps the page and scrolls to the top, as Songs does;
+   with a game on screen beside the rail it goes back to the list (2026-12-30).
    checks.mjs 1u fails the push on any other inline handler in index.html
    that reaches into a lazily-loaded script. */
 function toggleGames(){
   const screen = document.getElementById('games-screen');
   if (!screen) return;
   if (screen.hasAttribute('hidden')) goExploreHash('games');
+  else if (screen.classList.contains('games-playing') && typeof gamesShow === 'function'){ if (typeof fvClose === 'function') fvClose(); gamesShow('hub'); }
   else if (typeof scrollPaneTop === 'function') scrollPaneTop(true);   // like Songs and My progress: the page stays, back to the top
 }
 

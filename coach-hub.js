@@ -321,9 +321,8 @@ function fretRender(){
    ════════════════════════════════════════════════════════════════════ */
 
 /* The games live on their own page: #games in the URL, the browser Back button exits. The hub loads into the
-   main column like Songs and My progress (header and rail stay); a running game covers the whole viewport in its
-   own look (arcade gradient shell around a normal-theme stage so the game internals render as designed): see
-   gamesSyncTopbar(). One of the EXPLORE_PAGES in app/shell.js. */
+   main column like Songs and My progress, and a running game fills that same column: the header and the rail stay on
+   screen the whole time (Jonathan, 2026-12-30). See gamesSyncTopbar(). One of the EXPLORE_PAGES in app/shell.js. */
 /* toggleGames() — the header button's handler — is defined in app.js, next
    to coachOpenLazy: the button is on the page before this file has loaded. */
 function openGamesScreen(){
@@ -370,7 +369,7 @@ function gamesClosePanel(){
   if (p) p.innerHTML = '';
   const btn = document.getElementById('games-btn');
   if (btn) btn.focus();   // return focus to where the page was opened
-  gamesSyncTopbar(false);   // a hidden screen must not keep claiming to be a modal dialog (after Back from a running game)
+  gamesSyncTopbar(false);   // a hidden screen must not keep the running-game look (after Back from a running game)
 }
 /* No hashchange listener here — routeExploreHash() in app.js drives all four
    explore pages from one place. */
@@ -381,8 +380,11 @@ function gamesClosePanel(){
    dead UI (it says "listening" but the mic is gone), so the panel falls
    back to the hub. `keepPanel`: the caller (gamesShow, gamesClosePanel)
    replaces the panel itself right after, so the hub isn't drawn only to be
-   thrown away. */
-function gamesStopMic(keepPanel){
+   thrown away. `keepGame`: the tuner opened from the rail beside a game (togglePopup, fab-tools.js): the game stops,
+   and its own first screen comes back instead of the list, so "tune first" does not lose the student's place. Note
+   Hunt has no such screen (it opens the mic at once), and the Tuning Simulator's page would start over: they go back
+   to the list as before. */
+function gamesStopMic(keepPanel, keepGame){
   /* A "Turn on the microphone" panel still waiting (coach.js coachMicAsk)
      belongs to the start being left: give it up, and free the mic start for
      the next one. The games' own *Stop() reach coachMicOff() only once the
@@ -430,18 +432,23 @@ function gamesStopMic(keepPanel){
   const p = document.getElementById('games-panel');
   if (!keepPanel && screen && !screen.hasAttribute('hidden') && p &&
       GAMES_META.some(g => g.body && document.getElementById(g.body))){
-    gamesRenderHub(p);
+    const g = keepGame && GAMES_META.find(x => x.key === gamesNow);
+    if (g && g.setup && g.key !== 'fret') gamesDraw(g, p);
+    else gamesRenderHub(p);
   }
 }
 
-/* The Games screen has two looks (Jonathan, 2026-12-20: "Games opens inside the site, header and rail stay"):
+/* The Games screen has two looks, both beside the rail and under the header (Jonathan, 2026-12-20: "Games opens inside
+   the site, header and rail stay"; 2026-12-30: "the games not opening in a totally new page so they are still within
+   the site"):
    · the hub (the list of games) is an in-column page like Songs and My progress: .games-in-column, role="region",
-     the header and the rail stay on screen, nothing to exit (the rail is the way out, Escape still goes back);
-   · a game that is RUNNING takes the whole viewport as before: .games-playing, role="dialog" + aria-modal, over the
-     rail and header, with one exit in its bar, "All games" (back to the hub).
+     nothing to exit (the rail is the way out, Escape still goes back);
+   · a game that is RUNNING fills the whole main column: .games-playing (styles.css), with one row on top, "All games"
+     (back to the hub) and the game's name. It is a page, not a dialog: no aria-modal and no focus trap, because the
+     rail and the header beside it stay usable. Until 2026-12-30 it covered the whole viewport.
    Every path that draws the hub or a game calls this (gamesRenderHub, gamesShow), so the language switch, a mic that
-   went away and every back-to-the-hub path land on the right look. Shows or hides "All games", switches the two
-   classes and the dialog semantics, and has the page's explore state (syncExploreNav, app/shell.js) follow. */
+   went away and every back-to-the-hub path land on the right look. Shows or hides "All games" and the game's name,
+   switches the two classes, and has the page's explore state (syncExploreNav, app/shell.js) follow. */
 function gamesSyncTopbar(inGame){
   const b = document.getElementById('games-all-btn');
   if (b) b.hidden = !inGame;
@@ -449,8 +456,12 @@ function gamesSyncTopbar(inGame){
   if (screen){
     screen.classList.toggle('games-playing', !!inGame);
     screen.classList.toggle('games-in-column', !inGame);
-    screen.setAttribute('role', inGame ? 'dialog' : 'region');
-    if (inGame) screen.setAttribute('aria-modal', 'true'); else screen.removeAttribute('aria-modal');
+    if (!inGame) screen.classList.remove('games-framed');
+  }
+  if (!inGame){
+    gamesNow = null;
+    const name = document.getElementById('games-now');
+    if (name) name.innerHTML = '';
   }
   if (typeof syncExploreNav === 'function') syncExploreNav();
 }
@@ -577,12 +588,11 @@ const GAMES_META = [
   /* What's Next? opens the Fretboard Animator's game file (loaded on demand when Start is pressed):
      first a chord-switching drill that gets faster each round, then a class song that stops before
      each chord change. Its screen here is only a tip and the Start button (fvnSetup): the game itself
-     is the animator's own window. guitar:true (Jonathan, 2026-12-30): the drill is played on a guitar; no mic listens. */
+     is the animator, which fills the same column. guitar:true (Jonathan, 2026-12-30): the drill is played on a guitar; no mic listens. */
   { key:'fvnext', cls:'gc-fvnext', ico:GAME_ICO.fvnext, titleKey:'games.fvn.title', guitar:true, descKey:'games.fvn.desc',
     body:'fvn-body', setup:() => fvnSetup() },
-  /* Tuning Simulator is a page of its own (tuning-sim.html), not a view in this panel: its
-     card goes there (href), so it has no body or setup. gamesShow() and the card handler
-     both send the student to the page. It lives here for now. */
+  /* Tuning Simulator is a page of its own (tuning-sim.html), shown here in a frame (simFrameHtml, app/shell.js), so it
+     has no body or setup. A link to it in a step's text opens the same frame over the step (simOpen). */
   { key:'tuningsim', cls:'gc-tuningsim', ico:GAME_ICO.tuningsim, titleKey:'games.ts.title',  guitar:false, descKey:'games.ts.desc',
     href:'tuning-sim.html' },
   { key:'runner',   cls:'gc-runner',   ico:GAME_ICO.runner,     titleKey:'games.riff.title',  guitar:false, descKey:'games.riff.desc',
@@ -866,6 +876,26 @@ function gamesRenderHub(p){
      ${coachFootHtml()}`;
 }
 
+/* The key of the game on screen, null on the list (gamesDraw, gamesSyncTopbar). */
+let gamesNow = null;
+/* One game's first screen: its name in the row beside "All games", its own panel under it. A page that still runs the
+   index.html from before that row (a tab waiting for its update reload) has no #games-now: the name goes in the panel,
+   where it used to be. */
+function gamesDraw(g, p){
+  gamesSyncTopbar(true);
+  gamesNow = g.key;
+  const screen = document.getElementById('games-screen');
+  if (screen) screen.classList.toggle('games-framed', !!g.href);
+  const name = document.getElementById('games-now'), head = gamesHeadHtml(g.ico + ' ' + t(g.titleKey));
+  if (name) name.innerHTML = head;
+  if (g.href){
+    p.innerHTML = (name ? '' : head) + simFrameHtml(g.href);
+    simFrameWire(p, () => closeGamesScreen(true));
+    return;
+  }
+  p.innerHTML = (name ? '' : head) + `<div id="${g.body}"></div>` + (g.foot ? coachFootHtml(g.records) : '');
+  g.setup();
+}
 function gamesShow(view){
   gamesStopMic(true);
   const p = document.getElementById('games-panel');
@@ -876,41 +906,16 @@ function gamesShow(view){
   }
   const g = GAMES_META.find(x => x.key === view);
   if (!g) return;
-  if (g.href){ location.href = g.href; return; }
-  gamesSyncTopbar(true);
-  p.innerHTML = gamesHeadHtml(g.ico + ' ' + t(g.titleKey)) + `<div id="${g.body}"></div>` + (g.foot ? coachFootHtml(g.records) : '');
-  g.setup();
+  /* A page from before the frame (app/shell.js without simFrameHtml, waiting for its update reload): the old way. */
+  if (g.href && typeof simFrameHtml !== 'function'){ location.href = g.href; return; }
+  gamesDraw(g, p);
 }
-/* A game opened by the student (a hub card): one usage
-   count (app/save.js countToolOpen), then the game. Kept apart from gamesShow, which the hub, the language switch and a
-   mic that went away also call. The Tuning Simulator leaves for its own page (location.href), and the SDK keeps an
-   unanswered write in this page's memory only, so the count would die with the page: what is pending is sent now and
-   the page leaves once Firestore answers, at most GAMES_LEAVE_WAIT_MS later. Offline it leaves at once (that write
-   could never be answered in time). A tap during that moment does nothing: one count, one page load. */
-const GAMES_LEAVE_WAIT_MS = 1000;
-let gamesLeaving = false;   // the Tuning Simulator's wait is on
+/* A game opened by the student (a hub card): one usage count (app/save.js countToolOpen), then the game. Kept apart
+   from gamesShow, which the hub, the language switch and a mic that went away also call. */
 function gamesOpenGame(key){
-  if (gamesLeaving) return;
-  const g = GAMES_META.find(x => x.key === key);
-  let sent = null;
-  if (g && typeof countToolOpen === 'function'){
-    countToolOpen('game-' + g.key);
-    if (g.href && typeof flushToolOpens === 'function') sent = flushToolOpens();
-  }
-  if (sent && typeof sent.then === 'function' && !(typeof navigator !== 'undefined' && navigator.onLine === false)){
-    gamesLeaving = true;
-    const go = () => { if (!gamesLeaving) return; gamesLeaving = false; gamesShow(key); };
-    sent.then(go, go);
-    setTimeout(go, GAMES_LEAVE_WAIT_MS);
-    return;
-  }
+  if (typeof countToolOpen === 'function' && GAMES_META.some(x => x.key === key)) countToolOpen('game-' + key);
   gamesShow(key);
 }
-/* Back on this page from the back-forward cache with that wait still on (the page left some other way within it):
-   the wait ends, so the cards answer again and its late answer or timer does not take the student away. The
-   wait's own leave clears gamesLeaving before it goes, so a page restored after it is already free. */
-function gamesLeaveRestored(e){ if (e && e.persisted) gamesLeaving = false; }
-window.addEventListener('pageshow', gamesLeaveRestored);
 
 /* Language switch while the games screen is open: everything here is built
    at render time through t(), so re-render. Mid-game state can't survive an

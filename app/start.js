@@ -136,6 +136,8 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         // standing still do not hold. Bounded by SW_RELOAD_MAX_WAIT.
         const games = document.getElementById('games-screen');
         if (games && !games.hidden && games.classList.contains('games-playing')) return 'game';
+        // The Tuning Simulator over a step (simOpen, app/shell.js): the clean rounds toward the next level are in memory only.
+        if (document.getElementById('sim-layer')) return 'game';
         if (typeof fvS !== 'undefined' && fvS && (fvS.playing || (fvS.game && fvS.game.asked > 0 && !fvS.game.over))) return 'game';
         // The teacher's TEST TAKES page (#test-takes, coach-recordings.js, an arcade part loaded on demand): a round
         // starting or running, a take not yet saved, or one saved under a minute ago (Chrome may still be asking whether the
@@ -300,10 +302,9 @@ document.addEventListener('visibilitychange', () => { if(document.hidden) flushT
 /* ...and a Song Journey link in a step's text counts its open (countJourneyLinkClick, app/save.js); capture, so a
    handler that stops the click on the way cannot hide it. */
 document.addEventListener('click', countJourneyLinkClick, { capture: true, passive: true });
-/* ...and a Tuning Simulator link in a step's text counts its open and waits, at most a second, for the count to be sent
-   before the page leaves (simLinkClick, app/save.js): not passive, it may hold the link back for that moment. */
+/* ...and a Tuning Simulator link in a step's text counts its open and opens the simulator over the step (simLinkClick,
+   app/save.js): not passive, it keeps the browser from following the link. */
 document.addEventListener('click', simLinkClick, { capture: true });
-window.addEventListener('pageshow', simLinkRestored);
 
 /* ── The practice-card player's keys (KEYS in app/cards.js): one keydown listener, the two that note which
    card the student last touched or tabbed into, and the pointerup and click that let go of the focus a mouse or

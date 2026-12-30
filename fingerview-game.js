@@ -418,7 +418,7 @@ function fvDrillRender(){
   fvBuildNeck(() => { if(fvS === s) fvDraw(s.pos); });
   fvDraw(s.pos);
   fvPaintControls();
-  if(typeof openOverlay === 'function' && !s.overlayOpen){ openOverlay(s.root, s.root.querySelector('.fv-play')); s.overlayOpen = true; }
+  fvTakeFocus(s.root.querySelector('.fv-play'));
 }
 /* A chord or the start speed picked: stop, the drill rebuilt and redrawn at its count-in. The two chords stay
    different: picking the other one's chord swaps them. */

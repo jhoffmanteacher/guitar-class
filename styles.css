@@ -5019,10 +5019,8 @@ body.games-open .g-set{display:none}
 .mr-assess-later{border:1px solid var(--border2);background:var(--bg2);color:var(--text);font-weight:500}
 .mr-assess-later:hover{background:var(--bg3)}
 
-/* The arcade takes the whole viewport — rail and header included. It's the one
-   explore page that does (Jonathan's call, 2026-07-28): the arcade is a place
-   you go, not a page you browse, and the practice scaffolding is noise once a
-   game is running. z-index clears the FABs (100) and mini-player (90) but
+/* The full-viewport shell: the live quiz and the teacher's test takes. (Games used it for a running game until
+   2026-12-30; it is in-column now, below.) z-index clears the FABs (100) and mini-player (90) but
    stays under the Daily 5 / gate modals (150). body.games-open locks the page
    behind it so trackpads can't rubber-band the practice view underneath. */
 .games-screen{position:fixed;inset:0;z-index:var(--z-screen);overflow-y:auto;background:linear-gradient(160deg,#3d3763 0%,var(--brand) 100%)}
@@ -5051,8 +5049,7 @@ body.games-open{overflow:hidden}
    The hub (the list of games) is an in-column page like Songs and My progress: the screen is in the flow, not
    fixed, with no purple backdrop, its title left-aligned like .page-title, and no exit buttons (the rail is the way
    out; Escape still goes back). A game that RUNS gets .games-playing instead of .games-in-column (coach-hub.js
-   gamesSyncTopbar) and keeps the full-viewport arcade above. The two pinned rules above (.games-shell max-width
-   1240px, the stage) are unchanged for it. */
+   gamesSyncTopbar), after these rules. */
 .games-screen.games-in-column{position:static;inset:auto;z-index:0;overflow:visible;background:none}
 .games-screen.games-in-column:focus{outline:none}
 .games-in-column .games-shell{max-width:none;margin:0;padding:var(--sp-24) 0 40px}
@@ -5060,6 +5057,32 @@ body.games-open{overflow:hidden}
 .games-in-column .games-topbar-btns,.games-in-column .pm-strip-games{display:none !important}
 .games-in-column .games-logo{text-align:left;font-size:var(--t-page);color:var(--text)}
 .games-in-column .games-stage{padding:var(--sp-16);border:1px solid var(--border);box-shadow:var(--shadow-card)}
+/* ── A running game in the column (2026-12-30, Jonathan: "the games not opening in a totally new page so they are still
+   within the site") ── It fills the whole main column, under the header and beside the rail, and scrolls by itself, so
+   the games keep their own full-width layouts. One row on top, "All games" and the game's name, where two rows and a
+   title used to be: that gives back the header's 48px at 1366x657 (tools/smoke.mjs measures every set-up screen). The
+   same look frames the Tuning Simulator over a step (#sim-layer) and body.main-layer holds a layer (mainLayerOpen). */
+.app-layout .main:has(> .games-playing:not([hidden])),body.main-layer .app-layout .main{max-width:none;margin:0;padding:0;position:relative;overflow:hidden}
+.games-screen.games-playing{position:absolute;inset:0;z-index:1;background:var(--bg2)}
+.games-screen.games-playing:focus{outline:none}
+html.offline-on .games-screen.games-playing{bottom:0}   /* #app already ends above the offline bar */
+#sim-layer{z-index:3}
+.main-layer .app-layout .main > [inert]{visibility:hidden}   /* what is under a layer: a sticky band or a fixed bar there would show over it */
+.games-playing .games-shell{padding:var(--sp-8) var(--sp-24) var(--sp-10)}
+.games-playing .games-topbar{display:flex;justify-content:flex-start;gap:var(--sp-14);min-height:36px;margin-bottom:var(--sp-8)}
+.games-playing .games-logo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.games-playing .pm-strip-games{display:none !important}   /* the header beside it shows the minutes */
+.games-playing .games-game-head{margin:0}
+.games-playing .games-stage{padding:var(--sp-14) var(--sp-18);border:1px solid var(--border);box-shadow:var(--shadow-card)}
+.games-playing .games-exit--games{background:var(--bg);color:var(--text);border-color:var(--border2)}
+.games-playing .games-exit--games:hover{background:var(--bg3)}
+.games-playing .games-topbar :focus-visible{outline-color:var(--blue-text)}
+.games-in-column .games-now{display:none}
+.games-framed .games-shell{height:100%;box-sizing:border-box;display:flex;flex-direction:column}
+.games-framed .games-stage{flex:1;min-height:0;padding:0;overflow:hidden}
+.games-framed .games-panel{height:100%}
+.sim-frame{display:block;width:100%;height:100%;border:0}
+.sim-failed{margin:0;padding:var(--sp-24);font-size:var(--fs-16);color:var(--text)}
 .games-tagline{text-align:center;font-size:var(--fs-15);font-weight:600;color:var(--text2);margin:var(--sp-2) 0 var(--sp-14)}
 /* arcade meta-layer: today's XP toward the daily goal + the arcade streak */
 .games-meta-bar{display:flex;align-items:center;gap:var(--sp-10);flex-wrap:wrap;justify-content:center;margin:0 0 var(--sp-16);padding:var(--sp-10) var(--sp-14);border-radius:14px;border:1px solid var(--border2);background:var(--bg2)}
