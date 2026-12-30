@@ -19,7 +19,8 @@ month to the top of that file, so a session adding an entry here reads a short f
 - **Open Chord Check** shows the chord name and the chord charts much bigger while you play, like Power Chord Switch.
 - **Tuning, Part 1** has an "Open the Tuning Simulator" button on step 3. The simulator now uses the site's colors and letters,
   and "Loosen / lower" and "Tighten / higher" each stay on one line.
-- On the Games page, each game is described in one short sentence.
+- **The Games page is calmer:** two games in each row, purple pictures and one short sentence for each game. The colored stripes
+  are gone.
 
 
 ## 2026-12-30 — Games open inside the site
