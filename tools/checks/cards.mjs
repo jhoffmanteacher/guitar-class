@@ -1606,7 +1606,7 @@ function checkSpeedLadder(ctx, i18nTable) {
    (pcLoopReset, app/cards-loop.js). Every other day it is drawn byte for byte as with no date at all (Normal, switches
    off), and never on a library card, ca-54's rounds or the console preview. RUN, not read: every view:'card' entry is
    drawn with its date set to today, to yesterday and to nothing. The real browser walk is tools/smoke.mjs. */
-const FJ_RELEASE_CARDS = 0, FJ_ASSERTS = 145;   // 2026-12-16: +3, ca-94 (Middle of the Road). 2026-12-14: +3, ca-93 (Maggot Brain). 2026-12-13: -9, ca-38, ca-44 and ca-45 retired (Lyrics/Chords views of ca-29, ca-30, ca-33). 2026-12-12: +3, ca-90 (Just Like Heaven) drawn today / yesterday / undated. 2026-12-10: +3, ca-89 (Ain't No Sunshine) drawn today / yesterday / undated. 2026-12-08: +3, ca-88 (I Was Made For Lovin' You) drawn today / yesterday / undated. 2026-12-03: +3, ca-79 (Highway to Hell) drawn today / yesterday / undated. 2026-12-03: +3, ca-78 (Bad Moon Rising) drawn today / yesterday / undated. 2026-12-03: +3, ca-77 (Stand By Me) drawn today / yesterday / undated. 2026-12-03: +3, ca-76 (Cielito Lindo Play Along) drawn today / yesterday / undated.  2026-12-01: +12, ca-59..ca-62 (four new Play Along cards) drawn today / yesterday / undated.  2026-12-01: -3, ca-56 deleted (folded into ca-54). 2026-11-30: +3, ca-58 drawn today / yesterday / undated.  2026-11-29: release day switched off (PC_RELEASE_DAY_SLOW false): every card draws as undated; was 18 cards, 144
+const FJ_RELEASE_CARDS = 0, FJ_ASSERTS = 149;   // 2026-12-30: +4, where Play starts with Loop this part on. 2026-12-16: +3, ca-94 (Middle of the Road). 2026-12-14: +3, ca-93 (Maggot Brain). 2026-12-13: -9, ca-38, ca-44 and ca-45 retired (Lyrics/Chords views of ca-29, ca-30, ca-33). 2026-12-12: +3, ca-90 (Just Like Heaven) drawn today / yesterday / undated. 2026-12-10: +3, ca-89 (Ain't No Sunshine) drawn today / yesterday / undated. 2026-12-08: +3, ca-88 (I Was Made For Lovin' You) drawn today / yesterday / undated. 2026-12-03: +3, ca-79 (Highway to Hell) drawn today / yesterday / undated. 2026-12-03: +3, ca-78 (Bad Moon Rising) drawn today / yesterday / undated. 2026-12-03: +3, ca-77 (Stand By Me) drawn today / yesterday / undated. 2026-12-03: +3, ca-76 (Cielito Lindo Play Along) drawn today / yesterday / undated.  2026-12-01: +12, ca-59..ca-62 (four new Play Along cards) drawn today / yesterday / undated.  2026-12-01: -3, ca-56 deleted (folded into ca-54). 2026-11-30: +3, ca-58 drawn today / yesterday / undated.  2026-11-29: release day switched off (PC_RELEASE_DAY_SLOW false): every card draws as undated; was 18 cards, 144
 function checkReleaseDay(ctx) {
   head('1fj. Release day: a class card dated today opens with Build up speed on, on its bottom stop; every other day as before');
   let bad = 0, asserts = 0, on = 0;
@@ -1678,6 +1678,17 @@ function checkReleaseDay(ctx) {
         const st = (to) => ({ L, loopSi: 0, loopTo: to, recPass: null });
         return JSON.stringify([pcLoopEndBars(st(L.sections.length - 1)), L.totalBars, pcLoopEndBars(st(0)), L.sections.length]); })()`));
       is(!!ends && ends[3] > 1 && ends[0] === ends[1] && ends[2] < ends[1], `release day on ca-13: the whole-card lap must end at the card's end (got ${ends && ends[0]} of ${ends && ends[1]} bars; the Intro lap ends at ${ends && ends[2]})`);
+      /* Where Play starts (2026-12-30: Loop turned on while stopped on Verse 2, and Play looped Verse 1). The real pcToggle
+         with pcStart recorded: the lit section with Loop on, the top with Loop off, on a release day, or with none lit. */
+      const starts = (loop, release, lit) => run(`(() => { const orig = pcStart; let si = 'none';
+        const root = { dataset: { id: 'ca-13', loop: '${loop}', release: '${release}' }, querySelector: sel => sel === '.pc-sec.cur[data-sec]' && ${lit} >= 0 ? { dataset: { sec: '${lit}' } } : null, querySelectorAll: () => [] };
+        pcStart = (r, i) => { si = i; };
+        try { pcToggle({ closest: () => root }); } finally { pcStart = orig; }
+        return si; })()`);
+      is(starts('1', '', 1) === 1, `Loop this part on, section 2 lit: Play must loop section 2 (index 1), started ${starts('1', '', 1)}`);
+      is(starts('', '', 1) === 0, 'Loop off: Play must start at the top whatever section is lit');
+      is(starts('1', '1', 1) === 0, 'release day (Loop on from the start): Play must stay the whole card from the top');
+      is(starts('1', '', -1) === 0, 'Loop on with no section lit: Play must start at the top');
       run('delete window.__fjRel; delete window.__fjPlain');
     }
     is(on === FJ_RELEASE_CARDS, `${on} cards start slow on their release day, pinned ${FJ_RELEASE_CARDS} (0 while PC_RELEASE_DAY_SLOW is off; the class cards with a Build up speed switch when on) — update the pin with the change`);

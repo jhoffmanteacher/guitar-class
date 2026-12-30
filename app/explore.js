@@ -1344,7 +1344,7 @@ function runSearch(q){
   const top = scored.slice(0, LIMIT);
   if(!top.length){
     res.innerHTML = isChordQuery
-      ? `<div class="coach-tip">${escHtml(t('search.noChordSongs',{chords:terms.join(', ').toUpperCase()}))}</div>`
+      ? `<div class="coach-tip">${escHtml(t('search.noChordSongs',{chords:terms.map(t => chordOf.get(t)).join(', ')}))}</div>`
       : `<div class="coach-tip">${escHtml(t('search.noMatches',{q:rawQ}))}</div>`;
     return;
   }

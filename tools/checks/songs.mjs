@@ -26,9 +26,10 @@ import { ROOT, ok, err, head, TALLY, TAB_PAGES, cssRuleMap, htmlTagAttrs } from 
      name, and that total is pinned (POWER_CHORD_SCOPE_LINKS) so the
      check cannot go blind or lose its scope silently;
    - m9w0's other text keeps its chord links (the scope is one skill, not the set). */
+const STRUM_PATTERN_DS = 150;   // the D's in strum patterns written in letters, both languages
 const POWER_CHORD_SCOPE_LINKS = 99;   // 107 until 2026-11-25: Module 9 Set 1's first pass of the re-tests was hidden ("one pass")
 function checkPowerChordPopups(sets, ctx) {
-  head('1by. Power-chord names open no pop-up where the two-finger shape is taught');
+  head('1by. Power-chord names open no pop-up where the two-finger shape is taught; a strum pattern\'s D is not the D chord');
   let bad = 0;
   const flag = m => { err(m); TALLY.problems++; bad++; };
   if (!ctx || !sets) { flag('1by cannot run — the 0b render context is unavailable'); return; }
@@ -154,10 +155,45 @@ function checkPowerChordPopups(sets, ctx) {
         }
       }
     }
+    /* A D in a strum pattern written in letters ("D · D U · U D U", "D-DU-UDU") is a down-strum, not the D chord: every
+       set's text through the same linker, no link inside a D / U run that holds a U (2026-12-30: Module 4 Set 2's folk
+       strum linked each D). The runs are found here by splitting the text, not with the app's own pattern. The D's seen
+       are pinned so the check cannot go blind, and D the chord must still link elsewhere. */
+    let strumDs = 0, dChords = 0;
+    const strumBad = [];
+    for (const lang of ['en', 'es']) {
+      if (setLang) setLang(lang); else if (lang === 'es') continue;
+      for (const w of sets) {
+        for (const e of elementsOf(String(buildSet(w)))) {
+          const root = mkEl('div', 'class="probe"', mkEl('div', `class="week-panel" data-id="${w.id}" data-module="${(/^m(\d+)/.exec(w.id) || [])[1]}"`, null));
+          parseInto(root, e.inner);
+          const read = (text, links) => {
+            let at = 0, run = [];
+            const close = () => { if (run.some(x => x.word.includes('U'))) for (const x of run) for (let i = 0; i < x.word.length; i++) if (x.word[i] === 'D') { strumDs++; if (links.includes(x.at + i)) strumBad.push(`${w.id} (${lang}): "${text.slice(Math.max(0, run[0].at - 12), x.at + 24).trim()}"`); } run = []; };
+            for (const word of text.split(/([\s·•–-]+)/)) {
+              if (/^[DU]+$/.test(word)) run.push({ at, word }); else if (word && !/^[\s·•–-]+$/.test(word)) { const m = /^([DU]+)[^A-Za-z0-9#]/.exec(word); if (m) run.push({ at, word: m[1] }); close(); const z = /[^A-Za-z0-9#]([DU]+)$/.exec(word); if (z) run.push({ at: at + word.length - z[1].length, word: z[1] }); }
+              at += word.length;
+            }
+            close();
+          };
+          const patch = n => { for (const c of n.childNodes || []) { if (c.nodeType !== 3) patch(c); }
+            n.replaceChild = (frag, old) => { let at = 0; const links = [];
+              for (const k of frag.kids) { if (k.className === 'chord-link' && k.dataset.chord === 'D') { links.push(at); dChords++; } at += String(k.nodeValue !== undefined ? k.nodeValue : k.textContent).length; }
+              old._links = links; }; };
+          patch(root);
+          wrap(root);
+          const texts = n => { for (const c of n.childNodes || []) { if (c.nodeType === 3) read(c.nodeValue, c._links || []); else texts(c); } };
+          texts(root);
+        }
+      }
+    }
+    if (strumBad.length) flag(`${strumBad.length} strum-pattern D('s) link to the D chord — a down-strum is not a chord (findStrumLetterRuns, app/chordlinks.js): ${[...new Set(strumBad)].slice(0, 4).join(' · ')}`);
+    if (strumDs !== STRUM_PATTERN_DS) flag(`1by: the sets' text holds ${strumDs} down-strum D's in written patterns, pinned at ${STRUM_PATTERN_DS} — a change to that text (update the pin with it), or a harness that stopped seeing them`);
+    if (dChords < 50) flag(`1by: only ${dChords} D chord links in every set's text — the strum rule swallowed real chord names`);
     if (setLang) setLang(was);
     if (controlLinks !== POWER_CHORD_SCOPE_LINKS) flag(`1by: the in-scope text holds ${controlLinks} power-chord names that would link outside the scope, pinned at ${POWER_CHORD_SCOPE_LINKS} — a change to that text, or a linker that stopped seeing power chords (update the pin only for an intended text change)`);
     if (!otherLinks) flag('1by: m9w0 outside its power-chord re-test linked no chord at all — the scope swallowed the whole set, or the harness is blind');
-    if (!bad) ok(`${inScopeEls} in-scope elements (m3w1 + the m9w0-s4 re-test, ${langs} languages) link 0 of ${controlLinks} power-chord names (pinned; the same text links all of them elsewhere); m9w0's other text keeps ${otherLinks} chord links`);
+    if (!bad) ok(`${inScopeEls} in-scope elements (m3w1 + the m9w0-s4 re-test, ${langs} languages) link 0 of ${controlLinks} power-chord names (pinned; the same text links all of them elsewhere); m9w0's other text keeps ${otherLinks} chord links; 0 of ${strumDs} down-strum D's in written strum patterns link to the D chord (${dChords} real D links stay)`);
   } catch (e) {
     flag(`1by: the fake-DOM run threw — ${e.message}`);
   } finally {

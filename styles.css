@@ -4775,6 +4775,7 @@ button.qs-ch:hover{background:var(--blue-bg)}
 @media(min-width:761px){
   .ca-today-grid .ca-hero-summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:var(--sp-14);
     align-items:center;padding:0 var(--sp-16) 0 0;min-height:104px}
+  .ca-today-grid .ca-card:not([open]) > .ca-hero-summary{height:100%}   /* a tile beside a taller one: its picture reaches the bottom too */
   .ca-today-grid .ca-hero-summary > .ca-kind{align-self:stretch;width:56px}
   .ca-today-grid .ca-kind svg{width:26px;height:26px}
   .ca-today-grid .ca-hero-main{padding:var(--sp-14) 0;min-width:0}

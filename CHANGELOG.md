@@ -8,6 +8,17 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-30 — Loop this part, strum letters and Find
+
+- **"Loop this part" now loops the part you stopped on.** On a song, if you played Verse 2, pressed Stop, turned on Loop this
+  part and pressed Play, it looped Verse 1. Now it loops Verse 2, the one with the lit button. With the loop off, Play song
+  still starts at the beginning.
+- **In a strum pattern like "D · D U · U D U", D means down.** Those letters no longer open the D chord. You see this in
+  Modules 4 and 6. Real chord names still open their chord.
+- When no song uses only the chords you typed in Find, it now says "Em, Am" and not "EM, AM".
+- On the In class page, the colored picture on an activity's tile reaches the bottom of the tile.
+
+
 ## 2026-12-30 — New names: Open Chord Practice and Open Chord Check
 
 - **Games**: "Open Chord Switch" is now **Open Chord Practice** ("Práctica de acordes abiertos"). You follow the fretboard

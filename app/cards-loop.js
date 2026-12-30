@@ -6,7 +6,7 @@
    progress write, no localStorage / sessionStorage key. The state is the card element's data-loop /
    data-build / data-hold and, while it plays, pcState (loopSi, build, laps).
      Loop this part   the section being played (the one tapped, or the one playing when the switch is
-                      turned on) repeats, all its reps, until Stop or the switch is turned off. The lap
+                      turned on; turned on while stopped, the one whose button is lit: pcLoopPlaySec) repeats, all its reps, until Stop or the switch is turned off. The lap
                       is the card's own lap (THE SPARE in app/cards.js): pcLoopEnd() is the section's
                       last bar line instead of the window's, pcLoopStart() its first, both read off the
                       same window (snippet windows are bars, never seconds). A whole-song card loops too

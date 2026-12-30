@@ -192,6 +192,22 @@ function isIndefiniteArticleA(text, start, end){
   return before === '' || /[.!?:;]$/.test(before);  // only at a sentence boundary
 }
 
+/* A strum pattern written in letters ("D · D U · U D U", "D-DU-UDU"): D is a down-strum there, not the D chord
+   (2026-12-30; Module 4 Set 2's folk strum linked every D to the chord). A run of D / U letters joined by spaces, dots or
+   hyphens counts only when it holds a U: "D · D" alone could be two bars of D, so its links stay. Like CHORD_RE, the
+   leading boundary is a captured character (no lookbehind). checks.mjs 1by runs this over every set. */
+const STRUM_LETTERS_RE = /(^|[^A-Za-z0-9#])([DU]+(?:[\s·•–-]+[DU]+)*)(?![A-Za-z0-9#])/g;
+function findStrumLetterRuns(text){
+  const out = [];
+  const re = new RegExp(STRUM_LETTERS_RE.source, 'g');
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const start = m.index + m[1].length;
+    if (m[2].includes('U')) out.push({ start, end: start + m[2].length });
+  }
+  return out;
+}
+
 /* Power-chord names open no pop-up where the lesson teaches the TWO-finger
    shape. The chord library draws power chords with
    three fingers (guitar-diagrams.js), but Module 3 Set 1 and Module 9's
@@ -250,7 +266,8 @@ function wrapChordLinksIn(rootEl){
     const noteSeqMatches = findNoteSequenceMatches(text, stringMatches);
     noteSeqMatches.forEach(x => noteMatches.push(x));
 
-    /* Chord matches — skip any that overlap a string or note match */
+    /* Chord matches — skip any that overlap a string or note match, or a D that means a down-strum */
+    const strumRuns = findStrumLetterRuns(text);
     const chordMatches = [];
     const re = new RegExp(CHORD_RE.source, 'g');
     let m;
@@ -260,6 +277,7 @@ function wrapChordLinksIn(rootEl){
       const end = start + chord.length;
       if (stringMatches.some(s => s.start < end && start < s.end)) continue;
       if (noteMatches.some(s => s.start < end && start < s.end)) continue;
+      if (chord === 'D' && strumRuns.some(s => s.start < end && start < s.end)) continue;
       if (chord === 'A' && isIndefiniteArticleA(text, start, end)) continue;
       if (noPowerLinks && POWER_CHORD_NAME_RE.test(chord)) continue;   // plain text — see POWER_CHORD_NO_POPUP
       chordMatches.push({ start, end, chord });

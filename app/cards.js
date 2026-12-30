@@ -830,7 +830,15 @@ function pcToggle(btn){
   if(pcOneRound(L)){ pcRoundStart(root, 0, L, pcLadderShown(root)); return; }   // a one-round card: Play is the ladder, from the stop it shows (THE LADDER REMEMBERS; its bottom stop on a card without the four stops)
   const rd = pcRoundNow(a, root);
   root.dataset.fromTop = '1';          // RELEASE DAY: Play from the top laps the whole card (pcStart's loopTo)
-  pcStart(root, rd ? rd.from : 0);
+  pcStart(root, rd ? rd.from : pcLoopPlaySec(root));
+}
+/* Where Play starts: the top, except with Loop this part on, when it is the part on screen (the lit section button).
+   Loop can be turned on while stopped (the switches fold away while the song plays), and Play used to loop the first
+   section whatever was lit (2026-12-30). A RELEASE DAY card has Loop on from the start, so its Play stays the whole card. */
+function pcLoopPlaySec(root){
+  if(!pcLoopFlag(root, 'loop') || root.dataset.release === '1') return 0;
+  const cur = root.querySelector('.pc-sec.cur[data-sec]');
+  return cur ? Number(cur.dataset.sec) || 0 : 0;
 }
 // THE LADDER REMEMBERS: the stop the speed control shows now, as a climb's start ({ stop, laps }), or null (none shown).
 function pcLadderShown(root){
