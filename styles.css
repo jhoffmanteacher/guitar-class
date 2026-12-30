@@ -44,8 +44,9 @@
   --shadow-card:0 1px 2px rgba(30,27,70,0.05),0 3px 10px rgba(30,27,70,0.05);
   --shadow-raised:0 10px 36px rgba(30,27,70,0.28);
   /* One radius set (Look A): 12 for cards and panels, 8 for small controls, 10 for
-     buttons; chips stay round. */
-  --radius:12px;--radius-sm:8px;--radius-btn:10px;
+     buttons; chips stay round. The filled main buttons (.coach-start and its list, "ONE MAIN BUTTON" below)
+     are pills: --radius-go. */
+  --radius:12px;--radius-sm:8px;--radius-btn:10px;--radius-go:999px;
   /* Text sizes (W15, 2026-11-23): today's most-used sizes, exactly. --fs-N is N/16 rem, so N px at
      this page's 16px root (13-5 and 14-5 are 13.5 and 14.5). A font-size uses one of these; a size
      outside them must already exist in this file (checks.mjs 1fb refuses a new one-off). Same block in
@@ -112,7 +113,11 @@
     --brand-hover:#544d80;
   }
 }
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg2);color:var(--text);min-height:calc(100dvh / var(--site-fill,1));-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+/* A button or a box does not inherit the page's font by itself: without this, a rule that forgets font-family draws in
+   Arial (2026-12-30: the header buttons, Next up, the set numbers and Sign in did). Same line in tabs/journey-theme.css. */
+button,input,select,textarea{font-family:inherit}
+/* accent-color: ticked checkboxes, radio buttons and plain sliders are plum, not the browser's blue. */
+body{accent-color:var(--purple-accent);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg2);color:var(--text);min-height:calc(100dvh / var(--site-fill,1));-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 .header{background:var(--brand);color:#fff;border-bottom:0;padding:var(--sp-14) var(--sp-20);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:var(--z-header);box-shadow:0 1px 0 rgba(0,0,0,0.06)}
 .header-title{font-size:var(--fs-22);font-weight:600;color:#fff;line-height:1.2;letter-spacing:-0.01em;font-family:var(--font-display)}
 .header .btn-sign,.header .btn-out,.header .btn-translate{color:#fff;border-color:rgba(255,255,255,0.45);background:transparent}
@@ -161,7 +166,23 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 .btn-translate .ico{width:15px;height:15px;flex:0 0 15px;display:flex}
 .btn-translate:hover{background:var(--bg3)}
 .btn-translate.active{background:var(--blue-bg);color:var(--blue-text);border-color:var(--blue-text)}
-.auth-wall{max-width:400px;margin:80px auto;padding:0 var(--sp-20);text-align:center}
+.auth-wall{max-width:940px;margin:72px auto;padding:0 var(--sp-20);text-align:center}
+.auth-checking{max-width:400px;margin:0 auto}
+/* The "Can't reach the sign-in service" screen (showFirebaseLoadError, app/boot.js) puts its lines straight in the wall. */
+.auth-wall > h1{font-family:var(--font-display);font-size:var(--fs-24);font-weight:600;margin-bottom:var(--sp-10)}
+.auth-wall > p{max-width:440px;margin-inline:auto}
+/* The sign-in card (Jonathan, 2026-12-30): a guitar neck in the site's plum beside the words. The "Checking your
+   sign-in…" note and the error line are plain text on the page, above and below it. */
+#auth-signin:not([hidden]){display:grid;grid-template-columns:5fr 6fr;text-align:left;background:var(--bg);
+  border:1px solid var(--border);border-radius:18px;box-shadow:0 14px 40px rgba(30,27,70,0.14);overflow:hidden}
+.auth-art{display:block;width:100%;height:100%;min-height:400px;background:var(--brand)}
+.auth-art-neck{fill:rgba(20,14,50,0.42)}
+.auth-art-frets{stroke:#b9b2d8;stroke-width:4;stroke-linecap:round}
+.auth-art-strings{stroke:#efeaff}
+.auth-art-dots circle{fill:#fff}
+.auth-art-dots text{fill:#3c3489;font:700 var(--fs-20) var(--font-display);text-anchor:middle}
+.auth-text{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:var(--sp-24) 48px}
+@media(max-width:760px){#auth-signin:not([hidden]){grid-template-columns:minmax(0,1fr)}.auth-art{height:150px;min-height:0}.auth-text{padding:var(--sp-24) var(--sp-20)}}
 /* "Checking your sign-in…" note shown while Firebase resolves the previous
    session (see index.html #auth-checking) — quiet on purpose, so it reads as
    a beat of loading rather than a page asking for anything. */
@@ -173,9 +194,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
    this is the opposite — something to read and act on. */
 .auth-stalled{margin-top:28px;padding-top:22px;border-top:1px solid var(--border2)}
 .auth-checking .auth-stalled p{animation:none;opacity:1;font-size:var(--fs-15);margin:0 0 var(--sp-16)}
-.auth-wall h2{font-size:var(--fs-24);font-weight:500;margin-bottom:var(--sp-10);font-family:var(--font-display)}
+.auth-wall h2{font-size:2.125rem;line-height:1.15;font-weight:600;margin-bottom:var(--sp-12);font-family:var(--font-display)}
 .auth-wall p{font-size:var(--fs-16);color:var(--text2);line-height:1.6;margin-bottom:28px}
-.btn-google{display:inline-flex;align-items:center;gap:var(--sp-10);padding:var(--sp-10) var(--sp-20);border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg);font-size:var(--fs-16);cursor:pointer}
+.btn-google{display:inline-flex;align-items:center;gap:var(--sp-10);min-height:48px;padding:var(--sp-10) var(--sp-24);font-weight:600;color:var(--text);border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg);font-size:var(--fs-16);cursor:pointer}
 .btn-google:hover{background:var(--bg3)}
 .btn-google svg{width:18px;height:18px;flex-shrink:0}
 .auth-error{margin:var(--sp-16) auto 0;max-width:380px;font-size:var(--fs-14);line-height:1.45;color:#b3261e}
@@ -291,8 +312,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 .mr-rec-help{font-size:var(--fs-13);color:var(--text2);line-height:1.4}
 .mr-rec-btn{display:inline-flex;align-items:center;gap:5px;padding:7px var(--sp-14);font-size:var(--fs-14-5);font-family:inherit;border:1px solid var(--border2);border-radius:20px;background:var(--bg);color:var(--text);cursor:pointer;text-decoration:none;transition:filter 0.12s,background 0.12s}
 .mr-rec-btn:hover{background:var(--bg3)}
-.mr-rec-btn.primary{background:var(--brand);color:var(--brand-text);border-color:var(--brand)}
-.mr-rec-btn.primary:hover{background:var(--brand-hover)}
+.mr-rec-btn.primary{background:var(--purple-accent);color:var(--bg);border-color:var(--purple-accent);border-radius:var(--radius-go)}
+.mr-rec-btn.primary:hover{filter:brightness(1.1)}
 .mr-rec-active{display:flex;align-items:center;gap:var(--sp-12);flex-wrap:wrap;margin-top:var(--sp-6)}
 .mr-rec-dot{width:10px;height:10px;border-radius:50%;background:#d63838;box-shadow:0 0 0 0 rgba(214,56,56,0.7);animation:mr-rec-pulse 1.2s infinite}
 @keyframes mr-rec-pulse{0%{box-shadow:0 0 0 0 rgba(214,56,56,0.55)}70%{box-shadow:0 0 0 10px rgba(214,56,56,0)}100%{box-shadow:0 0 0 0 rgba(214,56,56,0)}}
@@ -653,11 +674,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 .step-mc-keyed.answered + .step-mc-explain{display:block}
 /* ── Per-step "Mark done" toggle (collapsed/current state is .step-detail above) ── */
 .step-done-row{margin-top:var(--sp-8);display:flex;align-items:center;justify-content:space-between;gap:var(--sp-8)}
-.step-done-btn{display:inline-flex;align-items:center;gap:5px;font-family:inherit;font-size:var(--fs-15);font-weight:600;color:var(--bg);background:var(--green-text);border:1px solid var(--green-text);border-radius:var(--radius-btn);padding:var(--sp-8) var(--sp-18);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,0.12)}
+.step-done-btn{display:inline-flex;align-items:center;gap:5px;font-family:inherit;font-size:var(--fs-15);font-weight:600;color:var(--bg);background:var(--green-text);border:1px solid var(--green-text);border-radius:var(--radius-go);padding:var(--sp-8) var(--sp-18);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,0.12)}
 /* Green, not the brand purple (2026-10-31, Jonathan): every "I'm done"
    button on the site is one colour — this, "Got it — next step"
    (.ca-focus-next) and an activity's Mark complete (.ca-mark-btn--finish).
-   Purple stays for play/sound buttons, orange for Start. */
+   Plum is for "go" (ONE MAIN BUTTON, near the end of this file) and play/sound buttons. */
 .step-done-btn:hover{opacity:0.9}
 .step-done-btn:active{transform:translateY(3px);box-shadow:none}
 .step-done-btn.is-done{color:var(--green-text);background:var(--green-bg);border-color:var(--green-text);font-size:0.7812rem;padding:3px var(--sp-12);border-radius:14px;box-shadow:none;transform:none}
@@ -2904,7 +2925,7 @@ body.rail-collapsed .rail-tools .tool-popup{
 .dp.focus.pd-showing .stp-partmark{display:none}
 .dp.focus.pd-showing .stp-partmark.stp-partbreak{display:block;margin:34px 0 0}
 .dp.focus.pd-showing .stp-part-go{display:block;margin:var(--sp-18) auto var(--sp-8);
-  padding:11px 22px;border:0;border-radius:22px;cursor:pointer;
+  padding:11px 22px;border:0;border-radius:var(--radius-go);cursor:pointer;
   font-family:inherit;font-size:var(--fs-15);font-weight:700;
   background:var(--purple-accent);color:var(--bg)}
 .chord-popup{position:absolute;z-index:1000;background:var(--bg);border:1px solid var(--border2);border-radius:var(--radius);padding:var(--sp-10) var(--sp-12);box-shadow:0 4px 18px rgba(0,0,0,0.20);pointer-events:none;display:none;flex-direction:column;align-items:center;gap:var(--sp-4);max-width:220px}
@@ -3194,7 +3215,7 @@ body.rail-collapsed .rail-tools .tool-popup{
 .coach-bpm-row{display:flex;align-items:center;gap:var(--sp-8);margin:var(--sp-6) 0}
 .coach-bpm-row .tp-btn{flex:0 0 auto;padding:5px var(--sp-12)}
 .coach-bpm-readout{font-size:var(--fs-14);font-weight:600;min-width:70px;text-align:center;font-variant-numeric:tabular-nums}
-.coach-start{font-family:inherit;font-size:var(--fs-14);font-weight:600;padding:var(--sp-8) var(--sp-18);border-radius:18px;border:none;background:var(--green-text);color:var(--bg);cursor:pointer;margin-top:var(--sp-4)}
+.coach-start{font-family:inherit;font-size:var(--fs-14);font-weight:600;padding:var(--sp-8) var(--sp-18);border-radius:var(--radius-go);border:none;background:var(--purple-accent);color:var(--bg);cursor:pointer;margin-top:var(--sp-4)}
 .coach-start:hover{filter:brightness(1.1)}
 .coach-count{font-size:2.875rem;font-weight:600;text-align:center;min-height:56px;color:var(--green-text);font-variant-numeric:tabular-nums}
 .coach-live{display:flex;align-items:center;gap:var(--sp-8);font-weight:600;font-size:var(--fs-15);color:var(--text);margin-bottom:var(--sp-4)}
@@ -3351,7 +3372,7 @@ body.rail-collapsed .rail-tools .tool-popup{
 #cc-body.cc-power .cc-groups .cc-songs .ts-btn{flex:0 0 auto;padding:var(--sp-4) var(--sp-10);min-height:30px;white-space:nowrap}
 #cc-body.cc-power .cc-groups .cc-songs .fret-levels{margin-bottom:var(--sp-4)}
 #cc-body.cc-power .cc-groups .cc-songs .cc-song-name{margin:var(--sp-2) 0}
-.cc-breakdown{font-size:var(--fs-14);font-weight:600;margin:var(--sp-6) 0;text-align:center}
+.cc-breakdown{font-size:var(--fs-14);font-weight:600;margin:var(--sp-6) 0}
 .cc-song-name{font-size:var(--fs-13);font-weight:600;color:var(--text2);margin:var(--sp-4) 0}
 /* A song switch's rounds: "Round 2 of 3 · 75 BPM" on the count-in and play screens, each round's score on the done screen. */
 .cc-stage{font-size:var(--fs-16);font-weight:600;margin:0 0 var(--sp-4)}
@@ -3553,8 +3574,8 @@ body.rail-collapsed .rail-tools .tool-popup{
    stays a normal end-of-scroll "keep going" prompt there. */
 .dp.focus:not(.at-end) ~ .panel-next{display:none}
 .panel-next{margin:22px 0 var(--sp-4);display:flex;justify-content:flex-end}
-.panel-next-btn{font-family:inherit;font-size:var(--fs-14-5);font-weight:600;padding:9px var(--sp-18);border-radius:20px;border:1px solid var(--brand);background:var(--brand);color:var(--brand-text);cursor:pointer;transition:background .12s}
-.panel-next-btn:hover{background:var(--brand-hover)}
+.panel-next-btn{font-family:inherit;font-size:var(--fs-14-5);font-weight:600;padding:9px var(--sp-18);border-radius:var(--radius-go);border:1px solid var(--purple-accent);background:var(--purple-accent);color:var(--bg);cursor:pointer;transition:filter .12s}
+.panel-next-btn:hover{filter:brightness(1.1)}
 /* z-index 54: above the sticky set band (50), under the phone drawer's
    backdrop (55) and the drawer (60). At 80 the pill stayed bright and
    tappable on top of an open drawer. */
@@ -3587,9 +3608,15 @@ li.step.step-flash{animation:stepFlash 2.6s ease-out}
 .search-count{font-size:var(--fs-12);font-weight:700;color:var(--text3);letter-spacing:.2px;padding:0 var(--sp-2) var(--sp-2)}
 .search-count.search-loose{color:var(--blue-text);font-weight:600;letter-spacing:0;line-height:1.35}
 
-/* ── Design pass: pressable primary buttons (Duolingo-style tactile press) ── */
-.coach-start,.panel-next-btn,.mr-rec-btn.primary{box-shadow:0 3px 0 rgba(0,0,0,0.22)}
-.coach-start:active,.panel-next-btn:active,.mr-rec-btn.primary:active{transform:translateY(3px);box-shadow:none}
+/* ── ONE MAIN BUTTON (Jonathan, 2026-12-30, "All nine") ──
+   Every filled main button is the same pill in the page's font. Plum = go (Start, Open, Keep going, Continue, Next);
+   green = done (Mark done, Got it, Mark complete). It replaces three colors (orange Start on class work, green Start in
+   the games, two purples) and four shapes. Orange still names class work on its titles, icons and card edges. The
+   buttons, each styled at its own rule: go = .coach-start, .panel-next-btn, .mr-rec-btn.primary, .resume-go, .sr-go-btn,
+   .ca-hero-cta, .ca-mark-btn, .sdr-start, .stp-part-go, .cd-play-btn; done = .step-done-btn, .ca-focus-next,
+   .ca-mark-btn--finish. A new one joins this list. A song player's own Play (.pc-play, .snip-play) is a control, not
+   one of these. */
+.coach-start:active,.panel-next-btn:active,.mr-rec-btn.primary:active{transform:translateY(1px)}
 
 .header-mark{flex-shrink:0}
 
@@ -3813,7 +3840,7 @@ body.explore-open #week-panels{display:none}
 .sr-card-when{color:var(--text2)}
 .sr-card.sr-done .sr-card-text{color:var(--text2)}
 .sr-card-check{flex-shrink:0;font-size:var(--fs-13);font-weight:600;color:var(--green-text);background:var(--green-bg);border-radius:20px;padding:var(--sp-6) var(--sp-14);white-space:nowrap}
-.sr-go-btn{flex-shrink:0;background:var(--purple-bg);color:var(--purple-text);border:1px solid var(--purple-border);border-radius:20px;padding:9px var(--sp-18);font:inherit;font-size:var(--fs-14);font-weight:500;cursor:pointer;min-height:44px}
+.sr-go-btn{flex-shrink:0;background:var(--purple-accent);color:var(--bg);border:1px solid var(--purple-accent);border-radius:var(--radius-go);padding:9px var(--sp-18);font:inherit;font-size:var(--fs-14);font-weight:600;cursor:pointer;min-height:44px}
 .sr-go-btn:hover{background:var(--purple-text);color:var(--bg);border-color:var(--purple-text)}
 .review-sr-link{display:block;margin-top:var(--sp-10);background:none;border:none;padding:0;font:inherit;font-size:var(--fs-13);font-weight:600;color:var(--purple-text);cursor:pointer;text-align:left}
 .review-sr-link:hover{text-decoration:underline}
@@ -3821,18 +3848,18 @@ body.explore-open #week-panels{display:none}
 /* ── In-Class Activities — amber accent family (--ca-accent/-soft/-bg) ──
    Same .page-screen shell as Songs/Keep practicing/My progress; only the
    accent differs, on purpose — this is class work, not module work. */
-/* Sticky (navigability work order 2026-09-23, item 6) — same idea as the
-   Modules band (.set-eyebrow): pinned inside .main's own scrollport, so
-   top:0. The shell's 24px top padding moves onto the bar itself, because
-   padding on the scroll container's child would let 24px of card scroll
-   past ABOVE the pinned bar (see the .set-eyebrow note near the top). */
+/* The LIST's title is the plain page title every other page has (Jonathan, 2026-12-30): it scrolls away with the page, on
+   the page's own cream. The bar of an OPEN card is the sticky one, white with the orange line (navigability work order
+   2026-09-23, item 6; the same idea as the Modules band, .set-eyebrow): pinned inside .main's own scrollport, so top:0.
+   The shell has no top padding and the bar carries it instead, because padding on the scroll container's child would let
+   24px of card scroll past ABOVE the pinned bar (see the .set-eyebrow note near the top). */
 .ca-screen .page-shell{padding-top:0}
-.ca-screen .page-topbar{position:sticky;top:0;z-index:var(--z-band);background:var(--bg);
-  border-bottom:2px solid var(--ca-accent);padding:var(--sp-24) 0 var(--sp-12);min-height:0;border-bottom-width:2px}
+.ca-screen .page-topbar{padding-top:var(--sp-24)}
 /* With a card open the bar is just the card's name, Back and its count —
    it stays on screen the whole time the student plays, so it gives back the
    page's 24px top gap to the activity (Jonathan, 2026-10-02). */
-.ca-screen .page-topbar:has(.ca-bar-open:not([hidden])){padding:var(--sp-8) 0 var(--sp-6)}
+.ca-screen .page-topbar:has(.ca-bar-open:not([hidden])){position:sticky;top:0;z-index:var(--z-band);background:var(--bg);
+  border-bottom:2px solid var(--ca-accent);padding:var(--sp-8) 0 var(--sp-6);min-height:0}
 /* …and the open card's name gets the whole row. The empty spacer after it
    is flex:1 too, so it used to take half the bar and cut the name off at
    "#20 - "the cure" — The Wh…" with the right half of the bar blank. */
@@ -4174,12 +4201,12 @@ body.ca-full:has(#class-activities-screen:not([hidden])) .app-layout .main{zoom:
    not a date label, so it earns more contrast. */
 .ca-start-tag{font-size:var(--fs-12);font-weight:700;padding:var(--sp-2) var(--sp-8);border-radius:10px;background:var(--ca-accent);color:var(--bg);white-space:nowrap;flex-shrink:0}
 .ca-steps{list-style:none;margin:var(--sp-8) 0 var(--sp-12);padding:0;font-size:var(--fs-15);line-height:1.55}
-.ca-mark-btn{font-family:inherit;font-size:var(--fs-14);font-weight:600;padding:9px var(--sp-16);border-radius:20px;border:1px solid var(--ca-accent);background:var(--ca-accent);color:var(--bg);cursor:pointer}
+.ca-mark-btn{font-family:inherit;font-size:var(--fs-14);font-weight:600;padding:9px var(--sp-16);border-radius:var(--radius-go);border:1px solid var(--purple-accent);background:var(--purple-accent);color:var(--bg);cursor:pointer}
 .ca-mark-btn:hover{opacity:0.88}
-.ca-mark-btn.done{background:var(--ca-accent-bg);color:var(--ca-accent);font-weight:500}
+.ca-mark-btn.done{background:var(--purple-bg);color:var(--purple-text);font-weight:500}
 /* Mark complete is an "I'm done" button: green like "Got it — next step"
-   and the module ladder's Mark done (2026-10-31). Plain .ca-mark-btn keeps
-   orange for exit-check Start/Retake and the free-play timer. */
+   and the module ladder's Mark done (2026-10-31). Plain .ca-mark-btn is
+   the plum "go" button: exit-check Start/Retake and the tuning quiz. */
 .ca-mark-btn--finish{border-color:var(--green-text);background:var(--green-text);color:var(--bg)}
 .ca-mark-btn--finish.done{border-color:var(--green-text);background:var(--green-bg);color:var(--green-text)}
 /* ── Soft nudge on Mark complete (caMarkRowHtml, app.js) ── replaces the
@@ -4353,7 +4380,7 @@ body.ca-full:has(#class-activities-screen:not([hidden])) .app-layout .main{zoom:
 .ca-focus-nav{display:flex;align-items:center;gap:var(--sp-12);margin-top:var(--sp-16)}
 .ca-focus-back{font-family:inherit;font-size:var(--fs-15);padding:var(--sp-8) var(--sp-10);border:0;border-radius:8px;background:transparent;color:var(--text2);cursor:pointer}
 .ca-focus-back:hover{background:var(--bg2)}
-.ca-focus-next{margin-left:auto;font-family:inherit;font-size:var(--fs-16);font-weight:700;min-height:44px;padding:var(--sp-10) 22px;border:0;border-radius:var(--radius-btn);background:var(--green-text);color:var(--bg);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,0.12)}
+.ca-focus-next{margin-left:auto;font-family:inherit;font-size:var(--fs-16);font-weight:700;min-height:44px;padding:var(--sp-10) 22px;border:0;border-radius:var(--radius-go);background:var(--green-text);color:var(--bg);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,0.12)}
 .ca-focus-next.is-done{background:var(--green-bg);color:var(--green-text)}
 /* Paths (`paths` on a Focus-view activity — caPathChooserHtml in app.js,
    2026-11-04): the chooser is one card per path, side by side at 1366 px,
@@ -4744,7 +4771,7 @@ button.qs-ch:hover{background:var(--blue-bg)}
 .ca-freeplay-row{display:flex;align-items:center;gap:var(--sp-12);margin-top:var(--sp-10);flex-wrap:wrap}
 .ca-freeplay-label{flex:0 0 5.5rem;font-size:var(--fs-12);font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2)}
 .ca-freeplay-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-8);min-width:0}
-.ca-freeplay-actions .btn-out{min-height:36px;color:var(--text);font-weight:600}
+.ca-freeplay-actions .btn-out{min-height:36px;color:var(--text);font-weight:600;border-color:var(--border2)}
 .ca-freeplay-all{background:none;border:0;padding:var(--sp-6) var(--sp-4);font:inherit;font-size:var(--fs-14);font-weight:600;color:var(--green-text);cursor:pointer;text-decoration:underline}
 .ca-freeplay-all:hover{color:var(--text)}
 
@@ -4840,8 +4867,7 @@ button.qs-ch:hover{background:var(--blue-bg)}
   overflow:hidden;background:var(--bg2)}
 .ca-hero-thumb img{display:block;width:100%;height:auto}
 .ca-hero-cta{display:block;text-align:center;font-weight:700;font-size:var(--fs-15);
-  padding:11px var(--sp-14);border-radius:22px;background:var(--ca-accent);color:var(--bg)}
-.ca-card--hero-check .ca-hero-cta{background:var(--blue-text)}
+  padding:11px var(--sp-14);border-radius:var(--radius-go);background:var(--purple-accent);color:var(--bg)}
 /* Open card → no CTA. "Start →" sitting above an already-open step ladder
    reads as a second thing still to begin (post-ship review, 2026-09-19);
    collapsing the card brings it back, reading "Keep going →" once any step
@@ -5394,7 +5420,7 @@ html.offline-on .games-screen.games-playing{bottom:0}   /* #app already ends abo
    in for the diagram/name prompt. ── */
 .games-card.gc-detective::before{background:var(--purple-accent)}
 .games-card.gc-riffid::before{background:var(--amber-text)}
-.cd-play-btn{font-family:inherit;font-size:var(--fs-17);font-weight:700;padding:var(--sp-20) 40px;border-radius:999px;border:none;background:var(--purple-accent);color:var(--bg);cursor:pointer}
+.cd-play-btn{font-family:inherit;font-size:var(--fs-17);font-weight:700;padding:var(--sp-20) 40px;border-radius:var(--radius-go);border:none;background:var(--purple-accent);color:var(--bg);cursor:pointer}
 .cd-play-btn:hover{filter:brightness(1.1)}
 .cd-play-btn:active{transform:translateY(2px)}
 
@@ -5707,7 +5733,7 @@ html.offline-on .games-screen.games-playing{bottom:0}   /* #app already ends abo
 .sdr-pill{padding:var(--sp-6) 13px;border:1px solid var(--border2);background:var(--bg);color:var(--text2);
   border-radius:20px;font-size:var(--fs-13);font-family:inherit;cursor:pointer}
 .sdr-pill.active{background:var(--purple-accent);border-color:var(--purple-accent);color:var(--bg)}
-.sdr-start{padding:var(--sp-10) 22px;border:none;border-radius:22px;background:var(--purple-accent);
+.sdr-start{padding:var(--sp-10) 22px;border:none;border-radius:var(--radius-go);background:var(--purple-accent);
   color:var(--bg);font-size:var(--fs-15);font-family:inherit;font-weight:600;cursor:pointer}
 .sdr-start:hover{filter:brightness(1.08)}
 .sdr-best{font-size:var(--fs-13);color:var(--text2);margin-top:var(--sp-10)}
@@ -5889,7 +5915,8 @@ html.offline-on .games-screen.games-playing{bottom:0}   /* #app already ends abo
 .tqz-meter b{width:2px;height:12px}
 .tqz-meter i{width:6px;height:24px;background:#b00020}   /* red, so it is never taken for the center mark (Jonathan, 2026-12-22) */
 .tqz-lcd[data-mode=off] .tqz-meter i{background:currentColor}
-.tqz-ends{display:flex;justify-content:space-between;font-size:var(--fs-14);font-weight:600;padding-top:3px}
+/* 12px and a little past the screen's own padding: in Spanish the three words ran together (bemol, afinado, sostenido). */
+.tqz-ends{display:flex;justify-content:space-between;gap:var(--sp-8);margin:0 calc(-1 * var(--sp-6));font-size:var(--fs-12);font-weight:600;padding-top:3px}
 .tqz-ring{width:100%;height:auto;display:block}
 .tqz-ring circle{fill:var(--bg3)}
 .tqz-ring text{fill:var(--text);font-weight:700;text-anchor:middle}
@@ -6099,31 +6126,36 @@ a.jl-song-btn{display:inline-block;text-decoration:none}
 .rep-dot-reset{font-family:inherit;font-size:var(--fs-13);color:var(--text2);background:none;border:none;text-decoration:underline;cursor:pointer;padding:0;margin-left:var(--sp-4)}
 
 /* ── "Next up" strip (renderResumeCard, app/shell.js; it was "Pick up where you left off") ──
-   One quiet purple-tinted card at the top of In class: a title row, then up to
-   three equal cells side by side (today's activity · the lesson · one review skill;
-   a Song Journey fills a missing one), each a small label, a name and ONE
-   filled action button. They stack below 760px. Session-only, so no
+   One quiet purple-tinted LINE at the top of In class (Jonathan, 2026-12-30; it was a title row over tall cells): the
+   title, then up to three equal cells side by side (an unfinished activity that is not already in Today's group · the
+   lesson · one review skill; a Song Journey fills a missing one), then the ×. A cell is a small label with its detail
+   beside it, the name under them, and ONE filled button at the right. They stack below 760px. Session-only, so no
    persistence styling — dismissing it just empties the container. */
 .resume-card{background:var(--purple-bg2);border:1px solid var(--purple-border);
   border-radius:var(--radius);box-shadow:var(--shadow-card);
-  padding:var(--sp-10) var(--sp-14) var(--sp-12);margin:var(--sp-14) 0 var(--sp-16)}
-.resume-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-8);margin-bottom:var(--sp-6)}
+  padding:var(--sp-8) var(--sp-8) var(--sp-8) var(--sp-14);margin:0 0 var(--sp-16)}
+.resume-card:not([hidden]){display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--sp-14)}
+.resume-head{display:contents}
 .resume-title{display:flex;align-items:center;gap:7px;font-weight:700;color:var(--purple-text)}
 .resume-title svg{width:1.05em;height:1.05em;flex:none}
-.resume-close{background:none;border:0;color:var(--text3);font-size:1.35rem;line-height:1;
+.resume-close{order:2;margin-left:calc(-1 * var(--sp-6));background:none;border:0;color:var(--text3);font-size:1.35rem;line-height:1;
   padding:var(--sp-2) var(--sp-6);cursor:pointer;border-radius:var(--radius-sm)}
 .resume-close:hover{color:var(--text);background:var(--purple-bg)}
-.resume-rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-10)}
-@media(max-width:760px){.resume-rows{grid-template-columns:minmax(0,1fr)}}
-.resume-row{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:var(--sp-8);
-  min-width:0;padding:var(--sp-8) var(--sp-12);background:var(--bg);border:1px solid var(--purple-border);border-radius:var(--radius-sm)}
-.resume-what{display:flex;flex-direction:column;gap:var(--sp-2);min-width:0;width:100%}
+.resume-rows{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--sp-10)}
+.resume-row{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-10);
+  min-width:0;padding:var(--sp-8) var(--sp-10) var(--sp-8) var(--sp-12);background:var(--bg);border:1px solid var(--purple-border);border-radius:var(--radius-sm)}
+.resume-what{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:var(--sp-8);row-gap:var(--sp-2);align-items:baseline;min-width:0;flex:1 1 auto}
 .resume-kind{font-size:var(--fs-12);font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--purple-text)}
-.resume-what strong{color:var(--text);font-size:var(--fs-15);line-height:1.3;
+.resume-what strong{grid-row:2;grid-column:1 / -1;color:var(--text);font-size:var(--fs-15);line-height:1.3;
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
-.resume-meta{color:var(--text2);font-size:var(--fs-13)}
+.resume-meta{color:var(--text2);font-size:var(--fs-13);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Three cells: no room beside the label, so the detail goes under the name. */
+.resume-rows:has(> :nth-child(3)) .resume-what{grid-template-columns:minmax(0,1fr)}
+.resume-rows:has(> :nth-child(3)) .resume-meta{white-space:normal}
+@media(max-width:760px){.resume-card:not([hidden]){grid-template-columns:minmax(0,1fr) auto}
+  .resume-close{order:0}.resume-rows{grid-column:1 / -1;grid-auto-flow:row}}
 .resume-go{flex:none;background:var(--purple-accent);color:var(--bg);border:0;font-weight:700;
-  font-size:var(--fs-14);padding:var(--sp-6) var(--sp-16);border-radius:999px;cursor:pointer;min-height:36px}
+  font-size:var(--fs-14);padding:var(--sp-6) var(--sp-16);border-radius:var(--radius-go);cursor:pointer;min-height:36px}
 .resume-go:hover{background:var(--purple-text)}
 
 /* ══════════════════════════════════════════════════════════════════════

@@ -70,6 +70,8 @@ html{font-size:18px}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:0.01ms !important;animation-iteration-count:1 !important;transition-duration:0.01ms !important}
 }
+/* A button or a box does not inherit the page's font by itself (it falls to Arial). Same line in styles.css. */
+button,input,select,textarea{font-family:inherit}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.55;padding:var(--sp-20) 48px 64px;-webkit-font-smoothing:antialiased}
 /* .wrap's max-width is what actually sets the side margin on wide screens
    (it auto-centers well inside body's padding there) — so widening the

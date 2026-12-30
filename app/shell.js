@@ -511,7 +511,8 @@ function setCompletion(w){
    One strip at the top of In class, filled by renderClassActivities() once
    Today's own groups are in, and once at the first completed render of the
    session (onModuleChange). Up to three cells, one button each:
-     · today's activity (the hero, caStartHereId),
+     · an unfinished activity (the hero, caStartHereId), only when it is NOT in
+       Today's group: that group is right below, with its own button,
      · the lesson ladder or the checklist in the student's current set,
      · one Daily Review skill (My progress) not yet reviewed today.
    The most recently touched Song Journey takes a cell only when one of the
@@ -589,7 +590,7 @@ function resumeSongPick(){
   return c[0];
 }
 
-/* Today's activity: the hero card renderClassActivities() picked
+/* The next activity: the hero card renderClassActivities() picked
    (caStartHereId), or null when nothing is pending. */
 function resumeActivityPick(){
   if(caStartHereId === null || caStartHereId === undefined) return null;
@@ -620,7 +621,7 @@ function resumeSetName(w){ return t('resume.moduleSet', { n: w.moduleNum, label:
 
 function resumeCellHtml(kind, name, meta, btnHtml){
   return `<div class="resume-row">
-      <div class="resume-what"><span class="resume-kind">${escHtml(kind)}</span><strong title="${escAttr(name)}">${escHtml(name)}</strong>${meta ? `<span class="resume-meta">${escHtml(meta)}</span>` : ''}</div>
+      <div class="resume-what"><span class="resume-kind">${escHtml(kind)}</span><strong title="${escAttr(name)}">${escHtml(name)}</strong>${meta ? `<span class="resume-meta" title="${escAttr(meta)}">${escHtml(meta)}</span>` : ''}</div>
       ${btnHtml}
     </div>`;
 }
@@ -637,9 +638,11 @@ function renderResumeCard(){
   }
   const cells = [];
   const act = resumeActivityPick();
-  if(act){
+  /* A hero in Today's group (caTodayIds) is drawn just below this strip with its own Start, so it gets no cell here
+     (Jonathan, 2026-12-30). One that is not there is older work: the label says so, never "Today's activity". */
+  if(act && !caTodayIds.includes(act.id)){
     const num = caNumber(act);
-    cells.push(resumeCellHtml(t('ca.startHere'), (num ? `#${num} ` : '') + caTitle(act), '',
+    cells.push(resumeCellHtml(t('resume.kindActivity'), (num ? `#${num} ` : '') + caTitle(act), '',
       `<button type="button" class="resume-go" onclick="caFocusActivity(${jsonAttrArg(act.id)})">${t('resume.open')}</button>`));
   }
   // Day-one students (no step checked anywhere) get no lesson cell:
@@ -648,7 +651,7 @@ function renderResumeCard(){
   const mod = anyProgress ? resumeModuleTarget() : null;
   if(mod){
     const meta = mod.lesson
-      ? `${t('nav.lessonTitle')} · ${t('progress.stepsDone',{done:mod.done,total:mod.total})}`
+      ? t('progress.stepsDone',{done:mod.done,total:mod.total})
       : t('resume.checklistNext');
     cells.push(resumeCellHtml(t('resume.kindLesson'), resumeSetName(mod.w), meta,
       `<button type="button" class="resume-go" onclick="resumeGoModule(${jsonAttrArg(mod.w.id)},${jsonAttrArg(mod.tab)})">${t('resume.continue')}</button>`));

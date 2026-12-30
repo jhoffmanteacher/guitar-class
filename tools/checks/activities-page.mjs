@@ -305,10 +305,10 @@ function checkTodayByDate(ctx) {
       want([C, E, Dd].every(id => r.sum[id] && r.sum[id].hero && !r.sum[id].tick), `${lang} Monday: every pending Today card is a hero card with no ✓`);
       const monRest = oldOrder(mon).filter(id => ![C, E, Dd].includes(id));
       want(J(r.todo) === J(monRest) && r.todoN === 2, `${lang} Monday: the Unfinished fold holds ${J(r.todo)} (${r.todoN}), expected ${J(monRest)} (2: Friday's is not "the day before")`);
-      /* The "Next up" strip (2026-12-20) shows while a hero is pending: its first cell is today's activity, one Open button
-         naming the hero, drawn once, never more than three cells. */
-      want(r.resumeShown === true && r.resumeHtml.split(`caFocusActivity(&quot;${C}&quot;)`).length === 2 && (r.resumeHtml.match(/class="resume-row"/g) || []).length <= 3 && r.resumeHtml.indexOf('class="resume-kind"') > 0,
-        `${lang} Monday: the "Next up" strip is ${r.resumeShown ? 'shown' : 'hidden'} with ${J(r.resumeHtml.slice(0, 300))}; expected it shown with one Open button for the hero ${C} and at most three cells`);
+      /* The "Next up" strip (2026-12-20) never repeats a card that is in Today's group just below it (Jonathan, 2026-12-30):
+         the hero is there, so the strip has no activity cell and no button to it. */
+      want(!r.resumeHtml.includes('caFocusActivity(') && !r.resumeHtml.includes(T('resume.kindActivity')) && (r.resumeHtml.match(/class="resume-row"/g) || []).length <= 3,
+        `${lang} Monday: the "Next up" strip is ${J(r.resumeHtml.slice(0, 300))}; expected no activity cell (the hero ${C} is in Today, right below it) and at most three cells`);
       /* 2. No cap: five pending cards today all show, lowest number first; an older card goes to the fold. */
       r = render([[A, MA, D.d9], [B, MA, D.d9], [C, MA, D.d9], [Dd, MA, D.d9], [E, MA, D.d9], [F, MA, D.d5]], lang);
       want(J(r.today) === J([A, B, C, Dd, E]) && r.hero === A, `${lang} no cap: Today ${J(r.today)}, hero ${r.hero}; expected ${J([A, B, C, Dd, E])}, hero ${A}`);
@@ -325,6 +325,9 @@ function checkTodayByDate(ctx) {
       want(r.headCount === 0 && r.today.length === 0 && r.todayIds.length === 0, `${lang} nothing today: heading ${r.headCount}, Today ${J(r.todayIds)}; expected no heading and no Today cards`);
       want(J(r.todo) === J([B, A]) && r.todoN === 2 && /<details class="ca-todo-group" open/.test(r.html), `${lang} nothing today: the Unfinished fold holds ${J(r.todo)} (${r.todoN}); expected ${J([B, A])} (2), open`);
       want(r.hero === B && r.resumeShown === true && r.resumeHtml.includes(`caFocusActivity(&quot;${B}&quot;)`) && !r.freePlay, `${lang} nothing today: hero ${r.hero}, "Next up" strip ${r.resumeShown} (${r.resumeHtml.includes(`caFocusActivity(&quot;${B}&quot;)`)}), caught-up box ${r.freePlay}; expected ${B}, shown with the hero's Open button, no caught-up box`);
+      /* …and that cell says it is unfinished work, never "Today's activity" (Jonathan, 2026-12-30). */
+      want(r.resumeHtml.split(`caFocusActivity(&quot;${B}&quot;)`).length === 2 && r.resumeHtml.includes(`<span class="resume-kind">${T('resume.kindActivity')}</span>`) && !r.resumeHtml.includes(T('ca.startHere')),
+        `${lang} nothing today: the "Next up" cell for ${B} reads ${J(r.resumeHtml.slice(0, 500))}; expected it once, labeled ${J(T('resume.kindActivity'))}`);
       /* 4b. Look 1, Part 2 (2026-11-17): the Unfinished rows sit in a two-column .ca-todo-grid (one per module fold), each
          row with its kind picture first in its summary, the same order; the Completed fold draws no picture. */
       {
@@ -366,7 +369,7 @@ function checkTodayByDate(ctx) {
         resumeReviewPick = () => ({ sid: 'made-up', s: { text: 'Made-up skill', text_es: 'Destreza' }, w: { id: 'm2w3', moduleNum: 2, label: 'Set 3' } });`);
       try {
         const named = page('renderClassActivities()').resumeHtml, [lesson, skill] = lang === 'es' ? ['Módulo 4 - Unidad 1', 'Módulo 2 - Unidad 3'] : ['Module 4 - Set 1', 'Module 2 - Set 3'];
-        const nm = (/<strong title="([^"]*)">\1<\/strong><span class="resume-meta">[^<]*8/.exec(named) || [])[1], sm = (/<span class="resume-meta">([^<]*3)<\/span>/.exec(named) || [])[1];
+        const nm = (/<strong title="([^"]*)">\1<\/strong><span class="resume-meta"[^>]*>[^<]*8/.exec(named) || [])[1], sm = (/<span class="resume-meta"[^>]*>([^<]*3)<\/span>/.exec(named) || [])[1];
         want(nm === lesson && sm === skill, `${lang} "Next up" names the lesson ${J(nm)} and the review skill's set ${J(sm)}; expected ${J(lesson)} and ${J(skill)}`);
       } finally { run('[resumeModuleTarget, resumeReviewPick, completed] = __s.saved'); }
       /* The caught-up card: one button to the Games page that names no game (Jonathan, 2026-12-30) and up to three songs, one
